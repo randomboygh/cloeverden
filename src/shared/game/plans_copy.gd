@@ -4,8 +4,9 @@ extends "res://src/shared/game/plans_farm.gd"
 ## their forms, the fences, the things set down and the ghost things) as plain data off its lowest corner; the
 ## copy turns a quarter at a time (turned) and is laid into the blueprint as a ghost elsewhere (paste,
 ## Protocol.PLAN_COPY), built as any ghost is. A light is taken as a ghost light (how it hangs fifth in its entry);
-## a grave or a fire but a hearth is not. The client takes and keeps the copy (its world's copy has what the server's has); the
-## server trusts nothing of it but what read_copy lets through.
+## a grave, a fire but a hearth or what no one sets down (`prop`: a drum lying in the demo world) is not. The client takes
+## and keeps the copy (its world's copy has what the server's has); the server trusts nothing of it but what read_copy lets
+## through.
 ##
 ## A copy: {"blocks": [[offset, item, form], …], "things": [[item, offset of the north-west cell, turn,
 ## [offsets of its cells], (a light's hang, Placed.HANG_*)], …], "size": Vector3i (columns across x, levels, columns across z), "sunk": 1 when
@@ -26,7 +27,7 @@ const MIRROR_SIDE: Array[int] = [0, 3, 2, 1]
 ## of the two up COPY_UP levels: in `world` the cells players built (not the generator's ground, water, a tree;
 ## not a road in the ground nor soil a dip was filled with), over them the ghost blocks of blueprint `ghosts`
 ## (not the farm's marks, ground to dig, the earth's soil), the fences, things and ghost things of `placed` and
-## `ghosts` whose cells all lie in the box (not a grave, a fire but a hearth, a light). {} when nothing is there,
+## `ghosts` whose cells all lie in the box (not a grave, a fire but a hearth, what no one sets down). {} when nothing is there,
 ## {"big": true} when the box is wider than COPY_SIDE, what stands in it higher than COPY_HIGH or more than COPY_BLOCKS
 ## blocks: whatever is taken the server reads back (read_copy).
 static func capture(world, placed, ghosts, a: Vector3i, b: Vector3i) -> Dictionary:
@@ -63,7 +64,8 @@ static func capture(world, placed, ghosts, a: Vector3i, b: Vector3i) -> Dictiona
 		return not cs.is_empty()
 	if placed != null:
 		for e: Dictionary in placed.near(Vector2i(lo.x, lo.z), Vector2i(hi.x, hi.z)):
-			if Placed.is_light(e) or Placed.is_grave(e) or Placed.is_fire(e) and not Placed.is_hearth(e):
+			if Placed.is_light(e) or Placed.is_grave(e) or Placed.is_fire(e) and not Placed.is_hearth(e) \
+					or Items.get_item(e.item).get("prop", "none") == "none":
 				continue
 			# A door standing open is solid nowhere: it is taken by the cells it fills shut.
 			var mine: Array = placed.cells_of(e.merged({"open": false}, true) if e.get("open", false) else e)
@@ -114,21 +116,20 @@ static func capture(world, placed, ghosts, a: Vector3i, b: Vector3i) -> Dictiona
 	return out
 
 
-## Whether the lowest level `y` of the blocks `blocks` (cell → …) lay in the ground: most of its cells
-## have the generator's ground beside them on the same level, outside the copy.
+## Whether the lowest level `y` of the blocks `blocks` (cell → …) lay in the ground: most of the cells along its
+## edge have the generator's ground beside them on the same level (those inside a floor have none, however big it is).
 static func _sunk(world, blocks: Dictionary, y: int) -> bool:
-	var low := 0
+	var edge := 0
 	var in_ground := 0
 	for c: Vector3i in blocks:
 		if c.y != y:
 			continue
-		low += 1
-		for s: Vector2i in WorldData.SIDES:
-			var n := Vector3i(c.x + s.x, y, c.z + s.y)
-			if not blocks.has(n) and world.is_natural(n.x, n.y, n.z) and world.is_solid(n.x, n.y, n.z):
-				in_ground += 1
-				break
-	return low > 0 and in_ground * 2 > low
+		var beside: Array = WorldData.SIDES.map(func(s: Vector2i) -> Vector3i: return Vector3i(c.x + s.x, y, c.z + s.y)) \
+			.filter(func(n: Vector3i) -> bool: return not blocks.has(n))
+		edge += int(not beside.is_empty())
+		in_ground += int(beside.any(func(n: Vector3i) -> bool:
+			return world.is_natural(n.x, n.y, n.z) and world.is_solid(n.x, n.y, n.z)))
+	return in_ground * 2 > edge
 
 
 ## Copy `copy` (capture) turned `turns` quarters clockwise seen from above, still off its lowest corner: the

@@ -28,9 +28,11 @@ func run() -> void:
 	_test_writer()
 	_test_parts()
 	_test_server_parts()
+	_test_number()
 	_test_migrations()
 	_test_old_saves()
 	_test_saves_file()
+	_test_saves_file_maps()
 
 
 func _test_save() -> void:
@@ -514,6 +516,7 @@ func _test_server_parts() -> void:
 	var whole := func() -> Dictionary:
 		var d: Dictionary = JSON.parse_string(JSON.stringify(s.to_saved(info, "", 0.0, true)))
 		d.next_player = float(server.next_id)
+		d[WorldStore.ID] = store.world_id()
 		for k: String in ServerStore.CLOCK_PARTS + ["created"]:
 			d.erase(k)
 		return d
@@ -558,6 +561,45 @@ func _test_server_parts() -> void:
 	store.played += 2.0
 	_check(store.save(server, true) and absf(float(store.store.read_json(WorldStore.WORLD).played) - store.played) < 0.01,
 		"on stop world.json is written with the clock even when nothing else changed")
+	WorldStore.erase_dir(path)
+
+
+## A world's own number (WorldStore.id_of), by which a player's game knows the world of a server again: random, made
+## for a world that has none with its first save, kept by every save after it and by a copy of the folder. What a player
+## is told is their own name for it (map_name).
+func _test_number() -> void:
+	var ids := {}
+	for i in 50:
+		ids[WorldStore.id_of({})] = true
+	_check(ids.size() == 50 and ids.keys().all(func(id: String) -> bool: return id.length() == WorldStore.ID_LENGTH and id.is_valid_hex_number()),
+		"each world made gets a number of its own")
+	var id: String = ids.keys()[0]
+	_check(WorldStore.id_of({WorldStore.ID: id}) == id, "a world keeps the one it has")
+	for bad: Variant in [null, 5.0, "", "abc", "x".repeat(WorldStore.ID_LENGTH), id + "00", [id]]:
+		var got := WorldStore.id_of({WorldStore.ID: bad})
+		_check(got != str(bad) and got.length() == WorldStore.ID_LENGTH, "what is no number is not taken for one: %s" % [bad])
+	var path := "user://test_saves/number"
+	WorldStore.erase_dir(path)
+	var gen := WorldGen.new(42, 40)
+	var s := Session.new(gen.world, gen, Clock.new(), Rules.new(), Placed.new())
+	s.decay.on = false
+	var info := {"seed": 42, "settings": {}, "mods": ["core"]}
+	# A world saved before there were numbers.
+	var old: Dictionary = s.to_saved(info, "", 0.0, true)
+	_check(not old.has(WorldStore.ID) and WorldStore.new(path).write_world(old), "an old world has none")
+	var opened := func() -> ServerStore:
+		var at := WorldStore.new(path)
+		return ServerStore.new(at, s, info, at.open_world().meta)
+	var first: ServerStore = opened.call()
+	_check(first.save(NoPlayers.new(), true) and first.store.read_json(WorldStore.WORLD).get(WorldStore.ID) == first.world_id(),
+		"a server gives it one with the first save")
+	var second: ServerStore = opened.call()
+	_check(second.world_id() == first.world_id() and second.save(NoPlayers.new(), true)
+		and second.store.read_json(WorldStore.WORLD).get(WorldStore.ID) == first.world_id(), "and it stays when the server starts anew")
+	_check(second.store.read_json(WorldStore.SUMMARY).get(WorldStore.ID) == first.world_id(), "the list of the worlds has it")
+	var mine := WorldStore.map_name(first.world_id(), "me")
+	_check(mine == WorldStore.map_name(first.world_id(), "me") and mine != WorldStore.map_name(first.world_id(), "you")
+		and mine != WorldStore.map_name(id, "me") and not mine.contains(first.world_id()), "each player has their own name for each world")
 	WorldStore.erase_dir(path)
 
 
@@ -643,6 +685,7 @@ func _test_saves_file() -> void:
 		a.path_join("settings.cfg"): "a settings",
 		a.path_join("servers.cfg"): "a servers",
 		a.path_join("player.key"): "a key",
+		a.path_join("works.json"): JSON.stringify({"melodies": [{"title": "Of a"}, {"title": "Of both"}]}),
 		a.path_join("logs/godot.log"): "a log",
 		a.path_join("shader_cache/x.bin"): "cache",
 		a_mods.path_join("mine/mod.yaml"): "id: mine",
@@ -651,6 +694,7 @@ func _test_saves_file() -> void:
 		b.path_join("saves/2-11111/world.json"): JSON.stringify({"format": WorldStore.FORMAT, "seed": 2, "saved": "2026-12-09T10:00:00"}),
 		b.path_join("saves/3-11111/world.json"): JSON.stringify({"format": WorldStore.FORMAT, "seed": 3, "saved": "2026-12-02T10:00:00"}),
 		b.path_join("settings.cfg"): "b settings",
+		b.path_join("works.json"): JSON.stringify({"melodies": [{"title": "Of both"}], "books": [{"title": "Of b"}]}),
 	}
 	for f: String in files:
 		DirAccess.make_dir_recursive_absolute(f.get_base_dir())
@@ -663,8 +707,8 @@ func _test_saves_file() -> void:
 	while not packing.step(0):
 		steps += 1
 	_check(steps > 1 and packing.percent() == 100, "packed a file a step at the least: %d steps" % steps)
-	# Two worlds' four files, current.json, three settings' files, two of the mod's.
-	_check(packing.out.files == 10 and packing.out.worlds == 2, "what is packed: %s" % packing.out)
+	# Two worlds' four files, current.json, three settings' files, the editors' works, two of the mod's.
+	_check(packing.out.files == 11 and packing.out.worlds == 2, "what is packed: %s" % packing.out)
 	var listed := SavesFile.listed(a, a_mods).map(func(f: Array) -> String: return f[0])
 	_check(not listed.any(func(n: String) -> bool: return n.contains("log") or n.contains("cache") or n.ends_with(".tmp") or n.ends_with(".exe")),
 		"no logs, caches, half-written files or files no mod has: %s" % [listed])
@@ -681,11 +725,13 @@ func _test_saves_file() -> void:
 	_check(FileAccess.get_file_as_string(b.path_join("settings.cfg")) == "a settings", "the settings came in place of these")
 	_check(FileAccess.get_file_as_string(b.path_join("servers.cfg")) == "a servers" and FileAccess.get_file_as_string(b.path_join("player.key")) == "a key",
 		"the servers joined came, and the key they know the player by to a device that had none")
+	_check(JSON.parse_string(FileAccess.get_file_as_string(b.path_join("works.json"))) == {"melodies": [{"title": "Of both"}, {"title": "Of a"}],
+		"books": [{"title": "Of b"}]}, "the editors' works came beside those made here, none of which went")
 	_check(FileAccess.get_file_as_string(b_mods.path_join("mine/data/items.yaml")) == "items: []", "one's own mod came")
 	_check(not DirAccess.dir_exists_absolute(b.path_join("logs")) and not DirAccess.dir_exists_absolute(b.path_join("shader_cache")),
 		"no logs or caches came")
 	var got := taking.out
-	_check(got.worlds == 1 and got.kept == 1 and got.mods == 2 and got.settings == 3 and got.files == 9,
+	_check(got.worlds == 1 and got.kept == 1 and got.mods == 2 and got.settings == 4 and got.files == 10,
 		"what was taken: %s" % got)
 	# The same world saved later in the file takes the place of the one here, whole.
 	FileAccess.open(a.path_join("saves/2-11111/world.json"), FileAccess.WRITE).store_string(
@@ -727,4 +773,66 @@ func _test_saves_file() -> void:
 	_check(not AndroidFiles.usable() and not AndroidFiles.open_picker("/storage/emulated/0/Download")
 		and AndroidFiles.picker_answer().is_empty(), "no Android picker off Android")
 	_check(SavesFile.file_name().match("*-saves-????-??-??-????.zip"), "the file is named after the day and the minute")
+	OldSaves._remove(ProjectSettings.globalize_path(top))
+
+
+## The maps of the servers' worlds (MapKeeper) go with the file of saves to another device of the same player: the one
+## saved later stays, as with worlds; they are under names that are that player's alone (WorldStore.map_name), so a
+## device that has a key of its own takes none of another's.
+func _test_saves_file_maps() -> void:
+	var top := "user://test_saves_file_maps"
+	OldSaves._remove(ProjectSettings.globalize_path(top))
+	var a := top.path_join("a")
+	var b := top.path_join("b")
+	var none := top.path_join("mods")
+	var file := func(root: String, name: String, text: String) -> void:
+		var path := root.path_join(name)
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+		FileAccess.open(path, FileAccess.WRITE).store_string(text)
+	var has := func(root: String, name: String) -> String:
+		return FileAccess.get_file_as_string(root.path_join(name)) if FileAccess.file_exists(root.path_join(name)) else ""
+	var marks := func(saved: int) -> String:
+		return JSON.stringify({"format": 1, "saved": saved})
+	file.call(a, "player.key", "a key")
+	file.call(a, "maps/w1/map/marks.json", marks.call(2000))
+	file.call(a, "maps/w1/map/0_0.bin", "a1")
+	file.call(a, "maps/w1/map/seen.bin.tmp", "half")
+	file.call(a, "maps/w2/map/marks.json", marks.call(2000))
+	file.call(a, "maps/w2/map/0_0.bin", "a2")
+	file.call(a, "maps/w3/map/marks.json", marks.call(2000))
+	file.call(b, "maps/w1/map/marks.json", marks.call(1000))
+	file.call(b, "maps/w1/map/7_7.bin", "b1")
+	file.call(b, "maps/w2/map/marks.json", marks.call(3000))
+	file.call(b, "maps/w2/map/0_0.bin", "b2")
+	file.call(b, "maps/w4/map/marks.json", marks.call(1000))
+	var zip := top.path_join("saves.zip")
+	var packing := SavesFile.new()
+	packing.pack(zip, a, none)
+	while not packing.step(1000):
+		pass
+	_check(packing.out.worlds == 0 and packing.out.files == 6, "the maps are packed, and are no worlds: %s" % packing.out)
+	var take := func() -> Dictionary:
+		var taking := SavesFile.new()
+		taking.take(zip, b, none)
+		while not taking.step(1000):
+			pass
+		return taking.out
+	# Another player's device: nothing of them.
+	file.call(b, "player.key", "b key")
+	var out: Dictionary = take.call()
+	_check(has.call(b, "maps/w1/map/7_7.bin") == "b1" and not DirAccess.dir_exists_absolute(b.path_join("maps/w3"))
+		and has.call(b, "player.key") == "b key" and out.files == 0, "another player's maps stay out: %s" % out)
+	# The same player's.
+	file.call(b, "player.key", "a key")
+	out = take.call()
+	_check(has.call(b, "maps/w1/map/0_0.bin") == "a1" and has.call(b, "maps/w1/map/7_7.bin") == ""
+		and has.call(b, "maps/w1/map/seen.bin.tmp") == "", "a map saved later comes whole")
+	_check(has.call(b, "maps/w2/map/0_0.bin") == "b2", "one saved here later stays")
+	_check(has.call(b, "maps/w3/map/marks.json") != "" and has.call(b, "maps/w4/map/marks.json") != "", "one new here comes, one only here stays")
+	_check(out.worlds == 0 and out.kept == 0 and out.files == 3, "none is counted as a world: %s" % out)
+	# A device with no key becomes the player's, maps and all.
+	OldSaves._remove(ProjectSettings.globalize_path(b))
+	DirAccess.make_dir_recursive_absolute(b)
+	out = take.call()
+	_check(has.call(b, "player.key") == "a key" and has.call(b, "maps/w2/map/0_0.bin") == "a2", "a new device takes the key and the maps: %s" % out)
 	OldSaves._remove(ProjectSettings.globalize_path(top))

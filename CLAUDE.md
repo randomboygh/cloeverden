@@ -25,7 +25,8 @@ caught up by the weekly thread. Code, comments, commits and PRs are in English.
   screenshots in `cloeverden-builds/`. A `plan/` doc marked PROPOSED or DRAFT describes intent, not code.
 
 ```
-scenes/main.tscn   the one scene (Main, src/client/main.gd builds the modules and runs the frame)
+scenes/start.tscn  the main menu alone (src/client/start.gd: up before the rest of the scripts compile), then main.tscn (Main,
+                   src/client/main.gd builds the modules and runs the frame)
 src/shared/        content/ (mods), world/, game/ (rules, session), net/ (protocol): what the server runs
 src/server/        the server: tick node, player, requests, sockets, saving, tunnel
 src/client/        world/ view/ input/ game/ audio/ ui/ net/: drawing, input, sound, UI, copies of server state
@@ -116,7 +117,7 @@ locally unless the PR touches content or crafting, and leave `frame_test` to CI 
 | UI only | `run_tests`, screenshots |
 | shaders, scripts that make them | `run_all.sh shaders_android shaders_gl` (each drawn once on Android's renderer and on the browser's), screenshots |
 | content data, recipes, stations, tools, materials, hands | + `validate`, `report`, `balance` (regenerate with `tools/content_report.gd`, `tools/balance_report.gd`, no `--check`), `progress_hunting`, `progress_metal`, `progress_other` |
-| world, generator, chunks, meshes, every frame | `run_tests -- generation mesher chunk_job shapes store`, `frame_test` and `frame_browser` (the same without worker threads, as in the browser; CI) |
+| world, generator, chunks, meshes, every frame | `run_tests -- generation mesher contact_shadow chunk_job shapes store`, `frame_test` and `frame_browser` (the same without worker threads, as in the browser; CI) |
 | saves | `save_test` |
 | network, server, protocol, land rights | `run_tests -- net net_requests far_world sight session security request_fuzz`, `server_test` |
 

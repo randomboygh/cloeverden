@@ -5,7 +5,8 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
 **Files** (`src/client/ui/`, except where noted)
 - Screens: `main_menu.gd` (parts by topic, decision 168: `menu_backdrop.gd` — the landscape, sky, sparrow and
   the burst of feathers ← `menu_loading.gd` — the loading screen ← `menu_pages.gd` — pages, buttons, screens
-  over the menu, layout ← `main_menu.gd` — assembly, frame, keys; the first screen over a landscape in the
+  over the menu, layout ← `main_menu.gd` — assembly, frame, keys; at the game's start it is in a scene of its own, before
+  the rest of the game's scripts are loaded ([ARCHITECTURE.md](../../ARCHITECTURE.md#the-menus-own-scene)); the first screen over a landscape in the
   colours of the time of day by the device's clock — a sun by day, a moon and stars by night; the world behind
   the menu is not built: `Main.begin_world` starts loading only when the player has chosen a world —
   «Play/Continue», a world from «Worlds» or «New world»; another world — a restart of the scene, which at once
@@ -41,12 +42,14 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   the build number is written small under the logo, at the right edge (`MainMenu.version_text`, from
   `build_info.json`; «dev» without it; the shot `ui-main-menu-dev`). The pages in one panel: «Continue» (only
   over a running world — from the pause or the death screen: closes the menu, lit first), «Single player»,
-  «Multiplayer», «Editor», «What's new» (the list of the build's changes, `MainMenu._open_changes`; a red dot in its corner while a
+  «Multiplayer», «Editors», «What's new» (the list of the build's changes, `MainMenu._open_changes`; a red dot in its corner while a
   newer build is out, `_update_dot`, shot `ui-main-menu-update`),
   «Settings», «Exit» → «Single player» (Play/Continue, New game, Load a game, Back) and «Multiplayer» (Join,
   Create a server — PC only, on a phone a touch explains; on a server first «Back to the server»,
   «Disconnect»; while one's own server runs, «Single player», «Join» and «Disconnect» are closed: other
-  bundles would load under the server); `main.restart()` reloads the scene; the world of a server one has
+  bundles would load under the server), «Editors» (every editor of the game, below); the buttons that open a page have
+  the kit's arrow, `Kit.leads`; the pale word at a button's right end, what it waits for or where it works, goes under the
+  name where the two have no room on a line; `main.restart()` reloads the scene; the world of a server one has
   joined loads at once), `join_screen.gd` («Join», two tabs `TabRow.tabs`: «Character» — `character_page.gd`, the name, opened first while no
   name is kept, Enter in the name goes on to «Server»; «Server» — address, password, recent servers from
   `src/client/net/server_list.gd`, each group under a section strip with an icon (`Kit.section`); made as «Create a server»: the pages
@@ -108,3 +111,26 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   skin, eyes, face, on the face; kept on the device, `ServerList.player_looks`; up and down pick a row,
   `CharacterPage.key`). A new character takes them, one met again keeps its own. Shots `ui-setup-character`,
   `ui-setup-looks`, and the looks in the world `people-looks`.
+- «Editors» (`MenuPages.EDITORS`, the user's ask 2026-12-22; before that one button «Editor» here and in the pause menu): a
+  button for each editor that needs no world, each a full window over the menu (`src/client/ui/editor/`, compiled when first
+  opened, a signal `closed`, `MenuPages.open_editor`), the page back when it closes. The menu opens over a running world
+  too, so an author's mod still goes to the server from there. At the game's start the page turns in the menu's own scene
+  (`ON_ITS_OWN`), and an editor asked for there opens in Main's menu once the rest of the scripts are loaded, with no world
+  made (`press_asked`; save_test `_editors_alone`). A new editor adds its line to the list. What is built or written on the
+  spot, blueprints and signs, stays in the world.
+  - «Game and mods» — `content_editor.gd` ([../content/loader.md](../content/loader.md)); «Models» — `model_desk.gd`
+    (`ModelDesk`): the same with one list, the things that have a model, a tap opens it in the voxel editor.
+  - «Music» — `music_desk.gd` (`MusicDesk`): the music window `whole` (no «Play», nothing to fold into) over the melodies of
+    the device, heard by voices of its own that come from no place (`Instruments`, `flat`).
+  - «Paintings, rugs, banners» and «Books» — `works_window.gd` (`WorksWindow`): the blank canvases and the works made, in
+    tiles; a second tap on one opens it in `paint_desk.gd` (`PaintDesk`, the painter with every dye at hand,
+    `PaintWindow.free_dyes`; the line under the palette tells how many dyes the picture takes in a world) or
+    `book_desk.gd` (`BookDesk`, the book's window without «Place» and «Date»).
+  - «Character» — `looks_window.gd` (`LooksWindow`): `character_page.gd` on its own.
+  - The works lie on the device, apart from every world: `works.gd` (`Works`, `user://works.json`, a list a kind; until one
+    of a kind is kept, what the mods come with; at most `MOST`). In a world the painter, a book of one's own and the
+    music window have the button «My works on this device»: the same window `taking` over them, only with what fits
+    (pictures of as many points), gives a work to the grid, the book or the melodies, or keeps the one open there. The
+    server is asked as for one painted by hand: a dye that is not in the bag is told and the canvas stays as it was. Shots `editors*`, `editor-*`, `works-*`
+    (shot keys `desk`, `editor`, `works`); tests `editor_test.gd` `_test_works`, save_test `_editors_page`,
+    `_works_in_the_world`.

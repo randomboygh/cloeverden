@@ -26,12 +26,14 @@ const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
 const PatchBox := preload("res://src/client/common/patch_box.gd")
 const AskList := preload("res://src/client/ui/ask_list.gd")
 const Hud := preload("res://src/client/ui/hud.gd")
+const UiFit := preload("res://src/client/common/ui_fit.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
 const CaveMap := preload("res://src/client/ui/cave_map.gd")
 const MapShare := preload("res://src/client/ui/map_share.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Trail := preload("res://src/client/game/trail.gd")
+const Seen := preload("res://src/client/game/seen.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const MenuBackdrop := preload("res://src/client/ui/menu_backdrop.gd")
 const MenuGlint := preload("res://src/client/ui/menu_glint.gd")
@@ -115,6 +117,7 @@ func run() -> void:
 	_test_map_crowns()
 	_test_minimap_release()
 	_test_compass_homes()
+	_test_map_seen()
 	_test_trail()
 	_test_map_share()
 	_test_bell_calls()
@@ -126,6 +129,7 @@ func run() -> void:
 	_test_typed_coords()
 	_test_last_log_errors()
 	_test_start_kept()
+	_test_start_alone()
 	_test_leftovers()
 	_test_touch_guard()
 	_test_field_on_lift()
@@ -142,6 +146,80 @@ func run() -> void:
 	_test_bench_wildfire()
 	_test_bench_switches()
 	_test_bench_freezes()
+
+
+## The most lines the menu's own scene may compile (some 24 600 of the game's 170 000): each thousand is 0.05 s of a
+## computer's start and several times that of a phone's.
+const START_LINES := 27000
+
+
+## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
+## window or a rule it needs only later comes by path; and it stands in for Main with every field its scripts name.
+func _test_start_alone() -> void:
+	var loaded := {}
+	var ways := ["res://src/client/start.gd"]
+	var links := RegEx.create_from_string("(?m)^[^#\\n]*?(?:preload\\(|^extends )\"(res://[^\"]+\\.gd)\"")
+	var lines := 0
+	while not ways.is_empty():
+		var path: String = ways.pop_back()
+		if loaded.has(path):
+			continue
+		loaded[path] = FileAccess.get_file_as_string(path)
+		lines += loaded[path].count("\n")
+		for m in links.search_all(loaded[path]):
+			ways.append(m.get_string(1))
+	_check(loaded.size() > 60 and lines < START_LINES, "the menu's own scene compiles %d scripts, %d lines: under %d" % [
+		loaded.size(), lines, START_LINES])
+	for heavy: String in ["client/main_base", "client/ui/hud", "client/ui/settings_menu", "shared/game/session",
+			"shared/world/world_gen", "server/server"]:
+		_check(FileAccess.file_exists("res://src/%s.gd" % heavy) and not loaded.has("res://src/%s.gd" % heavy),
+			"the menu's own scene does without %s.gd" % heavy)
+	var start: Node = load("res://src/client/start.gd").new()
+	var missing := {}
+	for path: String in loaded:
+		if path.begins_with("res://src/client/"):
+			for m in _asked_of_game(loaded[path], "([a-z_]+)"):
+				var field := m.get_string(1)
+				if not field in start and not start.has_method(field):
+					missing["%s: game.%s" % [path.get_file(), field]] = true
+	_check(missing.is_empty(), "the menu's own scene has every field of Main its scripts name: %s" % [missing.keys()])
+	_start_objects(start, loaded)
+	start.free()
+
+
+## What the menu asks of the save, the link and the rest of the stand-in's own objects is there too: «Quit» asked the
+## save to be written, and the game stayed (2026-12-22). The settings' scripts are left out: what they reach for is asked
+## by their window, which Main opens.
+func _start_objects(start: Node, loaded: Dictionary) -> void:
+	var script: GDScript = start.get_script()
+	var objects := {"save": script.SaveChoice.new(start), "link": start.link, "hud": script.Place.new(),
+		"controls": start.controls, "sound": script.SoundBase.new(start)}
+	# Asked by the menu's windows, open in Main alone.
+	var in_main := ["link.join_server", "save.replace_world", "save.switch_world"]
+	var missing := {}
+	var asked := 0
+	for path: String in loaded:
+		if not path.begins_with("res://src/client/") or path.get_file().begins_with("settings"):
+			continue
+		for m in _asked_of_game(loaded[path], "(%s)\\.([a-z_]+)" % "|".join(objects.keys())):
+			asked += 1
+			var what := m.get_string(2)
+			var o: Object = objects[m.get_string(1)]
+			if not what in o and not o.has_method(what) and not "%s.%s" % [m.get_string(1), what] in in_main:
+				missing["%s: game.%s.%s" % [path.get_file(), m.get_string(1), what]] = true
+	_check(asked > 20 and missing.is_empty(), "what the menu asks of the save, the link and the rest is there in its own scene: %s" % [
+		missing.keys()])
+	objects.hud.free()
+	objects.sound.free()
+
+
+## Where the script `text` names `what` (a pattern) after `game.`, its comments left out.
+func _asked_of_game(text: String, what: String) -> Array[RegExMatch]:
+	var named := RegEx.create_from_string("\\bgame\\." + what)
+	var out: Array[RegExMatch] = []
+	for line: String in text.split("\n"):
+		out.append_array(named.search_all(line.get_slice("#", 0)))
+	return out
 
 
 ## What earlier versions and runs cut short left in the player's folder goes (Leftovers), and nothing else: with the names
@@ -207,9 +285,8 @@ func _test_start_kept() -> void:
 	var file := FileAccess.get_file_as_string(StartTimes.FILE) if FileAccess.file_exists(StartTimes.FILE) else ""
 	var was := [StartTimes.marks, StartTimes.compiled_ms, StartTimes.again, StartTimes._kept]
 	StartTimes._kept = {}
-	StartTimes.compiled_ms = -1
 	StartTimes.marks = {}
-	StartTimes.begin()
+	StartTimes.begin(-1)
 	StartTimes.marks = {"scene": 1000, "modules": 1500, "menu": 2000}
 	var before := StartTimes.past().size()
 	StartTimes.keep()
@@ -218,7 +295,7 @@ func _test_start_kept() -> void:
 	_check(StartTimes.past().size() == mini(before + 1, StartTimes.KEEP) and "to menu 2.0 s (" in at_menu,
 		"a start is kept once, when the menu shows: %s" % at_menu)
 	_check(not at_menu in StartTimes.before(), "its own scene tells it as its loading, not among the earlier ones")
-	StartTimes.begin()
+	StartTimes.begin(-1)
 	StartTimes.marks = {"scene": 5000, "load": 6000, "world": 9000}
 	StartTimes.keep_world("benchmark's world")
 	StartTimes.add_to_kept("warm-up", ", warm-up 4.0 s")
@@ -227,6 +304,12 @@ func _test_start_kept() -> void:
 	_check(StartTimes.again and line == at_menu + ", benchmark's world 3.0 s, warm-up 4.0 s",
 		"a world of a second scene and its warm-up are added to the start's line, once each: %s" % line)
 	_check(StartTimes.before()[0] == line, "and a scene started again tells the line among the starts")
+	StartTimes.rest_ms = 4000
+	var inside := StartTimes.line()
+	StartTimes.rest_apart = true
+	_check("world 3.0 (rest of the scripts 4.0, spawn" in inside and "rest of the scripts 4.0, world 3.0 (spawn" in StartTimes.line(),
+		"the rest of the scripts is a part of the world that asked for it, and apart where a window did: %s" % inside)
+	StartTimes.begin(-1)
 	StartTimes.marks = was[0]
 	StartTimes.compiled_ms = was[1]
 	StartTimes.again = was[2]
@@ -1734,24 +1817,24 @@ func _test_chat_lines() -> void:
 	chat.free()
 
 
-## The interface's scale on a computer (Hud.pc_scale): smaller than on a phone, ×1 on a
+## The interface's scale on a computer (UiFit.pc_scale): smaller than on a phone, ×1 on a
 ## 1080 px screen, only whole numbers, and each size from «обычный» up larger than the
 ## one before, the smaller ones too where the screen has room for them.
 func _test_pc_scales() -> void:
-	_check(Hud.pc_scale(1080, 2) == 1.0, "a 1080 px screen gets x1 at the normal size")
-	_check(Hud.pc_scale(1080, 3) == 2.0 and Hud.pc_scale(1080, 4) == 3.0, "x2 and x3 above it")
-	_check(Hud.pc_scale(2160, 2) == 2.0 and Hud.pc_scale(2160, 0) == 1.0, "a 2160 px screen gets x2, x1 at the smallest")
-	_check(Hud.pc_scale(768, 2) == 1.0, "a 768 px laptop gets x1")
+	_check(UiFit.pc_scale(1080, 2) == 1.0, "a 1080 px screen gets x1 at the normal size")
+	_check(UiFit.pc_scale(1080, 3) == 2.0 and UiFit.pc_scale(1080, 4) == 3.0, "x2 and x3 above it")
+	_check(UiFit.pc_scale(2160, 2) == 2.0 and UiFit.pc_scale(2160, 0) == 1.0, "a 2160 px screen gets x2, x1 at the smallest")
+	_check(UiFit.pc_scale(768, 2) == 1.0, "a 768 px laptop gets x1")
 	for side in [720, 1080, 1440, 2160]:
-		var last := Hud.pc_scale(side, 2)
+		var last := UiFit.pc_scale(side, 2)
 		for size in [3, 4]:
-			var s := Hud.pc_scale(side, size)
+			var s := UiFit.pc_scale(side, size)
 			_check(s > last and s == roundf(s), "size %d is larger than the one before on %d px" % [size, side])
 			last = s
 	for size in 5:
-		var big := Hud.pc_scale(4320, size)
-		_check(size == 0 or big > Hud.pc_scale(4320, size - 1), "every size differs on a large screen")
-	_check(Hud.pc_scale(300, 0) == 1.0, "never under a screen pixel per UI pixel")
+		var big := UiFit.pc_scale(4320, size)
+		_check(size == 0 or big > UiFit.pc_scale(4320, size - 1), "every size differs on a large screen")
+	_check(UiFit.pc_scale(300, 0) == 1.0, "never under a screen pixel per UI pixel")
 
 
 ## The HUD made for a new scene (the main menu after a world, or the game's start)
@@ -1869,11 +1952,60 @@ func _test_map_share() -> void:
 	a.bump(Vector2i.ZERO)
 	share.step(106.0)
 	_check(not share.sent[2].has(Vector2i.ZERO), "one the server did not pass is to go again")
+	game.net.answer = true
+	share.step(111.5)
+	_check(game.net.asked.size() == 4 and share.sent[2].has(Vector2i.ZERO), "and goes: %d asked" % game.net.asked.size())
 	game.team.mates = [[3, "Гена", Vector2i(400, 0)]]
-	share.step(106.5)
-	_check(not share.sent.has(2), "a teammate gone is passed it all again when back")
+	share.step(112.0)
+	game.team.mates = [[2, "Боря", Vector2i(3, 0)]]
+	share.step(117.5)
+	_check(game.net.asked.size() == 4, "a teammate gone and back keeps their map: nothing goes again")
+	_test_map_share_kept(a, share, game)
 	for o: Object in [a, b, share, into]:
 		o.free()
+
+
+## What the teammates were passed goes with the player's map from visit to visit (MapShare.to_dict, MapKeeper), so a
+## whole map does not go anew at each: only what was painted since, all of it once more after a week, in case the
+## teammate's game lost it; what is remembered is of MATES_MOST teammates at most, and words that are not it are left.
+func _test_map_share_kept(a: Minimap, was: MapShare, game: _ShareGame) -> void:
+	var px: int = Minimap.PIECE_PX
+	var next := func(d: Dictionary) -> Array:
+		# The next visit: the same picture, nothing painted yet, and what was kept.
+		var map := Minimap.new()
+		map.region(Vector2i.ZERO).image.blit_rect(a.regions[Vector2i.ZERO].image, Rect2i(0, 0, px * 2, px), Vector2i.ZERO)
+		var share := MapShare.new()
+		share.minimap = map
+		share.game = game
+		share.from_dict(d)
+		game.net.asked.clear()
+		return [map, share]
+	var kept := func(share: MapShare) -> Dictionary:
+		return bytes_to_var(var_to_bytes(share.to_dict()))
+	var one: Array = next.call(kept.call(was))
+	one[1].step(200.0)
+	_check(game.net.asked.is_empty(), "the next visit passes nothing the teammate has")
+	one[0].region(Vector2i.ZERO).image.fill_rect(Rect2i(px, 0, px, px), Color.GREEN)
+	one[0].bump(Vector2i(1, 0))
+	one[1].step(205.5)
+	_check(game.net.asked.size() == 1 and game.net.asked[0][1][1] == Vector2i(1, 0), "but what was painted since: %s"
+		% [game.net.asked.map(func(e: Array) -> Variant: return e[1][1])])
+	var old: Dictionary = kept.call(was)
+	old.since[2] -= MapShare.REMEMBER
+	var two: Array = next.call(old)
+	two[1].step(300.0)
+	_check(game.net.asked.size() == 1 and two[1].since[2] > old.since[2], "all of it goes once more after a week")
+	var three: Array = next.call({"sent": {"2": {}, 5: 1}, "since": {5: "now"}, "land": {"x": 1}, "caves": {Vector2i.ZERO: 2}})
+	_check(three[1].sent.is_empty() and three[0].stamps.is_empty() and three[0].caves.stamps.is_empty(), "what is not such a memory is left")
+	_check(three[1].to_dict().is_empty(), "nothing is kept while nobody was passed anything")
+	for i in MapShare.MATES_MOST + 3:
+		three[1]._send_to(100 + i, 0)
+		three[1].since[100 + i] = 1000 + i
+	_check(three[1].sent.size() == MapShare.MATES_MOST and not three[1].sent.has(102) and three[1].sent.has(103),
+		"what the teammate met longest ago was passed goes first")
+	for pair: Array in [one, two, three]:
+		pair[0].free()
+		pair[1].free()
 
 
 ## The map of the caves goes to a teammate near with the land's (backlog 2к item 9): a cave piece (Vector3i) is
@@ -2106,6 +2238,28 @@ func _test_compass_homes() -> void:
 	_check(mm.edge_homes(rect, Vector2.ZERO, 1.0).is_empty(), "a compass of the bed and the fire keeps no workbench nor land")
 	mm.set_marks([{"item": "tools:grass_mat", "cell": Vector3i(-200, 10, 0), "by": 7}])
 	_check(mm.edge_homes(rect, Vector2.ZERO, 1.0).size() == 1, "but keeps the own bed far off")
+	mm.free()
+
+
+## What earlier visits of a server's world saw of others (Seen) is on the maps as what is told now, under it: the marks,
+## the banners and the signs' words, never kept at the edge for a compass; what is forgotten goes from them.
+func _test_map_seen() -> void:
+	var mm := Minimap.new()
+	mm.land = OwnLand.new()
+	mm.seen = Seen.new()
+	mm.seen.take({"things": {Vector2i(0, 0): [["tools:chest", Vector3i(4, 10, 6), 3], ["tools:sign", Vector3i(8, 10, 6), 3, "Beware"],
+		["tools:banner", Vector3i(2, 10, 2), 3]], Vector2i(5, 0): [["tools:chest", Vector3i(84, 10, 6), 3]]}})
+	var bench := {"item": "tools:workbench", "cell": Vector3i(300, 10, 0), "by": 7}
+	var raft := ["tools:raft", Vector3(10.0, 0.0, 20.0), false]
+	mm.set_marks([bench], [], [raft])
+	_check(mm.marks == [[Vector2i(5, 7), "tools:chest"], [Vector2i(9, 7), "tools:sign"], [Vector2i(85, 7), "tools:chest"],
+		[Vector2i(301, 1), "tools:workbench"], [Vector2i(20, 40), "tools:raft", false]], "what was seen is marked, under what is told: %s" % [mm.marks])
+	_check(mm.signs == [[Vector2i(9, 7), "Beware"]] and mm.banners == [Vector3i(2, 10, 2)] and mm.homes.size() == 1,
+		"with the words of a sign and the banners, none of it the player's own: %s, %s, %s" % [mm.signs, mm.banners, mm.homes])
+	mm.seen.take_told(Vector2i(0, 0))
+	mm.set_marks([bench])
+	_check(mm.marks == [[Vector2i(85, 7), "tools:chest"], [Vector2i(301, 1), "tools:workbench"]] and mm.signs.is_empty() and mm.banners.is_empty(),
+		"what the server told anew is not remembered any more: %s" % [mm.marks])
 	mm.free()
 
 
@@ -3024,6 +3178,7 @@ func _test_keys() -> void:
 	Keys.reset()
 	_check(Keys.action_of(KEY_W) == "walk_up" and Keys.action_of(KEY_UP) == "walk_up", "W and Up walk up")
 	_check(Keys.action_of(KEY_ESCAPE) == "", "Esc is in no action")
+	_check(Keys.action_of(KEY_K) == "book", "K opens the knowledge book")
 	var seen := {}
 	var twice := []
 	for a: Array in Keys.ACTIONS:
@@ -3056,6 +3211,7 @@ func _test_keys() -> void:
 	Keys.load_from(cfg)
 	_check(Keys.keys_of("jump") == [KEY_F] and Keys.keys_of("act").is_empty() and Keys.action_of(KEY_K) == "slot_1",
 			"the bindings are read back")
+	_check(Keys.keys_of("book").is_empty(), "a key bound by the player is not taken back by the knowledge book, K by default")
 	_check(Keys.keys_of("map") == [KEY_M], "a broken binding is left out")
 	Keys.reset()
 

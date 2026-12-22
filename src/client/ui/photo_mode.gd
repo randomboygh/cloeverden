@@ -451,7 +451,7 @@ func leave() -> void:
 ## Whether the world is this device's alone (no other players): only then may it stand still
 ## (as DeathFx slows it).
 func alone() -> bool:
-	return game.host != null and game.link.join_url == "" and game.host.player_count() <= 1
+	return game.link.alone()
 
 
 ## «Замереть»: the world stands still (its clock, the animals, the water, the wind) or goes on.

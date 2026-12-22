@@ -43,7 +43,7 @@ runs two files. Each file prints its checks and seconds. In the tables below `ru
 | hands, gathering, crafting, `world_actions.gd`, `workshop.gd`, `placed.gd` | 1, 2, `run_tests` | `progress_*`, `save_test` |
 | building: blueprint, doors, windows, stairs, furniture (`plans.gd`, the things' flags in `placed.gd`) | 1, 2, `run_tests -- actions actions_water actions_placed actions_doors plans` | `save_test`, screenshots `build-*` |
 | shaders, light, the cave view (`shaders/`, `src/client/view/`) | 1, 2, `run_tests -- view view_effects view_camera view_sprites view_trees`, `tests/run_all.sh shaders_android shaders_gl` (every shader drawn once on both renderers: headless does not compile them) | `frame_test`; screenshots under xvfb or `smoke` in CI |
-| the generator, the world, chunks, meshes, the streamer | 1, 2, `run_tests -- generation mesher chunk_job shapes store` | `frame_test` and `frame_browser` (each alone, with no other processes), `save_test` |
+| the generator, the world, chunks, meshes, the streamer | 1, 2, `run_tests -- generation mesher contact_shadow chunk_job shapes store` | `frame_test` and `frame_browser` (each alone, with no other processes), `save_test` |
 | saves (`save_game.gd`, `world_store.gd`) | 1, 2, `run_tests -- store` | `save_test` |
 | network, server, protocol, rights, anti-cheat | 1, 2, `run_tests -- net net_requests far_world sight session security request_fuzz` | `server_test` ([../security/SECURITY_TESTING.md](../security/SECURITY_TESTING.md)) |
 | beasts, weather, clock, territories, skills | 1, 2, `run_tests -- wildlife clock territory skills` | `progress_*` for hunting |
@@ -118,11 +118,11 @@ the levels. What was found, with an explanation and how to fix it — `docs/gene
 - `frame_browser` failed and `frame_test` did not — the frame does whole what a PC gives to a worker thread, so a
   phone's browser freezes there and a PC does not. The line names the frame and its parts (`world`: the land,
   `chunks`: meshes and plants, `save`): the step without a budget is in the one that grew.
-- `phone` is red — its table names what grew and the log has both builds' own lines. Under the table stand the kinds of
-  files that grew in the pack. The seconds to the menu are
-  mostly the scripts compiled, those to the world the land and its meshes made in steps; more programs of the warm-up
-  are new kinds of a shader (`docs/systems/rendering/`); a frame standing is what runs every frame, a frame walking
-  that and the land streamed in. Again at home: `perf_compare.py --browser` (below, «Tools»).
+- `phone` is red — its table names what grew and the log has both builds' own lines. Under the table stand the kinds
+  of files that grew in the pack. The seconds to the menu are mostly the scripts of the menu's own scene compiled,
+  those to the world in all the rest of the scripts, then the land and its meshes made in steps; more programs of the
+  warm-up are new kinds of a shader (`docs/systems/rendering/`); a frame standing is what runs every frame, a frame
+  walking that and the land streamed in. Again at home: `perf_compare.py --browser` (below, «Tools»).
 - A scene test (`save_test`, `server_test`, `progress_test`, `frame_test`) prints `test seed: N` and seeds its rolls by its file name, so a failure repeats; `TEST_SEED=<n>` tries another seed.
 - `progress_test` failed — the first `FAIL:` is the cause; after it come `made: …` of all the unfinished
   recipes. A message about the camp draws a map around (`#` — a thing, `T` — a tree), about hunting — where
@@ -154,7 +154,8 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   tests give up by themselves 30 s after a script error with no new check).
 - `--check-only --script res://x.gd` only parses the script.
 - `tools/shot.gd` and `tools/profile.gd` write `user://settings.cfg`; the scene tests read their own
-  `user://test_settings.cfg` (`Settings.path`, deleted at the start of a test), `server_test` —
+  `user://test_settings.cfg` (`Settings.path`, deleted at the start of a test) and the knowledge book's marks
+  `user://test_book.cfg` (`BookMarks.path`, deleted too), `server_test` —
   `user://test_server.cfg` (`Config.file`), so the tools no longer change what the tests play.
 - A runtime error of a script cuts off only its own function, and the test goes on without the checks after
   it: `run_tests.gd` and the scene tests count each such error as a failure (the `Logger` of

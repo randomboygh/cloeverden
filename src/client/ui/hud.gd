@@ -156,7 +156,7 @@ func _build_left() -> void:
 			_server_notes = list
 
 
-## The buttons along the top: statistics, testing, chat, gestures, the bag and the menu.
+## The buttons along the top: statistics, testing, chat, gestures, the knowledge book, the bag and the menu.
 func _build_top() -> void:
 	top_row = ButtonLines.new()
 	add_child(top_row)
@@ -173,6 +173,8 @@ func _build_top() -> void:
 	game.land.changed.connect(_show_land)
 	game.land.entered.connect(_on_land_entered)
 	game.land.painting_toggled.connect(_on_painting_toggled)
+	book_button = _icon_button(top_row, "book", "[knowledge_book_key]", open_book)
+	Keys.tip(book_button, "[knowledge_book_key]", "book")
 	_bag_button = _icon_button(top_row, "backpack", "[character_bag_and_crafting]", toggle_bag)
 	menu_button = _icon_button(top_row, "menu", "[menu]", toggle_menu)
 
@@ -329,6 +331,9 @@ func _build_map() -> void:
 		map_view.markers = game.markers
 		game.markers.changed.connect(minimap.redraw)
 		game.markers.changed.connect(map_view.redraw)
+	if game.get("seen") != null:
+		minimap.seen = game.seen
+		game.seen.changed.connect(_on_seen)
 	if game.trail != null:
 		minimap.trail = game.trail
 		game.trail.changed.connect(minimap.redraw)
@@ -548,6 +553,9 @@ func _build_windows() -> void:
 	# A window at the bottom moves the view up while it covers the character (lift_view).
 	bag.visibility_changed.connect(lift_view)
 	bag.item_rect_changed.connect(lift_view)
+	# An article of «Книга знаний» opened by an event lights the dot on its button (mark_book).
+	if game.workshop != null:
+		game.workshop.changed.connect(_on_lived)
 	game.character.state_changed.connect(_counts_later)
 
 
@@ -596,13 +604,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			game.settings.set_ai_debug(not game.settings.ai_debug)
 			get_viewport().set_input_as_handled()
 		"gestures":
-			# Under the pause (and the windows it opens) the game's windows do not open over it.
-			if _gesture_button.visible and not bag.visible and not _shade.visible:
+			# Under the pause (and the windows it opens) or the book the game's windows do not open over it.
+			if _gesture_button.visible and not bag.visible and not _shade.visible and not book_open():
 				toggle_gestures()
 				get_viewport().set_input_as_handled()
 		"chat":
-			if _chat_button.visible and not bag.visible and not _shade.visible:
+			if _chat_button.visible and not bag.visible and not _shade.visible and not book_open():
 				chat.open()
+				get_viewport().set_input_as_handled()
+		"book":
+			toggle_book()
+			get_viewport().set_input_as_handled()
+		"bag":
+			# Over the book alone: over the game the key is Controls'.
+			if book_open():
+				_bag_for_book()
 				get_viewport().set_input_as_handled()
 
 
@@ -690,6 +706,9 @@ func _update_marks() -> void:
 			if id != game.character.vessel:
 				var v: Dictionary = game.boats.vessels[id]
 				vessels.append([v.item, v.at, game.host != null or v.by in [Vessels.NOBODY, 0] or game.land.mine(v.by)])
+		if minimap.seen != null:
+			for b: Array in minimap.seen.boats_left(game.boats.vessels):
+				vessels.append([b[0], b[1], false])
 	if not _marks_dirty and sacks == _sacks_seen and vessels.size() == _vessels_seen.size() and _same_cells(vessels):
 		return
 	minimap.set_marks(game.placed.things, sacks, vessels)
@@ -700,6 +719,13 @@ func _update_marks() -> void:
 
 func _on_marks_changed(_e: Dictionary) -> void:
 	_marks_dirty = true
+
+
+## What earlier visits saw of others is remembered no longer in a place told anew, or was just read (Seen).
+func _on_seen() -> void:
+	_marks_dirty = true
+	minimap.redraw()
+	map_view.redraw()
 
 
 ## Thing `e` known from afar was told anew: its mark is another only when it is now known for the player's or their team's.
