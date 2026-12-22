@@ -12,6 +12,9 @@
 # day): title, description — where to get what it takes, item or icon — its picture, done — what tells it is done (had — the
 # thing was in the bag; bed; land; dawn), when — always, server (only there) or dusk (first of all from the dusk on),
 # line — the line's words when nothing is made for it; finds — where the raw things come from, for the line.
+# hint_at — the event at which the article is needed: the first time it comes in a character's life a quiet line on the
+# screen (BookHint) says what it is (hint, a word) and what to do at once (advice, short: a line of 26 letters goes beside the
+# weight's tab upright), and a tap opens the article; its picture is the icon (the book shows the item before the icon).
 - id: first_day
   title: "[core.guide.first_day]"
   description: "[core.guide.first_day.about]"
@@ -69,6 +72,9 @@
   order: 1
   opens: night
   icon: moon
+  hint_at: night
+  hint: "[core.guide.night.hint]"
+  advice: "[core.guide.night.advice]"
 - id: hunger
   title: "[core.guide.hunger]"
   description: "[core.guide.hunger.about]"
@@ -76,6 +82,9 @@
   opens: start
   icon: food
   section: body
+  hint_at: hungry
+  hint: "[core.guide.hunger.hint]"
+  advice: "[core.guide.hunger.advice]"
 - id: thirst
   title: "[core.guide.thirst]"
   description: "[core.guide.thirst.about]"
@@ -83,6 +92,9 @@
   opens: start
   icon: water
   section: body
+  hint_at: thirsty
+  hint: "[core.guide.thirst.hint]"
+  advice: "[core.guide.thirst.advice]"
 - id: cold
   title: "[core.guide.cold]"
   description: "[core.guide.cold.about]"
@@ -90,6 +102,9 @@
   opens: start
   icon: thermo
   section: body
+  hint_at: cold
+  hint: "[core.guide.cold.hint]"
+  advice: "[core.guide.cold.advice]"
 - id: illness
   title: "[core.guide.illness]"
   description: "[core.guide.illness.about]"
@@ -97,6 +112,9 @@
   opens: ill
   icon: sick
   section: body
+  hint_at: ill
+  hint: "[core.guide.illness.hint]"
+  advice: "[core.guide.illness.advice]"
 - id: wet
   title: "[core.guide.wet]"
   description: "[core.guide.wet.about]"
@@ -104,12 +122,18 @@
   opens: start
   icon: drop
   section: body
+  hint_at: wet
+  hint: "[core.guide.wet.hint]"
+  advice: "[core.guide.wet.advice]"
 - id: rain
   title: "[core.guide.rain]"
   description: "[core.guide.rain.about]"
   order: 6
   opens: rain
   icon: rain
+  hint_at: rain
+  hint: "[core.guide.rain.hint]"
+  advice: "[core.guide.rain.advice]"
 - id: snow
   title: "[core.guide.snow]"
   description: "[core.guide.snow.about]"
@@ -123,6 +147,9 @@
   opens: start
   icon: heart
   section: body
+  hint_at: hurt
+  hint: "[core.guide.wounds.hint]"
+  advice: "[core.guide.wounds.advice]"
 - id: sleep
   title: "[core.guide.sleep]"
   description: "[core.guide.sleep.about]"
@@ -130,6 +157,9 @@
   opens: start
   icon: sleep
   section: body
+  hint_at: tired
+  hint: "[core.guide.sleep.hint]"
+  advice: "[core.guide.sleep.advice]"
 - id: death
   title: "[core.guide.death]"
   description: "[core.guide.death.about]"
@@ -180,6 +210,10 @@
   order: 15
   opens: thin_ice
   item: tools:ice_pick
+  icon: warning
+  hint_at: thin_ice
+  hint: "[core.guide.thin_ice.hint]"
+  advice: "[core.guide.thin_ice.advice]"
 - id: path
   title: "[core.guide.path]"
   description: "[core.guide.path.about]"
@@ -192,6 +226,10 @@
   order: 17
   opens: wildfire
   item: materials:charcoal
+  icon: warning
+  hint_at: wildfire
+  hint: "[core.guide.wildfire.hint]"
+  advice: "[core.guide.wildfire.advice]"
 - id: weather_signs
   title: "[core.guide.weather_signs]"
   description: "[core.guide.weather_signs.about]"
@@ -494,6 +532,8 @@
       item: plants:carrot
     - description: "[core.tips.hens]"
       item: animals:egg
+    - description: "[core.tips.whistle]"
+      icon: g_whistle
     - description: "[core.tips.target]"
       item: tools:straw_target
     - description: "[core.tips.insects]"

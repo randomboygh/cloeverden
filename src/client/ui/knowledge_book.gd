@@ -140,6 +140,7 @@ const SOURCES := {"materials": ["item", "bonus", "finds", "mow", "mow_gives"],
 ## from: a thing of the bag is a row of its own (a tap opens its card), the world's records one line.
 const WAY_TEXTS := {"dig": "[way_dig_s]", "mow": "[way_mow_s]", "fell": "[way_fell_s]", "gather": "[way_gather_s]",
 	"dig_out": "[way_dig_out_s]", "hunt": "[way_hunt_s]", "fish": "[way_fish_s]", "shear": "[way_shear_s]", "lay": "[way_lay_s]", "shed": "[way_shed_s]",
+	"leave": "[way_leave_s]",
 	"trap": "[way_trap_s]", "net": "[way_net_s]", "eat": "[way_eat_s]", "spoil": "[way_spoil_s]",
 	"ferment": "[way_ferment_s]", "hive": "[way_hive_s]", "empty": "[way_empty_s]", "fill": "[way_fill_s]",
 	"write": "[way_write_s]", "open": "[way_open_s]", "cast": "[way_cast_s]", "treasure": "[way_treasure_s]",
@@ -499,7 +500,7 @@ func close() -> void:
 ## language, the pictures (ItemIcons.made: the mods read anew) and the world.
 func _built_of() -> Array:
 	return [_list_keys(game), _knows.locked(), Skills.ALL.map(func(sk: Dictionary) -> int: return _knows.skills.best_level(sk.id)),
-		Lang.code, ItemIcons.made, BookMarks.section_of(game)]
+		Lang.code, ItemIcons.made, BookMarks.section_of(game), marks.turns()]
 
 
 ## A kept book opened again (optimization row 18, UIAUDIO-5A: made anew it took ~75 ms on a PC, ~1 s in the phone's
@@ -1506,7 +1507,9 @@ func _mark_new() -> void:
 			if marks.any_new(keys_of(k, id)):
 				fresh[id] = true
 				if k == "items":
+					# «Все» ("") leads to every kind.
 					_new_kinds[group_of(k, id)] = true
+					_new_kinds[""] = true
 		_fresh[k] = fresh
 		Kit.dot(_tabs.get_child(i), not fresh.is_empty())
 		var rows: Dictionary = _rows_of.get(k, {})
@@ -1837,8 +1840,8 @@ func _creature_card(id: String) -> void:
 	if facts.has("killed") and Items.has(str(spec.get("carcass", ""))):
 		gives.append(spec.carcass)
 	if facts.has("tamed"):
-		# What it gives kept in a yard: eggs, feathers, wool.
-		for field: String in ["lays", "sheds", "wool"]:
+		# What it gives kept in a yard: eggs, feathers, wool, droppings.
+		for field: String in ["lays", "sheds", "wool", "dung"]:
 			if Items.has(str(spec.get(field, ""))):
 				gives.append(spec[field])
 	_item_rows("[book_what_it_gives]", gives)

@@ -149,6 +149,7 @@ func _build_left() -> void:
 	perf.visible = false
 	add_child(perf)
 	perf.resized.connect(_place_top)
+	perf.stalled.connect(offer_report)
 	# The toasts in a list of their own over the room it keeps under the state (the list
 	# closes up as the oldest fades away), and the server's notices to its host under them.
 	for list: FadingList in [FadingList.new(), FadingList.new()]:
@@ -160,6 +161,8 @@ func _build_left() -> void:
 		_left.add_child(area)
 		area.add_child(list)
 		list.minimum_size_changed.connect(_fit_area.bind(list))
+		list.child_entered_tree.connect(_place_toasts.unbind(1))
+		area.item_rect_changed.connect(_fit_area.bind(list))
 		if toasts == null:
 			toasts = list
 		else:
@@ -334,6 +337,7 @@ func _build_map() -> void:
 	game.team.calls_changed.connect(minimap.team_marks_changed)
 	game.team.marks_changed.connect(minimap.team_marks_changed)
 	game.team.fights_changed.connect(_on_fights_changed)
+	game.link.loss_changed.connect(_on_loss_changed)
 	# The team's calls «Сюда» in the world, under the rest of the interface.
 	here_marks = HereMarks.new(game)
 	add_child(here_marks)
@@ -550,6 +554,12 @@ func _build_windows() -> void:
 	_loading_label.add_theme_font_size_override("font_size", UiStyle.FONT_SIZE_BIG)
 	_loading.add_child(_loading_label)
 
+	book_hint = BookHint.new(game)
+	book_hint.allowed = _hints_on
+	book_hint.waits = _hint_waits
+	add_child(book_hint)
+	book_hint.opened.connect(func(id: String) -> void: open_book_at("guide", id))
+	book_hint.visibility_changed.connect(_on_book_hint)
 	chat = ChatBox.new(game)
 	add_child(chat)
 	if game.duel != null:
@@ -629,6 +639,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			# Under the pause (and the windows it opens) or the book the game's windows do not open over it.
 			if _gesture_button.visible and not bag.visible and not _shade.visible and not book_open():
 				toggle_gestures()
+				get_viewport().set_input_as_handled()
+		"whistle":
+			if not bag.visible and not _shade.visible and not book_open() and not game.player.dead and not game.player.asleep:
+				make_gesture("whistle")
 				get_viewport().set_input_as_handled()
 		"chat":
 			if _chat_button.visible and not bag.visible and not _shade.visible and not book_open():
@@ -998,12 +1012,23 @@ func open_first_day() -> void:
 		open_book_at("guide", article.id)
 
 
-## Whether the newcomer's hints (NextStep) wait for what matters more: a recipe pinned has their place; a duel, a card
-## of the entry (EntryCards), the controls still to be told among them, the screen. The worlds made for a look at
-## something (the test, demo and benchmark ones) have none.
+## Whether a newcomer's hints (NextStep, BookHint) are told: the setting «Подсказки новичку»; the worlds made for a look
+## at something (the test, demo and benchmark ones) have none.
+func _hints_on() -> bool:
+	return game.settings.value("first_steps") \
+		and not game.world_seed in [WorldStore.TEST_SEED, WorldStore.DEMO_SEED, WorldStore.BENCH_SEED]
+
+
+## Whether the next step (NextStep) waits for what matters more: a recipe pinned has its place; a duel, a card of the
+## entry (EntryCards), the controls still to be told among them, the screen.
 func _hints_wait() -> bool:
-	return pinned.visible or dueling or cards.busy() or game.settings.value("controls_due") \
-		or game.world_seed in [WorldStore.TEST_SEED, WorldStore.DEMO_SEED, WorldStore.BENCH_SEED]
+	return pinned.visible or dueling or cards.busy() or game.settings.value("controls_due") or not _hints_on()
+
+
+## Whether the line of the article needed now (BookHint) waits: for the cards of the entry, for another player's ask,
+## and while anything at all is over the game (EntryCards.free_now).
+func _hint_waits() -> bool:
+	return cards.busy() or game.settings.value("controls_due") or asks.any_shown() or not cards.free_now()
 
 
 ## The cross of NextStep: the newcomer's hints are off on this device; a toast tells where to put them on again.

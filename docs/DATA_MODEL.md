@@ -34,7 +34,7 @@ content/<mod>/common/             assets shared by the mod's bundles (Content.as
 A mod with no bundle folders is one bundle named like the mod (`core`, `music`). A bundle's id is
 `mod/bundle` (`animals/wolf`). The mods now (9 mods, 156 bundles; by name —
 [generated/content-index.md](generated/content-index.md)): `core` (air, stone, water, soil, grass —
-`Mat.KNOWN`; the campfire, rot, the human, the player's sprites, the start of a new world, eras, skills, the knowledge book's articles, a newcomer's milestones and the loading screen's tips `guide`),
+`Mat.KNOWN`; the campfire, rot, the human, the player's sprites, the start of a new world, eras, skills, the knowledge book's articles with the event each is needed at, a newcomer's milestones and the loading screen's tips `guide`),
 `resources` (7 bundles: wood, stone, soil, fibre, peat, salt, snow; cells of scree, sand, clay, peat, salt,
 snow and ice), `materials` (20: copper, tin, bronze, iron, steel, silver, gold, platinum, coal, rope,
 planks, brick, log wall, wattle, hewn stone, cloth, leather, resin, glass, bone glue; cells of planks,
@@ -142,7 +142,7 @@ with the crop `crop`), `materials.role` (10), `biomes.where` (climate and 7 reli
 | Asset | Path in a bundle | Format | Who reads it |
 |---|---|---|---|
 | A material's texture | `textures/<id>.png` (bark — `textures/<bark>.png`) | 48×16: top, sides, bottom | `PixelTextures`, `Mat.texture_path` |
-| A thing's model | `models/<model>.png` (`<model>_1` … `_n`: a store seen with so many things in it, its `fill_models`) | a row of square slices by level, alpha 128 — a sheet | `VoxelModel.from_image` |
+| A thing's model | `models/<model>.png` (`<model>_1` … `_n`: a store seen with so many things in it, its `fill_models`; `<model>_2`, `_3` …: a heap of so many pieces lying on the ground, its `heap_models`) | a row of square slices by level, alpha 128 — a sheet | `VoxelModel.from_image` |
 | An item's icon | `icons/<icon>.png` (drawn by `tools/make_icons.gd` from `tools/art/icon_*_art.gd`; a block item without one shows a cube of its texture) | 12×12 | `ItemIcons` |
 | A creature's sprite | `sprites/creatures/<sprite>.png` | a row per side (`views`: 1 or 3), the rows once for each of its `breeds`, one under another; `frames` frames in a row (`walk` of them — a step, the last `hop` — hops of a flyer on the ground, after them `attack` — an attack, `call` — a cry, `sit` — sitting, `run`, `hurt`, `death`) | `creatures.gd` |
 | A plant's sprite | `sprites/plants/<sprite>.png` | frames 8×24 | `Foliage`, `Plants` |

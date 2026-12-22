@@ -20,6 +20,9 @@ const SETTINGS_MENU := "res://src/client/ui/settings_menu.gd"
 const WORLD_LIST := "res://src/client/ui/world_list.gd"
 const JOIN_SCREEN := "res://src/client/ui/join_screen.gd"
 const HOST_SCREEN := "res://src/client/ui/host_screen.gd"
+const REPORT_WINDOW := "res://src/client/ui/report_window.gd"
+const RUN_REPORT := "res://src/client/ui/run_report.gd"
+const CONSENT_WINDOW := "res://src/client/ui/consent_window.gd"
 ## The page «Редакторы»: [the button, its name, the editor's script, what it is made with after the game].
 ## Each is a window with a signal `closed`, opened over the menu.
 const EDITORS := [
@@ -31,7 +34,7 @@ const EDITORS := [
 	["looks", "[character]", "res://src/client/ui/editor/looks_window.gd", []],
 ]
 ## The buttons the menu's own scene answers itself: the pages, the world asked for (play) and leaving the game.
-const ON_ITS_OWN := ["single", "multi", "editors", "back", "play", "quit"]
+const ON_ITS_OWN := ["single", "multi", "editors", "back", "play", "quit", "report"]
 ## The name's top as a share of the screen's height, and UI px between it and the column.
 const TITLE_AT := 0.1
 const GAP := 14
@@ -113,9 +116,8 @@ func fill_page(page: String) -> void:
 			Kit.leads(_add_button(_box, "multi", "[multiplayer]", fill_page.bind("multi")))
 			Kit.leads(_add_button(_box, "editors", "[editors]", fill_page.bind("editors")))
 			_add_button(_box, "changes", "[whats_new]", _open_changes)
-			# Only with the player's consent to the journal's windows (docs/PRIVACY.md).
-			if LastLog.crashed and game.settings.analytics:
-				_add_button(_box, "crash", "[crash_log]", _open_crash_log)
+			if LastLog.crashed:
+				_add_button(_box, "report", "[send_report]", open_report, "[after_a_crash]")
 			_add_button(_box, "settings", "[settings]", open_settings)
 			_paint_news()
 			if OS.has_feature("web"):
@@ -124,7 +126,7 @@ func fill_page(page: String) -> void:
 			else:
 				_add_button(_box, "quit", "[quit]", func() -> void:
 					game.save.flush()
-					# Quit, not crashed: the next start offers no «Журнал вылета».
+					# Quit, not crashed: the next start offers no report.
 					LastLog.running(false)
 					Journal.end()
 					get_tree().quit())
@@ -366,6 +368,7 @@ func open() -> void:
 	fill_page("top")
 	_fit()
 	opened.emit()
+	_ask_consent.call_deferred()
 
 
 func close() -> void:
@@ -538,6 +541,8 @@ func open_host() -> void:
 ## Joining the server failed, or the connection to it was lost: the menu opens on
 ## «Присоединиться» saying why.
 func join_failed(why: String) -> void:
+	# No loading goes on any more: a page that dies on this screen did not hang on one.
+	LoadTrace.finish()
 	open()
 	fill_page("multi")
 	open_join(game.link.join_url, why)
@@ -573,11 +578,25 @@ func _open_changes() -> void:
 	settings_menu().open("changes", "")
 
 
-## The last run, which crashed (LastLog): «Аналитика» on «Прошлый запуск», to copy and send.
-func _open_crash_log() -> void:
-	_column.visible = false
-	settings_menu().sections["analytics"] = "last"
-	settings_menu().open("analytics", "")
+## The report of the last run, which crashed (LastLog), over the menu; sent, its button is gone.
+func open_report() -> void:
+	_show_screen(REPORT_WINDOW, [load(RUN_REPORT).new(game)])
+	setup_screen.told.connect(func() -> void:
+		LastLog.crashed = false
+		fill_page("top"))
+	setup_screen.closed.connect(close_setup)
+
+
+## Over the menu standing by itself: a consent given to an older version of the policy is asked for anew, once
+## (Settings.asks_again).
+func _ask_consent() -> void:
+	var which: String = game.settings.asks_again
+	if which == "" or not is_open or not _column.visible:
+		return
+	_show_screen(CONSENT_WINDOW, [which, true])
+	setup_screen.answered.connect(func(yes: bool) -> void:
+		game.settings.set_consent(which, yes)
+		close_setup())
 
 
 ## The last benchmark's report over the menu, when it was started from it (Benchmark, back

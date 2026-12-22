@@ -90,7 +90,7 @@ def gem(cat):
     tri = np.abs((s % 1.0) - .5) * 2                              # 0 at the middle of a facet, 1 at its ends
     lr = np.where((s % 1.0) < .5, -1.0, 1.0)
     idf = np.floor(s) * 7 + so * 131
-    nx = np.zeros((H, W)); ny = np.zeros((H, W)); t = np.zeros((H, W)); z = np.zeros((H, W)); ph = np.zeros((H, W)); fs = np.full((H, W), .9)
+    nx = np.zeros(SIZE); ny = np.zeros(SIZE); t = np.zeros(SIZE); z = np.zeros(SIZE); ph = np.zeros(SIZE); fs = np.full(SIZE, .9)
     def facet(m, slope, aside, tone, key, high):
         nx[m] = (dx8 * slope + ax8 * aside)[m]
         ny[m] = (dy8 * slope + ay8 * aside)[m]

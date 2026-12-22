@@ -62,6 +62,11 @@ var building_decay := true
 ## them off to count days exactly.
 var weeds := true
 var building_decay_days := 10.0
+## What a death takes (Character.die; plan/design/character.md «Смерть», backlog 2р item 4), one of
+## DEATH_LOSSES: "nothing" (the bag, what is worn and the craft queue stay, no sack is left), "bag" (the
+## bag's things go into the sack) or "all" (what is worn goes there too).
+const DEATH_LOSSES := ["nothing", "bag", "all"]
+var death_loss := "bag"
 
 
 ## Rules set from `d` (the keys of to_dict); what it leaves out keeps its default.
@@ -82,7 +87,7 @@ func to_dict() -> Dictionary:
 		"duels": duels,
 		"territory_abandon_hours": territory_abandon_hours, "territory_decay_hours": territory_decay_hours,
 		"territory_decay": territory_decay, "territory_home_days": territory_home_days, "animal_attacks": animal_attacks,
-		"building_decay": building_decay, "building_decay_days": building_decay_days}
+		"building_decay": building_decay, "building_decay_days": building_decay_days, "death_loss": death_loss}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -111,3 +116,5 @@ func from_dict(d: Dictionary) -> void:
 	territory_home_days = maxi(int(d.get("territory_home_days", territory_home_days)), 0)
 	var how := str(d.get("territory_decay", territory_decay))
 	territory_decay = how if how in ["rights", "radius", "both"] else territory_decay
+	var loss := str(d.get("death_loss", death_loss))
+	death_loss = loss if loss in DEATH_LOSSES else death_loss

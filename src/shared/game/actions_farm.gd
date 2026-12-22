@@ -610,13 +610,16 @@ static func feeds(item: Dictionary) -> bool:
 	return item.get("fertilises", 0.0) > 0.0 or item.get("keeps_wet", 0.0) > 1.0
 
 
-## Whether `item` (feeds) can be put on `cell`: a bed not fertilised yet (or with no pumice in it), whatever grows on
+## Whether `item` (feeds) can be put on `cell`: a bed not fertilised yet, or by a weaker one that goes with the crop
+## (compost over manure; a lasting one, ash, is not spoiled so), or with no pumice in it, whatever grows on
 ## it but a sapling, in any season (it waits for the crop sown in spring).
 func can_feed(cell: Vector3i, item: Dictionary) -> bool:
 	var f: Variant = world.field_at(cell)
 	if f == null or not Mat.is_bed(world.get_cell(cell.x, cell.y, cell.z)) or f[0] != "" and Plants.is_sapling(f[0]):
 		return false
-	return fed_of(f) <= 1.0 if item.get("fertilises", 0.0) > 0.0 else keeps_of(f) <= 1.0
+	if item.get("fertilises", 0.0) > 0.0:
+		return fed_of(f) <= 1.0 or lasts_of(f) == 0 and fed_of(f) < float(item.fertilises)
+	return keeps_of(f) <= 1.0
 
 
 ## Whether bed `cell` is fertilised now.

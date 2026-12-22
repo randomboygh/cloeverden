@@ -28,6 +28,15 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `[this_sack_is_kept_for_its]`. A sack of an old save (no `by`) is anyone's. Everyone sees it.
   A sack, like all that is thrown away, lies on the floor under the feet (`lay`: `WorldData.ground_height` from the
   feet's level), in a house or a cave not on the roof or the hill over it. Where nobody gets to it `sacks.gd` takes it on (below).
+  What a death takes is a rule of the world, `Rules.death_loss` (backlog 2р item 4, decision 228): `bag`, the default (the
+  bag and the craft queue's materials go into the sack, what is worn stays on); `nothing` (no sack, `dying` is not told, so
+  the queue stays too, and a cross stands there at once, as after a death with an empty bag); `all` (what is worn goes in as
+  well, first in the sack: `Inventory.strip`). The record of such a sack names what was worn (`worn`, left off the cross): its
+  owner taking it back is dressed at once (`WorldActions._worn_in`, `Inventory.put_on`), the backpack before the bag's things, so
+  they all have room; a body slot filled meanwhile leaves the thing to the bag, and anyone else gets it all into their bag.
+  `death.loss` and `death.worn` (what they lie in, drawn by `hands.gd`) are kept with the death; the death screen's «Lost»
+  and «Stays with you» go by the first (`DeathScreen.STAYS`). A server's rule: «Death» in its window's «Settings», `[rules]
+  death_loss` in `server.cfg`, `--death nothing|bag|all`; the worlds of a device: «Settings» → «Game» → «Death», in force at once.
   `going` — where the character is about to go (`Session.zones` makes the world there; request `prepare`).
 - `src/shared/game/sacks.gd` — a death's sack where nobody gets to it (backlog 2р item 3, decision 228): in water deeper
   than a man is tall (`DEEP`; in shallower it lies on the bottom) or under the ice, on ground that burns (lava), in a cell a
@@ -64,7 +73,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   pause menu over it (`Hud.toggle_menu`, `Away` sent to the background); alone in one's own world the game
   stands while the character is dead (`holds`: `Runner.held` stops the server's steps as the pause does, the
   world still made; Main's clock stands), a server's world goes on. The main menu opened from it shows alone
-  and the screen comes back when it closes. Shots `death-menu`, `death-away`, `death-away-revive` (`away`).
+  and the screen comes back when it closes. Shots `death-menu`, `death-away`, `death-away-revive` (`away`), `death-nothing`, `death-all` (`death_loss`).
 - `src/client/game/trip.gd` — going far (user's pick 2026-11-16): `go(at, then)` asks the server to make the
   place ready (`prepare`), Main builds the chunks round it (`ChunkStreamer.set_focus`) and `then` runs once
   the chunks on its screen are built (`focus_built`) or after `MOST_MS` (20 s). The death screen's respawn

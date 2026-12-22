@@ -1970,27 +1970,26 @@ func _test_ask_card() -> void:
 	duel.free()
 
 
-## One streak of light to a line of frames (GlintLines): it runs through all that stand level as the light goes over
-## the sky, and down all along a side; what stands under or behind them has none, what stands clear of them its own.
+## One streak of light to a line of edges (GlintLines): the upper edges on one level share one, the lit sides on one
+## upright another, any other edge has its own, and it runs through its whole line as the light goes over the sky.
 func _test_glint_lines() -> void:
 	var light := [UiLight.place, UiLight.rise, UiLight.side]
 	var tab := _glint_frame(Rect2(10, 10, 60, 30))
-	var card := _glint_frame(Rect2(74, 16, 100, 48))
+	var card := _glint_frame(Rect2(74, 12, 100, 48))
 	var close := _glint_frame(Rect2(200, 10, 30, 30))
-	var low := _glint_frame(Rect2(10, 80, 226, 30))
-	var clear := _glint_frame(Rect2(300, 130, 40, 30))
-	var thin := _glint_frame(Rect2(10, 0, 60, 18))
-	GlintLines._shown = [thin, low, close, tab, clear, card] as Array[GlintLines.Frame]
+	var step := _glint_frame(Rect2(240, 16, 40, 30))
+	var low := _glint_frame(Rect2(10, 80, 220, 30))
+	var frames := [low, close, tab, step, card] as Array[GlintLines.Frame]
+	GlintLines._shown = frames
 	GlintLines._lines = []
 	GlintLines._right = true
-	GlintLines._part(GlintLines._shown)
-	var across := GlintLines._lines.filter(func(l: GlintLines.Line) -> bool: return not l.upright)
-	var upright := GlintLines._lines.filter(func(l: GlintLines.Line) -> bool: return l.upright)
-	_check(across.map(func(l: GlintLines.Line) -> Array: return l.frames) == [[tab, card, close], [clear]],
-		"frames that stand level are one line, what is under it or too thin is on none, what is clear of it on its own")
-	_check(upright.map(func(l: GlintLines.Line) -> Array: return l.frames) == [[clear], [close, low]],
-		"down the light's side the frames ending there are one line, those behind them on none")
-	# The light over the whole sky: one streak on the row all the way, and every frame of the row has it in its turn.
+	GlintLines._part(frames)
+	var lines := func(upright: bool) -> Array:
+		return GlintLines._lines.filter(func(l: GlintLines.Line) -> bool: return l.upright == upright).map(
+			func(l: GlintLines.Line) -> Array: return l.frames)
+	_check(lines.call(false) == [[tab, card, close], [step], [low]], "the upper edges on one level are one line, any other its own")
+	_check(lines.call(true) == [[tab], [card], [close, low], [step]], "the sides on one upright are one line, any other its own")
+	# The light over the whole sky: every line has one streak all the way, and every frame of it has it in its turn.
 	UiLight.side = 1.0
 	var had := {}
 	var lengths := {}
@@ -1998,22 +1997,31 @@ func _test_glint_lines() -> void:
 		UiLight.place = 1.0 - i / 100.0
 		UiLight.rise = i / 100.0
 		GlintLines._put()
-		var long := 0.0
-		for f: GlintLines.Frame in [tab, card, close]:
-			for piece in f.lit.filter(func(r: Rect2) -> bool: return r.position.y == f.rect.position.y + GlintLines.BAND_IN):
-				long += piece.size.x
-				had[f] = true
-		lengths[long] = true
-		for f: GlintLines.Frame in [close, low]:
-			if f.lit.any(func(r: Rect2) -> bool: return r.position.x == f.rect.end.x - GlintLines.BAND_IN - GlintLines.BAND):
-				had[[f]] = true
-	_check(lengths.size() == 1 and had.has_all([tab, card, close]),
-		"one streak of one length runs through every frame of the row: %s" % [lengths.keys()])
-	_check(had.has_all([[close], [low]]) and thin.lit.is_empty(), "and one through every frame down the side")
-	# A list scrolled up under its top: the row whose upper edge is out of sight passes the streak on.
-	card.place.clip = Rect2(0, 40, 400, 400)
-	GlintLines._find(card, Transform2D())
-	_check(card.top.y == 0.0 and card.side.y > 0.0, "an edge scrolled out of sight takes no streak")
+		for l in GlintLines._lines:
+			var long := 0.0
+			for f in l.frames:
+				for piece in (f.upright if l.upright else f.across):
+					long += piece.size.y if l.upright else piece.size.x
+					had[[l, f]] = true
+			lengths[l] = lengths.get(l, []) + ([] if long in lengths.get(l, []) else [long])
+	_check(lengths.values().all(func(a: Array) -> bool: return a.size() == 1 and a[0] > 0.0),
+		"every line has one streak of one length wherever the light is: %s" % [lengths.values()])
+	_check(GlintLines._lines.all(func(l: GlintLines.Line) -> bool: return l.frames.all(
+		func(f: GlintLines.Frame) -> bool: return had.has([l, f]))), "and it runs through every frame of the line")
+	_check(frames.filter(func(f: GlintLines.Frame) -> bool: return f.tip.is_finite()).size() == 3,
+		"a line across has one lit end, for the spark")
+	# Overhead the sides are not lit.
+	UiLight.side = 0.5
+	GlintLines._put()
+	_check(frames.all(func(f: GlintLines.Frame) -> bool: return f.upright.is_empty()),
+		"no streak down a side while the light is overhead")
+	# A list scrolled up under its top: the row whose upper edge is out of sight has no streak on it.
+	low.place.clip = Rect2(0, 90, 400, 400)
+	GlintLines._find(low, Transform2D())
+	GlintLines._lines = []
+	GlintLines._part(frames)
+	GlintLines._put()
+	_check(low.top.y == 0.0 and low.side.y > 0.0 and low.across.is_empty(), "an edge scrolled out of sight has no streak")
 	_check(GlintLines._layers([tab, card, low] as Array[GlintLines.Frame]).size() == 1
 		and GlintLines._layers([low, _glint_frame(Rect2(0, 60, 90, 90))] as Array[GlintLines.Frame]).size() == 2,
 		"a window over a window is lit by itself")
@@ -2101,6 +2109,22 @@ func _test_ask_list() -> void:
 	team.invites = [[4, "Гена"], [5, "Даша"]]
 	team.changed.emit()
 	_check(asks._asks.keys() == ["team:5"], "after it a new ask is a card again")
+	# The game's own offer among them (HudMenus: the report of a long freeze).
+	asks.saw()
+	var own := AskCard.new("warning", "a")
+	asks.offer("stall", own, 20.0)
+	_check(asks.list.get_child(0).get_child(0) == own and asks.waiting().size() == 3, "the game's own offer is a card too, and no ask of a player")
+	asks._ran_out("stall")
+	_check(not asks._asks.has("stall") and not asks.missed(), "its time run out, nothing is missed")
+	own = AskCard.new("warning", "b")
+	asks.offer("stall", own, 20.0)
+	own.answered.emit(true)
+	_check(not asks._asks.has("stall"), "answered, it goes")
+	asks.offer("stall", AskCard.new("warning", "c"), 20.0)
+	duel.on = true
+	duel.changed.emit()
+	_check(asks._asks.is_empty() and not asks._missed.has("stall"), "a duel takes it away for good")
+	duel.on = false
 	asks.free()
 
 
@@ -2709,23 +2733,29 @@ func _map_columns(w: WorldData, key: Vector2i) -> Array:
 	return [leafy, bare]
 
 
-## The whole map fills a phone held upright, whatever size it was laid out at before,
-## and its hint, in the player's language, stays inside the panel.
-func _test_map_fit() -> void:
+## The whole map open on a touch screen `phone` UI pixels large.
+func _whole_map(phone: Vector2) -> MapView:
+	var screen := Control.new()
+	screen.size = phone
 	var map := MapView.new()
 	map.minimap = Minimap.new()
+	map.touch = true
+	screen.add_child(map)
 	map._ready()
-	var phone := Vector2(400, 820)
-	for before: Vector2 in [Vector2(90, 400), Vector2(820, 400), phone]:
-		map.fit(before, true)
-		map.fit(phone, true)
-		_check(map.well.size.y > phone.y * 0.7, "the map fills the screen after %s: %s" % [before, map.well])
-		var text := Lang.t(map._hint.text)
-		var widest := UiStyle.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE).x
-		var wraps: bool = map._hint.autowrap_mode != TextServer.AUTOWRAP_OFF
-		var inside: bool = map._hint.position.x >= MapView.MARGIN and map._hint.position.x \
-				+ (map._hint.size.x if wraps else widest) <= phone.x - MapView.MARGIN
-		_check(inside and map._hint.position.y > map.well.end.y, "the hint stays inside, under the map")
+	map.visible = true
+	map.fit()
+	# Out of the tree no container gives its parts their sizes.
+	map.well.size = phone - Vector2(80, 120)
+	return map
+
+
+## The whole map's window takes the screen, and its fingers: a pinch, a finger alone (what stands where in it:
+## save_test, _whole_map).
+func _test_map_fit() -> void:
+	var map := _whole_map(Vector2(400, 820))
+	var screen: Control = map.get_parent()
+	_check(map.panel.size == screen.size - 2 * Vector2(MapView.MARGIN, MapView.MARGIN) and map.drawn == 1.0,
+		"the map's window is as large as the screen: %s" % map.panel.size)
 	# A pinch, then the fingers lifted one after the other: the one left a moment
 	# longer does not drag the map.
 	var a := Vector2(150, 400)
@@ -2746,7 +2776,7 @@ func _test_map_fit() -> void:
 	_touch(map, 0, a + Vector2(40, 0), false)
 	_check(map.centre.x < held.x and is_equal_approx(map.centre.y, held.y), "one finger drags the map")
 	map.minimap.free()
-	map.free()
+	screen.free()
 	# A key is measured as its words in the player's language.
 	_check(UiStyle.text_width("[a_tap_places_a_marker]") == UiStyle.text_width(Lang.t("[a_tap_places_a_marker]")),
 		"a key measures as its words")
@@ -2756,17 +2786,13 @@ func _test_map_fit() -> void:
 ## not tapped), told to be kept in the settings, and the setting's value is read back without unknown ids; a new
 ## marker placed while the markers are off switches them on again.
 func _test_map_layers() -> void:
-	var map := MapView.new()
-	map.minimap = Minimap.new()
-	map._ready()
-	map.fit(Vector2(400, 820), true)
+	var map := _whole_map(Vector2(400, 820))
 	var mm: Minimap = map.minimap
 	_check(MapView.MapLayers.KINDS.all(func(k: Array) -> bool: return mm.shows(k[0])), "everything is shown at first")
 	var told := []
 	map.layers.changed.connect(func(off: Array) -> void: told.assign(off))
 	map.toggle_layers()
-	_check(map.layers.visible and map.layers.position.x + map.layers.size.x <= map._buttons.position.x,
-		"the window opens left of the buttons")
+	_check(map.layers.visible, "its button opens the window")
 	map.layers.set_shown("signs", false)
 	map.layers.set_shown("trail", false)
 	_check(told == ["signs", "trail"] and not mm.shows("signs") and not mm.shows("trail") and mm.shows("markers"),
@@ -2780,14 +2806,14 @@ func _test_map_layers() -> void:
 		and Minimap.kind_of_mark([Vector2i.ZERO, "core:campfire"]) == "things"
 		and Minimap.kind_of_mark([Vector2i.ZERO, "core:grave_headstone"]) == "graves", "each mark has its kind")
 	_check(MapView.MapLayers.parse("trail,,nothing,bells") == ["trail", "bells"], "the setting keeps only known kinds")
-	map.tap(map.well.position + Vector2(5, 5))
+	map.tap(Vector2(5, 5))
 	_check(not map.layers.visible, "a tap on the map closes the window")
 	map.markers = Markers.new()
 	map.layers.set_shown("markers", false)
-	map.tap(map.well.get_center())
+	map.tap(map.well.size * 0.5)
 	_check(mm.shows("markers"), "a new marker brings the markers back")
 	map.minimap.free()
-	map.free()
+	map.get_parent().free()
 
 
 ## Where each test finger is, so a drag carries its `relative` as the engine's do.
@@ -2805,23 +2831,24 @@ func _tap_name(label: Label, from: Vector2, to: Vector2) -> void:
 		label.gui_input.emit(e)
 
 
-func _touch(c: Control, index: int, at: Vector2, down: bool) -> void:
+## Finger `index` put on the whole map at `at` (its well's pixels) or lifted there.
+func _touch(map: MapView, index: int, at: Vector2, down: bool) -> void:
 	_at[index] = at
 	var e := InputEventScreenTouch.new()
 	e.index = index
 	e.position = at
 	e.pressed = down
-	c._input(e)
-	c._gui_input(e)
+	map._input(e)
+	map.well.gui_input.emit(e)
 
 
-func _drag(c: Control, index: int, at: Vector2) -> void:
+func _drag(map: MapView, index: int, at: Vector2) -> void:
 	var e := InputEventScreenDrag.new()
 	e.index = index
 	e.position = at
 	e.relative = at - (_at.get(index, at) as Vector2)
 	_at[index] = at
-	c._gui_input(e)
+	map.well.gui_input.emit(e)
 
 
 ## The glint over the menu's name keeps going on its own clock with no landscape behind
@@ -3880,6 +3907,7 @@ class _FadeHud extends Control:
 	var _keys
 	var chat
 	var here_marks
+	var book_hint
 	var toasts
 	var _server_notes
 	var vitals

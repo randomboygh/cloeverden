@@ -37,6 +37,7 @@ const PersonPanel := preload("res://src/client/ui/person_panel.gd")
 const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
 const ScrollColumn := preload("res://src/client/ui/scroll_column.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
@@ -427,8 +428,13 @@ func _slots_page() -> void:
 			s.strip = kind
 	_caption("[quality_poor_plain_normal_good]")
 	row = _flow()
-	for g in HotbarSlot.GRADE_TINTS.size():
+	for g in HotbarSlot.CARD_TINTS:
 		var s := _slot(row, things[0] if not things.is_empty() else "")
+		s.grade = g
+	_caption("[gallery_card_grades]")
+	row = _flow()
+	for g in range(HotbarSlot.CARD_TINTS, HotbarSlot.GRADE_TINTS.size()):
+		var s := _slot(row, CardThings.item())
 		s.grade = g
 	_caption("[character_slots_what_goes_there]")
 	row = _flow()
@@ -1191,15 +1197,15 @@ class DotsWay extends VBoxContainer:
 		Dot.mark(_tabs.get_child(1), not _fresh.is_empty())
 
 
-## The sample window of the rule «one streak to a line» (GlintLines, docs/systems/ui/kit.md): frames of every kind
-## level with one another and under one another. The sun's streak runs through the upper row and through the side
-## the light is on, whatever stands there; the time of day («Тестирование» → «Мир») moves it.
+## The sample window of the rule «one streak to a line» (GlintLines, docs/systems/ui/kit.md) on frames of every kind: a
+## row with the upper edges on one line, a flight of steps with a line to each, and three frames whose right sides stand
+## on one line and whose left ones do not. The time of day («Тестирование» → «Мир») moves the streaks.
 class LightWindow extends "res://src/client/ui/kit/window.gd":
 	signal closed
 
 	func _ready() -> void:
 		build("[light_on_the_frames]", 6, Kit.WIDTH)
-		box.add_child(Kit.caption("[light_across]"))
+		box.add_child(Kit.caption("[light_one_line]"))
 		var row := _row()
 		var tabs := TabRow.tabs([[UiStyle.icon("person"), "", _nothing], [UiStyle.icon("backpack"), "", _nothing],
 			[UiStyle.icon("hammer"), "", _nothing]], BUTTON_H)
@@ -1210,26 +1216,28 @@ class LightWindow extends "res://src/client/ui/kit/window.gd":
 		row.add_child(_card("[panel]"))
 		row.add_child(_octagon("up", UiStyle.BUTTON, UiStyle.BUTTON_SHADE, UiStyle.INK))
 		_add(row, Kit.framed_button("backpack", ""))
-		box.add_child(Kit.caption("[light_down]"))
+		box.add_child(Kit.caption("[light_lines_apart]"))
 		row = _row()
-		row.add_child(Kit.icon_button("dice", ""))
+		var hammer := _octagon("hammer", UiStyle.ACCENT, UiStyle.ACCENT_DARK, UiStyle.DARK_INK)
+		TabRow.dark_icon(hammer, true)
+		var step := _card("[panel]")
 		var main := Kit.accent_button("[main]")
 		main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(main)
 		var bin := Kit.icon_button("trash", "")
 		UiStyle.arm(bin, true)
-		row.add_child(bin)
-		row = _row()
-		row.add_child(_card("[light_card_left]"))
-		row.add_child(_card("[light_card_right]"))
-		row = _row()
-		var main_n2 := _octagon("hammer", UiStyle.ACCENT, UiStyle.ACCENT_DARK, UiStyle.DARK_INK)
-		TabRow.dark_icon(main_n2, true)
-		row.add_child(main_n2)
-		var note := Kit.note("[light_note]")
-		note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(note)
-		row.add_child(_octagon("up", UiStyle.BUTTON, UiStyle.BUTTON_SHADE, UiStyle.INK))
+		var tall := 48
+		for c: Control in [hammer, step, main, bin]:
+			c.custom_minimum_size.y = tall
+			c.size_flags_vertical = Control.SIZE_SHRINK_END
+			row.add_child(c)
+			tall -= 6
+		box.add_child(Kit.caption("[light_sides]"))
+		var wide := 1.0
+		for c: Control in [_card("[light_morning]"), Kit.button("[light_evening]"), Kit.accent_button("[light_three]")]:
+			c.custom_minimum_size = Vector2(roundf(Kit.WIDTH * wide), BUTTON_H)
+			c.size_flags_horizontal = Control.SIZE_SHRINK_END
+			box.add_child(c)
+			wide -= 0.3
 		box.add_child(Kit.button("[close]", back))
 		show_fitted()
 

@@ -1,7 +1,8 @@
 extends Control
 ## The interface's screen on a layer beside the HUD (part of the UI kit, kit.gd): what shows with the HUD hidden (the main
-## menu) stands in it as in the HUD, at its place and scale (the safe rect, a phone's keyboard, the size of the interface),
-## with its theme and its sharp pixels. A KitWindow in it is laid out anew as it changes.
+## menu, the death screen, the photo mode's buttons) stands in it as in the HUD, at its place and scale (the safe rect, a
+## phone's keyboard, the size of the interface), with its theme and its sharp pixels. A KitWindow in it is laid out anew as
+## it changes.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 

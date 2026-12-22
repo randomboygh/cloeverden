@@ -535,7 +535,8 @@ func _set_view(shot_name: String, shot: Dictionary) -> void:
 	var news = load("res://src/client/ui/news_marks.gd")
 	news.all_shown = shot.get("news_all", false)
 	news.marks = shot.get("news_table", news.MARKS)
-	# The newcomer's line (NextStep) only in a shot that asks for it (`first_day`, shot_screens.gd), not saved.
+	# The newcomer's lines (NextStep, BookHint) only in a shot that asks for one (`first_day`, `book_hint`: shot_screens.gd),
+	# not saved.
 	main.settings.values.first_steps = shot.has("first_day")
 	main.settings.values.camera_turn = shot.get("turn", 0)
 	main.settings.values.camera_tilt = shot.get("tilt", 0)
@@ -849,12 +850,13 @@ func _settle(shot: Dictionary) -> void:
 					taken.append(c)
 					main.session.placed.put(put[0], c, {"turn": int(put[1])})
 					break
-	# Things lying on the ground off where the player stands (`lay`: [item, [east, south] cells]…), as dropped.
+	# Things lying on the ground off where the player stands (`lay`: [item, [east, south] cells, how many of it]…), as
+	# dropped.
 	for l: Array in shot.get("lay", []):
 		var at: Vector3 = main.player.position + Vector3(l[1][0], 0.0, l[1][1]) * main.CELL
 		var cell := Vector3i((at / main.CELL).floor())
 		at.y = main.world.surface_y(cell.x, cell.z) * main.CELL
-		main.world.heap_drop(l[0], at, 1, 0.0)
+		main.world.heap_drop(l[0], at, int(l[2]) if l.size() > 2 else 1, 0.0)
 		main.session.actions.drops_changed.emit(WorldData.chunk_key(cell.x, cell.z))
 	# Shellfish in the wet sand (Shellfish): `shellfish` days ahead looked over for the one with the most
 	# cells breathing within 24 cells of the player, the clock set to it and the player moved 3 cells north of

@@ -292,6 +292,15 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   (UV2.y of the world mesh reaches 2^24: `+ 0.5` turned an odd material into the next). `instance uniform` reads 0 in the web build.
 - Phone GPUs flip pixels on texel edges and geometry lines: bias, overlap (`ChunkMesher.EPS`), no walls
   under 1 px; headless shows none of it.
+- A picture cut out of a larger one is read by the number of its texel, kept inside it (`texelFetch` at
+  `corner + clamp(floor(at + 0.002), …)`), not by `texture()` at `(corner + at) / size`. Where the edge of a card runs
+  through the middles of pixels, `UV` comes out a hair outside the card, and the texel is the neighbour's or, as a
+  sampler repeats by default, the one at the other end of the texture. The plants of `grass.gdshader` stand so in every
+  gust (their tips lean by a pixel and a half): when #1700 brought the texels of the looks (`looks_texel`) in the last row
+  of the plants' texture under the columns of the commonest herbs, each meadow got black and violet dots. The 0.002 is
+  for the points between two texels: by rounding alone they went now to one, now to the other as the camera moved by a
+  pixel, and some 3 % of the picture shimmered in a storm. `tools/shader_check.gd` (`_plants`) draws such cards on both
+  renderers and counts the pixels that show what is not their plant's.
 - A face inside the ground whose end stands out past a wall set EPS inside it (a cut cube's half side at a
   diagonal cliff's step) is a sliver under a pixel wide: it shows as a line that comes and goes while the camera
   turns. Left out, the ground behind it may have a hole; draw it as the wall it ends at (`ChunkMesher._cut_side`).

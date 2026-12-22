@@ -883,6 +883,8 @@ func _mark_new() -> void:
 	for r: Dictionary in _known if not _free() else []:
 		if _marks.is_new("r:" + r.id):
 			fresh[r.id] = true
+			# «Все» lists them all, those of no kind too (Crafting.puts).
+			kinds[""] = true
 			# The station the tab was opened at shows those of the stations it serves for too (_made_here).
 			kinds["@" + (_station.item if not _station.is_empty() and r.at in _made_here else str(r.at))] = true
 			if not Crafting.puts(r):

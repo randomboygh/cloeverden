@@ -18,6 +18,7 @@ extends "res://src/client/audio/sound_base.gd"
 const Mat := preload("res://src/shared/content/materials.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
+const Gestures := preload("res://src/shared/game/gestures.gd")
 const Nature := preload("res://src/client/audio/nature.gd")
 const Steps := preload("res://src/client/audio/steps.gd")
 const Voices := preload("res://src/client/audio/voices.gd")
@@ -142,6 +143,13 @@ func far(id: String, pos: Vector3, reach: float) -> Dictionary:
 	# HEAR_RANGE, then faded by the square root of what is left of the reach.
 	var fade := sqrt(clampf((reach - d) / maxf(reach - HEAR_RANGE, 1.0), 0.0, 1.0))
 	return play(id, ear + (pos - ear) / d * FAR_SPOT, FAR_SPOT / HEAR_RANGE * fade)
+
+
+## Gesture `name` (Gestures) begins at `pos`: its `sound`, for one that has any.
+func gesture(name: String, pos: Vector3) -> void:
+	var id: String = Gestures.of(name).get("sound", "")
+	if id != "":
+		play(id, pos)
 
 
 ## Plays sound `id` (see play) `delay` seconds from now; `then` is called with what

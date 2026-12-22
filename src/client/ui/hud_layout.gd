@@ -10,7 +10,7 @@ const Duel := preload("res://src/client/game/duel.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const Choices := preload("res://src/client/common/choices.gd")
 const UiFit := preload("res://src/client/common/ui_fit.gd")
-const Quality := preload("res://src/shared/game/quality.gd")
+const KitWindow := preload("res://src/client/ui/kit/window.gd")
 ## The interface size setting, «очень мелкий» to «крупный»: on a phone the share of the
 ## scale picked from the screen, on a computer steps along UiFit.PC_SCALES around the one
 ## picked. Only whole numbers, so every UI pixel takes as many screen pixels
@@ -303,17 +303,10 @@ func _place() -> void:
 	_bag_meter.position = Vector2(x + bw - _bag_meter.size.x, y - _bag_meter.size.y + 2)
 	_bag_meter.visible = mode_bar == null
 
+	_place_book_hint()
 	_place_stick_zone(y)
 	_place_keys()
-	# The chat in the bottom left corner: over the stick (the buttons «для левши»), over
-	# the hotbar where they share the left of the screen.
-	var chat_bottom := bottom
-	if touch:
-		chat_bottom = (minf(action_button.position.y, _jump.position.y) if left_handed else stick_home.y) - 6
-	if x < MARGIN + ChatBox.WIDTH + 8:
-		chat_bottom = minf(chat_bottom, _bag_meter.position.y - 4)
-	# Open, it stays under the state in the top corner.
-	chat.place(Vector2(MARGIN, chat_bottom), w - 2 * MARGIN, _left.position.y + vitals.size.y + 4)
+	_place_chat()
 	_loading.reset_size()
 	_loading.position = ((size - _loading.size) * 0.5).floor()
 	if menu_panel.visible:
@@ -324,15 +317,49 @@ func _place() -> void:
 	bag.bar_top = _bag_meter.position.y if _bag_meter.visible else size.y - InventoryWindow.HOTBAR
 	bag.bar_low = low
 	bag.fit()
-	map_view.fit(size, touch)
+	map_view.touch = touch
+	map_view.fit()
 	place_asks()
 	refresh_counts()
 
 
-## The top of the controls at the bottom of the screen (the hotbar and its tab, and on a touch screen
+## The line of the article needed now (BookHint) on the hotbar's top edge from its left end, overlapping its outline as
+## the weight's tab does at the right end; over that tab where the two do not go side by side.
+func _place_book_hint() -> void:
+	var bar := _shown_bar()
+	var wide := bar.size.x * bar.scale.x
+	book_hint.fit(wide)
+	var top := bar.position.y
+	if _bag_meter.visible and book_hint.size.x > wide - _bag_meter.size.x - 4.0:
+		top = _bag_meter.position.y
+	book_hint.position = Vector2(bar.position.x, top + 2.0 - book_hint.size.y)
+
+
+## The line comes or goes: only it and the chat, which stands over it, are laid out, not the whole HUD.
+func _on_book_hint() -> void:
+	_place_book_hint()
+	_place_chat()
+
+
+## The chat in the bottom left corner: over the stick (the buttons «для левши»), over the hotbar with its tab and the
+## line on it where they share the left of the screen. Open, it stays under the state in the top corner.
+func _place_chat() -> void:
+	var bottom := size.y - MARGIN
+	if touch:
+		bottom = (minf(action_button.position.y, _jump.position.y) if left_handed else stick_home.y) - 6
+	if _shown_bar().position.x < MARGIN + ChatBox.WIDTH + 8:
+		bottom = minf(bottom, _bag_meter.position.y - 4)
+		if book_hint.visible:
+			bottom = minf(bottom, book_hint.position.y - 4)
+	chat.place(Vector2(MARGIN, bottom), size.x - 2 * MARGIN, _left.position.y + vitals.size.y + 4)
+
+
+## The top of the controls at the bottom of the screen (the hotbar with its tab and the line on it, and on a touch screen
 ## the stick and the buttons), in the HUD's pixels: a card (PersonCard) stays over it.
 func asks_bottom() -> float:
 	var y: float = _bag_meter.position.y if _bag_meter.visible else _shown_bar().position.y
+	if book_hint.visible:
+		y = minf(y, book_hint.position.y)
 	if touch:
 		y = minf(y, minf(action_button.position.y, _jump.position.y))
 		y = minf(y, stick_home.y)
@@ -381,11 +408,67 @@ func place_asks() -> void:
 	asks.place(size.x, at, _shown_bar().position.y - (_bag_meter.size.y if _bag_meter.visible else 0.0) - 4,
 		_left.position + area.position)
 	# The toasts wrap short of them, so none lies over their buttons.
-	_set_toast_room(minf(_top_room, beside - 6 - MARGIN) if by_column and asks.at_top() else _top_room)
-	var room := asks.room_on_left()
-	if toasts.position.y != room:
-		toasts.position.y = room
-		_fit_area(toasts)
+	_high_room = minf(_top_room, beside - 6 - MARGIN) if by_column and asks.at_top() else _top_room
+	_place_toasts()
+
+
+## The room of the toasts under the state, those the asks leave them (place_asks).
+var _high_room := 200.0
+
+
+## The toasts and the server's notices in their place: under the state and the asks there, short of a window that lies
+## over it. On a screen wider than tall one may leave them too little room there (the bag and the craft of a phone on its
+## side: a notice lay over their tabs and first cells); then they stand in the corner of the stick, short of the bar. The stick
+## works on under them, as they take no touches; on a computer they stand over the chat's lines in that corner.
+## Decided as a line comes, the bag opens or shuts and the HUD is laid out.
+func _place_toasts() -> void:
+	var bar := _shown_bar()
+	if bar == null or stick == null:
+		return
+	var down := asks.room_on_left() if asks != null else 0.0
+	var tall := MAX_TOASTS * TOAST_TALL
+	var high := Rect2(_left.position + (toasts.get_parent() as Control).position + Vector2(0.0, down), Vector2(_high_room, tall))
+	var low := _low_place(bar, tall)
+	var cover := _cover(high)
+	var beside := cover.position.x - 6 - high.position.x if cover.has_area() else _high_room
+	var least := TOAST_LEAST * toasts.scale.x
+	toasts_low = beside < least and size.x > size.y and low.size.x >= least and cover.get_area() > _cover(low).get_area()
+	_low_corner = Vector2(low.end.x if touch and left_handed else low.position.x, low.end.y + toasts.gap)
+	if not toasts_low:
+		toasts.position = Vector2(0.0, down)
+		_server_notes.position = Vector2.ZERO
+	_set_toast_room(low.size.x if toasts_low else beside if beside >= least else _high_room)
+	for list: Control in [toasts, _server_notes]:
+		_fit_area(list)
+
+
+## The corner of the stick, where toasts `tall` high in all stand while a window lies over their own place: from the
+## screen's edge to the bar `bar`, or under the bar to the buttons where it stands over them.
+func _low_place(bar: Control, tall: float) -> Rect2:
+	var on_right: bool = touch and left_handed
+	var from := bar.position.x + bar.size.x * bar.scale.x + 6 if on_right else float(MARGIN)
+	var to := size.x - MARGIN if on_right else bar.position.x - 6
+	var bottom := size.y - MARGIN
+	if touch and bar.position.y + _bar_height() <= minf(stick_home.y, _jump.position.y):
+		var gap := _controls_gap()
+		from = gap.x if on_right else from
+		to = to if on_right else gap.y
+	elif not touch and chat != null and chat.visible:
+		bottom = minf(bottom, chat.position.y - toasts.gap)
+	return Rect2(from, bottom - tall, maxf(to - from, 0.0), tall)
+
+
+## The part of `place` (the HUD's pixels) that a window of the game covers, of the window that covers most of it.
+func _cover(place: Rect2) -> Rect2:
+	var most := Rect2()
+	for c: Node in get_children():
+		var w := c as KitWindow
+		# (Asked as the bag is shut: its panel learns of it only after.)
+		if w != null and w.is_visible_in_tree() and w.panel.visible:
+			var part := Rect2(w.position + w.panel.position, w.panel.size * w.panel.scale).intersection(place)
+			if part.get_area() > most.get_area():
+				most = part
+	return most
 
 
 ## The hints of the keys in the bottom right corner (a computer's, while the bag is shut):
@@ -536,7 +619,7 @@ func refresh_counts() -> void:
 		hotbar_slots[i].texture = ItemIcons.of_stack(s)
 		hotbar_slots[i].number = "×%d" % s[1] if s != null and s[1] > 1 else ""
 		hotbar_slots[i].strip_of(own, i)
-		hotbar_slots[i].grade = Quality.grade(own.quality_at(i)) if s != null else -1
+		hotbar_slots[i].grade = ItemIcons.glow_of(s)
 		hotbar_slots[i].star = ItemIcons.Inventory.is_trophy(s)
 		hotbar_slots[i].liked = s != null and game.settings.favourite(s[0])
 		# A weapon with nothing in the bag to shoot shows inactive.
@@ -580,7 +663,7 @@ func _show_duel_things() -> void:
 			cell.strip_of(own, at)
 		else:
 			cell.fill = -1.0
-		cell.grade = Quality.grade(own.quality_at(at)) if at >= 0 else -1
+		cell.grade = ItemIcons.glow_of(slots[at]) if at >= 0 else -1
 		cell.star = false
 		cell.liked = id != "" and game.settings.favourite(id)
 		cell.inactive = id != "" and FactChips.unarmed(own, id)
@@ -708,7 +791,7 @@ func _place_top() -> void:
 			below = maxf(below, lv.position.y + lv.size.y)
 		c.position = Vector2(cx, below + 6)
 	photo_side.position = Vector2(right - photo_side.size.x, camera_fold.position.y)
-	_top_room = minf(top_row.position.x, minimap.position.x - level) - 6 - MARGIN
+	_top_room = maxf(minf(top_row.position.x, minimap.position.x - level) - 6 - MARGIN, 0.0)
 	_fit_state()
 	if asks == null:
 		_set_toast_room(_top_room)
@@ -735,6 +818,8 @@ var _top_room := 200.0
 
 ## The least width a toast is wrapped to, in its own pixels: narrower, its words break in the middle.
 const TOAST_LEAST := 140.0
+## How tall a toast of one line stands with the room under it.
+const TOAST_TALL := 28.0
 
 
 ## Lets the toasts be `room` wide, those shown wrapped anew, and the newcomer's line over them (NextStep.fit); where
@@ -1020,20 +1105,34 @@ func social(solo: bool) -> bool:
 	return game.link.join_url != "" or solo
 
 
-## Shows or hides the chat and gesture buttons as the setting `solo` asks; hidden, an
-## open chat or wheel closes.
+## Shows or hides the chat and gesture buttons as the setting `solo` asks, the gestures also where there
+## is an animal to whistle to (watch); hidden, an open chat or wheel closes.
 func show_social(solo: bool) -> void:
 	var on := social(solo)
-	if _chat_button.visible == on:
+	var hands := on or _own_animal
+	if _chat_button.visible == on and _gesture_button.visible == hands:
 		return
 	_chat_button.visible = on
-	_gesture_button.visible = on
-	if not on:
-		if chat != null:
-			chat.close()
-		if gesture_wheel != null:
-			gesture_wheel.close()
+	_gesture_button.visible = hands
+	if not on and chat != null:
+		chat.close()
+	if not hands and gesture_wheel != null:
+		gesture_wheel.close()
 	_place()
+
+
+## The animals of `wildlife` (RemoteWildlife) are watched: once one of them is the player's own, the gestures show
+## in single player too, for the whistle that calls it.
+func watch(wildlife) -> void:
+	for a in wildlife.animals:
+		_on_animal_tended(a)
+	wildlife.tended.connect(_on_animal_tended)
+
+
+func _on_animal_tended(a) -> void:
+	if not _own_animal and a.owner >= 0 and a.owner == game.land.me():
+		_own_animal = true
+		show_social(game.settings.value("solo_social"))
 
 
 ## Shows or hides the statistics button of the top row («Интерфейс» → «Кнопка
