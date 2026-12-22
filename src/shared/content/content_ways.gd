@@ -131,7 +131,8 @@ func from_item(id: String) -> Array:
 
 ## Builds the ways (the content graph adds what the start comes to and its checks).
 func _build() -> void:
-	for kind: String in ["materials", "items", "trees", "bushes", "plants", "creatures", "biomes", "recipes", "starts"]:
+	for kind: String in ["materials", "items", "trees", "bushes", "plants", "creatures", "biomes", "recipes", "starts",
+			"blueprints"]:
 		for r: Dictionary in Content.records(kind):
 			records["%s/%s" % [kind, r.id]] = r
 	_make_ways()

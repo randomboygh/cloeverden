@@ -310,11 +310,13 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   stairs up the storeys. `DemoWorld` sets down what stands in them (`plan_things`, put by `Placed.put_plan` in a
   new world): the doors and windows, the stairs, the hearth before the chimney (cold but where the use is `lit`:
   every fire burning is a light the phone pays for), the furniture by the `furnish` list of the use, its depth
-  and storeys (`furnish_key`), the `things` of the streets and yards, `graves`, `fences`, and the tamed
+  and storeys (`furnish_key`; the other way round, left for right, in a building whose stairs go up on the right,
+  `stairs_right`), the `things` of the streets and yards, `graves`, `fences`, and the tamed
   `animals` (`plan_animals`). The town never falls into ruin (`DemoLand.decays`, `Session.from_saved`). A
   client of a server's demo world lays the land out from the plan's seed and settings (`main_world._join_world`).
   `content_test` `_test_demo_world_plan` checks the ids; `generation_test` `_test_demo_world` builds the town
-  and checks where each thing and animal stands and that no tree grows into a building, a wall or a tower.
+  and checks where each thing and animal stands, that no tree grows into a building, a wall or a tower and that a
+  body gets up all the stairs past the furniture.
 - `src/shared/world/bench_land.gd` — the benchmark's world (seed `WorldStore.BENCH_SEED` -3, folder `bench`, never
   listed nor saved: `SaveGame.bench_next`, see [logs.md](logs.md) «Benchmark»): `BenchLand` extends `WorldGen` with
   the `seed` and `settings` of `content/core/bench_world.yaml` (the new world's defaults pinned) and leaves the land

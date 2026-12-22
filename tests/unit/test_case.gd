@@ -325,3 +325,54 @@ func _walks_north(w: WorldData, from: Vector3, past: float) -> bool:
 	for i in 120:
 		at = body.step(at, 1.0 / 60.0, false)
 	return at.z / WorldData.CELL < past
+
+
+## The flights of steps in world `w` that lead nowhere, each told by its first step: `steps` is the cell of a step -> the
+## side it rises to (Placed.SIDES). A body goes onto a flight from the cell before its first step, or jumps onto it from
+## beside it (one that begins at a wall), walks up and at the top off it, ahead or to a side, onto a floor.
+func _unclimbed(w: WorldData, steps: Dictionary) -> Array:
+	var out := []
+	for c: Vector3i in steps:
+		var ahead: Vector3i = Placed.SIDES[steps[c]]
+		if steps.get(c - ahead + Vector3i.DOWN, -1) == steps[c]:
+			continue
+		var n := 1
+		while steps.get(c + (ahead + Vector3i.UP) * n, -1) == steps[c]:
+			n += 1
+		var aside := Vector3i(ahead.z, 0, ahead.x)
+		if not [c - ahead, c + aside, c - aside].any(func(from: Vector3i) -> bool: return _climbs(w, c, ahead, n, from)):
+			out.append("%d steps up from %s toward %s" % [n, c, ahead])
+	return out
+
+
+## Whether a body gets from cell `from` up the flight of `n` steps that begins at cell `c` and rises toward `ahead`, and
+## off it (_unclimbed).
+func _climbs(w: WorldData, c: Vector3i, ahead: Vector3i, n: int, from: Vector3i) -> bool:
+	if w.is_solid(from.x, from.y, from.z) or w.blockers.has(from):
+		return false
+	var body := Body.new()
+	body.world = w
+	body.on_ground = true
+	var at := (Vector3(from) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL
+	var top := (c.y + n - 0.01) * WorldData.CELL
+	var beside := from != c - ahead
+	for i in 180:
+		# From beside it to its middle line first, then along that.
+		var off := Vector3(c) + Vector3(0.5, 0.0, 0.5) - at / WorldData.CELL
+		var across := Vector2(off.x * absf(ahead.z), off.z * absf(ahead.x))
+		beside = beside and across.length() > 0.06
+		body.move_input = across.normalized() if beside else (Vector2(ahead.x, ahead.z) + across).limit_length(1.0)
+		at = body.step(at, 1.0 / 60.0, beside)
+		if body.on_ground and at.y >= top:
+			break
+	return at.y >= top and [ahead, Vector3i(ahead.z, 0, ahead.x), -Vector3i(ahead.z, 0, ahead.x)].any(func(way: Vector3i) -> bool:
+		var off_it := Body.new()
+		off_it.world = w
+		off_it.on_ground = true
+		off_it.move_input = Vector2(way.x, way.z)
+		var p := at
+		for i in 40:
+			p = off_it.step(p, 1.0 / 60.0, false)
+			if off_it.on_ground and absf(p.y - at.y) < 0.6 * WorldData.CELL and (p - at).dot(Vector3(way)) > 0.9 * WorldData.CELL:
+				return true
+		return false)

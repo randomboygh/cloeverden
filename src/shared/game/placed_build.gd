@@ -43,7 +43,7 @@ func put_from_bag(who, id: String, slot: int, top: int, view := -1) -> bool:
 			else Lang.line("[needs_a_level_space_in]", [n, n]) if rest != ANYWHERE else "[no_room_for_stairs_in]")
 		return false
 	if rest == ON_WALL:
-		turn = wall_turn(spot, turn)
+		turn = wall_turn(item.id, spot, turn)
 	return _set_down(who, item, slot, spot, turn, shape.offsets)
 
 
@@ -83,7 +83,7 @@ func put_at(who, id: String, aim: Vector3i, top: int, view := -1, kept := false,
 		who.nag("put", Lang.line("[no_room_here]", [Items.title(id)]))
 		return false
 	if rest == ON_WALL:
-		turn = wall_turn(spot, turn)
+		turn = wall_turn(item.id, spot, turn)
 	var opening: Array[Vector3i] = []
 	if cuts:
 		opening = _opening_at(item.id, spot, turn)
@@ -172,7 +172,7 @@ func put_ghost(who, t: Dictionary) -> int:
 	if not fits:
 		return 0
 	if rest_of(item.id) == ON_WALL:
-		turn = wall_turn(spot, turn)
+		turn = wall_turn(item.id, spot, turn)
 	var opening: Array[Vector3i] = []
 	if cuts:
 		opening = _opening_at(item.id, spot, turn)
@@ -347,7 +347,7 @@ func move(who, e: Dictionary, corner: Vector3i, turn: int) -> bool:
 	if territory != null and not territory.may(who, spot, "build"):
 		return false
 	if rest_of(e.item) == ON_WALL:
-		turn = wall_turn(spot, turn)
+		turn = wall_turn(e.item, spot, turn)
 	if not who.act("place"):
 		return false
 	var items: Variant = e.items.to_dict() if e.items != null else null
