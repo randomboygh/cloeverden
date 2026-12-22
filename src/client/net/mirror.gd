@@ -369,7 +369,8 @@ func _on_event(kind: String, args: Variant) -> void:
 					game.settings.take_shared()
 		Protocol.PHENOMENA:
 			if args is Array and args.size() == 1 and args[0] is Array:
-				game.clock.calendar.take(args[0])
+				var calendar = game.clock.calendar
+				calendar.take(args[0])
 		Protocol.VESSELS:
 			if args is Array and args.size() == 1 and args[0] is Array:
 				game.boats.take_all(args[0])

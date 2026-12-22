@@ -335,7 +335,7 @@ func _build_map() -> void:
 		game.workshop.changed.connect(_on_places)
 		if game.get("clock") != null:
 			minimap.calendar = game.clock.calendar
-			game.clock.calendar.changed.connect(_on_phenomena)
+			minimap.calendar.changed.connect(_on_phenomena)
 
 
 ## The places discovered so far that were told (-1 before the server's knowledge came).
@@ -372,7 +372,7 @@ var _phenomena_told := {}
 ## A rare phenomenon began or ended (Calendar): its marks on both maps come or go, its news are told.
 func _on_phenomena() -> void:
 	for id: String in _phenomena_told.keys():
-		if not game.clock.calendar.runs(id):
+		if not minimap.calendar.runs(id):
 			_phenomena_told.erase(id)
 	_tell_phenomena()
 	minimap.redraw()
@@ -382,13 +382,13 @@ func _on_phenomena() -> void:
 ## Tells the news of each phenomenon that runs (its `news`), once, to a character who has been in a land it comes to
 ## (Knowledge.lands_of), in a toast with a quiet sound; not on its last days.
 func _tell_phenomena() -> void:
-	var calendar = game.clock.calendar if game.get("clock") != null else null
+	var calendar = minimap.calendar
 	if calendar == null or calendar.running.is_empty() or not game.workshop.get("knowledge_in"):
 		return
 	for p: Array in calendar.running:
 		var r := Phenomena.get_record(p[0])
 		if _phenomena_told.has(p[0]) or r.get("news", "") == "" or calendar.going(p[0], game.clock) \
-				or game.workshop.knowledge.lands_of(r).is_empty():
+				or minimap.knowledge.lands_of(r).is_empty():
 			continue
 		_phenomena_told[p[0]] = true
 		toast(Lang.t(r.news))
