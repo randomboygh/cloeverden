@@ -143,7 +143,9 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   `main.gd`, the mods' data inside it — read by the static init of `materials.gd`, `Content.read_ms`,
   `load_ms`, the scene, the modules' `_ready`, the menu, the world from the choice in the menu — place, chunks,
   meshes and the first frames (the shader warm-up and calm frames); everything before the menu from opening
-  the page), «Earlier starts» (the last ones in `user://starts.txt`); «Server» — requests to the rules through the
+  the page), «Earlier starts» (the last ones in `user://starts.txt`: a start's line is kept at the menu, `keep`, and
+  gets the first world's time, the benchmark's told apart, `keep_world`, and the warm-up's, `add_to_kept`, whatever
+  scene they come in, so a benchmark begun from the main menu tells its start too); «Server» — requests to the rules through the
   protocol and their bytes, the encoding time (`Connection`, [network.md](../network.md)).
   «Testing» → «Debug» holds the developer's tools: «What is drawn», the draw calls, «Shader probe» (`shader_probe.gd`,
   its page goes back to «Testing»), and under «Danger» the probe from its start and «Clear all data».

@@ -50,7 +50,8 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   wood alone, the willow and the two palms; every species must have one, `Trees.check`) is drawn as its tree laid
   out in 3D (its stumps, pieces and fall too, below). The files are read
   at the game's start (`use_materials`); the build keeps them parsed with their base64 bytes decoded
-  (`TreeVolumes.baked`, `tools/content_cache.gd`: setup ~600 → ~210 ms on a PC). Each look's mesh comes ready (its corners in the tree's
+  (`TreeVolumes.baked`, `tools/content_cache.gd`: setup ~600 → ~210 ms on a PC), each squeezed apart and unpacked for
+  its reader alone ([content.md](../content.md), «What it costs»). Each look's mesh comes ready (its corners in the tree's
   own frame, 4 a quad, its crown's quads before its wood's): a chunk's trees are those turned by their turn and moved to
   their feet, appended into one mesh of two surfaces, the crowns' and the wood's, with no loop over the corners in
   GDScript (`build`), as a step of its own after the chunk's other parts (the paint queue's item 3,
