@@ -1963,7 +1963,8 @@ func _left_corner(main: Node) -> void:
 	hud._server_notes.clear()
 	hud.toast("[wheres_the_campfire]")
 	hud.server_note("[wheres_the_campfire]")
-	await _wait_ms(450)
+	await _lines_open(hud.toasts)
+	await _lines_open(hud._server_notes)
 	var note: Control = hud._server_notes.get_child(0).get_child(0)
 	level.call("a notice", hud.toasts.get_child(0).get_child(0))
 	_check(note.get_global_rect().position.y > hud.toasts.get_global_rect().end.y, "the server's notice under it")
@@ -1981,7 +1982,7 @@ func _left_corner(main: Node) -> void:
 	show.call(false, false)
 	main.settings.values.asks_place = 1
 	main.team.take_invites([[4, "Боря"]], [])
-	await _wait_ms(450)
+	await _lines_open(hud.asks.list)
 	var card: Control = hud.asks.list.get_child(0).get_child(0)
 	level.call("an ask on the left", card)
 	show.call(true, false)
@@ -4255,6 +4256,15 @@ func _until(done: Callable, ms := 3000) -> void:
 	var end := Time.get_ticks_msec() + ms
 	while not done.call() and Time.get_ticks_msec() < end:
 		await process_frame
+
+
+## Waits until the lines of `list` (FadingList) stand open, in their places. The clock does not tell it: a long frame moves
+## a line on by 133 ms at the most.
+func _lines_open(list: Control) -> void:
+	await _until(func() -> bool:
+		var lines: Array = list.shown()
+		return not lines.is_empty() and lines.all(func(h: Control) -> bool: return h.get_meta("open") == 1.0))
+	await _frames(2)
 
 
 ## The yard by a finger: a tap on one's own hen opens its card (AnimalCard), whose buttons stroke it, call it and take
