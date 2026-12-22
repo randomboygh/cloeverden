@@ -157,7 +157,7 @@ static func signature(run: Dictionary) -> String:
 	if at < 0:
 		return out
 	var place := line.substr(at + 5).get_slice(" < ", 0).trim_suffix(")")
-	return "%s (%s, %s)" % [out, place.get_slice(" ", 0), place.get_slice(" ", 1).get_slice(":", 0).get_file()]
+	return "%s (%s, %s)" % [out, place.get_slice(" ", 0), place.get_slice(" ", 1).get_file().get_slice(":", 0)]
 
 
 ## `line` with "N" for every number that is not a part of a name: "2048x2048" and "0x7f3a" are N, "texture_2d" stays.

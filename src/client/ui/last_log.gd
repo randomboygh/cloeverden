@@ -160,7 +160,8 @@ static func _keep(line: String) -> void:
 	_lines.append(line)
 	if _lines.size() > PAGE_LINES + 1:
 		_lines.remove_at(1)
-	_page.keep("\n".join(_lines))
+	if _page != null:
+		_page.keep("\n".join(_lines))
 
 
 ## The game is in front (true) or was closed or sent away (false). A page tells that by itself (PAGE).

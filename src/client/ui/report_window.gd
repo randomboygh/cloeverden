@@ -24,6 +24,8 @@ const NEW_PAGE := "(function () { 'use strict'; var w = window.open(%s, '_blank'
 signal told
 signal closed
 
+## Opens the page at an address, true when it did: the device's browser, a new page of this one (a test puts its own).
+var open_page: Callable = _new_page
 var report: RunReport
 var words: LineEdit
 var copy: Button
@@ -135,7 +137,7 @@ func _let_field_go() -> void:
 ## The whole report into the clipboard, then GitHub's page with its short part.
 func _hand_over() -> void:
 	var copied := Clipboard.copy(_whole)
-	var opened := _open()
+	var opened: bool = open_page.call(report.link())
 	if not opened:
 		_tell(Lang.f("[report_not_opened]", [RunReport.PAGE]), false)
 	elif copied:
@@ -166,11 +168,10 @@ func _look_copied() -> void:
 		_tell("[report_opened]", true)
 
 
-## Opens the page of a new issue; whether it did.
-func _open() -> bool:
+func _new_page(address: String) -> bool:
 	if OS.has_feature("web"):
-		return int(JavaScriptBridge.eval(NEW_PAGE % JSON.stringify(report.link()), true)) == 1
-	return OS.shell_open(report.link()) == OK
+		return int(JavaScriptBridge.eval(NEW_PAGE % JSON.stringify(address), true)) == 1
+	return OS.shell_open(address) == OK
 
 
 func back() -> void:

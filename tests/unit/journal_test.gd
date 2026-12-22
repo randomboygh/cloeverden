@@ -7,6 +7,7 @@ extends "res://tests/unit/test_case.gd"
 const Journal := preload("res://src/shared/log/journal.gd")
 const JournalLogger := preload("res://src/shared/log/journal_logger.gd")
 const DiagReport := preload("res://src/client/ui/diag_report.gd")
+const RunReport := preload("res://src/client/ui/run_report.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const Connection := preload("res://src/client/net/connection.gd")
 
