@@ -22,7 +22,7 @@ with flax, or feather grass with sage and adonis, another of the three each year
   `going(id, clock)` (on its last days), `bloom(clock)` (the furthest wave of those with plants), `planted()` (those with plants, as
   places in `ALL`); `pin` — one the playtest page holds; `take(list)` — the client's copy, a checked list.
 - The way to the clients: `Session._on_phenomena` gives the world `WorldData.phenomena`; `PlayerLink` sends the event
-  `phenomena` [[[id, start], …]] to one who comes in and at each change (protocol version 16); each client counts the
+  `phenomena` [[[id, start], …]] to one who comes in and at each change (protocol version 17); each client counts the
   wave by its own copy of the clock.
 
 **When one comes.** `season`, `from`..`to` — the shares of the season its beginning is rolled between; `days`, `rise`,
