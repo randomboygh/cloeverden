@@ -172,6 +172,11 @@ func _frame(delta: float) -> void:
 	_lap("perf panel")
 
 
+## The statistics count the frames by the lap «perf panel» (_frame) alone from now on, not by the tree's signal too.
+func _count_by_laps() -> void:
+	process_frame.disconnect(main._count_frame)
+
+
 func _profile() -> void:
 	while not main.ready_to_play:
 		await process_frame
@@ -182,6 +187,7 @@ func _profile() -> void:
 	while not (main.chunks.map_done and main.chunks.pending_chunks.is_empty() and main.chunks.job == null):
 		await process_frame
 	OS.low_processor_usage_mode_sleep_usec = 0
+	_count_by_laps()
 	var headless := DisplayServer.get_name() == "headless"
 	if not headless:
 		frames = 60
@@ -319,6 +325,7 @@ func _hitches() -> void:
 	while not (main.chunks.map_done and main.chunks.pending_chunks.is_empty() and main.chunks.job == null):
 		await process_frame
 	OS.low_processor_usage_mode_sleep_usec = 0
+	_count_by_laps()
 	# The phone's cadence: a frame every 11 ms, the game's code a share of it.
 	Engine.max_fps = 90
 	main.save.begin()
