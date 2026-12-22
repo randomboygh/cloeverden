@@ -623,6 +623,20 @@ func water_col(x: int, z: int) -> int:
 	return 0 if c == null else c.water[((z & MASK) << SHIFT) | (x & MASK)]
 
 
+## Whether the water of column (x, z) lies open to a body whose feet are in level `feet`: air over it up to them, not the
+## roof of a cave under the ground in front (the user's report 2026-11-20: the button drank "sea water" in a forest over a
+## cave lake). False with no water there.
+func water_open(x: int, z: int, feet: int) -> bool:
+	var bits := water_col(x, z)
+	if bits == 0:
+		return false
+	var top := top_level(bits)
+	for y in range(top + 1, maxi(top + 2, feet + 1)):
+		if get_cell(x, y, z) != Mat.AIR:
+			return false
+	return true
+
+
 ## Whether fireflies fly over column (x, z) on a warm night: grass on top, a bush or a tree's crown over it; not
 ## over water, sand or stone (Effects._place_fireflies draws them there, an empty jar catches them there:
 ## WorldActions.fireflies_near).

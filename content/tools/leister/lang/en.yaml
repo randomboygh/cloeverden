@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/leister/bundle.yaml
+"[tools.leister.bundle]": "Fish spear"
+
+# content/tools/leister/data/items.yaml
+"[tools.items.bone_leister]": "Fish spear"
+"[tools.items.bone_leister.about]": "Three bone points on a long shaft. Stand by shallow water and strike the outlined fish, even as it leaps. Salmon on their run crowd past and mind no one; any other fish is scared off by quick steps, so walk up to it quietly."
+
+# content/tools/leister/data/recipes.yaml
+"[tools.recipes.bone_leister]": "Fish spear"
