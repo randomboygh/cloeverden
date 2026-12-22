@@ -33,6 +33,13 @@ const REJOIN_EVERY := 2.0
 ## Seconds a game whose connection was lost tries to join again (the character waits
 ## Server.LINGER for its key).
 const REJOIN_LOST := 30.0
+## Whom a server lets cheat by its one setting (Config.CHEATS), in the words of its window and of
+## «Тестирование»: to whom, and what it means.
+const CHEATS := {
+	"off": ["[cheats_for_nobody]", "[cheats_for_nobody_about]"],
+	"host": ["[cheats_for_the_host]", "[cheats_for_the_host_about]"],
+	"listed": ["[cheats_for_the_chosen]", "[cheats_for_the_chosen_about]"],
+	"all": ["[cheats_for_everyone]", "[cheats_for_everyone_about]"]}
 
 ## The bundles a server far away plays with, when they are not the ones loaded: the
 ## scene is started again with them (decision 153, 5А).
@@ -83,6 +90,11 @@ var join_error := ""
 ## The server's mods' files being taken before the game is let in (_take_mods), null
 ## when none are.
 var mod_fetch: ModFetch
+## Whether the server joined lets this player cheat, who may there by its one setting
+## (Config.CHEATS) and the clock's own pace (Protocol.CHEATS_MAY, take_cheats).
+var may_cheat := false
+var cheats := "off"
+var day_speed := 1.0
 
 
 func _init(game_: Node) -> void:
@@ -505,6 +517,52 @@ func flush() -> void:
 func leave() -> void:
 	if socket != null:
 		socket.leave()
+
+
+## The server said whether this player may cheat there (Protocol.CHEATS_MAY): the switches of
+## «Тестирование» go to it or out of effect (Settings.cheats_told).
+func take_cheats(may: bool, who_may: String, pace: float) -> void:
+	var could := may_cheat
+	may_cheat = may
+	cheats = who_may
+	day_speed = maxf(pace, 0.0001)
+	game.settings.cheats_told(could)
+
+
+## Runs the command `line` on the server made here, told in its log with what it answers.
+func host_command(line: String) -> void:
+	if hosted == null:
+		return
+	hosted.say("> " + line)
+	for out: String in hosted.command(line).split("\n", false):
+		hosted.say(out)
+
+
+## Whom the server made here lets cheat (Config.cheats; the command «cheats» changes it), else
+## what the server joined told.
+func host_cheats() -> String:
+	return hosted.config.cheats if hosted != null else cheats
+
+
+## The players the server made here lets cheat or may, while its setting is "listed", but its
+## hosts (they may as it is): [name, what the commands «cheats add» and «cheats remove» call
+## them, let, here] each, those here first, then the ones let who are away.
+func cheat_players() -> Array:
+	var out := []
+	if hosted == null or hosted.server == null:
+		return out
+	var net = hosted.server
+	var here := {}
+	for a in net.players():
+		var h: String = net.kept(a.key)
+		here[h] = true
+		if not a.bot and not net.is_host(a.key):
+			out.append([a.name, str(a.id), net.access.cheaters.has(h), true])
+	for h: String in net.access.cheaters:
+		if not here.has(h):
+			var name := str(net.access.cheaters[h])
+			out.append([name, name, true, false])
+	return out
 
 
 ## «Настройки» of the server made here, changed while it runs (ServerMain.apply_settings).

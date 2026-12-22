@@ -144,7 +144,7 @@ func _rule_social(kind: String, args: Array) -> Variant:
 				if log_cheats:
 					var names: Array = args[0].keys().slice(0, 16).map(func(k) -> String: return Protocol.clean_text(str(k), 24))
 					flagged.emit("cheats", ", ".join(names))
-				return Cheats.apply(session, who, args[0], day_speed)
+				return Cheats.apply(session, who, args[0], day_speed, own_rules)
 			return false
 		Protocol.KIT:
 			if may_cheat and _fit(args, []):

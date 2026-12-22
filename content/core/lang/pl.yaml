@@ -435,25 +435,18 @@
 "[world_n2]": "świat"
 
 # src/client/settings.gd
-"[territory_can_be_cleared_only]": "Teren można wyczyścić tylko we własnym świecie"
 "[marking_removed_plots]": "Usunięto oznaczenia: %d działek"
 "[no_marking]": "Brak oznaczeń"
-"[tools_can_be_given_only]": "Narzędzia można dać tylko we własnym świecie"
 "[press_run_workflow_then_join]": "Naciśnij „Run workflow”, potem dołącz za 2–3 minuty"
 "[looking_for_the_test_server]": "Szukam serwera testowego…"
 "[player_n2]": "Gracz"
 "[host]": "Gospodarz"
 "[sent_to_the_test_server]": "Wysłano do serwera testowego, odpowiedź przyjdzie na czacie"
 
-# src/client/settings_apply.gd
-"[the_server_takes_no_cheats]": "Serwer nie przyjmuje kodów: to nie serwer testowy, a ty nie jesteś jego gospodarzem"
-
 # src/client/settings_fullscreen.gd
 "[the_browser_didnt_give_the]": "Przeglądarka nie dała grze pełnego ekranu: otwórz ją w Chrome"
 
 # src/client/settings_playtest.gd
-"[ai_debug_only_in_your]": "Debugowanie SI — tylko we własnym świecie lub dla gospodarza serwera"
-"[cheats_off]": "Kody wyłączone"
 "[you_havent_died_in_this]": "W tym świecie jeszcze nie umarłeś"
 "[getting_the_place_ready]": "Przygotowywanie miejsca…"
 
@@ -1486,7 +1479,6 @@
 "[delete_your_own_mods]": "Usuń własne mody"
 "[a_zip_of_mods_laid]": "Plik zip zawiera mody ułożone jak w folderze «content» wersji na PC albo jeden mod z plikiem mod.yaml na górze. Trafiają do %s i pojawiają się w «Nowy świat»; serwer utworzony tutaj przekaże je swoim graczom."
 "[mod_files_imported_d_left]": "Zaimportowano plików modów: %d, pominięto: %d"
-"[turn_on_cheats_on_the]": "Na serwerze te przełączniki i teleporty działają tylko z włączonymi kodami: „Kody na serwerze” na karcie „Serwer”"
 "[test_server_github]": "Serwer testowy (GitHub)"
 "[keep_the_server_an_hour]": "Przedłuż serwer o godzinę"
 "[stop_the_test_server]": "Zatrzymaj serwer testowy"
@@ -1511,7 +1503,6 @@
 "[with_the_test_mod]": "Z modem testowym"
 "[change_the_mod_and_reload]": "Zmień mod i wczytaj od nowa"
 "[cheats]": "Kody"
-"[cheats_on_the_server]": "Kody na serwerze"
 "[the_list_of_changes_appears]": "Lista zmian pojawi się w wersji ze strony."
 "[week_in_brief]": "Tydzień w skrócie"
 "[all_changes]": "Wszystkie zmiany"

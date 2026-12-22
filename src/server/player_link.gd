@@ -409,6 +409,12 @@ func rules(d: Dictionary) -> void:
 	_push(Protocol.RULES, [d])
 
 
+## Whether the player may cheat here, by whose leave and the clock's own pace (Server._tell_cheats):
+## Protocol.CHEATS_MAY.
+func may_cheat(told: Array) -> void:
+	_push(Protocol.CHEATS_MAY, told)
+
+
 ## A line the server tells its host (Server._note: a player came or went, was let in or
 ## not): a phrase of the game put together (Lang.line).
 func note(line: String) -> void:

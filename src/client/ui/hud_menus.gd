@@ -586,10 +586,17 @@ func _book_closed() -> void:
 		_update_menu()
 
 
-## The «Тестирование» buttons come out: the easter egg of the main menu found them.
-func unlock_testing() -> void:
-	_test_button.visible = true
+## The «Тестирование» buttons come out or go: the easter egg of the main menu found them, or the
+## server lets the player cheat or no more (Settings.testing_here); its window follows.
+func show_testing() -> void:
+	_test_button.visible = game.settings.testing_here()
 	_place()
+	_update_menu()
+	if settings_window != null and settings_window.visible and settings_window.page == "test":
+		if game.settings.testing_here():
+			settings_window.refresh()
+		else:
+			settings_window.close()
 
 
 ## The flask button: the playtest page over the running game, without the pause.
@@ -723,8 +730,8 @@ func _update_menu() -> void:
 		return
 	# Tests and tools play without the main menu.
 	_menu_buttons["main"].visible = game.menu != null
-	# Found by the easter egg of the main menu (Settings.testing_unlocked, not saved).
-	_menu_buttons["test"].visible = game.settings.testing_unlocked
+	# In the developer mode, or on a server that lets the player cheat.
+	_menu_buttons["test"].visible = game.settings.testing_here()
 	# The window of the server made here (ServerLink.hosted), the world going on meanwhile.
 	_menu_buttons["server"].visible = game.menu != null and game.link.hosted != null
 	# A dot while the book holds something not seen there yet.

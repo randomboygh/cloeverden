@@ -435,25 +435,18 @@
 "[world_n2]": "світ"
 
 # src/client/settings.gd
-"[territory_can_be_cleared_only]": "Очистити територію можна лише у своєму світі"
 "[marking_removed_plots]": "Розмітку прибрано: %d ділянок"
 "[no_marking]": "Розмітки немає"
-"[tools_can_be_given_only]": "Видати інструменти можна лише у своєму світі"
 "[press_run_workflow_then_join]": "Натисніть «Run workflow», за 2–3 хвилини приєднуйтеся"
 "[looking_for_the_test_server]": "Шукаю тестовий сервер…"
 "[player_n2]": "Гравець"
 "[host]": "Господар"
 "[sent_to_the_test_server]": "Надіслано тестовому серверу, відповідь — у чаті"
 
-# src/client/settings_apply.gd
-"[the_server_takes_no_cheats]": "Сервер не приймає чити: це не тестовий сервер, і ви не його господар"
-
 # src/client/settings_fullscreen.gd
 "[the_browser_didnt_give_the]": "Браузер не дав грі весь екран: відкрийте її в Chrome"
 
 # src/client/settings_playtest.gd
-"[ai_debug_only_in_your]": "Налагодження ШІ — лише у своєму світі або власнику сервера"
-"[cheats_off]": "Чити вимкнено"
 "[you_havent_died_in_this]": "У цьому світі ви ще не вмирали"
 "[getting_the_place_ready]": "Готуємо місце…"
 
@@ -1486,7 +1479,6 @@
 "[delete_your_own_mods]": "Видалити свої моди"
 "[a_zip_of_mods_laid]": "В архіві моди в такому ж вигляді, як у теці «content» версії для ПК, або один мод із mod.yaml угорі. Вони потраплять до %s і з'являться в «Новому світі»; сервер, створений тут, роздасть їх гравцям."
 "[mod_files_imported_d_left]": "Імпортовано файлів модів: %d, пропущено: %d"
-"[turn_on_cheats_on_the]": "На сервері ці перемикачі й переходи працюють лише з читами: «Чити на сервері» на вкладці «Сервер»"
 "[test_server_github]": "Тестовий сервер (GitHub)"
 "[keep_the_server_an_hour]": "Подовжити сервер на годину"
 "[stop_the_test_server]": "Зупинити тестовий сервер"
@@ -1511,7 +1503,6 @@
 "[with_the_test_mod]": "З тестовим модом"
 "[change_the_mod_and_reload]": "Змінити мод і перечитати"
 "[cheats]": "Чити"
-"[cheats_on_the_server]": "Чити на сервері"
 "[the_list_of_changes_appears]": "Список змін з'явиться у збірці із сайту."
 "[week_in_brief]": "Підсумки тижня"
 "[all_changes]": "Усі зміни"

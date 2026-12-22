@@ -435,25 +435,18 @@
 "[world_n2]": "Welt"
 
 # src/client/settings.gd
-"[territory_can_be_cleared_only]": "Gebiet lässt sich nur in deiner eigenen Welt räumen"
 "[marking_removed_plots]": "Markierung entfernt: %d Parzellen"
 "[no_marking]": "Keine Markierung"
-"[tools_can_be_given_only]": "Werkzeuge lassen sich nur in deiner eigenen Welt geben"
 "[press_run_workflow_then_join]": "Drück „Run workflow“ und tritt in 2–3 Minuten bei"
 "[looking_for_the_test_server]": "Suche den Testserver…"
 "[player_n2]": "Spieler"
 "[host]": "Gastgeber"
 "[sent_to_the_test_server]": "An den Testserver geschickt, die Antwort kommt im Chat"
 
-# src/client/settings_apply.gd
-"[the_server_takes_no_cheats]": "Der Server nimmt keine Cheats an: Er ist kein Testserver, und du bist nicht sein Host"
-
 # src/client/settings_fullscreen.gd
 "[the_browser_didnt_give_the]": "Der Browser hat dem Spiel keinen Vollbildmodus gegeben: öffne es in Chrome"
 
 # src/client/settings_playtest.gd
-"[ai_debug_only_in_your]": "KI-Debug — nur in der eigenen Welt oder für den Serverhost"
-"[cheats_off]": "Cheats aus"
 "[you_havent_died_in_this]": "In dieser Welt bist du noch nicht gestorben"
 "[getting_the_place_ready]": "Der Ort wird vorbereitet…"
 
@@ -1486,7 +1479,6 @@
 "[delete_your_own_mods]": "Eigene Mods löschen"
 "[a_zip_of_mods_laid]": "Die Zip-Datei enthält Mods, angeordnet wie im Ordner «content» der PC-Version, oder einen einzelnen Mod mit seiner mod.yaml oben. Sie kommen nach %s und erscheinen unter «Neue Welt»; ein hier erstellter Server gibt sie an seine Spieler weiter."
 "[mod_files_imported_d_left]": "Mod-Dateien importiert: %d, ausgelassen: %d"
-"[turn_on_cheats_on_the]": "Auf einem Server gehen diese Schalter und Teleports nur mit Cheats: „Cheats auf dem Server“ im Tab „Server“"
 "[test_server_github]": "Testserver (GitHub)"
 "[keep_the_server_an_hour]": "Server eine Stunde länger halten"
 "[stop_the_test_server]": "Testserver stoppen"
@@ -1511,7 +1503,6 @@
 "[with_the_test_mod]": "Mit dem Testmod"
 "[change_the_mod_and_reload]": "Mod ändern und neu laden"
 "[cheats]": "Cheats"
-"[cheats_on_the_server]": "Cheats auf dem Server"
 "[the_list_of_changes_appears]": "Die Liste der Änderungen erscheint in einer Version von der Website."
 "[week_in_brief]": "Woche kurz"
 "[all_changes]": "Alle Änderungen"
