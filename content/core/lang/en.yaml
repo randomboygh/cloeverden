@@ -726,8 +726,8 @@
 "[controls_card_ledge]": "Jump up a ledge"
 "[controls_card_front]": "Act on what is in front"
 "[got_it]": "Got it"
-"[controls_card_again]": "To see the card again: «Settings → Interface»"
-"[controls_card_again_key]": "To see the card again: key %s or «Settings → Interface»"
+"[controls_card_again]": "Controls card: «Settings → Interface»"
+"[controls_card_again_key]": "Controls card: key %s or «Settings → Interface»"
 
 # src/client/ui/craft_panel.gd
 "[take_into_the_bag]": "Take into the bag"
@@ -5162,6 +5162,7 @@
 "[the_hosts_message]": "The host's message"
 "[the_hosts_new_message]": "The host's new message"
 "[server_rules_and_message]": "The server's rules and message"
+"[server_rules_again]": "The server's rules: «Bag → Team»"
 "[server_rules_changed]": "The server's rules changed: %s"
 "[message_of_the_day]": "Message of the day"
 "[message_of_the_day_hint]": "For example: your customs, where to build, whom to ask for help"

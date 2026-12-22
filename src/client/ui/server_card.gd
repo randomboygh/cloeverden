@@ -11,8 +11,8 @@ extends "res://src/client/ui/kit/callouts.gd"
 ## (ServerList.set_seen); Hud.greet asks for it. The tab «Команда» opens it whole again (Hud.open_server_card).
 ##
 ## All of it is in sight at once, nothing scrolls (`lay_out`): with a keyboard it is drawn twice as large as the
-## interface where it fits, a large interface draws it smaller, and where it is taller than the screen the message and
-## the rules stand side by side.
+## interface where it fits; where it would lie on the hotbar, or is taller than the screen, the message and the rules
+## stand side by side if there is the width; a large interface draws it smaller before anything is out of sight.
 
 const Words := preload("res://src/client/ui/server_words.gd")
 const Character := preload("res://src/shared/game/character_base.gd")
@@ -82,23 +82,29 @@ func lay_out() -> void:
 	_seen = _state()
 	if whole == null:
 		_build()
+	# The top of the hotbar.
+	var bar := size.y
+	for c: Control in [hud.hotbar, hud._bag_meter] if hud != null else []:
+		if c.is_visible_in_tree():
+			bar = minf(bar, rect_of(c).position.y - DARK_ROOM)
 	var k := 1.0
 	var tall := 0.0
 	for try: float in _tries():
 		k = try
-		var room := (size - 2.0 * Vector2(MARGIN, MARGIN)) / k
-		for columns: int in [1, 2] if _parts.get_child_count() > 1 else [1]:
-			var pad := Kit.SHEET_PAD.x + Kit.SHEET_PAD.z + GAP * (columns - 1)
-			var wide := minf(COLUMN, floorf((room.x - pad) / columns))
-			if columns > 1 and wide < LEAST_COLUMN:
-				continue
-			_widen(columns, wide)
-			tall = whole.get_combined_minimum_size().y
-			if tall <= room.y:
-				_put(k)
-				return
+		for bottom: float in [bar, size.y]:
+			var room := (Vector2(size.x, bottom) - 2.0 * Vector2(MARGIN, MARGIN)) / k
+			for columns: int in [1, 2] if _parts.get_child_count() > 1 else [1]:
+				var pad := Kit.SHEET_PAD.x + Kit.SHEET_PAD.z + GAP * (columns - 1)
+				var wide := minf(COLUMN, floorf((room.x - pad) / columns))
+				if columns > 1 and wide < LEAST_COLUMN:
+					continue
+				_widen(columns, wide)
+				tall = whole.get_combined_minimum_size().y
+				if tall <= room.y:
+					_put(k, bottom)
+					return
 	# A window lower than any phone: as small as it takes.
-	_put(k * (size.y - 2.0 * MARGIN) / tall)
+	_put(k * (size.y - 2.0 * MARGIN) / tall, size.y)
 
 
 ## The scales it is drawn at, the first tried first.
@@ -127,17 +133,12 @@ static func _set_width(l: Label, wide: float) -> void:
 	l.update_minimum_size()
 
 
-## Puts it in the middle of the screen at scale `k`, or over the hotbar where it would lie on it and has the room.
-func _put(k: float) -> void:
+## Puts it in the middle of the screen at scale `k`, or higher, no lower than `bottom`.
+func _put(k: float, bottom: float) -> void:
 	whole.scale = Vector2(k, k)
 	whole.size = whole.get_combined_minimum_size()
-	var wide := whole.size * k
-	var at := (size - wide) * 0.5
-	for c: Control in [hud.hotbar, hud._bag_meter] if hud != null else []:
-		if c.is_visible_in_tree() and rect_of(c).intersects(Rect2(at, wide)):
-			var over := rect_of(c).position.y - DARK_ROOM - wide.y
-			if over >= MARGIN:
-				at.y = over
+	var at := (size - whole.size * k) * 0.5
+	at.y = minf(at.y, bottom - MARGIN - whole.size.y * k)
 	whole.position = at.floor()
 
 

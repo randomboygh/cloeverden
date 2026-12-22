@@ -239,11 +239,16 @@ func _server_card() -> Control:
 	return card
 
 
-## The player closed the server's card: it comes by itself again only when it would say something else.
+## The player closed the server's card: it comes by itself again only when it would say something else, and the first
+## time a toast says where it is.
 func _server_card_read() -> void:
 	_server_card_whole = false
-	if game.link.join_url != "":
-		ServerList.set_seen(game.link.join_url, _server_card_said)
+	var url: String = game.link.join_url
+	if url == "":
+		return
+	if ServerList.seen(url, _server_card_said) == "":
+		toast("[server_rules_again]")
+	ServerList.set_seen(url, _server_card_said)
 
 
 ## The pictures of the music window's tracks: each instrument's, the first item playing it.

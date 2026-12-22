@@ -24,8 +24,10 @@ plays or of the message of the day is in it.
 
 ## Asked before the hello
 
-`[Protocol.ABOUT, seq, []]` as the first message instead of `hello` → `[seq, facts]`, and the server closes with 1000
-(`_tell_about` in `server_handshake.gd`). The versions are not compared, so the shape of the question and of the answer
+`[Protocol.ABOUT, seq, []]` as the first message instead of `hello` → `[seq, facts]` (`_tell_about` in
+`server_handshake.gd`). The one who asked closes: with a server closing behind its answer, a slow frame meets both at
+once, and Godot's socket drops the packets it has not given yet when it closes. One that does not close is put out as
+any that says no hello (`HELLO_WAIT`). The versions are not compared, so the shape of the question and of the answer
 stays the same from version to version. A server of before the question closes with 4000 «hello first».
 
 The game asks from «Присоединиться» through `src/client/net/server_asker.gd`: a connection of its own to each address,
@@ -70,8 +72,8 @@ shown by `own_word`, never read as a key.
   (`EntryCards`, [hud.md](../ui/hud.md)), with the name, the message, a heading and a line for each rule: the fights,
   the protection (this player's own: over once they struck), the boundary post, the sack. A window that opens over it puts
   it away and it comes back after. `ServerCard.stamp` of what it showed is kept for the server once the player closed it
-  (`ServerList.set_seen`); the very same words of a server of the same name at another address count as seen too, since
-  a quick tunnel has a new address at each start (`ServerList.seen`).
+  (`ServerList.set_seen`), the first time with a toast that says where it is; the very same words of a server of the same
+  name at another address count as seen too, since a quick tunnel has a new address at each start (`ServerList.seen`).
 - **At later entries** the card comes only with what changed since (`ServerCard.news`): other fights or minutes with all
   the rules, another message without them. With nothing new the message is a line of the chat; after a connection lost
   for a while not even that.

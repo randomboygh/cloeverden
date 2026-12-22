@@ -1429,8 +1429,8 @@ func _joining(main: Node) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
 	list.set_player_name("Аня")
 	# Nobody listens at these ports: the rows show what the list keeps, then that nobody answers.
-	list.remember("ws://127.0.0.1:9", "key", "Старый сервер с именем в сорок букв, не короче")
-	list.remember("ws://127.0.0.1:10", "key", "Дача")
+	list.remember("ws://127.0.0.1:9", "Старый сервер с именем в сорок букв, не короче")
+	list.remember("ws://127.0.0.1:10", "Дача")
 	list.set_facts("ws://127.0.0.1:10", "land", 120)
 	var size_was: Variant = main.settings.values.ui_size
 	for size: Variant in [size_was, 3, 4]:

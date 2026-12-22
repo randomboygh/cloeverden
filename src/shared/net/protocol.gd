@@ -66,7 +66,7 @@ const BUILD_INFO := "res://build_info.json"
 
 ## What a server tells of itself to a game that has not joined it, from «Присоединиться»: the one
 ## request answered instead of a HELLO, args []; the reply is ServerFacts.of's dictionary (a game takes the
-## fields it knows, a later version may add some), after which the server closes. Its shape stays the same
+## fields it knows, a later version may add some), and the one who asked closes. Its shape stays the same
 ## from version to version, since it is asked before the versions are compared. A server of before version 19
 ## closes with «hello first» instead.
 const ABOUT := "about"

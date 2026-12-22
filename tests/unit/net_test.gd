@@ -117,9 +117,9 @@ func _test_lan() -> void:
 	beacon.close()
 
 
-## A server asked before anyone joins it (Protocol.ABOUT) tells its facts and closes; one of before the question
-## (it closes with «hello first») and an address nobody listens on are told apart; an address half typed is
-## not asked, a whole one only once it stands still, an answered one not again at once.
+## A server asked before anyone joins it (Protocol.ABOUT) tells its facts, to a game with slow frames too; one of
+## before the question (it closes with «hello first») and an address nobody listens on are told apart; an address half
+## typed is not asked, a whole one only once it stands still, an answered one not again at once.
 func _test_asker() -> void:
 	var cfg := Config.new()
 	cfg.title = "Дача"
@@ -171,6 +171,40 @@ func _test_asker() -> void:
 		server.poll()
 		OS.delay_msec(5)
 	_check(server.peers.is_empty(), "the connection is closed after the answer")
+	# A phone draws a few frames a second while the menu opens: the answer is not lost to a close right behind it.
+	var slow := ServerAsker.new()
+	slow.ask(there, 0.0)
+	t0 = Time.get_ticks_msec()
+	var looked := t0 - 300
+	while Time.get_ticks_msec() - t0 < 5000 and slow.state(there) == ServerAsker.ASKING:
+		if Time.get_ticks_msec() - looked >= 300:
+			looked = Time.get_ticks_msec()
+			slow.poll((looked - t0) / 1000.0)
+		server.poll()
+		OS.delay_msec(5)
+	_check(slow.state(there) == ServerAsker.TOLD and slow.facts(there) == f, "a game with slow frames hears the answer: %d" % slow.state(there))
+	slow.close()
+	# One that keeps its connection after the answer goes as any that says no hello.
+	var stays := WebSocketPeer.new()
+	stays.connect_to_url(there)
+	var asked := false
+	var told: Array = []
+	var held := false
+	t0 = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 5000 and stays.get_ready_state() != WebSocketPeer.STATE_CLOSED:
+		server.poll()
+		stays.poll()
+		if stays.get_ready_state() == WebSocketPeer.STATE_OPEN and not asked:
+			asked = true
+			stays.put_packet(Protocol.encode(Protocol.request(Protocol.ABOUT, 1, [])))
+		while stays.get_available_packet_count() > 0:
+			told.append(Protocol.decode(stays.get_packet()))
+			held = server._pending("127.0.0.1") == 1
+			for peer in server.peers:
+				peer.since -= Server.HELLO_WAIT
+		OS.delay_msec(5)
+	_check(told.size() == 1 and held and stays.get_close_reason() == Protocol.HELLO_FIRST and server.accounts.is_empty(),
+		"one that stays after the answer is put out as any that says no hello: %s, %s" % [told.size(), stays.get_close_reason()])
 	# Asked again only after AGAIN seconds; meanwhile what it told stays.
 	asker.ask(there, 101.0)
 	_check(not asker.poll(101.0) and asker.state(there) == ServerAsker.TOLD, "one just answered is not asked again at once")

@@ -751,6 +751,7 @@ func _greeted() -> void:
 	card.close()
 	var says := ServerCard.stamp(server.config.title, card.pvp, card.newcomer, card.motd)
 	_check(hud.cards.card == null and list.seen(url) == says, "closed, it is kept as seen")
+	_check(hud._toasts_due.has("[server_rules_again]"), "and the first time a toast says where it is")
 	hud.greet()
 	_check(await shown.call() == null and heard.call("Склад у моста") == 0, "it greets once a game")
 	again.call()
@@ -772,6 +773,7 @@ func _greeted() -> void:
 	card = await shown.call()
 	_check(card is ServerCard and not card.rules and card.fresh and card.motd == "Склад переехал", "and comes on the card next time, without the rules")
 	card.close()
+	_check(not hud._toasts_due.has("[server_rules_again]"), "where it is, is said once")
 	var was: String = server.session.rules.pvp
 	server.session.rules.pvp = "all" if was != "all" else "land"
 	var line := Lang.f("[server_rules_changed]", [Lang.t(ServerWords.heading(server.session.rules.pvp))])
@@ -1458,6 +1460,7 @@ func _about(node: Node, a: Bot, b: Bot) -> void:
 				ws.put_packet(Protocol.encode(Protocol.request(Protocol.ABOUT, 1, [])))
 			if ws.get_available_packet_count() > 0:
 				flood[ws][1] = Protocol.decode(ws.get_packet())
+				ws.close()
 			return ws.get_ready_state() == WebSocketPeer.STATE_CLOSED)
 	var told: int = flood.values().filter(func(v: Array) -> bool: return v[1] != null).size()
 	_check(told < flood.size() and told >= server.ABOUT_ASKS_LOCAL - 1 and node.log_lines.any(func(l: String) -> bool: return l.contains("security") and l.contains("too often")),

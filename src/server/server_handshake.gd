@@ -262,14 +262,15 @@ func _enter(peer: Peer, msg: Array) -> void:
 		if not _put(peer, b):
 			return
 
-## Answers request `seq` of one who has not joined, what the server is (Protocol.ABOUT), and closes.
+## Answers request `seq` of one who has not joined, what the server is (Protocol.ABOUT). The one who asked closes
+## (ServerAsker): a slow frame would meet the answer and the server's own close at once, and a socket closed drops
+## what it had not given yet. One that stays is closed as any that says no hello (HELLO_WAIT).
 func _tell_about(peer: Peer, seq: int) -> void:
 	if not _may_tell(peer.address, _now()):
 		flag(null, "about", "asked what the server is too often from " + peer.address, 1)
 		peer.ws.close(CLOSE_REFUSED, Protocol.WHY_WAIT)
 		return
 	_put(peer, Protocol.encode(Protocol.reply(seq, facts())))
-	peer.close_after(1000, "[bye]")
 
 ## Whether `address` is told what the server is: ABOUT_ASKS times in ABOUT_WINDOW seconds at most.
 func _may_tell(address: String, now: float) -> bool:
