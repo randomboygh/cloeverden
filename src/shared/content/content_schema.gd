@@ -358,6 +358,8 @@ const SCHEMAS := {
 		# `note_lines` lines; written, it is read by anyone, changed only by its writer.
 		"note_to": {"type": "ref:items", "default": "", "rel": "becomes"},
 		"note": {"type": "bool", "default": false},
+		# A collectible card out of the album (CardThings): its slot's text says which card and grade it is.
+		"card": {"type": "bool", "default": false},
 		"note_letters": {"type": "int", "min": 20, "max": 600, "default": 300},
 		"note_lines": {"type": "int", "min": 1, "max": 24, "default": 12},
 		# The books every bookcase shows beside the players' (user 2026-12-17), on the written book's item: read
@@ -1379,6 +1381,35 @@ const SCHEMAS := {
 			"mixed": {"type": "ref:plants", "soft": true, "default": "", "rel": "spawns"},
 		}},
 	},
+	# The collectible cards (Cards, decision 253): a picture of a place, a beast, a trade, a deed, put together of parts
+	# got for what the card is about (Album, CardDeeds). `category` is the shelf of the album it stands on, `order` its
+	# place there; `picture` a PNG in the bundle's folder with the scene, its relief and what stands out of it side by
+	# side (tools/art/cards/README.md; one the size of its first part lies flat behind the frame), `mini` the same in a few
+	# points (CardMini), `description` a line under it. Every deed of `ways` gives `parts` of it: what happened (`event`,
+	# CardDeeds) and with what: one of the records or a `word` (a kind of weather, of place, of road; "" with no record is
+	# any). The first deed of a day gives all its parts, the next ones one each, no more than `most` a day. A card none of
+	# whose ways is left (the bundle of its beast is off) is not in the album.
+	"cards": {
+		"category": {"type": "enum", "values": ["place", "sky", "beast", "craft", "fight", "road", "build", "food", "find", "crew"]},
+		"order": {"type": "int", "min": 0, "default": 100},
+		"picture": {"type": "string", "default": ""},
+		"mini": {"type": "string", "default": ""},
+		"most": {"type": "int", "min": 1, "max": 256, "default": 5},
+		"ways": {"type": "entries", "default": [], "fields": {
+			"event": {"type": "enum", "values": ["land", "weather", "sky", "phenomenon", "near", "killed", "tamed", "bitten",
+				"made", "station", "gathered", "fished", "harvest", "giant", "crossing", "found", "caught", "road",
+				"weapon", "duel", "training", "built", "blocks", "fire", "crew", "trade", "music"]},
+			"parts": {"type": "int", "min": 1, "max": 128, "default": 2},
+			"word": {"type": "string", "default": ""},
+			"biome": {"type": "ref:biomes", "soft": true, "default": "", "rel": "earned_by"},
+			"creature": {"type": "ref:creatures", "soft": true, "default": "", "rel": "earned_by"},
+			"item": {"type": "ref:items", "soft": true, "default": "", "rel": "earned_by"},
+			"plant": {"type": "ref:plants", "soft": true, "default": "", "rel": "earned_by"},
+			"tree": {"type": "ref:trees", "soft": true, "default": "", "rel": "earned_by"},
+			"phenomenon": {"type": "ref:phenomena", "soft": true, "default": "", "rel": "earned_by"},
+			"blueprint": {"type": "ref:blueprints", "soft": true, "default": "", "rel": "earned_by"},
+		}},
+	},
 	# A ready blueprint (Blueprints, decision 231): a building the build mode's «Blueprints» tab lays as a ghost
 	# at once, opened by the building skill's `level`, listed under its `kind`. Its cells are `layers` bottom up,
 	# each a list of rows north to south, each a string of letters west to east, all `size` [x, y, z] across; a
@@ -1592,10 +1623,10 @@ const SCHEMAS := {
 	# thing is not loaded (its bundle is off) is left out.
 	"guide": {
 		"order": {"type": "int", "min": 0, "default": 0},
-		"section": {"type": "enum", "values": ["world", "body", "skills", "tips"], "default": "world"},
+		"section": {"type": "enum", "values": ["world", "body", "skills", "tips", "start"], "default": "world"},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
 			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb", "phenomenon"]},
+			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb", "phenomenon", "dawn"]},
 		# An article that `opens` by a phenomenon: at the first meeting with one of these.
 		"phenomena": {"type": "list", "of": "ref:phenomena", "soft": true, "default": [], "rel": "opened_by"},
 		"icon": {"type": "string", "default": ""},
@@ -1604,6 +1635,26 @@ const SCHEMAS := {
 			"description": {"type": "string"},
 			"icon": {"type": "string", "default": ""},
 			"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"}}},
+		# A newcomer's milestones, in order (the article «Первый день», decision 242; FirstDay): `title`, what to
+		# do, and `description`, where to get what it takes (keys); the thing it is about (`item`), or an interface
+		# `icon` for its picture; what tells it is done (`done`): the thing was in the bag (a tool: any of its
+		# class), the character's own bed stands, their land or their team's is claimed, a night was lived
+		# through; and when it is told (`when`): always, on a server only, or first of all from the dusk on.
+		# `line`: the words of the line on the screen for a milestone that nothing is made for.
+		"steps": {"type": "entries", "default": [], "fields": {
+			"title": {"type": "string"},
+			"description": {"type": "string"},
+			"line": {"type": "string", "default": ""},
+			"icon": {"type": "string", "default": ""},
+			"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
+			"done": {"type": "enum", "values": ["had", "bed", "land", "dawn"], "default": "had"},
+			"when": {"type": "enum", "values": ["always", "server", "dusk"], "default": "always"},
+		}},
+		# Where the raw things of the milestones come from, in a few words (`title`, a key) for the line on the screen.
+		"finds": {"type": "entries", "default": [], "fields": {
+			"item": {"type": "ref:items", "soft": true, "rel": "pictures"},
+			"title": {"type": "string"},
+		}},
 	},
 	"skills": {
 		# The picture of its card in the knowledge book (a thing's icon), and how it grows, in
@@ -1837,6 +1888,7 @@ const RELATIONS := {
 	"in_era": "opens the named era of progress (a label the content graph checks; it locks nothing in play)",
 	"pictures": "shows the named item's icon (a picture alone, nothing in play)",
 	"opened_by": "opens in the knowledge book when a character first meets one of the named phenomena",
+	"earned_by": "is a card whose parts are got for what one does with the named records (nothing in play)",
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/world_actions.gd, tools.gd) decide what each one takes.

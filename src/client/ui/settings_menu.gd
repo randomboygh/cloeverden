@@ -892,6 +892,7 @@ func _player_rows() -> Array:
 		_section("go", "[actions]"),
 		# Tools and the land's marks are given and cleared by requests, as the other actions.
 		{"action": "[give_tools]", "do": func() -> void: s.give_tools(), "works": s.may_cheat()},
+		{"action": "[give_cards]", "do": func() -> void: s.give_cards(), "works": s.may_cheat()},
 		{"action": "[gentle_death]", "do": func() -> void: s.slow_death(), "works": s.may_cheat()},
 		{"action": "[to_the_place_of_the]", "do": func() -> void: s.go_to_death(), "works": s.may_cheat()},
 		{"action": "[clear_territory]", "do": func() -> void: s.clear_land(), "confirm": true,
@@ -1238,6 +1239,10 @@ func _interface_rows() -> Array:
 		func(i: int) -> void:
 			s.set_value("news_marks", i)
 			_paint_news(page)])
+	# The line «next step» of a newcomer's first day (NextStep).
+	rows.append(["[newcomer_hints]", ["[off]", "[on]"],
+		func() -> int: return int(s.values.first_steps),
+		func(i: int) -> void: s.set_value("first_steps", i == 1)])
 	rows.append_array([
 		["[minimap]", MAP_SIZES,
 			func() -> int: return s.values.minimap_size,

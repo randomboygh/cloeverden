@@ -55,6 +55,7 @@ func _test_requests() -> void:
 	_test_requests_input_layout()
 	_test_requests_dig()
 	_test_requests_craft()
+	_test_requests_album()
 	_test_requests_flush()
 	_test_requests_chest()
 	_test_requests_chest_moved()
@@ -233,6 +234,39 @@ func _test_requests_dig() -> void:
 		"the bytes both ways are counted (%d sent, %d received)" % [net.sent_bytes, net.received_bytes])
 	_check(net.request(Protocol.EAT, ["x"]).value == null and net.request(Protocol.DIG, [Vector3i.ZERO]).value == null
 		and net.request("nothing", []).value == null, "a request that does not fit is answered null and does nothing")
+
+
+## The album of collectible cards: a deed's part is told with what came, the cards are put together, taken into the bag
+## and back by requests, each answered after the album's copy was told of it.
+func _test_requests_album() -> void:
+	events.clear()
+	s.deeds.deed(a, "near", "animals:bear")
+	s.tick(0.1)
+	host.flush(net)
+	var told: Array = events.filter(func(e: Array) -> bool: return e[0] == Protocol.ALBUM)
+	_check(told.size() == 1 and told[0][1][1].get("core:bear", [0])[0] == 2 and ["core:bear", 2] in told[0][1][3],
+		"a deed's parts are told with the card and how many came: %s" % [told])
+	a.album.add_parts("core:bear", 11, 0)
+	a.album.add_wild()
+	events.clear()
+	_check(net.request(Protocol.ALBUM_MAKE, ["core:bear", 0]).value == 3 and a.album.count("core:bear", 0) == 3,
+		"all the sketches there are parts for are put together at once")
+	_check(net.request(Protocol.ALBUM_MAKE, ["core:bear", 1]).value == 1 and net.request(Protocol.ALBUM_MAKE, ["core:bear", 1]).value == 0,
+		"three of them are a copper card, and no more")
+	_check(net.request(Protocol.ALBUM_WILD, ["core:bear"]).value == true and a.album.parts("core:bear") == 2
+		and net.request(Protocol.ALBUM_WILD, ["core:bear"]).value == false, "a part that fits any card is added, while there is one")
+	told = events.filter(func(e: Array) -> bool: return e[0] == Protocol.ALBUM)
+	_check(not told.is_empty() and told[-1][1][1].get("core:bear") == a.album.of("core:bear") and told[-1][1][2] == a.album.wild
+		and not told[-1][1][0], "what changed is told, not the whole album: %s" % [told])
+	_check(net.request(Protocol.ALBUM_TAKE, ["core:bear", 1]).value == true and a.inventory.count("core:card") == 1
+		and a.album.count("core:bear", 1) == 0, "a card goes into the bag as a thing")
+	var at: int = range(a.inventory.slots.size()).filter(func(i: int) -> bool:
+		return a.inventory.slots[i] != null and a.inventory.slots[i][0] == "core:card")[0]
+	_check(net.request(Protocol.ALBUM_PUT, [at]).value == true and a.inventory.count("core:card") == 0
+		and a.album.count("core:bear", 1) == 1, "and back into the album")
+	_check(net.request(Protocol.ALBUM_MAKE, ["core:bear"]).value == null and net.request(Protocol.ALBUM_TAKE, [1, 1]).value == null
+		and net.request(Protocol.ALBUM_PUT, ["x"]).value == null and net.request(Protocol.ALBUM_WILD, [["core:bear"]]).value == null,
+		"a request about the album that does not fit is answered null")
 
 
 func _test_requests_craft() -> void:
@@ -438,12 +472,12 @@ func _test_requests_ordinary_chests() -> void:
 
 func _test_requests_spread() -> void:
 	# The bag spread over the chests near (decision 236): each stack into the nearest ordinary chest where the same thing
-	# lies already, onto its stacks and then into its free slots, the rest into the next that has it. The slots before
-	# the one asked, the tools and the favourites stay, and so does what lies in none.
+	# lies already, onto its stacks and then into its free slots, the rest into the next that has it; what has no like near
+	# to things of its kind, else into the nearest. The slots before the one asked, the tools and the favourites stay.
 	var stone := "resources:stone"
 	var fiber := "resources:fiber"
 	var clay := "resources:clay"
-	var planks := "materials:planks"
+	var berry := "plants:raspberry"
 	var size: int = Inventory.Items.stack_size(stone)
 	var row: int = Inventory.HOTBAR
 	var inv = a.inventory
@@ -462,20 +496,20 @@ func _test_requests_spread() -> void:
 	var two = near[1].items
 	one.add(fiber, 1)
 	two.add(stone, 3)
-	box.add(clay, 1)
-	far.add(planks, 1)
+	box.add(berry, 1)
+	far.add(berry, 1)
 	inv.slots[0] = [stone, 4]
 	inv.slots[row] = [stone, 5]
 	inv.slots[row + 1] = [clay, 2]
-	inv.slots[row + 2] = [planks, 2]
-	var goes := func(from: int) -> bool: return [one, two].any(func(c) -> bool: return c.has_any(inv.going(from)))
-	_check(goes.call(row), "the stone has a chest to go into")
+	inv.slots[row + 2] = [berry, 2]
 	var r: Variant = net.request(Protocol.BAG_SPREAD, [row, [], false]).value
-	_check(r == [{stone: 5}, []] and two.count(stone) == 8 and one.count(stone) == 0 and inv.slots[row] == null,
+	_check(r is Array and r[0].get(stone) == 5 and two.count(stone) == 8 and one.count(stone) == 0 and inv.slots[row] == null,
 		"a stack goes where the same thing lies, past a nearer chest that has none: %s" % [r])
-	_check(inv.slots[0] == [stone, 4] and inv.count(clay) == 2 and box.count(clay) == 1 and inv.count(planks) == 2 and far.count(planks) == 1,
-		"the hotbar row stays, and what lies only in a store of another kind or in a chest out of reach")
-	_check(not goes.call(row) and goes.call(0)
+	_check(r == [{stone: 5, clay: 2, berry: 2}, []] and two.count(clay) == 2 and one.count(berry) == 2,
+		"what has no like goes to things of its kind, clay to the stone, and with none of those near into the nearest: %s" % [r])
+	_check(inv.slots[0] == [stone, 4] and box.count(berry) == 1 and far.count(berry) == 1,
+		"the hotbar row stays, and a store of another kind or a chest out of reach gets nothing, though the same lies there")
+	_check(inv.going(row).is_empty() and not inv.going(0).is_empty()
 		and net.request(Protocol.BAG_SPREAD, [row, [], false]).value == [{}, []], "nothing is left to spread but the row")
 	# Of two chests that have it the nearest takes it, its free slots before the other's stack.
 	one.add(stone, 1)
@@ -491,9 +525,10 @@ func _test_requests_spread() -> void:
 	two.add(fiber, two.room_for(fiber))
 	inv.slots[row] = [stone, size]
 	inv.slots[row + 3] = [stone, 2]
+	inv.slots[row + 4] = ["materials:planks", 1]
 	r = net.request(Protocol.BAG_SPREAD, [row, [], false]).value
-	_check(r == [{stone: size - 9}, [stone]] and inv.slots[row] == [stone, 9] and inv.slots[row + 3] == [stone, 2],
-		"with every one of them full the rest stays and is told: %s" % [r])
+	_check(r == [{stone: size - 9}, [stone, "materials:planks"]] and inv.slots[row] == [stone, 9] and inv.slots[row + 3] == [stone, 2],
+		"with every chest near full the rest stays and is told: %s" % [r])
 	# Tools, favourites and a bag with things in it stay; an empty bag is a thing like any other.
 	for c in [one, two]:
 		c.slots.fill(null)
@@ -532,8 +567,9 @@ func _test_requests_spread() -> void:
 		c.add(fiber, 1)
 	inv.slots.fill(null)
 	inv.slots[row] = [fiber, 4]
-	_check(net.request(Protocol.BAG_SPREAD, [row, [], false, near[1].cell]).value == [{fiber: 4}, []] and two.count(fiber) == 5 and one.count(fiber) == 1,
-		"into the store named alone: %s, %s" % [one.slots, two.slots])
+	inv.slots[row + 1] = [stone, 2]
+	_check(net.request(Protocol.BAG_SPREAD, [row, [], false, near[1].cell]).value == [{fiber: 4}, []] and two.count(fiber) == 5 and one.count(fiber) == 1
+		and inv.slots[row + 1] == [stone, 2], "into the store named alone goes only what lies there: %s, %s" % [one.slots, two.slots])
 	var packed := Inventory.new(4)
 	packed.add(fiber, 1)
 	inv.slots[0] = Inventory.stack(basket, 1, 0, packed.to_dict())

@@ -49,6 +49,7 @@ const MARKS := {
 	"craft/batch": ["new", "2026-12-22"],
 	"team/server_rules": ["new", "2026-12-22"],
 	"hud/book": ["new", "2026-12-22"],
+	"book/album": ["new", "2026-12-22"],
 	"editors": ["new", "2026-12-22"],
 	"works": ["new", "2026-12-22"],
 	"bag/lock": ["changed", "2026-12-22"],
@@ -57,6 +58,7 @@ const MARKS := {
 	"bag/put": ["new", "2026-12-22"],
 	"bag/mark": ["changed", "2026-12-22"],
 	"settings/game/ground_under_a_figure": ["changed", "2026-12-22"],
+	"settings/interface/newcomer_hints": ["new", "2026-12-22"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).

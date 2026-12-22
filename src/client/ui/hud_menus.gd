@@ -8,6 +8,7 @@ extends "res://src/client/ui/hud_layout.gd"
 const SETTINGS_MENU := "res://src/client/ui/settings_menu.gd"
 ## «Книга знаний», compiled and made when opened.
 const KNOWLEDGE_BOOK := "res://src/client/ui/knowledge_book.gd"
+const CARD_VIEWER := "res://src/client/ui/card_viewer.gd"
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const PhotoMode := preload("res://src/client/ui/photo_mode.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
@@ -22,6 +23,8 @@ const ServerCard := preload("res://src/client/ui/server_card.gd")
 const ServerWords := preload("res://src/client/ui/server_words.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const Motd := preload("res://src/shared/net/motd.gd")
+const Album := preload("res://src/shared/game/album.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 ## The group of the system windows (the pause menu, the settings and «Тестирование», «Книга
 ## знаний», the interface gallery): while one is shown the world behind is blurred and
 ## darkened (system_menu_open). The game's own windows (the bag, a chest, the map) are not in it.
@@ -39,12 +42,17 @@ var book_window: Control = null
 var keep_book := true
 ## The game stands still for the book (_show_book) till it closes.
 var _book_holds := false
+## A collectible card on the whole screen (show_card), and whether it holds a world of this device alone still.
+var card_window: Control = null
+var _card_holds := false
 ## What the book's nearest steps are counted over (NearestSteps.prepare_part) is still to be made ahead (_process).
 var _book_waits := true
 ## The pause menu's steps of making ahead what its buttons open (_ahead) are all done.
 var _ahead_done := false
 ## How many events the character had lived through when the dot on the book's button was last counted (mark_book).
 var _book_events := -1
+## The day the last part of each collectible card was told of (_on_card_part), by card id.
+var _cards_told := {}
 ## keep_system_on_top is already asked for this frame.
 var _on_top_asked := false
 ## When each shown system window was first seen shown (keep_system_on_top), by instance id: the
@@ -418,6 +426,24 @@ func mark_book() -> void:
 	Kit.dot(book_button, not BookMarks.new(game).new_articles(knows).is_empty())
 
 
+## A deed brought a part of collectible card `id` ("" one that fits any card): told when it is the card's first of the
+## day or the last one the card needed, with a quiet sound for a card never met before and for one that can be put together.
+func _on_card_part(id: String, n: int) -> void:
+	if id == "":
+		card_note("", 0)
+		return
+	var album: Album = game.character.album
+	var parts := album.parts(id)
+	var day: int = game.clock.day
+	var ready := parts >= Cards.PARTS and parts - n < Cards.PARTS
+	if _cards_told.get(id, -1) == day and not ready:
+		return
+	_cards_told[id] = day
+	card_note(id, parts)
+	if ready or album.best(id) < 0 and parts == n:
+		game.sound.play("discovery", Vector3.INF, 0.5, 1.2, "UI")
+
+
 ## The workshop's copy changed (at every thing taken or made): the dot is counted anew only for an event more.
 func _on_lived() -> void:
 	var knows = game.workshop.knowledge
@@ -660,6 +686,8 @@ func close_windows() -> void:
 	_shade.visible = false
 	if settings_window != null and settings_window.visible:
 		settings_window.close()
+	if card_window != null:
+		card_window.close()
 	if book_open():
 		book_window.close()
 	if bag.visible:
@@ -705,6 +733,36 @@ func open_book() -> Control:
 	NewsMarks.see("hud/book")
 	var fresh := BookMarks.new(game).new_articles(game.workshop.knowledge)
 	return _show_book(["guide", fresh[0]] if not fresh.is_empty() else [])
+
+
+## Shows collectible card `id` in grade `grade` on the whole screen, alive (CardViewer): from its page in the album, from
+## a wall, from the bag. A system window, as the book: a world of this device alone stands still under it.
+func show_card(id: String, grade: int) -> Control:
+	if card_window != null and is_instance_valid(card_window):
+		card_window.close()
+	if game.link.alone() and not get_tree().paused:
+		_card_holds = true
+		get_tree().paused = true
+	card_window = load(CARD_VIEWER).new(id, grade)
+	card_window.add_to_group(SYSTEM_MENU)
+	card_window.closed.connect(_card_closed)
+	add_child(card_window)
+	return card_window
+
+
+## The same for the card that text `text` of a thing tells of (CardThings); whether it tells of one.
+func show_card_of(text: String) -> bool:
+	var c := CardThings.read(text)
+	if not c.is_empty():
+		show_card(c[0], c[1])
+	return not c.is_empty()
+
+
+func _card_closed() -> void:
+	card_window = null
+	if _card_holds:
+		_card_holds = false
+		get_tree().paused = false
 
 
 ## The book's key: opens it (open_book) and closes it when shown. Over the bag alone: not over another window of the

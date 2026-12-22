@@ -2649,9 +2649,9 @@ func uneven(w, at: Vector3, level: bool, built: bool) -> Vector3:
 ## A room to show paintings in (backlog 2в item 10): on flat grass at a forest's edge near
 ## `at`, 27×8 cells of plank floor walled three high with logs, no roof; on its north wall
 ## (inside) the seven canvases painted with the pictures they are made with (Picture.made), on
-## the west one a bare small canvas. Returns where the player stands: in the room's middle, two
-## cells from the south wall.
-func gallery(w, at: Vector3) -> Vector3:
+## the west one a bare small canvas; with `things` ([item, text] each) those hang on the north wall instead, in its
+## middle. Returns where the player stands: in the room's middle, two cells from the south wall.
+func gallery(w, at: Vector3, things: Array = []) -> Vector3:
 	var best := forest_edge(w, at, 4)
 	var h := best.y
 	var logs: int = maxi(Mat.index("materials:log_wall"), Mat.STONE)
@@ -2687,6 +2687,12 @@ func gallery(w, at: Vector3) -> Vector3:
 	var p = main.session.placed
 	var row := r.position.y + 1
 	var x := r.position.x + 2
+	if not things.is_empty():
+		x = best.x - things.reduce(func(wide: int, t: Array) -> int: return wide + Placed.size_of(t[0]) + 1, 0) / 2 + 1
+		for t: Array in things:
+			p.put(t[0], Vector3i(x, h, row), {"turn": 0, "text": t[1]})
+			x += Placed.size_of(t[0]) + 1
+		return (Vector3(best.x, h, r.end.y - 3) + Vector3(0.5, 0.0, 0.5)) * CELL
 	for id: String in ["tools:canvas_small", "tools:canvas_mini", "tools:canvas_wide", "tools:canvas_mini_tall",
 			"tools:canvas_tall", "tools:canvas_mini_wide", "tools:canvas_large"]:
 		p.put(id, Vector3i(x, h, row), {"turn": 0, "text": Picture.made(id)})

@@ -45,8 +45,13 @@ const REACH := 4.0
 const CHEST_REACH := Stock.REACH
 
 signal changed
-## Recipe `recipe` was made and what it makes put into the bag (or a chest near, _receive).
+## Recipe `recipe` was made and what it makes put into the bag (or a chest near, _receive), or lies ready in the station it
+## was laid into (StationLoads.reward: once for each slot done).
 signal made(recipe: Dictionary)
+## The materials of recipe `recipe` were laid into a station, to turn there into what it makes (StationLoads).
+signal left(recipe: Dictionary)
+## Thing `id` came out beside what a recipe makes (its `also`): a pearl in a mussel.
+signal beside(id: String)
 
 var who
 ## The placed things (Placed), for the stations near.
@@ -323,7 +328,6 @@ func leave(r: Dictionary, times := 1, dye := "", from = null) -> int:
 	var count := n * int(r.count)
 	var what: String = Lang.line("[item_count]", [r.title, count]) if count > 1 else r.title
 	who.say(Lang.line("[left_to_work]", [what, maxi(1, ceili(left_days(r, e, n) * 24.0))]))
-	made.emit(r)
 	return n
 
 
@@ -492,6 +496,8 @@ func update(delta: float) -> void:
 			if id == r.makes and Items.holds(id) > 0:
 				worn = Items.holds(id) - Crafting.water_out(r, job.get("took", []))
 			_receive(id, got[id], worn, q, job.get("dye", "") if id == r.makes else "", Picture.made(id))
+			if id != r.makes:
+				beside.emit(id)
 		wear_tools(r)
 		who.note("crafted", r.count)
 		if sk != null:

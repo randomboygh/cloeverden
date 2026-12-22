@@ -540,6 +540,9 @@ func _take(who, d: Array, most := -1, tap := true) -> Array:
 	var text: String = str(d[3].get("text", "")).left(Inventory.TEXT_MOST) if d.size() > 3 and d[3] is Dictionary else ""
 	var id: String = Items.get_item(d[0]).get("id", d[0])
 	var got: int = who.give(id, n if most < 0 else mini(n, most), worn, q, text)
+	if got > 0 and washed(d) and float(Items.get_item(id).get("washes_up", 0.0)) > 0.0:
+		# A gift of the sea picked up on the shore.
+		did.emit(who, "found", id)
 	if got >= n:
 		return []
 	if got <= 0:

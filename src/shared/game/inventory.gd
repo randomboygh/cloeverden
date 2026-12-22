@@ -571,16 +571,33 @@ func move_all_to(bags: Array, from := 0, keep := -1, stay := []) -> int:
 	return n
 
 
-## Which of bags `bags` each thing lies in: item id -> those bags, in their order.
-static func homes(bags: Array) -> Dictionary:
-	var out := {}
-	for b in bags:
-		var seen := {}
-		for s in b.slots:
-			if s != null and not seen.has(s[0]):
-				seen[s[0]] = true
-				out.get_or_add(s[0], []).append(b)
-	return out
+## What lies in bag `b`: the ids, as a set; how many stacks there are of each kind (Items.category); how many in all.
+static func _lying(b) -> Array:
+	var ids := {}
+	var kinds := {}
+	var n := 0
+	for s in b.slots:
+		if s != null:
+			var kind: int = _place_of(s[0])[0]
+			ids[s[0]] = true
+			kinds[kind] = kinds.get(kind, 0) + 1
+			n += 1
+	return [ids, kinds, n]
+
+
+## Bags `bags` (nearest first; `lying`: what lies in each, _lying) in the order a stack of item `id` tries them: those
+## where the same thing lies; those with things of its kind, the one most given over to the kind first (its stacks there
+## by their share of the bag: a chest of food comes before a larger heap of all sorts, and both before a chest with one
+## berry in it); the others. Of alike ones the nearest first.
+static func _way(id: String, bags: Array, lying: Array) -> Array:
+	var kind: int = _place_of(id)[0]
+	var keys := []
+	for k in bags.size():
+		var same: bool = lying[k][0].has(id)
+		var n: int = lying[k][1].get(kind, 0)
+		keys.append([0 if same else 1, 0.0 if same or n == 0 else -float(n * n) / lying[k][2], k])
+	keys.sort()
+	return keys.map(func(key: Array) -> Variant: return bags[key[-1]])
 
 
 ## Whether slot `i` may go when the bag is spread over the chests near (spread_to): not a thing of `stay` (the player's
@@ -607,19 +624,25 @@ func has_any(ids: Dictionary) -> bool:
 
 
 ## Spreads the stacks of slots `from` on over bags `bags`, the ordinary chests near, nearest first (Requests
-## BAG_SPREAD, decision 236): each that may go (spreads) into the first of them where the same thing lies already, onto
-## its stacks and then into its free slots, and what finds no room there into the next that has it. What lies in none of
-## them stays. Returns [what went, item id -> how many; the ids of which some found no room].
-func spread_to(bags: Array, from := 0, stay := [], tools := false) -> Array:
+## BAG_SPREAD, decision 236): each that may go (spreads) to its like, what has none to things of its kind, and the rest
+## into the nearest chest with room (_way), everywhere onto the stacks of the same thing and then into the free slots;
+## what finds no room in one goes on into the next. With `alike` only what lies in `bags` already goes, the rest stays
+## (into one store, named by the player). Returns [what went, item id -> how many; the ids of which some found no room].
+func spread_to(bags: Array, from := 0, stay := [], tools := false, alike := false) -> Array:
 	var went := {}
 	var left := []
-	# Nothing goes where it did not lie before, so this holds to the end.
-	var there := homes(bags)
+	# As the chests are before anything goes, so that a thing's place is the same to the end.
+	var lying := bags.map(_lying)
+	var ways := {}
 	for i in range(clampi(from, 0, slots.size()), slots.size()):
-		if not spreads(i, stay, tools) or not there.has(slots[i][0]):
+		if not spreads(i, stay, tools):
 			continue
 		var id: String = slots[i][0]
-		for b in there[id]:
+		if not ways.has(id):
+			ways[id] = [] if alike and not lying.any(func(l: Array) -> bool: return l[0].has(id)) else _way(id, bags, lying)
+		if ways[id].is_empty():
+			continue
+		for b in ways[id]:
 			var n := move_slot(i, b)
 			if n > 0:
 				went[id] = went.get(id, 0) + n

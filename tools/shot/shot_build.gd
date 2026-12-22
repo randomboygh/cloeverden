@@ -546,7 +546,7 @@ func _build_and_farm(shot: Dictionary) -> void:
 			for cell: Vector3i in main.world.fields[key]:
 				var f: Variant = main.world.field_at(cell)
 				if f != null and sa.weeds_of(f) > 0.0:
-					sa._set_weeds(f, 0.0)
+					sa._put(f, sa.F_WEEDS, 0.0)
 			sa.looks_changed.emit(key)
 		var ripe := 0
 		for key: Vector2i in main.world.fields:
@@ -642,7 +642,7 @@ func _irrigation(shot: Dictionary) -> void:
 		for c: Vector3i in main.world.fields[key]:
 			var f: Variant = main.world.field_at(c)
 			if f != null and sa.weeds_of(f) > 0.0:
-				sa._set_weeds(f, 0.0)
+				sa._put(f, sa.F_WEEDS, 0.0)
 		sa.looks_changed.emit(key)
 	var wet := 0
 	for c: Vector3i in cells:

@@ -362,7 +362,7 @@ func _run_rejoin_copy() -> void:
 	# Its world copy starts empty: a rejoin is told all a join is (2026-11-27 audit NET-5).
 	var join_kinds := [Protocol.YOU, Protocol.TEAM, Protocol.INVITES, Protocol.CLAIMS, Protocol.SQUARES, Protocol.KNOWLEDGE,
 		Protocol.SKILLS, Protocol.SHOP, Protocol.CLOCK, Protocol.PHENOMENA, Protocol.PROPS, Protocol.PLANS, Protocol.VESSELS,
-		Protocol.CHEATS_MAY]
+		Protocol.CHEATS_MAY, Protocol.ALBUM]
 	_check(await _until(func() -> bool: return join_kinds.all(func(k: String) -> bool: return back.kinds().has(k))),
 		"and is told all a new player is: %s" % [join_kinds.filter(func(k: String) -> bool: return not back.kinds().has(k))])
 	var again = back.socket.net.request(Protocol.CRAFT_PAUSE, [false])
@@ -963,6 +963,8 @@ func _run_goodbye() -> void:
 	_check(await _until(func() -> bool: return back.of(Protocol.HEARD).any(func(e: Array) -> bool: return e[1].slice(0, 3) == [0, "[server_name]", "всем привет"])),
 		"say reaches the players' chat from the server")
 	server.session.players[0].finds.left = {"resources:flint": 1.25}
+	server.session.players[0].album.add_parts("core:bear", 5, 3)
+	server.session.players[0].album.make("core:bear", 0)
 	_check(server.command("kick Аня").contains("Аня"), "kick names the player")
 	_check(await _until(func() -> bool: return back.socket.ended) and back.socket.close_code == 4001
 		and back.of(Protocol.KICK).size() == 1 and server.session.players.is_empty(),
@@ -1054,6 +1056,8 @@ func _restart(ground: Vector3i, dug_at: int, things: int, dir: String) -> void:
 		"to her character as it was: the branches in the bag, the body where it was left (%s, %s)"
 		% [who.inventory.count("resources:branch") if who != null else -1, again.reply.value.get("at")])
 	_check(who != null and who.finds.left == {"resources:flint": 1.25}, "with what was left until the next finds")
+	_check(who != null and who.album.of("core:bear") == [1, 1, 0, 0, 0, 0, 1, 3], "with their album of cards: %s" % [
+		who.album.of("core:bear") if who != null else []])
 	# The key was given at an address long gone, and others at other servers.
 	var moved := _bot("Боря", null, PASSWORD, MOVED, {}, ["f".repeat(32), given])
 	_check(await _until(func() -> bool: return moved.reply.done) and moved.reply.value.get("ok") == true and moved.reply.value.get("id") == 2,

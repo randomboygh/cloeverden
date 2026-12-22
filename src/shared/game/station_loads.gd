@@ -206,6 +206,8 @@ static func fill(shop, e: Dictionary, r: Dictionary, times: int, source, main: S
 			break
 		_put(shop, e, k, r, n, took, main, text, by)
 		left -= n
+	if left < times:
+		shop.left.emit(r)
 	return times - left
 
 
@@ -394,5 +396,6 @@ static func reward(shop, recipe: String, times: int) -> void:
 	if sk != null:
 		for k in times:
 			sk.gain_recipe(shop.role_of(r), r.id, shop.points_of(r))
+	shop.made.emit(r)
 	var n := int(r.count) * times
 	who.say(Lang.line("[done]", [Lang.line("[item_count]", [r.title, n]) if n > 1 else r.title]))

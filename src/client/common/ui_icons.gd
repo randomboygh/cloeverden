@@ -1,7 +1,8 @@
 extends RefCounted
 ## The drawings of the interface's icons, the first part of UiStyle (ui_style.gd extends
 ## this and draws them: `UiStyle.icon(name)`, `UiStyle.ICONS`). Data only: a new icon is a
-## new entry here, in the colours of UiStyle.PALETTE.
+## new entry here, in the colours of UiStyle.PALETTE. The main menu compiles all of this file before it is up
+## (`START_LINES` in ui_test): what only the game's own windows draw goes into ui_icons_later.gd.
 
 ## The icons whose shape a doubled middle would break (slanted lines, a finger's edge): made even with a clear
 ## column or row instead (UiStyle._even), as the gestures' ("g_…").
@@ -2027,16 +2028,22 @@ const ICONS := {
 		".w.....w.",
 		"..wwwww..",
 	],
-	# Even across and down, so nothing is doubled to centre it (see _even), with a
-	# stroke two pixels wide all along.
-	# A line of the recipe pinned that is there (PinnedRecipe), green.
+	# Done: a line of the recipe pinned that is there (PinnedRecipe), a milestone of the first day (NextStep), green.
+	# Even across and down, so nothing is doubled to centre it (see _even), its stroke three pixels wide all along;
+	# shown pixel for pixel (STRETCH_KEEP_CENTERED), stretched to a box its steps come out uneven.
 	"tick": [
-		"......ee",
-		".....ee.",
-		"ee..ee..",
-		".eeee...",
-		"..ee....",
+		"...........e",
+		"..........ee",
+		".........eee",
+		"e.......eee.",
+		"ee.....eee..",
+		"eee...eee...",
+		".eee.eee....",
+		"..eeeee.....",
+		"...eee......",
+		"....e.......",
 	],
+	# Even across and down too, with a stroke two pixels wide all along.
 	"check": [
 		"........kk",
 		".......kk.",
@@ -2602,6 +2609,19 @@ const ICONS := {
 		"...wwwww...",
 		"...mmmmm...",
 		"....www....",
+	],
+	# Two cards one over the other: the album of collectible cards.
+	"cards": [
+		"wwwwww...",
+		"w....w...",
+		"w.wwwwwww",
+		"w.w.....w",
+		"w.w.....w",
+		"w.w.....w",
+		"www.....w",
+		"..w.....w",
+		"..w.....w",
+		"..wwwwwww",
 	],
 	"vibration": [
 		"...wwwww...",

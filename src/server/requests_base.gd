@@ -24,6 +24,7 @@ const Cheats := preload("res://src/server/cheats.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
 const StationLoads := preload("res://src/shared/game/station_loads.gd")
 

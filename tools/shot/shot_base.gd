@@ -20,6 +20,7 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Places := preload("res://tools/shot/places.gd")
@@ -223,12 +224,14 @@ func _fake_team(main: Node, what: String) -> void:
 		return
 	if what == "away" and not away_people.is_empty():
 		# The others the shot names (`away`), each where it says, dressed and in looks of their own, sitting or standing
-		# (`state`, "sit"), facing `facing` [x, z], not looking at the game for `why` since `ago` seconds ("" looks).
+		# (`state`, "sit"), facing `facing` [x, z], not looking at the game for `why` since `ago` seconds ("" looks), with
+		# `hands` ([right, left]) in them.
 		for i in away_people.size():
 			var o: Array = away_people[i]
 			var face: Array = o[7] if o.size() > 7 else [0, 1]
 			people.append([10 + i, str(o[5]), at + Vector3(float(o[2][0]), 0.0, float(o[2][1])) * CELL,
-				Vector2i(int(face[0]), int(face[1])), ["", ""], 0, false, false, true, "", 0.0, 0, Vector3.INF, o[3], false,
+				Vector2i(int(face[0]), int(face[1])), o[8] if o.size() > 8 else ["", ""], 0, false, false, true, "", 0.0, 0,
+				Vector3.INF, o[3], false,
 				Vector3.INF, "", str(o[6]) if o.size() > 6 else "", o[4]])
 		main.others.take_people(people)
 		for i in away_people.size():

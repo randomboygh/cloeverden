@@ -43,7 +43,8 @@ shown to the team `marks_share` → `team_marks`: version 9; a piece of the expl
 `duel_ask`, `duel_answer`, `duel_yield` → `duel`, `duel_over`: version 14, [territory/respawn-pvp.md](../territory/respawn-pvp.md); whether the
 player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)); the rare phenomena that run,
 `phenomena` [[[id, the share of the season it began at], …]], to one who comes in and at each change: version 18,
-[phenomena.md](../phenomena.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
+[phenomena.md](../phenomena.md); the album of collectible cards, `album_make`, `album_wild`, `album_take`, `album_put` → `album`: version 25,
+[cards.md](../cards.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
 made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,
 [server.md](server.md) «Strangers in the dark»), a line to the team (`team_chat`) — to all its members in the
@@ -129,8 +130,10 @@ length up to `CHAT_MAX` 160.
   window's «The chest is full») only when every chest near is full. A store of another kind that the player chose (a bait
   into a trap, juice into a fermenting barrel) takes all it has room for first, only the rest goes on into the chests
   (`_turns`). `bag_spread` puts each stack from the slot asked on into the nearest of those ordinary chests
-  (`_plain_chests`) that holds its like, onto its stacks, then into its free slots, the rest into the next that has it
-  (`Inventory.spread_to`), or, a store named (a strip's own button in the bag window), into that one alone; the favourites
-  it brings, a bag with things in it and, unless it asks for them too, the tools (the bag's kind, `Items.category`) stay;
+  (`_plain_chests`) that holds its like, onto its stacks, then into its free slots, the rest into the next that has it;
+  what has no like near, or no room by it, goes to things of its kind (`Items.category`), the chest most given over to
+  the kind first (its stacks there by their share of the chest), and then into the nearest with room
+  (`Inventory.spread_to`, the order in `_way`). A store named (a strip's own button in the bag window) gets only what lies
+  in it already. The favourites it brings, a bag with things in it and, unless it asks for them too, the tools stay;
   the reply is [item id → how many went, the ids of which some found no room]. `bag_all` may bring favourites that stay as
   well (the bag window's lock). Loads only `src/shared/`.

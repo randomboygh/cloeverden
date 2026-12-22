@@ -63,6 +63,8 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const PhotoMode := preload("res://src/client/ui/photo_mode.gd")
+const Cards := preload("res://src/shared/content/cards.gd")
+const CardViewer := preload("res://src/client/ui/card_viewer.gd")
 
 ## How long a case settles before it is timed (a new hour: the sun's rays laid out again),
 ## and how long it is timed (ms of the clock).
@@ -237,6 +239,8 @@ var _noise := 0.0
 var _recoded := {}
 ## Vsync as it was before a case turned it off (DisplayServer.VSyncMode), -1 when none did.
 var _vsync := -1
+## The collectible card a case holds on the screen (`card`).
+var _card: CardViewer
 ## A case set the forest fire burning round the player (Cheats «wildfire»): put out after it.
 var _fire_lit := false
 ## The figure a case has walking round the player (BenchWalker, `walker`), null when none.
@@ -868,6 +872,10 @@ func _apply(c: Dictionary) -> bool:
 				u["photo_on"] = true
 				for k: String in u:
 					game.view.set_grade(k, u[k])
+	if c.has("card") and not Cards.ALL.is_empty():
+		# A collectible card of the richest grade alive over the whole screen (CardViewer).
+		_card = CardViewer.new(Cards.ALL[0].id, Cards.GRADES.size() - 1)
+		game.hud.add_child(_card)
 	if c.has("leave_out"):
 		# The novelties of the case taken out of the drawing as if gone (Props.leave_out), the world keeping them.
 		game.props.leave_out(game.placed, c.leave_out, game.player.position, NOVELTIES_REACH, true)
@@ -1037,6 +1045,9 @@ func _undo(c: Dictionary) -> void:
 		game.sky.slow_now = true
 	if c.has("photo_filter"):
 		game.view.set_grade("photo_on", false)
+	if _card != null:
+		_card.close()
+		_card = null
 	if c.has("leave_out"):
 		game.props.leave_out(game.placed, c.leave_out, game.player.position, NOVELTIES_REACH, false)
 	if _vsync >= 0:

@@ -391,6 +391,25 @@ func fireflies_out() -> bool:
 		and snowing < 0.15 and sand < 0.3 and storm_wind < 1.5
 
 
+## Of the winter's nights this share have northern lights, the weakest of them this strong.
+const AURORA_NIGHTS := 0.7
+const AURORA_LEAST := 0.4
+
+
+## The number of the night of day `on` at `time` of it, the same from the evening to the next morning.
+static func night_of(on: int, time: float) -> int:
+	return on + (1 if time > 0.5 else 0)
+
+
+## How strong the northern lights of night `n` are (0 none), the same on the server and on every client.
+static func northern_lights(n: int) -> float:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(n * 7919 + 17)
+	if r.randf() > AURORA_NIGHTS:
+		return 0.0
+	return lerpf(AURORA_LEAST, 1.0, r.randf())
+
+
 ## The share of the day the sun is up today: long in summer, short in winter, by the
 ## season and how far it has gone (or the device's date with real_season).
 func day_share() -> float:
