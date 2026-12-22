@@ -25,11 +25,17 @@ func load() -> void:
 	# Kept, but the game plays as it comes until the developer mode is on (set_testing).
 	if testing_unlocked:
 		_use_test(_test_saved)
-	if int(cfg.get_value("privacy", "version", 0)) == PRIVACY_VERSION:
-		analytics = cfg.get_value("privacy", "analytics", false) == true
-		improve = analytics and cfg.get_value("privacy", "improve", false) == true
-		var given: Variant = cfg.get_value("privacy", "given", {})
+	var given: Variant = cfg.get_value("privacy", "given", {})
+	var allowed: bool = cfg.get_value("privacy", "analytics", false) == true
+	var improved: bool = allowed and cfg.get_value("privacy", "improve", false) == true
+	var version := int(cfg.get_value("privacy", "version", 0))
+	if version == PRIVACY_VERSION:
+		analytics = allowed
+		improve = improved
 		consent = given if given is Dictionary else {}
+	elif allowed:
+		asks_again = "improve" if improved else "analytics"
+		_older_consent = {"version": version, "analytics": allowed, "improve": improved, "given": given}
 	# The player's keys («Клавиши»), apart from the settings so «По умолчанию» leaves them.
 	Keys.load_from(cfg)
 	var limits := _index_limits()
@@ -110,7 +116,10 @@ func save() -> void:
 	if _test_saved.has("shadow_map"):
 		cfg.set_value("test", "shadow_maps_from", SHADOW_MAPS[0])
 	Keys.save_to(cfg)
-	if analytics or not consent.is_empty():
+	if asks_again != "":
+		for k: String in _older_consent:
+			cfg.set_value("privacy", k, _older_consent[k])
+	elif analytics or not consent.is_empty():
 		cfg.set_value("privacy", "version", PRIVACY_VERSION)
 		cfg.set_value("privacy", "analytics", analytics)
 		cfg.set_value("privacy", "improve", improve)
@@ -128,8 +137,9 @@ func save() -> void:
 
 ## Gives (`on`) or takes back a consent of «Конфиденциальность» and saves it: "analytics",
 ## or "improve", which comes with «Аналитика» (and goes when it goes). `by`: who gave it, the
-## player or the developer mode. Told to the journal.
+## player or the developer mode. An older one no longer waits to be asked for anew (asks_again). Told to the journal.
 func set_consent(which: String, on: bool, by := "player") -> void:
+	asks_again = ""
 	var at := Time.get_datetime_string_from_system(false, true)
 	if which == "improve":
 		improve = on

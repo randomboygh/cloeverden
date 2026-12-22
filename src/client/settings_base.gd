@@ -159,6 +159,9 @@ const DEFAULTS := {
 	# The controls card (ControlsCard) still has to open by itself as the player enters a world: on from the game's
 	# first start of all (SettingsStore.load finds no settings) until it was read.
 	"controls_due": false,
+	# How the next long freeze is told of (HudMenus.offer_report): by a card with the report's button, or by a line, after
+	# a card the player closed or left alone; a report sent brings the card back (the user's pick 2026-12-23).
+	"freeze_quiet": false,
 	# The hint by the mouse pointer of what its buttons and the action key do, after a second in one frame
 	# (Controls.action_hints, PointerWords); off, only while the hint key (Alt) is held.
 	"action_hints": true,
@@ -463,8 +466,8 @@ var values := {}
 ## restarts of the scene (another world, a server joined or made), so static.
 static var testing_unlocked := false
 ## The policy's version the consents were given to (docs/PRIVACY.md): a newer text of the
-## policy takes them back, the player is asked again.
-const PRIVACY_VERSION := 1
+## policy takes them back, the player is asked again (asks_again).
+const PRIVACY_VERSION := 2
 ## The player's consents of «Конфиденциальность» (the settings' «Другое», docs/PRIVACY.md):
 ## «Аналитика» shows the anonymous part of the journal (src/shared/log/journal.gd) in the
 ## settings' «Отладка», «Помощь в улучшении» (only with it) the details too. Saved apart from
@@ -474,6 +477,10 @@ var analytics := false
 var improve := false
 ## When and by whom each was given: {"analytics": "2026-11-30 01:23:45 by player", …}.
 var consent := {}
+## The consent given to an older version of the policy that the main menu asks for anew (MenuPages): "improve" (both),
+## "analytics" or "". Till it is answered nothing is allowed and the old record stays in the file.
+var asks_again := ""
+var _older_consent := {}
 ## Playtest switch: how many times faster the clock runs (0 stops it). Not saved.
 var time_boost := 1.0
 ## Playtest switch: the air everywhere, an index into AIR_TEMPS (0: the world's own).

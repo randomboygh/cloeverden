@@ -44,7 +44,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   over a running world — from the pause or the death screen: closes the menu, lit first), «Single player»,
   «Multiplayer», «Editors», «What's new» (the list of the build's changes, `MainMenu._open_changes`; a red dot in its corner while a
   newer build is out whose changes were not looked at, `_update_dot`, `Updates.unseen`, shot `ui-main-menu-update`),
-  «Settings», «Exit» → «Single player» (Play/Continue, New game, Load a game, Back) and «Multiplayer» (Join,
+  after a crash «Send a report» ([../logs.md](../logs.md)), «Settings», «Exit» → «Single player» (Play/Continue, New game, Load a game, Back) and «Multiplayer» (Join,
   Create a server — PC only, on a phone a touch explains; on a server first «Back to the server»,
   «Disconnect»; while one's own server runs, «Single player», «Join» and «Disconnect» are closed: other
   bundles would load under the server), «Editors» (every editor of the game, below); the buttons that open a page have

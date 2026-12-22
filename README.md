@@ -241,8 +241,8 @@ next and what waits for its turn is in the [roadmap](ROADMAP.md).
 
 Share an idea, ask a question or show the home you have built in
 [Discussions](https://github.com/randomboygh/cloeverden/discussions): what players say changes the plans.
-Something went wrong? Open an [issue](https://github.com/randomboygh/cloeverden/issues) and tell what happened
-and on which device.
+Something went wrong? After a crash or a long freeze the game itself offers «Send a report». About anything else open
+an [issue](https://github.com/randomboygh/cloeverden/issues) and tell what happened and on which device.
 
 ## For developers
 

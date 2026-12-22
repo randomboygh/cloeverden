@@ -208,6 +208,11 @@ func cut_below(rows: int):
 ## ChunkMesher.DIRS index in w) in the mesh's order: quad k is vertices 4k to 4k + 3 (HullShade). After them comes the
 ## contour as `contour` says (VoxelContour.NONE, LONG or EACH); `sunk` of the model's lowest rows stand in the water.
 func build_mesh(faces = null, contour := VoxelContour.LONG, sunk := 0) -> ArrayMesh:
+	return whole_faces(faces, contour, sunk).to_mesh()
+
+
+## The faces of build_mesh, not a mesh yet.
+func whole_faces(faces = null, contour := VoxelContour.LONG, sunk := 0) -> MeshBuffers:
 	var table := ChunkMesher.face_table()
 	var buf := MeshBuffers.new()
 	var zero_uv := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
@@ -234,7 +239,7 @@ func build_mesh(faces = null, contour := VoxelContour.LONG, sunk := 0) -> ArrayM
 			col.a = 0.5
 			buf.quad(pts, face.normal, zero_uv, col, Vector2(ChunkMesher.pack(ChunkMesher.NO_TILE, 0, flag), no_tiles))
 	VoxelContour.add(self, buf, contour, sunk)
-	return buf.to_mesh()
+	return buf
 
 
 ## `build_mesh` with the equal faces merged (optimization row 16, DRAW-6A): the open faces of
