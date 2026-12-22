@@ -1,7 +1,7 @@
 extends "res://src/client/ui/menu_loading.gd"
 ## The main menu, part three (main_menu.gd): the pages of its panel and their buttons
-## (the first page, «Одиночная игра», «Мультиплеер»), the screens opened over it (a new
-## world, the saved worlds, joining and hosting, the settings, «Что нового»), playing the
+## (the first page, «Одиночная игра», «Мультиплеер», «Редакторы»), the screens opened over it (a new
+## world, the saved worlds, joining and hosting, the editors, the settings, «Что нового»), playing the
 ## world asked for, and the panel laid out on the screen with the keyboard's focus.
 
 const WorldStore := preload("res://src/shared/world/world_store.gd")
@@ -19,7 +19,16 @@ const SETTINGS_MENU := "res://src/client/ui/settings_menu.gd"
 const WORLD_LIST := "res://src/client/ui/world_list.gd"
 const JOIN_SCREEN := "res://src/client/ui/join_screen.gd"
 const HOST_SCREEN := "res://src/client/ui/host_screen.gd"
-const CONTENT_EDITOR := "res://src/client/ui/editor/content_editor.gd"
+## The page «Редакторы»: [the button, its name, the editor's script, what it is made with after the game].
+## Each is a window with a signal `closed`, opened over the menu.
+const EDITORS := [
+	["game", "[editors_game]", "res://src/client/ui/editor/content_editor.gd", []],
+	["models", "[editors_models]", "res://src/client/ui/editor/model_desk.gd", []],
+	["music", "[music]", "res://src/client/ui/editor/music_desk.gd", []],
+	["pictures", "[editors_pictures]", "res://src/client/ui/editor/works_window.gd", ["pictures"]],
+	["books", "[editors_books]", "res://src/client/ui/editor/works_window.gd", ["books"]],
+	["looks", "[character]", "res://src/client/ui/editor/looks_window.gd", []],
+]
 ## The name's top as a share of the screen's height, and UI px between it and the column.
 const TITLE_AT := 0.1
 const GAP := 14
@@ -33,7 +42,7 @@ static var back_to := ""
 ## True while the menu or the loading screen takes the screen (the landscape may still
 ## be fading after that).
 var is_open := false
-## The panel's buttons and the page they are of: "top", "single" or "multi".
+## The panel's buttons and the page they are of: "top", "single", "multi" or "editors".
 var _box: VBoxContainer
 var page_now := "top"
 ## A server can be made here: a computer or the Android app, not the browser, which takes
@@ -92,7 +101,7 @@ func fill_page(page: String) -> void:
 			else:
 				_add_button(_box, "single", "[single_player]", fill_page.bind("single"))
 			_add_button(_box, "multi", "[multiplayer]", fill_page.bind("multi"))
-			_add_button(_box, "editor", "[editor]", _open_editor)
+			_add_button(_box, "editors", "[editors]", fill_page.bind("editors"))
 			_add_button(_box, "changes", "[whats_new]", _open_changes)
 			_update_dot()
 			# Only with the player's consent to the journal's windows (docs/PRIVACY.md).
@@ -153,6 +162,12 @@ func fill_page(page: String) -> void:
 			_add_button(_box, "back", "[back]", fill_page.bind("top"))
 			_paint_news()
 			lit = "server" if on_server else ("host" if hosting else "join")
+		"editors":
+			_caption("[editors]")
+			for e: Array in EDITORS:
+				_add_button(_box, e[0], e[1], open_editor.bind(e[0]))
+			_add_button(_box, "back", "[back]", fill_page.bind("top"))
+			lit = "game"
 	UiStyle.accent(buttons[lit])
 	buttons[lit].add_theme_color_override("font_focus_color", UiStyle.DARK_INK)
 	_set_focus(_order.find(lit))
@@ -272,8 +287,8 @@ func _update_dot() -> void:
 		Kit.dot(b, true)
 
 
-## The novelty marks' dots on «Что нового», «Настройки» and, where a server can be made, on the way to
-## its window (NewsMarks).
+## The novelty marks (NewsMarks): dots on «Что нового», «Настройки» and, where a server can be made, on the way to
+## its window; «Редакторы» lit itself.
 func _paint_news() -> void:
 	var ways := {"changes": "changes", "settings": "settings"}
 	if host_here:
@@ -282,6 +297,8 @@ func _paint_news() -> void:
 		var b: Button = buttons.get(k)
 		if b != null and is_instance_valid(b):
 			NewsMarks.paint(b, ways[k], "dot")
+	if buttons.has("editors") and is_instance_valid(buttons.editors):
+		NewsMarks.watch(buttons.editors, "editors")
 
 
 ## Shows the menu over the game and hides the game's interface.
@@ -516,14 +533,17 @@ func open_benchmark() -> void:
 	_settings.fit(_screen.size)
 
 
-## The content editor over the menu (no world: what it changes is seen in the next one).
-func _open_editor() -> void:
+## Editor `name` of the page «Редакторы» over the menu (no world: what it changes or makes is seen in the
+## next one); the page comes back when it closes.
+func open_editor(name: String) -> Control:
+	var e: Array = EDITORS.filter(func(x: Array) -> bool: return x[0] == name)[0]
 	_column.visible = false
-	var editor: Control = load(CONTENT_EDITOR).new(game)
+	var editor: Control = load(e[2]).new.callv([game] + e[3])
 	editor.closed.connect(func() -> void:
 		_column.visible = not loading
 		_fit())
 	_screen.add_child(editor)
+	return editor
 
 
 ## The settings over the menu, made the first time they are asked for.

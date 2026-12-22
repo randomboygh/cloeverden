@@ -26,6 +26,8 @@ const Clock := preload("res://src/shared/game/clock.gd")
 const PictureGrid := preload("res://src/client/ui/picture_grid.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const BookMapWindow := preload("res://src/client/ui/book_map_window.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const WORKS_WINDOW := "res://src/client/ui/editor/works_window.gd"
 const Placed := preload("res://src/shared/game/placed.gd")
 
 const WIDTH := Kit.WIDTH
@@ -314,16 +316,16 @@ func _bottom() -> Control:
 	var copies := sample < 0 and Books.is_book(item)
 	if writes:
 		_save = Kit.accent_button("[save]", save, 0.0, ROW_H)
-	if writes and copies:
-		var line := Kit.row(8)
-		var copy_it := Kit.button("[book_copy]", copy_book, 0.0, ROW_H)
-		copy_it.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.add_child(copy_it)
 		_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var line := Kit.row(8)
+		if is_author:
+			line.add_child(NewsMarks.watch(Kit.icon_button("device", "[works_device]", open_works, ROW_H), "works"))
+		if copies:
+			var copy_it := Kit.button("[book_copy]", copy_book, 0.0, ROW_H)
+			copy_it.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			line.add_child(copy_it)
 		line.add_child(_save)
 		col.add_child(line)
-	elif writes:
-		col.add_child(_save)
 	elif copies:
 		col.add_child(Kit.button("[book_copy]", copy_book, 0.0, ROW_H))
 	if slot < 0 and sample < 0 and _may_take():
@@ -448,6 +450,24 @@ func draw_map() -> void:
 	_map.closed.connect(_map_closed)
 	panel.visible = false
 	add_child(_map)
+
+
+## «Мои работы на устройстве» over this window: the books kept there (WorksWindow), one to write into this book
+## (its title, the player's part, the cover, the dyes paid as for a cover drawn), or this one to keep.
+func open_works() -> void:
+	var works: Control = load(WORKS_WINDOW).new(game, "books", true)
+	works.current = func() -> Dictionary: return {"cover": cover, "title": _title.text, "body": _body.text,
+		"picture": book.picture}
+	works.taken.connect(func(w: Dictionary) -> void:
+		_title.text = w.title
+		_body.text = w.body
+		_changed()
+		_send(w.picture, w.cover))
+	works.closed.connect(func() -> void:
+		panel.visible = true
+		fit())
+	panel.visible = false
+	add_child(works)
 
 
 func _map_closed() -> void:
