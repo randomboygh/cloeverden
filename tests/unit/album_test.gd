@@ -7,6 +7,8 @@ const Album := preload("res://src/shared/game/album.gd")
 const CardDeeds := preload("res://src/shared/game/card_deeds.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
 const CardMini := preload("res://src/client/common/card_mini.gd")
+const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
+const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 
 const BEAR := "core:bear"
 
@@ -170,6 +172,11 @@ func _test_thing() -> void:
 		if who.inventory.slots[i] != null and who.inventory.slots[i][0] == it:
 			at = i
 	_check(at >= 0 and Inventory.text_of(who.inventory.slots[at]) == "core:bear|2", "card: in the bag it says which it is")
+	_check(ItemIcons.glow_of(who.inventory.slots[at]) == HotbarSlot.CARD_TINTS + 2 and ItemIcons.glow_of(null) == -1
+		and ItemIcons.glow_of([it, 1]) == -1 and ItemIcons.glow_of(Inventory.stack("resources:stone", 1, 0, null, 95)) == 4,
+		"card: its cell glows by its grade, another thing's by its quality")
+	_check(HotbarSlot.CARD_TINTS == Quality.GRADES.size()
+		and HotbarSlot.GRADE_TINTS.size() == HotbarSlot.CARD_TINTS + Cards.GRADES.size(), "card: a glow to every grade")
 	_check(CardThings.put_in(who, at) and who.album.count(BEAR, 2) == 1 and who.inventory.count(it) == 0, "card: and back into the album")
 	who.inventory.add(it, 1)
 	_check(not CardThings.put_in(who, 0), "card: a blank one goes into no album")

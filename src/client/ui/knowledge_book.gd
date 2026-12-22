@@ -140,6 +140,7 @@ const SOURCES := {"materials": ["item", "bonus", "finds", "mow", "mow_gives"],
 ## from: a thing of the bag is a row of its own (a tap opens its card), the world's records one line.
 const WAY_TEXTS := {"dig": "[way_dig_s]", "mow": "[way_mow_s]", "fell": "[way_fell_s]", "gather": "[way_gather_s]",
 	"dig_out": "[way_dig_out_s]", "hunt": "[way_hunt_s]", "fish": "[way_fish_s]", "shear": "[way_shear_s]", "lay": "[way_lay_s]", "shed": "[way_shed_s]",
+	"leave": "[way_leave_s]",
 	"trap": "[way_trap_s]", "net": "[way_net_s]", "eat": "[way_eat_s]", "spoil": "[way_spoil_s]",
 	"ferment": "[way_ferment_s]", "hive": "[way_hive_s]", "empty": "[way_empty_s]", "fill": "[way_fill_s]",
 	"write": "[way_write_s]", "open": "[way_open_s]", "cast": "[way_cast_s]", "treasure": "[way_treasure_s]",
@@ -1837,8 +1838,8 @@ func _creature_card(id: String) -> void:
 	if facts.has("killed") and Items.has(str(spec.get("carcass", ""))):
 		gives.append(spec.carcass)
 	if facts.has("tamed"):
-		# What it gives kept in a yard: eggs, feathers, wool.
-		for field: String in ["lays", "sheds", "wool"]:
+		# What it gives kept in a yard: eggs, feathers, wool, droppings.
+		for field: String in ["lays", "sheds", "wool", "dung"]:
 			if Items.has(str(spec.get(field, ""))):
 				gives.append(spec[field])
 	_item_rows("[book_what_it_gives]", gives)

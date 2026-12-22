@@ -171,6 +171,7 @@ func refresh() -> void:
 func _show(cell, inv, i: int, chosen: bool) -> void:
 	var s = inv.slots[i] if i < inv.slots.size() else null
 	cell.texture = ItemIcons.of_stack(s)
+	cell.grade = ItemIcons.glow_of(s)
 	cell.tag = ""
 	cell.number = "×%d" % s[1] if s != null and s[1] > 1 else ""
 	cell.strip_of(inv, i)

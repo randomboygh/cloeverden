@@ -121,15 +121,30 @@ func _test_farm_sheets() -> void:
 	var flat := true
 	for v in verts:
 		flat = flat and is_equal_approx(v.y, (2.0 + PlanGhost.ROAD_LIFT) * WorldData.CELL)
-	_check(flat and verts.size() == 3 * PlanGhost.ROAD_STEPS * PlanGhost.ROAD_STEPS * 6,
-		"a farming stroke is a flat sheet on the ground's top, no sides: %d" % verts.size())
+	_check(flat and verts.size() == 3 * 6, "a farming stroke is a flat sheet on the ground's top, a quad a cell, no sides: %d" % verts.size())
 	var marks: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
 	var middle := -1
-	for i in verts.size():
-		if verts[i].x > 1.2 * WorldData.CELL and verts[i].x < 1.8 * WorldData.CELL:
+	for i in range(0, verts.size(), 3):
+		var x := (verts[i].x + verts[i + 1].x + verts[i + 2].x) / 3.0
+		if x > WorldData.CELL and x < 2.0 * WorldData.CELL:
 			middle = int(marks[i].x)
 	_check(middle >= 0 and _bits(middle) == 2, "the middle cell's sheet has a rim on its two long edges only: %d" % middle)
 	_check(PlanGhost.sheets([[[], Color.WHITE]], StandardMaterial3D.new(), null) == null, "no cells, no sheet")
+	var w := WorldData.new(8, Vector2i(16, 16))
+	for z in 16:
+		for x in 16:
+			for y in 2 + int(x >= 8):
+				w.set_cell(x, y, z, Mat.DIRT)
+				w.set_natural(x, y, z, true)
+	w.refresh_shapes()
+	var slope := Vector3i.ZERO
+	for x in range(6, 10):
+		var c := Vector3i(x, w.surface_y(x, 8) - 1, 8)
+		if w.shape_now(c.x, c.y, c.z) & 15 != 0:
+			slope = c
+	var bent: PackedVector3Array = PlanGhost.sheets([[[slope], Color.WHITE]], StandardMaterial3D.new(), w).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	_check(slope != Vector3i.ZERO and bent.size() == PlanGhost.ROAD_STEPS * PlanGhost.ROAD_STEPS * 6,
+		"on a slope it is laid in small quads that follow it: %d" % bent.size())
 	var cursor := CursorScript.new()
 	cursor.show_sheets(row, [])
 	_check(cursor._bodies.visible, "a farming stroke's cells show as a sheet")

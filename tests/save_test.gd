@@ -3705,6 +3705,14 @@ func _bag_strips(main: Node, chest: Dictionary, feet: Vector3i) -> void:
 	await _tap(g.call(second).out)
 	await _until(func() -> bool: return second.items.is_empty())
 	_check(second.items.is_empty() and inv.count(stone) == 8, "and a strip's own button empties its own at once")
+	# The chest by the start of a server's world is everyone's (Land.everyones).
+	main.land.peace.spots = [Vector2.ZERO, main.land.peace.spot_of(second)] as Array[Vector2]
+	bag._make_chest_grids()
+	_check(g.call(second).lift == null and g.call(chest).lift != null, "the start's own chest on a server has no button to take it")
+	main.land.peace.spots = [] as Array[Vector2]
+	bag._make_chest_grids()
+	bag.refresh()
+	await _frames(2)
 	await _tap(g.call(second).lift)
 	await _until(func() -> bool: return bag.chests.size() == 1 or main.character.inventory.count("tools:chest") == 1)
 	await _frames(3)

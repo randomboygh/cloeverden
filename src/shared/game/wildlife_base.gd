@@ -318,6 +318,9 @@ class Animal:
 	var brood: Variant = null
 	var brooded := 0.0
 	var coop: Variant = null
+	## Its droppings not left yet, in pieces, and whether it left them since the last midnight (Yard, its species' `dung`).
+	var dung := 0.0
+	var fouled := false
 	## A beast that came by night for a bird asleep in the open (Yard): that bird, null for none; no
 	## fence stops it on the way there and back.
 	var raid: Animal = null

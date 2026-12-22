@@ -101,8 +101,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   field has the cursor, keys do not move the character, `Controls._typing`; a line said nearby (another's or one's own) is seen over
   the speaker's head too for 6 s in a pixel balloon, `UiStyle.balloon` with a stepped tail, `src/client/view/others.gd`; quick phrases, backlog 2ж item 2: the bubble button left of the field opens a column of 12 phrases (`ChatBox.PHRASES`, `Kit.glass_button`) at the left edge over it, a tap says one at once to whom the «Рядом»/«Команде» button chooses; a phrase goes as its key in an ordinary chat line, and every client reads it in its own language (`Lang.written`); on a touch screen the chat button opens the field without the keyboard, a tap in the field brings it), `gesture_wheel.gd` (the gesture circle, decision 183: a
   button with a palm in the top row next to the chat, the key C; in single player chat and gestures are hidden
-  until the setting «Interface» → «Chat and gestures» is «always», `Hud.show_social`; eight round buttons with
-  an icon and a word, the digits 1–8, a touch outside or Escape closes; only the circle under the icons is
+  until the setting «Interface» → «Chat and gestures» is «always», `Hud.show_social`, the gestures also once the player has an animal of their own to whistle to, `Hud.watch`; nine round buttons with
+  an icon and a word, the digits 1–8 and J for the whistle, a touch outside or Escape closes; only the circle under the icons is
   darkened (the edge dissolves by dithering over 4 pixels of the world, as large as the game draws them and on its grid), the world around is seen as it is; the icons have
   no buttons under them, the word under an icon lights under the cursor; the icons on the circle's buttons are
   at a whole number of screen pixels per icon pixel at any (even fractional) interface scale; the gesture
@@ -318,7 +318,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   `duel-ask`, `team-person`. `vitals_panel.gd` (the state in the
   top left corner: a big heart and health as a row of rounded cells, `Vitals.CELL` = 10 health each, as many
   as `Vitals.most` holds (more with Hardiness), then golden ones for `Vitals.extra` (the row grows), with
-  a thinner stamina bar under it, then standing bars: warmth while too cold or hot (and while the bag is
+  a thinner stamina bar under it, then standing bars: what is left of the protection after a death, a shield first of
+  them while it lasts (`VitalsPanel.shield`, [respawn-pvp.md](../territory/respawn-pvp.md)), warmth while too cold or hot (and while the bag is
   open), satiety, water and sleep from `SHOW_FROM` (40) down to `QUICK_UNDER` (10, `VitalsPanel.bar_shown`),
   and a column of what acts on the body — sitting by a fire, a rested morning and a hearty table first, then ill, wet, out of breath, overloaded, `VitalsPanel.debuffs_of`;
   the panel is as wide as what it shows), `hand_tools.gd` (the list of tools of a held hand, backlog 2м item 9,

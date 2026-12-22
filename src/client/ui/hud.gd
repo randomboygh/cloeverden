@@ -184,6 +184,8 @@ func _build_top() -> void:
 	game.land.changed.connect(_show_land)
 	game.land.entered.connect(_on_land_entered)
 	game.land.painting_toggled.connect(_on_painting_toggled)
+	game.land.peace_crossed.connect(_on_peace_crossed)
+	game.team.shield_changed.connect(_on_shield_changed)
 	book_button = _icon_button(top_row, "book", "[knowledge_book_key]", open_book)
 	Keys.tip(book_button, "[knowledge_book_key]", "book")
 	_bag_button = _icon_button(top_row, "backpack", "[character_bag_and_crafting]", toggle_bag)
@@ -628,6 +630,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _gesture_button.visible and not bag.visible and not _shade.visible and not book_open():
 				toggle_gestures()
 				get_viewport().set_input_as_handled()
+		"whistle":
+			if not bag.visible and not _shade.visible and not book_open() and not game.player.dead and not game.player.asleep:
+				make_gesture("whistle")
+				get_viewport().set_input_as_handled()
 		"chat":
 			if _chat_button.visible and not bag.visible and not _shade.visible and not book_open():
 				chat.open()
@@ -873,6 +879,7 @@ func update_state(all := false) -> void:
 	# The state stays in sight while the bag is open, by the food it may be eaten from.
 	vitals.pinned = bag.visible
 	var own = game.character.inventory
+	vitals.shield = minf(1.0, game.team.shield / maxf(1.0, float(game.rules.revive_shield)))
 	vitals.update(game.character.vitals, passed, own.overloaded())
 	quick.pinned = bag.visible
 	quick.update(game.character.vitals, passed)

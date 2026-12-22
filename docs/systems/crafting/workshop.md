@@ -109,7 +109,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   Farming skill a little on top (`ActionsFarm.crop_quality`): better seeds give a better harvest. In the bag —
   a barely noticeable inner glow of the cell's background under the icon by grade: from the edges to the
   centre, smoothly fading, and the more noticeable the better the thing (`grade`: bad — reddish, plain —
-  grey, ordinary — warm, good — greenish, excellent — golden; `HotbarSlot.grade`, `GRADE_TINTS`) and the chip
+  grey, ordinary — warm, good — greenish, excellent — golden; `HotbarSlot.grade`, `GRADE_TINTS`, `ItemIcons.glow_of`
+  for a stack: the hotbar, the bag, the chests, a trade) and the chip
   «Quality» in the description (`FactChips.item_groups`, where durability, satiety and warmth are too — with
   quality).
 - `src/shared/game/marks.gd` — maker's marks (backlog 2о item 5): a thing made by hand that is a tool or a weapon,

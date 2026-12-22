@@ -195,7 +195,7 @@ func _glint(c: Vector2) -> void:
 		_rect(Rect2(c + Vector2(-r if right else r - 2.0, -r + k), Vector2(2.0, flat)), shade)
 	# The ring's outer pixels are a frame's outline: the streaks lie on the band inside it.
 	var frame := Rect2(c - Vector2.ONE * (r + GlintLines.BAND_IN), Vector2.ONE * 2.0 * (r + GlintLines.BAND_IN))
-	for piece in GlintLines.meet(self, frame, Vector2.ONE * (k + GlintLines.BAND_IN)).lit:
+	for piece in GlintLines.meet(self, frame, Vector2.ONE * (k + GlintLines.BAND_IN)).lit():
 		_rect(piece, lit)
 
 

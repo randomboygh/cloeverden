@@ -123,15 +123,18 @@ the levels. What was found, with an explanation and how to fix it — `docs/gene
   those to the world in all the rest of the scripts, then the land and its meshes made in steps; more programs of the
   warm-up are new kinds of a shader (`docs/systems/rendering/`); a frame standing is what runs every frame, a frame
   walking that and the land streamed in. Again at home: `perf_compare.py --browser` (below, «Tools»).
-- The nightly run (`Nightly`) is red — its summary names what grew an hour and the merges since the last green night
-  are the suspects. The engine's memory: the sizes of the blocks that grew the most name what piles up. A block is
-  what was asked for and 4 bytes, rounded up to 8: 8200 and 6152 together were pages of 256 records of 32 and 24
-  bytes, the engine's group tasks; a packed array or a string is a power of two and 16 bytes (4120: 4096 bytes of
-  data); an entry of a Dictionary is 64. Some thirty more of 4120 a lap are there every night and are no leak: the
-  lines of F3 the script itself asks for, which the journal keeps. Nor are some of the land's arrays, 8216 to 131096:
-  they come and go by a few megabytes a lap. The page's memory: a heap snapshot at the beginning and at the end,
-  compared by constructor. Objects or nodes: something made anew each lap and never freed. The rows and the console
-  are in the artifact `long-session`. Again at home, on a build of the PR: `long_session.mjs` (below, «Tools»).
+- The nightly run (`Nightly`) is red — its summary names what grew an hour and the merges since the last green night are
+  the suspects. The engine's memory: the sizes of the blocks that grew the most name what piles up. A block is what was
+  asked for and 4 bytes, rounded up to 8: 8200 and 6152 together were pages of 256 records of 32 and 24 bytes, the
+  engine's group tasks; a packed array or a string is a power of two and 16 bytes (4120: 4096 bytes of data); an entry
+  of a Dictionary is 64. Some 140 more of 4120 stand there every night and are no leak: the lines of F3 the script
+  itself asks for, which the journal keeps. Nor are some of the land's arrays, 8216 to 131096: they come and go by a few
+  megabytes a lap. The video memory: the textures have a column of their own among the minutes; the meshes are told by
+  the sizes of the buffers that grew. A thing's mesh has two of them, 20 bytes a corner in each, six corners a face, and
+  many things in one mesh make a multiple: 95 280 and 142 920 were two and three branches of a storm, 397 faces each.
+  The page's memory: a heap snapshot at the beginning and at the end, compared by constructor. Objects or nodes:
+  something made anew each lap and never freed. The rows and the console are in the artifact `long-session`. Again at
+  home, on a build of the PR: `long_session.mjs` (below, «Tools»).
 - A scene test (`save_test`, `server_test`, `progress_test`, `frame_test`) prints `test seed: N` and seeds its rolls by its file name, so a failure repeats; `TEST_SEED=<n>` tries another seed.
 - `progress_test` failed — the first `FAIL:` is the cause; after it come `made: …` of all the unfinished
   recipes. A message about the camp draws a map around (`#` — a thing, `T` — a tree), about hunting — where
@@ -144,7 +147,7 @@ the levels. What was found, with an explanation and how to fix it — `docs/gene
 
 | File | What it checks | Limit |
 |---|---|---|
-| `run_tests.gd` + `unit/<topic>_test.gd` | unit tests by the topics of `FILES` (generation, mesher, body, shapes, view, actions, clock, wildlife, store, content, graph, bundle_system, character, session, net, security, territory, plans, skills, quality, farming, boat, properties, balance, fences, signs, lang, mod_files, ui; a `*_test.gd` file that is not in `FILES` is a failure); each file inherits `unit/test_case.gd` (`_check` and helpers) and prints its checks and seconds; `-- topic …` runs only them (a name that is no file fails); `-- --part world` — the land, its meshes, the bodies in it, the picture (`WORLD`), `-- --part game` — the rest: the content, the rules, the network, the interface (in `run_all.sh` — `run_tests_world` and `run_tests_game`, side by side, both by the name `run_tests`); `properties` are generative: the bag under random actions and the graph of recipes on random sets from pinned seeds, `request_fuzz` too: a hacked client's requests ([../security/SECURITY_TESTING.md](../security/SECURITY_TESTING.md)) | 600 s per part |
+| `run_tests.gd` + `unit/<topic>_test.gd` | unit tests by the topics of `FILES` (generation, mesher, body, shapes, view, actions, clock, wildlife, store, content, graph, bundle_system, character, session, net, security, territory, peace, plans, skills, quality, farming, boat, properties, balance, fences, signs, lang, mod_files, ui; a `*_test.gd` file that is not in `FILES` is a failure); each file inherits `unit/test_case.gd` (`_check` and helpers) and prints its checks and seconds; `-- topic …` runs only them (a name that is no file fails); `-- --part world` — the land, its meshes, the bodies in it, the picture (`WORLD`), `-- --part game` — the rest: the content, the rules, the network, the interface (in `run_all.sh` — `run_tests_world` and `run_tests_game`, side by side, both by the name `run_tests`); `properties` are generative: the bag under random actions and the graph of recipes on random sets from pinned seeds, `request_fuzz` too: a hacked client's requests ([../security/SECURITY_TESTING.md](../security/SECURITY_TESTING.md)) | 600 s per part |
 | `save_test.gd` | plays, saves, starts again: digging, the place, the clock, things, the map, markers, the modules' parts, old saves | 300 s |
 | `progress_test.gd` | a new world with an empty bag (of 24 places, as with a backpack): the path to every recipe through the game's own calls (what a new world does not give, a crop of a garden bed, what a storm washes up, a plant of a forest fire's burn, is put in the bag with its reason, `given …`: their own tests play those); on a failure says what cannot be got; `-- --part hunting` — only the recipes that need something got from an animal (a beast's carcass, hides, fur, bones, fat; a fish caught), `-- --part metal` — of the rest those that need ore (bars, metal tools, what is made of them), `-- --part other` — the rest (in `run_all.sh` — `progress_hunting`, `progress_metal`, `progress_other`, in CI — on three machines); ends with the recipes that took longest (`slowest: …`), for the next split; waits go both by the clock and for no fewer than 30 frames | 1500 s per part |
 | `frame_test.gd` | plays scenarios without a screen and fails if work the size of a chunk got into one frame; the scenarios include walking, digging, the cut, a camera turn and tilt (the culling boxes narrowed again after it), a storm, crafting; idle and idle by the campfire are judged by the frame's median against a share of a chunk measured right before the measuring, and print the parts of the game's frame; the timings are noisy on a busy machine — rerun alone; `-- --no-threads` (`frame_browser` in `run_all.sh`) plays it as the browser does, with nothing made in worker threads, and checks that nothing was | 600 s |
@@ -200,8 +203,9 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   compiles every script (also those that no test loads) without creating objects. `hooks/pre-commit` —
   `lint.py` and `doc_index.py --check` before a commit, turned on by `git config core.hooksPath tools/hooks`.
 - `shader_check.gd` — draws every shader once and fails on any the renderer does not build, `shaders_android` on
-  Android's (Vulkan), `shaders_gl` on the browser's and the PC's (in CI too). Needs a screen and Mesa's drivers:
-  `apt-get install xvfb mesa-vulkan-drivers libgl1-mesa-dri` (a cloud session has them).
+  Android's (Vulkan), `shaders_gl` on the browser's and the PC's (in CI too). Then it looks at one picture: the
+  plants' cards with their edges in the middles of pixels, none of which may show a texel outside its own plant.
+  Needs a screen and Mesa's drivers: `apt-get install xvfb mesa-vulkan-drivers libgl1-mesa-dri` (a cloud session has them).
 
 - `validate.gd` — the check of all mods' data (in CI too): schemas, references, each bundle separately, the
   sounds' files, pictures, textures, models, the reachability of recipes, the place in the atlas; names

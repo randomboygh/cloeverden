@@ -163,6 +163,8 @@ var riding := ""
 ## The gesture being made (Gestures.LIST name, "" none) and until when (seconds, Gestures.make).
 var gesture := ""
 var gesture_until := 0.0
+## Till when (the server's seconds) the whistle that called the animals last goes on (ActionsTame.whistle).
+var whistling_until := 0.0
 ## Why the player does not look at the game ("" looks; Presence.STATES) and since when (the
 ## server's seconds); not kept in the save.
 var presence := ""
@@ -315,14 +317,22 @@ func start_bag() -> void:
 
 
 ## Picks the place to come back to after death, once the things of `camp` (Placed)
-## are put down; a new one is told (state_changed), so a copy learns it.
-func find_home(camp) -> void:
-	var fire: Variant = camp.cell_of(camp.CAMPFIRE)
+## are put down; a new one is told (state_changed), so a copy learns it. On a server `start` is where
+## newcomers come in (the welcome's "spawn"): beside the campfire of its camp, or there itself once that fire is
+## gone, never at a fire some player put down (decision 243: everyone came back at a stranger's).
+func find_home(camp, start := Vector3.INF) -> void:
+	var fire: Variant = null
+	if start.is_finite():
+		for e: Dictionary in camp.camp_things(Vector2(start.x, start.z) / CELL):
+			if e.item == camp.CAMPFIRE:
+				fire = e.cell
+	else:
+		fire = camp.cell_of(camp.CAMPFIRE)
 	var was := home
 	if fire is Vector3i:
 		home = (Vector3(fire) + Vector3(2.5, 0.0, 0.5)) * CELL
 	else:
-		home = position
+		home = start if start.is_finite() else position
 	if home != was:
 		state_changed.emit()
 
