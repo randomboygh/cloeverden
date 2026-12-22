@@ -27,16 +27,17 @@ the settings the wide buttons that open one of the window's own pages (`SUB_PAGE
 opens a page (`choice_rows.gd`, `open`: the mods of «New game») has the same picture. Mark every new one. Shown in the
 gallery's «Buttons».
 
-**One streak to a line** (the owner's rule, 2026-12-22). Every frame that faces the sun or the moon has lit edges
-([maps-settings-debug.md](maps-settings-debug.md) «The sun's glint»). The streak of light on them is one for all that
-stand on one horizontal or on one vertical, and as the light goes over the sky it runs through every one of them:
-- What stands level, tabs, buttons, panels and octagons alike, is one surface with one streak on its upper edges: at the
-  row's right end at sunrise, in the middle at noon, at the left end at sunset, passing from frame to frame over the gaps.
-- What ends on the light's side of a window, one under another, has one upright streak in the same way: low at sunrise
-  and sunset, up as the light climbs, none while the light is overhead.
-- What stands under a row that has a streak, or behind such a column, has lit edges only; so has a window's own frame
-  when something inside it is lit. The top and the bottom of the game's screen are apart, as two windows.
-- The streak is long, a quarter of its line and 60 px at most (43 px upright), so it lies on two or three buttons at once
+**One streak to a line** (the owner's rule, 2026-12-22). Every edge of a frame that faces the sun or the moon is lit
+([maps-settings-debug.md](maps-settings-debug.md) «The sun's glint») and has a streak of light: the upper one, and the side
+towards the light while it is well to one side. Edges that stand on one line, across or upright, share one streak, and as
+the light goes over the sky it runs through every one of them:
+- Upper edges on one level, those of tabs, buttons, panels and octagons alike, have one: at the line's right end at sunrise,
+  in the middle at noon, at the left end at sunset, passing from frame to frame over the gaps.
+- Sides on one upright (a list's rows, buttons one under another) have one in the same way: low at sunrise and sunset, up
+  as the light climbs, none while the light is overhead.
+- An edge alone on its line has a streak of its own, a window's frame too. So each row of a list has one on its upper edge.
+- The windows, the game's screen behind them and the messages over it are apart, and so is a window that lies over another.
+- The streak is a quarter of its line, 60 px at most (43 px upright): in a row of buttons it lies on two or three at once
   (the owner's pick of three lengths).
 
 `GlintLines` (`src/client/common/glint_lines.gd`) finds the lines by where the frames stand: a new window, list or row needs
