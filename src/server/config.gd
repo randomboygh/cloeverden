@@ -15,6 +15,7 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const Motd := preload("res://src/shared/net/motd.gd")
+const Biomes := preload("res://src/shared/content/biomes.gd")
 
 const FILE := "user://server.cfg"
 ## Where read and write go when given no path: FILE, but server_test keeps its own.
@@ -123,7 +124,9 @@ func read(path := "") -> void:
 	world = str(cfg.get_value("world", "folder", world))
 	seed_value = int(cfg.get_value("world", "seed", seed_value))
 	for k: String in settings:
-		settings[k] = int(cfg.get_value("world", k, settings[k]))
+		var v: Variant = cfg.get_value("world", k, settings[k])
+		# The biome the world starts in by its id, as a host writes it by hand («biomes:taiga»), or its number.
+		settings[k] = Biomes.number_of(v) if k == "start" and v is String and v.contains(":") else int(v)
 	var m: Variant = cfg.get_value("world", "mods", mods)
 	mods = Array(m) if m is Array or m is PackedStringArray else mods
 	if cfg.has_section("rules"):

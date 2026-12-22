@@ -230,6 +230,8 @@
       item: materials:tar
     - description: "[core.tips.station]"
       item: tools:potters_wheel
+    - description: "[core.tips.batch]"
+      item: materials:brick
     - description: "[core.tips.chests_near]"
       item: tools:big_chest
     - description: "[core.tips.pin]"

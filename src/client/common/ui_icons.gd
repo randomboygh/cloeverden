@@ -1119,6 +1119,43 @@ const ICONS := {
 		".mm...mm.",
 		".mmmmmmm.",
 	],
+	# A clay dome on a slab, its mouth at the front.
+	"kiln": [
+		"...mmmmm...",
+		"..mmmmmmm..",
+		".mmmmmmmmm.",
+		".mmmmmmmmm.",
+		"mmmm...mmmm",
+		"mmm.....mmm",
+		"mmm.....mmm",
+		"...........",
+		"mmmmmmmmmmm",
+	],
+	# A hearth of stone blocks, flames over its bed of coals.
+	"forge": [
+		"...m...m...",
+		"...mm..mm..",
+		"..mmmm.mmm.",
+		"...........",
+		"mmmmmmmmmmm",
+		"mmm.....mmm",
+		"mmm.....mmm",
+		"mmmmmmmmmmm",
+		".mmmmmmmmm.",
+	],
+	# A tall clay stack, narrow at its top, its mouth low.
+	"bloomery": [
+		"...mmm...",
+		"...m.m...",
+		"...mmm...",
+		"..mmmmm..",
+		"..mmmmm..",
+		".mmmmmmm.",
+		".mm...mm.",
+		".mm...mm.",
+		".........",
+		"mmmmmmmmm",
+	],
 	# A bin of boards with air between them, a heap showing over the top.
 	"compost_bin": [
 		"...mmmmm...",
@@ -2413,7 +2450,8 @@ const ICONS := {
 		"...ww...",
 		"...ww...",
 	],
-	# The tabs of the knowledge book: «Звери» a paw's print, «Советы» a bulb lit, its cap under it.
+	# The tabs of the knowledge book: «Звери» a paw's print (on a biome of «Старт» too, where beasts hunt
+	# people), «Советы» a bulb lit, its cap under it.
 	"paw": [
 		"...ww.ww...",
 		"...ww.ww...",

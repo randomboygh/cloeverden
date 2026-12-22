@@ -81,13 +81,15 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   their place (user 2026-12-15: every window, as the knowledge book did). `keep(key, lists)` when leaving a page,
   `restore(key, lists)` on return (once; nothing kept, nothing moves), `forget()` when the window closes; the static
   `put(list, y)` scrolls a list to `y` now and over the next frames, while its rows made anew are laid out (a
-  shorter list for a frame would pull it up). The settings' pages under their own (`SUB_PAGES`, «Назад»), the
+  shorter list for a frame would pull it up); `see(list, row)` scrolls it so that a row is in sight, the same way.
+  The settings' pages under their own (`SUB_PAGES`, «Назад»), the
   editor's list of records under a record, the book's screens before «Назад», «New world»'s mods page made anew.
   A window that only hides while another stands over it (the settings under «Витрина интерфейса», the editor under
   the voxel editor) keeps its scroll by itself; a window opened anew starts from its top.
 - `choice_rows.gd` — rows «name ‹ value ›»: values, reading and writing, in a circle or to the edges (`stop`),
   straight to the edges (`direct`), skipping a value, «none» (`other`), inactive (`works`), an «open» button;
-  focus by keys: up and down pick a row, left and right turn the values. A row whose values are only «off | on»
+  focus by keys: up and down pick a row, left and right turn the values (`way(event)` — which way a key points,
+  for a page of its own, `StartPage`). A row whose values are only «off | on»
   (or «hidden | shown», `SWITCHES`) is a switch in place of the arrows and the value (a tap on it or on its name turns it, left turns it off, right
   on; `"switch": false` keeps the arrows): every on/off setting is a switch. The value between the arrows
   stands on a light shade (`VALUE_SHADE`, user 2026-12-15). A row that stops at its ends
@@ -152,10 +154,10 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   where not all fits (`attempts`; `scales` gives the sizes: whole screen pixels to a pixel, not much under the usual
   size on this screen) and lays itself out anew when what it stands by moves (a phone turned, another size of the
   interface). A card of one block of words lays itself out by its own `lay_out` (`ServerCard`). A tap anywhere closes it
-  on its lift, but not in its first 0.6 s (a finger may still be going through a menu); a press on a bright control
-  closes it and is that control's own; `key_does` says what a key does. `closed`
-  tells it was read, `put_away` takes it off unread. In use: the controls card and a server's ([hud.md](hud.md)). Shown in
-  the gallery's «Windows».
+  on its lift, but not in its first 0.6 s (a finger may still be going through a menu), by the clock: the engine tells a
+  frame of seconds as 0.13 s; a press on a bright control closes it and is that control's own; `key_does` says what a
+  key does. `closed` tells it was read, `put_away` takes it off unread. In use: the controls card and a server's
+  ([hud.md](hud.md)). Shown in the gallery's «Windows».
 - The gesture wheel is a round menu of its own kind, its buttons stay its own.
 
 ## Dots and novelty marks
@@ -170,14 +172,16 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   the row's box behind its parts). The way to a hidden one (the menu button, the pause's «Settings» and «Knowledge
   book», the tab) carries a dot of that colour (`paint(c, path, "dot")`, `under(path)`): a light or a dot, never both
   (user 2026-12-21).
-- `NewsMarks.MARKS` is the one table, `id: [kind, date]`: **a PR that adds or changes a part of the interface adds
-  its line** (the date the PR is made, UTC). An id is a path: `settings/<tab>/<row's key>` for a settings row
+- `NewsMarks.MARKS` is the one table, `id: [kind, date]`: **a PR that adds or changes a part of the interface adds its
+  line** (the date the PR is made, UTC). An id is a path: `settings/<tab>/<row's key>` for a settings row
   (`settings_menu.gd` gives each row its id and lights the tab shown, `_paint_news`), `changes/<tab>` for a tab of
-  «What's new», `host/settings/<row's key>` for a row of the server's window (`HostScreen._paint_news`; the row has it as the
-  meta `news_id`), `person/<what>` for a button of a tapped player's card (`PersonCard`), `book/<tab>` for a tab of the
-  knowledge book and `book/<tab>/<what>` for a part of its list (`KnowledgeBook._paint_news`). A way to several parts names
-  their paths with `|` between (the menu button: `settings|book`, and `host` while a server made here runs). A mark shows
-  while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that ran a build from before it
+  «What's new», `host/settings/<row's key>` for a row of the server's window (`HostScreen._paint_news`; the row has it
+  as the meta `news_id`), `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
+  of the main menu, `MenuPages._paint_news`), `person/<what>` for a button of a tapped player's card (`PersonCard`),
+  `craft/<what>` for one of the craft tab (`CraftPanel`), `book/<tab>` for a tab of the knowledge book and
+  `book/<tab>/<what>` for a part of its list (`KnowledgeBook._paint_news`). A way to several parts names their paths
+  with `|` between (the menu button: `settings|book`, and `host` while a server made here runs). A mark shows while it
+  is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that ran a build from before it
   (`Updates.before`; a fresh install starts with nothing marked). A row is seen when its tab is shown (its light stays
   while the tab stays open). Kept in `user://news.cfg`.
 - The setting «What's new marks» (`news_marks`): «all» (default), «unread» (only the red dots), «off» (no dots).

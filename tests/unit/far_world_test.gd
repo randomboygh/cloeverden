@@ -433,7 +433,7 @@ func _test_near() -> void:
 	_check(again == ["tools:door"] and c.placed.at(door.cell).open and c.placed.at(sign.cell).text == "Home",
 		"of the things known from afar what draws them looks again only at the one that looks otherwise: %s" % [again])
 	_check(c.plans.cells == s.plans.cells and c.plans.things.size() == 1 and c.rest.cargo.get(b.e.raft.id, {}) == b.e.raft.items.to_dict()
-		and c.rest.vessels[b.e.raft.id][4] == MIRA, "the blueprint, the raft and its cargo are told")
+		and c.rest.vessels[b.e.raft.id][4] == Vessels.ANOTHER, "the blueprint, the raft and its cargo are told, not whose the raft is")
 	_check(c.land.squares == s.territory.squares and c.land.claims[b.e.claim].by == MIRA, "whose land it is, too")
 	_check(c.wildlife.by_id(b.e.deer.id) != null and c.wildlife.by_id(b.e.deer.id).pos == b.e.deer.pos
 		and c.rest.fires.keys() == [Vector2i(CAMP.x + 10, CAMP.z + 4)] and c.world.ice_holes.keys() == s.world.ice_holes.keys(),

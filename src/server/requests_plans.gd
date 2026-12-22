@@ -90,7 +90,9 @@ func _rule_plans(kind: String, args: Array) -> Variant:
 ## The eraser's stroke (Protocol.PLAN with the erase flag): the things set down in the box
 ## of the figure (Plans.erase_box, as high as set) go into the bag, as a tap takes each
 ## (Placed.take_up: a door or a window leaves its hole's ghost; a grave and a fire are
-## left; the user's pick, 2026-11-30). How many were taken.
+## left; the user's pick, 2026-11-30). Another player's things on land nobody claimed only
+## within the hand's reach, as a tap (Placed.strangers): a stroke emptied a camp with no
+## post from 32 m off, through its walls (2026-12-22). How many were taken.
 func _take_things_in(kind: String, a: Vector3i, b: Vector3i, height: int, thick: int, tab := "") -> int:
 	var p: Vector3 = who.position
 	var box := {}
@@ -114,6 +116,8 @@ func _take_things_in(kind: String, a: Vector3i, b: Vector3i, height: int, thick:
 				break
 	var taken := 0
 	for e: Dictionary in found:
-		if placed.take_up(who, e):
+		if placed.strangers(who, e) and not WorldActions.within_hand(who, placed.center(e)):
+			who.nag("strangers", "[come_closer_for_strangers_things]")
+		elif placed.take_up(who, e):
 			taken += 1
 	return taken

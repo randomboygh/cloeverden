@@ -156,6 +156,11 @@ func _test_callouts() -> void:
 	# Another window came: it goes without having been read.
 	c = _card(Vector2(400, 800), spots)
 	c.closed.connect(func() -> void: gone[0] += 1)
+	c._process(0.1)
+	_check(not c.takes(), "a tenth of a second after it came it takes no tap")
+	c._stepped -= 2000000
+	c._process(0.1)
+	_check(c.takes(), "a frame of two seconds, told by the engine as a tenth of one, counts by the clock")
 	c.put_away()
 	_check(gone[0] == 1 and c.bright.z_index == 3, "put away it does not say it was closed")
 	c.bright.free()

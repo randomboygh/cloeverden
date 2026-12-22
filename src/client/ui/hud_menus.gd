@@ -102,15 +102,17 @@ func open_prop(e: Dictionary) -> void:
 		toggle_bag()
 	# A station that works by itself (Items.alone), or a store a recipe lays things into
 	# (Crafting.put_store: a fermenting barrel, a trap), opens its slots while anything is in
-	# them (what is being made and what is ready), else its recipes.
-	if e.items != null and (Items.alone(e.item) <= 0.0 and not Crafting.put_store(e.item) or not e.items.is_empty()):
+	# them (what is being made and what is ready), else its recipes. One worked at standing by it
+	# that takes a batch too (a kiln) always its recipes, which show its slots (StationWork).
+	if e.items != null and (Items.batch(e.item) <= 0.0 and not Crafting.put_store(e.item)
+			or not e.items.is_empty() and not Items.takes_batch(e.item)):
 		bag.show_chest(e)
 	else:
 		bag.show_station(e)
 
 
 ## Opens the bag with the cargo of a raft or boat beside it (Boats.store_of: an entry
-## like a chest's).
+## like a chest's), or with the slots of a station (StationWork).
 func open_store(e: Dictionary) -> void:
 	if not bag.visible:
 		toggle_bag()

@@ -50,6 +50,10 @@ const Updates := preload("res://src/client/net/updates.gd")
 const SettingsMenu := preload("res://src/client/ui/settings_menu.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
+const Leftovers := preload("res://src/client/ui/leftovers.gd")
+const ModZip := preload("res://src/shared/content/mod_zip.gd")
+const SavesFile := preload("res://src/client/ui/saves_file.gd")
+const PhotoFile := preload("res://src/client/ui/photo_file.gd")
 const TouchGuard := preload("res://src/client/ui/touch_guard.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 const Keys := preload("res://src/client/input/keys.gd")
@@ -81,6 +85,7 @@ func run() -> void:
 	_test_strip()
 	_test_scroll_row()
 	_test_cell_strips()
+	_test_strip_blinks()
 	_test_vitals()
 	_test_quick_choice()
 	_test_hand_tools()
@@ -121,6 +126,7 @@ func run() -> void:
 	_test_typed_coords()
 	_test_last_log_errors()
 	_test_start_kept()
+	_test_leftovers()
 	_test_touch_guard()
 	_test_field_on_lift()
 	_test_slot_drag()
@@ -136,6 +142,63 @@ func run() -> void:
 	_test_bench_wildfire()
 	_test_bench_switches()
 	_test_bench_freezes()
+
+
+## What earlier versions and runs cut short left in the player's folder goes (Leftovers), and nothing else: with the names
+## of today's shaders known (a PC) the other ones, without them (a phone) all, past a limit and after an update only.
+func _test_leftovers() -> void:
+	_check(Leftovers.PASSING.map(func(n: String) -> String: return Leftovers.USER + n) == [ModZip.COPY, ModZip.PACKED,
+		ModZip.STAGE, SavesFile.COPY, SavesFile.PACKED, PhotoFile.SHOT, Benchmark.SAVE_DIR], "the files in passing are their owners'")
+	var root := "user://test_leftovers"
+	var list := {"version": 3, "variants": 4, "names": PackedStringArray(["today", "today2", "never_drawn"])}
+	var later := int(Time.get_unix_time_from_system()) + 60
+	var files := {"saves/world/world.json": 500, "settings.cfg": 500, "photo.png": 50, "mod_stage/a/b.yaml": 50,
+		"shader_cache/SceneShaderGLES3/now/today.cache": 100, "shader_cache/SceneShaderGLES3/now/today2.cache": 100,
+		"shader_cache/SceneShaderGLES3/now/never_drawn.cache": 28, "shader_cache/SceneShaderGLES3/now/old.cache": 100,
+		"shader_cache/SceneShaderGLES3/driver_before/old.cache": 100, "shader_cache/CanvasShaderGLES3/now/menu.cache": 100,
+		"vulkan/pipelines.cache": Leftovers.PROGRAMS_MOST}
+	_lay_out(root, files)
+	var gone: Dictionary = Leftovers.clear_in(root, list, later - Leftovers.DAY, false, 0)
+	_check(gone == {"files": 0, "bytes": 0, "anew": false}, "what was written today stays: %s" % gone)
+	gone = Leftovers.clear_in(root, list, later, true, 0)
+	_check(gone == {"files": 4, "bytes": 300, "anew": false}, "on a PC an update's leftovers go, nothing is built anew: %s" % gone)
+	var rest := files.keys().filter(func(f: String) -> bool: return not ("old" in f or "photo" in f or "stage" in f))
+	rest.sort()
+	_check(_left_in(root) == rest, "the rest is there: %s" % [_left_in(root)])
+	_check(DirAccess.dir_exists_absolute(root + "/shader_cache/SceneShaderGLES3/driver_before"), "the engine's folders too")
+
+	list.names = PackedStringArray(["another", "gpu", "names"])
+	_check(Leftovers.clear_in(root, list, later, true, 428).files == 0, "a list that does not fit this device names nothing to go")
+	_check(Leftovers.clear_in(root, {}, later, false, 0).files == 0, "without a list nothing goes at a usual start")
+	gone = Leftovers.clear_in(root, {}, later, true, 327)
+	_check(gone == {"files": 4, "bytes": 328, "anew": true}, "past the limit after an update all shaders go: %s" % gone)
+	_lay_out(root, {"vulkan/pipelines.cache": Leftovers.PROGRAMS_MOST + 1})
+	_check(Leftovers._kept(root) == "shaders 0.0 MB in 0 files, the driver's pipelines 100.0 MB", "told: " + Leftovers._kept(root))
+	_check(Leftovers.clear_in(root, {}, later, false, 0).files == 0, "the pipelines stay at a usual start")
+	gone = Leftovers.clear_in(root, {}, later, true, 0)
+	_check(gone == {"files": 1, "bytes": Leftovers.PROGRAMS_MOST + 1, "anew": true}
+		and not DirAccess.dir_exists_absolute(root + "/vulkan"), "past theirs after an update they go with their folder: %s" % gone)
+	_check(_left_in(root) == ["saves/world/world.json", "settings.cfg"], "never the player's own: %s" % [_left_in(root)])
+	Leftovers._erase(root, gone)
+
+
+## Files of so many bytes in the folder `root`.
+func _lay_out(root: String, files: Dictionary) -> void:
+	for path: String in files:
+		DirAccess.make_dir_recursive_absolute(root.path_join(path).get_base_dir())
+		var f := FileAccess.open(root.path_join(path), FileAccess.WRITE)
+		f.seek(files[path] - 1)
+		f.store_8(0)
+		f.close()
+
+
+## The files in the folder `root` and those in it, sorted.
+func _left_in(root: String, at := "") -> Array:
+	var out := Array(DirAccess.get_files_at(root.path_join(at))).map(func(f: String) -> String: return at.path_join(f))
+	for d in DirAccess.get_directories_at(root.path_join(at)):
+		out.append_array(_left_in(root, at.path_join(d)))
+	out.sort()
+	return out
 
 
 ## A start is kept once the menu shows (StartTimes.keep), so a benchmark begun from the menu, whose world comes in a
@@ -1182,6 +1245,47 @@ func _test_cell_strips() -> void:
 		_check(HotbarSlot.strip_color(k, 1.0) == c[0] and HotbarSlot.strip_color(k, 0.5) == c[1]
 			and HotbarSlot.strip_color(k, 0.0) == c[2], "kind %d runs from its full colour by the half's to the empty one" % k)
 	cell.free()
+
+
+## A tool about to break blinks once at each stroke (HotbarSlot.blink), steadily at strokes faster than a blink;
+## mended or gone from the cell, it stops at once. Which tool that is: Hud._blink_worn (save_test).
+func _test_strip_blinks() -> void:
+	var cell := HotbarSlot.new()
+	cell.fill = 0.08
+	var seen := _blinks(cell, 10.0, 0.5)
+	var red := HotbarSlot.BLINK * 16.0
+	_check(seen[0] == 20 and seen[1] >= 20 * int(red) and seen[1] <= 20 * ceili(red),
+		"a stroke every half a second for 10 s: a blink at each, red for %.1f s (%s)" % [HotbarSlot.BLINK, seen])
+	seen = _blinks(cell, 5.0, INF)
+	_check(seen == [0, 0] and not cell.is_processing(), "none once the work stops, and the cell takes no step a frame: %s" % [seen])
+	seen = _blinks(cell, 6.0, 0.125)
+	_check(seen[0] >= 14 and seen[0] <= 18, "eight strokes a second for 6 s: not one glow, up to three blinks a second: %s" % [seen])
+	seen = _blinks(cell, 5.0, INF)
+	_check(seen[0] <= 1 and not cell.is_processing(), "the last of them blinks yet, and that is all: %s" % [seen])
+	cell.blink(0.25)
+	seen = [_blinks(cell, 0.1875, INF), _blinks(cell, 1.0, INF)]
+	_check(seen[0][0] == 0 and seen[1][0] == 1, "a blow that lands in a quarter of a second blinks then: %s" % [seen])
+	for other: float in [0.5, -1.0]:
+		cell.fill = 0.08
+		seen = _blinks(cell, 0.125, 1.0)
+		_check(seen[0] == 1 and cell._lit, "red just after a stroke")
+		cell.fill = other
+		_check(not cell._lit and not cell.is_processing(), "with %.1f of a tool in the cell it stops at once" % other)
+	cell.free()
+
+
+## `cell` led for `seconds` in steps of a sixteenth of one, with a stroke of its tool at the start and every `every`
+## seconds (INF: none at all): how many times its strip turned red, and how many steps it was red.
+func _blinks(cell: HotbarSlot, seconds: float, every: float) -> Array:
+	var out := [0, 0]
+	for k in int(seconds * 16.0):
+		if every < INF and fmod(k / 16.0, every) == 0.0:
+			cell.blink()
+		var was: bool = cell._lit
+		cell._process(1.0 / 16.0)
+		out[0] += int(cell._lit and not was)
+		out[1] += int(cell._lit)
+	return out
 
 
 ## The quick buttons' choice from the bag: a tap eats the food that spoils soonest, drinks from the vessel
