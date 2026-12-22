@@ -1250,6 +1250,28 @@ func _photo_mode(main: Node) -> void:
 	_check(clock.season == season and clock.look.is_empty(), "leaving the photo mode gives the world's sky back")
 
 
+## The photo mode's buttons with a list of choices open over them: whole on every screen, at the interface's own scale where
+## it is of the usual size. The list of the screen's effects is made of the picture on the screen (none headless); it is
+## shorter than the sky's.
+func _photo_buttons(main: Node) -> void:
+	main.hud.open_photo()
+	await _frames(2)
+	await _on_screens(main, _photo_lists.bind(main.hud.photo))
+	main.hud.photo.leave()
+	await _frames(2)
+
+
+func _photo_lists(at: String, ph) -> void:
+	for list: String in ["frame", "filter", "aspect", "sky"]:
+		ph._toggle_list(list)
+		await _frames(2)
+		_check(_whole(ph._bar) and (not at.begins_with("2") or ph._bar.scale == Vector2.ONE),
+			"the photo mode's buttons and its list «%s» are whole on the screen, %s: %s at %s" % [list, at, _on_screen(ph._bar), ph._bar.scale])
+	ph._toggle_list("sky")
+	await _frames(2)
+	_check(_whole(ph._bar), "the photo mode's buttons alone are whole on the screen, %s: %s" % [at, _on_screen(ph._bar)])
+
+
 ## «Интерфейс → Окна» (queue 2м item 5) on a phone held upright: the bag's window stands at the
 ## bottom, a gap over the hotbar's tab or over the hotbar too, no taller than half the screen,
 ## the view lifting the character over a window that would cover them; landscape keeps the middle.
@@ -1818,8 +1840,55 @@ func _mode_bar(main: Node) -> void:
 ## The windows opened on it, of the layers and of a marker, are whole on the screen, and a marker being named keeps its
 ## window as the phone's keyboard comes up.
 func _whole_map(main: Node) -> void:
+	await _on_screens(main, _map_here.bind(main))
+
+
+func _map_here(at: String, main: Node) -> void:
 	var hud = main.hud
 	var map = hud.map_view
+	for code: String in ["en", "ru"]:
+		Lang.use(code)
+		await _frames(2)
+		map.open()
+		await _frames(2)
+		var title := _on_screen(map._title)
+		var ends: float = title.position.x + UiStyle.text_width(map._title.text, UiStyle.FONT_SIZE_BIG) * _on_screen(map.panel).size.x / map.panel.size.x
+		var where := _on_screen(map._where)
+		_check(where.position.x >= ends + 8.0 or where.position.y >= title.position.y + UiStyle.FONT_SIZE_BIG,
+			"the map's title is clear of the place in %s, %s: it ends at %s, the place is at %s" % [code, at, ends, where.position])
+		var buttons := _on_screen(map._buttons)
+		_check(where.end.x <= buttons.position.x and _on_screen(map._clock).end.x <= buttons.position.x,
+			"the place and the clock are clear of the map's buttons in %s, %s" % [code, at])
+		var well := _on_screen(map.well)
+		var hint := _on_screen(map._hint)
+		var inside := _on_screen(map.panel)
+		_check(hint.position.y > well.end.y and inside.encloses(hint) and inside.encloses(buttons) and _whole(map.panel),
+			"the hint is under the map, inside its window in %s, %s" % [code, at])
+		if code == "en":
+			map.close()
+	map.toggle_layers()
+	await _frames(2)
+	_check(map.layers.visible and _on_screen(map.panel).encloses(_on_screen(map.layers)),
+		"the window of what the map shows is whole on the screen, %s: %s" % [at, _on_screen(map.layers)])
+	map.toggle_layers()
+	map.tap(map.point_of(Vector2(hud.minimap.player_cell + Vector2i(6, 6))))
+	await _frames(2)
+	_check(map._popup.visible and _on_screen(map.panel).encloses(_on_screen(map._popup)),
+		"a marker's window is whole on the screen, %s: %s" % [at, _on_screen(map._popup)])
+	if main.controls.touch:
+		# The keyboard takes the screen's lower part.
+		var left := root.size.y * 0.55
+		hud.fit(Rect2(Vector2.ZERO, Vector2(root.size.x, left)), true, Vector2(root.size))
+		await _frames(2)
+		var name_at := _on_screen(map._name)
+		_check(map._popup.visible and name_at.position.y >= 0.0 and name_at.end.y <= left,
+			"it stays as the keyboard comes up, its name in sight, %s: %s" % [at, name_at])
+	map.close()
+
+
+## Calls `look` with words that name the screen, on a phone held upright, on one lying down and on a PC, at the usual size of
+## the interface and at the largest; then the screen, the size and the language are as they were.
+func _on_screens(main: Node, look: Callable) -> void:
 	var language: String = Lang.code
 	var was: Vector2i = root.size
 	var turns: bool = main.view.turning
@@ -1830,50 +1899,19 @@ func _whole_map(main: Node) -> void:
 		main.controls.set_touch(px.x != 1920)
 		for size: int in [2, 4]:
 			main.settings.set_value("ui_size", size)
-			var at := "%d on %s" % [size, px]
-			for code: String in ["en", "ru"]:
-				Lang.use(code)
-				await _frames(2)
-				map.open()
-				await _frames(2)
-				var title := _on_screen(map._title)
-				var ends: float = title.position.x + UiStyle.text_width(map._title.text, UiStyle.FONT_SIZE_BIG) * _on_screen(map.panel).size.x / map.panel.size.x
-				var where := _on_screen(map._where)
-				_check(where.position.x >= ends + 8.0 or where.position.y >= title.position.y + UiStyle.FONT_SIZE_BIG,
-					"the map's title is clear of the place in %s, %s: it ends at %s, the place is at %s" % [code, at, ends, where.position])
-				var buttons := _on_screen(map._buttons)
-				_check(where.end.x <= buttons.position.x and _on_screen(map._clock).end.x <= buttons.position.x,
-					"the place and the clock are clear of the map's buttons in %s, %s" % [code, at])
-				var well := _on_screen(map.well)
-				var hint := _on_screen(map._hint)
-				var inside := _on_screen(map.panel)
-				_check(hint.position.y > well.end.y and inside.encloses(hint) and inside.encloses(buttons)
-					and Rect2(Vector2.ZERO, px).encloses(inside), "the hint is under the map, inside its window in %s, %s" % [code, at])
-				if code == "en":
-					map.close()
-			map.toggle_layers()
 			await _frames(2)
-			_check(map.layers.visible and _on_screen(map.panel).encloses(_on_screen(map.layers)),
-				"the window of what the map shows is whole on the screen, %s: %s" % [at, _on_screen(map.layers)])
-			map.toggle_layers()
-			map.tap(map.point_of(Vector2(main.hud.minimap.player_cell + Vector2i(6, 6))))
-			await _frames(2)
-			_check(map._popup.visible and _on_screen(map.panel).encloses(_on_screen(map._popup)),
-				"a marker's window is whole on the screen, %s: %s" % [at, _on_screen(map._popup)])
-			if main.controls.touch:
-				# The keyboard takes the screen's lower part.
-				hud.fit(Rect2(Vector2.ZERO, Vector2(px.x, px.y * 0.55)), true, Vector2(px))
-				await _frames(2)
-				var name_at := _on_screen(map._name)
-				_check(map._popup.visible and name_at.position.y >= 0.0 and name_at.end.y <= px.y * 0.55,
-					"it stays as the keyboard comes up, its name in sight, %s: %s" % [at, name_at])
-			map.close()
+			await look.call("%d on %s" % [size, px])
 	Lang.use(language)
 	main.settings.set_value("ui_size", 2)
 	main.controls.set_touch(touch)
 	main.view.turning = turns
 	root.size = was
 	await _frames(3)
+
+
+## Whether nothing of control `c` is past the screen's edges.
+func _whole(c: Control) -> bool:
+	return Rect2(Vector2.ZERO, root.size).grow(0.5).encloses(_on_screen(c))
 
 
 ## Where control `c` stands on the screen, in its pixels.
@@ -5237,6 +5275,7 @@ func _run_falls() -> void:
 	for i in 3:
 		await process_frame
 	_check(main.death_screen._note.text == words, "a sack lying where they fell is told of as before")
+	await _on_screens(main, _death_panels.bind(main.death_screen))
 	# No pause menu over the screen, neither sent to the background nor asked for.
 	main.away.set_away(true)
 	main.away.set_away(false)
@@ -5250,6 +5289,16 @@ func _run_falls() -> void:
 	main.settings.revive_at_death = false
 	main.death_screen.revive(ch.respawn_points()[0][1])
 	await process_frame
+
+
+## The death screen's two panels, whole on the screen and clear of each other.
+func _death_panels(at: String, screen) -> void:
+	for code: String in ["en", "ru"]:
+		Lang.use(code)
+		screen.fill()
+		await _frames(3)
+		_check(_whole(screen.panel) and _whole(screen._stats_panel) and not _on_screen(screen.panel).intersects(_on_screen(screen._stats_panel)),
+			"the death screen's panels are whole and apart in %s, %s: %s and %s" % [code, at, _on_screen(screen.panel), _on_screen(screen._stats_panel)])
 
 
 func _run_lay_down() -> void:
@@ -5381,6 +5430,7 @@ func _run_clear_data() -> void:
 	await _works_in_the_world(main)
 	await _controls_card(main)
 	await _photo_mode(main)
+	await _photo_buttons(main)
 	await _held_props(main)
 	await _held_blueprint(main)
 	await _drawn_by_finger(main)

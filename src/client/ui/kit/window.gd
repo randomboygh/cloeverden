@@ -30,12 +30,17 @@ var backdrop := BACKDROP
 var full := false
 ## A window as large as the screen but its margins, upright too (set before `build`): the whole map.
 var fills := false
+## The shade behind the panel; null where `backdrop` is none.
+var shade: Shade
 ## The panel and the column of the window's parts in it.
 var panel: PanelContainer
 var box: VBoxContainer
 ## The scale the panel is drawn at: under 1 where the screen has less room than the window takes
 ## (`fit`). Set before `layout`, which gets the screen as much larger.
 var drawn := 1.0
+## The room another panel of the window's takes beside this one (x) or over it (y), as large as this one is drawn (set in
+## `layout`): the panel is drawn smaller for the two to fit the screen. The window puts the other in its place (`place`).
+var beside := Vector2.ZERO
 ## The panel's least size when it was last fitted: a part that asks for more or less
 ## room after it (a wrapped text measured anew at its width, a row added) fits it again.
 var _fitted := Vector2(-1, -1)
@@ -50,7 +55,7 @@ func build(heading := "", gap := 6, width := 0.0) -> VBoxContainer:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	# Over the whole window, the camera cutout too.
 	if backdrop.a > 0.0:
-		var shade := Shade.new(backdrop)
+		shade = Shade.new(backdrop)
 		# Over a blurred and darkened world (a system window behind) it fades away.
 		shade.over_blur = BACKDROP_OVER_BLUR
 		add_child(shade)
@@ -153,7 +158,7 @@ func place(screen: Vector2, s: Vector2) -> Vector2:
 
 ## The scale the panel as it stands fits a room `wide` × `tall` UI pixels large at (Kit.shrink).
 func _shrunk(wide: float, tall: float, up: float) -> float:
-	return minf(Kit.shrink(panel.size.x + 2 * MARGIN, wide, up), Kit.shrink(panel.size.y + 2 * MARGIN, tall, up))
+	return minf(Kit.shrink(panel.size.x + beside.x + 2 * MARGIN, wide, up), Kit.shrink(panel.size.y + beside.y + 2 * MARGIN, tall, up))
 
 
 ## Lays out the containers from `c` down at once, as the engine does by the end of the frame: every wrapped text

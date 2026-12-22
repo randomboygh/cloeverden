@@ -355,8 +355,10 @@ pixels: polaroid with the season and day in its wide strip, film along the long 
 joined tabs (`TabRow`, a button tall, the choices shared evenly between the fewest rows, the chosen lit); the rest as
 strips of small pictures as big as the buttons (`photo_strip.gd`, `PhotoStrip`: dragged, flicked, wheeled, a tap picks),
 each under a section strip (`Kit.section`: icon and «title: the chosen one», `[photo_pick]`; the pictures carry no names,
-as icon tabs). The button of the open list is lit amber. The layer stands beside the HUD, not in it, so it sets the UI
-theme itself (`UiStyle.theme`: the pixel font, the kit's buttons; without it the engine's own font showed). Filters (`FILTERS`: 22 looks of the phones' photo apps — Instagram's set as CSSgram writes it,
+as icon tabs). The button of the open list is lit amber. The buttons stand in a `KitScreen` beside the hidden HUD (its place,
+scale and theme), whole on every screen: on a phone's side the open list has smaller pictures (`LOW_SIDE`), and where a large
+interface leaves less room than the buttons take, all of them are drawn smaller (`Kit.fit_panel`). Filters (`FILTERS`: 22
+looks of the phones' photo apps — Instagram's set as CSSgram writes it,
 Telegram's, HyperOS gallery's — made of `photo_look.gdshaderinc`'s `photo_*`: a colour matrix (sepia, hue), saturation,
 contrast, gamma, shadow and light tints, gain, matte, vignette; no LUT texture, the web's texture limit): each picture is
 the middle of the live world image through `photo_thumb.gdshader` (one tiny draw each). The sky (`_fill_sky`, five

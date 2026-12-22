@@ -50,8 +50,10 @@ func _build_ui() -> void:
 	over.layer = layer.layer
 	over.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(over)
+	var beside := KitScreen.new(hud)
+	over.add_child(beside)
 	death_screen = DeathScreen.new(self)
-	over.add_child(death_screen)
+	beside.add_child(death_screen)
 	draw_census = DrawCensus.new(self)
 	add_child(draw_census)
 	benchmark = Benchmark.new(self)
