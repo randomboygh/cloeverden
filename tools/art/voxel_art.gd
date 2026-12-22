@@ -3551,7 +3551,7 @@ static func _oil_lamp(c: Color, fill: int) -> VoxelModel:
 					col = fat if fill > 0 else hollow
 				m.set_voxel(Vector3i(x, y, z), col)
 	if fill == 2:
-		m.set_voxel(Vector3i(0, 6, 0), Color(1.0, 0.75, 0.3))
+		m.set_voxel(Vector3i(0, 6, 0), Color(1.0, 0.75, 0.3), false, true)
 	elif fill == 1:
 		m.set_voxel(Vector3i(0, 6, 0), Color(0.16, 0.13, 0.12))
 	return m
@@ -3627,24 +3627,33 @@ static func _firefly_jar() -> VoxelModel:
 	return m
 
 
-## A lantern: a copper frame round green glass, a glow inside, a ring on top; `empty` (burned
-## out): sooty glass round a black wick.
+## The fire behind a burning lantern's glass, from its foot up (_lantern): the colours of the icon's.
+const LANTERN_FIRE := [Color(0.95, 0.46, 0.1), Color(1.0, 0.72, 0.22), Color(1.0, 0.95, 0.68), Color(1.0, 0.72, 0.22), Color(0.95, 0.5, 0.14)]
+## Its frame's posts beside the glass, lit by the fire: they shine too, a dull copper.
+const LANTERN_POST := Color(0.5, 0.24, 0.1)
+
+
+## A lantern: a copper frame round glass with a fire behind it (`glow_inside`), a ring on top. The glass shines by
+## itself (VoxelModel.glowing: a light set down does not light its own model, and plain green glass read as put out),
+## the frame's posts beside it dimly; `empty` (burned out): sooty glass round a black wick.
 static func _lantern(empty := false) -> VoxelModel:
 	var m := VoxelModel.new()
 	var frame := COPPER
-	var glass := Color(0.4, 0.4, 0.42) if empty else Color(0.6, 0.82, 0.72)
-	var glow := Color(0.16, 0.13, 0.12) if empty else Color(1.0, 0.75, 0.3)
 	for y in range(0, 7):
 		for z in range(-1, 2):
 			for x in range(-1, 2):
 				var rim := y == 0 or y == 6
 				var corner := absi(x) == 1 and absi(z) == 1
-				if rim or corner:
+				if corner and not rim and not empty:
+					m.set_voxel(Vector3i(x, y, z), LANTERN_POST, false, true)
+				elif rim or corner:
 					m.set_voxel(Vector3i(x, y, z), frame * (0.85 if y == 0 else 1.0))
+				elif not empty:
+					m.set_voxel(Vector3i(x, y, z), LANTERN_FIRE[y - 1], false, true)
 				elif x == 0 and z == 0 and y >= 2 and y <= 4:
-					m.set_voxel(Vector3i(x, y, z), glow)
+					m.set_voxel(Vector3i(x, y, z), Color(0.16, 0.13, 0.12))
 				else:
-					m.set_voxel(Vector3i(x, y, z), glass)
+					m.set_voxel(Vector3i(x, y, z), Color(0.4, 0.4, 0.42))
 	m.set_voxel(Vector3i(0, 7, 0), frame)
 	m.set_voxel(Vector3i(0, 8, -1), frame)
 	m.set_voxel(Vector3i(0, 8, 1), frame)

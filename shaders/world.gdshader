@@ -18,7 +18,8 @@
 //          edge along the diagonal of corner k (bits 16..32: NW, NE, SE, SW), the face
 //          lying on the corner's side of it if bit 64, with the edge code in bits
 //          128..256, drawn straight whatever the material's corner shape if bit 512; on a voxel
-//          (material 63) bit 16 is a voxel that shines by itself (VoxelModel.glowing: a forge's coals, glowing mushrooms)
+//          (material 63) bit 16 is a voxel that shines by itself (VoxelModel.glowing: a forge's coals, glowing mushrooms),
+//          bit 64 one of a thing in a room, bit 256 one of a light set down or hung (ROOM_VOXEL, LIGHT_VOXEL)
 //   UV2.y = top materials of the 4 neighbours N, S, W, E, 6 bits each (63 = none), for
 //          material transitions on top faces; on a wall the materials of the cells
 //          beside it on its plane, above, below, W and E (see ChunkMesher._side_tiles)
@@ -88,6 +89,12 @@ const int NONE = -1;
 // A voxel's face its own model keeps from the sun or the moon (flag bit 128 on material 63, MeshFaces.SHADED_VOXEL,
 // HullShade: a boat's seats and sides over its floor): light() takes it as in the sun's shadow.
 const int SHADED_VOXEL = 128;
+// A voxel of a thing in a room, on its floor or its wall, no part of the building (flag bit 64 on material 63,
+// MeshFaces.ROOM_VOXEL): the view in layers leaves it whole behind the player (layer_keeps).
+const int ROOM_VOXEL = 64;
+// A voxel of a light set down or hung (flag bit 256 on material 63, MeshFaces.LIGHT_VOXEL): the view in layers draws
+// the whole light or none of it (layer_keeps, asked once for the light in vertex()).
+const int LIGHT_VOXEL = 256;
 // The build mode's shade of the blocks (x) and the things (y) the hand leaves alone
 // (BuildMode._show_dim), 1 for none.
 global uniform vec2 build_dim;
@@ -467,6 +474,15 @@ void vertex() {
 		float s = heat_sway(VERTEX, foot, VERTEX.y - foot.y, game_time) / TEXELS;
 		VERTEX.xz += vec2(-view_up.y, view_up.x) * s;
 	}
+	// A light the view in layers does not keep (layer_keeps, by the cell it is in) loses its flag and is thinned out as
+	// the building is; one that keeps it is drawn whole.
+	if (layer_view.x > 0.5) {
+		int word = int(round(UV2.x));
+		if (word % 64 == NO_MATERIAL && ((word / 16384) & LIGHT_VOXEL) != 0
+				&& !layer_keeps(MODEL_MATRIX[3].xyz + vec3(0.0, 0.5 * CELL, 0.0), true)) {
+			packed.x -= float(16384 * LIGHT_VOXEL);
+		}
+	}
 	VERTEX = shear(VERTEX);
 	light_xz = VERTEX.xz;
 }
@@ -683,14 +699,28 @@ float sparkle(vec3 pos, vec3 n, float time) {
 
 
 void fragment() {
+	// Whole already, up to 2^24 (flag 512 is over 2^23, where adding a half rounds an odd
+	// word up to the next even one, the next material: see packed.y below).
+	int a = int(round(packed.x));
+	int code = a % 64;
+	int flag = a / 16384;
+	int tile = code == NO_MATERIAL ? NONE
+		: code * 3 + ((flag & 1) != 0 ? 1 : (world_normal.y < -0.5 ? 2 : 0));
 	// Cut levels still cast their shadows, so caves and rooms stay in the dark.
 	// A face counts as the cell it closes (see layer_alpha): a hair inside it.
-	vec3 own = layer_view.x > 0.5 ? world_pos - world_normal * 0.01 : world_pos;
-	bool cut = cut_hides(own, floor(grid_plane(world_pos) * TEXELS));
-	// Where the layers leave out a face with rock behind it, the rock's section shows.
+	bool layers = layer_view.x > 0.5;
+	vec3 own = layers ? world_pos - world_normal * 0.01 : world_pos;
+	bool cut = !IN_SHADOW_PASS && cut_hides(own, floor(grid_plane(world_pos) * TEXELS));
+	// What stands or hangs in the player's room is no part of what the layers open (layer_keeps); a light was asked
+	// for as a whole in vertex().
+	if (cut && layers && tile == NONE && (flag & (ROOM_VOXEL | LIGHT_VOXEL)) != 0) {
+		cut = (flag & LIGHT_VOXEL) == 0 && !layer_keeps(own, false);
+	}
+	// Where the layers leave out a face with rock behind it, the rock's section shows: the rock's own faces alone, a
+	// thing stands in an open cell (its texels left out were painted black over the wall kept behind it).
 	bool fill = false;
-	if (!IN_SHADOW_PASS && cut) {
-		fill = layer_view.x > 0.5 && layer_fills(own, floor(grid_plane(world_pos) * TEXELS));
+	if (cut) {
+		fill = layers && tile != NONE && layer_fills(own, floor(grid_plane(world_pos) * TEXELS));
 		if (!fill) {
 			discard;
 		}
@@ -702,13 +732,6 @@ void fragment() {
 			discard;
 		}
 	}
-	// Whole already, up to 2^24 (flag 512 is over 2^23, where adding a half rounds an odd
-	// word up to the next even one, the next material: see packed.y below).
-	int a = int(round(packed.x));
-	int code = a % 64;
-	int flag = a / 16384;
-	int tile = code == NO_MATERIAL ? NONE
-		: code * 3 + ((flag & 1) != 0 ? 1 : (world_normal.y < -0.5 ? 2 : 0));
 	// Glass (a voxel with flag 32, VoxelModel.glass: a greenhouse's panes) keeps only GLASS_SHOWN
 	// of its texels, in a fixed pattern of the picture's pixels, so every pane before and behind
 	// leaves out the same ones and what it covers shows through; the sun's light passes.
