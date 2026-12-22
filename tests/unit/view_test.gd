@@ -1026,13 +1026,15 @@ func _test_ever_light() -> void:
 func _test_season_flowers() -> void:
 	var img: Image = PixelTextures.build_plants().get_image()
 	var first: int = PixelTextures.PLANTS + Plants.custom_frames()
-	_check(img.get_width() == PixelTextures.PLANT_W * (first + PixelTextures.SEASON_FLOWERS), "the plant texture has room for the season's flowers")
+	_check(img.get_width() <= 2048 and img.get_height() <= 2048 and Rect2i(Vector2i.ZERO, img.get_size()).encloses(
+		Rect2i(PixelTextures.plant_at(first + PixelTextures.SEASON_FLOWERS - 1), Vector2i(PixelTextures.PLANT_W, PixelTextures.PLANT_H + 1))),
+		"the plant texture has room for the season's flowers and is no wider than any GPU takes (%s)" % img.get_size())
 	var drawn := 0
 	for k in PixelTextures.SEASON_FLOWERS:
 		var px := 0
 		for y in PixelTextures.PLANT_H:
 			for x in PixelTextures.PLANT_W:
-				if img.get_pixel((first + k) * PixelTextures.PLANT_W + x, y).a > 0.5:
+				if img.get_pixelv(PixelTextures.plant_at(first + k) + Vector2i(x, y)).a > 0.5:
 					px += 1
 		if px >= 6:
 			drawn += 1

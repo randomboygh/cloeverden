@@ -171,6 +171,7 @@ func run() -> void:
 	_test_edit_of_streamed()
 	_test_edit_beside_streamed()
 	_test_keep_job()
+	_test_grow_again()
 	_test_unload_during_job()
 	_test_drifts_later()
 	_test_pick_order()
@@ -468,6 +469,46 @@ func _test_keep_job() -> void:
 		"it is taken up again after the edit")
 	_check(streamer.job != null and streamer.job.keep and not streamer.has_target, "still to keep its jobs")
 	_check(_steps_until(_all_built, CHUNK_STEPS * 4, 0) and streamer.kept.has(near), "and its jobs are kept")
+
+
+## A rare phenomenon began (the steppe in bloom): the chunks with its biome get their plants built again, their ground
+## left as it is, a chunk at a time after everything else to build; an edit meanwhile goes first; when it ends the
+## plants are as they were.
+func _test_grow_again() -> void:
+	var s = streamer
+	var key := made[4]
+	var other := made[0]
+	var steppe := Biomes.index("biomes:steppe")
+	var c: WorldData.Chunk = gen.world.chunks[key]
+	var was := c.biome.duplicate()
+	c.biome.fill(steppe)
+	_check(_steps_until(func() -> bool: return _all_built() and s.pending_chunks.is_empty(), CHUNK_STEPS * 4, 0), "all is built before")
+	s.regrow[key] = true
+	_check(_steps_until(func() -> bool: return s.regrow.is_empty() and s.job == null, CHUNK_STEPS * 2, 0), "a chunk's plants are built again")
+	var grass: int = s.PARTS.find("grass")
+	var plain: int = s.chunk_nodes[key][grass].multimesh.instance_count
+	var ground: Mesh = s.chunk_nodes[key][0].mesh
+	var beside: MultiMesh = s.chunk_nodes[other][grass].multimesh
+	gen.world.phenomena = PackedInt32Array([0])
+	s.grow_again({steppe: true})
+	_check(s.regrow.keys() == [key] and s.left_to_build() >= 1, "only the chunk with the steppe is to grow again: %s" % [s.regrow.keys()])
+	_check(_steps_until(func() -> bool: return s.job != null and s.job.again, 50) and s.job.key == key and not s.has_target,
+		"its plants are built with nothing else to do")
+	_step()
+	s.on_cell_changed(Vector3i(other.x * WorldData.CHUNK + 8, game.player.at_level, other.y * WorldData.CHUNK + 8))
+	_step()
+	_check(s.stashed != null and s.stashed.again and s.job != null and s.job.edit, "an edit sets it aside")
+	_check(_steps_until(func() -> bool: return s.regrow.is_empty() and s.job == null and s.stashed == null, CHUNK_STEPS * 4, 0), "and it is built after")
+	var bloom: int = s.chunk_nodes[key][grass].multimesh.instance_count
+	_check(bloom > plain and s.chunk_nodes[key][0].mesh == ground, "the steppe is thick with flowers on the same ground: %d cards, %d before" % [bloom, plain])
+	_check(s.chunk_nodes[other][grass].multimesh != null and beside != null, "the chunk beside keeps its plants")
+	gen.world.phenomena = PackedInt32Array()
+	s.grow_again({steppe: true})
+	_check(_steps_until(func() -> bool: return s.regrow.is_empty() and s.job == null, CHUNK_STEPS * 2, 0)
+		and s.chunk_nodes[key][grass].multimesh.instance_count == plain, "after it the plants are as they were")
+	c.biome = was
+	s.grow_again({was[0]: true})
+	_check(_steps_until(func() -> bool: return s.regrow.is_empty() and s.job == null, CHUNK_STEPS * 20, 0), "and the land is itself again")
 
 
 ## A chunk the server forgets while it is built: its job goes, it is not built again
