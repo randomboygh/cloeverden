@@ -4,11 +4,14 @@ extends "res://src/client/ui/kit/window.gd"
 ## it is made in, plan/mvp.md stage 3) and «Мир», the world to make. The seed (typed in or rolled with the dice),
 ## a kind of world that sets the rest at once, and the settings of WorldGen one by one
 ## as rows "name ‹ value ›" like the settings window, with a map of the land round the
-## middle of the world drawn a few rows a frame as the choice changes, the start a dot on
-## it once found. The map is in a frame as large as the character's on «Персонаж»
+## start (the middle of the world till it is found) drawn a few rows a frame as the choice
+## changes, the start a dot on it, and under it what lies near the start (StartLine).
+## The map is in a frame as large as the character's on «Персонаж»
 ## (FigureStage), with four arrows at its sides that move it 2/3 of its size that way:
-## the part still in sight is moved, only the new strip is drawn. The map stays put whatever the mods: the land of a seed is the same
-## with any biomes, only where the start is (in a biome a player may start in) moves. The mods of the new world
+## the part still in sight is moved, only the new strip is drawn. The row «Старт» opens a page of
+## the biomes a world may start in, with their pictures (StartPage): the one picked is shown by
+## the map and the line at once, a note says when it has no place fit for a start (the world
+## starts on a meadow then). The mods of the new world
 ## are a page of their own, opened from the row «Моды», with a page per mod of several
 ## bundles, each left with "Назад" (or Escape). "Создать мир" (or Enter) keeps the choice in Settings and starts the world,
 ## "Назад" (or Escape) leaves it.

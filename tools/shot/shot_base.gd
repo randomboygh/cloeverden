@@ -83,7 +83,8 @@ func _ago(seconds: int) -> String:
 func _fake_saves() -> void:
 	main.WorldStore.root = "user://shot_saves"
 	var worlds := [[main.world_seed, main.world_options, 12, _ago(40 * 60)],
-		[48151623, {"size": 0, "water": 2, "mountains": 1, "rivers": 0, "biomes": 1}, 3, _ago(27 * 3600)],
+		[48151623, {"size": 0, "water": 2, "mountains": 1, "rivers": 0, "biomes": 1,
+			"start": preload("res://src/shared/content/biomes.gd").number_of("biomes:birch_grove")}, 3, _ago(27 * 3600)],
 		[777, {"size": 1, "water": 1, "mountains": 2, "rivers": 1, "biomes": 1}, 41, _ago(9 * 86400),
 			{"format": main.WorldStore.FORMAT, "position": [212.0, 20.0, -96.0],
 			"character": {"looks": {"build": "normal", "figure": "straight", "hair": "ponytail", "hair_colour": 4, "skin": 1,

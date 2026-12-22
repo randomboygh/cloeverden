@@ -76,13 +76,15 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   their place (user 2026-12-15: every window, as the knowledge book did). `keep(key, lists)` when leaving a page,
   `restore(key, lists)` on return (once; nothing kept, nothing moves), `forget()` when the window closes; the static
   `put(list, y)` scrolls a list to `y` now and over the next frames, while its rows made anew are laid out (a
-  shorter list for a frame would pull it up). The settings' pages under their own (`SUB_PAGES`, «Назад»), the
+  shorter list for a frame would pull it up); `see(list, row)` scrolls it so that a row is in sight, the same way.
+  The settings' pages under their own (`SUB_PAGES`, «Назад»), the
   editor's list of records under a record, the book's screens before «Назад», «New world»'s mods page made anew.
   A window that only hides while another stands over it (the settings under «Витрина интерфейса», the editor under
   the voxel editor) keeps its scroll by itself; a window opened anew starts from its top.
 - `choice_rows.gd` — rows «name ‹ value ›»: values, reading and writing, in a circle or to the edges (`stop`),
   straight to the edges (`direct`), skipping a value, «none» (`other`), inactive (`works`), an «open» button;
-  focus by keys: up and down pick a row, left and right turn the values. A row whose values are only «off | on»
+  focus by keys: up and down pick a row, left and right turn the values (`way(event)` — which way a key points,
+  for a page of its own, `StartPage`). A row whose values are only «off | on»
   (or «hidden | shown», `SWITCHES`) is a switch in place of the arrows and the value (a tap on it or on its name turns it, left turns it off, right
   on; `"switch": false` keeps the arrows): every on/off setting is a switch. The value between the arrows
   stands on a light shade (`VALUE_SHADE`, user 2026-12-15). A row that stops at its ends

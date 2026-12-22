@@ -52,6 +52,7 @@ const BENCH_LAND := "res://src/shared/world/bench_land.gd"
 const Mods := preload("res://src/shared/content/mods.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
+const Biomes := preload("res://src/shared/content/biomes.gd")
 
 ## Frames a second: the tick's steps, and the time the world is made in (Runner).
 const FPS := 60
@@ -434,6 +435,9 @@ func _open_world() -> bool:
 	var gen = maker.new(seed_value, 48, settings) if maker != WorldGen else WorldGen.new(seed_value, 48, settings, false)
 	if maker == WorldGen and not gen.take_start(meta):
 		gen.seek_spawn(-1)
+		if gen.start_missed:
+			var chosen: String = Biomes.of(Biomes.start_of(gen.settings.start)).get("id", str(gen.settings.start))
+			say("no place for a start in the biome %s: the world starts on a meadow" % chosen)
 	gen.saved = store
 	gen.number_by(Numbering.of_world(meta if had_save else {}))
 	var clock := Clock.new()
