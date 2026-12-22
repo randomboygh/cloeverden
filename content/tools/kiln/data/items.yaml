@@ -17,6 +17,10 @@
   # anything fired in it (fire, fuel_max, fuel_start 0); a hearth of its own (model), so its fire
   # burns nobody and once put out it is taken up whole.
   fire: true
+  # Worked at standing by it, or left a batch: what is loaded into its 6 slots is fired by itself while it
+  # burns, for 6 times the recipe's time of game time (Workshop.leave).
+  storage: 6
+  batch: 6
   scares: 3.0
   fuel_max: 3600
   fuel_start: 0

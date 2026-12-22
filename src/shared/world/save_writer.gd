@@ -74,8 +74,13 @@ func cave(key: Vector3i, data: PackedByteArray) -> void:
 
 
 ## The JSON file `name` (a player's record, the summary), as text now.
-func json(name: String, d: Dictionary, pretty := false) -> void:
-	_ops.append([TEXT, dir + "/" + name, JSON.stringify(d, "\t" if pretty else "")])
+func json(name: String, d: Dictionary) -> void:
+	text(name, JSON.stringify(d))
+
+
+## The file `name` of the text `made`.
+func text(name: String, made: String) -> void:
+	_ops.append([TEXT, dir + "/" + name, made])
 
 
 ## world.json from its parts' texts (WorldText.texts_of), joined by the task, and the summary of `meta` after it.

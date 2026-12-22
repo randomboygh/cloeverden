@@ -255,7 +255,7 @@ static func _station_at(workshop, placed) -> Vector3:
 	var best := Vector3.INF
 	for e: Dictionary in placed.near(Vector2i(floori(c.x - cells) - 1, floori(c.z - cells) - 1),
 			Vector2i(floori(c.x + cells), floori(c.z + cells))):
-		if e.items != null or not e.lit:
+		if not e.lit or e.items != null and Items.batch(e.item) <= 0.0:
 			continue
 		if e.item != station and not station in Items.get_item(e.item).get("serves", []):
 			continue
