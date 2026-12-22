@@ -682,11 +682,17 @@ func named(item: String, cell: Vector3i) -> Dictionary:
 	return {}
 
 
-## The stations (things that store nothing but a station that works by itself, Items.alone, or
-## a store a recipe lays things into, Crafting.put_store; a fire while it burns) within `reach` world
-## units of world point `p`, and those they serve: item id -> true. With `who`, only
-## those it may use: a station in a claim serves those with the right to its chests
-## (Territory "chests"; the owner's pick, 2026-12-03 audit GAME-114).
+## Whether thing `e` set down is worked at as a station where it stands: it stores nothing, or only what is
+## left there to be made by itself (Items.batch), or what a recipe lays into it (Crafting.put_store); a
+## fire only while it burns.
+static func works_at(e: Dictionary) -> bool:
+	return e.lit and (e.items == null or Items.batch(e.item) > 0.0 or Crafting.put_store(e.item))
+
+
+## The stations (works_at) within `reach` world units of world point `p`, and those they
+## serve: item id -> true. With `who`, only those it may use: a station in a claim serves
+## those with the right to its chests (Territory "chests"; the owner's pick, 2026-12-03
+## audit GAME-114).
 func stations_near(p: Vector3, reach: float, who = null) -> Dictionary:
 	var out := {}
 	var c := p / CELL
@@ -694,36 +700,31 @@ func stations_near(p: Vector3, reach: float, who = null) -> Dictionary:
 	var lo := Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1)
 	var hi := Vector2i(floori(c.x + r), floori(c.z + r))
 	for e: Dictionary in near(lo, hi):
-		if (e.items == null or Items.alone(e.item) > 0.0 or Crafting.put_store(e.item)) and e.lit and center(e).distance_to(p) <= reach \
-				and (who == null or lets(who, e, "chests", true)):
+		if works_at(e) and center(e).distance_to(p) <= reach and (who == null or lets(who, e, "chests", true)):
 			out[e.item] = true
 			for s: String in Items.get_item(e.item).serves:
 				out[s] = true
 	return out
 
 
-## The station that works by itself (Items.alone), or the store a recipe lays things into
-## (Crafting.put_store), within `reach` world units of world point `p` that `who` may use,
-## working what station `id` works (`id` or one serving it), with the most free slots,
-## nearest first among those; {} for none.
+## The stations work is left at to go on by itself (Items.batch) and the stores a recipe lays things into
+## (Crafting.put_store) within `reach` world units of world point `p` that `who` may use, working what
+## station `id` works (`id` or one serving it), nearest first; a fire cold or burning.
+func left_at(p: Vector3, reach: float, id: String, who = null) -> Array:
+	return stores_near(p, reach, who).filter(func(e: Dictionary) -> bool:
+		return (Items.batch(e.item) > 0.0 or Crafting.put_store(e.item)) and (e.item == id or id in Items.get_item(e.item).serves))
+
+
+## The one of them (left_at) that work is left at now: at work (a fire burning), with the most free
+## slots, nearest first among those; {} for none.
 func alone_station(p: Vector3, reach: float, id: String, who = null) -> Dictionary:
-	var c := p / CELL
-	var r := reach / CELL
 	var best := {}
 	var best_free := -1
-	var best_d := INF
-	for e: Dictionary in near(Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1), Vector2i(floori(c.x + r), floori(c.z + r))):
-		if e.items == null or Items.alone(e.item) <= 0.0 and not Crafting.put_store(e.item) or not e.lit \
-				or not (e.item == id or id in Items.get_item(e.item).serves):
-			continue
-		var d := center(e).distance_to(p)
-		if d > reach or who != null and not lets(who, e, "chests", true):
-			continue
-		var free: int = e.items.slots.count(null)
-		if free > best_free or free == best_free and d < best_d:
+	for e: Dictionary in left_at(p, reach, id, who):
+		var free: int = e.items.slots.count(null) if e.lit else -1
+		if free > best_free:
 			best = e
 			best_free = free
-			best_d = d
 	return best
 
 
@@ -751,15 +752,20 @@ func blow_pace(p: Vector3, reach: float, id: String, who = null) -> float:
 	var r := reach / CELL
 	var best := 1.0
 	for e: Dictionary in near(Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1), Vector2i(floori(c.x + r), floori(c.z + r))):
-		if e.items != null or not e.lit or not (e.item == id or id in Items.get_item(e.item).serves) \
+		if not works_at(e) or not (e.item == id or id in Items.get_item(e.item).serves) \
 				or center(e).distance_to(p) > reach:
 			continue
 		if who != null and not lets(who, e, "chests", true):
 			continue
-		var b := blower_of(e)
-		if not b.is_empty():
-			best = maxf(best, float(b.blow_pace))
+		best = maxf(best, blown(e))
 	return best
+
+
+## How many times faster what is made at placed thing `e` goes for the bellows blowing into it
+## (blower_of); 1 for none.
+func blown(e: Dictionary) -> float:
+	var b := blower_of(e)
+	return 1.0 if b.is_empty() else float(b.blow_pace)
 
 
 ## The things that store (chests, baskets) within `reach` world units of world point `p`,

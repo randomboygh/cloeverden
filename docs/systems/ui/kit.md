@@ -153,11 +153,11 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   «What's new», `host/settings/<row's key>` for a row of the server's window (`HostScreen._paint_news`; the row has it
   as the meta `news_id`), `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
   of the main menu, `MenuPages._paint_news`), `person/<what>` for a button of a tapped player's card (`PersonCard`),
-  `book/<tab>` for a tab of the knowledge book and `book/<tab>/<what>` for a part of its list
-  (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
-  `settings|book`, and `host` while a server made here runs). A mark shows while it is not seen, at most `AGE_DAYS`
-  (14) after its date, and only to a device that ran a build from before it (`Updates.before`; a fresh install starts
-  with nothing marked). A row is seen when its tab is shown (its light stays while the tab stays open). Kept in
-  `user://news.cfg`.
+  `craft/<what>` for one of the craft tab (`CraftPanel`), `book/<tab>` for a tab of the knowledge book and
+  `book/<tab>/<what>` for a part of its list (`KnowledgeBook._paint_news`). A way to several parts names their paths
+  with `|` between (the menu button: `settings|book`, and `host` while a server made here runs). A mark shows while it
+  is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that ran a build from before it
+  (`Updates.before`; a fresh install starts with nothing marked). A row is seen when its tab is shown (its light stays
+  while the tab stays open). Kept in `user://news.cfg`.
 - The setting «What's new marks» (`news_marks`): «all» (default), «unread» (only the red dots), «off» (no dots).
   Shots: `ui-news-pause`, `ui-news-interface`, `ui-news-kinds` (shot keys `news_all`, `news_table`).
