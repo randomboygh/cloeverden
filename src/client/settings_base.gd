@@ -255,6 +255,9 @@ const DEFAULTS := {
 	# The ids of the player's favourite things («Избранное», marked in the bag's item menu): a heart on their
 	# slots, their stacks first when the bag is sorted. One list for every world; never changed in place.
 	"favourites": [],
+	# What the bag window's lock keeps in the bag (InventoryWindow.LOCKS, the user's pick 2026-12-22): nothing, the
+	# first row, the favourites, or both.
+	"bag_lock": 3,
 	# The craft tab queues the parts a thing lacks before it, made from what is there
 	# (Workshop.parts_plan; decision 217, the user's pick 2026-12-19: off by default).
 	"craft_parts": false,
@@ -371,7 +374,7 @@ static func _index_limits() -> Dictionary:
 	var volumes := Sound.STEPS + 1
 	return {"time_speed": TIME_SPEEDS.size(), "season_days": SEASON_DAYS.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(), "vsync": VSYNC_MODES.size(),
 		"ui_size": Hud.UI_SIZES.size(), "control_size": Hud.CONTROL_SIZES.size(), "minimap_size": Minimap.SIDES.size(), "camera_cross": 2, "window_mode": 3,
-		"music_often": Music.GAPS.size(), "pickup": WorldActions.PICKUP_NONE + 1, "vibration": 4, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
+		"music_often": Music.GAPS.size(), "pickup": WorldActions.PICKUP_NONE + 1, "bag_lock": 4, "vibration": 4, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
 		"soft_glow": Crt.SOFT_GLOWS.size(),
 		"palette": Crt.PALETTES.size(), "retro_pixel": Crt.PIXELS.size(),
 		"layer_front_from": CaveLayers.FIRSTS.size(), "layer_front_stretch": CaveLayers.STRETCHES.size(),

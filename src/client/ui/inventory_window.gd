@@ -123,6 +123,17 @@ const USES := {
 	"hang_note": ["act_place", "[hang_the_note]"],
 	"cast": ["act_cast", "[throw_into_the_sea]"],
 }
+## What the lock keeps in the bag (the setting `bag_lock`), as bits: the hotbar row, the favourites.
+const LOCK_ROW := 1
+const LOCK_LIKED := 2
+## The lock by what it keeps, in the order taps go round (the user's pick 2026-12-22): its picture and tip, the tips of
+## «всё в сундук» and of «Разложить по сундукам».
+const LOCKS := [
+	["lock_off", "[lock_off_everything_goes]", "[move_everything_to_the_chest]", "[spread_everything]"],
+	["lock_row", "[lock_on_the_first_row]", "[move_all_but_the_first_row]", "[spread_all_but_the_first_row]"],
+	["lock_liked", "[lock_on_the_favourites]", "[move_all_but_the_favourites]", "[spread_all_but_the_favourites]"],
+	["lock_both", "[lock_on_the_first_row_and]", "[move_all_but_the_first_row_and]", "[spread_all_but_the_first_row_and]"],
+]
 
 var game
 ## The side of a slot now (see fit).
@@ -176,9 +187,10 @@ var chest_grids := []
 ## Sorting by hand: a tap on a second slot moves the chosen stack there.
 var manual := false
 var _manual_button: Button
-## The lock of the hotbar row: on, «всё в сундук» leaves the first row in the bag.
-var _lock := true
+## The lock: a tap takes it on round LOCKS.
 var _lock_button: Button
+## «По виду | по весу», in the order of Inventory.SORTS.
+var _sort_by: HBoxContainer
 ## «забрать всё из сундука», shown when the chest holds something.
 var _all_out: Button
 ## «Разложить по сундукам», joined to the sorting; shown with an ordinary chest near (_show_spread).
@@ -473,11 +485,8 @@ func _build_name_row(info: VBoxContainer) -> void:
 	sorts.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	name_row.add_child(sorts)
 	_sorts = sorts
-	# The lock: on, «всё в сундук» leaves the hotbar row in the bag; off, everything
-	# that fits goes.
-	_lock_button = TabRow.icon_button(UiStyle.icon("lock"), "", func() -> void:
-		_lock = not _lock
-		refresh())
+	# The lock on what stays in the bag (LOCKS).
+	_lock_button = TabRow.icon_button(null, "", turn_lock)
 	sorts.add_child(_lock_button)
 	_manual_button = TabRow.icon_button(UiStyle.icon("swap"), "[move_by_taps_pick_an]", func() -> void:
 		# The chosen slot stays chosen: the next tap may move it.
@@ -488,14 +497,14 @@ func _build_name_row(info: VBoxContainer) -> void:
 	var by := []
 	for k in Inventory.SORTS:
 		var icon: Texture2D = ItemIcons.picture("weight") if k == "weight" else UiStyle.icon("sort_" + k)
-		by.append([icon, Lang.f("[sort_except_the_first_row]", [Inventory.SORTS[k]]), sort.bind(k)])
+		by.append([icon, "", sort.bind(k)])
 	# The third shows only with an ordinary chest near (_show_spread).
 	by.append([UiStyle.icon("spread"), "", spread_out])
-	var sort_by := TabRow.split(by)
-	sorts.add_child(sort_by)
-	_spread = sort_by.get_child(-1)
+	_sort_by = TabRow.split(by)
+	sorts.add_child(_sort_by)
+	_spread = _sort_by.get_child(-1)
 	# As tall as the stack's picture by the name, so the row keeps its height.
-	for b in [_lock_button, _manual_button] + sort_by.get_children():
+	for b in [_lock_button, _manual_button] + _sort_by.get_children():
 		b.custom_minimum_size = Vector2(30, 24)
 
 
@@ -1324,21 +1333,51 @@ func _move_chosen() -> void:
 		refresh())
 
 
-## The first slot sorting, «всё в сундук» and «Разложить по сундукам» take: past the hotbar row while the lock is on.
+## What the lock keeps in the bag, an index of LOCKS.
+func _lock() -> int:
+	return game.settings.bag_lock()
+
+
+## The lock's button: on to the next of LOCKS.
+func turn_lock() -> void:
+	game.settings.set_bag_lock((_lock() + 1) % LOCKS.size())
+	refresh()
+
+
+## The lock's picture and tip, and the tips of the sorting, which it keeps from the first row.
+func _show_lock() -> void:
+	TabRow.light(_lock_button, _lock() > 0)
+	_lock_button.icon = UiStyle.centred(UiStyle.icon(LOCKS[_lock()][0]))
+	_lock_button.tooltip_text = LOCKS[_lock()][1]
+	var ways: Array = Inventory.SORTS.values()
+	for i in ways.size():
+		_sort_by.get_child(i).tooltip_text = Lang.f("[sort_except_the_first_row]" if _first() > 0 else "[sort_the_bag]", [ways[i]])
+
+
+## The first slot sorting, «всё в сундук» and «Разложить по сундукам» take: past the hotbar row while it is locked.
 func _first() -> int:
-	return Inventory.HOTBAR if _lock else 0
+	return Inventory.HOTBAR if _lock() & LOCK_ROW else 0
 
 
-## «Всё в сундук»: the bag into the chest shown, past the hotbar row while the lock is on.
+## The ids «всё в сундук» and «Разложить по сундукам» leave in the bag: the favourites while they are locked.
+func _kept() -> Array:
+	return game.settings.favourite_list() if _lock() & LOCK_LIKED else []
+
+
+## Whether bag `inv` has anything the lock lets go.
+func _any_to_put(inv) -> bool:
+	var kept := _kept()
+	return inv.slots.slice(_first()).any(func(s) -> bool: return s != null and not kept.has(s[0]))
+
+
+## «Всё в сундук»: the bag into the chest shown, but what the lock keeps.
 func put_all_in_chest() -> void:
 	var chest = chest_entry.get("items")
-	var inv = game.character.inventory
 	if chest == null:
 		return
 	let_go()
-	var first := _first()
-	var had: bool = inv.slots.slice(first).any(func(s) -> bool: return s != null)
-	game.net.request(Protocol.BAG_ALL, [null, chest_entry.cell, first]).then(func(v: Variant) -> void:
+	var had := _any_to_put(game.character.inventory)
+	game.net.request(Protocol.BAG_ALL, [null, chest_entry.cell, _first(), _kept()]).then(func(v: Variant) -> void:
 		if v is int and v == 0 and had:
 			game.character.nag("chest", "[the_chest_is_full]")
 		refresh())
@@ -1360,19 +1399,18 @@ func _show_spread(inv) -> void:
 	_spread.visible = not near.is_empty()
 	if not _spread.visible:
 		return
-	_spread.disabled = not inv.can_spread(near, _first(), game.settings.favourite_list())
-	_spread.tooltip_text = "[spread_none_alike_near]" if _spread.disabled \
-		else "[spread_over_the_chests]" if _lock else "[spread_over_the_chests_row_too]"
+	_spread.disabled = not inv.can_spread(near, _first(), _kept(), _lock() == 0)
+	_spread.tooltip_text = "[spread_none_alike_near]" if _spread.disabled else LOCKS[_lock()][3]
 	NewsMarks.paint(_spread, "bag/spread")
 
 
 ## «Разложить по сундукам» (decision 236): each stack into the nearest ordinary chest near where the same thing lies
-## already (Inventory.spread_to), past the hotbar row while the lock is on; the tools and the favourites stay, and so
-## does what lies in none. A message tells what went, another what found no room.
+## already (Inventory.spread_to), but what the lock keeps, and with it on the tools; what lies in none stays. A message
+## tells what went, another what found no room.
 func spread_out() -> void:
 	let_go()
 	NewsMarks.see("bag/spread")
-	game.net.request(Protocol.BAG_SPREAD, [_first(), game.settings.favourite_list()]).then(func(v: Variant) -> void:
+	game.net.request(Protocol.BAG_SPREAD, [_first(), _kept(), _lock() == 0]).then(func(v: Variant) -> void:
 		if v is Array and v.size() == 2:
 			_tell(["[put_away]", "[put_away_two]", "[put_away_and_more]"],
 				v[0].keys().map(func(id: String) -> Array: return [Items.title(id), v[0][id]]))
@@ -1413,7 +1451,7 @@ func let_go() -> void:
 	_confirming = false
 
 
-## Sorts the bag (past the hotbar row while the lock is on) and the chests shown, by
+## Sorts the bag (past the hotbar row while it is locked) and the chests shown, by
 ## `by` (see Inventory.SORTS).
 func sort(by: String) -> void:
 	let_go()
@@ -1590,11 +1628,10 @@ func _show_bag(inv, chest) -> void:
 		_to_chest.disabled = taken_from == null
 		_to_chest.icon = UiStyle.centred(UiStyle.icon("from_chest" if out else "to_chest"))
 		_to_chest.tooltip_text = "[take_from_the_chest]" if out else "[move_to_the_chest]"
-		_into.get_child(1).tooltip_text = Lang.t("[move_everything_to_the_chest]") + (Lang.t("[except_the_first_row_locked]") if _lock else "")
+		_into.get_child(1).disabled = not _any_to_put(inv)
+		_into.get_child(1).tooltip_text = LOCKS[_lock()][2]
 		_all_out.visible = not chest.is_empty()
-	TabRow.light(_lock_button, _lock)
-	_lock_button.tooltip_text = "[first_row_lock_sorting_and]" if _lock \
-		else "[lock_off_the_first_row]"
+	_show_lock()
 	for i in chest_grids.size():
 		var g: Dictionary = chest_grids[i]
 		_show_slots(chests[i].items, g.cells)

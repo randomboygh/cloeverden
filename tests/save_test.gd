@@ -1845,8 +1845,9 @@ func _bare_ground(main: Node) -> Vector3i:
 
 
 ## «Разложить по сундукам» (decision 236) shows in the bag window by an ordinary chest only, off while nothing in the
-## bag has its like there, its tip saying why; pressed, what has its like goes into the chest and a message names it, and
-## the first row while locked, the tools and the favourites stay.
+## bag has its like there, its tip saying why; pressed, what has its like goes into the chest and a message names it.
+## The lock goes round four states (the user's pick 2026-12-22): the first row and the favourites stay while it keeps
+## them, the tools but with it off, with «всё в сундук» as well.
 func _spread_bag(main: Node) -> void:
 	var hud = main.hud
 	var bag = hud.bag
@@ -1878,7 +1879,8 @@ func _spread_bag(main: Node) -> void:
 	chest.items.add(axe, 1)
 	chest.items.add(branch, 1)
 	await _until(func() -> bool: return not b.disabled)
-	_check(not b.disabled and b.tooltip_text == "[spread_over_the_chests]", "a branch in the chest turns it on")
+	_check(not b.disabled and main.settings.values.bag_lock == 3 and b.tooltip_text == "[spread_all_but_the_first_row_and]",
+		"a branch in the chest turns it on, the lock keeping the first row and the favourites as the game comes: %s" % b.tooltip_text)
 	main.settings.set_favourite(branch, true)
 	bag.refresh()
 	_check(b.disabled, "a favourite does not go")
@@ -1892,9 +1894,9 @@ func _spread_bag(main: Node) -> void:
 		"the branches past the first row go to the chest's, the rest stays: %s" % [inv.slots])
 	_check(hud.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return Lang.t(l.text) == words),
 		"a message names what went: %s" % words)
-	bag._lock_button.pressed.emit()
-	_check(not b.disabled and b.tooltip_text == "[spread_over_the_chests_row_too]", "with the lock off the first row goes too")
-	bag._lock_button.pressed.emit()
+	placed.take_away(box)
+	await _until(func() -> bool: return bag.chests.size() == 1)
+	await _turn_the_lock(main, chest)
 	# What is shown changes and comes back to the same height within one frame: the window stays round it.
 	bag._info.text = "1\n2\n3\n4"
 	await _frames(3)
@@ -1906,11 +1908,52 @@ func _spread_bag(main: Node) -> void:
 	_check(bag.size.y == tall and bag.size.y == bag.get_combined_minimum_size().y,
 		"the window stays as tall as what it shows: %.0f of %.0f" % [bag.size.y, bag.get_combined_minimum_size().y])
 	hud.toggle_bag()
-	placed.take_away(box)
 	placed.take_away(chest)
 	for held in kept:
 		held.from_dict(kept[held])
 	await _frames(3)
+
+
+## The lock of the bag window taken round (_spread_bag, the bag open by the `chest`): what goes in each of its states, and
+## that the device keeps it.
+func _turn_the_lock(main: Node, chest: Dictionary) -> void:
+	var bag = main.hud.bag
+	var inv = main.host.player.inventory
+	var branch := "resources:branch"
+	var stone := "resources:stone"
+	var axe := "tools:stone_axe"
+	var row: int = inv.HOTBAR
+	main.settings.set_favourite(stone, true)
+	chest.items.add(stone, 1)
+	var goes := {}
+	var all := {}
+	for i in 4:
+		_check(await _tap(bag._lock_button), "the lock hears a tap")
+		var state: int = main.settings.values.bag_lock
+		var kept := ConfigFile.new()
+		kept.load(main.settings.path)
+		_check(state == i and kept.get_value("game", "bag_lock", -1) == i and bag._lock_button.tooltip_text == bag.LOCKS[i][1],
+			"a tap takes the lock on to the next state, kept in the file: %d for %d" % [state, i])
+		for way in 2:
+			inv.slots.fill(null)
+			inv.slots[0] = [branch, 3]
+			inv.slots[row] = [stone, 4]
+			inv.slots[row + 1] = [axe, 1]
+			inv.changed.emit()
+			var had: Dictionary = chest.items.to_dict()
+			await _until(func() -> bool: return main.character.inventory.slots[row] == [stone, 4])
+			if way == 0:
+				bag.spread_out()
+			else:
+				bag.put_all_in_chest()
+			await _frames(3)
+			(goes if way == 0 else all)[i] = [branch, stone, axe].map(func(id: String) -> int: return inv.count(id))
+			chest.items.from_dict(had)
+	_check(goes == {0: [0, 0, 0], 1: [3, 0, 1], 2: [0, 4, 1], 3: [3, 4, 1]},
+		"off everything goes to its like; the first row, the favourites or both stay, and the tools: %s" % [goes])
+	_check(all == {0: [0, 0, 0], 1: [3, 0, 0], 2: [0, 4, 0], 3: [3, 4, 0]},
+		"«всё в сундук» leaves what the lock keeps, and no more: %s" % [all])
+	main.settings.set_favourite(stone, false)
 
 
 ## Waits until `done` says so, 3 seconds at most: what the server changed reaches the window some frames later.

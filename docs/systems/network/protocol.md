@@ -116,5 +116,6 @@ length up to `CHAT_MAX` 160.
   into a trap, juice into a fermenting barrel) takes all it has room for first, only the rest goes on into the chests
   (`_turns`). `bag_spread` names no store: each stack from the slot asked on goes into the nearest of those ordinary chests
   (`_plain_chests`) that holds its like, onto its stacks, then into its free slots, the rest into the next that has it
-  (`Inventory.spread_to`); the tools (the bag's kind, `Items.category`), the favourites it brings and a bag with things in it
-  stay; the reply is [item id → how many went, the ids of which some found no room]. Loads only `src/shared/`.
+  (`Inventory.spread_to`); the favourites it brings, a bag with things in it and, unless it asks for them too, the tools (the
+  bag's kind, `Items.category`) stay; the reply is [item id → how many went, the ids of which some found no room]. `bag_all`
+  may bring favourites that stay as well (the bag window's lock). Loads only `src/shared/`.

@@ -74,17 +74,18 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 						n += from.move_slot_to(args[1], bags)
 					return n
 		Protocol.BAG_ALL:
-			if args.size() == 3 and args[2] is int:
+			if (args.size() == 3 or args.size() == 4 and args[3] is Array) and args[2] is int:
 				var from = _bag(args[0])
 				var to = _bag(args[1])
 				if from != null and to != null and from != to:
+					var stay := _favourites(args[3]) if args.size() == 4 else []
 					var n := 0
 					for bags: Array in _turns(args[1], to, from):
-						n += from.move_all_to(bags, args[2], args[1] if from == who.inventory and args[1] is int else -1)
+						n += from.move_all_to(bags, args[2], args[1] if from == who.inventory and args[1] is int else -1, stay)
 					return n
 		Protocol.BAG_SPREAD:
-			if _fit(args, [TYPE_INT, TYPE_ARRAY]):
-				return who.inventory.spread_to(_plain_chests(), args[0], _favourites(args[1]))
+			if _fit(args, [TYPE_INT, TYPE_ARRAY, TYPE_BOOL]):
+				return who.inventory.spread_to(_plain_chests(), args[0], _favourites(args[1]), args[2])
 		Protocol.SORT:
 			if (args.size() == 3 or args.size() == 4 and args[3] is Array) and args[1] is String and args[2] is int:
 				var where = _bag(args[0])

@@ -535,13 +535,14 @@ func move_all(to, from := 0, keep := -1) -> int:
 	return move_all_to([to], from, keep)
 
 
-## move_all into bags `bags` in turn, each slot as move_slot_to puts it.
-func move_all_to(bags: Array, from := 0, keep := -1) -> int:
+## move_all into bags `bags` in turn, each slot as move_slot_to puts it; things of the ids `stay` (the player's
+## favourites) are left where they are.
+func move_all_to(bags: Array, from := 0, keep := -1, stay := []) -> int:
 	# A slot counted from the end (a negative number) is the same slot twice: never.
 	from = clampi(from, 0, slots.size())
 	var n := 0
 	for i in range(from, slots.size()):
-		if i != keep and i < slots.size():
+		if i != keep and i < slots.size() and not (slots[i] != null and stay.has(slots[i][0])):
 			n += move_slot_to(i, bags)
 	return n
 
@@ -558,20 +559,21 @@ static func homes(bags: Array) -> Dictionary:
 	return out
 
 
-## Whether slot `i` may go when the bag is spread over the chests near (spread_to): not a tool (the bag's kind
-## "tools", Items.category), a thing of `keep` (the player's favourites) or a bag or chest with things in it, which
-## goes into no chest.
-func spreads(i: int, keep: Array) -> bool:
+## Whether slot `i` may go when the bag is spread over the chests near (spread_to): not a thing of `stay` (the player's
+## favourites), a bag or chest with things in it, which goes into no chest, nor a tool (the bag's kind "tools",
+## Items.category) but with `tools` (the lock is off: everything goes).
+func spreads(i: int, stay := [], tools := false) -> bool:
 	var s = slots[i] if i >= 0 and i < slots.size() else null
-	return s != null and held(s) == null and not works.has(i) and Items.category(s[0]) != "tools" and not keep.has(s[0])
+	return s != null and held(s) == null and not works.has(i) and not stay.has(s[0]) \
+		and (tools or Items.category(s[0]) != "tools")
 
 
 ## Whether spreading the bag over bags `bags` would find anything to put away (spread_to): one of its things lies in
 ## one of them already.
-func can_spread(bags: Array, from := 0, keep := []) -> bool:
+func can_spread(bags: Array, from := 0, stay := [], tools := false) -> bool:
 	var there := homes(bags)
 	for i in range(clampi(from, 0, slots.size()), slots.size()):
-		if spreads(i, keep) and there.has(slots[i][0]):
+		if spreads(i, stay, tools) and there.has(slots[i][0]):
 			return true
 	return false
 
@@ -580,13 +582,13 @@ func can_spread(bags: Array, from := 0, keep := []) -> bool:
 ## BAG_SPREAD, decision 236): each that may go (spreads) into the first of them where the same thing lies already, onto
 ## its stacks and then into its free slots, and what finds no room there into the next that has it. What lies in none of
 ## them stays. Returns [what went, item id -> how many; the ids of which some found no room].
-func spread_to(bags: Array, from := 0, keep := []) -> Array:
+func spread_to(bags: Array, from := 0, stay := [], tools := false) -> Array:
 	var went := {}
 	var left := []
 	# Nothing goes where it did not lie before, so this holds to the end.
 	var there := homes(bags)
 	for i in range(clampi(from, 0, slots.size()), slots.size()):
-		if not spreads(i, keep) or not there.has(slots[i][0]):
+		if not spreads(i, stay, tools) or not there.has(slots[i][0]):
 			continue
 		var id: String = slots[i][0]
 		for b in there[id]:

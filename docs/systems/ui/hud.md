@@ -145,10 +145,13 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   how full it is (`Inventory.fullness`); what is worn has left the bag for the «Персонаж» tab's slots (its quality grade shown there); the chest's buttons (take, move) work with
   the one where a thing is chosen, otherwise with the nearest. A tap on a storage in the world (`HudMenus.open_prop` → `show_chest`, as the finger lifts: `Controls.prop_press`) opens the bag as before and glides the list down until that storage's strip is at the top, as far as the list scrolls (`_glide_to_chest`, `DragScroll.glide_to`: it waits till the strip is laid out under the bag's slots, not at the top where a strip just made sits, and the bar's range has caught up, then keeps the list there for `GLIDE_WAIT` ms, gliding again whenever it is not; a finger or the wheel on the list stops it, `DragScroll.touched`). Under them the panel of the chosen thing, of one
   height with a thing chosen and without: a picture and the name (the amount only if more than one), at the
-  top right the lock of the first row (on: sorting, «all into the chest» and «spread over the chests» do not touch the
-  hotbar; off — everything that fits is sorted and moved), sorting (by hand and «by kind | by weight» together, joined to
+  top right the lock on what «all into the chest» and «spread over the chests» leave in the bag (`InventoryWindow.LOCKS`,
+  the owner's pick 2026-12-22: a tap takes it round nothing, the first row, the favourites, both; the setting `bag_lock`,
+  both as the game comes; sorting leaves the first row alone while it is locked, and puts the favourites first in any
+  state), sorting (by hand and «by kind | by weight» together, joined to
   them by an ordinary chest «spread over the chests», decision 236, `InventoryWindow.spread_out`: each stack goes into the
-  nearest chest that holds its like, `Protocol.BAG_SPREAD`; tools, favourites and what has no like in a chest stay, and
+  nearest chest that holds its like, `Protocol.BAG_SPREAD`; what the lock keeps, the tools unless it is off and what has no
+  like in a chest stay, and
   messages name what went and what found no room; pale while the chests shown hold nothing alike, its tip saying so,
   `_show_spread`; by hand, a stack is moved by two taps), and always (by hand switched on or not, user 2026-12-21) a stack is carried by a finger or the mouse: a press held still for `SlotDrag.LIFT_MS` on a full cell lifts it (a short buzz; the list's `DragScroll.drop_finger`), a copy rides a little above a finger with the cell under it framed, the lift drops it there as the taps would, and held at the list's top or foot the list glides that way, faster the deeper, `slot_drag.gd`; a finger that moves at once scrolls the list as before; let go on the HUD's hotbar under the window, `SlotDrag.far` = `InventoryWindow._bar_cells` from `Hud.drop_cells`, cells under the window left out, a slot of it gets the stack in that slot of the bag's first row, a hand takes it, `Controls.put_in_hand`, from a chest moved into the bag first), groups with
   captions in a row (`FactChips.item_groups`: weight, food, bag, tool, weapon charges, light, resource), then

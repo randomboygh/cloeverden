@@ -30,7 +30,7 @@ extends RefCounted
 ## 13: a crack's step and the build days of a chunk's cells in CRACKS.
 ## 14: duels by consent (DUEL_ASK, DUEL_ANSWER, DUEL_YIELD, DUEL, DUEL_OVER).
 ## 15: whether the player may cheat on the server (CHEATS_MAY), and CHEATS with only what changed.
-## 16: the bag spread over the chests near (BAG_SPREAD).
+## 16: the bag spread over the chests near (BAG_SPREAD), and the ids BAG_ALL leaves in the bag.
 const VERSION := 16
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
@@ -316,11 +316,12 @@ const REDYE_THING := "redye_thing"
 const BAG_PUT := "bag_put"
 ## Moves a stack from a bag or a chest into another: [from, i, to] (Inventory.move_slot).
 const BAG_MOVE := "bag_move"
-## Moves every stack from a slot on into another bag or chest: [from, to, first] (Inventory.move_all).
+## Moves every stack from a slot on into another bag or chest: [from, to, first, favourites?] (Inventory.move_all_to;
+## favourites: the item ids which stay, at most Inventory.FAVOURITES_MAX taken).
 const BAG_ALL := "bag_all"
-## Spreads the player's bag from a slot on over the ordinary chests near where the same things lie already, but the
-## tools and the ids given: [first, favourites] (Inventory.spread_to; at most Inventory.FAVOURITES_MAX ids taken); what
-## went (item id -> how many) and the ids of which some found no room there.
+## Spreads the player's bag from a slot on over the ordinary chests near where the same things lie already: [first,
+## favourites, whether the tools go too] (Inventory.spread_to; favourites as for BAG_ALL); what went (item id -> how
+## many) and the ids of which some found no room there.
 const BAG_SPREAD := "bag_spread"
 ## Sorts a bag or a chest from a slot on: [where, by, first, favourites?] (Inventory.sort; favourites: the item
 ## ids whose stacks go first, at most Inventory.FAVOURITES_MAX taken).

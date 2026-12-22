@@ -70,6 +70,8 @@ const PALETTE := {
 	"w": INK, "m": MUTED, "a": ACCENT, "y": Color("#f6d27a"), "b": Color("#9fd2f7"),
 	"g": Color("#a9b0b4"), "d": Color("#6f777b"), "r": Color("#8a5a2b"), "k": DARK_INK,
 	"e": GOOD, "n": DANGER,
+	# What is off, dim on a button and on a lit (amber) one.
+	"h": HIGHLIGHT, "o": ACCENT_DARK,
 }
 
 static var _font: FontFile

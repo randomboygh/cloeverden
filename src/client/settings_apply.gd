@@ -388,6 +388,17 @@ func set_favourite(id: String, on: bool) -> void:
 	set_value("favourites", ids.slice(maxi(0, ids.size() - Inventory.FAVOURITES_MAX)))
 
 
+## What the bag's lock keeps in the bag (an index of InventoryWindow.LOCKS).
+func bag_lock() -> int:
+	return values.bag_lock
+
+
+## Sets the bag's lock to `keeps` and saves: nothing of the game asks for it but the window, so nothing is applied.
+func set_bag_lock(keeps: int) -> void:
+	values.bag_lock = keeps
+	save()
+
+
 ## Marks things of `id` «Не подбирать» (`on`) or takes the mark off, and saves; the list stays within what
 ## the server takes (WorldActions.PICKUP_SKIP_MAX).
 func set_skip(id: String, on: bool) -> void:

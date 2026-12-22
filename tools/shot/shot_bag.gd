@@ -427,12 +427,15 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 				await process_frame
 			print("bag before: ", main.host.player.inventory.slots)
 			if shot.has("wear"):
-				main.hud.bag._lock = false
+				# Its lock off, so everything goes, and is sorted.
+				var lock: int = main.settings.bag_lock()
+				main.settings.set_bag_lock(0)
 				main.hud.bag.put_all_in_chest()
 				for i in 4:
 					await process_frame
 				print("bag put: ", main.host.player.inventory.slots)
 				main.hud.bag.sort("kind")
+				main.settings.set_bag_lock(lock)
 				for i in 4:
 					await process_frame
 				print("bag sorted: ", main.host.player.inventory.slots)
