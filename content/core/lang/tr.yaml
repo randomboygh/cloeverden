@@ -983,7 +983,6 @@
 "[craft]": "Üretim"
 "[team_n3]": "Takım"
 "[take_the_chest_into_the]": "Sandığı çantaya al"
-"[sort_except_the_first_row]": "%s sırala (ilk sıra hariç)"
 "[place_in_front]": "Önüne koy"
 "[move_to_the_chest]": "Sandığa aktar"
 "[take_everything_from_the_chest]": "Sandıktan hepsini al"
@@ -2967,8 +2966,6 @@
 "[the_ice_lies_on_the_bottom]": "Burada buz dibe kadar: altında balık yok"
 
 # src/shared/game/inventory.gd
-"[by_kind]": "türe göre"
-"[by_weight]": "ağırlığa göre"
 
 # src/shared/game/placed_build.gd
 "[to_place_it_you_need]": "Koymak için bir alet gerekli: %s"

@@ -568,14 +568,18 @@ func spreads(i: int, stay := [], tools := false) -> bool:
 		and (tools or Items.category(s[0]) != "tools")
 
 
-## Whether spreading the bag over bags `bags` would find anything to put away (spread_to): one of its things lies in
-## one of them already.
-func can_spread(bags: Array, from := 0, stay := [], tools := false) -> bool:
-	var there := homes(bags)
+## The ids of the things of slots `from` on that may go so (spreads), as a set.
+func going(from := 0, stay := [], tools := false) -> Dictionary:
+	var out := {}
 	for i in range(clampi(from, 0, slots.size()), slots.size()):
-		if spreads(i, stay, tools) and there.has(slots[i][0]):
-			return true
-	return false
+		if slots[i] != null and not out.has(slots[i][0]) and spreads(i, stay, tools):
+			out[slots[i][0]] = true
+	return out
+
+
+## Whether any of the things `ids` (a set, as `going` gives it) lies in the bag.
+func has_any(ids: Dictionary) -> bool:
+	return slots.any(func(s) -> bool: return s != null and ids.has(s[0]))
 
 
 ## Spreads the stacks of slots `from` on over bags `bags`, the ordinary chests near, nearest first (Requests
@@ -602,18 +606,19 @@ func spread_to(bags: Array, from := 0, stay := [], tools := false) -> Array:
 	return [went, left]
 
 
-## Ways to sort a bag (see sort), with their names for the window.
-const SORTS := {"kind": "[by_kind]", "weight": "[by_weight]"}
+## Ways to sort a bag (see sort), with their names for the window, in the order its switch goes round.
+const SORTS := {"kind": "[sort_by_kind]", "weight": "[sort_by_weight]", "quality": "[sort_by_quality]", "count": "[sort_by_count]",
+	"life": "[sort_by_life]"}
 ## How many favourite ids a sort takes (the player's «Избранное», a list kept on their device).
 const FAVOURITES_MAX := 64
 
 
-## Puts the stacks of slots `from` on in order `by` (a key of SORTS): by kind (see
-## Items.category, then the order of the data files) or heaviest stack first; stacks
-## of one item are topped up first (a slot that keeps more than a count, a worn tool,
-## moves whole) and the empty slots go last. The slots before `from` (the
-## hotbar row) stay as they are. Stacks of the ids in `first` (the player's favourites) come before the rest,
-## sorted the same way among themselves.
+## Puts the stacks of slots `from` on in order `by` (a key of SORTS, _rank): by kind (see
+## Items.category, then the order of the data files), the heaviest, the best, the largest or the soonest to spoil or
+## break first; stacks of one item are topped up first (a slot that keeps more than a count, a worn tool,
+## moves whole, and so does what never stacks: two axes keep each its own quality) and the empty slots go last.
+## The slots before `from` (the hotbar row) stay as they are. Stacks of the ids in `first` (the player's favourites)
+## come before the rest, sorted the same way among themselves.
 func sort(by: String, from := 0, first: Array = []) -> void:
 	# A slot counted from the end (a negative number) would be counted twice: never.
 	from = clampi(from, 0, slots.size())
@@ -627,7 +632,7 @@ func sort(by: String, from := 0, first: Array = []) -> void:
 		if s == null or pinned.has(i):
 			continue
 		# A worn tool (or a chest with things, food going off, a sign with words) stays whole.
-		if _worn(s) != 0 or held(s) != null or text_of(s) != "":
+		if _worn(s) != 0 or held(s) != null or text_of(s) != "" or Items.stack_size(s[0]) <= 1:
 			stacks.append(s)
 		else:
 			var had: int = counts.get(s[0], 0)
@@ -639,40 +644,63 @@ func sort(by: String, from := 0, first: Array = []) -> void:
 		while left > 0:
 			stacks.append(stack(id, mini(left, size), 0, null, qualities[id]))
 			left -= size
-	var order := Items.CATEGORIES.keys()
-	stacks.sort_custom(func(a: Array, b: Array) -> bool:
-		var fa := first.has(a[0])
-		if fa != first.has(b[0]):
-			return fa
-		if by == "weight":
-			var wa := stack_weight(a)
-			var wb := stack_weight(b)
-			if wa != wb:
-				return wa > wb
-		else:
-			var ka: int = order.find(Items.category(a[0]))
-			var kb: int = order.find(Items.category(b[0]))
-			if ka != kb:
-				return ka < kb
-		if a[0] != b[0] and Items.is_dye(a[0]) and Items.is_dye(b[0]):
-			return Picture.rank(a[0]) < Picture.rank(b[0])
-		var ia: int = Items.IDS.find(a[0])
-		var ib: int = Items.IDS.find(b[0])
-		if ia != ib:
-			return ia < ib
-		# One item: fuller stacks first, then the less worn.
-		if a[1] != b[1]:
-			return a[1] > b[1]
-		return _worn(a) < _worn(b))
+	# Each stack's place told by a list of numbers worked out once and compared by the engine (~3 ms of a PC for a bag of
+	# 336 stacks; looked up at every comparison, ~18).
+	var keys := []
+	for i in stacks.size():
+		var s: Array = stacks[i]
+		var p := _place_of(s[0])
+		# One item: fuller stacks first, then the less worn, then the better.
+		keys.append([0 if first.has(s[0]) else 1, -_rank(by, s), p[0], p[1], p[2], p[3], -int(s[1]), _worn(s), -quality(s), i])
+	keys.sort()
 	var before := slots.slice(from)
 	var k := 0
 	for i in range(from, slots.size()):
 		if pinned.has(i):
 			continue
-		slots[i] = stacks[k] if k < stacks.size() else null
+		slots[i] = stacks[keys[k][-1]] if k < keys.size() else null
 		k += 1
 	if slots.slice(from) != before:
 		changed.emit()
+
+
+## Where stack `s` stands in order `by` (a key of SORTS), the larger the sooner; by kind all stand alike.
+static func _rank(by: String, s: Array) -> float:
+	match by:
+		"weight":
+			return stack_weight(s)
+		"quality":
+			return quality(s)
+		"count":
+			return s[1]
+		"life":
+			# What spoils or wears by how little of it is left, before what does neither.
+			var item := Items.get_item(s[0])
+			var lasts: float = ROTTEN if Items.spoils(s[0]) > 0.0 else float(Quality.durability(item.get("durability", 0), quality(s)))
+			return clampf(_worn(s) / lasts, 0.0, 1.0) if lasts > 0.0 else -1.0
+	return 0.0
+
+
+## Where item `id` stands in a sort by kind: its category, its place in the data files (the dyes together, where the
+## first of them is, in the palette's order), and its own place there. Worked out once an item.
+static func _place_of(id: String) -> Array:
+	if not is_same(_places_for, Items.BY_ID):
+		_places_for = Items.BY_ID
+		_places = {}
+		_first_dye = 0
+		while _first_dye < Items.IDS.size() and not Items.is_dye(Items.IDS[_first_dye]):
+			_first_dye += 1
+	if not _places.has(id):
+		var at := Items.IDS.find(id)
+		var dye := Items.is_dye(id)
+		_places[id] = [Items.CATEGORIES.keys().find(Items.category(id)), _first_dye if dye else at, Picture.rank(id) if dye else 0.0, at]
+	return _places[id]
+
+
+## What _place_of worked out, for the items loaded then (Items.BY_ID), and the first dye among them.
+static var _places := {}
+static var _places_for: Variant = null
+static var _first_dye := 0
 
 
 ## Puts the stack of slot `i` into slot `j` of bag `to` (this bag or another, a

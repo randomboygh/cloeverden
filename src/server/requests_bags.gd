@@ -86,6 +86,11 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 		Protocol.BAG_SPREAD:
 			if _fit(args, [TYPE_INT, TYPE_ARRAY, TYPE_BOOL]):
 				return who.inventory.spread_to(_plain_chests(), args[0], _favourites(args[1]), args[2])
+			# Into the one store named alone.
+			if args.size() == 4 and _fit(args.slice(0, 3), [TYPE_INT, TYPE_ARRAY, TYPE_BOOL]) and args[3] != null:
+				var to = _bag(args[3])
+				if to != null:
+					return who.inventory.spread_to([to], args[0], _favourites(args[1]), args[2])
 		Protocol.SORT:
 			if (args.size() == 3 or args.size() == 4 and args[3] is Array) and args[1] is String and args[2] is int:
 				var where = _bag(args[0])

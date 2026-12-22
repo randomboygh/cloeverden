@@ -983,7 +983,6 @@
 "[craft]": "Wytwarzanie"
 "[team_n3]": "Drużyna"
 "[take_the_chest_into_the]": "Weź skrzynię do torby"
-"[sort_except_the_first_row]": "Sortuj %s (bez pierwszego rzędu)"
 "[place_in_front]": "Postaw przed sobą"
 "[move_to_the_chest]": "Przełóż do skrzyni"
 "[take_everything_from_the_chest]": "Weź wszystko ze skrzyni"
@@ -2967,8 +2966,6 @@
 "[the_ice_lies_on_the_bottom]": "Tu lód sięga dna: nie ma pod nim ryb"
 
 # src/shared/game/inventory.gd
-"[by_kind]": "według rodzaju"
-"[by_weight]": "według wagi"
 
 # src/shared/game/placed_build.gd
 "[to_place_it_you_need]": "Aby postawić, potrzebne narzędzie: %s"

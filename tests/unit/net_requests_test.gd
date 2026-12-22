@@ -441,13 +441,14 @@ func _test_requests_spread() -> void:
 	inv.slots[row] = [stone, 5]
 	inv.slots[row + 1] = [clay, 2]
 	inv.slots[row + 2] = [planks, 2]
-	_check(inv.can_spread([one, two], row), "the stone has a chest to go into")
+	var goes := func(from: int) -> bool: return [one, two].any(func(c) -> bool: return c.has_any(inv.going(from)))
+	_check(goes.call(row), "the stone has a chest to go into")
 	var r: Variant = net.request(Protocol.BAG_SPREAD, [row, [], false]).value
 	_check(r == [{stone: 5}, []] and two.count(stone) == 8 and one.count(stone) == 0 and inv.slots[row] == null,
 		"a stack goes where the same thing lies, past a nearer chest that has none: %s" % [r])
 	_check(inv.slots[0] == [stone, 4] and inv.count(clay) == 2 and box.count(clay) == 1 and inv.count(planks) == 2 and far.count(planks) == 1,
 		"the hotbar row stays, and what lies only in a store of another kind or in a chest out of reach")
-	_check(not inv.can_spread([one, two], row) and inv.can_spread([one, two], 0)
+	_check(not goes.call(row) and goes.call(0)
 		and net.request(Protocol.BAG_SPREAD, [row, [], false]).value == [{}, []], "nothing is left to spread but the row")
 	# Of two chests that have it the nearest takes it, its free slots before the other's stack.
 	one.add(stone, 1)

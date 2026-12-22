@@ -388,14 +388,15 @@ func set_favourite(id: String, on: bool) -> void:
 	set_value("favourites", ids.slice(maxi(0, ids.size() - Inventory.FAVOURITES_MAX)))
 
 
-## What the bag's lock keeps in the bag (an index of InventoryWindow.LOCKS).
-func bag_lock() -> int:
-	return values.bag_lock
+## The switches of the bag's panel (BagSwitches): `what` "lock", "manual", "sort" or "put", its state as a number.
+func bag_switch(what: String) -> int:
+	return int(values["bag_" + what])
 
 
-## Sets the bag's lock to `keeps` and saves: nothing of the game asks for it but the window, so nothing is applied.
-func set_bag_lock(keeps: int) -> void:
-	values.bag_lock = keeps
+## Turns switch `what` of the bag's panel to state `k` and saves: nothing of the game asks for it but the window, so
+## nothing is applied.
+func set_bag_switch(what: String, k: int) -> void:
+	values["bag_" + what] = k > 0 if what == "manual" else k
 	save()
 
 
