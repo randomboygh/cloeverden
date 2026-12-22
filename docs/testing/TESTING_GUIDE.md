@@ -247,4 +247,4 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   freshness); run it after editing tools, trees, materials, creatures, skills, recipes, ready blueprints.
   `start_check.gd` — the starts of new worlds over many seeds, kinds of world and biomes: in how many a place fit for one
   is found, how far water, clay, woods and food are, how long the search takes; run it after a change of the biomes, the
-  climate or the start's numbers (half a minute for 20 worlds; `-- --kinds 0 --biomes taiga --rows`: only those, every start).
+  climate or the start's numbers (about a minute for 20 worlds; `-- --kinds 0 --biomes taiga --rows`: only those, every start).

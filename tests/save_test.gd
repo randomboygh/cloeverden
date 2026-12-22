@@ -2144,6 +2144,7 @@ func _tap_walk(main: Node) -> void:
 	_check(not c.tap_walk.walking() and absi(at.x - cell.x) <= 1 and absi(at.z - cell.z) <= 1,
 		"the body walked onto the ground tapped (at %s, the cell %s)" % [at, cell])
 	_check(main.world.get_cell(cell.x, cell.y, cell.z) == Mat.DIRT, "far ground tapped is walked to, not dug")
+	_far_obsidian(main, Vector3i(feet.x - 1, feet.y - 1, feet.z - 2), Vector3i(cell.x + 1, feet.y - 1, feet.z + 13))
 	await _wait_ms(1500)
 	# The stick stops a walk; then the body walks back, to stand where it stood for the next parts.
 	var back := (Vector3(feet) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL + Vector3(0.0, 0.5, 0.0)
@@ -2169,6 +2170,29 @@ func _tap_walk(main: Node) -> void:
 	for k: Vector3i in saved:
 		main.world.set_cell(k.x, k.y, k.z, saved[k])
 	await _frames(2)
+
+
+## Obsidian on basalt far off, laid on the level ground from cell `from` to cell `to` and taken away again: worth a walk
+## for the work, as a tree is, with a tool in hand that breaks it off, else only ground to walk onto.
+func _far_obsidian(main: Node, from: Vector3i, to: Vector3i) -> void:
+	var c = main.controls
+	var found: Array[Vector3i] = []
+	for x in range(from.x, to.x + 1):
+		for z in range(from.z, to.z + 1):
+			main.world.set_cell(x, from.y, z, Mat.index("resources:basalt"))
+			main.world.set_natural(x, from.y, z, true)
+			if main.actions.deposit_at(Vector3i(x, from.y, z)) != "":
+				found.append(Vector3i(x, from.y, z))
+	_check(not found.is_empty(), "obsidian lies somewhere on so much basalt")
+	for cell: Vector3i in found.slice(0, 1):
+		c.hands[0] = "tools:steel_pickaxe"
+		var steel: bool = c._far_work(0, cell)
+		c.hands[0] = "tools:iron_pickaxe"
+		_check(steel and not c._far_work(0, cell), "obsidian far off is walked to for the work with a tool that breaks it alone")
+	c.hands[0] = ""
+	for x in range(from.x, to.x + 1):
+		for z in range(from.z, to.z + 1):
+			main.world.set_cell(x, from.y, z, Mat.DIRT)
 
 
 ## A press on far ground held on (Controls.follow): the body follows the ground under the pointer as it moves, until

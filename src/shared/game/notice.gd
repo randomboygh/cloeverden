@@ -228,7 +228,8 @@ func _plants(who, knows, world) -> void:
 			for dy in [-1, -2]:
 				var on: Array = Grass.plants_on(world, foot.x + dx, foot.y + dy, foot.z + dz)
 				for id: String in on:
-					if id != Plants.TUFT and Plants.BY_ID.has(id):
+					# A deposit (obsidian on basalt) is no plant of the book's.
+					if id != Plants.TUFT and Plants.BY_ID.has(id) and Plants.BY_ID[id].breaks_to.is_empty():
 						knows.note("plants", id, "seen")
 				if not on.is_empty():
 					break

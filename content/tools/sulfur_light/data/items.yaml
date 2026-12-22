@@ -1,0 +1,41 @@
+# Lights that burn volcanic sulphur (the "Sulphur lights" bundle of the "Tools and crafting" mod), with a blue flame
+# (`flame_tint`: the colour they shine in). Fields are as for the torch (content/tools/torch/data/items.yaml) and the
+# lantern (content/tools/lantern/data/items.yaml). A torch of it burns twice as long as a plain one; its smoke is no
+# good for bees, so it does not calm them. An empty lantern takes sulphur only (`refill_with`).
+- id: sulfur_torch
+  title: "[tools.items.sulfur_torch]"
+  description: "[tools.items.sulfur_torch.about]"
+  weight: 0.4
+  stack: 5
+  light_hangs: wall
+  model: sulfur_torch
+  icon: sulfur_torch
+  sprite: sulfur_torch
+  light: 6.0
+  flame_tint: "#7db0ff"
+  scares: 3.0
+  burns: 720
+- id: sulfur_lantern
+  title: "[tools.items.sulfur_lantern]"
+  description: "[tools.items.sulfur_lantern.about]"
+  weight: 1.2
+  stack: 5
+  light_hangs: both
+  model: sulfur_lantern
+  icon: sulfur_lantern
+  light: 7.0
+  flame_tint: "#7db0ff"
+  glow_inside: true
+  scares: 2.5
+  burns: 3600
+  burns_to: sulfur_lantern_empty
+- id: sulfur_lantern_empty
+  title: "[tools.items.sulfur_lantern_empty]"
+  description: "[tools.items.sulfur_lantern_empty.about]"
+  weight: 1.1
+  stack: 5
+  light_hangs: both
+  model: sulfur_lantern_empty
+  icon: sulfur_lantern_empty
+  refills_to: sulfur_lantern
+  refill_with: resources:sulfur

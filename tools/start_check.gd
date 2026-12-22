@@ -6,8 +6,8 @@ extends SceneTree
 ## godot --headless --path . --script res://tools/start_check.gd -- [--seeds 4] [--from 50000] [--kinds 0,2]
 ##   [--biomes taiga,desert] [--rows]
 ## `--kinds`: numbers in WorldSetup.KINDS, all by default; `--biomes`: ids, the mod left out or not; `--rows` prints
-## every start as well (tab separated). The worlds are measured side by side in worker threads: a world is about 5 s of a
-## core with all the biomes, so 20 worlds take about half a minute on four cores.
+## every start as well (tab separated). The worlds are measured side by side in worker threads: a world is about 10 s of a
+## core with all the biomes, so 20 worlds take about a minute on four cores.
 ## The table has a row a biome, «meadow» being the start without a choice: in how many worlds a place was found, then in
 ## metres the middle one and the farthest of its ways, the trees near it (the middle one and the fewest) and the
 ## milliseconds of the search (the middle one and the longest).
