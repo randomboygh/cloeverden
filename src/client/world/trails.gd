@@ -1,194 +1,333 @@
-extends RefCounted
-## The trails a hunter reads: the ways of the wild beasts (BeastWay) laid into the map of the
-## footprints (Tracks) as prints that keep no clock (PRINT_KEPT in ground.gdshaderinc), each
-## in the shape of the one who left it, dark by the beast and paler the further back.
+extends Node
+## The trails a hunter reads (SkillSet.trail_reach): the ways the wild beasts near came by, as the server tells them
+## (RemoteWildlife, Protocol.TRAIL), laid into the map of the footprints (Tracks) as prints that keep no clock and into
+## the map of the trodden grass (Trample.lay) as a lane the grass lies over in. A print has the shape of the one who left
+## it (its species' `track`); by the beast it is darkest, the farther back the paler, so it tells which way to go, and
+## where what the skill shows ends it is gone. A trail told for the first time comes up over RISE seconds.
+## What is no part of a trail any more (a loop of its way cut out, a beast killed, tamed or gone far off) is an ordinary
+## print from then on and fades as one, and the grass there stands up (Tracks.let_go, Trample.lift).
+## The maps hold the ground near the player: prints are laid as it comes near (_near) and forgotten behind. A trail is
+## looked over only when something changed for it (_due), and at most WORK of its prints are laid or shaded a frame.
 
 const BeastWay := preload("res://src/shared/game/beast_way.gd")
+const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
-const CELL := WorldData.CELL
-const TEXELS := 16
-## b of the texels of a trail's print (PRINT_KEPT in ground.gdshaderinc).
-const KEPT := 97
-## In how many steps a trail pales.
-const SHADES := 10
-## How dark its oldest prints are before the last ones fade out.
-const PALE := 0.45
-## Prints this near the edge of the map's window (world units) are not laid: it moves on with the player.
-const EDGE := 1.0
-## The shapes of the prints, a letter a texel, for a beast going up the picture and for one
-## going up and to the right; the rest are these turned.
+## The prints, by the `track` of the species: a letter a texel, for a beast going up the picture (`up`) and up and to the
+## right of it (`aside`), the other six ways are these turned; how far off the middle of its way each foot falls (texels)
+## and how wide each way the grass lies (world units).
 const SHAPES := {
-	"hoof": [[".X.X.", "XX.XX", "XX.XX", ".X.X."], ["..XX.", ".XX.X", "XX.XX", "..XX.", "..X.."]],
-	"boar": [["XX.XX", "XX.XX", ".X.X.", ".....", "X...X"], ["..XX..", ".XX.X.", "...XX.", "X.XX..", "......", "..X..."]],
-	"paw": [[".X.X.", "X...X", "..X..", ".XXX."], [".X.X.", "....X", ".XX..", ".XX.X"]],
-	"small_paw": [["X.X", "...", ".X.", "XXX"], ["..X.", "...X", "XX..", ".X.."]],
-	"bear": [["X.X.X.X", ".......", ".XXXXX.", ".XXXXX.", "..XXX.."], ["..X.X..", "X.....X", "..XXX..", ".XXXX.X", ".XXXX..", "..XX..."]],
-	"hare": [["X.X", "X.X", "...", ".X.", "...", ".X."], ["..X..", ".X..X", "...X.", ".X...", ".....", "X...."]],
-	"bird": [["X.X.X", ".XXX.", "..X..", "..X.."], ["XXX..", "..XX.", "..XX.", ".X..X"]],
+	"hoof": {"up": [".X.X.", "XX.XX", "XX.XX", ".X.X."], "aside": ["..XX.", ".XX.X", "XX.XX", "..XX.", "..X.."], "apart": 2.5, "lane": 0.6},
+	"boar": {"up": ["XX.XX", "XX.XX", ".X.X.", ".....", "X...X"],
+		"aside": ["..XX..", ".XX.X.", "...XX.", "X.XX..", "......", "..X..."], "apart": 3.0, "lane": 0.6},
+	"paw": {"up": [".X.X.", "X...X", "..X..", ".XXX."], "aside": [".X.X.", "....X", ".XX..", ".XX.X"], "apart": 2.5, "lane": 0.55},
+	"small_paw": {"up": ["X.X", "...", ".X.", "XXX"], "aside": ["..X.", "...X", "XX..", ".X.."], "apart": 1.5, "lane": 0.45},
+	"bear": {"up": ["X.X.X.X", ".......", ".XXXXX.", ".XXXXX.", "..XXX.."],
+		"aside": ["..X.X..", "X.....X", "..XXX..", ".XXXX.X", ".XXXX..", "..XX..."], "apart": 4.0, "lane": 0.75},
+	"hare": {"up": ["X.X", "X.X", "...", ".X.", "...", ".X."], "aside": ["..X..", ".X..X", "...X.", ".X...", ".....", "X...."],
+		"apart": 0.0, "lane": 0.45},
+	"bird": {"up": ["X.X.X", ".XXX.", "..X..", "..X.."], "aside": ["XXX..", "..XX.", "..XX.", ".X..X"], "apart": 1.5, "lane": 0.35},
 }
+## In how many steps a trail pales (each print is shaded anew at every one of them as the beast walks on), how dark
+## (0..1) it is just before its end, and over which share of it the end fades out.
+const SHADES := 6
+const PALE := 0.45
+const ENDS := 0.12
+## In how many steps the grass along it lies less and less low.
+const LANES := 3
+## Seconds a trail just told comes up over, and between two looks at what all of them hang on (_look).
+const RISE := 1.0
+const LOOK := 0.2
+## How much is laid a frame at most: a print costs 1, a trail looked over LOOKED.
+const WORK := 10
+const LOOKED := 2
+## How far past the screen prints are laid (world units; ground lower than the player shows from farther off), after how
+## many units the player walked all trails are looked over again, and how far within the edge of the maps prints are laid
+## at least: the maps move on with the player, and what lies across their edge is wiped in part.
+const AHEAD := 5.0
+const WALKED := 2.0
+const EDGE := 1.0
+## How many of the last prints before a cut loop are laid again: those of the loop lay over them in part.
+const BY_CUT := 3
 
+## The map of the footprints and of the trodden grass (Tracks, its `trample`).
 var tracks
-## How far back along its way (world units) a beast's trail shows; 0 none.
+## How far back along its way a beast's trail shows (0: not at all), and how far the screen shows round the player: world
+## units, kept up to date by the game.
 var reach := 0.0
+var sight := 0.0
+## At least so far back whatever the skill (BenchTrails).
+var held := 0.0
 var _trails := {}
-var _order: Array = []
-var _next := 0
-var _glyphs := {}
+## The trails something changed for, by their beasts, and the prints that are no part of one any more.
+var _due := {}
+var _loose: Array[Print] = []
+## How dark the print so many points back from the beast is, of SHADES.
+var _shades := PackedByteArray()
+## How far from the player prints are laid, where the player was when all trails were looked over last, whether snow lay then.
+var _near := 0.0
+var _from := Vector3.INF
 var _snowy := false
-## PROTOTYPE: 0 the dark look, 1 the light one; how low the grass lies along the trail; how wide the lane is.
-var look := 0
-var press := 0.0
-var lane := 0.42
+var _wait := 0.0
+var _glyphs := {}
 
 
+## The trail of one beast: its way (the client's copy) and its prints in the map, by the numbers of the way's points.
 class Trail:
-	var way := BeastWay.new()
-	var shape := "hoof"
-	## How far off its middle the prints of each foot fall, in texels, and how many points
-	## of the way go by between two prints.
-	var apart := 2.5
-	var every := 1
-	## The prints in the map now: the number of the point -> [its shade, r, its map texels].
+	var way: BeastWay
+	var shape: Dictionary
 	var laid := {}
+	## No print is laid under the number `low` nor from `high` on.
+	var low := 0
+	var high := 0
+	## How far it has come up (0..1).
+	var risen := 0.0
 
 
-func start(id: int, shape: String, apart: float, every: int, points: PackedVector3Array) -> void:
-	var t := Trail.new()
-	t.shape = shape
-	t.apart = apart
-	t.every = every
-	t.way.points = points
-	_trails[id] = t
-	_order = _trails.keys()
-
-
-## Looks over the trail whose turn it is.
-func step() -> void:
-	if _order.is_empty():
-		return
-	var snowy: bool = tracks.snow > 0.6
-	if snowy != _snowy:
-		_snowy = snowy
-		for t: Trail in _trails.values():
-			t.laid.clear()
-	_next = (_next + 1) % _order.size()
-	_look_over(_trails[_order[_next]])
-
-
-func all() -> void:
-	for id in _order:
-		_look_over(_trails[id])
-
-
-func _look_over(t: Trail) -> void:
-	var points := t.way.points
-	var n := points.size()
-	var most := mini(n, int(reach / BeastWay.STRIDE))
-	var near: float = tracks.REACH - EDGE
-	for key: int in t.laid.keys():
-		if key < t.way.first + n - most or key >= t.way.first + n:
-			_rub_out(t.laid[key])
-			t.laid.erase(key)
-	for i in range(n - most, n):
-		var key := t.way.first + i
-		if key % t.every != 0:
-			continue
-		var p := points[i]
-		if absf(p.x - tracks.focus.x) > near or absf(p.z - tracks.focus.z) > near:
-			t.laid.erase(key)
-			continue
-		var shade := _shade(n - 1 - i, int(reach / BeastWay.STRIDE))
-		var was: Array = t.laid.get(key, [])
-		if was.is_empty():
-			var to := points[mini(i + 1, n - 1)] - points[maxi(i - 1, 0)]
-			was = _lay(t, p, Vector2(to.x, to.z), (key / t.every) % 2 == 0)
-			t.laid[key] = was
-		if was[0] != shade:
-			was[0] = shade
-			_ink(was)
-			if press > 0.0:
-				var to := points[mini(i + 1, n - 1)] - points[maxi(i - 1, 0)]
-				_press(p, Vector2(to.x, to.z), press * shade / SHADES)
-
-
-## How dark, of SHADES, a print `back` prints from the beast is on a trail of `most`.
-static func _shade(back: int, most: int) -> int:
-	var left := 1.0 - float(back) / maxi(1, most)
-	return ceili(SHADES * lerpf(PALE, 1.0, left) * clampf(left / 0.12, 0.0, 1.0))
-
-
-func _lay(t: Trail, p: Vector3, way: Vector2, left: bool) -> Array:
-	var kind: int = tracks._kind(p)
-	if kind == 0:
-		return [-1, 0, PackedInt32Array()]
-	var k := posmod(roundi((way.angle() + PI / 2.0) / (PI / 4.0)), 8)
-	var ahead := Vector2.from_angle(k * PI / 4.0 - PI / 2.0)
-	var side := Vector2(-ahead.y, ahead.x) * t.apart * (-1.0 if left else 1.0)
-	var c := Vector2(p.x, p.z) * TEXELS + side
+class Print:
+	var at: Vector3
+	var way: Vector2
+	var lane: float
+	## Its kind and level (r of the map; 0: the ground takes none), and its map texels, packed.
+	var mark := 0
 	var texels := PackedInt32Array()
-	for o: Vector2 in _glyph(t.shape, k):
-		var x := posmod(floori(c.x + o.x + 0.5), tracks.MAP)
-		var z := posmod(floori(c.y + o.y + 0.5), tracks.MAP)
-		texels.append(z * tracks.MAP + x)
-	return [-1, kind << 5 | posmod(roundi(p.y / CELL), 32), texels]
+	## How dark it is in the map, of SHADES, and how low the grass lies, of LANES; -1 to be laid anew.
+	var shade := 0
+	var low := 0
 
 
-func _ink(print_: Array) -> void:
-	var mark := Color8(print_[1], int(255.0 * print_[0] / SHADES), KEPT + look)
-	for packed: int in print_[2]:
-		var at := Vector2i(packed % tracks.MAP, packed / tracks.MAP)
-		if not tracks._is_chip(tracks.image.get_pixelv(at)):
-			tracks.image.set_pixelv(at, mark)
-	tracks._dirty = true
+## Draws the trails of `wildlife`'s beasts (RemoteWildlife) from now on.
+func watch(wildlife) -> void:
+	for a in wildlife.animals:
+		if a.way != null:
+			_on_trailed(a, 0)
+	wildlife.trailed.connect(_on_trailed)
+	wildlife.gone.connect(_on_gone)
+	wildlife.tended.connect(_on_gone)
 
 
-func _rub_out(print_: Array) -> void:
-	for packed: int in print_[2]:
-		var at := Vector2i(packed % tracks.MAP, packed / tracks.MAP)
-		if roundi(tracks.image.get_pixelv(at).b * 255.0) == KEPT + look:
-			tracks.image.set_pixelv(at, Color(0, 0, 0))
-	tracks._dirty = true
+## Whether the trail of beast `id` shows.
+func shows(id: int) -> bool:
+	return _trails.has(id) and not _shades.is_empty()
 
 
-## The texels of a print of `shape`, off its middle, of a beast going `k` eighths of a turn from north.
-func _glyph(shape: String, k: int) -> PackedVector2Array:
-	var key := [shape, k]
-	if _glyphs.has(key):
-		return _glyphs[key]
-	var rows: Array = SHAPES[shape][k % 2]
-	var out := PackedVector2Array()
-	for y in rows.size():
-		for x in rows[y].length():
-			if rows[y][x] == "X":
-				var o := Vector2(x - (rows[y].length() - 1) / 2.0, y - (rows.size() - 1) / 2.0)
-				for turn in k / 2:
-					o = Vector2(-o.y, o.x)
-				out.append(o)
-	_glyphs[key] = out
+func _process(delta: float) -> void:
+	step(delta)
+
+
+func step(delta: float) -> void:
+	_wait -= delta
+	if _wait <= 0.0:
+		_wait = LOOK
+		_look()
+	var work := WORK
+	while work > 0 and not _loose.is_empty():
+		_let_go(_loose.pop_back())
+		work -= 1
+	while work > 0 and not _due.is_empty():
+		var id: int = _due.keys()[0]
+		work = _look_over(_due[id], work - LOOKED)
+		if work > 0:
+			_due.erase(id)
+
+
+## Looks at what all the trails hang on: how far back they show, the snow, where the player and the screen's edge are.
+func _look() -> void:
+	var most := floori(maxf(reach, held) / BeastWay.STRIDE)
+	var near := minf(sight + AHEAD, tracks.REACH - EDGE)
+	var snowy: bool = tracks.snow > tracks.SNOWY
+	var gone := Vector2(tracks.focus.x - _from.x, tracks.focus.z - _from.z).abs()
+	var all := most != _shades.size() or absf(near - _near) > EDGE or snowy != _snowy \
+		or not maxf(gone.x, gone.y) < clampf(near - sight, EDGE, WALKED)
+	if all:
+		_from = tracks.focus
+		_near = near
+	if most != _shades.size():
+		_shades = shades(most)
+	for id: int in _trails:
+		var t: Trail = _trails[id]
+		if snowy != _snowy:
+			# Another kind of print on the same ground.
+			for p: Print in t.laid.values():
+				p.shade = -1
+				p.low = -1
+		if t.risen < 1.0:
+			t.risen = minf(1.0, t.risen + LOOK / RISE)
+			_due[id] = t
+		elif all:
+			_due[id] = t
+	_snowy = snowy
+
+
+## How dark (0..SHADES) the prints of a trail `most` points long are, from the beast back.
+static func shades(most: int) -> PackedByteArray:
+	var out := PackedByteArray()
+	for back in most:
+		var left := 1.0 - float(back) / most
+		out.append(ceili(SHADES * lerpf(PALE, 1.0, left) * minf(left / ENDS, 1.0)))
 	return out
 
 
-## PROTOTYPE: the grass lies along the trail round `p`.
-func _press(p: Vector3, way: Vector2, low: float) -> void:
-	var tr = tracks.trample
-	var f := way.normalized()
-	var reach := ceili(lane * tr.TEXELS)
-	var centre := Vector2i(floori(p.x * tr.TEXELS), floori(p.z * tr.TEXELS))
-	var level := posmod(roundi(p.y / CELL), 256)
-	for dz in range(-reach, reach + 1):
-		for dx in range(-reach, reach + 1):
-			var t := centre + Vector2i(dx, dz)
-			var o := Vector2((t.x + 0.5) / tr.TEXELS - p.x, (t.y + 0.5) / tr.TEXELS - p.z)
-			var k := o.length() / lane
-			if k > 1.0:
-				continue
-			var side := o - f * o.dot(f)
-			var push := f + side / lane * 1.6
-			var dir := posmod(roundi(atan2(push.y, push.x) / (TAU / 16.0)), 16)
-			var at := Vector2i(posmod(t.x, tr.MAP), posmod(t.y, tr.MAP))
-			var was: Color = tr.image.get_pixelv(at)
-			if was.a > 0.4 and was.a < 0.9 and was.r > low:
-				continue
-			tr.image.set_pixelv(at, Color8(int(low * 255.0), dir + 16 * clampi(4 - floori(k * 2.0), 2, 3), level, 128))
-	tr._dirty = true
+func _on_trailed(a, from: int) -> void:
+	var t: Trail = _trails.get(a.id)
+	if t == null:
+		var track: String = AiRules.SPECIES[a.kind].track
+		if a.owner >= 0 or not SHAPES.has(track):
+			return
+		t = Trail.new()
+		t.shape = SHAPES[track]
+		_trails[a.id] = t
+	t.way = a.way
+	# Those of a loop cut out, or of a way told anew, are no part of it any more.
+	for n in range(maxi(from, t.low), t.high):
+		_loosen(t, n)
+	if from < t.high:
+		for n in range(from - BY_CUT, from):
+			if t.laid.has(n):
+				t.laid[n].shade = -1
+				t.laid[n].low = -1
+		t.high = from
+	# One just told comes up with the next look (_look).
+	if t.risen > 0.0:
+		_due[a.id] = t
+
+
+## Beast `a` is gone from the client's world, or is somebody's now (RemoteWildlife.tended).
+func _on_gone(a) -> void:
+	var t: Trail = _trails.get(a.id)
+	if t == null or not a.gone and a.owner < 0:
+		return
+	for p: Print in t.laid.values():
+		_loose.append(p)
+	_trails.erase(a.id)
+	_due.erase(a.id)
+
+
+func _loosen(t: Trail, n: int) -> void:
+	if t.laid.has(n):
+		_loose.append(t.laid[n])
+		t.laid.erase(n)
+
+
+func _let_go(p: Print) -> void:
+	if p.mark != 0:
+		tracks.let_go(p.mark, p.texels)
+		tracks.trample.lift(p.at, p.lane, false)
+
+
+## Lays, shades and forgets the prints of trail `t` as they are to be now, at most `work` of them; how much of `work`
+## is left, 0 when it is not done yet.
+func _look_over(t: Trail, work: int) -> int:
+	work = maxi(work, 1)
+	var points := t.way.points
+	var first := t.way.first
+	var end := t.way.end()
+	var start := maxi(first, end - _shades.size())
+	for n in range(t.low, mini(start, t.high)):
+		if t.laid.has(n):
+			_rub_out(t.laid[n])
+			t.laid.erase(n)
+	t.low = start
+	var x: float = tracks.focus.x
+	var z: float = tracks.focus.z
+	for n in range(start, end):
+		var at := points[n - first]
+		var p: Print = t.laid.get(n)
+		var off := maxf(absf(at.x - x), absf(at.z - z))
+		if off > _near:
+			if p != null:
+				# Past the maps' edge it is wiped already, and the texels are of the ground on the other side.
+				if off < tracks.REACH + EDGE * 0.5:
+					_rub_out(p)
+				t.laid.erase(n)
+			continue
+		var shade := ceili(_shades[end - 1 - n] * t.risen)
+		if p == null:
+			p = _print(t, n)
+			t.laid[n] = p
+			t.high = maxi(t.high, n + 1)
+		elif p.shade == shade:
+			continue
+		elif p.shade < 0:
+			_rub_out(p)
+			p = _print(t, n)
+			t.laid[n] = p
+		_ink(p, shade)
+		work -= 1
+		if work <= 0:
+			return 0
+	return work
+
+
+## The print at the way's point numbered `n`, not in the maps yet.
+func _print(t: Trail, n: int) -> Print:
+	var points := t.way.points
+	var i := n - t.way.first
+	var p := Print.new()
+	p.at = points[i]
+	p.lane = t.shape.lane
+	var to := points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]
+	p.way = Vector2(to.x, to.z)
+	var kind: int = tracks._kind(p.at)
+	# None where the ground takes none, and none in the sand the surf runs over.
+	if kind == tracks.NONE or (kind == tracks.SOIL_DRY or kind == tracks.SOIL_WET) and tracks._wash(p.at, p.at) > 0:
+		return p
+	p.mark = kind << 5 | posmod(roundi(p.at.y / WorldData.CELL), 32)
+	# Eight ways, so that the texels stay on the grid.
+	var turn := posmod(roundi((p.way.angle() + PI / 2.0) / (PI / 4.0)), 8)
+	var ahead := Vector2.from_angle(turn * PI / 4.0 - PI / 2.0)
+	var foot: Vector2 = Vector2(-ahead.y, ahead.x) * t.shape.apart * (-1.0 if n % 2 == 0 else 1.0)
+	var middle: Vector2 = Vector2(p.at.x, p.at.z) * tracks.TEXELS + foot
+	for o in _glyph(t.shape, turn):
+		p.texels.append(posmod(floori(middle.y + o.y + 0.5), tracks.MAP) * tracks.MAP + posmod(floori(middle.x + o.x + 0.5), tracks.MAP))
+	return p
+
+
+## Puts print `p` into the maps `shade` dark (of SHADES), the grass round it as low as that.
+func _ink(p: Print, shade: int) -> void:
+	p.shade = shade
+	if p.mark == 0:
+		return
+	var mark := Color8(p.mark, roundi(255.0 * shade / SHADES), tracks.KEPT)
+	var image: Image = tracks.image
+	var side: int = tracks.MAP
+	var chips: bool = not tracks._chips.is_empty()
+	for packed: int in p.texels:
+		# The chips of a tree felled lie over it.
+		if not chips or not tracks._is_chip(image.get_pixel(packed % side, packed / side)):
+			image.set_pixel(packed % side, packed / side, mark)
+	tracks._dirty = true
+	var low := ceili(float(shade * LANES) / SHADES)
+	if low != p.low:
+		p.low = low
+		tracks.trample.lay(p.at, p.way, p.lane, float(low) / LANES)
+
+
+func _rub_out(p: Print) -> void:
+	for packed: int in p.texels:
+		var at := Vector2i(packed % tracks.MAP, packed / tracks.MAP)
+		if roundi(tracks.image.get_pixelv(at).b * 255.0) == tracks.KEPT:
+			tracks.image.set_pixelv(at, Color(0, 0, 0))
+	tracks._dirty = true
+	if p.mark != 0:
+		tracks.trample.lift(p.at, p.lane, true)
+
+
+## The texels of a print of `shape`, off its middle, of a beast going `turn` eighths of a turn from up the picture; kept.
+func _glyph(shape: Dictionary, turn: int) -> PackedVector2Array:
+	var rows: Array = shape.aside if turn % 2 == 1 else shape.up
+	var kept: Array = _glyphs.get_or_add(rows, [])
+	if kept.is_empty():
+		kept.resize(4)
+	var quarter := turn / 2
+	if kept[quarter] == null:
+		var out := PackedVector2Array()
+		for y in rows.size():
+			for x in rows[y].length():
+				if rows[y][x] == "X":
+					var o := Vector2(x - (rows[y].length() - 1) / 2.0, y - (rows.size() - 1) / 2.0)
+					for i in quarter:
+						o = Vector2(-o.y, o.x)
+					out.append(o)
+		kept[quarter] = out
+	return kept[quarter]

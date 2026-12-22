@@ -7,7 +7,7 @@ extends RefCounted
 
 ## World units between two points of a way.
 const STRIDE := 0.8
-## The most points a way keeps: 160 cells of it, no trail shows farther back (the skill's field `trail`).
+## The most points a way keeps: 160 cells of it, no trail shows farther back (a skill's `trail_reach`).
 const MOST := 100
 ## How near (world units) to an earlier point of its way a beast closes a loop, how far up or down that point may lie,
 ## and how many of the last points are not looked at: it has only just been there.
@@ -59,8 +59,12 @@ func before(back: PackedVector3Array) -> void:
 	whole = true
 
 
-## The copy of a way: from the point numbered `from` on it is `told` (Protocol.TRAIL).
-func take(from: int, told: PackedVector3Array) -> void:
+## The copy of a way: from the point numbered `from` on it is `told` (Protocol.TRAIL). The number from which on its
+## points are others than they were: one told anew, longer than before, is the same way.
+func take(from: int, told: PackedVector3Array) -> int:
+	var same := maxi(from, first)
+	while same < mini(end(), from + told.size()) and points[same - first] == told[same - from]:
+		same += 1
 	if from < first or from > end():
 		first = from
 		points = told.duplicate()
@@ -68,6 +72,7 @@ func take(from: int, told: PackedVector3Array) -> void:
 		points.resize(from - first)
 		points.append_array(told)
 	_trim()
+	return same
 
 
 func _trim() -> void:

@@ -234,8 +234,7 @@ func take_trail(args: Array) -> void:
 	var a: Animal = _by_id[args[0]]
 	if a.way == null:
 		a.way = BeastWay.new()
-	a.way.take(args[1], told)
-	trailed.emit(a, args[1])
+	trailed.emit(a, a.way.take(args[1], told))
 
 
 ## What the rules ask of the animals to name what the action button would do (Wildlife's, over this copy):

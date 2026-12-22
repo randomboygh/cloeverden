@@ -151,6 +151,8 @@ float wind_wave(vec2 p, float time) {
 // when it was trodden, g the way its tufts were pushed (one of TRAMPLE_DIRS) plus
 // TRAMPLE_DIRS times the strength (1..3), b its level modulo 256, a 1 where trodden.
 // The clock (trample_now, r) counts TRAMPLE_TICKS a second and wraps at 256.
+// Where a is under a half (Trample.LANE) the texel is of the lane of a trail a hunter reads (Trample.lay): it keeps no
+// clock, its r is how low the grass lies there (0..1).
 global uniform sampler2D trample_map : filter_nearest;
 global uniform float trample_now;
 const float TRAMPLE_TICKS = 16.0;
@@ -164,33 +166,38 @@ const float PART_TEXELS = 12.0;
 const float PART_IN = 0.8;
 // How long trodden grass lies flat before it starts to stand up, in seconds.
 const float TRAMPLE_HOLD = 1.0;
+// How far over the grass of a trail's lane lies where it lies lowest, times a fresh step's, and by how much its shade is
+// darker there.
+const float LANE_BENT = 1.25;
+const float LANE_SHADE = 0.28;
 
 // Which way and how far (0..1) the plant standing at `p` is trodden down: flat for
 // TRAMPLE_HOLD, then standing up again, slowly at first, until TRAMPLE_LIFE. A `floating`
 // plant (parted, Trample.part) glides aside over PART_IN instead, stays TRAMPLE_HOLD and
 // glides back, easing at both ends, until TRAMPLE_LIFE (Trample.parted, the same curve).
-vec2 trodden(vec3 p, bool floating) {
+// In the lane of a trail (`lane`: how low the grass lies there, 0 out of it) it lies as long as the trail shows.
+vec2 trodden(vec3 p, bool floating, out float lane) {
 	vec4 v = texelFetch(trample_map, ivec2(mod(floor(p.xz * TRAMPLE_TEXELS), TRAMPLE_MAP)), 0);
-	if (v.a < 0.5) {
-		return vec2(0.0);
-	}
+	lane = 0.0;
 	float d = mod(p.y / CELL - round(v.b * 255.0) + 128.0, 256.0) - 128.0;
-	if (v.a < 0.9 && abs(d) <= 0.6) {
-		// PROTOTYPE: a trail's lane, no clock: r how low it lies.
-		int kg = int(round(v.g * 255.0));
-		float ka = float(kg % TRAMPLE_DIRS) * 6.2831853 / float(TRAMPLE_DIRS);
-		return floating ? vec2(0.0) : vec2(cos(ka), sin(ka)) * float(kg / TRAMPLE_DIRS) / 3.0 * v.r * 1.25;
-	}
-	float age = mod(trample_now - round(v.r * 255.0), 256.0) / TRAMPLE_TICKS;
-	if (abs(d) > 0.6 || age >= TRAMPLE_LIFE) {
+	if (v.a <= 0.0 || abs(d) > 0.6) {
 		return vec2(0.0);
 	}
 	int g = int(round(v.g * 255.0));
 	float angle = float(g % TRAMPLE_DIRS) * 6.2831853 / float(TRAMPLE_DIRS);
+	vec2 push = vec2(cos(angle), sin(angle)) * float(g / TRAMPLE_DIRS) / 3.0;
+	if (v.a < 0.5) {
+		lane = floating ? 0.0 : v.r;
+		return push * lane * LANE_BENT;
+	}
+	float age = mod(trample_now - round(v.r * 255.0), 256.0) / TRAMPLE_TICKS;
+	if (age >= TRAMPLE_LIFE) {
+		return vec2(0.0);
+	}
 	float up = clamp((age - TRAMPLE_HOLD) / (TRAMPLE_LIFE - TRAMPLE_HOLD), 0.0, 1.0);
 	float bent = floating ? smoothstep(0.0, PART_IN, age) * (1.0 - smoothstep(PART_IN + TRAMPLE_HOLD, TRAMPLE_LIFE, age))
 		: 1.0 - up * up;
-	return vec2(cos(angle), sin(angle)) * float(g / TRAMPLE_DIRS) / 3.0 * bent;
+	return push * bent;
 }
 
 int kind_of(int plant) {
@@ -241,6 +248,7 @@ void vertex() {
 		&& !(kind == CUSTOM && texelFetch(plant_texture, plant_at(int(custom.x + 0.5)) + ivec2(2, 24), 0).g > 0.5);
 	float aside = flip ? -INSTANCE_CUSTOM.w : INSTANCE_CUSTOM.w;
 	bool lying = kind == CUSTOM && texelFetch(plant_texture, plant_at(int(custom.x + 0.5)) + ivec2(2, 24), 0).r > 0.5;
+	float lane = 0.0;
 	if (lying) {
 		// A plant floating on the water (Plants `grows: water`, water lilies): its card lies
 		// flat on the surface, the lower FLAT_ROWS rows of its picture FLAT_ROWS texels deep,
@@ -249,7 +257,7 @@ void vertex() {
 		// Where a swimmer or a boat passed (Trample.part) it glides aside, up to PART_TEXELS, and
 		// floats back slowly as the stamp ages (trodden).
 		float drift = round(sin(game_time * 0.35 + custom.z * 6.28) * 0.7) / TEXELS;
-		vec2 parted = round(trodden(root, true) * PART_TEXELS) / TEXELS;
+		vec2 parted = round(trodden(root, true, lane) * PART_TEXELS) / TEXELS;
 		VERTEX = root + vec3((UV.x - 0.5) * WIDTH + aside + drift + parted.x, 0.02 + custom.z * 0.02,
 			(UV.y - 0.5) * FLAT_ROWS / TEXELS + parted.y);
 		sky = roofed(root.xz, root.y) ? 0.0 : 1.0;
@@ -299,17 +307,17 @@ void vertex() {
 		}
 		// Where someone walked the plant lies over the way it was pushed and lower, swaying
 		// less, and stands up again (trodden); a stiff one (tip 0: moss, a cactus) does not.
-		vec2 trod = tip > 0.0 ? trodden(root, false) : vec2(0.0);
-		if (kind == TALL || kind == GRASS) {
-			vec4 lane = texelFetch(trample_map, ivec2(mod(floor(root.xz * TRAMPLE_TEXELS), TRAMPLE_MAP)), 0);
-			if (lane.a > 0.4 && lane.a < 0.9) {
-				custom.y *= 1.0 - 0.28 * lane.r;
-			}
-		}
+		// A tuft is asked at its foot too: the lane of a trail is darker all of its height.
+		bool tuft = kind == GRASS || kind == LOW || kind == TALL;
+		vec2 trod = tip > 0.0 || tuft ? trodden(root, false, lane) : vec2(0.0);
 		float lying = length(trod);
-		sway *= 1.0 - lying;
-		lean *= 1.0 - lying;
-		gust = g * (1.0 - lying) * min(1.0, tip);
+		float free = max(1.0 - lying, 0.0);
+		sway *= free;
+		lean *= free;
+		gust = g * free * min(1.0, tip);
+		if (tuft) {
+			custom.y *= 1.0 - LANE_SHADE * lane;
+		}
 		float bend = min(tip, 1.5);
 		VERTEX.x += round(sway) / TEXELS * tip + round(trod.x * 5.0) / TEXELS * bend;
 		VERTEX.z += round(trod.y * 5.0) / TEXELS * bend;
@@ -376,6 +384,10 @@ void vertex() {
 				size = size < 0.15 ? 0.0 : ceil(size * 4.0) / 4.0;
 				VERTEX = root + (VERTEX - root) * size;
 			}
+		}
+		if (tuft && chipped(root)) {
+			// A tuft rooted where wood chips lie is gone (Tracks.chips).
+			VERTEX = root;
 		}
 		if (!IN_SHADOW_PASS) {
 			VERTEX = stand_tall(face_view(VERTEX, root), root);
@@ -460,7 +472,8 @@ void fragment() {
 		if (kind == TALL) {
 			col *= mix(vec3(0.84, 0.88, 0.92), vec3(1.12, 1.1, 0.9), m.g);
 		} else {
-			// PROTOTYPE: unreachable below since the tiers of grass came.
+			// A tuft trodden down where a print lies under it (tracks.gd) is darkened like the ground before the fog
+			// falls on it.
 			col *= footprint(vec3(root.x + (UV.x - 0.5) * WIDTH * (mirrored(root) ? -1.0 : 1.0), root.y, root.z));
 		}
 	} else if (kind == FLOWER) {
@@ -546,16 +559,10 @@ void fragment() {
 		}
 		col = vec3(0.0);
 	} else {
-		// A tuft rooted where wood chips lie is gone (chipped: Tracks.chips).
-		if (bare || snow_here > 0.85 || (kind == GRASS && chipped(root))) {
+		if (bare || snow_here > 0.85) {
 			discard;
 		}
 		col = wither(m.rgb * grass_tint) * custom.y;
-		if (kind == GRASS) {
-			// Grass trodden down where a print lies under it (tracks.gd), darkened like
-			// the ground before the fog falls on it.
-			col *= footprint(vec3(root.x + (UV.x - 0.5) * WIDTH * (mirrored(root) ? -1.0 : 1.0), root.y, root.z));
-		}
 	}
 	// Hoarfrost on a clear frosty morning (hoarfrost): the plant goes pale and cold, and the
 	// top texel of each blade and leaf (one with nothing above it in the picture) white; none
