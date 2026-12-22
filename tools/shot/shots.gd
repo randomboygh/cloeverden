@@ -423,6 +423,11 @@ const SHOTS := {
 	"fog-dense-forest": {"time": 0.33, "season": 2, "weather": "dense_fog", "forest": true},
 	"fog-dense-river": {"time": 0.33, "season": 2, "weather": "dense_fog", "place": "river"},
 	"fog-simple": {"time": 0.33, "season": 2, "weather": "fog", "fog": false},
+	# Thick fog closing in round the player (Sky.fog_ring) at night, and the chromatic aberration setting.
+	"fog-dense-night": {"time": 0.9, "season": 2, "weather": "dense_fog", "forest": true, "moon": 0.5},
+	"fx-chroma": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true, "settings": {"chroma": true}},
+	"fx-soft-glow": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true, "settings": {"soft_glow": 2}},
+	"fx-chroma-glow": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true, "settings": {"chroma": true, "soft_glow": 2}},
 	# A rainbow after rain, away from the sun: morning (the sun in the east, the bow in
 	# the west), noon (low and faint) and evening.
 	# The northern lights over a polar land on a winter night (AirEffects._aurora).
@@ -2985,6 +2990,9 @@ const SHOTS := {
 	"ui-settings-building": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "game",
 		"menu_end": true},
 	"ui-settings-graphics": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "graphics"},
+	# The end of «Графика»: the retro screen's rows, the aberration on and the soft glow weak.
+	"ui-settings-retro": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "graphics",
+		"menu_end": true, "settings": {"chroma": true, "soft_glow": 1}},
 	# «Другое» with «Сохранения» on top (SavesFile): as it opens, and its buttons at work and done.
 	"ui-settings-saves": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "other",
 		"saves_file": true},
