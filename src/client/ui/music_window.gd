@@ -550,9 +550,7 @@ func _melodies_page() -> Control:
 
 
 func _fill_list() -> void:
-	for c in _list.get_children():
-		_list.remove_child(c)
-		c.queue_free()
+	Kit.clear(_list)
 	_row_start.clear()
 	_row_pair.clear()
 	for i in melodies.size():

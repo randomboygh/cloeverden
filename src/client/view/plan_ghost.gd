@@ -252,13 +252,13 @@ static func _block(verts: PackedVector3Array, colors: PackedColorArray, c: Vecto
 	var kind := WorldData.form_kind(form)
 	if kind == WorldData.FORM_CUBE:
 		for d in 6:
-			if not _hidden(c, d, -1, work, forms, world):
+			if not _hidden(c, d, form, work, forms, world):
 				_face(verts, colors, c, CUBE[d], DIRS[d], BUILD, d)
 		return
 	var turns := form >> 2 & 3
 	for f: Array in Forms.SHAPES[kind]:
 		var d := Forms.turn_dir(f[0], turns)
-		if d >= 0 and _hidden(c, d, form if f[0] <= 1 else -1, work, forms, world):
+		if d >= 0 and _hidden(c, d, form, work, forms, world):
 			continue
 		var pts: Array = []
 		for p: Vector3 in f[2]:
@@ -269,15 +269,14 @@ static func _block(verts: PackedVector3Array, colors: PackedColorArray, c: Vecto
 		_face(verts, colors, c, pts, n, BUILD, d)
 
 
-## Whether the face of block `c` on side `d` is hidden: a block to build beside it closes
-## that side (or, `same` a form, the same form lies beside, its side the same face), or
-## the world has a solid block there that is not to be dug out.
-static func _hidden(c: Vector3i, d: int, same: int, work: Dictionary, forms: Dictionary, world) -> bool:
+## Whether the face of block `c` of form `form` on side `d` is hidden: a block to build beside
+## it closes that side (FormMesher.hides), or the world has a solid block there that is not
+## to be dug out.
+static func _hidden(c: Vector3i, d: int, form: int, work: Dictionary, forms: Dictionary, world) -> bool:
 	var n: Vector3i = c + DIRS[d]
 	var w: int = work.get(n, -1)
 	if w == 0:
-		var nf: int = forms.get(n, 0)
-		return nf == same or Forms.covers_side(nf, d ^ 1)
+		return Forms.hides(form, forms.get(n, 0), d)
 	return w == -1 and world != null and world.is_solid(n.x, n.y, n.z)
 
 

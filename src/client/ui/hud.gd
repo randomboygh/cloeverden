@@ -570,7 +570,7 @@ func _build_windows() -> void:
 	bag.visibility_changed.connect(_on_bag_shown)
 	# A window at the bottom moves the view up while it covers the character (lift_view).
 	bag.visibility_changed.connect(lift_view)
-	bag.item_rect_changed.connect(lift_view)
+	bag.panel.item_rect_changed.connect(lift_view)
 	# An article of «Книга знаний» opened by an event lights the dot on its button (mark_book).
 	if game.workshop != null:
 		game.workshop.changed.connect(_on_lived)

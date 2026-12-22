@@ -1182,7 +1182,9 @@ func _test_changes() -> void:
 	_check(in_de == "Erstes" and in_fr == "First" and in_ru == "Первое", "a change shows in the game's language, else English")
 	_check(menu.change_text({"text": "Старое"}) == "Старое", "an old change with one text shows it")
 	# The page makes its changes a step at a time as it is scrolled, not all 500 at once.
+	var screen := Control.new()
 	var page: Control = menu.new(null)
+	screen.add_child(page)
 	page._ready()
 	var many := []
 	for i in 2 * menu.CHANGES_STEP + 5:
@@ -1195,7 +1197,7 @@ func _test_changes() -> void:
 	page._more_changes()
 	page._more_changes()
 	_check(made.call() == many.size() and page._changes_left.is_empty(), "scrolling makes the rest, a step at a time")
-	page.free()
+	screen.free()
 
 
 ## A character dies without the client: the bag goes into a sack on the ground where

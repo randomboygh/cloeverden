@@ -1519,9 +1519,7 @@ func _mark_new() -> void:
 
 
 func _fill_card() -> void:
-	for c in card_box.get_children():
-		card_box.remove_child(c)
-		c.queue_free()
+	Kit.clear(card_box)
 	if card.is_empty():
 		return
 	if card[0] == "card":

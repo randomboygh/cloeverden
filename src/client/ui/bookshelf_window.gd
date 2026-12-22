@@ -76,9 +76,7 @@ func refresh() -> void:
 	if seen == _seen:
 		return
 	_seen = seen
-	for c in _rows.get_children():
-		_rows.remove_child(c)
-		c.queue_free()
+	Kit.clear(_rows)
 	_rows.add_child(Kit.caption(Lang.f("[bookcase_holds]", [books.size(), room])))
 	if books.is_empty():
 		_rows.add_child(Kit.note("[bookcase_empty]"))

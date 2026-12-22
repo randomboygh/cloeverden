@@ -65,6 +65,4 @@ func say(text: String) -> void:
 
 
 func _clear() -> void:
-	for c in _rows.get_children():
-		_rows.remove_child(c)
-		c.queue_free()
+	Kit.clear(_rows)
