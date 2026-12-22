@@ -220,8 +220,8 @@ How it is made; nothing else draws a dot:
   `book/<tab>/<what>` for a part of its list (`KnowledgeBook._paint_news`). A way to several parts names their paths
   with `|` between (the menu button: `settings|book`, and `host` while a server made here runs). A part met only at
   times (a button of a tapped player's card, a furnace's «×N» in the craft tab) is lit where it stands and has no dots
-  on the way, which would lead to nothing; one that shows only in a world (the settings' «Controls») has the third word
-  `WORLD`, and no dot leads to it from the main menu. A mark shows while it is not seen, at most `AGE_DAYS` (14) after
+  on the way, which would lead to nothing; one that shows only in a world (the settings' «Controls card») has the third
+  word `WORLD`, and no dot leads to it from the main menu. A mark shows while it is not seen, at most `AGE_DAYS` (14) after
   its date, and only to a device that ran a build from before it (`Updates.before`; a fresh install starts with nothing
   marked).
   A page lights its rows and buttons with `paint_page(parts, page, sight)` and calls `saw(sight)` as it is left; a mark
