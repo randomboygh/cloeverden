@@ -4,7 +4,7 @@ extends "res://src/client/ui/menu_pages.gd"
 ## the device's clock (stars only at night). No world is made behind it: the world is
 ## loaded only once the player picks one. Its first page: «Продолжить» (only over a
 ## running world: closes the menu, back into it), «Одиночная игра»,
-## «Мультиплеер», «Редактор», «Что нового», «Настройки», «Выход»; the first two open pages of their
+## «Мультиплеер», «Редакторы», «Что нового», «Настройки», «Выход»; the first three open pages of their
 ## own in the same panel, with «Назад» at the bottom.
 ## «Одиночная игра»: "Играть" ("Продолжить" once the world has a save) loads the world
 ## played last, "Новый мир" opens WorldSetup over the menu and loads the world asked for,
@@ -19,9 +19,12 @@ extends "res://src/client/ui/menu_pages.gd"
 ## first. While a server made here runs, its button is «Сервер работает», and what
 ## would load other bundles under it (single player, joining another server,
 ## disconnecting) waits until it is stopped.
+## «Редакторы»: every editor of the game that needs no world (`EDITORS`, src/client/ui/editor/), each a window
+## over the menu, compiled when first opened: the game's records and mods (ContentEditor), the things' models
+## (ModelDesk), music (MusicDesk), paintings, rugs and banners, books (WorksWindow), the character (LooksWindow).
+## What the player makes in the last ones is kept on the device (Works) and taken from there into a world.
 ## «Что нового» opens the list of the recent changes of the build (SettingsMenu's
-## "changes" page, «Назад» back to the menu). «Настройки» opens the settings page. «Редактор» opens the content editor
-## (src/client/ui/editor/) over the menu. "Выход" is disabled in the browser.
+## "changes" page, «Назад» back to the menu). «Настройки» opens the settings page. "Выход" is disabled in the browser.
 ## The loading screen takes the place of the menu while the world loads: the map around
 ## the start painted in as its chunks are made, the seed over it, a tip under it, and at
 ## the bottom how far the loading has gone, in two lines (what is being done, the seconds

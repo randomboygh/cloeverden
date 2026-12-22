@@ -20,7 +20,7 @@ func _open_screens(shot: Dictionary) -> void:
 				c.free()
 		# Its tracks' pictures and its title as the HUD gives them (HudMenus.open_music).
 		var instrument: String = music.get("instrument", "pipe")
-		var win = script.new(instrument, load("res://src/shared/game/music.gd").presets(), main.hud.instrument_pictures())
+		var win = script.new(instrument, load("res://src/shared/game/music.gd").presets(), load("res://src/client/ui/item_icons.gd").of_instruments())
 		var items: Script = load("res://src/shared/content/items.gd")
 		for id: String in items.IDS:
 			if items.get_item(id).get("instrument", "") == instrument:

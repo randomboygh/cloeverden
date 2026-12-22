@@ -10,7 +10,9 @@ extends RefCounted
 ## every device, whatever the network's delay, the frame rate, or the game paused or in the
 ## background meanwhile (this module's time is real time, not the frames' sum); notes
 ## missed while nothing was drawn are left out, the melody goes on where it is.
-## Nothing sounds before the first tap (Sound.unlocked). A module of Main (Main.instruments).
+## Nothing sounds before the first tap (Sound.unlocked). A module of Main (Main.instruments);
+## the main menu's music editor (MusicDesk) has one of its own, `flat`: there is no world and
+## no ear in it, so its notes come from no place, by plain voices.
 
 const Melody := preload("res://src/shared/game/melody.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -49,7 +51,10 @@ var mine: Array = []
 ## The melodies heard, by player id (LISTEN the one listened to): {"item", "melody",
 ## "part", "start" (this module's time its step 0 sounded), "step" (the next step to sound)}.
 var shows := {}
-var _voices: Array[AudioStreamPlayer3D] = []
+## With no world: the notes sound from no place (see the head of this script).
+var flat := false
+## AudioStreamPlayer3D each, or AudioStreamPlayer (`flat`).
+var _voices: Array[Node] = []
 ## [voice, the time it is let go, its volume] of the held notes sounding.
 var _held: Array = []
 ## The keys held live (`hold`): "id:semi" → [voice, its volume, the time it was struck].
@@ -61,9 +66,16 @@ var _pose_until := -1.0
 var _pose_item := ""
 
 
-func _init(g, parent: Node) -> void:
+func _init(g, parent: Node, no_place := false) -> void:
 	game = g
+	flat = no_place
 	for i in VOICES:
+		if flat:
+			var plain := AudioStreamPlayer.new()
+			plain.bus = "Sounds"
+			parent.add_child(plain)
+			_voices.append(plain)
+			continue
 		var p := AudioStreamPlayer3D.new()
 		p.bus = "Sounds"
 		p.unit_size = FULL
@@ -119,26 +131,41 @@ func listen(melody: Dictionary, from: int, item: String, part := "main") -> void
 	heard(LISTEN, item, melody, part, float(from) * float(melody.beat))
 
 
-## Plays `melody` here only from its start, each of its tracks on the first item that plays
-## that track (Items' `instrument`; the tune on the pipe's, else any): a sheet of notes heard
-## in the bag (TuneWindow). False when no instrument is there to play it. Stopped by
-## `stop_band`.
-func listen_band(melody: Dictionary) -> bool:
-	stop_band()
-	var by_track := {}
+## The first item that plays each track (Items' `instrument`), by track.
+static func by_track() -> Dictionary:
+	var out := {}
 	for id: String in Items.IDS:
 		var t: String = Items.get_item(id).get("instrument", "")
-		if t != "" and Items.get_item(id).get("note_sound", "") != "" and not by_track.has(t):
-			by_track[t] = id
-	if by_track.is_empty():
+		if t != "" and Items.get_item(id).get("note_sound", "") != "" and not out.has(t):
+			out[t] = id
+	return out
+
+
+## The item track `track` sounds on in a band (`listen_band`): its own, the tune the pipe's,
+## else any; "" when no mod has an instrument.
+static func item_of(track: String) -> String:
+	var items := by_track()
+	if items.is_empty():
+		return ""
+	return items.get(track, items.get("pipe", items.values()[0]))
+
+
+## Plays `melody` here only from step `from`, each of its tracks on the first item that plays
+## that track (`by_track`; the tune on the pipe's, else any): a sheet of notes heard
+## in the bag (TuneWindow), a melody of the main menu's editor (MusicDesk). False when no
+## instrument is there to play it. Stopped by `stop_band`.
+func listen_band(melody: Dictionary, from := 0) -> bool:
+	stop_band()
+	var items := by_track()
+	if items.is_empty():
 		return false
-	var lead: String = by_track.get("pipe", by_track.values()[0])
+	var lead := item_of("main")
 	var k := 0
 	for t: String in melody.get("tracks", {}):
-		var item: String = by_track.get(t, lead) if t != "main" else lead
-		if t == "drum" and not by_track.has("drum"):
+		var item: String = items.get(t, lead) if t != "main" else lead
+		if t == "drum" and not items.has("drum"):
 			continue
-		heard(LISTEN - k, item, melody, t, 0.0)
+		heard(LISTEN - k, item, melody, t, float(from) * float(melody.beat))
 		k += 1
 	return k > 0
 
@@ -285,7 +312,7 @@ func update(_delta: float) -> void:
 			release(int(k.get_slice(":", 0)), int(k.get_slice(":", 1)))
 	for i in range(_held.size() - 1, -1, -1):
 		var h: Array = _held[i]
-		var v: AudioStreamPlayer3D = h[0]
+		var v = h[0]
 		var left: float = (float(h[1]) + FADE - _time) / FADE
 		if left <= 0.0:
 			v.stop()
@@ -311,7 +338,7 @@ func _retime(s: Dictionary) -> void:
 ## just struck, standing (Music._pose on the server does it for the others' view of it).
 func _pose_own() -> void:
 	var p = game.player
-	if p == null:
+	if p == null or flat:
 		return
 	var item := ""
 	var me: int = game.link.my_id(0)
@@ -355,7 +382,7 @@ func _strike(item: String, semis: int, at: Vector3, loud := 1.0) -> Variant:
 	var list: Array = sound.streams(id) if id != "" else []
 	if list.is_empty():
 		return null
-	var v: AudioStreamPlayer3D = sound.free_voice(_voices)
+	var v = sound.free_voice(_voices)
 	for i in range(_held.size() - 1, -1, -1):
 		if _held[i][0] == v:
 			_held.remove_at(i)
@@ -367,7 +394,8 @@ func _strike(item: String, semis: int, at: Vector3, loud := 1.0) -> Variant:
 	v.pitch_scale = pow(2.0, float(semis) * float(it.get("note_bend", 1.0)) / 12.0 + float(it.get("note_octave", 0)))
 	v.volume_db = linear_to_db(volume)
 	if v.is_inside_tree():
-		v.global_position = at
+		if not flat:
+			v.global_position = at
 		v.play()
 	return [v, volume]
 
@@ -389,6 +417,8 @@ func _rise(id: int) -> void:
 ## Where player `id` stands (world units): the player themself, another, INF unknown.
 ## The own id is my_id(0): single player has no welcome and its server player is id 0.
 func _where(id: int) -> Vector3:
+	if flat:
+		return Vector3.ZERO
 	if id <= LISTEN or id == game.link.my_id(0):
 		return game.player.global_position if game.player != null and game.player.is_inside_tree() else Vector3.INF
 	return game.others.position_of(id) if game.others != null else Vector3.INF
