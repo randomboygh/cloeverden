@@ -75,10 +75,9 @@ start, the decay of abandoned land.
   team's, nobody's or `open_to_all`, nor putting something in), and so does another death. None in single player and
   with PvP off.
 - The client: the welcome's `start` (`Land.take_start`) and the server's rules make the same circle of `game.land.peace`.
-  Its border on the ground is pale stones with a blue line round each (`src/client/view/peace_view.gd`, the user's pick
-  1В): voxel models with a line of their own (`VoxelModel.line`,
-  [shadows-shaders.md](../rendering/shadows-shaders.md)), one some 3.4 cells from the next, on the ground or half in the
-  water, a step aside from a tree or a thing. The stones of a chunk are one mesh, laid once the chunk is drawn, a chunk a
+  Its border on the ground is pale stones (`src/client/view/peace_view.gd`, the user's pick of three; a blue line round
+  each was tried and taken off), one some 3.4 cells from the next, on the ground or half in the water, a step aside from a
+  tree or a thing. The stones of a chunk are one mesh, with no contour, laid once the chunk is drawn, a chunk a
   frame at least, and again where a cell or a thing by them changes; the tall grass is drawn low round them and not at
   all under them (`WorldData.low_grass`, [foliage-trees.md](../chunks/foliage-trees.md)). On the map and the minimap the
   border is a ring (`Minimap.draw_peace`).
@@ -87,9 +86,8 @@ start, the decay of abandoned land.
   draws none. Walking in and out of the circle is said (`Land.peace_crossed`, `LEFT_BY` 2 cells of slack).
 - What is left of the protection is a bar in the state panel (`VitalsPanel.shield`), its beginning and end are said
   (`Team.shield_changed`). Whom nobody may hit now, newcomers too (`Fights.safe`, the flag `SAFE` of `people`, never with
-  one told as a shape in the dark), has a shield by the name (`Others.safe`) and the stones' blue line round the figure
-  (`Others._draw_contour`, the user's pick 3А+Б; not one's own figure nor a teammate's), and is passed by when a weapon
-  locks on (`WeaponAim._spared`).
+  one told as a shape in the dark), has a shield by the name (`Others.safe`; a teammate has none) and is passed by when a
+  weapon locks on (`WeaponAim._spared`).
 - The rules are rows of the server's window, section «Fights» (`HostScreen`): «Peaceful circle», «After death». The
   server's card tells of the circle before the first fight ([server-facts.md](../network/server-facts.md)).
 

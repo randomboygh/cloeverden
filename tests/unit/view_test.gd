@@ -11,7 +11,6 @@ const AutoQuality := preload("res://src/client/view/auto_quality.gd")
 const FramePace := preload("res://src/client/view/frame_pace.gd")
 const SettingsScript := preload("res://src/client/settings.gd")
 const Others := preload("res://src/client/view/others.gd")
-const AimMarks := preload("res://src/client/view/aim_marks.gd")
 const Effects := preload("res://src/client/view/effects.gd")
 const Trample := preload("res://src/client/world/trample.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -164,7 +163,6 @@ func run() -> void:
 	_test_frame_pace()
 	_test_own_balloon()
 	_test_others_come_and_go()
-	_test_others_safe()
 	_test_names_hidden()
 	_test_global_textures()
 	_test_shadow_decoy()
@@ -941,41 +939,6 @@ func _test_others_come_and_go() -> void:
 	others.known_as(1 << 30, 2)
 	_check(others.people.has(2) and is_same(others.people[2], one) and not others.people.has(1 << 30), "a shape known by name is the same figure")
 	others.people.clear()
-	others.free()
-
-
-## A figure of a sprite alone.
-class FakeDrawn extends Node3D:
-	var sprite := MeshInstance3D.new()
-
-	func _init() -> void:
-		add_child(sprite)
-
-
-## One nobody may hit now has a line round their figure for as long (it is seen on them in server_test); the outline of
-## the one a weapon is aimed at lets go of a figure freed.
-func _test_others_safe() -> void:
-	var others = Others.new()
-	var figure := FakeDrawn.new()
-	var one := {"figure": figure, "born": 1.0, "gone": INF, "safe": false, "contour": null}
-	others._draw_contour(one, 9.0)
-	_check(one.contour == null, "one who may be hit has no line")
-	one.safe = true
-	others._draw_contour(one, 9.0)
-	var line: MeshInstance3D = one.contour
-	_check(line != null and line.get_parent() == figure and not line.visible, "one nobody may hit has it, hidden with their figure")
-	others._draw_contour(one, 9.1)
-	_check(one.contour == line, "the same one from frame to frame")
-	one.safe = false
-	others._draw_contour(one, 9.2)
-	_check(one.contour == null, "it goes once they may be hit")
-	var marks := AimMarks.new()
-	marks.outline(figure.sprite)
-	_check(marks.outlined() == figure.sprite, "the one aimed at is outlined")
-	figure.free()
-	marks._process(0.02)
-	_check(marks.outlined() == null, "gone, no more")
-	marks.free()
 	others.free()
 
 

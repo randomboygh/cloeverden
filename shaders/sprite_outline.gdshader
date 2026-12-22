@@ -1,6 +1,6 @@
-// The outline of a figure (SpriteOutline): the beast or the player a weapon is aimed at (AimMarks, the user's ask
-// 2026-12-21), a player nobody may hit now (Others, 2026-12-22): a line of the picture's pixels round the figure's own,
-// drawn by a twin of its sprite (its mesh, frame and place) where the sprite is see-through and a pixel beside it is not.
+// The outline of the beast or the player a weapon is aimed at (AimMarks, the user's ask 2026-12-21): a line of the
+// picture's pixels round the figure's own, drawn by a twin of its sprite (its mesh, frame and place) where the
+// sprite is see-through and a pixel beside it is not.
 shader_type spatial;
 render_mode world_vertex_coords, unshaded, depth_draw_never, cull_disabled, shadows_disabled, blend_mix;
 
@@ -10,8 +10,6 @@ uniform sampler2D sprite_texture : filter_nearest SRGB_HINT;
 // As the sprite's: the frame shown (a negative width mirrors it) and how much nearer the camera it is drawn.
 uniform vec4 frame_uv = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float depth_lift = 0.0;
-// The surface of the water the figure stands in, as the sprite's: none of the line is under it.
-uniform float water_line = -1000.0;
 uniform vec4 outline SRGB = vec4(1.0, 0.94, 0.7, 1.0);
 
 varying vec3 world_pos;
@@ -43,7 +41,7 @@ void fragment() {
 	vec2 tex = vec2(textureSize(sprite_texture, 0));
 	ivec2 size = ivec2(round(abs(frame_uv.zw) * tex));
 	ivec2 t = ivec2(floor(UV * vec2(size)));
-	if (world_pos.y < water_line || above_cut(world_pos) || alpha_at(t, size, tex) >= 0.5) {
+	if (above_cut(world_pos) || alpha_at(t, size, tex) >= 0.5) {
 		discard;
 	}
 	float n = max(max(alpha_at(t + ivec2(1, 0), size, tex), alpha_at(t - ivec2(1, 0), size, tex)),

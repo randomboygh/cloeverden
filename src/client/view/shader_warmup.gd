@@ -36,7 +36,6 @@ extends RefCounted
 const Journal := preload("res://src/shared/log/journal.gd")
 const MirrorShader := preload("res://shaders/sprite_mirror.gdshader")
 const WallMirrorShader := preload("res://shaders/sprite_wall_mirror.gdshader")
-const OutlineShader := preload("res://shaders/sprite_outline.gdshader")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const PlayerView := preload("res://src/client/view/player.gd")
@@ -322,15 +321,6 @@ func _build() -> void:
 			kinds[seen_key] = seen
 		else:
 			seen.free()
-	# The line round a figure (SpriteOutline), shown only round one aimed at and round a player nobody may hit.
-	if figure != null and figure.mesh != null:
-		var line := MeshInstance3D.new()
-		line.mesh = figure.mesh
-		var line_mat := ShaderMaterial.new()
-		line_mat.shader = OutlineShader
-		line.material_override = line_mat
-		line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		kinds[_key(line)] = line
 	# The names over the others and the letters "z" over a sleeper, shown only later.
 	var label := Label3D.new()
 	label.font = UiStyle.font()

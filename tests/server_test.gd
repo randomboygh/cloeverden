@@ -512,15 +512,11 @@ func _run_game_joins() -> void:
 			"another player's figure stands where the server says (%s)" % [main.others.people.get(2, {}).get("figure", null)])
 		_check(main.others.people.has(2) and main.others.people[2].label.text == "Боря" and main.others.people.has(1)
 			and not main.others.people.has(3), "with his name over his head; the game itself is not among the others (%s)" % [main.others.people.keys()])
-		# Nobody may hit a newcomer: a shield by his name and the blue line round his figure say so.
-		var line_on := func() -> bool:
-			var him: Dictionary = main.others.people[2]
-			return him.safe and him.shield.visible and him.contour != null and him.contour.visible \
-				and him.contour.mesh == him.figure.sprite.mesh and him.contour.global_position == him.figure.sprite.global_position
-		_check(await _until(line_on), "one nobody may hit has a shield and a line round him (%s)" % [main.others.people[2].safe])
+		# Nobody may hit a newcomer: a shield by his name says so.
+		_check(await _until(func() -> bool: return main.others.people[2].safe and main.others.people[2].shield.visible),
+			"one nobody may hit has a shield by his name (%s)" % [main.others.people[2].safe])
 		server.session.fights.give_up(2)
-		_check(await _until(func() -> bool: return not main.others.people[2].shield.visible and main.others.people[2].contour == null),
-			"which go once he gives his protection up")
+		_check(await _until(func() -> bool: return not main.others.people[2].shield.visible), "which goes once he gives his protection up")
 		_check(back.of(Protocol.PERSON).any(func(e: Array) -> bool: return e[1].any(func(p: Array) -> bool: return p[0] == 3 and p[1] == "Клиент")),
 			"the game's player is told to the others")
 		# His looks (the hello's, made sound) go to the others, and his figure wears them.

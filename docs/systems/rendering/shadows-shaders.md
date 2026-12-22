@@ -53,14 +53,8 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   - «Object outlines» in «Graphics» (Settings `contour`, `VoxelContour.on`) off: the meshes are made without the strips,
     what is drawn already is made anew, the nearest first (`Props.recontour`, `Boats.recontour`). In the heat, where a
     thing sways row by row, its strips are a voxel long (`EACH`).
-  - A model with a line of its own (`VoxelModel.line`: the stones of the peaceful circle's border, `PeaceView.stone`) has
-    it in that colour all round, whatever «Object outlines» says, and it shines: the same in the sun and in the dark (the
-    flags `GLOW_VOXEL` and `CONTOUR` together).
   - `tests/unit/voxel_contour_test.gd` reads the strips as the shader does and lays them on a picture of the model: the
     line is unbroken in the four straight views and all but unbroken in the four aslant (a pixel or two at a corner).
-- `src/client/view/sprite_outline.gd` (`shaders/sprite_outline.gdshader`) — the line round a figure: a twin of its sprite a
-  pixel wider, behind it, that follows its mesh, place, frame, depth and water (`follow`); round the one a weapon is aimed
-  at (`AimMarks`) and round a player nobody may hit (`Others`, the blue of the stones above).
 - `src/client/view/hull_shade.gd` — the shadows a vessel's model throws on itself in the sun or the moon (`Boats`): a
   face turned to the light is in shade where a ray from its middle toward the light meets a voxel of the model
   (`_blocked`, cell by cell), worked out once per quantized way of the light in the model's own space (`key_of`,
