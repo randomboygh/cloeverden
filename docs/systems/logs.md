@@ -273,7 +273,8 @@ together now). The runs:
   `Hud.hold_pins`), and by the lake's shore (place `water`, case «lake shore, day») a frost's steam over open water held against its day there (case key `steam`, `WaterEffects.steam_pin`); the place
   `steppe`, a meadow of this world made a steppe (the plan's `lands`: [biome, place, cells round it]): its day, then
   the steppe in bloom held at its height against it (case key `phenomenon`, `Settings.set_phenomenon`: the bloom with
-  the most plants, 3.4 a cell instead of 2.1); then the novelties'
+  the most plants, 3.4 a cell instead of 2.1); the place `river`, by its rapids: its day, then the salmon run held at its
+  height against it, timed once twenty of its fish have come (case key `comes`, `_come`); then the novelties'
   night, against their day, each light
   left out in turn, the northern lights held on (`NOVELTIES_NIGHT`, `Effects.hold_air`) and a crater's blue fires round the player
   (case key `crater`, `Effects.hold_crater`), against their night. A

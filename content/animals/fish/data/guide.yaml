@@ -13,3 +13,11 @@
   order: 47
   opens: fish
   item: roach
+# The salmon run (phenomena.yaml): it opens when the character first sees a fish of it (Notice._phenomena).
+- id: salmon_run
+  title: "[animals.guide.salmon_run]"
+  description: "[animals.guide.salmon_run.about]"
+  order: 59
+  opens: phenomenon
+  phenomena: [salmon_run]
+  item: spawning_sockeye
