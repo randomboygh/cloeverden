@@ -48,6 +48,9 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
     step), nor in a gap of a pixel or two: looked up once a model along the lines of sight of the eight resting views
     (`_sight`), five bits a strip (`LOOKS`). None where the thing goes on past its cells (`VoxelModel.goes_on`: a fence's
     rails, a window set in a wall) nor under a vessel's waterline (`sunk`).
+  - Toward a torch, a fire or a lamp, in the hand too, the line takes the light of the face turned to it, seen or not, and
+    gleams a little (`CONTOUR_OWN`, `CONTOUR_GLEAM`; `light()`, by the varying of the snowdrifts' lean): at night a dark
+    thing shows its shape by the fire. The frame costs the same (110 ms with and without on the software renderer).
   - None on the always-on screen (`aod_flat`: it draws outlines of its own), in the first-person view, on the blueprint's
     ghosts, on a window's glow; the models that are cells of the land (`ModelCells`: crystals) are part of the rock.
   - «Object outlines» in «Graphics» (Settings `contour`, `VoxelContour.on`) off: the meshes are made without the strips,
