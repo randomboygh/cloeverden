@@ -151,6 +151,26 @@ const int WEAR_SHIFT = 23;
 const int WEAR_WOOD = 1;
 const int WEAR_TILE = 2;
 const int WEAR_STONE = 3;
+// Bits 25..28: the kind of marks strewn over natural ground so that its tiles do not repeat (Mat.MARKS, ground_marks).
+// They lie in the terrain atlas under the tiles, in texels: from row MARKS_LAYERS a row of 256 heights a kind, the
+// layers of its walls; from row MARKS_PICTURES MARKS_TALL rows a kind, four pictures of 32 texels for tops and four for
+// walls, under them eight of 16 for tops and eight for walls (tools/art/ground_marks).
+const int MARKS_SHIFT = 25;
+const int MARKS_LAYERS = ATLAS_ROWS * int(TEXELS);
+const int MARKS_PICTURES = MARKS_LAYERS + 16;
+const int MARKS_TALL = 48;
+// The grid the large pictures are strewn by and that of the small ones: a square's side in texels, the share of the
+// squares with a picture where there are fewest and where most. How many there are is by chance for each stretch of
+// ground MARKS_STRETCH texels wide.
+const vec3 MARKS_LARGE = vec3(47.0, 0.3, 0.56);
+const vec3 MARKS_SMALL = vec3(23.0, 0.26, 0.52);
+const float MARKS_STRETCH = 141.0;
+const int MARKS_TURF = 2;
+const int MARKS_MOSS = 3;
+const int MARKS_BASALT = 7;
+// The kinds, a bit each, whose tile of the sides has the colour of the top along a cell's upper edge, where it stays:
+// soil (a path and a burn), turf, moss, snow, salt and mycelium.
+const int MARKS_CAPPED = 17934;
 const float WAVY_SCALE = 5.0;
 // Molten rock (Mat.MOLTEN: lava) is drawn flowing instead of by its texture: plates of dark
 // crust drift and turn on it with glowing cracks round them, bright waves roll over the
@@ -275,6 +295,18 @@ vec2 corner_out(int i) {
 	return CORNER_OUT[i];
 }
 
+// The contour round the things of voxels (VoxelContour): a strip along a sharp edge has flag bit CONTOUR
+// (MeshFaces.CONTOUR) on material 63; its UV2.y holds the way the unseen face looks, the views it is shown in from
+// bit CONTOUR_LOOKS up and bit CONTOUR_STEPPED (VoxelContour.DOWN, LOOKS, STEPPED).
+const int CONTOUR = 512;
+const int CONTOUR_DOWN = 8;
+const int CONTOUR_LOOKS = 16;
+const int CONTOUR_STEPPED = 512;
+// How bright the line is against the voxels it runs along, and where its edge is turned to the sun or the moon (the
+// user's pick, 2026-12-22).
+const float CONTOUR_DARK = 0.57;
+const float CONTOUR_LIT = 0.78;
+
 varying vec3 world_pos;
 varying vec3 world_normal;
 varying flat vec2 packed;
@@ -284,6 +316,11 @@ varying vec3 lamp_gain;
 
 bool is_drift(float packed_tile, vec2 uv) {
 	return int(round(packed_tile)) % 64 == NO_MATERIAL && uv.x > 2.5;
+}
+
+bool is_contour(float packed_tile) {
+	int word = int(round(packed_tile));
+	return word % 64 == NO_MATERIAL && ((word / 16384) & CONTOUR) != 0;
 }
 
 // Where the point is in the picture, for the dither of the light rings (light_texel).
@@ -456,6 +493,16 @@ vec3 wear_mark(int kind, vec2 f, float salt, bool joint, bool below_joint, float
 	return k;
 }
 
+// The way a line of the contour a pixel wide goes out of the thing on the picture (x right, y up), for an edge along
+// `along` with the face `unseen` beside it: a pixel aside, or up or down where the line is flatter than steep.
+vec2 contour_way(vec3 along, vec3 unseen, vec2 right) {
+	vec2 run = shear(along).xz;
+	vec2 away = shear(unseen).xz;
+	vec2 o = vec2(dot(run, view_up), -dot(run, right));
+	o *= o.x * dot(away, right) + o.y * dot(away, view_up) < 0.0 ? -1.0 : 1.0;
+	return abs(o.y) > abs(o.x) * 0.99 ? vec2(0.0, sign(o.y)) : vec2(sign(o.x), 0.0);
+}
+
 void vertex() {
 	if (is_drift(UV2.x, UV)) {
 		// The mound stands on the top of its cell and is lower than a cell.
@@ -488,6 +535,48 @@ void vertex() {
 	}
 	VERTEX = shear(VERTEX);
 	light_xz = VERTEX.xz;
+	if (is_contour(UV2.x)) {
+		// A strip of a thing's contour (VoxelContour): its outer corners go a pixel out of the thing on the screen
+		// where the view sees the one face at its edge and not the other; else it keeps no width. None on the
+		// always-on screen, which draws outlines of its own.
+		int word = int(UV2.y + 0.5);
+		bool foot = (word & CONTOUR_DOWN) != 0;
+		float way = float(word & 7) * PI * 0.25;
+		vec3 seen = normalize(NORMAL);
+		vec3 unseen = normalize(mat3(MODEL_MATRIX) * (foot ? vec3(0.0, -1.0, 0.0) : vec3(sin(way), 0.0, -cos(way))));
+		vec2 right = vec2(-view_up.y, view_up.x);
+		vec3 to_eye = vec3(0.0, 1.0, 0.0) - vec3(view_up.x, 0.0, view_up.y) * (view_slope / view_squash);
+		// How the view looks past the edge, in eighths of a turn off straight over it: the bit of VoxelContour.LOOKS.
+		bool top = seen.y > 0.5;
+		vec2 over = top ? unseen.xz : -seen.xz;
+		float look = clamp(round(atan(dot(over, right), dot(over, view_up)) / (PI * 0.25)), top ? -2.0 : -1.0, top ? 2.0 : 1.0);
+		bool shown = !IN_SHADOW_PASS && view_slope > 0.01 && aod_flat <= 0.0 && (word & (CONTOUR_LOOKS << int(look + 2.5))) != 0
+			&& dot(seen, to_eye) > 0.02 && dot(unseen, to_eye) < 0.02;
+		// Of two strips a step apart (VoxelContour.STEPPED) one only at another tilt than the usual.
+		shown = shown && ((word & CONTOUR_STEPPED) == 0 || (foot ? view_slope < 1.01 : view_slope > 0.99));
+		float px = shown ? 1.0 / TEXELS : 0.0;
+		vec3 along = cross(seen, unseen);
+		vec2 o = contour_way(along, unseen, right);
+		// Where the thing ends too, its outline turns a corner: on along the seen face if the face at the end is seen,
+		// else along the unseen one. If the line goes out another way from there, the strip goes a little past its
+		// end, or in a view aslant the corner is left open.
+		vec3 end = along * UV.y;
+		vec2 next = dot(end, to_eye) > 0.02 ? contour_way(seen, unseen, right) : contour_way(unseen, end, right);
+		VERTEX.xz += (right * o.x + view_up * o.y) * (UV.x * px);
+		if (next != o) {
+			VERTEX.xz += normalize(shear(along).xz) * (UV.y * 0.45 * px);
+		}
+		// Behind it, over the wall it stands against; under it, on the ground before its foot; beside it, a little
+		// under its own height, so what stands flush with it covers the line.
+		VERTEX.y += (o.y > 0.5 ? 0.5 / max(view_slope, 0.3) + 0.15 : (foot ? 0.25 : -0.25)) * px;
+		// Softer on the side of the sun or the moon (sun_view, on the ground).
+		vec2 light_way = right * sun_view.x + view_up * sun_view.y;
+		COLOR.rgb *= mix(CONTOUR_DARK, CONTOUR_LIT, smoothstep(0.0, 0.2, dot(unseen.xz, light_way) / max(length(light_way), 0.001)));
+		// No top, so no snow, hoarfrost or fallen leaves lie on it; and it is cut away with the voxels it runs along,
+		// not with the cell past their edge.
+		world_normal = vec3(-view_up.x, 0.0, -view_up.y);
+		world_pos -= (seen + unseen) * 0.02;
+	}
 }
 
 vec3 tile_texel(int tile, ivec2 t) {
@@ -519,6 +608,104 @@ vec3 ground_variety(int mat, vec2 xz, vec2 wt) {
 		}
 	}
 	return k;
+}
+
+// Moves the texel `tm` of the tile of a wall of natural ground of `kind`, so that the tile does not repeat, and gives the
+// factor of its colour for the layer of ground it lies in. Layers go by height and bend along the wall, the same on both
+// sides of a valley, and the tile with them; one tile in two is mirrored. `p` is the texel's place in the world, `face`
+// that on the face in texels.
+vec3 wall_layer(int kind, vec3 p, vec2 face, inout ivec2 tm) {
+	float bend = floor((texture(cloud_noise, vec2(floor((p.x + p.z) * TEXELS) / (TEXELS * 30.0), 0.37)).r - 0.5) * 20.0);
+	if (kind == MARKS_BASALT) {
+		// Each of the tile's three columns (joints at 4, 9 and 14) is moved by its own.
+		float x = face.x + 2.0;
+		float column = floor(x / TEXELS) * 3.0 + floor(mod(x, TEXELS) / 5.4);
+		tm.y = int(mod(face.y + floor(hash12(vec2(column, 7.0)) * TEXELS), TEXELS));
+	} else {
+		if (hash12(floor(face / TEXELS) + 3.0) < 0.5) {
+			tm.x = int(TEXELS) - 1 - tm.x;
+		}
+		if (((1 << kind) & MARKS_CAPPED) == 0) {
+			tm.y = int(mod(face.y + bend, TEXELS));
+		}
+	}
+	ivec2 at = ivec2(int(floor(p.y * TEXELS) + bend) & 255, MARKS_LAYERS + kind);
+	return texelFetch(terrain_atlas, at, 0).rgb * (255.0 / 128.0);
+}
+
+// The mark in the square of `grid` (MARKS_LARGE, MARKS_SMALL) round `w`, its picture `size` texels a side: its middle
+// and a number of its own from 0 to 1, or -1 where the square has none.
+vec3 mark_near(vec2 w, vec3 grid, float size, float salt) {
+	vec2 sq = floor(w / grid.x);
+	float share = mix(grid.y, grid.z, hash12(floor((sq + 0.5) * grid.x / MARKS_STRETCH) + 41.0));
+	float h = hash13(vec3(sq, salt));
+	if (h >= share) {
+		return vec3(0.0, 0.0, -1.0);
+	}
+	h /= share;
+	return vec3(sq * grid.x + floor((grid.x - size + 1.0) * vec2(fract(h * 37.0), fract(h * 91.0))) + size * 0.5, h);
+}
+
+// Colour `c` of a texel of natural ground with a mark over it: `mark` is where it is (mark_near), `s` the texel's place
+// from its middle, `at` the first texel of the row of `many` pictures of `size` texels it is one of.
+vec3 marked(vec3 c, vec3 mark, vec2 s, bool wall, ivec2 at, int many, int size, inout bool own) {
+	at.x += int(fract(mark.z * 7.0) * float(many)) * size;
+	// What is lit from above (its first texel says so) stands upright on the screen whichever way the camera looks.
+	if (!wall && texelFetch(terrain_atlas, at, 0).a < 0.45) {
+		s = vec2(dot(s, vec2(-rest_view.y, rest_view.x)), -dot(s, rest_view.xy));
+	}
+	ivec2 q = ivec2(floor(s + 1.0 / 64.0)) + size / 2;
+	if (q.x < 0 || q.y < 0 || q.x >= size || q.y >= size) {
+		return c;
+	}
+	// One in two is mirrored.
+	vec4 m = texelFetch(terrain_atlas, at + ivec2(fract(mark.z * 513.0) < 0.5 ? size - 1 - q.x : q.x, q.y), 0);
+	// A colour of its own (a stone, a root), or a factor of the ground's (a crack, a stain).
+	if (m.a > 0.75) {
+		own = true;
+		return m.rgb;
+	}
+	return c * m.rgb * (255.0 / 128.0);
+}
+
+// Colour `c` of a texel of natural ground of `kind` with the marks strewn over it, small ones between the large; `own`:
+// a mark has a colour of its own here. `w` is the texel's place on its face in texels, `p` in the world, `n` its normal.
+vec3 ground_marks(vec3 c, int kind, bool wall, vec2 w, vec3 p, vec3 n, out bool own) {
+	own = false;
+	// Each plane of walls, each level of ground and the slopes of each way have marks of their own: none goes on over a
+	// corner, a step or a crease, where it would break.
+	float salt = float(kind) * 3.0;
+	mat2 lean = mat2(1.0);
+	ivec2 at = ivec2(0, MARKS_PICTURES + (kind - 1) * MARKS_TALL);
+	if (wall) {
+		at.x = 128;
+		vec3 an = abs(n);
+		salt += 1.37 * floor(0.5 + (max(an.x, an.z) > 0.9 ? dot(p, sign(n) * step(0.9, an)) / CELL
+				: dot(p.xz, normalize(n.xz)) / (CELL * 0.7071)));
+		salt += dot(sign(floor(n * 4.0 + 0.5)), vec3(3.1, 5.3, 7.7));
+	} else {
+		vec3 sn = normalize(n);
+		vec2 way = floor(sn.xz * 2.0 + 0.5);
+		salt += way == vec2(0.0) ? 1.37 * ceil(p.y / CELL - 0.02) : dot(way, vec2(31.7, 57.3));
+		// On a slope the pictures keep their size on the screen (in the view the camera rests at): what the ground falls
+		// over a step aside is as much farther down the picture.
+		vec2 fall = -sn.xz / max(sn.y, 0.2);
+		vec2 up = rest_view.xy * rest_view.z;
+		lean = mat2(vec2(1.0 + up.x * fall.x, up.y * fall.x), vec2(up.x * fall.y, 1.0 + up.y * fall.y));
+	}
+	vec3 large = mark_near(w, MARKS_LARGE, 32.0, salt + 57.0);
+	if (large.z >= 0.0) {
+		c = marked(c, large, lean * (w - large.xy), wall, at, 4, 32, own);
+	}
+	vec3 small = mark_near(w, MARKS_SMALL, 16.0, salt);
+	if (small.z >= 0.0) {
+		large = mark_near(small.xy, MARKS_LARGE, 32.0, salt + 57.0);
+		vec2 off = abs(large.xy - small.xy);
+		if (large.z < 0.0 || max(off.x, off.y) > 20.0) {
+			c = marked(c, small, lean * (w - small.xy), wall, at + ivec2(0, 32), 8, 16, own);
+		}
+	}
+	return c;
 }
 
 // Snow is not flat white: drifts in three soft tones, none of them pure white so the
@@ -1106,6 +1293,10 @@ void fragment() {
 		if (top && pick == GRASS * 3 && (cap || bare_ground(gp.xz) > 0.5)) {
 			pick = DIRT * 3;
 		}
+		// Natural ground: layers on its walls, marks on walls and tops.
+		int marks = cap ? 0 : (material_bits[pick / 3] >> MARKS_SHIFT) & 15;
+		bool wall = pick % 3 == 1 && !top;
+		vec3 layer = marks != 0 && wall ? wall_layer(marks, tp, face, tm) : vec3(1.0);
 		vec3 texel_col = tile_texel(pick, tm);
 		tex_lum = dot(texel_col, vec3(1.0 / 3.0));
 		// (Also for hoarfrost on bare ground: it whitens the texels lighter than the one behind, a bed's ridges.)
@@ -1113,6 +1304,16 @@ void fragment() {
 			tex_up = dot(tile_texel(pick, ivec2(tm.x, (tm.y + int(TEXELS) - 1) % int(TEXELS))), vec3(1.0 / 3.0));
 		}
 		vec3 base_col = col;
+		bool own_color = false;
+		if (marks != 0 && wall) {
+			// (Nothing over the turf hanging down a wall.)
+			if ((marks != MARKS_TURF && marks != MARKS_MOSS) || texel_col.g < texel_col.r) {
+				texel_col = ground_marks(texel_col * layer, marks, true, face + 0.5, world_pos, world_normal, own_color);
+			}
+		} else if (marks != 0 && top && pick % 3 == 0) {
+			vec2 w = (slanted ? world_pos.xz + 1.0 / (32.0 * TEXELS) : tp.xz) * TEXELS;
+			texel_col = ground_marks(texel_col, marks, false, w, world_pos, world_normal, own_color);
+		}
 		col *= texel_col;
 		if ((wear != 0 || cracked) && !cap) {
 			// The face's plane: its normal's axis and how far along it, so each face of a
@@ -1135,12 +1336,15 @@ void fragment() {
 			}
 		}
 		// The biome's colour of the ground (see biome_tint); the sides of turf are mostly
-		// the soil under it and keep their colour.
-		if (pick % 3 == 0 || pick / 3 != GRASS) {
+		// the soil under it and keep their colour, and so does a stone lying on turf.
+		bool turf = pick == GRASS * 3;
+		if ((pick % 3 == 0 || pick / 3 != GRASS) && !(turf && own_color)) {
 			col *= biome_tint(pick / 3, gp.xz);
 		}
-		if (pick == GRASS * 3) {
-			col = wither(col * grass_tint * grass_variation(gp.xz));
+		if (turf) {
+			if (!own_color) {
+				col = wither(col * grass_tint * grass_variation(gp.xz));
+			}
 		} else if (top && pick % 3 == 0 && !cap) {
 			col *= ground_variety(pick / 3, gp.xz, wt);
 		}

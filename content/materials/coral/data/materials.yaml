@@ -8,6 +8,7 @@
   priority: 2
   side_fray: 4
   ground: rock
+  marks: reef
   item: resources:stone
   hardness: 2
   toughness: 2

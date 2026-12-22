@@ -49,6 +49,8 @@ func _test_settings() -> void:
 	SettingsFile.language_override = "ru"
 	Lang.watching = true
 	DirAccess.remove_absolute(SettingsFile.path)
+	# The copy a save keeps beside it is read in its place: it would bring the last run's settings back.
+	DirAccess.remove_absolute(SettingsFile.path + ".bak")
 	BookMarks.path = "user://test_book.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(BookMarks.path))
 
