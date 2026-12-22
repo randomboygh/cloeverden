@@ -182,6 +182,7 @@ func _build_top() -> void:
 	_gesture_button.visible = _chat_button.visible
 	game.land.changed.connect(_show_land)
 	game.land.entered.connect(_on_land_entered)
+	game.land.settled.connect(_on_settled)
 	game.land.painting_toggled.connect(_on_painting_toggled)
 	game.land.peace_crossed.connect(_on_peace_crossed)
 	game.team.shield_changed.connect(_on_shield_changed)

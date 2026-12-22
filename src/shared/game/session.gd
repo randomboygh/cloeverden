@@ -668,7 +668,7 @@ func step_things(delta: float) -> void:
 	fishing.step(d)
 	ice.step(d)
 	ice.step_thin(d, players)
-	territory.step(clock.days(d), players, d)
+	territory.step(clock.days(d), players, d, placed)
 	decay.step(clock.days(d), players, d)
 	_slow_wait += d
 	_slow_days += clock.days(d)

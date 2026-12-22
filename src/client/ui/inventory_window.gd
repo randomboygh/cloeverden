@@ -941,6 +941,7 @@ func shape(screen: Vector2) -> void:
 	# and every page fills it.
 	box.custom_minimum_size.x = craft.custom_minimum_size.x
 	land_page.custom_minimum_size.x = craft.custom_minimum_size.x
+	land_page.set_side(side)
 	team_page.custom_minimum_size.x = craft.custom_minimum_size.x
 	_body.vertical = not side
 	_details_width = side_w if side else _width(slot)

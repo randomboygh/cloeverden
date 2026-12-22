@@ -616,7 +616,7 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if _land_due or _land_sent < 0.0 or now_land - _land_sent >= LAND_EVERY:
 		_land_due = false
 		_land_sent = now_land
-		var land := [session.territory.used(who.id), session.territory.budget(who.id)]
+		var land: Array = session.territory.view_for(who.id)
 		if land != _land:
 			_land = land
 			out.append(_event(Protocol.LAND, land))

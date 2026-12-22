@@ -499,7 +499,7 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 2 and args[0] is Array:
 				game.land.take_squares(args[0], bool(args[1]))
 		Protocol.LAND:
-			if args is Array and args.size() == 2:
+			if args is Array and args.size() == 6 and args[5] is Array:
 				game.land.take_land(args)
 		Protocol.FIGHT:
 			if args is Array and args.size() == 4:

@@ -24,6 +24,7 @@ const ServerList := preload("res://src/client/net/server_list.gd")
 const Motd := preload("res://src/shared/net/motd.gd")
 const Album := preload("res://src/shared/game/album.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
+const LandPage := preload("res://src/client/ui/land_page.gd")
 ## The group of the system windows (the pause menu, the settings and «Тестирование», «Книга
 ## знаний», the interface gallery): while one is shown the world behind is blurred and
 ## darkened (system_menu_open). The game's own windows (the bag, a chest, the map) are not in it.
@@ -638,7 +639,9 @@ func _on_painting_toggled(on: bool) -> void:
 	if on:
 		toast("[marking_tap_the_ground_next]")
 	else:
-		toast("[marking_finished]")
+		var rules = game.rules
+		var longer: bool = rules.territory_home_days * LandPage.DAY > rules.territory_abandon_hours
+		toast("[marking_finished_no_home]" if game.land.home == 0 and longer else "[marking_finished]")
 
 
 ## While painting, how many squares are held and may be held, over the minimap.
@@ -660,6 +663,11 @@ func _on_land_entered(claim: Dictionary, own: bool) -> void:
 		var rights: String = Lang.f("[allowed]", [", ".join(may.map(Lang.t))]) if not may.is_empty() else Lang.t("[nothing_allowed]")
 		toast(Lang.line("[territory_abandoned]" if int(claim.get("weak", 0)) > 0 else "[territory]",
 			[claim.get("name", ""), rights]))
+
+
+## The player set their bed down and the land they stand on has become their home: how long it is guarded now.
+func _on_settled(claim: Dictionary) -> void:
+	toast(Lang.f("[home_is_here_now]", [LandPage.time_words(game.land.hours_of(claim))]))
 
 
 ## The player walked into the peaceful circle round the start (`inside`) or out of it: what holds there, and how

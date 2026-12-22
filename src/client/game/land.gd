@@ -31,6 +31,8 @@ signal entered(claim: Dictionary, own: bool)
 signal painting_toggled(on: bool)
 ## The player walked into the peaceful circle round the start (`inside`) or out of it.
 signal peace_crossed(inside: bool)
+## The claim the player stands in has become their home: they set their bed down in it.
+signal settled(claim: Dictionary)
 
 var game
 var copy := Territory.new()
@@ -38,8 +40,19 @@ var copy := Territory.new()
 var peace := Peace.new()
 ## Whether the player is in it, as peace_crossed last told (null: not told yet).
 var _in_peace: Variant = null
+## The squares the player and their team hold and may hold.
 var used := 0
 var budget := 0
+## The claims the player set and may set (0: no limit).
+var posts := 0
+var most_posts := 0
+## The hours a home of the player's is guarded without its owners, whether they have one or not.
+var home_hours := 0.0
+## How each claim of theirs and their team's is guarded: claim -> [the hours it is so without its owners, the numbers
+## of those whose home it is].
+var guards := {}
+## The claim that is the player's home, 0 for none.
+var home := 0
 var painting := false
 ## The claim the player stood in last frame (its id, 0 for none).
 var _in := -1
@@ -47,6 +60,8 @@ var _in := -1
 ## asked to set down (expect_post): painting starts with it. A claim told otherwise (the
 ## world loaded on entering the game, a rejoin) leaves painting off.
 var _expect_until := 0
+## The same of a bed: the claim that becomes the player's home by then is told of (settled).
+var _bed_until := 0
 
 
 ## `g` is the Main node (null in a unit test that sets `game` itself).
@@ -70,20 +85,49 @@ func take_claims(list: Array) -> void:
 
 
 ## The player asks the server to set item `id` down: when it claims land (a boundary
-## post), the claim told within a few seconds starts painting.
+## post), the claim told within a few seconds starts painting; a bed that makes the land they stand on their home is
+## told of (settled).
 func expect_post(id: String) -> void:
-	if Items.get_item(id).get("claims", false):
+	var item := Items.get_item(id)
+	if item.get("claims", false):
 		_expect_until = Time.get_ticks_msec() + EXPECT_MS
+	elif item.get("bedding", 1.0) > 1.0:
+		_bed_until = Time.get_ticks_msec() + EXPECT_MS
 
 
 func take_squares(list: Array, all: bool) -> void:
 	copy.take_squares(list, all)
 
 
+## What the server tells of the land held (Territory.view_for).
 func take_land(args: Array) -> void:
 	used = int(args[0])
 	budget = int(args[1])
+	posts = int(args[2])
+	most_posts = int(args[3])
+	home_hours = float(args[4])
+	guards.clear()
+	var was := home
+	home = 0
+	for e: Variant in args[5]:
+		if e is Array and e.size() == 3 and e[0] is int and e[2] is Array:
+			guards[e[0]] = [float(e[1]), e[2]]
+			if e[2].has(me()):
+				home = e[0]
+	if home != was and home == _in and home > 0 and Time.get_ticks_msec() < _bed_until:
+		_bed_until = 0
+		settled.emit(here())
 	changed.emit()
+
+
+## The hours claim `claim` of the player or of their team is guarded without its owners.
+func hours_of(claim: Dictionary) -> float:
+	return guards.get(claim.get("id", 0), [game.rules.territory_abandon_hours])[0]
+
+
+## The numbers of those whose home claim `claim` is.
+func dwellers(claim: Dictionary) -> Array:
+	return guards.get(claim.get("id", 0), [0.0, []])[1]
 
 
 ## True when claim `claim` is the player's or their team's.

@@ -22,6 +22,10 @@ var territory_start := 64
 var territory_per_level := 8
 var territory_radius := 24
 var territory_levels := 8
+## How many claims a player may hold (Territory.most_claims, decision 245): so many at first, 0 for no limit, and one
+## more for each so many levels of all their skills, 0 for none more.
+var territory_claims := 3
+var territory_claim_levels := 10
 ## Players fighting players (decision 15, Fights): where it is allowed ("off" nowhere,
 ## "land" by the owners' rights, "all" everywhere), the health a blow takes for each
 ## point of the weapon's power, how long a newcomer is protected (minutes played), and
@@ -43,6 +47,10 @@ var duels := true
 var territory_abandon_hours := 72.0
 var territory_decay_hours := 24.0
 var territory_decay := "both"
+## The most days of the world's running a player's home, the claim with their bed, is guarded with nobody in it: it
+## starts at the hours above and gains a day with each game day they live (Territory.home_hours); 0 for no longer than
+## any other claim.
+var territory_home_days := 14
 ## The animals that bite (a kind's `bite`) go for the people: keep their ground, fight
 ## back, hunt them when hungry in a strong flock (Wildlife._fights).
 var animal_attacks := true
@@ -68,11 +76,12 @@ func to_dict() -> Dictionary:
 		"free_items": free_items,
 		"territory_start": territory_start, "territory_per_level": territory_per_level,
 		"territory_radius": territory_radius, "territory_levels": territory_levels,
+		"territory_claims": territory_claims, "territory_claim_levels": territory_claim_levels,
 		"pvp": pvp, "pvp_damage": pvp_damage, "newcomer_minutes": newcomer_minutes, "fight_tag": fight_tag,
 		"peace_radius": peace_radius, "revive_shield": revive_shield,
 		"duels": duels,
 		"territory_abandon_hours": territory_abandon_hours, "territory_decay_hours": territory_decay_hours,
-		"territory_decay": territory_decay, "animal_attacks": animal_attacks,
+		"territory_decay": territory_decay, "territory_home_days": territory_home_days, "animal_attacks": animal_attacks,
 		"building_decay": building_decay, "building_decay_days": building_decay_days}
 
 
@@ -88,6 +97,8 @@ func from_dict(d: Dictionary) -> void:
 	territory_per_level = int(d.get("territory_per_level", territory_per_level))
 	territory_radius = int(d.get("territory_radius", territory_radius))
 	territory_levels = int(d.get("territory_levels", territory_levels))
+	territory_claims = maxi(int(d.get("territory_claims", territory_claims)), 0)
+	territory_claim_levels = maxi(int(d.get("territory_claim_levels", territory_claim_levels)), 0)
 	pvp = str(d.get("pvp", pvp))
 	pvp_damage = int(d.get("pvp_damage", pvp_damage))
 	newcomer_minutes = int(d.get("newcomer_minutes", newcomer_minutes))
@@ -97,5 +108,6 @@ func from_dict(d: Dictionary) -> void:
 	duels = bool(d.get("duels", duels))
 	territory_abandon_hours = float(d.get("territory_abandon_hours", territory_abandon_hours))
 	territory_decay_hours = float(d.get("territory_decay_hours", territory_decay_hours))
+	territory_home_days = maxi(int(d.get("territory_home_days", territory_home_days)), 0)
 	var how := str(d.get("territory_decay", territory_decay))
 	territory_decay = how if how in ["rights", "radius", "both"] else territory_decay
