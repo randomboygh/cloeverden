@@ -258,7 +258,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `_test_ghost_hung`; shots `notes-trees*` (shot key `hung_trees`, `places.hung_trees`).
 - `src/client/game/props.gd`, `src/client/view/voxel_props.gd` — the models of things and fire on screen; a
   placed light is a model standing (`VoxelProps.standing`: a lying torch is put on its long side) and a little
-  flame with light (`Effects.add_lamp`; a cold light, `cold_light`: no flame, a steady light of its colour; a candle,
+  flame with light (`Effects.add_lamp`, `flame_style`; a cold light, `cold_light`: no flame, a steady light of its
+  colour; one with `flame_tint`, a torch or a lantern of volcanic sulphur: a flame and a light of that colour,
+  `Effects.flame_ramp`; a candle,
   `candle_flame`, on the ground, on a table or in a hand: a still teardrop of `CANDLE_FLAME` pictures that flickers; flames burn under a roof too, and the cut takes a flame
   whole by its foot, `particle.gdshader` `foot_cut`; one
   `glow_inside` (a lantern, a pumpkin lantern) burns low in its middle, seen through its glowing voxels: a light set down

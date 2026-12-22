@@ -456,6 +456,18 @@ static func cold_light(id: String) -> Variant:
 	return get_item(id).get("cold_light")
 
 
+## The colour the flame of light `id` burns in (its `flame_tint`: burning sulphur's blue), null for a common warm flame.
+static func flame_tint(id: String) -> Variant:
+	return get_item(id).get("flame_tint")
+
+
+## The colour light `id` shines in where it is not a common flame's: a cold light's (cold_light) or its flame's
+## (flame_tint); null for a common flame's.
+static func light_tint(id: String) -> Variant:
+	var cold: Variant = cold_light(id)
+	return cold if cold != null else flame_tint(id)
+
+
 ## True for candle `id` (its `candle_flame`): its flame a still flickering teardrop, not a torch's sparks.
 static func candle_flame(id: String) -> bool:
 	return id != "" and bool(get_item(id).get("candle_flame", false))
@@ -673,6 +685,8 @@ static func check() -> PackedStringArray:
 			out.append("items: `%s`.fuel_start: a fire holds no more than `fuel_max`" % id)
 		if item.light > 0.0 and item.durability > 0:
 			out.append("items: `%s`: a light burns down (`burns`, seconds), it does not wear (`durability`)" % id)
+		if item.flame_tint != null and not flame(id):
+			out.append("items: `%s`.flame_tint: only a light that burns with a flame (`light`, no `cold_light`) has one" % id)
 		if item.burns > 0.0 and item.light <= 0.0:
 			out.append("items: `%s`.burns: only a light (`light`) burns down" % id)
 		if item.burns_to != "" and item.burns <= 0.0:

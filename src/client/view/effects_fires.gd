@@ -114,6 +114,19 @@ var dark := true
 var flicker_clock := 0.0
 
 
+## The colours of a flame from its heart to the tips of its tongues.
+const FLAME_RAMP := [Color(1.0, 0.95, 0.65, 1.0), Color(1.0, 0.65, 0.22, 1.0), Color(0.8, 0.28, 0.08, 0.0)]
+## The light of a flame set down (Player.TORCH_COLOR: of one in a hand).
+const FLAME_COLOR := Color(1.0, 0.55, 0.25)
+
+
+## The colours (FLAME_RAMP) of a flame shining in `tint` (an item's `flame_tint`, burning sulphur's blue): a heart near
+## white, tongues deeper than their light, their tips deeper still.
+func flame_ramp(tint: Color) -> Gradient:
+	return _ramp([Color(tint.lightened(0.8), 1.0), Color.from_hsv(tint.h, minf(tint.s * 1.3, 1.0), tint.v),
+		Color.from_hsv(tint.h, minf(tint.s * 1.7, 1.0), tint.v, 0.0)])
+
+
 ## The flame of a torch in a hand (the player's, see hold_flames, or another player's,
 ## see Others) or of a light set down.
 func torch_flame() -> CPUParticles3D:
@@ -125,7 +138,7 @@ func torch_flame() -> CPUParticles3D:
 	torch_flame.initial_velocity_min = 0.4
 	torch_flame.initial_velocity_max = 0.8
 	torch_flame.gravity = Vector3(0.0, 0.4, 0.0)
-	torch_flame.color_ramp = _ramp([Color(1.0, 0.95, 0.65, 1.0), Color(1.0, 0.65, 0.22, 1.0), Color(0.8, 0.28, 0.08, 0.0)])
+	torch_flame.color_ramp = _ramp(FLAME_RAMP)
 	_fogged(torch_flame)
 	# Under a roof too (an emitter's default is the weather's, sky only): a candle on a table in a house, a torch
 	# held indoors.
@@ -136,19 +149,29 @@ func torch_flame() -> CPUParticles3D:
 	return torch_flame
 
 
-## Makes `flame` (a torch_flame) burn as a flame again, or, with `cold` the colour of a cold light (an item's
-## `cold_light`: glowing mushrooms in a jar), a few slow motes of that glow drifting up round it. Changed only when
-## it differs from what it shows (its meta `cold`). With `blink` (Items.blinks: fireflies) the motes crawl on the
-## jar's glass blinking on and off instead.
-func flame_style(flame: CPUParticles3D, cold: Variant, blink := false, candle := false, hand := false) -> void:
-	var key: Variant = [cold, blink] if cold is Color else ((&"candle_hand" if hand else &"candle") if candle else null)
-	# One without the meta is a flame as torch_flame made it (a null default is no default to get_meta: it errors).
-	var was: Variant = flame.get_meta(&"cold") if flame.has_meta(&"cold") else null
-	if was == key:
+## What the flame of light `id` looks like (flame_style): [the colour of a cold light or null, whether its motes blink,
+## whether it is a candle's, the colour its flame burns in or null for the common one].
+static func _flame_look(id: String) -> Array:
+	return [Items.cold_light(id), Items.blinks(id), Items.candle_flame(id), Items.flame_tint(id)]
+
+
+## Makes `flame` (a torch_flame) burn as light `id` does ("": as a torch): tongues of flame, of its own colour for one
+## with a `flame_tint` (burning sulphur's blue); a candle's teardrop (`hand`: of one held); of a cold light (an item's
+## `cold_light`: glowing mushrooms in a jar) a few slow motes of its glow drifting up round it, those of live things
+## (Items.blinks: fireflies) crawling on the jar's glass and blinking on and off instead. Changed only when it differs
+## from what it shows (the light in its meta `burns`, none for a flame as torch_flame made it).
+func flame_style(flame: CPUParticles3D, id: String, hand := false) -> void:
+	var was: String = flame.get_meta(&"burns", "")
+	if was == id:
 		return
-	flame.set_meta(&"cold", key)
-	_candle_look(flame, key is StringName, key is StringName and key == &"candle_hand")
-	if key is StringName:
+	flame.set_meta(&"burns", id)
+	var look := _flame_look(id)
+	if look == _flame_look(was):
+		return
+	var cold: Variant = look[0]
+	var candle: bool = look[2] and not cold is Color
+	_candle_look(flame, candle, candle and hand)
+	if candle:
 		# A candle's: one still teardrop over the wick flickering through CANDLE_FLAME's pictures, a new one
 		# (a picture of its own to start at) as the last goes.
 		flame.amount = 1
@@ -160,7 +183,7 @@ func flame_style(flame: CPUParticles3D, cold: Variant, blink := false, candle :=
 		flame.gravity = Vector3.ZERO
 		flame.color_ramp = _ramp([Color.WHITE, Color.WHITE])
 		return
-	if key == null:
+	if not cold is Color:
 		flame.amount = 10
 		flame.lifetime = 0.35
 		flame.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
@@ -169,10 +192,10 @@ func flame_style(flame: CPUParticles3D, cold: Variant, blink := false, candle :=
 		flame.initial_velocity_min = 0.4
 		flame.initial_velocity_max = 0.8
 		flame.gravity = Vector3(0.0, 0.4, 0.0)
-		flame.color_ramp = _ramp([Color(1.0, 0.95, 0.65, 1.0), Color(1.0, 0.65, 0.22, 1.0), Color(0.8, 0.28, 0.08, 0.0)])
+		flame.color_ramp = flame_ramp(look[3]) if look[3] is Color else _ramp(FLAME_RAMP)
 		return
 	var c: Color = cold
-	if blink:
+	if look[1]:
 		flame.amount = 7
 		flame.lifetime = 2.2
 		flame.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE_SURFACE
@@ -479,15 +502,18 @@ func fire_strength(rec: Dictionary, share: float) -> void:
 ## A light set down with its flame at world point `at`, lighting `reach` world units
 ## round (an item's `light`): a small flame and a flickering light. Returns its record
 ## for remove_lamp. `placed` is its record in Placed.lights: the less of it is left to
-## burn, the dimmer (Sky.charge_gain). `cold` (an item's `cold_light`, glowing mushrooms):
-## motes of glow in place of the flame (flame_style), a steady light of that colour; `candle`: a candle's flame.
-func add_lamp(at: Vector3, reach: float, placed := {}, cold: Variant = null, blink := false, candle := false) -> Dictionary:
+## burn, the dimmer (Sky.charge_gain). It burns as light `id` does, else as the one of `placed` (flame_style), in its
+## colour (Items.light_tint); a cold light's (`cold_light`, glowing mushrooms) shines steady.
+func add_lamp(at: Vector3, reach: float, placed := {}, id := "") -> Dictionary:
+	if id == "":
+		id = placed.get("item", "")
 	var flame := torch_flame()
-	flame_style(flame, cold, blink, candle)
+	flame_style(flame, id)
 	flame.position = at
 	flame.emitting = true
 	var light := OmniLight3D.new()
-	light.light_color = cold if cold is Color else Color(1.0, 0.55, 0.25)
+	var tint: Variant = Items.light_tint(id)
+	light.light_color = tint if tint is Color else FLAME_COLOR
 	# The reach in the world, made the drawn range by anchor.
 	light.omni_range = reach
 	light.light_energy = 0.0
@@ -495,7 +521,7 @@ func add_lamp(at: Vector3, reach: float, placed := {}, cold: Variant = null, bli
 	light.shadow_opacity = lamp_opacity
 	add_child(light)
 	anchor(light, at)
-	var rec := {"light": light, "flame": flame, "at": at, "placed": placed, "reach": reach, "cold": cold is Color}
+	var rec := {"light": light, "flame": flame, "at": at, "placed": placed, "reach": reach, "cold": Items.cold_light(id) is Color}
 	lamps.append(rec)
 	_near_frame = -1
 	return rec
@@ -596,8 +622,9 @@ func warm_lights(view: Vector2) -> int:
 		if light.visible and light.light_energy > 0.01 \
 				and PixelView.screen_plane(f.at).distance_squared_to(view) < WARM_NEAR * WARM_NEAR:
 			n += 1
+	# The nearest lamps may be far off still, lighting nothing here.
 	for rec: Dictionary in _near_lamps(view):
-		if rec.light.visible:
+		if rec.light.visible and PixelView.screen_plane(rec.at).distance_squared_to(view) < WARM_NEAR * WARM_NEAR:
 			n += 1
 	return n + 1
 
@@ -731,12 +758,12 @@ const FLAME_BEHIND := 0.3
 
 ## The torches' flames burn at world points `at` (where the sprite draws their
 ## brightest pixels, see Player.flames_at) while `lit`, those of `behind` behind the
-## body (Player.flames_behind); with `cold` (the colour of a cold light held) as its motes of glow (flame_style).
-func hold_flames(at: Array, lit: bool, behind: Array = [], cold: Variant = null, blink := false, candle := false) -> void:
+## body (Player.flames_behind); they burn as the light held, `id`, does (flame_style).
+func hold_flames(at: Array, lit: bool, behind: Array = [], id := "") -> void:
 	torch_lit = lit
 	for i in torch_flames.size():
 		var flame := torch_flames[i]
-		flame_style(flame, cold, blink, candle, true)
+		flame_style(flame, id, true)
 		var on: bool = lit and i < at.size() and at[i].is_finite()
 		flame_behind(flame, i < behind.size() and behind[i])
 		if on:

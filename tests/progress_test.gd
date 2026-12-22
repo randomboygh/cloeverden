@@ -234,11 +234,18 @@ func _raw() -> Dictionary:
 	for b: Dictionary in Biomes.RECORDS:
 		if str(b.get("crystals", "")) != "":
 			cave_grown[Mat.index(b.crystals)] = str(b.id)
+	# Volcanic land lies thousands of cells from the start, past the trips of this run: what its grounds give (basalt) is
+	# given too, unless the world gives it some other way (tests/unit/volcanic_test.gd digs them with the tools they take).
+	var volcanic := {}
+	for b: Dictionary in Biomes.RECORDS:
+		if str(b.where) == "volcanic":
+			for field in ["ground", "ground_below", "ground_above"]:
+				volcanic[Mat.index(str(b.get(field, "")))] = true
 	for i in Mat.RECORDS.size():
 		var rec: Dictionary = Mat.RECORDS[i]
-		if cave_grown.has(i):
+		if cave_grown.has(i) or volcanic.has(i):
 			if rec.item != "":
-				given[Items.get_item(rec.item).get("id", rec.item)] = "broken off in a cave (%s)" % cave_grown[i]
+				given[Items.get_item(rec.item).get("id", rec.item)] = "broken off in a cave (%s)" % cave_grown[i] if cave_grown.has(i) else "dug in volcanic land"
 			continue
 		for id in [rec.item, rec.bonus] + rec.mow_gives.keys():
 			if id != "":

@@ -120,7 +120,7 @@ const SEASON_WORDS := {"spring": "[book_season_spring]", "summer": "[book_season
 ## content graph's `gives` links of the world; animals come with their own tab).
 const SOURCES := {"materials": ["item", "bonus", "finds", "mow", "mow_gives"],
 	"trees": ["seed", "log", "twig", "fruit"], "bushes": ["fruit", "twig", "item"],
-	"plants": ["gives", "finds", "root"]}
+	"plants": ["gives", "finds", "root", "breaks_to"]}
 
 ## How each way to an item (ContentWays, its `via`) is told on its card, with the names of where it comes
 ## from: a thing of the bag is a row of its own (a tap opens its card), the world's records one line.
