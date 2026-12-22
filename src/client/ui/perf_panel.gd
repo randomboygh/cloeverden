@@ -29,6 +29,9 @@ const AWAY_FRAMES := 2
 const AWAY_GAP_MS := 5000.0
 const FREEZE_MS := 50.0
 const BIG_FREEZE_MS := 100.0
+## A freeze this long is told of to the player (`stalled`); one longer than SLEPT_MS is a computer that slept.
+const STALL_MS := 5000.0
+const SLEPT_MS := 120000.0
 const DROP_FPS := 30.0
 const REFRESH := 0.5
 ## The parts of a frame beside the game's code noted, timed from the engine's
@@ -81,6 +84,9 @@ const PAUSE := "pause"
 const USUAL_PULL := 0.02
 ## Room kept between the panel and the right edge of the screen, in UI pixels.
 const EDGE := 8.0
+
+## The game stood still for `seconds`, STALL_MS at least (the page hidden or the app put away does not count: `away`).
+signal stalled(seconds: int)
 
 ## The panel's width the HUD sets (WIDTH, or across the top of the screen), else 0: as
 ## wide as the longest line, up to the screen's edge.
@@ -283,7 +289,9 @@ func _input(event: InputEvent) -> void:
 
 
 ## What a tap on `c` (the control under it, null for none) was on, for the log: its
-## tip or a button's text and the names round it, "world" with none.
+## tip or a button's text and the names round it, "world" with none. Only the game's own
+## words (a key, "[menu]"): others may name a player, a server or a world, and the
+## freezes are told to anyone («Отправить отчёт»).
 static func tap_text(c: Control) -> String:
 	if c == null:
 		return "world"
@@ -297,9 +305,9 @@ static func tap_text(c: Control) -> String:
 		if n == null or not n is Control:
 			break
 		var tip: String = (n as Control).tooltip_text
-		if tip != "":
+		if tip.begins_with("[") and tip.ends_with("]"):
 			what = tip
-		elif n is Button and n.text != "":
+		elif n is Button and n.text.begins_with("[") and n.text.ends_with("]"):
 			what = n.text
 		if what != "":
 			break
@@ -731,6 +739,8 @@ func _record_freeze(ms: float) -> void:
 	if Time.get_ticks_msec() - _freeze_logged >= FREEZE_LOG_EVERY:
 		_freeze_logged = Time.get_ticks_msec()
 		Journal.info("perf", "freeze %s" % freeze_text(last_freeze))
+	if ms >= STALL_MS and ms < SLEPT_MS:
+		stalled.emit(int(ms / 1000.0))
 
 
 ## Lets go of the oldest freeze kept, one of the paused game first: the log is read and copied from under the pause, while

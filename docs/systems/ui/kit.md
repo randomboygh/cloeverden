@@ -96,7 +96,8 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   a list that is not inset gets it by `Kit.text_room` too. When a part asks for other room after the window is
   laid out (a wrapped text measured anew at its width, a note shown), the window fits itself again. A wrapped text
   no container has laid out yet asks for a letter a line, so before a window is drawn smaller for want of room its
-  containers are laid out at once and it is measured again (`_sort_now`).
+  containers are laid out at once and it is measured again (`_sort_now`), its `layout` too: a list given what the screen
+  leaves under such a text got nothing (the report's window, 2026-12-22).
   A window that `fills` (set before `build`) is as large as the screen but the margins, upright too: the whole map, whose
   frame is `UiStyle.solid_panel`, as the whole interface is under it.
   A window stands in the middle of the screen, or at its top where it is taller (`place(screen, s)`); the death screen
@@ -200,7 +201,8 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   `Kit.team_button`, when the answer changes the team, a duel's burgundy with gold letters, `Kit.duel_button`, when
   it begins one) or a column of `action` buttons, all `Kit.BUTTON_H` tall; `timed(seconds, share)` draws a line of time left
   along its bottom that wanes and turns red over its last 40 % (`bar_color`), then sends `ran_out`; it runs while the
-  game is paused. The asks of other players (`AskList`: an invitation, an asking to trade, a challenge to a duel), the card
+  game is paused. The asks of other players (`AskList`: an invitation, an asking to trade, a challenge to a duel) and the
+  game's own offer among them (`AskList.offer`: the report of a long freeze), the card
   of a player tapped (`PersonCard`), of a tame animal (`AnimalCard`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
 - `Kit.paper(parts, lines)` — a paper tag that says what a part of the screen does: a cream scrap in a dark edge (the
   speech balloon's frame), its parts side by side: texts, broken into lines as even as their words allow

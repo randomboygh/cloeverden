@@ -2139,6 +2139,22 @@ func _test_ask_list() -> void:
 	team.invites = [[4, "Гена"], [5, "Даша"]]
 	team.changed.emit()
 	_check(asks._asks.keys() == ["team:5"], "after it a new ask is a card again")
+	# The game's own offer among them (HudMenus: the report of a long freeze).
+	asks.saw()
+	var own := AskCard.new("warning", "a")
+	asks.offer("stall", own, 20.0)
+	_check(asks.list.get_child(0).get_child(0) == own and asks.waiting().size() == 3, "the game's own offer is a card too, and no ask of a player")
+	asks._ran_out("stall")
+	_check(not asks._asks.has("stall") and not asks.missed(), "its time run out, nothing is missed")
+	own = AskCard.new("warning", "b")
+	asks.offer("stall", own, 20.0)
+	own.answered.emit(true)
+	_check(not asks._asks.has("stall"), "answered, it goes")
+	asks.offer("stall", AskCard.new("warning", "c"), 20.0)
+	duel.on = true
+	duel.changed.emit()
+	_check(asks._asks.is_empty() and not asks._missed.has("stall"), "a duel takes it away for good")
+	duel.on = false
 	asks.free()
 
 
