@@ -3317,45 +3317,54 @@ func _bag_switches(main: Node) -> void:
 	_check(not sort.disabled, "and with that off again it has")
 
 
-## «Каждое к своему» (decision 236): «в хранилище» is off, its tip saying why, by a store of another kind (`box`) and by a
-## chest where nothing of the bag lies; with its like there a stack goes to it and a message names it.
+## «Каждое к своему» (decision 236): «в хранилище» is off by a store of another kind (`box`) alone and with nothing to put
+## away; by a chest a tap puts there all but what the lock keeps, a thing with no like in it too, and a message names it.
+## The button of the chest's own strip puts there only what lies in it already.
 func _bag_spread(main: Node, box: Dictionary, feet: Vector3i) -> void:
 	var hud = main.hud
 	var bag = hud.bag
 	var inv = main.host.player.inventory
 	var branch := "resources:branch"
+	var stone := "resources:stone"
 	var axe := "tools:stone_axe"
 	var row: int = inv.HOTBAR
 	main.settings.set_bag_switch("put", bag.BagSwitches.PUT_SPREAD)
 	box.items.add(branch, 1)
-	await _in_bag(main, {0: [branch, 3], row: [branch, 2], row + 1: ["resources:stone", 4], row + 2: [axe, 1]})
+	await _in_bag(main, {0: [branch, 3], row: [branch, 2], row + 1: [stone, 4], row + 2: [axe, 1]})
 	var b: Button = bag._put_in
 	await _until(func() -> bool: return bag.chests.size() == 1 and bag.chests[0].items.count(branch) == 1)
 	bag.refresh()
-	_check(bag.chests.size() == 1 and b.is_visible_in_tree() and b.disabled and b.tooltip_text == "[spread_none_alike_near]",
-		"a store of another kind is no chest to spread the bag over")
+	_check(bag.chests.size() == 1 and b.is_visible_in_tree() and b.disabled, "a store of another kind is no chest to spread the bag over")
 	var chest: Dictionary = main.session.placed.put("tools:chest", feet + Vector3i(-4, 0, 0))
 	await _until(func() -> bool: return bag.chests.size() == 2)
 	await _frames(2)
-	_check(bag.chests.size() == 2 and b.disabled, "nor is an empty chest")
-	chest.items.add(axe, 1)
-	chest.items.add(branch, 1)
-	await _until(func() -> bool: return not b.disabled)
 	_check(not b.disabled and main.settings.bag_switch("lock") == 3 and b.tooltip_text == "[spread_all_but_the_first_row_and]",
-		"a branch in the chest turns it on, the lock keeping the first row and the favourites as the game comes: %s" % b.tooltip_text)
-	main.settings.set_favourite(branch, true)
+		"an empty chest turns it on, the lock keeping the first row and the favourites as the game comes: %s" % b.tooltip_text)
+	for id: String in [branch, stone]:
+		main.settings.set_favourite(id, true)
 	bag.refresh()
 	await _frames(1)
-	_check(b.disabled, "a favourite does not go")
-	main.settings.set_favourite(branch, false)
-	bag.refresh()
-	await _frames(1)
-	_check(await _tap(b), "it hears a tap")
+	_check(b.disabled, "with nothing but favourites and tools it is off")
+	for id: String in [branch, stone]:
+		main.settings.set_favourite(id, false)
+	chest.items.add(branch, 1)
+	await _until(func() -> bool: return main.placed.at(chest.cell).items.count(branch) == 1)
+	# The strips of the storages stand under the bag's own slots: those folded, they are on the screen.
+	bag._fold(false, bag.OWN)
+	await _frames(2)
+	var own: Button = bag.chest_grids[bag.chests.find_custom(func(e: Dictionary) -> bool: return e.cell == chest.cell)].put
+	_check(not own.disabled and own.tooltip_text == "[put_in_what_lies_here_but]" and await _tap(own), "with a branch in it the button of the chest's strip hears a tap")
+	await _until(func() -> bool: return own.disabled)
+	_check(chest.items.count(branch) == 3 and chest.items.count(stone) == 0 and inv.count(stone) == 4 and own.disabled
+		and own.tooltip_text == "[nothing_like_it_lies_here]", "and puts there the branches alone, as nothing else lies there: %s" % [chest.items.slots])
+	bag._fold(true, bag.OWN)
+	await _in_bag(main, {0: [branch, 3], row: [branch, 2], row + 1: [stone, 4], row + 2: [axe, 1]})
+	_check(await _tap(b), "the panel's hears a tap")
 	await _until(func() -> bool: return b.disabled)
-	var words := Lang.f("[put_away]", [Items.title(branch), 2])
-	_check(chest.items.count(branch) == 3 and inv.slots[0] == [branch, 3] and inv.slots[row] == null and inv.count("resources:stone") == 4
-		and inv.count(axe) == 1 and box.items.count(branch) == 1 and b.disabled,
-		"the branches past the first row go to the chest's, the rest stays: %s" % [inv.slots])
+	var words := Lang.f("[put_away_two]", [Items.title(branch), 2, Items.title(stone), 4])
+	_check(chest.items.count(branch) == 5 and chest.items.count(stone) == 4 and inv.slots[0] == [branch, 3] and inv.slots[row] == null
+		and inv.slots[row + 1] == null and inv.count(axe) == 1 and box.items.count(branch) == 1 and b.disabled,
+		"all past the first row goes into the chest, the stones with none in it too, but not the axe: %s" % [inv.slots])
 	_check(hud.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return Lang.t(l.text) == words),
 		"a message names what went: %s" % words)
 

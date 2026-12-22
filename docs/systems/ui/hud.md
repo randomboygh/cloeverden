@@ -183,16 +183,18 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
     slot move it (`tap_slot`), and the bag is never sorted by itself; **the order** it is sorted in (`Inventory.SORTS`:
     by kind, weight, quality, how many, how little is left of what spoils or wears; off while by hand); **into
     storage**: the chosen stack, everything (what finds no room goes on into the chests near), or each thing to its like
-    (decision 236, `spread_out`, `Protocol.BAG_SPREAD`: into the nearest ordinary chest that holds the same, but the
-    tools unless the lock is off; messages name what went and what found no room); **the mark** of the chosen thing: none,
-    a favourite, not picked up. The first four are the device's settings (`bag_lock`, `bag_manual`, `bag_sort`, `bag_put`;
-    `Settings.bag_switch`), the mark is in the lists of the favourites and of what is not picked up.
+    (decision 236, `spread_out`, `Protocol.BAG_SPREAD`: into the nearest ordinary chest that holds the same, what has no
+    like near to things of its kind, else into the nearest with room; but the tools unless the lock is off; messages name
+    what went and what found no room; the button of a storage's own strip puts there only what lies in it already);
+    **the mark** of the chosen thing: none, a favourite, not picked up. The first four are the device's settings
+    (`bag_lock`, `bag_manual`, `bag_sort`, `bag_put`; `Settings.bag_switch`), the mark is in the lists of the favourites
+    and of what is not picked up.
   - The bag **sorts itself** as the window opens (the owner's pick: not at each thing picked up, never under the finger),
     as the order or «by hand» is turned and as a storage is emptied into it (`sort_bag`): the favourites first, the
     locked first row left alone; never while by hand is on or a trade's offers name its slots.
   - The buttons (`_build_actions`; each stands where it stood whatever is chosen, pale while there is nothing for it):
     on the left destroy (asks for a second tap, `TwoTap`), throw away (all of the stack; held, a list: one, half, all,
-    `HoldButton`), into storage as the switch says (pale with a tip while no chest near holds the like, `_show_put`),
+    `HoldButton`), into storage as the switch says (pale while there is nothing to put or nowhere, `_show_put`),
     everything out of the storages near (asks first when several hold something); on the right (the kit's rule) a wide
     yellow button with an action icon (`InventoryWindow.USES`: take, eat, place, plant, put on, bandage, take off; «open»
     for a message bottle, `Protocol.OPEN`, «read» for a traveller's note or a piece of a map, which opens `NoteWindow`,

@@ -124,11 +124,13 @@ const USES := {
 	"hang_note": ["act_place", "[hang_the_note]"],
 	"cast": ["act_cast", "[throw_into_the_sea]"], "out": ["from_chest", "[take_from_the_chest]"],
 }
-## The tips of «в хранилище» by what the lock keeps in the bag (BagSwitches): putting everything, and each to its like.
+## The tips of «в хранилище» by what the lock keeps in the bag (BagSwitches): putting everything, and each to its like;
+## on a storage's strip the latter puts there only what lies there already (the lock off, on).
 const PUT_ALL_TIPS := ["[move_everything_to_the_chest]", "[move_all_but_the_first_row]", "[move_all_but_the_favourites]",
 	"[move_all_but_the_first_row_and]"]
 const SPREAD_TIPS := ["[spread_everything]", "[spread_all_but_the_first_row]", "[spread_all_but_the_favourites]",
 	"[spread_all_but_the_first_row_and]"]
+const PUT_ALIKE_TIPS := ["[put_in_what_lies_here]", "[put_in_what_lies_here_but]"]
 ## The key of the bag's own strip among the folded ones (_folded).
 const OWN := "bag"
 
@@ -1264,8 +1266,8 @@ func _take_out() -> void:
 		refresh())
 
 
-## «В хранилище», into storage `e` ({}: those near), what the panel's switch says: the chosen stack, all of the bag,
-## or what lies there already; in the last two but what the lock keeps.
+## «В хранилище», into storage `e` ({}: those near), what the panel's switch says: the chosen stack, all of the bag, or
+## each thing to its like (spread_out); in the last two but what the lock keeps.
 func put_in(e: Dictionary) -> void:
 	match switches.state("put"):
 		BagSwitches.PUT_ONE:
@@ -1336,9 +1338,9 @@ func _plain_chests() -> Array:
 			or land.copy.allowed(land.copy.claim_at(e.cell), land.me(), "chests")))
 
 
-## «Разложить по сундукам» (decision 236): each stack into the nearest ordinary chest near where the same thing lies
-## already (Inventory.spread_to), or into storage `e` alone, but what the lock keeps, and with it on the tools; what
-## lies in none stays. A message tells what went, another what found no room.
+## «Разложить по сундукам» (decision 236): the bag over the ordinary chests near, each thing to its like, what has none
+## to things of its kind or into the nearest with room (Inventory.spread_to), or into storage `e` alone what lies there
+## already; but what the lock keeps, and with it on the tools. A message tells what went, another what found no room.
 func spread_out(e := {}) -> void:
 	let_go()
 	var asked := [switches.first(), switches.kept(), switches.state("lock") == 0]
@@ -1647,9 +1649,12 @@ func _show_put(b: Button, e: Dictionary, any: bool) -> void:
 			b.tooltip_text = PUT_ALL_TIPS[lock]
 			b.disabled = to == null or not any
 		BagSwitches.PUT_SPREAD:
-			var there := [e] if to != null else _plain_chests()
-			b.disabled = not there.any(func(c: Dictionary) -> bool: return c.items.has_any(_going))
-			b.tooltip_text = "[spread_none_alike_near]" if b.disabled else SPREAD_TIPS[lock]
+			if to != null:
+				b.disabled = not to.has_any(_going)
+				b.tooltip_text = "[nothing_like_it_lies_here]" if b.disabled else PUT_ALIKE_TIPS[mini(lock, 1)]
+			else:
+				b.disabled = _going.is_empty() or _plain_chests().is_empty()
+				b.tooltip_text = SPREAD_TIPS[lock]
 	b.icon = UiStyle.centred(UiStyle.icon(picture))
 
 
