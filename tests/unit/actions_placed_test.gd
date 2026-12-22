@@ -30,6 +30,7 @@ func run() -> void:
 	_test_alone_station()
 	_test_batch()
 	_test_put_in()
+	_test_set_down_anew()
 
 
 ## The kiln, the forge and the bloomery burn on fuel like a campfire (backlog 11): set down cold
@@ -936,6 +937,53 @@ func _test_table_things(w: WorldData, placed: Placed) -> void:
 	_check(placed.take_up(who, table) and who.inventory.count("tools:table") == 1 and who.inventory.count("tools:table_candle") == 2,
 		"the table taken up gives back the candlestick on it")
 	_test_table_wilt(placed)
+
+
+## What is done to a thing where it stands (dyed, written on, something set on it) sets it down anew (Placed._renew) and
+## leaves the rest of it as it was: each thing there is, full, keeps its whole record; a chest dyed keeps what lies in
+## it, a table its maker.
+func _test_set_down_anew() -> void:
+	var placed := _placed(_flat(48))
+	var lost := []
+	var full := 0
+	for id: String in Items.IDS:
+		var it := Items.get_item(id)
+		if it.id != id or it.get("prop", "none") == "none" or Placed.is_light_item(id):
+			continue
+		var e := placed.put(id, Vector3i(20, 1, 20), {"by": 7, "turn": 1, "mark": "Аня", "text": "plants:dye_red", "lit": false, "open": true,
+			"fuel": 30.0, "water": 3.0, "honey": 0.5, "bloom": 0.5, "warm": 20.0, "wreath": "plants:spruce_wreath", "guest": 1,
+			"top": ["tools:table_jug", "", "", "tools:table_candle"], "top_lit": 8, "stuck": ["tools:arrow"], "books": ["a", "b"],
+			"cut": {Vector3i.ZERO: "core:stone"}})
+		if e.items != null:
+			e.items.add("resources:stone", 7)
+			full += 1
+		var was := JSON.stringify(Placed.record(e))
+		placed.call("_renew", e)
+		var now := JSON.stringify(Placed.record(placed.at(Vector3i(20, 1, 20))))
+		if now != was:
+			lost.append([id, was, now])
+		placed.call("_forget", placed.at(Vector3i(20, 1, 20)))
+	_check(full > 10 and lost.is_empty(), "set down anew, no thing forgets anything (%d that store): %s" % [full, lost.slice(0, 3)])
+	var who := Who.new()
+	who.position = Vector3(12.5, 1.0, 21.5) * WorldData.CELL
+	for id: String in Items.IDS:
+		if not Items.dyeable(id) or int(Items.get_item(id).get("storage", 0)) <= 0 or Items.get_item(id).id != id:
+			continue
+		var store := placed.put(id, Vector3i(14, 1, 21))
+		store.items.add("resources:stone", 7)
+		_check(placed.dye(who, store, "plants:dye_blue"), "%s is dyed where it stands" % id)
+		store = placed.at(Vector3i(14, 1, 21))
+		_check(store.items.count("resources:stone") == 7 and store.get("text", "") == "plants:dye_blue", "and keeps what lies in it: %s" % [Placed.record(store)])
+		placed.call("_forget", store)
+	var table := placed.put("tools:table", Vector3i(10, 1, 20), {"mark": "Аня", "by": 7, "text": "plants:dye_red"})
+	who.inventory.add("tools:table_vase", 1)
+	who.item = "tools:table_vase"
+	_check(placed.tap_top(who, table, Vector3i(11, 1, 21)), "a vase is set on a table")
+	placed.wilt(1.0)
+	_check(placed.wilt(1000.0).size() == 1, "and wilts there")
+	table = placed.at(Vector3i(10, 1, 20))
+	_check("tools:wilted_vase" in table.top and table.get("mark", "") == "Аня" and table.get("by", 0) == 7 and table.get("text", "") == "plants:dye_red",
+		"the table keeps its maker and its dye: %s" % [table])
 
 
 ## A vase of flowers wilts on a table by itself (Placed.wilt, its `wilts` and `wilts_to`): stamped when first seen,
