@@ -19,6 +19,7 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
+const PlayerLink := preload("res://src/server/player_link.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
 const Tunnel := preload("res://src/server/tunnel.gd")
 const RunMark := preload("res://src/server/run_mark.gd")
@@ -537,15 +538,17 @@ func _run_game_joins() -> void:
 		var sea: Vector3 = aside + Vector3(4.0 * WorldData.CELL, 0.0, 0.0)
 		var flies := func() -> bool: return main.props._flying.any(func(f: Array) -> bool:
 			return f[0] == "resources:sealed_bottle" and Vector2(f[1].x - sea.x, f[1].z - sea.z).length() < 0.01)
+		var works: int = main.others.people[2].work_n
 		_input_at(borya, aside, ["", ""], ["throw", 0.7, 1, sea + Vector3(100.0, 0.0, 0.0)], Vector2i(1, 0))
-		await _until(func() -> bool: return main.others.people[2].work_n == 1)
-		_check(main.others.people[2].work_n == 1 and his.work_kind == "", "a bottle thrown past all reach is not shown")
+		await _until(func() -> bool: return main.others.people[2].work_n != works)
+		_check(main.others.people[2].work_n == works + 1 and his.work_kind == "", "a bottle thrown past all reach is not shown")
 		_input_at(borya, aside, ["", ""], ["throw", 0.7, 2, sea], Vector2i(1, 0))
 		_check(await _until(func() -> bool: return his.work_kind == his.THROW and his.anim == his.THROW and his.sheet != his.whole)
 			and his.facing == "e" and not flies.call(), "another player's bottle shows in his hand as he swings it, turned to the sea (%s, %s)" % [his.work_kind, his.facing])
 		_check(await _until(flies), "and flies into the sea from there")
 		_check(await _until(func() -> bool: return his.work_kind == "" and his.sheet == his.whole), "then he stands as before")
 		_input_at(borya, aside)
+		await _run_dark(aside)
 		# A leap across the land is refused: the server's body walks instead, and the
 		# client is put where it is.
 		var leaps: int = borya.of(Protocol.TELEPORT).size()
@@ -586,6 +589,36 @@ func _run_game_joins() -> void:
 	if main.ready_to_play:
 		await _told_in_full()
 		await _reload_reaches(main)
+
+
+## A night with no moon (Sight): Боря, who stood at `aside`, is not shown far off; near he is a shape with no name, whom a tap
+## does not find; by the player he is himself again, the same figure.
+func _run_dark(aside: Vector3) -> void:
+	var clock = server.session.clock
+	var was := [clock.time_of_day, clock.moon_pin]
+	clock.time_of_day = 0.0
+	clock.moon_pin = 0.0
+	var his = server.session.players[1]
+	var here: Vector3 = main.player.position
+	his.teleport(here + Vector3(20.0 * WorldData.CELL, 0.0, 0.0))
+	_check(await _until(func() -> bool: return not main.others.people.has(2) and main.others._leaving.is_empty()),
+		"in the dark a stranger far off is not shown (%s)" % [main.others.people.keys()])
+	his.teleport(here + Vector3(8.0 * WorldData.CELL, 0.0, 0.0))
+	var shape := func() -> Array: return main.others.people.keys().filter(func(id: int) -> bool: return id >= PlayerLink.ALIAS)
+	_check(await _until(func() -> bool: return shape.call().size() == 1), "near he is a shape, whose the game is not told (%s)" % [main.others.people.keys()])
+	if shape.call().size() == 1:
+		var one: Dictionary = main.others.people[shape.call()[0]]
+		await _until(func() -> bool: return one.figure.unseen == 0.0)
+		_check(not one.known and not one.label.visible and one.label.text == "" and one.figure.unseen == 0.0 and not one.figure.xray.visible,
+			"drawn whole, with no name over him nor a silhouette behind what hides him")
+		his.teleport(here + Vector3(2.0 * WorldData.CELL, 0.0, 0.0))
+		_check(await _until(func() -> bool: return main.others.people.has(2) and one.label.visible) and is_same(main.others.people.get(2), one)
+			and one.label.text == "Боря" and shape.call().is_empty(), "by the player he is known, the same figure (%s)" % [main.others.people.keys()])
+	clock.time_of_day = was[0]
+	clock.moon_pin = was[1]
+	his.teleport(aside)
+	_check(await _until(func() -> bool: return main.others.people.has(2) and main.others.people[2].figure.position.distance_to(aside) < 0.5 * WorldData.CELL),
+		"by day he stands where he stood")
 
 
 ## The server's setting «Читы» (Config.cheats) in the game that joined: «Тестирование» comes and goes with

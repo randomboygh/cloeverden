@@ -136,6 +136,8 @@ static var lit: PackedByteArray = []
 ## The colour of the flames that burn on each material round a crater by night (the `rim_flame` field: CraterFires), null
 ## for none.
 static var rim_flames: Array = []
+## How far (world units) the light of such a cell reaches.
+const LIGHT_REACH := 3.2
 
 
 static func _static_init() -> void:
