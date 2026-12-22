@@ -47,7 +47,8 @@ extends RefCounted
 ## 24: the bag spread over the chests near (BAG_SPREAD), and the ids BAG_ALL leaves in the bag.
 ## 25: the album of collectible cards (ALBUM, ALBUM_MAKE, ALBUM_WILD, ALBUM_TAKE, ALBUM_PUT, ALBUM_KIT).
 ## 26: the peaceful circle: the welcome's `start`, the protection after a death in FIGHT, flag SAFE in PEOPLE.
-const VERSION := 26
+## 27: a tool sharpened with a whetstone (SHARPEN), and what it has ground off in the text of a bag's slot (Marks.GROUND).
+const VERSION := 27
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"

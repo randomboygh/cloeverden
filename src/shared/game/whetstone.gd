@@ -57,7 +57,7 @@ static func worst(inv, stone: String) -> int:
 ## The strokes ground off for good when tool stack `s` is sharpened with whetstone `stone` now: a share of those it
 ## has taken, one at least.
 static func cost(stone: String, s: Array) -> int:
-	return maxi(1, ceili(Inventory.worn_of(s) * float(Items.get_item(stone).sharpen_loss) - 0.001))
+	return maxi(1, roundi(Inventory.worn_of(s) * float(Items.get_item(stone).sharpen_loss)))
 
 
 ## Why the tool in slot `i` of the bag of `who` cannot be sharpened now; "" when it can.

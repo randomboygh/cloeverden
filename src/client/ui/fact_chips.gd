@@ -280,11 +280,12 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		groups.append(["[light]", [[UiStyle.icon("sun"), str(snappedf(it.worn_light, 0.1)), false, "[glows_worn_cells]"]]])
 	var d: int = Quality.durability(it.get("durability", 0), q) if q >= 0 else it.get("durability", 0)
 	if d > 0:
+		# A whetstone lasts so many sharpenings, not strokes.
+		var tip := Lang.t("[durability_strokes_until_it_breaks]" if it.get("sharpens", []).is_empty() else "[durability_sharpenings_until_it_breaks]")
 		if worn == NEW:
-			groups.append(["[durability]", [[UiStyle.icon("shield"), str(d), false, "[durability_strokes_until_it_breaks]"]]])
+			groups.append(["[durability]", [[UiStyle.icon("shield"), str(d), false, tip]]])
 		else:
 			var left := maxi(0, d - ground - worn)
-			var tip := Lang.t("[durability_strokes_until_it_breaks]")
 			if worn < 0:
 				tip += Lang.f("[strokes_held_back_by_a]", [-worn])
 			var chips := [[UiStyle.icon("shield"), "%d/%d" % [left, d - ground], float(left) / d < 0.25, tip]]

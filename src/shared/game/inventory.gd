@@ -172,7 +172,8 @@ static func whole_of(s) -> int:
 ## The strokes a whetstone has ground off tool stack `s` (a slot's array, or null) for good (sharpen): at least one
 ## of its whole is always left.
 static func ground_of(s) -> int:
-	return clampi(Marks.ground(text_of(s)), 0, maxi(0, whole_of(s) - 1)) if s != null else 0
+	var text := text_of(s)
+	return clampi(Marks.ground(text), 0, maxi(0, whole_of(s) - 1)) if text != "" else 0
 
 
 ## The shortest slot array for `n` of item `id` worn by `worn`, holding `contents` (or
@@ -715,8 +716,8 @@ func sort(by: String, from := 0, first: Array = []) -> void:
 	for i in stacks.size():
 		var s: Array = stacks[i]
 		var p := _place_of(s[0])
-		# One item: fuller stacks first, then the less worn, then the better.
-		keys.append([0 if first.has(s[0]) else 1, -_rank(by, s), p[0], p[1], p[2], p[3], -int(s[1]), _worn(s), -quality(s), i])
+		# One item: fuller stacks first, then the less worn (and ground), then the better.
+		keys.append([0 if first.has(s[0]) else 1, -_rank(by, s), p[0], p[1], p[2], p[3], -int(s[1]), _worn(s) + ground_of(s), -quality(s), i])
 	keys.sort()
 	var before := slots.slice(from)
 	var k := 0
@@ -740,9 +741,8 @@ static func _rank(by: String, s: Array) -> float:
 			return s[1]
 		"life":
 			# What spoils or wears by how little of it is left, before what does neither.
-			var item := Items.get_item(s[0])
-			var lasts: float = ROTTEN if Items.spoils(s[0]) > 0.0 else float(Quality.durability(item.get("durability", 0), quality(s)))
-			return clampf(_worn(s) / lasts, 0.0, 1.0) if lasts > 0.0 else -1.0
+			var lasts: float = ROTTEN if Items.spoils(s[0]) > 0.0 else float(whole_of(s))
+			return clampf((_worn(s) + ground_of(s)) / lasts, 0.0, 1.0) if lasts > 0.0 else -1.0
 	return 0.0
 
 
@@ -929,7 +929,7 @@ func close(k: int, bag) -> void:
 	var s = slots[k] if k >= 0 and k < slots.size() else null
 	if s == null or room_of(s[0]) <= 0:
 		return
-	var now: Array = stack(s[0], 1, _worn(s), bag.to_dict() if not bag.is_empty() else null, quality(s))
+	var now: Array = stack(s[0], 1, _worn(s), bag.to_dict() if not bag.is_empty() else null, quality(s), text_of(s))
 	if str(now) != str(s):
 		slots[k] = now
 		changed.emit()
@@ -964,17 +964,21 @@ func ground_share(i: int) -> float:
 	return float(ground_of(s)) / whole_of(s) if s != null and ground_of(s) > 0 else 0.0
 
 
-## The same of the tool `id` that wears next (durability_left_of).
+## The same of the tool `id` that wears next (next_of).
 func ground_share_of(id: String) -> float:
-	var order := _wear_order(id)
-	return ground_share(order[0]) if not order.is_empty() else 0.0
+	return ground_share(next_of(id))
 
 
 ## How much is left of the most worn tool `id` in the bag, the one wear_tool wears next
 ## (durability_left); -1 for none worn.
 func durability_left_of(id: String) -> float:
+	return durability_left(next_of(id))
+
+
+## The slot of the tool `id` in the bag that wears next (wear_tool), -1 with none there.
+func next_of(id: String) -> int:
 	var order := _wear_order(id)
-	return durability_left(order[0]) if not order.is_empty() else -1.0
+	return order[0] if not order.is_empty() else -1
 
 
 ## How fast food spoils in winter, and under a roof (a cellar, a cave, a house), as a
@@ -1215,14 +1219,13 @@ func _wear_order(id: String) -> Array:
 
 ## The quality of tool `id` in use: of the stack that wears first (see wear_tool).
 func tool_quality(id: String) -> int:
-	var at := _wear_order(id)
-	return NORMAL if at.is_empty() else quality(slots[at[0]])
+	return quality_at(next_of(id))
 
 
 ## Who made tool `id` in use (Marks): of the stack that wears first, "" for none.
 func tool_maker(id: String) -> String:
-	var at := _wear_order(id)
-	return "" if at.is_empty() else maker_of(slots[at[0]])
+	var at := next_of(id)
+	return "" if at < 0 else maker_of(slots[at])
 
 
 ## The thing in slot `i` (one that can be dyed, Items.dyeable) dyed with dye `dye` ("":

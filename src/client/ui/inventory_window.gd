@@ -1876,8 +1876,10 @@ func _show_worn(inv) -> void:
 		var k := 1 if hand and h == 1 and game.controls.hands[0] == id and inv.count(id) > 1 else 0
 		var q: int = inv.tool_quality(id) if hand else inv.gear_quality().get(_worn, Inventory.NORMAL)
 		var by: String = inv.tool_maker(id) if hand else inv.gear_by.get(_worn, "")
-		_facts.show_groups(FactChips.item_groups(id, 1, 0, Items.weight(id), game.character.burn_left(id, k) if hand else 1.0,
-			-1.0, -1, q, by))
+		# A tool in the hand as worn as the one of the bag that wears next.
+		var at: int = inv.next_of(id) if hand else -1
+		_facts.show_groups(FactChips.item_groups(id, 1, inv.worn(at) if at >= 0 else 0, Items.weight(id),
+			game.character.burn_left(id, k) if hand else 1.0, -1.0, -1, q, by, Inventory.ground_of(inv.slots[at]) if at >= 0 else 0))
 	elif _worn == "back":
 		_info.text = Lang.f("[bag_slots_always_with_you]", [inv.base])
 		_facts.show_groups([])

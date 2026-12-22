@@ -327,6 +327,8 @@
       icon: parts
     - description: "[core.tips.right_tool]"
       item: tools:stone_axe
+    - description: "[core.tips.whetstone]"
+      item: tools:whetstone
     - description: "[core.tips.skills]"
       icon: star
 - id: tips_metal
