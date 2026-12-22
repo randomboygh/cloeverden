@@ -3,6 +3,7 @@ extends "res://tests/unit/test_case.gd"
 ## text and each constant is compared with the GDScript one it mirrors, so changing one side alone
 ## fails here, not in the picture. Only pairs that are written as `const type NAME = value;`.
 
+const ContentSchema := preload("res://src/shared/content/content_schema.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const WaterMesher := preload("res://src/client/world/water_mesher.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
@@ -28,6 +29,7 @@ func run() -> void:
 	_check(common != "" and ground != "" and tree != "" and land != "", "the shader files are read")
 	_pair(common, "ATLAS_COLUMNS", PixelTextures.TILES, "the terrain atlas's columns")
 	_pair(common, "ATLAS_ROWS", PixelTextures.ROWS, "the terrain atlas's rows")
+	_marks(common, land)
 	_pair(common, "SWASH_REACH", WaterMesher.SWASH_REACH, "the surf's reach")
 	_pair(ground, "PRINT_MAP", Tracks.MAP, "the prints' map size")
 	_pair(ground, "PRINT_SHORT", Tracks.SHORT, "the b of a print on a house's floor")
@@ -54,6 +56,24 @@ func run() -> void:
 	var shown := _numbers(_body(grass, "float bloom_place("))
 	var ruled := _numbers(_body(FileAccess.get_file_as_string("res://src/shared/game/clock.gd"), "static func bloom_place("))
 	_check(shown.size() == 7 and shown.all(func(n: String) -> bool: return n in ruled), "the bloom's hash: the shader's %s, the clock's %s" % [shown, ruled])
+
+
+## The marks of natural ground: the kinds by name in the data, by number in the shader, by rows in their picture.
+func _marks(common: String, land: String) -> void:
+	_pair(common, "ATLAS_MARKS", PixelTextures.MARKS_ROWS, "the rows of the marks under the atlas's tiles")
+	_pair(land, "MARKS_SHIFT", Mat.MARKS_SHIFT, "the bits of a material's kind of marks")
+	for kind: String in ["turf", "moss", "basalt"]:
+		_pair(land, "MARKS_" + kind.to_upper(), Mat.MARKS.find(kind), "the marks of %s" % kind)
+	var capped := 0
+	for kind: String in ["soil", "turf", "moss", "snow", "salt", "mycelium"]:
+		capped |= 1 << Mat.MARKS.find(kind)
+	_pair(land, "MARKS_CAPPED", capped, "the kinds whose sides keep the top's colour along their upper edge")
+	_check(ContentSchema.SCHEMAS.materials.marks.values == Mat.MARKS and Mat.MARKS.size() <= 16, "the kinds of marks a material may name")
+	var tall := roundi(_number(land, "MARKS_TALL"))
+	var drawn := Vector2i(PixelTextures.TILE * PixelTextures.TILES, 16 + tall * (Mat.MARKS.size() - 1))
+	var picture := Content.picture(PixelTextures.MARKS_PICTURE)
+	_check(picture != null and picture.get_size() == drawn and drawn.y == PixelTextures.TILE * PixelTextures.MARKS_ROWS,
+		"the picture of the marks has rows for every kind: %s" % drawn)
 
 
 ## The text of the function of `code` whose head begins with `head`, up to its first empty line.

@@ -11,6 +11,7 @@
   priority: 3
   side_fray: 2
   ground: soil
+  marks: snow
   layers: 3
   item: snow
   dig: shovel
@@ -27,6 +28,7 @@
   priority: 4
   side_fray: 3
   ground: rock
+  marks: ice
   drains: true
   item: ice
   dig: pickaxe
