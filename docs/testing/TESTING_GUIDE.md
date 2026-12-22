@@ -21,9 +21,9 @@ Without the import the HUD scripts fail with null errors that look like code bug
 | 1. Seconds, no Godot | `python3 tools/lint.py && python3 tools/doc_index.py --check` | ~1 s | after any edit; can be a hook before a commit: `git config core.hooksPath tools/hooks` |
 | 2. Compilation and data | `GODOT=… tests/run_all.sh parse validate report balance` | ~15 s | any edit of code or data |
 | 3. Unit tests | `godot --headless --path . --script res://tests/run_tests.gd [-- topic …]` | 1–2 min (a topic — seconds) | an edit of rules, the generator, meshes, data |
-| 4. Scenarios | `tests/run_all.sh save_test server_test frame_test progress_hunting progress_metal progress_other` | 2–20 min | see the table below |
+| 4. Scenarios | `tests/run_all.sh save_test server_test frame_test progress_hunting progress_metal progress_other`, then `frame_browser` alone | 2–20 min | see the table below |
 | 5. Everything | `GODOT=… tests/run_all.sh` | ~20–30 min on 4 cores | before a big PR; CI does it on every push |
-| 6. Browser | only in CI (`smoke`) | 3 min | the client, shaders, export |
+| 6. Browser | only in CI (`smoke`; `phone`: what a PR costs a weak phone) | 3–6 min | the client, shaders, export |
 
 A unit-test topic is the file's name `tests/unit/<topic>_test.gd` without `_test.gd`: `-- graph properties`
 runs two files. Each file prints its checks and seconds.
@@ -43,7 +43,7 @@ runs two files. Each file prints its checks and seconds.
 | hands, gathering, crafting, `world_actions.gd`, `workshop.gd`, `placed.gd` | 1, 2, `run_tests` | `progress_*`, `save_test` |
 | building: blueprint, doors, windows, stairs, furniture (`plans.gd`, the things' flags in `placed.gd`) | 1, 2, `run_tests -- actions actions_water actions_placed actions_doors plans` | `save_test`, screenshots `build-*` |
 | shaders, light, the cave view (`shaders/`, `src/client/view/`) | 1, 2, `run_tests -- view view_effects view_camera view_sprites view_trees` | `frame_test`; screenshots under xvfb or `smoke` in CI: headless does not compile shaders |
-| the generator, the world, chunks, meshes, the streamer | 1, 2, `run_tests -- generation mesher chunk_job shapes store` | `frame_test` (alone, with no other processes), `save_test` |
+| the generator, the world, chunks, meshes, the streamer | 1, 2, `run_tests -- generation mesher chunk_job shapes store` | `frame_test` and `frame_browser` (each alone, with no other processes), `save_test` |
 | saves (`save_game.gd`, `world_store.gd`) | 1, 2, `run_tests -- store` | `save_test` |
 | network, server, protocol, rights, anti-cheat | 1, 2, `run_tests -- net net_requests session security` | `server_test` ([../security/SECURITY_TESTING.md](../security/SECURITY_TESTING.md)) |
 | beasts, weather, clock, territories, skills | 1, 2, `run_tests -- wildlife clock territory skills` | `progress_*` for hunting |
