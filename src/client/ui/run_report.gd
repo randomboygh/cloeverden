@@ -31,6 +31,8 @@ const FREEZES := 5
 const LINE_MOST := 400
 ## How much of the error stands in the issue's title.
 const SIGNATURE := 80
+## The first version whose anonymous lines name nothing of the player, its number after the stage (_nameless).
+const NAMELESS_SINCE := 1725
 ## Before a run's last lines and before the steps of a loading that never ended.
 const LAST_LINES_HEAD := "Its last lines:"
 const TRACE_HEAD := "Its loading of a world did not end; its last steps (seconds from the start of the loading):"
@@ -191,22 +193,37 @@ static func last_run() -> Dictionary:
 		# "client · Cloeverden 0.6.1704 · 3f9c2ab · started 2026-12-22 20:31:40 · Android" (Journal.begin).
 		out.version = lines[0].get_slice(" · ", 1).get_slice(" ", 1)
 	out.kept = not lines.is_empty()
+	var before: bool = out.version.count(".") == 2 and int(out.version.get_slice(".", 2)) < NAMELESS_SINCE
+	if before:
+		lines = nameless(lines)
 	var anon := []
 	var serious := {}
 	for l: String in lines:
 		var level := Journal.level_of(l)
 		if l.begins_with("# ended"):
 			out.ended = true
-		# A version before this report wrote the town of the real weather into an anonymous line.
-		if l.begins_with("#") or level.ends_with("*") or text_of(l).begins_with("real weather: "):
+		if l.begins_with("#") or level.ends_with("*"):
 			continue
 		anon.append(l.left(LINE_MOST))
 		if level == Journal.ERROR or level == Journal.WARN:
 			_note(serious, l)
-	# Such a version named worlds and servers in them too.
-	out.serious = serious.values().slice(-ERRORS).map(func(l: String) -> String: return Journal.scrub(l))
-	out.tail = _without_fps(anon).slice(-LINES).map(func(l: String) -> String: return Journal.scrub(l))
-	out.engine = not_in(Journal.scrub(LastLog.tail()), out.tail)
+	out.serious = serious.values().slice(-ERRORS)
+	out.tail = _without_fps(anon).slice(-LINES)
+	var engine := LastLog.tail()
+	out.engine = not_in(Journal.scrub("\n".join(nameless(engine.split("\n"))) if before else engine), out.tail)
+	return out
+
+
+## `lines` of a run of a version before NAMELESS_SINCE, of its journal's file or of the engine's log, without what such a
+## version wrote of the player into anonymous lines: the town of the real weather and a player's file (those lines go),
+## what was tapped before a freeze (a button with a world's name, a server's), and the folders and addresses that
+## Journal.scrub takes out of every line now.
+static func nameless(lines: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for l in lines:
+		if l.contains("real weather: ") or l.contains(" could not become "):
+			continue
+		out.append(Journal.scrub(l.get_slice(" · ", 0) if l.contains("freeze ") else l))
 	return out
 
 

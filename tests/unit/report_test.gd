@@ -70,13 +70,24 @@ func _test_last_run() -> void:
 	run = _last_run()
 	_check(run.ended and run.tail == ["    1.000 I start: up", "    2.000 E view: twice", "    4.000 E view: twice", "  121.000 I perf: fps 41 | b"],
 		"a run that ended by quitting, the minute's line the last time only: %s" % [run.tail])
+	# A version before this report named the town, the player's file, the world and the server in anonymous lines.
 	f = FileAccess.open(path, FileAccess.WRITE)
 	f.store_string("\n".join([lines[0], "    1.000 I server: real weather: Tver: +3 (code 3)",
-		"    2.000 W save: saves/w_991/chunks could not be read", "    3.000 I net: joining wss://home.example:9 as a client"]) + "\n")
+		"    2.000 W save: saves/w_991/chunks could not be read", "    3.000 I net: joining wss://home.example:9 as a client",
+		"    4.000 E save: Ann.json could not become 5f2c.json: Failed", "    5.000 I perf: freeze 90 ms: drawing 70 · tap press Ann's world"]) + "\n")
 	f.close()
 	run = _last_run()
-	_check(run.tail == ["    2.000 W save: saves/…/chunks could not be read", "    3.000 I net: joining wss://… as a client"]
-		and run.serious == [run.tail[0]], "a file of a version that named the town, the world and the server: %s" % [run])
+	_check(run.tail == ["    2.000 W save: saves/…/chunks could not be read", "    3.000 I net: joining wss://… as a client",
+		"    5.000 I perf: freeze 90 ms: drawing 70"] and run.serious == [run.tail[0]],
+		"a run of a version that named the player's things tells none of them: %s" % [run])
+	f = FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("\n".join([lines[0].replace(".1704", ".%d" % RunReport.NAMELESS_SINCE), "    5.000 I perf: freeze 90 ms: drawing 70 · tap press [menu]"]) + "\n")
+	f.close()
+	_check(_last_run().tail == ["    5.000 I perf: freeze 90 ms: drawing 70 · tap press [menu]"], "a newer one keeps what was tapped, a key")
+	# The engine's log of such a run holds the same texts, as they were printed.
+	_check("\n".join(RunReport.nameless(PackedStringArray(["godot.log:", "real weather: Tver: +3 (code 3)",
+		"freeze 90 ms: drawing 70 · tap press Ann's world", "fps 40 | a · b"]))) == "godot.log:\nfreeze 90 ms: drawing 70\nfps 40 | a · b",
+		"nor does the engine's log of it")
 	DirAccess.remove_absolute(path)
 	run = _last_run()
 	_check(not run.kept and RunReport.lines_of(run).is_empty(), "with no run before, nothing is told")
