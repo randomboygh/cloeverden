@@ -105,7 +105,8 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   button, it stays for a tap. The owner only places it (over the hotbar, under the quick button). Every new list
   opened by a hold is a `HoldList`. Shown in the gallery's «Lists».
 - `ask_card.gd` — `AskCard`, a card over the game that asks the player something or offers what to do (the owner's
-  ask 2026-12-22: one look for every such card): the panel's frame, a head of a picture (an icon, or a player's own
+  ask 2026-12-22: one look for every such card): the panel's frame with a window's pads and gaps (`UiStyle.PAD`, 6
+  between parts and buttons, its texts `BAR_GAP` further in, one `Kit.ROW` wide inside), a head of a picture (an icon, or a player's own
   figure cut 1 to 1 from their sheet) and a wrapped line, a paler line under it (a player's stats), then `answers`
   (the helper left, the main one right: amber, or the team's green, `Kit.team_button`, when the answer changes the
   team) or a column of `action` buttons, all `Kit.BUTTON_H` tall; `timed(seconds, share)` draws a line of time left
