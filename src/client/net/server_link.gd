@@ -144,6 +144,12 @@ func read_join() -> void:
 		join_password = join.password
 
 
+## Whether the world is this device's alone, with no other players: only then may its pace change or it stand still
+## (the death screen and its slow motion, the photo mode, the knowledge book).
+func alone() -> bool:
+	return game.host != null and join_url == "" and game.host.player_count() <= 1
+
+
 ## Starts the game again joined to the server of `url` as `name`.
 func join_server(url: String, name: String, password: String) -> void:
 	join = {"url": url, "name": name, "password": password}

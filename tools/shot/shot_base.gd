@@ -24,6 +24,7 @@ const SeaPost := preload("res://src/shared/game/sea_post.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Places := preload("res://tools/shot/places.gd")
 const SettingsScript := preload("res://src/client/settings.gd")
+const Works := preload("res://src/client/ui/editor/works.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 
 
@@ -51,6 +52,8 @@ const WORLD_SAVES := "user://shot_world"
 const SERVERS := [["ws://192.168.1.20:7777", "Дача", 2, 8, false, "land", 120],
 	["wss://quiet-river-lamp.trycloudflare.com", "У Миши", 0, 4, false, "off", 120],
 	["wss://north-pines-water.trycloudflare.com", "Cloeverden", 12, 32, true, "all", 0]]
+## The works kept on the device as the shots of the editors have them: the presets, none of the player's.
+const SHOT_WORKS := "user://shot_works.json"
 
 var main: Node
 ## What stops a body, drawn for the shot (`collide`, _draw_collision).

@@ -1,7 +1,7 @@
 extends "res://src/client/ui/kit/window.gd"
-## «Книга знаний» (plan/design/ui.md, «Книга знаний»; decision 200): what the character
-## knows, opened from the pause menu. Tabs joined as one: «Вещи» (the things that have been
-## in the bag, those a known recipe makes, and those one thing short of a recipe,
+## «Книга знаний» (plan/design/ui.md, «Книга знаний»; decision 200): what the character knows, opened by its
+## button at the top of the screen and its key (HudMenus.open_book). Tabs joined as one: «Вещи» (the things that
+## have been in the bag, those a known recipe makes, and those one thing short of a recipe,
 ## Knowledge.almost: dark, the thing missing a «?»; a thing's card holds its recipes whole,
 ## no tab of recipes apart, the user's pick 2026-12-03), «Станки» (the stations had or named
 ## by a recipe known), «Звери» (the animals met: seen, killed, bitten by, fled, caught, tamed,
@@ -99,6 +99,10 @@ const WIDTH := Kit.WIDTH
 const ROW_H := 30
 ## The room between the rows of a list.
 const GAP := 4
+## The room between the window's parts: the head, the tabs, the lists, «Назад».
+const PARTS_GAP := 6
+## The least height of the list and of the card: with less left of a low screen the window is drawn smaller.
+const LEAST := 120.0
 ## The picture of a row: an item's icon at twice its size.
 const ICON := 24
 ## The square of a card's picture: 2×2 bag slots (InventoryWindow.SLOT), the picture
@@ -172,8 +176,8 @@ var _back: Button
 var _portrait := true
 ## The width of the list and of the card now (layout).
 var _side := float(WIDTH)
-## The height the lists may take (layout).
-var _tall := 120.0
+## The height the lists take: what the window's other parts leave (layout).
+var _tall := LEAST
 ## The words the list was last filtered by.
 var _words := ""
 ## The screens before, the last on top: [tab, card, the list's scroll, the card's scroll].
@@ -253,7 +257,10 @@ func _ready() -> void:
 	# the pause menu and the settings, so it puts no shade of its own, which would darken
 	# at once and fade as the blur comes in (the user, 2026-12-03).
 	backdrop = Color(0, 0, 0, 0)
-	build("", 6)
+	# One size on every tab and card, that of the other long windows (the user, 2026-12-22): the lists take
+	# the room its other parts leave, and nothing shown asks for more than its column (_card_room).
+	full = true
+	build("", PARTS_GAP)
 	_build_head()
 	var parts := []
 	for k: String in TABS:
@@ -267,6 +274,7 @@ func _ready() -> void:
 	box.add_child(_tabs)
 	_body = BoxContainer.new()
 	_body.add_theme_constant_override("separation", 8)
+	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(_body)
 	_list_side = Kit.column(6)
 	_list_side.custom_minimum_size.x = WIDTH
@@ -291,7 +299,10 @@ func _ready() -> void:
 	_body.add_child(_card_side)
 	card_box = Kit.column(6)
 	_card_scroll = Kit.scroll(card_box, false)
+	_card_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_card_side.add_child(_card_scroll)
+	for list: ScrollContainer in [_list, _card_scroll]:
+		list.custom_minimum_size.y = LEAST
 	_back = Kit.button("[back]", back, 0, ROW_H)
 	box.add_child(_back)
 	for k: String in TABS:
@@ -329,8 +340,6 @@ static func tab_of(what: String, id: String) -> String:
 	return "stations" if Items.is_station(id) else "items"
 
 
-## Upright: the list, or the card in its place; wide: the card beside the list. The
-## lists as tall as the screen leaves.
 ## The head: the title in the middle, the cross in the corner (as the editor's); the cross
 ## closes the book from wherever it is, «Назад» goes one screen back.
 func _build_head() -> void:
@@ -340,6 +349,8 @@ func _build_head() -> void:
 	head.add_child(room)
 	var heading := Kit.title("[knowledge_book]")
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# A language's long name is cut, it does not widen the window.
+	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(heading)
 	var cross := TabRow.icon_button(UiStyle.icon("close"), "[close]", close)
 	cross.custom_minimum_size = Vector2(HEAD_H, HEAD_H)
@@ -347,17 +358,29 @@ func _build_head() -> void:
 	box.add_child(head)
 
 
+## Upright: the list, or the card in its place; wide: the card beside the list. The lists as tall as
+## the window's other parts leave.
 func layout(screen: Vector2) -> void:
 	_portrait = not Kit.double_fits(screen)
-	_side = float(WIDTH) if _portrait else floorf((Kit.WIDTH_DOUBLE - 8) / 2.0)
-	_list_side.custom_minimum_size.x = _side
-	_card_side.custom_minimum_size.x = _side
-	_body.add_theme_constant_override("separation", 8 if _portrait else int(Kit.WIDTH_DOUBLE - 2 * _side))
-	_tall = maxf(120.0, screen.y - 3 * ROW_H - HEAD_H - 4 * 6 - 2 * 8 - 24)
-	_list.custom_minimum_size.y = _tall
-	_card_scroll.custom_minimum_size.y = _tall
-	# As many kinds as the list's height holds (every one upright on a phone).
-	_kinds.fit_height(_tall, Items.CATEGORIES.size() + 1)
+	var side := float(WIDTH) if _portrait else floorf((Kit.WIDTH_DOUBLE - 8) / 2.0)
+	_list_side.custom_minimum_size.x = side
+	_card_side.custom_minimum_size.x = side
+	_body.add_theme_constant_override("separation", 8 if _portrait else int(Kit.WIDTH_DOUBLE - 2 * side))
+	if side != _side:
+		_side = side
+		if not card.is_empty():
+			# The card's texts are as wide as its column: made anew for the other one (the phone turned over).
+			var at := _card_scroll.scroll_vertical
+			_fill_card()
+			ScrollKeep.put(_card_scroll, at)
+	_tall = full_size(screen).y - UiStyle.PAD.y - UiStyle.PAD.w
+	for part: Control in box.get_children():
+		if part != _body:
+			_tall -= part.get_combined_minimum_size().y + PARTS_GAP
+	_tall = maxf(LEAST, _tall)
+	# As many kinds as the list's height holds (every one upright on a phone), the arrows within it: past
+	# it they would make the window taller on this tab alone.
+	_kinds.fit_height(_tall, Items.CATEGORIES.size() + 1, true)
 	_light_tabs()
 	if not _portrait and card.is_empty():
 		_show_first()
@@ -426,13 +449,14 @@ func go_card(what: String, id: String) -> void:
 	open_card(what, id)
 
 
+## What it held is read from now on, not what came while it was open: that one was not shown.
 func close() -> void:
-	marks.read_all(all_keys(game))
-	closed.emit()
+	marks.read_all(_built[0])
 	if kept:
 		visible = false
 	else:
 		queue_free()
+	closed.emit()
 
 
 ## What the lists show comes of: what the player knows (every mark's key, the recipes closed, the skills' levels), the
@@ -1410,10 +1434,15 @@ func _facts(groups: Array) -> void:
 	facts.show_groups(groups)
 
 
+## How wide a row of a card stands while the card scrolls: a row that asks for more widens the window.
+func _card_room() -> float:
+	return _side - 2 * UiStyle.BAR_GAP
+
+
 func _note(text: String, color := UiStyle.MUTED) -> void:
 	var l := Kit.note(text, 0.0, color)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = _side - 2 * UiStyle.BAR_GAP
+	l.custom_minimum_size.x = _card_room()
 	Kit.text_room(l)
 	card_box.add_child(l)
 
@@ -1772,7 +1801,7 @@ func _tip_row(t: Dictionary) -> HBoxContainer:
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	slot.add_child(pic)
 	row.add_child(slot)
-	var words := Kit.note(t.description, _side - TIP_SLOT - 6 - UiStyle.BAR_GAP, UiStyle.INK)
+	var words := Kit.note(t.description, _card_room() - TIP_SLOT - 6, UiStyle.INK)
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(words)
 	return row

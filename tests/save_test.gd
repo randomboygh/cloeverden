@@ -22,7 +22,6 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
-const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
@@ -33,6 +32,9 @@ const DuelBar := preload("res://src/client/ui/duel_bar.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const ServerCard := preload("res://src/client/ui/server_card.gd")
+const Works := preload("res://src/client/ui/editor/works.gd")
+const Picture := preload("res://src/shared/game/picture.gd")
+const Books := preload("res://src/shared/game/books.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
@@ -965,7 +967,7 @@ func _bag_grabs(hud: Node) -> bool:
 ## Every window the pause opens, by real taps (pressed and lifted at the button's middle, as a
 ## finger): from the pause down to the deepest window and back by each window's own «Назад»,
 ## «Закрыть» or cross, and after each way back the pause answers a tap again (user 2026-12-15:
-## back from «Настройки», «Тестирование» or the book the pause took no tap).
+## back from «Настройки» or «Тестирование» the pause took no tap). Then the knowledge book by its button over the game.
 func _walk_windows(main: Node) -> void:
 	var hud = main.hud
 	var settings_script = main.settings.get_script()
@@ -983,7 +985,7 @@ func _walk_windows(main: Node) -> void:
 	await _frames(2)
 	_check(hud.pause_open(), "walk: the pause is open")
 	# Each button of the pause, opened and closed by its own way back, then the pause takes a tap.
-	for way: Array in [["settings", "[back]"], ["test", "[back]"], ["book", "[back]"], ["editor", "[close]"]]:
+	for way: Array in [["settings", "[back]"], ["test", "[back]"]]:
 		_check(await _tap(hud._menu_buttons[way[0]]), "walk: the pause takes a tap on %s" % way[0])
 		await _frames(2)
 		var top := _top_system(hud)
@@ -1034,6 +1036,13 @@ func _walk_windows(main: Node) -> void:
 	_check(await _tap(hud._menu_buttons["resume"]), "walk: «Продолжить» takes a tap")
 	await _frames(2)
 	_check(not hud.pause_open() and not main.get_tree().paused, "walk: the game goes on")
+	_check(await _tap(hud.book_button), "walk: the game takes a tap on the book's button")
+	await _frames(2)
+	_check(hud.book_open() and _top_system(hud) == hud.book_window, "walk: the book stands over the game")
+	var out := _button_in(hud.book_window, "[back]")
+	_check(out != null and await _tap(out), "walk: the book's «Назад» takes a tap")
+	await _frames(3)
+	_check(_top_system(hud) == null and not main.get_tree().paused, "walk: the game goes on after the book")
 	settings_script.testing_unlocked = was
 	root.size = was_size
 	await _frames(2)
@@ -1248,9 +1257,7 @@ func _every_window(main: Node) -> void:
 	gallery.close()
 	hud.settings_window.close()
 	await _frames(1)
-	hud.toggle_menu()
-	# «Книга знаний» from the pause menu: each tab, a recipe's card, an animal's and a
-	# plant's, back, closed.
+	# «Книга знаний»: each tab, a recipe's card, an animal's and a plant's, back, closed.
 	var knows = main.workshop.knowledge
 	var beast := ""
 	for id: String in book_species():
@@ -1325,7 +1332,6 @@ func _every_window(main: Node) -> void:
 	book.back()
 	book.close()
 	await _frames(2)
-	_check(hud.menu_panel.visible, "the pause menu is back after the knowledge book")
 	# Closed, the book is kept hidden and shown again as built (optimization row 18): its first tab, no search, nothing
 	# to go back to; made anew once what it lists changed.
 	_check(is_instance_valid(book) and not book.visible, "the knowledge book closed is kept, hidden")
@@ -1341,8 +1347,8 @@ func _every_window(main: Node) -> void:
 		var made: Control = hud.open_book()
 		_check(not is_same(made, book) and made.visible, "a book made anew once an animal more is known")
 		made.close()
-		await _frames(2)
-		_check(hud.menu_panel.visible, "the pause menu is back after the new book")
+	hud.toggle_menu()
+	await _frames(2)
 	main.settings.testing_unlocked = true
 	var menu: Control = hud.settings_menu()
 	for page: String in ["settings", "test"]:
@@ -1727,6 +1733,7 @@ func _card_fits(hud: Node, at: String) -> void:
 	var lost: Array = card._said.filter(func(a: Dictionary) -> bool: return not card._rects.has(a.id)).map(
 		func(a: Dictionary) -> String: return a.id)
 	_check(lost.is_empty() and card._said.size() >= 7, "the card has room for all of its %d words, %s: %s" % [card._said.size(), at, lost])
+	_check(card._lit.has(hud.book_button) and card._lit.has(hud._bag_button), "it names the knowledge book's button and the bag's, %s" % at)
 	var screen := Rect2(Vector2.ZERO, card.size)
 	var ids: Array = card._rects.keys()
 	for i in ids.size():
@@ -1755,14 +1762,249 @@ func _whole_music(main: Node) -> void:
 				hud.music_window.show_tab(tab)
 				await _frames(2)
 				var at := "%s, tab %d at %s" % [item, tab, px]
-				# (Upright the editor's English rows are a little wider than the screen: 0.98.)
-				_check(hud.music_window.drawn > 0.95, "the music window stands at its full scale, %s: %s" % [at, hud.music_window.drawn])
+				_check(hud.music_window.drawn == 1.0, "the music window stands at its full scale, %s: %s" % [at, hud.music_window.drawn])
 				_inside("the music window, %s" % at, [hud.music_window.panel])
 			hud.music_window.back()
 			await _frames(2)
 	main.view.turning = turns
 	root.size = was
 	await _frames(3)
+
+
+## «Редакторы» of the main menu (MenuPages.EDITORS), the menu open over a running world as from the pause, which has
+## no editor any more: every editor opens over the page whole and at its full scale, on a phone upright and on its
+## side and on a computer, its texts in words, and gives the page back; what is made there is kept on the device
+## (Works), and what is not saved is not lost at one tap of the cross.
+func _editors_page(main: Node) -> void:
+	var hud = main.hud
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	_check(not hud._menu_buttons.has("editor"), "the pause has no editor")
+	Works.path = ROOT.get_base_dir().path_join("works.json")
+	DirAccess.remove_absolute(Works.path)
+	main._build_menu()
+	var mm = main.menu
+	for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200), Vector2i(1920, 1080)]:
+		main.view.turning = px.x != 1920
+		root.size = px
+		await _frames(3)
+		mm.fill_page("top")
+		mm.buttons.editors.pressed.emit()
+		await _sweep("the main menu's page of the editors")
+		_check(mm.page_now == "editors" and mm.EDITORS.all(func(e: Array) -> bool: return mm.buttons.has(e[0])),
+			"«Редакторы» has a button for every editor: %s" % [mm.buttons.keys()])
+		for e: Array in mm.EDITORS:
+			mm.buttons[e[0]].pressed.emit()
+			await _frames(2)
+			var w: Control = _over_menu(mm)
+			await _sweep("the editor «%s»" % e[0])
+			_check(w.get_script().resource_path == e[2] and not mm._column.visible and w.drawn == 1.0,
+				"the editor «%s» stands over the menu at its full scale at %s: %s" % [e[0], px, w.drawn])
+			w.back()
+			await _frames(2)
+			_check(mm._column.visible and mm.page_now == "editors", "the editor «%s» gives the page back" % e[0])
+	main.view.turning = true
+	root.size = Vector2i(1200, 2608)
+	await _frames(3)
+	# A picture: on bare canvas, every dye at hand.
+	var list: Control = mm.open_editor("pictures")
+	await _frames(2)
+	var had: int = Works.list(Works.PICTURES).size()
+	list.begin(CANVAS)
+	await _frames(2)
+	var desk: Control = _over_menu(mm)
+	await _sweep("the painter of the main menu")
+	_check(not list.visible and desk.grid.ink > 0 and desk._has(Picture.palette()[-1]) and not desk.changed(), "the painter has every dye with no bag")
+	desk.put_picture(_dotted(2))
+	desk.back()
+	await _frames(1)
+	_check(is_instance_valid(desk) and desk.visible, "over a picture not saved the cross asks a second tap")
+	desk.save()
+	_check(Works.list(Works.PICTURES).size() == had + 1 and not desk.changed(), "a picture painted there is kept on the device")
+	desk.put_picture(_dotted(3))
+	desk.save()
+	_check(Works.list(Works.PICTURES).size() == had + 1 and Works.list(Works.PICTURES)[had].text == Picture.clean(CANVAS, _dotted(3)),
+		"painted on and saved again it is the same work")
+	desk.back()
+	await _frames(2)
+	_check(list.visible and list.picked == had, "and the list shows it picked")
+	list.double()
+	_check(Works.list(Works.PICTURES).size() == had + 2 and list.picked == had + 1, "a copy of it is a work of its own")
+	list.delete()
+	_check(Works.list(Works.PICTURES).size() == had + 1 and list.picked == -1, "and is taken away")
+	list.show_group("rug")
+	await _sweep("the rugs of the main menu")
+	_check(not list._tiles.has(had) and list._tiles.size() > 0, "a painting is not among the rugs")
+	list.back()
+	await _frames(1)
+	# A book: its title and text, its cover.
+	list = mm.open_editor("books")
+	await _frames(2)
+	had = Works.list(Works.BOOKS).size()
+	list._begin_book()
+	await _frames(2)
+	desk = _over_menu(mm)
+	desk.show_tab(1)
+	desk._title.text = "Pie"
+	desk._body.text = "Two fish"
+	desk._changed()
+	await _sweep("a book of the main menu")
+	desk.back()
+	await _frames(1)
+	_check(is_instance_valid(desk) and not desk.is_queued_for_deletion() and desk._told.visible, "over a text not saved the cross asks a second tap")
+	desk.save()
+	desk.draw_map()
+	await _frames(2)
+	await _sweep("a book's cover of the main menu")
+	_check(desk._map.free_dyes and not desk._map.changed(), "the cover's painter has every dye")
+	desk._map.back()
+	await _frames(1)
+	_check(not desk.changed() and Works.list(Works.BOOKS).size() == had + 1 and Works.list(Works.BOOKS)[had] == {"cover": "", "title": "Pie", "body": "Two fish", "picture": ""},
+		"a book written there is kept on the device: %s" % [Works.list(Works.BOOKS)[-1]])
+	desk.back()
+	await _frames(1)
+	list.back()
+	await _frames(1)
+	# A melody.
+	had = Works.list(Works.MELODIES).size()
+	var music: Control = mm.open_editor("music")
+	await _frames(2)
+	_check(music.whole and not music.compact and music.melodies.size() == had, "the music editor stands whole over the melodies of the device")
+	music.edit(had)
+	music.show_tab(2)
+	music._grid.press(0, 4)
+	music._grid.release()
+	_check(music.changed(), "a note is written")
+	music._save()
+	await _frames(1)
+	_check(Works.list(Works.MELODIES).size() == had + 1 and Works.list(Works.MELODIES)[had].tracks.main == [[0, 4, 1]] and not music.changed(),
+		"a melody written there is kept on the device")
+	main.sound.music.start(main.sound.music.themes().keys()[0])
+	music.play.emit(had, 0)
+	await _frames(2)
+	_check(music._ins.playing() and main.sound.music._notes.is_empty(), "the game's own music gives way to a melody heard over a running world")
+	music.back()
+	await _frames(2)
+	# The models: only what has one, each into the voxel editor and back.
+	var models: Control = mm.open_editor("models")
+	await _frames(2)
+	_check(not models.records().is_empty() and models.records().all(func(r: Array) -> bool: return str(Items.get_item(r[1]).get("model", "")) != ""),
+		"the models' editor lists the things with a model")
+	models.back()
+	await _frames(1)
+	mm.get_parent().queue_free()
+	main.menu = null
+	hud.visible = true
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## The canvas the works are tested on, and a picture on it: a dot of every one of `n` dyes.
+const CANVAS := "tools:canvas_small"
+
+
+func _dotted(n: int) -> String:
+	var size := Picture.size_of(CANVAS)
+	var points := PackedByteArray()
+	points.resize(size.x * size.y)
+	for i in n:
+		points[i] = 1 + i * 3
+	return Picture.write(Picture.palette().slice(0, n), points)
+
+
+## The window opened last over the main menu.
+func _over_menu(mm: Node) -> Control:
+	return mm._screen.get_child(-1)
+
+
+## The works kept on the device taken into a world (`_editors_page` made them): onto a canvas, where they are paid for
+## as if painted by hand, into a book in the bag and among the player's melodies; and those of the world kept there.
+func _works_in_the_world(main: Node) -> void:
+	var hud = main.hud
+	var inv = main.host.player.inventory
+	var feet := Vector3i((main.player.position / main.CELL).round())
+	var placed = main.session.placed
+	var canvas: Dictionary = placed.put(CANVAS, feet + Vector3i(1, 0, 0))
+	await _frames(3)
+	var bare: String = str(canvas.get("text", ""))
+	hud.open_sign(main.placed.at(canvas.cell))
+	await _frames(2)
+	var painter: Control = hud.sign_window
+	painter.open_works()
+	var works: Control = painter.get_child(-1)
+	await _sweep("the works of the device over the painter")
+	_check(not painter.panel.visible and works._tiles.size() > 0 and works._tiles.keys().all(func(i: int) -> bool:
+		return Picture.size_of(Works.list(Works.PICTURES)[i].item) == Picture.size_of(CANVAS)), "only the pictures of the canvas's size are offered")
+	works.keep_current()
+	_check(works.picked == -1 and works._said.visible, "bare linen is no work to keep")
+	works.pick(Works.list(Works.PICTURES).size() - 1)
+	works.open_picked()
+	await _frames(2)
+	_check(painter.panel.visible and Picture.clean(CANVAS, painter.picture_text()) == Picture.clean(CANVAS, _dotted(3)), "the work taken stands on the grid")
+	var needs: Array = painter.due()
+	_check(needs.size() == 3 and painter.cost_text() == Lang.f("[paint_missing]", [", ".join(needs.map(func(d: String) -> String: return Lang.t(Items.title(d))))]),
+		"what the bag lacks for it is told: %s" % painter.cost_text())
+	painter.save()
+	await _wait_ms(400)
+	_check(str(placed.at(canvas.cell).get("text", "")) == bare, "with no dyes the canvas stays as it was")
+	for dye: String in needs:
+		inv.add(dye, 1)
+	await _frames(2)
+	painter.save()
+	await _wait_ms(400)
+	_check(Picture.clean(CANVAS, placed.at(canvas.cell).get("text", "")) == Picture.clean(CANVAS, _dotted(3))
+		and needs.all(func(d: String) -> bool: return inv.count(d) == 0), "with them it is painted, a portion of each dye taken")
+	var had: int = Works.list(Works.PICTURES).size()
+	painter.open_works()
+	works = painter.get_child(-1)
+	works.keep_current()
+	_check(Works.list(Works.PICTURES).size() == had + 1 and works.picked == had, "a picture of the world is kept on the device")
+	works.back()
+	painter.close()
+	await _frames(2)
+	# A book in the bag.
+	inv.add("tools:book", 1, 0, null, Inventory.NORMAL, Books.make("tools:book", "", 0, "Randomboy", "Old", "Words", ""))
+	await _frames(2)
+	var slot: int = main.character.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null and Books.is_book(s[0]))
+	hud.open_written(slot)
+	await _frames(2)
+	var window: Control = hud.sign_window
+	window.open_works()
+	works = window.get_child(-1)
+	await _sweep("the works of the device over a book")
+	works.keep_current()
+	_check(Works.list(Works.BOOKS)[-1].title == "Old", "a book of the world is kept on the device")
+	works.pick(Works.list(Works.BOOKS).size() - 2)
+	works.open_picked()
+	await _wait_ms(400)
+	var now := Books.read(Inventory.text_of(inv.slots[slot]))
+	_check(now.title == "Pie" and Books.text_of(now) == "Two fish" and window._title.text == "Pie", "a book of the device is written into one of the bag: %s" % [now])
+	window.close()
+	await _frames(2)
+	inv.slots[slot] = null
+	# The melodies.
+	hud.open_music("tools:pipe")
+	hud.music_window.set_compact(false)
+	hud.music_window.show_tab(1)
+	await _frames(2)
+	var mine: int = hud.music_window.melodies.size()
+	hud.music_window.open_works()
+	works = hud.music_window.get_child(-1)
+	await _sweep("the works of the device over the melodies")
+	works.pick(Works.list(Works.MELODIES).size() - 1)
+	works.open_picked()
+	await _frames(2)
+	_check(hud.music_window.slot == mine and hud.music_window.changed() and hud.music_window.draft.tracks.main == [[0, 4, 1]],
+		"a melody of the device opens in the editor as a new one of the player's")
+	hud.music_window._save()
+	await _wait_ms(400)
+	_check(main.host.player.melodies.size() == mine + 1 and main.host.player.melodies[-1].tracks.main == [[0, 4, 1]], "and is saved among them")
+	hud.music_window.back()
+	await _frames(2)
+	placed.take_away(placed.at(canvas.cell))
+	DirAccess.remove_absolute(Works.path)
+	Works.path = Works.PATH
 
 
 ## Controls `parts` shown now stand whole on the screen.
@@ -1873,8 +2115,9 @@ func _scroll_memory(main: Node) -> void:
 	_check(menu.scroll.scroll_vertical == 0, "opened anew, it starts from its top (%d)" % menu.scroll.scroll_vertical)
 	menu.close()
 	await _frames(1)
-	# The editor: a record opened from the list, then «Назад».
-	var editor: Control = hud.open_editor()
+	# The content editor: a record opened from the list, then «Назад».
+	var editor: Control = load("res://src/client/ui/editor/content_editor.gd").new(main)
+	hud.add_child(editor)
 	await _frames(3)
 	at = _scrolled_down(editor._scroll)
 	var ids: Array = editor.records().map(func(r: Array) -> String: return r[1])
@@ -2000,6 +2243,26 @@ func _tip_by_hold(main: Node) -> void:
 	main.hud.touch = false
 
 
+## A mouse's hint naming a key goes when that key is pressed, as on a click: what the key opened may stand over the
+## button, the pointer not having moved (K: the knowledge book).
+func _tip_by_key(main: Node) -> void:
+	var hud = main.hud
+	root.size = Vector2i(1280, 720)
+	await _frames(3)
+	var tips: Control = main.find_child("ButtonTips", true, false)
+	var m := InputEventMouseMotion.new()
+	m.position = hud.book_button.get_global_rect().get_center()
+	m.global_position = m.position
+	Input.parse_input_event(m)
+	await _wait_ms(700)
+	_check(tips._panel.visible and tips._label.text == Lang.f("[knowledge_book_key]", ["K"]),
+		"the pointer resting on the book's button shows its hint with the key: «%s»" % tips._label.text)
+	await _key(KEY_K)
+	_check(hud.book_open() and not tips._panel.visible, "the key opens the book and hides the hint")
+	hud.book_window.close()
+	await _frames(2)
+
+
 ## The marks of what is new (BookMarks): the craft tab starts them only once the world's knowledge has come, and
 ## closing the book reads every row it shows, those a skill's level short too (a player 2026-12-18: the whole craft came
 ## new, rows of the book stayed new for good).
@@ -2018,6 +2281,211 @@ func _book_marks(main: Node) -> void:
 			if marks.any_new(book.keys_of(k, id)):
 				left.append("%s %s" % [k, id])
 	_check(left.is_empty(), "closing the book reads every row it shows: still new %s" % [left])
+	await _frames(2)
+
+
+## Letter key `code` pressed and let go, as the keyboard gives it.
+func _key(code: int) -> void:
+	for down: bool in [true, false]:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = code
+		ev.keycode = code
+		ev.unicode = code + 32 if down else 0
+		ev.pressed = down
+		Input.parse_input_event(ev)
+		await _frames(1)
+	await _frames(1)
+
+
+## «Книга знаний» from the game's screen (decision 242): its button left of the bag's and the key K; the pause menu
+## has it no more. The button is lit while the book is open; a bag open under the book is not drawn and is there again
+## after it. The button's dot tells of an article not read yet, not of a thing found, and the button opens that article.
+func _book_beside_bag(main: Node) -> void:
+	var hud = main.hud
+	var button: Button = hud.book_button
+	var bag = hud.bag
+	var knows = main.workshop.knowledge
+	var kept: Dictionary = knows.to_dict()
+	var was: Vector2i = root.size
+	var lit := func() -> bool:
+		var dot: Control = button.get_node_or_null("Dot")
+		return dot != null and dot.visible
+	var lived := func(event: String) -> void:
+		var d: Dictionary = knows.to_dict()
+		d.events = d.events + [event]
+		main.workshop.take_knowledge(d)
+	# Nothing of the book is new, and two events are still ahead.
+	var d: Dictionary = kept.duplicate()
+	d.events = kept.events.filter(func(e: String) -> bool: return not e in ["rain", "snow"])
+	main.workshop.take_knowledge(d)
+	hud.open_book().close()
+	if bag.visible:
+		hud.toggle_bag()
+	root.size = Vector2i(600, 1304)
+	await _frames(3)
+	var row: Array = hud.top_row._buttons
+	_check(row.find(button) == row.find(hud._bag_button) - 1 and button.get_global_rect().end.x < hud._bag_button.get_global_rect().position.x
+		and not hud._menu_buttons.has("book"), "the book's button stands left of the bag's, the pause menu has none")
+	_check(not lit.call(), "all of the book read, its button carries no dot")
+	_check(await _tap(button) and hud.book_open(), "a tap on the button opens the book over the game")
+	var book = hud.book_window
+	_check(book.tab == "items" and book._history.is_empty() and button.modulate == UiStyle.ACCENT and not bag.visible,
+		"on its first tab, the button lit")
+	_check(paused, "a lone player's world stands still under the book")
+	book.close()
+	_check(button.modulate == Color.WHITE and not paused, "closed, the button is lit no more and the game goes on")
+	# A server's world goes on under it; the pause menu's stop is the menu's to end.
+	main.link.join_url = "ws://127.0.0.1:1"
+	hud.open_book()
+	_check(hud.book_open() and not paused, "on a server the game goes on under the book")
+	hud.book_window.close()
+	main.link.join_url = ""
+	hud.toggle_menu()
+	hud.open_book().close()
+	_check(paused and hud.menu_panel.visible, "closed over the pause menu, the pause stays")
+	hud.toggle_menu()
+	hud.toggle_bag()
+	button.pressed.emit()
+	_check(hud.book_open() and bag.visible and bag.modulate.a == 0.0, "the bag stays open under the book and is not drawn")
+	hud.book_window.close()
+	_check(bag.visible and bag.modulate.a == 1.0, "the book closed, the bag is there again")
+	hud.toggle_bag()
+	# A thing found is new in the book, the dot is of the articles alone.
+	d = knows.to_dict()
+	var marks := BookMarks.new(main)
+	var found: Array = Array(Items.IDS).filter(func(id: String) -> bool: return not id in d.seen and marks.is_new("i:" + id))
+	d.seen = d.seen + [found[0]]
+	main.workshop.take_knowledge(d)
+	_check(not lit.call(), "a thing found, new in the book, lights no dot on the button")
+	lived.call("rain")
+	_check(lit.call(), "the first rain lights it at once")
+	await _key(KEY_K)
+	book = hud.book_window
+	_check(hud.book_open() and book.tab == "world" and book.card == ["guide", "core:rain"] and not lit.call(),
+		"K opens its article, the dot is out over the open book: %s" % [book.card])
+	lived.call("snow")
+	_check(not lit.call(), "an event more lights none over the open book")
+	await _key(KEY_K)
+	_check(not hud.book_open() and lit.call(), "K closes the book: the article that came meanwhile is not read, the dot tells of it")
+	button.pressed.emit()
+	_check(hud.book_window.card == ["guide", "core:snow"], "and the button opens it: %s" % [hud.book_window.card])
+	hud.book_window.close()
+	_check(not lit.call(), "read too, the dot is out")
+	# The bag's key over the book puts the bag in its place, open under it or not.
+	hud.toggle_bag()
+	await _key(KEY_K)
+	await _key(KEY_I)
+	_check(not hud.book_open() and bag.visible, "the bag's key over the book closes it, the bag stays")
+	await _key(KEY_I)
+	_check(not bag.visible, "and the next one closes the bag")
+	await _key(KEY_K)
+	_check(hud.book_open() and not bag.visible, "K opens the book over the game")
+	await _key(KEY_I)
+	_check(not hud.book_open() and bag.visible and bag.modulate.a == 1.0, "the bag's key takes the book's place")
+	hud.toggle_bag()
+	hud.map_view.open()
+	await _key(KEY_K)
+	_check(not hud.book_open() and hud.map_view.visible, "K does not put the book over the map")
+	hud.map_view.close()
+	hud.open_book()
+	await _key(KEY_M)
+	await _key(KEY_C)
+	_check(hud.book_open() and not hud.map_view.visible and hud.gesture_wheel == null, "nor M the map, nor C the gestures under the book")
+	hud.close_windows()
+	_check(not hud.book_open() and not paused, "the book goes with the other windows")
+	# The controls card gives way to a key's own work, and to the book.
+	hud.open_controls()
+	await _card_open(hud)
+	await _card_takes(hud.cards.card)
+	await _key(KEY_K)
+	_check(hud.cards.card == null and hud.book_open(), "K over the controls card closes it and opens the book")
+	hud.book_window.close()
+	hud.toggle_bag()
+	# Letters of a search are letters: they open no window and walk nobody.
+	var was_touch: bool = main.controls.touch
+	main.controls.set_touch(false)
+	bag.show_tab("craft")
+	await _frames(3)
+	var search: LineEdit = bag.craft.search
+	search.reveal()
+	await _frames(2)
+	search.grab_focus()
+	search.edit()
+	await _key(KEY_K)
+	_check(search.text == "k" and not hud.book_open(), "K in a search is a letter: «%s»" % search.text)
+	var w := InputEventKey.new()
+	w.physical_keycode = KEY_W
+	w.pressed = true
+	Input.parse_input_event(w)
+	await _frames(1)
+	_check(main.controls.read_move() == Vector2.ZERO, "W typed in a search does not walk")
+	search.release_focus()
+	_check(main.controls.read_move() != Vector2.ZERO, "W walks again out of it")
+	w = w.duplicate()
+	w.pressed = false
+	Input.parse_input_event(w)
+	search.put_away()
+	main.controls.set_touch(was_touch)
+	hud.toggle_bag()
+	hud.toggle_menu()
+	await _key(KEY_K)
+	_check(not hud.book_open() and hud.menu_panel.visible, "K does nothing under the pause")
+	hud.toggle_menu()
+	main.workshop.take_knowledge(kept)
+	root.size = was
+	await _frames(2)
+
+
+## The knowledge book stands at one size whatever it shows (the user, 2026-12-22: the tips' cards were wider, the things'
+## list taller on the side): every tab and cards of each for one who knows everything, upright and on the side, and with
+## the phone turned over under an open card. A card's part that asks for more than its column would widen the window.
+func _book_one_size(main: Node) -> void:
+	var hud = main.hud
+	var knows = main.workshop.knowledge
+	var kept: Dictionary = knows.to_dict()
+	var was: Vector2i = root.size
+	var met := {}
+	for id: String in book_species():
+		met[id] = Knowledge.CREATURE_FACTS
+	var plants := {}
+	for kind: String in Knowledge.PLANT_KINDS:
+		for r: Dictionary in Content.records(kind):
+			plants[r.id] = Knowledge.PLANT_FACTS
+	knows.from_dict({"seen": Items.IDS, "creatures": met, "plants": plants, "events": Knowledge.EVENTS})
+	# Low enough on its side for the column of the things' kinds to need its arrows.
+	for px: Vector2i in [Vector2i(400, 869), Vector2i(800, 360)]:
+		root.size = px
+		await _frames(2)
+		var book: Control = hud.open_book()
+		await _frames(2)
+		var stands: Vector2 = book.panel.size
+		_check(stands == book.full_size(book.Kit.window_screen(hud.size / book.drawn)), "the book is as large as a full window at %s: %s" % [px, stands])
+		var other: Array = []
+		var wide: Array = []
+		for t: String in book.TABS:
+			book.show_tab(t)
+			await _frames(2)
+			if book.panel.size != stands:
+				other.append([t, book.panel.size])
+			# Not every card of a thing (~10 ms each): their parts are of the same few kinds.
+			var ids: Array = book.ids_of(t)
+			for i: int in range(0, ids.size(), 8 if t == "items" else 2):
+				book.open_card(book.CARD_OF[t], str(ids[i]))
+				if book.card_box.get_combined_minimum_size().x > book._card_room():
+					wide.append(ids[i])
+			await _frames(2)
+			if book.panel.size != stands:
+				other.append([t, book.card, book.panel.size])
+		_check(other.is_empty(), "the book stands at one size on every tab at %s: %s, but %s" % [px, stands, other])
+		_check(wide.is_empty(), "no card of the book asks for more than its column at %s: %s" % [px, wide.slice(0, 8)])
+		root.size = Vector2i(px.y, px.x)
+		await _frames(3)
+		var turned: Vector2 = book.full_size(book.Kit.window_screen(hud.size / book.drawn))
+		_check(not book.card.is_empty() and book.panel.size.is_equal_approx(turned),
+			"turned over under an open card, the book stands as it would opened so: %s of %s" % [book.panel.size, turned])
+		book.close()
+	knows.from_dict(kept)
+	root.size = was
 	await _frames(2)
 
 
@@ -2042,8 +2510,7 @@ func _book_steps(main: Node) -> void:
 	news.save(NewsMarks.path)
 	NewsMarks.forget()
 	hud.paint_news()
-	var way: Array = [hud.menu_button, hud._menu_buttons["book"]]
-	_check(way.all(func(b: Control) -> bool: return b.get_meta("news") == ["new", "dot"]), "the way to the new block of the book carries a dot")
+	_check(hud.book_button.get_meta("news") == ["new", "dot"], "the way to the new block of the book carries a dot")
 	var book = hud.open_book_at("item", "resources:fiber")
 	await _frames(1)
 	book.close()
@@ -2069,7 +2536,7 @@ func _book_steps(main: Node) -> void:
 	_check(is_same(hud.open_book(), book), "the same book is shown again while nothing changed")
 	await _frames(1)
 	hud.paint_news()
-	_check((way + [strip]).all(func(c: Control) -> bool: return c.get_meta("news")[0] == ""), "seen once, the block is lit no more, nor the way to it")
+	_check([hud.book_button, strip].all(func(c: Control) -> bool: return c.get_meta("news")[0] == ""), "seen once, the block is lit no more, nor the way to it")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(NewsMarks.path))
 	NewsMarks.path = NewsMarks.PATH
 	NewsMarks.marks = NewsMarks.MARKS
@@ -2884,9 +3351,37 @@ func _start_alone() -> void:
 	_check(main != null and main.world_started and main.menu.loading and main.menu._part_at.has("rest")
 		and main.menu._progress > 0.0, "the world asked for goes on loading in Main, the strip where it was")
 	await _leave(main)
+	await _editors_alone(await _start_scene())
 	await _leave(await _start_scene())
 	_check(Lang._table == null, "the scene left takes its translation along: the engine crashes at its end on one left behind")
 	WorldStore.new(ROOT).erase()
+
+
+## The page «Редакторы» turns in the menu's own scene; an editor asked for there opens in Main's menu, where no world was
+## ever made, and so does every other one of the page.
+func _editors_alone(start: Node) -> void:
+	Works.path = ROOT.get_base_dir().path_join("works.json")
+	start.menu.buttons.editors.pressed.emit()
+	_check(start.menu.page_now == "editors" and start._wait < 0, "the page of the editors turns without the rest of the game")
+	start.menu.buttons.pictures.pressed.emit()
+	var main := await _main_after(start)
+	_check(main != null and main.menu.page_now == "editors" and not main.menu.loading and not main.world_started,
+		"an editor asked for there loads the rest of the game and no world")
+	var mm = main.menu
+	_check(_over_menu(mm).get_script().resource_path == "res://src/client/ui/editor/works_window.gd" and not mm._column.visible,
+		"and is open over Main's menu")
+	_over_menu(mm).back()
+	await _frames(2)
+	for e: Array in mm.EDITORS:
+		mm.buttons[e[0]].pressed.emit()
+		await _frames(2)
+		_check(_over_menu(mm).get_script().resource_path == e[2] and not mm._column.visible, "the editor «%s» opens with no world" % e[0])
+		_over_menu(mm).back()
+		await _frames(2)
+		_check(mm._column.visible and mm.page_now == "editors", "and gives the page back")
+	await _leave(main)
+	DirAccess.remove_absolute(Works.path)
+	Works.path = Works.PATH
 
 
 ## The menu's own scene, up over the test's saves.
@@ -3510,8 +4005,11 @@ func _run_clear_data() -> void:
 	await _chest_by_touch(main)
 	await _book_by_double_tap(main)
 	await _tip_by_hold(main)
+	await _tip_by_key(main)
 	await _book_marks(main)
+	await _book_beside_bag(main)
 	await _book_steps(main)
+	await _book_one_size(main)
 	await _scroll_memory(main)
 	await _bag_cells(main)
 	await _worn_blinks(main)
@@ -3522,6 +4020,8 @@ func _run_clear_data() -> void:
 		await _every_window(main)
 	await _large_interface(main)
 	await _whole_music(main)
+	await _editors_page(main)
+	await _works_in_the_world(main)
 	await _controls_card(main)
 	await _photo_mode(main)
 	await _held_props(main)

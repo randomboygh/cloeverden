@@ -39,7 +39,7 @@ var _label: Label
 var _over: Control = null
 var _text := ""
 var _rest := 0.0
-## A click hides the hint until the pointer goes to another control.
+## A click, or the key the hint names (_its_key), hides it until the pointer goes to another control.
 var _clicked := false
 ## The control under the first finger as it went down (null for none or a lifted finger),
 ## where it went down (screen pixels) and when (msec); whether its hint is shown.
@@ -66,7 +66,7 @@ func _init(g) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
+	if event is InputEventMouseButton and event.pressed or _its_key(event):
 		_clicked = true
 		_panel.visible = false
 	if not _touch():
@@ -83,6 +83,13 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag and event.index == 0 and _held != null \
 			and event.position.distance_to(_held_at) > HOLD_SLIP * _scale():
 		_let_go()
+
+
+## The key the hint of the control under the pointer names is pressed: it does what a click there does, and what it
+## opened may stand over the control, the pointer not having moved.
+func _its_key(event: InputEvent) -> bool:
+	return event is InputEventKey and event.pressed and is_instance_valid(_over) and _over.has_meta(Keys.TIP) \
+		and Keys.action_of(event.physical_keycode) == _over.get_meta(Keys.TIP)
 
 
 func _process(delta: float) -> void:

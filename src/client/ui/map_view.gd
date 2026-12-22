@@ -790,7 +790,7 @@ func _remove_marker() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
-	if Keys.hit(event, "map") and not get_tree().paused:
+	if Keys.hit(event, "map") and not get_tree().paused and not game.hud.book_open():
 		if visible:
 			close()
 		else:
