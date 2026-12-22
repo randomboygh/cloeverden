@@ -264,6 +264,9 @@ var _box: VBoxContainer
 ## whose text takes less room when the head would be wider than the window (_fit_head).
 var _head: HBoxContainer
 var _tabs_row: HBoxContainer
+## «Книга знаний» by the cross, on every tab (decision 242): its red dot, an article not read yet, is the HUD's
+## (HudMenus.mark_book).
+var book_button: Button
 ## The chest (a record of Props.placed) the bag's list glides to once it is laid out
 ## (show_chest), {} for none.
 var _glide_chest := {}
@@ -303,9 +306,12 @@ func _ready() -> void:
 	_build_pages(tabs)
 	head.add_child(craft.station_buttons)
 	head.add_child(land_page.head_buttons)
+	book_button = TabRow.icon_button(UiStyle.icon("book"), "[knowledge_book_key]", func() -> void: game.hud.open_book_here())
+	Keys.tip(book_button, "[knowledge_book_key]", "book")
 	var shut := TabRow.icon_button(UiStyle.icon("close"), "[close]", close)
-	shut.custom_minimum_size = Vector2(30, 30)
-	head.add_child(shut)
+	for b: Button in [book_button, shut]:
+		b.custom_minimum_size = Vector2(30, 30)
+		head.add_child(b)
 	_build_bag()
 	_build_details()
 	game.character.state_changed.connect(_refresh_later)
@@ -313,7 +319,7 @@ func _ready() -> void:
 
 
 ## The head: the tabs joined, what can be done with the chest shown; the station's and
-## the land's buttons and the cross are added once the pages are made.
+## the land's buttons, the knowledge book's and the cross are added once the pages are made.
 func _build_head(box: VBoxContainer) -> HBoxContainer:
 	var head := HBoxContainer.new()
 	box.add_child(head)

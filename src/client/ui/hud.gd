@@ -508,6 +508,9 @@ func _build_windows() -> void:
 	# A window at the bottom moves the view up while it covers the character (lift_view).
 	bag.visibility_changed.connect(lift_view)
 	bag.item_rect_changed.connect(lift_view)
+	# An article of «Книга знаний» opened by an event lights the dot on its button in the bag (mark_book).
+	if game.workshop != null:
+		game.workshop.changed.connect(_on_lived)
 	game.character.state_changed.connect(_counts_later)
 
 
@@ -564,6 +567,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _chat_button.visible and not bag.visible and not _shade.visible:
 				chat.open()
 				get_viewport().set_input_as_handled()
+		"book":
+			toggle_book()
+			get_viewport().set_input_as_handled()
 
 
 # --- Layout --------------------------------------------------------------------

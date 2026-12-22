@@ -275,7 +275,7 @@ func unhandled_input(event: InputEvent) -> void:
 			"turn_reset":
 				game.view.reset_turn()
 			"bag":
-				game.hud.toggle_bag()
+				game.hud.bag_key()
 			"tool":
 				cycle_tool()
 			"leave_mode":
@@ -1067,9 +1067,13 @@ func hold_off_action() -> void:
 	_hold_off = true
 
 
-## The chat's field or a sign's has the keys: they do not walk, jump or work.
+## A text field has the keys, the chat's, a sign's or a search over a window's list: they do not walk, jump or work.
+## (Hud.typing is of the first two alone: the others are told by it that someone writes, PresenceWatch.)
 func _typing() -> bool:
-	return game.hud != null and game.hud.typing()
+	if game.hud == null:
+		return false
+	var field: Control = game.get_viewport().gui_get_focus_owner()
+	return game.hud.typing() or field is TextEdit or field is LineEdit and (field as LineEdit).is_editing()
 
 
 func read_move() -> Vector2:

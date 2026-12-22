@@ -2344,6 +2344,19 @@ const ICONS := {
 		"...ww...",
 		"...ww...",
 	],
+	# «Книга знаний» itself (the button in the bag's head): an open book, its pages written over, in an amber cover.
+	"book": [
+		".wwwww..wwwww.",
+		"awwwwwmmwwwwwa",
+		"aw...wmmw...wa",
+		"awwwwwmmwwwwwa",
+		"aw...wmmw...wa",
+		"awwwwwmmwwwwwa",
+		"aw..wwmmw...wa",
+		"awwwwwmmwwwwwa",
+		"aaawwwmmwwwaaa",
+		"..aaaaaaaaaa..",
+	],
 	# The tabs of the knowledge book: «Звери» a paw's print, «Советы» a bulb lit, its cap under it.
 	"paw": [
 		"...ww.ww...",

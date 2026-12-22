@@ -7,6 +7,8 @@ extends RefCounted
 ## world the book was never opened in has nothing new: its first look is all old, so a
 ## character of an old save is not met by a dot on every row.
 
+const Content := preload("res://src/shared/content/content.gd")
+
 const PATH := "user://book.cfg"
 ## The marks' version: a section kept by an older one is started anew (BookMarks.start), as
 ## one never opened. Version 1 started a world's marks before its knowledge had come (the
@@ -15,8 +17,8 @@ const VERSION := 2
 
 var _section := ""
 var _read := {}
-## The book was opened in this world before.
-var _opened := false
+## The book was opened in this world before, or its marks started (`start`): only then is anything new.
+var opened := false
 
 
 func _init(game) -> void:
@@ -24,7 +26,7 @@ func _init(game) -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(PATH) == OK and cfg.has_section(_section) \
 			and int(cfg.get_value(_section, "version", 1)) >= VERSION:
-		_opened = true
+		opened = true
 		for k in cfg.get_value(_section, "read", PackedStringArray()):
 			_read[k] = true
 
@@ -43,7 +45,7 @@ static func section_of(game) -> String:
 
 
 func is_new(key: String) -> bool:
-	return _opened and not _read.has(key)
+	return opened and not _read.has(key)
 
 
 func any_new(keys: PackedStringArray) -> bool:
@@ -51,6 +53,19 @@ func any_new(keys: PackedStringArray) -> bool:
 		if is_new(k):
 			return true
 	return false
+
+
+## The articles (`guide` records, the tips' topics too) open to knowledge `knows` and not seen yet, ids: the one of
+## the event lived through last first. What the dot on the book's button in the bag tells of, and what that button
+## opens (Hud.open_book_here): an article comes a few times a day, the rest of the book is new at every find.
+func new_articles(knows) -> Array:
+	var lived: Array = knows.events.keys()
+	var out := Content.records("guide").filter(func(r: Dictionary) -> bool: return is_new("g:" + r.id) and knows.opens(r.opens))
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var at := lived.find(a.opens)
+		var bt := lived.find(b.opens)
+		return at > bt if at != bt else a.order < b.order)
+	return out.map(func(r: Dictionary) -> String: return r.id)
 
 
 ## Marks every one of `keys` seen and keeps them, with what another window (the craft tab,
@@ -63,7 +78,7 @@ func read_all(keys: PackedStringArray) -> void:
 			_read[k] = true
 	for k in keys:
 		_read[k] = true
-	_opened = true
+	opened = true
 	cfg.set_value(_section, "version", VERSION)
 	cfg.set_value(_section, "read", PackedStringArray(_read.keys()))
 	cfg.save(PATH)
@@ -80,5 +95,5 @@ func read(key: String) -> void:
 ## once the world's knowledge has come (RemoteWorkshop.knowledge_in): started before, every
 ## recipe of the world would be new.
 func start(keys: PackedStringArray) -> void:
-	if not _opened:
+	if not opened:
 		read_all(keys)
