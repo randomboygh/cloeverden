@@ -5,7 +5,7 @@ extends Control
 ## other's on the right, mirrored, each emptying towards the middle; the names under them; between
 ## them the time left, large, gold on a burgundy plate, and under it a clear burgundy «Сдаться» like the
 ## chat's phrases (Kit.glass_button); the names gold (UiStyle.DUEL, the user's pick 2026-12-22). A hit shakes a bar and flashes it, the health lost first stays pale and then
-## runs down (`Gauge`), a bar under LOW turns red and throbs. Before the first blow a big «3», «2»,
+## runs down (`Gauge`), a bar under LOW turns burgundy and throbs. Before the first blow a big «3», «2»,
 ## «1» springs out in the middle of the screen, then «Бой!»; at the end «Победа!», «Поражение» or
 ## «Ничья» (Protocol.DUEL_OVER), the band held still for END_SHOWN, the beaten one's bar empty.
 ## Lies over the whole HUD and lets every touch through but its button's. Built by the HUD, run
@@ -38,14 +38,14 @@ const LOW := 0.25
 ## The seconds left from which the time's plate blinks red, its digits white (HURRY_PLATE).
 const HURRY := 10.0
 const HURRY_PLATE := Color("#e0443a")
-## The bars' colours: the health (its light top rows and dark bottom ones), low, the health lost
-## that runs down, the empty bar.
+## The bars' colours: the health (its light top rows and dark bottom ones), low (the duel's burgundy,
+## UiStyle.DUEL; the user's ask 2026-12-22), the health lost that runs down, the empty bar.
 const FILL := Color("#e9c24c")
 const FILL_LIGHT := Color("#fbe592")
 const FILL_DARK := Color("#b98a2c")
-const LOW_FILL := Color("#e0613f")
-const LOW_LIGHT := Color("#f59a7c")
-const LOW_DARK := Color("#a8432a")
+const LOW_FILL := UiStyle.DUEL
+const LOW_LIGHT := Color("#d4607a")
+const LOW_DARK := UiStyle.DUEL_DARK
 const TRAIL := Color("#f7ead2")
 const EMPTY := Color("#3b1a12")
 ## The colours of the big words: the countdown, «Бой!», the ends; the ends' words.
@@ -328,7 +328,7 @@ func _draw_band() -> void:
 
 ## A bar in rectangle `r` for side `side`, its end at the time slanted (the top row the longest), drawn a
 ## row at a time: from its outer edge (the right one when `right`) the health, then the pale part just
-## lost, the rest empty; its top rows light and bottom ones dark; shaken and flashed after a hit, red
+## lost, the rest empty; its top rows light and bottom ones dark; shaken and flashed after a hit, burgundy
 ## and throbbing when low.
 func _draw_bar(r: Rect2, side: Gauge, right: bool, now: float) -> void:
 	if r.size.x < 12.0:

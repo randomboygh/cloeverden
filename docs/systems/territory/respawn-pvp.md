@@ -80,7 +80,7 @@ Part of [Teams and territory](../territory.md). Respawn at the team's campfires,
   names under them, gold; the time left large, gold on a burgundy plate between them (the plate blinking red,
   the digits white, in the last 10 s), a see-through burgundy «Сдаться» with gold letters (`Kit.glass_button`
   tinted) under it. A hit shakes and flashes a bar, the health lost stays pale `HOLD` 0.45 s and
-  runs down; under a quarter the bar is red and throbs. «3», «2», «1» spring out in the middle of the screen
+  runs down; under a quarter the bar turns burgundy and throbs. «3», «2», «1» spring out in the middle of the screen
   (from 2.6× to their size, past it and back, fading at the end of their second), then «Бой!» with a shake; at
   the end «Победа!», «Поражение» or «Ничья» for `END_SHOWN` 2.2 s, the band held still and the beaten one's bar
   empty. Sounds (`tools/make_sounds.gd`, sounds/ui): `duel_count` a big drum for each number, `duel_fight` a
