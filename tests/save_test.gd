@@ -19,6 +19,7 @@ const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Inventory := preload("res://src/shared/game/inventory.gd")
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
@@ -1414,6 +1415,34 @@ func _large_interface(main: Node) -> void:
 	await _frames(3)
 
 
+## A window whose wrapped texts no container has laid out yet is not taken for too large for the screen
+## (KitWindow.fit): the music window opened whole stands at its full scale on every tab. Its line about the live
+## keys, measured a letter a line, had it drawn at a fifth of its size on a phone on its side and on a PC.
+func _whole_music(main: Node) -> void:
+	var hud = main.hud
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	for px: Vector2i in [Vector2i(2608, 1200), Vector2i(1200, 2608), Vector2i(1920, 1080)]:
+		main.view.turning = px.x != 1920
+		root.size = px
+		await _frames(3)
+		for item: String in ["tools:pipe", "tools:drum"]:
+			hud.open_music(item)
+			hud.music_window.set_compact(false)
+			for tab in 3:
+				hud.music_window.show_tab(tab)
+				await _frames(2)
+				var at := "%s, tab %d at %s" % [item, tab, px]
+				# (Upright the editor's English rows are a little wider than the screen: 0.98.)
+				_check(hud.music_window.drawn > 0.95, "the music window stands at its full scale, %s: %s" % [at, hud.music_window.drawn])
+				_inside("the music window, %s" % at, [hud.music_window.panel])
+			hud.music_window.back()
+			await _frames(2)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
 ## Controls `parts` shown now stand whole on the screen.
 func _inside(what: String, parts: Array) -> void:
 	var screen := Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1.0)
@@ -1953,6 +1982,57 @@ func _bag_cells(main: Node) -> void:
 		_check(cell.fade == 1.0, "and «all» shows them again")
 	hud.toggle_bag()
 	await _frames(2)
+
+
+## A tool about to break blinks at each stroke (Hud._blink_worn): in the hand and in its cell of the hotbar. One that
+## only lies there does not, whatever is left of it, nor do the cells of the bag's window, nor a watering can.
+func _worn_blinks(main: Node) -> void:
+	var hud = main.hud
+	var inv = main.host.player.inventory
+	var axe := "tools:stone_axe"
+	var can := "tools:watering_can_full"
+	var lasts: int = Items.get_item(axe).durability
+	var slots: Array = inv.slots.duplicate()
+	var hands: Array = main.controls.hands.duplicate()
+	var active: int = main.controls.active
+	inv.slots.fill(null)
+	inv.slots[0] = Inventory.stack(axe, 1, roundi(lasts * 0.95))
+	inv.slots[1] = Inventory.stack("tools:stone_pickaxe", 1, roundi(Items.get_item("tools:stone_pickaxe").durability * 0.95))
+	inv.slots[2] = Inventory.stack(can, 1, roundi(Items.get_item(can).durability * 0.8))
+	inv.changed.emit()
+	await _frames(3)
+	main.controls.put_in_hand(can, 1)
+	main.controls.put_in_hand(axe, 0)
+	hud.toggle_bag()
+	hud.bag.show_tab("bag")
+	await _frames(3)
+	var cells: Array = [hud._hand_left, hud._hand_right] + hud.hotbar_slots + hud.bag.slots
+	var blinking := func() -> Array: return range(cells.size()).filter(func(i: int) -> bool: return cells[i].is_processing())
+	_check(hud._hand_left.fill < 0.1 and hud.hotbar_slots[1].fill < 0.1 and blinking.call().is_empty(),
+		"tools about to break lie in the hand and in the bag, none blinks: %s" % [blinking.call()])
+	inv.wear_tool(can, Items.get_item(can).durability)
+	await _frames(3)
+	_check(blinking.call().is_empty(), "nor does a watering can with a tenth of its water left: %s" % [blinking.call()])
+	for stroke in 2:
+		inv.wear_tool(axe, lasts)
+		# How many times each cell turned red, by its number; red lasts a frame at the least, however slow.
+		var red := {}
+		var was := {}
+		var since := Time.get_ticks_msec()
+		while (red.is_empty() or not blinking.call().is_empty()) and Time.get_ticks_msec() - since < 20000:
+			await process_frame
+			for i in cells.size():
+				if cells[i]._lit and not was.get(i, false):
+					red[i] = red.get(i, 0) + 1
+				was[i] = cells[i]._lit
+		_check(red == {0: 1, 2: 1}, "a stroke with the axe: the hand's cell and the hotbar's first blink once, no other: %s" % [red])
+	hud.toggle_bag()
+	inv.slots = slots
+	inv.changed.emit()
+	main.controls.hands = hands
+	main.controls.active = active
+	hud.refresh_hands()
+	await _frames(3)
 
 
 ## The scroll of the bag's list that shows the strip of chest `e` at the top, as far as the
@@ -2677,7 +2757,7 @@ func _run_save() -> void:
 	# How much is left until the next finds (Finds, decision 240).
 	main.host.player.finds.left = {"resources:flint": 1.25, "materials:chalk": 0.5}
 	# A raft left moored far off (user 2026-12-11: gone from the screen once the game started again).
-	main.session.actions.vessels.launch("tools:raft", main.player.position + Vector3(40.0, 0.0, 0.0), 0.0)
+	main.session.actions.vessels.launch("tools:raft", main.player.position + Vector3(40.0, 0.0, 0.0), 0.0, 0)
 	# A save while playing: taken in a frame, its files written by a worker thread where there are threads (optimization
 	# row 17), else a step a frame (the browser; row 9): the chunks, the player, world.json joined, written, all moved.
 	for inline: bool in [false, true]:
@@ -3019,12 +3099,14 @@ func _run_clear_data() -> void:
 	await _book_steps(main)
 	await _scroll_memory(main)
 	await _bag_cells(main)
+	await _worn_blinks(main)
 	await _craft_helpers(main)
 	# Every window at a PC's screen, a phone held upright and a phone lying down (audit UI-9).
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(360, 800), Vector2i(800, 360)]:
 		root.size = size
 		await _every_window(main)
 	await _large_interface(main)
+	await _whole_music(main)
 	await _photo_mode(main)
 	await _held_props(main)
 	await _held_blueprint(main)

@@ -10,7 +10,7 @@ players' saves are not touched. A Russian copy: [SECURITY_TESTING_RU.md](SECURIT
 |---|---|---|
 | `tests/unit/security_test.gd` | `godot --headless --path . --script res://tests/run_tests.gd -- security` | the rules without a socket: the hands only from the bag, the feet and gaze from the body, frequent «jumps» of the place do not carry the body away, a place inside the ground is not taken, the pace of work, a huge and far blueprint, sorting and «all into the chest» from a cell «from the end», cells outside the bag, a craft's cancel returns the worn and is stored in the save, `clean_text`, the server's names, phrase keys and taken ones, the whitelist by key, password guessing, the commands' roles; over a socket (`_test_identity`): one who stands between a game and a server, one who says another's public key or an old hello, characters of before protocol 16 going over |
 | `tests/unit/seal_test.gd` | `run_tests -- seal` | the seal's tags, the password's proof, the old keys hidden, the device's key file |
-| `tests/unit/request_fuzz_test.gd` | `run_tests -- request_fuzz` | the next hole, not a found one: thousands of requests of a hacked client standing by the neighbour's land, sensible ones and nonsense, of every kind the server's code knows; after each one no rule broke off half way, nothing of the neighbour's changed but what is open to all by design (`OPEN`), no thing came of nothing (`MAKES`), nothing was done that takes a right the player has not (`FORBIDDEN`) |
+| `tests/unit/request_fuzz_test.gd` | `run_tests -- request_fuzz` | the next hole, not a found one: thousands of requests of a hacked client standing by the neighbour's land, sensible ones and nonsense, of every kind the server's code knows; after each one no rule broke off half way, nothing of the neighbour's changed but what is open to all by design (`OPEN`), no thing came of nothing (`MAKES`), nothing was done that takes a right the player has not (`FORBIDDEN`), and a stranger far off is told of no place there (`away`) |
 | `tests/server_test.gd` `_security` | `timeout 900 godot --headless --path . --script res://tests/server_test.gd` | by the socket: a taken name and the name «server», a flood of messages — disconnection 4003 and an entry in the log, a host by `op` cannot `stop`, a chat line without a line break and hidden characters; `_overload`: one bot's heavy requests wait for their turn while another is answered |
 | `tests/server_test.gd` (older) | the same | refusals of the greeting (version, password, a full server, a word before `hello`), a repeat of a request's number, two players take one stack, a cut link in the middle of a transfer, a chest out of reach, a body's jump far away is returned, a body's move at pace is taken, a ban by key and name, the whitelist, commands only for the host |
 | `tests/unit/net_requests_test.gd` | `run_tests -- net_requests` | an unsuitable request and `input`, a repeated and an outdated number |
@@ -43,7 +43,7 @@ server reads the port and the world of the last run and the greeting is not answ
 | a server that calls itself another's world | it gets the public half and proofs only (`_test_between`, `_test_claimed`) |
 | a disconnection during an operation | `_trades`: a cut in the middle of a transfer |
 | reconnection | a return by the device's key with the same bag (`server_test`) |
-| reading what the screen does not show | the words of a far base in the bytes sent (`far_world_test`) |
+| reading what the screen does not show | the words of a far base in the bytes sent (`far_world_test`), a place in any event told far off (`request_fuzz_test`) |
 
 ## The hacked client (`request_fuzz_test.gd`)
 
@@ -63,7 +63,9 @@ a line in `MEANT` (and in `WHERE`, when it is asked at a station, by water or by
   everyone, a line in `OPEN` says so and why;
 - «… makes …»: things out of nothing, or one thing made of another (a line in `MAKES`);
 - «a rule breaks off»: a script error, so what the rule had done by then stays done;
-- «done without the right»: a request of the playtest switches or of the server's owner was carried out.
+- «done without the right»: a request of the playtest switches or of the server's owner was carried out;
+- «… tells a stranger far off of a place here»: an event named a cell, a column or a point here to a client that holds
+  none of these chunks (`PlayerLink._sent`; [NETWORK_SECURITY.md](NETWORK_SECURITY.md) «What the client sees»).
 
 `FUZZ_OPEN=1` opens the neighbour's land to all: then the failures are the list of what the test would catch if a right
 were not asked (45 kinds on 2026-12-22). A short run like that is part of the test (`CONTROLS`).

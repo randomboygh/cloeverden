@@ -37,7 +37,9 @@ extends RefCounted
 ## in full, with the lights, the cargo, the blueprint, the fires and the ice's holes there, with their chunk; animals
 ## once near.
 ## 18: the rare phenomena that run (PHENOMENA).
-const VERSION := 18
+## 19: the things, the boats and the land of strangers come only with their chunk; the item in PROP_GONE, whose a vessel is
+## in VESSEL.
+const VERSION := 19
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -514,13 +516,14 @@ const PUSH := "push"
 ## The things placed on cells, on joining: [list, first] (each as Placed.record gives
 ## it), nearest the body first, in pieces over a few flushes (PlayerLink.PROPS_PIECE,
 ## 2026-12-03 audit NET-101); the first piece (`first` true) clears what the copy held. Over a
-## socket they are told from afar (Placed.far_record), and with each chunk sent what stands in
-## it, the lights too, in full (`first` false).
+## socket the player's own, their team's and the camp of the start are told so, from afar (Placed.far_record),
+## and with each chunk sent what stands in it, others' things and the lights too, in full (`first` false).
 const PROPS := "props"
 ## A thing was placed: [thing] (as Placed.to_list gives it; Placed.far_record out of the chunks the
-## client holds, a light not at all).
+## client holds, a light or a stranger's thing not at all).
 const PROP := "prop"
-## A thing placed was taken out of the world: [cell].
+## A thing placed was taken out of the world: [cell, item]; a stranger's out of the chunks the client holds
+## once its chunk comes again.
 const PROP_GONE := "prop_gone"
 ## A campfire was put out or lit: [cell, lit].
 const PROP_LIT := "prop_lit"
@@ -554,8 +557,10 @@ const CLOCK := "clock"
 ## The rare phenomena that run now (Calendar.running), on joining and when one began or ended: [[[id, the share of
 ## its season it began at, below 0 for one held at its height], …]]; the client counts how far each has come by its clock.
 const PHENOMENA := "phenomena"
-## All the rafts and boats on the water, on joining: [[[id, item, position, turn]…]]
-## (Vessels.record); one launched or moved: [id, item, position, turn]; one taken up: [id].
+## The rafts and boats on the water, on joining: [[[id, item, position, turn, whose]…]]
+## (Vessels.record); one launched, moved or rowed by another: [id, item, position, turn, whose]; one taken up: [id].
+## Over a socket the player's own and their team's wherever they are, a stranger's in the chunks the client holds:
+## VESSEL_GONE also tells of one that sailed out of them.
 const VESSELS := "vessels"
 const VESSEL := "vessel"
 const VESSEL_GONE := "vessel_gone"

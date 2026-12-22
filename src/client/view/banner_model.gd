@@ -23,30 +23,27 @@ const SAG := [4.0, 2.0, 0.0]
 ## How much darker a column turned away from the light (where the wave falls back) is drawn.
 const FOLD_DARK := 0.14
 
-## The frames drawn, by item and picture text: [strength][phase] → VoxelModel.
+## The frames drawn, by item and picture text: [strength * FRAMES + phase] → VoxelModel, null not drawn yet.
 static var _drawn := {}
 
 
-## The cloth's frames of banner `item` painted with picture text `text`: WAVES arrays of FRAMES models.
-static func frames(item: String, text: String) -> Array:
+## The cloth of banner `item` painted with picture text `text` at wave strength `s` (0 still .. WAVES - 1 a gale) and
+## phase `f` (0 .. FRAMES - 1), drawn the first time it is asked for: all 36 at once stop a frame.
+static func frame(item: String, text: String, s: int, f: int) -> VoxelModel:
 	var key := item + "|" + text
-	if _drawn.has(key):
-		return _drawn[key]
-	var out := []
-	for s in WAVES:
-		var row := []
-		for f in FRAMES:
-			row.append(waved(item, text, s, f))
-		out.append(row)
-	if _drawn.size() > 64:
-		_drawn.clear()
-	_drawn[key] = out
-	return out
+	if not _drawn.has(key):
+		if _drawn.size() > 64:
+			_drawn.clear()
+		var none := []
+		none.resize(WAVES * FRAMES)
+		_drawn[key] = none
+	var i := s * FRAMES + f
+	if _drawn[key][i] == null:
+		_drawn[key][i] = _waved(item, text, s, f)
+	return _drawn[key][i]
 
 
-## The cloth of banner `item` with picture text `text` at wave strength `s` (0 still .. WAVES - 1 a gale) and phase
-## `f` (0 .. FRAMES - 1).
-static func waved(item: String, text: String, s: int, f: int) -> VoxelModel:
+static func _waved(item: String, text: String, s: int, f: int) -> VoxelModel:
 	var size := Picture.size_of(item)
 	var pic := Picture.read(item, text)
 	var points: PackedByteArray = pic.points

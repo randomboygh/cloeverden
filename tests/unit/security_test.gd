@@ -603,7 +603,7 @@ func _test_requests_free_items() -> void:
 
 
 func _test_requests_far_raft() -> void:
-	var far: Dictionary = p[0].actions.vessels.launch("tools:raft", a.position + Vector3(40.0, 0.0, 0.0), 0.0)
+	var far: Dictionary = p[0].actions.vessels.launch("tools:raft", a.position + Vector3(40.0, 0.0, 0.0), 0.0, 2)
 	_check(req.handle(Protocol.request(Protocol.VESSEL_TAKE, 113, [far.id]))[1] == false and a.inventory.count("tools:raft") == 0,
 		"a raft out of reach is not taken up")
 	_check(req.handle(Protocol.request(Protocol.VESSEL_TAKE, 114, ["1"]))[1] == null, "nor one by a number that is no number")
@@ -613,7 +613,7 @@ func _test_requests_far_raft() -> void:
 		"no leap off a vessel by one on foot")
 	_check(req._rule(Protocol.VESSEL_JUMP, [1]) == null, "nor a leap asked with anything")
 	# A boat's cargo (backlog 2к item 3) is reached only within the hand's reach.
-	var boat: Dictionary = p[0].actions.vessels.launch("tools:boat", a.position + Vector3(40.0, 0.0, 0.0), 0.0)
+	var boat: Dictionary = p[0].actions.vessels.launch("tools:boat", a.position + Vector3(40.0, 0.0, 0.0), 0.0, 2)
 	boat.items.add("resources:stone", 5)
 	a.inventory.add("resources:branch", 1)
 	var k: int = a.inventory.slots.find_custom(func(x: Variant) -> bool: return x != null and x[0] == "resources:branch")

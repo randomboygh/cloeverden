@@ -579,9 +579,9 @@ func wilt(now: float) -> Array:
 ## lay at `at` (world units), saying who died there (`grave`, Character.grave_of): in the
 ## sack's cell, or the nearest free one within GRAVE_REACH (at its level, one up, one
 ## down) that is air on solid ground, no other thing or light there and none of the bodies
-## of `people` in it; nowhere when there is none. Returns the grave, or {}. The ones
-## already standing keep their look.
-func put_grave(at: Vector3, grave: Dictionary, people: Array = []) -> Dictionary:
+## of `people` in it; nowhere when there is none. It is player `by`'s, who died there: marked on
+## their map wherever they are. Returns the grave, or {}. The ones already standing keep their look.
+func put_grave(at: Vector3, grave: Dictionary, people: Array = [], by := 0) -> Dictionary:
 	var kinds := Items.graves()
 	if kinds.is_empty():
 		return {}
@@ -595,7 +595,7 @@ func put_grave(at: Vector3, grave: Dictionary, people: Array = []) -> Dictionary
 						continue
 					var c := home + Vector3i(dx, dy, dz)
 					if _grave_fits(c, people):
-						var e := put(item, c, {"grave": grave})
+						var e := put(item, c, {"grave": grave, "by": by})
 						world.note_edit(c.x, c.z)
 						return e
 	return {}
