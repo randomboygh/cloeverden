@@ -35,7 +35,8 @@ phrase's meaning (`[bag_is_full]`); for a mod's record the key is by its name: t
 `[tool.<class>]`. A translation is `lang/<code>.yaml` beside the data: `content/core/lang/` — the interface,
 the core and the tool classes, `content/<mod>/lang/` — a mod's description,
 `content/<mod>/<bundle>/lang/` — the records and the bundle's description. The format is a flat dictionary
-`"[key]": "text"`. The files are read through `Content._read`, so they come from `content_cache.bin` too. No
+`"[key]": "text"`. The files are read through `Content._read`, so they come from `content_cache.bin` too (the web build holds them
+only there, each language squeezed apart). No
 key in a language (or empty) — the English text (`Table.fallback`), no such either — the key itself, so a gap
 is seen at once. A text that is not a key (a player's name, an inscription on a sign) is shown as is; a line of a player's text that
 is a whole key (a bot's) is translated (`Lang.written`: the chat, the balloons, the signs).

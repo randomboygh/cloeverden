@@ -1,0 +1,9 @@
+# The knowledge book's article on the steppe in bloom (phenomena.yaml beside it): it opens when the character first
+# meets one of its three blooms (fields as for the core's guide.yaml; phenomena — the ones a meeting with which opens it).
+- id: steppe_bloom
+  title: "[biomes.guide.steppe_bloom]"
+  description: "[biomes.guide.steppe_bloom.about]"
+  order: 58
+  opens: phenomenon
+  phenomena: [tulip_bloom, poppy_bloom, feather_bloom]
+  item: plants:wild_flowers

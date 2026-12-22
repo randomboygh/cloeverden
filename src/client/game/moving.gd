@@ -104,7 +104,7 @@ func start() -> String:
 
 
 ## The player's parts `parts` (SaveGame.player_parts) as they go to the other world: without the place, the markers,
-## the places discovered and what of the character is of this world (CHARACTER_LEFT).
+## the places discovered, the lands come to and what of the character is of this world (CHARACTER_LEFT).
 static func carried(parts: Dictionary) -> Dictionary:
 	var out := parts.duplicate(true)
 	out.erase("position")
@@ -113,9 +113,10 @@ static func carried(parts: Dictionary) -> Dictionary:
 	if out.get("character") is Dictionary:
 		for k: String in CHARACTER_LEFT:
 			out.character.erase(k)
-	# The places discovered (Knowledge.places) are this world's too.
+	# The places discovered and the lands come to (Knowledge.places, lands) are this world's too.
 	if out.get("knowledge") is Dictionary:
 		out.knowledge.erase("places")
+		out.knowledge.erase("lands")
 	return out
 
 

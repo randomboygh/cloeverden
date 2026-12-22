@@ -346,7 +346,8 @@ func _run_rejoin() -> void:
 func _run_rejoin_copy() -> void:
 	# Its world copy starts empty: a rejoin is told all a join is (2026-11-27 audit NET-5).
 	var join_kinds := [Protocol.YOU, Protocol.TEAM, Protocol.INVITES, Protocol.CLAIMS, Protocol.SQUARES, Protocol.KNOWLEDGE,
-		Protocol.SKILLS, Protocol.SHOP, Protocol.CLOCK, Protocol.PROPS, Protocol.PLANS, Protocol.VESSELS, Protocol.CHEATS_MAY]
+		Protocol.SKILLS, Protocol.SHOP, Protocol.CLOCK, Protocol.PHENOMENA, Protocol.PROPS, Protocol.PLANS, Protocol.VESSELS,
+		Protocol.CHEATS_MAY]
 	_check(await _until(func() -> bool: return join_kinds.all(func(k: String) -> bool: return back.kinds().has(k))),
 		"and is told all a new player is: %s" % [join_kinds.filter(func(k: String) -> bool: return not back.kinds().has(k))])
 	var again = back.socket.net.request(Protocol.CRAFT_PAUSE, [false])

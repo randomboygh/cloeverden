@@ -136,7 +136,7 @@ puts its thing into the benchmark's novelties (`content/core/bench_world.yaml` `
 «Benchmark»). Locally `godot --headless --path . --script res://tools/perf_probe.gd` gives the numbers the PR's `perf`
 job sets against main (`python3 tools/perf_compare.py <godot> . <main tree>`); the job `phone` plays the web build in a
 browser slowed down fourfold (the start, the shaders' warm-up, the code a frame standing and walking). A red `perf` or
-`phone` (over 25 % slower) is found out and fixed or explained in the PR before the merge. FPS on the phone only from
+`phone` (over 25 % slower; the web build's size and start over 20 %) is found out and fixed or explained in the PR before the merge. FPS on the phone only from
 the run «Новинки».
 
 ## Gotchas

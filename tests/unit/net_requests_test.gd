@@ -48,6 +48,7 @@ func run() -> void:
 func _test_requests() -> void:
 	_test_requests_join()
 	_test_requests_input()
+	_test_requests_phenomena()
 	_test_requests_clock_pins()
 	_test_requests_input_layout()
 	_test_requests_dig()
@@ -171,6 +172,27 @@ func _test_requests_clock_pins() -> void:
 	fresh.from_snapshot(server_clock.snapshot())
 	_check(told == [Clock.SPRING] and fresh.season == Clock.SPRING,
 		"the copy takes the season of its first snapshot quietly and tells the next one")
+
+
+## The rare phenomena that run: told with the first flush and at each change, taken by the copy of the clock, whose own
+## time moves them on; the playtest page's pick is a cheat.
+func _test_requests_phenomena() -> void:
+	_check(events.has([Protocol.PHENOMENA, [[]]]) and clock.calendar.running.is_empty(), "one who comes in is told of the phenomena, none running now")
+	events.clear()
+	var ends := [0]
+	clock.calendar.changed.connect(func() -> void: ends[0] += 1)
+	s.clock.calendar.pin = "biomes:poppy_bloom"
+	s.clock.look_at_calendar()
+	host.flush(net)
+	host.flush(net)
+	var told: Array = events.filter(func(e: Array) -> bool: return e[0] == Protocol.PHENOMENA)
+	_check(told == [[Protocol.PHENOMENA, [[["biomes:poppy_bloom", -1.0]]]]], "one that began is told once: %s" % [told])
+	_check(clock.calendar.runs("biomes:poppy_bloom") and clock.calendar.bloom(clock) == 1.0 and ends[0] == 1
+		and s.world.phenomena.size() == 1, "the copy has it at its height, the world its flowers")
+	s.clock.calendar.pin = ""
+	s.clock.look_at_calendar()
+	host.flush(net)
+	_check(clock.calendar.running.is_empty() and ends[0] == 2 and s.world.phenomena.is_empty(), "and its end")
 
 
 func _test_requests_input_layout() -> void:
@@ -802,6 +824,8 @@ func _feed(kind: String, args: Variant, copy: RemotePlaced, clock: RemoteClock, 
 			copy.take_chest(args[0], args[1])
 		Protocol.CLOCK:
 			clock.from_snapshot(args[0])
+		Protocol.PHENOMENA:
+			clock.calendar.take(args[0])
 		Protocol.ANIMAL:
 			wild.take_born(args)
 		Protocol.ANIMAL_GONE:

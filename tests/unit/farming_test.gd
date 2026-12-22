@@ -991,7 +991,8 @@ func _test_peas_feed() -> void:
 	_check(actions.plant_at(who, GRAIN, bed) and actions.fed_at(bed), "the next sowing keeps the bed fertilised")
 
 ## Every wild plant but the low grass, the ears, wild flax (sown already), the corals and the wild kin
-## picked for a crop's seeds (wild pumpkin and sunflower: `gives` them) now and then
+## picked for a crop's seeds (wild pumpkin and sunflower: `gives` them) and two flowers of the steppe in bloom
+## (feather grass goes into a dry bouquet, a poppy's seeds into rolls) now and then
 ## gives seeds or spores, sown into a crop of four stages that gives them back; a water
 ## lily's go on still water and a cactus's on bare ground, both growing unwatered, spores
 ## only in the shade of the crowns (ActionsFarm.sown_on).
@@ -1002,6 +1003,8 @@ func _test_sown_wild() -> void:
 			continue
 		if Plants.custom(id).get("grows", "") == "seafloor":
 			continue  # corals are animals on the reef floor: they give no seeds
+		if id in ["biomes:feather_grass", "biomes:poppy"]:
+			continue
 		if p.gives.keys().any(func(item: String) -> bool: return Plants.is_crop(Items.get_item(item).get("crop", ""))):
 			continue
 		var seeds := ""

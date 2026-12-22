@@ -40,8 +40,8 @@ static var spawn_ms := 0
 ## The world's chunks near the player: generated and meshed (msec).
 static var chunks_ms := 0
 static var mesh_ms := 0
-## The line of this start was kept in FILE.
-static var _kept := false
+## What the line of this start kept in FILE holds already (keep, add_to_kept): "start", then what was added.
+static var _kept := {}
 ## Whether this start builds the shaders anew (shaders_anew), not asked yet at first.
 static var _anew: Variant = null
 
@@ -209,39 +209,50 @@ static func _on_page(ms: float) -> float:
 	return ms + (float(p.engine) if p.has("engine") and not again else 0.0)
 
 
-## The world is built: this start is kept as a short line in FILE, the newest first.
+## The main menu shows: this start is kept as a short line in FILE, the newest first. Its world may come only in a scene
+## started again (another world, the benchmark begun from the menu), or never: what comes later is added to the line.
 static func keep() -> void:
-	if _kept or again or not marks.has("world"):
+	if again or _kept.has("start"):
 		return
-	_kept = true
-	var short := Lang.f("%s: to menu %s s (%s), world %s s", [Time.get_datetime_string_from_system().replace("T", " ").left(16),
-		_s(_on_page(marks.get("menu", marks.world))), ", ".join(_steps(false)),
-		_s(marks.world - marks.get("load", marks.get("modules", marks.scene)))])
+	_kept.start = true
+	var short := Lang.f("%s: to menu %s s (%s)", [Time.get_datetime_string_from_system().replace("T", " ").left(16),
+		_s(_on_page(marks.get("menu", marks.get("world", marks.get("scene", 0))))), ", ".join(_steps(false))])
 	var lines := past()
 	lines.push_front(short)
-	var f := FileAccess.open(FILE, FileAccess.WRITE)
-	if f != null:
-		f.store_string("\n".join(lines.slice(0, KEEP)))
+	_write(lines)
 
 
-## Adds `more` (", warm-up 31.2 s") to this start's line kept in FILE, if it was kept.
-static func add_to_kept(more: String) -> void:
-	if not _kept:
+## A world is built, `what` it is ("world", the benchmark's told apart): the first one's time goes to this start's line.
+static func keep_world(what := "world") -> void:
+	# Straight into a world (a server's link), no menu before it.
+	keep()
+	add_to_kept(what, ", %s %s s" % [what,
+		_s(marks.world - marks.get("load", marks.get("modules", marks.scene)))])
+
+
+## Adds `more` (", warm-up 31.2 s") to this start's line kept in FILE, once for each `what`.
+static func add_to_kept(what: String, more: String) -> void:
+	if not _kept.has("start") or _kept.has(what):
 		return
 	var lines := past()
 	if lines.is_empty():
 		return
+	_kept[what] = true
 	lines[0] = str(lines[0]) + more
+	_write(lines)
+
+
+static func _write(lines: Array) -> void:
 	var f := FileAccess.open(FILE, FileAccess.WRITE)
 	if f != null:
 		f.store_string("\n".join(lines.slice(0, KEEP)))
 
 
-## The starts kept before this one, the newest first (past without this one's line, which
-## «Система» tells already as the loading's).
+## The starts kept before this one, the newest first: without this one's line while «System» tells it as the loading's;
+## in a scene started again (the benchmark's report) that tells the scene alone, so the line stays.
 static func before() -> Array:
 	var all := past()
-	return all.slice(1) if _kept else all
+	return all.slice(1) if _kept.has("start") and not again else all
 
 
 ## The starts kept before, the newest first (this one too once kept).
