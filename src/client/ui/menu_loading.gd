@@ -13,10 +13,14 @@ const WIDTH := 216
 const BUTTON_H := 30
 ## The loading screen's map: the sides tried in turn until the card fits the screen (as
 ## wide as the card, then smaller, then none: the tips and the strip alone), and UI px
-## a map pixel. A new tip comes every TIP_TIME seconds.
+## a map pixel.
 const MAP_SIZES := [WIDTH - 2 * Minimap.FRAME, 128, 96, 64, 0]
 const MAP_ZOOM := 2.0
+## A new tip comes every TIP_TIME seconds, a long one stays TIP_LETTER a letter. Their well is as
+## tall as the tallest of the TIPS_MEASURED longest.
 const TIP_TIME := 6.0
+const TIP_LETTER := 0.06
+const TIPS_MEASURED := 12
 ## The strip keeps a caption this long at least, so a short part does not flash by
 ## unread (seconds).
 const PHASE_HOLD := 1.2
@@ -35,69 +39,6 @@ const SETTLE_MAX := 5.0
 const PARTS := ["setup", "build", "warm", "settle"]
 const WARM_CAPTION := "[warming_up_shaders]"
 const SETTLE_CAPTION := "[first_frames_of_the_world]"
-## Tips on the loading screen, each shown once a load in a shuffled order (see _next_tip).
-const TIPS := [
-	"[fiber_comes_from_tall_grass]",
-	"[flint_turns_up_when_you]",
-	"[a_campfire_is_made_of]",
-	"[a_recipe_becomes_known_once]",
-	"[a_workbench_of_eight_branches]",
-	"[a_kiln_is_built_of]",
-	"[ears_give_grain_and_grain]",
-	"[bandages_are_made_of_moss]",
-	"[the_map_remembers_everything_you]",
-	"[the_level_buttons_by_the]",
-	"[walking_against_the_wind_is]",
-	"[a_torch_of_a_branch]",
-	"[planks_are_made_from_a]",
-	"[copper_ore_is_mined_with]",
-	"[charcoal_is_burned_from_logs]",
-	"[a_chest_of_six_planks]",
-	"[jumping_swimming_and_work_use]",
-	"[a_hungry_body_cant_fully]",
-	"[with_a_heavy_bag_you]",
-	"[without_strength_you_start_to]",
-	"[a_burning_campfire_scorches_and]",
-	"[after_death_your_things_stay]",
-	"[you_come_back_to_life]",
-	"[acorns_cones_and_seeds_can]",
-	"[grass_is_cut_by_hand]",
-	"[the_camera_can_be_turned]",
-	"[in_the_settings_the_time]",
-	"[a_fishing_rod_is_made]",
-	"[a_small_animals_carcass_is]",
-	"[leather_is_made_from_hide]",
-	"[bows_and_arrows_are_made]",
-	"[bronze_is_smelted_in_a]",
-	"[iron_ore_is_smelted_into]",
-	"[iron_and_steel_tools_are]",
-	"[thread_is_spun_from_flax]",
-	"[tar_is_drawn_from_logs]",
-	"[silver_gold_and_platinum_are]",
-	"[in_build_mode_a_tap_sets]",
-	"[stairs_and_slopes_of_a]",
-	"[the_build_button_raises_the]",
-	"[a_hoe_turns_grass_into]",
-	"[in_garden_mode_you_mark]",
-	"[fish_swim_at_different_depths]",
-	"[in_winter_cut_a_hole]",
-	"[a_boat_is_made_of]",
-	"[a_woven_pouch_a_leather]",
-	"[a_boundary_post_claims_land]",
-	"[to_play_with_friends_choose]",
-	"[the_testing_tab_sets_the]",
-	"[white_fog_at_the_edge]",
-	"[a_bed_of_planks_and]",
-	"[rain_and_snow_make_you]",
-	"[a_fall_from_higher_than]",
-	"[a_poultice_of_moss_and]",
-	"[hold_the_food_an_animal]",
-	"[a_clay_pot_fired_in]",
-	"[fur_and_leather_clothes_made]",
-	"[invite_a_player_to_your]",
-	"[steel_is_made_of_an]",
-	"[when_cold_you_dont_heal]",
-]
 ## The seed written over the map.
 var _map_seed: Label
 var _strip: Control
@@ -133,7 +74,7 @@ var _shares := {}
 var _progress := 0.0
 ## A shot holds the strip at this progress (0..1), -1 for the loading's own.
 var shown_progress := -1.0
-## The tips not shown yet, by index, in the order they come (see _next_tip).
+## The tips not shown yet, in the order they come (see _next_tip).
 var _tips_left: Array = []
 var _tip_clock := 0.0
 var _map_well: Control
@@ -190,7 +131,9 @@ func _build_loading() -> void:
 	probe.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(probe)
 	probe.size = Vector2(width, 0)
-	for tip: String in TIPS:
+	var longest := tips()
+	longest.sort_custom(func(a: String, b: String) -> bool: return Lang.t(a).length() > Lang.t(b).length())
+	for tip: String in longest.slice(0, TIPS_MEASURED):
 		probe.text = tip
 		tall = maxi(tall, ceili(probe.get_minimum_size().y))
 	probe.free()
@@ -380,8 +323,8 @@ func _update_loading(delta: float) -> void:
 	_update_strip(delta)
 	_tip_clock -= delta
 	if _tip_clock <= 0.0:
-		_tip_clock = TIP_TIME
 		_next_tip()
+		_tip_clock = maxf(TIP_TIME, TIP_LETTER * Lang.t(_tip.text).length())
 
 
 func _on_painted() -> void:
@@ -389,14 +332,24 @@ func _on_painted() -> void:
 	_map_top.queue_redraw()
 
 
+## The tips: those of the knowledge book's articles (the `tips` of the `guide` records), which keeps
+## them by topics (knowledge_book.gd).
+static func tips() -> Array:
+	var out := []
+	for r: Dictionary in Content.records("guide"):
+		for t: Dictionary in r.tips:
+			out.append(t.description)
+	return out
+
+
 ## Shows the next tip of the shuffled deck; once every tip has been shown the last one
 ## stays, so none comes twice in a load.
 func _next_tip() -> void:
 	if _tips_left.is_empty() and _tip.text == "":
-		_tips_left = range(TIPS.size())
+		_tips_left = tips()
 		_tips_left.shuffle()
 	if not _tips_left.is_empty():
-		_tip.text = TIPS[_tips_left.pop_back()]
+		_tip.text = _tips_left.pop_back()
 		Lang.seen(_tip.text)
 
 
