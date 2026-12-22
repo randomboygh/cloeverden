@@ -441,6 +441,23 @@ func _test_shield_thefts() -> void:
 	theirs.items.take_all()
 	_check(_ask(b, Protocol.BAG_ALL, [theirs.cell, null, 0]) == 0 and s.fights.shield_left(2) > 0.0, "nor looking into an empty one")
 	_check(_ask(b, Protocol.PROP_TAKE, [theirs.cell]) == true and s.fights.shield_left(2) == 0.0, "taking the thing itself does")
+	# What lies in a stranger's kiln is theirs, done or not; what is laid into it is given to them.
+	var clay := "resources:clay"
+	b.who.skills.gain("craft", 5000.0)
+	b.who.skills.gain("build", 5000.0)
+	var kiln: Dictionary = chest_of.call(1, "tools:kiln")
+	kiln.items.take_all()
+	b.who.inventory.add(clay, 5)
+	_check(_ask(b, Protocol.BAG_MOVE, [null, b.who.inventory.slots.find_custom(func(k: Variant) -> bool: return k != null), kiln.cell]) == 5
+		and s.fights.shield_left(2) > 0.0, "clay laid into a stranger's kiln does not end it")
+	for how: Array in [["turned to another thing", Protocol.WORK_TURN, [kiln.cell, 0, "materials:roof_tiles"]], ["taken back by one slot", Protocol.BAG_PUT, [kiln.cell, 0, null, 0]],
+			["taken back by a tap on it", Protocol.BAG_MOVE, [kiln.cell, 0, null]]]:
+		kiln.items.take_all()
+		kiln.items.lay_work(0, [clay, 5], {"days": 1.0, "recipe": "tools:brick", "times": 5, "gives": [["materials:brick", 1, 1.0]],
+			"with": [], "was": 0, "q": 50, "text": "", "by": 1})
+		protect.call()
+		_check(_ask(b, how[1], how[2]) and s.fights.shield_left(2) == 0.0, "a stranger's clay in a kiln %s ends it" % how[0])
+	gone.call(kiln)
 	s.teams.invite(1, "Аня", 2, 0.0)
 	s.teams.accept(2, "Боря", 1, 0.0)
 	theirs = chest_of.call(1)
