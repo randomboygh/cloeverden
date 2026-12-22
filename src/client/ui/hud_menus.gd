@@ -413,6 +413,7 @@ func _on_bag_shown() -> void:
 	else:
 		paint_news()
 	_place_keys()
+	_place_toasts()
 
 
 ## The red dot on the button of «Книга знаний»: an article of the book is open and not read yet

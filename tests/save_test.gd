@@ -33,6 +33,7 @@ const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const BenchFlock := preload("res://src/client/ui/bench_flock.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
+const KitWindow := preload("res://src/client/ui/kit/window.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
 const Works := preload("res://src/client/ui/editor/works.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
@@ -1828,6 +1829,62 @@ func _mode_bar(main: Node) -> void:
 	main.settings.set_value("ui_size", 2)
 	main.build.set_copying(false)
 	main.build.leave()
+	main.controls.set_touch(touch)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## The notices keep off the windows: on a phone on its side the bag leaves them no room under the state, and they stand in the
+## corner of the stick, on the right with the controls mirrored; beside a narrow window they wrap short of it, and with
+## none open they are back under the state (they lay on the bag's tabs and first cells, 2026-12-22).
+func _notices_aside(main: Node) -> void:
+	var hud = main.hud
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var touch: bool = main.controls.touch
+	var left: bool = hud.left_handed
+	var say := func() -> void:
+		hud.toasts.clear()
+		for i in 3:
+			hud.toast("[wheres_the_campfire]")
+	var stands := func() -> Rect2: return Rect2(hud.toasts.global_position, hud.toasts.get_combined_minimum_size() * hud.toasts.get_global_transform().get_scale())
+	main.view.turning = true
+	main.controls.set_touch(true)
+	root.size = Vector2i(2608, 1200)
+	for mirrored: bool in [false, true]:
+		hud.set_left_handed(mirrored)
+		await _frames(3)
+		hud.toggle_bag()
+		for tab: String in ["bag", "craft", "person"]:
+			hud.bag.show_tab(tab)
+			await _frames(2)
+			say.call()
+			await _wait_ms(450)
+			var at: Rect2 = stands.call()
+			var side := "for the left hand" if mirrored else "for the right hand"
+			_check(hud.toasts_low and at.get_center().x > root.size.x * 0.5 == mirrored and at.end.y <= root.size.y,
+				"the notices over the stick with the tab %s open, %s: %s" % [tab, side, at])
+			_check(not at.intersects(hud.bag._tabs_row.get_global_rect()) and not at.intersects(hud.hotbar.get_global_rect()),
+				"off its tabs and the hotbar, %s, %s" % [tab, side])
+			_check(tab == "person" or not at.grow(-1.0).intersects(hud.bag.panel.get_global_rect()), "and off the window, %s, %s: %s, %s" % [tab, side, at, hud.bag.panel.get_global_rect()])
+		hud.toggle_bag()
+		await _frames(2)
+		_check(not hud.toasts_low and stands.call().end.y < root.size.y * 0.5 and stands.call().position.x < root.size.x * 0.1, "the bag shut, they are back under the state: %s" % stands.call())
+	hud.set_left_handed(left)
+	# A window of one part leaves them a column on its left.
+	var window := KitWindow.new()
+	hud.add_child(window)
+	window.build("[map_n2]", 6, Kit.WIDTH).add_child(Kit.column(0))
+	window.box.get_child(-1).custom_minimum_size.y = 240.0
+	window.show_fitted()
+	await _frames(3)
+	say.call()
+	await _wait_ms(450)
+	_check(not hud.toasts_low and not stands.call().intersects(window.panel.get_global_rect()), "the notices beside a narrow window: %s, %s" % [stands.call(), window.panel.get_global_rect()])
+	window.queue_free()
+	await _frames(2)
+	hud.toasts.clear()
 	main.controls.set_touch(touch)
 	main.view.turning = turns
 	root.size = was
@@ -5424,6 +5481,7 @@ func _run_clear_data() -> void:
 		await _every_window(main)
 	await _large_interface(main)
 	await _mode_bar(main)
+	await _notices_aside(main)
 	await _whole_map(main)
 	await _whole_music(main)
 	await _editors_page(main)
