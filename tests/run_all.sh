@@ -3,12 +3,14 @@
 # settings.cfg) so they do not see each other's files, then prints each log in turn with
 # its time and fails if any of them failed. frame_test measures frame times, so it runs by
 # itself after the others, and then once more without worker threads, as in the browser
-# (frame_browser); server_test listens on a port of its own (7791). Run from the
+# (frame_browser); server_test listens on a port of its own (7791). The unit tests write mods
+# of their own into content/, so they play in copies of the tree. Run from the
 # repo root after --import:
 #     tests/run_all.sh                       all of them
 #     tests/run_all.sh run_tests save_test   only these, side by side
 # The checks: parse (every script compiles), validate (the mods' data), report (the content
-# reports in docs/generated are fresh), balance (the balance tables in docs/balance are fresh), run_tests, save_test, progress_hunting,
+# reports in docs/generated are fresh), balance (the balance tables in docs/balance are fresh), run_tests (the unit
+# tests: run_tests_world and run_tests_game side by side, the two parts of run_tests.gd, see its --part), save_test, progress_hunting,
 # progress_metal and progress_other (the three parts of progress_test, see its --part),
 # progress_test (the whole way in one run), server_test, frame_test, frame_browser, and shaders_android and shaders_gl
 # (every shader drawn once, tools/shader_check.gd: on Android's renderer and on the browser's and the PC's). The last two
@@ -26,20 +28,23 @@ verbose=
 if [ -n "${VERBOSE:-}" ] || [ -n "${GITHUB_ACTIONS:-}" ]; then verbose=1; fi
 if [ -z "$verbose" ]; then LOGS=${LOGS:-logs}; fi
 godot=${GODOT:-godot}
+case $godot in /*) ;; */*) godot=$PWD/$godot ;; esac
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 declare -A script=(
 	[parse]=tools/parse_check.gd [validate]=tools/validate.gd [report]=tools/content_report.gd [balance]=tools/balance_report.gd
-	[run_tests]=tests/run_tests.gd [save_test]=tests/save_test.gd [progress_test]=tests/progress_test.gd
+	[run_tests_world]=tests/run_tests.gd [run_tests_game]=tests/run_tests.gd
+	[save_test]=tests/save_test.gd [progress_test]=tests/progress_test.gd
 	[progress_hunting]=tests/progress_test.gd [progress_metal]=tests/progress_test.gd [progress_other]=tests/progress_test.gd
 	[frame_test]=tests/frame_test.gd [frame_browser]=tests/frame_test.gd [server_test]=tests/server_test.gd
 	[shaders_android]=tools/shader_check.gd [shaders_gl]=tools/shader_check.gd)
 declare -A args=([report]=--check [balance]=--check [progress_hunting]="--part hunting" [progress_metal]="--part metal"
-	[progress_other]="--part other" [frame_browser]=--no-threads [shaders_android]=mobile [shaders_gl]=gl_compatibility)
+	[progress_other]="--part other" [frame_browser]=--no-threads [shaders_android]=mobile [shaders_gl]=gl_compatibility
+	[run_tests_world]="--part world" [run_tests_game]="--part game")
 # The renderer of a check that draws; the others run with --headless.
 declare -A drawn=([shaders_android]="--rendering-method mobile --rendering-driver vulkan"
 	[shaders_gl]="--rendering-method gl_compatibility --rendering-driver opengl3")
-declare -A limit=([parse]=120 [validate]=120 [report]=120 [balance]=120 [run_tests]=600 [save_test]=300 [progress_test]=2400
+declare -A limit=([parse]=120 [validate]=120 [report]=120 [balance]=120 [run_tests_world]=600 [run_tests_game]=600 [save_test]=300 [progress_test]=2400
 	[progress_hunting]=1500 [progress_metal]=1500 [progress_other]=1500 [frame_test]=600 [frame_browser]=600 [server_test]=300
 	[shaders_android]=300 [shaders_gl]=300)
 # Mesa's Vulkan that draws on the processor (a cloud session has it in /opt/lavapipe), and its shader optimiser off:
@@ -50,15 +55,38 @@ if [ -z "${VK_ICD_FILENAMES:-}" ]; then
 	done
 fi
 export GALLIVM_PERF="${GALLIVM_PERF:-nopt}"
+# A name that stands for several checks.
+declare -A parts=([run_tests]="run_tests_world run_tests_game")
+# The checks that play in a copy of the tree. The unit tests' own mods (content/_*) are for them alone: another
+# part of them would remove them, server_test would count them among the server's files.
+declare -A copied=([run_tests_world]=1 [run_tests_game]=1)
 failed=()
 summary=()
 
+# The tree as it is now, with its import, copied into the new folder $1 (some 150 MB, a second or two).
+copy_tree() {
+	mkdir "$1" && tar -cf - --exclude=./.git --exclude=./logs --exclude=./build --exclude='./content/_*' . | tar -xf - -C "$1"
+}
+
 # Runs the named checks at once and prints their logs.
 batch() {
+	local names=()
 	for n in "$@"; do
-		[ -n "${script[$n]:-}" ] || { echo "unknown check $n (one of: ${!script[*]})"; exit 2; }
+		# shellcheck disable=SC2206 # the parts are words
+		names+=(${parts[$n]:-$n})
+	done
+	set -- "${names[@]}"
+	for n in "$@"; do
+		[ -n "${script[$n]:-}" ] || { echo "unknown check $n (one of: ${!parts[*]} ${!script[*]})"; exit 2; }
 		mkdir -p "$out/$n.data"
 		(
+			if [ -n "${copied[$n]:-}" ]; then
+				if ! { copy_tree "$out/$n.tree" && cd "$out/$n.tree"; } >"$out/$n.log" 2>&1; then
+					echo "FAIL: the tree could not be copied into $out" >>"$out/$n.log"
+					echo "1 0" >"$out/$n.code"
+					exit
+				fi
+			fi
 			start=$SECONDS
 			screen=()
 			[ -n "${drawn[$n]:-}" ] && screen=(xvfb-run -a -s "-screen 0 640x360x24")
@@ -66,6 +94,7 @@ batch() {
 			XDG_DATA_HOME="$out/$n.data" "${screen[@]}" timeout "${limit[$n]}" "$godot" ${drawn[$n]:---headless} --path . \
 				--script "res://${script[$n]}" ${args[$n]:+-- ${args[$n]}} >"$out/$n.log" 2>&1
 			echo "$? $((SECONDS - start))" >"$out/$n.code"
+			rm -rf "$out/$n.tree"
 		) &
 	done
 	wait
