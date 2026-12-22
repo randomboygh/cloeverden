@@ -51,6 +51,7 @@ func run() -> void:
 	_test_unpaid_jump()
 	_test_air_jumps_told()
 	_test_skate_claims()
+	_test_ladder_claims()
 	_test_content_limits()
 	_test_trunk_claims()
 	_test_door_walked_into()
@@ -281,6 +282,47 @@ func _test_skate_claims() -> void:
 	_check(top > 12.0 and a.refused_moves == refused_at and a.position.distance_to(at) < 0.5 * WorldData.CELL,
 		"a skater's claims at up to %.1f cells a second are all taken (%d refused, %.2f cells off)"
 		% [top, a.refused_moves - refused_at, a.position.distance_to(at) / WorldData.CELL])
+
+
+## Up a ladder through a hatch and down it again (Body._climb) as a client does, walked to off its middle, INPUT sent
+## every third frame: the server's body is drawn to the ladder's middle, gets out of the hole and into it with the
+## client's and takes every claim.
+func _test_ladder_claims() -> void:
+	var p := _socket_player()
+	var w: WorldData = p[0].world
+	var a = p[2]
+	for z in range(6, 17):
+		for x in range(6, 17):
+			if x != 11 or z != 11:
+				w.set_cell(x, 4, z, Mat.STONE)
+	for y in [2, 3]:
+		w.ladders[Vector3i(11, y, 11)] = 0
+	var start := Vector3(11.8, 2.0, 13.5) * WorldData.CELL
+	a.teleport(start)
+	var body := BodyScript.new()
+	body.world = w
+	body.on_ground = true
+	var at := start
+	var dt := 1.0 / 60.0
+	var top := 0.0
+	var parted := 0.0
+	var refused_at: int = a.refused_moves
+	for i in 168:
+		# Up aslant and out onto the floor to the north, a rest there, back over the hole, down it and off at the foot.
+		body.move_input = Vector2(-0.2, -0.95) if i < 72 else (Vector2.ZERO if i < 78 else Vector2(0.1, 0.95))
+		at = body.step(at, dt, false)
+		top = maxf(top, at.y / WorldData.CELL)
+		if i % 3 < 2:
+			continue
+		a._claim_at = Time.get_ticks_msec() / 1000.0 - dt * 3.0
+		var ins := _input(at, Vector3i((at / WorldData.CELL).floor()), ["", ""], false, Vector2i(0, 1), body.move_input.length())
+		ins[8] = body.jumped
+		ins[13] = body.on_ground
+		a.take_input(ins)
+		parted = maxf(parted, a._sim.distance_to(at) / WorldData.CELL)
+	_check(top == 5.0 and at.y == 2.0 * WorldData.CELL and a.refused_moves == refused_at and a.position == at and parted < 1.0,
+		"up through a hatch and down again, all claims taken (%d refused, %.2f cells apart at most, up to %.2f, then at %s)"
+		% [a.refused_moves - refused_at, parted, top, at / WorldData.CELL])
 
 
 ## Mods a server sends cannot break the cells or the reader: past 255 materials the rest
