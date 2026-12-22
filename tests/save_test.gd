@@ -3967,7 +3967,9 @@ func _kiln_by_hand(main: Node) -> void:
 	var feet := _bare_ground(main)
 	var was := root.size
 	root.size = Vector2i(400, 870)
+	var could := {}
 	for skills in [main.host.player.skills, main.character.skills]:
+		could[skills] = skills.to_dict()
 		skills.gain("craft", 100000.0)
 		skills.gain("build", 100000.0)
 	var clay := "resources:clay"
@@ -4016,12 +4018,14 @@ func _kiln_by_hand(main: Node) -> void:
 	placed.take_away(kiln)
 	for held in kept:
 		held.from_dict(kept[held])
+	for skills in could:
+		skills.from_dict(could[skills])
 	await _frames(3)
 
 
-## The batch's button «×N» of the craft tab (decision 237): at a kiln it stands in the place of «×5» with a full stack
-## of what is made, a tap leaves that many in the kiln with nothing queued, the line of the kiln under the recipe shows them on the
-## way and takes them once ready, «Повторить последнее» leaves one more. At a dye vat the line is put away.
+## The full slot's button «×N» of the craft tab (decision 237): at a kiln it stands in the place of «×5» with a full stack
+## of what is made, a tap lays that many into the kiln with nothing queued, the line of the kiln under the recipe shows them on
+## the way and takes them once ready, «Повторить последнее» lays one more in. At a dye vat the line is put away.
 func _batch_by_button(main: Node) -> void:
 	var hud = main.hud
 	var world: WorldData = main.world
@@ -4048,7 +4052,9 @@ func _batch_by_button(main: Node) -> void:
 	var stack := Items.stack_size(brick.makes)
 	inv.add(brick.needs.keys()[0], int(brick.needs.values()[0]) * (stack + 6))
 	await _frames(4)
+	# The recipes of the station, by the hammer on the strip of its slots.
 	hud.open_prop(main.placed.at(kiln.cell))
+	hud.bag.show_station(main.placed.at(kiln.cell))
 	await _frames(4)
 	var craft = hud.bag.craft
 	craft.choose_recipe(brick.id)

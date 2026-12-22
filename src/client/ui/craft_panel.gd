@@ -1414,8 +1414,9 @@ func _show_batch(r: Dictionary, times: int) -> Array:
 	_batch.text = "×%d" % (n * int(r.count))
 	_batch.disabled = shop.why_not(r) != ""
 	var hours := maxi(1, ceili(shop.left_days(r, {}, n) * 24.0))
-	_batch.tooltip_text = Lang.f("[leave_a_batch]", [hours])
-	return [[UiStyle.icon("clock"), Lang.f("[game_h]", [hours]), false, Lang.t("[a_batch_makes_itself]")]]
+	var burns: bool = Items.get_item(r.at).fire
+	_batch.tooltip_text = Lang.f("[leave_a_batch]" if burns else "[fill_a_slot]", [hours])
+	return [[UiStyle.icon("clock"), Lang.f("[game_h]", [hours]), false, Lang.t("[a_batch_makes_itself]" if burns else "[makes_itself_hint]")]]
 
 
 ## How many times recipe `r` can be made from what bag `inv` holds (its materials), MOST

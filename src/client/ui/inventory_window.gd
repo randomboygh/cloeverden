@@ -31,6 +31,7 @@ const TabRow := preload("res://src/client/ui/tab_row.gd")
 const LandPage := preload("res://src/client/ui/land_page.gd")
 const TeamPage := preload("res://src/client/ui/team_page.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -553,6 +554,7 @@ func _build_use() -> void:
 		if _takes_out:
 			_take_out()
 		elif _lays_in:
+			NewsMarks.see("station/lay")
 			_put_chosen(_station())
 		elif CardThings.is_card(id):
 			game.net.request(Protocol.ALBUM_PUT, [_at])
@@ -1953,10 +1955,11 @@ func _show_worn(inv) -> void:
 	_use.disabled = id == ""
 
 
-## The wide button doing `what` (see USES): its picture and tooltip.
+## The wide button doing `what` (see USES): its picture and tooltip; laying into a station it is lit while that is new.
 func _show_use(what: String) -> void:
 	_use.icon = UiStyle.centred(UiStyle.icon(USES[what][0]))
 	_use.tooltip_text = USES[what][1]
+	Dot.light(_use, NewsMarks.kind("station/lay") if what == "lay" else "")
 
 
 ## The panel keeps room for `n` lines of facts whatever is chosen, and as much for the switches' words, so choosing a

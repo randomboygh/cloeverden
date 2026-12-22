@@ -13,6 +13,7 @@ only the page the change reaches.
 |---|---|
 | One character's crafting, recipes known, quality, the queue, the registry of recipes. | [crafting/workshop.md](crafting/workshop.md) |
 | `placed.gd`, models of things, the crafting panel. | [crafting/placed.md](crafting/placed.md) |
+| What is laid into a kiln, a forge, a drying rack and turns there into what is made of it. | [crafting/station-loads.md](crafting/station-loads.md) |
 | Stations by flags, the size and turn of a thing. | [crafting/stations-size.md](crafting/stations-size.md) |
 | Moving and turning, furniture, the snowman, openings with the wall mended. | [crafting/furniture-openings.md](crafting/furniture-openings.md) |
 

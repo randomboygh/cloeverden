@@ -746,7 +746,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 
 
 ## The craft tab open at furnace `item` (the shot's `put`) with recipe `id` chosen and three slots' worth
-## of it left there (Workshop.AS_BATCH): one ready, one half-way, one just begun. What more is made of
+## of it laid in there (Workshop.leave): one ready, one half-way, one just begun. What more is made of
 ## lies in the chest the shot `put` by it; the clock goes as in a game, for the hours the fire burns on.
 func _batch(item: String, id: String) -> void:
 	var shop = main.host.workshop
@@ -767,11 +767,12 @@ func _batch(item: String, id: String) -> void:
 	for e: Dictionary in main.session.placed.things:
 		if here.call(e, item):
 			for part in [0.4, 0.5, 0.1]:
-				shop.start(r, stack, "", Workshop.AS_BATCH)
+				shop.start(r, stack)
 				e.items.work(shop.alone_days(r) * part)
 	for e: Dictionary in main.placed.things:
 		if here.call(e, item):
 			main.hud.open_prop(e)
+			main.hud.bag.show_station(e)
 	# The cells of the recipes come a few a frame: the one chosen must be among them.
 	for i in 200:
 		await process_frame
