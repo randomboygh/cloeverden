@@ -982,8 +982,6 @@
 "[craft]": "Fabrication"
 "[team_n3]": "Équipe"
 "[take_the_chest_into_the]": "Prendre le coffre dans le sac"
-"[sort_by_hand_a_tap]": "Trier à la main : toucher une deuxième case déplace l'objet"
-"[sort_except_the_first_row]": "Trier %s (sauf la première rangée)"
 "[place_in_front]": "Poser devant soi"
 "[move_to_the_chest]": "Mettre dans le coffre"
 "[take_everything_from_the_chest]": "Tout prendre du coffre"
@@ -998,11 +996,7 @@
 "[destroyed]": "Détruit : %s ×%d"
 "[take_from_the_chest]": "Prendre du coffre"
 "[move_everything_to_the_chest]": "Tout mettre dans le coffre"
-"[except_the_first_row_locked]": " (sauf la première rangée : verrouillée)"
-"[first_row_lock_sorting_and]": "Verrou de la première rangée : le tri et « tout au coffre » n'y touchent pas"
-"[lock_off_the_first_row]": "Verrou retiré : la première rangée est triée aussi, « tout au coffre » déplace tout ce qui rentre"
 "[kg_n2]": "%s · %.1f kg"
-"[pick_a_slot_then_where]": "Choisissez une case, puis où"
 "[pick_a_slot]": "Choisissez une case"
 "[empty_pick_up_branches_and]": "Vide : ramassez des branches et des baies"
 "[with_things]": " · avec des affaires"
@@ -2971,8 +2965,6 @@
 "[the_ice_lies_on_the_bottom]": "Ici la glace touche le fond : pas de poissons dessous"
 
 # src/shared/game/inventory.gd
-"[by_kind]": "par type"
-"[by_weight]": "par poids"
 
 # src/shared/game/placed_build.gd
 "[to_place_it_you_need]": "Pour le poser il faut un outil : %s"

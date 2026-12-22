@@ -25,6 +25,10 @@ const ButtonLines := preload("res://src/client/ui/button_lines.gd")
 const InventoryWindow := preload("res://src/client/ui/inventory_window.gd")
 const HandTools := preload("res://src/client/ui/hand_tools.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
+const HoldButton := preload("res://src/client/ui/kit/hold_button.gd")
+const StateButton := preload("res://src/client/ui/kit/state_button.gd")
+const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
+const NotchPanel := preload("res://src/client/ui/kit/notch_panel.gd")
 const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
 const PatchBox := preload("res://src/client/common/patch_box.gd")
 const AskList := preload("res://src/client/ui/ask_list.gd")
@@ -97,6 +101,10 @@ func run() -> void:
 	_test_quick_choice()
 	_test_hand_tools()
 	_test_hold_list()
+	_test_hold_button()
+	_test_state_button()
+	_test_fold_strip()
+	_test_notch_panel()
 	_test_ask_card()
 	_test_one_streak()
 	_test_ask_list()
@@ -109,6 +117,7 @@ func run() -> void:
 	_test_pc_scales()
 	_test_saved_size()
 	_test_kept_test_switches()
+	_test_bag_switches_kept()
 	_test_simple_mode()
 	_test_floating_stick()
 	_test_hud_fade()
@@ -1537,6 +1546,151 @@ func _test_hold_list() -> void:
 	list.free()
 
 
+## A button with a list under a hold (HoldButton): a tap is `tapped`, a finger that rests opens the list and hands it on,
+## one that slides away does neither, and the end of a hold is no tap.
+func _test_hold_button() -> void:
+	var layer := Control.new()
+	layer.size = Vector2(300, 300)
+	var b := HoldButton.new(null, "tip")
+	b.layer = layer
+	b.rows = func() -> Array: return [[null, "one"], [null, "all"]]
+	b.position = Vector2(290, 200)
+	b.size = Vector2(30, 30)
+	layer.add_child(b)
+	var said := []
+	b.tapped.connect(func() -> void: said.append("tap"))
+	b.chosen.connect(said.append)
+	var press := InputEventScreenTouch.new()
+	press.index = 1
+	press.pressed = true
+	press.position = Vector2(15, 15)
+	b._gui_input(press)
+	b._process(0.0)
+	_check(b.list == null and b._finger == 1, "a finger just put down opens nothing yet")
+	b._finger = -1
+	b.pressed.emit()
+	_check(said == ["tap"], "lifted soon, it is a tap")
+	b._gui_input(press)
+	b._down_ms -= HoldButton.HOLD_MS
+	b._process(0.0)
+	_check(b.list != null and b.list.rows.size() == 2 and b.list.finger == 1 and b.list.get_parent() == layer,
+		"resting on it a moment, it opens the list and hands the finger to it")
+	_check(b.list.position.y + b.list.size.y <= b.position.y and b.list.position.x + b.list.size.x <= layer.size.x,
+		"the list stands over the button and within the layer: %s, %s" % [b.list.position, b.list.size])
+	b.pressed.emit()
+	_check(said == ["tap"], "the end of a hold is no tap")
+	b.list.picked.emit(1)
+	_check(said == ["tap", 1] and b.list == null, "a row picked is told by its number, the list shut")
+	b._gui_input(press)
+	var slide := InputEventScreenDrag.new()
+	slide.index = 1
+	slide.position = Vector2(15, 60)
+	b._gui_input(slide)
+	b._down_ms -= HoldButton.HOLD_MS
+	b._process(0.0)
+	_check(b.list == null, "a finger that slid away opens nothing")
+	b.rows = func() -> Array: return []
+	b.open()
+	_check(b.list == null, "nor does a hold with nothing to offer")
+	layer.free()
+
+
+## A button of several states (StateButton): a tap asks for the next round, the list has the one it is in marked, and it
+## is lit in all but its «off» state; a choice of alike ones never is.
+func _test_state_button() -> void:
+	var states := [["lock_off", "off", "tip 0"], ["lock_row", "row", "tip 1"], ["no_pickup", "both", "tip 2", "no_pickup_on"]]
+	var b := StateButton.new(states, 0)
+	var asked := []
+	b.turned.connect(asked.append)
+	_check(b.state == 0 and not b.get_meta("lit") and b.tooltip_text == "tip 0", "it starts in its first state, off")
+	b.pressed.emit()
+	_check(asked == [1] and b.state == 0, "a tap asks for the next state, which its owner shows")
+	b.show_state(2)
+	_check(b.get_meta("lit") and b.tooltip_text == "tip 2", "in another it is lit")
+	b.pressed.emit()
+	_check(asked == [1, 0], "past the last it goes round to the first")
+	b.chosen.emit(1)
+	_check(asked == [1, 0, 1], "one picked from the list is asked for at once")
+	_check(b.rows.call().map(func(r: Array) -> Array: return [r[1], r[2]]) == [["off", false], ["row", false], ["both", true]],
+		"the list names them all, the one it is in marked")
+	b.show_state(0)
+	_check(not b.get_meta("lit"), "back in the first it is not lit")
+	b.set_off(true)
+	_check(b.disabled, "with nothing to turn it is off")
+	b.free()
+	# Out of the tree a button is measured once: one for each. The sorting's pictures are the widest.
+	var wide := []
+	for off in [false, true]:
+		var sorts := StateButton.new([["sort_kind", "kind", ""], ["sort_weight", "weight", ""]])
+		sorts.set_off(off)
+		wide.append(sorts.get_combined_minimum_size())
+		sorts.free()
+	_check(wide == [Vector2(30, 30), Vector2(30, 30)], "off or not it is as large, so nothing beside it moves: %s" % [wide])
+	var alike := StateButton.new(states)
+	alike.show_state(1)
+	_check(not alike.get_meta("lit"), "a choice of alike ones is never lit")
+	alike.free()
+
+
+## The strip that folds a part of a list (FoldStrip): a tap asks to fold or open it, its own buttons do only theirs, and
+## a name too long for what the rest leaves is cut.
+func _test_fold_strip() -> void:
+	var f := FoldStrip.new("chest", "A chest with a very long name of its own")
+	var asked := []
+	f.turned.connect(asked.append)
+	f.pressed.emit()
+	f.show_open(false)
+	f.pressed.emit()
+	_check(asked == [false, true], "a tap folds the open part and opens the folded one")
+	var did := [0]
+	var b := f.add_button("take", "take it", func() -> void: did[0] += 1)
+	b.pressed.emit()
+	_check(did[0] == 1 and asked.size() == 2 and b.custom_minimum_size.y == f.custom_minimum_size.y, "a button at its end does its own thing, as tall as the strip")
+	f.free()
+	# Out of the tree a strip is measured once: one for each width.
+	var wide := {}
+	for w: float in [1000.0, 200.0]:
+		var g := FoldStrip.new("chest", "A chest with a very long name of its own")
+		g.tell("3/24")
+		g.size.x = w
+		g._fit()
+		wide[w] = g._name.custom_minimum_size.x
+		g.free()
+	var whole := ceilf(UiStyle.text_width("A chest with a very long name of its own"))
+	_check(wide[1000.0] == whole and wide[200.0] < 200.0 and wide[200.0] > 0.0, "the name takes the room the rest leaves, no more than its words: %s of %.0f" % [wide, whole])
+
+
+## A panel with its corner cut out for controls beside it (NotchPanel): the cut follows them, there is none while they are
+## hidden, and in the «Стекло» style the glass has it too. The frame's parts fill all of it but the cut, each once.
+func _test_notch_panel() -> void:
+	var corner := Control.new()
+	corner.custom_minimum_size = Vector2(60, 30)
+	var p := NotchPanel.new(corner)
+	var notch := func() -> Vector2: return p.get_theme_stylebox("panel").notch
+	_check(p.cut() == Vector2(66, 36) and notch.call() == p.cut(), "the cut is as large as what stands in it and a gap: %s" % p.cut())
+	var pads := range(4).map(func(side: int) -> float: return p.get_theme_stylebox("panel").get_content_margin(side))
+	_check(pads == range(4).map(func(side: int) -> float: return UiStyle.well().get_content_margin(side)), "its pads are a well's: %s" % [pads])
+	corner.visible = false
+	_check(p.cut() == Vector2.ZERO and notch.call() == Vector2.ZERO, "with that hidden the panel is whole")
+	corner.visible = true
+	_check(notch.call() == Vector2(66, 36), "shown again, it is cut again")
+	p.free()
+	var box := UiStyle.notched_well(Vector2(66, 36))
+	var glass = UiStyle.glass_of(box, true)
+	_check(glass is UiStyle.GlassBox and glass.notch == box.notch and glass.wood == box and glass.material() != UiStyle.glass_of(UiStyle.slot(), true).material(),
+		"its glass has the cut, by a material of its own")
+	for size: Vector2 in [Vector2(200, 90), Vector2(80, 60)]:
+		var parts := box.notch_parts(size, Vector2(12, 12)).map(func(r: Array) -> Rect2: return r[0])
+		var filled := 0.0
+		var apart := true
+		for i in parts.size():
+			filled += parts[i].get_area()
+			apart = apart and Rect2(Vector2.ZERO, size).encloses(parts[i]) and not parts[i].intersects(Rect2(size.x - 66, 0, 66, 36))
+			for j in i:
+				apart = apart and not parts[i].intersects(parts[j])
+		_check(apart and is_equal_approx(filled, size.x * size.y - 66 * 36), "a frame of %s is filled but for its cut, no part over another" % size)
+
+
 ## The state panel: what hinders the body, and the panel widening for its column.
 func _test_vitals() -> void:
 	var v := Vitals.new()
@@ -1988,6 +2142,33 @@ func _test_saved_size() -> void:
 		"the HUD takes the saved sizes")
 	_check(not Settings.size_hud(hud, saved), "the same sizes again change nothing")
 	hud.free()
+
+
+## The switches of the bag's panel (BagSwitches) are kept by the device as the player set them; one saved by a later build
+## with more states, or written by hand, is as the game comes.
+func _test_bag_switches_kept() -> void:
+	var was: String = Settings.path
+	Settings.path = "user://test_bag_switches.cfg"
+	var s := Settings.new(null)
+	var states := func(of) -> Array: return ["lock", "manual", "sort", "put"].map(of.bag_switch)
+	var comes: Array = states.call(s)
+	_check(comes == [3, 0, 0, 0], "as the game comes the first row and the favourites stay, the bag sorts itself by kind: %s" % [comes])
+	for what: String in ["lock", "manual", "sort", "put"]:
+		s.set_bag_switch(what, 1)
+	var next := Settings.new(null)
+	next.load()
+	_check(states.call(next) == [1, 1, 1, 1], "each is kept: %s" % [states.call(next)])
+	var cfg := ConfigFile.new()
+	cfg.load(Settings.path)
+	cfg.set_value("game", "bag_lock", 9)
+	cfg.set_value("game", "bag_sort", -1)
+	cfg.set_value("game", "bag_put", "all")
+	cfg.save(Settings.path)
+	next = Settings.new(null)
+	next.load()
+	_check(states.call(next) == [3, 1, 0, 0], "a state there is none of is as the game comes: %s" % [states.call(next)])
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
+	Settings.path = was
 
 
 ## «Упрощённый режим» turns every automation and the pickup on or off at once, and is lit only while all
@@ -3799,6 +3980,8 @@ func _test_glass_windows() -> void:
 	_check(slot is UiStyle.GlassBox and slot.kind == UiStyle.GlassBox.SUNK and slot.inside,
 		"a slot made while it is on is sunken glass on a window")
 	_check(ChoiceRows.value_shade() != wood_shade, "and a value shade its glass twin")
+	_check(UiStyle.well() is UiStyle.GlassBox and UiStyle.wood_of(UiStyle.well()).content_margin_left == UiStyle.WELL_PAD,
+		"a well made while it is on keeps its pads in wood too, for when it is turned off")
 	glass.set_on(false)
 	_check(window.get_theme_stylebox("panel") == wood_panel and danger.get_theme_stylebox("normal") == wood_danger
 		and value.get_theme_stylebox("normal") == wood_shade, "off: the window's wooden frames again")

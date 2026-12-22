@@ -153,7 +153,7 @@ var across: bool
 
 func _run() -> void:
 	await _run_loading()
-	_run_chunk_cost()
+	await _run_chunk_cost()
 	await _run_streaming()
 	await _run_paused()
 	await _run_standing()
@@ -245,6 +245,7 @@ func _run_chunk_cost() -> void:
 		worst_step = mini(worst_step, worst)
 	print("longest step of a job %.2f ms" % (worst_step / 1000.0))
 	_check(worst_step / 1000.0 < chunk_ms / 4.0, "a step of a job is under a quarter of a chunk")
+	await _settle()
 
 
 func _run_streaming() -> void:
@@ -646,8 +647,7 @@ func _run_bare_hand() -> void:
 
 
 func _run_chest() -> void:
-	# A stack into the chest by the spawn and back, sorting by hand: a tap on it, a tap
-	# on a free slot.
+	# A stack into the chest by the spawn and back, carried by the finger (InventoryWindow._drag_dropped).
 	bag = main.hud.bag
 	# The bag lists the chests within reach: stand by the spawn's chest.
 	var stood_at: Vector3 = main.player.position
@@ -657,27 +657,27 @@ func _run_chest() -> void:
 			main.host.place(main.player.position)
 	main.hud.open_chest()
 	bag.refresh_state()
-	bag.manual = true
 	var at: int = inv.slots.find(inv.slots.filter(func(x) -> bool: return x != null and x[0] == "resources:stone")[0])
 	var free: int = main.session.placed.chest_items.slots.find(null)
 	var stones: int = main.session.placed.chest_items.count("resources:stone") + inv.slots[at][1]
 	var chest_at: int = bag.chests.find(bag.chests.filter(func(e) -> bool: return e.items == main.placed.chest_items)[0])
-	bag.tap_slot(at)
-	bag.tap_slot(free, chest_at)
+	var mine: Control = bag.slots[at]
+	var theirs: Control = bag.chest_grids[chest_at].cells[free]
+	bag._drag_dropped(mine, theirs)
 	_check(inv.slots[at] == null and main.session.placed.chest_items.count("resources:stone") == stones, "a stack goes into the chest")
-	bag.tap_slot(free, chest_at)
-	bag.tap_slot(at)
+	bag._drag_dropped(theirs, mine)
 	_check(inv.slots[at] != null and main.session.placed.chest_items.slots[free] == null, "and back into the bag")
-	bag.manual = false
-	# Else a tap only picks.
+	# A tap only picks.
 	var bag_before: Array = inv.slots.duplicate(true)
 	bag.tap_slot(at)
 	bag.tap_slot(free, chest_at)
 	_check(inv.slots == bag_before and main.session.placed.chest_items.slots[free] == null, "a second tap picks, it moves nothing")
-	# «Скинуть всё в сундук» leaves the hotbar row.
+	# «В хранилище» with its switch on all of the bag leaves the hotbar row, as the lock comes.
 	var chest_before: Array = main.session.placed.chest_items.slots.duplicate(true)
 	inv.slots[inv.slots.size() - 1] = ["resources:flint", 1]
-	bag.put_all_in_chest()
+	main.settings.values.bag_put = bag.BagSwitches.PUT_ALL
+	bag.put_in(bag.chests[chest_at])
+	main.settings.values.bag_put = bag.BagSwitches.PUT_ONE
 	_check(inv.slots.slice(0, inv.HOTBAR) == bag_before.slice(0, inv.HOTBAR) and inv.slots[inv.slots.size() - 1] == null
 		and main.session.placed.chest_items.count("resources:flint") > 0, "all the bag past the hotbar row goes into the chest")
 	inv.slots = bag_before
@@ -1442,7 +1442,8 @@ func _on_dug(_cell: Vector3i) -> void:
 
 ## A few frames let pass unjudged after _chunk_cost: it holds the game for half a second
 ## or more, and the frames after it catch up (the server's tick, the animals, the player's
-## body: 10-14 ms past the budgets in the night scenario's first frames, 2026-11-13).
+## body: 10-14 ms past the budgets in the night scenario's first frames, 2026-11-13;
+## the walk's first frame was over its limit in 90 passes of 90 until 2026-12-22).
 func _settle() -> void:
 	var from := Time.get_ticks_msec()
 	var frames := 0

@@ -62,6 +62,7 @@ func _test_requests() -> void:
 	_test_requests_bag_in_bag()
 	_test_requests_chests_in_turn()
 	_test_requests_ordinary_chests()
+	_test_requests_spread()
 	_test_requests_reach()
 	_test_requests_chat()
 	_test_requests_bed()
@@ -431,6 +432,120 @@ func _test_requests_ordinary_chests() -> void:
 	inv.from_dict(kept)
 	first.remove(stone, first.count(stone))
 	for c: Vector3i in cells.values() + [spare]:
+		placed._remove(placed.at(c))
+
+
+func _test_requests_spread() -> void:
+	# The bag spread over the chests near (decision 236): each stack into the nearest ordinary chest where the same thing
+	# lies already, onto its stacks and then into its free slots, the rest into the next that has it. The slots before
+	# the one asked, the tools and the favourites stay, and so does what lies in none.
+	var stone := "resources:stone"
+	var fiber := "resources:fiber"
+	var clay := "resources:clay"
+	var planks := "materials:planks"
+	var size: int = Inventory.Items.stack_size(stone)
+	var row: int = Inventory.HOTBAR
+	var inv = a.inventory
+	var kept: Dictionary = inv.to_dict()
+	inv.gear = {}
+	inv.slots.fill(null)
+	var second_cell := Vector3i(7, 2, 10)
+	var box_cell := Vector3i(3, 2, 4)
+	var far_cell := Vector3i(28, 2, 28)
+	placed.put("tools:chest", second_cell)
+	var box = placed.put("tools:travel_box", box_cell).items
+	var far = placed.put("tools:chest", far_cell).items
+	var near: Array = placed.stores_near(a.position + Vector3(0.0, 0.5, 0.0), 6.5, a, true)
+	_check(near.size() == 2, "two ordinary chests stand within the hand's reach: %d" % near.size())
+	var one = near[0].items
+	var two = near[1].items
+	one.add(fiber, 1)
+	two.add(stone, 3)
+	box.add(clay, 1)
+	far.add(planks, 1)
+	inv.slots[0] = [stone, 4]
+	inv.slots[row] = [stone, 5]
+	inv.slots[row + 1] = [clay, 2]
+	inv.slots[row + 2] = [planks, 2]
+	var goes := func(from: int) -> bool: return [one, two].any(func(c) -> bool: return c.has_any(inv.going(from)))
+	_check(goes.call(row), "the stone has a chest to go into")
+	var r: Variant = net.request(Protocol.BAG_SPREAD, [row, [], false]).value
+	_check(r == [{stone: 5}, []] and two.count(stone) == 8 and one.count(stone) == 0 and inv.slots[row] == null,
+		"a stack goes where the same thing lies, past a nearer chest that has none: %s" % [r])
+	_check(inv.slots[0] == [stone, 4] and inv.count(clay) == 2 and box.count(clay) == 1 and inv.count(planks) == 2 and far.count(planks) == 1,
+		"the hotbar row stays, and what lies only in a store of another kind or in a chest out of reach")
+	_check(not goes.call(row) and goes.call(0)
+		and net.request(Protocol.BAG_SPREAD, [row, [], false]).value == [{}, []], "nothing is left to spread but the row")
+	# Of two chests that have it the nearest takes it, its free slots before the other's stack.
+	one.add(stone, 1)
+	inv.slots[row] = [stone, size]
+	r = net.request(Protocol.BAG_SPREAD, [row, [], false]).value
+	_check(r == [{stone: size}, []] and one.count(stone) == size + 1 and two.count(stone) == 8,
+		"the nearest chest that has it takes all it has room for: %s" % [one.slots])
+	one.add(fiber, one.room_for(fiber))
+	inv.slots[row] = [stone, size]
+	r = net.request(Protocol.BAG_SPREAD, [row, [], false]).value
+	_check(r == [{stone: size}, []] and one.count(stone) == 2 * size and two.count(stone) == 9,
+		"what it has no room for goes into the next that has it: %s" % [r])
+	two.add(fiber, two.room_for(fiber))
+	inv.slots[row] = [stone, size]
+	inv.slots[row + 3] = [stone, 2]
+	r = net.request(Protocol.BAG_SPREAD, [row, [], false]).value
+	_check(r == [{stone: size - 9}, [stone]] and inv.slots[row] == [stone, 9] and inv.slots[row + 3] == [stone, 2],
+		"with every one of them full the rest stays and is told: %s" % [r])
+	# Tools, favourites and a bag with things in it stay; an empty bag is a thing like any other.
+	for c in [one, two]:
+		c.slots.fill(null)
+	inv.slots.fill(null)
+	var axe := "tools:iron_axe"
+	var compass := "tools:compass"
+	var basket := "tools:wicker_bag"
+	for id: String in [axe, compass, basket]:
+		one.add(id, 1)
+		inv.add(id, 1)
+	inv.add(basket, 1)
+	var full: int = inv.slots.rfind([basket, 1])
+	var inside = inv.open(full)
+	inside.add(stone, 1)
+	inv.close(full, inside)
+	r = net.request(Protocol.BAG_SPREAD, [0, [compass], false]).value
+	_check(r == [{basket: 1}, []] and inv.count(axe) == 1 and inv.count(compass) == 1 and one.count(basket) == 2 and inv.contents(full) != null,
+		"a tool, a favourite and a bag with things in it stay, an empty bag goes: %s, %s" % [r, inv.slots])
+	_check(net.request(Protocol.BAG_SPREAD, [0, [], false]).value == [{compass: 1}, []] and inv.count(axe) == 1 and one.count(compass) == 2,
+		"no favourite any more, it goes")
+	# With the lock off the tools go too (the user's pick 2026-12-22), a favourite among them only when it is none.
+	inv.add("tools:stone_axe", 1)
+	one.add("tools:stone_axe", 1)
+	_check(net.request(Protocol.BAG_SPREAD, [0, ["tools:stone_axe"], true]).value == [{axe: 1}, []] and inv.count("tools:stone_axe") == 1
+		and one.count(axe) == 2 and inv.contents(full) != null, "asked with the tools an axe goes to its like, one of the favourites stays")
+	# «Всё в сундук» leaves the favourites too, whatever slot they are in.
+	inv.add(stone, 4)
+	_check(net.request(Protocol.BAG_ALL, [null, second_cell, 0, ["tools:stone_axe", basket]]).value == 4 and inv.count("tools:stone_axe") == 1
+		and inv.count(basket) == 1 and inv.count(stone) == 0, "all into the chest leaves the favourites in the bag: %s" % [inv.slots])
+	_check(net.request(Protocol.BAG_ALL, [null, second_cell, 0, []]).value == 1 and inv.count("tools:stone_axe") == 0,
+		"with no favourites told it takes them as any other")
+	# A store named (the button of its strip in the bag window) gets its like alone, a nearer chest or not; a bag lying in
+	# the bag is one too, named by its slot.
+	for c in [one, two]:
+		c.slots.fill(null)
+		c.add(fiber, 1)
+	inv.slots.fill(null)
+	inv.slots[row] = [fiber, 4]
+	_check(net.request(Protocol.BAG_SPREAD, [row, [], false, near[1].cell]).value == [{fiber: 4}, []] and two.count(fiber) == 5 and one.count(fiber) == 1,
+		"into the store named alone: %s, %s" % [one.slots, two.slots])
+	var packed := Inventory.new(4)
+	packed.add(fiber, 1)
+	inv.slots[0] = Inventory.stack(basket, 1, 0, packed.to_dict())
+	inv.slots[row] = [fiber, 2]
+	inv.slots[row + 1] = [stone, 2]
+	_check(net.request(Protocol.BAG_SPREAD, [row, [], true, 0]).value == [{fiber: 2}, []] and inv.open(0).count(fiber) == 3
+		and inv.slots[row] == null and inv.slots[row + 1] == [stone, 2] and one.count(fiber) == 1,
+		"and into a bag lying in the bag: %s" % [inv.slots])
+	_check(net.request(Protocol.BAG_SPREAD, [row, [], true, far_cell]).value == null and inv.slots[row + 1] == [stone, 2], "one out of reach is none")
+	inv.from_dict(kept)
+	for c in [one, two]:
+		c.slots.fill(null)
+	for c: Vector3i in [second_cell, box_cell, far_cell]:
 		placed._remove(placed.at(c))
 
 

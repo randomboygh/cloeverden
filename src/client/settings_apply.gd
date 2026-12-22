@@ -401,6 +401,18 @@ func set_favourite(id: String, on: bool) -> void:
 	set_value("favourites", ids.slice(maxi(0, ids.size() - RuleChoices.FAVOURITES_MAX)))
 
 
+## The switches of the bag's panel (BagSwitches): `what` "lock", "manual", "sort" or "put", its state as a number.
+func bag_switch(what: String) -> int:
+	return int(values["bag_" + what])
+
+
+## Turns switch `what` of the bag's panel to state `k` and saves: nothing of the game asks for it but the window, so
+## nothing is applied.
+func set_bag_switch(what: String, k: int) -> void:
+	values["bag_" + what] = k > 0 if what == "manual" else k
+	save()
+
+
 ## Marks things of `id` «Не подбирать» (`on`) or takes the mark off, and saves; the list stays within what
 ## the server takes (RuleChoices.PICKUP_SKIP_MAX).
 func set_skip(id: String, on: bool) -> void:
