@@ -1537,6 +1537,8 @@ func _refresh_now() -> void:
 		_show_bag(inv)
 	_show_info(inv)
 	_show_line(inv)
+	# Now that it is known whether the switches stand in the panel's corner and the name has a picture.
+	_fit_name()
 	# The main button as wide as three small ones, narrower where the buttons left of it leave less, and with it what is
 	# joined to it.
 	var room := _details_width - 2 * UiStyle.WELL_PAD
@@ -1751,7 +1753,6 @@ func _show_info(inv) -> void:
 	var hangs: bool = s != null and Notes.is_note(s[0])
 	_set_down.icon = UiStyle.centred(UiStyle.icon(USES.hang_note[0] if hangs else USES.build[0]))
 	_set_down.tooltip_text = USES.hang_note[1] if hangs else USES.build[1]
-	_fit_name()
 	var heals: bool = s != null and Items.heal(s[0]) > 0.0 and Items.food(s[0]) <= 0.0
 	var drinks: bool = s != null and Items.drink(s[0]) > 0.0 and Items.food(s[0]) <= 0.0
 	var food: bool = s != null and Items.food(s[0]) > 0.0 or heals or drinks
@@ -1826,7 +1827,6 @@ func _show_worn(inv) -> void:
 	_icon.visible = _icon.texture != null
 	_repair.visible = false
 	_set_down.visible = false
-	_fit_name()
 	_show_use("free" if hand else "off")
 	_use.disabled = id == ""
 

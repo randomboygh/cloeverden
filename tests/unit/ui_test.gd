@@ -1513,6 +1513,14 @@ func _test_state_button() -> void:
 	b.set_off(true)
 	_check(b.disabled, "with nothing to turn it is off")
 	b.free()
+	# Out of the tree a button is measured once: one for each. The sorting's pictures are the widest.
+	var wide := []
+	for off in [false, true]:
+		var sorts := StateButton.new([["sort_kind", "kind", ""], ["sort_weight", "weight", ""]])
+		sorts.set_off(off)
+		wide.append(sorts.get_combined_minimum_size())
+		sorts.free()
+	_check(wide == [Vector2(30, 30), Vector2(30, 30)], "off or not it is as large, so nothing beside it moves: %s" % [wide])
 	var alike := StateButton.new(states)
 	alike.show_state(1)
 	_check(not alike.get_meta("lit"), "a choice of alike ones is never lit")

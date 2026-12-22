@@ -95,10 +95,16 @@ static func small_button(text: String, action: Callable) -> Button:
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(0, 24)
-	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		b.add_theme_stylebox_override(state, _box(state, false))
+	frame(b)
 	b.pressed.connect(action)
 	return b
+
+
+## Gives button `b` the small buttons' frames in all its states: turned off it keeps the same room round its picture,
+## so nothing beside it moves.
+static func frame(b: Button) -> void:
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		b.add_theme_stylebox_override(state, _box(state, false))
 
 
 ## The room left and right of a small button's text, in UI pixels.

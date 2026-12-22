@@ -200,10 +200,10 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   as the meta `news_id`), `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
   of the main menu, `MenuPages._paint_news`), `person/<what>` for a button of a tapped player's card (`PersonCard`),
   `hud/<what>` for a button of the game's screen (`HudMenus.paint_news`), `craft/<what>` for one of the craft tab
-  (`CraftPanel`), `book/<tab>` for a tab of the knowledge book and `book/<tab>/<what>` for a part of its list
-  (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
-  `settings`, and `host` while a server made here runs). A mark shows while it is not seen, at most `AGE_DAYS` (14)
-  after its date, and only to a device that ran a build from before it
+  (`CraftPanel`), `bag/<what>` for a switch of the bag's panel (`BagSwitches`), `book/<tab>` for a tab of the
+  knowledge book and `book/<tab>/<what>` for a part of its list (`KnowledgeBook._paint_news`). A way to several parts
+  names their paths with `|` between (the menu button: `settings`, and `host` while a server made here runs). A mark
+  shows while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that ran a build from before it
   (`Updates.before`; a fresh install starts with nothing marked). A row is seen when its tab is shown (its light stays
   while the tab stays open). Kept in `user://news.cfg`.
 - The setting «What's new marks» (`news_marks`): «all» (default), «unread» (only the red dots), «off» (no dots).

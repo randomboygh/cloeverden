@@ -2665,10 +2665,12 @@ func _bag_switches(main: Node) -> void:
 		"let go on the switch the list stays, and a press beside it shuts it with nothing turned")
 	var manual: Button = bag.switches.buttons.manual
 	var sort: Button = bag.switches.buttons.sort
+	var large: Array = [bag.size, bag.switches.size]
 	await _tap(manual)
 	await _frames(2)
 	_check(sort.disabled and bag._state_words.is_visible_in_tree() and bag._state_words.text.contains(Lang.t("[by_hand_on]")),
 		"arranged by hand the bag has no order to pick, and the panel says so in words: %s" % bag._state_words.text)
+	_check([bag.size, bag.switches.size] == large, "and nothing grows for it: %s of %s" % [[bag.size, bag.switches.size], large])
 	await _tap(manual)
 	await _frames(2)
 	_check(not sort.disabled, "and with that off again it has")
@@ -2981,8 +2983,12 @@ func _bag_height(main: Node) -> void:
 	await _frames(2)
 	_check(not bag.switches.is_visible_in_tree() and panel.is_visible_in_tree() and panel.get_theme_stylebox("panel").notch == Vector2.ZERO,
 		"on the character's tab the panel is whole")
+	await _in_bag(main, {})
+	var wide: float = bag.size.x
 	bag.show_tab("bag")
 	await _frames(2)
+	_check(bag.size.x == wide and bag._info.get_global_rect().end.x <= bag.switches.global_position.x - 6,
+		"from there to an empty bag its words wrap before the switches, the window no wider: %.0f of %.0f" % [bag.size.x, wide])
 	# What is shown changes and comes back to the same height within one frame.
 	bag._info.text = "1\n2\n3\n4"
 	await _frames(3)

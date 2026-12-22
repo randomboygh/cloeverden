@@ -42,6 +42,7 @@ func _init(picture: Texture2D = null, tip := "") -> void:
 	tooltip_text = tip
 	custom_minimum_size = Vector2(30, 30)
 	set_meta(ButtonTips.OWN_HOLD, true)
+	TabRow.frame(self)
 	TabRow.light(self, false)
 	visibility_changed.connect(_hidden)
 	tree_exiting.connect(close)
