@@ -29,6 +29,8 @@ const LOOK_EVERY := 250
 ## The widest the panel grows, in UI pixels (names longer are cut).
 const MOST_WIDTH := 180
 const ICON := 12
+## The room of a line's tick, as wide as it is drawn.
+const TICK := 12
 
 var game
 ## The recipe pinned, or "".
@@ -153,7 +155,7 @@ func look() -> void:
 	# As wide as its longest line, MOST_WIDTH at the most (the names are cut).
 	var wide := 16 + 4 + UiStyle.text_width(_title.text) + 4 + 18
 	for row: Array in rows:
-		wide = maxf(wide, 8 + 3 + ICON + 3 + UiStyle.text_width(tr(row[1])) + 3 + UiStyle.text_width(row[2]))
+		wide = maxf(wide, TICK + 3 + ICON + 3 + UiStyle.text_width(tr(row[1])) + 3 + UiStyle.text_width(row[2]))
 	custom_minimum_size.x = minf(ceilf(wide) + 20, MOST_WIDTH)
 	reset_size()
 
@@ -184,7 +186,9 @@ func _line() -> HBoxContainer:
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 3)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tick := _picture(8)
+	# Drawn pixel for pixel: stretched to a box its steps came out uneven.
+	var tick := _picture(TICK)
+	tick.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	line.add_child(tick)
 	line.add_child(_picture(ICON))
 	var count := UiStyle.label()

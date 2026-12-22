@@ -41,7 +41,6 @@ func _init(g) -> void:
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 6)
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	Kit.one_streak(_box)
 	# The page ends at the window's frame: room under its last line too.
 	add_child(UiStyle.inset(_box, UiStyle.BAR_GAP))
 	DragScroll.attach(self)

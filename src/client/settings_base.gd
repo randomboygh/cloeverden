@@ -168,6 +168,9 @@ const DEFAULTS := {
 	# The novelty marks (NewsMarks) and the red dots of something unread (Kit.dot): 0 both,
 	# 1 only the red dots, 2 none.
 	"news_marks": 0,
+	# The newcomer's hints: the line «next step» through the first game day (NextStep; decision 242). Its cross
+	# puts them off on this device.
+	"first_steps": true,
 	# The right hand's slot on the hotbar of a phone held upright (Hud.show_second_hand);
 	# hidden by default, its room goes to one more slot of the bag.
 	"second_hand": false,

@@ -2613,6 +2613,13 @@ const SHOTS := {
 	"craft-pin-again": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "craft_tab": "", "pin": "tools:bloomery", "again": "materials:cord"},
 	"pinned-short": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "pin": "tools:bloomery", "closed": true},
 	"pinned-ready": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "pin": "tools:stone_axe", "recipe": "tools:stone_axe", "closed": true},
+	# A newcomer's first day (decision 242): the next step under the state, short of a thing; with everything there; done; the
+	# evening's; the last word; beside the article in the book, `ui-book-first-day`.
+	"first-day": {"time": 0.42, "season": 0, "touch": true, "first_day": {"seen": ["resources:branch", "resources:fiber"], "bag": {"resources:branch": 5, "resources:fiber": 2}}},
+	"first-day-ready": {"time": 0.42, "season": 0, "touch": true, "first_day": {"seen": ["resources:branch", "resources:fiber"], "bag": {"resources:branch": 5, "resources:fiber": 5}}},
+	"first-day-done": {"time": 0.42, "season": 0, "touch": true, "first_day": {"seen": ["resources:branch", "resources:fiber", "core:campfire"], "done": "[core.first_day.campfire]"}},
+	"first-day-night": {"time": 0.745, "season": 0, "touch": true, "first_day": {"seen": ["resources:branch", "resources:fiber", "core:campfire"], "bag": {"resources:branch": 6}}},
+	"first-day-over": {"time": 0.42, "season": 0, "touch": true, "first_day": {"over": true}},
 	"craft-idle": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true},
 	# The spawn campfire at night full of fuel, and nearly burned down: its flames and light
 	# follow what it has left.
@@ -2947,6 +2954,8 @@ const SHOTS := {
 	"ui-book-steps": {"time": 0.45, "season": 1, "touch": true, "skills": {"gather": 3, "chop": 3, "craft": 3, "dig": 2, "smith": 1}, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "core:campfire", "tools:workbench", "tools:stone_axe", "plants:raspberry", "tools:stone_pickaxe", "tools:flint_knife", "materials:planks", "resources:clay", "resources:dirt", "resources:sand", "animals:raw_meat", "animals:hide", "animals:bone", "animals:fat", "tools:kiln", "materials:brick", "materials:charcoal", "tools:chest", "tools:drying_rack", "materials:leather", "tools:bone_needle", "materials:copper_ore", "tools:forge", "materials:copper_bar"], "known": []}},
 	"ui-book-steps-first": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone"], "known": []}},
 	"ui-book-steps-pc": {"time": 0.45, "season": 1, "skills": {"gather": 3, "chop": 3, "craft": 3, "dig": 2, "smith": 1}, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "core:campfire", "tools:workbench", "tools:stone_axe", "plants:raspberry", "tools:stone_pickaxe", "tools:flint_knife", "materials:planks", "resources:clay", "resources:dirt", "resources:sand", "animals:raw_meat", "animals:hide", "animals:bone", "animals:fat", "tools:kiln", "materials:brick", "materials:charcoal", "tools:chest", "tools:drying_rack", "materials:leather", "tools:bone_needle", "materials:copper_ore", "tools:forge", "materials:copper_bar"], "known": []}},
+	# The newcomer's first day (decision 242): the first article of «Мир», three of its milestones done, the next one lit.
+	"ui-book-first-day": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "core:campfire", "materials:cord", "tools:workbench"], "known": [], "tab": "world", "card": ["guide", "core:first_day"]}},
 	# The «Вещи» tab's column of kinds: all, one kind chosen.
 	"ui-book-kinds": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "tools:fish_trap", "tools:snare", "materials:charcoal", "materials:cloth", "materials:copper_ore", "materials:brick", "materials:planks", "plants:blueberry_bush", "plants:cattail_seeds", "plants:blueberry", "plants:cranberry", "materials:coral_beads", "tools:fiber_hat", "tools:straw_hat", "plants:bandage", "plants:poultice", "tools:fence", "tools:gate", "tools:fishing_rod", "tools:wooden_bow", "tools:torch", "tools:tallow_candle", "tools:chest", "tools:big_chest", "tools:drum", "tools:gusli"]}},
 	"ui-book-kind-tools": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "tools:fish_trap", "tools:snare", "materials:charcoal", "materials:cloth", "materials:copper_ore", "materials:brick", "materials:planks", "plants:blueberry_bush", "plants:cattail_seeds", "plants:blueberry", "plants:cranberry", "materials:coral_beads", "tools:fiber_hat", "tools:straw_hat", "plants:bandage", "plants:poultice", "tools:fence", "tools:gate", "tools:fishing_rod", "tools:wooden_bow", "tools:torch", "tools:tallow_candle", "tools:chest", "tools:big_chest", "tools:drum", "tools:gusli"], "kind": "tools"}},
@@ -3213,6 +3222,9 @@ const SHOTS := {
 		"gallery_scroll": 9999},
 	"ui-gallery-full": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows",
 		"sample": true},
+	# The test window of the rule «one streak to a line» (GlintLines), the sun low on the right.
+	"ui-gallery-light": {"time": 0.36, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows",
+		"light_window": true},
 	# The words at the gallery's own tabs and button (Callouts).
 	"ui-gallery-callouts": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows",
 		"callouts": true},

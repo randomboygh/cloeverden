@@ -1229,6 +1229,10 @@ func _interface_rows() -> Array:
 		func(i: int) -> void:
 			s.set_value("news_marks", i)
 			_paint_news(page)])
+	# The line «next step» of a newcomer's first day (NextStep).
+	rows.append(["[newcomer_hints]", ["[off]", "[on]"],
+		func() -> int: return int(s.values.first_steps),
+		func(i: int) -> void: s.set_value("first_steps", i == 1)])
 	rows.append_array([
 		["[minimap]", MAP_SIZES,
 			func() -> int: return s.values.minimap_size,
