@@ -9,7 +9,7 @@
 - id: flatbread
   title: "[plants.recipes.flatbread]"
   makes: flatbread
-  level: 4
+  level: 2
   needs: {flour: 2}
   at: tools:kiln
   process: cook

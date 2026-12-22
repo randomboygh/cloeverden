@@ -61,6 +61,10 @@ const SCHEMAS := {
 		# (wood: knots, grain, stains, splits; tile: lichen, chips, cracks; stone: cracks,
 		# chips, damp, moss in the joints; world.gdshader wear_mark); none for natural ground.
 		"wear": {"type": "enum", "values": ["none", "wood", "tile", "stone"], "default": "none"},
+		# Natural ground: the kind of marks strewn over its tiles so that they do not repeat (stones,
+		# cracks, roots, lichens, layers of a wall; Mat.MARKS, tools/art/ground_marks, world.gdshader
+		# ground_marks); none for what is laid by hand.
+		"marks": {"type": "enum", "values": ["none", "soil", "turf", "moss", "sand", "clay", "rock", "basalt", "ice", "snow", "salt", "peat", "ash", "scree", "mycelium", "reef"], "default": "none"},
 		# Under snow the lines of its top's texture darker than this show through as the snow's
 		# blue shade (roof tiles' courses, joints of paving, gaps of boards; world.gdshader
 		# SNOW_RELIEF); kept in steps of 0.02 from 0.22; 0 for none.
@@ -113,6 +117,9 @@ const SCHEMAS := {
 		# The colour of the light it casts round itself where it shows to the air, day and
 		# night (lava, crystals: GlowLights at the cells nearest the view); none by default.
 		"light": {"type": "color", "default": null},
+		# The colour of the flames that burn on it by night round the molten rock of a crater (CraterFires: the blue
+		# of volcanic sulphur); none by default.
+		"rim_flame": {"type": "color", "default": null},
 		# Voxel models (`models/<name>.png` of its mod) drawn in place of its cube, one of them by
 		# the cell: standing on the floor, hanging upside down from a roof (a crystal's druses,
 		# ModelCells); the cell itself stays a whole block to walk and dig. None by default.
@@ -202,6 +209,11 @@ const SCHEMAS := {
 		# A fertiliser (compost): put on a bed (ActionsFarm.fertilise, like seeds), the bed's
 		# crop grows this many times faster until it is reaped; 0 is no fertiliser.
 		"fertilises": {"type": "float", "min": 0.0, "max": 4.0, "default": 0.0},
+		# How many harvests of the bed the fertiliser lasts (volcanic ash: 3); 1: until the crop on it is reaped.
+		"feeds_for": {"type": "int", "min": 1, "max": 100, "default": 1},
+		# Put in a bed as a fertiliser is (pumice), it stays there and the bed stays wet this many times longer after a
+		# watering or a rain (ActionsFarm.keeps_of); up to 1 nothing of the kind.
+		"keeps_wet": {"type": "float", "min": 0.0, "max": 10.0, "default": 0.0},
 		# Seconds of the hands watering with this can takes (ActionsFarm.water).
 		"water_swing": {"type": "float", "min": 0.05, "default": 0.6},
 		"reach": {"type": "int", "min": 1, "default": 8},
@@ -244,6 +256,10 @@ const SCHEMAS := {
 		# station's `storage` slots, filling up as it gets ready (Inventory.add_work). A fire
 		# works only while it burns.
 		"alone": {"type": "float", "min": 0.0, "max": 100.0, "default": 0.0},
+		# A station worked at standing by it that also takes a batch (a kiln, a forge, a bloomery):
+		# the recipe is left there the same way, for `batch` times its `time`, when the player
+		# asks for it (Workshop.AS_BATCH); not beside `alone`, whose recipes are always left.
+		"batch": {"type": "float", "min": 0.0, "max": 100.0, "default": 0.0},
 		"fire": {"type": "bool", "default": false},
 		"repairs": {"type": "bool", "default": false},
 		# The best quality (1..100) a thing made at this station can be (Quality.made).
@@ -478,6 +494,9 @@ const SCHEMAS := {
 		# A light without fire (glowing mushrooms in a jar): its light is this colour, steady, with no flame in the
 		# hand or set down and no shorter in water (Items.cold_light); none: a flame's warm light.
 		"cold_light": {"type": "color", "default": null},
+		# The colour a flame shines in that is not the common warm one (burning sulphur's blue): its light, and in tones
+		# of it its tongues are drawn (Effects.flame_style, Items.flame_tint).
+		"flame_tint": {"type": "color", "default": null},
 		# A candle (2026-12-18): its flame, held, set down or on a table, is a still teardrop of light that flickers
 		# (Effects.flame_style), not a torch's sparks flying up (Items.candle_flame).
 		"candle_flame": {"type": "bool", "default": false},
@@ -671,11 +690,15 @@ const SCHEMAS := {
 		# than its cloth's (user 2026-12-16); none: its `dye` shades.
 		"paint": {"type": "list", "of": "color", "len": 3, "default": []},
 		# A find (a material's `finds`) that comes out only where the column's biome is one
-		# of these (chalk on the plateau and the shore); none: wherever the material is.
+		# of these (chalk on the plateau and the shore), or, a kind of cave, in the rock round its halls (obsidian in
+		# a lava cave); none: wherever the material is.
 		"found_in": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},
 		# A find that comes out only this many levels deep or more (ActionsDig.depth: under the
 		# sea's level, or under the ground above it in its column); 0: at any depth.
 		"found_below": {"type": "int", "min": 0, "max": 60, "default": 0},
+		# A find that comes out only under a tool with this power at least (obsidian in the rock of a lava cave, a steel
+		# pickaxe): a weaker one breaks it with the rock; 0: under any that digs the cell.
+		"found_power": {"type": "int", "min": 0, "default": 0},
 		# A fossil: the first one in the bag opens the knowledge book's article on fossils
 		# (Knowledge event "fossil").
 		"fossil": {"type": "bool", "default": false},
@@ -1054,6 +1077,13 @@ const SCHEMAS := {
 		"bushes": {"type": "shares", "of": "ref:bushes", "soft": true, "default": {}, "rel": "spawns"},
 		"bush_sparsity": {"type": "int", "min": 0, "default": 0},
 		"spawn": {"type": "bool", "default": false},
+		# The biome may be chosen for the start of a new world («Start» of «New world», StartFinder),
+		# and how hard it is on a newcomer (Biomes.STARTS): mild; cold, the nights ask for a campfire;
+		# hot, thirst and weariness by day; frost, from the first evening. "" it is never offered.
+		"start": {"type": "enum", "values": ["", "mild", "cold", "hot", "frost"], "default": ""},
+		# The bundle's picture of its land for that page (picture.png, shot in the game by
+		# tools/art/biomes/pictures.py); "" the page shows the biome's colour.
+		"picture": {"type": "string", "default": ""},
 		# The chance a bare natural ground cell beside grass grows over in a year where the
 		# biome lays grass on top (ActionsNature).
 		"grass_back": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.6},
@@ -1239,6 +1269,46 @@ const SCHEMAS := {
 		"sneeze": {"type": "list", "of": "float", "len": 2, "min": 0.0, "max": 600.0, "default": [0.0, 0.0]},
 		"icon": {"type": "string", "default": ""},
 	},
+	# The rare phenomena (Phenomena, decision 239): what comes to the whole world once a year or more rarely, for some
+	# days, so that a player has the time to come upon it. In its `season` it begins at a share `from`..`to` of the
+	# season, another one each year (by the world's seed and the year: nothing is saved), and lasts `days`: over the first
+	# `rise` of them it comes, over the last `fall` it goes (all three counted in days of a season of 14, with which they
+	# stretch and shrink). It comes once in `every` years, and then at the `chance`; those of one `group` take turns in
+	# place of that, one of them a year (once in the `every` of the first) in their `order`. It comes to its `biomes`: a
+	# character who has been in one is told on the first day (`news`, a key) and sees the picture `mark`
+	# (PlaceMarks.PICTURES) on the lands of it they know, on the maps, while it lasts; an article of the knowledge book
+	# may open on meeting it (`guide`, `phenomena`). While it lasts, the custom plants marked `phenomenon` that its
+	# `drifts` name grow on the open grass of its biomes (Grass._bloom): on a share of the cells between `cover`[0] in
+	# the gaps and `cover`[1] in the thick of it, on `twos` of those in the thick a second one; `tall`: in the tall
+	# grass of the meadows too. Which plant grows on a spot the first of the drifts that takes it says: the ground is
+	# waved by the noise of its `size` (wide, middle or small drifts), about -0.7..0.7, and the drift takes the spots
+	# where that is `over`..`under`; `pure` of them get its `plant`, the rest its `mixed` one.
+	"phenomena": {
+		"order": {"type": "int", "min": 0, "default": 0},
+		"season": {"type": "enum", "values": ["spring", "summer", "autumn", "winter"]},
+		"from": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.2},
+		"to": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.5},
+		"days": {"type": "float", "min": 0.1, "max": 14.0, "default": 5.0},
+		"rise": {"type": "float", "min": 0.0, "max": 7.0, "default": 1.0},
+		"fall": {"type": "float", "min": 0.0, "max": 7.0, "default": 1.0},
+		"every": {"type": "int", "min": 1, "max": 20, "default": 1},
+		"chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
+		"group": {"type": "string", "default": ""},
+		"biomes": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},
+		"news": {"type": "string", "default": ""},
+		"mark": {"type": "string", "default": ""},
+		"cover": {"type": "list", "of": "float", "len": 2, "min": 0.0, "max": 1.0, "default": [0.1, 0.97]},
+		"twos": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.6},
+		"tall": {"type": "bool", "default": false},
+		"drifts": {"type": "entries", "default": [], "fields": {
+			"plant": {"type": "ref:plants", "soft": true, "rel": "spawns"},
+			"size": {"type": "enum", "values": ["wide", "middle", "small"], "default": "wide"},
+			"over": {"type": "float", "min": -1.0, "max": 1.0, "default": -1.0},
+			"under": {"type": "float", "min": -1.0, "max": 1.0, "default": 1.0},
+			"pure": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
+			"mixed": {"type": "ref:plants", "soft": true, "default": "", "rel": "spawns"},
+		}},
+	},
 	# A ready blueprint (Blueprints, decision 231): a building the build mode's «Blueprints» tab lays as a ghost
 	# at once, opened by the building skill's `level`, listed under its `kind`. Its cells are `layers` bottom up,
 	# each a list of rows north to south, each a string of letters west to east, all `size` [x, y, z] across; a
@@ -1303,6 +1373,15 @@ const SCHEMAS := {
 			"item": {"type": "ref:items", "rel": "starts_with"},
 			"at": {"type": "list", "of": "int", "len": 2},
 		}},
+		# A start in a biome the world's host chose (StartFinder): how many cells from the world's
+		# middle it is looked for, and what must be near it, else the search goes on: the share of
+		# the land round it that is of the biome, the cells on foot to fresh water at most, the trees
+		# and the plants with food (fruit trees, bushes with berries) within StartLook.NEAR cells at least.
+		"seek_reach": {"type": "int", "min": 0, "max": 32768, "default": 8192},
+		"near_share": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.5},
+		"near_water": {"type": "int", "min": 0, "default": 192},
+		"near_trees": {"type": "int", "min": 0, "default": 20},
+		"near_food": {"type": "int", "min": 0, "default": 5},
 	},
 	# The world generator's numbers (Terrain, LandBase._terrain): one record, core:default, that a mod
 	# changes by a patch (only in worlds made with it: the kind is not additive). The noises: [frequency,
@@ -1437,15 +1516,24 @@ const SCHEMAS := {
 	# character's life that opens it (Knowledge.EVENTS: "start" open from the first day), the
 	# picture: an interface icon by name (`icon`, UiStyle, or a picture of the body's state,
 	# ItemIcons.UI: heart, food, water…) or a thing's (`item`), and the strip of the «Мир» tab it
-	# stands under (`section`: the body's state, the skills or the world).
+	# stands under (`section`: the body's state, the skills or the world; `tips`: a topic of the
+	# «Советы» tab). `tips` are short tips, one sentence or two each (`description`), with a picture
+	# of their own: the loading screen shows them in turn, the book under their article. A tip whose
+	# thing is not loaded (its bundle is off) is left out.
 	"guide": {
 		"order": {"type": "int", "min": 0, "default": 0},
-		"section": {"type": "enum", "values": ["world", "body", "skills"], "default": "world"},
+		"section": {"type": "enum", "values": ["world", "body", "skills", "tips"], "default": "world"},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
 			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb"]},
+			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb", "phenomenon"]},
+		# An article that `opens` by a phenomenon: at the first meeting with one of these.
+		"phenomena": {"type": "list", "of": "ref:phenomena", "soft": true, "default": [], "rel": "opened_by"},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
+		"tips": {"type": "entries", "default": [], "fields": {
+			"description": {"type": "string"},
+			"icon": {"type": "string", "default": ""},
+			"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"}}},
 	},
 	"skills": {
 		# The picture of its card in the knowledge book (a thing's icon), and how it grows, in
@@ -1511,6 +1599,12 @@ const SCHEMAS := {
 		# What digging the cell it grows on gives besides the cell's own (madder root,
 		# ActionsDig.dig): item -> how many.
 		"root": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "dig_out"},
+		# A deposit, no plant to cut (obsidian on basalt, sulphur by a hot spring): item -> how many a tool of class `dig`
+		# with the power of `hardness` breaks off it (Tools.can_break, ActionsDig.deposit_at). The ground under it stays,
+		# and it grows there again in spring; a weaker tool leaves it and the ground under it be.
+		"breaks_to": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "dig"},
+		"dig": {"type": "enum", "values": ["shovel", "pickaxe"], "default": "pickaxe"},
+		"hardness": {"type": "int", "min": 0, "default": 1},
 		# How much a cell where this grows feeds the bees of a hive near it (Hives.bloom), 0..1.
 		"nectar": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"winter": {"type": "bool", "default": true},
@@ -1534,6 +1628,8 @@ const SCHEMAS := {
 		# A custom plant grows only within this many cells of water (a sundew round the bog
 		# pools; Grass._near_water); 0 anywhere its `grows` says.
 		"near_water": {"type": "int", "min": 0, "max": 8, "default": 0},
+		# That water is a lake's, a river's or a hot spring's, not the sea's (sulphur round the springs of a volcano).
+		"fresh_water": {"type": "bool", "default": false},
 		# The share of the places within `near_water` cells of water a custom plant grows
 		# on, when it grows there more often than its `cover` (sedge by the water); with it
 		# set, `near_water` no longer keeps the plant from the rest of its ground. -1 unset.
@@ -1551,6 +1647,9 @@ const SCHEMAS := {
 		# It comes up only in autumn, in a wave (Clock.autumn_wave): place by place from the first
 		# days of autumn, and goes at its end (honey fungus, porcini).
 		"autumn": {"type": "bool", "default": false},
+		# A custom plant that comes up only while a rare phenomenon that names it lasts (the `drifts` of `phenomena`:
+		# the flowers of the steppe in bloom), place by place in its wave (Calendar.bloom), whatever its `grows` says.
+		"phenomenon": {"type": "bool", "default": false},
 		# How far the tips of a custom plant, a crop or a sapling sway in the wind, as a share
 		# of a grass tuft's (grass.gdshader, PixelTextures.sway_texel); 0 stiff (a cactus, a puffball).
 		"sway": {"type": "float", "min": 0.0, "max": 2.0, "default": 1.0},
@@ -1665,6 +1764,7 @@ const RELATIONS := {
 	"powered_by": "runs on the named source of power",
 	"in_era": "opens the named era of progress (a label the content graph checks; it locks nothing in play)",
 	"pictures": "shows the named item's icon (a picture alone, nothing in play)",
+	"opened_by": "opens in the knowledge book when a character first meets one of the named phenomena",
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/world_actions.gd, tools.gd) decide what each one takes.
@@ -1701,6 +1801,8 @@ const BUNDLE_SCHEMA := {
 ## kind -> id -> the place of its record in `_kinds[kind]`, so `find` is a lookup.
 static var _at := {}
 static var _schemas := {}
+## unwritten by kind.
+static var _unwritten := {}
 ## refs by kind.
 static var _refs := {}
 
@@ -1717,6 +1819,26 @@ static func schema(kind: String) -> Dictionary:
 		all.merge(COMMON)
 		_schemas[kind] = all
 	return _schemas[kind]
+
+
+## What a record of `kind` has in the fields it does not write (unwritten_in of its schema).
+static func unwritten(kind: String) -> Array:
+	if not _unwritten.has(kind):
+		_unwritten[kind] = unwritten_in(schema(kind))
+	return _unwritten[kind]
+
+
+## What a record that writes none of the fields of `schema` has: [the defaults by field, the
+## names of the fields without one, which it must write].
+static func unwritten_in(schema: Dictionary) -> Array:
+	var defaults := {}
+	var must := []
+	for key: String in schema:
+		if schema[key].has("default"):
+			defaults[key] = schema[key].default
+		else:
+			must.append(key)
+	return [defaults, must]
 
 
 ## The reference fields of records of `kind`, those of their entries too: [key, spec]

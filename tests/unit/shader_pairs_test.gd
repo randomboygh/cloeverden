@@ -3,6 +3,7 @@ extends "res://tests/unit/test_case.gd"
 ## text and each constant is compared with the GDScript one it mirrors, so changing one side alone
 ## fails here, not in the picture. Only pairs that are written as `const type NAME = value;`.
 
+const ContentSchema := preload("res://src/shared/content/content_schema.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const WaterMesher := preload("res://src/client/world/water_mesher.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
@@ -10,11 +11,14 @@ const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const FireShadows := preload("res://src/client/view/fire_shadows.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
+const WoodShade := preload("res://src/client/world/wood_shade.gd")
+const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 
 const COMMON := "res://shaders/common.gdshaderinc"
 const GROUND := "res://shaders/ground.gdshaderinc"
 const TREE := "res://shaders/tree_volume.gdshader"
 const WORLD := "res://shaders/world.gdshader"
+const GRASS := "res://shaders/grass.gdshader"
 
 
 func run() -> void:
@@ -25,11 +29,14 @@ func run() -> void:
 	_check(common != "" and ground != "" and tree != "" and land != "", "the shader files are read")
 	_pair(common, "ATLAS_COLUMNS", PixelTextures.TILES, "the terrain atlas's columns")
 	_pair(common, "ATLAS_ROWS", PixelTextures.ROWS, "the terrain atlas's rows")
+	_marks(common, land)
 	_pair(common, "SWASH_REACH", WaterMesher.SWASH_REACH, "the surf's reach")
 	_pair(ground, "PRINT_MAP", Tracks.MAP, "the prints' map size")
 	_pair(ground, "PRINT_SHORT", Tracks.SHORT, "the b of a print on a house's floor")
 	_pair(ground, "PRINT_SHORT_LIFE", Tracks.SHORT_LIFE, "the life of a print on a house's floor")
 	_pair(tree, "WOOD_AT", TreeVolumes.WOOD_AT, "the wood's row in a tree's ramp")
+	_pair(land, "WOOD_REACH", WoodShade.REACH, "the columns a trunk's shadow reaches")
+	_pair(land, "WOOD_LONG", WoodShade.LONG, "the first code of a lying log's mark")
 	var life := _list(ground, "PRINT_LIFE")
 	_check(life.size() == Tracks.LIFE.size() and _same_list(life, Tracks.LIFE), "the prints' lifetimes: %s" % [life])
 	_pair(common, "LIGHT_FALLOFF", FireShadows.FALLOFF, "the fire light's falloff")
@@ -37,6 +44,50 @@ func run() -> void:
 	_pair(land, "SHADED_VOXEL", ChunkMesher.SHADED_VOXEL, "the flag of a voxel its model shades")
 	_pair(land, "ROOM_VOXEL", ChunkMesher.ROOM_VOXEL, "the flag of a thing in a room")
 	_pair(land, "LIGHT_VOXEL", ChunkMesher.LIGHT_VOXEL, "the flag of a light set down or hung")
+	_pair(land, "CONTOUR", ChunkMesher.CONTOUR, "the flag of a strip of a thing's contour")
+	_pair(land, "CONTOUR_DOWN", VoxelContour.DOWN, "a strip's way down")
+	_pair(land, "CONTOUR_LOOKS", VoxelContour.LOOKS, "the first bit of the views a strip is shown in")
+	_pair(land, "CONTOUR_STEPPED", VoxelContour.STEPPED, "a strip over another a step out")
+	_pair(land, "SHADE_SHAPE", ChunkMesher.SHADE_SHAPE, "the bits of a contact shadow's shape")
+	var grass := FileAccess.get_file_as_string(GRASS)
+	_pair(grass, "PLANT_ROW", PixelTextures.PLANT_ROW, "the plants in a row of their texture")
+	# The turn of a column in a rare phenomenon's bloom (Clock.bloom_place): the numbers of the shader's hash are those
+	# of the clock's, or the flowers drawn are not the ones that can be picked.
+	var shown := _numbers(_body(grass, "float bloom_place("))
+	var ruled := _numbers(_body(FileAccess.get_file_as_string("res://src/shared/game/clock.gd"), "static func bloom_place("))
+	_check(shown.size() == 7 and shown.all(func(n: String) -> bool: return n in ruled), "the bloom's hash: the shader's %s, the clock's %s" % [shown, ruled])
+
+
+## The marks of natural ground: the kinds by name in the data, by number in the shader, by rows in their picture.
+func _marks(common: String, land: String) -> void:
+	_pair(common, "ATLAS_MARKS", PixelTextures.MARKS_ROWS, "the rows of the marks under the atlas's tiles")
+	_pair(land, "MARKS_SHIFT", Mat.MARKS_SHIFT, "the bits of a material's kind of marks")
+	for kind: String in ["turf", "moss", "basalt"]:
+		_pair(land, "MARKS_" + kind.to_upper(), Mat.MARKS.find(kind), "the marks of %s" % kind)
+	var capped := 0
+	for kind: String in ["soil", "turf", "moss", "snow", "salt", "mycelium"]:
+		capped |= 1 << Mat.MARKS.find(kind)
+	_pair(land, "MARKS_CAPPED", capped, "the kinds whose sides keep the top's colour along their upper edge")
+	_check(ContentSchema.SCHEMAS.materials.marks.values == Mat.MARKS and Mat.MARKS.size() <= 16, "the kinds of marks a material may name")
+	var tall := roundi(_number(land, "MARKS_TALL"))
+	var drawn := Vector2i(PixelTextures.TILE * PixelTextures.TILES, 16 + tall * (Mat.MARKS.size() - 1))
+	var picture := Content.picture(PixelTextures.MARKS_PICTURE)
+	_check(picture != null and picture.get_size() == drawn and drawn.y == PixelTextures.TILE * PixelTextures.MARKS_ROWS,
+		"the picture of the marks has rows for every kind: %s" % drawn)
+
+
+## The text of the function of `code` whose head begins with `head`, up to its first empty line.
+func _body(code: String, head: String) -> String:
+	var from := code.find(head)
+	var to := code.find("\n\n", from)
+	return code.substr(code.find("\n", from), to - code.find("\n", from)) if from >= 0 else ""
+
+
+## The whole numbers in `code`, as texts, without a shader's `u`.
+func _numbers(code: String) -> Array:
+	var re := RegEx.new()
+	re.compile("\\b(\\d+)u?\\b(?!\\.)")
+	return re.search_all(code).map(func(m: RegExMatch) -> String: return m.get_string(1))
 
 
 ## `const <type> NAME = <number>;` of shader `code`: the number, or NAN when it is not there.

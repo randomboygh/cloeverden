@@ -121,10 +121,14 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	# The HUD's «Стекло» style (HudGlass): its frames read the world's picture through a lens every frame.
 	["novelties, day: glass HUD", {"values": {"glass_hud": true}}],
 	# «Хроматические аберрации» and «Мягкое свечение» strong: 2 + 8 more taps of the picture in the grade, every pixel.
-	["novelties, day: aberration and soft glow", {"values": {"chroma": true, "soft_glow": 2}}]]
+	["novelties, day: aberration and soft glow", {"values": {"chroma": true, "soft_glow": 2}}],
+	# The contour round the things (VoxelContour): their meshes made without its strips.
+	["novelties, day: things without their contour", {"values": {"contour": false}}]]
 ## How far round the player the novelties left out are looked for (world units): the clearing and a little more.
 const NOVELTIES_REACH := 24.0
-const NOVELTIES_NIGHT := [["novelties, night: northern lights held", {"hour": 0.0, "held": {"aurora": 1.0}}]]
+const NOVELTIES_NIGHT := [["novelties, night: northern lights held", {"hour": 0.0, "held": {"aurora": 1.0}}],
+	# The blue fires round a volcano's crater (CraterFires): as many as may burn at once, with their lights.
+	["novelties, night: crater's fires held", {"hour": 0.0, "crater": true}]]
 ## What «Другое» counts a run at (ms, a phone's): the start in the benchmark's world and the world built on arriving,
 ## a case (settling and timing), a change of the hour or of the shaders (longer settling), a trip to a place.
 const START_EST_MS := 60000
@@ -395,6 +399,10 @@ func _novelty_cases() -> Array:
 	# water run's own "water, day": a case is in one run only).
 	out.append(_case("new", "places", "lake shore, day", "water", {"ref": "first", "anchor": true}))
 	out.append(_case("new", "novelties", "lake shore, day: frost steam held", "water", {"steam": 1.0}))
+	# The steppe in bloom (Phenomena, 2х.5): the one of its three blooms with the most plants (3.4 a cell, the steppe
+	# without it 2.1) held at its height, against the steppe's own day.
+	out.append(_case("new", "places", "steppe, day", "steppe", {"ref": "first", "anchor": true}))
+	out.append(_case("new", "novelties", "steppe, day: in bloom", "steppe", {"phenomenon": "biomes:feather_bloom"}))
 	out.append(_case("new", "places", "novelties, night", "novelties", {"hour": 0.0, "anchor": true}))
 	for id: String in ids:
 		if float(Items.get_item(id).get("light", 0.0)) > 0.0:

@@ -111,7 +111,8 @@ func update(delta: float) -> void:
 	_burn_light(delta)
 	_fall(p, delta, stride >= STRIDE_MAX)
 	_forget_old_sacks()
-	if vitals.is_dead():
+	# Not on land not made yet: the sack would have no ground to lie on and be lost.
+	if vitals.is_dead() and (world == null or world.chunk_at(floori(p.x / CELL), floori(p.z / CELL)) != null):
 		die()
 
 
@@ -140,6 +141,16 @@ func forget_sack(at: Vector3) -> void:
 			if i < sack_ends.size():
 				sack_ends.remove_at(i)
 			state_changed.emit()
+
+
+## Sack `i` of `sacks` lies at `to` now, taken on from where nobody gets to it (Sacks): the maps and the
+## death screen follow it.
+func sack_lies(i: int, to: Vector3) -> void:
+	var last: Variant = death.get("sack")
+	if last is Array and last.size() == 3 and Vector3(last[0], last[1], last[2]).distance_to(sacks[i]) < 0.01:
+		death.sack = [to.x, to.y, to.z]
+	sacks[i] = to
+	state_changed.emit()
 
 
 ## What the cross where the sack of death `d` (see `death`) lay says of the one who died,
@@ -174,12 +185,19 @@ func die() -> void:
 	var grave := grave_of({"life": summary, "cause": vitals.hurt_by, "day": clock.day})
 	if not stacks.is_empty():
 		var ends: float = clock.now() + SACK_DAYS
-		sack = lay(Items.SACK, stacks, ends, grave)
+		# Whose it is and till when only they and their team take it (may_take_sack); the cross
+		# leaves both out (expire_sacks).
+		var kept := grave.duplicate()
+		var own: Variant = get("id")
+		if own is int and own != 0:
+			kept.by = own
+			kept.safe = clock.now() + clock.days(SACK_SAFE)
+		sack = lay(Items.SACK, stacks, ends, kept)
 		sacks.append(sack)
 		sack_ends.append(ends)
 	elif placed != null:
 		# Nothing to leave in a sack: the cross stands at once, beside the body.
-		placed.put_grave(at, grave, [self])
+		placed.put_grave(at, grave, [self], int(get("id")) if get("id") is int else 0)
 	deaths += 1
 	fell_at = at
 	death = {

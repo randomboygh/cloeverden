@@ -76,6 +76,11 @@ The engine's memory (the WebAssembly memory, which only grows) is handed to the 
 browser showed the heap at 0.7-1.3 GB and growing, and a release engine counts none of its
 own memory (2026-12-15, src/client/ui/gl_watch.gd).
 
+The engine makes some seven GL fences a frame (glFenceSync) and lets go of them a few frames later, but each took a
+new number, and the page's tables of GL objects, which all kinds share the numbers of, grew by a place for it for
+ever: a million and a half an hour at 60 frames a second (2026-12-22). The patch gives a new
+fence the number of one that is gone.
+
 It fails when the files are not the ones it knows, so an engine upgrade is noticed.
 
     python3 tools/web_patch.py [build/web]
@@ -253,6 +258,13 @@ WASM = 'wasmMemory=wasmExports["memory"];'
 WASM_SHOWN = WASM + 'window.cloeverden_wasm=wasmMemory;'
 
 
+# A GL fence made and one let go of, whose number the next one takes.
+FENCE = "if(sync){var id=GL.getNewId(GL.syncs);sync.name=id;"
+FENCE_REUSED = "if(sync){var id=GL.freeSyncs&&GL.freeSyncs.pop()||GL.getNewId(GL.syncs);sync.name=id;"
+FENCE_GONE = "GLctx.deleteSync(sync);sync.name=0;GL.syncs[id]=null"
+FENCE_KEPT = FENCE_GONE + ";(GL.freeSyncs=GL.freeSyncs||[]).push(id)"
+
+
 # The engine's pass that writes its files to the browser's store: it waits SYNC_WAIT ms
 # first (and for a sync of the page's own under way), so the files written meanwhile go too.
 SYNC_WAIT = 2000
@@ -384,6 +396,8 @@ def main() -> None:
     patch(out / "index.js", IDB_SYNC, IDB_SYNC_DIRTY, "a pass to the browser's store writes only the paths changed")
     patch(out / "index.html", HEAD, STUBS + HEAD, "the programs the sky's radiance map needs get a stub")
     patch(out / "index.js", WASM, WASM_SHOWN, "the engine's memory shown to the page")
+    patch(out / "index.js", FENCE, FENCE_REUSED, "a GL fence takes the number of one gone")
+    patch(out / "index.js", FENCE_GONE, FENCE_KEPT, "a GL fence gone leaves its number")
     patch(out / "index.js", SYNC, SYNC_LATER, "the files go to the browser's store %d ms after the first written" % SYNC_WAIT)
 
 

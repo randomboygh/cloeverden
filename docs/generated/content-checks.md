@@ -16,6 +16,7 @@ each bundle on its own. Warnings do not fail CI. The rules: section 11 of
 | Recipe never made | error | 0 | a material, station or tool of the recipe is out of reach | by the reason in the message, as for «Out of reach» |
 | Never grows | error | 0 | a plant, bush or tree grows in no biome, and nothing plants or sows it | put it in a biome (`trees`, `bushes`) or give an item that plants or sows it, and a way to that item |
 | No food | error | 0 | nothing an animal eats (`likes`) grows in the world | give the plant a place in the world or fix `likes` |
+| Blueprint never finished | error | 0 | a ready blueprint asks for a block or a thing no one can make or find (what only a special source gives counts as such): its ghost stays a ghost | another block or thing in the blueprint, or a recipe or a source in the world for what it asks for |
 | Closed circle | error | 0 | each thing of the circle needs the next, and the circle cannot be entered from outside | a way to one thing of the circle without the others: another recipe, a source in the world, a tool earlier |
 | Era before its way | error | 0 | the item's `era` is earlier than the one it can be had in: a recipe needs a thing of a later era, or only a tool of a later era gets it | raise the item's `era`, give it an earlier way or fix the era of what it needs |
 | Dead end | warning | 5 | the thing can be had, but no recipe uses it up, nothing is mended with it, and it is for nothing itself: no tool, station, block, seed, food, cure, fuel or light | a recipe that uses it up, or a use; or take it out of its source |
@@ -24,6 +25,8 @@ each bundle on its own. Warnings do not fail CI. The rules: section 11 of
 | Profitable circle | warning | 0 | a circle of recipes gives back more of a thing than it took (the other materials of its recipes not counted): an endless source | even out the amounts in the circle's recipes |
 | Material never appears | warning | 0 | the generator lays it for no role, and no item places it | a role in a biome or an item with `place` |
 | Long chain | warning | 0 | the thing is farther from the start than its era expects (the era's `depth`): a long chain for an early step | a shorter chain, a later `era` for the thing or a larger `depth` for the era |
+| Station before its recipes | warning | 0 | the station can be made at its skill level, and none of the recipes at it is open then: whoever builds it can do nothing there | the station's `skill` and `level` as those of its first recipe, or that recipe open earlier |
+| Recipe before its station | warning | 0 | the recipe opens at a lower level of the same skill than the station it is made at | the recipe's `level` no lower than its station's, or another station |
 | Names | warning | 0 | a name of a recipe, tool, ore or tag against the rules (section 3) | rename, the old name into `was` |
 
 ## Found

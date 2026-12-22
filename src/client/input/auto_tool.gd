@@ -16,7 +16,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const PointerWords := preload("res://src/client/input/pointer_words.gd")
 
-## The classes of tools tried, by what digs the cell (Mat.RECORDS[m].dig) or a tree.
+## The classes of tools tried, by what digs the cell or the deposit on it (WorldActions.dug_record) or a tree.
 const FOR_DIG := {"pickaxe": ["pickaxe"], "shovel": ["shovel", "pickaxe"], "axe": ["axe"]}
 ## The classes tried for the action button when the hand finds nothing to do in front.
 const FOR_FRONT := ["pickaxe", "shovel", "axe"]
@@ -45,7 +45,7 @@ func for_cell(cell: Vector3i) -> bool:
 	if now[1] and now[0] != PointerWords.slow_dig_word():
 		return false
 	var kinds: Array = ["axe"] if game.actions.tree_of(cell) != null \
-		else FOR_DIG.get(Mat.RECORDS[game.world.get_cell(cell.x, cell.y, cell.z)].dig, [])
+		else FOR_DIG.get(game.actions.dug_record(cell).dig, [])
 	var h := _hand()
 	for kind in kinds:
 		var id := Tools.best_of(game.character.inventory, kind, c.hands[1 - h])

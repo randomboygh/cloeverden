@@ -13,6 +13,7 @@
   priority: 4
   side_fray: 2
   ground: soil
+  marks: mycelium
   item: dirt
   dig: shovel
   # Cut by hand its mushrooms and moss are picked first, then it turns into earth, as moss ground does.
@@ -35,7 +36,8 @@
   light: "#cfd8ff"
   models: [crystal_druse_1, crystal_druse_2, crystal_druse_3]
   step: step_stone
-# Deep rock: dark blue-grey stone round the halls of the lower tier. Harder than stone; gives stone.
+# Deep rock: dark blue-grey stone round the halls of the lower tier. Harder than stone; gives stone. Round a lava cave
+# there is obsidian in it now and then (the item's found_in, found_power: content/resources/volcanic).
 - id: deepstone
   title: "[resources.materials.deepstone]"
   edge: bevel
@@ -43,9 +45,11 @@
   priority: 1
   side_fray: 3
   ground: rock
+  marks: rock
   item: stone
   hardness: 2
   toughness: 4
+  finds: {obsidian: 0.05}
   step: step_stone
 # Lava: molten rock in pools where the floor of a lava cave dips deepest. It does not flow; it glows and lights
 # the cave. A touch burns and throws back; a thing dropped on it burns up. It cannot be dug.

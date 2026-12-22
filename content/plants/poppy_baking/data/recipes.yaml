@@ -1,0 +1,11 @@
+# Rolls of flour ("Ears") and poppy seeds, baked in the oven ("Tools").
+- id: poppy_bun
+  title: "[plants.recipes.poppy_bun]"
+  makes: poppy_bun
+  count: 2
+  skill: cook
+  level: 5
+  needs: {flour: 2, biomes:poppy_seeds: 3}
+  at: tools:kiln
+  process: cook
+  time: 6

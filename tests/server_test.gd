@@ -12,15 +12,19 @@ extends "res://tests/scene_case.gd"
 
 const Looks := preload("res://src/shared/content/looks.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const Seal := preload("res://src/shared/net/seal.gd")
+const PlayerKey := preload("res://src/client/net/player_key.gd")
 const Socket := preload("res://src/client/net/socket.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
+const PlayerLink := preload("res://src/server/player_link.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
 const Tunnel := preload("res://src/server/tunnel.gd")
 const RunMark := preload("res://src/server/run_mark.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
+const MeshFaces := preload("res://src/client/world/mesh_faces.gd")
 const Config := preload("res://src/server/config.gd")
 const Server := preload("res://src/server/server.gd")
 const OthersScript := preload("res://src/client/view/others.gd")
@@ -28,6 +32,7 @@ const Content := preload("res://src/shared/content/content.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Placed := preload("res://src/shared/game/placed.gd")
 const TestMod := preload("res://src/server/test_mod.gd")
 const ModCache := preload("res://src/client/net/mod_cache.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
@@ -35,9 +40,12 @@ const MainScript := preload("res://src/client/main.gd")
 const ServerLink := preload("res://src/client/net/server_link.gd")
 const OwnMods := preload("res://src/shared/content/own_mods.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
+const MapKeeper := preload("res://src/client/map_keeper.gd")
 
 const ROOT := "user://test_saves/server"
 const PORT := 7791
+## The port the saved world is opened at again: another address, as a tunnel's is at each start.
+const MOVED := PORT + 2
 const PASSWORD := "пароль"
 ## Seconds to wait for a reply or an event.
 const WAIT := 15.0
@@ -47,10 +55,13 @@ var server: Node
 var sockets: Array = []
 
 
-## A player over a socket: what the server sent it.
+## A player over a socket: what the server sent it, their device's key pair and who it makes them to servers
+## (Account.key).
 class Bot extends RefCounted:
 	var socket
 	var name := ""
+	var device: CryptoKey
+	var key := ""
 	var events: Array = []
 	var welcome: Dictionary = {}
 	var reply
@@ -75,6 +86,8 @@ func _initialize() -> void:
 	Config.file = "user://test_server.cfg"
 	ModCache.dir = "user://test_saves/mod_cache"
 	WorldStore.erase_dir(ModCache.dir)
+	PlayerKey.path = "user://test_player.key"
+	DirAccess.remove_absolute(PlayerKey.path)
 	_run()
 
 
@@ -92,12 +105,15 @@ func _until(cond: Callable, timeout := WAIT) -> bool:
 	return false
 
 
-func _bot(name: String, key := "", password := PASSWORD, port := PORT, looks := {}) -> Bot:
+## A player comes in from `device` (a new one when null) with the `old` keys servers gave them.
+func _bot(name: String, device: CryptoKey = null, password := PASSWORD, port := PORT, looks := {}, old: Array[String] = []) -> Bot:
 	var s = Socket.new()
 	sockets.append(s)
 	var b := Bot.new(s, name)
+	b.device = device if device != null else Seal.make_key()
+	b.key = Server.KEPT + Seal.name_of(Seal.public_of(b.device))
 	s.open("ws://127.0.0.1:%d" % port)
-	b.reply = s.hello(name, key, password, "", looks)
+	b.reply = s.hello(b.device, name, password, "", looks, old)
 	return b
 
 
@@ -135,6 +151,9 @@ var ground: Vector3i
 var order: Array
 var back: Bot
 var main: Node
+## The chest Боря set down in the game's sight, and the piece of the map it is on (_run_map_kept).
+var their_chest := Vector3i.ZERO
+var their_chunk := Vector2i.ZERO
 
 
 func _run() -> void:
@@ -149,6 +168,8 @@ func _run() -> void:
 	await _run_rejoin_copy()
 	await _run_slow_and_silent()
 	await _run_game_joins()
+	await _run_game_cheats()
+	await _run_map_kept()
 	await _run_game_leaves()
 	await _run_goodbye()
 	# The parts' state let go, as a local would be (lambdas on signals hold this file).
@@ -163,6 +184,7 @@ func _run_clean() -> void:
 	WorldStore.root = ROOT
 	# Every world of an earlier run goes, whatever its folder is called.
 	WorldStore.erase_dir(ROOT)
+	WorldStore.erase_dir(ROOT + "_maps")
 	server = load("res://scenes/server.tscn").instantiate()
 	server.config.port = PORT
 	server.config.max_players = 2
@@ -211,11 +233,13 @@ func _run_hello() -> void:
 	anya = _bot("Аня")
 	_check(await _until(func() -> bool: return anya.reply.done), "the hello is answered over the socket")
 	w = anya.reply.value if anya.reply.value is Dictionary else {}
-	_check(w.get("ok") == true and w.get("id") == 1 and w.get("name") == "Аня" and str(w.get("key", "")).length() == 32,
-		"the welcome names the player and gives a key: %s" % [w.keys()])
+	_check(w.get("ok") == true and w.get("id") == 1 and w.get("name") == "Аня" and not w.has("key") and net.accounts.has(anya.key),
+		"the welcome names the player, known by their device's key: %s" % [w.keys()])
 	_check(w.get("seed") == 5 and w.get("settings") is Dictionary and w.get("mods") is Array and not w.mods.is_empty()
 		and w.get("materials") == Array(Mat.IDS) and w.get("spawn") is Vector3 and w.get("at") == w.get("spawn"),
 		"and tells the world: its seed, settings, bundles, materials and the spawn")
+	_check(w.get("map") == net.map_name(anya.key) and WorldStore.is_number(w.map) and w.map != net.map_name("another")
+		and not str(w).contains(server.saves.world_id()), "and what to keep its map under: this player's name for it, not the world's number")
 	_check(server.session.players.size() == 1 and server.session.players[0].position == w.spawn,
 		"the character stands at the spawn on the server")
 	_check(await _until(func() -> bool: return anya.kinds().has(Protocol.ANIMAL)), "the animals come with the first player")
@@ -225,10 +249,24 @@ func _run_hello() -> void:
 	var you: Dictionary = anya.of(Protocol.YOU)[0][1]
 	_check(you.inventory.slots is Array and you.inventory.slots == server.session.players[0].inventory.to_dict().slots,
 		"a new character's bag is told as it is (the start's, empty by the data)")
-	var animal_ids: Array = anya.of(Protocol.ANIMAL).map(func(e: Array) -> int: return e[1][0])
-	_check(animal_ids.size() == server.session.wildlife.animals.size() and animal_ids.size() == _unique(animal_ids).size(),
-		"every animal is told once (%d)" % animal_ids.size())
-	_check(anya.of(Protocol.PROPS)[0][1][0].size() > 0, "the camp of a new world is placed at the spawn")
+	var link = net.accounts[anya.key].link
+	_check(await _until(func() -> bool: return _known_animals(anya) == link._beasts.keys() and not link._beasts.is_empty()),
+		"every animal near is told once: %s of %s" % [_known_animals(anya), link._beasts.keys()])
+	var camp := func() -> Array: return anya.of(Protocol.PROPS).slice(1).reduce(func(all: Array, e: Array) -> Array: return all + e[1][0], [])
+	_check(await _until(func() -> bool: return not camp.call().is_empty()) and anya.of(Protocol.PROPS)[0][1] == [[], true]
+		and camp.call().all(func(d: Dictionary) -> bool: return not d.has("far")),
+		"the camp of a new world is placed at the spawn, and told with its chunks")
+
+
+## The animals player `b` was told of (ANIMAL) and not since that they went (ANIMAL_GONE), by id; one told twice is there twice.
+func _known_animals(b: Bot) -> Array:
+	var known := []
+	for e: Array in b.events:
+		if e[0] == Protocol.ANIMAL:
+			known.append(e[1][0])
+		elif e[0] == Protocol.ANIMAL_GONE:
+			known.erase(e[1][0])
+	return known
 
 
 func _run_refusals() -> void:
@@ -236,7 +274,9 @@ func _run_refusals() -> void:
 	var old = Socket.new()
 	sockets.append(old)
 	old.open("ws://127.0.0.1:%d" % PORT)
-	var old_reply = old.net.request(Protocol.HELLO, [Protocol.VERSION + 1, Protocol.code_version(), "Дед", "", PASSWORD])
+	var old_reply = old.hello(Seal.make_key(), "Дед", PASSWORD)
+	# As a game of before protocol 16 says it: the key a server gave, the password, the mods' files, the looks.
+	old.say_hello([Protocol.VERSION - 1, Protocol.code_version(), "Дед", "", PASSWORD, "", {}])
 	_check(await _until(func() -> bool: return old_reply.done and old.ended),
 		"a hello of another protocol version is answered and the socket closed")
 	_check(old_reply.value is Dictionary and old_reply.value.get("ok") == false and old_reply.value.get("why") == Protocol.WHY_VERSION
@@ -244,10 +284,10 @@ func _run_refusals() -> void:
 	_check(old_reply.value is Dictionary and old_reply.value.get("build") == Protocol.build_version()
 		and old_reply.value.get("protocol") == Protocol.VERSION and old_reply.value.get("merged") is String,
 		"the refusal 'version' tells the server's build, merge time and protocol: %s" % [old_reply.value])
-	var wrong := _bot("Боря", "", "не тот")
+	var wrong := _bot("Боря", null, "не тот")
 	_check(await _until(func() -> bool: return wrong.reply.done and wrong.socket.ended)
 		and wrong.reply.value.get("why") == Protocol.WHY_PASSWORD, "the wrong password is refused")
-	borya = _bot("Боря", "", PASSWORD, PORT, {"hair": "mohawk", "skin": 7, "face": "nope"})
+	borya = _bot("Боря", null, PASSWORD, PORT, {"hair": "mohawk", "skin": 7, "face": "nope"})
 	_check(await _until(func() -> bool: return borya.reply.done) and borya.reply.value.get("ok") == true
 		and borya.reply.value.get("id") == 2, "the right password lets the second player in")
 	var third := _bot("Вася")
@@ -297,25 +337,29 @@ func _run_rejoin() -> void:
 	_check(who.contains("Аня (1)") and who.contains("Боря (2)") and who.contains("2 of 2"), "who lists the players: %s" % who)
 	var on_server = server.session.players[0]
 	on_server.inventory.add("resources:branch", 3)
+	# A switch of «Тестирование» the character kept.
+	on_server.haste = 4.0
 	anya.socket.ws.close()
 	_check(await _until(func() -> bool: return net.online() == 1), "the server sees the connection lost")
-	_check(server.session.players.size() == 2 and net.accounts.has(w.key), "the character waits in the world")
-	back = _bot("Аня", w.key)
+	_check(server.session.players.size() == 2 and net.accounts.has(anya.key), "the character waits in the world")
+	back = _bot("Аня", anya.device)
 	_check(await _until(func() -> bool: return back.reply.done) and back.reply.value.get("ok") == true
-		and back.reply.value.get("id") == 1, "the key brings the player back as the same one")
+		and back.reply.value.get("id") == 1, "the device's key brings the player back as the same one")
 	_check(await _until(func() -> bool: return back.of(Protocol.YOU).size() > 0)
 		and back.of(Protocol.YOU)[0][1].inventory == on_server.inventory.to_dict()
 		and back.of(Protocol.YOU)[0][1].inventory.slots.any(func(s: Variant) -> bool: return s is Array and s[0] == "resources:branch"),
 		"with the character as it was, the branches in the bag")
 	_check(server.session.players.size() == 2 and net.online() == 2, "and nobody new in the world")
+	_check(on_server.haste == 1.0, "and none of its switches of «Тестирование»: the game sends its own")
 
 
 func _run_rejoin_copy() -> void:
 	# Its world copy starts empty: a rejoin is told all a join is (2026-11-27 audit NET-5).
 	var join_kinds := [Protocol.YOU, Protocol.TEAM, Protocol.INVITES, Protocol.CLAIMS, Protocol.SQUARES, Protocol.KNOWLEDGE,
-		Protocol.SKILLS, Protocol.SHOP, Protocol.CLOCK, Protocol.PROPS, Protocol.PLANS, Protocol.VESSELS, Protocol.ICE_HOLES]
+		Protocol.SKILLS, Protocol.SHOP, Protocol.CLOCK, Protocol.PHENOMENA, Protocol.PROPS, Protocol.PLANS, Protocol.VESSELS,
+		Protocol.CHEATS_MAY]
 	_check(await _until(func() -> bool: return join_kinds.all(func(k: String) -> bool: return back.kinds().has(k))),
-		"and is told all a new player is, the holes in the ice too: %s" % [join_kinds.filter(func(k: String) -> bool: return not back.kinds().has(k))])
+		"and is told all a new player is: %s" % [join_kinds.filter(func(k: String) -> bool: return not back.kinds().has(k))])
 	var again = back.socket.net.request(Protocol.CRAFT_PAUSE, [false])
 	_check(await _until(func() -> bool: return again.done) and again.value == false, "requests count from one again on the new connection")
 	var chunk_events: Array = anya.of(Protocol.CHUNK)
@@ -343,15 +387,15 @@ func _run_slow_and_silent() -> void:
 	await _wait(4.0)
 	_check(net.online() == 2, "players who only ping stay (%d online)" % net.online())
 	sockets.erase(back.socket)
-	_check(await _until(func() -> bool: return net.online() == 1, 8.0) and net.accounts.has(w.key)
-		and net.accounts[w.key].peer == null and server.session.players.size() == 2,
+	_check(await _until(func() -> bool: return net.online() == 1, 8.0) and net.accounts.has(anya.key)
+		and net.accounts[anya.key].peer == null and server.session.players.size() == 2,
 		"one heard nothing from is put out, the character waits for the key")
 	_check(net.security_log.any(func(e: Dictionary) -> bool: return e.what == "silent"), "the host's security log says why")
 	net.dead_after = Protocol.DEAD_AFTER
 	# A slow link: while much waits to go out, only what changed goes, the world's
 	# stream (chunks, snapshots) waits (audit NET-1).
 	net.stream_room = 0
-	back = _bot("Аня", w.key)
+	back = _bot("Аня", anya.device)
 	_check(await _until(func() -> bool: return back.reply.done) and back.reply.value.get("ok") == true, "the player comes back")
 	await _wait(1.0)
 	_check(back.of(Protocol.CLOCK).size() > 1 and back.of(Protocol.YOU).size() >= 1 and back.of(Protocol.CHUNK).is_empty()
@@ -362,27 +406,34 @@ func _run_slow_and_silent() -> void:
 	_check(await _until(func() -> bool: return back.of(Protocol.CHUNK).size() > 2 and back.of(Protocol.SNAP).size() > 0),
 		"with room again the stream goes on")
 	# A frame the connection cannot take: closed as too slow (the game joins again).
-	var a = net.accounts[w.key]
+	var a = net.accounts[anya.key]
 	a.peer.room = 1
 	_check(await _until(func() -> bool: return back.socket.ended) and back.socket.close_code == Protocol.CLOSE_SLOW
 		and ServerLink.lost(back.socket.close_code),
 		"a connection that cannot take a frame is closed as too slow (%d)" % back.socket.close_code)
-	_check(await _until(func() -> bool: return net.online() == 1) and net.accounts.has(w.key), "and the character waits")
-	back = _bot("Аня", w.key)
+	_check(await _until(func() -> bool: return net.online() == 1) and net.accounts.has(anya.key), "and the character waits")
+	back = _bot("Аня", anya.device)
 	_check(await _until(func() -> bool: return back.reply.done) and back.reply.value.get("ok") == true
 		and await _until(func() -> bool: return back.of(Protocol.CHUNK).size() > 2), "and comes back with the world")
 	back.socket.watch()
 
 
+## The game itself, over a socket to the server at `port`; what it keeps on the disk is apart (save_root).
+func _game_at(port: int) -> Node:
+	var game: Node = load("res://scenes/main.tscn").instantiate()
+	game.skip_setup = true
+	game.save_root = ROOT
+	game.link.join_url = "ws://127.0.0.1:%d" % port
+	game.link.player_name = "Клиент"
+	game.link.join_password = PASSWORD
+	root.add_child(game)
+	return game
+
+
 func _run_game_joins() -> void:
 	# The game itself joins: the world comes from the server.
 	server.config.max_players = 3
-	main = load("res://scenes/main.tscn").instantiate()
-	main.skip_setup = true
-	main.link.join_url = "ws://127.0.0.1:%d" % PORT
-	main.link.player_name = "Клиент"
-	main.link.join_password = PASSWORD
-	root.add_child(main)
+	main = _game_at(PORT)
 	_check(await _until(func() -> bool: return main.ready_to_play or main.link.join_error != "", 180.0) and main.link.join_error == "",
 		"the game joins the server and builds the world it sends: %s" % main.link.join_error)
 	if main.ready_to_play:
@@ -390,8 +441,8 @@ func _run_game_joins() -> void:
 			and main.world_seed == 5, "over a socket the game has no server inside, and the world is the server's")
 		var recent: Array = main.link.ServerList.recent()
 		_check(not recent.is_empty() and recent[0].url == main.link.join_url and recent[0].title == server.config.title
-			and main.link.ServerList.key(main.link.join_url) == main.link.welcome.key,
-			"the server joined goes first in the recent ones, under its name, its key kept: %s" % [recent])
+			and net.accounts.has(Server.KEPT + Seal.name_of(Seal.public_of(PlayerKey.mine()))) and FileAccess.file_exists(PlayerKey.path),
+			"the server joined goes first in the recent ones, under its name, and knows the player by this device's key: %s" % [recent])
 		var at: Vector3 = main.link.welcome.at
 		var spawn_key := WorldData.chunk_key(floori(at.x / WorldData.CELL), floori(at.z / WorldData.CELL))
 		_check(main.player.position.distance_to(at) < WorldData.CELL and main.world.has_chunk(spawn_key) and main.chunks.chunk_nodes.has(spawn_key)
@@ -415,9 +466,16 @@ func _run_game_joins() -> void:
 			return true
 		_check(await _until(inner, 60.0), "every chunk inside the server's zone is built, the edge never sent waits aside (%d built)"
 			% main.chunks.chunk_nodes.size())
-		_check(main.placed.things.size() == server.session.placed.things.size() and main.placed.things.size() > 0
-			and main.wildlife.animals.size() == server.session.wildlife.animals.size() and main.clock.season == server.session.clock.season,
-			"the copies of the things, the animals and the clock are full")
+		var link = net.players().filter(func(a) -> bool: return a.id == main.link.welcome.id)[0].link
+		var whole := func(e: Dictionary) -> bool:
+			var own: Dictionary = main.placed.at(e.cell)
+			return not own.is_empty() and own.item == e.item and own.lit == e.lit and (e.items == null or own.items.slots == e.items.slots)
+		var full := func() -> bool:
+			var things: Array = server.session.placed.things
+			return main.placed.things.size() == things.size() and things.all(whole) and main.wildlife.animals.size() == link._beasts.size()
+		_check(await _until(full) and main.placed.things.size() > 0 and main.clock.season == server.session.clock.season,
+			"the copies of the things, the animals near and the clock are full (%d things of %d, %d animals of %d)" % [main.placed.things.size(),
+			server.session.placed.things.size(), main.wildlife.animals.size(), link._beasts.size()])
 		var one: Vector3i = Vector3i((at / WorldData.CELL).floor()) + Vector3i(1, -1, 0)
 		var before: int = main.world.get_cell(one.x, one.y, one.z)
 		var dug = back.socket.net.request(Protocol.DIG, [one, Vector3i.UP])
@@ -496,15 +554,17 @@ func _run_game_joins() -> void:
 		var sea: Vector3 = aside + Vector3(4.0 * WorldData.CELL, 0.0, 0.0)
 		var flies := func() -> bool: return main.props._flying.any(func(f: Array) -> bool:
 			return f[0] == "resources:sealed_bottle" and Vector2(f[1].x - sea.x, f[1].z - sea.z).length() < 0.01)
+		var works: int = main.others.people[2].work_n
 		_input_at(borya, aside, ["", ""], ["throw", 0.7, 1, sea + Vector3(100.0, 0.0, 0.0)], Vector2i(1, 0))
-		await _until(func() -> bool: return main.others.people[2].work_n == 1)
-		_check(main.others.people[2].work_n == 1 and his.work_kind == "", "a bottle thrown past all reach is not shown")
+		await _until(func() -> bool: return main.others.people[2].work_n != works)
+		_check(main.others.people[2].work_n == works + 1 and his.work_kind == "", "a bottle thrown past all reach is not shown")
 		_input_at(borya, aside, ["", ""], ["throw", 0.7, 2, sea], Vector2i(1, 0))
 		_check(await _until(func() -> bool: return his.work_kind == his.THROW and his.anim == his.THROW and his.sheet != his.whole)
 			and his.facing == "e" and not flies.call(), "another player's bottle shows in his hand as he swings it, turned to the sea (%s, %s)" % [his.work_kind, his.facing])
 		_check(await _until(flies), "and flies into the sea from there")
 		_check(await _until(func() -> bool: return his.work_kind == "" and his.sheet == his.whole), "then he stands as before")
 		_input_at(borya, aside)
+		await _run_dark(aside)
 		# A leap across the land is refused: the server's body walks instead, and the
 		# client is put where it is.
 		var leaps: int = borya.of(Protocol.TELEPORT).size()
@@ -543,13 +603,240 @@ func _run_game_joins() -> void:
 			"a walk at the body's pace is taken as told (%s vs %s)" % [server.session.players[1].position, walked])
 		_check(fixes.count(Protocol.TELEPORT) == 0, "the game's own body is not put back")
 	if main.ready_to_play:
+		await _told_in_full()
 		await _reload_reaches(main)
+
+
+## A night with no moon (Sight): Боря, who stood at `aside`, is not shown far off; near he is a shape with no name, whom a tap
+## does not find; by the player he is himself again, the same figure.
+func _run_dark(aside: Vector3) -> void:
+	var clock = server.session.clock
+	var was := [clock.time_of_day, clock.moon_pin]
+	clock.time_of_day = 0.0
+	clock.moon_pin = 0.0
+	var his = server.session.players[1]
+	var here: Vector3 = main.player.position
+	his.teleport(here + Vector3(20.0 * WorldData.CELL, 0.0, 0.0))
+	_check(await _until(func() -> bool: return not main.others.people.has(2) and main.others._leaving.is_empty()),
+		"in the dark a stranger far off is not shown (%s)" % [main.others.people.keys()])
+	his.teleport(here + Vector3(8.0 * WorldData.CELL, 0.0, 0.0))
+	var shape := func() -> Array: return main.others.people.keys().filter(func(id: int) -> bool: return id >= PlayerLink.ALIAS)
+	_check(await _until(func() -> bool: return shape.call().size() == 1), "near he is a shape, whose the game is not told (%s)" % [main.others.people.keys()])
+	if shape.call().size() == 1:
+		var one: Dictionary = main.others.people[shape.call()[0]]
+		await _until(func() -> bool: return one.figure.unseen == 0.0)
+		_check(not one.known and not one.label.visible and one.label.text == "" and one.figure.unseen == 0.0 and not one.figure.xray.visible,
+			"drawn whole, with no name over him nor a silhouette behind what hides him")
+		main.controls.aim.target = {"person": shape.call()[0]}
+		his.teleport(here + Vector3(2.0 * WorldData.CELL, 0.0, 0.0))
+		_check(await _until(func() -> bool: return main.others.people.has(2) and one.label.visible) and is_same(main.others.people.get(2), one)
+			and one.label.text == "Боря" and shape.call().is_empty(), "by the player he is known, the same figure (%s)" % [main.others.people.keys()])
+		_check(main.controls.aim.target == {"person": 2}, "a weapon aimed at the shape stays on him (%s)" % [main.controls.aim.target])
+		main.controls.aim.target = {}
+	clock.time_of_day = was[0]
+	clock.moon_pin = was[1]
+	his.teleport(aside)
+	_check(await _until(func() -> bool: return main.others.people.has(2) and main.others.people[2].figure.position.distance_to(aside) < 0.5 * WorldData.CELL),
+		"by day he stands where he stood")
+
+
+## The server's setting «Читы» (Config.cheats) in the game that joined: «Тестирование» comes and goes with
+## the leave, out of the developer mode; what is switched there reaches the server, what another
+## switched for everyone shows on the page and is not undone; its owner's page of the same setting
+## names the players.
+func _run_game_cheats() -> void:
+	if not main.ready_to_play:
+		return
+	var s = main.settings
+	var hud = main.hud
+	var link = main.link
+	var ses = server.session
+	var me = net.players().filter(func(a) -> bool: return a.id == link.welcome.id)[0].link.who
+	var pace: float = ses.clock.time_speed
+	_check(not s.may_cheat() and not s.testing_here() and not hud._test_button.visible and link.cheats == "off",
+		"as a server comes a player has no «Тестирование» on it")
+	var refused = main.net.request(Protocol.CHEATS, [{"speed": 4.0, "free_build": true}])
+	_check(await _until(func() -> bool: return refused.done) and refused.value == false and me.haste == 1.0
+		and not ses.rules.free_build, "and a switch sent all the same is refused")
+	server.command("cheats listed")
+	server.command("cheats add Клиент")
+	_check(await _until(func() -> bool: return s.may_cheat()) and s.testing_here() and hud._test_button.visible,
+		"named by the owner, they have it at once, out of the developer mode")
+	hud.toggle_test()
+	await _frames(2)
+	var menu = hud.settings_window
+	_check(menu.visible and menu.tab_buttons.keys() == menu.CHEAT_TABS and not menu._keep.visible,
+		"with the tabs of the switches alone, nothing to save: %s" % [menu.tab_buttons.keys()])
+	for tab: String in menu.CHEAT_TABS:
+		menu.show_section(tab)
+		await _frames(1)
+		_check(Lang.keys_shown(menu).is_empty(), "its tab %s: no key left untranslated: %s" % [tab, Lang.keys_shown(menu)])
+	s.set_player_speed(4.0)
+	s.set_free_build(true)
+	s.set_time_boost(10.0)
+	_check(await _until(func() -> bool: return me.haste == 4.0 and ses.rules.free_build and is_equal_approx(ses.clock.time_speed, pace * 10.0)),
+		"what is switched there takes effect on the server: %s %s %s" % [me.haste, ses.rules.free_build, ses.clock.time_speed])
+	# Another one who may cheat (here on the server itself) changes what is everyone's.
+	ses.rules.instant_craft = true
+	ses.clock.air_pin = s.AIR_TEMPS[2]
+	_check(await _until(func() -> bool: return s.instant_craft and s.air_temp == 2), "what another switched for everyone shows on the page")
+	s.set_skill_rate(10.0)
+	_check(await _until(func() -> bool: return me.skills.rate == 10.0) and ses.rules.instant_craft and ses.rules.free_build
+		and ses.clock.air_pin == s.AIR_TEMPS[2] and is_equal_approx(ses.clock.time_speed, pace * 10.0), "and the next switch undoes none of it")
+	# The owner's page, as if this game had made the server: the setting, a switch for each player.
+	link.hosted = server
+	s.testing_unlocked = true
+	hud.open_settings("test")
+	menu.show_section("server")
+	await _frames(1)
+	var players: Array = link.cheat_players()
+	_check(players.any(func(p: Array) -> bool: return p[0] == "Клиент" and p[2] and p[3])
+		and players.any(func(p: Array) -> bool: return p[0] == "Боря" and not p[2]), "the owner sees who is here and who may: %s" % [players])
+	var named: Array = menu._cheats_rows().filter(func(r: Variant) -> bool: return r is Dictionary and r.has("player"))
+	_check(named.size() == players.size() and Lang.keys_shown(menu).is_empty(), "each with a switch: %s" % [Lang.keys_shown(menu)])
+	for r: Dictionary in named:
+		if r.player == "Боря":
+			r.turns.call(1)
+			_check(r.shows.call() == 1 and net.may_cheat(net.accounts.values().filter(func(a) -> bool: return a.name == "Боря")[0].key),
+				"a switch turned on lets that player")
+			r.turns.call(0)
+	link.hosted = null
+	s.testing_unlocked = false
+	hud.show_testing()
+	hud.open_settings("test")
+	await _frames(1)
+	# Taken away: the window goes, their own switches with it; the world's once nobody may.
+	server.command("cheats remove Клиент")
+	_check(await _until(func() -> bool: return not s.may_cheat()) and not hud._test_button.visible and not menu.visible
+		and me.haste == 1.0 and me.skills.rate == 1.0, "taken away, the window closes and their own switches go")
+	_check(ses.rules.free_build, "the world's stay while others may")
+	server.command("cheats off")
+	_check(await _until(func() -> bool: return not main.rules.free_build and not main.rules.instant_craft) and is_equal_approx(ses.clock.time_speed, pace)
+		and ses.clock.air_pin == ses.clock.FREE_AIR, "once nobody may, the world is as the server has it")
+	# Permitted again: the page keeps this game's own switches and shows the server's of the world.
+	server.command("cheats all")
+	_check(await _until(func() -> bool: return me.haste == 4.0 and me.skills.rate == 10.0), "permitted again, their own switches work at once")
+	await _wait(0.5)
+	_check(await _until(func() -> bool: return not s.free_build and s.time_boost == 1.0) and not ses.rules.free_build
+		and is_equal_approx(ses.clock.time_speed, pace), "the world's wait for a tap: %s %s, %s %s"
+		% [s.free_build, s.time_boost, ses.rules.free_build, ses.clock.time_speed / pace])
+	s.reset_test()
+	_check(await _until(func() -> bool: return me.haste == 1.0) and s.player_speed == 1.0, "«По умолчанию» puts them back")
+	server.command("cheats off")
+	await _until(func() -> bool: return not s.may_cheat())
+
+
+## Things known from afar (Placed.far_record) and then told in full are drawn as they are, each in its place, still and
+## silent (RemotePlaced.renewed, Props._follow_renewed); what looks as it did is not drawn again.
+func _told_in_full() -> void:
+	var feet := Vector3i((main.player.position / WorldData.CELL).floor())
+	var store := Placed.new()
+	store.world = WorldData.new(40, Vector2i(16, 16))
+	store.read_footprints()
+	var door: Dictionary = store.put("tools:door", feet + Vector3i(5, 6, 0), {"open": true})
+	var fire: Dictionary = store.put("core:campfire", feet + Vector3i(5, 6, 4), {"lit": true, "fuel": 40.0})
+	var table: Dictionary = store.put("tools:table", feet + Vector3i(9, 6, 0), {"top": ["tools:gold_goblet"]})
+	var post: Dictionary = store.put("tools:sign", feet + Vector3i(9, 6, 4), {"text": "Yard"})
+	var torch: Dictionary = store.put_light("tools:torch", feet + Vector3i(12, 6, 0))
+	var things := [door, fire, table, post]
+	main.placed.take_props(things.map(func(e: Dictionary) -> Dictionary: return Placed.far_record(e, false)), false)
+	_check(await _until(func() -> bool: return main.props._renewed.is_empty(), 10.0), "what comes with its land is drawn in a few frames")
+	var node := func(e: Dictionary) -> Node: return main.props._nodes.get(e.cell)
+	var model := func(e: Dictionary) -> bool: return node.call(e).get_meta("cut_model") == main.props._model_of(e, int(e.turn))
+	var own: Array = things.map(func(e: Dictionary) -> Dictionary: return main.placed.at(e.cell))
+	_check([door, table, post].all(func(e: Dictionary) -> bool: return node.call(e) != null) and not own[0].open and model.call(own[0])
+		and not model.call(door) and main.props._fires[fire.cell].fire == null and main.placed.lights.all(func(e: Dictionary) -> bool: return e.cell != torch.cell),
+		"what is known from afar is drawn: a shut door, a bare table, a cold fire, no torch")
+	var was: Array = [door, table, post].map(node)
+	main.placed.take_props((things + [torch]).map(Placed.record), false)
+	_check(await _until(func() -> bool: return main.props._renewed.is_empty(), 10.0), "what was told in full is drawn in a few frames")
+	_check(own[0].open and model.call(own[0]) and model.call(own[2]) and own[2].top[0] == "tools:gold_goblet"
+		and main.props._fires[fire.cell].fire != null and main.placed.lights.any(func(e: Dictionary) -> bool: return e.cell == torch.cell),
+		"told in full, the door stands open, the goblet is on the table, the fire burns and the torch is there")
+	_check(node.call(door) != was[0] and node.call(table) != was[1] and node.call(post) == was[2]
+		and [door, table, post].all(func(e: Dictionary) -> bool: return node.call(e).position.is_equal_approx(main.props._rest(e))),
+		"each at once in its place, the sign, which looked so before, is not drawn again")
+	# The contour switched off and on in the settings: things, lights and a fire's logs take meshes without it and with it.
+	var lines := func() -> Array:
+		return [node.call(door), node.call(table), node.call(torch), main.props._fires[fire.cell].model].map(func(n: MeshInstance3D) -> bool:
+			return Array(n.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]).any(func(uv2: Vector2) -> bool:
+				return (int(uv2.x) / 16384) & MeshFaces.CONTOUR != 0))
+	var before: Array = lines.call()
+	main.settings.set_value("contour", false)
+	_check(await _until(func() -> bool: return not main.props.redressing(), 10.0) and before == [true, true, true, true]
+		and lines.call() == [false, false, false, false], "the contour switched off, what is drawn is drawn without it: %s" % [lines.call()])
+	main.settings.set_value("contour", true)
+	_check(await _until(func() -> bool: return not main.props.redressing(), 10.0) and lines.call() == before and own[0].open and model.call(own[0]),
+		"and with it once it is on again")
+	for e: Dictionary in things + [torch]:
+		main.placed.take_gone(e.cell, e.item)
+	await _frames(2)
+	_check(things.all(func(e: Dictionary) -> bool: return node.call(e) == null), "taken out of the world they are gone from the screen")
+
+
+## The map of a server's world is kept on the player's device (MapKeeper; decision 245): on this first visit it is
+## empty and fills as the land comes; what another set down in sight is told with its chunk, and the chunk is told whole.
+func _run_map_kept() -> void:
+	if not main.ready_to_play:
+		return
+	var keeper = main.map_keeper
+	_check(keeper.store != null and keeper.store.dir == ROOT + "_maps/" + net.map_name(Server.KEPT + Seal.name_of(Seal.public_of(PlayerKey.mine()))),
+		"the game keeps its map under the name the server gave: %s" % (keeper.store.dir if keeper.store != null else ""))
+	their_chest = Vector3i((main.player.position / WorldData.CELL).floor()) + Vector3i(4, 3, 4)
+	their_chunk = WorldData.chunk_key(their_chest.x, their_chest.z)
+	_check(await _until(func() -> bool: return main.seen._told.has(their_chunk) and main.hud.minimap.has_chunk(their_chunk)),
+		"the land round the player is told whole and is on the map")
+	server.session.placed.put("tools:chest", their_chest, {"by": 2})
+	_check(await _until(func() -> bool: return not main.placed.at(their_chest).is_empty()), "another player's chest is told of")
+	main.markers.add(Vector2i(their_chest.x, their_chest.z), 2, "home", "Дом")
+	main.markers.set_shared(0, true)
+	_check(await _until(func() -> bool: return server.session.teams.shared.has(3)), "a marker shown to the team is told to the server")
+	_check(main.seen.things.is_empty(), "nothing is remembered of earlier visits on the first one")
+
+
+## The game in the same world again, its server started anew at another address: the map is there before the server
+## tells anything of the world, with the chest Боря took away meanwhile, until the land it stood on is told whole.
+func _map_back() -> void:
+	server.session.placed._forget(server.session.placed.at(their_chest))
+	var game := _game_at(MOVED)
+	var again := func() -> bool: return not ServerLink.pending_mods.is_empty()
+	var joined := func() -> bool: return game.map_keeper.store != null or game.link.join_error != ""
+	await _until(func() -> bool: return joined.call() or again.call(), 60.0)
+	if again.call():
+		# The saved world lists its bundles in its own way: the scene starts again with them (Main.restart, no scene here).
+		root.remove_child(game)
+		game.free()
+		game = _game_at(MOVED)
+	_check(await _until(func() -> bool: return game.map_keeper.store != null or game.link.join_error != "", 60.0) and game.link.join_error == "",
+		"the game joins at the new address: %s" % game.link.join_error)
+	var minimap = game.hud.minimap
+	_check(minimap.has_chunk(their_chunk) and game.world == null and game.trail.cells.size() > 0,
+		"the land explored is on the map before any comes: %d regions" % minimap.regions.size())
+	_check(game.markers.count() == 1 and game.markers.list[0].name == "Дом" and game.markers.list[0].shared, "the player's marker too")
+	_check(game.seen.things.get(their_chunk, []).any(func(t: Array) -> bool: return t == ["tools:chest", their_chest, 2]),
+		"and the chest another set down there: %s" % [game.seen.things.get(their_chunk)])
+	_check(await _until(func() -> bool: return game.ready_to_play or game.link.join_error != "", 180.0) and game.link.join_error == "", "the world is laid out")
+	_check(await _until(func() -> bool: return game.seen._told.has(their_chunk)) and not game.seen.things.has(their_chunk)
+		and not game.seen.shown()[0].any(func(m: Array) -> bool: return m[0] == Vector2i(their_chest.x + 1, their_chest.z + 1)),
+		"which is gone from the map once its land is told: %s" % [game.seen.things.get(their_chunk)])
+	await _until(func() -> bool: return game.team._shared_sent != null)
+	await _frames(5)
+	_check(server.session.teams.shared.get(3, []).size() == 1, "the marker is still shown to the team: %s" % [server.session.teams.shared])
+	game.link.socket.leave()
+	await _until(func() -> bool: return game.link.socket.ended)
+	root.remove_child(game)
+	game.free()
 
 
 func _run_game_leaves() -> void:
 	# The game leaves as the menu's exit does: a goodbye, then the scene goes.
+	var maps: WorldStore = main.map_keeper.store
+	if maps != null:
+		DirAccess.remove_absolute(maps.dir + "/" + MapKeeper.MARKS)
 	main.link.socket.leave()
 	_check(await _until(func() -> bool: return main.link.socket.ended and net.online() == 2), "the game's goodbye closes its connection")
+	_check(maps != null and not maps.read_json(MapKeeper.MARKS).is_empty() and maps.read_var(MapKeeper.SEEN) is Dictionary,
+		"its map is written by then")
 	var game_account = net.accounts.values().filter(func(a) -> bool: return a.id == 3)
 	_check(game_account.size() == 1 and game_account[0].linger == net.LINGER, "out of its land its character waits")
 	game_account[0].left_at -= net.LINGER
@@ -571,6 +858,7 @@ func _run_goodbye() -> void:
 	server.command("say всем привет")
 	_check(await _until(func() -> bool: return back.of(Protocol.HEARD).any(func(e: Array) -> bool: return e[1].slice(0, 3) == [0, "[server_name]", "всем привет"])),
 		"say reaches the players' chat from the server")
+	server.session.players[0].finds.left = {"resources:flint": 1.25}
 	_check(server.command("kick Аня").contains("Аня"), "kick names the player")
 	_check(await _until(func() -> bool: return back.socket.ended) and back.socket.close_code == 4001
 		and back.of(Protocol.KICK).size() == 1 and server.session.players.is_empty(),
@@ -579,12 +867,11 @@ func _run_goodbye() -> void:
 	_check(server.command("nothing").contains("help"), "an unknown command says where the list is")
 	# A leave is not a save of its own: the record waits for the next one, soon (NET-4).
 	var saves_then: int = server.saves.saves
-	_check(server.saves.read_player(w.key).get("name") == "Аня", "a player who left is kept as they left until the next save")
+	_check(server.saves.read_player(anya.key).get("name") == "Аня", "a player who left is kept as they left until the next save")
 	_check(await _until(func() -> bool: return server.saves.saves > saves_then), "which comes soon after the leave")
 	_check(server.saves != null and server.saves.saves > 0, "the world is saved as it goes (%d saves)" % (server.saves.saves if server.saves != null else 0))
-	var anya_file := ServerStore.player_file(w.key)
-	_check(server.store.read_json(anya_file).get("name") == "Аня" and not FileAccess.get_file_as_string(server.store.dir + "/" + anya_file).contains(w.key),
-		"a player who leaves is saved, in a file that does not hold the key")
+	var anya_file := ServerStore.player_file(anya.key)
+	_check(server.store.read_json(anya_file).get("name") == "Аня", "a player who leaves is saved")
 	var anya_looks: Variant = server.store.read_json(anya_file).get("character", {}).get("looks")
 	_check(anya_looks is Dictionary and Looks.clean(anya_looks) == Looks.default_look(),
 		"their looks are saved with them, the default's when they came with none (%s)" % [anya_looks])
@@ -601,7 +888,7 @@ func _run_goodbye() -> void:
 		"nobody comes in after stop")
 	root.remove_child(server)
 	server.free()
-	await _restart(w, ground, dug_at, things, dir)
+	await _restart(ground, dug_at, things, dir)
 	await _hosted()
 	await _game_takes_mods()
 	_check(Lang.missed.is_empty(), "every text shown has its English: %s" % [Lang.missed])
@@ -610,10 +897,11 @@ func _run_goodbye() -> void:
 
 ## The server again over the world it saved (С4): a save cut off (files left beside
 ## their place) is cleaned away, the world is the one left (the cell dug, the things
-## placed), and Аня comes back with her key to her character as it was, with the same
-## number; a new player gets the next one, even after a single player's save of the world
-## lost "next_player".
-func _restart(w: Dictionary, ground: Vector3i, dug_at: int, things: int, dir: String) -> void:
+## placed), and Аня comes back to her character as it was, with the same number, though the
+## address is another one now (decision 245); Боря, whose record is named after the key a server
+## of before protocol 16 gave him, comes back too; a new player gets the next number, even after
+## a single player's save of the world lost "next_player".
+func _restart(ground: Vector3i, dug_at: int, things: int, dir: String) -> void:
 	# Saved in single player before WA-020 was fixed: the next player's number was lost.
 	_check(FileAccess.file_exists(dir + "/" + WorldStore.BACKUP), "a save keeps the world.json before it (world.json.bak)")
 	var meta := WorldStore.read_json_at(dir + "/" + WorldStore.WORLD)
@@ -624,13 +912,16 @@ func _restart(w: Dictionary, ground: Vector3i, dug_at: int, things: int, dir: St
 	cut.store_string("{\"format\": 1, \"seed")
 	cut.close()
 	WorldStore.write_json_beside(dir + "/" + WorldStore.WORLD, {"format": WorldStore.FORMAT, "seed": 99})
-	WorldStore.write_json_beside(dir + "/" + ServerStore.player_file(w.key), {"format": 1, "id": 7, "name": "ложь"})
+	WorldStore.write_json_beside(dir + "/" + ServerStore.player_file(anya.key), {"format": 1, "id": 7, "name": "ложь"})
+	var given := "0123456789abcdef0123456789abcdef"
+	var old_file := dir + "/" + ServerStore.player_file(Server.kept(given))
+	_check(DirAccess.rename_absolute(dir + "/" + ServerStore.player_file(borya.key), old_file) == OK, "Боря's record is there to come back to")
 	# The run before crashed: its mark is still there.
 	var mark := FileAccess.open(dir.path_join(RunMark.FILE), FileAccess.WRITE)
 	mark.store_string(JSON.stringify({"started": "2026-12-21 10:00:00", "build": "0.6.1", "pid": 1.0}))
 	mark.close()
 	server = load("res://scenes/server.tscn").instantiate()
-	server.config.port = PORT
+	server.config.port = MOVED
 	server.config.password = PASSWORD
 	server.config.console = false
 	server.config.seed_value = 5
@@ -649,18 +940,68 @@ func _restart(w: Dictionary, ground: Vector3i, dug_at: int, things: int, dir: St
 		"and this run's mark takes its place")
 	_check(server.session.world.get_cell(ground.x, ground.y, ground.z) == dug_at and server.session.placed.things.size() == things,
 		"the cell dug and the things placed are as they were (%d things)" % server.session.placed.things.size())
-	var p: Array = WorldStore.read_json_at(dir + "/" + ServerStore.player_file(w.key)).get("position", [0, 0, 0])
+	var p: Array = WorldStore.read_json_at(dir + "/" + ServerStore.player_file(anya.key)).get("position", [0, 0, 0])
 	var left_at := Vector3(p[0], p[1], p[2])
-	var anya := _bot("Аня", w.key)
-	_check(await _until(func() -> bool: return anya.reply.done) and anya.reply.value.get("ok") == true
-		and anya.reply.value.get("id") == 1 and anya.reply.value.get("key") == w.key, "Аня comes back by her key after the restart: %s" % [anya.reply.value])
+	var again := _bot("Аня", anya.device, PASSWORD, MOVED)
+	_check(await _until(func() -> bool: return again.reply.done) and again.reply.value.get("ok") == true
+		and again.reply.value.get("id") == 1, "Аня comes back after the restart, at another address: %s" % [again.reply.value])
 	var who = server.session.players[0] if not server.session.players.is_empty() else null
-	_check(who != null and who.inventory.count("resources:branch") >= 3 and anya.reply.value.get("at") == left_at,
+	_check(who != null and who.inventory.count("resources:branch") >= 3 and again.reply.value.get("at") == left_at,
 		"to her character as it was: the branches in the bag, the body where it was left (%s, %s)"
-		% [who.inventory.count("resources:branch") if who != null else -1, anya.reply.value.get("at")])
-	var newcomer := _bot("Новый")
-	_check(await _until(func() -> bool: return newcomer.reply.done) and newcomer.reply.value.get("id") == 4,
+		% [who.inventory.count("resources:branch") if who != null else -1, again.reply.value.get("at")])
+	_check(who != null and who.finds.left == {"resources:flint": 1.25}, "with what was left until the next finds")
+	# The key was given at an address long gone, and others at other servers.
+	var moved := _bot("Боря", null, PASSWORD, MOVED, {}, ["f".repeat(32), given])
+	_check(await _until(func() -> bool: return moved.reply.done) and moved.reply.value.get("ok") == true and moved.reply.value.get("id") == 2,
+		"Боря comes back to his character by the key a server gave him before protocol 16: %s" % [moved.reply.value])
+	_check(FileAccess.file_exists(dir + "/" + ServerStore.player_file(moved.key)) and not FileAccess.file_exists(old_file),
+		"which is his device's from now on")
+	var late := _bot("Чужой", null, PASSWORD, MOVED, {}, [given])
+	_check(await _until(func() -> bool: return late.reply.done) and late.reply.value.get("ok") == true and late.reply.value.get("id") == 4,
+		"and no other's: whoever comes with that key later is new (%s)" % [late.reply.value.get("id")])
+	var newcomer := _bot("Новый", null, PASSWORD, MOVED)
+	_check(await _until(func() -> bool: return newcomer.reply.done) and newcomer.reply.value.get("id") == 5,
 		"a new player gets the next number, past every player saved even when the world lost it (%s)" % [newcomer.reply.value.get("id")])
+	_check(server.session.owners.is_empty(), "nobody made this server in the game")
+	net.make_host(1)
+	_check(server.session.owners.has(1), "whoever did has what single player left there on their map")
+	await _map_back()
+	server.command("stop")
+	await _until(func() -> bool: return net.done())
+	root.remove_child(server)
+	server.free()
+	await _copied(dir)
+
+
+func _copy_dir(from: String, to: String) -> void:
+	DirAccess.make_dir_recursive_absolute(to)
+	for f in DirAccess.get_files_at(from):
+		DirAccess.copy_absolute(from.path_join(f), to.path_join(f))
+	for d in DirAccess.get_directories_at(from):
+		_copy_dir(from.path_join(d), to.path_join(d))
+
+
+## A copy of the world's folder `dir`, opened by a friend on another computer (decision 245): Аня comes in to her
+## own character there too.
+func _copied(dir: String) -> void:
+	var copy := dir + "-copy"
+	_copy_dir(dir, copy)
+	server = load("res://scenes/server.tscn").instantiate()
+	server.config.port = MOVED + 1
+	server.config.password = ""
+	server.config.console = false
+	server.config.world = copy
+	server.quit_on_stop = false
+	root.add_child(server)
+	await _until(func() -> bool: return server.server != null)
+	var again := _bot("Аня", anya.device, "", MOVED + 1)
+	_check(server.had_save and server.store.dir == copy and await _until(func() -> bool: return again.reply.done)
+		and again.reply.value.get("ok") == true and again.reply.value.get("id") == 1
+		and server.session.players[0].inventory.count("resources:branch") >= 3,
+		"in a copy of the world Аня comes in to her own character: %s" % [again.reply.value])
+	_check(again.reply.value.get("map") == w.map, "and her game finds its map of the world there")
+	_check(server.session.owners.has(1), "and as its owner")
+	var net = server.server
 	server.command("stop")
 	await _until(func() -> bool: return net.done())
 	root.remove_child(server)
@@ -718,6 +1059,10 @@ func _hosted() -> void:
 		"settings changed while it runs take effect at once")
 	_check(cfg.load(Config.file) == OK and cfg.get_value("server", "players") == 16 and cfg.get_value("rules", "pvp") == "all",
 		"and go into its settings file")
+	_check(node.config.cheats == "off" and node.command("cheats all").begins_with("cheats: all")
+		and cfg.load(Config.file) == OK and cfg.get_value("server", "cheats") == "all" and cfg.get_value("server", "players") == 16
+		and LocalHost.server_settings().cheats == "all", "who may cheat too, by the command; the window reads it there")
+	node.command("cheats off")
 	if fake != "":
 		_check(await _until(func() -> bool: return node.tunnel != null and node.tunnel.url != "")
 			and node.tunnel.url == "wss://quiet-river-test.trycloudflare.com"
@@ -731,7 +1076,7 @@ func _hosted() -> void:
 	var twin: Node = LocalHost.host(twin_values, root)
 	_check(Lang.t(twin.failed) == "Port %d is taken" % (PORT + 1), "a second one on the same port says it is taken: %s" % twin.failed)
 	twin.free()
-	var host := _bot("Host", "", "", PORT + 1)
+	var host := _bot("Host", null, "", PORT + 1)
 	_check(await _until(func() -> bool: return host.reply.done) and host.reply.value.get("ok") == true
 		and host.reply.value.get("title") == "Дача", "a player comes in, told the server's name")
 	var pair: Array = await _commands(node, host)
@@ -825,9 +1170,9 @@ func _reload_reaches(main: Node) -> void:
 	Mods.rescan()
 
 
-## The mods' files over a socket (decision 189): a hello naming other files than the
+## The mods' files over a socket (decision 189): an ENTER naming other files than the
 ## server's is told the server's set and stays connected without a character; the list
-## and files asked for come; a hello naming the server's files is welcome on the same
+## and files asked for come; an ENTER naming the server's files is welcome on the same
 ## connection; a reload that changes the files is told to the players, one that changes
 ## nothing is not.
 func _mods(node: Node) -> void:
@@ -838,7 +1183,7 @@ func _mods(node: Node) -> void:
 	sockets.append(s)
 	var guest := Bot.new(s, "Модник")
 	s.open("ws://127.0.0.1:%d" % (PORT + 1))
-	guest.reply = s.hello("Модник", "", "", "0".repeat(ModFiles.HASH_LEN))
+	guest.reply = s.hello(Seal.make_key(), "Модник", "", "0".repeat(ModFiles.HASH_LEN))
 	_check(await _until(func() -> bool: return guest.reply.done) and guest.reply.value.get("ok") == false
 		and guest.reply.value.get("why") == Protocol.WHY_MODS and guest.reply.value.get("mods") == net.content.bundles
 		and guest.reply.value.get("content") == net.content.digest and guest.reply.value.get("size") == net.content.size,
@@ -850,7 +1195,7 @@ func _mods(node: Node) -> void:
 	sockets.append(idle)
 	var idler := Bot.new(idle, "Соня")
 	idle.open("ws://127.0.0.1:%d" % (PORT + 1))
-	idler.reply = idle.hello("Соня", "", "", "0".repeat(ModFiles.HASH_LEN))
+	idler.reply = idle.hello(Seal.make_key(), "Соня", "", "0".repeat(ModFiles.HASH_LEN))
 	await _until(func() -> bool: return idler.reply.done)
 	# The connection made last is the last of the server's.
 	net.peers[-1].fetched_at -= net.FETCH_IDLE - 0.3
@@ -877,9 +1222,9 @@ func _mods(node: Node) -> void:
 		var bytes: PackedByteArray = got.get(list[rel][0], PackedByteArray())
 		right += 1 if ModFiles.hash_of(bytes) == list[rel][0] and bytes == FileAccess.get_file_as_bytes("res://content/" + rel) else 0
 	_check(right == wanted.size(), "each with the bytes its hash names (%d of %d)" % [right, wanted.size()])
-	var again = s.net.request(Protocol.HELLO, [Protocol.VERSION, Protocol.code_version(), "Модник", "", "", net.content.digest])
+	var again = s.enter("", net.content.digest)
 	_check(await _until(func() -> bool: return again.done) and again.value.get("ok") == true and node.session.players.size() == players + 1,
-		"a hello naming the server's files is welcome on the same connection: %s" % [again.value])
+		"asked again with the server's files the player is let in on the same connection: %s" % [again.value])
 	var was: String = net.content.digest
 	node.command("reload")
 	await _wait(0.3)
@@ -963,10 +1308,9 @@ func _game_takes_mods() -> void:
 ## come in again, who may come in kept) and back to a saved one by its folder's name,
 ## never by a path.
 func _renew(node: Node) -> void:
-	var a := _bot("Гость", "", "", PORT + 1)
+	var a := _bot("Гость", null, "", PORT + 1)
 	_check(await _until(func() -> bool: return a.reply.done) and a.reply.value.get("ok") == true, "a guest comes in before the world changes: %s" % [a.reply.value])
-	var guest_key: String = a.reply.value.get("key", "")
-	node.server.access.hosts[Server.kept(guest_key)] = "Гость"
+	node.server.access.hosts[a.key] = "Гость"
 	var first: int = node.seed_value
 	var folder: String = node.store.dir.get_file()
 	var listed: Array = node.server.access.listed.duplicate()
@@ -985,12 +1329,12 @@ func _renew(node: Node) -> void:
 	var kept: Dictionary = node.server.store.read_access() if node.server.store != null else {}
 	_check(node.server.access.authors == authors and kept.get("authors") == authors
 		and kept.get("hosts") == hosts, "the authors and the hosts stay too, written into the new world's access: %s %s, %s %s" % [authors, kept.get("authors"), hosts, kept.get("hosts")])
-	# The guest comes back with the key the first world gave: the new one takes it, with
-	# the role, past the newcomers' count (2026-12-03 audit NET-105).
-	var guest := _bot("Гость", guest_key, "", PORT + 1)
-	_check(await _until(func() -> bool: return guest.reply.done) and guest.reply.value.get("key") == guest_key
-		and guest.reply.value.get("host") == true, "a player comes into the new world with their key and role: %s" % [guest.reply.value.get("host")])
-	var back := _bot("Host", "", "", PORT + 1)
+	# The guest comes back: known in the new world too, with the role, past the newcomers'
+	# count (2026-12-03 audit NET-105).
+	var guest := _bot("Гость", a.device, "", PORT + 1)
+	_check(await _until(func() -> bool: return guest.reply.done) and node.server.moved_keys.has(a.key)
+		and guest.reply.value.get("host") == true, "a player comes into the new world with their role: %s" % [guest.reply.value.get("host")])
+	var back := _bot("Host", null, "", PORT + 1)
 	_check(await _until(func() -> bool: return back.reply.done) and back.reply.value.get("seed") == 9
 		and back.reply.value.get("playtest") == false and back.reply.value.has("host"), "a player comes into the new world: %s" % [back.reply.value.get("seed")])
 	await _server_bot(node, back)
@@ -1038,27 +1382,26 @@ func _commands(node: Node, host: Bot) -> Array:
 	out = node.command("tp 1 4 30 -5")
 	_check(who.position.distance_to(Vector3(4.5, 30, -4.5) * WorldData.CELL) < 0.01 and out.contains("4, 30, -5"),
 		"tp puts the player at the cells: %s" % out)
-	var key: String = host.reply.value.key
 	out = node.command("ban Host")
 	_check(await _until(func() -> bool: return host.socket.ended) and node.server.accounts.is_empty(),
 		"ban puts the player out: %s" % out)
-	var again := _bot("Host", key, "", PORT + 1)
-	var renamed := _bot("Другой", key, "", PORT + 1)
-	var by_name := _bot("host", "", "", PORT + 1)
+	var again := _bot("Host", host.device, "", PORT + 1)
+	var renamed := _bot("Другой", host.device, "", PORT + 1)
+	var by_name := _bot("host", null, "", PORT + 1)
 	_check(await _until(func() -> bool: return again.reply.done and renamed.reply.done and by_name.reply.done)
 		and [again, renamed, by_name].all(func(b: Bot) -> bool: return b.reply.value.get("why") == Protocol.WHY_BANNED),
-		"a banned player is refused by the key, under another name too, and by the name")
+		"a banned player is refused by their device's key, under another name too, and by the name")
 	var kept: Dictionary = node.saves.read_access()
-	_check(kept.get("banned_keys", {}).has(node.server.kept(key)) and node.command("bans").contains("host"), "bans are kept in the world's save")
+	_check(kept.get("banned_keys", {}).has(host.key) and node.command("bans").contains("host"), "bans are kept in the world's save")
 	node.command("unban Host")
-	var back := _bot("Host", key, "", PORT + 1)
+	var back := _bot("Host", host.device, "", PORT + 1)
 	_check(await _until(func() -> bool: return back.reply.done) and back.reply.value.get("ok") == true, "unban lets them in again")
 	node.command("whitelist on")
-	var stranger := _bot("Чужой", "", "", PORT + 1)
+	var stranger := _bot("Чужой", null, "", PORT + 1)
 	_check(await _until(func() -> bool: return stranger.reply.done) and stranger.reply.value.get("why") == Protocol.WHY_LIST,
 		"with the list on, a name not on it is refused (those here were put on it)")
 	node.command("whitelist add чужой")
-	var friend := _bot("Чужой", "", "", PORT + 1)
+	var friend := _bot("Чужой", null, "", PORT + 1)
 	_check(await _until(func() -> bool: return friend.reply.done) and friend.reply.value.get("ok") == true,
 		"a name added to the list comes in")
 	node.command("whitelist off")
@@ -1109,10 +1452,9 @@ func _chat(node: Node, a: Bot, b: Bot) -> void:
 	var cmd = b.socket.net.request(Protocol.CHAT, ["/who"])
 	_check(await _until(func() -> bool: return cmd.done and b.of(Protocol.HEARD).any(func(e: Array) -> bool: return e[1][0] == 0 and Lang.t(str(e[1][2])).contains("host"))),
 		"a command from a player who is not a host is refused in the chat")
-	_check(node.command("op Чужой").contains("Чужой") and server.is_host(b.reply.value.key)
-		and node.saves.read_access().get("hosts", {}).has(server.kept(b.reply.value.key))
-		and not FileAccess.get_file_as_string(node.saves.store.dir.path_join(node.saves.ACCESS)).contains(b.reply.value.key),
-		"op makes a host, kept in the world's save by the key's hash, never the key")
+	_check(node.command("op Чужой").contains("Чужой") and server.is_host(b.key)
+		and node.saves.read_access().get("hosts", {}).has(b.key),
+		"op makes a host, kept in the world's save by the hash of their device's key")
 	var who = b.socket.net.request(Protocol.CHAT, ["/who"])
 	_check(await _until(func() -> bool: return who.done and b.of(Protocol.HEARD).any(func(e: Array) -> bool: return e[1][0] == 0 and str(e[1][2]).begins_with("Players online"))),
 		"a host's command in the chat is done and answered there")
@@ -1121,10 +1463,10 @@ func _chat(node: Node, a: Bot, b: Bot) -> void:
 	# players are not. (The server's lines read in English here.)
 	var noted := func(bot: Bot, what: String) -> bool: return bot.of(Protocol.NOTED).any(func(e: Array) -> bool:
 		return e[1].size() == 1 and Lang.t(str(e[1][0])) == what)
-	var guest := _bot("Гость", "", "", PORT + 1)
+	var guest := _bot("Гость", null, "", PORT + 1)
 	_check(await _until(func() -> bool: return guest.reply.done and noted.call(b, "Гость joined the server for the first time")),
 		"a host is told that a player came in for the first time")
-	var reserved := _bot("Server", "", "", PORT + 1)
+	var reserved := _bot("Server", null, "", PORT + 1)
 	_check(await _until(func() -> bool: return reserved.reply.done and noted.call(b, "Not let in: Server (the name is taken)")),
 		"and that one was not let in, and why")
 	node.command("kick Гость")
@@ -1132,7 +1474,7 @@ func _chat(node: Node, a: Bot, b: Bot) -> void:
 	_check(not a.of(Protocol.NOTED).any(func(_e: Array) -> bool: return true) and not guest.of(Protocol.NOTED).any(func(_e: Array) -> bool: return true),
 		"a player who is not a host is told none of it")
 	node.command("deop Чужой")
-	_check(not server.is_host(b.reply.value.key), "deop takes it back")
+	_check(not server.is_host(b.key), "deop takes it back")
 	_check(not (await _said(b, "")) and not (await _said(b, "   ")), "an empty line is not said")
 
 
@@ -1173,8 +1515,8 @@ func _trades(node: Node, a: Bot, b: Bot) -> void:
 	# The same request twice, as a client sends it again after no answer.
 	var from: int = holder.inventory.slots.find([stone, 10])
 	var twice := Protocol.encode(Protocol.request(Protocol.BAG_PUT, 1 << 20, [null, from, cell, 0]))
-	bot.socket.ws.put_packet(twice)
-	bot.socket.ws.put_packet(twice)
+	bot.socket.seal.put(bot.socket.ws, twice)
+	bot.socket.seal.put(bot.socket.ws, twice)
 	_check(await _until(func() -> bool: return chest.count(stone) > 0) and total.call() == 10,
 		"a request sent twice moves the stack once (chest %d, total %d)" % [chest.count(stone), total.call()])
 	await _frames(10)
@@ -1191,13 +1533,12 @@ func _trades(node: Node, a: Bot, b: Bot) -> void:
 	pb.teleport(spawn + Vector3(0.5, 0.0, 0.0))
 	var lost: Bot = other
 	var lost_who = pa if lost == a else pb
-	var key: String = lost.reply.value.key
 	lost.socket.net.request(Protocol.BAG_MOVE, [cell, chest.slots.find([stone, 10]), null])
 	lost.socket.ws.poll()
 	lost.socket.ws.close()
 	_check(await _until(func() -> bool: return server.online() == 1), "the connection is lost mid-transfer")
 	_check(total.call() == 10, "the stack is in one place: bag %d, chest %d" % [lost_who.inventory.count(stone), chest.count(stone)])
-	var again := _bot(lost.name, key, "", PORT + 1)
+	var again := _bot(lost.name, lost.device, "", PORT + 1)
 	_check(await _until(func() -> bool: return again.reply.done and again.of(Protocol.YOU).size() > 0) and again.reply.value.get("ok") == true,
 		"the player comes back")
 	var told: Dictionary = again.of(Protocol.YOU)[0][1].inventory if again.of(Protocol.YOU).size() > 0 else {}
@@ -1209,25 +1550,25 @@ func _trades(node: Node, a: Bot, b: Bot) -> void:
 ## out (4003) and noted in the log, a host made by op may not stop the server.
 func _security(node: Node) -> void:
 	var server = node.server
-	var twin := _bot("Чужой", "", "", PORT + 1)
-	var fake := _bot("server", "", "", PORT + 1)
+	var twin := _bot("Чужой", null, "", PORT + 1)
+	var fake := _bot("server", null, "", PORT + 1)
 	_check(await _until(func() -> bool: return twin.reply.done and fake.reply.done)
 		and twin.reply.value.get("why") == Protocol.WHY_TAKEN and fake.reply.value.get("why") == Protocol.WHY_TAKEN,
 		"a name in the world, or the server's own, is not taken: %s, %s" % [twin.reply.value, fake.reply.value])
-	var loud := _bot("Шумный", "", "", PORT + 1)
+	var loud := _bot("Шумный", null, "", PORT + 1)
 	_check(await _until(func() -> bool: return loud.reply.done) and loud.reply.value.get("ok") == true, "a third player comes in")
 	var noise := Protocol.encode(Protocol.event("noise", []))
 	for i in 8:
 		if loud.socket.ended:
 			break
 		for j in 900:
-			loud.socket.ws.put_packet(noise)
+			loud.socket.seal.put(loud.socket.ws, noise)
 		await _frames(1)
 	_check(await _until(func() -> bool: return loud.socket.ended) and loud.socket.close_code == server.CLOSE_FLOOD,
 		"a connection that floods the server is put out (code %d)" % loud.socket.close_code)
 	_check(node.log_lines.any(func(l: String) -> bool: return l.contains("security") and l.contains("flood")),
 		"and the security log says why")
-	var quiet := _bot("Тихий", "", "", PORT + 1)
+	var quiet := _bot("Тихий", null, "", PORT + 1)
 	_check(await _until(func() -> bool: return quiet.reply.done) and quiet.reply.value.get("ok") == true, "another comes in")
 	node.command("op Тихий")
 	var stop = quiet.socket.net.request(Protocol.CHAT, ["/stop"])
@@ -1237,6 +1578,36 @@ func _security(node: Node) -> void:
 	var line = quiet.socket.net.request(Protocol.CHAT, ["раз\nдва\u202E"])
 	_check(await _until(func() -> bool: return line.done and quiet.of(Protocol.HEARD).any(func(e: Array) -> bool: return e[1][2] == "раз два")),
 		"a line of chat comes out on one line, its hidden marks gone")
+	await _overload(server, quiet)
+
+
+## A hacked client that draws and undoes a big floor of the blueprint over and over: its
+## requests wait for their turn (Server.WORK_SHARE), the others are answered meanwhile.
+func _overload(server, quiet: Bot) -> void:
+	var heavy := _bot("Тяжёлый", null, "", PORT + 1)
+	_check(await _until(func() -> bool: return heavy.reply.done) and heavy.reply.value.get("ok") == true, "one more comes in")
+	var peer = server.accounts[heavy.key].peer
+	var who = peer.account.link.who
+	who.inventory.add("materials:planks", 5)
+	_input_at(heavy, who.at, ["materials:planks", ""])
+	var c := Vector3i((who.at / WorldData.CELL).floor())
+	var asked: Array = []
+	for i in 80:
+		asked.append(heavy.socket.net.request(Protocol.PLAN,
+			["plane", c - Vector3i(15, 0, 15), c + Vector3i(15, 0, 15), 1, 1, false, 0]))
+		asked.append(heavy.socket.net.request(Protocol.PLAN_UNDO, []))
+	_check(await _until(func() -> bool: return peer.waiting.size() > 0), "%d dear requests of one player at once: some wait" % asked.size())
+	_input_at(heavy, who.at, ["", ""])
+	var light = quiet.socket.net.request(Protocol.TIME, [])
+	_check(await _until(func() -> bool: return light.done and who.hands == ["", ""]) and peer.waiting.size() > 0,
+		"another's request is answered, and that player's body heard, while %d of them wait" % peer.waiting.size())
+	var done := asked.filter(func(r) -> bool: return r.done).size()
+	var next := asked.slice(done, done + 4)
+	_check(await _until(func() -> bool: return next.all(func(r) -> bool: return r.done)) and not heavy.socket.ended
+		and next.any(func(r) -> bool: return r.value is int and r.value > 0),
+		"they are done in their turn, the player stays")
+	heavy.socket.leave()
+	await _until(func() -> bool: return heavy.socket.ended)
 
 
 ## A host's own mod put on the server over the socket (Protocol.MOD_PUT, stage 2 item 3
@@ -1262,7 +1633,7 @@ func _mod_put(node: Node) -> void:
 	var n := ceili(bytes.size() / float(Protocol.MOD_PIECE))
 	ModZip.erase(dir.path_join("mine"))
 	ModFiles.read_extra()
-	var author := _bot("Автор", "", "", PORT + 1)
+	var author := _bot("Автор", null, "", PORT + 1)
 	_check(await _until(func() -> bool: return author.reply.done) and author.reply.value.get("ok") == true, "an author comes in")
 	var first = author.socket.net.request(Protocol.MOD_PUT, ["mine", 0, n, bytes.slice(0, Protocol.MOD_PIECE)])
 	node.command("op Автор")
@@ -1295,11 +1666,3 @@ func _mod_put(node: Node) -> void:
 	node.command("reload")
 	author.socket.leave()
 	await _until(func() -> bool: return author.socket.ended)
-
-
-static func _unique(a: Array) -> Array:
-	var out := []
-	for v in a:
-		if not out.has(v):
-			out.append(v)
-	return out

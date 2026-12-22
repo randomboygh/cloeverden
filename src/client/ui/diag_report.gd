@@ -20,6 +20,7 @@ const Content := preload("res://src/shared/content/content.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
+const Leftovers := preload("res://src/client/ui/leftovers.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const ShaderProbe := preload("res://src/client/view/shader_probe.gd")
@@ -375,6 +376,8 @@ func _system() -> Array:
 	out.append(StartTimes.line())
 	if ShaderWarmup.summary != "":
 		out.append(ShaderWarmup.summary)
+	if Leftovers.line != "":
+		out.append(Leftovers.line)
 	var past := StartTimes.before()
 	out.append("Earlier starts:" + (" none" if past.is_empty() else ""))
 	out.append_array(past.slice(0, 3))
@@ -515,7 +518,7 @@ func _place() -> Array:
 		"Player: x %d, y %d, level %d, cut %d" % [cell.x, cell.z, cell.y, game.chunks.cut_level],
 		"Camera: turn %d°, tilt %d, left alone %d s" % [posmod(game.view.turn_steps * 45, 360), game.view.tilt_steps, int(game.view.idle)],
 		"Time: day %d, %s, %02d:%02d, speed ×%s%s%s" % [clock.day, clock.SEASON_IDS[clock.season], minutes / 60, minutes % 60,
-			str(clock.time_speed * s.time_boost), ", real time" if clock.real_time else "", ", real season" if clock.real_season else ""],
+			str(clock.time_speed), ", real time" if clock.real_time else "", ", real season" if clock.real_season else ""],
 		"Weather: %s%s, clouds %.2f, rain %.2f, snow %.2f, fog %.2f, wind %.2f to %d°, snow cover %.2f, puddles %.2f" % [
 			clock.WEATHERS[clock.weather].id, "" if clock.weather_auto else " (picked)", clock.clouds, clock.rain,
 			clock.snowing, clock.fog, clock.storm_wind, roundi(rad_to_deg(clock.wind_angle)), clock.snow, clock.puddles],

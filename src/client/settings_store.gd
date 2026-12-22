@@ -8,6 +8,8 @@ func load() -> void:
 	var cfg := ConfigFile.new()
 	# A file cut while written is read from the one before (save; audit UI-107).
 	if cfg.load(path) != OK and cfg.load(path + ".bak") != OK:
+		# The first start of all (each start since keeps a file: use_language): a newcomer is shown the controls.
+		values.controls_due = true
 		return
 	_test_saved = {}
 	for k: String in TEST_SAVED:
@@ -37,9 +39,9 @@ func load() -> void:
 			values[k] = v
 	# Only ids, as many as the server takes (a file edited by hand).
 	var skip: Array = values.pickup_skip.filter(func(id: Variant) -> bool: return id is String)
-	values.pickup_skip = skip.slice(0, WorldActions.PICKUP_SKIP_MAX)
+	values.pickup_skip = skip.slice(0, RuleChoices.PICKUP_SKIP_MAX)
 	var liked: Array = values.favourites.filter(func(id: Variant) -> bool: return id is String)
-	values.favourites = liked.slice(0, Inventory.FAVOURITES_MAX)
+	values.favourites = liked.slice(0, RuleChoices.FAVOURITES_MAX)
 	# Before the kinds of pickup it was on or off.
 	if not cfg.has_section_key("game", "pickup") and cfg.get_value("game", "auto_pickup", true) == false:
 		values.pickup = 3

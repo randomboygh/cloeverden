@@ -111,20 +111,21 @@ var _opened := {}
 ## LocalHost; off in unit tests), the seconds of it owed
 ## and when they were last counted.
 var paced := false
-## Whether the player may see what the animals have in mind (Protocol.AI_DEBUG): in a
-## single game always (LocalHost), on a server only a host (Server.role_of, looked at
-## with each message); and whether they asked to (PlayerLink sends Protocol.MINDS).
-var may_debug := false
-## Whether the player's playtest switches are taken (Protocol.CHEATS): anyone's on a
-## playtest server (Config.playtest), elsewhere a host's only (Server, with each message).
+## Whether the player's playtest switches and actions are taken (Protocol.CHEATS, KIT,
+## CLEAR_LAND): in a single game always (LocalHost), on a server by its one setting
+## (Server.may_cheat, looked at with each message).
 var may_cheat := false
-## Whether the switches taken go to the server's log (`flagged`): a host's on a server
-## that is not a playtest one, where they change the world for everyone.
+## Whether the player may see what the animals have in mind (Protocol.AI_DEBUG): as
+## may_cheat; and whether they asked to (PlayerLink sends Protocol.MINDS).
+var may_debug := false
+var ai_debug := false
+## Whether the switches taken go to the server's log (`flagged`): on a server that is not a
+## playtest one, where they change the world for everyone.
 var log_cheats := false
 ## The clock's own pace on this server (Config.day_speed): the playtest's «Ход времени»
-## multiplies it.
+## multiplies it; and its own rules (Config.rules), which «По умолчанию» gives back.
 var day_speed := 1.0
-var ai_debug := false
+var own_rules := {}
 ## Whether the player may put their own mod on the server (Protocol.MOD_PUT): the owner's
 ## and the authors' (Server.may_author, with each message; never in a single game); and what takes the whole zip
 ## (Server.put_mod: (mod, bytes) -> {"files", "skipped", "error"}).
@@ -161,8 +162,36 @@ static func _fit(args: Array, types: Array) -> bool:
 	return true
 
 
+## True when `v` is a face of a block: a step along one axis, or none (the block looked at from within). The
+## cells across it are worked out of it (Tools.area_cells, brush_cells), and any other has fewer than two ways across.
+static func _is_face(v: Vector3i) -> bool:
+	return absi(v.x) + absi(v.y) + absi(v.z) <= 1
+
+
 static func _slot(inv, i: int) -> bool:
 	return i >= 0 and i < inv.slots.size()
+
+
+## Who a number stands for in what the client was told (PlayerLink.player_told); without it (a test) every player goes by
+## their own.
+var told := Callable()
+
+
+## The player the client knows under `number`, alive, other than this one; null for none.
+func _told(number: int):
+	var p = told.call(number) if told.is_valid() else _player(number)
+	return p if p != null and p != who and not p.is_dead() else null
+
+
+## Player `id` for what is asked face to face (`kind`: a trade, a duel), null for one the client does not know by name:
+## one near in the dark gets the word `closer`, as one far off does, so nobody is found there by asking.
+func _faced(id: int, kind: String, closer: String):
+	var p = _told(id)
+	if p != null and p.id == id:
+		return p
+	if _player(id) != null:
+		who.nag(kind, closer)
+	return null
 
 
 ## The player numbered `id` in the world, alive, other than this one; null for none.

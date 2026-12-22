@@ -15,7 +15,9 @@ const Effects := preload("res://src/client/view/effects.gd")
 const Trample := preload("res://src/client/world/trample.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const SkyScript := preload("res://src/client/view/sky.gd")
+const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
+const StartTimes := preload("res://src/client/ui/start_times.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
 const Drifts := preload("res://src/client/world/drifts.gd")
@@ -160,10 +162,16 @@ func run() -> void:
 	_test_auto_quality()
 	_test_frame_pace()
 	_test_own_balloon()
+	_test_others_come_and_go()
+	_test_names_hidden()
 	_test_global_textures()
 	_test_shadow_decoy()
 	_test_ever_light()
 	_test_night_mixes_later()
+	_test_warmup_frames()
+	_test_warmup_stages()
+	_test_shader_entries()
+	_test_shaders_anew()
 	_test_dark_sun()
 	_test_drift_warmup()
 	_test_moon_yields()
@@ -889,6 +897,97 @@ func _test_own_balloon() -> void:
 	others.free()
 
 
+## Another player's figure as the test of its coming and going reads it.
+class FakeFigure:
+	var position := Vector3.ZERO
+
+
+## The game's parts Others asks what hides a player of: the drawn chunks, the player looking.
+class FakeSeeing:
+	var chunks
+	var player := FakeFigure.new()
+	var world
+
+
+## A figure comes into sight and goes out of it in half a second, going back from as much as showed; one gone walks on
+## the way they went, up to what stops a body; a shape known by name is the same figure.
+func _test_others_come_and_go() -> void:
+	var one := {"born": 10.0, "gone": INF}
+	var half := Others.SHOW_TIME * 0.5
+	_check(Others._shown(one, 10.0) == 0.0 and is_equal_approx(Others._shown(one, 10.0 + half), 0.5) and Others._shown(one, 11.0) == 1.0,
+		"a figure comes into sight in half a second")
+	one.gone = 20.0
+	_check(Others._shown(one, 20.0) == 1.0 and is_equal_approx(Others._shown(one, 20.0 + half), 0.5) and Others._shown(one, 21.0) == 0.0,
+		"and goes out of it")
+	var others = Others.new()
+	var seeing := FakeSeeing.new()
+	seeing.world = _flat(48)
+	others.game = seeing
+	var entry := func(x: float, moving: bool) -> Array:
+		return [2, "", Vector3(x, 0.5, 5.25), Vector2i(1, 0), ["", ""], 0, moving, false, true, "", 0.0, 0, Vector3.INF]
+	var figure := FakeFigure.new()
+	one = {"figure": figure, "gone": 5.2, "snaps": [[5.0, entry.call(4.0, true)], [5.1, entry.call(4.2, true)], [5.2, entry.call(4.4, true)]]}
+	var on: Vector3 = others._walked_on(one, Vector3(4.4, 0.5, 5.25), 0.25)
+	_check(on.is_equal_approx(Vector3(4.9, 0.5, 5.25)), "one gone walks on as they went: %s" % on)
+	figure.position = on
+	seeing.world.set_cell(10, 1, 10, Mat.STONE)
+	on = others._walked_on(one, Vector3(4.4, 0.5, 5.25), 0.35)
+	_check(on == figure.position, "not into a wall: %s" % on)
+	one.snaps[-1] = [5.2, entry.call(4.4, false)]
+	_check(others._walked_on(one, Vector3(4.4, 0.5, 5.25), 0.25) == Vector3(4.4, 0.5, 5.25), "one who stood stays")
+	others.people = {1 << 30: one, 7: {"figure": figure}}
+	others.known_as(1 << 30, 2)
+	_check(others.people.has(2) and is_same(others.people[2], one) and not others.people.has(1 << 30), "a shape known by name is the same figure")
+	others.people.clear()
+	others.free()
+
+
+## The name of another player does not show, nor does a tap find them, while a roof, a wall or the ground hides them from
+## the eye; a trunk or a post does not, nor the leaves of a crown near by; one's own team shows through all.
+func _test_names_hidden() -> void:
+	var w := _flat(48)
+	var cs := ChunkStreamer.new(null)
+	cs.world = w
+	cs.cut_level = w.size_y
+	var others = Others.new()
+	var seeing := FakeSeeing.new()
+	seeing.chunks = cs
+	others.game = seeing
+	# The eye looks from the south (z) and from above.
+	var feet := Vector3(20.5, 1.0, 20.5) * WorldData.CELL
+	seeing.player.position = feet + Vector3(0.0, 0.0, 4.0) * WorldData.CELL
+	var fill := func(x: Array, y: Array, z: Array, m: int) -> void:
+		for cy: int in y:
+			for cz: int in z:
+				for cx: int in x:
+					w.set_cell(cx, cy, cz, m)
+	_check(not others._hidden(feet), "in the open one is seen")
+	fill.call(range(15, 27), [1], [21], Mat.STONE)
+	_check(not others._hidden(feet), "behind a low wall too")
+	fill.call(range(15, 27), range(1, 6), [21], Mat.STONE)
+	_check(others._hidden(feet), "not behind a high one")
+	cs.cut_level = 1
+	_check(not others._hidden(feet), "but where the view cuts it away")
+	cs.cut_level = w.size_y
+	fill.call(range(15, 27), range(1, 6), [21], Mat.AIR)
+	fill.call([20], range(1, 6), [21], Mat.STONE)
+	_check(not others._hidden(feet), "a post does not hide one")
+	fill.call([20], range(1, 6), [21], Mat.AIR)
+	fill.call(range(15, 27), [4], range(15, 27), Mat.STONE)
+	_check(others._hidden(feet), "nor under a roof")
+	fill.call(range(15, 27), [4], range(15, 27), Mat.LEAVES)
+	_check(not others._hidden(feet), "under a crown near by one is seen")
+	seeing.player.position = feet + Vector3(0.0, 0.0, 12.0) * WorldData.CELL
+	_check(others._hidden(feet), "under one far off not")
+	var of := func(known: bool, mate: bool, behind: int) -> bool: return Others._named({"known": known, "mate": mate, "behind": behind})
+	_check(of.call(true, false, 0) and of.call(true, false, 1) and not of.call(true, false, 2) and of.call(true, true, 2) and not of.call(false, false, 0),
+		"a name shows of one known and not hidden, of the team always")
+	others.people = {3: {"known": false, "mate": false, "behind": 0}, 4: {"known": true, "mate": false, "behind": 2}}
+	_check(others.person_at(Vector3.ZERO, Vector3.DOWN).is_empty(), "a tap finds neither a shape nor one behind a wall")
+	others.people.clear()
+	others.free()
+
+
 ## A global texture replaced lives on a while (Vulkan can still draw with it), and the
 ## fires' heat map is drawn again in its own texture rather than a new one each time.
 func _test_global_textures() -> void:
@@ -1020,13 +1119,15 @@ func _test_ever_light() -> void:
 func _test_season_flowers() -> void:
 	var img: Image = PixelTextures.build_plants().get_image()
 	var first: int = PixelTextures.PLANTS + Plants.custom_frames()
-	_check(img.get_width() == PixelTextures.PLANT_W * (first + PixelTextures.SEASON_FLOWERS), "the plant texture has room for the season's flowers")
+	_check(img.get_width() <= 2048 and img.get_height() <= 2048 and Rect2i(Vector2i.ZERO, img.get_size()).encloses(
+		Rect2i(PixelTextures.plant_at(first + PixelTextures.SEASON_FLOWERS - 1), Vector2i(PixelTextures.PLANT_W, PixelTextures.PLANT_H + 1))),
+		"the plant texture has room for the season's flowers and is no wider than any GPU takes (%s)" % img.get_size())
 	var drawn := 0
 	for k in PixelTextures.SEASON_FLOWERS:
 		var px := 0
 		for y in PixelTextures.PLANT_H:
 			for x in PixelTextures.PLANT_W:
-				if img.get_pixel((first + k) * PixelTextures.PLANT_W + x, y).a > 0.5:
+				if img.get_pixelv(PixelTextures.plant_at(first + k) + Vector2i(x, y)).a > 0.5:
 					px += 1
 		if px >= 6:
 			drawn += 1
@@ -1122,6 +1223,135 @@ func _test_night_mixes_later() -> void:
 	g.clock.t = 0.7
 	_check(warm._night_now(false) and warm.pending(), "and once the evening comes; still wanted till built")
 	g.sky.ever_light.free()
+
+
+## What a frame of the warm-up ahead builds goes by the length of the shader code it draws with for the first time
+## (ShaderWarmup._weigh, _frame_end): kinds counted instead, a PC's first start after an update had frames of 14 and 7 s.
+func _test_warmup_frames() -> void:
+	var warm = ShaderWarmup.new(FakeWarmGame.new())
+	var small := _shader_of(100)
+	var large := _shader_of(ShaderWarmup.MOST_CODE)
+	for like: Array in [[large, 1], [large, 1], [large, 32], [small, 1], [small, 1]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = BoxMesh.new()
+		mi.material_override = like[0]
+		mi.layers = like[1]
+		warm.copies.append(mi)
+	warm._weigh()
+	var whole: int = large.shader.code.length() + ShaderWarmup.PROGRAM_CODE
+	var part: int = small.shader.code.length() + ShaderWarmup.PROGRAM_CODE
+	_check(Array(warm.code) == [whole, 0, whole, part, 0] and warm.code_total == 2 * whole + part,
+		"a shader counts once for the lights that reach it: %s" % [warm.code])
+	for mi: Node in warm.copies:
+		mi.free()
+	warm.copies.clear()
+	warm.copies.resize(20)
+	warm.code = PackedInt32Array([whole, 0, 0, part, part, part, part, whole, 0, 0, 0, 0, 0, 0, 0, 0, 0, part, whole, 0])
+	var frames := func(limit: int) -> Array:
+		var ends := []
+		while ends.is_empty() or ends[-1] < warm.copies.size():
+			ends.append(warm._frame_end(ends[-1] if not ends.is_empty() else 0, limit))
+		return ends
+	_check(frames.call(ShaderWarmup.MOST_CODE) == [1, 6, 7, 8, 16, 18, 19, 20],
+		"a large shader alone, small ones together to the limit, at most MOST kinds: %s" % [frames.call(ShaderWarmup.MOST_CODE)])
+	_check(frames.call(0) == [1, 4, 5, 6, 7, 8, 16, 18, 19, 20], "after a slow frame one shader a frame: %s" % [frames.call(0)])
+	warm.copies.clear()
+
+
+func _shader_of(length: int) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = "shader_type spatial; // %s" % "-".repeat(length)
+	return m
+
+
+## A large shader is drawn a program more each frame (ShaderWarmup._stages): the shadow it casts, then each light with a
+## real shadow where the renderer draws them in passes, and the mix as it is last.
+func _test_warmup_stages() -> void:
+	var warm = ShaderWarmup.new(FakeWarmGame.new())
+	warm.fire = OmniLight3D.new()
+	warm.fire.light_cull_mask = PixelView.LAYER_GROUND
+	var ground := MeshInstance3D.new()
+	ground.layers = PixelView.LAYER_GROUND
+	var day := [true, true, 0, false, false]
+	var by_fire := [true, true, PixelView.LAYER_GROUND, false, false]
+	var moonless := [false, true, 0, false, true]
+	_check(warm._stages(day, ground) == [ShaderWarmup.SHADOW, ShaderWarmup.WHOLE], "by day its shadow, then itself")
+	_check(warm._stages(by_fire, ground) == [ShaderWarmup.SHADOW, ShaderWarmup.FIRE, ShaderWarmup.FIRES, ShaderWarmup.WHOLE],
+		"by two fires a frame for each of them more")
+	_check(warm._stages([false, true, PixelView.LAYER_GROUND, false, false], ground)
+		== [ShaderWarmup.SHADOW, ShaderWarmup.FIRE, ShaderWarmup.WHOLE], "the second fire with the sun where it has no shadow")
+	_check(warm._stages(moonless, ground) == [ShaderWarmup.WHOLE], "no light with a shadow: one frame")
+	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_check(warm._stages(day, ground) == [ShaderWarmup.WHOLE], "nor for what casts none")
+	ground.layers = 1
+	_check(warm._stages(by_fire, ground) == [ShaderWarmup.WHOLE], "nor where no fire's shadow falls")
+	ground.layers = PixelView.LAYER_GROUND
+	warm.passes = false
+	_check(warm._stages(by_fire, ground) == [ShaderWarmup.WHOLE], "nor on Mobile, whose lights share one pass")
+	warm.fire.free()
+	ground.free()
+
+
+## A PC's engine finds a file of no programs for each of the game's 3D shaders, so it builds only those it draws with
+## (ShaderEntries); a file it has already is left as it is.
+func _test_shader_entries() -> void:
+	var empty: PackedByteArray = ShaderEntries.entry(3, 4)
+	_check(empty.size() == 28 and empty.slice(0, 4).get_string_from_ascii() == "GLSC" and empty.decode_u32(4) == 3
+		and empty.decode_u32(8) == 4 and Array(empty.slice(12)).max() == 0, "an entry: the engine's header, four empty lists")
+	var list: Dictionary = ShaderEntries.read("3 4\nabc\ndef\n")
+	_check(list == {"version": 3, "variants": 4, "names": PackedStringArray(["abc", "def"])}, "the list read: %s" % [list])
+	_check(ShaderEntries.read("").is_empty() and ShaderEntries.read("abc\ndef\n").is_empty(), "no list, or not one")
+	var dir := "user://test_shader_entries"
+	DirAccess.make_dir_recursive_absolute(dir)
+	var kept := FileAccess.open(dir.path_join("abc.cache"), FileAccess.WRITE)
+	kept.store_string("programs")
+	kept.close()
+	_check(ShaderEntries.lay_in(dir, list) == 1 and ShaderEntries.lay_in(dir, list) == 0, "one laid, none the second time")
+	_check(FileAccess.get_file_as_string(dir.path_join("abc.cache")) == "programs"
+		and FileAccess.get_file_as_bytes(dir.path_join("def.cache")) == empty, "the engine's own file left as it was")
+	for file in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir.path_join(file))
+	DirAccess.remove_absolute(dir)
+
+
+## The first start since the shaders changed (StartTimes.shaders_anew) is told from the next ones, and the loading
+## screen's strip keeps the shares of such a loading apart from the usual one's.
+func _test_shaders_anew() -> void:
+	var before := FileAccess.get_file_as_bytes(StartTimes.PARTS_FILE)
+	DirAccess.remove_absolute(StartTimes.PARTS_FILE)
+	var parts := ["setup", "build", "warm", "settle"]
+	StartTimes._anew = null
+	_check(StartTimes.shaders_anew(), "nothing kept: the shaders are built anew")
+	_check(not StartTimes.keep_shaders(), "none kept before them")
+	_check(not StartTimes.shaders_anew(), "built: not in the next world of this run")
+	StartTimes._anew = null
+	_check(not StartTimes.shaders_anew(), "nor at the next start")
+	var cfg := ConfigFile.new()
+	cfg.load(StartTimes.PARTS_FILE)
+	cfg.set_value("shaders", "key", "an older build's")
+	cfg.save(StartTimes.PARTS_FILE)
+	StartTimes._anew = null
+	_check(StartTimes.shaders_anew(), "but after an update of the shaders")
+	_check(StartTimes.part_shares(parts, true).warm > 0.6 and StartTimes.part_shares(parts).warm < 0.2,
+		"the warm-up takes most of such a loading, little of a usual one")
+	StartTimes.keep_parts({"setup": 100, "build": 200, "warm": 600, "settle": 100}, true)
+	StartTimes.keep_parts({"setup": 100, "build": 700, "warm": 100, "settle": 100})
+	_check(is_equal_approx(StartTimes.part_shares(parts, true).warm, 0.6) and is_equal_approx(StartTimes.part_shares(parts).warm, 0.1),
+		"each kind of loading keeps its own shares")
+	cfg = ConfigFile.new()
+	cfg.load(StartTimes.PARTS_FILE)
+	_check(cfg.get_value("shaders", "key", "") == "an older build's", "and the shaders' mark stays beside them")
+	_check(StartTimes.keep_shaders() and not StartTimes.keep_shaders(), "the update is told as its shaders are kept, once")
+	StartTimes.forget_shaders()
+	StartTimes._anew = null
+	_check(StartTimes.shaders_anew() and not StartTimes.keep_shaders(), "built anew too once they are gone, but no update")
+	StartTimes._anew = null
+	DirAccess.remove_absolute(StartTimes.PARTS_FILE)
+	if not before.is_empty():
+		var f := FileAccess.open(StartTimes.PARTS_FILE, FileAccess.WRITE)
+		f.store_buffer(before)
+		f.close()
 
 
 ## The snowdrifts are left out of the warm-up while no snow lies or falls (ShaderWarmup.drifts_held, 2-3 s of a phone

@@ -48,6 +48,9 @@ signal thing_changed(t: Dictionary, came: bool)
 
 ## The ghost cells: Vector3i → the item id of the block that goes there.
 var cells := {}
+## The same cells by the chunk of the world they lie in (WorldData.chunk_key → {cell: true}), kept as `changed` tells
+## of them (_note_cells): a client is told of a chunk's with the chunk (Plans.in_chunk).
+var _chunk_cells := {}
 ## The form of the block that goes in a ghost cell when it is not a cube (a slope,
 ## stairs: WorldData.forms), by cell.
 var forms := {}
@@ -66,6 +69,25 @@ var _thing_cells := {}
 var _last_built := {}
 ## The four cells beside one on its level.
 const ROW_SIDES: Array[Vector3i] = [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
+
+
+func _init() -> void:
+	changed.connect(_note_cells)
+
+
+## Cells `list` came or went (`changed`; none: the whole blueprint was read anew).
+func _note_cells(list: Array, _item: String) -> void:
+	if list.is_empty():
+		_chunk_cells.clear()
+		list = cells.keys()
+	for c: Vector3i in list:
+		var key := WorldData.chunk_key(c.x, c.z)
+		if cells.has(c):
+			_chunk_cells.get_or_add(key, {})[c] = true
+		elif _chunk_cells.has(key):
+			_chunk_cells[key].erase(c)
+			if _chunk_cells[key].is_empty():
+				_chunk_cells.erase(key)
 
 
 ## The kinds of shape (the build mode's panel): a wall along a line, a floor in a
@@ -108,11 +130,7 @@ const MAX_FLAT := 400
 ## pick, 2026-12-19, decision 219, queue 2з item 1). The bag alone where it has no Placed.
 ## Ghost things still come from the bag (Placed.put_ghost: their slot's data).
 static func stock_of(who):
-	var placed = who.get("placed")
-	var chests: Array = []
-	if placed != null:
-		chests = placed.chests_near(who.position + Vector3(0.0, 0.5, 0.0), Stock.REACH, who)
-	return Stock.new(who.inventory, chests)
+	return Stock.of(who, who.get("placed"))
 
 
 ## Whether item `id` is drawn as a blueprint in the build mode: a block (a `place`

@@ -37,8 +37,13 @@ content/resources/
   caves/                "Cave rock": the materials of the kinds of caves, with textures: mycelium (role: mycelium, the
                         floor of mushroom caves), glowing crystal (gives a crystal, set down again as a glowing block),
                         deep rock round the lower halls, and lava in their pools (glows, cannot be dug)
-  volcanic/             "Volcanic rock": the grounds of volcanic land, with textures: basalt (harder than stone, gives
-                        stone), black sand (gives sand) and ash (gives earth)
+  volcanic/             "Volcanic rock": the grounds of volcanic land, with textures: basalt (gives itself, from an iron
+                        pickaxe), black sand (gives sand) and ash (gives volcanic ash, from an iron shovel; put on a bed it
+                        feeds three harvests, `feeds_for`), the block of cut basalt, and what lies on those grounds and is
+                        broken off with a tool, back in spring (deposits, plants with `breaks_to`): obsidian on basalt (a steel
+                        pickaxe; in the walls of lava caves too, `found_in`, `found_power`), sulphur round the hot springs
+                        (an iron pickaxe) and pumice on ash (an iron shovel; put in a bed it keeps it wet twice as long,
+                        `keeps_wet`). By night blue fires burn on basalt and ash round a crater (`rim_flame`)
 ```
 
 Each bundle is a folder with `bundle.yaml` (`title`) and its own `data/<kind>.yaml`, `icons/`, `models/`,

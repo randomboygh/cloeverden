@@ -140,6 +140,9 @@ func show_stroke(s: Dictionary) -> void:
 		for e: Dictionary in game.placed.near(lo, hi) + game.placed.lights if only != Plans.ONLY_BLOCKS else []:
 			if Placed.is_grave(e) or Placed.is_fire(e) and not Placed.is_hearth(e) or not in_tab(e.item):
 				continue
+			# Another's on land nobody claimed is taken only near (Placed.strangers).
+			if game.land != null and game.land.strangers(e) and not game.actions.within_hand(game.player, game.placed.center(e)):
+				continue
 			var mine: Array[Vector3i] = [e.cell]
 			if not Placed.is_light(e):
 				mine = game.placed.cells_of(e)

@@ -7,12 +7,13 @@ extends "res://src/client/ui/kit/window.gd"
 ## bag nor on the picture already is dim and is not taken, user's pick 4А: a tap tells what it
 ## is), the frame's colours, a line telling what the picture will cost (a portion of each dye it
 ## paints with anew, Placed.paint) or for a while what happened, copy | paste of a picture as
-## text (Clipboard) and «Сохранить»: sent
+## text (Clipboard), the pictures of this size kept on the device (`open_works`, WorksWindow: one to take
+## onto the grid, this one to keep) and «Сохранить»: sent
 ## through the server (Protocol.PAINT), green once the canvas holds it, amber at the next
 ## change (user 2026-12-16). The cross over unsaved changes asks a second tap. Upright the grid
 ## stands over the rest, on a wide screen beside it, as large as the screen lets it (`layout`).
 ## One who may not build there only looks at it. `game` is the Main node; it stands in Hud.sign_window, as a
-## sign's window does.
+## sign's window does. With no world (the main menu's page «Редакторы», PaintDesk) every dye is at hand (`free_dyes`).
 
 const Items := preload("res://src/shared/content/items.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -22,6 +23,8 @@ const PictureGrid := preload("res://src/client/ui/picture_grid.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const Clipboard := preload("res://src/client/common/clipboard.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const WORKS_WINDOW := "res://src/client/ui/editor/works_window.gd"
 
 ## The column's width; a row's height; a shade's square in the palette, in UI px, and the gap
 ## between.
@@ -59,6 +62,10 @@ var grid := PictureGrid.new()
 var was := ""
 ## The frame chosen: its place in the canvas's `canvas_frames`.
 var frame := 0
+## Every dye is at hand and costs nothing: the picture is made for the device's works (PaintDesk, BookDesk).
+var free_dyes := false
+## Whether the window has the button of the works kept on the device (not a book's cover: the book's window has it).
+var takes_works := true
 var _palette: PackedStringArray = []
 var _frames: Array[Color] = []
 var _tools: HBoxContainer
@@ -92,10 +99,7 @@ func _init(g, e: Dictionary) -> void:
 
 ## True when the player may paint here (build where it hangs).
 func may_paint() -> bool:
-	var land = game.land
-	if land == null:
-		return true
-	return land.copy.allowed(land.copy.claim_at(cell), land.me(), "build")
+	return game.land == null or game.land.may_build_on(cell)
 
 
 func _ready() -> void:
@@ -293,6 +297,8 @@ func _bottom() -> HBoxContainer:
 	pair.add_theme_constant_override("separation", -2)
 	pair.add_child(Kit.icon_button("copy", "[copy]", copy, ROW_H))
 	pair.add_child(Kit.icon_button("paste", "[paste]", paste, ROW_H))
+	if takes_works and not free_dyes:
+		pair.add_child(NewsMarks.watch(Kit.icon_button("device", "[works_device]", open_works, ROW_H), "works"))
 	row.add_child(pair)
 	_save = Kit.accent_button("[save]", save)
 	_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -300,9 +306,18 @@ func _bottom() -> HBoxContainer:
 	return row
 
 
+## Every dye at hand from now on (`free_dyes`).
+func set_free() -> void:
+	free_dyes = true
+	if grid.ink == 0:
+		_pick(_first_had())
+	_style_swatches()
+	_changed_quietly()
+
+
 ## Whether dye `dye` may be painted with: in the bag, or on the picture paid for already.
 func _has(dye: String) -> bool:
-	if Picture.dyes_used(item, was).has(dye):
+	if free_dyes or Picture.dyes_used(item, was).has(dye):
 		return true
 	var inv = game.character.inventory if game.character != null else null
 	return inv != null and inv.count(dye) > 0
@@ -402,7 +417,13 @@ func to_palette(text: String) -> PackedByteArray:
 
 ## Whether the picture differs from the one the canvas holds.
 func changed() -> bool:
-	return picture_text() != Picture.clean(item, was)
+	return picture_text() != _as_written(was)
+
+
+## Picture `text` as `picture_text` would write it: its dyes named in the palette's order, not in the order the one
+## who made it named them (a canvas just come from the workbench is not a changed one).
+func _as_written(text: String) -> String:
+	return Picture.clean(item, Picture.write(_palette, to_palette(text), Picture.read(item, text).frame))
 
 
 ## The dyes «Сохранить» takes: those the picture paints with anew.
@@ -430,10 +451,21 @@ func _changed_quietly() -> void:
 	_redo.disabled = grid.future.is_empty()
 	if Time.get_ticks_msec() < _said_until:
 		return
+	_note.text = cost_text()
+
+
+## The line of the cost: a portion of each dye the picture paints with anew, or those of them not in the bag (a
+## picture pasted or taken from the device may ask for them: the server does not paint it).
+func cost_text() -> String:
 	var names := PackedStringArray()
+	var none := PackedStringArray()
 	for dye in due():
 		names.append(Lang.t(Items.title(dye)))
-	_note.text = Lang.t(Lang.line("[paint_costs]", [", ".join(names)])) if not names.is_empty() else Lang.t("[paint_costs_nothing]")
+		if not _has(dye):
+			none.append(names[-1])
+	if not none.is_empty():
+		return Lang.f("[paint_missing]", [", ".join(none)])
+	return Lang.t(Lang.line("[paint_costs]", [", ".join(names)])) if not names.is_empty() else Lang.t("[paint_costs_nothing]")
 
 
 ## Tells in the cost's line what happened, for SAID seconds.
@@ -490,18 +522,35 @@ func _process(delta: float) -> void:
 		return
 	_paste_left = 0.0
 	var text: String = Clipboard.pasted_text() if state == Clipboard.PASTE_GOT else ""
-	text = text.strip_edges()
+	say("[paint_pasted]" if put_picture(text.strip_edges()) else "[paint_paste_none]")
+
+
+## Picture `text` onto the grid (a stroke «Undo» takes back), in its frame; false for one of no paint.
+func put_picture(text: String) -> bool:
 	var p := to_palette(text)
 	if Picture.write(_palette, p) == "":
-		say("[paint_paste_none]")
-		return
+		return false
 	var r := Picture.read(item, text)
 	if r.frame < _frames.size():
 		frame = r.frame
 		grid.frame = _frames[frame]
 		_style_frames()
 	grid.replace(p)
-	say("[paint_pasted]")
+	return true
+
+
+## «Мои работы на устройстве» over this window: the pictures of as many points kept there, one to take onto the
+## grid, or this one to keep.
+func open_works() -> void:
+	var works: Control = load(WORKS_WINDOW).new(game, "pictures", true)
+	works.fits = Picture.size_of(item)
+	works.current = func() -> Dictionary: return {"item": item, "text": picture_text()}
+	works.taken.connect(func(w: Dictionary) -> void: put_picture(w.text))
+	works.closed.connect(func() -> void:
+		panel.visible = true
+		fit())
+	panel.visible = false
+	add_child(works)
 
 
 ## Ctrl+Z takes a stroke back, Ctrl+Y (or Ctrl+Shift+Z) does it again.
