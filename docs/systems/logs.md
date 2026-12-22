@@ -52,9 +52,9 @@ an entry is `[ms from the start, level, category, text, detail]`.
   (`start.gd`) from the rest of the scripts asked for until the world or the window they are for, every step about to begin
   that the code tells through `Journal.trace` (the server's steps, each chunk made or restored row by row, each
   chunk meshed and its parts finished, the frame's parts by `PerfPanel.note`, the moment the world is ready,
-  the warm-up's steps) goes at once into `localStorage` (`cloeverden_load_trace`, the last 40). A load that ends, or one
-  whose scene is left (a joining refused), removes it; the next start reads it (`LoadTrace.previous`) and «Last run»
-  shows it. The journal's own file
+  the warm-up's steps) goes at once into `localStorage` (`cloeverden_load_trace`, the last 40). A load that ends, a
+  joining that failed and a scene left on the way remove it; the next start reads it (`LoadTrace.previous`) and «Last
+  run» shows it. The journal's own file
   reaches IndexedDB a minute at a time, so a page hung earlier left nothing (2026-12-09: a saved world stood
   still at 18 % with the seconds stopped). `Journal.trace` costs one call when nothing listens.
 - The code never prints by hand: `tools/lint.py` fails a `print(` / `printerr(` in `src/` outside `src/shared/log/`.

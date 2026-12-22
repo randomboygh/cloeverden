@@ -352,6 +352,8 @@ async function reportAfterCrash(context, page, dpr) {
   if (!whole.includes('What happened: Stood by the fire') || !whole.includes('## The last run') || !whole.includes('join screen shown')) {
     errors.push('report: the clipboard has not the whole of it');
   }
+  // The joining was refused, the menu stood there since: no loading hung.
+  if (/stopped loading|did not end/.test(`${link} ${whole}`)) errors.push('report: it tells of a loading that ended long before');
   for (const secret of ['Тест', '127.0.0.1']) {
     if (whole.includes(secret) || link.includes(secret)) errors.push(`report: it tells «${secret}» of the player`);
   }

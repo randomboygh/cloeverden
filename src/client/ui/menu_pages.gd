@@ -541,6 +541,8 @@ func open_host() -> void:
 ## Joining the server failed, or the connection to it was lost: the menu opens on
 ## «Присоединиться» saying why.
 func join_failed(why: String) -> void:
+	# No loading goes on any more: a page that dies on this screen did not hang on one.
+	LoadTrace.finish()
 	open()
 	fill_page("multi")
 	open_join(game.link.join_url, why)

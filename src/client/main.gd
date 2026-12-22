@@ -192,7 +192,7 @@ func _make_game_modules() -> void:
 func _exit_tree() -> void:
 	if map_keeper != null:
 		map_keeper.close()
-	# A joining refused goes back to the menu by a new scene: no loading hung.
+	# A loading left on its way goes with its scene: none hung.
 	LoadTrace.finish()
 	Lang.drop()
 	# The things' meshes are held by a cycle (Props <-> main) that outlives the scene: freed by hand,
