@@ -178,15 +178,17 @@ func _follow(m: MeshInstance3D, g: Dictionary, figure, light: float) -> void:
 	m.mesh = sprite.mesh
 	var mat: ShaderMaterial = m.material_override
 	var from: ShaderMaterial = sprite.material_override
-	if from != null and m.get_meta("from", null) != from:
+	# (Asked for only once set: a null default is no default to get_meta, it errors.)
+	if from != null and (not m.has_meta("from") or m.get_meta("from") != from):
 		m.set_meta("from", from)
 		mat.set_shader_parameter("sprite_texture", from.get_shader_parameter("sprite_texture"))
 		WaterEffects._copy_looks(from, mat)
 	elif from != null and from.get_meta("painted", 0) != mat.get_meta("painted", 0):
 		WaterEffects._copy_looks(from, mat)
-	if from != null and mat.get_meta("texture", null) != from.get_shader_parameter("sprite_texture"):
-		mat.set_meta("texture", from.get_shader_parameter("sprite_texture"))
-		mat.set_shader_parameter("sprite_texture", from.get_shader_parameter("sprite_texture"))
+	var texture: Variant = from.get_shader_parameter("sprite_texture") if from != null else null
+	if texture != null and (not mat.has_meta("texture") or mat.get_meta("texture") != texture):
+		mat.set_meta("texture", texture)
+		mat.set_shader_parameter("sprite_texture", texture)
 	PixelView.give(mat, &"frame_uv", seen_frame(figure, g.out))
 	PixelView.give(mat, &"light", light)
 	var p: Vector3 = sprite.global_position

@@ -13,6 +13,7 @@ const Content := preload("res://src/shared/content/content.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const RoofMap := preload("res://src/client/world/roof_map.gd")
+const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
@@ -372,6 +373,10 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 				q = Placed.turn_voxels([q], side, turn)[0]
 				turned.set_voxel(q, m.voxels[p], m.foliage.has(p), false, m.glass.has(p))
 			m = turned
+		# A thing of the room stays whole where the view in layers thins out the wall behind it; a door, a window, a
+		# hatch or a ladder goes with its building.
+		if Items.prop_category(Items.get_item(item)) != "building":
+			m = m.marked(ChunkMesher.ROOM_VOXEL)
 		_models[key] = m
 	return _models[key]
 
@@ -1040,8 +1045,14 @@ func _standing_turned(id: String, turn: int) -> Mesh:
 					q = Vector3i(-q.z, q.y, q.x)
 				turned.set_voxel(q, m.voxels[p], false, m.glowing.has(p))
 			m = turned
-		_standing[key] = m.build_mesh()
+		_standing[key] = _light_mesh(m)
 	return _standing[key]
+
+
+## The mesh of light model `m`, every face marked as a light's (ChunkMesher.LIGHT_VOXEL): the view in layers draws it
+## whole in the player's room, hung over their head or before them, where it thins out the walls and the ceiling.
+static func _light_mesh(m) -> ArrayMesh:
+	return m.marked(ChunkMesher.LIGHT_VOXEL).build_mesh()
 
 
 ## The model of light `e` in `node` turned `turn` quarters (as _turn_model does a thing's).
@@ -1289,7 +1300,7 @@ func _hung(id: String, hang: int, turn: int, low: bool) -> Dictionary:
 		m = m.get_script().new()
 		for p: Vector3i in h.model.voxels:
 			m.set_like(_quarters(p, quarters), h.model, p)
-	var found := {"mesh": m.build_mesh()}
+	var found := {"mesh": _light_mesh(m)}
 	for k: String in ["top", "mid", "low"]:
 		var v: Vector3 = h[k]
 		for i in quarters:

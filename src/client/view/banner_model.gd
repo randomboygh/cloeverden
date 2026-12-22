@@ -7,6 +7,7 @@ extends RefCounted
 
 const Picture := preload("res://src/shared/game/picture.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
+const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 
 ## The colour of bare cloth (the canvases' linen, PaintingModel.BARE).
 const BARE := Color(0.86, 0.82, 0.72)
@@ -50,6 +51,8 @@ static func waved(item: String, text: String, s: int, f: int) -> VoxelModel:
 	var pic := Picture.read(item, text)
 	var points: PackedByteArray = pic.points
 	var m := VoxelModel.new()
+	# Whole where its pole is in the view in layers (Props).
+	m.marks = ChunkMesher.ROOM_VOXEL
 	var phase := TAU * f / FRAMES
 	var swing: float = SWING[s]
 	var along: float = ALONG[s]
