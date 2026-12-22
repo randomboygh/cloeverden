@@ -1237,6 +1237,36 @@ func _security(node: Node) -> void:
 	var line = quiet.socket.net.request(Protocol.CHAT, ["раз\nдва\u202E"])
 	_check(await _until(func() -> bool: return line.done and quiet.of(Protocol.HEARD).any(func(e: Array) -> bool: return e[1][2] == "раз два")),
 		"a line of chat comes out on one line, its hidden marks gone")
+	await _overload(server, quiet)
+
+
+## A hacked client that draws and undoes a big floor of the blueprint over and over: its
+## requests wait for their turn (Server.WORK_SHARE), the others are answered meanwhile.
+func _overload(server, quiet: Bot) -> void:
+	var heavy := _bot("Тяжёлый", "", "", PORT + 1)
+	_check(await _until(func() -> bool: return heavy.reply.done) and heavy.reply.value.get("ok") == true, "one more comes in")
+	var peer = server.accounts[heavy.reply.value.key].peer
+	var who = peer.account.link.who
+	who.inventory.add("materials:planks", 5)
+	_input_at(heavy, who.at, ["materials:planks", ""])
+	var c := Vector3i((who.at / WorldData.CELL).floor())
+	var asked: Array = []
+	for i in 80:
+		asked.append(heavy.socket.net.request(Protocol.PLAN,
+			["plane", c - Vector3i(15, 0, 15), c + Vector3i(15, 0, 15), 1, 1, false, 0]))
+		asked.append(heavy.socket.net.request(Protocol.PLAN_UNDO, []))
+	_check(await _until(func() -> bool: return peer.waiting.size() > 0), "%d dear requests of one player at once: some wait" % asked.size())
+	_input_at(heavy, who.at, ["", ""])
+	var light = quiet.socket.net.request(Protocol.TIME, [])
+	_check(await _until(func() -> bool: return light.done and who.hands == ["", ""]) and peer.waiting.size() > 0,
+		"another's request is answered, and that player's body heard, while %d of them wait" % peer.waiting.size())
+	var done := asked.filter(func(r) -> bool: return r.done).size()
+	var next := asked.slice(done, done + 4)
+	_check(await _until(func() -> bool: return next.all(func(r) -> bool: return r.done)) and not heavy.socket.ended
+		and next.any(func(r) -> bool: return r.value is int and r.value > 0),
+		"they are done in their turn, the player stays")
+	heavy.socket.leave()
+	await _until(func() -> bool: return heavy.socket.ended)
 
 
 ## A host's own mod put on the server over the socket (Protocol.MOD_PUT, stage 2 item 3

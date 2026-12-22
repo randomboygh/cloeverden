@@ -9,24 +9,6 @@ class Walker extends Who:
 	var body
 
 
-## Land that keeps its doors from everyone (Placed.walk_open asks Territory.may).
-class NoDoors:
-	func may(_who, _c: Vector3i, action: String) -> bool:
-		return action != "doors"
-
-
-## Land whose chests in its claim (cells with x of 30 and more) are someone else's.
-class ChestsKept:
-	func claim_at(c: Vector3i) -> Dictionary:
-		return {"by": 9} if c.x >= 30 else {}
-
-	func allowed(claim: Dictionary, _id: int, action: String) -> bool:
-		return claim.is_empty() or action != "chests"
-
-	func may(_who, c: Vector3i, action: String) -> bool:
-		return allowed(claim_at(c), 0, action)
-
-
 func run() -> void:
 	_test_placed()
 	_test_stairs_placed()
@@ -200,7 +182,7 @@ func _test_stairs_placed() -> void:
 		at = walker.body.step(at, 1.0 / 60.0, false)
 	walker.position = at
 	_check(walker.body.bumped.is_finite() and not door.open, "walking north, the body stops short at the shut door")
-	placed.territory = NoDoors.new()
+	placed.territory = _held(9, Vector2i(28, 18), Vector2i(33, 23))
 	_check(not placed.walk_open(walker) and not door.open, "where the land keeps its doors from the walker, it stays shut")
 	placed.territory = null
 	walker.position = at + Vector3(0.0, 0.0, 4.0) * WorldData.CELL
@@ -1003,7 +985,7 @@ func _test_craft_from_chests() -> void:
 			w.set_cell(x, 1, z, Mat.DIRT)
 	var placed := Placed.new()
 	placed.world = w
-	placed.territory = ChestsKept.new()
+	placed.territory = _held(9, Vector2i(30, 0), Vector2i(47, 47))
 	var who := Who.new()
 	who.position = Vector3(20.5, 2.0, 20.5) * WorldData.CELL
 	placed.put("tools:workbench", Vector3i(19, 2, 21))
@@ -1043,7 +1025,7 @@ func _test_craft_from_chests() -> void:
 ## be opened; on the ground only when none has room. So do the materials of a craft cancelled.
 func _test_craft_into_chests() -> void:
 	var placed := _placed(_flat())
-	placed.territory = ChestsKept.new()
+	placed.territory = _held(9, Vector2i(30, 0), Vector2i(47, 47))
 	var who := Who.new()
 	who.position = Vector3(26.5, 1.0, 20.5) * WorldData.CELL
 	var chest := placed.put("tools:chest", Vector3i(26, 1, 23))
@@ -1115,7 +1097,7 @@ func _test_craft_into_chests() -> void:
 ## takes (Placed.light, feed; decision 236): the shortest burning there, for a forge only charcoal.
 func _test_fuel_from_chests() -> void:
 	var placed := _placed(_flat())
-	placed.territory = ChestsKept.new()
+	placed.territory = _held(9, Vector2i(30, 0), Vector2i(47, 47))
 	var who := Who.new()
 	who.position = Vector3(20.5, 1.0, 20.5) * WorldData.CELL
 	var fire := placed.put(Placed.CAMPFIRE, Vector3i(18, 1, 20))
