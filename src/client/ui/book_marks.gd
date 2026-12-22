@@ -40,8 +40,11 @@ func _init(game) -> void:
 	_data = {"read": {}, "opened": false, "renewed": {}, "turns": 0}
 	_kept[at] = _data
 	var cfg := ConfigFile.new()
-	if cfg.load(path) == OK and cfg.has_section(_section) \
-			and int(cfg.get_value(_section, "version", 1)) >= VERSION:
+	if cfg.load(path) != OK or not cfg.has_section(_section):
+		return
+	for k in cfg.get_value(_section, "renewed", PackedStringArray()):
+		_data.renewed[k] = true
+	if int(cfg.get_value(_section, "version", 1)) >= VERSION:
 		_data.opened = true
 		for k in cfg.get_value(_section, "read", PackedStringArray()):
 			_data.read[k] = true
@@ -106,14 +109,11 @@ func read_all(keys: PackedStringArray) -> void:
 
 
 ## Makes `key` new again, seen before or not, until it is seen now: an article the player needs at this moment
-## (BookHint). Kept too once the marks are started; the start of those not started yet leaves it new.
+## (BookHint). It is new before the marks are started too, and their start leaves it so.
 func renew(key: String) -> void:
 	_data.renewed[key] = true
 	_data.turns += 1
-	if opened:
-		var cfg := _take_file()
-		_data.read.erase(key)
-		_keep(cfg)
+	_keep(_take_file())
 
 
 ## How many times something was made new again (renew) since the game started: a book built before that shows no dot of it.
@@ -131,9 +131,12 @@ func _take_file() -> ConfigFile:
 	return cfg
 
 
+## Writes the marks into their file `cfg`. (With no version they are not started: _init.)
 func _keep(cfg: ConfigFile) -> void:
-	cfg.set_value(_section, "version", VERSION)
-	cfg.set_value(_section, "read", PackedStringArray(_data.read.keys()))
+	if opened:
+		cfg.set_value(_section, "version", VERSION)
+		cfg.set_value(_section, "read", PackedStringArray(_data.read.keys()))
+	cfg.set_value(_section, "renewed", PackedStringArray(_data.renewed.keys()))
 	cfg.save(path)
 
 

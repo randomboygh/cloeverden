@@ -13,8 +13,7 @@ Updated on December 22, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
   by one.
 - 🌋 **A reason to go far.** Finds of their own for the jungle and the gem caves. And rare sights once a year in the
   game: salmon going up the rivers, flocks overhead, a meteorite.
-- 🌱 **An easy first day.** The book tells where to find what you lack, and a quiet line points to its right page the
-  first time you are hungry, thirsty or cold.
+- 🌱 **An easy first day.** The book tells where to find what you lack.
 - 🎒 **Less housekeeping.** A chest shows a picture of what is inside, and a search lights up the right one.
 - 🪓 **Less grind.** Tools can be whetted on the way, and crafting goes on while you are away.
 - 🕯️ **A gentler death.** You are shown the way back to your sack, and a server chooses how much a death costs.

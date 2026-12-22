@@ -32,7 +32,7 @@ class Game extends RefCounted:
 		clock.day = 6
 		clock.time_of_day = 0.5
 		character.position = Vector3(20.5, 2.0, 20.5) * WorldData.CELL
-		character.born = 1.5
+		character.life = {"walked": 5000.0}
 
 
 class Shop extends RefCounted:
@@ -133,7 +133,7 @@ func _test_news() -> void:
 ## A character just made has lived through nothing before: the rain they were born in is news too.
 func _test_newborn() -> void:
 	var g := _game()
-	g.character.born = g.clock.now()
+	g.character.life = {}
 	g.workshop.knowledge.events = {"rain": true}
 	var line := BookHint.new(g)
 	_check(line.lived(g.workshop.knowledge.events) and line.due == ["core:rain"], "the rain at the very start is told of")
@@ -306,10 +306,14 @@ func _test_marks() -> void:
 	var marks := BookMarks.new(g)
 	marks.renew("g:" + HUNGER)
 	_check(marks.is_new("g:" + HUNGER) and not marks.is_new("g:" + COLD), "new before the book was ever opened")
+	BookMarks.forget()
+	marks = BookMarks.new(g)
+	_check(marks.is_new("g:" + HUNGER) and not marks.opened, "kept on the device then too, with the marks not started by it")
 	marks.start(PackedStringArray(["g:" + HUNGER, "g:" + COLD]))
 	_check(marks.is_new("g:" + HUNGER) and not marks.is_new("g:" + COLD), "the marks started leave it so")
+	var turns := marks.turns()
 	marks.renew("g:" + COLD)
-	_check(marks.turns() == 2, "a book built before is told to be built anew")
+	_check(marks.turns() == turns + 1, "a book built before is told to be built anew")
 	knows.events = {"cold": true, "hungry": true}
 	var ours := func() -> Array: return BookMarks.new(g).new_articles(knows).filter(func(id: String) -> bool: return id in [HUNGER, COLD])
 	_check(ours.call() == [HUNGER, COLD], "the one needed last comes first: %s" % [ours.call()])

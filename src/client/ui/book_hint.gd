@@ -35,8 +35,9 @@ const FADE_MS := 350
 ## game stood still.
 const LOOK_MS := 250
 const FRAME_MS := 250
-## A character this old at most (days of the game) has just been made: all that they lived through is news.
-const NEWBORN := 1.0 / 24.0
+## Who has walked less than this in their life (world units, Character.life) has just been made: all that they lived
+## through is news. (Not told by the clock: the server's time comes after the knowledge.)
+const NEWBORN := 20.0
 ## How long the events coming in are old news to a character who comes with none and is no newborn (a save from before
 ## the events were kept): their first look round (Notice.EVERY), ms.
 const OLD_MS := 3000
@@ -243,8 +244,7 @@ func _wake() -> void:
 
 ## Whether the character has just been made.
 func _newborn() -> bool:
-	var c = game.character
-	return c.deaths == 0 and c.born >= 0.0 and game.clock.now() - c.born < NEWBORN
+	return game.character.deaths == 0 and float(game.character.life.get("walked", 0.0)) < NEWBORN
 
 
 func _set_in(to: float) -> void:
