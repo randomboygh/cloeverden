@@ -54,7 +54,8 @@ The cards over the game wait for their moment in a line, one at a time (`EntryCa
 `Hud.cards`): `ask(id, order, make, read)`, the lower order first (`CONTROLS` 0, `SERVER` 10). One opens once the player is
 in the world, the main menu's picture gone, with no window, pause, sleep, death, duel, photo mode or benchmark over the
 game for 0.4 s; what comes over the one shown puts it away and it opens again later; closed by the player, `read` is
-called and the next one comes. A new card of the entry (a server's rules) goes there.
+called and the next one comes. A server's card (`ServerCard`, `Hud.greet`; what it says and when:
+[server-facts.md](../network/server-facts.md)) comes there after the controls. A new card of the entry goes there too.
 
 The windows at the bottom (queue 2м item 5): «Interface → Windows» puts the bag's window (the bag, the craft, a chest
 and its other tabs) of a phone held upright in the middle (as before, the default), at the bottom `LOW_GAP` over the

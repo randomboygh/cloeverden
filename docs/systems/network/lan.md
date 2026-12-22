@@ -20,8 +20,9 @@ Both directions run, so a server is found when one side's Wi-Fi drops incoming b
 sends the first out of one of them only). Two ports, so a server and a game on one computer each bind theirs;
 a second server on one computer only broadcasts. A server unheard for `Lan.FORGET_AFTER` (8 s) leaves the list.
 
-The card is JSON: `g` "cloeverden", `b` build, `p` protocol, `port` (the WebSocket's), `name`, `n` players,
-`max`, `pw`. The game makes the address `ws://<sender ip>:<port>` itself (`Lan.card_of`).
+The card is JSON: what the server tells of itself ([server-facts.md](server-facts.md): the name, the players, the
+password, the build, where players may fight) and `port` (the WebSocket's). The game makes the address
+`ws://<sender ip>:<port>` itself (`Lan.card_of`).
 
 **Android.** `permissions/change_wifi_multicast_state` is on in `export_presets.cfg`: Godot's Android socket
 takes Wi-Fi's multicast lock while broadcasting is enabled on it (`PacketPeerUDP.set_broadcast_enabled`), without
@@ -34,7 +35,8 @@ which many phones drop incoming broadcasts.
 from a private address (`Lan.is_private`: 10/8, 172.16/12, 192.168/16, 169.254/16, loopback, fc00::/7, fe80::),
 once per `LanBeacon.REPLY_GAP` an address and `REPLIES_MOST` a second in all, and reads at most `READ_MOST` a
 frame: no amplifier for the internet. The game lists only a card ≤ `Lan.PACKET_MOST` bytes from a private IPv4,
-of this game, every number typed and in bounds, the name through `Protocol.clean_text` (`TITLE_MOST` letters).
+of this game, every number typed and in bounds, the name through `Protocol.clean_text` (`ServerFacts.TITLE_MOST`
+letters).
 The card tells nothing a player at the door would not see (no password, no keys).
 
 **Tests.** `net_test` `_test_lan` (a question answered on loopback test ports, the card's fields, forgetting,
