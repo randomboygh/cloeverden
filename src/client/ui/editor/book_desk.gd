@@ -2,15 +2,19 @@ extends "res://src/client/ui/book_window.gd"
 ## A book written and its cover drawn with no world (page «Редакторы» of the main menu, from WorksWindow): the
 ## book's window over a work of the device (Works.BOOKS) in place of a book in the bag. «Сохранить» hands it to the
 ## list to be kept (`kept`); the place and the date, which only a world has, are not put into its text here, and the
-## cover's dyes are free (PaintWindow.free_dyes).
+## cover's dyes are free (PaintWindow.free_dyes). Over a text not saved the cross asks a second tap, as in every editor.
 
 const Works := preload("res://src/client/ui/editor/works.gd")
+const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 
 ## «Сохранить»: the work to keep.
 signal kept(work: Dictionary)
 
 ## The book as the device keeps it.
 var work := {}
+## A line over «Сохранить», on both tabs: what stands in the way.
+var _told: Label
+var _ask := TwoTap.new(3.0)
 
 
 func _init(g, w: Dictionary) -> void:
@@ -37,8 +41,24 @@ func _text_page() -> Control:
 
 
 func _bottom() -> Control:
+	var col := Kit.column(4)
+	_told = Kit.note("")
+	_told.visible = false
+	col.add_child(_told)
 	_save = Kit.accent_button("[save]", save, 0.0, ROW_H)
-	return _save
+	col.add_child(_save)
+	return col
+
+
+func say(text: String) -> void:
+	_told.text = text
+	_told.visible = text != ""
+
+
+func _changed() -> void:
+	super._changed()
+	_ask.disarm()
+	say("")
 
 
 func draw_map() -> void:
@@ -56,7 +76,16 @@ func _send(picture: String, dye: Variant = null) -> void:
 func answer(ok: bool) -> void:
 	if not ok:
 		_sent = {}
-		_count.text = Lang.t("[works_no_room]")
+		say("[works_no_room]")
+		if _map != null:
+			_map.say("[works_no_room]")
 		return
 	work = Works.clean_work(Works.BOOKS, _sent)
 	_bag_changed()
+
+
+func back() -> void:
+	if _map == null and changed() and not _ask.ask(_cross):
+		say("[editor_unsaved_close]")
+		return
+	super.back()

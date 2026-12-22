@@ -57,7 +57,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
 - While the character lies dead the grade also draws a death's look round the body (`death_*` of
   `grade.gdshader`, led by `DeathFx`, [character.md](../character.md)): dusk, sepia with a dithered vignette,
   rings, night with a warm patch, fog in four dithered steps and so on, all by world pixels.
-- Behind a system window (the pause menu, the settings and «Тестирование», the editor, the interface gallery —
+- Behind a system window (the pause menu, the settings and «Тестирование», the knowledge book, the interface gallery —
   the group `Hud.SYSTEM_MENU` — or the main menu over the world; not the bag, chests or the map) the picture
   blurs and darkens: `Hud._process` (it runs while the game is paused) calls `CameraRig.ease_menu_blur`, which
   eases `menu_blur` of `grade.gdshader` in over `MENU_BLUR_IN` (0.5 s) and out over `MENU_BLUR_OUT` (0.2 s).

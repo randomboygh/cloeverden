@@ -141,7 +141,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   (`src/client/ui/picture_grid.gd`: paint and wipe with a brush 1–3 points wide, fill, take, line, rectangle
   and oval outlined or filled, each stroke undone and redone, Ctrl+Z/Y), undo | redo and clearing (a second
   tap), the palette of every dye's three shades (one neither in the bag nor on the picture is dim and not
-  taken, user's pick 4А), the frame's colours, what the picture will cost, copy | paste as text and
+  taken, user's pick 4А), the frame's colours, what the picture will cost, copy | paste as text, the pictures kept on the device
+  («Мои работы на устройстве», [../ui/screens.md](../ui/screens.md) «Editors») and
   «Сохранить» (green once the canvas holds the picture sent, `Placed.added`; amber at the next change); without
   the right to build only the picture. Shot flags `paintings`, `paintings-west`, `paintings-window`
   (`places.gallery`).

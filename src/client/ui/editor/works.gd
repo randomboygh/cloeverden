@@ -114,8 +114,8 @@ static func remove(kind: String, i: int) -> void:
 ## stays out: its presets are shown.
 static func joined(file: String, bytes: PackedByteArray) -> PackedByteArray:
 	var here := _read(file)
-	var parsed: Variant = JSON.parse_string(bytes.get_string_from_utf8())
-	var theirs: Dictionary = parsed if parsed is Dictionary else {}
+	var json := JSON.new()
+	var theirs: Dictionary = json.data if json.parse(bytes.get_string_from_utf8()) == OK and json.data is Dictionary else {}
 	for kind: String in MOST:
 		if not theirs.get(kind) is Array:
 			continue
