@@ -3,7 +3,7 @@ extends RefCounted
 ## game is built from, so a new window is put together, not drawn anew. All static.
 ## Pieces: a window's title, a caption, a note; a window's button (plain, accent), a
 ## square button with an icon, a framed one of the game's screen, a switch (switch.gd); a text
-## field; a column and a row; a list that scrolls (by finger too) with the settings'
+## field and a box of several lines; a column and a row; a list that scrolls (by finger too) with the settings'
 ## insets; the big touch buttons' looks and a colour swatch; a paper tag, a balloon, a key's
 ## cap and a picture among words. With them: KitWindow (window.gd, a window over a shade of
 ## the screen), TwoTap (two_tap.gd, a button that asks first), ChoiceRows (choice_rows.gd,
@@ -212,6 +212,21 @@ static func field(hint := "", width := 0.0, most := 0, height := FIELD_H) -> Lin
 		f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	TextField.fit(f)
 	return f
+
+
+## A field of several lines, `width` × `height`, for words of the player's own (never read as a key): framed as `field`
+## is, its lines wrapped, `hint` (in words) while empty. It stands in a list: TextField.fit_box.
+static func text_box(hint: String, width: float, height: float) -> TextEdit:
+	var b := TextEdit.new()
+	b.placeholder_text = hint
+	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	b.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	b.custom_minimum_size = Vector2(width, height)
+	for state in ["normal", "focus", "read_only"]:
+		b.add_theme_stylebox_override(state, UiStyle.field(state == "focus"))
+	b.add_theme_color_override("font_color", UiStyle.INK)
+	b.add_theme_color_override("font_placeholder_color", Color(UiStyle.MUTED, 0.6))
+	return TextField.fit_box(b)
 
 
 ## Gives text `l` the room a list's rows keep from their sides (UiStyle.BAR_GAP), so

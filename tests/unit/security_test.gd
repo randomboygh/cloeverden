@@ -37,6 +37,8 @@ const Mirror := preload("res://src/client/net/mirror.gd")
 const BodyScript := preload("res://src/shared/game/body.gd")
 const Lan := preload("res://src/shared/net/lan.gd")
 const LanBeacon := preload("res://src/server/lan_beacon.gd")
+const ServerFacts := preload("res://src/shared/net/server_facts.gd")
+const Motd := preload("res://src/shared/net/motd.gd")
 
 
 func run() -> void:
@@ -80,6 +82,8 @@ func run() -> void:
 	_test_dying_fills_no_chest()
 	_test_flood_bounded()
 	_test_lan()
+	_test_about()
+	_test_motd()
 
 
 ## A flat world of 32 by 32 cells with a player over the socket (check_moves, paced) and
@@ -2919,22 +2923,131 @@ func _test_lan() -> void:
 			given += 1
 	_check(given == LanBeacon.REPLIES_MOST, "answers a second at most: %d" % given)
 	_check(Lan.is_ask(Lan.ask()) and not Lan.is_ask("CLOEVERDEN!".to_ascii_buffer()), "only the game's question is a question")
-	var good := Lan.card(7777, "ok", 1, 8, false)
+	var good := Lan.card(7777, ServerFacts.of("ok", 1, 8, false))
 	_check(not Lan.card_of(good, "192.168.1.5").is_empty(), "a card of the home network is listed")
 	_check(Lan.card_of(good, "93.184.216.34").is_empty(), "a card from outside the home networks is not")
 	var junk := [
 		"not json", "[1,2]", JSON.stringify({"g": "other", "port": 1, "n": 0, "max": 1}),
-		JSON.stringify({"g": Lan.GAME, "port": 0, "n": 0, "max": 8}),
-		JSON.stringify({"g": Lan.GAME, "port": 70000, "n": 0, "max": 8}),
-		JSON.stringify({"g": Lan.GAME, "port": "7777", "n": 0, "max": 8}),
-		JSON.stringify({"g": Lan.GAME, "port": 7777, "n": -1, "max": 8}),
-		JSON.stringify({"g": Lan.GAME, "port": 7777, "n": 1, "max": 0}),
-		JSON.stringify({"g": Lan.GAME, "port": 7777, "n": 1e9, "max": 8}),
-		JSON.stringify({"g": Lan.GAME, "port": 7777, "n": 1, "max": 8, "name": "x".repeat(600)}),
+		JSON.stringify({"g": ServerFacts.GAME, "port": 0, "n": 0, "max": 8}),
+		JSON.stringify({"g": ServerFacts.GAME, "port": 70000, "n": 0, "max": 8}),
+		JSON.stringify({"g": ServerFacts.GAME, "port": "7777", "n": 0, "max": 8}),
+		JSON.stringify({"g": ServerFacts.GAME, "port": 7777, "n": -1, "max": 8}),
+		JSON.stringify({"g": ServerFacts.GAME, "port": 7777, "n": 1, "max": 0}),
+		JSON.stringify({"g": ServerFacts.GAME, "port": 7777, "n": 1e9, "max": 8}),
+		JSON.stringify({"g": ServerFacts.GAME, "port": 7777, "n": 1, "max": 8, "name": "x".repeat(600)}),
 	]
 	for j: String in junk:
 		_check(Lan.card_of(j.to_utf8_buffer(), "192.168.1.5").is_empty(), "junk is not listed: %s" % j.left(60))
-	var odd := Lan.card_of(JSON.stringify({"g": Lan.GAME, "port": 7777, "n": 1, "max": 8, "pw": "yes",
+	var odd := Lan.card_of(JSON.stringify({"g": ServerFacts.GAME, "port": 7777, "n": 1, "max": 8, "pw": "yes",
 		"name": "a\u202eb\nc" + "z".repeat(100)}).to_utf8_buffer(), "10.1.2.3")
-	_check(not odd.is_empty() and odd.title.length() <= Lan.TITLE_MOST and not "\n" in odd.title and not "\u202e" in odd.title
+	_check(not odd.is_empty() and odd.title.length() <= ServerFacts.TITLE_MOST and not "\n" in odd.title and not "\u202e" in odd.title
 		and odd.password == false and odd.url == "ws://10.1.2.3:7777", "a card's name is made safe, only true asks a password: %s" % [odd])
+	_check(odd.pvp == "" and odd.newcomer == 0, "a server of before tells nothing of its fights")
+	var longest := Lan.card(65535, ServerFacts.of("Ж".repeat(200), 999, 999, true, "land", ServerFacts.NEWCOMER_MOST))
+	_check(longest.size() <= Lan.PACKET_MOST and not Lan.card_of(longest, "10.1.2.3").is_empty(), "the longest card fits its packet: %d" % longest.size())
+
+
+## What a server tells of itself to one who has not joined (Protocol.ABOUT, ServerFacts): so many answers to an
+## address in a while; nothing of the world, the players or the message in it; a game takes no value out of
+## bounds, skips a field it does not know.
+func _test_about() -> void:
+	var cfg := Config.new()
+	cfg.password = "тайна"
+	cfg.motd = "Секретный сбор"
+	var net := Server.new(null, cfg, {"mods": []})
+	var given := 0
+	for i in Server.ABOUT_ASKS * 3:
+		given += 1 if net._may_tell("93.184.216.34", 100.0 + i * 0.01) else 0
+	_check(given == Server.ABOUT_ASKS, "one address is answered so often in a while: %d" % given)
+	_check(net._may_tell("93.184.216.35", 100.5), "another is answered meanwhile")
+	_check(net._may_tell("93.184.216.34", 101.0 + Server.ABOUT_WINDOW), "and the first again later")
+	given = 0
+	for i in Server.ABOUT_ASKS_LOCAL * 2:
+		given += 1 if net._may_tell("127.0.0.1", 200.0 + i * 0.01) else 0
+	_check(given == Server.ABOUT_ASKS_LOCAL, "all of a tunnel's together too: %d" % given)
+	for i in 5000:
+		net._may_tell("10.%d.%d.1" % [i / 250, i % 250], 300.0 + i * 0.001)
+	net._pruned_at = -INF
+	net._prune(400.0)
+	_check(net._asked.is_empty(), "the addresses that asked long ago are forgotten")
+	var facts := net.facts()
+	var words := str(facts)
+	_check(not words.contains("тайна") and not words.contains("сбор") and facts.keys() == ["g", "b", "c", "p", "name", "n", "max", "pw", "pvp", "nm"],
+		"no password and no message are told: %s" % [facts.keys()])
+	_check(ServerFacts.read(facts).get("password") == true and ServerFacts.read(facts.merged({"world": "abc", "later": [1, 2]})) == ServerFacts.read(facts),
+		"a field of a later version is skipped")
+	for v: Variant in [null, 5, "x", [], {}, {"g": 5}, {"g": "cloeverden"}, facts.merged({"n": NAN}, true), facts.merged({"n": INF}, true),
+			facts.merged({"n": 1e18}, true), facts.merged({"n": -1}, true), facts.merged({"n": "1"}, true), facts.merged({"max": 0}, true),
+			facts.merged({"max": null}, true), facts.merged({"g": "other"}, true)]:
+		_check(ServerFacts.read(v).is_empty(), "no server is read from %s" % str(v).left(60))
+	for v: Variant in [5, null, "duel", ["all"], "ALL", "x".repeat(100000)]:
+		_check(ServerFacts.read(facts.merged({"pvp": v}, true)).pvp == "", "a mode of fights that is none: %s" % str(v).left(20))
+	for v: Variant in [-5, NAN, INF, "60", null, 1 << 40]:
+		_check(ServerFacts.read(facts.merged({"nm": v}, true)).newcomer == 0, "minutes that are none: %s" % str(v))
+	_check(ServerFacts.of("a", 0, 8, false, "junk").pvp == "land", "a mode the rules do not know works as by the land")
+	_check(ServerFacts.read(facts.merged({"name": ["x"], "pw": 1, "p": "15", "c": 7}, true)).get("password") == false, "values of another kind do no harm")
+
+
+## The message of the day (Motd): the host of someone else's server writes it, every player reads it.
+func _test_motd() -> void:
+	var says := {
+		"  Привет,   путник!  ": "Привет, путник!",
+		"Раз\r\nдва\rтри\u2028четыре": "Раз\nдва\nтри\nчетыре",
+		"\n\n\nНе бить\n\n\n\nновичков\n\n": "Не бить\n\nновичков",
+		"при\u202Eвет\u200B\u0007 всем": "привет всем",
+		"[bag_is_full]": "bag_is_full",
+		"[[[bag_is_full]]]": "[[[bag_is_full]]]",
+		"Привет\n[bag_is_full]": "Привет\nbag_is_full",
+		"\u001e[\"[you_died]\"]": "[\"[you_died]\"]",
+		"[b]Жирно[/b] и [url=x]ссылка[/url]": "[b]Жирно[/b] и [url=x]ссылка[/url]",
+		"Наш сайт https://evil.example/a?b=1 тут": "Наш сайт … тут",
+		"HTTP://EVIL.example": "…",
+		"зайди на www.evil.example": "зайди на …",
+		"чат: discord.gg/abc123": "чат: …",
+		"сайт evil.com, заходите": "сайт …, заходите",
+		"javascript://x": "…",
+		"h\u200Bttps://evil.example": "…",
+		"Рейды в 19.30, т.е. вечером, и т.д. Версия v0.6.1650. Да/нет.": "Рейды в 19.30, т.е. вечером, и т.д. Версия v0.6.1650. Да/нет.",
+		"": "",
+		" \n \n ": "",
+	}
+	for t: String in says:
+		_check(Motd.clean(t) == says[t], "%s -> %s" % [JSON.stringify(t), JSON.stringify(Motd.clean(t))])
+	var long := Motd.clean("ж".repeat(100000))
+	_check(long.length() == Motd.MOST, "a long one is cut")
+	var many := Motd.clean("\n".join(range(40).map(func(i: int) -> String: return "п%d" % i)))
+	_check(many.split("\n").size() == Motd.LINES and many.contains("п39"), "its lines past the last go on in it: %s" % JSON.stringify(many))
+	var cut_key := Motd.clean("я".repeat(Motd.MOST - 14) + "\n[bag_is_full]!")
+	_check(not Lang.is_key(cut_key.split("\n")[-1]) and Lang.written(cut_key) == cut_key, "nor is a key made by the cut: %s" % JSON.stringify(cut_key.right(16)))
+	_check(Motd.clean(Motd.clean(many)) == Motd.clean(many) and Motd.clean(says.keys()[1]) == Motd.clean(Motd.clean(says.keys()[1])),
+		"cleaned twice is the same")
+	_check(Motd.typed("Раз\\nдва") == "Раз\nдва" and Motd.one_line("Раз\n\nдва") == "Раз два", "a command writes a new line as \\n; the chat takes one line")
+	_check(Motd.has_link("на evil.com!") and not Motd.has_link("Привет. Да, т.е. нет"), "the host is told of a link")
+	# The host writes it by a command, a player does not; the settings file keeps it and nothing the command line said.
+	var was := Config.file
+	Config.file = "user://motd_test.cfg"
+	var f := ConfigFile.new()
+	f.set_value("server", "title", "Дача")
+	f.set_value("server", "motd", "Старое\nсообщение")
+	f.save(Config.file)
+	var cfg := Config.new()
+	cfg.read()
+	_check(cfg.motd == "Старое\nсообщение", "the settings file's message is read: %s" % cfg.motd)
+	cfg.take_args(PackedStringArray(["--password", "тайна", "--port", "8123", "--motd", "Из\\nстроки"]))
+	_check(cfg.motd == "Из\nстроки", "the command line's is taken over it")
+	var net := Server.new(null, cfg, {"mods": []})
+	net.keep_setting = cfg.keep
+	_check(net.command("motd новое", Server.ROLE_PLAYER).contains("owner") and cfg.motd == "Из\nстроки", "a player does not write it")
+	_check(net.command("/motd", Server.ROLE_HOST) == "message of the day: Из\nстроки", "a host reads it")
+	net.command("/motd Не бить новичков\\nСклад у моста http://evil.example", Server.ROLE_HOST)
+	_check(cfg.motd == "Не бить новичков\nСклад у моста …", "and writes it: %s" % cfg.motd)
+	f = ConfigFile.new()
+	f.load(Config.file)
+	_check(f.get_value("server", "motd") == cfg.motd and f.get_value("server", "title") == "Дача"
+		and not f.has_section_key("server", "password") and not f.has_section_key("server", "port"),
+		"the file keeps it, and not the password of the command line")
+	net.command("motd -")
+	f.load(Config.file)
+	_check(cfg.motd == "" and f.get_value("server", "motd") == "" and net.command("motd").begins_with("no message"), "«-» takes it away")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Config.file))
+	Config.file = was

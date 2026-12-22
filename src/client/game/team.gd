@@ -22,6 +22,8 @@ signal mates_changed
 signal calls_changed
 ## The markers the teammates show the team changed (take_marks).
 signal marks_changed
+## The host changed where players may fight (`pvp`) while the player is here (take_fight).
+signal fights_changed(mode: String)
 
 ## Seconds between a change of the player's markers and telling the server the ones shown
 ## to the team (sync_marks): a name typed letter by letter is told once.
@@ -45,6 +47,7 @@ var near_only := false
 var pvp := "land"
 var protected := 0
 var fight := 0
+var _fight_told := false
 ## The calls «Сюда» shown, one a caller, the newest last: [[caller's id, name, column (Vector2i),
 ## until (Time seconds), came (Time seconds)]…].
 var calls: Array = []
@@ -156,6 +159,9 @@ func take_fight(f: Array) -> void:
 	fight = int(f[2])
 	if [pvp, protected] != was:
 		changed.emit()
+	if _fight_told and pvp != was[0]:
+		fights_changed.emit(pvp)
+	_fight_told = true
 
 
 ## Gives the protection as a newcomer up (Fights.give_up).

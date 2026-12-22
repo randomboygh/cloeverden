@@ -203,10 +203,12 @@ func _mod_put(mod: String, piece: int, pieces: int, bytes: PackedByteArray) -> V
 	return author.call(mod, whole)
 
 
-## A line of chat: made safe and cut to CHAT_MAX (Protocol.clean_text), told to the server (to the team's
-## members with `team`); false for an empty one or one too soon after CHAT_LINES others.
+## A line of chat: made safe and cut to CHAT_MAX (Protocol.clean_text; a command to COMMAND_MAX), told to the
+## server (to the team's members with `team`); false for an empty one or one too soon after CHAT_LINES others.
 func _chat(text: String, team := false) -> bool:
-	var line := Protocol.clean_text(text, CHAT_MAX)
+	var line := Protocol.clean_text(text, COMMAND_MAX)
+	if team or not line.begins_with("/"):
+		line = line.left(CHAT_MAX)
 	if line == "":
 		return false
 	var now := Time.get_ticks_msec() / 1000.0

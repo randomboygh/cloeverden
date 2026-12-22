@@ -38,11 +38,18 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
+const ServerAsker := preload("res://src/client/net/server_asker.gd")
+const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 const CELL := 0.5
 const TEST_SAVES := "user://shot_ground"
 ## Saves of the world a shot names by `world` ([seed, settings]: a user's spot from
 ## «Данные для теста»), made anew each run.
 const WORLD_SAVES := "user://shot_world"
+## The servers made up for «Присоединиться» (_fake_servers, _servers_answer): [address, name, players, the most of
+## them, a password asked, how players fight there, minutes a newcomer is safe].
+const SERVERS := [["ws://192.168.1.20:7777", "Дача", 2, 8, false, "land", 120],
+	["wss://quiet-river-lamp.trycloudflare.com", "У Миши", 0, 4, false, "off", 120],
+	["wss://north-pines-water.trycloudflare.com", "Cloeverden", 12, 32, true, "all", 0]]
 
 var main: Node
 ## What stops a body, drawn for the shot (`collide`, _draw_collision).
@@ -101,16 +108,30 @@ func _fake_saves() -> void:
 	main.settings.values.favorite_worlds = main.WorldStore.world_dir(777, worlds[2][1]).get_file()
 
 
-## Servers joined lately made up for «Присоединиться», in a file of their own.
+## The servers of SERVERS joined lately, for «Присоединиться», in a file of their own.
 func _fake_servers() -> void:
 	var list = main.link.ServerList
 	list.path = "user://shot_servers.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
 	list.set_player_name("Аня")
-	for i in 3:
-		var s: Array = [["ws://192.168.1.20:7777", "Дача"], ["wss://quiet-river-lamp.trycloudflare.com", "У Миши"],
-			["wss://north-pines-water.trycloudflare.com", "Cloeverden"]][i]
+	for s: Array in SERVERS:
 		list.remember(s[0], "key", s[1])
+
+
+## The servers made up answer «Присоединиться» `join` what they are (ServerAsker), all but the ones in `silent`
+## (indices); nobody is asked for real.
+func _servers_answer(join: Control, silent: Array) -> void:
+	join._asker.close()
+	for i in SERVERS.size():
+		var s: Array = SERVERS[i]
+		var a := ServerAsker.Ask.new()
+		a.ended = INF
+		a.state = ServerAsker.SILENT if i in silent else ServerAsker.TOLD
+		if i not in silent:
+			a.facts = ServerFacts.read(ServerFacts.of(s[1], s[2], s[3], s[4], s[5], s[6]))
+		join._asker._asks[s[0]] = a
+	join._tell_rows()
+	join._tell_about()
 
 
 ## By the spawn: a workbench and a kiln set down in front of the player, what the first

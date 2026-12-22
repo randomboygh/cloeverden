@@ -37,7 +37,8 @@ extends RefCounted
 ## in full, with the lights, the cargo, the blueprint, the fires and the ice's holes there, with their chunk; animals
 ## once near.
 ## 18: the rare phenomena that run (PHENOMENA).
-const VERSION := 18
+## 19: what a server tells of itself before the hello (ABOUT) and its message of the day (MOTD).
+const VERSION := 19
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -62,6 +63,15 @@ const DEAD_AFTER := 20.0
 const PING_EVERY := 5.0
 ## The file CI writes the build's version into (tools/build_info.py); "dev" without it.
 const BUILD_INFO := "res://build_info.json"
+
+## What a server tells of itself to a game that has not joined it, from «Присоединиться»: the one
+## request answered instead of a HELLO, args []; the reply is ServerFacts.of's dictionary (a game takes the
+## fields it knows, a later version may add some), after which the server closes. Its shape stays the same
+## from version to version, since it is asked before the versions are compared. A server of before version 19
+## closes with «hello first» instead.
+const ABOUT := "about"
+## The words a server closes with (CLOSE_REFUSED) when the first message is no hello.
+const HELLO_FIRST := "hello first"
 
 ## The first request over a socket, said in plain: [VERSION, the version of the code a client
 ## and a server share (code_version), the player's name, the public half of their device's key
@@ -726,6 +736,11 @@ const RULES := "rules"
 ## "listed", "all"), the clock's own pace (Config.day_speed), which CHEATS' «boost» multiplies];
 ## after the welcome and whenever it changes.
 const CHEATS_MAY := "cheats_may"
+
+
+## The server's message of the day (Motd, Config.motd): [text], "" for none; after the welcome and whenever
+## the host changes it.
+const MOTD := "motd"
 ## The client leaves on purpose: [] (the server lets the character linger a while less).
 const BYE := "bye"
 ## The client is still there: [], when it has sent nothing for PING_EVERY seconds.
