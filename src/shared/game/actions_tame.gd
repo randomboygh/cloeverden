@@ -6,8 +6,8 @@ extends "res://src/shared/game/actions_nature.gd"
 ## (Wildlife._keep_by_owner). Its owner's action button with anything else in hand tells
 ## it to stay where it is or to follow again; a knife shears its `wool` every `wool_days`
 ## days. Two tame ones of a kind that stay near each other and both ate from a hand within
-## a day have a young one every `breed_days` days, while fewer than `herd` live there
-## (step_herds). A knife with no wool to shear strikes it, as a weapon does.
+## a day have a young one every `breed_days` days (0: never; a hen broods, Yard), while fewer than `herd`
+## live there (step_herds). A knife with no wool to shear strikes it, as a weapon does.
 ## One whose species `eats` is kept in a yard (Yard): it eats and drinks by itself out of what is
 ## set down near where it stays, and with a free hand it is stroked first (once in
 ## Yard.STROKED_DAYS), then told to stay or to follow.
@@ -182,6 +182,7 @@ func tend(who, dir := Vector2.ZERO) -> Dictionary:
 				a.fed += 1
 				if a.fed >= spec.tame_feeds:
 					a.owner = owner_id(who)
+					wildlife.leave_flock(a)
 					met.emit(who, "creatures", a.kind, "tamed")
 					a.stay = Vector3.INF
 					a.shorn_at = clock.now()
@@ -253,6 +254,10 @@ func ask(who, id: int, what: String) -> Dictionary:
 ## Tame animal `a` is told by `who` to stay where it is ("stay") or to follow its owner ("follow").
 func _tell_to(who, a, what: String) -> void:
 	a.stay = a.pos if what == "stay" else Vector3.INF
+	a.going = Vector3.INF
+	if yard != null and what == "follow":
+		# Off its eggs, or woken.
+		yard.get_up(a)
 	who.say(Lang.line("[stays_here]" if what == "stay" else "[follows_you]", [AiRules.SPECIES[a.kind].title]))
 
 
@@ -303,7 +308,7 @@ func step_herds(seconds: float) -> void:
 				_bred.erase(id)
 	for a in tame:
 		var spec: Dictionary = AiRules.SPECIES[a.kind]
-		if now - a.fed_at > FED_DAYS or now - _bred.get(a.id, -INF) < spec.breed_days:
+		if spec.breed_days <= 0.0 or now - a.fed_at > FED_DAYS or now - _bred.get(a.id, -INF) < spec.breed_days:
 			continue
 		var mate = null
 		var herd := 0

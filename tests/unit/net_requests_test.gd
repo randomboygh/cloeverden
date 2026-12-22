@@ -697,7 +697,7 @@ func _test_requests_tame() -> void:
 	host.flush(net)
 	var mine = wild.by_id(hare.id)
 	_check(mine != null and mine.owner == a.id and mine.owner_name == "Host" and not mine.waits and mine.food == 7 and mine.water == -1
-		and mine.wants == "" and not mine.stroked, "an owner's animal let out is told as theirs, following, fed")
+		and mine.wants == "" and not mine.stroked and mine.broods == -1, "an owner's animal let out is told as theirs, following, fed")
 	var land := OneOwner.new(a.id)
 	var asked := RemoteActions.new(w, clock, s.rules)
 	asked.wildlife = wild
@@ -740,7 +740,15 @@ func _test_requests_tame() -> void:
 	host.link._tames_sent = -1.0
 	host.flush(net)
 	_check(mine.food == 7 and mine.wants == "", "and is told how it is once near")
-	wild.take_tame([hare.id, 5, "x", true, [1, 2, 3, 4, 5]])
+	hare.rough = true
+	hare.brood = Vector3i(1, 2, 3)
+	hare.brooded = 1.0
+	s.yard.tell(hare)
+	host.link._tames_sent = -1.0
+	host.flush(net)
+	_check(mine.wants == "roof" and mine.broods == 5, "that it slept in the open, and how far its eggs are")
+	wild.take_tame([hare.id, 5, "x", true, [1, 2, 3, 4, 5, 6]])
+	wild.take_tame([hare.id, 5, "x", true, [1, 2, "", true, 5]])
 	wild.take_tame([hare.id, "5"])
 	_check(mine.owner == a.id and mine.food == 7, "an event of another shape changes nothing")
 	s.wildlife._remove(hare)

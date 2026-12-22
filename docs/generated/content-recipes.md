@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 276 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 278 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 49 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 66 | Campfire, Smokehouse, Kiln |
@@ -32,6 +32,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Bandage `plants:bandage` | Bandage ×1 | Moss ×2, Fiber ×2 | hands | — | 3 s | — | 1 | 0. Survival without tools | — |
 | Poultice `plants:poultice` | Poultice ×1 | Moss ×3, Bandage ×1 | Campfire (or Fireplace) | — | 4 s | Herbalism 1 | 2 | 0. Survival without tools | — |
 | Campfire `resources:campfire` | Campfire ×1 | Branch ×5, Fiber ×5 | hands | — | 4 s | — | 1 | 0. Survival without tools | — |
+| Feeder `animals:feeder` | Feeder ×1 | Planks ×3, Branch ×2 | hands | axe | 8 s | — | 5 | 1. Primitive tools | — |
+| Waterer `animals:waterer` | Waterer ×1 | Log ×1 | hands | axe (wear 2) | 10 s | — | 4 | 1. Primitive tools | — |
 | Wattle `materials:wattle` | Wattle ×1 | Branch ×4 | hands | — | 3 s | — | 1 | 0. Survival without tools | — |
 | Snowman `plants:snowman` | Snowman ×1 | Snow ×6, Branch ×2, Charcoal ×1, Carrot ×1 | hands | — | 6 s | Craftsmanship 2 | 5 | 3. Pottery and early metalworking | — |
 | Spruce wreath `plants:spruce_wreath` | Spruce wreath ×1 | Branch ×4, Cone ×2, Cord ×1, Rowan (any) ×3 | hands | — | 5 s | Forage 1 | 2 | 1. Primitive tools | — |

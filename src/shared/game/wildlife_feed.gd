@@ -24,6 +24,8 @@ const SCAVENGE := 0.4
 const GNAWED := 0.5
 ## How near a body an eater eats, past its own body's half width (world units).
 const EAT_REACH := 0.6
+## Seconds a beast come by night runs on with the bird it took (Animal.raid, Yard).
+const CARRIES_OFF := 8.0
 ## The days a hunter's kill lies before it rots away (the drop's day, see add_drop).
 const ROT_DAYS := 3.0
 ## Seconds between the looks for bodies taken or gone (see _step_bodies).
@@ -89,6 +91,17 @@ func _catch(a: Animal, spec: Dictionary) -> void:
 		super._catch(a, spec)
 		return
 	var prey := a.prey
+	if prey == a.raid:
+		# Off with it, eaten elsewhere (Yard): no body.
+		_remove(prey)
+		a.prey = null
+		a.raid = null
+		a.hunger = 0.0
+		a.hurt = CARRIES_OFF
+		a.hurt_from = prey.pos
+		a.think = 0.0
+		carried_off.emit(a, prey)
+		return
 	var body := _leave_body(prey, spec)
 	if body.is_empty():
 		super._catch(a, spec)

@@ -8,6 +8,8 @@ extends "res://src/shared/game/wildlife_herds.gd"
 ## stay it wanders, in world units.
 const TAME_FOLLOW := 1.2
 const TAME_ROAM := 2.5
+## How many times one called from out of sight looks for a place (come): the first cell not in memory ends a try.
+const COME_TRIES := 4
 ## The longest owner's name kept with a tame one.
 const NAME_MOST := 24
 
@@ -229,7 +231,7 @@ func _keep_by_owner(a: Animal) -> void:
 	a.state = "wander"
 	a.cause = "owner"
 	if a.going.is_finite():
-		# To its feeder or its water (Yard).
+		# To its feeder, its water, its nest or its coop (Yard).
 		a.cause = "yard"
 		a.target = Vector3(a.going.x, a.pos.y, a.going.z)
 		return
@@ -259,10 +261,11 @@ func _keep_by_owner(a: Animal) -> void:
 ## tint, owner, stay: [x, y, z] or null (it follows), fed: when it last ate from a hand or a feeder,
 ## shorn: when it was last shorn, name: its owner's}; a kept one (Yard) also {food, drink: the days of each it
 ## carries, stroked: when it was last stroked, land: [the share of the land round it that feeds
-## it, open water there]}.
+## it, open water there], good: the days it was well kept} and, when so, {due: an egg waits to be laid, rough:
+## it slept in the open, brood: [x, y, z, days] the nest it broods in, coop: [x, y, z] the coop it is in}.
 func tamed_list() -> Array:
 	var out := []
-	for a in animals:
+	for a: Animal in animals + housed:
 		if a.owner >= 0:
 			var t := {"kind": a.kind, "at": [a.pos.x, a.pos.y, a.pos.z], "tint": a.tint, "owner": a.owner,
 				"stay": [a.stay.x, a.stay.y, a.stay.z] if a.stay.is_finite() else null,
@@ -271,7 +274,15 @@ func tamed_list() -> Array:
 				t.name = a.owner_name
 			if float(AiRules.SPECIES[a.kind].get("eats", 0.0)) > 0.0:
 				t.merge({"food": a.food, "drink": a.drink, "stroked": maxf(a.stroked_at, -1.0),
-					"land": [a.pasture, 1 if a.by_water else 0]})
+					"land": [a.pasture, 1 if a.by_water else 0], "good": a.good})
+				if a.due:
+					t.due = 1
+				if a.rough:
+					t.rough = 1
+				if a.brood != null:
+					t.brood = [a.brood.x, a.brood.y, a.brood.z, a.brooded]
+				if a.coop != null:
+					t.coop = [a.coop.x, a.coop.y, a.coop.z]
 			out.append(t)
 	return out
 
@@ -288,7 +299,13 @@ func add_tamed(list: Array) -> void:
 		var at: Variant = _vector(t.get("at"))
 		if at == null:
 			continue
-		var a := _add(t.kind, at, maxi(0, int(t.get("tint", 0))))
+		var coop: Variant = _cell_of(t.get("coop"))
+		var a := _add(t.kind, at, maxi(0, int(t.get("tint", 0)))) if coop == null else _new(t.kind, at, maxi(0, int(t.get("tint", 0))))
+		if coop != null:
+			# Asleep in its coop: it comes out in the morning (Yard).
+			a.gone = true
+			a.coop = coop
+			housed.append(a)
 		a.owner = maxi(0, int(t.get("owner", 0)))
 		a.owner_name = str(t.get("name", "")).left(NAME_MOST)
 		var stay: Variant = _vector(t.get("stay"))
@@ -303,6 +320,19 @@ func add_tamed(list: Array) -> void:
 		if land is Array and land.size() == 2:
 			a.pasture = clampf(float(land[0]), 0.0, 1.0)
 			a.by_water = int(land[1]) != 0
+		a.good = maxf(0.0, float(t.get("good", 0.0)))
+		a.due = int(t.get("due", 0)) != 0
+		a.rough = int(t.get("rough", 0)) != 0
+		var nest: Variant = t.get("brood")
+		if nest is Array and nest.size() == 4:
+			a.brood = _cell_of(nest.slice(0, 3))
+			a.brooded = maxf(0.0, float(nest[3]))
+
+
+## The cell a list of three numbers of a save names, null for anything else (_vector).
+static func _cell_of(v: Variant) -> Variant:
+	var at: Variant = _vector(v)
+	return Vector3i(at) if at != null else null
 
 
 ## A young one of tamed animal `a` beside it, its owner's and staying where `a` stays.
@@ -317,6 +347,41 @@ func breed(a: Animal) -> Animal:
 	young.stay = a.stay
 	young.shorn_at = clock.now() if clock != null else 0.0
 	return young
+
+
+## A young one of `kind` hatched beside the nest of tame animal `a` at `at` (world units; Yard), of look `tint`:
+## its owner's, staying where `a` stays.
+func hatch(kind: String, a: Animal, at: Vector3, tint: int) -> Animal:
+	var pos := at + Vector3(rng.randf_range(-0.5, 0.5), 0.0, rng.randf_range(-0.5, 0.5))
+	pos.y = _floor(AiRules.SPECIES[kind], pos.x, pos.z)
+	if pos.y <= 0.0 or absf(pos.y - at.y) > 1.5 * CELL:
+		pos = at
+	return _belongs(_add(kind, pos, tint), a)
+
+
+## Tame animal `a` grown up into one of `kind`, where it stands: another animal of its look, its owner's.
+func grow_up(a: Animal, kind: String) -> Animal:
+	var grown := _belongs(_add(kind, a.pos, a.tint), a)
+	grown.facing = a.facing
+	grown.rough = a.rough
+	_remove(a)
+	return grown
+
+
+## New animal `a` is of the yard of `of`: its owner's, staying where it stays, fed and watered as it is, on land seen
+## as it saw it.
+func _belongs(a: Animal, of: Animal) -> Animal:
+	a.owner = of.owner
+	a.owner_name = of.owner_name
+	a.stay = of.stay
+	a.fed = AiRules.SPECIES[a.kind].tame_feeds
+	a.shorn_at = clock.now() if clock != null else 0.0
+	a.food = of.food
+	a.drink = of.drink
+	a.pasture = of.pasture
+	a.by_water = of.by_water
+	a.land_at = of.land_at
+	return a
 
 
 ## A tame one of `kind` let out at `at` (world units; a catch of a trap, ActionsTame),
@@ -334,6 +399,24 @@ func release(kind: String, at: Vector3, owner: int, tint := -1) -> Animal:
 	a.fed = spec.tame_feeds
 	a.shorn_at = clock.now() if clock != null else 0.0
 	return a
+
+
+## One of wild `kind` comes from out of sight within `reach` of `around` (world units), at least `away` from the people,
+## on ground of its biomes; null where none can (Yard's beast of the night).
+func come(kind: String, around: Vector3, reach: float, away: float) -> Animal:
+	var n := ceili(reach / CELL)
+	var cells := Rect2i(floori(around.x / CELL) - n, floori(around.z / CELL) - n, n * 2 + 1, n * 2 + 1)
+	for i in COME_TRIES:
+		var a := _spawn(kind, cells, away)
+		if a != null:
+			return a
+	return null
+
+
+## Animal `a` called so (come) goes back out of sight: none of the land's is the fewer for it.
+func send_off(a: Animal) -> void:
+	if not a.gone:
+		_remove(a)
 
 
 ## Brings a group of `kind` into the world on `cells`: one alone, or a flock of the

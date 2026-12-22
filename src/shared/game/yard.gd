@@ -1,95 +1,48 @@
-extends RefCounted
-## The yard (decision 239, backlog 2х.10): how the tame animals that are kept live. A kept one
-## is a tame animal whose species `eats`: that many portions of its `tame_food` a game day.
-## Told to stay (Animal.stay), it lives off what lies within REACH of that spot: the food of the
-## feeders set down there (an item's `feeder`, a store) and the water of the rain catchers (an
-## item's `rain_water`: a waterer, a barrel) or open fresh water. A share of its food (its
-## species' `grazes`) it finds itself outside winter, as much as there is grass round it. It
-## carries a day of each (Animal.food, drink: the days it still has enough for) and goes for
-## more at PECKISH.
+extends "res://src/shared/game/yard_flock.gd"
+## The yard (decision 239, backlog 2х.10): how the tame animals that are kept live. A kept one is a tame
+## animal whose species `eats`; it eats and drinks what is set down round where it was told to stay
+## (yard_base.gd), gives wool, eggs and feathers by the days it was well kept and has its young
+## (yard_flock.gd), and sleeps the night here.
 ## A kept animal never dies of hunger: with nothing to eat or drink it only gives nothing.
-## What it gives (its species' `wool`) grows by the days of good keeping: the pace is 0 hungry
-## or thirsty, 1 looked after, STROKED_PACE within STROKED_DAYS after someone stroked it.
 ## The yard lives by the game's days gone by, not by the frames: one far from every player, on
 ## ground not in memory, goes on the same (what grows and flows round it as it was last seen),
-## so a feeder filled for a week feeds for a week; one near the players walks to its feeder
-## first (Animal.going, WildlifeSpawn._keep_by_owner).
+## so a feeder filled for a week feeds for a week; one near the players walks to its feeder, its nest or
+## its coop first (Animal.going, WildlifeSpawn._keep_by_owner).
+##
+## The night: one whose species' `roost` is `coop`, told to stay, sleeps out of its waking hours in the nearest
+## coop near with room (Wildlife.house: it is out of sight till the morning), else by a nest under a roof,
+## else where it is. At midnight it is seen whether it has a roof over it: a night in the open makes what it
+## gives grow ROUGH_PACE as fast till the next midnight, and marks it as wanting a roof (needs).
+##
+## The beast of the night (the fox): while a player near is awake, a wild one of a species that `raids`, hunts such
+## birds and lives in that land comes for one asleep in the open, on average once in RAID_DAYS days of
+## darkness, and once a night at most to one player's animals. It comes out of sight, trots up to the
+## bird (Animal.raid; no fence stops it), carries it off and leaves some of what the bird `sheds`. A person near, a
+## fire, a light or a blow frightens it off as any wild one, and it does not come back that night; nor does it
+## come in the night the world was opened in.
 ## A rule of the server: it tells what changed by its signals.
 
-const AiRules := preload("res://src/shared/content/ai_rules.gd")
-const Items := preload("res://src/shared/content/items.gd")
-const Mat := preload("res://src/shared/content/materials.gd")
-const PlacedScript := preload("res://src/shared/game/placed.gd")
-const WorldData := preload("res://src/shared/world/world_data.gd")
+## Of the days of darkness, how many go by on average between two visits of a beast.
+const RAID_DAYS := 1.0
+## How near a player (awake) must be to a bird for one to come, how far from the bird it comes from and how far
+## from the players at least (world units).
+const RAID_NEAR := 24.0
+const RAID_FROM := 32.0
+const RAID_AWAY := 20.0
+## Seconds it has to get at the bird, and to be gone out of sight after.
+const RAID_TIME := 45.0
+const RAID_LEAVES := 30.0
+## How many of what the bird sheds it leaves.
+const RAID_SHEDS := 3
 
-const CELL := WorldData.CELL
-## Seconds between two looks at the yard.
-const EVERY := 2.0
-## How far from the spot an animal stays at its feeder and its water may stand (world units).
-const REACH := 6.0
-## The days of food and of water an animal carries at most, and at how many left it goes for more.
-const CARRIES := 1.0
-const PECKISH := 0.5
-## At how many days of food or water left the animal is marked as wanting it (needs).
-const WANTS := 0.25
-## For how many days a stroke is remembered, and how much faster what it gives grows then.
-const STROKED_DAYS := 1.0
-const STROKED_PACE := 1.2
-## The longest stretch of days lived at one go (live), and the most a look makes up for.
-const SLICE := 0.25
-const DAYS_MOST := 30.0
-## Seconds an animal seen by someone walks to its feeder or water before it is served where it
-## stands (a fence in the way), and how near (world units) counts as there.
-const COMES := 12.0
-const THERE := 0.4
-## A look that makes up for more days than this (a night slept through) waits for no one's walk.
-const NO_WALK := 0.05
-## Days the look of the land round an animal holds (its grass, its water); the cells to each
-## side looked at and between two of them; the share of them in grass that feeds it whole.
-const LAND_DAYS := 1.0
-const LAND_CELLS := 8
-const LAND_STEP := 2
-const GRASS_FULL := 0.5
-
-## The keeping of tame animal `a` changed in a way that is shown (its food, its water, what it wants,
-## what it gives ready, whose it is, whether it stays): told to the players near (PlayerLink).
-signal changed(a)
-## The water in thing `e` changed (an animal drank): as Placed.water_changed.
-signal drunk(e: Dictionary)
-
-var world
-var placed
-var clock
-var wildlife
-## The players' deeds (WorldActions), asked whether water is fresh.
-var actions
-var _wait := 0.0
-## The clock's days at the last look (-1 before the first).
-var _at := -1.0
-## What each tame animal was last told as (tell), by its id.
-var _told := {}
-
-
-## Whether animal `a` is kept in a yard: a tame one whose species `eats`.
-static func kept(a) -> bool:
-	return a.owner >= 0 and float(AiRules.SPECIES[a.kind].get("eats", 0.0)) > 0.0
-
-
-## Whether animal `a` is a tame one its owner tends (its species has `tame_food`): the players near are
-## told how it is (changed), kept in a yard or not.
-static func tended(a) -> bool:
-	return a.owner >= 0 and not AiRules.SPECIES[a.kind].tame_food.is_empty()
-
-
-## Whether thing `e` is a feeder (its item's `feeder`).
-static func is_feeder(e: Dictionary) -> bool:
-	return e.get("items") != null and Items.get_item(e.get("item", "")).get("feeder", false)
-
-
-## The days of food an animal of species `spec` carries when full: a portion eaten at PECKISH is
-## not wasted, however long it lasts.
-static func full(spec: Dictionary) -> float:
-	return maxf(CARRIES, PECKISH + 1.0 / float(spec.eats))
+## The beasts out now, by the owner of the bird each came for: {"beast", "bird", "left": seconds, "made": it was not
+## about before}; the night (_night) the last came to each owner's.
+var _out := {}
+var _raided := {}
+## The night the world was opened in.
+var _quiet := -1
+## The coops one came out of in this look: they come out one by one.
+var _opened := {}
 
 
 ## The yard over `seconds` of play (see the top): every EVERY seconds the days gone by since
@@ -100,215 +53,230 @@ func step(seconds: float) -> void:
 		return
 	_wait = EVERY
 	var now: float = clock.now()
+	if _quiet < 0:
+		_quiet = _night()
 	var days := 0.0 if _at < 0.0 else clampf(now - _at, 0.0, DAYS_MOST)
+	var midnight := _at >= 0.0 and floorf(now) > floorf(_at)
 	_at = now
+	_opened = {}
 	var there := {}
 	# A copy: what is lived may add animals or take them.
-	for a in wildlife.animals.duplicate():
-		if a.gone or not tended(a):
+	for a in wildlife.animals + wildlife.housed:
+		if (a.gone and a.coop == null) or not tended(a):
 			continue
-		there[a.id] = true
 		if kept(a):
 			a.going_left = maxf(0.0, a.going_left - EVERY)
 			if days > 0.0:
 				live(a, days)
-		tell(a)
+			if a.gone and a.coop == null:
+				continue
+			_sleep(a, midnight, a.near and days <= NO_WALK)
+			if a.going_left <= 0.0:
+				# Nothing waits for it any more where it went.
+				a.going = Vector3.INF
+		there[a.id] = true
+		if a.coop == null:
+			tell(a)
 	if _told.size() > there.size():
 		for id: int in _told.keys():
 			if not there.has(id):
 				_told.erase(id)
+	_step_beasts(days)
 
 
-## Kept animal `a` lives `days` of the game (see the top).
-func live(a, days: float) -> void:
-	var spec: Dictionary = AiRules.SPECIES[a.kind]
-	_look_round(a)
-	var finds: float = float(spec.get("grazes", 0.0)) * a.pasture * (0.0 if clock.season == clock.WINTER else 1.0)
-	var walks: bool = a.near and days <= NO_WALK
-	var left := days
-	while left > 0.0:
-		var d := minf(left, SLICE)
-		left -= d
-		a.food = clampf(a.food - d * (1.0 - finds), 0.0, full(spec))
-		if float(spec.get("drinks", 0.0)) > 0.0:
-			a.drink = maxf(0.0, a.drink - d)
-		var pace := pace_of(a)
-		# What it gives is counted from a moment (Animal.shorn_at), which the time badly kept
-		# pushes on and the time well kept pulls back.
-		a.shorn_at += d * (1.0 - pace)
-		_eat(a, spec, walks)
-		_drink(a, spec, walks)
+## The number of the night now: from noon to noon.
+func _night() -> int:
+	return floori(clock.now() + 0.5)
 
 
-## How fast what animal `a` gives grows now (1: looked after), by how it is kept.
-func pace_of(a) -> float:
-	var spec: Dictionary = AiRules.SPECIES[a.kind]
-	if a.food <= 0.0 or (float(spec.get("drinks", 0.0)) > 0.0 and a.drink <= 0.0):
-		return 0.0
-	return STROKED_PACE if clock.now() - a.stroked_at < STROKED_DAYS else 1.0
+# --- Sleep ------------------------------------------------------------------------------
 
-
-## What animal `a` wants most now: "food", "water", or "" for nothing.
-static func needs(a) -> String:
-	var spec: Dictionary = AiRules.SPECIES[a.kind]
-	var dry: float = a.drink if float(spec.get("drinks", 0.0)) > 0.0 else INF
-	if minf(a.food, dry) > WANTS:
-		return ""
-	return "water" if dry < a.food else "food"
-
-
-## `portions` of its food go into animal `a` (out of a hand, ActionsTame.tend; out of a feeder).
-func feed(a, portions := 1) -> void:
-	var spec: Dictionary = AiRules.SPECIES[a.kind]
-	a.fed_at = clock.now()
-	if float(spec.get("eats", 0.0)) > 0.0:
-		a.food = minf(a.food + portions / float(spec.eats), full(spec))
-	tell(a)
-
-
-## Someone stroked animal `a`: it gives faster for STROKED_DAYS.
-func stroke(a) -> void:
-	a.stroked_at = clock.now()
-	tell(a)
-
-
-## Peckish, animal `a` eats out of a feeder near where it stays that has its food.
-func _eat(a, spec: Dictionary, walks: bool) -> void:
-	if a.food > PECKISH or not a.stay.is_finite() or placed == null:
+## Kept animal `a` at this time of the day (see the top): to bed at dusk, out in the morning.
+func _sleep(a, midnight: bool, walks: bool) -> void:
+	if AiRules.SPECIES[a.kind].roost != "coop":
 		return
-	var best := {}
-	var food := ""
-	var best_d := INF
-	for e: Dictionary in placed.feeders:
-		var d := _off(a.stay, e)
-		if d > REACH or d >= best_d:
-			continue
-		for id: String in spec.tame_food:
-			if e.items.count(id) > 0:
-				best = e
-				food = id
-				best_d = d
-				break
-	if best.is_empty() or (walks and not _comes(a, best)):
+	if midnight and a.stay.is_finite():
+		a.rough = not _sheltered(a)
+	var dark := not AiRules.is_active(a.kind, clock.daylight())
+	if a.coop != null:
+		var e: Dictionary = placed.at(a.coop)
+		var stands: bool = not e.is_empty() and e.cell == a.coop and is_coop(e)
+		if stands and (dark or a.brood != null or _opened.has(a.coop)):
+			return
+		_opened[a.coop] = true
+		wildlife.let_out(a, _way_out(a, e if stands else {}))
 		return
-	while a.food <= PECKISH and best.items.remove(food, 1) > 0:
-		feed(a)
-
-
-## Thirsty, animal `a` drinks: open fresh water near where it stays, or a rain catcher there.
-func _drink(a, spec: Dictionary, walks: bool) -> void:
-	var day := float(spec.get("drinks", 0.0))
-	if day <= 0.0 or a.drink > PECKISH:
+	if a.brood != null:
 		return
-	if a.by_water:
-		a.drink = CARRIES
+	if not dark or not a.stay.is_finite() or a.hurt > 0.0:
+		a.still = false
 		return
-	if not a.stay.is_finite() or placed == null:
+	var coop := _coop_for(a)
+	if not coop.is_empty():
+		a.still = false
+		if not walks or _comes(a, coop):
+			wildlife.house(a, coop.cell)
 		return
-	var best := {}
-	var best_d := INF
-	for e: Dictionary in placed.catchers:
-		var d := _off(a.stay, e)
-		if d <= REACH and d < best_d and float(e.water) >= day * PECKISH * 0.5:
-			best = e
-			best_d = d
-	if best.is_empty() or (walks and not _comes(a, best)):
+	if a.still:
 		return
-	var took := minf(float(best.water), (CARRIES - a.drink) * day)
-	best.water = float(best.water) - took
-	a.drink += took / day
-	drunk.emit(best)
-
-
-## Whether animal `a`, which the players see, has come to thing `e` it goes to eat or drink at
-## (or has walked long enough); sent there otherwise.
-func _comes(a, e: Dictionary) -> bool:
-	if not a.going.is_finite() or a.going_to != e.cell:
-		a.going = _beside(a, e)
-		a.going_to = e.cell
-		a.going_left = COMES
-		a.idle = 0.0
-		return false
-	if a.going_left > 0.0 and Vector2(a.pos.x - a.going.x, a.pos.z - a.going.z).length() > THERE:
-		return false
+	if not roofed(a.pos):
+		var nest := _roofed_nest(a)
+		if not nest.is_empty():
+			if walks and not _comes(a, nest):
+				return
+			a.pos = _under(nest, a)
+	a.still = true
 	a.going = Vector3.INF
-	a.idle = 2.0
 	a.target = a.pos
-	return true
 
 
-## How far (world units over the ground) thing `e` stands from `at`: INF on another storey.
-static func _off(at: Vector3, e: Dictionary) -> float:
+## Whether animal `a` sleeps this night with a roof over it: in a coop, or where it lies; as last seen where the
+## land is not in memory.
+func _sheltered(a) -> bool:
+	if a.coop != null or not _coop_for(a).is_empty():
+		return true
+	if not _known(a.pos):
+		return not a.rough
+	return roofed(a.pos) or (not a.still and not _roofed_nest(a).is_empty())
+
+
+## Whether something is over the body that stands at `p` (world units) to keep the rain off: a roof, a cave's vault, a
+## tent, a greenhouse.
+func roofed(p: Vector3) -> bool:
+	if not _known(p):
+		return false
+	var c := Vector3i(floori(p.x / CELL), floori(p.y / CELL + 0.01), floori(p.z / CELL))
+	if world.roof_level(c.x, c.z) > c.y:
+		return true
+	return placed != null and (not placed.shelter_at(p).is_empty() or not placed.greenhouse_at(c.x, c.y, c.z).is_empty())
+
+
+## The nearest coop near where animal `a` stays with room for it, {} for none.
+func _coop_for(a) -> Dictionary:
+	for e: Dictionary in nests_of(a):
+		if is_coop(e) and has_room(e, a):
+			return e
+	return {}
+
+
+## The nearest nest under a roof near where animal `a` stays, {} for none.
+func _roofed_nest(a) -> Dictionary:
+	for e: Dictionary in nests_of(a):
+		if not is_coop(e) and roofed(PlacedScript.center(e)):
+			return e
+	return {}
+
+
+## Where animal `a` lies down by nest `e` under a roof: beside it on a side under the roof too, else on it.
+func _under(e: Dictionary, a) -> Vector3:
 	var c := PlacedScript.center(e)
-	if absf(e.cell.y * CELL - at.y) > 2.0:
-		return INF
-	return Vector2(c.x - at.x, c.z - at.z).length()
+	var y: float = e.cell.y * CELL
+	for i in 8:
+		var at := _beside(e, Vector3(c.x, y, c.z) + Vector3.RIGHT.rotated(Vector3.UP, (_rng.randi() % 8) * PI / 4.0), a.radius)
+		if roofed(at) and absf(wildlife.ground(at.x, at.z) - y) < 0.1:
+			return at
+	return Vector3(c.x, y, c.z)
 
 
-## The point beside thing `e` nearest to animal `a`, where it stands to eat out of it.
-static func _beside(a, e: Dictionary) -> Vector3:
-	var c := PlacedScript.center(e)
-	var half: float = PlacedScript.size_of(e.item) * 0.5 * CELL + a.radius
-	var off := Vector2(a.pos.x - c.x, a.pos.z - c.z)
-	var most := maxf(absf(off.x), absf(off.y))
-	off = Vector2(0.0, half) if most < 0.01 else off / most * half
-	return Vector3(c.x + off.x, a.pos.y, c.z + off.y)
+## Where animal `a` comes out of coop `e`: on its side toward where it stays; there itself when the coop is gone
+## or that side is shut.
+func _way_out(a, e: Dictionary) -> Vector3:
+	if e.is_empty():
+		return a.stay if a.stay.is_finite() else a.pos
+	var at := _beside(e, a.stay if a.stay.is_finite() else a.pos, a.radius)
+	at.y = e.cell.y * CELL
+	if _known(at):
+		var y: float = wildlife.ground(at.x, at.z)
+		if absf(y - at.y) > 1.5 * CELL:
+			return a.stay if a.stay.is_finite() else at
+		at.y = y
+	return at
 
 
-## Looks at the land round where animal `a` stays once in LAND_DAYS, when it is in memory: how
-## much of it is grass (Animal.pasture) and whether there is open fresh water (by_water).
-func _look_round(a) -> void:
-	var now: float = clock.now()
-	if now - a.land_at < LAND_DAYS or world == null:
+# --- The beast of the night -------------------------------------------------------------------
+
+## The beasts of the night over a look, `days` long (see the top).
+func _step_beasts(days: float) -> void:
+	for owner: int in _out.keys():
+		_beast_goes(owner)
+	if days <= 0.0 or days > NO_WALK or _night() == _quiet:
 		return
-	var at: Vector3 = a.stay if a.stay.is_finite() else a.pos
-	var cx := floori(at.x / CELL)
-	var cz := floori(at.z / CELL)
-	if world.chunk_at(cx, cz) == null:
+	var open := {}
+	for a in wildlife.animals:
+		if a.still and not a.gone and kept(a) and not _out.has(a.owner) and _raided.get(a.owner, -1) != _night() and exposed(a):
+			if not open.has(a.owner):
+				open[a.owner] = []
+			open[a.owner].append(a)
+	for owner: int in open:
+		if _rng.randf() < 1.0 - exp(-days / RAID_DAYS):
+			_raided[owner] = _night()
+			call_beast(open[owner][_rng.randi() % open[owner].size()])
+
+
+## Whether tame animal `a` may be taken where it is: asleep in the dark with no roof over it, someone awake near.
+func exposed(a) -> bool:
+	if not a.still or a.coop != null or AiRules.is_active(a.kind, clock.daylight()) or not _known(a.pos) or roofed(a.pos):
+		return false
+	for who in wildlife.people:
+		if who.position.distance_to(a.pos) <= RAID_NEAR and not (who.has_method("asleep") and who.asleep()) \
+				and not (who.has_method("is_dead") and who.is_dead()):
+			return true
+	return false
+
+
+## A beast comes for tame animal `bird`: one about there already that no one sees, else one made out of sight; null when
+## none that would lives there.
+func call_beast(bird) -> Variant:
+	var kinds := []
+	for kind: String in AiRules.SPECIES:
+		if comes_for(kind, bird.kind) and wildlife.wanted(kind) > 0.0:
+			kinds.append(kind)
+	var beast = null
+	for a in wildlife.animals:
+		if a.owner < 0 and a.kind in kinds and not a.near and a.raid == null and a.hurt <= 0.0 and a.pos.distance_to(bird.pos) <= RAID_FROM:
+			beast = a
+			break
+	var made := beast == null
+	while beast == null and not kinds.is_empty():
+		beast = wildlife.come(kinds.pop_at(_rng.randi() % kinds.size()), bird.pos, RAID_FROM, RAID_AWAY)
+	if beast == null:
+		return null
+	beast.raid = bird
+	beast.think = 0.0
+	_out[bird.owner] = {"beast": beast, "bird": bird, "left": RAID_TIME, "made": made}
+	return beast
+
+
+## Whether wild beasts of `kind` come by night for tame ones of kind `bird` (a species that `raids`): such prey is
+## food to them, and they are abroad at this hour.
+func comes_for(kind: String, bird: String) -> bool:
+	return AiRules.SPECIES[kind].raids and AiRules.is_food(kind, bird) and AiRules.is_active(kind, clock.daylight())
+
+
+## The beast out for the birds of `owner` over a look: too slow, or its bird up and away, it goes home, as one
+## frightened off does (Wildlife._decide); one made for the visit is gone once no one sees it.
+func _beast_goes(owner: int) -> void:
+	var r: Dictionary = _out[owner]
+	var beast = r.beast
+	r.left -= EVERY
+	if beast.gone:
+		_out.erase(owner)
 		return
-	a.land_at = now
-	var seen := 0
-	var grass := 0
-	a.by_water = false
-	for dz in range(-LAND_CELLS, LAND_CELLS + 1, LAND_STEP):
-		for dx in range(-LAND_CELLS, LAND_CELLS + 1, LAND_STEP):
-			var x := cx + dx
-			var z := cz + dz
-			if world.chunk_at(x, z) == null:
-				continue
-			seen += 1
-			var y: int = world.surface_y(x, z)
-			if y > 0 and world.get_cell(x, y - 1, z) == Mat.GRASS:
-				grass += 1
-			elif y == -1 and not a.by_water:
-				var top := WorldData.top_level(world.water_col(x, z)) + 1
-				a.by_water = absf(top * CELL - at.y) <= 2.0 and (actions == null \
-						or actions.fresh_water(Vector3((x + 0.5) * CELL, top * CELL, (z + 0.5) * CELL)))
-	a.pasture = clampf(float(grass) / maxi(1, seen) / GRASS_FULL, 0.0, 1.0)
+	if beast.raid != null and (r.left <= 0.0 or not exposed(beast.raid)):
+		beast.raid = null
+		r.left = RAID_LEAVES
+	if beast.raid == null and (not r.made or r.left <= 0.0 or not beast.near):
+		_out.erase(owner)
+		if r.made and not beast.near:
+			wildlife.send_off(beast)
 
 
-## How tame animal `a` is shown (Protocol.TAME): [its food and its water, the shares of what it carries in
-## tenths (-1: it needs none), what it wants (needs), whether it was stroked lately, how far what it gives
-## has grown in tenths (-1 for one that gives nothing)].
-func shown(a) -> Array:
-	var spec: Dictionary = AiRules.SPECIES[a.kind]
-	var gives := -1
-	if spec.wool != "":
-		gives = floori(clampf((clock.now() - a.shorn_at) / float(spec.wool_days), 0.0, 1.0) * 10.0 + 0.001)
-	if not kept(a):
-		return [-1, -1, "", false, gives]
-	return [ceili(a.food / full(spec) * 10.0), ceili(a.drink / CARRIES * 10.0) if float(spec.get("drinks", 0.0)) > 0.0 else -1,
-		needs(a), clock.now() - a.stroked_at < STROKED_DAYS, gives]
-
-
-## Tells (changed) when tame animal `a` is shown otherwise than when it was last told, or is another's, or
-## was told to stay or to follow; its owner's name is kept as they go by now.
-func tell(a) -> void:
-	var owner = wildlife.owner_of(a) if wildlife != null else null
-	if owner != null and "player_name" in owner and owner.player_name != "":
-		a.owner_name = owner.player_name
-	var now := shown(a) + [a.owner, a.owner_name, a.stay.is_finite()]
-	if _told.get(a.id) == now:
-		return
-	_told[a.id] = now
-	changed.emit(a)
+## Beast `beast` carried tame animal `bird` off (Wildlife.carried_off): some of what it sheds is left there, and its
+## owner is told.
+func lost(beast, bird) -> void:
+	var spec: Dictionary = AiRules.SPECIES[bird.kind]
+	if spec.sheds != "" and Items.has(spec.sheds):
+		_leave(bird.pos, spec.sheds, RAID_SHEDS)
+	_tell_owner(bird, Lang.line("[carried_off_by_night]", [AiRules.SPECIES[beast.kind].title, spec.title]))
+	if _out.has(bird.owner):
+		_out[bird.owner].left = RAID_LEAVES

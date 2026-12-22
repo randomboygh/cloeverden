@@ -1,0 +1,259 @@
+extends "res://src/shared/game/yard_base.gd"
+## The yard, what the kept animals give by themselves and their young (backlog 2х.10).
+##
+## The days of good keeping an animal lives add up (Animal.good, at pace_of a day). Every `lays_days` of
+## them one whose species `lays` has an egg: it leaves it in a nest or a coop near where it stays (an item's
+## `nest`, `coop`: a store; Placed.nests), on the ground where none stands; with no room in any of them it
+## waits till one is emptied, and so does one whose land is not in memory and that has no nest. Every
+## `sheds_days` of them one that `sheds` leaves that on the ground where it goes, if anyone keeps that land.
+## A young one (its species' `grows_to`) is grown up after `grows_days` of them.
+##
+## Brooding: with a `clutch` of its eggs left in a nest or a coop near, its `mate` of the same owner or team
+## in the yard, and spring or a fire burning within HEARTH of the nest, a hen sits down on them, on average
+## BROODY times a day. She sits `broods_days` days (only the warm and fed ones count), lays nothing
+## meanwhile, and then as many `young` hatch as there were eggs, each of her breed or of the mate's, now and
+## then (NEW_BREED) of any. The eggs taken, the nest gone or herself called away, she gets up. None sits
+## down where the family of her species round the yard would grow past its `herd`.
+
+const Wildlife := preload("res://src/shared/game/wildlife.gd")
+
+## How many times a day a hen sits down on a clutch left in its nest.
+const BROODY := 2.0
+## How near (world units) its middle a burning fire keeps a nest warm enough out of spring.
+const HEARTH := 4.0
+## How often a young one is of neither parent's breed but of any.
+const NEW_BREED := 0.1
+
+
+## Whether thing `e` is a nest (its item's `nest`) or a coop (is_coop): a store the animals lay in.
+static func is_nest(e: Dictionary) -> bool:
+	return e.get("items") != null and (Items.get_item(e.get("item", "")).get("nest", false) or is_coop(e))
+
+
+## Whether thing `e` is a coop (its item's `coop`, the animals it houses for the night).
+static func is_coop(e: Dictionary) -> bool:
+	return e.get("items") != null and int(Items.get_item(e.get("item", "")).get("coop", 0)) > 0
+
+
+## The nests and coops within REACH of where animal `a` stays, the nearest first; its own coop before all
+## when it is in one.
+func nests_of(a) -> Array:
+	if placed == null or not a.stay.is_finite():
+		return []
+	var near := []
+	for e: Dictionary in placed.nests:
+		var d := _off(a.stay, e)
+		if a.coop != null and e.cell == a.coop:
+			d = -1.0
+		if d <= REACH:
+			near.append([d, e])
+	near.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	return near.map(func(x: Array) -> Dictionary: return x[1])
+
+
+## Kept animal `a` lives `days` of the game (see the top of yard.gd), a SLICE at a time.
+func live(a, days: float) -> void:
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	_look_round(a)
+	var finds := finds(a)
+	var walks: bool = a.near and a.coop == null and not a.still and days <= NO_WALK
+	var left := days
+	while left > 0.0:
+		var d := minf(left, SLICE)
+		left -= d
+		a.food = clampf(a.food - d * (1.0 - finds), 0.0, full(spec))
+		if float(spec.get("drinks", 0.0)) > 0.0:
+			a.drink = maxf(0.0, a.drink - d)
+		var pace := pace_of(a, clock.now() - left)
+		# What is shorn off it is counted from a moment (Animal.shorn_at), which the time badly kept
+		# pushes on and the time well kept pulls back.
+		a.shorn_at += d * (1.0 - pace)
+		_give(a, spec, d * pace, walks)
+		if a.gone and a.coop == null:
+			# Grown up: another animal now.
+			return
+		_eat(a, spec, walks)
+		_drink(a, spec, walks)
+	_brood(a, spec, days, walks)
+
+
+## Animal `a` well kept for `grown` more days lays, sheds and grows up (see the top).
+func _give(a, spec: Dictionary, grown: float, walks: bool) -> void:
+	if a.brood != null:
+		return
+	var was: float = a.good
+	if not a.due:
+		# While an egg waits to be laid the next one does not grow.
+		a.good += grown
+		a.due = spec.lays != "" and Items.has(spec.lays) and _times(a.good, was, spec.lays_days)
+	if a.due and _lay(a, spec, walks):
+		a.due = false
+	if spec.sheds != "" and Items.has(spec.sheds) and _times(a.good, was, spec.sheds_days):
+		_leave(a.pos, spec.sheds, 1)
+	if not spec.grows_to.is_empty() and a.good >= float(spec.grows_days):
+		_grow(a, spec)
+
+
+## Whether a whole number of `every` lies between `was` and `now`.
+static func _times(now: float, was: float, every: float) -> bool:
+	return floorf(now / every) > floorf(was / every)
+
+
+## The egg of animal `a` is laid (see the top), true once it is; one the players see goes to the nest first.
+func _lay(a, spec: Dictionary, walks: bool) -> bool:
+	var nests := nests_of(a)
+	for e: Dictionary in nests:
+		if e.items.room_for(spec.lays) > 0:
+			return (not walks or _comes(a, e)) and e.items.add(spec.lays, 1) > 0
+	return nests.is_empty() and _leave(a.pos, spec.lays, 1)
+
+
+## `n` items `id` left on the ground at `at` for as long as such a thing of nature's lies; false where the land is
+## not in memory.
+func _leave(at: Vector3, id: String, n: int) -> bool:
+	if not _known(at):
+		return false
+	var until: float = actions.lies_until(id) if actions != null else -1.0
+	world.heap_drop(id, at, n, Dice.angle(), Items.NORMAL_QUALITY, until)
+	dropped.emit(WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL)))
+	return true
+
+
+## Young animal `a` is grown up: one of the kinds it grows to by chance; asleep in its coop it waits for the morning.
+func _grow(a, spec: Dictionary) -> void:
+	if a.coop != null:
+		return
+	var kind: String = spec.grows_to[_rng.randi() % spec.grows_to.size()]
+	if not AiRules.SPECIES.has(kind):
+		a.good = 0.0
+		return
+	var grown = wildlife.grow_up(a, kind)
+	# Those of one clutch do not lay all at one hour.
+	grown.good = _rng.randf() * 0.5
+	tell(grown)
+
+
+## The kept animals of the owner of `a` and their team round where it stays, in their coops and out of them, of the
+## kinds `kinds`.
+func family(a, kinds: Array) -> Array:
+	return (wildlife.animals + wildlife.housed).filter(func(o) -> bool:
+		return o.kind in kinds and kept(o) and _together(o.owner, a.owner) \
+			and Vector2(o.pos.x - a.stay.x, o.pos.z - a.stay.z).length() <= REACH * 2.0)
+
+
+## The kinds the family of species `spec`, of kind `kind`, is of: itself, its mate, its young.
+static func _kin_of(kind: String, spec: Dictionary) -> Array:
+	return [kind, spec.mate, spec.young].filter(func(k: String) -> bool: return k != "")
+
+
+## Kept animal `a` over `days` days and the eggs near it (see the top): sits down on a clutch, sits on, and they hatch.
+func _brood(a, spec: Dictionary, days: float, walks: bool) -> void:
+	if int(spec.clutch) <= 0 or not Items.has(spec.lays):
+		return
+	if a.brood == null:
+		if a.food > 0.0 and _rng.randf() < 1.0 - exp(-days * BROODY):
+			var nest := _clutch_for(a, spec)
+			if not nest.is_empty():
+				a.brood = nest.cell
+				a.brooded = 0.0
+		return
+	var e: Dictionary = placed.at(a.brood)
+	if e.is_empty() or e.cell != a.brood or not is_nest(e) or not a.stay.is_finite() or a.hurt > 0.0 \
+			or e.items.count(spec.lays) < int(spec.clutch):
+		get_up(a)
+		return
+	if not _sits(a, e, walks):
+		return
+	if pace_of(a) > 0.0 and _warm(e):
+		a.brooded += days
+	if a.brooded >= float(spec.broods_days):
+		_hatch(a, spec, e)
+
+
+## Animal `a` sits on the eggs of nest `e`: on it, or in the coop; false while it is on its way there.
+func _sits(a, e: Dictionary, walks: bool) -> bool:
+	if is_coop(e):
+		if a.coop == null:
+			if walks and not _comes(a, e):
+				return false
+			wildlife.house(a, e.cell)
+		return true
+	if not a.still:
+		if walks and not _comes(a, e):
+			return false
+		a.still = true
+		a.going = Vector3.INF
+	# Pushed off it (someone walked by), it is back at the next look.
+	var c := PlacedScript.center(e)
+	a.pos = Vector3(c.x, e.cell.y * CELL, c.z)
+	a.target = a.pos
+	return true
+
+
+## Animal `a` broods no more: the eggs hatched, or were taken, or it was called away.
+func get_up(a) -> void:
+	a.brood = null
+	a.brooded = 0.0
+	a.still = false
+
+
+## The nest near animal `a` with a clutch to sit on, {} for none (see the top).
+func _clutch_for(a, spec: Dictionary) -> Dictionary:
+	var ours := []
+	for e: Dictionary in nests_of(a):
+		if e.items.count(spec.lays) < int(spec.clutch) or not _warm(e) or (is_coop(e) and a.coop == null and not has_room(e, a)):
+			continue
+		if ours.is_empty():
+			ours = family(a, _kin_of(a.kind, spec))
+			if ours.size() + int(spec.clutch) > int(spec.herd) or (spec.mate != "" and _mate_of(a, spec) == null):
+				return {}
+		if not ours.any(func(o) -> bool: return o.brood != null and o.brood == e.cell):
+			return e
+	return {}
+
+
+## The mate of animal `a` in its yard (its species' `mate`), null for none.
+func _mate_of(a, spec: Dictionary) -> Variant:
+	var mates := family(a, [spec.mate])
+	return null if mates.is_empty() else mates[_rng.randi() % mates.size()]
+
+
+## Whether nest `e` is warm enough to brood in: in spring, or by a burning fire (HEARTH).
+func _warm(e: Dictionary) -> bool:
+	if clock.season == clock.SPRING:
+		return true
+	var c := PlacedScript.center(e)
+	for f: Dictionary in placed.fires:
+		if f.lit and PlacedScript.center(f).distance_to(c) <= HEARTH:
+			return true
+	return false
+
+
+## Whether coop `e` has room for animal `a` (its item's `coop`): the young take none.
+func has_room(e: Dictionary, a) -> bool:
+	if not AiRules.SPECIES[a.kind].grows_to.is_empty():
+		return true
+	var n := 0
+	for o in wildlife.housed:
+		if o.coop == e.cell and AiRules.SPECIES[o.kind].grows_to.is_empty():
+			n += 1
+	return n < int(Items.get_item(e.item).coop)
+
+
+## The eggs animal `a` sat on in nest `e` hatch (see the top).
+func _hatch(a, spec: Dictionary, e: Dictionary) -> void:
+	var kind: String = spec.young if AiRules.SPECIES.has(spec.young) else a.kind
+	var mate = _mate_of(a, spec) if spec.mate != "" else null
+	var n: int = e.items.remove(spec.lays, int(spec.clutch))
+	var at := _beside(e, a.stay, a.radius)
+	at.y = e.cell.y * CELL
+	for i in n:
+		var breed: int = a.tint if mate == null or _rng.randf() < 0.5 else mate.tint
+		if _rng.randf() < NEW_BREED:
+			breed = _rng.randi() % Wildlife.looks(AiRules.SPECIES[kind])
+		var young = wildlife.hatch(kind, a, at, breed)
+		young.food = full(AiRules.SPECIES[kind]) if kept(young) else young.food
+		tell(young)
+	get_up(a)
+	if n > 0:
+		_tell_owner(a, Lang.line("[hatched_in_the_yard]", [AiRules.SPECIES[kind].title, n]))

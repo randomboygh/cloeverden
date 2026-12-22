@@ -238,7 +238,7 @@ static func alone(id: String) -> float:
 
 ## The fields of an item that make a thing that stores more than a chest: a station that works by itself
 ## (`alone`), a barrel that ferments, a hive, a trap or a snare, a trap in the water, a box anyone opens, a feeder of the yard.
-const MORE_THAN_CHEST := ["alone", "brews", "hive", "trap", "fish_trap", "night_catch", "open_to_all", "feeder"]
+const MORE_THAN_CHEST := ["alone", "brews", "hive", "trap", "fish_trap", "night_catch", "open_to_all", "feeder", "nest", "coop"]
 
 
 ## Whether item `id` is an ordinary chest: set down in the world, it stores things and does nothing

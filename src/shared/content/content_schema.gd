@@ -443,6 +443,12 @@ const SCHEMAS := {
 		# A feeder of the yard (Yard, backlog 2х.10): a store set down out of which the kept animals
 		# (a species that `eats`) staying near it eat their `tame_food` by themselves.
 		"feeder": {"type": "bool", "default": false},
+		# A nest of the yard: a store set down in which the kept animals staying near it lay (a species'
+		# `lays`) and brood.
+		"nest": {"type": "bool", "default": false},
+		# A coop of the yard: a store set down in which so many of the kept animals staying near it (a species
+		# whose `roost` is `coop`; its young take no room) sleep the night, and lay as in a nest.
+		"coop": {"type": "int", "min": 0, "max": 32, "default": 0},
 		# A rain catcher that waters beds (a drip barrel): the dry beds with a crop within this many
 		# cells of it each way, at its ground's level or one up or down, are wet once a day while it
 		# holds `drip_water` for each (ActionsFarm.auto_water); a vessel of water tapped on it pours
@@ -885,7 +891,10 @@ const SCHEMAS := {
 		# nothing (a fish, a frog); coloured as its own picture.
 		"coat": {"type": "enum", "values": ["none", "fur", "feathers"], "default": "none"},
 		"flock": {"type": "list", "of": "int", "len": 2, "min": 1, "default": [1, 1]},
-		"roost": {"type": "enum", "values": ["ground", "trees"], "default": "ground"},
+		# Where it sleeps: on the ground, up in a tree, or (`coop`) a wild one on the ground and a tame one in
+		# a coop near where it stays (an item's `coop`) or under a roof (Yard): in the open it gives half as
+		# much, and a beast may come by night and take it.
+		"roost": {"type": "enum", "values": ["ground", "trees", "coop"], "default": "ground"},
 		"likes": {"type": "list", "of": "ref:plants", "soft": true, "default": [], "rel": "feeds_on"},
 		# Of the plants it likes, the ones it goes for first (a rabbit's clover): a grazer
 		# looks farther for them, oftener, and lingers there (Wildlife._place).
@@ -910,7 +919,7 @@ const SCHEMAS := {
 		"stamina": {"type": "float", "min": 0.0, "default": 0.0},
 		# Taming by hand (Taming): the foods it eats from a hand (it does not flee from one who
 		# holds them), how many feedings make it tame, the wool a knife shears off a tame one
-		# every `wool_days` days, a young one every `breed_days` days from two tame ones that
+		# every `wool_days` days, a young one every `breed_days` days (0: never so) from two tame ones that
 		# stay together and ate from a hand within a day, while fewer than `herd` tame ones of
 		# the kind live there.
 		"tame_food": {"type": "list", "of": "ref:items", "soft": true, "default": [], "rel": "feeds_on"},
@@ -920,7 +929,7 @@ const SCHEMAS := {
 		"tend_swing": {"type": "float", "min": 0.05, "default": 0.6},
 		"wool": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "shear"},
 		"wool_days": {"type": "float", "min": 0.1, "default": 2.0},
-		"breed_days": {"type": "float", "min": 0.1, "default": 4.0},
+		"breed_days": {"type": "float", "min": 0.0, "default": 4.0},
 		"herd": {"type": "int", "min": 2, "default": 8},
 		# The yard (Yard, backlog 2х.10): a tame one that `eats` is kept. It eats that many portions of its
 		# `tame_food` a game day out of a feeder near where it stays (an item's `feeder`), of which it
@@ -931,6 +940,26 @@ const SCHEMAS := {
 		"eats": {"type": "float", "min": 0.0, "default": 0.0},
 		"grazes": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"drinks": {"type": "float", "min": 0.0, "default": 0.0},
+		# What a kept one gives by itself, by the days it was well kept (Yard): its egg (`lays`) every
+		# `lays_days` of them, into a nest or a coop near where it stays (an item's `nest`, `coop`), on the
+		# ground where none stands; what it sheds (`sheds`, a feather) every `sheds_days`, where it goes.
+		"lays": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "lay"},
+		"lays_days": {"type": "float", "min": 0.25, "default": 1.0},
+		"sheds": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "shed"},
+		"sheds_days": {"type": "float", "min": 0.25, "default": 4.0},
+		# Its young out of its eggs (0 `clutch`: by pairs, `breed_days`): with a `clutch` of them left in a nest
+		# and its `mate` in the yard, in spring or by a burning fire, it sits on them `broods_days` days and as
+		# many `young` hatch (its own kind when none is named), of its breed or its mate's.
+		"clutch": {"type": "int", "min": 0, "max": 12, "default": 0},
+		"broods_days": {"type": "float", "min": 0.1, "default": 2.0},
+		"mate": {"type": "ref:creatures", "soft": true, "default": "", "rel": "mates_with"},
+		"young": {"type": "ref:creatures", "soft": true, "default": "", "rel": "bears", "via": "hatch"},
+		# A young one: after `grows_days` well kept days it is one of these kinds, by chance (one named twice,
+		# twice as often).
+		"grows_to": {"type": "list", "of": "ref:creatures", "soft": true, "default": [], "rel": "grows_into", "via": "grow"},
+		"grows_days": {"type": "float", "min": 0.1, "default": 4.0},
+		# A beast that comes by night for a tame one asleep in the open in its land, such as it hunts (Yard).
+		"raids": {"type": "bool", "default": false},
 		# The live animal a baited trap turns it into (ActionsTame.step_traps), "" none.
 		"trapped": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "trap"},
 		# A baited trap far from every player, on the ground of one of its biomes, catches
@@ -1664,7 +1693,9 @@ const RELATIONS := {
 	"drops": "gives the named items when acted on (`via`)",
 	"becomes": "turns into the named record when acted on",
 	"builds": "puts the named cell into the world",
-	"grows_into": "planted or sown, grows into the named record",
+	"grows_into": "planted, sown or grown up, turns into the named record",
+	"mates_with": "has its young with the named kind",
+	"bears": "brings the named kind into the world as its young",
 	"repaired_with": "is mended with the named items",
 	"feeds_on": "eats or seeks out the named records",
 	"caught_in": "is caught in the named trap",
@@ -1686,7 +1717,7 @@ const RELATIONS := {
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/world_actions.gd, tools.gd) decide what each one takes.
-const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "trap", "tread", "eat", "open", "cast"]
+const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "trap", "tread", "eat", "open", "cast", "lay", "shed", "hatch", "grow"]
 ## Fields every record may have besides its kind's: a text for the player, tags for
 ## reports and search (they decide nothing in the engine), which of the record's numbers
 ## are provisional, still to be balanced, and the ids it had before (`was`), so a save

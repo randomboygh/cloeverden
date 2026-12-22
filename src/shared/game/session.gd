@@ -264,6 +264,8 @@ func _init(w, g, c: Clock, r, p) -> void:
 	yard.wildlife = wildlife
 	yard.actions = actions
 	yard.drunk.connect(placed.water_changed.emit)
+	yard.dropped.connect(actions.drops_changed.emit)
+	wildlife.carried_off.connect(yard.lost)
 	actions.yard = yard
 	actions.shaken_off.connect(wasps.stir)
 	# The animals and plants met go into the knowledge of the one who met them.
@@ -503,7 +505,7 @@ func step_players(delta: float) -> void:
 ## back once a year, a row of a chunk at a time (WorldActions.step_nature), and spring's
 ## reset clears a few chunks a step (WorldActions.step_spring); the tame
 ## herds have their young (WorldActions.step_herds), so do the fish of the ponds (step_ponds), and the baited traps catch
-## (WorldActions.step_traps), the hives fill with honey (Hives.step), the kept animals eat, drink and grow what they give (Yard.step), the wasps of a nest shaken off a tree chase and sting (Wasps.step); a rider whose vessel no longer
+## (WorldActions.step_traps), the hives fill with honey (Hives.step), the kept animals eat, drink, give, brood and sleep (Yard.step), the wasps of a nest shaken off a tree chase and sting (Wasps.step); a rider whose vessel no longer
 ## floats is put ashore and the rivers carry the bodies and the things in them
 ## (WorldActions.step_boats, Currents);
 ## the fishing lines in the water (Fishing.step), the holes in the ice and the thin ice under the players (Ice.step, step_thin); the sacks of deaths are gone after
