@@ -1243,6 +1243,9 @@ func _test_requests_crew() -> void:
 	out = {"crew": "chop", "swing": 0.9, "time": 0.9, "at": a.position, "felled": true}
 	req._crewed(out)
 	_check(not crews.works.has(a.id), "the tree down: the work is over")
+	out = {"crew": "build", "swing": 0.3, "time": 0.3, "at": a.position, "placed": 1, "taught": 1.0}
+	req._crewed(out)
+	_check(not out.has("taught") and out.placed == 1, "what a block built teaches the helpers is not sent")
 
 
 ## A tame animal asked by its number (ActionsTame.ask): a request of another shape is refused; a wild one,

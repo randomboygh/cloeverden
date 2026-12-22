@@ -105,9 +105,10 @@ func finish(lead_id: int) -> void:
 
 ## Lead `lead` swung at work `kind` toward `at` (world units) for `seconds` at `now`
 ## (`players`: the session's): each helper near with the tool and the stamina for it pays
-## and learns, its figure swings along (`helped`); the rest leave. How many times faster
+## and learns, its figure swings along (`helped`); the rest leave. What a helper learns: the swing's seconds, or `taught`
+## points when given (0 and more: a block built teaches by the piece, Plans._built_swing). How many times faster
 ## the swing goes (PACE of those who paid, the lead with them).
-func worked(lead, kind: String, at: Vector3, seconds: float, now: float, players: Array) -> float:
+func worked(lead, kind: String, at: Vector3, seconds: float, now: float, players: Array, taught := -1.0) -> float:
 	if not kind in KINDS:
 		return 1.0
 	var pace := 1.0
@@ -115,7 +116,7 @@ func worked(lead, kind: String, at: Vector3, seconds: float, now: float, players
 	var paid: Array = []
 	for h: int in helpers_of(lead.id):
 		var helper = _of(players, h)
-		if helper == null or not _keeps_on(helper, kind, at) or not _pay(helper, kind, seconds):
+		if helper == null or not _keeps_on(helper, kind, at) or not _pay(helper, kind, taught if taught >= 0.0 else seconds):
 			helps.erase(h)
 			continue
 		paid.append(helper)
@@ -225,9 +226,9 @@ static func fits(t: Dictionary, kind: String) -> bool:
 	return true
 
 
-## Helper `who` pays a swing of `seconds` at work `kind`: its stamina (none: false, with a
-## word), the tool's wear, and learns the work's skill.
-func _pay(who, kind: String, seconds: float) -> bool:
+## Helper `who` pays a swing at work `kind`: its stamina (none: false, with a
+## word), the tool's wear, and learns `points` of the work's skill.
+func _pay(who, kind: String, points: float) -> bool:
 	var cost: String = COSTS[kind]
 	if cost != "" and not who.act(cost, ROLES[kind]):
 		return false
@@ -235,7 +236,7 @@ func _pay(who, kind: String, seconds: float) -> bool:
 		who.use_tool()
 	var sk = who.get("skills")
 	if sk != null:
-		sk.gain(ROLES[kind], seconds)
+		sk.gain(ROLES[kind], points)
 	return true
 
 
