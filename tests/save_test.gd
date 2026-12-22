@@ -1263,15 +1263,15 @@ func _low_windows(main: Node) -> void:
 		bag.show_tab(tab)
 		hud.set_low_windows(bag.OVER_BAR)
 		await _frames(2)
-		var bottom: float = bag.position.y + bag.size.y
-		_check(absf(bottom - (bag.bar_top - bag.LOW_GAP - bag.EDGE)) < 1.0 and bag.size.y <= tall.y * 0.5,
+		var bottom: float = bag.panel.position.y + bag.panel.size.y
+		_check(absf(bottom - (bag.bar_top - bag.LOW_GAP - bag.EDGE)) < 1.0 and bag.panel.size.y <= tall.y * 0.5,
 			"«над панелью»: the %s's window ends a gap over the hotbar: %.0f over %.0f" % [tab, bottom, bag.bar_top])
-		var covers: bool = bag.position.y < tall.y * 0.5 + hud.FIGURE_ROOM
+		var covers: bool = bag.panel.position.y < tall.y * 0.5 + hud.FIGURE_ROOM
 		_check((main.view.lift > 0.0) == covers, "the view lifts the character only over a window covering them: %.1f" % main.view.lift)
 		hud.set_low_windows(bag.TO_BOTTOM)
 		await _frames(2)
-		_check(absf(bag.position.y + bag.size.y - (tall.y - bag.EDGE)) < 1.0,
-			"«до низа»: the %s's window ends at the screen's bottom: %.0f" % [tab, bag.position.y + bag.size.y])
+		_check(absf(bag.panel.position.y + bag.panel.size.y - (tall.y - bag.EDGE)) < 1.0,
+			"«до низа»: the %s's window ends at the screen's bottom: %.0f" % [tab, bag.panel.position.y + bag.panel.size.y])
 	hud.set_low_windows(bag.MIDDLE)
 	await _frames(2)
 	_check(main.view.lift == 0.0, "the middle again: the view on the character again")
@@ -1281,8 +1281,8 @@ func _low_windows(main: Node) -> void:
 	await _frames(2)
 	var wide: Vector2 = hud.size
 	var room: float = wide.y - bag.HOTBAR
-	_check(wide.x > wide.y and main.view.lift == 0.0 and absf(bag.position.y - maxf(bag.EDGE, floorf((room - bag.size.y) * 0.5))) < 1.0,
-		"a landscape screen keeps the window in the middle: %.0f %s" % [bag.position.y, wide])
+	_check(wide.x > wide.y and main.view.lift == 0.0 and absf(bag.panel.position.y - maxf(bag.EDGE, floorf((room - bag.panel.size.y) * 0.5))) < 1.0,
+		"a landscape screen keeps the window in the middle: %.0f %s" % [bag.panel.position.y, wide])
 	hud.set_low_windows(bag.MIDDLE)
 	root.size = was
 	await _frames(2)
@@ -1727,7 +1727,7 @@ func _large_interface(main: Node) -> void:
 				hud.bag.show_tab(tab)
 				hud.update_state(true)
 				await _frames(3)
-				_inside("the bag's tab %s, %s" % [tab, at], [hud.bag, hud.top_row, hud.vitals, hud.quick, hud.minimap,
+				_inside("the bag's tab %s, %s" % [tab, at], [hud.bag.panel, hud.top_row, hud.vitals, hud.quick, hud.minimap,
 					hud.hotbar, hud.clock_panel, hud._bag_meter])
 				_check(hud.quick.visible and not hud.quick.get_global_rect().intersects(hud.top_row.get_global_rect()),
 					"the quick needs clear of the buttons, %s: %s %s, %s" % [at, hud.quick.visible, hud.quick.get_global_rect(), hud.top_row.get_global_rect()])
@@ -3306,12 +3306,12 @@ func _bag_switches(main: Node) -> void:
 		"let go on the switch the list stays, and a press beside it shuts it with nothing turned")
 	var manual: Button = bag.switches.buttons.manual
 	var sort: Button = bag.switches.buttons.sort
-	var large: Array = [bag.size, bag.switches.size]
+	var large: Array = [bag.panel.size, bag.switches.size]
 	await _tap(manual)
 	await _frames(2)
 	_check(sort.disabled and bag._state_words.is_visible_in_tree() and bag._state_words.text.contains(Lang.t("[by_hand_on]")),
 		"arranged by hand the bag has no order to pick, and the panel says so in words: %s" % bag._state_words.text)
-	_check([bag.size, bag.switches.size] == large, "and nothing grows for it: %s of %s" % [[bag.size, bag.switches.size], large])
+	_check([bag.panel.size, bag.switches.size] == large, "and nothing grows for it: %s of %s" % [[bag.panel.size, bag.switches.size], large])
 	await _tap(manual)
 	await _frames(2)
 	_check(not sort.disabled, "and with that off again it has")
@@ -3504,15 +3504,15 @@ func _bag_strips(main: Node, chest: Dictionary, feet: Vector3i) -> void:
 	await _frames(2)
 	var g := func(e: Dictionary) -> Dictionary:
 		return bag.chest_grids[bag.chests.find_custom(func(c: Dictionary) -> bool: return c.get("cell") == e.cell)]
-	var tall: float = bag.size.y
+	var tall: float = bag.panel.size.y
 	await _tap(bag._own_line)
 	await _frames(2)
 	_check(not bag._grid.visible and bag._own_line.is_visible_in_tree() and g.call(chest).grid.visible, "a tap on its strip folds the bag's own slots")
 	await _tap(g.call(chest).line)
 	await _tap(g.call(second).line)
 	await _frames(2)
-	_check(not g.call(chest).grid.visible and not g.call(second).grid.visible and bag.size.y == tall,
-		"and the chests' under theirs, the window as tall as it was: %.0f of %.0f" % [bag.size.y, tall])
+	_check(not g.call(chest).grid.visible and not g.call(second).grid.visible and bag.panel.size.y == tall,
+		"and the chests' under theirs, the window as tall as it was: %.0f of %.0f" % [bag.panel.size.y, tall])
 	main.settings.set_bag_switch("put", bag.BagSwitches.PUT_ALL)
 	bag.refresh()
 	await _frames(1)
@@ -3607,12 +3607,12 @@ func _bag_height(main: Node) -> void:
 	bag.let_go()
 	bag.refresh()
 	await _frames(2)
-	var tall: float = bag.size.y
+	var tall: float = bag.panel.size.y
 	var talls := []
 	for i in [0, row]:
 		bag.tap_slot(i)
 		await _frames(2)
-		talls.append(bag.size.y)
+		talls.append(bag.panel.size.y)
 	_check(talls == [tall, tall], "the window is as tall with a tool or food chosen as with nothing: %s of %.0f" % [talls, tall])
 	var panel: Control = bag._bottom
 	var cut: Vector2 = panel.get_theme_stylebox("panel").notch
@@ -3625,21 +3625,21 @@ func _bag_height(main: Node) -> void:
 	_check(not bag.switches.is_visible_in_tree() and panel.is_visible_in_tree() and panel.get_theme_stylebox("panel").notch == Vector2.ZERO,
 		"on the character's tab the panel is whole")
 	await _in_bag(main, {})
-	var wide: float = bag.size.x
+	var wide: float = bag.panel.size.x
 	bag.show_tab("bag")
 	await _frames(2)
-	_check(bag.size.x == wide and bag._info.get_global_rect().end.x <= bag.switches.global_position.x - 6,
-		"from there to an empty bag its words wrap before the switches, the window no wider: %.0f of %.0f" % [bag.size.x, wide])
+	_check(bag.panel.size.x == wide and bag._info.get_global_rect().end.x <= bag.switches.global_position.x - 6,
+		"from there to an empty bag its words wrap before the switches, the window no wider: %.0f of %.0f" % [bag.panel.size.x, wide])
 	# What is shown changes and comes back to the same height within one frame.
 	bag._info.text = "1\n2\n3\n4"
 	await _frames(3)
-	tall = bag.size.y
+	tall = bag.panel.size.y
 	bag._info.text = "1"
 	bag._place()
 	bag._info.text = "1\n2\n3\n4"
 	await _frames(3)
-	_check(bag.size.y == tall and bag.size.y == bag.get_combined_minimum_size().y,
-		"the window stays as tall as what it shows: %.0f of %.0f" % [bag.size.y, bag.get_combined_minimum_size().y])
+	_check(bag.panel.size.y == tall and bag.panel.size.y == bag.panel.get_combined_minimum_size().y,
+		"the window stays as tall as what it shows: %.0f of %.0f" % [bag.panel.size.y, bag.panel.get_combined_minimum_size().y])
 
 
 ## What is new about the switches (NewsMarks «bag/…»): a dot of each kind on the bag's button, on the tab «Сумка» while

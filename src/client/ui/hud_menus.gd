@@ -400,7 +400,7 @@ func _on_bag_shown() -> void:
 	# Only the bag and the hints of the keys change (2026-11-14 audit WA-063: the whole HUD
 	# was laid out).
 	if bag.visible:
-		bag.fit(size)
+		bag.fit()
 		close_cards()
 	else:
 		paint_news()

@@ -323,7 +323,7 @@ func _place() -> void:
 	# A window over the hotbar (OVER_BAR) stands over the tab of the bag's load on it too.
 	bag.bar_top = _bag_meter.position.y if _bag_meter.visible else size.y - InventoryWindow.HOTBAR
 	bag.bar_low = low
-	bag.fit(size)
+	bag.fit()
 	map_view.fit(size, touch)
 	place_asks()
 	refresh_counts()
@@ -463,7 +463,7 @@ func set_low_windows(where: int) -> void:
 		return
 	bag.low = where
 	if size != Vector2.ZERO:
-		bag.fit(size)
+		bag.fit()
 	lift_view()
 
 
@@ -476,7 +476,7 @@ func lift_view() -> void:
 	var px := 0.0
 	if bag.visible and bag.low != InventoryWindow.MIDDLE and size.y > size.x:
 		var k := get_global_transform_with_canvas().get_scale().y
-		var top := bag.get_global_transform_with_canvas().origin.y
+		var top := bag.panel.get_global_transform_with_canvas().origin.y
 		var mid := size.y * k * 0.5
 		if top < mid + FIGURE_ROOM * k:
 			px = mid - top * LIFT_AT

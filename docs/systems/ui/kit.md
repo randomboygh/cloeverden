@@ -4,7 +4,7 @@ Part of [Interface and settings](../ui.md). The parts windows are assembled from
 
 **The UI kit** (`src/client/ui/kit/`, decision 2026-11-11, option Б). Windows are assembled from ready parts,
 not drawn anew. A window's frame, place and size are `KitWindow`'s (`window.gd`); those that still draw their own
-are the bag, the map, the death screen and the photo mode (UI-12, moved one by one). A new
+are the map, the death screen and the photo mode (UI-12, moved one by one). A new
 window is made from the kit too, and a new shared part is added to the kit and to the «Interface gallery».
 
 **Rows of buttons** (the owner's rule, 2026-12-20). In a window's row of buttons the main action — the amber
@@ -87,6 +87,13 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   laid out (a wrapped text measured anew at its width, a note shown), the window fits itself again. A wrapped text
   no container has laid out yet asks for a letter a line, so before a window is drawn smaller for want of room its
   containers are laid out at once and it is measured again (`_sort_now`).
+  A window stands in the middle of the screen, or at its top where it is taller (`place(screen, s)`).
+  `fit` covers the screen, sizes the panel (`shape`: `layout`, and how large it is drawn, `drawn`), puts it in its place
+  (`stand`) and brings the window over the others; a part that asks for other room fits it where it is, under a window
+  opened over it. The bag (`InventoryWindow`) is a window too, one the game goes on round: no shade, the mouse ignored
+  outside its panel, a `shape` and a `place` of its own (its cells and rows, the room over the hotbar,
+  [hud.md](hud.md)), and it stays where it is among the windows, as the HUD lays it out hidden too. What a window takes on
+  the screen is its `panel`'s rect, never the window's own: that one is the whole screen.
 - `shade.gd` — the shade behind a window, the pause menu and the sleep screen: as large as its parent but drawn
   over the whole window (`window_rect`), so a phone's camera cutout and a browser's toolbars, outside the safe
   rect the HUD is laid out in, are darkened too; the map and the death screen draw theirs with `window_rect`.

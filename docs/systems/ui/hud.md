@@ -69,7 +69,7 @@ A large interface on a phone (2026-12-22): the two larger sizes leave 300 and 24
 is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen with less room»), the rest gives way:
 - the bag's window is drawn as large as at the usual size: upright by its width, on its side by the height it takes
   there in one part or in two (`InventoryWindow.fit_scale`, `ONE_TALL`, `TWO_TALL`; a computer's low window too);
-  `fit` and `_place` count in its own pixels;
+  `shape`, `layout` and `place` count in its own pixels;
 - the buttons at the top (`button_lines.gd`) stand in two lines where they leave the state less than `STATE_ROOM`,
   the bag and the menu in the first, the book, a server's chat and gestures under them;
 - the quick needs get narrower down to `QuickNeeds.WIDTH_LEAST`, and go under the state when even so they do not
