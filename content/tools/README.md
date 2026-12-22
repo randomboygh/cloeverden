@@ -79,6 +79,11 @@ content/tools/
                                 (`canvas_width`, `canvas_height`, `canvas_at`, `canvas_frames`; the dyes are spent)
   mirrors/                      mirrors hung on a wall (bronze, silver, glass): a figure in front is seen in the glass (`mirror`,
                                 `mirror_round`, `mirror_tint`), a touch changes the hair and the face (a new hair colour takes a dye)
+  obsidian/                     a volcano's glass ("Resources" → "Volcanic rock") at the workbench, Crafting 4: a knife and a sword with
+                                obsidian blades, stronger than steel and worn out fifteen times sooner, mended with a piece of it,
+                                and a round black mirror
+  sulfur_light/                 lights of volcanic sulphur, their flame blue (`flame_tint`): a torch (12 minutes) by hand, Crafting 2, a
+                                lantern at the workbench, Crafting 4; the empty lantern takes sulphur only (`refill_with`)
   woven_rugs/                   rugs woven of cloth on the loom (2×1, 3×2, 4×3, a runner 4×1; the 2×2 rug is the furniture one), made
                                 with a pattern, lying on the floor and painted at a touch like a canvas (`canvas_fringe`); tapped onto
                                 the side of a wall in the build mode they hang there (`hangs_as`, the twin `<rug>_hung` with `lies_as`)

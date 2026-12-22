@@ -43,7 +43,7 @@ const LINKS := {
 	"recipes.makes": "made", "recipes.also.item": "also", "recipes.needs": "needs",
 	"recipes.at": "station",
 	"starts.bag": "start", "starts.camp.item": "camp",
-	"plants.gives": "gives", "plants.finds": "gives", "plants.root": "gives", "plants.tree": "grows", "plants.giant": "grows",
+	"plants.gives": "gives", "plants.finds": "gives", "plants.root": "gives", "plants.breaks_to": "gives", "plants.tree": "grows", "plants.giant": "grows",
 	"plants.crosses.makes": "grows", "plants.crosses.with": "use",
 	"phenomena.biomes": "lives", "phenomena.drifts.plant": "grows", "phenomena.drifts.mixed": "grows",
 	"items.era": "era",
@@ -136,15 +136,18 @@ static func takes(w: Dictionary) -> Array:
 
 
 ## Whether tool `t` does action `act` to the record of key `from`, by the rules of the
-## hands (Tools, as WorldActions asks them): a cell is dug by what digs it; its own top is
+## hands (Tools, as WorldActions asks them): a cell is dug by what digs it (what comes of it, `to`, may need a stronger
+## tool: its `found_power`), a deposit broken off by what breaks it; its own top is
 ## cut only by what cuts low (Tools.mows_low), a plant on it by what mows at all, low grass
 ## (a tuft) again only low; a tree is felled, a bush dug out, seeds, twigs and berries
 ## gathered by hand.
-func can_do(act: String, t: Dictionary, from: String) -> bool:
+func can_do(act: String, t: Dictionary, from: String, to := "") -> bool:
 	var r: Dictionary = records.get(from, {})
 	match act:
 		"dig":
-			return Tools.can_dig(t, Mat.index(r.id))
+			if from.begins_with("plants/"):
+				return Tools.can_break(t, r)
+			return Tools.can_dig(t, Mat.index(r.id)) and int(t.get("power", 0)) >= int(records.get(to, {}).get("found_power", 0))
 		"mow":
 			if from.begins_with("materials/"):
 				return r.mow != "" and Tools.mows_low(t)
@@ -162,7 +165,7 @@ func can_do(act: String, t: Dictionary, from: String) -> bool:
 
 ## Whether bare hands do the action of way `w` (or it has none).
 func by_hand(w: Dictionary) -> bool:
-	return w.act == "" or can_do(w.act, Tools.HAND, w.from)
+	return w.act == "" or can_do(w.act, Tools.HAND, w.from, w.to)
 
 
 ## Builds the ways (the content graph adds what the start comes to and its checks).
