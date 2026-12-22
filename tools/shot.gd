@@ -442,10 +442,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		setup.queue_free()
 		main.settings.values.world_mods_off = mods_off
 	if shot.has("main_menu"):
-		if main.link.hosted != null:
-			main.link.hosted.command("stop")
-			main.link.hosted.queue_free()
-			main.link.hosted = null
+		_stop_host()
 		main.menu.get_parent().queue_free()
 		main.menu = null
 		main.hud.visible = true
@@ -486,6 +483,13 @@ func _clear_after(shot: Dictionary) -> void:
 		main.hud.toggle_menu()
 	if shot.get("test", false):
 		main.hud.toggle_test()
+	if shot.has("on_server"):
+		# Alone in the world again.
+		_stop_host()
+		main.link.join_url = ""
+		main.link.may_cheat = false
+		main.settings.testing_unlocked = false
+		main.hud.show_testing()
 	if shot.get("bag", false) or shot.get("chest", false) or shot.get("chests", false) or shot.get("campfire", false) \
 			or (shot.get("craft", false) and not shot.get("closed", false)) or shot.get("rights", false) \
 			or shot.get("team_panel", false):
