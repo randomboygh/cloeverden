@@ -2,7 +2,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## «Витрина интерфейса»: every kind of element the game's windows are made of, on tabs,
 ## each working when tapped (the user's ask 2026-11-11), so a change to a shared piece
 ## (the UI kit in src/client/ui/kit/, UiStyle, TabRow, HotbarSlot, FactChips, IconTabs,
-## ScrollColumn) is seen at once in all its looks, on a phone too. It is made of the kit
+## ScrollColumn, the dots) is seen at once in all its looks, on a phone too. It is made of the kit
 ## itself: a KitWindow, Kit's buttons and fields, TwoTap, ChoiceRows, SlotStrip, FadingList, HoldList. Opened from «Тестирование» →
 ## «Отладка» (SettingsMenu), over a shade of the screen; «Закрыть» or Escape closes it.
 ## The line under the tabs' page tells what the last tap did. Nothing here changes the
@@ -18,6 +18,9 @@ const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
 const Callouts := preload("res://src/client/ui/kit/callouts.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
+const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
@@ -36,7 +39,7 @@ const Sound := preload("res://src/client/audio/sound.gd")
 ## The tabs: key, name and picture (UiStyle.ICONS). More than three, so they are icon tabs
 ## as every such row: the one shown with its picture and name, the others their picture.
 const SECTIONS := [["buttons", "[buttons]", "go"], ["tabs", "[tabs]", "menu"], ["rows", "[rows]", "sliders"],
-	["slots", "[slots]", "cells"], ["fields", "[fields]", "keyboard"], ["lists", "[lists]", "log"],
+	["slots", "[slots]", "cells"], ["dots", "[dots]", "dots"], ["fields", "[fields]", "keyboard"], ["lists", "[lists]", "log"],
 	["windows", "[windows]", "device"], ["look", "[look]", "star"], ["vibration", "[vibration]", "vibration"]]
 ## The sample tabs of the «Вкладки» page: key, name, picture.
 const SAMPLE_TABS := [["person", "[character]", "person"], ["bag", "[bag]", "backpack"], ["craft", "[craft]", "hammer"],
@@ -53,6 +56,8 @@ const CONFIRM_WAIT := 4.0
 const GREEN_TIME := 1.5
 ## The bag's limit the weight meter shows, in kg.
 const LIMIT := 40
+## What a part of the interface is lit for (NewsMarks.KINDS), by name.
+const NEWS := {"new": "[new_n2]", "better": "[improved]", "changed": "[changed]", "fix": "[fixed]", "fast": "[optimized]"}
 
 ## The «Вибрация» tab: each pattern of Vibration.PATTERNS by its name, under the step of the
 ## setting «Вибрация» it needs (a new pattern gets a name here; ui_test checks it).
@@ -150,6 +155,8 @@ func show_section(key: String) -> void:
 			_rows_page()
 		"slots":
 			_slots_page()
+		"dots":
+			_dots_page()
 		"fields":
 			_fields_page()
 		"lists":
@@ -262,15 +269,6 @@ func _buttons_page() -> void:
 	use.add_child(down)
 	use.move_child(down, 0)
 	row.add_child(use)
-	_caption("[something_new_behind_it_a]")
-	row = _flow()
-	var news := Kit.button("[whats_new]")
-	news.pressed.connect(func() -> void:
-		var d: Control = news.get_node_or_null("Dot")
-		Kit.dot(news, d == null or not d.visible)
-		say("[whats_new]"))
-	Kit.dot(news, true)
-	row.add_child(news)
 	_caption("[corner_block_a_row_and]")
 	row = _flow()
 	var top := TabRow.split([["MAX", "", say.bind("MAX")], ["×5", "", say.bind("×5")]])
@@ -448,6 +446,55 @@ func _slots_page() -> void:
 	_meter.draw.connect(_draw_meter)
 	row.add_child(_meter)
 	row.add_child(TabRow.split([["-5", "", _add_weight.bind(-5.0)], ["+5", "", _add_weight.bind(5.0)]]))
+
+
+## The dots by their one rule (kit.md, «Dots»): the colours, several reasons at once, the way a dot leads (DotsWay) and
+## the light of a part itself new.
+func _dots_page() -> void:
+	_caption("[dots_colours]")
+	var row := _flow()
+	row.add_child(_dotted("[knowledge_book]", true, []))
+	for k: String in NEWS:
+		row.add_child(_dotted(NEWS[k], false, [k]))
+	_caption("[dots_in_a_stack]")
+	row = _flow()
+	row.add_child(_dotted("[craft]", true, ["new"]))
+	row.add_child(_dotted("[whats_new]", true, NEWS.keys()))
+	_caption("[dots_lead_to_the_place]")
+	var way := DotsWay.new()
+	way.told.connect(say)
+	_list.add_child(way)
+	_caption("[dots_new_part_is_lit]")
+	_choice_row("[size]", ["[small_ui]", "[normal_ui]", "[large_ui]"], 1)
+	_choices.refresh()
+	NewsMarks.light_row(_choices.rows[0].row, "new")
+	row = _flow()
+	for k: String in NEWS:
+		var b := Kit.button(NEWS[k], say.bind(NEWS[k]))
+		Dot.light(b, k)
+		row.add_child(b)
+
+
+## A button with something behind it: not seen in the game (`unread`), novelties of the interface of kinds `news`. A tap
+## sees one, that of the top dot; with none left it puts them back.
+func _dotted(title: String, unread: bool, news: Array) -> Button:
+	var b := Kit.button(title)
+	Dot.mark(b, unread)
+	Dot.lead(b, news)
+	b.pressed.connect(_see_dot.bind(b, title, unread, news))
+	return b
+
+
+func _see_dot(b: Button, title: String, unread: bool, news: Array) -> void:
+	var shown := Dot.shown(b)
+	if shown.is_empty():
+		Dot.mark(b, unread)
+		Dot.lead(b, news)
+	elif shown[0] == "unread":
+		Dot.mark(b, false)
+	else:
+		Dot.lead(b, shown.slice(1))
+	say(title)
 
 
 func _fields_page() -> void:
@@ -964,3 +1011,111 @@ class SampleWindow extends "res://src/client/ui/kit/window.gd":
 	func back() -> void:
 		closed.emit()
 		queue_free()
+
+
+## The way a dot leads, alive as in the bag and the craft tab: a tab, a kind of things, a cell. The door open has none;
+## a cell tapped is seen at once, one that was on the screen once the kind or the tab is left.
+class DotsWay extends VBoxContainer:
+	## A cell was tapped: its thing's name.
+	signal told(title: String)
+
+	## The kinds shown, the most things of each, and how tall the list stands: two rows of cells.
+	const KINDS := 4
+	const MOST := 18
+	const CELL := 40
+	const TALL := 2 * CELL + 4
+
+	var _tabs: HBoxContainer
+	var _body: HBoxContainer
+	var _nothing: Label
+	var _kinds := IconTabs.new()
+	var _cells := HFlowContainer.new()
+	var _list: ScrollContainer
+	var _sight: ListSight
+	## The things by kind, and the ones not seen yet (id -> its kind).
+	var _things := {}
+	var _fresh := {}
+
+	func _init() -> void:
+		add_theme_constant_override("separation", 6)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_tabs = TabRow.tabs([["[bag]", "", show_tab.bind(0)], ["[craft]", "", show_tab.bind(1)]], BUTTON_H)
+		add_child(_tabs)
+		var room := Control.new()
+		room.custom_minimum_size.y = KINDS * (IconTabs.SIDE - 2) + (KINDS - 1) * 2
+		add_child(room)
+		_nothing = Kit.note("[dots_nothing_new_here]", ROW_WIDTH)
+		room.add_child(_nothing)
+		_body = Kit.row(6)
+		_body.set_anchors_preset(Control.PRESET_FULL_RECT)
+		room.add_child(_body)
+		_body.add_child(_kinds)
+		_cells.add_theme_constant_override("h_separation", 4)
+		_cells.add_theme_constant_override("v_separation", 4)
+		_list = Kit.scroll(_cells, false)
+		_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_list.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_list.custom_minimum_size.y = TALL
+		_body.add_child(_list)
+		_sight = ListSight.new(_list)
+		for id: String in Items.IDS:
+			var same: Array = _things.get_or_add(Items.category(id), [])
+			if same.size() < MOST:
+				same.append(id)
+		var kinds := IconTabs.kinds(_things)
+		var keys: Array = kinds[0].slice(1).filter(func(k: String) -> bool: return _things[k].size() > 4).slice(0, KINDS)
+		_kinds.set_tabs(keys, kinds[1], kinds[2])
+		_kinds.picked.connect(_pick)
+		# Not seen: one at the head of a list and one at its end, out of sight, and one of another kind.
+		for at: Array in [[1, 1], [1, -1], [2, 2]]:
+			if keys.size() > at[0]:
+				_fresh[_things[keys[at[0]]][at[1]]] = keys[at[0]]
+		show_tab(0)
+
+	func show_tab(i: int) -> void:
+		_saw()
+		for j in _tabs.get_child_count():
+			TabRow.light(_tabs.get_child(j), j == i)
+		_nothing.visible = i == 0
+		_body.visible = i == 1
+		_fill()
+
+	func _pick(_kind: String) -> void:
+		_saw()
+		_fill()
+		_list.scroll_vertical = 0
+
+	## The list goes: what was on the screen of it is seen.
+	func _saw() -> void:
+		for id: String in _sight.take():
+			_fresh.erase(id)
+
+	func _fill() -> void:
+		for c in _cells.get_children():
+			_cells.remove_child(c)
+			c.queue_free()
+		var watched := {}
+		for id: String in _things.get(_kinds.chosen, []):
+			var cell := HotbarSlot.new(CELL)
+			cell.on_release = true
+			cell.texture = ItemIcons.of_item(id)
+			cell.pressed.connect(_tapped.bind(cell, id))
+			_cells.add_child(cell)
+			Dot.mark(cell, _fresh.has(id))
+			if _fresh.has(id):
+				watched[id] = cell
+		_sight.watch(watched)
+		_mark()
+
+	func _tapped(cell: HotbarSlot, id: String) -> void:
+		_fresh.erase(id)
+		Dot.mark(cell, false)
+		_mark()
+		told.emit(Items.title(id))
+
+	func _mark() -> void:
+		var kinds := {}
+		for id: String in _fresh:
+			kinds[_fresh[id]] = true
+		_kinds.mark(kinds)
+		Dot.mark(_tabs.get_child(1), not _fresh.is_empty())
