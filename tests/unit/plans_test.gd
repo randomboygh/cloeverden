@@ -1610,20 +1610,31 @@ func _test_ready_built() -> void:
 		var laid := _setting(w)
 		laid.who.skills = Levels.new()
 		laid.who.skills.at = 10
-		laid.plans.lay_ready(laid.actions, laid.who, Vector3i(4, SOIL + 1 - int(got.sunk), 4), r.id, i % 4, i % 3 == 0, 1, {}, true, true)
+		# The steps of the embankment go down into the stream, east of it.
+		var turn := 3 if r.id == "core:embankment" else i % 4
+		laid.plans.lay_ready(laid.actions, laid.who, Vector3i(4, SOIL + 1 - int(got.sunk), 4), r.id, turn, i % 3 == 0, 1, {}, true, true)
 		laid.who.skills = null
 		if not laid.who.said.is_empty() or laid.plans.things.size() < got.things.size():
 			wrong.append("%s: %d of %d things laid, %s" % [r.id, laid.plans.things.size(), got.things.size(), laid.who.said])
 		var drawn: Dictionary = laid.plans.cells.duplicate()
+		var forms := {}
+		var steps := {}
+		for c: Vector3i in drawn:
+			forms[c] = laid.plans.form_at(c)
+			if forms[c] & 3 == WorldData.FORM_STAIRS:
+				steps[c] = forms[c] >> 2 & 3
 		var left := _build_out(laid)
 		if not left.is_empty():
 			wrong.append("%s: %s left of %d cells" % [r.id, left, drawn.size()])
 		for c: Vector3i in drawn:
 			var block := Mat.index(Items.get_item(drawn[c]).get("place", "")) if drawn[c] != Plans.CUT else Mat.AIR
-			if block >= 0 and w.get_cell(c.x, c.y, c.z) != block:
-				wrong.append("%s: %s at %s" % [r.id, Mat.IDS[w.get_cell(c.x, c.y, c.z)], c])
+			if block >= 0 and (w.get_cell(c.x, c.y, c.z) != block or w.form_at(c.x, c.y, c.z) != forms[c]):
+				wrong.append("%s: %s of form %d at %s" % [r.id, Mat.IDS[w.get_cell(c.x, c.y, c.z)], w.form_at(c.x, c.y, c.z), c])
 				break
-	_check(wrong.is_empty(), "every ready blueprint is laid whole and built to its end: %s" % [wrong])
+		for e: Dictionary in laid.who.placed.things:
+			laid.who.placed.swing(laid.who, e)
+		wrong.append_array(_unclimbed(w, steps).map(func(f: String) -> String: return "%s: no way up its %s" % [r.id, f]))
+	_check(wrong.is_empty(), "every ready blueprint is laid whole and built to its end, its stairs walked up with the furniture in: %s" % [wrong])
 
 
 ## The top level of the natural ground of _soil.

@@ -501,9 +501,14 @@ PART_OF = {'materials:cut_stone': 'stone', 'materials:wattle': 'wattle', 'materi
 FORM_OF = {1: 'ramp', 2: 'upper', 3: 'stairs', 16: 'notch', 17: 'hip'}
 # The lights: built with it as ghost lights, standing or hung as they hang in the demo world.
 LIGHTS = ('tools:lantern', 'tools:oil_lamp', 'tools:tallow_candle', 'tools:torch')
-# What a blueprint builds with its walls (doors, windows, stairs, the hearth); the rest is furniture (extras).
-BUILT_IN = ('tools:door', 'tools:window', 'tools:stairs', 'tools:fireplace', 'tools:brick_stove', 'tools:forge',
+# What a blueprint builds with its walls (doors, windows, the hearth); the rest is furniture (extras).
+BUILT_IN = ('tools:door', 'tools:window', 'tools:fireplace', 'tools:brick_stove', 'tools:forge',
             'tools:hatch', 'tools:ladder', 'tools:bell', 'tools:gate')
+# The stairs of the demo world are the old thing no one makes since steps are a cell's form (2026-11-06): a blueprint
+# lays each as a block of steps rising the same way, a part of its own, so a swap of the walls leaves it alone. Of log
+# walls: made by hand with an axe, and darker than the plank floors they stand on, so each step shows.
+OLD_STAIRS = 'tools:stairs'
+STEPS = 'materials:log_wall'
 # What only lies about in the demo world: no one can set it down (an item with no `prop`), so no blueprint has it.
 LOOSE = ('tools:drum', 'tools:gusli')
 def joined(cells):
@@ -524,7 +529,8 @@ def joined(cells):
 def from_demo(id, kind, level, name, turns, keep=None, things_keep=None, z_from=None, drop=None):
     """Blueprint `id` from demo building `name`: its blocks (joined, but those `drop`(x, y, z, block) names) with their
     forms (a part per material), the cells inside
-    it under its top marked empty, its doors and windows, its furniture; turned `turns` quarters so its door faces south."""
+    it under its top marked empty, its stairs as blocks of steps, its doors and windows, its furniture; turned `turns`
+    quarters so its door faces south."""
     d = DEMO[name]
     cells = joined([c for c in d['cells'] if (keep is None or c[3] in keep) and (z_from is None or c[2] >= z_from)
                     and (drop is None or not drop(*c[:4]))])
@@ -560,6 +566,9 @@ def from_demo(id, kind, level, name, turns, keep=None, things_keep=None, z_from=
             # one standing in the ground's top level (the road before the gate) stands on it
             hang = int(more.get('hang', 0))
             b.light(item, t[1], 1 if hang == 0 and t[2] == 0 else t[2], t[3], hang); continue
+        if item == OLD_STAIRS:
+            b.parts['steps'] = STEPS
+            b.set(t[1], t[2], t[3], 'steps stairs ' + LET[t[4]]); continue
         b.thing(item, t[1], t[2], t[3], t[4], extra=not item.startswith(BUILT_IN))
     for _ in range(turns): b.rotate(SIZES)
     return b
@@ -572,17 +581,16 @@ b.ring(0,4,1,3,0,5,'wall','.')
 b.box(0,4,4,4,0,5,'wall')
 b.roof(-1,5,-1,6,5,'hip',0,'earth')
 for y in (1,2): b.set(2,y,5,'.')
-b.set(2,1,6,'wall stairs s'); b.set(2,2,6,'.'); b.set(2,2,7,'wall stairs s'); b.set(2,3,7,'.')
+# The cell before the door is flat: a body on a step there has its head in the lintel. Its block has it dug out.
+b.set(2,0,6,'wall'); b.box(2,2,1,2,6,6,'.'); b.set(2,1,7,'wall stairs s'); b.set(2,2,7,'.'); b.set(2,2,8,'wall stairs s'); b.set(2,3,8,'.')
 b.thing('tools:door',2,1,5,0)
 b.thing('tools:wooden_bed',1,1,1,0,True); b.thing('tools:cupboard',3,1,1,0,True)
 B.append(from_demo('mud_hut', 'home', 3, 'white', 2)); B[-1].title = 'Мазанка'
-# (the demo world hangs a painting where the lamp is, and a mirror where the keep's stairs go up)
 B.append(from_demo('timber_house', 'home', 4, 'timber', 2)); B[-1].title = 'Фахверковый дом'
-B[-1].move('tools:oil_lamp', (2, 6, 4), (2, 6, 6))
 B.append(from_demo('brick_house', 'home', 6, 'brick_hip', 2)); B[-1].title = 'Кирпичный дом'
-B[-1].move('tools:oil_lamp', (2, 6, 4), (2, 6, 6))
 B.append(from_demo('inn', 'home', 7, 'inn', 1, things_keep=None)); B[-1].title = 'Трактир'
 B.append(from_demo('keep', 'home', 10, 'keep', 3)); B[-1].title = 'Донжон'
+# (the demo world hangs a mirror where the keep's stairs go up)
 B[-1].move('tools:mirror_silver', (1, 11, 7), (1, 11, 2))
 
 # Work
