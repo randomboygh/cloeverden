@@ -264,6 +264,10 @@ func _test_plants_parked() -> void:
 		"far from the screen a chunk shows its ground and its plants wait (parked %s, bare %s)" % [s.parked.keys(), s.bare.keys()])
 	_check(far.all(func(k: Vector2i) -> bool: return s.bare.has(k) and s.plants_wait.has(k) and not s.pending_chunks.has(k)),
 		"a parked chunk is bare and not pending")
+	# All near chunks are built before play on a PC, 3 × 3 of them made here: nobody sees the plants that wait.
+	var side: int = 2 * ChunkStreamer.NEAR_CHUNKS + 1
+	_check(s.near_left() == side * side - made.size(), "and play does not wait for its plants (%d of %d near chunks left, %d stand)" % [
+		s.near_left(), side * side, made.size()])
 	s.set_focus(Vector3.INF)
 	_check(_steps_until(_all_built, CHUNK_STEPS * 12) and s.parked.is_empty(),
 		"the screen near again, the parked chunks get their plants (parked %s)" % [s.parked.keys()])
