@@ -59,8 +59,8 @@ static var SHOTS := {
 		"does": [[84, "reach", [3, -1]], [93, "wear", "head", "tools:fiber_hat", "plants:dye_yellow"], [106, "gesture", "wave", 44]],
 		"hud_only": ["names"], "eye": {"at": [1, -1.5]}, "frames_every": 150}),
 	# The team called «Here!» (#1548): one points, the mark drops over a find, the others run to it.
-	"strangers-here": CLIP.merged({"time": 0.45, "season": 1, "weather": "clear", "search_from": [-3888, -1296], "place": "desert",
-		"grove_of": "plants:cactus", "gust": 1.5, "wind": 0.4, "tumbleweeds": 3,
+	"strangers-here": CLIP.merged({"time": 0.45, "season": 1, "weather": "clear", "search_from": [-4464, -1776], "place": "savanna",
+		"step": Vector3(0, 0, 3), "mow": [-9, -9, 10, 4],
 		"looks": {"build": "thin", "skin": 5, "hair": "mohawk", "hair_colour": 11, "eyes": 5, "on_face": "glasses"},
 		"wear": ["animals:poncho", "tools:linen_trousers", "tools:sandals", "tools:bracelet"], "wear_dyes": {"body": "plants:dye_teal"}, "run_up": 45,
 		"put": [["resources:treasure_box", [5.0, -5.0]]],
