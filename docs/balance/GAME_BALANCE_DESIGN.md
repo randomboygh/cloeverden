@@ -105,6 +105,27 @@ Each step is noticeably faster than the previous on everything it took, and brin
 tools are not wholly devalued: a stone axe at the tenth level (3.6 s an oak) is faster than a steel one with no
 skill only on soft kinds, a steel one with no skill (1.4 s) is faster than a stone one at any level.
 
+### The price of a step
+
+No number of the data says what a step costs the player: it comes of the recipes, the levels they open at and the
+pace of the work together. The report counts it (`tools/balance_steps.gd`): one player goes from bare hands to a set
+of tools of each metal, and from copper to a ready blueprint, by the content graph and the rules' own numbers. A
+thing is made by the recipe named as it, a raw thing is got by the work that gives it with the best tool had, a tool
+worn out is made again, chances are taken at their mean; the points, the pace, the care and the fade of a recipe
+repeated are a real `SkillSet`'s. The tables in TABLES:
+
+- «The price of a step»: gathering, crafting, the time at a fire, building, the raw things and the wear of the tools,
+  each three times: the recipes alone (as if all were open), with the levels when other recipes come between every
+  ten, and with the levels in a row. What the last two add is the work done only to open a level; «What the levels
+  ask for on the way» names it. Before a recipe gets a level, or a skill new points, look at what it does here: a
+  skill of short acts (a block laid, a bar smelted) is levelled by hundreds of them, however cheap the thing is.
+- «Building: blocks to a level»: the blocks, laid by the blueprint or by hand, that open each level of Building,
+  beside those of all the ready blueprints open before it.
+- «Ready blueprints: what a building takes»: each of them from raw things, with the stations standing and no skill.
+
+Not counted: walking, searching, carrying, eating, resting and the stations' fuel, so a step takes longer in play. A
+player who smelts for others, hunts or cooks on the way has some of the points already.
+
 ## 5. Specialisation
 
 Items of one step are not alike: a sword — reach 8, mows tall grass and knocks berries down; a knife — light,
@@ -134,7 +155,10 @@ hardest; a big animal (mass ≥ 20) — ≥ 3 blows with the best weapon; the fi
 work, the last 1–6 h, `speed` ≤ 1.5, `might` ≤ 1, a skill other than hunting does not change the blow; a steel
 axe tires, but not faster than 8 s, an oak at the tenth level costs ≤ 65 % of the strength of the zeroth; the
 best weapon kills a player in ≥ 4 blows, fists in ≥ 20; food as a single piece does not feed for a day, the
-best roast > 2× the raw; the rules do what the tables say (chopping, a pickaxe's blow time, a skill's blow).
+best roast > 2× the raw; the rules do what the tables say (chopping, a pickaxe's blow time, a skill's blow); the
+price of a step is counted as the rules count (an oak felled, an ore dug, twelve bars smelted in a row and a block
+built by the blueprint take a character in the world, and teach them, what they do on the road) and all the road to
+steel is got or made. The price itself has no limit: how much work a step is worth is the owner's to say.
 Each limit with its reason is in the file. The report `tools/balance_report.gd -- --check` fails if the tables
 are stale.
 
@@ -144,5 +168,6 @@ An animal's damage to a player (the kind's field `bite`: a boar 10, a bear 18, a
 attack are the creatures' AI, `docs/systems/wildlife.md`), there are no armours and shields (not in the game),
 the spawn and rarity of resources (the generator, bundles), recipes and their prices (the logic of chains is
 more important than levelling; the table «A tool's price against its term» shows that bronze gives 1500 blows
-for 2 ingots, steel 3600 for 2: each step pays off). Open questions — in
+for 2 ingots, steel 3600 for 2: each step pays off; what the chains and the levels add up to — «The price of a
+step»). Open questions — in
 [GAME_BALANCE_ROADMAP.md](GAME_BALANCE_ROADMAP.md).
