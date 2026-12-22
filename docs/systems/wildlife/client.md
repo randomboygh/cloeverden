@@ -39,4 +39,4 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   voice sounds, `CRY_TIME`) and sitting (`sit`: awake on its eggs first, asleep last).
 - `src/client/audio/voices.gd` — the voices (`calls`), the cry of fright (`alarm`) and the crow of a species with `call`
   frames ([audio.md](../audio.md)); what one sees of a kept animal: [yard.md](yard.md);
-  `src/client/world/tracks.gd` — tracks.
+  `src/client/world/tracks.gd` — the prints; the trails a hunter reads: [trails.md](trails.md).

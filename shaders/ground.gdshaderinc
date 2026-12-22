@@ -112,8 +112,8 @@ const float PRINT_WASH = 160.0;
 const float PRINT_WASH_STEP = 10.0;
 const float PRINT_WASH_BITE = 0.6;
 const float PRINT_WASH_TIME = 0.3;
-// A print of a trail a hunter reads (Trails): its b is PRINT_KEPT (PROTOTYPE: +1 the light look) and it has
-// no clock: g is how dark it is (1 a fresh one's, 0 none).
+// A print of a trail a hunter reads (Trails, Tracks.KEPT): its b is PRINT_KEPT and it keeps no clock: its g is how dark
+// it is (0..1), the paler the farther back from the beast.
 const float PRINT_KEPT = 97.0;
 global uniform sampler2D print_map : filter_nearest;
 global uniform float print_now;
@@ -199,16 +199,9 @@ vec3 print_tint(vec4 v, vec4 at) {
 	if (kind == 0 || (v.b > 0.0 && v.b * 255.0 < 96.0)) {
 		return vec3(1.0);
 	}
-	float kept = v.b * 255.0 - PRINT_KEPT;
-	if (kept > -0.5 && kept < 1.5) {
-		const vec3 KEPT_TINT[2] = vec3[](vec3(0.38, 0.33, 0.27), vec3(0.42, 0.5, 0.74));
-		if (abs(at.z) > 0.6) {
-			return vec3(1.0);
-		}
-		if (kept > 0.5) {
-			return mix(vec3(1.0), kind <= 2 ? vec3(1.0, 0.78, 0.36) : vec3(2.7, 2.2, 1.1), v.g);
-		}
-		return mix(vec3(1.0), KEPT_TINT[kind <= 2 ? 1 : 0], v.g);
+	if (abs(v.b * 255.0 - PRINT_KEPT) < 0.5) {
+		vec3 dark = kind <= 2 ? vec3(0.42, 0.5, 0.74) : vec3(0.38, 0.33, 0.27);
+		return abs(at.z) > 0.6 ? vec3(1.0) : mix(vec3(1.0), dark, v.g);
 	}
 	bool short_print = abs(v.b * 255.0 - PRINT_SHORT) < 1.0;
 	bool washed = kind >= 5 && kind <= 6 && v.b * 255.0 > PRINT_WASH - 0.5;

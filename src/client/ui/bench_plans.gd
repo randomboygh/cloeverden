@@ -126,6 +126,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: aberration and soft glow", {"values": {"chroma": true, "soft_glow": 2}}],
 	# A yard of hens (BenchFlock): the animals drawn, their marks, the yard's rules.
 	["novelties, day: a yard of 24 hens", {"flock": 24}],
+	# The trails a hunter reads (BenchTrails): beasts walking past, the prints and the trodden grass behind each.
+	["novelties, day: trails of 12 beasts", {"trails": 12}],
 	# The contour round the things (VoxelContour): their meshes made without its strips.
 	["novelties, day: things without their contour", {"values": {"contour": false}}],
 	# A gem card alive over the whole screen (CardViewer): its shader walks a ray through the relief at every pixel.

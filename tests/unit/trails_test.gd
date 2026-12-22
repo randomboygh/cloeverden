@@ -1,10 +1,17 @@
 extends "res://tests/unit/test_case.gd"
 ## The trails of the wild beasts (BeastWay, BeastWays; SkillSet.trail_reach): the way one came by is kept without the
 ## loops, its past made up a few points at a time over ground it could walk, a flock's mates beside their first one, and
-## a copy told only what changed stays the same.
+## a copy told only what changed stays the same; on the client (Trails) the prints lie in the maps of the footprints and
+## of the trodden grass as long as the trail shows, whoever steps there, and fade as others once they are no part of it.
 
 const BeastWay := preload("res://src/shared/game/beast_way.gd")
 const BeastWays := preload("res://src/shared/game/beast_ways.gd")
+const RemoteWildlife := preload("res://src/client/net/remote_wildlife.gd")
+const Tracks := preload("res://src/client/world/tracks.gd")
+const Trails := preload("res://src/client/world/trails.gd")
+const Trample := preload("res://src/client/world/trample.gd")
+const ContentSchema := preload("res://src/shared/content/content_schema.gd")
+const BenchTrails := preload("res://src/client/ui/bench_trails.gd")
 const CELL := WorldData.CELL
 
 
@@ -14,6 +21,11 @@ func run() -> void:
 	_test_past()
 	_test_ways()
 	_test_flock()
+	_test_shapes()
+	_test_drawn()
+	_test_walks()
+	_test_gone()
+	_test_bench()
 
 
 ## A point every STRIDE, no more than MOST, their numbers kept; where it comes back near its way the loop is cut out.
@@ -75,6 +87,13 @@ func _test_copy() -> void:
 	_check(some.points == way.points.slice(-5) and some.end() == way.end(), "one told the last five points knows those")
 	some.take(way.end() + 40, PackedVector3Array([Vector3.ONE]))
 	_check(some.points.size() == 1 and some.end() == way.end() + 41, "and drops them when what lies between was not told")
+	some = BeastWay.new()
+	some.take(way.end() - 5, way.points.slice(-5))
+	_check(some.take(way.end() - 9, way.points.slice(-9)) == way.end() and some.points == way.points.slice(-9),
+		"told more of the same way, nothing it knew is another")
+	var turned := way.points.slice(-9)
+	turned[7] += Vector3.UP
+	_check(some.take(way.end() - 9, turned) == way.end() - 2, "but from where it is another on")
 
 
 ## A past made up leads to where the beast stands, in steps it could take, round what it could not, from about the side asked.
@@ -179,6 +198,203 @@ func _test_flock() -> void:
 		for i in way.points.size() - 10:
 			far = maxf(far, way.points[i].distance_to(first.points[i]))
 	_check(far > 0.1 and far < 1.5, "their ways go beside its way (%.2f units off at most)" % far)
+
+
+## Every `track` a species may name has its prints, and only beasts that walk leave one.
+func _test_shapes() -> void:
+	var tracks: Array = ContentSchema.SCHEMAS.creatures.track.values.filter(func(v: String) -> bool: return v != "")
+	_check(Trails.SHAPES.keys().size() == tracks.size() and Trails.SHAPES.keys().all(func(k: String) -> bool: return k in tracks),
+		"the tracks of the data are those drawn: %s, %s" % [tracks, Trails.SHAPES.keys()])
+	var out := []
+	for id: String in AiRules.SPECIES:
+		var spec: Dictionary = AiRules.SPECIES[id]
+		if spec.track != "" and (spec.flies or spec.swims):
+			out.append(id)
+	_check(out.is_empty() and AiRules.SPECIES["animals:deer"].track == "hoof", "what flies or swims leaves none: %s" % [out])
+	var shades := Trails.shades(40)
+	_check(shades.size() == 40 and shades[0] == Trails.SHADES and shades[-1] > 0 and shades[-1] < 3 and shades[20] < shades[0]
+		and shades[20] > shades[39], "the farther back the paler: %s" % [shades])
+
+
+## A trail over grass, a deer's, 30 points straight east to x 20, told to the drawing; the player stands by the deer and
+## reads 24 of them, 22 are near enough to be laid.
+class Drawn:
+	var world: WorldData
+	var tracks
+	var trails
+	var wild := RemoteWildlife.new()
+	var deer
+
+	func _init() -> void:
+		world = WorldData.new(8, Vector2i(256, 128))
+		for z in 128:
+			for x in 256:
+				world.set_cell(x, 0, z, Mat.GRASS)
+		tracks = Tracks.new()
+		tracks.world = world
+		tracks.focus = Vector3(20.0, CELL, 20.0)
+		tracks._ready()
+		trails = tracks.trails
+		trails.reach = 24.0 * BeastWay.STRIDE
+		trails.sight = 12.0
+		wild.take_born([4, "animals:deer", 0, Vector3(20.0, CELL, 20.0)])
+		deer = wild.by_id(4)
+		trails.watch(wild)
+		var way := PackedVector3Array()
+		for i in 30:
+			way.append(Vector3(20.0 - (29 - i) * BeastWay.STRIDE, CELL, 20.0))
+		wild.take_trail([4, 100, way])
+
+	## Frames of a sixtieth of a second.
+	func frames(n: int) -> void:
+		for i in n:
+			tracks.elapsed += 1.0 / 60.0
+			tracks._follow()
+			tracks.trample.focus = tracks.focus
+			tracks.trample.step(1.0 / 60.0)
+			trails.step(1.0 / 60.0)
+
+	## How many texels of the prints' map are of trails; with `x`, the g of the darkest within 0.4 of it on the trail.
+	func kept(x := INF) -> int:
+		var n := 0
+		for tz in range(floori(19.0 * 16), floori(21.0 * 16)):
+			for tx in (range(-24 * 16, 24 * 16) if x == INF else range(floori((x - 0.4) * 16), floori((x + 0.4) * 16))):
+				var c: Color = tracks.image.get_pixel(posmod(tx + (floori(tracks.focus.x * 16) if x == INF else 0), Tracks.MAP), posmod(tz, Tracks.MAP))
+				if roundi(c.b * 255.0) == Tracks.KEPT:
+					n = n + 1 if x == INF else maxi(n, roundi(c.g * 255.0))
+		return n
+
+	func lane(x: float) -> float:
+		var c: Color = tracks.trample.image.get_pixel(posmod(floori(x * Trample.TEXELS), Trample.MAP), posmod(floori(20.0 * Trample.TEXELS), Trample.MAP))
+		return c.r if Trample._in_lane(c) else 0.0
+
+
+func _test_drawn() -> void:
+	var d := Drawn.new()
+	d.frames(1)
+	var first := d.kept()
+	d.frames(5)
+	var early := d.kept(20.0)
+	d.frames(120)
+	var all := d.kept()
+	_check(first > 0 and first < all / 2 and early > 0 and early < 100 and all == 22 * 12,
+		"a trail told comes up in a while: %d texels of %d in the first frame, %d dark by the deer" % [first, all, early])
+	_check(d.trails.shows(4) and d.kept(20.0) == 255 and d.kept(12.0) < 255 and d.kept(6.4) < d.kept(12.0) and d.kept(6.4) > 100,
+		"darkest by the deer, paler back: %d, %d, %d" % [d.kept(20.0), d.kept(12.0), d.kept(6.4)])
+	_check(d.lane(20.0) == 1.0 and d.lane(5.6) > 0.0 and d.lane(5.6) < 1.0, "the grass lies along it: %.2f, %.2f" % [d.lane(20.0), d.lane(5.6)])
+	_check(d.trails._due.is_empty(), "then there is nothing to do")
+	# Whoever walks over it leaves it as it is.
+	for i in 8:
+		d.tracks.leave(Vector3(14.0 + i * 0.5, CELL, 20.0), Vector2(1, 0), i % 2 == 0, true, 1.0)
+	d.frames(5)
+	_check(d.kept() == all and d.lane(16.0) > 0.0, "boots do not wipe it out (%d)" % d.kept())
+	d.tracks.elapsed += 60.0
+	d.tracks._expire()
+	d.tracks.trample.elapsed += 20.0
+	d.tracks.trample._expire()
+	_check(d.kept() == all and d.lane(16.0) > 0.0 and d.tracks._living.is_empty(), "nor do they when they fade (%d)" % d.kept())
+	# Less of the skill (it fades): the far end goes; none, all of it.
+	d.trails.reach = 12.0 * BeastWay.STRIDE
+	d.frames(60)
+	_check(d.kept() < all and d.kept() > 0 and d.kept(8.0) == 0 and d.kept(20.0) == 255 and d.lane(8.0) == 0.0, "a lower skill shows less of it")
+	d.trails.reach = 0.0
+	d.frames(60)
+	_check(d.kept() == 0 and not d.trails.shows(4) and d.lane(20.0) == 0.0, "none of it shows nothing")
+	d.tracks.free()
+
+
+## The beast walks on, cuts a loop; the player walks away and back.
+func _test_walks() -> void:
+	var d := Drawn.new()
+	d.frames(150)
+	var all := d.kept()
+	var at := Vector3(20.0, CELL, 20.0)
+	d.tracks.leave(at, Vector2(1, 0), true, false, 1.0, d.trails.shows(4))
+	_check(d.tracks._living.is_empty() and not d.tracks.trample._living.is_empty(), "a step of a beast whose trail shows is the trail's, the grass bends")
+	var before := d.kept(9.6)
+	for i in 3:
+		d.wild.take_trail([4, 130 + i, PackedVector3Array([Vector3(20.8 + i * 0.8, CELL, 20.0)])])
+	d.frames(20)
+	_check(d.kept(22.4) == 255 and d.kept(9.6) < before, "its next prints lie by it, darkest, the ones behind go paler")
+	# A loop: back beside the point numbered 119.
+	d.wild.take_trail([4, 120, PackedVector3Array([Vector3(12.0, CELL, 21.0)])])
+	d.frames(20)
+	_check(d.kept(17.0) == 0 and d.kept(11.2) > 200 and d.deer.way.end() == 121, "what a loop cut out is no trail any more")
+	_check(not d.tracks._living.is_empty() and d.lane(17.0) == 0.0, "but prints that fade, and grass that stands up")
+	d.tracks.elapsed += 60.0
+	d.tracks._expire()
+	_check(d.tracks._living.is_empty(), "and are gone")
+	# The player goes far off and comes back.
+	var had := d.kept()
+	d.tracks.focus.x = 70.0
+	d.frames(60)
+	_check(d.trails._trails[4].laid.is_empty(), "far from it nothing of it is laid")
+	d.tracks.focus.x = 20.0
+	d.frames(60)
+	_check(d.kept() == had and all > had, "back by it, it is as it was (%d, %d)" % [d.kept(), had])
+	var most := 0
+	for i in 40:
+		d.tracks.focus.x -= 0.4
+		var laid: int = d.trails._trails[4].laid.size()
+		d.frames(1)
+		most = maxi(most, d.trails._trails[4].laid.size() - laid)
+	_check(most <= Trails.WORK, "at most so many prints are laid a frame: %d" % most)
+	d.tracks.free()
+
+
+## The trail of a beast killed, tamed or gone fades as other prints do; nothing is left of it in the maps.
+func _test_gone() -> void:
+	for how: String in ["gone", "tame"]:
+		var d := Drawn.new()
+		d.frames(150)
+		var all := d.kept()
+		if how == "gone":
+			d.wild.take_gone([4])
+		else:
+			d.wild.take_tame([4, 1, "Host", false, [7, -1, "", false, -1, -1, -1]])
+		_check(not d.trails.shows(4), "the trail of one %s is not read any more" % how)
+		d.frames(60)
+		var prints := 0
+		for one: Array in d.tracks._living:
+			prints += one[2].size()
+		_check(d.kept() == 0 and prints == all, "its prints are as any (%s): %d of %d" % [how, prints, all])
+		d.tracks.elapsed += 60.0
+		d.tracks._expire()
+		d.tracks.trample.elapsed += 11.0
+		d.tracks.trample._expire()
+		var left := 0
+		for z in range(0, Tracks.MAP):
+			for x in range(0, Tracks.MAP):
+				left += int(d.tracks.image.get_pixel(x, z).r > 0.0)
+		for z in Trample.MAP:
+			for x in Trample.MAP:
+				left += int(d.tracks.trample.image.get_pixel(x, z).a > 0.0)
+		_check(left == 0, "and are gone in their time, all of them (%d left)" % left)
+		d.tracks.free()
+
+
+## The benchmark's beasts (BenchTrails) walk past with their trails whatever the player's skill, and leave nothing behind.
+func _test_bench() -> void:
+	var d := Drawn.new()
+	d.trails.reach = 0.0
+	d.frames(60)
+	_check(d.kept() == 0, "no trail for one without the skill")
+	var game := {"world": d.world, "tracks": d.tracks, "player": {"position": Vector3(60.0, CELL, 32.0)}}
+	d.tracks.focus = game.player.position
+	var bench = BenchTrails.make(game, 12)
+	d.frames(300)
+	_check(d.trails._trails.size() == 13 and d.trails.shows(-12), "the benchmark's twelve have their trails")
+	var by: Dictionary = d.trails._trails[-1].laid
+	var end: int = d.trails._trails[-1].way.end()
+	_check(by.size() > 15 and by.has(end - 1), "laid by the player (%d prints)" % by.size())
+	bench._since -= 5 * BenchTrails.STEP_MS
+	bench.step()
+	d.frames(60)
+	_check(d.trails._trails[-1].way.end() >= end + 5 and by.has(end + 4), "they walk on, their prints behind them")
+	bench.drop()
+	d.frames(60)
+	_check(d.trails._trails.size() == 1 and not d.trails.shows(4), "and are gone after the case")
+	d.tracks.free()
 
 
 ## The animals of a world with a floor of stone 128 cells square, one of the people at its west side.

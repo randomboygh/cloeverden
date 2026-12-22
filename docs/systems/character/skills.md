@@ -159,7 +159,9 @@ a pickaxe) now and then shows a star of the ore's own colour on the face of ston
 1 cell behind at level 3 up to `sense_reach` (3) at the last, with half of `sense_chance` (0.6) at level 3 and all of
 it at the last (`SkillSet.ore_sense`). Only the digger's client draws it, from its own copy of the cells: `Controls._did`
 → `Props.ore_struck` → `OreSense.struck` (`src/client/game/ore_sense.gd`, owned by Props; ore that shows never glints, faces the camera sees
-win; at most (2 × (reach + 1) + 1)³ cells a strike), nothing goes over the network. Fishing's `speed` (0.5) multiplies the rod's lure (`ActionsWater`), swimming's `effort` (0.4) cuts
+win; at most (2 × (reach + 1) + 1)³ cells a strike), nothing goes over the network. Hunting reads the trails of wild beasts:
+from `trail_from` (1) their prints and the grass trodden on their way show `trail_first` (30) cells back, evenly up to
+`trail_reach` (150) at the last level (`SkillSet.trail_cells`; [wildlife/trails.md](../wildlife/trails.md)). Fishing's `speed` (0.5) multiplies the rod's lure (`ActionsWater`), swimming's `effort` (0.4) cuts
 the stamina swimming costs (`Vitals.swim_effort`), and a shot scatters within a wedge (`ActionsFight.spread`: half
 angle `SPREAD_LOOSE` 0.42 rad for a weapon barely drawn down to `SPREAD_DRAWN` 0.1 drawn to the full, `TIRED_SPREAD` wider
 with no stamina, `WALK_SPREAD` 0.2 rad wider at the whole walking pace, × (1 − `aim` × the share) of hunting, 0.8); the client draws that wedge while the weapon is drawn

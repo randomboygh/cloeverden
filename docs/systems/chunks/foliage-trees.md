@@ -358,7 +358,8 @@ draws them the old way to time it on the device. A torch, a lantern or a fire
   `Trample.LIFE` seconds. On the water (swimming or in a vessel) `MainFrame._part_water` stamps the same map with
   `Trample.part` every `PART_STEP` moved, a lane pushed straight aside: the water lilies drift apart before the player
   (up to `PART_TEXELS` in `grass.gdshader`), gliding out over `PART_IN` and back by `LIFE`, easing at both ends (`Trample.parted`); a pad passed again goes on from where it is (its stamp set back, the clock counts `TICKS` a second). A floating lantern reads the same map at its place (`Trample.parted_at`, the CPU twin of `trodden(p, true)`) and glides aside with its flame as far as a lily (`GardenDecor.FLOAT_PART`). Both maps go to the renderer the frame a new print or trodden patch is laid (at most every
-  `Tracks.SOON` seconds), so a print never lags the foot; clearing old ones waits for `FLUSH`; `roof_map.gd` — the roof map for shaders (wrapped through `RoofMap.WRAP`; g is `CROWN` under a crown plus `NO_PUDDLE` on a top that drains or slopes and `SLOPED` on a sloping top, `top_bits`) and beside it the map of
+  `Tracks.SOON` seconds), so a print never lags the foot; clearing old ones waits for `FLUSH`; the trails a hunter reads lie
+  in both maps too, on no clock ([wildlife/trails.md](../wildlife/trails.md)); `roof_map.gd` — the roof map for shaders (wrapped through `RoofMap.WRAP`; g is `CROWN` under a crown plus `NO_PUDDLE` on a top that drains or slopes and `SLOPED` on a sloping top, `top_bits`) and beside it the map of
   the columns' biomes (`biome_map`: r the biome, g the column's `Chunk.frost`, the snow of the heights it lets lie) with the multipliers of the materials' colour by biomes (`biome_tints`,
   from the biomes' `tints`), and a coarse map of the land's height for the ground fog (`ground_low`: a texel per
   `RoofMap.LOW`² columns, the top three quarters of the way up their tops, so a pit or a trunk does not move it;
