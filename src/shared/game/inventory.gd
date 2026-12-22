@@ -546,6 +546,60 @@ func move_all_to(bags: Array, from := 0, keep := -1) -> int:
 	return n
 
 
+## Which of bags `bags` each thing lies in: item id -> those bags, in their order.
+static func homes(bags: Array) -> Dictionary:
+	var out := {}
+	for b in bags:
+		var seen := {}
+		for s in b.slots:
+			if s != null and not seen.has(s[0]):
+				seen[s[0]] = true
+				out.get_or_add(s[0], []).append(b)
+	return out
+
+
+## Whether slot `i` may go when the bag is spread over the chests near (spread_to): not a tool (the bag's kind
+## "tools", Items.category), a thing of `keep` (the player's favourites) or a bag or chest with things in it, which
+## goes into no chest.
+func spreads(i: int, keep: Array) -> bool:
+	var s = slots[i] if i >= 0 and i < slots.size() else null
+	return s != null and held(s) == null and not works.has(i) and Items.category(s[0]) != "tools" and not keep.has(s[0])
+
+
+## Whether spreading the bag over bags `bags` would find anything to put away (spread_to): one of its things lies in
+## one of them already.
+func can_spread(bags: Array, from := 0, keep := []) -> bool:
+	var there := homes(bags)
+	for i in range(clampi(from, 0, slots.size()), slots.size()):
+		if spreads(i, keep) and there.has(slots[i][0]):
+			return true
+	return false
+
+
+## Spreads the stacks of slots `from` on over bags `bags`, the ordinary chests near, nearest first (Requests
+## BAG_SPREAD, decision 236): each that may go (spreads) into the first of them where the same thing lies already, onto
+## its stacks and then into its free slots, and what finds no room there into the next that has it. What lies in none of
+## them stays. Returns [what went, item id -> how many; the ids of which some found no room].
+func spread_to(bags: Array, from := 0, keep := []) -> Array:
+	var went := {}
+	var left := []
+	# Nothing goes where it did not lie before, so this holds to the end.
+	var there := homes(bags)
+	for i in range(clampi(from, 0, slots.size()), slots.size()):
+		if not spreads(i, keep) or not there.has(slots[i][0]):
+			continue
+		var id: String = slots[i][0]
+		for b in there[id]:
+			var n := move_slot(i, b)
+			if n > 0:
+				went[id] = went.get(id, 0) + n
+			if slots[i] == null:
+				break
+		if slots[i] != null and not left.has(id):
+			left.append(id)
+	return [went, left]
+
+
 ## Ways to sort a bag (see sort), with their names for the window.
 const SORTS := {"kind": "[by_kind]", "weight": "[by_weight]"}
 ## How many favourite ids a sort takes (the player's «Избранное», a list kept on their device).

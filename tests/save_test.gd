@@ -1674,23 +1674,10 @@ func _craft_helpers(main: Node) -> void:
 ## it is off and its tip says so in words, a branch laid into the chest near turns it on, and it feeds the fire that branch.
 func _feed_from_chest(main: Node) -> void:
 	var hud = main.hud
-	var world: WorldData = main.world
 	var placed = main.session.placed
-	# The bag and the chests the tests before left near hold nothing meanwhile.
-	var kept := {}
-	for bag in [main.host.player.inventory] + placed.chests_near(main.host.player.position, 10.0):
-		kept[bag] = bag.to_dict()
-		bag.slots.fill(null)
-		bag.changed.emit()
-	if hud.bag.visible:
-		hud.toggle_bag()
-	# Bare level ground for a fire on one side of the player and a chest on the other.
-	var feet := Vector3i((main.player.position / main.CELL).floor())
-	for z in range(feet.z - 2, feet.z + 3):
-		for x in range(feet.x - 5, feet.x + 6):
-			world.remove_tree(x, z)
-			for y in range(feet.y - 1, feet.y + 4):
-				world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	var kept := _bags_emptied(main)
+	# A fire on one side of the player and a chest on the other.
+	var feet := _bare_ground(main)
 	var fire: Dictionary = placed.put(placed.CAMPFIRE, feet + Vector3i(3, 0, 0), {"fuel": 60.0})
 	var chest: Dictionary = placed.put("tools:chest", feet + Vector3i(-4, 0, 0))
 	await _frames(4)
@@ -1701,9 +1688,7 @@ func _feed_from_chest(main: Node) -> void:
 		and not feed.tooltip_text.contains("["), "with no fuel in the bag or the chest a fire is not fed, and the tip says why: %s" % feed.tooltip_text)
 	chest.items.add("resources:branch", 1)
 	# The tab looks at the chests near now and then (CraftPanel.STATIONS_EVERY).
-	var until := Time.get_ticks_msec() + 3000
-	while feed.disabled and Time.get_ticks_msec() < until:
-		await process_frame
+	await _until(func() -> bool: return not feed.disabled)
 	_check(not feed.disabled, "a branch in the chest near is fuel for it")
 	feed.pressed.emit()
 	await _frames(4)
@@ -1715,6 +1700,107 @@ func _feed_from_chest(main: Node) -> void:
 	for bag in kept:
 		bag.from_dict(kept[bag])
 	await _frames(3)
+
+
+## The player's bag and the chests the tests before left near emptied, the bag window closed: bag -> what it held, for
+## from_dict once the test is done.
+func _bags_emptied(main: Node) -> Dictionary:
+	var kept := {}
+	for bag in [main.host.player.inventory] + main.session.placed.chests_near(main.host.player.position, 10.0):
+		kept[bag] = bag.to_dict()
+		bag.slots.fill(null)
+		bag.changed.emit()
+	if main.hud.bag.visible:
+		main.hud.toggle_bag()
+	return kept
+
+
+## The ground round the player made bare and level, 5 cells to the east and the west; the cell of their feet.
+func _bare_ground(main: Node) -> Vector3i:
+	var world: WorldData = main.world
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	for z in range(feet.z - 2, feet.z + 3):
+		for x in range(feet.x - 5, feet.x + 6):
+			world.remove_tree(x, z)
+			for y in range(feet.y - 1, feet.y + 4):
+				world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	return feet
+
+
+## «Разложить по сундукам» (decision 236) shows in the bag window by an ordinary chest only, off while nothing in the
+## bag has its like there, its tip saying why; pressed, what has its like goes into the chest and a message names it, and
+## the first row while locked, the tools and the favourites stay.
+func _spread_bag(main: Node) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var placed = main.session.placed
+	var inv = main.host.player.inventory
+	var kept := _bags_emptied(main)
+	for e: Dictionary in placed.stores_near(main.host.player.position, 10.0):
+		placed.take_away(e)
+	var feet := _bare_ground(main)
+	var branch := "resources:branch"
+	var axe := "tools:stone_axe"
+	var row: int = inv.HOTBAR
+	inv.slots[0] = [branch, 3]
+	inv.slots[row] = [branch, 2]
+	inv.slots[row + 1] = ["resources:stone", 4]
+	inv.slots[row + 2] = [axe, 1]
+	inv.changed.emit()
+	hud.toggle_bag()
+	bag.show_tab("bag")
+	var box: Dictionary = placed.put("tools:travel_box", feet + Vector3i(3, 0, 0))
+	box.items.add(branch, 1)
+	var b: Button = bag._spread
+	await _until(func() -> bool: return bag.chests.size() == 1 and bag.chests[0].items.count(branch) == 1)
+	_check(bag.chests.size() == 1 and not b.visible, "by a store of another kind the bag window has no button to spread the bag")
+	var chest: Dictionary = placed.put("tools:chest", feet + Vector3i(-4, 0, 0))
+	await _until(func() -> bool: return b.visible)
+	_check(b.is_visible_in_tree() and b.disabled and b.tooltip_text == "[spread_none_alike_near]",
+		"by an empty chest it is off, and its tip says why: %s" % b.tooltip_text)
+	chest.items.add(axe, 1)
+	chest.items.add(branch, 1)
+	await _until(func() -> bool: return not b.disabled)
+	_check(not b.disabled and b.tooltip_text == "[spread_over_the_chests]", "a branch in the chest turns it on")
+	main.settings.set_favourite(branch, true)
+	bag.refresh()
+	_check(b.disabled, "a favourite does not go")
+	main.settings.set_favourite(branch, false)
+	bag.refresh()
+	_check(await _tap(b), "it hears a tap")
+	await _until(func() -> bool: return b.disabled)
+	var words := Lang.f("[put_away]", [Items.title(branch), 2])
+	_check(chest.items.count(branch) == 3 and inv.slots[0] == [branch, 3] and inv.slots[row] == null and inv.count("resources:stone") == 4
+		and inv.count(axe) == 1 and box.items.count(branch) == 1 and b.disabled,
+		"the branches past the first row go to the chest's, the rest stays: %s" % [inv.slots])
+	_check(hud.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return Lang.t(l.text) == words),
+		"a message names what went: %s" % words)
+	bag._lock_button.pressed.emit()
+	_check(not b.disabled and b.tooltip_text == "[spread_over_the_chests_row_too]", "with the lock off the first row goes too")
+	bag._lock_button.pressed.emit()
+	# What is shown changes and comes back to the same height within one frame: the window stays round it.
+	bag._info.text = "1\n2\n3\n4"
+	await _frames(3)
+	var tall: float = bag.size.y
+	bag._info.text = "1"
+	bag._place()
+	bag._info.text = "1\n2\n3\n4"
+	await _frames(3)
+	_check(bag.size.y == tall and bag.size.y == bag.get_combined_minimum_size().y,
+		"the window stays as tall as what it shows: %.0f of %.0f" % [bag.size.y, bag.get_combined_minimum_size().y])
+	hud.toggle_bag()
+	placed.take_away(box)
+	placed.take_away(chest)
+	for held in kept:
+		held.from_dict(kept[held])
+	await _frames(3)
+
+
+## Waits until `done` says so, 3 seconds at most: what the server changed reaches the window some frames later.
+func _until(done: Callable) -> void:
+	var end := Time.get_ticks_msec() + 3000
+	while not done.call() and Time.get_ticks_msec() < end:
+		await process_frame
 
 
 ## The bag's cells shown again leave those that show the same as they are and follow every change of the others
@@ -2796,6 +2882,7 @@ func _run_clear_data() -> void:
 	await _body_by_button(main)
 	await _press_on_field(main)
 	await _feed_from_chest(main)
+	await _spread_bag(main)
 	_playtest_keys(main)
 	main.queue_free()
 	await process_frame

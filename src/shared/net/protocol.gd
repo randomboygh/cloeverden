@@ -29,7 +29,8 @@ extends RefCounted
 ## 12: a weapon drawn before the shot (DRAW, SHOOT; flag DRAWING in PEOPLE).
 ## 13: a crack's step and the build days of a chunk's cells in CRACKS.
 ## 14: duels by consent (DUEL_ASK, DUEL_ANSWER, DUEL_YIELD, DUEL, DUEL_OVER).
-const VERSION := 14
+## 15: the bag spread over the chests near (BAG_SPREAD).
+const VERSION := 15
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -316,6 +317,10 @@ const BAG_PUT := "bag_put"
 const BAG_MOVE := "bag_move"
 ## Moves every stack from a slot on into another bag or chest: [from, to, first] (Inventory.move_all).
 const BAG_ALL := "bag_all"
+## Spreads the player's bag from a slot on over the ordinary chests near where the same things lie already, but the
+## tools and the ids given: [first, favourites] (Inventory.spread_to; at most Inventory.FAVOURITES_MAX ids taken); what
+## went (item id -> how many) and the ids of which some found no room there.
+const BAG_SPREAD := "bag_spread"
 ## Sorts a bag or a chest from a slot on: [where, by, first, favourites?] (Inventory.sort; favourites: the item
 ## ids whose stacks go first, at most Inventory.FAVOURITES_MAX taken).
 const SORT := "sort"

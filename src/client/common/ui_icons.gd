@@ -1171,6 +1171,21 @@ const ICONS := {
 		"w........w",
 		"wwwwwwwwww",
 	],
+	# The bag spread over the chests near, each thing into the chest that has it already: two arrows,
+	# each of its colour, into two chests with a lock of that colour.
+	"spread": [
+		"..aa......bb..",
+		"..aa......bb..",
+		"aaaaaa..bbbbbb",
+		".aaaa....bbbb.",
+		"..aa......bb..",
+		"..............",
+		"wwwwww..wwwwww",
+		"w.aa.w..w.bb.w",
+		"wwwwww..wwwwww",
+		"w....w..w....w",
+		"wwwwww..wwwwww",
+	],
 	# The hotbar row kept out of «всё в сундук»: a padlock.
 	"lock": [
 		"..wwww..",

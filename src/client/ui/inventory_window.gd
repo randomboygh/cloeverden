@@ -54,6 +54,7 @@ const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const SlotDrag := preload("res://src/client/ui/slot_drag.gd")
@@ -180,6 +181,8 @@ var _lock := true
 var _lock_button: Button
 ## «забрать всё из сундука», shown when the chest holds something.
 var _all_out: Button
+## «Разложить по сундукам», joined to the sorting; shown with an ordinary chest near (_show_spread).
+var _spread: Button
 var _info: Label
 var _facts: FactChips
 ## «Взять» into the hand in use, «Съесть» for food, «Поставить» for what is set down,
@@ -281,10 +284,12 @@ func _ready() -> void:
 	# Containers learn their least size late (and a wrapping label its height only once
 	# laid out at its width): size the window again once that settles, or it would keep
 	# the height of what it showed before.
-	minimum_size_changed.connect(func() -> void:
-		if not _place_queued:
-			_place_queued = true
-			_place.call_deferred())
+	minimum_size_changed.connect(_place_later)
+	# That signal does not come when what is shown now ends as tall as what was shown before, though the window was
+	# sized between the two: its children are laid out again all the same.
+	sort_children.connect(func() -> void:
+		if not size.is_equal_approx(get_combined_minimum_size()):
+			_place_later())
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	add_child(box)
@@ -462,7 +467,7 @@ func _build_name_row(info: VBoxContainer) -> void:
 	_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_info.custom_minimum_size.x = 120
 	name_row.add_child(_info)
-	# At the top right: sorting by hand, and by kind | by weight joined.
+	# At the top right: sorting by hand, and by kind | by weight | over the chests near joined.
 	var sorts := HBoxContainer.new()
 	sorts.add_theme_constant_override("separation", 4)
 	sorts.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -484,8 +489,11 @@ func _build_name_row(info: VBoxContainer) -> void:
 	for k in Inventory.SORTS:
 		var icon: Texture2D = ItemIcons.picture("weight") if k == "weight" else UiStyle.icon("sort_" + k)
 		by.append([icon, Lang.f("[sort_except_the_first_row]", [Inventory.SORTS[k]]), sort.bind(k)])
+	# The third shows only with an ordinary chest near (_show_spread).
+	by.append([UiStyle.icon("spread"), "", spread_out])
 	var sort_by := TabRow.split(by)
 	sorts.add_child(sort_by)
+	_spread = sort_by.get_child(-1)
 	# As tall as the stack's picture by the name, so the row keeps its height.
 	for b in [_lock_button, _manual_button] + sort_by.get_children():
 		b.custom_minimum_size = Vector2(30, 24)
@@ -1058,6 +1066,13 @@ static func _side_width(side: int) -> int:
 	return maxi(CRAFT_SIDE, Kit.WIDTH_DOUBLE - 6 - _width(side))
 
 
+## Sizes the window (_place) once the changes of this frame have settled.
+func _place_later() -> void:
+	if not _place_queued:
+		_place_queued = true
+		_place.call_deferred()
+
+
 ## Sizes the window round what it shows, shortens the craft tab's cells or the bag's
 ## (they scroll then) when the window is taller than the room above the hotbar, and
 ## centres it there.
@@ -1309,6 +1324,11 @@ func _move_chosen() -> void:
 		refresh())
 
 
+## The first slot sorting, «всё в сундук» and «Разложить по сундукам» take: past the hotbar row while the lock is on.
+func _first() -> int:
+	return Inventory.HOTBAR if _lock else 0
+
+
 ## «Всё в сундук»: the bag into the chest shown, past the hotbar row while the lock is on.
 func put_all_in_chest() -> void:
 	var chest = chest_entry.get("items")
@@ -1316,12 +1336,62 @@ func put_all_in_chest() -> void:
 	if chest == null:
 		return
 	let_go()
-	var first := Inventory.HOTBAR if _lock else 0
+	var first := _first()
 	var had: bool = inv.slots.slice(first).any(func(s) -> bool: return s != null)
 	game.net.request(Protocol.BAG_ALL, [null, chest_entry.cell, first]).then(func(v: Variant) -> void:
 		if v is int and v == 0 and had:
 			game.character.nag("chest", "[the_chest_is_full]")
 		refresh())
+
+
+## What the ordinary chests shown hold (Items.is_chest, as the server takes them: Requests BAG_SPREAD), but one lying
+## in the bag and those another's land keeps from the player.
+func _plain_chests() -> Array:
+	var land = game.land
+	return chests.filter(func(e: Dictionary) -> bool:
+		return not e.has("packed") and Items.is_chest(e.item) and (land == null \
+			or land.copy.allowed(land.copy.claim_at(e.cell), land.me(), "chests"))).map(func(e: Dictionary) -> Variant: return e.items)
+
+
+## The button «Разложить по сундукам»: shown with an ordinary chest near, off while nothing that may go
+## (Inventory.spreads) lies in one of them already, its tip saying so.
+func _show_spread(inv) -> void:
+	var near := _plain_chests()
+	_spread.visible = not near.is_empty()
+	if not _spread.visible:
+		return
+	_spread.disabled = not inv.can_spread(near, _first(), game.settings.favourite_list())
+	_spread.tooltip_text = "[spread_none_alike_near]" if _spread.disabled \
+		else "[spread_over_the_chests]" if _lock else "[spread_over_the_chests_row_too]"
+	NewsMarks.paint(_spread, "bag/spread")
+
+
+## «Разложить по сундукам» (decision 236): each stack into the nearest ordinary chest near where the same thing lies
+## already (Inventory.spread_to), past the hotbar row while the lock is on; the tools and the favourites stay, and so
+## does what lies in none. A message tells what went, another what found no room.
+func spread_out() -> void:
+	let_go()
+	NewsMarks.see("bag/spread")
+	game.net.request(Protocol.BAG_SPREAD, [_first(), game.settings.favourite_list()]).then(func(v: Variant) -> void:
+		if v is Array and v.size() == 2:
+			_tell(["[put_away]", "[put_away_two]", "[put_away_and_more]"],
+				v[0].keys().map(func(id: String) -> Array: return [Items.title(id), v[0][id]]))
+			_tell(["[no_room_in_the_chests]", "[no_room_in_the_chests_two]", "[no_room_in_the_chests_and_more]"],
+				v[1].map(func(id: String) -> Array: return [Items.title(id)]))
+		refresh())
+
+
+## A message naming `things` (the values of each for the phrase): by keys[0] one, by keys[1] two, by keys[2] the first
+## two and how many more there are; nothing for none.
+func _tell(keys: Array, things: Array) -> void:
+	if things.is_empty():
+		return
+	var said := []
+	for t: Array in things.slice(0, 2):
+		said.append_array(t)
+	if things.size() > 2:
+		said.append(things.size() - 2)
+	game.hud.toast(Lang.line(keys[mini(things.size(), 3) - 1], said))
 
 
 ## «Забрать всё из сундука»: what of the chest shown fits into the bag.
@@ -1350,7 +1420,7 @@ func sort(by: String) -> void:
 	# The lock keeps the hotbar row as it is; off, it is sorted too.
 	# The favourites' stacks go first.
 	var first: Array = game.settings.favourite_list()
-	game.net.request(Protocol.SORT, [null, by, Inventory.HOTBAR if _lock else 0, first])
+	game.net.request(Protocol.SORT, [null, by, _first(), first])
 	for e: Dictionary in chests:
 		game.net.request(Protocol.SORT, [e.cell, by, 0, first])
 	refresh()
@@ -1514,6 +1584,7 @@ func _show_bag(inv, chest) -> void:
 		and (not chest_entry.has("vessel") or chest_entry.vessel != game.character.vessel)
 	_chest_buttons.get_child(0).tooltip_text = "[take_the_vessel_into_the_bag]" if chest_entry.has("vessel") else "[take_the_chest_into_the]"
 	_into.visible = chest != null
+	_show_spread(inv)
 	if chest != null:
 		var out: bool = taken_from != null and taken_from != inv
 		_to_chest.disabled = taken_from == null

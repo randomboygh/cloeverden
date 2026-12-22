@@ -28,7 +28,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   safe, but no rack, compost bin, fermenting barrel, hive, trap or box for travellers, whose item has a field of
   `Items.MORE_THAN_CHEST`; a new field that makes a store more than a chest goes into that list) and `chests_near` (what
   they hold, all of them): crafting, building and fires take from everything that stores (`Stock.of`), but where the
-  player did not name the store things go only into an ordinary chest (`Requests._chests_beyond`, `Workshop._receive`;
+  player did not name the store things go only into an ordinary chest (`Requests._plain_chests`, `Workshop._receive`;
   decision 236); `burns`; a campfire burns
   on fuel: a record's `fuel` is the seconds of burning (no more than the item's `fuel_max`, a new one is
   placed with `fuel_start`, 0 — burns for ever), `feed` and `light` put one fuel from the bag, or when it has none from

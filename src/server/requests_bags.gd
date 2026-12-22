@@ -82,14 +82,14 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 					for bags: Array in _turns(args[1], to, from):
 						n += from.move_all_to(bags, args[2], args[1] if from == who.inventory and args[1] is int else -1)
 					return n
+		Protocol.BAG_SPREAD:
+			if _fit(args, [TYPE_INT, TYPE_ARRAY]):
+				return who.inventory.spread_to(_plain_chests(), args[0], _favourites(args[1]))
 		Protocol.SORT:
 			if (args.size() == 3 or args.size() == 4 and args[3] is Array) and args[1] is String and args[2] is int:
 				var where = _bag(args[0])
 				if where != null:
-					# The favourites: only ids, as many as a sort takes.
-					var first: Array = args[3].slice(0, Inventory.FAVOURITES_MAX).filter(func(id: Variant) -> bool:
-						return id is String) if args.size() == 4 else []
-					where.sort(args[1], args[2], first)
+					where.sort(args[1], args[2], _favourites(args[3]) if args.size() == 4 else [])
 					return true
 		Protocol.BAG_DESTROY:
 			if args.size() == 2 and args[1] is int:
@@ -111,16 +111,26 @@ func _turns(where: Variant, to, from) -> Array:
 	return [[to], beyond]
 
 
-## What does not fit into the store at `where` goes on into the other ordinary chests
-## (Items.is_chest: never into a drying rack, a trap or a box for travellers, decision 236)
-## within the hand's reach that `who` may open (Territory "chests"), nearest first, but
-## bag `from` (user 2026-12-07: «сундук полон» only when every chest near is full). None
-## for a bag that is not a placed chest.
+## What does not fit into the store at `where` goes on into the other ordinary chests near
+## (_plain_chests), but bag `from` (user 2026-12-07: «сундук полон» only when every chest near
+## is full). None for a bag that is not a placed chest.
 func _chests_beyond(where: Variant, from) -> Array:
 	if not where is Vector3i:
 		return []
 	var at: Dictionary = session.placed.at(where)
 	var skip = at.get("items") if not at.is_empty() else null
-	var near: Array = session.placed.stores_near(who.position + Vector3(0.0, 0.5, 0.0),
-		WorldActions.HAND_REACH + WorldActions.REACH_SLACK, who, true)
-	return near.map(func(e: Dictionary) -> Variant: return e.items).filter(func(c) -> bool: return c != from and c != skip)
+	return _plain_chests().filter(func(c) -> bool: return c != from and c != skip)
+
+
+## What the ordinary chests (Items.is_chest: never a drying rack, a trap or a box for
+## travellers, decision 236) within the hand's reach that `who` may open (Territory "chests")
+## hold, nearest first: where things go without the player naming the store.
+func _plain_chests() -> Array:
+	return session.placed.stores_near(who.position + Vector3(0.0, 0.5, 0.0),
+		WorldActions.HAND_REACH + WorldActions.REACH_SLACK, who, true).map(func(e: Dictionary) -> Variant: return e.items)
+
+
+## The favourites of the player a request brings (`given`, whatever a client sent): only ids, as
+## many as Inventory takes.
+static func _favourites(given: Array) -> Array:
+	return given.slice(0, Inventory.FAVOURITES_MAX).filter(func(id: Variant) -> bool: return id is String)
