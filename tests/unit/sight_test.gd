@@ -31,6 +31,7 @@ func run() -> void:
 	_test_music()
 	_test_asked()
 	_test_crew()
+	_test_beasts()
 	_test_day()
 
 
@@ -485,6 +486,52 @@ func _test_crew() -> void:
 	var shape: Array = near.call(8.0)
 	_check(shape.size() == 1 and shape[0] >= PlayerLink.ALIAS, "a shape's work is nobody's: %s" % [shape])
 	_check(near.call(3.0) == [2], "one's known by name is theirs")
+	_close(s)
+
+
+## A tame animal that goes after a stranger is told of only to one who knows who they are: in the dark it would show them,
+## and whose it is, their name. One left at home, or far from its owner, hides nobody.
+func _test_beasts() -> void:
+	var s := _two()
+	s[1].send_world = true
+	var life = s[0].wildlife
+	var hen = life._add("animals:hen", Vector3(20.5, 1.0, 10.5) * CELL, 0)
+	hen.owner = 2
+	hen.owner_name = STRANGER
+	hen.stay = Vector3.INF
+	# Who is seen is told in one flush, what goes with them in the next.
+	var told := func(cells: float, steps := true) -> Array:
+		_put(s, cells)
+		if steps:
+			hen.pos = s[2].who.position + Vector3(CELL, 0.0, 0.0)
+		var out := []
+		for i in 3:
+			life.moved.clear()
+			if steps:
+				hen.away = 0.0
+				life.moved.append(hen)
+			s[1]._tames_sent = -1.0
+			life.stepped.emit(hen, hen.pos, Vector2.RIGHT, false, 1.0)
+			out.append_array(_events(s[1]).filter(func(e: Array) -> bool:
+				return e[0] in [Protocol.ANIMAL, Protocol.ANIMAL_GONE, Protocol.SNAP, Protocol.TAME, Protocol.STEP]))
+		return out
+	_check(told.call(30.0).is_empty(), "the hen that goes after one hidden in the dark is not told of")
+	_check(told.call(8.0).is_empty(), "nor the one that goes after a shape")
+	var known: Array = told.call(3.0)
+	_check(_of(known, Protocol.ANIMAL).size() == 1 and _of(known, Protocol.TAME).size() == 1 and _of(known, Protocol.TAME)[0].slice(0, 4) == [hen.id, 2, STRANGER, false],
+		"known by name, they are told of with it: %s" % [known])
+	var kept: Array = told.call(8.0)
+	_check(not _of(kept, Protocol.SNAP).is_empty(), "and stay so while seen: %s" % [kept])
+	var lost: Array = told.call(20.0, false)
+	_check(_of(lost, Protocol.ANIMAL_GONE) == [[hen.id]] and not var_to_str(lost).contains(STRANGER), "gone into the dark, it is gone with them: %s" % [lost])
+	hen.stay = hen.pos
+	var left: Array = told.call(30.0, false)
+	_check(_of(left, Protocol.ANIMAL).size() == 1 and _of(left, Protocol.TAME).size() == 1, "one told to stay is told of, whoever's it is: %s" % [left])
+	hen.stay = Vector3.INF
+	hen.pos = s[1].who.position + Vector3(2.0 * CELL, 0.0, 0.0)
+	_check(_of(told.call(40.0, false), Protocol.ANIMAL_GONE).is_empty(), "nor does one far from its owner tell where they are")
+	s[0].clock.time_of_day = 0.5
+	_check(not _of(told.call(12.0), Protocol.SNAP).is_empty(), "by day all are told of")
 	_close(s)
 
 

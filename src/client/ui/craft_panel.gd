@@ -1183,8 +1183,11 @@ func _show_head() -> void:
 		var room: bool = Items.get_item(_station.item).fuel_max - float(_station.get("fuel", 0.0)) >= Placed.FUEL_ROOM
 		var has := Items.fuel_in(game.workshop.stock(), _station.item) != ""
 		_feed.disabled = not _station.lit or not room or not has
-		_feed.tooltip_text = (Lang.f("[add_fuel_burns_for_more]", [left / 60, left % 60]) if _station.lit else "[the_fire_is_out]") \
-			+ ("" if room or not _station.lit else Lang.t("[full]")) + ("" if has or not _station.lit else Lang.t("[no_fuel_in_the_bag]"))
+		# The seconds the stone of a stove gone out warms on (Placed.stone_warmth).
+		var stone := 0 if _station.lit else roundi(float(_station.get("warm", 0.0)))
+		_feed.tooltip_text = (Lang.f("[add_fuel_burns_for_more]", [left / 60, left % 60]) if _station.lit else Lang.t("[the_fire_is_out]")) \
+			+ ("" if room or not _station.lit else Lang.t("[full]")) + ("" if has or not _station.lit else Lang.t("[no_fuel_in_the_bag]")) \
+			+ (Lang.f("[the_stone_still_warms]", [stone / 60, stone % 60]) if stone > 0 else "")
 		_fuel_bar.queue_redraw()
 	if fire:
 		_fire.disabled = shared and _station.lit
@@ -1193,13 +1196,14 @@ func _show_head() -> void:
 			if Items.get_item(_station.item).get("hot_fuel", false) else "[light_it_a_branch_or]")
 
 
-## The fire's charge along the bottom of the feed button.
+## The fire's charge along the bottom of the feed button; the fire out, what warmth its stone still holds
+## (Placed.stone_warmth), dim.
 func _draw_fuel() -> void:
 	if _station.is_empty() or not Placed.is_fire(_station):
 		return
-	var share := Placed.fuel_share(_station) if _station.lit else 0.0
+	var share := Placed.fuel_share(_station) if _station.lit else Placed.stone_warmth(_station)
 	var r := Rect2(5, _fuel_bar.size.y - 6, _fuel_bar.size.x - 10, 3)
-	UiStyle.draw_bar(_fuel_bar, r, share, UiStyle.DANGER if share < 0.2 else UiStyle.ACCENT)
+	UiStyle.draw_bar(_fuel_bar, r, share, UiStyle.MUTED if not _station.lit else (UiStyle.DANGER if share < 0.2 else UiStyle.ACCENT))
 
 
 ## A campfire burned down, was fed or went out: the one the tab is open at shows it, and the line

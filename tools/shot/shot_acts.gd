@@ -220,6 +220,8 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			one.state = b[3]
 		for i in 10:
 			await process_frame
+	if shot.has("flock"):
+		await _place_flock(shot)
 	if shot.has("stalk"):
 		# Stalking (Character.quiet): `stalk` [kind, east, south, stick east,
 		# stick south]: the only beast, standing till the frames begin, and the stick
@@ -599,6 +601,74 @@ func _show_overlays(shot: Dictionary) -> void:
 
 ## A shot's `pack`, standing still till the frames begin: [animal, its wind].
 var _pack := []
+
+
+## The player's own animals of the yard: `flock` [kind, breed, east, south, {how}] each, the only animals there,
+## standing where they were put, the yard's rules asleep (it would feed them and call them to bed). {how}:
+## `food`, `water` the days of it left in it (all of it by default), `rough` a night in the open, `stroked`, `good` the
+## days it was well kept (what it gives grows by them), `hungry` the days it starves, `sits` it broods on the nest
+## there, `asleep`, `follows`, `wild` nobody's, `mark` one of YardMarks.KINDS over it whatever it wants, `flip` it looks
+## the other way. `animal_card`: the number of the one whose card is open (AnimalCard).
+func _place_flock(shot: Dictionary) -> void:
+	const Yard := preload("res://src/shared/game/yard.gd")
+	const YardMarks := preload("res://src/client/game/yard_marks.gd")
+	var life = main.session.wildlife
+	var yard = main.session.yard
+	for c in life.animals.duplicate():
+		life._remove(c)
+	life.density = 0.0
+	yard.wildlife = life
+	var put := []
+	for b: Array in shot.flock:
+		var how: Dictionary = b[4] if b.size() > 4 else {}
+		var spec: Dictionary = AiRules.SPECIES[b[0]]
+		var at: Vector3 = main.player.position + Vector3(b[2], 0.0, b[3]) * CELL
+		# In a home (`home`) on its floor, not on its roof.
+		at.y = main.player.position.y if shot.has("home") else life.ground(at.x, at.z)
+		if how.get("sits", false):
+			for e: Dictionary in main.session.placed.nests:
+				var c: Vector3 = main.session.placed.center(e)
+				if Vector2(c.x - at.x, c.z - at.z).length() < 1.0:
+					at = Yard._on_nest(e)
+		var one = life._add(b[0], at, maxi(0, spec.breeds.find(b[1])))
+		one.think = 100000.0
+		one.facing = -signf(b[2]) * (-1.0 if how.get("flip", false) else 1.0)
+		one.state = "rest" if how.get("asleep", false) or how.get("sits", false) else "idle"
+		one.still = one.state == "rest"
+		if not how.get("wild", false):
+			one.owner = main.session.actions.owner_id(main.session.players[0])
+			one.stay = Vector3.INF if how.get("follows", false) else at
+			one.food = float(how.get("food", Yard.full(spec)))
+			one.drink = float(how.get("water", Yard.CARRIES))
+			one.rough = how.get("rough", false)
+			one.good = float(how.get("good", 0.6))
+			one.hungry = float(how.get("hungry", 0.0))
+			one.stroked_at = main.session.clock.now() if how.get("stroked", false) else -INF
+			if how.get("sits", false):
+				one.brood = Vector3i((at / CELL).floor())
+				one.brooded = 0.8
+			yard.tell(one)
+		put.append([one, how])
+	yard.wildlife = null
+	for i in 10:
+		await process_frame
+	for p: Array in put:
+		if p[1].has("mark"):
+			main.props.yard_marks._shown[p[0].id] = [p[1].mark, INF]
+	if shot.get("tidy", false):
+		# `tidy`: an empty bag, no word over the picture.
+		main.host.player.inventory.slots.fill(null)
+		main.host.player.inventory.changed.emit()
+		for i in 10:
+			await process_frame
+		main.hud.toasts.clear()
+	if shot.has("animal_card"):
+		var a = main.wildlife.by_id(put[int(shot.animal_card)][0].id)
+		main.hud.show_animal(a, main.view.screen_of(a.pos + Vector3(0.0, 0.4, 0.0)))
+		# Not closed by itself, however slowly the frames come.
+		main.hud.animal._until = 1 << 60
+	for i in 30:
+		await process_frame
 
 
 ## The animals of a shot's `pack` begin to think, the game at `slow` of its pace.

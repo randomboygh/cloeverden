@@ -14,7 +14,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `rang` to the server, which tells the players within the item's `bell_reach` — signs, crosses, beds, seats).
 - The index (`placed_store.gd`, GAME-2): the north-west cell → its things (`at`, `light_at`), the chunk of
   `INDEX_CHUNK` cells → its things (`near(lo, hi)`: those whose square may cover the columns, by `widest`), and
-  the lists `fires`, `beds`, `seated`, `stores`, `catchers`, `snows`, `traps` (in the order of `things`), and
+  the lists `fires`, `beds`, `seated`, `stores`, `catchers`, `snows`, `traps` (in the order of `things`), of the lights those
+  that keep beasts off and that warm (`scarers`, `heaters`), and
   for fires, beds, seats and traps their own chunks (`_role_chunks`, `near_role`, `role_round`: the per-frame
   looks round a body go over the few near it, audit GAME-103); kept by `put`, `put_light` and `_forget`, built
   anew in `read_footprints`. The rules asked every tick (`burning`, `seat_near`, `bed_under`, `nearest_bed`,
@@ -52,7 +53,10 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   sparks and far light, one burning down — low dim tongues and short light (`Props` by `fuel_changed`); the
   «Craft» tab at a campfire — the button «Add fuel» beside «Put out»/«Light», with a strip of the reserve
   below (`CraftPanel._draw_fuel`; unavailable at a burnt-out one, a full one or with no fuel in the bag or the chests near, in
-  the hint — how much longer to burn). The furnaces (kiln, forge, bloomery) are such fires in a hearth of their
+  the hint — how much longer to burn). A hearth of a stone that takes the heat in (`keeps_heat`: the soapstone stove)
+  gathers in its record's `warm` `STONE_TAKES` seconds for each it burns, up to `keeps_heat`, and its fire out it goes on
+  warming while they run down (`_cool_stone`, `stone_warmth`, `Warmth.strength`): saved, told with the fuel (`fuel_changed`),
+  shown dim on the button's strip and in its hint. The furnaces (kiln, forge, bloomery) are such fires in a hearth of their
   own (`is_hearth`), set down cold (`fuel_start` 0): only while one burns is anything made at it
   (`works_at`, which `stations_near` asks, wants it `lit`), standing by it or left there as a batch (`left_at`, [workshop.md](workshop.md)); its flames and light are at its item's `flame` (voxels of its model, turned with it;
   the light `light_lift` over them, `Props._add_fire`), and its model's voxels marked glowing (`GLOW_ALPHA` in the
@@ -74,7 +78,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   request `light_put` [id, top]), or in the build mode's tab «Light» where it is carried, within reach (`put_light_at`,
   `light_put` [id, cell, top, turn]: that cell or a level off, `light_put_spot`; both through `_light_down`;
   the bag's narrow button enters the build mode with a light, `put_light_from_bag` stays for the request): not solid, burns down its `burns` seconds in place (`step`, the session's
-  step), and one taken back by a tap carries the burnt part away into `Character.burning`. A light whose item
+  step), and one taken back by a tap carries the burnt part away into `Character.burning`. One with `heats` (the soapstone
+  lamp) warms a little beside it (`Warmth.lamp_heat` over `heaters`). A light whose item
   has `light_hangs` (backlog 2з item 4: torches "wall"; lanterns, oil and glow lamps, the firefly jar "both")
   also hangs: tapped on the side of a wall in the build mode it hangs on that wall, on the underside of a ceiling
   from it (`BuildMode.hang_of_hit`; the camera never shows that underside, so with a light that may hang from a

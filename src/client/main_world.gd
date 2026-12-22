@@ -218,8 +218,10 @@ func _join_world() -> void:
 	clock.world = world
 	# The rules are asked only what they read of the world (the cursor's preview, what
 	# a bush gives); what they would change comes from the server as events.
-	actions = WorldActions.new(world, clock, rules)
+	actions = RemoteActions.new(world, clock, rules)
 	actions.plans = plans
+	actions.wildlife = wildlife
+	actions.land = land
 	_watch_actions()
 	gen.changed.connect(chunks.remesh_chunk)
 	freeze_log.watch()

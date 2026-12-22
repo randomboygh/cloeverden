@@ -82,7 +82,7 @@ func ground_at(x: int, z: int) -> int:
 
 ## What the plan sets down (Placed.put_plan, a new world only): its campfires and lights (`fires`: [place,
 ## item, cells east, cells south]), each fire full of fuel, so they burn while the run lasts, and the things in rows
-## (`town`, `novelties`), a light among them lit.
+## (`town`, `novelties`), a light among them lit, a hearth with the seconds of `fuel` its line gives it.
 func plan_things() -> Array:
 	var out := []
 	var fires: Variant = plan().get("fires")
@@ -97,7 +97,7 @@ func plan_things() -> Array:
 		for t: Array in things_of(block):
 			var row: Array = [t[0], Vector3i(t[1].x, ground_at(t[1].x, t[1].y) + 1, t[1].y), 0]
 			if not t[2].is_empty():
-				row.append_array([-1.0, t[2]])
+				row.append_array([float(t[2].get("fuel", -1.0)), t[2]])
 			out.append(row)
 	return out
 

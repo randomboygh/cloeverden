@@ -19,7 +19,10 @@ voices, steps, quiet music from notes.
   under a roof. Thunder (`thunder(strength, struck)`): late and quieter as the flash is far; with the bolt on
   the screen at once, at full loudness, from the peal's peak (`ThunderShape.peak`); either way it ducks the rain. A felt peal also shakes the camera (`Nature._quake`, `CameraRig.shake`, 1 to 2.5 low-res px over 0.9 s by how near it is; the setting «Screen shake» turns it off).
 - `src/client/audio/steps.gd` — steps by what the feet stand on, a splash, strokes, a jump; on skates on ice a blade's push (`skate`, bundle `tools/skates`) every `SKATE_STRIDE` while the stick pushes, quiet when coasting.
-- `src/client/audio/voices.gd` — the beasts' voices (`calls`) and fright (`alarm`).
+- `src/client/audio/voices.gd` — the beasts' voices (`calls`) and fright (`alarm`). A species with frames of a cry
+  (`call`: a rooster) says its `calls` as an event: about every `CRY_EVERY` 150 s by day, every `DAWN_EVERY` 20 s at
+  daybreak, standing, heard from `FAR_REACH` with no mark at the screen's edge; however many of them, no two within
+  `CRY_GAP` 40 s (`DAWN_GAP` 4 s at daybreak); each cry that sounds is seen (`Creatures.cry`).
 - `src/client/audio/music_moments.gd` — the moments the music watches for (the first part of `music.gd`): an
   evening by a campfire (8 s by a lit fire at night), a clear night under the stars (a minute standing still), the
   northern lights (15 s of them at night), a rainbow, the first snow of a winter, the sky clearing after a storm, rain
@@ -188,7 +191,8 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   A change of `sea_tune.gd` changes the tunes of sheets already found (the melodies saved stay). Hear tunes with
   `tools/music_preview.gd -- --tune <number> <out.wav>`; shots `bottle-tune`, `bottle-tune-kept`.
 - The samples are made by `tools/make_sounds.gd` (`pipe_note` recorded at C5, `gusli_note` at C4, `drum_boom`,
-  `drum_tap`); the previews and the presets' source are in the library's `cloeverden-builds/sound/instruments/`.
+  `drum_tap`; `ivory_note` at C5, the soft breathy voice of the ivory flute, `content/tools/ivory/`, an `instrument` that plays
+  the pipe's part); the previews and the presets' source are in the library's `cloeverden-builds/sound/instruments/`.
 
 **Tests.** `tests/unit/sound_test.gd`, `music_test.gd` (instruments), `security_test.gd` (`_test_requests_music`), `save_test.gd` (`_run_away`), `tools/validate.gd` (every sound has files for all variants).
 

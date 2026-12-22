@@ -110,7 +110,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   sets down, `prop` none: a drum lying in the demo world), as plain data off its lowest corner (`size`; `sunk` when its
   lowest level lay in the ground, most of the cells along that level's edge beside the generator's: laid a level lower,
   in place of the top ground cell); at most `COPY_BLOCKS` blocks, `COPY_SIDE` columns across and `COPY_HIGH` levels high, else `{"big"}`. `turned` turns it a quarter at a
-  time (offsets, a form's side, a hip's two, a thing's turn and its north-west cell by `Placed.cells_of`);
+  time (offsets, a form's side, a hip's two, a thing's turn and its north-west cell by `Placed.cells_of`), `mirrored`
+  lays it east for west (a thing whose own cells differ from both sides, a coop with its ladder at one end, keeps its own);
   `copy_to_plain` / `copy_from_plain` keep it in the player's save. `PLAN_COPY` [cell, items, blocks as five numbers
   each, things, level, sunk] (`pack`) is read by `read_copy` (every item a block the blueprint draws with, not a road,
   or a thing set down or a light hung as it may hang; offsets within `COPY_SIDE` × `COPY_HIGH`, forms a world's, counts
@@ -187,8 +188,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   ripe one (a giant's once, on its root bed), so the garden shows where to water and where to reap (queue 2и
   item 7). A bed is dry by its material (`Mat.BED`: the server sends the cell, not the record, when a bed is
   watered or dries); a wild crop by its record's `wet_until`, sent again (`looks_changed`) when it is watered
-  (`ActionsFarm.wet`) or rain or a ditch wets it. One MultiMesh of the particle shader (`shape` of two frames),
-  drawn `NEAR` units nearer the camera than the crop; test `farming_test.gd` `_test_bed_marks`, shot
+  (`ActionsFarm.wet`) or rain or a ditch wets it. Drawn by `src/client/game/pixel_marks.gd` (`PixelMarks`, the yard's marks
+  over the animals too): one MultiMesh of the particle shader, its `shape` the pictures side by side,
+  `NEAR` units nearer the camera than the crop; test `farming_test.gd` `_test_bed_marks`, shot
   `ground-farm-marks`.
 - `src/shared/content/tools.gd` — what a tool can do: a material says what digs it (`dig`), how hard it is
   (`hardness`: a gate — a pickaxe or axe needs strength not less) and how tough (`toughness`, with no field —

@@ -30,6 +30,7 @@ const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const BenchFlock := preload("res://src/client/ui/bench_flock.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
@@ -2957,6 +2958,114 @@ func _feed_from_chest(main: Node) -> void:
 	await _frames(3)
 
 
+## The yard by a finger: a tap on one's own hen opens its card (AnimalCard), whose buttons stroke it, call it and take
+## it into the bag; a nest and a feeder are drawn with what is put into them.
+func _yard_by_tap(main: Node) -> void:
+	var c = main.controls
+	var life = main.session.wildlife
+	var bag = main.host.player.inventory
+	var kept: Dictionary = bag.to_dict()
+	bag.slots.fill(null)
+	bag.changed.emit()
+	c.active = 0
+	c.hands[0] = ""
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	for z in range(feet.z - 3, feet.z + 4):
+		for x in range(feet.x - 5, feet.x + 6):
+			main.world.remove_tree(x, z)
+			for y in range(feet.y - 1, feet.y + 4):
+				main.world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	var nest: Dictionary = main.session.placed.put("animals:nest", feet + Vector3i(3, 0, 2))
+	var feeder: Dictionary = main.session.placed.put("animals:feeder", feet + Vector3i(-3, 0, 2))
+	var hen = life._add("animals:hen", (Vector3(feet) + Vector3(2.5, 0.0, 0.5)) * main.CELL, 2)
+	hen.think = 1000.0
+	hen.owner = main.session.actions.owner_id(main.host.player)
+	hen.stay = hen.pos
+	hen.food = 1.0
+	hen.drink = 0.5
+	main.session.yard.tell(hen)
+	await _frames(4)
+	var seen = main.wildlife.by_id(hen.id)
+	_check(seen != null and seen.owner == hen.owner and seen.food >= 0, "one's own hen is told to the game")
+	var card = main.hud.animal
+	var pos: Vector2 = main.view.screen_of(seen.pos + Vector3(0.0, 0.3, 0.0))
+	c.tap(0, pos)
+	await _frames(2)
+	_check(card.visible and card.animal == seen, "a tap on it opens its card")
+	var stroke := _button_in(card, "[stroke]")
+	_check(stroke != null and not stroke.disabled and _button_in(card, "[call]") != null, "the card strokes it and calls it")
+	if stroke != null:
+		stroke.pressed.emit()
+	var until := Time.get_ticks_msec() + 6000
+	while not seen.stroked and Time.get_ticks_msec() < until:
+		await process_frame
+	_check(not card.visible and seen.stroked and main.props.yard_marks.says(seen) == "heart", "stroked, it shows a heart")
+	c.tap(0, main.view.screen_of(seen.pos + Vector3(0.0, 0.3, 0.0)))
+	await _frames(2)
+	_check(card.visible and _button_in(card, "[stroke]").disabled, "stroked today, its card waits for tomorrow")
+	hen.food = 0.2
+	main.session.yard.tell(hen)
+	await _frames(3)
+	_check(card.visible and seen.food < 5, "the open card follows how it is kept (%d)" % seen.food)
+	_button_in(card, "[call]").pressed.emit()
+	until = Time.get_ticks_msec() + 6000
+	while seen.waits and Time.get_ticks_msec() < until:
+		await process_frame
+	_check(not hen.stay.is_finite() and not seen.waits and not card.visible,
+		"called, it follows (stays at %s, told so %s, the card open %s)" % [hen.stay, seen.waits, card.visible])
+	nest.items.add("animals:egg", 2)
+	feeder.items.add("plants:grain", 30)
+	await _frames(3)
+	var looks: Dictionary = main.props._held_looks
+	_check(looks.get(nest.cell) == [2, ""] and looks.get(feeder.cell) == [2, "plants:grain"],
+		"the nest is drawn with its eggs, the feeder with its grain: %s" % [looks])
+	# A bird right under the minimap of a screen held upright: its card goes under the finger, not over the map; a
+	# window closes it.
+	var hud = main.hud
+	var shape: Vector2i = root.size
+	root.size = Vector2i(360, 800)
+	await _frames(2)
+	var map_end: Vector2 = hud.minimap.position + hud.minimap.size
+	hud.show_animal(seen, hud.position + (map_end + Vector2(-10.0, 60.0)) * hud.scale.x)
+	await _frames(2)
+	_check(card.visible and card.position.y > map_end.y + 60.0, "with no room under the minimap the card opens under the finger (at %s, the finger at %s of %s, the controls from %d)"
+		% [card.position, map_end + Vector2(-10.0, 60.0), hud.size, hud.asks_bottom()])
+	hud.toggle_bag()
+	_check(hud.bag_open() and not card.visible, "the bag opened closes the card")
+	hud.toggle_bag()
+	root.size = shape
+	await _frames(2)
+	c.tap(0, main.view.screen_of(seen.pos + Vector3(0.0, 0.3, 0.0)))
+	await _frames(2)
+	var take := _button_in(card, "[take_into_the_bag]")
+	_check(take != null, "its card takes it into the bag")
+	if take != null:
+		take.pressed.emit()
+	until = Time.get_ticks_msec() + 6000
+	while bag.count("animals:live_hen") == 0 and Time.get_ticks_msec() < until:
+		await process_frame
+	await _frames(2)
+	_check(bag.count("animals:live_hen") == 1 and main.wildlife.by_id(hen.id) == null, "in the bag, it is gone from the yard")
+	main.session.placed.take_away(nest)
+	main.session.placed.take_away(feeder)
+	await _frames(2)
+	_check(not looks.has(nest.cell) and not looks.has(feeder.cell), "things taken up are looked at no more")
+	# The benchmark's yard (BenchFlock): so many birds round the player, of every breed, gone after the case.
+	var before: int = life.animals.size()
+	var flock = BenchFlock.make(main, 24)
+	var breeds := {}
+	for a in life.animals:
+		if a.owner >= 0:
+			breeds[a.tint] = true
+	_check(flock != null and life.animals.size() == before + 24 and breeds.size() == 5, "24 birds of five breeds for the benchmark")
+	if flock != null:
+		flock.drop()
+	_check(life.animals.size() == before, "and none of them left after it")
+	bag.from_dict(kept)
+	bag.changed.emit()
+	await _frames(2)
+
+
 ## The batch's button «×N» of the craft tab (decision 237): at a kiln it stands in the place of «×5» with a full stack
 ## of what is made, a tap leaves that many in the kiln with nothing queued, the line of the kiln under the recipe shows them on the
 ## way and takes them once ready, «Повторить последнее» leaves one more. At a dye vat the line is put away.
@@ -4340,6 +4449,7 @@ func _run_clear_data() -> void:
 	await _press_on_field(main)
 	await _field_over_keyboard(main)
 	await _feed_from_chest(main)
+	await _yard_by_tap(main)
 	await _batch_by_button(main)
 	_playtest_keys(main)
 	_day_length(main)

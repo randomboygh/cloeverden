@@ -43,6 +43,7 @@ extends RefCounted
 ## (PERSON's last field says whose it was once they are known), and music from the dark has a place of its own (MUSIC_AT).
 ## 21: what the player's game keeps its map of the world under (the welcome's `map`), and the chunks told whole (SEEN).
 ## 22: what a server tells of itself before the hello (ABOUT) and its message of the day (MOTD).
+## 23: whose a tame animal is and how it is kept (TAME), and what is asked of it (TEND).
 ## 24: the peaceful circle: the welcome's `start`, the protection after a death in FIGHT, flag SAFE in PEOPLE.
 const VERSION := 24
 ## The environment variable a game started by the server (its bots) takes the server's
@@ -130,6 +131,8 @@ const FRONT := "front"
 const DRAW := "draw"
 ## Lets go the weapon drawn (DRAW) toward a point: [aim] (shoot), as strong, far and true as long as it was drawn.
 const SHOOT := "shoot"
+## Asks something of a tame animal: [its id, "stroke" | "stay" | "follow" | "take" (into the bag)] (ask).
+const TEND := "tend"
 ## Gathers what was tapped: [target] (gather), the target as WorldActions reads it.
 const GATHER := "gather"
 ## Takes the things lying near the feet: [mode, past_limit] or [mode, past_limit, ids not to take] (pick_up_near).
@@ -545,7 +548,8 @@ const PROP_GONE := "prop_gone"
 const PROP_LIT := "prop_lit"
 ## A door was opened or shut: [cell, open] (Placed.opened).
 const PROP_OPENED := "prop_opened"
-## What a campfire has left to burn: [cell, seconds] (Placed.fuel_changed).
+## What a campfire has left to burn: [cell, seconds], and for a stove whose stone takes the heat in how many seconds
+## it would warm on with no fire: [cell, seconds, seconds] (Placed.fuel_changed, stone_warmth).
 const PROP_FUEL := "prop_fuel"
 ## What a rain catcher holds: [cell, water] (Placed.water_changed).
 const PROP_WATER := "prop_water"
@@ -588,6 +592,10 @@ const VESSEL_CARGO := "vessel_cargo"
 const ANIMAL := "animal"
 ## An animal left the world: [id].
 const ANIMAL_GONE := "animal_gone"
+## Whose a tame animal is and how it is kept, once it is within the zone and when that changes: [id,
+## its owner's number, the name the owner goes by ("" not known), whether it stays where it was told
+## to (else it follows), how it is (Yard.shown)].
+const TAME := "tame"
 ## Where the animals that moved are, every tick: [[id, position, lift, facing, flying,
 ## perched, moving, hop, left, near, state], …] (the fields of Wildlife.Animal).
 const SNAP := "snap"

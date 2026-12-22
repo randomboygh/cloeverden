@@ -58,6 +58,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const BenchShaders := preload("res://src/client/ui/bench_shaders.gd")
 const BenchWalker := preload("res://src/client/ui/bench_walker.gd")
+const BenchFlock := preload("res://src/client/ui/bench_flock.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
@@ -241,6 +242,8 @@ var _vsync := -1
 var _fire_lit := false
 ## The figure a case has walking round the player (BenchWalker, `walker`), null when none.
 var _walker: RefCounted = null
+## The birds of the yard a case has round the player (BenchFlock, `flock`), null when none.
+var _flock: RefCounted = null
 ## Frames timed with a chunk on the screen not built yet (ChunkStreamer.lagging).
 var _holes := 0
 ## The walk's look for being stopped (_steer): [when it looked last, where the player was then, till when it steps
@@ -830,6 +833,8 @@ func _apply(c: Dictionary) -> bool:
 		game.props.unmerged = true
 	if c.get("walker", false):
 		_walker = BenchWalker.make(game)
+	if c.has("flock"):
+		_flock = BenchFlock.make(game, c.flock)
 	if c.get("moving_lit", false):
 		PixelView.moving_lit = true
 		_relight()
@@ -1011,6 +1016,9 @@ func _undo(c: Dictionary) -> void:
 	if _walker != null:
 		_walker.drop()
 		_walker = null
+	if _flock != null:
+		_flock.drop()
+		_flock = null
 	if PixelView.moving_lit:
 		PixelView.moving_lit = false
 		_relight()
