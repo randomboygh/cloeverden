@@ -1,0 +1,9 @@
+{
+  "about": "Themed video for 2026-12-22, «Hunting and survival»: the hunting and survival novelties of PRs #1410-#1629 (tools/promo/README.md, The weekly video). Shots in 2026-12-22-hunting.gd.",
+  "week": ["2026-12-17", "2026-12-22"],
+  "scenes": [
+    {"shot": "hunt-bow", "seconds": 6.0, "kind": "new", "title": "Draw the bow", "prs": [1615, 1629]}
+  ],
+  "end": {"seconds": 4.0, "subtitle": "Hunting & survival", "line": "December 2026"},
+  "fps": 24
+}

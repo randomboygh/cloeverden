@@ -415,29 +415,7 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 						main.world.set_cell(x, y - 6, z, ore)
 						main.actions.cell_changed.emit(Vector3i(x, y - 6, z))
 	if shot.has("plant"):
-		# Trees grown where they stand on the ground found: [species, cells east, cells south]
-		# of the player (natural ground, unlike a `clearing`).
-		var at := Vector3i((main.player.position / CELL).floor())
-		for t: Array in shot.plant:
-			var x: int = (at.x + int(t[1])) | 1
-			var z: int = (at.z + int(t[2])) | 1
-			if main.world.trees.has(Vector2i(x, z)):
-				# Planted by a shot before in this run: grown again from the ground, not on top
-				# of its trunk (surface_y counts a trunk as ground).
-				var kept: Array[Vector2i] = []
-				for c: Vector2i in main.world.trees.keys():
-					if c != Vector2i(x, z) and c.distance_squared_to(Vector2i(x, z)) <= 24 * 24:
-						kept.append(c)
-				_remove_tree(Vector2i(x, z), kept)
-			var h: int = main.world.surface_y(x, z)
-			var kind: int = Trees.index(t[0])
-			for c: Vector3i in main.world.bushes.keys():
-				if absi(c.x - x) <= 2 and absi(c.z - z) <= 2:
-					main.world.remove_bush(c)
-			Growth.place(main.world, x, h, z, kind, minf(1.0, Growth.fit(kind, main.world.size_y - h)))
-			for dz in range(-8, 9, 8):
-				for dx in range(-8, 9, 8):
-					main.chunks.on_cell_changed(Vector3i(x + dx, h, z + dz))
+		_plant(shot.plant)
 	if shot.has("bushes"):
 		# Bushes grown on the ground found: [species, cells east, cells south] of the player.
 		var at := Vector3i((main.player.position / CELL).floor())
@@ -488,6 +466,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		_clear_trees(shot.clear_trees)
 		if shot.get("clear_leaves", false):
 			_clear_leaves(shot.clear_leaves if shot.clear_leaves is Array else shot.clear_trees)
+	if shot.has("plant_in"):
+		# As `plant`, in the glade `clear_trees` has made.
+		_plant(shot.plant_in)
 	if shot.has("felled"):
 		# Stumps of felled trees (`felled` [[x, z], ...]) cells off the player, of `stump_of` (an oak), the plants round them grown
 		# again (honey fungus comes up by thick stumps in autumn).
@@ -514,6 +495,32 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 				main.chunks.remesh_chunk(k + Vector2i(dx, dz))
 	if shot.has("trodden"):
 		_tread_path(shot.trodden)
+
+
+## Trees grown where they stand on the ground found: [species, cells east, cells south] of the player
+## (natural ground, unlike a `clearing`).
+func _plant(trees: Array) -> void:
+	var at := Vector3i((main.player.position / CELL).floor())
+	for t: Array in trees:
+		var x: int = (at.x + int(t[1])) | 1
+		var z: int = (at.z + int(t[2])) | 1
+		if main.world.trees.has(Vector2i(x, z)):
+			# Planted by a shot before in this run: grown again from the ground, not on top
+			# of its trunk (surface_y counts a trunk as ground).
+			var kept: Array[Vector2i] = []
+			for c: Vector2i in main.world.trees.keys():
+				if c != Vector2i(x, z) and c.distance_squared_to(Vector2i(x, z)) <= 24 * 24:
+					kept.append(c)
+			_remove_tree(Vector2i(x, z), kept)
+		var h: int = main.world.surface_y(x, z)
+		var kind: int = Trees.index(t[0])
+		for c: Vector3i in main.world.bushes.keys():
+			if absi(c.x - x) <= 2 and absi(c.z - z) <= 2:
+				main.world.remove_bush(c)
+		Growth.place(main.world, x, h, z, kind, minf(1.0, Growth.fit(kind, main.world.size_y - h)))
+		for dz in range(-8, 9, 8):
+			for dx in range(-8, 9, 8):
+				main.chunks.on_cell_changed(Vector3i(x + dx, h, z + dz))
 
 
 ## The camera, the view, the walls and what the player faces.
@@ -672,6 +679,14 @@ func _settle(shot: Dictionary) -> void:
 		added_fires.append_array(_place_ice_holes())
 	if shot.get("by_hole", false):
 		_by_open_hole()
+	if shot.has("holes"):
+		# Holes cut in the ice that many cells off the player ([x, z] each), open (world.ice_holes, as Ice.cut leaves them),
+		# the player stood on the ice (`at` puts them on the water's bottom when the water was not frozen yet).
+		var feet := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+		main.player.position.y = main.world.surface_y(feet.x, feet.y) * CELL
+		for h: Array in shot.holes:
+			main.world.ice_holes[feet + Vector2i(int(h[0]), int(h[1]))] = main.session.clock.now()
+		main.session.ice.changed.emit()
 	if shot.has("thin_ice"):
 		_to_thin_ice(shot.thin_ice == "broken", int(shot.get("ice_deep", 0)))
 		if shot.get("ice_from") is Array:

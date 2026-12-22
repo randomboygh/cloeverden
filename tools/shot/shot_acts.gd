@@ -218,6 +218,9 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 				_pack.append([one, one.wind])
 			one.facing = -signf(b[1])
 			one.state = b[3]
+			# A sixth: the health left of one hit before (its species' `health` else).
+			if b.size() > 5:
+				one.health = int(b[5])
 		for i in 10:
 			await process_frame
 	if shot.has("stalk"):
