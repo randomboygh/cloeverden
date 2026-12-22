@@ -522,6 +522,11 @@ func _build_and_farm(shot: Dictionary) -> void:
 				break
 			await process_frame
 		var feet := Vector3i(col.x, main.world.surface_y(col.x, col.y) - 1, col.y)
+		# In winter nothing is sown nor grows on open beds: sown and ripened in the autumn before it, the crops stand
+		# through it above the snow, as in the game.
+		var season: int = sa.clock.season
+		if season == sa.WINTER:
+			sa.clock.season = season - 1
 		var most := 0.0
 		for patch: Array in shot.ripe_beds:
 			var item: Dictionary = Items.get_item(patch[4])
@@ -541,6 +546,7 @@ func _build_and_farm(shot: Dictionary) -> void:
 				sa.wet(cell, sa.clock.now() + 100.0)
 		for i in 4:
 			sa.grow_fields(most * 0.5, 0.0)
+		sa.clock.season = season
 		# A tended garden: the weeds that came up while the crops grew pulled (ActionsFarm.weed, without the swing).
 		for key: Vector2i in main.world.fields:
 			for cell: Vector3i in main.world.fields[key]:

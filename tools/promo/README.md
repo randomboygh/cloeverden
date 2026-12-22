@@ -40,7 +40,7 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 | `settle` | the land round the view built at once before the picture and the frames |
 | `track` N | the camera N cells off the player the way they walk (east when they do not; less than 0 behind them): the player stands on one spot of the picture as they go, the same in every scene, so the walk goes on across the cuts |
 | `drift` [from, to, seconds] | as `track`, but on the teaser's clock (`walk_clock` at the clip's first frame): from `from` cells at the teaser's start to `to` at `seconds`, so the camera overtakes the walker over the whole teaser (on the right at the start, on the left at the end) and they stand on the same spot at each cut |
-| `pan` [x, z] or N | the camera glides that many cells (x east, z south), or N cells the way the player walks, over the frames, `track` off the player halfway; the camera is at its start for `run_up` frames (45) before the first, so the shadows and the land have caught up |
+| `pan` [x, z] or N | the camera glides that many cells (x east, z south), or N cells the way the player walks, over the frames, `track` off the player halfway ([x, z, east, south]: those cells off them halfway); the camera is at its start for `run_up` frames (45) before the first, so the shadows and the land have caught up |
 | `ease` N, `stop` N | the glide (or a turn, `spin_step`) slows from frame `ease` to a stop at frame `stop` (the last when left out), and stays (the closing scene, under the end card) |
 | `tall` {keys} | keys that replace the shot's own in a picture taller than wide (the 9:16 render): the view is narrower (1080×1920 at `pixel_scale` 4 is ×7, 56 px a cell, some 19 cells across against 48), so `drift`, the boat's glide and the spring's deer are set for it apart |
 | `shadows_all` | «high» shadows: the plants cast theirs too (`shadow_quality` 0–4 names any step of «Shadow quality») |
@@ -117,7 +117,7 @@ Shot keys the weekly shots added:
 | `put` [..., {"text": "made"}] | a canvas or a rug with the picture it is made with (Picture.made) |
 | `redye` [[frame, dx, dz, dye], ...] | the thing set down nearest that many cells off the player dyed at that frame as a vat near dyes it (Placed.dye) |
 | `mow` [x0, z0, x1, z1] | tall grass in that box of cells off the player cut short (no grass over the legs or over what is set down) |
-| `garden` {fence, wicket, open, cut} | a kitchen garden off the player: a fence round the box [x0, z0, x1, z1] with a wicket at [x, z] (left open with `open`), the tall grass and shrubby plants inside it and in the `cut` box mown |
+| `garden` {fence, wicket, open, yard, cut} | a kitchen garden off the player: a fence round the box [x0, z0, x1, z1] with a wicket at [x, z] (left open with `open`), the tall grass and shrubby plants inside it and in the `cut` box mown; with `yard` true what stands inside the fence (a house) stays |
 | `no_lights` | the lanterns round the player taken in (the cabin's by its door, by day) |
 | `clear_leaves` true or [x0, z0, x1, z1] | with `clear_trees`: the cells of leaves left in its box (or this one) taken away |
 | `remesh` | every chunk round the view built again from what the world holds after the staging |
@@ -128,6 +128,11 @@ Shot keys the weekly shots added:
 | `acts` "drink" [mugs], "train" [dx, dz] | strong drink taken at that frame (the reel and the blur come in from there); a shot at the straw target or a blow at the dummy that many cells off |
 | `photo` {..., "cycle": [every, [filter, ...]]} | the photo mode's filter changed every that many frames through the clip |
 | `search_from` [x, z] | the searches for the spot (`place`, `cave_kind`...) start from that cell, not from the spawn: a biome's heart far off |
+| `day_lapse` [from, to, first, last] | the day goes by through the clip: the sun's time (as `time`) from `from` to `to` between those frames, eased in and out, the shadows (`sun_steps` 0: without the game's steps) and the light's colour with it, the faces lit as halfway (else all the flat ground steps to the next band of light in one frame); a hoarfrost pinned by `hoar` melts as the morning takes it |
+| `on_ice` [[x, z], ...] | the player stands on a lake's ice, open holes cut in it that many cells off them (`[]`: none); with `at` on the lake and its ice's level `y` |
+| `keep_planted` true | with `clear_trees`: the trees and bushes the shot planted itself (`plant`, `bushes`) stay |
+| `wear` [[item, dye], ...], `away` [..., {slot: dye}, [item, [x, z]]] | a garment dyed, in a player's clothes and as the ninth thing of one of the others; the tenth is what they hold (a rod, its line in the water that many cells off the player) |
+| `acts` "gesture" [name, who] | a gesture ("sit", a cold's "sneeze"...) made through those frames by the player, or by the one of number `who` of `away` |
 
 A journey video (`weekly/2026-12-19-world.json`) ends on a map: `python3 tools/promo/world_map.py <date> <frames dir>`
 after `shoot` draws the json's `map` scene, the land from above (`tools/map.gd`) with the way from `home` through every
