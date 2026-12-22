@@ -100,6 +100,9 @@ func _manor_house(x: int, z: int, out: Array) -> void:
 						or (rel.x == 0 or rel.x == MAIN.size.x - 1) and rel.y % 4 == 0
 					m = stone if i == 0 else (logs if post or y == f + MANOR_STOREY - 1 else wattle)
 				out.append([y, y, m, 0])
+		var step := MANOR_STAIRS.y - rel.y
+		if rel.x == MANOR_STAIRS.x and step >= 0 and step < MANOR_STOREY:
+			out.append([g + 1 + step, g + 1 + step, logs, 0, WorldData.FORM_STAIRS])
 	# The wing: a floor, walls of cut stone (its west one is the house's).
 	var wrel := at - WING.position
 	if WING.has_point(at) and wrel.x > 0:
@@ -236,6 +239,13 @@ func plan_drops() -> Array:
 	return out
 
 
+func old_stairs() -> Array:
+	var out := super()
+	for s in MANOR_STOREY:
+		out[1][MAIN.position + MANOR_STAIRS - Vector2i(0, s)] = true
+	return out
+
+
 func plan_things() -> Array:
 	var out := super()
 	var g := ground
@@ -280,8 +290,6 @@ func plan_things() -> Array:
 			break
 	for p: Array in openings:
 		out.append(p + ([-1.0, {"wreath": wreath}] if p[0] == thing("wreathed_door") else []))
-	for s in MANOR_STOREY:
-		out.append([thing("stairs"), o + Vector3i(MANOR_STAIRS.x, 1 + s, MANOR_STAIRS.y - s), 0])
 	# The balcony's railing and the fence round the yard, its gate.
 	var fence := thing("fence")
 	for x in range(PORCH.position.x, PORCH.end.x):

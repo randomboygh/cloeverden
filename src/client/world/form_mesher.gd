@@ -94,11 +94,27 @@ static func covers_side(form: int, d: int) -> bool:
 	return d == (2 if kind == UPPER else 3)
 
 
+## The low corners (bits 0..3, as a slope's: WorldData shapes) of form `form` as the contact shadow sees it: a ramp stands
+## there as a slope; what hangs over the floor or leaves its foot open casts none.
+static func low_corners(form: int) -> int:
+	var low := 0
+	match WorldData.form_kind(form):
+		RAMP:
+			low = 12
+		HIP:
+			low = 13
+		UPPER, NOTCH:
+			return 15
+	low <<= form >> 2 & 3
+	return (low | low >> 4) & 15
+
+
 ## Adds the faces of the block of material `m` and form `form` at `base`; `c` the padded
-## cells round it (index `i`), `offsets` the steps to its neighbours in DIRS order,
-## `forms` the forms of the padded cells by index.
-static func form_faces(buf: MeshBuffers, c: PackedByteArray, cov: PackedByteArray, forms: Dictionary, offsets: PackedInt32Array,
-		i: int, base: Vector3, m: int, form: int) -> void:
+## cells round it (index `i`), `lean` their shapes as the contact shadow sees them (ChunkMesher.Job), `offsets` the steps to
+## its neighbours in DIRS order, `forms` the forms of the padded cells by index, `shade` the contact shadow of its sloping
+## top (ChunkMesher._slope_shade).
+static func form_faces(buf: MeshBuffers, c: PackedByteArray, lean: PackedByteArray, cov: PackedByteArray, forms: Dictionary,
+		offsets: PackedInt32Array, i: int, base: Vector3, m: int, form: int, shade := 0) -> void:
 	var turns := form >> 2 & 3
 	var none := float(NO_TILES)
 	for f: Array in SHAPES.get(WorldData.form_kind(form), []):
@@ -112,6 +128,8 @@ static func form_faces(buf: MeshBuffers, c: PackedByteArray, cov: PackedByteArra
 			pts.append(turn(v, turns))
 		var n: Vector3 = turn(f[1] + Vector3(0.5, 0, 0.5), turns) - Vector3(0.5, 0, 0.5)
 		var flag := 0
+		var edges := 0
+		var color := Color(1, 1, 1)
 		var tile := m * 3 + 1
 		var uv_face := d
 		if n == Vector3.ZERO:
@@ -126,6 +144,9 @@ static func form_faces(buf: MeshBuffers, c: PackedByteArray, cov: PackedByteArra
 			flag = SLOPE
 			tile = m * 3 + (2 if n.y < 0.0 else 0)
 			uv_face = FACE_TOP if n.y > 0.0 else FACE_BOTTOM
+			if n.y > 0.0 and shade != 0:
+				edges = shade & 255
+				color = shaded(color, shade >> 8)
 		elif n.y > 0.5:
 			tile = m * 3
 			uv_face = FACE_TOP
@@ -134,9 +155,19 @@ static func form_faces(buf: MeshBuffers, c: PackedByteArray, cov: PackedByteArra
 			uv_face = FACE_BOTTOM
 		else:
 			uv_face = DIRS.find(Vector3i(roundi(n.x), 0, roundi(n.z)))
+			if d >= 0:
+				# The contact shadow of the ground at its foot and of the walls at its ends.
+				var at := i + offsets[d]
+				var s := offsets[4 if d < 2 else 0]
+				if cov[c[at + offsets[3]]]:
+					edges = CONTACT << EDGE_S
+				if cov[c[at - s]] and lean[at - s] & 15 == 0:
+					edges |= CONTACT << EDGE_W
+				if cov[c[at + s]] and lean[at + s] & 15 == 0:
+					edges |= CONTACT << EDGE_E
 		var uvs := []
 		var vs := []
 		for v: Vector3 in pts:
 			uvs.append(face_uv(uv_face, v))
 			vs.append(base + v)
-		_wound(buf, vs, n, uvs, Color(1, 1, 1), Vector2(pack(tile, 0, flag), none))
+		_wound(buf, vs, n, uvs, color, Vector2(pack(tile, edges, flag), none))

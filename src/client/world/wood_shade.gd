@@ -66,7 +66,7 @@ static func find(job) -> void:
 
 ## Takes the wood of the next TAKES of `Job.wood_cols` into the job: `woods`, `near` (a column's index -> the woods whose
 ## shadow reaches it, for each its index and its code at its foot's level, LONG for a lying one), `open` (the job's cells,
-## the wood's own as air) and `lying`.
+## the wood's own as air) and `lying`; and out of what casts a cell's contact shadow.
 static func take(job) -> void:
 	for i in mini(TAKES, job.wood_cols.size()):
 		var wood := _wood_at(job.w, job.wood_cols.pop_back())
@@ -138,14 +138,24 @@ static func _end_run(run: Array) -> void:
 		l.append(run[-1][1])
 
 
-## Makes the cells of log of `wood` air in the job's `open`.
+## Makes the cells of log of `wood` air in the job's `open` and in its masks, and nothing that casts a shadow in `lean`.
 static func _open(job, wood: Wood) -> void:
 	var x: int = wood.col.x - job.x0 + PAD
 	var z: int = wood.col.y - job.z0 + PAD
 	if x < 0 or x >= job.x1 - job.x0 + 2 * PAD or z < 0 or z >= job.z1 - job.z0 + 2 * PAD:
 		return
 	for y in range(wood.foot, wood.top + 1):
-		job.open[(y + 1) * job.dy + z * job.dz + x] = AIR
+		var i: int = (y + 1) * job.dy + z * job.dz + x
+		job.open[i] = AIR
+		job.lean[i] = 15
+	# The masks reach a column out of the job.
+	x += 1 - PAD
+	z += 1 - PAD
+	var wide: int = job.x1 - job.x0 + 2
+	if x >= 0 and x < wide and z >= 0 and z < job.z1 - job.z0 + 2:
+		var bits := (2 << wood.top) - (1 << wood.foot)
+		job.open_cols[z * wide + x] |= bits
+		job.whole_cols[z * wide + x] &= ~bits
 
 
 ## Notes standing `wood`, the last of the job's, for the columns whose nearest point lies within OUT of its bark.

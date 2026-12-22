@@ -146,7 +146,8 @@ func _walls(job: ChunkMesher.Job) -> int:
 	for v in range(0, job.solid.verts.size(), 4):
 		var p: Vector3 = job.solid.verts[v]
 		if job.solid.normals[v].y > 0.5 and p.y == 1.0 and p.x > 1.5 and p.z > 1.5 and p.x < SIDE - 1.5 and p.z < SIDE - 1.5:
-			n += int(int(roundf(job.solid.uv2s[v].x)) / 64 != 0)
+			# The edges, and the code of the corners in the colour's blue (MeshFaces.shaded).
+			n += int(int(roundf(job.solid.uv2s[v].x)) / 64 != 0 or job.solid.colors[v].b < 1.0)
 	return n
 
 

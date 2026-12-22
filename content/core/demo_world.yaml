@@ -198,25 +198,27 @@ buildings:
 # merlons), whether it is one hall to the roof (`open`), its door and windows [item, cells wide, cells high]
 # (`windows` 2: in every other bay), a chimney in a gable with its `hearth` before it (cold, burning only where
 # `lit`: every fire is a light the phone pays for), a `belfry` (open arches in the top storey, no windows
-# below), `walls: posts` (a stall: four posts under a roof).
+# below), `walls: posts` (a stall: four posts under a roof), `steps`, the block of its stairs up the storeys (a role
+# of `blocks`; the frame's where it names none): logs in the houses, stone in the towers, each step seen on its floor.
 uses:
-  home: {storey: 4, roof: gable, door: [tools:door_2x3, 2, 3], window: [tools:window_2x2, 2, 2], windows: 2, chimney: true, hearth: tools:fireplace}
-  inn: {storey: 4, roof: gable, door: [tools:door_2x3, 2, 3], window: [tools:window_2x2, 2, 2], chimney: true, hearth: tools:fireplace, lit: true}
+  home: {storey: 4, roof: gable, door: [tools:door_2x3, 2, 3], window: [tools:window_2x2, 2, 2], windows: 2, chimney: true, hearth: tools:fireplace, steps: logs}
+  inn: {storey: 4, roof: gable, door: [tools:door_2x3, 2, 3], window: [tools:window_2x2, 2, 2], chimney: true, hearth: tools:fireplace, lit: true, steps: logs}
   shop: {storey: 4, roof: gable, door: [tools:door_2x3, 2, 3], window: [tools:window_3x2, 3, 2]}
   bakery: {storey: 4, roof: gable, door: [tools:door_2x3, 2, 3], window: [tools:window_2x2, 2, 2], chimney: true, hearth: tools:brick_stove, lit: true}
   smithy: {storey: 5, roof: gable, door: [tools:door_3x3, 3, 3], window: [tools:window_2x2, 2, 2], chimney: true, hearth: tools:forge, open: true}
   barn: {storey: 5, roof: gable, door: [tools:door_3x3, 3, 3], window: [tools:window_2x1, 2, 1], open: true, windows: 2}
   church: {storey: 4, roof: gable, door: [tools:door_3x3, 3, 3], window: [tools:window_2x2, 2, 2], open: true}
-  bell_tower: {storey: 4, roof: pyramid, door: [tools:door_2x3, 2, 3], window: [tools:window_2x2, 2, 2], belfry: true}
-  keep: {storey: 5, roof: flat, door: [tools:door_2x3, 2, 3], window: [tools:window_2x2, 2, 2], windows: 2}
+  bell_tower: {storey: 4, roof: pyramid, door: [tools:door_2x3, 2, 3], window: [tools:window_2x2, 2, 2], belfry: true, steps: stone}
+  keep: {storey: 5, roof: flat, door: [tools:door_2x3, 2, 3], window: [tools:window_2x2, 2, 2], windows: 2, steps: stone}
   hall: {storey: 6, roof: gable, door: [tools:door_3x3, 3, 3], window: [tools:window_2x2, 2, 2], open: true, chimney: true, hearth: tools:fireplace, lit: true}
   barracks: {storey: 4, roof: gable, door: [tools:door_2x3, 2, 3], window: [tools:window_2x1, 2, 1], chimney: true, hearth: tools:fireplace}
   stall: {storey: 4, roof: gable, walls: posts}
 
-# The things the code sets by role: the stairs up the storeys, the fences and their gates.
-stairs: tools:stairs
+# The things the code sets by role: the fences and their gates; `old_stairs`, what the stairs up the storeys were
+# before they were blocks (2026-12-22): a world saved then has it, and no one can make it.
 fence: tools:fence
 gate: tools:gate
+old_stairs: tools:stairs
 
 # WHAT THE BUILDINGS HOLD, by use: [item, u, v, turn, storey, more] (`more` as in `things`). u counts the cells
 # across from the left of the inner walls seen from the front outside, v the cells in from the front wall, at
