@@ -115,6 +115,12 @@ static func materials_of(r: Dictionary) -> Dictionary:
 	return out
 
 
+## The seconds of work with no skill that make `points` of skill `sk`: a point is a second of it, and for building `each` of
+## them a block, a swing of the blueprint (Plans.build).
+static func seconds_for(sk: Dictionary, points: float) -> float:
+	return points / sk.each * Plans.BUILD_SWING if sk.role == "build" else points
+
+
 ## Has the tools `ids` from the start.
 func give(ids: Array) -> void:
 	for id: String in ids:
@@ -526,8 +532,8 @@ func _other_work() -> void:
 		skills.gain_recipe("craft", "other/%d" % i, 0.0)
 
 
-## A new block or thing set by the blueprint (Plans.build).
+## A new block or thing set by the blueprint (Plans.build): it teaches by the piece (WorldActions.building).
 func _lay() -> void:
-	skills.gain("build", Plans.BUILD_SWING)
+	skills.gain_each("build")
 	spent.build += Plans.BUILD_SWING * skills.pace("build")
 	swings["build"] = swings.get("build", 0) + 1

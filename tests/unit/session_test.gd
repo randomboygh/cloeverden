@@ -691,6 +691,16 @@ func _test_crews() -> void:
 	crews.join(b, lead, now)
 	crews.finish(lead.id)
 	_check(crews.helps.is_empty(), "the tree down ends the help")
+	# A build teaches by the piece: the helper learns the points the lead's swing taught, whatever it lasted.
+	crews.worked(lead, "build", tree, 0.3, now, s.players)
+	crews.join(b, lead, now)
+	var learnt: Array[float] = []
+	for taught: float in [1.0, 0.0]:
+		var was: float = b.skills.points_of(Skills.of_role("build").id)
+		crews.worked(lead, "build", tree, 0.3, now, s.players, taught)
+		learnt.append(b.skills.points_of(Skills.of_role("build").id) - was)
+	_check(learnt == [1.0, 0.0], "the helper of a build learns what the lead did, a point a new block: %s" % [learnt])
+	crews.finish(lead.id)
 	# At a station: the lead's job goes the group's pace faster; the helper at it learns.
 	lead.inventory.add("tools:workbench", 1)
 	_check(s.placed.put_from_bag(lead, "tools:workbench", -1, 40), "a workbench stands by the lead")

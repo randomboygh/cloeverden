@@ -80,11 +80,17 @@ recipe. Wear is on by default (`Rules.tool_wear`; «Testing» switches it off); 
 blows ≈ 30 oaks, a steel one 3600 ≈ 900; repaired by `repair`.
 
 **Experience** (`SkillSet.gain`): points are seconds of work *with no skill* (a swing that did something; a
-recipe — its time, the same one in a row 0.85 times less each time, not below 0.2; a whole thing — `each`: an
-animal 30, a fish 20), so levelling does not slow down when the hand speeds up. Level n costs `first ×
+recipe — its time, at least the skill's `each` (a dish and a smelt 12), the same one in a row 0.85 times less each time, not
+below 0.2; a whole thing — `each`: an animal 30, a fish 20, a new block, road, fence or thing 1), so levelling does not slow
+down when the hand speeds up. Level n costs `first ×
 (growth^n − 1) / (growth − 1)`: `first` 120, `growth` 1.45 → the first for 2 min of work, the fifth for 24
 min, the tenth for ~3 h (an oak with a stone axe — 7 points, the 1st level — 17 oaks, the 10th — ~1500). Digging
-one's own block and putting it back gives no experience.
+one's own block and putting it back gives no experience, nor does a thing taken up and set down again.
+
+Two trades are quicker (the user's pick 2026-12-22, decision 255), as their acts are short and what they work with takes
+far longer to get: Smithing's `first` is 30, a quarter of the others', and a smelt gives 12 however quick it is; a block
+gives Building a whole point where its swing lasts 0.3 s by the blueprint and 0.1 s by hand. Before, copper opened after 171
+smelts and steel after 1600 (with other work between), windows after 1821 blocks. The swings themselves are as long as ever.
 
 **Food** (`Vitals`): satiety −60 per game day (40 min at the normal clock rate), water −70, healing +50 at
 satiety > 50; roast meat 30, flatbread 25, berries 2–4. Not changed: the table in TABLES, «Food against
@@ -122,7 +128,8 @@ repeated are a real `SkillSet`'s. The tables in TABLES:
   each three times: the recipes alone (as if all were open), with the levels when other recipes come between every
   ten, and with the levels in a row. What the last two add is the work done only to open a level; «What the levels
   ask for on the way» names it. Before a recipe gets a level, or a skill new points, look at what it does here: a
-  skill of short acts (a block laid, a bar smelted) is levelled by hundreds of them, however cheap the thing is.
+  skill of short acts (a block laid, a bar smelted) is levelled by hundreds of them, however cheap the thing is (so
+  Smithing and Building got points of their own, section 3).
 - «Building: blocks to a level»: the blocks, laid by the blueprint or by hand, that open each level of Building,
   beside those of all the ready blueprints open before it.
 - «Ready blueprints: what a building takes»: each of them from raw things, with the stations standing and no skill.
@@ -156,13 +163,14 @@ and none in one; an oak: the last level cuts the time by ≥ 40 % with any axe, 
 faster than the weakest at the tenth, the best at the tenth — not less than half a second and three blows; each
 cell is dug by the first fitting tool in no more than 4 of its swings, each step of pickaxes is faster on the
 hardest; a big animal (mass ≥ 20) — ≥ 3 blows with the best weapon; the first level of any skill ≤ 5 min of
-work, the last 1–6 h, `speed` ≤ 1.5, `might` ≤ 1, a skill other than hunting does not change the blow; a steel
+work, the last 1–6 h (smithing and building, the end of a longer work, from half an hour), `speed` ≤ 1.5, `might` ≤ 1, a skill other than hunting does not change the blow; a steel
 axe tires, but not faster than 8 s, an oak at the tenth level costs ≤ 65 % of the strength of the zeroth; the
 best weapon kills a player in ≥ 4 blows, fists in ≥ 20; food as a single piece does not feed for a day, the
 best roast > 2× the raw; the rules do what the tables say (chopping, a pickaxe's blow time, a skill's blow); the
 price of a step is counted as the rules count (an oak felled, an ore dug, twelve bars smelted in a row and a block
-built by the blueprint take a character in the world, and teach them, what they do on the road) and all the road to
-steel is got or made. The price itself has no limit: how much work a step is worth is the owner's to say.
+built by the blueprint take a character in the world, and teach them, what they do on the road), all the road to
+steel is got or made, and the first copper axe asks for no more than 60 smelts done for the level alone and for the first
+level of chopping. The price itself has no limit: how much work a step is worth is the owner's to say.
 Each limit with its reason is in the file. The report `tools/balance_report.gd -- --check` fails if the tables
 are stale.
 

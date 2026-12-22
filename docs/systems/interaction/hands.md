@@ -280,7 +280,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   goes that much faster through `Character.crew_pace` (`Workshop._haste`, the client's copy too). Each helper
   needs an axe to fell, a shovel or a pickaxe to dig (nothing to build or at a station; else the hint
   `[you_need_the_tool_of_this_work]`), pays its stamina and the tool's wear at each of the lead's swings and
-  learns the work's skill (at a station: the craft by the second); `helped` → `Protocol.CREW_SWING` swings its
+  learns the work's skill (at a station: the craft by the second; at a build: the points the lead's block taught, the
+  swing's `taught`); `helped` → `Protocol.CREW_SWING` swings its
   figure along (`reach` at a station); the others see a helper's moves with the flag `Protocol.HELPING`, so its
   axe's blows shake the tree but leave the way it falls on screen to the lead's (`TreeHits.hit` `leads`), as the
   server fells it away from the lead and drops its logs that way. The help ends by the same button (`join` again, `Protocol.CREW_JOIN`, in

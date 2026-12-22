@@ -314,15 +314,16 @@ func _pvp() -> Array:
 
 func _skills() -> Array:
 	var out: Array = ["## Skills: levels and their cost", "",
-		"Points: seconds of useful work without the skill (a swing that did something; a recipe's time, the same one in a row less;",
-		"a whole thing `each`). The first level is `first` points, each next `growth` times dearer. What a level gives, as the share",
-		"of levels of the skill's most: pace (×), cheaper in stamina, the chance of one more, a stronger blow, quality points (of what is got or the ceiling of what is made), care of the tool.", ""]
-	out.append("| Skill | Work | Levels | first | growth | Points to 1 / 5 / 10 | Hours of work to 5 / 10 | At the last: pace | stamina | one more | blow | quality | care |")
-	out.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+		"Points: seconds of useful work without the skill (a swing that did something; a recipe's time, the same one in a row less),",
+		"or `each`: for a whole thing (an animal, a fish, a new block) or the least a recipe gives. The first level is `first` points, each",
+		"next `growth` times dearer. The hours: the points as seconds of work, for building the swings of the blueprint that set so many",
+		"blocks. What a level gives, as the share of levels of the skill's most: pace (×), cheaper in stamina, the chance of one more, a stronger blow, quality points (of what is got or the ceiling of what is made), care of the tool.", ""]
+	out.append("| Skill | Work | Levels | first | growth | each | Points to 1 / 5 / 10 | Hours of work to 5 / 10 | At the last: pace | stamina | one more | blow | quality | care |")
+	out.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
 	for sk: Dictionary in Skills.ALL:
-		out.append("| %s | %s | %d | %d | %s | %d / %d / %d | %s / %s | ×%s | −%d%% | %d%% | +%d%% | +%d | %d%% |" % [Lang.t(sk.title), sk.role, sk.levels,
-			roundi(sk.first), _f(sk.growth, 2), roundi(Skills.need(sk, 1)), roundi(Skills.need(sk, 5)), roundi(Skills.need(sk, sk.levels)),
-			_f(Skills.need(sk, 5) / 3600.0, 2), _f(Skills.need(sk, sk.levels) / 3600.0, 2), _f(1.0 + sk.speed, 2), roundi(sk.effort * 100.0),
+		out.append("| %s | %s | %d | %d | %s | %s | %d / %d / %d | %s / %s | ×%s | −%d%% | %d%% | +%d%% | +%d | %d%% |" % [Lang.t(sk.title), sk.role, sk.levels,
+			roundi(sk.first), _f(sk.growth, 2), _f(sk.each) if sk.each > 0.0 else "—", roundi(Skills.need(sk, 1)), roundi(Skills.need(sk, 5)), roundi(Skills.need(sk, sk.levels)),
+			_f(Steps.seconds_for(sk, Skills.need(sk, 5)) / 3600.0, 2), _f(Steps.seconds_for(sk, Skills.need(sk, sk.levels)) / 3600.0, 2), _f(1.0 + sk.speed, 2), roundi(sk.effort * 100.0),
 			roundi(sk.yield * 100.0), roundi(sk.might * 100.0), roundi(sk.quality), roundi(sk.care * 100.0)])
 	out.append("")
 	var chop := Skills.of_role("chop")
@@ -522,12 +523,13 @@ func _worn(worn: Dictionary) -> String:
 func _building() -> Array:
 	var sk := Skills.of_role("build")
 	var tiles := Crafting.get_recipe("materials:roof_tiles")
+	var block := WorldActions.building_points(1)
 	var out: Array = ["## Building: blocks to a level", "",
-		"A new block or thing by the blueprint gives %s points, a block laid by hand %s. The lower ready blueprints: the blocks and things of" % [_f(Plans.BUILD_SWING), _f(WorldActions.PLACE_SWING)],
-		"all those opened below the level, each built once. The recipes of the trade teach it by their time: making %s once (%s s)" % [Lang.t(tiles.title).to_lower(), _f(tiles.time, 0)],
-		"is worth %s blocks, less when repeated." % _f(Workshop.points_of(tiles) / Plans.BUILD_SWING, 0), ""]
-	out.append("| Level | Points in all | Blocks by the blueprint | Blocks by hand | In the lower ready blueprints | Opens |")
-	out.append("|---|---|---|---|---|---|")
+		"A block, a road, a fence or a thing set where none stood before gives %s point, by the blueprint and by hand alike. The lower ready" % _f(block),
+		"blueprints: the blocks and things of all those opened below the level, each built once. The recipes of the trade teach it by their",
+		"time: making %s once (%s s) is worth %s blocks, less when repeated." % [Lang.t(tiles.title).to_lower(), _f(tiles.time, 0), _f(Workshop.points_of(tiles) / block, 0)], ""]
+	out.append("| Level | Points in all | Blocks | In the lower ready blueprints | Opens |")
+	out.append("|---|---|---|---|---|")
 	var lower := 0
 	for n in int(sk.levels) + 1:
 		var opens: PackedStringArray = []
@@ -540,7 +542,7 @@ func _building() -> Array:
 			if n > 0 and r.level == n and Crafting.skill_role(r) == "build":
 				opens.append(Lang.t(r.title).to_lower())
 		var points := Skills.need(sk, n)
-		out.append("| %d | %d | %d | %d | %d | %s |" % [n, roundi(points), ceili(points / Plans.BUILD_SWING), ceili(points / WorldActions.PLACE_SWING), lower, ", ".join(opens)])
+		out.append("| %d | %d | %d | %d | %s |" % [n, roundi(points), ceili(points / block - 0.001), lower, ", ".join(opens)])
 		lower += own
 	out.append("")
 	return out

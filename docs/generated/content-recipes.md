@@ -380,7 +380,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Silver ingot `materials:silver_bar` | Silver ingot ×1 | Silver ore ×2, Charcoal ×1 | Forge | — | 7 s | Smithing 2 | 11 | 4. Bronze | — |
 | Gold bar from grains `tools:gold_bar_from_gold_grain` | Gold ingot ×1 | Grains of gold ×6, Charcoal ×1 | Forge | — | 8 s | Smithing 2 | 6 | 3. Pottery and early metalworking | Gold ingot `materials:gold_bar` |
 | Brick `tools:brick` | Brick ×1 | Clay ×1 | Kiln | — | 4 s | Craftsmanship 2 | 4 | 3. Pottery and early metalworking | — |
-| Charcoal `tools:charcoal` | Charcoal ×2 | Log ×1 | Kiln | — | 6 s | Chopping 3 | 4 | 3. Pottery and early metalworking | — |
+| Charcoal `tools:charcoal` | Charcoal ×2 | Log ×1 | Kiln | — | 6 s | Chopping 1 | 4 | 3. Pottery and early metalworking | — |
 | Tar `materials:tar` | Tar ×1; by-product: Charcoal ×1 (50%) | Log ×2 | Kiln | clay pot | 8 s | Chopping 3 | 8 | 3. Pottery and early metalworking | — |
 | Clay pot `tools:pot` | Clay pot ×1 | Raw pot ×1 | Kiln | — | 6 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |
 | Crucible `materials:crucible` | Crucible ×1 | Raw crucible ×1 | Kiln | — | 8 s | Smithing 5 | 7 | 3. Pottery and early metalworking | — |

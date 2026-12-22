@@ -83,8 +83,9 @@ func _do(kind: String, args: Array) -> Variant:
 ## Swing `out` was work others may join (Crews.worked): it comes back as many times shorter
 ## as the group at it makes it faster; a tree felled breaks the group up.
 func _crewed(out: Dictionary) -> void:
-	var pace: float = session.crews.worked(who, out.crew, out.at, float(out.swing), _now(), session.players)
+	var pace: float = session.crews.worked(who, out.crew, out.at, float(out.swing), _now(), session.players, float(out.get("taught", -1.0)))
 	out.erase("crew")
+	out.erase("taught")
 	if pace > 1.0:
 		out.swing /= pace
 		out.time /= pace

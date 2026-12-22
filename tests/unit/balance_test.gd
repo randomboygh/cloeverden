@@ -34,6 +34,12 @@ const MOST_HAND_HITS := 50
 ## playthrough: 1–6 hours of the work itself, several times that of play).
 const FIRST_LEVEL_WITHIN := 300.0
 const LAST_LEVEL_HOURS := Vector2(1.0, 6.0)
+## Smithing and building come at the end of a longer work: what is smelted or laid is dug, felled and made first (decision
+## 255), so their own last level may come after this many hours at the forge and with the blueprint.
+const LEAST_END_HOURS := {"smith": 0.5, "build": 0.5}
+## The most smelts done only for a level on the way to the first copper axe, the same one in a row (decision 255: about
+## forty, half as many with other work between; three times as many were dull).
+const MOST_FIRST_SMELTS := 60
 ## The most a skill multiplies the work's pace, and the most it adds to the tool's blow: a
 ## skill makes the hand better, it never doubles the tool (section 4: neither side obsoletes
 ## the other).
@@ -201,9 +207,11 @@ func _test_beasts() -> void:
 
 func _test_skills() -> void:
 	for sk: Dictionary in Skills.ALL:
-		_check(Skills.need(sk, 1) <= FIRST_LEVEL_WITHIN, "%s: the first level within %.0f s of work (%.0f)" % [sk.title, FIRST_LEVEL_WITHIN, Skills.need(sk, 1)])
-		var hours := Skills.need(sk, sk.levels) / 3600.0
-		_check(hours >= LAST_LEVEL_HOURS.x and hours <= LAST_LEVEL_HOURS.y, "%s: the last level within %.0f–%.0f hours of work (%.1f)" % [sk.title, LAST_LEVEL_HOURS.x, LAST_LEVEL_HOURS.y, hours])
+		var first := Steps.seconds_for(sk, Skills.need(sk, 1))
+		_check(first <= FIRST_LEVEL_WITHIN, "%s: the first level within %.0f s of work (%.0f)" % [sk.title, FIRST_LEVEL_WITHIN, first])
+		var hours := Steps.seconds_for(sk, Skills.need(sk, sk.levels)) / 3600.0
+		var least: float = LEAST_END_HOURS.get(sk.role, LAST_LEVEL_HOURS.x)
+		_check(hours >= least and hours <= LAST_LEVEL_HOURS.y, "%s: the last level within %.1f–%.0f hours of work (%.1f)" % [sk.title, least, LAST_LEVEL_HOURS.y, hours])
 		_check(sk.speed <= MOST_SPEED and sk.might <= MOST_MIGHT and sk.yield <= 1.0 and sk.effort <= 0.9 and sk.care <= 0.9,
 			"%s: no effect past its bound (speed %.1f, might %.1f)" % [sk.title, sk.speed, sk.might])
 		_check(sk.speed > 0.0 or sk.yield > 0.0 or sk.might > 0.0 or sk.quality > 0.0 or sk.get("health", 0.0) > 0.0 or sk.get("carry", 0.0) > 0.0, "%s does something" % sk.title)
@@ -378,9 +386,12 @@ func _test_steps() -> void:
 		who.inventory.add(id, bar.needs[id] * 12)
 		road._put(id, bar.needs[id] * 12)
 	var shop := Workshop.new(who, placed, Rules.new())
-	took = shop.start(bar, 12) * shop.time_of(bar)
-	for i in 200:
-		shop.update(0.5)
+	# The level the smelting itself brings makes the next bars quicker.
+	took = 0.0
+	for i in shop.start(bar, 12):
+		var each := shop.time_of(bar)
+		took += each
+		shop.update(each + 0.0001)
 	road.make(bar, 12)
 	_agree(who, road, "smith", took, road.spent.fire, "twelve copper bars smelted in a row")
 	var plans := Plans.new()
@@ -404,6 +415,11 @@ func _test_steps() -> void:
 		p.reach([axe.makes])
 		cost.append(p.seconds())
 		_check(not p.levels or Crafting.level_reached(axe, p.skills), "the road to a copper axe reaches the level it opens at")
+		var smelts := 0
+		for l: Array in p.lessons:
+			smelts += int(l[3]) if l[0] == "smith" else 0
+		_check(smelts <= MOST_FIRST_SMELTS and p.lessons.all(func(l: Array) -> bool: return l[0] != "chop" or l[1] <= 1),
+			"it takes %d smelts for the level at most (%d), and the charcoal opens with the first level of chopping: %s" % [MOST_FIRST_SMELTS, smelts, p.lessons])
 		# The kiln opens at a level of the craft (decision 247): what is fired in it cannot teach that level.
 		_check(not p.lessons.any(func(l: Array) -> bool: return l[0] == "craft" and Crafting.get_recipe(l[2]).get("at", "") == "tools:kiln"),
 			"the craft for a kiln is not learned at the kiln: %s" % [p.lessons])

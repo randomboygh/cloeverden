@@ -969,10 +969,7 @@ func _build_cell(actions, who, c: Vector3i, pick: Dictionary, stock) -> Dictiona
 	forms.erase(c)
 	_last_built[who.get_instance_id()] = c
 	changed.emit([c], "")
-	var done: Dictionary = actions.work(actions.skilled(who, "build", seconds, 1.0 if fresh else 0.0), "reach",
-		(Vector3(c) + Vector3(0.5, 0.5, 0.5)) * CELL, block)
-	done.placed = 1
-	return done
+	return _built_swing(actions, who, fresh, (Vector3(c) + Vector3(0.5, 0.5, 0.5)) * CELL, block, seconds)
 
 
 ## Lays road `item` (its material `block`) from `stock` of `who` (stock_of; none when
@@ -986,15 +983,12 @@ func _lay_road(actions, who, c: Vector3i, item: String, block: int, free: bool, 
 		return {"swing": actions.IDLE_SWING}
 	if not free:
 		stock.remove(item, 1)
-	actions.lay_cell(c, block)
+	var fresh: bool = actions.lay_cell(c, block)
 	cells.erase(c)
 	forms.erase(c)
 	_last_built[who.get_instance_id()] = c
 	changed.emit([c], "")
-	var done: Dictionary = actions.work(actions.skilled(who, "build", BUILD_SWING, 1.0), "reach",
-		(Vector3(c) + Vector3(0.5, 0.5, 0.5)) * CELL, block)
-	done.placed = 1
-	return done
+	return _built_swing(actions, who, fresh, (Vector3(c) + Vector3(0.5, 0.5, 0.5)) * CELL, block)
 
 
 ## Sets fence `item` from `stock` of `who` (stock_of; none when building is `free`) down in ghost
@@ -1019,10 +1013,7 @@ func _put_fence(actions, who, c: Vector3i, item: String, free: bool, stock) -> D
 	cells.erase(c)
 	forms.erase(c)
 	changed.emit([c], "")
-	var done: Dictionary = actions.work(actions.skilled(who, "build", BUILD_SWING, 1.0), "reach",
-		(Vector3(c) + Vector3(0.5, 0.5, 0.5)) * CELL, -1)
-	done.placed = 1
-	return done
+	return _built_swing(actions, who, placed.is_fresh(c), (Vector3(c) + Vector3(0.5, 0.5, 0.5)) * CELL)
 
 
 ## Whether ghost block `item` at cell `c` stands in natural ground to be dug out before it
