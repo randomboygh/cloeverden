@@ -117,7 +117,9 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   partial rebuild**: each chunk within `KEEP_CHUNKS` (`LOAD_RANGE`) of the player keeps the finished jobs of
   the mesh and plants (`kept`, about 0.25 MB per chunk, up to ~40 MB in all; the far ones are forgotten when
   the player leaves; the chunks within `REFILL_CHUNKS` (1) that have none — built while the player was far —
-  are rebuilt in idle, `keep_queue`, within the stream's budget and yielding to edits); an edit in such a
+  are rebuilt in idle, `keep_queue`, within the stream's budget and yielding to edits; before them, when a rare
+  phenomenon begins or ends, the chunks with its biomes get their plants alone built anew on the ground that stands,
+  `grow_again` → `regrow`, `ChunkJob.again`, the nearest first); an edit in such a
   chunk builds only the columns around the changed cells (`dirty_rects`; by how much around —
   `ChunkMesher.reach`: 3 at the ground, 1 for cells in the air, of a crown and a trunk above the ground, but
   `Grass.WOODS_EDGE` where a column lost its last leaf or got its first: the plants of the woods follow the crowns,

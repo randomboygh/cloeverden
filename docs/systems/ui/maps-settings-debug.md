@@ -48,7 +48,9 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   `Hud._on_places` tells each new one in a toast with the quiet sound `discovery`; a tap on one's pin opens the
   marker's window without the pictures: a name and a colour of `Markers.COLORS` given (`Markers.place_edits`) and the
   bin, «Hide the place», which takes it off the maps for good (`Markers.hidden`), all saved with the markers. Names and lines that would cover one already
-  drawn are left out (`taken`).
+  drawn are left out (`taken`). While a rare phenomenon runs, its mark (`PlaceMarks.running`, a pink pin, on the minimap the flower
+  alone) stands on the lands it comes to that the player has been in (`Knowledge.lands`), and `Hud._tell_phenomena` tells its news
+  once ([phenomena.md](../phenomena.md)).
   Under the ground both maps show the caves (backlog 2к item 9, `src/client/ui/cave_map.gd`): while the first roof
   over the player's head is natural ground (`CaveMap.in_cave`, asked by `Minimap.set_level` from `hud.gd` each state
   update) the ground layer draws, over the land dimmed (`LAND_UNDER`), the passages seen at the player's level. Each
@@ -143,7 +145,9 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   `main.gd`, the mods' data inside it — read by the static init of `materials.gd`, `Content.read_ms`,
   `load_ms`, the scene, the modules' `_ready`, the menu, the world from the choice in the menu — place, chunks,
   meshes and the first frames (the shader warm-up and calm frames); everything before the menu from opening
-  the page), «Earlier starts» (the last ones in `user://starts.txt`); «Server» — requests to the rules through the
+  the page), «Earlier starts» (the last ones in `user://starts.txt`: a start's line is kept at the menu, `keep`, and
+  gets the first world's time, the benchmark's told apart, `keep_world`, and the warm-up's, `add_to_kept`, whatever
+  scene they come in, so a benchmark begun from the main menu tells its start too); «Server» — requests to the rules through the
   protocol and their bytes, the encoding time (`Connection`, [network.md](../network.md)).
   «Testing» → «Debug» holds the developer's tools: «What is drawn», the draw calls, «Shader probe» (`shader_probe.gd`,
   its page goes back to «Testing»), and under «Danger» the probe from its start and «Clear all data».

@@ -75,11 +75,12 @@ static var sit_spots := {}
 ## point look only there and not over every thing of the world each tick (GAME-2): the
 ## north-west cell of a thing -> the things there, in the order of `things` (`_at`), the
 ## same for the lights (`_light_cells`), and the chunk of INDEX_CHUNK by INDEX_CHUNK cells
-## a thing's north-west cell is in -> its things (`_chunks`, see near).
+## a thing's north-west cell is in -> its things (`_chunks`, see near), its lights (`_light_chunks`, in_chunk).
 const INDEX_CHUNK := 8
 var _at := {}
 var _light_cells := {}
 var _chunks := {}
+var _light_chunks := {}
 ## The fires (is_fire), beds (is_bed) and seats (is_seat) set down, in the order of `things`;
 ## the same for the things that store (`items`), the rain catchers (is_catcher) and the
 ## things of snow (`melt`), which the session's steps go over (GAME-10).
@@ -383,6 +384,26 @@ func stand_by(e: Dictionary) -> Vector3:
 ## `honey` and `bloom` a beehive's (Hives).
 func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var rec := Items.get_item(item)
+	var e := _made(item, cell, more)
+	_block(e)
+	if e.items != null and chest_items == null:
+		chest_items = e.items
+	things.append(e)
+	_index(e)
+	_note_scarer(e)
+	if rec.get("fence", false):
+		for c: Vector3i in cells_of(e):
+			_fences[c] = e
+		_rejoin_around(e.cell)
+		for c: Vector3i in cells_of(e):
+			_rejoin_around(c)
+	added.emit(e)
+	return e
+
+
+## The record of thing `item` standing at `cell` with `more` (see put), not in the world yet.
+func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
+	var rec := Items.get_item(item)
 	var e := {"item": item, "cell": cell, "items": null, "lit": more.get("lit", true) != false or not rec.fire,
 		"turn": posmod(int(more.get("turn", 0)), 4)}
 	if rec.get("tabletop", 0) > 0 or int(rec.get("pins", 0)) > 0:
@@ -429,25 +450,12 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		# One with nothing to burn (a fireplace set down, its `fuel_start` 0) stands cold.
 		if e.fuel <= 0.0 and rec.fuel_max > 0.0:
 			e.lit = false
-	_block(e)
 	if rec.storage > 0:
 		e.items = Inventory.new(rec.storage)
 		e.items.nests = false
 		e.items.brews = rec.get("brews", false)
 		if more.get("items") is Dictionary:
 			e.items.from_dict(more.items)
-		if chest_items == null:
-			chest_items = e.items
-	things.append(e)
-	_index(e)
-	_note_scarer(e)
-	if rec.get("fence", false):
-		for c: Vector3i in cells_of(e):
-			_fences[c] = e
-		_rejoin_around(e.cell)
-		for c: Vector3i in cells_of(e):
-			_rejoin_around(c)
-	added.emit(e)
 	return e
 
 
@@ -652,6 +660,16 @@ func at(cell: Vector3i) -> Dictionary:
 	if not here.is_empty():
 		return here[0]
 	return light_at(cell)
+
+
+## The thing or the light of item `item` with its north-west cell at `cell`, or {}: two things may share one (a mat by a
+## door).
+func named(item: String, cell: Vector3i) -> Dictionary:
+	for index: Dictionary in [_at, _light_cells]:
+		for e: Dictionary in index.get(cell, []):
+			if e.item == item:
+				return e
+	return {}
 
 
 ## The stations (things that store nothing but a station that works by itself, Items.alone, or
@@ -950,6 +968,18 @@ func role_round(role: String, c: Vector3, reach: float) -> Array:
 		Vector2i(ceili(c.x + reach), ceili(c.z + reach)))
 
 
+## The things and the lights whose north-west cell lies in chunk `key` of the world (WorldData.chunk_key): told to a
+## client with the chunk (PlayerLink), let go with it (RemotePlaced).
+func in_chunk(key: Vector2i) -> Array:
+	var side := WorldData.CHUNK / INDEX_CHUNK
+	var out := []
+	for index: Dictionary in [_chunks, _light_chunks]:
+		for z in side:
+			for x in side:
+				out.append_array(index.get(key * side + Vector2i(x, z), []))
+	return out
+
+
 ## The chunk of the index (INDEX_CHUNK cells a side) cell column `x`, `z` is in.
 static func _chunk_of(x: int, z: int) -> Vector2i:
 	return Vector2i(floori(x / float(INDEX_CHUNK)), floori(z / float(INDEX_CHUNK)))
@@ -959,6 +989,7 @@ static func _chunk_of(x: int, z: int) -> Vector2i:
 func _index(e: Dictionary) -> void:
 	if is_light(e):
 		_add_to(_light_cells, e.cell, e)
+		_add_to(_light_chunks, _chunk_of(e.cell.x, e.cell.z), e)
 		return
 	_add_to(_at, e.cell, e)
 	var chunk := _chunk_of(e.cell.x, e.cell.z)
@@ -996,6 +1027,7 @@ func _index(e: Dictionary) -> void:
 func _unindex(e: Dictionary) -> void:
 	if is_light(e):
 		_take_from(_light_cells, e.cell, e)
+		_take_from(_light_chunks, _chunk_of(e.cell.x, e.cell.z), e)
 		return
 	_take_from(_at, e.cell, e)
 	var chunk := _chunk_of(e.cell.x, e.cell.z)
@@ -1013,6 +1045,7 @@ func _reindex() -> void:
 	_at = {}
 	_light_cells = {}
 	_chunks = {}
+	_light_chunks = {}
 	fires = []
 	beds = []
 	seated = []

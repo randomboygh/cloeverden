@@ -85,6 +85,9 @@ signal cell_changed(cell: Vector3i)
 signal drops_changed(key: Vector2i)
 ## Fence `e` joins its neighbours anew (its `join` changed): drawn again.
 signal joined(e: Dictionary)
+## Thing `e` of a client's copy, known from afar (far_record) till now, was told in full, or whose it is (`whose`: its
+## `by` came) (RemotePlaced): what draws it and tells of it looks at it again.
+signal renewed(e: Dictionary, whose: bool)
 ## The cells a side of the square a thing of a prop kind takes (see read_footprints):
 ## kind -> n; 2 for a kind not read.
 static var sizes := {}
@@ -481,6 +484,26 @@ static func record(e: Dictionary) -> Dictionary:
 		for o: Vector3i in e.cut:
 			cut.append([o.x, o.y, o.z, e.cut[o]])
 		d.cut = cut
+	return d
+
+
+## Thing `e` as a player is told of it from afar, out of the chunks their client holds (PlayerLink): what stands
+## where and which way, the words of a sign and a thing's dye, as much as the map shows and as makes it drawn once.
+## What it holds, whether it burns or stands open, what lies, hangs or is written on it and who made it are told with
+## its chunk (record); who set it down (`by`) only when `own`, theirs or their team's (a compass marks those).
+## A light is on no map and has no such record. A fire is always told put out: a cold one costs the client less.
+static func far_record(e: Dictionary, own: bool) -> Dictionary:
+	var c: Vector3i = e.cell
+	var d := {"far": true, "item": e.item, "cell": [c.x, c.y, c.z]}
+	for k: String in ["turn", "rope"]:
+		if e.get(k, 0) != 0:
+			d[k] = e[k]
+	if is_fire(e):
+		d.out = true
+	if own and e.has("by"):
+		d.by = e.by
+	if e.get("text", "") != "" and (is_sign(e) or Items.dyeable(e.item) and not Picture.is_canvas(e.item)):
+		d.text = e.text
 	return d
 
 

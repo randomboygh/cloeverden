@@ -40,7 +40,9 @@ shown to the team `marks_share` → `team_marks`: version 9; a piece of the expl
 `trade_ready`, `trade_cancel` → `trade`: version 11; a weapon drawn `draw` [bool] (SPARING) and shot `shoot`
 [point aimed at] (PACED), the time between them the draw the server counts: version 12, [territory/teams-land.md](../territory/teams-land.md); duels
 `duel_ask`, `duel_answer`, `duel_yield` → `duel`, `duel_over`: version 14, [territory/respawn-pvp.md](../territory/respawn-pvp.md); whether the
-player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)), a line to the team (`team_chat`) — to all its members in the
+player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)); the rare phenomena that run,
+`phenomena` [[[id, the share of the season it began at], …]], to one who comes in and at each change: version 18,
+[phenomena.md](../phenomena.md)), a line to the team (`team_chat`) — to all its members in the
 world; in `heard` the fourth field is «said to the team», in `person` the fourth is «in my team». Land (Т2, Т3):
 the requests `land_paint`, `land_rights`, `land_color`, the events `claims`, `squares`, `land`. PvP (Т5): the
 request `fight_brave`, the event `fight`. AI debugging (decision 184): the request `ai_debug` [on] — only with
@@ -82,7 +84,9 @@ length up to `CHAT_MAX` 160.
   `kick` [why] — the server put it out. Close codes the game joins again after: `CLOSE_SILENT` 4004 (nothing heard
   for `DEAD_AFTER` 20 s), `CLOSE_SLOW` 4005 (a frame the link could not take), `CLOSE_SEAL` 4006 (a message without the right tag), `CLOSE_RENEW` 4010. Builds of different versions do not play together
   (decision 153, 5А: the code must be the same; the data may differ since decision 189). The world through a socket: `chunk` [key, size, bytes] — a chunk's record `WorldGen.pack` in
-  `var_to_bytes` and zstd (the same as in the save), `forget` [key], `cells` [[cell, material]…], `drops`
+  `var_to_bytes` and zstd (the same as in the save), `forget` [key], since protocol version 17 with each chunk what is
+  in it and was not told before (the things in full, lights, blueprint, cargo, fires, holes in the ice,
+  [server.md](server.md) «The far land»), `cells` [[cell, material]…], `drops`
   [key, list] (through the loop — only [key]: the world is one), `taken` [id, from where]. Other players:
   `person` [[number, name, what is worn, in the team, the looks (`Character.looks`), the dyes, why they do not look at
   the game and since when on the server's clock (`Presence`, protocol version 6)]…] — who they are, when

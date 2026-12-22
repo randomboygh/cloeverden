@@ -216,6 +216,7 @@ func _on_event(kind: String, args: Variant) -> void:
 				# Whole and of no known day until its cracks come after it (Protocol.CRACKS).
 				game.world.forget_cracks(args[0])
 				game.world_maker.take_chunk(args[0], args[1], args[2])
+				game.plans.chunk_came(args[0])
 		Protocol.CRUMBLED:
 			if args is Array and args.size() == 2 and args[0] is Array and args[1] is PackedInt32Array \
 					and args[0].size() == args[1].size() and args[0].size() <= 4096 and game.props != null:
@@ -230,6 +231,11 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 1 and args[0] is Vector2i and game.host == null:
 				game.world_maker.forget(args[0])
 				game.chunks.unload_chunk(args[0])
+				# What the server tells only with its chunk goes with it: the lights, the blueprint, a fire there.
+				game.placed.forget_chunk(args[0])
+				game.plans.forget_chunk(args[0])
+				if game.effects != null:
+					game.effects.forget_fire(args[0])
 		Protocol.CELLS:
 			if args is Array and game.host == null:
 				# A felled tree comes as all its cells: each column is drawn again once,
@@ -361,6 +367,10 @@ func _on_event(kind: String, args: Variant) -> void:
 				game.clock.from_snapshot(args[0])
 				if game.host == null:
 					game.settings.take_shared()
+		Protocol.PHENOMENA:
+			if args is Array and args.size() == 1 and args[0] is Array:
+				var calendar = game.clock.calendar
+				calendar.take(args[0])
 		Protocol.VESSELS:
 			if args is Array and args.size() == 1 and args[0] is Array:
 				game.boats.take_all(args[0])

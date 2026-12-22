@@ -100,7 +100,7 @@ The spec's examples in our ids: `resource.fiber.plant` — `resources:fiber`; `r
 
 | The spec's category | The record kind | Exists now (2026-11-05) | Not yet |
 |---|---|---|---|
-| A. World and environment | `materials` (cells), `trees`, `bushes`, `plants`, `biomes` | 30 cells: soils, stone, scree, peat, salt, snow, ice, the ores of six metals, walls; 20 species, 6 bushes, 14 plants, 28 biomes | — (the atlas holds 63 materials, 38 used) |
+| A. World and environment | `materials` (cells), `trees`, `bushes`, `plants`, `biomes`, `phenomena` (rare phenomena, 2026-12-22) | 30 cells: soils, stone, scree, peat, salt, snow, ice, the ores of six metals, walls; 20 species, 6 bushes, 14 plants, 28 biomes | — (the atlas holds 63 materials, 38 used) |
 | B. Gathered resources | the `items` of the mod «Resources», the fruits and seeds of «Plants», the take from animals | twig, log, stone, flint, earth, sand, clay, fibre, peat, salt, snow, ice, ores; carcass, hide, bone | — |
 | C. Processed materials | the `items` of the mod «Materials» | planks, rope, brick, charcoal, ingots of copper, tin, bronze, iron, steel, silver, gold, platinum, cloth, leather, resin, glass, bone glue | — |
 | D. Tools | `items` with `tool` | axe, pickaxe, shovel, sword, scythe, knife, needle, rod, spear, sling, bow (wooden, stone, copper, bronze, iron, steel — by class) | — |
@@ -446,7 +446,8 @@ checks that they are fresh, like `code-index.md`:
 
 ## 14. Old worlds and supplementing bundles (stage 7а, decision 4А, done)
 
-A supplementing bundle is one that has only items, recipes, eras, the start and sounds (no cells, trees,
+A supplementing bundle is one that has only items, recipes, eras, the start and sounds, music, skills, articles,
+melodies, illnesses, blueprints and rare phenomena (`Mods.ADDITIVE`; no cells, trees,
 bushes, plants, biomes, animals; `Mods.additive`, by its records and by its patches). It enters an old world by
 itself, where its mod is on, if the world has not seen it yet and the world has everything it needs:
 `world.json` remembers (`known`) which bundles existed when it was saved, so a bundle switched off by the
@@ -472,6 +473,7 @@ that one, down to the switched-off one).
 | a recipe, an alternative recipe | a `recipes` record | no |
 | a plant, bush, tree, animal with ready roles | a bundle with data and pictures | no |
 | an era | an `eras` record, `era` on the things that open it | no |
+| a rare phenomenon (a land in bloom) | a `phenomena` record beside what it concerns, `phenomenon` on the plants it brings ([systems/phenomena.md](../systems/phenomena.md)) | no; one that brings something other than plants (fish, beasts, a stone from the sky) — a rule that asks the calendar |
 | the start and the hands' abilities | a patch of the record `core:default`: `bag+`, `camp+`, `hand_*` | no |
 | a new action in the world (butchering, ploughing, shooting, putting on) | a rule + a schema field | yes, with the mechanics |
 | a new cell (ore, gravel) | a `materials` record with a texture; ore — `role: ore` and the share of veins `veins` | no (the atlas holds 63, 38 used) |

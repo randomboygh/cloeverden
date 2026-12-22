@@ -473,54 +473,55 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 |---|---|---|---|---|---|---|---|
 | Meat stew | 42 | 6 | 10 | 0.50 | 2.0 | 1.4 | 84 |
 | Roast meat | 30 | 5 | 5 | 0.25 | 4.0 | 2.0 | 120 |
-| Smoked meat | 26 | 4 | 0 | 0.15 | never | 2.3 | 173 |
 | Shellfish chowder | 26 | 4 | 10 | 0.40 | 2.0 | 2.3 | 65 |
+| Smoked meat | 26 | 4 | 0 | 0.15 | never | 2.3 | 173 |
 | Flatbread | 25 | 3 | 2 | 0.20 | never | 2.4 | 125 |
 | Fish soup | 24 | 3 | 10 | 0.40 | 2.0 | 2.5 | 60 |
-| Crayfish soup | 22 | 3 | 10 | 0.40 | 2.0 | 2.7 | 55 |
+| Poppy-seed roll | 22 | 2 | 0 | 0.15 | 12.0 | 2.7 | 147 |
 | Puffball | 22 | 0 | 0 | 0.40 | 2.0 | 2.7 | 55 |
+| Crayfish soup | 22 | 3 | 10 | 0.40 | 2.0 | 2.7 | 55 |
 | Salted meat | 20 | 3 | 0 | 0.30 | 60.0 | 3.0 | 67 |
 | Borscht | 20 | 3 | 8 | 0.40 | 2.0 | 3.0 | 50 |
+| Jerky | 18 | 3 | 0 | 0.12 | never | 3.3 | 150 |
+| Roast fish | 18 | 4 | 5 | 0.30 | 3.0 | 3.3 | 60 |
 | Roast mushrooms | 18 | 3 | 4 | 0.15 | 3.0 | 3.3 | 120 |
 | Honey gingerbread | 18 | 2 | 0 | 0.10 | 20.0 | 3.3 | 180 |
 | Mushroom stew | 18 | 2 | 8 | 0.40 | 2.0 | 3.3 | 45 |
-| Roast fish | 18 | 4 | 5 | 0.30 | 3.0 | 3.3 | 60 |
-| Jerky | 18 | 3 | 0 | 0.12 | never | 3.3 | 150 |
 | Shchi | 17 | 2 | 10 | 0.40 | 2.0 | 3.5 | 43 |
+| Cherry jam | 16 | 2 | 0 | 0.30 | never | 3.8 | 53 |
+| Pear jam | 16 | 1 | 0 | 0.30 | never | 3.8 | 53 |
 | Smoked fish | 16 | 3 | 0 | 0.15 | never | 3.8 | 107 |
 | Vegetable stew | 16 | 2 | 8 | 0.40 | 2.0 | 3.8 | 40 |
-| Pear jam | 16 | 1 | 0 | 0.30 | never | 3.8 | 53 |
-| Cherry jam | 16 | 2 | 0 | 0.30 | never | 3.8 | 53 |
 | Roasted acorns | 15 | 2 | 2 | 0.10 | never | 4.0 | 150 |
 | Raspberry jam | 15 | 2 | 0 | 0.30 | never | 4.0 | 50 |
 | Apple jam | 15 | 1 | 0 | 0.30 | never | 4.0 | 50 |
 | Blueberry jam | 14 | 2 | 0 | 0.30 | never | 4.3 | 47 |
 | Plum jam | 14 | 2 | 0 | 0.35 | never | 4.3 | 40 |
 | Currant jam | 13 | 3 | 0 | 0.30 | never | 4.6 | 43 |
-| Cranberry jam | 12 | 3 | 0 | 0.30 | never | 5.0 | 40 |
-| Honey | 12 | 2 | 0 | 0.30 | never | 5.0 | 40 |
 | Salted fish | 12 | 2 | 0 | 0.30 | 40.0 | 5.0 | 40 |
-| Rose hip jam | 12 | 4 | 0 | 0.30 | never | 5.0 | 40 |
 | Cabbage | 12 | 0 | 2 | 0.80 | 30.0 | 5.0 | 15 |
-| Baked shellfish | 12 | 2 | 2 | 0.20 | 2.0 | 5.0 | 60 |
-| Roasted seeds | 12 | 1 | 0 | 0.10 | never | 5.0 | 120 |
-| Pumpkin | 12 | 0 | 3 | 2.00 | 60.0 | 5.0 | 6 |
 | Sour turnip | 12 | 1 | 0 | 0.20 | 120.0 | 5.0 | 60 |
 | Dried mushrooms | 12 | 0 | 0 | 0.03 | never | 5.0 | 400 |
+| Pumpkin | 12 | 0 | 3 | 2.00 | 60.0 | 5.0 | 6 |
+| Roasted seeds | 12 | 1 | 0 | 0.10 | never | 5.0 | 120 |
+| Baked shellfish | 12 | 2 | 2 | 0.20 | 2.0 | 5.0 | 60 |
+| Rose hip jam | 12 | 4 | 0 | 0.30 | never | 5.0 | 40 |
+| Cranberry jam | 12 | 3 | 0 | 0.30 | never | 5.0 | 40 |
+| Honey | 12 | 2 | 0 | 0.30 | never | 5.0 | 40 |
 | Rowan jam | 11 | 3 | 0 | 0.30 | never | 5.5 | 37 |
 | Sour beet | 11 | 1 | 0 | 0.20 | 120.0 | 5.5 | 55 |
 | Baked pumpkin | 10 | 1 | 0 | 0.30 | 3.0 | 6.0 | 33 |
-| Pickled mushrooms | 10 | 0 | 0 | 0.20 | 60.0 | 6.0 | 50 |
-| Turnip | 10 | 0 | 0 | 0.20 | 24.0 | 6.0 | 50 |
 | Baked potato | 10 | 0 | 0 | 0.15 | 3.0 | 6.0 | 67 |
 | Sour carrot | 10 | 1 | 0 | 0.20 | 120.0 | 6.0 | 50 |
+| Pickled mushrooms | 10 | 0 | 0 | 0.20 | 60.0 | 6.0 | 50 |
+| Turnip | 10 | 0 | 0 | 0.20 | 24.0 | 6.0 | 50 |
 | Pastila | 9 | 1 | 0 | 0.05 | never | 6.7 | 180 |
 | Sauerkraut | 9 | 1 | 3 | 0.20 | 120.0 | 6.7 | 45 |
 | Porcini | 9 | 0 | 0 | 0.08 | 3.0 | 6.7 | 113 |
 | Mead | 8 | 0 | 12 | 0.40 | 60.0 | 7.5 | 20 |
 | Honeycomb | 8 | 1 | 0 | 0.30 | never | 7.5 | 27 |
-| Catfish | 8 | 0 | 0 | 1.60 | 1.5 | 7.5 | 5 |
 | Dried pears | 8 | 0 | 0 | 0.04 | never | 7.5 | 200 |
+| Catfish | 8 | 0 | 0 | 1.60 | 1.5 | 7.5 | 5 |
 | Beet | 8 | 0 | 1 | 0.20 | 40.0 | 7.5 | 40 |
 | Pear | 7 | 0 | 0 | 0.18 | 6.0 | 8.6 | 39 |
 | Morels | 7 | 0 | 0 | 0.05 | 2.0 | 8.6 | 140 |
@@ -536,13 +537,13 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 | Burbot | 6 | 0 | 0 | 1.00 | 1.5 | 10.0 | 6 |
 | Dried berries | 6 | 0 | 0 | 0.03 | never | 10.0 | 200 |
 | Raw meat | 6 | 0 | 0 | 0.30 | 2.0 | 10.0 | 20 |
-| Mushroom | 5 | 0 | 0 | 0.05 | 2.0 | 12.0 | 100 |
 | Parrotfish | 5 | 0 | 0 | 0.70 | 1.5 | 12.0 | 7 |
+| Mushroom | 5 | 0 | 0 | 0.05 | 2.0 | 12.0 | 100 |
 | Prunes | 5 | 1 | 0 | 0.03 | never | 12.0 | 167 |
 | Boiled crayfish | 5 | 1 | 1 | 0.10 | 2.0 | 12.0 | 50 |
 | Banana | 5 | 0 | 0 | 0.15 | 4.0 | 12.0 | 33 |
-| Honey fungus | 5 | 0 | 0 | 0.05 | 2.0 | 12.0 | 100 |
 | Tench | 5 | 0 | 0 | 0.60 | 1.5 | 12.0 | 8 |
+| Honey fungus | 5 | 0 | 0 | 0.05 | 2.0 | 12.0 | 100 |
 | Frosted rose hips | 4 | 0 | 0 | 0.05 | 10.0 | 15.0 | 80 |
 | Frosted cranberries | 4 | 0 | 0 | 0.05 | 12.0 | 15.0 | 80 |
 | Cider | 4 | 0 | 12 | 0.40 | 40.0 | 15.0 | 10 |

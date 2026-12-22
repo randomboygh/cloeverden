@@ -199,6 +199,7 @@ func _ready() -> void:
 		game.placed.added.connect(_on_placed)
 		game.placed.removed.connect(_on_placed)
 		game.placed.opened.connect(_on_placed)
+		game.placed.renewed.connect(_on_renewed)
 
 
 ## The pass of the wedges over what is drawn low (stencil 2: the snowdrifts, the grass, the boats), as high
@@ -803,6 +804,12 @@ func _on_placed(e: Dictionary) -> void:
 	for c: Vector3i in cells:
 		for k in 3:
 			_on_cell_changed(c + Vector3i(0, k, 0))
+
+
+## Thing `e` known from afar was told in full: a door may stand open.
+func _on_renewed(e: Dictionary, _whose: bool) -> void:
+	if Placed.is_door(e):
+		_on_placed(e)
 
 
 ## The campfires placed (see _campfires).
