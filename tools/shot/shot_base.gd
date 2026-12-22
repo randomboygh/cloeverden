@@ -24,6 +24,7 @@ const SeaPost := preload("res://src/shared/game/sea_post.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Places := preload("res://tools/shot/places.gd")
 const SettingsScript := preload("res://src/client/settings.gd")
+const Works := preload("res://src/client/ui/editor/works.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 
 
@@ -43,6 +44,8 @@ const TEST_SAVES := "user://shot_ground"
 ## Saves of the world a shot names by `world` ([seed, settings]: a user's spot from
 ## «Данные для теста»), made anew each run.
 const WORLD_SAVES := "user://shot_world"
+## The works kept on the device as the shots of the editors have them: the presets, none of the player's.
+const SHOT_WORKS := "user://shot_works.json"
 
 var main: Node
 ## What stops a body, drawn for the shot (`collide`, _draw_collision).

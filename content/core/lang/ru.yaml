@@ -2934,7 +2934,6 @@
 "[territory_abandoned]": "Территория «%s» заброшена: %s"
 "[territory]": "Территория «%s»: %s"
 "[knowledge_book]": "Книга знаний"
-"[editor]": "Редактор"
 "[season]": "Сезон"
 
 # src/client/ui/hud_parts.gd

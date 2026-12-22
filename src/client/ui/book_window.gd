@@ -70,6 +70,7 @@ var _title: LineEdit
 var _body: TextEdit
 var _count: Label
 var _save: Button
+var _cross: Button
 var _tabs: HBoxContainer
 var _pages: Array[Control] = []
 var _page := PictureGrid.new()
@@ -175,9 +176,9 @@ func _head() -> HBoxContainer:
 	name.clip_text = true
 	name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	top.add_child(name)
-	var cross := TabRow.icon_button(UiStyle.icon("close"), "[close]", back)
-	cross.custom_minimum_size = Vector2(ROW_H, ROW_H)
-	top.add_child(cross)
+	_cross = TabRow.icon_button(UiStyle.icon("close"), "[close]", back)
+	_cross.custom_minimum_size = Vector2(ROW_H, ROW_H)
+	top.add_child(_cross)
 	return top
 
 
@@ -590,4 +591,4 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE \
 			and (typing() and _map == null):
 		get_viewport().set_input_as_handled()
-		close()
+		back()

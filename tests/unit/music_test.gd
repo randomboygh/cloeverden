@@ -74,6 +74,7 @@ func run() -> void:
 	_test_play_and_join()
 	_test_server_time()
 	_test_heard_in_time()
+	_test_no_place()
 	_test_fire_rest()
 	_test_saved()
 	_test_sea_tune()
@@ -184,6 +185,27 @@ func _test_heard_in_time() -> void:
 	paused.update(10.0)
 	paused.update(0.0)
 	_check(paused.shows[7].start == start, "frames' times do not move it: real time does")
+	parent.free()
+
+
+## The voices of the main menu's music editor (MusicDesk): no world, no player and no ear, each track of a melody on
+## its own instrument, from the step asked.
+func _test_no_place() -> void:
+	var parent := Node.new()
+	var ins := Instruments.new(Game.new(), parent, true)
+	_check(parent.get_children().all(func(c: Node) -> bool: return c is AudioStreamPlayer) and parent.get_child_count() == Instruments.VOICES,
+		"with no world the voices sound from no place")
+	var m: Dictionary = Music.presets()[0]
+	_check(ins.listen_band(m, 6) and ins.band_playing(), "a melody is heard")
+	var items := {}
+	for id: int in ins.shows:
+		items[ins.shows[id].part] = ins.shows[id].item
+	_check(items == {"main": "tools:pipe", "gusli": "tools:gusli", "drum": "tools:drum"} and items.drum == Instruments.item_of("drum"),
+		"each of its tracks on its own instrument: %s" % [items])
+	_check(ins.step_of(Instruments.LISTEN) == 6, "from the step asked: %d" % ins.step_of(Instruments.LISTEN))
+	ins.update(0.1)
+	ins.stop_band()
+	_check(not ins.band_playing() and ins.shows.is_empty(), "and stopped whole")
 	parent.free()
 
 

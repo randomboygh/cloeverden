@@ -5,7 +5,6 @@ extends "res://src/client/ui/music_window.gd"
 ## this window's own that sound from no place (Instruments, `flat`). «Сохранить» keeps it on the device.
 
 const Works := preload("res://src/client/ui/editor/works.gd")
-const Items := preload("res://src/shared/content/items.gd")
 const Instruments := preload("res://src/client/audio/instruments.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 
@@ -33,7 +32,7 @@ func _ready() -> void:
 	listen.connect(func(m: Dictionary, from: int) -> void: _hear(m, from, LISTENED))
 	stop.connect(_hush)
 	hush.connect(_hush)
-	try_down.connect(func(semi: int) -> void: _ins.hold(_ins.LISTEN, _ins.item_of(_grid.track), semi))
+	try_down.connect(_try)
 	try_up.connect(func(semi: int) -> void: _ins.release(_ins.LISTEN, semi))
 	save.connect(_keep_melody)
 	remove.connect(func(i: int) -> void: Works.remove(Works.MELODIES, i))
@@ -46,7 +45,20 @@ func _process(delta: float) -> void:
 
 func _hear(m: Dictionary, from: int, kind: int) -> void:
 	_sounds = kind
+	_quiet()
 	_ins.listen_band(m, from)
+
+
+## A note of the grid under the finger.
+func _try(semi: int) -> void:
+	_quiet()
+	_ins.hold(_ins.LISTEN, _ins.item_of(_grid.track), semi)
+
+
+## The game's own piece lets go (the menu's, over a running world): the player listens to theirs.
+func _quiet() -> void:
+	if game.sound.music != null:
+		game.sound.music.let_go()
 
 
 func _hush() -> void:
@@ -54,9 +66,19 @@ func _hush() -> void:
 	_ins.stop_band()
 
 
-## «Сохранить»: kept in place `i` on the device; the button turns green once the file holds it (`kept`).
+## «Сохранить»: kept in place `slot` on the device, the button green once the file holds it (`kept`). The list always
+## shows what the file has, place for place: an empty melody, which it does not keep, never comes into it.
+func _save() -> void:
+	if Works.bare(Works.MELODIES, draft):
+		_say("[works_nothing]")
+		return
+	super._save()
+
+
 func _keep_melody(i: int, m: Dictionary) -> void:
-	Works.put(Works.MELODIES, i, m)
+	if Works.put(Works.MELODIES, i, m) < 0:
+		_say.call_deferred("[works_no_room]")
+		return
 	kept(Works.list(Works.MELODIES))
 
 

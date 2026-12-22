@@ -623,6 +623,7 @@ func _test_saves_file() -> void:
 		a.path_join("settings.cfg"): "a settings",
 		a.path_join("servers.cfg"): "a servers",
 		a.path_join("player.key"): "a key",
+		a.path_join("works.json"): JSON.stringify({"melodies": [{"title": "Of a"}, {"title": "Of both"}]}),
 		a.path_join("logs/godot.log"): "a log",
 		a.path_join("shader_cache/x.bin"): "cache",
 		a_mods.path_join("mine/mod.yaml"): "id: mine",
@@ -631,6 +632,7 @@ func _test_saves_file() -> void:
 		b.path_join("saves/2-11111/world.json"): JSON.stringify({"format": WorldStore.FORMAT, "seed": 2, "saved": "2026-12-09T10:00:00"}),
 		b.path_join("saves/3-11111/world.json"): JSON.stringify({"format": WorldStore.FORMAT, "seed": 3, "saved": "2026-12-02T10:00:00"}),
 		b.path_join("settings.cfg"): "b settings",
+		b.path_join("works.json"): JSON.stringify({"melodies": [{"title": "Of both"}], "books": [{"title": "Of b"}]}),
 	}
 	for f: String in files:
 		DirAccess.make_dir_recursive_absolute(f.get_base_dir())
@@ -643,8 +645,8 @@ func _test_saves_file() -> void:
 	while not packing.step(0):
 		steps += 1
 	_check(steps > 1 and packing.percent() == 100, "packed a file a step at the least: %d steps" % steps)
-	# Two worlds' four files, current.json, three settings' files, two of the mod's.
-	_check(packing.out.files == 10 and packing.out.worlds == 2, "what is packed: %s" % packing.out)
+	# Two worlds' four files, current.json, three settings' files, the editors' works, two of the mod's.
+	_check(packing.out.files == 11 and packing.out.worlds == 2, "what is packed: %s" % packing.out)
 	var listed := SavesFile.listed(a, a_mods).map(func(f: Array) -> String: return f[0])
 	_check(not listed.any(func(n: String) -> bool: return n.contains("log") or n.contains("cache") or n.ends_with(".tmp") or n.ends_with(".exe")),
 		"no logs, caches, half-written files or files no mod has: %s" % [listed])
@@ -661,11 +663,13 @@ func _test_saves_file() -> void:
 	_check(FileAccess.get_file_as_string(b.path_join("settings.cfg")) == "a settings", "the settings came in place of these")
 	_check(FileAccess.get_file_as_string(b.path_join("servers.cfg")) == "a servers" and FileAccess.get_file_as_string(b.path_join("player.key")) == "a key",
 		"the servers joined came, and the key they know the player by to a device that had none")
+	_check(JSON.parse_string(FileAccess.get_file_as_string(b.path_join("works.json"))) == {"melodies": [{"title": "Of both"}, {"title": "Of a"}],
+		"books": [{"title": "Of b"}]}, "the editors' works came beside those made here, none of which went")
 	_check(FileAccess.get_file_as_string(b_mods.path_join("mine/data/items.yaml")) == "items: []", "one's own mod came")
 	_check(not DirAccess.dir_exists_absolute(b.path_join("logs")) and not DirAccess.dir_exists_absolute(b.path_join("shader_cache")),
 		"no logs or caches came")
 	var got := taking.out
-	_check(got.worlds == 1 and got.kept == 1 and got.mods == 2 and got.settings == 3 and got.files == 9,
+	_check(got.worlds == 1 and got.kept == 1 and got.mods == 2 and got.settings == 4 and got.files == 10,
 		"what was taken: %s" % got)
 	# The same world saved later in the file takes the place of the one here, whole.
 	FileAccess.open(a.path_join("saves/2-11111/world.json"), FileAccess.WRITE).store_string(
