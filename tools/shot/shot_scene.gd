@@ -755,7 +755,7 @@ func _settle(shot: Dictionary) -> void:
 		for e: Dictionary in main.session.placed.things.duplicate():
 			if Placed.is_door(e) and Vector3(e.cell).distance_to(main.player.position / main.CELL) < 12.0:
 				e.wreath = shot.wreath
-				main.session.placed._renew(e, e.turn, "")
+				main.session.placed._renew(e)
 	# A fenced yard round the player on level ground: [west, north, east, south, the wicket's column] cells off them.
 	if shot.has("yard"):
 		places.yard(main.world, main.player.position, shot.yard, int(shot.yard[4]))

@@ -115,7 +115,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `Protocol.clean_text` and cuts to `sign_lines` lines by `sign_width` characters; a line that is a whole key, up to `SIGN_KEY_MOST`, stays whole, or the test world's long keys showed broken), `write` and `turn_sign` (a
   quarter turn; a board on a wall is not turned) — by the right «build», the requests `sign_write`,
   `sign_turn`; a changed sign is placed anew (`_renew`: `removed`, `added`), so the copies and the save get it
-  as an ordinary thing. A board (`wall`) is placed only at a wall (`ON_WALL`: a solid cell next to it at the
+  as an ordinary thing. Whatever changes a thing where it stands (dyed, hung with a wreath, a thing set on it) goes
+  through `_renew`, by the thing's own record (`record`, `more_of`), so what it holds, says and who made it stay. A board (`wall`) is placed only at a wall (`ON_WALL`: a solid cell next to it at the
   same level) with its back to it (`wall_turn`: the wall behind the cells it fills, not behind its north-west cell,
   so in a corner a wide one keeps to the wall it is put to). A taken sign carries the inscription away: `Placed.take_up`
   puts it into a bag cell as the sixth field (`Inventory.text_of`, `[id, n, worn, null, q, text]`), such a

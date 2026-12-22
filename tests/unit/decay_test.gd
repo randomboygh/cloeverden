@@ -403,8 +403,8 @@ func _test_thing_day() -> void:
 	var table := placed.put("tools:table", Vector3i(12, 1, 12))
 	_check(chest.set_day == 12 and table.set_day == 12, "a thing set down keeps the day")
 	w.build_day = 40
-	placed._renew(table, 1, "")
-	placed._renew_with(chest, "turn", 2)
+	placed._renew(table, {"turn": 1, "text": ""})
+	placed._renew(chest, {"turn": 2})
 	_check(placed.at(Vector3i(12, 1, 12)).set_day == 12 and placed.at(Vector3i(8, 1, 8)).set_day == 12 and placed.at(Vector3i(8, 1, 8)).turn == 2,
 		"set down anew where it stands it grows no younger")
 	var saved: Array = JSON.parse_string(JSON.stringify(placed.to_list()))
