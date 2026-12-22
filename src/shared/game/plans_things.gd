@@ -56,6 +56,11 @@ func _index_of(t: Dictionary) -> int:
 	return -1
 
 
+## Whether ghost thing `t` (the very one) is still in the blueprint.
+func has_thing(t: Dictionary) -> bool:
+	return _index_of(t) >= 0
+
+
 ## Takes the ghost things off that fill any of cells `of` (a thing set down there for real:
 ## Placed._set_down, move).
 func drop_things_in(of: Array) -> void:

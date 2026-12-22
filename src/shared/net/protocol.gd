@@ -33,7 +33,10 @@ extends RefCounted
 ## 14: duels by consent (DUEL_ASK, DUEL_ANSWER, DUEL_YIELD, DUEL, DUEL_OVER).
 ## 15: whether the player may cheat on the server (CHEATS_MAY), and CHEATS with only what changed.
 ## 16: a player is known by the key pair of their device (HELLO, ENTER, Seal), not by a key the server gave.
-const VERSION := 16
+## 17: the far world is not told: things out of the chunks a client holds come as Placed.far_record (PROPS, PROP), and
+## in full, with the lights, the cargo, the blueprint, the fires and the ice's holes there, with their chunk; animals
+## once near.
+const VERSION := 17
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -477,7 +480,7 @@ const MADE := "made"
 ## object), [key, list] over a socket (the things as WorldData.drops keeps them).
 const DROPS := "drops"
 ## The holes in the ice (Ice), on joining and when they change: [] over the loop (the world
-## is one object), [[[x, z, open], …]] over a socket (Ice.to_list).
+## is one object), [[[x, z, open], …]] over a socket (Ice.to_list), those in the chunks the client holds.
 const ICE_HOLES := "ice_holes"
 ## The cracked cells of a chunk (building decay, WorldData.cracks) and the days its built cells
 ## were set (WorldData.built), when the cracks changed and after the chunk: [key] over the loop
@@ -508,9 +511,12 @@ const KNOCK := "knock"
 const PUSH := "push"
 ## The things placed on cells, on joining: [list, first] (each as Placed.record gives
 ## it), nearest the body first, in pieces over a few flushes (PlayerLink.PROPS_PIECE,
-## 2026-12-03 audit NET-101); the first piece (`first` true) clears what the copy held.
+## 2026-12-03 audit NET-101); the first piece (`first` true) clears what the copy held. Over a
+## socket they are told from afar (Placed.far_record), and with each chunk sent what stands in
+## it, the lights too, in full (`first` false).
 const PROPS := "props"
-## A thing was placed: [thing] (as Placed.to_list gives it).
+## A thing was placed: [thing] (as Placed.to_list gives it; Placed.far_record out of the chunks the
+## client holds, a light not at all).
 const PROP := "prop"
 ## A thing placed was taken out of the world: [cell].
 const PROP_GONE := "prop_gone"
@@ -525,7 +531,8 @@ const PROP_WATER := "prop_water"
 ## How far a thing of snow has melted: [cell, melt 0..1], at each new stage (Placed.melt_changed).
 const PROP_MELT := "prop_melt"
 ## Every ghost cell of the blueprint, on joining: [list] (as Plans.to_list gives it, its
-## ghost things too).
+## ghost things too). Over a socket the list is empty: what lies in a chunk comes with the chunk
+## (PLAN_CELLS, GHOST_THING) and goes with it (FORGET).
 const PLANS := "plans"
 ## Ghost cells of the blueprint came with a block, or went: [cells, item ("" gone), the
 ## forms of the cells that came (Plans.forms_of)].
@@ -548,9 +555,10 @@ const VESSELS := "vessels"
 const VESSEL := "vessel"
 const VESSEL_GONE := "vessel_gone"
 ## What a raft or boat carries: [id, Inventory.to_dict()], on joining for each laden one and
-## then at each change (Vessels.loaded).
+## then at each change (Vessels.loaded); over a socket once it is in a chunk the client holds.
 const VESSEL_CARGO := "vessel_cargo"
-## An animal came into the world: [id, kind, tint, position].
+## An animal came into the world: [id, kind, tint, position]; over a socket, came near the player,
+## and ANIMAL_GONE also tells of one gone far off (PlayerLink._snap).
 const ANIMAL := "animal"
 ## An animal left the world: [id].
 const ANIMAL_GONE := "animal_gone"
@@ -649,7 +657,8 @@ const FIGHT := "fight"
 ## bytes], the record WorldGen.pack gives as var_to_bytes, zstd (`size` its length
 ## before); sent again when what the chunk shows changed (a bush picked, grass mown).
 const CHUNK := "chunk"
-## The client may drop a chunk far from its body: [key].
+## The client may drop a chunk far from its body: [key], with the lights, the blueprint and the fires
+## there (told again with the chunk); the things there stay for the map, as they were last told.
 const FORGET := "forget"
 ## Cells of the world changed (dug, built, cut): [[cell, material | form << 8], …] (the
 ## form of a built slope or stairs, WorldData.forms).
@@ -659,7 +668,8 @@ const GRASS := "grass"
 ## A puffball breathed out its spores (ActionsGather.spores): [at].
 const SPORES := "spores"
 ## The forest fire's columns changed (Wildfire, ActionsNature.fire_changed): [[col, [kind,
-## level, struck] or [] when it went out], …]; all of them burning on joining.
+## level, struck] or [] when it went out], …], those in the chunks the client holds; those burning in
+## a chunk after it is sent.
 const FIRES := "fires"
 ## Lightning struck within the screen's reach (Wildfire, ActionsNature.struck): [at].
 const STRIKE := "strike"
