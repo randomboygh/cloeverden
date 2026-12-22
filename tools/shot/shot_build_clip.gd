@@ -72,9 +72,7 @@ func _build_act(act: Array, i: int) -> bool:
 		"look":
 			if first:
 				_change_look(act[3])
-			# The figure's new sheet is drawn a part a frame, seconds of a clip: whole at once.
-			while main.player.dressing():
-				main.player.build_step()
+			_before_draw(_finish_figure)
 		"shape", "ready", "copy", "turn", "mirror", "repeats", "light", "tap", "leave":
 			pass
 		_:
@@ -89,12 +87,7 @@ func _build_and_farm(shot: Dictionary) -> void:
 	await super(shot)
 	var wanted := []
 	for act: Array in shot.get("acts", []):
-		if str(act[2]) == "shape" and act.size() > 4 and act[4].has("block"):
-			wanted.append([act[4].block, 40])
-		elif str(act[2]) == "light":
-			wanted.append([act[3], 1])
-		elif str(act[2]) == "look" and act[3].has("hair_colour"):
-			wanted.append([Looks.hair_dye(int(act[3].hair_colour)), 1])
+		wanted += _taken_by(act, shot)
 	var feet := Vector3i((main.player.position / CELL).floor())
 	for t: Array in shot.get("set_in", []):
 		_into_bag([[t[0], 1]])
@@ -105,6 +98,32 @@ func _build_and_farm(shot: Dictionary) -> void:
 	if shot.has("set_in") or not wanted.is_empty():
 		for i in 30:
 			await process_frame
+	if not wanted.is_empty() and main.build.on:
+		# What was new in the bag went into the hand and turned the panel to its tab: a things' tab shades every
+		# block (BuildPalette.only).
+		main.build.set_filter("blocks")
+
+
+## What act `act` of `shot` takes from the bag, [[item, count], ...].
+func _taken_by(act: Array, shot: Dictionary) -> Array:
+	var out := []
+	match str(act[2]):
+		"shape":
+			if act.size() > 4 and act[4].has("block"):
+				out.append([act[4].block, 40])
+		"light":
+			out.append([act[3], 1])
+		"look":
+			if act[3].has("hair_colour"):
+				out.append([Looks.hair_dye(int(act[3].hair_colour)), 1])
+		"copy":
+			for t: Array in shot.get("set_in", []):
+				out.append([t[0], 1])
+		"ready":
+			var furnish: bool = act.size() > 4 and act[4].get("furnish", false)
+			for t: Array in Blueprints.cells(Blueprints.get_record(act[3]), Blueprints.MOST_REPEATS, {}, furnish).things:
+				out.append([t[0], 1])
+	return out
 
 
 ## Things `wanted` [[item, count], ...] (added up) put into the bag, its last slots emptied for them when it is full.
@@ -190,7 +209,13 @@ func _draw_finger(act: Array, i: int) -> void:
 	else:
 		_finger_move(at)
 	# The copy held is meshed a few columns a frame: whole at once.
-	main.plan_view.finish_copy()
+	_before_draw(main.plan_view.finish_copy)
+
+
+## Calls `what` once right before this frame is drawn, all that moves in it having moved.
+func _before_draw(what: Callable) -> void:
+	if not RenderingServer.frame_pre_draw.is_connected(what):
+		RenderingServer.frame_pre_draw.connect(what, CONNECT_ONE_SHOT)
 
 
 ## `n` cells and things of the blueprint near built in this frame, the first by the build button (Controls.build_step:
@@ -236,6 +261,12 @@ func _change_look(wanted: Dictionary) -> void:
 		var looks: Dictionary = hp.looks.duplicate()
 		looks.merge(wanted, true)
 		_told(["look", wanted], main.net.request(Protocol.MIRROR_LOOKS, [near.cell, looks]))
+
+
+## The figure's new sheet, drawn a part a frame (seconds of a clip), whole at once.
+func _finish_figure() -> void:
+	while main.player.dressing():
+		main.player.build_step()
 
 
 ## Says that the server refused what act `act` asked (its `reply`; over the loop it is in at once).

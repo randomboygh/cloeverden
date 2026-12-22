@@ -1,0 +1,16 @@
+{
+  "about": "Themed video for 2026-12-22, «Building»: the building novelties of PRs #1440-#1630 (tools/promo/README.md, The weekly video). Shots in 2026-12-22-building.gd.",
+  "fps": 24,
+  "week": ["2026-12-17", "2026-12-22"],
+  "scenes": [
+    {"shot": "building-blueprint", "seconds": 6.5, "kind": "new", "title": "Build from ready-made blueprints", "prs": [1623]},
+    {"shot": "building-roofs", "seconds": 6.5, "kind": "new", "title": "Raise a roof in one stroke", "prs": [1563, 1616]},
+    {"shot": "building-copy", "seconds": 6.5, "kind": "new", "title": "Copy, turn and mirror your house", "prs": [1612]},
+    {"shot": "building-mirror", "seconds": 6.5, "kind": "new", "title": "Try a new look in the mirror", "prs": [1515]},
+    {"shot": "building-bridge", "seconds": 6.5, "kind": "new", "title": "Stretch a bridge across the river", "prs": [1623]},
+    {"shot": "building-lights", "seconds": 9.0, "kind": "new", "title": "Hang lights on walls and ceilings", "prs": [1544]}
+  ],
+  "caption_y": 0.2,
+  "music": {"score": "tools/promo/weekly/2026-12-22-building.score.yaml"},
+  "end": {"seconds": 4.0, "subtitle": "Building & home", "line": "December 2026"}
+}

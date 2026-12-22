@@ -1,0 +1,109 @@
+extends RefCounted
+## The shots of the themed video «Building» of 2026-12-22 (the building novelties of PRs #1440-#1630):
+## tools/promo/make_weekly.py renders them through tools/shot.gd `--shots`, one Godot run each
+## (tools/promo/README.md, «The weekly video»). Keys as in tools/shot/shots.gd. What is built is built through the
+## game's own build mode by the clip's `acts` (tools/shot/shot_build_clip.gd), many blocks a frame. A scene is 6.5 s
+## (156 frames), a bar of the music 24 frames, and what happens falls on the bars. Outdoors the camera is turned an
+## eighth (`turn` 1), so a house shows its south wall lower left and its east wall lower right.
+
+
+## What every scene has: a clip without the interface, the land settled first, close up (×7 on 9:16), high shadows.
+const CLIP := {"frames_ms": 0, "settle": true, "hud": false, "xray": false, "shadows_all": true, "shadow_quality": 4,
+	"season": 1, "weather": "clear", "warm": true, "walk": 0.0, "settings": {"pixel_scale": 4}}
+## What the scenes in the build mode have besides: everything opened, drawn by finger, the grass cut round the site.
+const BUILD := {"turn": 1, "build_mode": "draw", "stroke": false, "touch": true, "skills": {"build": 10},
+	"clear_trees": [-22, -22, 20, 26], "mow": [-15, -16, 14, 12]}
+
+
+## The floor and the walls, three levels of `item`, of a house `w` by `d` cells whose north-west corner is at x, z.
+static func walls(x: int, z: int, w: int, d: int, item: String) -> Array:
+	return [[0, "plane", Vector3i(x, -1, z), Vector3i(x + w - 1, -1, z + d - 1), 1, "materials:planks"],
+		[0, "square", Vector3i(x, 0, z), Vector3i(x + w - 1, 0, z + d - 1), 3, item]]
+
+
+static var SHOTS := {
+	# A house of the ready blueprints (#1623) at dusk: laid by a finger, it grows out of the ground while the player
+	# walks round it to the door; its windows light up, then the torches by the door.
+	"building-blueprint": {"time": 0.745, "season": 2, "season_part": 0.4, "at": [1066, -490],
+		"looks": {"build": "stocky", "figure": "straight", "skin": 4, "hair": "short", "hair_colour": 1, "eyes": 2, "face": "beard"},
+		"wear": ["tools:leather_hat", "tools:linen_shirt", "tools:leather_vest", "tools:leather_trousers", "tools:high_boots"],
+		"cam_hold": [-6.1, -0.1],
+		"acts": [[0, 0, "ready", "core:house"],
+			[2, 24, "finger", [[2, -1.5, 0.0, 4.5], [20, -5.5, 0.0, 0.5], [24, -5.5, 0.0, 0.5]]], [26, 118, "raise", 3],
+			[60, 132, "go", [[60, 0, 0], [84, -0.8, 5.0], [130, -7.5, 5.0], [132, -7.5, 5.0]]],
+			[108, 108, "light", "tools:torch", [-9, 1, 3], 1], [120, 120, "light", "tools:torch", [-7, 1, 3], 1],
+			[140, 140, "tap", [-8, 0, 2]]],
+		"frames_every": 160}.merged(BUILD).merged(CLIP),
+	# Roofs in one stroke along the walls (#1563, #1616): a gable of red tiles over a log house, then a hipped green
+	# one over a white house beside it.
+	"building-roofs": {"time": 0.36, "season": 0, "at": [910, -335],
+		"looks": {"build": "thin", "figure": "bust", "skin": 1, "hair": "ponytail", "hair_colour": 6, "eyes": 4, "face": "blush"},
+		"wear": ["tools:fiber_hat", "tools:linen_shirt", "tools:leather_vest", "tools:linen_trousers", "tools:high_boots"],
+		"cam_hold": [-4.6, -6.1],
+		"flights": walls(-8, -3, 7, 5, "materials:log_wall") + walls(-4, -10, 7, 5, "materials:whitewash"),
+		"set_in": [["tools:door", [-7, 0, 1]], ["tools:window_2x2", [-5, 1, 1]], ["tools:window_2x2", [-2, 1, -2]],
+			["tools:door", [-3, 0, -6]], ["tools:window_2x2", [-1, 1, -6]], ["tools:window_2x2", [2, 1, -9]]],
+		"acts": [[0, 0, "shape", "roof", {"roof": 2, "block": "materials:roof_tiles"}],
+			[2, 24, "finger", [[2, -7.5, 3.0, -2.5], [22, -1.5, 3.5, 1.5], [24, -1.5, 3.5, 1.5]]], [26, 66, "raise", 1],
+			[48, 72, "go", [[48, 0, 0], [71, 1, -3], [72, 1, -3]]],
+			[72, 72, "shape", "roof", {"roof": 3, "block": "materials:roof_green"}],
+			[74, 96, "finger", [[74, -3.5, 3.0, -9.5], [94, 2.5, 3.5, -5.5], [96, 2.5, 3.5, -5.5]]], [98, 140, "raise", 1]],
+		"frames_every": 160}.merged(BUILD).merged(CLIP),
+	# A copy of one's own house (#1612): the finger draws the box round it, carries its ghost beside it, turns it
+	# three quarters and mirrors it, so the two face each other; then the copy is built.
+	"building-copy": {"time": 0.62, "at": [745, -470],
+		"looks": {"build": "normal", "figure": "straight", "skin": 6, "hair": "curls", "hair_colour": 0, "eyes": 1, "face": "beard"},
+		"wear": ["tools:linen_shirt", "tools:apron", "tools:leather_trousers", "tools:sandals", "tools:tooth_necklace"],
+		"cam_hold": [-4.5, -4.5],
+		"flights": walls(-9, -2, 6, 5, "materials:brick")
+			+ [[2, "roof", Vector3i(-9, 3, -2), Vector3i(-4, 3, 2), 1, "materials:roof_slate"]],
+		"set_in": [["tools:door", [-8, 0, 2]], ["tools:window_2x2", [-6, 1, 2]], ["tools:window_1x2", [-4, 1, 0]]],
+		"acts": [[0, 0, "copy"], [4, 24, "finger", [[4, -9.5, 0.0, 3.5], [22, -2.5, 0.0, -2.5], [24, -2.5, 0.0, -2.5]]],
+			[60, 60, "turn"], [68, 68, "turn"], [76, 76, "turn"], [88, 88, "mirror"],
+			[28, 100, "finger", [[28, -6.0, 0.0, 0.5], [30, -6.0, 0.0, 0.5], [54, 0.5, 0.0, -6.0], [100, 0.5, 0.0, -6.0]]],
+			[102, 142, "raise", 4], [92, 130, "go", [[92, 0, 0], [128, 1.6, -1.6], [130, 1.6, -1.6]]]],
+		"frames_every": 160}.merged(BUILD).merged(CLIP),
+	# The mirror (#1515): a new look a bar, seen from the front in the glass and from behind before it, then the
+	# player turns round. (`home` [w, h]: a log home open above; its floor is x -6..6, z -4..3 round the player.)
+	"building-mirror": {"time": 0.36, "season": 2, "season_part": 0.4, "forest": true, "home": [15, 10], "at": [1066, -490],
+		"looks": {"build": "thin", "figure": "bust", "skin": 1, "hair": "short", "hair_colour": 2, "eyes": 3, "face": "freckles"},
+		"wear": ["tools:linen_shirt", "tools:kilt", "tools:bast_shoes", "tools:shell_beads"],
+		"face": "n", "cam_hold": [0, -1],
+		"put": [["tools:mirror_glass", [0.0, -4.0]], ["tools:wooden_bed", [-6.0, -4.0]], ["tools:cupboard", [-4.0, -4.0]],
+			["tools:canvas_small", [-3.0, -4.0], {"text": "made"}], ["tools:canvas_mini", [3.0, -4.0], {"text": "made"}],
+			["tools:wide_bookcase", [5.0, -4.0]], ["tools:table", [4.0, 0.0], {"top": ["tools:table_vase", "", "", "tools:table_jug"]}],
+			["tools:stool", [3.0, 1.0]], ["tools:rug_mat", [0.0, 0.0], {"text": "made"}],
+			["tools:rug_large", [-5.0, -1.0], {"text": "made"}], ["tools:chest", [6.0, -2.0], {"turn": 3}]],
+		"acts": [[0, 14, "go", [[0, 0, 0], [7, 0.5, 0.45], [13, 0.5, 0.0], [14, 0.5, 0.0]]],
+			[24, 30, "look", {"hair": "long", "hair_colour": 5}], [48, 54, "look", {"hair": "bun", "hair_colour": 6, "on_face": "glasses"}],
+			[72, 78, "look", {"hair": "curls", "hair_colour": 9, "on_face": "earrings"}],
+			[96, 102, "look", {"hair": "mohawk", "hair_colour": 11, "on_face": "nose_ring"}],
+			[120, 128, "go", [[120, 0.5, 0.0], [126, 0.5, 0.42], [128, 0.5, 0.42]]]],
+		"frames_every": 160}.merged(CLIP),
+	# A bridge of the ready blueprints stretched across a river (#1623): its middle repeated until it reaches the far
+	# bank, then built ahead of the player who walks over it.
+	"building-bridge": {"time": 0.40, "at": [-25, 1], "turn": 0,
+		"looks": {"build": "normal", "figure": "straight", "skin": 3, "hair": "long", "hair_colour": 8, "eyes": 4, "face": "long_beard"},
+		"wear": ["tools:hood", "tools:linen_shirt", "tools:linen_trousers", "tools:leg_wraps", "tools:bast_shoes", "tools:canvas_backpack"],
+		"clear_trees": [-7, -6, 7, 32], "mow": [-3, -4, 4, 3], "cam_hold": [0, 6.5],
+		"acts": [[0, 0, "ready", "core:bridge"], [0, 0, "turn"], [24, 24, "repeats", 2],
+			[2, 48, "finger", [[2, 0.5, 0.0, 4.5], [20, 0.5, 0.0, 6.5], [24, 0.5, 0.0, 8.0], [48, 0.5, 0.0, 8.0]]],
+			[50, 140, "raise", 2], [60, 150, "go", [[60, 0, 0], [148, 0, 13.5], [150, 0, 13.5]]]],
+		"frames_every": 160}.merged(BUILD).merged(CLIP),
+	# Lights hung on walls and from ceilings (#1544) on a winter night: a torch on the wall, two lanterns under the
+	# ceiling, a bar each; then the player sits down at the table.
+	"building-lights": {"time": 0.95, "moon": 0.4, "season": 3, "snow": 1.0, "forest": true, "home": [15, 10], "at": [1138, -240],
+		"chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
+		"looks": {"build": "normal", "figure": "curvy", "skin": 5, "hair": "curls", "hair_colour": 4, "eyes": 1},
+		"wear": ["tools:linen_shirt", "animals:poncho", "tools:linen_trousers", "tools:moccasins", "tools:amber_pendant"],
+		"face": "n", "cam_hold": [0, -1],
+		"put": [["tools:table", [2.0, 1.0], {"top": ["tools:table_bread", "", "", "tools:table_cups"]}],
+			["tools:wooden_chair", [2.0, 0.0], {"turn": 0}], ["tools:wooden_bed", [-6.0, 0.0]], ["tools:cupboard", [6.0, -4.0]],
+			["tools:chest", [4.0, -4.0]], ["tools:rug_large", [-3.0, 1.0], {"text": "made"}],
+			["tools:canvas_wide", [0.0, -4.0], {"text": "made"}]],
+		"acts": [[4, 24, "go", [[4, 0, 0], [22, -4.0, 0.0], [24, -4.0, 0.0]]], [24, 24, "light", "tools:torch", [-5, 1, -4], 1],
+			[30, 48, "go", [[30, -4.0, 0.0], [46, -1.0, 0.0], [48, -1.0, 0.0]]], [48, 48, "light", "tools:lantern", [-2, 3, -4], 5],
+			[54, 72, "go", [[54, -1.0, 0.0], [70, 2.0, 0.0], [72, 2.0, 0.0]]], [72, 72, "light", "tools:lantern", [3, 3, -4], 5],
+			[90, 90, "tap", [2, 0, 0]]],
+		"frames_every": 220}.merged(CLIP),
+}
