@@ -6,6 +6,8 @@ extends "res://tests/unit/test_case.gd"
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const UiGallery := preload("res://src/client/ui/ui_gallery.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
+const TabRow := preload("res://src/client/ui/tab_row.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
@@ -68,6 +70,7 @@ const KnowledgeBook := preload("res://src/client/ui/knowledge_book.gd")
 func run() -> void:
 	_test_cave_map()
 	_test_cave_share()
+	_test_dots()
 	_test_news_marks()
 	_test_tips()
 	_test_two_tap()
@@ -792,6 +795,40 @@ func _test_tips() -> void:
 	_check(long.is_empty(), "a tip takes at most %d lines of the loading card: %s" % [MenuLoading.TIP_LINES, long])
 
 
+## The dots (Dot, kit.md «Dots»): one mark at most on a control whatever lights it, red before the light of a new part
+## before green; none on the tab shown; «выкл» hides them all.
+func _test_dots() -> void:
+	var marks_were := NewsMarks.marks
+	NewsMarks.marks = {"a/new": ["new", "2026-12-22"], "a/fix": ["fix", "2026-12-21"]}
+	NewsMarks.all_shown = true
+	var b := Button.new()
+	b.size = Vector2(60, 30)
+	Kit.dot(b, false)
+	NewsMarks.paint(b, "none", "dot")
+	_check(b.get_child_count() == 0 and Dot.shown(b) == "", "nothing behind it: nothing added to a control")
+	NewsMarks.paint(b, "a", "dot")
+	_check(Dot.shown(b) == "news", "a new part of the interface behind it: the green dot")
+	Kit.dot(b, true)
+	_check(Dot.shown(b) == "unread" and b.get_child_count() == 1, "two reasons, one mark: the red dot")
+	NewsMarks.paint(b, "a/new", "frame")
+	_check(Dot.shown(b) == "unread", "the red dot goes before the light of a new part")
+	Kit.dot(b, false)
+	_check(Dot.shown(b) == "light" and b.get_node(Dot.NODE).visible, "the red one out, the light under it shows")
+	NewsMarks.paint(b, "a", "dot")
+	TabRow.light(b, true)
+	Kit.dot(b, true)
+	_check(Dot.shown(b) == "" and not b.get_node(Dot.NODE).visible, "the tab shown has no dot: what is new stands on it")
+	TabRow.light(b, false)
+	_check(Dot.shown(b) == "unread" and b.get_node(Dot.NODE).visible, "left with something not seen, it has it again")
+	Dot.enabled = false
+	Dot.renew(b)
+	_check(Dot.shown(b) == "" and not b.get_node(Dot.NODE).visible, "«выкл» hides the red dots too")
+	Dot.enabled = true
+	b.free()
+	NewsMarks.all_shown = false
+	NewsMarks.marks = marks_were
+
+
 ## The novelty marks (NewsMarks): shown to a device that ran an older build, until seen or
 ## AGE_DAYS old; the way's dot takes the newest under its path; a light or a dot, never both;
 ## «Новинки» off hides them, and «выкл» the red dots too.
@@ -814,11 +851,10 @@ func _test_news_marks() -> void:
 	var b := Button.new()
 	b.size = Vector2(60, 30)
 	NewsMarks.watch(b, "a/b/new")
-	var n: Control = b.get_node_or_null("News")
-	_check(n != null and n.visible and b.get_meta("news")[1] == "frame", "a marked button is lit")
+	_check(Dot.shown(b) == "light", "a marked button is lit")
 	var row := HBoxContainer.new()
 	NewsMarks.paint(row, "a/b/fix", "fill")
-	_check(row.get_meta("news") == ["fix", "fill"] and row.get_child_count() == 0, "a row is lit behind its parts, nothing added to its layout")
+	_check(row.get_meta("news") == "fix" and row.get_child_count() == 0, "a row is lit behind its parts, nothing added to its layout")
 	b.pressed.emit()
 	NewsMarks.forget()
 	_check(NewsMarks.kind("a/b/new") == "" and NewsMarks.kind("a/b/fix") == "fix", "pressed is seen, kept in the file; the rest stays")
@@ -833,14 +869,8 @@ func _test_news_marks() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(NewsMarks.path))
 	NewsMarks.forget()
 	_check(NewsMarks.kind("z/top") == "", "a fresh install starts with nothing marked")
-	Kit.dots_on = false
-	var r := Button.new()
-	Kit.dot(r, true)
-	_check(r.get_node_or_null("Dot") == null, "«выкл» hides the red dots too")
-	Kit.dots_on = true
 	b.free()
 	row.free()
-	r.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(NewsMarks.path))
 	NewsMarks.path = NewsMarks.PATH
 	NewsMarks.marks = NewsMarks.MARKS

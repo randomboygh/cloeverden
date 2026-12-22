@@ -19,6 +19,7 @@ extends RefCounted
 
 const Updates := preload("res://src/client/net/updates.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
 
 const PATH := "user://news.cfg"
 ## How long a mark shows after its date, seen or not.
@@ -125,43 +126,60 @@ static func under(prefix: String) -> String:
 
 ## Notes `id` (and every mark under it) as seen.
 static func see(id: String) -> void:
+	see_all([id])
+
+
+## Notes the marks `ids` (and every mark under them) as seen.
+static func see_all(ids: Array) -> void:
 	_load()
-	var cfg := ConfigFile.new()
-	cfg.load(path)
 	var changed := false
 	for m: String in marks:
-		if (m == id or m.begins_with(id + "/")) and not _seen.has(m) and kind(m) != "":
+		if not _seen.has(m) and kind(m) != "" and ids.any(func(id: String) -> bool: return m == id or m.begins_with(id + "/")):
 			_seen[m] = true
 			changed = true
 	if changed:
+		var cfg := ConfigFile.new()
+		cfg.load(path)
 		cfg.set_value("news", "seen", PackedStringArray(_seen.keys()))
 		cfg.set_value("news", "start", _start)
 		cfg.save(path)
 
 
-## Lights `c` as mark `id` asks: `style` "frame" (a button, a tab, a cell), "fill" (a row:
-## its box, a container, drawn behind its parts) or "dot" (the way to marks under it, `id`
-## taken as a path: the dot alone, where a light would say the part itself is new). Call again
-## to renew (after `see`, or the setting changed).
+## Lights the marked rows among `rows` (ChoiceRows.rows, the meta `news_id` of each its mark's id) of the page whose
+## marks stand under the path `page`; `sight` (Sight, of the page's list) then tells which of those lit the player saw.
+## A mark of the page with no row here (a setting this device does not show) is seen at once: nothing would show it.
+static func paint_rows(rows: Array, page: String, sight: Node) -> void:
+	var lit := {}
+	for r: Dictionary in rows:
+		var row: Control = r.row
+		if row != null and row.has_meta("news_id"):
+			var id: String = row.get_meta("news_id")
+			paint(row, id, "fill")
+			if kind(id) != "":
+				lit[id] = row
+	see_all(marks.keys().filter(func(m: String) -> bool: return m.begins_with(page + "/") and not lit.has(m)))
+	sight.watch(lit)
+
+
+## Marks `c` as mark `id` asks: `style` "frame" lights the part itself (a button, a tab, a cell: a frame in its kind's
+## colour), "fill" a row (its box, a container: a shade and a line drawn behind its parts), "dot" the way to the marks
+## under it (`id` taken as a path: the green dot, where a light would say the part itself is new). What a control
+## shows of these and of the red dot is Dot's to pick (dot.gd). Call again to renew (after `see`, or the setting
+## changed).
 static func paint(c: Control, id: String, style := "frame") -> void:
-	var k := under(id) if style == "dot" else kind(id)
-	c.set_meta("news", [k, style])
-	if c is Container:
-		if not c.draw.is_connected(_draw_box.bind(c)):
-			c.draw.connect(_draw_box.bind(c))
+	if style == "fill":
+		c.set_meta("news", kind(id))
+		if not c.draw.is_connected(_draw_fill.bind(c)):
+			c.draw.connect(_draw_fill.bind(c))
 		c.queue_redraw()
 		return
-	var n: Control = c.get_node_or_null("News")
-	if n == null and k != "":
-		n = Control.new()
-		n.name = "News"
-		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		n.set_anchors_preset(Control.PRESET_FULL_RECT)
-		n.draw.connect(_draw_over.bind(n, c))
-		c.add_child(n)
-	if n != null:
-		n.visible = k != ""
-		n.queue_redraw()
+	var k := kind(id) if style == "frame" else ""
+	var way := under(id) if style == "dot" else ""
+	var d := Dot.of(c, k != "" or way != "")
+	if d != null:
+		d.light = KINDS[k] if k != "" else Color.TRANSPARENT
+		d.news = way
+		Dot.renew(c)
 
 
 ## Lights button `b` and notes it seen when pressed (the light stays until painted again).
@@ -171,51 +189,13 @@ static func watch(b: BaseButton, id: String, style := "frame") -> void:
 		b.pressed.connect(see.bind(id))
 
 
-## Over a button: the frame inside its own (style "frame"), or the dot in its top right corner
-## (style "dot"), left of Kit.dot's red one when that shows.
-static func _draw_over(n: Control, c: Control) -> void:
-	var m: Array = c.get_meta("news", ["", ""])
-	if m[0] == "":
-		return
-	var col: Color = KINDS[m[0]]
-	if m[1] == "frame":
-		# A light or a dot, never both (the user's pick 2026-12-21).
-		var r := Rect2(Vector2(2, 2), n.size - Vector2(4, 4)).abs()
-		n.draw_rect(r, col, false, 1.0)
-		return
-	# In the very corner, off a tab's name, which reaches near its ends.
-	var x := n.size.x - 2 - 8
-	var red: Control = c.get_node_or_null("Dot")
-	if red != null and red.visible:
-		x -= 14
-	dot(n, Vector2(x, 2), col)
-
-
 ## Behind a row: a shade of the kind's colour and a line along its bottom, ROW_OUT past its
-## ends (off its name's first letter, past a switch's track); a box of style "dot" gets the dot at
-## the end of its first child.
-static func _draw_box(c: Control) -> void:
-	var m: Array = c.get_meta("news", ["", ""])
-	if m[0] == "":
+## ends (off its name's first letter, past a switch's track).
+static func _draw_fill(c: Control) -> void:
+	var k: String = c.get_meta("news", "")
+	if k == "":
 		return
-	var col: Color = KINDS[m[0]]
-	if m[1] == "fill":
-		var r := Rect2(-ROW_OUT, -1, c.size.x + 2 * ROW_OUT, c.size.y + 2)
-		c.draw_rect(r, Color(col, 0.16))
-		c.draw_rect(Rect2(r.position.x, r.end.y - 1, r.size.x, 1), col)
-		return
-	var x := c.size.x - 8
-	if c.get_child_count() > 0 and c.get_child(0) is Control:
-		var first: Control = c.get_child(0)
-		x = first.position.x + first.size.x - 8 - 2
-	dot(c, Vector2(x, floorf((c.size.y - 8) * 0.5)), col)
-
-
-## A dot as Kit.dot's (8 pixels round, an EDGE rim) in colour `col`, its top left at `at`.
-static func dot(ci: CanvasItem, at: Vector2, col: Color) -> void:
-	for y in 8:
-		var w: int = [4, 6, 8, 8, 8, 8, 6, 4][y]
-		ci.draw_rect(Rect2(at.x + (8 - w) * 0.5, at.y + y, w, 1), UiStyle.EDGE)
-		var f: int = [0, 4, 6, 6, 6, 6, 4, 0][y]
-		if f > 0:
-			ci.draw_rect(Rect2(at.x + (8 - f) * 0.5, at.y + y, f, 1), col)
+	var col: Color = KINDS[k]
+	var r := Rect2(-ROW_OUT, -1, c.size.x + 2 * ROW_OUT, c.size.y + 2)
+	c.draw_rect(r, Color(col, 0.16))
+	c.draw_rect(Rect2(r.position.x, r.end.y - 1, r.size.x, 1), col)

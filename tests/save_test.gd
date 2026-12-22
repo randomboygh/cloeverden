@@ -22,7 +22,6 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
-const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
@@ -31,6 +30,7 @@ const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
@@ -1310,7 +1310,7 @@ func _every_window(main: Node) -> void:
 		mm.fill_page(page)
 		await _sweep("the main menu's page " + page)
 		if page != "single":
-			_check(mm.buttons["multi" if page == "top" else "host"].get_meta("news", []) == ["new", "dot"],
+			_check(Dot.shown(mm.buttons["multi" if page == "top" else "host"]) == "news",
 				"a dot on the way to the novelty of the server's window, on the page " + page)
 	mm.open_host()
 	await _frames(2)
@@ -1319,8 +1319,8 @@ func _every_window(main: Node) -> void:
 		await _sweep("the server's tab %d" % i)
 	# «Новый мир…» over the server's window, then back with the world set up there first.
 	var host = mm.setup_screen
-	var lit: Array = host._rows[host.SETUP_SETTINGS].rows.filter(func(r: Dictionary) -> bool: return r.row.get_meta("news", ["", ""])[0] != "")
-	_check(lit.size() == 1 and lit[0].name.text == "[cheats_allow]" and host._tabs.get_child(host.SETUP_SETTINGS).get_meta("news") == ["new", "dot"],
+	var lit: Array = host._rows[host.SETUP_SETTINGS].rows.filter(func(r: Dictionary) -> bool: return r.row.get_meta("news", "") != "")
+	_check(lit.size() == 1 and lit[0].name.text == "[cheats_allow]" and Dot.shown(host._tabs.get_child(host.SETUP_SETTINGS)) == "news",
 		"the novelty is lit in the server's window, a dot on its tab: %s" % [lit.map(func(r: Dictionary) -> String: return r.name.text)])
 	NewsMarks.marks = NewsMarks.MARKS
 	NewsMarks.all_shown = false
@@ -1737,24 +1737,70 @@ func _tip_by_hold(main: Node) -> void:
 	main.hud.touch = false
 
 
-## The marks of what is new (BookMarks): the craft tab starts them only once the world's knowledge has come, and
-## closing the book reads every row it shows, those a skill's level short too (a player 2026-12-18: the whole craft came
-## new, rows of the book stayed new for good).
+## The marks of what is new (BookMarks): the craft tab starts them only once the world's knowledge has come, and the
+## menu's dot counts just those that have a row in the book. When a dot goes out (kit.md, «Dots»): a row the player saw
+## as its list is left, not under their eyes; one further down keeps it till scrolled to; one whose card is opened at
+## once; and what was seen in the book is seen in the craft tab.
 func _book_marks(main: Node) -> void:
 	var hud = main.hud
+	var knows = main.workshop.knowledge
+	var kept: Dictionary = knows.to_dict()
+	var was: Vector2i = root.size
 	_check(main.workshop.knowledge_in and hud.bag.craft._marks_started,
 		"the craft tab's marks are started once the knowledge has come")
-	var book = hud.open_book_at("item", "resources:fiber")
+	root.size = Vector2i(600, 1304)
 	await _frames(2)
-	_check(not book._knows.locked().is_empty(), "the test character has recipes a skill's level short")
-	book.close()
 	var marks := BookMarks.new(main)
-	var left := []
+	marks.read_all(load("res://src/client/ui/knowledge_book.gd").all_keys(main))
+	# Many things come new at once, of two kinds.
+	knows.from_dict({"seen": knows.seen.keys() + Array(Items.IDS).filter(func(id: String) -> bool:
+		return Items.category(id) in ["tools", "materials"] and not Items.is_station(id)), "known": []})
+	var book = hud.open_book()
+	await _frames(3)
+	var counted := {}
+	for key: String in book.row_keys(main):
+		counted[key] = true
+	var held := {}
 	for k: String in book.TABS:
 		for id: String in book.ids_of(k):
-			if marks.any_new(book.keys_of(k, id)):
-				left.append("%s %s" % [k, id])
-	_check(left.is_empty(), "closing the book reads every row it shows: still new %s" % [left])
+			for key: String in book.keys_of(k, id):
+				held[key] = true
+	_check(held.has_all(counted.keys()) and counted.has_all(held.keys()), "the menu's dot counts the marks of the book's rows: without a row %s, not counted %s" % [
+		counted.keys().filter(func(key: String) -> bool: return not held.has(key)), held.keys().filter(func(key: String) -> bool: return not counted.has(key))])
+	_check(not book._knows.locked().is_empty(), "the test character has recipes a skill's level short")
+	var is_new := func(id: String) -> bool: return marks.any_new(book.keys_of("items", id))
+	var tab: Control = book._tabs.get_child(0)
+	_check(Dot.is_unread(tab) and Dot.shown(tab) == "", "the tab shown has something new and no dot, being open")
+	book._kinds.pick("materials")
+	await _frames(2)
+	var rows: Array = book._laid_of["items"].map(func(e: Array) -> String: return e[1])
+	var first: Control = book._rows_of["items"][rows[0]]
+	_check(is_new.call(rows[0]) and Dot.shown(first) == "unread" and Dot.shown(book._kinds._buttons["materials"]) == "" and Dot.shown(book._kinds._buttons["tools"]) == "unread",
+		"a new row and the other kind that holds some carry a dot, the kind shown does not")
+	await _wait_ms(400)
+	_check(Dot.shown(first) == "unread", "a row's dot does not go out under the player's eyes")
+	book.go_card("item", rows[1])
+	_check(not is_new.call(rows[1]), "a card opened is seen at once")
+	book.back()
+	_check(Dot.shown(first) == "unread", "back from the card, the other new rows still have their dots")
+	book._kinds.pick("tools")
+	_check(not is_new.call(rows[0]) and is_new.call(rows[-1]), "the kind left, the rows that were on the screen are seen, those further down are not")
+	_check(Dot.shown(book._kinds._buttons["materials"]) == "unread", "so the kind keeps its dot")
+	book._kinds.pick("materials")
+	# Down the list a view at a time, a look on each.
+	var bar: VScrollBar = book._list.get_v_scroll_bar()
+	while bar.value + bar.page < bar.max_value - 1.0:
+		bar.value += bar.page * 0.8
+		await _wait_ms(250)
+	book.close()
+	_check(not rows.any(is_new), "scrolled to its end and closed, all of the kind is seen: %s" % [rows.filter(is_new)])
+	_check(book.ids_of("items").any(is_new), "what was never on the screen stays new")
+	_check(is_same(hud.open_book(), book), "opened again")
+	await _frames(2)
+	_check(Dot.shown(book._kinds._buttons["materials"]) == "" and Dot.shown(book._kinds._buttons["tools"]) == "unread", "only a kind with something not seen has a dot then")
+	book.close()
+	knows.from_dict(kept)
+	root.size = was
 	await _frames(2)
 
 
@@ -1780,7 +1826,7 @@ func _book_steps(main: Node) -> void:
 	NewsMarks.forget()
 	hud.paint_news()
 	var way: Array = [hud.menu_button, hud._menu_buttons["book"]]
-	_check(way.all(func(b: Control) -> bool: return b.get_meta("news") == ["new", "dot"]), "the way to the new block of the book carries a dot")
+	_check(way.all(func(b: Control) -> bool: return Dot.of(b).news == "new"), "the way to the new block of the book carries a dot")
 	var book = hud.open_book_at("item", "resources:fiber")
 	await _frames(1)
 	book.close()
@@ -1790,7 +1836,7 @@ func _book_steps(main: Node) -> void:
 	hud.open_book()
 	await _frames(2)
 	var strip: Control = book._steps_box.get_child(0)
-	_check(strip.get_meta("news") == ["new", "fill"], "and its strip is lit the first time it shows")
+	_check(strip.get_meta("news") == "new", "and its strip is lit the first time it shows")
 	var told: Array = book._steps.map(func(s: Dictionary) -> String: return s.item)
 	_check(told.size() == NearestSteps.MOST and told[0] == "materials:cord" and told[1] == "tools:workbench"
 		and book._steps_box.is_visible_in_tree(), "the nearest steps stand over the book's things: %s" % [told])
@@ -1806,7 +1852,8 @@ func _book_steps(main: Node) -> void:
 	_check(is_same(hud.open_book(), book), "the same book is shown again while nothing changed")
 	await _frames(1)
 	hud.paint_news()
-	_check((way + [strip]).all(func(c: Control) -> bool: return c.get_meta("news")[0] == ""), "seen once, the block is lit no more, nor the way to it")
+	_check(strip.get_meta("news") == "" and way.all(func(b: Control) -> bool: return Dot.of(b).news == ""),
+		"seen once, the block is lit no more, nor the way to it")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(NewsMarks.path))
 	NewsMarks.path = NewsMarks.PATH
 	NewsMarks.marks = NewsMarks.MARKS

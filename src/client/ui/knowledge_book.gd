@@ -21,8 +21,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## the card takes the list's place; wide, the card stands beside the list. «Назад» (and
 ## Escape) goes back to the screen before, the tab and card shown and where they were
 ## scrolled (the user, 2026-12-05), and closes the book from the first one. Nothing the character has
-## not met is shown. Rows new since the book was last open carry a dot (BookMarks), and so
-## do their tabs. `game` is the Main node.
+## not met is shown. Rows not seen yet carry a dot (BookMarks), and so do their kinds and tabs; it goes out as the
+## card is opened, or as the list is left once its row was on the screen. `game` is the Main node.
 
 const Lang := preload("res://src/shared/content/lang.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -51,6 +51,8 @@ const Plants := preload("res://src/shared/content/plants.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
+const Sight := preload("res://src/client/ui/kit/sight.gd")
 
 signal closed
 
@@ -165,6 +167,11 @@ var _list_side: VBoxContainer
 var _search: PullSearch
 var rows_box: Control
 var _list: ScrollContainer
+## Which of the new rows the player saw in it.
+var _sight: Sight
+## The rows not seen yet, by tab (id -> true; gathered once, then only fewer), and the kinds of things with one (_mark_new).
+var _fresh := {}
+var _new_kinds := {}
 var _card_side: VBoxContainer
 var card_box: VBoxContainer
 var _card_scroll: ScrollContainer
@@ -212,6 +219,8 @@ var _row_tall := 0.0
 var _shown_recipes: Array = []
 var _by_thing := {}
 var _ids_cache := {}
+## The marks of each row (keys_of), by tab and row.
+var _keys_cache := {}
 ## What the character knows (Knowledge, the copy of the server's).
 var _knows
 ## Kept hidden when closed, to be shown again (Hud.open_book, reopen): set by its owner before it is added.
@@ -240,6 +249,7 @@ func _init(g) -> void:
 
 func _ready() -> void:
 	marks = BookMarks.new(game)
+	marks.start(all_keys(game))
 	_knows = game.workshop.knowledge
 	_built = _built_of()
 	_known = {}
@@ -279,6 +289,7 @@ func _ready() -> void:
 	list_row.add_child(_kinds)
 	_holder = Kit.column(0)
 	_list = Kit.scroll(_holder, false)
+	_sight = Sight.new(_list)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_search = PullSearch.new(DragScroll.of(_list))
 	_search.changed.connect(_on_search)
@@ -294,8 +305,7 @@ func _ready() -> void:
 	_card_side.add_child(_card_scroll)
 	_back = Kit.button("[back]", back, 0, ROW_H)
 	box.add_child(_back)
-	for k: String in TABS:
-		Kit.dot(_tabs.get_child(TABS.find(k)), marks.any_new(_keys_of(k)))
+	_mark_new()
 	if not start_card.is_empty():
 		start_card = card_of(start_card[0], start_card[1])
 		tab = tab_of(start_card[0], start_card[1])
@@ -375,6 +385,8 @@ func back() -> void:
 		close()
 		return
 	var was: Array = _history.pop_back()
+	if was[0] != tab or was[4] != shown_kind:
+		_saw_rows()
 	tab = was[0]
 	shown_kind = was[4]
 	_light_tabs()
@@ -411,6 +423,7 @@ func go_tab(k: String) -> void:
 func go_kind(k: String) -> void:
 	if k == shown_kind:
 		return
+	_saw_rows()
 	shown_kind = k
 	_filter()
 	_list.scroll_vertical = 0
@@ -427,7 +440,7 @@ func go_card(what: String, id: String) -> void:
 
 
 func close() -> void:
-	marks.read_all(all_keys(game))
+	_saw_rows()
 	closed.emit()
 	if kept:
 		visible = false
@@ -438,7 +451,7 @@ func close() -> void:
 ## What the lists show comes of: what the player knows (every mark's key, the recipes closed, the skills' levels), the
 ## language, the pictures (ItemIcons.made: the mods read anew) and the world.
 func _built_of() -> Array:
-	return [all_keys(game), _knows.locked(), Skills.ALL.map(func(sk: Dictionary) -> int: return _knows.skills.best_level(sk.id)),
+	return [row_keys(game), _knows.locked(), Skills.ALL.map(func(sk: Dictionary) -> int: return _knows.skills.best_level(sk.id)),
 		Lang.code, ItemIcons.made, BookMarks.section_of(game)]
 
 
@@ -455,8 +468,7 @@ func reopen(start: Array) -> bool:
 	tab = "items"
 	shown_kind = ""
 	start_card = start
-	for k: String in TABS:
-		Kit.dot(_tabs.get_child(TABS.find(k)), marks.any_new(_keys_of(k)))
+	_mark_new()
 	if not start_card.is_empty():
 		start_card = card_of(start_card[0], start_card[1])
 		tab = tab_of(start_card[0], start_card[1])
@@ -505,6 +517,7 @@ func _paint_news(hidden := false) -> void:
 
 ## Shows tab `k` (TABS), lit, its list from the top; `under_card`: a card is opened over it at once.
 func show_tab(k: String, under_card := false) -> void:
+	_saw_rows()
 	tab = k
 	_light_tabs()
 	card = []
@@ -740,16 +753,16 @@ static func _title_of(k: String, id: String) -> String:
 	return Items.title(id)
 
 
-## The marks of the rows of tab `k` (BookMarks): a recipe known and one short are new apart,
-## an animal or a plant with each fact known of it.
-func _keys_of(k: String) -> PackedStringArray:
-	var out: PackedStringArray = []
-	for id: String in ids_of(k):
-		out.append_array(keys_of(k, id))
-	return out
-
-
+## The marks of row `id` of tab `k` (BookMarks), gathered once while the book is open.
 func keys_of(k: String, id: String) -> PackedStringArray:
+	var keys: Dictionary = _keys_cache.get_or_add(k, {})
+	if not keys.has(id):
+		keys[id] = _gather_keys(k, id)
+	return keys[id]
+
+
+## A recipe known and one short are new apart, an animal or a plant with each fact known of it.
+func _gather_keys(k: String, id: String) -> PackedStringArray:
 	if k == "creatures":
 		return facts_keys("c:", id, _knows.creature_facts(id))
 	if k == "plants":
@@ -757,9 +770,9 @@ func keys_of(k: String, id: String) -> PackedStringArray:
 	if CARD_OF[k] == "guide":
 		# A skill's row is no news: it is there from the start.
 		return [] if id.begins_with(SKILL_ROW) else ["g:" + id]
-	# A thing: had, and each recipe of it known or one thing short.
+	# A thing: had (a station: named by a recipe shown), and each recipe of it known or one thing short.
 	var out: PackedStringArray = []
-	if _knows.seen.has(id):
+	if _knows.seen.has(id) or k == "stations":
 		out.append("i:" + id)
 	for rid: String in _recipes_of(id):
 		out.append(("r:" if _known.has(rid) else "a:") + rid)
@@ -776,37 +789,49 @@ static func facts_keys(prefix: String, id: String, facts: Dictionary) -> PackedS
 	return out
 
 
-## Every mark the book holds now, for the dot on its menu button and what closing it reads:
-## every key keys_of gives a row (a key missing here would keep its row new for good).
-static func all_keys(g) -> PackedStringArray:
+## Every mark the book holds now, for the dot on its menu button: just those keys_of gives its rows (one without a row
+## would keep that dot lit for good).
+static func row_keys(g) -> PackedStringArray:
 	var out: PackedStringArray = []
 	var knowledge = g.workshop.knowledge
-	for r: Dictionary in knowledge.recipes():
-		out.append("r:" + r.id)
-	for id: String in knowledge.almost():
-		out.append("a:" + id)
+	# The things had, and the stations named by a recipe shown (known, one thing or a skill's level short): the
+	# «Станки» tab lists those too (_station_ids).
+	var named := {}
 	for id: String in knowledge.seen:
-		out.append("i:" + id)
-	# The stations named by a recipe shown, never had (the «Станки» tab lists them).
-	for r: Dictionary in knowledge.recipes():
-		if r.at != "":
-			out.append("i:" + r.at)
-	for id: String in knowledge.almost():
-		var at: String = Crafting.get_recipe(id).at
-		if at != "":
-			out.append("i:" + at)
-	# The recipes a skill's level short are shown too, under their things (keys_of: "a:").
-	for id: String in knowledge.locked():
+		if Items.has(id):
+			named[_one(id)] = id
+	var shown: Array = knowledge.almost().keys() + knowledge.locked().keys()
+	for id: String in shown:
 		out.append("a:" + id)
+	for r: Dictionary in knowledge.recipes():
+		if not Crafting.puts(r):
+			out.append("r:" + r.id)
+			shown.append(r.id)
+	for id: String in shown:
 		var at: String = Crafting.get_recipe(id).at
-		if at != "":
-			out.append("i:" + at)
+		if at != "" and Items.has(at) and not named.has(_one(at)):
+			named[_one(at)] = at
+	for id: String in named.values():
+		out.append("i:" + id)
+	# None of a mod not loaded now (_living_ids).
 	for id: String in knowledge.creature_ids():
-		out.append_array(facts_keys("c:", id, knowledge.creature_facts(id)))
+		if _title_of("creatures", id) != "":
+			out.append_array(facts_keys("c:", id, knowledge.creature_facts(id)))
 	for id: String in knowledge.plants:
-		out.append_array(facts_keys("p:", id, knowledge.plants[id]))
+		if _title_of("plants", id) != "":
+			out.append_array(facts_keys("p:", id, knowledge.plants[id]))
 	for id: String in articles(knowledge):
 		out.append("g:" + id)
+	return out
+
+
+## Every mark there is now, for a world to start with (BookMarks.start): the book's rows' and the recipes that lay a
+## thing into a store (Crafting.puts), which only the craft tab lists.
+static func all_keys(g) -> PackedStringArray:
+	var out := row_keys(g)
+	for r: Dictionary in g.workshop.knowledge.recipes():
+		if Crafting.puts(r):
+			out.append("r:" + r.id)
 	return out
 
 
@@ -837,6 +862,7 @@ func _show_kinds() -> void:
 		shown_kind = ""
 	_kinds.set_tabs(kinds[0], kinds[1], kinds[2])
 	_kinds.select(shown_kind)
+	_kinds.mark(_new_kinds)
 
 
 ## Builds the column of tab `k`: its strips and its «nothing here» note at once, its rows only
@@ -890,7 +916,7 @@ func _row_of(k: String, id: String) -> Button:
 		return rows[id]
 	var b := _pic_row(_picture_of(k, id), Lang.t(_title_of(k, id)), go_card.bind(CARD_OF[k], id),
 		(k == "items" or k == "stations") and _dim(id))
-	Kit.dot(b, marks.any_new(keys_of(k, id)))
+	Kit.dot(b, _fresh[k].has(id))
 	if k == "creatures":
 		_bites_mark(b, id)
 	b.visible = false
@@ -1043,6 +1069,11 @@ func _show_rows() -> void:
 		if not near.has(id):
 			_rows_of[tab][id].visible = false
 	_near_of[tab] = near
+	var fresh := {}
+	for id: String in near:
+		if Dot.is_unread(_rows_of[tab][id]):
+			fresh[id] = _rows_of[tab][id]
+	_sight.watch(fresh)
 
 
 ## The search's words changed, or its field came or went (the list keeps its height: the field
@@ -1052,6 +1083,7 @@ func _on_search() -> void:
 	if w == _words:
 		return
 	_words = w
+	_saw_rows()
 	if w != "" and shown_kind != "":
 		# Words searched for look through every kind: «Все» lit.
 		shown_kind = ""
@@ -1337,18 +1369,45 @@ func open_card(what: String, id: String) -> void:
 		fit.call_deferred()
 
 
-## The card of `what` `id` was opened: what it holds is no longer new; its row's dot and,
-## with nothing else new there, its tab's go out.
+## The card of `what` `id` was opened: what it holds is no longer new.
 func _read(what: String, id: String) -> void:
-	var k := tab_of(what, id)
-	var keys := keys_of(k, id)
-	if not marks.any_new(keys):
-		return
-	marks.read_all(keys)
-	if _rows_of.get(k, {}).has(id):
-		Kit.dot(_rows_of[k][id], false)
+	var keys := keys_of(tab_of(what, id), id)
+	if marks.any_new(keys):
+		marks.read_all(keys)
+		_mark_new()
+
+
+## The list shown goes (another tab, kind or words picked, the book closed): its new rows that the player saw (_sight)
+## are no longer new. A card opened in the list's place upright is not the list left: back from it, the other new
+## rows still have their dots.
+func _saw_rows() -> void:
+	var keys: PackedStringArray = []
+	for id: String in _sight.take():
+		keys.append_array(keys_of(tab, id))
+	if not keys.is_empty():
+		marks.read_all(keys)
+		_mark_new()
+
+
+## The dots of what is new: on the tabs, the kinds of things and the rows made (one made later has its own,
+## _row_of). A row's only goes out: what comes new while the book is closed makes the book anew (_built_of).
+func _mark_new() -> void:
+	_new_kinds = {}
 	for i in TABS.size():
-		Kit.dot(_tabs.get_child(i), marks.any_new(_keys_of(TABS[i])))
+		var k: String = TABS[i]
+		var fresh := {}
+		for id: String in _fresh[k] if _fresh.has(k) else ids_of(k):
+			if marks.any_new(keys_of(k, id)):
+				fresh[id] = true
+				if k == "items":
+					_new_kinds[group_of(k, id)] = true
+		_fresh[k] = fresh
+		Kit.dot(_tabs.get_child(i), not fresh.is_empty())
+		var rows: Dictionary = _rows_of.get(k, {})
+		for id: String in rows:
+			if Dot.is_unread(rows[id]):
+				Kit.dot(rows[id], fresh.has(id))
+	_kinds.mark(_new_kinds)
 
 
 func _fill_card() -> void:

@@ -94,7 +94,6 @@ func fill_page(page: String) -> void:
 			_add_button(_box, "multi", "[multiplayer]", fill_page.bind("multi"))
 			_add_button(_box, "editor", "[editor]", _open_editor)
 			_add_button(_box, "changes", "[whats_new]", _open_changes)
-			_update_dot()
 			# Only with the player's consent to the journal's windows (docs/PRIVACY.md).
 			if LastLog.crashed and game.settings.analytics:
 				_add_button(_box, "crash", "[crash_log]", _open_crash_log)
@@ -265,17 +264,17 @@ func _add_button(parent: Node, key: String, text: String, action: Callable, tag 
 	buttons[key] = b
 
 
-## The dot in the top right corner of «Что нового» while a newer build is out (Updates): a round
-## of pixels, DANGER in an EDGE rim.
+## The red dot of «Что нового» while a newer build is out that the player has not looked at (Updates.unseen).
 func _update_dot() -> void:
 	var b: Button = buttons.get("changes")
-	if b != null and Updates.newer():
-		Kit.dot(b, true)
+	if b != null and is_instance_valid(b):
+		Kit.dot(b, Updates.unseen())
 
 
-## The novelty marks' dots on «Что нового», «Настройки», the way to «Новая игра» and, where a server can be
-## made, on the way to its window (NewsMarks).
+## The dots of the page's buttons: the newer build's on «Что нового» and the novelty marks' on it, on «Настройки», on
+## the way to «Новая игра» and, where a server can be made, on the way to its window (NewsMarks).
 func _paint_news() -> void:
+	_update_dot()
 	var ways := {"changes": "changes", "settings": "settings", "single": "new", "new": "new"}
 	if host_here:
 		ways.merge({"multi": "host", "host": "host"})

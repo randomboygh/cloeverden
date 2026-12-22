@@ -41,6 +41,8 @@ static var latest := {}
 ## (the first run on this device).
 static var before := ""
 static var before_version := ""
+## When the PR of the newest build whose changes the player has seen in «Что нового» was merged; "" when none.
+static var seen := ""
 static var _asked := false
 static var _noted := false
 
@@ -80,6 +82,7 @@ static func note_run(info := mine()) -> void:
 		return
 	var cfg := ConfigFile.new()
 	cfg.load(path)
+	seen = str(cfg.get_value("run", "seen", ""))
 	var last := str(cfg.get_value("run", "merged", ""))
 	if last == own:
 		before = str(cfg.get_value("run", "before", ""))
@@ -103,6 +106,22 @@ static func is_new(c: Dictionary, info := mine()) -> bool:
 ## A newer build is known.
 static func newer() -> bool:
 	return not latest.is_empty()
+
+
+## A newer build is known and the player has not opened «Что нового» since: the dot on the way there.
+static func unseen() -> bool:
+	return newer() and merged_of(latest) > seen
+
+
+## «Что нового» is open: what the newer build brings is seen, kept on this device.
+static func see() -> void:
+	if not unseen():
+		return
+	seen = merged_of(latest)
+	var cfg := ConfigFile.new()
+	cfg.load(path)
+	cfg.set_value("run", "seen", seen)
+	cfg.save(path)
 
 
 ## The changes the newer build brings, newest first ([] without one).

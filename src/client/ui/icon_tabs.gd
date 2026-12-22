@@ -10,6 +10,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const ScrollColumn := preload("res://src/client/ui/scroll_column.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
 
 signal picked(key: String)
 
@@ -66,6 +67,13 @@ func set_tabs(keys: Array, icons: Dictionary, tips: Dictionary) -> bool:
 			_buttons[k].icon = UiStyle.centred(icons.get(k))
 	_light()
 	return chosen != was
+
+
+## Puts the red dot on the tabs of `keys` (key -> true), those with something not seen yet behind them.
+func mark(keys: Dictionary) -> void:
+	for k in _buttons:
+		Dot.mark(_buttons[k], keys.has(k))
+	_column.refresh()
 
 
 func pick(key: String) -> void:

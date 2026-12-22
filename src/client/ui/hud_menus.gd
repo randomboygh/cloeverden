@@ -16,6 +16,7 @@ const Crafting := preload("res://src/shared/content/crafting.gd")
 const ContentWays := preload("res://src/shared/content/content_ways.gd")
 const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
 const TradeWindow := preload("res://src/client/ui/trade_window.gd")
 ## The group of the system windows (the pause menu, the settings and «Тестирование», the
 ## editor, the interface gallery): while one is shown the world behind is blurred and
@@ -324,6 +325,7 @@ func toggle_bag() -> void:
 ## and the hints of the keys shown or hidden.
 func _on_bag_shown() -> void:
 	_bag_button.modulate = UiStyle.ACCENT if bag.visible else Color.WHITE
+	Dot.opened(_bag_button, bag.visible)
 	# Only the bag and the hints of the keys change (2026-11-14 audit WA-063: the whole HUD
 	# was laid out).
 	if bag.visible:
@@ -702,6 +704,7 @@ func keep_system_on_top() -> void:
 	# background) does not climb over the pause opened after it (user 2026-12-15).
 	shown.sort_custom(func(a: Control, b: Control) -> bool:
 		return _shown_at[a.get_instance_id()] < _shown_at[b.get_instance_id()])
+	Dot.opened(menu_button, not shown.is_empty())
 	if _shade.visible:
 		lift.append(_shade)
 	lift.append_array(shown)
@@ -744,7 +747,7 @@ func _update_menu() -> void:
 	_menu_buttons["server"].visible = game.menu != null and game.link.hosted != null
 	# A dot while the book holds something not seen there yet.
 	var book: Button = _menu_buttons["book"]
-	Kit.dot(book, BookMarks.new(game).any_new(load(KNOWLEDGE_BOOK).all_keys(game)))
+	Kit.dot(book, BookMarks.new(game).any_new(load(KNOWLEDGE_BOOK).row_keys(game)))
 	paint_news()
 	menu_panel.reset_size()
 	menu_panel.position = ((size - menu_panel.size) * 0.5).floor()

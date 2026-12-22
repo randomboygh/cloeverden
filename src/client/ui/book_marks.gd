@@ -1,32 +1,42 @@
 extends RefCounted
 ## Which entries of the knowledge book (knowledge_book.gd) the player has seen, so the new
-## ones carry a quiet dot (decision 200; the craft tab's new recipes too, decision 202): kept on this device in user://book.cfg, a section
+## ones carry a dot (decision 200; the craft tab's new recipes too, decision 202): kept on this device in user://book.cfg, a section
 ## per world and character (a server's address and the player's name, or a world played
 ## here by its seed and settings). An entry is a mark: "r:<recipe>" known, "a:<recipe>" one
-## thing short, "i:<item>" a thing had. Closing the book marks everything in it seen. A
+## thing short, "i:<item>" a thing had. An entry is seen once its card was opened or its row (its
+## cell in the craft tab) was on the screen (Sight), in one window for all of them. A
 ## world the book was never opened in has nothing new: its first look is all old, so a
 ## character of an old save is not met by a dot on every row.
 
-const PATH := "user://book.cfg"
+## Where the marks are kept; the scene tests keep theirs apart (scene_case.gd).
+static var path := "user://book.cfg"
 ## The marks' version: a section kept by an older one is started anew (BookMarks.start), as
 ## one never opened. Version 1 started a world's marks before its knowledge had come (the
 ## craft tab is built with the HUD), so a world's every recipe came new and stayed so.
 const VERSION := 2
 
+## The marks read from the file, one copy for every window that shows them: file and section -> {read, opened}.
+static var _kept := {}
+
 var _section := ""
-var _read := {}
-## The book was opened in this world before.
-var _opened := false
+## The marks of this world and character (_kept): `read` the keys seen, `opened` whether it was marked before.
+var _data: Dictionary
 
 
 func _init(game) -> void:
 	_section = section_of(game)
+	var at := path + " " + _section
+	if _kept.has(at):
+		_data = _kept[at]
+		return
+	_data = {"read": {}, "opened": false}
+	_kept[at] = _data
 	var cfg := ConfigFile.new()
-	if cfg.load(PATH) == OK and cfg.has_section(_section) \
+	if cfg.load(path) == OK and cfg.has_section(_section) \
 			and int(cfg.get_value(_section, "version", 1)) >= VERSION:
-		_opened = true
+		_data.opened = true
 		for k in cfg.get_value(_section, "read", PackedStringArray()):
-			_read[k] = true
+			_data.read[k] = true
 
 
 static func section_of(game) -> String:
@@ -45,7 +55,7 @@ static func section_of(game) -> String:
 
 
 func is_new(key: String) -> bool:
-	return _opened and not _read.has(key)
+	return _data.opened and not _data.read.has(key)
 
 
 func any_new(keys: PackedStringArray) -> bool:
@@ -55,20 +65,20 @@ func any_new(keys: PackedStringArray) -> bool:
 	return false
 
 
-## Marks every one of `keys` seen and keeps them, with what another window (the craft tab,
-## the book) marked meanwhile.
+## Marks every one of `keys` seen and keeps them, with what another game of this device marked
+## meanwhile.
 func read_all(keys: PackedStringArray) -> void:
 	var cfg := ConfigFile.new()
-	cfg.load(PATH)
+	cfg.load(path)
 	if int(cfg.get_value(_section, "version", 1)) >= VERSION:
 		for k in cfg.get_value(_section, "read", PackedStringArray()):
-			_read[k] = true
+			_data.read[k] = true
 	for k in keys:
-		_read[k] = true
-	_opened = true
+		_data.read[k] = true
+	_data.opened = true
 	cfg.set_value(_section, "version", VERSION)
-	cfg.set_value(_section, "read", PackedStringArray(_read.keys()))
-	cfg.save(PATH)
+	cfg.set_value(_section, "read", PackedStringArray(_data.read.keys()))
+	cfg.save(path)
 
 
 ## Marks `key` seen (a recipe chosen in the craft tab), kept at once.
@@ -82,5 +92,5 @@ func read(key: String) -> void:
 ## once the world's knowledge has come (RemoteWorkshop.knowledge_in): started before, every
 ## recipe of the world would be new.
 func start(keys: PackedStringArray) -> void:
-	if not _opened:
+	if not _data.opened:
 		read_all(keys)
