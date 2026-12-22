@@ -52,7 +52,12 @@ Part of [Teams and territory](../territory.md). Rights, protection, the post, co
   (`UiStyle.tint`).
 - The rights are the tab «Land» of the inventory window (`src/client/ui/land_page.gd`,
   `InventoryWindow`), seen only while the player stands on marked land (`Land.changed`). On one's own (no
-  title): a row per action with «can» / «cannot» for the team and the others, at the bottom a row of colours;
+  title): the land's state (`_state`, decision 245: «Your home» or «Your land», for how many real days it is guarded
+  without its owners, the posts and the plots held of those allowed, who of the team lives there, and in amber what
+  a bed set down here would give); a row per action with «can» / «cannot» for the team and the others, at the bottom a
+  row of colours. On a wide screen the state and the colours stand left of the rights (`set_side`, the user's pick
+  2026-12-23). The captions that lead to it: marking finished with no home yet says that a bed makes one, and a bed
+  that did tells how long the home stands (`HudMenus._on_painting_toggled`, `_on_settled`);
   «Take the post» — a button in the window's head by the cross (`head_buttons`, as at a chest; `prop_take` of
   the centre, one must stand near). For a member of the owner's team — the same rows with no pressing; on
   another's — the land's name and what may be done there. The rows of the tabs «Land» and «Team» keep off the

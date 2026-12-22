@@ -148,6 +148,17 @@ start, the decay of abandoned land.
   the step `DECAY_STAGES` (3) the claim goes with all its plots — no-man's land; the post stays, anyone can
   take it (a press on it: «A boundary post without land…»). If someone of the team stood on the claim — the
   guard returns at once (the caption «The territory is under guard again»), the lost plots are painted anew.
+- A home is guarded longer (backlog 2ю item 8, decision 245: a server that runs all day opened a house to strangers in
+  three days without its owners and had it nobody's in five). A player's home is the claim, theirs or of their team, with the last bed they set down
+  (`Territory.find_homes`, once in `HOMES_EVERY` 1 s over `Placed.beds`: any `bedding` but a tent, as for coming back to
+  life; a campfire makes none; a bed off their land is passed over, so a night in the woods takes no home away). It
+  is guarded `home_hours`: as any claim at first and a day of the world's running more for each whole game day they
+  lived (`played`), up to `Rules.territory_home_days` (14; 0 — no longer than the rest). A team's claim may be home to
+  several, the longest guard holds (`guarded_for`, by which `step` counts the neglect). A claim that is a home no more
+  (its bed carried off or set down elsewhere, its owner out of the team) keeps what was left of its guard, the usual
+  time at most: `seen` moves by the difference, else it would fall apart at once while they are away. `claim.homes` is
+  not saved: the first step of a world just read finds it before any claim decays. The days are those of the server's
+  running, so with three hours a day three of them last most of a month; the tab «Land» says so.
 - The numbers are in `Rules`; on a server they are set by the section `[rules]` in `server.cfg`
   (`Config.rules`). To the client `weak` comes as the seventh field of `claims`; `allowed` on the copy takes it
   into account, so the caption at entering («Territory «…» is abandoned: one may …») and the «Land» tab («The

@@ -69,7 +69,8 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   everything, with a line on what that means (`_build_death`, its words `ServerWords.LOSSES`; until a server was first set up the host's own
   setting), PvP, damage in
   combat, the newcomer's shield, the peaceful circle, the protection after a death, how long combat lasts, land (lands first, per level, reach, levels, when
-  abandoned, the step and kind of decay), «Defaults» (two touches); the values from `user://server.cfg`
+  abandoned, the step and kind of decay; how long a home stands, how many posts a newcomer may set and how many skill levels give one
+  more), «Defaults» (two touches); the values from `user://server.cfg`
   (`LocalHost.server_settings`), a file value not in the list is put into the list; «Server», the last tab — a name, a
   password, the message of the day (`motd_field.gd`, `MotdField`: a `Kit.text_box`, its letters counted, told when the box
   lets the keys go; while the server runs it stands first in «Settings»), «Access from the internet» (С7, the cloudflared tunnel) and «Start the server» (on this tab only) →

@@ -1577,9 +1577,22 @@ func _every_window(main: Node) -> void:
 		_check(host.settings().rules.death_loss == Rules.DEATH_LOSSES[i]
 			and host._death_about.text == ServerWords.LOSSES_MEAN[Rules.DEATH_LOSSES[i]],
 			"what a death takes picked for a new server: %s" % [host.settings().rules.death_loss])
+	# «Земля»: how long a home is guarded and how many claims there are (decision 245), 0 said in words of its own.
+	var on_land := func(name: String) -> Dictionary:
+		return host._rows[host.SETUP_SETTINGS].rows.filter(func(r: Dictionary) -> bool: return r.name.text == name)[0]
+	for one: Array in [["[home_lasts]", "territory_home_days", 14, "до 14 реальных дней", "[as_any_land]"],
+			["[posts_at_first]", "territory_claims", 3, "3 у новичка", "[without_limit]"],
+			["[post_per_levels]", "territory_claim_levels", 10, "за 10 уровней", "[no_n2]"]]:
+		var row: Dictionary = on_land.call(one[0])
+		_check(host.settings().rules[one[1]] == one[2] and row.values[row.get.call()] == one[3],
+			"%s of a new server is %s: %s" % [one[0], one[2], row.values[row.get.call()]])
+		row.set.call(0)
+		_check(host.settings().rules[one[1]] == 0 and row.values[0] == one[4], "%s set to none is «%s»" % [one[0], Lang.t(row.values[0])])
 	host._defaults()
 	_check(host.settings().cheats == "off" and host.settings().rules.death_loss == "bag"
 		and host._death_about.text == ServerWords.LOSSES_MEAN.bag, "«По умолчанию» of the server's window takes them back")
+	_check(host.settings().rules.territory_home_days == 14 and host.settings().rules.territory_claims == 3
+		and host.settings().rules.territory_claim_levels == 10, "and those of the land")
 	host.open_new_world()
 	await _frames(2)
 	_check(not host.visible and host.new_world_entry != null, "«Новый мир…» opens over the server's window")
@@ -1829,6 +1842,77 @@ func _large_interface(main: Node) -> void:
 	main.view.turning = turns
 	root.size = was
 	await _frames(3)
+
+
+## The tab «Земля» (LandPage, decision 245) on land of one's own: how long it is guarded without its owners, and that a bed
+## makes it a home; a bed set down there does so and is told of. In two columns on a wide screen and in one on a phone
+## upright, nothing in it wider than the window at any size of the interface. What is new there is lit the first time.
+func _home_land(main: Node) -> void:
+	var hud = main.hud
+	var page = hud.bag.land_page
+	var land = main.session.territory
+	var was: Vector2i = root.size
+	var says := func(what: String) -> bool:
+		return page.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == what)
+	_check(main.session.rules.territory_claims == 0 and main.land.here().is_empty(), "in a world of one's own nobody counts the posts")
+	_news({"land/state": "new"})
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	var me: int = main.host.player.id
+	var post: Dictionary = main.session.placed.put("tools:boundary_post", feet + Vector3i(2, 0, 0), {"by": me})
+	var claim: int = land.add_claim(me, post)
+	var squares := []
+	for dx in range(-2, 3):
+		for dz in range(-2, 3):
+			squares.append(land.square_of(feet) + Vector2i(dx, dz))
+	land._assign(squares, claim)
+	await _until(func() -> bool: return main.land.here().get("id", 0) == claim and main.land.guards.has(claim))
+	_check(Dot.shown(hud._bag_button) == ["new"], "on one's own land a dot leads to what is new about it: %s" % [Dot.shown(hud._bag_button)])
+	hud.toggle_bag()
+	await _frames(3)
+	_check(Dot.shown(hud.bag._land_tab) == ["new"], "and to its tab: %s" % [Dot.shown(hud.bag._land_tab)])
+	hud.bag.show_tab("land")
+	await _frames(3)
+	_check(says.call("[your_land]") and says.call("3 реальных дня") and not says.call("[posts]") and main.land.home == 0,
+		"the tab says how long the land is guarded, and counts no posts where there is no limit")
+	_check(page._box.find_children("*", "HBoxContainer", true, false).any(func(c: Control) -> bool: return c.get_meta("news", "") == "new")
+		and NewsMarks.kind("land/state") == "" and Dot.shown(hud.bag._land_tab).is_empty(), "its new part is lit, and seen with that")
+	_news({})
+	# The bed: the next second the land is the player's home, and they are told.
+	land.played[me] = 5.0
+	main.land.expect_post("tools:grass_mat")
+	var told := []
+	var hear := func(at: Dictionary) -> void: told.append(at.get("id", 0))
+	main.land.settled.connect(hear)
+	var bed: Dictionary = main.session.placed.put("tools:grass_mat", feet + Vector3i(0, 0, 2), {"by": me})
+	await _until(func() -> bool: return main.land.home == claim)
+	await _frames(2)
+	_check(told == [claim] and says.call("[your_home]") and says.call("8 реальных дней"), "a bed makes it their home, guarded longer: %s" % [told])
+	main.land.settled.disconnect(hear)
+	hud.toggle_bag()
+	for shape: Array in [[Vector2i(1280, 720), 2, true], [Vector2i(360, 800), 2, false], [Vector2i(800, 360), 2, true],
+			[Vector2i(1200, 2608), 4, false], [Vector2i(2608, 1200), 4, true]]:
+		root.size = shape[0]
+		main.settings.set_value("ui_size", shape[1])
+		await _frames(3)
+		hud.toggle_bag()
+		hud.bag.show_tab("land")
+		await _frames(3)
+		var at := "the tab «Земля» at %s, size %d" % [shape[0], shape[1]]
+		await _sweep(at)
+		_check(page.visible and page._side == shape[2], "%s stands in %s" % [at, "two columns" if shape[2] else "one column"])
+		_inside(at, [hud.bag.panel])
+		var room: Rect2 = page.get_global_rect().grow(1.0)
+		var wide: Array = page._box.find_children("*", "Control", true, false).filter(func(c: Control) -> bool:
+			return c.is_visible_in_tree() and (c.get_global_rect().position.x < room.position.x or c.get_global_rect().end.x > room.end.x))
+		_check(wide.is_empty(), "%s keeps to the window's width: %s" % [at, wide.map(func(c: Control) -> String: return "%s %s" % [c, c.get_global_rect()])])
+		hud.toggle_bag()
+	main.settings.set_value("ui_size", 2)
+	root.size = was
+	main.session.placed._remove(bed)
+	main.session.placed._remove(post)
+	land.played.erase(me)
+	await _until(func() -> bool: return main.land.here().is_empty())
+	_check(land.claims.is_empty() and main.land.home == 0, "the post taken away, the land is nobody's")
 
 
 ## The build mode's bar on a phone, upright and lying down, at each size of the interface: whatever buttons it shows (the
@@ -5895,6 +5979,7 @@ func _run_clear_data() -> void:
 		root.size = size
 		await _every_window(main)
 	await _large_interface(main)
+	await _home_land(main)
 	await _mode_bar(main)
 	await _notices_aside(main)
 	await _whole_map(main)

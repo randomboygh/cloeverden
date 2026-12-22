@@ -553,8 +553,9 @@ func _pick(page: VBoxContainer, rows: ChoiceRows, caption: String, key: String, 
 		list.append(now)
 		if not now is String:
 			list.sort()
-	rows.add(page, caption, list.map(word), func() -> int: return _find(list, _value(key)),
+	var row := rows.add(page, caption, list.map(word), func() -> int: return _find(list, _value(key)),
 		func(i: int) -> void: _put(key, list[i]), {"stop": true})
+	row.set_meta("news_id", "host/settings/" + caption.trim_prefix("[").trim_suffix("]"))
 
 
 ## Where `v` is in `list`, numbers compared as numbers (the file gives 40.0 for 40).

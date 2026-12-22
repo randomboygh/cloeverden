@@ -18,6 +18,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -88,7 +89,8 @@ func refresh() -> void:
 	_post = claim.get("center", Vector3i.ZERO)
 	var key := str([claim.get("id", 0), claim.get("name", ""), land.copy.rights_of(claim.get("by", 0)),
 		land.copy.color_of(claim.get("by", 0)), land.own(claim), claim.get("weak", 0), _side, land.used, land.budget,
-		land.posts, land.most_posts, land.home, land.home_hours, land.guards.get(claim.get("id", 0))])
+		land.posts, land.most_posts, land.home, land.home_hours, land.guards.get(claim.get("id", 0)),
+		game.rules.territory_home_days])
 	if key == _shown:
 		return
 	_shown = key
@@ -144,7 +146,11 @@ func _state(box: Control, claim: Dictionary) -> void:
 	var land = game.land
 	var home: bool = land.home == claim.id
 	var title := "[your_home]" if home else ("[your_land]" if claim.by == land.me() else Lang.f("[land_n2]", [claim.name]))
-	box.add_child(Kit.section("roof" if home else "flag", "", title))
+	var strip := Kit.section("roof" if home else "flag", "", title)
+	box.add_child(strip)
+	# Lit the first time it shows.
+	NewsMarks.paint(strip, "land/state", "fill")
+	NewsMarks.see("land/state")
 	_fact(box, "[guarded_without_owners]", time_words(land.hours_of(claim)))
 	if land.most_posts > 0:
 		_fact(box, "[posts]", Lang.f("[of_n2]", [land.posts, land.most_posts]))
