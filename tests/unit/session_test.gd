@@ -25,6 +25,7 @@ func run() -> void:
 	_test_reach()
 	_test_way_order()
 	_test_saved()
+	_test_old_stairs()
 	_test_notice_seen()
 	_test_crews()
 	_test_trades()
@@ -462,6 +463,37 @@ func _test_saved() -> void:
 	var fresh := Session.new(gen2.world, gen2, Clock.new(), Rules.new(), Placed.new())
 	fresh.from_saved({}, (Vector3(spot) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL, true)
 	_check(not fresh.placed.things.is_empty(), "a world with nothing saved gets the camp of the start")
+
+
+## A demo or test world saved when the stairs of its houses were things: they are gone where the generator lays them as
+## blocks now (Session.still_set), but not on a chunk the player changed, whose cells come from the save, nor any a
+## player set down.
+func _test_old_stairs() -> void:
+	for gen in [TestGround.new(), load("res://src/shared/world/demo_world.gd").new(WorldStore.DEMO_SEED, 48, {})]:
+		var old: Array = gen.old_stairs()
+		var columns: Array = old[1].keys()
+		var put := func(item: String, at: Vector2i, more := {}) -> Dictionary:
+			return {"item": item, "cell": [at.x, 24, at.y], "turn": 0}.merged(more)
+		var list: Array = columns.map(func(at: Vector2i) -> Dictionary: return put.call(old[0], at))
+		var kept := [put.call(old[0], columns[0] + Vector2i(0, 40)), put.call(old[0], columns[0], {"by": 3}), put.call("tools:chest", columns[1])]
+		var s := Session.new(gen.world, gen, Clock.new(), Rules.new(), Placed.new())
+		s.from_saved(JSON.parse_string(JSON.stringify({"placed": list + kept})), Vector3.INF, false)
+		_check(columns.size() >= 8 and s.placed.things.size() == kept.size(),
+			"the %d old stairs of the plan are gone from an older save, a player's stay: %s" % [columns.size(), s.placed.things.size()])
+		var key := WorldData.chunk_key(columns[0].x, columns[0].y)
+		gen.saved = Changed.new()
+		gen.saved.keys = [key]
+		var mine := columns.filter(func(at: Vector2i) -> bool: return WorldData.chunk_key(at.x, at.y) == key).size()
+		_check(mine > 0 and Session.still_set(list + kept, gen).size() == mine + kept.size() and Session.still_set(list, WorldGen.new(42, 40)).size() == list.size(),
+			"those on a chunk the player changed stay (%d of %d), and all of another world" % [mine, columns.size()])
+
+
+## A store that has only the chunks `keys` (WorldGen.saved).
+class Changed extends RefCounted:
+	var keys: Array = []
+
+	func has_chunk(key: Vector2i) -> bool:
+		return keys.has(key)
 
 
 ## The things first seen are noted as events (a campfire, a station, a fossil) when they
