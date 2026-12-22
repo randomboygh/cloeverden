@@ -2681,6 +2681,11 @@ func _test_server_args() -> void:
 	_check(cfg.port == 1 and cfg.max_players == 1 and cfg.autosave == 1.0 and cfg.pvp == "land",
 		"junk numbers fall to their bounds, an unknown pvp mode is «land»: %d %d %.1f %s" % [cfg.port, cfg.max_players, cfg.autosave, cfg.pvp])
 	cfg = Config.new()
+	cfg.take_args(PackedStringArray(["--death", "all", "--port", "8000"]))
+	_check(cfg.death_loss == "all" and cfg.rules == {"death_loss": "all"} and cfg.port == 8000, "--death sets what a death takes")
+	cfg.take_args(PackedStringArray(["--death", "the character"]))
+	_check(cfg.death_loss == "bag", "an unknown loss is the bag, as it comes")
+	cfg = Config.new()
 	cfg.take_args(PackedStringArray(["--world", "mine", "--seed", "42"]))
 	_check(cfg.seed_value == 42 and cfg.world == "", "--seed after --world starts a new world of the seed")
 	cfg = Config.new()

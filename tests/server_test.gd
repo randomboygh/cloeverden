@@ -923,12 +923,13 @@ func _hosted() -> void:
 		and cfg.get_value("server", "port") == PORT + 1 and cfg.get_value("server", "real_weather") == true, "its settings are written for the server from the terminal")
 	# «Настройки» of the running server's window: they take effect at once and are written.
 	node.apply_settings({"max_players": 16, "day_minutes": 80.0, "real_weather": false,
-		"rules": {"pvp": "all", "territory_radius": 32}})
+		"rules": {"pvp": "all", "territory_radius": 32, "death_loss": "all"}})
 	_check(node.config.max_players == 16 and node.session.rules.pvp == "all" and node.session.rules.territory_radius == 32
+		and node.session.rules.death_loss == "all"
 		and is_equal_approx(node.session.clock.time_speed, node.config.day_speed()) and not node.real_weather.enabled,
 		"settings changed while it runs take effect at once")
-	_check(cfg.load(Config.file) == OK and cfg.get_value("server", "players") == 16 and cfg.get_value("rules", "pvp") == "all",
-		"and go into its settings file")
+	_check(cfg.load(Config.file) == OK and cfg.get_value("server", "players") == 16 and cfg.get_value("rules", "pvp") == "all"
+		and cfg.get_value("rules", "death_loss") == "all", "and go into its settings file")
 	_check(node.config.cheats == "off" and node.command("cheats all").begins_with("cheats: all")
 		and cfg.load(Config.file) == OK and cfg.get_value("server", "cheats") == "all" and cfg.get_value("server", "players") == 16
 		and LocalHost.server_settings().cheats == "all", "who may cheat too, by the command; the window reads it there")
