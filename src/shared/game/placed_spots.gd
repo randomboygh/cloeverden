@@ -116,7 +116,18 @@ func _put_spot(who, id: String, aim: Vector3i, top: int, view := -1, kept := fal
 	else:
 		spot = _spot_at(who, Vector2(aim.x + 0.5, aim.z + 0.5), aim.y, top, size_of(item.id), shape.offsets, rest, shape.high, cut_from)
 	_swap_fences = false
-	return [spot, turn]
+	return [spot, _hung_turn(item.id, spot, turn)]
+
+
+## The turn thing `id` looked for with turn `turn` gets at cell `spot`: one hung on a wall (ON_WALL) with its back to it
+## as wall_turn has it, the blueprint's ghost walls too while a ghost thing's place is looked for (_ghosts).
+func _hung_turn(id: String, spot: Variant, turn: int) -> int:
+	if spot == null or rest_of(id) != ON_WALL:
+		return turn
+	for k in 4:
+		if _solid(spot + SIDES[posmod(turn + k, 4)]):
+			return posmod(turn + k, 4)
+	return turn
 
 
 ## Whether cell `c` is of a wall an opening is cut into: a block put there (not natural
@@ -445,8 +456,9 @@ func ghost_move_spot(who, ghosts, t: Dictionary, corner: Vector3i, turn: int, fa
 		for o: Vector3i in offsets:
 			mid += Vector2(o.x, o.z) + Vector2(0.5, 0.5)
 		mid /= maxi(offsets.size(), 1)
-		found = [_spot_at(who, Vector2(corner.x, corner.z) + mid, corner.y, world.size_y, size_of(t.item), offsets,
-			rest_of(t.item), shape.high), turn]
+		var spot: Variant = _spot_at(who, Vector2(corner.x, corner.z) + mid, corner.y, world.size_y, size_of(t.item), offsets,
+			rest_of(t.item), shape.high)
+		found = [spot, _hung_turn(t.item, spot, turn)]
 	_ghosts = null
 	_ghost_self = {}
 	return found

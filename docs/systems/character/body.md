@@ -23,7 +23,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   a broken trunk standing in the woods hold the middle of the feet `TreeLooks.FEET` pixels off their bark as it is
   drawn (`_trunk_touched`: the look's rings, look.yaml `ring`, fitted to the first tube of its wood by
   `tools/tree_fit.gd`: circles round its axis by height, the same whichever way the camera looks, turned as the tree
-  stands and grown its own height, `trunk_of`, `Growth.own_scale`; a broken trunk not grown), from the foot up to the
+  stands and grown its own height, `trunk_of`, `Growth.rings_at`, `own_scale`; a broken trunk not grown), from the foot up to the
   trunk's cells of log or a stump's cut (`top`, grown with it), the deeper of the rings at the feet and at the head
   where a step began (`TreeLooks.ring_at`), so a body falls past a leaning or narrowing trunk, not onto it
   (`_off_cone`); a stump's cut and a broken trunk's top are stood on: a body coming down from above lands on it, one

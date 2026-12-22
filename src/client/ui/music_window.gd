@@ -441,6 +441,8 @@ func fit() -> void:
 		b.custom_minimum_size = Vector2(Kit.SQUARE, row_h)
 	panel.custom_minimum_size = Vector2(w, h)
 	panel.reset_size()
+	drawn = 1.0
+	panel.scale = Vector2.ONE
 	var s := panel.size
 	var x := clampf(floorf(bar.get_center().x - s.x * 0.5), bar.position.x, maxf(bar.position.x, bar.end.x - s.x))
 	panel.position = Vector2(x, bar.end.y - s.y)

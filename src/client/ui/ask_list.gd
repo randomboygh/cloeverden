@@ -264,6 +264,13 @@ func place(w: float, top: Vector2, bottom: float, left: Vector2) -> void:
 	_put()
 
 
+## How wide a card is drawn on a screen `across` HUD pixels wide less its margins: smaller where it
+## has less room than a card takes (Kit.shrink).
+func fit_across(across: float) -> float:
+	scale = Vector2.ONE * Kit.shrink(WIDTH, across, Kit.up_of(get_parent() as CanvasItem))
+	return WIDTH * scale.x
+
+
 ## The room given by place, and the list put into it again as its size changes.
 var _room := []
 
@@ -276,7 +283,7 @@ func _put() -> void:
 		"top":
 			position = _room[1]
 		"bottom":
-			position = Vector2(floorf((w - size.x) * 0.5), _room[2] - size.y)
+			position = Vector2(floorf((w - size.x * scale.x) * 0.5), _room[2] - size.y * scale.y)
 		"left":
 			position = _room[3]
 
@@ -288,4 +295,4 @@ func at_top() -> bool:
 
 ## The room the list takes under the toasts' column's top (the place «left»), 0 elsewhere.
 func room_on_left() -> float:
-	return size.y + 4.0 if place_name() == "left" and not _order.is_empty() else 0.0
+	return size.y * scale.y + 4.0 if place_name() == "left" and not _order.is_empty() else 0.0

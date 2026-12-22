@@ -373,6 +373,10 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 			main.player.position.z -= 5.0 * CELL
 			main.player.position.y += 3.0 * CELL
 			shot.walk_into = [0.0, 0.0]
+	if shot.has("hung_trees"):
+		# Trees with things hung on their trunks (places.hung_trees), north-west of the spawn, as the pictured trees.
+		main.player.position = places.hung_trees(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 10),
+			shot.hung_trees, int(shot.get("trees_apart", 8)))
 	if shot.has("specimen"):
 		# West of the spawn, away from the grove, the orchard and the clearing.
 		places.specimen(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 0), shot.specimen)

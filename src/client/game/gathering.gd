@@ -66,6 +66,8 @@ func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 	for e: Dictionary in game.placed.things + game.placed.lights:
 		var at: Vector3 = game.placed.center(e)
 		if at.distance_to(player_pos) <= reach:
+			# One hung on a trunk is drawn out of its bark, off its cells.
+			at += game.props.off_of(e)
 			var d := _screen_distance(at, vp_pos)
 			if d < prop_d:
 				prop_d = d

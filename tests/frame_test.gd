@@ -1116,8 +1116,9 @@ func _run_ui_size() -> void:
 			and (k == 0 or is_equal_approx(hud.level_box.size.y, side)))
 	main.settings.set_value("level_buttons", false)
 	main.settings.set_value("camera_buttons", false)
-	corner.append(not hud.level_box.visible and hud.cross_shown() == null
-		and is_equal_approx(hud.toast_room, minf(hud.top_row.position.x, hud.minimap.position.x) - 6 - hud.MARGIN))
+	# (Still laid out for the largest interface: beside the large minimap the toasts are drawn smaller.)
+	corner.append(not hud.level_box.visible and hud.cross_shown() == null and hud.toasts.scale.x < 1.0
+		and is_equal_approx(hud.toast_room * hud.toasts.scale.x, minf(hud.top_row.position.x, hud.minimap.position.x) - 6 - hud.MARGIN))
 	main.settings.reset()
 	corner.append(hud.level_shown() == hud.level_fold and hud.cross_shown() == hud.camera_fold and is_equal_approx(hud.minimap.size.x, 2 * button + 6))
 	# Folded, the cross is one button under the minimap and the photo mode's right of it, its right edge

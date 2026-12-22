@@ -39,6 +39,11 @@ const WaspSwarms := preload("res://src/client/game/wasps.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
 const BedMarks := preload("res://src/client/game/bed_marks.gd")
 const RopeModel := preload("res://src/client/view/rope_model.gd")
+const BarkHang := preload("res://src/client/view/bark_hang.gd")
+
+## Thing or light `e` hung on a trunk is drawn in another place than it was: the tree behind it grew or fell, or came
+## to be drawn after it (seat_hung).
+signal rehung(e: Dictionary)
 
 const CELL := WorldData.CELL
 ## The key of a fertilised bed's crumbs among the drops' arrays (_fed_arrays).
@@ -117,6 +122,10 @@ var _standing := {}
 var _heat_queued := false
 ## The things just gone, by cell: [item, turn, when (ms)] (see RENEW_MS).
 var _gone := {}
+## The things and the lights hung on a wall or a trunk, by their cell: {"e": the record, "off": how far from its cells it is
+## drawn (BarkHang.off), "behind": the cells behind it}; and their cells by the chunks of those (seat_hung).
+var _hung_things := {}
+var _hung_in := {}
 ## The things drawn as a picture (an item's `picture`) by cell, and the view the camera
 ## had when their views were last picked (update); their pictures and materials by
 ## [sprite, view, stage] (sprite_look).
@@ -378,6 +387,7 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 
 
 func _on_added(e: Dictionary, still := false) -> void:
+	_note_hung(e)
 	if Placed.is_light(e):
 		_add_lamp(e)
 		_arrive(e, null)
@@ -407,7 +417,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 	# A sundial neither: its own shadow is drawn on its plate (GardenDecor).
 	node.set_meta("casts", not (kind in THIN_PROPS or Placed.lets_light(e) or Placed.is_sundial(e)))
 	node.scale = Vector3.ONE / 16.0
-	node.position = Vector3(e.cell) * CELL
+	node.position = _rest(e)
 	node.layers = PixelView.LAYER_THINGS
 	_dress(node, model)
 	fit(node)
@@ -902,6 +912,7 @@ func _on_removed(e: Dictionary) -> void:
 			if now - int(_gone[c][2]) > RENEW_MS:
 				_gone.erase(c)
 	_gone[e.cell] = [e.item, e.get("turn", 0), now]
+	_forget_hung(e)
 	if _lamps.has(e.cell):
 		game.effects.remove_lamp(_lamps[e.cell])
 		_lamps.erase(e.cell)
@@ -951,12 +962,12 @@ func _arrive(e: Dictionary, node: Node3D) -> void:
 		if was[1] != e.get("turn", 0):
 			game.sound.play("place", Placed.center(e))
 			if node != null:
-				_fall(node, Vector3(e.cell) * CELL, DROP_HEIGHT * HOP, DROP_TIME * 0.6)
+				_fall(node, _rest(e), DROP_HEIGHT * HOP, DROP_TIME * 0.6)
 		return
 	if node == null:
 		_land(e)
 		return
-	_fall(node, Vector3(e.cell) * CELL, DROP_HEIGHT, DROP_TIME).tween_callback(_land.bind(e))
+	_fall(node, _rest(e), DROP_HEIGHT, DROP_TIME).tween_callback(_land.bind(e))
 
 
 ## Drops `node` onto world point `to` from `height` cells over it in `time` seconds,
@@ -1021,7 +1032,7 @@ func _land(e: Dictionary) -> void:
 	var c: Vector3i = e.cell
 	var n: float = 1.0 if Placed.is_light(e) else float(Placed.size_of(e.item))
 	var under: int = game.world.get_cell(c.x, c.y - 1, c.z) if game.world != null else -1
-	game.effects.dust(Vector3(c) * CELL, n * 0.75 if Placed.is_light(e) else n, under if under != Mat.AIR else -1)
+	game.effects.dust(Vector3(c) * CELL + off_of(e), n * 0.75 if Placed.is_light(e) else n, under if under != Mat.AIR else -1)
 	game.sound.play("place", Placed.center(e), 1.0, 1.0 if n < 2.0 else 0.8)
 	# Set down beside the player, the thud is felt (Vibration "thud").
 	if game.player != null and Placed.center(e).distance_to(game.player.position) < THUD_NEAR:
@@ -1055,19 +1066,68 @@ func _turn_light(node: MeshInstance3D, e: Dictionary, turn: int) -> void:
 
 
 ## Where the model of thing `e` stands: its north-west cell's corner, a light's in the middle
-## of its cell.
+## of its cell; one hung on a trunk out of its bark (off_of).
 func _rest(e: Dictionary) -> Vector3:
 	if Placed.is_light(e):
 		return _lamp_rest(e)
-	return Vector3(e.cell) * CELL
+	return Vector3(e.cell) * CELL + off_of(e)
 
 
 ## Where the model of light `e` stands: the middle of its cell's floor; one that floats on the water's top
-## in its cell (WorldCells.water_top).
+## in its cell (WorldCells.water_top); one hung on a trunk out of its bark (off_of).
 func _lamp_rest(e: Dictionary) -> Vector3:
 	var c: Vector3i = e.cell
 	var y: float = float(c.y) + (game.world.water_top(c.y) if Placed.floats_light(e) else 0.0)
-	return Vector3(c.x + 0.5, y, c.z + 0.5) * CELL
+	return Vector3(c.x + 0.5, y, c.z + 0.5) * CELL + off_of(e)
+
+
+## How far from its cells the thing or the light `e` is drawn: out of the bark of the trunk it hangs on (BarkHang.off),
+## Vector3.ZERO for any other. What looks for it on the screen goes by it too (Gathering, Controls).
+func off_of(e: Dictionary) -> Vector3:
+	var hung: Dictionary = _hung_things.get(e.cell, {})
+	return hung.off if not hung.is_empty() else Vector3.ZERO
+
+
+## Notes thing `e`, drawn now, when it hangs on a wall or a trunk: how far from its cells it is drawn (off_of) and the
+## chunks whose trees it may hang on (seat_hung).
+func _note_hung(e: Dictionary) -> void:
+	_forget_hung(e)
+	var turn := int(e.get("turn", 0))
+	var behind := BarkHang.behind(game.placed, e.item, e.cell, turn, Placed.hang_of(e))
+	if behind.is_empty():
+		return
+	_hung_things[e.cell] = {"e": e, "off": BarkHang.off_of(game.placed, e), "behind": behind}
+	for b in behind:
+		var key := WorldData.chunk_key(b.x, b.z)
+		if not _hung_in.has(key):
+			_hung_in[key] = {}
+		_hung_in[key][e.cell] = true
+
+
+func _forget_hung(e: Dictionary) -> void:
+	var hung: Dictionary = _hung_things.get(e.cell, {})
+	_hung_things.erase(e.cell)
+	for b: Vector3i in hung.get("behind", []):
+		var key := WorldData.chunk_key(b.x, b.z)
+		if _hung_in.has(key):
+			_hung_in[key].erase(e.cell)
+			if _hung_in[key].is_empty():
+				_hung_in.erase(key)
+
+
+## The trees of chunk `key` are drawn anew (ChunkStreamer.trees_drawn: the chunk came, a tree grew or was felled): what
+## hangs on their trunks is drawn where their bark is now (off_of), at once and silent.
+func seat_hung(key: Vector2i) -> void:
+	for cell: Vector3i in _hung_in.get(key, {}).keys():
+		var hung: Dictionary = _hung_things[cell]
+		var by_trunk: bool = hung.off != Vector3.ZERO
+		for b: Vector3i in hung.behind:
+			by_trunk = by_trunk or not game.world.bark_at(b).is_empty()
+		if not by_trunk or BarkHang.off_of(game.placed, hung.e).is_equal_approx(hung.off):
+			continue
+		_on_removed(hung.e)
+		_on_added(hung.e, true)
+		rehung.emit(hung.e)
 
 
 ## Holds the model of thing `e` up over the north-west cell `corner`, turned `turn` (its own
@@ -1079,11 +1139,16 @@ func hold_at(e: Dictionary, corner: Vector3i, turn := -1) -> bool:
 		return false
 	_stop_fall(node)
 	var light := Placed.is_light(e)
+	turn = int(e.get("turn", 0)) if turn < 0 else turn
+	if Placed.rest_of(e.item) == Placed.ON_WALL:
+		# Its back to the wall there, as the server will hang it (Placed.move).
+		turn = game.placed.wall_turn(corner, turn)
 	if light:
-		_turn_light(node, e, int(e.get("turn", 0)) if turn < 0 else turn)
+		_turn_light(node, e, turn)
 	else:
-		_turn_model(node, e, int(e.get("turn", 0)) if turn < 0 else turn)
-	node.position = Vector3(corner) * CELL + Vector3(0.0, LIFT * CELL, 0.0)
+		_turn_model(node, e, turn)
+	node.position = Vector3(corner) * CELL + Vector3(0.0, LIFT * CELL, 0.0) \
+		+ BarkHang.off(game.placed, e.item, corner, turn, Placed.hang_of(e))
 	if light:
 		node.position += Vector3(0.5, 0.0, 0.5) * CELL
 	node.extra_cull_margin = CULL_MARGIN
@@ -1174,7 +1239,8 @@ func hold_new(id: String, corner: Vector3i, turn: int, look: Material = null, ha
 		_held_new.material_override = game.world_mat if light else _material_of(id)
 	# A light stands in the middle of its cell (_lamp_rest), a thing at its north-west corner.
 	var rest := Vector3(0.5, 0.0, 0.5) if light else Vector3.ZERO
-	_held_new.position = (Vector3(corner) + rest) * CELL + Vector3(0.0, 0.0 if hang != Placed.HANG_NONE else LIFT * CELL, 0.0)
+	_held_new.position = (Vector3(corner) + rest) * CELL + Vector3(0.0, 0.0 if hang != Placed.HANG_NONE else LIFT * CELL, 0.0) \
+		+ BarkHang.off(game.placed, id, corner, turn, hang)
 	# Culled by its sheared box: a margin all round held it only near the sea's level, so
 	# on high ground the preview came and went as the camera turned.
 	fit(_held_new)

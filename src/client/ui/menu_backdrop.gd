@@ -16,6 +16,8 @@ const Content := preload("res://src/shared/content/content.gd")
 ## The two-line «Продолжить» of «Одиночная игра», as tall as a row of «Загрузить мир».
 const PLAY_H := 42
 const MARGIN := 24
+## The least room beside the name and the column, on a screen as narrow as they are.
+const EDGE := 8
 const TITLE_SIZE := 32
 ## The painted sky over the day, by the hour of the device's clock: [hour, the bands
 ## from the top down to the horizon, the far and the near range of hills, how much the
@@ -336,7 +338,7 @@ func _bird_place() -> Array:
 	elif _bird_do == "fly":
 		var t := clampf(1.0 - _bird_left / FLY_TIME, 0.0, 1.0)
 		var ease := 1.0 - (1.0 - t) * (1.0 - t)
-		x = lerpf(-_title.position.x - size.x - 10.0, _bird_x, ease)
+		x = lerpf(-_title.position.x / _title.scale.x - size.x - 10.0, _bird_x, ease)
 		lift = floorf((1.0 - ease) * 90.0)
 		if _sparrow_walk > 0 and t < 0.96:
 			frame = 1 + int(_time * 14.0) % _sparrow_walk
@@ -346,7 +348,7 @@ func _bird_place() -> Array:
 ## The least top of the name (UI px) that leaves the sparrow sitting on it in sight.
 func _title_least_top() -> float:
 	var sit := floorf(_title.size.y * 0.5 - TITLE_SIZE * 0.34) - 3.0 - _sparrow_size().y
-	return maxf(12.0, 4.0 - sit)
+	return maxf(12.0, 4.0 - sit * _title.scale.y)
 
 
 func _bird_rect() -> Rect2:
@@ -416,7 +418,7 @@ func _explode() -> void:
 		game.settings.set_testing(true)
 		game.hud.unlock_testing()
 	var r := _bird_rect()
-	var at := _title.position + r.get_center()
+	var at := _title.position + r.get_center() * _title.scale
 	_bird_do = "gone"
 	_bird_left = BIRD_AWAY
 	_shake = 0.6
