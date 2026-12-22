@@ -21,6 +21,7 @@ const Growth := preload("res://src/shared/world/growth.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
 const Trunks := preload("res://src/client/world/trunk_mesher.gd")
 const Forms := preload("res://src/client/world/form_mesher.gd")
+const WoodShade := preload("res://src/client/world/wood_shade.gd")
 
 ## Per direction: [corners, uvs, normal] of a whole cell face.
 static var _cell_faces: Array = []
@@ -105,6 +106,15 @@ class Job extends RefCounted:
 	## The levels whose cells are drawn, a bit each (all at first): the others' cells are only neighbours, so what is
 	## meshed in parts of its levels looks as meshed at once (CopyGhost).
 	var levels := -1
+	## The wood by the job's columns that draws a body of its own (WoodShade.take): the columns still to look at, the
+	## pieces, a column's index -> those whose contact shadow reaches it, and the job's cells `c` with theirs as air.
+	var wood_cols: Array[Vector2i] = []
+	var woods := []
+	var near := {}
+	var open: PackedByteArray
+	## The columns of the logs and fallen trunks lying in the job's columns -> the columns their shadow may reach
+	## (Rect2i), kept for the edits: once one is taken away, that ground is built again (ChunkStreamer).
+	var lying := {}
 
 
 ## The solid and water meshes of the cells x0..x0+size, z0..z0+size, all at once:
@@ -210,6 +220,7 @@ static func _prepare(job: Job, i: int) -> void:
 			if job.levels != -1:
 				for j in job.cands.size():
 					job.cands[j] &= job.levels
+			WoodShade.find(job)
 
 
 ## Sets the cells of `holes` within the job's padded copy `cells` (job.c, job.sh) to `to`.
@@ -248,6 +259,9 @@ static func step(job: Job, columns: int) -> bool:
 	while columns > 0 and job.prep > 0:
 		_prepare(job, job.prep)
 		job.prep -= 1
+		columns -= 1
+	while columns > 0 and not job.wood_cols.is_empty():
+		WoodShade.take(job)
 		columns -= 1
 	while columns > 0 and job.z < job.z1:
 		columns -= 1
@@ -305,6 +319,8 @@ static func _column(job: Job, x: int, z: int) -> bool:
 	var solid: MeshBuffers = job.solid
 	var water: MeshBuffers = job.water
 	var c := job.c
+	# The same with the wood that draws its own body as air: the walls that cast a contact shadow, the open edges.
+	var open := job.open
 	var sh := job.sh
 	var cov := job.cov
 	var dx := 1
@@ -343,7 +359,16 @@ static func _column(job: Job, x: int, z: int) -> bool:
 	# The first vertex of the built cell drawn last, -1 for none, and its wear step.
 	var built_from := -1
 	var wear := 0
+	# The wood whose contact shadow reaches the column (WoodShade.mark), and the first vertex of the cell drawn last whose
+	# top may have it, -1 for none, its level and whether a player's pillar of logs stands on it.
+	var by_wood := job.near.has(j)
+	var wood_from := -1
+	var wood_y := 0
+	var pillar := false
 	while cand != 0:
+		if wood_from >= 0:
+			WoodShade.mark(job, solid, wood_from, x, wood_y, z, job.near[j], pillar)
+			wood_from = -1
 		if built_from >= 0:
 			mark_built(solid, built_from, wear)
 			built_from = -1
@@ -361,6 +386,10 @@ static func _column(job: Job, x: int, z: int) -> bool:
 		if built:
 			built_from = solid.colors.size()
 			wear = WorldData.wear_step_of(built_here.get(Vector3i(x, y, z), -1), today)
+		if by_wood and (not cov[c[i + dy]] or c[i + dy] == Mat.LOG or sh[i + dy] >= 16 or sh[i] & 15 != 0):
+			wood_from = solid.uvs.size()
+			wood_y = y
+			pillar = open[i + dy] == Mat.LOG
 		if m == AIR or m == LEAVES:
 			if sh[i] >= 16:
 				_fill_faces(solid, c, sh, cov, i, dy, dz, Vector3(x, y, z))
@@ -383,6 +412,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 		if not job.models.is_empty() and job.models.has(m):
 			# Not marked built: the model's own colours are its voxels' (mark_built takes the blue).
 			built_from = -1
+			wood_from = -1
 			_model_cell(job, solid, cov, nb, base, m)
 			continue
 		# The surf over land level with the sea, over its slope, or over its whole top where
@@ -460,6 +490,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			if Growth.standing_look(w, Vector2i(x, z)) < 0 and Growth.stump_look(w, Vector2i(x, z)) < 0 \
 					and Growth.piece_look(w, Vector2i(x, z)) < 0 and not Trunks.young_drawn(w, Vector2i(x, z)):
 				Trunks.trunk_faces(solid, w, x, y, z, nb, base, m)
+			wood_from = -1
 		elif sh[i] & 15 != 0 and not cov[nb[2]]:
 			var cuts := sh[i] >> 4
 			Slopes.slope_faces(solid, faces, c, sh, nb, side_offsets, i, dy, base, m,
@@ -503,11 +534,15 @@ static func _column(job: Job, x: int, z: int) -> bool:
 					and nb[5] == m and (sh[i + dx] | sh[i - dx] | sh[i + dz] | sh[i - dz]) < 16 \
 					and (sh[i + dx] | sh[i - dx] | sh[i + dz] | sh[i - dz]) & 15 == 0 \
 					and cov[c[i + dx + dz]] and cov[c[i + dx - dz]] and cov[c[i - dx + dz]] and cov[c[i - dx - dz]] \
-					and not cov[c[i + dy + dx]] and not cov[c[i + dy - dx]] and not cov[c[i + dy + dz]] \
-					and not cov[c[i + dy - dz]] \
-					and not cov[c[i + dy - 1 - dz]] and not cov[c[i + dy + 1 - dz]] \
-					and not cov[c[i + dy - 1 + dz]] and not cov[c[i + dy + 1 + dz]]:
-				plain.append(((y * 64 + m) * 64 + z - z0) * 64 + x - x0 | plain_built)
+					and not cov[open[i + dy + dx]] and not cov[open[i + dy - dx]] and not cov[open[i + dy + dz]] \
+					and not cov[open[i + dy - dz]] \
+					and not cov[open[i + dy - 1 - dz]] and not cov[open[i + dy + 1 - dz]] \
+					and not cov[open[i + dy - 1 + dz]] and not cov[open[i + dy + 1 + dz]]:
+				if by_wood:
+					# Its own quad: it carries where the bark is (WoodShade.mark).
+					_add_cell_face(solid, FACE_TOP, base, white, Vector2(pack(m * 3, 0, 0), no_tiles))
+				else:
+					plain.append(((y * 64 + m) * 64 + z - z0) * 64 + x - x0 | plain_built)
 				continue
 			for d in 6:
 				var n := nb[d]
@@ -525,14 +560,20 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				var around := no_tiles
 				var color := cracked_color(cracked_here[Vector3i(x, y, z)]) if cracked else white
 				if d == FACE_TOP:
-					edges = _top_edges(c, sh, cov, i, dy, dz, y == sea_level)
+					edges = _top_edges(open, sh, cov, i, dy, dz, y == sea_level)
 					var halves := _covered_halves(c, sh, cov, i, dy, dz, edges)
 					var a := _around_tiles(c, cov, i, dy, dz, sh)
 					if cuts != 0 or halves != 0:
 						_top_pieces(solid, base, m, cuts, edges, halves, float(a), shapes)
 						continue
-					flag = _top_corners(c, sh, cov, i, dy, dz)
-					if edges == 0 and flag == 0 and not bare and not cracked and _plain_around(a, m):
+					flag = _top_corners(open, sh, cov, i, dy, dz)
+					if n == Mat.LOG and not by_wood and not w.trees.has(Vector2i(x, z)):
+						# Under a player's pillar of logs, which is a texel narrower than its cell all round.
+						var from := solid.uvs.size()
+						_add_cell_face(solid, d, base, color, Vector2(pack(tile, edges, flag), a))
+						solid.shift_tops(from, WoodShade.UNDER_PILLAR)
+						continue
+					if edges == 0 and flag == 0 and not bare and not cracked and wood_from < 0 and _plain_around(a, m):
 						plain.append(((y * 64 + m) * 64 + z - z0) * 64 + x - x0 | plain_built)
 						continue
 					around = float(a)
@@ -546,24 +587,24 @@ static func _column(job: Job, x: int, z: int) -> bool:
 					# texture row (see face_uv).
 					var f := side_offsets[d]
 					var s := dz if d < 2 else dx
-					if not cov[c[i + dy]]:
+					if not cov[open[i + dy]]:
 						flag = OPEN_TOP
-					if not cov[c[i - dy + f]] and not cov[c[i - dy]]:
+					if not cov[open[i - dy + f]] and not cov[open[i - dy]]:
 						edges |= DARK << EDGE_S
-					elif cov[c[i - dy + f]] and sh[i - dy + f] & 15 == 0:
+					elif cov[open[i - dy + f]] and sh[i - dy + f] & 15 == 0:
 						# Level ground in front at the wall's foot: the corner it makes is
 						# shaded on the wall too, as on the ground (contact shadow).
 						edges |= CONTACT << EDGE_S
-					if not cov[c[i - s]] and not cov[c[i - s + f]] and not cov[c[i - s + f + dy]]:
+					if not cov[open[i - s]] and not cov[open[i - s + f]] and not cov[open[i - s + f + dy]]:
 						edges |= DARK << EDGE_W
-					elif cov[c[i - s + f]]:
+					elif cov[open[i - s + f]]:
 						# A wall coming out toward the viewer beside: an inner corner.
 						edges |= CONTACT << EDGE_W
-					if not cov[c[i + s]] and not cov[c[i + s + f]] and not cov[c[i + s + f + dy]]:
+					if not cov[open[i + s]] and not cov[open[i + s + f]] and not cov[open[i + s + f + dy]]:
 						edges |= DARK << EDGE_E
-					elif cov[c[i + s + f]]:
+					elif cov[open[i + s + f]]:
 						edges |= CONTACT << EDGE_E
-					if cov[c[i + dy + f]]:
+					if cov[open[i + dy + f]]:
 						# Something hangs over the cell in front: the top of the wall under it.
 						edges |= CONTACT << EDGE_N
 					around = float(_side_tiles(c, cov, i, dy, f, s))
@@ -588,6 +629,8 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				var rounded := _diag_shapes(c, sh, cov, i + dy, dz, exposed, Mat.corner_shape[c[i + dy]])
 				_exposed_tops(solid, c, cov, i, dz, base, m, exposed, edges,
 					_covered_halves(c, sh, cov, i, dy, dz, edges), sh[i + dy] & 15 == 0, c[i + dy] if bed < 0 else bed, rounded)
+	if wood_from >= 0:
+		WoodShade.mark(job, solid, wood_from, x, wood_y, z, job.near[j], pillar)
 	if built_from >= 0:
 		mark_built(solid, built_from, wear)
 	return true
@@ -747,6 +790,11 @@ static func patch(old: Job, part: Job) -> Job:
 			job.glow_mats.append(old.glow_mats[g])
 	job.glows.append_array(part.glows)
 	job.glow_mats.append_array(part.glow_mats)
+	# The same of the logs and trunks lying there.
+	job.lying = part.lying.duplicate()
+	for col: Vector2i in old.lying:
+		if col.x < part.x0 or col.x >= part.x1 or col.y < part.z0 or col.y >= part.z1:
+			job.lying[col] = old.lying[col]
 	return job
 
 
@@ -775,7 +823,8 @@ static func _merged_keys(keys: PackedInt32Array, more: PackedInt32Array, old: Jo
 ## and the edges and tops beside it. But a column that lost its last leaf (a felled
 ## crown) or got its first one changes the plants of the woods WOODS_EDGE columns round
 ## it (Grass._near_crown), also in the chunk beside: Foliage.part_columns takes them
-## from a rect that reaches into the chunk.
+## from a rect that reaches into the chunk. And a cell of a trunk may change which one stands
+## there, whose bark shades the ground round it (WoodShade.REACH).
 static func reach(w: WorldData, cell: Vector3i) -> int:
 	for dy in range(-1, 2):
 		for dz in range(-1, 2):
@@ -785,7 +834,19 @@ static func reach(w: WorldData, cell: Vector3i) -> int:
 					return 3
 	if (w.leaf_col(cell.x, cell.z) & ~(1 << cell.y)) == 0:
 		return Grass.WOODS_EDGE
-	return 1
+	return WoodShade.REACH if w.trees.has(Vector2i(cell.x, cell.z)) else 1
+
+
+## The columns to build again round a changed `cell`: those within `reach`, and all the ground in the shadow of a log or a
+## fallen trunk lying from its column, now or as `was`, the job kept of the cell's chunk (null for none), was built.
+static func around(w: WorldData, cell: Vector3i, was: Job = null) -> Rect2i:
+	var r := reach(w, cell)
+	var rect := Rect2i(cell.x - r, cell.z - r, 2 * r + 1, 2 * r + 1)
+	var col := Vector2i(cell.x, cell.z)
+	var now := WoodShade.lying_rect(w, col)
+	if now.has_area():
+		rect = rect.merge(now)
+	return rect.merge(was.lying[col]) if was != null and was.lying.has(col) else rect
 
 
 ## Lets go of what a finished job no longer needs once its meshes are made, keeping
@@ -799,6 +860,9 @@ static func keep(job: Job) -> void:
 	job.picked = {}
 	job.cracked = {}
 	job.built = {}
+	job.woods = []
+	job.near = {}
+	job.open = PackedByteArray()
 
 
 ## The meshes once every column is built: [solid, water], null where empty.
