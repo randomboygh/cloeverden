@@ -105,7 +105,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   quarter turn; a board on a wall is not turned) — by the right «build», the requests `sign_write`,
   `sign_turn`; a changed sign is placed anew (`_renew`: `removed`, `added`), so the copies and the save get it
   as an ordinary thing. A board (`wall`) is placed only at a wall (`ON_WALL`: a solid cell next to it at the
-  same level) with its back to it (`wall_turn`). A taken sign carries the inscription away: `Placed.take_up`
+  same level) with its back to it (`wall_turn`: the wall behind the cells it fills, not behind its north-west cell,
+  so in a corner a wide one keeps to the wall it is put to). A taken sign carries the inscription away: `Placed.take_up`
   puts it into a bag cell as the sixth field (`Inventory.text_of`, `[id, n, worn, null, q, text]`), such a
   stack combines only with the same inscription, is not mixed in sorting, is saved, lies on the ground
   (`drop_data` with `text`) and in a chest; `_set_down` places the sign with this inscription. In the bag
