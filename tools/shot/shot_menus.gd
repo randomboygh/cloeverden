@@ -10,6 +10,8 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 	if shot.get("setup", false):
 		# The bundles switched off for new worlds, for this shot only (not saved).
 		main.settings.values.world_mods_off = shot.get("mods_off", mods_off)
+		# The biome the new world starts in (`start`, its id).
+		main.settings.values.world_start = preload("res://src/shared/content/biomes.gd").number_of(shot.start) if shot.has("start") else 0
 		setup = load("res://src/client/ui/world_setup.gd").new(main)
 		main.hud.add_child(setup)
 		# «Мир» unless the shot is of «Персонаж»; a page of it other than the first ("mods").

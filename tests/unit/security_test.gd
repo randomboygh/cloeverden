@@ -2690,6 +2690,20 @@ func _test_server_args() -> void:
 	cfg = Config.new()
 	cfg.take_args(PackedStringArray(["--password"]))
 	_check(cfg.password == "" and before == Config.PORT, "a --password with nothing after it leaves the server open, as without it")
+	# The biome a new world starts in, by its id in the file or by its number, as the game's window writes it.
+	var path := "user://test_start_server.cfg"
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string("[world]\nstart=\"biomes:taiga\"\n")
+	file.close()
+	cfg = Config.new()
+	cfg.read(path)
+	var taiga: int = Biomes.number_of("biomes:taiga")
+	cfg.write(path)
+	var again := Config.new()
+	again.read(path)
+	DirAccess.remove_absolute(path)
+	_check(cfg.settings.start == taiga and again.settings.start == taiga and Config.new().settings.start == 0,
+		"server.cfg names the biome the world starts in")
 
 
 ## Every kind of request the server answers, sent with junk arguments as a hostile socket

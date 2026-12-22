@@ -632,7 +632,7 @@ func _world_title(w: Dictionary) -> String:
 		return Lang.f("[test_world_day]", [w.get("day", 1)])
 	if w.seed == WorldStore.DEMO_SEED:
 		return Lang.f("[demo_world_day]", [w.get("day", 1)])
-	var kind := WorldList._kind(w.settings)
+	var kind := WorldList.start_or_kind(w.settings)
 	if w.get("new", false):
 		return Lang.f("[seed_kind_new]", [w.seed, kind])
 	return Lang.f("[seed_kind_day]", [w.seed, kind, w.day])

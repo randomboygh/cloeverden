@@ -432,6 +432,7 @@ func _test_saved() -> void:
 	_check(saved.get("created") == "2026-01-01 10:00:00" and saved.get("played") == 12.0 and saved.has("teams")
 		and saved.has("fights") and saved.get("seed") == 42 and saved.get("numberings") == gen.numberings,
 		"a session's save names the world and holds its parts, the teams on a server")
+	_check(saved.get("spawn") == gen.start_to_saved() and saved.spawn.size() == 3, "and the start of the world")
 	_check(not s.to_saved(info, "", 0.0, false).has("teams"), "single player's save leaves the teams to the server's")
 	var json: Dictionary = JSON.parse_string(JSON.stringify(saved))
 	var clock2 := Clock.new()

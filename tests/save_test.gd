@@ -13,12 +13,15 @@ const Mods := preload("res://src/shared/content/mods.gd")
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const TestGround := preload("res://src/shared/world/test_manor.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
+const Biomes := preload("res://src/shared/content/biomes.gd")
+const Starts := preload("res://src/shared/content/starts.gd")
 const Knowledge := preload("res://src/shared/game/knowledge.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Inventory := preload("res://src/shared/game/inventory.gd")
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
@@ -31,11 +34,11 @@ const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Works := preload("res://src/client/ui/editor/works.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
-const Inventory := preload("res://src/shared/game/inventory.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
+const Music := preload("res://src/shared/game/music.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -1355,6 +1358,7 @@ func _every_window(main: Node) -> void:
 	await _sweep("joining a server")
 	mm.show_world_setup()
 	await _sweep("a new world")
+	await _start_biome(mm.setup_screen)
 	mm.close_setup()
 	mm.open_worlds()
 	await _sweep("the worlds saved")
@@ -1367,6 +1371,62 @@ func _every_window(main: Node) -> void:
 	# The main menu hides the HUD; without this the next sizes had no window of the game to look at.
 	hud.visible = true
 	await _frames(2)
+
+
+## «Старт» of «Новый мир» (`setup`): its page shows the biomes, one picked by a tap or a key is looked for and the map
+## goes to it; «Случайный биом» passes over those without a place fit for a start; a biome of a mod switched off is no start.
+func _start_biome(setup: Control) -> void:
+	var settings = setup.game.settings
+	var was: Dictionary = settings.values.duplicate()
+	settings.values.world_seed = 73757
+	setup.show_tab(1)
+	setup._show_page("start")
+	await _sweep("the biomes to start in")
+	if root.size != Vector2i(1280, 720):
+		setup.back()
+		return
+	var page = setup._starts
+	_check(page.tiles.size() == Biomes.RECORDS.filter(func(r: Dictionary) -> bool: return r.start != "").size() and page.lit() == page.tiles[0][0],
+		"«Старт» shows every biome a world may start in, the usual one lit: %d" % page.tiles.size())
+	var beach: int = Biomes.number_of("biomes:beach")
+	for tile: Array in page.tiles:
+		if tile[1] == beach:
+			tile[0].pressed.emit()
+	_check(settings.values.world_start == beach and setup.land.near == null, "a biome tapped is the start, looked for")
+	var until := Time.get_ticks_msec() + 20000
+	while setup.land.near == null and Time.get_ticks_msec() < until:
+		await process_frame
+	var at: Vector2i = setup.land.marked_at
+	_check(setup.land.near != null and not setup.land.missed and setup.land.middle == at and setup._near.get_child_count() >= 4,
+		"the map goes to the beach found (%s), what is near is told" % at)
+	var row := InputEventKey.new()
+	row.physical_keycode = KEY_RIGHT
+	row.pressed = true
+	setup._unhandled_input(row)
+	_check(settings.values.world_start != beach and page.lit() != null and page.tiles.find_custom(func(t: Array) -> bool:
+		return t[1] == beach) + 1 == page.tiles.find_custom(func(t: Array) -> bool: return t[0] == page.lit()), "a key takes the next biome")
+	# No biome but the usual start's has a place this near the middle.
+	var kept: Dictionary = Starts.START
+	Starts.START = kept.duplicate(true)
+	Starts.START.seek_reach = 0
+	Starts.START.near_trees = 100000
+	setup._pick_start(beach)
+	while not setup.land.marked and Time.get_ticks_msec() < until + 20000:
+		await process_frame
+	_check(setup.land.missed and setup._missed_note.visible, "with no place for a start in the biome the note says so")
+	page.rolled.emit()
+	while not (setup.land.marked and setup._rolled.is_empty()) and Time.get_ticks_msec() < until + 40000:
+		await process_frame
+	_check(settings.values.world_start == 0 and not setup._missed_note.visible, "a biome at random is one with a place for a start")
+	Starts.START = kept
+	setup._pick_start(beach)
+	settings.values.world_mods_off = "biomes/beach"
+	_check(settings.world_options().start == 0 and settings.values.world_start == beach, "a biome of a mod switched off is no start")
+	setup.back()
+	await _frames(2)
+	_check(setup._page == "world" and setup._starts == null, "back to the world's rows")
+	settings.values.merge(was, true)
+	settings.save()
 
 
 ## The two larger sizes of the interface on a phone, held upright and lying down: the bag on every tab, what
@@ -2147,6 +2207,57 @@ func _bag_cells(main: Node) -> void:
 	await _frames(2)
 
 
+## A tool about to break blinks at each stroke (Hud._blink_worn): in the hand and in its cell of the hotbar. One that
+## only lies there does not, whatever is left of it, nor do the cells of the bag's window, nor a watering can.
+func _worn_blinks(main: Node) -> void:
+	var hud = main.hud
+	var inv = main.host.player.inventory
+	var axe := "tools:stone_axe"
+	var can := "tools:watering_can_full"
+	var lasts: int = Items.get_item(axe).durability
+	var slots: Array = inv.slots.duplicate()
+	var hands: Array = main.controls.hands.duplicate()
+	var active: int = main.controls.active
+	inv.slots.fill(null)
+	inv.slots[0] = Inventory.stack(axe, 1, roundi(lasts * 0.95))
+	inv.slots[1] = Inventory.stack("tools:stone_pickaxe", 1, roundi(Items.get_item("tools:stone_pickaxe").durability * 0.95))
+	inv.slots[2] = Inventory.stack(can, 1, roundi(Items.get_item(can).durability * 0.8))
+	inv.changed.emit()
+	await _frames(3)
+	main.controls.put_in_hand(can, 1)
+	main.controls.put_in_hand(axe, 0)
+	hud.toggle_bag()
+	hud.bag.show_tab("bag")
+	await _frames(3)
+	var cells: Array = [hud._hand_left, hud._hand_right] + hud.hotbar_slots + hud.bag.slots
+	var blinking := func() -> Array: return range(cells.size()).filter(func(i: int) -> bool: return cells[i].is_processing())
+	_check(hud._hand_left.fill < 0.1 and hud.hotbar_slots[1].fill < 0.1 and blinking.call().is_empty(),
+		"tools about to break lie in the hand and in the bag, none blinks: %s" % [blinking.call()])
+	inv.wear_tool(can, Items.get_item(can).durability)
+	await _frames(3)
+	_check(blinking.call().is_empty(), "nor does a watering can with a tenth of its water left: %s" % [blinking.call()])
+	for stroke in 2:
+		inv.wear_tool(axe, lasts)
+		# How many times each cell turned red, by its number; red lasts a frame at the least, however slow.
+		var red := {}
+		var was := {}
+		var since := Time.get_ticks_msec()
+		while (red.is_empty() or not blinking.call().is_empty()) and Time.get_ticks_msec() - since < 20000:
+			await process_frame
+			for i in cells.size():
+				if cells[i]._lit and not was.get(i, false):
+					red[i] = red.get(i, 0) + 1
+				was[i] = cells[i]._lit
+		_check(red == {0: 1, 2: 1}, "a stroke with the axe: the hand's cell and the hotbar's first blink once, no other: %s" % [red])
+	hud.toggle_bag()
+	inv.slots = slots
+	inv.changed.emit()
+	main.controls.hands = hands
+	main.controls.active = active
+	hud.refresh_hands()
+	await _frames(3)
+
+
 ## The scroll of the bag's list that shows the strip of chest `e` at the top, as far as the
 ## list scrolls; 0 while the strip is not there.
 func _strip_scroll(bag, e: Dictionary) -> int:
@@ -2571,6 +2682,7 @@ var ch
 var fell: Vector3
 var place: Dictionary
 var ghost: Array
+var melodies: Array
 
 
 func _run() -> void:
@@ -2868,6 +2980,11 @@ func _run_save() -> void:
 	main.session.plans.changed.emit(ghost, "materials:planks")
 	# How much is left until the next finds (Finds, decision 240).
 	main.host.player.finds.left = {"resources:flint": 1.25, "materials:chalk": 0.5}
+	# Their melodies: the first of the bundles' deleted, one of their own written past the last.
+	var presets := Music.mine(main.host.player).size()
+	_check(main.session.music.delete(main.host.player, 0) and main.session.music.save(main.host.player, presets - 1,
+		{"title": "Своя", "beat": 0.3, "steps": 8, "tracks": {"main": [[0, 2, 4], [4, 5, 2]]}}), "a melody is deleted, one written")
+	melodies = Music.mine(main.host.player).duplicate(true)
 	# A raft left moored far off (user 2026-12-11: gone from the screen once the game started again).
 	main.session.actions.vessels.launch("tools:raft", main.player.position + Vector3(40.0, 0.0, 0.0), 0.0, 0)
 	# A save while playing: taken in a frame, its files written by a worker thread where there are threads (optimization
@@ -2979,6 +3096,9 @@ func _run_server_store() -> void:
 	_check(main.host.player.inventory.count("resources:branch") == 7, "the character's bag comes back")
 	_check(main.host.player.finds.left == {"resources:flint": 1.25, "materials:chalk": 0.5},
 		"how much is left until the next finds comes back (%s)" % [main.host.player.finds.left])
+	_check(melodies.size() > 1 and melodies[-1].title == "Своя" and Music.mine(main.host.player) == melodies
+		and main.instruments.mine == melodies, "the melodies come back, in the music window's list too: %d, %d in the list, of %d" % [
+		Music.mine(main.host.player).size(), main.instruments.mine.size(), melodies.size()])
 	var light: Array = main.world.nature.get(FAR_LIGHT, {}).get("drops", [])
 	_check(light.size() == 1 and light[0][0] == "core:stick" and light[0][3] == 2 and light[0][1].x > FAR_LIGHT.x * WorldData.CHUNK * WorldData.CELL,
 		"what lies its time on a chunk away comes back into nature's light layer (%s)" % [light])
@@ -3211,6 +3331,7 @@ func _run_clear_data() -> void:
 	await _book_steps(main)
 	await _scroll_memory(main)
 	await _bag_cells(main)
+	await _worn_blinks(main)
 	await _craft_helpers(main)
 	# Every window at a PC's screen, a phone held upright and a phone lying down (audit UI-9).
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(360, 800), Vector2i(800, 360)]:

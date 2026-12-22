@@ -254,20 +254,29 @@ func set_focus(i: int) -> void:
 
 ## Up and down move the focus, left and right step its row; whether `event` was one.
 func key(event: InputEvent) -> bool:
-	if rows.is_empty() or not (event is InputEventKey and event.pressed):
+	var to := way(event)
+	if rows.is_empty() or to == Vector2i.ZERO:
 		return false
-	match event.physical_keycode:
-		KEY_UP, KEY_W:
-			set_focus(focus - 1)
-		KEY_DOWN, KEY_S:
-			set_focus(focus + 1)
-		KEY_LEFT, KEY_A:
-			step(focus, -1)
-		KEY_RIGHT, KEY_D:
-			step(focus, 1)
-		_:
-			return false
+	if to.y != 0:
+		set_focus(focus + to.y)
+	else:
+		step(focus, to.x)
 	return true
+
+
+## The way a key pressed points on a list or a page: x right, y down, zero for any other key.
+static func way(event: InputEvent) -> Vector2i:
+	if event is InputEventKey and event.pressed:
+		match event.physical_keycode:
+			KEY_UP, KEY_W:
+				return Vector2i.UP
+			KEY_DOWN, KEY_S:
+				return Vector2i.DOWN
+			KEY_LEFT, KEY_A:
+				return Vector2i.LEFT
+			KEY_RIGHT, KEY_D:
+				return Vector2i.RIGHT
+	return Vector2i.ZERO
 
 
 func _name(name: String, opts: Dictionary) -> Label:
