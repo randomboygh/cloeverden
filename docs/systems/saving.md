@@ -27,14 +27,15 @@ convert the saves of old versions.
 - `src/client/ui/saves_file.gd` — the saves as one file, «Settings» → «Other» → «Saves» (`SavesFile`):
   «Export to a file» packs a zip of `saves.json` (`{"kind": "saves", "format", the game, its version, the
   platform, when}`), `user/<path>` for what `KEPT` names of `user://` (the worlds' folder and the settings'
-  files: `settings.cfg`, `servers.cfg` with the keys the servers gave, `server.cfg`, `book.cfg`, `versions.cfg`;
+  files: `settings.cfg`, `servers.cfg`, `player.key` by which servers know the player, `server.cfg`, `book.cfg`, `versions.cfg`;
   caches, logs and the journal stay out, a half-written `.tmp` too) and `content/<path>` for one's own mods
   (`ModFiles.extra_dir`), and hands it over (the system's save dialog, the browser's download; on Android into
   `Download/<the game>` of the shared storage through MediaStore, no dialog: `AndroidFiles` below); «Import from a
   file» takes such a zip (the system's file picker, on Android one the game opens itself and reads by the address
   it answers with, `AndroidFiles` below; a file input of the page): a world of here saved later than
   the file's (`saved` of their `world.json`) stays, else the file's takes its folder whole; the mods' and the
-  settings' files take the place of those here, a world's `summary.json` after its `world.json`, the settings
+  settings' files take the place of those here (`player.key` only where the device has none: nobody turns into
+  another player, [network/identity.md](network/identity.md)), a world's `summary.json` after its `world.json`, the settings
   last. Only those paths are written (`target`: plain names, `KEPT`, `ModFiles.valid_path`), each file's size
   taken from the zip's own list first (`ModZip.sizes_at`). Both are an object that does a few files a `step`
   (the menu shows the per cent); while a zip is taken the world in play is no more saved and the settings no

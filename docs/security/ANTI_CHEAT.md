@@ -14,7 +14,8 @@ cheating but a signal to the host; there are no automatic permanent bans. A Russ
 | `flood` | `Server._within_rate`, `_keep_waiting` | messages more often than `MSG_RATE`, or more of them waiting for their turn than `WAITING_MOST` |
 | `load` | `Server._keep_waiting` | the player's requests take over a quarter of the server's time (`WORK_SHARE`) and 60 of them wait: a slow server and a big build can do it, a crafted client does it all the time |
 | `connections` | `Server.poll` | too many connections without a greeting |
-| `login` | `Server._hello` | a refusal by password, ban, list, frequency |
+| `login` | `Server._refuse` | a refusal by password, ban, list, frequency |
+| `seal` | `Server._take` | a message without the right tag: changed on the way, or its sender has not the key they named |
 | `command` | `Server._on_chat` | a «/» command without a role |
 | `role`, `give`, `kick` | `Server.command`, `kick` | giving and taking away a role, giving things, disconnection |
 
