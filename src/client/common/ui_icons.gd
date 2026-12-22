@@ -2381,7 +2381,8 @@ const ICONS := {
 		"...ww...",
 		"...ww...",
 	],
-	# The tabs of the knowledge book: «Звери» a paw's print, «Советы» a bulb lit, its cap under it.
+	# The tabs of the knowledge book: «Звери» a paw's print (on a biome of «Старт» too, where beasts hunt
+	# people), «Советы» a bulb lit, its cap under it.
 	"paw": [
 		"...ww.ww...",
 		"...ww.ww...",
