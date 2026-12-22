@@ -21,6 +21,7 @@ const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const WalkPanel := preload("res://src/client/ui/walk_panel.gd")
 const NextStep := preload("res://src/client/ui/next_step.gd")
+const BookHint := preload("res://src/client/ui/book_hint.gd")
 const QuickNeeds := preload("res://src/client/ui/quick_needs.gd")
 const HandTools := preload("res://src/client/ui/hand_tools.gd")
 const SleepScreen := preload("res://src/client/ui/sleep_screen.gd")
@@ -108,6 +109,8 @@ var pinned: PinnedRecipe
 var walk_panel: WalkPanel
 ## The newcomer's next step in the first game day, under the state (NextStep).
 var next_step: NextStep
+## The quiet line of the article needed now, over the hotbar (BookHint).
+var book_hint: BookHint
 ## The dimmed screen while the character sleeps (SleepScreen).
 var sleep: SleepScreen
 ## The quick «поесть, попить, поспать» beside the state, shown when low (QuickNeeds).

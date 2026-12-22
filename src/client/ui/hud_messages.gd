@@ -146,7 +146,8 @@ func show_action_tip(words: Dictionary) -> void:
 	if not action_tip.show_words(words) and action_tip.visible:
 		action_tip.fit()
 	if action_tip.visible:
-		action_tip.position = Vector2(hotbar.position.x, hotbar.position.y - action_tip.size.y + 2)
+		var under: Control = book_hint if book_hint.visible else hotbar
+		action_tip.position = Vector2(hotbar.position.x, under.position.y - action_tip.size.y + 2)
 
 
 ## The size of the figure a stroke of the build mode draws, over it (StrokeSize.tell).

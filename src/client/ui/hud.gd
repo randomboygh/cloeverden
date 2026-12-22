@@ -547,6 +547,9 @@ func _build_windows() -> void:
 	_loading_label.add_theme_font_size_override("font_size", UiStyle.FONT_SIZE_BIG)
 	_loading.add_child(_loading_label)
 
+	book_hint = BookHint.new(game)
+	add_child(book_hint)
+	book_hint.opened.connect(func(id: String) -> void: open_book_at("guide", id))
 	chat = ChatBox.new(game)
 	add_child(chat)
 	if game.duel != null:
