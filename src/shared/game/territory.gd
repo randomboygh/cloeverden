@@ -27,6 +27,7 @@ extends RefCounted
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Items := preload("res://src/shared/content/items.gd")
 
 ## Cells along each side of a square.
 const SQUARE := 2
@@ -115,6 +116,25 @@ func any_claimed(a: Vector3i, b: Vector3i) -> bool:
 			if squares.get(Vector2i(x, z), 0) != 0:
 				return true
 	return false
+
+
+## The cell by which a thing that stands on `cells`, set down by player `by`, is asked after (may, allowed): the
+## first of them in a claim of `by` or their team, else the first in any claim, else the first. One cell for all
+## that is done with the thing, so one across the border of two claims is never shut to both their owners, and
+## painting the free squares under the edge of a neighbour's chest does not open it.
+func cell_of(cells: Array, by := 0) -> Vector3i:
+	var out: Vector3i = cells[0]
+	var claimed := false
+	for c: Vector3i in cells:
+		var claim := claim_at(c)
+		if claim.is_empty():
+			continue
+		if with(claim, by):
+			return c
+		if not claimed:
+			out = c
+			claimed = true
+	return out
 
 
 ## True when player `id` is with the one who set claim `claim` (themselves or their team).
@@ -290,9 +310,11 @@ func clear_painted() -> int:
 
 
 ## Thing `e` was taken out of the world (Placed.removed): a claim it was the centre of
-## is gone with its squares.
+## is gone with its squares. Only a thing that `claims` is one: a long rug may have its north-west
+## corner where the post has its own.
 func thing_removed(e: Dictionary) -> void:
-	thing_gone(e.cell)
+	if Items.get_item(e.item).get("claims", false):
+		thing_gone(e.cell)
 
 
 ## The thing at `cell` was taken away: a claim it was the centre of is gone with its squares.

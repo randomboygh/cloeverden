@@ -20,6 +20,11 @@ Part of [Teams and territory](../territory.md). Rights, protection, the post, co
   put a body only where it may open the doors and no wall stands between (`Placed.reaches`). Walking: `Territory.step_walk` from `Session.step_players` returns the
   player to where they last stood on land where they may walk. Blows at players are asked by `Fights` (Т5,
   below); tame beasts — the code that will introduce them.
+- A thing set down is asked about at every cell it fills, not at the corner it is named by: a door in the wall on a
+  claim's western or northern border has its corner in the neighbour's land (`Placed.lets(who, e, action)`, `stands_on`,
+  `Territory.cell_of`: the first of those cells in another's claim). Setting one down or moving it takes the right at each
+  cell it will fill and at its corner (`_may_stand`), so nothing of it hangs over a border. For a ghost thing of a
+  blueprint the same is `Plans.lets_thing`; the client asks `Land.may_build_on`.
 - The request `land_rights` [the team's mask, the others' mask]. The caption on entering another's land lists
   what may be done there (`Land.may_here`).
 
