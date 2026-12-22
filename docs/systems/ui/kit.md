@@ -173,7 +173,7 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   it begins one) or a column of `action` buttons, all `Kit.BUTTON_H` tall; `timed(seconds, share)` draws a line of time left
   along its bottom that wanes and turns red over its last 40 % (`bar_color`), then sends `ran_out`; it runs while the
   game is paused. The asks of other players (`AskList`: an invitation, an asking to trade, a challenge to a duel), the card
-  of a player tapped (`PersonCard`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
+  of a player tapped (`PersonCard`), of a tame animal (`AnimalCard`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
 - `Kit.paper(parts, lines)` — a paper tag that says what a part of the screen does: a cream scrap in a dark edge (the
   speech balloon's frame), its parts side by side: texts, broken into lines as even as their words allow
   (`UiStyle.text_balanced`), and what stands among them: a key's cap `Kit.key_cap(name)` (cream in both styles of the
@@ -268,11 +268,11 @@ How it is made; nothing else draws a dot:
   «Bag»), `book/<tab>` for a tab of the knowledge book and `book/<tab>/<what>` for a part of its list
   (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
   `settings`, and `host` while a server made here runs). A part met only at
-  times (a button of a tapped player's card, a furnace's «×N» in the craft tab) is lit where it stands and has no dots
-  on the way, which would lead to nothing; one that shows only in a world (the settings' «Controls card») has the third
-  word `WORLD`, and no dot leads to it from the main menu. A mark shows while it is not seen, at most `AGE_DAYS` (14) after
-  its date, and only to a device that ran a build from before it (`Updates.before`; a fresh install starts with nothing
-  marked).
+  times (a button of a tapped player's card, a furnace's «×N» in the craft tab, the skill a closed recipe there waits
+  for) is lit where it stands and has no dots on the way, which would lead to nothing; one that shows only in a world
+  (the settings' «Controls card») has the third word `WORLD`, and no dot leads to it from the main menu. A mark shows
+  while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that ran a build from before it
+  (`Updates.before`; a fresh install starts with nothing marked).
   A page lights its rows and buttons with `paint_page(parts, page, sight)` and calls `saw(sight)` as it is left; a mark
   there whose part this device does not show is seen at once. Kept in `user://news.cfg`.
 - `save_test` (`_dots_lead`) walks the dots to their places and checks that every mark of the settings names a row or a

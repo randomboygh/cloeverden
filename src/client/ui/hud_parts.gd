@@ -12,6 +12,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const ActionTip := preload("res://src/client/ui/action_tip.gd")
+const StrokeSize := preload("res://src/client/ui/stroke_size.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
@@ -43,6 +44,7 @@ const Melody := preload("res://src/shared/game/melody.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const GestureWheel := preload("res://src/client/ui/gesture_wheel.gd")
 const PersonCard := preload("res://src/client/ui/person_card.gd")
+const AnimalCard := preload("res://src/client/ui/animal_card.gd")
 const AskList := preload("res://src/client/ui/ask_list.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
 const ButtonLines := preload("res://src/client/ui/button_lines.gd")
@@ -128,8 +130,9 @@ var _music_item := ""
 ## The wheel of gestures (GestureWheel), null while closed, and its button.
 var gesture_wheel: Control = null
 var _gesture_button: Button
-## The card of another player tapped.
+## The card of another player tapped, and of a tame animal.
 var person: PersonCard
+var animal: AnimalCard
 ## The asks of other players waiting for an answer (AskList: an invitation, an asking to
 ## trade, a challenge to a duel).
 var asks: AskList
@@ -226,6 +229,8 @@ var _keys: PanelContainer
 var _tip: PanelContainer
 ## The hint by the pointer of what the mouse's buttons and the action key do (show_action_tip).
 var action_tip: ActionTip
+## The size of the figure a stroke of the build mode draws, over it (show_stroke_size).
+var stroke_size: StrokeSize
 var _tip_label: Label
 var _loading: PanelContainer
 var _loading_label: Label

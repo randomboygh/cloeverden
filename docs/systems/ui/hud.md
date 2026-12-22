@@ -173,7 +173,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   height with a thing chosen and without (room for two lines of facts, three beside the page on a wide screen,
   `_keep_lines`; one on the «Персонаж» tab and where the window would lose rows of slots by it): a picture and the name
   (the amount only if more than one), groups with captions in a row (`FactChips.item_groups`: weight, food, bag, tool,
-  weapon charges, light, resource) or, with nothing chosen, what the switches are at in words, then one line of buttons.
+  weapon charges, light, a hearth's burning time, resource) or, with nothing chosen, what the switches are at in words, then one line of buttons.
   **The owner's layout (2026-12-22): on top the switches, which say how the bag works, under them buttons that do one
   thing each.**
   - The switches (`BagSwitches`, `bag_switches.gd`: joined `StateButton`s, a tap turns one on, a hold lists its states
@@ -246,7 +246,13 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   tick once there (the name too when all are); a tap opens the craft tab on it (`Hud.open_craft_at`); it is kept per
   world and character in `user://pinned.cfg` (`BookMarks.section_of`). Opened at a station (a tap on it,
   `InventoryWindow.show_station`), the kinds column gets that station's tab first (`@<item>`, its picture), chosen,
-  with only its recipes (`CraftPanel.station_tab`). The sorting by kind and the tabs go in the order of
+  with only its recipes and those of the stations it `serves` for (`CraftPanel.station_tab`; a fireplace, a
+  campfire's). While not one of them is known, it shows those that only a skill's level keeps closed
+  (`Knowledge.locked`, decision 247; beside open ones they are not shown, the user's pick 2026-12-22), the lowest level
+  first: a pale picture, a star with the level in the corner (`HotbarSlot.closed`), «Needs skill: …» where «make» is and
+  no pin; no other tab and no search shows them. With none of those either the tab says that the station's recipes open
+  once their materials have been in the bag, over the line of what others left in a kiln, a forge or a bloomery (shots
+  `craft-closed`, `craft-closed-none`). The sorting by kind and the tabs go in the order of
   `Items.CATEGORIES`, by how much they matter to play: tools, stations, materials, food, healing, light, gear,
   building, blocks, furniture, plants, decor (the things set down are split into stations, furniture, decor and
   building by `Items.prop_category`; a thing set on a table or hung on a door (`on_table`, `wreath`) is decor too; an item's `category` field overrides, `tab_icon` picks the tab's picture); the crafting
@@ -296,8 +302,11 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   upright screen, beside it on a wide one, the toasts wrapped short of them; at the top of the toasts'
   column, the toasts moved down under them; over the hotbar; `Hud.place_asks`). One
   run out of time while the server holds it waits in the tab «Команда» («Запросы») and puts a dot on the bag's
-  button and that tab till that tab is opened (`AskList.saw`); in a duel every ask waits so, no card over the fight. The card of a player tapped (`person_card.gd`) is the same kit card, over the finger and
-  kept off the controls at the bottom (`Hud.asks_bottom`). Shots `asks-top`, `asks-left`, `asks-bottom`,
+  button and that tab till that tab is opened (`AskList.saw`); in a duel every ask waits so, no card over the fight. The card of a player tapped (`person_card.gd`) and of a tame animal
+  (`animal_card.gd`, [the yard](../wildlife/yard.md)) is the same kit card, over the finger and
+  kept off the controls at the bottom (`Hud.asks_bottom`), under the finger where it would cover those at the top
+  (`Hud.cards_top`: the minimap, the buttons), closed as the bag, the book or the pause opens over it (`Hud.close_cards`);
+  their base is `tap_card.gd`, `TapCard`. Shots `asks-top`, `asks-left`, `asks-bottom`,
   `duel-ask`, `team-person`. `vitals_panel.gd` (the state in the
   top left corner: a big heart and health as a row of rounded cells, `Vitals.CELL` = 10 health each, as many
   as `Vitals.most` holds (more with Hardiness), then golden ones for `Vitals.extra` (the row grows), with

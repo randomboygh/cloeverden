@@ -1,0 +1,26 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/ice_carving/bundle.yaml
+"[tools.ice_carving.bundle]": "Резьба по льду"
+
+# content/tools/ice_carving/data/items.yaml
+"[tools.items.ice_lantern]": "Ледяной фонарь"
+"[tools.items.ice_lantern.about]": "Свеча внутри голубого льда: ветер её не достаёт, и горит она вдвое дольше. Лёд не тает, менять нужно только свечу."
+"[tools.items.ice_lantern_empty]": "Пустой ледяной фонарь"
+"[tools.items.ice_lantern_empty.about]": "Свеча в нём догорела. Вставьте сальную свечу, и он снова засветит."
+"[tools.items.ice_swan]": "Ледяной лебедь"
+"[tools.items.ice_swan.about]": "Лебедь из голубого льда, украшение двора. Не тает и летом."
+"[tools.items.ice_mammoth]": "Ледяной мамонт"
+"[tools.items.ice_mammoth.about]": "Мамонт из голубого льда с бивнями, украшение двора. Не тает и летом."
+"[tools.items.ice_deer]": "Ледяной олень"
+"[tools.items.ice_deer.about]": "Олень из голубого льда с ветвистыми рогами, украшение двора. Не тает и летом."
+"[tools.items.berry_ice]": "Ягодный лёд"
+"[tools.items.berry_ice.about]": "Ягоды, замороженные в куске льда: и еда, и питьё, и спасение от жары пустыни. Не портится. На морозе лучше не есть."
+
+# content/tools/ice_carving/data/recipes.yaml
+"[tools.recipes.ice_lantern]": "Ледяной фонарь"
+"[tools.recipes.ice_swan]": "Ледяной лебедь"
+"[tools.recipes.ice_deer]": "Ледяной олень"
+"[tools.recipes.ice_mammoth]": "Ледяной мамонт"
+"[tools.recipes.berry_ice]": "Ягодный лёд"

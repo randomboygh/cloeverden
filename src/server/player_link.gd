@@ -6,7 +6,7 @@ extends RefCounted
 ## team, MATES, where its members are; TRADE, a trade with another player; DUEL, a duel; ROSTER, every player in the world; CLAIMS, SQUARES and LAND, the territory), of the things placed (PROPS, PROP,
 ## PROP_GONE, PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG, a bell heard), of the blueprint (PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE), of the rafts and boats
 ## (VESSELS, VESSEL, VESSEL_GONE), of the clock (CLOCK, PHENOMENA) and of the animals (ANIMAL,
-## ANIMAL_GONE, SNAP, STEP). What changed is noted from the rules' signals and sent
+## ANIMAL_GONE, SNAP, STEP, TAME). What changed is noted from the rules' signals and sent
 ## once per flush: after a request, so the client sees the state before the reply, and
 ## after each tick. Over a socket (send_world) the link also brings the client its copy
 ## of the world (С3.2): the chunks made within Session.ZONE of the body (farther for a larger screen, Session.reach_for), nearest first
@@ -37,6 +37,7 @@ const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const KnownLand := preload("res://src/server/known_land.gd")
+const Yard := preload("res://src/shared/game/yard.gd")
 const Sight := preload("res://src/shared/game/sight.gd")
 
 ## Chunks sent in one flush at most (each a few KB zstd).
@@ -249,6 +250,15 @@ var _born := []
 ## The animals left out of a snapshot for being beyond the player's zone (_far), by id: told
 ## when they come within it, even standing still.
 var _far_ones := {}
+## The animals whose TAME is due, by id: told when within the player's zone, looked at every TAMES_EVERY
+## seconds.
+const TAMES_EVERY := 0.25
+var _tames := {}
+## How near its owner (cells) a tame animal gives away where they are (_with_unknown), and whether somebody went out of
+## the player's sight since the last SNAP: the animals that go with them do too.
+const BESIDE := 16.0
+var _lost_sight := false
+var _tames_sent := -1.0
 ## Over a socket: the animals the client knows of (ANIMAL), by id, and the chunk the body was in at the last snapshot.
 var _beasts := {}
 var _snap_home := Vector2i.ZERO
@@ -300,6 +310,7 @@ func _init(s) -> void:
 	wild.born.connect(_on_born)
 	wild.gone.connect(_on_gone)
 	wild.stepped.connect(_on_stepped)
+	session.yard.changed.connect(_on_tame)
 	var actions = session.actions
 	actions.cell_changed.connect(_on_cell)
 	actions.cells_set.connect(_on_cells)
@@ -387,6 +398,7 @@ func leave() -> void:
 	wild.born.disconnect(_on_born)
 	wild.gone.disconnect(_on_gone)
 	wild.stepped.disconnect(_on_stepped)
+	session.yard.changed.disconnect(_on_tame)
 
 
 ## The player comes back on a new connection (a page reloaded): the requests count
@@ -655,6 +667,8 @@ func flush(room := -1) -> Array[PackedByteArray]:
 		if not send_world:
 			for a in session.wildlife.animals:
 				out.append(_event(Protocol.ANIMAL, [a.id, a.kind, a.tint, a.pos]))
+				if Yard.tended(a):
+					_tames[a.id] = a
 		_snapped.clear()
 		_snap_all = true
 	_props_events(out)
@@ -692,6 +706,9 @@ func flush(room := -1) -> Array[PackedByteArray]:
 		var snap := _snap(out)
 		if not snap.is_empty():
 			out.append(_event(Protocol.SNAP, snap))
+	if not _tames.is_empty() and (_tames_sent < 0.0 or now - _tames_sent >= TAMES_EVERY):
+		_tames_sent = now
+		_tame_events(out)
 	if room != 0 and (people_every <= 0.0 or _people_sent < 0.0 or now - _people_sent >= people_every):
 		_people_sent = now
 		_people_events(out)
@@ -1183,6 +1200,7 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 			_persons.erase(id)
 			_seen.erase(id)
 			_works.erase(id)
+			_lost_sight = true
 			out.append(_event(Protocol.PERSON_GONE, [_numbers[id]]))
 	for id: int in _numbers.keys():
 		if not _people.has(id) and not _heard.has(id) and now - float(_noted.get(id, -INF)) > NOTE_LASTS:
@@ -1380,9 +1398,10 @@ func _snap(out: Array[PackedByteArray]) -> Array:
 	_born = []
 	var home := WorldData.chunk_key(floori(who.position.x / WorldData.CELL), floori(who.position.z / WorldData.CELL))
 	var reach := Session.reach_for(who.view_half) + 1
-	if home != _snap_home:
+	if home != _snap_home or _lost_sight:
 		_snap_home = home
-		# The body moved away from those standing still.
+		_lost_sight = false
+		# The body moved away from those standing still, or their owner went out of sight.
 		those.append_array(_beasts.values())
 	for a in _far_ones.values():
 		if a.gone:
@@ -1395,9 +1414,10 @@ func _snap(out: Array[PackedByteArray]) -> Array:
 			continue
 		# One beyond the chunks the player is sent is not drawn there: told once it comes
 		# near (2026-11-14 audit WA-062: every animal near anyone went to everyone).
-		if _far(a, home, reach):
+		var hidden := send_world and _with_unknown(a)
+		if hidden or _far(a, home, reach):
 			_far_ones[a.id] = a
-			if _beasts.has(a.id) and _far(a, home, reach + BEAST_LEFT):
+			if _beasts.has(a.id) and (hidden or _far(a, home, reach + BEAST_LEFT)):
 				_beasts.erase(a.id)
 				_snapped.erase(a.id)
 				out.append(_event(Protocol.ANIMAL_GONE, [a.id]))
@@ -1405,6 +1425,9 @@ func _snap(out: Array[PackedByteArray]) -> Array:
 		if send_world and not _beasts.has(a.id):
 			_beasts[a.id] = a
 			out.append(_event(Protocol.ANIMAL, [a.id, a.kind, a.tint, a.pos]))
+			# The client forgot whose it is with ANIMAL_GONE.
+			if Yard.tended(a):
+				_tames[a.id] = a
 		var old: Variant = _snapped.get(a.id)
 		if old != null and (a.away != 0.0 or _same_snap(old, a)):
 			continue
@@ -1413,6 +1436,30 @@ func _snap(out: Array[PackedByteArray]) -> Array:
 			_snapped[a.id] = s
 			snap.append(s)
 	return snap
+
+
+## Whether animal `a` goes with a stranger of whom the player does not know who they are (Sight: out of sight in the
+## dark, or a shape with no name): it would show where they are, and whose it is would tell who, so it is not told of
+## until they are known.
+func _with_unknown(a) -> bool:
+	if a.owner < 0 or a.owner == who.id or a.stay.is_finite() or _seen.has(a.owner) and _numbers.get(a.owner) == a.owner:
+		return false
+	var p = _player_of(a.owner)
+	return p != null and not p.is_dead() and p.position.distance_to(a.pos) < BESIDE * WorldData.CELL
+
+
+## Tells how the tame animals that changed since they were last told of are kept (Protocol.TAME): those within the
+## player's zone, the others once they come there. Over a socket only of those the client knows (_beasts): _snap
+## notes one as it comes near.
+func _tame_events(out: Array[PackedByteArray]) -> void:
+	var home := WorldData.chunk_key(floori(who.position.x / WorldData.CELL), floori(who.position.z / WorldData.CELL))
+	var reach := Session.reach_for(who.view_half) + 1
+	for a in _tames.values():
+		if a.gone or not Yard.tended(a) or send_world and not _beasts.has(a.id):
+			_tames.erase(a.id)
+		elif not _far(a, home, reach):
+			_tames.erase(a.id)
+			out.append(_event(Protocol.TAME, [a.id, a.owner, a.owner_name, a.stay.is_finite(), session.yard.shown(a)]))
 
 
 ## Whether animal `a` is more than `reach` chunks from chunk `home` (each way).
@@ -1849,7 +1896,7 @@ func _on_plan_thing(t: Dictionary, came: bool) -> void:
 
 func _on_fuel(e: Dictionary) -> void:
 	if _near_thing(e):
-		_push(Protocol.PROP_FUEL, [e.cell, e.fuel])
+		_push(Protocol.PROP_FUEL, [e.cell, e.fuel, e.warm] if e.has("warm") else [e.cell, e.fuel])
 
 
 func _on_water(e: Dictionary) -> void:
@@ -1881,22 +1928,30 @@ func _on_chest(cell: Vector3i) -> void:
 
 func _on_born(a) -> void:
 	_born.append(a)
+	# One let out of the hand or born tame: whose it is is known by the next flush.
+	_tames[a.id] = a
 	# On joining the next flush names every animal there is (the server lets them in
 	# with the first player): not twice. Over a socket each is named once near (_snap).
 	if not _all and not send_world:
 		_push(Protocol.ANIMAL, [a.id, a.kind, a.tint, a.pos])
 
 
+## Tame animal `a` is another's, stays or follows, or is kept otherwise (Yard.changed).
+func _on_tame(a) -> void:
+	_tames[a.id] = a
+
+
 func _on_gone(a) -> void:
 	_snapped.erase(a.id)
 	_far_ones.erase(a.id)
+	_tames.erase(a.id)
 	if not send_world or _beasts.erase(a.id):
 		_push(Protocol.ANIMAL_GONE, [a.id])
 
 
 func _on_stepped(a, at: Vector3, dir: Vector2, left: bool, size: float) -> void:
-	# A footprint is drawn only on the chunks the player has.
-	if _far(a, WorldData.chunk_key(floori(who.position.x / WorldData.CELL), floori(who.position.z / WorldData.CELL)),
+	# A footprint is drawn only on the chunks the player has, of an animal they are told of.
+	if send_world and not _beasts.has(a.id) or _far(a, WorldData.chunk_key(floori(who.position.x / WorldData.CELL), floori(who.position.z / WorldData.CELL)),
 			Session.reach_for(who.view_half) + 1):
 		return
 	_push(Protocol.STEP, [a.id, at, dir, left, size])

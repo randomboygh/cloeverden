@@ -184,6 +184,9 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		if Items.warms(id) > 0.0:
 			food.append([ItemIcons.picture("thermo"), "+%d°" % roundi(Items.warms(id) * k), false,
 				Lang.f("[feels_warmer_for_min]", [roundi(Items.warms_time(id) / 60.0)])])
+		# A jam that eases an illness (Vitals.cure), as the teas below.
+		if Items.cures(id) > 0.0 and Items.drink(id) <= 0.0:
+			food.append([ItemIcons.picture("sick"), "-%d%%" % roundi(Items.cures(id) * 100.0), false, "[eases_an_illness]"])
 		# A dish counts for a varied table (Vitals.eat_dish).
 		if Items.dish(id):
 			food.append([ItemIcons.picture("hearty"), "", false, Lang.f("[a_dish_for_a_hearty_table]", [Vitals.TABLE_DISHES])])
@@ -200,6 +203,9 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		if Items.vigor(id) > 0.0:
 			drink.append([ItemIcons.picture("bolt"), "-%d%%" % roundi(Items.vigor(id) * 100.0), false,
 				Lang.f("[work_tires_less_for_min]", [roundi(Items.vigor_time(id) * k / 60.0)])])
+		# A tea that drives sleep off: the energy it gives back (Vitals.wake_up).
+		if Items.wakes(id) > 0.0:
+			drink.append([ItemIcons.picture("sleep"), "+%d" % roundi(Items.wakes(id) * k), false, "[energy_at_once]"])
 		# A herbal tea that eases an illness (Vitals.cure).
 		if Items.cures(id) > 0.0:
 			drink.append([ItemIcons.picture("sick"), "-%d%%" % roundi(Items.cures(id) * 100.0), false, "[eases_an_illness]"])
@@ -258,7 +264,16 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 			if burn_left < 1.0:
 				text = "%s/%s" % [_minutes(burns * burn_left), text]
 			light.append([UiStyle.icon("light"), text, burn_left < 0.25, "[one_burns_for_min_s]"])
+		# A lamp that warms a little (Warmth.lamp_heat).
+		if it.get("heats", 0.0) > 0.0:
+			light.append([ItemIcons.picture("thermo"), "+%d°" % roundi(it.heats), false, "[warms_beside_it]"])
 		groups.append(["[light]", light])
+	# A hearth (a fireplace, a stove): how long it burns full, and how long its stone warms on after that (Placed.stone_warmth).
+	if it.get("fire", false) and it.get("model", "") != "" and it.get("fuel_max", 0.0) > 0.0:
+		var hearth := [[UiStyle.icon("light"), _minutes(it.fuel_max), false, "[full_it_burns_for_min_s]"]]
+		if it.get("keeps_heat", 0.0) > 0.0:
+			hearth.append([ItemIcons.picture("thermo"), _minutes(it.keeps_heat), false, "[its_stone_warms_on_for_min_s]"])
+		groups.append(["[hearth_group]", hearth])
 	# A crystal pendant: a faint glow round the one wearing it (Character.light_worn).
 	if it.get("worn_light", 0.0) > 0.0:
 		groups.append(["[light]", [[UiStyle.icon("sun"), str(snappedf(it.worn_light, 0.1)), false, "[glows_worn_cells]"]]])

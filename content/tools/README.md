@@ -84,6 +84,13 @@ content/tools/
                                 and a round black mirror
   sulfur_light/                 lights of volcanic sulphur, their flame blue (`flame_tint`): a torch (12 minutes) by hand, Crafting 2, a
                                 lantern at the workbench, Crafting 4; the empty lantern takes sulphur only (`refill_with`)
+  ivory/                        a mammoth's tusk ("Resources" → "Snow"): the steel tools and sword with an ivory handle, wearing twice as
+                                long, at the anvil (Smithing 9), a flute with a soft voice of its own (`note_sound`), figurines for a
+                                table, and an arch of two tusks walked under (`arch`)
+  ice_carving/                  a glacier's blue ice cut with a knife, it never melts: a lantern whose candle burns twice as long
+                                (`glow_inside`, `refill_with`), three sculptures for the yard, berries in ice that cool a hot body (`chills`)
+  soapstone/                    soapstone of the stony tundra: a stove that burns three days full and warms half a day more with the fire
+                                out (`keeps_heat`), a lamp of fat that warms a little beside it (`heats`), enough for a tent
   woven_rugs/                   rugs woven of cloth on the loom (2×1, 3×2, 4×3, a runner 4×1; the 2×2 rug is the furniture one), made
                                 with a pattern, lying on the floor and painted at a touch like a canvas (`canvas_fringe`); tapped onto
                                 the side of a wall in the build mode they hang there (`hangs_as`, the twin `<rug>_hung` with `lies_as`)

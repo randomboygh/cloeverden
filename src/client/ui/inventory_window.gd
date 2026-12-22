@@ -37,6 +37,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
+const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
@@ -1739,11 +1740,14 @@ func _show_info(inv) -> void:
 		# A trophy fish (backlog 2г item 16): its weight and its angler.
 		var grams := Fishing.trophy_grams(Inventory.text_of(s)) if Items.get_item(id).get("trophy", 0.0) > 0.0 else 0
 		var angler := Fishing.trophy_angler(Inventory.text_of(s))
+		# A live animal of a species with breeds: its breed (a hen caught or taken up).
+		var breed := Inventory.breed_of(s)
 		var trophy := (Lang.f("[trophy_in_bag]", [grams / 1000.0, angler]) if angler != "" \
 			else Lang.f("[trophy_in_bag_nameless]", [grams / 1000.0])) if grams > 0 else ""
 		_info.text = "%s%s%s" % [Lang.t(Items.title(id)), " ×%d" % s[1] if s[1] > 1 else "",
 			Lang.t("[with_things]") if taken_from.contents(_at) != null else Lang.f("[dyed_with_s]", [Lang.t(Items.title(dye))]) if dye != "" \
-				else trophy if trophy != "" else Lang.t("[with_writing]") if Marks.own(Inventory.text_of(s)) != "" and not Treasure.reads(id) and not Books.is_book(id) and not Notes.is_note(id) else ""]
+				else trophy if trophy != "" else Lang.f("[of_breed_s]", [Lang.t(AiRules.breed_title(breed))]) if breed != "" \
+				else Lang.t("[with_writing]") if Marks.own(Inventory.text_of(s)) != "" and not Treasure.reads(id) and not Books.is_book(id) and not Notes.is_note(id) else ""]
 		if Books.title_of(s) != "":
 			# A written book by its title (Books).
 			_info.text = Lang.f("[book_named]", [Lang.t(Items.title(id)), Books.title_of(s)])

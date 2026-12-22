@@ -30,6 +30,7 @@ const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const BenchFlock := preload("res://src/client/ui/bench_flock.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
@@ -277,6 +278,78 @@ func _held_blueprint(main: Node) -> void:
 	for c: Vector3i in was:
 		main.world.set_cell(c.x, c.y, c.z, was[c])
 	main.build.set_copying(false)
+	main.build.leave()
+	main.controls.set_touch(was_touch)
+	root.size = was_size
+	await _frames(3)
+
+
+## The build mode under a finger (the user's picks of 2026-12-22, backlog 2з items 10 and 11): a cell of the palette held
+## makes its block a favourite, first in the palette, and the lift chooses nothing; held again it is none; a figure led
+## over the ground has its size over it, clear of the finger, and the size goes as the figure is drawn.
+func _drawn_by_finger(main: Node) -> void:
+	var was_touch: bool = main.controls.touch
+	var was_size := root.size
+	root.size = Vector2i(480, 960)
+	main.controls.set_touch(true)
+	for id in ["resources:dirt", "materials:planks", "materials:brick"]:
+		main.host.player.inventory.add(id, 30)
+	await _frames(3)
+	main.build.enter("materials:planks")
+	main.build.set_kind("plane")
+	await _frames(3)
+	var bar = main.hud.build_bar
+	var liked: Array = main.settings.favourite_list().duplicate()
+	for id: String in liked:
+		main.settings.set_favourite(id, false)
+	bar.refresh()
+	bar.strip.scroll(-100)
+	var id: String = bar.items[2]
+	for time in 2:
+		var at: int = bar.items.find(id)
+		var cell: Control = bar.slots[at - bar.strip.first]
+		var pos := cell.get_global_transform() * (cell.size * 0.5)
+		_touch(pos, true)
+		await _wait_ms(700)
+		_touch(pos, false)
+		await _frames(3)
+		_check(main.settings.favourite(id) == (time == 0) and (bar.items[0] == id) == (time == 0) and bar.slots[0].liked == (time == 0),
+			"a cell of the palette held %s: %s, %s" % ["is a favourite, first" if time == 0 else "again is none", main.settings.favourite_list(), bar.items])
+		_check(main.build.chosen() == "materials:planks", "and the lift chooses nothing: %s" % main.build.chosen())
+	for was: String in liked:
+		main.settings.set_favourite(was, true)
+	root.size = Vector2i(1280, 720)
+	await _frames(3)
+	var tag = main.hud.stroke_size
+	_check(not tag.visible, "no figure, no size")
+	var led := Vector2(560, 200)
+	_touch(led, true)
+	var until := Time.get_ticks_msec() + 5000
+	while not tag.visible and Time.get_ticks_msec() < until:
+		await process_frame
+	for i in 20:
+		led += Vector2(4.0, 2.0)
+		var drag := InputEventScreenDrag.new()
+		drag.position = led
+		drag.relative = Vector2(4.0, 2.0)
+		Input.parse_input_event(drag)
+		await process_frame
+	await _frames(3)
+	var s: Dictionary = main.controls.stroke
+	var side: Vector3i = (s.get("last", Vector3i.ZERO) - s.get("first", Vector3i.ZERO)).abs() + Vector3i.ONE
+	var box: Rect2 = tag.get_global_transform() * Rect2(Vector2.ZERO, tag.size)
+	_check(tag.visible and tag._sides.text == "%d×%d×1" % [side.x, side.z] and side.x > 2, "the size of the figure led: %s, %s" % [tag._sides.text, side])
+	_check(Rect2(Vector2.ZERO, root.size).encloses(box) and box.end.y < led.y - 20.0, "it stands over the finger: %s, %s" % [box, led])
+	var count := int(tag._count.text.trim_prefix("×"))
+	_touch(led, false)
+	until = Time.get_ticks_msec() + 5000
+	while main.plans.cells.is_empty() and Time.get_ticks_msec() < until:
+		await process_frame
+	await _frames(3)
+	var blocks: Array = main.plans.cells.values().filter(func(item: String) -> bool: return item == "materials:planks")
+	_check(not tag.visible and count > 0 and blocks.size() == count, "let go, the figure takes as many as told, the size is gone: %d, %d" % [count, blocks.size()])
+	main.session.plans.erase(main.session.actions, main.host.player, main.session.plans.cells.keys())
+	await _frames(3)
 	main.build.leave()
 	main.controls.set_touch(was_touch)
 	root.size = was_size
@@ -2855,7 +2928,7 @@ func _news(marks: Dictionary) -> void:
 
 
 ## The craft tab's helpers (backlog 2е items 5–7): a recipe pinned shows its lines in the corner and is kept for the
-## world, a station's own tab, «Повторить последнее» choosing the last recipe and queueing one more, the queue let go.
+## world, «Повторить последнее» choosing the last recipe and queueing one more, the queue let go.
 func _craft_helpers(main: Node) -> void:
 	var hud = main.hud
 	var craft = hud.bag.craft
@@ -2871,9 +2944,6 @@ func _craft_helpers(main: Node) -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(PinnedRecipe.PATH)
 	_check(not hud.pinned.visible and not cfg.has_section(BookMarks.section_of(main)), "unpinned, it is hidden and forgotten")
-	craft._station = {"item": "tools:workbench"}
-	_check(craft.station_tab(Crafting.RECIPES) == "@tools:workbench", "a station has a tab of its own recipes")
-	craft._station = {}
 	if not hud.bag_open():
 		hud.toggle_bag()
 	hud.bag.show_tab("craft")
@@ -2908,6 +2978,111 @@ func _craft_helpers(main: Node) -> void:
 	main.net.request(Protocol.CRAFT_PAUSE, [false])
 	hud.toggle_bag()
 	await _frames(2)
+
+
+## Bare level ground round the player for things set down on either side; the cell of the player's feet.
+func _bare_ground(main: Node) -> Vector3i:
+	var world: WorldData = main.world
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	for z in range(feet.z - 2, feet.z + 3):
+		for x in range(feet.x - 5, feet.x + 6):
+			world.remove_tree(x, z)
+			for y in range(feet.y - 1, feet.y + 4):
+				world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	return feet
+
+
+## The craft tab at a station with no recipe open yet shows those a skill's level keeps closed (a player 2026-12-22: a
+## smokehouse set down, and nothing said why nothing is smoked at it): a pale cell with the level on the station's tab
+## alone, the skill named in place of «сделать» (lit as new the first time), no pin; the level reached opens it. Beside an
+## open one closed ones are not shown (the user's pick, 2026-12-22). A station whose materials were never had says what
+## opens its recipes and gives what others left in it; one that `serves` for another shows the other's.
+func _station_recipes(main: Node) -> void:
+	var hud = main.hud
+	var craft = hud.bag.craft
+	var who = main.host.player
+	# A character of no skill whose bag has had raw meat, a branch and a berry, on the server and in the client's copy.
+	for skills in [who.skills, main.character.skills]:
+		skills.from_dict({})
+	for knows in [main.host.workshop.knowledge, main.workshop.knowledge]:
+		knows.from_dict({"seen": ["animals:raw_meat", "resources:branch", "plants:blueberry"], "known": []})
+	if hud.bag.visible:
+		hud.toggle_bag()
+	var feet := _bare_ground(main)
+	var set_down := []
+	for at: Array in [["animals:smokehouse", 3, 0], ["tools:loom", -4, 0], ["tools:fireplace", 0, -2], ["tools:drying_rack", 0, 2],
+			["tools:kiln", -4, -2]]:
+		set_down.append(main.session.placed.put(at[0], feet + Vector3i(at[1], 0, at[2]), {}))
+	var brick: String = Crafting.get_recipe("tools:brick").makes
+	var had: int = who.inventory.count(brick)
+	set_down[4].items.add(brick, 3)
+	await _frames(4)
+	var open_at := func(e: Dictionary) -> void:
+		hud.open_prop(main.placed.at(e.cell))
+	var screen: Vector2i = root.size
+	root.size = Vector2i(360, 800)
+	await _frames(4)
+	_news({"craft/closed": "new"})
+	open_at.call(set_down[0])
+	await _frames(4)
+	_check(craft.closed_line.get_meta("news") == "new", "what a closed recipe waits for is lit the first time it shows")
+	_check(craft._cap == craft.list_height, "on a phone held upright its list has the room it has at any station: %d of %d px" % [
+		craft._cap, craft.list_height])
+	var level := int(Crafting.get_recipe("animals:smoked_meat").level)
+	var cell = craft._cells.get("animals:smoked_meat")
+	_check(level > 0 and craft._tabs.chosen == "@animals:smokehouse" and craft._chosen == "animals:smoked_meat"
+		and cell.is_visible_in_tree() and cell.closed == level, "at a smokehouse the meat to smoke waits for its level: %s" % [craft.closed_here])
+	var line: String = craft.closed_label.text
+	_check(craft.closed_line.is_visible_in_tree() and not craft._make.visible and not craft._pin.visible
+		and line.contains(Lang.t(Skills.of_role("cook").title)) and line.contains(str(level)) and not line.contains("["),
+		"the skill it needs is named where «сделать» is: %s" % line)
+	craft._tabs.pick("")
+	await _frames(2)
+	_check(not cell.visible and craft._make.visible, "it is on its station's tab alone")
+	craft.search.reveal()
+	craft.search.text = "smoked"
+	craft.search.changed.emit()
+	await _frames(2)
+	_check(not cell.visible, "words searched for do not find it")
+	open_at.call(set_down[0])
+	await _frames(2)
+	_check(cell.visible and craft.closed_here.has("animals:smoked_meat") and craft.closed_line.get_meta("news") == "",
+		"the station tapped again shows it again, lit no more")
+	_news({})
+	open_at.call(set_down[3])
+	await _frames(4)
+	var shown: Array = craft._cells.keys().filter(func(id: String) -> bool: return craft._cells[id].visible)
+	_check(main.workshop.knowledge.locked(["tools:drying_rack"]).has("plants:dried_berries") and craft.closed_here.is_empty()
+		and shown == ["animals:jerky"] and craft._make.visible, "a drying rack with jerky open keeps the dried berries' level to itself: %s" % [shown])
+	open_at.call(set_down[0])
+	await _frames(2)
+	who.skills.gain("cook", Skills.need(Skills.of_role("cook"), level))
+	await _wait_ms(500)
+	_check(cell.visible and cell.closed == 0 and craft.closed_here.is_empty() and craft._make.visible and not craft.closed_line.visible,
+		"the level reached opens it: %s" % [craft.closed_here])
+	open_at.call(set_down[1])
+	await _frames(4)
+	_check(craft._tabs.chosen == "@tools:loom" and craft._chosen == "" and craft._empty.is_visible_in_tree()
+		and craft._empty.text == "[station_opens_with_materials]", "a loom before any thread was had says what opens its recipes")
+	open_at.call(set_down[4])
+	await _frames(4)
+	_check(craft._tabs.chosen == "@tools:kiln" and craft._empty.is_visible_in_tree() and craft._work.is_visible_in_tree()
+		and craft._work._lines[0].cells[0].slot.number == "3", "a kiln before any clay was had says so too, and shows the bricks another left in it")
+	craft._work._lines[0].take.pressed.emit()
+	await _frames(4)
+	_check(set_down[4].items.is_empty() and who.inventory.count(brick) == had + 3 and not craft._work.is_visible_in_tree(),
+		"they are taken from there: %d" % who.inventory.count(brick))
+	who.inventory.remove(brick, 3)
+	open_at.call(set_down[2])
+	await _frames(4)
+	_check(craft._tabs.chosen == "@tools:fireplace" and craft._chosen != ""
+		and Crafting.get_recipe(craft._chosen).at == Placed.CAMPFIRE and not craft._empty.visible,
+		"a fireplace shows what is made at a campfire: «%s»" % craft._chosen)
+	hud.toggle_bag()
+	root.size = screen
+	for e: Dictionary in set_down:
+		main.session.placed.take_away(e)
+	await _frames(3)
 
 
 ## «Подкинуть топливо» in a fire's craft tab counts what the chests near hold (decision 236): with no fuel in the bag
@@ -2953,18 +3128,6 @@ func _bags_emptied(main: Node) -> Dictionary:
 	if main.hud.bag.visible:
 		main.hud.toggle_bag()
 	return kept
-
-
-## The ground round the player made bare and level, 5 cells to the east and the west; the cell of their feet.
-func _bare_ground(main: Node) -> Vector3i:
-	var world: WorldData = main.world
-	var feet := Vector3i((main.player.position / main.CELL).floor())
-	for z in range(feet.z - 2, feet.z + 3):
-		for x in range(feet.x - 5, feet.x + 6):
-			world.remove_tree(x, z)
-			for y in range(feet.y - 1, feet.y + 4):
-				world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
-	return feet
 
 
 ## The bag window's panel and its storages' strips (InventoryWindow, the owner's layout 2026-12-22): what each switch
@@ -3448,6 +3611,114 @@ func _until(done: Callable) -> void:
 	var end := Time.get_ticks_msec() + 3000
 	while not done.call() and Time.get_ticks_msec() < end:
 		await process_frame
+
+
+## The yard by a finger: a tap on one's own hen opens its card (AnimalCard), whose buttons stroke it, call it and take
+## it into the bag; a nest and a feeder are drawn with what is put into them.
+func _yard_by_tap(main: Node) -> void:
+	var c = main.controls
+	var life = main.session.wildlife
+	var bag = main.host.player.inventory
+	var kept: Dictionary = bag.to_dict()
+	bag.slots.fill(null)
+	bag.changed.emit()
+	c.active = 0
+	c.hands[0] = ""
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	for z in range(feet.z - 3, feet.z + 4):
+		for x in range(feet.x - 5, feet.x + 6):
+			main.world.remove_tree(x, z)
+			for y in range(feet.y - 1, feet.y + 4):
+				main.world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	var nest: Dictionary = main.session.placed.put("animals:nest", feet + Vector3i(3, 0, 2))
+	var feeder: Dictionary = main.session.placed.put("animals:feeder", feet + Vector3i(-3, 0, 2))
+	var hen = life._add("animals:hen", (Vector3(feet) + Vector3(2.5, 0.0, 0.5)) * main.CELL, 2)
+	hen.think = 1000.0
+	hen.owner = main.session.actions.owner_id(main.host.player)
+	hen.stay = hen.pos
+	hen.food = 1.0
+	hen.drink = 0.5
+	main.session.yard.tell(hen)
+	await _frames(4)
+	var seen = main.wildlife.by_id(hen.id)
+	_check(seen != null and seen.owner == hen.owner and seen.food >= 0, "one's own hen is told to the game")
+	var card = main.hud.animal
+	var pos: Vector2 = main.view.screen_of(seen.pos + Vector3(0.0, 0.3, 0.0))
+	c.tap(0, pos)
+	await _frames(2)
+	_check(card.visible and card.animal == seen, "a tap on it opens its card")
+	var stroke := _button_in(card, "[stroke]")
+	_check(stroke != null and not stroke.disabled and _button_in(card, "[call]") != null, "the card strokes it and calls it")
+	if stroke != null:
+		stroke.pressed.emit()
+	var until := Time.get_ticks_msec() + 6000
+	while not seen.stroked and Time.get_ticks_msec() < until:
+		await process_frame
+	_check(not card.visible and seen.stroked and main.props.yard_marks.says(seen) == "heart", "stroked, it shows a heart")
+	c.tap(0, main.view.screen_of(seen.pos + Vector3(0.0, 0.3, 0.0)))
+	await _frames(2)
+	_check(card.visible and _button_in(card, "[stroke]").disabled, "stroked today, its card waits for tomorrow")
+	hen.food = 0.2
+	main.session.yard.tell(hen)
+	await _frames(3)
+	_check(card.visible and seen.food < 5, "the open card follows how it is kept (%d)" % seen.food)
+	_button_in(card, "[call]").pressed.emit()
+	until = Time.get_ticks_msec() + 6000
+	while seen.waits and Time.get_ticks_msec() < until:
+		await process_frame
+	_check(not hen.stay.is_finite() and not seen.waits and not card.visible,
+		"called, it follows (stays at %s, told so %s, the card open %s)" % [hen.stay, seen.waits, card.visible])
+	nest.items.add("animals:egg", 2)
+	feeder.items.add("plants:grain", 30)
+	await _frames(3)
+	var looks: Dictionary = main.props._held_looks
+	_check(looks.get(nest.cell) == [2, ""] and looks.get(feeder.cell) == [2, "plants:grain"],
+		"the nest is drawn with its eggs, the feeder with its grain: %s" % [looks])
+	# A bird right under the minimap of a screen held upright: its card goes under the finger, not over the map; a
+	# window closes it.
+	var hud = main.hud
+	var shape: Vector2i = root.size
+	root.size = Vector2i(360, 800)
+	await _frames(2)
+	var map_end: Vector2 = hud.minimap.position + hud.minimap.size
+	hud.show_animal(seen, hud.position + (map_end + Vector2(-10.0, 60.0)) * hud.scale.x)
+	await _frames(2)
+	_check(card.visible and card.position.y > map_end.y + 60.0, "with no room under the minimap the card opens under the finger (at %s, the finger at %s of %s, the controls from %d)"
+		% [card.position, map_end + Vector2(-10.0, 60.0), hud.size, hud.asks_bottom()])
+	hud.toggle_bag()
+	_check(hud.bag_open() and not card.visible, "the bag opened closes the card")
+	hud.toggle_bag()
+	root.size = shape
+	await _frames(2)
+	c.tap(0, main.view.screen_of(seen.pos + Vector3(0.0, 0.3, 0.0)))
+	await _frames(2)
+	var take := _button_in(card, "[take_into_the_bag]")
+	_check(take != null, "its card takes it into the bag")
+	if take != null:
+		take.pressed.emit()
+	until = Time.get_ticks_msec() + 6000
+	while bag.count("animals:live_hen") == 0 and Time.get_ticks_msec() < until:
+		await process_frame
+	await _frames(2)
+	_check(bag.count("animals:live_hen") == 1 and main.wildlife.by_id(hen.id) == null, "in the bag, it is gone from the yard")
+	main.session.placed.take_away(nest)
+	main.session.placed.take_away(feeder)
+	await _frames(2)
+	_check(not looks.has(nest.cell) and not looks.has(feeder.cell), "things taken up are looked at no more")
+	# The benchmark's yard (BenchFlock): so many birds round the player, of every breed, gone after the case.
+	var before: int = life.animals.size()
+	var flock = BenchFlock.make(main, 24)
+	var breeds := {}
+	for a in life.animals:
+		if a.owner >= 0:
+			breeds[a.tint] = true
+	_check(flock != null and life.animals.size() == before + 24 and breeds.size() == 5, "24 birds of five breeds for the benchmark")
+	if flock != null:
+		flock.drop()
+	_check(life.animals.size() == before, "and none of them left after it")
+	bag.from_dict(kept)
+	bag.changed.emit()
+	await _frames(2)
 
 
 ## The batch's button «×N» of the craft tab (decision 237): at a kiln it stands in the place of «×5» with a full stack
@@ -4828,12 +5099,15 @@ func _run_clear_data() -> void:
 	await _photo_mode(main)
 	await _held_props(main)
 	await _held_blueprint(main)
+	await _drawn_by_finger(main)
 	await _hung_on_trunk(main)
 	await _body_by_button(main)
+	await _station_recipes(main)
 	await _press_on_field(main)
 	await _field_over_keyboard(main)
 	await _feed_from_chest(main)
 	await _bag_panel(main)
+	await _yard_by_tap(main)
 	await _batch_by_button(main)
 	_playtest_keys(main)
 	_day_length(main)

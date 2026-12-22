@@ -516,7 +516,7 @@ func _build_touch() -> void:
 
 
 ## The key hints, the hover hint, the loading line and the windows over the game: chat,
-## the person's card and the bag.
+## the cards of a person and an animal tapped and the bag.
 func _build_windows() -> void:
 	_keys = _panel(self)
 	_keys.add_child(UiStyle.label("", UiStyle.MUTED))
@@ -527,6 +527,8 @@ func _build_windows() -> void:
 	_tip.visible = false
 	action_tip = ActionTip.new()
 	add_child(action_tip)
+	stroke_size = StrokeSize.new(game)
+	add_child(stroke_size)
 
 	_loading = _panel(self)
 	_loading_label = UiStyle.label()
@@ -540,6 +542,8 @@ func _build_windows() -> void:
 		add_child(duel_bar)
 	person = PersonCard.new(game)
 	add_child(person)
+	animal = AnimalCard.new(game)
+	add_child(animal)
 	# Under the bag and the other windows: a window opened stands over the asks.
 	asks = AskList.new(game)
 	add_child(asks)
@@ -982,6 +986,16 @@ func refresh_bag() -> void:
 ## The card of another player at a screen point (PersonCard.show_person).
 func show_person(id: int, name: String, screen_pos: Vector2) -> void:
 	person.show_person(id, name, screen_pos)
+
+
+## The card of tame animal `a` at a screen point (AnimalCard.show_animal).
+func show_animal(a, screen_pos: Vector2) -> void:
+	animal.show_animal(a, screen_pos)
+
+
+## Closes that card: something else was tapped.
+func close_animal() -> void:
+	animal.close()
 
 
 ## Whether the chat's field or a sign's has the keys.

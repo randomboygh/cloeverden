@@ -125,13 +125,15 @@ func take_open(cell: Vector3i, open: bool) -> void:
 	opened.emit(e)
 
 
-## The campfire at `cell` has `fuel` seconds left to burn. Between the server's word
-## the copy does not burn it down itself (it is not stepped): what is shown is at most
-## Placed.FUEL_TELL seconds behind.
-func take_fuel(cell: Vector3i, fuel: float) -> void:
+## The campfire at `cell` has `fuel` seconds left to burn, the stone of a stove warms on for `warm` seconds with no
+## fire (Placed.stone_warmth). Between the server's word the copy does not burn it down itself (it is not stepped):
+## what is shown is at most Placed.FUEL_TELL seconds behind.
+func take_fuel(cell: Vector3i, fuel: float, warm := 0.0) -> void:
 	var e := at(cell)
 	if not e.is_empty() and e.has("fuel"):
 		e.fuel = fuel
+		if e.has("warm"):
+			e.warm = warm
 		fuel_changed.emit(e)
 
 

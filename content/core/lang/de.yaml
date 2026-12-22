@@ -1402,7 +1402,7 @@
 "[by_blueprint]": "nach Bauplan"
 "[at_once]": "sofort"
 "[ground_under_a_figure]": "Boden unter einer Figur"
-"[level_it]": "einebnen"
+"[cut_and_legs]": "abtragen, Stützen"
 "[as_it_lies]": "wie er liegt"
 "[server_data]": "Serverdaten"
 "[mod_files_from_servers_s]": "Moddateien von Servern: %s MB"

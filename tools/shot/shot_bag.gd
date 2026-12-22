@@ -515,6 +515,17 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			if main.placed.is_fire(e):
 				main.hud.open_prop(e)
 				break
+	if shot.has("tap_station"):
+		# Station `item` set down by the player and tapped, the things of `bag` [[item, count], ...] had before.
+		for st: Array in shot.tap_station.get("bag", []):
+			main.host.player.inventory.add(st[0], st[1])
+		var pl = main.session.placed
+		var put: Dictionary = pl.put(shot.tap_station.item, pl.spot_near(main.player.position + Vector3(1.5, 0.0, -1.0)), {"fuel": 600.0})
+		for i in 10:
+			await process_frame
+		main.hud.open_prop(main.placed.at(put.cell))
+		for i in 30:
+			await process_frame
 	if shot.has("batch"):
 		await _batch(shot.batch[0], shot.batch[1])
 	if shot.get("vat", false):

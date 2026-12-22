@@ -1,0 +1,28 @@
+# Items of the "Yard" bundle of the "Animals" mod: what every kept animal lives off (a tame one whose species
+# `eats`; src/shared/game/yard.gd). The feeder (`feeder`) is a store: the animals told to stay near it eat their
+# food (the species' `tame_food`) out of it by themselves. The waterer is a hollowed log that fills with rain like a
+# rain catcher (`rain_water`), and a vessel of water tapped on it pours in (`waterer`); they drink as well out of any
+# rain catcher and the open water of a pond or a river. Fields are as for the core items
+# (content/core/data/items.yaml).
+- id: feeder
+  title: "[animals.items.feeder]"
+  description: "[animals.items.feeder.about]"
+  weight: 8.0
+  stack: 1
+  icon: feeder
+  model: feeder
+  prop: feeder
+  storage: 4
+  category: stations
+  feeder: true
+- id: waterer
+  title: "[animals.items.waterer]"
+  description: "[animals.items.waterer.about]"
+  weight: 8.0
+  stack: 1
+  icon: waterer
+  model: waterer
+  prop: waterer
+  category: stations
+  rain_water: 60
+  waterer: true

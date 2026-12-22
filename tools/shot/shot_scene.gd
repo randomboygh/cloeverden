@@ -752,6 +752,9 @@ func _settle(shot: Dictionary) -> void:
 			if Placed.is_door(e) and Vector3(e.cell).distance_to(main.player.position / main.CELL) < 12.0:
 				e.wreath = shot.wreath
 				main.session.placed._renew(e, e.turn, "")
+	# A fenced yard round the player on level ground: [west, north, east, south, the wicket's column] cells off them.
+	if shot.has("yard"):
+		places.yard(main.world, main.player.position, shot.yard, int(shot.yard[4]))
 	# Things set down round the player: [item, offset in cells].
 	for put: Array in shot.get("put", []):
 		var more: Dictionary = put[2] if put.size() > 2 and put[2] is Dictionary else {}
@@ -800,6 +803,9 @@ func _settle(shot: Dictionary) -> void:
 			if more.has("water") and Placed.is_catcher(e):
 				e.water = float(more.water) * Items.get_item(put[0]).get("rain_water", 0.0)
 				main.session.placed.water_changed.emit(e)
+			# {store: [[item, count]…]}: what a store holds (grain in a feeder, eggs in a nest).
+			for held: Array in more.get("store", []):
+				e.items.add(held[0], held[1])
 			added_fires.append(e)
 			# [item, offset, melt]: a thing of snow shown that far melted (Placed.melt_stage).
 			if put.size() > 2 and not put[2] is Dictionary and e.has("melt"):

@@ -45,6 +45,7 @@ const MARKS := {
 	"host/settings/cheats_allow": ["new", "2026-12-22"],
 	"book/tips": ["new", "2026-12-22"],
 	"book/items/steps": ["new", "2026-12-22"],
+	"craft/closed": ["new", "2026-12-22"],
 	"craft/batch": ["new", "2026-12-22"],
 	"team/server_rules": ["new", "2026-12-22"],
 	"hud/book": ["new", "2026-12-22"],
@@ -55,6 +56,7 @@ const MARKS := {
 	"bag/sort": ["changed", "2026-12-22"],
 	"bag/put": ["new", "2026-12-22"],
 	"bag/mark": ["changed", "2026-12-22"],
+	"settings/game/ground_under_a_figure": ["changed", "2026-12-22"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).

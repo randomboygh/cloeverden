@@ -39,6 +39,11 @@ content/animals/
   fish/                           the "Fish" bundle: roach, pike, salmon, cod, parrotfish, catfish — swim in the water of their biomes
                                   and are caught with the fishing rod of "Tools" (the catch field: which item the fish is in the bag), roast fish
                                   (at a campfire); the perch of the perch bundle is caught too (its item is here)
+  yard/                           the "Yard" bundle: the feeder (`feeder`, a store the kept animals eat out of) and the waterer
+                                  (`rain_water`, `waterer`: it fills with rain or from a vessel); docs/systems/wildlife/yard.md
+  chicken/                        the "Hens" bundle: the hen, the rooster and the chick of five breeds (`breeds`), wild ones in the jungle and
+                                  now and then on a meadow (`strays_to`); the egg and what is cooked of it, the nest and the two coops;
+                                  `joins: true`: it comes into the worlds already begun too
   salting/                        the "Salting" bundle: salted meat and salted fish, rubbed with the salt of "Resources" by hand (cooking
                                   level 1); they keep two months and forty days instead of a couple of days
   stew/                           the "Meat stew and fish soup" bundle: raw meat with a turnip (or an onion) and a carrot, or two fish with a carrot,
@@ -61,6 +66,10 @@ content/animals/
   it is left in place or called again, with a knife once every `wool_days` days its down is sheared (`wool`). Two
   tame ones, left side by side and fed within a day, bring a young rabbit once every `breed_days` days, while there are
   fewer than `herd` of them. Tame ones are saved with the world.
+- Keeping: a tame one of a kind that `eats` lives off a feeder and water within a few steps of where it was told to stay,
+  and gives by itself for good keeping: an egg into a nest (`lays`), a feather (`sheds`), young out of a clutch
+  (`clutch`, `mate`, `young`, `grows_to`); one with `roost: coop` wants a coop or a roof for the night, or a beast that `raids`
+  may come. All of it is data: docs/systems/wildlife/yard.md.
 
 - Hunting: `health: 26` — how many strikes of power 1 a beast withstands (a sword, a knife and other tools strike with their
   `power`, the Hunting skill adds up to half to it, hands strike with power 1; small game 2–5, big beasts 22–50, so that
