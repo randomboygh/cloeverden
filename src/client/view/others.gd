@@ -420,7 +420,7 @@ func _process(delta: float) -> void:
 		# Their kite, up or reeled in, in the wind where they stand, of its dye.
 		f.kite_up = e.size() > 20 and e[20] is bool and e[20]
 		f.kite_dye = str(e[21]) if e.size() > 21 else ""
-		f.feel_wind(game.clock, game.world, game.sky.sky_light)
+		f.feel_wind(game.clock, game.world, game.sky.sky_light, game.sky.sun_light)
 		# Their weapon drawn (Protocol.DRAWING): the pose held, the way they face.
 		f.draw_pose = 1.0 if e.size() > 25 and e[25] is bool and e[25] else -1.0
 		# The vessel they sit in, afloat.
