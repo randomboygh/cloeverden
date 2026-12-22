@@ -208,7 +208,7 @@ func _on_event(kind: String, args: Variant) -> void:
 		Protocol.CHUNK:
 			if args is Array and args.size() == 3 and args[0] is Vector2i and args[1] is int and args[2] is PackedByteArray \
 					and game.host == null:
-				# Whole until its cracks come after it (Protocol.CRACKS).
+				# Whole and of no known day until its cracks come after it (Protocol.CRACKS).
 				game.world.forget_cracks(args[0])
 				game.world_maker.take_chunk(args[0], args[1], args[2])
 		Protocol.CRUMBLED:
@@ -217,8 +217,9 @@ func _on_event(kind: String, args: Variant) -> void:
 				game.props.crumbled(args[0], args[1])
 		Protocol.CRACKS:
 			if args is Array and args.size() >= 1 and args[0] is Vector2i:
-				if args.size() == 2 and args[1] is PackedInt32Array and game.host == null:
+				if args.size() == 3 and args[1] is PackedInt32Array and args[2] is PackedInt32Array and game.host == null:
 					game.world.take_cracks(args[0], args[1])
+					game.world.take_built(args[0], args[2])
 				game.chunks.remesh_chunk(args[0])
 		Protocol.FORGET:
 			if args is Array and args.size() == 1 and args[0] is Vector2i and game.host == null:

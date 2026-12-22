@@ -356,6 +356,7 @@ func _process(delta: float) -> void:
 	elif ready_to_play and character.is_dead():
 		ahead = character.respawn_points()[0][1]
 	chunks.set_focus(ahead)
+	chunks.age_built(clock.day)
 	chunks.run_jobs(_world_made())
 	chunks.update_caps()
 	_budget_server()

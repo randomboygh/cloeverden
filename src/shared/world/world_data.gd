@@ -45,7 +45,7 @@ static var _bit_levels := PackedByteArray()
 
 ## A copy of chunk `key` and the chunks round it with what their meshes and plants are built
 ## from (ChunkMesher.step, Foliage.step): the cells, shapes and column masks, the trees, the
-## built forms, the turf, beds and cracks, and the biomes of a ring more (far_biome). Nothing
+## built forms, the turf, beds, cracks and build days, and the biomes of a ring more (far_biome). Nothing
 ## in it is shared with this world, so a worker thread builds from it while the game goes on
 ## changing this one (ChunkWorkers, optimization row 12a). The arrays are copied when one
 ## side first writes them, so a copy costs about 0.1 ms.
@@ -55,6 +55,7 @@ func snapshot(key: Vector2i):
 	s.sea_level = sea_level
 	s.grows = grows
 	s.track_edits = false
+	s.build_day = build_day
 	s.water_frozen = water_frozen
 	s.ice_spread = ice_spread
 	for dz in range(-2, 3):
@@ -88,6 +89,8 @@ func snapshot(key: Vector2i):
 				s.fields[k] = fields[k].duplicate(true)
 			if cracks.has(k):
 				s.cracks[k] = cracks[k].duplicate()
+			if built.has(k):
+				s.built[k] = built[k].duplicate()
 			if form_chunks.has(k):
 				var built: Dictionary = form_chunks[k]
 				s.form_chunks[k] = built.duplicate()

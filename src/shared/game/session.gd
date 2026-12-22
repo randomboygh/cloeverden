@@ -194,6 +194,8 @@ func _init(w, g, c: Clock, r, p) -> void:
 	clock.gen = gen
 	# What was gathered belongs to the clock's spring (WorldData.spring, audit DATA-101).
 	world.spring = clock.springs
+	# A cell built keeps the day of the clock (WorldData.built: wear grows with its age).
+	world.build_day = clock.day
 	placed.world = world
 	placed.clock = clock
 	territory.rules = rules
@@ -458,6 +460,7 @@ func tick(delta: float) -> void:
 ## Time and the world's one weather (a desert feels its own: Clock.felt).
 func step_clock(delta: float) -> void:
 	clock.step(delta)
+	world.build_day = clock.day
 
 
 ## Every character's state, what gives way under their feet (WorldActions.tread) and
