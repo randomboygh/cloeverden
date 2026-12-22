@@ -127,11 +127,10 @@ the levels. What was found, with an explanation and how to fix it — `docs/gene
   are the suspects. The engine's memory: the sizes of the blocks that grew the most name what piles up. A block is
   what was asked for and 4 bytes, rounded up to 8: 8200 and 6152 together were pages of 256 records of 32 and 24
   bytes, the engine's group tasks; a packed array or a string is a power of two and 16 bytes (4120: 4096 bytes of
-  data); an entry of a Dictionary is 64. Two are there every night and are no leak: one block of 4194328 (at minute 24
-  the character's hair has grown a style, and `Figure` keeps the picture) and some thirty a lap of 4120 (the lines of F3
-  the script itself asks for, which the journal keeps). The page's memory: a heap snapshot at the beginning and at the
-  end, compared by constructor. Objects or nodes: something made anew each lap and never freed. The rows and the
-  console are in the artifact `long-session`. Again at home, on a build of the PR: `long_session.mjs` (below,
+  data); an entry of a Dictionary is 64. Some thirty more of 4120 a lap are there every night and are no leak: the
+  lines of F3 the script itself asks for, which the journal keeps. The page's memory: a heap snapshot at the beginning
+  and at the end, compared by constructor. Objects or nodes: something made anew each lap and never freed. The rows
+  and the console are in the artifact `long-session`. Again at home, on a build of the PR: `long_session.mjs` (below,
   «Tools»).
 - A scene test (`save_test`, `server_test`, `progress_test`, `frame_test`) prints `test seed: N` and seeds its rolls by its file name, so a failure repeats; `TEST_SEED=<n>` tries another seed.
 - `progress_test` failed — the first `FAIL:` is the cause; after it come `made: …` of all the unfinished

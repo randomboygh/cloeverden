@@ -37,17 +37,18 @@ const CHUNK = 8;
 const NEAR = 2;
 // The first two sides of a lap's square, [key, seconds]: south, then east, farther than the game keeps the land a player
 // has left, so all of it is made and built anew every lap. North and west along the start's row bring the player back.
-const WAY = [['KeyS', 36], ['KeyD', 36]];
+const WAY = [['KeyS', 30], ['KeyD', 30]];
 // On the way west the player stands so many units from the start till this second of the lap, as far as the land built
 // there stays when they come home (ChunkStreamer's reach and UNLOAD_EXTRA, Session.DROP). Walked past, more or less of it
-// was built by how fast the machine happened to be, 20 chunks and 14 MB between two laps on CI; stood by, all of it is.
+// was built by how fast the machine happened to be, 20 chunks and 14 MB between two laps on CI; stood by for most of a
+// minute, all of it is.
 const STOP = 4 * CHUNK;
 const STOP_SECONDS = 170;
 // A walk's units a second (less where the frames are longer than the game's longest step), and how far from the start a
-// lap must come, units: the square's far corner is 195 away, less than half of it is no walk (a window over the game
+// lap must come, units: the square's far corner is 163 away, less than half of it is no walk (a window over the game
 // takes the keys, say).
 const SPEED = 3.84;
-const LEAST_OUT = 90;
+const LEAST_OUT = 80;
 // A frame whose code took so many ms is a freeze.
 const FREEZE = 100;
 // The longest waits, seconds: the menu, the world, the shaders' warm-up, and a game that does not answer.
@@ -72,6 +73,15 @@ no_cold=true
 no_fall_damage=true
 invulnerable=true
 animal_attacks=false
+`;
+
+// The character a new world starts with (ServerList.player_looks): their hair grows no longer. The default's grew a style
+// after six days of the game, a new picture, 4 MB.
+const PLAYER = `[player]
+
+looks={
+"hair": "long"
+}
 `;
 
 // The columns of a minute's row: [title, value].
@@ -161,11 +171,12 @@ const rows = [];
 const wrong = [];
 let answered = Date.now();
 
-// Puts the settings where the engine keeps the game's files in a browser (IndexedDB), before the game's page is opened.
+// Puts the settings and the character where the engine keeps the game's files in a browser (IndexedDB), before the game's
+// page is opened.
 async function writeSettings() {
   const name = fs.readFileSync(path.join(dir, 'index.html'), 'utf8').match(/<title>([^<]*)<\/title>/)[1];
   await page.goto(`${game.url}/blank`);
-  await page.evaluate(async ([folder, text]) => {
+  await page.evaluate(async ([folder, written]) => {
     const db = await new Promise((done, failed) => {
       const ask = indexedDB.open('/userfs', 21);
       ask.onupgradeneeded = () => ask.result.createObjectStore('FILE_DATA').createIndex('timestamp', 'timestamp', { unique: false });
@@ -176,10 +187,10 @@ async function writeSettings() {
     const files = write.objectStore('FILE_DATA');
     const timestamp = new Date();
     for (const made of ['/userfs/godot', '/userfs/godot/app_userdata', folder]) files.put({ timestamp, mode: 0o40777 }, made);
-    files.put({ timestamp, mode: 0o100666, contents: new TextEncoder().encode(text) }, `${folder}/settings.cfg`);
+    for (const [file, text] of written) files.put({ timestamp, mode: 0o100666, contents: new TextEncoder().encode(text) }, `${folder}/${file}`);
     await new Promise((done) => { write.oncomplete = done; });
     db.close();
-  }, [`/userfs/godot/app_userdata/${name}`, SETTINGS]);
+  }, [`/userfs/godot/app_userdata/${name}`, [['settings.cfg', SETTINGS], ['servers.cfg', PLAYER]]]);
 }
 
 // Ten clicks on the sparrow of the main menu, whose place its line tells: the developer mode (docs/systems/ui.md).

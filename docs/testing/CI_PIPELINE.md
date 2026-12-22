@@ -57,11 +57,12 @@ decision 241). The job `browser` of `.github/workflows/nightly.yml` takes the we
 (the artifact `cloeverden-web`; none in the last 7 days: nothing new to play, green) and plays it for 32 minutes in
 headless Chrome (`tools/long_session.mjs`):
 
-- **How.** Laps of four minutes, each a whole game day, all the same: round a square of land in two and a half minutes,
-  a stop on its last side, and the last minute standing at the start. The land on the way is made and built anew every
-  lap. At the end of each the place, the hour and the land kept round it are the same, so what the game holds is the
-  same too, but for what it never let go of. (With another way every lap the memory grew by 20 to 40 MB an hour, no
-  leak: land met for the first time brings its plants, its beasts and its piece of the map.)
+- **How.** Laps of four minutes, each a whole game day, all the same: round a square of land in two minutes, a stop of
+  most of a minute on its last side, and the last minute standing at the start. The land on the way is made and built
+  anew every lap; the stop is for the land that stays built round the start, which a faster machine would have more of.
+  So at the end of each lap the place, the hour and the land are the same, and what the game holds is the same too, but
+  for what it never let go of. (With another way every lap the memory grew by 20 to 40 MB an hour, no leak: land met for
+  the first time brings its plants, its beasts and its piece of the map.)
 - **What.** Every minute: the engine's memory in use, counted block by block in its heap (the heap's length says little:
   a hundred megabytes lie free in it), in all and in the blocks under a megabyte (a large table that has filled up is
   laid out anew twice as long, megabytes at a stroke, and is no leak); the page's own memory after its garbage is
