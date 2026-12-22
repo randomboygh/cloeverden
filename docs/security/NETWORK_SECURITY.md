@@ -77,7 +77,7 @@ sent in the moment of dying is no cheat), and `Player.take_input` keeps the dead
 | `sign_write`, `sign_turn` | the sign within the hand's reach, the right «build»; the text is a string of no more than `Requests.SIGN_MAX` 600, the lines are cleaned by `Protocol.clean_text` and cut to the sign (`Placed.sign_text`); **pace** — like the hands' work (`PACED`) |
 | `mend` | a `Vector3i` cell that is cracked (`WorldData.is_cracked`), within `Tools.PLACE_REACH`, the right «build» (`Decay.mend`); free, nothing is taken or given; **pace** — like the hands' work (`PACED`) |
 | `prop_fire` | within reach; to put out — only by the right «build» on another's land |
-| `plan` | the kind of figure, the size by the corners before building (`Plans.too_big`), the corners within `PLAN_REACH` 64 cells of the player, the right «build» at each cell; the eraser also takes the things set down in its box, each as a tap takes it (`_take_things_in`), so up to those 64 cells away |
+| `plan` | the kind of figure, the size by the corners before building (`Plans.too_big`), the corners within `PLAN_REACH` 64 cells of the player, the right «build» at each cell; the eraser also takes the things set down in its box, each as a tap takes it (`_take_things_in`), so up to those 64 cells away; another player's on land nobody claimed only within the hand's reach (`Placed.strangers`) |
 | `plan_turn` | a `Vector3i` cell within `PLAN_REACH` of the player; only the ghost's forms of the lone column there are turned (`Plans.turn_form`), each cell by the right «build»; nothing is built or taken |
 | `plan_thing` | the id a string of a thing (a `prop`, not a block), a `Vector3i` aim within `PLAN_REACH`, a view turn 0..3, `kept` a bool, the face −1..3; one is in the bag (nothing is taken: the bag pays when it is built), at most `Plans.MAX_THINGS` 200 ghost things, a free place in the world as the blueprint will stand built (`Placed.ghost_spot`), the right «build» at each cell it fills; nothing is built |
 | `plan_thing_move`, `plan_thing_take` | the ghost thing's cell and its new one within `PLAN_REACH`, a turn 0..3, the face −1..3; the right «build» at its cell and at each cell it comes to; the new place found as for a new one (`Placed.ghost_move_spot`; an opening turned the other way round only where it stands, `Placed.flip_spot`); its ghost wall goes back into the cells it leaves; nothing is built or taken |
@@ -196,7 +196,9 @@ NET-17).
 
 A changed client reads everything the server sends, so the server sends no more than an honest screen shows (decision
 244): what the player's own map and view do not show is not told at all. The other way round holds too: an honest player
-loses nothing by it, on any device, and how far players see one another does not change.
+loses nothing by it, on any device: in the light players see one another as far as before, and in the dark one is told
+of as near as the eye makes them out on a screen of any kind ([server.md](../systems/network/server.md) «Strangers in
+the dark»).
 
 | What | When it is told (`PlayerLink`, [server.md](../systems/network/server.md) «The far land») |
 |---|---|
@@ -208,12 +210,19 @@ loses nothing by it, on any device, and how far players see one another does not
 | Lights set down, the blueprint, a forest fire, holes in the ice | with their chunk |
 | A raft's or boat's place / its cargo | the player's own and their team's everywhere (whoever rowed it last), a stranger's with its chunk, kept as it was seen last / with the chunk it is in |
 | Animals | within the zone and one chunk more |
-| Other players | within `Session.ZONE`, the same for every screen; the team's places on the map |
+| Other players | within `Session.ZONE`, the same for every screen; out of the light only as near as the sky's light lets see them (`Sight`: 10 cells on a night with no moon), and their name and number only when they would be known (4 cells there, else `PlayerLink._number` makes up a number); the team everywhere on the map |
+| Who hides behind a wall or a crown | told, as the view turns; only the game itself hides their name |
+| Whose a stranger's raft or boat is, where music in the dark is played | not told: `Vessels.ANOTHER`; about, by steps of `HEARD_STEP` (`music_at`) |
 
 The test is `tests/unit/far_world_test.gd`: a base full of secrets, a player far from it, and none of the secrets' names in
 anything the server sent. In `request_fuzz_test.gd` a stranger far off listens while thousands of requests are played: no
 event may name a place there. A new kind of thing in the world goes into the first one's `_base` and `SECRETS`; a new event
 that names a place asks `PlayerLink._sent` first.
+
+For those in the dark they are `tests/unit/sight_test.gd` (the rule, what each event says of a shape) and, in
+`request_fuzz_test.gd`, a listener near by on nights with no moon: no event may hold the number of a player they do not
+know by name. A new event that names a player says `PlayerLink._number(p)`, never `p.id`, and a request that names one
+finds them by `Requests._told`.
 
 The engine's errors and the internal reasons do not go to the client: a refusal is `null`, `false` or `{}`, a
 refusal of the greeting — one of `WHY_*`, a disconnection — a short phrase and a code. The security log is

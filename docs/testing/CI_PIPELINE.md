@@ -222,4 +222,4 @@ Russian (`SettingsMenu.change_text`, the field `texts` of a change; `text` is th
 `Что нового [исправлено]: Костёр больше не гаснет под крышей.` with `What's new [fixed]: A campfire no longer
 goes out under a roof.` Old PRs have only the Russian line.
 
-A frame of software WebGL in CI takes a second and more and every input event waits for a frame: keep the events in the smoke test few. FPS in CI means nothing.
+A frame of software WebGL in CI takes a second and more (the desktop's 4 to 11 s, by the machine it got) and every input event waits for a frame: keep the events in the smoke test few, and reckon a wait in the frames it lasts. A newcomer's game opens the controls card a dozen frames after the menu has gone: the desktop does its steps before it comes, the phone closes it first. FPS in CI means nothing.
