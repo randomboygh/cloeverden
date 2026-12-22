@@ -61,7 +61,7 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 | `plant` [[species, x, z]] | trees grown that many cells off the player on the ground found (no flattened clearing) |
 | `grove_of` | the densest grove of a plant (cacti) |
 | `find` + `find_margin` | a meadow, a lawn or a field of ears, the same cover that many cells round |
-| `wear` | the player dressed (the shot waits for the dressed figure to be drawn) |
+| `wear` | the player dressed (the shot waits for the dressed figure to be drawn); a pair `["tools:hood", "plants:dye_red"]` is a garment dyed |
 
 ## The weekly video
 

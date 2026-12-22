@@ -618,11 +618,12 @@ func _clear_after(shot: Dictionary) -> void:
 ## "hold" [near] holds the action button, let go after the last frame, or as soon as a beast is within `near` cells: a
 ## bow drawn and shot, a sword's strong blow, a rod cast or pulled (a frame's press), a tree chopped, all as the game
 ## does them; "go" [kind, dx, dz] sends the beasts of that kind at a walk to the spot that many cells off the player,
-## "provoke" [kind] sets them on the player (Wildlife, as one hurt or warned in vain goes for them); "work" [dx, dy, dz] taps the cell that many off the player's first place and holds the finger there
-## (Controls.dig_at: the right tool comes to the hand by itself); "take" [item] takes it from the bag into the hand;
-## "turn" [facing] turns the player to that side ("s" the viewer);
-## "lure" [kind, dx, dz] sets a fish that many cells off the float on its way to it (Fishing); "days" [days, satiety]
-## lets that many days fly by (the clock's pace, eased at both ends), the body kept that full (_pass_days);
+## "provoke" [kind] sets them on the player (Wildlife, as one hurt or warned in vain goes for them); "work"
+## [dx, dy, dz] taps the cell that many off the player's first place and holds the finger there (Controls.dig_at: the
+## right tool comes to the hand by itself); "take" [item] takes it from the bag into the hand; "turn" [facing] turns
+## the player to that side ("s" the viewer); "lure" [kind, dx, dz] sets a fish that many cells off the float on its way
+## to it (Fishing); "days" [days, satiety] lets that many days fly by (the clock's pace, eased at both ends), the body
+## kept that full (_pass_days);
 ## "build" holds the build mode's action button (Controls.build_step: a ghost cell built at the hands' pace);
 ## "chop" [dx, dz] strikes the tree nearest that many cells off the player's first place with the hand's tool
 ## until it falls (Controls.dig_at, as a held button does); "die" [fall, look] the player dies there, falling
