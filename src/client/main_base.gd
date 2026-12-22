@@ -92,6 +92,7 @@ const Trail := preload("res://src/client/game/trail.gd")
 const Team := preload("res://src/client/game/team.gd")
 const Crew := preload("res://src/client/game/crew.gd")
 const Trade := preload("res://src/client/game/trade.gd")
+const Duel := preload("res://src/client/game/duel.gd")
 const Land := preload("res://src/client/game/land.gd")
 const LandView := preload("res://src/client/view/land_view.gd")
 const PlanView := preload("res://src/client/view/plan_view.gd")
@@ -179,6 +180,8 @@ var team: Team
 var crew: Crew
 ## The player's trade with another player, as the server tells it (Protocol.TRADE).
 var trade: Trade
+## The player's duel with another player, as the server tells it (Protocol.DUEL).
+var duel: Duel
 ## The land claimed and the painting of it, as the server tells them.
 var land: Land
 ## The rules of play the playtest page sets (free building, tool wear, instant crafting).

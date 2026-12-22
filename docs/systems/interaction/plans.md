@@ -100,14 +100,19 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   The copy of a building (backlog 2з item 7, decision 219; `plans_copy.gd`, the sixth part, between `plans_farm` and
   `plans`): `capture` takes off a box of columns (from the level under the surface tapped up `COPY_UP`) the blocks
   players built (not the generator's ground, water, a tree, a road in the ground, the soil of a filled dip) and over
-  them the ghost blocks, with their forms, the fences, and the things and ghost things whose cells all lie in it (not a
-  light, which is no ghost thing, a grave or a fire but a hearth), as plain data off its lowest corner (`size`; `sunk`
+  them the ghost blocks, with their forms, the fences, and the things and ghost things whose cells all lie in it (a
+  light as a ghost light, a door standing open by the cells it fills shut; not a grave, nor a fire but a hearth), as
+  plain data off its lowest corner (`size`; `sunk`
   when its lowest level lay in the ground beside the generator's: laid a level lower, in place of the top ground
-  cell); at most `COPY_BLOCKS` blocks `COPY_SIDE` columns across, else `{"big"}`. `turned` turns it a quarter at a
+  cell); at most `COPY_BLOCKS` blocks, `COPY_SIDE` columns across and `COPY_HIGH` levels high, else `{"big"}`. `turned` turns it a quarter at a
   time (offsets, a form's side, a hip's two, a thing's turn and its north-west cell by `Placed.cells_of`);
   `copy_to_plain` / `copy_from_plain` keep it in the player's save. `PLAN_COPY` [cell, items, blocks as five numbers
   each, things, level, sunk] (`pack`) is read by `read_copy` (every item a block the blueprint draws with, not a road,
-  or a thing set down, not a light; offsets within `COPY_SIDE` × `COPY_HIGH`, forms a world's, counts bounded), and
+  or a thing set down or a light hung as it may hang; offsets within `COPY_SIDE` × `COPY_HIGH`, forms a world's, counts
+  bounded; whatever `capture` takes it reads back, `plans_test` `_test_copy_reads_back`). A thing is checked by where its
+  own cells begin (`_probe_low`), not by its north-west cell: one wider than deep (a double window or door, a bench, a
+  painting) fills the east or the south side of its square in turns 1 and 2, so at the west or the north edge of a copy
+  its north-west cell lies outside the copy, at -1 to -3. Then
   `paste` lays it with its lowest corner at the cell: each block where one could go (`fits`, its lowest level as a floor
   when `sunk`), the ground under its rectangle levelled as under a room with `level` (`earthwork` «cube»), then each
   thing where its cells are clear (`_set_copied`: an opening takes ghost blocks into its wall); within `PLAN_REACH`,

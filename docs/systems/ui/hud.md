@@ -205,7 +205,20 @@ down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps
   transparency, and the list closes up after it (`FadingList`). Under them, a list of its own for the server's
   notices to its host (`Hud.server_note`, the event `noted`: who joined for the first time or came back, lost
   the connection, left, was disconnected or banned by a host, was not let in and why): cool-tinted panels with
-  the server's mark, three at most, 6 s each. Both lists are drawn over the windows and their shade (`TOASTS_Z`), taps go through them. `vitals_panel.gd` (the state in the
+  the server's mark, three at most, 6 s each. Both lists are drawn over the windows and their shade (`TOASTS_Z`), taps go through them.
+  The asks of other players (`src/client/ui/ask_list.gd`, `Hud.asks`; the owner's picks 2026-12-22): an invitation
+  into a team, an asking to trade and a challenge to a duel (`AskList.KINDS`), each a kit card (`AskCard`) with the
+  player's figure 1 to 1 in its head when they stand near (a piece of the sheet their figure already has,
+  `AskList.face_of`; else the kind's icon), «Отказаться | Принять» (green for the team, a duel's burgundy with gold
+  letters for a challenge) and a line of time left that turns red at its end; the newest on top,
+  three at most, «ещё N» for the rest; a quiet `ask` sound and the `call` buzz as one comes. Where they stand is the
+  setting «Запросы» (`asks_place`: at the top in the middle, by default: under the minimap's column on an
+  upright screen, beside it on a wide one, the toasts wrapped short of them; at the top of the toasts'
+  column, the toasts moved down under them; over the hotbar; `Hud.place_asks`). One
+  run out of time while the server holds it waits in the tab «Команда» («Запросы») and puts a dot on the bag's
+  button and that tab; in a duel every ask waits so, no card over the fight. The card of a player tapped (`person_card.gd`) is the same kit card, over the finger and
+  kept off the controls at the bottom (`Hud.asks_bottom`). Shots `asks-top`, `asks-left`, `asks-bottom`,
+  `duel-ask`, `team-person`. `vitals_panel.gd` (the state in the
   top left corner: a big heart and health as a row of rounded cells, `Vitals.CELL` = 10 health each, as many
   as `Vitals.most` holds (more with Hardiness), then golden ones for `Vitals.extra` (the row grows), with
   a thinner stamina bar under it, then standing bars: warmth while too cold or hot (and while the bag is
@@ -329,7 +342,7 @@ by an older version of the marks (`BookMarks.VERSION`) is started anew. Tested i
 `ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`, `ui-book-world`, `ui-book-night`, `ui-book-locked`, `ui-book-skills`,
 `ui-book-axe-skill`, `ui-book-skill`, `ui-book-smithing`, `craft-new`.
 
-- The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `UiStyle.ACTION_LOOKS`): gold as usual, blue in the build mode, rust in the farming mode (green melted into the grass, the user's pick of 2026-12-10). The build and farming modes' palette (`build_bar.gd` `_draw_frame`) has its bottom edge only in the same colour, solid, with no frame round it (the user's pick of 2026-12-21; edged all round until then, dotted with a thing chosen and the other kind's cells faded until the palette's tabs took the setting «Blocks and things apart» over, 2026-12-20).
+- The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `UiStyle.ACTION_LOOKS`): gold as usual, blue in the build mode, rust in the farming mode (green melted into the grass, the user's pick of 2026-12-10), burgundy with gold letters in a duel (`UiStyle.DUEL_LOOK`; then the hotbar's own bottom edge is burgundy too, `_draw_bar_edge`, and the hotbar shows both hands and the bag's weapons and medicine: `set_dueling`, [territory/respawn-pvp.md](../territory/respawn-pvp.md)). The build and farming modes' palette (`build_bar.gd` `_draw_frame`) has its bottom edge only in the same colour, solid, with no frame round it (the user's pick of 2026-12-21; edged all round until then, dotted with a thing chosen and the other kind's cells faded until the palette's tabs took the setting «Blocks and things apart» over, 2026-12-20).
 
 **Left alone: the fading HUD and the always-on screen** (backlog 2м item 8, the setting «Interface → Left alone»
 `fade_hud`: off by default, «Fade», «Fade, then clock»). `src/client/ui/hud_fade.gd` (`HudFade`, the HUD's `fader`)

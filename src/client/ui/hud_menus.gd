@@ -58,6 +58,14 @@ func _on_trade() -> void:
 		trade_window.close()
 
 
+## The asks waiting changed: the bag's button carries a dot while one ran out of time unanswered (its
+## tab «Команда» lists it), and that tab follows.
+func _on_asks() -> void:
+	Kit.dot(_bag_button, asks.missed())
+	if bag != null:
+		bag.refresh_team()
+
+
 ## Opens the bag with the chest by the spawn beside it.
 func open_chest() -> void:
 	for e: Dictionary in game.placed.things:

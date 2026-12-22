@@ -3,7 +3,7 @@ extends ScrollContainer
 ## territory-pvp.md), shown only on a server, where teams are (ServerLink.welcome; the user's
 ## ask 2026-11-02 moved it there from the pause menu): the team's members (the lead
 ## marked «старший», the player «вы»; the lead's tap on a member puts them out), the
-## invitations waiting with «Принять» and «Отказаться», «Выйти из команды», every other
+## asks waiting («Запросы»: invitations, askings to trade and challenges, as AskList's cards without their time), «Выйти из команды», every other
 ## player in the world (Team.roster, queue 2ж item 3) with «Пригласить» however far, «ждём
 ## ответа», «в команде» or «только от тех, кто рядом» (one who takes invitations only from
 ## those near, the setting «Приглашения»), those invited who left still waiting, the server's rule of fighting players and the newcomer's protection
@@ -40,6 +40,7 @@ func _init(g) -> void:
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 6)
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	Kit.one_streak(_box)
 	# The page ends at the window's frame: room under its last line too.
 	add_child(UiStyle.inset(_box, UiStyle.BAR_GAP))
 	DragScroll.attach(self)
@@ -47,6 +48,8 @@ func _init(g) -> void:
 
 func _ready() -> void:
 	game.team.changed.connect(refresh)
+	if game.get("trade") != null:
+		game.trade.changed.connect(refresh)
 
 
 ## The height the page would take whole.
@@ -63,15 +66,16 @@ func refresh() -> void:
 		c.queue_free()
 	var team = game.team
 	var me: int = game.link.my_id(-1)
-	for e: Array in team.invites:
-		_box.add_child(UiStyle.label(Lang.f("[invites_you_to_their_team]", [e[1]])))
-		_stats(_box, e[0])
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 4)
-		_box.add_child(row)
-		# «Принять», the main one, on the right (Kit's rule).
-		_button(row, "[decline]", team.decline.bind(e[0]), "", WIDTH / 2 - 2).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_button(row, "[accept]", team.accept.bind(e[0]), "", WIDTH / 2 - 2).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# The asks waiting for an answer (invitations, askings to trade, challenges), as the cards over the game
+	# show them (AskList), without the time: one whose card ran out of time waits here.
+	var hud = game.get("hud")
+	var asks: Array = hud.asks.waiting() if hud != null and hud.get("asks") != null else []
+	if not asks.is_empty():
+		_box.add_child(Kit.section("ask", "", "[asks]"))
+		for a: Array in asks:
+			var card: Control = hud.asks.card_for(a[0], a[1], a[2])
+			card.custom_minimum_size.x = 0
+			_box.add_child(card)
 	var mine := {}
 	if team.has_team():
 		_box.add_child(Kit.section("team", "", "[your_team]"))

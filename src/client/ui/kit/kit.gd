@@ -15,6 +15,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const TextField := preload("res://src/client/ui/text_field.gd")
 const Switch := preload("res://src/client/ui/kit/switch.gd")
+const PatchBox := preload("res://src/client/common/patch_box.gd")
 
 ## The height of a window's buttons and tabs, in UI pixels.
 const BUTTON_H := 30
@@ -114,6 +115,22 @@ static func accent_button(text: String, action := Callable(), width := 0.0, heig
 	return b
 
 
+## The button to press when what it does changes the player's team («Принять» an invitation): as
+## `accent_button`, in the team's green (UiStyle.team).
+static func team_button(text: String, action := Callable(), width := 0.0, height := BUTTON_H) -> Button:
+	var b := button(text, action, width, height)
+	UiStyle.team(b)
+	return b
+
+
+## The button to press when it begins a duel («Принять» a challenge): as `accent_button`, in a duel's
+## burgundy with gold letters (UiStyle.duel).
+static func duel_button(text: String, action := Callable(), width := 0.0, height := BUTTON_H) -> Button:
+	var b := button(text, action, width, height)
+	UiStyle.duel(b)
+	return b
+
+
 ## A square button with icon `icon` (a name of UiStyle.ICONS or a texture) and tooltip `tip`.
 static func icon_button(icon: Variant, tip: String, action := Callable(), side := SQUARE) -> Button:
 	var b := button("", action, side, side)
@@ -196,6 +213,8 @@ const SECTION_H := 14
 ## It parts the bag from a chest in the inventory and the sections of the settings.
 static func section(icon: Variant, tip := "", text := "") -> HBoxContainer:
 	var row := HBoxContainer.new()
+	# The buttons under it are a run of their own for the sun's streak (one_streak).
+	row.set_meta(PatchBox.STREAK_BREAK, true)
 	row.add_theme_constant_override("separation", 6)
 	row.custom_minimum_size.y = SECTION_H
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -213,6 +232,13 @@ static func section(icon: Variant, tip := "", text := "") -> HBoxContainer:
 		row.add_child(l)
 	row.add_child(_section_bar())
 	return row
+
+
+## Marks `list`, a column of rows with words between their buttons or of cards with buttons in them, so
+## the sun's streak (PatchBox) never lies on buttons one after another, across or down: only the first
+## row of buttons of each section (Kit.section) has one (the user 2026-12-22; the tab «Команда»).
+static func one_streak(list: Control) -> void:
+	list.set_meta(PatchBox.STREAK_LIST, true)
 
 
 static func _section_bar() -> ColorRect:
@@ -336,13 +362,14 @@ static func see_through(b: Button) -> void:
 
 ## A light button over the world (the chat's quick phrases): white and see-through, a
 ## frame a little denser than its fill (UiStyle.glass_button), white letters edged dark,
-## as wide as its text.
-static func glass_button(text: String, action := Callable(), height := 24.0) -> Button:
+## as wide as its text. `tint` and `ink` colour the glass and the letters (a duel's «Сдаться»).
+static func glass_button(text: String, action := Callable(), height := 24.0, tint := Color.WHITE,
+		ink := Color.WHITE) -> Button:
 	var b := button(text, action, 0, height)
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		b.add_theme_stylebox_override(state, UiStyle.glass_button(state))
+		b.add_theme_stylebox_override(state, UiStyle.glass_button(state, tint))
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(c, Color.WHITE)
+		b.add_theme_color_override(c, ink)
 	b.add_theme_color_override("font_outline_color", UiStyle.EDGE)
 	b.add_theme_constant_override("outline_size", 4)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

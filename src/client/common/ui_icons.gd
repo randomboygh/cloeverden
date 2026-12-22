@@ -1285,6 +1285,18 @@ const ICONS := {
 		"...w.a.w...",
 		"....www....",
 	],
+	# Crossed swords: a duel (the kit's AskCard).
+	"duel": [
+		"w.......w",
+		"ww.....ww",
+		".ww...ww.",
+		"..ww.ww..",
+		"...www...",
+		"..ww.ww..",
+		"a.a...a.a",
+		".a.....a.",
+		"a.......a",
+	],
 	"shield": [
 		"gggggggg",
 		"gwwwwwwg",
