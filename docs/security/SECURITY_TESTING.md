@@ -38,7 +38,7 @@ server reads the port and the world of the last run and the greeting is not answ
 | exceeding the frequency | `_security` (a flood), `_test_requests` (pace) |
 | heavy requests one after another | `_overload`, `_test_share_of_time`: they wait for their turn |
 | another's things by a border | `_test_land_where_things_stand`, `_test_land_of_new_things`, `request_fuzz_test` |
-| the start of a server's world and its camp | `peace_test` (`_test_kept_land`, `_test_camp`), `request_fuzz_test` (the yards with the start) |
+| the start of a server's world and its camp | `peace_test` (`_test_kept_land`, `_test_kept_figure`, `_test_camp`), `request_fuzz_test` (the yards with the start) |
 | hitting where nobody may be hit | `peace_test` (`_test_fights`, `_test_shield`), `territory_test` `_test_pvp` |
 | big messages | `INBOUND`; a long line (`_test_text`) |
 | incorrect data | a word before `hello`, an `input` of another form (`server_test`, `net_requests_test`); a `hello` and an `enter` of another form (`_test_hello_shapes`) |

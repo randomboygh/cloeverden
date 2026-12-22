@@ -268,18 +268,21 @@ func room_door() -> bool:
 ## The cells of stroke `s` sorted (Plans.sort) with its earthwork (Plans.earthwork):
 ## {"fit", "blocked", "hanging", "legs", "fill" (the soil under it), "cut" (the ground dug away)}.
 func _sorted(s: Dictionary, cells: Array[Vector3i]) -> Dictionary:
-	return _off_start(_sort_stroke(s, cells))
+	return _off_start(s, _sort_stroke(s, cells))
 
 
-## `out` (Plans.sort) with the cells on the start's own land (Peace.keeps), where nothing is built, blocked.
-func _off_start(out: Dictionary) -> Dictionary:
+## `out` (_sort_stroke) of stroke `s` with what of it lies on the start's own land (Peace.keeps), where nothing is built
+## nor dug, blocked: no legs, soil or cut there either.
+func _off_start(s: Dictionary, out: Dictionary) -> Dictionary:
 	var peace = game.land.peace if game.land != null else null
-	if peace == null or not peace.on():
+	# A thick wall goes past its corners (Plans.shape).
+	var past := Vector3i(thick, 0, thick)
+	if peace == null or not peace.keeps_any(s.first.min(s.last) - past, s.first.max(s.last) + past):
 		return out
-	var kept: Array = out.fit.filter(func(c: Vector3i) -> bool: return peace.keeps(c))
-	if not kept.is_empty():
-		out.fit = out.fit.filter(func(c: Vector3i) -> bool: return not peace.keeps(c))
-		out.blocked = out.blocked + kept
+	out.blocked = out.blocked + out.fit.filter(peace.keeps)
+	for part in ["fit", "legs", "fill", "cut"]:
+		if out.has(part):
+			out[part] = out[part].filter(func(c: Vector3i) -> bool: return not peace.keeps(c))
 	return out
 
 

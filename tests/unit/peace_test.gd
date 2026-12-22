@@ -13,6 +13,8 @@ const Land := preload("res://src/client/game/land.gd")
 const Team := preload("res://src/client/game/team.gd")
 const PeaceView := preload("res://src/client/view/peace_view.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
+const Plans := preload("res://src/shared/game/plans.gd")
+const BuildMode := preload("res://src/client/input/build_mode.gd")
 
 ## The flat world of the tests: SIZE by SIZE cells, feet on FEET, newcomers coming in at START; the circle RADIUS wide.
 const SIZE := 64
@@ -35,6 +37,7 @@ func run() -> void:
 	_test_circle()
 	_test_claims()
 	_test_kept_land()
+	_test_kept_figure()
 	_test_camp()
 	_test_fights()
 	_test_shield()
@@ -178,19 +181,15 @@ func _test_claims() -> void:
 func _test_kept_land() -> void:
 	_begin()
 	var near := START + Vector3i(3, 0, 0)
-	var block: String = Array(Items.IDS).filter(func(id: String) -> bool: return Items.get_item(id).get("place", "") != "")[0]
+	var block := _some_block()
 	for id: String in [block, "tools:workbench"]:
-		a.who.inventory.add(id, 4)
+		a.who.inventory.add(id, 8)
+	var made := _makes(near, block)
+	_check(not made.values().has(true) and s.plans.cells.is_empty() and s.placed.things.size() == 2 and a.who.inventory.count(block) == 8,
+		"by the start no ground is dug, no block laid, no ghost of one drawn and nothing set down: %s" % [made])
+	made = _makes(INSIDE, block)
+	_check(not made.values().has(false), "in the rest of the circle all of it goes, as on any land: %s" % [made])
 	_stand(a, START + Vector3i(1, 0, 1))
-	_check(s.actions.dig(a.who, [near + Vector3i.DOWN] as Array[Vector3i], 0.5).is_empty() and w.get_cell(near.x, 1, near.z) == Mat.DIRT,
-		"the ground by the start is not dug")
-	a.who.hands = [block, ""]
-	_ask(a, Protocol.PLACE, [near + Vector3i.DOWN, Vector3i.UP])
-	_check(w.get_cell(near.x, FEET, near.z) == Mat.AIR and a.who.inventory.count(block) == 4, "nor is a block laid there")
-	_ask(a, Protocol.PLAN, [block, "line", near, near + Vector3i(2, 0, 0), 2, 1, true, 0])
-	_check(s.plans.cells.is_empty(), "nor even a ghost of one")
-	_check(_ask(a, Protocol.PROP_PUT_AT, ["tools:workbench", near, 0, true]) != true and _ask(a, Protocol.PROP_PUT, ["tools:workbench", -1, FEET, 0]) != true
-		and s.placed.things.size() == 2, "nor a thing set down")
 	w.set_cell(near.x, FEET, near.z, Mat.DIRT)
 	var wall := s.actions.dig(a.who, [near] as Array[Vector3i], 0.5)
 	_check(not wall.is_empty() and w.get_cell(near.x, FEET, near.z) == Mat.AIR, "a wall some player had built there is taken down")
@@ -198,13 +197,72 @@ func _test_kept_land() -> void:
 	_check(_ask(a, Protocol.PROP_MOVE, [bench.cell, near + Vector3i(0, 0, 2), 0]) != true and is_same(s.placed.at(near), bench),
 		"a thing that stood there before is not moved about there")
 	_check(_ask(a, Protocol.PROP_TAKE, [near]) == true and s.placed.at(near).is_empty(), "but taken away it is")
-	_stand(a, INSIDE)
-	_check(_ask(a, Protocol.PROP_PUT_AT, ["tools:workbench", INSIDE + Vector3i(2, 0, 0), 0, true]) == true
-		and not s.actions.dig(a.who, [INSIDE + Vector3i(-1, -1, 0)] as Array[Vector3i], 0.5).is_empty(),
-		"the rest of the circle is built on and dug as any land")
 	rules.peace_radius = 0
 	_stand(a, START + Vector3i(1, 0, 1))
-	_check(not s.actions.dig(a.who, [near + Vector3i.DOWN] as Array[Vector3i], 0.5).is_empty(), "with no circle so is the start")
+	_check(not s.actions.dig(a.who, [near + Vector3i.DOWN] as Array[Vector3i], 0.5).is_empty(), "with no circle the start is dug too")
+	_end()
+
+
+## The first item that lays a block.
+static func _some_block() -> String:
+	return Array(Items.IDS).filter(func(id: String) -> bool: return Items.get_item(id).get("place", "") != "")[0]
+
+
+## What Аня makes by cell `c`, standing there, of the `block`s and the workbenches in her bag, each whether it went.
+func _makes(c: Vector3i, block: String) -> Dictionary:
+	_stand(a, c)
+	a.who.facing = Vector2i(0, -1)
+	a.who.hands = [block, ""]
+	var dug := s.actions.dig(a.who, [c + Vector3i(-1, -1, 0)] as Array[Vector3i], 0.5)
+	return {"dug": not dug.is_empty(),
+		"laid": _ask(a, Protocol.PLACE, [c + Vector3i(1, 0, 1), Vector3i.UP, FEET + 4]).get("placed", 0) == 1,
+		"drawn": _ask(a, Protocol.PLAN, ["line", c + Vector3i(0, 0, 2), c + Vector3i(1, 0, 2), 2, 1, false, 0, true]) == 4,
+		"set": _ask(a, Protocol.PROP_PUT_AT, ["tools:workbench", c + Vector3i(2, 0, -2), 0, true]) == true,
+		"set in front": _ask(a, Protocol.PROP_PUT, ["tools:workbench", -1, FEET + 4, 0]) == true}
+
+
+## A figure of the build mode drawn over the edge of the start's kept land, on uneven ground: off that land it cuts into
+## a bump and stands on legs over a dip, on it nothing of it is drawn; and the preview shows just what the server draws.
+func _test_kept_figure() -> void:
+	_begin()
+	# North of the start, away from the things of its camp.
+	var from := START + Vector3i(2, 0, -4)
+	var to := START + Vector3i(10, 0, -3)
+	for x: int in [3, 8]:
+		for z: int in [-4, -3]:
+			for y in 2:
+				w.set_cell(START.x + x, FEET + y, START.z + z, Mat.DIRT)
+				w.set_natural(START.x + x, FEET + y, START.z + z, true)
+	for x: int in [2, 10]:
+		for z: int in [-4, -3]:
+			w.set_cell(START.x + x, FEET - 1, START.z + z, Mat.AIR)
+	var block := _some_block()
+	_stand(a, INSIDE)
+	a.who.inventory.add(block, 1)
+	a.who.hands = [block, ""]
+	var g := _Game.new()
+	g.world = w
+	g.rules = rules
+	g.character = a.who
+	g.player.position = a.who.position
+	g.actions = WorldActions.new(w, {"season": 1, "day": 0}, rules)
+	g.plans = Plans.new()
+	g.land = Land.new()
+	g.land.game = g
+	g.land.take_start(s.peace.spots)
+	var mode := BuildMode.new(g)
+	mode.height = 1
+	var stroke := {"plan": "plane", "first": from, "last": to}
+	var shown: Dictionary = mode._sorted(stroke, mode.stroke_cells(stroke))
+	_ask(a, Protocol.PLAN, ["plane", from, to, 1, 1, false, 0, true])
+	var drawn: Dictionary = s.plans.cells
+	_check(not drawn.keys().any(s.peace.keeps) and drawn.size() > 8, "nothing of a figure is drawn on the start's land: %s" % [drawn])
+	_check(drawn.get(START + Vector3i(8, 0, -3)) == block and drawn.get(START + Vector3i(8, 1, -3)) == Plans.CUT
+		and drawn.get(START + Vector3i(10, -1, -3)) == block, "off it the figure cuts into the bump and has its legs in the dip")
+	var parts: Array = shown.fit + shown.legs + shown.fill + shown.cut
+	_check(parts.size() == drawn.size() and drawn.has_all(parts), "the preview lights what the server draws and no more: %s" % [shown])
+	_check(not shown.blocked.is_empty() and shown.blocked.all(s.peace.keeps), "and shows red what lies on the start's land")
+	g.land.game = null
 	_end()
 
 
@@ -446,10 +504,12 @@ func _test_told() -> void:
 	_check(crossed == [true, false, true], "going out of the circle and back in is told, walking along its border is not: %s" % [crossed])
 	var team := Team.new()
 	var shown: Array = []
-	team.shield_changed.connect(func(on: bool) -> void: shown.append([on, team.shield]))
+	var heard := func(on: bool) -> void: shown.append([on, team.shield])
+	team.shield_changed.connect(heard)
 	for left: float in [0.0, 60.0, 59.0, 0.0]:
 		s.fights.shields[1] = left
 		team.take_fight(s.fights.view(1))
+	team.shield_changed.disconnect(heard)
 	_check(shown == [[true, 60], [false, 0]] and team.pvp == "land", "the protection after a death is told as it begins and as it is over: %s" % [shown])
 	s.fights.shields.clear()
 	_stand(a, OUTSIDE)
@@ -591,6 +651,7 @@ func _test_drawn() -> void:
 	_check(lie.call() == 0 and view._stones.is_empty() and not view._kept.visible, "nothing shows with no circle")
 	_check(w.low_grass.is_empty() and game.chunks.again.has(east), "and the grass stands as it grew")
 	view.free()
+	game.land.game = null
 	_end()
 
 
@@ -605,6 +666,11 @@ class _Game:
 	var build := _Build.new()
 	var chunks := _Chunks.new()
 	var world_mat: Material = null
+	var controls := _Controls.new(self)
+	var settings := _Settings.new()
+	var character = null
+	var actions = null
+	var plans = null
 
 
 class _Body:
@@ -625,6 +691,23 @@ class _Chunks:
 
 class _Build:
 	var on := false
+
+
+## What the hand in use holds (Controls.held).
+class _Controls:
+	var _game: WeakRef
+
+	func _init(game) -> void:
+		_game = weakref(game)
+
+	func held() -> String:
+		return _game.get_ref().character.hands[0]
+
+
+## The settings as they come.
+class _Settings:
+	func value(_name: String, by_default: Variant) -> Variant:
+		return by_default
 
 
 ## The server link's own number alone (ServerLink.my_id).

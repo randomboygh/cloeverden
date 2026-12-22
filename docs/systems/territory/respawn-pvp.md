@@ -82,9 +82,9 @@ start, the decay of abandoned land.
   frame at least, and again where a cell or a thing by them changes; the tall grass is drawn low round them and not at
   all under them (`WorldData.low_grass`, [foliage-trees.md](../chunks/foliage-trees.md)). On the map and the minimap the
   border is a ring (`Minimap.draw_peace`).
-- In the build mode the start's own land shows as red sheets (`PlanGhost.lay_sheet`, some cells a frame), and the
-  blueprints leave its cells out (`BuildBlueprint._off_start`). Walking in and out of the circle is said
-  (`Land.peace_crossed`, `LEFT_BY` 2 cells of slack).
+- In the build mode the start's own land shows as red sheets (`PlanGhost.lay_sheet`, some cells a frame), and a figure
+  drawn over its edge shows red there, with no legs, soil nor cut ground of it (`BuildBlueprint._off_start`): the server
+  draws none. Walking in and out of the circle is said (`Land.peace_crossed`, `LEFT_BY` 2 cells of slack).
 - What is left of the protection is a bar in the state panel (`VitalsPanel.shield`), its beginning and end are said
   (`Team.shield_changed`). Whom nobody may hit now, newcomers too (`Fights.safe`, the flag `SAFE` of `people`, never with
   one told as a shape in the dark), has a shield by the name (`Others.safe`) and the stones' blue line round the figure
