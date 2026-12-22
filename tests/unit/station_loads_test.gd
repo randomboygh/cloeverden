@@ -25,6 +25,7 @@ func run() -> void:
 	_test_odd_ones()
 	_test_fuel()
 	_test_turn()
+	_test_taken_back()
 	_test_beside()
 	_test_groups()
 	_test_done()
@@ -233,6 +234,35 @@ func _test_turn() -> void:
 		"without a pot logs stay charcoal: %s" % [who.said])
 	who.inventory.add("tools:pot", 1)
 	_check(StationLoads.turn(shop, kiln, k, tar) and kiln.items.made_of(k)[0] == tar.makes, "with one they become tar")
+
+
+## Taken back into a slot of the bag's own choosing the raw thing leaves room for what went in with it: nothing is lost, and
+## with no room for all of it nothing comes back.
+func _test_taken_back() -> void:
+	var who := Who.new()
+	var by := _by("tools:forge", who)
+	var forge: Dictionary = by[1]
+	var shop: Workshop = by[2]
+	var ore := "materials:copper_ore"
+	var coal := "materials:charcoal"
+	var inv = who.inventory
+	inv.add(coal, 20)
+	_lay(shop, forge, ore, 8)
+	var burns := 20 - int(inv.count(coal))
+	for i in inv.slots.size():
+		inv.slots[i] = ["resources:stone", 1]
+	inv.slots[0] = [ore, 1]
+	_check(burns > 0 and StationLoads.take_back(shop, forge.items, 0, inv, 3) == 0 and inv.count(ore) == 1 and forge.items.works.has(0),
+		"with no slot for the charcoal the ore stays in the forge: %s" % [who.said])
+	inv.slots[3] = null
+	_check(StationLoads.take_back(shop, forge.items, 0, inv, 3) == 8 and inv.slots[0] == [ore, 9] and inv.slots[3] == [coal, burns] and forge.items.is_empty(),
+		"the one slot free is the charcoal's, the ore joins its like: %s, %s" % [inv.slots[0], inv.slots[3]])
+	inv.slots[3] = null
+	inv.slots[4] = null
+	inv.slots[0] = ["resources:stone", 1]
+	inv.slots[5] = [coal, 20]
+	_check(_lay(shop, forge, ore, 8) == 8 and StationLoads.take_back(shop, forge.items, 0, inv, 4) == 8 and inv.slots[4] == [ore, 8] and inv.count(coal) == 20,
+		"with room for both it lies in the slot asked for: %s" % [inv.slots[4]])
 
 
 ## What goes in only beside another thing goes in with that thing out of the bag.

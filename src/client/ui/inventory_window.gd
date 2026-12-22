@@ -1297,8 +1297,9 @@ func _drop_on_bar(from, at: int, cell: Control) -> void:
 ## The stack at slot `at` of `from` to slot `i` of `to` (moved, swapped or topped up), then
 ## nothing chosen.
 func _put(from, at: int, to, i: int) -> void:
-	# A station says itself why it takes nothing (StationLoads).
-	var says: bool = from.works.has(at) or chests.any(func(c: Dictionary) -> bool: return is_same(c.items, to) and StationSlots.is_station(c))
+	# Of a station the server says itself why nothing went in or out (StationLoads).
+	var says := chests.any(func(c: Dictionary) -> bool:
+		return (is_same(c.items, to) or is_same(c.items, from)) and (StationSlots.is_station(c) or StationSlots.is_packed(c)))
 	var r = game.net.request(Protocol.BAG_PUT, [_where(from), at, _where(to), i])
 	if r.done and not (r.value is bool and r.value) and not says:
 		game.character.nag("nest", "[a_chest_with_things_cant_n2]")
@@ -1732,9 +1733,9 @@ func _show_put(b: Button, e: Dictionary, any: bool) -> void:
 
 ## The stacks of bag `bag` in cells `cells`, the chosen one lit and, with a kind of item
 ## chosen, the other cells dimmed, as are the things of `idle` (item id -> true: what the station opened makes nothing
-## of). What lies unfinished in a station shows with the small picture of what it becomes. A cell whose stack, choice, dimming and pictures are as when it was last shown
-## (HotbarSlot.seen) is left as it is: a bag grown to one of every thing (~350 cells) took ~6 ms a change on a PC,
-## ~60 ms in the phone's browser (optimization row 18, UIAUDIO-3A).
+## of). What lies unfinished in a station shows with the small picture of what it becomes. A cell whose stack, choice,
+## dimming and pictures are as when it was last shown (HotbarSlot.seen) is left as it is: a bag grown to one of every
+## thing (~350 cells) took ~6 ms a change on a PC, ~60 ms in the phone's browser (optimization row 18, UIAUDIO-3A).
 func _show_slots(bag, cells: Array, idle := {}) -> void:
 	var words := _search.words()
 	if whole:

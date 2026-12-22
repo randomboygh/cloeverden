@@ -49,8 +49,9 @@ laid in twice, and the auto build asks again when it is there (`build_need.gd`).
 crafted and built from without taking it out (`Stock`).
 
 **Requests** (`requests_bags.gd`, [the server's checks](../network/server.md)): the bag's own `bag_move`, `bag_put` and
-`bag_all` with a station's cell lay in and take back; `work_turn` [cell, slot, recipe id] makes another thing. A station
-lying in the bag takes nothing in, but gives back what is in it.
+`bag_all` with a station's cell lay in and take back; `work_turn` [cell, slot, recipe id] makes another thing. What is
+ready goes out to where there is room, never in the place of another thing, which would lie there raw. A station lying in
+the bag takes nothing in, but gives back what is in it.
 
 **The window** (`inventory_window.gd`, `station_slots.gd`): a tap on such a station opens its slots over the bag's (its
 recipes, when the player's skills open none of them and it is empty). The strip over the slots tells the hours its fire

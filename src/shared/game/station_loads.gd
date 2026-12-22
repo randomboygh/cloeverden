@@ -336,6 +336,10 @@ static func take_back(shop, from, i: int, to, j := -1) -> int:
 		var k := mini(n, Items.stack_size(s[0]))
 		to.slots[j] = Inventory.stack(s[0], k, Inventory.worn_of(s), null, Inventory.quality(s), Inventory.text_of(s))
 		s[1] -= k
+		# What else went in finds no room beside it there: the raw thing joins its like instead.
+		if not to.takes_all(stacks.filter(func(t: Array) -> bool: return t[1] > 0)):
+			to.slots[j] = null
+			s[1] = n
 	for t: Array in stacks:
 		if t[1] > 0:
 			to.add_stack(t)

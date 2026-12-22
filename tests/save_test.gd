@@ -5608,6 +5608,8 @@ func _run_craft() -> void:
 	var shop = main.host.workshop
 	_check(shop.start(shop.knowledge.recipes().filter(func(r: Dictionary) -> bool: return r.id == "materials:cord")[0], 2) == 2,
 		"cord is known from fibre and queued")
+	# The second is not done before the world is saved, however slow the machine (_run_server_store puts its time back).
+	shop.queue.jobs[-1].left = 600.0
 	main.host.player.inventory.add("tools:stone_axe", 1, 17)
 	main.host.player.inventory.add("tools:workbench", 1)
 	_check(main.props.put_from_bag("tools:workbench"), "a workbench is placed in front of the player")
@@ -5784,6 +5786,8 @@ func _run_server_store() -> void:
 		"the workbench placed and what the chest holds come back")
 	_check(main.host.workshop.queue.jobs.size() >= 1 and main.host.workshop.knowledge.seen.has("resources:fiber"),
 		"the crafting queue and what the character knows come back")
+	for job: Dictionary in main.host.workshop.queue.jobs:
+		job.left = minf(job.left, 1.0)
 	var axe_slot: int = main.host.player.inventory.slots.find(main.host.player.inventory.slots.filter(
 		func(x) -> bool: return x != null and x[0] == "tools:stone_axe")[0])
 	_check(main.host.player.inventory.worn(axe_slot) == 17, "a tool's wear comes back")

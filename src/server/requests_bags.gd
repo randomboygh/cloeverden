@@ -73,6 +73,13 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 						return _out_of(args[0], StationLoads.take_back(workshop, from, args[1], to, args[3])) > 0
 					var moved: bool = from.slots[args[1]] != null
 					var there: Variant = to.slots[args[3]]
+					# What is ready in a station goes where there is room, not in the place of another thing: a station
+					# takes that in only as a raw one (above).
+					if from != to and moved and there != null and there[0] != from.slots[args[1]][0] and _of_station(args[0]):
+						var n: int = from.move_slot(args[1], to)
+						if n == 0:
+							who.nag("lay full", "[no_room_in_the_bag]")
+						return _out_of(args[0], n) > 0
 					if not from.put_into(args[1], to, args[3]):
 						return false
 					if moved:

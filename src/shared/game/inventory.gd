@@ -1233,6 +1233,14 @@ func _owe(by: int, recipe: String, times: int) -> void:
 		finished.pop_front()
 
 
+## The makers still owed for the works done are those of `owed` (finished) from now on, the others have had their points: a
+## save is told of it (stamp), or they would have them again after it is read.
+func paid(owed: Array) -> void:
+	if owed.size() != finished.size():
+		stamp += 1
+	finished = owed
+
+
 ## What the works done found no slot for, stacks, and no longer kept here: they lie on the ground by the station.
 func take_spilt() -> Array:
 	var out := _spilt

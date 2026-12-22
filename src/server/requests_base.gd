@@ -248,11 +248,21 @@ func _station(where: Variant) -> Dictionary:
 ## Whether the bag named `where` (_bag) is of a station lying in the player's bag: nothing is laid into it till it is set
 ## down, and the player is told so.
 func _packed_station(where: Variant) -> bool:
-	var s = who.inventory.slots[where] if where is int and _slot(who.inventory, where) else null
-	if s == null or Items.alone(s[0]) <= 0.0:
+	if _packed(where) == "":
 		return false
-	who.nag("packed", Lang.line("[set_it_down_first]", [Items.title(s[0])]))
+	who.nag("packed", Lang.line("[set_it_down_first]", [Items.title(_packed(where))]))
 	return true
+
+
+## The item id of the station lying in the player's bag whose slots `where` (_bag) names; "" for any other bag.
+func _packed(where: Variant) -> String:
+	var s = who.inventory.slots[where] if where is int and _slot(who.inventory, where) else null
+	return s[0] if s != null and Items.alone(s[0]) > 0.0 else ""
+
+
+## Whether the bag named `where` (_bag) is of a station that works by itself, set down or lying in the player's bag.
+func _of_station(where: Variant) -> bool:
+	return not _station(where).is_empty() or _packed(where) != ""
 
 
 ## `who` took something out of thing `e` set down, or took it away: a stranger's (by who set it down, else by the

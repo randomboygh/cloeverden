@@ -701,7 +701,7 @@ func _pay_makers(e: Dictionary) -> void:
 			StationLoads.reward(workshops[k], f[1], f[2])
 		else:
 			owed.append(f)
-	e.items.finished = owed
+	e.items.paid(owed)
 
 
 ## Player `id` owns the server this world is on.

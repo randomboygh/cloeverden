@@ -15,6 +15,7 @@ const RemoteWildlife := preload("res://src/client/net/remote_wildlife.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
 const RemoteActions := preload("res://src/client/net/remote_actions.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
+const WorldText := preload("res://src/shared/world/world_text.gd")
 
 
 ## What the parts of _test_requests() share, set as they run.
@@ -626,6 +627,28 @@ func _test_requests_station() -> void:
 		and inv.slots[0] == [clay, 6], "a kiln lying in the bag takes nothing in")
 	_check(net.request(Protocol.WORK_TURN, [4, 3, "tools:brick"]).value == null and net.request(Protocol.BAG_MOVE, [4, 3, null]).value == 4
 		and inv.count(clay) == 10 and inv.open(4).works.is_empty(), "what is in it only comes out: %s" % [inv.slots])
+	# What is ready goes where there is room, not in the place of another thing, which would lie in the kiln raw.
+	var brick := "materials:brick"
+	there.slots[2] = [brick, 5]
+	inv.slots.fill(null)
+	inv.slots[2] = [stone, 3]
+	_check(net.request(Protocol.BAG_PUT, [cell, 2, null, 2]).value == true and inv.slots[2] == [stone, 3] and inv.count(brick) == 5 and there.slots[2] == null,
+		"bricks dragged from the kiln onto stones lie beside them: %s" % [inv.slots])
+	there.slots[2] = [brick, 5]
+	for i in inv.slots.size():
+		inv.slots[i] = [stone, 3]
+	_check(net.request(Protocol.BAG_PUT, [cell, 2, null, 2]).value == false and there.slots[2] == [brick, 5] and there.count(stone) == 0,
+		"and stay in it with the bag full")
+	# The points of one who was away are given once: the save is told they were.
+	var text := WorldText.new()
+	there.finished = [[a.id, "tools:brick", 2], [99, "tools:brick", 3]]
+	there.changed.emit()
+	var owed := '[%d,"tools:brick",2]' % a.id
+	var before: String = text.texts_of({}, placed).placed
+	s._pay_makers(kiln)
+	var after: String = text.texts_of({}, placed).placed
+	_check(before.contains(owed) and not after.contains(owed) and after.contains('[99,"tools:brick",3]') and there.finished.size() == 1,
+		"who has had the points is owed none in the save, one away still is: %s" % [there.finished])
 	placed._remove(kiln)
 	inv.from_dict(kept)
 	a.skills.from_dict(skills)
