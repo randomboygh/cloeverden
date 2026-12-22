@@ -43,9 +43,12 @@ const int BLUR = 2;
 const float BLOCK = 2.0;
 
 varying vec2 local;
+// How much of the layer shows, as its and the interface's modulate have it (HudFade): fragment() writes COLOR anew.
+varying float shown;
 
 void vertex() {
 	local = VERTEX;
+	shown = COLOR.a;
 }
 
 // Outside the circle of radius r touching both edges, `d` pixels from each.
@@ -154,7 +157,9 @@ void fragment() {
 		if (COLOR.a < 0.5) {
 			discard;
 		}
+		COLOR.a *= shown;
 	} else if (!plain) {
 		COLOR = ground(TEXTURE, TEXTURE_PIXEL_SIZE, UV);
+		COLOR.a *= shown;
 	}
 }
