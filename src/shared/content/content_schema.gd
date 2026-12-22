@@ -252,6 +252,10 @@ const SCHEMAS := {
 		# station's `storage` slots, filling up as it gets ready (Inventory.add_work). A fire
 		# works only while it burns.
 		"alone": {"type": "float", "min": 0.0, "max": 100.0, "default": 0.0},
+		# A station worked at standing by it that also takes a batch (a kiln, a forge, a bloomery):
+		# the recipe is left there the same way, for `batch` times its `time`, when the player
+		# asks for it (Workshop.AS_BATCH); not beside `alone`, whose recipes are always left.
+		"batch": {"type": "float", "min": 0.0, "max": 100.0, "default": 0.0},
 		"fire": {"type": "bool", "default": false},
 		"repairs": {"type": "bool", "default": false},
 		# The best quality (1..100) a thing made at this station can be (Quality.made).
@@ -1069,6 +1073,13 @@ const SCHEMAS := {
 		"bushes": {"type": "shares", "of": "ref:bushes", "soft": true, "default": {}, "rel": "spawns"},
 		"bush_sparsity": {"type": "int", "min": 0, "default": 0},
 		"spawn": {"type": "bool", "default": false},
+		# The biome may be chosen for the start of a new world («Start» of «New world», StartFinder),
+		# and how hard it is on a newcomer (Biomes.STARTS): mild; cold, the nights ask for a campfire;
+		# hot, thirst and weariness by day; frost, from the first evening. "" it is never offered.
+		"start": {"type": "enum", "values": ["", "mild", "cold", "hot", "frost"], "default": ""},
+		# The bundle's picture of its land for that page (picture.png, shot in the game by
+		# tools/art/biomes/pictures.py); "" the page shows the biome's colour.
+		"picture": {"type": "string", "default": ""},
 		# The chance a bare natural ground cell beside grass grows over in a year where the
 		# biome lays grass on top (ActionsNature).
 		"grass_back": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.6},
@@ -1358,6 +1369,15 @@ const SCHEMAS := {
 			"item": {"type": "ref:items", "rel": "starts_with"},
 			"at": {"type": "list", "of": "int", "len": 2},
 		}},
+		# A start in a biome the world's host chose (StartFinder): how many cells from the world's
+		# middle it is looked for, and what must be near it, else the search goes on: the share of
+		# the land round it that is of the biome, the cells on foot to fresh water at most, the trees
+		# and the plants with food (fruit trees, bushes with berries) within StartLook.NEAR cells at least.
+		"seek_reach": {"type": "int", "min": 0, "max": 32768, "default": 8192},
+		"near_share": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.5},
+		"near_water": {"type": "int", "min": 0, "default": 192},
+		"near_trees": {"type": "int", "min": 0, "default": 20},
+		"near_food": {"type": "int", "min": 0, "default": 5},
 	},
 	# The world generator's numbers (Terrain, LandBase._terrain): one record, core:default, that a mod
 	# changes by a patch (only in worlds made with it: the kind is not additive). The noises: [frequency,

@@ -203,7 +203,8 @@ func _build() -> void:
 
 
 func _take_records() -> void:
-	for kind: String in ["materials", "items", "trees", "bushes", "plants", "creatures", "biomes", "recipes", "starts"]:
+	for kind: String in ["materials", "items", "trees", "bushes", "plants", "creatures", "biomes", "recipes", "starts",
+			"blueprints"]:
 		for r: Dictionary in Content.records(kind):
 			records["%s/%s" % [kind, r.id]] = r
 

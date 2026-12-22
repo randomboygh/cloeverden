@@ -1893,7 +1893,7 @@ func _chest_line(e: Dictionary) -> Control:
 		line.move_child(tag, line.get_child_count() - 2)
 	# A station that works by itself or a store a recipe lays things into, set down: a button at
 	# the strip's end opens its recipes (what to leave or lay in it), as a tap on it empty does.
-	if e.has("cell") and not e.has("vessel") and (Items.alone(e.item) > 0.0 or Crafting.put_store(e.item)):
+	if e.has("cell") and not e.has("vessel") and (Items.batch(e.item) > 0.0 or Crafting.put_store(e.item)):
 		var go := Kit.icon_button("hammer", "[its_recipes]", show_station.bind(e), Kit.SECTION_H)
 		go.focus_mode = Control.FOCUS_NONE
 		line.add_child(go)

@@ -41,7 +41,9 @@ static func section_of(game) -> String:
 	keys.sort()
 	var options := []
 	for k in keys:
-		options.append([str(k), int(game.world_options[k])])
+		# (`start` came later than these sections: a world without a choice keeps its own.)
+		if str(k) != "start" or int(game.world_options[k]) != 0:
+			options.append([str(k), int(game.world_options[k])])
 	return "local %d %d" % [game.world_seed, hash(options)]
 
 

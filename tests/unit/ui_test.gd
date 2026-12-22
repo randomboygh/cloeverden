@@ -81,6 +81,7 @@ func run() -> void:
 	_test_strip()
 	_test_scroll_row()
 	_test_cell_strips()
+	_test_strip_blinks()
 	_test_vitals()
 	_test_quick_choice()
 	_test_hand_tools()
@@ -1182,6 +1183,47 @@ func _test_cell_strips() -> void:
 		_check(HotbarSlot.strip_color(k, 1.0) == c[0] and HotbarSlot.strip_color(k, 0.5) == c[1]
 			and HotbarSlot.strip_color(k, 0.0) == c[2], "kind %d runs from its full colour by the half's to the empty one" % k)
 	cell.free()
+
+
+## A tool about to break blinks once at each stroke (HotbarSlot.blink), steadily at strokes faster than a blink;
+## mended or gone from the cell, it stops at once. Which tool that is: Hud._blink_worn (save_test).
+func _test_strip_blinks() -> void:
+	var cell := HotbarSlot.new()
+	cell.fill = 0.08
+	var seen := _blinks(cell, 10.0, 0.5)
+	var red := HotbarSlot.BLINK * 16.0
+	_check(seen[0] == 20 and seen[1] >= 20 * int(red) and seen[1] <= 20 * ceili(red),
+		"a stroke every half a second for 10 s: a blink at each, red for %.1f s (%s)" % [HotbarSlot.BLINK, seen])
+	seen = _blinks(cell, 5.0, INF)
+	_check(seen == [0, 0] and not cell.is_processing(), "none once the work stops, and the cell takes no step a frame: %s" % [seen])
+	seen = _blinks(cell, 6.0, 0.125)
+	_check(seen[0] >= 14 and seen[0] <= 18, "eight strokes a second for 6 s: not one glow, up to three blinks a second: %s" % [seen])
+	seen = _blinks(cell, 5.0, INF)
+	_check(seen[0] <= 1 and not cell.is_processing(), "the last of them blinks yet, and that is all: %s" % [seen])
+	cell.blink(0.25)
+	seen = [_blinks(cell, 0.1875, INF), _blinks(cell, 1.0, INF)]
+	_check(seen[0][0] == 0 and seen[1][0] == 1, "a blow that lands in a quarter of a second blinks then: %s" % [seen])
+	for other: float in [0.5, -1.0]:
+		cell.fill = 0.08
+		seen = _blinks(cell, 0.125, 1.0)
+		_check(seen[0] == 1 and cell._lit, "red just after a stroke")
+		cell.fill = other
+		_check(not cell._lit and not cell.is_processing(), "with %.1f of a tool in the cell it stops at once" % other)
+	cell.free()
+
+
+## `cell` led for `seconds` in steps of a sixteenth of one, with a stroke of its tool at the start and every `every`
+## seconds (INF: none at all): how many times its strip turned red, and how many steps it was red.
+func _blinks(cell: HotbarSlot, seconds: float, every: float) -> Array:
+	var out := [0, 0]
+	for k in int(seconds * 16.0):
+		if every < INF and fmod(k / 16.0, every) == 0.0:
+			cell.blink()
+		var was: bool = cell._lit
+		cell._process(1.0 / 16.0)
+		out[0] += int(cell._lit and not was)
+		out[1] += int(cell._lit)
+	return out
 
 
 ## The quick buttons' choice from the bag: a tap eats the food that spoils soonest, drinks from the vessel
