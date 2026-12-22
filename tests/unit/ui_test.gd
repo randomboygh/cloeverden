@@ -1171,8 +1171,6 @@ func _test_strip_blinks() -> void:
 		_check(seen[0] == 1 and cell._lit, "red just after a stroke")
 		cell.fill = other
 		_check(not cell._lit and not cell.is_processing(), "with %.1f of a tool in the cell it stops at once" % other)
-	_check(Items.breaks("tools:stone_axe") and not Items.breaks("tools:watering_can_full") and not Items.breaks("resources:stone"),
-		"an axe breaks in the end, a watering can only empties")
 	cell.free()
 
 

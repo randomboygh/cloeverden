@@ -170,7 +170,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   sound, and nothing blinks that only lies in the bag): red along its whole length for a moment as the blow lands, with
   what is left pale on it (`HotbarSlot.blink`, `BLINK`; the cell's `_process` runs only then), at most three times a
   second, however fast the strokes come (`BLINK_NEXT`). A watering can does not blink: its `durability` is the water in
-  it (`Items.breaks`).
+  it (`empties_to`).
   A recipe in
   crafting is the same: the groups «Materials», «Not consumed», «At», «With» (tools), «Time», «Product»,
   «Byproduct» in a row; the recipe's name takes a line with no picture of its own and no «get» gift (the test's
