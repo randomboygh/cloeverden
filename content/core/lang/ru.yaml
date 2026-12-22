@@ -3984,6 +3984,7 @@
 "[bush_hands_gather_an_axe]": "Куст: руки собирают, топор рубит, лопата выкапывает"
 "[the_bag_is_heavy_things]": "Сумка тяжёлая: вещи больше не поднимаются сами"
 "[things_taken_from_the_sack]": "Вещи из мешка забраны"
+"[this_sack_is_kept_for_its]": "Этот мешок пока только для хозяина и его команды"
 "[not_everything_was_taken_the]": "Забрано не всё: сумка полна"
 "[nothing_to_take_from_it]": "%s: взять с него нечего"
 "[nothing_more_on_the_bush]": "На кусте больше ничего нет до весны"

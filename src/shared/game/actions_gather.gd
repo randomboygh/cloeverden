@@ -327,7 +327,7 @@ func pick_up_near(who, mode := PICKUP_ALL, past_limit := false, skip: Array = []
 				if d[0] == Items.SACK:
 					# A sack nothing of which fits is left lying, or each pickup would take it
 					# and put it back (and the client redraw the chunk's drops).
-					if not _sack_fits(who.inventory, d[3]):
+					if not _sack_fits(who.inventory, d[3]) or not may_take_sack(who, d):
 						continue
 				else:
 					var id: String = Items.get_item(d[0]).get("id", d[0])
@@ -348,6 +348,28 @@ func pick_up_near(who, mode := PICKUP_ALL, past_limit := false, skip: Array = []
 				list = world.drops.get(key, [])
 			if took:
 				drops_changed.emit(key)
+
+
+## Whether `who` may take death's sack `d` (backlog 2р item 2): its owner and their team
+## always; the others not in its first Character.SACK_SAFE seconds (its grave's `safe`, in
+## game days), then not in land of the owner's or their team's, by the land's rights
+## («chests», Territory) in another's, and anywhere out of every claim. A sack of an old save
+## (no `by`) is anyone's. When kept from them and `tell`, `who` hears why.
+func may_take_sack(who, d: Array, tell := false) -> bool:
+	var g := _grave(d)
+	var by: int = int(g.get("by", 0))
+	var id: Variant = who.get("id")
+	var me: int = id if id is int else 0
+	if by == 0 or me == by or territory != null and territory.teams != null and territory.teams.together(by, me):
+		return true
+	var safe: bool = clock != null and float(g.get("safe", 0.0)) > clock.now()
+	if not safe and territory != null:
+		var cell := Vector3i(floori(d[1].x / CELL), floori(d[1].y / CELL + 0.01), floori(d[1].z / CELL))
+		var claim: Dictionary = territory.claim_at(cell)
+		safe = not claim.is_empty() and (territory.with(claim, by) or not territory.allowed(claim, me, "chests"))
+	if safe and tell:
+		who.nag("sack_kept", "[this_sack_is_kept_for_its]")
+	return not safe
 
 
 ## Whether anything of sack `things` (its stacks) has room in bag `inv`.
@@ -409,7 +431,11 @@ func expire_sacks(now: float, players: Array) -> Array:
 				world.take_drop(key, i)
 				for who in players:
 					_forget_sack(who, d[1])
-				out.append([d[1], _grave(d)])
+				# Whose the sack was and its time kept are not the cross's (Character.die).
+				var grave := _grave(d).duplicate()
+				grave.erase("by")
+				grave.erase("safe")
+				out.append([d[1], grave])
 				gone = true
 			elif (is_body(d) or washed(d)) and d.size() > 4 and (d[4] is float or d[4] is int) and d[4] <= now:
 				# A hunter's kill rotted away (Wildlife.ROT_DAYS), or the sea took back what a
@@ -449,9 +475,14 @@ func pick_up(who, key: Vector2i, i: int) -> bool:
 		return false
 	var near: Array[int] = []
 	for j in list.size():
-		# A note lying by the thing tapped stays: it is taken only by a tap of its own.
+		# A note lying by the thing tapped stays: it is taken only by a tap of its own; a sack
+		# kept from `who` too (may_take_sack), with a word when it was the one tapped.
+		if list[j][0] == Items.SACK and not may_take_sack(who, list[j], j == i):
+			continue
 		if j == i or list[j][1].distance_to(at) <= PILE and not Notes.is_note(str(list[j][0])):
 			near.append(j)
+	if near.is_empty():
+		return false
 	# The last index first, so the others stay right while things go.
 	near.reverse()
 	var took := false
