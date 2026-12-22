@@ -24,7 +24,7 @@ static func walls(x: int, z: int, w: int, d: int, item: String) -> Array:
 static var SHOTS := {
 	# A house of the ready blueprints (#1623) at dusk: laid by a finger, it grows out of the ground while the player
 	# walks round it to the door; its windows light up, then the torches by the door.
-	"building-blueprint": {"time": 0.745, "season": 2, "season_part": 0.4, "at": [1066, -490],
+	"building-blueprint": {"time": 0.745, "season": 2, "season_part": 0.4, "at": [1066, -490], "beasts": [],
 		"looks": {"build": "stocky", "figure": "straight", "skin": 4, "hair": "short", "hair_colour": 1, "eyes": 2, "face": "beard"},
 		"wear": ["tools:leather_hat", ["tools:linen_shirt", "plants:dye_blue"], ["tools:linen_trousers", "plants:dye_white"], "tools:high_boots"],
 		"cam_hold": [-5.1, -6.1],
@@ -36,7 +36,7 @@ static var SHOTS := {
 		"frames_every": 160}.merged(BUILD).merged(CLIP),
 	# Roofs in one stroke along the walls (#1563, #1616): a gable of red tiles over a log house, then a hipped green
 	# one over a white house beside it.
-	"building-roofs": {"time": 0.36, "season": 0, "at": [910, -335],
+	"building-roofs": {"time": 0.36, "season": 0, "at": [910, -335], "beasts": [],
 		"looks": {"build": "thin", "figure": "bust", "skin": 1, "hair": "ponytail", "hair_colour": 6, "eyes": 4, "face": "blush"},
 		"wear": ["tools:fiber_hat", ["tools:linen_shirt", "plants:dye_violet"], ["tools:linen_trousers", "plants:dye_white"], "tools:high_boots"],
 		"cam_hold": [-4.6, -6.1],
@@ -51,7 +51,7 @@ static var SHOTS := {
 		"frames_every": 160}.merged(BUILD).merged(CLIP),
 	# A copy of one's own house (#1612): the finger draws the box round it, carries its ghost beside it, turns it
 	# three quarters and mirrors it, so the two face each other; then the copy is built.
-	"building-copy": {"time": 0.62, "at": [745, -470],
+	"building-copy": {"time": 0.62, "at": [745, -470], "beasts": [],
 		"looks": {"build": "normal", "figure": "straight", "skin": 6, "hair": "curls", "hair_colour": 0, "eyes": 1, "face": "beard"},
 		"wear": [["tools:linen_shirt", "plants:dye_yellow"], "tools:apron", ["tools:linen_trousers", "plants:dye_blue"], "tools:sandals"],
 		"cam_hold": [-4.5, -4.5],
@@ -60,7 +60,7 @@ static var SHOTS := {
 		"set_in": [["tools:door", [-8, 0, 2]], ["tools:window_2x2", [-6, 1, 2]], ["tools:window_1x2", [-4, 1, 0]]],
 		"acts": [[0, 0, "copy"], [4, 24, "finger", [[4, -9.5, 0.0, 3.5], [22, -2.5, 0.0, -2.5], [24, -2.5, 0.0, -2.5]]],
 			[60, 60, "turn"], [68, 68, "turn"], [76, 76, "turn"], [88, 88, "mirror"],
-			[28, 100, "finger", [[28, -6.0, 0.0, 0.5], [30, -6.0, 0.0, 0.5], [54, 0.5, 0.0, -6.0], [100, 0.5, 0.0, -6.0]]],
+			[24, 100, "finger", [[24, -6.0, 0.0, 0.5], [30, -6.0, 0.0, 0.5], [54, 0.5, 0.0, -6.0], [100, 0.5, 0.0, -6.0]]],
 			[102, 142, "raise", 4], [92, 130, "go", [[92, 0, 0], [128, 1.6, -1.6], [130, 1.6, -1.6]]]],
 		"frames_every": 160}.merged(BUILD).merged(CLIP),
 	# The mirror (#1515): a new look a bar, seen from the front in the glass and from behind before it, then the

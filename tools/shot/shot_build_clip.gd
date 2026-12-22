@@ -5,7 +5,6 @@ extends "res://tools/shot/shot_menus.gd"
 ## input and requests, as a player's does. A part of tools/shot.gd (its chain of parts is told there).
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const Trample := preload("res://src/client/world/trample.gd")
 
 ## The cell the player's feet were in at the clip's first frame: the acts' cells are told off it, so a walk
 ## does not move them.
@@ -101,8 +100,6 @@ func _build_and_farm(shot: Dictionary) -> void:
 	if shot.has("set_in") or not wanted.is_empty():
 		for i in 30:
 			await process_frame
-		# The grass trodden while the scene was set stands up again.
-		main.tracks.trample.step(Trample.LIFE + 1.0)
 	if not wanted.is_empty() and main.build.on:
 		# What was new in the bag went into the hand and turned the panel to its tab: a things' tab shades every
 		# block (BuildPalette.only).
@@ -227,12 +224,16 @@ func _draw_finger(act: Array, i: int) -> void:
 		_finger(false, at)
 	else:
 		_finger_move(at)
-	_before_draw(_finish_copy)
+	# Done in this frame, not at the start of the next.
+	Input.flush_buffered_events()
+	_before_draw(_finish_ghosts)
 
 
-## The copy held, meshed a few columns a frame and hidden till then, whole at once and shown.
-func _finish_copy() -> void:
+## The copy held and the blueprint just laid, meshed a few columns a frame and hidden till then, whole at once and
+## shown: else a frame with neither stands between the two.
+func _finish_ghosts() -> void:
 	main.plan_view.finish_copy()
+	main.plan_view.finish_blueprint()
 	if main.controls.stroke.get("paste", false):
 		main.build.show_stroke(main.controls.stroke)
 
@@ -288,10 +289,11 @@ func _change_look(wanted: Dictionary) -> void:
 		_told(["look", wanted], main.net.request(Protocol.MIRROR_LOOKS, [near.cell, looks]))
 
 
-## The figure's new sheet, drawn a part a frame (seconds of a clip), whole at once.
+## The figure's new sheet, drawn a part a frame (seconds of a clip), whole at once, in the mirror too.
 func _finish_figure() -> void:
 	while main.player.dressing():
 		main.player.build_step()
+	main.wall_mirrors._process(0.0)
 
 
 ## Says that the server refused what act `act` asked (its `reply`; over the loop it is in at once).
