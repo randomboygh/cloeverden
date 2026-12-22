@@ -74,7 +74,7 @@ jobs:
           # (main runs everything and is never cancelled, so the first red run names the merge).
           # The Windows, Linux and Android packages: nothing on a PR uses them, so only when it
           # touches how they are made (audit TEST-12); main always builds them for the release.
-          packages_re='^(export_presets\.cfg|project\.godot|icon\.png|assets/pc/|tools/build_info\.py|tools/content_cache\.gd|\.github/)'
+          packages_re='^(export_presets\.cfg|project\.godot|icon\.png|assets/pc/|tools/build_info\.py|tools/content_cache\.gd|tools/shader_names\.gd|src/client/view/shader_entries\.gd|\.github/)'
           recipes='^(content/[^/]+/([^/]+/)?(data/|(bundle|mod)\.yaml$)|src/shared/content/|src/shared/game/(actions_[a-z_]+|world_actions|workshop|placed(_[a-z_]+)?|craft_queue|inventory|felling|fishing|quality|storms|vitals|character_needs)\.gd$|tests/progress_test\.gd$|tests/run_all\.sh$|\.github/)'
           if [ -z "$PR" ] || [ "$FULL" = true ]; then
             smoke=true
@@ -341,6 +341,21 @@ jobs:
 
       - name: The mods' YAML parsed for the game's start (tools/content_cache.gd)
         run: ~/godot/godot --headless --path . --script res://tools/content_cache.gd
+
+      # The names the engine's shader cache gives the 3D shaders (shader_names.txt), taken by drawing each once with
+      # Mesa on the processor: with them a PC's first start after an update builds only the programs the game draws
+      # with (src/client/view/shader_entries.gd). Without them the builds only start slower that once, so a build of
+      # main goes on with a warning; a pull request's run fails.
+      - name: The 3D shaders' names for a PC's first start (tools/shader_names.gd)
+        run: |
+          if sudo apt-get update -qq \
+              && sudo apt-get install -y -qq --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 \
+              && timeout 300 xvfb-run -a ~/godot/godot --path . --rendering-driver opengl3 --script res://tools/shader_names.gd; then
+            exit 0
+          fi
+          rm -f shader_names.txt
+          echo "::warning title=No list of the 3D shaders::A PC's first start after this update builds every shader four times over"
+          [ "$GITHUB_EVENT_NAME" != pull_request ]
 
       - name: Export the Windows and Linux builds
         run: |

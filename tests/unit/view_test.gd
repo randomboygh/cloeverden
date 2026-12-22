@@ -15,7 +15,9 @@ const Effects := preload("res://src/client/view/effects.gd")
 const Trample := preload("res://src/client/world/trample.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const SkyScript := preload("res://src/client/view/sky.gd")
+const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
+const StartTimes := preload("res://src/client/ui/start_times.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
 const Drifts := preload("res://src/client/world/drifts.gd")
@@ -164,6 +166,10 @@ func run() -> void:
 	_test_shadow_decoy()
 	_test_ever_light()
 	_test_night_mixes_later()
+	_test_warmup_frames()
+	_test_warmup_stages()
+	_test_shader_entries()
+	_test_shaders_anew()
 	_test_dark_sun()
 	_test_drift_warmup()
 	_test_moon_yields()
@@ -1122,6 +1128,131 @@ func _test_night_mixes_later() -> void:
 	g.clock.t = 0.7
 	_check(warm._night_now(false) and warm.pending(), "and once the evening comes; still wanted till built")
 	g.sky.ever_light.free()
+
+
+## What a frame of the warm-up ahead builds goes by the length of the shader code it draws with for the first time
+## (ShaderWarmup._weigh, _frame_end): kinds counted instead, a PC's first start after an update had frames of 14 and 7 s.
+func _test_warmup_frames() -> void:
+	var warm = ShaderWarmup.new(FakeWarmGame.new())
+	var small := _shader_of(100)
+	var large := _shader_of(ShaderWarmup.MOST_CODE)
+	for like: Array in [[large, 1], [large, 1], [large, 32], [small, 1], [small, 1]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = BoxMesh.new()
+		mi.material_override = like[0]
+		mi.layers = like[1]
+		warm.copies.append(mi)
+	warm._weigh()
+	var whole: int = large.shader.code.length() + ShaderWarmup.PROGRAM_CODE
+	var part: int = small.shader.code.length() + ShaderWarmup.PROGRAM_CODE
+	_check(Array(warm.code) == [whole, 0, whole, part, 0] and warm.code_total == 2 * whole + part,
+		"a shader counts once for the lights that reach it: %s" % [warm.code])
+	for mi: Node in warm.copies:
+		mi.free()
+	warm.copies.clear()
+	warm.copies.resize(20)
+	warm.code = PackedInt32Array([whole, 0, 0, part, part, part, part, whole, 0, 0, 0, 0, 0, 0, 0, 0, 0, part, whole, 0])
+	var frames := func(limit: int) -> Array:
+		var ends := []
+		while ends.is_empty() or ends[-1] < warm.copies.size():
+			ends.append(warm._frame_end(ends[-1] if not ends.is_empty() else 0, limit))
+		return ends
+	_check(frames.call(ShaderWarmup.MOST_CODE) == [1, 6, 7, 8, 16, 18, 19, 20],
+		"a large shader alone, small ones together to the limit, at most MOST kinds: %s" % [frames.call(ShaderWarmup.MOST_CODE)])
+	_check(frames.call(0) == [1, 4, 5, 6, 7, 8, 16, 18, 19, 20], "after a slow frame one shader a frame: %s" % [frames.call(0)])
+	warm.copies.clear()
+
+
+func _shader_of(length: int) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = "shader_type spatial; // %s" % "-".repeat(length)
+	return m
+
+
+## A large shader is drawn a program more each frame (ShaderWarmup._stages): the shadow it casts, then each light with a
+## real shadow where the renderer draws them in passes, and the mix as it is last.
+func _test_warmup_stages() -> void:
+	var warm = ShaderWarmup.new(FakeWarmGame.new())
+	warm.fire = OmniLight3D.new()
+	warm.fire.light_cull_mask = PixelView.LAYER_GROUND
+	var ground := MeshInstance3D.new()
+	ground.layers = PixelView.LAYER_GROUND
+	var day := [true, true, 0, false, false]
+	var by_fire := [true, true, PixelView.LAYER_GROUND, false, false]
+	var moonless := [false, true, 0, false, true]
+	_check(warm._stages(day, ground) == [ShaderWarmup.SHADOW, ShaderWarmup.WHOLE], "by day its shadow, then itself")
+	_check(warm._stages(by_fire, ground) == [ShaderWarmup.SHADOW, ShaderWarmup.FIRE, ShaderWarmup.FIRES, ShaderWarmup.WHOLE],
+		"by two fires a frame for each of them more")
+	_check(warm._stages([false, true, PixelView.LAYER_GROUND, false, false], ground)
+		== [ShaderWarmup.SHADOW, ShaderWarmup.FIRE, ShaderWarmup.WHOLE], "the second fire with the sun where it has no shadow")
+	_check(warm._stages(moonless, ground) == [ShaderWarmup.WHOLE], "no light with a shadow: one frame")
+	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_check(warm._stages(day, ground) == [ShaderWarmup.WHOLE], "nor for what casts none")
+	ground.layers = 1
+	_check(warm._stages(by_fire, ground) == [ShaderWarmup.WHOLE], "nor where no fire's shadow falls")
+	ground.layers = PixelView.LAYER_GROUND
+	warm.passes = false
+	_check(warm._stages(by_fire, ground) == [ShaderWarmup.WHOLE], "nor on Mobile, whose lights share one pass")
+	warm.fire.free()
+	ground.free()
+
+
+## A PC's engine finds a file of no programs for each of the game's 3D shaders, so it builds only those it draws with
+## (ShaderEntries); a file it has already is left as it is.
+func _test_shader_entries() -> void:
+	var empty: PackedByteArray = ShaderEntries.entry(3, 4)
+	_check(empty.size() == 28 and empty.slice(0, 4).get_string_from_ascii() == "GLSC" and empty.decode_u32(4) == 3
+		and empty.decode_u32(8) == 4 and Array(empty.slice(12)).max() == 0, "an entry: the engine's header, four empty lists")
+	var list: Dictionary = ShaderEntries.read("3 4\nabc\ndef\n")
+	_check(list == {"version": 3, "variants": 4, "names": PackedStringArray(["abc", "def"])}, "the list read: %s" % [list])
+	_check(ShaderEntries.read("").is_empty() and ShaderEntries.read("abc\ndef\n").is_empty(), "no list, or not one")
+	var dir := "user://test_shader_entries"
+	DirAccess.make_dir_recursive_absolute(dir)
+	var kept := FileAccess.open(dir.path_join("abc.cache"), FileAccess.WRITE)
+	kept.store_string("programs")
+	kept.close()
+	_check(ShaderEntries.lay_in(dir, list) == 1 and ShaderEntries.lay_in(dir, list) == 0, "one laid, none the second time")
+	_check(FileAccess.get_file_as_string(dir.path_join("abc.cache")) == "programs"
+		and FileAccess.get_file_as_bytes(dir.path_join("def.cache")) == empty, "the engine's own file left as it was")
+	for file in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir.path_join(file))
+	DirAccess.remove_absolute(dir)
+
+
+## The first start since the shaders changed (StartTimes.shaders_anew) is told from the next ones, and the loading
+## screen's strip keeps the shares of such a loading apart from the usual one's.
+func _test_shaders_anew() -> void:
+	var before := FileAccess.get_file_as_bytes(StartTimes.PARTS_FILE)
+	DirAccess.remove_absolute(StartTimes.PARTS_FILE)
+	var parts := ["setup", "build", "warm", "settle"]
+	StartTimes._anew = null
+	_check(StartTimes.shaders_anew(), "nothing kept: the shaders are built anew")
+	StartTimes.keep_shaders()
+	_check(not StartTimes.shaders_anew(), "built: not in the next world of this run")
+	StartTimes._anew = null
+	_check(not StartTimes.shaders_anew(), "nor at the next start")
+	var cfg := ConfigFile.new()
+	cfg.load(StartTimes.PARTS_FILE)
+	cfg.set_value("shaders", "key", "an older build's")
+	cfg.save(StartTimes.PARTS_FILE)
+	StartTimes._anew = null
+	_check(StartTimes.shaders_anew(), "but after an update of the shaders")
+	_check(StartTimes.part_shares(parts, true).warm > 0.6 and StartTimes.part_shares(parts).warm < 0.2,
+		"the warm-up takes most of such a loading, little of a usual one")
+	StartTimes.keep_parts({"setup": 100, "build": 200, "warm": 600, "settle": 100}, true)
+	StartTimes.keep_parts({"setup": 100, "build": 700, "warm": 100, "settle": 100})
+	_check(is_equal_approx(StartTimes.part_shares(parts, true).warm, 0.6) and is_equal_approx(StartTimes.part_shares(parts).warm, 0.1),
+		"each kind of loading keeps its own shares")
+	cfg = ConfigFile.new()
+	cfg.load(StartTimes.PARTS_FILE)
+	_check(cfg.get_value("shaders", "key", "") == "an older build's", "and the shaders' mark stays beside them")
+	StartTimes._anew = null
+	DirAccess.remove_absolute(StartTimes.PARTS_FILE)
+	if not before.is_empty():
+		var f := FileAccess.open(StartTimes.PARTS_FILE, FileAccess.WRITE)
+		f.store_buffer(before)
+		f.close()
 
 
 ## The snowdrifts are left out of the warm-up while no snow lies or falls (ShaderWarmup.drifts_held, 2-3 s of a phone

@@ -160,16 +160,30 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   run tells whether it is this light). It is left out of the draw census
   and of «light: fires and torches» in Testing. All this is behind the loading
   screen (`step`, each frame marked «warm-up» in the freeze log: in the browser the first combination builds
-  ~160 programs and the next three ~14, 6 and 3, checked 2026-12-04). Each combination's kinds are shown a few
-  more a frame (1, twice as many after a frame under `QUICK_MS` or one that built no program, at most `MOST` (4) a frame (all at once under software GL, `GlWatch.software()`: CI), back to 1 after a slower one): all at once the
+  ~160 programs and the next three ~14, 6 and 3, checked 2026-12-04). Each combination's kinds are drawn a few
+  a frame, only the frame's own shown, by the length of the shader code they are the first to draw with (`_weigh`,
+  `_frame_end`): a shader takes about as long to build as its code is long. One over `MOST_CODE` characters (the
+  trees' crown, their wood and its outline, each a kind of its own, the ground, the water, the grass, the leaves) is
+  alone in its frame and is drawn a program more each frame (`_stages`: its shadow, then where each light with a
+  shadow has a pass of its own, Compatibility, the first fire's, the second's and the sun's), smaller ones go together up to that much after a frame under `QUICK_MS` or one that built no
+  program and one at a time after a slower one, a kind whose shaders are built already goes beside any, at most `MOST`
+  (8) a frame (all at once under software GL, `GlWatch.software()`: CI). Before, all at once the
   first combination was one frame of 24 s in a phone's browser (2026-12-04) with the loading strip standing, and
-  without the cap 32 kinds in one frame stood 29 s on a PC's first start after an update (cold shader cache, 2026-12-11).
+  counted by kinds, not code, up to four a frame, a PC's first start after an update (cold shader cache) still had
+  frames of 14.4 s (the crown and the wood in one) and 7.2 s: Windows takes a window that stands 5 s for hung
+  (2026-12-17, 2026-12-22).
   The frames over `SLOW_MS` are logged with their kinds and what WebGL built (GlWatch's `totals`), and
   `ShaderWarmup.summary` («Analytics» → «System», after «Loading») and the kept start line tell the warm-up's
   time and programs. Godot's Compatibility renderer builds, at a shader's first draw, its four variants with
   the default specialization (`USE_RADIANCE_MAP`, the sky's), which the game never draws with (no Sky): in the
   browser `tools/web_patch.py` gives those programs a stub (112 of 184, half the warm-up's WebGL time,
-  2026-12-05); a Sky in an environment would need it off (a stub drawn is a SHADER ERROR); behind the menu the
+  2026-12-05); a Sky in an environment would need it off (a stub drawn is a SHADER ERROR). On a PC the engine leaves
+  them out of a shader it finds a file of in `user://shader_cache`, even one that holds no program, so
+  `ShaderEntries.lay` puts such an entry of 28 bytes there for each of the game's shaders before the first drawing
+  (112 of a first start's 152 programs, two thirds of its time, 2026-12-22); the files' names, hashes of the GLSL, come
+  from `res://shader_names.txt`, which `tools/shader_names.gd` writes by drawing every 3D shader once when CI makes the
+  PC builds. The warm-up's line says how it went: «entries laid 32, built into 27, shaders not listed 0»; a shader not
+  listed only costs its four programs as before. Behind the menu the
   world is not drawn, so nothing is left for the
   first frames of the game. In the game (`update`, `main.shaders`) only what the settings asked for (the sun's
   shadow, fire shadows), one kind at a time once per `PACE`, every frame while a menu or the settings are open
@@ -180,7 +194,11 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   before the server's clock came) and built in the game, every frame while a menu or the settings are open, a kind
   every `PACE` while the player stands still `STILL_S` seconds (`CameraRig.idle`) or once the evening comes
   (`_night_now`): a phone browser's start shorter by their 6.5 s, for a few stops of 0.2-1 s at the first evening
-  where no menu was opened (the user's pick «А+Б», 2026-12-16). The snowdrifts' kind (their MultiMesh with `low_mat`:
+  where no menu was opened (the user's pick «А+Б», 2026-12-16). A PC and the APK keep what they built, so there the
+  first start since the shaders or the driver changed (`StartTimes.shaders_anew`, never in the browser) builds every
+  combination ahead, the night's too, and the loading screen says so in place of its tips
+  (`MenuLoading._say_anew`): left to the game they were a dozen stops of up to 5 s in its first minutes
+  (2026-12-22). The snowdrifts' kind (their MultiMesh with `low_mat`:
   in a phone's browser 9 programs for the first combination, 4 more for the rest, 2-3 s of the loading) is left
   out of the loading while no snow lies or falls (`drifts_held`, `_snowy`), when it would be built for an empty
   MultiMesh; once snow comes `update` builds it under each combination already built, the drifts' copy alone

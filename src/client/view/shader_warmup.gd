@@ -127,6 +127,9 @@ var shown := 0
 var code_shown := 0
 var code_limit := 0
 var shown_from := 0
+## Whether the renderer draws each light with a real shadow in a pass of its own (Compatibility; Mobile draws them all
+## in one), set by start.
+var passes := true
 ## The frames the large kind shown is still to be drawn in (_stages), how many they were, and the shadow it casts of
 ## itself.
 var stages: Array = []
@@ -216,6 +219,7 @@ func start(software := false, anew := false) -> void:
 	ahead_total = ahead.size()
 	start_frame = Engine.get_process_frames()
 	drifts_held = not _snowy()
+	passes = RenderingServer.get_current_rendering_method() != "mobile"
 	_build()
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	game.perf.mark("warm-up")
@@ -641,14 +645,14 @@ func _show(m: Array, from: int, to: int) -> void:
 		_stage(m)
 
 
-## The frames a large kind is drawn in under mix `m`, so that each builds one program, two at most: the renderer draws
-## each light with a real shadow in a pass of its own (the first beside the lights without one), with a program of its
-## own, and the shadow it casts with another. In one frame the ground's four under two fires stood a GTX 1650 for 5.4 s
-## (2026-12-16).
+## The frames a large kind is drawn in under mix `m`, so that each builds one program, two at most: the shadow it casts
+## has a program of its own, and so has each light with a real shadow where the renderer draws it in a pass of its own
+## (`passes`; the first beside the lights without one). In one frame the ground's four under two fires stood a GTX 1650
+## for 5.4 s (2026-12-16).
 func _stages(m: Array, copy: GeometryInstance3D) -> Array:
 	var out := []
 	var by_sun: bool = m[0] and not m[4]
-	var by_fire: bool = m[2] != 0 and copy.layers & fire.light_cull_mask != 0
+	var by_fire: bool = passes and m[2] != 0 and copy.layers & fire.light_cull_mask != 0
 	var casts := copy.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON \
 		or copy.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	if casts and (by_sun or copy.layers & m[2] != 0):
@@ -702,11 +706,12 @@ func _time_frame() -> void:
 			if stages_total > 1:
 				what += " frame %d of %d" % [stages_total - stages.size(), stages_total]
 		else:
+			# The ones drawn for the first time; with none of them (a driver busy with an earlier one), all.
+			var new := range(shown_from, shown).filter(func(i: int) -> bool: return code[i] > 0)
 			var names := []
-			for i in range(shown_from, shown):
-				if code[i] > 0:
-					names.append_array(materials_of(copies[i]).map(_shader_name))
-			what += " [%s]" % ", ".join(names)
+			for i: int in (new if not new.is_empty() else range(shown_from, shown)):
+				names.append_array(materials_of(copies[i]).map(_shader_name))
+			what += (" [%s]" if not new.is_empty() else " built before [%s]") % ", ".join(names)
 		slow.append([ms, what, built[0], built[1]])
 		Journal.info("view", "warm-up: %d ms, %s, %d programs in %d ms" % [roundi(ms), what, roundi(built[0]), roundi(built[1])])
 	# A frame that built no program is quick however long it was: under software GL (CI's
