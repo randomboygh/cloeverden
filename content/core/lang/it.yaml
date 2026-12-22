@@ -435,25 +435,18 @@
 "[world_n2]": "mondo"
 
 # src/client/settings.gd
-"[territory_can_be_cleared_only]": "Il territorio si può sgomberare solo nel tuo mondo"
 "[marking_removed_plots]": "Marcatura rimossa: %d lotti"
 "[no_marking]": "Nessuna marcatura"
-"[tools_can_be_given_only]": "Gli attrezzi si possono dare solo nel tuo mondo"
 "[press_run_workflow_then_join]": "Premi «Run workflow», poi entra tra 2–3 minuti"
 "[looking_for_the_test_server]": "Cerco il server di prova…"
 "[player_n2]": "Giocatore"
 "[host]": "Host"
 "[sent_to_the_test_server]": "Inviato al server di prova, la risposta arriva in chat"
 
-# src/client/settings_apply.gd
-"[the_server_takes_no_cheats]": "Il server non accetta trucchi: non è un server di prova e tu non sei l'host"
-
 # src/client/settings_fullscreen.gd
 "[the_browser_didnt_give_the]": "Il browser non ha dato al gioco lo schermo intero: aprilo in Chrome"
 
 # src/client/settings_playtest.gd
-"[ai_debug_only_in_your]": "Debug dell'IA: solo nel proprio mondo o per l'host del server"
-"[cheats_off]": "Trucchi disattivati"
 "[you_havent_died_in_this]": "In questo mondo non sei ancora morto"
 "[getting_the_place_ready]": "Preparo il luogo…"
 
@@ -1477,7 +1470,6 @@
 "[delete_your_own_mods]": "Elimina le tue mod"
 "[a_zip_of_mods_laid]": "Lo zip contiene mod disposte come nella cartella «content» della versione PC, oppure una sola mod con il suo mod.yaml in cima. Finiscono in %s e compaiono in «Nuovo mondo»; un server creato qui le passa ai suoi giocatori."
 "[mod_files_imported_d_left]": "File di mod importati: %d, esclusi: %d"
-"[turn_on_cheats_on_the]": "Su un server questi interruttori e teletrasporti funzionano solo con i trucchi attivi: «Trucchi sul server» nella scheda «Server»"
 "[test_server_github]": "Server di prova (GitHub)"
 "[keep_the_server_an_hour]": "Tieni il server un'ora in più"
 "[stop_the_test_server]": "Ferma il server di prova"
@@ -1502,7 +1494,6 @@
 "[with_the_test_mod]": "Con la mod di prova"
 "[change_the_mod_and_reload]": "Cambia la mod e ricarica"
 "[cheats]": "Trucchi"
-"[cheats_on_the_server]": "Trucchi sul server"
 "[the_list_of_changes_appears]": "L'elenco delle modifiche compare in una versione dal sito."
 "[week_in_brief]": "Settimana in breve"
 "[all_changes]": "Tutte le modifiche"

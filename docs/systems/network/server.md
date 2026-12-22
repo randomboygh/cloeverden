@@ -123,17 +123,20 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   are closed), `help`; С5.3 (can be with `/`): `give <who> <item> [how many]` (the item by id, the end of the
   id or the title, `Character.give`), `tp <who> <x> <y> <z>` (cells) or `tp <who> <to whom>` (`teleport` →
   `teleport` to the client), `ban <who or name>` (the key and name, the player is put out), `unban <name>`,
-  `bans`, `whitelist on|off|add <name>|remove <name>` (switching on puts those on the server into the list);
+  `bans`, `whitelist on|off|add <name>|remove <name>` (switching on puts those on the server into the list),
+  `cheats off|host|listed|all|add <who>|remove <name>` — who may use «Testing» here (`may_cheat`, `Config.cheats`,
+  [testing.md](testing.md)); a player named by a number is the one of that number, never one who took it for a
+  name (`_find`);
   С6: `op <who>`, `deop <name>`, `hosts` — who may give commands in the chat; `security [kind or name]` — the
   security log (`flag`, `security_log`, [../security/ANTI_CHEAT.md](../../security/ANTI_CHEAT.md)); `reload` —
   reread the mods' data from disk (`reload_mods`, hot reload, decision 184: `Mods.rescan(true)` and
   `Session.reread`, to the players the line «The server reread the mods' data»; `mods_reread` reads the list
   of the files again and, when they changed, sends every player's game the event `mods`, decision 189). The rights are one table
   `COMMANDS` with roles (`role_of` by the key: a host by `op`, the owner — who made the server in the game, the
-  terminal): `op`, `deop`, `stop` — to the owner and the terminal
+  terminal): `op`, `deop`, `cheats`, `stop` — to the owner and the terminal
   ([../security/COMMAND_PERMISSIONS.md](../../security/COMMAND_PERMISSIONS.md)). Who may enter — `access`
   (`banned_keys` key → name, `banned_names`, `listed_only`, `listed`, `listed_keys` name → the key with which
-  the listed name came first, `hosts`, `owners` and `authors` key → name; names in lower case), kept in the world's save
+  the listed name came first, `hosts`, `owners`, `authors` and `cheaters` key → name; names in lower case), kept in the world's save
   `access.json` (`ServerStore.read_access`/`write_access`, read at start by `load_access`; moving to another
   world, `ServerMain._swap_world` carries every list over and writes them into the new world's `access.json`); the refusal of
   `hello` — `banned` or `list` (the words on the client: «The server's host has blocked you», «The server lets
@@ -219,7 +222,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   (`Clock.real_time`, `Clock.real_season`; the switches «Real time», «Real season» of «Create a server»); `day_minutes` — `--day-minutes N`: the length of a day in minutes, 40 as
   in the game by default (`Config.day_speed` → `Clock.time_speed` when the world opens; «Create a server» takes
   it from the «Settings» tab, and while a server has never been created — the host's «Length of a day»; the
-  cheats' «Time speed» is a multiplier on it); `season_days` — `--season-days N`: the days of a season, 1..91, 14
+  cheats' «Time speed» is a multiplier on it); `cheats` — `--cheats off|host|listed|all`: who may use «Testing» here
+  ([testing.md](testing.md)), nobody by default, everyone with `--playtest`; `keep(key)` writes one setting a command
+  changed into the file read, without this run's arguments; `season_days` — `--season-days N`: the days of a season, 1..91, 14
   by default (`Clock.season_days`, the host's «Season length» likewise) of the command line (`take_args`; `--config` is read first);
   `world_path()` — the save's folder: a name under `WorldStore.root`, a path or the folder of a seed and
   settings (`WorldStore.world_dir`). The «Create a server» window (С5) writes the same file.

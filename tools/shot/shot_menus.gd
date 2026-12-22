@@ -135,8 +135,7 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 					"password": "", "world": "", "seed_value": main.world_seed, "settings": main.world_options}, root)
 				for i in 3:
 					await process_frame
-				for line: String in shot.get("host_commands", []):
-					main.link.hosted.command(line)
+				_people_of_host(shot)
 			main.menu.fill_page("multi")
 			main.menu.open_host()
 			if shot.has("host_tab"):

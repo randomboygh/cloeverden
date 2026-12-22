@@ -9,7 +9,8 @@ extends "res://src/shared/content/content_ways.gd"
 ## never be had or that nothing gives, a recipe never made, a plant, bush or tree that
 ## never grows, an animal whose food never grows, a tool kind no item is, and the cycles
 ## that block them; `warnings` (they fail nothing): dead ends, stations of one recipe,
-## twins, loops of recipes that give back more than they take, cells that never appear.
+## twins, loops of recipes that give back more than they take, cells that never appear,
+## a station whose skill level comes before any of its recipes' or after one's.
 ## Each thing reached has a depth (`reached`) and an era of progress (`era`, section 9): the
 ## earliest it comes in, not before the era written on an item; an item written into an era
 ## earlier than it can come in is an error, an item deeper than its era expects a warning.
@@ -40,7 +41,7 @@ const FAR := 1 << 30
 ## The checks, each an error (true: the validator fails on it in the full set) or a warning.
 const CHECKS := {"no_source": true, "never_had": true, "no_tool_item": true, "never_made": true, "never_grows": true,
 	"no_food": true, "cycle": true, "early_era": true, "dead_end": false, "station": false, "twins": false, "loop": false,
-	"never_appears": false, "long_chain": false}
+	"never_appears": false, "long_chain": false, "early_station": false, "early_recipe": false}
 ## What the start comes to: key -> depth, the steps of making from the start (what the
 ## world and the start give with bare hands is 0; what a tool gets, the tool's depth; a
 ## recipe's product one more than the deepest of what it takes, station and tools).
@@ -108,14 +109,14 @@ func _tools_had(at: Dictionary) -> Array:
 ## `tools` (see _tools_had) that does its action; -1 when it gives nothing yet.
 func _over(w: Dictionary, tools: Array, at: Dictionary) -> int:
 	var d := 0
-	for key: String in _takes(w):
+	for key: String in takes(w):
 		if not at.has(key):
 			return -1
 		d = maxi(d, at[key])
 	if w.act != "":
 		var best := -1
 		for t: Array in tools:
-			if (best < 0 or t[1] < best) and _can(w.act, t[0], w.from, w.to):
+			if (best < 0 or t[1] < best) and can_do(w.act, t[0], w.from, w.to):
 				best = t[1]
 		if best < 0:
 			return -1
@@ -126,39 +127,6 @@ func _over(w: Dictionary, tools: Array, at: Dictionary) -> int:
 ## The era written on the record of `key` (an item's `era`), as a rank; 0 for none.
 func _written(key: String) -> int:
 	return Eras.rank(records[key].era) if key.begins_with("items/") and records.has(key) else 0
-
-
-## The keys way `w` takes: where it comes from and what it needs besides.
-static func _takes(w: Dictionary) -> Array:
-	return ([w.from] if w.from != "" else []) + w.needs
-
-
-## Whether tool `t` does action `act` to the record of key `from`, by the rules of the
-## hands (Tools, as WorldActions asks them): a cell is dug by what digs it (what comes of it, `to`, may need a stronger
-## tool: its `found_power`), a deposit broken off by what breaks it; its own top is
-## cut only by what cuts low (Tools.mows_low), a plant on it by what mows at all, low grass
-## (a tuft) again only low; a tree is felled, a bush dug out, seeds, twigs and berries
-## gathered by hand.
-func _can(act: String, t: Dictionary, from: String, to := "") -> bool:
-	var r: Dictionary = records.get(from, {})
-	match act:
-		"dig":
-			if from.begins_with("plants/"):
-				return Tools.can_break(t, r)
-			return Tools.can_dig(t, Mat.index(r.id)) and int(t.get("power", 0)) >= int(records.get(to, {}).get("found_power", 0))
-		"mow":
-			if from.begins_with("materials/"):
-				return r.mow != "" and Tools.mows_low(t)
-			return Tools.mows_low(t) if r.get("kind", "") == Plants.KINDS.TUFT else Tools.mows(t)
-		"fell":
-			return Tools.can_chop(t)
-		"gather":
-			return Tools.can_gather(t)
-		"dig_out":
-			return Tools.can_dig_out(t)
-		"fish":
-			return Tools.can_fish(t)
-	return true
 
 
 # --- Checks -------------------------------------------------------------------------------
@@ -195,6 +163,7 @@ func _check() -> void:
 	_eras()
 	_dead_ends()
 	_stations()
+	_levels()
 	_twins()
 	_loops()
 	for r: Dictionary in Content.records("materials"):
@@ -233,15 +202,10 @@ func _why(key: String) -> String:
 	return "; ".join(parts)
 
 
-## The items that would do the action of way `w` as tools (see _can).
+## The items that would do the action of way `w` as tools (see can_do).
 func able(w: Dictionary) -> Array:
 	return Array(Items.IDS).filter(func(id: String) -> bool:
-		return Tools.is_tool_item(id) and _can(w.act, Tools.of(id), w.from, w.to))
-
-
-## Whether bare hands do the action of way `w` (or it has none).
-func by_hand(w: Dictionary) -> bool:
-	return w.act == "" or _can(w.act, Tools.HAND, w.from, w.to)
+		return Tools.is_tool_item(id) and can_do(w.act, Tools.of(id), w.from, w.to))
 
 
 ## What `key` comes of at its depth (at its era, `by_era`): the keys the way giving it takes
@@ -254,7 +218,7 @@ func basis(key: String, by_era := false) -> Array:
 	if not by.has(key):
 		return []
 	var w: Dictionary = by[key]
-	var out := _takes(w)
+	var out := takes(w)
 	if not by_hand(w):
 		var best := ""
 		for id: String in able(w):
@@ -319,7 +283,7 @@ func _eras() -> void:
 ## that comes later.
 func _latest(w: Dictionary) -> String:
 	var last := ""
-	for key: String in _takes(w):
+	for key: String in takes(w):
 		if last == "" or era.get(key, -1) > era.get(last, -1):
 			last = key
 	var tool := ""
@@ -345,7 +309,7 @@ func cycles() -> Array:
 			continue
 		var out := {}
 		for w: Dictionary in sources[key]:
-			for k: String in _takes(w):
+			for k: String in takes(w):
 				if not reached.has(k):
 					out[k] = true
 			if w.act != "":
@@ -463,6 +427,40 @@ func _stations() -> void:
 		if at.size() < 2:
 			_found("station", "items: `%s` is the station of %s" % [id, "no recipe" if at.is_empty() else "one recipe only, %s" % _list(at)],
 				["items/" + id], at)
+
+
+## The skill levels of a station and of what is made at it (decision 247), by the levels written
+## in the recipes alone: a station that can be made before any recipe at it is open (whoever
+## builds a smokehouse should be able to smoke), and a recipe open before its station can be
+## made. Levels of two skills cannot be compared: a station opened by one is no help to
+## recipes of another, while a recipe is early only by its station's own skill.
+func _levels() -> void:
+	for id: String in Items.IDS:
+		var makes := Array(Crafting.RECIPES).filter(func(r: Dictionary) -> bool: return r.makes == id)
+		if not Items.is_station(id) or makes.is_empty():
+			continue
+		var at_it: Array = [id] + Items.get_item(id).serves
+		var at := Array(Crafting.RECIPES).filter(func(r: Dictionary) -> bool: return r.at in at_it)
+		for m: Dictionary in makes:
+			if not at.is_empty() and not at.any(func(r: Dictionary) -> bool: return _open_with(r, m)):
+				_found("early_station", "items: `%s` opens at %s, before anything made at it: %s" % [id, _level(m),
+					", ".join(at.map(func(r: Dictionary) -> String: return "`%s` at %s" % [r.id, _level(r)]))],
+					["items/" + id], at.map(func(r: Dictionary) -> String: return r.id))
+		for r: Dictionary in at:
+			if r.at == id and int(r.level) > 0 and makes.all(func(m: Dictionary) -> bool:
+					return Crafting.skill_role(m) == Crafting.skill_role(r) and int(m.level) > int(r.level)):
+				_found("early_recipe", "recipes: `%s` opens at %s, before its station `%s` at %s" % [r.id, _level(r), id, _level(makes[0])],
+					["recipes/" + r.id], id)
+
+
+## Whether recipe `r` is open to whoever has just reached the level of recipe `m`.
+static func _open_with(r: Dictionary, m: Dictionary) -> bool:
+	return int(r.level) == 0 or Crafting.skill_role(r) == Crafting.skill_role(m) and int(r.level) <= int(m.level)
+
+
+## The level recipe `r` opens at, named for a message: "cook 3", or "no level".
+static func _level(r: Dictionary) -> String:
+	return "%s %d" % [Crafting.skill_role(r), r.level] if int(r.level) > 0 else "no level"
 
 
 ## Items alike in everything they do (ALIKE) and needed by the same records.

@@ -184,9 +184,9 @@
     - ["BHHHD", "FAAAI", "FAAAI", "FAGAI", "CG.GE"]
   things:
     - {item: tools:hatch, at: [2, 4, 4], turn: 0}
-    - {item: tools:ladder, at: [2, 1, 4], turn: 0}
-    - {item: tools:ladder, at: [2, 2, 4], turn: 0}
-    - {item: tools:ladder, at: [2, 3, 4], turn: 0}
+    - {item: tools:ladder, at: [2, 1, 4], turn: 2}
+    - {item: tools:ladder, at: [2, 2, 4], turn: 2}
+    - {item: tools:ladder, at: [2, 3, 4], turn: 2}
     - {item: tools:oil_lamp, at: [2, 3, 1], turn: 0, hang: 1}
   extras:
     - {item: tools:cellar_bin, at: [1, 1, 1], turn: 0}
@@ -1489,15 +1489,15 @@
     - ["AAAAAAAAA", "A.AAAAA.A", "AAAAAAAAA"]
     - ["B BB BB B", "         ", "B BB BB B"]
   things:
-    - {item: tools:ladder, at: [1, 1, 1], turn: 0}
-    - {item: tools:ladder, at: [1, 2, 1], turn: 0}
-    - {item: tools:ladder, at: [1, 3, 1], turn: 0}
-    - {item: tools:ladder, at: [1, 4, 1], turn: 0}
+    - {item: tools:ladder, at: [1, 1, 1], turn: 1}
+    - {item: tools:ladder, at: [1, 2, 1], turn: 1}
+    - {item: tools:ladder, at: [1, 3, 1], turn: 1}
+    - {item: tools:ladder, at: [1, 4, 1], turn: 1}
     - {item: tools:hatch, at: [1, 5, 1], turn: 0}
-    - {item: tools:ladder, at: [7, 1, 1], turn: 0}
-    - {item: tools:ladder, at: [7, 2, 1], turn: 0}
-    - {item: tools:ladder, at: [7, 3, 1], turn: 0}
-    - {item: tools:ladder, at: [7, 4, 1], turn: 0}
+    - {item: tools:ladder, at: [7, 1, 1], turn: 3}
+    - {item: tools:ladder, at: [7, 2, 1], turn: 3}
+    - {item: tools:ladder, at: [7, 3, 1], turn: 3}
+    - {item: tools:ladder, at: [7, 4, 1], turn: 3}
     - {item: tools:hatch, at: [7, 5, 1], turn: 0}
     - {item: tools:door, at: [1, 1, 2], turn: 0}
     - {item: tools:door, at: [7, 1, 2], turn: 0}

@@ -414,8 +414,9 @@ static func _grave(d: Array) -> Dictionary:
 ## `players` no longer mark them. Returns where each lay and who died there, [[position
 ## (world units), Character.grave_of or {}]…]: a cross stands there (Session, Placed.put_grave).
 ## The bodies of beasts left by hunters with such a day (Wildlife._leave_body) rot away then too,
-## and the sea takes back what a storm washed up (wash_up).
-func expire_sacks(now: float, players: Array) -> Array:
+## and the sea takes back what a storm washed up (wash_up). The sacks still lying are put into `lying`,
+## [where, its day] each (Sacks.look_round).
+func expire_sacks(now: float, players: Array, lying := []) -> Array:
 	var out := []
 	# Only the chunks that hold such things (WorldData.timed), not every thing lying (audit SIM-102).
 	for key: Vector2i in world.timed.keys():
@@ -426,6 +427,8 @@ func expire_sacks(now: float, players: Array) -> Array:
 			var d: Array = list[i]
 			if d.size() > 4 and (d[4] is float or d[4] is int) and d[4] > now:
 				left = true
+				if d[0] == Items.SACK:
+					lying.append([d[1], float(d[4])])
 				continue
 			if d[0] == Items.SACK and d.size() > 4 and (d[4] is float or d[4] is int) and d[4] <= now:
 				world.take_drop(key, i)

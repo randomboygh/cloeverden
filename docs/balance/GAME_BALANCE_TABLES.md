@@ -362,20 +362,20 @@ stations' fuel; how it is worked out: `tools/balance_steps.gd`.
 |---|---|---|---|---|---|---|---|---|---|
 | Stone tools | the recipes alone | 0.7 | 0.8 | 0.0 | 0.0 | 1.6 | 1.6 | 13 (0.3) | shovels 0.1 |
 | Copper | the recipes alone | 0.9 | 1.0 | 2.5 | 0.0 | 4.4 | 6.0 | 162 (4.0) | pickaxes 0.1, shovels 0.1 |
-| Copper | with the levels, other work between | 13.9 | 1.1 | 23.8 | 0.0 | 38.8 | 40.3 | 1364 (34) | axes 2.3, pickaxes 0.7, shovels 0.1 |
-| Copper | with the levels, in a row | 20.9 | 1.2 | 59.7 | 0.0 | 81.7 | 83.3 | 3375 (84) | axes 2.3, pickaxes 1.6, shovels 0.1 |
+| Copper | with the levels, other work between | 14.0 | 7.8 | 22.8 | 0.0 | 44.7 | 46.2 | 2084 (52) | axes 2.4, pickaxes 0.7, shovels 0.1 |
+| Copper | with the levels, in a row | 31.0 | 18.8 | 57.6 | 0.0 | 107.4 | 109.0 | 5234 (131) | axes 5.5, pickaxes 1.6, shovels 0.2 |
 | Bronze | the recipes alone | 0.6 | 0.9 | 3.0 | 0.0 | 4.5 | 10.5 | 172 (4.3) | — |
-| Bronze | with the levels, other work between | 3.9 | 0.7 | 30.7 | 0.0 | 35.4 | 75.7 | 2067 (52) | pickaxes 0.4 |
-| Bronze | with the levels, in a row | 14.1 | 0.7 | 80.2 | 0.0 | 95.1 | 178.4 | 5352 (134) | axes 0.8, pickaxes 0.9 |
-| Iron | the recipes alone | 0.5 | 1.0 | 3.0 | 0.0 | 4.4 | 14.9 | 149 (3.7) | — |
-| Iron | with the levels, other work between | 6.8 | 0.7 | 49.0 | 0.0 | 56.5 | 132.2 | 2748 (69) | axes 0.2, pickaxes 0.3 |
-| Iron | with the levels, in a row | 14.9 | 0.7 | 128.6 | 0.0 | 144.3 | 322.6 | 7130 (178) | axes 0.5, pickaxes 0.6 |
-| Steel | the recipes alone | 0.2 | 0.6 | 4.0 | 0.0 | 4.8 | 19.7 | 106 (2.6) | — |
-| Steel | with the levels, other work between | 11.1 | 0.4 | 93.5 | 0.0 | 105.0 | 237.2 | 6220 (156) | axes 0.2, pickaxes 0.4 |
-| Steel | with the levels, in a row | 24.4 | 0.4 | 247.0 | 0.0 | 271.8 | 594.4 | 16454 (411) | axes 0.5, pickaxes 0.9 |
+| Bronze | with the levels, other work between | 6.1 | 0.5 | 30.1 | 0.0 | 36.8 | 83.0 | 2042 (51) | axes 0.3, pickaxes 0.4 |
+| Bronze | with the levels, in a row | 13.4 | 0.5 | 78.9 | 0.0 | 92.8 | 201.7 | 5327 (133) | axes 0.7, pickaxes 0.9 |
+| Iron | the recipes alone | 0.5 | 0.9 | 2.9 | 0.0 | 4.3 | 14.8 | 149 (3.7) | — |
+| Iron | with the levels, other work between | 6.7 | 0.6 | 48.3 | 0.0 | 55.5 | 138.5 | 2712 (68) | axes 0.2, pickaxes 0.3 |
+| Iron | with the levels, in a row | 14.3 | 0.6 | 126.2 | 0.0 | 141.1 | 342.8 | 7022 (176) | axes 0.5, pickaxes 0.6 |
+| Steel | the recipes alone | 0.2 | 0.6 | 4.0 | 0.0 | 4.8 | 19.6 | 106 (2.6) | — |
+| Steel | with the levels, other work between | 10.9 | 0.3 | 92.8 | 0.0 | 104.0 | 242.5 | 6188 (155) | axes 0.2, pickaxes 0.4 |
+| Steel | with the levels, in a row | 23.8 | 0.3 | 246.6 | 0.0 | 270.7 | 613.5 | 16439 (411) | axes 0.4, pickaxes 0.9 |
 | House with windows | the recipes alone | 2.3 | 5.4 | 6.8 | 0.9 | 15.4 | 21.4 | 637 (16) | axes 0.2, pickaxes 0.1, shovels 0.1 |
-| House with windows | with the levels, other work between | 12.6 | 5.2 | 5.1 | 19.8 | 42.7 | 83.1 | 7860 (197) | pickaxes 0.1, shovels 4.5 |
-| House with windows | with the levels, in a row | 12.5 | 5.3 | 5.2 | 19.8 | 42.8 | 126.1 | 7865 (197) | axes 0.1, pickaxes 0.1, shovels 4.2 |
+| House with windows | with the levels, other work between | 12.7 | 2.9 | 5.0 | 19.8 | 40.4 | 86.7 | 7585 (190) | pickaxes 0.1, shovels 4.5 |
+| House with windows | with the levels, in a row | 11.7 | 2.9 | 5.1 | 19.8 | 39.4 | 148.4 | 7585 (190) | pickaxes 0.1, shovels 4.2 |
 
 ### What the levels ask for on the way
 
@@ -384,12 +384,12 @@ The work done only to open a level, before the step can go on; what it gives is 
 | Step | Level | Repeated for it | Times, other work between | Times in a row |
 |---|---|---|---|---|
 | Copper | Chopping 3 | Blows of an axe at a tree | 900 | 900 |
-| Copper | Craftsmanship 2 | Charcoal | 71 | 174 |
+| Copper | Craftsmanship 2 | Planks | 147 | 374 |
 | Copper | Smithing 3 | Copper ingot | 171 | 439 |
 | Bronze | Smithing 5 | Copper ingot | 265 | 703 |
-| Iron | Smithing 6 | Bronze ingot | 87 | 232 |
-| Iron | Smithing 7 | Bloom | 205 | 540 |
-| Steel | Smithing 9 | Bloom | 725 | 1929 |
+| Iron | Smithing 6 | Bronze ingot | 86 | 228 |
+| Iron | Smithing 7 | Bloom | 204 | 534 |
+| Steel | Smithing 9 | Bloom | 723 | 1929 |
 | House with windows | Building 5 | New blocks by the blueprint | 4809 | 4809 |
 
 ## Building: blocks to a level

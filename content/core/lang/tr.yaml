@@ -435,25 +435,18 @@
 "[world_n2]": "dünya"
 
 # src/client/settings.gd
-"[territory_can_be_cleared_only]": "Bölge yalnızca kendi dünyanda temizlenebilir"
 "[marking_removed_plots]": "İşaretler kaldırıldı: %d parsel"
 "[no_marking]": "İşaret yok"
-"[tools_can_be_given_only]": "Aletler yalnızca kendi dünyanda verilebilir"
 "[press_run_workflow_then_join]": "“Run workflow” düğmesine bas, sonra 2–3 dakika içinde katıl"
 "[looking_for_the_test_server]": "Test sunucusu aranıyor…"
 "[player_n2]": "Oyuncu"
 "[host]": "Ev sahibi"
 "[sent_to_the_test_server]": "Test sunucusuna gönderildi, yanıt sohbette gelecek"
 
-# src/client/settings_apply.gd
-"[the_server_takes_no_cheats]": "Sunucu hile kabul etmiyor: bu bir test sunucusu değil ve sen ev sahibi değilsin"
-
 # src/client/settings_fullscreen.gd
 "[the_browser_didnt_give_the]": "Tarayıcı oyuna tam ekran vermedi: oyunu Chrome'da aç"
 
 # src/client/settings_playtest.gd
-"[ai_debug_only_in_your]": "Yapay zekâ hata ayıklama — yalnızca kendi dünyanızda ya da sunucu sahibine"
-"[cheats_off]": "Hileler kapalı"
 "[you_havent_died_in_this]": "Bu dünyada henüz ölmedin"
 "[getting_the_place_ready]": "Yer hazırlanıyor…"
 
@@ -1477,7 +1470,6 @@
 "[delete_your_own_mods]": "Kendi modlarını sil"
 "[a_zip_of_mods_laid]": "Zip, PC sürümünün «content» klasöründeki gibi düzenlenmiş modlar ya da en üstte mod.yaml dosyası olan tek bir mod içerir. Modlar %s içine gider ve «Yeni dünya» ekranında görünür; burada oluşturulan bir sunucu onları oyuncularına verir."
 "[mod_files_imported_d_left]": "İçe aktarılan mod dosyaları: %d, atlanan: %d"
-"[turn_on_cheats_on_the]": "Bir sunucuda bu anahtarlar ve ışınlanmalar yalnızca hileler açıkken çalışır: “Sunucu” sekmesinde “Sunucuda hileler”"
 "[test_server_github]": "Test sunucusu (GitHub)"
 "[keep_the_server_an_hour]": "Sunucuyu bir saat daha tut"
 "[stop_the_test_server]": "Test sunucusunu durdur"
@@ -1502,7 +1494,6 @@
 "[with_the_test_mod]": "Test moduyla"
 "[change_the_mod_and_reload]": "Modu değiştir ve yeniden yükle"
 "[cheats]": "Hileler"
-"[cheats_on_the_server]": "Sunucuda hileler"
 "[the_list_of_changes_appears]": "Değişiklik listesi siteden alınan sürümde görünür."
 "[week_in_brief]": "Haftanın özeti"
 "[all_changes]": "Tüm değişiklikler"

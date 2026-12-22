@@ -404,6 +404,9 @@ func _test_steps() -> void:
 		p.reach([axe.makes])
 		cost.append(p.seconds())
 		_check(not p.levels or Crafting.level_reached(axe, p.skills), "the road to a copper axe reaches the level it opens at")
+		# The kiln opens at a level of the craft (decision 247): what is fired in it cannot teach that level.
+		_check(not p.lessons.any(func(l: Array) -> bool: return l[0] == "craft" and Crafting.get_recipe(l[2]).get("at", "") == "tools:kiln"),
+			"the craft for a kiln is not learned at the kiln: %s" % [p.lessons])
 	_check(cost[0] < cost[1] and cost[1] < cost[2], "the levels cost work, more of it in a row: %s s" % [cost])
 
 

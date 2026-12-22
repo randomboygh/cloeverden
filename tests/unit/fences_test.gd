@@ -12,6 +12,9 @@ func run() -> void:
 	_test_gate_in_fence()
 	_test_hatch()
 	_test_ladder()
+	_test_ladder_under_hatch()
+	_test_ladder_behind_door()
+	_test_ladder_in_shaft()
 
 
 func _test_fence_joins() -> void:
@@ -150,6 +153,11 @@ func _test_hatch() -> void:
 		at = body.step(at, 1.0 / 60.0, false)
 		up = up or is_equal_approx(at.y / WorldData.CELL, 4.0) and at.z / WorldData.CELL < 11.0
 	_check(up, "a ladder under it climbs through the hole onto the floor: %s" % [at / WorldData.CELL])
+	at = _push(body, Vector3(11.7, 4.0, 9.5), Vector2(0.0, 1.0), 0.6)
+	_check(at.y < 3.0, "open, the stick away from the ladder takes a body from the floor down it: %s" % [at])
+	_check(placed.swing(who, hatch) and not hatch.open, "shut again")
+	at = _push(body, Vector3(11.7, 4.0, 9.5), Vector2(0.0, 1.0), 0.6)
+	_check(at.y == 4.0 and at.z > 12.0, "it is walked over: %s" % [at])
 	who.inventory.add("tools:hatch_2x2", 1)
 	_check(placed.put_at(who, "tools:hatch_2x2", Vector3i(9, 3, 9), 40) and placed.cells_of(placed.things[-1]).size() == 4,
 		"a wide hatch takes two by two cells of the floor")
@@ -186,6 +194,18 @@ func _test_ladder() -> void:
 		at = body.step(at, 1.0 / 60.0, false)
 		over = over or at.y / WorldData.CELL > 4.99 and at.z / WorldData.CELL < 9.5 and body.on_ground
 	_check(over, "the stick toward it climbs it and steps off onto the top of the wall: %s" % [at / WorldData.CELL])
+	var high := [0.0]
+	_push(body, Vector3(10.5, 1.0, 12.5), Vector2(0.0, -1.0), 1.5, func(p: Vector3) -> bool:
+		high[0] = maxf(high[0], p.y)
+		return false)
+	_check(is_equal_approx(high[0], 5.0), "off the top it goes level, with no hop: up to %.2f" % high[0])
+	# The stick aslant: up to about 50 degrees off the ladder it climbs, further round it goes off it sideways.
+	var climbed := {}
+	for deg: int in [-65, -45, -20, 20, 45, 65]:
+		var stick := Vector2(0.0, -1.0).rotated(deg_to_rad(deg))
+		climbed[deg] = _push(body, Vector3(10.5, 1.0, 11.0) - Vector3(stick.x, 0.0, stick.y) * 1.5, stick, 2.5,
+			func(p: Vector3) -> bool: return p.y > 4.99).y > 4.99
+	_check(climbed == {-65: false, -45: true, -20: true, 20: true, 45: true, 65: false}, "a stick aslant climbs too: %s" % [climbed])
 	# Down: back into the ladder from the top, the stick away from it.
 	at = Vector3(10.5, 3.0, 10.5) * WorldData.CELL
 	body.move_input = Vector2.ZERO
@@ -210,6 +230,90 @@ func _test_ladder() -> void:
 	who.position = Vector3(10.5, 1.0, 12.5) * WorldData.CELL
 	_check(not placed.put_at(_with(who, "tools:stool"), "tools:stool", Vector3i(10, 1, 10), 40) or placed.things[-1].cell != Vector3i(10, 1, 10),
 		"nothing is set down in a ladder's cell")
+
+
+## A ladder under a one-cell hatch by the stick alone (Body._climb), whichever way it is turned, with a floor or a wall
+## behind it upstairs: up through the hole however far off its middle and aslant it is walked to, off it onto the floor
+## above, down again from there.
+func _test_ladder_under_hatch() -> void:
+	var stuck := []
+	var barred := []
+	for turn in 4:
+		for walled: bool in [false, true]:
+			var w := _flat(24)
+			for z in range(4, 19):
+				for x in range(4, 19):
+					if x != 11 or z != 11:
+						w.set_cell(x, 3, z, Mat.STONE)
+			var side: Vector3i = Placed.SIDES[turn]
+			if walled:
+				for y in [1, 2, 4, 5]:
+					w.set_cell(11 + side.x, y, 11 + side.z, Mat.STONE)
+			var placed := _placed(w)
+			for y in [1, 2]:
+				placed.put("tools:ladder", Vector3i(11, y, 11), {"turn": turn})
+			placed.put("tools:hatch", Vector3i(11, 3, 11), {"open": true})
+			barred.append_array(_ladders_barred(w))
+			var back := Vector2(side.x, side.z)
+			for slant: int in [-45, -20, 0, 20, 45]:
+				for aside: float in [-0.4, 0.0, 0.3]:
+					# To the point `aside` of the middle of the near edge of its cell.
+					var stick := back.rotated(deg_to_rad(slant))
+					var from := Vector2(11.5, 11.5) - back * 0.5 + back.orthogonal() * aside - stick * 1.5
+					var body := Body.new()
+					body.world = w
+					body.on_ground = true
+					var at := _push(body, Vector3(from.x, 1.0, from.y), stick, 2.0, func(p: Vector3) -> bool: return p.y > 3.5)
+					if at.y <= 3.5:
+						stuck.append("turn %d, %.1f aside, %d degrees: %s" % [turn, aside, slant, at])
+	_check(stuck.is_empty(), "walked to off its middle and aslant, it is climbed through the hatch: %s" % [stuck])
+	_check(barred.is_empty(), "up it, off onto the floor above and down again by the stick alone: %s" % [barred])
+
+
+## A ladder right behind a door: the body is caught by it half under the lintel and is drawn in from under it.
+func _test_ladder_behind_door() -> void:
+	var w := _flat(24)
+	for y in range(1, 5):
+		for x in range(8, 15):
+			w.set_cell(x, y, 10, Mat.STONE)
+			if x != 11 or y > 2:
+				w.set_cell(x, y, 12, Mat.STONE)
+		w.ladders[Vector3i(11, y, 11)] = 0
+	var barred := _ladders_barred(w)
+	_check(barred.is_empty(), "from the doorway up it, past the lintel, and down again: %s" % [barred])
+
+
+## A ladder in a shaft one cell wide, its top level with the floor round it: walked over toward the ladder and sideways as
+## the floor is, down it with the stick away from it, and up out of it onto each side.
+func _test_ladder_in_shaft() -> void:
+	var w := _flat(24)
+	for z in range(4, 19):
+		for x in range(4, 19):
+			for y in range(1, 4):
+				if x != 11 or z != 11:
+					w.set_cell(x, y, z, Mat.STONE)
+	for y in range(1, 4):
+		w.ladders[Vector3i(11, y, 11)] = 0
+	var wrong := []
+	for way: Vector2 in [Vector2(0, -1), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1)]:
+		var body := Body.new()
+		body.world = w
+		body.on_ground = true
+		var levels := [4.0, 4.0]
+		var from := Vector2(11.7, 11.7) - way * 2.0
+		var at := _push(body, Vector3(from.x, 4.0, from.y), way, 0.8, func(p: Vector3) -> bool:
+			levels[0] = minf(levels[0], p.y)
+			levels[1] = maxf(levels[1], p.y)
+			return false)
+		if way == Vector2(0, 1):
+			if at.y > 3.0:
+				wrong.append("the stick away from it does not go down: %s" % [at])
+			at = _push(body, Vector3(11.5, 1.0, 11.5), -way, 1.2)
+			if at.y != 4.0 or at.z > 10.5:
+				wrong.append("up out of it it stops at %s" % [at])
+		elif levels != [4.0, 4.0] or (Vector2(at.x, at.z) - from).dot(way) < 6.3:
+			wrong.append("walked over toward %s it goes from level %.2f to %.2f, to %s" % [way, levels[0], levels[1], at])
+	_check(wrong.is_empty(), "a ladder in a shaft level with the floor is walked over, down it and out of it: %s" % [wrong])
 
 
 ## True when a body standing at `from` (cells) walking north for two seconds, jumping all

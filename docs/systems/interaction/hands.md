@@ -227,7 +227,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   currents, answer 5А: `_feel_flow` in `step_boats` gives a body in water or on a vessel the river's current
   there (the water looked up where the player is, `Body.depth_at`: the host's own body is never stepped on the server; `Character.flow`, `Body.flow`, `currents` — the session's `Currents`; to the client by the event
   `flow`); `step_drift` once per `DRIFT_EVERY`, within `DRIFT_CHUNKS` chunks of the players, sinks what lies over
-  open water to the bottom (left on the ice before the thaw, a sack too) and carries piles on a river's bed
+  open water to the bottom (left on the ice before the thaw; a death's sack goes ashore, `sacks.gd`) and carries piles on a river's bed
   while the water ahead is of the same level, ice holds; cargo, backlog 2к item 3: a vessel of `cargo` slots (raft 2,
   boat 6) holds an `Inventory` in its record (`Vessels._hold`, saved with it in `to_list` when laden, told to every
   client as `vessel_cargo` by `Vessels.loaded`, spoiling as in the open by `Vessels.spoil`, a step of the session);

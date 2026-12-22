@@ -39,12 +39,13 @@ shown to the team `marks_share` → `team_marks`: version 9; a piece of the expl
 → the event `map_piece` to that teammate: version 10; trading `trade_ask`, `trade_answer`, `trade_put`,
 `trade_ready`, `trade_cancel` → `trade`: version 11; a weapon drawn `draw` [bool] (SPARING) and shot `shoot`
 [point aimed at] (PACED), the time between them the draw the server counts: version 12, [territory/teams-land.md](../territory/teams-land.md); duels
-`duel_ask`, `duel_answer`, `duel_yield` → `duel`, `duel_over`: version 14, [territory/respawn-pvp.md](../territory/respawn-pvp.md)), a line to the team (`team_chat`) — to all its members in the
+`duel_ask`, `duel_answer`, `duel_yield` → `duel`, `duel_over`: version 14, [territory/respawn-pvp.md](../territory/respawn-pvp.md); whether the
+player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)), a line to the team (`team_chat`) — to all its members in the
 world; in `heard` the fourth field is «said to the team», in `person` the fourth is «in my team». Land (Т2, Т3):
 the requests `land_paint`, `land_rights`, `land_color`, the events `claims`, `squares`, `land`. PvP (Т5): the
 request `fight_brave`, the event `fight`. AI debugging (decision 184): the request `ai_debug` [on] — only with
-`Requests.may_debug` (single player — `LocalHost.join`; on a server the host, `Server` sets it before every
-message by `is_host`, a host who is removed loses even a switched-on debug), the event `minds`
+`Requests.may_debug` (single player — `LocalHost.join`; on a server one who may cheat there, `Server` sets it before
+every message by `may_cheat`: taken away, even a switched-on debug goes), the event `minds`
 (`Wildlife.mind`) once per 0.25 s. An author's own mod (stage 2 item 3, step 7): the request `mod_put` [mod,
 piece, pieces, bytes] — only with `Requests.may_author` (the owner or an author named by `author`, `Server.may_author`, set
 like `may_debug`; others are answered `{error: [editor_server_authors_only]}`), the editor's zip in

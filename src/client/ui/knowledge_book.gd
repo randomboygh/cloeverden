@@ -13,7 +13,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## `tips` a row each on the topic's card). The tabs are pictures, the one shown with its name. A tab is a list grouped by kind
 ## (Items.CATEGORIES; beasts, flyers, swimmers; trees, bushes, herbs; section strips) with a
 ## search field inside its top, shown by pulling the list down (PullSearch); the «Вещи» list has a
-## column of kinds beside it (IconTabs, as the bag's: «Все», then a kind's rows alone); a tap on a row shows its card: a thing with its facts (FactChips),
+## column of kinds beside it (IconTabs, as the bag's: «Все», then a kind's rows alone) and, over all its kinds, up to
+## three nearest steps (NearestSteps, decision 237); a tap on a row shows its card: a thing with its facts (FactChips),
 ## what its tool does, where it is found, how it is made (each recipe as the craft tab tells
 ## it: materials, station, tools, time), and the things made at it or of it, each a row that
 ## opens its own card; the card's head is its picture in a square of 2×2 bag slots. Upright,
@@ -35,6 +36,7 @@ const TabRow := preload("res://src/client/ui/tab_row.gd")
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Knowledge := preload("res://src/shared/game/knowledge.gd")
+const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Creatures := preload("res://src/client/game/creatures.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
@@ -181,6 +183,9 @@ var _almost: Dictionary = {}
 ## The recipes the things had open but a skill's level not yet (Knowledge.locked):
 ## recipe id -> [skill role, level].
 var _locked: Dictionary = {}
+## The nearest steps (NearestSteps.of) told at the top of the «Вещи» list, and their block there.
+var _steps: Array = []
+var _steps_box: Control
 var marks: BookMarks
 ## The rows of the list shown, by id, to put out their dots.
 var row_of := {}
@@ -242,6 +247,7 @@ func _ready() -> void:
 		_known[r.id] = true
 	_almost = _knows.almost()
 	_locked = _knows.locked()
+	_steps = NearestSteps.of(_knows)
 	_gather_recipes()
 	# A system window (Hud.SYSTEM_MENU): the world behind is blurred and darkened as behind
 	# the pause menu and the settings, so it puts no shade of its own, which would darken
@@ -293,7 +299,7 @@ func _ready() -> void:
 	if not start_card.is_empty():
 		start_card = card_of(start_card[0], start_card[1])
 		tab = tab_of(start_card[0], start_card[1])
-	show_tab(tab)
+	show_tab(tab, not start_card.is_empty())
 	if not start_card.is_empty():
 		# «Назад» from the card asked for: its tab's list (upright; wide, the book closes).
 		if _portrait:
@@ -353,6 +359,8 @@ func layout(screen: Vector2) -> void:
 	# As many kinds as the list's height holds (every one upright on a phone).
 	_kinds.fit_height(_tall, Items.CATEGORIES.size() + 1)
 	_light_tabs()
+	if not _portrait and card.is_empty():
+		_show_first()
 	_show_sides()
 
 
@@ -370,12 +378,12 @@ func back() -> void:
 	tab = was[0]
 	shown_kind = was[4]
 	_light_tabs()
-	_paint_news()
 	_fill_list()
 	if card != was[1]:
 		card = was[1]
 		_fill_card()
 	_show_sides()
+	_paint_news(not _list_side.visible)
 	fit()
 	# Where each was scrolled, once laid out again (the kit's ScrollKeep).
 	ScrollKeep.put(_list, was[2])
@@ -427,10 +435,11 @@ func close() -> void:
 		queue_free()
 
 
-## What the lists show comes of: what the player knows (every mark's key, the recipes closed), the language, the
-## pictures (ItemIcons.made: the mods read anew) and the world.
+## What the lists show comes of: what the player knows (every mark's key, the recipes closed, the skills' levels), the
+## language, the pictures (ItemIcons.made: the mods read anew) and the world.
 func _built_of() -> Array:
-	return [all_keys(game), _knows.locked(), Lang.code, ItemIcons.made, BookMarks.section_of(game)]
+	return [all_keys(game), _knows.locked(), Skills.ALL.map(func(sk: Dictionary) -> int: return _knows.skills.best_level(sk.id)),
+		Lang.code, ItemIcons.made, BookMarks.section_of(game)]
 
 
 ## A kept book opened again (optimization row 18, UIAUDIO-5A: made anew it took ~75 ms on a PC, ~1 s in the phone's
@@ -451,7 +460,7 @@ func reopen(start: Array) -> bool:
 	if not start_card.is_empty():
 		start_card = card_of(start_card[0], start_card[1])
 		tab = tab_of(start_card[0], start_card[1])
-	show_tab(tab)
+	show_tab(tab, not start_card.is_empty())
 	if not start_card.is_empty():
 		if _portrait:
 			_remember()
@@ -480,25 +489,31 @@ func _light_tabs() -> void:
 		TabRow.dark_icon(b, on)
 
 
-## The novelty marks (NewsMarks) of the tabs: a tab new in this build is lit; the one shown is then
-## seen, its light staying while it shows.
-func _paint_news() -> void:
+## The novelty marks (NewsMarks): a tab new in this build is lit, one with something new on it carries a dot, and on the
+## one shown that is lit (the nearest steps' strip). The tab shown is then seen, its lights staying while it
+## shows, but not while a card hides its list (`hidden`).
+func _paint_news(hidden := false) -> void:
 	for i in TABS.size():
-		NewsMarks.paint(_tabs.get_child(i), "book/" + TABS[i])
+		var id: String = "book/" + TABS[i]
+		NewsMarks.paint(_tabs.get_child(i), id, "frame" if TABS[i] == tab or NewsMarks.marks.has(id) else "dot")
+	if hidden:
+		return
+	if _steps_shown():
+		NewsMarks.paint(_steps_box.get_child(0), "book/items/steps", "fill")
 	NewsMarks.see("book/" + tab)
 
 
-## Shows tab `k` (TABS), lit, its list from the top.
-func show_tab(k: String) -> void:
+## Shows tab `k` (TABS), lit, its list from the top; `under_card`: a card is opened over it at once.
+func show_tab(k: String, under_card := false) -> void:
 	tab = k
 	_light_tabs()
-	_paint_news()
 	card = []
 	_fill_list()
 	_list.scroll_vertical = 0
 	if not _portrait:
 		_show_first()
 	_show_sides()
+	_paint_news(under_card and _portrait)
 	if is_inside_tree() and panel != null:
 		fit.call_deferred()
 
@@ -507,7 +522,9 @@ func show_tab(k: String) -> void:
 func _show_first() -> void:
 	var laid: Array = _laid_of.get(tab, [])
 	_fill_card()
-	if not laid.is_empty():
+	if _steps_shown():
+		open_card("item", _steps[0].item)
+	elif not laid.is_empty():
 		open_card(CARD_OF[tab], laid[0][1])
 
 
@@ -853,6 +870,9 @@ func _build_list(k: String) -> void:
 	Kit.text_room(none)
 	_place(none, 0.0, ROW_H)
 	column.add_child(none)
+	if k == "items" and not _steps.is_empty():
+		_steps_box = _build_steps()
+		column.add_child(_steps_box)
 	_holder.add_child(column)
 	_columns[k] = column
 	_rows_of[k] = {}
@@ -897,6 +917,12 @@ func _filter() -> void:
 	var y := 0.0
 	# The kind chosen on the «Вещи» tab; the search looks through every kind.
 	var only := shown_kind if tab == "items" and find == "" else ""
+	if _steps_box != null:
+		_steps_box.visible = _steps_shown()
+		if _steps_box.visible:
+			var tall := _steps_box.get_combined_minimum_size().y
+			_place(_steps_box, y, tall)
+			y += tall + GAP
 	for strip: Array in _strips_of[tab]:
 		var on: Array = []
 		if only != "" and strip[2] != only:
@@ -930,6 +956,56 @@ func _filter() -> void:
 		_rows_of[tab][id].visible = false
 	_near_of[tab] = {}
 	_show_rows()
+
+
+## Whether the nearest steps stand over the list now: on the «Вещи» tab, every kind shown, nothing searched for.
+func _steps_shown() -> bool:
+	return tab == "items" and shown_kind == "" and _search.words() == "" and not _steps.is_empty()
+
+
+## The block of the nearest steps (NearestSteps, decision 237): its strip and a row for each.
+func _build_steps() -> Control:
+	var out := Kit.column(GAP)
+	out.add_child(Kit.section("walk_to", "[nearest_steps]", "[nearest_steps]"))
+	for s: Dictionary in _steps:
+		out.add_child(_step_row(s))
+	return out
+
+
+## The row of step `s`: as the thing's row in the list (its picture dark while no recipe known makes it), with what
+## is left under the name; a tap opens the thing's card.
+func _step_row(s: Dictionary) -> Button:
+	var dim := _dim(s.item)
+	var b := _row(s.item, "", go_card.bind("item", s.item), dim)
+	b.tooltip_text = ""
+	var frame := UiStyle.theme().get_stylebox("normal", "Button")
+	var lines := Kit.column(4)
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	lines.offset_left = frame.content_margin_left + ICON + UiStyle.theme().get_constant("h_separation", "Button")
+	lines.offset_right = -frame.content_margin_right
+	lines.offset_top = frame.content_margin_top
+	lines.offset_bottom = -frame.content_margin_bottom
+	b.add_child(lines)
+	for l: Array in [[Items.title(s.item), UiStyle.MUTED if dim else UiStyle.INK], _step_left(s)]:
+		var label := UiStyle.label(l[0], l[1])
+		label.clip_text = true
+		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lines.add_child(label)
+	return b
+
+
+## What is left of step `s`, a line and its colour: only the making, the level still to reach, or the one thing
+## missing, named when a recipe known makes it (else the book does not tell what it is).
+func _step_left(s: Dictionary) -> Array:
+	if not s.skill.is_empty():
+		return [Lang.line("[step_skill]", [Skills.of_role(s.skill[0]).title, str(_knows.skills.best_level_of(s.skill[0])),
+			str(s.skill[1])]), UiStyle.ACCENT]
+	if s.missing == "":
+		return ["[step_ready]", UiStyle.GOOD]
+	return [Lang.line("[step_first]", [Crafting.need_title(s.missing)]) if s.named else "[step_missing]", UiStyle.MUTED]
 
 
 ## Shows the rows of the tab shown within a screen of the view (made the first time), hides the

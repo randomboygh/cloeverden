@@ -28,8 +28,8 @@ an entry is `[ms from the start, level, category, text, detail]`.
   entries (never `detail`), the last `RUNS` (3) of each role (`client`, `server` for a server of its own), the
   oldest removed at `begin`. Written every `FLUSH_MS` (10 s; 60 s in the browser, where each write stores the
   whole file in IndexedDB again) by a task of the engine's `WorkerThreadPool` where the build has threads
-  (`Journal.can_thread`: a PC, the Android app, a server; a PC's virus scanner held a frame ~75 ms at the file's
-  closing, 2026-12-14), at once when the app goes to the background (`flush(true)`) and on closing (`end`, which
+  (`Journal.can_thread`, by `TableLock.threads`: a PC, the Android app, a server; a PC's virus scanner held a frame
+  ~75 ms at the file's closing, 2026-12-14), at once when the app goes to the background (`flush(true)`) and on closing (`end`, which
   writes `# ended at …`: a file without it ended by a crash, a killed app or a closed page); only the main thread
   writes, one write at a time, the task before waited for. «Аналитика → Система» tells how many writes and the
   slowest (`Journal.writes`, `slowest_write_us`). Past `FILE_MOST`
