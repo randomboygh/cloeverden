@@ -22,7 +22,7 @@ to the end, and a breakage does not hide behind the next merge (before, the run 
 
 ## Jobs
 
-All jobs go in parallel, each on its own machine (except `smoke`, which waits for the web build, and
+All jobs go in parallel, each on its own machine (except `smoke` and `phone`, which wait for the web build, and
 publishing, which waits for everything). The fast ones fail first.
 
 | Job | What it does | Time | Blocks |
@@ -31,8 +31,9 @@ publishing, which waits for everything). The fast ones fail first.
 | `checks` | `parse` (every script compiles, `tools/parse_check.gd`), `validate` (the mods' data and each bundle separately), `report` (freshness of `docs/generated/content-*.md`), `balance` (freshness of `docs/balance/GAME_BALANCE_TABLES.md`, `tools/balance_report.gd --check`) | ~1 min | yes |
 | `tests` | `run_tests` (unit tests) and `server_test` side by side, then `save_test` by itself (it plays frame by frame and failed under load); `run_tests` is killed at 600 s (4–6 min on the slower runner) | ~4–7 min | yes |
 | `progress (hunting)`, `progress (metal)`, `progress (other)` | three parts of `progress_test` on three machines: recipes that need something got from an animal (a carcass, a fish), those that need ore, and the rest; chosen by measured time (below) | ~2.5, ~2, ~4 min | yes |
-| `frames` | `frame_test` alone on a machine (it measures frames) | ~1.5 min | yes |
-| `perf` | only on a PR: `tools/perf_compare.py` runs `tools/perf_probe.gd` by turns in the PR's tree and in main's (the PR's base, checked out beside it), three times each, and sets the least of each number against main's on the same runner: the mods' data loaded, a chunk made by stage, its meshes and plants, the start to the world ready, a frame among the benchmark's novelties by day and at night and in the forest (mean, 95th percentile). A table in the run's summary; over 10 % slower is a warning, over 25 % (and over a floor of ms) fails it. Not a required check: a red `perf` is looked into by the feature's thread before the merge (the user's picks 2026-12-17; CLAUDE.md «Performance of a feature») | ~6 min | no |
+| `frames` | `frame_test` alone on a machine (it measures frames), then once more without worker threads (`frame_browser`: `-- --no-threads`, `TableLock.threads`), as in the browser, whose build has none: the land, the meshes, the saves and the log are then all made in the frames | ~3 min | yes |
+| `perf` | only on a PR: `tools/perf_compare.py` runs `tools/perf_probe.gd` by turns in the PR's tree and in main's (the PR's base, checked out beside it), three times each, and sets the least of each number against main's on the same runner: the mods' data loaded, a chunk made by stage, its meshes and plants, the start to the world ready, a frame among the benchmark's novelties by day and at night and in the forest (the middle one, 95th percentile), a frame of a walk through new land without worker threads (the average, 95th percentile). A table in the run's summary; over 10 % slower is a warning, over 25 % (and over a floor of ms) fails it. Not a required check: a red `perf` is looked into by the feature's thread before the merge (the user's picks 2026-12-17; CLAUDE.md «Performance of a feature») | ~7 min | no |
+| `phone` | only on a PR, after `export`: the PR's web build and main's newest one (the artifact of the commit the PR is set on, else the newest) side by side in headless Chrome as a weak phone: its processor slowed down fourfold, a phone's window, an Android browser's name (`tools/perf_browser.mjs`, `tools/perf_compare.py --browser`). Told against main's: the seconds to the menu and to the world, the programs of the warm-up and their time in WebGL calls, the game's code a frame standing (the middle one) and over two minutes of walking (the average), the draw calls and vertices asked for. Nothing is drawn (Chrome there draws on the processor), so no frames a second: what the GPU takes, only a phone tells. Over 10 % more is a warning, over 25 % (and over a floor) fails it. One build against itself in CI: within 6 % on every number it is judged by. Not a required check, as `perf` (the user's pick 2026-12-22, decision 241) | 4.5–6 min | no |
 | `export` | the version and «What's new» (`build_info.py`), web export, the patches `web_patch.py` and `web_cache.py`; the artifact `cloeverden-web` | ~1 min | yes (for the deploy) |
 | `pc` | the Windows and Linux export; the artifacts `cloeverden-windows`, `cloeverden-linux` | ~1 min | yes (for publishing) |
 | `android` | the Android APK (arm64), signed by the key from the secrets ([../systems/android.md](../systems/android.md)); the artifact `cloeverden-android` | ~2 min | yes (for publishing) |
@@ -45,7 +46,7 @@ only on green CI. So that GitHub itself does not let a red PR be merged, in the 
 (Settings → Rules → Rulesets → «main protection», https://github.com/randomboygh/cloeverden/settings/rules/27271944 →
 Require status checks to pass; there is no classic branch rule) mark the jobs `lint`, `checks`, `tests`,
 `progress (hunting)`, `progress (metal)`, `progress (other)`, `frames`, `export`, `pc`, `android`. `smoke (…)` is not put there: on a PR with
-no client changes it is skipped.
+no client changes it is skipped; nor are `perf` and `phone`, which measure (`phone` till it has proved itself).
 
 ## Releases
 
@@ -97,8 +98,8 @@ Every build of `main` that passed every job is a release on GitHub (Releases), m
 ## Security
 
 - The token's default rights are read only (`contents: read`); `changes`, `export`, `pc` also read the PR
-  (`pull-requests: read`), `release` writes a release and its tag (`contents: write`), `deploy` — Pages (`pages: write`,
-  `id-token: write`). A PR's code gets no write rights.
+  (`pull-requests: read`), `phone` takes main's web build out of its run (`actions: read`), `release` writes a release
+  and its tag (`contents: write`), `deploy` — Pages (`pages: write`, `id-token: write`). A PR's code gets no write rights.
 - The secrets: the built-in `GITHUB_TOKEN` and the Android signing key `ANDROID_KEYSTORE`,
   `ANDROID_KEYSTORE_PASSWORD` (only the `android` job reads them, and only in a build of `main`: a PR's APK is
   signed by a key made for its run; the keystore file is deleted after the export); none is printed. A PR runs
@@ -116,7 +117,7 @@ Every build of `main` that passed every job is a release on GitHub (Releases), m
   from `.github/actions/godot/SHA512-SUMS`; for a new Godot version two lines from the `SHA512-SUMS.txt` of
   its release are added there, otherwise the job fails with a clear error. The cache is keyed by the version
   and these sums.
-- `playwright-core` for the smoke test is pinned by version (`1.64.1`), with no lock file.
+- `playwright-core` for the smoke test and `phone` is pinned by version (`1.64.1`), with no lock file.
 - Every test writes to its own `user://` (`XDG_DATA_HOME`), the developer's saves are not touched; the tests
   call no external services (the server test listens on localhost:7791).
 - Checking the code and publishing are separated: only `release` and `deploy` publish, only into `main`, only

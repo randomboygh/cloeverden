@@ -21,9 +21,9 @@ Without the import the HUD scripts fail with null errors that look like code bug
 | 1. Seconds, no Godot | `python3 tools/lint.py && python3 tools/doc_index.py --check` | ~1 s | after any edit; can be a hook before a commit: `git config core.hooksPath tools/hooks` |
 | 2. Compilation and data | `GODOT=… tests/run_all.sh parse validate report balance` | ~15 s | any edit of code or data |
 | 3. Unit tests | `godot --headless --path . --script res://tests/run_tests.gd [-- topic …]` | 1–2 min (a topic — seconds) | an edit of rules, the generator, meshes, data |
-| 4. Scenarios | `tests/run_all.sh save_test server_test frame_test progress_hunting progress_metal progress_other` | 2–20 min | see the table below |
+| 4. Scenarios | `tests/run_all.sh save_test server_test frame_test progress_hunting progress_metal progress_other`, then `frame_browser` alone | 2–20 min | see the table below |
 | 5. Everything | `GODOT=… tests/run_all.sh` | ~20–30 min on 4 cores | before a big PR; CI does it on every push |
-| 6. Browser | only in CI (`smoke`) | 3 min | the client, shaders, export |
+| 6. Browser | only in CI (`smoke`; `phone`: what a PR costs a weak phone) | 3–6 min | the client, shaders, export |
 
 A unit-test topic is the file's name `tests/unit/<topic>_test.gd` without `_test.gd`: `-- graph properties`
 runs two files. Each file prints its checks and seconds.
@@ -43,7 +43,7 @@ runs two files. Each file prints its checks and seconds.
 | hands, gathering, crafting, `world_actions.gd`, `workshop.gd`, `placed.gd` | 1, 2, `run_tests` | `progress_*`, `save_test` |
 | building: blueprint, doors, windows, stairs, furniture (`plans.gd`, the things' flags in `placed.gd`) | 1, 2, `run_tests -- actions actions_water actions_placed actions_doors plans` | `save_test`, screenshots `build-*` |
 | shaders, light, the cave view (`shaders/`, `src/client/view/`) | 1, 2, `run_tests -- view view_effects view_camera view_sprites view_trees` | `frame_test`; screenshots under xvfb or `smoke` in CI: headless does not compile shaders |
-| the generator, the world, chunks, meshes, the streamer | 1, 2, `run_tests -- generation mesher chunk_job shapes store` | `frame_test` (alone, with no other processes), `save_test` |
+| the generator, the world, chunks, meshes, the streamer | 1, 2, `run_tests -- generation mesher chunk_job shapes store` | `frame_test` and `frame_browser` (each alone, with no other processes), `save_test` |
 | saves (`save_game.gd`, `world_store.gd`) | 1, 2, `run_tests -- store` | `save_test` |
 | network, server, protocol, rights, anti-cheat | 1, 2, `run_tests -- net net_requests session security request_fuzz` | `server_test` ([../security/SECURITY_TESTING.md](../security/SECURITY_TESTING.md)) |
 | beasts, weather, clock, territories, skills | 1, 2, `run_tests -- wildlife clock territory skills` | `progress_*` for hunting |
@@ -113,6 +113,13 @@ the levels. What was found, with an explanation and how to fix it — `docs/gene
   limit is the share of a chunk, but not less than `IDLE_FLOOR` / `NIGHT_FLOOR` ms (1.8 / 2.0) (on GitHub's fast
   machines the share of a chunk is less than an idle frame). On a shared machine rerun it alone before
   blaming the code.
+- `frame_browser` failed and `frame_test` did not — the frame does whole what a PC gives to a worker thread, so a
+  phone's browser freezes there and a PC does not. The line names the frame and its parts (`world`: the land,
+  `chunks`: meshes and plants, `save`): the step without a budget is in the one that grew.
+- `phone` is red — its table names what grew and the log has both builds' own lines. The seconds to the menu are
+  mostly the scripts compiled, those to the world the land and its meshes made in steps; more programs of the warm-up
+  are new kinds of a shader (`docs/systems/rendering/`); a frame standing is what runs every frame, a frame walking
+  that and the land streamed in. Again at home: `perf_compare.py --browser` (below, «Tools»).
 - A scene test (`save_test`, `server_test`, `progress_test`, `frame_test`) prints `test seed: N` and seeds its rolls by its file name, so a failure repeats; `TEST_SEED=<n>` tries another seed.
 - `progress_test` failed — the first `FAIL:` is the cause; after it come `made: …` of all the unfinished
   recipes. A message about the camp draws a map around (`#` — a thing, `T` — a tree), about hunting — where
@@ -128,10 +135,10 @@ the levels. What was found, with an explanation and how to fix it — `docs/gene
 | `run_tests.gd` + `unit/<topic>_test.gd` | unit tests by the topics of `FILES` (generation, mesher, body, shapes, view, actions, clock, wildlife, store, content, graph, bundle_system, character, session, net, security, territory, plans, skills, quality, farming, boat, properties, balance, fences, signs, lang, mod_files, ui; a `*_test.gd` file that is not in `FILES` is a failure); each file inherits `unit/test_case.gd` (`_check` and helpers) and prints its checks and seconds; `-- topic …` runs only them; `properties` are generative: the bag under random actions and the graph of recipes on random sets from pinned seeds, `request_fuzz` too: a hacked client's requests ([../security/SECURITY_TESTING.md](../security/SECURITY_TESTING.md)) | 300 s |
 | `save_test.gd` | plays, saves, starts again: digging, the place, the clock, things, the map, markers, the modules' parts, old saves | 300 s |
 | `progress_test.gd` | a new world with an empty bag (of 24 places, as with a backpack): the path to every recipe through the game's own calls (what a new world does not give, a crop of a garden bed, what a storm washes up, a plant of a forest fire's burn, is put in the bag with its reason, `given …`: their own tests play those); on a failure says what cannot be got; `-- --part hunting` — only the recipes that need something got from an animal (a beast's carcass, hides, fur, bones, fat; a fish caught), `-- --part metal` — of the rest those that need ore (bars, metal tools, what is made of them), `-- --part other` — the rest (in `run_all.sh` — `progress_hunting`, `progress_metal`, `progress_other`, in CI — on three machines); ends with the recipes that took longest (`slowest: …`), for the next split; waits go both by the clock and for no fewer than 30 frames | 1500 s per part |
-| `frame_test.gd` | plays scenarios without a screen and fails if work the size of a chunk got into one frame; the scenarios include walking, digging, the cut, a camera turn and tilt (the culling boxes narrowed again after it), a storm, crafting; idle and idle by the campfire are judged by the frame's median against a share of a chunk measured right before the measuring, and print the parts of the game's frame; the timings are noisy on a busy machine — rerun alone | 600 s |
+| `frame_test.gd` | plays scenarios without a screen and fails if work the size of a chunk got into one frame; the scenarios include walking, digging, the cut, a camera turn and tilt (the culling boxes narrowed again after it), a storm, crafting; idle and idle by the campfire are judged by the frame's median against a share of a chunk measured right before the measuring, and print the parts of the game's frame; the timings are noisy on a busy machine — rerun alone; `-- --no-threads` (`frame_browser` in `run_all.sh`) plays it as the browser does, with nothing made in worker threads, and checks that nothing was | 600 s |
 | `server_test.gd` | the scene of a headless server in the same process on port 7791 and bots through `socket.gd`: login and refusals (version, password, a full server, no hello), the login events, chunks, a request through the socket, a cut link and a return by key; the game itself enters a server (`join_url`): a world from the sent chunks, edits of cells, other players' figures with names, the server's check of movement (a jump across half the world is put back, a step — not); the goodbye, the commands who / say / kick / stop; one's own server from the menu (`LocalHost.host`: listens at once, a second on the same port — «busy», `stopped`) and the host's commands give / tp / ban / unban / whitelist; a restart of the server over a saved world — the unfinished is removed, the cell and things are the same, Anya returns by key to her character | 300 s |
 | `browser_smoke.mjs` | the web build in headless Chrome as PC, as a phone (DPR 3, touches) and as an upright phone by the link `?server=` (the «Join» screen, an unsuccessful login); a machine for each; fails on SCRIPT ERROR, SHADER ERROR, Parse Error and `Invalid call/access/get/set`, prints the loading time and a snapshot | in CI |
-| `run_all.sh` | `parse`, `validate`, `report` (freshness of the content reports), `run_tests`, `save_test`, `progress_hunting`, `progress_metal`, `progress_other`, `server_test` in parallel, each with its own `user://` (`XDG_DATA_HOME`), then `frame_test` alone; `GODOT=path`; names as arguments — only them (`progress_test` — the whole path in one run); `LOGS=folder` — logs there; in Actions — a table into the run's summary and `::error`; a check that passes past 3/4 of its time limit is warned of (`::warning` in Actions) | — |
+| `run_all.sh` | `parse`, `validate`, `report` (freshness of the content reports), `run_tests`, `save_test`, `progress_hunting`, `progress_metal`, `progress_other`, `server_test` in parallel, each with its own `user://` (`XDG_DATA_HOME`), then `frame_test` alone and `frame_browser` (the same without worker threads) alone; `GODOT=path`; names as arguments — only them (`progress_test` — the whole path in one run); `LOGS=folder` — logs there; in Actions — a table into the run's summary and `::error`; a check that passes past 3/4 of its time limit is warned of (`::warning` in Actions) | — |
 
 The lines `ERROR: content: _test…` in the output of `run_tests` are deliberately broken data of the loader's
 checks; the warnings about RID leaks at the exit of `save_test` and `progress_test` are old and harmless.
@@ -198,6 +205,11 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   the frame headless and the draw calls under xvfb (`-- spikes` — one-off actions); `bench_gen.gd`,
   `bench_mesh.gd`, `bench_edit.gd`, `bench_turn.gd` — measurements; `bench_content.gd [bundles]` — reading and
   loading the mods' data, the registries and the graph, now and with an invented mod added.
+- What a change costs, against main: `perf_compare.py <godot> . <main tree>` runs `perf_probe.gd` by turns in both
+  trees (the CI job `perf`: the data, the chunks, the start, a frame standing and a frame walking);
+  `perf_compare.py --browser <web build> <main's web build>` plays both builds in headless Chrome slowed down to a
+  weak phone (`perf_browser.mjs`, the job `phone`; needs `playwright-core` and `CHROME_PATH`, some seven minutes;
+  one build alone: `node tools/perf_browser.mjs <web build> [seconds of walking]`, `PERF_TELL=1` shows its console).
 - Assets: `make_sprites.gd` (the player, the tools held, and the beasts drawn from the user's references: the boar,
   `art/boar_art.gd`, the fox, `art/fox_art.gd`, and the black grouse, `art/grouse_art.gd`), `make_models.gd`, `make_icons.gd` (the items' icons in the style of the user's reference sheets:
   `art/icon_art.gd` holds the ramps, the outline and the interface's pictures, its parts `art/icon_nature_art.gd`,
