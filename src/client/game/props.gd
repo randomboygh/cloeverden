@@ -360,6 +360,12 @@ func put_light(id: String) -> bool:
 	return r.done and r.value is bool and r.value
 
 
+const WEAR_SCALE := 1.0 / 8192.0
+static var trial_wear := {}
+const NOT_WOOD := ["bloomery", "kiln", "forge", "hide_tent", "tent", "hide_rug", "wall_hide", "rain_catcher", "mirror_bronze",
+	"bell", "potters_wheel", "straw_dummy", "straw_target", "scarecrow", "tusk_arch", "amber", "bellows", "fish_trap", "crayfish_trap"]
+
+
 func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wreath := "", top: Array = [], cold := false,
 		picture := "", stuck: Array = [], covers: Array = [], held: Array = []):
 	var key := "%s/%d/%s/%d/%d/%s/%s/%s/%s/%s/%s/%s" % [kind, turn, open, join, water, wreath, ",".join(top), cold, picture,
@@ -442,6 +448,9 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 			# Shut in its wall: the wall goes on under it, so there is no line of its contour there.
 			m = m.marked(m.marks)
 			m.goes_on = 1 << 4
+		if not kind in NOT_WOOD:
+			m = m.marked(m.marks)
+			m.boards = true
 		_models[key] = m
 	return _models[key]
 
@@ -479,7 +488,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 	node.set_meta("thing", e.item)
 	node.set_meta("text", e.get("text", ""))
 	node.set_meta("contour", VoxelContour.on)
-	node.scale = Vector3.ONE / 16.0
+	node.scale = Vector3.ONE / 16.0 * (1.0 + WEAR_SCALE * (1 + int(trial_wear.get(e.cell, 2))))
 	node.position = _rest(e)
 	node.layers = PixelView.LAYER_THINGS
 	_dress(node, model)

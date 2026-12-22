@@ -26,3 +26,4 @@
   picture: picture.png
   color: "#5c704d"
   tints: {grass: "#66733e"}
+  marks: leaves

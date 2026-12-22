@@ -114,6 +114,15 @@ const float GUST_BEND = 2.0;
 const float GUST_WIND = 1.1;
 const float GUST_MAX = 3.0;
 const float GUST_LIGHT = 0.3;
+// A field is no carpet: a plant of a crop stands lower than the tallest by up to CROP_LOW of its picture, by chance and
+// more so in the poorer spots of the field (straw is cut off at its foot, its ears stay whole; what bears at its root is
+// squeezed); LAGGARDS of the young ones are a stage behind; and grown straw lies laid over in places, where a patch of noise is over LAID.x, wholly over LAID.y.
+const float CROP_LOW = 0.3;
+const float LAGGARDS = 0.12;
+const vec2 LAID = vec2(0.72, 0.84);
+// How far the tips of laid straw lean over, in texels, and how much lower it stands.
+const float LAID_OVER = 9.0;
+const float LAID_DOWN = 0.3;
 // (How hard the gust under the plant blows: `gust`, in fog_gust above.)
 
 // The gusts' wave at world point `p` running along the way at angle `a`: a crest bent and
@@ -268,6 +277,27 @@ void vertex() {
 		}
 		// The quad is as tall as the tall grass; the other plants fill two thirds of it, so
 		// their tips bend as far as tall tips do.
+		plant_column = float(int(custom.x + 0.5));
+		vec4 sown = kind == CUSTOM ? texelFetch(plant_texture, plant_at(int(custom.x + 0.5)) + ivec2(3, 24), 0)
+			: (kind == EAR ? vec4(0.7, 1.0, 0.0, 1.0) : vec4(0.0));
+		vec2 laid = vec2(0.0);
+		if (sown.r > 0.0) {
+			float own = fract(custom.z * 17.3);
+			float low = clamp(own * 0.7 + (0.62 - ground_patch(root.xz, 31.0)) * 1.8, 0.0, 1.0);
+			low = floor(sown.r * 24.0 * CROP_LOW * low + 0.5) / 24.0;
+			VERTEX.y = root.y + (VERTEX.y - root.y) * (1.0 - low);
+			if (sown.b > 0.5 && fract(custom.z * 29.7) < LAGGARDS) {
+				plant_column -= 1.0;
+			}
+			if (sown.g > 0.5) {
+				UV.y *= 1.0 - low;
+				// All of a patch lies one way, turning a little across it.
+				float way = TAU * 2.0 * texture(cloud_noise, floor(root.xz) / 90.0 + 0.31).r;
+				float flat_here = smoothstep(LAID.x, LAID.y, ground_patch(root.xz, 47.0));
+				laid = vec2(cos(way), sin(way)) * flat_here * (0.7 + 0.3 * own);
+				VERTEX.y = root.y + (VERTEX.y - root.y) * (1.0 - LAID_DOWN * round(flat_here * 4.0) / 4.0);
+			}
+		}
 		float tip = (1.0 - UV.y) * (kind == TALL ? 1.0 : 1.5);
 		// Moss and mushrooms are too stiff to sway; the mods' own plants (clover, ferns,
 		// crops on the beds, saplings) sway as far as their `sway` says (PixelTextures.sway_texel).
@@ -302,6 +332,7 @@ void vertex() {
 		VERTEX.x += round(sway) / TEXELS * tip + round(trod.x * 5.0) / TEXELS * bend;
 		VERTEX.z += round(trod.y * 5.0) / TEXELS * bend;
 		VERTEX.y = root.y + (VERTEX.y - root.y) * (1.0 - round(lying * 4.0) * 0.16);
+		VERTEX.xz += round(laid * LAID_OVER * (1.0 - lying)) / TEXELS * (1.0 - UV.y);
 		// In the heat over sand and the sea a plant sways aside with the air, its foot most (heat_sway).
 		float up = (1.0 - UV.y) * HEIGHT;
 		VERTEX.x += heat_sway(vec3(VERTEX.x, root.y + up, VERTEX.z), root, up, game_time) / TEXELS;
@@ -330,7 +361,6 @@ void vertex() {
 			float t = game_time * 0.7 + custom.z * 40.0;
 			VERTEX += vec3(round(sin(t) * 2.0 * life) / TEXELS, life * SPORE_RISE, round(cos(t * 0.8) * 1.5 * life) / TEXELS);
 		}
-		plant_column = float(int(custom.x + 0.5));
 		if (kind == FLOWER) {
 			// The season's set (Sky.flower_season), each plant turning to the next on a day of its own.
 			int set = int(floor(flower_season + fract(custom.z * 13.7)));
@@ -398,6 +428,11 @@ void vertex() {
 	}
 }
 
+// A field is darker and lighter by turns.
+vec3 field_tone(vec2 xz) {
+	return mix(vec3(0.89, 0.92, 0.86), vec3(1.02, 1.0, 0.98), smoothstep(0.3, 0.7, ground_patch(xz, 11.0)));
+}
+
 void fragment() {
 	// A plant's shadow is cast by every other texel of its card, in a checker: the shadow map's soft edge
 	// (PCF) blends it into a lighter shade than a tree's (user 2026-12-07: «тени трав сделать слабее»).
@@ -463,7 +498,7 @@ void fragment() {
 		if (bare || snow_here > 0.6) {
 			discard;
 		}
-		col = m.rgb * custom.y;
+		col = m.rgb * custom.y * field_tone(root.xz);
 	} else if (kind == REED) {
 		if (snow_here > 0.95) {
 			discard;
@@ -488,6 +523,9 @@ void fragment() {
 			discard;
 		}
 		col = m.rgb * custom.y;
+		if (snowy > 0.75) {
+			col *= field_tone(root.xz);
+		}
 		if (lying) {
 			// Pads on the water yellow in the autumn as the grass does.
 			col = wither(col);

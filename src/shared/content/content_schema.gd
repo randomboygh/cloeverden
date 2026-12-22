@@ -59,12 +59,14 @@ const SCHEMAS := {
 		# A laid pattern (boards, roof tiles, setts, bricks): its tiles are never mirrored, so the
 		# courses run on unbroken, and marks of wear lie over them instead, each kind its own
 		# (wood: knots, grain, stains, splits; tile: lichen, chips, cracks; stone: cracks,
-		# chips, damp, moss in the joints; world.gdshader wear_mark); none for natural ground.
-		"wear": {"type": "enum", "values": ["none", "wood", "tile", "stone"], "default": "none"},
+		# chips, damp, moss in the joints; lime: spots where it has come off, runs of rain; metal:
+		# plates of their own tone, dents, scratches, tarnish; world.gdshader wear_mark); none for natural ground.
+		"wear": {"type": "enum", "values": ["none", "wood", "tile", "stone", "lime", "metal"], "default": "none"},
 		# Natural ground: the kind of marks strewn over its tiles so that they do not repeat (stones,
 		# cracks, roots, lichens, layers of a wall; Mat.MARKS, tools/art/ground_marks, world.gdshader
 		# ground_marks); none for what is laid by hand.
-		"marks": {"type": "enum", "values": ["none", "soil", "turf", "moss", "sand", "clay", "rock", "basalt", "ice", "snow", "salt", "peat", "ash", "scree", "mycelium", "reef"], "default": "none"},
+		"marks": {"type": "enum", "values": ["none", "soil", "turf", "moss", "sand", "clay", "rock", "basalt", "ice", "snow", "salt", "peat", "ash", "scree", "mycelium", "reef",
+			"copper", "tin", "iron", "silver", "gold", "platinum", "bed"], "default": "none"},
 		# Under snow the lines of its top's texture darker than this show through as the snow's
 		# blue shade (roof tiles' courses, joints of paving, gaps of boards; world.gdshader
 		# SNOW_RELIEF); kept in steps of 0.02 from 0.22; 0 for none.
@@ -1049,6 +1051,9 @@ const SCHEMAS := {
 		# How many texels up the trunk the roots stand on stilts (mangrove), 0 low roots.
 		"stilts": {"type": "int", "min": 0, "max": 8, "default": 0},
 		"branches": {"type": "float", "min": 0.2, "max": 2.0, "default": 1.0},
+		# What lives on its bark, each 0..1 (tree_volume.gdshader's bark_life): how high moss climbs from its foot, how
+		# much lichen, resin and how many of its thick trunks have a hollow.
+		"bark_marks": {"type": "list", "of": "float", "len": 4, "min": 0.0, "max": 1.0, "default": [0.0, 0.0, 0.0, 0.0]},
 		"crown": {"type": "list", "of": "float", "len": 3, "min": 0.0},
 		"tints": {"type": "list", "of": "color", "least": 1},
 		"bark": {"type": "string", "default": ""},
@@ -1196,6 +1201,9 @@ const SCHEMAS := {
 		# of the `top` field and water (white sand and turquoise water by a tropical beach,
 		# yellow grass in a savanna): the client tints the texture toward it.
 		"tints": {"type": "colors", "keys": ["grass", "dirt", "sand", "clay", "snow", "peat", "salt", "water"], "default": {}},
+		# What the land strews over its turf and moss beside their own marks (Biomes.MARKS, tools/art/ground_marks/lands.py):
+		# needles and roots, old leaves, dry tussocks and bare crust, lichens and stones the frost has sorted.
+		"marks": {"type": "enum", "values": ["none", "needles", "leaves", "dry", "lichen"], "default": "none"},
 		# A kind of cave (where: cave; the halls of new worlds, WorldGen._halls): each region of
 		# CAVE_REGION cells of a tier of halls is one kind, picked by `cave_share` among the
 		# kinds of that tier (upper, or lower: TIER_GAP deeper). Its floor and the rock round it

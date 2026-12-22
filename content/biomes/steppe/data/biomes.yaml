@@ -26,6 +26,7 @@
   bushes: {plants:rosehip: 0.5, plants:shrub: 0.5}
   bush_sparsity: 600
   tints: {grass: "#87904a", water: "#6a9e8a"}
+  marks: dry
   start: mild
   picture: picture.png
   color: "#b9b05c"

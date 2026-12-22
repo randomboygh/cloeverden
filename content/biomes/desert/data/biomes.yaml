@@ -27,6 +27,7 @@
   by_water: oasis
   by_water_reach: 14
   tints: {grass: "#9a9452", water: "#5eaaa2"}
+  marks: dry
   start: hot
   picture: picture.png
   color: "#dbbd75"

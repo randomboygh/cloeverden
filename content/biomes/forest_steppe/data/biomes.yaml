@@ -16,6 +16,7 @@
 - id: forest_steppe
   title: "[biomes.biomes.forest_steppe]"
   zone: steppe
+  marks: dry
   warmth: [0.54, 0.66]
   moisture: [0.42, 0.52]
   # New worlds (drylands 1): the wetter edge of the warm land, so the steppe has the drier side.

@@ -11,6 +11,7 @@
   taper: 0.4
   crook: 3
   roots: [4, 6]
+  bark_marks: [0.4, 0.2, 0, 0]
   stilts: 7
   crown: [1.9, 1.0, 1.6]
   tints: ["#4b7a3c", "#537f37", "#46733f"]

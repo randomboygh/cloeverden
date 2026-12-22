@@ -28,4 +28,5 @@
   bushes: {plants:shrub: 1.0}
   bush_sparsity: 120
   tints: {grass: "#7fa046", water: "#50aea6"}
+  marks: dry
   color: "#6fa055"

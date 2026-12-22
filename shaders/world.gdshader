@@ -148,9 +148,12 @@ const float WAVY_REACH = 14.0;
 // A laid pattern (Mat.WEAR_SHIFT, `wear`: boards, roof tiles, setts, bricks) keeps its tiles
 // unmirrored, so its courses run on unbroken, and marks of wear lie over them (wear_mark).
 const int WEAR_SHIFT = 23;
+const int WEAR_HIGH = 28;
 const int WEAR_WOOD = 1;
 const int WEAR_TILE = 2;
 const int WEAR_STONE = 3;
+const int WEAR_LIME = 4;
+const int WEAR_METAL = 5;
 // Bits 25..28: the kind of marks strewn over natural ground so that its tiles do not repeat (Mat.MARKS, ground_marks).
 // They lie in the terrain atlas under the tiles, in texels: from row MARKS_LAYERS a row of 256 heights a kind, the
 // layers of its walls; from row MARKS_PICTURES MARKS_TALL rows a kind, four pictures of 32 texels for tops and four for
@@ -171,6 +174,38 @@ const int MARKS_BASALT = 7;
 // The kinds, a bit each, whose tile of the sides has the colour of the top along a cell's upper edge, where it stays:
 // soil (a path and a burn), turf, moss, snow, salt and mycelium.
 const int MARKS_CAPPED = 17934;
+const int MARKS_ROCK = 6;
+// From this kind on an ore: rock, its cracks and layers the same as the stone's round it, and over it the metal
+// (tools/art/ground_marks/ores.py): a piece ORE_WIDE by ORE_TALL texels that goes on into itself, under the pictures, one
+// for tops and beside it one for walls. A texel's alpha says how rich the ore must be there to show it (ore_texel).
+const int MARKS_ORES = 16;
+const int MARKS_METAL = MARKS_PICTURES + 15 * MARKS_TALL;
+const int ORE_WIDE = 128;
+const int ORE_TALL = 64;
+// How far, in texels, the ore of a deposit reaches into the rock beside, poorer and poorer.
+const int ORE_REACH = 6;
+// The kind of the marks on winter's snow, whatever ground it lies on: under the ores, tops only, twice as many pictures.
+const int MARKS_SNOWFALL = 31;
+const int MARKS_LATER = MARKS_METAL + 6 * ORE_TALL;
+// Beds, dug earth in furrows: tops only too, under the snowfall's; their sides are the soil's.
+const int MARKS_SOIL = 1;
+const int MARKS_BED = 22;
+// How many texels wide a furrow is, and how long the stretches are that lie a texel off its line.
+const float FURROW = 4.0;
+const float FURROW_BEND = 19.0;
+// The boards of a wooden thing set down, each of a tone of its own and here and there with a knot, a crack or a scratch, so
+// that two chests side by side are not alike to a pixel (board_look). A voxel's alpha says which board of its thing its
+// face lies on (VoxelBoards); the marks lie under all others, BOARD_WIDE texels along the grain by BOARD_TALL across it.
+const int MARKS_BOARDS = MARKS_LATER + 2 * MARKS_TALL;
+const int BOARD_WIDE = 8;
+const int BOARD_TALL = 4;
+const int BOARD_ROWS = 62;
+// The share of a board's stretches of BOARD_WIDE texels with a mark on them, on the plainest thing and on the most marked.
+const vec2 BOARD_MARKS = vec2(0.06, 0.42);
+// What a land strews over its turf and moss (a biome's `marks`: the alpha of biome_tints at grass, Biomes.MARKS), under the
+// boards' marks: this share of the marks there are its own.
+const int MARKS_LANDS = MARKS_BOARDS + 16;
+const float LAND_SHARE = 0.75;
 const float WAVY_SCALE = 5.0;
 // Molten rock (Mat.MOLTEN: lava) is drawn flowing instead of by its texture: plates of dark
 // crust drift and turn on it with glowing cracks round them, bright waves roll over the
@@ -460,7 +495,13 @@ vec3 deeper(vec3 f, float g) {
 	return vec3(1.0) - (vec3(1.0) - f) * g;
 }
 
-vec3 wear_mark(int kind, vec2 f, float salt, bool joint, bool below_joint, float age) {
+// How far the lime has come off at texel `f` of a face, above 0 where the stone shows.
+float lime_off(vec2 f, float salt, float age) {
+	return texture(cloud_noise, f / (TEXELS * 2.7) + salt * 0.53).r + 0.9 * texture(cloud_noise, f / (TEXELS * 7.3) + salt * 0.29 + 0.4).r
+		+ 0.04 * hash12(floor(f / 2.0) + salt) - 1.34 + 0.12 * age;
+}
+
+vec3 wear_mark(int kind, vec2 f, float salt, bool wall, bool joint, bool below_joint, float age) {
 	vec3 k = vec3(1.0);
 	// Past the age of a road (0) the marks grow deeper as well as more.
 	float g = 1.0 + 0.9 * max(age, 0.0);
@@ -483,6 +524,49 @@ vec3 wear_mark(int kind, vec2 f, float salt, bool joint, bool below_joint, float
 		// Lichen in pale green-yellow patches, faded tiles, soot-dark ones.
 		k *= stain > 0.76 - 0.2 * age ? deeper(joint ? vec3(0.9, 1.04, 0.78) : vec3(0.97, 1.02, 0.88), g) : vec3(1.0);
 		k *= worn > 0.77 - 0.14 * age ? deeper(vec3(1.05, 1.04, 1.02), g) : (worn < 0.2 + 0.08 * max(age, 0.0) ? deeper(vec3(0.93), g) : vec3(1.0));
+	} else if (kind == WEAR_LIME) {
+		// Lime yellowed in broad patches and greyed in others.
+		k *= stain > 0.7 - 0.2 * age ? deeper(vec3(0.95, 0.93, 0.87), g) : vec3(1.0);
+		k *= worn > 0.72 - 0.14 * age ? deeper(vec3(0.94, 0.95, 0.97), g) : vec3(1.0);
+		// On a wall runs of rain, from a joint down, broken toward their ends.
+		vec2 grid = vec2(7.0, 40.0);
+		vec2 sq = floor(f / grid);
+		float h = hash12(sq + salt * 3.0 + 61.0);
+		float share = 0.12 + 0.14 * age;
+		if (wall && h < share) {
+			h /= share;
+			vec2 q = f - sq * grid - vec2(1.0 + floor(fract(h * 37.0) * 4.0), 8.0 * floor(fract(h * 91.0) * 2.0));
+			float long = 9.0 + floor(fract(h * 53.0) * 20.0);
+			if (q.y >= 0.0 && q.y < long && (q.x == 0.0 || (q.x == 1.0 && q.y < 0.6 * long)) && (q.y < 0.65 * long || mod(f.x + f.y, 2.0) < 0.5)) {
+				k *= deeper(vec3(0.89, 0.89, 0.83), g);
+			}
+		}
+		// Come off down to the grey stone, the coat's edge in shade above, lit below.
+		bool above = lime_off(f - vec2(0.0, 1.0), salt, age) > 0.0;
+		if (lime_off(f, salt, age) > 0.0) {
+			return vec3(0.8, 0.79, 0.77) * (above ? 1.0 : 0.84) * (s > 0.8 ? 0.95 : 1.0);
+		}
+		k *= above ? 1.06 : 1.0;
+		return k;
+	} else if (kind == WEAR_METAL) {
+		// Each plate of its own tone, a dent or a scratch on some; tarnish in patches.
+		vec2 plate = floor(f / 8.0);
+		vec2 q = f - plate * 8.0;
+		float h = hash12(plate + salt * 5.0 + 19.0);
+		k *= mix(0.92, 1.05, h);
+		k *= stain > 0.7 - 0.2 * age ? deeper(vec3(0.89, 0.87, 0.87), g) : vec3(1.0);
+		k *= worn > 0.76 - 0.14 * age ? deeper(vec3(0.94, 0.93, 0.95), g) : vec3(1.0);
+		float n = fract(h * 113.0);
+		vec2 c = vec2(3.0) + floor(2.0 * fract(h * vec2(37.0, 71.0)));
+		if (n < 0.1 + 0.08 * age) {
+			vec2 d = q - c;
+			float lit = d.x + d.y;
+			k *= dot(abs(d), vec2(1.0)) > 2.5 || max(abs(d.x), abs(d.y)) > 1.5 ? 1.0 : (lit < 0.0 ? 0.76 : (lit > 0.0 ? 1.13 : 0.92));
+		} else if (n < 0.2 + 0.1 * age) {
+			float d = q.x - c.x + (q.y - c.y) * (n < 0.15 ? 1.0 : 2.0);
+			k *= q.y < 1.0 || q.y > 6.0 || q.x < 1.0 || q.x > 6.0 ? 1.0 : (d == 0.0 ? 1.12 : (d == 1.0 ? 0.88 : 1.0));
+		}
+		return k;
 	} else {
 		// Damp dark patches, worn pale spots, moss in the joints.
 		k *= stain > 0.76 - 0.2 * age ? deeper(vec3(0.92, 0.93, 0.95), g) : vec3(1.0);
@@ -496,6 +580,59 @@ vec3 wear_mark(int kind, vec2 f, float salt, bool joint, bool below_joint, float
 		k *= 0.7;
 	}
 	return k;
+}
+
+int along_of(ivec3 v, vec3 an) {
+	return an.x > 0.5 ? v.z : v.x;
+}
+
+// The colour `col` of a wooden thing's voxel on board `board` of it (its colour's alpha in bytes, VoxelBoards), `m` its place
+// on the model in voxels, `n` its face's way out, `own` a number of the thing's own from 0 to 1, by the place it stands at,
+// `worn` how old it is (0 new, 1 fully worn), `open` whether it stands under the open sky.
+vec3 board_look(vec3 col, int board, vec3 m, vec3 n, float own, float worn, bool open) {
+	int way = board / 64;
+	int first = board % 64 - 1;
+	vec3 an = abs(n);
+	ivec3 v = ivec3(floor(m - n * 0.5 + 0.02));
+	ivec2 f = an.x > 0.5 ? v.yz : (an.y > 0.5 ? v.xz : v.xy);
+	int plane = an.x > 0.5 ? v.x : (an.y > 0.5 ? v.y : v.z);
+	if (way == 0) {
+		// Iron: a tone of the thing's own, rust in specks and patches as it ages.
+		float rust = hash13(vec3(v) + own * 31.0) * 0.6 + hash13(vec3(v / 2) + own * 47.0) * 0.4;
+		return rust < worn * (open ? 0.62 : 0.4) - 0.08 ? col * mix(vec3(1.25, 0.82, 0.6), vec3(1.02, 0.66, 0.48), hash12(vec2(f) + own)) + vec3(0.03, 0.0, 0.0)
+			: col * mix(0.9, 1.1, hash12(vec2(own * 137.0, 5.0)));
+	}
+	int along = way == 2 ? f.y : f.x;
+	int across = ((way == 2 ? f.x : f.y) - first + 4 * BOARD_ROWS) % BOARD_ROWS;
+	// The thing's own tone: lighter or darker, warmer or greyer; fresh wood is light and yellow, old wood grey, most of
+	// all where the rain falls on it.
+	vec3 k = mix(vec3(0.86), vec3(1.08), hash12(vec2(own * 173.0, 3.0)));
+	k *= mix(vec3(1.04, 1.0, 0.92), vec3(0.95, 1.0, 1.09), hash12(vec2(own * 311.0, 11.0)));
+	k *= mix(vec3(1.07, 1.05, 0.98), vec3(1.0), smoothstep(0.0, 0.3, worn));
+	float grey = worn * (open ? 0.34 : 0.12);
+	col = mix(col, vec3(dot(col, vec3(0.36, 0.4, 0.24))), grey) * (1.0 - 0.08 * worn);
+	if (open && m.y < 3.0 && an.y < 0.5) {
+		// Damp by the ground, the more the older.
+		float damp = hash12(vec2(float(along_of(v, an)), own * 57.0));
+		k *= m.y < 1.0 + 2.0 * damp && damp < worn * 1.2 ? vec3(0.8, 0.88, 0.74) : vec3(1.0);
+	}
+	// The board's.
+	float salt = hash13(vec3(float(first) + 0.5, float(plane) * 1.7 + dot(n, vec3(3.0, 5.0, 7.0)), own * 97.0));
+	k *= salt < 0.1 ? 0.86 : (salt < 0.38 ? 0.94 : (salt < 0.82 ? 1.0 : (salt < 0.95 ? 1.06 : 1.13)));
+	if (way == 3 || across >= BOARD_TALL) {
+		return col * k;
+	}
+	along += 256 + int(fract(salt * 53.0) * float(BOARD_WIDE));
+	float share = mix(BOARD_MARKS.x, BOARD_MARKS.y, hash12(vec2(own * 71.0, 29.0))) * mix(0.55, 1.6, worn);
+	float h = hash12(vec2(float(along / BOARD_WIDE), salt * 211.0));
+	if (h >= share) {
+		return col * k;
+	}
+	h /= share;
+	int x = along % BOARD_WIDE;
+	x = fract(h * 77.0) < 0.5 ? x : BOARD_WIDE - 1 - x;
+	vec4 mark = texelFetch(terrain_atlas, ivec2(int(h * 32.0) * BOARD_WIDE + x, MARKS_BOARDS + across), 0);
+	return mark.a > 0.9 ? mark.rgb : col * k * mark.rgb * (255.0 / 128.0);
 }
 
 // The way a line of the contour a pixel wide goes out of the thing on the picture (x right, y up), for an edge along
@@ -654,6 +791,20 @@ vec3 mark_near(vec2 w, vec3 grid, float size, float salt) {
 	return vec3(sq * grid.x + floor((grid.x - size + 1.0) * vec2(fract(h * 37.0), fract(h * 91.0))) + size * 0.5, h);
 }
 
+// Whether mark `m` (mark_near) of turf or moss is one of the land's own, by the biome at its middle: then `at` is the first
+// texel of the land's pictures and `many` how many large ones it has.
+void land_marks(vec3 m, inout ivec2 at, inout int many) {
+	if (fract(m.z * 57.0) > LAND_SHARE) {
+		return;
+	}
+	int b = int(texture(biome_map, (floor(m.xy / CELL_TEXELS) + 0.5) * CELL / wrap_size).r * 255.0 + 0.5);
+	int land = int(texelFetch(biome_tints, ivec2(GRASS, b), 0).a * 255.0 + 0.5);
+	if (land > 0) {
+		at.y = MARKS_LANDS + (land - 1) * MARKS_TALL;
+		many = 8;
+	}
+}
+
 // Colour `c` of a texel of natural ground with a mark over it: `mark` is where it is (mark_near), `s` the texel's place
 // from its middle, `at` the first texel of the row of `many` pictures of `size` texels it is one of.
 vec3 marked(vec3 c, vec3 mark, vec2 s, bool wall, ivec2 at, int many, int size, inout bool own) {
@@ -684,7 +835,9 @@ vec3 ground_marks(vec3 c, int kind, bool wall, vec2 w, vec3 p, vec3 n, out bool 
 	// corner, a step or a crease, where it would break.
 	float salt = float(kind) * 3.0;
 	mat2 lean = mat2(1.0);
-	ivec2 at = ivec2(0, MARKS_PICTURES + (kind - 1) * MARKS_TALL);
+	bool later = kind >= MARKS_BED;
+	ivec2 at = ivec2(0, later ? MARKS_LATER + (kind == MARKS_BED ? MARKS_TALL : 0) : MARKS_PICTURES + (kind - 1) * MARKS_TALL);
+	int many = later ? 8 : 4;
 	if (wall) {
 		at.x = 128;
 		vec3 an = abs(n);
@@ -702,16 +855,56 @@ vec3 ground_marks(vec3 c, int kind, bool wall, vec2 w, vec3 p, vec3 n, out bool 
 		lean = mat2(vec2(1.0 + up.x * fall.x, up.y * fall.x), vec2(up.x * fall.y, 1.0 + up.y * fall.y));
 	}
 	vec3 large = mark_near(w, MARKS_LARGE, 32.0, salt + 57.0);
+	// A bed's pictures lie with their middle on a ridge, as they are drawn.
+	float row = kind == MARKS_BED ? FURROW : 1.0;
+	large.y = floor(large.y / row) * row;
+	bool strewn = !wall && (kind == MARKS_TURF || kind == MARKS_MOSS);
 	if (large.z >= 0.0) {
-		c = marked(c, large, lean * (w - large.xy), wall, at, 4, 32, own);
+		ivec2 from = at;
+		int of = many;
+		if (strewn) {
+			land_marks(large, from, of);
+		}
+		c = marked(c, large, lean * (w - large.xy), wall, from, of, 32, own);
 	}
 	vec3 small = mark_near(w, MARKS_SMALL, 16.0, salt);
+	small.y = floor(small.y / row) * row;
 	if (small.z >= 0.0) {
 		large = mark_near(small.xy, MARKS_LARGE, 32.0, salt + 57.0);
 		vec2 off = abs(large.xy - small.xy);
 		if (large.z < 0.0 || max(off.x, off.y) > 20.0) {
-			c = marked(c, small, lean * (w - small.xy), wall, at + ivec2(0, 32), 8, 16, own);
+			if (strewn) {
+				land_marks(small, at, many);
+			}
+			c = marked(c, small, lean * (w - small.xy), wall, at + ivec2(0, 32), many * 2, 16, own);
 		}
+	}
+	return c;
+}
+
+// The kind of ore material `m` is, from 1, or 0 for none.
+int ore_kind(int m) {
+	int k = ((material_bits[m] >> MARKS_SHIFT) & 31) - MARKS_ORES;
+	return k >= 0 && k < 6 ? k + 1 : 0;
+}
+
+// Colour `c` of a texel of rock with the metal of ore `kind` over it. `w` is the texel's place on its face in texels, `deep`
+// how many texels in from the edge of its deposit it is (below 0 in the rock beside), `place` where it is on the land: some
+// deposits are richer than others. `shown`: 1 the rock is stained by the ore, 2 the metal's own colour, no tint is for it.
+vec3 ore_texel(vec3 c, int kind, bool wall, vec2 w, float deep, vec2 place, inout int shown) {
+	ivec2 at = ivec2(int(w.x) & (ORE_WIDE - 1), int(w.y) & (ORE_TALL - 1));
+	vec4 m = texelFetch(terrain_atlas, at + ivec2(wall ? ORE_WIDE : 0, MARKS_METAL + (kind - 1) * ORE_TALL), 0);
+	float a = floor(m.a * 255.0 + 0.5);
+	float rich = min(0.5 + (deep < 0.0 ? 0.08 : 0.1) * deep, 1.0);
+	rich *= mix(0.6, 1.1, smoothstep(0.35, 0.65, ground_patch(place * 0.7, 61.0)));
+	if (a >= 128.0) {
+		if ((a - 128.0) / 127.0 < rich) {
+			shown = 2;
+			return m.rgb;
+		}
+	} else if (a > 0.0 && (a - 1.0) / 119.0 < rich) {
+		shown = 1;
+		return c * m.rgb * (255.0 / 128.0);
 	}
 	return c;
 }
@@ -784,6 +977,26 @@ vec3 snow_color(vec2 xz, vec2 wt) {
 	// In clear sun the tones draw together and toward white, less blue: a sunny field
 	// reads light and soft rather than blue grey.
 	return mix(c, c * SUN_SNOW_SPREAD + SUN_SNOW_WHITE, snow_sun);
+}
+
+// The ridges the wind cut in the snow, a factor of its shade: in some stretches it lies in long low steps, each with a
+// line of shade in its lee, a soft one under the bolder of them; in others it is smooth. `wt` is the place in texels.
+float snow_ridges(vec2 wt) {
+	vec2 xz = (wt + 0.5) / TEXELS;
+	float blown = ground_patch(xz * 0.7, 27.0) + (hash12(floor(wt / 3.0) + 7.0) - 0.5) * 0.1;
+	if (blown < 0.55) {
+		return 1.0;
+	}
+	vec2 at = vec2(xz.x * 1.25, xz.y * 3.5) + 50.0;
+	vec2 step_up = vec2(0.0, 3.5 / TEXELS);
+	float here = ground_patch(at, 31.0);
+	float above = ground_patch(at - step_up, 31.0);
+	// The steps go down by the wind's way: from a level of the pattern to the one under it.
+	float level = floor(above * 4.6);
+	if (floor(here * 4.6) < level) {
+		return mod(level, 2.0) < 0.5 ? 0.82 : 0.88;
+	}
+	return blown > 0.6 && floor(ground_patch(at - step_up * 2.0, 31.0) * 4.6) > floor(here * 4.6) ? 0.93 : 1.0;
 }
 
 // Lines along the edges of a face, a later one over an earlier: LINE_BEVEL the lit texels inside a top's outline,
@@ -1118,6 +1331,15 @@ void fragment() {
 	float worn = aged ? clamp((1.0 - COLOR.a) * 2.0, 0.0, 1.0) : 1.0 / 3.0;
 	float age = max(worn * 1.5 - 0.5, cracked ? 0.55 + 0.15 * float(crack_steps) : -1.0);
 	vec3 col = cracked ? vec3(1.0) : (tile != NONE && !bark ? COLOR.rgg : COLOR.rgb);
+	int board = tile == NONE && built ? int(COLOR.a * 255.0 + 0.5) : 0;
+	if (board == 1 || board > 64 && board != 127 && board != 128) {
+		vec3 foot = MODEL_MATRIX[3].xyz;
+		float step = (length(MODEL_MATRIX[1].xyz) * TEXELS - 1.0) * 8192.0 - 1.0;
+		if (step > -0.5) {
+			col = board_look(col, board, (world_pos - foot) * TEXELS, normalize(world_normal), hash13(floor(foot * 8.0 + 0.5) + 17.0),
+				clamp(step / 8.0, 0.0, 1.0), !roofed(world_pos.xz, ceil(world_pos.y / CELL - 0.01) * CELL));
+		}
+	}
 	// The steep middle of a curved slope still counts as its top.
 	bool top = world_normal.y > 0.5 || (flag == 4 && tile != NONE && tile % 3 == 0);
 	// The dark caps of the cut (see ChunkMesher.build_cap) are cross-sections, not
@@ -1146,14 +1368,21 @@ void fragment() {
 		tp.x += heat_wobble(floor(tp.xz * TEXELS), game_time) / TEXELS;
 	}
 	vec2 wt = floor(tp.xz * TEXELS);
+	// The place on the level under it, in texels, by which the marks and the ores lie (a slope's patterns go by its bands).
+	vec2 on_level = (slanted ? world_pos.xz + 1.0 / (32.0 * TEXELS) : tp.xz) * TEXELS;
 	float warm = warm_spot(world_pos, hash12(wt + 41.0));
 	// The tile drawn here: this face's, or a neighbour's spilling over the edge.
 	int pick = tile;
+	// The ore here (ore_kind), and how far in from the edge of its deposit, in texels (below 0: that of the cell beside).
+	int ore = 0;
+	float ore_deep = 9.0;
+	int ore_shown = 0;
 	// The brightness of the material's texel drawn here and of the one above it in its
 	// texture, for relief_deep.
 	float tex_lum = 1.0;
 	float tex_up = 1.0;
 	if (tile != NONE) {
+		ore = ore_kind(tile / 3);
 		if (top) {
 			// The neighbour with the higher priority spills 1..3 texels over the edge.
 			// The word runs up to 2^24, where a float holds whole numbers only: adding a
@@ -1171,6 +1400,18 @@ void fragment() {
 			for (int e = 0; e < 4; e++) {
 				int nc = (n >> (6 * e)) & 63;
 				if (nc == NO_MATERIAL) {
+					continue;
+				}
+				// An ore thins out toward the edge of its deposit and past it into the rock beside (ore_texel).
+				int near_ore = ore_kind(nc);
+				if (ore != 0 && ore_deep >= 0.0 && near_ore != ore) {
+					ore_deep = min(ore_deep, float(dist[e]));
+				}
+				if (near_ore != 0) {
+					if (own > 0 && own < (material_bits[nc] & PRIORITY_MASK) && dist[e] < ORE_REACH && (ore == 0 || ore_deep < -1.0 - float(dist[e]))) {
+						ore = near_ore;
+						ore_deep = -1.0 - float(dist[e]);
+					}
 					continue;
 				}
 				// A boundary with a material that frays (salt) goes ragged both ways: the
@@ -1252,6 +1493,17 @@ void fragment() {
 					if (nc == NO_MATERIAL || nc == 0 || nc == tile / 3) {
 						continue;
 					}
+					int near_ore = ore_kind(nc);
+					if (ore != 0 && ore_deep >= 0.0) {
+						ore_deep = min(ore_deep, float(dist[e]));
+					}
+					if (near_ore != 0) {
+						if (dist[e] < ORE_REACH && (ore == 0 || ore_deep < -1.0 - float(dist[e]))) {
+							ore = near_ore;
+							ore_deep = -1.0 - float(dist[e]);
+						}
+						continue;
+					}
 					int reach = (material_bits[nc] >> SIDE_FRAY_SHIFT) & 7;
 					if (dist[e] >= reach) {
 						continue;
@@ -1264,12 +1516,27 @@ void fragment() {
 				}
 			}
 		}
+		// Another ground over an ore hides it; an ore's own texels are the stone's, its metal comes over them.
+		ore = pick == tile && !cap ? ore : 0;
+		if (ore_kind(pick / 3) != 0) {
+			pick = STONE * 3 + pick % 3;
+		}
 		// A laid pattern (wear) keeps its tiles as drawn; the face's texel unwrapped (`face`)
 		// lays its marks of wear.
-		int wear = (material_bits[pick / 3] >> WEAR_SHIFT) & 3;
+		int wear = ((material_bits[pick / 3] >> WEAR_SHIFT) & 3) | ((material_bits[pick / 3] >> WEAR_HIGH) & 4);
 		vec2 face = floor(across * TEXELS);
 		ivec2 tm = ivec2(mod(face, TEXELS));
-		if (top && wear == 0) {
+		int marks = cap ? 0 : (material_bits[pick / 3] >> MARKS_SHIFT) & 31;
+		float furrow = 0.0;
+		if (top && marks == MARKS_BED) {
+			// A bed's furrows run on from tile to tile, a stretch of one now and then a texel off its line.
+			vec2 f = vec2(0.0, floor(face.y / FURROW));
+			f.x = floor((face.x + f.y * 7.0) / FURROW_BEND);
+			float bend = hash12(f + 211.0);
+			furrow = bend < 0.09 ? 1.0 : (bend > 0.91 ? -1.0 : 0.0);
+			tm.y = int(mod(face.y + furrow, TEXELS));
+			tm.x = hash12(floor(world_pos.xz) + 71.0) < 0.5 ? int(TEXELS) - 1 - tm.x : tm.x;
+		} else if (top && wear == 0) {
 			tm = tile_mirror(tm, floor(world_pos.xz));
 		}
 		// The cut of a tree's trunk (its end grain, TrunkMesher: vertex alpha under 1) is
@@ -1300,10 +1567,11 @@ void fragment() {
 		// A cap of the cut shows the inside of the cells it cuts: soil, not turf.
 		if (top && pick == GRASS * 3 && (cap || bare_ground(gp.xz) > 0.5)) {
 			pick = DIRT * 3;
+			marks = cap ? 0 : (material_bits[DIRT] >> MARKS_SHIFT) & 31;
 		}
 		// Natural ground: layers on its walls, marks on walls and tops.
-		int marks = cap ? 0 : (material_bits[pick / 3] >> MARKS_SHIFT) & 15;
 		bool wall = pick % 3 == 1 && !top;
+		marks = wall && marks == MARKS_BED ? MARKS_SOIL : marks;
 		vec3 layer = marks != 0 && wall ? wall_layer(marks, tp, face, tm) : vec3(1.0);
 		vec3 texel_col = tile_texel(pick, tm);
 		tex_lum = dot(texel_col, vec3(1.0 / 3.0));
@@ -1319,10 +1587,16 @@ void fragment() {
 				texel_col = ground_marks(texel_col * layer, marks, true, face + 0.5, world_pos, world_normal, own_color);
 			}
 		} else if (marks != 0 && top && pick % 3 == 0) {
-			vec2 w = (slanted ? world_pos.xz + 1.0 / (32.0 * TEXELS) : tp.xz) * TEXELS;
-			texel_col = ground_marks(texel_col, marks, false, w, world_pos, world_normal, own_color);
+			texel_col = ground_marks(texel_col, marks, false, on_level + vec2(0.0, furrow), world_pos, world_normal, own_color);
+		}
+		if (ore != 0 && pick % 3 != 2) {
+			texel_col = ore_texel(texel_col, ore, !top, top ? on_level : face, ore_deep, world_pos.xz, ore_shown);
 		}
 		col *= texel_col;
+		if (built && (material_bits[pick / 3] & TRUNK) != 0) {
+			// Each log its own tone: a round of rings, a stretch of bark two cells wide.
+			col *= mix(0.89, 1.06, hash12(floor(vec2(face.x, top ? face.y : 0.0) / TEXELS) + floor(top ? world_pos.y : dot(world_pos.xz, abs(world_normal.xz))) * 7.3 + 5.0));
+		}
 		if ((wear != 0 || cracked) && !cap) {
 			// The face's plane: its normal's axis and how far along it, so each face of a
 			// house has marks of its own and they run on across its cells.
@@ -1332,28 +1606,28 @@ void fragment() {
 			float deep = max(relief_deep(pick / 3), 0.3);
 			bool joint = tex_lum < deep;
 			bool under = !joint && dot(tile_texel(pick, ivec2(tm.x, (tm.y + int(TEXELS) - 1) % int(TEXELS))), vec3(1.0 / 3.0)) < deep;
-			col *= wear_mark(wear != 0 ? wear : WEAR_STONE, face, salt, joint, under, age);
+			col *= wear_mark(wear != 0 ? wear : WEAR_STONE, face, salt, !top, joint, under, age);
 			// An old block is weathered: greyer and a shade darker.
 			float weathered = aged ? max(worn, cracked ? 1.0 : 0.0) : 0.0;
 			col = mix(col, vec3(dot(col, vec3(1.0 / 3.0))), 0.22 * weathered) * (1.0 - 0.07 * weathered);
 			// Now and then a cell's face of a laid pattern has a crack of building decay's
 			// (fewer in wood), more of them as it wears; a cracked block has its own (below).
 			float split = hash13(floor(world_pos / CELL - world_normal * 0.1) + world_normal * 5.3 + 19.0);
-			if (!cracked && split < (wear == WEAR_WOOD ? 0.03 : 0.06) * (aged ? worn : 1.0)) {
+			if (!cracked && wear != WEAR_METAL && split < (wear == WEAR_WOOD ? 0.03 : 0.06) * (aged ? worn : 1.0)) {
 				col *= mix(crack_mark(t, world_pos, world_normal, 1), 1.0, 0.3);
 			}
 		}
 		// The biome's colour of the ground (see biome_tint); the sides of turf are mostly
 		// the soil under it and keep their colour, and so does a stone lying on turf.
 		bool turf = pick == GRASS * 3;
-		if ((pick % 3 == 0 || pick / 3 != GRASS) && !(turf && own_color)) {
+		if ((pick % 3 == 0 || pick / 3 != GRASS) && !(turf && own_color) && ore_shown != 2) {
 			col *= biome_tint(pick / 3, gp.xz);
 		}
 		if (turf) {
 			if (!own_color) {
 				col = wither(col * grass_tint * grass_variation(gp.xz));
 			}
-		} else if (top && pick % 3 == 0 && !cap) {
+		} else if (top && pick % 3 == 0 && !cap && ore_shown != 2) {
 			col *= ground_variety(pick / 3, gp.xz, wt);
 		}
 		if ((material_bits[pick / 3] & MOLTEN) != 0 && !cap) {
@@ -1511,7 +1785,7 @@ void fragment() {
 			moss = moss || ((around >> e) & 1) == 0 && float(in_cell[e]) < reach;
 		}
 	}
-	if (top && pick == 3 * 3 && !cap && moss && warm < 0.5 && ground_patch(gp.xz + 7.0, 21.0) > 0.66 + (h - 0.5) * 0.1) {
+	if (top && pick == 3 * 3 && !cap && moss && ore_shown == 0 && warm < 0.5 && ground_patch(gp.xz + 7.0, 21.0) > 0.66 + (h - 0.5) * 0.1) {
 		col = mix(col, vec3(0.3, 0.44, 0.2) * (0.88 + 0.24 * h), 0.9);
 	}
 	// Leaves fallen under the crowns as the trees lose them: single texels of brown,
@@ -1587,10 +1861,21 @@ void fragment() {
 			col = mix(col, snow_color(gp.xz, wt) * SNOW_OUTLINE, SNOW_FOOT);
 		}
 	}
+	// What lies on the snow of open ground or shows through it: the wind's ripples, hollows, tips of grass.
+	bool snow_own = false;
+	vec3 snow_mark = vec3(1.0);
+	if (snow > 0.0 && top && tile != NONE && !built && !cap) {
+		snow_mark = ground_marks(vec3(1.0), MARKS_SNOWFALL, false, on_level, world_pos, world_normal, snow_own);
+		if (!snow_own) {
+			snow_mark *= snow_ridges(wt);
+		}
+	}
 	glint = 0.0;
-	snow_lit = snow * snow_sun;
-	if (snow > 0.0) {
-		col = mix(col, snow_color(gp.xz, wt) * sm + sa, snow);
+	snow_lit = snow_own ? 0.0 : snow * snow_sun;
+	if (snow_own) {
+		col = snow_mark;
+	} else if (snow > 0.0) {
+		col = mix(col, snow_color(gp.xz, wt) * sm + sa, snow) * (snow_mark.g < 1.0 ? snow_shade(snow_mark.g, snow_sun) : snow_mark);
 		float deep_line = top && pick != NONE && pick % 3 == 0 ? relief_deep(pick / 3) : 0.0;
 		if (tex_lum < deep_line || tex_up < deep_line) {
 			// Deep snow (a patch) fills a line in long gaps, single texels drop out too;

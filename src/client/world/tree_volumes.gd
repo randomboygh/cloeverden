@@ -544,6 +544,11 @@ static func setup() -> bool:
 		if int(mp[2]) > 0:
 			lumps[k] = Vector4(float(mp[0]) + at[k].x, float(mp[1]) + at[k].y, float(mp[2]), float(mp[3]))
 			heights[k] = Vector2(float(mp[4]), float(mp[5]))
+	var grows := PackedVector4Array()
+	grows.resize(BARKS)
+	for i: int in bark:
+		var m: Array = Trees.SPECIES[i].bark_marks
+		grows[bark[i]] = Vector4(m[0], m[1], m[2], m[3])
 	for k in fronds.size():
 		var f: Array = fronds[k][1]
 		var o: Vector2i = at[fronds[k][0]]
@@ -561,7 +566,7 @@ static func setup() -> bool:
 		bunch_at[k] = Vector4(float(b[0]) + o.x, float(b[1]) + o.y, float(b[7]), float(b[6]))
 		bunch_size[k] = Vector4(float(b[2]), float(b[3]), float(b[4]), float(b[5]))
 	_uniforms = {"codes": codes, "frond_cells": cells, "frond_axes": axes, "frond_sizes": sizes, "module_cells": mods,
-		"bunch_cells": bunch_at, "bunch_sizes": bunch_size, "bark_cells": bks, "map_cells": lumps, "map_heights": heights,
+		"bunch_cells": bunch_at, "bunch_sizes": bunch_size, "bark_cells": bks, "bark_marks": grows, "map_cells": lumps, "map_heights": heights,
 		"tops_at": tops_y, "ramps_y": ramps_y, "bush_ramps_y": bush_y}
 	if _quads.is_empty():
 		_quads.resize(MAX_QUADS * 6)

@@ -18,7 +18,7 @@ const ROWS := 12
 ## Mat.MARKS: a row of texels a kind for the layers of its walls, then 48 a kind for its pictures (MARKS_* in
 ## world.gdshader). MARKS_ROWS rows of TILE px (ATLAS_MARKS in common.gdshaderinc).
 const MARKS_PICTURE := "res://content/core/textures/ground_marks.png"
-const MARKS_ROWS := 46
+const MARKS_ROWS := 89
 const TUFT := 8
 ## Ground plants: PLANTS variants, each PLANT_W x PLANT_H px (see build_plants); the
 ## halo (Grass.HALO) is drawn without the texture and stays blank, the moss carpets
@@ -242,6 +242,8 @@ static func build_plants() -> ImageTexture:
 			# berries show over the snow (`snow_berries`: cranberries; grass.gdshader).
 			img.set_pixelv(under + Vector2i(2, 0), Color(1.0 if c.get("grows", "") == "water" else 0.0,
 				0.0 if c.get("mirror", true) else 1.0, 1.0 if c.kind == Plants.KINDS.CROP else (0.5 if c.get("snow_berries", false) else 0.0), 1))
+			if c.kind == Plants.KINDS.CROP and c.get("across", 1) == 1:
+				img.set_pixelv(under + Vector2i(3, 0), crop_texel(pic.get_region(Rect2i(k * PLANT_W, 0, PLANT_W, PLANT_H)), k, c.frames, c.get("mown", false)))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	for v in 4:
@@ -555,6 +557,16 @@ static func looks_texel(looks: String, shift: int, after_rain := false, autumn :
 ## `winter: false`: it fades out as the grass withers); read by grass.gdshader.
 static func sway_texel(sway: float, grass_tint := false, no_winter := false) -> Color:
 	return Color(clampf(sway, 0.0, 2.0) / 2.0, 1.0 if grass_tint else 0.0, 1.0 if no_winter else 0.0, 1.0)
+
+
+## The fourth texel of the looks row of a crop drawn as a card a plant: in red how tall its picture `frame` (stage
+## `stage` of `stages`) is, as a share of the card, so that one plant stands lower than the next; green 1 for grown
+## straw (`mown`: wheat, flax), which wind and rain lay flat in places; blue 1 for a growing stage, some of whose
+## plants are a stage behind; read by grass.gdshader.
+static func crop_texel(frame: Image, stage: int, stages: int, straw: bool) -> Color:
+	var drawn := frame.get_used_rect()
+	return Color(float(PLANT_H - drawn.position.y) / PLANT_H if drawn.has_area() else 0.0,
+		1.0 if straw and stage >= stages - 2 else 0.0, 1.0 if stage > 0 and stage < stages - 1 else 0.0, 1.0)
 
 
 ## Sets texel (x, row) of plant `v`, rows counted from the bottom; off the plant it is

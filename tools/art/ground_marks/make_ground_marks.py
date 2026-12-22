@@ -18,10 +18,15 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw
 
+import beds
 import cold
+import lands
+import ores
 import rock
 import sand
+import snowfall
 import soil
+import things
 from art import NEUTRAL
 from layers import LAYERS, LEVELS, PLAIN
 
@@ -31,6 +36,8 @@ import hand_art  # noqa: E402
 
 OUT = os.path.join(ROOT, "content", "core", "textures", "ground_marks.png")
 DRAWN = {**soil.KINDS, **rock.KINDS, **sand.KINDS, **cold.KINDS}
+# The kinds after the ores, of tops only, as the snowfall's before them: eight large pictures and sixteen small.
+LATER = {"bed": beds}
 LAYER_ROWS, KIND_ROWS = 16, 48
 # A material of each kind, for the sheet.
 TILES = {
@@ -47,12 +54,16 @@ TILES = {
 def kinds():
     """The kinds in the order of their rows: Mat.MARKS."""
     with open(os.path.join(ROOT, "src", "shared", "content", "materials.gd"), encoding="utf-8") as f:
-        return re.findall(r'"(\w+)"', re.search(r"^const MARKS := \[(.*)\]", f.read(), re.M).group(1))
+        return re.findall(r'"(\w+)"', re.search(r"^const MARKS := \[([^\]]*)\]", f.read(), re.M).group(1))
 
 
 def picture():
-    names = kinds()
-    out = np.zeros((LAYER_ROWS + KIND_ROWS * (len(names) - 1), LEVELS, 4), np.uint8)
+    names = [k for k in kinds() if k not in ores.ORES and k not in LATER]
+    under = LAYER_ROWS + KIND_ROWS * (len(names) - 1)
+    later = under + ores.TALL * len(ores.ORES)
+    boards = later + KIND_ROWS * (1 + len(LATER))
+    strewn = boards + LAYER_ROWS
+    out = np.zeros((strewn + KIND_ROWS * len(lands.LANDS), LEVELS, 4), np.uint8)
     out[:LAYER_ROWS, :] = NEUTRAL
     for row, kind in enumerate(names):
         out[row, :, :3] = np.clip(np.round(LAYERS.get(kind, PLAIN) * NEUTRAL), 0, 255)
@@ -69,6 +80,17 @@ def picture():
             for i in range(8):
                 x = (n * 8 + i) * 16
                 out[y + 32:y + 48, x:x + 16] = draw(i, random.Random(f"{kind}{slot}{i}")).rgba()
+    for n, kind in enumerate(ores.ORES):
+        out[under + n * ores.TALL:under + (n + 1) * ores.TALL] = np.concatenate(ores.draw(kind), axis=1)
+    for n, (kind, art) in enumerate([("snowfall", snowfall), *LATER.items()]):
+        y = later + n * KIND_ROWS
+        for i in range(8):
+            out[y:y + 32, i * 32:i * 32 + 32] = art.top_large(i, random.Random(f"{kind}tl{i}")).rgba()
+        for i in range(16):
+            out[y + 32:y + 48, i * 16:i * 16 + 16] = art.top_small(i, random.Random(f"{kind}ts{i}")).rgba()
+    out[boards:strewn] = things.strip()
+    for n, land in enumerate(lands.LANDS):
+        out[strewn + n * KIND_ROWS:strewn + (n + 1) * KIND_ROWS] = lands.draw(land)
     return out
 
 

@@ -5,6 +5,7 @@ extends RefCounted
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
 const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
+const VoxelBoards := preload("res://src/client/view/voxel_boards.gd")
 
 const RES := 16
 
@@ -30,6 +31,9 @@ var marks := 0
 ## north, east, south, west (a fence's rails), 4 down (a window over the wall it is set in). Set, as `marks`, on a
 ## model of one's own.
 var goes_on := 0
+## Whether its wood is drawn board by board, each thing of the model unlike the next (VoxelBoards). Set, as `marks`, on a
+## model of one's own.
+var boards := false
 
 
 ## In a model's PNG a voxel tinted by the season has this alpha (opaque voxels 255).
@@ -185,6 +189,7 @@ func marked(bits: int):
 	out.capped = capped
 	out.marks = bits
 	out.goes_on = goes_on
+	out.boards = boards
 	return out
 
 
@@ -195,6 +200,7 @@ func cut_below(rows: int):
 	var out = get_script().new()
 	out.marks = marks
 	out.goes_on = goes_on
+	out.boards = boards
 	for p: Vector3i in voxels:
 		if p.y >= rows:
 			continue
@@ -288,6 +294,10 @@ func merged_faces(shape_only := false, contour := VoxelContour.LONG) -> MeshBuff
 		var face: Dictionary = faces[d]
 		for layer: int in layers:
 			var cells: Dictionary = layers[layer]
+			var wood := VoxelBoards.of(cells) if boards and not shape_only else {}
+			for at: Vector2i in wood:
+				# (Merged by board too: its code over the flag's bits.)
+				cells[at].a += 1024.0 * (floorf(wood[at] * 255.0))
 			var order: Array = cells.keys()
 			# Rows by v, then along u: each quad starts at its lowest corner.
 			order.sort_custom(func(m: Vector2i, n: Vector2i) -> bool: return m.y < n.y or (m.y == n.y and m.x < n.x))
@@ -320,8 +330,9 @@ func merged_faces(shape_only := false, contour := VoxelContour.LONG) -> MeshBuff
 				var pts := []
 				for c: Vector3 in face.corners:
 					pts.append(base + c * size)
-				var flag := int(col.a)
-				col.a = 0.5
+				var flag := int(col.a) % 1024
+				var board := int(col.a) / 1024
+				col.a = (board + 0.5) / 255.0 if board > 0 else 0.5
 				buf.quad(pts, face.normal, zero_uv, col, Vector2(ChunkMesher.pack(ChunkMesher.NO_TILE, 0, flag), no_tiles))
 	if not shape_only:
 		VoxelContour.add(self, buf, contour)

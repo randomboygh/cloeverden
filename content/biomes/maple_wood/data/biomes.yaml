@@ -30,5 +30,6 @@
   color: "#b8622c"
   spring_chance: 0.15
   tints: {grass: "#587c3a"}
+  marks: leaves
   moss: plants:moss_ground
   moss_above: 0.63

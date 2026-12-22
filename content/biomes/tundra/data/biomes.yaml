@@ -22,6 +22,7 @@
   bushes: {plants:blueberry: 0.3, plants:shrub: 0.7}
   bush_sparsity: 150
   tints: {grass: "#77805a", water: "#5ca2a6"}
+  marks: lichen
   aurora: 0.85
   start: frost
   picture: picture.png

@@ -21,6 +21,7 @@
   bushes: {plants:blueberry: 0.6, plants:shrub: 0.4}
   bush_sparsity: 140
   tints: {grass: "#4a6e44", water: "#56928a"}
+  marks: needles
   aurora: 0.35
   start: cold
   picture: picture.png

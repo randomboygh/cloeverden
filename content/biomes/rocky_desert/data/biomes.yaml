@@ -27,6 +27,7 @@
   by_water_reach: 10
   sandstorms: true
   tints: {grass: "#9a9452", water: "#60a49c"}
+  marks: dry
   start: mild
   picture: picture.png
   color: "#a8936a"

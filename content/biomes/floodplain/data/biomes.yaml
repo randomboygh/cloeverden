@@ -27,6 +27,7 @@
   bushes: {plants:currant: 0.4, plants:shrub: 0.4, plants:viburnum: 0.2}
   bush_sparsity: 160
   tints: {grass: "#5a8a3c", water: "#68a28c"}
+  marks: leaves
   start: mild
   picture: picture.png
   color: "#6fa86a"
