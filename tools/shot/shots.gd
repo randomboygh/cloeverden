@@ -3212,6 +3212,7 @@ const SHOTS := {
 	"ui-gallery-slots": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "slots"},
 	"ui-gallery-slots-end": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "slots",
 		"gallery_scroll": 9999},
+	"ui-gallery-dots": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "dots"},
 	"ui-gallery-fields": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "fields"},
 	"screen-fx": {"time": 0.45, "season": 1, "touch": true, "screen_fx": {}},
 	"screen-fx-weather": {"time": 0.45, "season": 1, "touch": true, "screen_fx": {"scroll": 300, "wait": 3.0,

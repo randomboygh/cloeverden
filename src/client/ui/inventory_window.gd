@@ -740,6 +740,8 @@ func show_tab(tab: String) -> void:
 	_show_team_tab()
 	if (tab == "land" and not _land_tab.visible) or (tab == "team" and not _team_tab.visible):
 		tab = "bag"
+	if tab != "bag":
+		switches.left()
 	_tab = tab
 	_bag_page.visible = tab == "bag"
 	_person_scroll.visible = tab == "person"
@@ -758,16 +760,19 @@ func show_tab(tab: String) -> void:
 	TabRow.light(_team_tab, tab == "team")
 	_label_tabs()
 	land_page.refresh()
-	team_page.refresh()
+	refresh_team()
 	refresh()
 	craft.refresh_now()
 
 
-## The asks of other players changed (Hud.asks): the tab «Команда» lists them anew, and carries a
-## dot while one ran out of time unanswered.
+## The tab «Команда» shown, or the asks of other players changed (Hud.asks): it lists them anew, and carries a
+## dot while one ran out of time unanswered and was not seen here since.
 func refresh_team() -> void:
 	var hud = game.get("hud") if game != null else null
-	Kit.dot(_team_tab, hud != null and hud.asks != null and hud.asks.missed())
+	var asks = hud.asks if hud != null else null
+	if asks != null and team_page.is_visible_in_tree():
+		asks.saw()
+	Kit.dot(_team_tab, asks != null and asks.missed())
 	team_page.refresh()
 
 
@@ -798,11 +803,13 @@ func open() -> void:
 	move_to_front()
 	_chests_seen = "-"
 	sort_bag()
+	refresh_team()
 	refresh()
 	craft.refresh_now()
 
 
 func close() -> void:
+	switches.left()
 	visible = false
 	_glide_chest = {}
 	let_go()
@@ -1257,7 +1264,6 @@ func _take_out() -> void:
 ## «В хранилище», into storage `e` ({}: those near), what the panel's switch says: the chosen stack, all of the bag,
 ## or what lies there already; in the last two but what the lock keeps.
 func put_in(e: Dictionary) -> void:
-	NewsMarks.see("bag/put")
 	match switches.state("put"):
 		BagSwitches.PUT_ONE:
 			_put_chosen(e)
@@ -1515,6 +1521,7 @@ func _refresh_now() -> void:
 	_shown += 1
 	refresh_state()
 	Kit.dot(_craft_tab, craft.any_new())
+	NewsMarks.paint(_bag_tab, "bag", "dot")
 	# The craft tab refreshes itself (see CraftPanel.refresh).
 	if not _bottom.visible:
 		return

@@ -12,6 +12,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 
 ## Switch `what` was turned: "lock", "manual", "sort", "put" or "mark".
 signal turned(what: String)
@@ -53,6 +54,8 @@ var game
 var buttons := {}
 ## The item the mark is of, "" for none.
 var _marked := ""
+## Which of the switches lit as new the player saw (NewsMarks).
+var _sight: ListSight
 
 
 func _init(g, layer: Control) -> void:
@@ -66,9 +69,11 @@ func _init(g, layer: Control) -> void:
 		var b := StateButton.new(states, -1 if what in ["sort", "put"] else 0)
 		b.custom_minimum_size = Vector2(SIDE, SIDE)
 		b.layer = layer
+		b.set_meta("news_id", "bag/" + what)
 		b.turned.connect(_turn.bind(what))
 		add_child(b)
 		buttons[what] = b
+	_sight = ListSight.new(self)
 
 
 func _turn(k: int, what: String) -> void:
@@ -104,7 +109,12 @@ func show_now(id: String) -> void:
 		var b: StateButton = buttons[what]
 		b.set_off(what == "mark" and id == "" or what == "sort" and manual())
 		b.show_state(state(what) if what != "mark" else mark_of(id) if id != "" else NO_MARK)
-		NewsMarks.paint(b, "bag/" + what)
+	NewsMarks.paint_page(buttons.values(), "bag", _sight)
+
+
+## The bag's page is left (another tab, the window closed): what was lit on the screen is seen.
+func left() -> void:
+	NewsMarks.saw(_sight)
 
 
 func state(what: String) -> int:

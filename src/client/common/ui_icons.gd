@@ -2539,6 +2539,17 @@ const ICONS := {
 		"w......w",
 		"wwwwwwww",
 	],
+	# «Точки» of the gallery: a button with a dot in its corner.
+	"dots": [
+		".......nn.",
+		"wwwww.nnnn",
+		"w.....nnnn",
+		"w......nn.",
+		"w........w",
+		"w........w",
+		"w........w",
+		"wwwwwwwwww",
+	],
 	# «Книга знаний»: the card of what is shown (the craft tab's recipe).
 	"ask": [
 		"..wwww..",
