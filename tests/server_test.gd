@@ -46,6 +46,7 @@ const Dot := preload("res://src/client/ui/kit/dot.gd")
 const OwnMods := preload("res://src/shared/content/own_mods.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const MapKeeper := preload("res://src/client/map_keeper.gd")
+const HostScreen := preload("res://src/client/ui/host_screen.gd")
 
 const ROOT := "user://test_saves/server"
 const PORT := 7791
@@ -174,6 +175,7 @@ func _run() -> void:
 	await _run_slow_and_silent()
 	await _run_game_joins()
 	await _run_game_cheats()
+	await _run_fights_tab()
 	await _run_map_kept()
 	await _run_game_leaves()
 	await _run_goodbye()
@@ -583,6 +585,7 @@ func _run_game_joins() -> void:
 		_check(await _until(func() -> bool: return his.work_kind == "" and his.sheet == his.whole), "then he stands as before")
 		_input_at(borya, aside)
 		await _run_dark(aside)
+		await _run_hidden()
 		# A leap across the land is refused: the server's body walks instead, and the
 		# client is put where it is.
 		var leaps: int = borya.of(Protocol.TELEPORT).size()
@@ -657,6 +660,94 @@ func _run_dark(aside: Vector3) -> void:
 	his.teleport(aside)
 	_check(await _until(func() -> bool: return main.others.people.has(2) and main.others.people[2].figure.position.distance_to(aside) < 0.5 * WorldData.CELL),
 		"by day he stands where he stood")
+
+
+## A player hidden by this one (Hidden, decision 243): the card of a tap on them does it, their name goes pale with a sign before it,
+## and what they say, show and ask no longer reaches the screen; the tab «Команда» shows them again, with the ask the
+## server still holds. Боря stands near, seen and heard.
+func _run_hidden() -> void:
+	var hud = main.hud
+	var him: Dictionary = main.others.people[2]
+	var heard := func(part: String) -> int:
+		return hud.chat.lines.filter(func(l: Dictionary) -> bool: return l.text.contains(part)).size()
+	# The button of `of` that says `text`, in words or as its tip; null for none.
+	var button := func(of: Node, text: String) -> Button:
+		var found: Array = of.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == text or b.tooltip_text == text)
+		return found[0] if not found.is_empty() else null
+	var said = borya.socket.net.request(Protocol.CHAT, ["раз слово"])
+	_check(await _until(func() -> bool: return said.done and heard.call("раз слово") == 1 and him.line.visible), "a player near is heard, in the chat and over his head")
+	hud.show_person(2, "Боря", Vector2(300, 300))
+	var hide: Button = button.call(hud.person, "[hide_player]")
+	_check(hide != null and not main.hidden.has(2), "the card of a player has «Скрыть»")
+	if hide == null:
+		return
+	hide.pressed.emit()
+	# The name's colour, however much of it shows now.
+	var ink := func() -> Color: return Color(him.label.modulate, 1.0)
+	_check(await _until(func() -> bool: return him.hush.visible) and main.hidden.has(2) and him.label.visible
+		and ink.call().is_equal_approx(OthersScript.HUSHED), "hidden, his name is pale with a sign before it: %s" % [him.label.modulate])
+	_check(heard.call("раз слово") == 0, "and what he said is gone from the chat: %s" % [hud.chat.lines])
+	said = borya.socket.net.request(Protocol.CHAT, ["два слова"])
+	var waves = borya.socket.net.request(Protocol.GESTURE, ["wave"])
+	var asks = borya.socket.net.request(Protocol.TEAM_INVITE, [3])
+	_check(await _until(func() -> bool: return said.done and waves.done and asks.done and not main.team.invites.is_empty()) and waves.value == true and asks.value == true,
+		"he speaks, waves and invites into his team")
+	await _wait(0.3)
+	_check(heard.call("два слова") == 0 and him.figure.gesture == "" and hud.asks.waiting().is_empty() and not hud.asks.missed(),
+		"and none of it is shown: %s, %s" % [him.figure.gesture, hud.asks.waiting()])
+	hud.show_person(2, "Боря", Vector2(300, 300))
+	_check(button.call(hud.person, "[show_player_again]") != null, "his card shows him again")
+	hud.person.close()
+	hud.bag.show_tab("team")
+	hud.toggle_bag()
+	await _frames(3)
+	var page = hud.bag.team_page
+	var tags := func() -> Array: return page.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	_check(tags.call().has(Lang.t("[player_is_hidden]")) and Lang.keys_shown(page).is_empty(), "the tab «Команда» says he is hidden: %s" % [tags.call()])
+	var show_him: Button = button.call(page, "[show_player_again]")
+	_check(show_him != null, "and has the button to show him")
+	if show_him != null:
+		show_him.pressed.emit()
+	await _frames(3)
+	_check(not main.hidden.has(2) and button.call(page, "[show_player_again]") == null and button.call(page, "[hide_player]") != null
+		and hud.asks.waiting() == [["team", 2, "Боря"]], "shown again, with the invitation the server still holds: %s" % [hud.asks.waiting()])
+	hud.toggle_bag()
+	hud.asks.answer(false, "team", 2)
+	said = borya.socket.net.request(Protocol.CHAT, ["три слова"])
+	_check(await _until(func() -> bool: return said.done and heard.call("три слова") == 1 and not him.hush.visible) and ink.call().is_equal_approx(Color.WHITE),
+		"and he is heard as before")
+	await _until(func() -> bool: return main.team.invites.is_empty())
+
+
+## The window of a server made in the game (HostScreen), as if this one were: its tab «Бои» has the journal of the fights
+## with the numbers the server counts for each player here (FightsPage).
+func _run_fights_tab() -> void:
+	if not main.ready_to_play:
+		return
+	var ses = server.session
+	var him = ses.players[1]
+	var me = net.players().filter(func(a) -> bool: return a.id == main.link.welcome.id)[0].link.who
+	_check(await _until(func() -> bool: return ses.fight_log.counts.get(3, {}).get("time", 0.0) > 0.0 and ses.fight_log.counts.has(2)),
+		"the server counts the time of each player here: %s" % [ses.fight_log.counts])
+	ses.fights.hit.emit(me, him, 10.0, "tools:wooden_sword")
+	him.vitals.wound(1000.0, "player:Клиент")
+	_check(await _until(func() -> bool: return not ses.fight_log.deaths.is_empty()) and ses.fight_log.deaths[0].by == 3 and ses.fight_log.deaths[0].to == 2,
+		"one the game's player struck down is in the journal: %s" % [ses.fight_log.deaths])
+	var back_up = borya.socket.net.request(Protocol.REVIVE, [him.home])
+	_check(await _until(func() -> bool: return back_up.done and not him.is_dead()), "and comes back")
+	main.link.hosted = server
+	var window = HostScreen.new(main)
+	main.hud.add_child(window)
+	window.show_tab(3)
+	await _frames(3)
+	var texts: Array = window._fights.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.is_visible_in_tree()).map(
+		func(l: Label) -> String: return Lang.t(l.text))
+	_check(["Клиент", "Боря", Lang.t("[players]"), Lang.t("[who_killed_whom]")].all(func(t: String) -> bool: return texts.has(t))
+		and texts.any(func(t: String) -> bool: return t.begins_with(Lang.t(Items.title("tools:wooden_sword")))) and Lang.keys_shown(window).is_empty(),
+		"the tab «Бои» shows it and the players: %s" % [texts])
+	window.queue_free()
+	main.link.hosted = null
+	await _frames(2)
 
 
 ## The server's setting «Читы» (Config.cheats) in the game that joined: «Тестирование» comes and goes with
@@ -1084,6 +1175,9 @@ func _restart(ground: Vector3i, dug_at: int, things: int, dir: String) -> void:
 		"and this run's mark takes its place")
 	_check(server.session.world.get_cell(ground.x, ground.y, ground.z) == dug_at and server.session.placed.things.size() == things,
 		"the cell dug and the things placed are as they were (%d things)" % server.session.placed.things.size())
+	var fight_log = server.session.fight_log
+	_check(fight_log.deaths.size() == 1 and fight_log.deaths[0].whom == "Боря" and fight_log.counts[3].killed == 1 and fight_log.counts[3].time > 0.0,
+		"so is the journal of the fights: %s" % [fight_log.deaths])
 	var start: Vector2 = server.session.peace.spots[0]
 	_check(meta.get("start") == [start.x, start.y] and Vector2(server.spawn.x, server.spawn.z).distance_to(start * WorldData.CELL) < 1.0
 		and server.session.peace.spots.size() == 3, "the world starts where it did, its campfire and chest known for the start's: %s" % [meta.get("start")])

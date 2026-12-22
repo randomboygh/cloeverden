@@ -782,7 +782,8 @@ func _place_birds() -> void:
 
 
 ## On the server a shot started: `host_players` come in (accounts with no game behind them), the ones of
-## `host_away` were let cheat and are gone; then the commands of its host, `host_commands`.
+## `host_away` were let cheat and are gone; the first two have fought each other with `host_fights`; then the commands of
+## its host, `host_commands`.
 func _people_of_host(shot: Dictionary) -> void:
 	var net = main.link.hosted.server
 	for n: String in shot.get("host_players", []):
@@ -792,8 +793,28 @@ func _people_of_host(shot: Dictionary) -> void:
 		a.left_at = INF
 	for n: String in shot.get("host_away", []):
 		net.access.cheaters["h:" + n] = n
+	if shot.get("host_fights", false):
+		_fill_fights(main.link.hosted.session.fight_log, net.players())
 	for line: String in shot.get("host_commands", []):
 		main.link.hosted.command(line)
+
+
+## A journal of fights (FightLog) for the tab «Бои»: the first of accounts `people` killed the second three times in a row,
+## another who is gone fell in a fight with them; the numbers of that one are out of the ordinary.
+func _fill_fights(kept, people: Array) -> void:
+	var now: int = kept.unix()
+	var a: Array = [people[0].id, people[0].name]
+	var b: Array = [people[1].id, people[1].name]
+	var gone := [90, "Сергей_2008"]
+	for r: Array in [[a, 4, 1, 41, 14, 3, 1, 90.0, 19000.0], [b, 0, 3, 12, 14, 2, 0, 60.0, 15000.0], [gone, 1, 1, 27, 2, 214, 38, 900.0, 8300.0]]:
+		for i in kept.COUNTS.size():
+			kept.note(r[0][0], r[0][1], kept.COUNTS[i], r[1 + i])
+		kept.note(r[0][0], r[0][1], "work", r[7])
+		kept.note(r[0][0], r[0][1], "time", r[8])
+	for d: Array in [[90000, gone, a, "tools:iron_sword", "", "Лесные", 1, 0], [4000, a, gone, "tools:wooden_bow", "fall", "", 1, 0],
+			[1500, a, b, "tools:copper_sword", "", b[1], 1, 0], [1140, a, b, "", "", b[1], 2, 360], [780, a, b, "tools:copper_sword", "", "", 3, 720]]:
+		kept.deaths.append({"at": now - d[0], "by": d[1][0], "who": d[1][1], "to": d[2][0], "whom": d[2][1], "item": d[3], "cause": d[4],
+			"x": 120 + d[0] % 90, "z": -40, "land": d[5], "n": d[6], "from": now - d[0] - d[7]})
 
 
 ## As if on a server (shot key `on_server`): "host" of one made here for real (its players and commands as

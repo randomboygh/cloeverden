@@ -3056,6 +3056,7 @@ const SHOTS := {
 	"people-away": {"time": 0.45, "season": 1, "find": "meadow", "team": "away", "hide": ["chunks: grass"]},
 	"people-away-gif": {"time": 0.45, "season": 1, "find": "meadow", "team": "away", "hide": ["chunks: grass"], "frames_every": 40, "frames_ms": 100},
 	"team-person": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "person"},
+	"team-person-hidden": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "person", "hidden": [[3, "Вова"]]},
 	"people-looks": {"time": 0.45, "season": 1, "find": "meadow", "team": "looks", "hide": ["chunks: grass", "chunks: crowns", "chunks: crown shadows"]},
 	# The looks of a life lived (LooksLife) side by side, nearest row first: the builds bare and
 	# dressed; the tan's steps on a light and a dark skin; the hair growing; a beard growing.
@@ -3562,6 +3563,7 @@ const SHOTS := {
 	"ui-main-menu-host-running-settings": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 1},
 	"ui-main-menu-host-access": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 2,
 		"host_commands": ["whitelist on", "whitelist add Лиса", "whitelist add Grisha", "ban Вредина"]},
+	"host-fights": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 3, "host_players": ["Вова", "Гена"], "host_fights": true},
 	# «Читы» of «Настройки» (Config.cheats): for nobody before the server starts, for chosen players as it runs.
 	"host-cheats-nobody": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 2},
 	"host-cheats-chosen": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 1,

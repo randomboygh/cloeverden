@@ -91,7 +91,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   the «Plants» bundle `plants/moss`: moss and a bandage by a campfire): `Vitals.mend` returns its health
   little by little over `heal_time` seconds (`mending`, `mend_rate`, in the save) — to the hungry and the
   frozen too; a second is not laid while the first is healing (nettle salve, the healing balm alike). A bandage
-  (`heal` without `heal_time`; puffball powder) heals at once. Herbalism makes every medicine heal more and a cure
+  (`heal` without `heal_time`; puffball powder) heals at once. A body whose health a blow or a bite took to nothing heals no
+  more, neither by itself nor from a poultice (`Vitals.step`): the next `Character.update` is its death, however well fed. Herbalism makes every medicine heal more and a cure
   take more off (`SkillSet.mend_boost`, `cure_bonus`, `skills.md`). Illnesses (decision 210, kind `illnesses`, `content/core/data/illnesses.yaml`, `Illnesses`): food eaten
   past `stale_below` of its freshness (`Inventory.freshness`) or with `sickens` (raw), and a gulp of raw water by
   hand (`ActionsWater.drink`: a lake or a river `water_chance`, a swamp `marsh_chance`, `marsh_water`; a vessel, a

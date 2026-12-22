@@ -262,7 +262,7 @@ static func grave_text(g: Dictionary) -> String:
 	if int(g.get("day", 0)) <= 0 and called == "":
 		return lines[0]
 	lines.append(Lang.f("[day_lived]", [int(g.get("day", 0)), _days(float(g.get("days", 0.0)))]))
-	lines.append(Lang.f("[cause]", [_grave_cause(str(g.get("cause", "")))]))
+	lines.append(Lang.f("[cause]", [cause_word(str(g.get("cause", "")))]))
 	var life: Dictionary = g.get("life", {})
 	var counts: Array = []
 	for st: Array in STATS:
@@ -279,9 +279,9 @@ static func grave_text(g: Dictionary) -> String:
 	return "\n".join(lines)
 
 
-## The cause of a death (Vitals.hurt_by) as a cross says it, a noun: «голод», «волк»,
+## The cause of a death (Vitals.hurt_by) as a cross and the host's journal (FightsPage) say it, a noun: «голод», «волк»,
 ## «игрок «Имя»».
-static func _grave_cause(cause: String) -> String:
+static func cause_word(cause: String) -> String:
 	if cause.begins_with("player:"):
 		var by := cause.substr(7)
 		return Lang.f("[player]", [by]) if by != "" else Lang.t("[another_player]")

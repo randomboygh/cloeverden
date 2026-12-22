@@ -22,6 +22,7 @@ const Teams := preload("res://src/shared/game/teams.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
 const Decay := preload("res://src/shared/game/decay.gd")
 const Fights := preload("res://src/shared/game/fights.gd")
+const FightLog := preload("res://src/shared/game/fight_log.gd")
 const Peace := preload("res://src/shared/game/peace.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const Ice := preload("res://src/shared/game/ice.gd")
@@ -47,9 +48,10 @@ const Items := preload("res://src/shared/content/items.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
 
-## The parts of world.json only a server writes and reads (ServerStore): the teams, the
-## fights and the start (Peace). Single player leaves them in the file as a server saved them (WA-020).
-const SERVER_PARTS := ["teams", "fights", "start"]
+## The parts of world.json only a server writes and reads (ServerStore): the teams, the fights, the journal of who
+## killed whom and each player's numbers in fights (FightLog, two parts) and the start (Peace). Single player leaves them
+## in the file as a server saved them (WA-020).
+const SERVER_PARTS := ["teams", "fights", "kills", "fighters", "start"]
 
 ## Seconds of one long frame the characters, workshops and lights catch up on at most: a
 ## slow phone's frame (5 FPS) counts in full, while a pause (the tab hidden, a freeze of
@@ -125,6 +127,8 @@ var decay := Decay.new()
 var plans := Plans.new()
 ## Players fighting players: protection of newcomers and the fights' tags (Fights).
 var fights := Fights.new()
+## Who killed whom and each player's numbers in fights, for the server's host (FightLog).
+var fight_log := FightLog.new()
 ## The peaceful circle round the start of a server's world (Peace; none in single player).
 var peace := Peace.new()
 ## What the players notice of the animals and plants around them, for their knowledge.
@@ -240,6 +244,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	fights.territory = territory
 	fights.duels = duels
 	fights.peace = peace
+	fight_log.watch(fights, territory)
 	duels.rules = rules
 	actions.fights = fights
 	actions.people = players
@@ -363,6 +368,8 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool, wi
 	if server:
 		out.teams = teams.to_dict()
 		out.fights = fights.to_dict()
+		out.kills = fight_log.deaths_to_list()
+		out.fighters = fight_log.counts_to_dict()
 		if not peace.spots.is_empty():
 			out.start = [peace.spots[0].x, peace.spots[0].y]
 	return out
@@ -389,6 +396,8 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
 		teams.from_dict(meta.teams)
 	if server and meta.get("fights") is Dictionary:
 		fights.from_dict(meta.fights)
+	if server:
+		fight_log.from_saved(meta.get("kills"), meta.get("fighters"))
 	if meta.get("territory") is Dictionary:
 		territory.from_dict(meta.territory)
 	if meta.get("plans") is Array:
@@ -629,6 +638,7 @@ func step_players(delta: float) -> void:
 		players[i].update(d)
 		if lived and players[i].is_dead():
 			sacks.fell(players[i])
+			fight_log.fell(players[i])
 		actions.tread(players[i])
 		placed.walk_open(players[i])
 		if not players[i].is_dead():

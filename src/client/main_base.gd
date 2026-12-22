@@ -99,6 +99,7 @@ const Team := preload("res://src/client/game/team.gd")
 const Crew := preload("res://src/client/game/crew.gd")
 const Trade := preload("res://src/client/game/trade.gd")
 const Duel := preload("res://src/client/game/duel.gd")
+const Hidden := preload("res://src/client/game/hidden.gd")
 const Land := preload("res://src/client/game/land.gd")
 const LandView := preload("res://src/client/view/land_view.gd")
 const PeaceView := preload("res://src/client/view/peace_view.gd")
@@ -193,6 +194,8 @@ var crew: Crew
 var trade: Trade
 ## The player's duel with another player, as the server tells it (Protocol.DUEL).
 var duel: Duel
+## The players this one hid: their chat, gestures and asks are not shown.
+var hidden: Hidden
 ## The land claimed and the painting of it, as the server tells them.
 var land: Land
 ## The rules of play the playtest page sets (free building, tool wear, instant crafting).

@@ -32,6 +32,8 @@ command, with no restart. The client does not send a role: there is no role fiel
 | `whitelist` | `on`, `off`, `add <name>`, `remove <name>` | host | let in only one's own; a name is bound to a key |
 | `hosts` | — | host | who the hosts and owners are |
 | `security` | a kind or a name | host | the latest entries of the security log |
+| `kills` | —, a name or number | host | the last 20 deaths of players by players: when, who, whom, with what, where, on whose land, how many in a row |
+| `stats` | —, a name or number | host | a line for each player: killed, died, blows that met and missed, steps and requests refused, the share of the server's time |
 | `reload` | — | host | reread the mods' data from disk (hot reload) |
 | `help`, `?` | — | host | the list |
 | `op`, `deop` | who / a name | owner | give or take away the host's role |

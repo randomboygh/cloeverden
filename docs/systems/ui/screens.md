@@ -74,12 +74,18 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   password, the message of the day (`motd_field.gd`, `MotdField`: a `Kit.text_box`, its letters counted, told when the box
   lets the keys go; while the server runs it stands first in «Settings»), «Access from the internet» (С7, the cloudflared tunnel) and «Start the server» (on this tab only) →
   `ServerLink.host_server`; the window stands as tall as its longest tab on every tab (a tab no longer changes its height); while it runs — the port and players, the home network's addresses, the tabs
-  «Server», «Settings» and «Access»; «Server»: «Copy the address», «From the internet:» (the tunnel's address, «still
+  «Server», «Settings», «Access» and «Fights»; «Server»: «Copy the address», «From the internet:» (the tunnel's address, «still
   starting…» or why not) and «Copy the link», players with «Kick» and «Ban» (two touches), the log (12 lines) and the
   command field; «Settings»: the same rows as before it starts, each change made at once
   (`ServerMain.apply_settings`, the port faded until a restart; «Cheats» by the command `cheats`, with a switch for each player while
   it is «chosen players»), the sections parted by `Kit.section`; «Access»: «Whitelist only», the list with «Remove» and the field «Add», the banned with
-  «Unban» and the field «Ban» (the same commands `whitelist`, `ban`, `unban`, `Server.access`); under all
+  «Unban» and the field «Ban» (the same commands `whitelist`, `ban`, `unban`, `Server.access`); «Fights» (`fights_page.gd`,
+  `FightsPage`; the user's pick 2026-12-23): a table of the players, those in the world first — killed, died, the share of
+  blows that met, a sign by the name where some number is out of the ordinary ([ANTI_CHEAT.md](../../security/ANTI_CHEAT.md)) — a
+  row tapped opens all their numbers in words and leaves only their deaths under the table; then who killed whom, by days,
+  the newest first: the weapon's picture between the two names, the time, which in a row in the accent colour, with what, on
+  whose land and where (X, Y); «Show more» adds rows; from the server's journal
+  ([respawn-pvp.md](../territory/respawn-pvp.md)), looked at again with the rest of the window; under all
   «Play», «Stop the server» (two touches), «Back»; the same window is the «Server» item in the pause menu;
   taller than the screen — it scrolls, the bar does not cover the rows, `UiStyle.bar_room`; the rows inset as the settings', `UiStyle.inset_room`), `world_setup.gd`
   («New game», two tabs: «Character» — `character_page.gd`, as large as «World», the figure where the map is: the map in the figure's frame

@@ -196,7 +196,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   [testing.md](testing.md)); a player named by a number is the one of that number, never one who took it for a
   name (`_find`);
   С6: `op <who>`, `deop <name>`, `hosts` — who may give commands in the chat; `security [kind or name]` — the
-  security log (`flag`, `security_log`, [../security/ANTI_CHEAT.md](../../security/ANTI_CHEAT.md)); `reload` —
+  security log (`flag`, `security_log`, [../security/ANTI_CHEAT.md](../../security/ANTI_CHEAT.md)); `kills [who]`,
+  `stats [who]` — who killed whom and each player's numbers in fights (`FightLog`, its counts of steps refused and of the
+  server's time noted by `_note_fighters`, [../territory/respawn-pvp.md](../territory/respawn-pvp.md)); `reload` —
   reread the mods' data from disk (`reload_mods`, hot reload, decision 184: `Mods.rescan(true)` and
   `Session.reread`, to the players the line «The server reread the mods' data»; `mods_reread` reads the list
   of the files again and, when they changed, sends every player's game the event `mods`, decision 189). The rights are one table

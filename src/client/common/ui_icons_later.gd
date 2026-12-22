@@ -5,6 +5,18 @@ extends RefCounted
 ## As UiStyle.KEPT.
 const KEPT := ["card_place", "card_road", "card_food"]
 const ICONS := {
+	# One the player hid (Hidden): a line of chat crossed out.
+	"hidden": [
+		"........nn",
+		".wwwww.nn.",
+		"w.....nn.w",
+		"w.w.wnn.ww",
+		"w...nn...w",
+		".ww.n.www.",
+		"...nn.....",
+		".wnn......",
+		"..n.......",
+	],
 	# The album of collectible cards: the part that fits any card and the signs of its shelves (Cards.CATEGORIES), those
 	# the cards carry (tools/art/cards/kit.py SIGNS).
 	"card_any": [

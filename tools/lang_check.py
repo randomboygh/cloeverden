@@ -315,6 +315,20 @@ def read_lang(path):
     return out
 
 
+def twice(path):
+    """The keys the lang file at `path` gives twice: the game refuses the whole file then (Yaml) and shows its keys."""
+    seen, out = set(), []
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as fh:
+            for raw in fh:
+                m = re.match(r'^("(?:[^"\\]|\\.)*")\s*:', raw.strip())
+                if m and m.group(1) in seen:
+                    out.append(m.group(1))
+                elif m:
+                    seen.add(m.group(1))
+    return out
+
+
 def write_lang(path, phrases, keep):
     """Writes `phrases` ({key: where}) with the translations in `keep`, grouped by file."""
     by_file = {}
@@ -398,6 +412,9 @@ def main(argv):
                 bad += 1
                 continue
             files += os.path.exists(path)
+            for k in twice(path):
+                print("%s: %s is given twice" % (os.path.relpath(path, ROOT), k))
+                bad += 1
             for k, v in have.items():
                 if v and code != SOURCE and k in english and formats(english[k]) != formats(v):
                     print("%s: %s keeps not the English %s: %s" % (os.path.relpath(path, ROOT), quote(k),

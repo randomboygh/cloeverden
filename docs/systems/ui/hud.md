@@ -321,7 +321,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   run out of time while the server holds it waits in the tab «Команда» («Запросы») and puts a dot on the bag's
   button and that tab till that tab is opened (`AskList.saw`); in a duel every ask waits so, no card over the fight. The
   game's own offer stands among them (`AskList.offer`: the report of the first long freeze, [../logs.md](../logs.md)): no
-  sound, 20 s, gone for good when run out or in a duel. The card of a player tapped (`person_card.gd`) and of a tame animal
+  sound, 20 s, gone for good when run out or in a duel. The asks of a player hidden (`Hidden`,
+  [teams-land.md](../territory/teams-land.md)) have no card, no sound and no dot. The card of a player tapped (`person_card.gd`) and of a tame animal
   (`animal_card.gd`, [the yard](../wildlife/yard.md)) is the same kit card, over the finger and
   kept off the controls at the bottom (`Hud.asks_bottom`), under the finger where it would cover those at the top
   (`Hud.cards_top`: the minimap, the buttons), closed as the bag, the book or the pause opens over it (`Hud.close_cards`);

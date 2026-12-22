@@ -69,7 +69,8 @@ is a whole key (a bot's) is translated (`Lang.written`: the chat, the balloons, 
 - A new key in code or a new record — the text in `en.yaml` and `ru.yaml` of the same place (`python3
   tools/lang_check.py --write en` and `--write ru`, then fill in), otherwise CI is red. The other eight
   languages are not required by CI (before translation a key goes in English), but `lang_check.py` without
-  keys shows how many they lack; `--write <code>` appends them empty.
+  keys shows how many they lack; `--write <code>` appends them empty. A key given twice in a file is an error of any
+  language: the game's reader would refuse the whole file.
 - A translation keeps the specifiers `%s`, `%d` in the same order as the English (`%` in Godot is only
   positional), otherwise `lang_check.py` gives an error for any language; `%%` may be moved (the Turkish
   `%%%d`).
