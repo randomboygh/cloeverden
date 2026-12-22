@@ -1724,7 +1724,7 @@ func _fed_arrays(kind: String) -> Array:
 		var of := ""
 		if item.get("fertilises", 0.0) > 0.0:
 			of = FED if item.feeds_for <= 1 else FED_LASTING
-		elif item.get("keeps_wet", 0.0) > 0.0:
+		elif item.get("keeps_wet", 0.0) > 1.0:
 			of = FED_WET
 		if of != kind:
 			continue

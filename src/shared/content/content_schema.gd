@@ -208,7 +208,7 @@ const SCHEMAS := {
 		# How many harvests of the bed the fertiliser lasts (volcanic ash: 3); 1: until the crop on it is reaped.
 		"feeds_for": {"type": "int", "min": 1, "max": 100, "default": 1},
 		# Put in a bed as a fertiliser is (pumice), it stays there and the bed stays wet this many times longer after a
-		# watering or a rain (ActionsFarm.keeps_of); 0 for nothing of the kind.
+		# watering or a rain (ActionsFarm.keeps_of); up to 1 nothing of the kind.
 		"keeps_wet": {"type": "float", "min": 0.0, "max": 10.0, "default": 0.0},
 		# Seconds of the hands watering with this can takes (ActionsFarm.water).
 		"water_swing": {"type": "float", "min": 0.05, "default": 0.6},

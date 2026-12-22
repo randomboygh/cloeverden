@@ -345,8 +345,8 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   mesher notes such cells that show to the air (`ChunkMesher.Job.glows`/`glow_mats`, kept through a patch) and
   `ChunkStreamer._apply_lit` hands them over. Both sets give way to the fires: Android's renderer lights a mesh
   by `PixelView.MOBILE_LIGHTS` (8) point lights at most, so each frame `Effects` lets them have only what the
-  fires and lights set down near the view and the player's light leave (`Effects.warm_lights`, `most`; the cells
-  that cast light first); lights of no energy (the player's light by day, the lightning's between flashes) are
+  fires and lights set down near the view (within `WARM_NEAR`) and the player's light leave (`Effects.warm_lights`,
+  `most`; the cells that cast light first, then a crater's fires, then the mushrooms); lights of no energy (the player's light by day, the lightning's between flashes) are
   hidden, as they take a place too.
 - `src/client/view/lava_vents.gd` (held by `Effects.vents`, made with the effects' `_emitter`) — sparks and black
   smoke over a crater's lava: `Effects.set_lights` hands it the same cells as `lit`; the molten ones (a material
@@ -362,6 +362,14 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   down a wall it runs down. No snow or hoarfrost lies on a material that glows, nor `RoofMap.HOT_REACH` (3) cells
   round one with a dithered edge: the biome map's b (`RoofMap._fill_biomes`: a chamfer distance over the chunk and
   a margin from the chunks beside, `hot_cols`), looked up only where snow or hoarfrost could lie.
+- `src/client/view/crater_fires.gd` (held by `Effects.crater_fires`) — blue fires of burning sulphur round a crater by
+  night, as on Ijen in Java (decision 239): round the craters `lava_vents.gd` shows (`places`, and `rims`: how far
+  their molten rock reaches), in a ring `RING` cells wide on ground whose material has a `rim_flame` (basalt, ash: the
+  colour), open to the sky with nothing on it. A square of `GRID` cells has one fire at most, on `SHARE` of the squares,
+  its place by the square's hash: the same every night and for everyone. The ground is looked over `SQUARES` squares a
+  frame, all of it anew every `LOOK_EVERY` s. At most `MOST` (28) burn, all the points of one emitter (a flame 5–8
+  points, `SPECKS`), with a `GlowLights` set of their own, faint (`LIGHT_ENERGY`), as the few lights move from fire to
+  fire with the view. `Effects.hold_crater` holds one on any ground for the benchmark.
 - `src/client/view/window_glow.gd` (held by `Effects.windows`) — windows lit from inside: `Props` hands over each
   window placed (an item with `window`) with its voxel model; every `PICK_EVERY` s the lit fires and lights set
   down under a roof (`Effects.roofed`) within their reach of a window (and `HEIGHT` up or down) give it a target

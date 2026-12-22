@@ -227,7 +227,8 @@ together now). The runs:
   (case key `dust`, `Sky.dust_pin`) and with «Chromatic aberration» and a strong «Soft glow» on (case key `values`:
   their taps in the grade), and by the lake's shore (place `water`, case «lake shore, day») a frost's steam over open water held against its day there (case key `steam`, `WaterEffects.steam_pin`); then their
   night, against their day, each light
-  left out in turn and the northern lights held on (`NOVELTIES_NIGHT`, `Effects.hold_air`), against their night. A
+  left out in turn, the northern lights held on (`NOVELTIES_NIGHT`, `Effects.hold_air`) and a crater's blue fires round the player
+  (case key `crater`, `Effects.hold_crater`), against their night. A
   feature thread adds its thing to the rows and, where neither the day nor the night shows its cost, a case to those
   lists (CLAUDE.md «Performance of a feature»); a thing that cost nothing over a few device runs leaves.
 - **World**: the far chunks let go of and built again at the budget the frame allows here and (where that is more, on
