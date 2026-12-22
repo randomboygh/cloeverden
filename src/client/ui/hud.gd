@@ -16,6 +16,7 @@ extends "res://src/client/ui/hud_menus.gd"
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const UiLight := preload("res://src/client/common/ui_light.gd")
+const GlintLines := preload("res://src/client/common/glint_lines.gd")
 const PerfPanel := preload("res://src/client/ui/perf_panel.gd")
 const TouchStick := preload("res://src/client/input/touch_stick.gd")
 const StickZone := preload("res://src/client/input/stick_zone.gd")
@@ -75,6 +76,8 @@ func _ready() -> void:
 	add_child(fader)
 	glass = HudGlass.new(self)
 	add_child(glass)
+	GlintLines.parts = [_left] + fader.parts()
+	GlintLines.passing = fader.others()
 
 
 ## Who sleeps on the server (Protocol.SLEEPERS), for the sleeper's screen.
@@ -741,9 +744,9 @@ var _spark_tick := -1
 ## The interface's glint follows the sun and the moon (UiLight, PatchBox.glint): when the
 ## light has moved by a step, every shown part of the game's layers is drawn anew (a few
 ## times a game hour and at a turn of the camera; a hidden part draws itself when shown).
-## Also a few frames after a window opens or closes: which button of a row gets the streak
-## goes by where the buttons stand (PatchBox._streak_here), and a window's buttons drew
-## themselves before they were laid out.
+## Also a few frames after a window opens or closes: how bright a button's light is goes by
+## where it stands (PatchBox._nearness), and a window's buttons drew themselves before they
+## were laid out.
 func catch_light() -> void:
 	var shown := 0
 	for c in get_children():

@@ -27,9 +27,10 @@ extends StyleBox
 
 const UiLight := preload("res://src/client/common/ui_light.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
+const GlintLines := preload("res://src/client/common/glint_lines.gd")
 ## The band the glint lies on: pixels in from the outline, and its width.
-const BAND_IN := 2.0
-const BAND := 2.0
+const BAND_IN := GlintLines.BAND_IN
+const BAND := GlintLines.BAND
 ## How bright the lit edges glow, as a share of the streak's see-through.
 const RIM := 0.5
 ## The shade on the edges away from the light, at the light's full strength.
@@ -38,12 +39,6 @@ const SHADE := Color(0.0, 0.0, 0.0, 0.35)
 const NEAR_STEPS := 4.0
 const NEAR_LEAST := 0.5
 const BUTTON_LIGHT := 0.95
-## UI pixels apart at most for buttons to count as side by side (_streak_here).
-const NEAR := 12.0
-## Metas of a list whose buttons count as one after another whatever words stand between them, and of what
-## starts a new run in it (Kit.one_streak, Kit.section): _first_in_list.
-const STREAK_LIST := "streak_list"
-const STREAK_BREAK := "streak_break"
 
 
 func set_texture_margin_all(m: float) -> void:
@@ -122,7 +117,7 @@ func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
 	var top := floorf(rect.position.y)
 	var inner := BAND_IN + BAND
 	var right := UiLight.side >= 0.5
-	var far := absf(UiLight.side - 0.5) >= 0.2
+	var far := UiLight.far()
 	var lit_x := left + w - BAND_IN - BAND if right else left + BAND_IN
 	var dark_x := left + BAND_IN if right else left + w - BAND_IN - BAND
 	var rim := Color(c, minf(1.0, c.a * RIM))
@@ -137,32 +132,15 @@ func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
 	if far:
 		_add(to_canvas_item, Rect2(lit_x, top + vy, BAND, h - 2.0 * vy), rid, white, rim)
 		_add(to_canvas_item, Rect2(dark_x, top + vy, BAND, h - 2.0 * vy), rid, white, shade)
-	if not _streak_here():
+	# The streaks: the pieces that fall on this frame of those its line has (GlintLines).
+	var item := get_current_item_drawn() as Control
+	if item == null:
 		return
-	var streak := clampf(roundf(w * 0.16), 4.0, 14.0)
-	var tail := 2.0
-	var run := streak + 2.0 + tail
-	var sx := maxf(inner, corner_cut)
-	var room := w - 2.0 * sx - run
-	if room >= 0.0:
-		var at := left + sx + roundf(room * UiLight.side)
-		var y := top + BAND_IN
-		# Mirrored when the light is on the right: the tail points away from it.
-		if right:
-			_add(to_canvas_item, Rect2(at, y, tail, BAND), rid, white, c)
-			_add(to_canvas_item, Rect2(at + tail + 2.0, y, streak, BAND), rid, white, c)
-		else:
-			_add(to_canvas_item, Rect2(at, y, streak, BAND), rid, white, c)
-			_add(to_canvas_item, Rect2(at + streak + 2.0, y, tail, BAND), rid, white, c)
-		if UiLight.sparking():
-			_draw_spark(to_canvas_item, at + run - 1.0 if right else at, top + 1.0, full, rid, white)
-	if not far:
-		return
-	var tall := clampf(roundf(h * 0.18), 3.0, 10.0)
-	if h - 2.0 * vy - tall < 0.0:
-		return
-	var drop := roundf((h - 2.0 * vy - tall) * 0.5 * (1.0 - UiLight.height))
-	_add(to_canvas_item, Rect2(lit_x, top + vy + drop, BAND, tall), rid, white, c)
+	var on := GlintLines.meet(item, rect, Vector2(maxf(inner, corner_cut), vy))
+	for piece in on.lit:
+		_add(to_canvas_item, piece, rid, white, c)
+	if on.tip.is_finite() and UiLight.sparking():
+		_draw_spark(to_canvas_item, on.tip.x, on.tip.y, full, rid, white)
 
 
 ## The lighter band along the cut corners' diagonals (the octagon of UiStyle._pixel: the outline
@@ -217,121 +195,6 @@ func _draw_spark(to_canvas_item: RID, x: float, y: float, c: Color, rid: RID, wh
 	_add(to_canvas_item, Rect2(x - arm, y, 2.0 * arm + 1.0, 1.0), rid, white, star)
 	if arm > 0:
 		_add(to_canvas_item, Rect2(x, y - arm, 1.0, 2.0 * arm + 1.0), rid, white, star)
-
-
-## Whether this frame gets the streaks: of buttons side by side (a row of tabs or of small
-## buttons, a column of them; found by where they stand, since a window's corner buttons
-## have parents of their own) only one does (the user 2026-12-21): in a row the one as far
-## along it as the light is across the screen, so the streak moves along with the sun; in
-## a column the top one. In a list marked STREAK_LIST only the first row of buttons of each section does.
-func _streak_here() -> bool:
-	var item := get_current_item_drawn()
-	if not item is BaseButton:
-		return true
-	var list := item.get_parent()
-	for k in 8:
-		if list == null or list.has_meta(STREAK_LIST):
-			break
-		list = list.get_parent()
-	if list != null and list.has_meta(STREAK_LIST):
-		if not first_in_list(item, list):
-			return false
-		# A row of its own, whatever stands next to it; in a card its row of buttons picks one, below.
-		if item.get_parent() == list:
-			return true
-	# In a box of buttons the order of its children says it, laid out or not (a menu's column
-	# draws before it is laid out, and nothing redraws it after).
-	var box := item.get_parent() as BoxContainer
-	if box != null:
-		# The shown children only: a hidden button between two (the pause menu's «Тестирование»
-		# out of developer mode) does not part them.
-		var kids := box.get_children().filter(func(n: Node) -> bool: return n is CanvasItem and (n as CanvasItem).visible)
-		var i := kids.find(item)
-		var a := i
-		while a > 0 and kids[a - 1] is BaseButton:
-			a -= 1
-		var b := i
-		while b < kids.size() - 1 and kids[b + 1] is BaseButton:
-			b += 1
-		if a < b:
-			return i == a if box.vertical else i == a + roundi(UiLight.side * (b - a))
-	var me := (item as Control).get_global_rect()
-	var up := item.get_parent()
-	if up != null and up.get_parent() != null:
-		up = up.get_parent()
-	if up == null:
-		return true
-	var row: Array[Rect2] = [me]
-	var column: Array[Rect2] = [me]
-	_near(up, item, me, row, column, 2)
-	_chain(row, me, true)
-	_chain(column, me, false)
-	if row.size() > 1:
-		row.sort_custom(func(p: Rect2, q: Rect2) -> bool: return p.position.x < q.position.x)
-		return row[roundi(UiLight.side * (row.size() - 1))] == me
-	for r in column:
-		if r.position.y < me.position.y:
-			return false
-	return true
-
-
-## Whether no button that catches the light stands before `item`'s row in the marked `list`, back to the
-## list's top or the section strip over it: words between two buttons do not part them, nor does a card's
-## frame (the user 2026-12-22). By the tree's order, so laid out or not.
-static func first_in_list(item: Node, list: Node) -> bool:
-	var row := item
-	while row.get_parent() != list:
-		row = row.get_parent()
-	for i in range(row.get_index() - 1, -1, -1):
-		var before := list.get_child(i)
-		if before.has_meta(STREAK_BREAK):
-			return true
-		if _has_button(before):
-			return false
-	return true
-
-
-## Whether a shown button in use (a disabled one catches no light) is `n` or under it.
-static func _has_button(n: Node) -> bool:
-	if n is CanvasItem and not (n as CanvasItem).visible:
-		return false
-	if n is BaseButton:
-		return not (n as BaseButton).disabled
-	return n.get_children().any(_has_button)
-
-
-## Buttons under `n` (`depth` levels down) standing in a row or a column with `me`, beside
-## it, added to `row`, `column` (_chain keeps those joined to it).
-static func _near(n: Node, item: Node, me: Rect2, row: Array[Rect2], column: Array[Rect2], depth: int) -> void:
-	for c in n.get_children():
-		if not c is Control or not (c as Control).visible:
-			continue
-		if c is BaseButton and c != item:
-			var r := (c as Control).get_global_rect()
-			if absf(r.position.y - me.position.y) <= 1.0 and absf(r.size.y - me.size.y) <= 1.0:
-				row.append(r)
-			elif absf(r.position.x - me.position.x) <= 1.0 and absf(r.size.x - me.size.x) <= 1.0:
-				column.append(r)
-		elif depth > 1:
-			_near(c, item, me, row, column, depth - 1)
-
-
-## Keeps in `rects` only those joined to `me` by gaps of NEAR pixels at most.
-static func _chain(rects: Array[Rect2], me: Rect2, across: bool) -> void:
-	if rects.size() < 2:
-		return
-	var axis := 0 if across else 1
-	rects.sort_custom(func(p: Rect2, q: Rect2) -> bool: return p.position[axis] < q.position[axis])
-	var at := rects.find(me)
-	var a := at
-	while a > 0 and rects[a].position[axis] - rects[a - 1].end[axis] <= NEAR:
-		a -= 1
-	var b := at
-	while b < rects.size() - 1 and rects[b + 1].position[axis] - rects[b].end[axis] <= NEAR:
-		b += 1
-	var kept := rects.slice(a, b + 1)
-	rects.clear()
-	rects.append_array(kept)
 
 
 static func _add(to_canvas_item: RID, d: Rect2, rid: RID, s: Rect2, c: Color) -> void:

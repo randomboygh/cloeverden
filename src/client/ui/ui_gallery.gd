@@ -540,6 +540,8 @@ func _windows_page() -> void:
 	_list.add_child(Kit.button("[open_a_window]", open_sample.bind(false), ROW_WIDTH, ARROW))
 	_caption("[a_full_window_one_size]")
 	_list.add_child(Kit.button("[open_a_full_window]", open_sample.bind(true), ROW_WIDTH, ARROW))
+	_caption("[one_streak_to_a_line]")
+	_list.add_child(Kit.button("[open_a_window_in_the_light]", open_light, ROW_WIDTH, ARROW))
 	_caption("[this_window_is_full_too]")
 	# The cards of asks from other players (AskCard): a team, a trade, a duel, each with the line
 	# of time left, then a player's card of actions.
@@ -571,6 +573,17 @@ func open_sample(whole: bool) -> Control:
 	w.closed.connect(say.bind("[close]"))
 	get_parent().add_child(w)
 	say("[open_a_full_window]" if whole else "[open_a_window]")
+	return w
+
+
+## Opens the sample window of the streaks of light (LightWindow) over the gallery.
+func open_light() -> Control:
+	var w := LightWindow.new()
+	w.add_to_group("system_menu")
+	_samples.append(w)
+	w.closed.connect(say.bind("[close]"))
+	get_parent().add_child(w)
+	say("[open_a_window_in_the_light]")
 	return w
 
 
@@ -908,6 +921,86 @@ class SampleWindow extends "res://src/client/ui/kit/window.gd":
 		if _whole:
 			panel.custom_minimum_size.x = 0.0
 			box.custom_minimum_size.x = ROW_WIDTH + 2 * UiStyle.BAR_GAP + UiStyle.SCROLL_BAR
+
+	func back() -> void:
+		closed.emit()
+		queue_free()
+
+
+## The sample window of the rule «one streak to a line» (GlintLines, docs/systems/ui/kit.md): frames of every kind
+## level with one another and under one another. The sun's streak runs through the upper row and through the side
+## the light is on, whatever stands there; the time of day («Тестирование» → «Мир») moves it.
+class LightWindow extends "res://src/client/ui/kit/window.gd":
+	signal closed
+
+	func _ready() -> void:
+		build("[light_on_the_frames]", 6, Kit.WIDTH)
+		box.add_child(Kit.caption("[light_across]"))
+		var row := _row()
+		var tabs := TabRow.tabs([[UiStyle.icon("person"), "", _nothing], [UiStyle.icon("backpack"), "", _nothing],
+			[UiStyle.icon("hammer"), "", _nothing]], BUTTON_H)
+		TabRow.light(tabs.get_child(1), true)
+		TabRow.dark_icon(tabs.get_child(1), true)
+		_add(row, tabs)
+		_add(row, Kit.button("[plain_n2]"))
+		row.add_child(_card("[panel]"))
+		row.add_child(_octagon("up", UiStyle.BUTTON, UiStyle.BUTTON_SHADE, UiStyle.INK))
+		_add(row, Kit.framed_button("backpack", ""))
+		box.add_child(Kit.caption("[light_down]"))
+		row = _row()
+		row.add_child(Kit.icon_button("dice", ""))
+		var main := Kit.accent_button("[main]")
+		main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(main)
+		var bin := Kit.icon_button("trash", "")
+		UiStyle.arm(bin, true)
+		row.add_child(bin)
+		row = _row()
+		row.add_child(_card("[light_card_left]"))
+		row.add_child(_card("[light_card_right]"))
+		row = _row()
+		var main_n2 := _octagon("hammer", UiStyle.ACCENT, UiStyle.ACCENT_DARK, UiStyle.DARK_INK)
+		TabRow.dark_icon(main_n2, true)
+		row.add_child(main_n2)
+		var note := Kit.note("[light_note]")
+		note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(note)
+		row.add_child(_octagon("up", UiStyle.BUTTON, UiStyle.BUTTON_SHADE, UiStyle.INK))
+		box.add_child(Kit.button("[close]", back))
+		show_fitted()
+
+	func _row() -> HBoxContainer:
+		var row := Kit.row(4)
+		box.add_child(row)
+		return row
+
+	## Puts `c` into `row` as tall as it is, its top level with the others'.
+	func _add(row: HBoxContainer, c: Control) -> void:
+		c.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		row.add_child(c)
+
+	## A panel of `words`, as wide as there is room for.
+	func _card(words: String) -> PanelContainer:
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", UiStyle.panel(UiStyle.TIGHT))
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var l := UiStyle.label(words, UiStyle.MUTED)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		p.add_child(l)
+		return p
+
+	func _octagon(icon: String, fill: Color, shade: Color, ink: Color) -> Button:
+		var b := Kit.button("", Callable(), 48, 48)
+		b.icon = UiStyle.icon(icon)
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		Kit.octagon_look(b, fill, shade, ink)
+		return b
+
+	static func _nothing() -> void:
+		pass
 
 	func back() -> void:
 		closed.emit()
