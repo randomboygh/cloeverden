@@ -360,6 +360,20 @@ func asks_bottom() -> float:
 	return y
 
 
+## The bottom of the controls at the top of the screen that stand between `from` and `to` across (the state's panel,
+## the buttons, the minimap with the level's and the camera's buttons), in the HUD's pixels: a card opened by a tap
+## in the world (TapCard) goes under the finger rather than over them.
+func cards_top(from: float, to: float) -> float:
+	var y := 0.0
+	var to_hud := get_global_transform().affine_inverse()
+	for c: Control in [vitals, top_row, minimap, level_shown(), cross_shown(), photo_side]:
+		if c != null and c.is_visible_in_tree():
+			var r: Rect2 = to_hud * c.get_global_rect()
+			if r.position.x < to and r.end.x > from:
+				y = maxf(y, r.end.y)
+	return y
+
+
 ## The least room left of the asks for the toasts where the asks stand beside the minimap's column.
 const ASKS_TOASTS := 120
 

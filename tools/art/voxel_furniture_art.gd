@@ -152,23 +152,27 @@ static func hide_rug() -> VoxelModel:
 	return m
 
 
-## A floor cushion stuffed with feathers on one cell: plump in the middle, its sides drawn in and its corners out, a
-## darker seam round it at the ground and a tuft sewn in at the middle.
+## A floor cushion stuffed with feathers on one cell: plump, its corners rounded, a braid of two tones sewn round its
+## edge and one tuft drawn in at the middle.
 static func pillow() -> VoxelModel:
-	const HIGH := ["11....11", "12222221", ".233332.", ".233332.", ".233332.", ".233332.", "12222221", "11....11"]
+	const HIGH := ["........", ".222222.", "23333332", "23333332", "23333332", "23333332", "23333332", ".222222."]
 	var cloth := Color(0.86, 0.82, 0.71)
 	var m := VoxelModel.new()
 	for z in 8:
 		for x in 8:
 			var n := int(HIGH[z][x]) if HIGH[z][x] != "." else 0
 			for y in n:
-				# The light lies on its top and falls off to the edges.
-				var k := 0.74 if y == 0 else (0.88 if n < 3 or y < n - 1 else 1.0)
-				if n == 3 and y == 2 and x <= 3 and z <= 3:
-					k = 1.07
+				var k := 0.72
+				if n == 2 and y == 1:
+					k = 0.8 if (x + z) % 2 == 1 else 0.97
+				elif y == 1:
+					k = 0.92
+				elif y == 2:
+					# The light lies on the side turned to it.
+					k = 1.08 if x + z <= 6 else 1.0
 				m.set_voxel(Vector3i(x, y, z), cloth * k)
-	for p: Vector2i in [Vector2i(3, 3), Vector2i(4, 4)]:
-		m.set_voxel(Vector3i(p.x, 2, p.y), cloth * 0.74)
+	for x in [3, 4]:
+		m.set_voxel(Vector3i(x, 2, 4), cloth * 0.8)
 	return m
 
 

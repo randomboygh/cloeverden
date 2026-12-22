@@ -1896,6 +1896,22 @@ func _yard_by_tap(main: Node) -> void:
 	var looks: Dictionary = main.props._held_looks
 	_check(looks.get(nest.cell) == [2, ""] and looks.get(feeder.cell) == [2, "plants:grain"],
 		"the nest is drawn with its eggs, the feeder with its grain: %s" % [looks])
+	# A bird right under the minimap of a screen held upright: its card goes under the finger, not over the map; a
+	# window closes it.
+	var hud = main.hud
+	var shape: Vector2i = root.size
+	root.size = Vector2i(360, 800)
+	await _frames(2)
+	var map_end: Vector2 = hud.minimap.position + hud.minimap.size
+	hud.show_animal(seen, hud.position + (map_end + Vector2(-10.0, 60.0)) * hud.scale.x)
+	await _frames(2)
+	_check(card.visible and card.position.y > map_end.y + 60.0, "with no room under the minimap the card opens under the finger (at %s, the finger at %s of %s, the controls from %d)"
+		% [card.position, map_end + Vector2(-10.0, 60.0), hud.size, hud.asks_bottom()])
+	hud.toggle_bag()
+	_check(hud.bag_open() and not card.visible, "the bag opened closes the card")
+	hud.toggle_bag()
+	root.size = shape
+	await _frames(2)
 	c.tap(0, main.view.screen_of(seen.pos + Vector3(0.0, 0.3, 0.0)))
 	await _frames(2)
 	var take := _button_in(card, "[take_into_the_bag]")

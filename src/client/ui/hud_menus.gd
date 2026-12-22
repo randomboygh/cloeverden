@@ -328,6 +328,7 @@ func _on_bag_shown() -> void:
 	# was laid out).
 	if bag.visible:
 		bag.fit(size)
+		close_cards()
 	_place_keys()
 
 
@@ -434,6 +435,7 @@ func toggle_menu() -> void:
 	menu_panel.move_to_front()
 	if menu_panel.visible:
 		raise_system(menu_panel)
+		close_cards()
 	# A game on this device stops while the menu is open (a server game will not),
 	# and is saved.
 	get_tree().paused = menu_panel.visible
@@ -504,13 +506,19 @@ func _on_land_entered(claim: Dictionary, own: bool) -> void:
 
 ## Opens the inventory window on the tab «Команда» (on a server).
 func open_team() -> void:
-	person.close()
+	close_cards()
 	if not bag.visible:
 		toggle_bag()
 	bag.show_tab("team")
 
 
-## Opens the settings or the playtest page in place of the pause menu.
+## Closes the cards a tap in the world opened (a person's, an animal's): a window opens over them.
+func close_cards() -> void:
+	if person != null:
+		person.close()
+		animal.close()
+
+
 ## Closes every window over the game: the bag, the pause menu, the settings and the main
 ## menu, the sign, the wheel of gestures, the chat and the cards of a person and an animal.
 func close_windows() -> void:
@@ -526,9 +534,7 @@ func close_windows() -> void:
 		sign_window.close()
 	if gesture_wheel != null:
 		gesture_wheel.close()
-	if person != null:
-		person.close()
-		animal.close()
+	close_cards()
 	if chat != null:
 		chat.close()
 	var menu = game.get("menu")
@@ -536,6 +542,7 @@ func close_windows() -> void:
 		menu.close()
 
 
+## Opens the settings or the playtest page in place of the pause menu.
 func open_settings(page: String) -> void:
 	menu_panel.visible = false
 	settings_menu().move_to_front()

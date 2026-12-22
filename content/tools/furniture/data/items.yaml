@@ -124,7 +124,7 @@
   icon: pillow
   model: pillow
   cloth: ["#e8e0cc", "#c8bca0", "#9a8e74"]
-  model_cloth: ["#dbd1b5", "#a29a85", "#c0b89f", "#eadfc1"]
+  model_cloth: ["#dbd1b5", "#9d9682", "#c9c0a6", "#afa790", "#d4caaf", "#ece1c3"]
   prop: pillow
   furniture: true
   seat: 2.0
