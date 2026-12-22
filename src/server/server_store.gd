@@ -76,7 +76,8 @@ func _init(s: WorldStore, sess, world_info: Dictionary, old_meta := {}) -> void:
 	store = s
 	session = sess
 	info = world_info
-	meta = old_meta
+	meta = old_meta.duplicate()
+	meta[WorldStore.ID] = WorldStore.id_of(meta)
 	played = float(meta.get("played", 0.0))
 
 
@@ -313,8 +314,14 @@ static func restore(link, record: Dictionary) -> void:
 
 ## world.json but the things placed (WorldText adds them): what the session saves
 ## (Session.to_saved, the code single player saves with too) with the teams and fights,
-## and the next player's number.
+## the world's own number and the next player's.
 func _world_meta(next_id: int) -> Dictionary:
 	var out: Dictionary = session.to_saved(info, str(meta.get("created", "")), played, true, false)
+	out[WorldStore.ID] = world_id()
 	out.next_player = next_id
 	return out
+
+
+## The world's own number (WorldStore.id_of).
+func world_id() -> String:
+	return meta[WorldStore.ID]
