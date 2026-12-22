@@ -6,6 +6,7 @@ extends RefCounted
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const FurnitureArt := preload("res://tools/art/voxel_furniture_art.gd")
 const YardArt := preload("res://tools/art/voxel_yard_art.gd")
+const WoolArt := preload("res://tools/art/voxel_wool_art.gd")
 const GardenArt := preload("res://tools/art/voxel_garden_art.gd")
 const SeasonalArt := preload("res://tools/art/voxel_seasonal_art.gd")
 const InsectArt := preload("res://tools/art/voxel_insect_art.gd")
@@ -206,6 +207,9 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		yard = YardArt.prop(kind)
 	if yard != null:
 		return yard
+	var wool = WoolArt.prop(model)
+	if wool != null:
+		return wool
 	return FurnitureArt.prop(kind)
 
 

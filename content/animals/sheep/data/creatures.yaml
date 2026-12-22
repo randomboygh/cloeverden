@@ -1,0 +1,193 @@
+# The sheep (a sketch for the pictures; the real data comes after the user picks).
+- id: sheep
+  title: "[animals.creatures.sheep]"
+  mass: 45
+  diet: [plants]
+  speed: 5.0
+  sight: 9
+  human_wariness: 0.6
+  active: day
+  count: 0
+  sprite: sheep
+  frames: 16
+  walk: 4
+  call: 1
+  sit: 2
+  run: 4
+  death: 1
+  idle_anim: true
+  views: 3
+  breeds: [wild, white, faced, grey, black]
+  flock: [3, 6]
+  biomes: [biomes:alpine_meadow]
+  health: 6
+  coat: fur
+  carcass: carcass
+  tame_food: [resources:fiber, plants:grain]
+  tame_feeds: 3
+  breed_days: 0
+  herd: 12
+  eats: 2
+  grazes: 1
+  drinks: 4
+  starves_days: 10
+- id: sheep_half
+  title: "[animals.creatures.sheep_half]"
+  mass: 45
+  diet: [plants]
+  speed: 5.0
+  sight: 9
+  human_wariness: 0.6
+  active: day
+  count: 0
+  sprite: sheep_half
+  frames: 16
+  walk: 4
+  call: 1
+  sit: 2
+  run: 4
+  death: 1
+  idle_anim: true
+  views: 3
+  breeds: [wild, white, faced, grey, black]
+  flock: [3, 6]
+  biomes: [biomes:alpine_meadow]
+  health: 6
+  coat: fur
+  carcass: carcass
+  tame_food: [resources:fiber, plants:grain]
+  tame_feeds: 3
+  breed_days: 0
+  herd: 12
+  eats: 2
+  grazes: 1
+  drinks: 4
+  starves_days: 10
+- id: sheep_shorn
+  title: "[animals.creatures.sheep_shorn]"
+  mass: 45
+  diet: [plants]
+  speed: 5.0
+  sight: 9
+  human_wariness: 0.6
+  active: day
+  count: 0
+  sprite: sheep_shorn
+  frames: 16
+  walk: 4
+  call: 1
+  sit: 2
+  run: 4
+  death: 1
+  idle_anim: true
+  views: 3
+  breeds: [wild, white, faced, grey, black]
+  flock: [3, 6]
+  biomes: [biomes:alpine_meadow]
+  health: 6
+  coat: fur
+  carcass: carcass
+  tame_food: [resources:fiber, plants:grain]
+  tame_feeds: 3
+  breed_days: 0
+  herd: 12
+  eats: 2
+  grazes: 1
+  drinks: 4
+  starves_days: 10
+- id: ram
+  title: "[animals.creatures.ram]"
+  mass: 55
+  diet: [plants]
+  speed: 5.0
+  sight: 9
+  human_wariness: 0.6
+  active: day
+  count: 0
+  sprite: ram
+  frames: 16
+  walk: 4
+  call: 1
+  sit: 2
+  run: 4
+  death: 1
+  idle_anim: true
+  views: 3
+  breeds: [wild, white, faced, grey, black]
+  flock: [3, 6]
+  biomes: [biomes:alpine_meadow]
+  health: 6
+  coat: fur
+  carcass: carcass
+  tame_food: [resources:fiber, plants:grain]
+  tame_feeds: 3
+  breed_days: 0
+  herd: 12
+  eats: 2
+  grazes: 1
+  drinks: 4
+  starves_days: 10
+- id: ram_shorn
+  title: "[animals.creatures.ram_shorn]"
+  mass: 55
+  diet: [plants]
+  speed: 5.0
+  sight: 9
+  human_wariness: 0.6
+  active: day
+  count: 0
+  sprite: ram_shorn
+  frames: 16
+  walk: 4
+  call: 1
+  sit: 2
+  run: 4
+  death: 1
+  idle_anim: true
+  views: 3
+  breeds: [wild, white, faced, grey, black]
+  flock: [3, 6]
+  biomes: [biomes:alpine_meadow]
+  health: 6
+  coat: fur
+  carcass: carcass
+  tame_food: [resources:fiber, plants:grain]
+  tame_feeds: 3
+  breed_days: 0
+  herd: 12
+  eats: 2
+  grazes: 1
+  drinks: 4
+  starves_days: 10
+- id: lamb
+  title: "[animals.creatures.lamb]"
+  mass: 10
+  diet: [plants]
+  speed: 5.0
+  sight: 9
+  human_wariness: 0.6
+  active: day
+  count: 0
+  sprite: lamb
+  frames: 16
+  walk: 4
+  call: 1
+  sit: 2
+  run: 4
+  death: 1
+  idle_anim: true
+  views: 3
+  breeds: [wild, white, faced, grey, black]
+  flock: [3, 6]
+  biomes: [biomes:alpine_meadow]
+  health: 6
+  coat: fur
+  carcass: carcass
+  tame_food: [resources:fiber, plants:grain]
+  tame_feeds: 3
+  breed_days: 0
+  herd: 12
+  eats: 2
+  grazes: 1
+  drinks: 4
+  starves_days: 10
