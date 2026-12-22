@@ -120,7 +120,11 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
 - Debugging: `perf_panel.gd` (F3; the graph button in the top row only with the setting «Interface» →
   «Statistics button», hidden by default, decision 186, `Hud.show_stats_button`; the panel is opened by F3 and
   by «Testing» → «Debug» → «Statistics»; F3 also prints `Main.print_debug`, the line `debug: …` with the view, the
-  player's place and what the engine holds, `PerfPanel.held`: the browser's scripts read it, `tools/browser_game.mjs`), `freeze_log.gd` and `gl_watch.gd` (in the browser only: it wraps WebGL's calls; the page answers a JS
+  player's place and what the engine holds, `PerfPanel.held`: the browser's scripts read it, `tools/browser_game.mjs`;
+  every frame is counted, the paused game's too, by the tree's signal, `Main._count_frame`, as the pause stops Main's own
+  frame: a freeze under the pause menu is told with the mark `pause` and is the first to leave a full log of freezes,
+  `PerfPanel._drop_freeze`, while the average rate, the ordinary frame and the memory by minute stay the running game's,
+  as the log is copied from under the pause), `freeze_log.gd` and `gl_watch.gd` (in the browser only: it wraps WebGL's calls; the page answers a JS
   boolean to `JavaScriptBridge.eval` as 0/1, so ask for a string; `GlWatch.software()` — the
   browser draws without a video card: a fresh WebGL2 context with `failIfMajorPerformanceCaveat` is refused or
   the renderer is software — SwiftShader, WARP, llvmpipe; then under the buttons of the menu's first page — how

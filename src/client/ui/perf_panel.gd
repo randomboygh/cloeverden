@@ -2,7 +2,7 @@ extends PanelContainer
 ## Performance statistics for playtests, shown by the chart button or F3: frame rate
 ## (now, average, 1% low), frame time, freezes (over 50 / over 100 ms) and what took
 ## their time or came just before them (mark), drops below 30 FPS, a graph of the last frames and what the renderer draws. Counters run from
-## the start or the last reset.
+## the start or the last reset. The game paused (its menu open), they go on: every frame is counted (Main._count_frame).
 ## The numbers are coloured like the graph's bars: green is fine, amber is below 60 FPS
 ## or a slow frame, red is below 30 FPS or a freeze.
 
@@ -53,11 +53,12 @@ const PANEL_FREEZE_PARTS := 2
 ## Freezes are written to the log at most this often (milliseconds), so a device that
 ## cannot keep up does not fill the log every frame.
 const FREEZE_LOG_EVERY := 1000
-## Longest line of the panel, in letters of the pixel font: an upright phone's width.
-const LINE := 45
+## Longest line of the panel, in letters of the pixel font: as many as WIDTH holds inside its frame (an upright
+## phone's width holds one more); a longer line wraps.
+const LINE := 44
 ## What a freeze with no mark before it is counted as.
 const NO_MARK := "nothing"
-## Freezes the log keeps.
+## Freezes the log keeps (_drop_freeze).
 const LOG_SIZE := 100
 ## A change of video memory (textures and meshes sent to the GPU) or of the objects
 ## drawn from one frame to the next that is marked.
@@ -75,6 +76,10 @@ const REST_MARK_MS := 4.0
 ## the page may tell of the one that made it (see mark_last_freeze).
 const GARBAGE := "garbage"
 const GC_LATE := 3000.0
+## The mark of a frame of the paused game (its menu open, Main._count_frame): counted like any other, a freeze in it told
+## with the mark, but left out of what is told of the game itself, its average rate, its ordinary frame (usual) and its
+## memory by the minute: the reports are copied from under the pause, where the frames are lighter than the game's.
+const PAUSE := "pause"
 ## How far an ordinary frame pulls the average of ordinary frames (see usual).
 const USUAL_PULL := 0.02
 ## Room kept between the panel and the right edge of the screen, in UI pixels.
@@ -172,7 +177,7 @@ var _callback_end := 0
 ## The page's long frames not yet told beside a freeze: [start on the engine's clock
 ## (ms), ms, what ran] (see attach_long_frames).
 var long_frames := []
-## An ordinary frame (not a freeze), averaged over the last few seconds, ms: the frame,
+## An ordinary frame (not a freeze nor one of the paused game, PAUSE), averaged over the last few seconds, ms: the frame,
 ## the game's code, the engine's work, the drawing, before the frame, between the
 ## callbacks, after the drawing (see ENGINE).
 var usual := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
@@ -223,16 +228,10 @@ func _ready() -> void:
 	_graph.draw.connect(_draw_graph)
 	_graph.resized.connect(_graph.queue_redraw)
 	box.add_child(_graph)
-	get_tree().process_frame.connect(_on_process_frame)
 	get_tree().physics_frame.connect(_on_physics_frame)
 	RenderingServer.frame_pre_draw.connect(_on_pre_draw)
 	RenderingServer.frame_post_draw.connect(_on_post_draw)
 	reset()
-
-
-func _on_process_frame() -> void:
-	_last_frame_at = _frame_at
-	_frame_at = Time.get_ticks_usec()
 
 
 ## The last of the frame's _process (process_priority LAST): the engine's part splits there (_engine_split).
@@ -586,9 +585,12 @@ func away() -> void:
 	_away_frames = AWAY_FRAMES
 
 
-## Records one frame; called every frame first thing (Main._process), also while the
-## panel is hidden. `delta` is the time of the frame before, whose work was noted.
+## Records the frame that is over; called first thing in every one (Main._count_frame), the game paused or not, also
+## while the panel is hidden. `delta` is the time of the frame before, whose work was noted.
 func add_frame(delta: float) -> void:
+	_last_frame_at = _frame_at
+	_frame_at = Time.get_ticks_usec()
+	var paused := _marks.has(PAUSE)
 	# The frame's time on the clock where it is known: the engine's delta is smoothed
 	# toward whole frames of the screen and comes out shorter after a long frame.
 	var ms := maxf(delta * 1000.0, (_frame_at - _last_frame_at) / 1000.0 if _last_frame_at > 0 else 0.0)
@@ -609,12 +611,13 @@ func add_frame(delta: float) -> void:
 	last = PackedFloat32Array([ms, p[0], p[1], p[2], p[3], p[4], p[5]])
 	_frames[_next] = ms
 	_next = (_next + 1) % HISTORY
-	_total_time += ms / 1000.0
-	_total_frames += 1
+	if not paused:
+		_total_time += ms / 1000.0
+		_total_frames += 1
 	if ms > FREEZE_MS:
 		_freezes += 1
 		_record_freeze(ms)
-	else:
+	elif not paused:
 		var first := usual[0] == 0.0
 		for i in last.size():
 			usual[i] = last[i] if first else lerpf(usual[i], last[i], USUAL_PULL)
@@ -634,7 +637,7 @@ func add_frame(delta: float) -> void:
 		_second_time = 0.0
 		_second_frames = 0
 	var now := Time.get_ticks_msec()
-	if now >= _memory_at:
+	if now >= _memory_at and not paused:
 		_memory_at = now + MEMORY_EVERY_MS
 		_note_memory(now)
 	_refresh += delta
@@ -728,7 +731,7 @@ func _record_freeze(ms: float) -> void:
 	freeze_log.append([Time.get_ticks_msec() / 1000.0, ms, parts.slice(0, FREEZE_PARTS), told,
 		roundi(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), scene])
 	if freeze_log.size() > LOG_SIZE:
-		freeze_log.pop_front()
+		_drop_freeze()
 	if not long_frames.is_empty():
 		attach_long_frames()
 	if worst_freeze.is_empty() or ms > worst_freeze[0]:
@@ -740,6 +743,16 @@ func _record_freeze(ms: float) -> void:
 		stalled.emit(int(ms / 1000.0))
 
 
+## Lets go of the oldest freeze kept, one of the paused game first: the log is read and copied from under the pause, while
+## the world is built farther round in longer frames (ChunkStreamer.PAUSE_RANGE), which would push the game's own out.
+func _drop_freeze() -> void:
+	for i in freeze_log.size():
+		if PAUSE in freeze_log[i][3]:
+			freeze_log.remove_at(i)
+			return
+	freeze_log.pop_front()
+
+
 ## A freeze as "84 ms: drawing 52, chunks 30 · mesh", with its `parts` biggest
 ## parts and what was marked before it.
 static func freeze_text(f: Array, parts_shown := FREEZE_PARTS) -> String:
@@ -748,10 +761,10 @@ static func freeze_text(f: Array, parts_shown := FREEZE_PARTS) -> String:
 		parts.append("%s %d" % [p[0], roundi(p[1])])
 	var text := Lang.f("%d ms: %s", [roundi(f[0]), ", ".join(parts)])
 	if f.size() > 2:
-		# As many marks as fit the panel's line after "Freeze ".
+		# As many marks as fit the panel's line after "Freeze " (7 letters).
 		for i in f[2].size():
 			var item: String = (" · " if i == 0 else ", ") + f[2][i]
-			if text.length() + item.length() > LINE - 5:
+			if text.length() + item.length() > LINE - 7:
 				break
 			text += item
 	return text
@@ -814,7 +827,7 @@ func summary(full := false, colored := false) -> String:
 	var c := func(text: String, color: Color) -> String:
 		return "[color=#%s]%s[/color]" % [color.to_html(false), text] if colored else text
 	# Few short lines, so the panel is low and fits across a phone held upright
-	# (WIDTH): 45 letters of the pixel font at most.
+	# (WIDTH): LINE letters of the pixel font at most.
 	var lines := [
 		Lang.f("FPS %s · avg %s · 1%% %s · frame %s ms", [c.call(str(now), fps_color(now)),
 			c.call(str(roundi(avg)), fps_color(avg)), c.call(str(low), fps_color(low)),

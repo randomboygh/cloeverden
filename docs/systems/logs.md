@@ -64,7 +64,8 @@ What is told: the start's steps and the world's readiness (`main.gd`, `StartTime
 statistics (`main._report_fps`, `fps … | <PerfPanel.summary>`), freezes at most once a second (`PerfPanel`; a freeze within 1 s of a press or lift is marked `tap` with what
 was under the finger, `PerfPanel.tap_text`: the tip of an icon button or a button's text, the nearest names
 given in the code, «world» off the interface; in the browser a tap's own work, a window opening, can come inside
-the page's touch callback and show as browser time with `touchend@touch_cb`),
+the page's touch callback and show as browser time with `touchend@touch_cb`; a freeze of the paused game, under its menu
+or a window over it, is marked `pause`),
 auto quality, saves, mods, joining and leaving servers, the server's terminal lines, every request to the rules
 with its answer and time (`Connection.request`, `act`, detail; the chat's and signs' texts are not kept; the same
 request within 5 s only counted, `again ×N`; the pickup's, asked every half second and always true, never:
