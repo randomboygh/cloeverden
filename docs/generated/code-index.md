@@ -817,6 +817,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/shot/shot_bag.gd`: The bag, chests, fires, vats and the craft window in a shot.
 - `tools/shot/shot_base.gd`: The shots' constants and state, made-up saves, servers, teams and land, animals and things round the player.
 - `tools/shot/shot_build.gd`: The build and farming modes, gestures and the death screen in a shot.
+- `tools/shot/shot_build_clip.gd`: What the player builds through the frames of a clip (its `acts`, tools/shot.gd): a finger drawing on the world, the build mode's shapes, ready blueprints and copies chosen, turned and laid, the…
 - `tools/shot/shot_draw.gd`: What stops a body and the crowns' cells, drawn for a shot (`collide`, `crown_cells`).
 - `tools/shot/shot_hands.gd`: The player's hands in a shot: crafting, chopping, striking, fishing, working the ground and gathering.
 - `tools/shot/shot_menus.gd`: The world setup, the main menu, the map and the HUD in a shot.
