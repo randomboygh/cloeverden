@@ -106,6 +106,29 @@ const SHOTS := {
 	# The burn ageing (ActionsNature._scorch_back): morels on the old burn, then fireweed and saplings.
 	"wildfire-burn-3": {"time": 0.45, "season": 1, "weather": "clear", "forest": true, "warm": true, "wildfire": [400.0, 2, 3], "burn_days": 3},
 	"wildfire-burn-10": {"time": 0.45, "season": 1, "weather": "clear", "forest": true, "warm": true, "wildfire": [400.0, 2, 3], "burn_days": 10},
+	# The steppe in bloom (decision 239): its three blooms at their height, the line told to one who has been in a
+	# steppe, the marks on the maps, the knowledge book's article and the playtest page's row.
+	"steppe-tulips": {"time": 0.42, "season": 0, "weather": "clear", "place": "steppe", "phenomenon": "biomes:tulip_bloom", "hud": false},
+	"steppe-poppies": {"time": 0.42, "season": 1, "weather": "clear", "place": "steppe", "phenomenon": "biomes:poppy_bloom", "hud": false},
+	"steppe-feather": {"time": 0.42, "season": 0, "weather": "clear", "place": "steppe", "phenomenon": "biomes:feather_bloom", "hud": false},
+	"steppe-news": {"time": 0.42, "season": 0, "weather": "clear", "place": "steppe", "phenomenon": "biomes:tulip_bloom", "touch": true,
+		"news": true},
+	"steppe-map": {"time": 0.42, "season": 0, "weather": "clear", "phenomenon": "biomes:tulip_bloom", "touch": true, "map": true, "map_zoom": 4,
+		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND, "found_lands": [[-28, -18, "biomes:steppe"], [100, 120, "biomes:steppe"]]},
+	"steppe-minimap": {"time": 0.42, "season": 0, "weather": "clear", "phenomenon": "biomes:tulip_bloom", "touch": true,
+		"found_lands": [[-18, -12, "biomes:steppe"]], "news": true},
+	"steppe-article": {"time": 0.42, "season": 0, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch",
+		"resources:stone"], "events": ["biomes:poppy_bloom"], "tab": "world", "card": ["guide", "biomes:steppe_bloom"]}},
+	# What it gives: the dry bouquet on a table beside a vase of fresh flowers, the things lying on the ground, the
+	# garden tulips' four stages in their four colours.
+	"steppe-gifts": {"time": 0.42, "season": 0, "weather": "clear", "find": "meadow", "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4},
+		"put": [["tools:table", [-3.0, -3.0], {"top": ["biomes:dry_bouquet", "tools:table_cups", "tools:table_bread", ""]}],
+			["tools:stone_table", [1.5, -3.0], {"top": ["tools:table_vase", "biomes:dry_bouquet", "", "tools:table_jug"]}]],
+		"drops": ["biomes:feather_grass", "biomes:dry_bouquet", "biomes:tulip_bulb_red", "biomes:tulip_bulb_yellow", "biomes:tulip_bulb_white",
+			"biomes:tulip_bulb_pink", "biomes:poppy_seeds", "plants:poppy_bun"]},
+	"steppe-garden": {"time": 0.42, "season": 0, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
+		"sown_beds": ["biomes:sown_tulip_red", "biomes:sown_tulip_yellow", "biomes:sown_tulip_white", "biomes:sown_tulip_pink"]},
+	"steppe-test-page": {"time": 0.42, "season": 0, "touch": true, "phenomenon": "biomes:feather_bloom", "test": true, "section": "world"},
 	"wash-up-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "wash_up": 1.0, "hide": ["chunks: grass"]},
 	"wash-up-beach-turn": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "turn": 2, "wash_up": 1.0, "hide": ["chunks: grass"]},
 	"wash-up-things": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "drops": ["resources:driftwood", "resources:seaweed", "materials:seashell", "materials:amber"], "hide": ["chunks: grass"]},

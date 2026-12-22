@@ -36,6 +36,8 @@ const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Settings := preload("res://src/client/settings.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
+const Calendar := preload("res://src/shared/game/calendar.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Moving := preload("res://src/client/game/moving.gd")
 const Relocation := preload("res://src/shared/game/relocation.gd")
@@ -703,8 +705,16 @@ func section_rows(key: String) -> Array:
 	return []
 
 
+## Which phenomenon the server holds (Calendar.PINNED), counted from 1 in the order of Phenomena.ALL, 0 for none.
+static func _phenomenon_held(calendar) -> int:
+	for p: Array in calendar.running:
+		if p[1] == Calendar.PINNED:
+			return Phenomena.index(p[0]) + 1
+	return 0
+
+
 ## The `world` tab, in three sections (playtest switches, faded where they do not work now):
-## time (season, hour, flow, moon), weather (weather, air, wind) and buildings (decay step).
+## time (season, hour, flow, moon, rare phenomenon), weather (weather, air, wind) and buildings (decay step).
 func _world_rows() -> Array:
 	var s = game.settings
 	var clock = game.clock
@@ -735,6 +745,9 @@ func _world_rows() -> Array:
 						return i + 1
 				return 0,
 			func(i: int) -> void: s.set_moon(-1.0 if i == 0 else MOONS[i - 1][1]), "", _may],
+		["[phenomenon]", ["[by_itself]"] + Phenomena.ALL.map(func(r: Dictionary) -> String: return r.title),
+			func() -> int: return _phenomenon_held(clock.calendar),
+			func(i: int) -> void: s.set_phenomenon("" if i == 0 else Phenomena.ALL[i - 1].id), "", _may],
 		_section("rain", "[weather]"),
 		["[weather]", ["[by_itself]"] + clock.WEATHERS.map(func(w: Dictionary) -> String: return w.name.to_lower()),
 			func() -> int: return 0 if clock.weather_auto else clock.weather + 1,

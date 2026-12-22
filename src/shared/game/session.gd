@@ -202,6 +202,10 @@ func _init(w, g, c: Clock, r, p) -> void:
 	world.spring = clock.springs
 	# A cell built keeps the day of the clock (WorldData.built: wear grows with its age).
 	world.build_day = clock.day
+	# The plants of the rare phenomena that run (the steppe in bloom) stand in the world from its first chunk on.
+	clock.calendar.changed.connect(_on_phenomena)
+	clock.look_at_calendar()
+	_on_phenomena()
 	placed.world = world
 	placed.clock = clock
 	territory.rules = rules
@@ -477,6 +481,11 @@ func tick(delta: float) -> void:
 func step_clock(delta: float) -> void:
 	clock.step(delta)
 	world.build_day = clock.day
+
+
+## A rare phenomenon began or ended (Calendar): the plants it brings grow, or are gone (Grass._bloom).
+func _on_phenomena() -> void:
+	world.phenomena = clock.calendar.planted()
 
 
 ## Every character's state, what gives way under their feet (WorldActions.tread) and

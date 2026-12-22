@@ -30,6 +30,7 @@ const Inventory := preload("res://src/shared/game/inventory.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const HereMarks := preload("res://src/client/ui/here_marks.gd")
 const Places := preload("res://src/shared/game/places.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const HudFade := preload("res://src/client/ui/hud_fade.gd")
 const HudGlass := preload("res://src/client/ui/hud_glass.gd")
 ## The camera cross: the width of its arms at the sides and the height of those above
@@ -332,6 +333,9 @@ func _build_map() -> void:
 	if game.workshop != null and game.workshop.get("knowledge") != null:
 		minimap.knowledge = game.workshop.knowledge
 		game.workshop.changed.connect(_on_places)
+		if game.get("clock") != null:
+			minimap.calendar = game.clock.calendar
+			minimap.calendar.changed.connect(_on_phenomena)
 
 
 ## The places discovered so far that were told (-1 before the server's knowledge came).
@@ -345,6 +349,7 @@ func _on_places() -> void:
 	var places: Array = knows.places
 	if not game.workshop.get("knowledge_in"):
 		return
+	_tell_phenomena()
 	if _places_told < 0 or places.size() < _places_told:
 		_places_told = places.size()
 		minimap.redraw()
@@ -358,6 +363,38 @@ func _on_places() -> void:
 	_places_told = places.size()
 	minimap.redraw()
 	map_view.redraw()
+
+
+## The rare phenomena that run whose news were told: id -> true.
+var _phenomena_told := {}
+
+
+## A rare phenomenon began or ended (Calendar): its marks on both maps come or go, its news are told.
+func _on_phenomena() -> void:
+	for id: String in _phenomena_told.keys():
+		if not minimap.calendar.runs(id):
+			_phenomena_told.erase(id)
+	_tell_phenomena()
+	minimap.redraw()
+	map_view.redraw()
+
+
+## Tells the news of each phenomenon that runs (its `news`), once, to a character who has been in a land it comes to
+## (Knowledge.lands_of), in a toast with a quiet sound; not on its last days.
+func _tell_phenomena() -> void:
+	var calendar = minimap.calendar
+	if calendar == null or calendar.running.is_empty() or not game.workshop.get("knowledge_in"):
+		return
+	for p: Array in calendar.running:
+		var r := Phenomena.get_record(p[0])
+		if _phenomena_told.has(p[0]) or r.get("news", "") == "" or calendar.going(p[0], game.clock) \
+				or minimap.knowledge.lands_of(r).is_empty():
+			continue
+		_phenomena_told[p[0]] = true
+		toast(Lang.t(r.news))
+		game.sound.play("discovery", Vector3.INF, 0.8, 1.0, "UI")
+		minimap.redraw()
+		map_view.redraw()
 
 
 ## The hotbar (both hands and the slots in a strip), the bag's meter and the bars of

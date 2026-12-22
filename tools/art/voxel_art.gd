@@ -14,6 +14,7 @@ const ScarecrowArt := preload("res://tools/art/voxel_scarecrow_art.gd")
 const BottleArt := preload("res://tools/art/voxel_bottle_art.gd")
 const NoteArt := preload("res://tools/art/voxel_note_art.gd")
 const CrystalArt := preload("res://tools/art/voxel_crystal_art.gd")
+const SteppeArt := preload("res://tools/art/voxel_steppe_art.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 
@@ -224,6 +225,9 @@ static func drop(model: String) -> VoxelModel:
 			return FurnitureArt.compost_crumbs()
 		"table_jug", "table_cups", "table_bread", "table_vase", "wilted_vase", "table_candle", "table_coral", "gold_goblet", "silver_goblet":
 			return FurnitureArt.table_thing(model)
+		"feather_grass", "dry_bouquet", "tulip_bulb_red", "tulip_bulb_yellow", "tulip_bulb_white", "tulip_bulb_pink", "poppy_seeds", \
+				"poppy_bun":
+			return SteppeArt.thing(model)
 		"wild_flowers":
 			return _wild_flowers()
 		"weeds":
