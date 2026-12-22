@@ -29,6 +29,7 @@ func run() -> void:
 	_test_decay()
 	_test_home()
 	_test_home_moved()
+	_test_home_for_a_moment()
 	_test_claim_limit()
 	_test_claim_requests()
 	_test_client_land()
@@ -590,7 +591,11 @@ func _test_home_moved() -> void:
 	for h in 24 * 13:
 		t.step(0.0, [a], 3600.0, placed)
 	_check(t.claims.keys() == [old] and t.claims[old].homes == [1], "moved back, it is guarded long again, and the other is nobody's")
-	t.claims[old].seen = t.time - 13.5 * 86400.0
+	a.position = Vector3(10.5, 1.0, 10.5) * WorldData.CELL
+	t.step(0.0, [a], 1.0, placed)
+	a.position = Vector3(60.5, 1.0, 60.5) * WorldData.CELL
+	for h in 12 * 27:
+		t.step(0.0, [a], 3600.0, placed)
 	placed = _placed(_flat(64))
 	t.step(0.0, [a], 1.0, placed)
 	left = t.guarded_for(t.claims[old]) - (t.time - t.claims[old].seen)
@@ -609,6 +614,34 @@ func _test_home_moved() -> void:
 	t.teams.leave(2)
 	t.step(0.0, [a], 1.0, placed)
 	_check(t.claims[old].homes == [1] and t.view_for(2)[5].is_empty(), "out of the team, one's bed in it is no home")
+
+
+## A bed taken up and set down where it stood makes the land with the one before it a home for a moment: that is no visit
+## to it, and it falls apart as any land left alone.
+func _test_home_for_a_moment() -> void:
+	var t := Territory.new()
+	t.rules = Rules.new()
+	t.teams = Teams.new()
+	var a := _Who.new(1)
+	a.position = Vector3(30.5, 1.0, 30.5) * WorldData.CELL
+	var far := t.add_claim(1, {"cell": Vector3i(10, 1, 10)}, "Аня")
+	var home := t.add_claim(1, {"cell": Vector3i(30, 1, 30)}, "Аня")
+	t.played[1] = 20.0
+	var both := _placed(_flat(64))
+	both.put("tools:wooden_bed", Vector3i(10, 1, 10), {"by": 1})
+	both.put("tools:grass_mat", Vector3i(30, 1, 30), {"by": 1})
+	var one := _placed(_flat(64))
+	one.put("tools:wooden_bed", Vector3i(10, 1, 10), {"by": 1})
+	t.step(0.0, [a], 1.0, both)
+	for h in 70:
+		t.step(0.0, [a], 3600.0, both)
+	t.step(0.0, [a], 1.0, one)
+	_check(t.claims[far].homes == [1] and t.claims[home].homes.is_empty(), "the bed taken up, the one before it is where they live")
+	t.step(0.0, [a], 1.0, both)
+	_check(t.claims[home].homes == [1] and t.claims[far].homes.is_empty(), "set down again, it is the home as before")
+	for h in 3:
+		t.step(0.0, [a], 3600.0, both)
+	_check(t.claims[home].stage == 0 and t.claims[far].stage == 1, "the land nobody came to for three days weakens all the same")
 
 
 ## How many claims a player may hold (decision 245): three at first and one more for each ten levels of their skills,

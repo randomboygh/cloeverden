@@ -74,8 +74,8 @@ var peace
 ## The claims by number: {"id", "center": the north-west cell of the thing (Vector3i),
 ## "sq": its square, "by": the player who set it, "count": its squares, "seen": `time`
 ## one of the team last stood in it, "stage": stages of neglect gone by, "weak": how far
-## its protection has weakened (DECAY_MASKS), "homes": the players whose home it is, by number (find_homes; not
-## saved)}.
+## its protection has weakened (DECAY_MASKS), "homes": the players whose home it is, by number, "moved_in": `time` that
+## last made its guard longer (find_homes; neither is saved)}.
 var claims := {}
 ## The claim each square painted belongs to.
 var squares := {}
@@ -467,7 +467,8 @@ func step(days: float, players: Array, seconds := 0.0, placed = null) -> void:
 ## Character.find_respawns). A bed off their land is passed over, so one laid in the woods for a night takes no home
 ## away. One home for each player, but a team's claim may be home to several. A claim that is a home no more keeps
 ## what was left of its guard, the usual time at most: it does not fall apart at once because the bed was carried
-## elsewhere while it stood empty.
+## elsewhere while it stood empty. Not so one nobody has stood in since it became a home (`moved_in`): a bed taken up and
+## set down elsewhere makes the land with the one before it a home for a moment, and would keep it for ever.
 func find_homes(placed) -> void:
 	var lived := {}
 	var housed := {}
@@ -484,11 +485,20 @@ func find_homes(placed) -> void:
 		var claim: Dictionary = claims[id]
 		var now: Array = lived.get(id, [])
 		now.sort()
-		if now == claim.get("homes", []):
+		if not claim.has("homes"):
+			# Just set, or read from the world's save: so it was all along.
+			claim.homes = now
+			continue
+		if now == claim.homes:
 			continue
 		var was := guarded_for(claim)
 		claim.homes = now
-		claim.seen = minf(time, float(claim.get("seen", time)) + maxf(was - guarded_for(claim), 0.0))
+		var more := guarded_for(claim) - was
+		var seen := float(claim.get("seen", time))
+		if more > 0.0:
+			claim.moved_in = time
+		elif seen >= float(claim.get("moved_in", 0.0)):
+			claim.seen = minf(time, seen - more)
 
 
 ## The hours of the world's running the home of player `id` is guarded with nobody of its owners in it: as any claim
