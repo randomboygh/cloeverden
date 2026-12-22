@@ -831,6 +831,7 @@
 "[nothing_the_bag_was_empty]": "Ничего: сумка была пуста"
 "[sack_of_belongings]": "Мешок с вещами %s"
 "[it_glows_and_waits_where]": "Он светится и ждёт там, где вы упали, %s, потом пропадёт"
+"[it_glows_and_waits_on_dry]": "Он светится и ждёт на ближайшем сухом месте, %s, потом пропадёт"
 "[where_you_died]": "На месте смерти"
 "[respawn]": "Возродиться %s"
 "[first_death_in_this_world]": "Первая смерть в этом мире"

@@ -547,7 +547,7 @@ func _feel_flow(who) -> void:
 ## what lies over the bottom (left on the ice, which has thawed since: the owner's pick,
 ## 2026-12-03 audit SIM-112) sinks to it, and in a river each heap is carried along by
 ## the current at its column, as far as the water goes, and lies on the bottom where it
-## comes to (frozen water holds them).
+## comes to (frozen water holds them). A death's sack is not left to the water: Sacks.
 func step_drift(seconds: float, players: Array) -> void:
 	_drift_wait -= seconds
 	if _drift_wait > 0.0:
@@ -570,9 +570,9 @@ func step_drift(seconds: float, players: Array) -> void:
 			var p: Vector3 = d[1]
 			var x := floori(p.x / CELL)
 			var z := floori(p.z / CELL)
-			if world.water_col(x, z) == 0 or world.frozen_at(x, z):
+			if world.water_col(x, z) == 0 or world.frozen_at(x, z) or (d[0] == Items.SACK and d.size() > 4):
 				continue
-			# Anything (a sack too) sinks straight down: the drop keeps its chunk.
+			# Anything (a sack of an old save, without its day, too) sinks straight down: the drop keeps its chunk.
 			var bottom := floor_under(Vector3i(x, floori(p.y / CELL + 0.01), z))
 			if p.y > bottom.y + CELL * 0.01:
 				d[1] = Vector3(p.x, bottom.y, p.z)

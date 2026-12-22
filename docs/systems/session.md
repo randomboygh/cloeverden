@@ -20,10 +20,12 @@ that the rules read as is.
   players go: a character holds the wildfire, whose actions see the same players as people, a reference
   cycle that kept the whole world in memory after every exit or return to the menu; `start_wildlife(seed)`; `tick(delta)` = `step_clock` (time and the world's one weather; a desert
   feels its own, `Clock.felt`) → `step_players` (each character and its workshop, a
-  frame up to `CATCH_UP` 1 s is counted whole, the body — in steps of 0.05 s; longer — the rest is lost) →
+  frame up to `CATCH_UP` 1 s is counted whole, the body — in steps of 0.05 s; longer — the rest is lost; the sack of one who
+  died in it is looked after at once, `Sacks.fell`) →
   `step_things` (a placed light burns down, the fires, rain catchers and things of snow from their own lists,
   `Placed.step`, `melt`; the beds and the chests near the players every time, the far ones a share at a time
-  with catch-up, `sweep.gd`, GAME-10) → `step_wildlife` (the beasts on the players'
+  with catch-up, `sweep.gd`, GAME-10; every `SACK_CHECK` 2 s `look_at_sacks`: the deaths' sacks whose day is up are gone, those
+  nobody gets to go to dry ground, `sacks.gd`, [character/rules.md](character/rules.md)) → `step_wildlife` (the beasts on the players'
   screens are looked at — `look_from` by `Character.view_right` / `view_half`, a circle `Wildlife.NEAR`
   without a screen, every `LOOK_EVERY` 0.1 s; they walk every step, the others once per 0.1 s or 0.4 s, see
   `docs/systems/wildlife.md`; then `Notice.step`, `notice.gd`: once a second what each player sees of the animals and
@@ -64,9 +66,9 @@ that the rules read as is.
   goes before Main) under the tree's root, not under the client's scene: it survives the scene's `restart()`
   (a server from the menu, С5). In `_process`: the session's steps (the things of the world, `step_things`,
   together every `THINGS_EVERY` 0.5 s of play; the clock always; characters, beasts,
-  storms — when `playing`), then `make_chunks` within the budgets `near_us` / `far_us` set by the client, and
-  `forget_far`. In single player the tree's pause (the menu) or `held` (the death screen) stops the steps but not generation, and that
-  goes on (`PAUSE_ZONE` 7); the server sets `pausable = false`. What each step took is `took_us`, generation
+  storms — when `playing`), then `make_chunks` within the budgets `near_us` / `far_us` set by the client,
+  `forget_far` and `sacks.step` (the search of dry ground for a sack). In single player the tree's pause (the menu) or `held` (the death screen) stops the steps but not generation and that search, and generation
+  goes on wider (`PAUSE_ZONE` 7); the server sets `pausable = false`. What each step took is `took_us`, generation
   — `spent_us` (`take_spent()` gives it once). It is made and stopped by `local_host.gd`
   ([network.md](network.md)).
 - `src/client/main.gd` — creates the rules in `_ready`, the session in `start_world` (when there is a world,
