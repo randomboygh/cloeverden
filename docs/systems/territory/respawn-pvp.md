@@ -74,8 +74,11 @@ start, the decay of abandoned land.
   team's, nobody's or `open_to_all`, nor putting something in), and so does another death. None in single player and
   with PvP off.
 - The client: the welcome's `start` (`Land.take_start`) and the server's rules make the same circle of `game.land.peace`:
-  its border on the ground near the player (`src/client/view/peace_view.gd`, `shaders/peace.gdshader`), on the map and
-  the minimap (`Minimap.draw_peace`), the start's own land in the build mode; the blueprints leave its cells out
+  its border on the ground near the player (`src/client/view/peace_view.gd`, `shaders/peace.gdshader`: a strip in arcs
+  of 6 cells, of which those near the player are laid over the ground or the water, one a frame, and again where a cell
+  under them changes; whole at once it took 24 ms), on the map and
+  the minimap (`Minimap.draw_peace`), the start's own land in the build mode (red sheets, `PlanGhost.lay_sheet`, some
+  cells a frame); the blueprints leave its cells out
   (`BuildBlueprint._off_start`). Walking in and out is said (`Land.peace_crossed`, `LEFT_BY` 2 cells of slack). What is
   left of the protection is a bar in the state panel (`VitalsPanel.shield`), its beginning and end are said
   (`Team.shield_changed`). Whom nobody may hit now, newcomers too (`Fights.safe`, the flag `SAFE` of `people`), has a
