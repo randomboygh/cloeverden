@@ -135,6 +135,9 @@
   might: 0.5
   stealth: 0.3
   aim: 0.8
+  trail_from: 1
+  trail_first: 30
+  trail_reach: 150
 - id: fishing
   title: "[core.skills.fishing]"
   description: "[core.skills.fishing.about]"

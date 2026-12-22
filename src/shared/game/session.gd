@@ -33,6 +33,7 @@ const Trades := preload("res://src/shared/game/trades.gd")
 const Duels := preload("res://src/shared/game/duels.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
 const Yard := preload("res://src/shared/game/yard.gd")
+const BeastWays := preload("res://src/shared/game/beast_ways.gd")
 const Wasps := preload("res://src/shared/game/wasps.gd")
 const Sacks := preload("res://src/shared/game/sacks.gd")
 const CardDeeds := preload("res://src/shared/game/card_deeds.gd")
@@ -141,6 +142,8 @@ var duels := Duels.new()
 var hives := Hives.new()
 ## The tame animals kept in the yards: their food, their water, what they give (Yard).
 var yard := Yard.new()
+## The ways the wild beasts came by, for the trails hunters read (BeastWays).
+var ways := BeastWays.new()
 ## The wasps of the nests shaken off trees: flying at those near, stinging (Wasps).
 var wasps := Wasps.new()
 ## The sacks of deaths lying where nobody gets to them, taken on to dry ground (Sacks).
@@ -293,6 +296,9 @@ func _init(w, g, c: Clock, r, p) -> void:
 	yard.dropped.connect(actions.drops_changed.emit)
 	wildlife.carried_off.connect(yard.lost)
 	actions.yard = yard
+	ways.wildlife = wildlife
+	wildlife.stepped.connect(ways.stepped)
+	wildlife.gone.connect(ways.forget)
 	actions.shaken_off.connect(wasps.stir)
 	sacks.world = world
 	sacks.placed = placed
@@ -704,7 +710,8 @@ func look_at_sacks() -> void:
 
 
 ## The animals: those on a player's screen move every step, the rest now and then
-## (Wildlife.look_from, done every LOOK_EVERY seconds: it goes through every animal); the
+## (Wildlife.look_from, done every LOOK_EVERY seconds: it goes through every animal); the ways the wild
+## ones came by before a hunter was near are made up a few points at a time (BeastWays.step); the
 ## players notice those and the plants near them (Notice.step, once a second).
 func step_wildlife(delta: float) -> void:
 	if _wild:
@@ -716,6 +723,7 @@ func step_wildlife(delta: float) -> void:
 				around.append([who.position, who.view_right, who.view_half])
 			wildlife.look_from(around)
 		wildlife.update(delta)
+		ways.step()
 		notice.step(delta, self)
 
 

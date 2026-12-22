@@ -1,6 +1,6 @@
 extends RefCounted
 ## The client's copy of the animals (Wildlife), fed by the server's events
-## (Protocol.ANIMAL, ANIMAL_GONE, SNAP, STEP, TAME; Mirror): an Animal for each with the
+## (Protocol.ANIMAL, ANIMAL_GONE, SNAP, STEP, TRAIL, TAME; Mirror): an Animal for each with the
 ## fields the views read (where it is, which way it faces, whether it flies, walks or
 ## leaps, its tint, its state for its voice), and the same signals (born, gone,
 ## stepped), so what draws them (Creatures), their shadows (FireShadows) and their
@@ -16,6 +16,7 @@ extends RefCounted
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Wildlife := preload("res://src/shared/game/wildlife.gd")
+const BeastWay := preload("res://src/shared/game/beast_way.gd")
 
 ## A snapshot farther than this (world units) from where the animal is drawn puts it
 ## there at once; a glide takes the time between two snapshots, within these bounds.
@@ -57,6 +58,8 @@ class Animal:
 	var gives := -1
 	var broods := -1
 	var dies := -1
+	## The way it came by, as far back as the player's skill shows its trail (Protocol.TRAIL); null: none told.
+	var way: BeastWay = null
 	## The frame of its picture drawn (Creatures).
 	var frame := 0
 	## The server moved it since it was last drawn (Creatures puts its picture again).
@@ -81,6 +84,8 @@ signal gone(a: Animal)
 signal stepped(a: Animal, at: Vector3, dir: Vector2, left: bool, size: float)
 ## Whose tame animal `a` is, or how it is kept, changed (TAME).
 signal tended(a: Animal)
+## The way wild beast `a` came by is told, or is another from its point numbered `from` on (TRAIL).
+signal trailed(a: Animal, from: int)
 
 var animals: Array[Animal] = []
 var _by_id := {}
@@ -214,6 +219,23 @@ func take_step(args: Array) -> void:
 	if args.size() != 5 or not _by_id.has(args[0]) or not (args[1] is Vector3) or not (args[2] is Vector2):
 		return
 	stepped.emit(_by_id[args[0]], args[1], args[2], bool(args[3]), float(args[4]))
+
+
+## The way a wild beast came by (Protocol.TRAIL): [id, the number of the first point told, the points].
+func take_trail(args: Array) -> void:
+	if args.size() != 3 or not _by_id.has(args[0]) or not (args[1] is int) or not (args[2] is PackedVector3Array):
+		return
+	var told: PackedVector3Array = args[2]
+	if args[1] < 0 or told.is_empty() or told.size() > BeastWay.MOST:
+		return
+	for p in told:
+		if not p.is_finite():
+			return
+	var a: Animal = _by_id[args[0]]
+	if a.way == null:
+		a.way = BeastWay.new()
+	a.way.take(args[1], told)
+	trailed.emit(a, args[1])
 
 
 ## What the rules ask of the animals to name what the action button would do (Wildlife's, over this copy):

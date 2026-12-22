@@ -47,7 +47,8 @@ extends RefCounted
 ## 24: the bag spread over the chests near (BAG_SPREAD), and the ids BAG_ALL leaves in the bag.
 ## 25: the album of collectible cards (ALBUM, ALBUM_MAKE, ALBUM_WILD, ALBUM_TAKE, ALBUM_PUT, ALBUM_KIT).
 ## 26: the peaceful circle: the welcome's `start`, the protection after a death in FIGHT, flag SAFE in PEOPLE.
-const VERSION := 26
+## 27: the trails of the wild beasts, to those who read them (TRAIL).
+const VERSION := 27
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -623,6 +624,11 @@ const SNAP := "snap"
 const MINDS := "minds"
 ## A paw of an animal came down: [id, at, dir, left, size] (Wildlife.stepped).
 const STEP := "step"
+## The way a wild beast near came by, as far back as the player's skill shows its trail (SkillSet.trail_reach): [id, the
+## number of the first of the points told, the points (PackedVector3Array, BeastWay)]: from that number on its way is
+## these, what came before stays. After its ANIMAL and as it walks on, a few times a second; the whole of it again
+## when the skill shows more.
+const TRAIL := "trail"
 ## Who the other players in the zone are whom the player sees (Sight), when that changed or they came into sight (before
 ## their PEOPLE): [[id, name, what is worn (Inventory.gear), in the player's team, their
 ## looks (Character.looks: {} the default's, Looks), the dyes of what is worn

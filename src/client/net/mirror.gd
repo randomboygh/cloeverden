@@ -430,6 +430,9 @@ func _on_event(kind: String, args: Variant) -> void:
 		Protocol.STEP:
 			if args is Array:
 				game.wildlife.take_step(args)
+		Protocol.TRAIL:
+			if args is Array:
+				game.wildlife.take_trail(args)
 		Protocol.TAME:
 			if args is Array:
 				game.wildlife.take_tame(args)

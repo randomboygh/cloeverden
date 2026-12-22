@@ -175,6 +175,12 @@ vec2 trodden(vec3 p, bool floating) {
 		return vec2(0.0);
 	}
 	float d = mod(p.y / CELL - round(v.b * 255.0) + 128.0, 256.0) - 128.0;
+	if (v.a < 0.9 && abs(d) <= 0.6) {
+		// PROTOTYPE: a trail's lane, no clock: r how low it lies.
+		int kg = int(round(v.g * 255.0));
+		float ka = float(kg % TRAMPLE_DIRS) * 6.2831853 / float(TRAMPLE_DIRS);
+		return floating ? vec2(0.0) : vec2(cos(ka), sin(ka)) * float(kg / TRAMPLE_DIRS) / 3.0 * v.r * 1.25;
+	}
 	float age = mod(trample_now - round(v.r * 255.0), 256.0) / TRAMPLE_TICKS;
 	if (abs(d) > 0.6 || age >= TRAMPLE_LIFE) {
 		return vec2(0.0);
@@ -294,6 +300,12 @@ void vertex() {
 		// Where someone walked the plant lies over the way it was pushed and lower, swaying
 		// less, and stands up again (trodden); a stiff one (tip 0: moss, a cactus) does not.
 		vec2 trod = tip > 0.0 ? trodden(root, false) : vec2(0.0);
+		if (kind == TALL || kind == GRASS) {
+			vec4 lane = texelFetch(trample_map, ivec2(mod(floor(root.xz * TRAMPLE_TEXELS), TRAMPLE_MAP)), 0);
+			if (lane.a > 0.4 && lane.a < 0.9) {
+				custom.y *= 1.0 - 0.28 * lane.r;
+			}
+		}
 		float lying = length(trod);
 		sway *= 1.0 - lying;
 		lean *= 1.0 - lying;
@@ -447,6 +459,9 @@ void fragment() {
 		// lighter and yellower, so the blades of a tuft read apart.
 		if (kind == TALL) {
 			col *= mix(vec3(0.84, 0.88, 0.92), vec3(1.12, 1.1, 0.9), m.g);
+		} else {
+			// PROTOTYPE: unreachable below since the tiers of grass came.
+			col *= footprint(vec3(root.x + (UV.x - 0.5) * WIDTH * (mirrored(root) ? -1.0 : 1.0), root.y, root.z));
 		}
 	} else if (kind == FLOWER) {
 		// Flowers bloom on the lush patches and are gone under the first snow, and
