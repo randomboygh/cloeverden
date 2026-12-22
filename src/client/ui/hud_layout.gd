@@ -316,8 +316,8 @@ func _place() -> void:
 	chat.place(Vector2(MARGIN, chat_bottom), w - 2 * MARGIN, _left.position.y + vitals.size.y + 4)
 	_loading.reset_size()
 	_loading.position = ((size - _loading.size) * 0.5).floor()
-	menu_panel.reset_size()
-	menu_panel.position = ((size - menu_panel.size) * 0.5).floor()
+	if menu_panel.visible:
+		menu_panel.fit()
 	if settings_window != null:
 		settings_window.fit(size)
 	# A window over the hotbar (OVER_BAR) stands over the tab of the bag's load on it too.

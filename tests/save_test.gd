@@ -1036,12 +1036,12 @@ func _bag_under_windows(main: Node) -> void:
 	hud.toggle_menu()
 	await _frames(2)
 	_check(hud.pause_open() and not await _bag_grabs(hud), "bag: under the pause its list keeps still")
-	_check(await _tap(hud._menu_buttons["settings"]), "bag: the pause opens the settings")
+	_check(await _tap(hud.menu_panel.buttons["settings"]), "bag: the pause opens the settings")
 	await _frames(3)
 	_check(hud.settings_window.visible and not await _bag_grabs(hud), "bag: under the settings its list keeps still")
 	_check(await _tap(_button_in(hud.settings_window, "[back]")), "bag: the settings' «Назад» takes a tap")
 	await _frames(3)
-	_check(await _tap(hud._menu_buttons["resume"]), "bag: «Продолжить» takes a tap")
+	_check(await _tap(hud.menu_panel.buttons["resume"]), "bag: «Продолжить» takes a tap")
 	await _frames(2)
 	_check(hud.bag.visible and await _bag_grabs(hud), "bag: its list takes a finger again once they close")
 	hud.toggle_bag()
@@ -1086,7 +1086,7 @@ func _walk_windows(main: Node) -> void:
 	_check(hud.pause_open(), "walk: the pause is open")
 	# Each button of the pause, opened and closed by its own way back, then the pause takes a tap.
 	for way: Array in [["settings", "[back]"], ["test", "[back]"]]:
-		_check(await _tap(hud._menu_buttons[way[0]]), "walk: the pause takes a tap on %s" % way[0])
+		_check(await _tap(hud.menu_panel.buttons[way[0]]), "walk: the pause takes a tap on %s" % way[0])
 		await _frames(2)
 		var top := _top_system(hud)
 		_check(top != null and top != hud.menu_panel and not hud.menu_panel.visible,
@@ -1096,7 +1096,7 @@ func _walk_windows(main: Node) -> void:
 		await _frames(3)
 		_check(hud.menu_panel.visible and _top_system(hud) == hud.menu_panel, "walk: the pause is back over all after %s" % way[0])
 	# The deepest: «Тестирование» → «Витрина интерфейса» → «Окна» → each sample window, then back up.
-	_check(await _tap(hud._menu_buttons["test"]), "walk: the pause opens «Тестирование»")
+	_check(await _tap(hud.menu_panel.buttons["test"]), "walk: the pause opens «Тестирование»")
 	await _frames(2)
 	var gallery: Control = hud.settings_window.open_gallery()
 	await _frames(2)
@@ -1133,7 +1133,7 @@ func _walk_windows(main: Node) -> void:
 	_check(await _tap(_button_in(hud.settings_window, "[back]")), "walk: «Тестирование»'s «Назад» takes a tap")
 	await _frames(3)
 	_check(hud.menu_panel.visible, "walk: the pause is back at the end")
-	_check(await _tap(hud._menu_buttons["resume"]), "walk: «Продолжить» takes a tap")
+	_check(await _tap(hud.menu_panel.buttons["resume"]), "walk: «Продолжить» takes a tap")
 	await _frames(2)
 	_check(not hud.pause_open() and not main.get_tree().paused, "walk: the game goes on")
 	_check(await _tap(hud.book_button), "walk: the game takes a tap on the book's button")
@@ -1998,7 +1998,7 @@ func _editors_page(main: Node) -> void:
 	var hud = main.hud
 	var was: Vector2i = root.size
 	var turns: bool = main.view.turning
-	_check(not hud._menu_buttons.has("editor"), "the pause has no editor")
+	_check(not hud.menu_panel.buttons.has("editor"), "the pause has no editor")
 	Works.path = ROOT.get_base_dir().path_join("works.json")
 	DirAccess.remove_absolute(Works.path)
 	main._build_menu()
@@ -2586,7 +2586,7 @@ func _book_beside_bag(main: Node) -> void:
 	await _frames(3)
 	var row: Array = hud.top_row._buttons
 	_check(row.find(button) == row.find(hud._bag_button) - 1 and button.get_global_rect().end.x < hud._bag_button.get_global_rect().position.x
-		and not hud._menu_buttons.has("book"), "the book's button stands left of the bag's, the pause menu has none")
+		and not hud.menu_panel.buttons.has("book"), "the book's button stands left of the bag's, the pause menu has none")
 	_check(not lit.call(), "all of the book read, its button carries no dot")
 	_check(await _tap(button) and hud.book_open(), "a tap on the button opens the book over the game")
 	var book = hud.book_window
@@ -2861,7 +2861,7 @@ func _dots_lead(main: Node) -> void:
 	_check(Dot.shown(hud.menu_button) == kinds, "they are there again once another window of the system closed")
 	hud.toggle_menu()
 	await _frames(2)
-	_check(Dot.shown(hud.menu_button).is_empty() and Dot.shown(hud._menu_buttons["settings"]) == kinds, "the pause open, they stand on its «Настройки»")
+	_check(Dot.shown(hud.menu_button).is_empty() and Dot.shown(hud.menu_panel.buttons["settings"]) == kinds, "the pause open, they stand on its «Настройки»")
 	menu.sections["settings"] = "interface"
 	hud.open_settings("settings")
 	await _frames(2)
@@ -2887,7 +2887,7 @@ func _dots_lead(main: Node) -> void:
 	await _frames(1)
 	hud.toggle_menu()
 	await _frames(1)
-	_check(Dot.shown(hud._menu_buttons["settings"]).is_empty(), "scrolled to and the window closed, nothing leads there any more")
+	_check(Dot.shown(hud.menu_panel.buttons["settings"]).is_empty(), "scrolled to and the window closed, nothing leads there any more")
 	hud.toggle_menu()
 	await _frames(1)
 	_check(Dot.shown(hud.menu_button).is_empty(), "nor does the menu button")

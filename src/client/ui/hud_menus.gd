@@ -806,21 +806,13 @@ func _build_menu() -> void:
 	_shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_shade.visible = false
 	add_child(_shade)
-	menu_panel = _panel(self)
+	menu_panel = PauseMenu.new(self)
 	menu_panel.visible = false
 	menu_panel.add_to_group(SYSTEM_MENU)
+	add_child(menu_panel)
 	# A game window lifts itself when it opens or refits (KitWindow.fit, the music window's
 	# dock): the pause and what it opens are lifted back over it (keep_system_on_top).
 	child_order_changed.connect(_ask_system_on_top)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
-	menu_panel.add_child(box)
-	box.add_child(Kit.title("[pause]"))
-	_menu_buttons["resume"] = _add_menu_button(box, "[continue]", toggle_menu)
-	_menu_buttons["settings"] = _add_menu_button(box, "[settings]", open_settings.bind("settings"))
-	_menu_buttons["test"] = _add_menu_button(box, "[testing]", open_settings.bind("test"))
-	_menu_buttons["server"] = _add_menu_button(box, "[server_name]", _to_server)
-	_menu_buttons["main"] = _add_menu_button(box, "[main_menu]", _to_main_menu)
 
 
 ## System window `c` was opened now (the pause, the settings): it stands over the others shown
@@ -906,14 +898,13 @@ func _update_menu() -> void:
 	if not menu_panel.visible:
 		return
 	# Tests and tools play without the main menu.
-	_menu_buttons["main"].visible = game.menu != null
+	menu_panel.buttons.main.visible = game.menu != null
 	# In the developer mode, or on a server that lets the player cheat.
-	_menu_buttons["test"].visible = game.settings.testing_here()
+	menu_panel.buttons.test.visible = game.settings.testing_here()
 	# The window of the server made here (ServerLink.hosted), the world going on meanwhile.
-	_menu_buttons["server"].visible = game.menu != null and game.link.hosted != null
+	menu_panel.buttons.server.visible = game.menu != null and game.link.hosted != null
 	paint_news()
-	menu_panel.reset_size()
-	menu_panel.position = ((size - menu_panel.size) * 0.5).floor()
+	menu_panel.fit()
 
 
 ## The novelty marks' dots on the way to the marked parts (NewsMarks): the menu button and the
@@ -926,9 +917,9 @@ func paint_news() -> void:
 		NewsMarks.paint(book_button, "hud/book")
 		NewsMarks.paint(book_button, "book", "dot")
 	var ways := {"settings": "settings", "server": "host"}
-	for k: String in ways:
-		if _menu_buttons.has(k):
-			NewsMarks.paint(_menu_buttons[k], ways[k], "dot")
+	if menu_panel != null:
+		for k: String in ways:
+			NewsMarks.paint(menu_panel.buttons[k], ways[k], "dot")
 
 
 ## Whether a tap at `screen_pos` (screen pixels) is on or within SAFE_ZONE of the

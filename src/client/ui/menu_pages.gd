@@ -78,7 +78,6 @@ var _want_play := false
 var _entered := false
 var _fading := false
 var _shown := false
-var _fit_for := Rect2()
 ## The column's least width it was laid out with (_refit).
 var _fit_wide := 0.0
 var _column: VBoxContainer
@@ -622,7 +621,7 @@ func settings_menu() -> Control:
 ## Lays the menu out again when the column takes another width after _fit: its list counts the room of
 ## its bar a frame after a page is filled (Kit.scroll).
 func _refit() -> void:
-	if _fit_for.size != Vector2.ZERO and _column.get_combined_minimum_size().x != _fit_wide:
+	if _fit_wide > 0.0 and _column.get_combined_minimum_size().x != _fit_wide:
 		_fit()
 
 
@@ -630,11 +629,6 @@ func _refit() -> void:
 ## one; the loading card in the middle, its map as large as fits (none on a very short
 ## screen).
 func _fit() -> void:
-	var hud: Control = game.hud
-	_fit_for = Rect2(hud.position, hud.size * hud.scale)
-	scale = hud.scale
-	position = hud.position
-	size = hud.size
 	_screen.size = size
 	_backdrop.size = size
 	_backdrop.queue_redraw()
