@@ -3001,13 +3001,13 @@ func _station_recipes(main: Node) -> void:
 	var hud = main.hud
 	var craft = hud.bag.craft
 	var who = main.host.player
+	# Nothing in the bag: it sorts itself as its window opens, and what lies in it would be seen anew then.
+	var kept := _bags_emptied(main)
 	# A character of no skill whose bag has had raw meat, a branch and a berry, on the server and in the client's copy.
 	for skills in [who.skills, main.character.skills]:
 		skills.from_dict({})
 	for knows in [main.host.workshop.knowledge, main.workshop.knowledge]:
 		knows.from_dict({"seen": ["animals:raw_meat", "resources:branch", "plants:blueberry"], "known": []})
-	if hud.bag.visible:
-		hud.toggle_bag()
 	var feet := _bare_ground(main)
 	var set_down := []
 	for at: Array in [["animals:smokehouse", 3, 0], ["tools:loom", -4, 0], ["tools:fireplace", 0, -2], ["tools:drying_rack", 0, 2],
@@ -3063,7 +3063,8 @@ func _station_recipes(main: Node) -> void:
 	open_at.call(set_down[1])
 	await _frames(4)
 	_check(craft._tabs.chosen == "@tools:loom" and craft._chosen == "" and craft._empty.is_visible_in_tree()
-		and craft._empty.text == "[station_opens_with_materials]", "a loom before any thread was had says what opens its recipes")
+		and craft._empty.text == "[station_opens_with_materials]",
+		"a loom before any thread was had says what opens its recipes: «%s», «%s»" % [craft._chosen, craft._empty.text])
 	open_at.call(set_down[4])
 	await _frames(4)
 	_check(craft._tabs.chosen == "@tools:kiln" and craft._empty.is_visible_in_tree() and craft._work.is_visible_in_tree()
@@ -3082,6 +3083,8 @@ func _station_recipes(main: Node) -> void:
 	root.size = screen
 	for e: Dictionary in set_down:
 		main.session.placed.take_away(e)
+	for held in kept:
+		held.from_dict(kept[held])
 	await _frames(3)
 
 
