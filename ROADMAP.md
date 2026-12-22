@@ -20,7 +20,7 @@ Updated on December 22, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 - 🕊️ **Fair play on servers.** A way to hide a player who bothers you.
 - 🏕️ **One world with friends.** The host plays as themselves, your character moves with you to another device, and a
   world can be handed over to a friend.
-- ⚡ **Smoother everywhere.** Fewer stutters on weak phones and computers, and an easy way to tell us about a crash.
+- ⚡ **Smoother everywhere.** Fewer stutters on weak phones and computers.
 
 ## Next
 

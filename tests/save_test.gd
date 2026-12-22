@@ -53,6 +53,7 @@ const ServerCard := preload("res://src/client/ui/server_card.gd")
 const Music := preload("res://src/shared/game/music.gd")
 const MapKeeper := preload("res://src/client/map_keeper.gd")
 const FirstDayRows := preload("res://src/client/ui/first_day_rows.gd")
+const LastLog := preload("res://src/client/ui/last_log.gd")
 const NextStep := preload("res://src/client/ui/next_step.gd")
 const ROOT := "user://test_saves/game"
 
@@ -1527,6 +1528,8 @@ func _every_window(main: Node) -> void:
 	main._build_menu()
 	var mm = main.menu
 	_check(mm.closed.is_connected(hud.entered_world), "the main menu closing, play beginning, is when a server greets its player")
+	main.perf.stalled.emit(30)
+	_check(mm.is_open and hud.froze == 0, "the world's first frames behind the menu stand still by themselves: no report is offered")
 	# A novelty mark (NewsMarks) in the server's window: dots on the way to it, its row lit there.
 	NewsMarks.marks = {"host/settings/cheats_allow": ["new", "2026-12-22"]}
 	NewsMarks.all_shown = true
@@ -4897,6 +4900,7 @@ func _run() -> void:
 	await _run_start()
 	_run_craft()
 	await _run_away()
+	await _run_freeze()
 	await _run_duel_hud()
 	_run_marker()
 	await _run_pit()
@@ -4980,6 +4984,7 @@ func _start_alone() -> void:
 	await _frames(2)
 	_check(current_scene == start and not menu.loading and menu._column.visible and menu.page_now == "single"
 		and start._wait < 0, "the loading left, its page is back")
+	await _report_alone(start)
 	menu.buttons.worlds.pressed.emit()
 	await _frames(1)
 	_check(menu.loading and not menu._map_well.visible, "a window's loading has no map")
@@ -4998,6 +5003,60 @@ func _start_alone() -> void:
 	await _leave(await _start_scene())
 	_check(Lang._table == null, "the scene left takes its translation along: the engine crashes at its end on one left behind")
 	WorldStore.new(ROOT).erase()
+
+
+## After a crash the menu's own scene offers its report, without the rest of the game, until it is sent; a consent given to
+## an older version of the policy is asked for anew over it, once.
+func _report_alone(start: Node) -> void:
+	var menu = start.menu
+	_check(not menu.buttons.has("report"), "a run that ended by itself has no report")
+	LastLog.crashed = true
+	menu.fill_page("top")
+	var was_size := root.size
+	root.size = Vector2i(400, 869)
+	await _frames(2)
+	menu.buttons.report.pressed.emit()
+	await _frames(2)
+	var window := _over_menu(menu)
+	_check(window.get_script().resource_path == "res://src/client/ui/report_window.gd" and not menu._column.visible and start._wait < 0,
+		"after a crash the menu opens its report by itself")
+	var list: ScrollContainer = window._scroll
+	_check(window.drawn == 1.0 and (list.size.y >= window._shown.size.y or list.size.y > 200.0),
+		"its list is as tall as the report, or takes what the words leave of the screen: %d of %d" % [list.size.y, window._shown.size.y])
+	root.size = was_size
+	window.back()
+	await _frames(2)
+	_check(menu._column.visible and menu.buttons.has("report"), "not sent, it is offered on")
+	menu.buttons.report.pressed.emit()
+	await _frames(2)
+	window = _over_menu(menu)
+	var opened := []
+	window.open_page = func(address: String) -> bool:
+		opened.append(address)
+		return true
+	window.send.pressed.emit()
+	await _frames(2)
+	_check(opened.size() == 1 and opened[0].contains("title=Crash") and window.became.text == "[report_opened]" and not LastLog.crashed,
+		"sent: GitHub's page is opened with it")
+	window.back()
+	await _frames(2)
+	_check(menu._column.visible and not menu.buttons.has("report"), "and it is offered no more")
+	var s = start.settings
+	var had := [s.analytics, s.improve]
+	s.asks_again = "improve"
+	menu.open()
+	await _frames(2)
+	window = _over_menu(menu)
+	_check(window.get_script().resource_path == "res://src/client/ui/consent_window.gd" and window.again, "an older consent is asked for anew")
+	window._agree()
+	await _frames(2)
+	_check(s.asks_again == "" and s.improve and menu._column.visible, "answered, it holds, and the menu is back")
+	menu.open()
+	await _frames(2)
+	_check(menu._column.visible, "and it is not asked for twice")
+	s.set_consent("improve", had[1])
+	s.set_consent("analytics", had[0])
+	menu.fill_page("single")
 
 
 ## The page «Редакторы» turns in the menu's own scene; an editor asked for there opens in Main's menu, where no world was
@@ -5181,6 +5240,134 @@ func _run_away() -> void:
 	main.benchmark.running = false
 	_check(not stopped and counting >= 30 and away.time_away() - was >= 30 and not AudioServer.is_bus_mute(0),
 		"a benchmark run goes on in the background, muted, the time away told to it (%d ms)" % counting)
+
+
+## «Отправить отчёт» after a long freeze (HudMenus.offer_report; the user's pick 2026-12-23): the first one is told by a
+## card over the game; once it was closed or left alone, the next one by a line; after a report sent, by a card again. The
+## pause has the button until then.
+func _run_freeze() -> void:
+	var hud = main.hud
+	var s = main.settings
+	var kept: bool = s.value("freeze_quiet")
+	s.keep("freeze_quiet", false)
+	# While the shaders are made ready the game stands still by itself: nothing is told till then.
+	var until := Time.get_ticks_msec() + 30000
+	while main.warmup != null and Time.get_ticks_msec() < until:
+		await process_frame
+	main.benchmark.running = true
+	main.perf.stalled.emit(30)
+	main.benchmark.running = false
+	_check(hud.froze == 0, "a benchmark run stands still by itself: nothing is told")
+	# Under the pause the card waits.
+	hud.toggle_menu()
+	main.perf.stalled.emit(7)
+	await _wait_ms(300)
+	_check(hud.menu_panel.buttons.report.visible and not hud.asks._asks.has("stall"), "the pause has the button, the card waits under it")
+	hud.toggle_menu()
+	var card = await _stall_card(true)
+	_check(card != null and card.head().text == Lang.f("[froze_card]", [7]) and s.value("freeze_quiet"),
+		"the first long freeze is told by a card")
+	if card == null:
+		return
+	card.answered.emit(false)
+	await _frames(2)
+	_check(not hud.asks._asks.has("stall") and not hud.asks.missed() and not main.get_tree().paused, "closed, it is gone and the game goes on")
+	main.perf.stalled.emit(6)
+	await _stall_card(false)
+	var lines: Array = hud.toasts.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	_check(not hud.asks._asks.has("stall") and lines.has(Lang.f("[froze_toast]", [6])), "the next one is told by a line: %s" % [lines])
+	hud.toggle_menu()
+	await _frames(2)
+	_check(await _tap(hud.menu_panel.buttons.report), "the pause's button takes a tap")
+	await _frames(2)
+	var window = _report_window(hud)
+	_check(window != null and not hud.menu_panel.visible and window._shown.text.contains("froze for 7 s"),
+		"it opens the report of the longest freeze")
+	if window == null:
+		return
+	_check(not window._shown.text.contains(str(main.world_seed)), "the report does not name the world")
+	var opened := []
+	window.open_page = func(address: String) -> bool:
+		opened.append(address)
+		return opened.size() > 1
+	window.words.text = "Копал"
+	_check(await _tap(window.send), "«Отправить» takes a tap")
+	await _frames(2)
+	_check(opened.size() == 1 and opened[0].contains("title=Freeze") and window.became.text.contains(Lang.t("[report_not_opened]").left(20))
+		and hud.froze == 7, "a page that did not open: the window says so, the freeze is not told of")
+	_check(await _tap(_button_in(window, "[report_open_again]")), "«Открыть ещё раз» takes a tap")
+	await _frames(2)
+	_check(opened.size() == 2 and window.became.text == "[report_opened]" and hud.froze == 0 and not s.value("freeze_quiet"),
+		"opened: the next freeze is told by a card again")
+	_check(window._whole.contains("What happened: Копал"), "the player's words go with it")
+	_check(await _tap(_button_in(window, "[close]")), "«Закрыть» takes a tap")
+	await _frames(3)
+	_check(hud.menu_panel.visible and not hud.menu_panel.buttons.report.visible, "the pause is back without the button")
+	hud.toggle_menu()
+	main.perf.stalled.emit(9)
+	card = await _stall_card(true)
+	_check(card != null, "and so it is")
+	if card != null:
+		card.answered.emit(true)
+	await _frames(2)
+	window = _report_window(hud)
+	_check(window != null and main.get_tree().paused, "the card's button opens the report over the pause")
+	if window != null:
+		window.back()
+	await _frames(2)
+	_check(hud.menu_panel.visible and hud.menu_panel.buttons.report.visible and s.value("freeze_quiet"), "not sent: the pause keeps the button")
+	await _line_aside()
+	hud.toggle_menu()
+	hud.froze = 0
+	s.keep("freeze_quiet", kept)
+
+
+## On a phone on its side the line that told of the freeze stands beside the report's window, not over its title, and is
+## back under the state once the window is shut.
+func _line_aside() -> void:
+	var hud = main.hud
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var touch: bool = main.controls.touch
+	var line := func() -> Rect2: return Rect2(hud.toasts.global_position,
+		hud.toasts.get_combined_minimum_size() * hud.toasts.get_global_transform().get_scale())
+	main.view.turning = true
+	main.controls.set_touch(true)
+	root.size = Vector2i(2608, 1200)
+	await _frames(3)
+	hud.toasts.clear()
+	main.perf.stalled.emit(6)
+	await _wait_ms(450)
+	var alone: Rect2 = line.call()
+	hud.open_report()
+	await _frames(3)
+	var window = _report_window(hud)
+	_check(alone.intersects(window.panel.get_global_rect()) and not line.call().intersects(window.panel.get_global_rect()),
+		"the line is beside the report's window: %s, before it %s, the window %s" % [line.call(), alone, window.panel.get_global_rect()])
+	window.back()
+	await _frames(2)
+	_check(line.call().is_equal_approx(alone), "and back in its place: %s, it was %s" % [line.call(), alone])
+	hud.toasts.clear()
+	main.controls.set_touch(touch)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## The card of a long freeze once it is up, waited for as long as one asked for takes (or as long again with none
+## awaited): null for none.
+func _stall_card(awaited: bool) -> Control:
+	var until := Time.get_ticks_msec() + (5000 if awaited else 400)
+	while Time.get_ticks_msec() < until and not (awaited and main.hud.asks._asks.has("stall")):
+		await process_frame
+	return main.hud.asks._asks["stall"].card if main.hud.asks._asks.has("stall") else null
+
+
+func _report_window(over: Node) -> Control:
+	for c in over.get_children():
+		if c.get_script() != null and c.get_script().resource_path == "res://src/client/ui/report_window.gd" and not c.is_queued_for_deletion():
+			return c
+	return null
 
 
 ## A duel's look of the HUD (Hud.set_dueling; the user's asks, 2026-12-22): under the duel's band the

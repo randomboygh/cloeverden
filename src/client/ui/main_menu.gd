@@ -186,8 +186,9 @@ func _process(delta: float) -> void:
 		# Up on another page (a cancelled loading goes back to the page it was asked from),
 		# the page's own line names its buttons.
 		if page_now == "top":
-			Journal.info("ui", "main menu shown: single %s, multi %s, sparrow %s" % [buttons.single.get_global_rect(),
-				buttons.multi.get_global_rect(), _sparrow_hit.get_global_rect()])
+			Journal.info("ui", "main menu shown: single %s, multi %s, sparrow %s%s" % [buttons.single.get_global_rect(),
+				buttons.multi.get_global_rect(), _sparrow_hit.get_global_rect(),
+				", report %s" % buttons.report.get_global_rect() if buttons.has("report") else ""])
 	_screen.queue_redraw()
 
 
