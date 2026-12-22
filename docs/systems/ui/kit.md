@@ -15,6 +15,12 @@ on top. The panels' lines too: the bag's wide action button and the craft tab's 
 line mirrored, the owner's ask 2026-12-21: the bin leftmost, then drop, «don't pick up», repair, the chest). Shown in the
 gallery's «Buttons».
 
+**The sun's streak** (the owner's rule, 2026-12-22). The streak of light (`PatchBox`,
+[maps-settings-debug.md](maps-settings-debug.md)) never lies on buttons one after another, across or down. Buttons
+standing close are found by the frame itself; a list whose buttons have words between them (a player's row and their
+stats) or stand in cards is marked with `Kit.one_streak(list)`: then only the first row of buttons in use of each
+section (`Kit.section` starts a new one) has the streak. The tab «Команда» is such a list; mark every new one.
+
 **Titles** (the owner's rule, 2026-11-02; written here by audit 2026-12-03 UI-109). A tab carries no big title: the
 tab's name names its page, so a page under a tab row starts with its rows (or a section strip, an icon and a title),
 never with `Kit.title`. The big amber `Kit.title` is a window's own heading only, one per window above everything

@@ -21,6 +21,7 @@ const QuickNeeds := preload("res://src/client/ui/quick_needs.gd")
 const HandTools := preload("res://src/client/ui/hand_tools.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
+const PatchBox := preload("res://src/client/common/patch_box.gd")
 const AskList := preload("res://src/client/ui/ask_list.gd")
 const Hud := preload("res://src/client/ui/hud.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
@@ -76,6 +77,7 @@ func run() -> void:
 	_test_hand_tools()
 	_test_hold_list()
 	_test_ask_card()
+	_test_one_streak()
 	_test_ask_list()
 	_test_gallery()
 	_test_screen_effects()
@@ -1313,6 +1315,29 @@ func _test_ask_card() -> void:
 		"an answer that changes the team is in the team's colour, not amber")
 	card.free()
 	team.free()
+
+
+## The sun's streak in a list marked by Kit.one_streak: only on the first buttons in use of each section,
+## whatever words or cards stand between them.
+func _test_one_streak() -> void:
+	var list := Kit.column()
+	Kit.one_streak(list)
+	var card := AskCard.new("team", "Гена")
+	var first := card.answers()
+	var second_card := AskCard.new("swap", "Боря")
+	var second := second_card.answers()
+	var me := Kit.button("Аня")
+	me.disabled = true
+	var mate := Kit.button("Боря")
+	var other := Kit.button("Даша")
+	for c: Control in [Kit.section("ask"), card, second_card, Kit.section("team"), me, UiStyle.label("9"), mate,
+			UiStyle.label("5"), other]:
+		list.add_child(c)
+	var firsts := [first.get_child(0), first.get_child(1), second.get_child(0), second.get_child(1), mate, other].map(
+		func(b: Node) -> bool: return PatchBox.first_in_list(b, list))
+	_check(firsts == [true, true, false, false, true, false],
+		"the streak is on a section's first buttons in use only: %s" % [firsts])
+	list.free()
 
 
 ## The asks over the game (AskList): an invitation and an asking to trade come as cards, the newest

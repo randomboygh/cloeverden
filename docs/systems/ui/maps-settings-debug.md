@@ -197,7 +197,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   their straight edges (`PatchBox.corner_cut`), the stick on its ring's (`TouchStick._glint`). Of
   buttons side by side (in a BoxContainer by its shown children's order, else a row by their global rects,
   `_streak_here`) only one gets the streaks, the one as far along
-  the row as the light is across the screen (in a column the top one). When the time of day turns (the light's kind
+  the row as the light is across the screen (in a column the top one); in a list marked by `Kit.one_streak` words and
+  cards between buttons do not part them, only a section strip does (`PatchBox.first_in_list`). When the time of day turns (the light's kind
   changes: sunrise, sunset, moonrise) a spark flares at each streak's lit end, one after another from the light's side
   (`UiLight.spark_arm`, ~1.3 s; the interface is redrawn at each 75 ms step of theirs, `SPARK_TICK`, not every frame;
   only as the day turns by itself, when the low sun comes or goes: a jump of the clock sparks nothing). Where the light is: `common/ui_light.gd`
