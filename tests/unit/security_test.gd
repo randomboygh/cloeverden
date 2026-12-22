@@ -56,6 +56,9 @@ func run() -> void:
 	_test_door()
 	_test_share_of_time()
 	_test_commands()
+	_test_cheats_setting()
+	_test_cheats_told()
+	_test_cheats_kept()
 	_test_cheats()
 	_test_cheats_off()
 	_test_prepare()
@@ -1595,6 +1598,150 @@ func _test_commands() -> void:
 		"a save already hashed is taken as it is")
 
 
+## Who may cheat on a server by its one setting (Config.cheats, the command «cheats», Server.may_cheat):
+## nobody as it comes, its hosts, the players its owner named too, everyone.
+func _test_cheats_setting() -> void:
+	var cfg := Config.new()
+	var net := Server.new(null, cfg, {})
+	net.access.owners[Server.kept("o")] = "Боря"
+	net.access.hosts[Server.kept("h")] = "Аня"
+	# Вася took the number of Гоша for a name: a number is always the player of that number.
+	for one: Array in [["g", 7, "8"], ["v", 8, "Гоша"]]:
+		var a := Server.Account.new()
+		a.key = one[0]
+		a.id = one[1]
+		a.name = one[2]
+		net.accounts[a.key] = a
+	var may := func() -> Array: return ["o", "h", "g", "v", "x"].filter(func(k: String) -> bool: return net.may_cheat(k))
+	_check(cfg.cheats == "off" and may.call() == [], "as a server comes nobody may cheat, its owner and hosts either")
+	_check(net.command("cheats all", Server.ROLE_HOST).contains("owner") and net.command("cheats add 8", Server.ROLE_HOST).contains("owner")
+		and cfg.cheats == "off" and net.access.cheaters.is_empty(), "a host by «op» neither changes it nor names players")
+	var kept: Array = []
+	net.keep_setting = func(key: String) -> bool:
+		kept.append([key, cfg.get(key)])
+		return true
+	net.command("cheats host", Server.ROLE_OWNER)
+	_check(may.call() == ["o", "h"] and kept == [["cheats", "host"]], "«host»: its owner and hosts; the settings file keeps it: %s" % [kept])
+	net.command("cheats listed")
+	_check(may.call() == ["o", "h"], "«listed» with nobody named: they alone")
+	net.command("cheats add 8")
+	_check(may.call() == ["o", "h", "v"] and net.access.cheaters == {Server.kept("v"): "Гоша"} and kept.size() == 2,
+		"and the player named, by their number, not one who took it for a name; kept by their key's hash: %s" % [net.access.cheaters])
+	_check(net.command("cheats add Никто").contains("no such player") and net.access.cheaters.size() == 1, "nobody of no name is named")
+	net.command("cheats host")
+	_check(may.call() == ["o", "h"], "the named ones may not while the setting is another")
+	net.command("cheats listed")
+	net.accounts.erase("v")
+	_check(may.call() == ["o", "h", "v"] and net.command("cheats").contains("listed; chosen players: Гоша"),
+		"they are remembered, away too, and the command alone tells it")
+	_check(net.command("cheats remove Вася").begins_with("not among") and net.command("cheats remove гоша").begins_with("cheats: listed")
+		and may.call() == ["o", "h"], "one away is taken off by their name")
+	net.command("cheats all")
+	_check(may.call() == ["o", "h", "g", "v", "x"], "«all»: everyone")
+	_check(net.command("cheats everyone").begins_with("cheats off|") and cfg.cheats == "all", "a word that is no setting changes nothing")
+	cfg.cheats = "everyone"
+	_check(cfg.cheats == "off" and may.call() == [], "and from a file it is «off»")
+	_check(net.take_access({"cheaters": {"k9": "Вася"}}) and net.access.cheaters == {Server.kept("k9"): "Вася"},
+		"a save's list is kept by hashes, as the others")
+
+
+## A player is told whether they may cheat as it changes (Server._tell_cheats, Protocol.CHEATS_MAY). Taken
+## away, it puts their own switches back; the world's stay for the others who may, until nobody may.
+func _test_cheats_told() -> void:
+	var p := _socket_player()
+	var s: Session = p[0]
+	var link = p[1].link
+	var who = p[2]
+	var cfg := Config.new()
+	cfg.rules = {"tool_wear": false}
+	s.rules.tool_wear = false
+	var net := Server.new(s, cfg, {})
+	var a := Server.Account.new()
+	a.id = 1
+	a.key = "g"
+	a.name = "Вася"
+	a.link = link
+	net.accounts["g"] = a
+	var told := func() -> Array:
+		link.outbox.clear()
+		net._tell_cheats()
+		var out: Array = []
+		for bytes: PackedByteArray in link.outbox:
+			var msg := Protocol.decode(bytes)
+			out.append([msg[0], msg[1][2] if msg[0] == Protocol.HEARD else msg[1]])
+		return out
+	var day := cfg.day_speed()
+	s.clock.time_speed = day
+	_check(told.call() == [[Protocol.CHEATS_MAY, [false, "off", day]]] and told.call() == [],
+		"one who comes in is told once that they may not, with no line in the chat")
+	net.command("cheats all")
+	_check(told.call() == [[Protocol.CHEATS_MAY, [true, "all", day]], [Protocol.HEARD, "[you_may_cheat_here]"]],
+		"permitted, they are told in the chat too")
+	var req: Requests = link.requests
+	req.may_cheat = net.may_cheat("g")
+	req.day_speed = day
+	req.own_rules = cfg.rules
+	var switches := {"speed": 4.0, "noclip": true, "hunger": false, "skill": 10.0, "free_build": true, "tool_wear": true,
+		"boost": 10.0, "moon": 0.5, "air_temp": 30.0, "wind": 2.0, "wind_dir": 1.0, "weather": 4, "decay_days": 1.0}
+	req.handle(["cheats", 1, [switches]])
+	_check(who.haste == 4.0 and who.body.noclip and not who.vitals.hunger and s.rules.free_build and s.rules.tool_wear
+		and is_equal_approx(s.clock.time_speed, day * 10.0), "their switches are taken")
+	net.command("cheats host")
+	_check(told.call() == [[Protocol.CHEATS_MAY, [false, "host", day]], [Protocol.HEARD, "[you_may_no_longer_cheat]"]],
+		"taken away, they are told")
+	_check(who.haste == 1.0 and who.body.speed_scale == 1.0 and not who.body.noclip and who.vitals.hunger and who.skills.rate == 1.0,
+		"and their own switches are as the game comes")
+	_check(s.rules.free_build and is_equal_approx(s.clock.time_speed, day * 10.0), "the world's stay while its hosts may")
+	net.command("cheats off")
+	told.call()
+	var c: Clock = s.clock
+	_check(not s.rules.free_build and not s.rules.tool_wear and is_equal_approx(c.time_speed, day) and c.moon_pin == -1.0
+		and c.air_pin == Clock.FREE_AIR and c.wind_pin == -1.0 and c.wind_dir_pin == Clock.FREE_WIND_DIR and c.weather_auto
+		and is_equal_approx(s.rules.building_decay_days, Rules.of(cfg.rules).building_decay_days),
+		"once nobody may, the world's are as the server has them, its own rules too")
+	# «По умолчанию» on a server: the same by one who may.
+	req.handle(["cheats", 2, [switches]])
+	req.handle(["cheats", 3, [{"world_back": "yes"}]])
+	_check(s.rules.free_build and c.moon_pin == 0.5, "«world_back» of another type is nothing")
+	req.handle(["cheats", 4, [{"world_back": true}]])
+	_check(not s.rules.free_build and not s.rules.tool_wear and is_equal_approx(c.time_speed, day) and c.moon_pin == -1.0
+		and who.haste == 4.0, "«world_back» puts the world's back, a player's own left to them")
+
+
+## The setting in the server's file and its arguments: a playtest server is everyone's unless told otherwise;
+## what the command changed is kept (Config.keep) without the arguments of this run.
+func _test_cheats_kept() -> void:
+	var from := func(args: Array) -> String:
+		var c := Config.new()
+		c.take_args(PackedStringArray(args))
+		return c.cheats
+	_check(from.call([]) == "off" and from.call(["--cheats", "listed"]) == "listed" and from.call(["--cheats", "everyone"]) == "off"
+		and from.call(["--cheats"]) == "off", "--cheats takes one of the four, anything else is «off»")
+	_check(from.call(["--playtest"]) == "all" and from.call(["--playtest", "--cheats", "host"]) == "host"
+		and from.call(["--cheats", "host", "--playtest"]) == "host", "a playtest server lets everyone cheat unless told otherwise")
+	var path := "user://test_cheats_server.cfg"
+	var f := ConfigFile.new()
+	f.set_value("server", "title", "Дача")
+	f.set_value("server", "port", 8001)
+	f.set_value("rules", "tool_wear", false)
+	f.save(path)
+	var cfg := Config.new()
+	cfg.take_args(PackedStringArray(["--config", path, "--port", "9000"]))
+	cfg.cheats = "listed"
+	_check(cfg.port == 9000 and cfg.keep("cheats"), "the setting is kept")
+	var again := Config.new()
+	again.take_args(PackedStringArray(["--config", path]))
+	_check(again.cheats == "listed" and again.port == 8001 and again.title == "Дача" and again.rules.get("tool_wear") == false,
+		"in the file the server read, the rest of it as it stood: %s %d" % [again.cheats, again.port])
+	f = ConfigFile.new()
+	f.set_value("server", "cheats", 5)
+	f.save(path)
+	again = Config.new()
+	again.take_args(PackedStringArray(["--config", path]))
+	_check(again.cheats == "off", "a number there is «off»")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
 ## The playtest page's switches go by one table (Settings.CHEAT_SWITCHES), in one's own
 ## world as on a server: «off» sends every key «on» sends, as the game comes, and the
 ## server is as it was; a season picked begins as one come by itself.
@@ -1671,8 +1818,8 @@ func _test_kit_and_land() -> void:
 	_check(logged.has(["cheats", "kit"]) and logged.has(["cheats", "clear_land"]), "and a host's go to the server's log: %s" % [logged])
 
 
-## The playtest page's switches (Protocol.CHEATS) are taken on a playtest server only,
-## each checked and clamped.
+## The playtest page's switches (Protocol.CHEATS) are taken only from one who may cheat
+## (Requests.may_cheat), each checked and clamped.
 func _test_cheats() -> void:
 	var p := _socket_player()
 	var s: Session = p[0]
@@ -1682,7 +1829,7 @@ func _test_cheats() -> void:
 	_check(req.handle(["cheats", 1, [{"speed": 8.0, "hunger": false, "free_items": true, "slow_death": true,
 		"wildfire": true}]]) == [1, false]
 		and a.haste == 1.0 and a.vitals.hunger and not s.rules.free_items and a.vitals.health > 1.0 and a.vitals.satiety > 0.0
-		and s.wildfire.spent == 0.0, "a server that is not a playtest one takes none (no gentle death nor fire either)")
+		and s.wildfire.spent == 0.0, "from one who may not cheat none is taken (no gentle death nor fire either)")
 	req.may_cheat = true
 	req.log_cheats = true
 	var logged: Array = []
@@ -1690,11 +1837,11 @@ func _test_cheats() -> void:
 	req.handle(["cheats", 2, [{"speed": 1000.0, "air": true, "skill": -5, "hunger": false, "free_items": true,
 		"boost": "many", "season": 9, "weather": -7, "moon": 0.5, "hour": NAN, "nothing": 1}]])
 	_check(a.haste == 8.0 and a.body.speed_scale == 8.0 and a.cheat_air and a.skills.rate == 0.0,
-		"on a playtest one the player's own switches are taken, clamped: %s %s" % [a.haste, a.skills.rate])
+		"from one who may the player's own switches are taken, clamped: %s %s" % [a.haste, a.skills.rate])
 	_check(not a.vitals.hunger and s.rules.free_items and s.clock.season == 3 and s.clock.weather_auto
 		and s.clock.moon_pin == 0.5 and s.clock.time_speed == 1.0, "and the world's, a value of a wrong type left")
 	_check(logged.size() == 1 and logged[0][0] == "cheats" and logged[0][1].contains("free_items"),
-		"a host's switches off a playtest server go to the server's log, named: %s" % [logged])
+		"the switches taken off a playtest server go to its log, named: %s" % [logged])
 	req.log_cheats = false
 	req.day_speed = 0.1
 	req.handle(["cheats", 3, [{"boost": 10.0}]])

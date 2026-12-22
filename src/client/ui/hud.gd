@@ -159,7 +159,7 @@ func _build_top() -> void:
 	stats_button = _icon_button(top_row, "chart", "[statistics]", toggle_stats)
 	stats_button.visible = game.settings.value("stats_button")
 	_test_button = _icon_button(top_row, "flask", "[testing]", toggle_test)
-	_test_button.visible = game.settings.testing_unlocked
+	_test_button.visible = game.settings.testing_here()
 	_chat_button = _icon_button(top_row, "chat", "[chat_key]", func() -> void: chat.toggle(not touch))
 	Keys.tip(_chat_button, "[chat_key]", "chat")
 	_gesture_button = _icon_button(top_row, "gesture", "[gestures_key]", toggle_gestures)

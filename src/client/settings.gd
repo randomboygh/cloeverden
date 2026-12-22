@@ -23,7 +23,7 @@ func reload_mods() -> void:
 ## use (may_cheat), as the other playtest actions.
 func clear_land() -> void:
 	if game.net == null or not may_cheat():
-		game.character.say("[territory_can_be_cleared_only]")
+		game.character.say("[cheats_you_may_not]")
 		return
 	game.net.request(Protocol.CLEAR_LAND, []).then(func(n: Variant) -> void:
 		if n is int:
@@ -35,7 +35,7 @@ func clear_land() -> void:
 ## switches may be used (may_cheat).
 func give_tools() -> void:
 	if game.net == null or not may_cheat():
-		game.character.say("[tools_can_be_given_only]")
+		game.character.say("[cheats_you_may_not]")
 		return
 	game.net.request(Protocol.KIT, [])
 
