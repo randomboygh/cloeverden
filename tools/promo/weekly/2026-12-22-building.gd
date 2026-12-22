@@ -21,6 +21,13 @@ static func walls(x: int, z: int, w: int, d: int, item: String) -> Array:
 		[0, "square", Vector3i(x, 0, z), Vector3i(x + w - 1, 0, z + d - 1), 3, item]]
 
 
+## The player turned from the mirror to us at frame `at`, on the bell's answer to the flute, and back to it for the
+## next look.
+static func turn_round(at: int) -> Array:
+	return [at, at + 15, "face", [[at, "ne"], [at + 1, "e"], [at + 2, "se"], [at + 3, "s"],
+		[at + 12, "sw"], [at + 13, "w"], [at + 14, "nw"], [at + 15, "n"]]]
+
+
 static var SHOTS := {
 	# A house of the ready blueprints (#1623) at dusk: laid by a finger, it grows out of the ground while the player
 	# walks round it to the door; its windows light up, then the torches by the door.
@@ -63,8 +70,8 @@ static var SHOTS := {
 			[25, 100, "finger", [[25, -6.0, 0.0, 0.5], [30, -6.0, 0.0, 0.5], [54, 0.5, 0.0, -6.0], [100, 0.5, 0.0, -6.0]]],
 			[102, 142, "raise", 4], [92, 130, "go", [[92, 0, 0], [128, 1.6, -1.6], [130, 1.6, -1.6]]]],
 		"frames_every": 160}.merged(BUILD).merged(CLIP),
-	# The mirror (#1515): a new look a bar, seen from the front in the glass and from behind before it, then the
-	# player turns round. (`home` [w, h]: a log home open above; its floor is x -6..6, z -4..3 round the player.)
+	# The mirror (#1515): a new look a bar, tried on before the glass and shown to us from all sides; after the last one
+	# the player bows, down on the bar. (`home` [w, h]: a log home open above; its floor is x -6..6, z -4..3 round the player.)
 	"building-mirror": {"time": 0.36, "season": 2, "season_part": 0.4, "forest": true, "home": [15, 10], "at": [1066, -490],
 		"looks": {"build": "thin", "figure": "bust", "skin": 1, "hair": "short", "hair_colour": 2, "eyes": 3, "face": "freckles"},
 		"wear": [["tools:linen_shirt", "plants:dye_green"], ["tools:kilt", "plants:dye_green"], "tools:moccasins", "tools:shell_beads"],
@@ -75,10 +82,11 @@ static var SHOTS := {
 			["tools:stool", [3.0, 1.0]], ["tools:rug_mat", [0.0, 0.0], {"text": "made"}],
 			["tools:rug_large", [-5.0, -1.0], {"text": "made"}], ["tools:chest", [6.0, -2.0], {"turn": 3}]],
 		"acts": [[0, 14, "go", [[0, 0, 0], [7, 0.5, 0.45], [13, 0.5, 0.0], [14, 0.5, 0.0]]],
-			[24, 30, "look", {"hair": "long", "hair_colour": 5}], [48, 54, "look", {"hair": "bun", "hair_colour": 6, "on_face": "glasses"}],
-			[72, 78, "look", {"hair": "mohawk", "hair_colour": 11, "on_face": "nose_ring"}],
+			[24, 30, "look", {"hair": "long", "hair_colour": 5}], turn_round(33),
+			[48, 54, "look", {"hair": "bun", "hair_colour": 6, "on_face": "glasses"}], turn_round(57),
+			[72, 78, "look", {"hair": "mohawk", "hair_colour": 11, "on_face": "nose_ring"}], turn_round(81),
 			[96, 102, "look", {"hair": "curls", "hair_colour": 9, "on_face": "earrings"}],
-			[120, 128, "go", [[120, 0.5, 0.0], [126, 0.5, 0.42], [128, 0.5, 0.42]]]],
+			[105, 108, "face", [[105, "ne"], [106, "e"], [107, "se"], [108, "s"]]], [112, 112, "gesture", "bow"]],
 		"frames_every": 160}.merged(CLIP),
 	# A bridge of the ready blueprints stretched across a river (#1623): held over the water its two ends do not reach
 	# the banks, its middle repeated they do; then it is built ahead of the player who walks over it.

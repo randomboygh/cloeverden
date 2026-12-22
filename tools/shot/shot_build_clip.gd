@@ -5,6 +5,7 @@ extends "res://tools/shot/shot_menus.gd"
 ## input and requests, as a player's does. A part of tools/shot.gd (its chain of parts is told there).
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const Gestures := preload("res://src/shared/game/gestures.gd")
 
 ## The cell the player's feet were in at the clip's first frame: the acts' cells are told off it, so a walk
 ## does not move them.
@@ -23,12 +24,14 @@ var clip_feet := Vector3i.ZERO
 ## "tap" [x, y, z]: the thing set down there tapped (a seat sat on, a door opened or shut);
 ## "look" {hair, hair_colour, face, on_face}: a new look at the mirror near (Protocol.MIRROR_LOOKS);
 ## "go" [[frame, x, z], ...]: the player walks (eased) through those points off `clip_feet` in cells, with the shot
-## key `walk` 0; "leave": out of the build mode.
+## key `walk` 0; "face" [[frame, way], ...]: the player standing turns to those ways (SpriteSheet.COMPASS), a mirror's
+## picture with them; "gesture" name: a gesture (Gestures.LIST) to the clip's end, no icon over the head;
+## "leave": out of the build mode.
 func _build_act(act: Array, i: int) -> bool:
 	var first := i == int(act[0])
 	var what := str(act[2])
 	var b = main.build
-	if first and not what in ["raise", "finger", "go", "look"]:
+	if first and not what in ["raise", "finger", "go", "face", "look"]:
 		match what:
 			"shape":
 				_choose_shape(act[3], act[4] if act.size() > 4 else {})
@@ -58,6 +61,9 @@ func _build_act(act: Array, i: int) -> bool:
 				if thing.is_empty() or not main.gathering.gather({"prop": thing}):
 					print("nothing tapped: ", act)
 				_before_draw(_hold_view)
+			"gesture":
+				main.player.set_gesture(act[3])
+				main.player._gesture_from -= Gestures.ICON_TIME
 			"leave":
 				b.leave()
 			_:
@@ -70,11 +76,16 @@ func _build_act(act: Array, i: int) -> bool:
 			_raise(int(act[3]))
 		"go":
 			_go(act, i)
+		"face":
+			for step: Array in act[3]:
+				if i == int(step[0]):
+					main.player.facing = step[1]
+			_before_draw(_finish_figure)
 		"look":
 			if first:
 				_change_look(act[3])
 			_before_draw(_finish_figure)
-		"shape", "ready", "copy", "turn", "mirror", "repeats", "light", "tap", "leave":
+		"shape", "ready", "copy", "turn", "mirror", "repeats", "light", "tap", "gesture", "leave":
 			pass
 		_:
 			return false
