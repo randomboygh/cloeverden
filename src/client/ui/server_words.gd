@@ -4,6 +4,7 @@ extends RefCounted
 ## same words; and the small pictures and words those are made of, which let a tap through to the row.
 
 const Lang := preload("res://src/shared/content/lang.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 
@@ -78,8 +79,9 @@ static func about(pvp: String, minutes: int) -> Array:
 
 ## The rules of the server's card (ServerCard), a heading and its line each: [icon, heading, line, colour of the
 ## heading on paper, how strong the icon is drawn]. `mine`: the player is still safe as a newcomer; `sack`: seconds a
-## sack is its owner's and their team's (Character.SACK_SAFE).
-static func rules(pvp: String, minutes: int, mine: bool, sack: float) -> Array:
+## sack is its owner's and their team's (Character.SACK_SAFE); `circle`: the radius of the peaceful circle round the
+## start (Peace) in cells, 0 for none.
+static func rules(pvp: String, minutes: int, mine: bool, sack: float, circle: int) -> Array:
 	var off := pvp == "off"
 	var ink: Color = {"off": UiStyle.PAPER_GOOD, "all": UiStyle.DANGER_DARK}.get(pvp, UiStyle.DARK_INK)
 	var out := [["duel", heading(pvp), MEANS.get(pvp, ""), ink, FADED if off else 1.0]]
@@ -89,6 +91,9 @@ static func rules(pvp: String, minutes: int, mine: bool, sack: float) -> Array:
 		out.append(["shield", Lang.f("[you_are_safe_for]", [span(minutes)]), "[if_you_strike_nobody]", UiStyle.DARK_INK, 1.0])
 	elif not off:
 		out.append(["shield", Lang.f("[newcomers_are_safe_for]", [span(minutes)]), "[your_safety_is_over]", UiStyle.DARK_INK, 1.0])
+	if circle > 0:
+		out.append(["peace", Lang.f("[peaceful_circle_rule]", [Lang.f("[m]", [roundi(circle * WorldData.CELL)])]),
+			"[no_claims_there]" if off else "[no_fights_nor_claims_there]", UiStyle.DARK_INK, 1.0])
 	out.append(["land", "[boundary_post_rule]", "[the_post_keeps_strangers_out]", UiStyle.DARK_INK, 1.0])
 	out.append(["sack", "[sack_after_death]", Lang.f("[the_sack_is_yours_for]", [span(roundi(sack / 60.0))]), UiStyle.DARK_INK, 1.0])
 	return out

@@ -255,6 +255,15 @@ func _packed_station(where: Variant) -> bool:
 	return true
 
 
+## `who` took something out of thing `e` set down, or took it away: a stranger's (by who set it down, else by the
+## claim it stands in) ends their protection after a death (Fights.took_from). One open to all is nobody's.
+func _took(e: Dictionary) -> void:
+	if e.is_empty() or Items.get_item(e.item).get("open_to_all", false):
+		return
+	var by: int = e.get("by", 0)
+	session.fights.took_from(who, by if by != 0 else int(session.territory.claim_at(e.cell).get("by", 0)))
+
+
 ## The thing placed at `cell` when it is within the hand's reach, else {}.
 func _near(cell: Vector3i) -> Dictionary:
 	var e: Dictionary = session.placed.at(cell)

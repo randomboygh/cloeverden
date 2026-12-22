@@ -22,6 +22,7 @@ const Teams := preload("res://src/shared/game/teams.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
 const Decay := preload("res://src/shared/game/decay.gd")
 const Fights := preload("res://src/shared/game/fights.gd")
+const Peace := preload("res://src/shared/game/peace.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const Ice := preload("res://src/shared/game/ice.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
@@ -47,9 +48,9 @@ const Items := preload("res://src/shared/content/items.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
 
-## The parts of world.json only a server writes and reads (ServerStore): the teams and the
-## fights. Single player leaves them in the file as a server saved them (WA-020).
-const SERVER_PARTS := ["teams", "fights"]
+## The parts of world.json only a server writes and reads (ServerStore): the teams, the
+## fights and the start (Peace). Single player leaves them in the file as a server saved them (WA-020).
+const SERVER_PARTS := ["teams", "fights", "start"]
 
 ## Seconds of one long frame the characters, workshops and lights catch up on at most: a
 ## slow phone's frame (5 FPS) counts in full, while a pause (the tab hidden, a freeze of
@@ -125,6 +126,8 @@ var decay := Decay.new()
 var plans := Plans.new()
 ## Players fighting players: protection of newcomers and the fights' tags (Fights).
 var fights := Fights.new()
+## The peaceful circle round the start of a server's world (Peace; none in single player).
+var peace := Peace.new()
 ## What the players notice of the animals and plants around them, for their knowledge.
 var notice := Notice.new()
 ## The players' music (Music): melodies playing, live notes, the rest by a fire.
@@ -225,6 +228,9 @@ func _init(w, g, c: Clock, r, p) -> void:
 	placed.clock = clock
 	territory.rules = rules
 	territory.teams = teams
+	territory.peace = peace
+	peace.rules = rules
+	peace.world = world
 	placed.territory = territory
 	placed.plans = plans
 	placed.removed.connect(territory.thing_removed)
@@ -234,6 +240,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	fights.teams = teams
 	fights.territory = territory
 	fights.duels = duels
+	fights.peace = peace
 	duels.rules = rules
 	actions.fights = fights
 	actions.people = players
@@ -358,6 +365,8 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool, wi
 	if server:
 		out.teams = teams.to_dict()
 		out.fights = fights.to_dict()
+		if not peace.spots.is_empty():
+			out.start = [peace.spots[0].x, peace.spots[0].y]
 	return out
 
 
@@ -413,6 +422,27 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
 				placed.put_plan(t)
 		if gen != null and gen.has_method("plan_animals"):
 			wildlife.add_tamed(gen.plan_animals())
+	if server and camp_at.is_finite():
+		var kept: Variant = start_kept(meta)
+		_set_start(kept if kept is Vector2 else Vector2(camp_at.x, camp_at.z) / WorldData.CELL)
+
+
+## The start of a server's world as its save `meta` keeps it: the column (x, z in cells) newcomers come in at, null
+## when it has none. Kept, since the spawn is looked for anew at every start of the server (WorldGen.find_spawn)
+## and moves off ground built over.
+static func start_kept(meta: Dictionary) -> Variant:
+	var kept: Variant = meta.get("start")
+	if kept is Array and kept.size() == 2 and kept.all(func(v: Variant) -> bool: return v is float or v is int):
+		return Vector2(kept[0], kept[1])
+	return null
+
+
+## The peaceful circle goes round column `at` and its kept land round the things of the camp too (Peace.spots).
+func _set_start(at: Vector2) -> void:
+	var spots: Array[Vector2] = [at]
+	for e: Dictionary in placed.camp_things(at):
+		spots.append(Peace.spot_of(e))
+	peace.spots = spots
 
 
 ## Saved things `list` of the world of generator `gen` without the stairs its plan had as things before it laid them as

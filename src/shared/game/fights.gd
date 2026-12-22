@@ -5,12 +5,15 @@ extends RefCounted
 ## little. Whether one may hit another (`why_not`): the server's mode (Rules.pvp: "off"
 ## nowhere, "land" by the owners' rights, "all" everywhere); never one of one's own team;
 ## not a newcomer under protection (the first `newcomer_minutes` of play, until they hit
-## someone or give it up themselves; land of their own does not end it, decision 243);
+## someone or give it up themselves; land of their own does not end it, decision 243), nor one
+## who came back to life less than `revive_shield` seconds ago (until they hit someone, shoot or
+## take another's things: drop_shield); not in the peaceful circle round the start (Peace), nor
+## out of it, nor into it;
 ## in someone's land only when its owner lets the hitter «бить игроков»
 ## (Territory.allowed), out of every claim always.
 ## Both who fought are tagged for `fight_tag` seconds: a tagged player may not
-## walk into land where its owner lets nobody else hit (step puts them back), so a fight
-## is not run away from into safe land. Players are named by their number (Player.id),
+## walk into the peaceful circle, nor (mode "land") into land where its owner lets nobody else
+## hit (step puts them back), so a fight is not run away from into safe land. Players are named by their number (Player.id),
 ## as Teams and Territory name them. Kept in the world's save (to_dict, from_dict): how
 ## long each played and who gave the protection up; the tags are not kept. Two in a duel (Duels)
 ## hit each other whatever the mode, teams or protection say, are not tagged, lose no protection,
@@ -38,18 +41,21 @@ const HOP := 1.5
 ## A player hit another: `by` hit `to`, taking `damage` health.
 signal hit(by, to, damage: float)
 
-## The rules (Rules: pvp, pvp_damage, newcomer_minutes, fight_tag), the teams (Teams), the
-## land (Territory) and the duels (Duels).
+## The rules (Rules: pvp, pvp_damage, newcomer_minutes, fight_tag, revive_shield), the teams
+## (Teams), the land (Territory), the duels (Duels) and the circle round the start (Peace).
 var rules
 var teams
 var territory
 var duels
+var peace
 ## Seconds each player has played in the world (alive).
 var played := {}
 ## The players who gave their protection up (hit someone, or by their own choice).
 var brave := {}
 ## Seconds left of each tagged player's fight.
 var tags := {}
+## Seconds left of the protection of each player who came back to life (shield).
+var shields := {}
 ## Where each tagged player last stood out of land closed to fights (see step).
 var _out := {}
 
@@ -75,6 +81,35 @@ func give_up(id: int) -> bool:
 	return had
 
 
+## Player `id` has just come back to life: nobody may hit them for `revive_shield` seconds (Rules); nothing in
+## single player, a world with no start of a server's (Peace.spots) and nobody to hit them.
+func shield(id: int) -> void:
+	var s := float(rules.revive_shield) if rules != null and peace != null and not peace.spots.is_empty() else 0.0
+	if s > 0.0 and mode() != "off":
+		shields[id] = s
+
+
+## Seconds of that protection player `id` has left, 0 for none.
+func shield_left(id: int) -> float:
+	return float(shields.get(id, 0.0))
+
+
+## `who` hits someone, shoots or takes what is another's (took_from): that protection is over.
+func drop_shield(who) -> void:
+	shields.erase(_id(who))
+
+
+## `who` took something of player `by`'s, a stranger's (not theirs, their team's nor nobody's, 0): see drop_shield.
+func took_from(who, by: int) -> void:
+	if by != 0 and by != _id(who) and (teams == null or not teams.together(by, _id(who))):
+		drop_shield(who)
+
+
+## Whether nobody may hit player `id` now, as a newcomer or just back to life (the others see it, Protocol.SAFE).
+func safe(id: int) -> bool:
+	return mode() != "off" and (shield_left(id) > 0.0 or protection_left(id) > 0.0)
+
+
 ## Seconds left of player `id`'s fight, 0 when they are not in one.
 func tag_left(id: int) -> float:
 	return float(tags.get(id, 0.0))
@@ -97,6 +132,10 @@ func why_not(who, other) -> Dictionary:
 	var m := mode()
 	if m == "off":
 		return {"why": "[pvp_is_off_on_this]", "no": true}
+	if peace != null and (peace.holds(who.position) or peace.holds(other.position)):
+		return {"why": "[no_hitting_in_the_peace_circle]", "no": true}
+	if shield_left(b) > 0.0:
+		return {"why": Lang.line("[the_player_just_came_back]", [ceili(shield_left(b))]), "no": true}
 	if protection_left(b) > 0.0:
 		return {"why": Lang.line("[the_player_has_newcomer_protection]", [ceili(protection_left(b) / 60.0)]), "no": true}
 	if m == "land" and territory != null:
@@ -168,8 +207,10 @@ func strike(who, other, power: int, from: Vector3) -> bool:
 	var a := _id(who)
 	var b := _id(other)
 	var duel: bool = duels != null and duels.fighting(a, b, _now())
-	if not duel and give_up(a):
-		who.nag("pvp_brave", "[you_attacked_newcomer_protection_is]")
+	if not duel:
+		drop_shield(who)
+		if give_up(a):
+			who.nag("pvp_brave", "[you_attacked_newcomer_protection_is]")
 	var damage := float(maxi(1, power)) * float(rules.pvp_damage if rules != null else 4)
 	if duel:
 		damage = duels.blow(who, other, damage, [who, other])
@@ -192,16 +233,21 @@ func strike(who, other, power: int, from: Vector3) -> bool:
 	return true
 
 
-## `delta` seconds of play: the living players' time played goes on, the fights' tags
-## run out, and a tagged player stepping into land where its owner lets nobody else hit
-## is put back where they last stood out of it.
+## `delta` seconds of play: the living players' time played goes on, the fights' tags and
+## the protection of those back to life run out, and a tagged player stepping where no
+## fight is let in (_shut) is put back where they last stood out of it.
 func step(delta: float, players: Array) -> void:
 	for p in players:
 		var id := _id(p)
 		if p.is_dead():
 			tags.erase(id)
+			shields.erase(id)
 			continue
 		played[id] = float(played.get(id, 0.0)) + delta
+		if shields.has(id):
+			shields[id] = float(shields[id]) - delta
+			if shields[id] <= 0.0:
+				shields.erase(id)
 		if not tags.has(id):
 			_out.erase(id)
 			continue
@@ -210,16 +256,25 @@ func step(delta: float, players: Array) -> void:
 			tags.erase(id)
 			_out.erase(id)
 			continue
-		if territory == null or mode() != "land":
-			continue
-		var claim: Dictionary = territory.claim_at(_cell(p.position))
-		if not closed(claim):
+		var shut := _shut(p.position, tags[id])
+		if shut == "":
 			_out[id] = p.position
 			continue
 		var back: Variant = _out.get(id)
-		if back != null and not closed(territory.claim_at(_cell(back))):
+		if back != null and _shut(back, tags[id]) == "":
 			p.teleport(back)
-			p.nag("pvp_flee", Lang.line("[fight_for_s_more_you]", [ceili(tags[id]), territory.title_of(claim)]))
+			p.nag("pvp_flee", shut)
+
+
+## Why one whose fight goes on `left` seconds more may not stand at world point `at`, in words, "" when they may:
+## the peaceful circle, or (mode "land") a claim whose owner lets nobody else hit.
+func _shut(at: Vector3, left: float) -> String:
+	if peace != null and peace.holds(at):
+		return Lang.line("[fight_for_s_no_circle]", [ceili(left)])
+	if territory == null or mode() != "land":
+		return ""
+	var claim: Dictionary = territory.claim_at(_cell(at))
+	return Lang.line("[fight_for_s_more_you]", [ceili(left), territory.title_of(claim)]) if closed(claim) else ""
 
 
 ## Whether claim `claim` is closed to fights: its owner lets the others not hit players.
@@ -230,9 +285,10 @@ func closed(claim: Dictionary) -> bool:
 
 
 ## What a client is told of fighting: [mode, whole minutes of protection left, whole
-## seconds of the fight left] (so it changes once a minute, and once a second in a fight).
+## seconds of the fight left, whole seconds of the protection after coming back to life
+## left] (so it changes once a minute, and once a second in a fight or just after a death).
 func view(id: int) -> Array:
-	return [mode(), ceili(protection_left(id) / 60.0), ceili(tag_left(id))]
+	return [mode(), ceili(protection_left(id) / 60.0), ceili(tag_left(id)), ceili(shield_left(id))]
 
 
 func to_dict() -> Dictionary:

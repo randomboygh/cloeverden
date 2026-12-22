@@ -574,9 +574,7 @@ func _update_actions() -> void:
 
 
 func _clear() -> void:
-	for c in _list.get_children():
-		_list.remove_child(c)
-		c.queue_free()
+	Kit.clear(_list)
 
 
 func layout(screen: Vector2) -> void:

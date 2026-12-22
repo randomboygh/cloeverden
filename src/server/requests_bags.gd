@@ -68,10 +68,19 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 						return false
 					var into := _station(args[2])
 					if from != to and not into.is_empty():
-						return StationLoads.lay(workshop, into, from, args[1], args[3]) > 0
+						return _out_of(args[0], StationLoads.lay(workshop, into, from, args[1], args[3])) > 0
 					if from.works.has(args[1]):
-						return StationLoads.take_back(workshop, from, args[1], to, args[3]) > 0
-					return from.put_into(args[1], to, args[3])
+						return _out_of(args[0], StationLoads.take_back(workshop, from, args[1], to, args[3])) > 0
+					var moved: bool = from.slots[args[1]] != null
+					var there: Variant = to.slots[args[3]]
+					if not from.put_into(args[1], to, args[3]):
+						return false
+					if moved:
+						_took_out(args[0])
+						# The two stacks swapped: what lay there came out for it.
+						if there != null and is_same(from.slots[args[1]], there):
+							_took_out(args[2])
+					return true
 		Protocol.BAG_MOVE:
 			if args.size() == 3 and args[1] is int:
 				var from = _bag(args[0])
@@ -83,13 +92,13 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 						return 0
 					var into := _station(args[2])
 					if from != to and not into.is_empty():
-						return StationLoads.lay(workshop, into, from, args[1])
+						return _out_of(args[0], StationLoads.lay(workshop, into, from, args[1]))
 					if from.works.has(args[1]):
-						return StationLoads.take_back(workshop, from, args[1], to)
+						return _out_of(args[0], StationLoads.take_back(workshop, from, args[1], to))
 					var n := 0
 					for bags: Array in _turns(args[2], to, from):
 						n += from.move_slot_to(args[1], bags)
-					return n
+					return _out_of(args[0], n)
 		Protocol.BAG_ALL:
 			if (args.size() == 3 or args.size() == 4 and args[3] is Array) and args[2] is int:
 				var from = _bag(args[0])
@@ -100,11 +109,11 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 					var stay := _favourites(args[3]) if args.size() == 4 else []
 					var into := _station(args[1])
 					if not into.is_empty():
-						return StationLoads.lay_all(workshop, into, from, maxi(0, args[2]), stay)
+						return _out_of(args[0], StationLoads.lay_all(workshop, into, from, maxi(0, args[2]), stay))
 					var n := 0
 					for bags: Array in _turns(args[1], to, from):
 						n += from.move_all_to(bags, args[2], args[1] if from == who.inventory and args[1] is int else -1, stay)
-					return n
+					return _out_of(args[0], n)
 		Protocol.BAG_SPREAD:
 			if _fit(args, [TYPE_INT, TYPE_ARRAY, TYPE_BOOL]):
 				return who.inventory.spread_to(_plain_chests(), args[0], _favourites(args[1]), args[2])
@@ -125,13 +134,28 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 				var bag = _bag(args[0])
 				var e := _station(args[0])
 				if bag != null and not e.is_empty() and _slot(bag, args[1]):
-					return StationLoads.turn(workshop, e, args[1], Crafting.get_recipe(args[2]))
+					# What the old work took and the new does not goes to the one who turns it.
+					return _out_of(args[0], int(StationLoads.turn(workshop, e, args[1], Crafting.get_recipe(args[2])))) > 0
 		Protocol.BAG_DESTROY:
 			if args.size() == 2 and args[1] is int:
 				var where = _bag(args[0])
 				if where != null and _slot(where, args[1]):
+					_took_out(args[0])
 					return where.take_slot(args[1], 1 << 20)
 	return null
+
+
+## `n` things went out of the bag named `where` (_took_out); returns `n`.
+func _out_of(where: Variant, n: int) -> int:
+	if n > 0:
+		_took_out(where)
+	return n
+
+
+## Something went out of the bag named `where` (_bag): out of a stranger's chest it is a theft (_took).
+func _took_out(where: Variant) -> void:
+	if where is Vector3i:
+		_took(session.placed.at(where))
 
 
 ## The bags what the player puts into bag `to`, named `where`, goes into, in turns (each the

@@ -3571,10 +3571,10 @@ const SHOTS := {
 			"pvp": "", "newcomer": 0}]},
 	"ui-main-menu-join-character": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join", "join_tab": 0},
 	# The card of a server at the first entry, where all is allowed and nobody is safe, and with a new message only.
-	"server-card": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"title": "Дача", "pvp": "land", "newcomer": 120,
+	"server-card": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"circle": 32, "title": "Дача", "pvp": "land", "newcomer": 120,
 		"mine": true, "motd": "Добро пожаловать! Склад у моста общий: берите что нужно, инструменты возвращайте.\nПо субботам в восемь строим мельницу."}},
-	"server-card-all": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"title": "Cloeverden", "pvp": "all", "newcomer": 0}},
-	"server-card-message": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"title": "Дача", "pvp": "land",
+	"server-card-all": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"circle": 32, "title": "Cloeverden", "pvp": "all", "newcomer": 0}},
+	"server-card-message": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"circle": 32, "title": "Дача", "pvp": "land",
 		"newcomer": 120, "rules": false, "fresh": true, "motd": "Склад переехал: теперь он за мельницей, у трёх дубов."}},
 	# «Создать сервер» on a computer, before and while it runs.
 	"ui-main-menu-host": {"time": 0.42, "season": 1, "main_menu": "host"},
