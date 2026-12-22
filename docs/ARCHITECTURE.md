@@ -184,7 +184,7 @@ itself (decision 183, [systems/lang.md](systems/lang.md)). When run from the pro
 `content_watch.gd` notices the changed files of mods, and the module `mod_reload.gd` rereads the registries,
 pictures and sounds (decision 184, [systems/content.md](systems/content.md)).
 
-The mods' files go from the server to the game (decision 189): `hello` carries the hash of the game's mod
+The mods' files go from the server to the game (decision 189): `enter` carries the hash of the game's mod
 files (`mod_files.gd`); when it is not the server's, the server refuses with `mods` and gives its files
 (`src/server/content_host.gd`); the game takes the missing ones (`src/client/net/mod_fetch.gd`), keeps them
 by hash in `user://mod_cache/` (`mod_cache.gd`, the oldest go past the limit) and plays with them through

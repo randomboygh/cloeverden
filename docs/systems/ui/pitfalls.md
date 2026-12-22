@@ -3,8 +3,8 @@
 Part of [Interface and settings](../ui.md). Texts, the pitfalls of the keyboard and the browser, the tests.
 
 **Data.** The interface's texts are keys `[…]` in the UI code, translated by `lang/<code>.yaml`
-([lang.md](../lang.md)); item pictures are with their bundles; the loading tips — `TIPS` of `menu_loading.gd`; the sky's
-colours by the clock — `MainMenu.SKIES`.
+([lang.md](../lang.md)); item pictures are with their bundles; the loading tips — the `tips` of
+the `guide` records, `content/core/data/guide.yaml` (`MenuLoading.tips`; [hud.md](hud.md), «Knowledge book»); the sky's colours by the clock — `MainMenu.SKIES`.
 
 **Pitfalls**
 - After getting new assets (fonts, textures) run `--import` again, otherwise the HUD scripts fall with null

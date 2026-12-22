@@ -60,12 +60,15 @@ const StickZone := preload("res://src/client/input/stick_zone.gd")
 const HudFade := preload("res://src/client/ui/hud_fade.gd")
 const HudGlass := preload("res://src/client/ui/hud_glass.gd")
 const Duel := preload("res://src/client/game/duel.gd")
+const MenuLoading := preload("res://src/client/ui/menu_loading.gd")
+const KnowledgeBook := preload("res://src/client/ui/knowledge_book.gd")
 
 
 func run() -> void:
 	_test_cave_map()
 	_test_cave_share()
 	_test_news_marks()
+	_test_tips()
 	_test_two_tap()
 	_test_world_ago()
 	_test_week_groups()
@@ -721,6 +724,36 @@ func _test_week_groups() -> void:
 		"no build run before and no newer one: every week the same")
 
 
+## The tips: the loading screen shows those the book keeps in «Советы», by topics open from the start; each is told
+## once, has a picture that shows (an unknown name leaves an empty square) and is short enough for the loading card, as
+## the lines are that stand there while the shaders are built anew.
+func _test_tips() -> void:
+	var topics := Content.records("guide").filter(func(r: Dictionary) -> bool: return r.section == "tips")
+	_check(topics.size() > 5 and topics.all(func(r: Dictionary) -> bool: return r.opens == "start" and not r.tips.is_empty()),
+		"the tips stand by topics open from the start")
+	_check(topics.all(func(r: Dictionary) -> bool: return KnowledgeBook.tab_of("guide", r.id) == "tips"), "a topic's tab is that of the tips")
+	_check(KnowledgeBook.tab_of("guide", "core:night") == "world", "the articles of the world stay in theirs")
+	var tips := MenuLoading.tips()
+	var once := {}
+	for t: String in tips:
+		once[t] = true
+	_check(tips.size() > 100 and once.size() == tips.size(), "the loading screen has the book's tips, none twice: %d of %d" % [once.size(), tips.size()])
+	var blind := []
+	for r: Dictionary in Content.records("guide"):
+		for t: Dictionary in [r] + r.tips:
+			if not (Items.has(str(t.item)) or UiStyle.ICONS.has(t.icon) or t.icon in ItemIcons.UI):
+				blind.append(t.description if t.description != "" else r.id)
+	_check(blind.is_empty(), "every article and tip has a picture: %s" % [blind])
+	var long := []
+	for l: Array in Lang.LANGS:
+		var words := Lang.phrases(l[0])
+		for t: String in tips + [MenuLoading.ANEW_FIRST, MenuLoading.ANEW_UPDATED]:
+			var lines := UiStyle.text_lines(str(words.get(t, "")), MenuLoading.WIDTH - 2 * UiStyle.WELL_PAD)
+			if lines > MenuLoading.TIP_LINES:
+				long.append("%s %s %d" % [l[0], t, lines])
+	_check(long.is_empty(), "a tip takes at most %d lines of the loading card: %s" % [MenuLoading.TIP_LINES, long])
+
+
 ## The novelty marks (NewsMarks): shown to a device that ran an older build, until seen or
 ## AGE_DAYS old; the way's dot takes the newest under its path; a light or a dot, never both;
 ## «Новинки» off hides them, and «выкл» the red dots too.
@@ -754,6 +787,7 @@ func _test_news_marks() -> void:
 	NewsMarks.see("a")
 	NewsMarks.forget()
 	_check(NewsMarks.under("a") == "" and NewsMarks.under("") == "changed", "a tab seen sees all under it")
+	_check(NewsMarks.under("a|z") == "changed" and NewsMarks.under("a|b") == "", "a way to several parts takes the newest of them all")
 	NewsMarks.enabled = false
 	_check(NewsMarks.kind("z/top") == "" and NewsMarks.under("") == "", "«Новинки» not «все»: no marks")
 	NewsMarks.enabled = true

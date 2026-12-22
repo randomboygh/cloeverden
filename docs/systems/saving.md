@@ -27,14 +27,15 @@ convert the saves of old versions.
 - `src/client/ui/saves_file.gd` — the saves as one file, «Settings» → «Other» → «Saves» (`SavesFile`):
   «Export to a file» packs a zip of `saves.json` (`{"kind": "saves", "format", the game, its version, the
   platform, when}`), `user/<path>` for what `KEPT` names of `user://` (the worlds' folder and the settings'
-  files: `settings.cfg`, `servers.cfg` with the keys the servers gave, `server.cfg`, `book.cfg`, `versions.cfg`;
+  files: `settings.cfg`, `servers.cfg`, `player.key` by which servers know the player, `server.cfg`, `book.cfg`, `versions.cfg`;
   caches, logs and the journal stay out, a half-written `.tmp` too) and `content/<path>` for one's own mods
   (`ModFiles.extra_dir`), and hands it over (the system's save dialog, the browser's download; on Android into
   `Download/<the game>` of the shared storage through MediaStore, no dialog: `AndroidFiles` below); «Import from a
   file» takes such a zip (the system's file picker, on Android one the game opens itself and reads by the address
   it answers with, `AndroidFiles` below; a file input of the page): a world of here saved later than
   the file's (`saved` of their `world.json`) stays, else the file's takes its folder whole; the mods' and the
-  settings' files take the place of those here, a world's `summary.json` after its `world.json`, the settings
+  settings' files take the place of those here (`player.key` only where the device has none: nobody turns into
+  another player, [network/identity.md](network/identity.md)), a world's `summary.json` after its `world.json`, the settings
   last. Only those paths are written (`target`: plain names, `KEPT`, `ModFiles.valid_path`), each file's size
   taken from the zip's own list first (`ModZip.sizes_at`). Both are an object that does a few files a `step`
   (the menu shows the per cent); while a zip is taken the world in play is no more saved and the settings no
@@ -63,7 +64,8 @@ convert the saves of old versions.
   `map`; `json`; `world`: the parts, joined by the writer, and the summary), `start` writes them all beside their
   places and moves them in (`WorldStore.move_all`, world.json last, then the summary), or drops them after a failed
   write (a region of the map that failed drops only itself: `maps_failed`). In a task of the engine's
-  `WorkerThreadPool` on a PC, in the Android app and on a server (`can_thread`: threads, not the browser, two cores);
+  `WorkerThreadPool` on a PC, in the Android app and on a server (`can_thread`, by `TableLock.threads`: threads, not
+  the browser, two cores);
   in the browser and with `threads_off` a step a call (`step`), all at once with `run`. The task reads no world and
   touches no member of the store: the owner hands what it did to `WorldStore.landed` on the main thread. One writer
   a store at a time; a writer let go while its task runs waits for it.

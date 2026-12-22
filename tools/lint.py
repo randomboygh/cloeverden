@@ -14,6 +14,8 @@
   exit as orphan StringNames and leaked resources);
 - no 3D shader or include reads TIME (`game_time` instead: a caster reading TIME redraws every real
   fire or torch shadow each frame, ShadowRefresh);
+- no function a shader calls has a parameter or a local named like one of the shader's uniforms, its
+  includes' counted (Android's renderer reads the uniform in its place: shader_name_clashes);
 - the Python tools compile, the shell scripts parse (`bash -n`), the browser test parses
   (`node --check`, when node is there), the JSON files and the workflows parse;
 - the rules in src/shared/game/ roll through dice.gd: no bare randf/randi/randf_range/
@@ -66,6 +68,13 @@ VARYING = re.compile(r"^\s*varying\s+(?:(?:flat|smooth|lowp|mediump|highp)\s+)*(
 # initializer is a memnew'd ConstantNode the parser never frees (shader_language.cpp, Godot 4.5).
 GLOBAL_CONST_ARRAY = re.compile(r"^const\s+(?:(?:lowp|mediump|highp)\s+)?\w+\s*(?:\[\s*\d*\s*\]\s*\w+|\w+\s*\[)", re.M)
 VARYING_SLOTS = {"mat2": 2, "mat3": 3, "mat4": 4}
+# The types a declaration in a shader starts with (a struct's name is added as it is met), and the functions Godot
+# calls itself (shader_name_clashes).
+SHADER_TYPES = {"void", "bool", "int", "uint", "float", "mat2", "mat3", "mat4", "samplerCube", "samplerCubeArray"} \
+    | {f"{kind}vec{n}" for kind in ("", "b", "i", "u") for n in (2, 3, 4)} \
+    | {f"{kind}sampler{shape}" for kind in ("", "i", "u") for shape in ("2D", "3D", "2DArray")}
+SHADER_ENTRIES = ("vertex", "fragment", "light", "start", "process", "sky", "fog")
+SHADER_TOKEN = re.compile(r"\w+|[^\w\s]")
 
 
 # `var a: Array[T] = x if c else []` (or `a = ... if ... else ...` into a typed array): the
@@ -86,6 +95,95 @@ NEW_RNG = re.compile(r"RandomNumberGenerator\.new\(\)")
 # docs/ARCHITECTURE.md «Main and the modules», audit UI-4. A signal's or a vector's last step does not count.
 DEEP_GAME = re.compile(r"(?<![\w.])game((?:\.[A-Za-z_]\w*)+)")
 LAST_STEP_FREE = {"connect", "disconnect", "emit", "is_connected", "bind", "call", "x", "y", "z"}
+
+
+def shader_tokens(path: pathlib.Path, seen: set) -> list:
+    """A shader's words and signs with its includes' in their places: (token, file, line, whether a macro's)."""
+    if path in seen or not path.is_file():
+        return []
+    seen.add(path)
+    out = []
+    text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), path.read_text(), flags=re.S)
+    for n, line in enumerate(text.split("\n"), 1):
+        include = INCLUDE.match(line)
+        if include:
+            out += shader_tokens(ROOT / include.group(1), seen)
+            continue
+        line = line.split("//")[0]
+        macro = line.lstrip().startswith("#")
+        if not macro or line.lstrip().startswith("#define"):
+            out += [(t, path, n, macro) for t in SHADER_TOKEN.findall(line)]
+    return out
+
+
+def shader_name_clashes(path: pathlib.Path) -> list:
+    """The parameters and the locals of the functions `path` calls that are named like a uniform of it: (file, line,
+    function, name, the uniform's file and line). Godot looks a name up among the shader's uniforms first and for Vulkan
+    (Android) writes the uniform in its place: where the types differ the shader does not build there (layer_keeps's
+    `light` and particle.gdshader's: an APK without a particle, v0.6.1643 to v0.6.1652), where they are the same it draws
+    with the wrong number and tells nothing (veil's `fade` and sprite.gdshader's). For OpenGL the two stay apart, so
+    neither the browser nor the PC shows it, and Godot refuses only a name that comes after its uniform, never an
+    include's before it. Every branch of an #ifdef is read; a function never called is not written out and not told."""
+    tokens = shader_tokens(path, set())
+    types, uniforms, declared, calls = set(SHADER_TYPES), {}, [], {}
+    called = set(SHADER_ENTRIES)
+    # How deep in braces and in round or square brackets, and the function (or the struct) being read.
+    braces = rounds = 0
+    function = ""
+    for k, (t, file, n, macro) in enumerate(tokens):
+        after = tokens[k + 1][0] if k + 1 < len(tokens) else ""
+        if macro:
+            # What a macro calls counts as called: where it stands is not looked at.
+            if after == "(":
+                called.add(t)
+            continue
+        if t in "([":
+            rounds += 1
+        elif t in ")]":
+            rounds -= 1
+        elif t == "{":
+            braces += 1
+        elif t == "}":
+            braces -= 1
+        elif t == "struct":
+            types.add(after)
+            function = ""
+        elif t == "uniform":
+            # `uniform highp float name : hint = 1.0;`
+            j = k + 1
+            while tokens[j][0] not in types:
+                j += 1
+            uniforms[tokens[j + 1][0]] = (tokens[j + 1][1], tokens[j + 1][2])
+        elif braces and after == "(":
+            calls.setdefault(function, set()).add(t)
+        elif t in types:
+            j = k + 1
+            if tokens[j][0] == "[":  # float[4] name
+                while tokens[j][0] != "]":
+                    j += 1
+                j += 1
+            name, name_file, name_line, _ = tokens[j]
+            if not braces and not rounds:
+                if tokens[j + 1][0] == "(":
+                    function = name
+            elif function and re.match(r"[A-Za-z_]", name):
+                declared.append((name_file, name_line, function, name))
+                # `float a = f(x, y), b;`: a local's name after each comma outside of brackets.
+                inner = 0
+                while braces and inner >= 0 and (inner or tokens[j][0] != ";"):
+                    j += 1
+                    inner += (tokens[j][0] in "([{") - (tokens[j][0] in ")]}")
+                    if tokens[j][0] == "," and not inner:
+                        declared.append((tokens[j + 1][1], tokens[j + 1][2], function, tokens[j + 1][0]))
+    # The functions reached from those Godot calls.
+    waiting = list(called)
+    while waiting:
+        for f in calls.get(waiting.pop(), ()):
+            if f not in called:
+                called.add(f)
+                waiting.append(f)
+    return [(file, n, function, name, *uniforms[name]) for file, n, function, name in declared
+            if name in uniforms and function in called]
 
 
 def typed_ternary(line: str) -> bool:
@@ -196,6 +294,9 @@ def main() -> int:
                 n = varyings(path, set())
                 if n > MAX_VARYINGS:
                     bad(path, 1, f"{n} varying slots with its includes and all its variants, at most {MAX_VARYINGS}: an Adreno phone does not build it (MAX_VARYINGS in tools/lint.py)")
+            for file, n, function, name, uniform_file, uniform_line in shader_name_clashes(path):
+                where = f"{uniform_file.relative_to(ROOT)}:{uniform_line}"
+                bad(file, n, f"{function}()'s `{name}` is named like a uniform of {path.name} ({where}): Android's renderer reads the uniform in its place; rename one (shader_name_clashes in tools/lint.py)")
         if path.suffix in (".gdshader", ".gdshaderinc"):
             text = path.read_text()
             for m in GLOBAL_CONST_ARRAY.finditer(text):

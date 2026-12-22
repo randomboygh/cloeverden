@@ -19,7 +19,7 @@ nearest script loading it that a test does name, or «no test reaches it».
 | Documents | the paths in `docs/` exist, the code index is fresh | `tools/doc_index.py --check` |
 | Data | schemas, references, each bundle separately, assets, the content graph, eras | `tools/validate.gd`, `tools/content_report.gd --check` |
 | Modular | rules, the generator, meshes, data, the network — by topic | `tests/run_tests.gd` + `tests/unit/*_test.gd` |
-| Generative | the bag under random actions; the graph of recipes on random sets | `tests/unit/properties_test.gd` |
+| Generative | the bag under random actions; the graph of recipes on random sets; the requests of a hacked client | `tests/unit/properties_test.gd`, `request_fuzz_test.gd` |
 | Integration | saving and loading the game, the server and clients over the network | `tests/save_test.gd`, `tests/server_test.gd` |
 | System | the path from an empty bag to every recipe by the game's calls; frames in the game's scenarios | `tests/progress_test.gd`, `tests/frame_test.gd` |
 | End-to-end | the web build in Chrome as PC, phone, upright phone | `tests/browser_smoke.mjs` (CI) |
@@ -33,11 +33,11 @@ ordinary. The goal is what must be covered automatically.
 |---|---|---|---|
 | Mods, bundles, schemas, ids | К | `content_test` (26), `bundle_system_test` (4), `graph_test` (3), `properties_test` (graph), `validate`, `report` | every check of data comes with a test on broken data; there |
 | The content graph, recipes, stations, eras | К | `graph_test` (the spec's dead ends on test bundles), `properties_test` (random chains against a simple fixed point), `progress_test` | reachability and cycles — yes; there |
-| Crafting and stations in the game | К | `actions_placed_test` (things on cells, stations), `content_test` (recipes), `progress_test` (every recipe by the game's calls) | every recipe is made in CI; there |
+| Crafting and stations in the game | К | `actions_placed_test` (things on cells, stations), `content_test` (recipes), `steps_test` (4: what the knowledge book tells to make next), `progress_test` (every recipe by the game's calls) | every recipe is made in CI; there |
 | The bag, wear, spoiling | К | `character_test` (25), `properties_test` (random additions, takings, moves, sorts, saves) | the count of things and stacks — invariants; there |
 | Saving and loading | К | `store_test`, `save_test` (132 checks: digging, things, the clock, the map, old saves; the loading cancelled twice in one frame, `_cancel_twice`) | a new field of a save — a check in `save_test`; there |
 | World generation | К | `generation_test` (32), `shapes_test` | determinism by seed, the world by parts equals the world at once; there |
-| Protocol and server | К | `net_test`, `net_requests_test`, `session_test`, `server_test` (213 checks), the layers in `content_test` | login, refusals, a cut, the check of movement, the host; there |
+| Protocol and server | К | `net_test`, `net_requests_test`, `far_world_test` (what is told of the land out of sight), `seal_test`, `security_test`, `request_fuzz_test`, `session_test`, `server_test` (253 checks), the layers in `content_test` | login, refusals, a cut, the check of movement, the host; there |
 | Hands and the world | В | `actions_test`, `actions_water_test`, `actions_placed_test`, `actions_doors_test`, `plans_test`, `farming_test`, `progress_test`, `save_test` (a chest tapped by a finger opens as it lifts, `_chest_by_touch`) | every action of the hands — a check; there |
 | The character, strengths, skills, body | В | `character_test`, `body_test` (25), `skills_test` (10) | there |
 | Balance: tools × durability × skills, beasts, PvP, stamina, the experience curve, the price of a step, food | В | `balance_test` (10; limits with reasons, `docs/balance/GAME_BALANCE_DESIGN.md`), the tables of `tools/balance_report.gd` | there |
@@ -45,7 +45,7 @@ ordinary. The goal is what must be covered automatically.
 | Territories, PvP | В | `territory_test` (12), `server_test` | there |
 | Chunks on screen, frame budgets | В | `mesher_test`, `chunk_job_test` (the scheduler's jobs: ground first, edits during a stream, unloading during a job), `frame_test` | nothing the size of a chunk in one frame; there |
 | Time, weather, ice, storms | О | `clock_test` (the seasons, ice and thin ice, the weather and a desert's own, storms felling trees and breaking branches, wind seeds, fallen fruit, mushrooms, the wash-up, trails), `wildlife_test` (ice holes saved) | there |
-| The picture, shaders | О | `view_test`, `view_*_test` (trees, build, sprites, camera, effects, creatures), `parse_check` (shaders do not compile without a GPU), screenshots by hand | by hand: see below |
+| The picture, shaders | О | `view_test`, `view_*_test` (trees, build, sprites, camera, effects, creatures), `shader_check` (every shader builds on Android's renderer and on the browser's; what it draws nobody looks at), `lint` (the shaders' names, samplers, varyings), screenshots by hand | by hand: see below |
 | The interface | О | `ui_test` (25), `frame_test` (a part of the HUD), `save_test` (every window, every card of the knowledge book: content and no raw key), `browser_smoke`, `parse_check` | by hand: see below |
 | Sound | О | `sound_test`, `validate` (the sounds' files) | the ear — by hand |
 
@@ -56,11 +56,23 @@ The numbers in brackets are the `_test_*` functions in the file (`grep -c "^func
 | What | Why not automatically | How to check |
 |---|---|---|
 | How the picture looks (shaders, light, the cave slice) | CI has no GPU, the software render does not show the flicker of phone GPUs | screenshots `tools/shot.gd` under xvfb, a check on the user's phone |
-| FPS and freezes on a phone | CI is 10× faster than a phone in GDScript, draws in software | the stats panel F3 and the «Freeze log» on the phone |
+| FPS and freezes on a phone | CI is 10× faster than a phone in GDScript, draws in software. Seen without a phone: work the size of a chunk in a frame, also without worker threads, as in the browser (`frame_test`, `frame_browser`), and what a PR adds to the start and to a frame's code in a browser slowed down fourfold (the CI job `phone`) | the stats panel F3 and the «Freeze log» on the phone, the benchmark on the devices below |
 | Sound by ear | no ears | the demo in the library `sound/` |
 | Touches on a real phone | the emulation in the smoke test is only DPR and touch events | the user |
 
 The list «Check on a phone» is in the library, `plan/backlog.md`.
+
+### The devices the game is checked on
+
+The owner's; what they showed is in the library, `plan/device-runs.md`. What a change costs is judged by the weakest one
+it reaches.
+
+| Device | How it plays | What it stands for |
+|---|---|---|
+| Huawei EVR, Mali-G76 | the APK (Vulkan) | **the lowest point**: some 23 frames a second in the forest by day (2026-12-13), the GPU's work most of a frame |
+| Xiaomi, Adreno 840 | the browser (WebGL 2), also the APK (Vulkan) | a phone's browser: no worker threads, the shaders built at the first start |
+| A PC, GTX 1650 | OpenGL, a screen of 60 Hz | a middling desktop at «High» |
+| No device: CI's processor slowed down fourfold | headless Chrome (the job `phone` of every PR) | the code on a weak phone, and only the code: no GPU is timed there |
 
 ## Flaky checks
 
@@ -80,7 +92,7 @@ table and only when the message shows a failure of the machine.
 | `run_tests` wildlife: «the fish is pulled out of the hole into the bag» | #666's PR run, main after #673 (2026-11-15); 1 run in 12 locally | no bite came in the 60 s waited: a bare hook lures a fish 4% a second (`Fishing.LURE_BARE`), so 0.96^60 ≈ 9% of runs had no luck while the fish wandered | the line in the test lures ten times as well (`lure = 10`): the test checks the hole, not the luck; 16 runs of 16 pass |
 | `run_tests` wildlife: «the fish of the pond swims to the float and bites» and the two checks after it | #919's PR run (2026-11-26): «13.5 s, 2.68 away»; 0 of 160 local runs, 2 of 4000 seeds of the scenario | the fishing test's `Wildlife` drew from an unseeded generator at the usual density, and now and then a flock of perches came round the angler into the pond: one ate the test's roach (perches hunt roach) and another bit at the float (seed 3738), or nothing was left to bite in 30 s (seed 3448) | no animals come round the angler there (`life.density = 0.0`): only the test's fish swim in the pond; 4000 seeds of 4000 pass, 3738 and 3448 among them |
 | `run_tests` wildlife: «but hunts a wounded one in winter» | #920's PR run, main after #927 (2026-11-27), both after #921; 1 run in 12 locally, seeds 2, 29 and 33 of the attacks' `Wildlife` every time | the animals by kind (`Wildlife._kin`) are made anew only when the count of `animals` changes, and the test puts its animals in itself (`_animal` appends, the test clears): made last for three animals, the lists stayed those three when three wolves took their place, and `_strong_enough` did not count the pack. #921 drops the lists in `_add` and `_remove`, which the test does not go through | `_animal` drops them too (`_kin_of = -1`): 0 of 40 seeds fail |
-| `frame_test`: «mowing: no frame takes a chunk past the budgets» | #1122's PR run (2026-12-03), passed on the one rerun: frame 0 took 21.3 ms at the limit 19.7 (a chunk 19.7 ms, a fast runner) | the parts of that frame: controls 9.45, chunks 6.09, camera 3.17, world 3.14 ms: the first swing builds the held thing's controls and sheet in one frame (the row «action button»/«mowing» of 2026-12-01); the scene tests' dice are seeded since #1122, so the same world and cell on every run, and the spike did not repeat on the rerun | not fixed at the cause yet: the first frame's controls build (`controls`) is the part to make lazy if it recurs; the seed can be changed with `TEST_SEED` to tell a world's luck from the machine's |
+| `frame_test`: «mowing: no frame takes a chunk past the budgets» | #1122's PR run (2026-12-03, 21.3 ms at the limit 19.7), main after #1556 (2026-12-21, 30.0 of 24.6) and #1647's PR run (2026-12-22, 24.3 of 23.1); the reruns passed, the changes had nothing to do with mowing | the check judges one frame, and that frame is dear by itself: by the logs of 31 runs a swing of the scythe (`controls`: the server's mowing, 8–15 ms) or taking up what it cut (`gathering`, 7–15 ms) is 13–20 ms against a chunk of 21–27, so a stall of the machine of some 10 ms in it was enough | the scythe's frames may take a chunk and a half (`MOWING_ROOM`): a stall fits, the work of a chunk slipping in does not. A cheaper swing is still to be made: a phone pays ten times as much for it |
 | `run_tests` wildlife: «a duck paddles … flies seldom (19 of 2400 aloft)» | #1104's PR run (2026-12-02) | a statistic over 2400 steps of one seed: any change of the draw order before it (the idle code) moves it | the shore test seeds the dice by its own name at its start (`TestCase.reseed`, audit TEST-108), so a change in another function no longer moves it; a change of the duck's own code may still need another seed. The boar's bites wait a count of steps, not 20 s of the wall clock |
 | `run_tests` content: «the graph knows every reference field: [guide.item]» | #1105's PR run (2026-12-02) | a new reference field (`guide.item`) the graph did not list yet | the graph lists it (#1105); a new reference field needs a line in `content_graph.gd` |
 | `progress_test`: «Сундук cannot be set down at the camp» | 1 failure | the wait for rest is 4 s by the clock; on a busy machine a frame lasts seconds, and 4 s is a couple of frames | waits for both 4 s and 30 frames |
@@ -104,3 +116,6 @@ table and only when the message shows a failure of the machine.
 | `progress_test --part hunting`: «timed out after 1500 s» while fishing for the fish soups | #1416's PR run (2026-12-17); main after #1410 took 1233 s, over 3/4 of the limit | not chance: since #1410 the hunting part fishes some 45 times, and each `_fish` laid out the 400 × 400 window round the camp again (3 s on CI, 4.3 s on a slower runner), ~3 minutes of a run | `_fish` lays the window out once a run (`_fish_lay`) |
 | `progress_test` (other): «no tree found to fell» + apple_juice cascade | main eecb5e4 (2026-12-16), once; the rerun passed | the bot felled the only apple tree in reach, by the water, so its apples fell into it; `_fell(seed)` then had 16 attempts for the whole search and only 32 cells of reach | `_fell` with a seed looks 3× SEARCH (the chunks held) and has twice the attempts |
 | `progress_test` (hunting, other): «hands take nothing from a tree at (619, 24, -827)» | main after #1470 (2026-12-18), main after #1490 (2026-12-19), a local run of #1490; the PR runs passed | bare hands took no branch from one tree near (620, -830) though `ActionsGather.useful` said they would (bag not full on CI; the gather refused for a reason not yet seen) | `_branch` prints the body's distance, stamina and the bag, marks the tree (`_no_branch`) and tries another instead of failing the run; read that line if it comes back |
+| `progress (other)` close to its limit again | main after #1643 and #1645 (2026-12-22): 1275 and 1333 s of 1500 s on slower machines, 900–1000 s on a usual one | 88 trips out, most of them for clay and sand: digging never went back to where it had dug, and every trip waited for the client's meshes of 121 chunks | a search starts where its thing was found last and makes only the land it looks at: 4 trips, the same recipes ([CI_PIPELINE.md](CI_PIPELINE.md) «Time») |
+| `run_tests` close to its limit | main after #1644, #1647 and #1652 (2026-12-22): 516, 521 and 485 s of 600 s on slower machines, 326–418 s on a usual one | 56 files in one process, half of the time in `generation`, `editor` and `view_trees` | two parts side by side in the same job, each in a copy of the tree: 310 and 307 s on such a machine ([CI_PIPELINE.md](CI_PIPELINE.md), «Time») |
+| `run_tests` of some files only: «handle_crash: Program crashed with signal 11» after «… checks, 0 failed», exit 134 | every run with `clock` and without `lang` or `ui` after it (2026-12-22); the whole run passed | the clock's tests put the game into English (`Lang.use`) and left its table in the `TranslationServer`: a scripted table still there when the scripts are gone crashes the engine on its way out; in the whole run `lang` took it out | `clock_test` puts the language back, and `run_tests.gd` takes out a table any file leaves (`Lang.drop`) |

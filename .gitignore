@@ -7,6 +7,7 @@ build_info.json
 content_cache.bin
 content_files.bin
 content_icons.bin
+shader_names.txt
 __pycache__/
 logs/
 # The unit tests' temporary mods (run_tests.gd removes them at its start and end).

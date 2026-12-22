@@ -4,13 +4,18 @@ extends "res://tests/unit/test_case.gd"
 ## farther, the hands' work is paced, a bag counted from its end does not grow, a craft
 ## cancelled gives back what it took as it was, a blueprint of huge corners is not made,
 ## text typed is made safe, free items only when the rules allow them, and the server's door: reserved and taken names, the list's
-## names bound to their keys, wrong passwords, and who may give which command; a mod is
+## names bound to their keys, wrong passwords, and who may give which command; nobody comes in as another
+## player, or says a word for them, by standing between, by calling a server another's world or by holding a copy of its folder; a mod is
 ## put on a server only by its owner or an author the owner named, in pieces in order and bounds, not too often, and only
 ## as an own mod of that name.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
 const Server := preload("res://src/server/server.gd")
+const ServerStore := preload("res://src/server/server_store.gd")
+const Seal := preload("res://src/shared/net/seal.gd")
+const OldKeys := preload("res://src/shared/net/old_keys.gd")
+const Socket := preload("res://src/client/net/socket.gd")
 const ServerPlayer := preload("res://src/server/player.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
 const TestCommands := preload("res://src/server/test_commands.gd")
@@ -38,11 +43,15 @@ func run() -> void:
 	_test_text()
 	_test_server_args()
 	_test_every_request_junk()
+	_test_faces()
+	_test_land_where_things_stand()
+	_test_land_of_new_things()
 	_test_body()
 	_test_shown_hands()
 	_test_unpaid_jump()
 	_test_air_jumps_told()
 	_test_skate_claims()
+	_test_ladder_claims()
 	_test_content_limits()
 	_test_trunk_claims()
 	_test_door_walked_into()
@@ -51,7 +60,12 @@ func run() -> void:
 	_test_craft_cancel()
 	_test_plans()
 	_test_door()
+	_test_identity()
+	_test_share_of_time()
 	_test_commands()
+	_test_cheats_setting()
+	_test_cheats_told()
+	_test_cheats_kept()
 	_test_cheats()
 	_test_cheats_off()
 	_test_prepare()
@@ -268,6 +282,47 @@ func _test_skate_claims() -> void:
 	_check(top > 12.0 and a.refused_moves == refused_at and a.position.distance_to(at) < 0.5 * WorldData.CELL,
 		"a skater's claims at up to %.1f cells a second are all taken (%d refused, %.2f cells off)"
 		% [top, a.refused_moves - refused_at, a.position.distance_to(at) / WorldData.CELL])
+
+
+## Up a ladder through a hatch and down it again (Body._climb) as a client does, walked to off its middle, INPUT sent
+## every third frame: the server's body is drawn to the ladder's middle, gets out of the hole and into it with the
+## client's and takes every claim.
+func _test_ladder_claims() -> void:
+	var p := _socket_player()
+	var w: WorldData = p[0].world
+	var a = p[2]
+	for z in range(6, 17):
+		for x in range(6, 17):
+			if x != 11 or z != 11:
+				w.set_cell(x, 4, z, Mat.STONE)
+	for y in [2, 3]:
+		w.ladders[Vector3i(11, y, 11)] = 0
+	var start := Vector3(11.8, 2.0, 13.5) * WorldData.CELL
+	a.teleport(start)
+	var body := BodyScript.new()
+	body.world = w
+	body.on_ground = true
+	var at := start
+	var dt := 1.0 / 60.0
+	var top := 0.0
+	var parted := 0.0
+	var refused_at: int = a.refused_moves
+	for i in 168:
+		# Up aslant and out onto the floor to the north, a rest there, back over the hole, down it and off at the foot.
+		body.move_input = Vector2(-0.2, -0.95) if i < 72 else (Vector2.ZERO if i < 78 else Vector2(0.1, 0.95))
+		at = body.step(at, dt, false)
+		top = maxf(top, at.y / WorldData.CELL)
+		if i % 3 < 2:
+			continue
+		a._claim_at = Time.get_ticks_msec() / 1000.0 - dt * 3.0
+		var ins := _input(at, Vector3i((at / WorldData.CELL).floor()), ["", ""], false, Vector2i(0, 1), body.move_input.length())
+		ins[8] = body.jumped
+		ins[13] = body.on_ground
+		a.take_input(ins)
+		parted = maxf(parted, a._sim.distance_to(at) / WorldData.CELL)
+	_check(top == 5.0 and at.y == 2.0 * WorldData.CELL and a.refused_moves == refused_at and a.position == at and parted < 1.0,
+		"up through a hatch and down again, all claims taken (%d refused, %.2f cells apart at most, up to %.2f, then at %s)"
+		% [a.refused_moves - refused_at, parted, top, at / WorldData.CELL])
 
 
 ## Mods a server sends cannot break the cells or the reader: past 255 materials the rest
@@ -1322,8 +1377,8 @@ func _test_door() -> void:
 	cfg.password = "тайна"
 	cfg.max_players = 8
 	var net := Server.new(null, cfg, {})
-	var hello := func(name: String, key := "", password := "тайна", from := "10.0.0.9") -> String:
-		return net._refusal([Protocol.VERSION, Protocol.code_version(), name, key, password, ""], from)
+	var hello := func(name: String, key := "new", password := "тайна", from := "10.0.0.9") -> String:
+		return net._refusal(key, Protocol.clean_text(name, Server.NAME_MAX), password == cfg.password, from)
 	_check(hello.call("Аня") == "" and hello.call("  ") == Protocol.WHY_NAME, "a name is needed")
 	_check(hello.call("Server") == Protocol.WHY_TAKEN and hello.call("ADMIN") == Protocol.WHY_TAKEN, "the server's own names are not taken")
 	var a := Server.Account.new()
@@ -1335,30 +1390,22 @@ func _test_door() -> void:
 		"a name in the world is its player's only")
 	net.access.listed_only = true
 	net.access.listed = ["боря"]
-	net.access.listed_keys = {"боря": Server.kept("k3")}
+	net.access.listed_keys = {"боря": "k3"}
 	_check(hello.call("Боря", "k4") == Protocol.WHY_LIST and hello.call("Боря", "k3") == "",
 		"a name on the list comes in with its own key, not with anyone's")
 	net.access.listed_only = false
 	for i in Server.PASSWORD_TRIES:
-		hello.call("Вася", "", "не та")
-	_check(hello.call("Вася", "", "тайна") == Protocol.WHY_WAIT and hello.call("Вася", "", "тайна", "10.0.0.10") == "",
+		hello.call("Вася", "new", "не та")
+	_check(hello.call("Вася") == Protocol.WHY_WAIT and hello.call("Вася", "new", "тайна", "10.0.0.10") == "",
 		"after many wrong passwords a new player from that address waits")
 	_check(hello.call("Аня", "k1") == "", "one the server knows comes in all the same")
-	_check(hello.call("Вася", "x".repeat(1000)) == Protocol.WHY_VERSION, "a key of another shape is not one")
-	_check(net._refusal([Protocol.VERSION, Protocol.code_version(), "Аня", "k1", "тайна", 5], "10.0.0.9") == Protocol.WHY_VERSION
-		and net._refusal([Protocol.VERSION, Protocol.code_version(), "Аня", "k1", "тайна"], "10.0.0.9") == Protocol.WHY_VERSION,
-		"a hello that does not name its mod files by a word is of another version")
-	# The looks a new character takes (a 7th field) come as a dictionary or not at all, and
-	# whatever is in it is made sound (Looks.clean): unknown styles, colours out of the
-	# lists, numbers as text and other fields go.
-	_check(net._refusal([Protocol.VERSION, Protocol.code_version(), "Аня", "k1", "тайна", "", {"hair": "long"}], "10.0.0.9") == ""
-		and net._refusal([Protocol.VERSION, Protocol.code_version(), "Аня", "k1", "тайна", "", "long"], "10.0.0.9") == Protocol.WHY_VERSION,
-		"a hello's looks are a dictionary")
+	# Whatever is in the looks a new character takes is made sound (Looks.clean): unknown styles,
+	# colours out of the lists, numbers as text and other fields go.
 	var odd := Looks.clean({"skin": 999, "hair": "../../secret", "hair_colour": "3", "eyes": -1.0, "face": 5,
 		"on_face": "glasses", "extra": "x".repeat(10000), "build": "giant", "figure": 3})
 	_check(odd == {"build": "normal", "figure": "straight", "skin": 2, "hair": "short", "hair_colour": 2, "eyes": 0, "face": "", "on_face": "glasses", "tan": 0},
 		"looks sent wrong fall back to the default's, field by field: %s" % [odd])
-	_check(Looks.picked({"tan": 2}).tan == 0, "a hello's looks bring no tan: the sun makes it (LooksLife)")
+	_check(Looks.picked({"tan": 2}).tan == 0, "a new player's looks bring no tan: the sun makes it (LooksLife)")
 	_check(Looks.clean(null) == Looks.default_look() and Looks.clean({"skin": 4.0})["skin"] == 4,
 		"no looks are the default's; a saved whole number read as a float is taken")
 	# The records of wrong passwords and of flags do not pile up (Server._prune).
@@ -1370,61 +1417,48 @@ func _test_door() -> void:
 	net._prune(now)
 	_check(not net._wrong.has("10.9.9.9") and net._wrong.has("10.0.0.9") and not net._flag_at.has("7:spam")
 		and net._flag_at.has("8:spam"), "the old wrong passwords and flags are forgotten, the counted kept")
-	var bot := Server.Account.new()
-	bot.id = 2
-	bot.name = "Bot1"
-	bot.key = Server.BOT_KEY + "2"
-	bot.bot = true
-	net.accounts[bot.key] = bot
-	_check(hello.call("Вася", bot.key, "тайна", "10.0.0.11") == Protocol.WHY_VERSION
-		and hello.call("Вася", Server.BOT_KEY + "3", "тайна", "10.0.0.11") == Protocol.WHY_VERSION,
-		"no one comes in as a bot of the server by its key, made of its number")
-	_check(hello.call("[bag_is_full]", "", "тайна", "10.0.0.11") == Protocol.WHY_TAKEN
-		and hello.call("[RU] Вася", "", "тайна", "10.0.0.11") == "",
+	_check(hello.call("[bag_is_full]", "new", "тайна", "10.0.0.11") == Protocol.WHY_TAKEN
+		and hello.call("[RU] Вася", "new", "тайна", "10.0.0.11") == "",
 		"a name that is a key of a phrase is not taken (it would be put into words), a tag in brackets is")
 	_test_door_limits(net, hello)
 
 
-## The door under a big base and behind a tunnel (2026-12-03 audit NET-102..105): a key
-## let in says hello again REJOIN_BURST times, then once a REJOIN_GAP; this machine's wrong passwords count by
-## name and new players by a higher bar; elsewhere new players count by address; a key
-## from the server's other world comes in as known and keeps its shape.
+## The door under a big base and behind a tunnel (2026-12-03 audit NET-102..105): a player
+## let in comes in again REJOIN_BURST times, then once a REJOIN_GAP; this machine's wrong passwords count by
+## name and new players by a higher bar; elsewhere new players count by address; one
+## from the server's other world comes in as known.
 func _test_door_limits(net, hello: Callable) -> void:
 	var now := Server._now()
 	var a: Server.Account = net.accounts["k1"]
 	a.rejoins = 0.5
 	a.rejoins_at = now
-	_check(hello.call("Аня", "k1") == Protocol.WHY_WAIT, "a key let in a few times a moment ago waits before it is let in again")
+	_check(hello.call("Аня", "k1") == Protocol.WHY_WAIT, "a player let in a few times a moment ago waits before they are let in again")
 	a.rejoins_at = now - Server.REJOIN_GAP
 	_check(hello.call("Аня", "k1") == "", "and comes in after REJOIN_GAP")
 	net._wrong.clear()
 	for i in Server.PASSWORD_TRIES:
-		hello.call("Злой", "", "не та", "127.0.0.1")
-	_check(hello.call("Злой", "", "тайна", "127.0.0.1") == Protocol.WHY_WAIT and hello.call("Гоша", "", "тайна", "127.0.0.1") == "",
+		hello.call("Злой", "new", "не та", "127.0.0.1")
+	_check(hello.call("Злой", "new", "тайна", "127.0.0.1") == Protocol.WHY_WAIT and hello.call("Гоша", "new", "тайна", "127.0.0.1") == "",
 		"behind a tunnel wrong passwords hold up the name tried, not every newcomer")
 	for i in Server.PASSWORD_TRIES_LOCAL:
-		hello.call("Злой%d" % i, "", "не та", "127.0.0.1")
-	_check(hello.call("Гоша", "", "тайна", "127.0.0.1") == Protocol.WHY_WAIT, "past a higher bar all of them wait")
+		hello.call("Злой%d" % i, "new", "не та", "127.0.0.1")
+	_check(hello.call("Гоша", "new", "тайна", "127.0.0.1") == Protocol.WHY_WAIT, "past a higher bar all of them wait")
 	net._wrong.clear()
 	net._new_at.clear()
 	net.accounts.clear()
 	for i in Server.NEW_PLAYERS:
 		net._new_at.get_or_add("10.0.0.20", []).append(now)
-	_check(hello.call("Петя", "", "тайна", "10.0.0.20") == Protocol.WHY_WAIT and hello.call("Петя", "", "тайна", "10.0.0.21") == "",
+	_check(hello.call("Петя", "new", "тайна", "10.0.0.20") == Protocol.WHY_WAIT and hello.call("Петя", "new", "тайна", "10.0.0.21") == "",
 		"new players count by address: one address's many hold up no other")
 	for i in Server.NEW_PLAYERS:
 		net._new_at.get_or_add("local", []).append(now)
-	_check(hello.call("Петя", "", "тайна", "127.0.0.1") == "", "behind a tunnel ten newcomers a minute shut no door")
+	_check(hello.call("Петя", "new", "тайна", "127.0.0.1") == "", "behind a tunnel ten newcomers a minute shut no door")
 	for i in Server.NEW_PLAYERS_LOCAL - Server.NEW_PLAYERS:
 		net._new_at["local"].append(now)
-	var moved := "0123456789abcdef0123456789abcdef"
-	_check(hello.call("Петя", "", "тайна", "127.0.0.1") == Protocol.WHY_WAIT and hello.call("Петя", moved, "тайна", "127.0.0.1") == Protocol.WHY_WAIT,
+	_check(hello.call("Петя", "new", "тайна", "127.0.0.1") == Protocol.WHY_WAIT and hello.call("Петя", "moved", "тайна", "127.0.0.1") == Protocol.WHY_WAIT,
 		"past NEW_PLAYERS_LOCAL they wait")
-	net.moved_keys[Server.kept(moved)] = true
-	_check(hello.call("Петя", moved, "тайна", "127.0.0.1") == "", "one who was here when the server went over to this world is known")
-	_check(Server._key_shaped(moved) and not Server._key_shaped("k1") and not Server._key_shaped(moved.to_upper())
-		and not Server._key_shaped("-" + moved.substr(1)) and not Server._key_shaped(Server.BOT_KEY + moved.substr(4)),
-		"only a key of the server's shape is taken as it comes")
+	net.moved_keys["moved"] = true
+	_check(hello.call("Петя", "moved", "тайна", "127.0.0.1") == "", "one who was here when the server went over to this world is known")
 	_check(net._fetch_life() >= Server.FETCH_LIFE and net._fetch_life() <= Server.FETCH_WAIT, "a fetch of the mods' files has a life by their size")
 	# A 360 Hz screen's moves never take a request's room (NET-103).
 	_check(Protocol.is_input(Protocol.encode(Protocol.event(Protocol.INPUT, [Vector3.ZERO, Vector3i.ZERO])))
@@ -1455,6 +1489,364 @@ func _test_door_limits(net, hello: Callable) -> void:
 		seconds += 1.0 / 450.0
 		net._within_rate(steady, t + seconds)
 	_check(steady.close_code == Server.CLOSE_FLOOD and seconds < 20.0, "a steady 450 messages a second is put out (after %.1f s)" % seconds)
+
+
+## One who stands between a game and a server, as a tunnel does or a server that calls itself another's
+## world: takes the game's connection on its own port, makes one to the server and passes the packets
+## on, each through `change`.
+class Between extends RefCounted:
+	const BUFFER := 4 << 20
+	var tcp := TCPServer.new()
+	var game: WebSocketPeer
+	var server := WebSocketPeer.new()
+	## Takes a packet and whether the game sent it; gives the packets to pass on in its place.
+	var change := func(bytes: PackedByteArray, _of_game: bool) -> Array: return [bytes]
+	## What came from the game, and from the server.
+	var of_game: Array[PackedByteArray] = []
+	var of_server: Array[PackedByteArray] = []
+
+	func _init(port: int, to: String) -> void:
+		tcp.listen(port, "127.0.0.1")
+		server.inbound_buffer_size = BUFFER
+		server.connect_to_url(to)
+
+	func poll() -> void:
+		server.poll()
+		if game == null and tcp.is_connection_available() and server.get_ready_state() == WebSocketPeer.STATE_OPEN:
+			game = WebSocketPeer.new()
+			game.outbound_buffer_size = BUFFER
+			game.accept_stream(tcp.take_connection())
+		if game == null:
+			return
+		game.poll()
+		while game.get_available_packet_count() > 0:
+			of_game.append(game.get_packet())
+			for b: PackedByteArray in change.call(of_game[-1], true):
+				server.put_packet(b)
+		while server.get_available_packet_count() > 0:
+			of_server.append(server.get_packet())
+			for b: PackedByteArray in change.call(of_server[-1], false):
+				game.put_packet(b)
+		if server.get_ready_state() == WebSocketPeer.STATE_CLOSED and game.get_ready_state() == WebSocketPeer.STATE_OPEN:
+			game.close(maxi(server.get_close_code(), 1000), server.get_close_reason())
+
+
+## The port the server of _test_identity listens on; one who stands between takes the next.
+const DOOR := 7797
+
+var door
+var door_socks: Array = []
+
+
+## Who a player is to a server (docs/systems/network/identity.md, decision 245): `door` is a server with
+## a password over a flat world saved in a folder of the test's.
+func _test_identity() -> void:
+	var dir := "user://test_identity"
+	WorldStore.erase_dir(dir)
+	var w := WorldData.new(8, Vector2i(32, 32))
+	for z in 32:
+		for x in 32:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var cfg := Config.new()
+	cfg.port = DOOR
+	cfg.bind = "127.0.0.1"
+	cfg.password = "тайна"
+	cfg.max_players = 100
+	var s := Session.new(w, null, Clock.new(), Rules.new(), Placed.new())
+	var info := {"seed": 1, "settings": {}, "mods": [], "materials": [], "spawn": Vector3(4.0, 1.0, 4.0)}
+	door = Server.new(s, cfg, info)
+	door.store = ServerStore.new(WorldStore.new(dir), s, info)
+	door.wild = true
+	if door.listen() != OK:
+		_check(false, "the test server listens on port %d" % DOOR)
+		return
+	_test_hello_shapes()
+	_test_between()
+	_test_claimed()
+	_test_come_over()
+	# Without its folder: the flat world has no generator to be saved with.
+	door.store = null
+	door.stop()
+	door = null
+	door_socks = []
+	WorldStore.erase_dir(dir)
+
+
+## Polls the server, the games and those between until `cond` holds, 5 s at most.
+func _talk(cond: Callable) -> bool:
+	var until := Time.get_ticks_msec() + 5000
+	while Time.get_ticks_msec() < until:
+		for x in door_socks:
+			x.poll()
+		door.poll()
+		if cond.call():
+			return true
+		OS.delay_msec(1)
+	return false
+
+
+## A game comes in at `port` from `device` with the `old` keys servers gave it: [its socket, the reply].
+func _comes(name: String, device: CryptoKey, port := DOOR, password := "тайна", old: Array[String] = []) -> Array:
+	var sock := Socket.new()
+	door_socks.append(sock)
+	sock.open("ws://127.0.0.1:%d" % port)
+	return [sock, sock.hello(device, name, password, door.content.digest, {}, old)]
+
+
+## Who the player at `device` is to a server (Account.key).
+static func _key_of(device: CryptoKey) -> String:
+	return Server.KEPT + Seal.name_of(Seal.public_of(device))
+
+
+## A hello and an ask to be let in of any other shape come from another version of the game, never
+## a rule with a runtime error.
+func _test_hello_shapes() -> void:
+	var half := Seal.public_of(Seal.make_key())
+	var salt := Seal.random(Seal.SALT)
+	var right := [Protocol.VERSION, Protocol.code_version(), "Аня", half, salt]
+	var taken: Array = [[], [null], right.slice(0, 4), right + [1], [str(Protocol.VERSION), right[1], "Аня", half, salt],
+		[Protocol.VERSION, "another code", "Аня", half, salt], [Protocol.VERSION, right[1], 5, half, salt],
+		[Protocol.VERSION, right[1], "Аня", half.slice(1), salt], [Protocol.VERSION, right[1], "Аня", "x".repeat(256), salt],
+		[Protocol.VERSION, right[1], "Аня", half, salt.slice(1)], [Protocol.VERSION, right[1], "Аня", half, "x".repeat(16)],
+		[14, right[1], "Аня", "0".repeat(32), "тайна", "", {}]].filter(func(args: Array) -> bool: return Server._speaks(args))
+	_check(Server._speaks(right) and taken.is_empty(), "a hello of another shape is another version's: %s" % [taken])
+	var none := PackedByteArray()
+	var was: int = door.accounts.size()
+	for msg: Array in [[], [Protocol.ENTER], [Protocol.ENTER, "1", []], [Protocol.ENTER, 1, {}], [Protocol.CRAFT, 1, []], [Protocol.ENTER, 1, []],
+			[Protocol.ENTER, 1, [null, null, null, null]], [Protocol.ENTER, 1, ["", "", {}, none]], [Protocol.ENTER, 1, [none, 5, {}, none]],
+			[Protocol.ENTER, 1, [none, "", [], none]], [Protocol.ENTER, 1, [none, "", {}, [1]]], [Protocol.ENTER, 1, [none, "", {}, Seal.random(5)]],
+			[Protocol.ENTER, 1, [none, "", {}, none, 1]], [Protocol.ENTER, 1, [Seal.random(5000), "", {}, Seal.random(OldKeys.EACH)]]]:
+		var peer := Server.Peer.new()
+		peer.ws = WebSocketPeer.new()
+		peer.seal = Seal.new(Seal.random(Seal.SECRET), half, true)
+		peer.name = "Аня"
+		peer.key = Server.KEPT + Seal.name_of(half)
+		door._enter(peer, msg)
+	_check(door.accounts.size() == was, "nor does an ask to be let in of another shape let anyone in")
+
+
+## A tunnel passes the packets on as they are and learns nothing to come in with; one that changes, adds or
+## repeats a message, whoever's it is, ends the connection and nothing it said is done.
+func _test_between() -> void:
+	var device := Seal.make_key()
+	var given := Seal.random(16).hex_encode()
+	var url := "ws://127.0.0.1:%d" % DOOR
+	var b := Between.new(DOOR + 1, url)
+	door_socks.append(b)
+	var came := _comes("Аня", device, DOOR + 1, "тайна", [given])
+	_check(_talk(func() -> bool: return came[1].done) and came[1].value.get("ok") == true and door.accounts.has(_key_of(device)),
+		"a game comes in through one who passes the packets on: %s" % [came[1].value])
+	var ran = came[0].net.request(Protocol.CRAFT_PAUSE, [true])
+	_check(_talk(func() -> bool: return ran.done) and ran.value == true, "and plays")
+	var all := ""
+	for bytes: PackedByteArray in b.of_game + b.of_server:
+		all += bytes.hex_encode()
+	var inside := device.save_to_string()
+	var secrets := {"password": "тайна".to_utf8_buffer(), "old key": given.to_utf8_buffer(), "old key's bytes": given.hex_decode(),
+		"old key's name": given.sha256_text().left(OldKeys.NAMED).hex_decode(),
+		"private half": Marshalls.base64_to_raw("".join(Array(inside.split("\n")).filter(func(l: String) -> bool: return not l.begins_with("-----")))).slice(-600, -500)}
+	_check(secrets.values().all(func(v: PackedByteArray) -> bool: return not v.is_empty())
+		and secrets.keys().filter(func(k: String) -> bool: return all.contains((secrets[k] as PackedByteArray).hex_encode())).is_empty(),
+		"neither the password, a key a server gave nor the private half of the device's key passes it: %d bytes" % (all.length() / 2))
+	b.tcp.stop()
+	# What each does to the game's messages, or to the server's; `n` of the passed on so far.
+	var order := Protocol.encode(Protocol.request(Protocol.CRAFT_PAUSE, 50, [true]))
+	var tricks := {
+		"another name in the hello": func(bytes: PackedByteArray, of_game: bool, n: int) -> Array:
+			if of_game and n == 0:
+				var hello: Array = bytes_to_var(bytes)
+				hello[2][2] = "Ваня"
+				return [var_to_bytes(hello)]
+			return [bytes],
+		"a request added": func(bytes: PackedByteArray, of_game: bool, n: int) -> Array:
+			return [bytes, order + Seal.random(Seal.TAG)] if of_game and n == 2 else [bytes],
+		"a request changed": func(bytes: PackedByteArray, of_game: bool, n: int) -> Array:
+			return [order + bytes.slice(-Seal.TAG)] if of_game and n == 2 else [bytes],
+		"a request twice": func(bytes: PackedByteArray, of_game: bool, n: int) -> Array:
+			return [bytes, bytes] if of_game and n == 2 else [bytes],
+		"a request held back": func(bytes: PackedByteArray, of_game: bool, n: int) -> Array:
+			return [] if of_game and n == 2 else [bytes],
+		"the server's word changed": func(bytes: PackedByteArray, of_game: bool, n: int) -> Array:
+			var other := bytes.duplicate()
+			other[8] ^= 1
+			return [other] if not of_game and n == 1 else [bytes],
+	}
+	var port := DOOR + 2
+	for trick: String in tricks:
+		var one := Seal.make_key()
+		var m := Between.new(port, url)
+		door_socks.append(m)
+		m.change = func(bytes: PackedByteArray, of_game: bool) -> Array:
+			return tricks[trick].call(bytes, of_game, (m.of_game if of_game else m.of_server).size() - 1)
+		var c := _comes("Аня %d" % port, one, port)
+		# Once welcomed the game asks for two things: what a trick lets through is done.
+		var asked := []
+		var ended := _talk(func() -> bool:
+			if c[1].done and asked.is_empty():
+				asked.append(c[0].net.request(Protocol.CRAFT_PAUSE, [false]))
+				c[0].net.request(Protocol.CRAFT_PAUSE, [false])
+			return c[0].ended)
+		var a = door.accounts.get(_key_of(one))
+		var paused: bool = a != null and a.link.workshop.paused
+		_check(ended and not paused and door.players().all(func(x) -> bool: return x.name != "Ваня")
+			and c[0].close_code == (-1 if trick.contains("server") else Protocol.CLOSE_SEAL),
+			"%s: the connection ends and nothing of it is done (%s, %d, paused %s)" % [trick, ended, c[0].close_code, paused])
+		m.tcp.stop()
+		door_socks.erase(m)
+		m.change = Callable()
+		port += 1
+
+
+## Whoever says another's public half (every server they come to has it), or whose hash stands in the
+## world's folder, is not let in as them: only the device's private half reads the server's secret.
+func _test_claimed() -> void:
+	var device := Seal.make_key()
+	var came := _comes("Боря", device)
+	_check(_talk(func() -> bool: return came[1].done) and came[1].value.get("ok") == true, "a player comes in: %s" % [came[1].value])
+	var a = door.accounts[_key_of(device)]
+	door.access.owners[a.key] = "Боря"
+	var thief := _comes("Боря", Seal.make_key())
+	thief[0].say_hello([Protocol.VERSION, Protocol.code_version(), "Боря", Seal.public_of(device), Seal.random(Seal.SALT)])
+	_check(_talk(func() -> bool: return thief[0].ended) and not thief[1].done and thief[0].close_code == Protocol.CLOSE_SEAL
+		and a.peer != null and not came[0].ended and door.security_log[-1].what == "seal",
+		"one who only knows another's public half is not let in as them, nor puts them out: %d" % thief[0].close_code)
+	# A server that calls itself this world: what a game shows it opens nothing here.
+	var heard := [came[0]._hello, came[0].seal.proof("тайна")]
+	var again := _comes("Боря", Seal.make_key())
+	again[0]._hello = heard[0]
+	_check(_talk(func() -> bool: return again[0].ended) and again[0].close_code == Protocol.CLOSE_SEAL and not came[0].ended,
+		"nor by a hello heard before, said again")
+	_check(door.accounts.values().filter(func(x) -> bool: return x.name == "Боря").size() == 1, "there is one of them still")
+
+
+## A character of before protocol 16 goes over to the device of who has its key, with all the server's lists say of
+## them, once; not to one whose password is wrong, nor to a device that has a character here.
+func _test_come_over() -> void:
+	var store: ServerStore = door.store
+	var record: Dictionary = ServerStore.record_of(door.accounts.values()[0])
+	var left := func(key: String, id: int, saved: String) -> String:
+		var file := ServerStore.player_file(Server.kept(key))
+		store.store.write_json(file, record.merged({"id": id, "name": "Давно", "saved": saved}, true))
+		return file
+	var given: Array[String] = []
+	for i in 4:
+		given.append(Seal.random(16).hex_encode())
+	var older: String = left.call(given[0], 70, "2026-11-01T10:00:00")
+	var newer: String = left.call(given[1], 71, "2026-12-01T10:00:00")
+	var lists: Array = Server.BY_KEY.filter(func(k: String) -> bool: return k != "banned_keys")
+	for i in lists.size():
+		door.access[lists[i]][Server.kept(given[i % 2])] = "Давно"
+	door.access.listed_keys["давно"] = Server.kept(given[1])
+	door.access.listed.append("давно")
+	var device := Seal.make_key()
+	var key := _key_of(device)
+	var there := func(file: String) -> bool: return FileAccess.file_exists(store.store.dir.path_join(file))
+	var wrong := _comes("Давно", device, DOOR, "не та", given)
+	_check(_talk(func() -> bool: return wrong[1].done) and wrong[1].value.get("why") == Protocol.WHY_PASSWORD and there.call(older) and there.call(newer),
+		"with the wrong password nothing goes over: %s" % [wrong[1].value])
+	var came := _comes("Давно", device, DOOR, "тайна", given)
+	_check(_talk(func() -> bool: return came[1].done) and came[1].value.get("ok") == true and came[1].value.get("id") == 71
+		and there.call(ServerStore.player_file(key)) and not there.call(newer) and there.call(older),
+		"the character saved last of the keys shown is the device's from now on: %s" % [came[1].value.get("id")])
+	var kept: Dictionary = store.read_access()
+	_check(lists.size() == 4 and lists.all(func(k: String) -> bool: return door.access[k].has(key) and kept[k].has(key))
+		and door.access.listed_keys["давно"] == key and kept.listed_keys["давно"] == key
+		and not JSON.stringify(kept).contains(Server.kept(given[0])) and not JSON.stringify(kept).contains(Server.kept(given[1])),
+		"with its roles, its rights and its place on the list, saved")
+	# The same key shown from another device, and the one left from the device that has its character.
+	var late := _comes("Поздний", Seal.make_key(), DOOR, "тайна", [given[1]])
+	_check(_talk(func() -> bool: return late[1].done) and late[1].value.get("ok") == true and late[1].value.get("id") > 71 and late[1].value.get("host") == false,
+		"a key whose character went over is nobody's: %s" % [late[1].value.get("id")])
+	var back := _comes("Давно", device, DOOR, "тайна", [given[0]])
+	_check(_talk(func() -> bool: return back[1].done) and back[1].value.get("id") == 71 and there.call(older), "a device that has a character here keeps it")
+	# A ban goes over too, so it holds when the old key is shown no more.
+	door.access.banned_keys[Server.kept(given[2])] = "Злой"
+	var bad := Seal.make_key()
+	var first := _comes("Добрый", bad, DOOR, "тайна", [given[2]])
+	_check(_talk(func() -> bool: return first[1].done) and first[1].value.get("why") == Protocol.WHY_BANNED, "one banned by an old key is not let in: %s" % [first[1].value])
+	var second := _comes("Добрый", bad)
+	_check(_talk(func() -> bool: return second[1].done) and second[1].value.get("why") == Protocol.WHY_BANNED, "nor when they show it no more")
+	# One who read in the folder how a record is named, but has not the key.
+	var folder: String = left.call(given[3], 90, "2026-12-01T10:00:00")
+	var reader := _comes("Чужой", Seal.make_key(), DOOR, "тайна", [Server.kept(given[3]).get_slice(":", 1).left(32)])
+	_check(_talk(func() -> bool: return reader[1].done) and reader[1].value.get("id") != 90 and there.call(folder), "a record's name in the folder is no key to it")
+
+
+## The share of the server's time one connection's requests have (Server.WORK_SHARE): past it
+## they wait for their turn, in their order and none lost, while where the body is goes on
+## being taken; too many of them waiting are a flood. One client undoing a whole blueprint
+## 300 times a second would stop the server for everyone otherwise.
+func _test_share_of_time() -> void:
+	var p := _socket_player()
+	var who = p[2]
+	var net := Server.new(p[0], Config.new(), {})
+	var a := Server.Account.new()
+	a.id = 1
+	a.name = "Вася"
+	a.key = "k1"
+	a.link = p[1].link
+	var peer := Server.Peer.new()
+	peer.ws = WebSocketPeer.new()
+	peer.account = a
+	a.peer = peer
+	net.accounts["k1"] = a
+	var asks = a.link.requests
+	var first: int = asks.last_seq
+	var ask := func(n: int, now: float) -> void:
+		net._take_in_turn(peer, Protocol.encode(Protocol.request(Protocol.RESOW, first + n, [n % 2 == 0])), now, false)
+	var t := 1000.0
+	for i in 200:
+		ask.call(i + 1, t)
+	_check(asks.last_seq == first + 200 and peer.waiting.is_empty(), "two hundred ordinary requests at once are all done at once")
+	net._count_work(peer, 5.0)
+	_check(peer.worked == Server.WORK_MOST, "one long piece of work counts WORK_MOST at most")
+	var spot := Vector3i(8, 2, 8)
+	var block := "materials:planks"
+	who.teleport(Vector3(spot) * WorldData.CELL)
+	who.inventory.add(block, 1)
+	who.hands = [block, ""]
+	net._take_in_turn(peer, Protocol.encode(Protocol.request(Protocol.PLAN, first + 201, ["line", spot, spot, 1, 1, false, 0])), t, false)
+	for i in 2:
+		ask.call(202 + i, t)
+	_check(asks.last_seq == first + 200 and peer.waiting.size() == 3, "after it the player's requests wait")
+	var at: Vector3 = who.at
+	net._take_in_turn(peer, Protocol.encode(Protocol.event(Protocol.INPUT, _input(at, who.feet_cell, ["", ""], false, Vector2i(1, 0)))), t, true)
+	_check(who.facing == Vector2i(1, 0) and who.held() == "", "where the body is, how it faces and what it holds is taken all the same")
+	var most := (Server.WORK_MOST - Server.WORK_BURST) / Server.WORK_SHARE
+	net._take_waiting(peer, t + most - 0.1)
+	_check(asks.last_seq == first + 200, "the wait is as long as the work was")
+	ask.call(204, t + most + 0.1)
+	_check(asks.last_seq == first + 200 and peer.waiting.size() == 4, "a new one goes behind those waiting")
+	net._take_waiting(peer, t + most + 0.1)
+	_check(asks.last_seq == first + 204 and peer.waiting.is_empty() and peer.waiting_bytes == 0 and who.resow == true and most <= 2.0,
+		"and in %.0f s at most they are done, in their order" % most)
+	_check(p[0].plans.cells.has(spot) and who.held() == "", "with what the hands held when they were asked: a block, drawn after it was put away")
+	_check(net.security_log.is_empty(), "a short wait is nothing to write down")
+	# As many as the rate lets through, with no time for any of them.
+	net._count_work(peer, 5.0)
+	for i in Server.WAITING_NOTED:
+		ask.call(300 + i, t + most + 0.1)
+	_check(net.security_log.size() == 1 and net.security_log[0].what == "load" and peer.close_code == 0, "many waiting are noted for the host")
+	var small := PackedByteArray([1])
+	var many := Server.Peer.new()
+	for i in Server.WAITING_MOST:
+		net._keep_waiting(many, small)
+	_check(many.close_code == 0 and many.waiting.size() == Server.WAITING_MOST, "WAITING_MOST may wait")
+	for i in 2:
+		net._keep_waiting(many, small)
+	_check(many.close_code == Server.CLOSE_FLOOD and many.waiting.is_empty(), "one more is a flood: put out, and nothing more is kept")
+	# A few big ones are as much.
+	var fat := Server.Peer.new()
+	var piece := PackedByteArray()
+	piece.resize(Server.INBOUND)
+	for i in Server.WAITING_BYTES / Server.INBOUND + 1:
+		net._keep_waiting(fat, piece)
+	_check(fat.close_code == Server.CLOSE_FLOOD, "so are their bytes")
+	# An INPUT too big to be one is a message like any other: reading it is counted.
+	_check(not Protocol.is_input(Protocol.encode(Protocol.event(Protocol.INPUT, ["x".repeat(Protocol.INPUT_BYTES)])))
+		and Protocol.is_input(Protocol.encode(Protocol.event(Protocol.INPUT,
+			_input(at, who.feet_cell, ["x".repeat(ServerPlayer.ID_MOST), "y".repeat(ServerPlayer.ID_MOST)]))) + Seal.random(Seal.TAG)),
+		"an INPUT is no longer than one can be, its tag with it")
 
 
 ## Who may give which command (Server.COMMANDS).
@@ -1500,19 +1892,163 @@ func _test_commands() -> void:
 	cfg.playtest = false
 	cfg.take_args(PackedStringArray(["--playtest", "--minutes", "-5", "--bots", "-2"]))
 	_check(cfg.playtest and cfg.minutes == 0 and cfg.bots == 0, "a playtest server's numbers from the command line are never below 0")
-	net.access.hosts[Server.kept("k")] = "Аня"
-	net.access.owners[Server.kept("o")] = "Боря"
+	net.access.hosts["k"] = "Аня"
+	net.access.owners["o"] = "Боря"
 	_check(net.role_of("k") == Server.ROLE_HOST and net.role_of("o") == Server.ROLE_OWNER and net.role_of("x") == Server.ROLE_PLAYER,
 		"the roles come from the server's lists")
-	net.access.hosts.erase(Server.kept("k"))
+	net.access.hosts.erase("k")
 	_check(net.role_of("k") == Server.ROLE_PLAYER, "and a role taken away is gone at once")
 	var old := {"owners": {"o2": "Боря"}, "hosts": {"k2": "Аня"}, "banned_keys": {"b2": "Злой"},
 		"listed_keys": {"аня": "k2"}, "listed": ["аня"]}
-	_check(net.take_access(old) and net.role_of("o2") == Server.ROLE_OWNER and net.role_of("k2") == Server.ROLE_HOST
+	_check(net.take_access(old) and net.role_of(Server.kept("o2")) == Server.ROLE_OWNER and net.role_of(Server.kept("k2")) == Server.ROLE_HOST
 		and not JSON.stringify(net.access).contains("o2") and not JSON.stringify(net.access).contains("\"k2\"")
-		and net.access.listed_keys["аня"] == Server.kept("k2"), "an old save's keys are kept as their hashes, and still work")
-	_check(not net.take_access(net.access.duplicate(true)) and net.role_of("o2") == Server.ROLE_OWNER,
+		and net.access.listed_keys["аня"] == Server.kept("k2"), "an old save's keys are kept as their hashes")
+	_check(not net.take_access(net.access.duplicate(true)) and net.role_of(Server.kept("o2")) == Server.ROLE_OWNER,
 		"a save already hashed is taken as it is")
+
+
+## Who may cheat on a server by its one setting (Config.cheats, the command «cheats», Server.may_cheat):
+## nobody as it comes, its hosts, the players its owner named too, everyone.
+func _test_cheats_setting() -> void:
+	var cfg := Config.new()
+	var net := Server.new(null, cfg, {})
+	net.access.owners["o"] = "Боря"
+	net.access.hosts["h"] = "Аня"
+	# Вася took the number of Гоша for a name: a number is always the player of that number.
+	for one: Array in [["g", 7, "8"], ["v", 8, "Гоша"]]:
+		var a := Server.Account.new()
+		a.key = one[0]
+		a.id = one[1]
+		a.name = one[2]
+		net.accounts[a.key] = a
+	var may := func() -> Array: return ["o", "h", "g", "v", "x"].filter(func(k: String) -> bool: return net.may_cheat(k))
+	_check(cfg.cheats == "off" and may.call() == [], "as a server comes nobody may cheat, its owner and hosts either")
+	_check(net.command("cheats all", Server.ROLE_HOST).contains("owner") and net.command("cheats add 8", Server.ROLE_HOST).contains("owner")
+		and cfg.cheats == "off" and net.access.cheaters.is_empty(), "a host by «op» neither changes it nor names players")
+	var kept: Array = []
+	net.keep_setting = func(key: String) -> bool:
+		kept.append([key, cfg.get(key)])
+		return true
+	net.command("cheats host", Server.ROLE_OWNER)
+	_check(may.call() == ["o", "h"] and kept == [["cheats", "host"]], "«host»: its owner and hosts; the settings file keeps it: %s" % [kept])
+	net.command("cheats listed")
+	_check(may.call() == ["o", "h"], "«listed» with nobody named: they alone")
+	net.command("cheats add 8")
+	_check(may.call() == ["o", "h", "v"] and net.access.cheaters == {"v": "Гоша"} and kept.size() == 2,
+		"and the player named, by their number, not one who took it for a name: %s" % [net.access.cheaters])
+	_check(net.command("cheats add Никто").contains("no such player") and net.access.cheaters.size() == 1, "nobody of no name is named")
+	net.command("cheats host")
+	_check(may.call() == ["o", "h"], "the named ones may not while the setting is another")
+	net.command("cheats listed")
+	net.accounts.erase("v")
+	_check(may.call() == ["o", "h", "v"] and net.command("cheats").contains("listed; chosen players: Гоша"),
+		"they are remembered, away too, and the command alone tells it")
+	_check(net.command("cheats remove Вася").begins_with("not among") and net.command("cheats remove гоша").begins_with("cheats: listed")
+		and may.call() == ["o", "h"], "one away is taken off by their name")
+	net.command("cheats all")
+	_check(may.call() == ["o", "h", "g", "v", "x"], "«all»: everyone")
+	_check(net.command("cheats everyone").begins_with("cheats off|") and cfg.cheats == "all", "a word that is no setting changes nothing")
+	cfg.cheats = "everyone"
+	_check(cfg.cheats == "off" and may.call() == [], "and from a file it is «off»")
+	_check(net.take_access({"cheaters": {"k9": "Вася"}}) and net.access.cheaters == {Server.kept("k9"): "Вася"},
+		"the old keys of a save's list are kept by their hashes, as the others")
+
+
+## A player is told whether they may cheat as it changes (Server._tell_cheats, Protocol.CHEATS_MAY). Taken
+## away, it puts their own switches back; the world's stay for the others who may, until nobody may.
+func _test_cheats_told() -> void:
+	var p := _socket_player()
+	var s: Session = p[0]
+	var link = p[1].link
+	var who = p[2]
+	var cfg := Config.new()
+	cfg.rules = {"tool_wear": false}
+	s.rules.tool_wear = false
+	var net := Server.new(s, cfg, {})
+	var a := Server.Account.new()
+	a.id = 1
+	a.key = "g"
+	a.name = "Вася"
+	a.link = link
+	net.accounts["g"] = a
+	var told := func() -> Array:
+		link.outbox.clear()
+		net._tell_cheats()
+		var out: Array = []
+		for bytes: PackedByteArray in link.outbox:
+			var msg := Protocol.decode(bytes)
+			out.append([msg[0], msg[1][2] if msg[0] == Protocol.HEARD else msg[1]])
+		return out
+	var day := cfg.day_speed()
+	s.clock.time_speed = day
+	_check(told.call() == [[Protocol.CHEATS_MAY, [false, "off", day]]] and told.call() == [],
+		"one who comes in is told once that they may not, with no line in the chat")
+	net.command("cheats all")
+	_check(told.call() == [[Protocol.CHEATS_MAY, [true, "all", day]], [Protocol.HEARD, "[you_may_cheat_here]"]],
+		"permitted, they are told in the chat too")
+	var req: Requests = link.requests
+	req.may_cheat = net.may_cheat("g")
+	req.day_speed = day
+	req.own_rules = cfg.rules
+	var switches := {"speed": 4.0, "noclip": true, "hunger": false, "skill": 10.0, "free_build": true, "tool_wear": true,
+		"boost": 10.0, "moon": 0.5, "air_temp": 30.0, "wind": 2.0, "wind_dir": 1.0, "weather": 4, "decay_days": 1.0}
+	req.handle(["cheats", 1, [switches]])
+	_check(who.haste == 4.0 and who.body.noclip and not who.vitals.hunger and s.rules.free_build and s.rules.tool_wear
+		and is_equal_approx(s.clock.time_speed, day * 10.0), "their switches are taken")
+	net.command("cheats host")
+	_check(told.call() == [[Protocol.CHEATS_MAY, [false, "host", day]], [Protocol.HEARD, "[you_may_no_longer_cheat]"]],
+		"taken away, they are told")
+	_check(who.haste == 1.0 and who.body.speed_scale == 1.0 and not who.body.noclip and who.vitals.hunger and who.skills.rate == 1.0,
+		"and their own switches are as the game comes")
+	_check(s.rules.free_build and is_equal_approx(s.clock.time_speed, day * 10.0), "the world's stay while its hosts may")
+	net.command("cheats off")
+	told.call()
+	var c: Clock = s.clock
+	_check(not s.rules.free_build and not s.rules.tool_wear and is_equal_approx(c.time_speed, day) and c.moon_pin == -1.0
+		and c.air_pin == Clock.FREE_AIR and c.wind_pin == -1.0 and c.wind_dir_pin == Clock.FREE_WIND_DIR and c.weather_auto
+		and is_equal_approx(s.rules.building_decay_days, Rules.of(cfg.rules).building_decay_days),
+		"once nobody may, the world's are as the server has them, its own rules too")
+	# «По умолчанию» on a server: the same by one who may.
+	req.handle(["cheats", 2, [switches]])
+	req.handle(["cheats", 3, [{"world_back": "yes"}]])
+	_check(s.rules.free_build and c.moon_pin == 0.5, "«world_back» of another type is nothing")
+	req.handle(["cheats", 4, [{"world_back": true}]])
+	_check(not s.rules.free_build and not s.rules.tool_wear and is_equal_approx(c.time_speed, day) and c.moon_pin == -1.0
+		and who.haste == 4.0, "«world_back» puts the world's back, a player's own left to them")
+
+
+## The setting in the server's file and its arguments: a playtest server is everyone's unless told otherwise;
+## what the command changed is kept (Config.keep) without the arguments of this run.
+func _test_cheats_kept() -> void:
+	var from := func(args: Array) -> String:
+		var c := Config.new()
+		c.take_args(PackedStringArray(args))
+		return c.cheats
+	_check(from.call([]) == "off" and from.call(["--cheats", "listed"]) == "listed" and from.call(["--cheats", "everyone"]) == "off"
+		and from.call(["--cheats"]) == "off", "--cheats takes one of the four, anything else is «off»")
+	_check(from.call(["--playtest"]) == "all" and from.call(["--playtest", "--cheats", "host"]) == "host"
+		and from.call(["--cheats", "host", "--playtest"]) == "host", "a playtest server lets everyone cheat unless told otherwise")
+	var path := "user://test_cheats_server.cfg"
+	var f := ConfigFile.new()
+	f.set_value("server", "title", "Дача")
+	f.set_value("server", "port", 8001)
+	f.set_value("rules", "tool_wear", false)
+	f.save(path)
+	var cfg := Config.new()
+	cfg.take_args(PackedStringArray(["--config", path, "--port", "9000"]))
+	cfg.cheats = "listed"
+	_check(cfg.port == 9000 and cfg.keep("cheats"), "the setting is kept")
+	var again := Config.new()
+	again.take_args(PackedStringArray(["--config", path]))
+	_check(again.cheats == "listed" and again.port == 8001 and again.title == "Дача" and again.rules.get("tool_wear") == false,
+		"in the file the server read, the rest of it as it stood: %s %d" % [again.cheats, again.port])
+	f = ConfigFile.new()
+	f.set_value("server", "cheats", 5)
+	f.save(path)
+	again = Config.new()
+	again.take_args(PackedStringArray(["--config", path]))
+	_check(again.cheats == "off", "a number there is «off»")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
 ## The playtest page's switches go by one table (Settings.CHEAT_SWITCHES), in one's own
@@ -1591,8 +2127,8 @@ func _test_kit_and_land() -> void:
 	_check(logged.has(["cheats", "kit"]) and logged.has(["cheats", "clear_land"]), "and a host's go to the server's log: %s" % [logged])
 
 
-## The playtest page's switches (Protocol.CHEATS) are taken on a playtest server only,
-## each checked and clamped.
+## The playtest page's switches (Protocol.CHEATS) are taken only from one who may cheat
+## (Requests.may_cheat), each checked and clamped.
 func _test_cheats() -> void:
 	var p := _socket_player()
 	var s: Session = p[0]
@@ -1602,7 +2138,7 @@ func _test_cheats() -> void:
 	_check(req.handle(["cheats", 1, [{"speed": 8.0, "hunger": false, "free_items": true, "slow_death": true,
 		"wildfire": true}]]) == [1, false]
 		and a.haste == 1.0 and a.vitals.hunger and not s.rules.free_items and a.vitals.health > 1.0 and a.vitals.satiety > 0.0
-		and s.wildfire.spent == 0.0, "a server that is not a playtest one takes none (no gentle death nor fire either)")
+		and s.wildfire.spent == 0.0, "from one who may not cheat none is taken (no gentle death nor fire either)")
 	req.may_cheat = true
 	req.log_cheats = true
 	var logged: Array = []
@@ -1610,11 +2146,11 @@ func _test_cheats() -> void:
 	req.handle(["cheats", 2, [{"speed": 1000.0, "air": true, "skill": -5, "hunger": false, "free_items": true,
 		"boost": "many", "season": 9, "weather": -7, "moon": 0.5, "hour": NAN, "nothing": 1}]])
 	_check(a.haste == 8.0 and a.body.speed_scale == 8.0 and a.cheat_air and a.skills.rate == 0.0,
-		"on a playtest one the player's own switches are taken, clamped: %s %s" % [a.haste, a.skills.rate])
+		"from one who may the player's own switches are taken, clamped: %s %s" % [a.haste, a.skills.rate])
 	_check(not a.vitals.hunger and s.rules.free_items and s.clock.season == 3 and s.clock.weather_auto
 		and s.clock.moon_pin == 0.5 and s.clock.time_speed == 1.0, "and the world's, a value of a wrong type left")
 	_check(logged.size() == 1 and logged[0][0] == "cheats" and logged[0][1].contains("free_items"),
-		"a host's switches off a playtest server go to the server's log, named: %s" % [logged])
+		"the switches taken off a playtest server go to its log, named: %s" % [logged])
 	req.log_cheats = false
 	req.day_speed = 0.1
 	req.handle(["cheats", 3, [{"boost": 10.0}]])
@@ -1764,21 +2300,21 @@ func _test_mod_put() -> void:
 		and "pace" in logged, "another mod at once is refused (MOD_PUT_EVERY)")
 	# The server: the owner's and the authors' only, an own mod's only.
 	var net := Server.new(null, Config.new(), {"mods": []})
-	net.access.hosts[Server.kept("host")] = "Host"
+	net.access.hosts["host"] = "Host"
 	_check(net.put_mod("mine", piece, "someone").error == "[editor_server_authors_only]"
 		and net.put_mod("mine", piece, "host").error == "[editor_server_authors_only]" and not net.may_author("host"),
 		"the server takes no mod from a player, nor from a host who is no author")
-	net.access.owners[Server.kept("owner")] = "Owner"
+	net.access.owners["owner"] = "Owner"
 	_check(net.may_author("owner"), "the owner may put mods")
 	_check(net.command("author someone", Server.ROLE_HOST).contains("owner") and net.command("unauthor x", Server.ROLE_HOST).contains("owner")
 		and net.command("authors", Server.ROLE_HOST).begins_with("authors"), "a host may not name authors, only see them")
-	net.access.authors[Server.kept("author")] = "Author"
+	net.access.authors["author"] = "Author"
 	_check(net.may_author("author") and net.command("unauthor author", Server.ROLE_OWNER).begins_with("no longer")
 		and not net.may_author("author"), "an author named may, and unauthor takes it back")
-	net.access.authors[Server.kept("author")] = "Author"
+	net.access.authors["author"] = "Author"
 	_check(net.put_mod("core", piece, "author").error == "[editor_server_not_own]", "nor over one of the game's mods, from an author either")
 	_check(net.put_mod("../x", piece, "author").error == "[editor_server_not_own]", "nor of a name that is no mod's id")
-	_check(net.take_access({"authors": {"k": "Kept"}}) and net.may_author("k"), "the authors are kept in the world's save, keys hashed")
+	_check(net.take_access({"authors": {"k": "Kept"}}) and net.may_author(Server.kept("k")), "the authors are kept in the world's save, old keys hashed")
 	# A zip of another mod, or of one not own, is not unpacked over the mod.
 	var into := "user://test_mod_put"
 	ModZip.erase(into)
@@ -2199,6 +2735,107 @@ func _test_every_request_junk() -> void:
 	s.tick(0.1)
 	_check(r.handle([Protocol.EAT, seq + 1, ["x"]]) is Array, "the session goes on after it")
 	host.stop()
+
+
+## The face of a block a dig or a block set tells is a step along one axis, or none: any other had fewer than two
+## ways across it and stopped the rule with a runtime error (Tools.area_cells; request_fuzz_test, 2026-12-22).
+func _test_faces() -> void:
+	var p := _socket_player()
+	var a = p[2]
+	var req = p[1].link.requests
+	req.paced = false
+	a.teleport(Vector3(8.5, 2.0, 8.5) * WorldData.CELL)
+	a.inventory.add("materials:planks", 9)
+	var seq := 500
+	for face: Vector3i in [Vector3i(1, 1, 0), Vector3i(0, 2, 0), Vector3i(20, 3, 12), Vector3i(-1, 0, 1), Vector3i(1 << 30, -(1 << 30), 5)]:
+		seq += 2
+		_check(req.handle(Protocol.request(Protocol.DIG, seq, [Vector3i(9, 1, 8), face]))[1] == null
+			and req.handle(Protocol.request(Protocol.PLACE, seq + 1, [Vector3i(9, 2, 8), face, 7]))[1] == null,
+			"a face that is none is refused: %s" % face)
+	for face: Vector3i in [Vector3i.UP, Vector3i.LEFT, Vector3i.BACK, Vector3i.ZERO]:
+		seq += 2
+		_check(req.handle(Protocol.request(Protocol.DIG, seq, [Vector3i(9, 1, 8), face]))[1] is Dictionary
+			and req.handle(Protocol.request(Protocol.PLACE, seq + 1, [Vector3i(9, 2, 8), face, 7]))[1] is Dictionary, "a face of a block is not: %s" % face)
+
+
+## A player over the socket (_socket_player) at (13, 2, 16) by the land of another, who holds the cells with x and z
+## of 16 and more: [the session, the requests, the player, the owner's number].
+func _by_a_border() -> Array:
+	var p := _socket_player()
+	var s: Session = p[0]
+	p[1].link.requests.paced = false
+	s.placed.read_footprints()
+	var owner: int = p[2].id + 7
+	var id := s.territory.add_claim(owner, {"cell": Vector3i(16, 2, 16)}, "Аня")
+	var all := []
+	for z in range(8, 16):
+		for x in range(8, 16):
+			all.append(Vector2i(x, z))
+	s.territory._assign(all, id)
+	p[2].teleport(Vector3(14.5, 2.0, 18.5) * WorldData.CELL)
+	return [s, p[1].link.requests, p[2], owner]
+
+
+## The land is asked where a thing stands (Placed.lets), not at its north-west corner: a door, a window or a canvas
+## in the wall on the west or the north border of a claim has that corner outside it, and a stranger opened it and
+## took it away (request_fuzz_test, 2026-12-22).
+func _test_land_where_things_stand() -> void:
+	var p := _by_a_border()
+	var s: Session = p[0]
+	var req = p[1]
+	var seq := 600
+	for on: Array in [["tools:door_2x2", 1, Vector3i(15, 2, 20)], ["tools:gate", 1, Vector3i(15, 2, 24)],
+			["tools:window_2x2", 1, Vector3i(15, 2, 28)], ["tools:canvas_wide", 1, Vector3i(13, 2, 16)],
+			["tools:wide_bookcase", 1, Vector3i(15, 2, 22)], ["tools:door_2x3", 2, Vector3i(17, 2, 15)],
+			["tools:canvas_small", 2, Vector3i(19, 2, 15)], ["tools:wooden_bench", 2, Vector3i(21, 2, 15)]]:
+		var e: Dictionary = s.placed.put(on[0], on[2], {"turn": on[1], "by": p[3]})
+		var cells: Array[Vector3i] = s.placed.cells_of(e)
+		_check(not cells.is_empty() and s.territory.claim_at(e.cell).is_empty()
+			and cells.all(func(c: Vector3i) -> bool: return s.territory.claim_at(c).get("by", 0) == p[3]),
+			"%s stands inside the border, its corner outside" % on[0])
+		seq += 10
+		if Placed.is_door(e):
+			_check(req.handle(Protocol.request(Protocol.PROP_OPEN, seq, [e.cell]))[1] == false and not e.open,
+				"a stranger does not open %s" % on[0])
+		if Placed.is_canvas(e):
+			_check(req.handle(Protocol.request(Protocol.PAINT, seq + 1, [e.cell, "0" + "1".repeat(64)]))[1] == false, "nor paint %s" % on[0])
+		_check(req.handle(Protocol.request(Protocol.PROP_MOVE, seq + 2, [e.cell, Vector3i(10, 2, 20), 0]))[1] == false
+			and req.handle(Protocol.request(Protocol.PROP_TAKE, seq + 3, [e.cell]))[1] == false
+			and req.handle(Protocol.request(Protocol.PROP_DESTROY, seq + 4, [e.cell]))[1] == false
+			and is_same(s.placed.at(e.cell), e) and p[2].inventory.count(on[0]) == 0,
+			"a stranger neither moves nor takes %s" % on[0])
+		s.territory.claims[s.territory.claims.keys()[0]].by = p[2].id
+		_check(req.handle(Protocol.request(Protocol.PROP_TAKE, seq + 5, [e.cell]))[1] == true and s.placed.at(e.cell).is_empty(),
+			"the land's own player takes %s" % on[0])
+		s.territory.claims[s.territory.claims.keys()[0]].by = p[3]
+
+
+## And of a thing new or moved every cell it will fill is asked: with its corner on free land it was set down across
+## the border, the ground there levelled and a bush pulled out (request_fuzz_test, 2026-12-22).
+func _test_land_of_new_things() -> void:
+	var p := _by_a_border()
+	var s: Session = p[0]
+	var req = p[1]
+	var inv = p[2].inventory
+	var bush := Vector3i(16, 2, 20)
+	s.world.add_bush(bush, 0)
+	inv.add("tools:workbench", 1)
+	inv.add("tools:gate", 1)
+	inv.add("tools:fence", 2)
+	_check(req.handle(Protocol.request(Protocol.PROP_PUT_AT, 700, ["tools:workbench", Vector3i(15, 2, 18), 0, true]))[1] == false
+		and s.placed.things.is_empty() and inv.count("tools:workbench") == 1, "a workbench is not set down across the border")
+	_check(req.handle(Protocol.request(Protocol.PROP_PUT_AT, 701, ["tools:workbench", Vector3i(12, 2, 20), 0, true]))[1] == true,
+		"on free land it is")
+	var bench: Dictionary = s.placed.things[0]
+	_check(req.handle(Protocol.request(Protocol.PROP_MOVE, 702, [bench.cell, Vector3i(15, 2, 20), 0]))[1] == false
+		and is_same(s.placed.things[0], bench) and s.world.bushes.has(bush),
+		"nor moved across it, and the bush stands")
+	_check(req.handle(Protocol.request(Protocol.PROP_MOVE, 703, [bench.cell, Vector3i(14, 2, 20), 0]))[1] == true, "up to it, it is moved")
+	# A gate takes the place of fences, but only where it may stand.
+	var fence: Dictionary = s.placed.put("tools:fence", Vector3i(15, 2, 24), {"by": p[2].id})
+	_check(req.handle(Protocol.request(Protocol.PROP_PUT_AT, 704, ["tools:gate", Vector3i(15, 2, 24), 0, true]))[1] == false
+		and is_same(s.placed.at(fence.cell), fence) and inv.count("tools:gate") == 1 and inv.count("tools:fence") == 2,
+		"a gate across the border is not set in, and the fence in its place stays")
 
 
 ## A bottle is opened only from the bag's own slots: no slot out of the bag, no slot that

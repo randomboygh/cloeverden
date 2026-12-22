@@ -120,6 +120,13 @@ func fire_at(col: Vector2i, fire: Array) -> void:
 	_fire_wait = 0.0
 
 
+## The client let go of chunk `key` (Protocol.FORGET): what burns there is told again when the chunk comes back.
+func forget_fire(key: Vector2i) -> void:
+	for col: Vector2i in wildfire.keys():
+		if WorldData.chunk_key(col.x, col.y) == key:
+			fire_at(col, [])
+
+
 ## The feet of the flames over the crown of the tree in column `col` standing on level `y`:
 ## TREE_FLAMES cells of its leaves open to the air on a side or on top, spread as far apart
 ## as they go from the highest (each the one farthest from those chosen), on the top of
