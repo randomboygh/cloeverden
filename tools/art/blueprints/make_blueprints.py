@@ -23,6 +23,11 @@ class BP:
                     elif inside: s.set(x, y, z, inside)
     def thing(s, item, x, y, z, turn=0, extra=False):
         (s.extras if extra else s.things).append([item, x, y, z, turn])
+    def move(s, item, at, to):
+        """Moves thing `item` from cell `at` to `to`, both off the lowest corner (as the yaml names them)."""
+        low = [min([k[i] for k in s.c] + [t[1+i] for t in s.things + s.extras]) for i in (0, 1, 2)]
+        [t] = [t for t in s.things + s.extras if t[0] == item and all(t[1+i] - low[i] == at[i] for i in (0, 1, 2))]
+        for i in (0, 1, 2): t[1+i] = to[i] + low[i]
     def light(s, item, x, y, z, hang=0):
         """A light built with it: standing (0), hung on its wall north 1, east 2, south 3, west 4, from the ceiling 5."""
         s.things.append([item, x, y, z, 0, hang])
@@ -235,14 +240,13 @@ for z in range(0, 4):
     b.set(1,2,z,'wall ramp e'); b.set(3,2,z,'wall ramp w'); b.set(2,3,z,'wall')
     b.set(2,1,z,'.'); b.set(2,2,z,'.')
 b.set(2,1,0,'wall'); b.set(2,2,0,'wall')
-b.thing('tools:grass_mat', 2, 1, 1, 1, True)
 
 b = BP('cabin', 'home', 2, {'wall': 'materials:log_wall', 'floor': 'materials:planks', 'roof': 'materials:roof_slate'}); B.append(b)
 b.box(0,4,0,0,0,4,'floor down'); b.ring(0,4,1,3,0,4,'wall','.')
 b.set(2,1,4,'.'); b.set(2,2,4,'.')
 b.roof(-1,5,-1,5,4,'gable',0,'roof','wall',ring=(0,4,0,4))
 b.thing('tools:door',2,1,4,0)
-b.thing('tools:wooden_bed',1,1,1,0,True); b.thing('tools:chest',3,1,1,0,True)
+b.thing('tools:wooden_bed',1,1,1,0,True); b.thing('tools:cupboard',3,1,1,0,True)
 b.light('tools:oil_lamp',1,2,2,4)
 
 b = BP('house', 'home', 5, {'wall': 'materials:planks', 'base': 'materials:cut_stone', 'floor': 'materials:planks', 'roof': 'materials:roof_tiles', 'chimney': 'materials:brick'}); B.append(b)
@@ -257,7 +261,7 @@ b.roof(-1,7,-1,5,5,'gable',0,'roof','wall',ring=(0,6,0,4))
 for y in range(1,10):
     if (5,y,0) in b.c and b.c[(5,y,0)].startswith('roof') and y>=7: pass
 for y in range(5,10): b.set(5,y,0,'chimney')
-b.thing('tools:fireplace',5,1,1,2)
+b.thing('tools:fireplace',4,1,1,0)
 b.thing('tools:wooden_bed',1,1,1,0,True); b.thing('tools:table',3,1,2,0,True)
 b.light('tools:oil_lamp',1,3,2,4)
 
@@ -270,7 +274,7 @@ for z in (2,3):
 for x in (1,2,4,5):
     for y in (5,6): b.set(x,y,6,'.')
 b.set(1,4,1,'.')
-b.thing('tools:door',3,1,6,0); b.thing('tools:window_2x2',0,2,2,1); b.thing('tools:window_2x2',6,2,2,1)
+b.thing('tools:door',3,1,6,0); b.thing('tools:window_2x2',-1,2,2,1); b.thing('tools:window_2x2',6,2,2,3)
 b.thing('tools:window_2x2',1,5,6,0); b.thing('tools:window_2x2',4,5,6,0); b.thing('tools:hatch',1,4,1,0)
 for y in (1,2,3): b.thing('tools:ladder',1,y,1,0)
 b.roof(-1,7,-1,7,8,'hip',0,'roof','wall_up',ring=(0,6,0,6))
@@ -287,15 +291,15 @@ b.thing('tools:workbench',1,1,1,0,True)
 
 b = BP('cellar', 'work', 3, {'wall': 'materials:cut_stone', 'earth': 'resources:dirt'}, ground=3); B.append(b)
 b.box(0,4,0,0,0,4,'wall'); b.ring(0,4,1,3,0,4,'wall','.'); b.box(0,4,4,4,0,4,'wall')
-b.set(2,4,4,'.')
+for y in (1,2,3,4): b.set(2,y,4,'.')
 b.box(0,4,5,5,0,4,'earth')
 for x in range(0,5): b.set(x,5,0,'earth ramp s'); b.set(x,5,4,'earth ramp n')
 for z in range(1,4): b.set(0,5,z,'earth ramp e'); b.set(4,5,z,'earth ramp w')
 b.set(0,5,0,'earth hip e'); b.set(4,5,0,'earth hip s'); b.set(4,5,4,'earth hip w'); b.set(0,5,4,'earth hip n')
 b.set(2,5,4,'.'); b.set(2,5,3,'earth ramp n')
 b.thing('tools:hatch',2,4,4,0)
-for y in (1,2,3): b.thing('tools:ladder',2,y,3,0)
-b.thing('tools:cellar_bin',1,1,1,0,True); b.thing('tools:cellar_bin',3,1,1,0,True)
+for y in (1,2,3): b.thing('tools:ladder',2,y,4,0)
+b.thing('tools:cellar_bin',1,1,1,0,True); b.thing('tools:barrel',3,1,1,0,True)
 b.light('tools:oil_lamp',2,3,1,1)
 
 b = BP('smithy', 'work', 4, {'wall': 'materials:cut_stone', 'post': 'resources:log', 'floor': 'materials:cut_stone', 'roof': 'materials:roof_slate', 'chimney': 'materials:brick'}); B.append(b)
@@ -308,7 +312,7 @@ for y in range(1,4):
 b.set(4,1,3,'post'); b.set(4,2,3,'post'); b.set(4,3,3,'post'); b.set(0,3,3,'post'); b.set(0,1,3,'post'); b.set(0,2,3,'post')
 b.roof(-1,5,-1,4,4,'gable',0,'roof','wall',ring=(0,4,0,3))
 for y in range(4,9): b.set(3,y,0,'chimney')
-b.thing('tools:forge',2,1,1,0); b.thing('tools:anvil',1,1,2,0)
+b.thing('tools:forge',2,1,1,0); b.thing('tools:anvil',1,1,3,0)
 b.light('tools:oil_lamp',1,3,1,1)
 
 b = BP('glasshouse', 'work', 6, {'path': 'materials:boardwalk'}); B.append(b)
@@ -471,7 +475,8 @@ b.thing('tools:wooden_bench',1,1,0,0,True); b.thing('tools:table',1,1,2,0,True)
 b = BP('square', 'yard', 10, {'paving': 'materials:paving', 'stone': 'materials:cut_stone', 'post': 'resources:log', 'roof': 'materials:planks'}); B.append(b)
 b.box(0,6,0,0,0,6,'paving')
 b.ring(2,4,1,1,2,4,'stone')
-for y in (-2,-1,0): b.set(3,y,3,'.')
+b.set(3,-2,3,'stone')
+for y in (-1,0): b.set(3,y,3,'.')
 for y in (2,3): b.set(2,y,3,'post'); b.set(4,y,3,'post')
 b.roof(1,5,2,4,4,'gable',0,'roof','roof',open_ends=True)
 for x in range(1,6): b.set(x,4,3,'roof')
@@ -488,8 +493,8 @@ SIZES = {'tools:table': 2, 'tools:wooden_bed': 2, 'tools:wide_cupboard': 2, 'too
          'tools:gate': 2, 'tools:door_2x3': 2, 'tools:door_3x3': 3, 'tools:window_2x2': 2, 'tools:window_2x1': 2,
          'tools:window_3x2': 3, 'tools:canvas_small': 2, 'tools:canvas_tall': 2, 'tools:canvas_wide': 4,
          'tools:canvas_large': 4, 'tools:mirror_bronze': 2, 'tools:mirror_silver': 2, 'tools:rug_large_hung': 4,
-         'tools:rug_wide_hung': 3, 'tools:drum': 2, 'tools:gusli': 2, 'tools:bell': 2, 'tools:kiln': 2,
-         'tools:potters_wheel': 2, 'tools:greenhouse': 4, 'tools:brick_stove': 2, 'tools:door': 1, 'tools:wicket': 1}
+         'tools:rug_wide_hung': 3, 'tools:bell': 2, 'tools:kiln': 2,
+         'tools:potters_wheel': 2, 'tools:greenhouse': 4}
 PART_OF = {'materials:cut_stone': 'stone', 'materials:wattle': 'wattle', 'materials:log_wall': 'frame',
            'materials:roof_tiles': 'roof', 'materials:roof_slate': 'roof', 'materials:roof_green': 'roof',
            'materials:planks': 'floor', 'materials:brick': 'brick', 'materials:whitewash': 'wall'}
@@ -499,12 +504,30 @@ LIGHTS = ('tools:lantern', 'tools:oil_lamp', 'tools:tallow_candle', 'tools:torch
 # What a blueprint builds with its walls (doors, windows, stairs, the hearth); the rest is furniture (extras).
 BUILT_IN = ('tools:door', 'tools:window', 'tools:stairs', 'tools:fireplace', 'tools:brick_stove', 'tools:forge',
             'tools:hatch', 'tools:ladder', 'tools:bell', 'tools:gate')
+# What only lies about in the demo world: no one can set it down (an item with no `prop`), so no blueprint has it.
+LOOSE = ('tools:drum', 'tools:gusli')
+def joined(cells):
+    """Those of `cells` that hold together, touching by a face, an edge or a corner: the most of them. A piece of a
+    neighbour's eaves reaching into the building's box hangs alone and is left out."""
+    left = {tuple(c[:3]): c for c in cells}
+    best = []
+    while left:
+        at, c = left.popitem()
+        part, todo = [c], [at]
+        while todo:
+            x, y, z = todo.pop()
+            for n in [(x+i, y+j, z+k) for i in (-1,0,1) for j in (-1,0,1) for k in (-1,0,1)]:
+                if n in left: part.append(left.pop(n)); todo.append(n)
+        if len(part) > len(best): best = part
+    keep = {tuple(c[:3]) for c in best}
+    return [c for c in cells if tuple(c[:3]) in keep]
 def from_demo(id, kind, level, name, turns, keep=None, things_keep=None, z_from=None, drop=None):
-    """Blueprint `id` from demo building `name`: its blocks with their forms (a part per material), the cells inside
+    """Blueprint `id` from demo building `name`: its blocks (joined, but those `drop`(x, y, z, block) names) with their
+    forms (a part per material), the cells inside
     it under its top marked empty, its doors and windows, its furniture; turned `turns` quarters so its door faces south."""
     d = DEMO[name]
-    cells = [c for c in d['cells'] if (keep is None or c[3] in keep) and (z_from is None or c[2] >= z_from)
-             and (drop is None or not drop(c[0], c[2]))]
+    cells = joined([c for c in d['cells'] if (keep is None or c[3] in keep) and (z_from is None or c[2] >= z_from)
+                    and (drop is None or not drop(*c[:4]))])
     parts = {}
     for c in cells:
         parts.setdefault(PART_OF[c[3]], c[3])
@@ -530,7 +553,7 @@ def from_demo(id, kind, level, name, turns, keep=None, things_keep=None, z_from=
             if (x, y, z) not in b.c: b.set(x, y, z, '.')
     for t in d['things']:
         item = t[0]
-        if things_keep is not None and item not in things_keep: continue
+        if item in LOOSE or things_keep is not None and item not in things_keep: continue
         if z_from is not None and t[3] < z_from: continue
         more = t[5] if len(t) > 5 and isinstance(t[5], dict) else {}
         if item in LIGHTS:
@@ -551,12 +574,16 @@ b.roof(-1,5,-1,6,5,'hip',0,'earth')
 for y in (1,2): b.set(2,y,5,'.')
 b.set(2,1,6,'wall stairs s'); b.set(2,2,6,'.'); b.set(2,2,7,'wall stairs s'); b.set(2,3,7,'.')
 b.thing('tools:door',2,1,5,0)
-b.thing('tools:wooden_bed',1,1,1,0,True); b.thing('tools:chest',3,1,2,1,True)
+b.thing('tools:wooden_bed',1,1,1,0,True); b.thing('tools:cupboard',3,1,1,0,True)
 B.append(from_demo('mud_hut', 'home', 3, 'white', 2)); B[-1].title = 'Мазанка'
+# (the demo world hangs a painting where the lamp is, and a mirror where the keep's stairs go up)
 B.append(from_demo('timber_house', 'home', 4, 'timber', 2)); B[-1].title = 'Фахверковый дом'
+B[-1].move('tools:oil_lamp', (2, 6, 4), (2, 6, 6))
 B.append(from_demo('brick_house', 'home', 6, 'brick_hip', 2)); B[-1].title = 'Кирпичный дом'
+B[-1].move('tools:oil_lamp', (2, 6, 4), (2, 6, 6))
 B.append(from_demo('inn', 'home', 7, 'inn', 1, things_keep=None)); B[-1].title = 'Трактир'
 B.append(from_demo('keep', 'home', 10, 'keep', 3)); B[-1].title = 'Донжон'
+B[-1].move('tools:mirror_silver', (1, 11, 7), (1, 11, 2))
 
 # Work
 b = BP('woodshed', 'work', 0, {'post': 'resources:log', 'wall': 'materials:wattle'}); B.append(b)
@@ -588,9 +615,11 @@ for y in range(1,4):
 for y in (2,3): b.set(0,y,2,'.')
 b.roof(-1,7,-1,5,4,'gable',0,'roof','wall',ring=(0,6,0,4))
 b.thing('tools:window_1x2',0,2,2,1)
-b.thing('tools:kiln',1,1,2,0); b.thing('tools:potters_wheel',4,1,2,0,True); b.thing('tools:drying_rack',4,1,1,0,True)
-# the town gate's west tower reaches into the shop's box
-B.append(from_demo('shop', 'work', 9, 'shop', 2, drop=lambda x, z: math.hypot(x - 13, z - 9) <= 5.5)); B[-1].title = 'Лавка'
+b.thing('tools:kiln',1,1,2,0); b.thing('tools:potters_wheel',4,1,2,0,True)
+# the town gate's west tower reaches into the shop's box, up to the shop's corner: its stone and its slate are left out
+def gate_tower(x, y, z, block):
+    return block == 'materials:roof_slate' or block == 'materials:cut_stone' and (z == 7 or x == 14 or z == 6 and y >= 2)
+B.append(from_demo('shop', 'work', 9, 'shop', 2, drop=gate_tower)); B[-1].title = 'Лавка'
 
 # Water
 b = BP('ford', 'water', 0, {'stone': 'resources:stone'}); B.append(b)
@@ -635,7 +664,7 @@ for y in (2,3): b.set(0,y,2,'.'); b.set(6,y,2,'.')
 b.roof(-1,7,-1,5,5,'gable',0,'roof','wall',ring=(0,6,0,4))
 b.thing('tools:door',3,2,4,0); b.thing('tools:window_1x2',0,2,2,1); b.thing('tools:window_1x2',6,2,2,1)
 for x in (0,6): b.thing('tools:fence',x,2,6,1)
-b.thing('tools:fish_trap',3,2,7,0,True); b.thing('tools:wooden_bed',1,2,1,0,True)
+b.thing('tools:wooden_bed',1,2,1,0,True)
 b.opts = {'water': [-2, 2, 8, 10, 2], 'stand': [3, -3]}
 b = BP('covered_bridge', 'water', 8, {'deck': 'materials:planks', 'pile': 'resources:log', 'wall': 'materials:planks', 'post': 'materials:log_wall', 'roof': 'materials:roof_slate'}); B.append(b)
 b.title = 'Крытый мост'
