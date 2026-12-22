@@ -3902,6 +3902,7 @@
 "[disabled]": "Disabled"
 "[risky_ones_take_two_taps]": "Risky ones take two taps (the first turns red); success lights green"
 "[main_button_on_the_right]": "In a row of buttons the main one stands on the right, the others to its left"
+"[button_leads_on]": "The arrow: another page here; a button that opens a window has none"
 "[delete]": "Delete"
 "[small_buttons_and_icon_buttons]": "Small buttons and icon buttons"
 "[choice]": "Choice"

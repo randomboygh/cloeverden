@@ -16,6 +16,16 @@ on top. The panels' lines too: the bag's wide action button and the craft tab's 
 (`StateButton`) and stand apart from those that do something, on top (the owner's layout of the bag, 2026-12-22). Shown
 in the gallery's «Buttons».
 
+**The arrow** (the owner's pick, 2026-12-22). A button of a menu that leads to another page in the same panel or window
+has an arrow «>» at its right end: `Kit.leads(button)`. In the main menu they are «Single player», «Multiplayer» and «Editors»; in
+the settings the wide buttons that open one of the window's own pages (`SUB_PAGES`: «Keys», «Privacy policy»,
+«Analytics», a row with `"leads": true`) and «What's new» of «Testing». A button that opens a window has none («Settings»,
+«What's new», «New game» of the main menu, every button of the pause, «UI gallery»), nor has one that acts at once
+(«Continue», «Exit») or goes back. The arrow is drawn over the button's face in the colour of its words, paler
+(`LEAD_ALPHA`): the words, centred ones too, keep their place, and a dot keeps its corner. A square button of a row that
+opens a page (`choice_rows.gd`, `open`: the mods of «New game») has the same picture. Mark every new one. Shown in the
+gallery's «Buttons».
+
 **The sun's streak** (the owner's rule, 2026-12-22). The streak of light (`PatchBox`,
 [maps-settings-debug.md](maps-settings-debug.md)) never lies on buttons one after another, across or down. Buttons
 standing close are found by the frame itself; a list whose buttons have words between them (a player's row and their
@@ -90,7 +100,8 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   A window that only hides while another stands over it (the settings under «Витрина интерфейса», the editor under
   the voxel editor) keeps its scroll by itself; a window opened anew starts from its top.
 - `choice_rows.gd` — rows «name ‹ value ›»: values, reading and writing, in a circle or to the edges (`stop`),
-  straight to the edges (`direct`), skipping a value, «none» (`other`), inactive (`works`), an «open» button;
+  straight to the edges (`direct`), skipping a value, «none» (`other`), inactive (`works`), an «open» button
+  (the picture «>» unless given);
   focus by keys: up and down pick a row, left and right turn the values (`way(event)` — which way a key points,
   for a page of its own, `StartPage`). A row whose values are only «off | on»
   (or «hidden | shown», `SWITCHES`) is a switch in place of the arrows and the value (a tap on it or on its name turns it, left turns it off, right
