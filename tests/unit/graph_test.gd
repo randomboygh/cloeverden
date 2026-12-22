@@ -6,7 +6,8 @@ extends "res://tests/unit/test_case.gd"
 ## that needs a tool only it makes, an item nothing gives, a plant whose seeds cannot be had,
 ## an animal whose food never grows; and its warnings: dead ends, stations of one recipe,
 ## twins, a loop of recipes that gives back more than it takes; a station that stands in
-## for another, set down with a tool; what a recipe keeps, its tools and by-products; and the
+## for another, set down with a tool; a station and its recipes opened at skill levels that
+## do not meet; what a recipe keeps, its tools and by-products; and the
 ## eras: derived for each thing, an item written into an era earlier than it can come in, a
 ## chain too long for its era, two eras of one order.
 
@@ -99,6 +100,19 @@ const DEAD := {
 			+ "- {id: peg, title: Колышек, makes: peg, needs: {rod: 1}}\n- {id: rack, title: Решётка, makes: rack, needs: {peg: 2}}\n",
 		"starts": "- {id: core:default, patch: true, bag+: {_dead:rod: 10}}\n",
 	},
+	# A smoking hut a crafter builds and only a cook uses; a plate a smith knows long before the block it is
+	# beaten on; a rack open to whoever builds it, one of its two things later.
+	"levels": {
+		"items": "- {id: rod, title: Rod, weight: 0.5, stack: 20}\n- {id: hut, title: Hut, weight: 5, stack: 1, prop: kiln}\n"
+			+ "- {id: ham, title: Ham, weight: 1, stack: 10, food: 5}\n- {id: block, title: Block, weight: 9, stack: 1, prop: forge}\n"
+			+ "- {id: plate, title: Plate, weight: 1, stack: 5}\n- {id: blade, title: Blade, weight: 1, stack: 5}\n"
+			+ "- {id: rack, title: Rack, weight: 2, stack: 1, prop: rack}\n- {id: mat, title: Mat, weight: 1, stack: 5}\n- {id: jar, title: Jar, weight: 1, stack: 5}\n",
+		"recipes": "- {id: hut, title: Hut, makes: hut, level: 1, needs: {rod: 2}}\n- {id: ham, title: Ham, makes: ham, skill: cook, level: 3, needs: {rod: 1}, at: hut}\n"
+			+ "- {id: block, title: Block, makes: block, skill: smith, level: 7, needs: {rod: 2}}\n- {id: plate, title: Plate, makes: plate, skill: smith, level: 2, needs: {rod: 1}, at: block}\n"
+			+ "- {id: blade, title: Blade, makes: blade, skill: smith, level: 7, needs: {rod: 1}, at: block}\n- {id: rack, title: Rack, makes: rack, level: 1, needs: {rod: 1}}\n"
+			+ "- {id: mat, title: Mat, makes: mat, level: 1, needs: {rod: 1}, at: rack}\n- {id: jar, title: Jar, makes: jar, skill: cook, level: 2, needs: {rod: 1}, at: rack}\n",
+		"starts": "- {id: core:default, patch: true, bag+: {_dead:rod: 10}}\n",
+	},
 }
 
 
@@ -159,6 +173,9 @@ func _test_full_set() -> void:
 		and not "`tools:forge` is the station of one recipe only" in said and not "is the station of one recipe only" in said,
 		"acorns are roasted and cones light fires, every station makes two things or more: %s" % said)
 	_check(g.cycles().is_empty(), "no cycle blocks anything in the full set")
+	# Decision 247: a smokehouse was a crafter's at level 2, the smoking a cook's at 3.
+	_check(not g.findings.any(func(f: Dictionary) -> bool: return f.check in ["early_station", "early_recipe"]),
+		"a station opens together with its first recipe, and no recipe before its station: %s" % said)
 	_check(g.findings.size() == g.errors.size() + g.warnings.size() and g.findings.all(func(f: Dictionary) -> bool:
 		return ContentGraph.CHECKS.has(f.check) and not f.keys.is_empty() and f.keys.all(func(k: String) -> bool: return g.records.has(k))),
 		"each error and warning is a finding of a known check about records of the set")
@@ -247,6 +264,12 @@ func _test_dead_ends() -> void:
 		"an era comes from the latest of what a recipe takes and the one written, a chain deeper than its era expects is a warning: %s" % said)
 	_check(Array(Eras.check()) == ["eras: `_dead:iron` and `_dead:tin` have the same order 11"] and Eras.title(iron) == "11. Iron",
 		"two eras of one order are a problem: %s" % [Eras.check()])
+	var errors_levels := _errors_with("_dead/levels")
+	var early := ContentGraph.new().findings.filter(func(f: Dictionary) -> bool: return f.check in ["early_station", "early_recipe"])
+	_check(errors_levels.is_empty() and early.map(func(f: Dictionary) -> String: return f.text) == [
+		"items: `_dead:hut` opens at craft 1, before anything made at it: `_dead:ham` at cook 3",
+		"recipes: `_dead:plate` opens at smith 2, before its station `_dead:block` at smith 7"],
+		"a station open before its recipes and a recipe open before its station are warnings: %s %s" % [errors_levels, early])
 	Mods.activate(before)
 	_remove(mod)
 	Content.refresh()
