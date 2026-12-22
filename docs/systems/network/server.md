@@ -38,7 +38,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `vessel_gone` when taken up, `vessel_cargo` for each laden one and at each change of what one carries) and `animal` for each animal
   (all this whole through the loop; through a socket far less, see «The far land» below), then the accumulated `say`, `made`, `drops` (a
   chunk), `teleport`, `knock`, `prop` (a thing placed, the record as in `to_list`), `prop_gone` (a cell and the item),
-  `prop_lit` (a cell, lit), `prop_fuel` (a cell, seconds of fuel), `chest` (a cell, `Inventory.to_dict` — the
+  `prop_lit` (a cell, lit), `prop_fuel` (a cell, seconds of fuel, for a stove with `keeps_heat` those its stone warms on), `chest` (a cell, `Inventory.to_dict` — the
   chest's signal `changed` is connected with the cell in `bind`, not with the record), `animal` (number, kind,
   tint, place), `animal_gone`, `step` (a paw's track); at the end `snap` — the animals that stepped since the
   last `flush` and stand not where they were named (`_snapped` by number; looks only at `Wildlife.moved` and

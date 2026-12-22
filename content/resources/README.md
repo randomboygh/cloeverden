@@ -30,7 +30,12 @@ content/resources/
                         number (`tune_titles`, SeaTune), heard in the bag and saved to the player's melodies
   snow/                 "Snow": snow lying all year round (role: snow), the ground of the ice waste and glaciers, and ice
                         (role: ice) of the glacier walls, with textures; snow is dug with a shovel, ice is split with a pickaxe;
-                        a handful of snow eaten quenches a little (`drink` 4) but cools the body (`chills` 4)
+                        a handful of snow eaten quenches a little (`drink` 4) but cools the body (`chills` 4). And what the
+                        cold lands give (deposits as the volcano's, back in spring): a mammoth's tusks out of the ground of
+                        both tundras and the ice waste (an iron pickaxe; in a glacier's ice too, for a steel one: the ice's
+                        `finds`, `found_in`, `found_power`), soapstone (an iron pickaxe) and golden root (an iron shovel, not
+                        in winter) of the stony tundra; cloudberries picked by hand in the tundra, not in winter, with seeds
+                        now and then, a crop at home too
   peat/                 "Peat": the brown ground of peat bogs (role: peat) with a texture; dug with a shovel, peat
                         lights a campfire (fuel)
   salt/                 "Salt": the white crust of salt flats (role: salt) with a texture; dug with a shovel and gives salt

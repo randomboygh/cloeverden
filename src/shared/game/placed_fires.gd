@@ -31,6 +31,9 @@ const FALL_DEPTH := 64
 ## Those who copy the world learn what a fire has left this often, in seconds of it
 ## (fuel_changed), besides when it is fed.
 const FUEL_TELL := 10.0
+## A hearth of a stone that takes the heat in (an item with `keeps_heat`: a soapstone stove) gathers this many seconds of
+## warming on with no fire for each second it burns (_burn_fire, stone_warmth).
+const STONE_TAKES := 2.0
 ## Water (Vitals units) a rain catcher (an item with `rain_water`) under the open sky
 ## gathers a second in a downpour (rain 1; less in a lighter rain), and how much more
 ## of it runs in before it is told (water_changed). Drawn from it: a gulp of an empty
@@ -92,12 +95,15 @@ func douse(who, e: Dictionary) -> bool:
 	return true
 
 
-## Puts out campfire `e`: it no longer burns, warms or lets anything be made at it.
+## Puts out campfire `e`: it no longer burns, warms (but for what its stone holds, stone_warmth) or lets anything be
+## made at it.
 func put_out(e: Dictionary) -> void:
 	if not is_fire(e) or not e.lit:
 		return
 	e.lit = false
 	lit_changed.emit(e)
+	if e.has("warm"):
+		fuel_changed.emit(e)
 	world.note_edit(e.cell.x, e.cell.z)
 
 
@@ -214,6 +220,8 @@ func step(delta: float, rain := 0.0, wind := 0.0) -> void:
 	for e: Dictionary in fires.duplicate():
 		if e.lit and e.has("fuel"):
 			_burn_fire(e, delta, rain, wind)
+		elif e.get("warm", 0.0) > 0.0:
+			_cool_stone(e, delta)
 	if rain > 0.0:
 		for e: Dictionary in catchers.duplicate():
 			if not (e.lit and e.has("fuel")):
@@ -533,6 +541,8 @@ func _burn_fire(e: Dictionary, delta: float, rain: float, wind := 0.0) -> void:
 		fan = 0.0
 	var was: float = e.fuel
 	e.fuel = maxf(0.0, was - delta * _fuel_rate(e) * (1.0 + WIND_BURN * fan))
+	if e.has("warm"):
+		e.warm = minf(Items.get_item(e.item).keeps_heat, e.warm + delta * STONE_TAKES)
 	if rain >= RAIN_HEAVY and _in_rain(e):
 		e.wet += delta * (1.0 + WIND_WET * fan)
 	else:
@@ -544,4 +554,13 @@ func _burn_fire(e: Dictionary, delta: float, rain: float, wind := 0.0) -> void:
 		if e.fuel <= 0.0:
 			burnt_down.emit(e)
 	elif floori(e.fuel / FUEL_TELL) != floori(was / FUEL_TELL):
+		fuel_changed.emit(e)
+
+
+## The stone of hearth `e` gone out gives the heat it took in back for `delta` seconds (stone_warmth), told as its fuel
+## is while it burns.
+func _cool_stone(e: Dictionary, delta: float) -> void:
+	var was: float = e.warm
+	e.warm = maxf(0.0, was - delta)
+	if e.warm <= 0.0 or floori(e.warm / FUEL_TELL) != floori(was / FUEL_TELL):
 		fuel_changed.emit(e)

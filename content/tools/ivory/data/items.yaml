@@ -1,0 +1,138 @@
+# Items of the "Mammoth ivory" bundle of the "Tools and crafting" mod (backlog 2х item 2): what is made of a mammoth's
+# tusk ("Resources", the "Snow" bundle). Fields are as for the core items (content/core/data/items.yaml). Figurines
+# carved as the wooden ones ("Carved figurines"): held in the hand, a tap on a table or on the figurines' shelf
+# (`on_table`) stands one there. Pictures by tools/art/icon_north_art.gd, models by tools/art/voxel_north_art.gd.
+- id: ivory_mammoth
+  title: "[tools.items.ivory_mammoth]"
+  description: "[tools.items.ivory_mammoth.about]"
+  weight: 0.6
+  stack: 4
+  icon: ivory_mammoth
+  model: ivory_mammoth
+  on_table: true
+- id: ivory_seal
+  title: "[tools.items.ivory_seal]"
+  description: "[tools.items.ivory_seal.about]"
+  weight: 0.6
+  stack: 4
+  icon: ivory_seal
+  model: ivory_seal
+  on_table: true
+- id: ivory_owl
+  title: "[tools.items.ivory_owl]"
+  description: "[tools.items.ivory_owl.about]"
+  weight: 0.6
+  stack: 4
+  icon: ivory_owl
+  model: ivory_owl
+  on_table: true
+# Two tusks set in stones, their tips tied over a way: walked under (arch), only their roots are solid.
+- id: tusk_arch
+  title: "[tools.items.tusk_arch]"
+  description: "[tools.items.tusk_arch.about]"
+  weight: 16.0
+  stack: 1
+  icon: tusk_arch
+  model: tusk_arch
+  prop: tusk_arch
+  arch: true
+  furniture: true
+  category: furniture
+# Steel tools with an ivory handle: as strong and as quick as the steel ones ("Tools"), they serve twice as long.
+- id: ivory_axe
+  title: "[tools.items.ivory_axe]"
+  description: "[tools.items.ivory_axe.about]"
+  weight: 2.1
+  stack: 1
+  model: ivory_axe
+  icon: ivory_axe
+  tool: axe
+  sprite: ivory_axe
+  anim: chop
+  power: 6
+  swing: 0.36
+  reach: 3
+  durability: 7200
+  repair: {materials:steel_bar: 1}
+- id: ivory_pickaxe
+  title: "[tools.items.ivory_pickaxe]"
+  description: "[tools.items.ivory_pickaxe.about]"
+  weight: 2.7
+  stack: 1
+  model: ivory_pickaxe
+  icon: ivory_pickaxe
+  tool: pickaxe
+  sprite: ivory_pickaxe
+  anim: chop
+  power: 6
+  swing: 0.32
+  reach: 10
+  durability: 7200
+  repair: {materials:steel_bar: 1}
+- id: ivory_shovel
+  title: "[tools.items.ivory_shovel]"
+  description: "[tools.items.ivory_shovel.about]"
+  weight: 1.9
+  stack: 1
+  model: ivory_shovel
+  icon: ivory_shovel
+  tool: shovel
+  sprite: ivory_shovel
+  anim: dig
+  power: 4
+  swing: 0.12
+  reach: 10
+  durability: 7200
+  repair: {materials:steel_bar: 1}
+- id: ivory_knife
+  title: "[tools.items.ivory_knife]"
+  description: "[tools.items.ivory_knife.about]"
+  weight: 0.3
+  stack: 1
+  model: ivory_knife
+  icon: ivory_knife
+  tool: knife
+  sprite: ivory_knife
+  anim: slash
+  trail: true
+  power: 5
+  swing: 0.3
+  draw: 0.8
+  reach: 4
+  durability: 7200
+  repair: {materials:steel_bar: 1}
+- id: ivory_sword
+  title: "[tools.items.ivory_sword]"
+  description: "[tools.items.ivory_sword.about]"
+  weight: 1.9
+  stack: 1
+  model: ivory_sword
+  icon: ivory_sword
+  tool: sword
+  sprite: ivory_sword
+  anim: slash
+  trail: true
+  mows: tall
+  power: 6
+  swing: 0.26
+  draw: 0.8
+  strong_area: 3
+  strong_chop: 0.4
+  reach: 8
+  durability: 7200
+  repair: {materials:steel_bar: 1}
+# A flute with a soft breathy voice of its own (note_sound), played as the pipe is ("Musical instruments"): the pipe's
+# track of a melody (instrument), its gesture (play_anim).
+- id: ivory_flute
+  title: "[tools.items.ivory_flute]"
+  description: "[tools.items.ivory_flute.about]"
+  weight: 0.2
+  stack: 1
+  category: music
+  icon: ivory_flute
+  play_anim: play_pipe
+  instrument: pipe
+  # Recorded at C5: an octave down plays the grid's C4.
+  note_sound: ivory_note
+  note_octave: -1
+  note_hold: true

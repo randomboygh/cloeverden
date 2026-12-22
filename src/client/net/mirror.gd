@@ -381,8 +381,8 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 2 and args[0] is Vector3i:
 				game.placed.take_open(args[0], bool(args[1]))
 		Protocol.PROP_FUEL:
-			if args is Array and args.size() == 2 and args[0] is Vector3i and (args[1] is float or args[1] is int):
-				game.placed.take_fuel(args[0], float(args[1]))
+			if args is Array and args.size() in [2, 3] and args[0] is Vector3i and args.slice(1).all(func(n: Variant) -> bool: return n is float or n is int):
+				game.placed.take_fuel(args[0], float(args[1]), float(args[2]) if args.size() > 2 else 0.0)
 		Protocol.PROP_WATER:
 			if args is Array and args.size() == 2 and args[0] is Vector3i and (args[1] is float or args[1] is int):
 				game.placed.take_water(args[0], float(args[1]))

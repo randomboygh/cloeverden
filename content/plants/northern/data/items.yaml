@@ -1,0 +1,28 @@
+# Items of the "Northern fare" bundle of the "Plants" mod (backlog 2х item 2): what is brewed and boiled of the tundra's
+# finds. Fields are as for the core items (content/core/data/items.yaml).
+# The tea of a golden root drives sleep off: `wakes`, the energy (0..100) one cup gives back at once.
+- id: golden_root_tea
+  title: "[plants.items.golden_root_tea]"
+  description: "[plants.items.golden_root_tea.about]"
+  weight: 0.3
+  stack: 5
+  drink: 15
+  wakes: 35
+  spoils: 2
+  rots_to: core:rot
+  model: golden_root_tea
+  icon: golden_root_tea
+  anim: eat
+# Cloudberry jam eases a cold as a herbal tea does (cures) and never spoils.
+- id: cloudberry_jam
+  title: "[plants.items.cloudberry_jam]"
+  description: "[plants.items.cloudberry_jam.about]"
+  weight: 0.3
+  stack: 10
+  food: 12
+  dish: true
+  heal: 2
+  cures: 0.5
+  icon: cloudberry_jam
+  model: cloudberry_jam
+  anim: eat
