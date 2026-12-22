@@ -447,7 +447,8 @@ func _fit_bag_meter() -> void:
 ## kept on the screen). The statistics take the room
 ## left of the buttons when PerfPanel.WIDTH fits there (a wide screen); else they go
 ## across the whole top and everything moves down under them (a phone held upright).
-## Their width stays as it is while their numbers change.
+## Their width stays as it is while their numbers change. A duel's band (DuelBar) goes across the
+## top while it shows, everything else under it.
 ## The left edge of the column of the minimap, its level buttons and the camera cross.
 func _right_column() -> float:
 	var x: float = minimap.position.x
@@ -457,6 +458,11 @@ func _right_column() -> float:
 	if cross != null:
 		x = minf(x, cross.position.x)
 	return x
+
+
+## The top laid out again (a duel's band came or went, DuelBar).
+func place_top() -> void:
+	_place_top()
 
 
 func _place_top() -> void:
@@ -476,6 +482,13 @@ func _place_top() -> void:
 		left += perf.size.y + 6
 		if perf.width > beside:
 			top = left
+	# A duel's band (DuelBar) across the top: everything else moves down under it.
+	if duel_bar != null:
+		duel_bar.top = top if not perf.visible else left
+		var band: float = duel_bar.band_height()
+		if band > 0.0:
+			top = duel_bar.top + band + 6
+			left = maxf(left, top)
 	_left.position = Vector2(MARGIN, left)
 	top_row.position = Vector2(w - MARGIN - top_row.size.x, top)
 	minimap.position = Vector2(w - MARGIN - minimap.size.x, top_row.position.y + top_row.size.y + 6)

@@ -58,12 +58,24 @@ Part of [Teams and territory](../territory.md). Respawn at the team's campfires,
   `LENGTH` 180 s a draw, death or leaving breaks it off. At the end both get back the health they had at its start
   where they have less (golden health only while its time lasts). The line of the end goes to both (`say`) and, by
   `Duels.ended`, to the other players within `HEARD` 30 units as a line of the server in the chat (`PlayerLink`).
-- The event `duel` [challenges, [other, name, seconds to the first blow, seconds left, the other's health],
-  challenged] on each change and every second of a duel → `game.duel` (`src/client/game/duel.gd`); `DuelBar`
-  (`src/client/ui/duel_bar.gd`) draws the strip at the top «Дуэль: Боря», his health bar and number, the time and
-  «Сдаться», and the big «3 2 1», «Бой!» in the middle. The switch «Дуэли» on «Fights» of the server window
-  (`Rules.duels`, `[rules] duels` in `server.cfg`, on by default). Shots `duel-ask`, `duel-count`, `duel-fight`,
-  `duel-host-settings`.
+- The event `duel` [challenges, [other, name, seconds to the first blow, seconds left, the other's health and
+  most], challenged] on each change and every second of a duel → `game.duel` (`src/client/game/duel.gd`, its
+  clock `Duel.now`, a shot sets its own); `duel_over` ["won" | "lost" | "draw" | "off"] (`Duels.over`) to each
+  duellist at the end.
+- On the screen (`src/client/ui/duel_bar.gd`, the user's picks 2026-12-22, as in a fighting game): a band across
+  the top (at most `BAND_MOST` 440 UI px), the HUD's top (the state, the buttons, the minimap) moving down under
+  it while it shows (`HudLayout._place_top`, `DuelBar.band_height`): two long health bars, the player's on the
+  left and the other's on the right, mirrored, their ends at the time slanted, emptying towards the middle; the
+  names under them; the time left large on a dark plate between them (red in the last 10 s), a clear «Сдаться»
+  (`Kit.glass_button`) under it. A hit shakes and flashes a bar, the health lost stays pale `HOLD` 0.45 s and
+  runs down; under a quarter the bar is red and throbs. «3», «2», «1» spring out in the middle of the screen
+  (from 2.6× to their size, past it and back, fading at the end of their second), then «Бой!» with a shake; at
+  the end «Победа!», «Поражение» or «Ничья» for `END_SHOWN` 2.2 s, the band held still and the beaten one's bar
+  empty. Sounds (`tools/make_sounds.gd`, sounds/ui): `duel_count` a big drum for each number, `duel_fight` a
+  drum and a gong, `duel_won` a short rising call, `duel_lost` two falling notes (a draw too). The switch
+  «Дуэли» on «Fights» of the server window (`Rules.duels`, `[rules] duels` in `server.cfg`, on by default).
+  Shots `duel-ask`, `duel-count`, `duel-fight`, `duel-host-settings`, and the film `duel-film` (run with
+  `--fixed-fps 20`: the countdown, blows each way and «Победа!», a frame each 1/20 s of the duel's clock).
 
 **How it is built (Т6: abandoned land)**
 - `Territory.time` — the seconds the world has worked (the server's ticks: `Session.step_things` passes `step`

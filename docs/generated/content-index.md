@@ -1335,7 +1335,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `core:iron` | Iron | order 5 | Iron ore, bloomery and bloom, iron ingots, anvil and iron tools. | `core` | 0 / 6 | ok |
 | `core:steel` | Steel | order 6 | Steel from iron and charcoal in a crucible, and steel tools. | `core` | 0 / 2 | ok |
 
-## Sounds (`sounds`, 87)
+## Sounds (`sounds`, 91)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1416,6 +1416,10 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `sounds:level_up` | New skill level |  |  | `sounds/ui` | 0 / 0 | ok |
 | `sounds:call_here` | Call «Here» |  |  | `sounds/ui` | 0 / 0 | ok |
 | `sounds:discovery` | A place discovered |  |  | `sounds/ui` | 0 / 0 | ok |
+| `sounds:duel_count` | Duel: countdown |  |  | `sounds/ui` | 0 / 0 | ok |
+| `sounds:duel_fight` | Duel: «Fight!» |  |  | `sounds/ui` | 0 / 0 | ok |
+| `sounds:duel_won` | Duel won |  |  | `sounds/ui` | 0 / 0 | ok |
+| `sounds:duel_lost` | Duel lost |  |  | `sounds/ui` | 0 / 0 | ok |
 | `tools:pipe_note` | Pipe |  |  | `tools/instruments` | 0 / 0 | ok |
 | `tools:gusli_note` | Gusli |  |  | `tools/instruments` | 0 / 0 | ok |
 | `tools:drum_boom` | Drum: the middle |  |  | `tools/instruments` | 0 / 0 | ok |

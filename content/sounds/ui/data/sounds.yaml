@@ -20,3 +20,15 @@
 - id: discovery
   title: "[sounds.sounds.discovery]"
   volume: 0.5
+- id: duel_count
+  title: "[sounds.sounds.duel_count]"
+  volume: 0.6
+- id: duel_fight
+  title: "[sounds.sounds.duel_fight]"
+  volume: 0.6
+- id: duel_won
+  title: "[sounds.sounds.duel_won]"
+  volume: 0.55
+- id: duel_lost
+  title: "[sounds.sounds.duel_lost]"
+  volume: 0.5

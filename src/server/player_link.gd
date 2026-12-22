@@ -246,6 +246,7 @@ func _init(s) -> void:
 	session.trades.changed.connect(_on_trade)
 	session.duels.changed.connect(_on_duel)
 	session.duels.ended.connect(_on_duel_ended)
+	session.duels.over.connect(_on_duel_over)
 	session.teams.near_changed.connect(_on_near_changed)
 	session.teams.called.connect(_on_called)
 	session.teams.map_passed.connect(_on_map_passed)
@@ -291,6 +292,7 @@ func leave() -> void:
 	session.trades.changed.disconnect(_on_trade)
 	session.duels.changed.disconnect(_on_duel)
 	session.duels.ended.disconnect(_on_duel_ended)
+	session.duels.over.disconnect(_on_duel_over)
 	session.teams.near_changed.disconnect(_on_near_changed)
 	session.teams.called.disconnect(_on_called)
 	session.teams.map_passed.disconnect(_on_map_passed)
@@ -930,6 +932,12 @@ func _on_duel(ids: Array) -> void:
 func _on_duel_ended(how: String, names: Array, ids: Array, at: Vector3) -> void:
 	if not ids.has(who.id) and who.position.distance_to(at) <= session.duels.HEARD:
 		hear(0, "", Lang.line(how, names))
+
+
+## This player's duel ended for them as `outcome` (Duels.over): DUEL_OVER, for the big word at its end.
+func _on_duel_over(id: int, outcome: String) -> void:
+	if id == who.id:
+		_push(Protocol.DUEL_OVER, [outcome])
 
 
 ## The trades or askings of players `ids` changed: this player's when among them.

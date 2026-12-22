@@ -36,6 +36,8 @@ signal changed(ids: Array)
 ## A duel of players `ids` ended as line `how` with `names` tells, at world point `at`: told to
 ## the other players within HEARD of it, as a line of the chat.
 signal ended(how: String, names: Array, ids: Array, at: Vector3)
+## A duel of player `id` ended for them: "won", "lost", "draw" (its time ran out) or "off" (broken off).
+signal over(id: int, outcome: String)
 
 ## The rules (Rules.duels).
 var rules
@@ -117,7 +119,7 @@ func answer(who, from, from_id: int, yes: bool, now: float) -> bool:
 func give_up(who, players: Array) -> bool:
 	if duels.has(who.id):
 		var d: Dictionary = duels[who.id]
-		_end(d, players, "[s_gave_up_the_duel_to]", [who.player_name, d.names[_other(d, who.id)]])
+		_end(d, players, "[s_gave_up_the_duel_to]", [who.player_name, d.names[_other(d, who.id)]], _other(d, who.id))
 		return true
 	var ids := [who.id]
 	for to: int in asks.keys():
@@ -161,7 +163,7 @@ func blow(who, other, damage: float, players: Array) -> float:
 	changed.emit(d.ids)
 	if left - damage > LEAST:
 		return damage
-	_end(d, players, "[s_won_the_duel_against]", [who.player_name, other.player_name])
+	_end(d, players, "[s_won_the_duel_against]", [who.player_name, other.player_name], who.id)
 	return 0.0
 
 
@@ -203,7 +205,7 @@ func step(players: Array, now: float) -> void:
 		if maxf(off_a, off_b) > SLACK:
 			var ran = a if off_a >= off_b else b
 			var stayed = b if ran == a else a
-			_end(d, players, "[s_ran_from_the_duel_with]", [ran.player_name, stayed.player_name])
+			_end(d, players, "[s_ran_from_the_duel_with]", [ran.player_name, stayed.player_name], stayed.id)
 			continue
 		if now - float(d.told) >= REPORT_EVERY:
 			d.told = now
@@ -223,7 +225,8 @@ func forget(who, players: Array) -> void:
 
 ## What player `id` is told of duels (Protocol.DUEL): [challenges waiting for them [[id, name]…],
 ## the duel ([] none: [other's id, other's name, seconds to its first blow (0 when it goes on),
-## seconds left, the other's health (whole units)]), the player they challenged and wait for (0 none)].
+## seconds left, the other's health and the most they can have (whole units)]), the player they
+## challenged and wait for (0 none)].
 func view(id: int, players: Array, now: float) -> Array:
 	var waiting := []
 	for from: int in asks.get(id, {}):
@@ -239,15 +242,18 @@ func view(id: int, players: Array, now: float) -> Array:
 	var other := _other(d, id)
 	var them = _of(players, other)
 	var health := 0
+	var most := 0
 	if them != null:
 		health = ceili(float(them.vitals.health) + float(them.vitals.get("extra") if them.vitals.get("extra") != null else 0.0))
+		most = ceili(float(them.vitals.get("most") if them.vitals.get("most") != null else 100.0))
 	return [waiting, [other, d.names[other], snappedf(maxf(0.0, float(d.start) - now), 0.1),
-		snappedf(maxf(0.0, float(d.until) - maxf(now, float(d.start))), 0.1), health], asked]
+		snappedf(maxf(0.0, float(d.until) - maxf(now, float(d.start))), 0.1), health, most], asked]
 
 
-## Ends duel `d`: both get back the health they had at its start (if they have less), each is
-## told line `how` with `names`, and so are the players near its middle (`ended`).
-func _end(d: Dictionary, players: Array, how: String, names: Array) -> void:
+## Ends duel `d`, won by player `winner` (0: a draw, or broken off when `names` is empty): both get
+## back the health they had at its start (if they have less), each is told line `how` with
+## `names` and how it ended for them (`over`), and so are the players near its middle (`ended`).
+func _end(d: Dictionary, players: Array, how: String, names: Array, winner := 0) -> void:
 	for id: int in d.ids:
 		duels.erase(id)
 		var p = _of(players, id)
@@ -258,6 +264,8 @@ func _end(d: Dictionary, players: Array, how: String, names: Array) -> void:
 		var p = _of(players, id)
 		if p != null:
 			p.say(line)
+		var outcome := "off" if names.is_empty() else ("draw" if winner == 0 else ("won" if id == winner else "lost"))
+		over.emit(id, outcome)
 	changed.emit(d.ids)
 	if not names.is_empty():
 		ended.emit(how, names, d.ids, d.at)

@@ -116,7 +116,7 @@ func show_trade_ask(id: int, name: String) -> void:
 ## A challenge to a duel from player `id` named `name` (Duels): the card at the top of the screen.
 func show_duel_ask(id: int, name: String) -> void:
 	_clear()
-	_box.add_child(UiStyle.label(Lang.f("[challenges_you_to_a_duel]", [name])))
+	_box.add_child(UiStyle.label(Lang.f("[duel_challenge_from]", [name])))
 	_box.add_child(Kit.note("[duel_rules_short]", NOTE_WIDTH, Color(UiStyle.MUTED, 0.8)))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)

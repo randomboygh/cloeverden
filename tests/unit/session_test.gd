@@ -717,6 +717,8 @@ func _test_duels() -> void:
 	var c: Trader = people[2]
 	var heard: Array = []
 	du.ended.connect(func(how: String, names: Array, ids: Array, _at: Vector3) -> void: heard.append([how, names, ids]))
+	var overs := {}
+	du.over.connect(func(id: int, outcome: String) -> void: overs[id] = outcome)
 	var now := Time.get_ticks_msec() / 1000.0
 	c.at = Vector3(60.0, 1.0, 60.0)
 	_check(not du.ask(a, c, now) and a.nags.has("[come_closer_to_challenge]") and not du.ask(a, a, now),
@@ -739,12 +741,14 @@ func _test_duels() -> void:
 	_check(not s.fights.strike(c, b, 2, c.position) and not s.fights.strike(a, c, 2, a.position),
 		"a third player is still out of it as PvP says")
 	var v: Array = du.view(a.id, s.players, now)
-	_check(v[1][0] == b.id and v[1][1] == "Боря" and v[1][4] == ceili(b.vitals.health), "each sees the other's health")
+	_check(v[1][0] == b.id and v[1][1] == "Боря" and v[1][4] == ceili(b.vitals.health) and v[1][5] == ceili(b.vitals.most),
+		"each sees the other's health and its most")
 	b.vitals.health = 5.0
 	_check(s.fights.strike(a, b, 2, a.position) and not du.in_duel(a.id) and not b.is_dead() and b.vitals.health == health,
 		"the blow that would take the last unit ends it, and Боря gets his health back")
 	_check(heard.size() == 1 and heard[0][0] == "[s_won_the_duel_against]" and heard[0][1] == ["Аня", "Боря"],
 		"the winner is told to those near")
+	_check(overs == {a.id: "won", b.id: "lost"}, "and each duellist how it ended for them")
 	# One team duels too; giving up ends it.
 	s.teams.invite(a.id, "Аня", b.id, now)
 	s.teams.accept(b.id, "Боря", a.id, now)
@@ -758,16 +762,18 @@ func _test_duels() -> void:
 	du.answer(b, a, a.id, true, now)
 	b.at = Vector3(4.0 + Duels.SLACK * 2.0 + 4.0, 1.0, 4.0)
 	du.step(s.players, now + 5.0)
-	_check(not du.in_duel(a.id) and heard[-1][1] == ["Боря", "Аня"], "the one who ran off gives it up")
+	_check(not du.in_duel(a.id) and heard[-1][1] == ["Боря", "Аня"] and overs == {a.id: "won", b.id: "lost"},
+		"the one who ran off gives it up")
 	b.at = Vector3(6.0, 1.0, 4.0)
 	du.ask(a, b, now)
 	du.answer(b, a, a.id, true, now)
 	du.step(s.players, now + Duels.COUNTDOWN + Duels.LENGTH + 1.0)
-	_check(not du.in_duel(a.id) and heard[-1][0] == "[the_duel_of_s_and_s_is_a_draw]", "time's end is a draw")
+	_check(not du.in_duel(a.id) and heard[-1][0] == "[the_duel_of_s_and_s_is_a_draw]" and overs[a.id] == "draw",
+		"time's end is a draw")
 	du.ask(a, b, now)
 	du.answer(b, a, a.id, true, now)
 	s.remove_player(b)
-	_check(not du.in_duel(a.id) and a.said[-1] == "[the_duel_broke_off]", "one leaving breaks it off")
+	_check(not du.in_duel(a.id) and a.said[-1] == "[the_duel_broke_off]" and overs[a.id] == "off", "one leaving breaks it off")
 	rules.duels = false
 	_check(not du.ask(a, c, now) and a.nags.has("[duels_are_off_on_this_server]"), "a server with duels off refuses a challenge")
 
