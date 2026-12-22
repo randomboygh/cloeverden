@@ -83,6 +83,9 @@ signal cell_changed(cell: Vector3i)
 ## laid on the ground in chunk `key` (WorldData.drops): told on as
 ## WorldActions.drops_changed (Session; 2026-12-03 audit GAME-107).
 signal drops_changed(key: Vector2i)
+## Works are done in station `e` whose makers have not had their points (Inventory.finished): said again at each step of
+## the stores (Placed.step_spoil) until they have, as a maker may be away (Session._pay_makers).
+signal worked(e: Dictionary)
 ## Fence `e` joins its neighbours anew (its `join` changed): drawn again.
 signal joined(e: Dictionary)
 ## Thing `e` of a client's copy, known from afar (far_record) till now, was told in full, or whose it is (`whose`: its

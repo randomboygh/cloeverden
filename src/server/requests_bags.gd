@@ -61,6 +61,14 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 					# A bag opened from the player's bag does not itself move.
 					if from == who.inventory and _opened.has(args[1]) or to == who.inventory and _opened.has(args[3]):
 						return false
+					if from == to and (from.works.has(args[1]) or from.works.has(args[3])):
+						from.swap_works(args[1], args[3])
+						return true
+					var into := _station(args[2])
+					if from != to and not into.is_empty():
+						return StationLoads.lay(workshop, into, from, args[1], args[3]) > 0
+					if from.works.has(args[1]):
+						return StationLoads.take_back(workshop, _station(args[0]), args[1], to, args[3]) > 0
 					return from.put_into(args[1], to, args[3])
 		Protocol.BAG_MOVE:
 			if args.size() == 3 and args[1] is int:
@@ -69,6 +77,11 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 				if from != null and to != null and _slot(from, args[1]):
 					if from == who.inventory and _opened.has(args[1]):
 						return 0
+					var into := _station(args[2])
+					if from != to and not into.is_empty():
+						return StationLoads.lay(workshop, into, from, args[1])
+					if from.works.has(args[1]):
+						return StationLoads.take_back(workshop, _station(args[0]), args[1], to)
 					var n := 0
 					for bags: Array in _turns(args[2], to, from):
 						n += from.move_slot_to(args[1], bags)
@@ -79,6 +92,9 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 				var to = _bag(args[1])
 				if from != null and to != null and from != to:
 					var stay := _favourites(args[3]) if args.size() == 4 else []
+					var into := _station(args[1])
+					if not into.is_empty():
+						return StationLoads.lay_all(workshop, into, from, maxi(0, args[2]), stay)
 					var n := 0
 					for bags: Array in _turns(args[1], to, from):
 						n += from.move_all_to(bags, args[2], args[1] if from == who.inventory and args[1] is int else -1, stay)
@@ -90,13 +106,19 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 			if args.size() == 4 and _fit(args.slice(0, 3), [TYPE_INT, TYPE_ARRAY, TYPE_BOOL]) and args[3] != null:
 				var to = _bag(args[3])
 				if to != null:
-					return who.inventory.spread_to([to], args[0], _favourites(args[1]), args[2])
+					return who.inventory.spread_to([to] if _station(args[3]).is_empty() else [], args[0], _favourites(args[1]), args[2])
 		Protocol.SORT:
 			if (args.size() == 3 or args.size() == 4 and args[3] is Array) and args[1] is String and args[2] is int:
 				var where = _bag(args[0])
 				if where != null:
 					where.sort(args[1], args[2], _favourites(args[3]) if args.size() == 4 else [])
 					return true
+		Protocol.WORK_TURN:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT, TYPE_STRING]) and Crafting.BY_ID.has(args[2]):
+				var bag = _bag(args[0])
+				var e := _station(args[0])
+				if bag != null and not e.is_empty() and _slot(bag, args[1]):
+					return StationLoads.turn(workshop, e, args[1], Crafting.get_recipe(args[2]))
 		Protocol.BAG_DESTROY:
 			if args.size() == 2 and args[1] is int:
 				var where = _bag(args[0])

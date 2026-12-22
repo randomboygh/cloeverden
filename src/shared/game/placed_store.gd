@@ -118,6 +118,8 @@ static var widest := 2
 ## How far from a station's centre the centre of bellows blowing into it stands, in world units
 ## (blower_of): beside it, a side or a corner touching, or a cell between.
 const BLOW_REACH := 1.6
+## What a station at work goes before one gone cold by among those with a slot free (alone_station), in slots.
+const WARM_FIRST := 1000
 ## The boxes of a kind whose item has no model: the plain crate VoxelProps draws for
 ## it, its walls a voxel in from the edges of its cells.
 ## What a thing drawn as a picture (an item's `picture`) takes of its one cell.
@@ -739,13 +741,15 @@ func left_at(p: Vector3, reach: float, id: String, who = null) -> Array:
 		return (Items.batch(e.item) > 0.0 or Crafting.put_store(e.item)) and (e.item == id or id in Items.get_item(e.item).serves))
 
 
-## The one of them (left_at) that work is left at now: at work (a fire burning), with the most free
-## slots, nearest first among those; {} for none.
+## The one of them (left_at) that work is left at now: with a slot free, at work (a fire burning) before
+## one gone cold, then with the most free slots, nearest first among those; {} for none.
 func alone_station(p: Vector3, reach: float, id: String, who = null) -> Dictionary:
 	var best := {}
 	var best_free := -1
 	for e: Dictionary in left_at(p, reach, id, who):
-		var free: int = e.items.slots.count(null) if e.lit else -1
+		var free: int = e.items.slots.count(null)
+		if free > 0 and e.lit:
+			free += WARM_FIRST
 		if free > best_free:
 			best = e
 			best_free = free

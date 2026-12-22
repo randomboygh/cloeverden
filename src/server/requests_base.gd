@@ -25,6 +25,7 @@ const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
+const StationLoads := preload("res://src/shared/game/station_loads.gd")
 
 ## The longest text a sign is sent to be written (Placed.sign_text cuts it to the sign's).
 const SIGN_MAX := 600
@@ -235,6 +236,12 @@ func _bag(where: Variant):
 	if where is String and where.is_valid_int():
 		return session.actions.cargo(who, where.to_int())
 	return null
+
+
+## The station that works by itself (StationLoads.takes) a bag named `where` (_bag) is of, {} for any other bag.
+func _station(where: Variant) -> Dictionary:
+	var e: Dictionary = session.placed.at(where) if where is Vector3i else {}
+	return e if StationLoads.takes(e) else {}
 
 
 ## The thing placed at `cell` when it is within the hand's reach, else {}.

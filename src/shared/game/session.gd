@@ -35,6 +35,7 @@ const Yard := preload("res://src/shared/game/yard.gd")
 const Wasps := preload("res://src/shared/game/wasps.gd")
 const Sacks := preload("res://src/shared/game/sacks.gd")
 const Sight := preload("res://src/shared/game/sight.gd")
+const StationLoads := preload("res://src/shared/game/station_loads.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Currents := preload("res://src/shared/world/currents.gd")
@@ -237,6 +238,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	placed.burnt_down.connect(actions.leave_ashes)
 	placed.melted.connect(actions.leave_melted)
 	placed.drops_changed.connect(actions.drops_changed.emit)
+	placed.worked.connect(_pay_makers)
 	decay.world = world
 	decay.rules = rules
 	decay.territory = territory
@@ -601,6 +603,19 @@ func step_things(delta: float) -> void:
 	if _sack_wait <= 0.0:
 		_sack_wait = SACK_CHECK
 		look_at_sacks()
+
+
+## Those who laid the works done in station `e` in get their points for them and are told (StationLoads.reward), the ones
+## here and alive; the others when they are (Placed.worked is said again).
+func _pay_makers(e: Dictionary) -> void:
+	var owed := []
+	for f: Array in e.items.finished:
+		var k := players.find_custom(func(who) -> bool: return StationLoads.number_of(who) in [f[0], -1] and not who.is_dead())
+		if k >= 0:
+			StationLoads.reward(workshops[k], f[1], f[2])
+		else:
+			owed.append(f)
+	e.items.finished = owed
 
 
 ## Player `id` owns the server this world is on.

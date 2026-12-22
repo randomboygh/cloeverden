@@ -45,7 +45,9 @@ extends RefCounted
 ## 22: what a server tells of itself before the hello (ABOUT) and its message of the day (MOTD).
 ## 23: whose a tame animal is and how it is kept (TAME), and what is asked of it (TEND).
 ## 24: the bag spread over the chests near (BAG_SPREAD), and the ids BAG_ALL leaves in the bag.
-const VERSION := 24
+## 25: what is laid into a station lies in its slot till it is done (Inventory.works in PROP), and another thing made of
+## it (WORK_TURN).
+const VERSION := 25
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -348,6 +350,8 @@ const REDYE_THING := "redye_thing"
 ## the player's bag a bag or chest with things lies in (Inventory.open), or (a String: the
 ## id's digits) the cargo of a raft or boat (ActionsBoat.cargo); so for the requests below.
 const BAG_PUT := "bag_put"
+## Into a station that works by itself (StationLoads.takes) this and the two below lay in what it makes something of, and
+## out of one they take back what is not ready.
 ## Moves a stack from a bag or a chest into another: [from, i, to] (Inventory.move_slot).
 const BAG_MOVE := "bag_move"
 ## Moves every stack from a slot on into another bag or chest: [from, to, first, favourites?] (Inventory.move_all_to;
@@ -360,6 +364,9 @@ const BAG_SPREAD := "bag_spread"
 ## Sorts a bag or a chest from a slot on: [where, by, first, favourites?] (Inventory.sort; favourites: the item
 ## ids whose stacks go first, at most Inventory.FAVOURITES_MAX taken).
 const SORT := "sort"
+## Makes another thing of what lies in slot i of the station at a cell and is not ready: [cell, i, recipe id]
+## (StationLoads.turn).
+const WORK_TURN := "work_turn"
 ## Destroys the stack in a slot of a bag or a chest, the bin: [where, i]
 ## (Inventory.take_slot); the stack taken.
 const BAG_DESTROY := "bag_destroy"
