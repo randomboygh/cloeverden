@@ -1,6 +1,7 @@
 """What the frames of the collectible cards are drawn with: a card is a relief, each piece of its frame is a mask with a
 height, a normal of its own relief, a material (a row of the palette) and a tone; shaders/card.gdshader lights it.
-A pixel here is a pixel of the card. The canvas is the card of 192 x 272 with room round it for what sticks out."""
+A pixel here is a pixel of the card. The canvas is the card of 192 x 272 with room round it for what sticks out, and
+ROOM more at its left and right, where the tips of the gem's crystals reach: the coordinates go from -ROOM there."""
 import math
 import numpy as np
 from PIL import Image, ImageDraw
@@ -8,8 +9,10 @@ from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
 
 W, H = 224, 312
+ROOM = 12
+SIZE = (H, W + 2 * ROOM)      # of every array of a frame
 X0, Y0, X1, Y1 = 16, 20, 208, 292
-yy, xx = np.mgrid[:H, :W]
+yy, xx = np.mgrid[:H, -ROOM:W + ROOM]
 S4 = 4
 
 # Rows of the palette, eight tones from the darkest to the lightest; the shader knows them by number.
@@ -86,21 +89,28 @@ def palette(cat):
 
 # ---------------------------------------------------------------- noise and masks
 
-def noise(cell, seed, shape=(H, W)):
+def roomy(a, mode='edge'):
+    """An array of the canvas alone with the room at its sides."""
+    return np.pad(a, ((0, 0), (ROOM, ROOM)), mode)
+
+
+def noise(cell, seed, shape=None):
+    if shape is None:
+        return roomy(noise(cell, seed, (H, W)))
     h, w = shape
     g = np.random.default_rng(seed).random((h // cell + 3, w // cell + 3))
     return ndi.zoom(g, cell, order=1)[:h, :w]
 
 
-def grain(seed, shape=(H, W)):
-    return np.random.default_rng(seed).random(shape)
+def grain(seed):
+    return roomy(np.random.default_rng(seed).random((H, W)))
 
 
 def shape(paint, scale=S4):
     """A shape drawn large and taken at each pixel's middle: even steps, no half pixels."""
     im = Image.new('L', (W * scale, H * scale))
     paint(ImageDraw.Draw(im), scale)
-    return np.array(im.resize((W, H), Image.BOX)) > 127
+    return roomy(np.array(im.resize((W, H), Image.BOX)) > 127, 'constant')
 
 
 def poly(pts):
@@ -113,8 +123,8 @@ def disc(cx, cy, r, ry=None):
 
 
 def rect(x0, y0, x1, y1, cut=0):
-    m = np.zeros((H, W), bool)
-    m[y0:y1, x0:x1] = True
+    m = np.zeros(SIZE, bool)
+    m[y0:y1, x0 + ROOM:x1 + ROOM] = True
     if cut:
         m &= np.minimum(xx - x0, x1 - 1 - xx) + np.minimum(yy - y0, y1 - 1 - yy) >= cut
     return m
@@ -170,20 +180,20 @@ def angle(cx, cy):
 
 class Frame:
     def __init__(self):
-        self.z = np.full((H, W), -99.0)
-        self.nx = np.zeros((H, W))
-        self.ny = np.zeros((H, W))
-        self.t = np.zeros((H, W))
-        self.mat = np.zeros((H, W), int)
-        self.fs = np.zeros((H, W))
-        self.fp = np.zeros((H, W))
-        self.gl = np.zeros((H, W))
-        self.window = np.zeros((H, W), bool)
+        self.z = np.full(SIZE, -99.0)
+        self.nx = np.zeros(SIZE)
+        self.ny = np.zeros(SIZE)
+        self.t = np.zeros(SIZE)
+        self.mat = np.zeros(SIZE, int)
+        self.fs = np.zeros(SIZE)
+        self.fp = np.zeros(SIZE)
+        self.gl = np.zeros(SIZE)
+        self.window = np.zeros(SIZE, bool)
 
     def put(self, m, z, mat, hh=None, t=0.0, fs=0.0, fp=0.0, n=None, k=1.0, soft=.6, gl=0.0):
         """Lays a piece: `hh` its relief over the base `z`; its light comes from that relief alone (`k` how strongly),
         `fs` and `fp` the foil's strength and its own turn, `gl` how much it glows."""
-        hh = np.zeros((H, W)) if hh is None else hh
+        hh = np.zeros(SIZE) if hh is None else hh
         g = ndi.gaussian_filter(np.where(m, hh, 0.0), soft) if soft else hh
         gy, gx = np.gradient(g)
         self.z[m] = (z + hh)[m]
@@ -220,7 +230,7 @@ class Frame:
     def pack(self):
         """Four pictures side by side: normal and tone; material, foil's strength and phase; height, kind (128 the window,
         255 the frame), glow; how far the window's edge is from outside it and from inside it."""
-        n = np.dstack([self.nx, self.ny, np.ones((H, W))])
+        n = np.dstack([self.nx, self.ny, np.ones(SIZE)])
         n /= np.linalg.norm(n, axis=2, keepdims=True)
         q = lambda a: np.uint8(np.clip(np.round(a), 0, 255))
         s = self.solid()
@@ -233,7 +243,7 @@ class Frame:
         return np.hstack([np.dstack([q(n[..., 0] * 127 + 128), q(n[..., 1] * 127 + 128), q(t * 127 + 128)]),
                           np.dstack([q(np.where(s, self.mat, 0) * 8), q(np.where(s, self.fs, 0) * 255), q(fp * 255)]),
                           np.dstack([q(np.where(s, (self.z + 48) * 3, 0)), q(kind), q(np.where(s, self.gl, 0) * 255)]),
-                          np.dstack([q(far * 4), q(near * 4), np.zeros((H, W), np.uint8)])])
+                          np.dstack([q(far * 4), q(near * 4), np.zeros(SIZE, np.uint8)])])
 
 
 # ---------------------------------------------------------------- pieces the frames share
@@ -264,14 +274,14 @@ def twice(on):
 
 
 def emblem(cat, cx, cy, big=1):
-    m = np.zeros((H, W), bool)
+    m = np.zeros(SIZE, bool)
     if cat is None:
         return m
     on = np.array([[c == '#' for c in row] for row in SIGNS[cat]])
     if big > 1:
         on = twice(on)
     h, w = on.shape
-    m[cy - h // 2:cy - h // 2 + h, cx - w // 2:cx - w // 2 + w] = on
+    m[cy - h // 2:cy - h // 2 + h, ROOM + cx - w // 2:ROOM + cx - w // 2 + w] = on
     return m
 
 
@@ -288,8 +298,8 @@ def dimples(seed, cell=9.0):
         row += 1
     pts = np.array(pts)
     d, i = cKDTree(pts).query(np.dstack([yy + .5, xx + .5]).reshape(-1, 2), 2)
-    i0 = i[:, 0].reshape(H, W)
-    return i0, xx + .5 - pts[i0][..., 1], yy + .5 - pts[i0][..., 0], (d[:, 1] - d[:, 0]).reshape(H, W)
+    i0 = i[:, 0].reshape(SIZE)
+    return i0, xx + .5 - pts[i0][..., 1], yy + .5 - pts[i0][..., 0], (d[:, 1] - d[:, 0]).reshape(SIZE)
 
 
 def pips(f, n, cx, cy, mat, base=1.0):

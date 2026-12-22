@@ -25,7 +25,7 @@ const GAP := 6
 ## The room at the sides of the shelf for what sticks out of the richer frames.
 const INSET := 3
 ## The card on its canvas (CardFace.CANVAS): where it begins and how large it is.
-const CARD := Rect2(16, 20, 192, 272)
+const CARD := Rect2(28, 20, 192, 272)
 ## Under a card: the marks of how far the next grade is, and its name in two lines at most.
 const BAR := 3
 const NAME := 20
