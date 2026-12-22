@@ -742,13 +742,14 @@ func _update_menu() -> void:
 	menu_panel.position = ((size - menu_panel.size) * 0.5).floor()
 
 
-## The novelty marks' dots on the way to the marked parts (NewsMarks): the menu button and the
-## pause's «Настройки».
+## The novelty marks' dots on the way to the marked parts (NewsMarks): the pause's «Настройки» and
+## «Книга знаний», and the menu button for either.
 func paint_news() -> void:
+	for way: String in ["settings", "book"]:
+		if _menu_buttons.has(way):
+			NewsMarks.paint(_menu_buttons[way], way, "dot")
 	if menu_button != null:
-		NewsMarks.paint(menu_button, "settings", "dot")
-	if _menu_buttons.has("settings"):
-		NewsMarks.paint(_menu_buttons["settings"], "settings", "dot")
+		NewsMarks.paint(menu_button, "settings" if NewsMarks.under("settings") != "" else "book", "dot")
 
 
 ## Whether a tap at `screen_pos` (screen pixels) is on or within SAFE_ZONE of the

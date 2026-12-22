@@ -140,13 +140,15 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   fixed or made faster lately is lit in its kind's colour (the colours of «What's new»'s icons; "changed" lilac):
   a button, a tab or a cell gets a frame inside its own (`paint(c, id)` / `watch(b, id)`, seen when pressed), a row
   of a list a shade and a line along its bottom reaching a little past its ends (`paint(row, id, "fill")`, drawn by
-  the row's box behind its parts). The way to a hidden one (the menu button, «Settings», the tab) carries a dot of
-  that colour (`paint(c, path, "dot")`, `under(path)`): a light or a dot, never both (user 2026-12-21).
+  the row's box behind its parts). The way to a hidden one (the menu button, the pause's «Settings» and «Knowledge
+  book», the tab) carries a dot of that colour (`paint(c, path, "dot")`, `under(path)`): a light or a dot, never both
+  (user 2026-12-21).
 - `NewsMarks.MARKS` is the one table, `id: [kind, date]`: **a PR that adds or changes a part of the interface adds
   its line** (the date the PR is made, UTC). An id is a path: `settings/<tab>/<row's key>` for a settings row
   (`settings_menu.gd` gives each row its id and lights the tab shown, `_paint_news`), `changes/<tab>` for a tab of
-  «What's new», `person/<what>` for a button of a tapped player's card (`PersonCard`). A mark shows while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that
-  ran a build from before it (`Updates.before`; a fresh install starts with nothing marked). A row is seen when its
-  tab is shown (its light stays while the tab stays open). Kept in `user://news.cfg`.
+  «What's new», `person/<what>` for a button of a tapped player's card (`PersonCard`), `book/<what>` for a part of the
+  knowledge book (`KnowledgeBook._paint_news`). A mark shows while it is not seen, at most `AGE_DAYS` (14) after its
+  date, and only to a device that ran a build from before it (`Updates.before`; a fresh install starts with nothing
+  marked). A row is seen when its tab is shown (its light stays while the tab stays open). Kept in `user://news.cfg`.
 - The setting «What's new marks» (`news_marks`): «all» (default), «unread» (only the red dots), «off» (no dots).
   Shots: `ui-news-pause`, `ui-news-interface`, `ui-news-kinds` (shot keys `news_all`, `news_table`).

@@ -3,7 +3,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## knows, opened from the pause menu. Tabs joined as one: «Вещи» (the things that have been
 ## in the bag, those a known recipe makes, and those one thing short of a recipe,
 ## Knowledge.almost: dark, the thing missing a «?»; a thing's card holds its recipes whole,
-## no tab of recipes apart, the user's pick 2026-12-03; over them up to three nearest steps, NearestSteps), «Станки» (the stations had or named
+## no tab of recipes apart, the user's pick 2026-12-03), «Станки» (the stations had or named
 ## by a recipe known), «Звери» (the animals met: seen, killed, bitten by, fled, caught, tamed,
 ## each way telling more of it: where it lives, what it leaves, that it bites or runs,
 ## what catches it, what it eats from a hand) and «Растения» (the trees, bushes and herbs
@@ -11,7 +11,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## works, the `guide` records of the mods' data, each opened by its event: Knowledge.opens). A tab is a list grouped by kind
 ## (Items.CATEGORIES; beasts, flyers, swimmers; trees, bushes, herbs; section strips) with a
 ## search field inside its top, shown by pulling the list down (PullSearch); the «Вещи» list has a
-## column of kinds beside it (IconTabs, as the bag's: «Все», then a kind's rows alone); a tap on a row shows its card: a thing with its facts (FactChips),
+## column of kinds beside it (IconTabs, as the bag's: «Все», then a kind's rows alone) and, over all its kinds, up to
+## three nearest steps (NearestSteps, decision 237); a tap on a row shows its card: a thing with its facts (FactChips),
 ## what its tool does, where it is found, how it is made (each recipe as the craft tab tells
 ## it: materials, station, tools, time), and the things made at it or of it, each a row that
 ## opens its own card; the card's head is its picture in a square of 2×2 bag slots. Upright,
@@ -34,6 +35,7 @@ const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Knowledge := preload("res://src/shared/game/knowledge.gd")
 const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Creatures := preload("res://src/client/game/creatures.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
@@ -467,6 +469,7 @@ func show_tab(k: String) -> void:
 	if not _portrait:
 		_show_first()
 	_show_sides()
+	_paint_news()
 	if is_inside_tree() and panel != null:
 		fit.call_deferred()
 
@@ -936,6 +939,14 @@ func _step_row(s: Dictionary) -> Button:
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lines.add_child(label)
 	return b
+
+
+## The novelty mark (NewsMarks) on the strip of the nearest steps: lit the first time the list shows them, until a
+## tab is shown again. A book opened on a card (start_card) does not count: upright the card hides the list.
+func _paint_news() -> void:
+	if _steps_shown() and start_card.is_empty():
+		NewsMarks.paint(_steps_box.get_child(0), "book/steps", "fill")
+		NewsMarks.see("book/steps")
 
 
 ## What is left of step `s`, a line and its colour: only the making, the level still to reach, or the one thing

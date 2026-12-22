@@ -24,6 +24,7 @@ const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
@@ -1631,7 +1632,8 @@ func _book_marks(main: Node) -> void:
 
 ## The nearest steps over the book's things (decision 237): a new character's are told at the top of «Вещи», the first
 ## one's card beside them on a wide screen as the book opens, a tap on one opens its card; a kind chosen or a search
-## hides them; a level reached makes the book anew; with no step there is no block.
+## hides them; a level reached makes the book anew; with no step there is no block. The block's novelty mark shows
+## once, and the dots on the way to it till then.
 func _book_steps(main: Node) -> void:
 	var hud = main.hud
 	var knows = main.workshop.knowledge
@@ -1641,8 +1643,20 @@ func _book_steps(main: Node) -> void:
 	root.size = Vector2i(1304, 600)
 	await _frames(2)
 	knows.from_dict({"seen": ["resources:fiber", "resources:branch", "resources:stone"], "known": []})
+	# A novelty to a device whose build is of yesterday.
+	NewsMarks.path = "user://test_news.cfg"
+	NewsMarks.marks = {"book/steps": ["new", Time.get_date_string_from_system(true)]}
+	var news := ConfigFile.new()
+	news.set_value("news", "start", Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400))
+	news.save(NewsMarks.path)
+	NewsMarks.forget()
+	hud.paint_news()
+	var way: Array = [hud.menu_button, hud._menu_buttons["book"]]
+	_check(way.all(func(b: Control) -> bool: return b.get_meta("news") == ["new", "dot"]), "the way to the new block of the book carries a dot")
 	var book = hud.open_book()
 	await _frames(2)
+	var strip: Control = book._steps_box.get_child(0)
+	_check(strip.get_meta("news") == ["new", "fill"], "and its strip is lit the first time it shows")
 	var told: Array = book._steps.map(func(s: Dictionary) -> String: return s.item)
 	_check(told.size() == NearestSteps.MOST and told[0] == "materials:cord" and told[1] == "tools:workbench"
 		and book._steps_box.is_visible_in_tree(), "the nearest steps stand over the book's things: %s" % [told])
@@ -1657,6 +1671,12 @@ func _book_steps(main: Node) -> void:
 	await _frames(2)
 	_check(is_same(hud.open_book(), book), "the same book is shown again while nothing changed")
 	await _frames(1)
+	hud.paint_news()
+	_check((way + [strip]).all(func(c: Control) -> bool: return c.get_meta("news")[0] == ""), "seen once, the block is lit no more, nor the way to it")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(NewsMarks.path))
+	NewsMarks.path = NewsMarks.PATH
+	NewsMarks.marks = NewsMarks.MARKS
+	NewsMarks.forget()
 	var rows: Array = book._steps_box.get_children().filter(func(c: Node) -> bool: return c is Button)
 	rows[1].pressed.emit()
 	_check(book.card == ["item", told[1]] and book._card_side.visible, "a tap on a step opens its card")
