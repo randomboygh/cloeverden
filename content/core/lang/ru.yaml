@@ -207,6 +207,13 @@
 # content/plants/mushrooms/data/items.yaml
 "[group.mushrooms]": "Грибы (любые)"
 
+# content/animals/chicken/data/creatures.yaml (breeds)
+"[breed.wild]": "дикая"
+"[breed.red]": "рыжая"
+"[breed.white]": "белая"
+"[breed.black]": "чёрная"
+"[breed.speckled]": "рябая"
+
 # src/client/game/gathering.gd
 "[lmb_take_drag_double_turn]": "%s\nЛКМ забрать, тянуть — переставить, двойной клик — повернуть"
 "[lmb_take]": "%s\nЛКМ забрать"
@@ -1641,6 +1648,10 @@
 "[field.creatures.hop.about]": "Кадры птицы на земле"
 "[field.creatures.attack]": "Кадры атаки"
 "[field.creatures.attack.about]": "Кадры нападения"
+"[field.creatures.call]": "Кадры крика"
+"[field.creatures.call.about]": "Кадры крика (петух кукарекает), показываются, когда слышен его голос"
+"[field.creatures.sit]": "Кадры лёжа"
+"[field.creatures.sit.about]": "Кадры, где он лежит: в первом на яйцах, в последнем спит"
 "[field.creatures.run]": "Кадры бега"
 "[field.creatures.run.about]": "Кадры бега, когда убегает, охотится или бросается"
 "[field.creatures.hurt]": "Кадры урона"
@@ -3002,6 +3013,7 @@
 "[pick_a_slot]": "Выбери ячейку"
 "[empty_pick_up_branches_and]": "Пусто: подбирай ветки и ягоды"
 "[with_things]": " · с вещами"
+"[of_breed_s]": " · масть: %s"
 "[with_writing]": " · с надписью"
 "[press_again_to_destroy_it]": "Нажми ещё раз — уничтожить навсегда"
 "[bag_slots_always_with_you]": "Сумка: %d ячеек, всегда с собой. Надень котомку, сумку или рюкзак — станет больше"

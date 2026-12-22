@@ -1,6 +1,7 @@
 extends RefCounted
-## Voxel models of the yard for farm animals (backlog 2х item 10): the feeder, the waterer, the nest and the hens' coops.
-## Called by `VoxelArt.prop`; one cell is 8 voxels, the front to the south (z grows to the viewer), y up.
+## Voxel models of the yard for farm animals (backlog 2х item 10): the feeder, the waterer, the nest and the hens' coops,
+## and of what lies on the ground (drop): eggs, what is cooked of them, a bird carried alive and let fall.
+## Called by `VoxelArt.prop` and `VoxelArt.drop`; one cell is 8 voxels, the front to the south (z grows to the viewer), y up.
 
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 
@@ -23,6 +24,10 @@ const WATER := Color(0.3, 0.5, 0.66)
 const EGG := Color(0.97, 0.91, 0.8)
 const EGG_BROWN := Color(0.87, 0.67, 0.48)
 const HOLE := Color(0.1, 0.07, 0.05)
+const WHITE := Color(0.98, 0.96, 0.9)
+const YOLK := Color(0.97, 0.7, 0.2)
+const COMB := Color(0.82, 0.18, 0.16)
+const BEAK := Color(0.95, 0.72, 0.26)
 
 
 static func prop(model: String):
@@ -50,6 +55,143 @@ static func prop(model: String):
 		"coop_house":
 			return coop_house()
 	return null
+
+
+## A thing lying on the ground by model name, centred on the origin; null for a name not drawn here.
+static func drop(model: String):
+	match model:
+		"egg":
+			return egg()
+		"boiled_egg":
+			return boiled_egg()
+		"fried_eggs":
+			return fried_eggs()
+		"omelette":
+			return omelette()
+		"live_hen":
+			return bird(HEN)
+		"live_rooster":
+			return bird(ROOSTER)
+		"live_chick":
+			return chick()
+	return null
+
+
+## An egg lying on its side.
+static func egg() -> VoxelModel:
+	var m := VoxelModel.new()
+	for x in range(-1, 2):
+		for z in 2:
+			for y in 2:
+				if x == 1 and y == 1 and z == 0:
+					continue
+				m.set_voxel(Vector3i(x, y, z), EGG * (1.0 if y == 1 else 0.9))
+	return m
+
+
+## A boiled egg cut in half: the white round the yolk, twice.
+static func boiled_egg() -> VoxelModel:
+	var m := VoxelModel.new()
+	for at: Vector2i in [Vector2i(-3, -1), Vector2i(1, 0)]:
+		for x in 3:
+			for z in 3:
+				var middle: bool = x == 1 and z == 1
+				if not middle and x != 1 and z != 1:
+					m.set_voxel(Vector3i(at.x + x, 0, at.y + z), WHITE * 0.92)
+					continue
+				m.set_voxel(Vector3i(at.x + x, 0, at.y + z), WHITE * 0.9)
+				m.set_voxel(Vector3i(at.x + x, 1, at.y + z), YOLK if middle else WHITE)
+	return m
+
+
+## Two eggs fried: a flat ragged white with two yolks up on it.
+static func fried_eggs() -> VoxelModel:
+	var m := VoxelModel.new()
+	for x in range(-4, 4):
+		for z in range(-2, 3):
+			if (x in [-4, 3] and z in [-2, 2]) or (x == 0 and z == 2) or (x == -1 and z == -2):
+				continue
+			m.set_voxel(Vector3i(x, 0, z), WHITE * (0.93 if x in [-4, 3] or z in [-2, 2] else 1.0))
+	for at: Vector2i in [Vector2i(-3, -1), Vector2i(1, 0)]:
+		for x in 2:
+			for z in 2:
+				m.set_voxel(Vector3i(at.x + x, 1, at.y + z), YOLK * (1.12 if x == 0 and z == 0 else 1.0))
+	return m
+
+
+## An omelette folded over: gold, browned at its edge, bits of mushroom and green in it.
+static func omelette() -> VoxelModel:
+	var m := VoxelModel.new()
+	var gold := Color(0.95, 0.77, 0.34)
+	for x in range(-4, 4):
+		for z in range(-2, 3):
+			if x in [-4, 3] and z in [-2, 2]:
+				continue
+			m.set_voxel(Vector3i(x, 0, z), gold * 0.82)
+			if x > -4 and x < 3:
+				var bit := (x * 5 + z * 7) % 11
+				var c := Color(0.36, 0.58, 0.24) if bit == 3 else (Color(0.6, 0.38, 0.22) if bit == 6 else gold)
+				m.set_voxel(Vector3i(x, 1, z), c * (0.86 if z == 2 else 1.0))
+	return m
+
+
+## The colours of a wild bird carried alive, as its picture's: body, its shade, breast, tail, legs' and beak's yellow.
+const HEN := {"body": Color(0.49, 0.35, 0.22), "shade": Color(0.36, 0.25, 0.16), "breast": Color(0.79, 0.63, 0.29),
+	"tail": Color(0.18, 0.13, 0.09), "tail_high": 1}
+const ROOSTER := {"body": Color(0.85, 0.47, 0.17), "shade": Color(0.54, 0.23, 0.11), "breast": Color(0.37, 0.16, 0.08),
+	"tail": Color(0.18, 0.35, 0.28), "tail_high": 3}
+
+
+## A hen or a rooster crouching, its head to the south.
+static func bird(look: Dictionary) -> VoxelModel:
+	var m := VoxelModel.new()
+	for y in 4:
+		for z in range(-3, 3):
+			for x in range(-2, 2):
+				var edge: bool = x in [-2, 1]
+				if edge and (y in [0, 3] or z in [-3, 2]):
+					continue
+				var c: Color = look.breast if z >= 1 and y < 3 else (look.shade if edge or y == 0 else look.body)
+				m.set_voxel(Vector3i(x, y, z), c)
+	# The tail up behind.
+	for y in range(3, 4 + int(look.tail_high)):
+		for x in range(-1, 1):
+			m.set_voxel(Vector3i(x, y, -4 if y < 5 else -5), look.tail)
+			m.set_voxel(Vector3i(x, y, -3), look.tail)
+	# The neck, the head, the comb, the eyes, the beak and the wattles.
+	for y in range(3, 6):
+		for z in range(1, 3):
+			for x in range(-1, 1):
+				m.set_voxel(Vector3i(x, y, z), look.breast if y == 3 else look.body)
+	for z in range(0, 3) if look.tail_high > 1 else range(1, 3):
+		m.set_voxel(Vector3i(-1, 6, z), COMB)
+		m.set_voxel(Vector3i(0, 6, z), COMB * 0.9)
+	m.set_voxel(Vector3i(-1, 5, 2), HOLE)
+	m.set_voxel(Vector3i(0, 5, 2), HOLE)
+	m.set_voxel(Vector3i(-1, 4, 3), BEAK)
+	m.set_voxel(Vector3i(0, 4, 3), BEAK * 0.92)
+	m.set_voxel(Vector3i(-1, 3, 3), COMB)
+	m.set_voxel(Vector3i(0, 3, 3), COMB * 0.9)
+	return m
+
+
+## A chick: a ball of yellow down.
+static func chick() -> VoxelModel:
+	var m := VoxelModel.new()
+	var down := Color(0.97, 0.79, 0.3)
+	for y in 2:
+		for z in range(-2, 1):
+			for x in range(-1, 1):
+				m.set_voxel(Vector3i(x, y, z), down * (0.86 if y == 0 else 1.0))
+	for y in range(1, 3):
+		for x in range(-1, 1):
+			m.set_voxel(Vector3i(x, y, 1), down * 1.04)
+	m.set_voxel(Vector3i(-1, 2, 0), down)
+	m.set_voxel(Vector3i(0, 2, 0), down)
+	m.set_voxel(Vector3i(-1, 2, 1), HOLE)
+	m.set_voxel(Vector3i(0, 2, 1), HOLE)
+	m.set_voxel(Vector3i(-1, 1, 2), BEAK)
+	return m
 
 
 static func _box(m: VoxelModel, a: Vector3i, b: Vector3i, c: Color) -> void:

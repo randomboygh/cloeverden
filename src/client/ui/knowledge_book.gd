@@ -1157,7 +1157,7 @@ static func creature_picture(id: String, most: int) -> Texture2D:
 	if img.is_compressed():
 		img.decompress()
 	var w: int = img.get_width() / maxi(1, int(spec.get("frames", 1)))
-	var h: int = img.get_height() / maxi(1, int(spec.get("views", 1)))
+	var h: int = img.get_height() / Creatures.rows_of(spec)
 	var frame := img.get_region(Rect2i(0, 0, w, h))
 	var used := frame.get_used_rect()
 	if used.size.x > 0 and used.size.y > 0:

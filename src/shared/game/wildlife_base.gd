@@ -430,9 +430,14 @@ func count(kind: String) -> int:
 
 ## How many of `kind` live around the people now: its `count`, or for one that comes
 ## after rain that share of it as there is water in the puddles (none in winter); none
-## of one not about in winter (`winter`) then, nor of one out of its `seasons`.
+## of one not about in winter (`winter`) then, nor of one out of its `seasons`. One that goes
+## with the flocks of another kind (AiRules.ESCORTS): as many as those flocks.
 func wanted(kind: String) -> float:
 	var spec: Dictionary = AiRules.SPECIES[kind]
+	if AiRules.ESCORTS.has(kind):
+		# One goes with each flock of another kind (_spawn_group).
+		var flock: Array = AiRules.SPECIES[AiRules.ESCORTS[kind]].flock
+		return wanted(AiRules.ESCORTS[kind]) / maxf(1.0, (flock[0] + flock[1]) * 0.5)
 	if not spec.get("winter", true) and clock != null and clock.season == clock.WINTER:
 		return 0.0
 	if not in_season(spec, clock):

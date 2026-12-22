@@ -151,6 +151,12 @@ static func dye_of(s) -> String:
 	return d if d != "" and Items.dyeable(s[0]) else ""
 
 
+## The breed of the live animal carried in stack `s` (a slot's array, or null; ActionsTame.carried keeps it as its
+## text), "" for another thing or one without breeds.
+static func breed_of(s) -> String:
+	return Marks.own(text_of(s)) if s != null and Items.get_item(s[0]).get("alive", false) else ""
+
+
 ## The name of whoever made stack `s` (a slot's array, or null; Marks), "" for none.
 static func maker_of(s) -> String:
 	return Marks.maker(text_of(s)) if s != null and Marks.marked(s[0]) else ""

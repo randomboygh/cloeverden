@@ -245,7 +245,7 @@ func _take_sparrow(spec: Dictionary) -> void:
 		spec = _sparrow_on_disk()
 	var picture: Texture2D = Creatures.picture(spec) if not spec.is_empty() else null
 	if picture != null:
-		_sparrow_kept = [picture, spec.frames, Creatures.walk_frames(spec), spec.views]
+		_sparrow_kept = [picture, spec.frames, Creatures.walk_frames(spec), Creatures.rows_of(spec)]
 	if _sparrow_kept.is_empty():
 		return
 	_sparrow_picture = _sparrow_kept[0]

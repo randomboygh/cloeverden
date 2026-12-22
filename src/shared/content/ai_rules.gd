@@ -9,8 +9,8 @@ const Content := preload("res://src/shared/content/content.gd")
 const HUMAN := "core:human"
 
 ## id -> record from `content/*/data/creatures.yaml` (see Content): title, mass,
-## diet, speed, sight, human_wariness, active, count, sprite, frames, walk, hop, attack, run, hurt,
-## death, idle_anim, views, flies, swims, flock, roost, likes, biomes.
+## diet, speed, sight, human_wariness, active, count, sprite, frames, walk, hop, attack, call, sit, run,
+## hurt, death, idle_anim, views, breeds, flies, swims, flock, roost, likes, biomes.
 static var SPECIES := {}
 ## The items some species leaves as its carcass when killed (id -> true): what cutting up
 ## a beast takes (Workshop.yield_role).
@@ -18,6 +18,9 @@ static var CARCASSES := {}
 ## The items a fish becomes when caught on a line (its `catch`, id -> true): the knowledge
 ## book's article on fish biting opens with the first (Notice).
 static var CATCHES := {}
+## The kinds that go about in the wild flocks of another, one to a flock, and not by numbers of their own: a species that
+## is another's `mate` and has no `count` (a rooster among the hens) -> the kind of that flock.
+static var ESCORTS := {}
 
 
 ## The species the main menu shows on the game's name (the first marked `menu`), empty when
@@ -37,12 +40,29 @@ static func refresh() -> void:
 	SPECIES = {}
 	CARCASSES = {}
 	CATCHES = {}
+	ESCORTS = {}
 	for r in Content.records("creatures"):
 		SPECIES[r.id] = r
 		if r.get("carcass", "") != "":
 			CARCASSES[r.carcass] = true
 		if r.get("catch", "") != "" and r.get("swims", false):
 			CATCHES[r.catch] = true
+	for id: String in SPECIES:
+		var mate: String = SPECIES[id].get("mate", "")
+		if mate != id and SPECIES.has(mate) and SPECIES[id].count > 0 and SPECIES[mate].count <= 0 and SPECIES[id].flock[1] > 1:
+			ESCORTS[mate] = id
+
+
+## The name of breed `breed` (a word of a species' `breeds`) for the player: the phrase `[breed.<word>]` of the lang
+## files (a mod with a breed of its own brings it).
+static func breed_title(breed: String) -> String:
+	return "[breed.%s]" % breed
+
+
+## The breed of an animal of species `spec` that looks as its tint `tint` says, "" for a species without breeds.
+static func breed_of(spec: Dictionary, tint: int) -> String:
+	var breeds: Array = spec.get("breeds", [])
+	return "" if breeds.is_empty() else breeds[posmod(tint, breeds.size())]
 
 
 ## What is wrong with the loaded creatures for the engine, if anything.
@@ -59,9 +79,10 @@ static func check() -> PackedStringArray:
 			out.append("creatures: `%s` hops in %d frames, after its walk, of %d" % [id, SPECIES[id].hop, SPECIES[id].frames])
 		if id != HUMAN and SPECIES[id].attack > 0 and maxi(SPECIES[id].walk, 0) + SPECIES[id].hop + SPECIES[id].attack >= SPECIES[id].frames:
 			out.append("creatures: `%s` has %d attack frames, after its walk and hop, of %d" % [id, SPECIES[id].attack, SPECIES[id].frames])
-		var tail: int = SPECIES[id].run + SPECIES[id].hurt + SPECIES[id].death
+		var tail: int = SPECIES[id].call + SPECIES[id].sit + SPECIES[id].run + SPECIES[id].hurt + SPECIES[id].death
 		if id != HUMAN and tail > 0 and maxi(SPECIES[id].walk, 0) + SPECIES[id].hop + SPECIES[id].attack + tail >= SPECIES[id].frames:
-			out.append("creatures: `%s` has %d frames of run, hurt and death, after its walk, hop and attack, of %d" % [id, tail, SPECIES[id].frames])
+			out.append("creatures: `%s` has %d frames of its cry, sitting, run, hurt and death, after its walk, hop and attack, of %d" \
+				% [id, tail, SPECIES[id].frames])
 		if SPECIES[id].flock[0] > SPECIES[id].flock[1]:
 			out.append("creatures: `%s`: flock [from, to] has from above to" % id)
 	return out

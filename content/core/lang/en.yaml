@@ -207,6 +207,13 @@
 # content/plants/mushrooms/data/items.yaml
 "[group.mushrooms]": "Mushrooms (any)"
 
+# content/animals/chicken/data/creatures.yaml (breeds)
+"[breed.wild]": "wild"
+"[breed.red]": "red"
+"[breed.white]": "white"
+"[breed.black]": "black"
+"[breed.speckled]": "speckled"
+
 # src/client/game/gathering.gd
 "[lmb_take_drag_double_turn]": "%s\nLMB take, drag to move, double-click to turn"
 "[lmb_take]": "%s\nLMB take"
@@ -1641,6 +1648,10 @@
 "[field.creatures.hop.about]": "A flyer's frames on the ground"
 "[field.creatures.attack]": "Attack frames"
 "[field.creatures.attack.about]": "Frames of its attack"
+"[field.creatures.call]": "Cry frames"
+"[field.creatures.call.about]": "Frames of its cry (a rooster's crow), shown as its voice is heard"
+"[field.creatures.sit]": "Sitting frames"
+"[field.creatures.sit.about]": "Frames of it lying down: on its eggs in the first, asleep in the last"
 "[field.creatures.run]": "Run frames"
 "[field.creatures.run.about]": "Frames of its run, as it flees, hunts or charges"
 "[field.creatures.hurt]": "Hurt frames"
@@ -3002,6 +3013,7 @@
 "[pick_a_slot]": "Pick a slot"
 "[empty_pick_up_branches_and]": "Empty: pick up branches and berries"
 "[with_things]": " · with things"
+"[of_breed_s]": " · breed: %s"
 "[with_writing]": " · with writing"
 "[press_again_to_destroy_it]": "Press again to destroy it forever"
 "[bag_slots_always_with_you]": "Bag: %d slots, always with you. Wear a pouch, a bag or a backpack to get more"

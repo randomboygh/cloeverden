@@ -208,6 +208,9 @@ static func cell_model(model: String) -> VoxelModel:
 static func drop(model: String) -> VoxelModel:
 	if InsectArt.INSECTS.has(model):
 		return InsectArt.insect(model)
+	var yard = YardArt.drop(model)
+	if yard != null:
+		return yard
 	match model:
 		"net":
 			return InsectArt.net()

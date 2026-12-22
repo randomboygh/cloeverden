@@ -78,6 +78,9 @@ func _populate_chunk(key: Vector2i) -> void:
 		if share <= 0.0:
 			continue
 		shares[kind] = share
+		if AiRules.ESCORTS.has(kind):
+			# It comes with the flocks of another kind.
+			continue
 		var flock: Array = AiRules.SPECIES[kind].flock
 		var groups := wanted(kind) * share * present(kind, district_of_chunk(key)) / maxf(1.0, (flock[0] + flock[1]) * 0.5)
 		var n := floori(groups) + (1 if rng.randf() < groups - floorf(groups) else 0)
@@ -186,6 +189,8 @@ func _refill_some(most: int) -> void:
 		var slack := maxf(REFILL_SLACK, float(AiRules.SPECIES[kind].flock[1]))
 		if have > want + slack:
 			_thin(kind, have - ceili(want), around)
+			continue
+		if AiRules.ESCORTS.has(kind):
 			continue
 		for i in floori(want - slack) - have:
 			var n := animals.size()
@@ -433,13 +438,16 @@ func _spawn_group(kind: String, most: int, cells: Rect2i, away: float) -> void:
 	if flock[1] <= 1:
 		return
 	var n := mini(rng.randi_range(flock[0], flock[1]), most)
+	# The last of them is one of the kind that goes with such flocks (a rooster with the hens).
+	var mate: String = AiRules.SPECIES[kind].get("mate", "")
+	var escort: bool = AiRules.ESCORTS.get(mate, "") == kind
 	for i in n - 1:
 		var spot := Vector3(rng.randf_range(-FLOCK_REACH, FLOCK_REACH), 0.0, rng.randf_range(-FLOCK_REACH, FLOCK_REACH))
 		var pos := lead.pos + spot
 		pos.y = _floor(AiRules.SPECIES[kind], pos.x, pos.z)
 		if pos.y <= 0.0:
 			pos = lead.pos
-		var a := _add(kind, pos)
+		var a := _add(mate if escort and i == n - 2 else kind, pos)
 		a.lead = lead
 		a.spot = spot
 

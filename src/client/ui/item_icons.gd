@@ -136,12 +136,32 @@ static func of_item(id: String) -> Texture2D:
 
 
 ## The picture of stack `s` (a bag slot's array, Inventory.slots; null: none): its item's,
-## in the colours of its dye when it is dyed (dyed; a written book's cover, Books.cover_of).
+## in the colours of its dye when it is dyed (dyed; a written book's cover, Books.cover_of), of its breed for a live
+## animal (of_breed).
 static func of_stack(s) -> Texture2D:
 	if s == null:
 		return null
+	var breed := Inventory.breed_of(s)
+	if breed != "":
+		return of_breed(s[0], breed)
 	var dye := Books.cover_of(s) if Books.is_book(s[0]) else Inventory.dye_of(s)
 	return dyed(s[0], dye) if dye != "" else of_item(s[0])
+
+
+## The picture of live animal `id` of breed `breed` (its species' `breeds`): the one drawn for it, `<icon>_<breed>`, else
+## the item's own (the first breed's, the wild one's; a chick is yellow whatever it grows into).
+static func of_breed(id: String, breed: String) -> Texture2D:
+	var key := "breed:%s:%s" % [id, breed]
+	if not _cache.has(key):
+		var item := Items.get_item(id)
+		var path := breed_path(item, breed) if item.get("icon", "") != "" else ""
+		_cache[key] = _read(path) if path != "" and Content.exists(path) else of_item(id)
+	return _cache[key]
+
+
+## Where live animal `item` keeps the picture of its breed `breed`, `<icon>_<breed>`.
+static func breed_path(item: Dictionary, breed: String) -> String:
+	return icon_path({"bundle": item.get("bundle", ""), "mod": item.get("mod", ""), "icon": "%s_%s" % [item.icon, breed]})
 
 
 ## The picture of item `id` dyed with dye `dye` (Items.cloth, Items.dye_shades): the

@@ -863,14 +863,18 @@ const SCHEMAS := {
 		# are idle ones played now and then as it stands (`idle_anim`: one animation played
 		# through, else a pose at random); the last `attack` ones (after the hop) its attack
 		# (shown as it leaps to bite, Wildlife._fight_step), kept out of the idles; after
-		# those `run` ones of its gallop (as it flees, hunts or charges), `hurt` ones of its
+		# those `call` ones of its cry (a rooster's crow, `calls` heard with it), `sit` ones of
+		# it lying down (on its eggs in the first, asleep in the last), `run` ones of its gallop
+		# (as it flees, hunts or charges), `hurt` ones of its
 		# flinch at a blow and `death` ones (the last kept on its carcass till it is taken,
 		# Creatures.show_bodies). Rows of the picture: 1 the side alone, 3 the side, the front
-		# (coming at the camera) and the back.
+		# (coming at the camera) and the back; one with `breeds` has them for each breed.
 		"walk": {"type": "int", "min": -1, "default": -1},
 		"views": {"type": "int", "min": 1, "max": 3, "default": 1},
 		"hop": {"type": "int", "min": 0, "default": 0},
 		"attack": {"type": "int", "min": 0, "default": 0},
+		"call": {"type": "int", "min": 0, "default": 0},
+		"sit": {"type": "int", "min": 0, "default": 0},
 		"run": {"type": "int", "min": 0, "default": 0},
 		"hurt": {"type": "int", "min": 0, "default": 0},
 		"death": {"type": "int", "min": 0, "default": 0},
