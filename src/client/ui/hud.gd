@@ -36,6 +36,7 @@ const Vessels := preload("res://src/shared/game/vessels.gd")
 const HudFade := preload("res://src/client/ui/hud_fade.gd")
 const HudGlass := preload("res://src/client/ui/hud_glass.gd")
 const FirstDay := preload("res://src/client/game/first_day.gd")
+const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 ## The camera cross: the width of its arms at the sides and the height of those above
 ## and below, and the middle (the view as text).
@@ -898,6 +899,9 @@ func update_state(all := false) -> void:
 	minimap.set_level(game.world, cell, game.player.level())
 	if game.trail != null:
 		game.trail.walk(passed, cell)
+	# The biomes a new world may start in; the test worlds (their seeds under 0) are no places to explore.
+	if not minimap.underground and game.world_seed >= 0:
+		KnownBiomes.visit(game.clock.biome)
 	_update_marks()
 	_set_icon(_clock_icon, game.sky.icon())
 	_wind.visible = game.clock.storm_wind >= Body.WIND_FELT

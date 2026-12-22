@@ -9,6 +9,8 @@ extends RefCounted
 ## How many frames after `put` a list is scrolled there again while its rows are laid out (a
 ## nested container sorts a frame late, a wrapped text a frame later still).
 const AGAIN := 3
+## The meta of a list with the id of the row it was last asked to show (`see`).
+const SEEN := &"row_seen"
 
 ## Key -> where each of its lists stood (scroll_vertical), in the order given.
 var _at := {}
@@ -56,13 +58,22 @@ static func put(list: ScrollContainer, y: int) -> void:
 
 
 ## Scrolls `list` so that its row `row` is in sight, now and again over the next AGAIN frames: rows made
-## anew are not laid out yet (see `put`).
-static func see(list: ScrollContainer, row: Control, left := AGAIN) -> void:
-	if not is_instance_valid(list) or not is_instance_valid(row) or not list.is_inside_tree() or not list.is_ancestor_of(row):
+## anew are not laid out yet (see `put`). Another row asked for meanwhile takes over: the two would pull the list
+## to and fro.
+static func see(list: ScrollContainer, row: Control) -> void:
+	list.set_meta(SEEN, row.get_instance_id())
+	_see(list.get_instance_id(), row.get_instance_id(), AGAIN)
+
+
+## `see` by the ids of the two: the list may be filled anew, the row freed, before the next frame.
+static func _see(list_id: int, row_id: int, left: int) -> void:
+	var list := instance_from_id(list_id) as ScrollContainer
+	var row := instance_from_id(row_id) as Control
+	if list == null or row == null or not list.is_inside_tree() or not list.is_ancestor_of(row) or list.get_meta(SEEN) != row_id:
 		return
 	list.ensure_control_visible(row)
 	if left > 0:
-		list.get_tree().process_frame.connect(see.bind(list, row, left - 1), CONNECT_ONE_SHOT)
+		list.get_tree().process_frame.connect(func() -> void: _see(list_id, row_id, left - 1), CONNECT_ONE_SHOT)
 
 
 ## One frame later `list` is put at `y` again, `left` times at most.
