@@ -43,6 +43,7 @@
   icon: mirror_glass
   model: mirror_glass
   prop: mirror_glass
+  weathers: [wood]
   furniture: true
   wall: true
   category: decor
