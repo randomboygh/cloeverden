@@ -48,8 +48,9 @@ commands. On a test server (`--playtest`, set only on the command line, `.github
 The request `cheats` (the settings of the «Testing» page, `src/server/cheats.gd`: each value is checked by type
 and clamped to bounds), `kit`, `clear_land` and `ai_debug` are done only for one the setting `cheats` lets
 (`Requests.may_cheat`, set from `Server.may_cheat` with each message, so a right taken away stops at once), else the
-answer is false. Off a test server they are written to the security log as `cheats` with the switches named
-(`Requests.log_cheats`); so is each change of the setting and of the players named (`role`).
+answer is false. Off a test server all but `ai_debug`, which changes nothing, are written to the security log as
+`cheats` with the switches named (`Requests.log_cheats`); so is each change of the setting and of the players named
+(`role`).
 
 ## How to add a command
 
