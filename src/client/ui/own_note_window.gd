@@ -181,8 +181,7 @@ func _bottom() -> Control:
 func _may_take_down() -> bool:
 	if Notes.read(text).by == game.link.my_id(0):
 		return true
-	var land = game.land
-	return land == null or land.copy.allowed(land.copy.claim_at(cell), land.me(), "build")
+	return game.land == null or game.land.may_build_on(cell)
 
 
 ## The words changed: the count told anew, «Сохранить» amber again.

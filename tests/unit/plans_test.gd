@@ -320,7 +320,7 @@ func _test_build_from_chests() -> void:
 			w.set_cell(x, 0, z, Mat.STONE)
 	var placed := Placed.new()
 	placed.world = w
-	placed.territory = ChestsKept.new()
+	placed.territory = _held(9, Vector2i(30, 0), Vector2i(47, 47))
 	var plans := Plans.new()
 	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
 	actions.plans = plans
@@ -1145,15 +1145,6 @@ func _test_undo() -> void:
 	var steps := h.redos.size()
 	_check(h.redo(actions, who) == -1 and h.redos.size() == steps and who.said.any(func(s: String) -> bool: return s.contains("closer")),
 		"a step far off is not done; it waits, and the player is told")
-
-
-## Land whose chests in its claim (cells with x of 30 and more) are someone else's.
-class ChestsKept:
-	func claim_at(c: Vector3i) -> Dictionary:
-		return {"by": 9} if c.x >= 30 else {}
-
-	func allowed(claim: Dictionary, _id: int, action: String) -> bool:
-		return claim.is_empty() or action != "chests"
 
 
 ## A roof over a rectangle (Plans.roof, backlog 2з item 6): a shed, a gable, a hipped roof of

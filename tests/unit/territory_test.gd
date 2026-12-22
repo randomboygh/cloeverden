@@ -10,6 +10,7 @@ const Territory := preload("res://src/shared/game/territory.gd")
 const CharacterScript := preload("res://src/shared/game/character.gd")
 const Fights := preload("res://src/shared/game/fights.gd")
 const Land := preload("res://src/client/game/land.gd")
+const Plans := preload("res://src/shared/game/plans.gd")
 
 
 func run() -> void:
@@ -19,10 +20,12 @@ func run() -> void:
 	_test_land_requests()
 	_test_rights()
 	_test_claim_things()
+	_test_things_on_a_border()
 	_test_rights_on_server()
 	_test_colors()
 	_test_pvp()
 	_test_respawn()
+	_test_sack_kept()
 	_test_decay()
 	_test_client_land()
 
@@ -393,6 +396,62 @@ func _test_claim_things() -> void:
 		"with the rights given they are")
 
 
+## Whose a thing is that stands on a border (Territory.cell_of, Placed.stands_on): the land's where it stands and
+## not where its north-west corner lies; one across two claims stays with whoever set it down, so painting the
+## squares under the edge of a neighbour's chest does not open it. A claim goes only with its post.
+func _test_things_on_a_border() -> void:
+	var w := _flat(40)
+	var placed := _placed(w)
+	# The one the test plays, 1, holds the cells from x 16 on.
+	var t = _held(1, Vector2i(16, 0), Vector2i(31, 31))
+	placed.territory = t
+	var owner := _Neighbour.new(1)
+	var other := _Neighbour.new(2)
+	var door: Dictionary = placed.put("tools:door_2x2", Vector3i(15, 1, 8), {"turn": 1, "by": 1})
+	_check(placed.stands_on(door) == ([Vector3i(16, 1, 8), Vector3i(16, 1, 9), Vector3i(15, 1, 8)] as Array[Vector3i]),
+		"a door in the west wall stands on the cells of the wall, its corner beside them: %s" % [placed.stands_on(door)])
+	_check(placed.lets(owner, door, "doors") and not placed.lets(other, door, "doors") and other.said.size() == 1
+		and not placed.lets(other, door, "doors", true) and other.said.size() == 1,
+		"it is its owner's to open, another is told so, once and not when only asked")
+	_check(placed.swing(owner, door) and door.open and placed.stands_on(door).size() == 3 and not placed.lets(other, door, "build"),
+		"open, it stands where it stood")
+	# The other paints the free land beside: a chest across the border stays whose it was.
+	var chest: Dictionary = placed.put("tools:chest", Vector3i(15, 1, 12), {"by": 1})
+	_check(placed.may_open(owner, chest) and not placed.may_open(other, chest), "a chest across the border is not a stranger's")
+	var theirs: int = t.add_claim(2, {"cell": Vector3i(14, 1, 12)}, "Боря")
+	t._assign([Vector2i(7, 4)], theirs)
+	_check(t.claim_at(chest.cell).by == 2 and placed.may_open(owner, chest) and not placed.may_open(other, chest)
+		and placed.chests_near(Placed.center(chest), 1.0, other).is_empty() and placed.chests_near(Placed.center(chest), 1.0, owner).size() == 1,
+		"nor when they paint the land under its corner")
+	_check(t.claim_at(door.cell).by == 2 and not placed.lets(other, door, "doors", true), "nor is the door")
+	var old: Dictionary = placed.put("tools:chest", Vector3i(15, 1, 13 + 4))
+	t._assign([Vector2i(7, 8), Vector2i(7, 9)], theirs)
+	_check(placed.lets(other, old, "chests", true) and not placed.lets(owner, old, "chests", true),
+		"one nobody is known to have set down goes by its first cell in a claim, never shut to both")
+	_check(t.cell_of([Vector3i(2, 1, 2), Vector3i(3, 1, 2)], 1) == Vector3i(2, 1, 2), "out of every claim it is anyone's")
+	# A ghost thing of the blueprint is its land's the same way.
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	actions.territory = t
+	var plans := Plans.new()
+	for who in [owner, other]:
+		who.position = Vector3(14.5, 1.0, 22.5) * WorldData.CELL
+		who.placed = placed
+	var ghost := plans.add_thing("tools:door_2x2", Vector3i(15, 1, 24), 1, placed.volume_of("tools:door_2x2", Vector3i(15, 1, 24), 1))
+	_check(not plans.erase_thing(actions, other, Vector3i(16, 1, 24)) and plans.clear(actions, other) == 0
+		and not plans.move_thing(actions, other, Vector3i(16, 1, 24), Vector3i(12, 1, 24), 1) and is_same(plans.things[0], ghost),
+		"a stranger does not take a ghost door off the wall on the border")
+	_check(plans.erase_thing(actions, owner, Vector3i(16, 1, 24)) and plans.things.is_empty(), "its owner does")
+	# A long rug may have its corner where the post has its own: taken up, it leaves the claim.
+	var post: Dictionary = placed.put("tools:boundary_post", Vector3i(16, 1, 0), {"by": 1})
+	var rug: Dictionary = placed.put("tools:rug_runner", Vector3i(16, 1, 0), {"turn": 1, "by": 1})
+	placed.removed.connect(t.thing_removed)
+	_check(post.cell == t.claims[1].center and rug.cell == post.cell, "a rug beside the post shares its corner")
+	placed.take_away(rug)
+	_check(t.claims.has(1) and t.claim_at(Vector3i(20, 1, 20)).by == 1, "the rug taken up, the land is still claimed")
+	placed.take_away(post)
+	_check(not t.claims.has(1) and t.claim_at(Vector3i(20, 1, 20)).is_empty(), "the post taken up, it is not")
+
+
 ## A claim nobody of its team stands in decays after the rules' hours: the others may
 ## do more, its farther squares go, and at last it is gone; one of the team coming back
 ## gives it its protection again.
@@ -532,6 +591,21 @@ func _test_pvp() -> void:
 	_check(s.fights.protection_left(2) > 0.0, "a newcomer is protected at first")
 	var blow: Dictionary = s.actions.strike(a.who)
 	_check(not blow.get("hit", false) and b.who.vitals.health == b.who.vitals.MAX, "a newcomer under protection is not hurt")
+	# A boundary post of one's own does not end the protection (decision 243), also out of one's land; time does.
+	b.who.teleport(Vector3(36.5, 2.0, 36.5) * WorldData.CELL)
+	b.who.feet_cell = Territory._cell(b.who.position)
+	var post := Items.with_prop("post")
+	b.who.inventory.add(post, 1)
+	_check(s.placed.put_from_bag(b.who, post, -1, 40) and s.territory.used(2) == 1, "a newcomer sets down a boundary post")
+	face.call()
+	blow = s.actions.strike(a.who)
+	_check(s.fights.protection_left(2) > 0.0 and s.territory.claim_at(Territory._cell(b.who.position)).is_empty()
+		and not blow.get("hit", false) and b.who.vitals.health == b.who.vitals.MAX, "and is still protected, out of their land too")
+	s.fights.played[2] = rules.newcomer_minutes * 60.0 - 30.0
+	_check(s.fights.view(2)[1] == 1, "the last minute of the protection is told")
+	s.fights.played[2] = rules.newcomer_minutes * 60.0
+	_check(s.fights.protection_left(2) == 0.0, "it ends by the time played")
+	s.fights.played[2] = 0.0
 	rules.newcomer_minutes = 0
 	face.call()
 	blow = s.actions.strike(a.who)
@@ -654,6 +728,86 @@ func _test_respawn() -> void:
 		link.leave()
 
 
+## A death's sack (backlog 2р item 2): its owner and their team take it at once; the others
+## not in its first minutes, then not in the owner's land, in another's by its «chests» right,
+## anywhere out of every claim; the cross after it keeps no word of whose it was.
+func _test_sack_kept() -> void:
+	var w := WorldData.new(8, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var s := Session.new(w, null, Clock.new(), Rules.new(), Placed.new())
+	var links: Array = []
+	for i in 3:
+		var link := PlayerLink.new(s)
+		link.who.id = i + 1
+		link.who.player_name = ["Аня", "Боря", "Вера"][i]
+		s.teams.seen(i + 1, link.who.player_name)
+		link.who.teleport(Vector3(30.5, 1.0, 30.5) * WorldData.CELL)
+		links.append(link)
+	var a: PlayerLink = links[0]
+	var b: PlayerLink = links[1]
+	var c: PlayerLink = links[2]
+	s.teams.invite(1, "Аня", 2, 0.0)
+	s.teams.accept(2, "Боря", 1, 0.0)
+	var thing := Placed.CAMPFIRE
+	# Whole days past a sack's time kept, at the clock's speed.
+	var later := ceili(s.clock.days(CharacterScript.SACK_SAFE)) + 1
+	# Dies at `cell` with a thing in the bag: the sack's drop [chunk, index], [] for none.
+	var die_at := func(cell: Vector2i) -> Array:
+		var to := Vector3(cell.x + 0.5, 1.0, cell.y + 0.5) * WorldData.CELL
+		if a.who.is_dead():
+			a.who.revive(to)
+		a.who.teleport(to)
+		a.who.inventory.add(thing, 1)
+		a.who.die()
+		var key := WorldData.chunk_key(cell.x, cell.y)
+		var list: Array = w.drops.get(key, [])
+		for i in range(list.size() - 1, -1, -1):
+			if list[i][0] == Items.SACK:
+				return [key, i]
+		return []
+	# Whether `link`'s player, at the sack, takes it by the feet.
+	var takes := func(link: PlayerLink, d: Array) -> bool:
+		var at: Vector3 = w.drops[d[0]][d[1]][1]
+		link.who.teleport(at)
+		s.actions.pick_up_near(link.who, s.actions.PICKUP_ALL)
+		return link.who.inventory.count(thing) > 0
+	var d: Array = die_at.call(Vector2i(30, 30))
+	_check(d.size() == 2 and w.drops[d[0]][d[1]][5].get("by") == 1, "the sack knows whose it is: %s" % [d])
+	_check(not takes.call(c, d), "another does not take it in its first minutes")
+	_check(not s.actions.pick_up(c.who, d[0], d[1]) and w.drops[d[0]].size() == 1, "nor by a tap")
+	_check(takes.call(b, d) and w.drops.get(d[0], []).is_empty(), "a teammate takes it at once")
+	b.who.inventory.take_all()
+	d = die_at.call(Vector2i(30, 30))
+	s.clock.day += later
+	_check(takes.call(c, d), "after them another takes it out of every claim")
+	c.who.inventory.take_all()
+	var id := s.territory.add_claim(1, {"cell": Vector3i(10, 1, 10)}, "Аня")
+	s.territory._assign([Vector2i(5, 5), Vector2i(6, 5)], id)
+	d = die_at.call(Vector2i(11, 10))
+	s.clock.day += later
+	s.territory.set_rights(1, Territory.TEAM_DEFAULT, Territory.TEAM_DEFAULT)
+	_check(not takes.call(c, d), "never in the land of its owner, whatever it lets others do")
+	a.who.revive(a.who.position)
+	_check(takes.call(a, d), "its owner takes it there")
+	a.who.inventory.take_all()
+	var far := s.territory.add_claim(4, {"cell": Vector3i(20, 1, 20)}, "Гена")
+	s.territory._assign([Vector2i(10, 10), Vector2i(11, 10)], far)
+	d = die_at.call(Vector2i(21, 20))
+	s.clock.day += later
+	_check(not takes.call(c, d), "in another's land not without its right to take from chests")
+	s.territory.set_rights(4, Territory.TEAM_DEFAULT, 1 | 1 << Territory.ACTIONS.find("chests"))
+	_check(takes.call(c, d), "with it, taken")
+	d = die_at.call(Vector2i(40, 40))
+	s.clock.day += CharacterScript.SACK_DAYS + 1.0
+	var gone: Array = s.actions.expire_sacks(s.clock.now(), [a.who])
+	_check(gone.size() == 1 and not gone[0][1].has("by") and not gone[0][1].has("safe") and gone[0][1].get("name") == "Аня",
+		"the cross tells who died, not whose the sack was: %s" % [gone])
+	for link: PlayerLink in links:
+		link.leave()
+
+
 ## Steps the session with `link`'s player standing in the land, a step back: whether
 ## they were put back where they stood before.
 func _step_back(s, link) -> bool:
@@ -691,11 +845,19 @@ func _test_client_land() -> void:
 		"nor a post hidden behind the world")
 	land.game.link.welcome = {"id": 8}
 	_check(not land.hits_post_square(Vector3(11.5, 20.0, 10.5), down, INF), "nor another's post")
+	# What the windows of a sign, a canvas, a bookcase ask before they let one write, as the server does (Placed.lets).
+	land.game.placed = _placed(_flat(24))
+	land.take_squares([[Vector2i(5, 5), 1]], true)
+	var canvas: Dictionary = land.game.placed.put("tools:canvas_small", Vector3i(9, 5, 10), {"turn": 1, "by": 7})
+	_check(not land.may_build_on(canvas.cell), "a canvas in the wall on the border, its corner outside, is not another's to paint")
+	land.game.link.welcome = {"id": 7}
+	_check(land.may_build_on(canvas.cell) and land.may_build_on(Vector3i(20, 5, 20)), "but its owner's, and free land is anyone's")
 
 
 class _Game:
 	var link := _Link.new()
 	var team := _Team.new()
+	var placed = null
 
 
 class _Team:
@@ -711,6 +873,14 @@ class _Link:
 
 	func my_id(none := -1) -> int:
 		return int(welcome.get("id", none))
+
+
+## One with a number, a bag and the things set down (Builder).
+class _Neighbour extends Builder:
+	var id := 0
+
+	func _init(i: int) -> void:
+		id = i
 
 
 class _Who:

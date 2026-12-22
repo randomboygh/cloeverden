@@ -18,6 +18,9 @@ const CAMP_SKY := 24
 ## south, west, as Placed.turn_voxels turns the north rail of its model.
 const SIDES: Array[Vector3i] = [Vector3i(0, 0, -1), Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(-1, 0, 0)]
 var world
+## The land claimed (Territory): what it lets a player do with a thing (lets); a thing that
+## `claims` set down from a bag is a claim's centre; null where nobody claims (a client's copy).
+var territory
 ## The world's clock (Session): a desert feels its own dry weather (Clock.dry_in), so no
 ## rain falls on its fires and catchers; null: the rain falls everywhere.
 var clock
@@ -325,6 +328,30 @@ func cells_of(e: Dictionary) -> Array[Vector3i]:
 		if boxes[i] is Array or boxes[i].has_volume():
 			out.append(e.cell + Vector3i(i % n, 0, i / n))
 	return out
+
+
+## The cells by which the land is asked about thing `e` (Territory.cell_of): those it fills, a door as when shut,
+## then its north-west corner. Not the corner alone: a thing wider than deep (a door, a window, a bench) stands on
+## the east or the south side of its square in two of its turns, so one in a wall on the west or the north border
+## of a claim had its corner outside, and anyone opened it and took it away (request_fuzz_test, 2026-12-22).
+func stands_on(e: Dictionary) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	if not is_light(e) and not is_rope(e) and size_of(e.item) > 1:
+		out = cells_of({"item": e.item, "cell": e.cell, "turn": e.get("turn", 0)})
+	out.append(e.cell)
+	return out
+
+
+## Whether the land lets `who` do `action` (Territory.ACTIONS) with thing `e`: every rule of a thing set down asks
+## it here. A word to them if not, none when `silent`.
+func lets(who, e: Dictionary, action: String, silent := false) -> bool:
+	if territory == null or territory.squares.is_empty():
+		return true
+	var cell: Vector3i = territory.cell_of(stands_on(e), e.get("by", 0))
+	if not silent:
+		return territory.may(who, cell, action)
+	var id: Variant = who.get("id")
+	return territory.allowed(territory.claim_at(cell), id if id is int else 0, action)
 
 
 ## Where a body stands beside thing `e` (world units): the first cell of `beside` with air
@@ -638,12 +665,9 @@ func stations_near(p: Vector3, reach: float, who = null) -> Dictionary:
 	var r := reach / CELL
 	var lo := Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1)
 	var hi := Vector2i(floori(c.x + r), floori(c.z + r))
-	# The land is Placed's (placed_build.gd, a later part of the chain).
-	var land = get("territory") if who != null else null
-	var id: Variant = who.get("id") if who != null else 0
 	for e: Dictionary in near(lo, hi):
 		if (e.items == null or Items.alone(e.item) > 0.0 or Crafting.put_store(e.item)) and e.lit and center(e).distance_to(p) <= reach \
-				and (land == null or land.allowed(land.claim_at(e.cell), id if id is int else 0, "chests")):
+				and (who == null or lets(who, e, "chests", true)):
 			out[e.item] = true
 			for s: String in Items.get_item(e.item).serves:
 				out[s] = true
@@ -657,8 +681,6 @@ func stations_near(p: Vector3, reach: float, who = null) -> Dictionary:
 func alone_station(p: Vector3, reach: float, id: String, who = null) -> Dictionary:
 	var c := p / CELL
 	var r := reach / CELL
-	var land = get("territory") if who != null else null
-	var by: Variant = who.get("id") if who != null else 0
 	var best := {}
 	var best_free := -1
 	var best_d := INF
@@ -667,7 +689,7 @@ func alone_station(p: Vector3, reach: float, id: String, who = null) -> Dictiona
 				or not (e.item == id or id in Items.get_item(e.item).serves):
 			continue
 		var d := center(e).distance_to(p)
-		if d > reach or land != null and not land.allowed(land.claim_at(e.cell), by if by is int else 0, "chests"):
+		if d > reach or who != null and not lets(who, e, "chests", true):
 			continue
 		var free: int = e.items.slots.count(null)
 		if free > best_free or free == best_free and d < best_d:
@@ -699,14 +721,12 @@ func blower_of(e: Dictionary) -> Dictionary:
 func blow_pace(p: Vector3, reach: float, id: String, who = null) -> float:
 	var c := p / CELL
 	var r := reach / CELL
-	var land = get("territory") if who != null else null
-	var by: Variant = who.get("id") if who != null else 0
 	var best := 1.0
 	for e: Dictionary in near(Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1), Vector2i(floori(c.x + r), floori(c.z + r))):
 		if e.items != null or not e.lit or not (e.item == id or id in Items.get_item(e.item).serves) \
 				or center(e).distance_to(p) > reach:
 			continue
-		if land != null and not land.allowed(land.claim_at(e.cell), by if by is int else 0, "chests"):
+		if who != null and not lets(who, e, "chests", true):
 			continue
 		var b := blower_of(e)
 		if not b.is_empty():
@@ -724,15 +744,12 @@ func stores_near(p: Vector3, reach: float, who = null, plain := false) -> Array:
 	var r := reach / CELL
 	var lo := Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1)
 	var hi := Vector2i(floori(c.x + r), floori(c.z + r))
-	var land = get("territory") if who != null else null
-	var id: Variant = who.get("id") if who != null else 0
 	var found := []
 	for e: Dictionary in near(lo, hi):
 		if e.items == null or plain and not Items.is_chest(e.item):
 			continue
 		var d := center(e).distance_to(p)
-		if d <= reach and (land == null or Items.get_item(e.item).open_to_all
-				or land.allowed(land.claim_at(e.cell), id if id is int else 0, "chests")):
+		if d <= reach and (who == null or Items.get_item(e.item).open_to_all or lets(who, e, "chests", true)):
 			found.append([d, e])
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return found.map(func(f: Array) -> Dictionary: return f[1])

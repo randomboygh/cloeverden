@@ -229,7 +229,7 @@ func _process(delta: float) -> void:
 		# Behind the loading screen the chunks are built a step at a time (run_jobs below),
 		# so its strip and its cancel button do not stutter; else whole, as fast as it goes.
 		chunks.load_steps = menu != null and menu.is_open
-		if chunks.near_pending == 0 if chunks.load_steps else chunks.build_near(40):
+		if chunks.near_left() == 0 if chunks.load_steps else chunks.build_near(40):
 			hud.set_loading("")
 			perf.world_ms = Time.get_ticks_msec() - start_ms
 			# Freezes while the world was being built are not the game's.

@@ -34,7 +34,7 @@ content/<mod>/common/             assets shared by the mod's bundles (Content.as
 A mod with no bundle folders is one bundle named like the mod (`core`, `music`). A bundle's id is
 `mod/bundle` (`animals/wolf`). The mods now (9 mods, 156 bundles; by name —
 [generated/content-index.md](generated/content-index.md)): `core` (air, stone, water, soil, grass —
-`Mat.KNOWN`; the campfire, rot, the human, the player's sprites, the start of a new world, eras, skills, the knowledge book's articles `guide`),
+`Mat.KNOWN`; the campfire, rot, the human, the player's sprites, the start of a new world, eras, skills, the knowledge book's articles and the loading screen's tips `guide`),
 `resources` (7 bundles: wood, stone, soil, fibre, peat, salt, snow; cells of scree, sand, clay, peat, salt,
 snow and ice), `materials` (20: copper, tin, bronze, iron, steel, silver, gold, platinum, coal, rope,
 planks, brick, log wall, wattle, hewn stone, cloth, leather, resin, glass, bone glue; cells of planks,
@@ -178,7 +178,8 @@ numbered kinds), `tame` (the tamed animals), `herds` (wildlife numbers by distri
 `teams`, `fights` and `next_player`. A chunk's record keeps its `spring` (`WorldData.spring`, from the clock's
 `springs`): read a spring later, its records of what was gathered are cleared.
 `players/<name>.json`: `position` and the parts of modules (`inventory`, `vitals`, `character`,
-`knowledge`, `crafting`, `skills`, `hands`, `markers`). Chunks are `chunks/<cx>_<cz>.bin`, the map is
+`knowledge`, `crafting`, `skills`, `finds` (how much is left until each thing found now and then, `Finds`), `hands`,
+`markers`). Chunks are `chunks/<cx>_<cz>.bin`, the map is
 `map/<rx>_<rz>.bin`, the map of the caves in `map/cave_<rx>_<band>_<rz>.bin`. `summary.json` (`WorldStore.summary_of`: seed, settings, mods, day, saved, played) is written
 with `world.json` and moved after it, so the list of worlds does not parse every whole `world.json`; one older than
 its `world.json` is not believed (audit DATA-106). `world.json.bak` is the `world.json` before the last save, opened when `world.json`

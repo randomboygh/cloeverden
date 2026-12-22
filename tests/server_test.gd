@@ -571,6 +571,7 @@ func _run_goodbye() -> void:
 	server.command("say всем привет")
 	_check(await _until(func() -> bool: return back.of(Protocol.HEARD).any(func(e: Array) -> bool: return e[1].slice(0, 3) == [0, "[server_name]", "всем привет"])),
 		"say reaches the players' chat from the server")
+	server.session.players[0].finds.left = {"resources:flint": 1.25}
 	_check(server.command("kick Аня").contains("Аня"), "kick names the player")
 	_check(await _until(func() -> bool: return back.socket.ended) and back.socket.close_code == 4001
 		and back.of(Protocol.KICK).size() == 1 and server.session.players.is_empty(),
@@ -658,6 +659,7 @@ func _restart(w: Dictionary, ground: Vector3i, dug_at: int, things: int, dir: St
 	_check(who != null and who.inventory.count("resources:branch") >= 3 and anya.reply.value.get("at") == left_at,
 		"to her character as it was: the branches in the bag, the body where it was left (%s, %s)"
 		% [who.inventory.count("resources:branch") if who != null else -1, anya.reply.value.get("at")])
+	_check(who != null and who.finds.left == {"resources:flint": 1.25}, "with what was left until the next finds")
 	var newcomer := _bot("Новый")
 	_check(await _until(func() -> bool: return newcomer.reply.done) and newcomer.reply.value.get("id") == 4,
 		"a new player gets the next number, past every player saved even when the world lost it (%s)" % [newcomer.reply.value.get("id")])
@@ -1237,6 +1239,36 @@ func _security(node: Node) -> void:
 	var line = quiet.socket.net.request(Protocol.CHAT, ["раз\nдва\u202E"])
 	_check(await _until(func() -> bool: return line.done and quiet.of(Protocol.HEARD).any(func(e: Array) -> bool: return e[1][2] == "раз два")),
 		"a line of chat comes out on one line, its hidden marks gone")
+	await _overload(server, quiet)
+
+
+## A hacked client that draws and undoes a big floor of the blueprint over and over: its
+## requests wait for their turn (Server.WORK_SHARE), the others are answered meanwhile.
+func _overload(server, quiet: Bot) -> void:
+	var heavy := _bot("Тяжёлый", "", "", PORT + 1)
+	_check(await _until(func() -> bool: return heavy.reply.done) and heavy.reply.value.get("ok") == true, "one more comes in")
+	var peer = server.accounts[heavy.reply.value.key].peer
+	var who = peer.account.link.who
+	who.inventory.add("materials:planks", 5)
+	_input_at(heavy, who.at, ["materials:planks", ""])
+	var c := Vector3i((who.at / WorldData.CELL).floor())
+	var asked: Array = []
+	for i in 80:
+		asked.append(heavy.socket.net.request(Protocol.PLAN,
+			["plane", c - Vector3i(15, 0, 15), c + Vector3i(15, 0, 15), 1, 1, false, 0]))
+		asked.append(heavy.socket.net.request(Protocol.PLAN_UNDO, []))
+	_check(await _until(func() -> bool: return peer.waiting.size() > 0), "%d dear requests of one player at once: some wait" % asked.size())
+	_input_at(heavy, who.at, ["", ""])
+	var light = quiet.socket.net.request(Protocol.TIME, [])
+	_check(await _until(func() -> bool: return light.done and who.hands == ["", ""]) and peer.waiting.size() > 0,
+		"another's request is answered, and that player's body heard, while %d of them wait" % peer.waiting.size())
+	var done := asked.filter(func(r) -> bool: return r.done).size()
+	var next := asked.slice(done, done + 4)
+	_check(await _until(func() -> bool: return next.all(func(r) -> bool: return r.done)) and not heavy.socket.ended
+		and next.any(func(r) -> bool: return r.value is int and r.value > 0),
+		"they are done in their turn, the player stays")
+	heavy.socket.leave()
+	await _until(func() -> bool: return heavy.socket.ended)
 
 
 ## A host's own mod put on the server over the socket (Protocol.MOD_PUT, stage 2 item 3

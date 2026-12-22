@@ -10,7 +10,8 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   the menu is not built: `Main.begin_world` starts loading only when the player has chosen a world —
   «Play/Continue», a world from «Worlds» or «New world»; another world — a restart of the scene, which at once
   opens the loading screen. The loading screen in place of the menu: a map around the start with the seed,
-  under it a tip (the height by the longest, the text centred), below a bar in two lines — what is being done,
+  under it a tip (the height by the longest, the text centred; those of the knowledge book, `MenuLoading.tips`, in a
+  shuffled order, a new one every 6 s, a long one a little longer), below a bar in two lines — what is being done,
   seconds and percent — and a cross to cancel: `Main.cancel_loading` restarts the scene with no world, the menu
   opens on the page it came from (`MainMenu.back_to`). Only the first cancel counts (`Main.cancelled`) and the
   scene restarts once (`Main.restarting`): taps queued behind a long loading frame come together (save_test `_cancel_twice`). The bar goes evenly: the parts of loading (the steps of
