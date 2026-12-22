@@ -50,6 +50,7 @@ extends "res://src/client/ui/bench_plans.gd"
 signal changed
 
 const Journal := preload("res://src/shared/log/journal.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
@@ -81,6 +82,8 @@ const TRIP_MOST_MS := 40000
 const BUILT_STEADY_FRAMES := 3
 ## How long a case settles again when the settling brought something to build (_run).
 const SETTLE_AGAIN_MS := 1000
+## The longest a case waits for the creatures of the run it holds to come up the river (_come).
+const COME_MOST_MS := 30000
 ## Fewer chunks than this left to build on arriving: the building is not timed.
 const STREAM_LEAST := 4
 ## In the case of the thing in hand switched (`switch`, _fire_cases): ms between two switches.
@@ -510,6 +513,8 @@ func _run() -> void:
 		# long to rise in full (it lives 3.5 s).
 		var longer: bool = hour_changed or c.has("recode") or c.has("wildfire")
 		await _wait(settle_ms * HOUR_SETTLE_MS / SETTLE_MS if longer else settle_ms)
+		if c.has("comes"):
+			await _come(c.phenomenon, c.comes)
 		if not c.get("stream", false) and _left_to_build() > 0 and _in_world():
 			# What the settling brought to build (the weather's ground, the trees painted again, an edit) is built
 			# before the case is timed, not left out of the picture by the world held.
@@ -758,6 +763,23 @@ func _left_to_build() -> int:
 func _away() -> bool:
 	var a = game.get("away")
 	return a != null and a.away
+
+
+## Waits till `n` of the creatures phenomenon `id` brings up the rivers (its `runs`) are about, COME_MOST_MS at the longest.
+func _come(id: String, n: int) -> void:
+	var kinds: Array = Phenomena.get_record(id).get("runs", [])
+	var from := Time.get_ticks_msec()
+	while _in_world() and Time.get_ticks_msec() - from < COME_MOST_MS and _about(kinds) < n:
+		await _wait(250)
+
+
+## How many creatures of `kinds` are about.
+func _about(kinds: Array) -> int:
+	var n := 0
+	for a in game.wildlife.animals:
+		if a.kind in kinds:
+			n += 1
+	return n
 
 
 ## The time the game has spent in the background so far, ms (Away.time_away): left out of the cases' and the waits'
