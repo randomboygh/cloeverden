@@ -242,13 +242,13 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   many texels the material reaches into another on the sides of cells, in lumps and then specks: ore in the
   rock, stone under soil; 0 for built blocks, whose sides stay straight both ways; from bit 14 — `glow` × 15, how
   brightly the material shines by itself: lava and crystals are lit in the dark, `GLOW_GAIN`; the rest are listed in
-  `materials.gd`; only the sign bit is free: a new flag needs a word of its own); the size is a constant of the
+  `materials.gd`, bits 29 and 30 are free); the size is a constant of the
   shader (63 = `PixelTextures.MOST_MATERIALS`), raise it together with the atlas.
 - In the mesh's UV2.x is the number of the material (6 bits, 63 — the vertex's colour), not of the tile: the
   sides' tile is set by bit 1 of the flag, the underside's — by a face looking down (`MeshFaces.pack`); the
   neighbours in UV2.y are materials too: on a top the tops beside, on a wall the cells beside it on its
   plane whose own side shows (above, below, along: `ChunkMesher._side_tiles`). The atlas is 16×12 tiles (`ATLAS_COLUMNS`, `ATLAS_ROWS` in
-  `common.gdshaderinc`, `PixelTextures.TILES`, `ROWS`), under them the marks ([marks.md](marks.md); `ATLAS_MARKS`,
+  `common.gdshaderinc`, `PixelTextures.TILES`, `ROWS`), under them the marks of natural ground (`ATLAS_MARKS`,
   `MARKS_ROWS`: rows of a tile's height).
 - Static variables survive a scene's restart, and another world may load other bundles with other numbering
   of materials: `main._ready` after `Mods.activate` calls `PixelTextures.forget()` and `MeshFaces.forget()`,
@@ -350,10 +350,13 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   standing still: each frame other groups of exactly 64 pixels, so whole waves, took the sun's shadow for 0, while the
   trees, the plants and the player beside them stood still; no picture made here showed it. That version broke the rule
   above and held 56 registers instead of 50 (counted by Mesa's compiler for the Adreno, its driver `freedreno`: a measure
-  to compare versions by, not the phone's own count). Both were put right at once, so which of the two it was is not
-  known; it holds 43 now. What keeps it there: work a value out where it is used, not at the top of `fragment()`; no
+  to compare versions by, not the phone's own count). Both were put right at once; the registers are the likelier cause, as
+  a chest never runs the line that broke the rule, and the trees, whose program had the same, stood still. It holds 43
+  now. What keeps it there: work a value out where it is used, not at the top of `fragment()`; no
   local array read by a changing index (all of it is held: a function of the index instead, `edge_distance`); call a big
-  function in one place, not in both sides of a branch (`ground_marks`, `crack_mark`).
+  function in one place, not in both sides of a branch (`ground_marks`, `crack_mark`); what lies over a texel first, down to
+  one colour, and only then the texel itself with all that goes on it (`ground_marks` and `ore_over` before `tile_texel`: the
+  marks of #1732 took 61 registers after it, 43 before it), and one loop over the sizes rather than a call for each.
 - To see the game as Android draws it, without a phone, on Mesa's software Vulkan (`apt-get install
   mesa-vulkan-drivers`): `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path .
   --rendering-method mobile --rendering-driver vulkan --script res://tools/shot.gd -- …`. Not the phone's own driver:
