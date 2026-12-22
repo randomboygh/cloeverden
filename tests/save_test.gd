@@ -25,6 +25,9 @@ const Crafting := preload("res://src/shared/content/crafting.gd")
 const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
+const Trees := preload("res://src/shared/content/trees.gd")
+const Growth := preload("res://src/shared/world/growth.gd")
+const Felling := preload("res://src/shared/game/felling.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -180,6 +183,90 @@ func _held_props(main: Node) -> void:
 	await _door_nowhere(main)
 	_cut_cells(main)
 	main.build.leave()
+	await _frames(2)
+
+
+## A note hung on the trunk of a thick oak is drawn out of its bark (BarkHang) and found by a tap there, not in its cell;
+## one set down before its tree came (as over the net) goes there once the tree is drawn (Props.seat_hung); held up in
+## the build mode over another side it is shown there too; the tree felled, it goes to the stump's bark, and with no
+## trunk back to its cell.
+func _hung_on_trunk(main: Node) -> void:
+	var world: WorldData = main.world
+	var oak := Trees.index("plants:oak")
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	var col := Vector2i(feet.x, feet.z - 4)
+	for i in 64:
+		var c := Vector2i(feet.x - 3 + i % 7, feet.z - 4 - i / 7)
+		if Growth.look_index(Trees.SPECIES[oak], c, 1.0) / int(Trees.SPECIES[oak].pictures.variants) == 2:
+			col = c
+			break
+	# Bare ground round it and to the south, where the view comes from: no crown of another tree before the note.
+	for z in range(col.y - 3, feet.z + 28):
+		for x in range(col.x - 3, col.x + 4):
+			world.remove_tree(x, z)
+			for y in range(feet.y - 1, world.size_y):
+				world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	# A post holds it up till the oak stands there.
+	world.set_cell(col.x, feet.y, col.y, Mat.STONE)
+	var at := Vector3i(col.x, feet.y, col.y + 1)
+	main.session.placed.put("tools:note", at, {"turn": 0})
+	await _frames(3)
+	var e: Dictionary = main.placed.at(at)
+	_check(not e.is_empty() and main.props.off_of(e) == Vector3.ZERO, "a note hangs on a post where its cell is")
+	if e.is_empty():
+		return
+	world.set_cell(col.x, feet.y, col.y, Mat.AIR)
+	Growth.place(world, col.x, feet.y, col.y, oak, 1.0)
+	var redrawn := [0]
+	var count := func(key: Vector2i) -> void: redrawn[0] += 1 if key == WorldData.chunk_key(col.x, col.y) else 0
+	main.chunks.trees_drawn.connect(count)
+	var drawn := func() -> void:
+		var was: int = redrawn[0]
+		main.chunks.on_cell_changed(Vector3i(col.x, feet.y, col.y))
+		var end := Time.get_ticks_msec() + 5000
+		while redrawn[0] == was and Time.get_ticks_msec() < end:
+			await process_frame
+	await drawn.call()
+	var off: Vector3 = main.props.off_of(e)
+	var node: Node3D = main.props._nodes.get(at)
+	_check(off.z > main.CELL * 0.5 and node != null and node.position.is_equal_approx(Vector3(at) * main.CELL + off),
+		"the oak come, the note is drawn out of its bark: %s" % off)
+	# A tap on the sheet as it is drawn finds it, in the build mode too.
+	var sheet: Vector3 = (Vector3(at) + Vector3(0.5, 0.6, 0.1)) * main.CELL + off
+	await _frames(2)
+	_check(main.gathering.target_at(main.view.screen_of(sheet), 20.0).get("prop", {}).get("cell") == at,
+		"a tap finds the note where it is drawn")
+	main.build.enter("tools:note")
+	await _frames(4)
+	_check(main.controls.placed_at(main.view.screen_of(sheet)).get("prop", {}).get("cell") == at,
+		"a tap of the build mode finds the note where it is drawn")
+	# A new one aimed at the trunk under the crown, whose cells hang lower than its leaves are drawn, goes onto the trunk.
+	var bark: Vector2 = main.view.screen_of(Vector3(col.x + 0.5, feet.y + 0.5, col.y + 1.0) * main.CELL)
+	var aimed: Dictionary = main.build._aimed(bark, true, "tools:note")
+	var met: Vector3i = main.controls.pick(bark).cell
+	_check(world.get_cell(met.x, met.y, met.z) == Mat.LEAVES and aimed.get("cell") == Vector3i(col.x, feet.y, col.y)
+		and main.build._aim(aimed, Items.get_item("tools:note")) == at,
+		"a note aimed at the trunk under a crown goes onto the trunk: %s" % [aimed])
+	# One new from the bag held up over the trunk's west side, by hand and into the blueprint (the player stands south of it).
+	var west := Vector3i(col.x - 1, feet.y, col.y)
+	for ghost: bool in [false, true]:
+		var spot: Array = main.build._spot_new({"put": "tools:note", "aim": west, "turn": -1, "kept": false, "face": 3}, ghost)
+		main.props.hold_new("tools:note", west, spot[1])
+		var held: Vector3 = main.props._held_new.position / main.CELL - Vector3(west)
+		_check(spot == [west, 1] and held.x < -0.5,
+			"held up over another side of the trunk it hangs there, out of its bark: %s, %s" % [spot, held])
+		main.props.drop_new()
+	main.build.leave()
+	Felling.clear(world, Vector3i(col.x, feet.y + 1, col.y))
+	await drawn.call()
+	_check(Growth.stump_look(world, col) == 2 and main.props.off_of(e).z > main.CELL * 0.5,
+		"the oak felled, the note is at its stump's bark: %s" % main.props.off_of(e))
+	world.set_cell(col.x, feet.y, col.y, Mat.STONE)
+	world.remove_tree(col.x, col.y)
+	await drawn.call()
+	_check(main.props.off_of(e) == Vector3.ZERO, "no trunk there, the note is back in its cell")
+	main.chunks.trees_drawn.disconnect(count)
+	main.session.placed.take_away(e)
 	await _frames(2)
 
 
@@ -2429,6 +2516,7 @@ func _run_clear_data() -> void:
 		await _every_window(main)
 	await _photo_mode(main)
 	await _held_props(main)
+	await _hung_on_trunk(main)
 	await _body_by_button(main)
 	await _press_on_field(main)
 	_playtest_keys(main)

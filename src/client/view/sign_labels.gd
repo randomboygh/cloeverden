@@ -20,6 +20,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DeathScreen := preload("res://src/client/ui/death_screen.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const BarkHang := preload("res://src/client/view/bark_hang.gd")
 
 const CELL := WorldData.CELL
 ## How far over the sign's top the panel's bottom stands (world units).
@@ -95,9 +96,14 @@ func _on_added(e: Dictionary) -> void:
 	panel.add_child(label)
 	panel.visible = false
 	_layer_made().add_child(panel)
-	var mid := Placed.center(e)
+	var mid := Placed.center(e) + BarkHang.off_of(game.placed, e)
 	var at := Vector3(mid.x, (e.cell.y + _top(e)) * CELL + TEXT_OVER, mid.z)
 	signs[e.cell] = {"e": e, "panel": panel, "at": at, "mid": mid}
+
+
+## Thing `e` hung on a trunk is drawn in another place now (Props.rehung): its words go with it.
+func renew(e: Dictionary) -> void:
+	_on_added(e)
 
 
 ## What trophy board `e` tells over it in the language in use: «Pike · 3.40 kg · angler»; "" for an empty

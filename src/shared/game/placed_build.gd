@@ -171,6 +171,8 @@ func put_ghost(who, t: Dictionary) -> int:
 	_swap_fences = false
 	if not fits:
 		return 0
+	if rest_of(item.id) == ON_WALL:
+		turn = wall_turn(spot, turn)
 	var opening: Array[Vector3i] = []
 	if cuts:
 		opening = _opening_at(item.id, spot, turn)
