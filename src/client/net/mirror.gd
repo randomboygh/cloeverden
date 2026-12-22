@@ -121,7 +121,7 @@ func take_persons(list: Array) -> Array:
 
 
 ## The one told of as number `was` till now, a shape in the dark or music out of it, is player `id`: what is kept of
-## them goes on under their own number, so their figure and their melody do too.
+## them goes on under their own number, so their figure, their melody and a weapon's aim locked on them do too.
 func _known_as(was: int, id: int) -> void:
 	_persons.erase(was)
 	if _moves.has(was):
@@ -132,6 +132,8 @@ func _known_as(was: int, id: int) -> void:
 	game.others.known_as(was, id)
 	if game.instruments != null:
 		game.instruments.known_as(was, id)
+	if game.controls != null:
+		game.controls.known_as(was, id)
 
 
 ## Takes how other players move (Protocol.PEOPLE): the whole entries of those known.

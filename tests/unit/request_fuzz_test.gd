@@ -167,8 +167,8 @@ const WHERE := {
 const FORBIDDEN := [Protocol.CHEATS, Protocol.KIT, Protocol.CLEAR_LAND, Protocol.AI_DEBUG, Protocol.CRAFT_FREE,
 	Protocol.GIVE_ALL, Protocol.MOD_PUT]
 ## The events that name a player whom the one told need not see: everyone in the world, their land, what they set down,
-## what is said aloud.
-const NAMING := [Protocol.ROSTER, Protocol.CLAIMS, Protocol.PROPS, Protocol.PROP, Protocol.HEARD]
+## what lies on the ground (the sack of one who died says whose it is, as the cross after it does), what is said aloud.
+const NAMING := [Protocol.ROSTER, Protocol.CLAIMS, Protocol.PROPS, Protocol.PROP, Protocol.DROPS, Protocol.HEARD]
 ## Requests tried with the neighbour's land open to all too, to see that the test sees what they do.
 const CONTROLS := [Protocol.DIG, Protocol.PLACE, Protocol.GATHER, Protocol.PROP_TAKE, Protocol.PROP_PUT_AT, Protocol.PLAN, Protocol.BAG_ALL]
 ## What a stranger may change of the neighbour's: request -> what, as _changed names it (* is anything).
@@ -914,7 +914,7 @@ func _life() -> void:
 			elif l == dark and not e[0] in NAMING:
 				for other: PlayerLink in [thief, owner, friend, mate]:
 					if not known.has(other) and _names(e[1], other.who):
-						_note("%s says who is in the dark" % e[0], str(e).left(400))
+						_note("%s says who is in the dark" % e[0], str(_naming(e[1], other.who)).left(400))
 
 
 func _leave() -> void:
@@ -963,6 +963,14 @@ static func _names(v: Variant, p) -> bool:
 	if v is Dictionary:
 		return v.keys().any(_names.bind(p)) or v.values().any(_names.bind(p))
 	return v is Array and v.any(_names.bind(p))
+
+
+## The innermost part of `v` that names player `p` (_names): one record of a long list.
+static func _naming(v: Variant, p) -> Variant:
+	for part: Variant in v.values() if v is Dictionary else v if v is Array else []:
+		if (part is Array or part is Dictionary) and _names(part, p):
+			return _naming(part, p)
+	return v
 
 
 # --- What must not change -----------------------------------------------------------

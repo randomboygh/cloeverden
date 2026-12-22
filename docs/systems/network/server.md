@@ -132,7 +132,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   - What stands between the two the server does not ask: the view turns, so one behind a wall must be told of in time. Their
     name is hidden there by the client ([character/body.md](../character/body.md)).
   - Still told: the cells one hidden digs or lays and the things they set down (with `by`), as the land itself changes for
-    everybody; and what is said aloud: a chat line and a duel's end carry the names.
+    everybody; the sack and the cross of one who died, with their name; and what is said aloud: a chat line and a duel's
+    end carry the names.
 - `src/server/server.gd` — the server over the network, a chain of parts (`server_base.gd` the limits, `Peer`,
   `Account` and the fields ← `server_access.gd` access lists, roles, the security log ← `server_accounts.gd` kick,
   stop, a lost connection and lingering ← `server_mods.gd` mod reloads and files ← `server_commands.gd` the host's

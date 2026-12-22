@@ -611,9 +611,12 @@ func _run_dark(aside: Vector3) -> void:
 		await _until(func() -> bool: return one.figure.unseen == 0.0)
 		_check(not one.known and not one.label.visible and one.label.text == "" and one.figure.unseen == 0.0 and not one.figure.xray.visible,
 			"drawn whole, with no name over him nor a silhouette behind what hides him")
+		main.controls.aim.target = {"person": shape.call()[0]}
 		his.teleport(here + Vector3(2.0 * WorldData.CELL, 0.0, 0.0))
 		_check(await _until(func() -> bool: return main.others.people.has(2) and one.label.visible) and is_same(main.others.people.get(2), one)
 			and one.label.text == "Боря" and shape.call().is_empty(), "by the player he is known, the same figure (%s)" % [main.others.people.keys()])
+		_check(main.controls.aim.target == {"person": 2}, "a weapon aimed at the shape stays on him (%s)" % [main.controls.aim.target])
+		main.controls.aim.target = {}
 	clock.time_of_day = was[0]
 	clock.moon_pin = was[1]
 	his.teleport(aside)
