@@ -69,7 +69,7 @@ A large interface on a phone (2026-12-22): the two larger sizes leave 300 and 24
 is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen with less room»), the rest gives way:
 - the bag's window is drawn as large as at the usual size: upright by its width, on its side by the height it takes
   there in one part or in two (`InventoryWindow.fit_scale`, `ONE_TALL`, `TWO_TALL`; a computer's low window too);
-  `fit` and `_place` count in its own pixels;
+  `shape`, `layout` and `place` count in its own pixels;
 - the buttons at the top (`button_lines.gd`) stand in two lines where they leave the state less than `STATE_ROOM`,
   the bag and the menu in the first, the book, a server's chat and gestures under them;
 - the quick needs get narrower down to `QuickNeeds.WIDTH_LEAST`, and go under the state when even so they do not
@@ -80,7 +80,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
 
 - The game: `hud.gd` (the main screen; parts by topic, decision 168: `hud_parts.gd` — nodes and state, small
   details ← `hud_messages.gd` — the loading line, messages, the hint ← `hud_layout.gd` — the layout over the
-  screen, the item panel, hands ← `hud_menus.gd` — the bag, statistics, the pause menu, land and team,
+  screen, the item panel, hands ← `hud_menus.gd` — the bag, statistics, the pause menu (`pause_menu.gd`), land and team,
   settings ← `hud.gd` — assembly, frame, input; the interface's scale, `Hud.fit`: on a phone or a tablet a fraction of the screen's shorter side / 400 times «Interface size», on a computer a whole step of `Hud.PC_SCALES` (×1, ×2, ×3, ×4…) nearest to the shorter side / 1080, moved by the size and never under ×1: a 1080 px screen gets ×1 at «Normal», ×2 and ×3 above it, the two smaller sizes are ×1 there too and get smaller only on larger screens; the world's «Scale» in «Graphics» moves its whole scale by whole steps too, `PixelView.pc_step`, ×1 to ×5 on 1080 px), `button_tips.gd` (hints of buttons with a mouse: the
   `tooltip_text` of the control under the cursor after 0.45 s beside the cursor, in the same panel and scale as
   the hint over the ground, above all windows and the main menu; a click, or the key the hint names, hides it till the
@@ -185,16 +185,18 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
     slot move it (`tap_slot`), and the bag is never sorted by itself; **the order** it is sorted in (`Inventory.SORTS`:
     by kind, weight, quality, how many, how little is left of what spoils or wears; off while by hand); **into
     storage**: the chosen stack, everything (what finds no room goes on into the chests near), or each thing to its like
-    (decision 236, `spread_out`, `Protocol.BAG_SPREAD`: into the nearest ordinary chest that holds the same, but the
-    tools unless the lock is off; messages name what went and what found no room); **the mark** of the chosen thing: none,
-    a favourite, not picked up. The first four are the device's settings (`bag_lock`, `bag_manual`, `bag_sort`, `bag_put`;
-    `Settings.bag_switch`), the mark is in the lists of the favourites and of what is not picked up.
+    (decision 236, `spread_out`, `Protocol.BAG_SPREAD`: into the nearest ordinary chest that holds the same, what has no
+    like near to things of its kind, else into the nearest with room; but the tools unless the lock is off; messages name
+    what went and what found no room; the button of a storage's own strip puts there only what lies in it already);
+    **the mark** of the chosen thing: none, a favourite, not picked up. The first four are the device's settings
+    (`bag_lock`, `bag_manual`, `bag_sort`, `bag_put`; `Settings.bag_switch`), the mark is in the lists of the favourites
+    and of what is not picked up.
   - The bag **sorts itself** as the window opens (the owner's pick: not at each thing picked up, never under the finger),
     as the order or «by hand» is turned and as a storage is emptied into it (`sort_bag`): the favourites first, the
     locked first row left alone; never while by hand is on or a trade's offers name its slots.
   - The buttons (`_build_actions`; each stands where it stood whatever is chosen, pale while there is nothing for it):
     on the left destroy (asks for a second tap, `TwoTap`), throw away (all of the stack; held, a list: one, half, all,
-    `HoldButton`), into storage as the switch says (pale with a tip while no chest near holds the like, `_show_put`),
+    `HoldButton`), into storage as the switch says (pale while there is nothing to put or nowhere, `_show_put`),
     everything out of the storages near (asks first when several hold something); on the right (the kit's rule) a wide
     yellow button with an action icon (`InventoryWindow.USES`: take, eat, place, plant, put on, bandage, take off; «open»
     for a message bottle, `Protocol.OPEN`, «read» for a traveller's note or a piece of a map, which opens `NoteWindow`,
