@@ -167,7 +167,7 @@ The interface's pictures are `assets/ui/`. The assets are drawn by `tools/make_*
 
 ## Saves
 
-`world.json`: `format` (2; older ones are migrated as read, `SaveMigrations`), `seed`, `settings` (the generator), `spawn` (the cell the world starts at, [x, y, z]), `mods` (the world's bundles), `known` (all
+`world.json`: `format` (2; older ones are migrated as read, `SaveMigrations`), `id` (the world's own number, `WorldStore.id_of`), `seed`, `settings` (the generator), `spawn` (the cell the world starts at, [x, y, z]), `mods` (the world's bundles), `known` (all
 the bundles there were at saving: a supplementing bundle the world did not know enters it,
 `Mods.of_world`), `content` (the mark of the content's version, now 9), `materials` (ids in the order of
 numbers), `levels`, `created`, `saved`, `played`, `sky` (the clock; its `ran` is the seconds of play the world has run), `placed` (things on cells),
@@ -180,8 +180,10 @@ numbered kinds), `tame` (the tamed animals), `herds` (wildlife numbers by distri
 `springs`): read a spring later, its records of what was gathered are cleared.
 `players/<name>.json`: `position` and the parts of modules (`inventory`, `vitals`, `character`,
 `knowledge`, `crafting` (the queue: `jobs`, `serial`, `paused`, `up_to` — the second of `ran` it was last worked on, `AwayWork`), `skills`, `finds` (how much is left until each thing found now and then, `Finds`), `melodies`
-(the player's own list, `Music.to_saved`), `hands`, `markers`). Chunks are `chunks/<cx>_<cz>.bin`, the map is
-`map/<rx>_<rz>.bin`, the map of the caves in `map/cave_<rx>_<band>_<rz>.bin`. `summary.json` (`WorldStore.summary_of`: seed, settings, mods, day, saved, played) is written
+(the player's own list, `Music.to_saved`), `hands`). Chunks are `chunks/<cx>_<cz>.bin`, the map is
+`map/<rx>_<rz>.bin`, the map of the caves in `map/cave_<rx>_<band>_<rz>.bin`, the markers and the way walked in `map/marks.json`, what teammates were passed
+of the map in `map/passed.bin`; the map of a server's world lies the same way in `user://maps/<name>/`, with what was seen of strangers in `map/seen.bin`
+(`MapKeeper`, [systems/saving.md](systems/saving.md)). `summary.json` (`WorldStore.summary_of`: seed, settings, mods, day, saved, played, id) is written
 with `world.json` and moved after it, so the list of worlds does not parse every whole `world.json`; one older than
 its `world.json` is not believed (audit DATA-106). `world.json.bak` is the `world.json` before the last save, opened when `world.json`
 cannot be read. Conversions of old versions: [systems/saving.md](systems/saving.md).

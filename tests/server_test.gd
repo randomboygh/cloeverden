@@ -39,6 +39,7 @@ const MainScript := preload("res://src/client/main.gd")
 const ServerLink := preload("res://src/client/net/server_link.gd")
 const OwnMods := preload("res://src/shared/content/own_mods.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
+const MapKeeper := preload("res://src/client/map_keeper.gd")
 
 const ROOT := "user://test_saves/server"
 const PORT := 7791
@@ -149,6 +150,9 @@ var ground: Vector3i
 var order: Array
 var back: Bot
 var main: Node
+## The chest Боря set down in the game's sight, and the piece of the map it is on (_run_map_kept).
+var their_chest := Vector3i.ZERO
+var their_chunk := Vector2i.ZERO
 
 
 func _run() -> void:
@@ -164,6 +168,7 @@ func _run() -> void:
 	await _run_slow_and_silent()
 	await _run_game_joins()
 	await _run_game_cheats()
+	await _run_map_kept()
 	await _run_game_leaves()
 	await _run_goodbye()
 	# The parts' state let go, as a local would be (lambdas on signals hold this file).
@@ -178,6 +183,7 @@ func _run_clean() -> void:
 	WorldStore.root = ROOT
 	# Every world of an earlier run goes, whatever its folder is called.
 	WorldStore.erase_dir(ROOT)
+	WorldStore.erase_dir(ROOT + "_maps")
 	server = load("res://scenes/server.tscn").instantiate()
 	server.config.port = PORT
 	server.config.max_players = 2
@@ -231,6 +237,8 @@ func _run_hello() -> void:
 	_check(w.get("seed") == 5 and w.get("settings") is Dictionary and w.get("mods") is Array and not w.mods.is_empty()
 		and w.get("materials") == Array(Mat.IDS) and w.get("spawn") is Vector3 and w.get("at") == w.get("spawn"),
 		"and tells the world: its seed, settings, bundles, materials and the spawn")
+	_check(w.get("map") == net.map_name(anya.key) and WorldStore.is_number(w.map) and w.map != net.map_name("another")
+		and not str(w).contains(server.saves.world_id()), "and what to keep its map under: this player's name for it, not the world's number")
 	_check(server.session.players.size() == 1 and server.session.players[0].position == w.spawn,
 		"the character stands at the spawn on the server")
 	_check(await _until(func() -> bool: return anya.kinds().has(Protocol.ANIMAL)), "the animals come with the first player")
@@ -409,15 +417,22 @@ func _run_slow_and_silent() -> void:
 	back.socket.watch()
 
 
+## The game itself, over a socket to the server at `port`; what it keeps on the disk is apart (save_root).
+func _game_at(port: int) -> Node:
+	var game: Node = load("res://scenes/main.tscn").instantiate()
+	game.skip_setup = true
+	game.save_root = ROOT
+	game.link.join_url = "ws://127.0.0.1:%d" % port
+	game.link.player_name = "Клиент"
+	game.link.join_password = PASSWORD
+	root.add_child(game)
+	return game
+
+
 func _run_game_joins() -> void:
 	# The game itself joins: the world comes from the server.
 	server.config.max_players = 3
-	main = load("res://scenes/main.tscn").instantiate()
-	main.skip_setup = true
-	main.link.join_url = "ws://127.0.0.1:%d" % PORT
-	main.link.player_name = "Клиент"
-	main.link.join_password = PASSWORD
-	root.add_child(main)
+	main = _game_at(PORT)
 	_check(await _until(func() -> bool: return main.ready_to_play or main.link.join_error != "", 180.0) and main.link.join_error == "",
 		"the game joins the server and builds the world it sends: %s" % main.link.join_error)
 	if main.ready_to_play:
@@ -746,10 +761,69 @@ func _told_in_full() -> void:
 	_check(things.all(func(e: Dictionary) -> bool: return node.call(e) == null), "taken out of the world they are gone from the screen")
 
 
+## The map of a server's world is kept on the player's device (MapKeeper; decision 245): on this first visit it is
+## empty and fills as the land comes; what another set down in sight is told with its chunk, and the chunk is told whole.
+func _run_map_kept() -> void:
+	if not main.ready_to_play:
+		return
+	var keeper = main.map_keeper
+	_check(keeper.store != null and keeper.store.dir == ROOT + "_maps/" + net.map_name(Server.KEPT + Seal.name_of(Seal.public_of(PlayerKey.mine()))),
+		"the game keeps its map under the name the server gave: %s" % (keeper.store.dir if keeper.store != null else ""))
+	their_chest = Vector3i((main.player.position / WorldData.CELL).floor()) + Vector3i(4, 3, 4)
+	their_chunk = WorldData.chunk_key(their_chest.x, their_chest.z)
+	_check(await _until(func() -> bool: return main.seen._told.has(their_chunk) and main.hud.minimap.has_chunk(their_chunk)),
+		"the land round the player is told whole and is on the map")
+	server.session.placed.put("tools:chest", their_chest, {"by": 2})
+	_check(await _until(func() -> bool: return not main.placed.at(their_chest).is_empty()), "another player's chest is told of")
+	main.markers.add(Vector2i(their_chest.x, their_chest.z), 2, "home", "Дом")
+	main.markers.set_shared(0, true)
+	_check(await _until(func() -> bool: return server.session.teams.shared.has(3)), "a marker shown to the team is told to the server")
+	_check(main.seen.things.is_empty(), "nothing is remembered of earlier visits on the first one")
+
+
+## The game in the same world again, its server started anew at another address: the map is there before the server
+## tells anything of the world, with the chest Боря took away meanwhile, until the land it stood on is told whole.
+func _map_back() -> void:
+	server.session.placed._forget(server.session.placed.at(their_chest))
+	var game := _game_at(MOVED)
+	var again := func() -> bool: return not ServerLink.pending_mods.is_empty()
+	var joined := func() -> bool: return game.map_keeper.store != null or game.link.join_error != ""
+	await _until(func() -> bool: return joined.call() or again.call(), 60.0)
+	if again.call():
+		# The saved world lists its bundles in its own way: the scene starts again with them (Main.restart, no scene here).
+		root.remove_child(game)
+		game.free()
+		game = _game_at(MOVED)
+	_check(await _until(func() -> bool: return game.map_keeper.store != null or game.link.join_error != "", 60.0) and game.link.join_error == "",
+		"the game joins at the new address: %s" % game.link.join_error)
+	var minimap = game.hud.minimap
+	_check(minimap.has_chunk(their_chunk) and game.world == null and game.trail.cells.size() > 0,
+		"the land explored is on the map before any comes: %d regions" % minimap.regions.size())
+	_check(game.markers.count() == 1 and game.markers.list[0].name == "Дом" and game.markers.list[0].shared, "the player's marker too")
+	_check(game.seen.things.get(their_chunk, []).any(func(t: Array) -> bool: return t == ["tools:chest", their_chest, 2]),
+		"and the chest another set down there: %s" % [game.seen.things.get(their_chunk)])
+	_check(await _until(func() -> bool: return game.ready_to_play or game.link.join_error != "", 180.0) and game.link.join_error == "", "the world is laid out")
+	_check(await _until(func() -> bool: return game.seen._told.has(their_chunk)) and not game.seen.things.has(their_chunk)
+		and not game.seen.shown()[0].any(func(m: Array) -> bool: return m[0] == Vector2i(their_chest.x + 1, their_chest.z + 1)),
+		"which is gone from the map once its land is told: %s" % [game.seen.things.get(their_chunk)])
+	await _until(func() -> bool: return game.team._shared_sent != null)
+	await _frames(5)
+	_check(server.session.teams.shared.get(3, []).size() == 1, "the marker is still shown to the team: %s" % [server.session.teams.shared])
+	game.link.socket.leave()
+	await _until(func() -> bool: return game.link.socket.ended)
+	root.remove_child(game)
+	game.free()
+
+
 func _run_game_leaves() -> void:
 	# The game leaves as the menu's exit does: a goodbye, then the scene goes.
+	var maps: WorldStore = main.map_keeper.store
+	if maps != null:
+		DirAccess.remove_absolute(maps.dir + "/" + MapKeeper.MARKS)
 	main.link.socket.leave()
 	_check(await _until(func() -> bool: return main.link.socket.ended and net.online() == 2), "the game's goodbye closes its connection")
+	_check(maps != null and not maps.read_json(MapKeeper.MARKS).is_empty() and maps.read_var(MapKeeper.SEEN) is Dictionary,
+		"its map is written by then")
 	var game_account = net.accounts.values().filter(func(a) -> bool: return a.id == 3)
 	_check(game_account.size() == 1 and game_account[0].linger == net.LINGER, "out of its land its character waits")
 	game_account[0].left_at -= net.LINGER
@@ -879,6 +953,7 @@ func _restart(ground: Vector3i, dug_at: int, things: int, dir: String) -> void:
 	net.make_host(1)
 	_check(server.session.owners.has(1), "whoever did has what single player left there on their map")
 	await _crafts_away(again, who)
+	await _map_back()
 	server.command("stop")
 	await _until(func() -> bool: return net.done())
 	root.remove_child(server)
@@ -939,6 +1014,7 @@ func _copied(dir: String) -> void:
 		and again.reply.value.get("ok") == true and again.reply.value.get("id") == 1
 		and server.session.players[0].inventory.count("resources:branch") >= 3,
 		"in a copy of the world Аня comes in to her own character: %s" % [again.reply.value])
+	_check(again.reply.value.get("map") == w.map, "and her game finds its map of the world there")
 	_check(server.session.owners.has(1), "and as its owner")
 	var net = server.server
 	server.command("stop")

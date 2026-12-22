@@ -329,6 +329,9 @@ func _build_map() -> void:
 		map_view.markers = game.markers
 		game.markers.changed.connect(minimap.redraw)
 		game.markers.changed.connect(map_view.redraw)
+	if game.get("seen") != null:
+		minimap.seen = game.seen
+		game.seen.changed.connect(_on_seen)
 	if game.trail != null:
 		minimap.trail = game.trail
 		game.trail.changed.connect(minimap.redraw)
@@ -690,6 +693,9 @@ func _update_marks() -> void:
 			if id != game.character.vessel:
 				var v: Dictionary = game.boats.vessels[id]
 				vessels.append([v.item, v.at, game.host != null or v.by in [Vessels.NOBODY, 0] or game.land.mine(v.by)])
+		if minimap.seen != null:
+			for b: Array in minimap.seen.boats_left(game.boats.vessels):
+				vessels.append([b[0], b[1], false])
 	if not _marks_dirty and sacks == _sacks_seen and vessels.size() == _vessels_seen.size() and _same_cells(vessels):
 		return
 	minimap.set_marks(game.placed.things, sacks, vessels)
@@ -700,6 +706,13 @@ func _update_marks() -> void:
 
 func _on_marks_changed(_e: Dictionary) -> void:
 	_marks_dirty = true
+
+
+## What earlier visits saw of others is remembered no longer in a place told anew, or was just read (Seen).
+func _on_seen() -> void:
+	_marks_dirty = true
+	minimap.redraw()
+	map_view.redraw()
 
 
 ## Thing `e` known from afar was told anew: its mark is another only when it is now known for the player's or their team's.

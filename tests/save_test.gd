@@ -37,6 +37,7 @@ const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
 const Music := preload("res://src/shared/game/music.gd")
 const AwayWork := preload("res://src/shared/game/away_work.gd")
+const MapKeeper := preload("res://src/client/map_keeper.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -3028,6 +3029,13 @@ func _run_save() -> void:
 	_check(not maps.is_empty() and main.hud.minimap.unsaved.is_empty()
 		and maps.values().all(func(d: PackedByteArray) -> bool: return d.size() == region_px * region_px * 4),
 		"the map's regions are saved with the world and read back (FastLZ, read as zstd was)")
+	var marks: Dictionary = main.save.store.read_json(MapKeeper.MARKS)
+	var record: Dictionary = main.save.store.read_json(MapKeeper.PLAYER)
+	_check(marks.markers.list.size() == 1 and not marks.trail.points.is_empty() and not record.is_empty() and not record.has("markers")
+		and not record.has("trail"), "the markers and the way walked are saved with the map, not in the player's record")
+	_check(not DirAccess.dir_exists_absolute(MapKeeper.root), "a world of this device keeps no other map")
+	var number: Variant = main.save.store.read_json(WorldStore.WORLD).get(WorldStore.ID)
+	_check(WorldStore.is_number(number) and WorldStore.id_of(main.save.meta) == number, "the world has a number of its own: %s" % [number])
 	_check(FileAccess.file_exists(dir + "/" + WorldStore.BACKUP) and WorldStore.remove_beside(dir) == 0
 		and main.world.unsaved.is_empty(), "a save keeps the world.json before it and leaves nothing beside its files")
 	var listed := WorldStore.list_worlds()
@@ -3066,6 +3074,14 @@ func _run_old_world() -> void:
 	old_meta.content = 8
 	old_meta.erase("known")
 	old_meta.mods = Array(old_meta.mods).filter(func(b: String) -> bool: return not b in ["tools/torch", "tools/sword"])
+	# And from before worlds had numbers and the map kept the markers: they were in the player's record.
+	old_meta.erase(WorldStore.ID)
+	var marks: Dictionary = store.read_json(MapKeeper.MARKS)
+	var record: Dictionary = store.read_json(MapKeeper.PLAYER)
+	record.markers = marks.markers
+	record.trail = marks.trail
+	store.write_json(MapKeeper.PLAYER, record)
+	DirAccess.remove_absolute(store.dir + "/" + MapKeeper.MARKS)
 
 
 func _run_server_store() -> void:
@@ -3110,6 +3126,9 @@ func _run_server_store() -> void:
 	var kept: Dictionary = store.read_json(WorldStore.WORLD)
 	_check(kept.has("sky") and hosted.keys().all(func(k: String) -> bool: return str(kept.get(k)) == str(JSON.parse_string(JSON.stringify(hosted[k])))),
 		"single player's save keeps what a server saved in the world: teams, fights, the next number (%s)" % [kept.keys()])
+	_check(WorldStore.is_number(kept.get(WorldStore.ID)), "a world without a number gets one with its next save: %s" % [kept.get(WorldStore.ID)])
+	_check(not main.trail.cells.is_empty() and store.read_json(MapKeeper.MARKS).get("markers", {}).get("list", []).size() == 1
+		and not store.read_json(MapKeeper.PLAYER).has("markers"), "the markers and the way walked go over from the player's record to the map")
 	_check(main.host.player.inventory.count("resources:branch") == 7, "the character's bag comes back")
 	_check(main.host.player.finds.left == {"resources:flint": 1.25, "materials:chalk": 0.5},
 		"how much is left until the next finds comes back (%s)" % [main.host.player.finds.left])

@@ -22,8 +22,6 @@ const FILE := "moving.json"
 const LAST := "moving_last.json"
 ## The time the search for a place may take a frame, in microseconds.
 const BUDGET_US := 4000
-## The player's parts that do not go along: the markers are on this world's map.
-const LEFT := ["markers"]
 ## What of the character stays behind: sacks, the place of a fall, a boat, the fire on them.
 const CHARACTER_LEFT := ["sacks", "sack_ends", "fell_at", "riding", "vessel", "seat", "burning"]
 
@@ -103,13 +101,12 @@ func start() -> String:
 	return ""
 
 
-## The player's parts `parts` (SaveGame.player_parts) as they go to the other world: without the place, the markers,
-## the places discovered, the lands come to and what of the character is of this world (CHARACTER_LEFT).
+## The player's parts `parts` (SaveGame.player_parts) as they go to the other world: without the place, the places
+## discovered, the lands come to and what of the character is of this world (CHARACTER_LEFT). The map with its markers
+## stays with this world (MapKeeper).
 static func carried(parts: Dictionary) -> Dictionary:
 	var out := parts.duplicate(true)
 	out.erase("position")
-	for k: String in LEFT:
-		out.erase(k)
 	if out.get("character") is Dictionary:
 		for k: String in CHARACTER_LEFT:
 			out.character.erase(k)
