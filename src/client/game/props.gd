@@ -534,11 +534,9 @@ func _follow_heat() -> void:
 	while not _redress_queue.is_empty() and Time.get_ticks_usec() - t0 < REDRESS_US:
 		var e: Dictionary = _redress_queue.pop_back()
 		var node: Node = _nodes.get(e.cell)
-		if node == null or not is_instance_valid(node) or not node is MeshInstance3D or not node.has_meta("casts"):
+		if node == null or not is_instance_valid(node) or not node is MeshInstance3D or not node.has_meta("casts") or not node.has_meta("cut_model"):
 			continue
-		var model = node.get_meta("cut_model", null)
-		if model == null:
-			continue
+		var model = node.get_meta("cut_model")
 		_uncut(node)
 		_dress(node, model)
 		_cut_model(node, e, model)

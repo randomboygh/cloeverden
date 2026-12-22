@@ -19,6 +19,8 @@ const TreeHits := preload("res://src/client/view/tree_hits.gd")
 const BushBrush := preload("res://src/client/view/bush_brush.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const ShadowRefresh := preload("res://src/client/view/shadow_refresh.gd")
+const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
+const Props := preload("res://src/client/game/props.gd")
 
 
 ## Ground all of one material (or all sea), for AirEffects.hot_ground.
@@ -250,6 +252,8 @@ func run() -> void:
 	_test_glow_lights()
 	_test_window_glow()
 	_test_two_faced_and_cut()
+	_test_layer_marks()
+	_test_lights_inside()
 	_test_merged_things()
 	_test_small_effects()
 	_test_water_leaves()
@@ -909,6 +913,87 @@ func _test_two_faced_and_cut() -> void:
 		if v.r < 0.2 and v.g < 0.2:
 			dark += 1
 	_check(dark > 0, "the caps are darker than the wood")
+
+
+## How the view in layers takes each thing set down goes by a flag on every face of its mesh (VoxelModel.marks,
+## layer_keeps in layers.gdshaderinc; user 2026-12-22: lamps under a ceiling and a mirror's top were cut to scraps a step
+## from the wall): a light has a light's, standing, hung or turned; a thing of a room a room's, cut by the build mode's
+## cut too; a door, a window, a hatch or a ladder, which goes with its building, none. The models read are left
+## without: what lies on the ground or is held is drawn from them.
+func _test_layer_marks() -> void:
+	var props = Props.new({})
+	var wrong := []
+	var parts := []
+	var things := 0
+	var lights := 0
+	for id: String in Items.IDS:
+		var item := Items.get_item(id)
+		var kind: String = item.get("prop", "none")
+		if kind != "none" and Items.with_prop(kind) == id and not Props._campfire(id):
+			var part := Items.prop_category(item) == "building"
+			if part:
+				parts.append(kind)
+			things += 1
+			if props._model(kind).marks != (0 if part else ChunkMesher.ROOM_VOXEL) or VoxelProps.prop(kind).marks != 0:
+				wrong.append(id)
+		if not Placed.is_light_item(id):
+			continue
+		lights += 1
+		var drawn := [props._standing_turned(id, 0), props._standing_turned(id, 1)]
+		for hang: int in [1, 2, Placed.HANG_CEILING]:
+			if Placed.hangs_on(id, hang):
+				drawn.append(props._hung(id, hang, 0, false).mesh)
+		if drawn.any(func(mesh: ArrayMesh) -> bool: return _marks_of(mesh) != [ChunkMesher.LIGHT_VOXEL]) \
+				or VoxelProps.standing(item).marks != 0 or VoxelProps.drop(item) != null and VoxelProps.drop(item).marks != 0:
+			wrong.append(id)
+	_check(wrong.is_empty(), "each thing and light is marked for the view in layers, the models read are not: %s" % [wrong])
+	_check(things > 50 and lights > 10 and ["door", "window_1x2", "hatch", "ladder"].all(func(k: String) -> bool: return k in parts),
+		"the things looked over: %d, lights %d, parts of a building %s" % [things, lights, parts])
+	var chest = props._model("chest", 1)
+	_check(_marks_of(chest.build_mesh()) == [ChunkMesher.ROOM_VOXEL] and _marks_of(chest.build_merged_mesh()) == [ChunkMesher.ROOM_VOXEL]
+		and _marks_of(chest.cut_below(4).build_mesh()) == [ChunkMesher.ROOM_VOXEL]
+		and _marks_of(props._model("door").build_mesh()) == [0], "every face of its mesh has the mark, merged or cut")
+	# The two hold each other: let go, or its meshes stay past the end.
+	props.decor = null
+	var bits := [ChunkMesher.FOLIAGE_VOXEL, ChunkMesher.GLOW_VOXEL, ChunkMesher.GLASS_VOXEL, ChunkMesher.ROOM_VOXEL,
+		ChunkMesher.SHADED_VOXEL, ChunkMesher.LIGHT_VOXEL]
+	var all := 0
+	for bit: int in bits:
+		_check(bit & all == 0, "a voxel's flag %d is a bit of its own" % bit)
+		all |= bit
+
+
+## The marks (ROOM_VOXEL, LIGHT_VOXEL) the faces of voxel mesh `mesh` carry, each found once.
+static func _marks_of(mesh: ArrayMesh) -> Array:
+	var out := {}
+	for uv2: Vector2 in mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]:
+		out[(int(uv2.x) / 16384) & (ChunkMesher.ROOM_VOXEL | ChunkMesher.LIGHT_VOXEL)] = true
+	return out.keys()
+
+
+## A light that burns inside its model (`glow_inside`: a lantern, a pumpkin lantern) shines through voxels of its own
+## that glow, for a light set down does not light its own model (user 2026-12-22: a burning lantern's glass was dark
+## blue); burnt out it has none. From a ceiling a light hangs on a chain alone, up to the top of its cell: seen from
+## above, the ceiling cut away, a plate there was a black square over it.
+func _test_lights_inside() -> void:
+	var wrong := []
+	var inside := 0
+	for id: String in Items.IDS:
+		var item := Items.get_item(id)
+		if not item.get("glow_inside", false):
+			continue
+		inside += 1
+		var burnt := Items.get_item(item.get("burns_to", ""))
+		if VoxelProps.standing(item).glowing.is_empty() or not burnt.is_empty() and not VoxelProps.standing(burnt).glowing.is_empty():
+			wrong.append(id)
+	_check(inside >= 3 and wrong.is_empty() and Items.get_item("tools:lantern").glow_inside,
+		"what burns inside shines through its glass, burnt out it does not (%d): %s" % [inside, wrong])
+	var over := []
+	for p: Vector3i in VoxelProps.hung(Items.get_item("tools:lantern"), true, false).model.voxels:
+		if p.y > VoxelProps.CELL_VOXELS / 2:
+			over.append(p)
+	over.sort()
+	_check(over == [Vector3i(0, 5, 0), Vector3i(0, 6, 0), Vector3i(0, 7, 0)], "a chain alone holds a light under the ceiling: %s" % [over])
 
 
 ## A window glows at night with a light lit under the roof of its room, from the side
