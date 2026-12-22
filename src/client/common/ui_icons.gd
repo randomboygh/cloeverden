@@ -1925,16 +1925,22 @@ const ICONS := {
 		".w.....w.",
 		"..wwwww..",
 	],
-	# Even across and down, so nothing is doubled to centre it (see _even), with a
-	# stroke two pixels wide all along.
-	# A line of the recipe pinned that is there (PinnedRecipe), green.
+	# Done: a line of the recipe pinned that is there (PinnedRecipe), a milestone of the first day (NextStep), green.
+	# Even across and down, so nothing is doubled to centre it (see _even), its stroke three pixels wide all along;
+	# shown pixel for pixel (STRETCH_KEEP_CENTERED), stretched to a box its steps come out uneven.
 	"tick": [
-		"......ee",
-		".....ee.",
-		"ee..ee..",
-		".eeee...",
-		"..ee....",
+		"...........e",
+		"..........ee",
+		".........eee",
+		"e.......eee.",
+		"ee.....eee..",
+		"eee...eee...",
+		".eee.eee....",
+		"..eeeee.....",
+		"...eee......",
+		"....e.......",
 	],
+	# Even across and down too, with a stroke two pixels wide all along.
 	"check": [
 		"........kk",
 		".......kk.",

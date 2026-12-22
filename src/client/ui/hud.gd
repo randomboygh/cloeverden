@@ -34,6 +34,8 @@ const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Vessels := preload("res://src/shared/game/vessels.gd")
 const HudFade := preload("res://src/client/ui/hud_fade.gd")
 const HudGlass := preload("res://src/client/ui/hud_glass.gd")
+const FirstDay := preload("res://src/client/game/first_day.gd")
+const WorldStore := preload("res://src/shared/world/world_store.gd")
 ## The camera cross: the width of its arms at the sides and the height of those above
 ## and below, and the middle (the view as text).
 const DPAD_SIDE := 22
@@ -134,6 +136,12 @@ func _build_left() -> void:
 	_left.add_child(pinned)
 	pinned.opened.connect(open_craft_at)
 	pinned.unpinned.connect(pin_recipe.bind(""))
+	next_step = NextStep.new(game)
+	next_step.waits = _hints_wait
+	_left.add_child(next_step)
+	next_step.crafting.connect(open_craft_at)
+	next_step.article.connect(open_first_day)
+	next_step.put_off.connect(_put_hints_off)
 	# Over the whole top of the interface, which moves down under it.
 	perf = game.perf if game != null and game.get("perf") != null else PerfPanel.new()
 	perf.visible = false
@@ -967,6 +975,28 @@ func open_craft_at(id: String) -> void:
 		toggle_bag()
 	bag.show_tab("craft")
 	bag.craft.choose_recipe(id)
+
+
+## Opens the knowledge book on the article of the newcomer's first day (a tap on NextStep).
+func open_first_day() -> void:
+	var article := FirstDay.article()
+	if not article.is_empty():
+		open_book_at("guide", article.id)
+
+
+## Whether the newcomer's hints (NextStep) wait for what matters more: a recipe pinned has their place; a duel, a card
+## of the entry (EntryCards), the controls still to be told among them, the screen. The worlds made for a look at
+## something (the test, demo and benchmark ones) have none.
+func _hints_wait() -> bool:
+	return pinned.visible or dueling or cards.busy() or game.settings.value("controls_due") \
+		or game.world_seed in [WorldStore.TEST_SEED, WorldStore.DEMO_SEED, WorldStore.BENCH_SEED]
+
+
+## The cross of NextStep: the newcomer's hints are off on this device; a toast tells where to put them on again.
+func _put_hints_off() -> void:
+	game.settings.set_value("first_steps", false)
+	next_step.look_again()
+	toast("[hints_put_off]")
 
 
 ## The right hand of the figure in the bag's window (PersonPanel.hand_cell).

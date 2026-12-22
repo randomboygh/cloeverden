@@ -708,9 +708,10 @@ var _top_room := 200.0
 const TOAST_LEAST := 140.0
 
 
-## Lets the toasts be `room` wide, those shown wrapped anew; where that is less than TOAST_LEAST (a large
-## interface on a phone held upright), they are drawn smaller (Kit.shrink).
+## Lets the toasts be `room` wide, those shown wrapped anew, and the newcomer's line over them (NextStep.fit); where
+## that is less than TOAST_LEAST (a large interface on a phone held upright), they are drawn smaller (Kit.shrink).
 func _set_toast_room(room: float) -> void:
+	next_step.fit(room)
 	var k := Kit.shrink(TOAST_LEAST, room, Kit.up_of(self))
 	if room / k == toast_room and is_equal_approx(toasts.scale.x, k):
 		return

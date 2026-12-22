@@ -50,6 +50,7 @@ const MARKS := {
 	"hud/book": ["new", "2026-12-22"],
 	"editors": ["new", "2026-12-22"],
 	"works": ["new", "2026-12-22"],
+	"settings/interface/newcomer_hints": ["new", "2026-12-22"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).

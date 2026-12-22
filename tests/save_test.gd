@@ -45,6 +45,7 @@ const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 const ServerCard := preload("res://src/client/ui/server_card.gd")
 const Music := preload("res://src/shared/game/music.gd")
 const MapKeeper := preload("res://src/client/map_keeper.gd")
+const FirstDayRows := preload("res://src/client/ui/first_day_rows.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -1658,6 +1659,14 @@ func _large_interface(main: Node) -> void:
 				_check(hud.quick.visible and not hud.quick.get_global_rect().intersects(hud.top_row.get_global_rect()),
 					"the quick needs clear of the buttons, %s: %s %s, %s" % [at, hud.quick.visible, hud.quick.get_global_rect(), hud.top_row.get_global_rect()])
 			hud.toggle_bag()
+			# The newcomer's line, with all it may say.
+			hud.next_step.set_process(false)
+			hud.next_step.visible = true
+			hud.next_step._lay(4, Lang.t("[core.first_day.axe]"), UiStyle.INK, UiStyle.icon("tick"), Lang.f("[first_day_find]",
+				[Lang.t(Items.title("resources:flint")), 0, 1, Lang.t("[core.first_day.find_flint]")]), UiStyle.INK)
+			await _frames(2)
+			_line_clear(hud, at)
+			hud.next_step.set_process(true)
 			hud.toast("[wheres_the_campfire]")
 			hud.chat.open(false)
 			hud.chat.toggle_phrases()
@@ -2825,6 +2834,95 @@ func _dots_lead(main: Node) -> void:
 	Kit.dot(hud._bag_button, false)
 	root.size = was
 	await _frames(2)
+
+
+## The newcomer's first day (decision 242, backlog 2ш item 1): the line of the next step under the state, clear of the
+## buttons; a tap on it opens the article in the book, its rows ticked as the milestones are done and the next one lit;
+## with everything there the craft tab on the recipe. A recipe pinned, a duel and a card of the entry come before it,
+## its cross puts the hints off on this device, the settings bring them back.
+func _first_day(main: Node) -> void:
+	var hud = main.hud
+	var line = hud.next_step
+	var knows = main.workshop.knowledge
+	var kept: Dictionary = knows.to_dict()
+	var was: Vector2i = root.size
+	root.size = Vector2i(600, 1304)
+	if hud.bag_open():
+		hud.toggle_bag()
+	line.look_again()
+	var left: float = line._left
+	line._left = 1.0
+	knows.from_dict({"seen": [], "known": []})
+	# The first start of all: the controls card comes first.
+	main.settings.values.controls_due = true
+	line.look_again()
+	_check(not line.visible, "the controls are told first")
+	main.settings.values.controls_due = false
+	line.look_again()
+	await _frames(3)
+	_check(line.is_visible_in_tree() and line._title.text == Lang.f("[first_day_n]", [1, Lang.t("[core.first_day.branches]")]),
+		"a newcomer is told the first step: %s" % line._title.text)
+	_line_clear(hud, "upright")
+	await _tap(line._panel)
+	await _frames(4)
+	var book: Control = hud.book_window
+	_check(book != null and book.visible and book.card == ["guide", "core:first_day"], "a tap on it opens its article")
+	var next: Control = book.card_box.find_child(FirstDayRows.NEXT, true, false)
+	_check(next != null and next.get_child_count() > 1, "with the next step lit, and where to get what it takes")
+	book.back()
+	await _frames(2)
+	_check(book.tab == "world" and book._laid_of["world"][0][1] == "core:first_day", "the article is the first of «Мир»")
+	book.close()
+	knows.seen["resources:branch"] = true
+	line.look_again()
+	_check(line.visible and line._words.text == Lang.t("[first_day_step_done]"), "a step done shows its tick")
+	line._hold_until = 0
+	line.look_again()
+	_check(line._title.text == Lang.f("[first_day_n]", [2, Lang.t("[core.first_day.campfire]")]), "then the next one comes: %s" % line._title.text)
+	hud.pin_recipe("materials:cord")
+	line.look_again()
+	_check(hud.pinned.visible and not line.visible, "a recipe pinned has its place")
+	hud.pin_recipe("")
+	hud.dueling = true
+	line.look_again()
+	_check(not line.visible, "a duel hides it")
+	hud.dueling = false
+	hud.open_controls()
+	line.look_again()
+	_check(not line.visible, "a card of the entry too")
+	await _card_open(hud)
+	hud.cards.close()
+	line.look_again()
+	_check(line.visible, "after them it is back")
+	knows.from_dict({"seen": ["resources:branch", "resources:fiber"], "known": []})
+	line._recipe = "materials:cord"
+	await _tap(line._panel)
+	_check(hud.bag_open() and hud.bag.craft._chosen == "materials:cord", "with everything there a tap opens the craft tab on the recipe: %s" % hud.bag.craft._chosen)
+	hud.toggle_bag()
+	await _tap(line._cross)
+	_check(not main.settings.value("first_steps") and not line.visible, "its cross puts the hints off")
+	main.settings.set_value("first_steps", true)
+	line.look_again()
+	_check(line.visible, "the settings bring them back")
+	line._left = 0.0
+	line.look_again()
+	_check(not line.visible, "after the first day there is none")
+	knows.from_dict(kept)
+	line._left = left
+	line._keep()
+	line.step = {}
+	line.look_again()
+	root.size = was
+	await _frames(2)
+
+
+## The newcomer's line is on the screen, over none of the buttons, the minimap and the level's.
+func _line_clear(hud: Node, at: String) -> void:
+	var line: Control = hud.next_step._panel
+	_inside("the newcomer's line, %s" % at, [line])
+	for c: Control in [hud.top_row, hud.minimap, hud.level_shown()]:
+		_check(c == null or not c.is_visible_in_tree() or not c.get_global_rect().intersects(line.get_global_rect()),
+			"the newcomer's line keeps clear of %s, %s: %s, %s" % [c.name if c != null else "", at, line.get_global_rect(), c.get_global_rect() if c != null else Rect2()])
 
 
 ## The book's marks of this world and character with `keys` alone seen, whatever a test before left. (Out of the file
@@ -4323,6 +4421,7 @@ func _run_clear_data() -> void:
 	await _bag_cells(main)
 	await _worn_blinks(main)
 	await _craft_helpers(main)
+	await _first_day(main)
 	# Every window at a PC's screen, a phone held upright and a phone lying down (audit UI-9).
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(360, 800), Vector2i(800, 360)]:
 		root.size = size

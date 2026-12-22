@@ -3,6 +3,35 @@ extends "res://tools/shot/shot_acts.gd"
 ## A part of tools/shot.gd (its chain of parts is told there).
 
 
+## `first_day`: the newcomer's line (NextStep) over the game: `seen` the things had, `bag` what the bag holds now, `bed`
+## true: their own bed set down; `done`: this milestone (its title's key) just done, with its tick; `over` true: the last
+## word after them all.
+func _first_day(d: Dictionary) -> void:
+	var line: Control = main.hud.next_step
+	main.settings.values.controls_due = false
+	for knows in [main.host.workshop.knowledge, main.workshop.knowledge]:
+		knows.from_dict({"seen": d.get("seen", []), "events": []})
+	var bag = main.host.player.inventory
+	bag.slots.fill(null)
+	for id: String in d.get("bag", {}):
+		bag.add(id, d.bag[id])
+	bag.changed.emit()
+	for i in 12:
+		await process_frame
+	main.character.respawns = [["[at_your_bed]", main.player.position]] if d.get("bed", false) else []
+	line._left = 1.0
+	line._hold_until = 0
+	line.step = {}
+	line.look_again()
+	for s: Dictionary in load("res://src/client/game/first_day.gd").steps(main):
+		if s.title == d.get("done", ""):
+			line._say_done(s)
+	if d.get("over", false):
+		line._say_over()
+	if d.has("done") or d.has("over"):
+		line._hold_until = Time.get_ticks_msec() + 3600000
+
+
 ## The menus, the body's needs and moods, teams and land.
 func _open_screens(shot: Dictionary) -> void:
 	# `pickup_skip`: the ids marked «Не подбирать» (Settings.pickup_skip), not saved.
@@ -70,6 +99,8 @@ func _open_screens(shot: Dictionary) -> void:
 			main.host.player.skills.gain(role, lerpf(reg.need(sk, shot.skills[role]), reg.need(sk, shot.skills[role] + 1), 0.4))
 		for i in 8:
 			await process_frame
+	if shot.has("first_day"):
+		await _first_day(shot.first_day)
 	# `book`: «Книга знаний» open; its `seen` the things had (the knowledge taken anew),
 	# `creatures`/`plants` the animals and plants met, `events` the events lived through,
 	# `tab` the tab shown, `kind` its kind of things, `card` [what, id] the card open, `search` words in its search field.
