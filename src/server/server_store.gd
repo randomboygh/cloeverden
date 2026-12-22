@@ -290,7 +290,7 @@ static func record_of(a) -> Dictionary:
 	return {"format": WorldStore.FORMAT, "id": a.id, "name": a.name, "position": [p.x, p.y, p.z],
 		"inventory": who.inventory.to_dict(), "vitals": who.vitals.to_dict(), "character": who.to_dict(),
 		"knowledge": a.link.workshop.knowledge.to_dict(), "crafting": a.link.workshop.queue.to_dict(),
-		"skills": who.skills.to_dict(), "finds": who.finds.to_dict(), "melodies": Music.mine(who).duplicate(true),
+		"skills": who.skills.to_dict(), "finds": who.finds.to_dict(), "melodies": Music.to_saved(who),
 		"saved": Time.get_datetime_string_from_system()}
 
 
@@ -305,8 +305,7 @@ static func restore(link, record: Dictionary) -> void:
 		if record.get(name) is Dictionary:
 			parts[name].from_dict(record[name])
 	link.workshop.settle()
-	who.melodies = Music.kept(record.get("melodies"))
-	who.melodies_given = record.get("melodies") is Array
+	Music.from_saved(who, record.get("melodies"))
 	var p: Variant = record.get("position")
 	if p is Array and p.size() == 3:
 		who.teleport(Vector3(p[0], p[1], p[2]))

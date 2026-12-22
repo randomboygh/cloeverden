@@ -402,15 +402,15 @@ is worth 13 blocks, less when repeated.
 |---|---|---|---|---|---|
 | 0 | 0 | 0 | 0 | 0 | Wattle shelter, Woodshed, Stepping-stone ford, Wattle fence, Fenced garden |
 | 1 | 120 | 400 | 1200 | 163 | Dugout, Canopy, Footbridge, Path with a kerb, whitewashed stone, door 2×2, door 2×3, gate 3×3, hatch 2×2, deck boards |
-| 2 | 294 | 981 | 2941 | 440 | Log cabin, Shed, Well with a roof, Palisade, Flower bed with benches, setts, frame hive, roof tiles, green roof tiles |
-| 3 | 546 | 1821 | 5463 | 831 | Whitewashed hut, Cellar, Pier, Log gate, Steps up a slope, window, window 1×2, window 2×1, window 2×2, window 3×2 |
-| 4 | 912 | 3041 | 9122 | 1497 | Timber-framed house, Smithy, Boathouse, Watchtower, Market stalls |
-| 5 | 1443 | 4809 | 14426 | 2432 | House with windows, Bakery, Railed bridge, Bell tower, Gazebo |
-| 6 | 2212 | 7373 | 22118 | 3753 | Brick house, Glasshouse, Fisher's hut on piles, Stone wall with towers, Street with lanterns |
-| 7 | 3327 | 11091 | 33271 | 4674 | Inn, Barn, Stone arch bridge, Round tower |
-| 8 | 4944 | 16481 | 49443 | 6711 | Two-storey terem, Pottery, Covered bridge, Barracks, Church |
-| 9 | 7289 | 24298 | 72892 | 9315 | Shop, Lighthouse, Feasting hall |
-| 10 | 10689 | 35631 | 106893 | 11020 | Keep, Embankment, Town gate, Square with a well |
+| 2 | 294 | 981 | 2941 | 441 | Log cabin, Shed, Well with a roof, Palisade, Flower bed with benches, setts, frame hive, roof tiles, green roof tiles |
+| 3 | 546 | 1821 | 5463 | 832 | Whitewashed hut, Cellar, Pier, Log gate, Steps up a slope, window, window 1×2, window 2×1, window 2×2, window 3×2 |
+| 4 | 912 | 3041 | 9122 | 1498 | Timber-framed house, Smithy, Boathouse, Watchtower, Market stalls |
+| 5 | 1443 | 4809 | 14426 | 2433 | House with windows, Bakery, Railed bridge, Bell tower, Gazebo |
+| 6 | 2212 | 7373 | 22118 | 3754 | Brick house, Glasshouse, Fisher's hut on piles, Stone wall with towers, Street with lanterns |
+| 7 | 3327 | 11091 | 33271 | 4675 | Inn, Barn, Stone arch bridge, Round tower |
+| 8 | 4944 | 16481 | 49443 | 6712 | Two-storey terem, Pottery, Covered bridge, Barracks, Church |
+| 9 | 7289 | 24298 | 72892 | 9316 | Shop, Lighthouse, Feasting hall |
+| 10 | 10689 | 35631 | 106893 | 11021 | Keep, Embankment, Town gate, Square with a well |
 
 ## Ready blueprints: what a building takes
 
@@ -425,7 +425,7 @@ standing, copper tools (a better one where copper does not take the ore) and no 
 | Wattle fence | 0 | 24 | 74 (1.9) | 0.4 | 0.6 | 0.0 | 0.1 | 1.1 |
 | Woodshed | 0 | 73 | 103 (2.6) | 1.2 | 3.5 | 0.0 | 0.4 | 5.0 |
 | Canopy | 1 | 58 | 215 (5.4) | 1.0 | 0.8 | 0.0 | 0.3 | 2.0 |
-| Dugout | 1 | 171 | 379 (9.5) | 1.5 | 3.0 | 0.0 | 0.9 | 5.4 |
+| Dugout | 1 | 172 | 384 (9.6) | 1.5 | 3.1 | 0.0 | 0.9 | 5.5 |
 | Footbridge | 1 | 24 | 75 (1.9) | 0.3 | 0.5 | 0.0 | 0.1 | 0.9 |
 | Path with a kerb | 1 | 24 | 42 (1.1) | 0.1 | 0.0 | 0.0 | 0.1 | 0.2 |
 | Log cabin | 2 | 144 | 356 (8.9) | 1.5 | 5.9 | 0.2 | 0.7 | 8.3 |
@@ -441,20 +441,20 @@ standing, copper tools (a better one where copper does not take the ore) and no 
 | Boathouse | 4 | 180 | 448 (11) | 1.9 | 7.5 | 0.2 | 0.9 | 10.5 |
 | Smithy | 4 | 119 | 467 (12) | 1.8 | 7.4 | 2.5 | 0.6 | 12.2 |
 | Market stalls | 4 | 74 | 123 (3.1) | 0.3 | 0.3 | 4.1 | 0.4 | 5.1 |
-| Timber-framed house | 4 | 484 | 1568 (39) | 5.7 | 12.4 | 26.0 | 2.4 | 46.5 |
+| Timber-framed house | 4 | 484 | 1570 (39) | 5.8 | 12.5 | 26.0 | 2.4 | 46.7 |
 | Watchtower | 4 | 78 | 261 (6.5) | 1.1 | 2.3 | 0.0 | 0.4 | 3.9 |
 | Bakery | 5 | 406 | 1558 (39) | 5.7 | 23.7 | 17.4 | 2.0 | 48.7 |
-| Bell tower | 5 | 578 | 2010 (50) | 11.2 | 37.5 | 1.6 | 2.9 | 53.1 |
+| Bell tower | 5 | 578 | 2034 (51) | 11.2 | 38.3 | 1.6 | 2.9 | 53.9 |
 | Railed bridge | 5 | 57 | 124 (3.1) | 0.6 | 1.6 | 0.0 | 0.3 | 2.5 |
 | Gazebo | 5 | 76 | 184 (4.6) | 0.7 | 0.7 | 3.8 | 0.4 | 5.6 |
 | House with windows | 5 | 204 | 614 (15) | 2.3 | 5.7 | 7.0 | 1.0 | 16.0 |
-| Brick house | 6 | 470 | 1745 (44) | 6.3 | 23.9 | 19.2 | 2.3 | 51.7 |
+| Brick house | 6 | 470 | 1747 (44) | 6.3 | 24.0 | 19.2 | 2.3 | 51.9 |
 | Fisher's hut on piles | 6 | 211 | 535 (13) | 2.1 | 3.9 | 5.4 | 1.1 | 12.5 |
 | Glasshouse | 6 | 11 | 188 (4.7) | 0.7 | 1.6 | 3.6 | 0.1 | 6.0 |
 | Stone wall with towers | 6 | 176 | 704 (18) | 2.6 | 11.7 | 0.0 | 0.9 | 15.3 |
 | Street with lanterns | 6 | 53 | 242 (6.0) | 0.9 | 3.6 | 2.3 | 0.3 | 7.1 |
 | Barn | 7 | 632 | 1666 (42) | 6.8 | 30.3 | 4.8 | 3.2 | 45.0 |
-| Inn | 7 | 931 | 3503 (88) | 12.3 | 20.9 | 65.2 | 4.7 | 102.9 |
+| Inn | 7 | 931 | 3505 (88) | 12.3 | 21.0 | 65.2 | 4.7 | 103.0 |
 | Round tower | 7 | 310 | 1178 (29) | 4.5 | 20.5 | 1.8 | 1.5 | 28.3 |
 | Stone arch bridge | 7 | 164 | 568 (14) | 2.1 | 10.6 | 0.0 | 0.8 | 13.6 |
 | Barracks | 8 | 819 | 2297 (57) | 9.1 | 41.1 | 11.6 | 4.1 | 66.0 |
@@ -466,11 +466,11 @@ standing, copper tools (a better one where copper does not take the ore) and no 
 | Lighthouse | 9 | 343 | 1103 (28) | 11.2 | 19.1 | 6.8 | 1.7 | 38.8 |
 | Shop | 9 | 340 | 1361 (34) | 4.5 | 7.3 | 29.4 | 1.7 | 43.0 |
 | Embankment | 10 | 44 | 157 (3.9) | 0.7 | 2.7 | 1.2 | 0.2 | 4.8 |
-| Keep | 10 | 1203 | 5448 (136) | 20.6 | 68.0 | 29.4 | 6.0 | 124.0 |
+| Keep | 10 | 1203 | 5478 (137) | 20.8 | 69.0 | 29.4 | 6.0 | 125.2 |
 | Square with a well | 10 | 80 | 306 (7.7) | 1.2 | 4.3 | 2.3 | 0.4 | 8.3 |
 | Town gate | 10 | 1144 | 4294 (107) | 16.2 | 77.0 | 1.2 | 5.7 | 100.1 |
 
-Not counted, as no recipe and no gathering gives it: stairs ×4 (Timber-framed house), stairs ×12 (Bell tower), stairs ×4 (Brick house), stairs ×4 (Inn), fat ×2 (Church), stairs ×15 (Keep).
+Not counted, as no recipe and no gathering gives it: fat ×2 (Church).
 
 ## Food against hunger
 

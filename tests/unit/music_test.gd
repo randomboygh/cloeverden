@@ -226,6 +226,7 @@ func _test_saved() -> void:
 	_check(music.delete(p, 0) and p.melodies.size() == 1 and not music.delete(p, 1), "one is deleted, none past the last")
 	_check(music.play(p, 0, 5.0, 4) and is_equal_approx(float(music.playing[1].since), 5.0 - 4 * 0.3),
 		"a paused melody goes on from its step")
+	_test_record(music, p)
 	var told := []
 	music.noted.connect(func(id: int, item: String, semi: int, on: bool) -> void: told.append([id, item, semi, on]))
 	_check(music.note(p, 13, true, 6.0) and not music.note(p, 13, true, 6.05), "a black key is held, once")
@@ -234,6 +235,22 @@ func _test_saved() -> void:
 	p.hand = ""
 	music.step([p], 6.4, null)
 	_check(told[-1] == [1, "", 2, false], "the instrument put away lets its keys go: %s" % [told])
+
+
+## The melodies in the record of a player (Music.to_saved, from_saved: a server's and single player's), `p` having one.
+func _test_record(music: Music, p: Musician) -> void:
+	var record := Music.to_saved(p)
+	var was: Dictionary = p.melodies[0]
+	var again := Musician.new(2, Vector3.ZERO, "")
+	Music.from_saved(again, JSON.parse_string(JSON.stringify(record)))
+	_check(Music.mine(again) == [was], "the record gives back their melodies alone, not the presets deleted")
+	_check(music.save(p, 0, Melody.blank()) and music.save(p, 1, was) and record == [was],
+		"a record taken keeps what they were, whatever the player writes since")
+	Music.from_saved(again, [])
+	_check(Music.mine(again).is_empty(), "one who deleted every melody finds none after a save either")
+	Music.from_saved(again, null)
+	_check(Music.mine(again).size() == 10, "a record from before the melodies were kept there: the presets")
+	_check(music.delete(p, 0) and p.melodies == [was], "back to the one")
 
 
 ## A sheet of notes out of a bottle (SeaTune, Treasure.tune_of): the same number gives the

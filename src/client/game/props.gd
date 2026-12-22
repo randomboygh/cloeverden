@@ -1238,7 +1238,7 @@ func hold_at(e: Dictionary, corner: Vector3i, turn := -1) -> bool:
 	turn = int(e.get("turn", 0)) if turn < 0 else turn
 	if Placed.rest_of(e.item) == Placed.ON_WALL:
 		# Its back to the wall there, as the server will hang it (Placed.move).
-		turn = game.placed.wall_turn(corner, turn)
+		turn = game.placed.wall_turn(e.item, corner, turn)
 	if light:
 		_turn_light(node, e, turn)
 	else:
