@@ -6,6 +6,8 @@
 //   UV   = position on the cell's face, 0..1 (v = 0 at the north edge of a top face
 //          and at the top of a wall), for edges; merged plain tops run past 1. The
 //          texture itself is laid by world position, a 16x16 tile over two cells.
+//          On a top by a trunk or a log 0.5 + 2 * the code of where its bark is lies
+//          over it (y over 3: see wood_gap and wood_shade.gd).
 //   UV2.x = material + 64 * edges + 16384 * flag; material 63 means "colour from COLOR
 //          only" (voxels); the tile drawn is material * 3 + kind: kind 1 (the sides'
 //          tile) where flag bit 1 is set, else 2 (the underside's) on a face looking
@@ -735,6 +737,41 @@ vec2 contact_shadow(vec2 p, int walls, int shade, bool top, int under) {
 	return vec2(tone, near);
 }
 
+// The codes of the marks on the tops by a trunk or a log (src/client/world/wood_shade.gd has them all): the columns
+// each way a standing one's column is told in, and the first code of a lying one.
+const int WOOD_REACH = 3;
+const int WOOD_LONG = 4096;
+
+// Texels from point `p` of a cell's top (texels from its corner) to the bark of the standing wood of code `k`, 0 for
+// none, under 0 inside it.
+float round_gap(int k, vec2 p) {
+	if (k == 0) {
+		return 1000.0;
+	}
+	int side = 2 * WOOD_REACH + 1;
+	int c = (k - 1) % (side * side);
+	vec2 v = p - (vec2(float(c % side - WOOD_REACH), float(c / side - WOOD_REACH)) + 0.5) * CELL_TEXELS;
+	int r = (k - 1) / (side * side);
+	// A pillar of logs has no radius: a square of 6 texels.
+	return r == 0 ? length(max(abs(v) - 3.0, vec2(0.0))) : length(v) - float(r) * 0.25;
+}
+
+// The same to the nearer of the woods whose codes a top carries: two standing ones, or one lying.
+float wood_gap(ivec2 wood, vec2 p) {
+	int ky = wood.y - 2;
+	if (wood.x < WOOD_LONG) {
+		return min(round_gap(wood.x, p), round_gap(ky, p));
+	}
+	int kx = wood.x - WOOD_LONG;
+	float a = float(kx % 64) * TAU / 64.0;
+	vec2 way = vec2(cos(a), sin(a));
+	vec2 v = p - 0.5 * CELL_TEXELS;
+	int end = kx / 64;
+	float along = end == 63 ? -1000.0 : dot(v, way) - float(end - 40) * 0.5;
+	float side = abs(dot(v, vec2(way.y, -way.x)) - float(ky % 128 - 64) * 0.5) - float(ky / 128) * 0.5;
+	return length(max(vec2(along, side), vec2(0.0)));
+}
+
 // Where on the roof map a face at `p` (normal `n`, flags `flag`, a top or not) looks for
 // what covers it, x and z the column and y the height: a wall the column it faces (a
 // diagonal one too, whose middle lies in its own column), a top its own column, a
@@ -868,7 +905,11 @@ void fragment() {
 	}
 	int edges = (a / 64) % 256;
 	int last = int(CELL_TEXELS) - 1;
-	ivec2 t = clamp(ivec2(floor(UV * CELL_TEXELS)), ivec2(0), ivec2(last));
+	// A top by a trunk or a log carries where its bark is over its place on the cell (WoodShade).
+	bool by_wood = tile != NONE && UV.y > 3.0;
+	ivec2 wood = by_wood ? ivec2(floor(UV * 0.5)) : ivec2(0);
+	vec2 uv = by_wood ? UV - 2.0 * vec2(wood) - 0.5 : UV;
+	ivec2 t = clamp(ivec2(floor(uv * CELL_TEXELS)), ivec2(0), ivec2(last));
 	// Texel distance to the N, S, W, E edges of the face.
 	int dist[4] = int[](t.y, last - t.y, t.x, last - t.x);
 	// A cracked built block (building decay, ChunkMesher.CRACKED: green at half on a tile
@@ -1166,8 +1207,16 @@ void fragment() {
 	float ao = 1.0;
 	int walls = edges & (edges >> 1) & 0x55;
 	int shade = tile == NONE || bark || cap ? 0 : int((built ? COLOR.b : 1.0 - COLOR.b) * 255.0 + 0.5) & 63;
+	vec2 contact = vec2(1.0, NO_CREASE);
 	if (walls != 0 || shade != 0 || under >= 0) {
-		vec2 contact = contact_shadow(vec2(t) + 0.5, walls, shade, top, under);
+		contact = contact_shadow(vec2(t) + 0.5, walls, shade, top, under);
+	}
+	// ...and round a trunk's bark, along a log's (WoodShade).
+	if (by_wood) {
+		float gap = max(wood_gap(wood, vec2(t) + 0.5), 0.0);
+		contact = vec2(contact.x * contact_tone(vec4(gap)).x, min(contact.y, gap));
+	}
+	if (contact.x < 1.0) {
 		ao = 1.0 - CONTACT_SKY * pow(clamp(1.0 - floor(contact.y) / CONTACT_REACH, 0.0, 1.0), 1.7);
 		if (line == LINE_DARK) {
 			// An outline goes on through it as dark as it is, not darker (near black), nor lighter than what is beside it.

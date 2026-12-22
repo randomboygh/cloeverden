@@ -8,3 +8,23 @@
 "[resources.materials.basalt]": "Базальт"
 "[resources.materials.black_sand]": "Чёрный песок"
 "[resources.materials.ash]": "Пепел"
+"[resources.materials.cut_basalt]": "Тёсаный базальт"
+
+# content/resources/volcanic/data/items.yaml
+"[resources.items.obsidian]": "Обсидиан"
+"[resources.items.obsidian.about]": "Вулканическое стекло, скол острее любого металла. Лежит на склонах вулкана и в стенах лавовой пещеры, откалывается только стальной киркой."
+"[resources.items.basalt]": "Базальт"
+"[resources.items.basalt.about]": "Тёмный камень застывшей лавы. Поддаётся только железной кирке или лучше."
+"[resources.items.cut_basalt]": "Тёсаный базальт"
+"[resources.items.cut_basalt.about]": "Тёмный ровный блок, сверху шестигранный."
+"[resources.items.volcanic_ash]": "Вулканический пепел"
+"[resources.items.volcanic_ash.about]": "На грядке урожай с ним растёт в полтора раза быстрее, хватает на три урожая. Копают у кратера железной лопатой или лучше."
+"[resources.items.sulfur]": "Сера"
+"[resources.items.sulfur.about]": "Жёлтые кристаллы, горят синим огнём. Нарастают у горячих источников вулкана, откалываются железной киркой или лучше."
+"[resources.items.pumice]": "Пемза"
+"[resources.items.pumice.about]": "Лёгкий пористый камень, впитывает воду: грядка с ним сохнет вдвое дольше. Лежит в пепле у кратера, выкапывается железной лопатой или лучше."
+
+# content/resources/volcanic/data/plants.yaml
+"[resources.plants.obsidian_shards]": "Осколки обсидиана"
+"[resources.plants.sulfur_crust]": "Корка серы"
+"[resources.plants.pumice_lumps]": "Куски пемзы"

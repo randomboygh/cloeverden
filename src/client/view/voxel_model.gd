@@ -236,6 +236,12 @@ func build_mesh(faces = null) -> ArrayMesh:
 ## which draws no colour. The world shader's heat sway moves each corner by its own row, so
 ## in the heat Props draws the unmerged mesh (PropMeshes).
 func build_merged_mesh(shape_only := false) -> ArrayMesh:
+	return merged_faces(shape_only).to_mesh()
+
+
+## The faces of build_merged_mesh, not a mesh yet: a worker thread may lay them out (PropMeshes.ready), as it reads
+## only this model, which nobody changes once it is drawn, and ChunkMesher.face_table, made before.
+func merged_faces(shape_only := false) -> MeshBuffers:
 	var faces := ChunkMesher.face_table()
 	var buf := MeshBuffers.new()
 	var zero_uv := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
@@ -302,5 +308,5 @@ func build_merged_mesh(shape_only := false) -> ArrayMesh:
 				var flag := int(col.a)
 				col.a = 0.5
 				buf.quad(pts, face.normal, zero_uv, col, Vector2(ChunkMesher.pack(ChunkMesher.NO_TILE, 0, flag), no_tiles))
-	return buf.to_mesh()
+	return buf
 

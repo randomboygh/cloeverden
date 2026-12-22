@@ -40,8 +40,10 @@ var pools := {}
 var sparks: Array[CPUParticles3D] = []
 var smoke: Array[CPUParticles3D] = []
 var places: Array[Vector3] = []
+## How far the molten rock of each crater reaches from there (world units; CraterFires burn round it).
+var rims: Array[float] = []
 var _wait := 0.0
-## The craters found last (_craters), and whether the pools changed since, and the view's
+## The craters found last (_craters: [middle, rim]), and whether the pools changed since, and the view's
 ## place then in steps of 4 units.
 var _found: Array = []
 var _changed := false
@@ -82,6 +84,7 @@ func setup(fx) -> void:
 		fx._fogged(k, 1.0)
 		smoke.append(k)
 		places.append(Vector3.INF)
+		rims.append(0.0)
 
 
 ## Notes the cells of chunk `key` that cast light, of materials `mats` (none when it goes).
@@ -116,7 +119,8 @@ func update(delta: float, view: Vector2, world) -> void:
 		_found = _craters(view, world)
 	var craters := _found
 	for i in VENTS:
-		var p: Vector3 = craters[i] if i < craters.size() else Vector3.INF
+		var p: Vector3 = craters[i][0] if i < craters.size() else Vector3.INF
+		rims[i] = craters[i][1] if i < craters.size() else 0.0
 		RenderingServer.global_shader_parameter_set(FLOW[i], Vector4(p.x, p.y, p.z, 1.0) if p != Vector3.INF else Vector4.ZERO)
 		if p == places[i]:
 			continue
@@ -133,8 +137,8 @@ func update(delta: float, view: Vector2, world) -> void:
 
 ## The middles of the craters nearest `view` (up to VENTS, nearest first): the chunks of
 ## molten rock near it gathered into craters (chunks whose middles lie within CRATER of the
-## first one's), each at its molten cell nearest the middle of all their cells. A pool under
-## a ceiling (a lava cave) is none.
+## first one's), each [its molten cell nearest the middle of all their cells, how far from there the farthest of them
+## lies]. A pool under a ceiling (a lava cave) is none.
 func _craters(view: Vector2, world) -> Array:
 	var near: Array = []
 	for key: Vector2i in pools:
@@ -173,7 +177,11 @@ func _craters(view: Vector2, world) -> Array:
 				if Vector2(p.x - mid.x, p.z - mid.z).length_squared() < Vector2(best.x - mid.x, best.z - mid.z).length_squared():
 					best = p
 		if world.roof_level(floori(best.x / CELL), floori(best.z / CELL)) < floori(best.y / CELL):
-			out.append(best)
+			var rim := 0.0
+			for at: PackedVector3Array in cells:
+				for p in at:
+					rim = maxf(rim, Vector2(p.x - best.x, p.z - best.z).length())
+			out.append([best, rim])
 	return out
 
 

@@ -36,12 +36,13 @@ func run() -> void:
 	_test_slope_by_wall()
 	_test_ramps()
 	_test_models()
+	_test_trees()
 	_test_masks()
 
 
-## A world by its heights, a row of digits for each z, all of material `m`; natural ground, or built.
-func _relief(rows: Array, m: int, natural := true) -> WorldData:
-	var w := WorldData.new(10, Vector2i(String(rows[0]).length(), rows.size()))
+## A world by its heights, a row of digits for each z, all of material `m`; natural ground, or built; `tall` levels high.
+func _relief(rows: Array, m: int, natural := true, tall := 10) -> WorldData:
+	var w := WorldData.new(tall, Vector2i(String(rows[0]).length(), rows.size()))
 	for z in rows.size():
 		for x in String(rows[z]).length():
 			for y in int(String(rows[z])[x]):
@@ -270,7 +271,8 @@ func _test_ramps() -> void:
 			_shows(faces, Vector3i(3, 0, 4), TOP, ["N", NW if turn == 1 else NE], "the ground beside that ramp")
 
 
-## A voxel model standing in its cell (a crystal's druse) casts no cube's shadow.
+## A voxel model standing in its cell (a crystal's druse) casts no cube's shadow. What it and a ramp are for the shadow
+## (Job.lean) is for the shadow alone: the rest of the mesh goes by the world's shapes.
 func _test_models() -> void:
 	var kept := MeshFaces.model_cells
 	var ways := []
@@ -281,8 +283,57 @@ func _test_models() -> void:
 	var cube := _shaded_tops(w)
 	MeshFaces.model_cells = {Mat.STONE: ways}
 	var model := _shaded_tops(w)
+	w.set_cell(3, 1, 3, Mat.DIRT)
+	w.set_form(3, 1, 3, WorldData.FORM_RAMP)
+	var job := ChunkMesher.start(w, 0, 0, WorldData.CHUNK)
+	while job.prep > 0:
+		ChunkMesher.step(job, 1)
 	MeshFaces.model_cells = kept
 	_check(cube == 8 and model == 0, "a block shades the eight tops round it, a voxel model in its place none (%d, %d)" % [cube, model])
+	var at := 2 * job.dy + (2 + ChunkMesher.PAD) * (job.dz + 1)
+	var ramp := at + job.dz + 1
+	_check(job.lean[at] == 15 and job.lean[ramp] == 12 and job.sh[at] == 0 and job.sh[ramp] == 0,
+		"the shapes of the shadow are its own (%d, %d; the world's %d, %d)" % [job.lean[at], job.lean[ramp], job.sh[at], job.sh[ramp]])
+
+
+## The wood that draws a body of its own is no wall (its shadow goes by its bark, wood_shade_test): with trees set among
+## blocks and ramps every face keeps the shadow and the outlines it had without them. (Natural ground takes other shapes
+## beside a tree.)
+func _test_trees() -> void:
+	reseed("_test_trees")
+	var rows := []
+	for z in 16:
+		var row := ""
+		for x in 16:
+			row += str(1 + randi() % 3)
+		rows.append(row)
+	var w := _relief(rows, Mat.DIRT, false, 40)
+	for k in 24:
+		# Between the trees' columns.
+		var x := randi() % 8 * 2
+		var z := randi() % 16
+		w.set_cell(x, w.surface_y(x, z), z, Mat.STONE)
+		w.set_form(x, w.surface_y(x, z) - 1, z, WorldData.FORM_RAMP | k % 4 << 2)
+	w.refresh_shapes()
+	var bare := _faces(w)
+	for k in 16:
+		var col := Vector2i(1 + k % 4 * 4, 1 + k / 4 * 4 + k % 3)
+		Growth.place(w, col.x, w.surface_y(col.x, col.y), col.y, Trees.index("plants:birch"))
+	w.refresh_shapes()
+	var wooded := _faces(w)
+	var nothing := [["", 0]]
+	var wrong := []
+	var shaded := 0
+	for key: Array in bare.merged(wooded):
+		shaded += int(bare.get(key, nothing) != nothing)
+		# (The foot of a trunk walled in on all sides is a block of wood: it has faces, and hides those toward it.)
+		var cell: Vector3i = key[0]
+		var by: Vector3i = cell + ChunkMesher.DIRS[key[1]] if key[1] < 6 else cell
+		var wood := w.get_cell(cell.x, cell.y, cell.z) == Mat.LOG or w.get_cell(by.x, by.y, by.z) == Mat.LOG
+		if bare.get(key, nothing) != wooded.get(key, nothing) and not (wood and bare.has(key) != wooded.has(key)):
+			wrong.append([key, bare.get(key), wooded.get(key)])
+	_check(shaded > 300 and wrong.is_empty(), "trees change the shadow or the outline of no face of %d (%d: %s)" % [shaded,
+		wrong.size(), wrong.slice(0, 5)])
 
 
 ## How many tops of level 0 carry a contact shadow.
@@ -295,7 +346,8 @@ func _shaded_tops(w: WorldData) -> int:
 	return out
 
 
-## The masks of the columns (Job.rises, walls) only spare work: with all of them set the meshes come out the same.
+## The masks of the columns (Job.open_cols, whole_cols) only spare work: with something beside every cell by them the meshes
+## come out the same.
 func _test_masks() -> void:
 	reseed("_test_masks")
 	for natural: bool in [true, false]:
@@ -329,8 +381,8 @@ func _built_by(w: WorldData, full: bool) -> MeshBuffers:
 	while job.prep > 0:
 		ChunkMesher.step(job, 1)
 	if full:
-		job.rises.fill(-1)
-		job.walls.fill(-1)
+		job.open_cols.fill(0)
+		job.whole_cols.fill(-1)
 	while not ChunkMesher.step(job, 1 << 30):
 		pass
 	return job.solid

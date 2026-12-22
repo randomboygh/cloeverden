@@ -649,9 +649,9 @@ static func _custom(w, x: int, y: int, z: int, m: int, tier: int, by_water: bool
 				continue
 		elif water_cover >= 0.0:
 			# Its `cover` anywhere, more by the water (the costlier test only past it).
-			if (roll >= r[4] or bank_only) and (roll >= water_cover or not _near_water(w, x, y, z, r[5], near)):
+			if (roll >= r[4] or bank_only) and (roll >= water_cover or not _near_water(w, x, y, z, r[5], near, r[13])):
 				continue
-		elif roll >= r[4] or (r[5] != 0 and not _near_water(w, x, y, z, r[5], near)):
+		elif roll >= r[4] or (r[5] != 0 and not _near_water(w, x, y, z, r[5], near, r[13])):
 			continue
 		out.append(CUSTOM + r[6] + rng.randi_range(0, r[7] - 1) * r[8])
 
@@ -782,6 +782,20 @@ static func floor_ground(m: int) -> bool:
 	return _floor_plants and m >= 0 and m < _floor_grounds.size() and _floor_grounds[m] != 0
 
 
+## Whether some plant grows on rock `m` (Foliage looks at the tops of such rock beside the ground's).
+static func rock_ground(m: int) -> bool:
+	if not is_same(_rules_of, Plants.CUSTOM) or not is_same(_rules_biomes, Biomes.RECORDS):
+		_compile_custom()
+	return m >= 0 and m < _rock_grounds.size() and _rock_grounds[m] != 0
+
+
+## Whether some deposit lies on ground `m` (a plant with `breaks_to`, ActionsDig.deposit_at).
+static func deposit_ground(m: int) -> bool:
+	if not is_same(_rules_of, Plants.CUSTOM) or not is_same(_rules_biomes, Biomes.RECORDS):
+		_compile_custom()
+	return m >= 0 and m < _deposit_grounds.size() and _deposit_grounds[m] != 0
+
+
 ## How far out from a water column shore_biome looks for land, in cells.
 const SHORE_REACH := 24
 const SHORE_WAYS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
@@ -821,7 +835,7 @@ const FLOOR_DEEPEST := 6
 ## plant that grows wild, [where it grows, a byte per biome index (1 where it grows,
 ## empty for anywhere), its clumps' noise (null for none), the noise's threshold,
 ## cover, near_water, first frame, frames, across, water_cover, its groups (in_group;
-## empty for none), water_depth].
+## empty for none), water_depth, its ground (_ground_of), fresh_water].
 static var _rules: Array[Array] = []
 ## The rules of the plants that may grow in each biome (by its index), in their order,
 ## the water's left out: _custom goes through its column's list alone. Most plants keep
@@ -843,6 +857,11 @@ static var _water_plants := false
 ## (a byte per material, 1 where one does): Foliage looks at a floor under the sea only where it is of these.
 static var _floor_plants := false
 static var _floor_grounds := PackedByteArray()
+## The rock (ground that keeps no slope) some plant grows on by its `on` (a byte per material, 1 where one does):
+## shards of obsidian on basalt. Foliage and plants_on look at a top of rock only where it is of these.
+static var _rock_grounds := PackedByteArray()
+## The grounds deposits lie on (deposit_ground), a byte per material.
+static var _deposit_grounds := PackedByteArray()
 ## The farthest `near_water` of the mods' plants (see Around).
 static var _most_reach := 0
 ## Plants.OVER_ORE as _over_ore reads it: each [first frame, frames, cover, a byte per material index (1 for its
@@ -862,6 +881,10 @@ static func _compile_custom() -> void:
 	_floor_plants = false
 	_floor_grounds = PackedByteArray()
 	_floor_grounds.resize(Mat.RECORDS.size())
+	_rock_grounds = PackedByteArray()
+	_rock_grounds.resize(Mat.RECORDS.size())
+	_deposit_grounds = PackedByteArray()
+	_deposit_grounds.resize(Mat.RECORDS.size())
 	_most_reach = 0
 	_ore_rules = []
 	for t: Array in Plants.OVER_ORE:
@@ -895,6 +918,16 @@ static func _compile_custom() -> void:
 			var on := _ground_of(c)
 			for m in on.size():
 				_floor_grounds[m] = _floor_grounds[m] | on[m]
+		elif c.grows != "water":
+			var on := _ground_of(c)
+			for m in on.size():
+				if on[m] != 0 and not Mat.can_slope(m):
+					_rock_grounds[m] = 1
+			if not c.get("breaks_to", {}).is_empty():
+				# With no ground of its own (`on`), it may lie on any that slopes.
+				for m in _deposit_grounds.size():
+					if on[m] != 0 if not on.is_empty() else Mat.can_slope(m):
+						_deposit_grounds[m] = 1
 		var in_biomes := PackedByteArray()
 		if not c.biomes.is_empty():
 			in_biomes.resize(Biomes.IDS.size())
@@ -908,7 +941,7 @@ static func _compile_custom() -> void:
 				custom_noises[c.id] = noise
 		_rules.append([GROWS.get(c.grows, -1), in_biomes, noise, float(c.clumps), float(c.cover), int(c.get("near_water", 0)),
 			int(c.first), int(c.frames), int(c.get("across", 1)), float(c.get("water_cover", -1.0)), _groups_of(c),
-			int(c.get("water_depth", 4)), _ground_of(c)])
+			int(c.get("water_depth", 4)), _ground_of(c), bool(c.get("fresh_water", false))])
 		_most_reach = maxi(_most_reach, int(c.get("near_water", 0)))
 	_rules_in = []
 	_rules_anywhere = []
@@ -1057,9 +1090,12 @@ static func _group_spots(g: Dictionary, sq: Vector2i) -> Dictionary:
 
 ## Whether water stands within `reach` cells of ground cell x, y, z (eight ways out from
 ## it, a cell at a time), from two levels below it to one above (not water deep under the
-## ground, a cave's): where a plant with `near_water` grows.
-static func _near_water(w, x: int, y: int, z: int, reach: int, near: Around = null) -> bool:
+## ground, a cave's): where a plant with `near_water` grows; with `fresh` only water over the sea's level (its
+## `fresh_water`).
+static func _near_water(w, x: int, y: int, z: int, reach: int, near: Around = null, fresh := false) -> bool:
 	var bits := (0b1111 << (y - 2)) if y >= 2 else (0b1111 >> (2 - y))
+	if fresh:
+		bits &= ~((2 << w.sea_level) - 1)
 	if near != null and x - reach >= near.x0 and x + reach < near.x1 and z - reach >= near.z0 and z + reach < near.z1:
 		var steps: PackedInt32Array = near.probes.get(reach, PackedInt32Array())
 		if not steps.is_empty():
@@ -1277,7 +1313,7 @@ static func plants_on(w, x: int, y: int, z: int) -> Array:
 		return [] if Plants.MOSS == "" else [Plants.MOSS]
 	if m == Mat.WATER and m >= 0:
 		return floating(w, x, y, z)
-	if not Mat.can_slope(m) or w.get_cell(x, y + 1, z) != Mat.AIR:
+	if not Mat.can_slope(m) and not (rock_ground(m) and w.is_natural(x, y, z)) or w.get_cell(x, y + 1, z) != Mat.AIR:
 		return []
 	var ch: WorldData.Chunk = w.chunk_at(x, z)
 	var shape: int = ch.shapes[y * WorldData.LAYER + WorldData.col_of(x, z)]
