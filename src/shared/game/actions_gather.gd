@@ -38,6 +38,8 @@ const SHAKEN_WAIT_MS := 1500
 var _settling := {}
 ## The beehives, whose bees pollinate the beds and fruit trees round them (Hives.pollen_at); null for none.
 var hives
+## The yard, which keeps the tame animals (Yard: fed and stroked by ActionsTame); null for none.
+var yard
 ## What is taken by themselves (the setting «Автоподбор»): everything, only things the
 ## bag already has, only food, nothing. The sack of a death is taken in all but the last.
 enum { PICKUP_ALL, PICKUP_KNOWN, PICKUP_FOOD, PICKUP_NONE }

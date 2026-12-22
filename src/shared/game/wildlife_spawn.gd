@@ -226,6 +226,11 @@ func _thin(kind: String, n: int, around: Vector3) -> void:
 func _keep_by_owner(a: Animal) -> void:
 	a.state = "wander"
 	a.cause = "owner"
+	if a.going.is_finite():
+		# To its feeder or its water (Yard).
+		a.cause = "yard"
+		a.target = Vector3(a.going.x, a.pos.y, a.going.z)
+		return
 	if a.idle > 0.0:
 		return
 	if a.stay.is_finite():
@@ -249,15 +254,21 @@ func _keep_by_owner(a: Animal) -> void:
 
 
 ## The tamed animals as plain data for a save (JSON: numbers only): {kind, at: [x, y, z],
-## tint, owner, stay: [x, y, z] or null (it follows), fed: when it last ate from a hand,
-## shorn: when it was last shorn}.
+## tint, owner, stay: [x, y, z] or null (it follows), fed: when it last ate from a hand or a feeder,
+## shorn: when it was last shorn}; a kept one (Yard) also {food, drink: the days of each it
+## carries, stroked: when it was last stroked, land: [the share of the land round it that feeds
+## it, open water there]}.
 func tamed_list() -> Array:
 	var out := []
 	for a in animals:
 		if a.owner >= 0:
-			out.append({"kind": a.kind, "at": [a.pos.x, a.pos.y, a.pos.z], "tint": a.tint, "owner": a.owner,
+			var t := {"kind": a.kind, "at": [a.pos.x, a.pos.y, a.pos.z], "tint": a.tint, "owner": a.owner,
 				"stay": [a.stay.x, a.stay.y, a.stay.z] if a.stay.is_finite() else null,
-				"fed": maxf(a.fed_at, -1.0), "shorn": a.shorn_at})
+				"fed": maxf(a.fed_at, -1.0), "shorn": a.shorn_at}
+			if float(AiRules.SPECIES[a.kind].get("eats", 0.0)) > 0.0:
+				t.merge({"food": a.food, "drink": a.drink, "stroked": maxf(a.stroked_at, -1.0),
+					"land": [a.pasture, 1 if a.by_water else 0]})
+			out.append(t)
 	return out
 
 
@@ -281,6 +292,14 @@ func add_tamed(list: Array) -> void:
 		a.stay = stay if stay != null else Vector3.INF
 		a.fed_at = float(t.get("fed", -1.0))
 		a.shorn_at = float(t.get("shorn", 0.0))
+		# Kept ones (Yard); one of a save from before the yard starts full.
+		a.food = clampf(float(t.get("food", 1.0)), 0.0, 100.0)
+		a.drink = clampf(float(t.get("drink", 1.0)), 0.0, 100.0)
+		a.stroked_at = float(t.get("stroked", -1.0))
+		var land: Variant = t.get("land")
+		if land is Array and land.size() == 2:
+			a.pasture = clampf(float(land[0]), 0.0, 1.0)
+			a.by_water = int(land[1]) != 0
 
 
 ## A young one of tamed animal `a` beside it, its owner's and staying where `a` stays.

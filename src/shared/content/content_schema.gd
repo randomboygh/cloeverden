@@ -438,6 +438,11 @@ const SCHEMAS := {
 		# (Vitals units; Placed.RAIN_CATCH), drunk from or drawn into an empty vessel there
 		# (Placed.draw_water).
 		"rain_water": {"type": "float", "min": 0.0, "default": 0.0},
+		# A rain catcher for the animals of the yard (Yard): a vessel of water tapped on it pours in.
+		"waterer": {"type": "bool", "default": false},
+		# A feeder of the yard (Yard, backlog 2х.10): a store set down out of which the kept animals
+		# (a species that `eats`) staying near it eat their `tame_food` by themselves.
+		"feeder": {"type": "bool", "default": false},
 		# A rain catcher that waters beds (a drip barrel): the dry beds with a crop within this many
 		# cells of it each way, at its ground's level or one up or down, are wet once a day while it
 		# holds `drip_water` for each (ActionsFarm.auto_water); a vessel of water tapped on it pours
@@ -913,6 +918,15 @@ const SCHEMAS := {
 		"wool_days": {"type": "float", "min": 0.1, "default": 2.0},
 		"breed_days": {"type": "float", "min": 0.1, "default": 4.0},
 		"herd": {"type": "int", "min": 2, "default": 8},
+		# The yard (Yard, backlog 2х.10): a tame one that `eats` is kept. It eats that many portions of its
+		# `tame_food` a game day out of a feeder near where it stays (an item's `feeder`), of which it
+		# finds the share `grazes` itself outside winter where grass grows round it, and drinks `drinks`
+		# of water a day (as much as `rain_water` counts) out of a rain catcher or open fresh water near.
+		# Hungry or thirsty it gives nothing (its `wool` stops growing), but never dies of it. 0 eats:
+		# a tame one that needs no care.
+		"eats": {"type": "float", "min": 0.0, "default": 0.0},
+		"grazes": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"drinks": {"type": "float", "min": 0.0, "default": 0.0},
 		# The live animal a baited trap turns it into (ActionsTame.step_traps), "" none.
 		"trapped": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "trap"},
 		# A baited trap far from every player, on the ground of one of its biomes, catches

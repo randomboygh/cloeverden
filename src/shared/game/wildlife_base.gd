@@ -285,6 +285,20 @@ class Animal:
 	var fed := 0
 	var fed_at := -INF
 	var shorn_at := 0.0
+	## Kept in a yard (Yard: a tame one whose species `eats`): the days of food and of water it
+	## carries, when it was last stroked (days of the Clock); how much of the land round where
+	## it stays feeds it (0..1) and whether open fresh water lies there, as seen at `land_at`; the
+	## point beside the feeder or the waterer it walks to (INF: to none), that thing's cell and the
+	## seconds it has to get there.
+	var food := 1.0
+	var drink := 1.0
+	var stroked_at := -INF
+	var pasture := 0.0
+	var by_water := false
+	var land_at := -INF
+	var going := Vector3.INF
+	var going_to := Vector3i.ZERO
+	var going_left := 0.0
 	## Attacks (see _fights): the one of the people it goes for (null: none), whether it
 	## hunts them (else it defends itself or its ground), the seconds its fury lasts yet,
 	## the seconds it leaves the people be after a fight, the seconds of its warning left,

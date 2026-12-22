@@ -7,8 +7,13 @@ extends "res://src/shared/game/actions_nature.gd"
 ## it to stay where it is or to follow again; a knife shears its `wool` every `wool_days`
 ## days. Two tame ones of a kind that stay near each other and both ate from a hand within
 ## a day have a young one every `breed_days` days, while fewer than `herd` live there
-## (step_herds). Only the owner feeds, shears, calls or strikes a tame one (ActionsFight);
-## a knife with no wool to shear strikes it, as a weapon does.
+## (step_herds). A knife with no wool to shear strikes it, as a weapon does.
+## One whose species `eats` is kept in a yard (Yard): it eats and drinks by itself out of what is
+## set down near where it stays, and with a free hand it is stroked first (once in
+## Yard.STROKED_DAYS), then told to stay or to follow.
+## A tame one is safe from others: its owner and the owner's team feed, shear, stroke, call and
+## strike it (keeps), a stranger only looks after it on the owner's land where the owner lets
+## others touch the animals (Territory's right «animals»), and never strikes it (ActionsFight).
 ##
 ## Taming with a trap (decision 178, answer 3В): a thing set down whose item has `trap`
 ## holds bait like a chest; every TRAP_EVERY seconds a wild animal within its `trap`
@@ -38,6 +43,7 @@ extends "res://src/shared/game/actions_nature.gd"
 ## it lies there; far from every player it is caught the same way by `trap_days`.
 
 const PlacedScript := preload("res://src/shared/game/placed.gd")
+const Yard := preload("res://src/shared/game/yard.gd")
 
 ## How far in front the animal fed or tended may be, in world units.
 const TEND_REACH := 1.4
@@ -84,11 +90,6 @@ var _fish_at := -1.0
 var _night_at := -1.0
 
 
-## The number `who` is known by as an owner (Player.id; 0 for one without).
-static func owner_id(who) -> int:
-	return int(who.get("id")) if "id" in who else 0
-
-
 ## The animal in front of `who` (Wildlife.in_front within TEND_REACH) they could tend with
 ## what they hold: a wild one that eats it from a hand, or their own tame one; null for none.
 ## `dir` looks another way than the body faces (a tap on an animal, WorldActions.dig_at).
@@ -101,14 +102,23 @@ func tended(who, dir := Vector2.ZERO):
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	if spec.tame_food.is_empty():
 		return null
-	if a.owner == owner_id(who):
-		return a
-	if a.owner < 0 and who.held() in spec.tame_food:
-		return a
-	return null
+	if a.owner >= 0:
+		return a if keeps(who, a) or _let_tend(who, a) else null
+	return a if who.held() in spec.tame_food else null
 
 
-## What the action button does to the animal in front (see tended): "feed", "shear",
+## Whether `who` may look after another's tame animal `a`: on its owner's land, where the owner
+## lets them touch the animals.
+func _let_tend(who, a) -> bool:
+	if territory == null:
+		return false
+	var claim: Dictionary = territory.claim_at(_cell_at(a.pos))
+	if claim.is_empty() or not (claim.by == a.owner or (territory.teams != null and territory.teams.together(claim.by, a.owner))):
+		return false
+	return territory.allowed(claim, owner_id(who), "animals")
+
+
+## What the action button does to the animal in front (see tended): "feed", "shear", "stroke",
 ## "stay", "follow", "release" (a live animal in the hand), or "" for nothing.
 func tend_kind(who, dir := Vector2.ZERO) -> String:
 	if released_kind(who.held()) != "":
@@ -122,7 +132,9 @@ func tend_kind(who, dir := Vector2.ZERO) -> String:
 	if Tools.shears(Items.get_item(who.held())) and wool_ready(a):
 		return "shear"
 	if Tools.weapon(who.held()).is_empty():
-		return "follow" if a.stay.is_finite() else "stay"
+		if yard != null and Yard.kept(a) and clock.now() - a.stroked_at >= Yard.STROKED_DAYS:
+			return "stroke"
+		return ("follow" if a.stay.is_finite() else "stay") if keeps(who, a) else ""
 	return ""
 
 
@@ -132,7 +144,7 @@ func wool_ready(a) -> bool:
 	return a.owner >= 0 and spec.wool != "" and Items.has(spec.wool) and clock.now() - a.shorn_at >= spec.wool_days
 
 
-## The action button on the animal in front (see tend_kind): feeds, shears, or tells it
+## The action button on the animal in front (see tend_kind): feeds, shears, strokes, or tells it
 ## to stay or follow. The swing done, {} for nothing.
 func tend(who, dir := Vector2.ZERO) -> Dictionary:
 	var kind := tend_kind(who, dir)
@@ -142,14 +154,18 @@ func tend(who, dir := Vector2.ZERO) -> Dictionary:
 		return {}
 	var a = tended(who, dir)
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
-	if not _may(who, _cell_at(a.pos), "hit_animals"):
+	# One's own is one's own on any land; a wild one on another's is fed only as they let.
+	if a.owner < 0 and not _may(who, _cell_at(a.pos), "animals"):
 		return {"swing": IDLE_SWING}
 	match kind:
 		"feed":
 			if not who.act("gather", "hunt"):
 				return {}
 			who.inventory.remove(who.held(), 1)
-			a.fed_at = clock.now()
+			if yard != null:
+				yard.feed(a)
+			else:
+				a.fed_at = clock.now()
 			a.idle = 1.5
 			if a.owner < 0:
 				a.fed += 1
@@ -171,6 +187,9 @@ func tend(who, dir := Vector2.ZERO) -> Dictionary:
 				world.heap_drop(spec.wool, who.position, 1, 0.0, q)
 				drops_changed.emit(WorldData.chunk_key(floori(who.position.x / CELL), floori(who.position.z / CELL)))
 			who.use_tool()
+		"stroke":
+			yard.stroke(a)
+			a.idle = 1.5
 		"stay":
 			a.stay = a.pos
 			who.say(Lang.line("[stays_here]", [spec.title]))

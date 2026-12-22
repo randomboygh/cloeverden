@@ -1,0 +1,299 @@
+extends RefCounted
+## The yard (decision 239, backlog 2х.10): how the tame animals that are kept live. A kept one
+## is a tame animal whose species `eats`: that many portions of its `tame_food` a game day.
+## Told to stay (Animal.stay), it lives off what lies within REACH of that spot: the food of the
+## feeders set down there (an item's `feeder`, a store) and the water of the rain catchers (an
+## item's `rain_water`: a waterer, a barrel) or open fresh water. A share of its food (its
+## species' `grazes`) it finds itself outside winter, as much as there is grass round it. It
+## carries a day of each (Animal.food, drink: the days it still has enough for) and goes for
+## more at PECKISH.
+## A kept animal never dies of hunger: with nothing to eat or drink it only gives nothing.
+## What it gives (its species' `wool`) grows by the days of good keeping: the pace is 0 hungry
+## or thirsty, 1 looked after, STROKED_PACE within STROKED_DAYS after someone stroked it.
+## The yard lives by the game's days gone by, not by the frames: one far from every player, on
+## ground not in memory, goes on the same (what grows and flows round it as it was last seen),
+## so a feeder filled for a week feeds for a week; one near the players walks to its feeder
+## first (Animal.going, WildlifeSpawn._keep_by_owner).
+## A rule of the server: it tells what changed by its signals.
+
+const AiRules := preload("res://src/shared/content/ai_rules.gd")
+const Items := preload("res://src/shared/content/items.gd")
+const Mat := preload("res://src/shared/content/materials.gd")
+const PlacedScript := preload("res://src/shared/game/placed.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
+
+const CELL := WorldData.CELL
+## Seconds between two looks at the yard.
+const EVERY := 2.0
+## How far from the spot an animal stays at its feeder and its water may stand (world units).
+const REACH := 6.0
+## The days of food and of water an animal carries at most, and at how many left it goes for more.
+const CARRIES := 1.0
+const PECKISH := 0.5
+## At how many days of food or water left the animal is marked as wanting it (needs).
+const WANTS := 0.25
+## For how many days a stroke is remembered, and how much faster what it gives grows then.
+const STROKED_DAYS := 1.0
+const STROKED_PACE := 1.2
+## The longest stretch of days lived at one go (live), and the most a look makes up for.
+const SLICE := 0.25
+const DAYS_MOST := 30.0
+## Seconds an animal seen by someone walks to its feeder or water before it is served where it
+## stands (a fence in the way), and how near (world units) counts as there.
+const COMES := 12.0
+const THERE := 0.4
+## A look that makes up for more days than this (a night slept through) waits for no one's walk.
+const NO_WALK := 0.05
+## Days the look of the land round an animal holds (its grass, its water); the cells to each
+## side looked at and between two of them; the share of them in grass that feeds it whole.
+const LAND_DAYS := 1.0
+const LAND_CELLS := 8
+const LAND_STEP := 2
+const GRASS_FULL := 0.5
+
+## The keeping of animal `a` changed in a way that is shown (its food, its water, what it wants,
+## what it gives ready): told to the players near (PlayerLink).
+signal changed(a)
+## The water in thing `e` changed (an animal drank): as Placed.water_changed.
+signal drunk(e: Dictionary)
+
+var world
+var placed
+var clock
+var wildlife
+## The players' deeds (WorldActions), asked whether water is fresh.
+var actions
+var _wait := 0.0
+## The clock's days at the last look (-1 before the first).
+var _at := -1.0
+## What each kept animal was last told as (shown), by its id.
+var _told := {}
+
+
+## Whether animal `a` is kept in a yard: a tame one whose species `eats`.
+static func kept(a) -> bool:
+	return a.owner >= 0 and float(AiRules.SPECIES[a.kind].get("eats", 0.0)) > 0.0
+
+
+## Whether thing `e` is a feeder (its item's `feeder`).
+static func is_feeder(e: Dictionary) -> bool:
+	return e.get("items") != null and Items.get_item(e.get("item", "")).get("feeder", false)
+
+
+## The days of food an animal of species `spec` carries when full: a portion eaten at PECKISH is
+## not wasted, however long it lasts.
+static func full(spec: Dictionary) -> float:
+	return maxf(CARRIES, PECKISH + 1.0 / float(spec.eats))
+
+
+## The yard over `seconds` of play (see the top): every EVERY seconds the days gone by since
+## the last look are lived by each kept animal.
+func step(seconds: float) -> void:
+	_wait -= seconds
+	if _wait > 0.0 or wildlife == null or clock == null:
+		return
+	_wait = EVERY
+	var now: float = clock.now()
+	var days := 0.0 if _at < 0.0 else clampf(now - _at, 0.0, DAYS_MOST)
+	_at = now
+	var there := {}
+	# A copy: what is lived may add animals or take them.
+	for a in wildlife.animals.duplicate():
+		if a.gone or not kept(a):
+			continue
+		there[a.id] = true
+		a.going_left = maxf(0.0, a.going_left - EVERY)
+		if days > 0.0:
+			live(a, days)
+		_tell(a)
+	if _told.size() > there.size():
+		for id: int in _told.keys():
+			if not there.has(id):
+				_told.erase(id)
+
+
+## Kept animal `a` lives `days` of the game (see the top).
+func live(a, days: float) -> void:
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	_look_round(a)
+	var finds: float = float(spec.get("grazes", 0.0)) * a.pasture * (0.0 if clock.season == clock.WINTER else 1.0)
+	var walks: bool = a.near and days <= NO_WALK
+	var left := days
+	while left > 0.0:
+		var d := minf(left, SLICE)
+		left -= d
+		a.food = clampf(a.food - d * (1.0 - finds), 0.0, full(spec))
+		if float(spec.get("drinks", 0.0)) > 0.0:
+			a.drink = maxf(0.0, a.drink - d)
+		var pace := pace_of(a)
+		# What it gives is counted from a moment (Animal.shorn_at), which the time badly kept
+		# pushes on and the time well kept pulls back.
+		a.shorn_at += d * (1.0 - pace)
+		_eat(a, spec, walks)
+		_drink(a, spec, walks)
+
+
+## How fast what animal `a` gives grows now (1: looked after), by how it is kept.
+func pace_of(a) -> float:
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	if a.food <= 0.0 or (float(spec.get("drinks", 0.0)) > 0.0 and a.drink <= 0.0):
+		return 0.0
+	return STROKED_PACE if clock.now() - a.stroked_at < STROKED_DAYS else 1.0
+
+
+## What animal `a` wants most now: "food", "water", or "" for nothing.
+static func needs(a) -> String:
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	var dry: float = a.drink if float(spec.get("drinks", 0.0)) > 0.0 else INF
+	if minf(a.food, dry) > WANTS:
+		return ""
+	return "water" if dry < a.food else "food"
+
+
+## `portions` of its food go into animal `a` (out of a hand, ActionsTame.tend; out of a feeder).
+func feed(a, portions := 1) -> void:
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	a.fed_at = clock.now()
+	if float(spec.get("eats", 0.0)) > 0.0:
+		a.food = minf(a.food + portions / float(spec.eats), full(spec))
+	_tell(a)
+
+
+## Someone stroked animal `a`: it gives faster for STROKED_DAYS.
+func stroke(a) -> void:
+	a.stroked_at = clock.now()
+	_tell(a)
+
+
+## Peckish, animal `a` eats out of a feeder near where it stays that has its food.
+func _eat(a, spec: Dictionary, walks: bool) -> void:
+	if a.food > PECKISH or not a.stay.is_finite() or placed == null:
+		return
+	var best := {}
+	var food := ""
+	var best_d := INF
+	for e: Dictionary in placed.feeders:
+		var d := _off(a.stay, e)
+		if d > REACH or d >= best_d:
+			continue
+		for id: String in spec.tame_food:
+			if e.items.count(id) > 0:
+				best = e
+				food = id
+				best_d = d
+				break
+	if best.is_empty() or (walks and not _comes(a, best)):
+		return
+	while a.food <= PECKISH and best.items.remove(food, 1) > 0:
+		feed(a)
+
+
+## Thirsty, animal `a` drinks: open fresh water near where it stays, or a rain catcher there.
+func _drink(a, spec: Dictionary, walks: bool) -> void:
+	var day := float(spec.get("drinks", 0.0))
+	if day <= 0.0 or a.drink > PECKISH:
+		return
+	if a.by_water:
+		a.drink = CARRIES
+		return
+	if not a.stay.is_finite() or placed == null:
+		return
+	var best := {}
+	var best_d := INF
+	for e: Dictionary in placed.catchers:
+		var d := _off(a.stay, e)
+		if d <= REACH and d < best_d and float(e.water) >= day * PECKISH * 0.5:
+			best = e
+			best_d = d
+	if best.is_empty() or (walks and not _comes(a, best)):
+		return
+	var took := minf(float(best.water), (CARRIES - a.drink) * day)
+	best.water = float(best.water) - took
+	a.drink += took / day
+	drunk.emit(best)
+
+
+## Whether animal `a`, which the players see, has come to thing `e` it goes to eat or drink at
+## (or has walked long enough); sent there otherwise.
+func _comes(a, e: Dictionary) -> bool:
+	if not a.going.is_finite() or a.going_to != e.cell:
+		a.going = _beside(a, e)
+		a.going_to = e.cell
+		a.going_left = COMES
+		a.idle = 0.0
+		return false
+	if a.going_left > 0.0 and Vector2(a.pos.x - a.going.x, a.pos.z - a.going.z).length() > THERE:
+		return false
+	a.going = Vector3.INF
+	a.idle = 2.0
+	a.target = a.pos
+	return true
+
+
+## How far (world units over the ground) thing `e` stands from `at`: INF on another storey.
+static func _off(at: Vector3, e: Dictionary) -> float:
+	var c := PlacedScript.center(e)
+	if absf(e.cell.y * CELL - at.y) > 2.0:
+		return INF
+	return Vector2(c.x - at.x, c.z - at.z).length()
+
+
+## The point beside thing `e` nearest to animal `a`, where it stands to eat out of it.
+static func _beside(a, e: Dictionary) -> Vector3:
+	var c := PlacedScript.center(e)
+	var half: float = PlacedScript.size_of(e.item) * 0.5 * CELL + a.radius
+	var off := Vector2(a.pos.x - c.x, a.pos.z - c.z)
+	var most := maxf(absf(off.x), absf(off.y))
+	off = Vector2(0.0, half) if most < 0.01 else off / most * half
+	return Vector3(c.x + off.x, a.pos.y, c.z + off.y)
+
+
+## Looks at the land round where animal `a` stays once in LAND_DAYS, when it is in memory: how
+## much of it is grass (Animal.pasture) and whether there is open fresh water (by_water).
+func _look_round(a) -> void:
+	var now: float = clock.now()
+	if now - a.land_at < LAND_DAYS or world == null:
+		return
+	var at: Vector3 = a.stay if a.stay.is_finite() else a.pos
+	var cx := floori(at.x / CELL)
+	var cz := floori(at.z / CELL)
+	if world.chunk_at(cx, cz) == null:
+		return
+	a.land_at = now
+	var seen := 0
+	var grass := 0
+	a.by_water = false
+	for dz in range(-LAND_CELLS, LAND_CELLS + 1, LAND_STEP):
+		for dx in range(-LAND_CELLS, LAND_CELLS + 1, LAND_STEP):
+			var x := cx + dx
+			var z := cz + dz
+			if world.chunk_at(x, z) == null:
+				continue
+			seen += 1
+			var y: int = world.surface_y(x, z)
+			if y > 0 and world.get_cell(x, y - 1, z) == Mat.GRASS:
+				grass += 1
+			elif y == -1 and not a.by_water:
+				var top := WorldData.top_level(world.water_col(x, z)) + 1
+				a.by_water = absf(top * CELL - at.y) <= 2.0 and (actions == null \
+						or actions.fresh_water(Vector3((x + 0.5) * CELL, top * CELL, (z + 0.5) * CELL)))
+	a.pasture = clampf(float(grass) / maxi(1, seen) / GRASS_FULL, 0.0, 1.0)
+
+
+## How kept animal `a` is shown (Protocol.TAME): [its food and its water, the shares of what it
+## carries in tenths (water -1 for one that drinks none), what it wants (needs), whether it was stroked
+## lately, how far what it gives has grown in tenths (-1 for one that gives nothing)].
+func shown(a) -> Array:
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	var gives: float = (clock.now() - a.shorn_at) / float(spec.wool_days) if spec.wool != "" else -0.1
+	return [ceili(a.food / full(spec) * 10.0), ceili(a.drink / CARRIES * 10.0) if float(spec.get("drinks", 0.0)) > 0.0 else -1,
+		needs(a), clock.now() - a.stroked_at < STROKED_DAYS, floori(clampf(gives, -0.1, 1.0) * 10.0 + 0.001)]
+
+
+## Tells (changed) when animal `a` is shown otherwise than when it was last told.
+func _tell(a) -> void:
+	var now := shown(a) + [a.owner, a.stay.is_finite()]
+	if _told.get(a.id) == now:
+		return
+	_told[a.id] = now
+	changed.emit(a)

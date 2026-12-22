@@ -567,6 +567,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/game/wildlife_spawn.gd`: Wildlife, where the animals come from: each chunk made gets its own, the eaten come back out of sight, those whose ground is forgotten go; and the tamed ones, which are kept by their owners, bred and…
 - `src/shared/game/workshop.gd`: Crafting for one character (plan/design/crafting.md): the recipes they know (Knowledge: learned as their materials come into the bag), the queue of things being made (CraftQueue: materials are taken…
 - `src/shared/game/world_actions.gd`: What a character's hands do to the world (plan/design/character.md, "Взаимодействие с миром"): digging cells, cutting the grass, chopping and felling trees, placing blocks, the action button's work…
+- `src/shared/game/yard.gd`: The yard (decision 239, backlog 2х.10): how the tame animals that are kept live.
 
 ## src/shared/log
 
@@ -677,6 +678,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tests/unit/wildlife_feed_test.gd`: The beasts among themselves (plan/design/creatures-ai.md, «Сценарии взаимодействия» 2): a pack takes prey one alone could not, a chase tires, a hunter's kill leaves a body it eats a while, scavengers…
 - `tests/unit/wildlife_herds_test.gd`: How many beasts live where (plan/design/creatures-ai.md, «Популяции и плотность»; WildlifeHerds): a kill by people leaves its district short and frightened, a catch only short, the eaten by beasts…
 - `tests/unit/wildlife_test.gd`: The animals: who fears whom, how they come, wander, flee and hunt, flocks and birds.
+- `tests/unit/yard_test.gd`: The yard (Yard, backlog 2х.10): a kept tame animal finds its food on grass outside winter, eats out of a feeder near where it stays and drinks out of a waterer or open water by the days of the game,…
 
 ## tools/art
 
@@ -698,6 +700,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/art/icon_nature_art.gd`: The pictures of what grows and what animals give: wood, stone, plants, fruit and berries, seeds, meat and fish, drawn by tools/art/icon_art.gd (its RAMPS, GROUPS and `drawn`).
 - `tools/art/icon_tool_art.gd`: The pictures of tools and weapons, lights, fishing and hunting gear, drawn by tools/art/icon_art.gd (its RAMPS, GROUPS and `drawn`).
 - `tools/art/icon_wear_art.gd`: The pictures of clothes, jewellery and bags, and of the bare hands and the empty slots of the character (interface pictures, ItemIcons.UI), drawn by tools/art/icon_art.gd (its RAMPS, GROUPS and…
+- `tools/art/icon_yard_art.gd`: The pictures of the farm animals' yard (backlog 2x item 10): the birds carried alive, eggs and what is cooked of them, the feeder, the waterer, the nest and the coops.
 - `tools/art/owl_art.gd`: The tawny owl, drawn by hand in the style of the animals redrawn from the user's references (thread «Нарисовать воробья, белку, ворону и утку», 2026-11-21; approved by the user).
 - `tools/art/painting_art.gd`: The pictures canvases come painted with from the workbench (backlog 2в item 10, user 2026-12-16: «при изготовлении картин добавь на них сразу рисунки»; cleared and painted anew at will): drawn point…
 - `tools/art/plants/`: (no description)
@@ -739,6 +742,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/art/voxel_scarecrow_art.gd`: The voxel model of the scarecrow (backlog 2г item 19, prop `scarecrow`): it keeps the crows off the ripe beds round it.
 - `tools/art/voxel_seasonal_art.gd`: Voxel models of the seasonal crafts (backlog 2г item 6): the carved pumpkin lantern of autumn and the floating lantern of summer (lights, drawn centred like a drop, the ground at y 0; their glowing…
 - `tools/art/voxel_training_art.gd`: Voxel models of the training things (backlog 2г item 13): the straw target for a bow, a sling or a thrown spear (prop `target`) and the straw dummy for blows (prop `dummy`).
+- `tools/art/voxel_yard_art.gd`: Voxel models of the yard for farm animals (backlog 2х item 10): the feeder, the waterer, the nest and the hens' coops.
 
 ## tools
 

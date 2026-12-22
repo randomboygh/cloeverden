@@ -847,6 +847,12 @@ static func is_drip(e: Dictionary) -> bool:
 	return e.has("water") and Items.get_item(e.item).get("drips", 0) > 0
 
 
+## Whether a vessel's water is poured into rain catcher `e` by a tap with it (Placed.draw_water): a drip
+## barrel (is_drip) or a waterer of the yard (its item's `waterer`).
+static func takes_water(e: Dictionary) -> bool:
+	return is_drip(e) or (e.has("water") and Items.get_item(e.item).get("waterer", false))
+
+
 ## Whether `e` is a weather vane (its item's `vane`).
 static func is_vane(e: Dictionary) -> bool:
 	return Items.get_item(e.item).get("vane", false)

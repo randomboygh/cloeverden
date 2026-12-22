@@ -123,6 +123,17 @@ static func train(who, e: Dictionary, seconds: float) -> bool:
 	return true
 
 
+## The number `who` is known by as an owner (Player.id; 0 for one without).
+static func owner_id(who) -> int:
+	return int(who.get("id")) if "id" in who else 0
+
+
+## Whether tame animal `a` is `who`'s: their own or one of their team's.
+func keeps(who, a) -> bool:
+	var id := owner_id(who)
+	return a.owner == id or (territory != null and territory.teams != null and territory.teams.together(a.owner, id))
+
+
 ## Animal `a` takes a blow of `power` from `who`, meeting it in `lands` seconds (see
 ## Wildlife.hurt); if it dies, its carcass (its species' `carcass`) is left on the ground
 ## where it fell. One with frames of death (its species' `death`) lies there itself till
@@ -132,7 +143,7 @@ func _wound(who, a, power: int, lands := 0.0) -> void:
 	var where: Vector3 = a.pos
 	if not _may(who, _cell_at(where), "hit_animals"):
 		return
-	if a.owner >= 0 and a.owner != (int(who.get("id")) if "id" in who else 0):
+	if a.owner >= 0 and not keeps(who, a):
 		# Another's tame animal (ActionsTame).
 		return
 	var spec: Dictionary = AiRules.SPECIES[a.kind]

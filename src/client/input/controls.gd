@@ -963,6 +963,8 @@ func action_name() -> String:
 			return "[feed]"
 		"shear":
 			return "[shear]"
+		"stroke":
+			return "[stroke]"
 		"stay":
 			return "[stay]"
 		"follow":

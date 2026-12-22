@@ -242,7 +242,7 @@ func act_of(target: Dictionary) -> Array:
 			var held: String = game.character.held()
 			var bag = game.character.inventory
 			var word := "[drink_n2]"
-			if Placed.is_drip(e) and Placed.pours_into(game.character, held):
+			if Placed.takes_water(e) and Placed.pours_into(game.character, held):
 				word = "[pour_in_n2]"
 			elif held != "" and not bag.vessel_for(held, true).is_empty():
 				word = "[fill_n2]"
