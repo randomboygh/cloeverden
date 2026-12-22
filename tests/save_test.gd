@@ -4970,6 +4970,7 @@ func _run() -> void:
 	await _start_alone()
 	await _run_start()
 	_run_craft()
+	await _run_stats_paused()
 	await _run_away()
 	await _run_freeze()
 	await _run_duel_hud()
@@ -5273,6 +5274,38 @@ func _run_start() -> void:
 	main.host.player.vitals.satiety = 42.0
 
 
+## The statistics go on while the game is paused (the user's ask, 2026-12-22): under the pause menu every
+## frame is counted, the numbers are drawn anew and a long frame is a freeze told with the pause; the average
+## rate and the ordinary frame stay the game's own.
+func _run_stats_paused() -> void:
+	var hud = main.hud
+	var perf = main.perf
+	hud.toggle_stats()
+	hud.toggle_menu()
+	# The frame the menu opened in was still the game's.
+	await _frames(2)
+	var played: int = perf._total_frames
+	var usual: PackedFloat32Array = perf.usual.duplicate()
+	perf._frames.fill(0.0)
+	perf.text_label.text = ""
+	await _wait_ms(int(perf.REFRESH * 1000.0) + 200)
+	await _frames(2)
+	_check(main.get_tree().paused and perf.visible and perf._recent().size() > 1 and perf.text_label.text != "",
+		"under the pause menu the statistics count the frames and draw the numbers anew: %d frames, \"%s\"" % [
+			perf._recent().size(), perf.text_label.text])
+	OS.delay_msec(int(perf.BIG_FREEZE_MS))
+	await process_frame
+	_check(not perf.last_freeze.is_empty() and perf.last_freeze[0] >= perf.BIG_FREEZE_MS and perf.PAUSE in perf.last_freeze[2],
+		"a long frame there is a freeze told with the pause: %s" % [perf.last_freeze])
+	_check(perf._total_frames == played and perf.usual == usual,
+		"the average rate and the ordinary frame stay the game's: %d frames of %d, %s of %s" % [
+			perf._total_frames, played, perf.usual, usual])
+	hud.toggle_menu()
+	await _frames(3)
+	_check(perf._total_frames > played, "the menu closed, the game's own frames are averaged again")
+	hud.toggle_stats()
+
+
 ## The game sent to the background (a hidden tab, an app behind another) is muted and
 ## stops under its pause menu, which stays when it comes back; over a menu already open
 ## nothing more opens.
@@ -5284,14 +5317,18 @@ func _run_away() -> void:
 	_check(AudioServer.is_bus_mute(0), "in the background the game is muted")
 	_check(main.get_tree().paused and hud.menu_panel.visible, "in the background a game here stops under its pause menu")
 	# Seconds away: the first frame back under the pause menu does not build the world
-	# over them (an Android app stayed black a second, 2026-12-07).
+	# over them (an Android app stayed black a second, 2026-12-07), nor is it a freeze of
+	# the statistics, which go on under that menu.
 	main.chunks._jobs_end = Time.get_ticks_usec() - 3000000
+	main.perf._frame_at = Time.get_ticks_usec() - 3000000
+	var freezes: int = main.perf._freezes
 	away.set_away(false)
 	_check(not AudioServer.is_bus_mute(0), "back from the background the sound comes back")
 	_check(main.get_tree().paused and hud.menu_panel.visible, "and the pause menu waits for the player")
 	await main.get_tree().process_frame
 	_check(main.chunks.load_budget < main.chunks.LOAD_MAX_US / 2,
 		"the first frame back does not build the world over the time away")
+	_check(main.perf._freezes == freezes, "nor is the time away a freeze: %s" % [main.perf.last_freeze])
 	away.set_away(true)
 	_check(hud.menu_panel.visible, "going away again over the open menu leaves it open")
 	away.set_away(false)

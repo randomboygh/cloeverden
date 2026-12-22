@@ -18,11 +18,11 @@ BOX = 26
 
 def frame(grade):
     """A grade's frame without a sign and, under it, the box of the sign as each category has it."""
-    w, h = kit.W, kit.H
+    h, w = kit.SIZE
     base = FRAMES[grade](None).pack()
     out = np.zeros((h + BOX * 2, w * 4, 3), np.uint8)
     out[:h] = base
-    x0, y0 = SIGNS_AT[grade][0] - BOX // 2, SIGNS_AT[grade][1] - BOX // 2
+    x0, y0 = kit.ROOM + SIGNS_AT[grade][0] - BOX // 2, SIGNS_AT[grade][1] - BOX // 2
     for i, cat in enumerate(kit.CAT):
         a = FRAMES[grade](cat).pack()
         changed = (a != base).any(2)
