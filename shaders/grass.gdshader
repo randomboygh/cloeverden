@@ -292,9 +292,14 @@ void vertex() {
 		VERTEX.x += heat_sway(vec3(VERTEX.x, root.y + up, VERTEX.z), root, up, game_time) / TEXELS;
 		// A wind from the north or the south lays the tips over that way a little.
 		VERTEX.z += round(wind.y * 1.2 * reach + downwind.y * lean) / TEXELS * tip;
-		// Plants under a roof or an overhang see no snow and no rain.
+		// Plants under a roof or an overhang see no snow and no rain, and in the dithered rim
+		// on the open side of its edge (roof_rim) no snow, as the ground there.
 		sky = roofed(root.xz, root.y) ? 0.0 : 1.0;
-		snow_here = sky * snow_cover(root.xz, snow_amount) * (1.0 - warm_spot(root, custom.z));
+		float snow_sky = sky;
+		if (sky > 0.0 && snow_amount > 0.0 && roof_rim(root.xz, root.y, fract(custom.z * 7.31))) {
+			snow_sky = 0.0;
+		}
+		snow_here = snow_sky * snow_cover(root.xz, snow_amount) * (1.0 - warm_spot(root, custom.z));
 		// Tufts and herbs sink under the snow, reeds, ears and the crops on the beds (the third looks texel's
 		// blue 1) poke out of it; a plant whose berries show over the snow (blue 0.5, Plants `snow_berries`:
 		// cranberries) sinks less.

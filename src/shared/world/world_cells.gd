@@ -1071,13 +1071,22 @@ static func top_level(bits: int) -> int:
 
 ## How much snow lies all year at height `y` (in cells, a top or the feet on it) in
 ## column x, z, 0..1: none below the snow line, full two levels above it, as much as the
-## column's climate lets lie (Chunk.frost: none in a desert's hills).
+## column's climate lets lie (Chunk.frost: none in a desert's hills). None on a built
+## cell (a floor, a roof, a wall's top): only the season's snow lies on a building up there,
+## as the world shader draws it.
 func peak_snow(y: float, x: int, z: int) -> float:
 	var high := clampf((y - sea_level - SNOW_LINE) / 2.0, 0.0, 1.0)
 	if high <= 0.0:
 		return 0.0
 	var c: Chunk = chunk_at(x, z)
-	return high if c == null else high * c.frost[col_of(x, z)] / 255.0
+	if c == null:
+		return high
+	var under := floori(y + 0.5) - 1
+	if under >= 0 and under < size_y:
+		var i := (under << LAYER_SHIFT) | col_of(x, z)
+		if c.cells[i] != Mat.AIR and c.natural[i] & WILD == 0:
+			return 0.0
+	return high * c.frost[col_of(x, z)] / 255.0
 
 
 ## The level just above the highest cell of column (x, z) that is not air or leaves, 0

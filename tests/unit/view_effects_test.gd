@@ -245,6 +245,7 @@ func run() -> void:
 	_test_moving_layer()
 	_test_near_lamps()
 	_test_sheltered()
+	_test_roof_warmth()
 	_test_moths()
 	_test_glow_lights()
 	_test_window_glow()
@@ -531,6 +532,27 @@ func _test_sheltered() -> void:
 	_check(e.roofed(at.call(3, 6)) and not e.sheltered(at.call(3, 6)), "a lantern under the eaves by the door is roofed but not sheltered")
 	_check(not e.sheltered(at.call(3, 9)), "nor one in the open yard")
 	_check(not e.sheltered(at.call(4, 3) + Vector3(0.0, 6.0 * Effects.CELL, 0.0)), "nor one on the roof")
+	e.free()
+
+
+## A fire burning in a room warms the roof over it (b of the heat map: the bare spots the
+## world shader draws there, roof_thaw); one in the open yard warms only the ground round it.
+func _test_roof_warmth() -> void:
+	var e = Effects.new()
+	var w := RoofWorld.new()
+	e.world = w
+	w.roof = Rect2i(-1, -1, 12, 8)
+	var room := Vector3(4.5, 1.0, 3.5) * Effects.CELL
+	var yard := Vector3(3.5, 1.0, 30.5) * Effects.CELL
+	e.fires = [{"unit": Vector3i(room.floor()), "at": room}, {"unit": Vector3i(yard.floor()), "at": yard}]
+	var img: Image = e.heat_map(64).get_image()
+	var over_room := img.get_pixel(int(room.x), int(room.z))
+	var by_yard := img.get_pixel(int(yard.x), int(yard.z))
+	_check(over_room.r > 0.9 and over_room.b > 0.9, "a fire in a room warms the ground round it and the roof over it")
+	_check(by_yard.r > 0.9 and by_yard.b == 0.0, "one in the open yard only the ground")
+	var edge := img.get_pixel(int(room.x) + 3, int(room.z))
+	_check(edge.b > 0.25 and is_equal_approx(edge.b, edge.r) and img.get_pixel(int(room.x) + 4, int(room.z)).b == 0.0,
+		"the roof's warmth falls off as the ground's")
 	e.free()
 
 

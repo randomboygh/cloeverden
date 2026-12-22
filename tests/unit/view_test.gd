@@ -894,7 +894,7 @@ func _test_own_balloon() -> void:
 func _test_global_textures() -> void:
 	var e = Effects.new()
 	var first: ImageTexture = e.heat_map(16)
-	e.fires.append({"unit": Vector3i(3, 2, 3)})
+	e.fires.append({"unit": Vector3i(3, 2, 3), "at": Vector3(3.5, 2.0, 3.5)})
 	var second: ImageTexture = e.heat_map(16)
 	_check(first == second,
 		"the heat map is drawn again in the same texture")

@@ -259,6 +259,17 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		if shot.has("house_beds"):
 			# `house_beds` [dx, dz]: a kitchen garden that many cells off the player (places.garden).
 			places.garden(main.world, Vector3i((main.player.position / CELL).floor()) + Vector3i(shot.house_beds[0], 0, shot.house_beds[1]))
+		if shot.get("cabin_fire", false):
+			# A fireplace burning inside the cabin, by its east wall two cells in from the door's
+			# row: the roof over it shows the bare spots of a warm house in snow and hoarfrost (roof-warm).
+			var door := Vector3i((main.player.position / CELL).floor()) - Vector3i(0, 0, shot.get("cabin_front", 4))
+			main.session.placed.put("tools:fireplace", door + Vector3i(4, 0, -2), {"turn": 0, "fuel": 2400.0})
+		main.roof.build(main.world)
+		main.chunks.build_around()
+	if shot.get("peak_hut", false):
+		# A hut and a stone tower over the snow line by the player (places.peak_hut): no snow lies
+		# on what is built up there but the season's (peak-hut, peak-hut-winter).
+		places.peak_hut(main.world, Vector3i((main.player.position / CELL).floor()))
 		main.roof.build(main.world)
 		main.chunks.build_around()
 	if shot.has("patch"):

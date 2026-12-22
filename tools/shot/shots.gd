@@ -1200,6 +1200,14 @@ const SHOTS := {
 	"ground-house-windows-dusk": {"time": 0.8, "season": 1, "at": [70, -44]},
 	"clouds-cliffs": {"time": 0.36, "season": 1, "place": "cliffs", "clouds": 0.5},
 	"peak": {"time": 0.42, "season": 1, "place": "peak"},
+	# A fireplace burning in the log cabin in deep snow and in a morning's hoarfrost: small bare spots
+	# on the roof over it (roof_thaw), the snow's ragged rim at the roof's edge (roof_rim).
+	"roof-warm": {"time": 0.4, "season": 3, "snow": 1.0, "weather": "clear", "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "cabin_fire": true, "cabin_front": 3, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},
+	"roof-warm-frost": {"time": 0.3, "season": 2, "weather": "clear", "hoar": 1.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "cabin_fire": true, "cabin_front": 3, "hud": false, "settings": {"pixel_scale": 4}},
+	# A hut and a stone tower on a peak (places.peak_hut): bare built tops in summer, snow on them
+	# in winter only, as the peak's ground keeps its snow all year.
+	"peak-hut": {"time": 0.42, "season": 1, "place": "peak", "peak_hut": true, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},
+	"peak-hut-winter": {"time": 0.42, "season": 3, "snow": 1.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "place": "peak", "peak_hut": true, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},
 	"waterfall": {"time": 0.42, "season": 1, "place": "waterfall"},
 	"rapids": {"time": 0.42, "season": 1, "place": "rapids"},
 	"delta": {"time": 0.42, "season": 1, "place": "delta"},

@@ -1006,7 +1006,8 @@ void fragment() {
 	}
 	col = col * em + ea;
 	// Snow covers whole texels on upward faces and a fringe on top of walls, all year
-	// on the high mountains (two levels to thicken above the snow line). The wind
+	// on the high mountains (two levels to thicken above the snow line: on natural
+	// ground only, a building up there wears snow only in winter). The wind
 	// leaves a few spots bare, it melts away around fires, and none falls on the faces
 	// of a cell under a roof, an overhang or a cave ceiling.
 	// A slope's top may go down into the cell below its own (a deep corner): that is
@@ -1015,7 +1016,7 @@ void fragment() {
 	// map, but open to the sky like the column beyond the corner (open_probe).
 	vec3 probe = top ? open_probe(world_pos, world_normal, flag, true) : world_pos;
 	bool roof = roofed(probe.xz, probe.y);
-	float peak = clamp((world_pos.y - snow_line) / (2.0 * CELL), 0.0, 1.0);
+	float peak = built ? 0.0 : clamp((world_pos.y - snow_line) / (2.0 * CELL), 0.0, 1.0);
 	if (peak > 0.0) {
 		// None in a hot land, thinning out towards it (Chunk.frost).
 		peak *= texture(biome_map, (floor(world_pos.xz / CELL) + 0.5) * CELL / wrap_size).g;
@@ -1031,8 +1032,25 @@ void fragment() {
 		float hot_near = texture(biome_map, (floor(world_pos.xz / CELL) + 0.5) * CELL / wrap_size).b;
 		hot = hot_near > 0.0 && hash12(floor(tp.xz * TEXELS) + 83.0) * 0.9 + 0.05 < hot_near;
 	}
+	// Snow stops at the edge of a roof in a dithered rim (roof_rim), not along the
+	// straight line between its columns.
+	bool snow_roof = roof;
+	if (!roof && top && (snow_amount > 0.0 || peak > 0.0)) {
+		snow_roof = roof_rim(probe.xz, probe.y, hash12(floor(probe.xz * TEXELS) + 67.0));
+	}
+	// The roof over a fire burning under it (roof_fire) shows small bare spots where its
+	// warmth comes through (roof_thaw), the snow and the hoarfrost gone, instead of the
+	// circle a fire melts round it.
+	float melt = warm;
+	bool thawed = false;
+	if (built && top && (snow_amount > 0.0 || hoarfrost > 0.0)) {
+		if (roof_fire(world_pos) > 0.0) {
+			melt = 0.0;
+			thawed = roof_thaw(world_pos, normalize(world_normal));
+		}
+	}
 	// The season's snow lies in patches that grow with the cover (snow_cover).
-	float snow_here = roof || crowned || hot ? 0.0 : max(snow_cover(gp.xz, snow_amount), peak) * (1.0 - warm);
+	float snow_here = snow_roof || crowned || hot ? 0.0 : max(snow_cover(gp.xz, snow_amount), peak) * (1.0 - melt);
 	vec3 texel = floor(tp * TEXELS - world_normal * 0.5);
 	if (slanted) {
 		// On a slope the specks go by the texels of its patterns (gp) and its level.
@@ -1079,7 +1097,7 @@ void fragment() {
 	// Hoarfrost on a clear frosty morning (hoarfrost): a white rim along the open edges of tops
 	// (the eaves of a roof, the top of a wall, a fence's rails) and the courses of roof tiles, the top texels of a wall under
 	// the open sky and the tops of things of voxels; none under a roof, an overhang or by a fire. Snow lies over it.
-	if (hoarfrost > 0.0 && !crowned && !hot && warm < 0.5 && !is_drift(packed.x, UV)) {
+	if (hoarfrost > 0.0 && !crowned && !hot && melt < 0.5 && !thawed && !is_drift(packed.x, UV)) {
 		float hf = hash12(texel.xz * 1.37 + texel.y * 7.1 + 91.0);
 		float frost = 0.0;
 		if (roof && tile != NONE) {
@@ -1120,7 +1138,7 @@ void fragment() {
 		// No snow: skip the snow patterns.
 	} else if (top) {
 		float swept = step(ground_patch(gp.xz, 5.0) + (h - 0.5) * 0.05, 0.07);
-		snow = step(h, snow_here * 1.15 - 0.05) * (1.0 - swept);
+		snow = thawed ? 0.0 : step(h, snow_here * 1.15 - 0.05) * (1.0 - swept);
 	} else if ((flag & 2) != 0 && snow_here >= 0.3) {
 		float fringe = snow_here * (0.24 + 0.24 * h);
 		snow = step(1.0 - fringe, fract(world_pos.y / CELL));
