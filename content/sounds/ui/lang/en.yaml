@@ -13,3 +13,7 @@
 "[sounds.sounds.call_here]": "Call «Here»"
 "[sounds.sounds.ask]": "Another player asks"
 "[sounds.sounds.discovery]": "A place discovered"
+"[sounds.sounds.duel_count]": "Duel: countdown"
+"[sounds.sounds.duel_fight]": "Duel: «Fight!»"
+"[sounds.sounds.duel_won]": "Duel won"
+"[sounds.sounds.duel_lost]": "Duel lost"

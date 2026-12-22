@@ -57,6 +57,7 @@ const TouchStick := preload("res://src/client/input/touch_stick.gd")
 const StickZone := preload("res://src/client/input/stick_zone.gd")
 const HudFade := preload("res://src/client/ui/hud_fade.gd")
 const HudGlass := preload("res://src/client/ui/hud_glass.gd")
+const Duel := preload("res://src/client/game/duel.gd")
 
 
 func run() -> void:
@@ -79,6 +80,7 @@ func run() -> void:
 	_test_ask_card()
 	_test_one_streak()
 	_test_ask_list()
+	_test_duel_things()
 	_test_gallery()
 	_test_screen_effects()
 	_test_fading_list()
@@ -1290,8 +1292,8 @@ func _test_fading_list() -> void:
 	list.free()
 
 
-## The card of an ask (AskCard): its answers (the main one on the right, amber, or green for the
-## team), its actions, and its line of time left turning red towards its end.
+## The card of an ask (AskCard): its answers (the main one on the right, amber, green for the team or
+## burgundy with gold letters for a duel), its actions, and its line of time left turning red towards its end.
 func _test_ask_card() -> void:
 	var card := AskCard.new("swap", "Боря", "9")
 	var row := card.answers()
@@ -1310,11 +1312,18 @@ func _test_ask_card() -> void:
 	_check(AskCard.bar_color(1.0) == UiStyle.ACCENT and AskCard.bar_color(0.0) == UiStyle.DANGER
 		and AskCard.bar_color(0.5) == UiStyle.ACCENT, "the line of time left turns red only at its end")
 	var team := AskCard.new("team", "Гена")
-	var trow := team.answers("[decline]", "[accept]", true)
+	var trow := team.answers("[decline]", "[accept]", "team")
 	_check((trow.get_child(1) as Button).get_theme_stylebox("normal") != (row.get_child(1) as Button).get_theme_stylebox("normal"),
 		"an answer that changes the team is in the team's colour, not amber")
+	var duel := AskCard.new("duel", "Вова")
+	var yes: Button = duel.answers("[decline]", "[accept]", "duel").get_child(1)
+	_check(not [row, trow].any(func(r: Node) -> bool:
+			return (r.get_child(1) as Button).get_theme_stylebox("normal") == yes.get_theme_stylebox("normal"))
+		and yes.get_theme_color("font_color") == UiStyle.DUEL_GOLD,
+		"the answer that begins a duel is in a duel's burgundy with gold letters")
 	card.free()
 	team.free()
+	duel.free()
 
 
 ## The sun's streak in a list marked by Kit.one_streak: only on the first buttons in use of each section,
@@ -1340,13 +1349,14 @@ func _test_one_streak() -> void:
 	list.free()
 
 
-## The asks over the game (AskList): an invitation and an asking to trade come as cards, the newest
-## on top, MOST at most and «ещё N» for the rest; an answer goes to the server's copy and takes the
-## card away; one run out of time waits as missed while the server holds it.
+## The asks over the game (AskList): an invitation, an asking to trade and a challenge to a duel come as
+## cards, the newest on top, MOST at most and «ещё N» for the rest; an answer goes to the server's copy and
+## takes the card away; one run out of time waits as missed while the server holds it.
 func _test_ask_list() -> void:
 	var team := _AskTeam.new()
 	var trade := _AskTrade.new()
-	var game := {"team": team, "trade": trade, "settings": null, "sound": null}
+	var duel := _AskDuel.new()
+	var game := {"team": team, "trade": trade, "duel": duel, "settings": null, "sound": null}
 	var asks := AskList.new(game)
 	asks._ready()
 	team.invites = [[4, "Гена"]]
@@ -1376,7 +1386,44 @@ func _test_ask_list() -> void:
 	trade.asks = []
 	trade.changed.emit()
 	_check(not asks.at_top(), "the toasts have their room back once no ask waits")
+	duel.asks = [[7, "Рома"]]
+	duel.changed.emit()
+	var challenge: AskCard = asks.list.get_child(0).get_child(0)
+	_check(challenge.head().text == Lang.f("[challenges_you_to_a_duel]", ["Рома"]) and asks.waiting() == [["duel", 7, "Рома"]],
+		"a challenge to a duel is an ask too")
+	_check(challenge.find_children("*", "Label", true, false).any(func(l: Label) -> bool:
+			return Lang.t(l.text).contains(Lang.t("[duel_rules_short]"))), "a challenge says a duel's rules")
+	challenge.answered.emit(true)
+	_check(duel.said == [[7, true]] and asks._asks.is_empty(), "the answer to a challenge goes to the duels")
+	trade.asks = [[2, "Боря"]]
+	trade.changed.emit()
+	duel.asks = []
+	duel.on = true
+	duel.changed.emit()
+	team.invites = [[4, "Гена"]]
+	team.changed.emit()
+	_check(asks._asks.is_empty() and asks.list.shown().is_empty() and asks.missed() and asks.waiting().size() == 2,
+		"in a duel no card stands over the fight: the asks wait in the tab")
+	duel.on = false
+	duel.changed.emit()
+	team.invites = [[4, "Гена"], [5, "Даша"]]
+	team.changed.emit()
+	_check(asks._asks.keys() == ["team:5"], "after it a new ask is a card again")
 	asks.free()
+
+
+## What a duel's hotbar shows of the bag (Duel.things): its weapons, then its medicine, each once, no more
+## than the hotbar's cells, the medicine kept before the last weapons.
+func _test_duel_things() -> void:
+	var bag := [["resources:branch", 5], null, ["plants:bandage", 2], ["tools:wooden_sword", 1], ["plants:apple", 3],
+		["tools:wooden_sword", 1]]
+	_check(Duel.things(bag, 8) == ["tools:wooden_sword", "plants:bandage"],
+		"a duel's hotbar shows the bag's weapons, then its medicine: %s" % [Duel.things(bag, 8)])
+	var arms := Array(Items.IDS).filter(func(id: String) -> bool: return not Tools.weapon(id).is_empty())
+	var full := arms.map(func(id: String) -> Array: return [id, 1]) + [["plants:bandage", 1]]
+	var shown := Duel.things(full, 8)
+	_check(arms.size() > 8 and shown.size() == 8 and shown.back() == "plants:bandage",
+		"no more than its cells, the medicine among them: %s of %d" % [shown, arms.size()])
 
 
 class _AskTeam:
@@ -1401,6 +1448,13 @@ class _AskTrade:
 
 	func answer(id: int, yes: bool) -> void:
 		said.append([id, yes])
+
+
+class _AskDuel extends _AskTrade:
+	var on := false
+
+	func dueling() -> bool:
+		return on
 
 
 ## The chat's lines in its list: the last SHOWN heard show, the newest at the bottom.
