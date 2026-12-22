@@ -1,7 +1,8 @@
 extends RefCounted
 ## Marks over the player's own animals of the yard (and their team's) seen near, the user's pick 2026-12-22
 ## (decision 251, 8А): a small bubble with what one wants (RemoteWildlife.Animal.wants: a grain, a drop, a roof
-## over its head at night), an egg for a while after it laid one, a heart after it was stroked. Drawn all at once
+## over its head at night), an egg for a while after it laid one, a heart after it was stroked, a note after it was
+## called and comes. Drawn all at once
 ## (PixelMarks); the animals near are looked over every LOOK seconds, their marks go with them each frame.
 ## Owned by Props.
 
@@ -17,9 +18,12 @@ const REACH := 10.0 * WorldData.CELL
 const MOST := 32
 ## Seconds between looks over the animals.
 const LOOK := 0.3
-## Seconds a heart shows after a stroke, and an egg after one was laid.
+## Seconds a heart shows after a stroke, an egg after one was laid and a note after a call.
 const HEART_TIME := 3.0
 const EGG_TIME := 8.0
+const NOTE_TIME := 2.5
+## How far from the player (world units) an animal that answers a call is marked: as far as the screen shows.
+const CALL_REACH := 26.0 * WorldData.CELL
 ## What an animal gives fell from this many tenths grown to no more than that many: it laid (Yard.shown).
 const RIPE := 7
 const BARE := 2
@@ -28,8 +32,8 @@ const OVER := 1
 ## How bright the marks are in the dead of night (1 by day): paper white, they would glare in the dark.
 const NIGHT_GLOW := 0.86
 
-## The frames, by what they say (RemoteWildlife.Animal.wants, "egg", "heart").
-const KINDS := ["food", "water", "roof", "egg", "heart"]
+## The frames, by what they say (RemoteWildlife.Animal.wants, "egg", "heart", "note").
+const KINDS := ["food", "water", "roof", "egg", "heart", "note"]
 ## What stands in the bubble, 5×5 (the look the user approved 2026-12-22).
 const SIGNS := {
 	"food": [
@@ -67,17 +71,25 @@ const SIGNS := {
 		".rrr.",
 		"..r..",
 	],
+	"note": [
+		"..nN.",
+		"..n.N",
+		"..n..",
+		"nnn..",
+		"nnn..",
+	],
 }
 const INKS := {
 	"K": Color("#2a1c14"), "W": Color("#fbf3dc"), "g": Color("#e0a030"), "G": Color("#a86a1c"), "b": Color("#3f86c8"),
 	"B": Color("#8cc4ee"), "r": Color("#d63a3a"), "R": Color("#f58a7a"), "E": Color("#e9b98a"), "F": Color("#c98f60"),
+	"n": Color("#5b4a9e"), "N": Color("#8f7fd0"),
 }
 
 var game
 ## The animals marked now: [animal, the frame of its mark (KINDS)].
 var marks: Array = []
 ## The marks shown for a while, by the animal's id: [kind, till when (_time)]; and how each animal was last told:
-## [what it gives, whether it was stroked].
+## [what it gives, whether it was stroked, whether it stays].
 var _shown := {}
 var _was := {}
 var _look_at := 0.0
@@ -90,22 +102,25 @@ func _init(g) -> void:
 	game = g
 
 
-## The animals of `wildlife` (RemoteWildlife) are watched for an egg laid and a stroke.
+## The animals of `wildlife` (RemoteWildlife) are watched for an egg laid, a stroke and a call.
 func watch(wildlife) -> void:
 	for a in wildlife.animals:
-		_was[a.id] = [a.gives, a.stroked]
+		_was[a.id] = [a.gives, a.stroked, a.waits]
 	wildlife.tended.connect(_on_tended)
 	wildlife.gone.connect(_on_gone)
 
 
-## How animal `a` is kept was told anew: stroked just now, or its egg is laid.
+## How animal `a` is kept was told anew: stroked just now, called, or its egg is laid.
 func _on_tended(a) -> void:
 	var was: Array = _was.get(a.id, [])
-	_was[a.id] = [a.gives, a.stroked]
+	_was[a.id] = [a.gives, a.stroked, a.waits]
 	if was.is_empty():
 		return
 	if a.stroked and not was[1]:
 		_shown[a.id] = ["heart", _time + HEART_TIME]
+		_look_at = 0.0
+	elif was[2] and not a.waits:
+		_shown[a.id] = ["note", _time + NOTE_TIME]
 		_look_at = 0.0
 	elif was[0] >= RIPE and a.gives >= 0 and a.gives <= BARE and AiRules.SPECIES[a.kind].lays != "":
 		_shown[a.id] = ["egg", _time + EGG_TIME]
@@ -148,9 +163,12 @@ func look(animals: Array, me: Vector3) -> void:
 		if a.owner < 0 or a.gone:
 			continue
 		var d := Vector2(a.pos.x - me.x, a.pos.z - me.z).length_squared()
-		if d > REACH * REACH or not game.land.mine(a.owner):
+		if d > CALL_REACH * CALL_REACH or not game.land.mine(a.owner):
 			continue
-		var frame := KINDS.find(says(a))
+		var word := says(a)
+		if d > REACH * REACH and word != "note":
+			continue
+		var frame := KINDS.find(word)
 		if frame >= 0:
 			found.append([d, a, frame])
 	found.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])

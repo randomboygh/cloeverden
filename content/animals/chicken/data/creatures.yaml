@@ -10,9 +10,10 @@
 # asleep; the others asleep), the run's four, lying dead. No hurt frames: a struck one flashes red.
 # What one lives off: `eats` grains a day out of a feeder, of which it finds the share `grazes` itself where grass grows,
 # `drinks` of water; after `starves_days` with nothing to eat it dies. What it gives, by the days it was well kept: an egg
-# (`lays`) every `lays_days`, a feather (`sheds`) every `sheds_days`. With `clutch` eggs left in a nest and a rooster in the
-# yard a hen broods them `broods_days` days in spring or by a burning fire, and chicks hatch, while there are fewer than
-# `herd` birds there; a chick fed and watered is grown up in `grows_days`, two times out of three a hen (`grows_to`).
+# (`lays`) every `lays_days`, a feather (`sheds`) every `sheds_days`, droppings (`dung`, the "Manure" bundle) every
+# `dung_days`, by night in a heap beside the coop. With `clutch` eggs left in a nest and a rooster in the yard a hen
+# broods them `broods_days` days in spring or by a burning fire, and chicks hatch, while there are fewer than `herd`
+# birds there; a chick fed and watered is grown up in `grows_days`, two times out of three a hen (`grows_to`).
 - id: hen
   title: "[animals.creatures.hen]"
   mass: 1.5
@@ -54,6 +55,8 @@
   lays_days: 1
   sheds: materials:feather
   sheds_days: 4
+  dung: manure
+  dung_days: 2
   clutch: 3
   broods_days: 2
   mate: rooster
@@ -98,6 +101,8 @@
   starves_days: 7
   sheds: materials:feather
   sheds_days: 4
+  dung: manure
+  dung_days: 2
   trapped: live_rooster
   trap_days: 6
 # Yellow whatever breed it grows up into (`breeds` keeps which): none lives in the wild, they hatch in a yard.

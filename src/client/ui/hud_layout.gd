@@ -1020,20 +1020,34 @@ func social(solo: bool) -> bool:
 	return game.link.join_url != "" or solo
 
 
-## Shows or hides the chat and gesture buttons as the setting `solo` asks; hidden, an
-## open chat or wheel closes.
+## Shows or hides the chat and gesture buttons as the setting `solo` asks, the gestures also where there
+## is an animal to whistle to (watch); hidden, an open chat or wheel closes.
 func show_social(solo: bool) -> void:
 	var on := social(solo)
-	if _chat_button.visible == on:
+	var hands := on or _own_animal
+	if _chat_button.visible == on and _gesture_button.visible == hands:
 		return
 	_chat_button.visible = on
-	_gesture_button.visible = on
-	if not on:
-		if chat != null:
-			chat.close()
-		if gesture_wheel != null:
-			gesture_wheel.close()
+	_gesture_button.visible = hands
+	if not on and chat != null:
+		chat.close()
+	if not hands and gesture_wheel != null:
+		gesture_wheel.close()
 	_place()
+
+
+## The animals of `wildlife` (RemoteWildlife) are watched: once one of them is the player's own, the gestures show
+## in single player too, for the whistle that calls it.
+func watch(wildlife) -> void:
+	for a in wildlife.animals:
+		_on_animal_tended(a)
+	wildlife.tended.connect(_on_animal_tended)
+
+
+func _on_animal_tended(a) -> void:
+	if not _own_animal and a.owner >= 0 and a.owner == game.land.me():
+		_own_animal = true
+		show_social(game.settings.value("solo_social"))
 
 
 ## Shows or hides the statistics button of the top row («Интерфейс» → «Кнопка
