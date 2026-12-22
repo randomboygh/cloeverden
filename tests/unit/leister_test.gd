@@ -130,11 +130,15 @@ func _test_which() -> void:
 func _test_chance() -> void:
 	var life := Wildlife.new()
 	life.world = _shore()
-	var own := Fishing.leister_chance(_fish(life, 9.5), 0.0)
-	var run := Fishing.leister_chance(_fish(life, 9.5, 12.5, "animals:roe_pink"), 0.0)
+	var own := Fishing.leister_chance(_fish(life, 9.5))
+	var run := Fishing.leister_chance(_fish(life, 9.5, 12.5, "animals:roe_pink"))
 	_check(own > 0.2 and own < 0.6 and run > own + 0.2 and run < 1.0, "one of the run is hit oftener: %.2f, %.2f" % [run, own])
-	var skilled := Fishing.leister_chance(life.animals[0], 1.0)
-	_check(is_equal_approx(skilled, own + (1.0 - own) * Fishing.LEISTER_SKILL), "the whole skill halves the misses: %.2f" % skilled)
+	var who := Angler.new()
+	_check(who.skills.aim("fish") == 1.0, "with no skill none of the misses are taken off")
+	who.skills.points["core:fishing"] = 1e9
+	who.skills._level("core:fishing")
+	var skilled := Fishing.leister_chance(life.animals[0], who.skills.aim("fish"))
+	_check(is_equal_approx(skilled, own + (1.0 - own) * 0.5), "the whole skill halves them: %.2f" % skilled)
 
 
 ## Thrust and hit: the fish is taken as the points come down, not before, and flies into the bag; the tool wears by one, the

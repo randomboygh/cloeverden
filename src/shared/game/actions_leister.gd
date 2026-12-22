@@ -45,7 +45,7 @@ func thrust(who, aim := Vector3.INF) -> Dictionary:
 	if fish != null:
 		who.use_tool()
 		var sk = who.get("skills")
-		var hits := Dice.unit() < FishingScript.leister_chance(fish, 0.0 if sk == null else sk.share_of("fish"))
+		var hits := Dice.unit() < FishingScript.leister_chance(fish, 1.0 if sk == null else sk.aim("fish"))
 		_thrusts.append([who, fish, lands, hits])
 		done.fish = fish.id
 		if hits:
@@ -84,11 +84,13 @@ func step_thrusts(seconds: float) -> void:
 ## Where a thrust of `who` with no fish to go for meets the water: at `aim` within `reach` cells, else the nearest open
 ## water ahead along `way`; INF for none, a word to them why.
 func _thrust_water(who, reach: int, way: Vector2, aim: Vector3) -> Vector3:
-	var at := water_ahead(who.position, way, reach) if not aim.is_finite() else Vector3.INF
-	if aim.is_finite() and world.water_open(floori(aim.x / CELL), floori(aim.z / CELL), who.feet().y):
-		if Vector2(aim.x - who.position.x, aim.z - who.position.z).length() > (reach + 0.5) * CELL:
-			who.nag("far", "[too_far]")
-			return Vector3.INF
+	if aim.is_finite() and Vector2(aim.x - who.position.x, aim.z - who.position.z).length() > (reach + 0.5) * CELL:
+		who.nag("far", "[too_far]")
+		return Vector3.INF
+	var at := Vector3.INF
+	if not aim.is_finite():
+		at = water_ahead(who.position, way, reach)
+	elif world.water_open(floori(aim.x / CELL), floori(aim.z / CELL), who.feet().y):
 		at = aim
 	if not at.is_finite():
 		who.nag("fish", "[a_fish_spear_is_thrust]")

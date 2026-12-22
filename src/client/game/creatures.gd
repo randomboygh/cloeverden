@@ -128,6 +128,8 @@ const FLINCH_SLACK := 0.75
 const FLASH_HOLD := 0.08
 const FLASH_TIME := 0.22
 const BLOW_HEIGHT := 0.3
+## How far behind its middle a fish's tail beats (tail), the share of its length.
+const TAIL_AT := 0.45
 const STRIKE_REACH := 1.4
 ## Blows waiting to land at once, at most.
 const BLOWS_MOST := 16
@@ -717,6 +719,21 @@ func muzzle(a) -> Array:
 		return [at + Vector3(toward.x, 0.0, toward.y) * 0.05, toward]
 	var ahead := PixelView.right * look.side
 	return [at + Vector3(ahead.x, 0.0, ahead.y) * body.x * 0.45, ahead]
+
+
+## Whether animal `a` is drawn leaping out of the water (its picture has the frames of it).
+func leaps(a) -> bool:
+	return looks.has(a.kind) and looks[a.kind].leap > 0
+
+
+## Where the tail of fish `a` beats the way it is drawn (FishSplashes): world units, its own place while it is not drawn.
+func tail(a) -> Vector3:
+	var look: Look = _looks.get(a)
+	if look == null:
+		return a.pos
+	# Seen from above it swims up the picture (BACK) or down it (FRONT).
+	var ahead := PixelView.right * look.side if look.view != FRONT and look.view != BACK else PixelView.up * (1.0 if look.view == BACK else -1.0)
+	return a.pos - Vector3(ahead.x, 0.0, ahead.y) * looks[a.kind].body.x * TAIL_AT
 
 
 ## Animal `a` (of the copy) is struck by one standing at `from` (world units): it flinches

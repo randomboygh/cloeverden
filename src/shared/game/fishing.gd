@@ -64,8 +64,6 @@ const LEISTER_DEEP := 3
 const LEISTER_HIGH := 2.0
 const LEISTER_NEAR := 1.0
 const LEISTER_CONE := 0.5
-## The share of the misses the whole skill of Fishing takes away (leister_chance).
-const LEISTER_SKILL := 0.5
 
 
 class Line:
@@ -191,11 +189,11 @@ static func leister_takes(a, world, feet: float) -> bool:
 	return deep > 0 and deep <= LEISTER_DEEP and not world.frozen_at(x, z) and world.water_open(x, z, floori(feet / CELL))
 
 
-## The chance a thrust of a leister takes fish `a`: its kind's `speared`, the misses fewer with the skill of Fishing at share
-## `share` (0..1).
-static func leister_chance(a, share: float) -> float:
+## The chance a thrust of a leister takes fish `a`: its kind's `speared`, `misses` of the misses left by the skill of Fishing
+## (SkillSet.aim).
+static func leister_chance(a, misses := 1.0) -> float:
 	var own: float = AiRules.SPECIES.get(a.kind, {}).get("speared", 0.0)
-	return own + (1.0 - own) * LEISTER_SKILL * clampf(share, 0.0, 1.0)
+	return 1.0 - (1.0 - own) * misses
 
 
 ## How many cells of water column x, z of `world` has under its surface (0 on dry land).

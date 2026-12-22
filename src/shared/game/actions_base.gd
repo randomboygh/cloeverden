@@ -7,8 +7,9 @@ extends RefCounted
 ##
 ## The rules are one script split by topic (decision 168, as decision 145): actions_base.gd
 ## <- actions_gather.gd <- actions_fight.gd <- actions_water.gd <- actions_dig.gd <-
-## actions_build.gd <- actions_farm.gd <- world_actions.gd; each part extends the one before and calls only
-## what it or an earlier part defines, and callers know only world_actions.gd.
+## actions_build.gd <- actions_farm.gd <- actions_nature.gd <- actions_tame.gd <- actions_catch.gd <-
+## actions_leister.gd <- actions_pond.gd <- actions_boat.gd <- world_actions.gd; each part extends the one before and
+## calls only what it or an earlier part defines, and callers know only world_actions.gd.
 
 const Tools := preload("res://src/shared/content/tools.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")

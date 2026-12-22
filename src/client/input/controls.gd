@@ -1517,7 +1517,10 @@ func _did(done: Variant, drawn := false) -> bool:
 		if not (drawn and done.has("shot")):
 			game.sound.work(done, game.player.work_kind, STRIKE)
 		if done.stuff >= 0 and done.at.is_finite():
-			game.effects.burst(done.at, done.stuff, done.time * STRIKE)
+			if game.player.work_kind == "thrust":
+				game.effects.thrust(done.at, done.time * STRIKE, done.get("caught", false))
+			else:
+				game.effects.burst(done.at, done.stuff, done.time * STRIKE)
 			if not done.has("placed"):
 				Vibration.hit(game, done.time * STRIKE)
 			else:

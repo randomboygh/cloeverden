@@ -8,7 +8,7 @@ extends Node3D
 ## sand it leaves, and in the puddles after rain; and the way the wind's ripples and waves
 ## run (water.gdshader `waves`, wind_waves; how rough they are is the wind's own); and in
 ## autumn the fallen leaves floating on it, carried by the rivers (WaterLeaves); and the bubbles,
-## glints and rings of a spring's pool (SpringEffects). Held
+## glints and rings of a spring's pool (SpringEffects); and the splashes of the fish, drawn by hand (FishSplashes). Held
 ## by Effects (`water`), stepped by Sky.
 ## The setting «Вода» (Settings `water_fx`): 0 none, 1 all but the mirroring, 2 all; each
 ## can be hidden on its own in «Что рисуется» (parts). Cheap: rings and splashes come
@@ -27,6 +27,7 @@ const Grass := preload("res://src/shared/world/grass.gd")
 const RoofMap := preload("res://src/client/world/roof_map.gd")
 const WaterLeaves := preload("res://src/client/view/water_leaves.gd")
 const SpringEffects := preload("res://src/client/view/spring_effects.gd")
+const FishSplashes := preload("res://src/client/view/fish_splashes.gd")
 
 const PX := 1.0 / 16.0
 const CELL := WorldData.CELL
@@ -57,6 +58,8 @@ const FISH_GAP := Vector2(3.0, 10.0)
 const FISH_JUMP_DEPTH := 0.4
 ## How far from the view's middle (world units) a fish's leap still splashes.
 const SPLASH_REACH := 30.0
+## Seconds from the strike of a leister to the fish out of the water.
+const LIFTED := 0.12
 ## World units walked in shallow water from one ring to the next, seconds between two
 ## rings of one swimming.
 const WADE_STEP := 0.9
@@ -163,6 +166,8 @@ var steam_pin := -1.0
 var leaves: MultiMeshInstance3D
 ## The bubbles, glints and rings over the springs near the player (SpringEffects).
 var springs: Node3D
+## The splashes of the fish (FishSplashes).
+var fish: MultiMeshInstance3D
 var _steam_home := Vector2.INF
 ## Each figure mirrored: its sprite -> its mirror (MeshInstance3D).
 var _mirrors := {}
@@ -223,6 +228,8 @@ func _ready() -> void:
 	add_child(leaves)
 	springs = SpringEffects.new(game, self)
 	add_child(springs)
+	fish = FishSplashes.new(game, self)
+	add_child(fish)
 
 
 ## The parts of the picture this draws, for «Что рисуется»: [name, Callable(hide)].
@@ -260,6 +267,7 @@ func update(delta: float, sky, clock, indoor: bool) -> void:
 	_mirror(delta, sky)
 	leaves.step(delta, _on(LEAVES_PART) and not indoor, clock, sky, _light())
 	springs.step(delta, _on(SPRINGS_PART) and not indoor)
+	fish.step(delta, _on(RINGS_PART), _light())
 
 
 ## Which way the wind's waves run on the water (water.gdshader `waves`): the nearest of 8
@@ -517,7 +525,7 @@ func _wake(at: Vector3, moved: Vector2, delta: float, wet: bool) -> void:
 		game.water_mat.set_shader_parameter("wake_now", now)
 
 
-## Now and then a fish near the view jumps: a splash and rings over it.
+## Now and then a fish near the view jumps: a splash over it. (The salmon on their run leap for all to see, _on_fish.)
 func _fish(delta: float) -> void:
 	_fish_in -= delta
 	if _fish_in > 0.0:
@@ -534,21 +542,35 @@ func _fish(delta: float) -> void:
 		# Only one swimming near the surface jumps out (Creatures.depth_of; a duck or a
 		# frog is not a fish and swims on it).
 		var depth: float = creatures.depth_of(a)
-		if depth > FISH_JUMP_DEPTH:
+		if depth > FISH_JUMP_DEPTH or creatures.leaps(a):
 			continue
 		if PixelView.screen_plane(a.pos).distance_to(view) < FISH_REACH:
 			near.append(a)
 	if not near.is_empty():
 		var a = near.pick_random()
-		ring(a.pos + Vector3(0.0, maxf(creatures.depth_of(a), 0.0) + 0.6, 0.0), true)
+		fish_splash(FishSplashes.DIP, a.pos + Vector3(0.0, maxf(creatures.depth_of(a), 0.0), 0.0))
 
 
-## A fish leaps out of the water at `at` or falls back `down` into it (Creatures.splashed): drops where it breaks the
-## surface, a splash and its sound where it falls.
+## A splash of the fish (FishSplashes, its kinds) at world point `at` in `delay` seconds.
+func fish_splash(kind: int, at: Vector3, delay := 0.0) -> void:
+	if _on(RINGS_PART):
+		fish.add(kind, at, delay)
+
+
+## A leister comes down on the water at world point `at` in `delay` seconds (WorldActions.thrust): a splash, and another as a
+## fish struck (`caught`) is lifted out of it.
+func thrust(at: Vector3, delay: float, caught := false) -> void:
+	fish_splash(FishSplashes.DIP, at, delay)
+	if caught:
+		fish_splash(FishSplashes.LEAP, at, delay + LIFTED)
+
+
+## A fish leaps out of the water at `at` or falls back `down` into it (Creatures.splashed): the water thrown up as it breaks
+## the surface, a splash and its sound where it falls.
 func _on_fish(at: Vector3, down: bool) -> void:
 	if game.view == null or PixelView.screen_plane(at).distance_to(game.view.cam_target) > SPLASH_REACH:
 		return
-	splash(at + Vector3(0.0, 0.6, 0.0), BIG if down else SIDE)
+	fish_splash(FishSplashes.PLUNGE if down else FishSplashes.LEAP, at)
 	if down and game.sound != null:
 		game.sound.play("splash", at, 0.45, 1.5)
 

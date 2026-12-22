@@ -40,7 +40,7 @@ const Steps := preload("res://tools/balance_steps.gd")
 const OUT := "res://docs/balance/GAME_BALANCE_TABLES.md"
 ## The classes of tools the tables go through, in this order, and what they are called.
 const CLASSES := {"axe": "Axes", "pickaxe": "Pickaxes", "shovel": "Shovels", "scythe": "Scythes", "sickle": "Sickles",
-	"hoe": "Hoes", "sword": "Swords", "knife": "Knives", "spear": "Spears", "sling": "Slings", "bow": "Bows", "rod": "Fishing rods"}
+	"hoe": "Hoes", "sword": "Swords", "knife": "Knives", "spear": "Spears", "sling": "Slings", "bow": "Bows", "rod": "Fishing rods", "leister": "Fish spears"}
 ## What the hands do at each stamina cost (Vitals.COSTS) in the tables of stamina.
 const WORK_OF := {"chop": ["chop", "axe"], "dig": ["dig", "pickaxe"], "swing": ["hunt", "sword"]}
 ## The steps of progress priced (_steps), each from the one before it: a set of tools of what it is named by.
