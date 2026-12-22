@@ -3840,6 +3840,9 @@
 # src/server/playtest_host.gd
 "[the_test_server_stops_in]": "The test server stops in %d min"
 
+# src/server/requests_plans.gd
+"[come_closer_for_strangers_things]": "Come closer: from afar the eraser leaves other people's things"
+
 # src/server/requests_social.gd
 "[is_already_in_a_team]": "%s is already in a team"
 "[editor_server_authors_only]": "Saved on this device only: the server's owner lets players put mods with /author"

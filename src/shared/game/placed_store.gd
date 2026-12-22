@@ -354,6 +354,18 @@ func lets(who, e: Dictionary, action: String, silent := false) -> bool:
 	return territory.allowed(territory.claim_at(cell), id if id is int else 0, action)
 
 
+## Whether thing `e` is another's (`by`, neither `who` nor their team) on land nobody claimed: whoever comes up to it
+## may take it, the eraser from afar may not (Requests._take_things_in).
+func strangers(who, e: Dictionary) -> bool:
+	var by: int = int(e.get("by", 0))
+	var id: Variant = who.get("id")
+	if territory == null or by == 0 or not id is int or by == id:
+		return false
+	if territory.teams != null and territory.teams.together(by, id):
+		return false
+	return territory.claim_at(territory.cell_of(stands_on(e), by)).is_empty()
+
+
 ## Where a body stands beside thing `e` (world units): the first cell of `beside` with air
 ## for a body two cells tall on solid ground, else the first of them (the body climbs out).
 func stand_by(e: Dictionary) -> Vector3:

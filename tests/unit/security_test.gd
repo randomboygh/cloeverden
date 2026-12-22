@@ -41,6 +41,7 @@ func run() -> void:
 	_test_faces()
 	_test_land_where_things_stand()
 	_test_land_of_new_things()
+	_test_eraser_far()
 	_test_body()
 	_test_shown_hands()
 	_test_unpaid_jump()
@@ -2527,6 +2528,38 @@ func _test_land_of_new_things() -> void:
 	_check(req.handle(Protocol.request(Protocol.PROP_PUT_AT, 704, ["tools:gate", Vector3i(15, 2, 24), 0, true]))[1] == false
 		and is_same(s.placed.at(fence.cell), fence) and inv.count("tools:gate") == 1 and inv.count("tools:fence") == 2,
 		"a gate across the border is not set in, and the fence in its place stays")
+
+
+## The build mode's eraser on land nobody claimed: another player's things go into the bag only within the hand's reach,
+## one's own, the team's and nobody's as far as a plan reaches (queue 2э, 2026-12-22: a stroke emptied a
+## camp with no post from 32 m off).
+func _test_eraser_far() -> void:
+	var p := _by_a_border()
+	var s: Session = p[0]
+	var req = p[1]
+	var who = p[2]
+	var inv = who.inventory
+	var near := Vector3i(11, 2, 18)
+	var far := Vector3i(3, 2, 3)
+	_check(WorldActions.within_hand(who, s.placed.center({"item": "tools:chest", "cell": near, "turn": 0}))
+		and not WorldActions.within_hand(who, s.placed.center({"item": "tools:chest", "cell": far, "turn": 0})), "one near, one far")
+	var seq := 800
+	for on: Array in [[p[3], far, false, "a stranger's chest far off stays"], [p[3], near, true, "one within the hand's reach is taken"],
+			[who.id, far, true, "one's own is taken from afar"], [0, far, true, "nobody's too"]]:
+		var e: Dictionary = s.placed.put("tools:chest", on[1], {"by": on[0]})
+		e.items.add("resources:stone", 3)
+		seq += 1
+		var n: Variant = req.handle(Protocol.request(Protocol.PLAN, seq, ["plane", on[1], on[1] + Vector3i(1, 0, 1), 2, 1, true, 0]))[1]
+		_check(n == int(on[2]) and is_same(s.placed.at(on[1]), e) != on[2] and inv.count("tools:chest") == int(on[2]), "%s: %s" % [on[3], n])
+		if on[2]:
+			inv.slots[inv.slots.find_custom(func(x) -> bool: return x != null and x[0] == "tools:chest")] = null
+		else:
+			s.placed._remove(e)
+	# A teammate's is one's own.
+	s.teams.of = {who.id: 1, p[3]: 1}
+	var theirs: Dictionary = s.placed.put("tools:chest", far, {"by": p[3]})
+	_check(req.handle(Protocol.request(Protocol.PLAN, seq + 1, ["plane", far, far + Vector3i(1, 0, 1), 2, 1, true, 0]))[1] == 1
+		and not s.placed.things.has(theirs), "and a teammate's")
 
 
 ## A bottle is opened only from the bag's own slots: no slot out of the bag, no slot that

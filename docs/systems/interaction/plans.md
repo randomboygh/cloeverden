@@ -55,7 +55,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   ground, not a thing's cell), and `build` digs them out from the top into the bag, `WorldActions.dig` `to_bag`
   (2026-11-30: the eraser takes off the blueprint and what is built alike; erased again, the mark goes; the action
   button reads «Разобрать» while such a mark is in reach, `taking_down`; the things set down in the box go into the
-  bag at once, `Requests._take_things_in`, but graves and fires);
+  bag at once, `Requests._take_things_in`, but graves and fires, and another player's on land nobody claimed only
+  within the hand's reach, `Placed.strangers`, 2026-12-22; the client leaves those out of the red, `Land.strangers`);
   with `replace_it` — `replace`, idea 6 of 2026-11-26: in the box every block players built of another material,
   `replaceable` — not natural, not a tree's, no thing in it, becomes a ghost of the block in the hand keeping its
   form, and ghost blocks of another material there are repainted; `build` swaps such a block in one work, from
