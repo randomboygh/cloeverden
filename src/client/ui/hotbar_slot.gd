@@ -429,6 +429,11 @@ func set_glass_inside(on: bool) -> void:
 	queue_redraw()
 
 
+## Where the marks of the top left corner begin: after the cell's tag when it has one.
+func _marks_from() -> float:
+	return 4.0 if tag == "" else 7.0 + UiStyle.text_width(Lang.t(tag), UiStyle.FONT_SIZE, UiStyle.font())
+
+
 func _draw() -> void:
 	var ci := get_canvas_item()
 	var faded := Color(1, 1, 1, fade)
@@ -479,11 +484,6 @@ func _draw() -> void:
 		var w := UiStyle.text_width(level, fs, font)
 		_text(on, font, level, Vector2(size.x - 3 - w, size.y - 3 - font.get_descent(fs)), UiStyle.INK)
 		_draw_pixels(LIKED_PIXELS, CUP_GOLD, Vector2(size.x - 3 - w - 8, size.y - 10), Color.WHITE)
-
-
-## Where the marks of the top left corner begin: after the cell's tag when it has one.
-func _marks_from() -> float:
-	return 4.0 if tag == "" else 7.0 + UiStyle.text_width(Lang.t(tag), UiStyle.FONT_SIZE, UiStyle.font())
 
 
 ## A small mark (CUP_PIXELS, SKIP_PIXELS, LIKED_PIXELS) in `color` with its top left at `at`, a dark pixel round it.
