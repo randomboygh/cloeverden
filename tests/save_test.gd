@@ -37,6 +37,7 @@ const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
+const Music := preload("res://src/shared/game/music.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -1788,8 +1789,7 @@ func _book_marks(main: Node) -> void:
 		"the craft tab's marks are started once the knowledge has come")
 	root.size = Vector2i(600, 1304)
 	await _frames(2)
-	var marks := BookMarks.new(main)
-	marks.read_all(load("res://src/client/ui/knowledge_book.gd").all_keys(main))
+	var marks := _marks_anew(main, load("res://src/client/ui/knowledge_book.gd").all_keys(main))
 	# Many things come new at once, of two kinds.
 	knows.from_dict({"seen": knows.seen.keys() + Array(Items.IDS).filter(func(id: String) -> bool:
 		return Items.category(id) in ["tools", "materials"] and not Items.is_station(id)), "known": []})
@@ -1991,11 +1991,7 @@ func _dots_lead(main: Node) -> void:
 	craft._tabs.pick(other_kind)
 	await _frames(3)
 	hud.bag.show_tab("bag")
-	# (Out of the file too: what it holds as seen is seen again with the next mark.)
-	var marks := BookMarks.new(main)
-	marks._data.read.clear()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(BookMarks.path))
-	marks.read_all(Array(load("res://src/client/ui/knowledge_book.gd").all_keys(main)).filter(func(key: String) -> bool:
+	var marks := _marks_anew(main, Array(load("res://src/client/ui/knowledge_book.gd").all_keys(main)).filter(func(key: String) -> bool:
 		return not key in ["r:" + near.id, "r:" + far.id]))
 	hud.bag.refresh()
 	await _frames(2)
@@ -2046,6 +2042,16 @@ func _dots_lead(main: Node) -> void:
 	Kit.dot(hud._bag_button, false)
 	root.size = was
 	await _frames(2)
+
+
+## The book's marks of this world and character with `keys` alone seen, whatever a test before left. (Out of the file
+## too: what it holds as seen is seen again with the next mark.)
+func _marks_anew(main: Node, keys: PackedStringArray) -> BookMarks:
+	var marks := BookMarks.new(main)
+	marks._data.read.clear()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(BookMarks.path))
+	marks.read_all(keys)
+	return marks
 
 
 ## The novelty marks `marks` (id -> kind) of today in place of the game's, on a device whose build before was of
@@ -2150,6 +2156,82 @@ func _feed_from_chest(main: Node) -> void:
 	hud.toggle_bag()
 	placed.take_away(fire)
 	placed.take_away(chest)
+	for bag in kept:
+		bag.from_dict(kept[bag])
+	await _frames(3)
+
+
+## The batch's button «×N» of the craft tab (decision 237): at a kiln it stands in the place of «×5» with a full stack
+## of what is made, a tap leaves that many in the kiln with nothing queued, the line of the kiln under the recipe shows them on the
+## way and takes them once ready, «Повторить последнее» leaves one more. At a dye vat the line is put away.
+func _batch_by_button(main: Node) -> void:
+	var hud = main.hud
+	var world: WorldData = main.world
+	var placed = main.session.placed
+	var inv = main.host.player.inventory
+	var kept := {}
+	for bag in [inv] + placed.chests_near(main.host.player.position, 10.0):
+		kept[bag] = bag.to_dict()
+		bag.slots.fill(null)
+		bag.changed.emit()
+	if hud.bag.visible:
+		hud.toggle_bag()
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	for z in range(feet.z - 3, feet.z + 4):
+		for x in range(feet.x - 6, feet.x + 7):
+			world.remove_tree(x, z)
+			for y in range(feet.y - 1, feet.y + 5):
+				world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	var kiln: Dictionary = placed.put("tools:kiln", feet + Vector3i(3, 0, -1), {"fuel": 3000.0})
+	var vat: Dictionary = placed.put("plants:dye_vat", feet + Vector3i(-5, 0, -1))
+	var brick := Crafting.get_recipe("tools:brick")
+	for shop in [main.host.workshop, main.workshop]:
+		shop.knowledge._known[brick.id] = true
+	var stack := Items.stack_size(brick.makes)
+	inv.add(brick.needs.keys()[0], int(brick.needs.values()[0]) * (stack + 6))
+	await _frames(4)
+	hud.open_prop(main.placed.at(kiln.cell))
+	await _frames(4)
+	var craft = hud.bag.craft
+	craft.choose_recipe(brick.id)
+	await _frames(2)
+	_check(craft._batch.is_visible_in_tree() and not craft._batch.disabled and craft._batch.text == "×%d" % stack
+		and not craft._make_five.visible and craft._make_most.visible, "a kiln's recipe has a batch of a full stack in the place of «×5»: %s" % craft._batch.text)
+	_check(craft._work.is_visible_in_tree() and craft._work._lines.size() == 1 and craft._work._lines[0].take.disabled, "and a line for the kiln, empty yet")
+	craft._batch.pressed.emit()
+	await _frames(4)
+	_check(kiln.items.works.size() == 1 and kiln.items.slots[0][1] == stack and main.host.workshop.queue.jobs.is_empty(),
+		"a tap leaves it in the kiln, nothing is queued: %s" % [kiln.items.slots[0]])
+	var line: Dictionary = craft._work._lines[0]
+	_check(line.cells[0].slot.number == str(stack) and line.cells[0].slot.inactive and line.cells[0].share >= 0.0 and line.left.visible and line.take.disabled,
+		"the line shows it on its way: %s" % line.cells[0].slot.number)
+	_check(craft._batch.text == "×6", "with less to make it of the next one is less: %s" % craft._batch.text)
+	# Fed, the line's flame tells more hours at once (CraftPanel._on_fire).
+	var hours: String = line.fire.get_child(1).text
+	inv.add("materials:charcoal", 1)
+	await _frames(2)
+	craft._feed.pressed.emit()
+	await _frames(4)
+	_check(line.fire.is_visible_in_tree() and kiln.fuel > 3000.0 and line.fire.get_child(1).text != hours,
+		"fed, its fire burns on longer and the line says so: %s, then %s" % [hours, line.fire.get_child(1).text])
+	craft._repeat()
+	await _frames(4)
+	_check(kiln.items.works.size() == 2 and kiln.items.slots[1][1] == 6, "«Повторить последнее» leaves one more batch")
+	placed.spoil(main.host.workshop.alone_days(brick) * 1.01, false)
+	# The line is drawn anew with the next look at the stations (CraftPanel.STATIONS_EVERY).
+	var until := Time.get_ticks_msec() + 3000
+	while line.take.disabled and Time.get_ticks_msec() < until:
+		await process_frame
+	_check(not line.take.disabled and not line.cells[0].slot.inactive and not line.left.visible, "their time gone by, they are ready")
+	line.take.pressed.emit()
+	await _frames(4)
+	_check(kiln.items.is_empty() and inv.count(brick.makes) == stack + 6 and line.take.disabled, "and go into the bag by the line's button: %d" % inv.count(brick.makes))
+	hud.open_prop(main.placed.at(vat.cell))
+	await _frames(4)
+	_check(craft.is_visible_in_tree() and not craft._work.is_visible_in_tree(), "at a dye vat no kiln's line is left standing")
+	hud.toggle_bag()
+	placed.take_away(kiln)
+	placed.take_away(vat)
 	for bag in kept:
 		bag.from_dict(kept[bag])
 	await _frames(3)
@@ -2675,6 +2757,7 @@ var ch
 var fell: Vector3
 var place: Dictionary
 var ghost: Array
+var melodies: Array
 
 
 func _run() -> void:
@@ -2972,6 +3055,11 @@ func _run_save() -> void:
 	main.session.plans.changed.emit(ghost, "materials:planks")
 	# How much is left until the next finds (Finds, decision 240).
 	main.host.player.finds.left = {"resources:flint": 1.25, "materials:chalk": 0.5}
+	# Their melodies: the first of the bundles' deleted, one of their own written past the last.
+	var presets := Music.mine(main.host.player).size()
+	_check(main.session.music.delete(main.host.player, 0) and main.session.music.save(main.host.player, presets - 1,
+		{"title": "Своя", "beat": 0.3, "steps": 8, "tracks": {"main": [[0, 2, 4], [4, 5, 2]]}}), "a melody is deleted, one written")
+	melodies = Music.mine(main.host.player).duplicate(true)
 	# A raft left moored far off (user 2026-12-11: gone from the screen once the game started again).
 	main.session.actions.vessels.launch("tools:raft", main.player.position + Vector3(40.0, 0.0, 0.0), 0.0, 0)
 	# A save while playing: taken in a frame, its files written by a worker thread where there are threads (optimization
@@ -3083,6 +3171,9 @@ func _run_server_store() -> void:
 	_check(main.host.player.inventory.count("resources:branch") == 7, "the character's bag comes back")
 	_check(main.host.player.finds.left == {"resources:flint": 1.25, "materials:chalk": 0.5},
 		"how much is left until the next finds comes back (%s)" % [main.host.player.finds.left])
+	_check(melodies.size() > 1 and melodies[-1].title == "Своя" and Music.mine(main.host.player) == melodies
+		and main.instruments.mine == melodies, "the melodies come back, in the music window's list too: %d, %d in the list, of %d" % [
+		Music.mine(main.host.player).size(), main.instruments.mine.size(), melodies.size()])
 	var light: Array = main.world.nature.get(FAR_LIGHT, {}).get("drops", [])
 	_check(light.size() == 1 and light[0][0] == "core:stick" and light[0][3] == 2 and light[0][1].x > FAR_LIGHT.x * WorldData.CHUNK * WorldData.CELL,
 		"what lies its time on a chunk away comes back into nature's light layer (%s)" % [light])
@@ -3331,6 +3422,7 @@ func _run_clear_data() -> void:
 	await _body_by_button(main)
 	await _press_on_field(main)
 	await _feed_from_chest(main)
+	await _batch_by_button(main)
 	_playtest_keys(main)
 	_day_length(main)
 	main.queue_free()
