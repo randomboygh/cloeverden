@@ -323,7 +323,6 @@ static func is_earth(v: String) -> bool:
 func earthwork(actions, who, kind: String, a: Vector3i, b: Vector3i, all: Array[Vector3i], form := 0) -> Dictionary:
 	if actions == null or all.is_empty():
 		return {}
-	var w = actions.world
 	var flight_of := form & 3 != 0 and kind in FLIGHTS
 	var mine := {}
 	# Each column's level: the lowest cell of the figure there; the ground is cut as high as
@@ -341,22 +340,33 @@ func earthwork(actions, who, kind: String, a: Vector3i, b: Vector3i, all: Array[
 				cols[Vector2i(x, z)] = a.y
 	if cols.size() > MAX_FLAT:
 		return {}
+	var tops := {}
+	if not flight_of:
+		for col: Vector2i in cols:
+			tops[col] = top
+	return _level_columns(actions, who, cols, tops, mine)
+
+
+## The earthwork (see it) over columns `cols` (column → the lowest level of a figure or a copy there; at most MAX_FLAT)
+## of one whose blocks' cells are `mine`: the natural ground from there up to the column's level in `tops` (none
+## there: nothing) is dug out, the dips under it filled.
+func _level_columns(actions, who, cols: Dictionary, tops: Dictionary, mine: Dictionary) -> Dictionary:
+	var w = actions.world
 	# A figure laid on what players built (a ceiling over walls, a floor of an upper storey,
 	# a roof) fills no dips: the room under it stays open (the user's report of 2026-11-26).
 	var held := _on_structure(actions, cols)
 	var out := {"cut": [], "dig": {}, "fill": [], "under": {}}
 	for col: Vector2i in cols:
 		var base: int = cols[col]
-		if not flight_of:
-			for y in range(base, mini(top + 1, w.size_y)):
-				var up := Vector3i(col.x, y, col.y)
-				if not _natural_ground(actions, up) or cells.has(up) \
-						or not actions.territory_allows(who, up, "build"):
-					continue
-				if mine.has(up):
-					out.dig[up] = true
-				else:
-					out.cut.append(up)
+		for y in range(base, mini(int(tops.get(col, base - 1)) + 1, w.size_y)):
+			var up := Vector3i(col.x, y, col.y)
+			if not _natural_ground(actions, up) or cells.has(up) \
+					or not actions.territory_allows(who, up, "build"):
+				continue
+			if mine.has(up):
+				out.dig[up] = true
+			else:
+				out.cut.append(up)
 		if held:
 			continue
 		var hole: Array = []
@@ -922,13 +932,15 @@ func _build_cell(actions, who, c: Vector3i, pick: Dictionary, stock) -> Dictiona
 		forms.erase(c)
 		changed.emit([c], "")
 		return {}
-	if Mat.is_laid(block):
+	# A road goes into natural loose ground open to the air, keeping its slope; anywhere else (a bridge's deck over
+	# the water, a dip filled, under a wall built before it) it stands as any block does.
+	if Mat.is_laid(block) and actions.can_lay(who, c, w.size_y):
 		return _lay_road(actions, who, c, item, block, free, stock)
 	var ground := _soft(m)
 	var swapped: bool = pick.swap.has(c) and _replaced(actions, c, item)
 	if not ground and not swapped and m != Mat.AIR and m != Mat.WATER:
 		return {}
-	if not ground and not swapped and not actions.can_put(who, c, w.size_y):
+	if not ground and not swapped and not actions.can_put(who, c, w.size_y, true):
 		return {}
 	# The old block of one replaced is knocked out with the bag's best tool for it.
 	var tool: Variant = best_tool(who, m) if swapped else null
@@ -964,11 +976,11 @@ func _build_cell(actions, who, c: Vector3i, pick: Dictionary, stock) -> Dictiona
 
 
 ## Lays road `item` (its material `block`) from `stock` of `who` (stock_of; none when
-## building is `free`) into ghost cell `c` of the ground (WorldActions.lay_cell) when it takes one now
-## (WorldActions.can_lay: a bush may have grown there since), where they may build. The
+## building is `free`) into ghost cell `c` of the ground, which takes one now (WorldActions.can_lay,
+## lay_cell), where they may build. The
 ## work done, {} when it cannot go there yet, {"swing"} when the hands are busy.
 func _lay_road(actions, who, c: Vector3i, item: String, block: int, free: bool, stock) -> Dictionary:
-	if not actions.can_lay(who, c, actions.world.size_y) or not actions.territory_allows(who, c, "build"):
+	if not actions.territory_allows(who, c, "build"):
 		return {}
 	if not who.act("place", "build"):
 		return {"swing": actions.IDLE_SWING}
@@ -1017,8 +1029,7 @@ func _put_fence(actions, who, c: Vector3i, item: String, free: bool, stock) -> D
 ## is built (a figure's cell under its earthwork, see earthwork): ground no block takes the
 ## place of at once (not soft, _soft), not a tree's.
 func _buried(actions, c: Vector3i, item: String) -> bool:
-	# A road goes into the ground itself (_lay_road), never dug out first.
-	if not Items.get_item(item).has("place") or is_road(item):
+	if not Items.get_item(item).has("place"):
 		return false
 	var w = actions.world
 	var m: int = w.get_cell(c.x, c.y, c.z)

@@ -1037,7 +1037,7 @@ func _show_copy_held(bc: Dictionary, feet: Vector3i) -> void:
 		var packed := PlansCopy.pack(copy)
 		var at: Variant = main.build.paste_at(pos)
 		print("laid: ", main.session.plans.paste(main.session.actions, hp, at, PlansCopy.read_copy(packed[0], packed[1], packed[2],
-			main.session.placed), true, int(copy.sunk) == 1))
+			main.session.placed), true, int(copy.sunk)))
 		for i in 30:
 			await process_frame
 		return

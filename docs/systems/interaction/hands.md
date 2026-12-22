@@ -206,7 +206,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`Character.cargo_slow`: the item's `cargo_slow` at `cargo_full` kg, `cargo_kg` kept by `step_boats` and by Main
   from the client's copy); on the client `Boats` keeps a chest-like entry (`store`, `stores_near`), the bag window lists
   it among the chests near under the icon `boat`, a tap on a vessel with cargo slots opens it (`HudMenus.open_store`; the head's «take»
-  button takes it up), and a sack lies at its bow while it carries anything (`Boats._show_cargo`, `CARGO_AHEAD`))
+  button takes it up), and a sack lies at its bow while it carries anything (`Boats._show_cargo`, `CARGO_AHEAD`); everything
+  on a vessel is culled by boxes fitted to the view, again only when it turned, rose, its oars swung or the view turned (`Boats._fit`))
   ← `world_actions.gd` (the action button `act_in_front` / `front_kind` / `front_choice`, `on_season`; a beast's
   body lying before the feet is taken, «take», «Pick up», after an animal to strike and before a shot; a touch
   or click on a cell — `dig_at` in the same order as the button, only at the cell and not in front of the

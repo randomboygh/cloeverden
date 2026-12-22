@@ -330,18 +330,22 @@ static func _offset_fits(o: Vector3i) -> bool:
 
 
 ## Lays copy `copy` (read_copy) into the blueprint with its lowest corner at cell `at` for `who`
-## (Protocol.PLAN_COPY): each block as a ghost of its item and form where one could go (fits; its lowest level
-## where `sunk` in place of soft ground, as a floor), where `who` may build and not built of it already; with
-## `level` the ground under it levelled as under a room (earthwork over its rectangle); then each thing as a
+## (Protocol.PLAN_COPY): each block as a ghost of its item and form where one could go (fits; its `sunk` lowest
+## levels in place of soft ground, as a floor: one, true, of a copy taken of a house with its floor in the ground),
+## where `who` may build and not built of it already; with
+## `level` the ground under it levelled as under a room (_level_copy); then each thing as a
 ## ghost thing where its cells are clear (an opening may take ghost blocks into its wall). Nothing outside
 ## PLAN_REACH, past MAX_CELLS or MAX_THINGS. How many cells and things it laid.
-func paste(actions, who, at: Vector3i, copy: Dictionary, level := false, sunk := false) -> int:
+func paste(actions, who, at: Vector3i, copy: Dictionary, level := false, sunk := 0) -> int:
 	var placed = who.get("placed")
 	var size := Vector3i.ZERO
 	for o: Vector3i in copy.blocks:
 		size = size.max(o + Vector3i.ONE)
+	var filled: Array[Vector3i] = []
 	for t: Array in copy.things:
-		size = size.max(t[1] + Vector3i.ONE)
+		for o: Vector3i in _cells_filled(placed, t[0], t[1], t[2]):
+			size = size.max(o + Vector3i.ONE)
+			filled.append(at + o)
 	if not within_reach(who, at) or not within_reach(who, at + size - Vector3i.ONE):
 		who.nag("plan_far", "[the_copy_is_too_far]")
 		return 0
@@ -354,8 +358,8 @@ func paste(actions, who, at: Vector3i, copy: Dictionary, level := false, sunk :=
 		item_of[c] = copy.blocks[o][0]
 		form_of[c] = copy.blocks[o][1]
 	var work := {}
-	if level and not all.is_empty():
-		work = earthwork(actions, who, "cube", at, at + Vector3i(size.x - 1, 0, size.z - 1), all)
+	if level and actions != null:
+		work = _level_copy(actions, who, at, size, all, filled, sunk)
 	var dig: Dictionary = work.get("dig", {})
 	var fit: Array[Vector3i] = []
 	var blocked := 0
@@ -367,7 +371,7 @@ func paste(actions, who, at: Vector3i, copy: Dictionary, level := false, sunk :=
 		if block >= 0 and actions != null and actions.world.get_cell(c.x, c.y, c.z) == block \
 				and actions.world.form_at(c.x, c.y, c.z) == form_of[c]:
 			continue
-		if not dig.has(c) and not fits(actions, c, block, sunk and c.y == at.y) \
+		if not dig.has(c) and not fits(actions, c, block, c.y < at.y + sunk) \
 				or actions != null and not actions.territory_allows(who, c, "build"):
 			blocked += 1
 			continue
@@ -439,6 +443,8 @@ func unfit(actions, who, at: Vector3i, copy: Dictionary) -> Array[Vector3i]:
 	var blockers := world.blockers
 	var ladders := world.ladders
 	var high := world.size_y
+	# Its `sunk` lowest levels take the place of soft ground.
+	var ground := at.y + int(copy.get("sunk", 0))
 	var block_of := {}
 	for e: Array in copy.blocks:
 		var o: Vector3i = e[0]
@@ -452,24 +458,60 @@ func unfit(actions, who, at: Vector3i, copy: Dictionary) -> Array[Vector3i]:
 				block_of[e[1]] = block
 			if world.get_cell(c.x, c.y, c.z) == block:
 				continue
-			ok = fits(actions, c, block, c.y == at.y and int(copy.get("sunk", 0)) == 1)
+			ok = fits(actions, c, block, c.y < ground)
 		if not ok or claimed and not actions.territory_allows(who, c, "build") \
 				or not near and Vector2(c.x + 0.5 - p.x, c.z + 0.5 - p.z).length() > PLAN_REACH:
 			out.append(c)
 	return out
 
 
+## The earthwork (see it) under a copy of `size` laid with its lowest corner at `at`, its blocks' cells `all`, those its
+## things fill `filled` (paste): as under a box over its rectangle, but only under its own cells does it go into the
+## ground (its `sunk` lowest levels): a column with none of them there (the lawn under the eaves, round the legs of a
+## tower) is levelled at the ground's top. A bump reaching through the copy's top goes whole when it is at most FLAT_UP
+## levels over the ground (a street, a fence: low ones would be left under a crust of earth); a higher hill stays over
+## it. {} over MAX_FLAT columns.
+func _level_copy(actions, who, at: Vector3i, size: Vector3i, all: Array[Vector3i], filled: Array[Vector3i], sunk: int) -> Dictionary:
+	if size.x * size.z > MAX_FLAT:
+		return {}
+	var ground := at.y + sunk
+	var cols := {}
+	for x in size.x:
+		for z in size.z:
+			cols[Vector2i(at.x + x, at.z + z)] = ground
+	var mine := {}
+	for c in all:
+		mine[c] = true
+	for c: Vector3i in all + filled:
+		var col := Vector2i(c.x, c.z)
+		cols[col] = mini(cols[col], c.y)
+	var tops := {}
+	var top := maxi(at.y + size.y, ground) - 1
+	for col: Vector2i in cols:
+		var bump := top
+		while bump < ground + FLAT_UP and _natural_ground(actions, Vector3i(col.x, bump, col.y)):
+			bump += 1
+		tops[col] = maxi(top, bump - 1) if bump < ground + FLAT_UP else top
+	return _level_columns(actions, who, cols, tops, mine)
+
+
+## The cells a thing `item` of a copy at north-west cell `spot` turned `turn` fills: a light its one cell.
+static func _cells_filled(placed, item: String, spot: Vector3i, turn: int) -> Array:
+	return [spot] if placed == null or Placed.is_light_item(item) else placed.volume_of(item, spot, turn)
+
+
 ## Sets ghost thing `item` copied at north-west cell `spot` turned `turn` where its cells are clear: open in
-## the world (air, water), no thing or light set down there, no other ghost thing, no ghost block but where an
+## the world (air, water) or to be dug out (CUT: a room in the ground), no thing or light set down there, no other
+## ghost thing, no ghost block but where an
 ## opening goes (it takes them into its wall). The thing, {} when it was not set.
 func _set_copied(actions, who, placed, item: String, spot: Vector3i, turn: int, hang := 0) -> Dictionary:
 	var opening := Placed.is_opening(item)
-	var light := Placed.is_light_item(item)
-	for c: Vector3i in ([spot] if light else placed.volume_of(item, spot, turn)):
-		if _thing_cells.has(c) or block_at(c) and not opening or cells.has(c) and not block_at(c):
+	for c: Vector3i in _cells_filled(placed, item, spot, turn):
+		var dug: bool = cells.get(c, "") == CUT
+		if _thing_cells.has(c) or block_at(c) and not opening or cells.has(c) and not block_at(c) and not dug:
 			return {}
 		if actions != null:
 			var m: int = actions.world.get_cell(c.x, c.y, c.z)
-			if m != Mat.AIR and m != Mat.WATER or not placed.at(c).is_empty() or not placed.light_at(c).is_empty():
+			if not dug and m != Mat.AIR and m != Mat.WATER or not placed.at(c).is_empty() or not placed.light_at(c).is_empty():
 				return {}
 	return _set_thing(actions, who, placed, item, spot, turn, hang)
