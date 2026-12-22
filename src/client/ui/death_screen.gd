@@ -33,10 +33,12 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 
-const WIDTH := 252
 const BUTTON_H := 30
 const SLOT := 32
 const COLUMNS := 8
+## The panel's inside: a full row of the things lost and its bar's room (Kit.scroll), so the panel is as wide
+## whatever was lost, and its words are measured at the width they get.
+const WIDTH := COLUMNS * SLOT + (COLUMNS - 1) * 2 + 12
 const MARGIN := 16
 ## The least room round a panel, for one as large as the screen (_fit_panel).
 const EDGE := 8
