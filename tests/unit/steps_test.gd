@@ -46,11 +46,11 @@ func _test_road() -> void:
 	_check(steps[0].missing == "" and steps[0].skill.is_empty(), "the cord is only to be made")
 	_check(steps[1].missing == "materials:cord" and steps[1].named, "the workbench waits for the cord, named as its recipe is known")
 	_check(steps[0].opens > steps[1].opens and steps[1].opens > 0, "the cord opens all the workbench does and more")
-	var day := NearestSteps.of(_who(DAY), 100)
+	var day := NearestSteps.of(_who(DAY, {"craft": 3}), 100)
 	var kiln: Array = day.filter(func(s: Dictionary) -> bool: return s.item == "tools:kiln")
 	_check(kiln.size() == 1 and kiln[0].missing == "resources:clay" and not kiln[0].named,
 		"a kiln with no clay yet: one thing is missing, and it is not told what")
-	_check("tools:kiln" in _items(NearestSteps.of(_who(STONE))), "a kiln whose recipe is known, never made, is a step still")
+	_check("tools:kiln" in _items(NearestSteps.of(_who(STONE, {"craft": 3}))), "a kiln whose recipe is known, never made, is a step still")
 	_check(not "tools:kiln" in _items(NearestSteps.of(_who(COPPER), 100)), "a thing had is no step")
 	_check(not "materials:copper_bar" in _items(NearestSteps.of(_who(STONE + ["materials:copper_ore", "materials:charcoal"]), 100)),
 		"nor one whose station was never had: the forge is a step of its own")
