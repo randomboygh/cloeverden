@@ -303,10 +303,12 @@ class Animal:
 	var going := Vector3.INF
 	var going_to := Vector3i.ZERO
 	var going_left := 0.0
-	## What it gives there (Yard): the days of good keeping it lived, added up, by which it lays, sheds
-	## and grows up; whether an egg of it waits to be laid, and whether it slept its last night in the
-	## open. `still`: told to sit where it is, asleep or on its eggs (see _decide). The nest it broods in
-	## (a cell, null none) and the days it did; the coop it is in (a cell, null: out, see house).
+	## Its days there (Yard): the clock's days up to which it was looked at (-1 before the first look);
+	## the days of good keeping of them, added up, by which it lays, sheds and grows up; whether an egg
+	## of it waits to be laid, and whether it slept its last night in the open. `still`: told to sit
+	## where it is, asleep or on its eggs (see _decide). The nest it broods in (a cell, null none) and
+	## the days it did; the coop it is in (a cell, null: out, see house).
+	var lived := -1.0
 	var good := 0.0
 	var due := false
 	var rough := false
@@ -488,7 +490,10 @@ func reread() -> void:
 	for a in animals.duplicate():
 		if not AiRules.SPECIES.has(a.kind):
 			_remove(a)
-	housed = housed.filter(func(a: Animal) -> bool: return AiRules.SPECIES.has(a.kind))
+	for a in housed.duplicate():
+		if not AiRules.SPECIES.has(a.kind):
+			housed.erase(a)
+			a.coop = null
 	_kin_of = -1
 
 

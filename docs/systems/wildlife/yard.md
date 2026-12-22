@@ -15,8 +15,9 @@ signals: `changed` (an animal is to be told anew, `Protocol.TAME`), `drunk` (`Pl
 `Wildlife` (`Animal.going`, `still`, `raid`). The things of the yard are found without a search: `Placed.feeders`,
 `catchers`, `nests` hold them as they are set down and taken up.
 
-**The step.** Every `EVERY` 2 s each kept animal lives the days gone by since the last look, a `SLICE` at a time
-(`live`), at most `DAYS_MOST` 30. One the players see (`near`) walks to what it wants first, one errand at a time
+**The step.** In rounds of `EVERY` 2 s each tame animal is looked at once (`_look`), a few of them at each step, so a big
+yard takes no long frame (some 30 µs an animal on a PC); it lives the days gone by since its last look (`Animal.lived`),
+a `SLICE` at a time (`live`), at most `DAYS_MOST` 30. One the players see (`near`) walks to what it wants first, one errand at a time
 (`_comes`: there, or after `COMES` 12 s where it stands, a fence being in the way); the others are served at once.
 
 - **Food.** `Animal.food` is the days it still has enough for: `eats` portions of its `tame_food` a day, less what it

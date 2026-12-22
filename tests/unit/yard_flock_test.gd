@@ -422,7 +422,8 @@ func _test_coop() -> void:
 	hens[0].near = true
 	hens[0].pos = Vector3(46.5, 2.0, 48.5) * CELL
 	clock.time_of_day = 0.9
-	yard._at = clock.now()
+	for a: Wildlife.Animal in life.animals:
+		a.lived = clock.now()
 	yard.step(Yard.EVERY)
 	_check(hens[0].coop == null and hens[0].going_to == coop.cell and hens[0].going.is_finite(), "seen, one sets out for the coop")
 	clock.time_of_day += 0.001

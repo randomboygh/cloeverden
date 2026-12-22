@@ -40,45 +40,88 @@ var _out := {}
 var _raided := {}
 ## The night the world was opened in.
 var _quiet := -1
-## The coops one came out of in this look: they come out one by one.
+## The round now (step): the animals still to be looked at, the seconds it lasts yet, all there were as it began (by
+## id), and the clock's days as the last one ended (-1 before the first).
+var _turn := []
+var _left := 0.0
+var _there := {}
+var _ended_at := -1.0
+## The coops one came out of in this round: they come out one by one.
 var _opened := {}
+## How many nests and coops stood as the round began, and whether that is another number than a round ago: then
+## those asleep in the open look for a coop again.
+var _beds := 0
+var _new_beds := false
 
 
-## The yard over `seconds` of play (see the top): every EVERY seconds the days gone by since
-## the last look are lived by each kept animal.
+## The yard over `seconds` of play (see the top): in rounds of EVERY seconds each of the tame ones is looked at once,
+## a few of them at each step, so a big yard does not take one long frame.
 func step(seconds: float) -> void:
-	_wait -= seconds
-	if _wait > 0.0 or wildlife == null or clock == null:
+	if wildlife == null or clock == null:
 		return
-	_wait = EVERY
-	var now: float = clock.now()
+	if _left <= 0.0:
+		_begin()
+	var n := _turn.size()
+	if seconds < _left:
+		n = mini(n, ceili(n * seconds / _left))
+	_left -= seconds
+	for i in n:
+		_look(_turn.pop_back())
+	if _left <= 0.0:
+		_end()
+
+
+func _begin() -> void:
+	_left = EVERY
+	_turn = []
+	_there = {}
+	_opened = {}
 	if _quiet < 0:
 		_quiet = _night()
-	var days := 0.0 if _at < 0.0 else clampf(now - _at, 0.0, DAYS_MOST)
-	var midnight := _at >= 0.0 and floorf(now) > floorf(_at)
-	_at = now
-	_opened = {}
-	var there := {}
-	# A copy: what is lived may add animals or take them.
-	for a in wildlife.animals + wildlife.housed:
-		if (a.gone and a.coop == null) or not tended(a):
-			continue
-		if kept(a):
-			a.going_left = maxf(0.0, a.going_left - EVERY)
-			if days > 0.0:
-				live(a, days)
-			if a.gone and a.coop == null:
-				continue
-			_sleep(a, midnight, a.near and days <= NO_WALK)
-			if a.going_left <= 0.0:
-				# Nothing waits for it any more where it went.
-				a.going = Vector3.INF
-		there[a.id] = true
-		if a.coop == null:
-			tell(a)
-	if _told.size() > there.size():
+	var beds: int = placed.nests.size() if placed != null else 0
+	_new_beds = beds != _beds
+	_beds = beds
+	for a in wildlife.animals:
+		if a.owner >= 0 and tended(a):
+			_turn.append(a)
+			_there[a.id] = true
+	for a in wildlife.housed:
+		_turn.append(a)
+		_there[a.id] = true
+	_turn.reverse()
+
+
+## A look at tame animal `a`: it lives the days gone by since the last one, goes to sleep or wakes, and is told when
+## something shown of it changed.
+func _look(a) -> void:
+	if (a.gone and a.coop == null) or not tended(a):
+		return
+	var now: float = clock.now()
+	var days := 0.0 if a.lived < 0.0 else clampf(now - a.lived, 0.0, DAYS_MOST)
+	var midnight: bool = a.lived >= 0.0 and floorf(now) > floorf(a.lived)
+	a.lived = now
+	if kept(a):
+		a.going_left = maxf(0.0, a.going_left - EVERY)
+		if days > 0.0:
+			live(a, days)
+		if a.gone and a.coop == null:
+			# Grown up: another animal now.
+			return
+		_sleep(a, midnight, a.near and days <= NO_WALK)
+		if a.going_left <= 0.0:
+			# Nothing waits for it any more where it went.
+			a.going = Vector3.INF
+	if a.coop == null:
+		tell(a)
+
+
+func _end() -> void:
+	var now: float = clock.now()
+	var days := 0.0 if _ended_at < 0.0 else clampf(now - _ended_at, 0.0, DAYS_MOST)
+	_ended_at = now
+	if _told.size() > _there.size():
 		for id: int in _told.keys():
-			if not there.has(id):
+			if not _there.has(id):
 				_told.erase(id)
 	_step_beasts(days)
 
@@ -109,6 +152,8 @@ func _sleep(a, midnight: bool, walks: bool) -> void:
 		return
 	if not dark or not a.stay.is_finite() or a.hurt > 0.0:
 		a.still = false
+		return
+	if a.still and not _new_beds:
 		return
 	var coop := _coop_for(a)
 	if not coop.is_empty():
@@ -200,16 +245,18 @@ func _step_beasts(days: float) -> void:
 		_beast_goes(owner)
 	if days <= 0.0 or days > NO_WALK or _night() == _quiet:
 		return
-	var open := {}
+	var owners := {}
 	for a in wildlife.animals:
-		if a.still and not a.gone and kept(a) and not _out.has(a.owner) and _raided.get(a.owner, -1) != _night() and exposed(a):
-			if not open.has(a.owner):
-				open[a.owner] = []
-			open[a.owner].append(a)
-	for owner: int in open:
-		if _rng.randf() < 1.0 - exp(-days / RAID_DAYS):
+		if a.still and a.owner >= 0:
+			owners[a.owner] = true
+	for owner: int in owners:
+		# The chance first: whether a bird lies in the open is a dearer question.
+		if _out.has(owner) or _raided.get(owner, -1) == _night() or _rng.randf() >= 1.0 - exp(-days / RAID_DAYS):
+			continue
+		var open: Array = wildlife.animals.filter(func(a) -> bool: return a.owner == owner and kept(a) and exposed(a))
+		if not open.is_empty():
 			_raided[owner] = _night()
-			call_beast(open[owner][_rng.randi() % open[owner].size()])
+			call_beast(open[_rng.randi() % open.size()])
 
 
 ## Whether tame animal `a` may be taken where it is: asleep in the dark with no roof over it, someone awake near.

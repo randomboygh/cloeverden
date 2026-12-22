@@ -20,7 +20,7 @@ const Dice := preload("res://src/shared/game/dice.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
 const CELL := WorldData.CELL
-## Seconds between two looks at the yard.
+## Seconds between two looks at an animal of the yard.
 const EVERY := 2.0
 ## How far from the spot an animal stays at its feeder and its water may stand (world units).
 const REACH := 6.0
@@ -64,9 +64,6 @@ var clock
 var wildlife
 ## The players' deeds (WorldActions), asked whether water is fresh.
 var actions
-var _wait := 0.0
-## The clock's days at the last look (-1 before the first).
-var _at := -1.0
 var _rng := Dice.fresh()
 ## What each tame animal was last told as (tell), by its id.
 var _told := {}
