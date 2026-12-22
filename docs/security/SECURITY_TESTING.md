@@ -35,6 +35,8 @@ server reads the port and the world of the last run and the greeting is not answ
 | exceeding the frequency | `_security` (a flood), `_test_requests` (pace) |
 | heavy requests one after another | `_overload`, `_test_share_of_time`: they wait for their turn |
 | another's things by a border | `_test_land_where_things_stand`, `_test_land_of_new_things`, `request_fuzz_test` |
+| the start of a server's world and its camp | `peace_test` (`_test_kept_land`, `_test_camp`), `request_fuzz_test` (the yards with the start) |
+| hitting where nobody may be hit | `peace_test` (`_test_fights`, `_test_shield`), `territory_test` `_test_pvp` |
 | big messages | `INBOUND`; a long key and line (`_test_door`, `_test_text`) |
 | incorrect data | a word before `hello`, an `input` of another form (`server_test`, `net_requests_test`) |
 | a disconnection during an operation | `_trades`: a cut in the middle of a transfer |
@@ -48,7 +50,11 @@ hand longer and with other seeds, side by side:
 ```
 FUZZ=20000 FUZZ_SEED=7 godot --headless --path . --script res://tests/run_tests.gd -- request_fuzz
 FUZZ=5000 FUZZ_ONLY=prop_put,prop_move godot --headless --path . --script res://tests/run_tests.gd -- request_fuzz
+FUZZ=5000 FUZZ_START=1 godot --headless --path . --script res://tests/run_tests.gd -- request_fuzz
 ```
+
+With `FUZZ_START=1` the yards have the start of a server's world on nobody's land: its camp and the land kept round it
+must stay as they were.
 
 By hand it also prints how often each kind did something. The kinds and the types of their arguments are read from
 `src/server/requests_*.gd`, so a new request is tried without a line here; for arguments that mean something give it

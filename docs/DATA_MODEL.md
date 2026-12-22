@@ -175,7 +175,7 @@ cracks), `nature` (nature's light layer, `WorldData.lights_to_list`: by chunk no
 lying their time and what was gathered from its trees and bushes this spring), `numberings` (the id tables of
 numbered kinds), `tame` (the tamed animals), `herds` (wildlife numbers by district), `vessels` (boats),
 `ice_holes` (holes cut in the ice, `Ice.to_saved`), `buried` (the chests opened bottles buried, `Treasure.to_saved`), `sea_post` (the bottles players threw into the sea, still sailing, `SeaPost.to_saved`); a server's world also has
-`teams`, `fights` and `next_player`. A chunk's record keeps its `spring` (`WorldData.spring`, from the clock's
+`teams`, `fights`, `start` (the column newcomers come in at, [x, z]) and `next_player`. A chunk's record keeps its `spring` (`WorldData.spring`, from the clock's
 `springs`): read a spring later, its records of what was gathered are cleared.
 `players/<name>.json`: `position` and the parts of modules (`inventory`, `vitals`, `character`,
 `knowledge`, `crafting`, `skills`, `finds` (how much is left until each thing found now and then, `Finds`), `hands`,

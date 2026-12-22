@@ -17,7 +17,7 @@ only the page the change reaches.
 |---|---|
 | Teams, the boundary post and plots. | [territory/teams-land.md](territory/teams-land.md) |
 | Rights, protection, the post, colour, the tab, the map. | [territory/rights.md](territory/rights.md) |
-| Respawn at the team's campfires, PvP, the decay of abandoned land. | [territory/respawn-pvp.md](territory/respawn-pvp.md) |
+| Respawn at the team's campfires, PvP, the peaceful circle round the start, the decay of abandoned land. | [territory/respawn-pvp.md](territory/respawn-pvp.md) |
 
 **Tests**: `tests/unit/decay_test.gd` (the paces of the materials, the ground and the generator's cells
 untouched, a player near and a claim tend, cracks stay when one comes back and go when the cell changes,
@@ -29,7 +29,9 @@ players on one server; plots, the budget, connectivity, the post through `put_fr
 default and given rights, saving, the land's colour and the request `land_color`, digging, a chest, taking a
 thing and walking on another's land; a campfire remembers who placed it, which respawn points whom, `revive`
 only to them, `at_home`; `_test_pvp`: a blow, damage, one's own, a newcomer (with a boundary post too), modes,
-the right on land, the tag, saving), `tests/server_test.gd` `_chat` (an invitation, consent and a team line
+the right on land, the tag, saving), `tests/unit/peace_test.gd` (the circle round the start and its kept land, the
+camp everyone uses, the fights and claims it stops, the protection after a death and what ends it, where one comes back
+once the start's fire is gone, what the client is told), `tests/server_test.gd` `_chat` (an invitation, consent and a team line
 through a socket).
 Shots: `tools/shot.gd` `team-person`, `team-invite`, `team-panel`, `land`, `land-paint`, `land-rights`,
 `land-colors`, `land-decay`, `ui-test-player-end`, `death-fires`.

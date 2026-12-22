@@ -61,7 +61,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   bundle; an occupied place — a tree, a slope, water — is replaced by the nearest level free one within
   `CAMP_REACH` cells, `camp_spot`: first at the spawn's level, then within `CAMP_RISE` levels, then at any;
   first only under the open sky, nothing `CAMP_SKY` levels over it or along the view's line south of it,
-  `_open_above`, so no crown hides it; none in the benchmark's world, `BenchLand.starts_camp`).
+  `_open_above`, so no crown hides it; none in the benchmark's world, `BenchLand.starts_camp`); on a server that camp is
+  everyone's and nobody takes it away (`camp_things`, [respawn-pvp.md](../territory/respawn-pvp.md)).
   The button «Give tools» («Testing») gives `Items.best_kit`: the best tool of each class, light and the
   biggest bag for the back, put on at once. The signals `added`, `removed`, `lit_changed`, `fuel_changed`,
   `cell_changed`. Light (an item with `light` without `prop`: a torch, a candle, an oil lamp, a lantern) is placed on one
