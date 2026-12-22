@@ -6,6 +6,41 @@ extends "res://tools/shot/shot_screens.gd"
 var cast_slot := -1
 
 
+## Another player standing by the sea for `c` (shot key `cast_by`: {"at": [cells east, south of the player], "name",
+## "hands": [left, right], "dress": [gear, looks]}), who has thrown `n` bottles into it (0: about to; Others).
+func _cast_by(c: Dictionary, n: int) -> void:
+	var w = main.world
+	var x := floori(main.player.position.x / CELL) + int(c.at[0])
+	var z := floori(main.player.position.z / CELL) + int(c.at[1])
+	var spot = SeaPost.lands(w, x, z)
+	if spot == null:
+		push_error("cast_by: no sea near")
+		return
+	var at := Vector3(x + 0.5, w.surface_y(x, z), z + 0.5) * CELL
+	var to := Vector3(spot.x + 0.5, 0.0, spot.y + 0.5) * CELL
+	var dress: Array = c.get("dress", [{}, {}])
+	var way := Vector2(to.x - at.x, to.z - at.z)
+	# Turned to the water only as they throw, as told by their game (Protocol.INPUT).
+	var step := Vector2i(0, 1) if n == 0 else Vector2i(roundi(way.normalized().x), roundi(way.normalized().y))
+	main.others.take_people([[2, str(c.get("name", "Боря")), at, step, c.get("hands", ["", ""]), int(c.get("active", 0)),
+		false, false, true, "throw" if n > 0 else "", 0.7 if n > 0 else 0.0, n, to if n > 0 else Vector3.INF, dress[0], false,
+		Vector3.INF, "", "", dress[1]]])
+	if n == 0:
+		await process_frame
+		await process_frame
+		while main.others.people[2].figure.dressing():
+			await process_frame
+
+
+## The bottles of `sea_cast` and `cast_by` thrown, as the frames come to `cast_frame`.
+func _cast_now(shot: Dictionary) -> void:
+	if cast_slot >= 0:
+		main.hud.bag._cast(cast_slot)
+		cast_slot = -1
+	if shot.has("cast_by"):
+		_cast_by(shot.cast_by, 1)
+
+
 ## The bag, the chests, the fires and vats, and the craft window.
 func _open_bag(shot_name: String, shot: Dictionary) -> void:
 	if shot.has("ill"):
@@ -459,6 +494,8 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			if main.placed.is_fire(e):
 				main.hud.open_prop(e)
 				break
+	if shot.has("batch"):
+		await _batch(shot.batch[0], shot.batch[1])
 	if shot.get("vat", false):
 		# A dye vat by the player, opened: things of the bag to dye anew (the tunic dyed
 		# pink), dyes and ash.
@@ -648,8 +685,8 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			for i in 30:
 				await process_frame
 		if shot.has("again"):
-			# «Повторить последнее» as after asking for recipe again[0] again[1] times.
-			main.hud.bag.craft._last = [shot.again[0], shot.again[1], ""]
+			# «Повторить последнее» as after asking for recipe `again`.
+			main.hud.bag.craft._last = [shot.again, "", false]
 			main.hud.bag.craft.refresh_now()
 		if shot.has("pin"):
 			# Recipe `pin` pinned in the corner under the state (PinnedRecipe), chosen in the tab.
@@ -670,6 +707,41 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 					main.player.position = (Vector3(e.cell) + shot.on[1]) * main.CELL
 			for i in 30:
 				await process_frame
+
+
+## The craft tab open at furnace `item` (the shot's `put`) with recipe `id` chosen and three slots' worth
+## of it left there (Workshop.AS_BATCH): one ready, one half-way, one just begun. What more is made of
+## lies in the chest the shot `put` by it; the clock goes as in a game, for the hours the fire burns on.
+func _batch(item: String, id: String) -> void:
+	var shop = main.host.workshop
+	var r := Crafting.get_recipe(id)
+	var stack: int = Workshop.times_a_slot(r)
+	main.session.clock.time_speed = 0.1
+	for one: Dictionary in Crafting.RECIPES:
+		if one.at == item:
+			shop.knowledge._known[one.id] = true
+			main.workshop.knowledge._known[one.id] = true
+	main.host.player.inventory.take_all()
+	var here := func(e: Dictionary, what: String) -> bool:
+		return e.item == what and Placed.center(e).distance_to(main.host.player.position) < 6.0
+	for e: Dictionary in main.session.placed.things:
+		if here.call(e, "tools:chest"):
+			for need: String in r.needs:
+				e.items.add(need, int(r.needs[need]) * stack * 4)
+	for e: Dictionary in main.session.placed.things:
+		if here.call(e, item):
+			for part in [0.4, 0.5, 0.1]:
+				shop.start(r, stack, "", Workshop.AS_BATCH)
+				e.items.work(shop.alone_days(r) * part)
+	for e: Dictionary in main.placed.things:
+		if here.call(e, item):
+			main.hud.open_prop(e)
+	# The cells of the recipes come a few a frame: the one chosen must be among them.
+	for i in 200:
+		await process_frame
+	main.hud.bag.craft.choose_recipe(id)
+	for i in 10:
+		await process_frame
 
 
 ## Shows search field `field` (PullSearch) as a pull of its list does and types `words`.

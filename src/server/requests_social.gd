@@ -19,7 +19,7 @@ func _rule_social(kind: String, args: Array) -> Variant:
 				if session.teams.team_of(other.id) != 0:
 					who.nag("team", Lang.line("[is_already_in_a_team]", [other.player_name]))
 					return false
-				if session.teams.near_only.has(other.id) and other.position.distance_to(who.position) > TEAM_REACH:
+				if session.teams.near_only.has(other.id) and (other.position.distance_to(who.position) > TEAM_REACH or _told(other.id) == null):
 					who.nag("team", Lang.line("[takes_invitations_only_from_those]", [other.player_name]))
 					return false
 				if session.teams.declined_lately(who.id, other.id, _now()):
@@ -28,7 +28,7 @@ func _rule_social(kind: String, args: Array) -> Variant:
 				return session.teams.invite(who.id, who.player_name, other.id, _now())
 		Protocol.TRADE_ASK:
 			if _fit(args, [TYPE_INT]):
-				return session.trades.ask(who, _player(args[0]), _now())
+				return session.trades.ask(who, _faced(args[0], "trade", "[come_closer_to_trade]"), _now())
 		Protocol.TRADE_ANSWER:
 			if _fit(args, [TYPE_INT, TYPE_BOOL]):
 				return session.trades.answer(who, _player(args[0]), args[0], args[1], _now())
@@ -45,7 +45,7 @@ func _rule_social(kind: String, args: Array) -> Variant:
 				return session.trades.cancel(who, session.players)
 		Protocol.DUEL_ASK:
 			if _fit(args, [TYPE_INT]):
-				return session.duels.ask(who, _player(args[0]), _now())
+				return session.duels.ask(who, _faced(args[0], "duel", "[come_closer_to_challenge]"), _now())
 		Protocol.DUEL_ANSWER:
 			if _fit(args, [TYPE_INT, TYPE_BOOL]):
 				return session.duels.answer(who, _player(args[0]), args[0], args[1], _now())
@@ -105,7 +105,7 @@ func _rule_social(kind: String, args: Array) -> Variant:
 				return session.music.play(who, args[0], _now(), args[1])
 		Protocol.PLAY_JOIN:
 			if _fit(args, [TYPE_INT]):
-				return session.music.join(who, _player(args[0]), _now())
+				return session.music.join(who, _told(args[0]), _now())
 		Protocol.PLAY_STOP:
 			return session.music.stop(who)
 		Protocol.PRESENCE:
@@ -122,7 +122,7 @@ func _rule_social(kind: String, args: Array) -> Variant:
 			return Kites.toggle(who)
 		Protocol.CREW_JOIN:
 			if _fit(args, [TYPE_INT]):
-				return session.crews.join(who, _player(args[0]), _now())
+				return session.crews.join(who, _told(args[0]), _now())
 		Protocol.PLAY_NOTE:
 			if _fit(args, [TYPE_INT, TYPE_BOOL]):
 				return session.music.note(who, args[0], args[1], _now())
@@ -144,7 +144,7 @@ func _rule_social(kind: String, args: Array) -> Variant:
 				if log_cheats:
 					var names: Array = args[0].keys().slice(0, 16).map(func(k) -> String: return Protocol.clean_text(str(k), 24))
 					flagged.emit("cheats", ", ".join(names))
-				return Cheats.apply(session, who, args[0], day_speed)
+				return Cheats.apply(session, who, args[0], day_speed, own_rules)
 			return false
 		Protocol.KIT:
 			if may_cheat and _fit(args, []):

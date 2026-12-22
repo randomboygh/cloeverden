@@ -150,11 +150,14 @@ func _run() -> void:
 		await _show_overlays(shot)
 		await _open_screens(shot)
 		await _open_bag(shot_name, shot)
+		if shot.has("cast_by"):
+			await _cast_by(shot.cast_by, 0)
 		await _build_and_farm(shot)
 		await _greenhouse(shot)
 		await _gesture_and_death(shot)
 		await _open_setup_and_menus(shot)
 		await _hold_tip(shot)
+		await _controls_card(shot)
 		await _take_pictures(shot_name, shot)
 		_clear_after(shot)
 	quit()
@@ -244,11 +247,9 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			_hold(shot.keys, false)
 		_hold(shot.press, true)
 	var taken: Array[Image] = []
-	if cast_slot >= 0:
-		# A bottle thrown into the sea from the bag as the frames begin, at `slow` of the game's pace (SeaPost).
+	if cast_slot >= 0 or shot.has("cast_by"):
+		# A bottle thrown into the sea at frame `cast_frame` (0), at `slow` of the game's pace (SeaPost, _cast_now).
 		Engine.time_scale = float(shot.get("slow", 1.0))
-		main.hud.bag._cast(cast_slot)
-		cast_slot = -1
 	if shot.has("release"):
 		# Fireflies let go out of a jar in the hand as the frames begin (Effects.release_fireflies).
 		main.effects.release_fireflies(main.player.position + Vector3(0.0, 0.8 * CELL, 0.0))
@@ -301,6 +302,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	main.hud.visible = (shot.get("hud", true) or not shot.has("frames_every")) and not main.hud.photo_on()
 	for i in (0 if keys_only else shot.get("frames_every", 0)):
 		next += int(shot.get("frames_ms", 500))
+		if i == int(shot.get("cast_frame", 0)):
+			_cast_now(shot)
 		# `aim_grow` [frames, let go]: the weapon drawn (shot key `aim`) grows to the full over that many frames and
 		# is let go at that frame, the shot flying (WeaponAim.release).
 		if shot.has("aim_grow"):
@@ -442,10 +445,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		setup.queue_free()
 		main.settings.values.world_mods_off = mods_off
 	if shot.has("main_menu"):
-		if main.link.hosted != null:
-			main.link.hosted.command("stop")
-			main.link.hosted.queue_free()
-			main.link.hosted = null
+		_stop_host()
 		main.menu.get_parent().queue_free()
 		main.menu = null
 		main.hud.visible = true
@@ -472,6 +472,8 @@ func _clear_after(shot: Dictionary) -> void:
 	if shot.get("no_leaves", false):
 		for p: CPUParticles3D in [main.effects.leaves, main.effects.torn]:
 			p.visible = true
+	if shot.get("controls_card", false):
+		main.hud.cards.close()
 	# The texts in another language than English (`lang`, a code of Lang.LANGS), back to English after.
 	Lang.use(shot.get("lang", "en"))
 	main.settings.set_value("ui_size", shot.get("ui_size", 2))
@@ -479,13 +481,19 @@ func _clear_after(shot: Dictionary) -> void:
 	# «Витрина интерфейса» goes with its shot (it would cover the next one), before
 	# the window under it closes (it shows that one again).
 	for c in main.hud.get_children():
-		if c.get_script() != null and ((c.get_script() as Script).resource_path.ends_with("ui_gallery.gd")
-				or (c.get_script() as Script).resource_path.ends_with("content_editor.gd")):
+		if c.get_script() != null and (c.get_script() as Script).resource_path.ends_with("ui_gallery.gd"):
 			c.close()
 	if shot.get("menu", false):
 		main.hud.toggle_menu()
 	if shot.get("test", false):
 		main.hud.toggle_test()
+	if shot.has("on_server"):
+		# Alone in the world again.
+		_stop_host()
+		main.link.join_url = ""
+		main.link.may_cheat = false
+		main.settings.testing_unlocked = false
+		main.hud.show_testing()
 	if shot.get("bag", false) or shot.get("chest", false) or shot.get("chests", false) or shot.get("campfire", false) \
 			or (shot.get("craft", false) and not shot.get("closed", false)) or shot.get("rights", false) \
 			or shot.get("team_panel", false):

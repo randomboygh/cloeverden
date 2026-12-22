@@ -20,9 +20,11 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
+const SeaPost := preload("res://src/shared/game/sea_post.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Places := preload("res://tools/shot/places.gd")
 const SettingsScript := preload("res://src/client/settings.gd")
+const Works := preload("res://src/client/ui/editor/works.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 
 
@@ -30,6 +32,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
+const Workshop := preload("res://src/shared/game/workshop.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const TestGround := preload("res://src/shared/world/test_manor.gd")
@@ -42,6 +45,8 @@ const TEST_SAVES := "user://shot_ground"
 ## Saves of the world a shot names by `world` ([seed, settings]: a user's spot from
 ## «Данные для теста»), made anew each run.
 const WORLD_SAVES := "user://shot_world"
+## The works kept on the device as the shots of the editors have them: the presets, none of the player's.
+const SHOT_WORKS := "user://shot_works.json"
 
 var main: Node
 ## What stops a body, drawn for the shot (`collide`, _draw_collision).
@@ -82,7 +87,8 @@ func _ago(seconds: int) -> String:
 func _fake_saves() -> void:
 	main.WorldStore.root = "user://shot_saves"
 	var worlds := [[main.world_seed, main.world_options, 12, _ago(40 * 60)],
-		[48151623, {"size": 0, "water": 2, "mountains": 1, "rivers": 0, "biomes": 1}, 3, _ago(27 * 3600)],
+		[48151623, {"size": 0, "water": 2, "mountains": 1, "rivers": 0, "biomes": 1,
+			"start": preload("res://src/shared/content/biomes.gd").number_of("biomes:birch_grove")}, 3, _ago(27 * 3600)],
 		[777, {"size": 1, "water": 1, "mountains": 2, "rivers": 1, "biomes": 1}, 41, _ago(9 * 86400),
 			{"format": main.WorldStore.FORMAT, "position": [212.0, 20.0, -96.0],
 			"character": {"looks": {"build": "normal", "figure": "straight", "hair": "ponytail", "hair_colour": 4, "skin": 1,
@@ -749,3 +755,46 @@ func _place_birds() -> void:
 		i += 1
 	main.creatures._process(0.0)
 	main.creatures.set_process(false)
+
+
+## On the server a shot started: `host_players` come in (accounts with no game behind them), the ones of
+## `host_away` were let cheat and are gone; then the commands of its host, `host_commands`.
+func _people_of_host(shot: Dictionary) -> void:
+	var net = main.link.hosted.server
+	for n: String in shot.get("host_players", []):
+		var a = net.add_bot(n)
+		a.bot = false
+		# Never taken for one whose connection was lost (Server.tick).
+		a.left_at = INF
+	for n: String in shot.get("host_away", []):
+		net.access.cheaters["h:" + n] = n
+	for line: String in shot.get("host_commands", []):
+		main.link.hosted.command(line)
+
+
+## As if on a server (shot key `on_server`): "host" of one made here for real (its players and commands as
+## `_people_of_host` has them), in the developer mode; "let" a guest it lets cheat, "refused" one in the
+## developer mode it does not.
+func _as_on_server(shot: Dictionary) -> void:
+	main.link.join_url = "ws://shot"
+	main.settings.testing_unlocked = shot.on_server != "let"
+	if shot.on_server == "host":
+		main.link.hosted = main.LocalHost.host({"title": "Дача", "port": 7799, "max_players": 8,
+			"password": "", "world": "", "seed_value": main.world_seed, "settings": main.world_options}, root)
+		for i in 3:
+			await process_frame
+		_people_of_host(shot)
+	main.link.may_cheat = shot.on_server != "refused"
+	main.hud.show_testing()
+	if shot.on_server == "let" and not shot.get("menu", false):
+		# The server's word comes up in the chat.
+		main.hud.hear(0, "", "[you_may_cheat_here]", false)
+		await create_timer(1.0).timeout
+
+
+## The server of a shot stopped (`main_menu` "host-running", `on_server` "host").
+func _stop_host() -> void:
+	if main.link.hosted != null:
+		main.link.hosted.command("stop")
+		main.link.hosted.queue_free()
+		main.link.hosted = null

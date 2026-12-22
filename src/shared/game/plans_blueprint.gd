@@ -157,7 +157,7 @@ func _erase_drawn(actions, who, kind: String, a: Vector3i, b: Vector3i, height: 
 				elif not down.has(r):
 					down.append(r)
 		var t := thing_at(c) if only != ONLY_BLOCKS else {}
-		if not t.is_empty() and in_tab(t.item, tab) and (actions == null or actions.territory_allows(who, t.cell, "build")):
+		if not t.is_empty() and in_tab(t.item, tab) and lets_thing(actions, who, t):
 			drop_thing(t)
 			things_gone += 1
 	var gone := erase(actions, who, box) + things_gone
@@ -787,7 +787,7 @@ func clear(actions, who, farm := false) -> int:
 	var gone := erase(actions, who, near_cells)
 	if not farm:
 		for t: Dictionary in things.duplicate():
-			if within_reach(who, t.cell) and (actions == null or actions.territory_allows(who, t.cell, "build")):
+			if within_reach(who, t.cell) and lets_thing(actions, who, t):
 				drop_thing(t)
 				gone += 1
 	return gone

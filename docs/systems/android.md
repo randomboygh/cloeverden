@@ -93,5 +93,6 @@ maximum supported is 28)`. Godot's Mobile renderer keeps 14 varying slots for it
 varyings too; an Adreno has 28 (min(vertex outputs, fragment inputs) / 4, its fragment inputs 112), and the shader
 took 30. `tools/lint.py` `MAX_VARYINGS` holds every 3D shader to 14 ([pitfalls](rendering/pitfalls.md)).
 
-**Tests.** No device in CI: the `android` job fails if the export or the signature check fails; how it plays
-is checked on a phone.
+**Tests.** No device in CI: the `android` job fails if the export or the signature check fails; `checks` draws every
+shader once on Android's renderer (`shaders_android`, Mesa's Vulkan on the processor); how it plays is checked on a
+phone.

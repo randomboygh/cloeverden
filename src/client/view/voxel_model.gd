@@ -21,6 +21,10 @@ var glass := {}
 ## Vector3i -> true for voxels whose top is a dark cap of the build mode's cut of the floors
 ## (cut_below): a cross-section, shaded as the walls' caps (ChunkMesher.CAP_SHADE).
 var capped := {}
+## Flag bits every face of the mesh carries besides its voxel's own: how the view in layers takes the thing as a
+## whole (ChunkMesher.ROOM_VOXEL, LIGHT_VOXEL), 0 for a part of a building or of the rock. Set on a model of one's own
+## (`marked`): those VoxelProps reads are shared by the things standing, lying and held.
+var marks := 0
 
 
 ## In a model's PNG a voxel tinted by the season has this alpha (opaque voxels 255).
@@ -48,13 +52,13 @@ func set_like(p: Vector3i, m, from: Vector3i) -> void:
 	set_voxel(p, m.voxels[from], m.foliage.has(from), m.glowing.has(from), m.glass.has(from))
 
 
-## The flag of voxel `p`'s faces (ChunkMesher.FOLIAGE_VOXEL, GLOW_VOXEL, GLASS_VOXEL).
+## The flag of voxel `p`'s faces (ChunkMesher.FOLIAGE_VOXEL, GLOW_VOXEL, GLASS_VOXEL) with the model's own `marks`.
 func _flag(p: Vector3i) -> int:
 	if foliage.has(p):
-		return ChunkMesher.FOLIAGE_VOXEL
+		return marks | ChunkMesher.FOLIAGE_VOXEL
 	if glowing.has(p):
-		return ChunkMesher.GLOW_VOXEL
-	return ChunkMesher.GLASS_VOXEL if glass.has(p) else 0
+		return marks | ChunkMesher.GLOW_VOXEL
+	return marks | (ChunkMesher.GLASS_VOXEL if glass.has(p) else 0)
 
 
 ## Whether voxel `p`'s face toward `p + dir` is hidden: by a voxel there, but one of glass
@@ -166,11 +170,24 @@ func top() -> int:
 	return out
 
 
+## The same model (its voxels shared, not copied) whose mesh carries `bits` on every face (`marks`).
+func marked(bits: int):
+	var out = get_script().new()
+	out.voxels = voxels
+	out.foliage = foliage
+	out.glowing = glowing
+	out.glass = glass
+	out.capped = capped
+	out.marks = bits
+	return out
+
+
 ## The model cut at voxel level `rows` (the build mode's cut of the floors, Props): its voxels
 ## below it, those cut over closed by a dark cap (`capped`), not left hollow (user
 ## 2026-11-27: a door cut by the floors' cut showed its inside).
 func cut_below(rows: int):
 	var out = get_script().new()
+	out.marks = marks
 	for p: Vector3i in voxels:
 		if p.y >= rows:
 			continue
@@ -219,6 +236,12 @@ func build_mesh(faces = null) -> ArrayMesh:
 ## which draws no colour. The world shader's heat sway moves each corner by its own row, so
 ## in the heat Props draws the unmerged mesh (PropMeshes).
 func build_merged_mesh(shape_only := false) -> ArrayMesh:
+	return merged_faces(shape_only).to_mesh()
+
+
+## The faces of build_merged_mesh, not a mesh yet: a worker thread may lay them out (PropMeshes.ready), as it reads
+## only this model, which nobody changes once it is drawn, and ChunkMesher.face_table, made before.
+func merged_faces(shape_only := false) -> MeshBuffers:
 	var faces := ChunkMesher.face_table()
 	var buf := MeshBuffers.new()
 	var zero_uv := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
@@ -285,5 +308,5 @@ func build_merged_mesh(shape_only := false) -> ArrayMesh:
 				var flag := int(col.a)
 				col.a = 0.5
 				buf.quad(pts, face.normal, zero_uv, col, Vector2(ChunkMesher.pack(ChunkMesher.NO_TILE, 0, flag), no_tiles))
-	return buf.to_mesh()
+	return buf
 

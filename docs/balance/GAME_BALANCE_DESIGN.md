@@ -34,7 +34,7 @@ rule's `who` is `src/server/player.gd`, its bag and skills; the client gets a co
 | `power` (strength) | how much durability one blow takes | durability points | hands 1; tools 1–8 | data | the chip «Strength» with a hint: how many blows on an oak / a stone / the biggest animal (`FactChips.power_hint`) |
 | `swing` (blow) | seconds per swing with no skill | s | 0.14–0.9 | data | the chip «Blow, s» |
 | a tree's `hits` | durability: how much strength must be collected by blows | points | 12–32 (soft 12, oak 24, ceiba 32) | `Trees` | «N blows left» — `Tools.hits_to(hits − collected, blow)` |
-| a cell's `hardness` | what strength a pickaxe or axe must have to take it at all (a gate) | points | 1–4 | `Tools.can_dig` | «A sturdier pickaxe is needed» |
+| a cell's `hardness` | what strength a pickaxe or axe must have to take it at all (a gate); a shovel too in ground harder than 1 (`Tools.SOFT`: volcanic ash 3), which comes to no hand | points | 1–6 | `Tools.can_dig`, a deposit's `Tools.can_break` | «A sturdier pickaxe is needed», or the weakest tool that takes it (`Tools.lacking`) |
 | a cell's `toughness` | durability: how many times longer a weaker blow takes | points (0 — as `hardness`) | stone 3, copper 4, tin 5, iron 8 | `Tools.swing_time` | the swing time |
 | an animal's `health` | blows of strength 1 | points | small 3–5, big 22–50 | `Wildlife.hurt` | — (the animal runs and falls) |
 | a skill's level | 0..`levels` (10) | — | points `first`·(`growth`^n − 1)/(`growth` − 1) | `Skills.level_at` | a scale of 10 divisions, a thin line to the next, a hint with the effects |
@@ -55,7 +55,7 @@ the blow is only `power` (`Fights.strike`): PvP does not reward hunting animals.
 The Chopping skill with the chance `yield × share` (0.5 at the last) lays one more log at the stump.
 
 **Digging a cell** (`Tools.swing_time`): `time = swing × max(1, toughness / power) × pace` (hands in soft ground
-still × `hand_slow`); the `can_dig` gate: `power ≥ hardness` for a pickaxe and an axe. A tool stronger than the
+still × `hand_slow`); the `can_dig` gate: `power ≥ hardness` for a pickaxe, an axe and, in hard ground, a shovel. A tool stronger than the
 cell does not hit faster than its own `swing` — the steps of pickaxes differ by their `swing` (0.55 → 0.32) and
 by the fact that on hard ore a weak pickaxe lingers (bronze on iron ore 0.8 s, steel 0.43).
 
@@ -98,12 +98,37 @@ hunger».
 | 1 stone/wood | axe 2, pickaxe 2, sword 2, spear 4, bow 5 | stone, copper ore (durability 3–4), trees 6–16 blows | a wolf 11 blows with a sword, 6 with a spear, 5 with a bow |
 | 3 copper | 3 | tin (hardness 3) | an oak 8 blows |
 | 4 bronze | 4 | iron, gold, silver, platinum (hardness 4) | an oak 6 blows, a wolf 6 |
-| 5 iron | 5 | the same faster (0.36 s a blow, 0.58 on iron ore) | an oak 5 |
-| 6 steel | 6 | the same faster (0.32; 0.43) | an oak 4, a wolf 4, a bear 9 |
+| 5 iron | 5 | the same faster (0.36 s a blow, 0.58 on iron ore); volcanic land: basalt, sulphur, ash, pumice | an oak 5 |
+| 6 steel | 6 | the same faster (0.32; 0.43); obsidian | an oak 4, a wolf 4, a bear 9 |
+
+Outside the eras: blades of obsidian (a knife 7, a sword 8) are stronger than steel and wear out fifteen times sooner
+(240 blows against 3600), so they are no step every player must take (the user's pick 2026-12-22, decision 239: a far
+land gives something special, never what progress needs; `balance_test.gd` `OFF_TIERS`).
 
 Each step is noticeably faster than the previous on everything it took, and brings new kinds of cells; the old
 tools are not wholly devalued: a stone axe at the tenth level (3.6 s an oak) is faster than a steel one with no
 skill only on soft kinds, a steel one with no skill (1.4 s) is faster than a stone one at any level.
+
+### The price of a step
+
+No number of the data says what a step costs the player: it comes of the recipes, the levels they open at and the
+pace of the work together. The report counts it (`tools/balance_steps.gd`): one player goes from bare hands to a set
+of tools of each metal, and from copper to a ready blueprint, by the content graph and the rules' own numbers. A
+thing is made by the recipe named as it, a raw thing is got by the work that gives it with the best tool had, a tool
+worn out is made again, chances are taken at their mean; the points, the pace, the care and the fade of a recipe
+repeated are a real `SkillSet`'s. The tables in TABLES:
+
+- «The price of a step»: gathering, crafting, the time at a fire, building, the raw things and the wear of the tools,
+  each three times: the recipes alone (as if all were open), with the levels when other recipes come between every
+  ten, and with the levels in a row. What the last two add is the work done only to open a level; «What the levels
+  ask for on the way» names it. Before a recipe gets a level, or a skill new points, look at what it does here: a
+  skill of short acts (a block laid, a bar smelted) is levelled by hundreds of them, however cheap the thing is.
+- «Building: blocks to a level»: the blocks, laid by the blueprint or by hand, that open each level of Building,
+  beside those of all the ready blueprints open before it.
+- «Ready blueprints: what a building takes»: each of them from raw things, with the stations standing and no skill.
+
+Not counted: walking, searching, carrying, eating, resting and the stations' fuel, so a step takes longer in play. A
+player who smelts for others, hunts or cooks on the way has some of the points already.
 
 ## 5. Specialisation
 
@@ -134,7 +159,10 @@ hardest; a big animal (mass ≥ 20) — ≥ 3 blows with the best weapon; the fi
 work, the last 1–6 h, `speed` ≤ 1.5, `might` ≤ 1, a skill other than hunting does not change the blow; a steel
 axe tires, but not faster than 8 s, an oak at the tenth level costs ≤ 65 % of the strength of the zeroth; the
 best weapon kills a player in ≥ 4 blows, fists in ≥ 20; food as a single piece does not feed for a day, the
-best roast > 2× the raw; the rules do what the tables say (chopping, a pickaxe's blow time, a skill's blow).
+best roast > 2× the raw; the rules do what the tables say (chopping, a pickaxe's blow time, a skill's blow); the
+price of a step is counted as the rules count (an oak felled, an ore dug, twelve bars smelted in a row and a block
+built by the blueprint take a character in the world, and teach them, what they do on the road) and all the road to
+steel is got or made. The price itself has no limit: how much work a step is worth is the owner's to say.
 Each limit with its reason is in the file. The report `tools/balance_report.gd -- --check` fails if the tables
 are stale.
 
@@ -144,5 +172,6 @@ An animal's damage to a player (the kind's field `bite`: a boar 10, a bear 18, a
 attack are the creatures' AI, `docs/systems/wildlife.md`), there are no armours and shields (not in the game),
 the spawn and rarity of resources (the generator, bundles), recipes and their prices (the logic of chains is
 more important than levelling; the table «A tool's price against its term» shows that bronze gives 1500 blows
-for 2 ingots, steel 3600 for 2: each step pays off). Open questions — in
+for 2 ingots, steel 3600 for 2: each step pays off; what the chains and the levels add up to — «The price of a
+step»). Open questions — in
 [GAME_BALANCE_ROADMAP.md](GAME_BALANCE_ROADMAP.md).

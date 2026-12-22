@@ -4,9 +4,10 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
 
 - `src/client/view/figure.gd` — the sheet of the player's frames from `content/core/sprites/` by `player.yaml`
   (layers, the marks of the hands `hands.png`, a sheet for each tool in the hand or the item's icon), built by
-  a part of a row per frame (`Figure.only`: just the first columns, the standing frames the bag's figure shows,
-  `FigurePreview`; the world's player steps its sheet in `Player.build_step`, which Main's frame calls before the
-  camera places the figure, so the frames after a change of what is held show it as the game's code part «figure»); `hands.gd` — what in the hands is seen on the sprite; `sprite_sheet.gd` — the
+  a part of a row per frame (`Figure.only`: just that many columns from `first` on, the standing frames the bag's
+  figure shows, `FigurePreview`, or the four of a throw; the world's player steps its sheet in `Player.build_step`,
+  which Main's frame calls before the camera places the figure, so the frames after a change of what is held show it
+  as the game's code part «figure»); `hands.gd` — what in the hands is seen on the sprite; `sprite_sheet.gd` — the
   sheet of frames by data. The figure is a chibi (stage 3, the user's pick of 2026-11-19): 14×18 px with its
   outline in the 32×32 frame, a big head (rows 1–10, eyes 2×2: a pupil over the iris beside the eye's white),
   and under it the body in the proportions of the walk's reference (the stand redrawn to them, the user's
@@ -64,7 +65,15 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   where the hand holds the thing in front of the body, behind them (only where the frame is still empty)
   where the thing is behind it, as from behind; without it the tan wooden blade is lost over the skin. The slash strikes on its third frame as every
   work does (half the swing, `Controls`); a rod out fishing is held as in the last frame
-  (`Player.ROD_OUT`). The bow's shot, the work `aim`, too (`tools/art/player_aim_art.gd`, reviewed with
+  (`Player.ROD_OUT`). A thing thrown out of the bag, the work `throw` (`Player.throw`; a bottle into the sea,
+  `Props.cast`), is swung by the slash's four frames (the work names the same columns), in the hand in use in place of
+  what that hand holds, which is put away meanwhile: a sheet of just those columns (`Figure.first`, `only`) is built in
+  some five frames, the body standing turned to the throw (the whole sheet takes 72 steps), and shown while the work
+  plays (`Player.sheet`; `Player.whole` stays that of the look and the hands, for whatever wants another frame of
+  the figure). From the strike on the hand is empty (`until` of the thing) and the thing flies, beside the body as
+  high as the hand was (`Player._loose`), so never across the face; a swing cut short lets it go at once. A picture
+  of the figure elsewhere (the reflection in the water, a wall mirror) takes the texture with the frame, or it shows
+  stripes of the wrong sheet. The bow's shot, the work `aim`, too (`tools/art/player_aim_art.gd`, reviewed with
   the user 2026-11-20 after the Bow Attack of Puny Characters; the bows play it): an arrow nocked, the
   string drawn back, loosed (the string straight, the drawing hand thrown back), the bow down again; from
   the front the bow is held across the body with its arrow at the viewer, from the side up in front of
@@ -160,9 +169,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   8-10 ms a frame on CI after each change of what is held (frame_test «action button», #1010). Others are gone at death.
 - Looks (stage 3, PR 3 of the character editor): `src/shared/content/looks.gd` reads `player.yaml` `looks`
   (10 skin tones, 12 hair colours, 6 eye colours by place in their lists; 10 hair styles, 8 face options
-  under the hair, 5 on the face, by id) and makes any look sound (`Looks.clean`: the server's check of a
-  hello, a save). The character keeps it in `Character.looks` (saved in `character`, {} until given): the
-  server gives a new character the looks of its hello (7th field, `ServerList.player_looks` from the
+  under the hair, 5 on the face, by id) and makes any look sound (`Looks.clean`: the server's check of what a
+  newcomer sends, a save). The character keeps it in `Character.looks` (saved in `character`, {} until given): the
+  server gives a new character the looks it comes in with (`Protocol.ENTER`, `ServerList.player_looks` from the
   «Персонаж» tab), single player `LocalHost.take_looks` after the save is read; a character met again keeps
   its own (it belongs to its world), but for the hair and the face, which a mirror changes (`Looks.MIRROR`, `Looks.at_mirror`, [placed.md](../crafting/placed.md) «Mirrors»); bots look random. It reaches the own client in `YOU` (the state) and the
   others as field 18 of `PEOPLE`. `Figure.dressed(gear, looks)` puts `player/face/<face>.png`,
@@ -208,7 +217,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
 The client tells the server (request `presence` [why, ago], when it changes, at once when the game goes to the
 background) why the player does not look: `hidden` (the game minimised or its page hidden, `Away`; also set by the
 server when the connection is lost and the character lingers), `typing` (`Hud.typing`), `menu` (a system window over
-the world, `Hud.system_menu_open`: the pause menu, the settings, the book, the map, the editor; not the bag, crafting
+the world, `Hud.system_menu_open`: the pause menu, the settings, the book, the map; not the bag, crafting
 or a chest), `idle` (no key, tap or mouse for `Presence.IDLE_AFTER` 60 s, `CameraRig.idle`). The server keeps it on
 the character (`presence`, `presence_at` on its clock; not saved; `""` again on rejoin) and sends it in the `person`
 entry. Over another's figure (`Player.set_away`, `Others`): `menu` three small clouds go round the head, the far

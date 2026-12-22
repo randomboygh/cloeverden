@@ -4,8 +4,9 @@ extends RefCounted
 ## made (CraftQueue: materials are taken when a job is queued, a cancel gives them
 ## back), worked on while the job's station stands near (Placed.stations_near; by hand
 ## anywhere) and its tools are in the bag, and what is made, with the
-## by-products that come (Crafting.outputs), going into the bag or, when it is full, on
-## the ground. Also tool wear, by swings in the world and by the `wear` of a recipe made
+## by-products that come (Crafting.outputs), going into the bag or, when it is full, into
+## a chest near, and only with no room there on the ground (_receive). Also tool wear, by
+## swings in the world and by the `wear` of a recipe made
 ## (on only with the playtest switch until the difficulty presets come: decision 105),
 ## and repair at a station that `repairs` (a workbench). `who` is the character (see
 ## WorldActions); on the client the window is the craft tab of the bag (InventoryWindow).
@@ -32,6 +33,9 @@ const Clock := preload("res://src/shared/game/clock.gd")
 const PARTS_NONE := 0
 const PARTS_WITH := 1
 const PARTS_ONLY := 2
+## In their place: start leaves the work at its station as a batch that goes on by itself
+## (takes_batch, leave), nothing queued.
+const AS_BATCH := 3
 
 ## How far from the character a station works, in world units (as far as a placed
 ## thing is used, see Gathering.REACH).
@@ -40,7 +44,7 @@ const REACH := 4.0
 const CHEST_REACH := Stock.REACH
 
 signal changed
-## Recipe `recipe` was made and what it makes put into the bag (or on the ground).
+## Recipe `recipe` was made and what it makes put into the bag (or a chest near, _receive).
 signal made(recipe: Dictionary)
 
 var who
@@ -53,6 +57,8 @@ var queue := CraftQueue.new()
 var knowledge := Knowledge.new()
 ## The skill and level whose rise is teaching recipes now ([] for the bag's), for the line.
 var _skill := []
+## The crafter is dying: nothing of theirs goes into the chests near (_on_dying).
+var _dying := false
 ## The queue stands still while paused (the pause button of the craft tab); an empty
 ## queue is never paused.
 var paused := false:
@@ -79,10 +85,12 @@ func _init(by, things, with_rules) -> void:
 
 
 ## The crafter dies: the queue is cancelled, its materials go back into the bag and so
-## into the death sack (what does not fit lies beside it), not a death-proof stash
-## (2026-12-03 audit GAME-105).
+## into the death sack (what does not fit lies beside it, never in a chest near), not a
+## death-proof stash (2026-12-03 audit GAME-105).
 func _on_dying() -> void:
+	_dying = true
 	cancel_all()
+	_dying = false
 
 
 func _on_bag_changed() -> void:
@@ -139,7 +147,7 @@ func stations() -> Dictionary:
 
 ## What the character crafts from now (Stock): its bag and the chests near it may open.
 func stock():
-	return Stock.new(who.inventory, placed.chests_near(who.position + Vector3(0.0, 0.5, 0.0), CHEST_REACH, who))
+	return Stock.of(who, placed)
 
 
 ## The recipes the character knows, in the order of the data files.
@@ -178,17 +186,18 @@ func take_back_all() -> int:
 	return who.inventory.grow(0)
 
 
-## Why recipe `r` cannot be started now; "" when it can.
-func why_not(r: Dictionary) -> String:
-	return _why_not(r, stock())
+## Why recipe `r` cannot be started now (with `batch`, left at its station as a batch,
+## takes_batch); "" when it can.
+func why_not(r: Dictionary, batch := false) -> String:
+	return _why_not(r, stock(), batch)
 
 
-## Why recipe `r` cannot be started now with what `from` (a Stock or a bag) holds.
-func _why_not(r: Dictionary, from) -> String:
+## Why recipe `r` cannot be started now with what `from` (a Stock or a bag) holds (see why_not).
+func _why_not(r: Dictionary, from, batch := false) -> String:
 	if not knowledge.knows(r) and not Crafting.level_reached(r, knowledge.skills):
 		return Lang.line("[needs_skill]", [Skills.of_role(Crafting.skill_role(r)).title, int(r.level)])
 	var why := Crafting.why_not(r, from, stations(), season())
-	if why == "" and works_alone(r):
+	if why == "" and (works_alone(r) or batch and takes_batch(r)):
 		var e := alone_station(r)
 		if e.is_empty() or (e.items.room_for(r.makes) < 1 if Crafting.puts(r) \
 				else Inventory.slots_for(Crafting.outputs(r, queue.serial)) > e.items.slots.count(null)):
@@ -206,15 +215,18 @@ func season() -> int:
 ## with dye `dye` (one of it each time; "" none); returns how many. With `parts`
 ## PARTS_WITH (the player's switch «Делать вместе с заготовками») the parts it lacks are
 ## queued before it where what is there makes them (parts_plan); with PARTS_ONLY only
-## those parts are queued (the craft tab's «>|»), and how many of them is returned.
+## those parts are queued (the craft tab's «>|»), and how many of them is returned. With
+## AS_BATCH it is left at a station that takes one (leave), at any other queued as ever.
 func start(r: Dictionary, times := 1, dye := "", parts := PARTS_NONE) -> int:
 	var from = stock()
 	var why_dye := dye_why_not(r, dye, from)
 	if why_dye != "":
 		who.nag("craft", why_dye)
 		return 0
-	if works_alone(r):
+	if works_alone(r) or parts == AS_BATCH and takes_batch(r):
 		return leave(r, times, dye, from)
+	if parts == AS_BATCH:
+		parts = PARTS_NONE
 	var n := 0
 	while n < times and _why_not(r, from) == "" and queue.add(r, from, dye):
 		n += 1
@@ -240,29 +252,54 @@ static func works_alone(r: Dictionary) -> bool:
 	return r.get("at", "") != "" and (Items.alone(r.at) > 0.0 or Crafting.puts(r))
 
 
-## The station that works by itself near the character that recipe `r` is left at: of its
-## kind, with the most free slots ({} for none near).
+## Whether recipe `r` is made at a station that is worked at standing by it but takes a batch
+## too (the item's `batch`: a kiln, a forge, a bloomery; decision 237): asked so (AS_BATCH), its
+## work is left there (leave) and the character is free to go.
+static func takes_batch(r: Dictionary) -> bool:
+	return r.get("at", "") != "" and Items.takes_batch(r.at) and not Crafting.puts(r)
+
+
+## The station near the character that the work of recipe `r` is left at: of its kind, with the
+## most free slots ({} for none near).
 func alone_station(r: Dictionary) -> Dictionary:
 	return placed.alone_station(who.position + Vector3(0.0, 0.5, 0.0), REACH, r.at, who)
 
 
-## The game days the work of recipe `r` left at a station that works by itself takes: its
-## `time` (at the skill of its work) `alone` times over, in game time; none when crafting
-## is instant.
+## The stations near that the work of recipe `r` may be left at, nearest first, their fires cold or
+## burning (Placed.left_at).
+func alone_stations(r: Dictionary) -> Array:
+	return placed.left_at(who.position + Vector3(0.0, 0.5, 0.0), REACH, r.at, who) if r.get("at", "") != "" else []
+
+
+## How many times the work of recipe `r` fills one slot of the station it is left at.
+static func times_a_slot(r: Dictionary) -> int:
+	return maxi(1, Items.stack_size(r.makes) / maxi(1, int(r.count)))
+
+
+## The game days the work of recipe `r` left at its station takes: its `time` (at the skill
+## of its work) as many times over as the station says (Items.batch), in game time; none when
+## crafting is instant. Bellows blowing into the station make it go faster (left_days).
 func alone_days(r: Dictionary) -> float:
 	if rules != null and rules.instant_craft or Crafting.puts(r):
 		return 0.0
 	var sk = who.get("skills")
 	var pace: float = 1.0 if sk == null else maxf(0.05, sk.pace(role_of(r)))
-	return float(r.time) * pace * Items.alone(r.at) / Clock.DAY_LENGTH
+	return float(r.time) * pace * Items.batch(r.at) / Clock.DAY_LENGTH
+
+
+## The game days until the work of recipe `r`, left now, is ready: its alone_days at the pace of
+## the bellows blowing into the station it is left at (`e`, by default alone_station).
+func left_days(r: Dictionary, e := {}) -> float:
+	var at := e if not e.is_empty() else alone_station(r)
+	return alone_days(r) / (1.0 if at.is_empty() else placed.blown(at))
 
 
 ## Leaves the work of recipe `r`, `times` times as the materials in `from` and the station's
-## free slots allow, at the station that works by itself near (alone_station; decision of
-## 2026-12-19, «пассивные станки»): the materials are taken now, what it makes waits in the
-## station's slots until its alone_days have gone by (Inventory.add_work), and the character
-## is free to go. The work is the character's now: its skill gets the points, its tools wear,
-## the quality is the materials' at its hand (as update). Returns how many times.
+## free slots allow, at the station near that works by itself or takes a batch (alone_station;
+## decisions of 2026-12-19, «пассивные станки», and 237): the materials are taken now, what it
+## makes waits in the station's slots until its alone_days have gone by (Inventory.add_work),
+## and the character is free to go. The work is the character's now: its skill gets the points,
+## its tools wear, the quality is the materials' at its hand (as update). Returns how many times.
 func leave(r: Dictionary, times := 1, dye := "", from = null) -> int:
 	from = from if from != null else stock()
 	if Crafting.puts(r):
@@ -272,7 +309,7 @@ func leave(r: Dictionary, times := 1, dye := "", from = null) -> int:
 	var q_of := {}
 	var n := 0
 	var sk = who.get("skills")
-	while n < times and not e.is_empty() and _why_not(r, from) == "":
+	while n < times and not e.is_empty() and _why_not(r, from, true) == "":
 		var got := Crafting.outputs(r, queue.serial)
 		# A skilled hand makes one more now and then (cooking).
 		var more := yield_role(r)
@@ -299,13 +336,15 @@ func leave(r: Dictionary, times := 1, dye := "", from = null) -> int:
 			sk.gain_recipe(role_of(r), r.id, points_of(r))
 		n += 1
 	if n == 0:
-		var why := _why_not(r, from)
+		var why := _why_not(r, from, true)
 		who.nag("craft", why if why != "" else Lang.line("[station_full]", [Items.title(r.at)]))
 		return 0
 	var days := alone_days(r)
 	for id: String in got_all:
 		e.items.add_work(id, got_all[id], days, q_of[id], Marks.join(id, dye if id == r.makes else "", Marks.name_of(who)))
-	who.say(Lang.line("[left_to_work]", [r.title, maxi(1, ceili(days * 24.0))]))
+	var count := int(got_all.get(r.makes, 0))
+	var what: String = Lang.line("[item_count]", [r.title, count]) if count > 1 else r.title
+	who.say(Lang.line("[left_to_work]", [what, maxi(1, ceili(left_days(r, e) * 24.0))]))
 	made.emit(r)
 	return n
 
@@ -414,7 +453,7 @@ func dye_why_not(r: Dictionary, dye: String, from = null) -> String:
 	return ""
 
 
-## Cancels job `i` of the queue; its materials go back into the bag (or on the ground).
+## Cancels job `i` of the queue; its materials go back into the bag (or a chest near, _receive).
 func cancel(i: int) -> void:
 	for s in queue.cancel(i):
 		_receive(s[0], s[1], Inventory.worn_of(s), Inventory.took_quality(s))
@@ -581,9 +620,37 @@ func waiting() -> bool:
 
 ## Puts `n` of item `id` worn by `worn` of quality `q` (dyed with `dye`, "" none; a canvas
 ## painted with `picture`, Picture.made) into the bag, signed with the maker's name where it
-## carries one (Marks); what does not fit goes on the ground at the feet.
+## carries one (Marks); what does not fit goes into the chests near (_into_chests), and only
+## with no room there on the ground at the feet, the bag full.
 func _receive(id: String, n: int, worn := 0, q := Quality.NORMAL, dye := "", picture := "") -> void:
-	Inventory.give_or_lay(who, id, n, worn, q, Marks.join(id, dye if dye != "" else picture, Marks.name_of(who)))
+	var text := Marks.join(id, dye if dye != "" else picture, Marks.name_of(who))
+	var left := n
+	if who.inventory.room_for(id) > 0:
+		left -= who.give(id, n, worn, q, text)
+	if left > 0 and not _dying:
+		left -= _into_chests(id, left, worn, q, text)
+	if left > 0:
+		who.nag("full", "[the_bag_is_full]")
+		who.lay(id, Inventory.drop_data(Inventory.stack(id, left, worn, null, q, text)))
+
+
+## Puts up to `n` of item `id` (see _receive; `text` its slot's) into the ordinary chests within
+## the hand's reach that the character may open (Placed.stores_near): the nearest where such a
+## thing lies first, then the nearest with room, and tells which. Returns how many went in
+## (decision 236).
+func _into_chests(id: String, n: int, worn: int, q: int, text: String) -> int:
+	var near: Array = placed.stores_near(who.position + Vector3(0.0, 0.5, 0.0), CHEST_REACH, who, true)
+	var alike := near.filter(func(e: Dictionary) -> bool: return e.items.count(id) > 0)
+	var left := n
+	for e: Dictionary in alike + near:
+		var k: int = e.items.add(id, left, worn, null, q, text) if left > 0 else 0
+		if k > 0:
+			left -= k
+			who.say(Lang.line("[put_into_s]", [Items.title(id), k, Items.title(e.item)]))
+	if left < n:
+		who.note("got", n - left)
+		knowledge.had(id)
+	return n - left
 
 
 # --- Wear -------------------------------------------------------------------------
@@ -725,8 +792,7 @@ func why_not_redye_placed(e: Dictionary, dye: String) -> String:
 		return Lang.line("[dyed_at_a_station]", [Items.title(all[0])]) if not all.is_empty() else "[cannot_be_dyed]"
 	if e.get("text", "") == dye:
 		return "[already_this_colour]"
-	var territory = placed.get("territory")
-	if territory != null and not territory.may(who, e.cell, "build"):
+	if not placed.lets(who, e, "build"):
 		return "[this_is_someone_elses_territory]"
 	var needs := _redye_needs(dye)
 	if who.inventory.count(needs) < 1:

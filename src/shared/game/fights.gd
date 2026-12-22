@@ -5,9 +5,10 @@ extends RefCounted
 ## little. Whether one may hit another (`why_not`): the server's mode (Rules.pvp: "off"
 ## nowhere, "land" by the owners' rights, "all" everywhere); never one of one's own team;
 ## not a newcomer under protection (the first `newcomer_minutes` of play, until they hit
-## someone, set down a boundary post or give it up themselves); in someone's land only
-## when its owner lets the hitter «бить игроков» (Territory.allowed), out of every claim
-## always. Both who fought are tagged for `fight_tag` seconds: a tagged player may not
+## someone or give it up themselves; land of their own does not end it, decision 243);
+## in someone's land only when its owner lets the hitter «бить игроков»
+## (Territory.allowed), out of every claim always.
+## Both who fought are tagged for `fight_tag` seconds: a tagged player may not
 ## walk into land where its owner lets nobody else hit (step puts them back), so a fight
 ## is not run away from into safe land. Players are named by their number (Player.id),
 ## as Teams and Territory name them. Kept in the world's save (to_dict, from_dict): how
@@ -59,10 +60,9 @@ func mode() -> String:
 	return m if m in MODES else "land"
 
 
-## Seconds of protection player `id` has left: 0 when none (played long enough, gave it
-## up, or holds land of their own).
+## Seconds of protection player `id` has left: 0 when none (played long enough or gave it up).
 func protection_left(id: int) -> float:
-	if rules == null or brave.has(id) or _holds_land(id):
+	if rules == null or brave.has(id):
 		return 0.0
 	return maxf(0.0, float(rules.newcomer_minutes) * 60.0 - float(played.get(id, 0.0)))
 
@@ -261,15 +261,6 @@ static func _now() -> float:
 
 func _tag_time() -> float:
 	return float(rules.fight_tag) if rules != null else 45.0
-
-
-func _holds_land(id: int) -> bool:
-	if territory == null:
-		return false
-	for c: Dictionary in territory.claims.values():
-		if int(c.by) == id:
-			return true
-	return false
 
 
 static func _id(who) -> int:

@@ -48,7 +48,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   ground, not a thing's cell), and `build` digs them out from the top into the bag, `WorldActions.dig` `to_bag`
   (2026-11-30: the eraser takes off the blueprint and what is built alike; erased again, the mark goes; the action
   button reads «Разобрать» while such a mark is in reach, `taking_down`; the things set down in the box go into the
-  bag at once, `Requests._take_things_in`, but graves and fires);
+  bag at once, `Requests._take_things_in`, but graves and fires, and another player's on land nobody claimed only
+  within the hand's reach, `Placed.strangers`, 2026-12-22; the client leaves those out of the red, `Land.strangers`);
   with `replace_it` — `replace`, idea 6 of 2026-11-26: in the box every block players built of another material,
   `replaceable` — not natural, not a tree's, no thing in it, becomes a ghost of the block in the hand keeping its
   form, and ghost blocks of another material there are repainted; `build` swaps such a block in one work, from
@@ -62,7 +63,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   under it along an edge alone, and so do eaves the wall's top; by hand, `place_at`, only a face counts); a floor replaces soft earth and gives it
   to the bag; with no blocks — waits), `to_list` / `from_list` (saved with the world, `"plans"`; JSON keeps a cell as `"(x, y, z)"` and a form as a
   float, `cell_of` reads them back), `take` /
-  `take_all` (the client's copy, `Protocol.PLANS`, `PLAN_CELLS`; a blueprint read anew, `from_list`, goes whole as `PLANS` from `PlayerLink._on_plan`, since single player's link joins before the save is put in). It is held by the session (`session.plans`),
+  `take_all` (the client's copy, `Protocol.PLANS`, `PLAN_CELLS`; a blueprint read anew, `from_list`, goes whole as `PLANS` from `PlayerLink._on_plan`, since single player's link joins before the save is put in; over a socket a client holds only what lies in its chunks: `in_chunk` tells it with each chunk, `forget_chunk` lets it go, `more_out_of_sight` says that there is more, [server.md](../network/server.md) «The far land»). It is held by the session (`session.plans`),
   the hands' rules ask it through `actions.plans`; `WorldActions` is passed to `draw` / `build` as a
   parameter, with no reference cycle. `turn_form` turns the ghost of a lone slope or stairs a quarter: the
   whole column of ghost cells with forms over and under the cell (`column_of`, `formed_at`), within
@@ -120,7 +121,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   trusts only what `read_copy` lets through, and a blueprint is only an intention, built by the rules as any ghost.
   The ready blueprints (decision 231; `plans_ready.gd`, the seventh part, between `plans_copy` and `plans`; records
   `blueprints` read by `src/shared/content/blueprints.gd`, written by `tools/art/blueprints/make_blueprints.py`, the big
-  ones taken from the demo world by `demo_export.gd` beside it): `Blueprints.cells` turns a record's letter layers into
+  ones taken from the demo world by `demo_export.gd` beside it, its stairs, `tools:stairs` that no one makes any more,
+  as blocks of steps of a part `steps`): `Blueprints.cells` turns a record's letter layers into
   cells off the lowest corner, its stretched middle laid `repeats` times (0..`MOST_REPEATS`; each repeat `rise` higher
   on the near side, stairs), `swaps` (part → block of its `swap` list) taken, its furniture (`extras`) only when asked;
   `ready_copy` makes it a copy (`capture`'s shape, its lamps and lanterns as ghost lights: a thing's 5th field `hang`,
@@ -135,8 +137,12 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   builds it from the server's own content, refuses one not loaded (`Blueprints.possible`), a swap its list lacks or a
   player whose building skill is under its `level` (`[this_blueprint_is_not_open_yet]`), mirrors then turns it as the
   build mode shows it and lays it by `paste`, the ground levelled when asked or when it goes into the ground, never
-  over water (a bridge's river is not filled). A blueprint must be laid whole and built to its last block and thing:
-  `plans_test` `_test_ready_built` builds each of them, turned and mirrored one way or another, the water's over a stream.
+  over water (a bridge's river is not filled). A blueprint must be laid whole, built to its last block and thing and
+  walked up: `plans_test` `_test_ready_built` builds each of them furnished, turned and mirrored one way or another, the
+  water's over a stream, opens its doors and sends a body up every flight of its steps (`_unclimbed` of `test_case.gd`,
+  the demo world's stairs too, `generation_test`). A body is 0.94 wide and 1.8 high, so nothing hangs over a flight one
+  cell wide (a picture stopped it), and the cell before a door is flat (from a step the head is in the lintel). All a
+  blueprint asks for must be made or found (the content graph's check `unbuildable`).
   A room with a door (backlog 2з item 3, the build mode's setting «Дверь в комнате», `build_room_door`, off by
   default): a «cube» stroke sent with the 11th `PLAN` flag `door` gets, in the same request (one undo step),
   `room_door`: the smallest door of the bag (`door`, not a hatch or a fence) the walls are high and long enough

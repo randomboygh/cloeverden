@@ -6,6 +6,8 @@
 //   UV   = position on the cell's face, 0..1 (v = 0 at the north edge of a top face
 //          and at the top of a wall), for edges; merged plain tops run past 1. The
 //          texture itself is laid by world position, a 16x16 tile over two cells.
+//          On a top by a trunk or a log 0.5 + 2 * the code of where its bark is lies
+//          over it (y over 3: see wood_gap and wood_shade.gd).
 //   UV2.x = material + 64 * edges + 16384 * flag; material 63 means "colour from COLOR
 //          only" (voxels); the tile drawn is material * 3 + kind: kind 1 (the sides'
 //          tile) where flag bit 1 is set, else 2 (the underside's) on a face looking
@@ -18,7 +20,8 @@
 //          edge along the diagonal of corner k (bits 16..32: NW, NE, SE, SW), the face
 //          lying on the corner's side of it if bit 64, with the edge code in bits
 //          128..256, drawn straight whatever the material's corner shape if bit 512; on a voxel
-//          (material 63) bit 16 is a voxel that shines by itself (VoxelModel.glowing: a forge's coals, glowing mushrooms)
+//          (material 63) bit 16 is a voxel that shines by itself (VoxelModel.glowing: a forge's coals, glowing mushrooms),
+//          bit 64 one of a thing in a room, bit 256 one of a light set down or hung (ROOM_VOXEL, LIGHT_VOXEL)
 //   UV2.y = top materials of the 4 neighbours N, S, W, E, 6 bits each (63 = none), for
 //          material transitions on top faces; on a wall the materials of the cells
 //          beside it on its plane, above, below, W and E (see ChunkMesher._side_tiles)
@@ -88,6 +91,12 @@ const int NONE = -1;
 // A voxel's face its own model keeps from the sun or the moon (flag bit 128 on material 63, MeshFaces.SHADED_VOXEL,
 // HullShade: a boat's seats and sides over its floor): light() takes it as in the sun's shadow.
 const int SHADED_VOXEL = 128;
+// A voxel of a thing in a room, on its floor or its wall, no part of the building (flag bit 64 on material 63,
+// MeshFaces.ROOM_VOXEL): the view in layers leaves it whole behind the player (layer_keeps).
+const int ROOM_VOXEL = 64;
+// A voxel of a light set down or hung (flag bit 256 on material 63, MeshFaces.LIGHT_VOXEL): the view in layers draws
+// the whole light or none of it (layer_keeps, asked once for the light in vertex()).
+const int LIGHT_VOXEL = 256;
 // The build mode's shade of the blocks (x) and the things (y) the hand leaves alone
 // (BuildMode._show_dim), 1 for none.
 global uniform vec2 build_dim;
@@ -467,6 +476,15 @@ void vertex() {
 		float s = heat_sway(VERTEX, foot, VERTEX.y - foot.y, game_time) / TEXELS;
 		VERTEX.xz += vec2(-view_up.y, view_up.x) * s;
 	}
+	// A light the view in layers does not keep (layer_keeps, by the cell it is in) loses its flag and is thinned out as
+	// the building is; one that keeps it is drawn whole.
+	if (layer_view.x > 0.5) {
+		int word = int(round(UV2.x));
+		if (word % 64 == NO_MATERIAL && ((word / 16384) & LIGHT_VOXEL) != 0
+				&& !layer_keeps(MODEL_MATRIX[3].xyz + vec3(0.0, 0.5 * CELL, 0.0), true)) {
+			packed.x -= float(16384 * LIGHT_VOXEL);
+		}
+	}
 	VERTEX = shear(VERTEX);
 	light_xz = VERTEX.xz;
 }
@@ -611,6 +629,41 @@ void edge_tone(int code, int d, bool top, inout vec3 m, inout vec3 a, inout vec3
 	}
 }
 
+// The codes of the marks on the tops by a trunk or a log (src/client/world/wood_shade.gd has them all): the columns
+// each way a standing one's column is told in, and the first code of a lying one.
+const int WOOD_REACH = 3;
+const int WOOD_LONG = 4096;
+
+// Texels from point `p` of a cell's top (texels from its corner) to the bark of the standing wood of code `k`, 0 for
+// none, under 0 inside it.
+float round_gap(int k, vec2 p) {
+	if (k == 0) {
+		return 1000.0;
+	}
+	int side = 2 * WOOD_REACH + 1;
+	int c = (k - 1) % (side * side);
+	vec2 v = p - (vec2(float(c % side - WOOD_REACH), float(c / side - WOOD_REACH)) + 0.5) * CELL_TEXELS;
+	int r = (k - 1) / (side * side);
+	// A pillar of logs has no radius: a square of 6 texels.
+	return r == 0 ? length(max(abs(v) - 3.0, vec2(0.0))) : length(v) - float(r) * 0.25;
+}
+
+// The same to the nearer of the woods whose codes a top carries: two standing ones, or one lying.
+float wood_gap(ivec2 wood, vec2 p) {
+	int ky = wood.y - 2;
+	if (wood.x < WOOD_LONG) {
+		return min(round_gap(wood.x, p), round_gap(ky, p));
+	}
+	int kx = wood.x - WOOD_LONG;
+	float a = float(kx % 64) * TAU / 64.0;
+	vec2 way = vec2(cos(a), sin(a));
+	vec2 v = p - 0.5 * CELL_TEXELS;
+	int end = kx / 64;
+	float along = end == 63 ? -1000.0 : dot(v, way) - float(end - 40) * 0.5;
+	float side = abs(dot(v, vec2(way.y, -way.x)) - float(ky % 128 - 64) * 0.5) - float(ky / 128) * 0.5;
+	return length(max(vec2(along, side), vec2(0.0)));
+}
+
 // Where on the roof map a face at `p` (normal `n`, flags `flag`, a top or not) looks for
 // what covers it, x and z the column and y the height: a wall the column it faces (a
 // diagonal one too, whose middle lies in its own column), a top its own column, a
@@ -683,14 +736,28 @@ float sparkle(vec3 pos, vec3 n, float time) {
 
 
 void fragment() {
+	// Whole already, up to 2^24 (flag 512 is over 2^23, where adding a half rounds an odd
+	// word up to the next even one, the next material: see packed.y below).
+	int a = int(round(packed.x));
+	int code = a % 64;
+	int flag = a / 16384;
+	int tile = code == NO_MATERIAL ? NONE
+		: code * 3 + ((flag & 1) != 0 ? 1 : (world_normal.y < -0.5 ? 2 : 0));
 	// Cut levels still cast their shadows, so caves and rooms stay in the dark.
 	// A face counts as the cell it closes (see layer_alpha): a hair inside it.
-	vec3 own = layer_view.x > 0.5 ? world_pos - world_normal * 0.01 : world_pos;
-	bool cut = cut_hides(own, floor(grid_plane(world_pos) * TEXELS));
-	// Where the layers leave out a face with rock behind it, the rock's section shows.
+	bool layers = layer_view.x > 0.5;
+	vec3 own = layers ? world_pos - world_normal * 0.01 : world_pos;
+	bool cut = !IN_SHADOW_PASS && cut_hides(own, floor(grid_plane(world_pos) * TEXELS));
+	// What stands or hangs in the player's room is no part of what the layers open (layer_keeps); a light was asked
+	// for as a whole in vertex().
+	if (cut && layers && tile == NONE && (flag & (ROOM_VOXEL | LIGHT_VOXEL)) != 0) {
+		cut = (flag & LIGHT_VOXEL) == 0 && !layer_keeps(own, false);
+	}
+	// Where the layers leave out a face with rock behind it, the rock's section shows: the rock's own faces alone, a
+	// thing stands in an open cell (its texels left out were painted black over the wall kept behind it).
 	bool fill = false;
-	if (!IN_SHADOW_PASS && cut) {
-		fill = layer_view.x > 0.5 && layer_fills(own, floor(grid_plane(world_pos) * TEXELS));
+	if (cut) {
+		fill = layers && tile != NONE && layer_fills(own, floor(grid_plane(world_pos) * TEXELS));
 		if (!fill) {
 			discard;
 		}
@@ -702,13 +769,6 @@ void fragment() {
 			discard;
 		}
 	}
-	// Whole already, up to 2^24 (flag 512 is over 2^23, where adding a half rounds an odd
-	// word up to the next even one, the next material: see packed.y below).
-	int a = int(round(packed.x));
-	int code = a % 64;
-	int flag = a / 16384;
-	int tile = code == NO_MATERIAL ? NONE
-		: code * 3 + ((flag & 1) != 0 ? 1 : (world_normal.y < -0.5 ? 2 : 0));
 	// Glass (a voxel with flag 32, VoxelModel.glass: a greenhouse's panes) keeps only GLASS_SHOWN
 	// of its texels, in a fixed pattern of the picture's pixels, so every pane before and behind
 	// leaves out the same ones and what it covers shows through; the sun's light passes.
@@ -736,7 +796,11 @@ void fragment() {
 	}
 	int edges = (a / 64) % 256;
 	int last = int(CELL_TEXELS) - 1;
-	ivec2 t = clamp(ivec2(floor(UV * CELL_TEXELS)), ivec2(0), ivec2(last));
+	// A top by a trunk or a log carries where its bark is over its place on the cell (WoodShade).
+	bool by_wood = tile != NONE && UV.y > 3.0;
+	ivec2 wood = by_wood ? ivec2(floor(UV * 0.5)) : ivec2(0);
+	vec2 uv = by_wood ? UV - 2.0 * vec2(wood) - 0.5 : UV;
+	ivec2 t = clamp(ivec2(floor(uv * CELL_TEXELS)), ivec2(0), ivec2(last));
 	// Texel distance to the N, S, W, E edges of the face.
 	int dist[4] = int[](t.y, last - t.y, t.x, last - t.x);
 	// A cracked built block (building decay, ChunkMesher.CRACKED: green at half on a tile
@@ -1019,6 +1083,10 @@ void fragment() {
 				edge_tone(3, int(floor(length(off + 0.5))), true, em, ea, sm, sa, ao);
 			}
 		}
+	}
+	// ...and round a trunk's bark, along a log's.
+	if (by_wood) {
+		edge_tone(3, max(int(floor(wood_gap(wood, vec2(t) + 0.5))), 0), true, em, ea, sm, sa, ao);
 	}
 	if ((flag & 8) != 0) {
 		// Texel distance to the diagonal across corner k (see MeshFaces.corner_curve),

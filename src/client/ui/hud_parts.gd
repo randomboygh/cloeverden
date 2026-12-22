@@ -142,6 +142,8 @@ var duel_bar: Control = null
 var dueling := false
 var duel_items: Array = []
 var _chat_button: Button
+## «Книга знаний», left of the bag's button (open_book); its red dot: an article opened, not read yet (mark_book).
+var book_button: Button
 var _bag_button: Button
 ## The tab on the hotbar with how many slots are taken and the load (a tap opens the
 ## bag).
@@ -200,6 +202,8 @@ var hotbar: PanelContainer
 var _hand_left
 ## The right hand's slot: hidden on a phone held upright unless `second_hand` (one_hand).
 var _hand_right
+## What each hand showed last: the thing, how many of it, how much is left of the tool (_blink_worn).
+var _hands_shown := [["", 0, -1.0], ["", 0, -1.0]]
 ## The setting «Вторая рука»: the right hand shows on a phone held upright too.
 var second_hand := false
 ## The setting «Раскладка» «Для левши»: the stick on the right, the buttons on the left.

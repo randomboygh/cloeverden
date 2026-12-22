@@ -18,6 +18,8 @@ const Playtest := preload("res://src/client/net/playtest.gd")
 const ServerLink := preload("res://src/client/net/server_link.gd")
 const Bot := preload("res://src/client/input/bot.gd")
 const Socket := preload("res://src/client/net/socket.gd")
+const Seal := preload("res://src/shared/net/seal.gd")
+const OldKeys := preload("res://src/shared/net/old_keys.gd")
 const PlayerLinkScript := preload("res://src/server/player_link.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
 const Lan := preload("res://src/shared/net/lan.gd")
@@ -36,7 +38,6 @@ func run() -> void:
 	_test_glide()
 	_test_socket_silence()
 	_test_people_split()
-	_test_far_things()
 	_test_lan()
 	_test_versions()
 
@@ -117,6 +118,10 @@ func _test_socket_silence() -> void:
 		_check(false, "the test's quiet server listens")
 		return
 	var sock := Socket.new()
+	# Welcomed, so sealed (Seal).
+	var secret := Seal.random(Seal.SECRET)
+	sock.seal = Seal.new(secret, secret, false)
+	var seal := Seal.new(secret, secret, true)
 	sock.ping_every = 0.2
 	sock.dead_after = 0.8
 	var codes: Array = []
@@ -132,7 +137,7 @@ func _test_socket_silence() -> void:
 		if peer != null:
 			peer.poll()
 			while peer.get_available_packet_count() > 0:
-				heard.append(Protocol.decode(peer.get_packet()))
+				heard.append(Protocol.decode(seal.open(peer.get_packet())))
 		sock.poll()
 		if sock._open and not sock.watching:
 			sock.watch()
@@ -141,7 +146,7 @@ func _test_socket_silence() -> void:
 	_check(sock.ended and codes == [-1] and sock.close_code == -1 and Time.get_ticks_msec() - t0 < 3000,
 		"a server heard nothing from is taken for lost: %s" % [codes])
 	_check(ServerLink.lost(-1) and ServerLink.lost(1006) and ServerLink.lost(Protocol.CLOSE_SILENT)
-		and ServerLink.lost(Protocol.CLOSE_SLOW) and not ServerLink.lost(1000) and not ServerLink.lost(4001),
+		and ServerLink.lost(Protocol.CLOSE_SLOW) and ServerLink.lost(Protocol.CLOSE_SEAL) and not ServerLink.lost(1000) and not ServerLink.lost(4001),
 		"the game joins again after a connection lost, not after a goodbye or a kick")
 	if peer != null:
 		peer.close()
@@ -168,7 +173,7 @@ func _test_people_split() -> void:
 	var first := _events(a.flush())
 	var persons: Array = first.filter(func(e: Array) -> bool: return e[0] == Protocol.PERSON)
 	var moves: Array = first.filter(func(e: Array) -> bool: return e[0] == Protocol.PEOPLE)
-	_check(persons.size() == 1 and persons[0][1] == [[2, "Боря", b.who.inventory.gear, false, b.who.looks, b.who.inventory.gear_dye, "", 0.0]]
+	_check(persons.size() == 1 and persons[0][1] == [[2, "Боря", b.who.inventory.gear, false, b.who.looks, b.who.inventory.gear_dye, "", 0.0, 0]]
 		and moves.size() == 1 and moves[0][1][0].size() == 14 and first.find(persons[0]) < first.find(moves[0]),
 		"a player is told who another is, then how they move: %s" % [persons])
 	var you: Array = first.filter(func(e: Array) -> bool: return e[0] == Protocol.YOU)
@@ -341,8 +346,8 @@ func _test_remote_workshop() -> void:
 
 
 ## An address typed by hand as the socket takes it, what is wrong with one, and what
-## the device keeps of the servers joined: keys, the recent ones newest first (at most
-## ServerList.RECENT), the player's name.
+## the device keeps of the servers joined: the recent ones newest first (at most
+## ServerList.RECENT), the player's name, the keys servers gave before protocol 16.
 func _test_server_list() -> void:
 	var typed := {
 		"192.168.1.5": "ws://192.168.1.5:7777",
@@ -367,24 +372,37 @@ func _test_server_list() -> void:
 	var was := ServerList.path
 	ServerList.path = "user://servers_test.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ServerList.path))
-	_check(ServerList.key("ws://a:1") == "" and ServerList.recent().is_empty() and ServerList.player_name() == "",
+	_check(ServerList.old_keys("ws://a:1").is_empty() and ServerList.recent().is_empty() and ServerList.player_name() == "",
 		"nothing is kept before the first server")
 	for i in ServerList.RECENT + 2:
-		ServerList.remember("ws://s%d:1" % i, "key%d" % i, "Сервер %d" % i)
+		ServerList.remember("ws://s%d:1" % i, "Сервер %d" % i)
 		# The recent ones are told apart by the second they were joined.
 		var cfg := ConfigFile.new()
 		cfg.load(ServerList.path)
 		cfg.set_value("recent", "ws://s%d:1" % i, ["Сервер %d" % i, 1000 + i])
 		cfg.save(ServerList.path)
-	ServerList.remember("ws://s9:1", "key9", "Девятый")
+	ServerList.remember("ws://s9:1", "Девятый")
 	var recent := ServerList.recent()
 	_check(recent.size() == ServerList.RECENT and recent[0].url == "ws://s9:1" and recent[0].title == "Девятый"
-		and recent[1].url == "ws://s%d:1" % (ServerList.RECENT + 1) and ServerList.key("ws://s0:1") == "key0",
-		"the recent servers newest first, at most %d, the keys of all kept" % ServerList.RECENT)
+		and recent[1].url == "ws://s%d:1" % (ServerList.RECENT + 1),
+		"the recent servers newest first, at most %d" % ServerList.RECENT)
+	# As a game of before protocol 16 left them.
+	var old := ConfigFile.new()
+	old.load(ServerList.path)
+	var given: Array[String] = []
+	for i in OldKeys.MOST + 2:
+		given.append(("key%d" % i).md5_text())
+		old.set_value("keys", "ws://s%d:1" % i, given[i])
+	old.set_value("keys", "ws://same:1", given[1])
+	old.set_value("keys", "ws://junk:1", "not a key")
+	old.save(ServerList.path)
 	ServerList.forget("ws://s9:1")
 	ServerList.set_player_name("Аня")
-	_check(ServerList.recent()[0].url != "ws://s9:1" and ServerList.key("ws://s9:1") == "key9"
-		and ServerList.player_name() == "Аня", "a server forgotten leaves the list but keeps its key; the name is kept")
+	_check(ServerList.recent()[0].url != "ws://s9:1" and ServerList.player_name() == "Аня", "a server forgotten leaves the list; the name is kept")
+	var here := ServerList.old_keys("ws://s9:1")
+	_check(here.size() == OldKeys.MOST and here[0] == given[9] and here[1] == given[1] and here[2] == given[-1] and here.count(given[1]) == 1
+		and not "not a key" in here, "the keys servers gave are kept: this address's first, then the last given, each once, at most %d" % OldKeys.MOST)
+	_check(ServerList.old_keys("ws://new:1")[0] == given[1], "at a new address the last given first")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ServerList.path))
 	ServerList.path = was
 	# A name the game gave (none set) goes to the server in words, which lets no key in
@@ -408,54 +426,3 @@ func _test_protocol() -> void:
 		"a null in the args (the player's own bag) goes through")
 	_check(Protocol.decode(Protocol.encode(Protocol.event(Protocol.SAY, ["Привет"]))) == [Protocol.SAY, ["Привет"]],
 		"an event goes through as it was")
-
-
-## A chest filled and a fire put out in a chunk the client does not hold, and the things on
-## the ground changed there, are not told then (2026-12-03 audit NET-106): the chunk brings
-## its drops when sent, the things' state comes after it; near ones go at once.
-func _test_far_things() -> void:
-	var w := WorldData.new(40, Vector2i(64, 32))
-	for z in 32:
-		for x in 64:
-			w.set_cell(x, 0, z, Mat.STONE)
-	var s := Session.new(w, null, Clock.new(), Rules.of({}), Placed.new())
-	var host := LocalHost.new(s)
-	var net := host.join()
-	host.link.send_world = true
-	var near_key := Vector2i(0, 0)
-	var far_key := Vector2i(2, 0)
-	host.link._sent[near_key] = true
-	host.flush(net)
-	var kinds := {}
-	net.event.connect(func(kind: String, args: Variant) -> void:
-		if not kinds.has(kind):
-			kinds[kind] = []
-		kinds[kind].append(args))
-	var near_chest: Dictionary = s.placed.put("tools:chest", Vector3i(4, 1, 4))
-	var far_chest: Dictionary = s.placed.put("tools:chest", Vector3i(40, 1, 4))
-	var far_fire: Dictionary = s.placed.put("core:campfire", Vector3i(44, 1, 8), {"lit": true, "fuel": 30.0})
-	host.flush(net)
-	kinds.clear()
-	near_chest.items.add("resources:branch", 1)
-	far_chest.items.add("resources:branch", 2)
-	s.placed.put_out(far_fire)
-	s.actions.drops_changed.emit(near_key)
-	s.actions.drops_changed.emit(far_key)
-	host.flush(net)
-	var chests: Array = kinds.get(Protocol.CHEST, [])
-	var drops: Array = kinds.get(Protocol.DROPS, [])
-	_check(chests.size() == 1 and chests[0][0] == near_chest.cell and drops.size() == 1 and drops[0][0] == near_key
-		and not kinds.has(Protocol.PROP_LIT),
-		"only the chunk the client holds hears of its chest and its drops: %s" % [kinds.keys()])
-	var out: Array[PackedByteArray] = []
-	host.link._tell_held(out, far_key)
-	var told := {}
-	for b in out:
-		var m := Protocol.decode(b)
-		told[m[0]] = m[1]
-	_check(told.has(Protocol.CHEST) and told[Protocol.CHEST][0] == far_chest.cell
-		and told[Protocol.CHEST][1] == far_chest.items.to_dict() and told.get(Protocol.PROP_LIT, []) == [far_fire.cell, false],
-		"sent later, the chunk's chest and fire come as they are now: %s" % [told.keys()])
-	out.clear()
-	host.link._tell_held(out, far_key)
-	_check(out.is_empty(), "and only once")

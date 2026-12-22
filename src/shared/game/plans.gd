@@ -65,4 +65,48 @@ func from_list(list: Array) -> void:
 
 ## The client's copy: every ghost cell there is, on joining (to_list).
 func take_all(list: Array) -> void:
+	_left.clear()
+	_awaited = 0
 	from_list(list)
+
+
+## What of the blueprint lies in chunk `key` of the world, told to a client with the chunk (PlayerLink): the ghost
+## cells by their item, and the ghost things whose north-west cell is there.
+func in_chunk(key: Vector2i) -> Array:
+	var by_item := {}
+	for c: Vector3i in _chunk_cells.get(key, {}):
+		if cells.has(c):
+			by_item.get_or_add(cells[c], []).append(c)
+	return [by_item, things.filter(func(t: Dictionary) -> bool: return WorldData.chunk_key(t.cell.x, t.cell.z) == key)]
+
+
+## The chunks the client let go of with something of the blueprint in them (forget_chunk): there is more of it than
+## the copy holds; and the moment (msec) till which what is left in one come back is still awaited (LATE_MS).
+var _left := {}
+var _awaited := 0
+## Of a chunk come back its blueprint is told a little later (PlayerLink._near_events).
+const LATE_MS := 3000
+
+
+## The client's copy: chunk `key` was let go of (Protocol.FORGET), and what of the blueprint lies there with it: it is
+## told again when the chunk comes back.
+func forget_chunk(key: Vector2i) -> void:
+	var here := in_chunk(key)
+	for t: Dictionary in here[1]:
+		_left[key] = true
+		drop_thing(t)
+	for item: String in here[0]:
+		_left[key] = true
+		_drop(here[0][item])
+
+
+## The client's copy: chunk `key` came (Protocol.CHUNK); what of the blueprint is left in it is told after it.
+func chunk_came(key: Vector2i) -> void:
+	if _left.erase(key):
+		_awaited = Time.get_ticks_msec() + LATE_MS
+
+
+## Whether something of the blueprint lies in chunks the client let go of: with nothing left in the copy it is out of
+## sight, not built (BuildMode, FarmMode).
+func more_out_of_sight() -> bool:
+	return not _left.is_empty() or Time.get_ticks_msec() < _awaited

@@ -55,7 +55,8 @@ func drop(holder: Control) -> void:
 	if not is_inside_tree():
 		_gone(holder)
 		return
-	var come: Tween = holder.get_meta("tween", null)
+	# None for a line put in out of the tree (add).
+	var come: Tween = holder.get_meta("tween") if holder.has_meta("tween") else null
 	if come != null and come.is_valid():
 		come.kill()
 	var go := holder.create_tween()

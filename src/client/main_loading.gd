@@ -93,7 +93,7 @@ func loading_fraction() -> float:
 			if _stages_total == 0:
 				_stages_total = stages
 			var total: int = _stages_total + chunks.near_total
-			var left: int = mini(stages, _stages_total) + chunks.near_pending
+			var left: int = mini(stages, _stages_total) + mini(chunks.near_left(), chunks.near_total)
 			return float(total - left) / total
 		"warm":
 			return warmup.progress()

@@ -23,6 +23,11 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   wall's foot, on a wall's foot over level ground, round the outer corner of a wall on the level top diagonal to it (`_top_corners`, flag bits `CORNER_CONTACT`), on an inner vertical corner, on a wall's top under an overhang,
   and at the foot of straight diagonal walls; rounded diagonals (soil, sand) and the sides of curved slopes get
   none, nor does a top beside a curved slope rising (the user's pick 2026-12-18; shots in the library's `cloeverden-builds/light/ambient-occlusion/`).
+  Wood that draws a body of its own in its cells of log (a grown tree, a stump, a broken trunk, a young tree, a log or a
+  fallen trunk lying in the woods) is no wall there, as its bark stands well inside the cell or far out of it: the tops
+  round it carry where the bark is, over their `UV`, and the shader counts the texels from the bark itself
+  (`src/client/world/wood_shade.gd`, `wood_gap`); so does the ground under a player's pillar of logs, a texel narrower
+  than its cell. Only a top may be marked so, never a face with material 63 or a trunk's cut, which read their `UV`.
 - The texture maps over the world (the roof, heat, biomes) wrap every `RoofMap.WRAP` cells (`wrap_size`). A chunk
   `RoofMap.SLOTS` chunks away fills the same texels, and a chunk the player changed is kept in memory, not made
   again on the way back: the roof map remembers whose each slot is (`RoofMap.owns`), the streamer fills a chunk anew
@@ -69,7 +74,7 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   (2) round it: a room or a cave, not a porch's eaves over the sunlit yard (a lantern by the door lit it yellow
   at noon). A torch and a placed fire dim as they burn
   down (`Sky.charge_gain`, to the end `BURNT_GAIN`; a cold light, an item's `cold_light`, shines steady in its colour,
-  `Player.light_of`), a campfire — by the remaining fuel (`Effects`
+  a flame with a `flame_tint`, burning sulphur's blue, in its own: `Items.light_tint`, `Player.light_of`), a campfire — by the remaining fuel (`Effects`
   `fire.base`). With no light held, a thing worn that glows (an item's `worn_light` with its `cold_light`: a
   crystal pendant, `Character.light_worn`, `Items.worn_glow`) widens the player's faint glow to its reach in its
   colour at `Sky.WORN_ENERGY`, steady and with no shadow; the others' glow the same (`Others._light_hands`).
@@ -124,8 +129,25 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   or a line of single pixels showed the background there. The background under any slice is black, as the slice of rock far from the player
   (`sky.gd`). The «first layers» can be less than zero too (`CaveLayers.FIRSTS` from −4): then the layers
   begin to melt earlier than the first. The choice of cells passes through the cells drawn at less than
-  `Controls.PICK_SHARE` (`CaveLayers.share`, `VoxelRaycast.cast(..., skip)`).
+  `SEEN_SHARE` (`ChunkStreamer.seen_through`, `CaveLayers.share`, `VoxelRaycast.cast(..., skip)`).
+- What is set down or hung is no rock to the layers (user 2026-12-22: a step from the wall the lamps under a ceiling and
+  a mirror's top turned to black scraps). A wall's face counts as the wall's own cell, but a thing hung on it as the open
+  cell before it, a slice nearer: it was thinned out while its wall still stood, and the section of rock was painted
+  over the texels left out. So a voxel's face says by a flag whose it is (`VoxelModel.marks`, `UV2.x`), and `layer_keeps`
+  (`shaders/layers.gdshaderinc`) decides where the layers thin out its cell:
+  - a thing of a room (`ChunkMesher.ROOM_VOXEL`: all that `Props._model` draws but the category «building» of
+    `Items.prop_category`, `GardenDecor`'s moving parts, a banner's cloth) stays whole but in front of the player,
+    where it goes with the walls;
+  - a light set down or hung (`ChunkMesher.LIGHT_VOXEL`, `Props._light_mesh`) stays in front of them too (higher than a
+    room only under a roof), all of it at once: `vertex()` asks for its cell and takes the flag off one that does not. Its
+    flame goes with it (`particle.gdshader`, `foot_cut`);
+  - both only over the player's own floor (`layer_room`: nothing solid under them down to the line); on a storey up they
+    go with its floor;
+  - with no flag, cell by cell as the walls: a part of a building (a door, a window, a hatch, a ladder, steps, a fence, a
+    claim's post), a crystal, what lies on the ground.
+  No voxel shows the section of rock: it is for faces of solid cells alone. The flag goes onto a copy of the model
+  (`VoxelModel.marked`): those `VoxelProps` reads are drawn lying on the ground and in the hands too.
 
 ## A number held by GDScript and a shader
 
-A constant written on both sides (the atlas size, the surf's reach, the prints' map, the wood's row of the tree ramp, the fire light's falloff) is checked by `tests/unit/shader_pairs_test.gd`, which reads the shader as text. A new pair of this kind goes into that test.
+A constant written on both sides (the atlas size, the surf's reach, the prints' map, the wood's row of the tree ramp, the fire light's falloff, the flags of a voxel's face) is checked by `tests/unit/shader_pairs_test.gd`, which reads the shader as text. A new pair of this kind goes into that test.

@@ -118,6 +118,8 @@ const HELD := {
 	"bronze_knife": "slash",
 	"iron_knife": "slash",
 	"steel_knife": "slash",
+	"obsidian_knife": "slash",
+	"obsidian_sword": "slash",
 	"sickle": "slash",
 	"copper_sickle": "slash",
 	"iron_sickle": "slash",
@@ -134,8 +136,10 @@ const HELD := {
 	"leather_sling": "slash",
 	"composite_bow": "aim",
 	"torch": "reach",
+	"sulfur_torch": "reach",
 	"kite_reel": "reach",
 	"grapple_coil": "reach",
+	"message_bottle": "reach",
 }
 const LUMP := [
 	".aaa.",

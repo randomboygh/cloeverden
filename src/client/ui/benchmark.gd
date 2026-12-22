@@ -787,6 +787,10 @@ func _apply(c: Dictionary) -> bool:
 		if c.get("wildfire", false):
 			_fire_lit = true
 			s.send_cheats({"wildfire": true})
+		if c.has("phenomenon"):
+			# A rare phenomenon held at its height: its plants are built into the chunks round before the case is timed
+			# (ChunkStreamer.regrow counts as left to build).
+			s.set_phenomenon(c.phenomenon)
 	if c.get("walk", false) and _cheats:
 		# Nothing stops a walk (Body.noclip): it goes as far each run, not held by the trunks it met (the user's ask,
 		# 2026-12-13: the PC's sideways walk went 11 cells), and times the world built as it goes.
@@ -844,6 +848,9 @@ func _apply(c: Dictionary) -> bool:
 	if c.has("steam"):
 		# A frost's steam over open water held on (Effects.hold_steam): the haze on the water, the puffs rising.
 		game.effects.hold_steam(c.steam)
+	if c.has("crater"):
+		# The blue fires of a crater's rim burning round the player (Effects.hold_crater).
+		game.effects.hold_crater(game.player.position)
 	if c.has("dust"):
 		# The diamond dust of a hard frost held on (Sky.dust_pin): the specks drifting in the air (Effects.diamond).
 		game.sky.dust_pin = c.dust
@@ -976,6 +983,8 @@ func _undo(c: Dictionary) -> void:
 		# in the middle of the case, _restore).
 		_fire_lit = false
 		s.send_cheats({"wildfire": false})
+	if c.has("phenomenon") and _cheats:
+		s.set_phenomenon("")
 	for part: String in _hidden_here:
 		game.render_toggles.set_hidden(part, false)
 	_hidden_here = []
@@ -1013,6 +1022,8 @@ func _undo(c: Dictionary) -> void:
 		game.sky.slow_now = true
 	if c.has("steam"):
 		game.effects.hold_steam(-1.0)
+	if c.has("crater"):
+		game.effects.hold_crater(Vector3.INF)
 	if c.has("dust"):
 		game.sky.dust_pin = -1.0
 		game.sky.slow_now = true
@@ -1239,6 +1250,8 @@ func _window_step() -> bool:
 			hud.settings_window.close()
 		10:
 			hud.open_book()
+			# Timed over the running game, as the other windows: a frame of a game that stands tells no parts of its cost.
+			get_tree().paused = false
 		11:
 			hud.book_window.go_tab("creatures")
 		12:

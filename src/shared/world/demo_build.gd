@@ -180,7 +180,8 @@ static func _side_len(r: Rect2i, side: int) -> int:
 
 ## Building `h`'s openings: {side, from, to (cells along the side from its west or north
 ## end), storey, low, high (levels over the floor), item, turn}; its chimney cell; the cells
-## of its stairs [[Vector2i, storey, step]...] and the holes over them.
+## of its stairs [[Vector2i, storey, step]...], whether they go up on the right (`stairs_right`)
+## and the holes over them.
 func _openings(h: Dictionary) -> void:
 	var r: Rect2i = h.rect
 	var use: Dictionary = h.use_rec
@@ -223,11 +224,11 @@ func _openings(h: Dictionary) -> void:
 	# The stairs: a run up each storey along the inner wall on the left of the way in,
 	# every other run back the other way a column further in (see stair_cells).
 	var stairs := []
+	var right := false
 	var runs: int = h.storeys - (1 if h.roof != "flat" else 0)
 	if not h.open and not h.posts:
 		# On the left of the way in; on the right when the door is at the left wall.
 		var across := r.size.x - 2 if front % 2 == 0 else r.size.y - 2
-		var right := false
 		for o: Dictionary in ops:
 			if o.side == front and o.storey == 0 and o.low == 1:
 				var a: int = o.from - 1 if front == 2 or front == 3 else _side_len(r, front) - 2 - o.to
@@ -238,6 +239,7 @@ func _openings(h: Dictionary) -> void:
 				var v := s if i % 2 == 0 else hh - s
 				stairs.append([local_cell(h, u, v, 1), i, s, 0 if i % 2 == 0 else 2])
 	h.stairs = stairs
+	h.stairs_right = right and not stairs.is_empty()
 	var holes := {}
 	for st: Array in stairs:
 		holes[Vector3i(st[0].x, st[1] + 1, st[0].y)] = true

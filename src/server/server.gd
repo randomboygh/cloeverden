@@ -1,20 +1,20 @@
 extends "res://src/server/server_handshake.gd"
 ## The server over the network (plan/architecture/server.md, С3): listens on a port,
-## takes WebSocket connections, lets players in by name and key (Protocol.HELLO), hands
+## takes WebSocket connections, lets players in by name and their device's key (Protocol.HELLO, ENTER), hands
 ## each player's messages to their link (PlayerLink) and sends the links' events after
 ## each tick (flush). A player whose connection is lost keeps their character in the
-## world LINGER seconds, so a page reloaded comes back to it with the key the welcome
-## gave, and so a fight is not left by leaving the game; one who leaves standing in
+## world LINGER seconds, so a page reloaded comes back to it, and so a fight is not left by leaving
+## the game; one who leaves standing in
 ## their own or their team's land (Territory.at_home) is gone at once (linger_of). The host's commands (command): who,
 ## say, kick, stop, give, tp, ban, whitelist, op. A line of chat (Protocol.CHAT, С6) is
 ## heard by the players within CHAT_RANGE of who said it (HEARD), a line to the team
 ## (TEAM_CHAT) by its members wherever they are; one that begins with
 ## "/" is a command, done for the server's hosts (`access.hosts`: the keys `op` gave,
-## and the player who made the server in the game) and answered to them alone. Each message is one binary frame; the reply to HELLO goes before
+## and the player who made the server in the game) and answered to them alone. Each message is one binary frame; the reply to ENTER goes before
 ## the events of joining (the client knows who it is before its copies fill), and the
 ## events of any other request before its reply, as over the loop. With a `store`
 ## (ServerStore, С4) a character that leaves the world is saved and a player who comes
-## back with their key, after a restart too, gets it again; stop saves everything.
+## back, after a restart too, gets it again; stop saves everything.
 ## It is a chain of parts: server_base.gd (the fields) <- server_access.gd <-
 ## server_accounts.gd <- server_mods.gd <- server_commands.gd <- server_handshake.gd <-
 ## server.gd (listening, the poll, the flush); each part calls only itself and the parts
@@ -59,12 +59,18 @@ func poll() -> void:
 		var ws: WebSocketPeer = peer.ws
 		ws.poll()
 		var state := ws.get_ready_state()
+		_take_waiting(peer, now)
 		# What came before a close (a goodbye) is read still.
 		while ws.get_available_packet_count() > 0:
 			var bytes := ws.get_packet()
 			peer.heard_at = now
-			if _within_rate(peer, now, Protocol.is_input(bytes)):
-				_take(peer, bytes)
+			var input := Protocol.is_input(bytes)
+			if _within_rate(peer, now, input):
+				bytes = _opened(peer, bytes)
+				if not bytes.is_empty():
+					_take_in_turn(peer, bytes, now, input)
+			elif peer.seal != null:
+				peer.seal.skip()
 		if peer.feed != null and state == WebSocketPeer.STATE_OPEN and peer.close_code == 0:
 			if not peer.feed.queue.is_empty():
 				peer.fetched_at = now
@@ -110,9 +116,10 @@ func poll() -> void:
 			_forget(a, "[the_character_of_s_left]")
 
 ## Sends each player the events of the tick; the rules of play to all when they changed
-## (Protocol.RULES). The world is streamed to a player only while little waits to go out
+## (Protocol.RULES) and to each whether they may cheat (_tell_cheats). The world is streamed to a player only while little waits to go out
 ## to them (stream_room, 2026-11-27 audit NET-1).
 func flush() -> void:
+	_tell_cheats()
 	if session != null and session.rules != null:
 		var d: Dictionary = session.rules.to_dict()
 		if d != _rules_sent:

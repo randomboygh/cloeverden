@@ -1638,7 +1638,7 @@ func _show_info(inv) -> void:
 		_use.disabled = not mine
 	elif refuel:
 		_show_use("refuel")
-		_use.disabled = not mine or Items.lamp_oil_in(inv) == ""
+		_use.disabled = not mine or Items.lamp_oil_in(inv, s[0]) == ""
 	elif s != null and SeaPost.casts(s[0]):
 		# A bottle of one's own goes into the sea, only by it (SeaPost): looked for as a raft's water is.
 		_show_use("cast")
@@ -1740,31 +1740,29 @@ func _check_launch() -> void:
 	_launch_look = Time.get_ticks_msec()
 
 
-## A bottle thrown into the sea lands this many cells past the water nearest, after this many seconds, leaving the
-## hand this many cells over the feet and flying at most this many cells over the straight way (_cast).
-const CAST_PAST := 5.0
-const CAST_TIME := 0.9
-const CAST_HAND := 1.2
-const CAST_ARC := 2.5
-
-
-## Throws the bottle in slot `i` into the sea (SeaPost.cast): the server says why it may not go; when it may, it is
-## seen flying from the hand to the water near and splashing in (Props.fly_shot).
+## Throws the bottle in slot `i` into the sea (SeaPost.cast): the server says why it may not go; when it may, the
+## bag is shut and, once the server has taken it, the player is seen throwing it (_threw).
 func _cast(i: int) -> void:
 	var inv = game.character.inventory
 	# Looked at before asking: the bag may change at once (a local game).
 	var goes: bool = SeaPost.why_not(inv.slots[i], inv.contents(i)) == ""
 	var sealed: String = Items.get_item(inv.slots[i][0]).casts_to if inv.slots[i] != null else ""
-	game.net.request(Protocol.SEA_CAST, [i])
 	var from: Vector3 = game.character.position
-	var water = SeaPost.water_near(game.world, floori(from.x / WorldData.CELL), floori(from.z / WorldData.CELL))
-	if not goes or water == null:
+	var spot = SeaPost.lands(game.world, floori(from.x / WorldData.CELL), floori(from.z / WorldData.CELL),
+		Vector2(game.controls.step()))
+	var asked = game.net.request(Protocol.SEA_CAST, [i])
+	if not goes or spot == null:
 		return
-	var to := Vector3(water.x + 0.5, game.world.sea_level + 1.1, water.y + 0.5) * WorldData.CELL
-	# Past the nearest water, out where it floats off, high over it.
-	var away := Vector3(to.x - from.x, 0.0, to.z - from.z).normalized() * CAST_PAST * WorldData.CELL
-	game.props.fly_shot([sealed, from + Vector3(0.0, CAST_HAND * WorldData.CELL, 0.0), to + away, CAST_TIME, CAST_ARC * WorldData.CELL])
 	close()
+	asked.then(_threw.bind(Vector3(spot.x + 0.5, 0.0, spot.y + 0.5) * WorldData.CELL, Items.get_item(sealed).id))
+
+
+## The server took the bottle thrown (`went`): the player turns to the water and throws it to `to` (Props.cast), the
+## hands at nothing else meanwhile.
+func _threw(went: Variant, to: Vector3, kind: String) -> void:
+	if went is bool and went:
+		game.controls.cooldown = game.props.CAST_SWING
+		game.props.cast(game.player, to, kind)
 
 
 ## What changes while the window is open: the chests within reach (walking up to one
@@ -1892,7 +1890,7 @@ func _chest_line(e: Dictionary) -> Control:
 		line.move_child(tag, line.get_child_count() - 2)
 	# A station that works by itself or a store a recipe lays things into, set down: a button at
 	# the strip's end opens its recipes (what to leave or lay in it), as a tap on it empty does.
-	if e.has("cell") and not e.has("vessel") and (Items.alone(e.item) > 0.0 or Crafting.put_store(e.item)):
+	if e.has("cell") and not e.has("vessel") and (Items.batch(e.item) > 0.0 or Crafting.put_store(e.item)):
 		var go := Kit.icon_button("hammer", "[its_recipes]", show_station.bind(e), Kit.SECTION_H)
 		go.focus_mode = Control.FOCUS_NONE
 		line.add_child(go)
