@@ -1831,15 +1831,15 @@ func _station_recipes(main: Node) -> void:
 	_novelty("craft/closed")
 	open_at.call(set_down[0])
 	await _frames(4)
-	_check(craft._closed_line.get_meta("news") == ["new", "fill"], "what a closed recipe waits for is lit the first time it shows")
+	_check(craft.closed_line.get_meta("news") == ["new", "fill"], "what a closed recipe waits for is lit the first time it shows")
 	_check(craft._cap == craft.list_height, "on a phone held upright its list has the room it has at any station: %d of %d px" % [
 		craft._cap, craft.list_height])
 	var level := int(Crafting.get_recipe("animals:smoked_meat").level)
 	var cell = craft._cells.get("animals:smoked_meat")
 	_check(level > 0 and craft._tabs.chosen == "@animals:smokehouse" and craft._chosen == "animals:smoked_meat"
-		and cell.is_visible_in_tree() and cell.closed == level, "at a smokehouse the meat to smoke waits for its level: %s" % [craft._closed])
-	var line: String = craft._closed_label.text
-	_check(craft._closed_line.is_visible_in_tree() and not craft._make.visible and not craft._pin.visible
+		and cell.is_visible_in_tree() and cell.closed == level, "at a smokehouse the meat to smoke waits for its level: %s" % [craft.closed_here])
+	var line: String = craft.closed_label.text
+	_check(craft.closed_line.is_visible_in_tree() and not craft._make.visible and not craft._pin.visible
 		and line.contains(Lang.t(Skills.of_role("cook").title)) and line.contains(str(level)) and not line.contains("["),
 		"the skill it needs is named where «сделать» is: %s" % line)
 	craft._tabs.pick("")
@@ -1852,13 +1852,13 @@ func _station_recipes(main: Node) -> void:
 	_check(not cell.visible, "words searched for do not find it")
 	open_at.call(set_down[0])
 	await _frames(2)
-	_check(cell.visible and craft._closed.has("animals:smoked_meat") and craft._closed_line.get_meta("news")[0] == "",
+	_check(cell.visible and craft.closed_here.has("animals:smoked_meat") and craft.closed_line.get_meta("news")[0] == "",
 		"the station tapped again shows it again, lit no more")
 	_novelty("")
 	who.skills.gain("cook", Skills.need(Skills.of_role("cook"), level))
 	await _wait_ms(500)
-	_check(cell.visible and cell.closed == 0 and craft._closed.is_empty() and craft._make.visible and not craft._closed_line.visible,
-		"the level reached opens it: %s" % [craft._closed])
+	_check(cell.visible and cell.closed == 0 and craft.closed_here.is_empty() and craft._make.visible and not craft.closed_line.visible,
+		"the level reached opens it: %s" % [craft.closed_here])
 	open_at.call(set_down[1])
 	await _frames(4)
 	_check(craft._tabs.chosen == "@tools:loom" and craft._chosen == "" and craft._empty.is_visible_in_tree()

@@ -129,8 +129,8 @@ var _wash: Button
 var _title_room := 100
 var _make: HBoxContainer
 ## In place of _make for a recipe a skill's level keeps closed: a star and «Нужен навык: Готовка, уровень 3».
-var _closed_line: HBoxContainer
-var _closed_label: Label
+var closed_line: HBoxContainer
+var closed_label: Label
 ## «сделать», «×5» and «MAX».
 var _make_one: Button
 ## «>|» before «сделать»: only the parts a thing lacks, queued at once (the switch
@@ -203,8 +203,8 @@ var _growing := false
 ## The recipes of the station the tab was opened at that only a skill's level keeps closed
 ## (Knowledge.locked): id -> [skill role, level]. Their cells stand on the station's tab after those of
 ## the recipes known, the lowest level first.
-var _closed := {}
-## The recipes with cells, in their order: _known, then _closed.
+var closed_here := {}
+## The recipes with cells, in their order: _known, then closed_here.
 var _listed: Array = []
 ## The stations whose recipes the station's tab shows: its own and those it `serves` for (a fireplace for a campfire).
 var _made_here := []
@@ -405,17 +405,17 @@ func _ready() -> void:
 	_make.add_child(gap)
 	_make.add_child(make)
 	# In place of all that for a recipe a level keeps closed: the skill and the level it opens at.
-	_closed_line = HBoxContainer.new()
-	_closed_line.custom_minimum_size.y = 30
-	_closed_line.add_theme_constant_override("separation", 6)
-	_closed_line.visible = false
+	closed_line = HBoxContainer.new()
+	closed_line.custom_minimum_size.y = 30
+	closed_line.add_theme_constant_override("separation", 6)
+	closed_line.visible = false
 	var star := _picture(UiStyle.icon("star"), 11)
 	star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_closed_line.add_child(star)
-	_closed_label = Kit.note("", 0.0, UiStyle.ACCENT)
-	_closed_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_closed_line.add_child(_closed_label)
-	box.add_child(_closed_line)
+	closed_line.add_child(star)
+	closed_label = Kit.note("", 0.0, UiStyle.ACCENT)
+	closed_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	closed_line.add_child(closed_label)
+	box.add_child(closed_line)
 	# At a dye vat, in place of «сделать»: «Отмыть» (the vat's `washes`) joined to
 	# «Перекрасить» (amber, the dye picked) on its right, the main one.
 	_vat_line = TabRow.split([
@@ -503,7 +503,7 @@ func _fit_title() -> void:
 func fit_width(w: int) -> void:
 	_title_room = w - 2 * UiStyle.WELL_PAD - 30
 	_fit_title()
-	_closed_label.custom_minimum_size.x = w - 2 * UiStyle.WELL_PAD - 17
+	closed_label.custom_minimum_size.x = w - 2 * UiStyle.WELL_PAD - 17
 	# What «Сделать | ×5 | MAX» leaves of the line for the stations.
 	_stations_fit = maxi(1, (w - 2 * UiStyle.WELL_PAD - roundi(TabRow.WIDE * 4.0 / 3.0) - 8) / (IconTabs.SIDE + 2))
 	var room := w - 2 * UiStyle.WELL_PAD - QUEUE_INFO - QUEUE_BUTTONS - 3 * 6 - 16
@@ -523,7 +523,7 @@ func at_station(e: Dictionary) -> void:
 	elif _tabs.chosen.begins_with("@"):
 		_tabs.select("")
 	# What a closed recipe waits for is lit as new till it was shown (_show_details).
-	NewsMarks.paint(_closed_line, "craft/closed", "fill")
+	NewsMarks.paint(closed_line, "craft/closed", "fill")
 	refresh_now()
 
 
@@ -569,7 +569,7 @@ func refresh_now() -> void:
 	_tabs.visible = not vat
 	_wear_tabs.visible = vat
 	_make.visible = not vat
-	_closed_line.visible = false
+	closed_line.visible = false
 	_vat_line.visible = vat
 	for cell in _vat_cells:
 		cell.visible = false
@@ -593,10 +593,10 @@ func refresh_now() -> void:
 	var kinds := IconTabs.kinds(have)
 	var at := station_tab()
 	var knows = shop.knowledge
-	_closed = knows.locked(_made_here) if at != "" and not _free() else {}
+	closed_here = knows.locked(_made_here) if at != "" and not _free() else {}
 	_listed = known
-	if not _closed.is_empty():
-		var closed: Array = _closed.keys().map(func(id: String) -> Dictionary: return Crafting.get_recipe(id))
+	if not closed_here.is_empty():
+		var closed: Array = closed_here.keys().map(func(id: String) -> Dictionary: return Crafting.get_recipe(id))
 		closed.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.level < b.level)
 		_listed = known + closed
 	if at != "":
@@ -645,13 +645,13 @@ func refresh_now() -> void:
 	if not shown.has(_chosen):
 		_chosen = shown[0] if not shown.is_empty() else ""
 	# The recipe shown in the details is seen: its dot goes (decision 202).
-	if _chosen != "" and not _free() and not _closed.has(_chosen) and _marks.is_new("r:" + _chosen):
+	if _chosen != "" and not _free() and not closed_here.has(_chosen) and _marks.is_new("r:" + _chosen):
 		_marks.read("r:" + _chosen)
 		if tab_button != null:
 			Kit.dot(tab_button, any_new())
 	for id in _cells:
 		_cells[id].selected = id == _chosen
-		Kit.dot(_cells[id], not _free() and not _closed.has(id) and _marks.is_new("r:" + id))
+		Kit.dot(_cells[id], not _free() and not closed_here.has(id) and _marks.is_new("r:" + id))
 	_show_details(stations)
 	_show_queue()
 	_cap = list_height
@@ -843,7 +843,7 @@ func _on_visibility_changed() -> void:
 	var keys: PackedStringArray = []
 	for id: String in _cells:
 		var cell: Control = _cells[id]
-		if cell.visible and not _closed.has(id) and _marks.is_new("r:" + id) and sight.intersects(cell.get_global_rect()):
+		if cell.visible and not closed_here.has(id) and _marks.is_new("r:" + id) and sight.intersects(cell.get_global_rect()):
 			keys.append("r:" + id)
 	if keys.is_empty():
 		return
@@ -1224,7 +1224,7 @@ func _show_details(near: Dictionary) -> void:
 	_title.text = Lang.f("[s_times_d]", [r.title, r.count]) if r.count > 1 else Lang.t(r.title)
 	_get.visible = _free()
 	_ask.visible = true
-	_pin.visible = not _closed.has(r.id)
+	_pin.visible = not closed_here.has(r.id)
 	_light_pin()
 	_show_again()
 	_fit_title()
@@ -1295,15 +1295,15 @@ func _show_details(near: Dictionary) -> void:
 			parts_only = true
 	# Closed by a level (opened at its station): the skill it needs and has, and in words instead of «сделать».
 	var skill := []
-	var short: bool = _closed.has(r.id)
+	var short: bool = closed_here.has(r.id)
 	_make.visible = not short
-	_closed_line.visible = short
+	closed_line.visible = short
 	if short:
-		var role: String = _closed[r.id][0]
+		var role: String = closed_here[r.id][0]
 		var title: String = Skills.of_role(role).title
 		var skills = game.character.skills
 		skill.append([UiStyle.icon("star"), "%d/%d" % [r.level, skills.best_level_of(role)], true, Lang.t(title)])
-		_closed_label.text = Lang.f("[needs_skill]", [title, int(r.level)])
+		closed_label.text = Lang.f("[needs_skill]", [title, int(r.level)])
 		if NewsMarks.kind("craft/closed") != "":
 			NewsMarks.see("craft/closed")
 	_facts.show_groups([["[book_skill]", skill], ["[materials]", needs], ["[parts_first]", parts], ["[where]", at],
@@ -1480,7 +1480,7 @@ func _place_cell(cell: Control, r: Dictionary, i: int, inv, stations: Dictionary
 	# A recipe laying a thing into a store (Crafting.puts) shows on «all» and its store's tab, not
 	# on the tab of its thing's kind.
 	# One a level keeps closed shows on its station's tab alone.
-	var short: bool = _closed.has(r.id)
+	var short: bool = closed_here.has(r.id)
 	if short:
 		cell.visible = search.words() == "" and _tabs.chosen.begins_with("@")
 	else:
@@ -1510,7 +1510,7 @@ func _grow() -> void:
 		var cell = _cells[r.id]
 		_place_cell(cell, r, i, inv, stations)
 		cell.selected = r.id == _chosen
-		Kit.dot(cell, not _free() and not _closed.has(r.id) and _marks.is_new("r:" + r.id))
+		Kit.dot(cell, not _free() and not closed_here.has(r.id) and _marks.is_new("r:" + r.id))
 	_growing = false
 	# Nothing was shown before (the first cells were all of other kinds): a refresh
 	# chooses one and shows its details.

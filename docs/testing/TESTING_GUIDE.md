@@ -172,6 +172,9 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
 - The four scene tests extend `tests/scene_case.gd`: `checks`, `failures`, `_check`, the error count and a
   watchdog (quits with 1 when no check comes for 30 s after a script error, where the awaited `_run` died).
   A scene test ends with `_finish()`, never a bare `quit()`.
+- One part of a scene test alone while it is being written (`save_test`: ~20 s instead of minutes): a script outside the
+  repo that `extends "res://tests/save_test.gd"` and whose `_run` is `WorldStore.new(ROOT).erase()`, `main = await
+  _start()`, the part and `_finish()`; the whole test still runs once before the push.
 
 ## Tools (`tools/`)
 
