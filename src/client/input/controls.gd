@@ -735,6 +735,11 @@ func holding_copy() -> bool:
 	return stroke.has("paste")
 
 
+## Where on the screen a stroke of a blueprint's figure is led now, null with none (StrokeSize).
+func figure_point() -> Variant:
+	return stroke.pos if stroke.has("plan") else null
+
+
 ## Whether stroke `s` is the build mode's on a thing (see dragging).
 static func _thing_stroke(s: Dictionary) -> bool:
 	return s.has("prop") or s.has("put") or s.has("ghost_thing")

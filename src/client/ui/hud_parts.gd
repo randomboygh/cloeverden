@@ -12,6 +12,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const ActionTip := preload("res://src/client/ui/action_tip.gd")
+const StrokeSize := preload("res://src/client/ui/stroke_size.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
@@ -228,6 +229,8 @@ var _keys: PanelContainer
 var _tip: PanelContainer
 ## The hint by the pointer of what the mouse's buttons and the action key do (show_action_tip).
 var action_tip: ActionTip
+## The size of the figure a stroke of the build mode draws, over it (show_stroke_size).
+var stroke_size: StrokeSize
 var _tip_label: Label
 var _loading: PanelContainer
 var _loading_label: Label

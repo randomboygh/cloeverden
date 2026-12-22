@@ -8,9 +8,6 @@ extends "res://src/shared/game/plans_copy.gd"
 
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 
-## How far a «down» block runs down to the ground (a deeper drop is left: the ghost hangs there).
-const DOWN_MOST := 8
-
 
 ## Ready blueprint `r` (Blueprints) as a copy (capture's shape) with its «down» blocks in "down" ([[offset, item, how
 ## many levels its pile may run down: to the copy's next block under it, at most DOWN_MOST]]): its middle laid

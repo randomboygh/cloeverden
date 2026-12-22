@@ -429,6 +429,11 @@ func set_glass_inside(on: bool) -> void:
 	queue_redraw()
 
 
+## Where the marks of the top left corner begin: after the cell's tag when it has one.
+func _marks_from() -> float:
+	return 4.0 if tag == "" else 7.0 + UiStyle.text_width(Lang.t(tag), UiStyle.FONT_SIZE, UiStyle.font())
+
+
 func _draw() -> void:
 	var ci := get_canvas_item()
 	var faded := Color(1, 1, 1, fade)
@@ -440,8 +445,8 @@ func _draw() -> void:
 		draw_texture_rect(texture, Rect2(((size - icon_size) * 0.5).floor(), icon_size), false,
 			CLOSED if closed > 0 else (INACTIVE if inactive else Color.WHITE) * faded)
 	if star:
-		_draw_pixels(CUP_PIXELS, CUP_GOLD, Vector2(4.0, 4.0), faded)
-	var mark_x := 11.0 if star else 4.0
+		_draw_pixels(CUP_PIXELS, CUP_GOLD, Vector2(_marks_from(), 4.0), faded)
+	var mark_x := _marks_from() + (7.0 if star else 0.0)
 	if skipped:
 		_draw_pixels(SKIP_PIXELS, SKIP_RED, Vector2(mark_x, 4.0), faded)
 		mark_x += 7.0
