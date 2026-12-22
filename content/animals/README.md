@@ -41,6 +41,9 @@ content/animals/
                                   (at a campfire); the perch of the perch bundle is caught too (its item is here)
   yard/                           the "Yard" bundle: the feeder (`feeder`, a store the kept animals eat out of) and the waterer
                                   (`rain_water`, `waterer`: it fills with rain or from a vessel); docs/systems/wildlife/yard.md
+  chicken/                        the "Hens" bundle: the hen, the rooster and the chick of five breeds (`breeds`), wild ones in the jungle and
+                                  now and then on a meadow (`strays_to`); the egg and what is cooked of it, the nest and the two coops;
+                                  `joins: true`: it comes into the worlds already begun too
   salting/                        the "Salting" bundle: salted meat and salted fish, rubbed with the salt of "Resources" by hand (cooking
                                   level 1); they keep two months and forty days instead of a couple of days
   stew/                           the "Meat stew and fish soup" bundle: raw meat with a turnip (or an onion) and a carrot, or two fish with a carrot,

@@ -34,5 +34,9 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   off it, fur or feathers, no blood (`Effects.tufts`, a few pixel tufts in its own picture's colours, picked
   once per species by `coat_colors` from the image `body_size` reads anyway). Shots `strike-deer`,
   `strike-boar`, `tufts-boar`, `tufts-hare`, `tufts-grouse`.
-- `src/client/audio/voices.gd` — the voices (`calls`) and the cry of fright (`alarm`);
+- A species with `breeds` (the hens) has the views' rows of its picture once for each breed; `Animal.tint` is the breed's
+  number. In the row after the steps, the idle ones and the attack come its cry (`call` frames, played by `cry` while the
+  voice sounds, `CRY_TIME`) and sitting (`sit`: awake on its eggs first, asleep last).
+- `src/client/audio/voices.gd` — the voices (`calls`), the cry of fright (`alarm`) and the crow of a species with `call`
+  frames ([audio.md](../audio.md)); what one sees of a kept animal: [yard.md](yard.md);
   `src/client/world/tracks.gd` — tracks.

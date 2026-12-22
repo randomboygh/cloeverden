@@ -128,7 +128,7 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   it begins one) or a column of `action` buttons, all `Kit.BUTTON_H` tall; `timed(seconds, share)` draws a line of time left
   along its bottom that wanes and turns red over its last 40 % (`bar_color`), then sends `ran_out`; it runs while the
   game is paused. The asks of other players (`AskList`: an invitation, an asking to trade, a challenge to a duel), the card
-  of a player tapped (`PersonCard`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
+  of a player tapped (`PersonCard`), of a tame animal (`AnimalCard`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
 - The gesture wheel is a round menu of its own kind, its buttons stay its own.
 
 ## Dots and novelty marks

@@ -623,7 +623,8 @@ func _place_flock(shot: Dictionary) -> void:
 		var how: Dictionary = b[4] if b.size() > 4 else {}
 		var spec: Dictionary = AiRules.SPECIES[b[0]]
 		var at: Vector3 = main.player.position + Vector3(b[2], 0.0, b[3]) * CELL
-		at.y = life.ground(at.x, at.z)
+		# In a home (`home`) on its floor, not on its roof.
+		at.y = main.player.position.y if shot.has("home") else life.ground(at.x, at.z)
 		if how.get("sits", false):
 			for e: Dictionary in main.session.placed.nests:
 				var c: Vector3 = main.session.placed.center(e)
@@ -654,6 +655,13 @@ func _place_flock(shot: Dictionary) -> void:
 	for p: Array in put:
 		if p[1].has("mark"):
 			main.props.yard_marks._shown[p[0].id] = [p[1].mark, INF]
+	if shot.get("tidy", false):
+		# `tidy`: an empty bag, no word over the picture.
+		main.host.player.inventory.slots.fill(null)
+		main.host.player.inventory.changed.emit()
+		for i in 10:
+			await process_frame
+		main.hud.toasts.clear()
 	if shot.has("animal_card"):
 		var a = main.wildlife.by_id(put[int(shot.animal_card)][0].id)
 		main.hud.show_animal(a, main.view.screen_of(a.pos + Vector3(0.0, 0.4, 0.0)))

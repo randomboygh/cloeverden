@@ -181,8 +181,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   ripe one (a giant's once, on its root bed), so the garden shows where to water and where to reap (queue 2и
   item 7). A bed is dry by its material (`Mat.BED`: the server sends the cell, not the record, when a bed is
   watered or dries); a wild crop by its record's `wet_until`, sent again (`looks_changed`) when it is watered
-  (`ActionsFarm.wet`) or rain or a ditch wets it. One MultiMesh of the particle shader (`shape` of two frames),
-  drawn `NEAR` units nearer the camera than the crop; test `farming_test.gd` `_test_bed_marks`, shot
+  (`ActionsFarm.wet`) or rain or a ditch wets it. Drawn by `src/client/game/pixel_marks.gd` (`PixelMarks`, the yard's marks
+  over the animals too): one MultiMesh of the particle shader, its `shape` the pictures side by side,
+  `NEAR` units nearer the camera than the crop; test `farming_test.gd` `_test_bed_marks`, shot
   `ground-farm-marks`.
 - `src/shared/content/tools.gd` — what a tool can do: a material says what digs it (`dig`), how hard it is
   (`hardness`: a gate — a pickaxe or axe needs strength not less) and how tough (`toughness`, with no field —

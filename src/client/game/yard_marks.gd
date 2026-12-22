@@ -25,6 +25,8 @@ const RIPE := 7
 const BARE := 2
 ## Pixels between the top of the body and the bubble's tail.
 const OVER := 1
+## How bright the marks are in the dead of night (1 by day): paper white, they would glare in the dark.
+const NIGHT_GLOW := 0.86
 
 ## The frames, by what they say (RemoteWildlife.Animal.wants, "egg", "heart").
 const KINDS := ["food", "water", "roof", "egg", "heart"]
@@ -128,13 +130,14 @@ func update(delta: float) -> void:
 	if _drawn == null:
 		_drawn = PixelMarks.new(game, shape(), KINDS.size())
 	var list := []
+	var glow := lerpf(NIGHT_GLOW, 1.0, game.clock.daylight())
 	for m: Array in marks:
 		var a = m[0]
 		if a.gone:
 			continue
 		var up: float = a.lift + game.creatures.looks[a.kind].body.y + (OVER + _shape.get_height() * 0.5) * PX
 		up += PixelMarks.bob(_time, fposmod(a.id * 0.37, 1.0))
-		list.append([PixelView.snap(a.pos + Vector3(0.0, up, 0.0)), m[1], 1.0])
+		list.append([PixelView.snap(a.pos + Vector3(0.0, up, 0.0)), m[1], glow])
 	_drawn.draw(list)
 
 

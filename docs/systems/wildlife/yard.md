@@ -62,7 +62,22 @@ its breed, food, water, growth and hungry days in the item's text (`carried`).
 
 **What the players see of it.** `Yard.shown` in `Protocol.TAME` (food, water, what it wants, stroked, how far what it
 gives has grown, how far its eggs are, in how many days it starves), told when it changes and once it comes near; the client's copy keeps it
-(`RemoteWildlife.take_tame`, the signal `tended`).
+(`RemoteWildlife.take_tame`, the signal `tended`). From it, the user's picks of 2026-12-22 (decision 251, 8А):
+
+- **Marks** (`src/client/game/yard_marks.gd`, `YardMarks`, owned by `Props`): over the player's own animals and their
+  team's within `REACH` 10 cells a small bubble says what one `wants` (a grain, a drop, a roof), an egg for `EGG_TIME`
+  after it laid one (`gives` fell from ripe to bare), a heart for `HEART_TIME` after a stroke. Pictures of letters
+  (`SIGNS`), drawn at once by `PixelMarks`.
+- **The card** (`src/client/ui/animal_card.gd`, `AnimalCard`, a [kit](../ui/kit.md) card over the finger): a tap on a tame
+  animal (`Controls.tame_at`; not with a weapon, its food or shears for grown wool in the hand, those act on it) opens it:
+  its breed and whose it is, bars of its food, its water and what it is busy with (its next egg, the eggs it sits on, its
+  growth, its wool), what it wants or in how many days it dies, and buttons for what may be asked (`tend`): the body
+  walks up to it first where the hand is needed (`Controls.tend`).
+- **The things** (`Props._held_look`): a nest is drawn with the eggs in it (an item's `fill_models`: models `<model>_1` …
+  `_n`), a feeder with its feed in the trough, a little or to the rim, in the colours of that food's own model
+  (`_with_feed`); drawn anew as the store changes.
+- **A bird at rest** sits (`sit` frames): on her eggs awake, on the straw's top and drawn `NEST_FORWARD` nearer the
+  camera, so the nest's rim does not hide her; asleep with her head under her wing.
 
 **Saving.** With the tame ones in the world's `tame` (`Wildlife.tamed_list`, `add_tamed`): food, drink, hungry, stroked, land,
 good, due, rough, the nest it broods in with the days, the coop it is in. The state of a raid is not saved.
@@ -70,6 +85,7 @@ good, due, rough, the nest it broods in with the days, the coop it is in. The st
 **A new kept animal** is data: `eats` and what it gives in its `creatures.yaml`, a store with `feeder`, `nest` or `coop`
 for its things. In a bundle whose `bundle.yaml` says `joins: true` it comes into the worlds already begun.
 
-**Tests.** `tests/unit/yard_test.gd` (food, water, the hare), `tests/unit/yard_flock_test.gd` (eggs, hunger, growing up,
+**Tests.** `tests/unit/yard_view_test.gd` (the card, the marks, the nest and the feeder, the brooding hen), `save_test.gd`
+(`_yard_by_tap`: the card by a tap in the game), `tests/unit/yard_test.gd` (food, water, the hare), `tests/unit/yard_flock_test.gd` (eggs, hunger, growing up,
 brooding, breeds, the coop, the roof, the beast, saving; kinds of its own, so the game's numbers may change),
 `net_requests_test.gd` (`tame`, `tend`), `security_test.gd` (`requests_tend`).

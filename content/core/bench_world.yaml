@@ -69,7 +69,7 @@ town:
 # books: {books: [cover dyes]}). A thing a feature thread adds goes here (CLAUDE.md «Performance of a feature»), its lights too: they are lit; things that hang on a
 # wall or stand in water have no place here. A thing that has been here a few device runs and costs nothing leaves.
 novelties:
-  rows: [-9, -14, 5, 4, 5]
+  rows: [-12, -14, 6, 4, 5]
   margin: 10
   # Veins laid 6 cells under the grass south of the rows, [ore, columns east and south of the place from, to], so the
   # plants over ore come up over them: copperwort, rustwort, tinwort, silverweed, goldbloom, west to east.
@@ -97,3 +97,9 @@ novelties:
     - [tools:wide_bookcase, {books: [plants:dye_red, "", plants:dye_blue, plants:dye_green, plants:dye_yellow, plants:dye_black, plants:dye_white, plants:dye_purple, plants:dye_ochre, "", plants:dye_pink, plants:dye_brown, plants:dye_grey, plants:dye_red, plants:dye_green, plants:dye_blue]}]
     - tools:banner
     - tools:banner_large
+    - animals:coop_house
+    - animals:coop_hut
+    - [animals:feeder, {items: [[plants:grain, 60]]}]
+    - animals:waterer
+    - [animals:nest, {items: [[animals:egg, 3]]}]
+    - tools:pillow

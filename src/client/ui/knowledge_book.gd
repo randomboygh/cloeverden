@@ -1644,7 +1644,11 @@ func _creature_card(id: String) -> void:
 	var facts: Dictionary = _knows.creature_facts(id)
 	_head_pic(creature_picture(id, PICTURE), Lang.t(spec.get("title", "")))
 	var lands := _lands_of(spec.get("biomes", []))
-	_note(Lang.f("[book_lives_in_s]", [lands]) if lands != "" else "[book_lives_everywhere]")
+	if not spec.get("grows_to", []).is_empty():
+		# A young one of the yard: none lives in the wild.
+		_note("[book_hatches_in_a_yard]")
+	else:
+		_note(Lang.f("[book_lives_in_s]", [lands]) if lands != "" else "[book_lives_everywhere]")
 	var rare := _lands_of(spec.get("strays_to", []))
 	if rare != "":
 		_note(Lang.f("[book_strays_to_s]", [rare]))
@@ -1657,8 +1661,11 @@ func _creature_card(id: String) -> void:
 	var gives := []
 	if facts.has("killed") and Items.has(str(spec.get("carcass", ""))):
 		gives.append(spec.carcass)
-	if facts.has("tamed") and Items.has(str(spec.get("wool", ""))):
-		gives.append(spec.wool)
+	if facts.has("tamed"):
+		# What it gives kept in a yard: eggs, feathers, wool.
+		for field: String in ["lays", "sheds", "wool"]:
+			if Items.has(str(spec.get(field, ""))):
+				gives.append(spec[field])
 	_item_rows("[book_what_it_gives]", gives)
 	if facts.has("caught"):
 		var caught := []

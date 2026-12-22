@@ -28,6 +28,7 @@ const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const BenchFlock := preload("res://src/client/ui/bench_flock.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
@@ -1910,6 +1911,17 @@ func _yard_by_tap(main: Node) -> void:
 	main.session.placed.take_away(feeder)
 	await _frames(2)
 	_check(not looks.has(nest.cell) and not looks.has(feeder.cell), "things taken up are looked at no more")
+	# The benchmark's yard (BenchFlock): so many birds round the player, of every breed, gone after the case.
+	var before: int = life.animals.size()
+	var flock = BenchFlock.make(main, 24)
+	var breeds := {}
+	for a in life.animals:
+		if a.owner >= 0:
+			breeds[a.tint] = true
+	_check(flock != null and life.animals.size() == before + 24 and breeds.size() == 5, "24 birds of five breeds for the benchmark")
+	if flock != null:
+		flock.drop()
+	_check(life.animals.size() == before, "and none of them left after it")
 	bag.from_dict(kept)
 	bag.changed.emit()
 	await _frames(2)
