@@ -135,12 +135,14 @@ static func _steps(strides: Vector3i) -> Array:
 	return _steps_by[strides]
 
 
-## Adds the contour of the model with `voxels` (Vector3i -> Color) to `buf`; returns how many strips it took.
-## `goes_on`: where the thing goes on past its cells, so has no end there (VoxelModel.goes_on). `sunk`: how many of
-## its lowest rows stand in the water (a boat's): on the picture it ends at the water.
-static func add(voxels: Dictionary, buf: MeshBuffers, goes_on := 0, sunk := 0) -> int:
+## Adds the contour of `model` (VoxelModel) to `buf`; returns how many strips it took. It has none where the thing goes
+## on past its cells (VoxelModel.goes_on), and its strips carry the thing's own flags (VoxelModel.marks). `sunk`: how
+## many of its lowest rows stand in the water (a boat's): on the picture it ends at the water.
+static func add(model, buf: MeshBuffers, sunk := 0) -> int:
+	var voxels: Dictionary = model.voxels
 	if not on or voxels.is_empty():
 		return 0
+	var goes_on: int = model.goes_on
 	var lo := Vector3i(1 << 20, 1 << 20, 1 << 20)
 	var hi := -lo
 	for p: Vector3i in voxels:
@@ -201,7 +203,7 @@ static func add(voxels: Dictionary, buf: MeshBuffers, goes_on := 0, sunk := 0) -
 			faces[4].append(i)
 	var marks := PackedInt32Array()
 	marks.resize(solid.size())
-	var word := float(ChunkMesher.pack(ChunkMesher.NO_TILE, 0, ChunkMesher.CONTOUR))
+	var word := float(ChunkMesher.pack(ChunkMesher.NO_TILE, 0, ChunkMesher.CONTOUR | model.marks))
 	var sights := _steps(strides)
 	var count := 0
 	for kind in 16:
@@ -273,10 +275,10 @@ static func add(voxels: Dictionary, buf: MeshBuffers, goes_on := 0, sunk := 0) -
 ## The UV2s of a model's mesh with the thing turned `eighths` of a turn clockwise as seen from above, its corners and
 ## normals turned with it by hand (what lies on the ground, Props.show_drops: one mesh a chunk).
 static func turned(uv2s: PackedVector2Array, eighths: int) -> PackedVector2Array:
-	var word := float(ChunkMesher.pack(ChunkMesher.NO_TILE, 0, ChunkMesher.CONTOUR))
 	var out := uv2s.duplicate()
 	for i in out.size():
-		if out[i].x == word:
+		var word := int(out[i].x)
+		if word % 64 == ChunkMesher.NO_MATERIAL and (word / 16384) & ChunkMesher.CONTOUR:
 			var v := int(out[i].y)
 			if (v & 15) < DOWN:
 				out[i].y = float((v & ~7) | ((v + eighths) & 7))

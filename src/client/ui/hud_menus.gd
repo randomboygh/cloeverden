@@ -752,7 +752,7 @@ func covers(screen_pos: Vector2) -> bool:
 	if sign_window != null:
 		return true
 	var room := SAFE_ZONE * scale.x
-	for c: Control in [top_row, level_box, minimap, camera_box, camera_fold, photo_side, level_fold, hotbar, build_bar, farm_bar, _bag_meter, clock_panel, vitals, stick, stick_zone, action_button, _jump]:
+	for c: Control in top_row.get_children() + [level_box, minimap, camera_box, camera_fold, photo_side, level_fold, hotbar, build_bar, farm_bar, _bag_meter, clock_panel, vitals, stick, stick_zone, action_button, _jump]:
 		if c != null and c.is_visible_in_tree() and c.get_global_rect().grow(room).has_point(screen_pos):
 			return true
 	return quick != null and quick.covers(screen_pos, room) or hand_tools != null and hand_tools.covers(screen_pos, room)

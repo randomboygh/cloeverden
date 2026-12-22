@@ -21,6 +21,7 @@ extends VBoxContainer
 const Keys := preload("res://src/client/input/keys.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
+const Kit := preload("res://src/client/ui/kit/kit.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
@@ -473,7 +474,11 @@ static func width_for(columns: int) -> float:
 
 ## Lays the palette out for `width` UI px: as many cells as fit between the arrows, as
 ## many as the hotbar's room holds at most (COLUMNS, COLUMNS_PORTRAIT on a portrait screen).
+## Where the mode's buttons are wider than that even with the forms in a row of their own (a
+## large interface on a phone held upright), the whole bar is drawn smaller (Kit.shrink).
 func fit(width: float, portrait := false) -> void:
+	scale = Vector2.ONE * Kit.shrink(_least_width(), width, Kit.up_of(get_parent() as CanvasItem))
+	width /= scale.x
 	var fixed := 8 + 2 * (ARROW + GAP)
 	column_count = clampi(floori((width - fixed + GAP) / (SLOT + GAP)), 1, COLUMNS_PORTRAIT if portrait else COLUMNS)
 	_show_go()
@@ -496,6 +501,15 @@ func fit(width: float, portrait := false) -> void:
 	_two = two
 	_row2.visible = two and wide != null and wide.visible
 	refresh()
+
+
+## The least width of the mode's buttons: as under «Blocks», the widest tab, the forms in a row of their own.
+func _least_width() -> float:
+	var w := 0.0
+	for g: Control in _rows.get_child(1).get_children():
+		if g not in [_wide_group(), _hangs, _copy_tools, _ready_tools] and (g.visible or g != _go):
+			w += g.get_combined_minimum_size().x + 6
+	return w - 6
 
 
 ## The forms' buttons (moved to a second row on a narrow screen by fit), null for none.
@@ -750,10 +764,10 @@ func _show_ready() -> void:
 			s.inactive = not open
 			s.selected = r.id == b.ready_id
 			var size: Vector3i = _ready_icons[r.id][1]
-			s.tooltip_text = Lang.t(r.title) + "\n" + Lang.line("[blueprint_size_and_level]", [size.x, size.z, size.y,
+			s.tooltip_text = Lang.t(r.title) + "\n" + Lang.f("[blueprint_size_and_level]", [size.x, size.z, size.y,
 				r.level])
 			if not open:
-				s.tooltip_text += "\n" + Lang.line("[opens_at_building_n]", [r.level])
+				s.tooltip_text += "\n" + Lang.f("[opens_at_building_n]", [r.level])
 		else:
 			s.texture = null
 			s.tag = ""
@@ -792,10 +806,10 @@ func _tap(k: int) -> void:
 				game.build.choose_ready(list[at].id)
 				# Its name and size said (a touch screen shows no tooltip).
 				var size: Vector3i = _ready_icons[list[at].id][1] if _ready_icons.has(list[at].id) else Vector3i.ONE
-				game.hud.toast(Lang.t(list[at].title) + " · " + Lang.line("[blueprint_size_and_level]", [size.x, size.z, size.y,
+				game.hud.toast(Lang.t(list[at].title) + " · " + Lang.f("[blueprint_size_and_level]", [size.x, size.z, size.y,
 					list[at].level]))
 			else:
-				game.hud.toast(Lang.line("[opens_at_building_n]", [list[at].level]))
+				game.hud.toast(Lang.f("[opens_at_building_n]", [list[at].level]))
 		return
 	if mode == game.build and game.build.copying():
 		# The first cell takes a new copy, the others choose a copy kept.
@@ -808,4 +822,4 @@ func _tap(k: int) -> void:
 
 ## The x of the palette's right edge in the bar (the clock goes under it).
 func right_edge() -> float:
-	return _palette.position.x + _palette.size.x
+	return (_palette.position.x + _palette.size.x) * scale.x

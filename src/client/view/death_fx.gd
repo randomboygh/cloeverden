@@ -180,7 +180,7 @@ func _read_body() -> void:
 	var player = game.player
 	var foot: Vector2 = PixelView.screen_plane(player.lying_position()) * PixelView.PIXELS_PER_UNIT
 	at = foot + Vector2(0.0, -4.0)
-	var sheet = player.sheet
+	var sheet = player.whole
 	if sheet == null or sheet.texture == null:
 		return
 	var img: Image = sheet.texture.get_image()

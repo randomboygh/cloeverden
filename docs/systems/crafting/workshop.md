@@ -6,7 +6,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   `why_not(r)` (also out of season: a recipe's `seasons`, `Crafting.in_season` with `season()` of the
   character's clock; a snowman only in winter), `redye(i, dye)` (a thing of the bag dyed anew or washed at a dye vat near, see character.md), `placed_to_redye()`, `redye_placed(e, dye)` (furniture set down near a vat, dyed where it stands), `start(r, times, dye)` (a dye picked in the «Краситель» row, not shown with no dye in the bag (only «own colours»), at a vat always: `dye_why_not` — in the bag, a
   dye, the thing has `cloth`; one portion goes with each job's materials, `CraftQueue` job `dye`, and what is
-  made is dyed, `Inventory.dye_of`), `cancel`, `update(delta)` (the finished and the by-product — into the bag,
+  made is dyed, `Inventory.dye_of`), `cancel`, `update(delta)` (the finished and the by-product by `_receive`,
   the wear of the recipe's tools by `wear`), `waits_for(r)` (what the work waits for: a station, a tool, a
   thing in the bag), `use_tool`, `repair`, `give_free(r)` (the test «Free items», `Rules.free_items`: the
   recipe's product into the bag without materials, the request `craft_free`; the crafting tab then shows all
@@ -15,6 +15,12 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   `give_all [true]`) and `take_back_all()` (turned off: the bag back to its own slots, `give_all [false]`),
   `time_of(r)` and `blow_of(r)` (a job at a lit station near with bellows beside it, the item's `blows`, goes
   `blow_pace` times faster: `Placed.blow_pace`, `Placed.blower_of` within `BLOW_REACH`); the signals `changed`, `made`.
+- Where what is made goes (`Workshop._receive`, decision 236, backlog 2у item 2; the materials a cancel gives back
+  too): into the bag; what does not fit into the ordinary chests near that the crafter may open
+  (`Placed.stores_near` with `plain`, within `CHEST_REACH`): first the nearest where such a thing lies, then the
+  nearest with room, told «Laid in: Cord ×1 → Chest» (`[put_into_s]`); only with no room there at the feet, «The bag
+  is full». A thing made into a chest counts as had (`Knowledge.had`), so its recipes open though it never lay in the
+  bag. At a death nothing goes into the chests (`_on_dying`). What is gathered, felled or hunted still falls at the feet.
 - Stations that work by themselves (item field `alone` with `storage`: the drying rack, the smokehouse, the compost
   bin; decision of 2026-12-19, «пассивные станки», library `plan/design/crafting.md`): `Workshop.start` of a recipe
   made at one (`works_alone`) calls `leave` instead of queueing. The materials are taken at once, the work is the
@@ -44,16 +50,17 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   that brews the game days it takes to turn. A tap on such a store opens its slots while
   anything is in them, else its recipes; the strip of a station that works by itself or such a store in the bag
   has a hammer button at its end that opens its recipes (`InventoryWindow._chest_line`).
-- `src/shared/game/stock.gd` — what a character crafts from (`Workshop.stock()`) and builds the blueprint's blocks
-  from (`Plans.stock_of`): the bag and the chests near it
+- `src/shared/game/stock.gd` — what a character crafts from (`Workshop.stock()`), builds the blueprint's blocks
+  from (`Plans.stock_of`) and lights and feeds a fire from (`Placed.light`, `feed`), all three by `Stock.of(who, placed)`:
+  the bag and the chests near it
   may open (`Placed.chests_near`: within `Stock.REACH` = `Workshop.CHEST_REACH`, as far as a chest opens, and in a claim only
-  with its «chests» right), nearest first, counted as one bag (`count`) and spent from the bag first, then the
-  chests (`remove`); tools only from the bag (`slots`), what a cancel gives back goes into the bag. The
+  with its «chests» right; everything that stores, a rack or the travellers' box too), nearest first, counted as one bag (`count`) and spent from the bag first, then the
+  chests (`remove`); tools only from the bag (`slots`). The
   workshop's `why_not`, `start`, `dye_why_not` and `waits_for` (what a job keeps) and the craft tab
   (`CraftPanel`: the grid, the materials' counts, the dyes, refreshed when the chests near change,
   `_stock_key`) read it.
-- `src/shared/game/knowledge.gd` — a recipe is known when all its materials have been in the bag (`look_at`,
-  `knows`) and the skill of its work has reached its `level` (decision 202: `Crafting.level_reached`, the best
+- `src/shared/game/knowledge.gd` — a recipe is known when all its materials have been in the bag (`look_at`; `had`: made
+  into a chest; `knows`) and the skill of its work has reached its `level` (decision 202: `Crafting.level_reached`, the best
   level ever, `SkillSet.best_level_of`; a skill's new level calls `learn`, told «Ремесло, уровень 2: новые
   рецепты …»); the signal `learned`. The known recipes are saved (`known`), so a faded skill keeps them; a save
   without `known` keeps all its things opened. `locked()` — those a level short, for the book. `Workshop.why_not`
@@ -89,7 +96,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   is made. Shown: a chip with the maker beside «Quality» (`FactChips.item_groups`' `maker`), the strip of a chest
   set down and the pointer's hint over a thing set down (`[thing_by_s]`).
 - `src/shared/game/craft_queue.gd` — the queue: goes while the station is near and the crafter lives (a death
-  cancels it into the bag, so into the sack: `Character.dying` → `Workshop._on_dying`); pause and cancel with a
+  cancels it into the bag, so into the sack, what does not fit beside it, never into a chest:
+  `Character.dying` → `Workshop._on_dying`); pause and cancel with a
   return; each work has its number (`serial`, saved), by it the by-products are decided. A job queued after its parts
   (`add(r, inv, dye, later)`) may wait for its materials (`wait`, saved): `claim(inv)` takes them when it comes
   first, before it is worked on (`Workshop.update`; spent meanwhile, it is cancelled with «Не хватило материалов

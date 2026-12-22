@@ -22,8 +22,13 @@ var glass := {}
 ## Vector3i -> true for voxels whose top is a dark cap of the build mode's cut of the floors
 ## (cut_below): a cross-section, shaded as the walls' caps (ChunkMesher.CAP_SHADE).
 var capped := {}
+## Flag bits every face of the mesh carries besides its voxel's own: how the view in layers takes the thing as a
+## whole (ChunkMesher.ROOM_VOXEL, LIGHT_VOXEL), 0 for a part of a building or of the rock. Set on a model of one's own
+## (`marked`): those VoxelProps reads are shared by the things standing, lying and held.
+var marks := 0
 ## Where the thing goes on past its cells, so has no end there and no contour (VoxelContour): bits 0 to 3 to the
-## north, east, south, west (a fence's rails), 4 down (a window over the wall it is set in).
+## north, east, south, west (a fence's rails), 4 down (a window over the wall it is set in). Set, as `marks`, on a
+## model of one's own.
 var goes_on := 0
 
 
@@ -52,13 +57,13 @@ func set_like(p: Vector3i, m, from: Vector3i) -> void:
 	set_voxel(p, m.voxels[from], m.foliage.has(from), m.glowing.has(from), m.glass.has(from))
 
 
-## The flag of voxel `p`'s faces (ChunkMesher.FOLIAGE_VOXEL, GLOW_VOXEL, GLASS_VOXEL).
+## The flag of voxel `p`'s faces (ChunkMesher.FOLIAGE_VOXEL, GLOW_VOXEL, GLASS_VOXEL) with the model's own `marks`.
 func _flag(p: Vector3i) -> int:
 	if foliage.has(p):
-		return ChunkMesher.FOLIAGE_VOXEL
+		return marks | ChunkMesher.FOLIAGE_VOXEL
 	if glowing.has(p):
-		return ChunkMesher.GLOW_VOXEL
-	return ChunkMesher.GLASS_VOXEL if glass.has(p) else 0
+		return marks | ChunkMesher.GLOW_VOXEL
+	return marks | (ChunkMesher.GLASS_VOXEL if glass.has(p) else 0)
 
 
 ## Whether voxel `p`'s face toward `p + dir` is hidden: by a voxel there, but one of glass
@@ -170,11 +175,26 @@ func top() -> int:
 	return out
 
 
+## The same model (its voxels shared, not copied) whose mesh carries `bits` on every face (`marks`).
+func marked(bits: int):
+	var out = get_script().new()
+	out.voxels = voxels
+	out.foliage = foliage
+	out.glowing = glowing
+	out.glass = glass
+	out.capped = capped
+	out.marks = bits
+	out.goes_on = goes_on
+	return out
+
+
 ## The model cut at voxel level `rows` (the build mode's cut of the floors, Props): its voxels
 ## below it, those cut over closed by a dark cap (`capped`), not left hollow (user
 ## 2026-11-27: a door cut by the floors' cut showed its inside).
 func cut_below(rows: int):
 	var out = get_script().new()
+	out.marks = marks
+	out.goes_on = goes_on
 	for p: Vector3i in voxels:
 		if p.y >= rows:
 			continue
@@ -214,7 +234,7 @@ func build_mesh(faces = null, contour := true, sunk := 0) -> ArrayMesh:
 			col.a = 0.5
 			buf.quad(pts, face.normal, zero_uv, col, Vector2(ChunkMesher.pack(ChunkMesher.NO_TILE, 0, flag), no_tiles))
 	if contour:
-		VoxelContour.add(voxels, buf, goes_on, sunk)
+		VoxelContour.add(self, buf, sunk)
 	return buf.to_mesh()
 
 
@@ -293,6 +313,6 @@ func build_merged_mesh(shape_only := false, contour := true) -> ArrayMesh:
 				col.a = 0.5
 				buf.quad(pts, face.normal, zero_uv, col, Vector2(ChunkMesher.pack(ChunkMesher.NO_TILE, 0, flag), no_tiles))
 	if contour and not shape_only:
-		VoxelContour.add(voxels, buf, goes_on)
+		VoxelContour.add(self, buf)
 	return buf.to_mesh()
 

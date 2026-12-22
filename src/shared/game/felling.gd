@@ -27,9 +27,10 @@ const FRUIT_FALLS := Vector2i(3, 6)
 ## cells made air, the cut first; empty when `cut` is no log of a noted tree. What lies
 ## is of quality `q` (Quality.by_hand_of: the axe and the chopper's skill); `fruit` is how
 ## much ripe fruit it still had (ActionsGather.tree_fruits_left): some of it falls too; `luck` times its
-## `seed_chance` its seeds fall (SkillSet.seed_luck: the feller's herbalism).
+## `seed_chance` its seeds fall (SkillSet.seed_luck: the feller's herbalism), as `found` (item, chance) -> bool says
+## (the feller's Finds), by a plain roll without one (a storm's tree).
 static func fell(w, cut: Vector3i, away: Vector2, young := false, q := Items.NORMAL_QUALITY,
-		fruit := 0, luck := 1.0) -> Array[Vector3i]:
+		fruit := 0, luck := 1.0, found := Callable()) -> Array[Vector3i]:
 	var at := Vector2i(cut.x, cut.z)
 	if not w.trees.has(at) or w.get_cell(cut.x, cut.y, cut.z) != Mat.LOG:
 		var none: Array[Vector3i] = []
@@ -55,7 +56,7 @@ static func fell(w, cut: Vector3i, away: Vector2, young := false, q := Items.NOR
 		s.log = ""
 		s.seed = ""
 		leaves = maxi(leaves, 120)
-	_drops(w, cut, away, s, logs, leaves, q, fruit, luck)
+	_drops(w, cut, away, s, logs, leaves, q, fruit, luck, found)
 	return gone
 
 
@@ -241,7 +242,7 @@ static func _nearest(c: Vector2i, at: Vector2i, others: Array[Vector2i]) -> bool
 ## larger crown; of its ripe `fruit` (how much it had left) FRUIT_FALLS where the crown
 ## lands too.
 static func _drops(w, cut: Vector3i, away: Vector2, s: Dictionary, logs: int, leaves: int, q: int,
-		fruit := 0, luck := 1.0) -> void:
+		fruit: int, luck: float, found: Callable) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(cut)
 	var dir := away.normalized() if away.length() > 0.01 else Vector2.from_angle(rng.randf() * TAU)
@@ -258,7 +259,8 @@ static func _drops(w, cut: Vector3i, away: Vector2, s: Dictionary, logs: int, le
 	for i in (clampi(leaves / 60, 2, 8) if s.twig != "" else 0):
 		var p := land + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * crown
 		_drop(w, s.twig, p, rng.randf() * TAU, q)
-	if s.seed != "" and rng.randf() < s.get("seed_chance", 1.0) * luck:
+	var chance: float = s.get("seed_chance", 1.0) * luck
+	if s.seed != "" and (found.call(s.seed, chance) if found.is_valid() else rng.randf() < chance):
 		var fall: Array = s.get("seed_fall", [2, 4])
 		for i in rng.randi_range(fall[0], maxi(fall[0], fall[1])):
 			var p := land + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * crown * 0.8

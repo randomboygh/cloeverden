@@ -58,6 +58,7 @@ func _test_requests() -> void:
 	_test_requests_chest_erased()
 	_test_requests_bag_in_bag()
 	_test_requests_chests_in_turn()
+	_test_requests_ordinary_chests()
 	_test_requests_reach()
 	_test_requests_chat()
 	_test_requests_bed()
@@ -355,6 +356,58 @@ func _test_requests_chests_in_turn() -> void:
 	placed._remove(placed.at(far_cell))
 
 
+func _test_requests_ordinary_chests() -> void:
+	# Only into ordinary chests (Items.is_chest, decision 236): what a player moves into a chest never goes on into
+	# a box for travellers, a station that works by itself, a fermenting barrel, a hive or a trap standing near.
+	var stone := "resources:stone"
+	var size: int = Inventory.Items.stack_size(stone)
+	var inv = a.inventory
+	var kept: Dictionary = inv.to_dict()
+	inv.gear = {}
+	inv.slots.fill(null)
+	var first = placed.at(cell).items
+	var cells := {}
+	for id: String in ["tools:travel_box", "tools:drying_rack", "plants:fermenting_barrel", "plants:log_hive", "tools:trap", "tools:snare"]:
+		var c := Vector3i(3 + 3 * (cells.size() % 3), 2, 4 + 9 * (cells.size() / 3))
+		placed.put(id, c).items.add(stone, 1)
+		cells[id] = c
+	var near: Array = placed.chests_near(a.position + Vector3(0.0, 0.5, 0.0), 6.5, a)
+	_check(cells.values().all(func(c: Vector3i) -> bool: return near.has(placed.at(c).items)) and near.has(first),
+		"all of them stand within the hand's reach, beside the chest")
+	var untouched := func() -> bool:
+		return cells.values().all(func(c: Vector3i) -> bool: return placed.at(c).items.count(stone) == 1)
+	inv.add(stone, 5)
+	_check(net.request(Protocol.BAG_MOVE, [null, 0, cell]).value == 5 and first.count(stone) == 5 and untouched.call(),
+		"a stack goes into the chest chosen, not onto the same stack in a store of another kind near")
+	first.add(stone, first.room_for(stone))
+	inv.add(stone, size + 1)
+	_check(net.request(Protocol.BAG_ALL, [null, cell, 0]).value == 0 and inv.count(stone) == size + 1 and untouched.call(),
+		"with the chest full nothing goes into them either: the chest is full")
+	var spare := Vector3i(12, 2, 4)
+	var cupboard = placed.put("tools:cupboard", spare).items
+	_check(net.request(Protocol.BAG_ALL, [null, cell, 0]).value == size + 1 and cupboard.count(stone) == size + 1 and untouched.call(),
+		"a cupboard near is an ordinary chest: it takes the rest")
+	# A store the player chose himself takes what he puts in, the chests near with the same stack notwithstanding (a bait
+	# into a trap, a gift into the box); only what it has no room for goes on into them.
+	var fiber := "resources:fiber"
+	var box: Vector3i = cells["tools:travel_box"]
+	var snare = placed.at(cells["tools:snare"]).items
+	cupboard.add(fiber, 1)
+	inv.add(fiber, 4)
+	_check(net.request(Protocol.BAG_MOVE, [null, 0, box]).value == 4 and placed.at(box).items.count(fiber) == 4 and cupboard.count(fiber) == 1,
+		"the box chosen takes a stack, not the cupboard that has the same: %s" % [cupboard.slots])
+	inv.add(fiber, 4)
+	_check(net.request(Protocol.BAG_ALL, [null, box, 0]).value == 4 and placed.at(box).items.count(fiber) == 8 and cupboard.count(fiber) == 1,
+		"and all of the bag")
+	inv.add(stone, size)
+	_check(net.request(Protocol.BAG_MOVE, [null, 0, cells["tools:snare"]]).value == size and snare.count(stone) == size
+		and cupboard.count(stone) == size + 2, "what a snare has no room for goes on into a chest near")
+	inv.from_dict(kept)
+	first.remove(stone, first.count(stone))
+	for c: Vector3i in cells.values() + [spare]:
+		placed._remove(placed.at(c))
+
+
 func _test_requests_reach() -> void:
 	# Out of the hand's reach (С6): a chest, a thing on the ground, a bush are as none.
 	var far_cell := Vector3i(28, 2, 28)
@@ -536,6 +589,9 @@ func _test_requests_blueprint() -> void:
 	_check(events.any(func(e: Array) -> bool: return e[0] == Protocol.PLAN_CELLS and e[1][0].size() == 2),
 		"and its ghost is told to the client")
 	_check(net.request(Protocol.PLAN_UNDO, []).value == 2 and s.plans.cells.is_empty(), "and undone in one step")
+	_check(net.request(Protocol.PLAN_COPY, [g0 + Vector3i.DOWN, packed[0], packed[1], packed[2], false, true]).value == 2
+		and s.plans.cells.has(g0 + Vector3i.DOWN) and net.request(Protocol.PLAN_UNDO, []).value == 2,
+		"one with its floor in the ground is laid a level lower")
 	# A double window on the west edge of a copy, set from the west: its north-west cell lies west of the copy.
 	var window := Plans.pack({"blocks": [], "things": [["tools:window_2x2", Vector3i(-1, 0, 0), 1, []]]})
 	_check(net.request(Protocol.PLAN_COPY, [g0, window[0], window[1], window[2], false, false]).value == 1

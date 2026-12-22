@@ -14,7 +14,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `is_road` — paving, a boardwalk, decision 210, the user's picks of 2026-12-16 — is drawn only by a line, a
   plane or a square (`ROADS`) one level high whatever the height, with no form and no earthwork: `road_cells`
   puts each cell of the shape into the ground under it (`WorldActions.lay_spot`), so it follows the slopes,
-  blocked over stone, water, ground players built and a road; `build` lays it, `_lay_road`; the eraser's
+  blocked over stone, water, ground players built and a road; `build` lays it, `_lay_road`, where the ground takes
+  one (`WorldActions.can_lay`), and stands it as any block where it does not: a ready bridge's deck, a hole dug
+  under the ghost since; the eraser's
   `road_under` takes a road's ghost a level or two under the box and marks a road laid a level under it
   (`CUT`); `PlanGhost._road` draws its ghost as a blue sheet a hair over the ground) and the
   block's shape, if not a cube (`forms`: slope, steps — `WorldData.forms`; `PlanView` draws them with profile
@@ -62,7 +64,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   lowest, then on a level one after another, 2026-11-26: the end of a row first, the fewest ghost cells beside it,
   then the nearest the cell this builder built last, `_last_built`, else the builder; on any level — the view's slice does not stop one building a ceiling from
   inside a house; a block (a fence, a road) from the bag, then from the chests near that the builder may open
-  (`stock_of`: a `Stock` as crafting's, within `Stock.REACH`, decision 219, 2026-12-19) — first the one in the hand; a floor replaces soft earth and gives it
+  (`stock_of`: a `Stock` as crafting's, within `Stock.REACH`, decision 219, 2026-12-19) — first the one in the hand; it goes where something solid
+  touches its cell by a face or along an edge (`WorldActions.can_put` with `by_edge`: each ring of a hipped roof meets the ring
+  under it along an edge alone, and so do eaves the wall's top; by hand, `place_at`, only a face counts); a floor replaces soft earth and gives it
   to the bag; with no blocks — waits), `to_list` / `from_list` (saved with the world, `"plans"`; JSON keeps a cell as `"(x, y, z)"` and a form as a
   float, `cell_of` reads them back), `take` /
   `take_all` (the client's copy, `Protocol.PLANS`, `PLAN_CELLS`; a blueprint read anew, `from_list`, goes whole as `PLANS` from `PlayerLink._on_plan`, since single player's link joins before the save is put in). It is held by the session (`session.plans`),
@@ -113,10 +117,13 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   own cells begin (`_probe_low`), not by its north-west cell: one wider than deep (a double window or door, a bench, a
   painting) fills the east or the south side of its square in turns 1 and 2, so at the west or the north edge of a copy
   its north-west cell lies outside the copy, at -1 to -3. Then
-  `paste` lays it with its lowest corner at the cell: each block where one could go (`fits`, its lowest level as a floor
-  when `sunk`), the ground under its rectangle levelled as under a room with `level` (`earthwork` «cube»), then each
-  thing where its cells are clear (`_set_copied`: an opening takes ghost blocks into its wall); within `PLAN_REACH`,
-  `MAX_CELLS`, `MAX_THINGS`; one step of undo (`Requests.RECORDED`). The client takes and keeps the copy; the server
+  `paste` lays it with its lowest corner at the cell: each block where one could go (`fits`, its `sunk` lowest levels in
+  place of soft ground, as a floor), with `level` the ground under its rectangle levelled (`_level_copy`: dug out and
+  filled as under a figure, `_level_columns`, but into the ground only under the copy's own cells, so the lawn round a
+  tower's legs and under eaves stays; a bump reaching over the copy goes whole when it is at most `FLAT_UP` levels high, a
+  higher hill stays over it, 2Б), then each
+  thing where its cells are clear or to be dug out, as a room in the ground (`_set_copied`: an opening takes ghost
+  blocks into its wall); within `PLAN_REACH`, `MAX_CELLS`, `MAX_THINGS`; one step of undo (`Requests.RECORDED`). The client takes and keeps the copy; the server
   trusts only what `read_copy` lets through, and a blueprint is only an intention, built by the rules as any ghost.
   The ready blueprints (decision 231; `plans_ready.gd`, the seventh part, between `plans_copy` and `plans`; records
   `blueprints` read by `src/shared/content/blueprints.gd`, written by `tools/art/blueprints/make_blueprints.py`, the big
@@ -124,13 +131,19 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   cells off the lowest corner, its stretched middle laid `repeats` times (0..`MOST_REPEATS`; each repeat `rise` higher
   on the near side, stairs), `swaps` (part → block of its `swap` list) taken, its furniture (`extras`) only when asked;
   `ready_copy` makes it a copy (`capture`'s shape, its lamps and lanterns as ghost lights: a thing's 5th field `hang`,
-  `Placed.HANG_*`, turned and mirrored with it; a record's layer `ground` is the ground's top, so it sinks `ground + 1`) with its «down» blocks listed, which
-  `turned` / `mirrored` carry and `founded` runs down through air and water to the ground (`DOWN_MOST`) where it is laid.
+  `Placed.HANG_*`, turned and mirrored with it; a record's layer `ground` is the ground's top, so it sinks `ground + 1`) with its «down» blocks listed
+  (`down`: offset, item, the levels free under it), which `turned` / `mirrored` carry and `founded` runs down through air
+  and water to the ground (`piles`, `DOWN_MOST`) where it is laid; a copy that needs no piles comes back the same
+  dictionary. `unfit` tells the build mode the cells a copy cannot go on as `paste` would find them (`plans_test`
+  `_test_held_copy`): it is asked at each cell the finger goes to, and a big blueprint has a thousand blocks, so the
+  land (`Territory.any_claimed`) and the reach are asked of the whole first, and a cell in the open air is told by its
+  column's mask.
   `PLAN_BLUEPRINT` [cell, id, turns, mirrored, repeats, swaps, furniture, level] names only the record: `lay_ready`
   builds it from the server's own content, refuses one not loaded (`Blueprints.possible`), a swap its list lacks or a
   player whose building skill is under its `level` (`[this_blueprint_is_not_open_yet]`), mirrors then turns it as the
   build mode shows it and lays it by `paste`, the ground levelled when asked or when it goes into the ground, never
-  over water (a bridge's river is not filled).
+  over water (a bridge's river is not filled). A blueprint must be laid whole and built to its last block and thing:
+  `plans_test` `_test_ready_built` builds each of them, turned and mirrored one way or another, the water's over a stream.
   A room with a door (backlog 2з item 3, the build mode's setting «Дверь в комнате», `build_room_door`, off by
   default): a «cube» stroke sent with the 11th `PLAN` flag `door` gets, in the same request (one undo step),
   `room_door`: the smallest door of the bag (`door`, not a hatch or a fence) the walls are high and long enough

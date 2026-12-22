@@ -38,6 +38,8 @@ const BUTTON_H := 30
 const SLOT := 32
 const COLUMNS := 8
 const MARGIN := 16
+## The least room round a panel, for one as large as the screen (_fit_panel).
+const EDGE := 8
 const STATS_WIDTH := 200
 ## At most this many rows of the things lost show at once; more scroll.
 const LOST_ROWS := 2
@@ -478,17 +480,24 @@ func _fit() -> void:
 	scale = hud.scale
 	position = hud.position
 	size = hud.size
-	_panel.reset_size()
-	var p := _panel.size
-	_stats_panel.reset_size()
-	var q := _stats_panel.size
+	var p := _fit_panel(_panel)
+	var q := _fit_panel(_stats_panel)
 	if size.x >= size.y * 1.2:
 		_panel.position = Vector2(MARGIN, (size.y - p.y) * 0.5).floor()
 		_stats_panel.position = Vector2(size.x - q.x - MARGIN, (size.y - q.y) * 0.5).floor()
 	else:
-		_panel.position = Vector2((size.x - p.x) * 0.5, size.y - p.y - MARGIN).floor()
+		_panel.position = Vector2((size.x - p.x) * 0.5, maxf(EDGE, size.y - p.y - MARGIN)).floor()
 		_stats_panel.position = Vector2((size.x - q.x) * 0.5, MARGIN).floor()
 	queue_redraw()
+
+
+## Panel `p` as small as its parts, drawn smaller where the screen has less room for it (Kit.shrink: a
+## large interface on a phone); how large it stands on the screen.
+func _fit_panel(p: Control) -> Vector2:
+	p.reset_size()
+	var up := Kit.up_of(self)
+	p.scale = Vector2.ONE * minf(Kit.shrink(p.size.x, size.x - 2 * EDGE, up), Kit.shrink(p.size.y, size.y - 2 * EDGE, up))
+	return p.size * p.scale
 
 
 ## The darkened world, over the whole window past the safe rect, when no death's look shows.

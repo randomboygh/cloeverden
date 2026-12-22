@@ -17,7 +17,7 @@ extends "res://src/client/world/streamer_cut.gd"
 ## cut, floors, layers, caps) ← this file. The chunk being built is a ChunkJob
 ## (chunk_job.gd). Callers preload this file.
 
-## The near chunks to build before play, counted by prepare (see near_pending).
+## How many near chunks there were to build before play as the loading began (see near_left).
 var near_total := 0
 
 
@@ -43,11 +43,24 @@ func prepare(g: WorldGen) -> void:
 	gen.made.connect(_on_generated)
 	ground_level = game.player.level()
 	_list_pending()
+	near_total = near_left()
+
+
+## How many near chunks (_is_near) are still to be built, with their plants, before play: of those the screen shows
+## now, for a phone may be held the other way while its world loads. A count taken as the loading began and lowered with
+## each chunk built if it was on the screen then never came to nothing once the screen had turned meanwhile, and the
+## loading had no end (a slow phone's, where the view left alone a minute drifted round, 2026-12-22). The plants that
+## wait for the screen to come near (`parked`: a PC builds all near chunks, its small window sees fewer) are not
+## waited for.
+func near_left() -> int:
 	var home := _player_chunk()
-	for key in pending_chunks:
-		if _is_near(key, home):
-			near_total += 1
-	near_pending = near_total
+	var left := 0
+	for dz in range(-NEAR_CHUNKS, NEAR_CHUNKS + 1):
+		for dx in range(-NEAR_CHUNKS, NEAR_CHUNKS + 1):
+			var key := home + Vector2i(dx, dz)
+			if (not chunk_nodes.has(key) or (bare.has(key) and not parked.has(key))) and _is_near(key, home):
+				left += 1
+	return left
 
 
 ## Builds the near chunks for up to `ms` milliseconds (the loading screen), then paints
@@ -55,7 +68,7 @@ func prepare(g: WorldGen) -> void:
 func build_near(ms: int) -> bool:
 	var t0 := Time.get_ticks_msec()
 	var home := _player_chunk()
-	while near_pending > 0 and Time.get_ticks_msec() - t0 < ms:
+	while true:
 		# The nearest to the player first (user 2026-11-15: the world and its map come in
 		# from the player outwards, not from a corner).
 		var key := Vector2i.ZERO
@@ -69,18 +82,16 @@ func build_near(ms: int) -> bool:
 					key = k
 					found = true
 		if not found:
-			near_pending = 0
 			break
+		if Time.get_ticks_msec() - t0 >= ms:
+			return false
 		pending_chunks.erase(key)
 		game.world_maker.make_chunk(key)
 		if not gen.needed(key).is_empty():
 			# Over a socket the chunk, or one beside it, has not come yet: next frame.
 			pending_chunks.append(key)
 			return false
-		near_pending -= 1
 		build_chunk(key)
-	if near_pending > 0:
-		return false
 	# Then what they queued to paint (their trees in 3D, the roof map): play starts with
 	# the trees on the screen standing. While 49 chunks were built the paints, a frame
 	# each, had done; with a phone's screen of them (NEAR_CHUNKS) the first frames of

@@ -168,7 +168,8 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
 ## Tools (`tools/`)
 
 - `lint.py` — seconds, no Godot: no `class_name`, autoloads, plugins; trailing spaces, CRLF, the end of a
-  file, conflict markers; the paths `load("res://…")` and of scenes' resources exist; Python compiles, shell
+  file, conflict markers; no `get_meta` with a null default (it errors when the meta is not set); the paths
+  `load("res://…")` and of scenes' resources exist; Python compiles, shell
   — `bash -n`, `browser_smoke.mjs` — `node --check`, JSON and workflow are parsed. `parse_check.gd` —
   compiles every script (also those that no test loads) without creating objects. `hooks/pre-commit` —
   `lint.py` and `doc_index.py --check` before a commit, turned on by `git config core.hooksPath tools/hooks`.
@@ -185,7 +186,9 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   `shot_screens` ← `shot_bag` ← `shot_build` ← `shot_menus` ← `shot.gd`, TEST-3): `_run` takes each shot as a row
   of steps (`_set_sky`, `_go_to_place`, `_lay_out_ground`, `_set_view`, `_settle`, `_act`, `_show_overlays`,
   `_open_screens`, `_open_bag`, `_build_and_farm`, `_gesture_and_death`, `_open_setup_and_menus`,
-  `_take_pictures`, `_clear_after`); a new shot key goes into the step of its family.
+  `_take_pictures`, `_clear_after`); a new shot key goes into the step of its family. What shows only under a finger
+  is shot with the press kept (`_finger`, a touch or the mouse's button; let go by `_clear_after`), not with a stroke
+  put into the controls: that one ends at the next frame, and the picture shows what the release left.
 - `promo/make_promo.py` (+ `promo/promo.json`) — the game's presentation from the shots `promo-*`: `shoot`
   renders them (four runs of `shot.gd` at once, `--fixed-fps 30`: clips at the game's own pace), `build` makes the
   teaser (16:9 and 9:16; a shot's `tall` keys set the narrower view), the screenshots, the key art and the GIF loops
@@ -220,4 +223,5 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   `content-recipes.md`, what the checks found `content-checks.md` (`-- --check` — only check freshness, CI
   runs it so). `balance_report.gd` — the balance tables `docs/balance/GAME_BALANCE_TABLES.md` from the same
   data and the rules' formulas (tools, tree × axe × skill, cells, beasts, PvP, skills, stamina, price and
-  term, food; `-- --check` — freshness); run it after editing tools, trees, materials, creatures, skills.
+  term, the price of a step of progress — counted by `balance_steps.gd` —, ready blueprints, food; `-- --check` —
+  freshness); run it after editing tools, trees, materials, creatures, skills, recipes, ready blueprints.

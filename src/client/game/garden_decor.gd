@@ -11,6 +11,7 @@ extends RefCounted
 const Items := preload("res://src/shared/content/items.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const BannerModel := preload("res://src/client/view/banner_model.gd")
@@ -134,6 +135,8 @@ func _part(node: MeshInstance3D, item: Dictionary, suffix: String, at: Vector3, 
 		return null
 	var pivot := Node3D.new()
 	pivot.position = at
+	# (This model is drawn nowhere else: marked in place, one mesh for all the things alike.)
+	m.marks = ChunkMesher.ROOM_VOXEL
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = props.meshes.of(m)
 	mesh.material_override = game.world_mat

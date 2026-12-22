@@ -4,16 +4,31 @@ extends "res://tools/shot/shot_hands.gd"
 
 
 ## A finger down on the screen (`down`) or let go at screen point `pos`, as a touch
-## screen sends it (Godot makes the mouse's button of it too).
-func _finger(down: bool, pos: Vector2) -> void:
-	var ev := InputEventScreenTouch.new()
-	ev.index = 0
-	ev.position = pos
-	ev.pressed = down
-	Input.parse_input_event(ev)
+## screen sends it (Godot makes the mouse's button of it too); with `mouse` the left
+## button of a mouse.
+func _finger(down: bool, pos: Vector2, mouse := false) -> void:
+	if mouse:
+		# The pointer comes there first: what a stroke does shows where it is (Controls.update_tip).
+		var move := InputEventMouseMotion.new()
+		move.position = pos
+		move.global_position = pos
+		Input.parse_input_event(move)
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = pos
+		click.global_position = pos
+		click.pressed = down
+		Input.parse_input_event(click)
+	else:
+		var ev := InputEventScreenTouch.new()
+		ev.index = 0
+		ev.position = pos
+		ev.pressed = down
+		Input.parse_input_event(ev)
 	_finger_down = down
+	_finger_mouse = mouse
 	_finger_at = pos
-	print("finger %s at %s" % ["down" if down else "up", pos])
+	print("%s %s at %s" % ["mouse" if mouse else "finger", "down" if down else "up", pos])
 
 
 ## A thing of the bag tapped by a finger on a phone (2026-11-26, doors into walls): `o` =
@@ -303,15 +318,16 @@ func _finger_move(pos: Vector2) -> void:
 	_finger_at = pos
 
 
-## Lets go the finger a shot held down (`press`) without setting its thing down: the
-## stroke is dropped first, and what it held up with it.
+## Lets go the finger (or the mouse) a shot held down (`press`, a copy held) without
+## setting its thing down: the stroke is dropped first, and what it held up with it.
 func _lift_finger() -> void:
 	if main.controls.stroke.has("prop"):
 		main.props.settle(main.controls.stroke.prop)
 	main.controls.stroke = {}
 	main.props.drop_new()
 	main.cursor.show_boxes([], [])
-	_finger(false, _finger_at)
+	_finger(false, _finger_at, _finger_mouse)
+	main.controls.mouse_pos = Vector2(-1, -1)
 	for i in 3:
 		await process_frame
 

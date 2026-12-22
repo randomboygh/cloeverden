@@ -20,6 +20,7 @@ const VoxelRaycast := preload("res://src/shared/world/voxel_raycast.gd")
 const WorldActions := preload("res://src/shared/game/world_actions.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
+const BarkHang := preload("res://src/client/view/bark_hang.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -721,6 +722,11 @@ func dragging() -> Dictionary:
 	return stroke if _thing_stroke(stroke) else {}
 
 
+## Whether the stroke now holds the copy of a building or a ready blueprint (BuildMode._copy_stroke).
+func holding_copy() -> bool:
+	return stroke.has("paste")
+
+
 ## Whether stroke `s` is the build mode's on a thing (see dragging).
 static func _thing_stroke(s: Dictionary) -> bool:
 	return s.has("prop") or s.has("put") or s.has("ghost_thing")
@@ -1127,14 +1133,20 @@ func _ray(screen_pos: Vector2) -> Array:
 	return [ray[0] / CELL, ray[1]]
 
 
-## The cell under a screen point, as VoxelRaycast.cast returns it (empty if none).
-func pick(screen_pos: Vector2) -> Dictionary:
+## The cell under a screen point, as VoxelRaycast.cast returns it (empty if none); the bed under water, or the water's
+## own surface with `water`. With `past_leaves` the cells of the crowns are passed through: they hang lower than the
+## leaves are drawn (WorldData.blocks_body), before the trunk seen under them.
+func pick(screen_pos: Vector2, past_leaves := false, water := false) -> Dictionary:
 	if not game.ready_to_play:
 		return {}
 	var ray := _ray(screen_pos)
 	var max_level: int = mini(game.chunks.cut_level, game.world.size_y - 1)
 	# What the cut or the layers leave out lets the finger through to what shows behind it.
-	return VoxelRaycast.cast(game.world, ray[0], ray[1], 500.0, max_level, game.chunks.seen_through())
+	var seen: Callable = game.chunks.seen_through()
+	var w = game.world
+	var skip := seen if not past_leaves else func(c: Vector3i) -> bool:
+		return w.get_cell(c.x, c.y, c.z) == Mat.LEAVES or seen.is_valid() and seen.call(c)
+	return VoxelRaycast.cast(w, ray[0], ray[1], 500.0, max_level, skip, water)
 
 
 ## The cell under a screen point in the layer of cells across `normal` that holds
@@ -1312,8 +1324,8 @@ func ghost_at(pos: Vector2) -> Variant:
 ## the blueprint goes onto, against or into them, Placed.ghost_spot): the nearer of what the
 ## view meets and the ghost block the ray enters first (not above the cut), with the face it
 ## enters by as the normal.
-func pick_planned(pos: Vector2) -> Dictionary:
-	var hit := pick(pos)
+func pick_planned(pos: Vector2, past_leaves := false) -> Dictionary:
+	var hit := pick(pos, past_leaves)
 	if game.plans.cell_count() == 0:
 		return hit
 	var ray := _ray(pos)
@@ -1341,18 +1353,21 @@ func ghost_thing_at(pos: Vector2) -> Dictionary:
 	var ray := _ray(pos)
 	var o: Vector3 = ray[0]
 	var d: Vector3 = ray[1]
-	var hit := pick(pos)
-	var far := INF if hit.is_empty() else _enter(o, d, hit.cell)
+	var ends := _view_ends(pos, o, d)
+	var nearest := INF
 	var best := {}
 	var top: int = game.chunks.top_level()
 	for t: Dictionary in game.plans.things:
+		# One to hang on a trunk is drawn out of its bark, off its cells (PlanThings).
+		var off := BarkHang.off_of(game.placed, t)
+		var end := _end_for(ends, t)
 		for c: Vector3i in t.cells:
 			if c.y > top:
 				continue
 			# A ghost door in a wall built fills the very cells the view meets.
-			var at := _enter(o, d, c)
-			if at <= far and at < INF:
-				far = at
+			var at := _enter(o - off / CELL, d, c)
+			if at <= minf(end, nearest) and at < INF:
+				nearest = at
 				best = t
 	return best
 
@@ -1366,28 +1381,48 @@ func placed_at(pos: Vector2) -> Dictionary:
 	var ray := _ray(pos)
 	var o: Vector3 = ray[0]
 	var d: Vector3 = ray[1]
-	var hit := pick(pos)
-	var far := INF if hit.is_empty() else _enter(o, d, hit.cell)
+	var ends := _view_ends(pos, o, d)
+	var nearest := INF
 	var best := {}
 	var top: int = game.chunks.top_level()
 	var me: Vector3 = game.player.position + Vector3(0.0, 0.5, 0.0)
 	for e: Dictionary in game.placed.things + game.placed.lights:
-		if game.placed.center(e).distance_to(me) > WorldActions.HAND_REACH:
+		var mid: Vector3 = game.placed.center(e)
+		if mid.distance_to(me) > WorldActions.HAND_REACH:
 			continue
+		# One hung on a trunk is drawn out of its bark, off its cells (Props.off_of).
+		var off: Vector3 = game.props.off_of(e)
 		# Never `typed = [..] if c else typed`: the untyped literal aborts the function, so a
 		# light within reach left every thing untouchable in the build mode (the user's report,
 		# 2026-11-29: nothing is taken up or moved).
 		var cells: Array[Vector3i] = [e.cell]
 		if not Placed.is_light(e):
 			cells = game.placed.volume_of(e.item, e.cell, int(e.get("turn", 0)))
+		var end := _end_for(ends, e)
 		for c: Vector3i in cells:
 			if c.y > top:
 				continue
-			var at := _enter(o, d, c)
-			if at <= far and at < INF:
-				far = at
-				best = {"prop": e, "at": game.placed.center(e)}
+			var at := _enter(o - off / CELL, d, c)
+			if at <= minf(end, nearest) and at < INF:
+				nearest = at
+				best = {"prop": e, "at": mid + off}
 	return best
+
+
+## How far along ray `o`, `d` of screen point `pos` (in cells) the view goes: [to the cell it meets, to the first one that
+## is no crown's leaves] (pick); INF where it meets none.
+func _view_ends(pos: Vector2, o: Vector3, d: Vector3) -> PackedFloat64Array:
+	var hit := pick(pos)
+	var end := INF if hit.is_empty() else _enter(o, d, hit.cell)
+	if hit.is_empty() or game.world.get_cell(hit.cell.x, hit.cell.y, hit.cell.z) != Mat.LEAVES:
+		return PackedFloat64Array([end, end])
+	hit = pick(pos, true)
+	return PackedFloat64Array([end, INF if hit.is_empty() else _enter(o, d, hit.cell)])
+
+
+## Which of `ends` (_view_ends) the thing `e` is seen before: the cells of a crown do not hide one on a trunk.
+func _end_for(ends: PackedFloat64Array, e: Dictionary) -> float:
+	return ends[1] if ends[1] != ends[0] and BarkHang.on_trunk(game.placed, e) else ends[0]
 
 
 ## How far along ray `o`, `d` (in cells) it enters cell `c`; INF when it misses it.

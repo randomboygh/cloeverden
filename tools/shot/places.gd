@@ -2270,6 +2270,68 @@ func pictured(w, at: Vector3i, species: String, variant := -1, turn := -1, dry :
 	return (Vector3(thick.x, h, thick.y + 5) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
+## Trees in a row from west to east on flat bare ground at `at`, `apart` cells from each other, with things hung on
+## their trunks: `row` is [species, how it stands ("thick", "middle", "thin", "young", "stump"), [[item, the side of the
+## trunk (Placed.SIDES), levels over the ground, its text], ...]] a tree, each on the column nearest its place whose look
+## is that size. Gives where the player stands, south of the middle of the row.
+func hung_trees(w, at: Vector3i, row: Array, apart := 8) -> Vector3:
+	var h: int = w.surface_y(at.x, at.z)
+	var wide := (row.size() * apart) / 2 + 8
+	for z in range(at.z - 14, at.z + 18):
+		for x in range(at.x - wide, at.x + wide):
+			for y in w.size_y:
+				w.set_cell(x, y, z, (Mat.GRASS if y == h - 1 else Mat.DIRT) if y < h else Mat.AIR)
+				w.set_natural(x, y, z, true)
+	for key: Vector2i in w.trees.keys():
+		if absi(key.x - at.x) < wide + 12 and key.y - at.z > -26 and key.y - at.z < 32:
+			w.remove_tree(key.x, key.y)
+	for b: Vector3i in w.bushes.keys():
+		if absi(b.x - at.x) <= wide and b.z - at.z >= -14 and b.z - at.z <= 18:
+			w.remove_bush(b)
+	var placed = main.session.placed
+	# What an earlier shot of the run hung here goes with its tree.
+	for e: Dictionary in placed.things + placed.lights:
+		if absi(e.cell.x - at.x) <= wide and absi(e.cell.z - at.z) <= 18:
+			placed.take_away(e)
+	for i in row.size():
+		var kind := Trees.index(row[i][0])
+		var s: Dictionary = Trees.SPECIES[kind]
+		var stands: String = row[i][1]
+		var size := maxi(0, ["thin", "middle", "thick"].find("thick" if stands == "stump" else stands))
+		var scale: float = [0.6, 0.8, 1.0][size]
+		var want := Vector2i((at.x + roundi((i - (row.size() - 1) * 0.5) * apart)) | 1, at.z | 1)
+		var col := want
+		var found := false
+		for r in range(0, 5):
+			for dz in range(-r, r + 1):
+				for dx in range(-r, r + 1):
+					var c := want + Vector2i(dx, dz) * 2
+					if not found and maxi(absi(dx), absi(dz)) == r and absi(dx) <= 1 \
+							and Growth.look_index(s, c, scale) / int(s.pictures.get("variants", TreeLooks.VARIANTS)) == size:
+						col = c
+						found = true
+		if stands == "young":
+			w.set_field(Vector3i(col.x, h - 1, col.y), ["plants:spruce_sapling" if s.tiers or s.shape == "cone"
+				else "plants:oak_sapling", 0.0, 1.0, row[i][0]])
+			Growth.place_young(w, col.x, h, col.y, kind)
+		else:
+			Growth.place(w, col.x, h, col.y, kind, scale)
+		if stands == "stump":
+			Felling.clear(w, Vector3i(col.x, h + 1, col.y))
+		for t: Array in row[i][2]:
+			var side: Vector3i = placed.SIDES[t[1]]
+			var c := Vector3i(col.x, h + int(t[2]), col.y) + side
+			var turn := posmod(int(t[1]) + 2, 4)
+			if placed.is_light_item(t[0]):
+				placed.put_light(t[0], c, 0.0, 0, turn + 1)
+			else:
+				placed.put(t[0], c, {"turn": turn, "text": t[3] if t.size() > 3 else ""})
+	for z in range(at.z - 18, at.z + 22, 8):
+		for x in range(at.x - wide - 4, at.x + wide + 4, 8):
+			main.chunks.on_cell_changed(Vector3i(x, h, z))
+	return (Vector3(at.x, h, at.z + 5) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
 ## The stumps of 7 species (group `group` of the pictured species with stumps, in the
 ## order of Trees.SPECIES) on flat bare ground at `at`: a species a row, north to south, its
 ## thick, middle and thin stump west to east (columns whose look's size is that, see

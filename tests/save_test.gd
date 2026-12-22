@@ -25,6 +25,10 @@ const Crafting := preload("res://src/shared/content/crafting.gd")
 const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
+const Blueprints := preload("res://src/shared/content/blueprints.gd")
+const Trees := preload("res://src/shared/content/trees.gd")
+const Growth := preload("res://src/shared/world/growth.gd")
+const Felling := preload("res://src/shared/game/felling.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -180,6 +184,187 @@ func _held_props(main: Node) -> void:
 	await _door_nowhere(main)
 	_cut_cells(main)
 	main.build.leave()
+	await _frames(2)
+
+
+## A ready blueprint held in the build mode shows as its ghost (CopyGhost) from the press to the release, under a real
+## finger and under the mouse's button, also while it is taken from cell to cell (2026-12-22: one on a foundation did
+## not show under a finger at all, 35 of 50 did not, and with a mouse any copy showed one frame in seven).
+func _held_blueprint(main: Node) -> void:
+	var was_touch: bool = main.controls.touch
+	var was_size := root.size
+	root.size = Vector2i(1280, 720)
+	await _frames(3)
+	main.build.enter("materials:planks")
+	main.build.set_copying(true)
+	main.build.set_copy_tab("home")
+	main.build.choose_ready("core:house")
+	_check(not main.build.copy_turned().get("down", []).is_empty(), "the house has a foundation")
+	for touch in [true, false]:
+		main.controls.set_touch(touch)
+		var how := "under a finger" if touch else "with the mouse"
+		var pos := Vector2(500, 250)
+		var press := _touch if touch else _mouse
+		press.call(pos, true)
+		# A finger waits a moment for a second one (CameraGestures), then the ghost is meshed.
+		var until := Time.get_ticks_msec() + 10000
+		while not main.plan_view.copy_shown() and Time.get_ticks_msec() < until:
+			await process_frame
+		_check(main.plan_view.copy_shown(), "a blueprint held %s shows" % how)
+		var shown := 0
+		var over := {}
+		for i in 90:
+			pos += Vector2(2.0, 0.8)
+			if touch:
+				var drag := InputEventScreenDrag.new()
+				drag.position = pos
+				drag.relative = Vector2(2.0, 0.8)
+				Input.parse_input_event(drag)
+			else:
+				_mouse_to(pos)
+			await process_frame
+			shown += int(main.plan_view.copy_shown() and main.plan_view.is_visible_in_tree())
+			over[main.build.paste_at(pos)] = true
+		_check(shown == 90 and over.size() > 3, "and on every frame while it goes over %d cells: %d of 90" % [over.size(), shown])
+		main.controls.cancel_stroke()
+		press.call(pos, false)
+		await _frames(3)
+		_check(not main.plan_view.copy_held(), "let go %s, it is gone" % how)
+	_check(main.plans.cells.is_empty(), "a stroke called off lays nothing")
+	# Over a pond two deep it lies on the water, its foundation going down through it, one with none on the bed: a bridge
+	# held over the middle of its river went to the bottom, most of it red (2026-12-22).
+	var me := Vector3i((main.player.position / WorldData.CELL).floor())
+	var pond := Vector3i.MAX
+	var over := Vector2.ZERO
+	for i in 17 * 13:
+		# The first ground seen from here with nothing before it: no crown, no wall.
+		var c := me + Vector3i(i % 17 - 8, 0, i / 17 - 14)
+		c.y = main.world.surface_y(c.x, c.z) - 1
+		over = main.view.screen_of((Vector3(c) + Vector3(0.5, 1.0, 0.5)) * WorldData.CELL)
+		if main.controls.pick(over).get("cell") == c:
+			pond = c
+			break
+	_check(pond != Vector3i.MAX, "some ground is seen from here")
+	var was := {}
+	for x in range(-3, 4):
+		for z in range(-3, 4):
+			for y in range(-2, 4):
+				var c := pond + Vector3i(x, y, z)
+				was[c] = main.world.get_cell(c.x, c.y, c.z)
+				main.world.set_cell(c.x, c.y, c.z, Mat.STONE if y == -2 else Mat.WATER if y < 1 else Mat.AIR)
+	var levels := []
+	for id: String in ["core:house", "core:street"]:
+		main.build.set_copy_tab(Blueprints.get_record(id).kind)
+		main.build.choose_ready(id)
+		levels.append((main.build.paste_at(over) as Vector3i).y + int(main.build.copy_turned().sunk) - 1)
+	_check(levels == [pond.y, pond.y - 2], "over water a house stands on its surface, a street goes to the bed: %s, the water %d" % [levels, pond.y])
+	for c: Vector3i in was:
+		main.world.set_cell(c.x, c.y, c.z, was[c])
+	main.build.set_copying(false)
+	main.build.leave()
+	main.controls.set_touch(was_touch)
+	root.size = was_size
+	await _frames(3)
+
+
+func _mouse(pos: Vector2, down: bool) -> void:
+	_mouse_to(pos)
+	var b := InputEventMouseButton.new()
+	b.button_index = MOUSE_BUTTON_LEFT
+	b.position = pos
+	b.global_position = pos
+	b.pressed = down
+	Input.parse_input_event(b)
+
+
+func _mouse_to(pos: Vector2) -> void:
+	var m := InputEventMouseMotion.new()
+	m.position = pos
+	m.global_position = pos
+	Input.parse_input_event(m)
+
+
+## A note hung on the trunk of a thick oak is drawn out of its bark (BarkHang) and found by a tap there, not in its cell;
+## one set down before its tree came (as over the net) goes there once the tree is drawn (Props.seat_hung); held up in
+## the build mode over another side it is shown there too; the tree felled, it goes to the stump's bark, and with no
+## trunk back to its cell.
+func _hung_on_trunk(main: Node) -> void:
+	var world: WorldData = main.world
+	var oak := Trees.index("plants:oak")
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	var col := Vector2i(feet.x, feet.z - 4)
+	for i in 64:
+		var c := Vector2i(feet.x - 3 + i % 7, feet.z - 4 - i / 7)
+		if Growth.look_index(Trees.SPECIES[oak], c, 1.0) / int(Trees.SPECIES[oak].pictures.variants) == 2:
+			col = c
+			break
+	# Bare ground round it and to the south, where the view comes from: no crown of another tree before the note.
+	for z in range(col.y - 3, feet.z + 28):
+		for x in range(col.x - 3, col.x + 4):
+			world.remove_tree(x, z)
+			for y in range(feet.y - 1, world.size_y):
+				world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	# A post holds it up till the oak stands there.
+	world.set_cell(col.x, feet.y, col.y, Mat.STONE)
+	var at := Vector3i(col.x, feet.y, col.y + 1)
+	main.session.placed.put("tools:note", at, {"turn": 0})
+	await _frames(3)
+	var e: Dictionary = main.placed.at(at)
+	_check(not e.is_empty() and main.props.off_of(e) == Vector3.ZERO, "a note hangs on a post where its cell is")
+	if e.is_empty():
+		return
+	world.set_cell(col.x, feet.y, col.y, Mat.AIR)
+	Growth.place(world, col.x, feet.y, col.y, oak, 1.0)
+	var redrawn := [0]
+	var count := func(key: Vector2i) -> void: redrawn[0] += 1 if key == WorldData.chunk_key(col.x, col.y) else 0
+	main.chunks.trees_drawn.connect(count)
+	var drawn := func() -> void:
+		var was: int = redrawn[0]
+		main.chunks.on_cell_changed(Vector3i(col.x, feet.y, col.y))
+		var end := Time.get_ticks_msec() + 5000
+		while redrawn[0] == was and Time.get_ticks_msec() < end:
+			await process_frame
+	await drawn.call()
+	var off: Vector3 = main.props.off_of(e)
+	var node: Node3D = main.props._nodes.get(at)
+	_check(off.z > main.CELL * 0.5 and node != null and node.position.is_equal_approx(Vector3(at) * main.CELL + off),
+		"the oak come, the note is drawn out of its bark: %s" % off)
+	# A tap on the sheet as it is drawn finds it, in the build mode too.
+	var sheet: Vector3 = (Vector3(at) + Vector3(0.5, 0.6, 0.1)) * main.CELL + off
+	await _frames(2)
+	_check(main.gathering.target_at(main.view.screen_of(sheet), 20.0).get("prop", {}).get("cell") == at,
+		"a tap finds the note where it is drawn")
+	main.build.enter("tools:note")
+	await _frames(4)
+	_check(main.controls.placed_at(main.view.screen_of(sheet)).get("prop", {}).get("cell") == at,
+		"a tap of the build mode finds the note where it is drawn")
+	# A new one aimed at the trunk under the crown, whose cells hang lower than its leaves are drawn, goes onto the trunk.
+	var bark: Vector2 = main.view.screen_of(Vector3(col.x + 0.5, feet.y + 0.5, col.y + 1.0) * main.CELL)
+	var aimed: Dictionary = main.build._aimed(bark, true, "tools:note")
+	var met: Vector3i = main.controls.pick(bark).cell
+	_check(world.get_cell(met.x, met.y, met.z) == Mat.LEAVES and aimed.get("cell") == Vector3i(col.x, feet.y, col.y)
+		and main.build._aim(aimed, Items.get_item("tools:note")) == at,
+		"a note aimed at the trunk under a crown goes onto the trunk: %s" % [aimed])
+	# One new from the bag held up over the trunk's west side, by hand and into the blueprint (the player stands south of it).
+	var west := Vector3i(col.x - 1, feet.y, col.y)
+	for ghost: bool in [false, true]:
+		var spot: Array = main.build._spot_new({"put": "tools:note", "aim": west, "turn": -1, "kept": false, "face": 3}, ghost)
+		main.props.hold_new("tools:note", west, spot[1])
+		var held: Vector3 = main.props._held_new.position / main.CELL - Vector3(west)
+		_check(spot == [west, 1] and held.x < -0.5,
+			"held up over another side of the trunk it hangs there, out of its bark: %s, %s" % [spot, held])
+		main.props.drop_new()
+	main.build.leave()
+	Felling.clear(world, Vector3i(col.x, feet.y + 1, col.y))
+	await drawn.call()
+	_check(Growth.stump_look(world, col) == 2 and main.props.off_of(e).z > main.CELL * 0.5,
+		"the oak felled, the note is at its stump's bark: %s" % main.props.off_of(e))
+	world.set_cell(col.x, feet.y, col.y, Mat.STONE)
+	world.remove_tree(col.x, col.y)
+	await drawn.call()
+	_check(main.props.off_of(e) == Vector3.ZERO, "no trunk there, the note is back in its cell")
+	main.chunks.trees_drawn.disconnect(count)
+	main.session.placed.take_away(e)
 	await _frames(2)
 
 
@@ -1132,7 +1317,65 @@ func _every_window(main: Node) -> void:
 	main.menu.get_parent().queue_free()
 	main.menu = null
 	main.settings.testing_unlocked = false
+	# The main menu hides the HUD; without this the next sizes had no window of the game to look at.
+	hud.visible = true
 	await _frames(2)
+
+
+## The two larger sizes of the interface on a phone, held upright and lying down: the bag on every tab, what
+## stands along the screen's edges, the settings, a window of the kit, the chat and its phrases all keep
+## inside the screen (the bag lost two columns of cells and its buttons past the right edge, 2026-12-22).
+func _large_interface(main: Node) -> void:
+	var hud = main.hud
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	main.view.turning = true
+	for size: int in [3, 4]:
+		main.settings.set_value("ui_size", size)
+		for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200)]:
+			root.size = px
+			await _frames(3)
+			var at := "size %d at %s" % [size, px]
+			_check(hud.is_visible_in_tree() and minf(hud.size.x, hud.size.y) < 320.0, "a large interface: %s UI px, %s" % [hud.size, at])
+			hud.toggle_bag()
+			for tab: String in ["person", "bag", "craft", "team", "land"]:
+				hud.bag.show_tab(tab)
+				hud.update_state(true)
+				await _frames(3)
+				_inside("the bag's tab %s, %s" % [tab, at], [hud.bag, hud.top_row, hud.vitals, hud.quick, hud.minimap,
+					hud.hotbar, hud.clock_panel, hud._bag_meter])
+				_check(hud.quick.visible and not hud.quick.get_global_rect().intersects(hud.top_row.get_global_rect()),
+					"the quick needs clear of the buttons, %s: %s %s, %s" % [at, hud.quick.visible, hud.quick.get_global_rect(), hud.top_row.get_global_rect()])
+			hud.toggle_bag()
+			hud.toast("[wheres_the_campfire]")
+			hud.chat.open(false)
+			hud.chat.toggle_phrases()
+			await _frames(3)
+			_inside("the chat, %s" % at, [hud.chat, hud.chat._row, hud.chat._phrases, hud.toasts])
+			hud.chat.close()
+			hud.toggle_menu()
+			hud.open_settings("settings")
+			await _frames(3)
+			_inside("the settings, %s" % at, [hud.settings_menu()])
+			hud.settings_menu().close()
+			var book: Control = hud.open_book()
+			await _frames(3)
+			_inside("the book, %s" % at, [book.panel])
+			book.close()
+			await _frames(1)
+			if hud.menu_panel.visible:
+				hud.toggle_menu()
+	main.settings.set_value("ui_size", 2)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## Controls `parts` shown now stand whole on the screen.
+func _inside(what: String, parts: Array) -> void:
+	var screen := Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1.0)
+	for c: Control in parts:
+		_check(not c.is_visible_in_tree() or screen.encloses(c.get_global_rect()), "%s: %s keeps inside the screen: %s" % [what, c.name, c.get_global_rect()])
 
 
 ## A storage tapped in the world with a finger opens as the finger lifts, not as it lands (the
@@ -1425,6 +1668,53 @@ func _craft_helpers(main: Node) -> void:
 		shop.queue.cancel(0)
 	hud.toggle_bag()
 	await _frames(2)
+
+
+## «Подкинуть топливо» in a fire's craft tab counts what the chests near hold (decision 236): with no fuel in the bag
+## it is off and its tip says so in words, a branch laid into the chest near turns it on, and it feeds the fire that branch.
+func _feed_from_chest(main: Node) -> void:
+	var hud = main.hud
+	var world: WorldData = main.world
+	var placed = main.session.placed
+	# The bag and the chests the tests before left near hold nothing meanwhile.
+	var kept := {}
+	for bag in [main.host.player.inventory] + placed.chests_near(main.host.player.position, 10.0):
+		kept[bag] = bag.to_dict()
+		bag.slots.fill(null)
+		bag.changed.emit()
+	if hud.bag.visible:
+		hud.toggle_bag()
+	# Bare level ground for a fire on one side of the player and a chest on the other.
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	for z in range(feet.z - 2, feet.z + 3):
+		for x in range(feet.x - 5, feet.x + 6):
+			world.remove_tree(x, z)
+			for y in range(feet.y - 1, feet.y + 4):
+				world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	var fire: Dictionary = placed.put(placed.CAMPFIRE, feet + Vector3i(3, 0, 0), {"fuel": 60.0})
+	var chest: Dictionary = placed.put("tools:chest", feet + Vector3i(-4, 0, 0))
+	await _frames(4)
+	hud.open_prop(main.placed.at(fire.cell))
+	await _frames(4)
+	var feed: Button = hud.bag.craft._feed
+	_check(feed.is_visible_in_tree() and feed.disabled and feed.tooltip_text.ends_with(Lang.t("[no_fuel_in_the_bag]"))
+		and not feed.tooltip_text.contains("["), "with no fuel in the bag or the chest a fire is not fed, and the tip says why: %s" % feed.tooltip_text)
+	chest.items.add("resources:branch", 1)
+	# The tab looks at the chests near now and then (CraftPanel.STATIONS_EVERY).
+	var until := Time.get_ticks_msec() + 3000
+	while feed.disabled and Time.get_ticks_msec() < until:
+		await process_frame
+	_check(not feed.disabled, "a branch in the chest near is fuel for it")
+	feed.pressed.emit()
+	await _frames(4)
+	_check(chest.items.is_empty() and fire.fuel > 200.0 and main.placed.at(chest.cell).items.is_empty(),
+		"the fire is fed the chest's branch: %.0f s, %s" % [fire.fuel, chest.items.slots[0]])
+	hud.toggle_bag()
+	placed.take_away(fire)
+	placed.take_away(chest)
+	for bag in kept:
+		bag.from_dict(kept[bag])
+	await _frames(3)
 
 
 ## The bag's cells shown again leave those that show the same as they are and follow every change of the others
@@ -1941,6 +2231,76 @@ func _cancel_twice() -> void:
 	WorldStore.new(ROOT).erase()
 
 
+## «Бросить в море» in the bag, once the server took the bottle (InventoryWindow._threw, Props.cast, Player.throw): the
+## player turns to the sea and swings the arm, the bottle in the hand in place of what it holds until the strike; then
+## the bottle flies and the sheet of what the hands hold shows again, in the figure's reflection too. A swing cut short
+## lets the bottle go at once; one the server did not take is not thrown. The reflection follows what is held as well.
+func _run_throw() -> void:
+	var p = main.player
+	var bottle := "resources:sealed_bottle"
+	var to: Vector3 = p.position + Vector3(4.0 * WorldData.CELL, 0.0, 0.0)
+	main.hud.bag._threw(false, to, bottle)
+	_check(p.work_kind == "" and p._loosed.is_null(), "a bottle the server did not take is not thrown")
+	# The player's picture in the water, as WaterEffects keeps one (none is there: no water is near).
+	var water = main.effects.water
+	var level: int = water.level
+	var mirror := MeshInstance3D.new()
+	mirror.material_override = ShaderMaterial.new()
+	mirror.set_meta("level", p.position.y)
+	water.add_child(mirror)
+	water.level = 2
+	water._look = INF
+	water._mirrors[p.sprite] = mirror
+	var mirrored := func() -> bool: return mirror.material_override.get_shader_parameter("sprite_texture") == p.sheet.texture
+	var facing: String = p.facing
+	p.facing = "n"
+	main.hud.bag._threw(true, to, bottle)
+	_check(p.work_kind == p.THROW and p.facing == "e" and main.controls.cooldown > 0.0 and not p._loosed.is_null(),
+		"thrown, the player turns to the sea, the hands are busy and the bottle has not left them yet")
+	var in_hand := false
+	var in_water := false
+	var gone_at := -1.0
+	var flew := []
+	var from := Time.get_ticks_msec()
+	while p.work_kind == p.THROW and Time.get_ticks_msec() - from < 20000:
+		await process_frame
+		if p.sheet != p.whole:
+			in_hand = in_hand or p.anim == p.THROW and p.sheet.first == p.Figure.data().works[p.THROW].columns[0]
+			in_water = in_water or mirrored.call()
+		if gone_at < 0.0 and p._loosed.is_null():
+			gone_at = p._work_time / p.work_length
+			flew = main.props._flying.filter(func(f: Array) -> bool: return f[0] == bottle)
+	_check(in_hand and in_water, "the bottle shows in the hand as the arm swings (%s), and in the water (%s)" % [in_hand, in_water])
+	_check(gone_at >= 0.5 and gone_at < 0.95, "it leaves the hand at the strike, half the swing on (%.2f)" % gone_at)
+	_check(flew.size() == 1 and Vector2(flew[0][1].x - to.x, flew[0][1].z - to.z).length() < 0.01, "and flies where the sea is: %s" % [flew])
+	await _frames(2)
+	_check(p.sheet == p.whole and p.sheet.first == 0 and mirrored.call(), "then the hands' own sheet shows again, in the water too")
+	main.hud.bag._threw(true, to, bottle)
+	from = Time.get_ticks_msec()
+	while p.sheet == p.whole and Time.get_ticks_msec() - from < 20000:
+		await process_frame
+	_check(p.sheet != p.whole and not p._loosed.is_null() and not p.throw({}, 0.7, to, Callable()), "a second bottle waits while one is in the hand")
+	p.work_kind = ""
+	_check(p._loosed.is_null() and p.sheet == p.whole and main.props._flying.any(func(f: Array) -> bool: return f[0] == bottle and not flew.has(f)),
+		"a swing cut short lets the bottle go at once")
+	var was = p.whole
+	var held: Dictionary = p.held
+	p.hold({}, main.hands.look("tools:stone_axe"), "right")
+	from = Time.get_ticks_msec()
+	while p.whole == was and Time.get_ticks_msec() - from < 20000:
+		await process_frame
+	await _frames(2)
+	_check(p.sheet != was and mirrored.call(), "a thing taken in the hand shows in the water too")
+	p.hold(held.left, held.right, held.active)
+	p.facing = facing
+	main.controls.cooldown = 0.0
+	water._mirrors.erase(p.sprite)
+	water._look = 0.0
+	water.level = level
+	mirror.queue_free()
+	await _frames(2)
+
+
 func _run_start() -> void:
 	WorldStore.new(ROOT).erase()
 	main = await _start()
@@ -2097,6 +2457,8 @@ func _run_save() -> void:
 		ghost.append(at + Vector3i(3, 1, i))
 		main.session.plans.cells[ghost[i]] = "materials:planks"
 	main.session.plans.changed.emit(ghost, "materials:planks")
+	# How much is left until the next finds (Finds, decision 240).
+	main.host.player.finds.left = {"resources:flint": 1.25, "materials:chalk": 0.5}
 	# A raft left moored far off (user 2026-12-11: gone from the screen once the game started again).
 	main.session.actions.vessels.launch("tools:raft", main.player.position + Vector3(40.0, 0.0, 0.0), 0.0)
 	# A save while playing: taken in a frame, its files written by a worker thread where there are threads (optimization
@@ -2206,6 +2568,8 @@ func _run_server_store() -> void:
 	_check(kept.has("sky") and hosted.keys().all(func(k: String) -> bool: return str(kept.get(k)) == str(JSON.parse_string(JSON.stringify(hosted[k])))),
 		"single player's save keeps what a server saved in the world: teams, fights, the next number (%s)" % [kept.keys()])
 	_check(main.host.player.inventory.count("resources:branch") == 7, "the character's bag comes back")
+	_check(main.host.player.finds.left == {"resources:flint": 1.25, "materials:chalk": 0.5},
+		"how much is left until the next finds comes back (%s)" % [main.host.player.finds.left])
 	var light: Array = main.world.nature.get(FAR_LIGHT, {}).get("drops", [])
 	_check(light.size() == 1 and light[0][0] == "core:stick" and light[0][3] == 2 and light[0][1].x > FAR_LIGHT.x * WorldData.CHUNK * WorldData.CELL,
 		"what lies its time on a chunk away comes back into nature's light layer (%s)" % [light])
@@ -2407,6 +2771,7 @@ func _run_clear_data() -> void:
 		"wiping all data leaves nothing but the logs")
 	WorldStore.erase_dir(wipe)
 	await _pointer_hint(main)
+	await _run_throw()
 	await _auto_tool(main)
 	await _tap_walk(main)
 	await _marker_walk(main)
@@ -2427,10 +2792,14 @@ func _run_clear_data() -> void:
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(360, 800), Vector2i(800, 360)]:
 		root.size = size
 		await _every_window(main)
+	await _large_interface(main)
 	await _photo_mode(main)
 	await _held_props(main)
+	await _held_blueprint(main)
+	await _hung_on_trunk(main)
 	await _body_by_button(main)
 	await _press_on_field(main)
+	await _feed_from_chest(main)
 	_playtest_keys(main)
 	main.queue_free()
 	await process_frame

@@ -19,7 +19,8 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   the loading screen does not leave until the warm-up ends and the calm first frames pass
   (`MainMenu._settle`). The logo stands at its own height of the screen (`TITLE_AT`), the menu under it; a page
   that does not fit (landscape, a large interface) stands beside the logo if the width allows, or the logo
-  rises to the top and the buttons scroll in the panel (`MenuPages._fit`); a flock of birds flies at one speed
+  rises to the top and the buttons scroll in the panel (`MenuPages._fit`); a logo or a menu wider than the screen
+  (a large interface on a phone held upright) is drawn smaller; a flock of birds flies at one speed
   on any screen (`FLOCK_SPEED`); a glint crosses the logo every 4 s (`menu_glint.gd`: a slanted band, narrow
   beyond the name's edges and 4–5 letters wide over its middle, never over half the name; a soft bloom round the
   lit letters from a mask of the name drawn once in a SubViewport; its own clock, so it never stops when the

@@ -101,10 +101,10 @@ func _bot(name: String, key := "", password := PASSWORD, port := PORT, looks := 
 	return b
 
 
-func _input_at(b: Bot, at: Vector3, hands := ["", ""]) -> void:
+func _input_at(b: Bot, at: Vector3, hands := ["", ""], work := ["", 0.0, 0, Vector3.INF], way := Vector2i(0, 1)) -> void:
 	var cell := Vector3i((at / WorldData.CELL).floor())
-	var input: Array = [at, cell, Vector2i(0, 1), hands, 0, 0, false, false, false, false,
-		Vector3.INF, Vector2(1.0, 0.0), Vector2(12.0, 8.0), true, "", 0.0, 0, Vector3.INF, 1.0]
+	var input: Array = [at, cell, way, hands, 0, 0, false, false, false, false,
+		Vector3.INF, Vector2(1.0, 0.0), Vector2(12.0, 8.0), true, work[0], work[1], work[2], work[3], 1.0]
 	assert(input.size() == Protocol.INPUT_SIZE, "the bots' INPUT follows Protocol.INPUT")
 	b.socket.net.send(Protocol.INPUT, input)
 
@@ -490,6 +490,21 @@ func _run_game_joins() -> void:
 		var out := func() -> bool: return main.others.people[2].light == "" and not main.others.people[2].figure.torch.visible and not main.others.people[2].flames.any(func(f: CPUParticles3D) -> bool: return f.emitting)
 		_check(await _until(out),
 			"put away, its light and flames go")
+		# He throws a bottle into the sea: on the game's screen he turns there and swings the arm, the bottle in his
+		# hand until the strike, then it flies there (Others, Props.cast); a throw past all reach is not shown.
+		var his = main.others.people[2].figure
+		var sea: Vector3 = aside + Vector3(4.0 * WorldData.CELL, 0.0, 0.0)
+		var flies := func() -> bool: return main.props._flying.any(func(f: Array) -> bool:
+			return f[0] == "resources:sealed_bottle" and Vector2(f[1].x - sea.x, f[1].z - sea.z).length() < 0.01)
+		_input_at(borya, aside, ["", ""], ["throw", 0.7, 1, sea + Vector3(100.0, 0.0, 0.0)], Vector2i(1, 0))
+		await _until(func() -> bool: return main.others.people[2].work_n == 1)
+		_check(main.others.people[2].work_n == 1 and his.work_kind == "", "a bottle thrown past all reach is not shown")
+		_input_at(borya, aside, ["", ""], ["throw", 0.7, 2, sea], Vector2i(1, 0))
+		_check(await _until(func() -> bool: return his.work_kind == his.THROW and his.anim == his.THROW and his.sheet != his.whole)
+			and his.facing == "e" and not flies.call(), "another player's bottle shows in his hand as he swings it, turned to the sea (%s, %s)" % [his.work_kind, his.facing])
+		_check(await _until(flies), "and flies into the sea from there")
+		_check(await _until(func() -> bool: return his.work_kind == "" and his.sheet == his.whole), "then he stands as before")
+		_input_at(borya, aside)
 		# A leap across the land is refused: the server's body walks instead, and the
 		# client is put where it is.
 		var leaps: int = borya.of(Protocol.TELEPORT).size()
@@ -556,6 +571,7 @@ func _run_goodbye() -> void:
 	server.command("say всем привет")
 	_check(await _until(func() -> bool: return back.of(Protocol.HEARD).any(func(e: Array) -> bool: return e[1].slice(0, 3) == [0, "[server_name]", "всем привет"])),
 		"say reaches the players' chat from the server")
+	server.session.players[0].finds.left = {"resources:flint": 1.25}
 	_check(server.command("kick Аня").contains("Аня"), "kick names the player")
 	_check(await _until(func() -> bool: return back.socket.ended) and back.socket.close_code == 4001
 		and back.of(Protocol.KICK).size() == 1 and server.session.players.is_empty(),
@@ -643,6 +659,7 @@ func _restart(w: Dictionary, ground: Vector3i, dug_at: int, things: int, dir: St
 	_check(who != null and who.inventory.count("resources:branch") >= 3 and anya.reply.value.get("at") == left_at,
 		"to her character as it was: the branches in the bag, the body where it was left (%s, %s)"
 		% [who.inventory.count("resources:branch") if who != null else -1, anya.reply.value.get("at")])
+	_check(who != null and who.finds.left == {"resources:flint": 1.25}, "with what was left until the next finds")
 	var newcomer := _bot("Новый")
 	_check(await _until(func() -> bool: return newcomer.reply.done) and newcomer.reply.value.get("id") == 4,
 		"a new player gets the next number, past every player saved even when the world lost it (%s)" % [newcomer.reply.value.get("id")])

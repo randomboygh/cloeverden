@@ -139,14 +139,24 @@ func _build(at: Vector3i) -> void:
 	visible = started or building
 
 
-## Shows the copy of a building `copy` held with its lowest corner at cell `at` (CopyGhost), hides it for null.
-func show_copy(copy: Dictionary, at: Variant) -> void:
-	_copy.show_copy(copy, at)
+## Shows the copy of a building `copy` held with its lowest corner at cell `at` on its piles `piles` (CopyGhost), hides
+## it for null.
+func show_copy(copy: Dictionary, at: Variant, piles: Array = []) -> void:
+	_copy.show_copy(copy, at, piles)
 
 
-## Whether the copy of a building held shows.
+## Begins meshing copy `copy` before it is held (CopyGhost.prepare).
+func prepare_copy(copy: Dictionary) -> void:
+	_copy.prepare(copy)
+
+
+## Whether a copy of a building is held (show_copy), and whether it shows whole already (once meshed).
+func copy_held() -> bool:
+	return _copy.held
+
+
 func copy_shown() -> bool:
-	return _copy.visible
+	return _copy.shown()
 
 
 ## The copy of a building held meshed now (tools/shot.gd).

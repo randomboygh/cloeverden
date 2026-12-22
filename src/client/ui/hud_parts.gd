@@ -45,6 +45,7 @@ const GestureWheel := preload("res://src/client/ui/gesture_wheel.gd")
 const PersonCard := preload("res://src/client/ui/person_card.gd")
 const AskList := preload("res://src/client/ui/ask_list.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
+const ButtonLines := preload("res://src/client/ui/button_lines.gd")
 const BuildBar := preload("res://src/client/ui/build_bar.gd")
 const FarmBar := preload("res://src/client/ui/farm_bar.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -144,7 +145,8 @@ var _bag_button: Button
 ## The tab on the hotbar with how many slots are taken and the load (a tap opens the
 ## bag).
 var _bag_meter: Button
-var top_row: HBoxContainer
+## The buttons along the top right.
+var top_row: ButtonLines
 var stats_button: Button
 var _test_button: Button
 var menu_button: Button
@@ -250,7 +252,8 @@ func _init(g = null) -> void:
 ## shows in as tall as the list.
 func _fit_area(list: Control) -> void:
 	list.reset_size()
-	(list.get_parent() as Control).custom_minimum_size = list.get_combined_minimum_size() + Vector2(0, list.position.y)
+	(list.get_parent() as Control).custom_minimum_size = list.get_combined_minimum_size() * list.scale \
+		+ Vector2(0, list.position.y)
 
 
 func _panel(parent: Node) -> PanelContainer:
@@ -306,7 +309,10 @@ func _fixed_label(b: Button) -> Label:
 
 func _icon_button(parent: Node, icon: String, tip: String, action: Callable) -> Button:
 	var b := Kit.framed_button(icon, tip, action)
-	parent.add_child(b)
+	if parent is ButtonLines:
+		parent.add(b)
+	else:
+		parent.add_child(b)
 	return b
 
 

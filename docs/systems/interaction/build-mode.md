@@ -72,16 +72,24 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   off the box of columns drawn from the surface tapped (`Plans.capture` on the client's copies of the world, the
   things and the blueprint; its ground lit by `show_sheets`; a toast counts it; `add_copy` keeps and chooses it); with
   a copy chosen, the copy mirrored and turned (`copy_turned`) follows the finger, its middle over the cell pressed
-  (`paste_at`; a level lower when it lay in the ground, `sunk`), its blocks drawn as their ghost will stand
-  (`src/client/view/copy_ghost.gd`, `PlanView.show_copy`: meshed once a copy and turn, a few columns a frame, then
-  only moved), its things' cells and those it cannot go on as the cursor's boxes (`copy_cells`), and let go it is
-  sent as `PLAN_COPY` (`Plans.pack`, with «Земля под фигурой»), as often as wanted.
+  (`paste_at`; a level lower when it lay in the ground, `sunk`; over water a ready blueprint with «down» blocks lies on
+  the surface, `Controls.pick` with `water`, and they go down to the bed, any other copy on the bed), its blocks drawn as their ghost will stand and its
+  things' cells white (`src/client/view/copy_ghost.gd`, `PlanView.show_copy`), those it cannot go on as the cursor's
+  red boxes, and let go it is sent as `PLAN_COPY` (`Plans.pack`, with «Земля под фигурой»), as often as wanted.
+  The ghost held is meshed a few columns a frame from the moment the copy is chosen or turned
+  (`PlanView.prepare_copy`, asked by `BuildMode.update`), its body once a copy and turn, then only moved; its foot,
+  the levels of a ready blueprint's «down» blocks and the piles under them, again where the ground under the finger
+  asks for other piles, the foot before it shown meanwhile. It knows a copy by the dictionary itself, so what is
+  shown each frame must be the one `copy_turned` keeps, never one made anew: `Plans.founded`'s was, and no blueprint
+  with a foundation showed under the finger (2026-12-22; `save_test` `_held_blueprint`). What lies under the copy, its
+  piles and the red cells (`_found_at`: `Plans.piles`, `Plans.unfit`), is kept in the stroke and looked for again at
+  the next cell, and every `HELD_AGAIN_MS` while it stays.
   The copy tool's palette has tabs (decision 231, `BuildBar._show_copy_tabs`, `copy_tab`): the ready blueprints by
   kind (`Blueprints.KINDS`: «Жильё», «Хозяйство», «Мосты и вода», «Защита», «Двор»), then «Мои копии» (the copies kept
   as above); each tab shows a thing's icon (`COPY_TAB_ICONS`: door, workbench, boat, gate, lantern). Under a kind's tab the cells are its blueprints by level (`_show_ready`: the picture of the block it holds
   most of, its level of building top left, faded with a toast «Откроется на уровне стройки N» until opened,
   `ready_open`); one chosen (`choose_ready`, `ready_id`) is a copy (`copied` → `Plans.ready_copy`) laid as a copy is,
-  with its «down» blocks run to the ground in the ghost (`laid_at`, `Plans.founded`), and sent as `PLAN_BLUEPRINT` by
+  with its «down» blocks run to the ground in the ghost (`_found_at`, `Plans.piles`), and sent as `PLAN_BLUEPRINT` by
   its id. Its own buttons beside turn and mirror (`_show_ready_tools`): how many times a stretched one's middle is laid
   (`next_repeats`), a button a part it may swap showing that block (`next_swap`, `ready_swaps`), its furniture
   (`toggle_furnish`). A new level of building names the blueprints it opens in its notice (`level_up.gd`), and the
@@ -148,7 +156,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   a thing (everything that is placed: `Items.is_interior`) from the bag shows at once as the finger or the
   mouse presses over a surface (2026-11-26), hanging in the air (`Props.hold_new`, `_drag_new`) over the place
   aimed at (`Placed.put_spot`, as the server will look for it, turned best: a door or window in the plane of
-  its wall by the face pressed, `face_of`, furniture with its back to a wall; a door or a window aimed over a
+  its wall by the face pressed, `face_of`, furniture with its back to a wall, what hangs on a wall with its back to
+  the wall it comes to, `_hung_turn`, a ghost wall too; the latter is aimed past the cells of the crowns at the trunk
+  seen under them, `_aimed`, `Controls.pick`; a door or a window aimed over a
   wall's top, before its face or by it sticks to the nearest wall cell, `Placed._wall_near`, `WALL_SNAP` cells
   round, a floor's cell `FLOOR_FAR` farther (a door over a floor by a wall goes into the wall), a door down to
   the floor, and of the spots there with every column in the wall or in a gap (`_wall_cells`: never on the
@@ -187,7 +197,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   top or behind it), and once held `HOLD_MS` (or moved `_slop`, a
   `DRAG_SHARE` of the screen) a short buzz tells it is taken up (`Vibration` «lift»); a touch of a placed thing (found by
   the cells it fills under the finger, `Controls.placed_at`, not by a finger's radius on the screen as
-  gathering finds it: a tap beside a door does not take the door, 2026-11-26)
+  gathering finds it: a tap beside a door does not take the door, 2026-11-26; one hung on a tree's trunk by where it is
+  drawn, `Props.off_of`, and through the crown's cells, which hang lower than its leaves are drawn)
   takes it back after `DOUBLE_TAP_MS` (`_tap_wait`; a second tap within that time turns it a quarter where it stands; only in this mode); a thing that moves (`Placed.movable`: a station, a chest,
   furniture, a sign, a fireplace) held the same way hangs in the air (a stroke with `prop`: `drag` each frame
   — the model is held up `Props.LIFT` over the free place nearest the place under the finger, with the «lift»

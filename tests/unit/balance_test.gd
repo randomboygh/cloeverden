@@ -6,6 +6,8 @@ extends "res://tests/unit/test_case.gd"
 
 const Skills := preload("res://src/shared/content/skills.gd")
 const SkillSet := preload("res://src/shared/game/skill_set.gd")
+const Plans := preload("res://src/shared/game/plans.gd")
+const Steps := preload("res://tools/balance_steps.gd")
 
 ## The tiers of a class are told apart by their power or, at the same power, by their swing:
 ## a later tier is never slower, weaker or frailer than an earlier one (section 6: each
@@ -60,6 +62,7 @@ func run() -> void:
 	_test_pvp()
 	_test_food()
 	_test_rules_agree()
+	_test_steps()
 
 
 func _of_class(kind: String) -> Array:
@@ -323,3 +326,85 @@ func _test_rules_agree() -> void:
 	who.skills.gain("hunt", Skills.need(Skills.of_role("hunt"), 10))
 	_check(actions._blow(who, "hunt", 4) == who.skills.blow("hunt", 4) and actions._blow(who, "chop", 4) == 4,
 		"the rules' blow is the skill set's")
+
+
+## The price of a step (tools/balance_steps.gd) is counted by the rules' own numbers: a tree felled, an ore dug, a recipe
+## made again and again and a block built by the blueprint take a character in the world, and teach them, what they do
+## one on the road; and all the road to the last metal needs is got or made.
+func _test_steps() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.DIRT)
+	w.set_cell(10, 1, 10, Mat.index("materials:copper_ore"))
+	Growth.place(w, 15, 2, 23, Trees.first(Trees.BROAD))
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	var who := Survivor.new()
+	who.world = w
+	who.vitals.fatigue = false
+	who.inventory.weight_limit = 1000.0
+	var road := Steps.new()
+	road.levels = false
+	road.batch = 0
+	road.equipped = true
+	road.give(["tools:stone_axe", "tools:stone_pickaxe"])
+	who.at = Vector3(13.5, 2.0, 23.5) * WorldData.CELL
+	who.hands = ["tools:stone_axe", ""]
+	var took := 0.0
+	var logs := w.log_col(15, 23)
+	while w.log_col(15, 23) == logs and took < 60.0:
+		took += actions.chop(who, actions.trunk_cell(who, Vector2i(15, 23))).get("time", 60.0)
+	road._work("resources:log")
+	_agree(who, road, "chop", took, road.spent.gather, "an oak felled")
+	who.at = Vector3(10.5, 2.0, 12.5) * WorldData.CELL
+	who.hands = ["tools:stone_pickaxe", ""]
+	var before: float = road.spent.gather
+	road._work("materials:copper_ore")
+	_agree(who, road, "dig", actions.dig_at(who, Vector3i(10, 1, 10), Vector3i.UP).get("time", 0.0), road.spent.gather - before, "an ore dug")
+	var placed := Placed.new()
+	placed.world = w
+	var forge := placed.put("tools:forge", Vector3i(20, 2, 10), {"fuel": 1000.0})
+	who.at = Placed.center(forge) + Vector3(0.0, 0.0, 1.5)
+	var bar := Crafting.get_recipe("tools:copper_bar")
+	for id: String in bar.needs:
+		who.inventory.add(id, bar.needs[id] * 12)
+		road._put(id, bar.needs[id] * 12)
+	var shop := Workshop.new(who, placed, Rules.new())
+	took = shop.start(bar, 12) * shop.time_of(bar)
+	for i in 200:
+		shop.update(0.5)
+	road.make(bar, 12)
+	_agree(who, road, "smith", took, road.spent.fire, "twelve copper bars smelted in a row")
+	var plans := Plans.new()
+	actions.plans = plans
+	who.at = Vector3(30.5, 2.0, 30.5) * WorldData.CELL
+	who.inventory.add("resources:dirt", 1)
+	plans.put_ghosts({Vector3i(31, 2, 30): "resources:dirt"})
+	road._lay()
+	_agree(who, road, "build", plans.build(actions, who).get("time", 0.0), road.spent.build, "a block built by the blueprint")
+	# The whole road.
+	var alone := Steps.new()
+	alone.levels = false
+	alone.reach(["tools:steel_pickaxe"])
+	_check(alone.elsewhere.is_empty(), "all a steel pickaxe comes down to is got by hand or made: %s" % [alone.elsewhere])
+	var axe := Crafting.get_recipe("tools:copper_axe")
+	var cost: Array[float] = []
+	for way: Array in [[false, Steps.TENS], [true, Steps.TENS], [true, 0]]:
+		var p := Steps.new()
+		p.levels = way[0]
+		p.batch = way[1]
+		p.reach([axe.makes])
+		cost.append(p.seconds())
+		_check(not p.levels or Crafting.level_reached(axe, p.skills), "the road to a copper axe reaches the level it opens at")
+	_check(cost[0] < cost[1] and cost[1] < cost[2], "the levels cost work, more of it in a row: %s s" % [cost])
+
+
+## Checks that work `what` of `role` took `who` as long as one on the road (`took`, `counted` seconds) and that all they
+## did of it so far taught both the same.
+func _agree(who, road: Steps, role: String, took: float, counted: float, what: String) -> void:
+	var id: String = Skills.of_role(role).id
+	var a: float = who.skills.points_of(id)
+	var b: float = road.skills.points_of(id)
+	_check(a > 0.0 and is_equal_approx(a, b) and is_equal_approx(took, counted),
+		"%s takes and teaches what the road counts (%.2f s and %.2f points, the road %.2f and %.2f)" % [what, took, a, counted, b])

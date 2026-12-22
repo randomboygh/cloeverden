@@ -6,6 +6,8 @@ const Plans := preload("res://src/shared/game/plans.gd")
 const PlanHistory := preload("res://src/shared/game/plan_history.gd")
 const PLANKS := "materials:planks"
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
+const Territory := preload("res://src/shared/game/territory.gd")
+const Teams := preload("res://src/shared/game/teams.gd")
 
 
 ## One drawing and building with the things it sets down (Plans.put_thing: Placed.ghost_spot).
@@ -23,14 +25,19 @@ func run() -> void:
 	_test_take_down()
 	_test_stroke_base()
 	_test_ghost_things()
+	_test_ghost_hung()
 	_test_room_door()
 	_test_erase_apart()
 	_test_ghost_campfire()
 	_test_undo()
 	_test_roofs()
+	_test_roofs_built()
 	_test_copy()
 	_test_copy_openings()
 	_test_copy_reads_back()
+	_test_held_copy()
+	_test_copy_ground()
+	_test_ready_built()
 	_test_ready_blueprints()
 
 
@@ -871,6 +878,50 @@ func _test_ghost_things() -> void:
 		"and so does an erasing stroke over them")
 
 
+## A note hung by the blueprint has its back to the wall it goes to, wherever the one setting it stands: it hung in the air
+## when set from the side. A ghost wall is a wall too, and so is the one a note is moved to.
+func _test_ghost_hung() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+	for y in range(1, 4):
+		w.set_cell(20, y, 20, Mat.STONE)
+	var placed := Placed.new()
+	placed.world = w
+	placed.read_footprints()
+	var plans := Plans.new()
+	placed.plans = plans
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	actions.plans = plans
+	var who := Builder.new()
+	who.placed = placed
+	who.inventory.add("tools:note", 3)
+	# South of the post, set from the east: turned to the one setting it, its back would be to the air in the west.
+	who.position = Vector3(24.5, 1.0, 22.5) * WorldData.CELL
+	var south := Vector3i(20, 1, 21)
+	_check(plans.put_thing(actions, who, "tools:note", south, -1, false, 2) and plans.thing_at(south).get("turn") == 0,
+		"a ghost note hangs on the post, set from the side: %s" % [plans.thing_at(south)])
+	# Moved round to the post's east side, asked to keep its turn; turned there, it stays on its wall.
+	var east := Vector3i(21, 1, 20)
+	_check(plans.move_thing(actions, who, south, east, 0) and plans.thing_at(east).get("turn") == 3
+		and not plans.move_thing(actions, who, east, east, 0), "moved to another side it hangs there: %s" % [plans.thing_at(east)])
+	# On a ghost wall, a post built farther on its other side.
+	who.item = PLANKS
+	plans.draw(actions, who, "line", Vector3i(26, 1, 24), Vector3i(27, 1, 24), 1)
+	var by_ghost := Vector3i(27, 1, 25)
+	_check(plans.put_thing(actions, who, "tools:note", by_ghost, -1, false, 2) and plans.thing_at(by_ghost).get("turn") == 0,
+		"a ghost note hangs on a ghost wall: %s" % [plans.thing_at(by_ghost)])
+	# One of a save made before, its back to the air: built, it hangs on the wall there is.
+	plans.add_thing("tools:note", Vector3i(19, 1, 20), 0, [Vector3i(19, 1, 20)])
+	who.inventory.add(PLANKS, 4)
+	for i in 12:
+		plans.build(actions, who)
+	_check(plans.things.is_empty() and placed.at(east).get("turn") == 3 and placed.at(by_ghost).get("turn") == 0
+		and placed.at(Vector3i(19, 1, 20)).get("turn") == 1,
+		"built, they hang so: %s" % [placed.things.map(func(e: Dictionary) -> Array: return [e.cell, e.turn])])
+
+
 ## A campfire set down by the blueprint as every other thing (user 2026-11-27): its ghost is
 ## set, moved and taken off; it cooks nothing and does not burn until built from the bag.
 ## A room drawn with the door flag (Plans.room_door): the smallest door of the bag in the
@@ -1176,6 +1227,49 @@ func _test_roofs() -> void:
 		and w.get_cell(12, 5, 11) == Mat.index("materials:planks"), "and built so: %d ghost cells left" % plans.cells.size())
 
 
+## A roof of each kind drawn over walls, with and without eaves, is built to its last block by the action button: each
+## ring of a hipped one touches the ring under it, and eaves the wall's top, along an edge alone. By hand a block goes
+## only where a face of it touches something solid.
+func _test_roofs_built() -> void:
+	var left: Array = []
+	for size: Vector2i in [Vector2i(4, 4), Vector2i(5, 5), Vector2i(7, 5), Vector2i(7, 6)]:
+		for kind: int in [Plans.ROOF_SHED | 1 << 2, Plans.ROOF_GABLE | 2 << 2, Plans.ROOF_HIP]:
+			for eaves in 2:
+				var w := _flat(16)
+				for x in size.x:
+					for z in size.y:
+						if x in [0, size.x - 1] or z in [0, size.y - 1]:
+							for y in range(1, 4):
+								w.set_cell(4 + x, y, 4 + z, Mat.index(PLANKS))
+				var rules := Rules.new()
+				rules.free_build = true
+				var actions := WorldActions.new(w, {"season": 1, "day": 0}, rules)
+				var plans := Plans.new()
+				actions.plans = plans
+				var who := Who.new()
+				who.position = Vector3(4.0 + size.x / 2.0, 4.0, 4.0 + size.y / 2.0) * WorldData.CELL
+				who.item = PLANKS
+				var drawn := plans.draw(actions, who, "roof", Vector3i(4 - eaves, 4, 4 - eaves),
+					Vector3i(3 + size.x + eaves, 4, 3 + size.y + eaves), 1, 1, false, kind, true)
+				for k in drawn:
+					plans.build(actions, who)
+				if drawn == 0 or not plans.cells.is_empty():
+					left.append("%s over %s, eaves %d: %d of %d" % [kind & 3, size, eaves, plans.cells.size(), drawn])
+	_check(left.is_empty(), "a roof of every kind is built whole: %s left" % [left])
+	var bare := _flat(16)
+	bare.set_cell(8, 1, 8, Mat.STONE)
+	bare.set_cell(8, 2, 8, Mat.STONE)
+	var hands := WorldActions.new(bare, {"season": 1, "day": 0}, Rules.new())
+	var one := Who.new()
+	one.position = Vector3(8.5, 1.0, 10.5) * WorldData.CELL
+	one.item = PLANKS
+	one.inventory.add(PLANKS, 9)
+	_check(not hands.can_place(one, Vector3i(9, 3, 8), 40) and hands.place_at(one, Vector3i(9, 3, 8), Vector3i.UP, 40).is_empty()
+		and hands.can_place(one, Vector3i(8, 3, 8), 40), "by hand a block touching another along an edge alone is not placed")
+	_check(hands.can_put(one, Vector3i(9, 3, 8), 40, true) and not hands.can_put(one, Vector3i(9, 3, 9), 40, true),
+		"the blueprint's is, one touching a corner alone is not")
+
+
 ## The copy of a building (Plans.capture, turned, pack, read_copy, paste; backlog 2з item 7): what players built in
 ## a box and the ghost over it taken with their forms and the things in it, turned a quarter, sent as a request's
 ## args and laid elsewhere as a ghost; the natural ground is not taken.
@@ -1367,6 +1461,256 @@ func _test_copy_reads_back() -> void:
 	tower.set_cell(5, 1 + Plans.COPY_HIGH, 5, Mat.AIR)
 	_check(Plans.capture(tower, null, null, Vector3i(4, 1, 4), Vector3i(6, 12, 6)).get("size") == Vector3i(1, Plans.COPY_HIGH, 1),
 		"one as high as a copy holds is taken")
+
+
+## What a copy held finds at a cell (BuildMode._found_at), as the server lays it: the piles its «down» blocks stand on
+## (Plans.piles, founded), and the cells it cannot go on (Plans.unfit). A ready blueprint standing on the ground is the
+## very copy it was: a new one at each asking kept its ghost from ever being meshed under the finger (2026-12-22).
+func _test_held_copy() -> void:
+	# Soil up to level 4, a trench with water at its bottom across it, a bank two levels higher beside.
+	var w := _flat(64)
+	for z in 64:
+		for x in 64:
+			var trench := x >= 26 and x < 30
+			for y in range(1, 2 if trench else 7 if x >= 36 else 5):
+				w.set_cell(x, y, z, Mat.DIRT)
+			if trench:
+				w.set_cell(x, 2, z, Mat.WATER)
+	var placed := _placed(w)
+	var house := Plans.ready_copy(Blueprints.get_record("core:house"), 1, {}, false, placed)
+	var on_ground := Vector3i(8, 5 - int(house.sunk), 8)
+	_check(is_same(Plans.founded(w, house, on_ground), house), "a blueprint standing on the ground is the same copy, not a new one")
+	var wrong: Array = []
+	for r: Dictionary in Blueprints.ALL:
+		for turn in [0, 1]:
+			var copy := Plans.turned(Plans.ready_copy(r, 1, {}, false, placed), turn, placed)
+			if turn == 1:
+				copy = Plans.mirrored(copy, placed)
+			var at := Vector3i(22, 5 - int(copy.sunk), 8)
+			var laid := Plans.founded(w, copy, at)
+			var item_at := {}
+			for e: Array in copy.blocks:
+				item_at[e[0]] = e[1]
+			var piles: Array = laid.blocks.slice(copy.blocks.size())
+			for e: Array in piles:
+				# Each pile goes on down the block over it, through air and water, never into the copy's own blocks.
+				var m := w.get_cell(at.x + e[0].x, at.y + e[0].y, at.z + e[0].z)
+				if item_at.has(e[0]) or item_at.get(e[0] + Vector3i.UP) != e[1] or m != Mat.AIR and m != Mat.WATER:
+					wrong.append([r.id, turn, e])
+				item_at[e[0]] = e[1]
+			for e: Array in copy.down:
+				var under: Vector3i = e[0]
+				while item_at.has(under - Vector3i(0, 1, 0)):
+					under.y -= 1
+				if w.get_cell(at.x + under.x, at.y + under.y - 1, at.z + under.z) in [Mat.AIR, Mat.WATER] and e[0].y - under.y < Plans.DOWN_MOST:
+					wrong.append([r.id, turn, "hangs", e])
+			if r.id == "core:house" and piles.is_empty():
+				wrong.append([r.id, turn, "no piles over the trench"])
+	_check(wrong.is_empty(), "the piles go from the «down» blocks to the ground, turned and mirrored too: %s" % [wrong.slice(0, 5)])
+	# Red are just the cells the server leaves out: in the bank, by a chest set down or in the blueprint, on another's land.
+	placed.put("tools:chest", Vector3i(20, 5, 11))
+	w.ladders[Vector3i(21, 6, 12)] = 0
+	var land := Territory.new()
+	land.rules = Rules.new()
+	land.teams = Teams.new()
+	land.add_claim(7, {"cell": Vector3i(24, 5, 14)}, "Anya")
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	var who := Builder.new()
+	who.placed = placed
+	who.position = Vector3(22.5, 5.0, 20.5) * WorldData.CELL
+	var red_ever := 0
+	for id: String in ["core:house", "core:bridge", "core:inn", "core:cellar"]:
+		for turn in 2:
+			var copy := Plans.turned(Plans.ready_copy(Blueprints.get_record(id), 1, {}, false, placed), turn, placed)
+			for at: Vector3i in [Vector3i(17, 5 - int(copy.sunk), 8), Vector3i(29, 5 - int(copy.sunk), 9), Vector3i(40, 3, 9)]:
+				for claimed in [false, true]:
+					actions.territory = land if claimed else null
+					var plans := Plans.new()
+					actions.plans = plans
+					plans.add_thing("tools:chest", Vector3i(23, 6, 12), 0, [Vector3i(23, 6, 12)])
+					var laid := Plans.founded(w, copy, at)
+					var red := plans.unfit(actions, who, at, laid)
+					plans.paste(actions, who, at, Plans.laid_copy(laid), false, int(copy.sunk))
+					var left: Array[Vector3i] = []
+					for e: Array in laid.blocks:
+						var c: Vector3i = at + e[0]
+						if not plans.cells.has(c) and w.get_cell(c.x, c.y, c.z) != Mat.index(Items.get_item(e[1]).get("place", "")):
+							left.append(c)
+					red.sort()
+					left.sort()
+					red_ever += red.size()
+					if red != left:
+						wrong.append([id, turn, at, claimed, red.size(), left.size()])
+	_check(wrong.is_empty() and red_ever > 0, "the red cells of a copy held are those not laid: %s" % [wrong.slice(0, 5)])
+	# Built, it is no bar to itself; past the reach the far cells are red.
+	actions.territory = null
+	var bare := Plans.new()
+	for e: Array in house.blocks:
+		var c: Vector3i = on_ground + e[0]
+		w.set_cell(c.x, c.y, c.z, Mat.index(Items.get_item(e[1]).get("place", "")))
+		w.set_form(c.x, c.y, c.z, e[2])
+	_check(bare.unfit(actions, who, on_ground, house).is_empty(), "a copy held over the same building has no red cell")
+	who.position = Vector3(8.0 + Plans.PLAN_REACH + 2.0, 5.0, 10.0) * WorldData.CELL
+	var far := {}
+	for c: Vector3i in bare.unfit(actions, who, on_ground + Vector3i(0, 20, 0), house):
+		far[c.x] = true
+	_check(far.has(8) and far.has(9) and not far.has(12), "the cells past the reach are red, those within are not: %s" % [far.keys()])
+
+
+## The ground under a copy laid with it levelled (Plans.paste, `level`): the copy goes into it only under its own cells,
+## so the lawn round four posts sunk a level stays; a room dug into it keeps its chest; a bump goes whole over a low
+## copy, a high hill stays over it; a dip under it is filled.
+func _test_copy_ground() -> void:
+	var canopy := {"blocks": {}, "things": [["tools:chest", Vector3i(2, 1, 2), 0, 0]]}
+	for x in 5:
+		for z in 5:
+			canopy.blocks[Vector3i(x, 4, z)] = [PLANKS, 0]
+			for y in (4 if x in [0, 4] and z in [0, 4] else 0):
+				canopy.blocks[Vector3i(x, y, z)] = [PLANKS, 0]
+	var laid := _on_soil(canopy, {Vector2i(12, 12): 2, Vector2i(11, 11): -2})
+	var cut: Array = laid.plans.cells.keys().filter(func(c: Vector3i) -> bool: return laid.plans.cells[c] == Plans.CUT)
+	var soil: Array = laid.plans.cells.keys().filter(func(c: Vector3i) -> bool: return Plans.is_earth(laid.plans.cells[c]) and c not in cut)
+	_check(laid.who.said.is_empty() and laid.plans.things.size() == 1, "a canopy is laid whole: %s" % [laid.who.said])
+	cut.sort()
+	soil.sort()
+	_check(cut == [Vector3i(12, 7, 12), Vector3i(12, 8, 12)] and soil == [Vector3i(11, 5, 11), Vector3i(11, 6, 11)],
+		"only the bump under its roof is dug away and the dip filled, the lawn stays: %s, %s" % [cut, soil])
+	_check(_build_out(laid).is_empty() and laid.world.get_cell(13, 6, 11) == Mat.DIRT and laid.world.get_cell(12, 7, 12) != Mat.DIRT,
+		"and it is built")
+	# A cellar of walls three levels deep under a floor, with a chest inside.
+	var cellar := {"blocks": {}, "things": [["tools:chest", Vector3i(1, 1, 1), 0, 0]]}
+	for x in 4:
+		for z in 4:
+			for y in 4:
+				if x in [0, 3] or z in [0, 3] or y in [0, 3]:
+					cellar.blocks[Vector3i(x, y, z)] = ["materials:cut_stone", 0]
+	laid = _on_soil(cellar, {}, 4)
+	_check(laid.who.said.is_empty() and laid.plans.things.size() == 1, "a room in the ground keeps its chest: %s" % [laid.who.said])
+	_check(_build_out(laid).is_empty() and laid.who.placed.things.size() == 1 and laid.world.get_cell(12, 5, 12) == Mat.AIR,
+		"dug out, walled and furnished")
+	# A chest that stood in a hole of its own, with no floor under it: the hole is dug for it.
+	laid = _on_soil({"blocks": {Vector3i(2, 0, 0): [PLANKS, 0]}, "things": [["tools:chest", Vector3i.ZERO, 0, 0]]})
+	_check(laid.who.said.is_empty() and laid.plans.cells.get(Vector3i(10, 6, 10)) == Plans.CUT and _build_out(laid).is_empty()
+		and laid.who.placed.things[0].cell == Vector3i(10, 6, 10), "a thing sunk in the ground is dug in")
+	# A floor of one level under bumps: one of five levels goes whole, one of eleven only over the floor's own level.
+	var floor_of := {"blocks": {}, "things": []}
+	for x in 3:
+		for z in 3:
+			floor_of.blocks[Vector3i(x, 0, z)] = [PLANKS, 0]
+	laid = _on_soil(floor_of, {Vector2i(10, 10): 5, Vector2i(12, 12): 11}, true)
+	cut = laid.plans.cells.keys().filter(func(c: Vector3i) -> bool: return laid.plans.cells[c] == Plans.CUT)
+	_check(cut.size() == 5 and cut.all(func(c: Vector3i) -> bool: return c.x == 10 and c.z == 10),
+		"a bump over a low copy goes whole, a hill stays: %s" % [cut])
+	_check(_build_out(laid).is_empty() and laid.world.get_cell(12, 7, 12) == Mat.DIRT and laid.world.get_cell(12, 6, 12) == Mat.index(PLANKS),
+		"and the floor is laid under both")
+
+
+## Each of the ready blueprints, furnished, turned and mirrored one way or another, is laid whole on natural ground (the
+## water's over a stream) and built to its last block and thing, each where it was drawn.
+func _test_ready_built() -> void:
+	var wrong: Array = []
+	for i in Blueprints.ALL.size():
+		var r: Dictionary = Blueprints.ALL[i]
+		var got := Blueprints.cells(r, 1, {}, true)
+		var side := maxi(got.size.x, got.size.z) + 8
+		# The well house stands on the ground, though its tab is the water's.
+		var stream := side / 2 - 2 if r.kind == "water" and r.id != "core:well_roof" else side
+		var w := _soil(side, {}, stream)
+		var laid := _setting(w)
+		laid.who.skills = Levels.new()
+		laid.who.skills.at = 10
+		laid.plans.lay_ready(laid.actions, laid.who, Vector3i(4, SOIL + 1 - int(got.sunk), 4), r.id, i % 4, i % 3 == 0, 1, {}, true, true)
+		laid.who.skills = null
+		if not laid.who.said.is_empty() or laid.plans.things.size() < got.things.size():
+			wrong.append("%s: %d of %d things laid, %s" % [r.id, laid.plans.things.size(), got.things.size(), laid.who.said])
+		var drawn: Dictionary = laid.plans.cells.duplicate()
+		var left := _build_out(laid)
+		if not left.is_empty():
+			wrong.append("%s: %s left of %d cells" % [r.id, left, drawn.size()])
+		for c: Vector3i in drawn:
+			var block := Mat.index(Items.get_item(drawn[c]).get("place", "")) if drawn[c] != Plans.CUT else Mat.AIR
+			if block >= 0 and w.get_cell(c.x, c.y, c.z) != block:
+				wrong.append("%s: %s at %s" % [r.id, Mat.IDS[w.get_cell(c.x, c.y, c.z)], c])
+				break
+	_check(wrong.is_empty(), "every ready blueprint is laid whole and built to its end: %s" % [wrong])
+
+
+## The top level of the natural ground of _soil.
+const SOIL := 6
+
+
+## A world `side` cells square of natural earth up to level SOIL over stone, the columns `bumps` so many levels higher
+## (or, below 0, lower), a stream five wide and two deep along z from column `stream` on.
+func _soil(side: int, bumps := {}, stream := 1 << 20) -> WorldData:
+	var w := WorldData.new(40, Vector2i(side, side))
+	for z in side:
+		for x in side:
+			var wet := x >= stream and x < stream + 5
+			for y in SOIL + 1 + int(bumps.get(Vector2i(x, z), 0)) - (3 if wet else 0):
+				w.set_cell(x, y, z, Mat.STONE if y == 0 else Mat.DIRT)
+				w.set_natural(x, y, z, true)
+			for y in (range(SOIL - 2, SOIL) if wet else []):
+				w.set_cell(x, y, z, Mat.WATER)
+	return w
+
+
+## The rules, a blueprint and one hovering beside, building free, in world `w`: {"world", "actions", "plans", "who"}.
+func _setting(w: WorldData) -> Dictionary:
+	var rules := Rules.new()
+	rules.free_build = true
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, rules)
+	var plans := Plans.new()
+	actions.plans = plans
+	var who := Skilled.new()
+	who.placed = _placed(w)
+	who.placed.plans = plans
+	who.position = Vector3(6.5, SOIL + 1.0, 6.5) * WorldData.CELL
+	who.item = PLANKS
+	return {"world": w, "actions": actions, "plans": plans, "who": who}
+
+
+## `copy` (as Plans.read_copy gives it), its `sunk` lowest levels in the ground, laid at column 10, 10 of _soil with
+## `bumps`, the ground levelled (_setting).
+func _on_soil(copy: Dictionary, bumps := {}, sunk = 1) -> Dictionary:
+	var laid := _setting(_soil(24, bumps))
+	laid.plans.paste(laid.actions, laid.who, Vector3i(10, SOIL + 1 - int(sunk), 10), copy, true, sunk)
+	return laid
+
+
+## Builds the blueprint of `laid` (_setting) as the action button would, hovering beside each ghost cell from the bottom
+## up, by the parts of Plans.build (which looks through every ghost near at each block: seconds for a big one), then its
+## things. What is left of it: item → how many.
+func _build_out(laid: Dictionary) -> Dictionary:
+	var plans: Plans = laid.plans
+	var who = laid.who
+	for tool in ["tools:iron_pickaxe", "tools:iron_shovel"]:
+		who.inventory.add(tool, 1)
+	var stock = Plans.stock_of(who)
+	var worked := true
+	while worked:
+		worked = false
+		var at: Array = plans.cells.keys()
+		at.sort_custom(func(a: Vector3i, b: Vector3i) -> bool: return a.y < b.y)
+		for c: Vector3i in at:
+			if not plans.cells.has(c):
+				continue
+			who.position = (Vector3(c) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL
+			var item: String = plans.cells[c]
+			var dig: bool = item == Plans.CUT or plans._buried(laid.actions, c, item)
+			if plans._build_cell(laid.actions, who, c, {"to_dig": {c: true} if dig else {}, "swap": {}}, stock).has("work"):
+				worked = true
+	worked = true
+	while worked:
+		worked = false
+		for t: Dictionary in plans.things.duplicate():
+			who.position = (Vector3(t.cell) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL
+			who.inventory.add(t.item, 1)
+			if plans._build_thing(laid.actions, who, t).has("work"):
+				worked = true
+	var left := {}
+	for item: String in plans.cells.values() + plans.things.map(func(t: Dictionary) -> String: return t.item):
+		left[item] = left.get(item, 0) + 1
+	return left
 
 
 ## The ready blueprints (Blueprints, Plans.ready_copy, founded, lay_ready; decision 231): fifty, ten of each kind over

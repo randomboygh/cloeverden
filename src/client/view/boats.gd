@@ -255,6 +255,7 @@ func _show_cargo(one: Dictionary) -> void:
 		sack.position = Vector3(0.0, floor_y, row)
 		one.node.add_child(sack)
 		one.sack = sack
+		_fit(one)
 	sack.visible = true
 
 
@@ -355,7 +356,6 @@ func _process(delta: float) -> void:
 		node.position = PixelView.snap(one.pos)
 		node.rotation.y = lerp_angle(node.rotation.y, turn, k)
 		_shade(one, node)
-		_fit(one)
 		var going: bool = (one.pos - was).length() > GOING * delta
 		if id == mine:
 			going = game.player.glide_speed() > GOING
@@ -376,12 +376,14 @@ func _process(delta: float) -> void:
 				if rowed and h < one.stroke:
 					_dip_paddle(node, paddle_stroke(one.phase) < 0.5)
 				one.stroke = h
-				continue
-			_swing(one.oars, rowed, one.phase)
-			var t := stroke(one.phase)
-			if rowed and t < one.stroke:
-				_dip(one, node)
-			one.stroke = t
+			else:
+				_swing(one.oars, rowed, one.phase)
+				var t := stroke(one.phase)
+				if rowed and t < one.stroke:
+					_dip(one, node)
+				one.stroke = t
+		# Last: the oars are where this frame shows them.
+		_fit(one)
 	_wakes()
 
 
@@ -494,8 +496,6 @@ func _oars(node: MeshInstance3D, item: String) -> Array:
 		oar.mesh = _oar_mesh
 		oar.material_override = game.low_mat
 		oar.layers = PixelView.LAYER_MOVING
-		# Turned about the oarlock, the shear moves it out of its box (see _fit).
-		oar.extra_cull_margin = 16.0 * 4.0
 		oar.position = -Vector3(0.5, 0.5, 0.5)
 		pivot.add_child(oar)
 		node.add_child(pivot)
@@ -606,14 +606,25 @@ func _shaded(one: Dictionary, node: MeshInstance3D, faces: PackedInt32Array) -> 
 	node.mesh = own
 
 
-## Sets the boxes the camera and the sun's shadow cull vessel `one`'s model and the copies casting its shadow by to
-## where the shaders draw them (the shear moves them far from their own boxes, see PixelView.sheared_box).
+## Sets the boxes the camera, the lights and the sun's shadow cull vessel `one` by to where the shaders draw it: its
+## model's and those of all there is on it (the copies casting its shadow, its oars, its cargo). The shear moves each
+## as far up the picture as it is high (PixelView.sheared_box), so on a lake, 10 world units up, a part left with its
+## own box was culled wherever the picture shows less than that under the vessel. A box moves with its mesh over the
+## water; it is fitted again only when the vessel turned, rose or sank, something on it did, or the view turned: every
+## vessel of the world is here, most of them moored.
 func _fit(one: Dictionary) -> void:
 	var node: MeshInstance3D = one.node
-	_fit_box(node, node.transform)
-	for c: MeshInstance3D in [one.keel, one.cast]:
-		_fit_box(c, node.transform * c.transform)
+	var now := [node.basis, node.position.y, node.get_child_count(), one.cast.position.y < 0.0,
+		one.oars[0].basis if not one.oars.is_empty() else null, PixelView.box_views]
+	if now == one.get("fitted"):
+		return
+	one.fitted = now
+	_fit_boxes(node, node.transform)
 
 
-func _fit_box(m: MeshInstance3D, to_world: Transform3D) -> void:
-	m.custom_aabb = to_world.affine_inverse() * PixelView.sheared_box(to_world * m.mesh.get_aabb(), FIT_MARGIN)
+func _fit_boxes(part: Node3D, to_world: Transform3D) -> void:
+	var m := part as MeshInstance3D
+	if m != null:
+		m.custom_aabb = to_world.affine_inverse() * PixelView.sheared_box(to_world * m.mesh.get_aabb(), FIT_MARGIN)
+	for c: Node3D in part.get_children():
+		_fit_boxes(c, to_world * c.transform)

@@ -7,6 +7,18 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   fruit it still had (`FRUIT_FALLS`). A piece of wood lying in the woods
   (`Growth.piece_look`) is chopped up in half its species' blows: its log cell goes, the logs and twigs its kind
   gives (TreeLooks `pieces`: `logs`, `twigs`) lie along it (`Felling.cut_piece`).
+- `src/shared/game/finds.gd` — what is found now and then, without the long unlucky runs (decision 240): for each such
+  thing the character remembers how much is left until the next one, in averages (`Character.finds`, `Finds.left`). A
+  try takes its chance off the number; at zero the thing is found and a new number from 0 to `MOST` (2) is drawn. So the
+  average is what the chance says, and no wait is longer than two averages: flint in dirt (0.15) by the 14th cell,
+  lodestone (0.01) by the 200th. It decides a material's `bonus` and `finds` (`dig`), the `finds` of wild plants
+  (`mow`, `Plants.harvest`'s `found`), the seeds under a felled tree (`seed_chance`, `Felling.fell`'s `found`) and what a
+  pan washes out (`pan_wash`; one the bag has no room for comes with the next wash, `lost`). The number goes with the
+  item, whatever it is looked for in; a try where it cannot come (`found_here`, a stretch of river that gave its gold)
+  does not count, and a chance raised by a skill just counts for more. A new thing of this kind is rolled by
+  `who.finds.found(id, chance)`, never by `Dice.unit()`. Rolled as ever: bites and hunting, treasure, illnesses, the
+  insect net, a skill's extra piece, a plant's own `gives`, a tree a storm blew over. Saved in the player's record as
+  `finds`, not told the client; a record without a number draws it at the first try.
 - `src/shared/game/world_actions.gd` — the rules of the hands: `dig` / `dig_at`, `place_at` / `can_place`,
   `chop`, `fell`, `mow` / `mow_swing`, `act_in_front`, `place_in_front`, `swing_air`, gathering from bushes
   and trees (bare hands shake a tree, backlog 2г.2: its species' `shake` [least, most] things fall off the
@@ -206,7 +218,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`Character.cargo_slow`: the item's `cargo_slow` at `cargo_full` kg, `cargo_kg` kept by `step_boats` and by Main
   from the client's copy); on the client `Boats` keeps a chest-like entry (`store`, `stores_near`), the bag window lists
   it among the chests near under the icon `boat`, a tap on a vessel with cargo slots opens it (`HudMenus.open_store`; the head's «take»
-  button takes it up), and a sack lies at its bow while it carries anything (`Boats._show_cargo`, `CARGO_AHEAD`))
+  button takes it up), and a sack lies at its bow while it carries anything (`Boats._show_cargo`, `CARGO_AHEAD`); everything
+  on a vessel is culled by boxes fitted to the view, again only when it turned, rose, its oars swung or the view turned (`Boats._fit`))
   ← `world_actions.gd` (the action button `act_in_front` / `front_kind` / `front_choice`, `on_season`; a beast's
   body lying before the feet is taken, «take», «Pick up», after an animal to strike and before a shot; a touch
   or click on a cell — `dig_at` in the same order as the button, only at the cell and not in front of the

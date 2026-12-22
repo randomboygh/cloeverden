@@ -1750,6 +1750,10 @@ func _process(delta: float) -> void:
 ## side.
 func fit(screen: Vector2) -> void:
 	_screen = screen
+	# A screen narrower than the window (a large interface on a phone held upright): it is drawn
+	# smaller, laid out here in its own pixels for a screen as much larger (Kit.shrink).
+	scale = Vector2.ONE * Kit.window_shrink(Kit.WIDTH, screen.x, Kit.up_of(get_parent() as CanvasItem))
+	screen /= scale.x
 	var rest := _title.size.y + _back.size.y + 2 * 6 + 2 * 6
 	if defaults_button.visible:
 		rest += defaults_button.size.y + 6
@@ -1795,7 +1799,7 @@ func fit(screen: Vector2) -> void:
 	if over > 0.0 or (over < 0.0 and tall > high):
 		scroll.custom_minimum_size.y = clampf(high - over, minf(60.0, high), maxf(tall, high))
 	reset_size()
-	position = ((screen - size) * 0.5).floor()
+	position = ((screen - size) * 0.5 * scale.x).floor()
 
 
 ## How wide the rows of every page stand: one or two columns.
