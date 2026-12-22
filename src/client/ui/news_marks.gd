@@ -135,7 +135,7 @@ static func see_all(ids: Array) -> void:
 
 
 ## Lights the marked ones among `parts` (rows and buttons, the meta `news_id` of each its mark's id) of the page whose
-## marks stand under the path `page`; `sight` (Sight, of the page's list) then tells which of those lit the player saw.
+## marks stand under the path `page`; `sight` (ListSight, of the page's list) then tells which of those lit the player saw.
 ## A mark of the page with no part here (a setting this device does not show) is seen at once: nothing would show it.
 static func paint_page(parts: Array, page: String, sight: Node) -> void:
 	var lit := {}

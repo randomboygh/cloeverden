@@ -5,7 +5,7 @@ extends Node
 ## window closed. A look is taken every EVERY seconds: what flies past in a fling, or a list opened and shut at once,
 ## is not seen.
 ##
-## `Sight.new(list)` adds itself to the list (a ScrollContainer lays out Controls alone) and goes with it.
+## `ListSight.new(list)` adds itself to the list (a ScrollContainer lays out Controls alone) and goes with it.
 
 const EVERY := 0.2
 
@@ -19,7 +19,7 @@ var _wait := 0.0
 
 func _init(list: Control) -> void:
 	_list = list
-	name = "Sight"
+	name = "ListSight"
 	set_process(false)
 	list.add_child(self)
 

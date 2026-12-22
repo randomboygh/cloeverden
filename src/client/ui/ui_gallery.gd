@@ -18,7 +18,7 @@ const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
-const Sight := preload("res://src/client/ui/kit/sight.gd")
+const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
@@ -979,7 +979,7 @@ class DotsWay extends VBoxContainer:
 	var _kinds := IconTabs.new()
 	var _cells := HFlowContainer.new()
 	var _list: ScrollContainer
-	var _sight: Sight
+	var _sight: ListSight
 	## The things by kind, and the ones not seen yet (id -> its kind).
 	var _things := {}
 	var _fresh := {}
@@ -1005,7 +1005,7 @@ class DotsWay extends VBoxContainer:
 		_list.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		_list.custom_minimum_size.y = TALL
 		_body.add_child(_list)
-		_sight = Sight.new(_list)
+		_sight = ListSight.new(_list)
 		for id: String in Items.IDS:
 			var same: Array = _things.get_or_add(Items.category(id), [])
 			if same.size() < MOST:

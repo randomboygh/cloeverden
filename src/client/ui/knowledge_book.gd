@@ -52,7 +52,7 @@ const Fishing := preload("res://src/shared/game/fishing.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
-const Sight := preload("res://src/client/ui/kit/sight.gd")
+const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 
 signal closed
 
@@ -168,7 +168,7 @@ var _search: PullSearch
 var rows_box: Control
 var _list: ScrollContainer
 ## Which of the new rows the player saw in it.
-var _sight: Sight
+var _sight: ListSight
 ## The rows not seen yet, by tab (id -> true; gathered once, then only fewer), and the kinds of things with one (_mark_new).
 var _fresh := {}
 var _new_kinds := {}
@@ -289,7 +289,7 @@ func _ready() -> void:
 	list_row.add_child(_kinds)
 	_holder = Kit.column(0)
 	_list = Kit.scroll(_holder, false)
-	_sight = Sight.new(_list)
+	_sight = ListSight.new(_list)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_search = PullSearch.new(DragScroll.of(_list))
 	_search.changed.connect(_on_search)

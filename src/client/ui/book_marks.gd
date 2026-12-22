@@ -4,7 +4,7 @@ extends RefCounted
 ## per world and character (a server's address and the player's name, or a world played
 ## here by its seed and settings). An entry is a mark: "r:<recipe>" known, "a:<recipe>" one
 ## thing short, "i:<item>" a thing had. An entry is seen once its card was opened or its row (its
-## cell in the craft tab) was on the screen (Sight), in one window for all of them. A
+## cell in the craft tab) was on the screen (ListSight), in one window for all of them. A
 ## world the book was never opened in has nothing new: its first look is all old, so a
 ## character of an old save is not met by a dot on every row.
 

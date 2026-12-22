@@ -45,7 +45,7 @@ const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const ScrollRow := preload("res://src/client/ui/scroll_row.gd")
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const StationWork := preload("res://src/client/ui/station_work.gd")
-const Sight := preload("res://src/client/ui/kit/sight.gd")
+const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 ## Loaded when wanted: the book's keys start the marks of a world (BookMarks.start).
 const KNOWLEDGE_BOOK := "res://src/client/ui/knowledge_book.gd"
@@ -222,7 +222,7 @@ var _marks: BookMarks
 ## The marks were started (_start_marks).
 var _marks_started := false
 ## Which of the new recipes' cells the player saw.
-var _sight: Sight
+var _sight: ListSight
 
 
 func _init(g) -> void:
@@ -289,7 +289,7 @@ func _ready() -> void:
 	# As tall as the row (the tabs beside may be taller), so the cells scroll only when
 	# they do not fit.
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_sight = Sight.new(_scroll)
+	_sight = ListSight.new(_scroll)
 	cells.add_child(_scroll)
 	_drag = DragScroll.new()
 	_scroll.add_child(_drag)

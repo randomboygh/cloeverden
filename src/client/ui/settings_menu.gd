@@ -33,7 +33,7 @@ const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const MapLayers := preload("res://src/client/ui/map_layers.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
-const Sight := preload("res://src/client/ui/kit/sight.gd")
+const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const Settings := preload("res://src/client/settings.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -199,7 +199,7 @@ var _changes_group_strips := false
 var _update: Button
 var scroll: ScrollContainer
 ## Which of the marked rows the player saw, and the tab they stand on ("settings/interface") (_paint_news).
-var _sight: Sight
+var _sight: ListSight
 var _news_of := ""
 var list: VBoxContainer
 ## How tall the list's window stands on a page with tabs: its longest section's
@@ -281,7 +281,7 @@ func _ready() -> void:
 	# the bar's on the right.
 	_holder = Kit.column(0)
 	scroll = Kit.scroll(_holder)
-	_sight = Sight.new(scroll)
+	_sight = ListSight.new(scroll)
 	_plain = Kit.column(4)
 	_holder.add_child(_plain)
 	list = _plain

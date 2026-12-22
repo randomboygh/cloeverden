@@ -41,7 +41,7 @@ const ServerList := preload("res://src/client/net/server_list.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
-const Sight := preload("res://src/client/ui/kit/sight.gd")
+const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 const WorldSetup := preload("res://src/client/ui/world_setup.gd")
@@ -112,7 +112,7 @@ var game
 ## phone, a large interface).
 var _scroll: ScrollContainer
 ## Which of the marked rows the player saw (_paint_news).
-var _sight: Sight
+var _sight: ListSight
 ## Between the scroll and the rows: room for its bar while it scrolls.
 var _room: MarginContainer
 var _box: VBoxContainer
@@ -187,7 +187,7 @@ func _ready() -> void:
 	_room = MarginContainer.new()
 	_room.add_child(_box)
 	_scroll = Kit.scroll(_room, false)
-	_sight = Sight.new(_scroll)
+	_sight = ListSight.new(_scroll)
 	# The rows keep the settings' insets (the kit's rule), the bar's room beside them.
 	UiStyle.inset_room(_room)
 	if running():

@@ -33,7 +33,7 @@ const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 const LandMap := preload("res://src/client/ui/land_map.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
-const Sight := preload("res://src/client/ui/kit/sight.gd")
+const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const StartLine := preload("res://src/client/ui/start_line.gd")
 const StartPage := preload("res://src/client/ui/start_page.gd")
 
@@ -78,7 +78,7 @@ var _list: VBoxContainer
 ## The rows scroll when the panel is taller than the screen (a phone in landscape).
 var _scroll: ScrollContainer
 ## Which of the marked rows the player saw (_paint_news).
-var _sight: Sight
+var _sight: ListSight
 var _seed: LineEdit
 ## The map (LandMap) of the land round the middle of the world, the start a dot on it,
 ## in a frame as large as the figure's of «Персонаж» (layout), centred in its room.
@@ -143,7 +143,7 @@ func _ready() -> void:
 	_list = Kit.column(4)
 	# Inset as the settings' rows (the kit's rule): BAR_GAP from the frame's sides.
 	_scroll = Kit.scroll(_list)
-	_sight = Sight.new(_scroll)
+	_sight = ListSight.new(_scroll)
 	_box.add_child(_scroll)
 	_choices.scroll = _scroll
 	_choices.stepped.connect(_on_stepped)

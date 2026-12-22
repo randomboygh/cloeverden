@@ -175,7 +175,7 @@ How it is made; nothing else draws a dot:
   gives a way the dots of all its parts (`ScrollColumn`'s arrows). `Dot.opened(button, on)` says whether the button's
   window is on the screen (`TabRow.light` says it of a tab); `Dot.show_all` is the setting; `Dot.shown(c)` tells the
   tests the stack from the top down, `Dot.lit_in(c)` the light.
-- `sight.gd` — `Sight.new(list)`, what the player saw of a scrolled list: `watch(parts)` is given the marked rows or
+- `list_sight.gd` — `ListSight.new(list)`, what the player saw of a scrolled list: `watch(parts)` is given the marked rows or
   cells by key, a look every 0.2 s notes those whose middle stands in the list's view (what flies past in a fling does
   not), `take()` gives them back as the list is left. A list whose rows can be new has one, and the window marks what
   it took as seen (`KnowledgeBook._saw_rows`, `CraftPanel._saw_cells`, `NewsMarks.saw`).
