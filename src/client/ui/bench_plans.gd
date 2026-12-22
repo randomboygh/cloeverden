@@ -119,7 +119,9 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: hoarfrost held", {"hoar": 1.0}],
 	["novelties, day: diamond dust held", {"dust": 1.0}],
 	# The HUD's «Стекло» style (HudGlass): its frames read the world's picture through a lens every frame.
-	["novelties, day: glass HUD", {"values": {"glass_hud": true}}]]
+	["novelties, day: glass HUD", {"values": {"glass_hud": true}}],
+	# «Хроматические аберрации» and «Мягкое свечение» strong: 2 + 8 more taps of the picture in the grade, every pixel.
+	["novelties, day: aberration and soft glow", {"values": {"chroma": true, "soft_glow": 2}}]]
 ## How far round the player the novelties left out are looked for (world units): the clearing and a little more.
 const NOVELTIES_REACH := 24.0
 const NOVELTIES_NIGHT := [["novelties, night: northern lights held", {"hour": 0.0, "held": {"aurora": 1.0}}]]

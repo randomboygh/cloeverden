@@ -25,6 +25,13 @@ const LOOKS := [
 		"curve": 0.02, "vignette": 0.3, "flicker": 0.01, "mask": 0.0, "jitter": 0.0012, "bleed": 0.004,
 		"band": 1.0, "noise": 0.03},
 ]
+## Chromatic aberration (setting «Хроматические аберрации», grade.gdshader `chroma`): how many of the picture's
+## pixels red and blue stand apart sideways over the whole picture (read filtered, so half a pixel is a blend), and
+## how many more outwards in a corner (the user's numbers 2026-12-22: 0.5 in the middle, 3 at the edge). Works with or without a look.
+const CHROMA := Vector2(0.5, 2.5)
+## How strong the soft glow (setting «Мягкое свечение», by its index: off, weak, strong; the user's picks
+## 2026-12-22) is: the blur and glow of strong drink, faint.
+const SOFT_GLOWS := [0.0, 0.3, 0.6]
 ## The palettes, by the setting's index (`retro` in grade.gdshader, 0 none): the NES's
 ## (55 colours, looked up in NES_LUT), black and white with the greys dithered, CGA
 ## (black, cyan, magenta, white).
@@ -57,6 +64,16 @@ static func apply(mat: ShaderMaterial, i: int, palette: int, pixel: int, tex: Te
 		return
 	for k in PARAMS:
 		mat.set_shader_parameter("crt_" + k, look.get(k, 0.0))
+
+
+## Turns the chromatic aberration (CHROMA) on or off on the grade material `mat`.
+static func set_chroma(mat: ShaderMaterial, on: bool) -> void:
+	mat.set_shader_parameter("chroma", CHROMA if on else Vector2.ZERO)
+
+
+## Sets the soft glow `i` (an index into SOFT_GLOWS, grade.gdshader `soft_glow`) on the grade material `mat`.
+static func set_glow(mat: ShaderMaterial, i: int) -> void:
+	mat.set_shader_parameter("soft_glow", SOFT_GLOWS[clampi(i, 0, SOFT_GLOWS.size() - 1)])
 
 
 ## Where the picture lies on the screen this frame, for the curve: the screen's size,

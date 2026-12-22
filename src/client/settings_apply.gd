@@ -115,6 +115,8 @@ func apply() -> void:
 		game.chunks.set_shadows_all(shadows >= SHADOWS_HIGH, shadows >= SHADOWS_VERY_HIGH)
 	if game.view != null and game.view.grade_mat != null:
 		Crt.apply(game.view.grade_mat, values.crt, values.palette, values.retro_pixel, game.view.image_texture())
+		Crt.set_chroma(game.view.grade_mat, values.chroma)
+		Crt.set_glow(game.view.grade_mat, values.soft_glow)
 	if game.effects != null:
 		game.effects.enabled = values.effects
 		var fx = game.effects
