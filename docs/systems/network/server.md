@@ -81,7 +81,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   all come from it); the WebSocket handshake within `HANDSHAKE_WAIT` 3 s; messages no more often than `MSG_RATE` 300 a second, the extra are not read, a flood
   `FLOOD_KICK` 3 s — disconnection with code 4003; `input` is counted apart, `INPUT_RATE` 120 a second, the extra
   let go unread and counted a quarter towards the flood, so a fast screen's moves never take a request's room,
-  `Protocol.is_input` by the first bytes, audit 2026-12-03 NET-103), before the welcome it reads only `hello` (anything else, or
+  `Protocol.is_input` by the first bytes, audit 2026-12-03 NET-103; the requests of one connection take at most
+  `WORK_SHARE` ¼ of the server's time, past that they wait for their turn, `_take_in_turn`, `_take_waiting`), before the welcome it reads only `hello` (anything else, or
   after `HELLO_WAIT` 10 s — closes with code 4000), checks the version, the name (up to `NAME_MAX` 24 characters,
   `Protocol.clean_text`; not from `RESERVED_NAMES` and not taken by another key in the world), the password
   (in constant time; after `PASSWORD_TRIES` 8 wrong in a minute from an address, new players from there wait, a

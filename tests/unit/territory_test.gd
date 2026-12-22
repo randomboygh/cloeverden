@@ -10,6 +10,7 @@ const Territory := preload("res://src/shared/game/territory.gd")
 const CharacterScript := preload("res://src/shared/game/character.gd")
 const Fights := preload("res://src/shared/game/fights.gd")
 const Land := preload("res://src/client/game/land.gd")
+const Plans := preload("res://src/shared/game/plans.gd")
 
 
 func run() -> void:
@@ -19,6 +20,7 @@ func run() -> void:
 	_test_land_requests()
 	_test_rights()
 	_test_claim_things()
+	_test_things_on_a_border()
 	_test_rights_on_server()
 	_test_colors()
 	_test_pvp()
@@ -393,6 +395,62 @@ func _test_claim_things() -> void:
 		"with the rights given they are")
 
 
+## Whose a thing is that stands on a border (Territory.cell_of, Placed.stands_on): the land's where it stands and
+## not where its north-west corner lies; one across two claims stays with whoever set it down, so painting the
+## squares under the edge of a neighbour's chest does not open it. A claim goes only with its post.
+func _test_things_on_a_border() -> void:
+	var w := _flat(40)
+	var placed := _placed(w)
+	# The one the test plays, 1, holds the cells from x 16 on.
+	var t = _held(1, Vector2i(16, 0), Vector2i(31, 31))
+	placed.territory = t
+	var owner := _Neighbour.new(1)
+	var other := _Neighbour.new(2)
+	var door: Dictionary = placed.put("tools:door_2x2", Vector3i(15, 1, 8), {"turn": 1, "by": 1})
+	_check(placed.stands_on(door) == ([Vector3i(16, 1, 8), Vector3i(16, 1, 9), Vector3i(15, 1, 8)] as Array[Vector3i]),
+		"a door in the west wall stands on the cells of the wall, its corner beside them: %s" % [placed.stands_on(door)])
+	_check(placed.lets(owner, door, "doors") and not placed.lets(other, door, "doors") and other.said.size() == 1
+		and not placed.lets(other, door, "doors", true) and other.said.size() == 1,
+		"it is its owner's to open, another is told so, once and not when only asked")
+	_check(placed.swing(owner, door) and door.open and placed.stands_on(door).size() == 3 and not placed.lets(other, door, "build"),
+		"open, it stands where it stood")
+	# The other paints the free land beside: a chest across the border stays whose it was.
+	var chest: Dictionary = placed.put("tools:chest", Vector3i(15, 1, 12), {"by": 1})
+	_check(placed.may_open(owner, chest) and not placed.may_open(other, chest), "a chest across the border is not a stranger's")
+	var theirs: int = t.add_claim(2, {"cell": Vector3i(14, 1, 12)}, "Боря")
+	t._assign([Vector2i(7, 4)], theirs)
+	_check(t.claim_at(chest.cell).by == 2 and placed.may_open(owner, chest) and not placed.may_open(other, chest)
+		and placed.chests_near(Placed.center(chest), 1.0, other).is_empty() and placed.chests_near(Placed.center(chest), 1.0, owner).size() == 1,
+		"nor when they paint the land under its corner")
+	_check(t.claim_at(door.cell).by == 2 and not placed.lets(other, door, "doors", true), "nor is the door")
+	var old: Dictionary = placed.put("tools:chest", Vector3i(15, 1, 13 + 4))
+	t._assign([Vector2i(7, 8), Vector2i(7, 9)], theirs)
+	_check(placed.lets(other, old, "chests", true) and not placed.lets(owner, old, "chests", true),
+		"one nobody is known to have set down goes by its first cell in a claim, never shut to both")
+	_check(t.cell_of([Vector3i(2, 1, 2), Vector3i(3, 1, 2)], 1) == Vector3i(2, 1, 2), "out of every claim it is anyone's")
+	# A ghost thing of the blueprint is its land's the same way.
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	actions.territory = t
+	var plans := Plans.new()
+	for who in [owner, other]:
+		who.position = Vector3(14.5, 1.0, 22.5) * WorldData.CELL
+		who.placed = placed
+	var ghost := plans.add_thing("tools:door_2x2", Vector3i(15, 1, 24), 1, placed.volume_of("tools:door_2x2", Vector3i(15, 1, 24), 1))
+	_check(not plans.erase_thing(actions, other, Vector3i(16, 1, 24)) and plans.clear(actions, other) == 0
+		and not plans.move_thing(actions, other, Vector3i(16, 1, 24), Vector3i(12, 1, 24), 1) and is_same(plans.things[0], ghost),
+		"a stranger does not take a ghost door off the wall on the border")
+	_check(plans.erase_thing(actions, owner, Vector3i(16, 1, 24)) and plans.things.is_empty(), "its owner does")
+	# A long rug may have its corner where the post has its own: taken up, it leaves the claim.
+	var post: Dictionary = placed.put("tools:boundary_post", Vector3i(16, 1, 0), {"by": 1})
+	var rug: Dictionary = placed.put("tools:rug_runner", Vector3i(16, 1, 0), {"turn": 1, "by": 1})
+	placed.removed.connect(t.thing_removed)
+	_check(post.cell == t.claims[1].center and rug.cell == post.cell, "a rug beside the post shares its corner")
+	placed.take_away(rug)
+	_check(t.claims.has(1) and t.claim_at(Vector3i(20, 1, 20)).by == 1, "the rug taken up, the land is still claimed")
+	placed.take_away(post)
+	_check(not t.claims.has(1) and t.claim_at(Vector3i(20, 1, 20)).is_empty(), "the post taken up, it is not")
+
+
 ## A claim nobody of its team stands in decays after the rules' hours: the others may
 ## do more, its farther squares go, and at last it is gone; one of the team coming back
 ## gives it its protection again.
@@ -691,11 +749,19 @@ func _test_client_land() -> void:
 		"nor a post hidden behind the world")
 	land.game.link.welcome = {"id": 8}
 	_check(not land.hits_post_square(Vector3(11.5, 20.0, 10.5), down, INF), "nor another's post")
+	# What the windows of a sign, a canvas, a bookcase ask before they let one write, as the server does (Placed.lets).
+	land.game.placed = _placed(_flat(24))
+	land.take_squares([[Vector2i(5, 5), 1]], true)
+	var canvas: Dictionary = land.game.placed.put("tools:canvas_small", Vector3i(9, 5, 10), {"turn": 1, "by": 7})
+	_check(not land.may_build_on(canvas.cell), "a canvas in the wall on the border, its corner outside, is not another's to paint")
+	land.game.link.welcome = {"id": 7}
+	_check(land.may_build_on(canvas.cell) and land.may_build_on(Vector3i(20, 5, 20)), "but its owner's, and free land is anyone's")
 
 
 class _Game:
 	var link := _Link.new()
 	var team := _Team.new()
+	var placed = null
 
 
 class _Team:
@@ -711,6 +777,14 @@ class _Link:
 
 	func my_id(none := -1) -> int:
 		return int(welcome.get("id", none))
+
+
+## One with a number, a bag and the things set down (Builder).
+class _Neighbour extends Builder:
+	var id := 0
+
+	func _init(i: int) -> void:
+		id = i
 
 
 class _Who:
