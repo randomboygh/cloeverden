@@ -170,7 +170,7 @@ best roast > 2× the raw; the rules do what the tables say (chopping, a pickaxe'
 price of a step is counted as the rules count (an oak felled, an ore dug, twelve bars smelted in a row and a block
 built by the blueprint take a character in the world, and teach them, what they do on the road), all the road to
 steel is got or made, and the first copper axe asks for no more than 60 smelts done for the level alone and for the first
-level of chopping. The price itself has no limit: how much work a step is worth is the owner's to say.
+level of chopping. Beyond that the price has no limit: how much work a step is worth is the owner's to say.
 Each limit with its reason is in the file. The report `tools/balance_report.gd -- --check` fails if the tables
 are stale.
 
