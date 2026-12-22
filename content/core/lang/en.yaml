@@ -485,6 +485,8 @@
 "[breed.white]": "white"
 "[breed.black]": "black"
 "[breed.speckled]": "speckled"
+"[breed.grey]": "grey"
+"[breed.brown]": "brown"
 
 # src/client/game/gathering.gd
 "[lmb_take_drag_double_turn]": "%s\nLMB take, drag to move, double-click to turn"
@@ -1978,7 +1980,9 @@
 "[field.creatures.attack]": "Attack frames"
 "[field.creatures.attack.about]": "Frames of its attack"
 "[field.creatures.call]": "Cry frames"
-"[field.creatures.call.about]": "Frames of its cry (a rooster's crow), shown as its voice is heard"
+"[field.creatures.call.about]": "Frames of its cry (a rooster's crow, a wolf's howl), shown as its voice is heard"
+"[field.creatures.call_aside]": "Cries sideways"
+"[field.creatures.call_aside.about]": "Its cry is drawn from the side alone: it turns so to cry"
 "[field.creatures.sit]": "Sitting frames"
 "[field.creatures.sit.about]": "Frames of it lying down: on its eggs in the first, asleep in the last"
 "[field.creatures.run]": "Run frames"
@@ -2019,6 +2023,8 @@
 "[field.creatures.tints.about]": "Colours of its kind's variants"
 "[field.creatures.breeds]": "Breeds"
 "[field.creatures.breeds.about]": "Its breeds by name, the wild one first: its picture has rows for each"
+"[field.creatures.wild_breeds]": "Other wild breeds"
+"[field.creatures.wild_breeds.about]": "What share of the wild ones is of another breed than the first, and in which biome"
 "[field.creatures.flock]": "Flock"
 "[field.creatures.flock.about]": "Smallest and largest group"
 "[field.creatures.roost]": "Roost"

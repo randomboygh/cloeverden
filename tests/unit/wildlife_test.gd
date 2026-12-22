@@ -124,6 +124,7 @@ func _test_wildlife() -> void:
 	_test_trophy_fish(w)
 	_test_climbers(w, person)
 	_test_biomes(w)
+	_test_coats(w)
 	_test_strays(w)
 	_test_escorts(w)
 	_test_shore(w)
@@ -373,6 +374,34 @@ func _test_biomes(w: WorldData) -> void:
 	life.start(2)
 	_check(wolves > 0 and life.count("animals:wolf") == 0 and life.count("animals:rabbit") > 0,
 		"wolves come to a forest and not a meadow, rabbits to a meadow (%d, %d)" % [wolves, life.count("animals:wolf")])
+
+
+## A wild one is of the first of its species' `breeds`, but for the shares of others its `wild_breeds` give the land it
+## comes to: wolves are white in the tundra, elsewhere grey, now and then black or brown; a wild hen is of the first.
+func _test_coats(w: WorldData) -> void:
+	var life := Wildlife.new()
+	life.world = w
+	life.clock = Clock.new()
+	life.rng.seed = 5
+	var lay := OneBiome.new()
+	# The coats of 400 of `kind` come to the biome `b`, by name.
+	var coats := func(kind: String, b: String) -> Dictionary:
+		lay.biome = Biomes.index(b)
+		var met := {}
+		for i in 400:
+			var coat: String = AiRules.SPECIES[kind].breeds[life._add(kind, Vector3(44.0, 3.0, 44.0)).tint]
+			met[coat] = met.get(coat, 0) + 1
+		life.animals.clear()
+		return met
+	_check(coats.call("animals:wolf", "biomes:tundra").get("white", 0) == 0, "with no layout of the land told a wolf is not white")
+	life.gen = lay
+	_check(coats.call("animals:wolf", "biomes:tundra") == {"white": 400}, "in the tundra every wolf is white")
+	var forest: Dictionary = coats.call("animals:wolf", "biomes:forest")
+	_check(forest.get("grey", 0) > 280 and forest.get("black", 0) > 20 and forest.get("brown", 0) > 20 and not forest.has("white"),
+		"in a forest most are grey, a few black or brown: %s" % [forest])
+	_check(coats.call("animals:hen", "biomes:jungle") == {"wild": 400}, "a wild hen is of the first of its breeds")
+	var white: Wildlife.Animal = life._add("animals:wolf", Vector3(44.0, 3.0, 44.0), 3)
+	_check(white.tint == 3, "one told its coat has it")
 
 
 ## A kind with no number of its own that is another's mate goes with that one's wild flocks (AiRules.ESCORTS: a rooster
