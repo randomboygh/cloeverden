@@ -127,6 +127,10 @@ jobs:
   # A minute: every script compiles (tools/parse_check.gd), the mods' data with every
   # bundle by itself (tools/validate.gd), the content reports in docs/generated and the
   # balance tables in docs/balance are fresh (tools/content_report.gd, balance_report.gd --check).
+  # Then, a minute more, every shader is drawn once on Android's renderer and on the browser's and the PC's
+  # (tools/shader_check.gd): a run without a screen builds none, and one that only Android's refused left its players
+  # without a single particle (#1643). On a pull request only when the browser's smoke test is wanted too: the client,
+  # its shaders, CI.
   checks:
     needs: changes
     # A failed `changes` still runs it (a skipped required check would pass).
@@ -140,6 +144,17 @@ jobs:
           templates: false
       - name: Scripts, content and its reports
         run: GODOT=~/godot/godot LOGS=logs tests/run_all.sh parse validate report balance
+      - name: Drivers that draw on the processor
+        if: ${{ !cancelled() && needs.changes.outputs.smoke != 'false' }}
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends \
+              xvfb libvulkan1 mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 && break
+            sleep 10
+          done
+      - name: Every shader on Android's renderer and on the browser's
+        if: ${{ !cancelled() && needs.changes.outputs.smoke != 'false' }}
+        run: GODOT=~/godot/godot LOGS=logs tests/run_all.sh shaders_android shaders_gl
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

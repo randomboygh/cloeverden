@@ -42,7 +42,7 @@ runs two files. Each file prints its checks and seconds. In the tables below `ru
 | a mod's data, recipes, stations, tools, materials | 1, 2 (`validate`, `report` — after an edit run `tools/content_report.gd` without `--check`), `run_tests -- content graph bundle_system properties` | `progress_hunting progress_metal progress_other` |
 | hands, gathering, crafting, `world_actions.gd`, `workshop.gd`, `placed.gd` | 1, 2, `run_tests` | `progress_*`, `save_test` |
 | building: blueprint, doors, windows, stairs, furniture (`plans.gd`, the things' flags in `placed.gd`) | 1, 2, `run_tests -- actions actions_water actions_placed actions_doors plans` | `save_test`, screenshots `build-*` |
-| shaders, light, the cave view (`shaders/`, `src/client/view/`) | 1, 2, `run_tests -- view view_effects view_camera view_sprites view_trees` | `frame_test`; screenshots under xvfb or `smoke` in CI: headless does not compile shaders |
+| shaders, light, the cave view (`shaders/`, `src/client/view/`) | 1, 2, `run_tests -- view view_effects view_camera view_sprites view_trees`, `tests/run_all.sh shaders_android shaders_gl` (every shader drawn once on both renderers: headless does not compile them) | `frame_test`; screenshots under xvfb or `smoke` in CI |
 | the generator, the world, chunks, meshes, the streamer | 1, 2, `run_tests -- generation mesher chunk_job shapes store` | `frame_test` and `frame_browser` (each alone, with no other processes), `save_test` |
 | saves (`save_game.gd`, `world_store.gd`) | 1, 2, `run_tests -- store` | `save_test` |
 | network, server, protocol, rights, anti-cheat | 1, 2, `run_tests -- net net_requests session security request_fuzz` | `server_test` ([../security/SECURITY_TESTING.md](../security/SECURITY_TESTING.md)) |
@@ -184,6 +184,9 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   — `bash -n`, `browser_smoke.mjs` — `node --check`, JSON and workflow are parsed. `parse_check.gd` —
   compiles every script (also those that no test loads) without creating objects. `hooks/pre-commit` —
   `lint.py` and `doc_index.py --check` before a commit, turned on by `git config core.hooksPath tools/hooks`.
+- `shader_check.gd` — draws every shader once and fails on any the renderer does not build, `shaders_android` on
+  Android's (Vulkan), `shaders_gl` on the browser's and the PC's (in CI too). Needs a screen and Mesa's drivers:
+  `apt-get install xvfb mesa-vulkan-drivers libgl1-mesa-dri` (a cloud session has them).
 
 - `validate.gd` — the check of all mods' data (in CI too): schemas, references, each bundle separately, the
   sounds' files, pictures, textures, models, the reachability of recipes, the place in the atlas; names

@@ -12,7 +12,9 @@
 # reports in docs/generated are fresh), balance (the balance tables in docs/balance are fresh), run_tests (the unit
 # tests: run_tests_world and run_tests_game side by side, the two parts of run_tests.gd, see its --part), save_test, progress_hunting,
 # progress_metal and progress_other (the three parts of progress_test, see its --part),
-# progress_test (the whole way in one run), server_test, frame_test, frame_browser.
+# progress_test (the whole way in one run), server_test, frame_test, frame_browser, and shaders_android and shaders_gl
+# (every shader drawn once, tools/shader_check.gd: on Android's renderer and on the browser's and the PC's). The last two
+# need a screen and Mesa's software drivers: apt-get install xvfb mesa-vulkan-drivers libgl1-mesa-dri.
 # A check that passes but takes more than 3/4 of its time limit is warned of (in GitHub
 # Actions as a warning on the run): split it or raise the limit before it times out.
 # GODOT=path/to/godot if it is not on PATH; LOGS=dir keeps each check's log there (CI
@@ -34,11 +36,25 @@ declare -A script=(
 	[run_tests_world]=tests/run_tests.gd [run_tests_game]=tests/run_tests.gd
 	[save_test]=tests/save_test.gd [progress_test]=tests/progress_test.gd
 	[progress_hunting]=tests/progress_test.gd [progress_metal]=tests/progress_test.gd [progress_other]=tests/progress_test.gd
-	[frame_test]=tests/frame_test.gd [frame_browser]=tests/frame_test.gd [server_test]=tests/server_test.gd)
+	[frame_test]=tests/frame_test.gd [frame_browser]=tests/frame_test.gd [server_test]=tests/server_test.gd
+	[shaders_android]=tools/shader_check.gd [shaders_gl]=tools/shader_check.gd)
 declare -A args=([report]=--check [balance]=--check [progress_hunting]="--part hunting" [progress_metal]="--part metal"
-	[progress_other]="--part other" [frame_browser]=--no-threads [run_tests_world]="--part world" [run_tests_game]="--part game")
+	[progress_other]="--part other" [frame_browser]=--no-threads [shaders_android]=mobile [shaders_gl]=gl_compatibility
+	[run_tests_world]="--part world" [run_tests_game]="--part game")
+# The renderer of a check that draws; the others run with --headless.
+declare -A drawn=([shaders_android]="--rendering-method mobile --rendering-driver vulkan"
+	[shaders_gl]="--rendering-method gl_compatibility --rendering-driver opengl3")
 declare -A limit=([parse]=120 [validate]=120 [report]=120 [balance]=120 [run_tests_world]=600 [run_tests_game]=600 [save_test]=300 [progress_test]=2400
-	[progress_hunting]=1500 [progress_metal]=1500 [progress_other]=1500 [frame_test]=600 [frame_browser]=600 [server_test]=300)
+	[progress_hunting]=1500 [progress_metal]=1500 [progress_other]=1500 [frame_test]=600 [frame_browser]=600 [server_test]=300
+	[shaders_android]=300 [shaders_gl]=300)
+# Mesa's Vulkan that draws on the processor (a cloud session has it in /opt/lavapipe), and its shader optimiser off:
+# what is drawn is looked at by nobody, and to build it takes half the time.
+if [ -z "${VK_ICD_FILENAMES:-}" ]; then
+	for f in /usr/share/vulkan/icd.d/lvp_icd*.json /opt/lavapipe/lvp_icd.json; do
+		[ -f "$f" ] && export VK_ICD_FILENAMES="$f" && break
+	done
+fi
+export GALLIVM_PERF="${GALLIVM_PERF:-nopt}"
 # A name that stands for several checks.
 declare -A parts=([run_tests]="run_tests_world run_tests_game")
 # The checks that play in a copy of the tree. The unit tests' own mods (content/_*) are for them alone: another
@@ -72,8 +88,10 @@ batch() {
 				fi
 			fi
 			start=$SECONDS
+			screen=()
+			[ -n "${drawn[$n]:-}" ] && screen=(xvfb-run -a -s "-screen 0 640x360x24")
 			# shellcheck disable=SC2086 # the arguments are words
-			XDG_DATA_HOME="$out/$n.data" timeout "${limit[$n]}" "$godot" --headless --path . \
+			XDG_DATA_HOME="$out/$n.data" "${screen[@]}" timeout "${limit[$n]}" "$godot" ${drawn[$n]:---headless} --path . \
 				--script "res://${script[$n]}" ${args[$n]:+-- ${args[$n]}} >"$out/$n.log" 2>&1
 			echo "$? $((SECONDS - start))" >"$out/$n.code"
 			rm -rf "$out/$n.tree"
@@ -108,7 +126,7 @@ batch() {
 		fi
 		# The line of counts each check ends with ("3211 checks, 0 failed", "content OK: …").
 		local counts
-		counts=$(grep -E '[0-9]+ checks, [0-9]+ fail|^content OK|content problems|scripts, [0-9]+ do not|^content reports|stale|^fresh' "$out/$n.log" | tail -1)
+		counts=$(grep -E '[0-9]+ checks, [0-9]+ fail|^content OK|content problems|(scripts|shaders), [0-9]+ do not|^content reports|stale|^fresh' "$out/$n.log" | tail -1)
 		summary+=("| $n | $secs | $result$note | ${counts//|/\\|} |")
 		[ -z "$verbose" ] && [ -n "$counts" ] && echo "    $counts"
 		if [ "$result" != passed ]; then
@@ -133,7 +151,8 @@ batch() {
 if [ $# -gt 0 ]; then
 	batch "$@"
 else
-	batch parse validate report balance run_tests save_test progress_hunting progress_metal progress_other server_test
+	batch parse validate report balance run_tests save_test progress_hunting progress_metal progress_other server_test \
+		shaders_android shaders_gl
 	batch frame_test
 	batch frame_browser
 fi

@@ -551,8 +551,8 @@ float layer_share(float i, float first, float stretch) {
 // How many slices in front of the player's own the cell `c` (whole cells) is, toward the
 // camera, 0 their own, below 0 behind them (see layer_alpha).
 float layer_front(vec3 c) {
-	vec2 way = -view_up / max(max(abs(view_up.x), abs(view_up.y)), 0.001);
-	return floor(dot(c.xz - layer_view.yw, way) + 0.5);
+	vec2 toward = -view_up / max(max(abs(view_up.x), abs(view_up.y)), 0.001);
+	return floor(dot(c.xz - layer_view.yw, toward) + 0.5);
 }
 
 // How much of the cell `c` (whole cells) the view in layers draws, 0..1. Seen from
@@ -956,17 +956,17 @@ vec3 fog_glow(vec3 p) {
 // and the grass at the tree's foot, grass.gdshader).
 const float FOG_AHEAD = 0.75;
 
-// What veils the colour at `p`: the levels below fading away (`fade`, from
+// What veils the colour at `p`: the levels below fading away (`haze`, from
 // depth_fade) and the fog on the ground, so trunks, walls and the player stand out of
 // it and the crowns stay clear; the fog glows round torches and fires (fog_glow).
 // rgb is the colour given off in place, a how much of the thing's own colour gives way.
-vec4 veil(vec3 p, float fade) {
+vec4 veil(vec3 p, float haze) {
 	if (fog <= 0.0) {
-		return vec4(depth_haze * fade, fade);
+		return vec4(depth_haze * haze, haze);
 	}
 	float m = min(fog_at(p), 0.85);
 	vec3 glow = m > 0.0 && fog_glows > 0.0 ? fog_glow(p) * m : vec3(0.0);
-	return vec4(depth_haze * fade * (1.0 - m) + fog_color * m + glow, 1.0 - (1.0 - fade) * (1.0 - m));
+	return vec4(depth_haze * haze * (1.0 - m) + fog_color * m + glow, 1.0 - (1.0 - haze) * (1.0 - m));
 }
 
 // How many texels the hot air moves the ground's pattern sideways at world texel
