@@ -2628,8 +2628,9 @@ func _test_redye_thing() -> void:
 		and placed.at(rug.cell).get("text", "") == dye, "the chair near the vat is dyed blue for one dye")
 	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 408, [rug.cell, dye]))[1] == false and inv.count(dye) == 1,
 		"dyeing it the colour it is takes nothing")
-	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 409, [torch.cell, dye]))[1] == true and inv.count(dye) == 0,
-		"the barrel is painted too")
+	torch.items.add("resources:stone", 7)
+	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 409, [torch.cell, dye]))[1] == true and inv.count(dye) == 0
+		and placed.at(torch.cell).items.count("resources:stone") == 7, "the barrel is painted too, and what lies in it stays there")
 	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 410, [rug.cell, ""]))[1] == false, "washing it needs ash")
 	inv.add("plants:ash", 1)
 	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 411, [rug.cell, ""]))[1] == true and inv.count("plants:ash") == 0

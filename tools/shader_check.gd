@@ -7,8 +7,9 @@ extends SceneTree
 ##     tests/run_all.sh shaders_android shaders_gl
 ## Each of shaders/*.gdshader is drawn, a 3D one on a box and on a MultiMesh under a sun and a fire that cast shadows,
 ## a 2D one on a rectangle; then those the game makes in its scripts (_made: a new one goes there). A name Android
-## mixes up without an error is found by tools/lint.py (shader_name_clashes). Last, the one picture looked at: the
-## plants' cards with their edges in the middles of pixels, each showing its own plant alone (_plants).
+## mixes up without an error is found by tools/lint.py (shader_name_clashes). On Android's renderer the programs the
+## shaders are built into are looked over by Vulkan's own rules as well (_unlawful). Last, the one picture looked at:
+## the plants' cards with their edges in the middles of pixels, each showing its own plant alone (_plants).
 
 const DIR := "res://shaders"
 ## Frames each is shown: what does not build is told as it is first drawn.
@@ -17,6 +18,10 @@ const FRAMES := 3
 const LAST_FRAMES := 20
 ## A shader no renderer builds, drawn first: a run that does not notice it would notice nothing.
 const BROKEN := "shader_type spatial;\nvoid fragment() { ALBEDO = 1; }\n"
+## A shader that is built with no error into a program against Vulkan's rules (a branch inside a texture call, tools/lint.py
+## shader_branches), drawn second for the same reason.
+const UNLAWFUL := "shader_type spatial;\nuniform sampler2D map;\nvoid fragment() {\n" \
+	+ "\tALBEDO = texelFetch(map, ivec2(UV.x < 0.5 ? int(UV.x * 7.0) : int(UV.y * 5.0), 0), 0).rgb;\n}\n"
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
@@ -58,6 +63,9 @@ class Errors extends Logger:
 
 
 var _errors := Errors.new()
+## The folder Mesa writes the programs it is given into (tests/run_all.sh), "" for none; each file there → its shader.
+var _dump := OS.get_environment("MESA_SPIRV_DUMP_PATH")
+var _programs := {}
 var _view: SubViewport
 var _box := BoxMesh.new()
 
@@ -81,11 +89,16 @@ func _run() -> void:
 		printerr("FAIL: a broken shader is drawn with no error: this run sees none")
 		quit(1)
 		return
+	if _dump != "":
+		_name_programs("Godot")
+		await _show(_shader(UNLAWFUL))
+		_name_programs("UNLAWFUL")
 	var shaders := _all()
 	var bad := 0
 	for name: String in shaders:
 		var began := Time.get_ticks_msec()
 		var told := await _show(shaders[name])
+		_name_programs(name)
 		print("%s: %d ms" % [name, Time.get_ticks_msec() - began])
 		if not told.is_empty():
 			bad += 1
@@ -101,6 +114,15 @@ func _run() -> void:
 	if not late.is_empty():
 		bad += 1
 		printerr("FAIL: after the last shader: %s" % late[0])
+	if _dump != "":
+		_name_programs("one built late")
+		var unlawful := _unlawful()
+		if not unlawful.erase("UNLAWFUL"):
+			unlawful["UNLAWFUL"] = "spirv-val finds no fault in a program that has one: this run sees none"
+		for name: String in unlawful:
+			bad += 1
+			printerr("FAIL: %s (or a shader drawn just before it): its program breaks Vulkan's rules, a phone may draw anything with it: %s" % [name, unlawful[name]])
+		print("%d programs looked over by Vulkan's rules" % _programs.size())
 	print("%d shaders, %d do not compile" % [shaders.size(), bad])
 	quit(1 if bad > 0 or astray != "" else 0)
 
@@ -171,6 +193,34 @@ func _show(shader: Shader) -> PackedStringArray:
 		t.queue_free()
 	await process_frame
 	return _errors.take()
+
+
+## Takes the programs written since the last call as those of the shader `name` (a long one may be built only as the
+## next shaders are drawn).
+func _name_programs(name: String) -> void:
+	if _dump != "":
+		for f in DirAccess.get_files_at(_dump):
+			if not _programs.has(f):
+				_programs[f] = name
+
+
+## The shaders whose programs break the rules of Vulkan (spirv-val), with what is wrong in the words of the first. Godot
+## does not look and Mesa draws such a one as it was meant, but a phone's driver may do anything with it: the ground's
+## was one from v0.6.1696 on, when it flickered on an Adreno 840, and no picture made here showed it.
+func _unlawful() -> Dictionary:
+	var files := _programs.keys()
+	var told: Array[String] = []
+	told.resize(files.size())
+	var look := func(i: int) -> void:
+		var out := []
+		if OS.execute("spirv-val", ["--target-env", "vulkan1.1", _dump.path_join(files[i])], out, true) != 0:
+			told[i] = "%s: %s" % [files[i], String(out[0]).strip_edges().get_slice("\n", 0)]
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(look, files.size(), -1, true))
+	var wrong := {}
+	for i in files.size():
+		if told[i] != "" and not wrong.has(_programs[files[i]]):
+			wrong[_programs[files[i]]] = told[i]
+	return wrong
 
 
 ## Draws plants with grass.gdshader so that the edges of their cards run through the very middles of pixels, as a gust
