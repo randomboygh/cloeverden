@@ -104,7 +104,7 @@ bool layer_room(vec3 c) {
 // stays in front of them too, hung from a ceiling the layers left out: drawn in part it was scraps. Higher than an
 // ordinary room it must be under a roof, and not over a storey above the player (a torch outside an upper storey's
 // wall). Never call it `light`: particle.gdshader has a uniform of that name, which Android's renderer reads in a
-// parameter's place (docs/systems/rendering/pitfalls.md), and no particle was drawn there (v0.6.1643).
+// parameter's place (docs/systems/rendering/pitfalls.md), and no particle was drawn there (v0.6.1643 to v0.6.1652).
 bool layer_keeps(vec3 p, bool is_light) {
 	vec3 c = floor(p / CELL);
 	if (!layer_room(c)) {

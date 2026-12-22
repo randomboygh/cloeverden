@@ -832,6 +832,7 @@
 "[nothing_the_bag_was_empty]": "Nothing: the bag was empty"
 "[sack_of_belongings]": "Sack of belongings %s"
 "[it_glows_and_waits_where]": "It glows and waits where you fell for %s, then it vanishes"
+"[it_glows_and_waits_on_dry]": "It glows and waits on the nearest dry ground for %s, then it vanishes"
 "[where_you_died]": "Where you died"
 "[respawn]": "Respawn %s"
 "[first_death_in_this_world]": "First death in this world"

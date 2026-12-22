@@ -40,11 +40,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `on_trunk`), a plant that is `solid` (a cactus: a post `SOLID_HALF` cells
   round its root where Foliage draws it and `SOLID_HIGH` levels high, not jumped over; `Grass.solid_plant` finds
   it; `_find_posts` gathers those within `POST_REACH` columns once the body has gone a cell or `POSTS_FRESH`
-  steps, so `_collides` asks only of them; one the body stands in already (`_in_plant`) lets it walk out), a leaning ladder or a rope hanging from a hook (`Ropes`, its cells are ladders too) (`_climb`: the body in the cell of a link of `WorldData.ladders`, or above the top
-  link by less than `CLIMB_OVER`, does not fall; the joystick towards the ladder — up, away from it — down at
-  the speed `CLIMB_SPEED`, sideways — along, above the top link towards the ladder — to step off at the edge;
-  below on the ground «away from it» leads away by a step, a jump lets go at `LET_GO`; the server sets
-  `climb` by the height the client sent, `Player._take_claim`), ice (it glides: speed comes and goes by `ICE_GRIP`; skates worn on the feet, the item's `skate`, make it `skate` times faster, a push gathering speed `SKATE_PUSH` times as fast and a coast losing it `SKATE_COAST` times as fast; faster than `SKATE_CARVE_FROM` a push swings the glide round along an arc that keeps its speed, no more than `SKATE_CARVE` sideways (`Body._carve`: the faster, the wider), a push back brakes it, and the figure faces the glide (`Player.animate`); a jump on skates flies on at the glide it left the ground with, while on the ground they leave `skate_land` of the pace: `Body.skate_pace`, also in `speed_at`, so the server's check of a claim follows; set by `Character.update`), deep snow (snowshoes worn on the feet take `snow_grip` of its slowing off, the item's `snow_walk`, set by `Character.update`) and wind (`weather_pace`,
+  steps, so `_collides` asks only of them; one the body stands in already (`_in_plant`) lets it walk out), a leaning ladder or a rope hanging from a hook (`_climb`, «Ladders» below), ice (it glides: speed comes and goes by `ICE_GRIP`; skates worn on the feet, the item's `skate`, make it `skate` times faster, a push gathering speed `SKATE_PUSH` times as fast and a coast losing it `SKATE_COAST` times as fast; faster than `SKATE_CARVE_FROM` a push swings the glide round along an arc that keeps its speed, no more than `SKATE_CARVE` sideways (`Body._carve`: the faster, the wider), a push back brakes it, and the figure faces the glide (`Player.animate`); a jump on skates flies on at the glide it left the ground with, while on the ground they leave `skate_land` of the pace: `Body.skate_pace`, also in `speed_at`, so the server's check of a claim follows; set by `Character.update`), deep snow (snowshoes worn on the feet take `snow_grip` of its slowing off, the item's `snow_walk`, set by `Character.update`) and wind (`weather_pace`,
   `air_drift`), the ground's pace on dry ground (`ground_pace`: the material's `pace`, a trodden path is quicker), pushes (`knock`), trails; on a raft or in a boat (`vessel` — the share of a walking step,
   `Character.vessel_pace`: the oars come with the vessel) the body keeps on the water's surface
   (`DECK` under it), goes only on water where its whole hull fits (`hull`: half the width, half the length along
@@ -65,6 +61,20 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   water's surface under its head in its middle column (`_ghost_floor`), never falls (`Character._fall`)
   and stops at a chunk not made yet (`_ghost_made`); `blocked` says no, so the server takes its claims. Where the body
   stands is held by the owner: on the client the player's node passes its place into `body.step` every frame.
+- Ladders (`_climb`; the cells of a rope hanging from a hook, `Ropes`, are ladders too): the body whose middle is in the
+  cell of a link of `WorldData.ladders`, or above the top link by less than `CLIMB_OVER`, does not fall. The joystick
+  towards the ladder is up and away from it down, at `CLIMB_SPEED`, also aslant, up to `CLIMB_SLANT` times as much
+  across the ladder as along (about 50 degrees); climbing, the body is drawn to the middle of the ladder's cell, or its
+  head, half of it still before the cell, stops against the edge of a hatch's one-cell hole or the lintel of a door the
+  ladder stands behind (2026-12-22). More across is sideways, off the ladder. Above the top link the joystick towards
+  the ladder or sideways takes it out onto the floor there (`_floor_beside`: up only till a step reaches it, with no
+  hop; a ladder's top level with the floor is walked over); away from the ladder too, if it came up by this ladder
+  (`_risen`, till it climbs down or leaves the column) and there is a floor on that side: upstairs a wall may stand
+  behind the ladder. Else away is down, also from the floor a hatch lies in (`FLOOR_OVER` over the top link,
+  `_goes_down`): a body as wide as the hole would walk over it. At the foot on the
+  ground «away» walks off, a jump lets go for `LET_GO`. The server's body climbs by the height the client sent (`climb`,
+  `Player._take_claim`). Tests: `fences_test` (`_test_ladder*`), every ready blueprint's ladders in `plans_test`
+  (`_ladders_barred` of `test_case.gd`), `security_test` `_test_ladder_claims`.
 - Snowdrifts are ground (2026-12-04, the user's pick Б): while the snow shows them (`drift_size` =
   `Drifts.size_for(clock.snow)`, as the terrain shader's `drift_size`) the body stands and walks on them, `_drift` in
   `_collides` and `_ground_top`: a drift holds the feet from its foot up to its top, so a body walks up over a mound

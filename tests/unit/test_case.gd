@@ -310,6 +310,77 @@ func _held(by: int, lo: Vector2i, hi: Vector2i):
 	return land
 
 
+## Body `body` (its world set) from `at` with the stick at `stick` for `secs` seconds, or till `there` (called with
+## where its feet are) says it came: where its feet are then, in cells.
+func _push(body, at: Vector3, stick: Vector2, secs: float, there := Callable()) -> Vector3:
+	body.move_input = stick
+	for i in int(secs * 60.0):
+		at = body.step(at * WorldData.CELL, 1.0 / 60.0, false) / WorldData.CELL
+		if there.is_valid() and there.call(at):
+			break
+	return at
+
+
+## The ladders of world `w`, each [the cell of its foot, the level over its top link, the way to its back].
+func _ladders(w: WorldData) -> Array:
+	var out := []
+	for foot: Vector3i in w.ladders:
+		if w.ladders.has(foot + Vector3i.DOWN):
+			continue
+		var top := foot.y + 1
+		while w.ladders.has(Vector3i(foot.x, top, foot.z)):
+			top += 1
+		var side: Vector3i = Placed.SIDES[w.ladders[foot]]
+		out.append([foot, top, Vector2(side.x, side.z)])
+	return out
+
+
+## Up ladder `l` (_ladders) of world `w`: walked to from the cell before its foot, or from one beside it where there is
+## no way from there, then the stick held toward it for `secs` seconds or till `there` (_push): [the body, where its
+## feet are then].
+func _up_ladder(w: WorldData, l: Array, secs: float, there := Callable()) -> Array:
+	var body := Body.new()
+	body.world = w
+	body.on_ground = true
+	var foot := Vector3(l[0]) + Vector3(0.5, 0.0, 0.5)
+	for way: Vector2 in [l[2], l[2].orthogonal(), -l[2].orthogonal()]:
+		var from := foot - Vector3(way.x, 0.0, way.y)
+		if body.standing(from * WorldData.CELL) and not body._collides(from):
+			var at := _push(body, from, way, 0.5, func(p: Vector3) -> bool: return p.floor() == foot.floor())
+			return [body, _push(body, at, l[2], secs, there)]
+	return [body, foot]
+
+
+## The ladders of world `w` a body does not use by the stick alone, each told by its foot and where the body stopped on
+## each way tried: up it from its foot (_up_ladder), off it at the top onto a floor on some side, back to it and down to
+## the foot.
+func _ladders_barred(w: WorldData) -> Array:
+	var out := []
+	for l: Array in _ladders(w):
+		var foot: Vector3i = l[0]
+		var top: int = l[1]
+		var back: Vector2 = l[2]
+		var secs := (top - foot.y) / Body.CLIMB_SPEED + 1.0
+		var on_it := func(p: Vector3) -> bool: return floori(p.x) == foot.x and floori(p.z) == foot.z
+		var stopped := []
+		for way: Vector2 in [back, -back, back.orthogonal(), -back.orthogonal()]:
+			var up := _up_ladder(w, l, secs, func(p: Vector3) -> bool: return p.y >= top)
+			var body = up[0]
+			var at: Vector3 = up[1]
+			if at.y >= top:
+				var off := func(p: Vector3) -> bool: return body.on_ground and not body.climbing and not on_it.call(p)
+				at = _push(body, at, way, 0.6, off)
+				if at.y >= top and off.call(at):
+					at = _push(body, at, -way, 0.6, on_it)
+					at = _push(body, at, -back, secs, func(p: Vector3) -> bool: return p.y <= foot.y)
+					if at.y <= foot.y:
+						break
+			stopped.append(at)
+		if stopped.size() == 4:
+			out.append("%s of %d: %s" % [foot, top - foot.y, stopped])
+	return out
+
+
 ## Grows a tree of species record `s` with its trunk on cell x, y, z in the shape trees had
 ## before they were drawn as pictures (a trunk of its most logs under a ball of crown
 ## points) and gives the crown's points for Growth.fill: an old world's tree, for the

@@ -54,6 +54,7 @@ func say(text: String) -> void:
 ## things were thrown.
 func take(d: Dictionary) -> void:
 	var was_dead := is_dead()
+	var sack: Variant = death.get("sack")
 	if d.get("vitals") is Array:
 		take_vitals(d.vitals)
 	if d.get("state") is Dictionary:
@@ -75,7 +76,8 @@ func take(d: Dictionary) -> void:
 	# The bag last: its `changed` tells the state changed (see _on_bag_changed), once.
 	if d.get("inventory") is Dictionary:
 		inventory.from_dict(d.inventory)
-	elif is_dead() != was_dead:
+	elif is_dead() != was_dead or death.get("sack") != sack:
+		# Their sack may go on to dry ground while they lie dead (Sacks): hidden there too (Props).
 		state_changed.emit()
 
 
