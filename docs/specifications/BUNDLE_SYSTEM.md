@@ -261,7 +261,8 @@ a mod's class in the `lang/` of that mod (decision 186); `Crafting.TOOL_NAMES` i
 
 Strength is how much durability a blow takes (a tree's `hits`, an animal's `health`); for cells `hardness` is a
 gate (strength not less), `toughness` is the durability by which a weak tool's blow lasts longer
-(`Tools.swing_time`); the swing speed, durability and repair are the item's fields; a skill changes the hand,
+(`Tools.swing_time`); the swing speed, durability and repair are the item's fields (a whetstone names the classes it
+makes keen again in `sharpens`, and a tool that takes none is `brittle`); a skill changes the hand,
 not the tool (`docs/balance/GAME_BALANCE_DESIGN.md`). The matrix «tool × object → what it gives» (result 7 of
 the spec) is built by a report by the same rules, the tables of time and blows — `tools/balance_report.gd`.
 
@@ -327,7 +328,7 @@ approves them. The marking can be corrected by one line `era` on an item.
 | animal husbandry | — | — | mechanics later |
 | cooking | a recipe at a campfire or furnace | `process: cook` | exists |
 | research | — | — | none (decision 2В) |
-| repair | `workshop.repair` | `repair`, the flag `repairs` | exists |
+| repair | `workshop.repair`; away from a station `src/shared/game/whetstone.gd` | `repair`, the flag `repairs`; `sharpens`, `sharpen_loss`, `brittle` | exists |
 
 Each process is its own rule in `src/shared/game/` with its own fields; the only thing they share is the graph.
 If a plant and an animal come to have a common mechanic (for example, «gather a product once a season»), it is

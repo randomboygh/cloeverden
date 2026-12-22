@@ -2,7 +2,7 @@
 
 Status: ACTIVE. A Russian copy: [crafting_RU.md](crafting_RU.md).
 
-**Purpose.** Which recipes a character knows, the queue of work at a station, the wear and repair of tools;
+**Purpose.** Which recipes a character knows, the queue of work at a station, the wear, sharpening and repair of tools;
 the things that stand on cells and are not cells: chests, workbenches, furnaces, forges, campfires, ladders,
 doors and windows.
 
@@ -26,7 +26,9 @@ the crucible are tools of their own classes `pot` and `crucible` with no wear, d
 [BUNDLE_SYSTEM.md](../specifications/BUNDLE_SYSTEM.md). A station is looked up by role (`Items.with_prop`), the
 campfire's fuel — by `fuel` (`Items.fuel_in`, how long it burns — `Items.fuel_time`); the models —
 `models/<model>.png`. Wear and repair are on by default (`Rules.tool_wear`, the switch «Tool wear» on
-«Testing» turns it off; the tools' durabilities and the skill's care — `docs/balance/GAME_BALANCE_DESIGN.md`).
+«Testing» turns it off; the tools' durabilities and the skill's care — `docs/balance/GAME_BALANCE_DESIGN.md`). An item
+with `sharpens` is a whetstone (`src/shared/game/whetstone.gd`): it sharpens the bag's tools of those classes anywhere,
+grinding `sharpen_loss` of what it gives back off them, till a workbench mends them whole.
 
 **Limits.** The solid parts of a thing `Placed.read_footprints` reads from its voxel model (the bundle's PNG)
 at loading the mods, without the client; a thing without a model is solid as a crate (`CRATE_BOX`). The boxes are
@@ -43,7 +45,8 @@ hatch, a ladder; a fireplace, `station_flags` — a station of another class tha
 placed with a knife, a crate of 4 places, repair by a flag; `content_test.gd` `recipe_groups` — a recipe of any fish,
 what it lacks, the kind taken first, the old recipes of each kind led to it; `recipe_fields` — a mould in the bag is not spent
 and holds the work, a knife wears per product and breaks, a by-product by chance from the work's number),
-`tests/unit/character_test.gd` (`wear`), `tests/unit/quality_test.gd` (stacks, heaps, what is made,
+`tests/unit/character_test.gd` (`wear`), `tests/unit/whetstone_test.gd` (what a sharpening gives and takes, which tool
+it takes, a workbench after it, the ways a ground tool goes), `tests/unit/quality_test.gd` (stacks, heaps, what is made,
 durability, the harvest, old saves), `tests/progress_test.gd` (with an empty bag: gathers, places stations and
 makes every recipe), `tests/unit/graph_test.gd` and `tools/validate.gd` (the graph: every recipe is reachable
 from the start with the gathering tools, with no closed circles). What comes of what and at which station —

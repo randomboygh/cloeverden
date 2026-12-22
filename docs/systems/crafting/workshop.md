@@ -8,7 +8,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   dye, the thing has `cloth`; one portion goes with each job's materials, `CraftQueue` job `dye`, and what is
   made is dyed, `Inventory.dye_of`), `cancel`, `update(delta)` (the finished and the by-product by `_receive`,
   the wear of the recipe's tools by `wear`), `waits_for(r)` (what the work waits for: a station, a tool, a
-  thing in the bag), `use_tool`, `repair`, `give_free(r)` (the test «Free items», `Rules.free_items`: the
+  thing in the bag), `use_tool`, `repair` (at a station with `repairs`; away from one, `whetstone.gd` below),
+  `give_free(r)` (the test «Free items», `Rules.free_items`: the
   recipe's product into the bag without materials, the request `craft_free`; the crafting tab then shows all
   recipes and the button «Get» in the recipe's top right corner), `give_all()` (the switch turned on: one of
   every thing of the game into the bag, made wider for them by rows of 8 through `Inventory.grow`, the request
@@ -123,6 +124,20 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   `text` (`Placed.put`, `record`, `more_of`; given back by `take_up`). `Workshop._receive` and `add_work` sign what
   is made. Shown: a chip with the maker beside «Quality» (`FactChips.item_groups`' `maker`), the strip of a chest
   set down and the pointer's hint over a thing set down (`[thing_by_s]`).
+- `src/shared/game/whetstone.gd` — the whetstone (backlog 2т item 3, decision 235, the user's picks of 2026-12-22;
+  the bundle `content/tools/whetstone`): sharpens a worn tool of the bag anywhere, with no workbench near. The stone is
+  a thing whose field `sharpens` names the classes of tools it takes (`takes`; none that is `brittle`: glass), looked
+  for in the bag (`stone_for`). A sharpening gives back every stroke worn off and grinds a share of them off the tool
+  for good (`cost`: the stone's `sharpen_loss`, 0.2), so a tool gives as many strokes in all sharpened early or late,
+  about five times its own; one worn by less than a tenth of what it has is refused as `keen` («still keen»), and
+  sharpening costs the stone one of its own `durability`. A workbench mends the wear and what is ground off alike
+  (`Workshop.repair` → `Inventory.mend`), for the tool's `repair`, a tool ground down and not worn too
+  (`why_not_repair`). `worst(inv, stone)` is the tool nearest to breaking of those that need it: what the stone itself
+  is used on, held (`Controls._sharpen`) or chosen in the bag. The request is `sharpen` [the cell].
+  What is ground off lies in the slot's text after the maker's name, past the control mark `GROUND`
+  (`Marks.ground`, `Marks.join`'s last argument), so it goes wherever the name goes and needs no field of its own in
+  a save or on the net; `Marks.own` and `Marks.maker` leave it out. Whoever builds a slot anew passes `text_of(s)` on,
+  or the tool comes out whole and unsigned.
 - `src/shared/game/craft_queue.gd` — the queue: goes while the station is near and the crafter lives (a death
   cancels it into the bag, so into the sack, what does not fit beside it, never into a chest:
   `Character.dying` → `Workshop._on_dying`); pause and cancel with a

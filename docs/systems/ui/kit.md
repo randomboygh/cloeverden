@@ -11,8 +11,8 @@ window is made from the kit too, and a new shared part is added to the kit and t
 for — always stands on the right, the last in the row; the helpers («Back», «Cancel», «Close», «Decline», «Undo»,
 copy, paste, share) stand left of it. A column of buttons (the host and join screens, the sign) keeps the main one
 on top. The panels' lines too: the bag's wide action button and the craft tab's «make» (and the dye vat's
-«dye anew») stand on the right, what belongs to the main one joined to its left (the bag's «repair», a light's
-«place»), the helpers and the stations left of them. Buttons that say how the others work are switches
+«dye anew») stand on the right, what belongs to the main one joined to its left (the bag's «repair» or «sharpen», a
+light's «place»), the helpers and the stations left of them. Buttons that say how the others work are switches
 (`StateButton`) and stand apart from those that do something, on top (the owner's layout of the bag, 2026-12-22). Shown
 in the gallery's «Buttons».
 

@@ -44,7 +44,8 @@ shown to the team `marks_share` → `team_marks`: version 9; a piece of the expl
 player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)); the rare phenomena that run,
 `phenomena` [[[id, the share of the season it began at], …]], to one who comes in and at each change: version 18,
 [phenomena.md](../phenomena.md); the album of collectible cards, `album_make`, `album_wild`, `album_take`, `album_put` → `album`: version 25,
-[cards.md](../cards.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
+[cards.md](../cards.md); a tool made keen with a whetstone, `sharpen` [the bag's cell]: version 27,
+[crafting/workshop.md](../crafting/workshop.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
 made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,
 [server.md](server.md) «Strangers in the dark»; the start of the world in the welcome (`start`), the seconds of the
@@ -65,7 +66,7 @@ length up to `CHAT_MAX` 160.
 
 - `src/shared/net/protocol.gd` — the protocol version, the kinds of requests with their args (dig, place,
   the action in front, gather, pick up, plant, eat, drop, place/take/put out/destroy a thing, crafting and its
-  queue, repair, dyeing anew at a vat (`REDYE`; a thing set down near it, `REDYE_THING`), move/pour/sort/destroy in the bag and chests, revive), `request`, `reply`, `encode`, `decode`.
+  queue, repair, sharpening with a whetstone, dyeing anew at a vat (`REDYE`; a thing set down near it, `REDYE_THING`), move/pour/sort/destroy in the bag and chests, revive), `request`, `reply`, `encode`, `decode`.
   Loads only `content/`. Through a socket each message is one binary frame; the first request on it is
   `hello` ([protocol version, the version of the shared code `code_version()` — the hash of `src/shared/` and
   `src/server/` that `tools/build_info.py` writes into `build_info.json`, «dev» without it, so builds that differ
