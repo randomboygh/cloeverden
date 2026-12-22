@@ -435,25 +435,18 @@
 "[world_n2]": "monde"
 
 # src/client/settings.gd
-"[territory_can_be_cleared_only]": "Le territoire ne peut être vidé que dans votre propre monde"
 "[marking_removed_plots]": "Marquage retiré : %d parcelles"
 "[no_marking]": "Pas de marquage"
-"[tools_can_be_given_only]": "Les outils ne peuvent être donnés que dans votre propre monde"
 "[press_run_workflow_then_join]": "Appuyez sur « Run workflow », puis rejoignez dans 2–3 minutes"
 "[looking_for_the_test_server]": "Recherche du serveur de test…"
 "[player_n2]": "Joueur"
 "[host]": "Hôte"
 "[sent_to_the_test_server]": "Envoyé au serveur de test, la réponse arrive dans le chat"
 
-# src/client/settings_apply.gd
-"[the_server_takes_no_cheats]": "Le serveur refuse la triche : ce n'est pas un serveur de test, et vous n'en êtes pas l'hôte"
-
 # src/client/settings_fullscreen.gd
 "[the_browser_didnt_give_the]": "Le navigateur n'a pas donné le plein écran au jeu : ouvrez-le dans Chrome"
 
 # src/client/settings_playtest.gd
-"[ai_debug_only_in_your]": "Débogage de l'IA : seulement dans votre propre monde ou pour l'hôte du serveur"
-"[cheats_off]": "Triche désactivée"
 "[you_havent_died_in_this]": "Vous n'êtes pas encore mort dans ce monde"
 "[getting_the_place_ready]": "Préparation de l'endroit…"
 
@@ -1477,7 +1470,6 @@
 "[delete_your_own_mods]": "Supprimer vos propres mods"
 "[a_zip_of_mods_laid]": "Le zip contient des mods rangés comme dans le dossier «content» de la version PC, ou un seul mod avec son mod.yaml à la racine. Ils vont dans %s et apparaissent dans «Nouveau monde» ; un serveur créé ici les donne à ses joueurs."
 "[mod_files_imported_d_left]": "Fichiers de mods importés : %d, ignorés : %d"
-"[turn_on_cheats_on_the]": "Sur un serveur, ces interrupteurs et téléportations ne marchent qu'avec la triche activée : « Triche sur le serveur » dans l'onglet « Serveur »"
 "[test_server_github]": "Serveur de test (GitHub)"
 "[keep_the_server_an_hour]": "Garder le serveur une heure de plus"
 "[stop_the_test_server]": "Arrêter le serveur de test"
@@ -1502,7 +1494,6 @@
 "[with_the_test_mod]": "Avec le mod de test"
 "[change_the_mod_and_reload]": "Changer le mod et recharger"
 "[cheats]": "Triche"
-"[cheats_on_the_server]": "Triche sur le serveur"
 "[the_list_of_changes_appears]": "La liste des changements apparaît dans une version du site."
 "[week_in_brief]": "La semaine en bref"
 "[all_changes]": "Tous les changements"

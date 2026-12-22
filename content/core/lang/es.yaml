@@ -435,25 +435,18 @@
 "[world_n2]": "mundo"
 
 # src/client/settings.gd
-"[territory_can_be_cleared_only]": "El territorio solo se puede limpiar en tu propio mundo"
 "[marking_removed_plots]": "Marcas quitadas: %d parcelas"
 "[no_marking]": "No hay marcas"
-"[tools_can_be_given_only]": "Las herramientas solo se pueden dar en tu propio mundo"
 "[press_run_workflow_then_join]": "Pulsa «Run workflow» y entra en 2–3 minutos"
 "[looking_for_the_test_server]": "Buscando el servidor de prueba…"
 "[player_n2]": "Jugador"
 "[host]": "Anfitrión"
 "[sent_to_the_test_server]": "Enviado al servidor de prueba, la respuesta llega al chat"
 
-# src/client/settings_apply.gd
-"[the_server_takes_no_cheats]": "El servidor no acepta trucos: no es un servidor de prueba y no eres su anfitrión"
-
 # src/client/settings_fullscreen.gd
 "[the_browser_didnt_give_the]": "El navegador no dio al juego la pantalla completa: ábrelo en Chrome"
 
 # src/client/settings_playtest.gd
-"[ai_debug_only_in_your]": "Depuración de IA: solo en tu propio mundo o para el anfitrión del servidor"
-"[cheats_off]": "Trucos desactivados"
 "[you_havent_died_in_this]": "Aún no has muerto en este mundo"
 "[getting_the_place_ready]": "Preparando el lugar…"
 
@@ -1477,7 +1470,6 @@
 "[delete_your_own_mods]": "Borrar tus propios mods"
 "[a_zip_of_mods_laid]": "El zip contiene mods organizados como en la carpeta «content» de la versión para PC, o un solo mod con su mod.yaml arriba. Van a %s y aparecen en «Mundo nuevo»; un servidor creado aquí los da a sus jugadores."
 "[mod_files_imported_d_left]": "Archivos de mods importados: %d, omitidos: %d"
-"[turn_on_cheats_on_the]": "En un servidor estos interruptores y teletransportes solo funcionan con los trucos activados: «Trucos en el servidor» en la pestaña «Servidor»"
 "[test_server_github]": "Servidor de prueba (GitHub)"
 "[keep_the_server_an_hour]": "Mantener el servidor una hora más"
 "[stop_the_test_server]": "Detener el servidor de prueba"
@@ -1502,7 +1494,6 @@
 "[with_the_test_mod]": "Con el mod de prueba"
 "[change_the_mod_and_reload]": "Cambiar el mod y recargar"
 "[cheats]": "Trucos"
-"[cheats_on_the_server]": "Trucos en el servidor"
 "[the_list_of_changes_appears]": "La lista de cambios aparece en una versión del sitio web."
 "[week_in_brief]": "Resumen semanal"
 "[all_changes]": "Todos los cambios"

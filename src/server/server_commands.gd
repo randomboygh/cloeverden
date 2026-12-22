@@ -93,6 +93,8 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 						gone.link.hear(0, "", "[you_may_no_longer_put]")
 					return "no longer an author: " + rest
 			return "not an author: " + rest
+		"cheats":
+			return _cheats(rest)
 		"authors":
 			var listed: Array = access.owners.values().map(func(n) -> String: return "%s (owner)" % n) + access.authors.values()
 			return "authors: " + (", ".join(listed) if not listed.is_empty() else "the owner only")
@@ -119,6 +121,7 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 				"ban <who or name>, unban <name>, bans: blocking; whitelist on|off|add <name>|remove <name>: let in only the listed",
 				"op <who>, deop <name>, hosts: who may give commands in the chat with «/» (op, deop, stop: the owner)",
 				"author <who>, unauthor <name>, authors: who may put their own mods on the server from the editor (author, unauthor: the owner)",
+				"cheats off|host|listed|all, cheats add <who>, cheats remove <name>: who may use the switches of «Testing» here (the owner)",
 				"security [kind or name]: what looked suspicious",
 				"reload: read the mods' data from disk again (hot reload: numbers, animals, recipes; the world's cells stay)",
 				"test bot+|bot-: bots; test worlds, test world <name>, test new [seed], test new test: another world for the server",
@@ -272,6 +275,64 @@ func _whitelist(rest: String) -> String:
 	_save_access()
 	return "listed only: %s; on the list: %s" % ["yes" if access.listed_only else "no",
 		", ".join(access.listed) if not access.listed.is_empty() else "nobody"]
+
+## "cheats off|host|listed|all": who may use the switches of «Тестирование» here (may_cheat),
+## kept in the settings file too (keep_setting); "cheats add <who>" and "cheats remove <name>":
+## the players of «listed», kept with the world; nothing: who may now.
+func _cheats(rest: String) -> String:
+	var args := rest.split(" ", false, 1)
+	var what := args[0] if not args.is_empty() else ""
+	var name := args[1].strip_edges() if args.size() > 1 else ""
+	if what in Config.CHEATS:
+		config.cheats = what
+		if keep_setting.is_valid():
+			keep_setting.call("cheats")
+		flag(null, "role", "cheats: " + what, 1)
+	elif what == "add":
+		var a := _find(name)
+		if a == null or a.bot:
+			return "cheats add <who> lets a player here cheat while cheats are «listed»; no such player: " + name
+		access.cheaters[kept(a.key)] = a.name
+		_save_access()
+		flag(a, "role", "may cheat (cheats add)", 1)
+	elif what == "remove":
+		# One here (their name or number), else those who had the name.
+		var here := _find(name)
+		var gone: Array = [kept(here.key)] if here != null and access.cheaters.has(kept(here.key)) \
+			else access.cheaters.keys().filter(func(h) -> bool: return str(access.cheaters[h]).to_lower() == name.to_lower())
+		if gone.is_empty():
+			return "not among those who may cheat: " + name
+		for h: String in gone:
+			flag(_kept_account(h), "role", "may no longer cheat (cheats remove): %s" % access.cheaters[h], 1)
+			access.cheaters.erase(h)
+		_save_access()
+	elif what != "":
+		return "cheats off|host|listed|all|add <who>|remove <name>"
+	return "cheats: %s; chosen players: %s" % [config.cheats,
+		", ".join(access.cheaters.values()) if not access.cheaters.is_empty() else "nobody"]
+
+## Tells each player whether they may cheat here (Protocol.CHEATS_MAY) when they come in and
+## when it changed since: a word in the chat too. One who may no more has their own switches
+## put back; once nobody may, so has the world.
+func _tell_cheats() -> void:
+	if config.cheats != _cheats_was:
+		if config.cheats == "off" and _cheats_was != "" and session != null:
+			Cheats.put_world_back(session, config.rules, config.day_speed())
+		_cheats_was = config.cheats
+	var day := config.day_speed()
+	for key in accounts:
+		var a: Account = accounts[key]
+		var now := [may_cheat(key), config.cheats, day]
+		if a.bot or now == a.cheats_told:
+			continue
+		var could: bool = not a.cheats_told.is_empty() and a.cheats_told[0]
+		a.cheats_told = now
+		a.link.may_cheat(now)
+		if now[0] and not could:
+			a.link.hear(0, "", "[you_may_cheat_here]")
+		elif could and not now[0]:
+			Cheats.put_back(a.link.who)
+			a.link.hear(0, "", "[you_may_no_longer_cheat]")
 
 ## A player played by the server itself, named `name` (ServerBot, TestCommands: where no
 ## process of the game can be started, on a phone): an account with no connection that

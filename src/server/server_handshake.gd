@@ -59,13 +59,14 @@ func _take(peer: Peer, bytes: PackedByteArray) -> void:
 		if open:
 			peer.close_after(1000, "[bye]")
 		return
-	# What the animals have in mind only a host may see (Protocol.AI_DEBUG), anyone on a
-	# playtest server; the playtest switches (Protocol.CHEATS) the same: a role taken away
-	# stops them.
-	link.requests.may_debug = is_host(peer.account.key) or config.playtest
-	link.requests.may_cheat = config.playtest or is_host(peer.account.key)
+	# The playtest switches (Protocol.CHEATS) and what the animals have in mind (AI_DEBUG) by
+	# the server's one setting (may_cheat), looked at with each message: taken away, it
+	# stops them at once.
+	link.requests.may_cheat = may_cheat(peer.account.key)
+	link.requests.may_debug = link.requests.may_cheat
 	link.requests.log_cheats = not config.playtest
 	link.requests.day_speed = config.day_speed()
+	link.requests.own_rules = config.rules
 	link.requests.ai_debug = link.requests.ai_debug and link.requests.may_debug
 	link.requests.may_author = may_author(peer.account.key)
 	var reply: Variant = link.handle_msg(msg)
@@ -130,6 +131,10 @@ func _hello(peer: Peer, bytes: PackedByteArray) -> void:
 		a.name = name
 		a.link.who.player_name = name
 		a.link.rejoin()
+		# The game begins with its own switches as they come and is told anew whether it may
+		# cheat: what the character kept of them while it waited goes.
+		Cheats.put_back(a.link.who)
+		a.cheats_told = []
 		_say("%s (%d): back online from %s" % [a.name, a.id, peer.address])
 		_note(a.id, "[s_is_back_on_the]", [a.name])
 	else:

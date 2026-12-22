@@ -3032,6 +3032,7 @@ const SHOTS := {
 			"settings/other/language": ["changed", "2026-12-20"]}},
 	"ui-news-changes": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "changes_tab": "all",
 		"news_all": true},
+	"ui-news-host": {"time": 0.42, "season": 1, "touch": true, "main_menu": "host", "host_tab": 2, "news_all": true},
 	"ui-test": {"time": 0.45, "season": 1, "touch": true, "test": true},
 	# «Настройки → Игра», «Автоматические действия» under «Упрощённый режим», in Russian: as they come, all on.
 	"ui-settings-auto": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "game",
@@ -3085,6 +3086,20 @@ const SHOTS := {
 		"menu_end": true, "press": ["_keep"]},
 	"ui-test-debug": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug"},
 	"ui-test-server": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "server"},
+	# «Тестирование» on a server (`on_server`, Config.cheats): its host's «Сервер» with the setting for chosen players;
+	# what a guest it lets cheat has (the button and the line in the chat, the pause menu, the three tabs), and one in the
+	# developer mode it does not.
+	"cheats-host": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "server",
+		"on_server": "host", "host_players": ["Лиса", "Миша", "Оля"], "host_away": ["Гоша"],
+		"host_commands": ["cheats listed", "cheats add Лиса"], "menu_end": true},
+	"cheats-let-hud": {"time": 0.45, "season": 1, "touch": true, "on_server": "let"},
+	"cheats-let-pause": {"time": 0.45, "season": 1, "touch": true, "menu": true, "on_server": "let"},
+	"cheats-let-world": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "world",
+		"on_server": "let"},
+	"cheats-let-player": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "player",
+		"on_server": "let"},
+	"cheats-refused": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "world",
+		"on_server": "refused"},
 	# The same on a server for checking, its end: the test mod (decision 189). The last shot of a run: the game stays «joined».
 	"ui-test-server-mod": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "server",
 		"playtest": true, "menu_end": true},
@@ -3404,6 +3419,10 @@ const SHOTS := {
 	"ui-main-menu-host-running-settings": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 1},
 	"ui-main-menu-host-access": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 2,
 		"host_commands": ["whitelist on", "whitelist add Лиса", "whitelist add Grisha", "ban Вредина"]},
+	# «Читы» of «Настройки» (Config.cheats): for nobody before the server starts, for chosen players as it runs.
+	"host-cheats-nobody": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 2},
+	"host-cheats-chosen": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 1,
+		"host_players": ["Лиса", "Миша", "Оля"], "host_away": ["Гоша"], "host_commands": ["cheats listed", "cheats add Лиса"]},
 	# The largest interface on a landscape screen: the first page and «Создать сервер»
 	# still fit (the column and the window scroll when they cannot).
 	"ui-main-menu-big": {"time": 0.42, "season": 1, "touch": true, "main_menu": "resume", "ui_size": 4},
