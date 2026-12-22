@@ -4,8 +4,9 @@ extends RefCounted
 ## made (CraftQueue: materials are taken when a job is queued, a cancel gives them
 ## back), worked on while the job's station stands near (Placed.stations_near; by hand
 ## anywhere) and its tools are in the bag, and what is made, with the
-## by-products that come (Crafting.outputs), going into the bag or, when it is full, on
-## the ground. Also tool wear, by swings in the world and by the `wear` of a recipe made
+## by-products that come (Crafting.outputs), going into the bag or, when it is full, into
+## a chest near, and only with no room there on the ground (_receive). Also tool wear, by
+## swings in the world and by the `wear` of a recipe made
 ## (on only with the playtest switch until the difficulty presets come: decision 105),
 ## and repair at a station that `repairs` (a workbench). `who` is the character (see
 ## WorldActions); on the client the window is the craft tab of the bag (InventoryWindow).
@@ -40,7 +41,7 @@ const REACH := 4.0
 const CHEST_REACH := Stock.REACH
 
 signal changed
-## Recipe `recipe` was made and what it makes put into the bag (or on the ground).
+## Recipe `recipe` was made and what it makes put into the bag (or a chest near, _receive).
 signal made(recipe: Dictionary)
 
 var who
@@ -53,6 +54,8 @@ var queue := CraftQueue.new()
 var knowledge := Knowledge.new()
 ## The skill and level whose rise is teaching recipes now ([] for the bag's), for the line.
 var _skill := []
+## The crafter is dying: nothing of theirs goes into the chests near (_on_dying).
+var _dying := false
 ## The queue stands still while paused (the pause button of the craft tab); an empty
 ## queue is never paused.
 var paused := false:
@@ -79,10 +82,12 @@ func _init(by, things, with_rules) -> void:
 
 
 ## The crafter dies: the queue is cancelled, its materials go back into the bag and so
-## into the death sack (what does not fit lies beside it), not a death-proof stash
-## (2026-12-03 audit GAME-105).
+## into the death sack (what does not fit lies beside it, never in a chest near), not a
+## death-proof stash (2026-12-03 audit GAME-105).
 func _on_dying() -> void:
+	_dying = true
 	cancel_all()
+	_dying = false
 
 
 func _on_bag_changed() -> void:
@@ -139,7 +144,7 @@ func stations() -> Dictionary:
 
 ## What the character crafts from now (Stock): its bag and the chests near it may open.
 func stock():
-	return Stock.new(who.inventory, placed.chests_near(who.position + Vector3(0.0, 0.5, 0.0), CHEST_REACH, who))
+	return Stock.of(who, placed)
 
 
 ## The recipes the character knows, in the order of the data files.
@@ -414,7 +419,7 @@ func dye_why_not(r: Dictionary, dye: String, from = null) -> String:
 	return ""
 
 
-## Cancels job `i` of the queue; its materials go back into the bag (or on the ground).
+## Cancels job `i` of the queue; its materials go back into the bag (or a chest near, _receive).
 func cancel(i: int) -> void:
 	for s in queue.cancel(i):
 		_receive(s[0], s[1], Inventory.worn_of(s), Inventory.took_quality(s))
@@ -581,9 +586,37 @@ func waiting() -> bool:
 
 ## Puts `n` of item `id` worn by `worn` of quality `q` (dyed with `dye`, "" none; a canvas
 ## painted with `picture`, Picture.made) into the bag, signed with the maker's name where it
-## carries one (Marks); what does not fit goes on the ground at the feet.
+## carries one (Marks); what does not fit goes into the chests near (_into_chests), and only
+## with no room there on the ground at the feet, the bag full.
 func _receive(id: String, n: int, worn := 0, q := Quality.NORMAL, dye := "", picture := "") -> void:
-	Inventory.give_or_lay(who, id, n, worn, q, Marks.join(id, dye if dye != "" else picture, Marks.name_of(who)))
+	var text := Marks.join(id, dye if dye != "" else picture, Marks.name_of(who))
+	var left := n
+	if who.inventory.room_for(id) > 0:
+		left -= who.give(id, n, worn, q, text)
+	if left > 0 and not _dying:
+		left -= _into_chests(id, left, worn, q, text)
+	if left > 0:
+		who.nag("full", "[the_bag_is_full]")
+		who.lay(id, Inventory.drop_data(Inventory.stack(id, left, worn, null, q, text)))
+
+
+## Puts up to `n` of item `id` (see _receive; `text` its slot's) into the ordinary chests within
+## the hand's reach that the character may open (Placed.stores_near): the nearest where such a
+## thing lies first, then the nearest with room, and tells which. Returns how many went in
+## (decision 236).
+func _into_chests(id: String, n: int, worn: int, q: int, text: String) -> int:
+	var near: Array = placed.stores_near(who.position + Vector3(0.0, 0.5, 0.0), CHEST_REACH, who, true)
+	var alike := near.filter(func(e: Dictionary) -> bool: return e.items.count(id) > 0)
+	var left := n
+	for e: Dictionary in alike + near:
+		var k: int = e.items.add(id, left, worn, null, q, text) if left > 0 else 0
+		if k > 0:
+			left -= k
+			who.say(Lang.line("[put_into_s]", [Items.title(id), k, Items.title(e.item)]))
+	if left < n:
+		who.note("got", n - left)
+		knowledge.had(id)
+	return n - left
 
 
 # --- Wear -------------------------------------------------------------------------

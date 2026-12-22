@@ -23,6 +23,8 @@ remains, by priority; the systems it touches and the risks. What was done, in de
 | Big animals ×2 health, Hunting +50 % to the blow at the maximum | animals, hands and world | hunting a bear with a stone sword — 25 blows (a spear/bow — 13/10) | done |
 | `pvp_damage` 5 → 4 | the server's rules | a server config with an explicit value does not change | done |
 | Tables from data (`tools/balance_report.gd`) and the limits test (`balance_test.gd`) | tools, tests | — | done |
+| The tables' freshness in CI (`balance_report.gd -- --check` in the job `checks`) | CI | — | done |
+| The price of each step of progress, with and without the levels of the skills, the blocks to a level of Building and what each ready blueprint takes, in the tables (`tools/balance_steps.gd`) | tools, tests | — | done (2026-12-22, decision 237) |
 
 ## Medium — remaining
 
@@ -38,7 +40,6 @@ remains, by priority; the systems it touches and the risks. What was done, in de
 
 | What | Why | Systems |
 |---|---|---|
-| The balance report in CI (`balance_report.gd -- --check` beside `content_report`) | the tables will not go stale unnoticed | CI |
 | Show the «Blow, s» chip with the skill (now — without) | fairer to the player | interface |
 | Armour, shields | they are not in the game; when they appear the model extends with the field `armor` of `wear_on` | design |
 | Era 7 (late materials): `power` 7–8 will need the new ores' `toughness` 10–12 and trees unchanged | the row is open upward | data |

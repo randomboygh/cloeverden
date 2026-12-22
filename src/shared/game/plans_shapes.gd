@@ -108,11 +108,7 @@ const MAX_FLAT := 400
 ## pick, 2026-12-19, decision 219, queue 2з item 1). The bag alone where it has no Placed.
 ## Ghost things still come from the bag (Placed.put_ghost: their slot's data).
 static func stock_of(who):
-	var placed = who.get("placed")
-	var chests: Array = []
-	if placed != null:
-		chests = placed.chests_near(who.position + Vector3(0.0, 0.5, 0.0), Stock.REACH, who)
-	return Stock.new(who.inventory, chests)
+	return Stock.of(who, who.get("placed"))
 
 
 ## Whether item `id` is drawn as a blueprint in the build mode: a block (a `place`

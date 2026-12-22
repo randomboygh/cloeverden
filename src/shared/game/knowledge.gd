@@ -34,7 +34,7 @@ signal learned(recipe: String)
 ## The recipes one look at the bag made known, after their `learned` each.
 signal learned_all(recipes: PackedStringArray)
 
-## Item ids that have been in the bag -> true.
+## Item ids that have been in the bag (or made into a chest, had) -> true.
 var seen := {}
 ## The character's skills (SkillSet): a recipe with a `level` opens at it (decision 202,
 ## Crafting.level_reached); null opens them all (tests of the bag alone).
@@ -68,6 +68,14 @@ func look_at(inv, announce := true) -> void:
 			fresh = true
 	if fresh:
 		learn(announce)
+
+
+## Notes that the character had item `id` though it never lay in the bag: made with the bag full, it
+## went into a chest near (Workshop); the recipes it completes are learned as from the bag.
+func had(id: String) -> void:
+	if not seen.has(id):
+		seen[id] = true
+		learn()
 
 
 ## Learns the recipes the items seen and the skills now open (announced unless `announce`

@@ -574,7 +574,7 @@
 "[add_fuel_burns_for_more]": "Ajouter du combustible (brûle encore %d:%02d)"
 "[the_fire_is_out]": "Le feu est éteint"
 "[full]": " : plein"
-"[no_fuel_in_the_bag]": " : pas de combustible dans le sac"
+"[no_fuel_in_the_bag]": " : pas de combustible dans le sac ni dans les coffres proches"
 "[put_out_the_fire]": "Éteindre le feu"
 "[light_it_charcoal]": "L'allumer (charbon de bois)"
 "[light_it_a_branch_or]": "Allumer (une branche ou un autre combustible)"
