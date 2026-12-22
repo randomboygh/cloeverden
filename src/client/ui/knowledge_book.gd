@@ -38,7 +38,7 @@ const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Knowledge := preload("res://src/shared/game/knowledge.gd")
 const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const Creatures := preload("res://src/client/game/creatures.gd")
+const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
@@ -1150,7 +1150,7 @@ static func creature_picture(id: String, most: int) -> Texture2D:
 	if _pictures.has(key):
 		return _pictures[key]
 	var spec: Dictionary = AiRules.SPECIES.get(id, {})
-	var tex: Texture2D = Creatures.picture(spec) if str(spec.get("sprite", "")) != "" else null
+	var tex: Texture2D = CreaturePictures.picture(spec) if str(spec.get("sprite", "")) != "" else null
 	var img: Image = tex.get_image() if tex != null else null
 	if img == null:
 		return UiStyle.icon(GROUP_ICONS[group_of("creatures", id)])

@@ -5215,3 +5215,6 @@
 "[message_of_the_day_hint]": "For example: your customs, where to build, whom to ask for help"
 "[message_of_the_day_about]": "Everyone sees it on joining for the first time and when you change it."
 "[links_are_cut_out]": "Links are cut out of it."
+
+# src/client/start.gd
+"[loading_the_game]": "Loading the game"
