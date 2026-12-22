@@ -106,7 +106,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   `MARK`, so it goes wherever a slot's text goes (a chest, the ground, a save, the craft panel's dye); what reads the
   dye reads `Marks.own` of it (`Inventory.dye_of`), the name is `Inventory.maker_of`. Things of two makers do not
   join. Worn, the name is `Inventory.gear_by` (saved as `gear_by`); set down, it is the thing's `mark` apart from its
-  `text` (`Placed.put`, `record`, `more_of`; given back by `take_up`). `Workshop._receive` and `add_work` sign what
+  `text` (`Placed.put`, `record`, `more_of`; given back by `take_up`). `Workshop._receive` and `StationLoads.fill` sign what
   is made. Shown: a chip with the maker beside «Quality» (`FactChips.item_groups`' `maker`), the strip of a chest
   set down and the pointer's hint over a thing set down (`[thing_by_s]`).
 - `src/shared/game/craft_queue.gd` — the queue: goes while the station is near and the crafter lives (a death
