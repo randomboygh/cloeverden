@@ -1562,8 +1562,11 @@ func _album_event() -> PackedByteArray:
 	return event
 
 
+## A thing of the queue is made: the player hears it. What it made while they were away is told in a line, all at once
+## (AwayWork).
 func _on_made(r: Dictionary) -> void:
-	_push(Protocol.MADE, [r.id])
+	if not workshop.catching_up():
+		_push(Protocol.MADE, [r.id])
 
 
 func _on_said(text: String) -> void:

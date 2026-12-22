@@ -243,7 +243,7 @@ class Who extends RefCounted:
 	func is_dead() -> bool:
 		return false
 
-	func give(id: String, n: int, worn := 0, q := Inventory.NORMAL, text := "") -> int:
+	func give(id: String, n: int, worn := 0, q := Inventory.NORMAL, text := "", _quiet := false) -> int:
 		return inventory.add(id, n, worn, null, q, text)
 
 	func note(_stat: String, _n: float = 1.0) -> void:
