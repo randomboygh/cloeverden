@@ -37,8 +37,10 @@ Part of [Teams and territory](../territory.md). Respawn at the team's campfires,
   outside claims everywhere, in a claim — if the owner gave the right «Hit players», `Territory.allowed`),
   `all` (everywhere); one's own by team — never (the blow just goes past, to a beast or work); a newcomer —
   no, while they have protection (`protection_left`: the first `Rules.newcomer_minutes` 120 minutes of play in
-  the world, until they themselves hit, placed a boundary post or took it off themselves — the request
-  `fight_brave`, the button «Take off protection» on the «Team» tab). One who hit loses their protection.
+  the world, until they themselves hit or took it off themselves — the request `fight_brave`, the button
+  «Drop the protection» on the «Team» tab). One who hit loses their protection. A boundary post does not end it
+  (decision 243, 2026-12-22; before, land of one's own did): without a post anyone opens the newcomer's chests
+  and may claim the ground under their house, so the post is to be set early.
 - The fight tag: both who fought are marked for `Rules.fight_tag` 45 s (`tags`); a marked one cannot enter
   land where the owner has not given the others the right to hit players (`closed`): `step` (from
   `Session.step_players`) returns them to where they stood outside such land.

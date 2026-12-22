@@ -51,6 +51,7 @@ func _test_sprite_sheet() -> void:
 	_test_sprite_sheet_hands()
 	_test_sprite_sheet_rowing()
 	_test_sprite_sheet_held()
+	_test_sprite_sheet_thrown()
 	_test_sprite_sheet_icon_and_light()
 	_test_sprite_sheet_blade_trail()
 	_test_sprite_sheet_scythe()
@@ -339,6 +340,40 @@ func _test_sprite_sheet_held() -> void:
 	_check(Figure.icon_turns("test:nothing", null)[0].get_used_rect().has_area(), "a thing without a picture is a lump")
 
 
+## A thing thrown (Player.throw): the sheet of the throw's columns alone (Figure.first) is drawn as they are in the
+## whole one and its frames are found by the same numbers; the thing is in the hand until the strike (`until`), then
+## the hand is as empty as in a swing with nothing in it.
+func _test_sprite_sheet_thrown() -> void:
+	var bottle := {"sprite": "res://content/resources/bottle/sprites/held/message_bottle.png", "anim": PlayerScript.THROW,
+		"until": PlayerScript.LOOSE}
+	var hands := {"left": {}, "right": bottle, "active": "right"}
+	var columns: Array = works[PlayerScript.THROW].columns
+	var f = Figure.new(look, hands)
+	f.first = columns[0]
+	f.only = columns.size()
+	f.keep_image = true
+	var steps := 1
+	while not f.step():
+		steps += 1
+	var part: Image = f.image
+	var whole := Figure.sheet(look, hands).texture.get_image()
+	var of := Rect2i(columns[0] * fw, 0, columns.size() * fw, 8 * fh)
+	_check(part.get_size() == of.size and part.get_data() == whole.get_region(of).get_data(),
+		"the throw's frames alone are drawn as in the whole sheet")
+	_check(steps <= 10, "in a step a direction (%d steps)" % steps)
+	var uv: Vector4 = f.target.frame_uv("e", PlayerScript.THROW, 2.5)
+	_check(uv.is_equal_approx(Vector4(0.5, 2.0 / 8.0, 0.25, 1.0 / 8.0)), "a sheet of a few columns finds its frames by their numbers in the whole one (%s)" % uv)
+	var held := []
+	for c: int in columns:
+		var r := Rect2i(c * fw, 0, fw, 8 * fh)
+		held.append(whole.get_region(r).get_data() != img.get_region(r).get_data())
+	_check(held == [true, true, false, false], "the bottle is in the hand until the strike, then the hand is empty: %s" % [held])
+	var right := Figure.hand_in(look, {"active": "right"}, "w", PlayerScript.THROW, 1)
+	var left := Figure.hand_in(look, {"active": "left"}, "e", PlayerScript.THROW, 1)
+	_check(left == Vector2i(fw - 1 - right.x, right.y) and right != Vector2i(fw, fh) / 2,
+		"the hand that throws is found, the left one as the right one mirrored (%s, %s)" % [left, right])
+
+
 func _test_sprite_sheet_icon_and_light() -> void:
 	# A thing without a sheet is its icon, made small and turned with the hand.
 	var icon := Image.create_empty(12, 12, false, Image.FORMAT_RGBA8)
@@ -573,6 +608,17 @@ func _test_sprite_sheet_work_once() -> void:
 	_check(p.work_kind == "chop", "an axe chops")
 	p.held.right = bow
 	_check(p.work_kind_for("") == "aim" and p.work_kind_for("dig") == "dig", "a bow shoots (its arrow leaves on the third frame, Controls)")
+	_check(p.work_kind_for("juggle") == "reach", "a work unknown here (told by another player's newer game) is a reach")
+	# A throw's last frame stays while what is left in the hands is being drawn, until the player walks off.
+	p.whole = s
+	p.work_kind = ""
+	p.work(PlayerScript.THROW, 0.7)
+	p._build = Figure.new(look, {})
+	p.animate(Vector2.ZERO, 0.0, 5.0)
+	_check(p.anim == PlayerScript.THROW and p.work_kind == PlayerScript.THROW, "a throw past its end waits for the hands' new sheet")
+	p.animate(Vector2.RIGHT, Body.SPEED, 0.05)
+	_check(p.anim == "walk" and p.work_kind == "", "but not once the player walks")
+	p._build = null
 	p.held.right = axe
 	p.held.active = "left"
 	p.held.left = {}

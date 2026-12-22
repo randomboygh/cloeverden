@@ -1721,6 +1721,53 @@ func _craft_helpers(main: Node) -> void:
 	await _frames(2)
 
 
+## «Подкинуть топливо» in a fire's craft tab counts what the chests near hold (decision 236): with no fuel in the bag
+## it is off and its tip says so in words, a branch laid into the chest near turns it on, and it feeds the fire that branch.
+func _feed_from_chest(main: Node) -> void:
+	var hud = main.hud
+	var world: WorldData = main.world
+	var placed = main.session.placed
+	# The bag and the chests the tests before left near hold nothing meanwhile.
+	var kept := {}
+	for bag in [main.host.player.inventory] + placed.chests_near(main.host.player.position, 10.0):
+		kept[bag] = bag.to_dict()
+		bag.slots.fill(null)
+		bag.changed.emit()
+	if hud.bag.visible:
+		hud.toggle_bag()
+	# Bare level ground for a fire on one side of the player and a chest on the other.
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	for z in range(feet.z - 2, feet.z + 3):
+		for x in range(feet.x - 5, feet.x + 6):
+			world.remove_tree(x, z)
+			for y in range(feet.y - 1, feet.y + 4):
+				world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	var fire: Dictionary = placed.put(placed.CAMPFIRE, feet + Vector3i(3, 0, 0), {"fuel": 60.0})
+	var chest: Dictionary = placed.put("tools:chest", feet + Vector3i(-4, 0, 0))
+	await _frames(4)
+	hud.open_prop(main.placed.at(fire.cell))
+	await _frames(4)
+	var feed: Button = hud.bag.craft._feed
+	_check(feed.is_visible_in_tree() and feed.disabled and feed.tooltip_text.ends_with(Lang.t("[no_fuel_in_the_bag]"))
+		and not feed.tooltip_text.contains("["), "with no fuel in the bag or the chest a fire is not fed, and the tip says why: %s" % feed.tooltip_text)
+	chest.items.add("resources:branch", 1)
+	# The tab looks at the chests near now and then (CraftPanel.STATIONS_EVERY).
+	var until := Time.get_ticks_msec() + 3000
+	while feed.disabled and Time.get_ticks_msec() < until:
+		await process_frame
+	_check(not feed.disabled, "a branch in the chest near is fuel for it")
+	feed.pressed.emit()
+	await _frames(4)
+	_check(chest.items.is_empty() and fire.fuel > 200.0 and main.placed.at(chest.cell).items.is_empty(),
+		"the fire is fed the chest's branch: %.0f s, %s" % [fire.fuel, chest.items.slots[0]])
+	hud.toggle_bag()
+	placed.take_away(fire)
+	placed.take_away(chest)
+	for bag in kept:
+		bag.from_dict(kept[bag])
+	await _frames(3)
+
+
 ## The bag's cells shown again leave those that show the same as they are and follow every change of the others
 ## (optimization row 18, InventoryWindow._show_slots): a count, the slot chosen, a kind of thing chosen.
 func _bag_cells(main: Node) -> void:
@@ -2235,6 +2282,76 @@ func _cancel_twice() -> void:
 	WorldStore.new(ROOT).erase()
 
 
+## «Бросить в море» in the bag, once the server took the bottle (InventoryWindow._threw, Props.cast, Player.throw): the
+## player turns to the sea and swings the arm, the bottle in the hand in place of what it holds until the strike; then
+## the bottle flies and the sheet of what the hands hold shows again, in the figure's reflection too. A swing cut short
+## lets the bottle go at once; one the server did not take is not thrown. The reflection follows what is held as well.
+func _run_throw() -> void:
+	var p = main.player
+	var bottle := "resources:sealed_bottle"
+	var to: Vector3 = p.position + Vector3(4.0 * WorldData.CELL, 0.0, 0.0)
+	main.hud.bag._threw(false, to, bottle)
+	_check(p.work_kind == "" and p._loosed.is_null(), "a bottle the server did not take is not thrown")
+	# The player's picture in the water, as WaterEffects keeps one (none is there: no water is near).
+	var water = main.effects.water
+	var level: int = water.level
+	var mirror := MeshInstance3D.new()
+	mirror.material_override = ShaderMaterial.new()
+	mirror.set_meta("level", p.position.y)
+	water.add_child(mirror)
+	water.level = 2
+	water._look = INF
+	water._mirrors[p.sprite] = mirror
+	var mirrored := func() -> bool: return mirror.material_override.get_shader_parameter("sprite_texture") == p.sheet.texture
+	var facing: String = p.facing
+	p.facing = "n"
+	main.hud.bag._threw(true, to, bottle)
+	_check(p.work_kind == p.THROW and p.facing == "e" and main.controls.cooldown > 0.0 and not p._loosed.is_null(),
+		"thrown, the player turns to the sea, the hands are busy and the bottle has not left them yet")
+	var in_hand := false
+	var in_water := false
+	var gone_at := -1.0
+	var flew := []
+	var from := Time.get_ticks_msec()
+	while p.work_kind == p.THROW and Time.get_ticks_msec() - from < 20000:
+		await process_frame
+		if p.sheet != p.whole:
+			in_hand = in_hand or p.anim == p.THROW and p.sheet.first == p.Figure.data().works[p.THROW].columns[0]
+			in_water = in_water or mirrored.call()
+		if gone_at < 0.0 and p._loosed.is_null():
+			gone_at = p._work_time / p.work_length
+			flew = main.props._flying.filter(func(f: Array) -> bool: return f[0] == bottle)
+	_check(in_hand and in_water, "the bottle shows in the hand as the arm swings (%s), and in the water (%s)" % [in_hand, in_water])
+	_check(gone_at >= 0.5 and gone_at < 0.95, "it leaves the hand at the strike, half the swing on (%.2f)" % gone_at)
+	_check(flew.size() == 1 and Vector2(flew[0][1].x - to.x, flew[0][1].z - to.z).length() < 0.01, "and flies where the sea is: %s" % [flew])
+	await _frames(2)
+	_check(p.sheet == p.whole and p.sheet.first == 0 and mirrored.call(), "then the hands' own sheet shows again, in the water too")
+	main.hud.bag._threw(true, to, bottle)
+	from = Time.get_ticks_msec()
+	while p.sheet == p.whole and Time.get_ticks_msec() - from < 20000:
+		await process_frame
+	_check(p.sheet != p.whole and not p._loosed.is_null() and not p.throw({}, 0.7, to, Callable()), "a second bottle waits while one is in the hand")
+	p.work_kind = ""
+	_check(p._loosed.is_null() and p.sheet == p.whole and main.props._flying.any(func(f: Array) -> bool: return f[0] == bottle and not flew.has(f)),
+		"a swing cut short lets the bottle go at once")
+	var was = p.whole
+	var held: Dictionary = p.held
+	p.hold({}, main.hands.look("tools:stone_axe"), "right")
+	from = Time.get_ticks_msec()
+	while p.whole == was and Time.get_ticks_msec() - from < 20000:
+		await process_frame
+	await _frames(2)
+	_check(p.sheet != was and mirrored.call(), "a thing taken in the hand shows in the water too")
+	p.hold(held.left, held.right, held.active)
+	p.facing = facing
+	main.controls.cooldown = 0.0
+	water._mirrors.erase(p.sprite)
+	water._look = 0.0
+	water.level = level
+	mirror.queue_free()
+	await _frames(2)
+
+
 func _run_start() -> void:
 	WorldStore.new(ROOT).erase()
 	main = await _start()
@@ -2391,6 +2508,8 @@ func _run_save() -> void:
 		ghost.append(at + Vector3i(3, 1, i))
 		main.session.plans.cells[ghost[i]] = "materials:planks"
 	main.session.plans.changed.emit(ghost, "materials:planks")
+	# How much is left until the next finds (Finds, decision 240).
+	main.host.player.finds.left = {"resources:flint": 1.25, "materials:chalk": 0.5}
 	# A raft left moored far off (user 2026-12-11: gone from the screen once the game started again).
 	main.session.actions.vessels.launch("tools:raft", main.player.position + Vector3(40.0, 0.0, 0.0), 0.0)
 	# A save while playing: taken in a frame, its files written by a worker thread where there are threads (optimization
@@ -2500,6 +2619,8 @@ func _run_server_store() -> void:
 	_check(kept.has("sky") and hosted.keys().all(func(k: String) -> bool: return str(kept.get(k)) == str(JSON.parse_string(JSON.stringify(hosted[k])))),
 		"single player's save keeps what a server saved in the world: teams, fights, the next number (%s)" % [kept.keys()])
 	_check(main.host.player.inventory.count("resources:branch") == 7, "the character's bag comes back")
+	_check(main.host.player.finds.left == {"resources:flint": 1.25, "materials:chalk": 0.5},
+		"how much is left until the next finds comes back (%s)" % [main.host.player.finds.left])
 	var light: Array = main.world.nature.get(FAR_LIGHT, {}).get("drops", [])
 	_check(light.size() == 1 and light[0][0] == "core:stick" and light[0][3] == 2 and light[0][1].x > FAR_LIGHT.x * WorldData.CHUNK * WorldData.CELL,
 		"what lies its time on a chunk away comes back into nature's light layer (%s)" % [light])
@@ -2701,6 +2822,7 @@ func _run_clear_data() -> void:
 		"wiping all data leaves nothing but the logs")
 	WorldStore.erase_dir(wipe)
 	await _pointer_hint(main)
+	await _run_throw()
 	await _auto_tool(main)
 	await _tap_walk(main)
 	await _marker_walk(main)
@@ -2729,6 +2851,7 @@ func _run_clear_data() -> void:
 	await _hung_on_trunk(main)
 	await _body_by_button(main)
 	await _press_on_field(main)
+	await _feed_from_chest(main)
 	_playtest_keys(main)
 	main.queue_free()
 	await process_frame

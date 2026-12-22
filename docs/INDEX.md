@@ -71,7 +71,7 @@ edited by hand.
 | Document | Purpose | Status | For whom and when |
 |---|---|---|---|
 | [balance/GAME_BALANCE_DESIGN.md](balance/GAME_BALANCE_DESIGN.md) | the balance model: the tool is the blow, the skill is the hand; values, formulas, progression, display, automatic limits | ACTIVE | change strength, durability, skills, stamina, beasts' health |
-| [balance/GAME_BALANCE_TABLES.md](balance/GAME_BALANCE_TABLES.md) | tables from the live data: tools, tree × axe × skill, cell × pickaxe, beast × weapon, PvP, skills, stamina, price and term, food | generated (`tools/balance_report.gd`) | check a number before editing data |
+| [balance/GAME_BALANCE_TABLES.md](balance/GAME_BALANCE_TABLES.md) | tables from the live data: tools, tree × axe × skill, cell × pickaxe, beast × weapon, PvP, skills, stamina, price and term, the price of each step of progress with and without the levels, blocks to a level of Building, what each ready blueprint takes, food | generated (`tools/balance_report.gd`) | check a number before editing data |
 | [balance/GAME_BALANCE_ROADMAP.md](balance/GAME_BALANCE_ROADMAP.md) | what is done and what is left by priority, systems and risks | ACTIVE | plan balance |
 | [balance/GAME_BALANCE_AUDIT.md](balance/GAME_BALANCE_AUDIT.md), [balance/GAME_BALANCE_REPORT.md](balance/GAME_BALANCE_REPORT.md) | the audit before the 2026-11-07 pass and the report on it: what was found, what changed, tests, what is left | ARCHIVED | the reasons for today's numbers |
 

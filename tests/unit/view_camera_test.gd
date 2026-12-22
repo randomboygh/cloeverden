@@ -29,6 +29,7 @@ class _FakeCharacter:
 
 
 class _FakeGame:
+	var ready_to_play := true
 	var settings := _FakeSettings.new()
 	var player := Node3D.new()
 	var chunks = null
@@ -246,6 +247,13 @@ func _test_camera_drift() -> void:
 	for i in 300:
 		rig._tire(1.0 / 30.0)
 	_check(rig.sway == 0.0, "rested, the picture is still again")
+	game.ready_to_play = false
+	rig.idle = CameraRig.IDLE_TIME - 1.0
+	for i in 150:
+		rig._tire(1.0 / 30.0)
+		rig._glide(1.0 / 30.0)
+	_check(rig.turn == 0.0 and rig.idle == 0.0, "a world that loads longer than a minute is not left alone: idle %.1f" % rig.idle)
+	game.ready_to_play = true
 	rig.idle = CameraRig.IDLE_TIME - 1.0
 	for i in 30:
 		rig._tire(1.0 / 30.0)

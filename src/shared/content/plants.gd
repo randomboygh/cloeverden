@@ -258,7 +258,8 @@ static func check() -> PackedStringArray:
 ## What cutting plants `ids` (one id per plant) gives, item id -> how many, rolled with
 ## `rng`: its `gives` by its `chance`, and one of each item it `finds` by that item's own,
 ## `luck` times as often for seeds (SEED_ITEMS; SkillSet.seed_luck, the herbalism skill).
-static func harvest(ids: Array, rng: RandomNumberGenerator, luck := 1.0) -> Dictionary:
+## `found` (item, chance) -> bool says whether a find comes in place of `rng` (the player's Finds).
+static func harvest(ids: Array, rng: RandomNumberGenerator, luck := 1.0, found := Callable()) -> Dictionary:
 	var out := {}
 	for id in ids:
 		var p: Dictionary = BY_ID.get(id, {})
@@ -268,6 +269,7 @@ static func harvest(ids: Array, rng: RandomNumberGenerator, luck := 1.0) -> Dict
 			for item in p.gives:
 				out[item] = out.get(item, 0) + p.gives[item]
 		for item in p.get("finds", {}):
-			if rng.randf() < p.finds[item] * (luck if SEED_ITEMS.has(item) else 1.0):
+			var chance: float = p.finds[item] * (luck if SEED_ITEMS.has(item) else 1.0)
+			if (found.call(item, chance) if found.is_valid() else rng.randf() < chance):
 				out[item] = out.get(item, 0) + 1
 	return out

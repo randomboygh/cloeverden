@@ -9,9 +9,11 @@ extends SceneTree
 ## stamina); the cell × pickaxe and × shovel matrices; the beast × weapon matrix at no skill
 ## and at the last level; players fighting; the skills' levels (points, hours of work, what
 ## each level does); the stamina of sustained work; what a tool costs to make against how
-## long it lasts; the food against a day's hunger. Run it after changing tools, trees,
-## materials, creatures, skills or the rules' numbers; tests/unit/balance_test.gd holds the
-## limits the tables must keep within.
+## long it lasts; the price of each step of progress and what the skills' levels add to it,
+## the blocks to a level of building and what each ready blueprint takes (balance_steps.gd);
+## the food against a day's hunger. Run it after changing tools, trees, materials,
+## creatures, skills, recipes, ready blueprints or the rules' numbers;
+## tests/unit/balance_test.gd holds the limits the tables must keep within.
 
 const Content := preload("res://src/shared/content/content.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
@@ -22,12 +24,18 @@ const Trees := preload("res://src/shared/content/trees.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const SkillSet := preload("res://src/shared/game/skill_set.gd")
+const Workshop := preload("res://src/shared/game/workshop.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const ContentGraph := preload("res://src/shared/content/content_graph.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Blueprints := preload("res://src/shared/content/blueprints.gd")
+const Inventory := preload("res://src/shared/game/inventory.gd")
+const Plans := preload("res://src/shared/game/plans.gd")
+const WorldActions := preload("res://src/shared/game/world_actions.gd")
+const Steps := preload("res://tools/balance_steps.gd")
 
 const OUT := "res://docs/balance/GAME_BALANCE_TABLES.md"
 ## The classes of tools the tables go through, in this order, and what they are called.
@@ -35,6 +43,17 @@ const CLASSES := {"axe": "Axes", "pickaxe": "Pickaxes", "shovel": "Shovels", "sc
 	"hoe": "Hoes", "sword": "Swords", "knife": "Knives", "spear": "Spears", "sling": "Slings", "bow": "Bows", "rod": "Fishing rods"}
 ## What the hands do at each stamina cost (Vitals.COSTS) in the tables of stamina.
 const WORK_OF := {"chop": ["chop", "axe"], "dig": ["dig", "pickaxe"], "swing": ["hunt", "sword"]}
+## The steps of progress priced (_steps), each from the one before it: a set of tools of what it is named by.
+const METALS := {"stone": "Stone tools", "copper": "Copper", "bronze": "Bronze", "iron": "Iron", "steel": "Steel"}
+const TOOL_SET := ["axe", "pickaxe", "shovel", "scythe", "sword"]
+## The house priced beside them, and the step it is built after: the first with a forge, for the glass of its windows.
+const HOUSE := "core:house"
+const HOUSE_AFTER := "copper"
+## What is counted of a step, for each its row: [what, whether the levels of the skills are asked for, how many times
+## in a row a recipe is made before other work comes between (Steps.batch)].
+const ROADS := [["the recipes alone", false, Steps.TENS], ["with the levels, other work between", true, Steps.TENS], ["with the levels, in a row", true, 0]]
+## The work of the hands repeated for a level, by the role of its skill.
+const LESSONS := {"chop": "Blows of an axe at a tree", "dig": "Blows of a pickaxe at stone", "gather": "Swings at the grass", "build": "New blocks by the blueprint"}
 
 var graph: ContentGraph
 
@@ -80,6 +99,9 @@ func _report() -> String:
 	out.append_array(_skills())
 	out.append_array(_stamina())
 	out.append_array(_economy())
+	out.append_array(_steps())
+	out.append_array(_building())
+	out.append_array(_blueprints())
 	out.append_array(_food())
 	return "\n".join(out) + "\n"
 
@@ -377,6 +399,177 @@ func _economy() -> Array:
 			out.append("| %s | %s | %s | %s | %s | %d | %d | %s |" % [Lang.t(it.title), ", ".join(needs), _title(r.at) if r.at != "" else "hands",
 				_f(r.time, 0), str(depth) if depth != null else "—", it.durability, it.durability / maxi(1, n), ", ".join(repair) if not repair.is_empty() else "—"])
 	out.append("")
+	return out
+
+
+# --- The price of a step ---------------------------------------------------------------
+
+
+func _steps() -> Array:
+	var house := Blueprints.get_record(HOUSE)
+	var out: Array = ["## The price of a step", "",
+		"Minutes of the work itself: from bare hands to a set of tools of each metal (%s), step after step, and from" % ", ".join(TOOL_SET),
+		"the %s step to the ready blueprint «%s». Walking, searching, carrying, eating and resting are not counted, nor the" % [METALS[HOUSE_AFTER].to_lower(), Lang.t(house.title)],
+		"stations' fuel; how it is worked out: `tools/balance_steps.gd`.", "",
+		"- The recipes alone: what the things take, as if every recipe were open.",
+		"- With the levels: the work for the levels the recipes ask for is done on the way too. A recipe repeated teaches less",
+		"  (×%s each time, down to ×%s) until other recipes come between: after every %d of it here, or never («in a row»)." % [_f(SkillSet.REPEAT_FADE, 2), _f(SkillSet.REPEAT_LEAST, 1), Steps.TENS],
+		"- At a fire: beside a kiln, a forge or a bloomery. Raw things: all that is used up; a bag carries %d kg. Tools worn out: in whole" % roundi(Inventory.WEIGHT_LIMIT),
+		"  tools; a worn one is made again, which is counted.", ""]
+	out.append("| Step | Counted | Gathering | Crafting | At a fire | Building | In all, min | From the start | Raw things, kg (bags) | Tools worn out |")
+	out.append("|---|---|---|---|---|---|---|---|---|---|")
+	var legs := _legs()
+	for step: String in legs:
+		for i in ROADS.size():
+			# A step that asks for no level costs the same whichever way it is gone.
+			if ROADS[i][1] and legs[step][1].lessons.is_empty() and legs[step][2].lessons.is_empty():
+				continue
+			var leg: Dictionary = legs[step][i]
+			out.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % [step, ROADS[i][0], _min(leg.gather), _min(leg.craft), _min(leg.fire),
+				_min(leg.build), _min(leg.all), _min(leg.start), _bags(leg.raw), _worn(leg.worn)])
+	out.append("")
+	out.append("### What the levels ask for on the way")
+	out.append("")
+	out.append("The work done only to open a level, before the step can go on; what it gives is kept and used where it can be.")
+	out.append("")
+	out.append("| Step | Level | Repeated for it | Times, other work between | Times in a row |")
+	out.append("|---|---|---|---|---|")
+	for step: String in legs:
+		var rows := {}
+		for i in [1, 2]:
+			for l: Array in legs[step][i].lessons:
+				var key := [l[0], l[2]]
+				if not rows.has(key):
+					rows[key] = [0, 0, 0]
+				rows[key][0] = maxi(rows[key][0], l[1])
+				rows[key][i] += l[3]
+		for key: Array in rows:
+			# A few more of what the step makes anyway are no price.
+			if maxi(rows[key][1], rows[key][2]) >= Steps.TENS:
+				out.append("| %s | %s %d | %s | %d | %d |" % [step, Lang.t(Skills.of_role(key[0]).title), rows[key][0],
+					LESSONS[key[0]] if key[1] == "" else Lang.t(Crafting.get_recipe(key[1]).title), rows[key][1], rows[key][2]])
+	out.append("")
+	return out
+
+
+## What each step costs: its name -> its _leg by each of ROADS.
+func _legs() -> Dictionary:
+	var out := {}
+	var house := Blueprints.get_record(HOUSE)
+	for metal: String in METALS:
+		out[METALS[metal]] = []
+	out[Lang.t(house.title)] = []
+	for road: Array in ROADS:
+		var p := _road(road)
+		for metal: String in METALS:
+			out[METALS[metal]].append(_leg(p, p.reach.bind(_set_of(metal))))
+		p = _road(road)
+		for metal: String in METALS.keys().slice(0, METALS.keys().find(HOUSE_AFTER) + 1):
+			p.reach(_set_of(metal))
+		out[Lang.t(house.title)].append(_leg(p, p.build.bind(house)))
+	return out
+
+
+## One starting out with bare hands, to go the way of `road` (ROADS).
+func _road(road: Array) -> Steps:
+	var p := Steps.new()
+	p.levels = road[1]
+	p.batch = road[2]
+	return p
+
+
+## What `go` costs `p`: its `spent` by kind, "all" and "start" (since bare hands) in seconds, "worn", "lessons".
+func _leg(p: Steps, go: Callable) -> Dictionary:
+	var spent := p.spent.duplicate()
+	var worn := p.worn.duplicate()
+	var before := p.seconds()
+	p.lessons = []
+	go.call()
+	var out := {"all": p.seconds() - before, "start": p.seconds(), "worn": {}, "lessons": p.lessons}
+	for kind: String in p.spent:
+		out[kind] = p.spent[kind] - spent[kind]
+	for kind: String in p.worn:
+		out.worn[kind] = p.worn[kind] - worn.get(kind, 0.0)
+	return out
+
+
+## The set of tools of `metal`: what it makes none of, of wood.
+func _set_of(metal: String) -> Array:
+	return TOOL_SET.map(func(kind: String) -> String:
+		var id := "tools:%s_%s" % [metal, kind]
+		return id if Items.has(id) else "tools:wooden_" + kind)
+
+
+func _min(sec: float) -> String:
+	return _f(sec / 60.0)
+
+
+func _bags(kg: float) -> String:
+	return "%d (%s)" % [roundi(kg), _f(kg / Inventory.WEIGHT_LIMIT, 1 if kg < 10.0 * Inventory.WEIGHT_LIMIT else 0)]
+
+
+func _worn(worn: Dictionary) -> String:
+	var parts: PackedStringArray = []
+	for kind: String in CLASSES:
+		if worn.get(kind, 0.0) >= 0.05:
+			parts.append("%s %s" % [CLASSES[kind].to_lower(), _f(worn[kind])])
+	return ", ".join(parts) if not parts.is_empty() else "—"
+
+
+# --- Building ------------------------------------------------------------------------
+
+
+func _building() -> Array:
+	var sk := Skills.of_role("build")
+	var tiles := Crafting.get_recipe("materials:roof_tiles")
+	var out: Array = ["## Building: blocks to a level", "",
+		"A new block or thing by the blueprint gives %s points, a block laid by hand %s. The lower ready blueprints: the blocks and things of" % [_f(Plans.BUILD_SWING), _f(WorldActions.PLACE_SWING)],
+		"all those opened below the level, each built once. The recipes of the trade teach it by their time: making %s once (%s s)" % [Lang.t(tiles.title).to_lower(), _f(tiles.time, 0)],
+		"is worth %s blocks, less when repeated." % _f(Workshop.points_of(tiles) / Plans.BUILD_SWING, 0), ""]
+	out.append("| Level | Points in all | Blocks by the blueprint | Blocks by hand | In the lower ready blueprints | Opens |")
+	out.append("|---|---|---|---|---|---|")
+	var lower := 0
+	for n in int(sk.levels) + 1:
+		var opens: PackedStringArray = []
+		var own := 0
+		for r: Dictionary in Blueprints.opened_at(n):
+			opens.append(Lang.t(r.title))
+			for count: int in Steps.materials_of(r).values():
+				own += count
+		for r: Dictionary in Crafting.RECIPES:
+			if n > 0 and r.level == n and Crafting.skill_role(r) == "build":
+				opens.append(Lang.t(r.title).to_lower())
+		var points := Skills.need(sk, n)
+		out.append("| %d | %d | %d | %d | %d | %s |" % [n, roundi(points), ceili(points / Plans.BUILD_SWING), ceili(points / WorldActions.PLACE_SWING), lower, ", ".join(opens)])
+		lower += own
+	out.append("")
+	return out
+
+
+func _blueprints() -> Array:
+	var out: Array = ["## Ready blueprints: what a building takes", "",
+		"All a blueprint is built of (walls, roof, doors, windows, hearth, lights; not the furniture), made from raw things with the stations",
+		"standing, copper tools (a better one where copper does not take the ore) and no skill. The columns as in «The price of a step».", ""]
+	out.append("| Blueprint | Level | Blocks and things | Raw things, kg (bags) | Gathering | Crafting | At a fire | Building | In all, min |")
+	out.append("|---|---|---|---|---|---|---|---|---|")
+	var besides: PackedStringArray = []
+	var all: Array = Blueprints.ALL.duplicate()
+	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.level < b.level or a.level == b.level and a.id < b.id)
+	for r: Dictionary in all:
+		var p := Steps.new()
+		p.levels = false
+		p.equipped = true
+		p.skills.rate = 0.0
+		p.give(_set_of("copper"))
+		p.build(r)
+		out.append("| %s | %d | %d | %s | %s | %s | %s | %s | %s |" % [Lang.t(r.title), r.level, p.swings.build, _bags(p.spent.raw),
+			_min(p.spent.gather), _min(p.spent.craft), _min(p.spent.fire), _min(p.spent.build), _min(p.seconds())])
+		for id: String in p.elsewhere:
+			besides.append("%s ×%d (%s)" % [_title(id).to_lower(), ceili(p.elsewhere[id]), Lang.t(r.title)])
+	out.append("")
+	if not besides.is_empty():
+		out.append("Not counted, as no recipe and no gathering gives it: %s." % ", ".join(besides))
+		out.append("")
 	return out
 
 

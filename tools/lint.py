@@ -74,6 +74,9 @@ VARYING_SLOTS = {"mat2": 2, "mat3": 3, "mat4": 4}
 TYPED_TERNARY = re.compile(r"\bvar\s+\w+\s*:\s*Array\[\w+\]\s*=(.*)")
 
 
+# `node.get_meta("x", null)`: a null default is none to Godot, so it errors each time the meta is not set (one set to
+# null is taken away): a mirror filled the log so every frame (wall_mirrors.gd, 2026-12-22).
+NULL_META = re.compile(r"\.get_meta\([^()]*,\s*null\s*\)")
 # A roll of the global generator, which a test cannot repeat (src/shared/game/dice.gd).
 CONTENT_ROOT = re.compile(r"FileAccess\.[a-z_]+\([^)]*Content\.ROOT")
 GLOBAL_ROLL = re.compile(r"(?<![.\w])(randf|randi|randf_range|randi_range)\(")
@@ -143,6 +146,8 @@ def main() -> int:
                     bad(path, n, "prints by hand: the journal (src/shared/log/journal.gd) keeps and prints the game's lines")
                 if typed_ternary(line) and not line.lstrip().startswith("#"):
                     bad(path, n, "a typed array set from `x if c else y`: an untyped side aborts the function at run time; set it, then change it under `if`")
+                if NULL_META.search(line) and not line.lstrip().startswith("#"):
+                    bad(path, n, "a null default is none to get_meta: it errors when the meta is not set; ask has_meta first")
                 if CONTENT_ROOT.search(line) and "src/shared/content/" not in path.as_posix() and not line.lstrip().startswith("#"):
                     bad(path, n, "a mod's file is read through Content (Content.read_file...), never FileAccess at Content.ROOT")
                 if path.as_posix().startswith(str(ROOT / "src/client")) and not line.lstrip().startswith("#"):
