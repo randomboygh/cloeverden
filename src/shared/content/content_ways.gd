@@ -62,7 +62,7 @@ const USED_BY := ["consumes", "requires", "requires_station", "repaired_with"]
 const TOLD := {"world": "the world", "start": "the start", "special": "a special source", "craft": "made",
 	"recipe": "made by", "also": "a by-product of", "spawns": "grown by", "lives": "living in", "is": "being", "place": "set down from",
 	"plant": "planted from", "sow": "sown from", "dig": "dug from", "mow": "mown from", "fell": "felled from",
-	"gather": "gathered from", "dig_out": "dug out of", "hunt": "hunted", "fish": "fished from", "shear": "shorn from", "eat": "left of eating", "trap": "trapped from", "lay": "laid by", "shed": "shed by", "leave": "left by", "hatch": "hatched by", "grow": "grown up from", "serves": "stood in for by", "spoil": "spoiled from", "ferment": "fermented from", "hive": "gathered in",
+	"gather": "gathered from", "dig_out": "dug out of", "hunt": "hunted", "fish": "fished from", "shear": "shorn from", "eat": "left of eating", "trap": "trapped from", "lay": "laid by", "shed": "shed by", "leave": "left by", "hatch": "the young of", "grow": "grown up from", "serves": "stood in for by", "spoil": "spoiled from", "ferment": "fermented from", "hive": "gathered in",
 	"empty": "emptied from", "write": "written in", "fill": "filled from", "burn": "left by the fire of", "melt": "left by the melting of",
 	"wash": "washed up by a storm on", "open": "opened from", "cast": "sent by sea in", "treasure": "dug up by", "tread": "trodden from", "net": "caught with a net from",
 	"pan": "washed out of a river with"}
@@ -238,7 +238,7 @@ func _world_ways() -> void:
 			_way("plants/" + Plants.of_kind(kind), "world")
 	for c: Dictionary in Plants.CUSTOM:
 		_way("plants/" + c.id, "world")
-	# A kind without biomes lives anywhere, but one that only hatches (no `count`, another's `young`).
+	# A kind without biomes lives anywhere, but one that only hatches or is born (no `count`, another's `young`).
 	var young := {}
 	for r: Dictionary in Content.records("creatures"):
 		if r.young != "":

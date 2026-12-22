@@ -1808,6 +1808,14 @@ static func _lands_of(ids: Array) -> String:
 	return ", ".join(out)
 
 
+## Whether the young one of kind `id` is born, not hatched: its mother carries it (`bears_days`).
+static func _is_born(id: String) -> bool:
+	for kind: String in AiRules.SPECIES:
+		if AiRules.SPECIES[kind].young == id and AiRules.SPECIES[kind].bears_days > 0.0:
+			return true
+	return false
+
+
 ## The card of animal `id`: what each way it was met told (Knowledge.creature_facts).
 func _creature_card(id: String) -> void:
 	var spec: Dictionary = AiRules.SPECIES.get(id, {})
@@ -1816,7 +1824,7 @@ func _creature_card(id: String) -> void:
 	var lands := _lands_of(spec.get("biomes", []))
 	if not spec.get("grows_to", []).is_empty():
 		# A young one of the yard: none lives in the wild.
-		_note("[book_hatches_in_a_yard]")
+		_note("[book_born_in_a_yard]" if _is_born(id) else "[book_hatches_in_a_yard]")
 	else:
 		_note(Lang.f("[book_lives_in_s]", [lands]) if lands != "" else "[book_lives_everywhere]")
 	var rare := _lands_of(spec.get("strays_to", []))

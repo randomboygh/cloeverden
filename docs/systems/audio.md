@@ -19,10 +19,11 @@ voices, steps, quiet music from notes.
   under a roof. Thunder (`thunder(strength, struck)`): late and quieter as the flash is far; with the bolt on
   the screen at once, at full loudness, from the peal's peak (`ThunderShape.peak`); either way it ducks the rain. A felt peal also shakes the camera (`Nature._quake`, `CameraRig.shake`, 1 to 2.5 low-res px over 0.9 s by how near it is; the setting «Screen shake» turns it off).
 - `src/client/audio/steps.gd` — steps by what the feet stand on, a splash, strokes, a jump; on skates on ice a blade's push (`skate`, bundle `tools/skates`) every `SKATE_STRIDE` while the stick pushes, quiet when coasting.
-- `src/client/audio/voices.gd` — the beasts' voices (`calls`) and fright (`alarm`). A species with frames of a cry
-  (`call`: a rooster) says its `calls` as an event: about every `CRY_EVERY` 150 s by day, every `DAWN_EVERY` 20 s at
+- `src/client/audio/voices.gd` — the beasts' voices (`calls`) and fright (`alarm`). A species that `crows` (a rooster)
+  says its `calls` as an event: about every `CRY_EVERY` 150 s by day, every `DAWN_EVERY` 20 s at
   daybreak, standing, heard from `FAR_REACH` with no mark at the screen's edge; however many of them, no two within
-  `CRY_GAP` 40 s (`DAWN_GAP` 4 s at daybreak); each cry that sounds is seen (`Creatures.cry`).
+  `CRY_GAP` 40 s (`DAWN_GAP` 4 s at daybreak). A species with frames of its cry (`call`: a rooster, a sheep) is seen
+  crying each time it sounds (`Creatures.cry`); a flock's bleats come no nearer one another than `BLEAT_GAP` 30 s.
 - A gesture with a `sound` (the whistle that calls one's animals, `Gestures.LIST`) is heard as it begins: one's own at once,
   the others' from their `people` record (`Sound.gesture`).
 - `src/client/audio/music_moments.gd` — the moments the music watches for (the first part of `music.gd`): an

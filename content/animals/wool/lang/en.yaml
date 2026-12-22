@@ -24,6 +24,7 @@
 
 # content/animals/wool/data/recipes.yaml
 "[animals.recipes.wool_yarn]": "Wool yarn"
+"[animals.recipes.wool_yarn_from_wool]": "Wool yarn on the spinning wheel"
 "[animals.recipes.cloth_from_wool_yarn]": "Cloth from yarn"
 "[animals.recipes.poncho]": "Poncho"
 "[animals.recipes.wool_sweater]": "Wool sweater"

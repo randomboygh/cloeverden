@@ -24,6 +24,7 @@
 
 # content/animals/wool/data/recipes.yaml
 "[animals.recipes.wool_yarn]": "Шерстяная пряжа"
+"[animals.recipes.wool_yarn_from_wool]": "Шерстяная пряжа на прялке"
 "[animals.recipes.cloth_from_wool_yarn]": "Ткань из пряжи"
 "[animals.recipes.poncho]": "Пончо"
 "[animals.recipes.wool_sweater]": "Свитер"

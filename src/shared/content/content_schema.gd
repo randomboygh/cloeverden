@@ -894,7 +894,7 @@ const SCHEMAS := {
 		# are idle ones played now and then as it stands (`idle_anim`: one animation played
 		# through, else a pose at random); the last `attack` ones (after the hop) its attack
 		# (shown as it leaps to bite, Wildlife._fight_step), kept out of the idles; after
-		# those `call` ones of its cry (a rooster's crow, `calls` heard with it), `sit` ones of
+		# those `call` ones of its cry (a rooster's crow, a bleat; `calls` heard with it), `sit` ones of
 		# it lying down (on its eggs in the first, asleep in the last), `run` ones of its gallop
 		# (as it flees, hunts or charges), `hurt` ones of its
 		# flinch at a blow and `death` ones (the last kept on its carcass till it is taken,
@@ -960,6 +960,8 @@ const SCHEMAS := {
 		"strays_to": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},
 		"strays": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.1},
 		"calls": {"type": "sound", "default": ""},
+		# It says them seldom and loud, heard from far off, most of all as the day breaks (a rooster); needs `call` frames.
+		"crows": {"type": "bool", "default": false},
 		"alarm": {"type": "sound", "default": ""},
 		# Hunting: the hits of power 1 it takes (0: it cannot be hit) and what its
 		# body leaves (a carcass to butcher).

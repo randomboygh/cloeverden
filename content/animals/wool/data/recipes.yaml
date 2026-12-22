@@ -7,6 +7,13 @@
   any: {wool: 3}
   process: refine
   time: 3
+- id: wool_yarn_from_wool
+  title: "[animals.recipes.wool_yarn_from_wool]"
+  makes: wool_yarn
+  any: {wool: 2}
+  at: tools:spinning_wheel
+  process: refine
+  time: 1.5
 - id: cloth_from_wool_yarn
   title: "[animals.recipes.cloth_from_wool_yarn]"
   makes: materials:cloth

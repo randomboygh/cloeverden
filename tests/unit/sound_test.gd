@@ -41,8 +41,9 @@ class Beast:
 		pos = at
 
 
-## A rooster (frames of its cry: `call`) cries seldom by day, oftener as the day breaks, never at night, asleep
-## or walking; far off too, quieter; each cry is seen (Creatures.cry). A hen calls as any bird, near only.
+## A rooster (`crows`) cries seldom by day, oftener as the day breaks, never at night, asleep or walking; far off too,
+## quieter; each cry is seen (Creatures.cry). A hen calls as any bird, near only. A sheep's bleats are seen as well (frames
+## of its cry: `call`), but it is no louder at daybreak, and a flock never bleats twice within BLEAT_GAP.
 func _test_cry() -> void:
 	const Clock := preload("res://src/shared/game/clock.gd")
 	var clock := Clock.new()
@@ -90,6 +91,19 @@ func _test_cry() -> void:
 	_check(listen.call([hen], 0.5) > 3 and ears.seen.is_empty(), "a hen clucks as any bird, with no picture of it")
 	hen.pos.x = 50.0
 	_check(listen.call([hen], 0.5) == 0, "and is not heard from far off")
+	var sheep := Beast.new("animals:sheep", Vector3(5.0, 0.0, 0.0))
+	var alone: int = listen.call([sheep], 0.5)
+	_check(alone > 1 and alone < 15 and ears.seen.size() == alone, "a sheep bleats now and then, and is seen bleating (%d)" % alone)
+	_check(listen.call([sheep], dawn) < 15, "at daybreak no more")
+	var flock := []
+	for i in 12:
+		flock.append(Beast.new("animals:sheep", Vector3(5.0 + i * 0.5, 0.0, 0.0)))
+	flock.append(Beast.new("animals:lamb", Vector3(4.0, 0.0, 0.0)))
+	many = listen.call(flock, 0.5)
+	var lambs: int = ears.heard.filter(func(h: Array) -> bool: return h[0] == "lamb").size()
+	_check(many - lambs <= 600.0 / Voices.BLEAT_GAP + 1.0 and many - lambs > 10 and lambs > 0, "a flock is not much louder (%d, its lamb %d)" % [many, lambs])
+	sheep.pos.x = 50.0
+	_check(listen.call([sheep], 0.5) == 0, "it is not heard from far off either")
 
 
 func _test_sound() -> void:

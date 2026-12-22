@@ -1,6 +1,6 @@
-# Recipes of the "Spinning wheel" bundle: the wheel itself, at the workbench of planks, branches and rope; at it yarn is
-# spun of two pieces of any wool and linen thread of two stalks of flax, each in half the time it takes by hand of three.
-# Recipe fields are in docs/DATA_MODEL.md.
+# Recipes of the "Spinning wheel" bundle: the wheel itself, at the workbench of planks, branches and rope. What is spun at
+# it stands with the thread it makes: yarn of wool in "Animals" (wool), linen thread in "Plants" (flax), two pieces a
+# thread in half the time where bare hands take three. Recipe fields are in docs/DATA_MODEL.md.
 - id: spinning_wheel
   title: "[tools.recipes.spinning_wheel]"
   makes: spinning_wheel
@@ -8,17 +8,3 @@
   needs: {materials:planks: 4, resources:branch: 4, materials:cord: 2}
   at: workbench
   time: 10
-- id: wool_yarn_from_wool
-  title: "[tools.recipes.wool_yarn_from_wool]"
-  makes: animals:wool_yarn
-  any: {wool: 2}
-  at: spinning_wheel
-  process: refine
-  time: 1.5
-- id: linen_thread_from_flax_stalks
-  title: "[tools.recipes.linen_thread_from_flax_stalks]"
-  makes: plants:linen_thread
-  needs: {plants:flax_stalks: 2}
-  at: spinning_wheel
-  process: refine
-  time: 1.5
