@@ -33,6 +33,8 @@ var _clock_frame := 0
 var _work_from := Vector3i.ZERO
 ## The act "hold" let its button go as a beast came near (_clip_act).
 var _let_go := false
+## The hour the act "days" shows, in days of the world (_pass_days).
+var _hour_shown := 0.0
 ## The frames of the run-up the walker walks before the first frame (see _take_pictures).
 const WALK_LEAD := 20
 ## The last frames of the run-up that are drawn (the shadows caught up); the others only pass, as drawing one takes long.
@@ -506,12 +508,21 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 ## Lets the days of act `act` ("days") fly by at frame `i`: the game's clock at a pace that rises and falls away again, the
 ## body kept as full as the act says and otherwise well, its fire burning on.
 func _pass_days(act: Array, i: int) -> void:
-	var u := (i - int(act[0]) + 0.5) / float(int(act[1]) - int(act[0]) + 1)
+	var frames := int(act[1]) - int(act[0]) + 1
+	var u := (i - int(act[0]) + 0.5) / float(frames)
 	var clock = main.session.clock
 	# The pace rises over DAYS_UP of the time and falls away over DAYS_DOWN of it.
 	var pace := smoothstep(0.0, DAYS_UP, u) * (1.0 - smoothstep(1.0 - DAYS_DOWN, 1.0, u)) / (1.0 - (DAYS_UP + DAYS_DOWN) * 0.5)
-	var seconds: float = (int(act[1]) - int(act[0]) + 1) * root.get_process_delta_time()
+	var seconds: float = frames * root.get_process_delta_time()
 	clock.time_speed = float(act[3]) / seconds * pace * clock.DAY_LENGTH if i < int(act[1]) else 0.0
+	# The light moves at every frame: the server's clock goes by its ticks (20 a second, every other frame of a clip),
+	# so the hour shown is this sum, laid over the client's clock as the photo mode's is till the shot ends, and the
+	# sky is worked out at every frame, not ten times a second (Sky.SLOW_STEP).
+	if i == int(act[0]):
+		_hour_shown = main.clock.day + main.clock.time_of_day
+	_hour_shown += float(act[3]) * pace / frames
+	main.clock.set_look({&"day": floori(_hour_shown), &"time_of_day": fposmod(_hour_shown, 1.0)})
+	main.sky.every_frame = i < int(act[1])
 	var body = main.host.player.vitals
 	body.satiety = float(act[4])
 	body.water = body.MAX
@@ -550,6 +561,7 @@ func _clear_after(shot: Dictionary) -> void:
 	for e in added_fires:
 		main.session.placed._remove(e)
 	added_fires.clear()
+	main.clock.set_look({})
 	if not places.out_fire.is_empty():
 		places.out_fire.lit = true
 		main.session.placed.lit_changed.emit(places.out_fire)

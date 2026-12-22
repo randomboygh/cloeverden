@@ -10,7 +10,7 @@
    "shot": "hunt-bow",
    "seconds": 6.5,
    "kind": "new",
-   "title": "Draw longer, shoot truer",
+   "title": "Draw longer, aim truer",
    "prs": [
     1615,
     1629
@@ -30,7 +30,7 @@
    "shot": "hunt-tool",
    "seconds": 6.5,
    "kind": "new",
-   "title": "The right tool comes to hand",
+   "title": "Tools swap on their own",
    "prs": [
     1499
    ]
@@ -39,7 +39,7 @@
    "shot": "hunt-burbot",
    "seconds": 6.5,
    "kind": "new",
-   "title": "Burbot bite on winter nights",
+   "title": "Burbot bite after dark",
    "prs": [
     1410
    ]
@@ -48,7 +48,7 @@
    "shot": "hunt-life",
    "seconds": 12.0,
    "kind": "new",
-   "title": "Your looks follow your life",
+   "title": "Life shapes your looks",
    "prs": [
     1518
    ]
