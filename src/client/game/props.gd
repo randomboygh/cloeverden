@@ -311,7 +311,7 @@ func remodel() -> void:
 
 
 ## The contour switched on or off (VoxelContour.on): what is drawn takes meshes with it or without, the things set down
-## (the nearest first) and the lights a few a frame (_follow_renewed).
+## a few a frame, the nearest first (_follow_renewed).
 func recontour() -> void:
 	meshes.recontour()
 	_standing = {}
@@ -322,7 +322,11 @@ func recontour() -> void:
 	var here: Vector3 = game.player.position / CELL
 	things.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return here.distance_squared_to(a.cell) < here.distance_squared_to(b.cell))
-	_renewed.append_array(things + game.placed.lights)
+	_renewed.append_array(things)
+	for e: Dictionary in game.placed.lights:
+		var node: Node = _nodes.get(e.cell)
+		if node is MeshInstance3D and not node.has_meta("thing"):
+			node.mesh = _light_shape(e, int(node.get_meta("turn", 0)))
 	for rec: Dictionary in _fires.values():
 		game.effects.lay_logs(rec)
 	if _held_new != null and is_instance_valid(_held_new):
@@ -666,9 +670,9 @@ static func _has_model(e: Dictionary) -> bool:
 	return (not Placed.is_fire(e) or Placed.is_hearth(e)) and Items.get_item(e.item).get("picture", "") == ""
 
 
-## Whether things are still being drawn anew for the heat coming or going (_follow_heat).
+## Whether things are still being drawn anew: the heat coming or going (_follow_heat), the contour switched (recontour).
 func redressing() -> bool:
-	return not _redress_queue.is_empty() or (unmerged or game.effects.heat_haze() > 0.0) != meshes.hot
+	return not _redress_queue.is_empty() or not _renewed.is_empty() or (unmerged or game.effects.heat_haze() > 0.0) != meshes.hot
 
 
 ## Thing model `node` drawn whole again as it was before _cut_model cut it.
@@ -1188,9 +1192,14 @@ static func _light_mesh(m) -> ArrayMesh:
 func _turn_light(node: MeshInstance3D, e: Dictionary, turn: int) -> void:
 	if node.get_meta("turn", int(e.get("turn", 0))) == turn:
 		return
-	var hang := Placed.hang_of(e)
-	node.mesh = _standing_turned(e.item, turn) if hang == Placed.HANG_NONE else _hung(e.item, hang, turn, _low(e.cell)).mesh
+	node.mesh = _light_shape(e, turn)
 	node.set_meta("turn", turn)
+
+
+## The mesh of light `e` turned `turn` quarters, standing or hung.
+func _light_shape(e: Dictionary, turn: int) -> Mesh:
+	var hang := Placed.hang_of(e)
+	return _standing_turned(e.item, turn) if hang == Placed.HANG_NONE else _hung(e.item, hang, turn, _low(e.cell)).mesh
 
 
 ## Where the model of thing `e` stands: its north-west cell's corner, a light's in the middle

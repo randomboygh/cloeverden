@@ -23,6 +23,7 @@ const LocalHost := preload("res://src/client/net/local_host.gd")
 const Tunnel := preload("res://src/server/tunnel.gd")
 const RunMark := preload("res://src/server/run_mark.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
+const MeshFaces := preload("res://src/client/world/mesh_faces.gd")
 const Config := preload("res://src/server/config.gd")
 const Server := preload("res://src/server/server.gd")
 const OthersScript := preload("res://src/client/view/others.gd")
@@ -704,6 +705,18 @@ func _told_in_full() -> void:
 	_check(node.call(door) != was[0] and node.call(table) != was[1] and node.call(post) == was[2]
 		and [door, table, post].all(func(e: Dictionary) -> bool: return node.call(e).position.is_equal_approx(main.props._rest(e))),
 		"each at once in its place, the sign, which looked so before, is not drawn again")
+	# The contour switched off and on in the settings: things, lights and a fire's logs take meshes without it and with it.
+	var lines := func() -> Array:
+		return [node.call(door), node.call(table), node.call(torch), main.props._fires[fire.cell].model].map(func(n: MeshInstance3D) -> bool:
+			return Array(n.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]).any(func(uv2: Vector2) -> bool:
+				return (int(uv2.x) / 16384) & MeshFaces.CONTOUR != 0))
+	var before: Array = lines.call()
+	main.settings.set_value("contour", false)
+	_check(await _until(func() -> bool: return not main.props.redressing(), 10.0) and before == [true, true, true, true]
+		and lines.call() == [false, false, false, false], "the contour switched off, what is drawn is drawn without it: %s" % [lines.call()])
+	main.settings.set_value("contour", true)
+	_check(await _until(func() -> bool: return not main.props.redressing(), 10.0) and lines.call() == before and own[0].open and model.call(own[0]),
+		"and with it once it is on again")
 	for e: Dictionary in things + [torch]:
 		main.placed.take_gone(e.cell, e.item)
 	await _frames(2)
