@@ -92,6 +92,19 @@ const FLOOD_FADE := 0.25
 const INPUT_RATE := 120.0
 const INPUT_BURST := 240.0
 const INPUT_REFUSED := 0.25
+## The server's own time the messages of one connection may take: WORK_SHARE of it, WORK_BURST
+## seconds at once. A request past that is not refused, it waits for its turn (_take_in_turn),
+## all of them in their order: one who undoes a whole blueprint over and over (up to 60 ms each,
+## five times that on a phone) slows their own requests, not everyone's game. Where the body is
+## (INPUT) never waits: told late, an honest walk looks like a leap. WORK_MOST is the most ever
+## counted, so nobody waits over 2 s for the next one; once more than WAITING_MOST of them, or
+## WAITING_BYTES, wait, it is a flood; WAITING_NOTED go into the security log.
+const WORK_SHARE := 0.25
+const WORK_BURST := 0.25
+const WORK_MOST := 0.75
+const WAITING_MOST := 600
+const WAITING_BYTES := 1 << 20
+const WAITING_NOTED := 60
 ## Wrong passwords from one address in PASSWORD_WINDOW seconds before a new player from
 ## it waits that long (one with a key the server knows comes in all the same); new
 ## players (no key the server knows) in NEW_WINDOW seconds at most.
@@ -135,6 +148,8 @@ const COMMANDS := {"who": ROLE_HOST, "say": ROLE_HOST, "kick": ROLE_HOST, "give"
 	"op": ROLE_OWNER, "deop": ROLE_OWNER, "stop": ROLE_OWNER,
 	# Who may put their own mods on the server from the editor (may_author).
 	"author": ROLE_OWNER, "unauthor": ROLE_OWNER, "authors": ROLE_HOST,
+	# Who may use the switches of «Тестирование» (may_cheat).
+	"cheats": ROLE_OWNER,
 	# Any player on a playtest server (Config.playtest), a host elsewhere (TestCommands).
 	"test": ROLE_PLAYER}
 ## Who may give «test» and its words off a playtest server (any player may on one):
@@ -181,6 +196,12 @@ class Peer extends RefCounted:
 	var refused := 0.0
 	## INPUT messages it may still send now (INPUT_RATE).
 	var inputs := INPUT_BURST
+	## Seconds of the server's work its messages took lately (WORK_SHARE), when that was
+	## counted, and those waiting for their turn ([bytes, Player.grip]), with their bytes in all.
+	var worked := 0.0
+	var worked_at := -1.0
+	var waiting: Array[Array] = []
+	var waiting_bytes := 0
 	## Its HELLO was right but for the mods' files (Protocol.WHY_MODS): it may ask for them
 	## before it says hello again.
 	var fetching := false
@@ -231,6 +252,8 @@ class Account extends RefCounted:
 	## Hellos it may still be let in with now (REJOIN_BURST), when that was counted.
 	var rejoins := REJOIN_BURST
 	var rejoins_at := -INF
+	## What its game was last told of the cheats (Protocol.CHEATS_MAY); [] nothing yet.
+	var cheats_told: Array = []
 
 	## The hellos it may be let in with at `now` (REJOIN_GAP).
 	func rejoins_now(now: float) -> float:
@@ -266,14 +289,20 @@ var lines: Array[String] = []
 ## key), so nobody else gets in by typing a name on it. A key is kept as its hash
 ## (kept), never itself: whoever reads the world's folder learns nobody's key.
 ## The authors (keys → names, `author` of the owner) may put their own mods on the server
-## from the content editor (may_author), with no command of a host.
+## from the content editor (may_author), with no command of a host. The cheaters (keys →
+## names, `cheats add` of the owner) may cheat while Config.cheats is "listed" (may_cheat).
 var access := {"banned_keys": {}, "banned_names": [], "listed_only": false, "listed": [], "hosts": {},
-	"owners": {}, "listed_keys": {}, "authors": {}}
+	"owners": {}, "listed_keys": {}, "authors": {}, "cheaters": {}}
 ## What looked wrong, newest last ({"at", "id", "name", "what", "detail", "level"}), and
 ## when each kind about each player was last written (SECURITY_EVERY) with how many since.
 var security_log: Array = []
 ## Does «/test <rest>» for one of a role (TestCommands.command), its answer.
 var test_command: Callable
+## Keeps a setting a command changed in the settings file: (key) -> bool (Config.keep, the
+## server's scene; none in tests).
+var keep_setting: Callable
+## Who might cheat at the last flush (Config.cheats).
+var _cheats_was := ""
 var _flag_at := {}
 ## The kept keys of the players here, by key (_kept_of).
 var _hashes := {}
@@ -382,12 +411,17 @@ func _fetch_life() -> float:
 static func _local(address: String) -> bool:
 	return address in ["127.0.0.1", "::1", "::ffff:127.0.0.1", "localhost"]
 
+## The player here called `what`: by their number (as «who» lists it), else by their name: a number is
+## never another who took it for a name.
 func _find(what: String) -> Account:
+	var named: Account = null
 	for key in accounts:
 		var a: Account = accounts[key]
-		if a.name == what or str(a.id) == what:
+		if str(a.id) == what:
 			return a
-	return null
+		if a.name == what:
+			named = a
+	return named
 
 func _say(text: String) -> void:
 	lines.append(text)

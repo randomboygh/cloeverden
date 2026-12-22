@@ -76,7 +76,8 @@ a floor; it is placed into a floor or a ceiling of built blocks (a tap on a bloc
 above it. **A leaning ladder** (`tools/ladder`) is an item with `ladder`: a link per cell at the back side of
 its cell, not solid — its cell is in `WorldData.ladders` (cell → turn); it is placed on the ground or on the
 link under it (`ON_LADDER`), a tap on a ladder with a ladder in build mode extends it from above with the same
-turn; climbing — `Body._climb` ([character.md](../character.md)). **A rope with a grappling hook**
+turn; climbing — `Body._climb` ([the body](../character/body.md), «Ladders»). In a building its back goes to a wall or to
+the earth, never to the room at its foot: there the joystick into the room would be up. **A rope with a grappling hook**
 (`tools/grapple`, backlog 2к item 10, decision 86) is an item with `rope` (the most cells it hangs) and
 `rope_reach`: in the hand in use a tap on a cliff throws it (`Tools.use_of` "rope", `Controls._throw_rope`, the
 request `ROPE_THROW` [cell], paced, `src/shared/game/ropes.gd`: `Ropes.spot` finds the edge — up onto the top of the

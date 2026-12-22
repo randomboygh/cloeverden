@@ -14,7 +14,7 @@ func load_access() -> void:
 ## are (a save from before they were hashed), now hashed.
 func take_access(d: Dictionary) -> bool:
 	var old := false
-	for k in ["banned_keys", "hosts", "owners", "authors"]:
+	for k in ["banned_keys", "hosts", "owners", "authors", "cheaters"]:
 		if d.get(k) is Dictionary:
 			access[k] = {}
 			for key in d[k]:
@@ -68,6 +68,19 @@ func make_host(key: String) -> void:
 ## owner, and the authors the owner named (`author`); a host by `op` alone may not.
 func may_author(key: String) -> bool:
 	return role_of(key) == ROLE_OWNER or access.authors.has(_kept_of(key))
+
+## Whether the player of `key` may use the switches and the actions of «Тестирование» here
+## (Protocol.CHEATS, KIT, CLEAR_LAND, AI_DEBUG): the server's one setting (Config.cheats) lets
+## nobody, its hosts, the hosts and the players named (`cheats add`), or everyone.
+func may_cheat(key: String) -> bool:
+	match config.cheats:
+		"all":
+			return true
+		"listed":
+			return is_host(key) or access.cheaters.has(_kept_of(key))
+		"host":
+			return is_host(key)
+	return false
 
 func is_host(key: String) -> bool:
 	return role_of(key) >= ROLE_HOST

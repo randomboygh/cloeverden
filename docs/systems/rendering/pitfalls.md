@@ -285,6 +285,16 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   8 barks).
 - Headless runs never compile shaders: a shader error (a varying named like a uniform or a local)
   shows only in a real render (`xvfb-run … --rendering-driver opengl3`) or the browser smoke test.
+- A parameter or a local of an include's function must not be called like a uniform of a shader that includes it.
+  Godot looks a name up among the shader's uniforms first and on Android (Vulkan) writes the uniform in its place;
+  its parser refuses the name only where the uniform is declared first, which an include at the top never sees, and
+  the browser and the PC (Compatibility) draw it right. With other types the shader does not compile there and
+  nothing of it is drawn: `layer_keeps(…, bool light)` against `particle.gdshader`'s `uniform float light` left the
+  APK without sparks, smoke, rain and every other particle (v0.6.1643 to v0.6.1648). With the same type it is drawn
+  with the uniform's value and no error says so. To see Android's renderer without a phone, on Mesa's software Vulkan
+  (`apt-get install mesa-vulkan-drivers`): `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot
+  --path . --rendering-method mobile --rendering-driver vulkan --script res://tools/shot.gd -- …`, then look for
+  «Error compiling» in its output.
 - Varyings are few on phone GPUs: Godot's Mobile renderer (Android) starts a shader's varyings at slot 14
   and refuses a shader past the GPU's limit, 28 on an Adreno 840 (`Too many varyings used in shader`, in the
   log only). Each varying is a slot (a float as a vec4), light()'s fragment-to-light ones too. `water.gdshader`

@@ -11,7 +11,8 @@ cheating but a signal to the host; there are no automatic permanent bans. A Russ
 |---|---|---|
 | `pace` | `Requests` | a request of the hands' work came when the work ahead is more than `WORK_AHEAD` |
 | `malformed` | `Requests`, `Server._take` | a request not of the right form or not a message |
-| `flood` | `Server._within_rate` | messages more often than `MSG_RATE` |
+| `flood` | `Server._within_rate`, `_keep_waiting` | messages more often than `MSG_RATE`, or more of them waiting for their turn than `WAITING_MOST` |
+| `load` | `Server._keep_waiting` | the player's requests take over a quarter of the server's time (`WORK_SHARE`) and 60 of them wait: a slow server and a big build can do it, a crafted client does it all the time |
 | `connections` | `Server.poll` | too many connections without a greeting |
 | `login` | `Server._hello` | a refusal by password, ban, list, frequency |
 | `command` | `Server._on_chat` | a «/» command without a role |
@@ -25,8 +26,8 @@ honest network delay gives refusals too; the measure for them is the body's retu
 1. **An entry** (`Server.flag`, level 0–2) — always.
 2. **A repeated check** — every request is checked by the rule anew by the server's state.
 3. **A refusal of the request** — `null`, `false` or `{}`; nothing changes.
-4. **A temporary limit** — the pace of work, skipping messages beyond the frequency, a wait on password
-   guessing.
+4. **A temporary limit** — the pace of work, skipping messages beyond the frequency, requests that take over
+   a quarter of the server's time waiting for their turn, a wait on password guessing.
 5. **The body's return** — after `STRIKES` refusals in a row the server puts the body where its own body got
    to.
 6. **Disconnection** — only on a flood (`FLOOD_KICK` seconds of excess), code 4003.

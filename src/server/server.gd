@@ -59,12 +59,14 @@ func poll() -> void:
 		var ws: WebSocketPeer = peer.ws
 		ws.poll()
 		var state := ws.get_ready_state()
+		_take_waiting(peer, now)
 		# What came before a close (a goodbye) is read still.
 		while ws.get_available_packet_count() > 0:
 			var bytes := ws.get_packet()
 			peer.heard_at = now
-			if _within_rate(peer, now, Protocol.is_input(bytes)):
-				_take(peer, bytes)
+			var input := Protocol.is_input(bytes)
+			if _within_rate(peer, now, input):
+				_take_in_turn(peer, bytes, now, input)
 		if peer.feed != null and state == WebSocketPeer.STATE_OPEN and peer.close_code == 0:
 			if not peer.feed.queue.is_empty():
 				peer.fetched_at = now
@@ -110,9 +112,10 @@ func poll() -> void:
 			_forget(a, "[the_character_of_s_left]")
 
 ## Sends each player the events of the tick; the rules of play to all when they changed
-## (Protocol.RULES). The world is streamed to a player only while little waits to go out
+## (Protocol.RULES) and to each whether they may cheat (_tell_cheats). The world is streamed to a player only while little waits to go out
 ## to them (stream_room, 2026-11-27 audit NET-1).
 func flush() -> void:
+	_tell_cheats()
 	if session != null and session.rules != null:
 		var d: Dictionary = session.rules.to_dict()
 		if d != _rules_sent:

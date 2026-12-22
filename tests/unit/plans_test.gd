@@ -320,7 +320,7 @@ func _test_build_from_chests() -> void:
 			w.set_cell(x, 0, z, Mat.STONE)
 	var placed := Placed.new()
 	placed.world = w
-	placed.territory = ChestsKept.new()
+	placed.territory = _held(9, Vector2i(30, 0), Vector2i(47, 47))
 	var plans := Plans.new()
 	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
 	actions.plans = plans
@@ -1147,15 +1147,6 @@ func _test_undo() -> void:
 		"a step far off is not done; it waits, and the player is told")
 
 
-## Land whose chests in its claim (cells with x of 30 and more) are someone else's.
-class ChestsKept:
-	func claim_at(c: Vector3i) -> Dictionary:
-		return {"by": 9} if c.x >= 30 else {}
-
-	func allowed(claim: Dictionary, _id: int, action: String) -> bool:
-		return claim.is_empty() or action != "chests"
-
-
 ## A roof over a rectangle (Plans.roof, backlog 2з item 6): a shed, a gable, a hipped roof of
 ## ramps rising a level a cell, its gable ends walled in; drawn on walls and built.
 func _test_roofs() -> void:
@@ -1627,12 +1618,35 @@ func _test_ready_built() -> void:
 		var left := _build_out(laid)
 		if not left.is_empty():
 			wrong.append("%s: %s left of %d cells" % [r.id, left, drawn.size()])
+		wrong.append_array(_ladders_wrong(laid).map(func(l: String) -> String: return "%s: ladder at %s" % [r.id, l]))
 		for c: Vector3i in drawn:
 			var block := Mat.index(Items.get_item(drawn[c]).get("place", "")) if drawn[c] != Plans.CUT else Mat.AIR
 			if block >= 0 and w.get_cell(c.x, c.y, c.z) != block:
 				wrong.append("%s: %s at %s" % [r.id, Mat.IDS[w.get_cell(c.x, c.y, c.z)], c])
 				break
-	_check(wrong.is_empty(), "every ready blueprint is laid whole and built to its end: %s" % [wrong])
+	_check(wrong.is_empty(), "every ready blueprint is laid whole and built to its end, its ladders climbed: %s" % [wrong])
+
+
+## The ladders of the building built from `laid` (_setting) that do not do, its doors and hatches open meanwhile: the
+## stick alone does not take a body up and down them (_ladders_barred), or held on a moment at the top it walks the
+## body off an edge.
+func _ladders_wrong(laid: Dictionary) -> Array:
+	var placed: Placed = laid.who.placed
+	if laid.world.ladders.is_empty():
+		return []
+	# Out of the doorways, or a door would not shut.
+	laid.who.position = Vector3(1.5, SOIL + 1.0, 1.5) * WorldData.CELL
+	var doors := placed.things.filter(func(e: Dictionary) -> bool: return Placed.is_door(e) and not e.open)
+	for e: Dictionary in doors:
+		placed.swing(laid.who, e)
+	var out := _ladders_barred(laid.world)
+	for l: Array in _ladders(laid.world):
+		var at: Vector3 = _up_ladder(laid.world, l, (l[1] - l[0].y) / Body.CLIMB_SPEED + 0.8)[1]
+		if at.y < l[1]:
+			out.append("%s: held on, the stick leads off an edge to %s" % [l[0], at])
+	for e: Dictionary in doors:
+		placed.swing(laid.who, e)
+	return out
 
 
 ## The top level of the natural ground of _soil.

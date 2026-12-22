@@ -758,8 +758,7 @@ func why_not_redye_placed(e: Dictionary, dye: String) -> String:
 		return Lang.line("[dyed_at_a_station]", [Items.title(all[0])]) if not all.is_empty() else "[cannot_be_dyed]"
 	if e.get("text", "") == dye:
 		return "[already_this_colour]"
-	var territory = placed.get("territory")
-	if territory != null and not territory.may(who, e.cell, "build"):
+	if not placed.lets(who, e, "build"):
 		return "[this_is_someone_elses_territory]"
 	var needs := _redye_needs(dye)
 	if who.inventory.count(needs) < 1:

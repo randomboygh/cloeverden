@@ -20,7 +20,12 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   (`_forget_old_sacks`, `forget_sack`). A sack taken not whole keeps its day. The death screen writes how long
   it will lie (`death.sack_days`); its things scroll there past two rows (`LOST_ROWS`). The player does not see
   their own sack while dead (`Props.own_death_changed`, user's pick 2026-11-30), others see it at once. A cross at the sack's place: the sixth field of the sack's record is who
-  died (`grave_of`: the player's name, the cause, the day, how long they lived, the `life` counters above 0).
+  died (`grave_of`: the player's name, the cause, the day, how long they lived, the `life` counters above 0); the sack's copy adds whose it is (`by`, the player's number) and till when it is kept
+  (`safe`, `Clock.now` + `SACK_SAFE` = 300 real seconds), both left off the cross. Who may take a sack
+  (`WorldActions.may_take_sack`, asked by `pick_up_near` and `pick_up`; backlog 2р item 2): its owner and their team
+  always; the others not while kept, then never in land of the owner or their team, in another's land by its
+  «chests» right (`Territory.allowed`), anywhere out of every claim; a tap on a sack kept says
+  `[this_sack_is_kept_for_its]`. A sack of an old save (no `by`) is anyone's. Everyone sees it.
   `going` — where the character is about to go (`Session.zones` makes the world there; request `prepare`).
 - `src/client/view/death_fx.gd` — a death's look behind the death screen (user's picks 2026-11-23): the body
   falls (`Player.DEATHS`, one at random, user's pick 2026-11-30: sat down, lay down and died; fell on the back;

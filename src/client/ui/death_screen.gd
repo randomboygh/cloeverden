@@ -329,7 +329,7 @@ func fill() -> void:
 		c.queue_free()
 		respawn.remove_child(c)
 	var choices := points.duplicate()
-	if game.settings.revive_at_death:
+	if game.settings.in_effect("revive_at_death"):
 		var fell: Array = death.get("at", [])
 		choices.append(["[where_you_died]", Vector3(fell[0], fell[1], fell[2]) if fell.size() == 3 else points[0][1]])
 	for p: Array in choices:

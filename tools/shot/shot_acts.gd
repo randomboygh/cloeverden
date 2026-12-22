@@ -574,6 +574,8 @@ func _show_overlays(shot: Dictionary) -> void:
 		# As if on a server for checking: the «Тестирование» page shows such a server's rows.
 		main.link.join_url = "ws://shot"
 		main.link.welcome = {"playtest": true}
+	if shot.has("on_server"):
+		await _as_on_server(shot)
 	# Parts of the picture hidden (RenderToggles, «Что рисуется»).
 	var hide: Array = shot.get("hide", []).duplicate()
 	if magenta:

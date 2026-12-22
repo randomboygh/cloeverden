@@ -5,39 +5,75 @@ extends "res://src/client/settings_store.gd"
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const Connection := preload("res://src/client/net/connection.gd")
 
 
-## Whether the playtest switches and the teleports of «Тестирование» work now: always
-## in a world of this device, on a server only with «Читы на сервере» on (a server that
-## does not take them turns the switch off again, send_cheats).
+## Whether the playtest switches and the teleports of «Тестирование» work now: always in a
+## world of this device, on a server while it lets this player cheat (its one setting,
+## Config.cheats; Protocol.CHEATS_MAY, ServerLink.take_cheats).
 func may_cheat() -> bool:
-	return game.link.join_url == "" or (cheats and game.link.socket != null and game.net != null)
+	return game.link.join_url == "" or (game.link.may_cheat and game.net != null)
 
 
-## Sends this page's switches (CHEAT_SWITCHES) and `once` (the clock's: season, weather,
-## moon, hour; a teleport «at»; a gentle death) to the world's server (Protocol.CHEATS): the
-## one way they take effect, in a world of this device (LocalHost takes them) as on a server
-## with «Читы на тестовом сервере» on. False when they may not go now (may_cheat) or there
-## is no server yet.
+## Whether «Тестирование» is there for this player now: in the developer mode, and on a
+## server that lets them cheat (its tabs of the cheats alone, SettingsMenu.CHEAT_TABS).
+func testing_here() -> bool:
+	return testing_unlocked or (game.link.join_url != "" and may_cheat())
+
+
+## The playtest switch `field` (TEST_SAVED) as it works now: as the game comes where the
+## player may not cheat, whatever the page keeps.
+func in_effect(field: String) -> Variant:
+	return get(field) if may_cheat() else _test_defaults[field]
+
+
+## Sends the switches of this page (CHEAT_SWITCHES) the world's server has otherwise and
+## `once` (the clock's: season, weather, moon, hour; a teleport «at»; a gentle death) to it
+## (Protocol.CHEATS): the one way they take effect, in a world of this device (LocalHost
+## takes them) as on a server that lets the player cheat. False when they may not go now
+## (may_cheat) or there is no server yet.
 func send_cheats(once := {}) -> bool:
 	if game == null or game.net == null or not may_cheat():
 		return false
-	var d := cheats_of()
-	_cheats_sent = [d.duplicate(), _cheats_to()]
+	var there := _cheats_known()
+	var all := cheats_of()
+	var d := {}
+	for k: String in all:
+		if not there.has(k) or there[k] != all[k]:
+			d[k] = all[k]
 	d.merge(once, true)
-	game.net.request(Protocol.CHEATS, [d]).then(func(taken: Variant) -> void:
+	if d.is_empty():
+		return true
+	for k: String in d:
+		if all.has(k):
+			there[k] = d[k]
+	_cheats_asked = game.net.request(Protocol.CHEATS, [d])
+	_cheats_asked.then(func(taken: Variant) -> void:
+		# Refused: what the server has of them is not known.
 		if taken != true:
-			_cheats_sent = []
-		if taken != true and cheats:
-			cheats = false
-			_note("[the_server_takes_no_cheats]"))
+			for k: String in d:
+				there.erase(k))
 	return true
 
 
-## The switches last sent and to which connection and world ([cheats_of, _cheats_to]):
-## apply sends them again only when they changed, not on every tap of a setting (a
-## volume step re-wrote the world's rules; audit UI-108).
-var _cheats_sent: Array = []
+## The switches as the world's server has them, by CHEAT_SWITCHES' keys, the connection and
+## world they are of (_cheats_to) and the answer to the last ones sent. Only what differs is
+## sent: a volume step does not write the world's rules again (audit UI-108), nor does one
+## player's page undo on a server what another switched for everyone.
+var _cheats_there := {}
+var _cheats_there_of: Array = []
+var _cheats_asked: Connection.Reply = null
+
+
+## _cheats_there for the server there is now: none known in a world of this device (they all
+## go at first); on a server the player's own as the game comes (it puts them back so for one
+## who comes in or is let cheat again) and the shared ones as it told them (take_shared).
+func _cheats_known() -> Dictionary:
+	if _cheats_there_of != _cheats_to():
+		_cheats_there_of = _cheats_to()
+		_cheats_there = {} if game.link.join_url == "" else cheats_of(_test_defaults)
+		_cheats_asked = null
+	return _cheats_there
 
 
 ## The connection and the world's host the switches go to now.
@@ -46,13 +82,49 @@ func _cheats_to() -> Array:
 		game.link.join_url]
 
 
-## send_cheats when the switches or where they go changed since they were last sent.
-func _send_changed_cheats() -> void:
-	if game == null or game.net == null or not may_cheat():
+## Takes the switches everyone on the server shares (SHARED) as it has them now, from its rules
+## (Protocol.RULES) and its clock (CLOCK): another player who may cheat and its host's window
+## change them too. The page shows them so and sends none of them until one is switched here;
+## while one sent from here is not answered yet, what comes is older than it.
+func take_shared() -> void:
+	if game == null or game.link.join_url == "" or game.net == null or game.rules == null or game.clock == null:
 		return
-	if _cheats_sent.size() == 2 and _cheats_sent[0] == cheats_of() and _cheats_sent[1] == _cheats_to():
+	var there := _cheats_known()
+	if _cheats_asked != null and not _cheats_asked.done:
 		return
-	send_cheats()
+	var rules = game.rules
+	var clock = game.clock
+	for k: String in ["free_build", "tool_wear", "instant_craft", "free_items", "animal_attacks"]:
+		set(k, rules.get(k))
+	decay_days = _place_in(DECAY_DAYS, rules.building_decay_days)
+	time_boost = TIME_BOOSTS[_place_in(TIME_BOOSTS, clock.world_value(&"time_speed") / game.link.day_speed, 1)]
+	air_temp = _place_in(AIR_TEMPS, clock.world_value(&"air_pin"))
+	wind_strength = _place_in(WIND_STRENGTHS, clock.world_value(&"wind_pin"))
+	wind_dir = _place_in(WIND_DIRS, clock.world_value(&"wind_dir_pin"))
+	var now := cheats_of()
+	for row: Array in CHEAT_SWITCHES:
+		if row[1] in SHARED:
+			there[row[0]] = now[row[0]]
+
+
+## Where `v` is in `list` (numbers), `none` when it is none of them.
+static func _place_in(list: Array, v: float, none := 0) -> int:
+	for i in list.size():
+		if is_equal_approx(list[i], v):
+			return i
+	return none
+
+
+## The server said whether this player may cheat there (ServerLink.take_cheats; `could`: they
+## might before): the page's own switches go to it now, or out of effect, and «Тестирование»
+## is shown or hidden.
+func cheats_told(could: bool) -> void:
+	if not could:
+		_cheats_there_of = []
+	take_shared()
+	apply()
+	if game.hud != null:
+		game.hud.show_testing()
 
 
 ## The player's «Пересевать при сборе» and the connection it was told to ([on, net id]).
@@ -96,9 +168,9 @@ func apply() -> void:
 		game.host.set_world(time_speed(), season_days(), values.real_time, values.real_season, values.real_weather)
 		# Its player's moves checked as a socket's only in the developer mode (LocalHost.check_own_moves).
 		game.host.check_own_moves(testing_unlocked)
-	# The playtest switches go to the server, in this world as on a server (its rules come
-	# back by Protocol.RULES), when they changed.
-	_send_changed_cheats()
+	# The playtest switches changed go to the server, in this world as on a server (its rules
+	# come back by Protocol.RULES).
+	send_cheats()
 	_tell_resow()
 	var sky = game.sky
 	var shadows: int = values.shadow_quality
@@ -151,23 +223,23 @@ func apply() -> void:
 	if game.fire_shadows != null:
 		game.fire_shadows.enabled = shadows >= SHADOWS_LOW
 	if game.player != null:
-		# The walk through everything only where the server takes it too: else each wall would send the body back.
-		game.player.set_moves(player_speed, air_jumps, noclip and may_cheat())
+		# Only where the server takes them too (in_effect): else it would send the body back.
+		game.player.set_moves(in_effect("player_speed"), in_effect("air_jumps"), in_effect("noclip"))
 	# The client's copy of the character as the server's (send_cheats): the copy shows the
 	# weight and the vitals before the server's state comes.
 	var who = game.character
 	if who != null:
-		who.inventory.heavy = not no_overload
-		who.inventory.endless = endless_resources
-		who.vitals.hunger = not no_hunger
-		who.vitals.cold = not no_cold
-		who.vitals.falls = not no_fall_damage
-		who.vitals.harm = not invulnerable
-		who.vitals.thirst = not no_thirst
-		who.vitals.illnesses = not no_illness
-		who.vitals.fatigue = not no_fatigue
-		who.skills.rate = skill_rate
-		who.haste = player_speed
+		who.inventory.heavy = not in_effect("no_overload")
+		who.inventory.endless = in_effect("endless_resources")
+		who.vitals.hunger = not in_effect("no_hunger")
+		who.vitals.cold = not in_effect("no_cold")
+		who.vitals.falls = not in_effect("no_fall_damage")
+		who.vitals.harm = not in_effect("invulnerable")
+		who.vitals.thirst = not in_effect("no_thirst")
+		who.vitals.illnesses = not in_effect("no_illness")
+		who.vitals.fatigue = not in_effect("no_fatigue")
+		who.skills.rate = in_effect("skill_rate")
+		who.haste = in_effect("player_speed")
 	Sound.set_volume("Music", values.music_volume)
 	Sound.set_volume("Sounds", values.sound_volume)
 	Sound.set_volume("Nature", values.nature_volume)

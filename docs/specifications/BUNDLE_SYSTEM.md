@@ -208,15 +208,14 @@ The item `chips` does not exist, it is here as an example.
   wear per product and the byproducts with the chance. The graph counts `tools` as what the recipe
   requires, a byproduct as the recipe's product (the path `also`), in profitable circles — by its share;
   `Crafting.check` does not let `wear` without `tools` through.
-- The opening of a recipe is as now, by materials (`knowledge.gd`); there are no fields `tech` and `unlock`
-  (decision 2В).
+- The opening of a recipe is by materials and by the `level` of its `skill` (`knowledge.gd`, section 9); there are no
+  fields `tech` and `unlock` (decision 2В).
 - Quality (decision 181, `src/shared/game/quality.gd`): what is made gets the average quality of the `needs`
   materials, but not above the ceiling of the work's skill (Crafting or Cooking), of the station (the item's
   field `quality_cap`: a campfire 70, a fireplace 90, the rest 100) and of the recipe (`quality_cap`: a wooden
   pickaxe and scythe — 30).
-- Fields with no mechanics (energy, a biome restriction, a skill as a recipe's condition) are not entered in
-  advance: each will come with its own system, the type of link for it is already in the dictionary. Skills do
-  not close recipes (decision 164, 5Б).
+- Fields with no mechanics (energy, a biome restriction) are not entered in advance: each will come with its own
+  system, the type of link for it is already in the dictionary.
 
 ## 7. Stations (stage 5а, done)
 
@@ -267,9 +266,11 @@ the spec) is built by a report by the same rules, the tables of time and blows �
 
 ## 9. The opening of recipes and eras (stage 6, decision 2В, done)
 
-There are no technologies and no research. A recipe is learned as now: when all its materials have been in the
-bag (decision 9). The spec's «opening through an item» is exactly the present rule; opening by an event will
-come with its own mechanics, if needed.
+There are no technologies and no research. A recipe is learned when all its materials have been in the bag
+(decision 9) and the skill it names (`skill`, else that of its work) has reached its `level` (decision 202, which
+took back «skills do not close recipes» of 164; [systems/character/skills.md](../systems/character/skills.md)). The
+spec's «opening through an item» is exactly the rule of materials; opening by an event will come with its own
+mechanics, if needed. A station opens at the level of its first recipe (decision 247, the check in section 11).
 
 An era is a landmark, not a lock: in the game it forbids nothing, progress is set by the chains themselves (of
 what, with which tool, at which station). Eras are needed by data — by the check and the reports, where the
@@ -369,7 +370,8 @@ every broadleaf tree, `source: special`; `from` is `"<kind>.<field>:<value>"` or
 `ways`, with `sources` (key → the ways to it) and `leads` (key → the ways from it). The game asks it alone, never the
 graph: `ContentWays.shared()` keeps one for the set loaded now (~50 ms on a PC to build), `to_item(id)` — the ways to
 an item but its recipes (the knowledge book's «Where to get it»), `item_leads`/`from_item` — what an item turns into
-(«What it turns into», the craft window's search). `progress_test` gives what such a way alone brings and its run
+(«What it turns into», the craft window's search), `takes`/`can_do`/`by_hand` — what a way takes and which tool does its
+action, for the book's nearest steps (`NearestSteps`). `progress_test` gives what such a way alone brings and its run
 does not play out. A new way of the world is a `LINKS` line or a field's `way`, and the graph, the book, the search
 and the progress test all see it.
 
@@ -391,8 +393,9 @@ Errors (they fail CI):
 Warnings (into the report, they do not fail CI): a dead-end thing (no recipe spends it, and it is needed for
 nothing: now these are an acorn and a cone), a station with one recipe, two things with the same properties and
 purpose, a refining cycle with profit (infinite resources; the other materials of a circle's recipes are not
-counted), a cell that is not met in the world, a long chain for an early era (stage 6), a tag met once (a
-probable typo, stage 2: `Content.warnings`). Each finding of the graph keeps the check and the records it is
+counted), a cell that is not met in the world, a long chain for an early era (stage 6), a station that opens at a
+skill level with nothing at it open yet (`early_station`) and a recipe that opens at a lower level of the same skill
+than its station (`early_recipe`; both decision 247), a tag met once (a probable typo, stage 2: `Content.warnings`). Each finding of the graph keeps the check and the records it is
 about (`findings`): the registry sets the record's check result from them, and `content-checks.md` — a summary
 with how to fix.
 

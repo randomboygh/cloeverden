@@ -29,8 +29,9 @@ extends RefCounted
 ## 12: a weapon drawn before the shot (DRAW, SHOOT; flag DRAWING in PEOPLE).
 ## 13: a crack's step and the build days of a chunk's cells in CRACKS.
 ## 14: duels by consent (DUEL_ASK, DUEL_ANSWER, DUEL_YIELD, DUEL, DUEL_OVER).
-## 15: the bag spread over the chests near (BAG_SPREAD).
-const VERSION := 15
+## 15: whether the player may cheat on the server (CHEATS_MAY), and CHEATS with only what changed.
+## 16: the bag spread over the chests near (BAG_SPREAD).
+const VERSION := 16
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -405,13 +406,14 @@ const LAND_COLOR := "land_color"
 ## they had it.
 const FIGHT_BRAVE := "fight_brave"
 ## Shows the player what the animals near have in mind, or stops (the AI's debug,
-## decision 184): [on]; true when it is on now. Only in a single game and for a host of a
-## server (Requests.may_debug), never for a player.
+## decision 184): [on]; true when it is on now. Only in a single game and for one who may
+## cheat on the server (Requests.may_debug).
 const AI_DEBUG := "ai_debug"
-## The playtest page's switches, on a playtest server only (src/server/cheats.gd,
-## Requests.may_cheat): [{speed, air, skill, heavy, endless, hunger, thirst, fatigue, cold,
+## The playtest page's switches that changed, from one who may cheat here (src/server/cheats.gd,
+## Requests.may_cheat, CHEATS_MAY): [{speed, air, skill, heavy, endless, hunger, thirst, fatigue, cold,
 ## free_build, tool_wear, instant_craft, free_items, animal_attacks, boost, and once:
-## season, weather, moon, hour, at (a teleport: Vector3)}]; true when taken.
+## season, weather, moon, hour, at (a teleport: Vector3), world_back (the world's switches as the
+## server has them)}]; true when taken.
 const CHEATS := "cheats"
 ## The playtest kit put into the bag (Cheats.give_kit, «Выдать инструменты»), with the
 ## playtest switches' right (Requests.may_cheat) []; true when given.
@@ -700,6 +702,11 @@ const MODS := "mods"
 ## whenever they change (a playtest switch, the host's window). A game joined over a
 ## socket shows by them what may be done (the craft tab's «get», free building).
 const RULES := "rules"
+## Whether the player may use the playtest switches here (CHEATS, KIT, CLEAR_LAND, AI_DEBUG), by the
+## server's one setting (Config.cheats, Server.may_cheat): [may, the setting ("off", "host",
+## "listed", "all"), the clock's own pace (Config.day_speed), which CHEATS' «boost» multiplies];
+## after the welcome and whenever it changes.
+const CHEATS_MAY := "cheats_may"
 ## The client leaves on purpose: [] (the server lets the character linger a while less).
 const BYE := "bye"
 ## The client is still there: [], when it has sent nothing for PING_EVERY seconds.
@@ -803,9 +810,14 @@ static var _build_info: Variant = null
 
 
 ## Whether message `bytes` is an INPUT event (Server counts them apart), told by its
-## first bytes without decoding it: an array of two whose first is the word INPUT.
+## first bytes without decoding it: an array of two whose first is the word INPUT; one of
+## more than INPUT_BYTES is none (reading it would be work nobody counts).
 static func is_input(bytes: PackedByteArray) -> bool:
-	return bytes.size() > _INPUT_HEAD.size() and bytes.slice(0, _INPUT_HEAD.size()) == _INPUT_HEAD
+	return bytes.size() > _INPUT_HEAD.size() and bytes.size() <= INPUT_BYTES and bytes.slice(0, _INPUT_HEAD.size()) == _INPUT_HEAD
+
+
+## Bytes an INPUT has at most (about 400 with the ids of two things in the hands).
+const INPUT_BYTES := 1024
 
 
 ## The first bytes of every INPUT event (see is_input).

@@ -92,7 +92,7 @@ func _init() -> void:
 ## Whether this build and device build chunks in worker threads: not the browser (its build
 ## has no threads), not a single core.
 static func available() -> bool:
-	return OS.has_feature("threads") and not OS.has_feature("web") and OS.get_processor_count() >= 2
+	return TableLock.threads()
 
 
 ## How many tasks run at once here: one on two cores, else SLOTS.

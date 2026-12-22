@@ -274,6 +274,7 @@ func _unmark_run() -> void:
 func _make_server() -> void:
 	server = Server.new(session, config, {"seed": seed_value, "settings": settings, "mods": mods,
 		"materials": Array(Mat.IDS), "spawn": spawn})
+	server.keep_setting = config.keep
 
 
 ## Plays the world of `new_seed` in place of this one, or the one saved in `folder` (a
@@ -332,7 +333,7 @@ func _swap_world() -> void:
 	_moved_keys = {}
 	_open_saves()
 	# The hosts and the blocked stay the server's, whichever world it plays.
-	for k in ["banned_keys", "hosts", "owners", "listed_keys", "authors"]:
+	for k in ["banned_keys", "hosts", "owners", "listed_keys", "authors", "cheaters"]:
 		server.access[k].merge(access[k])
 	for k in ["banned_names", "listed"]:
 		for v in access[k]:
