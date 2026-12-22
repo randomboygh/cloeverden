@@ -58,8 +58,12 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   that stands in no container can be drawn so. The phone's keyboard makes no window smaller.
   A `full` window (set before `show_fitted`) stands at one size whatever it shows: `Kit.window_tall` high and
   `Kit.window_width(screen, true)` wide, or the screen less the margins (`full_size`, `full_width`); its parts share
-  that room. The content editor and its voxel editor are so (user 2026-12-05). The gallery is `full` in height
-  only: it stands as wide as the settings' one column of rows (user 2026-12-15).
+  that room. The content editor and its voxel editor are so (user 2026-12-05), and the knowledge book (user
+  2026-12-22: no tab or card of it stands larger than another). The gallery is `full` in height
+  only: it stands as wide as the settings' one column of rows (user 2026-12-15). A part that asks for more than its
+  column still widens a `full` window: a text's least width is counted from the column less the room of a list's
+  bar (`KnowledgeBook._card_room`), a name that a language may make long is cut (`text_overrun_behavior`), and a column of
+  kinds keeps its arrows within its height (`IconTabs.fit_height`, `within`).
   The window never changes its width while open: `build(title, gap, width)` fixes its column (the parts fill
   it, no part sized to the window's full width), and a list of `Kit.scroll` counts its bar's room in its width
   whether the bar shows or not (with no bar the rows fill that room). Every text put straight into the column
