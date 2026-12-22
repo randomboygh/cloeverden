@@ -3,6 +3,9 @@ extends "res://tests/scene_case.gd"
 ## budgets allow, so a freeze on digging, on streaming chunks or on a cut change is
 ## caught in CI instead of on a phone. Run:
 ## godot --headless --path . --script res://tests/frame_test.gd
+## and once more as the browser plays it, without worker threads (`frame_browser` in tests/run_all.sh; the game's
+## chunks, terrain, saves and log are then all made in the frame, TableLock.threads):
+## godot --headless --path . --script res://tests/frame_test.gd -- --no-threads
 ##
 ## The budgets in chunk_streamer.gd are wall-clock, so their part of a frame costs about the
 ## same on any machine; the rest scales with the machine, and a phone runs GDScript
@@ -25,6 +28,9 @@ const Content := preload("res://src/shared/content/content.gd")
 const WorldActions := preload("res://src/shared/game/world_actions.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const TestGround := preload("res://src/shared/world/test_manor.gd")
+const TableLock := preload("res://src/shared/content/table_lock.gd")
+const SaveWriter := preload("res://src/shared/world/save_writer.gd")
+const Journal := preload("res://src/shared/log/journal.gd")
 const CELL := 0.5
 const CHUNK := 16
 ## The chunk whose neighbours _chunk_cost builds: in the test world, over its steps,
@@ -61,6 +67,10 @@ const LANDING := "landing in a cave"
 const BACK := "back to the surface"
 const MOWING := "mowing"
 const DIGGING := "digging with tools"
+## A swing of the scythe and what it takes up cost 0.6 to 0.8 of a chunk in one frame by themselves (13-20 ms of 21-27 in
+## 31 runs of CI, 2026-12-22), so a machine's stall of some 10 ms in that one frame failed the check twice. A chunk's
+## work slipping into it still passes this many chunks; a cheaper swing would let it go.
+const MOWING_ROOM := 1.5
 ## The frames of a jump from afar that carry its one-off work: LANDING into the cave and
 ## BACK out of it (see there).
 const JUMP_EVENTS := 2
@@ -168,6 +178,7 @@ func _run() -> void:
 	await _run_levels()
 	_run_map_zoom()
 	await _run_hurt()
+	_run_threads()
 	_run_idle()
 	# The parts' state let go, as a local would be (lambdas on signals hold this file).
 	w = null
@@ -196,6 +207,7 @@ func _run_loading() -> void:
 		"the loading screen tells what is being built: %s" % [told.keys()])
 	w = main.world
 	home = Vector2i((Vector2(main.player.position.x, main.player.position.z) / (CHUNK * CELL)).floor())
+	print("worker threads: %s" % ("yes" if TableLock.threads() else "no"))
 
 
 func _run_chunk_cost() -> void:
@@ -1032,6 +1044,9 @@ func _run_report() -> void:
 ## the report in English on its tab of «Аналитика», at the end of «Скопировать всё».
 func _run_benchmark() -> void:
 	var bench = main.benchmark
+	# A case's line; without worker threads the short waits below run out before the world is built, and the line says so.
+	var timed := func(text: String, what: String) -> bool:
+		return RegEx.create_from_string("\\n%s( \\(timed with \\d+ chunks and \\d+ paints left to build\\))?: " % what).search(text) != null
 	var s = main.settings
 	var values: Dictionary = s.values.duplicate(true)
 	var at: Vector3 = main.player.position
@@ -1065,10 +1080,10 @@ func _run_benchmark() -> void:
 	var report: String = bench.text()
 	var cyrillic := RegEx.create_from_string("[\\x{0400}-\\x{04FF}]")
 	_check(bench.steps == 7 and again != "" and report.begins_with("Run ") and report.contains(" (general), ")
-		and report.contains("\nBase (here, day): ") and report.contains("### Weather\nOne weather each, where the player stood, by day.") and report.contains("\nrain: ") and report.contains("\npreset low: ")
-		and report.contains("### Hidden parts\n") and report.contains("\ntrees: ")
-		and report.contains("### Drawing\n") and report.contains("\nstencil marks off: ")
-		and report.contains("### Menu open\n") and report.contains("\npause menu: ")
+		and report.contains("\nBase (here, day): ") and report.contains("### Weather\nOne weather each, where the player stood, by day.") and timed.call(report, "rain") and timed.call(report, "preset low")
+		and report.contains("### Hidden parts\n") and timed.call(report, "trees")
+		and report.contains("### Drawing\n") and timed.call(report, "stencil marks off")
+		and report.contains("### Menu open\n") and timed.call(report, "pause menu")
 		and report.contains("Base timed last (%s): " % again) and cyrillic.search(report) == null,
 		"the benchmark times each case and reports it in English: %s" % report.left(2000))
 	_check(s.values.recursive_equal(values, 2) and s.time_boost == boost and main.host.session.clock.weather_auto == auto
@@ -1272,6 +1287,17 @@ func _run_hurt() -> void:
 	_check(main.session.placed.destroy(fire_e) and not main.session.placed.things.has(fire_e), "a campfire put out is destroyed without a trace")
 
 
+## The run was the one asked for: with worker threads the chunks were built in them, without (`--no-threads`, the
+## browser's path) nothing was given to one.
+func _run_threads() -> void:
+	var tasks: int = main.chunks.workers.started
+	if TableLock.threads():
+		_check(main.chunks.threads and tasks > 0, "the chunks were built in worker threads (%d tasks)" % tasks)
+	else:
+		_check(not main.chunks.threads and tasks == 0 and not main.gen.threads and not SaveWriter.can_thread()
+			and not Journal.can_thread(), "without worker threads no chunk, terrain, save or log line is made in one (%d tasks)" % tasks)
+
+
 func _run_idle() -> void:
 	# An idle frame of the finished map is the engine's own share: it grows with the
 	# chunks on the map and the machine, not with the game's work.
@@ -1328,8 +1354,9 @@ func _run_idle() -> void:
 		_check(over_free <= stalls, "%s keeps the rest of a frame under %.1f ms" % [r[0], free_limit])
 		if r[0] == LANDING or r[0] == BACK or r[0] == MOWING or r[0] == DIGGING:
 			# Their one-off frames (events) pass the limit, but never by a chunk.
-			_check(worst_free < chunk_ms, "%s: no frame takes a chunk past the budgets (%.1f ms of %.1f)" % [
-				r[0], worst_free, chunk_ms])
+			var most: float = chunk_ms * (MOWING_ROOM if r[0] == MOWING else 1.0)
+			_check(worst_free < most, "%s: no frame takes a chunk past the budgets (%.1f ms of %.1f)" % [
+				r[0], worst_free, most])
 	_check(Lang.missed.is_empty(), "every text shown has its Russian: %s" % [Lang.missed])
 	_finish()
 

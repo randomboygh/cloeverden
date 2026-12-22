@@ -2,14 +2,15 @@
 # Runs the checks that need Godot side by side, each with its own user:// folder (saves,
 # settings.cfg) so they do not see each other's files, then prints each log in turn with
 # its time and fails if any of them failed. frame_test measures frame times, so it runs by
-# itself after the others; server_test listens on a port of its own (7791). Run from the
+# itself after the others, and then once more without worker threads, as in the browser
+# (frame_browser); server_test listens on a port of its own (7791). Run from the
 # repo root after --import:
 #     tests/run_all.sh                       all of them
 #     tests/run_all.sh run_tests save_test   only these, side by side
 # The checks: parse (every script compiles), validate (the mods' data), report (the content
 # reports in docs/generated are fresh), balance (the balance tables in docs/balance are fresh), run_tests, save_test, progress_hunting,
 # progress_metal and progress_other (the three parts of progress_test, see its --part),
-# progress_test (the whole way in one run), server_test, frame_test.
+# progress_test (the whole way in one run), server_test, frame_test, frame_browser.
 # A check that passes but takes more than 3/4 of its time limit is warned of (in GitHub
 # Actions as a warning on the run): split it or raise the limit before it times out.
 # GODOT=path/to/godot if it is not on PATH; LOGS=dir keeps each check's log there (CI
@@ -29,11 +30,11 @@ declare -A script=(
 	[parse]=tools/parse_check.gd [validate]=tools/validate.gd [report]=tools/content_report.gd [balance]=tools/balance_report.gd
 	[run_tests]=tests/run_tests.gd [save_test]=tests/save_test.gd [progress_test]=tests/progress_test.gd
 	[progress_hunting]=tests/progress_test.gd [progress_metal]=tests/progress_test.gd [progress_other]=tests/progress_test.gd
-	[frame_test]=tests/frame_test.gd [server_test]=tests/server_test.gd)
+	[frame_test]=tests/frame_test.gd [frame_browser]=tests/frame_test.gd [server_test]=tests/server_test.gd)
 declare -A args=([report]=--check [balance]=--check [progress_hunting]="--part hunting" [progress_metal]="--part metal"
-	[progress_other]="--part other")
+	[progress_other]="--part other" [frame_browser]=--no-threads)
 declare -A limit=([parse]=120 [validate]=120 [report]=120 [balance]=120 [run_tests]=600 [save_test]=300 [progress_test]=2400
-	[progress_hunting]=1500 [progress_metal]=1500 [progress_other]=1500 [frame_test]=600 [server_test]=300)
+	[progress_hunting]=1500 [progress_metal]=1500 [progress_other]=1500 [frame_test]=600 [frame_browser]=600 [server_test]=300)
 failed=()
 summary=()
 
@@ -106,6 +107,7 @@ if [ $# -gt 0 ]; then
 else
 	batch parse validate report balance run_tests save_test progress_hunting progress_metal progress_other server_test
 	batch frame_test
+	batch frame_browser
 fi
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
 	{
