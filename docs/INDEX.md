@@ -28,7 +28,9 @@ edited by hand.
 | Document | Purpose | Status | For whom and when |
 |---|---|---|---|
 | [`../CLAUDE.md`](../CLAUDE.md) | the project in short, code rules, order of work, checks, pitfalls | ACTIVE | everyone, before any task |
-| [`../README.md`](../README.md) | what is in the game, how to play, your own server, how development works | ACTIVE | a player and a new developer |
+| [`../README.md`](../README.md) | what is in the game, the week's news, how to play, your own server, how development works | ACTIVE | a player and a new developer |
+| [`../ROADMAP.md`](../ROADMAP.md) | what is being made now, next and later, in a player's words | ACTIVE | a player; whoever finishes a line of it moves it |
+| [WEEKLY_NEWS.md](WEEKLY_NEWS.md) | the week in brief: the texts and videos the game's «What's new» and the README show, and how a week is written | ACTIVE | write a week's news |
 | [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) | what the game is, what is done and what is not, the engine, limits | ACTIVE | the first time in the project |
 | [PROJECT_MAP.md](PROJECT_MAP.md) | the tree of folders, key files, where to put new ones, what not to read | ACTIVE | find a file's place |
 

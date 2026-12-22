@@ -4,7 +4,8 @@
 art and the GitHub page's looping GIFs, each 16:9 (1920×1080) and 9:16 (1080×1920) where it applies. What goes in is `promo.json`; the shots it
 names are entries of `tools/shot/shots.gd` (`promo-*`). The finished media live in the project library
 (`cloeverden-builds/general/presentation/`), not in the repository; only the repository's README shows copies of
-the key art, the four loops and three screenshots from `docs/media/`.
+the key art, the four loops and three screenshots from `docs/media/`, and light copies of the weeks' videos
+([below](#the-weekly-video)).
 
 ```
 python3 tools/promo/make_promo.py shoot <frames dir>            # render every shot (Godot under xvfb), ~1.5 h
@@ -78,11 +79,18 @@ python3 tools/promo/make_weekly.py shoot <date> <frames dir> [shot ...]  # a God
 python3 tools/promo/make_weekly.py board <date> <frames dir> <out.png>   # the storyboard: 3 frames a scene, the end card
 python3 tools/promo/make_weekly.py build <date> <frames dir> <out.mp4>   # the video, ~2 min
 python3 tools/promo/make_weekly.py music <date> <video.mp4> <out.mp4>    # the week's music laid anew over a built video, picture kept
+python3 tools/promo/week_media.py <video.mp4> <name> "<title>" <second> [<second> ...]   # the finished video for the README
 ```
 
 The order of a week: `news` → pick 5-7 novelties that show well (new first, then improved and fixed) → write the
 pair of files → `shoot` → `board` and a draft `build` to the user (scenes reshot after their notes) → after their «ok», the
 final `build` (`weekly-<date>.mp4`). Every scene shows a character of its own (looks, clothes, colours, things worn), and every shot has high-quality shadows (`"shadow_quality": 4` in the week's `CLIP`; the owner's rule since 2026-12-16).
+
+The README shows the finished videos of each week: `week_media.py` puts a light copy (1080×1920, some 5 MB) and a
+poster (one frame, or four side by side for the video of a whole week, each at the `<second>` given, over a band
+with a title of at most 11 letters a frame) into `docs/media/weeks/` and prints the line for the week in
+[docs/WEEKLY_NEWS.md](../../docs/WEEKLY_NEWS.md); then `python3 tools/doc_index.py`. The poster opens the video on
+the game's site, which gets it with main's next build. The name is the video's date and theme (`2026-12-18-farm`).
 
 | Key of `<date>.json` | What it is |
 |---|---|

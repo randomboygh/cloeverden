@@ -15,6 +15,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Skills := preload("res://src/shared/content/skills.gd")
 const CELL := WorldData.CELL
 ## How far from the body a thing on the ground or a placed thing is taken or used, in
 ## world units (ten cells, as Tools.PLACE_REACH; Gathering.REACH), and what the rules
@@ -127,6 +128,11 @@ func build_cell(cell: Vector3i, block: int, form := 0) -> bool:
 	world.set_cell(cell.x, cell.y, cell.z, block)
 	world.set_form(cell.x, cell.y, cell.z, form)
 	_changed(cell)
+	return _is_new(cell)
+
+
+## Remembers that a player built in `cell` (_built): whether it is new work, no block a player built dug out there.
+func _is_new(cell: Vector3i) -> bool:
 	_built[cell] = true
 	_bound(_built)
 	return not _undone.has(cell)
@@ -150,6 +156,21 @@ func skilled(who, role: String, seconds: float, learn := 1.0) -> float:
 		return seconds
 	sk.gain(role, seconds * learn)
 	return seconds * sk.pace(role)
+
+
+## The points of the skill of building `fresh` new blocks, roads, fences or things teach: its `each` for one, however long
+## the swing was (decision 255).
+static func building_points(fresh: int) -> float:
+	return fresh * float(Skills.of_role("build").get("each", 0.0))
+
+
+## The seconds a swing of building by `who` takes that would take `seconds` with no skill (skilled); it teaches the points
+## of the `fresh` blocks, roads, fences or things it set where none stood before.
+func building(who, seconds: float, fresh: int) -> float:
+	var sk = who.get("skills")
+	if sk != null:
+		sk.gain("build", building_points(fresh))
+	return skilled(who, "build", seconds, 0.0)
 
 
 ## What the hands did (_work), for the rules of other modules.

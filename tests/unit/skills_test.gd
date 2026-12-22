@@ -2,7 +2,8 @@ extends "res://tests/unit/test_case.gd"
 ## The skills (decision 164): the levels the points make, what a level does to the time of
 ## the work, the points useful work gives (and work undone does not), the recipe made over
 ## and over, the save, a client's copy told a level rose, the land a player may hold; the
-## recipes a level opens, a skill fading unused and the scatter of shots (decision 202).
+## recipes a level opens, a skill fading unused and the scatter of shots (decision 202); building by the piece and the
+## smith's cheaper levels (decision 255).
 
 const Skills := preload("res://src/shared/content/skills.gd")
 const SkillSet := preload("res://src/shared/game/skill_set.gd")
@@ -13,11 +14,14 @@ const Fishing := preload("res://src/shared/game/fishing.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
 const OreSense := preload("res://src/client/game/ore_sense.gd")
+const Plans := preload("res://src/shared/game/plans.gd")
+const ServerStore := preload("res://src/server/server_store.gd")
 
 
 func run() -> void:
 	_test_levels()
 	_test_work()
+	_test_building()
 	_test_craft()
 	_test_land()
 	_test_yield_quality()
@@ -26,6 +30,7 @@ func run() -> void:
 	_test_recipe_levels()
 	_test_fading()
 	_test_smithing()
+	_test_cheaper_levels()
 	_test_rebalance()
 	_test_herbalism()
 	_test_aim()
@@ -145,6 +150,79 @@ func _test_work() -> void:
 	who.hands = ["tools:wooden_shovel", ""]
 	var fast := actions.dig_at(who, Vector3i(12, 1, 10), Vector3i.UP)
 	_check(not fast.is_empty() and fast.swing < dug * 0.9, "a skilled hand digs faster")
+
+
+## Building teaches by the piece (decision 255): a point for each new block, road, fence, thing and light, by the
+## blueprint and by hand alike, however long the swing; none for one set again where it was taken up or for one moved.
+func _test_building() -> void:
+	var w := _flat()
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 1, z, Mat.DIRT)
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	var plans := Plans.new()
+	var placed := _placed(w)
+	actions.plans = plans
+	placed.plans = plans
+	var who := Broad.new()
+	who.world = w
+	who.placed = placed
+	who.at = Vector3(10.5, 2.0, 12.5) * WorldData.CELL
+	who.vitals.fatigue = false
+	who.inventory.weight_limit = 1000.0
+	var id: String = Skills.of_role("build").id
+	const DIRT := "resources:dirt"
+	const SHOVEL := "tools:wooden_shovel"
+	const STOOL := "tools:stool"
+	const LAMP := "tools:oil_lamp"
+	var road: String = Array(Items.IDS).filter(Tools.lays)[0]
+	for item: String in [DIRT, SHOVEL, STOOL, LAMP, road, "tools:fence"]:
+		who.give(item, 8)
+	var dig := func(c: Vector3i) -> void: actions.dig(who, [c] as Array[Vector3i], 0.3, SHOVEL)
+	var take := func(c: Vector3i) -> void: placed.take_up(who, placed.at(c) if not placed.at(c).is_empty() else placed.light_at(c))
+	# By the blueprint: what is built, its cell, how it is taken up again.
+	for row: Array in [[DIRT, Vector3i(10, 2, 10), dig], [road, Vector3i(12, 1, 10), dig], ["tools:fence", Vector3i(14, 2, 10), take],
+			[STOOL, Vector3i(8, 2, 10), take], [LAMP, Vector3i(8, 2, 14), take]]:
+		var points: Array[float] = []
+		for i in 2:
+			if row[0] in [STOOL, LAMP]:
+				plans.add_thing(row[0], row[1], 0, [row[1]])
+			else:
+				plans.put_ghosts({row[1]: row[0]})
+			var was := who.skills.points_of(id)
+			var done := plans.build(actions, who)
+			points.append(who.skills.points_of(id) - was)
+			_check(is_equal_approx(done.get("time", 0.0), Plans.BUILD_SWING) and done.get("taught", -1.0) == points[-1],
+				"%s built by the blueprint takes the same swing and tells the helpers' points: %s" % [row[0], done])
+			row[2].call(row[1])
+		_check(points == [1.0, 0.0], "%s built by the blueprint is a point, built again where it was taken up nothing: %s" % [row[0], points])
+	# By hand, the brush laying four blocks at once.
+	who.hands = [DIRT, ""]
+	var was := who.skills.points_of(id)
+	var done := actions.place_at(who, Vector3i(12, 2, 14), Vector3i.UP, 40)
+	_check(done.get("placed", 0) == 4 and who.skills.points_of(id) == was + 4.0 and is_equal_approx(done.time, WorldActions.PLACE_SWING),
+		"four blocks laid by hand in one swing are four points: %s" % (who.skills.points_of(id) - was))
+	dig.call(Vector3i(12, 2, 14))
+	was = who.skills.points_of(id)
+	done = actions.place_at(who, Vector3i(12, 2, 14), Vector3i.UP, 40)
+	_check(done.get("placed", 0) == 1 and who.skills.points_of(id) == was, "one of them dug out and laid again is none")
+	for item: String in [STOOL, LAMP]:
+		who.at.z += 10.0 * WorldData.CELL
+		var points: Array[float] = []
+		var at := Vector3i.ZERO
+		for i in 2:
+			was = who.skills.points_of(id)
+			_check(placed.put_light_from_bag(who, item, 40) if item == LAMP else placed.put_from_bag(who, item, -1, 40), "%s is set down by hand" % item)
+			points.append(who.skills.points_of(id) - was)
+			at = (placed.lights if item == LAMP else placed.things)[-1].cell
+			take.call(at)
+		_check(points == [1.0, 0.0], "%s set down by hand is a point, again where it was taken up nothing: %s" % [item, points])
+		var aim := at + Vector3i(3, 0, 0)
+		was = who.skills.points_of(id)
+		_check((placed.put_light_at(who, item, aim, 40) if item == LAMP else placed.put_at(who, item, aim, 40)) and who.skills.points_of(id) == was + 1.0,
+			"%s set down elsewhere is a point" % item)
+		var e: Dictionary = (placed.lights if item == LAMP else placed.things)[-1]
+		_check(placed.move(who, e, aim + Vector3i(2, 0, 0), 0) and who.skills.points_of(id) == was + 1.0, "%s moved is none" % item)
 
 
 func _test_craft() -> void:
@@ -362,7 +440,7 @@ func _test_smithing() -> void:
 		"work at a forge or an anvil is the smith's, the rest the craft's, cooking the cook's")
 	var old := SkillSet.new()
 	old.from_dict({"points": {craft.id: 600.0}, "best": {craft.id: 900.0}})
-	_check(old.points_of(smith.id) == 600.0 and old.best_level_of("smith") == old.best_level_of("craft") and old.level(smith.id) == old.level(craft.id),
+	_check(old.points_of(smith.id) == 600.0 and old.best.get(smith.id, 0.0) == 900.0 and old.level(smith.id) == Skills.level_at(smith, 600.0),
 		"a character saved before the smith's craft starts it with the craft's points and best")
 	var body: Dictionary = Skills.of_role("endure")
 	old.from_dict({"points": {"core:hardiness": 300.0, "core:strength": 700.0}, "best": {"core:hardiness": 800.0, "core:strength": 700.0}})
@@ -374,6 +452,33 @@ func _test_smithing() -> void:
 	back.from_dict(JSON.parse_string(JSON.stringify(fresh.to_dict())))
 	_check(back.points_of(smith.id) == 0.0 and back.points_of(craft.id) == fresh.points_of(craft.id),
 		"one saved with it keeps the two apart")
+
+
+## The smith's levels cost less since decision 255: a smelt teaches at least the skill's `each`; a character saved before
+## comes back with the levels its points make now and knows the recipes they open, with nothing said (Workshop.settle).
+func _test_cheaper_levels() -> void:
+	var smith: Dictionary = Skills.of_role("smith")
+	var bar := Crafting.get_recipe("tools:copper_bar")
+	_check(Skills.need(smith, 1) < Skills.need(Skills.of_role("craft"), 1) and bar.time < smith.each and Workshop.points_of(bar) == float(smith.each),
+		"a smith's level costs less than another trade's, and a quick smelt teaches its least: %s" % Workshop.points_of(bar))
+	var opened := Crafting.RECIPES.filter(func(r: Dictionary) -> bool: return Crafting.skill_role(r) == "smith" and int(r.level) in [4, 5] and Crafting.possible(r))
+	var link := Link.new()
+	link.workshop = Workshop.new(link.who, _placed(_flat(16)), Rules.new())
+	ServerStore.restore(link, {"knowledge": {"seen": Items.IDS.duplicate(), "known": []},
+		"skills": {"points": {smith.id: Skills.need(smith, 5)}, "known": Skills.BY_ID.keys()}})
+	_check(link.who.skills.level(smith.id) == 5 and not opened.is_empty() and opened.all(link.workshop.knowledge.knows) and link.who.said.is_empty(),
+		"one saved before has the level and its %d recipes at once, unsaid: %s" % [opened.size(), link.who.said])
+
+
+class Link:
+	var who := Survivor.new()
+	var workshop
+
+
+## One laying two by two blocks at once.
+class Broad extends Survivor:
+	func brush() -> Dictionary:
+		return Tools.BRUSHES[1]
 
 
 ## Herbalism (role heal): medicines and teas are its work, it grows from them and from the
