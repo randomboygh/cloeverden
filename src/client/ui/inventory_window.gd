@@ -1671,11 +1671,12 @@ func _show_bag(inv) -> void:
 			_show_slots(e.items, g.cells)
 		g.grid.tooltip_text = Lang.f("[kg_n2]", [Lang.t(Items.title(e.item)), e.items.weight()])
 		g.line.light(chests.size() > 1 and e == chest_entry and switches.state("put") != BagSwitches.PUT_SPREAD)
+		var empty: bool = e.items.is_empty()
 		g.out.disabled = not StationSlots.has_ready(e)
 		if g.sort == null:
 			StationSlots.show_strip(game, g.fire, e)
 			continue
-		g.sort.disabled = e.items.is_empty()
+		g.sort.disabled = empty
 		g.sort.icon = UiStyle.centred(UiStyle.icon("sort_" + switches.by()))
 		_show_put(g.put, e, any)
 
