@@ -990,6 +990,7 @@ func cross(who, cell: Vector3i) -> String:
 			looks_changed.emit(WorldData.chunk_key(spot.x, spot.z))
 			if who != null:
 				who.say("[flowers_crossed_sprout]")
+				did.emit(who, "crossing", made[0])
 			return made[0]
 		var seed := cross_seed(made[0])
 		if seed == "":
@@ -997,6 +998,7 @@ func cross(who, cell: Vector3i) -> String:
 		world.heap_drop(seed, floor_under(cell + Vector3i.UP), 1, rng.randf() * TAU)
 		if who != null:
 			who.say("[flowers_crossed_seed]")
+			did.emit(who, "crossing", made[0])
 		return made[0]
 	return ""
 
@@ -1157,6 +1159,7 @@ func reap(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
 		if gives.is_empty():
 			continue
 		gave = true
+		did.emit(who, "harvest" if giant == "" else "giant", giant if giant != "" else f[0])
 		if _extra(who, "farm"):
 			var first: String = gives.keys()[0]
 			gives[first] += 1

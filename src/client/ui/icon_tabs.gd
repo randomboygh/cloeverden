@@ -19,6 +19,8 @@ const SIDE := 28
 
 ## The key of the tab chosen.
 var chosen := ""
+## The pictures are icons of the interface, not things': the lit tab's is dark (TabRow.dark_icon).
+var inked := false
 var _keys: Array = []
 var _buttons := {}
 var _lit := "-"
@@ -103,6 +105,8 @@ func _light() -> void:
 		if b.get_meta("lit", false) != on:
 			TabRow.light(b, on)
 			b.set_meta("lit", on)
+			if inked:
+				TabRow.dark_icon(b, on)
 	if _buttons.has(chosen):
 		_column.reveal(_keys.find(chosen))
 

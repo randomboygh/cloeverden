@@ -43,7 +43,8 @@ shown to the team `marks_share` → `team_marks`: version 9; a piece of the expl
 `duel_ask`, `duel_answer`, `duel_yield` → `duel`, `duel_over`: version 14, [territory/respawn-pvp.md](../territory/respawn-pvp.md); whether the
 player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)); the rare phenomena that run,
 `phenomena` [[[id, the share of the season it began at], …]], to one who comes in and at each change: version 18,
-[phenomena.md](../phenomena.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
+[phenomena.md](../phenomena.md); the album of collectible cards, `album_make`, `album_wild`, `album_take`, `album_put` → `album`: version 25,
+[cards.md](../cards.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
 made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,
 [server.md](server.md) «Strangers in the dark»), a line to the team (`team_chat`) — to all its members in the

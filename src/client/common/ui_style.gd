@@ -10,6 +10,8 @@ const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const PatchBox := preload("res://src/client/common/patch_box.gd")
 const GlassBox := preload("res://src/client/common/glass_box.gd")
 
+## The icons the main menu never draws, read when one is first asked for.
+const LATER := "res://src/client/common/ui_icons_later.gd"
 const FONT_PATH := "res://assets/fonts/PressStart2P.ttf"
 ## Press Start 2P is drawn on an 8x8 grid, so at 8 px one pixel of a letter is one UI
 ## pixel and the letters stay sharp (finer pixel fonts lose rows at their small size).
@@ -103,9 +105,11 @@ static func font() -> FontFile:
 	return _font
 
 
+## Icon `name` of ICONS, or of the table of those only the game's own windows draw (LATER).
 static func icon(name: String) -> Texture2D:
 	if not _icons.has(name):
-		var rows: Array = ICONS[name]
+		var table: GDScript = load(LATER) if not ICONS.has(name) else null
+		var rows: Array = table.ICONS[name] if table != null else ICONS[name]
 		var img := Image.create_empty(rows[0].length(), rows.size(), false, Image.FORMAT_RGBA8)
 		img.fill(Color(0, 0, 0, 0))
 		for y in rows.size():
@@ -115,7 +119,7 @@ static func icon(name: String) -> Texture2D:
 					img.set_pixel(x, y, PALETTE[row[x]])
 		# Drawn shapes a doubled middle would break (KEPT, the gestures) get a clear column
 		# (row) instead.
-		var even := _even(img, not (name in KEPT or name.begins_with("g_")))
+		var even := _even(img, not (name in (table.KEPT if table != null else KEPT) or name.begins_with("g_")))
 		_icons[name] = UiAtlas.add(even)
 		remember(_icons[name], even)
 	return _icons[name]

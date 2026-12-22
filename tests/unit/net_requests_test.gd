@@ -55,6 +55,7 @@ func _test_requests() -> void:
 	_test_requests_input_layout()
 	_test_requests_dig()
 	_test_requests_craft()
+	_test_requests_album()
 	_test_requests_flush()
 	_test_requests_chest()
 	_test_requests_chest_moved()
@@ -232,6 +233,39 @@ func _test_requests_dig() -> void:
 		"the bytes both ways are counted (%d sent, %d received)" % [net.sent_bytes, net.received_bytes])
 	_check(net.request(Protocol.EAT, ["x"]).value == null and net.request(Protocol.DIG, [Vector3i.ZERO]).value == null
 		and net.request("nothing", []).value == null, "a request that does not fit is answered null and does nothing")
+
+
+## The album of collectible cards: a deed's part is told with what came, the cards are put together, taken into the bag
+## and back by requests, each answered after the album's copy was told of it.
+func _test_requests_album() -> void:
+	events.clear()
+	s.deeds.deed(a, "near", "animals:bear")
+	s.tick(0.1)
+	host.flush(net)
+	var told: Array = events.filter(func(e: Array) -> bool: return e[0] == Protocol.ALBUM)
+	_check(told.size() == 1 and told[0][1][1].get("core:bear", [0])[0] == 2 and ["core:bear", 2] in told[0][1][3],
+		"a deed's parts are told with the card and how many came: %s" % [told])
+	a.album.add_parts("core:bear", 11, 0)
+	a.album.add_wild()
+	events.clear()
+	_check(net.request(Protocol.ALBUM_MAKE, ["core:bear", 0]).value == 3 and a.album.count("core:bear", 0) == 3,
+		"all the sketches there are parts for are put together at once")
+	_check(net.request(Protocol.ALBUM_MAKE, ["core:bear", 1]).value == 1 and net.request(Protocol.ALBUM_MAKE, ["core:bear", 1]).value == 0,
+		"three of them are a copper card, and no more")
+	_check(net.request(Protocol.ALBUM_WILD, ["core:bear"]).value == true and a.album.parts("core:bear") == 2
+		and net.request(Protocol.ALBUM_WILD, ["core:bear"]).value == false, "a part that fits any card is added, while there is one")
+	told = events.filter(func(e: Array) -> bool: return e[0] == Protocol.ALBUM)
+	_check(not told.is_empty() and told[-1][1][1].get("core:bear") == a.album.of("core:bear") and told[-1][1][2] == a.album.wild
+		and not told[-1][1][0], "what changed is told, not the whole album: %s" % [told])
+	_check(net.request(Protocol.ALBUM_TAKE, ["core:bear", 1]).value == true and a.inventory.count("core:card") == 1
+		and a.album.count("core:bear", 1) == 0, "a card goes into the bag as a thing")
+	var at: int = range(a.inventory.slots.size()).filter(func(i: int) -> bool:
+		return a.inventory.slots[i] != null and a.inventory.slots[i][0] == "core:card")[0]
+	_check(net.request(Protocol.ALBUM_PUT, [at]).value == true and a.inventory.count("core:card") == 0
+		and a.album.count("core:bear", 1) == 1, "and back into the album")
+	_check(net.request(Protocol.ALBUM_MAKE, ["core:bear"]).value == null and net.request(Protocol.ALBUM_TAKE, [1, 1]).value == null
+		and net.request(Protocol.ALBUM_PUT, ["x"]).value == null and net.request(Protocol.ALBUM_WILD, [["core:bear"]]).value == null,
+		"a request about the album that does not fit is answered null")
 
 
 func _test_requests_craft() -> void:
