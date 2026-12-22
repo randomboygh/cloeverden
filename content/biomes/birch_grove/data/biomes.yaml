@@ -10,7 +10,9 @@
 # a campfire), hot, frost; picture — the bundle's picture of its land for that page (tools/art/biomes); sandstorms — instead of rain
 # sandstorms. zone — the climate zone (polar, north, temperate, steppe, hot, tropic, mountain), a label
 # for the map and reports. color — the colour on the map. tints — the biome's ground and water colours instead of their own (by
-# the names of the top field and water: {sand: "#e6dcbe", water: "#4cc6bc"}). References to species and bushes are soft: without their bundle the share is empty.
+# the names of the top field and water: {sand: "#e6dcbe", water: "#4cc6bc"}). marks — what lies over its grass
+# and moss, so that they do not repeat: needles (with roots), leaves, dry (tussocks, bare crust), lichen (with stones); no field — none.
+# References to species and bushes are soft: without their bundle the share is empty.
 # Birch grove: a warm and not the wettest window inside the meadow (narrower than it, so it wins), light
 # birches with rowan and a rare oak, bushes of dog rose and currant. Species and bushes are bundles of "Plants",
 # references are soft.
@@ -30,5 +32,6 @@
   color: "#8fb45a"
   spring_chance: 0.15
   tints: {grass: "#5e8640"}
+  marks: leaves
   moss: plants:moss_ground
   moss_above: 0.68

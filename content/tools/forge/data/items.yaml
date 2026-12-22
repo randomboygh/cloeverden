@@ -11,6 +11,7 @@
   model: forge
   skill: smith
   prop: forge
+  weathers: []
   # It burns like a campfire, but only on charcoal (hot_fuel): set down cold, lit and fed, and only
   # while it burns is anything smelted at it; the charcoal of a recipe is what reduces the ore.
   fire: true

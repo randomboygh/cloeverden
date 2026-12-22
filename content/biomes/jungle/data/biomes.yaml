@@ -11,7 +11,9 @@
 # a campfire), hot, frost; picture — the bundle's picture of its land for that page (tools/art/biomes); sandstorms — instead of rain
 # sandstorms. zone — the climate zone (polar, north, temperate, steppe, hot, tropic, mountain), a label
 # for the map and reports. color — the colour on the map. tints — the biome's ground and water colours instead of their own (by
-# the names of the top field and water: {sand: "#e6dcbe", water: "#4cc6bc"}). References to species and bushes are soft: without their bundle the share is empty.
+# the names of the top field and water: {sand: "#e6dcbe", water: "#4cc6bc"}). marks — what lies over its grass
+# and moss, so that they do not repeat: needles (with roots), leaves, dry (tussocks, bare crust), lichen (with stones); no field — none.
+# References to species and bushes are soft: without their bundle the share is empty.
 # Jungle: the hottest and wettest window — the tropic zone. A dense forest of giant ceibas with palms
 # between them (a few fan palms among them) and an understory of bananas and bushes. Ceiba, palm, fan palm and banana
 # are bundles of "Plants", references are soft.
@@ -27,6 +29,7 @@
   bushes: {plants:banana: 0.55, plants:shrub: 0.45}
   bush_sparsity: 45
   tints: {grass: "#4a8c3e", water: "#56a48c"}
+  marks: leaves
   start: hot
   picture: picture.png
   color: "#2f6b2a"

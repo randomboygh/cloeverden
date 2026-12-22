@@ -6,6 +6,7 @@
   title: "[plants.materials.log]"
   role: trunk
   roof: false
+  wear: wood
   hotbar: 7
   item: resources:log
   dig: axe

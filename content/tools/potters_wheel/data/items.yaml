@@ -9,6 +9,7 @@
   icon: potters_wheel
   model: potters_wheel
   prop: potters_wheel
+  weathers: []
 - id: raw_pot
   title: "[tools.items.raw_pot]"
   description: "[tools.items.raw_pot.about]"

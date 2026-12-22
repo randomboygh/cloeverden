@@ -353,8 +353,8 @@ static func _crop(grass: PackedFloat32Array, x: int, y: int, z: int, f: Array, r
 		return across
 	for fz in CROP_ROWS:
 		for fx in CROP_ROWS:
-			var jx := rng.randf_range(-0.06, 0.06)
-			put(grass, Vector3(x + fx + jx, y + 1.0, z + fz) * CELL)
+			var jx := rng.randf_range(-0.11, 0.11)
+			put(grass, Vector3(x + fx + jx, y + 1.0, z + fz + rng.randf_range(-0.07, 0.07)) * CELL)
 			_put4(grass, float(kind), rng.randf_range(0.92, 1.06), rng.randf(), 0.0)
 	return CROP_ROWS.size() * CROP_ROWS.size()
 

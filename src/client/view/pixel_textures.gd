@@ -14,11 +14,12 @@ const TILE := 16
 ## common.gdshaderinc), three tiles a material.
 const TILES := 16
 const ROWS := 12
-## Under the tiles the marks of natural ground (MARKS_PICTURE, drawn by tools/art/ground_marks), in the order of
-## Mat.MARKS: a row of texels a kind for the layers of its walls, then 48 a kind for its pictures (MARKS_* in
+## Under the tiles the marks that keep them from repeating (MARKS_PICTURE, drawn by tools/art/ground_marks), in the order of
+## Mat.MARKS: a row of texels a kind for the layers of its walls, then the grounds' pictures, 48 rows a kind; the ores' faces;
+## the season's snow and the beds, tops only; the boards of things; what the lands strew (MARKS_* and BOARD_* in
 ## world.gdshader). MARKS_ROWS rows of TILE px (ATLAS_MARKS in common.gdshaderinc).
 const MARKS_PICTURE := "res://content/core/textures/ground_marks.png"
-const MARKS_ROWS := 46
+const MARKS_ROWS := 89
 const TUFT := 8
 ## Ground plants: PLANTS variants, each PLANT_W x PLANT_H px (see build_plants); the
 ## halo (Grass.HALO) is drawn without the texture and stays blank, the moss carpets
@@ -210,7 +211,8 @@ static func tint(m: int) -> Color:
 ## 14..17 and tall grass 18..21 (both masks like the tufts), cushions of moss 22..23,
 ## groups of mushrooms 24..25 and of glowing mushrooms 26..27, a spore 28 (see Grass).
 ## A row of texels under each row of them (PLANT_H) tells grass.gdshader how each column of a custom plant
-## that `looks` some other way at times changes, or comes up only after rain (see looks_texel).
+## that `looks` some other way at times changes, or comes up only after rain (see looks_texel), how it sways
+## (sway_texel), whether it floats, is never mirrored or is a crop, and how a crop's plants differ (crop_texel).
 static func build_plants() -> ImageTexture:
 	var all := PLANTS + Plants.custom_frames() + SEASON_FLOWERS
 	var img := Image.create_empty(PLANT_W * mini(all, PLANT_ROW), plant_at(all - 1).y + PLANT_H + 1, false, Image.FORMAT_RGBA8)
@@ -242,6 +244,8 @@ static func build_plants() -> ImageTexture:
 			# berries show over the snow (`snow_berries`: cranberries; grass.gdshader).
 			img.set_pixelv(under + Vector2i(2, 0), Color(1.0 if c.get("grows", "") == "water" else 0.0,
 				0.0 if c.get("mirror", true) else 1.0, 1.0 if c.kind == Plants.KINDS.CROP else (0.5 if c.get("snow_berries", false) else 0.0), 1))
+			if c.kind == Plants.KINDS.CROP and c.get("across", 1) == 1:
+				img.set_pixelv(under + Vector2i(3, 0), crop_texel(pic.get_region(Rect2i(k * PLANT_W, 0, PLANT_W, PLANT_H)), k, c.frames, c.get("mown", false)))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	for v in 4:
@@ -555,6 +559,16 @@ static func looks_texel(looks: String, shift: int, after_rain := false, autumn :
 ## `winter: false`: it fades out as the grass withers); read by grass.gdshader.
 static func sway_texel(sway: float, grass_tint := false, no_winter := false) -> Color:
 	return Color(clampf(sway, 0.0, 2.0) / 2.0, 1.0 if grass_tint else 0.0, 1.0 if no_winter else 0.0, 1.0)
+
+
+## The fourth texel of the looks row of a crop drawn as a card a plant: in red how tall its picture `frame` (stage
+## `stage` of `stages`) is, as a share of the card, so that one plant stands lower than the next; green 1 for grown
+## straw (`mown`: wheat, flax), which wind and rain lay flat in places; blue 1 for a growing stage, some of whose
+## plants are a stage behind; read by grass.gdshader.
+static func crop_texel(frame: Image, stage: int, stages: int, straw: bool) -> Color:
+	var drawn := frame.get_used_rect()
+	return Color(float(PLANT_H - drawn.position.y) / PLANT_H if drawn.has_area() else 0.0,
+		1.0 if straw and stage >= stages - 2 else 0.0, 1.0 if stage > 0 and stage < stages - 1 else 0.0, 1.0)
 
 
 ## Sets texel (x, row) of plant `v`, rows counted from the bottom; off the plant it is

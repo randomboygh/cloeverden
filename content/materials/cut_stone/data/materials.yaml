@@ -14,6 +14,7 @@
 # Whitewashed stone (белёный камень, decision 231): cut stone washed with chalk lime, the white of a
 # lighthouse or a southern house. As hard as cut stone, returns itself.
 - id: whitewash
+  wear: lime
   title: "[materials.materials.whitewash]"
   item: whitewash
   hardness: 2

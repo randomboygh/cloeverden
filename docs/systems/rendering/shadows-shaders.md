@@ -28,12 +28,13 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   the ready light is only laid out anew. Before, everything was counted whole in a frame and in a forest gave «engine» freezes
   of 100–200 ms on a phone. The time goes into the log as the part «rays».
 - `src/client/view/pixel_textures.gd` — the atlas of materials from the mods' textures, bark as virtual
-  materials after the real ones, the marks of natural ground under them ([rules.md](rules.md)), grass, shrubs, cloud noise; `tint` — the mean colour for maps and particles.
+  materials after the real ones, the marks under them ([marks.md](marks.md)), grass, shrubs, cloud noise; `tint` — the mean colour for maps and particles.
 - `src/client/view/voxel_model.gd`, `voxel_props.gd` — the voxel models of things from
   `content/<mod>/models/<model>.png` (`VoxelModel.from_image`), in the code only a lump of a block, a sack and
   a bundle. `build_mesh` draws a quad for every open voxel face; `build_merged_mesh` merges the open faces of one
   side, layer, colour and flag into rectangles (optimization row 16, DRAW-6A: all things' models 125,552 → 44,000
-  triangles), with `shape_only` whatever their colour (13,236: a caster for the sun, DRAW-6C).
+  triangles), with `shape_only` whatever their colour (13,236: a caster for the sun, DRAW-6C). A thing set down has its
+  faces merged board by board (`voxel_boards.gd`, [marks.md](marks.md)).
 - `src/client/view/voxel_contour.gd` — the contour round every thing of voxels: placed, hung, held up in the build mode,
   lying, thrown, a vessel with its oars and cargo, a campfire's logs (the user's ask 2026-12-22). A line a pixel of the
   picture wide where the thing ends on the screen, of the colour of the voxels it runs along: 0.57 of it, 0.78 on the

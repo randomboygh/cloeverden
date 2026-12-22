@@ -116,15 +116,16 @@ func prepare(_w = null) -> void:
 ## factors taken in linear colour came out far too strong, 2026-11-01).
 static func tints() -> Image:
 	var img := Image.create_empty(TINT_MATERIALS, TINT_BIOMES, false, Image.FORMAT_RGBA8)
-	img.fill(Color(NO_TINT, NO_TINT, NO_TINT, 1.0))
+	img.fill(Color(NO_TINT, NO_TINT, NO_TINT, 0.0))
 	for b in mini(Biomes.RECORDS.size(), TINT_BIOMES - 1):
+		img.set_pixel(Mat.GRASS, b, Color(NO_TINT, NO_TINT, NO_TINT, Biomes.marks(b) / 255.0))
 		var named: Dictionary = Biomes.tints(b)
 		for m: int in named:
 			if m >= TINT_MATERIALS:
 				continue
 			var own: Color = WATER_SHALLOW if m == Mat.WATER else PixelTextures.tint(m)
 			var want: Color = named[m]
-			img.set_pixel(m, b, Color(_factor(want.r, own.r), _factor(want.g, own.g), _factor(want.b, own.b), 1.0))
+			img.set_pixel(m, b, Color(_factor(want.r, own.r), _factor(want.g, own.g), _factor(want.b, own.b), img.get_pixel(m, b).a))
 	return img
 
 

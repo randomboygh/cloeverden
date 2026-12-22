@@ -150,6 +150,7 @@ class FakeHazeGame:
 func run() -> void:
 	_test_pixel_view()
 	_test_season_flowers()
+	_test_crops_stand()
 	_test_tracks()
 	_test_tracks_wash()
 	_test_chips()
@@ -1174,6 +1175,25 @@ func _test_season_flowers() -> void:
 		and is_equal_approx(SkyScript.flower_target(1, 0.0), 1.0)
 		and is_equal_approx(SkyScript.flower_target(1, 1.0), 2.0)
 		and is_equal_approx(SkyScript.flower_target(SkyScript.Clock.AUTUMN, 0.5), 2.0), "each season has its own flowers")
+
+
+## A crop's stages tell the grass shader how tall they are drawn, which are of straw the wind may lay and which may be a stage
+## behind (PixelTextures.crop_texel); one drawn two cells across and what is no crop tell nothing.
+func _test_crops_stand() -> void:
+	var frame := Image.create_empty(PixelTextures.PLANT_W, PixelTextures.PLANT_H, false, Image.FORMAT_RGBA8)
+	frame.fill_rect(Rect2i(3, 6, 4, PixelTextures.PLANT_H - 6), Color.GREEN)
+	_check(PixelTextures.crop_texel(frame, 1, 4, true) == Color(18.0 / 24.0, 0.0, 1.0), "a young stage: its height, and it may lag behind")
+	_check(PixelTextures.crop_texel(frame, 3, 4, true) == Color(18.0 / 24.0, 1.0, 0.0), "grown straw may lie laid over")
+	_check(PixelTextures.crop_texel(frame, 3, 4, false) == Color(18.0 / 24.0, 0.0, 0.0), "grown leaves may not")
+	var img: Image = PixelTextures.build_plants().get_image()
+	var wrong := []
+	for c: Dictionary in Plants.CUSTOM:
+		var tells: bool = c.kind == Plants.KINDS.CROP and int(c.get("across", 1)) == 1
+		for k in Plants.columns(c):
+			var t := img.get_pixelv(PixelTextures.plant_at(PixelTextures.PLANTS + c.first + k) + Vector2i(3, PixelTextures.PLANT_H))
+			if (t.r > 0.0) != tells:
+				wrong.append([c.id, k, t])
+	_check(wrong.is_empty(), "every stage of a crop tells its height, no other plant: %s" % [wrong.slice(0, 6)])
 
 
 ## The thin ice given way under the feet opens holes beside each other, drawn torn as one

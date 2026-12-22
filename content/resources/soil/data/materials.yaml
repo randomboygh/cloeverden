@@ -50,6 +50,7 @@
   role: bed
   priority: 5
   side_fray: 2
+  marks: bed
   item: dirt
   dig: shovel
   step: step_dirt
@@ -59,6 +60,7 @@
   role: bed_wet
   priority: 5
   side_fray: 2
+  marks: bed
   item: dirt
   dig: shovel
   step: step_dirt

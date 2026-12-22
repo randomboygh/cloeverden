@@ -13,6 +13,7 @@
   icon: fish_trap
   model: fish_trap
   prop: fish_trap
+  weathers: []
   storage: 4
   category: stations
   in_water: true
