@@ -24,6 +24,8 @@ signal calls_changed
 signal marks_changed
 ## The protection after coming back to life began (`on`) or is over (take_fight).
 signal shield_changed(on: bool)
+## The host changed where players may fight (`pvp`) while the player is here (take_fight).
+signal fights_changed(mode: String)
 
 ## Seconds between a change of the player's markers and telling the server the ones shown
 ## to the team (sync_marks): a name typed letter by letter is told once.
@@ -49,6 +51,7 @@ var pvp := "land"
 var protected := 0
 var fight := 0
 var shield := 0
+var _fight_told := false
 ## The calls «Сюда» shown, one a caller, the newest last: [[caller's id, name, column (Vector2i),
 ## until (Time seconds), came (Time seconds)]…].
 var calls: Array = []
@@ -164,6 +167,9 @@ func take_fight(f: Array) -> void:
 		changed.emit()
 	if had != (shield > 0):
 		shield_changed.emit(shield > 0)
+	if _fight_told and pvp != was[0]:
+		fights_changed.emit(pvp)
+	_fight_told = true
 
 
 ## Gives the protection as a newcomer up (Fights.give_up).

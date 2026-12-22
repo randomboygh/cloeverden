@@ -54,7 +54,8 @@ The cards over the game wait for their moment in a line, one at a time (`EntryCa
 `Hud.cards`): `ask(id, order, make, read)`, the lower order first (`CONTROLS` 0, `SERVER` 10). One opens once the player is
 in the world, the main menu's picture gone, with no window, pause, sleep, death, duel, photo mode or benchmark over the
 game for 0.4 s; what comes over the one shown puts it away and it opens again later; closed by the player, `read` is
-called and the next one comes. A new card of the entry (a server's rules) goes there.
+called and the next one comes. A server's card (`ServerCard`, `Hud.greet`; what it says and when:
+[server-facts.md](../network/server-facts.md)) comes there after the controls. A new card of the entry goes there too.
 
 The windows at the bottom (queue 2м item 5): «Interface → Windows» puts the bag's window (the bag, the craft, a chest
 and its other tabs) of a phone held upright in the middle (as before, the default), at the bottom `LOW_GAP` over the
@@ -202,7 +203,11 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   `StationWork`, [workshop.md](../crafting/workshop.md), user 2026-12-22), on the left the stations in a row (hands, near
   ones, then far ones pale — as many as fit); at a dye vat «wash out | dye anew» (amber) in its place. In the recipe's head, before «?», a pin pins the recipe (lit while
   pinned) and, once something was asked for, «Repeat the last» (an arrow and the last thing's picture) chooses that
-  recipe and queues one more, letting a paused queue go (backlog 2е items 5–7, user's picks 2026-12-19). The recipe
+  recipe and queues one more, letting a paused queue go (backlog 2е items 5–7, user's picks 2026-12-19). The queue's
+  row (`CraftPanel._show_queue`) has a cell for each job while they all fit, else one for each run of a recipe, «×N»
+  what it makes, and «+N» for the cells left out. The most it takes, «×200», is wider than such a cell (24 px) in the
+  font's digits, so its counts are in digits half as wide (`HotbarSlot.narrow`, `src/client/common/narrow_digits.gd`,
+  user's pick 2026-12-22); one too wide even so goes without its «×» («1600» sling stones). The recipe
   pinned stands in the left column under the state (`PinnedRecipe`, the toasts under it): its name with a cross, a
   line per material (have/need of the bag and the chests near), its station and tools, each turning green with a
   tick once there (the name too when all are); a tap opens the craft tab on it (`Hud.open_craft_at`); it is kept per

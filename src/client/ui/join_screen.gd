@@ -8,10 +8,15 @@ extends "res://src/client/ui/kit/window.gd"
 ## «Сервер», its groups parted by section strips with an icon (Kit.section): the address
 ## of a server (`wss://…` through a tunnel, `ws://адрес:порт` in the home network; read by
 ## ServerList.normalize), the password when the server asks one, the servers of the home
-## network found by themselves (LanFinder, not in the browser: name, players, a lock when
-## a password is asked, faded when the build differs; a tap puts the address in the
-## field) and the servers joined
-## lately (a tap puts the address in the field, the trash forgets it in two taps). Enter in
+## network found by themselves (LanFinder, not in the browser: name, players, how players fight
+## there, a lock when a password is asked, faded when the build differs; a tap puts the address
+## in the field) and the servers joined
+## lately (a tap puts the address in the field, the trash forgets it in two taps). Under the address
+## the server itself tells what it is (ServerAbout), and in their rows the recent ones do
+## (ServerRow): the servers are asked before anyone joins them (ServerAsker, docs/systems/network/
+## server-facts.md). On a phone on its side and on a computer the address, what the server tells and the password
+## stand left, the lists right (Kit.double_fits). The row of the server in the address field stands on «Персонаж» too:
+## one new to the game who came by a friend's link sees there how players fight, before they join. Enter in
 ## the name goes on to «Сервер» (to the password once an address is in).
 ## «Подключиться» says `chosen` with the address, the name and the password; «Назад» (or
 ## Escape) says `cancelled`. Why the last joining failed shows over the buttons. When the
@@ -26,11 +31,14 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const CharacterPage := preload("res://src/client/ui/character_page.gd")
 const LanFinder := preload("res://src/client/net/lan_finder.gd")
+const ServerAsker := preload("res://src/client/net/server_asker.gd")
+const ServerRow := preload("res://src/client/ui/server_row.gd")
+const ServerAbout := preload("res://src/client/ui/server_about.gd")
 
 ## How wide the pages' rows are, as in «Создать сервер».
 const WIDTH := Kit.ROW
 const ROW_H := 30
-## A recent server's row and its square trash button.
+## A recent server's square trash button.
 const FORGET := 40
 
 signal chosen(url: String, name: String, password: String)
@@ -47,8 +55,24 @@ var _recent_rows: VBoxContainer
 ## The servers of the home network: who looks for them (null in the browser), their rows.
 var _lan: LanFinder
 var _lan_rows: VBoxContainer
+## Asks the servers what they are; the rows of the recent ones by address (ServerRow) with how they last told they
+## fight (ServerList.facts), and what the server in the address field tells.
+var _asker := ServerAsker.new()
+var _asked_rows := {}
+var _known := {}
+var _about: ServerAbout
+## The names of the recent servers by address. On «Персонаж» the row of the server in the address field, the box it
+## stands in, how wide it is and the [address, name, width] it was made for (_tell_going).
+var _titles := {}
+var _going_row: ServerRow
+var _going: VBoxContainer
+var _going_wide := float(WIDTH)
+var _going_as: Array = []
 ## The trash buttons: two taps each.
 var _bins := TwoTap.new()
+## The two halves of «Сервер» and the buttons under the pages: side by side where the window is double.
+var _halves: BoxContainer
+var _foot: BoxContainer
 var _go: Button
 var _back: Button
 ## The tabs, «Персонаж» and «Сервер», their pages, the tab shown.
@@ -88,19 +112,37 @@ func _ready() -> void:
 	for i in 2:
 		_pages.append(Kit.column(6))
 		pages.add_child(_pages[i])
+	_going = Kit.column(0)
+	_pages[0].add_child(_going)
 	_character = CharacterPage.new(WIDTH, false)
 	_character.vertical = true
+	# Beside the rows it stands at their top: in the middle of them a low screen would cut it.
+	_character.stage.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_pages[0].add_child(_character)
 	_name = _character.name_field
 	_name.text_submitted.connect(func(_t: String) -> void: _next_after(_name))
-	var server := _pages[1]
+	_halves = BoxContainer.new()
+	_halves.vertical = true
+	_pages[1].add_child(_halves)
+	var server := Kit.column(6)
+	server.custom_minimum_size.x = WIDTH
+	_halves.add_child(server)
+	_asker.secure = _secure_page()
 	var recent := ServerList.recent()
 	_url = _field(server, "server", "[server_address]", "[wss_or_ws_address_port]")
 	_url.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_URL
 	_url.text = _start_url if _start_url != "" else (recent[0].url if not recent.is_empty() else "")
+	_url.text_changed.connect(func(_t: String) -> void:
+		_asker.typed(ServerList.normalize(_url.text), _now())
+		_tell_about())
+	_about = ServerAbout.new(WIDTH)
+	server.add_child(_about)
 	_password = _field(server, "lock", "[password]", "[if_the_server_asks]")
 	_password.secret = true
 	_password.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_PASSWORD
+	server = Kit.column(6)
+	server.custom_minimum_size.x = WIDTH
+	_halves.add_child(server)
 	if LanFinder.works():
 		server.add_child(_strip("server", "[on_this_network]"))
 		_lan_rows = Kit.column(4)
@@ -113,14 +155,21 @@ func _ready() -> void:
 	_recent_rows = Kit.column(4)
 	server.add_child(_recent_rows)
 	_fill_recent(recent)
+	_asker.ask(ServerList.normalize(_url.text), _now())
+	_tell_about()
 	_error = Kit.note("", 0.0, UiStyle.DANGER)
 	box.add_child(_error)
 	_say(_start_error)
 	# The buttons under the pages stand flush with the frame's room, as in every window.
+	_foot = BoxContainer.new()
+	_foot.vertical = true
+	_foot.add_theme_constant_override("separation", 6)
+	box.add_child(_foot)
 	_go = Kit.accent_button("[connect]", submit, 0.0, ROW_H + 4)
-	box.add_child(_go)
 	_back = Kit.button("[back]", back, 0.0, ROW_H + 4)
-	box.add_child(_back)
+	for b: Button in [_go, _back]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_foot.add_child(b)
 	show_tab(0 if _name.text.strip_edges() == "" else 1)
 	show_fitted()
 	_announce.call_deferred()
@@ -136,6 +185,18 @@ func layout(screen: Vector2) -> void:
 		_character.set_wide(screen.x > screen.y)
 	if _scroll == null:
 		return
+	var double := Kit.double_fits(screen, MARGIN)
+	_character.vertical = not double
+	_character.alignment = BoxContainer.ALIGNMENT_CENTER
+	_halves.vertical = not double
+	_halves.add_theme_constant_override("separation", Kit.COLUMN_GAP if double else 6)
+	# The buttons in one line on any screen wider than tall: a large interface leaves the pages little height there.
+	var across := screen.x > screen.y
+	_foot.vertical = not across
+	_foot.move_child(_back, 0 if across else 1)
+	_going_wide = 2 * WIDTH + Kit.COLUMN_GAP if double else WIDTH
+	_tabs.custom_minimum_size.x = _going_wide
+	_tell_going()
 	UiStyle.bar_room(_room, false)
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var rows := _tallest_page()
@@ -215,32 +276,101 @@ func _next_after(f: LineEdit) -> void:
 		submit()
 
 
-## A row for each server joined lately (ServerList.RECENT at most): its name and
-## address; a tap puts the address in the field.
+## Puts the address `url` of a row in the field: its server tells what it is under it.
+func _pick(url: String, asks := false) -> void:
+	_url.text = url
+	_say("")
+	_asker.ask(url, _now())
+	_tell_about()
+	if asks:
+		_password.grab_focus()
+
+
+## A row for each server joined lately (ServerList.RECENT at most): its name, its address and, once it answered,
+## its players and fights (till then the fights as it told them last); a tap puts the address in the field.
 func _fill_recent(recent: Array[Dictionary]) -> void:
 	for c in _recent_rows.get_children():
 		c.queue_free()
 		_recent_rows.remove_child(c)
 	_bins.disarm()
+	_asked_rows.clear()
+	_titles.clear()
 	_recent.visible = not recent.is_empty()
 	for r: Dictionary in recent:
 		var row := Kit.row(4)
-		var title: String = r.title if r.title != "" else "[server_name]"
 		var url: String = r.url
-		var b := Kit.button(Lang.line("%s\n%s", [title, _short(r.url)]), func() -> void:
-			_url.text = url
-			_say(""), 0.0, FORGET)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.clip_text = true
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(b)
+		var its := ServerRow.new(r.title if r.title != "" else Lang.t("[server_name]"), _short(url), WIDTH - FORGET - 4, _pick.bind(url))
+		row.add_child(its.button)
 		row.add_child(_bins.guard(Kit.icon_button("trash", "[remove_the_server_from_the]", Callable(), FORGET),
 			_forget.bind(url)))
 		_recent_rows.add_child(row)
+		_asked_rows[url] = its
+		_titles[url] = r.title
+		_known[url] = ServerList.facts(url)
+		_asker.ask(url, _now())
+	_tell_rows()
 
 
-## A row for each server of the home network (LanFinder): its name, players and
-## address, a lock when it asks a password, faded when its build is another; a tap puts
+## What the recent servers told goes into their rows, how they fight is kept for the next time.
+func _tell_rows() -> void:
+	for url: String in _asked_rows:
+		var facts := _facts(url)
+		if facts.get("pvp", "") != "" and {"pvp": facts.pvp, "newcomer": facts.newcomer} != _known[url]:
+			_known[url] = {"pvp": facts.pvp, "newcomer": facts.newcomer}
+			ServerList.set_facts(url, facts.pvp, facts.newcomer)
+		_asked_rows[url].tell(facts if not facts.is_empty() else _known[url],
+			facts.is_empty() and _asker.state(url) == ServerAsker.SILENT)
+
+
+## What the server of `url` told of itself: in answer to the question, or in the home network; {} nothing.
+func _facts(url: String) -> Dictionary:
+	if _asker.state(url) == ServerAsker.TOLD:
+		return _asker.facts(url)
+	return _lan.found.get(url, {}) if _lan != null else {}
+
+
+## The row of the server in the address field, on «Персонаж»: its name, its players and how they fight, as in the
+## lists of «Сервер», where a tap goes; with no address it says so.
+func _tell_going() -> void:
+	var url := ServerList.normalize(_url.text)
+	var facts := _facts(url)
+	var title: String = facts.get("title", _titles.get(url, ""))
+	if title == "":
+		title = Lang.t("[server_name]" if url != "" else "[no_server_picked]")
+	var made := [url, title, _going_wide]
+	if made != _going_as:
+		_going_as = made
+		for c in _going.get_children():
+			_going.remove_child(c)
+			c.queue_free()
+		_going_row = ServerRow.new(title, _short(url) if url != "" else Lang.t("[pick_it_on_the_tab_server]"), _going_wide, show_tab.bind(1))
+		_going.add_child(_going_row.button)
+	_going_row.tell(facts if not facts.is_empty() else _known.get(url, {}), facts.is_empty() and _asker.state(url) == ServerAsker.SILENT)
+
+
+## Shows what the server in the address field tells of itself, or how the asking goes.
+func _tell_about() -> void:
+	_tell_going()
+	var url := ServerList.normalize(_url.text)
+	var facts := _facts(url)
+	if not facts.is_empty():
+		_about.tell(facts)
+		return
+	match _asker.state(url):
+		ServerAsker.ASKING:
+			_about.say("[asking_the_server]")
+		ServerAsker.OLD:
+			_about.say("[an_old_server_tells_nothing]")
+		ServerAsker.SILENT:
+			_about.say("[the_server_does_not_respond]")
+		_:
+			# Not asked: none yet, one half typed, or one this page may not join.
+			var why := ServerList.problem(url, _asker.secure) if url != "" else ""
+			_about.say(why if why != "" else "[pick_a_server]")
+
+
+## A row for each server of the home network (LanFinder): its name, players, address and fights,
+## a lock when it asks a password, faded when its build is another; a tap puts
 ## the address in the field (and goes to the password when one is asked). While none is
 ## heard, a line says they are looked for.
 func _fill_lan() -> void:
@@ -252,34 +382,34 @@ func _fill_lan() -> void:
 		_lan_rows.add_child(Kit.note("[looking_for_servers_on_this]", WIDTH))
 		return
 	for c: Dictionary in found:
-		var title: String = c.title if c.title != "" else "[server_name]"
 		var url: String = c.url
-		var asks: bool = c.password
-		var where: String = _short(url) if c.same else Lang.line("%s · %s", ["[another_version]", _short(url)])
-		var b := Kit.button(Lang.line("%s · %s/%s\n%s", [title, str(c.online), str(c.most), where]), func() -> void:
-			_url.text = url
-			_say("")
-			if asks:
-				_password.grab_focus(), WIDTH, FORGET)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.clip_text = true
-		if asks:
-			b.icon = UiStyle.icon("lock")
-			b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var its := ServerRow.new(c.title if c.title != "" else Lang.t("[server_name]"),
+			_short(url) if c.same else "%s · %s" % [Lang.t("[another_version]"), _short(url)], WIDTH, _pick.bind(url, c.password))
+		its.tell(c)
 		if not c.same:
-			b.modulate.a = 0.55
-		_lan_rows.add_child(b)
+			its.button.modulate.a = 0.55
+		_lan_rows.add_child(its.button)
 
 
 func _process(_delta: float) -> void:
-	if _lan != null and _lan.poll(Time.get_ticks_msec() / 1000.0):
+	var told := _asker.poll(_now())
+	if _lan != null and _lan.poll(_now()):
 		_fill_lan()
+		told = true
 		fit.call_deferred()
+	if told:
+		_tell_rows()
+		_tell_about()
 
 
 func _exit_tree() -> void:
+	_asker.close()
 	if _lan != null:
 		_lan.close()
+
+
+static func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
 
 
 ## Forgets the server (ServerList.forget) on the trash's second tap, lists the rest and

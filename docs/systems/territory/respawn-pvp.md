@@ -50,7 +50,8 @@ start, the decay of abandoned land.
   not. The mode is `[rules] pvp` in `server.cfg` (`Config.rules`, `Config.pvp`), `--pvp off|land|all` from a
   terminal, the row «PvP» in the «Create a server» window. The event `fight` [mode, minutes of protection,
   seconds of the tag, seconds of the protection after a death] → `game.team` (`take_fight`); the «Team» tab writes the
-  server's mode and protection.
+  server's mode and protection. A player sees both before joining, on a card at the first entry and when the host
+  changes them ([server-facts.md](../network/server-facts.md)).
 
 **How it is built (the peaceful circle and the protection after a death, queue 2щ item 3, decision 243)**
 - `src/shared/game/peace.gd` (`Session.peace`): the columns within `Rules.peace_radius` 32 cells (16 m, 0 none) of the

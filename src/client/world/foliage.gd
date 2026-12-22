@@ -435,7 +435,7 @@ static func _column(job: Job, x: int, z: int) -> void:
 		if not turf.is_empty() and turf.has(Vector3i(x, y, z)):
 			kinds = Grass.turf_kinds(kinds, turf[Vector3i(x, y, z)], rng)
 		elif w.low_grass.has(Vector2i(x, z)):
-			Grass.lower(kinds)
+			Grass.lower(kinds, w.low_grass[Vector2i(x, z)])
 		# The mushrooms against a trunk beside the cell (and honey fungus), its last kinds (Grass._by_trunk) unless
 		# they were picked.
 		if not kinds.is_empty() and Grass.by_trunk_kind(kinds[-1]):

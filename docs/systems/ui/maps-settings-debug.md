@@ -193,8 +193,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   draw call and starts a new one at every change of texture, of kind (a nine-patch, a polygon) or of a control's
   `modulate`. So the interface's small pictures share one texture, `common/ui_atlas.gd` (`UiAtlas.add(img)` gives
   an AtlasTexture of its page; the nine-patches of `UiStyle`, its icons, `outlined`/`centred`, the item pictures of
-  `ItemIcons`, the slots' quality glows, `UiAtlas.white()` for plain rects), and the frames are drawn as nine rects
-  of it by `common/patch_box.gd` (`PatchBox`, what `UiStyle.panel/button/slot/...` return; StyleBoxTexture's
+  `ItemIcons`, the slots' quality glows, `NarrowDigits`, `UiAtlas.white()` for plain rects), and the frames are drawn
+  as nine rects of it by `common/patch_box.gd` (`PatchBox`, what `UiStyle.panel/button/slot/...` return; StyleBoxTexture's
   nine-patch would cost a call per frame). A slot (`hotbar_slot.gd`) draws its words on a canvas item of its own
   after all the cells beside it (`_ink`), and is faded by `fade`, never `modulate`; the touch stick sends its
   shapes as one triangle list. Phone layout, xvfb: the HUD 73 → 29 calls, the bag 213 → 86, the craft tab 154 → 74.

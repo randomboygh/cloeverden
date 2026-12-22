@@ -322,6 +322,7 @@ func _build_map() -> void:
 	game.team.mates_changed.connect(map_view.redraw)
 	game.team.calls_changed.connect(minimap.team_marks_changed)
 	game.team.marks_changed.connect(minimap.team_marks_changed)
+	game.team.fights_changed.connect(_on_fights_changed)
 	# The team's calls «Сюда» in the world, under the rest of the interface.
 	here_marks = HereMarks.new(game)
 	add_child(here_marks)

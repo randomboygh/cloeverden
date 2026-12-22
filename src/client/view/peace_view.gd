@@ -3,8 +3,8 @@ extends Node3D
 ## border, each with the blue line round it that a player nobody may hit has (the user's picks, 2026-12-22), and in the
 ## build mode the start's own land, where nothing is built nor dug (Peace.keeps), lit red. Both are laid a little a frame:
 ## a stone where its chunk is drawn (on_painted), so the nearest to the player first, and again where the ground under it
-## changes (on_cell_changed) or a thing is set down there or taken away (on_thing). Tall grass is low round the stones
-## (WorldData.low_grass). `game` is the Main node.
+## changes (on_cell_changed) or a thing is set down there or taken away (on_thing). Tall grass is drawn low round the
+## stones (WorldData.low_grass). `game` is the Main node.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -29,8 +29,10 @@ const BESIDE := [Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vecto
 const HALF := 0.35
 const LEVEL := 0.3
 const DEEP := 0.25
-## How far round a stone's place the tall grass is drawn low, in cells (to the middle of a column).
+## How far round a stone's place the tall grass is drawn low, and how far none at all is, in cells (to the middle of a
+## column).
 const MOWN := 1.2
+const BARE := 0.75
 ## No place for a stone (_place).
 const NONE := Vector3.INF
 ## The start's own land in the build mode: its light, how many cells of it are lit a frame, and how near the start
@@ -83,7 +85,8 @@ func look() -> void:
 
 ## A cell of the ground changed (ChunkStreamer.cell_changed): what lies over it is laid again.
 func on_cell_changed(cell: Vector3i) -> void:
-	if game.land.peace.keeps_any(cell - Vector3i.ONE, cell + Vector3i.ONE):
+	var peace = game.land.peace
+	if peace.keeps_any(cell - Vector3i.ONE, cell + Vector3i.ONE):
 		_kept_stale = true
 	_look_again(Vector2(cell.x + 0.5, cell.z + 0.5))
 
@@ -97,8 +100,9 @@ func on_thing(e: Dictionary) -> void:
 func on_painted(_w, key: Vector2i, leaves_only: bool) -> void:
 	if leaves_only:
 		return
+	var peace = game.land.peace
 	var low := key * WorldData.CHUNK
-	if game.land.peace.keeps_any(Vector3i(low.x, 0, low.y), Vector3i(low.x + WorldData.MASK, 0, low.y + WorldData.MASK)):
+	if peace.keeps_any(Vector3i(low.x, 0, low.y), Vector3i(low.x + WorldData.MASK, 0, low.y + WorldData.MASK)):
 		_kept_stale = true
 	for i: int in _in_chunk.get(key, []):
 		if not _left.has(i):
@@ -151,8 +155,9 @@ func _lower_grass() -> void:
 	for at in _places:
 		for z in range(floori(at.y - MOWN), floori(at.y + MOWN) + 1):
 			for x in range(floori(at.x - MOWN), floori(at.x + MOWN) + 1):
-				if at.distance_to(Vector2(x + 0.5, z + 0.5)) < MOWN:
-					low[Vector2i(x, z)] = true
+				var far := at.distance_to(Vector2(x + 0.5, z + 0.5))
+				if far < MOWN:
+					low[Vector2i(x, z)] = far > BARE
 	var was: Dictionary = game.world.low_grass
 	game.world.low_grass = low
 	var keys := {}

@@ -29,6 +29,7 @@ const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const PersonEffects := preload("res://src/client/ui/person_effects.gd")
 const BodyState := preload("res://src/client/ui/body_state.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
+const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
 const ScrollColumn := preload("res://src/client/ui/scroll_column.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -404,6 +405,13 @@ func _slots_page() -> void:
 				s.tag = "[l]"
 			3:
 				s.key = "3"
+	_caption("[small_cells_narrow_digits]")
+	row = _flow()
+	for count: String in ["×7", "×25", "×200", "×1600"]:
+		var s := _slot(row, things[0] if not things.is_empty() else "")
+		s.custom_minimum_size = Vector2.ONE * CraftPanel.JOB_SLOT
+		s.narrow = true
+		s.number = count
 	_caption("[a_strip_of_cells_between]")
 	_add_strip(things)
 	_caption("[strip_light_burning_food_fresh]")
@@ -515,6 +523,8 @@ func _fields_page() -> void:
 	var line := Kit.field("[ws_address_port]")
 	row.add_child(line)
 	row.add_child(Kit.button("[enter]", func() -> void: say(line.text if line.text != "" else "[enter]")))
+	_caption("[a_field_of_several_lines]")
+	_list.add_child(Kit.text_box(Lang.t("[write_here_several_lines]"), 0.0, 60.0))
 
 
 func _lists_page() -> void:
@@ -678,6 +688,11 @@ func _look_page() -> void:
 	row.add_child(Kit.paper([Kit.key_cap(Keys.names("act")), "[controls_card_front]"], 2))
 	row.add_child(Kit.paper(["[left_hand]", Kit.picture("mouse_big_left")], 2))
 	row.add_child(Kit.paper([Kit.picture("mouse_big_right"), "[right_hand]"], 2))
+	# A page of words on the same paper (Kit.sheet).
+	var page := Kit.column(5)
+	page.add_child(UiStyle.label("[heading]", UiStyle.DARK_INK))
+	page.add_child(UiStyle.label("[controls_card_hold]", UiStyle.PAPER_FADED))
+	row.add_child(Kit.sheet(page))
 	# Keys as the player has them bound (Kit.key_cap): alone, of one width in a row, flat in a thin line.
 	_caption("[key_caps]")
 	row = _flow()

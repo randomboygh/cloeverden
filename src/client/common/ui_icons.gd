@@ -909,6 +909,19 @@ const ICONS := {
 		".wwwwawwww.",
 		".wwwwawwww.",
 	],
+	# The peaceful circle: its stones round the fire of the start.
+	"peace": [
+		"....ww....",
+		".ww....ww.",
+		".w..aa..w.",
+		"...aaaa...",
+		"w..ayya..w",
+		"w..ayya..w",
+		"....aa....",
+		".w......w.",
+		".ww....ww.",
+		"....ww....",
+	],
 	"sack": [
 		"..m...m..",
 		"...m.m...",

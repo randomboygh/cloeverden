@@ -36,8 +36,10 @@ const WIDTH := 220
 ## The field's width in the row, and the least it takes where the row has less room (_fit_row).
 const FIELD_WIDTH := WIDTH - 40
 const FIELD_LEAST := 60
-## Letters a line may have (Requests.CHAT_MAX on the server cuts it there too).
+## Letters a line may have, and a host's command (it begins with «/»: `motd` carries a message of its own); the server
+## cuts them there too (Requests.CHAT_MAX, COMMAND_MAX).
 const MAX := 160
+const COMMAND_MAX := 400
 ## Seconds after a line of another player is felt (Vibration "call") till the next is.
 const FELT_AGAIN := 10.0
 ## The quick phrases, keys every language has (content/core/lang/*.yaml).
@@ -120,10 +122,16 @@ func _ready() -> void:
 	field = Kit.field("[say_to_those_nearby]", FIELD_WIDTH, MAX)
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	field.text_submitted.connect(func(_t: String) -> void: submit())
+	fit_length(field)
 	h.add_child(field)
 	var send := Kit.button("›", submit, Kit.FIELD_H, Kit.FIELD_H)
 	send.tooltip_text = "[say]"
 	h.add_child(send)
+
+
+## Lets the line in `f` be as long as a command while it begins with "/", else as a line of the chat.
+static func fit_length(f: LineEdit) -> void:
+	f.text_changed.connect(func(t: String) -> void: f.max_length = COMMAND_MAX if t.begins_with("/") else MAX)
 
 
 ## Shows the quick phrases over the field, or hides them.

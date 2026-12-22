@@ -81,7 +81,8 @@ length up to `CHAT_MAX` 160.
   `mods` (the server's bundles), `content` (the hash of its files) and `size`, and does not close the link: the
   game takes the files it lacks and says `enter` again (the events `mod_list` [] → [size, bytes], `mod_files`
   [[hash…]] → `mod_data` [[hash, offset, the file's size, the piece's size before packing, the piece]…]; `mods`
-  [hash, size, bundles] — the server's files changed, to a game in the world; `rules` [Rules.to_dict] — the
+  [hash, size, bundles] — the server's files changed, to a game in the world; `motd` [text] — the
+  server's message of the day, after the welcome and whenever it changes; `rules` [Rules.to_dict] — the
   rules of play the server runs, after the welcome and whenever they change: a game joined over a socket shows
   by them the craft tab's «get» and free building, never by its own «Testing» switches). The event `bye` — the client
   leaves on its own, `ping` [] — it is still there (after `PING_EVERY` 5 s of its silence; protocol version 3),
