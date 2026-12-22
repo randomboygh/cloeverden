@@ -97,6 +97,7 @@ var effects = null
 var fire_shadows = null
 var host = null
 var land = null
+var map_keeper = null
 var mod_reload = null
 var net = null
 var perf = null
