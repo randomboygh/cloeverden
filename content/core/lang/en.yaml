@@ -3559,7 +3559,7 @@
 "[core.tips.grass]": "Grass is cut by hand, with a sword or a scythe, and fiber falls from it."
 "[core.tips.shake]": "Trees can be shaken with bare hands: branches and ripe fruit fall, and now and then a wasp nest; then run."
 "[core.tips.recipe]": "A recipe becomes known once all its materials have been in your bag, and many also wait for a level of a skill."
-"[core.tips.sack]": "After death your things stay in a sack where you fell: it is marked on the map and lies there for five game days."
+"[core.tips.sack]": "The sack left by your death lies where you fell for five game days and is marked on the map."
 "[core.tips.respawn]": "After death you choose where to wake up: in your own bed, at your campfire or at a teammate's."
 "[core.guide.tips_craft]": "Crafting"
 "[core.tips.planks]": "Planks are made from a log at the workbench if there is an axe in the bag."

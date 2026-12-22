@@ -1726,9 +1726,12 @@ func _server_card(main: Node, at: String) -> void:
 	var hud = main.hud
 	main.link.motd = Motd.clean(("Ж".repeat(21) + " ").repeat(14))
 	_check(main.link.motd.length() == Motd.MOST, "the longest message: %d letters" % main.link.motd.length())
+	# The longest words of what a death takes too.
+	main.rules.death_loss = "all"
 	hud.open_server_card()
 	await _card_open(hud)
 	main.link.motd = ""
+	main.rules.death_loss = "bag"
 	var card: Control = hud.cards.card
 	_check(card is ServerCard and card.rules, "a server's card opens whole %s" % at)
 	if not card is ServerCard:
