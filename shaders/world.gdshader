@@ -464,6 +464,16 @@ vec3 wear_mark(int kind, vec2 f, float salt, bool joint, bool below_joint, float
 	return k;
 }
 
+// The way a line of the contour a pixel wide goes out of the thing on the picture (x right, y up), for an edge along
+// `along` with the face `unseen` beside it: a pixel aside, or up or down where the line is flatter than steep.
+vec2 contour_way(vec3 along, vec3 unseen, vec2 right) {
+	vec2 run = shear(along).xz;
+	vec2 away = shear(unseen).xz;
+	vec2 o = vec2(dot(run, view_up), -dot(run, right));
+	o *= o.x * dot(away, right) + o.y * dot(away, view_up) < 0.0 ? -1.0 : 1.0;
+	return abs(o.y) > abs(o.x) * 0.99 ? vec2(0.0, sign(o.y)) : vec2(sign(o.x), 0.0);
+}
+
 void vertex() {
 	if (is_drift(UV2.x, UV)) {
 		// The mound stands on the top of its cell and is lower than a cell.
@@ -506,14 +516,6 @@ void vertex() {
 		vec3 unseen = normalize(mat3(MODEL_MATRIX) * (foot ? vec3(0.0, -1.0, 0.0) : vec3(sin(way), 0.0, -cos(way))));
 		vec2 right = vec2(-view_up.y, view_up.x);
 		vec3 to_eye = vec3(0.0, 1.0, 0.0) - vec3(view_up.x, 0.0, view_up.y) * (view_slope / view_squash);
-		// The edge on the picture, and the way out of the thing across it (x right, y up).
-		vec2 run = shear(cross(seen, unseen)).xz;
-		vec2 away = shear(unseen).xz;
-		away = vec2(dot(away, right), dot(away, view_up));
-		vec2 o = vec2(dot(run, view_up), -dot(run, right));
-		o *= dot(o, away) < 0.0 ? -1.0 : 1.0;
-		// A line a pixel wide of any slope goes a pixel aside, or up or down if it is flatter than steep.
-		bool level = abs(o.y) > abs(o.x) * 0.99;
 		// How the view looks past the edge, in eighths of a turn off straight over it: the bit of VoxelContour.LOOKS.
 		bool top = seen.y > 0.5;
 		vec2 over = top ? unseen.xz : -seen.xz;
@@ -523,14 +525,24 @@ void vertex() {
 		// Of two strips a step apart (VoxelContour.STEPPED) one only at another tilt than the usual.
 		shown = shown && ((word & 512) == 0 || (foot ? view_slope < 1.01 : view_slope > 0.99));
 		float px = shown ? 1.0 / TEXELS : 0.0;
-		// Out of the thing, and a little past its end, so no corner is left open in a view aslant.
-		VERTEX.xz += (level ? view_up * sign(o.y) : right * sign(o.x)) * (UV.x * px)
-			+ run * (UV.y * 0.45 * px / max(length(run), 0.001));
+		vec3 along = cross(seen, unseen);
+		vec2 o = contour_way(along, unseen, right);
+		// Where the thing ends too, its outline turns a corner: on along the seen face if the face at the end is seen,
+		// else along the unseen one. If the line goes out another way from there, the strip goes a little past its
+		// end, or in a view aslant the corner is left open.
+		vec3 end = along * UV.y;
+		vec2 next = dot(end, to_eye) > 0.02 ? contour_way(seen, unseen, right) : contour_way(unseen, end, right);
+		VERTEX.xz += (right * o.x + view_up * o.y) * (UV.x * px);
+		if (next != o) {
+			VERTEX.xz += normalize(shear(along).xz) * (UV.y * 0.45 * px);
+		}
 		// Behind it, over the wall it stands against; under it, on the ground before its foot; beside it, a little
 		// under its own height, so what stands flush with it covers the line.
-		VERTEX.y += (level && o.y > 0.0 ? 0.5 / max(view_slope, 0.3) + 0.15 : (foot ? 0.25 : -0.25)) * px;
+		VERTEX.y += (o.y > 0.5 ? 0.5 / max(view_slope, 0.3) + 0.15 : (foot ? 0.25 : -0.25)) * px;
+		// Softer on the side of the sun or the moon (sun_view, on the ground).
+		vec2 light_way = right * sun_view.x + view_up * sun_view.y;
 		COLOR.rgb = thing_contour.w > 0.5 ? vec3(0.10, 0.07, 0.07)
-			: COLOR.rgb * (dot(unseen.xz, light_side) > 0.1 ? thing_contour.z : thing_contour.y);
+			: COLOR.rgb * (dot(unseen.xz, light_way) > 0.1 * length(light_way) ? thing_contour.z : thing_contour.y);
 		// No top, so no snow, hoarfrost or fallen leaves lie on it; and it is cut away with the voxels it runs along,
 		// not with the cell past their edge.
 		world_normal = vec3(-view_up.x, 0.0, -view_up.y);
