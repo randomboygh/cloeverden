@@ -4032,12 +4032,16 @@ func _bag_mend(main: Node, feet: Vector3i) -> void:
 	await _tap(bag._use)
 	await _until(func() -> bool: return main.character.inventory.worn(0) == 0)
 	_check(state.call() == [[0, off.call(100)], [50, 0], [1, 0]], "it sharpens the most worn tool alone, and the stone wears by one: %s" % [state.call()])
+	_news({"mend/whetstone": "new"})
 	bag.tap_slot(1)
 	await _frames(2)
-	_check(bag._repair.visible and bag._repair.tooltip_text == "[sharpen_with_a_whetstone]", "a worn tool chosen, the button beside sharpens it")
+	_check(bag._repair.visible and bag._repair.tooltip_text == "[sharpen_with_a_whetstone]" and Dot.lit_in(bag._repair) == "new",
+		"a worn tool chosen, the button beside sharpens it, lit while that is new")
 	await _tap(bag._repair)
 	await _until(func() -> bool: return main.character.inventory.worn(1) == 0)
-	_check(state.call() == [[0, off.call(100)], [0, off.call(50)], [2, 0]], "pressed, it does: %s" % [state.call()])
+	_check(state.call() == [[0, off.call(100)], [0, off.call(50)], [2, 0]] and NewsMarks.kind("mend/whetstone") == "",
+		"pressed, it does, and is news no more: %s" % [state.call()])
+	_news({})
 	bag.tap_slot(0)
 	await _frames(2)
 	_check(bag._repair.visible and bag._repair.tooltip_text == "[repair_at_a_repair_station]", "a tool ground down waits for a workbench, sharp as it is")

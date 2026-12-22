@@ -29,6 +29,7 @@ const TabRow := preload("res://src/client/ui/tab_row.gd")
 const LandPage := preload("res://src/client/ui/land_page.gd")
 const TeamPage := preload("res://src/client/ui/team_page.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -495,6 +496,8 @@ func _build_actions(info: VBoxContainer) -> void:
 	line.add_child(_use_side)
 	# Mend a worn tool: at a station that mends, with what it is mended with, or with a whetstone of the bag (_show_mend).
 	_repair = TabRow.icon_button(UiStyle.icon("act_repair"), "[repair_at_a_repair_station]", func() -> void:
+		if _whets:
+			NewsMarks.see("mend/whetstone")
 		game.net.request(Protocol.SHARPEN if _whets else Protocol.REPAIR, [_at]))
 	_repair.custom_minimum_size = Vector2(30, 30)
 	_use_side.add_child(_repair)
@@ -1897,7 +1900,8 @@ func _show_worn(inv) -> void:
 
 ## The button that mends the tool chosen in bag `inv` (null: none of it is chosen), one for both ways, its picture
 ## saying which: the wrench where a station can repair it now and where no whetstone would do, else the whetstone of the
-## bag (Whetstone). One and not two: beside a chest with things in it the row has no room for another on a phone.
+## bag (Whetstone), lit while that is new. One and not two: beside a chest with things in it the row has no room for
+## another on a phone.
 func _show_mend(inv) -> void:
 	var s = inv.slots[_at] if inv != null else null
 	_repair.visible = s != null and (inv.worn(_at) > 0 or Inventory.ground_of(s) > 0)
@@ -1907,6 +1911,7 @@ func _show_mend(inv) -> void:
 	_whets = inv.worn(_at) > 0 and Whetstone.stone_for(inv, s[0]) != "" and game.workshop.why_not_repair(_at) != ""
 	_repair.icon = UiStyle.centred(UiStyle.icon("act_sharpen" if _whets else "act_repair"))
 	_repair.tooltip_text = "[sharpen_with_a_whetstone]" if _whets else "[repair_at_a_repair_station]"
+	Dot.light(_repair, NewsMarks.kind("mend/whetstone") if _whets else "")
 
 
 ## The wide button doing `what` (see USES): its picture and tooltip.
