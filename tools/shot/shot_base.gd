@@ -252,6 +252,79 @@ func _fake_team(main: Node, what: String) -> void:
 		main.others.speak(1, "Пойдём!")
 
 
+## A duel with Боря for the shots of duels (Duels, DuelBar): his challenge comes ("duel_ask"), the duel
+## counts down to its first blow ("duel_count"), or goes on with Боря at a third of his health
+## ("duel_fight"). The duel is the client's copy alone.
+func _fake_duel(main: Node, what: String) -> void:
+	if what == "duel_film":
+		return
+	if what == "duel_ask":
+		main.duel.take([[2, "Боря"]], [], 0)
+	elif what == "duel_count":
+		main.duel.take([], [2, "Боря", 2.4, 180.0, 100, 100], 0)
+	else:
+		main.duel.take([], [2, "Боря", 0.0, 161.0, 34, 100], 0)
+
+
+## The player's things for a duel's shots (the duel's hotbar shows the bag's weapons and medicine): an
+## iron sword in the left hand (the one hand of a phone held upright), the right one bare, a bow with
+## arrows, bandages and poultices in the bag.
+func _duel_bag(main: Node) -> void:
+	var inv = main.host.player.inventory
+	for st: Array in [["tools:iron_sword", 1], ["tools:wooden_bow", 1], ["tools:arrow", 12], ["plants:bandage", 5],
+			["plants:poultice", 2]]:
+		inv.add(st[0], st[1])
+	var waited := 0
+	while main.character.count("plants:poultice") < 2 and waited < 120:
+		await process_frame
+		waited += 1
+	main.controls.put_in_hand("", 1, false)
+	main.controls.put_in_hand("tools:iron_sword", 0, false)
+	await process_frame
+	while main.player._build != null:
+		await process_frame
+
+
+## Frame `i` of `count` of a duel with Боря filmed at `fps` frames a second (shot `duel_film`; run the shot
+## with `--fixed-fps` as many, so the game's time and the duel's own clock, Duel.clock, go together): the
+## countdown from 3, «Бой!», blows each way (the bars shake, flash and run down; the loser's turns red), the
+## last one ends it as `end` says (shot `duel_end`): "won" beats Боря, «Победа!»; "lost" beats the player,
+## «Поражение». The duel is the client's copy alone; the player's health is set on both copies.
+func _duel_film(main: Node, i: int, fps: float, count: int, end := "won") -> void:
+	var t := i / fps
+	var was := (i - 1) / fps
+	main.duel.clock = func() -> float: return t
+	# The camera keeps still: a camera left alone drifts (CameraRig.IDLE_TIME).
+	main.view.wake()
+	if i == 0:
+		_film_health(main, 100.0)
+		main.duel.take([], [2, "Боря", 3.0, 180.0, 100, 100], 0)
+	# [second, Боря's health or -1, the player's or -1]; the other way round when the player loses.
+	var blows: Array = [[4.3, 84, -1], [4.9, -1, 86], [5.5, 63, -1], [6.1, 41, -1], [6.7, -1, 69], [7.3, 19, -1]]
+	if end == "lost":
+		blows = blows.map(func(e: Array) -> Array: return [e[0], e[2], e[1]])
+	for e: Array in blows:
+		if was < e[0] and t >= e[0]:
+			if e[2] >= 0:
+				_film_health(main, float(e[2]))
+			if e[1] >= 0:
+				main.duel.take([], [2, "Боря", 0.0, 180.0 - (t - 3.0), int(e[1]), 100], 0)
+	if was < 8.0 and t >= 8.0:
+		# The duel's end gives the health back as it was before it (Duels._restore).
+		_film_health(main, 100.0)
+		main.duel.take([], [], 0)
+		main.duel.take_over(end)
+	if i == count - 1:
+		main.duel.clock = Callable()
+
+
+## The player's health `h` on the server's copy and the client's.
+func _film_health(main: Node, h: float) -> void:
+	for v in [main.host.player.vitals, main.character.vitals]:
+		v.health = h
+		v.extra = 0.0
+
+
 ## A trade with Боря for the shots of trading (TradeWindow): the player offers a stack of logs and two of
 ## the next (picked) and the stone axe, Боря roast meat, an iron axe and red dye, and agrees ("trade_agree": the player agrees, Боря not yet),
 ## `ask` instead only Боря's asking comes ("trade_ask"). The trade is the client's copy alone.

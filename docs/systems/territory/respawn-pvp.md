@@ -47,6 +47,46 @@ Part of [Teams and territory](../territory.md). Respawn at the team's campfires,
   terminal, the row «PvP» in the «Create a server» window. The event `fight` [mode, minutes of protection,
   seconds of the tag] → `game.team` (`take_fight`); the «Team» tab writes the server's mode and protection.
 
+**How it is built (duels by consent, queue 2ж item 8, decision 218)**
+- `src/shared/game/duels.gd` (`Session.duels`): «Вызвать на дуэль» on the card of another player
+  (`PersonCard`, within `Duels.REACH` 12 units; shown while the server's `Rules.duels` is on) → `duel_ask`; the
+  other gets the card «Боря вызывает вас на дуэль» (30 s) → `duel_answer`; one turned down waits 20 s to challenge
+  again. After the yes `COUNTDOWN` 3 s, then the two may hit each other whatever PvP, teams or a newcomer's
+  protection say (`Fights.why_not` asks `fighting`; a blow during the countdown: «Дуэль ещё не началась»). A duel
+  blow tags nobody and takes no protection; the blow that would bring the other to `LEAST` (1) health or below
+  ends the duel instead (`Duels.blow`), the striker the winner. A third player hits a duellist only as PvP lets
+  them; beasts, falls and fire still kill (the duel then breaks off).
+- Other ends: «Сдаться» (`duel_yield`), one farther than `SLACK` 24 units from the duel's middle gives it up,
+  `LENGTH` 180 s a draw, death or leaving breaks it off. At the end both get back the health they had at its start
+  where they have less (golden health only while its time lasts). The line of the end goes to both (`say`) and, by
+  `Duels.ended`, to the other players within `HEARD` 30 units as a line of the server in the chat (`PlayerLink`).
+- The event `duel` [challenges, [other, name, seconds to the first blow, seconds left, the other's health and
+  most], challenged] on each change and every second of a duel → `game.duel` (`src/client/game/duel.gd`, its
+  clock `Duel.now`, a shot sets its own); `duel_over` ["won" | "lost" | "draw" | "off"] (`Duels.over`) to each
+  duellist at the end.
+- On the screen (`src/client/ui/duel_bar.gd`, the user's picks 2026-12-22, as in a fighting game): a band across
+  the top (at most `BAND_MOST` 440 UI px), the HUD's top row moving down under it while it shows
+  (`HudLayout._place_top`, `DuelBar.band_height`). While it shows the HUD takes a duel's look
+  (`HudLayout.set_dueling`): the state panel (the bars say the health), the minimap, the level buttons, the camera
+  cross and the photo button hide (the top row with the bag, the chat and the menu stays); the hotbar shows both
+  hands, even on a phone held upright, and in place of the bag's first row only the bag's weapons (`Tools.weapon`)
+  and medicine (it heals and is neither food nor drink: bandages, poultices), each once with how many there are
+  (`Hud.duel_items`; a tap or a number key takes it into the hand in use, `Controls.select_slot`; nothing from the
+  bag is let go on them); the hotbar's bottom edge and the action button are burgundy (`UiStyle.DUEL_LOOK`, light
+  letters); the build and farming modes are left. The band: two long health bars, the player's on the
+  left and the other's on the right, mirrored, their ends at the time slanted, emptying towards the middle; the
+  names under them; the time left large on a dark plate between them (red in the last 10 s), a clear «Сдаться»
+  (`Kit.glass_button`) under it. A hit shakes and flashes a bar, the health lost stays pale `HOLD` 0.45 s and
+  runs down; under a quarter the bar is red and throbs. «3», «2», «1» spring out in the middle of the screen
+  (from 2.6× to their size, past it and back, fading at the end of their second), then «Бой!» with a shake; at
+  the end «Победа!», «Поражение» or «Ничья» for `END_SHOWN` 2.2 s, the band held still and the beaten one's bar
+  empty. Sounds (`tools/make_sounds.gd`, sounds/ui): `duel_count` a big drum for each number, `duel_fight` a
+  drum and a gong, `duel_won` a short rising call, `duel_lost` two falling notes (a draw too). The switch
+  «Дуэли» on «Fights» of the server window (`Rules.duels`, `[rules] duels` in `server.cfg`, on by default).
+  Shots `duel-ask`, `duel-count`, `duel-fight`, `duel-host-settings`, and the films `duel-film` and
+  `duel-film-lost` (run with `--fixed-fps 20`: the countdown, blows each way and «Победа!» or «Поражение», a
+  frame each 1/20 s of the duel's clock). Test: `save_test` `_run_duel_hud`.
+
 **How it is built (Т6: abandoned land)**
 - `Territory.time` — the seconds the world has worked (the server's ticks: `Session.step_things` passes `step`
   and seconds), stored with the land. A claim has `seen` — when someone of the owner's team last stood on it

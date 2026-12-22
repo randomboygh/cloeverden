@@ -506,6 +506,14 @@ func _open_screens(shot: Dictionary) -> void:
 		if shot.team.begins_with("trade"):
 			await _wait_ms(500)
 			_fake_trade(main, shot.team)
+		if shot.team.begins_with("duel"):
+			if shot.team != "duel_ask":
+				await _duel_bag(main)
+			await _wait_ms(500)
+			_fake_duel(main, shot.team)
+			if shot.team == "duel_fight":
+				# «Бой!» (shown once when a duel is first seen going on) fades away.
+				await _wait_ms(1300)
 		if shot.get("team_panel", false):
 			main.hud.open_team()
 		for i in 3:

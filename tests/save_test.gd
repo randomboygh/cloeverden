@@ -23,6 +23,8 @@ const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const AutoTool := preload("res://src/client/input/auto_tool.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
+const DuelBar := preload("res://src/client/ui/duel_bar.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -1877,6 +1879,7 @@ func _run() -> void:
 	await _run_start()
 	_run_craft()
 	await _run_away()
+	await _run_duel_hud()
 	_run_marker()
 	await _run_pit()
 	await _run_save()
@@ -1988,6 +1991,59 @@ func _run_away() -> void:
 	main.benchmark.running = false
 	_check(not stopped and counting >= 30 and away.time_away() - was >= 30 and not AudioServer.is_bus_mute(0),
 		"a benchmark run goes on in the background, muted, the time away told to it (%d ms)" % counting)
+
+
+## A duel's look of the HUD (Hud.set_dueling; the user's asks, 2026-12-22): under the duel's band the
+## state, the minimap and the buttons round it hide, a phone held upright shows both hands, the hotbar
+## holds only the bag's weapons and medicine (a number key takes them; nothing is let go on them) and
+## the action button turns burgundy; all is back as it was once the duel is over. The duel is the
+## client's copy alone.
+func _run_duel_hud() -> void:
+	var hud = main.hud
+	var inv = main.host.player.inventory
+	var c = main.controls
+	var hands: Array = c.hands.duplicate()
+	var active: int = c.active
+	inv.add("tools:wooden_sword", 1)
+	inv.add("plants:bandage", 3)
+	for i in 60:
+		if main.character.count("plants:bandage") >= 3:
+			break
+		await process_frame
+	var was_touch: bool = hud.touch
+	var was := Rect2(hud.position, hud.size * hud.scale)
+	hud.set_touch(true)
+	hud.fit(Rect2(0, 0, 1200, 2608))
+	await _frames(2)
+	_check(hud.one_hand() and not hud.dueling, "a phone held upright shows one hand out of a duel")
+	main.duel.take([], [2, "Боря", 3.0, 180.0, 100, 100], 0)
+	await _frames(2)
+	_check(hud.dueling and hud.duel_bar.visible and not hud.one_hand(), "a duel shows its band and both hands")
+	_check(not hud.vitals.get_parent().visible and not hud.minimap.visible and hud.level_shown() == null
+		and hud.cross_shown() == null, "the state, the minimap and the buttons round it hide in a duel")
+	var things: Array = hud.duel_items
+	_check("tools:wooden_sword" in things and "plants:bandage" in things and not "resources:branch" in things
+		and not "resources:fiber" in things, "a duel's hotbar holds the bag's weapons and medicine only: %s" % [things])
+	c.select_slot(things.find("plants:bandage"))
+	_check(c.held() == "plants:bandage", "a hotbar key in a duel takes its thing into the hand")
+	_check(hud.drop_cells().size() == 2 and hud.slot_of(hud.hotbar_slots[0]) == -1,
+		"nothing from the bag is let go on a duel's things, only on the hands")
+	_check(hud._action_mode == UiStyle.DUEL_LOOK, "the action button takes the duel's look")
+	# Ended with no word of how: the band stays as long as an end's word would (DuelBar.END_SHOWN).
+	main.duel.take([], [], 0)
+	await _wait_ms(int(DuelBar.END_SHOWN * 1000.0) + 300)
+	await _frames(2)
+	_check(not hud.dueling and not hud.duel_bar.visible and hud.vitals.get_parent().visible and hud.minimap.visible
+		and hud.one_hand() and hud._action_mode != UiStyle.DUEL_LOOK, "after the duel the HUD is as it was")
+	_check(hud.slot_of(hud.hotbar_slots[0]) == 0 and hud.drop_cells().size() > 2, "the hotbar is the bag's first row again")
+	hud.fit(was)
+	hud.set_touch(was_touch)
+	inv.remove("tools:wooden_sword", 1)
+	inv.remove("plants:bandage", 3)
+	await _frames(3)
+	c.hands = hands
+	c.active = active
+	hud.refresh_hands()
 
 
 func _run_craft() -> void:

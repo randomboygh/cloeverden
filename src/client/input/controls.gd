@@ -319,7 +319,8 @@ func unhandled_input(event: InputEvent) -> void:
 		# search dug the ground under the window (2026-12-05).
 		if _gui_took_keys:
 			return
-		var n := Inventory.HOTBAR
+		var things: Array = game.hud.duel_items
+		var n: int = Inventory.HOTBAR if not game.hud.dueling else maxi(1, things.size())
 		# A tap that just misses a button or a panel on the screen is not meant for the world.
 		if event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] and game.hud.covers(event.position):
 			return
@@ -781,6 +782,12 @@ func hold(id: String) -> void:
 ## Takes what lies in slot `i` of the hotbar (the bag's first row) into the hand in
 ## use; an empty slot empties the hand.
 func select_slot(i: int) -> void:
+	# A duel's hotbar holds the bag's weapons and medicine (Hud.duel_items) in place of its first row.
+	if game.hud.dueling:
+		var things: Array = game.hud.duel_items
+		if i < things.size():
+			put_in_hand(things[i], -1, false)
+		return
 	var s = game.character.slots()[i]
 	var id: String = s[0] if s != null else ""
 	if BuildMode.builds_with(id):
@@ -794,6 +801,9 @@ func select_slot(i: int) -> void:
 
 ## The hotbar slot holding what the hand in use holds, -1 for none.
 func _slot_index() -> int:
+	if game.hud.dueling:
+		var things: Array = game.hud.duel_items
+		return things.find(held())
 	var slots: Array = game.character.slots()
 	for i in Inventory.HOTBAR:
 		if slots[i] != null and slots[i][0] == held():

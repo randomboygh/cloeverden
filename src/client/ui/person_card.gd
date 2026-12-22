@@ -3,7 +3,8 @@ extends PanelContainer
 ## player opens it by them with their name and what can be done (call them into the
 ## team, put them out of it when the player leads, or that they are in it already);
 ## an invitation that comes opens it at the top of the screen with «Принять» and
-## «Отказаться», and so does an asking to trade (Trades: «Обменяться» on the card of another player); both say a little of what the other did in the world (TeamPage.stats_text). It closes by itself after SHOW_TIME seconds, or by its buttons. `game`
+## «Отказаться», and so does an asking to trade (Trades: «Обменяться» on the card of another player) and a
+## challenge to a duel (Duels: «Вызвать на дуэль», when the server allows duels); all say a little of what the other did in the world (TeamPage.stats_text). It closes by itself after SHOW_TIME seconds, or by its buttons. `game`
 ## is the Main node (game.team asks the server); the HUD holds it.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
@@ -16,6 +17,10 @@ const SHOW_TIME := 6.0
 const INVITE_TIME := 30.0
 ## Seconds an asking to trade shows (Trades.ASK_TIME).
 const TRADE_TIME := 30.0
+## Seconds a challenge to a duel shows (Duels.ASK_TIME).
+const DUEL_TIME := 30.0
+## The width of the line under a challenge (HUD pixels): it wraps.
+const NOTE_WIDTH := 180.0
 
 var game
 var _box: VBoxContainer
@@ -24,6 +29,8 @@ var _until := 0.0
 var _shown := {}
 ## The askings to trade already shown, by who sent them.
 var _trades_shown := {}
+## The challenges to a duel already shown, by who sent them.
+var _duels_shown := {}
 
 
 func _init(g) -> void:
@@ -40,6 +47,8 @@ func _ready() -> void:
 	game.team.changed.connect(_on_team)
 	if game.trade != null:
 		game.trade.changed.connect(_on_trade)
+	if game.duel != null:
+		game.duel.changed.connect(_on_duel)
 	set_process(false)
 
 
@@ -64,6 +73,10 @@ func show_person(id: int, name: String, screen_pos: Vector2) -> void:
 		_button("[offer_a_trade]", func() -> void:
 			game.trade.ask(id)
 			game.hud.toast(Lang.line("[trade_asked]", [name])))
+	if game.duel != null and not game.duel.dueling() and (game.rules == null or game.rules.duels):
+		_button("[challenge_to_a_duel]", func() -> void:
+			game.duel.ask(id)
+			game.hud.toast(Lang.line("[duel_asked]", [name])))
 	_open(screen_pos, SHOW_TIME)
 
 
@@ -97,6 +110,22 @@ func show_trade_ask(id: int, name: String) -> void:
 	var hud: Control = get_parent()
 	reset_size()
 	_open(Vector2.INF, TRADE_TIME)
+	position = Vector2(floorf((hud.size.x - size.x) * 0.5), 34.0)
+
+
+## A challenge to a duel from player `id` named `name` (Duels): the card at the top of the screen.
+func show_duel_ask(id: int, name: String) -> void:
+	_clear()
+	_box.add_child(UiStyle.label(Lang.f("[duel_challenge_from]", [name])))
+	_box.add_child(Kit.note("[duel_rules_short]", NOTE_WIDTH, Color(UiStyle.MUTED, 0.8)))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	_box.add_child(row)
+	_button("[decline]", func() -> void: game.duel.answer(id, false), row)
+	_button("[accept]", func() -> void: game.duel.answer(id, true), row)
+	var hud: Control = get_parent()
+	reset_size()
+	_open(Vector2.INF, DUEL_TIME)
 	position = Vector2(floorf((hud.size.x - size.x) * 0.5), 34.0)
 
 
@@ -160,4 +189,16 @@ func _on_trade() -> void:
 			show_trade_ask(e[0], str(e[1]))
 	_trades_shown = now
 	if game.trade.trading() and visible:
+		close()
+
+
+## A new challenge opens the card; one gone is forgotten; a duel begun closes it.
+func _on_duel() -> void:
+	var now := {}
+	for e: Array in game.duel.asks:
+		now[e[0]] = true
+		if not _duels_shown.has(e[0]):
+			show_duel_ask(e[0], str(e[1]))
+	_duels_shown = now
+	if game.duel.dueling() and visible:
 		close()

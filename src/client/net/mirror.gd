@@ -429,6 +429,12 @@ func _on_event(kind: String, args: Variant) -> void:
 		Protocol.TRADE:
 			if args is Array and args.size() == 3 and args[0] is Array and args[1] is Array and args[2] is int:
 				game.trade.take(args[0], args[1], args[2])
+		Protocol.DUEL:
+			if args is Array and args.size() == 3 and args[0] is Array and args[1] is Array and args[2] is int:
+				game.duel.take(args[0], args[1], args[2])
+		Protocol.DUEL_OVER:
+			if args is Array and args.size() == 1 and args[0] is String:
+				game.duel.take_over(args[0])
 		Protocol.CLAIMS:
 			if args is Array and args.size() == 1 and args[0] is Array:
 				game.land.take_claims(args[0])

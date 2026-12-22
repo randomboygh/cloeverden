@@ -12,3 +12,7 @@
 "[sounds.sounds.level_up]": "Новый уровень навыка"
 "[sounds.sounds.call_here]": "Зов «Сюда»"
 "[sounds.sounds.discovery]": "Открыто новое место"
+"[sounds.sounds.duel_count]": "Дуэль: отсчёт"
+"[sounds.sounds.duel_fight]": "Дуэль: «Бой!»"
+"[sounds.sounds.duel_won]": "Дуэль выиграна"
+"[sounds.sounds.duel_lost]": "Дуэль проиграна"

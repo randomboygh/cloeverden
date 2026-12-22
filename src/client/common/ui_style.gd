@@ -36,13 +36,16 @@ const BUTTON := Color("#3a2c20")
 const BUTTON_HOVER := Color("#4a3828")
 const BUTTON_SHADE := Color("#2a1f16")
 const DARK_INK := Color("#1c140d")
-## The action button's looks [fill, shade] by mode (Hud's _tint_action): gold as usual, blue
+## The action button's looks [fill, shade(, ink)] by mode (Hud's _tint_action): gold as usual, blue
 ## in the build mode, rust in the farming mode (green melted into the grass; the user's pick,
-## 2026-12-10), lilac while it joins the work near (Crew); the modes' palette bar is framed in the fill.
+## 2026-12-10), lilac while it joins the work near (Crew), burgundy in a duel (DUEL_LOOK) with light
+## letters; the modes' bars are underlined in the fill. The ink is DARK_INK when not given.
 const ACTION_LOOKS := [
 	[Color("#e9b44c"), Color("#b98a2c")], [Color("#6fb4d8"), Color("#3f84a8")], [Color("#d9714f"), Color("#a24a2e")],
-	[Color("#b79be3"), Color("#8467b3")],
+	[Color("#b79be3"), Color("#8467b3")], [Color("#a8324a"), Color("#6e1d2e"), Color("#f3e7cc")],
 ]
+## The look of a duel in ACTION_LOOKS (Duels; the hotbar's underline and the action button).
+const DUEL_LOOK := 4
 const COLD := Color("#7cc0f0")
 const DANGER := Color("#e0613f")
 ## The player's team: its members' names over their heads and its lines in the chat.

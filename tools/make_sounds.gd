@@ -97,6 +97,11 @@ const SOUNDS := {
 	# A teammate's call «Сюда» (Team.take_call): quiet, short, unlike the bell's peal.
 	"call_here": ["sounds/ui", 1, false],
 	"discovery": ["sounds/ui", 1, false],
+	# A duel (DuelBar): the countdown's drum, the gong of «Бой!», the end's call for the winner and the beaten.
+	"duel_count": ["sounds/ui", 1, false],
+	"duel_fight": ["sounds/ui", 1, false],
+	"duel_won": ["sounds/ui", 1, false],
+	"duel_lost": ["sounds/ui", 1, false],
 	# Animals.
 	"rabbit": ["animals/rabbit", 2, false],
 	"squirrel": ["animals/squirrel", 2, false],
@@ -834,6 +839,52 @@ func _discovery(_v: int) -> PackedFloat32Array:
 		func(t: float, l: float) -> float: return minf(t / 0.3, 1.0) * (1.0 - t / l))
 	b = Synth.mix(b, Synth.normalize(shimmer, 0.1), 1.0, 0.12)
 	return Synth.fade(Synth.normalize(b, 0.35), 0.002, 0.4)
+
+
+# --- A duel -------------------------------------------------------------------
+
+## A number of a duel's countdown: a big low drum struck hard, its skin dropping in pitch, a dry slap on top.
+func _duel_count(_v: int) -> PackedFloat32Array:
+	var f := func(t: float) -> float: return 70.0 + 75.0 * exp(-t / 0.05)
+	var b := Synth.env(Synth.tone(0.7, f, [[1.0, 1.0, 0.0], [1.6, 0.35, 0.1], [2.3, 0.12, 0.05]]), 0.002, 0.22)
+	var slap := Synth.env(Synth.lowpass(Synth.white(0.12, rng), 1400.0), 0.0005, 0.018)
+	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(slap, 0.6))
+	return Synth.fade(Synth.normalize(b, 0.8), 0.001, 0.08)
+
+
+## «Бой!»: the drum struck once more with a gong over it, its bronze partials out of tune with each other,
+## the low ones ringing longest, and a hiss of the metal at the strike.
+func _duel_fight(_v: int) -> PackedFloat32Array:
+	var gong := Synth.tone(2.2, 196.0, [[1.0, 1.0, 1.1], [1.47, 0.7, 0.8], [2.09, 0.55, 0.6], [2.76, 0.4, 0.45],
+		[3.43, 0.3, 0.35], [4.21, 0.2, 0.25], [0.51, 0.5, 1.4]])
+	gong = Synth.env(gong, 0.004, 8.0)
+	var hiss := Synth.env(Synth.highpass(Synth.white(0.6, rng), 3000.0), 0.001, 0.12)
+	var b := Synth.mix(Synth.normalize(gong, 1.0), Synth.normalize(hiss, 0.25))
+	b = Synth.mix(b, Synth.normalize(_duel_count(0), 0.9), 0.9)
+	return Synth.fade(Synth.normalize(b, 0.85), 0.001, 0.3)
+
+
+## A duel won: a short bright call rising, G C E and the high G held, as of a horn.
+func _duel_won(_v: int) -> PackedFloat32Array:
+	var b := Synth.silence(1.5)
+	var notes := [[392.0, 0.1], [523.25, 0.1], [659.25, 0.1], [783.99, 0.7]]
+	for i in notes.size():
+		var n := Synth.tone(0.9, notes[i][0], [[1.0, 1.0, 0.0], [2.0, 0.5, 0.0], [3.0, 0.3, 0.0], [4.0, 0.15, 0.0], [5.0, 0.08, 0.0]])
+		n = Synth.env(n, 0.012, notes[i][1] * 1.4)
+		b = Synth.mix(b, n, 0.75 if i < notes.size() - 1 else 1.0, i * 0.11)
+	return Synth.fade(Synth.normalize(b, 0.5), 0.002, 0.25)
+
+
+## A duel lost (or drawn): two soft low notes falling, E then C, over a faint drum.
+func _duel_lost(_v: int) -> PackedFloat32Array:
+	var b := Synth.silence(1.4)
+	var notes := [[329.63, 0.25], [261.63, 0.6]]
+	for i in notes.size():
+		var n := Synth.tone(1.0, notes[i][0], [[1.0, 1.0, 0.0], [2.0, 0.3, 0.3], [3.0, 0.1, 0.2]])
+		n = Synth.env(n, 0.02, notes[i][1])
+		b = Synth.mix(b, n, 1.0, i * 0.22)
+	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(_duel_count(0), 0.4), 1.0, 0.22)
+	return Synth.fade(Synth.normalize(b, 0.4), 0.002, 0.25)
 
 
 # --- A death ------------------------------------------------------------------
