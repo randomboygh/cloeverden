@@ -160,6 +160,8 @@ func _build_left() -> void:
 		_left.add_child(area)
 		area.add_child(list)
 		list.minimum_size_changed.connect(_fit_area.bind(list))
+		list.child_entered_tree.connect(_place_toasts.unbind(1))
+		area.item_rect_changed.connect(_fit_area.bind(list))
 		if toasts == null:
 			toasts = list
 		else:
@@ -333,6 +335,7 @@ func _build_map() -> void:
 	game.team.calls_changed.connect(minimap.team_marks_changed)
 	game.team.marks_changed.connect(minimap.team_marks_changed)
 	game.team.fights_changed.connect(_on_fights_changed)
+	game.link.loss_changed.connect(_on_loss_changed)
 	# The team's calls «Сюда» in the world, under the rest of the interface.
 	here_marks = HereMarks.new(game)
 	add_child(here_marks)

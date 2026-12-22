@@ -25,7 +25,6 @@ Updated on December 22, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 ## Next
 
 - 🔨 **Mastery.** The more things of a kind you have made, the better the next one.
-- 🔎 **Easy to read, easy to tap.** Bigger buttons and letters in the windows on a phone.
 - ❄️ **More winter.** Snow drifting along the ground in the wind, snowballs, short days and long nights.
 - 🔥 **A warm home.** A closed room with a fireplace keeps its warmth, and an open door lets it out.
 - 🌐 **Steadier servers.** Backups of the world, friends over the internet without setting anything up by hand, and
@@ -37,6 +36,7 @@ Updated on December 22, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 - 🤝 Alliances between teams.
 - 🛡️ A shield for the second hand.
 - 🤿 Diving.
+- 🔎 A layout of its own for the larger sizes of the interface, with everything in the windows larger too.
 
 ## On pause
 

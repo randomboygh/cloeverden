@@ -2882,6 +2882,10 @@ const SHOTS := {
 	# The death screen: dead of hunger by the spawn with a few things in the bag.
 	"death": {"time": 0.42, "season": 1, "touch": true, "death": true},
 	"death-pc": {"time": 0.42, "season": 1, "death": true},
+	# A world where a death takes nothing, and one where it takes what is worn too («Настройки → Игра → Смерть»).
+	"death-nothing": {"time": 0.42, "season": 1, "touch": true, "death": true, "death_loss": "nothing"},
+	"death-all": {"time": 0.42, "season": 1, "touch": true, "death": true, "death_loss": "all", "death_look": "rings",
+		"wear": ["tools:canvas_backpack", "tools:straw_hat", "tools:linen_shirt", "tools:linen_trousers"]},
 	# The main menu from the death screen shows alone; the app sent to the background and back
 	# keeps the death screen with no pause menu over it, and its respawn still works.
 	"death-menu": {"time": 0.42, "season": 1, "touch": true, "death": true, "main_menu": "resume"},
