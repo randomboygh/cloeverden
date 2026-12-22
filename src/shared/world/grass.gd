@@ -15,6 +15,7 @@ extends RefCounted
 const Mat := preload("res://src/shared/content/materials.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const TableLock := preload("res://src/shared/content/table_lock.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
@@ -66,6 +67,8 @@ const GROW_PLANT := 16
 const TRUNK_SALT := Vector3i(0, 4099, 0)
 ## The same for the plants over ore (_over_ore).
 const ORE_SALT := Vector3i(0, 6151, 0)
+## Salt of the hash of the plants a rare phenomenon brings (_bloom).
+const BLOOM_SALT := Vector3i(0, 7919, 0)
 ## A stump holding more than this many cells round its middle (WorldData.trunk_hold) grows its mushrooms two cells
 ## off too (trunk_way).
 const THICK_STUMP := 1.5
@@ -118,6 +121,16 @@ const STONE_MOSS := 0.66
 static var moss_noise: FastNoiseLite
 static var mushroom_noise: FastNoiseLite
 static var glow_noise: FastNoiseLite
+## The drifts of the plants a rare phenomenon brings (_bloom), each its seed and the cells it waves over: wide, middle
+## and small ones (a drift's `size` in phenomena.yaml, in the order of BLOOM_SIZES), and how thick they stand.
+const BLOOM_SIZES := ["wide", "middle", "small"]
+const BLOOM_WAVES: Array[Vector2i] = [Vector2i(9101, 30), Vector2i(9102, 22), Vector2i(9103, 9), Vector2i(9100, 21)]
+## Where that last noise goes from the gaps between them to their thick, and how far a plant may stand past the edge of
+## its drift (so the edges are ragged).
+const BLOOM_GAP := -0.5
+const BLOOM_THICK := -0.12
+const BLOOM_FRAY := 0.05
+static var bloom_noises: Array[FastNoiseLite] = []
 ## The clumps of each custom plant that grows in clumps: id -> noise.
 static var custom_noises := {}
 ## The tileable noise of the ground patches, the clouds and the water's ripples (see
@@ -136,6 +149,8 @@ static func _fields() -> void:
 	moss_noise = _field_noise(24, 0.08)
 	mushroom_noise = _field_noise(25, 0.16)
 	glow_noise = _field_noise(26, 0.11)
+	for wave in BLOOM_WAVES:
+		bloom_noises.append(_field_noise(wave.x, 1.0 / wave.y))
 
 
 static func _field_noise(seed: int, freq: float) -> FastNoiseLite:
@@ -408,6 +423,8 @@ static func kinds(w, x: int, y: int, z: int, m: int, flat: bool, rng: RandomNumb
 	if m == Mat.GRASS:
 		if not Plants.OVER_ORE.is_empty():
 			_over_ore(w, x, y, z, out, near)
+		if not w.phenomena.is_empty() and tier != BARE_TIER:
+			_bloom(w, x, y, z, tier, out, near)
 		_by_trunk(w, x, y, z, out, near)
 	return loaded(out)
 
@@ -435,6 +452,46 @@ static func _over_ore(w, x: int, y: int, z: int, out: Array[int], near: Around) 
 			if m < ores.size() and ores[m] != 0:
 				out.append(CUSTOM + r[0] + (h >> 16) % r[1])
 				break
+
+
+## The plants of the rare phenomena that run (WorldData.phenomena: the steppe in bloom), added to `out` on the open
+## grass of their biomes, in drifts (`phenomena` in content_schema.gd). Rolled by the cell's own hash, not `rng`, so the
+## other plants of the cell stand where they stood before it and after. They come up and go place by place
+## (Calendar.bloom), which grass.gdshader draws and ActionsDig.in_season asks.
+static func _bloom(w, x: int, y: int, z: int, tier: int, out: Array[int], near: Around) -> void:
+	if not is_same(_rules_of, Plants.CUSTOM) or not is_same(_rules_biomes, Biomes.RECORDS):
+		_compile_custom()
+	if _leaf(w, near, x, z) != 0:
+		return
+	var at := near.at(x, z) if near != null else -1
+	var biome: int = near.biome[at] if at >= 0 else w.biome_at(x, z)
+	for i: int in w.phenomena:
+		if i >= _bloom_rules.size():
+			continue
+		var r: Array = _bloom_rules[i]
+		var drifts: Array[Array] = r[4]
+		if drifts.is_empty() or biome >= r[0].size() or r[0][biome] == 0 or (tier == TALL_TIER and not r[3]):
+			continue
+		var h := hash(Vector3i(x, y, z) + BLOOM_SALT * (i + 1))
+		var thick := smoothstep(BLOOM_GAP, BLOOM_THICK, bloom_noises[3].get_noise_2d(x, z))
+		if _share(h) >= lerpf(r[1].x, r[1].y, thick):
+			continue
+		var fields := Vector3(bloom_noises[0].get_noise_2d(x, z), bloom_noises[1].get_noise_2d(x, z), bloom_noises[2].get_noise_2d(x, z))
+		for k in (2 if _share(h + 1) < r[2] * thick else 1):
+			h = hash(h + 2)
+			for d: Array in drifts:
+				var v := fields[d[0]] + (_share(h) * 2.0 - 1.0) * (BLOOM_FRAY if d[0] < 2 else 0.0)
+				if v < d[1] or v > d[2]:
+					continue
+				var second := 6 if _share(h + 1) >= d[3] else 4
+				if d[second + 1] > 0:
+					out.append(CUSTOM + d[second] + hash(h + 3) % d[second + 1])
+				break
+
+
+## A number 0..1 out of hash `h`.
+static func _share(h: int) -> float:
+	return float(hash(h) % 10007) / 10007.0
 
 
 ## The mushrooms beside a trunk (see at_trunk), added to `out` last, and the mods' own plants that come up against
@@ -592,9 +649,9 @@ static func _custom(w, x: int, y: int, z: int, m: int, tier: int, by_water: bool
 				continue
 		elif water_cover >= 0.0:
 			# Its `cover` anywhere, more by the water (the costlier test only past it).
-			if (roll >= r[4] or bank_only) and (roll >= water_cover or not _near_water(w, x, y, z, r[5], near)):
+			if (roll >= r[4] or bank_only) and (roll >= water_cover or not _near_water(w, x, y, z, r[5], near, r[13])):
 				continue
-		elif roll >= r[4] or (r[5] != 0 and not _near_water(w, x, y, z, r[5], near)):
+		elif roll >= r[4] or (r[5] != 0 and not _near_water(w, x, y, z, r[5], near, r[13])):
 			continue
 		out.append(CUSTOM + r[6] + rng.randi_range(0, r[7] - 1) * r[8])
 
@@ -725,6 +782,20 @@ static func floor_ground(m: int) -> bool:
 	return _floor_plants and m >= 0 and m < _floor_grounds.size() and _floor_grounds[m] != 0
 
 
+## Whether some plant grows on rock `m` (Foliage looks at the tops of such rock beside the ground's).
+static func rock_ground(m: int) -> bool:
+	if not is_same(_rules_of, Plants.CUSTOM) or not is_same(_rules_biomes, Biomes.RECORDS):
+		_compile_custom()
+	return m >= 0 and m < _rock_grounds.size() and _rock_grounds[m] != 0
+
+
+## Whether some deposit lies on ground `m` (a plant with `breaks_to`, ActionsDig.deposit_at).
+static func deposit_ground(m: int) -> bool:
+	if not is_same(_rules_of, Plants.CUSTOM) or not is_same(_rules_biomes, Biomes.RECORDS):
+		_compile_custom()
+	return m >= 0 and m < _deposit_grounds.size() and _deposit_grounds[m] != 0
+
+
 ## How far out from a water column shore_biome looks for land, in cells.
 const SHORE_REACH := 24
 const SHORE_WAYS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
@@ -764,7 +835,7 @@ const FLOOR_DEEPEST := 6
 ## plant that grows wild, [where it grows, a byte per biome index (1 where it grows,
 ## empty for anywhere), its clumps' noise (null for none), the noise's threshold,
 ## cover, near_water, first frame, frames, across, water_cover, its groups (in_group;
-## empty for none), water_depth].
+## empty for none), water_depth, its ground (_ground_of), fresh_water].
 static var _rules: Array[Array] = []
 ## The rules of the plants that may grow in each biome (by its index), in their order,
 ## the water's left out: _custom goes through its column's list alone. Most plants keep
@@ -786,11 +857,20 @@ static var _water_plants := false
 ## (a byte per material, 1 where one does): Foliage looks at a floor under the sea only where it is of these.
 static var _floor_plants := false
 static var _floor_grounds := PackedByteArray()
+## The rock (ground that keeps no slope) some plant grows on by its `on` (a byte per material, 1 where one does):
+## shards of obsidian on basalt. Foliage and plants_on look at a top of rock only where it is of these.
+static var _rock_grounds := PackedByteArray()
+## The grounds deposits lie on (deposit_ground), a byte per material.
+static var _deposit_grounds := PackedByteArray()
 ## The farthest `near_water` of the mods' plants (see Around).
 static var _most_reach := 0
 ## Plants.OVER_ORE as _over_ore reads it: each [first frame, frames, cover, a byte per material index (1 for its
 ## ores), ore_depth, its biomes].
 static var _ore_rules: Array[Array] = []
+## The phenomena's drifts as _bloom reads them, by their place in Phenomena.ALL: each [a byte per biome (1 for its
+## own), its `cover`, `twos`, `tall`, its drifts: each [which noise (BLOOM_SIZES), over, under, pure, the first frame and
+## the frames (0: not loaded) of its plant, and of its mixed one (the plant itself when it has none)]].
+static var _bloom_rules: Array[Array] = []
 
 
 static func _compile_custom() -> void:
@@ -801,6 +881,10 @@ static func _compile_custom() -> void:
 	_floor_plants = false
 	_floor_grounds = PackedByteArray()
 	_floor_grounds.resize(Mat.RECORDS.size())
+	_rock_grounds = PackedByteArray()
+	_rock_grounds.resize(Mat.RECORDS.size())
+	_deposit_grounds = PackedByteArray()
+	_deposit_grounds.resize(Mat.RECORDS.size())
 	_most_reach = 0
 	_ore_rules = []
 	for t: Array in Plants.OVER_ORE:
@@ -811,10 +895,22 @@ static func _compile_custom() -> void:
 			if m >= 0:
 				ores[m] = 1
 		_ore_rules.append([t[0], t[1], t[2], ores, t[4], t[5]])
+	_bloom_rules = []
+	for p: Dictionary in Phenomena.ALL:
+		var lands := PackedByteArray()
+		lands.resize(Biomes.IDS.size())
+		for b: int in Phenomena.lands_of(p):
+			lands[b] = 1
+		var drifts: Array[Array] = []
+		for d: Dictionary in p.drifts:
+			var own := _frames_of(d.plant)
+			drifts.append([BLOOM_SIZES.find(d.size), float(d.over), float(d.under), float(d.pure)] + own
+				+ (_frames_of(d.mixed) if d.mixed != "" else own))
+		_bloom_rules.append([lands, Vector2(p.cover[0], p.cover[1]), float(p.twos), bool(p.tall), drifts])
 	for c: Dictionary in Plants.CUSTOM:
 		# A crop or a sapling grows only where it was sown (WorldData.fields), whatever its `grows`; a plant over ore
-		# only there (_over_ore).
-		if c.kind != Plants.KINDS.CUSTOM or not c.get("over_ore", []).is_empty():
+		# only there (_over_ore), one of a rare phenomenon only while it runs (_bloom).
+		if c.kind != Plants.KINDS.CUSTOM or not c.get("over_ore", []).is_empty() or c.get("phenomenon", false):
 			continue
 		_water_plants = _water_plants or c.grows == "water"
 		if c.grows == "seafloor":
@@ -822,6 +918,16 @@ static func _compile_custom() -> void:
 			var on := _ground_of(c)
 			for m in on.size():
 				_floor_grounds[m] = _floor_grounds[m] | on[m]
+		elif c.grows != "water":
+			var on := _ground_of(c)
+			for m in on.size():
+				if on[m] != 0 and not Mat.can_slope(m):
+					_rock_grounds[m] = 1
+			if not c.get("breaks_to", {}).is_empty():
+				# With no ground of its own (`on`), it may lie on any that slopes.
+				for m in _deposit_grounds.size():
+					if on[m] != 0 if not on.is_empty() else Mat.can_slope(m):
+						_deposit_grounds[m] = 1
 		var in_biomes := PackedByteArray()
 		if not c.biomes.is_empty():
 			in_biomes.resize(Biomes.IDS.size())
@@ -835,7 +941,7 @@ static func _compile_custom() -> void:
 				custom_noises[c.id] = noise
 		_rules.append([GROWS.get(c.grows, -1), in_biomes, noise, float(c.clumps), float(c.cover), int(c.get("near_water", 0)),
 			int(c.first), int(c.frames), int(c.get("across", 1)), float(c.get("water_cover", -1.0)), _groups_of(c),
-			int(c.get("water_depth", 4)), _ground_of(c)])
+			int(c.get("water_depth", 4)), _ground_of(c), bool(c.get("fresh_water", false))])
 		_most_reach = maxi(_most_reach, int(c.get("near_water", 0)))
 	_rules_in = []
 	_rules_anywhere = []
@@ -853,6 +959,13 @@ static func _compile_custom() -> void:
 	for list: Array in _rules_in:
 		_rules_grass.append([_on_grass(list, false), _on_grass(list, true)])
 	_rules_grass_anywhere = [_on_grass(_rules_anywhere, false), _on_grass(_rules_anywhere, true)]
+
+
+## The first frame (among all custom frames) and the frames of custom plant `id`: [first, frames], [0, 0] when it is
+## not loaded.
+static func _frames_of(id: String) -> Array:
+	var c := Plants.custom(id)
+	return [0, 0] if c.is_empty() else [int(c.first), int(c.frames)]
 
 
 ## The rules of `list` that may grow on a top of grass that is not bare, in the open or in the shade (see _rules_grass).
@@ -977,9 +1090,12 @@ static func _group_spots(g: Dictionary, sq: Vector2i) -> Dictionary:
 
 ## Whether water stands within `reach` cells of ground cell x, y, z (eight ways out from
 ## it, a cell at a time), from two levels below it to one above (not water deep under the
-## ground, a cave's): where a plant with `near_water` grows.
-static func _near_water(w, x: int, y: int, z: int, reach: int, near: Around = null) -> bool:
+## ground, a cave's): where a plant with `near_water` grows; with `fresh` only water over the sea's level (its
+## `fresh_water`).
+static func _near_water(w, x: int, y: int, z: int, reach: int, near: Around = null, fresh := false) -> bool:
 	var bits := (0b1111 << (y - 2)) if y >= 2 else (0b1111 >> (2 - y))
+	if fresh:
+		bits &= ~((2 << w.sea_level) - 1)
 	if near != null and x - reach >= near.x0 and x + reach < near.x1 and z - reach >= near.z0 and z + reach < near.z1:
 		var steps: PackedInt32Array = near.probes.get(reach, PackedInt32Array())
 		if not steps.is_empty():
@@ -1197,7 +1313,7 @@ static func plants_on(w, x: int, y: int, z: int) -> Array:
 		return [] if Plants.MOSS == "" else [Plants.MOSS]
 	if m == Mat.WATER and m >= 0:
 		return floating(w, x, y, z)
-	if not Mat.can_slope(m) or w.get_cell(x, y + 1, z) != Mat.AIR:
+	if not Mat.can_slope(m) and not (rock_ground(m) and w.is_natural(x, y, z)) or w.get_cell(x, y + 1, z) != Mat.AIR:
 		return []
 	var ch: WorldData.Chunk = w.chunk_at(x, z)
 	var shape: int = ch.shapes[y * WorldData.LAYER + WorldData.col_of(x, z)]

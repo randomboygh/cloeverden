@@ -24,6 +24,8 @@ each bundle on its own. Warnings do not fail CI. The rules: section 11 of
 | Profitable circle | warning | 0 | a circle of recipes gives back more of a thing than it took (the other materials of its recipes not counted): an endless source | even out the amounts in the circle's recipes |
 | Material never appears | warning | 0 | the generator lays it for no role, and no item places it | a role in a biome or an item with `place` |
 | Long chain | warning | 0 | the thing is farther from the start than its era expects (the era's `depth`): a long chain for an early step | a shorter chain, a later `era` for the thing or a larger `depth` for the era |
+| Station before its recipes | warning | 0 | the station can be made at its skill level, and none of the recipes at it is open then: whoever builds it can do nothing there | the station's `skill` and `level` as those of its first recipe, or that recipe open earlier |
+| Recipe before its station | warning | 0 | the recipe opens at a lower level of the same skill than the station it is made at | the recipe's `level` no lower than its station's, or another station |
 | Names | warning | 0 | a name of a recipe, tool, ore or tag against the rules (section 3) | rename, the old name into `was` |
 
 ## Found

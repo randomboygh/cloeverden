@@ -538,7 +538,7 @@ func _light_hands(delta: float) -> void:
 			var burns: bool = on and i < f.flames_at.size() and f.flames_at[i].is_finite()
 			game.effects.flame_behind(flame, i < f.flames_behind.size() and f.flames_behind[i])
 			if on:
-				game.effects.flame_style(flame, Items.cold_light(one.light), Items.blinks(one.light), Items.candle_flame(one.light), true)
+				game.effects.flame_style(flame, one.light, true)
 			if burns:
 				flame.position = f.flames_at[i]
 			if flame.emitting != burns:

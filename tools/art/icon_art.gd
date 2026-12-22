@@ -121,6 +121,13 @@ const RAMPS := {
 	"kelpdry": ["#18160c", "#2e2c16", "#46441e", "#666230", "#8e8a50"],
 	"rawclay": ["#3e3a30", "#6e6858", "#9a9280", "#c2baa6", "#e6e0cc"],
 	"coal": ["#120e12", "#24202a", "#3a3442", "#5a5464", "#9a94a4"],
+	# The volcano's own finds (resources/volcanic): obsidian's black glass with a cold gleam, sulfur's lemon
+	# crystals, pumice's pale froth, the dark ash that feeds a bed, and a flame of burning sulfur, blue.
+	"obsidian": ["#07060e", "#191726", "#2f2b45", "#6a64a0", "#eceaff"],
+	"sulfur": ["#5a4a0a", "#a88c16", "#e0c62c", "#f6e862", "#fffdc8"],
+	"pumice": ["#54483e", "#94877a", "#c0b4a4", "#ded4c4", "#f8f2e6"],
+	"volash": ["#1d1a20", "#3a363c", "#575258", "#7c767a", "#aaa4a2"],
+	"blueflame": ["#101a5c", "#2a4cd0", "#4c90f6", "#9cdcff", "#f6feff"],
 	"glass": ["#0c3438", "#1c6a68", "#3aa49a", "#7cd8c8", "#e0fff8"],
 	"fossil": ["#3a3024", "#6a5c48", "#968670", "#bcae94", "#e4dac0"],
 	"shell": ["#5a3a34", "#a8786a", "#d8a898", "#f0d0c0", "#fff4ec"],

@@ -1,0 +1,56 @@
+# The steppe in bloom (decision 239, backlog 2х item 5): once a year, for five days, its grass is solid with flowers,
+# another of the three blooms each year in turn (`group`, `order`). A phenomenon's fields are told at `phenomena` in
+# src/shared/content/content_schema.gd. season, from, to — when in the year it begins (shares of the season; the day is
+# another one each year); days — how long it lasts, in days of a season of 14: over the first (`rise`) the flowers come
+# up, over the last (`fall`) they go. biomes — where; news — the line told on its first day to those who have been there;
+# mark — its picture on the map. cover — the share of the cells with a flower in the gaps and in the thick of the
+# drifts, twos — the share of the thick with a second one, tall — in the tall grass too. drifts — what grows where: the
+# first that takes the spot (its `size` of noise between `over` and `under`), `pure` of it its `plant`, the rest `mixed`.
+- id: tulip_bloom
+  title: "[biomes.phenomena.tulip_bloom]"
+  news: "[biomes.phenomena.tulip_bloom.news]"
+  order: 0
+  group: steppe_bloom
+  season: spring
+  from: 0.35
+  to: 0.5
+  days: 5
+  biomes: [steppe]
+  mark: bloom
+  drifts:
+    - {plant: tulip_white, size: small, over: 0.6, pure: 0.7, mixed: tulip_pink}
+    - {plant: tulip_pink, size: small, over: 0.52, pure: 0.8, mixed: tulip_yellow}
+    - {plant: tulip_red, size: wide, over: 0.0, pure: 0.95, mixed: tulip_yellow}
+    - {plant: tulip_yellow, pure: 0.95, mixed: tulip_red}
+- id: poppy_bloom
+  title: "[biomes.phenomena.poppy_bloom]"
+  news: "[biomes.phenomena.poppy_bloom.news]"
+  order: 1
+  group: steppe_bloom
+  season: summer
+  from: 0.05
+  to: 0.25
+  days: 5
+  biomes: [steppe]
+  mark: bloom
+  drifts:
+    - {plant: daisy, size: small, over: 0.55, pure: 0.85, mixed: poppy}
+    - {plant: steppe_flax, size: middle, over: 0.2, pure: 0.92, mixed: poppy}
+    - {plant: poppy, pure: 0.97, mixed: daisy}
+- id: feather_bloom
+  title: "[biomes.phenomena.feather_bloom]"
+  news: "[biomes.phenomena.feather_bloom.news]"
+  order: 2
+  group: steppe_bloom
+  season: spring
+  from: 0.55
+  to: 0.64
+  days: 5
+  biomes: [steppe]
+  mark: bloom
+  tall: true
+  drifts:
+    - {plant: poppy, size: small, over: 0.58, pure: 0.85, mixed: steppe_sage}
+    - {plant: steppe_sage, size: wide, over: 0.12, pure: 0.93, mixed: adonis}
+    - {plant: feather_grass, size: wide, under: -0.1, pure: 0.93, mixed: steppe_sage}
+    - {plant: adonis, pure: 0.9, mixed: steppe_sage}

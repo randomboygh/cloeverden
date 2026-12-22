@@ -6,7 +6,8 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   `is_active`; `AiRules.SPECIES`.
 - `src/client/net/remote_wildlife.gd` — the beasts' copy on the client from the server's events `animal`,
   `snap`, `animal_gone`, `step` ([network.md](../network.md)): its own `Animal` with the fields the views read,
-  the same signals. Over a socket (`smooth`) the snapshots come ~10 times a second and unevenly: a beast
+  the same signals. Over a socket a beast is told of (`animal`) when it comes near the player and let go of
+  (`animal_gone`) when it is far, so the copy never holds all the world's (`PlayerLink._beasts`). There (`smooth`) the snapshots come ~10 times a second and unevenly: a beast
   glides from the place where it is drawn to the new one in the time between two snapshots (`glide`, called by
   `Creatures` every frame; farther than `GLIDE_MOST` — at once); in one's own world a snapshot every frame is
   taken as is. Whose a tame one is and how it is kept comes with `tame` ([yard.md](yard.md)): `owner`, `owner_name`,

@@ -33,6 +33,7 @@ const Duels := preload("res://src/shared/game/duels.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
 const Yard := preload("res://src/shared/game/yard.gd")
 const Wasps := preload("res://src/shared/game/wasps.gd")
+const Sacks := preload("res://src/shared/game/sacks.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Currents := preload("res://src/shared/world/currents.gd")
@@ -84,7 +85,7 @@ const LEAD_MOST := 3
 const AHEAD := 1
 ## Chunks forgotten in one call of forget_far at most.
 const DROPS_PER_CALL := 4
-## Seconds between looks for the sacks of deaths whose time is up (expire_sacks).
+## Seconds between looks at the sacks of deaths (look_at_sacks).
 const SACK_CHECK := 2.0
 var _sack_wait := 0.0
 ## Spoiling and melting run once in SLOW_THINGS seconds with the game time gathered since,
@@ -136,6 +137,12 @@ var hives := Hives.new()
 var yard := Yard.new()
 ## The wasps of the nests shaken off trees: flying at those near, stinging (Wasps).
 var wasps := Wasps.new()
+## The sacks of deaths lying where nobody gets to them, taken on to dry ground (Sacks).
+var sacks := Sacks.new()
+## On a server: the numbers of the players who own it (own, Server.make_host). What single player left in the world, set
+## down, claimed or rowed by number 0, is told of as theirs (PlayerLink).
+signal owned
+var owners := {}
 ## The characters playing (Character) and the workshop of each (Workshop), in one
 ## order; the animals see the characters as people.
 var players: Array = []
@@ -202,6 +209,10 @@ func _init(w, g, c: Clock, r, p) -> void:
 	world.spring = clock.springs
 	# A cell built keeps the day of the clock (WorldData.built: wear grows with its age).
 	world.build_day = clock.day
+	# The plants of the rare phenomena that run (the steppe in bloom) stand in the world from its first chunk on.
+	clock.calendar.changed.connect(_on_phenomena)
+	clock.look_at_calendar()
+	_on_phenomena()
 	placed.world = world
 	placed.clock = clock
 	territory.rules = rules
@@ -247,6 +258,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	# The bodies the beasts leave and eat reach the players like any thing on the ground.
 	wildlife.bodies_changed.connect(_on_bodies_changed)
 	actions.currents = Currents.new(gen) if gen != null else null
+	actions.gen = gen
 	fishing.world = world
 	fishing.wildlife = wildlife
 	actions.fishing = fishing
@@ -268,6 +280,10 @@ func _init(w, g, c: Clock, r, p) -> void:
 	wildlife.carried_off.connect(yard.lost)
 	actions.yard = yard
 	actions.shaken_off.connect(wasps.stir)
+	sacks.world = world
+	sacks.placed = placed
+	sacks.players = players
+	sacks.drops_changed.connect(actions.drops_changed.emit)
 	# The animals and plants met go into the knowledge of the one who met them.
 	actions.met.connect(_on_met)
 	wildlife.bit.connect(_on_bit)
@@ -481,12 +497,21 @@ func step_clock(delta: float) -> void:
 	world.build_day = clock.day
 
 
+## A rare phenomenon began or ended (Calendar): the plants it brings grow, or are gone (Grass._bloom).
+func _on_phenomena() -> void:
+	world.phenomena = clock.calendar.planted()
+
+
 ## Every character's state, what gives way under their feet (WorldActions.tread) and
-## their workshop's queue (not while dead).
+## their workshop's queue (not while dead); the sack of one who died now is looked after at once
+## (Sacks.fell).
 func step_players(delta: float) -> void:
 	var d := minf(delta, CATCH_UP)
 	for i in players.size():
+		var lived: bool = not players[i].is_dead()
 		players[i].update(d)
+		if lived and players[i].is_dead():
+			sacks.fell(players[i])
 		actions.tread(players[i])
 		placed.walk_open(players[i])
 		if not players[i].is_dead():
@@ -509,8 +534,8 @@ func step_players(delta: float) -> void:
 ## floats is put ashore and the rivers carry the bodies and the things in them
 ## (WorldActions.step_boats, Currents);
 ## the fishing lines in the water (Fishing.step), the holes in the ice and the thin ice under the players (Ice.step, step_thin); the sacks of deaths are gone after
-## Character.SACK_DAYS (WorldActions.expire_sacks), a cross standing where each lay
-## (Placed.put_grave); the buildings nobody tends decay (Decay.step).
+## Character.SACK_DAYS, those nobody gets to go to dry ground (look_at_sacks); the buildings nobody tends
+## decay (Decay.step).
 func step_things(delta: float) -> void:
 	var d := minf(delta, CATCH_UP)
 	var rain: float = clock.WEATHERS[clock.weather].get("rain", 0.0)
@@ -543,8 +568,23 @@ func step_things(delta: float) -> void:
 	_sack_wait -= d
 	if _sack_wait <= 0.0:
 		_sack_wait = SACK_CHECK
-		for gone: Array in actions.expire_sacks(clock.now(), players):
-			placed.put_grave(gone[0], gone[1], players)
+		look_at_sacks()
+
+
+## Player `id` owns the server this world is on.
+func own(id: int) -> void:
+	if not owners.has(id):
+		owners[id] = true
+		owned.emit()
+
+
+## The sacks of deaths whose time is up are gone, a cross where each lay (Placed.put_grave); the others are
+## looked at for whether one gets to them (Sacks).
+func look_at_sacks() -> void:
+	var lying := []
+	for gone: Array in actions.expire_sacks(clock.now(), players, lying):
+		placed.put_grave(gone[0], gone[1], players, gone[2])
+	sacks.look_round(lying)
 
 
 ## The animals: those on a player's screen move every step, the rest now and then

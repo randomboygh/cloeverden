@@ -86,7 +86,7 @@ func burning(p: Vector3) -> Dictionary:
 ## `who` puts out campfire `e`, where the land lets them build (feeding helps anyone's fire,
 ## putting one out in a claim is the builders'). True if it was put out.
 func douse(who, e: Dictionary) -> bool:
-	if not is_fire(e) or not e.lit or territory != null and not territory.may(who, e.cell, "build"):
+	if not is_fire(e) or not e.lit or not lets(who, e, "build"):
 		return false
 	put_out(e)
 	return true
@@ -159,7 +159,7 @@ func refuel_light(who, e: Dictionary) -> bool:
 	var full := Items.refills_to(e.get("item", ""))
 	if not is_light(e) or full == "":
 		return false
-	if territory != null and not territory.may(who, e.cell, "build"):
+	if not lets(who, e, "build"):
 		return false
 	var oil := Items.lamp_oil_in(who.inventory, e.item)
 	if oil == "" or who.inventory.remove(oil, 1) < 1:
@@ -402,7 +402,7 @@ func draw_water(who, e: Dictionary) -> bool:
 	if not is_catcher(e) or not "vitals" in who:
 		return false
 	# Rain water caught in a claim is taken as from its chests.
-	if territory != null and not territory.may(who, e.cell, "chests"):
+	if not lets(who, e, "chests"):
 		return false
 	var held: String = who.held()
 	if e.water < 1.0 and not (takes_water(e) and pours_into(who, held)):
@@ -487,7 +487,7 @@ func _pour_in(who, e: Dictionary, held: String) -> bool:
 func draw_from_well(who, e: Dictionary) -> bool:
 	if not is_well(e) or not "vitals" in who:
 		return false
-	if territory != null and not territory.may(who, e.cell, "chests"):
+	if not lets(who, e, "chests"):
 		return false
 	var bucket: String = Items.get_item(e.item).draws_with
 	if who.inventory.count(bucket) <= 0 and who.inventory.count(Items.get_item(bucket).get("fills_to", "")) <= 0:

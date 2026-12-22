@@ -819,8 +819,7 @@ var _held := ""
 ## The flames of the light held, where the hands hold them this frame (Player.flames_at).
 func _hold_flames() -> void:
 	var player = game.player
-	game.effects.hold_flames(player.flames_at, player.torch_lit, player.flames_behind, Items.cold_light(_held) if _held != "" else null, Items.blinks(_held),
-		Items.candle_flame(_held))
+	game.effects.hold_flames(player.flames_at, player.torch_lit, player.flames_behind, _held)
 
 
 ## How bright a torch, a fire or a light set down at height `y` burns, a share of its
@@ -1264,6 +1263,7 @@ func _slow_weather(delta: float) -> void:
 		warm_sea = 0.0
 	_global(&"shrooms", clock.shrooms)
 	_global(&"autumn_shrooms", Clock.autumn_wave(clock.season, clock.season_part()))
+	_global(&"phenomenon_bloom", clock.calendar.bloom(clock))
 	_global(&"sea_glow", smoothstep(0.5, 0.1, daylight) * warm_sea * (1.0 - clock.ice()))
 	_global(&"cloud_cover", clock.clouds)
 	give(game.water_mat, &"ice_amount", clock.ice())

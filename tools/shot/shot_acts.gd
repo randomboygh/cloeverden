@@ -537,7 +537,17 @@ func _show_overlays(shot: Dictionary) -> void:
 	for pl: Array in shot.get("found_places", []):
 		main.host.workshop.knowledge.find_place(pl[2], Vector2i((main.player.position / CELL).floor().x,
 			(main.player.position / CELL).floor().z) + Vector2i(pl[0], pl[1]))
-	if shot.has("found_places"):
+	# Lands come to that a rare phenomenon comes to as well (Knowledge.lands): [dx, dz, biome id] each.
+	for l: Array in shot.get("found_lands", []):
+		main.host.workshop.knowledge.find_land(l[2], Vector2i((main.player.position / CELL).floor().x,
+			(main.player.position / CELL).floor().z) + Vector2i(l[0], l[1]))
+	if shot.has("found_places") or shot.has("found_lands"):
+		for i in 20:
+			await process_frame
+	# `news`: the news of the rare phenomenon held told again now, as on its first day (they are told once).
+	if shot.get("news", false):
+		main.hud._phenomena_told.clear()
+		main.hud._on_phenomena()
 		for i in 20:
 			await process_frame
 	# A name and a colour the player gave a place: [dx, dz, kind, name, colour].
@@ -574,6 +584,8 @@ func _show_overlays(shot: Dictionary) -> void:
 		# As if on a server for checking: the «Тестирование» page shows such a server's rows.
 		main.link.join_url = "ws://shot"
 		main.link.welcome = {"playtest": true}
+	if shot.has("on_server"):
+		await _as_on_server(shot)
 	# Parts of the picture hidden (RenderToggles, «Что рисуется»).
 	var hide: Array = shot.get("hide", []).duplicate()
 	if magenta:

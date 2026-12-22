@@ -22,9 +22,12 @@ const Items := preload("res://src/shared/content/items.gd")
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
+const Skills := preload("res://src/shared/content/skills.gd")
+const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
@@ -425,6 +428,26 @@ func _playtest_keys(main: Node) -> void:
 	press.call(KEY_T)
 	clock.season = season
 	Settings.testing_unlocked = was
+
+
+## «Длина суток» of a world of one's own reaches its clock at once (LocalHost.set_world), as many times
+## quicker as «Тестирование» has it: the clock ran at the pace it started with until the next start.
+func _day_length(main: Node) -> void:
+	var s = main.settings
+	var was: int = s.values.time_speed
+	var clock = main.session.clock
+	var other := 0 if was != 0 else 1
+	s.set_value("time_speed", other)
+	_check(s.TIME_SPEEDS[other] != s.TIME_SPEEDS[was] and is_equal_approx(clock.time_speed, s.TIME_SPEEDS[other]),
+		"the length of a day set in the settings is the running clock's: %s, wanted %s" % [clock.time_speed, s.TIME_SPEEDS[other]])
+	var unlocked: bool = s.testing_unlocked
+	s.testing_unlocked = true
+	s.set_time_boost(10.0)
+	s.set_value("time_speed", was)
+	_check(is_equal_approx(clock.time_speed, s.TIME_SPEEDS[was] * 10.0), "times the pace of the playtest: %s" % clock.time_speed)
+	s.set_time_boost(1.0)
+	s.testing_unlocked = unlocked
+	_check(is_equal_approx(clock.time_speed, s.TIME_SPEEDS[was]), "and back")
 
 
 ## A door from the bag held where it cannot go (no wall near) is not shown, and let go there,
@@ -1277,9 +1300,15 @@ func _every_window(main: Node) -> void:
 		hud.toggle_menu()
 	main._build_menu()
 	var mm = main.menu
+	# A novelty mark (NewsMarks) in the server's window: dots on the way to it, its row lit there.
+	NewsMarks.marks = {"host/settings/cheats_allow": ["new", "2026-12-22"]}
+	NewsMarks.all_shown = true
 	for page: String in ["top", "single", "multi"]:
 		mm.fill_page(page)
 		await _sweep("the main menu's page " + page)
+		if page != "single":
+			_check(mm.buttons["multi" if page == "top" else "host"].get_meta("news", []) == ["new", "dot"],
+				"a dot on the way to the novelty of the server's window, on the page " + page)
 	mm.open_host()
 	await _frames(2)
 	for i in mm.setup_screen._pages.size():
@@ -1287,6 +1316,20 @@ func _every_window(main: Node) -> void:
 		await _sweep("the server's tab %d" % i)
 	# «Новый мир…» over the server's window, then back with the world set up there first.
 	var host = mm.setup_screen
+	var lit: Array = host._rows[host.SETUP_SETTINGS].rows.filter(func(r: Dictionary) -> bool: return r.row.get_meta("news", ["", ""])[0] != "")
+	_check(lit.size() == 1 and lit[0].name.text == "[cheats_allow]" and host._tabs.get_child(host.SETUP_SETTINGS).get_meta("news") == ["new", "dot"],
+		"the novelty is lit in the server's window, a dot on its tab: %s" % [lit.map(func(r: Dictionary) -> String: return r.name.text)])
+	NewsMarks.marks = NewsMarks.MARKS
+	NewsMarks.all_shown = false
+	# «Читы»: for nobody as it comes; what is picked goes to the server's settings.
+	_check(host.settings().cheats == "off", "a new server lets nobody cheat")
+	for whom: String in main.link.CHEATS:
+		host._set_cheats(whom)
+		await _sweep("«Читы» of a new server, " + whom)
+		_check(host.settings().cheats == whom and host._cheaters.visible == (whom == "listed"),
+			"«Читы» picked for a new server: %s" % [host.settings().cheats])
+	host._defaults()
+	_check(host.settings().cheats == "off", "«По умолчанию» of the server's window takes them back")
 	host.open_new_world()
 	await _frames(2)
 	_check(not host.visible and host.new_world_entry != null, "«Новый мир…» opens over the server's window")
@@ -1624,6 +1667,80 @@ func _book_marks(main: Node) -> void:
 			if marks.any_new(book.keys_of(k, id)):
 				left.append("%s %s" % [k, id])
 	_check(left.is_empty(), "closing the book reads every row it shows: still new %s" % [left])
+	await _frames(2)
+
+
+## The nearest steps over the book's things (decision 237): a new character's are told at the top of «Вещи», the first
+## one's card beside them on a wide screen as the book opens, a tap on one opens its card; a kind chosen or a search
+## hides them; a level reached makes the book anew; with no step there is no block. The block's novelty mark shows
+## once, and the dots on the way to it till then.
+func _book_steps(main: Node) -> void:
+	var hud = main.hud
+	var knows = main.workshop.knowledge
+	var kept: Dictionary = knows.to_dict()
+	var learned: Dictionary = knows.skills.to_dict()
+	var was: Vector2i = root.size
+	root.size = Vector2i(600, 1304)
+	await _frames(2)
+	knows.from_dict({"seen": ["resources:fiber", "resources:branch", "resources:stone"], "known": []})
+	# A novelty to a device whose build is of yesterday.
+	NewsMarks.path = "user://test_news.cfg"
+	NewsMarks.marks = {"book/items/steps": ["new", Time.get_date_string_from_system(true)]}
+	var news := ConfigFile.new()
+	news.set_value("news", "start", Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400))
+	news.save(NewsMarks.path)
+	NewsMarks.forget()
+	hud.paint_news()
+	var way: Array = [hud.menu_button, hud._menu_buttons["book"]]
+	_check(way.all(func(b: Control) -> bool: return b.get_meta("news") == ["new", "dot"]), "the way to the new block of the book carries a dot")
+	var book = hud.open_book_at("item", "resources:fiber")
+	await _frames(1)
+	book.close()
+	_check(NewsMarks.under("book") == "new", "opened on a card upright, its list hidden, the book has not shown it yet")
+	root.size = Vector2i(1304, 600)
+	await _frames(2)
+	hud.open_book()
+	await _frames(2)
+	var strip: Control = book._steps_box.get_child(0)
+	_check(strip.get_meta("news") == ["new", "fill"], "and its strip is lit the first time it shows")
+	var told: Array = book._steps.map(func(s: Dictionary) -> String: return s.item)
+	_check(told.size() == NearestSteps.MOST and told[0] == "materials:cord" and told[1] == "tools:workbench"
+		and book._steps_box.is_visible_in_tree(), "the nearest steps stand over the book's things: %s" % [told])
+	_check(book.card == ["item", told[0]], "wide, the first step's card is open beside the list: %s" % [book.card])
+	_check(book._laid_of["items"][0][0] >= book._steps_box.size.y, "the list's rows begin under them")
+	book.go_kind("tools")
+	_check(not book._steps_box.visible, "a kind chosen shows its things alone")
+	book.go_kind("")
+	_check(book._steps_box.visible, "every kind shown, the steps are back")
+	book.close()
+	root.size = Vector2i(600, 1304)
+	await _frames(2)
+	_check(is_same(hud.open_book(), book), "the same book is shown again while nothing changed")
+	await _frames(1)
+	hud.paint_news()
+	_check((way + [strip]).all(func(c: Control) -> bool: return c.get_meta("news")[0] == ""), "seen once, the block is lit no more, nor the way to it")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(NewsMarks.path))
+	NewsMarks.path = NewsMarks.PATH
+	NewsMarks.marks = NewsMarks.MARKS
+	NewsMarks.forget()
+	var rows: Array = book._steps_box.get_children().filter(func(c: Node) -> bool: return c is Button)
+	rows[1].pressed.emit()
+	_check(book.card == ["item", told[1]] and book._card_side.visible, "a tap on a step opens its card")
+	book.back()
+	_check(book.card.is_empty() and book._list_side.visible, "and back to the list")
+	book.close()
+	knows.skills.gain("craft", Skills.need(Skills.of_role("craft"), knows.skills.level_of("craft") + 1))
+	var made = hud.open_book()
+	_check(not is_same(made, book), "a level reached makes the book anew: what is left of a step tells it")
+	made.close()
+	knows.from_dict({"seen": Array(Items.IDS), "known": []})
+	made = hud.open_book()
+	await _frames(1)
+	_check(made._steps.is_empty() and made._steps_box == null, "with no step left there is no block")
+	made.close()
+	knows.skills.from_dict(learned)
+	knows.from_dict(kept)
+	root.size = was
 	await _frames(2)
 
 
@@ -1968,6 +2085,7 @@ func _tap_walk(main: Node) -> void:
 	_check(not c.tap_walk.walking() and absi(at.x - cell.x) <= 1 and absi(at.z - cell.z) <= 1,
 		"the body walked onto the ground tapped (at %s, the cell %s)" % [at, cell])
 	_check(main.world.get_cell(cell.x, cell.y, cell.z) == Mat.DIRT, "far ground tapped is walked to, not dug")
+	_far_obsidian(main, Vector3i(feet.x - 1, feet.y - 1, feet.z - 2), Vector3i(cell.x + 1, feet.y - 1, feet.z + 13))
 	await _wait_ms(1500)
 	# The stick stops a walk; then the body walks back, to stand where it stood for the next parts.
 	var back := (Vector3(feet) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL + Vector3(0.0, 0.5, 0.0)
@@ -1993,6 +2111,29 @@ func _tap_walk(main: Node) -> void:
 	for k: Vector3i in saved:
 		main.world.set_cell(k.x, k.y, k.z, saved[k])
 	await _frames(2)
+
+
+## Obsidian on basalt far off, laid on the level ground from cell `from` to cell `to` and taken away again: worth a walk
+## for the work, as a tree is, with a tool in hand that breaks it off, else only ground to walk onto.
+func _far_obsidian(main: Node, from: Vector3i, to: Vector3i) -> void:
+	var c = main.controls
+	var found: Array[Vector3i] = []
+	for x in range(from.x, to.x + 1):
+		for z in range(from.z, to.z + 1):
+			main.world.set_cell(x, from.y, z, Mat.index("resources:basalt"))
+			main.world.set_natural(x, from.y, z, true)
+			if main.actions.deposit_at(Vector3i(x, from.y, z)) != "":
+				found.append(Vector3i(x, from.y, z))
+	_check(not found.is_empty(), "obsidian lies somewhere on so much basalt")
+	for cell: Vector3i in found.slice(0, 1):
+		c.hands[0] = "tools:steel_pickaxe"
+		var steel: bool = c._far_work(0, cell)
+		c.hands[0] = "tools:iron_pickaxe"
+		_check(steel and not c._far_work(0, cell), "obsidian far off is walked to for the work with a tool that breaks it alone")
+	c.hands[0] = ""
+	for x in range(from.x, to.x + 1):
+		for z in range(from.z, to.z + 1):
+			main.world.set_cell(x, from.y, z, Mat.DIRT)
 
 
 ## A press on far ground held on (Controls.follow): the body follows the ground under the pointer as it moves, until
@@ -2460,7 +2601,7 @@ func _run_save() -> void:
 	# How much is left until the next finds (Finds, decision 240).
 	main.host.player.finds.left = {"resources:flint": 1.25, "materials:chalk": 0.5}
 	# A raft left moored far off (user 2026-12-11: gone from the screen once the game started again).
-	main.session.actions.vessels.launch("tools:raft", main.player.position + Vector3(40.0, 0.0, 0.0), 0.0)
+	main.session.actions.vessels.launch("tools:raft", main.player.position + Vector3(40.0, 0.0, 0.0), 0.0, 0)
 	# A save while playing: taken in a frame, its files written by a worker thread where there are threads (optimization
 	# row 17), else a step a frame (the browser; row 9): the chunks, the player, world.json joined, written, all moved.
 	for inline: bool in [false, true]:
@@ -2664,6 +2805,20 @@ func _run_falls() -> void:
 	await process_frame
 	_check(main.death_screen.holds and main.host.runner.held and main.session.clock.time_of_day == clock_was,
 		"alone, the world stands while the death screen waits")
+	# Dry ground found for the sack meanwhile (Sacks): its words, its mark and what the dead do not see follow it.
+	var lain = main.host.player
+	var lay: Vector3 = lain.sacks[-1]
+	var on_land := lay + Vector3(6.0, 0.0, 0.0)
+	var words: String = main.death_screen._note.text
+	lain.sack_lies(lain.sacks.size() - 1, on_land)
+	for i in 3:
+		await process_frame
+	_check(ch.sacks[-1].distance_to(on_land) < 0.01 and main.props._own_sack.distance_to(on_land) < 0.01
+		and main.death_screen._note.text != words, "a sack taken to dry ground is followed by its mark and the words of the death screen")
+	lain.sack_lies(lain.sacks.size() - 1, lay)
+	for i in 3:
+		await process_frame
+	_check(main.death_screen._note.text == words, "a sack lying where they fell is told of as before")
 	# No pause menu over the screen, neither sent to the background nor asked for.
 	main.away.set_away(true)
 	main.away.set_away(false)
@@ -2785,6 +2940,7 @@ func _run_clear_data() -> void:
 	await _book_by_double_tap(main)
 	await _tip_by_hold(main)
 	await _book_marks(main)
+	await _book_steps(main)
 	await _scroll_memory(main)
 	await _bag_cells(main)
 	await _craft_helpers(main)
@@ -2801,6 +2957,7 @@ func _run_clear_data() -> void:
 	await _press_on_field(main)
 	await _feed_from_chest(main)
 	_playtest_keys(main)
+	_day_length(main)
 	main.queue_free()
 	await process_frame
 	WorldStore.new(ROOT).erase()

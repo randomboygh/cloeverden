@@ -44,20 +44,27 @@ milliseconds. `tools/bench_content.gd [bundles]` measures this on the present da
 added. On a PC without a screen on 2026-10-30: 219 records — reading 41 ms, loading 14 ms, the graph 20 ms;
 1019 records — 122, 64 and 275 ms (the graph is built only by the validator and reports). A phone's browser is
 about ten times slower; what comes out on a phone is seen in «Data for the test». The search of a record by id
-goes by a pointer: by search the loading of a thousand records took 105 ms. The parsed YAML is collected
+goes by a pointer: by search the loading of a thousand records took 105 ms. A kind has some 130 fields and a
+record writes a dozen, so the defaults of the rest are laid in at once (`Content.unwritten`; the 1570 records of
+2026-12-22 load in 139 ms instead of 200 on a PC). The parsed YAML is collected
 beforehand: before every export CI runs `tools/content_cache.gd`, it puts into `res://content_cache.bin`
 (`Content.PARSED`, not in git, into the export by `include_filter`) the values of all the files by the md5 of
 their text, and under `Content.PATHS` each file's path with that md5; `Content._read` takes a file from there if
-its text has not changed, otherwise parses it as before (in the editor and tests the file is absent). In an
+its text has not changed, otherwise parses it as before (in the editor and tests the file is absent). The values
+lie there in groups squeezed by zstd (`Content.pack_parsed`; since 2026-12-22, 41.9 → 8.4 MB of every build), a
+group unpacked when its first file is asked for (`_in_parsed`): each language apart, so a start unpacks the
+player's and English of the ten; each tree's `volume.yaml` apart, unpacked for its one reader and not kept; the
+rest together. In an
 exported game (`Content.built_parsed`: its pack is read-only) a built-in file (`res://content/…`) is taken by its
 path without reading its text: the 3D trees' `volume.yaml` are some 35 MB of text, and reading and hashing it
 was more than half of the trees' setup (0.35 → 0.15 s on a PC, a phone's browser about ten times slower; since
-2026-11-30). The web pack therefore leaves the `volume.yaml` out (`exclude_filter` of the Web preset, 27 files, 45 MB
-of text no web game reads; PC and APK keep them, a server sends them to its clients), and `Content.exists` /
+2026-11-30). The web pack therefore leaves out the files whose text no web game reads, the `volume.yaml` and the
+languages (`exclude_filter` of the Web preset, 27 files of 45 MB and 2470 of 3.7; PC and APK keep them, a server
+sends them to its clients), and `Content.exists` /
 `file_exists` answer for a left-out built-in file from PATHS (`built_has`). A file beside the game on a PC, one's own mod and a server's files are
-still checked by their text. The read file is some 55 MB in memory, so it is let go once the start has read
+still checked by their text. What was unpacked is let go once the start has read
 everything from it (`Content.release_parsed`: after the 3D trees' volumes, `TreeVolumes._read_once`; on a server
-of its own once its world is open): memory 343 → 288 MB in a headless run on a PC, the start no slower. A later
+of its own once its world is open). In a browser the memory at the menu went from 412 to 344 MB with the groups. A later
 read (a hot reload of the mods, another language) reads it from disk again (about 0.1 s on a PC, 0.5 s with the
 whole reload) and lets it go at the end of that frame (`Content.parsed_reads` counts the reads). The bundle's `data/` files are learned by one listing of
 the folder. In the container's browser on 2026-11-01 on 419 records the reading became 64 ms instead of 774
@@ -87,7 +94,8 @@ the folder. In the container's browser on 2026-11-01 on 419 records the reading 
 
 **Tests.** `tests/unit/editor_test.gd` (writing YAML back, one's own mods), `tests/unit/content_test.gd` (`yaml`, `content`, `schemas` — the kind of link at every reference,
 `mods` — and the chain of the cause of a dropped bundle, `old_worlds` — supplementing bundles and worlds of
-the marks `content` 1–9, `parsed_cache` — parsed YAML from `content_cache.bin`, `records` — the common fields,
+the marks `content` 1–9, `parsed_cache` — parsed YAML from `content_cache.bin`, `parsed_packed` — its groups:
+the same values, unpacked only when asked for, a file of another make passed over, `records` — the common fields,
 replacements, warnings, `renames` — `was` and the records' origin, `starts` — the start, its patch and the
 fields of `entries`, `items`, `tools`, `crafting` — and a recipe without a tool in the world,
 `recipe_mistakes` — the recipes' errors by id and field, `layers` — and the layers inside `src/shared/`),

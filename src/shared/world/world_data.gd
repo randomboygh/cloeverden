@@ -56,6 +56,7 @@ func snapshot(key: Vector2i):
 	s.grows = grows
 	s.track_edits = false
 	s.build_day = build_day
+	s.phenomena = phenomena
 	s.water_frozen = water_frozen
 	s.ice_spread = ice_spread
 	for dz in range(-2, 3):
@@ -321,9 +322,11 @@ func _top(x: int, z: int) -> int:
 
 ## Height of the ground a walker stands on at (x, z), in cells: the top of the highest
 ## ground there, following slopes and cut or filled corners. -1 over open water.
+## Not above cell level `from`: from the level of the feet it is the floor under them, not
+## the roof or the hill over them (CharacterBase.lay, Sacks).
 ## Every animal step and body step asks it: the cells and shapes of the column are read
 ## from its chunk directly (the rules of corner_fills, corner_cuts and slope_mask).
-func ground_height(x: float, z: float) -> float:
+func ground_height(x: float, z: float, from := 63) -> float:
 	var cx := floori(x)
 	var cz := floori(z)
 	var fx := x - cx
@@ -342,6 +345,7 @@ func ground_height(x: float, z: float) -> float:
 	var d: Vector2i = CORNER_DIRS[k]
 	if inside:
 		top = maxi(maxi(top, _top(cx + d.x, cz)), maxi(_top(cx, cz + d.y), _top(cx + d.x, cz + d.y)))
+	top = mini(top, from)
 	var cells := c.cells
 	var shapes := c.shapes
 	var corner := 1 << (k + 4)

@@ -17,7 +17,8 @@ spawn: [776, 72]
 # the wood (the user's ask 2026-12-10: a fire in the evening and at night in ears, in thick grass; `fires`); the
 # town, rows of things placed in a clearing of a wood on a gentle hill (`town`); the novelties, the latest things of
 # the game in rows in a clearing of a flat pine wood (`novelties`, the run «Новинки»); the reef, the beach of a
-# warm far island (setting `islands`, 2026-12-17) with its coral reef to the north (the run «Новинки»).
+# warm far island (setting `islands`, 2026-12-17) with its coral reef to the north (the run «Новинки»); the steppe,
+# an open patch of it (`lands`), timed plain and in bloom (the run «Новинки», 2026-12-22).
 places:
   forest: [784, -96]
   meadow: [776, 72]
@@ -28,6 +29,11 @@ places:
   town: [1080, 262]
   novelties: [1080, 16]
   reef: [148, 852]
+  steppe: [1380, 68]
+# Patches of another land laid over this one ([biome, its place, cells round it]): an open meadow made a steppe, for
+# the steppe in bloom (the run «Новинки», 2026-12-22): this world's own dry lands have no steppe near.
+lands:
+  - [biomes:steppe, steppe, 64]
 # The campfires and the lights set down by one (the user's ask 2026-12-11: the shadows of several lights at night):
 # the place, the thing, the cells east and south of the place it stands at. Each burns as long as it can hold fuel.
 fires:

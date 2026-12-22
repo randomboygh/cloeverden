@@ -133,6 +133,9 @@ static var ages := PackedByteArray()
 ## field), and 1 in `lit` for those that cast one (ChunkMesher notes where they show).
 static var lights: Array = []
 static var lit: PackedByteArray = []
+## The colour of the flames that burn on each material round a crater by night (the `rim_flame` field: CraterFires), null
+## for none.
+static var rim_flames: Array = []
 
 
 static func _static_init() -> void:
@@ -165,6 +168,7 @@ static func refresh() -> void:
 	ages = PackedByteArray()
 	lights = []
 	lit = []
+	rim_flames = []
 	var hotbar := []
 	for i in COUNT:
 		var r: Dictionary = RECORDS[i]
@@ -179,6 +183,7 @@ static func refresh() -> void:
 		ages.append(1 if r.decay > 0.0 or WEARS.find(r.wear) > 0 else 0)
 		lights.append(r.light)
 		lit.append(1 if r.light != null else 0)
+		rim_flames.append(r.rim_flame)
 		if r.hotbar > 0:
 			hotbar.append([r.hotbar, i])
 	hotbar.sort()

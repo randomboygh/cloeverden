@@ -1,16 +1,24 @@
 extends SceneTree
 ## Headless unit tests, one file per topic under tests/unit/ (each extends test_case.gd).
 ## Run: godot --headless --path . --script res://tests/run_tests.gd [-- topic ...]
-## Names as arguments run only those files, e.g. `-- body shapes`.
+## Names as arguments run only those files, e.g. `-- body shapes`; `-- --part world` and
+## `-- --part game` run the two parts of the whole that tests/run_all.sh plays side by side.
 
-const FILES := ["generation", "decay", "mesher", "body", "shapes", "view", "view_trees", "view_build", "view_sprites", "view_camera", "view_effects", "view_creatures", "sound", "actions", "actions_water", "actions_placed", "actions_doors", "clock", "wildlife", "wildlife_feed", "wildlife_herds", "store", "content", "graph", "bundle_system", "character", "session", "net", "net_requests", "security", "territory", "plans", "skills", "quality", "farming", "boat", "properties", "balance", "fences", "signs", "marks", "placed_index", "shader_pairs", "chunk_job", "lang", "mod_files", "ui", "editor", "journal", "music", "hives", "yard", "yard_flock", "wasps", "relocation", "ropes", "finds"]
+const FILES := ["generation", "decay", "mesher", "body", "shapes", "view", "view_trees", "view_build", "view_sprites", "view_camera", "view_effects", "view_creatures", "sound", "actions", "actions_water", "actions_placed", "actions_doors", "clock", "wildlife", "wildlife_feed", "wildlife_herds", "yard", "yard_flock", "store", "content", "graph", "bundle_system", "character", "session", "net", "net_requests", "far_world", "seal", "security", "territory", "plans", "skills", "steps", "quality", "farming", "boat", "properties", "balance", "fences", "signs", "marks", "placed_index", "shader_pairs", "chunk_job", "lang", "mod_files", "ui", "editor", "journal", "music", "hives", "wasps", "relocation", "ropes", "finds", "volcanic", "request_fuzz", "sacks", "phenomena"]
 
+## The files of the part `world`: the land, its meshes, the bodies and trees in it, the picture and
+## its sounds. The part `game` is every other file, so a new one is in it until named here. The two
+## are even by time (docs/testing/CI_PIPELINE.md, «Time»): each file prints its seconds, and
+## run_all.sh warns of a part past 3/4 of its limit.
+const WORLD := ["generation", "decay", "mesher", "body", "shapes", "store", "chunk_job", "shader_pairs", "view", "view_trees", "view_build", "view_sprites", "view_camera", "view_effects", "view_creatures", "sound"]
+const PARTS := ["world", "game"]
 
 ## Counts the runtime errors of scripts as failures (audit TEST-8).
 const ScriptErrors := preload("res://tests/script_errors.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
 
 ## The static state the tests change and put back by hand (audit TEST-2; not the caches the
 ## code fills by itself, such as Content._parsed or Journal._echo): a file that fails
@@ -23,15 +31,16 @@ const KEPT := {
 	"res://src/client/settings.gd": ["path", "testing_unlocked"],
 	"res://src/client/view/pixel_view.gd": ["up", "right", "squash", "slope", "box_views"],
 	"res://src/shared/log/journal.gd": ["path", "_role", "_scrub"],
+	"res://src/client/net/player_key.gd": ["path"],
 }
 ## Where the unit tests write their temporary mods: folders starting with `_`.
 const TEMP_MODS := "res://content"
 
+var failures := 0
+
 
 func _init() -> void:
-	var only := OS.get_cmdline_user_args()
 	var checks := 0
-	var failures := 0
 	var errors := ScriptErrors.new()
 	OS.add_logger(errors)
 	_remove_temp_mods()
@@ -39,15 +48,11 @@ func _init() -> void:
 	# A test file left out of FILES would never run: each must be listed.
 	for f in DirAccess.get_files_at("res://tests/unit"):
 		if f.ends_with("_test.gd") and not f.trim_suffix("_test.gd") in FILES:
-			printerr("FAIL: tests/unit/%s is not in FILES of run_tests.gd" % f)
-			failures += 1
-	for name in FILES:
-		if not only.is_empty() and not name in only:
-			continue
+			_fail("tests/unit/%s is not in FILES of run_tests.gd" % f)
+	for name in _asked():
 		var file: GDScript = load("res://tests/unit/%s_test.gd" % name)
 		if file == null or not file.can_instantiate():
-			printerr("FAIL: tests/unit/%s_test.gd does not load" % name)
-			failures += 1
+			_fail("tests/unit/%s_test.gd does not load" % name)
 			continue
 		var kept := _keep()
 		# The same rolls on every run and machine, and whatever files run before (audit TEST-4).
@@ -70,6 +75,36 @@ func _init() -> void:
 	_remove_temp_mods()
 	print("%d checks, %d failed" % [checks, failures])
 	quit(1 if failures > 0 else 0)
+
+
+func _fail(what: String) -> void:
+	failures += 1
+	printerr("FAIL: " + what)
+
+
+## The files the arguments ask for, in the order of FILES: the topics named, one of PARTS
+## (`--part world`), or all of them. A name that is neither fails the run, which would pass
+## with nothing checked.
+func _asked() -> Array:
+	var args := Array(OS.get_cmdline_user_args())
+	var files := Array(FILES)
+	for name in WORLD:
+		if not name in FILES:
+			_fail("WORLD of run_tests.gd names `%s`, which is not in FILES" % name)
+	var at := args.find("--part")
+	if at >= 0:
+		var part: String = args[at + 1] if at + 1 < args.size() else ""
+		if not part in PARTS:
+			_fail("--part is one of %s, not `%s`" % [PARTS, part])
+			return []
+		files = files.filter(func(name: String) -> bool: return (name in WORLD) == (part == "world"))
+		args = args.slice(0, at) + args.slice(at + 2)
+	# The others with `--` are the game's own (`--no-threads`).
+	var topics := args.filter(func(a: String) -> bool: return not a.begins_with("--"))
+	for name: String in topics:
+		if not name in files:
+			_fail("no unit tests `%s` to run (FILES of run_tests.gd)" % name)
+	return files if topics.is_empty() else files.filter(func(name: String) -> bool: return name in topics)
 
 
 ## The values of KEPT now: [script, var, value] each.
@@ -98,6 +133,11 @@ func _put_back(kept: Array, name: String) -> void:
 			Content.serve({})
 		k[0].set(k[1], k[2])
 		content = content or k[0] == Content
+	# No language in use, yet its table is still in the TranslationServer: every later file
+	# would speak it, and the engine would crash on its way out (Lang.drop).
+	if Lang.code == "" and Lang._table != null:
+		changed.append("the table of a language")
+		Lang.drop()
 	var left := DirAccess.get_directories_at(TEMP_MODS)
 	for d in left:
 		if d.begins_with("_"):

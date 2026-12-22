@@ -111,20 +111,21 @@ var _opened := {}
 ## LocalHost; off in unit tests), the seconds of it owed
 ## and when they were last counted.
 var paced := false
-## Whether the player may see what the animals have in mind (Protocol.AI_DEBUG): in a
-## single game always (LocalHost), on a server only a host (Server.role_of, looked at
-## with each message); and whether they asked to (PlayerLink sends Protocol.MINDS).
-var may_debug := false
-## Whether the player's playtest switches are taken (Protocol.CHEATS): anyone's on a
-## playtest server (Config.playtest), elsewhere a host's only (Server, with each message).
+## Whether the player's playtest switches and actions are taken (Protocol.CHEATS, KIT,
+## CLEAR_LAND): in a single game always (LocalHost), on a server by its one setting
+## (Server.may_cheat, looked at with each message).
 var may_cheat := false
-## Whether the switches taken go to the server's log (`flagged`): a host's on a server
-## that is not a playtest one, where they change the world for everyone.
+## Whether the player may see what the animals have in mind (Protocol.AI_DEBUG): as
+## may_cheat; and whether they asked to (PlayerLink sends Protocol.MINDS).
+var may_debug := false
+var ai_debug := false
+## Whether the switches taken go to the server's log (`flagged`): on a server that is not a
+## playtest one, where they change the world for everyone.
 var log_cheats := false
 ## The clock's own pace on this server (Config.day_speed): the playtest's «Ход времени»
-## multiplies it.
+## multiplies it; and its own rules (Config.rules), which «По умолчанию» gives back.
 var day_speed := 1.0
-var ai_debug := false
+var own_rules := {}
 ## Whether the player may put their own mod on the server (Protocol.MOD_PUT): the owner's
 ## and the authors' (Server.may_author, with each message; never in a single game); and what takes the whole zip
 ## (Server.put_mod: (mod, bytes) -> {"files", "skipped", "error"}).
@@ -159,6 +160,12 @@ static func _fit(args: Array, types: Array) -> bool:
 		if typeof(args[i]) != types[i]:
 			return false
 	return true
+
+
+## True when `v` is a face of a block: a step along one axis, or none (the block looked at from within). The
+## cells across it are worked out of it (Tools.area_cells, brush_cells), and any other has fewer than two ways across.
+static func _is_face(v: Vector3i) -> bool:
+	return absi(v.x) + absi(v.y) + absi(v.z) <= 1
 
 
 static func _slot(inv, i: int) -> bool:

@@ -139,6 +139,8 @@ content/plants/
                         season (Hives); combs press in a pot into honey and beeswax; wax candles, a jam of each berry with
                         honey, mead wort fermenting into mead in the barrel, honey gingerbread in the kiln; a hive opened
                         without a smoker or a burning torch in hand stings (`bee_stings`)
+  poppy_baking/         "Poppy-seed baking": the seeds of the steppe's poppies (picked while it is in bloom, "Biomes" → "Steppe") baked
+                        with flour into poppy-seed rolls in the kiln (cooking level 5)
   wasp_nest/            "Wasp nest": now and then (`shaken_off`) falls off a broadleaf tree shaken by hand in leaf; its
                         swarm comes out as it lands and chases and stings one near (`wasp_stings`, Wasps) till its time
                         is out, unless one walks off or swims; empty, it is kindling (fuel); the swarm's buzz `wasps`

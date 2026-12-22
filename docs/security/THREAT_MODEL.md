@@ -15,7 +15,7 @@ run. The findings and fixes — [../audit/SECURITY_AUDIT.md](../audit/SECURITY_A
 | Crafting, skills, knowledge | `Workshop`, `CraftQueue`, `SkillSet` | things from nothing, levelling without playing |
 | Land, teams, PvP | `Territory`, `Teams`, `Fights` | bypassing the rights on others' land |
 | The host's rights | `Server.access` (`access.json` in the world's folder) | privilege escalation, bans, giving out things |
-| The player's key | on the client `user://servers.cfg`; on the server a hash names the player's file, but `access.json` keeps the keys themselves (hosts, owners, bans, the whitelist), so that file is as secret as the keys | the key is the only «identity» |
+| The player's key pair | the private half only on the device: `user://player.key` (and the saves' export); servers get the public half and keep its hash (`access.json`, the players' files) | it is the only «identity», the same on every server ([../systems/network/identity.md](../systems/network/identity.md)) |
 | The server's availability | the server process | one player must not hang or clog it |
 
 ## Who attacks
@@ -26,6 +26,8 @@ run. The findings and fixes — [../audit/SECURITY_AUDIT.md](../audit/SECURITY_A
   connections.
 - **An impostor**: takes a friend's name or «Server» to deceive in the chat or to be passed off for the
   host's command.
+- **A stranger's server**: calls itself a friend's world (or stands in the way to it) to get what it could come in
+  there with as the player.
 - **A host by `op`**: trusted, but not the server's owner.
 
 Outside the model: whoever sits at the server's machine (they have the world's files and the terminal), and
@@ -40,13 +42,12 @@ client (browser, PC) ──WebSocket──▶ Server.poll ──▶ PlayerLink.h
                                     the greeting        (input / request)         pace, land rights                 server's state
 ```
 
-1. **Socket → server.** Before the greeting only `hello` is read; the size of an incoming frame, the number
+1. **Socket → server.** Before the greeting only `hello` and then a sealed `enter` are read; the size of an incoming frame, the number
    of waiting connections and the frequency of messages are limited (`Server.INBOUND`, `PENDING_MAX`,
    `MSG_RATE`).
-2. **Greeting → account.** The identity is the server's random key (16 bytes; one of that shape a world does
-   not know is taken as it comes, so a player keeps it between the server's worlds), not the name. The name is
-   only a signature: cleaned, unique in the world, the server's names are taken. The whitelist binds a name
-   to a key.
+2. **Greeting → account.** The identity is the key pair of the player's device, proven anew by each connection
+   (`Seal`), not the name. The name is only a signature: cleaned, unique in the world, the server's names are
+   taken. The whitelist binds a name to a key.
 3. **Request → rule.** The arguments are checked by types (`Requests._fit`), the bag's cells by bounds,
    things and chests by the hand's reach, cells by land rights. The result is counted by the rule, the
    client sends only an intention.
@@ -58,7 +59,7 @@ client (browser, PC) ──WebSocket──▶ Server.poll ──▶ PlayerLink.h
 
 ## Entry points
 
-All the client's messages are in `src/shared/net/protocol.gd`: `hello`, `input`, `bye` and the requests (dig,
+All the client's messages are in `src/shared/net/protocol.gd`: `hello`, `enter`, `input`, `bye` and the requests (dig,
 place, act, gather, pick up, plant, eat, throw out, things on cells, doors, blueprint, crafting and the
 queue, repair, the bag and chests, clothes, sleep, revive, chat, commands, land, PvP). Each goes through
 `Requests._rule` (which hands it to the `_rule_*` of the part it belongs to); the table of checks — [NETWORK_SECURITY.md](NETWORK_SECURITY.md).
@@ -75,4 +76,5 @@ queue, repair, the bag and chests, clothes, sleep, revive, chat, commands, land,
 | Denial of service | a huge blueprint, a flood of messages and connections | `Plans.too_big`, the server's limits |
 | Bypassing access | a name from the whitelist, guessing the password | `listed_keys`, `PASSWORD_TRIES` |
 | Impersonation | the name «Server», a friend's name, a line break in a name | `RESERVED_NAMES`, uniqueness, `Protocol.clean_text` |
+| Playing for another | a server that calls itself their world, one in the way, a copy of the world's folder, a hello heard before | the device's key pair, the seal's tags (`Seal`); what is left open: [identity.md](../systems/network/identity.md) «What it does not guard against» |
 | Privilege escalation | a host by `op` stops the server or hands out `op` | `Server.COMMANDS` with roles |

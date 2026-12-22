@@ -92,10 +92,7 @@ func _init(g, e: Dictionary) -> void:
 
 ## True when the player may paint here (build where it hangs).
 func may_paint() -> bool:
-	var land = game.land
-	if land == null:
-		return true
-	return land.copy.allowed(land.copy.claim_at(cell), land.me(), "build")
+	return game.land == null or game.land.may_build_on(cell)
 
 
 func _ready() -> void:
