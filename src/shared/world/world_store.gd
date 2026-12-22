@@ -20,7 +20,7 @@ extends RefCounted
 ## The test world's seed (TestGround.SEED), the demo world's (DemoLand.SEED) and the
 ## benchmark's (BenchLand.SEED): named here, so what only asks whether a world is one of
 ## them does not compile its plan.
-const LandLayout := preload("res://src/shared/world/land_layout.gd")
+const WorldOptions := preload("res://src/shared/world/world_options.gd")
 const SaveMigrations := preload("res://src/shared/world/save_migrations.gd")
 const TEST_SEED := -1
 const DEMO_SEED := -2
@@ -208,8 +208,8 @@ func put_summary(meta: Dictionary) -> bool:
 static func settings_of(meta: Dictionary) -> Dictionary:
 	var out := {}
 	var saved: Variant = meta.get("settings")
-	for k: String in LandLayout.DEFAULT_SETTINGS:
-		out[k] = int(saved.get(k, LandLayout.DEFAULT_SETTINGS[k])) if saved is Dictionary else int(LandLayout.DEFAULT_SETTINGS[k])
+	for k: String in WorldOptions.DEFAULT_SETTINGS:
+		out[k] = int(saved.get(k, WorldOptions.DEFAULT_SETTINGS[k])) if saved is Dictionary else int(WorldOptions.DEFAULT_SETTINGS[k])
 	return out
 
 
