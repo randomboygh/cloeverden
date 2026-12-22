@@ -538,7 +538,7 @@ func pluck(who, e: Dictionary) -> bool:
 
 ## Sets thing `e` down anew where it stands as its record says (a save's), with `key` of it set to `value`.
 func _renew_with(e: Dictionary, key: String, value: Variant) -> void:
-	var more := more_of(record(e))
+	var more := more_of(saved(e))
 	more[key] = value
 	_forget(e)
 	put(e.item, e.cell, more)

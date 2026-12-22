@@ -923,15 +923,16 @@ func _show_album() -> void:
 		_list_side.add_child(_album)
 		card_page = AlbumCard.new(album, func(kind: String, args: Array) -> void: game.net.request(kind, args))
 		card_page.looked.connect(_look_at_card)
+		card_page.made.connect(_look_at_card)
 		_card_side.add_child(card_page)
 	_laid_of["album"] = []
 	_album.dots(_fresh.album)
 
 
 ## The card of the page on the whole screen (Hud.show_card), the page's own put away meanwhile: one card alive costs a
-## phone enough.
-func _look_at_card(id: String, grade: int) -> void:
-	var viewer: Control = game.hud.show_card(id, grade)
+## phone enough. `made`: how many of it were put together just now, which is shown first.
+func _look_at_card(id: String, grade: int, made := 0) -> void:
+	var viewer: Control = game.hud.show_card(id, grade, made)
 	card_page.stage.visible = false
 	viewer.closed.connect(func() -> void: card_page.stage.visible = true)
 

@@ -13,6 +13,7 @@ const HOME := Vector3i(24, 4, 24)
 
 func run() -> void:
 	_test_move()
+	_test_fires()
 	_test_lost()
 
 
@@ -104,6 +105,30 @@ func _test_move() -> void:
 		"gathered again there it is the same house: the ground reshaped stays the generator's (%s)" % again.counts)
 	if absi(at.x - tree.x) <= 3 and absi(at.z - tree.y) <= 3:
 		_check(not w2.trees.has(tree) and w2.get_cell(tree.x, top + 2, tree.y) != Mat.LOG, "the tree on the spot is taken away")
+
+
+## Fires go over burning or cold; when they burned (Placed.burned) went by the old world's clock and stays there.
+func _test_fires() -> void:
+	reseed("relocation_fires")
+	var old := _home()
+	var placed: Placed = old[1]
+	placed.clock = Clock.new()
+	placed.clock.ran = 5000.0
+	placed.put(Placed.CAMPFIRE, HOME + Vector3i(1, 1, -1), {"by": ME, "fuel": 300.0})
+	placed.put_out(placed.put(Placed.CAMPFIRE, HOME + Vector3i(-1, 1, 1), {"by": ME, "fuel": 200.0}))
+	var bundle: Dictionary = JSON.parse_string(JSON.stringify(Relocation.gather(old[0], placed, HOME, 8, ME)))
+	var w2 := _natural(func(_x: int, _z: int) -> int: return 5)
+	var placed2 := _placed(w2)
+	placed2.clock = Clock.new()
+	placed2.clock.ran = 100.0
+	var at := Vector3i(30, 6, 30)
+	Relocation.apply(w2, placed2, bundle, at)
+	var got := Relocation.check(w2, placed2, bundle, at)
+	_check(got.ok and got.things == [3, 3], "the fires are there as they were (%s)" % got)
+	var burning: Dictionary = placed2.at(at + Vector3i(1, 1, -1))
+	var cold: Dictionary = placed2.at(at + Vector3i(-1, 1, 1))
+	_check(burning.lit and Placed.burned(burning) == [100.0, INF] and not cold.lit and Placed.burned(cold) == [0.0, 0.0],
+		"in the new world one burns from now on, the other has not burned yet")
 
 
 ## A block of a material the new world lacks and a thing taken away after: the check says what is lost.

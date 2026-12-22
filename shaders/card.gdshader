@@ -20,6 +20,7 @@ uniform vec3 lift;    // how far the card is moved, z towards the eye
 uniform float moment;    // the clock the sparks go by
 uniform float shine = -9.0;    // a sweep of light across the card, -1..2; off below -5
 uniform float shown = 1.0;    // how far the card has come out of nothing
+uniform vec4 lit = vec4(0.0);    // the light it has turned into, and how far
 uniform int grade = 1;    // 1..5
 uniform int category = 0;
 uniform int fine = 1;    // the card's pixels to one of the picture
@@ -27,9 +28,11 @@ uniform int panels = 4;    // the picture has
 uniform int name_row = 0;
 uniform int samples = 1;    // a pixel: 1, 2 or 4
 uniform int parts = 4;    // how many of the sketch's four lie together
+uniform int part_from = 0;    // the first of them that is there (a part alone: CardMaking)
 uniform ivec2 sign_at;
 uniform float deep = 5.0;    // how deep the scene's ground lies
 uniform float plate = 1.5;    // how thick the frame is at the window
+uniform float high = 26.0;    // nothing of the card is higher
 uniform float room = 3.0;    // how far the scene goes on behind the frame
 uniform float raised = 0.0;    // how strongly the scene stands out
 uniform float vivid = 1.0;
@@ -42,7 +45,6 @@ const ivec2 AREA = ivec2(184, 220);
 const vec2 HALF = vec2(112.0, 156.0);
 const int ROOM = 12;    // at the left and the right of the canvas, for the tips of the gem's crystals
 const float FOOT = 15.0;    // no frame is thicker
-const float TOP = 26.0;    // nothing of a frame is higher
 const float EYE = 640.0;
 const vec3 LAMP = vec3(-0.4357, -0.5873, 0.6820);
 
@@ -308,33 +310,42 @@ vec4 trace(vec2 px) {
 		return vec4(0.0);
 	}
 	vec2 slope = rd.xy / -rd.z;    // how far aside for a unit of depth
-	vec2 p = ro.xy + slope * (ro.z - TOP) + HALF;
+	vec2 p = ro.xy + slope * (ro.z - high) + HALF;
 	// Past the card on the same side at its top and at its foot: it is not met.
-	vec2 low = p + slope * (TOP + FOOT);
+	vec2 low = p + slope * (high + FOOT);
 	vec2 sides = vec2(float(ROOM), 0.0);
 	if (any(lessThan(max(p, low), -sides)) || any(greaterThan(min(p, low), HALF * 2.0 + sides))) {
 		return vec4(0.0);
 	}
 	vec2 sg = vec2(slope.x < 0.0 ? -1.0 : 1.0, slope.y < 0.0 ? -1.0 : 1.0);
 	vec2 inv = 1.0 / max(abs(slope), vec2(1e-5));
+	// It begins where it comes over the card: from its side, when the card stands nearly edge-on, that is far down.
+	vec2 aside = max(-sides - p, p - HALF * 2.0 - sides) * inv;
+	float skip = max(max(aside.x, aside.y) - 1e-3, 0.0);
+	float top = high - skip;
+	p += slope * skip;
 	ivec2 c = ivec2(floor(p));
 	vec2 f = fract(p);
 	vec2 tm = vec2(sg.x > 0.0 ? 1.0 - f.x : f.x, sg.y > 0.0 ? 1.0 - f.y : f.y) * inv;
-	float zin = TOP;
+	float zin = top;
 	int side = 0;    // 0 the top, 1 a wall across x, 2 across y
 	int kind = 0;    // 1 the frame, 2 the scene, 3 what stands out of it, 4 the dark behind the frame
 	float h = 0.0;
-	for (int i = 0; i < 130; i++) {
-		float zout = TOP - min(tm.x, tm.y);
+	bool into = false;    // through the window: what is met no more is the dark in there
+	for (int i = 0; i < 300; i++) {
+		float zout = top - min(tm.x, tm.y);
 		if (!inside(c)) {
 			if (zout < -8.0) {
-				return vec4(0.0);
+				return into ? vec4(tone(9, 0.05), 1.0) : vec4(0.0);
 			}
 		} else {
 			ivec4 k = fr(c, 2);
 			float torn;
-			if (parts < 4 && part_of(c, torn) >= parts) {
-				k = ivec4(0);
+			if (parts - part_from < 4) {
+				int own = part_of(c, torn);
+				if (own >= parts || own < part_from) {
+					k = ivec4(0);
+				}
 			}
 			if (pop > -90.0 && zin > 8.0 + pop && zout <= 11.0 + pop) {
 				int o = stands(c);
@@ -366,8 +377,9 @@ vec4 trace(vec2 px) {
 				}
 			}
 			if (k.g == 0 && zin < 0.0 && zout < -9.0) {
-				return vec4(0.0);
+				return into ? vec4(tone(9, 0.05), 1.0) : vec4(0.0);
 			}
+			into = into || k.g > 0 && k.g <= 200 && zout < -plate;
 			if (zout < -plate && k.g > 0) {
 				// Behind the frame: the scene, as far as the room there goes.
 				if (k.g > 200 && float(fr(c, 3).r) * 0.25 > room) {
@@ -386,22 +398,22 @@ vec4 trace(vec2 px) {
 			}
 		}
 		if (zout < -90.0) {
-			return vec4(0.0);
+			return into ? vec4(tone(9, 0.05), 1.0) : vec4(0.0);
 		}
 		if (tm.x < tm.y) {
 			c.x += int(sg.x);
-			zin = TOP - tm.x;
+			zin = top - tm.x;
 			tm.x += inv.x;
 			side = 1;
 		} else {
 			c.y += int(sg.y);
-			zin = TOP - tm.y;
+			zin = top - tm.y;
 			tm.y += inv.y;
 			side = 2;
 		}
 	}
 	if (kind == 0) {
-		return vec4(0.0);
+		return into ? vec4(tone(9, 0.05), 1.0) : vec4(0.0);
 	}
 	float z = side == 0 ? h : zin;
 	vec3 V = normalize(ro - vec3(vec2(c) + 0.5 - HALF, z));
@@ -433,7 +445,7 @@ vec4 trace(vec2 px) {
 				T = 0.05;
 			}
 			float torn;
-			if (parts < 4 && part_of(c, torn) < parts && torn < 1.5) {
+			if (parts - part_from < 4 && part_of(c, torn) < 4 && torn < 1.5) {
 				m = 10;
 				T = 0.0;
 			}
@@ -521,5 +533,5 @@ void fragment() {
 				: vec2(float(i & 1), float(i >> 1)) * 0.5 - 0.25 + vec2(float(i >> 1) - 0.5, 0.5 - float(i & 1)) * 0.25;
 		sum += trace((at + o * px - middle) / zoom);
 	}
-	COLOR = sum / float(samples) * shown;
+	COLOR = vec4(mix(sum.rgb, lit.rgb * sum.a, lit.a), sum.a) / float(samples) * shown;
 }

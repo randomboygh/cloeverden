@@ -44,7 +44,10 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   out when that water freezes or is gone (drawn bobbing and drifting apart before a boat like the water lilies, `GardenDecor._bob`); `step(delta, rain)` in the session's
   step burns it and puts out a burnt-down one (the signal `burnt_down`: the session's `WorldActions.leave_ashes` drops the fire item's `ashes` on the cell south of it, ash for the grey dye; a fire put out by rain or a hand leaves none), and under the open sky (`WorldData.roof_level`) — after
   `RAIN_OUT` seconds of a downpour or storm (`RAIN_HEAVY`, the count `wet`); an extinguished one keeps the
-  remainder. A campfire in the open in a wind (`step(delta, rain, wind)`, `Clock.storm_wind` from `Body.WIND_FELT`,
+  remainder. A fire keeps when it was last lit and when it went out (`lit_at`, `out_at`, by `Clock.ran`; `burned(e)` gives
+  both), so the queue of a crafter out of the world knows how long it served (`AwayWork`, [workshop.md](workshop.md);
+  `stations_of` finds the stations near with their fires cold or burning). Only the save holds the two (`saved(e)`, the
+  record and `FIRE_TIMES`): a client is not told them, a fire moved to another world begins anew. A campfire in the open in a wind (`step(delta, rain, wind)`, `Clock.storm_wind` from `Body.WIND_FELT`,
   fully at `Body.WIND_FULL`) burns up to `WIND_BURN` faster and a downpour wets it up to `WIND_WET` faster (a hearth
   keeps the wind off); a forge or a bloomery with bellows beside it (`blower_of`: an item whose `blows` names
   it, within `BLOW_REACH`) burns its fuel at the bellows' `blow_fuel` of the pace; the client leans its flames, sparks and smoke downwind and brightens it

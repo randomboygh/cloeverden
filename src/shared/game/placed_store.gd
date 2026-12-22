@@ -35,7 +35,8 @@ var lights: Array = []
 ## Each thing placed: {"item": id, "cell": Vector3i (the north-west of its square of
 ## cells), "turn": quarters it is turned (see sizes), "items": what a thing that stores holds (an Inventory, else null), "lit": false
 ## for a fire put out, and for a fire "fuel": the seconds it has left to burn, "wet": the
-## seconds it has stood in the rain}, for a rain catcher "water": what it holds, and "by": the number of the player who put it
+## seconds it has stood in the rain, "lit_at" and "out_at": when it was last lit and when it went out, by the
+## seconds the world has run (Clock.ran; see burned)}, for a rain catcher "water": what it holds, and "by": the number of the player who put it
 ## from their bag (Player.id, 0 in a single game; none for the start's camp), "text": what a
 ## sign says (see write), for an opening (is_opening) "cut": the blocks it took out (offset
 ## from "cell" -> material id, see cut_of); a fire is a
@@ -487,6 +488,14 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		# One with nothing to burn (a fireplace set down, its `fuel_start` 0) stands cold.
 		if e.fuel <= 0.0 and rec.fuel_max > 0.0:
 			e.lit = false
+		# When it burned last (burned), never later than now; a client's copy, which has no clock, keeps none.
+		if clock != null:
+			for k: String in FIRE_TIMES:
+				if more.has(k):
+					e[k] = clampf(float(more[k]), 0.0, _ran())
+			if e.lit:
+				e.erase("out_at")
+				e.get_or_add("lit_at", _ran())
 		if rec.get("keeps_heat", 0.0) > 0.0:
 			# The seconds its stone would warm on with no fire (stone_warmth).
 			e.warm = clampf(float(more.get("warm", 0.0)), 0.0, rec.keeps_heat)
@@ -599,13 +608,16 @@ func from_list(list: Array) -> void:
 			put(id, Vector3i(int(d.cell[0]), int(d.cell[1]), int(d.cell[2])), more_of(d))
 
 
-## What saved thing record `d` (record) is put back with (see put): its fields of the
+## What saved thing record `d` (saved) is put back with (see put): its fields of the
 ## types they ought to be, the others left out (a save is read as JSON: numbers are floats).
 static func more_of(d: Dictionary) -> Dictionary:
 	var more := {}
 	for k: String in SAVED_NUMBERS:
 		if d.get(k) is float or d.get(k) is int:
 			more[k] = int(d[k]) if SAVED_NUMBERS[k] == 0.0 else float(d[k])
+	for k: String in FIRE_TIMES:
+		if d.get(k) is float or d.get(k) is int:
+			more[k] = float(d[k])
 	for k: String in ["text", "wreath", "mark"]:
 		if d.get(k) is String:
 			more[k] = d[k]
@@ -635,9 +647,9 @@ static func more_of(d: Dictionary) -> Dictionary:
 func to_list() -> Array:
 	var out := []
 	for e in things:
-		out.append(record(e))
+		out.append(saved(e))
 	for e in lights:
-		out.append(record(e))
+		out.append(saved(e))
 	return out
 
 
@@ -739,7 +751,11 @@ func named(item: String, cell: Vector3i) -> Dictionary:
 ## left there to be made by itself (Items.batch), or what a recipe lays into it (Crafting.put_store); a
 ## fire only while it burns.
 static func works_at(e: Dictionary) -> bool:
-	return e.lit and (e.items == null or Items.batch(e.item) > 0.0 or Crafting.put_store(e.item))
+	return e.lit and _is_station(e)
+
+
+static func _is_station(e: Dictionary) -> bool:
+	return e.items == null or Items.batch(e.item) > 0.0 or Crafting.put_store(e.item)
 
 
 ## The stations (works_at) within `reach` world units of world point `p`, and those they
@@ -797,21 +813,40 @@ func blower_of(e: Dictionary) -> Dictionary:
 	return best
 
 
-## How many times faster what is made at station `id` goes for `who` at world point `p`: the
-## best of the stations within `reach` that do its work (as stations_near finds them) with
-## bellows blowing into them (blower_of); 1 for none.
-func blow_pace(p: Vector3, reach: float, id: String, who = null) -> float:
+## The stations within `reach` world units of world point `p` that do the work of station `id` for `who` (as
+## stations_near finds them), their fires cold or burning.
+func stations_of(p: Vector3, reach: float, id: String, who = null) -> Array:
 	var c := p / CELL
 	var r := reach / CELL
+	return near(Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1), Vector2i(floori(c.x + r), floori(c.z + r))).filter(
+		func(e: Dictionary) -> bool:
+			return _is_station(e) and (e.item == id or id in Items.get_item(e.item).serves) \
+				and center(e).distance_to(p) <= reach and (who == null or lets(who, e, "chests", true)))
+
+
+## How many times faster what is made at station `id` goes for `who` at world point `p`: the
+## best of the stations within `reach` that do its work (stations_of) with
+## bellows blowing into them (blower_of); 1 for none.
+func blow_pace(p: Vector3, reach: float, id: String, who = null) -> float:
 	var best := 1.0
-	for e: Dictionary in near(Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1), Vector2i(floori(c.x + r), floori(c.z + r))):
-		if not works_at(e) or not (e.item == id or id in Items.get_item(e.item).serves) \
-				or center(e).distance_to(p) > reach:
-			continue
-		if who != null and not lets(who, e, "chests", true):
-			continue
-		best = maxf(best, blown(e))
+	for e: Dictionary in stations_of(p, reach, id, who):
+		if e.lit:
+			best = maxf(best, blown(e))
 	return best
+
+
+## When thing `e` could last be worked at, by the seconds the world has run (Clock.ran): [from, till]. A fire from when
+## it was last lit till it went out, INF while it burns ([0, 0] for one never lit); any other all along. What a fire
+## burned before that is not kept.
+static func burned(e: Dictionary) -> Array:
+	if not is_fire(e):
+		return [0.0, INF]
+	return [e.get("lit_at", 0.0), INF if e.lit else e.get("out_at", 0.0)]
+
+
+## The seconds the world has run (Clock.ran); none without a clock.
+func _ran() -> float:
+	return clock.ran if clock != null else 0.0
 
 
 ## How many times faster what is made at placed thing `e` goes for the bellows blowing into it

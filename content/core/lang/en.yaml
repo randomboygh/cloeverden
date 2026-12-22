@@ -3736,6 +3736,7 @@
 "[core.tips.fog]": "White fog at the edge of the view means the world is still building there; after a long jump wait a moment and it melts away."
 "[core.guide.tips_together]": "Together"
 "[core.tips.friends]": "To play with friends choose «Multiplayer» → «Create a server» and send them the link it shows."
+"[core.tips.away_queue]": "Left the server? Your craft queue goes on without you, as long as its station stands near and its fire burns."
 "[core.tips.team]": "Invite a player to your team: teammates share land rights and come back to life at the team's campfires."
 "[core.tips.boundary_post]": "A boundary post claims land for you or your team: others can't build or take things there, and abandoned land decays in time."
 "[core.tips.help]": "Has the action button turned lilac? Press it to help the player beside you: two work 2.2 times faster."
@@ -4112,6 +4113,15 @@
 "[vib_catch]": "Catch, harvest"
 "[vib_lay]": "Blueprint figure"
 "[vib_block]": "Block set"
+"[vib_card_lands]": "Card falls into place"
+"[vib_card_turns]": "Card turns over"
+"[vib_card_rests]": "Card comes to rest"
+"[vib_card_glitters]": "Card glitters"
+"[vib_card_sketch]": "Card made: sketch"
+"[vib_card_copper]": "Card made: copper"
+"[vib_card_silver]": "Card made: silver"
+"[vib_card_gold]": "Card made: gold"
+"[vib_card_gem]": "Card made: gem"
 "[vib_hurt_light]": "Light hurt"
 "[vib_hurt_mid]": "Hurt"
 "[vib_hurt_hard]": "Hard hurt"
@@ -4720,6 +4730,11 @@
 "[the_bag_is_full_the]": "The bag is full: the fish got away"
 "[no_bite]": "No bite"
 "[it_got_away]": "It got away"
+
+# src/shared/game/away_work.gd
+"[made_while_away]": "Made while you were away: %s"
+"[made_while_away_two]": "Made while you were away: %s, %s"
+"[made_while_away_and_more]": "Made while you were away: %s, %s and %d more"
 
 # src/shared/game/bot_brain.gd
 "[hi]": "Hi!"
@@ -5531,6 +5546,7 @@
 "[sfx_menu_blur]": "Blur behind a menu"
 "[sfx_idle_faded]": "Interface faded"
 "[sfx_idle_clock]": "Clock screen"
+"[sfx_card_made]": "A card put together"
 "[sfx_all_off]": "All off"
 "[sfx_look_light]": "Light"
 "[sfx_look_dust]": "Dust"
