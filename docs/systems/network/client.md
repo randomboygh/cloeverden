@@ -94,7 +94,8 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   `fresh` is set by `snap`, `creatures.gd` takes it off when it has set the picture. With `smooth` (always now:
   over a socket ~10 snapshots a second, from the server inside the game 20) an animal glides from where it is
   drawn to the snapshot's place over the time between the last two, `glide(delta)` each frame on the frames'
-  own clock.
+  own clock. `take_tame` keeps whose a tame one is and how it is kept. `remote_actions.gd` (extends
+  `world_actions.gd`) — in another's world the rules that name what the action button would do, over these copies.
 - `src/client/game/seen.gd` (`Seen`) — what the player saw of strangers on earlier visits, for the maps alone (decision
   245, queue 2ю item 3): the things with their signs' words, the squares of land with their owner's colour, the boats, each
   by chunk. The server says nothing of a stranger's base when the player comes in far from it ([server.md](server.md) «The far

@@ -100,6 +100,10 @@ var snows: Array = []
 var traps: Array = []
 ## The beehives set down (an item's `hive`, Hives), which the hives' step goes over.
 var hives: Array = []
+## The feeders of the yards (an item's `feeder`), out of which the kept animals eat (Yard).
+var feeders: Array = []
+## The nests and the coops of the yards (an item's `nest` or `coop`), in which the kept animals lay (Yard).
+var nests: Array = []
 ## The tables that bear things (an item's `tabletop`), which Placed.wilt goes over.
 var tables: Array = []
 ## The ropes left hanging (Ropes), whose hooks may lose their edge.
@@ -1078,6 +1082,10 @@ func _index(e: Dictionary) -> void:
 		stores.append(e)
 		if float(Items.get_item(e.item).get("hive", 0.0)) > 0.0:
 			hives.append(e)
+		if rec.get("feeder", false):
+			feeders.append(e)
+		if rec.get("nest", false) or int(rec.get("coop", 0)) > 0:
+			nests.append(e)
 	if is_catcher(e):
 		catchers.append(e)
 	if e.has("top"):
@@ -1098,7 +1106,7 @@ func _unindex(e: Dictionary) -> void:
 	_take_from(_at, e.cell, e)
 	var chunk := _chunk_of(e.cell.x, e.cell.z)
 	_take_from(_chunks, chunk, e)
-	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, tables, ropes]:
+	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, feeders, nests, tables, ropes]:
 		_drop(list, e)
 	for role: String in _role_chunks:
 		if _role_chunks[role].has(chunk):
@@ -1120,6 +1128,8 @@ func _reindex() -> void:
 	snows = []
 	traps = []
 	hives = []
+	feeders = []
+	nests = []
 	tables = []
 	ropes = []
 	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}}
