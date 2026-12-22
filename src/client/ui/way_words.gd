@@ -12,6 +12,7 @@ const Tools := preload("res://src/shared/content/tools.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const FirstDay := preload("res://src/client/game/first_day.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 
 ## How each way to an item (ContentWays, its `via`) is told, with the names of where it comes from. The last two are of
 ## `hint` alone: a crop with its seeds, a by-product with the thing it comes out of.
@@ -33,8 +34,8 @@ const EVERYWHERE := 1000
 
 
 ## The line on where thing `key` comes from (an item's id, or Crafting.GROUP and a group's word) for a character who knows
-## `k` (Knowledge) and never had it, in the player's language.
-static func hint(key: String, k) -> String:
+## `k` (Knowledge) and never had it, in the player's language; no wider than `room` pixels where it can be told shorter.
+static func hint(key: String, k, room := 0.0) -> String:
 	var ids := Crafting.items_for(key)
 	for id: String in ids:
 		# The guide's own words for the things of the first day.
@@ -52,7 +53,7 @@ static func hint(key: String, k) -> String:
 				least = rank
 			elif rank == least and w.via == best[0].via:
 				best.append(w)
-	return _line(best, ids, k) if not best.is_empty() else Lang.t("[step_missing]")
+	return _line(best, ids, k, room) if not best.is_empty() else Lang.t("[step_missing]")
 
 
 ## The ways to item `id` as the hint tells them, of ContentWays.to_item: only from what is in the world by itself or is
@@ -109,12 +110,32 @@ static func _rank(w: Dictionary, id: String, k, tools: Array) -> int:
 	return (0 if can else 2) + int(id in from.get("finds", {}))
 
 
-## Ways `list` (of one `via`) to one of items `ids` in a line.
-static func _line(list: Array, ids: Array, k) -> String:
-	var ways := ContentWays.shared()
+## Ways `list` (of one `via`) to one of items `ids` in a line: the fullest that is no wider than `room` (0: any width),
+## leaving out the lands first, then the names past the first.
+static func _line(list: Array, ids: Array, k, room: float) -> String:
 	var via: String = list[0].via
 	if not TEXTS.has(via):
 		return Lang.t(ALONE[via])
+	var places := _places(list, k)
+	if places.is_empty():
+		return Lang.t(ALONE[via]) if ALONE.has(via) else ""
+	var said := ""
+	for n in range(mini(places.size(), NAMES), 0, -1):
+		var names := places.keys().slice(0, n)
+		if n < places.size():
+			names.append("…")
+		said = Lang.f(TEXTS[via], [", ".join(names)])
+		var where := _where(places, ids, n < places.size())
+		for line: String in ([Lang.f("[way_in_s]", [said, where])] if where != "" else []) + [said]:
+			if room <= 0.0 or UiStyle.text_width(line) <= room:
+				return line
+	return said
+
+
+## Where ways `list` come from: name -> the keys of the lands it is found in ([] for anywhere), those met first, then the
+## commonest.
+static func _places(list: Array, k) -> Dictionary:
+	var ways := ContentWays.shared()
 	var order := []
 	for i in list.size():
 		var from: String = list[i].from
@@ -126,34 +147,36 @@ static func _line(list: Array, ids: Array, k) -> String:
 			many = EVERYWHERE
 		order.append([int(not (k.creatures.has(id) or k.plants.has(id))), -many, i])
 	order.sort()
-	var names := []
-	var lands := []
-	var wide := false
+	var out := {}
 	for o: Array in order:
 		var from: String = list[o[2]].from
 		var name := name_of(from)
-		if name == "" or name in names:
+		if name == "":
 			continue
-		if names.size() == NAMES:
-			names.append("…")
-			break
-		names.append(name)
-		var its: Array = ways.lands(from)
-		wide = wide or its.is_empty()
-		for b: String in its:
-			if not b in lands:
-				lands.append(b)
-	if names.is_empty():
-		return Lang.t(ALONE[via]) if ALONE.has(via) else ""
-	var text := Lang.f(TEXTS[via], [", ".join(names)])
-	# A find that comes in some lands alone (chalk) names them all, whatever it is dug from.
+		var lands: Array = ways.lands(from)
+		# Several of one name (the flowers of a colour each) are one, found wherever any of them is.
+		if out.has(name):
+			lands = [] if lands.is_empty() or out[name].is_empty() \
+				else out[name] + lands.filter(func(b: String) -> bool: return not b in out[name])
+		out[name] = lands
+	return out
+
+
+## The lands told with places `places` (see _places), "" for none: when they are few and no place goes unnamed (`more`).
+## A find that comes in some lands alone (chalk) has them named whatever it is dug from.
+static func _where(places: Dictionary, ids: Array, more: bool) -> String:
+	var lands := []
 	var only: Array = Items.get_item(ids[0]).get("found_in", [])
 	if not only.is_empty():
 		lands = only.map(func(b: String) -> String: return "biomes/" + b)
-	elif wide or lands.size() > LANDS or "…" in names:
-		return text
-	var where := lands.map(name_of).filter(func(name: String) -> bool: return name != "")
-	return Lang.f("[way_in_s]", [text, ", ".join(where)]) if not where.is_empty() else text
+	elif more or places.values().any(func(its: Array) -> bool: return its.is_empty()):
+		return ""
+	else:
+		for its: Array in places.values():
+			lands.append_array(its.filter(func(b: String) -> bool: return not b in lands))
+		if lands.size() > LANDS:
+			return ""
+	return ", ".join(lands.map(name_of).filter(func(name: String) -> bool: return name != ""))
 
 
 ## The item a way's key `key` is a thing of the bag of ("items/…", a thing set down "placed/…"), "" for

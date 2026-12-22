@@ -29,6 +29,7 @@ const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
+const WayWords := preload("res://src/client/ui/way_words.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const BenchFlock := preload("res://src/client/ui/bench_flock.gd")
 const Updates := preload("res://src/client/net/updates.gd")
@@ -3079,6 +3080,76 @@ func _book_steps(main: Node) -> void:
 	await _frames(2)
 
 
+## A thing missing from a recipe nearly known (backlog 2ш item 3) is a red «?» that tells how it is come by and not what it
+## is: in the row of a nearest step and under the recipe on its card. One a recipe known makes is named there.
+func _book_missing(main: Node) -> void:
+	var hud = main.hud
+	var knows = main.workshop.knowledge
+	var kept: Dictionary = knows.to_dict()
+	var was: Vector2i = root.size
+	root.size = Vector2i(600, 1304)
+	await _frames(2)
+	knows.from_dict({"seen": ["resources:branch"], "known": []})
+	var book = hud.open_book()
+	await _frames(2)
+	var words := func(part: Node) -> Array:
+		return part.find_children("*", "Label", true, false).filter(func(l: Label) -> bool:
+			return l.is_visible_in_tree() and l.text != "").map(func(l: Label) -> String: return Lang.t(l.text))
+	var way := WayWords.hint("resources:fiber", knows)
+	var rows: Array = book._steps_box.get_children().filter(func(c: Node) -> bool: return c is Button)
+	var row: Array = words.call(rows[0])
+	_check(book._steps[0].item == "core:campfire" and row == [Lang.t(Items.title("core:campfire")), "?", way],
+		"with branches alone the first step is a campfire, its row telling how the thing missing is come by: %s" % [row])
+	rows[0].pressed.emit()
+	await _frames(1)
+	var card: Array = words.call(book.card_box)
+	_check(card.count("?") == 2 and card.count(way) == 1 and not Lang.t(Items.title("resources:fiber")) in card,
+		"the card's recipe has it as a «?», and a line under it tells the same, never the name: %s" % [card])
+	book.close()
+	# The cord's recipe is known now: of what the workbench takes it is named.
+	knows.from_dict({"seen": ["resources:branch", "resources:fiber", "resources:log", "resources:stone"], "known": []})
+	book = hud.open_book_at("item", "tools:workbench")
+	await _frames(1)
+	card = words.call(book.card_box)
+	var cord := Lang.t(Items.title("materials:cord"))
+	var own: Array = book.card_box.find_children("*", "Button", true, false).map(func(b: Button) -> String: return Lang.t(b.text))
+	_check(Lang.f("[step_first]", [cord]) in card and cord in own and not "?" in card,
+		"a thing a recipe known makes is told by its name, and has a row to its own card: %s, %s" % [card, own])
+	# Half of the things may be missing, a line for each.
+	book.close()
+	knows.from_dict({"seen": ["animals:raw_meat", "tools:waterskin_full"], "known": []})
+	book = hud.open_book_at("item", "animals:meat_stew")
+	await _frames(1)
+	card = words.call(book.card_box)
+	var ways := []
+	for id: String in book._recipes_of("animals:meat_stew"):
+		ways.append_array(book._almost[id].map(func(key: String) -> String: return WayWords.hint(key, knows)))
+	_check(ways.size() >= 2 and card.count("?") == 2 * ways.size() and ways.all(func(line: String) -> bool: return card.count(line) == ways.count(line)),
+		"two things missing have a line each under each recipe: %s" % [card])
+	# A row of the list is told as fully as it has room for.
+	var long := WayWords.hint("resources:golden_root", knows)
+	var short := WayWords.hint("resources:golden_root", knows, UiStyle.text_width(long) - 1.0)
+	_check(long.ends_with(")") and long.begins_with(short) and not short.ends_with(")") and short.length() > 5,
+		"with less room the lands go first: %s, %s" % [long, short])
+	book.close()
+	# An early character's: none of these cards asks for more than its column.
+	knows.from_dict({"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord",
+		"tools:workbench", "tools:stone_axe", "resources:clay", "core:campfire", "animals:raw_meat", "tools:waterskin_full"], "known": []})
+	for px: Vector2i in [Vector2i(400, 869), Vector2i(800, 360)]:
+		root.size = px
+		await _frames(2)
+		book = hud.open_book()
+		await _frames(2)
+		var wide: Array = book._almost.keys().filter(func(id: String) -> bool:
+			book.open_card("item", Crafting.get_recipe(id).makes)
+			return book.card_box.get_combined_minimum_size().x > book._card_room())
+		_check(book._almost.size() > 20 and wide.is_empty(), "of %d recipes nearly known no card is wider than its column at %s: %s" % [book._almost.size(), px, wide])
+		book.close()
+	knows.from_dict(kept)
+	root.size = was
+	await _frames(2)
+
+
 ## A dot leads to what is new and goes out once that was on the screen (kit.md, «Dots»): the settings' new rows by the
 ## menu button, the pause and the tabs; a new recipe by the bag's tab and its kind; an ask missed by the bag's button.
 func _dots_lead(main: Node) -> void:
@@ -5918,6 +5989,7 @@ func _run_clear_data() -> void:
 	await _book_marks(main)
 	await _book_beside_bag(main)
 	await _book_steps(main)
+	await _book_missing(main)
 	await _dots_lead(main)
 	await _book_one_size(main)
 	await _scroll_memory(main)

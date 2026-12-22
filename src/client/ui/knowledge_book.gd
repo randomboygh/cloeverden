@@ -1104,9 +1104,16 @@ func _step_row(s: Dictionary) -> Button:
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if l.size() > 2:
+			label.resized.connect(_fit_way.bind(label, s.missing))
 		line.add_child(label)
 		lines.add_child(line)
 	return b
+
+
+## Label `l` of a step's row tells how thing `key` is come by as fully as it has room for; the card tells the rest.
+func _fit_way(l: Label, key: String) -> void:
+	l.text = WayWords.hint(key, _knows, l.size.x)
 
 
 ## What is left of step `s`, a line and its colour: only the making, the level still to reach, or the one thing
