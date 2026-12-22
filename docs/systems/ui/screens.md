@@ -16,7 +16,10 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   opens on the page it came from (`MainMenu.back_to`). Only the first cancel counts (`Main.cancelled`) and the
   scene restarts once (`Main.restarting`): taps queued behind a long loading frame come together (save_test `_cancel_twice`). The bar goes evenly: the parts of loading (the steps of
   `start_world`, the near chunks, the shader warm-up, the first frames) take the share they took by time last
-  time (`StartTimes.part_shares`, `user://load_parts.cfg`). While shaders warm up, the world is not drawn, and
+  time (`StartTimes.part_shares`, `user://load_parts.cfg`). A loading that builds the shaders anew (the first on the
+  device or after the shaders or the driver changed, `StartTimes.shaders_anew`; never in the browser, which keeps
+  none) has shares of its own, and while its shaders warm up a line stands in the tip's place (`_say_anew`): it takes
+  longer, the picture may freeze for a second or two, the game has not hung. While shaders warm up, the world is not drawn, and
   the loading screen does not leave until the warm-up ends and the calm first frames pass
   (`MainMenu._settle`). The logo stands at its own height of the screen (`TITLE_AT`), the menu under it; a page
   that does not fit (landscape, a large interface) stands beside the logo if the width allows, or the logo
