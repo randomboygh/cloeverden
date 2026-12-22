@@ -202,8 +202,11 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		await process_frame
 	# `xray` false: no window opens round the player in the crowns and trunks in front
 	# of them (the player taken far under the ground for the shaders, after the camera).
+	# Under a roof they stay where they are: the view in layers leaves the player whole by
+	# that place (sprite.gdshader), else one on a chair has the top of the head cut off.
 	var no_xray := func() -> void:
-		RenderingServer.global_shader_parameter_set("player_pos", Vector3(0.0, -1000.0, 0.0))
+		RenderingServer.global_shader_parameter_set("player_pos",
+			main.player.position if main.chunks.layers_on else Vector3(0.0, -1000.0, 0.0))
 	if not shot.get("xray", true):
 		RenderingServer.frame_pre_draw.connect(no_xray)
 		await process_frame

@@ -30,7 +30,7 @@ static func turn_round(at: int) -> Array:
 
 static var SHOTS := {
 	# A house of the ready blueprints (#1623) at dusk: laid by a finger, it grows out of the ground while the player
-	# walks round it to the door; its windows light up, then the torches by the door.
+	# walks round it to the door; its windows light up, then the lanterns by the door.
 	"building-blueprint": {"time": 0.745, "season": 2, "season_part": 0.4, "at": [1066, -490], "beasts": [],
 		"looks": {"build": "stocky", "figure": "straight", "skin": 4, "hair": "short", "hair_colour": 1, "eyes": 2, "face": "beard"},
 		"wear": ["tools:leather_hat", ["tools:linen_shirt", "plants:dye_blue"], ["tools:linen_trousers", "plants:dye_white"], "tools:high_boots"],
@@ -38,7 +38,7 @@ static var SHOTS := {
 		"acts": [[0, 0, "ready", "core:house"],
 			[2, 24, "finger", [[2, -1.5, 0.0, -1.5], [20, -4.5, 0.0, -5.5], [24, -4.5, 0.0, -5.5]]], [26, 116, "raise", 3],
 			[30, 134, "go", [[30, 0, 0], [92, -3.5, -1.4], [106, -3.5, -1.4], [130, -7.0, -2.0], [134, -7.0, -2.0]]],
-			[120, 120, "light", "tools:torch", [-8, 1, -3], 1], [128, 128, "light", "tools:torch", [-6, 1, -3], 1],
+			[120, 120, "light", "tools:lantern", [-8, 1, -3], 1], [128, 128, "light", "tools:lantern", [-6, 1, -3], 1],
 			[136, 136, "tap", [-7, 0, -4]]],
 		"frames_every": 160}.merged(BUILD).merged(CLIP),
 	# Roofs in one stroke along the walls (#1563, #1616): a gable of red tiles over a log house, then a hipped green
