@@ -1,0 +1,5 @@
+# The ivory flute's note (sounds/*.wav, tools/make_sounds.gd), played at each note's pitch by the item's `note_*` fields
+# (Notes, src/client/audio/notes.gd).
+- id: ivory_note
+  title: "[tools.sounds.ivory_note]"
+  volume: 0.8

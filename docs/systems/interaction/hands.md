@@ -19,19 +19,23 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `who.finds.found(id, chance)`, never by `Dice.unit()`. Rolled as ever: bites and hunting, treasure, illnesses, the
   insect net, a skill's extra piece, a plant's own `gives`, a tree a storm blew over. Saved in the player's record as
   `finds`, not told the client; a record without a number draws it at the first try.
-- Deposits — what lies open on the ground of volcanic land and is broken off with a tool ("Resources" `volcanic/`,
-  decision 239): a custom plant with `breaks_to` (item → how many), lying where its `on`, `cover`, `clumps` and
-  `near_water` say (`fresh_water`: by hot springs and lakes, not by the sea), on rock too (`Grass.rock_ground`: basalt
-  the world grew). `deposit_at` tells the one on a cell. Its `dig` and `hardness` are a cell's, the class of tool and the
+- Deposits — what lies open on the ground of volcanic land and of the cold lands ("Resources" `volcanic/`, `snow/`) and
+  is broken off with a tool (decision 239): a custom plant with `breaks_to` (item → how many), lying where its `on`, `cover`, `clumps` and
+  `near_water` or its groups say (`fresh_water`: by hot springs and lakes, not by the sea), in its `biomes`, on rock too (`Grass.rock_ground`: basalt
+  the world grew; bare stone has none, no plant grows on it). `deposit_at` tells the one on a cell, looked for only on the
+  grounds of the lands that have one (`Grass.deposit_ground`); one with `winter` off (golden root) is not there in winter,
+  neither to the eye nor to the shovel (`in_season`). Its `dig` and `hardness` are a cell's, the class of tool and the
   least power that takes it (`Tools.can_break`; `works` and `dug_record` answer for a cell with one or without); any
   other tool takes neither it nor the ground under it and is told the weakest that does (`Tools.lacking`, `least_of`).
   Broken off it gives its things (`_deposit_gives`, now and then one more by the digging skill) and the ground stays,
   its turf "" until spring (`WorldCells.spring_reset`), when it lies there again; levelled by a blueprint the two go
-  together. Ground opened from above has none until spring (`_lay_bare`: a pit in basalt would turn up another every few
+  together. Grass round one is cut and the deposit stays (`can_mow`). Ground opened from above has none until spring (`_lay_bare`: a pit in basalt would turn up another every few
   cells), a block somebody laid never. The action button goes for one in reach before the ground round it
   (`dig_targets` with `n`). The tools (the user's ask, 2026-12-22: high-level ones): basalt and sulphur an iron
   pickaxe, ash and pumice an iron shovel (ground of a shovel harder than `Tools.SOFT` comes to no hand and no pickaxe),
-  obsidian a steel pickaxe, in the walls of a lava cave too. Tests: `volcanic_test.gd`.
+  obsidian a steel pickaxe, in the walls of a lava cave too; a mammoth's tusks and soapstone an iron pickaxe (the tusk in
+  a glacier's ice a steel one: the ice's `finds`, `found_power`), golden root an iron shovel. Tests: `volcanic_test.gd`,
+  `northern_test.gd`.
 - `src/shared/game/world_actions.gd` — the rules of the hands: `dig` / `dig_at`, `place_at` / `can_place`,
   `chop`, `fell`, `mow` / `mow_swing`, `act_in_front`, `place_in_front`, `swing_air`, gathering from bushes
   and trees (bare hands shake a tree, backlog 2г.2: its species' `shake` [least, most] things fall off the

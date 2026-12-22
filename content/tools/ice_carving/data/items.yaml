@@ -1,0 +1,68 @@
+# Items of the "Ice carving" bundle of the "Tools and crafting" mod (backlog 2х item 2): what is cut of a glacier's blue ice
+# ("Resources", the "Snow" bundle); none of it melts. Fields are as for the core items (content/core/data/items.yaml).
+# The lantern: a tallow candle burning inside a block of ice (glow_inside), out of the wind, so twice as long as in the
+# hand (burns); burnt down it stands empty (burns_to) and takes only another candle (refill_with).
+- id: ice_lantern
+  title: "[tools.items.ice_lantern]"
+  description: "[tools.items.ice_lantern.about]"
+  weight: 2.0
+  stack: 4
+  icon: ice_lantern
+  model: ice_lantern
+  light: 5.0
+  scares: 1.5
+  burns: 3600
+  burns_to: ice_lantern_empty
+  glow_inside: true
+- id: ice_lantern_empty
+  title: "[tools.items.ice_lantern_empty]"
+  description: "[tools.items.ice_lantern_empty.about]"
+  weight: 1.8
+  stack: 4
+  icon: ice_lantern_empty
+  model: ice_lantern_empty
+  refills_to: ice_lantern
+  refill_with: tools:tallow_candle
+# Sculptures for the yard, a cell and more wide, and solid.
+- id: ice_swan
+  title: "[tools.items.ice_swan]"
+  description: "[tools.items.ice_swan.about]"
+  weight: 6.0
+  stack: 1
+  icon: ice_swan
+  model: ice_swan
+  prop: ice_swan
+  furniture: true
+  category: furniture
+- id: ice_mammoth
+  title: "[tools.items.ice_mammoth]"
+  description: "[tools.items.ice_mammoth.about]"
+  weight: 6.0
+  stack: 1
+  icon: ice_mammoth
+  model: ice_mammoth
+  prop: ice_mammoth
+  furniture: true
+  category: furniture
+- id: ice_deer
+  title: "[tools.items.ice_deer]"
+  description: "[tools.items.ice_deer.about]"
+  weight: 6.0
+  stack: 1
+  icon: ice_deer
+  model: ice_deer
+  prop: ice_deer
+  furniture: true
+  category: furniture
+# Berries in a piece of ice: food and drink at once, it cools a body too hot (chills) and never spoils.
+- id: berry_ice
+  title: "[tools.items.berry_ice]"
+  description: "[tools.items.berry_ice.about]"
+  weight: 0.4
+  stack: 10
+  icon: berry_ice
+  model: berry_ice
+  food: 8
+  drink: 10
+  chills: 15
+  anim: eat

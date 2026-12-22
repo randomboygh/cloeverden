@@ -77,7 +77,7 @@ static func picture(name: String) -> Texture2D:
 	return _read(ui_path(name))
 
 
-## The picture of the first loaded item used as a tool of `kind` (an axe, a pickaxe),
+## The picture of the simplest item used as a tool of `kind` (an axe, a pickaxe: Items.with_tool),
 ## null when no mod has one.
 static func of_tool(kind: String) -> Texture2D:
 	return of_item(Items.with_tool(kind))

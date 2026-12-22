@@ -19,10 +19,12 @@ const DAMP_EASE_FIRE := 4.0
 
 func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
 	var roofed := _roofed(p)
-	var fire := Warmth.fire_heat(placed, p)
+	var hearth := Warmth.fire_heat(placed, p)
 	# Sitting by a burning fire (the gesture «sit», on the ground or a seat): warmth and
 	# drying twice as fast, healing with any satiety (Vitals.fireside), golden health grows.
-	vitals.fireside = fire > 0.0 and Gestures.now_of(self, Time.get_ticks_msec() / 1000.0) == "sit"
+	vitals.fireside = hearth > 0.0 and Gestures.now_of(self, Time.get_ticks_msec() / 1000.0) == "sit"
+	# A lamp that warms a little (Warmth.lamp_heat) warms and dries as a weak fire does, but is no fireside.
+	var fire := maxf(hearth, Warmth.lamp_heat(placed, p))
 	var air := Warmth.air(world, clock, p, roofed)
 	var worn := Warmth.clothes(inventory.gear, inventory.gear_quality())
 	var feel := Warmth.feel(air, fire, worn, vitals.wet, roofed, body.swimming) + build_warmth
@@ -45,7 +47,7 @@ func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
 	_sneezes(seconds)
 	felt = [air, fire, worn * lerpf(1.0, Warmth.WET_CLOTHES, vitals.wet),
 		roofed, feel, body.swimming]
-	if vitals.asleep and fire > 0.0 and vitals.fortify(FIRE_SLEEP_GOLD, FIRE_SLEEP_TIME):
+	if vitals.asleep and hearth > 0.0 and vitals.fortify(FIRE_SLEEP_GOLD, FIRE_SLEEP_TIME):
 		sources.gold = ""
 	if vitals.fireside:
 		sources.fireside = ""
@@ -220,15 +222,19 @@ func eat(i: int) -> bool:
 		var gold := Items.fortify(s[0]) > 0.0 and vitals.fortify(Items.fortify(s[0]) * k, Items.fortify_time(s[0]))
 		var warmed := Items.warms(s[0]) > 0.0 and vitals.tea_warm(Items.warms(s[0]) * k, Items.warms_time(s[0]))
 		var strong := Items.vigor(s[0]) > 0.0 and vitals.invigorate(Items.vigor(s[0]), Items.vigor_time(s[0]) * k)
+		var woken := vitals.wake_up(Items.wakes(s[0]) * k)
 		var cured := vitals.cure(cures)
 		var healed := Items.heal(s[0]) > 0.0 and _medicine(s[0], heal) > 0.0
 		var tipsy := Items.strong(s[0]) > 0.0
 		var quenched := vitals.drink(Items.drink(s[0]) * k)
 		var fed := Items.food(s[0]) > 0.0 and vitals.eat(Items.food(s[0]) * k)
-		# A handful of snow quenches a little but cools the body (only when it quenched).
-		if quenched and vitals.chill(Items.chills(s[0])):
-			say("[the_cold_goes_through_you]")
-		if not quenched and not fed and calm <= 0.0 and not gold and not warmed and not strong and not cured and not healed and not tipsy:
+		# A handful of snow, berries in ice quench a little but cool the body (only when they quenched, or the body is hot).
+		var hot := vitals.warmth > Vitals.HOT
+		var cooled := (quenched or fed or hot) and vitals.chill(Items.chills(s[0]))
+		if cooled:
+			say("[the_heat_lets_go]" if hot else "[the_cold_goes_through_you]")
+		if not quenched and not fed and not cooled and calm <= 0.0 and not gold and not warmed and not strong and not woken \
+				and not cured and not healed and not tipsy:
 			nag("not_thirsty", "[not_thirsty]")
 			return false
 		if tipsy:
@@ -241,6 +247,8 @@ func eat(i: int) -> bool:
 			say("[warmth_spreads_through_the_body]")
 		if strong:
 			say("[strength_comes_back]")
+		if woken:
+			say("[sleep_is_driven_off]")
 		if cured:
 			say("[the_illness_eases]" if vitals.ill() else "[the_illness_is_gone]")
 		_gave(s[0], gold, warmed, strong, calm > 0.0, false)
@@ -253,11 +261,15 @@ func eat(i: int) -> bool:
 		return true
 	if Items.food(s[0]) <= 0.0:
 		return false
-	# What brings visions is eaten full or not: it is not eaten for the satiety.
+	# What brings visions, or eases an illness one has (a jam with `cures`), is eaten full or not: it is not eaten for the
+	# satiety.
 	var visions := Items.visions(s[0])
-	if not vitals.eat(Items.food(s[0]) * k) and visions <= 0.0:
+	var eased := vitals.cure(cures)
+	if not vitals.eat(Items.food(s[0]) * k) and visions <= 0.0 and not eased:
 		nag("full_belly", "[you_dont_want_any_more]")
 		return false
+	if eased:
+		say("[the_illness_eases]" if vitals.ill() else "[the_illness_is_gone]")
 	if visions > 0.0:
 		vitals.see_visions(visions)
 	# Good food also heals a little and quenches thirst (its `heal` and `drink`).

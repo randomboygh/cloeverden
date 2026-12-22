@@ -45,6 +45,9 @@ var things: Array = []
 ## it burns (its `scares`; Wildlife._find_fires) and the scarecrows (`scares_birds`), kept
 ## as they come and go, so the animals' look for fires does not go over every thing set down.
 var scarers: Array = []
+## The lights of `lights` that warm a little (their item's `heats`: Warmth.lamp_heat), kept the same way: a body's
+## warmth is asked several times a second, and a home has a hundred lights.
+var heaters: Array = []
 ## What the chest by the spawn holds (the first thing that stores placed).
 var chest_items = null
 ## The solid boxes of a thing of a prop kind, not turned, in each of its cells (see
@@ -120,6 +123,7 @@ const SHELTER_FLOOR := 3
 ## eaves, not its roof over the beds, so bodies walk in at its doorway and farm inside. Only
 ## the voxels over the ground's of the same column count: the lintel over the doorway, standing
 ## on nothing, filled the doorway's cells as a wall from the ground (a cell's box starts there).
+## An arch (an item's `arch`: two tusks tied over a way) is walked under the same way.
 const GREENHOUSE_SOLID := 16
 const SPRITE_BOX := AABB(Vector3(0.125, 0.0, 0.125), Vector3(0.75, 2.0, 0.75))
 const CRATE_BOX := AABB(Vector3(0.125, 0.0, 0.125), Vector3(0.75, 1.0, 0.75))
@@ -143,8 +147,9 @@ const FIRE_BOXES := [
 ## of the game until the items are read anew (the client's copy and the server's each
 ## worked them out, 0.3 s in a browser each at 0 % of the loading, 2026-12-10).
 func read_footprints(anew := false) -> void:
-	# The items read anew may scare otherwise.
+	# The items read anew may scare or warm otherwise.
 	scarers = []
+	heaters = []
 	for e: Dictionary in things + lights:
 		_note_scarer(e)
 	if not anew and not _shapes.is_empty() and is_same(_shapes_of, Items.BY_ID):
@@ -192,7 +197,7 @@ func read_footprints(anew := false) -> void:
 					if v.y < SHELTER_FLOOR:
 						floor_only.append(v)
 				voxels = floor_only
-			elif rec.get("greenhouse", 0.0) > 0.0:
+			elif rec.get("greenhouse", 0.0) > 0.0 or rec.get("arch", false):
 				var grounded := {}
 				for v: Vector3i in voxels:
 					if v.y == 0:
@@ -464,6 +469,9 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		# One with nothing to burn (a fireplace set down, its `fuel_start` 0) stands cold.
 		if e.fuel <= 0.0 and rec.fuel_max > 0.0:
 			e.lit = false
+		if rec.get("keeps_heat", 0.0) > 0.0:
+			# The seconds its stone would warm on with no fire (stone_warmth).
+			e.warm = clampf(float(more.get("warm", 0.0)), 0.0, rec.keeps_heat)
 	if rec.storage > 0:
 		e.items = Inventory.new(rec.storage)
 		e.items.nests = false
@@ -851,6 +859,7 @@ func _remove(e: Dictionary) -> void:
 ## Lets go of thing `e`: its cells are free again, it is told gone (removed).
 func _forget(e: Dictionary) -> void:
 	scarers.erase(e)
+	heaters.erase(e)
 	_unindex(e)
 	if is_light(e):
 		lights.erase(e)
@@ -958,6 +967,8 @@ func _note_scarer(e: Dictionary) -> void:
 	var item := Items.get_item(e.item)
 	if item.get("scares", 0.0) > 0.0 or item.get("scares_birds", 0.0) > 0.0:
 		scarers.append(e)
+	if item.get("heats", 0.0) > 0.0 and is_light(e):
+		heaters.append(e)
 
 
 ## The light standing in `cell`, {} for none.

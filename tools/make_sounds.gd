@@ -130,6 +130,7 @@ const SOUNDS := {
 	# Instruments the players play (bundle tools/instruments): a note each at its own pitch.
 	"pipe_note": ["tools/instruments", 1, false],
 	"gusli_note": ["tools/instruments", 1, false],
+	"ivory_note": ["tools/ivory", 1, false],
 	"drum_boom": ["tools/instruments", 1, false],
 	"drum_tap": ["tools/instruments", 1, false],
 }
@@ -1300,6 +1301,21 @@ func _pipe_note(_v: int) -> PackedFloat32Array:
 	b = Synth.shape(b, func(t: float, l: float) -> float:
 		return smoothstep(0.0, 0.04, t) * (0.8 + 0.2 * exp(-t / 0.15)) * exp(-maxf(t - 0.3, 0.0) / 2.2) * smoothstep(l, l - 0.25, t))
 	return Synth.normalize(Synth.lowpass(b, 5200.0), 0.5)
+
+
+## An ivory flute at C5: softer and rounder than the pipe, nearly a pure tone with a little of its twelfth, breath all
+## along it and a slow tremble of loudness that comes in late.
+func _ivory_note(_v: int) -> PackedFloat32Array:
+	var d := 3.4
+	var f := func(t: float) -> float: return 523.25 * (1.0 - 0.012 * exp(-t / 0.05) + 0.004 * smoothstep(0.5, 1.2, t) * sin(TAU * 4.2 * t))
+	var b := Synth.tone(d, f, [[1.0, 1.0, 0.0], [2.0, 0.1, 0.0], [3.0, 0.14, 0.0], [5.0, 0.02, 0.0]])
+	var breath := Synth.bandpass(Synth.white(d, rng), 1500.0, 0.6)
+	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(breath, 1.0), 0.16)
+	var puff := Synth.env(Synth.bandpass(Synth.white(0.14, rng), 900.0, 0.8), 0.015, 0.05)
+	b = Synth.mix(b, Synth.normalize(puff, 0.3))
+	b = Synth.shape(b, func(t: float, l: float) -> float:
+		return smoothstep(0.0, 0.09, t) * (1.0 + 0.1 * smoothstep(0.6, 1.4, t) * sin(TAU * 4.2 * t)) * exp(-maxf(t - 0.4, 0.0) / 2.6) * smoothstep(l, l - 0.3, t))
+	return Synth.normalize(Synth.lowpass(b, 3600.0), 0.5)
 
 
 ## Gusli at C4: two metal strings tuned a hair apart, plucked bright, ringing long over a

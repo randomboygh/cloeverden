@@ -39,6 +39,8 @@ const INK := {
 	# Obsidian: its black glass and a lit edge; a flame of burning sulphur.
 	"O": "1c1828", "Q": "5e5884", "S": "c4c6ee",
 	"U": "2c56d6", "V": "6aaeff", "D": "e0f2ff",
+	# Mammoth ivory: a handle's shade, body and lit side.
+	"i": "9a7c56", "h": "dcc8a0", "H": "f8eed2",
 }
 const SHAPES := {
 	"axe": {
@@ -634,6 +636,11 @@ const RECOLOURED := {
 	"bronze_knife": ["flint_knife", {"A": "Z", "a": "z"}],
 	"iron_knife": ["flint_knife", {"A": "J", "a": "j"}],
 	"steel_knife": ["flint_knife", {"A": "Y", "a": "y"}],
+	"ivory_knife": ["flint_knife", {"A": "Y", "a": "y", "d": "i", "w": "h", "W": "H", "g": "i"}],
+	"ivory_axe": ["axe", {"q": "X", "a": "y", "A": "Y", "d": "i", "w": "h", "W": "H", "g": "i"}],
+	"ivory_pickaxe": ["pickaxe", {"q": "X", "a": "y", "A": "Y", "d": "i", "w": "h", "W": "H", "g": "i"}],
+	"ivory_shovel": ["shovel", {"m": "X", "p": "y", "P": "Y", "d": "i", "w": "h", "W": "H", "g": "i"}],
+	"ivory_sword": ["sword", {"P": "Y", "p": "y", "d": "i", "w": "h", "W": "H", "g": "i"}],
 	"copper_sickle": ["sickle", {"A": "N", "a": "n"}],
 	"iron_sickle": ["sickle", {"A": "J", "a": "j"}],
 	"wooden_pickaxe": ["pickaxe", {"q": "R", "a": "m", "A": "p"}],
