@@ -2939,6 +2939,7 @@ const SHOTS := {
 	"asks-top": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "chat", "toast": true, "chat_lines": true, "asks": 0},
 	"asks-left": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "chat", "toast": true, "chat_lines": true, "asks": 1},
 	"asks-bottom": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "chat", "toast": true, "chat_lines": true, "asks": 2},
+	"team-asks": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "panel", "team_panel": true, "asks": 0},
 	"team-invite": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "invite"},
 	"team-panel": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "panel", "team_panel": true},
 	# Teammates on the map: Боря near, Гена far to the north-east beyond the minimap's edge.

@@ -54,7 +54,9 @@ func show_person(id: int, name: String, screen_pos: Vector2) -> void:
 	if mine and team.leads():
 		_button("[remove_from_the_team]", func() -> void: team.kick(id))
 	elif mine:
-		card.box.add_child(UiStyle.label("[in_your_team]", UiStyle.MUTED))
+		var l := UiStyle.label("[in_your_team]", UiStyle.MUTED)
+		Kit.text_room(l)
+		card.box.add_child(l)
 	else:
 		_button("[invite_to_the_team]", func() -> void:
 			team.invite(id)

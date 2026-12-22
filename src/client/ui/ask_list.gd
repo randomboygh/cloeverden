@@ -207,7 +207,6 @@ func _show() -> void:
 	if rest > 0:
 		if _more == null:
 			var p := PanelContainer.new()
-			p.add_theme_stylebox_override("panel", UiStyle.panel(Vector4(6, 2, 6, 3)))
 			p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_more = UiStyle.label("", UiStyle.MUTED)
 			p.add_child(_more)

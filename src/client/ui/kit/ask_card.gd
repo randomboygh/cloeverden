@@ -11,15 +11,17 @@ extends PanelContainer
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 
-## The card's width in UI pixels: one settings row (fits an upright phone's HUD).
-const WIDTH := Kit.ROW
 ## The height of the line of time left, and the room above it.
 const BAR_H := 2
-const BAR_GAP := 2
-## The room between the parts and between two buttons.
-const GAP := 4
-## The panel's padding (left, top, right, bottom).
-const PAD := Vector4(6, 5, 6, 5)
+const LINE_GAP := 0
+## The room between the parts and between two buttons, as a window's (KitWindow.build, the consent's row).
+const GAP := 6
+## The panel's padding (left, top, right, bottom): a window's (UiStyle.PAD); its texts keep UiStyle.BAR_GAP more
+## from the sides, as a window's do (Kit.text_room), its buttons and the line of time left reach the pad.
+const PAD := UiStyle.PAD
+## The card's width in UI pixels: one settings row (Kit.ROW) between its pads, as a window's rows
+## (fits an upright phone's HUD, 360 UI pixels at the least).
+const WIDTH := Kit.ROW + int(PAD.x + PAD.z)
 ## The share of the time left from which the line of it turns red.
 const RED_FROM := 0.4
 
@@ -44,8 +46,8 @@ func _init(icon: Variant, text: String, sub := "") -> void:
 	add_theme_stylebox_override("panel", UiStyle.panel(PAD))
 	box = Kit.column(GAP)
 	add_child(box)
-	var head := Kit.row(GAP + 2)
-	box.add_child(head)
+	var head := Kit.row(GAP)
+	box.add_child(UiStyle.inset(head))
 	if icon is Texture2D or (icon is String and icon != ""):
 		var pic := TextureRect.new()
 		pic.texture = icon if icon is Texture2D else UiStyle.icon(icon)
@@ -60,6 +62,7 @@ func _init(icon: Variant, text: String, sub := "") -> void:
 	if sub != "":
 		var l := UiStyle.label(sub, UiStyle.MUTED)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		Kit.text_room(l)
 		box.add_child(l)
 	set_process(false)
 
@@ -73,7 +76,7 @@ func head() -> Label:
 ## when the answer changes the team (`team`: an invitation; the owner's ask 2026-12-22); either sends
 ## `answered`.
 func answers(no := "[decline]", yes := "[accept]", team := false) -> HBoxContainer:
-	var row := Kit.row(GAP + 2)
+	var row := Kit.row(GAP)
 	var main := Kit.team_button(yes, answered.emit.bind(true)) if team else Kit.accent_button(yes, answered.emit.bind(true))
 	for b: Button in [Kit.button(no, answered.emit.bind(false)), main]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -98,7 +101,7 @@ func timed(seconds: float, share := 1.0) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if _bar == null:
 		_bar = Control.new()
-		_bar.custom_minimum_size = Vector2(0, BAR_H + BAR_GAP)
+		_bar.custom_minimum_size = Vector2(0, BAR_H + LINE_GAP)
 		_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_bar.draw.connect(_draw_bar)
 		box.add_child(_bar)
@@ -128,7 +131,7 @@ func _process(_delta: float) -> void:
 
 
 func _draw_bar() -> void:
-	var y := float(BAR_GAP)
+	var y := float(LINE_GAP)
 	_bar.draw_rect(Rect2(0, y, _bar.size.x, BAR_H), UiStyle.ACCENT_DIM_SHADE)
 	var share := left()
 	_bar.draw_rect(Rect2(0, y, floorf(_bar.size.x * share), BAR_H), bar_color(share))
