@@ -58,16 +58,45 @@ func _within_rate(peer: Peer, now: float, input := false) -> bool:
 		flag(peer.account, "flood", "messages more often than %d a second are not read" % int(MSG_RATE), 1)
 	return false
 
+## Whether the server has time for a message of `peer` now (WORK_SHARE).
+static func _has_time(peer: Peer, now: float) -> bool:
+	if peer.worked_at >= 0.0:
+		peer.worked = maxf(0.0, peer.worked - (now - peer.worked_at) * WORK_SHARE)
+	peer.worked_at = now
+	return peer.worked < WORK_BURST
+
+## Counts `seconds` of the server's work to `peer`.
+static func _count_work(peer: Peer, seconds: float) -> void:
+	peer.worked = minf(WORK_MOST, peer.worked + seconds)
+
+## Keeps message `bytes` of `peer` for its turn (Server._take_waiting); one with too many of
+## them waiting is put out, and says nothing more.
+func _keep_waiting(peer: Peer, bytes: PackedByteArray) -> void:
+	if peer.close_code != 0:
+		return
+	peer.waiting.append([bytes, peer.account.link.who.grip() if peer.account != null else []])
+	peer.waiting_bytes += bytes.size()
+	if peer.waiting.size() > WAITING_MOST or peer.waiting_bytes > WAITING_BYTES:
+		_put_out_flood(peer)
+	elif peer.waiting.size() == WAITING_NOTED:
+		flag(peer.account, "load", "its requests take over %d%% of the server's time: %d of them wait" % [int(WORK_SHARE * 100.0), WAITING_NOTED], 1)
+
 ## Puts `peer` out when it was refused FLOOD_KICK seconds' worth of messages; whether it was.
 func _flood_out(peer: Peer) -> bool:
 	if peer.refused <= FLOOD_KICK * MSG_RATE or peer.close_code != 0:
 		return false
+	_put_out_flood(peer)
+	return true
+
+## Puts `peer` out for a flood.
+func _put_out_flood(peer: Peer) -> void:
+	peer.waiting.clear()
+	peer.waiting_bytes = 0
 	flag(peer.account, "flood", "too many messages: put out", 2)
 	if peer.account != null:
 		kick(peer.account, "[too_many_messages]", CLOSE_FLOOD, "[s_was_disconnected_too_many]")
 	else:
 		peer.close_after(CLOSE_FLOOD, "[too_many_messages]")
-	return true
 
 ## The connection `peer` is closed: its player waits for them to come back.
 func _dropped(peer: Peer) -> void:

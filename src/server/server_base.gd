@@ -92,6 +92,19 @@ const FLOOD_FADE := 0.25
 const INPUT_RATE := 120.0
 const INPUT_BURST := 240.0
 const INPUT_REFUSED := 0.25
+## The server's own time the messages of one connection may take: WORK_SHARE of it, WORK_BURST
+## seconds at once. A request past that is not refused, it waits for its turn (_take_in_turn),
+## all of them in their order: one who undoes a whole blueprint over and over (up to 60 ms each,
+## five times that on a phone) slows their own requests, not everyone's game. Where the body is
+## (INPUT) never waits: told late, an honest walk looks like a leap. WORK_MOST is the most ever
+## counted, so nobody waits over 2 s for the next one; once more than WAITING_MOST of them, or
+## WAITING_BYTES, wait, it is a flood; WAITING_NOTED go into the security log.
+const WORK_SHARE := 0.25
+const WORK_BURST := 0.25
+const WORK_MOST := 0.75
+const WAITING_MOST := 600
+const WAITING_BYTES := 1 << 20
+const WAITING_NOTED := 60
 ## Wrong passwords from one address in PASSWORD_WINDOW seconds before a new player from
 ## it waits that long (one with a key the server knows comes in all the same); new
 ## players (no key the server knows) in NEW_WINDOW seconds at most.
@@ -181,6 +194,12 @@ class Peer extends RefCounted:
 	var refused := 0.0
 	## INPUT messages it may still send now (INPUT_RATE).
 	var inputs := INPUT_BURST
+	## Seconds of the server's work its messages took lately (WORK_SHARE), when that was
+	## counted, and those waiting for their turn ([bytes, Player.grip]), with their bytes in all.
+	var worked := 0.0
+	var worked_at := -1.0
+	var waiting: Array[Array] = []
+	var waiting_bytes := 0
 	## Its HELLO was right but for the mods' files (Protocol.WHY_MODS): it may ask for them
 	## before it says hello again.
 	var fetching := false

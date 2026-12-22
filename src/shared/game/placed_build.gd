@@ -6,9 +6,6 @@ extends "res://src/shared/game/placed_spots.gd"
 ## The cells round an opening whose blocks tell what its wall is made of (cut_of): its
 ## sides and the one over it, not the floor under it.
 const AROUND: Array[Vector3i] = [Vector3i(0, 0, -1), Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(-1, 0, 0), Vector3i(0, 1, 0)]
-## The land claimed (Territory): a thing that `claims` set down from a bag is a claim's
-## centre; null where nobody claims (a client's copy).
-var territory
 ## The blueprint (Plans), set by the session: an opening taken out of a wall, or moved
 ## off with too few blocks to fill its place, leaves ghost blocks there (take_up, move);
 ## null on a client's copy.
@@ -90,24 +87,34 @@ func put_at(who, id: String, aim: Vector3i, top: int, view := -1, kept := false,
 	for c in opening:
 		if territory != null and not territory.may(who, c, "build"):
 			return false
-	if not _swap_out_fences(who, item, spot, shape.offsets):
+	if not _swap_out_fences(who, item, spot, turn, shape.offsets):
 		return false
 	return _set_down(who, item, slot, spot, turn, shape.offsets, opening)
 
 
+## Whether the land lets `who` build where thing `item` would stand at `spot` turned `turn`: in every cell it fills,
+## and at its north-west corner, by which the requests name it (at). A word to them if not.
+func _may_stand(who, item: String, spot: Vector3i, turn: int) -> bool:
+	if territory == null or territory.squares.is_empty():
+		return true
+	for c in stands_on({"item": item, "cell": spot, "turn": turn}):
+		if not territory.may(who, c, "build"):
+			return false
+	return true
+
+
 ## A wicket or a gate `item` set down at `spot` filling `offsets` into a fence: the segments
 ## where it goes back into the bag of `who`, only once the gate is sure to stand
-## (2026-12-03 audit GAME-108: the land of the segments and of its spot, a claim it makes,
+## (2026-12-03 audit GAME-108: the land of the segments and of its cells, a claim it makes,
 ## room in the bag for them all, the hands' strength). False when one of these fails and
 ## nothing is taken; true for anything else.
-func _swap_out_fences(who, item: Dictionary, spot: Vector3i, offsets: Array) -> bool:
+func _swap_out_fences(who, item: Dictionary, spot: Vector3i, turn: int, offsets: Array) -> bool:
 	var fences: Variant = _fences_under(who, item, spot, offsets)
 	if fences == null:
 		return false
 	if fences.is_empty():
 		return true
-	if territory != null and (not territory.may(who, spot, "build")
-			or item.claims and not territory.can_claim(who, spot)):
+	if not _may_stand(who, item.id, spot, turn) or item.claims and territory != null and not territory.can_claim(who, spot):
 		return false
 	var vitals = who.get("vitals")
 	if vitals != null and not vitals.can("place"):
@@ -176,12 +183,14 @@ func put_ghost(who, t: Dictionary) -> int:
 	var opening: Array[Vector3i] = []
 	if cuts:
 		opening = _opening_at(item.id, spot, turn)
-	for c in [spot] + opening:
+	if not _may_stand(who, item.id, spot, turn):
+		return 0
+	for c in opening:
 		if territory != null and not territory.may(who, c, "build"):
 			return 0
 	if item.claims and territory != null and not territory.can_claim(who, spot):
 		return 0
-	if not _swap_out_fences(who, item, spot, shape.offsets):
+	if not _swap_out_fences(who, item, spot, turn, shape.offsets):
 		return 0
 	var had := {}
 	var wall: Dictionary = t.get("wall", {})
@@ -218,7 +227,7 @@ func _cut(c: Vector3i, drop := true) -> String:
 func _set_down(who, item: Dictionary, slot: int, spot: Vector3i, turn: int, offsets: Array, opening: Array[Vector3i] = [],
 		had := {}) -> bool:
 	var inv = who.inventory
-	if territory != null and not territory.may(who, spot, "build"):
+	if not _may_stand(who, item.id, spot, turn):
 		return false
 	# A crayfish trap (`night_catch`) catches in fresh water only: not set down in the sea's.
 	if item.get("night_catch", "") != "" and world.sea(spot.x, spot.y, spot.z):
@@ -270,7 +279,7 @@ func take_up(who, e: Dictionary) -> bool:
 	var writer := is_note(e) and Notes.is_writer(who, e.get("text", ""))
 	# A rope left hanging is taken back by its thrower too (Ropes).
 	writer = writer or is_rope(e) and who.get("id") is int and int(e.get("by", 0)) == who.id and who.id != 0
-	if territory != null and not writer and not territory.may(who, e.cell, "build"):
+	if not writer and not lets(who, e, "build"):
 		return false
 	if is_light(e):
 		return take_light(who, e)
@@ -332,7 +341,7 @@ func move(who, e: Dictionary, corner: Vector3i, turn: int) -> bool:
 	if is_opening(e.item):
 		turn = posmod(turn, 4)
 		return corner == e.cell and turn == (int(e.get("turn", 0)) + 2) % 4 and _move_opening(who, e, corner, turn, -1)
-	if not movable(e) or territory != null and not territory.may(who, e.cell, "build"):
+	if not movable(e) or not lets(who, e, "build"):
 		return false
 	turn = posmod(turn, 4)
 	var spot: Variant = move_spot(who, e, corner, turn)
@@ -344,10 +353,10 @@ func move(who, e: Dictionary, corner: Vector3i, turn: int) -> bool:
 	if Vector2(to.x - p.x, to.z - p.z).length() > Tools.PLACE_REACH or absf(to.y - 0.5 - p.y) > Tools.PLACE_REACH:
 		who.nag("put", "[too_far]")
 		return false
-	if territory != null and not territory.may(who, spot, "build"):
-		return false
 	if rest_of(e.item) == ON_WALL:
 		turn = wall_turn(spot, turn)
+	if not _may_stand(who, e.item, spot, turn):
+		return false
 	if not who.act("place"):
 		return false
 	var items: Variant = e.items.to_dict() if e.items != null else null
@@ -415,7 +424,7 @@ func cut_of(e: Dictionary) -> Dictionary:
 ## stands, its front to the other side. One swing; the land's rights at both ends. True
 ## if it moved.
 func _move_opening(who, e: Dictionary, aim: Vector3i, turn: int, face: int) -> bool:
-	if territory != null and not territory.may(who, e.cell, "build"):
+	if not lets(who, e, "build"):
 		return false
 	var was_turn := int(e.get("turn", 0))
 	var spot: Variant = null
@@ -525,7 +534,7 @@ func destroy(e: Dictionary) -> bool:
 ## copy hears of it as of a light taken and set down (removed, added); the same cell with
 ## another `turn` turns it. True if it moved.
 func _move_light(who, e: Dictionary, cell: Vector3i, turn: int) -> bool:
-	if territory != null and not territory.may(who, e.cell, "build"):
+	if not lets(who, e, "build"):
 		return false
 	var spot: Variant = light_move_spot(who, e, cell)
 	if spot == null:

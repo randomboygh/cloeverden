@@ -3,7 +3,7 @@ extends SceneTree
 ## Run: godot --headless --path . --script res://tests/run_tests.gd [-- topic ...]
 ## Names as arguments run only those files, e.g. `-- body shapes`.
 
-const FILES := ["generation", "decay", "mesher", "body", "shapes", "view", "view_trees", "view_build", "view_sprites", "view_camera", "view_effects", "view_creatures", "sound", "actions", "actions_water", "actions_placed", "actions_doors", "clock", "wildlife", "wildlife_feed", "wildlife_herds", "store", "content", "graph", "bundle_system", "character", "session", "net", "net_requests", "security", "territory", "plans", "skills", "quality", "farming", "boat", "properties", "balance", "fences", "signs", "marks", "placed_index", "shader_pairs", "chunk_job", "lang", "mod_files", "ui", "editor", "journal", "music", "hives", "wasps", "relocation", "ropes", "finds"]
+const FILES := ["generation", "decay", "mesher", "body", "shapes", "view", "view_trees", "view_build", "view_sprites", "view_camera", "view_effects", "view_creatures", "sound", "actions", "actions_water", "actions_placed", "actions_doors", "clock", "wildlife", "wildlife_feed", "wildlife_herds", "store", "content", "graph", "bundle_system", "character", "session", "net", "net_requests", "security", "territory", "plans", "skills", "quality", "farming", "boat", "properties", "balance", "fences", "signs", "marks", "placed_index", "shader_pairs", "chunk_job", "lang", "mod_files", "ui", "editor", "journal", "music", "hives", "wasps", "relocation", "ropes", "finds", "request_fuzz"]
 
 
 ## Counts the runtime errors of scripts as failures (audit TEST-8).

@@ -161,6 +161,12 @@ static func _fit(args: Array, types: Array) -> bool:
 	return true
 
 
+## True when `v` is a face of a block: a step along one axis, or none (the block looked at from within). The
+## cells across it are worked out of it (Tools.area_cells, brush_cells), and any other has fewer than two ways across.
+static func _is_face(v: Vector3i) -> bool:
+	return absi(v.x) + absi(v.y) + absi(v.z) <= 1
+
+
 static func _slot(inv, i: int) -> bool:
 	return i >= 0 and i < inv.slots.size()
 
