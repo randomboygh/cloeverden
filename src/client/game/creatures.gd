@@ -71,6 +71,14 @@ const JUMP := 3.0
 const IDLE_GAP := Vector2(2.0, 6.0)
 const IDLE_HOLD := Vector2(0.4, 0.9)
 const IDLE_LONG := Vector2(1.5, 3.5)
+## A fish's leap out of the water: how far into it (Animal.hop) it is level at the top, between rising and falling, and
+## how far into it it no longer turns round.
+const LEAP_TOP := Vector2(0.38, 0.64)
+const LEAP_TURNED := 0.15
+## Seconds after a leap it does not turn round in either.
+const LEAP_SETTLES := 0.3
+## Tail beats' frames a second of a fish holding itself against the current.
+const HOLD_RATE := 7.0
 ## Rows of a picture: the side, the front, the back.
 const SIDE := 0
 const FRONT := 1
@@ -129,6 +137,8 @@ const FLINCH_SLACK := 0.75
 const FLASH_HOLD := 0.08
 const FLASH_TIME := 0.22
 const BLOW_HEIGHT := 0.3
+## How far behind its middle a fish's tail beats (tail), the share of its length.
+const TAIL_AT := 0.45
 const STRIKE_REACH := 1.4
 ## Blows waiting to land at once, at most.
 const BLOWS_MOST := 16
@@ -171,6 +181,8 @@ class Kind:
 	var cry_aside := false
 	## Whether its idle frames are one animation.
 	var idle_anim := false
+	## A fish's leap out of the water, the last of all: rising, at the top, falling.
+	var leap := 0
 	## What comes off it struck (the species' `coat`: "none", "fur", "feathers") and the
 	## colours of its own picture they take (coat_colors), a list for each breed.
 	var coat := "none"
@@ -194,14 +206,18 @@ class Kind:
 
 	## The material frame `shown` is drawn with over the water, null but for a fish.
 	func over(tint: int, shown: int) -> ShaderMaterial:
-		return overs[tint % overs.size()][shown] if fish else null
+		return overs[tint % overs.size()][shown] if fish and not in_air(shown) else null
+
+	## Whether frame `shown` is one of a fish's leap, out of the water.
+	func in_air(shown: int) -> bool:
+		return leap > 0 and shown % frames >= frames - leap
 
 	func _make(t: int, shown: int) -> ShaderMaterial:
 		var tint: Color = tints[t % tints.size()]
 		var v := shown / frames
 		var f := shown % frames
 		var m := PlayerScript.sprite_material(SpriteShader, tex)
-		if fish:
+		if fish and not in_air(shown):
 			# Its own picture only casts the shadow on the bed; the fish is drawn over it
 			# after the water, which is drawn at priority 0 (as Player.underwater).
 			m.set_shader_parameter("shadow_only", 1.0)
@@ -249,6 +265,9 @@ class Look:
 	## A fish: how deep under the surface it was last drawn (world units, see _sink;
 	## -1 for the others).
 	var depth := -1.0
+	## A fish out of the water in a leap, and when (Time.get_ticks_msec) it may turn round after one.
+	var leaping := false
+	var turns_at := 0
 	## Seconds since it flinched at a blow (while in Creatures._flinching), and which way
 	## along the screen it jolted first (1 right, -1 left).
 	var flinch := 0.0
@@ -287,6 +306,9 @@ class Body:
 	## Its frame of death drawn (-1: none yet).
 	var frame := -1
 
+
+## A fish broke the surface at `at`: out of the water into a leap, or back `down` into it.
+signal splashed(at: Vector3, down: bool)
 
 var wildlife
 ## The world (WorldData) the fish swim in: the water over them (see _sink).
@@ -388,8 +410,9 @@ func _build_looks() -> void:
 		if k.coat != "none" and img != null:
 			for breed in k.breeds:
 				k.coat_colors.append(coat_colors(img, k.frames, rows, breed * k.views))
+		k.leap = spec.get("leap", 0)
 		k.walk = CreaturePictures.walk_frames(spec)
-		var after := k.frames - 1 - k.walk
+		var after := k.frames - 1 - k.walk - k.leap
 		k.hop = mini(spec.get("hop", 0), after)
 		k.attack = mini(spec.get("attack", 0), after)
 		k.cry = mini(spec.get("call", 0), after)
@@ -435,12 +458,13 @@ func _process(delta: float) -> void:
 		if a.fresh:
 			a.fresh = false
 			var sprite := look.sprite
-			_put(a, look)
-			if look.depth >= 0.0:
-				_sink(a, look)
-			if absf(_fitted.get(sprite, INF) - sprite.position.y) > FIT_SLACK:
-				_fit(a, sprite)
-			_went(a, look, flip)
+			# One gliding less than a pixel since its picture was last put (most fish, most frames) is where it was.
+			if _put(a, look) or a.hop > 0.0 or look.leaping or not _fitted.has(sprite):
+				if look.depth >= 0.0:
+					_leap_look(a, look)
+				if absf(_fitted.get(sprite, INF) - sprite.position.y) > FIT_SLACK:
+					_fit(a, sprite)
+				_went(a, look, flip)
 		elif not a.near:
 			# Off every screen (Wildlife.look_from): its picture waits for its next step.
 			continue
@@ -464,12 +488,16 @@ func _process(delta: float) -> void:
 		perf.note("animals", t)
 
 
-## Puts the picture of animal `a` where it is, on whole pixels.
-func _put(a, look: Look) -> void:
+## Puts the picture of animal `a` where it is, on whole pixels; false when it is there already.
+func _put(a, look: Look) -> bool:
 	var at: Vector3 = a.pos + Vector3(0.0, a.lift, 0.0)
 	if look.on_eggs:
 		at -= Vector3(PixelView.up.x, 0.0, PixelView.up.y) * NEST_FORWARD
-	look.sprite.position = PixelView.snap(at)
+	at = PixelView.snap(at)
+	if at == look.sprite.position:
+		return false
+	look.sprite.position = at
+	return true
 
 
 ## Turns animal `a` the way it moved since it was last drawn, and counts its walk.
@@ -477,6 +505,11 @@ func _went(a, look: Look, flip: float) -> void:
 	var d := Vector2(a.pos.x - look.last.x, a.pos.z - look.last.z)
 	var rise: float = a.pos.y - look.last.y
 	look.last = a.pos
+	if look.leaping and a.hop > LEAP_TURNED or Time.get_ticks_msec() < look.turns_at \
+			or a.state == "run" and not a.moving and look.side != 0.0:
+		# Falling back from a fall it drops tail first and does not turn round in the air; one waiting under the fall
+		# keeps its nose to it, however the others jostle it.
+		return
 	var moved := d.length()
 	if moved < 0.001:
 		if a.perched and not a.flying and absf(rise) > 0.001 and absf(rise) < JUMP:
@@ -505,8 +538,13 @@ func _went(a, look: Look, flip: float) -> void:
 ## The frame of its row animal `a` shows now.
 func _frame(a, look: Look, beat: float, now: float) -> int:
 	var k: Kind = looks[a.kind]
-	var frames: int = k.frames
+	# The leap out of the water comes last of all, past the death.
+	var frames: int = k.frames - k.leap
 	var walk: int = k.walk
+	if k.leap > 0 and a.hop > 0.0:
+		look.idle = 0
+		look.change_at = now
+		return frames + mini(0 if a.hop < LEAP_TOP.x else 1 if a.hop < LEAP_TOP.y else 2, k.leap - 1)
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	# The cry, the sitting, the run, the hurt and the death come last in the row (see looks).
 	var run: int = k.run
@@ -591,6 +629,11 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 			return frames - tail - attack - hop + int(look.walked / stride * maxf(hop / 2.0, 1.0)) % hop
 		var at := int(look.walked / HOP_STEP * (hop + 1)) % (hop + 1)
 		return 0 if at == hop else frames - tail - attack - hop + at
+	if k.fish and a.state == "run" and not a.moving and walk > 0:
+		# One of a run waiting under a fall holds itself against the current, its tail going.
+		look.idle = 0
+		look.change_at = now + 1.0 / HOLD_RATE
+		return 1 + posmod(int(now * HOLD_RATE) + a.get_instance_id(), walk)
 	if a.moving and walk > 0 and not spec.flies:
 		# Two steps a round of the walk, however many frames it has; a round of the run
 		# RUN_ROUND of those.
@@ -639,6 +682,9 @@ func _show(a, sprite: MeshInstance3D, shown: int) -> void:
 	var over := k.over(a.tint, shown)
 	if over != null or sprite.material_overlay != null:
 		sprite.material_overlay = over
+	if k.fish and over == null:
+		# Out of the water: at its own height, nothing of the water over it.
+		sprite.scale.y = 1.0
 
 
 ## How wide and how tall the body drawn in the first frame of picture `tex` (of
@@ -734,6 +780,21 @@ func muzzle(a) -> Array:
 		return [at + Vector3(toward.x, 0.0, toward.y) * 0.05, toward]
 	var ahead := PixelView.right * look.side
 	return [at + Vector3(ahead.x, 0.0, ahead.y) * body.x * 0.45, ahead]
+
+
+## Whether animal `a` is drawn leaping out of the water (its picture has the frames of it).
+func leaps(a) -> bool:
+	return looks.has(a.kind) and looks[a.kind].leap > 0
+
+
+## Where the tail of fish `a` beats the way it is drawn (FishSplashes): world units, its own place while it is not drawn.
+func tail(a) -> Vector3:
+	var look: Look = _looks.get(a)
+	if look == null:
+		return a.pos
+	# Seen from above it swims up the picture (BACK) or down it (FRONT).
+	var ahead := PixelView.right * look.side if look.view != FRONT and look.view != BACK else PixelView.up * (1.0 if look.view == BACK else -1.0)
+	return a.pos - Vector3(ahead.x, 0.0, ahead.y) * looks[a.kind].body.x * TAIL_AT
 
 
 ## Animal `a` (of the copy) is struck by one standing at `from` (world units): it flinches
@@ -902,6 +963,18 @@ func _on_born(a) -> void:
 		look.depth = 0.0
 		_sink(a, look)
 	_fit(a, sprite)
+
+
+## A fish swimming or leaping: how deep it is told to its picture (_sink), and the splash as it breaks the surface.
+func _leap_look(a, look: Look) -> void:
+	var leaping: bool = a.hop > 0.0 and looks[a.kind].leap > 0
+	if leaping != look.leaping:
+		look.leaping = leaping
+		look.turns_at = 0 if leaping else Time.get_ticks_msec() + int(LEAP_SETTLES * 1000.0)
+		look.depth = 0.0
+		splashed.emit(a.pos, not leaping)
+	if not leaping:
+		_sink(a, look)
 
 
 ## Tells fish `a`'s picture how deep under the water surface (or the ice) over it it

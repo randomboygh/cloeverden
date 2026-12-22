@@ -1,4 +1,4 @@
-extends "res://src/shared/game/wildlife_spawn.gd"
+extends "res://src/shared/game/wildlife_run.gd"
 ## Wildlife, what an animal senses and how its body goes: the fires that keep it off,
 ## whom it sees and cares about, its kin and the lead of its flock; walking, leaping,
 ## flying, climbing a tree and settling there, catching its prey, and the bodies pushing
@@ -297,9 +297,22 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 		return
 	var diver := dives(spec)
 	if diver:
+		if a.leap_time > 0.0 and a.hop > 0.0:
+			_vault(a, spec, delta)
+			return
 		_dive(a, delta)
+		if a.run != "":
+			var rested := a.leap_rest > 0.0 and a.leap_rest <= delta
+			a.leap_rest -= delta
+			if a.state == "run" and (rested or a.pos.distance_squared_to(a.ahead_from) > RUN_LOOK_EACH * RUN_LOOK_EACH):
+				_swim_on(a)
+				if a.hop > 0.0:
+					# It leaps from here on.
+					return
 	var speed: float = spec.speed
 	match a.state:
+		"run":
+			speed *= a.pace
 		"rest":
 			# A climber on its way up to sleep.
 			speed = speed * 0.3 if a.climb else 0.0
@@ -374,6 +387,9 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 			# over the spot (the target's height follows its own).
 			a.target.y = a.pos.y
 		a.moving = v.length() > speed * delta * 0.2 or a.hop > 0.0
+		if a.run != "" and a.under and a.leap_rest > 0.0:
+			# Holding its place under a fall it is not on its way, however the water of its last stroke carries it.
+			a.moving = false
 		# Turns round only when it really goes the other way, not on a wobble.
 		if absf(a.vel.x) > 0.15 * spec.speed + 0.05 and signf(a.vel.x) != a.facing:
 			a.facing = signf(a.vel.x)
@@ -547,7 +563,7 @@ func _jostle() -> void:
 	pushes.fill(Vector3.ZERO)
 	var low: Array[Animal] = []
 	for a in animals:
-		if a.near and not a.aloft() and not a.gone and not sits_still(AiRules.SPECIES[a.kind]):
+		if a.near and not a.aloft() and not a.gone and not (a.run != "" and a.hop > 0.0) and not sits_still(AiRules.SPECIES[a.kind]):
 			low.append(a)
 	if low.is_empty():
 		return
@@ -615,6 +631,11 @@ func _shove(a: Animal, spec: Dictionary, by: Vector2) -> bool:
 		y = _look_floor(a, spec, Vector3(x, a.pos.y, z))
 	if y <= 0.0 or (not (spec.swims and not spec.ashore) and absf(y - a.pos.y) > MAX_STEP):
 		return false
+	if dives(spec):
+		# At its own depth; one of a run is not pushed up or down a step of the water.
+		y -= a.dip - DIP * CELL
+		if a.run != "" and absf(y - a.pos.y) > LEAP_STEP:
+			return false
 	a.pos = Vector3(x, y, z)
 	return true
 

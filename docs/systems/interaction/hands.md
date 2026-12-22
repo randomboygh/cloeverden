@@ -191,11 +191,15 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`net_swing`, a swing's stamina, `NET_LEARN` of its time to Hunting): the nearest creature within `NET_REACH`
   in a cone in front (`_netted`) that some item with `insect` is caught off (`insect_of`, its `insect_tint`) goes
   into the bag as that item and leaves the world (`Wildlife.take`) not at the swing's start but as the net reaches it,
-  `NET_REACHES` (half) of the swing later (`step_nets`, a session step; the bag is checked then); with none, a sweep over what is in front
+  `NET_REACHES` (half) of the swing later (`step_nets`, stepped with the animals; the bag is checked then); with none, a sweep over what is in front
   (`_sweep_place`: open water within `DRINK_REACH`, else a flower, else tall grass) rolls each insect living there
   (`insect_in`) in its `insect_seasons` and `insect_time` (day: daylight over `DAY_LIGHT`) by its
   `insect_chance`. An insect held lets go at the action button (`let_go`): one caught off a creature flies off as
   a wild one of its tint (`Wildlife.release`, no owner). Pinning them in a case is `Placed.tap_pin`; hanging a trophy fish on a trophy board, `Placed.tap_trophy`)
+  ← `actions_leister.gd` (a fish spear, late game, item 6 of 2х, bundle `tools/leister`: with a tool of class `leister` in the hand the
+  action button, or a tap on the water (`dig_at`), thrusts it at a fish in the shallows or in a leap (`thrust`), taken as its points
+  come down, `step_thrusts`; the client outlines the fish it would go for, `src/client/input/fish_aim.gd`; the rules
+  are in [wildlife/rules.md](../wildlife/rules.md) «A leister»)
   ← `actions_boat.gd` (a raft and a boat, decision 178, answer 4Б: an item with `vessel` in the hand, with the
   action button facing open water (`launch_spot`: the first half-cell spot ahead within `LAUNCH_REACH` past the
   hull's half length where the whole hull (the item's `hull`, `Vessels.hull_of`, pointing the way the player faces) is on water of one level, found just under the surface so the sea's water, flush with its cell's top, counts too, the surface no farther than `LAUNCH_DROP` from the feet) is put on
