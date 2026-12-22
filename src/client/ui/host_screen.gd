@@ -45,7 +45,7 @@ const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
-const DeathScreen := preload("res://src/client/ui/death_screen.gd")
+const ServerWords := preload("res://src/client/ui/server_words.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 const WorldSetup := preload("res://src/client/ui/world_setup.gd")
 const CharacterPage := preload("res://src/client/ui/character_page.gd")
@@ -409,7 +409,7 @@ func _build_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 ## «Смерть»: what a death takes here (Rules.death_loss) and what that means.
 func _build_death(page: VBoxContainer, rows: ChoiceRows) -> void:
 	page.add_child(_strip("map_grave", "[death]"))
-	var row := rows.add(page, "[what_is_lost]", Rules.DEATH_LOSSES.map(func(k: String) -> String: return DeathScreen.LOSSES[k][0]),
+	var row := rows.add(page, "[what_is_lost]", ServerWords.LOSSES.values(),
 		func() -> int: return Rules.DEATH_LOSSES.find(_set.rules.death_loss),
 		func(i: int) -> void:
 			_put("death_loss", Rules.DEATH_LOSSES[i])
@@ -421,7 +421,7 @@ func _build_death(page: VBoxContainer, rows: ChoiceRows) -> void:
 
 
 func _show_death() -> void:
-	_death_about.text = DeathScreen.LOSSES[_set.rules.death_loss][1]
+	_death_about.text = ServerWords.LOSSES_MEAN[_set.rules.death_loss]
 
 
 ## «Читы»: the one setting of whom the server lets use «Тестирование» (Config.cheats,

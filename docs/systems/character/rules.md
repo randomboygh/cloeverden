@@ -35,7 +35,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   owner taking it back is dressed at once (`WorldActions._worn_in`, `Inventory.put_on`), the backpack before the bag's things, so
   they all have room; a body slot filled meanwhile leaves the thing to the bag, and anyone else gets it all into their bag.
   `death.loss` and `death.worn` (what they lie in, drawn by `hands.gd`) are kept with the death; the death screen's «Lost»
-  and «Stays with you» go by the first (`DeathScreen.LOSSES`). A server's rule: «Death» in its window's «Settings», `[rules]
+  and «Stays with you» go by the first (`DeathScreen.STAYS`). A server's rule: «Death» in its window's «Settings», `[rules]
   death_loss` in `server.cfg`, `--death nothing|bag|all`; the worlds of a device: «Settings» → «Game» → «Death», in force at once.
   `going` — where the character is about to go (`Session.zones` makes the world there; request `prepare`).
 - `src/shared/game/sacks.gd` — a death's sack where nobody gets to it (backlog 2р item 3, decision 228): in water deeper

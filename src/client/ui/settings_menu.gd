@@ -31,7 +31,7 @@ const Kit := preload("res://src/client/ui/kit/kit.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const MapLayers := preload("res://src/client/ui/map_layers.gd")
-const DeathScreen := preload("res://src/client/ui/death_screen.gd")
+const ServerWords := preload("res://src/client/ui/server_words.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
@@ -1117,14 +1117,14 @@ func _game_rows() -> Array:
 ## that means; on a server its own rule, faded.
 func _death_rows() -> Array:
 	var s = game.settings
-	var words := Rules.DEATH_LOSSES.map(func(k: String) -> Array: return DeathScreen.LOSSES[k])
+	var means: Array = ServerWords.LOSSES_MEAN.values()
 	return [
 		_section("map_grave", "[death]"),
-		["[what_is_lost]", words.map(func(w: Array) -> String: return w[0]), _death_loss,
+		["[what_is_lost]", ServerWords.LOSSES.values(), _death_loss,
 			func(i: int) -> void:
 				s.set_value("death_loss", i)
-				_noted.death_loss.text = words[i][1], "", _solo],
-		{"note": words[_death_loss()][1], "id": "death_loss"},
+				_noted.death_loss.text = means[i], "", _solo],
+		{"note": means[_death_loss()], "id": "death_loss"},
 	] + ([] if _solo() else [{"note": "[death_set_by_the_server]"}])
 
 

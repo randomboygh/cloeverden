@@ -60,12 +60,8 @@ const SHADE := Color(0.10, 0.02, 0.02, 0.4)
 ## The causes of death (Vitals.hurt_by) as a cross names them (grave_text).
 const GRAVE_CAUSES := {"hunger": "[hunger_n2]", "thirst": "[thirst_n2]", "cold": "[cold]", "fire": "[fire]",
 	"water": "[water_n2]", "fall": "[a_fall_from_a_height]"}
-## What a death may take (Rules.death_loss), in the words of the settings and of a server's window («Что
-## теряется»): what, and what it means; and what stays then, on this screen.
-const LOSSES := {
-	"nothing": ["[nothing]", "[death_takes_nothing]", "[stays_everything]"],
-	"bag": ["[death_the_bag]", "[death_takes_the_bag]", "[stays_what_you_wear]"],
-	"all": ["[everything]", "[death_takes_everything]", "[stays_what_you_know]"]}
+## What stays with the fallen player, by what a death takes (Rules.death_loss).
+const STAYS := {"nothing": "[stays_everything]", "bag": "[stays_what_you_wear]", "all": "[stays_what_you_know]"}
 ## Farther than this (world units) from where the character fell the sack does not wait there: it was
 ## taken on to dry ground (Sacks), and the words say so.
 const SACK_BESIDE := 2.0
@@ -347,7 +343,7 @@ func fill() -> void:
 	# A death saved before there was the rule took the bag.
 	var loss := str(death.get("loss", "bag"))
 	_loss.visible = loss != "nothing"
-	_stays.text = LOSSES[loss if LOSSES.has(loss) else "bag"][2]
+	_stays.text = STAYS.get(loss, STAYS.bag)
 	var points: Array = character.respawn_points()
 	for c in respawn.get_children():
 		c.queue_free()

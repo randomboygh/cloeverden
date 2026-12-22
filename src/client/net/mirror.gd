@@ -200,8 +200,7 @@ func _on_event(kind: String, args: Variant) -> void:
 					var v: Variant = args[0][k]
 					if k is String and (v is bool or v is int or v is float or v is String and v.length() < 32):
 						d[k] = v
-				game.rules.from_dict(d)
-				game.settings.take_shared()
+				game.link.take_rules(d)
 		Protocol.CHEATS_MAY:
 			if args is Array and args.size() == 3 and args[0] is bool and args[1] is String and _finite(args[2]) \
 					and game.host == null:

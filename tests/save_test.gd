@@ -45,6 +45,7 @@ const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const DeathScreen := preload("res://src/client/ui/death_screen.gd")
+const ServerWords := preload("res://src/client/ui/server_words.gd")
 const Motd := preload("res://src/shared/net/motd.gd")
 const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 const ServerCard := preload("res://src/client/ui/server_card.gd")
@@ -1487,7 +1488,7 @@ func _every_window(main: Node) -> void:
 	for i: int in [2, 0, 1]:
 		takes.set.call(i)
 		_check(main.session.rules.death_loss == Rules.DEATH_LOSSES[i] and takes.get.call() == i
-			and menu._noted.death_loss.text == DeathScreen.LOSSES[Rules.DEATH_LOSSES[i]][1], "what a death takes, picked in the settings: %d" % i)
+			and menu._noted.death_loss.text == ServerWords.LOSSES_MEAN[Rules.DEATH_LOSSES[i]], "what a death takes, picked in the settings: %d" % i)
 	# The journal's windows («Аналитика», «Подробные данные») are internal text quoting the logs,
 	# keys and all; the policy is the player's.
 	for page: String in ["changes", "privacy"]:
@@ -1545,11 +1546,11 @@ func _every_window(main: Node) -> void:
 		at_death.set.call(i)
 		await _sweep("«Смерть» of a new server, " + Rules.DEATH_LOSSES[i])
 		_check(host.settings().rules.death_loss == Rules.DEATH_LOSSES[i]
-			and host._death_about.text == DeathScreen.LOSSES[Rules.DEATH_LOSSES[i]][1],
+			and host._death_about.text == ServerWords.LOSSES_MEAN[Rules.DEATH_LOSSES[i]],
 			"what a death takes picked for a new server: %s" % [host.settings().rules.death_loss])
 	host._defaults()
 	_check(host.settings().cheats == "off" and host.settings().rules.death_loss == "bag"
-		and host._death_about.text == DeathScreen.LOSSES.bag[1], "«По умолчанию» of the server's window takes them back")
+		and host._death_about.text == ServerWords.LOSSES_MEAN.bag, "«По умолчанию» of the server's window takes them back")
 	host.open_new_world()
 	await _frames(2)
 	_check(not host.visible and host.new_world_entry != null, "«Новый мир…» opens over the server's window")
@@ -5220,13 +5221,13 @@ func _run_falls() -> void:
 	# What was lost and what stays, as the rule was when they fell; the panel is as wide whatever was lost.
 	var fell_by: Dictionary = ch.death
 	var wide: float = main.death_screen._panel.size.x
-	for loss: String in DeathScreen.LOSSES:
+	for loss: String in Rules.DEATH_LOSSES:
 		ch.death = fell_by.duplicate(true)
 		ch.death.loss = loss
 		if loss == "nothing":
 			ch.death.lost = []
 		main.death_screen.fill()
-		_check(main.death_screen._loss.visible == (loss != "nothing") and main.death_screen._stays.text == DeathScreen.LOSSES[loss][2]
+		_check(main.death_screen._loss.visible == (loss != "nothing") and main.death_screen._stays.text == DeathScreen.STAYS[loss]
 			and main.death_screen._panel.size.x == wide, "the death screen of a death that takes: " + loss)
 	ch.death = fell_by
 	main.death_screen.fill()
