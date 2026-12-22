@@ -13,6 +13,8 @@ const Mods := preload("res://src/shared/content/mods.gd")
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const TestGround := preload("res://src/shared/world/test_manor.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
+const Biomes := preload("res://src/shared/content/biomes.gd")
+const Starts := preload("res://src/shared/content/starts.gd")
 const Knowledge := preload("res://src/shared/game/knowledge.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
@@ -1352,6 +1354,7 @@ func _every_window(main: Node) -> void:
 	await _sweep("joining a server")
 	mm.show_world_setup()
 	await _sweep("a new world")
+	await _start_biome(mm.setup_screen)
 	mm.close_setup()
 	mm.open_worlds()
 	await _sweep("the worlds saved")
@@ -1364,6 +1367,62 @@ func _every_window(main: Node) -> void:
 	# The main menu hides the HUD; without this the next sizes had no window of the game to look at.
 	hud.visible = true
 	await _frames(2)
+
+
+## «Старт» of «Новый мир» (`setup`): its page shows the biomes, one picked by a tap or a key is looked for and the map
+## goes to it; «Случайный биом» passes over those without a place fit for a start; a biome of a mod switched off is no start.
+func _start_biome(setup: Control) -> void:
+	var settings = setup.game.settings
+	var was: Dictionary = settings.values.duplicate()
+	settings.values.world_seed = 73757
+	setup.show_tab(1)
+	setup._show_page("start")
+	await _sweep("the biomes to start in")
+	if root.size != Vector2i(1280, 720):
+		setup.back()
+		return
+	var page = setup._starts
+	_check(page.tiles.size() == Biomes.RECORDS.filter(func(r: Dictionary) -> bool: return r.start != "").size() and page.lit() == page.tiles[0][0],
+		"«Старт» shows every biome a world may start in, the usual one lit: %d" % page.tiles.size())
+	var beach: int = Biomes.number_of("biomes:beach")
+	for tile: Array in page.tiles:
+		if tile[1] == beach:
+			tile[0].pressed.emit()
+	_check(settings.values.world_start == beach and setup.land.near == null, "a biome tapped is the start, looked for")
+	var until := Time.get_ticks_msec() + 20000
+	while setup.land.near == null and Time.get_ticks_msec() < until:
+		await process_frame
+	var at: Vector2i = setup.land.marked_at
+	_check(setup.land.near != null and not setup.land.missed and setup.land.middle == at and setup._near.get_child_count() >= 4,
+		"the map goes to the beach found (%s), what is near is told" % at)
+	var row := InputEventKey.new()
+	row.physical_keycode = KEY_RIGHT
+	row.pressed = true
+	setup._unhandled_input(row)
+	_check(settings.values.world_start != beach and page.lit() != null and page.tiles.find_custom(func(t: Array) -> bool:
+		return t[1] == beach) + 1 == page.tiles.find_custom(func(t: Array) -> bool: return t[0] == page.lit()), "a key takes the next biome")
+	# No biome but the usual start's has a place this near the middle.
+	var kept: Dictionary = Starts.START
+	Starts.START = kept.duplicate(true)
+	Starts.START.seek_reach = 0
+	Starts.START.near_trees = 100000
+	setup._pick_start(beach)
+	while not setup.land.marked and Time.get_ticks_msec() < until + 20000:
+		await process_frame
+	_check(setup.land.missed and setup._missed_note.visible, "with no place for a start in the biome the note says so")
+	page.rolled.emit()
+	while not (setup.land.marked and setup._rolled.is_empty()) and Time.get_ticks_msec() < until + 40000:
+		await process_frame
+	_check(settings.values.world_start == 0 and not setup._missed_note.visible, "a biome at random is one with a place for a start")
+	Starts.START = kept
+	setup._pick_start(beach)
+	settings.values.world_mods_off = "biomes/beach"
+	_check(settings.world_options().start == 0 and settings.values.world_start == beach, "a biome of a mod switched off is no start")
+	setup.back()
+	await _frames(2)
+	_check(setup._page == "world" and setup._starts == null, "back to the world's rows")
+	settings.values.merge(was, true)
+	settings.save()
 
 
 ## The two larger sizes of the interface on a phone, held upright and lying down: the bag on every tab, what

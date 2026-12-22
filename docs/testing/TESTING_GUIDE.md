@@ -246,3 +246,6 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   data and the rules' formulas (tools, tree × axe × skill, cells, beasts, PvP, skills, stamina, price and
   term, the price of a step of progress — counted by `balance_steps.gd` —, ready blueprints, food; `-- --check` —
   freshness); run it after editing tools, trees, materials, creatures, skills, recipes, ready blueprints.
+  `start_check.gd` — the starts of new worlds over many seeds, kinds of world and biomes: in how many a place fit for one
+  is found, how far water, clay, woods and food are, how long the search takes; run it after a change of the biomes, the
+  climate or the start's numbers (about a minute for 20 worlds; `-- --kinds 0 --biomes taiga --rows`: only those, every start).
