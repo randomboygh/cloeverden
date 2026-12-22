@@ -104,6 +104,11 @@ const SOUNDS := {
 	"duel_fight": ["sounds/ui", 1, false],
 	"duel_won": ["sounds/ui", 1, false],
 	"duel_lost": ["sounds/ui", 1, false],
+	# A collectible card put together (CardMaking): a part or a card lands (a part, a sketch, copper, silver, gold), they
+	# gather, the burst of the new card (sketch, copper, silver, gold, gem).
+	"card_lands": ["sounds/ui", 5, false],
+	"card_gather": ["sounds/ui", 1, false],
+	"card_made": ["sounds/ui", 5, false],
 	# Animals.
 	"rabbit": ["animals/rabbit", 2, false],
 	"squirrel": ["animals/squirrel", 2, false],
@@ -928,6 +933,75 @@ func _duel_lost(_v: int) -> PackedFloat32Array:
 		b = Synth.mix(b, n, 1.0, i * 0.22)
 	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(_duel_count(0), 0.4), 1.0, 0.22)
 	return Synth.fade(Synth.normalize(b, 0.4), 0.002, 0.25)
+
+
+# --- A collectible card --------------------------------------------------------
+
+## A part of a card or a whole one lands: a scrap of paper, a sheet of it, a plate of copper, of silver, of gold; the
+## richer the metal the clearer it rings and the longer.
+func _card_lands(v: int) -> PackedFloat32Array:
+	if v < 2:
+		var pat := Synth.env(Synth.bandpass(Synth.white(0.16, rng), 1500.0 if v == 0 else 900.0, 0.9), 0.002, 0.022 if v == 0 else 0.035)
+		var rustle := Synth.env(Synth.grains(0.22, 160.0, 0.004, 4200.0 if v == 0 else 3000.0, 1.4, rng, 2.0), 0.01, 0.06)
+		var b := Synth.mix(Synth.normalize(pat, 0.8), Synth.normalize(rustle, 0.35))
+		return Synth.fade(Synth.normalize(b, 0.4), 0.001, 0.04)
+	var hz: float = [622.25, 1174.66, 880.0][v - 2]
+	var ring: float = [0.07, 0.24, 0.42][v - 2]
+	# A free plate's partials, out of tune with one another.
+	var b := Synth.env(Synth.tone(ring * 5.0, hz, [[1.0, 1.0, ring], [2.76, 0.5, ring * 0.6], [1.51, 0.3, ring * 0.7], [5.4, 0.2, ring * 0.3]]), 0.001, ring * 2.0)
+	var knock := Synth.env(Synth.bandpass(Synth.white(0.05, rng), 2600.0, 1.2), 0.0005, 0.008)
+	b = Synth.mix(Synth.normalize(b, 0.8), Synth.normalize(knock, 0.5))
+	return Synth.fade(Synth.normalize(b, 0.38), 0.001, 0.06)
+
+
+## They gather: a breath of air that rises and grows, a tone climbing two octaves under it that beats faster and faster,
+## a glitter coming up; it breaks off where the burst takes over.
+func _card_gather(_v: int) -> PackedFloat32Array:
+	var length := 1.75
+	var up := func(t: float) -> float: return pow(t / length, 1.9)
+	var air := Synth.bandpass(Synth.white(length, rng), func(t: float) -> float: return 280.0 + 3400.0 * up.call(t), 1.6)
+	air = Synth.shape(air, func(t: float, _l: float) -> float: return 0.08 + 0.92 * up.call(t))
+	var beat := [0.0]
+	var tone := Synth.tone(length, func(t: float) -> float: return 146.83 * pow(2.0, 2.0 * up.call(t)), [[1.0, 1.0, 0.0], [1.5, 0.5, 0.0], [2.0, 0.35, 0.0], [3.0, 0.12, 0.0]])
+	tone = Synth.shape(tone, func(t: float, _l: float) -> float:
+		beat[0] += TAU * (5.0 + 22.0 * up.call(t)) / Synth.RATE
+		return (0.1 + 0.9 * up.call(t)) * (0.65 + 0.35 * sin(beat[0])))
+	var glitter := Synth.shape(Synth.grains(length, 60.0, 0.008, 6000.0, 2.0, rng, 3.0), func(t: float, _l: float) -> float: return up.call(t))
+	var b := Synth.mix(Synth.normalize(air, 0.7), Synth.normalize(tone, 0.55))
+	b = Synth.mix(b, Synth.normalize(glitter, 0.3))
+	return Synth.fade(Synth.normalize(b, 0.42), 0.02, 0.03)
+
+
+## The burst of the new card: a deep thump, the air driven out, and bells over it, the more of them and the higher the
+## richer the card: a sketch has two soft ones and a leaf of paper turned, a gem runs up three octaves in a rain of glitter.
+func _card_made(v: int) -> PackedFloat32Array:
+	var chords := [[523.25, 783.99], [392.0, 523.25, 659.25], [523.25, 659.25, 783.99, 1046.5],
+		[392.0, 523.25, 659.25, 783.99, 1046.5, 1318.5], [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093.0, 2637.0]]
+	var notes: Array = chords[v]
+	var length: float = [1.1, 1.6, 2.0, 2.6, 3.4][v]
+	var b := Synth.silence(length)
+	var drop := func(t: float) -> float: return 42.0 + (70.0 + 14.0 * v) * exp(-t / 0.06)
+	var thump := Synth.env(Synth.tone(0.9, drop, [[1.0, 1.0, 0.0], [2.0, 0.25, 0.1]]), 0.002, 0.10 + 0.05 * v)
+	b = Synth.mix(b, Synth.normalize(thump, 0.35 + 0.13 * v))
+	var out := Synth.bandpass(Synth.white(0.9, rng), func(t: float) -> float: return 500.0 + 4200.0 * exp(-t / 0.16), 0.8)
+	b = Synth.mix(b, Synth.normalize(Synth.env(out, 0.003, 0.07 + 0.045 * v), 0.3 + 0.05 * v))
+	if v == 0:
+		var leaf := Synth.shape(Synth.bandpass(Synth.white(0.3, rng), func(t: float) -> float: return 1400.0 + 9000.0 * t, 1.1),
+			func(t: float, l: float) -> float: return sin(PI * t / l))
+		b = Synth.mix(b, Synth.normalize(leaf, 0.3), 1.0, 0.05)
+	for i in notes.size():
+		var last := i == notes.size() - 1
+		var n := _bell(notes[i], (0.34 + 0.07 * v) * (1.25 if last else 1.0))
+		b = Synth.mix(b, Synth.normalize(n, (0.5 if last else 0.36) * (1.0 - 0.03 * i)), 1.0, 0.02 + i * (0.085 if v < 4 else 0.075))
+	if v >= 2:
+		var rain := Synth.shape(Synth.grains(length - 0.2, [0.0, 0.0, 22.0, 34.0, 60.0][v], 0.012, 6200.0, 2.2, rng, 3.0),
+			func(t: float, l: float) -> float: return minf(t / 0.15, 1.0) * pow(1.0 - t / l, 1.5))
+		b = Synth.mix(b, Synth.normalize(rain, 0.10 + 0.05 * (v - 2)), 1.0, 0.1)
+	if v == 4:
+		# A second run of the bells, softer, as if from farther away.
+		for i in 5:
+			b = Synth.mix(b, Synth.normalize(_bell(notes[7 - i] * 1.0, 0.5), 0.13), 1.0, 0.95 + i * 0.12)
+	return Synth.fade(Synth.normalize(b.slice(0, Synth.frames(length)), 0.5 + 0.05 * v), 0.001, 0.35)
 
 
 # --- A death ------------------------------------------------------------------

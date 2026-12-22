@@ -99,6 +99,8 @@ var toasts: FadingList
 var _server_notes: FadingList
 ## The toasts' and the server's notices' z_index: over the windows of the HUD.
 const TOASTS_Z := 1
+## The room between the toasts and the server's notices under them, besides that under each line.
+const LISTS_GAP := 6.0
 ## How wide a toast may be, in UI px: up to the buttons and the minimap on the right
 ## (see _place_top); a longer one wraps.
 var toast_room := 200.0
@@ -270,22 +272,27 @@ func _init(g = null) -> void:
 	game = g
 
 
-## Keeps the room under the state that list `list` (the toasts, the server's notices)
-## shows in as tall as the list. In the corner of the stick (toasts_low) they take none there: the toasts
+## Puts the server's notices under the toasts and keeps the room of both under the state as tall as they are: a list
+## without lines takes none of it. In the corner of the stick (toasts_low) they take none there: the toasts
 ## grow up from the corner, the server's notices over them.
-func _fit_area(list: Control) -> void:
-	list.reset_size()
-	var area: Control = list.get_parent()
+func _fit_lists() -> void:
+	var area: Control = toasts.get_parent()
+	var rooms: Array[Vector2] = []
+	for l: Control in [toasts, _server_notes]:
+		l.reset_size()
+		rooms.append(l.get_combined_minimum_size() * l.scale)
 	if not toasts_low:
-		area.custom_minimum_size = list.get_combined_minimum_size() * list.scale + Vector2(0, list.position.y)
+		# The gap between the two opens and closes with the toasts.
+		var under := ceilf(toasts.position.y + rooms[0].y + minf(rooms[0].y, LISTS_GAP))
+		_server_notes.position = Vector2(0.0, under)
+		area.custom_minimum_size = Vector2(maxf(rooms[0].x, rooms[1].x), under + rooms[1].y)
 		return
 	area.custom_minimum_size = Vector2.ZERO
 	var end := _low_corner
-	for l: Control in [toasts, _server_notes]:
-		var room := l.get_combined_minimum_size() * l.scale
-		end.y -= room.y
-		var at := Vector2(end.x - room.x if touch and left_handed else end.x, end.y)
-		l.position = (at - _left.position - (l.get_parent() as Control).position).floor()
+	for i in 2:
+		end.y -= rooms[i].y
+		var at := Vector2(end.x - rooms[i].x if touch and left_handed else end.x, end.y)
+		(toasts if i == 0 else _server_notes).position = (at - _left.position - area.position).floor()
 
 
 func _panel(parent: Node) -> PanelContainer:
