@@ -2,8 +2,8 @@
 """The phrases of the game and what each language lacks (decisions 183, 186, src/shared/content/lang.gd).
 
 Every text a player reads is a key in square brackets, `"[bag_is_full]"`: each such
-string literal in src/ (but logs: print, push_error...) and each `title` / `description`
-in content/. The code's go to content/core/lang/<code>.yaml, a mod's manifest's to
+string literal in src/ (but logs: print, push_error...) and each `title` / `description` (and the few other words
+a player reads: YAML_FIELD) in content/. The code's go to content/core/lang/<code>.yaml, a mod's manifest's to
 content/<mod>/lang/, a bundle's data and manifest's to <bundle>/lang/. A key there is
 `[<mod>.<kind>.<id>]` (`[tools.items.stone_axe]`, its description `….about`), a mod's
 `[<mod>.mod]`, a bundle's `[<mod>.<bundle>.bundle]`.
@@ -137,7 +137,7 @@ def russian_in_code():
 TOOL_FIELD = re.compile(r"(?:^|[{,\s])tool:\s*([a-z_]+)")
 GROUPS_FIELD = re.compile(r"^\s+groups:\s*\[([^\]]*)\]")
 BREEDS_FIELD = re.compile(r"^\s+breeds:\s*\[([^\]]*)\]")
-YAML_FIELD = re.compile(r"^\s*(?:-\s+)?(title|description|line):\s*(.+?)\s*$")
+YAML_FIELD = re.compile(r"^\s*(?:-\s+)?(title|description|line|hint|advice):\s*(.+?)\s*$")
 
 
 def yaml_scalar(v):

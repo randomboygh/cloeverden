@@ -137,8 +137,8 @@ var death := {}
 ## What this life has done, by name: "walked" (world units), "dug", "built", "trees",
 ## "got" (things taken into the bag), "eaten", "crafted", "jumps".
 var life := {}
-## When this life began, in game days (Clock day plus time of day); -1 before the first
-## frame of a new character.
+## When this life began, in game days (Clock day plus time of day); -1 for a character of a
+## save without it before their first frame.
 var born := -1.0
 ## Deaths in this world and the longest life before one, in game days.
 var deaths := 0
@@ -314,8 +314,11 @@ func nag(reason: String, text: String) -> void:
 	say(text)
 
 
-## Fills the bag of a character new to the world with what the start gives (its `bag`).
+## Fills the bag of a character new to the world with what the start gives (its `bag`). Their life begins here, not with
+## their first frame (update): the client hears when with the first state it is told, else it had to wait for a change of
+## the bag, and the line of the first day (NextStep) took every newcomer for one who had lived here long.
 func start_bag() -> void:
+	born = _now()
 	for id: String in Starts.START.bag:
 		inventory.add(id, Starts.START.bag[id])
 

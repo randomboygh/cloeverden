@@ -54,6 +54,7 @@ const Music := preload("res://src/shared/game/music.gd")
 const MapKeeper := preload("res://src/client/map_keeper.gd")
 const FirstDayRows := preload("res://src/client/ui/first_day_rows.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
+const NextStep := preload("res://src/client/ui/next_step.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -1153,6 +1154,8 @@ func _walk_windows(main: Node) -> void:
 	_check(await _tap(hud.menu_panel.buttons["resume"]), "walk: «Продолжить» takes a tap")
 	await _frames(2)
 	_check(not hud.pause_open() and not main.get_tree().paused, "walk: the game goes on")
+	# With an article new in the book its button opens that one, and «Назад» leads to the list first: here none is.
+	_marks_anew(main, load("res://src/client/ui/knowledge_book.gd").all_keys(main))
 	_check(await _tap(hud.book_button), "walk: the game takes a tap on the book's button")
 	await _frames(2)
 	_check(hud.book_open() and _top_system(hud) == hud.book_window, "walk: the book stands over the game")
@@ -3318,6 +3321,139 @@ func _line_clear(hud: Node, at: String) -> void:
 			"the newcomer's line keeps clear of %s, %s: %s, %s" % [c.name if c != null else "", at, line.get_global_rect(), c.get_global_rect() if c != null else Rect2()])
 
 
+## The line of the article needed now (BookHint, decision 242): a hunger on the server brings it onto the hotbar's edge and
+## a dot onto the book's button; a finger on it opens the article and nothing under it. What opens over the game hides it
+## and it comes again; not touched it goes by itself, the dot stays and the book's button leads to the article. With the
+## newcomer's hints off neither comes.
+func _book_hint(main: Node) -> void:
+	var hud = main.hud
+	var line = hud.book_hint
+	var his = main.host.player.vitals
+	var theirs = main.host.workshop.knowledge
+	var knows = main.workshop.knowledge
+	var needs := {"satiety": his.satiety, "water": his.water, "warmth": his.warmth}
+	var lived: Dictionary = theirs.events.duplicate()
+	var was: Vector2i = root.size
+	var touch: bool = main.controls.touch
+	var lit := func() -> bool: return Dot.shown(hud.book_button) == ["unread"]
+	# Fed and warm; `event` is still ahead, no line waits.
+	var ahead := func(event: String) -> void:
+		for part: String in needs:
+			his.set(part, 80.0)
+		await _until(func() -> bool: return minf(main.character.vitals.satiety, main.character.vitals.water) > 70.0)
+		for k in [theirs, knows]:
+			k.events.erase(event)
+		line._lived.erase(event)
+		line.due.clear()
+		line._gone()
+		line._rest = 0
+	if hud.bag_open():
+		hud.toggle_bag()
+	root.size = Vector2i(600, 1304)
+	main.controls.set_touch(true)
+	_check(line._met, "the line has met the character: their knowledge has come")
+	await ahead.call("hungry")
+	_marks_anew(main, load("res://src/client/ui/knowledge_book.gd").all_keys(main))
+	hud.mark_book()
+	await _wait_ms(1200)
+	_check(not lit.call() and not line.visible, "with nothing new in the character's life there is no line")
+	his.satiety = 20.0
+	await _until(line.takes_tap, 8000)
+	_check(line.article == "core:hunger" and line._word.text == Lang.t("[core.guide.hunger.hint]") and line._words.text == Lang.t("[core.guide.hunger.advice]"),
+		"a hunger on the server brings its line: «%s» «%s»" % [line._word.text, line._words.text])
+	_check(lit.call(), "and a dot onto the book's button")
+	_hint_clear(hud, "upright")
+	var walked: bool = main.controls.tap_walk.walking()
+	var at: Vector2 = line._panel.get_global_transform_with_canvas() * (line._panel.size * 0.5)
+	for down: bool in [true, false]:
+		_touch(at, down)
+		await _frames(2)
+	_check(hud.book_open() and hud.book_window.card == ["guide", "core:hunger"] and not line.visible, "a finger on it opens its article")
+	_check(not walked and not main.controls.tap_walk.walking(), "and sends the character nowhere")
+	hud.book_window.close()
+	_check(not lit.call(), "the article read, the dot is out")
+	await ahead.call("thirsty")
+	his.water = 20.0
+	await _until(line.takes_tap, 8000)
+	_check(line.article == "core:thirst", "then a thirst brings its own: %s" % line.article)
+	hud.toggle_bag()
+	await _frames(3)
+	_check(not line.visible and line.due == ["core:thirst"], "the bag hides it")
+	hud.toggle_bag()
+	await _until(line.takes_tap, 8000)
+	_check(line.article == "core:thirst", "and after the bag it is there again")
+	line._left = 0
+	await _until(func() -> bool: return not line.visible)
+	_check(not line.visible and line.due.is_empty() and lit.call(), "not touched it goes by itself, the dot stays")
+	await _tap(hud.book_button)
+	_check(hud.book_open() and hud.book_window.card == ["guide", "core:thirst"], "and the book's button leads to its article: %s" % [hud.book_window.card])
+	hud.book_window.close()
+	main.settings.set_value("first_steps", false)
+	await ahead.call("hungry")
+	his.satiety = 20.0
+	await _until(func() -> bool: return knows.events.has("hungry"), 8000)
+	await _wait_ms(500)
+	_check(knows.events.has("hungry") and not line.visible and line.due.is_empty() and not lit.call(), "with the hints off a hunger brings neither the line nor the dot")
+	main.settings.set_value("first_steps", true)
+	await _wait_ms(500)
+	_check(not line.visible, "put on again, they say nothing of what was before")
+	for part: String in needs:
+		his.set(part, needs[part])
+	for e: String in lived:
+		theirs.events[e] = true
+	line._rest = 0
+	main.controls.set_touch(touch)
+	root.size = was
+	await _frames(3)
+
+
+## The line of the article needed now has room on every screen: on a phone upright and on its side and on a PC, at every
+## size of the interface, in English and in Russian. (The longest of what it says; what else stands there is shown too.)
+func _book_hint_room(main: Node) -> void:
+	var hud = main.hud
+	var line = hud.book_hint
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var touch: bool = main.controls.touch
+	var code: String = Lang.code
+	main.view.turning = true
+	line.set_process(false)
+	for size: int in [2, 3, 4]:
+		main.settings.set_value("ui_size", size)
+		for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200), Vector2i(1920, 1080)]:
+			root.size = px
+			main.controls.set_touch(px.x != 1920)
+			for words: String in ["en", "ru"]:
+				Lang.use(words)
+				line.tell(Content.find("guide", "core:thirst"))
+				line.set_process(false)
+				line._set_in(1.0)
+				await _frames(3)
+				_hint_clear(hud, "size %d at %s in %s" % [size, px, words])
+				line._gone()
+	Lang.use(code)
+	main.settings.set_value("ui_size", 2)
+	main.controls.set_touch(touch)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## The line of the article needed now stands on the hotbar's top edge, on the screen and over nothing else there; the
+## chat keeps over it. (All in the HUD's pixels; the frames' outlines, 2 px, lie one on another.)
+func _hint_clear(hud: Node, at: String) -> void:
+	var on := func(c: Control) -> Rect2: return hud.get_global_transform().affine_inverse() * c.get_global_rect()
+	var line: Rect2 = on.call(hud.book_hint._panel)
+	var bar: Rect2 = on.call(hud.hotbar)
+	_inside("the line of the article needed now, %s" % at, [hud.book_hint._panel])
+	_check(hud.book_hint.visible and line.size.x > 30.0 and absf(line.position.x - bar.position.x) < 1.0 and line.end.x <= bar.end.x + 1.0 and line.end.y <= bar.position.y + 3.0,
+		"the line on the hotbar's edge, from its left end and no wider, %s: %s, %s" % [at, line, bar])
+	for c: Control in [hud._bag_meter, hud.clock_panel, hud.level_shown(), hud.action_button, hud._jump, hud.vitals, hud.minimap, hud.top_row]:
+		_check(c == null or not c.is_visible_in_tree() or not on.call(c).intersects(line.grow(-2.1)),
+			"the line keeps clear of %s, %s: %s, %s" % [c.name if c != null else "", at, line, on.call(c) if c != null else Rect2()])
+	_check(not on.call(hud.chat).intersects(line), "and the chat of it, %s: %s, %s" % [at, on.call(hud.chat), line])
+
+
 ## The book's marks of this world and character with `keys` alone seen, whatever a test before left. (Out of the file
 ## too: what it holds as seen is seen again with the next mark.)
 func _marks_anew(main: Node, keys: PackedStringArray) -> BookMarks:
@@ -4045,8 +4181,8 @@ func _bag_news(main: Node) -> void:
 
 
 ## Waits until `done` says so, 3 seconds at most: what the server changed reaches the window some frames later.
-func _until(done: Callable) -> void:
-	var end := Time.get_ticks_msec() + 3000
+func _until(done: Callable, ms := 3000) -> void:
+	var end := Time.get_ticks_msec() + ms
 	while not done.call() and Time.get_ticks_msec() < end:
 		await process_frame
 
@@ -5050,8 +5186,14 @@ func _run_throw() -> void:
 
 func _run_start() -> void:
 	WorldStore.new(ROOT).erase()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(NextStep.PATH))
 	main = await _start()
 	_check(not main.save.has_save, "a new world has no save")
+	# The newcomer's lines know one just made: the client is told when their life began.
+	main.hud.next_step.look_again()
+	_check(main.character.born >= 0.0 and main.hud.next_step._left > 0.9,
+		"a newcomer's first day is counted from their first look at the world: born %s, %s of it left" % [main.character.born, main.hud.next_step._left])
+	_check(main.hud.book_hint._newborn(), "and all that comes over them is news")
 	var bag := Bag.new()
 	main.save.track("bag", bag)
 	bag.items = {"core:stick": 3.0}
@@ -5130,10 +5272,11 @@ func _run_freeze() -> void:
 	card.answered.emit(false)
 	await _frames(2)
 	_check(not hud.asks._asks.has("stall") and not hud.asks.missed() and not main.get_tree().paused, "closed, it is gone and the game goes on")
-	var lines: int = hud.toasts.shown().size()
+	# (With no line of before among them, which may fade meanwhile.)
+	hud.toasts.clear()
 	main.perf.stalled.emit(6)
 	await _stall_card(false)
-	_check(not hud.asks._asks.has("stall") and hud.toasts.shown().size() == lines + 1, "the next one is told by a line")
+	_check(not hud.asks._asks.has("stall") and hud.toasts.shown().size() == 1, "the next one is told by a line")
 	hud.toggle_menu()
 	await _frames(2)
 	_check(await _tap(hud.menu_panel.buttons.report), "the pause's button takes a tap")
@@ -5343,6 +5486,8 @@ func _run_save() -> void:
 	_check(main.session.music.delete(main.host.player, 0) and main.session.music.save(main.host.player, presets - 1,
 		{"title": "Своя", "beat": 0.3, "steps": 8, "tracks": {"main": [[0, 2, 4], [4, 5, 2]]}}), "a melody is deleted, one written")
 	melodies = Music.mine(main.host.player).duplicate(true)
+	# They have walked here for a while (Character.life).
+	main.host.player.life.walked = 500.0
 	# A raft left moored far off (user 2026-12-11: gone from the screen once the game started again).
 	main.session.actions.vessels.launch("tools:raft", main.player.position + Vector3(40.0, 0.0, 0.0), 0.0, 0)
 	# A save while playing: taken in a frame, its files written by a worker thread where there are threads (optimization
@@ -5482,6 +5627,8 @@ func _run_server_store() -> void:
 	_check(light.size() == 1 and light[0][0] == "core:stick" and light[0][3] == 2 and light[0][1].x > FAR_LIGHT.x * WorldData.CHUNK * WorldData.CELL,
 		"what lies its time on a chunk away comes back into nature's light layer (%s)" % [light])
 	_check(absf(main.host.player.vitals.satiety - 42.0) < 1.0, "the character's satiety comes back")
+	_check(main.hud.book_hint._met and not main.hud.book_hint._newborn() and main.hud.book_hint.due.is_empty(),
+		"what they lived through before is old to the line of the article needed now")
 	_check(main.markers.list.size() == 1 and main.markers.list[0].cell == Vector2i(120, -40) and main.markers.list[0].color == 4,
 		"the markers come back")
 	# Their picture and name too, the name cut to Markers.NAME_MOST, the tab a space; a save from before them reads.
@@ -5742,6 +5889,8 @@ func _run_clear_data() -> void:
 	await _worn_blinks(main)
 	await _craft_helpers(main)
 	await _first_day(main)
+	await _book_hint(main)
+	await _book_hint_room(main)
 	# Every window at a PC's screen, a phone held upright and a phone lying down (audit UI-9).
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(360, 800), Vector2i(800, 360)]:
 		root.size = size
