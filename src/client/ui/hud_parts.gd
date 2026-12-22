@@ -44,6 +44,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const GestureWheel := preload("res://src/client/ui/gesture_wheel.gd")
 const PersonCard := preload("res://src/client/ui/person_card.gd")
 const AskList := preload("res://src/client/ui/ask_list.gd")
+const DuelBar := preload("res://src/client/ui/duel_bar.gd")
 const BuildBar := preload("res://src/client/ui/build_bar.gd")
 const FarmBar := preload("res://src/client/ui/farm_bar.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -128,8 +129,16 @@ var gesture_wheel: Control = null
 var _gesture_button: Button
 ## The card of another player tapped.
 var person: PersonCard
-## The asks of other players waiting for an answer (AskList: an invitation, an asking to trade).
+## The asks of other players waiting for an answer (AskList: an invitation, an asking to
+## trade, a challenge to a duel).
 var asks: AskList
+## The strip of a duel going on (DuelBar, Duels).
+var duel_bar: Control = null
+## A duel shows (its band, set_dueling): the hotbar shows both hands and the bag's weapons and
+## medicine (`duel_items`, ids), underlined in the duel's colour; the state, the minimap and the
+## buttons round it are hidden.
+var dueling := false
+var duel_items: Array = []
 var _chat_button: Button
 var _bag_button: Button
 ## The tab on the hotbar with how many slots are taken and the load (a tap opens the
@@ -200,6 +209,8 @@ var stick_zone
 var stick_home := Vector2.ZERO
 var hotbar_slots := []
 var _bar_row: HBoxContainer
+## The bar between the hands and the slots (hidden in a duel with nothing to show past the hands).
+var _bar_sep: Control
 ## The hotbar's slots between their arrows (kit's SlotStrip): which are shown.
 var hotbar_strip
 var stick

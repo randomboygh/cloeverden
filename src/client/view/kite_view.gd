@@ -6,14 +6,16 @@ extends Node3D
 ## harder it blows; now and then a gust tugs it aside or up or down at once and it eases
 ## back (the stronger the wind, the more often and the harder); in still air or under a roof it
 ## falls and lies on the ground at the end of its cord. The numbers are the item's `kite`
-## (content/tools/kite). A picture of the world's pixels, upright (particle.gdshader), and
-## one-pixel cords (fishing_line.gdshader).
+## (content/tools/kite). A picture of the world's pixels, upright (particle.gdshader), one-pixel
+## cords (fishing_line.gdshader), and its shadow drawn on the ground right under it (kite_shadow.gdshader), as dark
+## as the sun is bright there and paler the higher it flies.
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const ParticleShader := preload("res://shaders/particle.gdshader")
 const LineShader := preload("res://shaders/fishing_line.gdshader")
+const ShadowShader := preload("res://shaders/kite_shadow.gdshader")
 
 ## The kite's picture: its size in pixels, the height of its cross-stick from the top, and
 ## the frames of its sway (leaning left, upright, leaning right, by pixels its top lies
@@ -45,6 +47,15 @@ const LEAN_OFF := 0.12
 
 ## How bright the open sky is (Sky.sky_light), set by Main each frame: the kite dims at night.
 static var light := 1.0
+## How much the sun casts shadows now (shadow_sun), set with `light`: the shadow on the ground goes with it.
+static var sun := 1.0
+## How dark the shadow under the kite is lying on the ground, and flown as high as its cord lets it (the sun full).
+const SHADOW_LOW := 1.0
+const SHADOW_HIGH := 0.85
+## How high over the ground the shadow is taken in depth over the grass (FireShadows.GRASS_OVER).
+const GRASS_OVER := 0.3
+## The shader of the shadow's pass over the low things (_over_low), made once.
+static var _low_shader: Shader
 ## The pictures of the kites by their two colours and frame.
 static var _frames := {}
 
@@ -52,6 +63,11 @@ var _picture: MeshInstance3D
 var _material: ShaderMaterial
 var _lines := ImmediateMesh.new()
 var _cords: MeshInstance3D
+## Its shadow on the ground (kite_shadow.gdshader), and the height of the ground under the kite (world units; NAN
+## when it is not known or is water: no shadow), found by `find_ground`.
+var _shadow: MeshInstance3D
+var _shadow_mat: ShaderMaterial
+var _ground := NAN
 ## How high the kite flies, 0 lying on the ground .. 1 as high as its cord lets it, and
 ## the way it flies to (x east, y south), moving smoothly.
 var _rise := 0.0
@@ -84,7 +100,8 @@ func _init() -> void:
 	_material.set_shader_parameter("sky_only", 0.0)
 	quad.material = _material
 	_picture.mesh = quad
-	_picture.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# The sun's own shadow of a kite high up falls far from it, and near it would double the drawn one: none.
+	_picture.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_picture.extra_cull_margin = 16.0
 	add_child(_picture)
 	_cords = MeshInstance3D.new()
@@ -95,7 +112,36 @@ func _init() -> void:
 	_cords.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_cords.extra_cull_margin = 16.0
 	add_child(_cords)
+	_shadow = MeshInstance3D.new()
+	var flat := PlaneMesh.new()
+	flat.size = Vector2.ONE * 1.5 * float(TALL) / PixelView.PIXELS_PER_UNIT
+	_shadow_mat = ShaderMaterial.new()
+	_shadow_mat.shader = ShadowShader
+	_shadow_mat.set_shader_parameter("size", Vector3(WIDE, TALL, CROSS))
+	_shadow_mat.next_pass = _over_low()
+	flat.material = _shadow_mat
+	_shadow.mesh = flat
+	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shadow.extra_cull_margin = 16.0
+	_shadow.visible = false
+	add_child(_shadow)
 	_rng.randomize()
+
+
+## How dark the sun's shadows are, 0..1, in `sun_light` (Sky.sun_light) under `clouds` (Clock.clouds, closing the sky
+## as Sky does): under thick clouds the others' shadows all but melt, and this one with them.
+static func shadow_sun(sun_light: float, clouds: float) -> float:
+	return sun_light * (1.0 - 0.6 * clampf((clouds - 0.3) / 0.6, 0.0, 1.0))
+
+
+## Finds the height of the ground under the kite in `world` (WorldData), for its shadow: once a frame, before `fly`.
+func find_ground(world) -> void:
+	if not visible or world == null:
+		_ground = NAN
+		return
+	var p := _picture.global_position
+	var h: float = world.ground_height(p.x / WorldData.CELL, p.z / WorldData.CELL)
+	_ground = h * WorldData.CELL if h >= 0.0 else NAN
 
 
 ## The wind a kite feels at world point `p` of `world` on `clock`: Clock.storm_wind (a
@@ -178,7 +224,43 @@ func fly(kite: Dictionary, hand: Vector3, feet: Vector3, air: float, to: Vector2
 		_material.set_shader_parameter("shape", shape)
 	_material.set_shader_parameter("light", clampf(light, 0.12, 1.0))
 	var px := 1.0 / PixelView.PIXELS_PER_UNIT
+	_cast_shadow(at, feet, line)
 	_draw_cords(hand, at + Vector3(0.0, (TALL * 0.5 - CROSS - 0.5) * px, 0.0), at - Vector3(0.0, half - px, 0.0), wind, now)
+
+
+## The shadow on the ground under the kite at `at` (the middle of its picture), its figure's feet at `feet`, on a
+## cord `line` long: on the ground found (find_ground; the feet's height before it is), as dark as the sun is bright
+## and paler the higher it flies; none at night or over water.
+func _cast_shadow(at: Vector3, feet: Vector3, line: float) -> void:
+	var ground := _ground if not is_nan(_ground) else feet.y
+	var strength := clampf(sun, 0.0, 1.0)
+	if strength <= 0.02 or (is_nan(_ground) and _rise > 0.05):
+		_shadow.visible = false
+		return
+	var half := TALL * 0.5 / PixelView.PIXELS_PER_UNIT
+	var high := clampf((at.y - half - ground) / maxf(line, 0.5), 0.0, 1.0)
+	strength *= lerpf(SHADOW_LOW, SHADOW_HIGH, high)
+	var spot := Vector3(at.x, ground, at.z)
+	_shadow.visible = true
+	_shadow.global_position = spot
+	for m: ShaderMaterial in [_shadow_mat, _shadow_mat.next_pass]:
+		m.set_shader_parameter("center", spot)
+		m.set_shader_parameter("strength", strength)
+
+
+## The pass of the shadow over what is drawn low (stencil 2: the grass, the snowdrifts, the boats), as high over
+## the ground in depth as FireShadows' wedges over the grass (GRASS_OVER): the first pass, on the ground, leaves them
+## out, and drawn on the ground alone the grass hid it in a meadow.
+static func _over_low() -> ShaderMaterial:
+	if _low_shader == null:
+		_low_shader = Shader.new()
+		_low_shader.code = ShadowShader.code.replace("stencil_mode read, compare_not_equal, 2;",
+			"stencil_mode read, compare_equal, 2;")
+	var mat := ShaderMaterial.new()
+	mat.shader = _low_shader
+	mat.set_shader_parameter("size", Vector3(WIDE, TALL, CROSS))
+	mat.set_shader_parameter("lift", GRASS_OVER)
+	return mat
 
 
 ## The gust's tug at `now` (x across the wind, y up, units) in wind `wind` (0..1 of the

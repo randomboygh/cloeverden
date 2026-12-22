@@ -360,6 +360,8 @@ func _on_places() -> void:
 func _build_hotbar() -> void:
 	hotbar = _panel(self)
 	hotbar.add_theme_stylebox_override("panel", _bar_box())
+	# In a duel its bottom edge in the duel's colour (_draw_bar_edge).
+	hotbar.draw.connect(_draw_bar_edge)
 	var bar_row := HBoxContainer.new()
 	bar_row.add_theme_constant_override("separation", int(GAP))
 	hotbar.add_child(bar_row)
@@ -388,6 +390,7 @@ func _build_hotbar() -> void:
 	sep_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sep_box.add_child(sep)
 	bar_row.add_child(sep_box)
+	_bar_sep = sep_box
 	# The hotbar's slots in a strip of the kit: arrows and a finger move them along when
 	# not all fit.
 	hotbar_strip = SlotStrip.new("[previous_slots]", "[next_slots]")
@@ -481,6 +484,9 @@ func _build_windows() -> void:
 
 	chat = ChatBox.new(game)
 	add_child(chat)
+	if game.duel != null:
+		duel_bar = DuelBar.new(game)
+		add_child(duel_bar)
 	person = PersonCard.new(game)
 	add_child(person)
 	# Under the bag and the other windows: a window opened stands over the asks.

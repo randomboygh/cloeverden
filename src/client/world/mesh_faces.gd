@@ -89,6 +89,10 @@ const DIAG := 8
 const DIAG_CORNER := 64
 ## Its diagonal is straight whatever the material's corner shape (see _diag).
 const DIAG_STRAIGHT := 512
+## On a level top with no diagonal (no SLOPE, DIAG): a cell rising at its NW, NE, SW, SE
+## corner with both cells beside it open, so its corner gets the contact shadow round that
+## corner (world.gdshader); these bits mean other things only with DIAG or on a voxel's face.
+const CORNER_CONTACT: Array[int] = [16, 32, 128, 256]
 ## Corner shapes are kept 2 bits a corner (NW lowest): one shape times this is that shape
 ## at every corner.
 const ALL_CORNERS := 0x55

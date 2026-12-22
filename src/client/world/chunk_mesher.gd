@@ -498,7 +498,9 @@ static func _column(job: Job, x: int, z: int) -> bool:
 					and (sh[i + dx] | sh[i - dx] | sh[i + dz] | sh[i - dz]) & 15 == 0 \
 					and cov[c[i + dx + dz]] and cov[c[i + dx - dz]] and cov[c[i - dx + dz]] and cov[c[i - dx - dz]] \
 					and not cov[c[i + dy + dx]] and not cov[c[i + dy - dx]] and not cov[c[i + dy + dz]] \
-					and not cov[c[i + dy - dz]]:
+					and not cov[c[i + dy - dz]] \
+					and not cov[c[i + dy - 1 - dz]] and not cov[c[i + dy + 1 - dz]] \
+					and not cov[c[i + dy - 1 + dz]] and not cov[c[i + dy + 1 + dz]]:
 				plain.append(((y * 64 + m) * 64 + z - z0) * 64 + x - x0 | plain_built)
 				continue
 			for d in 6:
@@ -523,7 +525,8 @@ static func _column(job: Job, x: int, z: int) -> bool:
 					if cuts != 0 or halves != 0:
 						_top_pieces(solid, base, m, cuts, edges, halves, float(a), shapes)
 						continue
-					if edges == 0 and not bare and not cracked and _plain_around(a, m):
+					flag = _top_corners(c, sh, cov, i, dy, dz)
+					if edges == 0 and flag == 0 and not bare and not cracked and _plain_around(a, m):
 						plain.append(((y * 64 + m) * 64 + z - z0) * 64 + x - x0 | plain_built)
 						continue
 					around = float(a)
@@ -960,6 +963,21 @@ static func _plain_rows(buf: MeshBuffers, keys: PackedInt32Array, x0: int, z0: i
 			Vector2(0.0, tile) if water else Vector2(pack(tile * 3, 0, 0), no_tiles))
 		j = end
 	return j
+
+
+## The corners of the top of padded cell `i` with a cell rising level at the corner but
+## open on both sides of it, the outer corner of a wall beside (MeshFaces.CORNER_CONTACT: NW,
+## NE, SW, SE): the shader shades round that corner as along a wall's foot (the user's
+## pick 2026-12-22: contact shadow on the diagonal too).
+static func _top_corners(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz: int) -> int:
+	var out := 0
+	for k in 4:
+		var ox := 1 if k & 1 else -1
+		var oz := dz if k & 2 else -dz
+		var n := i + dy + ox + oz
+		if cov[c[n]] and sh[n] & 15 == 0 and not cov[c[i + dy + ox]] and not cov[c[i + dy + oz]]:
+			out |= CORNER_CONTACT[k]
+	return out
 
 
 ## Edge codes of the top of padded cell `i`: a wall rising from an edge (contact

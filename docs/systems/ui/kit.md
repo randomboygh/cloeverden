@@ -114,10 +114,11 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   ask 2026-12-22: one look for every such card): the panel's frame with a window's pads and gaps (`UiStyle.PAD`, 6
   between parts and buttons, its texts `BAR_GAP` further in, one `Kit.ROW` wide inside), a head of a picture (an icon, or a player's own
   figure cut 1 to 1 from their sheet) and a wrapped line, a paler line under it (a player's stats), then `answers`
-  (the helper left, the main one right: amber, or the team's green, `Kit.team_button`, when the answer changes the
-  team) or a column of `action` buttons, all `Kit.BUTTON_H` tall; `timed(seconds, share)` draws a line of time left
+  (the helper left, the main one right: amber, or in the colour of the ask's kind: the team's green,
+  `Kit.team_button`, when the answer changes the team, a duel's burgundy with gold letters, `Kit.duel_button`, when
+  it begins one) or a column of `action` buttons, all `Kit.BUTTON_H` tall; `timed(seconds, share)` draws a line of time left
   along its bottom that wanes and turns red over its last 40 % (`bar_color`), then sends `ran_out`; it runs while the
-  game is paused. The asks of other players (`AskList`: an invitation, an asking to trade; a duel next), the card
+  game is paused. The asks of other players (`AskList`: an invitation, an asking to trade, a challenge to a duel), the card
   of a player tapped (`PersonCard`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
 - The gesture wheel is a round menu of its own kind, its buttons stay its own.
 
@@ -135,7 +136,7 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
 - `NewsMarks.MARKS` is the one table, `id: [kind, date]`: **a PR that adds or changes a part of the interface adds
   its line** (the date the PR is made, UTC). An id is a path: `settings/<tab>/<row's key>` for a settings row
   (`settings_menu.gd` gives each row its id and lights the tab shown, `_paint_news`), `changes/<tab>` for a tab of
-  «What's new». A mark shows while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that
+  «What's new», `person/<what>` for a button of a tapped player's card (`PersonCard`). A mark shows while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that
   ran a build from before it (`Updates.before`; a fresh install starts with nothing marked). A row is seen when its
   tab is shown (its light stays while the tab stays open). Kept in `user://news.cfg`.
 - The setting «What's new marks» (`news_marks`): «all» (default), «unread» (only the red dots), «off» (no dots).

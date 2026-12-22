@@ -3,7 +3,7 @@ extends ScrollContainer
 ## territory-pvp.md), shown only on a server, where teams are (ServerLink.welcome; the user's
 ## ask 2026-11-02 moved it there from the pause menu): the team's members (the lead
 ## marked «старший», the player «вы»; the lead's tap on a member puts them out), the
-## asks waiting («Запросы»: invitations and askings to trade, as AskList's cards without their time), «Выйти из команды», every other
+## asks waiting («Запросы»: invitations, askings to trade and challenges, as AskList's cards without their time), «Выйти из команды», every other
 ## player in the world (Team.roster, queue 2ж item 3) with «Пригласить» however far, «ждём
 ## ответа», «в команде» or «только от тех, кто рядом» (one who takes invitations only from
 ## those near, the setting «Приглашения»), those invited who left still waiting, the server's rule of fighting players and the newcomer's protection
@@ -66,7 +66,7 @@ func refresh() -> void:
 		c.queue_free()
 	var team = game.team
 	var me: int = game.link.my_id(-1)
-	# The asks waiting for an answer (invitations, askings to trade), as the cards over the game
+	# The asks waiting for an answer (invitations, askings to trade, challenges), as the cards over the game
 	# show them (AskList), without the time: one whose card ran out of time waits here.
 	var hud = game.get("hud")
 	var asks: Array = hud.asks.waiting() if hud != null and hud.get("asks") != null else []

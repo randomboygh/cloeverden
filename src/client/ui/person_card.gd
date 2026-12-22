@@ -3,17 +3,19 @@ extends Control
 ## kit (AskCard) like the asks over the game (AskList): in its head the player's own figure, 1 to 1,
 ## and their name (in the team's colour when in the player's team), what they did in the world
 ## (TeamPage.stats_text), then what can be done: call them into the team, put them out of it when
-## the player leads (or that they are in it already), offer a trade. It stands over the finger
+## the player leads (or that they are in it already), offer a trade, challenge them to a duel (Duels,
+## when the server allows duels). It stands over the finger
 ## that tapped, kept off the screen's edges and off the controls at the bottom (the hotbar, the
 ## stick and the buttons: Hud.asks_bottom), and closes by itself after SHOW_TIME seconds or by its
-## buttons. The invitations and the askings to trade are AskList's. `game` is the Main node; the
-## HUD holds it.
+## buttons. The invitations, the askings to trade and the challenges are AskList's. `game` is the Main
+## node; the HUD holds it.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
 const TeamPage := preload("res://src/client/ui/team_page.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 
 ## Seconds the card shows.
 const SHOW_TIME := 6.0
@@ -65,6 +67,13 @@ func show_person(id: int, name: String, screen_pos: Vector2) -> void:
 		_button("[offer_a_trade]", func() -> void:
 			game.trade.ask(id)
 			game.hud.toast(Lang.line("[trade_asked]", [name])))
+	if game.duel != null and not game.duel.dueling() and (game.rules == null or game.rules.duels):
+		# In a duel's colours, as a challenge's «Принять» (AskCard.answers).
+		var b := _button("[challenge_to_a_duel]", func() -> void:
+			game.duel.ask(id)
+			game.hud.toast(Lang.line("[duel_asked]", [name])))
+		UiStyle.duel(b)
+		NewsMarks.watch(b, "person/duel")
 	visible = true
 	var hud: Control = get_parent()
 	_finger = ((screen_pos - hud.position) / hud.scale.x).floor()
@@ -105,7 +114,7 @@ func _clear() -> void:
 		card = null
 
 
-func _button(text: String, action: Callable) -> void:
-	card.action(text, func() -> void:
+func _button(text: String, action: Callable) -> Button:
+	return card.action(text, func() -> void:
 		action.call()
 		close())
