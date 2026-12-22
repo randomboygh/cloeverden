@@ -149,7 +149,7 @@ jobs:
         run: |
           for i in 1 2 3; do
             sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends \
-              xvfb libvulkan1 mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 && break
+              xvfb libvulkan1 mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 spirv-tools && break
             sleep 10
           done
       - name: Every shader on Android's renderer and on the browser's
