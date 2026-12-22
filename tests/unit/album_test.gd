@@ -218,6 +218,7 @@ class AlbumPlayer extends Who:
 	var world = null
 	var placed = null
 	var wildfire = null
+	var rules = null
 	var album := AlbumScript.new()
 
 	func nag(_key: String, _text: String) -> void:
