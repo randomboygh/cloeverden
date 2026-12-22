@@ -47,6 +47,8 @@ const COLD := Color("#7cc0f0")
 const DANGER := Color("#e0613f")
 ## The player's team: its members' names over their heads and its lines in the chat.
 const TEAM := Color("#8fd16a")
+## The team's green darker: a team button's lip and its pressed fill.
+const TEAM_DARK := Color("#5e9443")
 ## The colours an owner picks from for their land (Territory.COLORS of them; the
 ## borders on the ground and the maps, the buttons of the rights), the first by default.
 const LAND_COLORS := [Color("#8fd16a"), Color("#6aa8e0"), Color("#e8c55a"), Color("#e8894a"),
@@ -576,10 +578,13 @@ static var _well_box: PatchBox
 
 ## A button's frame; `accent` lights it amber, `danger` red (a second tap destroys),
 ## `good` green (what it did worked).
-static func button(state: String, accent := false, danger := false, good := false) -> PatchBox:
+static func button(state: String, accent := false, danger := false, good := false, team := false) -> PatchBox:
 	var fill := BUTTON
 	var shade := BUTTON_SHADE
-	if danger:
+	if team:
+		fill = TEAM_DARK if state == "pressed" or state == "hover_pressed" else TEAM
+		shade = TEAM_DARK
+	elif danger:
 		fill = DANGER
 		shade = DANGER_DARK
 	elif good:
@@ -661,6 +666,11 @@ static func accent(b: Button) -> void:
 	_paint(b, "accent")
 
 
+## Paints button `b` in the team's green (the one to press when it changes the team: Kit.team_button).
+static func team(b: Button) -> void:
+	_paint(b, "team")
+
+
 ## Button `b` in the theme's own colours again (after accent, arm or succeed).
 static func plain(b: Button) -> void:
 	_paint(b, "")
@@ -673,7 +683,7 @@ static func _paint(b: Button, kind: String) -> void:
 			continue
 		var key := kind + ":" + state
 		if not _lit_boxes.has(key):
-			_lit_boxes[key] = button(state, kind == "accent", kind == "danger", kind == "good")
+			_lit_boxes[key] = button(state, kind == "accent", kind == "danger", kind == "good", kind == "team")
 		b.add_theme_stylebox_override(state, _lit_boxes[key])
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		if kind == "":

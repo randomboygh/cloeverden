@@ -2942,6 +2942,11 @@ const SHOTS := {
 	"trade-window": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "trade"},
 	"trade-agree": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "trade_agree"},
 	"trade-ask": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "trade_ask"},
+	# The asks of other players (AskList) in each place of the setting «Запросы».
+	"asks-top": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "chat", "toast": true, "chat_lines": true, "asks": 0},
+	"asks-left": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "chat", "toast": true, "chat_lines": true, "asks": 1},
+	"asks-bottom": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "chat", "toast": true, "chat_lines": true, "asks": 2},
+	"team-asks": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "panel", "team_panel": true, "asks": 0},
 	"team-invite": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "invite"},
 	"team-panel": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "panel", "team_panel": true},
 	# Teammates on the map: Боря near, Гена far to the north-east beyond the minimap's edge.
@@ -3074,6 +3079,9 @@ const SHOTS := {
 		"gallery_scroll": 9999},
 	"ui-gallery-tabs": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "tabs"},
 	"ui-gallery-windows": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows"},
+	# The asks of other players (AskCard): a team, a trade, a duel, and a player's card.
+	"ui-gallery-asks": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows",
+		"gallery_scroll": 9999},
 	"ui-gallery-full": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows",
 		"sample": true},
 	"ui-gallery-rows": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "rows"},

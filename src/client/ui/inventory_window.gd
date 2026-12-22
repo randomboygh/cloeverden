@@ -810,6 +810,14 @@ func show_tab(tab: String) -> void:
 	craft.refresh_now()
 
 
+## The asks of other players changed (Hud.asks): the tab «Команда» lists them anew, and carries a
+## dot while one ran out of time unanswered.
+func refresh_team() -> void:
+	var hud = game.get("hud") if game != null else null
+	Kit.dot(_team_tab, hud != null and hud.asks != null and hud.asks.missed())
+	team_page.refresh()
+
+
 ## The tab «Земля» shows while the player stands on land claimed; leaving it, the window
 ## goes back to the bag.
 func _show_land_tab() -> void:

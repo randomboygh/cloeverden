@@ -97,6 +97,7 @@ const SOUNDS := {
 	# A teammate's call «Сюда» (Team.take_call): quiet, short, unlike the bell's peal.
 	"call_here": ["sounds/ui", 1, false],
 	"discovery": ["sounds/ui", 1, false],
+	"ask": ["sounds/ui", 1, false],
 	# Animals.
 	"rabbit": ["animals/rabbit", 2, false],
 	"squirrel": ["animals/squirrel", 2, false],
@@ -825,6 +826,16 @@ func _level_up(_v: int) -> PackedFloat32Array:
 		n = Synth.env(n, 0.004, 0.45 if i < notes.size() - 1 else 1.0)
 		b = Synth.mix(b, n, 0.8 if i < notes.size() - 1 else 1.0, i * 0.09)
 	return Synth.fade(Synth.normalize(b, 0.5), 0.002, 0.2)
+
+
+## Another player asks (AskList: an invitation, an asking to trade): two soft knocks on wood, as on a
+## door, then a quiet bell, a third over the knocks' note; shorter and softer than the call «Сюда».
+func _ask(_v: int) -> PackedFloat32Array:
+	var b := Synth.silence(0.9)
+	b = Synth.mix(b, _wood_hit(392.0, 0.03), 0.7, 0.0)
+	b = Synth.mix(b, _wood_hit(392.0, 0.03), 0.6, 0.14)
+	b = Synth.mix(b, _bell(987.77, 0.45), 0.45, 0.3)
+	return Synth.fade(Synth.normalize(b, 0.32), 0.002, 0.2)
 
 
 ## A place discovered (Places): two soft bells a fourth apart, G then C, and a faint shimmer, quiet.

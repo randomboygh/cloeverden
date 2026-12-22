@@ -43,6 +43,7 @@ const Melody := preload("res://src/shared/game/melody.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const GestureWheel := preload("res://src/client/ui/gesture_wheel.gd")
 const PersonCard := preload("res://src/client/ui/person_card.gd")
+const AskList := preload("res://src/client/ui/ask_list.gd")
 const BuildBar := preload("res://src/client/ui/build_bar.gd")
 const FarmBar := preload("res://src/client/ui/farm_bar.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -125,8 +126,10 @@ var _music_item := ""
 ## The wheel of gestures (GestureWheel), null while closed, and its button.
 var gesture_wheel: Control = null
 var _gesture_button: Button
-## The card of another player tapped, and of an invitation to a team.
+## The card of another player tapped.
 var person: PersonCard
+## The asks of other players waiting for an answer (AskList: an invitation, an asking to trade).
+var asks: AskList
 var _chat_button: Button
 var _bag_button: Button
 ## The tab on the hotbar with how many slots are taken and the load (a tap opens the
@@ -236,7 +239,7 @@ func _init(g = null) -> void:
 ## shows in as tall as the list.
 func _fit_area(list: Control) -> void:
 	list.reset_size()
-	(list.get_parent() as Control).custom_minimum_size = list.get_combined_minimum_size()
+	(list.get_parent() as Control).custom_minimum_size = list.get_combined_minimum_size() + Vector2(0, list.position.y)
 
 
 func _panel(parent: Node) -> PanelContainer:

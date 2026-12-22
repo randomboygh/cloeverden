@@ -42,6 +42,7 @@ const MARKS := {
 	"settings/interface/walk_to_a_tap": ["new", "2026-12-21"],
 	"settings/interface/windows": ["new", "2026-12-20"],
 	"changes/week": ["new", "2026-12-21"],
+	"settings/interface/asks_place": ["new", "2026-12-22"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).

@@ -40,6 +40,10 @@ const NEAR_LEAST := 0.5
 const BUTTON_LIGHT := 0.95
 ## UI pixels apart at most for buttons to count as side by side (_streak_here).
 const NEAR := 12.0
+## Metas of a list whose buttons count as one after another whatever words stand between them, and of what
+## starts a new run in it (Kit.one_streak, Kit.section): _first_in_list.
+const STREAK_LIST := "streak_list"
+const STREAK_BREAK := "streak_break"
 
 
 func set_texture_margin_all(m: float) -> void:
@@ -219,11 +223,22 @@ func _draw_spark(to_canvas_item: RID, x: float, y: float, c: Color, rid: RID, wh
 ## buttons, a column of them; found by where they stand, since a window's corner buttons
 ## have parents of their own) only one does (the user 2026-12-21): in a row the one as far
 ## along it as the light is across the screen, so the streak moves along with the sun; in
-## a column the top one.
+## a column the top one. In a list marked STREAK_LIST only the first row of buttons of each section does.
 func _streak_here() -> bool:
 	var item := get_current_item_drawn()
 	if not item is BaseButton:
 		return true
+	var list := item.get_parent()
+	for k in 8:
+		if list == null or list.has_meta(STREAK_LIST):
+			break
+		list = list.get_parent()
+	if list != null and list.has_meta(STREAK_LIST):
+		if not first_in_list(item, list):
+			return false
+		# A row of its own, whatever stands next to it; in a card its row of buttons picks one, below.
+		if item.get_parent() == list:
+			return true
 	# In a box of buttons the order of its children says it, laid out or not (a menu's column
 	# draws before it is laid out, and nothing redraws it after).
 	var box := item.get_parent() as BoxContainer
@@ -258,6 +273,31 @@ func _streak_here() -> bool:
 		if r.position.y < me.position.y:
 			return false
 	return true
+
+
+## Whether no button that catches the light stands before `item`'s row in the marked `list`, back to the
+## list's top or the section strip over it: words between two buttons do not part them, nor does a card's
+## frame (the user 2026-12-22). By the tree's order, so laid out or not.
+static func first_in_list(item: Node, list: Node) -> bool:
+	var row := item
+	while row.get_parent() != list:
+		row = row.get_parent()
+	for i in range(row.get_index() - 1, -1, -1):
+		var before := list.get_child(i)
+		if before.has_meta(STREAK_BREAK):
+			return true
+		if _has_button(before):
+			return false
+	return true
+
+
+## Whether a shown button in use (a disabled one catches no light) is `n` or under it.
+static func _has_button(n: Node) -> bool:
+	if n is CanvasItem and not (n as CanvasItem).visible:
+		return false
+	if n is BaseButton:
+		return not (n as BaseButton).disabled
+	return n.get_children().any(_has_button)
 
 
 ## Buttons under `n` (`depth` levels down) standing in a row or a column with `me`, beside

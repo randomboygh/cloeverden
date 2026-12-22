@@ -508,6 +508,15 @@ func _open_screens(shot: Dictionary) -> void:
 			_fake_trade(main, shot.team)
 		if shot.get("team_panel", false):
 			main.hud.open_team()
+		if shot.has("asks"):
+			# The asks over the game (AskList) where the setting «Запросы» puts them (an index of
+			# AskList.PLACES): Гена's invitation (not near: the shield) and Боря's asking to trade (his figure).
+			main.settings.values.asks_place = int(shot.asks)
+			main.team.take_invites([[4, "Гена"]], [])
+			await _wait_ms(400)
+			main.trade.take([[2, "Боря"]], [], 0)
+			main.hud.place_asks()
+			await _wait_ms(600)
 		for i in 3:
 			await process_frame
 		if shot.team == "here":
