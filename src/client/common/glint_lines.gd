@@ -1,36 +1,28 @@
 extends RefCounted
-## One streak of light to a line of frames (the owner's rule, 2026-12-22): where the streaks of the frames that catch
-## the sun's or the moon's light (PatchBox.glint) would stand on one horizontal or on one vertical, only one is drawn,
-## and it runs through every frame of that line as the light goes over the sky. Whoever draws such a frame tells of it
-## (`meet`) and draws the pieces of the streaks that fall on it (Frame.lit); nothing is marked by hand.
+## One streak of light to a line of edges (the owner's rule, 2026-12-22): every edge of a frame that faces the sun or the
+## moon (PatchBox.glint: the upper one, and the side towards the light while it is well to one side) has a streak, and
+## the edges that stand on one line, across or upright, share one, which runs through them all as the light goes over
+## the sky. Whoever draws such a frame tells of it (`meet`) and draws the pieces of the streaks that fall on it
+## (Frame.lit); nothing is marked by hand.
 ##
-## What stands in one window (in its frame, however deep) is parted into lines (`_rows`); so are the parts of the
-## game's screen (`set_screen`), those along its top and those along its bottom apart:
-## - the frames whose tops stand level are one surface: a streak lies on their upper edges at the light's place along
-##   the lengths of them all together (UiLight.place), so it leaves one frame's end and comes in at the next one's start;
-## - the frames down the light's side share an upright streak on their lit sides in the same way, at the light's height
-##   (UiLight.rise), while the light is well to one side;
-## - what stands under a line that has a streak, or behind an upright one, has none.
-## A window's own frame keeps only its lit edges where something inside it catches the light.
+## A streak lies at the light's place along the lengths of its line's edges all together (UiLight.place, upright
+## UiLight.rise), so it leaves one frame's end and comes in at the next one's start. The lines of the windows, of the
+## game's screen behind them and of what comes and goes over it (`set_screen`) are apart, and so are those of a window
+## that lies over another.
 ##
 ## The lines are laid once what is shown has moved, come or gone (looked for every LOOK_EVERY frames), the pieces moved
 ## as the light does; only the frames whose pieces changed are drawn anew.
 
 const UiLight := preload("res://src/client/common/ui_light.gd")
 
-## Pixels of the interface the tops of two frames may differ by and still stand on one line; the same for their lit
-## sides (the rows of a window end a little apart: its tabs, a list's rows, its buttons).
-const LEVEL := 12.0
-const PLUMB := 32.0
-## Pixels two frames of one line may lie over each other (joined buttons share their outlines); what shares more of the
-## line's stretch stands under it (behind it).
+## Pixels of the interface two edges may differ by and still stand on one line.
+const SAME := 3.0
+## Pixels two windows may lie over each other and still stand side by side (joined frames share their outlines).
 const JOINED := 4.0
-## A strip lower than this (the bag's meter over the hotbar, the clock under it) is too thin for a streak.
-const THIN := 20.0
 ## Frames between two looks at whether something has moved.
 const LOOK_EVERY := 8
-## The streak `======== ==`: its length as a share of the line's, the least and the most of it (long enough to lie on two
-## or three buttons at once: the owner's pick, 2026-12-22), the gap and the tail.
+## The streak `======== ==`: its length as a share of the line's, the least and the most of it (the owner's pick,
+## 2026-12-22: in a row of buttons it lies on two or three at once), the gap and the tail.
 const LONG := 0.24
 const LONG_LEAST := 6.0
 const LONG_MOST := 60.0
@@ -57,8 +49,10 @@ class Frame:
 	## its corners take.
 	var rect := Rect2()
 	var ends := Vector2.ZERO
-	## The pieces of the streaks on it now, and where the lit end of one is (INF: not here), in the item's pixels.
-	var lit: Array[Rect2] = []
+	## The pieces of the streaks on its upper edge and on its lit side now, and where the lit end of the upper one is
+	## (INF: not here), in the item's pixels.
+	var across: Array[Rect2] = []
+	var upright: Array[Rect2] = []
 	var tip := Vector2.INF
 	## As the lines were last laid: whether it was shown and in use, where it stood on the screen, the pixels of the
 	## screen to one of its own, the straight parts in sight of its upper edge and of its sides (`_edge`), and what it
@@ -72,13 +66,13 @@ class Frame:
 	var place := Place.new()
 
 
-	## Its stretch along a line, in pixels of the interface.
-	func along(upright: bool) -> Vector2:
-		return Vector2(at.position.y, at.end.y) / up if upright else Vector2(at.position.x, at.end.x) / up
+	## All the pieces on it.
+	func lit() -> Array[Rect2]:
+		return across + upright
 
 
-	func edge(upright: bool) -> Vector2:
-		return side if upright else top
+	func edge(on_side: bool) -> Vector2:
+		return side if on_side else top
 
 
 ## What stands round a frame, one for all that one control holds: the part of the screen they are in sight in, the
@@ -91,13 +85,17 @@ class Place:
 	var passes := false
 
 
-## A line: its frames in order along it, the length of the edge of each and whether it stands upright.
+## A line: its frames in order along it, the length of the edge of each and of them all, whether it stands upright, and
+## where along it its streak was last put (NOWHERE: it has none now).
 class Line:
 	var frames: Array[Frame] = []
 	var lengths: Array[float] = []
 	var long := 0.0
 	var upright := false
-	var right := false
+	var at := INF
+
+
+const NOWHERE := -1.0
 
 
 ## The frames known, by the item that draws them, those shown when the lines were last laid, and the lines.
@@ -111,11 +109,10 @@ static var _wait := 0
 static var _place := -1.0
 static var _rise := -1.0
 static var _right := false
-static var _far := false
 
 
 ## The Hud tells which of its parts are the game's screen (`standing`) and which come and go over it (`passing`, the
-## messages and the chat): these have lit edges only, or each message would move the streaks.
+## messages and the chat): these have lines of their own, or each message would move the streaks of the screen.
 static func set_screen(standing: Array, passing: Array) -> void:
 	_standing = {}
 	for n: Node in standing:
@@ -174,43 +171,40 @@ static func _lay() -> void:
 	_lines = []
 	_right = UiLight.side >= 0.5
 	var known := {}
+	var screen: Array[Frame] = []
+	var passing: Array[Frame] = []
+	# The windows (the frames no other holds) and what each of them holds.
+	var windows: Array[Frame] = []
+	var held := {}
 	for id: int in _frames.keys():
 		var f: Frame = _frames[id]
 		if not is_instance_valid(f.item):
 			_frames.erase(id)
 			continue
 		f.seen = _in_use(f)
-		if f.seen:
-			f.place = _place_in(f.item.get_parent(), known)
-			if not f.place.passes and not _passing.has(id):
-				_find(f, f.item.get_global_transform())
-				_shown.append(f)
-	# The game's screen, along its top and along its bottom; the windows (the frames no other holds, by what they stand
-	# in) and what each of them holds.
-	var top: Array[Frame] = []
-	var bottom: Array[Frame] = []
-	var windows := {}
-	var held := {}
-	for f in _shown:
-		if f.place.on_screen or _standing.has(f.item.get_instance_id()):
-			(top if f.at.get_center().y < f.item.get_viewport_rect().size.y * 0.5 else bottom).append(f)
-		elif f.place.ground != null:
-			_put_in(held, f.place.ground, f)
+		if not f.seen:
+			continue
+		f.place = _place_in(f.item.get_parent(), known)
+		_find(f, f.item.get_global_transform())
+		_shown.append(f)
+		if f.place.passes or _passing.has(id):
+			passing.append(f)
+		elif f.place.on_screen or _standing.has(id):
+			screen.append(f)
+		elif f.place.ground == null:
+			windows.append(f)
 		else:
-			_put_in(windows, _list_of(f.item), f)
-	_part(top)
-	_part(bottom)
-	for box: Variant in windows:
-		for layer: Array[Frame] in _layers(windows[box]):
-			# Windows side by side are as one; of windows one under another (cards in a list) only the top one is lit.
-			for row: Array in _rows(layer, false):
-				var inside: Array[Frame] = []
-				for f: Frame in row:
-					if held.has(f):
-						inside.append_array(held[f])
-					else:
-						inside.append(f)
-				_part(inside)
+			if not held.has(f.place.ground):
+				held[f.place.ground] = [] as Array[Frame]
+			held[f.place.ground].append(f)
+	_part(screen)
+	_part(passing)
+	for layer: Array[Frame] in _layers(windows):
+		var frames: Array[Frame] = []
+		for f in layer:
+			frames.append(f)
+			frames.append_array(held.get(f, []))
+		_part(frames)
 
 
 ## `frames` parted so that none lies over another of its part: a window opened over a window is lit by itself.
@@ -224,20 +218,6 @@ static func _layers(frames: Array[Frame]) -> Array:
 			free = [out[-1]]
 		free[0].append(f)
 	return out
-
-
-## What `item` stands in together with its like: its parent, or the list that has it in a holder of its own.
-static func _list_of(item: Control) -> Node:
-	var box := item.get_parent()
-	while box.get_child_count() == 1 and box.get_parent() is Container:
-		box = box.get_parent()
-	return box
-
-
-static func _put_in(groups: Dictionary, key: Variant, f: Frame) -> void:
-	if not groups.has(key):
-		groups[key] = [] as Array[Frame]
-	groups[key].append(f)
 
 
 ## The place of what `box` holds; `known`: those found already.
@@ -272,66 +252,39 @@ static func _find(f: Frame, xf: Transform2D) -> void:
 	f.side = _edge(f, true)
 
 
-## Adds the lines of `frames`, which stand together.
+## Adds the lines of `frames`, which stand together: the upper edges on one level, and the lit sides on one upright.
 static func _part(frames: Array[Frame]) -> void:
 	for upright: bool in [false, true]:
-		for row: Array in _rows(frames, upright):
-			_lines.append(_line(row, upright))
+		var line: Line
+		var first := 0.0
+		var edges := frames.filter(func(f: Frame) -> bool: return f.edge(upright).y > 0.0)
+		edges.sort_custom(func(a: Frame, b: Frame) -> bool: return _across(a, upright) < _across(b, upright))
+		for f: Frame in edges:
+			if line == null or _across(f, upright) - first > SAME * f.up:
+				line = Line.new()
+				line.upright = upright
+				first = _across(f, upright)
+				_lines.append(line)
+			line.frames.append(f)
+	for l in _lines:
+		if l.lengths.is_empty():
+			var axis := Vector2.AXIS_Y if l.upright else Vector2.AXIS_X
+			l.frames.sort_custom(func(a: Frame, b: Frame) -> bool: return a.at.position[axis] < b.at.position[axis])
+			for f in l.frames:
+				l.lengths.append(f.edge(l.upright).y)
+				l.long += l.lengths[-1]
 
 
-## The lines of `frames` that have a streak, each an array: from the top down (`upright`: from the light's side) those
-## level with the first (LEVEL, PLUMB) that do not lie over one another, then the same of what stands clear of them, not
-## under (behind) them.
-static func _rows(frames: Array[Frame], upright: bool) -> Array:
-	var out := []
-	var reach := PLUMB if upright else LEVEL
-	var rest := frames.filter(func(f: Frame) -> bool: return f.edge(upright).y > 0.0)
-	rest.sort_custom(func(a: Frame, b: Frame) -> bool: return _rank(a, upright) < _rank(b, upright))
-	while not rest.is_empty():
-		var row: Array[Frame] = []
-		var first := _rank(rest[0], upright)
-		var span := Vector2(INF, -INF)
-		for f: Frame in rest:
-			if _rank(f, upright) - first > reach:
-				break
-			var s := f.along(upright)
-			if row.all(func(o: Frame) -> bool: return _shared(o.along(upright), s) <= JOINED):
-				row.append(f)
-				span = Vector2(minf(span.x, s.x), maxf(span.y, s.y))
-		out.append(row)
-		rest = rest.filter(func(f: Frame) -> bool: return _shared(span, f.along(upright)) <= JOINED)
-	return out
-
-
-static func _shared(a: Vector2, b: Vector2) -> float:
-	return minf(a.y, b.y) - maxf(a.x, b.x)
-
-
-## Where `f` stands on the way the lines are told apart by: its top, or its lit side counted from the light.
-static func _rank(f: Frame, upright: bool) -> float:
+## Where the edge of `f` stands on the way the lines are told apart by: its top, or its lit side, on the screen.
+static func _across(f: Frame, upright: bool) -> float:
 	if not upright:
-		return f.at.position.y / f.up
-	return -f.at.end.x / f.up if _right else f.at.position.x / f.up
-
-
-## The line of the frames of `row`, in order along it.
-static func _line(row: Array, upright: bool) -> Line:
-	var l := Line.new()
-	l.upright = upright
-	l.right = _right
-	row.sort_custom(func(a: Frame, b: Frame) -> bool: return a.along(upright).x < b.along(upright).x)
-	for f: Frame in row:
-		l.frames.append(f)
-		l.lengths.append(f.edge(upright).y)
-		l.long += l.lengths[-1]
-	return l
+		return f.at.position.y
+	return f.at.end.x if _right else f.at.position.x
 
 
 ## The straight part in sight of `f`'s upper edge (`upright`: of its lit side), in its own pixels: where it begins from
 ## the frame's corner and how long it is (0: none).
 static func _edge(f: Frame, upright: bool) -> Vector2:
-	if f.rect.size.y < THIN:
-		return Vector2.ZERO
 	var end := f.ends.y if upright else f.ends.x
 	var whole := floorf(f.rect.size.y if upright else f.rect.size.x)
 	var from := end
@@ -353,71 +306,85 @@ static func _edge(f: Frame, upright: bool) -> Vector2:
 	return Vector2(from, maxf(0.0, to - from))
 
 
-## Puts the streaks where the light is now, and draws the frames whose pieces changed anew.
+## Puts the streaks where the light is now.
 static func _put() -> void:
 	_place = UiLight.place
 	_rise = UiLight.rise
 	if _right != (UiLight.side >= 0.5):
 		_lay()
-	_far = UiLight.far()
-	var was := {}
-	for f in _shown:
-		was[f] = [f.lit, f.tip]
-		f.lit = []
-		f.tip = Vector2.INF
+	var far := UiLight.far()
 	for l in _lines:
 		if l.upright:
-			if _far:
-				_put_upright(l)
+			_put_upright(l, far)
 		else:
 			_put_across(l)
-	for f: Frame in was:
-		if (was[f][0] != f.lit or was[f][1] != f.tip) and is_instance_valid(f.item):
-			f.item.queue_redraw()
+	for f in _shown:
+		if f.top.y <= 0.0:
+			_light(f, false, [])
+		if f.side.y <= 0.0:
+			_light(f, true, [])
 
 
 static func _put_across(l: Line) -> void:
 	var streak := clampf(roundf(l.long * LONG), LONG_LEAST, LONG_MOST)
 	var run := streak + GAP + TAIL
-	if run > l.long:
+	var at := roundf((l.long - run) * UiLight.place) if run <= l.long else NOWHERE
+	if at == l.at:
 		return
-	var at := roundf((l.long - run) * UiLight.place)
+	l.at = at
 	# Mirrored when the light is on the right: the tail points away from it.
-	var bits := [Vector2(at, TAIL), Vector2(at + TAIL + GAP, streak)] if l.right \
+	var bits := [] if at == NOWHERE else [Vector2(at, TAIL), Vector2(at + TAIL + GAP, streak)] if _right \
 		else [Vector2(at, streak), Vector2(at + streak + GAP, TAIL)]
-	var tip := at + run - 1.0 if l.right else at
+	var tip := at + run - 1.0 if _right else at
 	var passed := 0.0
 	for i in l.frames.size():
 		var f := l.frames[i]
 		var n := l.lengths[i]
+		var from := f.rect.position.floor() + Vector2(f.top.x, BAND_IN)
+		var pieces: Array[Rect2] = []
 		for b: Vector2 in bits:
-			_light(f, b.x - passed, b.y, n, false)
-		if tip >= passed and tip < passed + n:
-			f.tip = f.rect.position.floor() + Vector2(f.top.x + tip - passed, BAND_IN - 1.0)
+			var part := _part_of(b.x - passed, b.y, n)
+			if part.y > 0.0:
+				pieces.append(Rect2(from + Vector2(part.x, 0.0), Vector2(part.y, BAND)))
+		var here := at != NOWHERE and tip >= passed and tip < passed + n
+		_light(f, false, pieces, from + Vector2(tip - passed, -1.0) if here else Vector2.INF)
 		passed += n
 
 
-static func _put_upright(l: Line) -> void:
+static func _put_upright(l: Line, far: bool) -> void:
 	var tall := clampf(roundf(l.long * TALL), TALL_LEAST, TALL_MOST)
-	if tall > l.long:
+	var at := roundf((l.long - tall) * (1.0 - UiLight.rise)) if far and tall <= l.long else NOWHERE
+	if at == l.at:
 		return
-	var at := roundf((l.long - tall) * (1.0 - UiLight.rise))
+	l.at = at
 	var passed := 0.0
 	for i in l.frames.size():
-		_light(l.frames[i], at - passed, tall, l.lengths[i], true)
+		var f := l.frames[i]
+		var x := floorf(f.rect.size.x) - BAND_IN - BAND if _right else BAND_IN
+		var part := _part_of(at - passed, tall, l.lengths[i]) if at != NOWHERE else Vector2.ZERO
+		var pieces: Array[Rect2] = []
+		if part.y > 0.0:
+			pieces.append(Rect2(f.rect.position.floor() + Vector2(x, f.side.x + part.x), Vector2(BAND, part.y)))
+		_light(f, true, pieces)
 		passed += l.lengths[i]
 
 
-## Lights `long` pixels from `from` on the straight edge of `f`, `whole` long, what of them falls on it.
-static func _light(f: Frame, from: float, long: float, whole: float, upright: bool) -> void:
+## What of `long` pixels from `from` on falls on an edge `whole` long: from where, and how much (0 or less: nothing).
+static func _part_of(from: float, long: float, whole: float) -> Vector2:
 	var a := maxf(0.0, from)
-	var b := minf(whole, from + long)
-	if b <= a:
-		return
-	var p := f.rect.position.floor()
-	var start := f.edge(upright).x
+	return Vector2(a, minf(whole, from + long) - a)
+
+
+## Gives `f` its pieces of a streak, across or upright, and draws it anew if they changed.
+static func _light(f: Frame, upright: bool, pieces: Array[Rect2], tip := Vector2.INF) -> void:
 	if upright:
-		var x := floorf(f.rect.size.x) - BAND_IN - BAND if _right else BAND_IN
-		f.lit.append(Rect2(p + Vector2(x, start + a), Vector2(BAND, b - a)))
+		if f.upright == pieces:
+			return
+		f.upright = pieces
 	else:
-		f.lit.append(Rect2(p + Vector2(start + a, BAND_IN), Vector2(b - a, BAND)))
+		if f.across == pieces and f.tip == tip:
+			return
+		f.across = pieces
+		f.tip = tip
+	if is_instance_valid(f.item):
+		f.item.queue_redraw()
