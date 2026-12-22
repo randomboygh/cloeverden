@@ -1741,7 +1741,7 @@ func _large_interface(main: Node) -> void:
 			hud.toggle_menu()
 			hud.open_settings("settings")
 			await _frames(3)
-			_inside("the settings, %s" % at, [hud.settings_menu()])
+			_inside("the settings, %s" % at, [hud.settings_menu().panel])
 			hud.settings_menu().close()
 			var book: Control = hud.open_book()
 			await _frames(3)

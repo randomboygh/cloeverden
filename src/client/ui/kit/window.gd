@@ -90,7 +90,10 @@ func _ask_refit() -> void:
 func _refit() -> void:
 	_refit_asked = false
 	if panel.get_combined_minimum_size() != _fitted or panel.size != _fitted:
+		# A window opened over this one stays over it.
+		var at := get_index()
 		fit()
+		get_parent().move_child(self, at)
 
 
 ## Covers the screen, lets the window lay its parts out (`layout`) and places the panel. A screen with

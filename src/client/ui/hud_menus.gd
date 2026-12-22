@@ -683,7 +683,6 @@ func open_settings(page: String) -> void:
 	settings_menu().move_to_front()
 	raise_system(settings_window)
 	settings_window.open(page)
-	settings_window.fit(size)
 
 
 ## Whether «Книга знаний» is shown now.

@@ -4,7 +4,7 @@ Part of [Interface and settings](../ui.md). The parts windows are assembled from
 
 **The UI kit** (`src/client/ui/kit/`, decision 2026-11-11, option Б). Windows are assembled from ready parts,
 not drawn anew. A window's frame, place and size are `KitWindow`'s (`window.gd`); those that still draw their own
-are the bag, the settings, the map, the death screen and the photo mode (UI-12, moved one by one). A new
+are the bag, the map, the death screen and the photo mode (UI-12, moved one by one). A new
 window is made from the kit too, and a new shared part is added to the kit and to the «Interface gallery».
 
 **Rows of buttons** (the owner's rule, 2026-12-20). In a window's row of buttons the main action — the amber
@@ -68,7 +68,7 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   the height of every window. `Kit.shrink(wide, room, up)` gives the scale: 1 where it fits; where a whole number
   of screen pixels per pixel (`Kit.up_of`) costs no more than `Kit.WHOLE_COST` of the size, it is taken, so the
   font's lines stay even (3 on that phone, as at the usual size). The bag (`InventoryWindow.fit_scale`), the
-  settings, the asks, the person's card, the messages, the clock, a mode's bar, the death's panels and the main
+  asks, the person's card, the messages, the clock, a mode's bar, the death's panels and the main
   menu's name and column use the same function. A container puts its children's `scale` back to 1: only a control
   that stands in no container can be drawn so. The phone's keyboard makes no window smaller.
   A `full` window (set before `show_fitted`) stands at one size whatever it shows: `Kit.window_tall` high and

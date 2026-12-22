@@ -319,7 +319,7 @@ func _place() -> void:
 	if menu_panel.visible:
 		menu_panel.fit()
 	if settings_window != null:
-		settings_window.fit(size)
+		settings_window.fit()
 	# A window over the hotbar (OVER_BAR) stands over the tab of the bag's load on it too.
 	bag.bar_top = _bag_meter.position.y if _bag_meter.visible else size.y - InventoryWindow.HOTBAR
 	bag.bar_low = low

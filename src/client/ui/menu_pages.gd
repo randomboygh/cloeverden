@@ -567,14 +567,12 @@ func close_setup() -> void:
 func open_settings() -> void:
 	_column.visible = false
 	settings_menu().open("settings")
-	_settings.fit(_screen.size)
 
 
 ## «Что нового» over the menu; «Назад» closes it.
 func _open_changes() -> void:
 	_column.visible = false
 	settings_menu().open("changes", "")
-	_settings.fit(_screen.size)
 
 
 ## The last run, which crashed (LastLog): «Аналитика» on «Прошлый запуск», to copy and send.
@@ -582,7 +580,6 @@ func _open_crash_log() -> void:
 	_column.visible = false
 	settings_menu().sections["analytics"] = "last"
 	settings_menu().open("analytics", "")
-	_settings.fit(_screen.size)
 
 
 ## The last benchmark's report over the menu, when it was started from it (Benchmark, back
@@ -590,7 +587,6 @@ func _open_crash_log() -> void:
 func open_benchmark() -> void:
 	_column.visible = false
 	settings_menu().show_benchmark()
-	_settings.fit(_screen.size)
 
 
 ## Editor `name` of the page «Редакторы» over the menu (no world: what it changes or makes is seen in the
@@ -692,8 +688,8 @@ func _fit() -> void:
 				break
 		_loading.reset_size()
 		_loading.position = ((size - _loading.size) * 0.5).floor()
-	if _settings != null and _settings.visible:
-		_settings.fit(size)
+	if _settings != null:
+		_settings.fit()
 	_screen.queue_redraw()
 
 
