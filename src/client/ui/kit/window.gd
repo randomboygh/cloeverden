@@ -126,9 +126,10 @@ func shape(screen: Vector2) -> void:
 		var k := _shrunk(screen.x, tall, up)
 		if k < drawn:
 			# A wrapped text no container has laid out yet asks for a letter a line: before the window is taken for
-			# too large, its parts are laid out and measured again.
+			# too large, its parts are laid out and measured again (`layout` may have given a list what was left of
+			# the screen under such a text).
 			_sort_now(panel)
-			panel.reset_size()
+			_lay_out(screen / drawn)
 			k = _shrunk(screen.x, tall, up)
 		if k >= drawn:
 			break

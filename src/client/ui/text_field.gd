@@ -31,27 +31,32 @@ extends Node
 ##   lets the field go, so a tap on that same field opens the keyboard again: kept, the
 ##   field asked for the keyboard only a frame after the finger lifted, outside the touch's
 ##   handler, where a phone's browser may open none (tools/web_patch.py, 2026-12-04);
+## - on the web, what a phone's keyboard writes is told by the field's `text_changed`, as any other key's: the engine
+##   sets the field's text whole there and says nothing of it (2026-12-22: a list's search, a name, a seed went unheard);
 ## - in a list that gets shorter while the field has the keys (the keyboard coming up) it stays in sight; a box
 ##   taller than the list, the line being written.
-## This node, a child of the field, watches the page's count of tab switches while the field
-## has the keys, and the touches.
+## This node, a child of the field, watches the page's counts of tab switches and of what its keyboard wrote while the
+## field has the keys, and the touches.
 ## A box of several lines in a list (a TextEdit, Kit.text_box) gets the same by `fit_box`; its caret is drawn by the
 ## engine alone, a TextEdit has no `caret_force_displayed`.
 
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 
-## Counts the page's tab switches and tells whether the keyboard is up: the visible area
-## lower than the tallest seen at this width (strict, no `arguments`: CLAUDE.md).
+## Counts the page's tab switches and the keyboard's writings into its input, and tells whether the keyboard is up: the
+## visible area lower than the tallest seen at this width (strict, no `arguments`: CLAUDE.md).
 const TABS := """
 (function () {
 	'use strict';
 	if (window.cloeverden_tabs) {
 		return;
 	}
-	var me = { gen: 0, up: false, tall: 0, wide: 0 };
+	var me = { gen: 0, typed: 0, up: false, tall: 0, wide: 0 };
 	document.addEventListener('visibilitychange', function () {
 		me.gen += 1;
 	});
+	document.addEventListener('input', function () {
+		me.typed += 1;
+	}, true);
 	function seen() {
 		var v = window.visualViewport;
 		return v ? v.height : window.innerHeight;
@@ -75,7 +80,7 @@ const TABS := """
 	window.cloeverden_tabs = me;
 })();
 """
-## How often the count is read while the field has the keys, in seconds.
+## How often the counts are read while the field has the keys, in seconds.
 const EVERY := 0.25
 
 static var _tabs = null
@@ -83,6 +88,8 @@ static var _tabs = null
 ## The field: a LineEdit or a TextEdit.
 var _field: Control
 var _seen := 0
+## The keyboard's writings told of so far, -1 while the field has no keys (_tell_typed).
+var _typed := -1
 ## The keyboard was seen up while the field had the keys.
 var _was_up := false
 var _in := 0.0
@@ -302,8 +309,11 @@ func _notification(what: int) -> void:
 		DisplayServer.virtual_keyboard_hide()
 
 
-## Reads the count and the touches only while the field has the keys.
+## Reads the counts and the touches only while the field has the keys.
 func _watch(on: bool) -> void:
+	if not on:
+		_tell_typed()
+		_typed = -1
 	if _cover != null:
 		_cover.visible = not on
 	set_process(on and _tabs != null)
@@ -317,6 +327,7 @@ func _watch(on: bool) -> void:
 		_list.resized.connect(_list_resized)
 	if on and _tabs != null:
 		_seen = int(_tabs.gen)
+		_typed = int(_tabs.typed)
 		_in = EVERY
 		_was_up = false
 
@@ -326,6 +337,7 @@ func _process(delta: float) -> void:
 	if _in > 0.0:
 		return
 	_in = EVERY
+	_tell_typed()
 	var gen := int(_tabs.gen)
 	if gen != _seen:
 		_seen = gen
@@ -337,6 +349,17 @@ func _process(delta: float) -> void:
 		_field.release_focus()
 		DisplayServer.virtual_keyboard_hide()
 	_was_up = up
+
+
+## Tells of what the page's keyboard wrote into the field since the last look.
+func _tell_typed() -> void:
+	if _typed < 0 or int(_tabs.typed) == _typed:
+		return
+	_typed = int(_tabs.typed)
+	if _field is LineEdit:
+		_field.text_changed.emit(_field.text)
+	else:
+		_field.text_changed.emit()
 
 
 ## A touch that began off the field lets it go as the finger lifts, once the interface has

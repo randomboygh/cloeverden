@@ -4661,11 +4661,18 @@ func _report_alone(start: Node) -> void:
 	_check(not menu.buttons.has("report"), "a run that ended by itself has no report")
 	LastLog.crashed = true
 	menu.fill_page("top")
+	var was_size := root.size
+	root.size = Vector2i(400, 869)
+	await _frames(2)
 	menu.buttons.report.pressed.emit()
 	await _frames(2)
 	var window := _over_menu(menu)
 	_check(window.get_script().resource_path == "res://src/client/ui/report_window.gd" and not menu._column.visible and start._wait < 0,
 		"after a crash the menu opens its report by itself")
+	var list: ScrollContainer = window._scroll
+	_check(window.drawn == 1.0 and (list.size.y >= window._shown.size.y or list.size.y > 200.0),
+		"its list is as tall as the report, or takes what the words leave of the screen: %d of %d" % [list.size.y, window._shown.size.y])
+	root.size = was_size
 	window.back()
 	await _frames(2)
 	_check(menu._column.visible and menu.buttons.has("report"), "not sent, it is offered on")

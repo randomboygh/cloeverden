@@ -70,6 +70,13 @@ func _test_last_run() -> void:
 	run = _last_run()
 	_check(run.ended and run.tail == ["    1.000 I start: up", "    2.000 E view: twice", "    4.000 E view: twice", "  121.000 I perf: fps 41 | b"],
 		"a run that ended by quitting, the minute's line the last time only: %s" % [run.tail])
+	f = FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("\n".join([lines[0], "    1.000 I server: real weather: Tver: +3 (code 3)",
+		"    2.000 W save: saves/w_991/chunks could not be read", "    3.000 I net: joining wss://home.example:9 as a client"]) + "\n")
+	f.close()
+	run = _last_run()
+	_check(run.tail == ["    2.000 W save: saves/…/chunks could not be read", "    3.000 I net: joining wss://… as a client"]
+		and run.serious == [run.tail[0]], "a file of a version that named the town, the world and the server: %s" % [run])
 	DirAccess.remove_absolute(path)
 	run = _last_run()
 	_check(not run.kept and RunReport.lines_of(run).is_empty(), "with no run before, nothing is told")

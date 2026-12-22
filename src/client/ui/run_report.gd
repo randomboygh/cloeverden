@@ -40,6 +40,10 @@ var game
 var froze := 0
 ## The run it is of (last_run, this_run).
 var run := {}
+## Its first line and the device's (head, device), made once: the text is asked for at every letter typed, the link for
+## every line that may go into it, and a browser is slow to answer.
+var _head := ""
+var _device := []
 
 
 func _init(g, seconds := 0) -> void:
@@ -60,13 +64,17 @@ func text(words := "") -> String:
 
 ## Its first line: the build, what happened, when it is told.
 func head() -> String:
-	var info: Dictionary = Protocol.build_info()
-	return "# %s %s · %s · %s · %s" % [Protocol.game_name(), info.get("version", "dev"), info.get("commit", "?"),
-		"froze for %d s" % froze if froze > 0 else "crashed", Time.get_datetime_string_from_system(false, true)]
+	if _head == "":
+		var info: Dictionary = Protocol.build_info()
+		_head = "# %s %s · %s · %s · %s" % [Protocol.game_name(), info.get("version", "dev"), info.get("commit", "?"),
+			"froze for %d s" % froze if froze > 0 else "crashed", Time.get_datetime_string_from_system(false, true)]
+	return _head
 
 
 ## The device, the system, what the picture is drawn with and how, the start before.
 func device() -> Array:
+	if not _device.is_empty():
+		return _device
 	var screen := DisplayServer.screen_get_size()
 	var out := ["%s, %s, screen %dx%d, %s" % [OS.get_name(), OS.get_model_name(), screen.x, screen.y,
 		RenderingServer.get_video_adapter_name()], processor()]
@@ -81,6 +89,7 @@ func device() -> Array:
 	var before := StartTimes.before()
 	if not before.is_empty():
 		out.append("The start before: %s" % before[0])
+	_device = out
 	return out
 
 
@@ -188,13 +197,15 @@ static func last_run() -> Dictionary:
 		var level := Journal.level_of(l)
 		if l.begins_with("# ended"):
 			out.ended = true
-		if l.begins_with("#") or level.ends_with("*"):
+		# A version before this report wrote the town of the real weather into an anonymous line.
+		if l.begins_with("#") or level.ends_with("*") or text_of(l).begins_with("real weather: "):
 			continue
 		anon.append(l.left(LINE_MOST))
 		if level == Journal.ERROR or level == Journal.WARN:
 			_note(serious, l)
-	out.serious = serious.values().slice(-ERRORS)
-	out.tail = _without_fps(anon).slice(-LINES)
+	# Such a version named worlds and servers in them too.
+	out.serious = serious.values().slice(-ERRORS).map(func(l: String) -> String: return Journal.scrub(l))
+	out.tail = _without_fps(anon).slice(-LINES).map(func(l: String) -> String: return Journal.scrub(l))
 	out.engine = not_in(Journal.scrub(LastLog.tail()), out.tail)
 	return out
 

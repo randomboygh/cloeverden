@@ -1,7 +1,8 @@
 // Opens the exported web build in headless Chrome (software WebGL): as a desktop browser,
 // as a phone in landscape whose toolbar hides the bottom of the page, and as a phone
 // held upright opening a link to a server, then as an iPhone tapping a field there. Plays
-// a little in the first two, joins in the third, prints the browser console and a
+// a little in the first two, joins in the third, kills its page and sends the report of that
+// (GitHub's page is answered here, nothing leaves the machine), prints the browser console and a
 // screenshot of each as base64, and fails on
 // script, shader or WebGL errors or touch controls outside the visible screen. Software WebGL
 // draws a frame in a second or more and every input event waits for one, so the test sends
@@ -287,6 +288,75 @@ if (runs('phone')) {
   await context.close();
 }
 
+// The page killed, as a phone kills one that takes too much memory, and the game opened again in its browser: the menu
+// offers the report of it (docs/systems/logs.md). What the keyboard writes stands in the report shown; «Отправить» copies
+// the whole of it and opens GitHub's page from the tap itself, which is answered here. The name and the server's address
+// of the run before (`page`, joining as «Тест») are in neither.
+async function reportAfterCrash(context, page, dpr) {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const sent = [];
+  await context.route(/^https:\/\/github\.com\//, (route) => {
+    sent.push(route.request().url());
+    return route.fulfill({ contentType: 'text/html', body: 'GitHub' });
+  });
+  const died = page.waitForEvent('crash', { timeout: 20000 }).catch(() => null);
+  (await context.newCDPSession(page)).send('Page.crash').catch(() => {});
+  if (!(await died)) errors.push('report: the page was not killed');
+  await page.close().catch(() => {});
+  const again = await context.newPage();
+  const log = [];
+  again.on('console', (m) => {
+    log.push(m.text());
+    console.log(`[report console.${m.type()}] ${m.text()}`);
+    if (/SCRIPT ERROR|SHADER ERROR|Parse Error|Invalid call|Invalid access|Invalid get|Invalid set|GL_INVALID_OPERATION/.test(m.text())) errors.push(`report: ${m.text()}`);
+  });
+  again.on('pageerror', (e) => errors.push(`report: ${e.message}`));
+  await again.goto(LIGHT);
+  const waitFor = async (prefix, what) => {
+    const deadline = Date.now() + 120000;
+    const line = () => log.find((t) => t.startsWith(prefix));
+    while (!line() && Date.now() < deadline) await again.waitForTimeout(500);
+    if (!line()) errors.push(`report: ${what} did not show within 120 s`);
+    return line() || '';
+  };
+  const box = (line, key) => {
+    const r = (rectOf(line, key).match(/-?[\d.]+/g) || []).map((n) => Number(n) / dpr);
+    if (r.length !== 4) errors.push(`report: no ${key} in: ${line}`);
+    return r.length === 4 ? { x: r[0], y: r[1], width: r[2], height: r[3] } : null;
+  };
+  const tap = (b) => again.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  const button = box(await waitFor('main menu shown', 'the main menu after the crash'), 'report');
+  if (!button) return;
+  await tap(button);
+  const shown = await waitFor('report window shown', 'the report of the crash');
+  const [words, list, send] = ['words', 'list', 'send'].map((key) => box(shown, key));
+  if (!words || !list || !send) return;
+  await again.waitForTimeout(1500);
+  const before = (await again.screenshot({ clip: list })).toString('base64');
+  await tap(words);
+  await again.waitForTimeout(500);
+  await again.keyboard.type('Stood by the fire');
+  const until = Date.now() + 20000;
+  while (Date.now() < until && (await again.screenshot({ clip: list })).toString('base64') === before) await again.waitForTimeout(500);
+  if (Date.now() >= until) errors.push('report: the words typed do not stand in the report shown');
+  await screenshot('report', again);
+  const popup = context.waitForEvent('page', { timeout: 20000 }).catch(() => null);
+  await tap(send);
+  if (!(await popup)) errors.push("report: «Отправить» opened no page (a browser lets only the tap's own handler open one)");
+  await waitFor('report sent: copied true, GitHub\'s page opened true', 'the report copied and its page opened');
+  await again.bringToFront();
+  const whole = await again.evaluate(() => navigator.clipboard.readText()).catch((e) => `unread: ${e.message}`);
+  const link = decodeURIComponent(sent[0] || '');
+  console.log(`[report] the link: ${link}\n[report] the clipboard: ${whole}`);
+  if (sent.length !== 1 || !link.includes('/issues/new?template=crash.yml&title=Crash ')) errors.push(`report: not one new issue asked for: ${sent.join(' ')}`);
+  if (!whole.includes('What happened: Stood by the fire') || !whole.includes('## The last run') || !whole.includes('join screen shown')) {
+    errors.push('report: the clipboard has not the whole of it');
+  }
+  for (const secret of ['Тест', '127.0.0.1']) {
+    if (whole.includes(secret) || link.includes(secret)) errors.push(`report: it tells «${secret}» of the player`);
+  }
+}
+
 // --- Phone held upright, opening a link to a server --------------------------------
 // The link fills «Присоединиться»; with a name typed in, the keyboard's Enter starts the game
 // again joined to the server, which is not there: the screen comes back saying why.
@@ -438,6 +508,7 @@ if (runs('upright')) {
     if (back && !log.some((t) => / failed: /.test(t))) errors.push('upright: the failed joining said nothing');
   }
   await screenshot('upright', page);
+  await reportAfterCrash(context, page, dpr);
   await context.close();
 
   // An iPhone opens the keyboard only for an input focused inside the touch's own handler:

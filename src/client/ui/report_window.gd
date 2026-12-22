@@ -6,6 +6,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## copies.
 
 const Lang := preload("res://src/shared/content/lang.gd")
+const Journal := preload("res://src/shared/log/journal.gd")
 const RunReport := preload("res://src/client/ui/run_report.gd")
 const Clipboard := preload("res://src/client/common/clipboard.gd")
 
@@ -69,6 +70,13 @@ func _ready() -> void:
 	box.add_child(_foot)
 	_show_report("")
 	show_fitted()
+	get_tree().process_frame.connect(_print_rects, CONNECT_ONE_SHOT)
+
+
+## Laid out by now; the browser test taps the field and the button from this line.
+func _print_rects() -> void:
+	Journal.info("ui", "report window shown: words %s, list %s, send %s" % [words.get_global_rect(), _scroll.get_global_rect(),
+		send.get_global_rect()])
 
 
 func _say(text: String, color: Color) -> Label:
@@ -95,10 +103,7 @@ func layout(screen: Vector2) -> void:
 		return
 	_scroll.custom_minimum_size.y = 0.0
 	var room := screen.y - 2 * MARGIN - panel.get_combined_minimum_size().y
-	var line := UiStyle.FONT_SIZE + _shown.get_theme_constant("line_spacing")
-	var across := Kit.WIDTH - 2 * UiStyle.WELL_PAD - UiStyle.BAR_GAP - UiStyle.SCROLL_BAR
-	var tall := UiStyle.text_lines(_shown.text, across) * line
-	_scroll.custom_minimum_size.y = clampf(tall, LEAST, maxf(room, LEAST))
+	_scroll.custom_minimum_size.y = clampf(_shown.get_combined_minimum_size().y, LEAST, maxf(room, LEAST))
 
 
 func _copy_only() -> void:
@@ -138,6 +143,7 @@ func _let_field_go() -> void:
 func _hand_over() -> void:
 	var copied := Clipboard.copy(_whole)
 	var opened: bool = open_page.call(report.link())
+	Journal.info("ui", "report sent: copied %s, GitHub's page opened %s" % [copied, opened])
 	if not opened:
 		_tell(Lang.f("[report_not_opened]", [RunReport.PAGE]), false)
 	elif copied:
