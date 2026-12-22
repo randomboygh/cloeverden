@@ -58,6 +58,9 @@ const SHADE := Color(0.10, 0.02, 0.02, 0.4)
 ## The causes of death (Vitals.hurt_by) as a cross names them (grave_text).
 const GRAVE_CAUSES := {"hunger": "[hunger_n2]", "thirst": "[thirst_n2]", "cold": "[cold]", "fire": "[fire]",
 	"water": "[water_n2]", "fall": "[a_fall_from_a_height]"}
+## Farther than this (world units) from where the character fell the sack does not wait there: it was
+## taken on to dry ground (Sacks), and the words say so.
+const SACK_BESIDE := 2.0
 ## Directions from the respawn point to the sack, clockwise from north (-z).
 const DIRECTIONS := ["[to_the_north]", "[to_the_north_east]", "[to_the_east]", "[to_the_south_east]", "[to_the_south]",
 	"[to_the_south_west]", "[to_the_west]", "[to_the_north_west]"]
@@ -72,6 +75,8 @@ var _lost_scroll: ScrollContainer
 var _sack: Label
 var _sack_row: HBoxContainer
 var _note: Label
+## Where the sack lay when its words were written (_fill_sack).
+var _sack_at: Variant = null
 var respawn: VBoxContainer
 ## The respawn button pressed while the place is being built (Trip), and its words.
 var _going_button: Button
@@ -226,7 +231,12 @@ func update() -> void:
 		if _going_button != null and is_instance_valid(_going_button) and game.trip.going():
 			_going_button.text = Lang.f("[getting_the_place_ready_d]", [roundi(100.0 * game.trip.progress())])
 		var hud: Control = game.hud
-		if Rect2(hud.position, hud.size * hud.scale) != _fit_for or scale != hud.scale:
+		# Dry ground for the sack may be found while the screen is up (Sacks).
+		var death: Dictionary = game.character.death
+		var moved: bool = dead and death.get("sack") != _sack_at
+		if moved:
+			_fill_sack()
+		if moved or Rect2(hud.position, hud.size * hud.scale) != _fit_for or scale != hud.scale:
 			_fit()
 
 
@@ -317,14 +327,9 @@ func fill() -> void:
 	var rows := mini(ceili(lost.size() / float(COLUMNS)), LOST_ROWS)
 	_lost_scroll.custom_minimum_size.y = rows * SLOT + maxi(0, rows - 1) * _lost.get_theme_constant("v_separation")
 	_lost_scroll.scroll_vertical = 0
-	var points: Array = character.respawn_points()
 	_sack_row.visible = not lost.is_empty()
-	if lost.is_empty():
-		_note.text = "[nothing_the_bag_was_empty]"
-	else:
-		_sack.text = Lang.f("[sack_of_belongings]", [_where(death.get("sack"), points[0])])
-		var days := float(death.get("sack_days", CharacterScript.SACK_DAYS))
-		_note.text = Lang.f("[it_glows_and_waits_where]", [_days_text(days)])
+	_fill_sack()
+	var points: Array = character.respawn_points()
 	for c in respawn.get_children():
 		c.queue_free()
 		respawn.remove_child(c)
@@ -344,6 +349,21 @@ func fill() -> void:
 	_new_button.disabled = not has_menu
 	_fill_stats(death)
 	_fit()
+
+
+## The words of the sack: where it lies, from the first place to come back at, and how long it waits there.
+func _fill_sack() -> void:
+	var death: Dictionary = game.character.death
+	_sack_at = death.get("sack")
+	if death.get("lost", []).is_empty():
+		_note.text = "[nothing_the_bag_was_empty]"
+		return
+	_sack.text = Lang.f("[sack_of_belongings]", [_where(_sack_at, game.character.respawn_points()[0])])
+	var fell: Variant = death.get("at")
+	var there: bool = not (_sack_at is Array and _sack_at.size() == 3 and fell is Array and fell.size() == 3) \
+		or Vector3(_sack_at[0], _sack_at[1], _sack_at[2]).distance_to(Vector3(fell[0], fell[1], fell[2])) <= SACK_BESIDE
+	_note.text = Lang.f("[it_glows_and_waits_where]" if there else "[it_glows_and_waits_on_dry]",
+		[_days_text(float(death.get("sack_days", CharacterScript.SACK_DAYS)))])
 
 
 ## What the life that ended did, a value over its caption in two columns, and the

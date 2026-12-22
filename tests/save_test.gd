@@ -2781,6 +2781,20 @@ func _run_falls() -> void:
 	await process_frame
 	_check(main.death_screen.holds and main.host.runner.held and main.session.clock.time_of_day == clock_was,
 		"alone, the world stands while the death screen waits")
+	# Dry ground found for the sack meanwhile (Sacks): its words, its mark and what the dead do not see follow it.
+	var lain = main.host.player
+	var lay: Vector3 = lain.sacks[-1]
+	var on_land := lay + Vector3(6.0, 0.0, 0.0)
+	var words: String = main.death_screen._note.text
+	lain.sack_lies(lain.sacks.size() - 1, on_land)
+	for i in 3:
+		await process_frame
+	_check(ch.sacks[-1].distance_to(on_land) < 0.01 and main.props._own_sack.distance_to(on_land) < 0.01
+		and main.death_screen._note.text != words, "a sack taken to dry ground is followed by its mark and the words of the death screen")
+	lain.sack_lies(lain.sacks.size() - 1, lay)
+	for i in 3:
+		await process_frame
+	_check(main.death_screen._note.text == words, "a sack lying where they fell is told of as before")
 	# No pause menu over the screen, neither sent to the background nor asked for.
 	main.away.set_away(true)
 	main.away.set_away(false)
