@@ -305,12 +305,14 @@ func _update_dot() -> void:
 
 
 ## The dots of the page's buttons: the newer build's on «Что нового» and the novelty marks' on it, on «Настройки», on
-## the way to «Новая игра» and, where a server can be made, on the way to its window (NewsMarks); «Редакторы» lit itself.
+## the way to «Новая игра» and, where a server can be made, on the way to its window, with what it has only while the
+## server runs («running/…») then (NewsMarks); «Редакторы» lit itself.
 func _paint_news() -> void:
 	_update_dot()
 	var ways := {"changes": "changes", "settings": "settings", "single": "new", "new": "new"}
 	if host_here:
-		ways.merge({"multi": "host", "host": "host"})
+		var host := "host|running" if game.link.hosted != null else "host"
+		ways.merge({"multi": host, "host": host})
 	for k: String in ways:
 		var b: Button = buttons.get(k)
 		if b != null and is_instance_valid(b):

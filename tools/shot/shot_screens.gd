@@ -506,6 +506,9 @@ func _open_screens(shot: Dictionary) -> void:
 		away_people = shot.get("away", [])
 		people_looks = shot.get("people_looks", [])
 		_fake_team(main, shot.team)
+		# The players hidden by this one (Hidden): [[number, name]…].
+		for h: Array in shot.get("hidden", []):
+			main.hidden.hide(h[0], h[1])
 		# The figures take a few frames to come in.
 		for i in 10:
 			await process_frame

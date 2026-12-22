@@ -40,6 +40,8 @@ const MARKS := {
 	"settings/interface/asks_place": ["new", "2026-12-22"],
 	"settings/interface/controls_card": ["new", "2026-12-22", WORLD],
 	"person/duel": ["new", "2026-12-22"],
+	"person/hide": ["new", "2026-12-23"],
+	"running/fights": ["new", "2026-12-23"],
 	"settings/interface/interface_size": ["fix", "2026-12-22"],
 	"new/start": ["new", "2026-12-22"],
 	"host/settings/cheats_allow": ["new", "2026-12-22"],
