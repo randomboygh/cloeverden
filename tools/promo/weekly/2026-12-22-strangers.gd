@@ -9,10 +9,9 @@ const CLIP := {"frames_ms": 0, "settle": true, "hud": false, "xray": false, "sha
 	"warm": true, "ui_size": 4, "settings": {"pixel_scale": 4}}
 
 static var SHOTS := {
-	# A bottle of one's own thrown into the sea (#1586): down a pine beach at sunrise, the throw onto the sun's path
-	# on the water, a wave after it.
-	"strangers-throw": CLIP.merged({"time": 0.275, "season": 1, "weather": "clear", "at": [1518, -408],
-		"plant": [["plants:pine", -8, 2], ["plants:pine", -4, -6], ["plants:pine", -10, -11], ["plants:pine", 0, -16], ["plants:pine", 6, -21], ["plants:pine", -6, -19]],
+	# A bottle of one's own thrown into the sea (#1586): down a pine beach in the morning, the throw, a wave after it.
+	"strangers-throw": CLIP.merged({"time": 0.335, "season": 1, "weather": "clear", "at": [1518, -408],
+		"plant": [["plants:pine", -10, 0], ["plants:pine", -4, -6], ["plants:pine", -10, -11], ["plants:pine", 0, -16], ["plants:pine", 6, -21], ["plants:pine", -6, -19]],
 		"lay": [["resources:driftwood", [-4.5, 3.5]], ["materials:seashell", [-1.5, 1.5]], ["materials:seashell", [-5.5, -3]], ["resources:seaweed", [2, -6.5]],
 			["resources:driftwood", [3.5, -11]], ["materials:seashell", [1, -4]]],
 		"looks": {"build": "thin", "figure": "curvy", "skin": 1, "hair": "long", "hair_colour": 6, "eyes": 3, "face": "freckles"},
@@ -42,7 +41,7 @@ static var SHOTS := {
 		"note_on_tree": [7, "Mira", "Going far? There's a box by the old road. Take what you need!", 1], "run_up": 75,
 		"walks": [[-72, -28, [-9, 1]], [-12, 36, [0, -0.4]]], "does": [[46, "note"]],
 		"hud_only": ["window"], "eye": {"at": [-2, -1], "walks": [[0, 48, [0, -5]]]}, "frames_every": 122}),
-	# The box for travelers (#1519): one leaves a thing in it by the road, the next one takes it.
+	# The box for travelers (#1519): one leaves a hat in it by the road, the next one takes it and goes in it.
 	"strangers-box": CLIP.merged({"time": 0.38, "season": 0, "season_part": 0.5, "weather": "clear", "place": "meadow",
 		"plant": [["plants:apple", -6, -7], ["plants:cherry", 8, -8], ["plants:apple", 2, -13], ["plants:bird_cherry", -10, -14], ["plants:oak", 11, -18],
 			["plants:cherry", -3, -19]],
@@ -50,15 +49,15 @@ static var SHOTS := {
 		"put": [["tools:travel_box", [3.0, -1.0]], ["tools:signpost", [-4.0, -1.0], {"text": "Old road"}]],
 		"looks": {"build": "normal", "figure": "bust", "skin": 8, "hair": "braids", "hair_colour": 1, "eyes": 4, "face": "war_paint"},
 		"wear": ["tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes", "tools:bone_amulet"], "wear_dyes": {"legs": "plants:dye_purple"}, "run_up": 75,
-		"company": [{"name": "Mira", "at": [5.3, -0.3], "face": [-1, 0], "hold": "animals:cord_net",
-			"gear": {"head": "tools:hood", "body": "tools:tarred_cloak", "legs": "tools:linen_trousers", "feet": "tools:high_boots"},
-			"dyes": {"head": "plants:dye_red", "body": "plants:dye_red"},
+		"company": [{"name": "Mira", "at": [5.3, -0.3], "face": [-1, 0],
+			"gear": {"head": "tools:fiber_hat", "body": "tools:tarred_cloak", "legs": "tools:linen_trousers", "feet": "tools:high_boots"},
+			"dyes": {"head": "plants:dye_yellow", "body": "plants:dye_red"},
 			"looks": {"build": "thin", "skin": 2, "hair": "ponytail", "hair_colour": 7, "eyes": 2},
 			"walks": [[36, 124, [6.4, 1.6], [16, 1.6]]],
-			"does": [[14, "reach", [3, -1]], [23, "hold", ""]]}],
+			"does": [[14, "reach", [3, -1]], [20, "wear", "head", ""]]}],
 		"walks": [[-72, -28, [-11, 1.6]], [0, 78, [-0.6, 1.6], [1.4, -0.4]]],
-		"does": [[84, "reach", [3, -1]], [94, "hold", "animals:cord_net"], [106, "gesture", "wave", 44]],
-		"stock": [["animals:cord_net", 1]], "hud_only": ["names"], "eye": {"at": [1, -1.5]}, "frames_every": 150}),
+		"does": [[84, "reach", [3, -1]], [93, "wear", "head", "tools:fiber_hat", "plants:dye_yellow"], [106, "gesture", "wave", 44]],
+		"hud_only": ["names"], "eye": {"at": [1, -1.5]}, "frames_every": 150}),
 	# The team called «Here!» (#1548): one points, the mark drops over a find, the others run to it.
 	"strangers-here": CLIP.merged({"time": 0.45, "season": 1, "weather": "clear", "search_from": [-3888, -1296], "place": "desert",
 		"grove_of": "plants:cactus", "gust": 1.5, "wind": 0.4, "tumbleweeds": 3,
@@ -74,11 +73,11 @@ static var SHOTS := {
 			"gear": {"head": "tools:leather_hat", "body": "tools:linen_shirt", "legs": "tools:leather_trousers", "feet": "tools:high_boots"},
 			"dyes": {"body": "plants:dye_red"},
 			"looks": {"figure": "curvy", "skin": 6, "hair": "bob", "hair_colour": 9, "eyes": 3},
-			"walks": [[34, 100, [3.4, -4.2]]]}],
+			"walks": [[34, 100, [1.6, -1.8], [3.4, -4.2]]]}],
 		"walks": [[38, 98, [6.4, -3], [6.7, -4.6]]], "does": [[104, "reach", [5, -5]]],
 		"hud_only": ["names", "calls"], "eye": {"at": [1, -4.5]}, "frames_every": 122}),
 	# A trade with another player (#1566): asked, both lay things out, both agree.
-	"strangers-trade": CLIP.merged({"time": 0.42, "season": 3, "snow": 1.0, "weather": "clear", "search_from": [2032, 1520], "place": "taiga", "edge": true,
+	"strangers-trade": CLIP.merged({"time": 0.42, "season": 3, "snow": 1.0, "weather": "clear", "search_from": [2032, 1520], "place": "taiga", "edge": true, "step": Vector3(-5, 0, 0),
 		"clear_trees": [-13, -7, 15, 34], "clear_leaves": true, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
 		"put": [["tools:tent", [7.0, -2.0]], ["plants:snowman", [-5.0, 2.0]]],
 		"looks": {"build": "stocky", "skin": 0, "hair": "short", "hair_colour": 5, "eyes": 3, "face": "long_beard"},
@@ -114,7 +113,7 @@ static var SHOTS := {
 			"gear": {"head": "tools:bandana", "body": "tools:linen_shirt", "legs": "tools:kilt", "feet": "tools:moccasins"},
 			"dyes": {"head": "plants:dye_yellow", "body": "plants:dye_violet"},
 			"looks": {"build": "stocky", "skin": 3, "hair": "buzz", "hair_colour": 2, "eyes": 1, "face": "moustache"},
-			"does": [[-40, "gesture", "sit", 142], [7, "say", "[phrase_by_the_fire]", 64], [107, "gesture", "play_drum", 300]]},
+			"does": [[-40, "gesture", "sit", 142], [7, "say", "[phrase_by_the_fire]", 56], [107, "gesture", "play_drum", 300]]},
 			{"name": "Ada", "at": [13, 3.6], "face": [-1, 0],
 			"gear": {"head": "tools:leather_hat", "body": "tools:linen_shirt", "legs": "tools:leather_trousers", "feet": "tools:high_boots"},
 			"dyes": {"body": "plants:dye_red"},

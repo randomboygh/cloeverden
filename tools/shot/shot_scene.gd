@@ -1025,7 +1025,20 @@ func _clear_trees(box: Array) -> void:
 		if d.x >= int(box[0]) and d.x <= int(box[2]) and d.y >= int(box[1]) and d.y <= int(box[3]):
 			w.remove_bush(c)
 			main.chunks.on_cell_changed(c)
+	_renew_roofs(box)
 	Journal.info("shot", "cleared " + str(gone.size()) + " trees")
+
+
+## The roof map filled again over the box [west, north, east, south] cells off the player and a crown's reach round it:
+## under the crowns taken away the snow kept bare patches with their fallen leaves.
+func _renew_roofs(box: Array) -> void:
+	var at := Vector3i((main.player.position / CELL).floor())
+	var first := WorldData.chunk_key(at.x + int(box[0]) - 8, at.z + int(box[1]) - 8)
+	var last := WorldData.chunk_key(at.x + int(box[2]) + 8, at.z + int(box[3]) + 8)
+	for z in range(first.y, last.y + 1):
+		for x in range(first.x, last.x + 1):
+			if main.world.has_chunk(Vector2i(x, z)):
+				main.roof.fill_chunk(main.world, Vector2i(x, z))
 
 
 ## Tall grass cut short (as a sickle leaves it) in a box of cells off the player (shot key `mow` [x0, z0, x1, z1]),
@@ -1286,4 +1299,5 @@ func _clear_leaves(box: Array) -> void:
 	for z in range(at.z + int(box[1]) - 8, at.z + int(box[3]) + 9, 8):
 		for x in range(at.x + int(box[0]) - 8, at.x + int(box[2]) + 9, 8):
 			main.chunks.on_cell_changed(Vector3i(x, at.y, z))
+	_renew_roofs(box)
 	Journal.info("shot", "cleared " + str(n) + " cells of leaves")

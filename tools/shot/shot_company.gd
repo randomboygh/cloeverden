@@ -55,7 +55,8 @@ func _company_begin(shot: Dictionary) -> void:
 	for who: Dictionary in shot.get("company", []):
 		var face: Array = who.get("face", [0, 1])
 		_company.append({"hands": ["", str(who.get("hold", ""))], "work": ["", 0.0, 0, Vector3.INF],
-			"face": Vector2i(int(face[0]), int(face[1])), "gesture": "", "high": NAN})
+			"face": Vector2i(int(face[0]), int(face[1])), "gesture": "", "high": NAN,
+			"gear": who.get("gear", {}).duplicate(), "dyes": who.get("dyes", {}).duplicate()})
 	if shot.get("does", []).any(func(d: Array) -> bool: return str(d[1]) == "take"):
 		main.settings.set_value("pickup", WorldActions.PICKUP_NONE)
 	if shot.has("hud_only"):
@@ -178,8 +179,8 @@ func _step_one(who: Dictionary, n: int, i: int) -> void:
 	var floor_at: float = main.world.surface_y(floori(cell.x), floori(cell.y)) * CELL
 	now.high = floor_at if is_nan(now.high) else move_toward(now.high, floor_at, 4.0 * CELL * root.get_process_delta_time())
 	var entry := [COMPANY_ID + n, str(who.get("name", "")), Vector3(cell.x * CELL, now.high, cell.y * CELL), now.face, now.hands, 1,
-		false, false, true, now.work[0], now.work[1], now.work[2], now.work[3], who.get("gear", {}), who.get("mate", false),
-		Vector3.INF, "", now.gesture, who.get("looks", {}), who.get("dyes", {})]
+		false, false, true, now.work[0], now.work[1], now.work[2], now.work[3], now.gear, who.get("mate", false),
+		Vector3.INF, "", now.gesture, who.get("looks", {}), now.dyes]
 	if not main.others.people.has(COMPANY_ID + n):
 		main.others.take_people([entry])
 	# One place, this frame's: the others go between two told by the real clock (Others.DELAY).
@@ -187,8 +188,9 @@ func _step_one(who: Dictionary, n: int, i: int) -> void:
 
 
 ## What one of the company (its number `n`) does from frame `i`: [frame, what, ...], what being "face" [x, z], "hold"
-## item ("" nothing), "reach" [x, z] (their hands at that spot: a thing put in or taken), "gesture" name and
-## frames, "say" words (a line or a `[key]`) and frames, "call" [x, z] (the team called there).
+## item ("" nothing), "wear" slot, item ("" taken off) and dye, "reach" [x, z] (their hands at that spot: a thing put
+## in or taken), "gesture" name and frames, "say" words (a line or a `[key]`) and frames, "call" [x, z] (the team
+## called there).
 func _does(n: int, i: int, d: Array) -> void:
 	var now: Dictionary = _company[n]
 	match str(d[1]):
@@ -196,6 +198,13 @@ func _does(n: int, i: int, d: Array) -> void:
 			now.face = Vector2i(int(d[2][0]), int(d[2][1]))
 		"hold":
 			now.hands = ["", str(d[2])]
+		"wear":
+			now.gear.erase(str(d[2]))
+			now.dyes.erase(str(d[2]))
+			if str(d[3]) != "":
+				now.gear[str(d[2])] = str(d[3])
+			if d.size() > 4:
+				now.dyes[str(d[2])] = str(d[4])
 		"reach":
 			now.work = ["reach", REACH_TIME, int(now.work[2]) + 1, _spot(d[2])]
 		"gesture":
@@ -249,8 +258,8 @@ func _keep_clocks(i: int) -> void:
 
 
 ## What the player does, or is done with the interface, from frame `i` (`does`): [frame, what, ...], what being "hold"
-## item (in the right hand; "" nothing), "reach" [x, z], "gesture" name and frames, "say" words and frames, as the
-## company's; "lay" item [x, z] (it lies there, as dropped), "take" (what lies by them is picked up from here on,
+## item (in the right hand; "" nothing), "wear" slot, item and dye, "reach" [x, z], "gesture" name and frames, "say"
+## words and frames, as the company's; "lay" item [x, z] (it lies there, as dropped), "take" (what lies by them is picked up from here on,
 ## nothing before); "throw" (the bottle of `sea_cast` into the sea); "note" (the hung note nearest opens), "tune"
 ## number (a sheet of notes opens), "shut" (that window closes); "tap" text and frames (a finger on the button that
 ## shows it, a `[key]` or a tooltip's, let go after them); "ask" name (that one of the company asks to trade);
@@ -261,6 +270,16 @@ func _player_does(i: int, d: Array) -> void:
 		"hold":
 			main.controls.put_in_hand(str(d[2]), 1, false)
 			main.controls.set_active(1)
+		"wear":
+			var bag = main.host.player.inventory
+			if str(d[3]) == "":
+				bag.take_off(str(d[2]))
+			else:
+				bag.add(str(d[3]), 1)
+				bag.wear(bag.slots.find_custom(func(st) -> bool: return st != null and st[0] == str(d[3])))
+			if d.size() > 4:
+				bag.gear_dye[str(d[2])] = str(d[4])
+				bag.changed.emit()
 		"reach":
 			main.player.work("reach", REACH_TIME, _spot(d[2]))
 		"gesture":
