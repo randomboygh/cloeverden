@@ -12,6 +12,7 @@
   side_fray: 1
   role: moss
   ground: soil
+  marks: moss
   item: resources:dirt
   dig: shovel
   mow: core:dirt

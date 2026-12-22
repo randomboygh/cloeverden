@@ -241,13 +241,15 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   joint with a material tears into tatters in both directions, like salt; from bit 11 — `side_fray`, by how
   many texels the material reaches into another on the sides of cells, in lumps and then specks: ore in the
   rock, stone under soil; 0 for built blocks, whose sides stay straight both ways; from bit 14 — `glow` × 15, how
-  brightly the material shines by itself: lava and crystals are lit in the dark, `GLOW_GAIN`); the size is a constant of the
+  brightly the material shines by itself: lava and crystals are lit in the dark, `GLOW_GAIN`; the rest are listed in
+  `materials.gd`, bits 29 and 30 are free); the size is a constant of the
   shader (63 = `PixelTextures.MOST_MATERIALS`), raise it together with the atlas.
 - In the mesh's UV2.x is the number of the material (6 bits, 63 — the vertex's colour), not of the tile: the
   sides' tile is set by bit 1 of the flag, the underside's — by a face looking down (`MeshFaces.pack`); the
   neighbours in UV2.y are materials too: on a top the tops beside, on a wall the cells beside it on its
   plane whose own side shows (above, below, along: `ChunkMesher._side_tiles`). The atlas is 16×12 tiles (`ATLAS_COLUMNS`, `ATLAS_ROWS` in
-  `common.gdshaderinc`, `PixelTextures.TILES`, `ROWS`).
+  `common.gdshaderinc`, `PixelTextures.TILES`, `ROWS`), under them the marks of natural ground (`ATLAS_MARKS`,
+  `MARKS_ROWS`: rows of a tile's height).
 - Static variables survive a scene's restart, and another world may load other bundles with other numbering
   of materials: `main._ready` after `Mods.activate` calls `PixelTextures.forget()` and `MeshFaces.forget()`,
   and the atlas is built before `RoofMap.prepare` and the maps (the biomes' tones and the map's colours are
