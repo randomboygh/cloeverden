@@ -5,7 +5,7 @@ extends Node
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const Content := preload("res://src/shared/content/content.gd")
-const Volumes := preload("res://src/client/audio/volumes.gd")
+const Volumes := preload("res://src/client/common/volumes.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const TouchButton := preload("res://src/client/input/touch_button.gd")
 

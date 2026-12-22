@@ -102,3 +102,8 @@ func world_dir() -> String:
 ## What the world's save said of `key` (its meta: "sky", ...), null for nothing.
 func meta_of(key: String) -> Variant:
 	return meta.get(key)
+
+
+## Everything written now, as the game is left: nothing was played yet (SaveGame.flush).
+func flush() -> void:
+	pass

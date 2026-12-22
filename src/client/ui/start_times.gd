@@ -20,8 +20,10 @@ const KEEP := 6
 ## loading was kept.
 const PARTS_FILE := "user://load_parts.cfg"
 const SHADERS := "res://shaders"
-## Scripts compiled slower than this on a computer's browser: its code runs uncompiled.
-const SLOW_SCRIPTS_MS := 10000.0
+## Scripts compiled slower than this on a computer's browser: its code runs uncompiled, some 20 times slower (slow_code).
+## All of the game's take 3 to 7 s there, those of the menu's own scene a seventh of that.
+const SLOW_SCRIPTS_MS := 40000.0
+const SLOW_MENU_MS := 6000.0
 ## `rest` is the share of the rest of the game's scripts, loaded behind the menu's own scene (Rest), where it is part of
 ## the loading.
 const DEFAULT_SHARES := {"rest": 0.3, "setup": 0.08, "build": 0.6, "warm": 0.12, "settle": 0.2}
@@ -32,10 +34,14 @@ static var marks := {}
 ## When main.gd was compiled with every script it loads (msec): set by main.gd's own
 ## static var, which the engine fills right after compiling it.
 static var compiled_ms := -1
-## How long the rest of the game's scripts took, asked for in the menu's own scene (start.gd), 0 where all came at once.
+## How long the rest of the game's scripts took, asked for in the menu's own scene (start.gd), 0 where all came at once;
+## `rest_apart` when a window of the menu asked for them: the time of the world, asked for later, holds none of it.
 static var rest_ms := 0
+static var rest_apart := false
 ## The menu's own scene hands over to Main: the start goes on, its steps are kept (begin).
 static var goes_on := false
+## The start began in the menu's own scene: `compiled_ms` holds that one's scripts alone.
+static var menu_first := false
 ## The scene was started again (another world, a server): the page's part is not new.
 static var again := false
 ## The page's timings, read once (page): {} off the web.
@@ -53,13 +59,15 @@ static var _anew: Variant = null
 
 
 ## A new scene starts, its script compiled at `compiled` (msec): its steps are marked anew; Main after the menu's own scene
-## goes on with that one's (goes_on).
-static func begin(compiled: int) -> void:
+## (`its_menu`) goes on with that one's (goes_on).
+static func begin(compiled: int, its_menu := false) -> void:
 	if goes_on:
 		goes_on = false
 		return
 	compiled_ms = compiled
+	menu_first = its_menu
 	rest_ms = 0
+	rest_apart = false
 	again = marks.has("scene")
 	marks = {"scene": Time.get_ticks_msec()}
 	spawn_ms = 0
@@ -133,9 +141,8 @@ static func _nav(p: Dictionary) -> String:
 	return " (%s)" % ", ".join(out)
 
 
-## How long the game's scripts took to compile (msec), past the graphics and the mods'
-## data; -1 when not measured (a scene started again). Normally 1–3 s on a computer: much
-## more there means the browser runs the code without compiling it (slow_code).
+## How long the scripts compiled before the first scene took (msec: the menu's own, `menu_first`, or all of the game's),
+## past the graphics and the mods' data; -1 when not measured (a scene started again).
 static func scripts_ms() -> float:
 	if compiled_ms < 0 or again:
 		return -1.0
@@ -150,7 +157,7 @@ static func scripts_ms() -> float:
 static func slow_code() -> bool:
 	if not OS.has_feature("web") or OS.has_feature("web_android") or OS.has_feature("web_ios"):
 		return false
-	return scripts_ms() > SLOW_SCRIPTS_MS
+	return scripts_ms() > (SLOW_MENU_MS if menu_first else SLOW_SCRIPTS_MS)
 
 
 ## The engine's steps one after another: each with how long it took, from the engine's
@@ -201,11 +208,14 @@ static func line() -> String:
 	elif again:
 		parts.append("scene again")
 	parts.append_array(_steps())
+	var rest := "rest of the scripts %s" % _s(rest_ms) if rest_ms > 0 else ""
+	if rest != "" and rest_apart:
+		parts.append(rest)
 	if marks.has("world"):
 		# From the moment the world was asked for (the menu's choice), not the scene's start.
 		var from: float = marks.get("load", marks.get("modules", marks.scene))
 		var w := Lang.f("world %s (%sspawn %s, chunks %s, meshes %s", [_s(marks.world - from),
-			"rest of the scripts %s, " % _s(rest_ms) if rest_ms > 0 else "", _s(spawn_ms), _s(chunks_ms), _s(mesh_ms)])
+			rest + ", " if rest != "" and not rest_apart else "", _s(spawn_ms), _s(chunks_ms), _s(mesh_ms)])
 		if marks.has("ready"):
 			# The shaders built ahead and the first frames, until the world showed.
 			w += Lang.f(", first frames %s", [_s(maxf(0.0, marks.ready - marks.world))])

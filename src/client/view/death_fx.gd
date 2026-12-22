@@ -12,7 +12,7 @@ extends Control
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
-const Volumes := preload("res://src/client/audio/volumes.gd")
+const Volumes := preload("res://src/client/common/volumes.gd")
 
 ## The looks, in the order of grade.gdshader's `death_look` (1-based).
 const LOOKS := ["light", "dust", "sepia", "flowers", "ghost", "rings", "night", "moths", "leaves", "snow",

@@ -2,7 +2,7 @@ extends "res://tests/unit/test_case.gd"
 ## Sound and music on the client.
 
 const SoundScript := preload("res://src/client/audio/sound.gd")
-const Volumes := preload("res://src/client/audio/volumes.gd")
+const Volumes := preload("res://src/client/common/volumes.gd")
 const Music := preload("res://src/client/audio/music.gd")
 const Score := preload("res://src/client/audio/music_score.gd")
 

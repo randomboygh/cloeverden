@@ -59,7 +59,6 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/client/audio/sound_base.gd`: The first part of the game's sound (sound.gd): the mods' sound records and their files, a sound played once from the interface or from a place, and the clicks of the interface's buttons.
 - `src/client/audio/steps.gd`: What the player's body sounds like: a step every stride on what the feet stand on (the material's `step`, snow when it lies on the open ground, a splash in shallow water; on skates on ice a blade's…
 - `src/client/audio/voices.gd`: The animals' voices: each species says its `calls` now and then while it is up and about (by day, by night or always, as it is `active`), and cries its `alarm` when it starts to flee or to hunt.
-- `src/client/audio/volumes.gd`: The sound's buses: made, set to the volumes of the settings, turned down for a death (hush) and, the nature's, under the music.
 
 ## src/client
 
@@ -84,6 +83,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/client/common/ui_light.gd`: Where the sun or the moon stands as the screen sees it, for whatever on the interface catches its light: the glint on the wooden panels and buttons (PatchBox) now, the glass HUD later.
 - `src/client/common/ui_style.gd`: Pixel-art look of the interface (see plan/design/ui.md): dark wooden panels with a two-pixel outline, square corners, a pixel font and icons drawn from text.
 - `src/client/common/vibration.gd`: The phone's vibration, as the setting «Вибрация» allows: «выкл», «только важное» (IMPORTANT: a hurt, death, a bite on the line, a full bag, a tool broken), «обычно» (USUAL: what happens now and then…
+- `src/client/common/volumes.gd`: The sound's buses: made, set to the volumes of the settings, turned down for a death (hush) and, the nature's, under the music.
 
 ## src/client/game
 
@@ -890,7 +890,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 | `src/client/input` | `src/client/common`, `src/client/game`, `src/client/view`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/net`, `src/shared/world` |
 | `src/client/net` | `src/client/view`, `src/server`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/net`, `src/shared/world` |
 | `src/client/ui` | `src/client`, `src/client/audio`, `src/client/common`, `src/client/game`, `src/client/input`, `src/client/net`, `src/client/view`, `src/client/world`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/net`, `src/shared/world` |
-| `src/client/view` | `src/client`, `src/client/audio`, `src/client/common`, `src/client/game`, `src/client/ui`, `src/client/world`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/world` |
+| `src/client/view` | `src/client`, `src/client/common`, `src/client/game`, `src/client/ui`, `src/client/world`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/world` |
 | `src/client/world` | `src/client/view`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/world` |
 | `src/server` | `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/net`, `src/shared/world` |
 | `src/shared/content` | `src/shared/log` |

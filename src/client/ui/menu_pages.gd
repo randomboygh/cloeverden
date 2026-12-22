@@ -309,6 +309,7 @@ func press_asked() -> void:
 	var at := asked
 	asked = []
 	handed = {}
+	LoadTrace.finish()
 	fill_page(at[0])
 	var action: Callable = _actions.get(at[1], Callable())
 	if action.is_valid():

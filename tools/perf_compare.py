@@ -26,7 +26,7 @@ import sys
 WARN = 0.10
 FAIL = 0.25
 # Differences under this many ms are noise whatever their share (a frame of 1.5 ms moving 0.4 ms).
-FLOOR_MS = {"default": 1.0, "start": 400.0, "content": 50.0, "frame": 0.25, "walk": 1.0}
+FLOOR_MS = {"default": 1.0, "scripts": 600.0, "start": 400.0, "content": 50.0, "frame": 0.25, "walk": 1.0}
 TIMEOUT = 1200
 # The browser's numbers that may fail the job, each with the share over main's that fails it and the difference that is
 # noise whatever its share; the rest (the scripts' share of the start, the counts of draw calls and vertices) only warn.

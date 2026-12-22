@@ -23,10 +23,15 @@ static func done() -> bool:
 	return _held.size() == GROUPS.size()
 
 
+## The script the next group is loaded by, "" with none left.
+static func next() -> String:
+	return "" if done() else GROUPS[_held.size()][0]
+
+
 ## Loads the next group.
 static func step() -> void:
 	if not done():
-		_held.append(load(GROUPS[_held.size()][0]))
+		_held.append(load(next()))
 
 
 ## How far it has gone, 0 to 1.

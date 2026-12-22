@@ -167,17 +167,51 @@ func _test_start_alone() -> void:
 		_check(FileAccess.file_exists("res://src/%s.gd" % heavy) and not loaded.has("res://src/%s.gd" % heavy),
 			"the menu's own scene does without %s.gd" % heavy)
 	var start: Node = load("res://src/client/start.gd").new()
-	var named := RegEx.create_from_string("(?m)^[^#\\n]*?\\bgame\\.([a-z_]+)")
 	var missing := {}
 	for path: String in loaded:
 		if path.begins_with("res://src/client/"):
-			for line: String in loaded[path].split("\n"):
-				for m in named.search_all(line):
-					var field := m.get_string(1)
-					if not field in start and not start.has_method(field):
-						missing["%s: game.%s" % [path.get_file(), field]] = true
+			for m in _asked_of_game(loaded[path], "([a-z_]+)"):
+				var field := m.get_string(1)
+				if not field in start and not start.has_method(field):
+					missing["%s: game.%s" % [path.get_file(), field]] = true
 	_check(missing.is_empty(), "the menu's own scene has every field of Main its scripts name: %s" % [missing.keys()])
+	_start_objects(start, loaded)
 	start.free()
+
+
+## What the menu asks of the save, the link and the rest of the stand-in's own objects is there too: «Quit» asked the
+## save to be written, and the game stayed (2026-12-22). The settings' scripts are left out: what they reach for is asked
+## by their window, which Main opens.
+func _start_objects(start: Node, loaded: Dictionary) -> void:
+	var script: GDScript = start.get_script()
+	var objects := {"save": script.SaveChoice.new(start), "link": start.link, "hud": script.Place.new(),
+		"controls": start.controls, "sound": script.SoundBase.new(start)}
+	# Asked by the menu's windows, open in Main alone.
+	var in_main := ["link.join_server", "save.replace_world", "save.switch_world"]
+	var missing := {}
+	var asked := 0
+	for path: String in loaded:
+		if not path.begins_with("res://src/client/") or path.get_file().begins_with("settings"):
+			continue
+		for m in _asked_of_game(loaded[path], "(%s)\\.([a-z_]+)" % "|".join(objects.keys())):
+			asked += 1
+			var what := m.get_string(2)
+			var o: Object = objects[m.get_string(1)]
+			if not what in o and not o.has_method(what) and not "%s.%s" % [m.get_string(1), what] in in_main:
+				missing["%s: game.%s.%s" % [path.get_file(), m.get_string(1), what]] = true
+	_check(asked > 20 and missing.is_empty(), "what the menu asks of the save, the link and the rest is there in its own scene: %s" % [
+		missing.keys()])
+	objects.hud.free()
+	objects.sound.free()
+
+
+## Where the script `text` names `what` (a pattern) after `game.`, its comments left out.
+func _asked_of_game(text: String, what: String) -> Array[RegExMatch]:
+	var named := RegEx.create_from_string("\\bgame\\." + what)
+	var out: Array[RegExMatch] = []
+	for line: String in text.split("\n"):
+		out.append_array(named.search_all(line.get_slice("#", 0)))
+	return out
 
 
 ## A start is kept once the menu shows (StartTimes.keep), so a benchmark begun from the menu, whose world comes in a
@@ -205,6 +239,12 @@ func _test_start_kept() -> void:
 	_check(StartTimes.again and line == at_menu + ", benchmark's world 3.0 s, warm-up 4.0 s",
 		"a world of a second scene and its warm-up are added to the start's line, once each: %s" % line)
 	_check(StartTimes.before()[0] == line, "and a scene started again tells the line among the starts")
+	StartTimes.rest_ms = 4000
+	var inside := StartTimes.line()
+	StartTimes.rest_apart = true
+	_check("world 3.0 (rest of the scripts 4.0, spawn" in inside and "rest of the scripts 4.0, world 3.0 (spawn" in StartTimes.line(),
+		"the rest of the scripts is a part of the world that asked for it, and apart where a window did: %s" % inside)
+	StartTimes.begin(-1)
 	StartTimes.marks = was[0]
 	StartTimes.compiled_ms = was[1]
 	StartTimes.again = was[2]

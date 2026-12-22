@@ -1058,7 +1058,6 @@ const CLIENT_BACK_EDGES := [
 	"ui/settings_menu.gd -> mod_import.gd",
 	"ui/settings_menu.gd -> settings.gd",
 	"view/auto_quality.gd -> settings.gd",
-	"view/death_fx.gd -> audio/sound.gd",
 	"view/hands.gd -> ui/item_icons.gd",
 	"view/plan_things.gd -> game/props.gd",
 	"view/sign_labels.gd -> ui/death_screen.gd",

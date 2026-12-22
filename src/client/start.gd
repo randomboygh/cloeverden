@@ -126,7 +126,7 @@ func _ready() -> void:
 	if save_root == "" and _straight_in():
 		_leave_for(MAIN)
 		return
-	StartTimes.begin(_compiled_ms)
+	StartTimes.begin(_compiled_ms, true)
 	LastLog.begin()
 	LoadTrace.read_previous()
 	var info := Protocol.build_info()
@@ -211,6 +211,7 @@ func _process(delta: float) -> void:
 	if Rest.done():
 		_go_on()
 		return
+	LoadTrace.step("compile %s and what it needs" % Rest.next())
 	Rest.step()
 	_wait = STEP_FRAMES
 
@@ -246,6 +247,7 @@ func begin_world() -> void:
 		StartTimes.mark("load")
 	_asked_at = Time.get_ticks_msec()
 	_wait = SHOW_FRAMES
+	LoadTrace.begin("the rest of the game's scripts")
 
 
 ## Main starts again for another world; here none was made yet, and what asks for it (a window of the settings, a server
@@ -257,6 +259,7 @@ func restart(_go_in := true) -> void:
 ## The loading left: what is loaded stays, for the next time.
 func cancel_loading() -> void:
 	_wait = -1
+	LoadTrace.finish()
 	StartTimes.marks.erase("load")
 	menu.back_from_loading()
 
@@ -264,8 +267,10 @@ func cancel_loading() -> void:
 ## The rest is here: Main's own menu goes on from this one.
 func _go_on() -> void:
 	StartTimes.rest_ms = Time.get_ticks_msec() - _asked_at
+	StartTimes.rest_apart = not MainMenu.asked.is_empty()
 	StartTimes.goes_on = true
 	menu.hand_over()
+	LoadTrace.step("the game's own scene")
 	load("res://src/client/main_world.gd").play_at_once = MainMenu.asked.is_empty()
 	_leave_for(MAIN)
 
