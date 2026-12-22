@@ -37,6 +37,7 @@ const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const KnownLand := preload("res://src/server/known_land.gd")
+const Sight := preload("res://src/shared/game/sight.gd")
 
 ## Chunks sent in one flush at most (each a few KB zstd).
 const CHUNKS_PER_FLUSH := 2
@@ -84,10 +85,29 @@ var _snap_sent := -1.0
 ## Seconds between the other players' snapshots (PEOPLE); 0 every flush.
 var people_every := 0.0
 var _people_sent := -1.0
-## The last PEOPLE entry sent of each other player, by id.
+## The last PEOPLE entry sent of each other player, by id: those the player sees now.
 var _people := {}
-## Who each of them is, as last told (PERSON).
+## Who each of them is, as last told (PERSON), and what they are to the player's eye (Sight.sees), by id.
 var _persons := {}
+var _seen := {}
+## The number each other player seen or heard is told under, by id (_number), and the last one made up.
+var _numbers := {}
+var _alias := ALIAS
+## The numbers made up for those the player does not know by name start here, over any player's own.
+const ALIAS := 1 << 30
+## Of each player seen, by id: the count of the work their hands had done when they came into sight, -1 for one still
+## going, and what is added to the count (_work_of).
+var _works := {}
+## Seconds a work goes on being one just begun: the figure of one coming into sight does it.
+const WORK_FRESH := 1.0
+## Where each player heard but not seen was last told to play, by id (MUSIC_AT), by steps of HEARD_STEP world units: an
+## ear tells no better; and when their last live note was told.
+var _heard_at := {}
+var _noted := {}
+const HEARD_STEP := 3.0
+## Seconds after a live note its player keeps the number it was told under: longer than a key held sounds
+## (Instruments.MOST_HOLD), so its letting go finds it.
+const NOTE_LASTS := 15.0
 ## Seconds between the teammates' columns on the map (MATES); 0 every flush. The list
 ## last sent, null when it is to be sent whatever it holds (joining).
 var mates_every := 0.0
@@ -240,6 +260,7 @@ func _init(s) -> void:
 	who.tool_used.connect(workshop.use_tool)
 	requests = Requests.new(session, who, workshop)
 	_known_land = KnownLand.new(session.territory, _whose, _sent)
+	requests.told = player_told
 	session.add_player(who, workshop)
 	# The server's body walks the world when the client's claims are checked (3А).
 	who.body.world = session.world
@@ -401,6 +422,11 @@ func rejoin() -> void:
 	_people_sent = -1.0
 	_people.clear()
 	_persons.clear()
+	_seen.clear()
+	_numbers.clear()
+	_works.clear()
+	_heard_at.clear()
+	_noted.clear()
 	_mates_sent = -1.0
 	_mates = null
 	_sleepers = []
@@ -576,19 +602,12 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if fight != _fight:
 		_fight = fight
 		out.append(_event(Protocol.FIGHT, fight))
-	var crews = session.crews
-	var crew: Array = [crews.joinable(who, Time.get_ticks_msec() / 1000.0), int(crews.helps.get(who.id, 0)), who.crew_pace,
-		crews.helpers_of(who.id).size()]
-	if crew != _crew:
-		_crew = crew
-		out.append(_event(Protocol.CREW, crew))
 	if _knowledge:
 		_knowledge = false
 		out.append(_event(Protocol.KNOWLEDGE, [workshop.knowledge.to_dict()]))
 	if _melodies:
 		_melodies = false
 		out.append(_event(Protocol.MELODIES, [Music.mine(who)]))
-	_music_events(out)
 	var now_s := Time.get_ticks_msec() / 1000.0
 	if _effects_seen < 0.0 or now_s - _effects_seen >= EFFECTS_EVERY:
 		_effects_seen = now_s
@@ -667,6 +686,12 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if room != 0 and (people_every <= 0.0 or _people_sent < 0.0 or now - _people_sent >= people_every):
 		_people_sent = now
 		_people_events(out)
+	# After who is seen: what is heard and worked at near names them by the numbers they were told under.
+	_music_events(out)
+	var crew := _crew_now(now)
+	if crew != _crew:
+		_crew = crew
+		out.append(_event(Protocol.CREW, crew))
 	if mates_every <= 0.0 or _mates_sent < 0.0 or now - _mates_sent >= mates_every:
 		_mates_sent = now
 		var mates := mates_now()
@@ -1088,12 +1113,14 @@ func _respawn_ahead() -> Vector3:
 	return points[0][1] if not points.is_empty() else Vector3.INF
 
 
-## The other players within Session.ZONE chunks of the body: who they are when that
-## changed or they came into it (PERSON: name, worn gear, team, looks, dyes), how they
-## move when that changed (PEOPLE, a compact entry), and those gone out of it or out of
-## the world, or dead (PERSON_GONE). Whether one looks at the game (Presence) is
+## The other players within Session.ZONE chunks of the body whom the player's eye makes out (Sight.sees): who they are
+## when that changed or they came into sight (PERSON: name, worn gear, team, looks, dyes), how they
+## move when that changed (PEOPLE, a compact entry), and those gone out of it, out of
+## the world, into the dark, or dead (PERSON_GONE). Whether one looks at the game (Presence) is
 ## told with who they are: it changes seldom. Who one is goes before how one moves (2026-11-27
-## audit NET-12).
+## audit NET-12). One who is only a shape in the dark has no name and a number made up (_number), nor is there anything
+## in the entries by which a changed client would know them for one it saw before: since when they do not look at the
+## game, how many works they have done.
 func _people_events(out: Array[PackedByteArray]) -> void:
 	var at: Vector3 = who.position
 	var home := WorldData.chunk_key(floori(at.x / WorldData.CELL), floori(at.z / WorldData.CELL))
@@ -1108,19 +1135,28 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 		var key := WorldData.chunk_key(floori(pp.x / WorldData.CELL), floori(pp.z / WorldData.CELL))
 		if maxi(absi(key.x - home.x), absi(key.y - home.y)) > Session.ZONE:
 			continue
+		var seen: int = session.sight.sees(who, p, int(_seen.get(p.id, Sight.HIDDEN)), now)
+		if seen == Sight.HIDDEN:
+			continue
 		here[p.id] = true
-		var person := [p.id, p.player_name, p.inventory.gear, session.teams.together(who.id, p.id), p.looks,
-			p.inventory.gear_dye, p.presence, p.presence_at]
+		_seen[p.id] = seen
+		var named := seen == Sight.NAMED
+		var was := int(_numbers.get(p.id, 0))
+		if named:
+			_numbers[p.id] = p.id
+		var number := _number(p)
+		var person := [number, p.player_name if named else "", p.inventory.gear, session.teams.together(who.id, p.id), p.looks,
+			p.inventory.gear_dye, p.presence, p.presence_at if named else 0.0]
 		if _persons.get(p.id) != person:
 			_persons[p.id] = person.duplicate(true)
-			persons.append(person)
+			persons.append(person + [was if was != number else 0])
 		var kite := Kites.up(p)
 		var flags := (Protocol.MOVING if p.is_moving else 0) | (Protocol.SWIMMING if p.body.swimming else 0) \
 			| (Protocol.ON_GROUND if p.on_ground else 0) | (Protocol.KITE_UP if kite else 0) | (Protocol.HELPING if session.crews.helps.has(p.id) else 0) \
 			| (Protocol.DRAWING if is_finite(p.draw_from) else 0)
 		# What the hands hold as the bag allows, not as the client claims (audit NET-7).
-		var e := [p.id, pp, p.facing, p.in_hands().duplicate(), p.active, flags, p.work[0], p.work[1], p.work[2], p.work[3],
-			p.line, p.riding, Gestures.now_of(p, now), Kites.dye_of(p) if kite else ""]
+		var e := [number, pp, p.facing, p.in_hands().duplicate(), p.active, flags] + _work_of(p, now) + [p.line, p.riding,
+			Gestures.now_of(p, now), Kites.dye_of(p) if kite else ""]
 		if _people.get(p.id) != e:
 			_people[p.id] = e
 			changed.append(e)
@@ -1128,22 +1164,68 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 		if not here.has(id):
 			_people.erase(id)
 			_persons.erase(id)
-			out.append(_event(Protocol.PERSON_GONE, [id]))
+			_seen.erase(id)
+			_works.erase(id)
+			out.append(_event(Protocol.PERSON_GONE, [_numbers[id]]))
+	for id: int in _numbers.keys():
+		if not _people.has(id) and not _heard.has(id) and now - float(_noted.get(id, -INF)) > NOTE_LASTS:
+			_numbers.erase(id)
+			_heard_at.erase(id)
+			_noted.erase(id)
 	if not persons.is_empty():
 		out.append(_event(Protocol.PERSON, persons))
 	if not changed.is_empty():
 		out.append(_event(Protocol.PEOPLE, changed))
 
 
+## The number player `p` is told under: their own once the player knows who they are, else one made up for this player
+## alone, for as long as they are seen or heard: no changed client finds the name of a shape, or of music in the dark,
+## by it in ROSTER. The one made up goes with their name once they are known (PERSON's last field), and what the player
+## asks of another comes back under it (player_told).
+func _number(p) -> int:
+	if p == who:
+		return who.id
+	if not _numbers.has(p.id):
+		if session.sight.sees(who, p, Sight.HIDDEN, Time.get_ticks_msec() / 1000.0) == Sight.NAMED:
+			_numbers[p.id] = p.id
+		else:
+			_alias += 1
+			_numbers[p.id] = _alias
+	return _numbers[p.id]
+
+
+## The player the client knows under `number` (_number), null for none: one not told of yet is known by their own number
+## where the player's eye knows them by name.
+func player_told(number: int):
+	for id: int in _numbers:
+		if _numbers[id] == number:
+			return _player_of(id)
+	var p = _player_of(number)
+	if p == null or _numbers.has(number):
+		return null
+	return p if session.sight.sees(who, p, Sight.HIDDEN, Time.get_ticks_msec() / 1000.0) == Sight.NAMED else null
+
+
+## The work of player `p` as PEOPLE tells it: its kind, length, count and place. One over before they came into sight is
+## told as none, else the figure would do it on appearing; the count starts anywhere each time they come into sight.
+func _work_of(p, now: float) -> Array:
+	if not _works.has(p.id):
+		_works[p.id] = [p.work[2] if now - p.work_since > WORK_FRESH else -1, randi_range(1, 1 << 20)]
+	var from: Array = _works[p.id]
+	var count: int = p.work[2] + from[1]
+	return ["", 0.0, count, Vector3.INF] if p.work[2] == from[0] else [p.work[0], p.work[1], count, p.work[3]]
+
+
 ## Every other player in the world, by id: [[id, name, in a team, may be invited from here
-## (not one taking invitations only from those near, farther), days, skills, squares (stats_of)],
-## …], for the tab «Команда» to invite from (Protocol.ROSTER).
+## (not one taking invitations only from those near, farther or not known in the dark: nobody is told to be near so),
+## days, skills, squares (stats_of)], …], for the tab «Команда» to invite from (Protocol.ROSTER).
 func roster_now() -> Array:
 	var out := []
 	for p in session.players:
 		if p == who or p.get("player_name") == null:
 			continue
-		var far: bool = session.teams.near_only.has(p.id) and p.position.distance_to(who.position) > Requests.TEAM_REACH
+		var far: bool = session.teams.near_only.has(p.id) and (p.position.distance_to(who.position) > Requests.TEAM_REACH
+			or player_told(p.id) == null)
 		out.append([p.id, p.player_name, session.teams.team_of(p.id) != 0, not far] + stats_of(p.id))
 	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return out
@@ -1507,7 +1589,11 @@ func _told_boat(v: Dictionary) -> Array:
 			_cargo[v.id] = true
 			_cargo_look = true
 		_boats[v.id] = [v.at, _our_boat(v)]
-	return Vessels.record(v)
+	var r := Vessels.record(v)
+	if send_world and not _our_boat(v):
+		# Not who: that would name the shape at its oars in the dark (Sight).
+		r[4] = Vessels.ANOTHER
+	return r
 
 
 ## The vessels in the chunks just sent (`_came`), and those that lay there when the client last held them, gone since.
@@ -1599,11 +1685,29 @@ func _music_events(out: Array[PackedByteArray]) -> void:
 			var show: Dictionary = music.playing[p.id]
 			if _heard.get(p.id, -1.0) != show.since:
 				_heard[p.id] = show.since
-				out.append(_event(Protocol.MUSIC, [p.id, show.item, show.melody, show.part, now - float(show.since), int(show.lead), float(show.since)]))
+				var lead = _player_of(int(show.lead))
+				out.append(_event(Protocol.MUSIC, [_number(p), show.item, show.melody, show.part, now - float(show.since),
+					_number(lead) if lead != null else 0, float(show.since)]))
+			var place := _place_heard(p)
+			if not place.is_empty():
+				out.append(_event(Protocol.MUSIC_AT, place))
 	for id: int in _heard.keys():
 		if not near.has(id):
 			_heard.erase(id)
-			out.append(_event(Protocol.MUSIC_STOP, [id]))
+			out.append(_event(Protocol.MUSIC_STOP, [_numbers.get(id, id)]))
+
+
+## Where player `p`, heard but not seen (their music from the dark), is told to play: [number, place], [] when they are
+## seen, are the player themself, or were told there already. The place is only as true as an ear is (HEARD_STEP).
+func _place_heard(p) -> Array:
+	if p == who or _people.has(p.id):
+		_heard_at.erase(p.id)
+		return []
+	var at: Vector3 = p.position.snapped(Vector3.ONE * HEARD_STEP)
+	if _heard_at.get(p.id) == at:
+		return []
+	_heard_at[p.id] = at
+	return [_number(p), at]
 
 
 ## Whether music played at `at` (world units) is heard by the player.
@@ -1626,8 +1730,25 @@ func _on_melody_saved(id: int) -> void:
 ## at once on their device). A let-go is told even from a player gone out of hearing.
 func _on_music_note(id: int, item: String, semi: int, on: bool) -> void:
 	var p = _player_of(id)
-	if id != who.id and (not on or p != null and _hears(p.position)):
-		_push(Protocol.MUSIC_NOTE, [id, item, semi, on])
+	if id == who.id or p == null or not (_hears(p.position) if on else _numbers.has(id)):
+		return
+	var number := _number(p)
+	var place := _place_heard(p)
+	if not place.is_empty():
+		_push(Protocol.MUSIC_AT, place)
+	_noted[id] = Time.get_ticks_msec() / 1000.0
+	_push(Protocol.MUSIC_NOTE, [number, item, semi, on])
+
+
+## The works near the player may join and how their own group goes (Protocol.CREW), at `now`: only of those they see.
+func _crew_now(now: float) -> Array:
+	var crews = session.crews
+	var near := []
+	for w: Array in crews.joinable(who, now):
+		if _people.has(w[0]):
+			near.append([_numbers[w[0]], w[1], w[2]])
+	var lead = _player_of(int(crews.helps.get(who.id, 0)))
+	return [near, _number(lead) if lead != null else 0, who.crew_pace, crews.helpers_of(who.id).size()]
 
 
 ## The player of id `id` in the session, null for none.

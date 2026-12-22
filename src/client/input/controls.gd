@@ -1645,6 +1645,11 @@ func _can_place(cell: Vector3i) -> bool:
 	return game.actions.can_place(game.character, cell, game.chunks.top_level())
 
 
+## The player told of as number `was` till now, a shape in the dark, is player `id` (Mirror): a weapon aimed at them stays so.
+func known_as(was: int, id: int) -> void:
+	aim.known_as(was, id)
+
+
 ## A blow of a sword or a knife held on (WeaponAim.begin_blow) let go: struck as a press of the action button.
 func blow_now() -> void:
 	if game.character == null or game.player == null:

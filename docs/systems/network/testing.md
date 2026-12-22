@@ -130,7 +130,10 @@ death and `revive` with `teleport`, `say` once; a clock snapshot of another shap
 does not fit; a repeat and a stale number; leaving — and nothing more about the world), `far_world_test.gd` (a player over a
 socket far from a base: nothing they are told names what it holds; near it all of it is told once, walked off the lights,
 blueprint and beasts go, back again it is as it is by then; the feed goes through `Mirror` into the client's own copies;
-a big store in parts; the team's things; a rejoin; the loop tells all); `_test_layers` in
+a big store in parts; the team's things; a rejoin; the loop tells all), `sight_test.gd` (who is seen in the dark, by the
+moon, clouds, snow, fires, lamps, torches and what stands between; what the events say of a shape and how its made-up number
+comes back in a request; group work, music, boats, the roster), and in `server_test` `_run_dark` the same in the game itself
+at night: a bot out of the light is no figure, comes near as one without a name, is named nearer; `_test_layers` in
 `content_test.gd` (`net/` loads only `content/`, `src/server/` does not load `src/client/`, the client loads
 `src/server/` only from `local_host.gd`); `save_test` (death through the server, a dead world, the server node
 under the root and goes away with the scene), `progress_test`, `frame_test` play through the loop.

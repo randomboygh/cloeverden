@@ -173,7 +173,7 @@ func _test_people_split() -> void:
 	var first := _events(a.flush())
 	var persons: Array = first.filter(func(e: Array) -> bool: return e[0] == Protocol.PERSON)
 	var moves: Array = first.filter(func(e: Array) -> bool: return e[0] == Protocol.PEOPLE)
-	_check(persons.size() == 1 and persons[0][1] == [[2, "Боря", b.who.inventory.gear, false, b.who.looks, b.who.inventory.gear_dye, "", 0.0]]
+	_check(persons.size() == 1 and persons[0][1] == [[2, "Боря", b.who.inventory.gear, false, b.who.looks, b.who.inventory.gear_dye, "", 0.0, 0]]
 		and moves.size() == 1 and moves[0][1][0].size() == 14 and first.find(persons[0]) < first.find(moves[0]),
 		"a player is told who another is, then how they move: %s" % [persons])
 	var you: Array = first.filter(func(e: Array) -> bool: return e[0] == Protocol.YOU)
