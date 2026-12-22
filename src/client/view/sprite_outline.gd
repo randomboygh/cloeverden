@@ -22,7 +22,7 @@ func _init() -> void:
 
 ## Keeps the line round `sprite` in `color`: its mesh, place, frame, depth and water; hidden with it (null: none).
 func follow(sprite: MeshInstance3D, color: Color) -> void:
-	visible = sprite != null and color.a > 0.0 and sprite.is_visible_in_tree()
+	visible = sprite != null and color.a > 0.0 and sprite.is_inside_tree() and sprite.is_visible_in_tree()
 	if not visible:
 		return
 	var m := sprite.material_override as ShaderMaterial

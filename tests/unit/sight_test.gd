@@ -318,6 +318,7 @@ func _test_told() -> void:
 	_check(not text.contains(STRANGER) and _of(first, Protocol.PERSON).is_empty() and _of(first, Protocol.PEOPLE).is_empty(),
 		"one not seen in the dark is not told of at all")
 	_check(var_to_str(first).contains(STRANGER), "but in the list of who plays")
+	s[0].fights.shield(2)
 	_put(s, 9.0)
 	var near := _events(s[1])
 	var who: Array = _of(near, Protocol.PERSON)
@@ -325,6 +326,7 @@ func _test_told() -> void:
 	_check(who.size() == 1 and who[0].size() == 1 and who[0][0][0] >= PlayerLink.ALIAS and who[0][0][1] == "" and who[0][0][8] == 0
 		and how.size() == 1 and how[0][0][0] == who[0][0][0], "within ten cells a shape: no name, a number made up: %s" % [who])
 	_check(not var_to_str(near).contains(STRANGER), "its name is nowhere")
+	_check(how[0][0][5] & Protocol.SAFE == 0, "nor is it told that nobody may hit them now, just back to life")
 	var alias: int = who[0][0][0]
 	_put(s, 11.5)
 	_check(_of(_events(s[1]), Protocol.PERSON_GONE).is_empty(), "a step back over the edge does not hide them")
@@ -340,6 +342,7 @@ func _test_told() -> void:
 	how = _of(named, Protocol.PEOPLE)
 	_check(who.size() == 1 and who[0][0][0] == 2 and who[0][0][1] == STRANGER and who[0][0][8] == alias and how[0][0][0] == 2,
 		"close by the shape has a name, and is told to be that shape: %s" % [who])
+	_check(how[0][0][5] & Protocol.SAFE != 0, "and to be one nobody may hit")
 	_put(s, 8.0)
 	who = _of(_events(s[1]), Protocol.PERSON)
 	_check(who.size() == 1 and who[0][0][0] == 2 and who[0][0][1] == "" and who[0][0][8] == 0, "stepping away they lose the name, not who they are: %s" % [who])

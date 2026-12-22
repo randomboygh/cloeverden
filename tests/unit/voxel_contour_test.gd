@@ -4,7 +4,9 @@ extends "res://tests/unit/test_case.gd"
 ## in the eight views the camera rests at.
 
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
+const PeaceView := preload("res://src/client/view/peace_view.gd")
 const Settings := preload("res://src/client/settings.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
@@ -21,6 +23,7 @@ func run() -> void:
 	_test_each()
 	_test_turned()
 	_test_ends()
+	_test_own()
 
 
 ## The picture's ways up and right on the ground in the view turned `turn` eighths (0 looks north).
@@ -267,3 +270,26 @@ func _test_ends() -> void:
 			south += 1
 	_check(south == 0 and _strips(on).size() < 16, "none where it goes on to the south: %d" % south)
 	_check(marks.keys() == [ChunkMesher.ROOM_VOXEL], "the strips have the thing's marks: %s" % [marks.keys()])
+
+
+## A thing with a line of its own (VoxelModel.line, the stones of the peaceful circle) has it with the setting off too:
+## unbroken all round, of that colour and shining.
+func _test_own() -> void:
+	VoxelContour.on = false
+	var open := []
+	var other := 0
+	for shape: Array in PeaceView.SHAPES:
+		var stone := PeaceView.stone(shape)
+		var arrays: Array = stone.build_mesh().surface_get_arrays(0)
+		for turn in 8:
+			var told := _judge(_picture(stone, turn), _line(arrays, turn))
+			if told[0] > (0 if turn % 2 == 0 else 3) or told[2] > 0:
+				open.append([shape, turn, told])
+		for q in _strips(arrays):
+			var col: Color = arrays[Mesh.ARRAY_COLOR][q]
+			if int(arrays[Mesh.ARRAY_TEX_UV2][q].x) / 16384 & ChunkMesher.GLOW_VOXEL == 0 \
+					or Vector3(col.r - UiStyle.COLD.r, col.g - UiStyle.COLD.g, col.b - UiStyle.COLD.b).length() > 0.01:
+				other += 1
+	VoxelContour.on = true
+	_check(open.is_empty(), "the line round a stone of the circle is unbroken: %s" % [open])
+	_check(other == 0, "all of it shines in its own blue: %d strips do not" % other)

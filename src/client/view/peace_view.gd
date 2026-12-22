@@ -33,8 +33,9 @@ const DEEP := 0.25
 ## column).
 const MOWN := 1.2
 const BARE := 0.75
-## No place for a stone (_place).
+## No place for a stone (_place), and how one that lies nowhere is drawn: with no size.
 const NONE := Vector3.INF
+const NOWHERE := Transform3D(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)
 ## The start's own land in the build mode: its light, how many cells of it are lit a frame, and how near the start
 ## the player must be for it to show (cells).
 const KEPT_TINT := Color(1.0, 0.22, 0.18, 0.26)
@@ -42,13 +43,13 @@ const KEPT_A_FRAME := 24
 const KEPT_SEEN := 64.0
 
 var game
-## The stones of each shape, made with the first circle, and the box round those laid.
+## The stones of each shape, made with the first circle.
 var _stones: Array[MultiMeshInstance3D] = []
-var _boxes: Array[AABB] = []
-## The circle they lie round (its middle's x and z, its radius, in cells), their places on its border (cells), those in
-## each chunk, and those to be laid.
+## The circle they lie round (its middle's x and z, its radius, in cells), their places on its border (cells), where each
+## lies now (world units, its middle at the foot; NONE for nowhere), those in each chunk, and those to be laid.
 var _circle := Vector3.ZERO
 var _places := PackedVector2Array()
+var _lies := PackedVector3Array()
 var _in_chunk := {}
 var _left: Array[int] = []
 ## The start's own land: its cells, those not lit yet, the sheets of those that are; whether it must be looked at anew.
@@ -113,7 +114,8 @@ func on_painted(_w, key: Vector2i, leaves_only: bool) -> void:
 func on_freed(key: Vector2i) -> void:
 	for i: int in _in_chunk.get(key, []):
 		_left.erase(i)
-		_put(i, NONE)
+		if _put(i, NONE):
+			_fit(i % SHAPES.size())
 
 
 ## The camera turns or tilts (ChunkStreamer.boxes_refit): the stones are culled as the view shows them.
@@ -131,12 +133,14 @@ func _set_circle(circle: Vector3) -> void:
 	var count := maxi(SHAPES.size(), roundi(TAU * circle.z / APART)) if circle.z > 0.0 else 0
 	if _stones.is_empty() and count > 0:
 		_make_stones()
+	_lies.resize(count)
+	_lies.fill(NONE)
 	for shape in _stones.size():
 		var mm := _stones[shape].multimesh
-		mm.instance_count = 0
 		mm.instance_count = (count + SHAPES.size() - 1 - shape) / SHAPES.size()
-		_stones[shape].visible = count > 0
-		_boxes[shape] = AABB()
+		for k in mm.instance_count:
+			mm.set_instance_transform(k, NOWHERE)
+		_fit(shape)
 	for i in count:
 		var at := Vector2(circle.x, circle.y) + _way(i, count) * circle.z
 		_places.append(at)
@@ -144,7 +148,6 @@ func _set_circle(circle: Vector3) -> void:
 		if not _in_chunk.has(key):
 			_in_chunk[key] = []
 		_in_chunk[key].append(i)
-		_put(i, NONE)
 		_left.append(i)
 	_lower_grass()
 
@@ -176,14 +179,14 @@ static func _way(i: int, count: int) -> Vector2:
 ## Lays the stones to be laid for LAY_US microseconds.
 func _lay_some() -> void:
 	var till := Time.get_ticks_usec() + LAY_US
-	var grew := {}
+	var moved := {}
 	while not _left.is_empty():
 		var i: int = _left.pop_front()
 		if _put(i, _place(i)):
-			grew[i % SHAPES.size()] = true
+			moved[i % SHAPES.size()] = true
 		if Time.get_ticks_usec() > till:
 			break
-	for shape: int in grew:
+	for shape: int in moved:
 		_fit(shape)
 
 
@@ -242,24 +245,28 @@ func _water_top(x: int, z: int) -> float:
 	return y + game.world.water_top(y) if y >= 0 else 0.0
 
 
-## Lays stone `i` at `at` (NONE: nowhere), turned half round or not; whether the box round those of its shape grew.
+## Lays stone `i` at `at` (NONE: nowhere), turned half round or not; whether it did not lie there before.
 func _put(i: int, at: Vector3) -> bool:
-	var shape := i % SHAPES.size()
-	var mm := _stones[shape].multimesh
-	if at == NONE:
-		mm.set_instance_transform(i / SHAPES.size(), Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+	if _lies[i] == at:
 		return false
-	mm.set_instance_transform(i / SHAPES.size(), Transform3D(Basis(Vector3.UP, (i / 2 % 2) * PI).scaled(Vector3.ONE * VOXEL), at))
-	var half: float = (SHAPES[shape][0] + 1.0) * VOXEL
-	var box := AABB(at - Vector3(half, 0.0, half), Vector3(2.0 * half, SHAPES[shape][2] * VOXEL, 2.0 * half))
-	var was := _boxes[shape]
-	_boxes[shape] = box if was.size == Vector3.ZERO else was.merge(box)
-	return _boxes[shape] != was
+	_lies[i] = at
+	var way := Basis(Vector3.UP, (i / 2 % 2) * PI).scaled(Vector3.ONE * VOXEL)
+	_stones[i % SHAPES.size()].multimesh.set_instance_transform(i / SHAPES.size(), Transform3D(way, at) if at != NONE else NOWHERE)
+	return true
 
 
+## The stones of shape `shape` that lie now are culled together, by the box round them as the view shows it.
 func _fit(shape: int) -> void:
-	if _boxes[shape].size != Vector3.ZERO:
-		_stones[shape].custom_aabb = PixelView.sheared_box(_boxes[shape], 0.5)
+	var low := Vector3.INF
+	var high := -Vector3.INF
+	for i in range(shape, _lies.size(), SHAPES.size()):
+		if _lies[i] != NONE:
+			low = low.min(_lies[i])
+			high = high.max(_lies[i])
+	_stones[shape].visible = low != Vector3.INF
+	if _stones[shape].visible:
+		var half: float = (SHAPES[shape][0] + 1.0) * VOXEL
+		_stones[shape].custom_aabb = PixelView.sheared_box(AABB(low, high - low).grow(half), 0.5)
 
 
 ## Makes the stones of each shape (SHAPES), none laid yet.
@@ -273,7 +280,6 @@ func _make_stones() -> void:
 		node.material_override = game.world_mat
 		add_child(node)
 		_stones.append(node)
-		_boxes.append(AABB())
 
 
 ## A low stone of shape `shape` (SHAPES) with the blue line round it (VoxelModel.line).

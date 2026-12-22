@@ -299,7 +299,8 @@ vec2 corner_out(int i) {
 
 // The contour round the things of voxels (VoxelContour): a strip along a sharp edge has flag bit CONTOUR
 // (MeshFaces.CONTOUR) on material 63; its UV2.y holds the way the unseen face looks, the views it is shown in from
-// bit CONTOUR_LOOKS up and bit CONTOUR_STEPPED (VoxelContour.DOWN, LOOKS, STEPPED).
+// bit CONTOUR_LOOKS up and bit CONTOUR_STEPPED (VoxelContour.DOWN, LOOKS, STEPPED). One of the thing's own colour
+// (VoxelModel.line) has GLOW_VOXEL too and shines.
 const int CONTOUR = 512;
 const int CONTOUR_DOWN = 8;
 const int CONTOUR_LOOKS = 16;
