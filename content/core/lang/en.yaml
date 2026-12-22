@@ -711,6 +711,7 @@
 "[put_out]": "Put out"
 "[add_fuel]": "Add fuel"
 "[destroy]": "Destroy"
+"[station_opens_with_materials]": "The recipes of this station open once their materials have been in the bag."
 "[no_recipes_yet_gather_fiber]": "No recipes yet. Gather fiber (dig grass), branches and flint (dig earth)."
 "[get_for_free]": "Get for free"
 "[dye]": "Dye"

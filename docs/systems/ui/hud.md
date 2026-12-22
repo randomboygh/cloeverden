@@ -178,7 +178,12 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   tick once there (the name too when all are); a tap opens the craft tab on it (`Hud.open_craft_at`); it is kept per
   world and character in `user://pinned.cfg` (`BookMarks.section_of`). Opened at a station (a tap on it,
   `InventoryWindow.show_station`), the kinds column gets that station's tab first (`@<item>`, its picture), chosen,
-  with only its recipes (`CraftPanel.station_tab`). The sorting by kind and the tabs go in the order of
+  with only its recipes and those of the stations it `serves` for (`CraftPanel.station_tab`; a fireplace, a
+  campfire's). After the known ones come those that only a skill's level keeps closed (`Knowledge.locked`, decision
+  247), the lowest level first: a pale picture, a star with the level in the corner (`HotbarSlot.closed`), «Needs
+  skill: …» where «make» is and no pin; no other tab and no search shows them. With nothing to show yet the tab says
+  that the station's recipes open once their materials have been in the bag (shots `craft-closed`,
+  `craft-closed-none`). The sorting by kind and the tabs go in the order of
   `Items.CATEGORIES`, by how much they matter to play: tools, stations, materials, food, healing, light, gear,
   building, blocks, furniture, plants, decor (the things set down are split into stations, furniture, decor and
   building by `Items.prop_category`; a thing set on a table or hung on a door (`on_table`, `wreath`) is decor too; an item's `category` field overrides, `tab_icon` picks the tab's picture); the crafting

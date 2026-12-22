@@ -1670,6 +1670,22 @@ func _book_marks(main: Node) -> void:
 	await _frames(2)
 
 
+## The part of the interface `id` made today's novelty to a device whose build is of yesterday (NewsMarks); "" puts the
+## game's own marks back.
+func _novelty(id: String) -> void:
+	if id == "":
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(NewsMarks.path))
+		NewsMarks.path = NewsMarks.PATH
+		NewsMarks.marks = NewsMarks.MARKS
+	else:
+		NewsMarks.path = "user://test_news.cfg"
+		NewsMarks.marks = {id: ["new", Time.get_date_string_from_system(true)]}
+		var news := ConfigFile.new()
+		news.set_value("news", "start", Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400))
+		news.save(NewsMarks.path)
+	NewsMarks.forget()
+
+
 ## The nearest steps over the book's things (decision 237): a new character's are told at the top of «Вещи», the first
 ## one's card beside them on a wide screen as the book opens, a tap on one opens its card; a kind chosen or a search
 ## hides them; a level reached makes the book anew; with no step there is no block. The block's novelty mark shows
@@ -1683,13 +1699,7 @@ func _book_steps(main: Node) -> void:
 	root.size = Vector2i(600, 1304)
 	await _frames(2)
 	knows.from_dict({"seen": ["resources:fiber", "resources:branch", "resources:stone"], "known": []})
-	# A novelty to a device whose build is of yesterday.
-	NewsMarks.path = "user://test_news.cfg"
-	NewsMarks.marks = {"book/items/steps": ["new", Time.get_date_string_from_system(true)]}
-	var news := ConfigFile.new()
-	news.set_value("news", "start", Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400))
-	news.save(NewsMarks.path)
-	NewsMarks.forget()
+	_novelty("book/items/steps")
 	hud.paint_news()
 	var way: Array = [hud.menu_button, hud._menu_buttons["book"]]
 	_check(way.all(func(b: Control) -> bool: return b.get_meta("news") == ["new", "dot"]), "the way to the new block of the book carries a dot")
@@ -1719,10 +1729,7 @@ func _book_steps(main: Node) -> void:
 	await _frames(1)
 	hud.paint_news()
 	_check((way + [strip]).all(func(c: Control) -> bool: return c.get_meta("news")[0] == ""), "seen once, the block is lit no more, nor the way to it")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(NewsMarks.path))
-	NewsMarks.path = NewsMarks.PATH
-	NewsMarks.marks = NewsMarks.MARKS
-	NewsMarks.forget()
+	_novelty("")
 	var rows: Array = book._steps_box.get_children().filter(func(c: Node) -> bool: return c is Button)
 	rows[1].pressed.emit()
 	_check(book.card == ["item", told[1]] and book._card_side.visible, "a tap on a step opens its card")
@@ -1745,7 +1752,7 @@ func _book_steps(main: Node) -> void:
 
 
 ## The craft tab's helpers (backlog 2е items 5–7): a recipe pinned shows its lines in the corner and is kept for the
-## world, a station's own tab, «Повторить последнее» choosing the last recipe and queueing one more, the queue let go.
+## world, «Повторить последнее» choosing the last recipe and queueing one more, the queue let go.
 func _craft_helpers(main: Node) -> void:
 	var hud = main.hud
 	var craft = hud.bag.craft
@@ -1761,9 +1768,6 @@ func _craft_helpers(main: Node) -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(PinnedRecipe.PATH)
 	_check(not hud.pinned.visible and not cfg.has_section(BookMarks.section_of(main)), "unpinned, it is hidden and forgotten")
-	craft._station = {"item": "tools:workbench"}
-	_check(craft.station_tab(Crafting.RECIPES) == "@tools:workbench", "a station has a tab of its own recipes")
-	craft._station = {}
 	if not hud.bag_open():
 		hud.toggle_bag()
 	hud.bag.show_tab("craft")
@@ -1787,11 +1791,94 @@ func _craft_helpers(main: Node) -> void:
 	await _frames(2)
 
 
+## Bare level ground round the player for things set down on either side; the cell of the player's feet.
+func _bare_ground(main: Node) -> Vector3i:
+	var world: WorldData = main.world
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	for z in range(feet.z - 2, feet.z + 3):
+		for x in range(feet.x - 5, feet.x + 6):
+			world.remove_tree(x, z)
+			for y in range(feet.y - 1, feet.y + 4):
+				world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	return feet
+
+
+## The craft tab at a station shows the recipes a skill's level keeps closed there (a player 2026-12-22: a smokehouse set
+## down, and nothing said why nothing is smoked at it): a pale cell with the level on the station's tab alone, the skill
+## named in place of «сделать» (lit as new the first time), no pin; the level reached opens it. A station whose materials were never had says what
+## opens its recipes; one that `serves` for another shows the other's.
+func _station_recipes(main: Node) -> void:
+	var hud = main.hud
+	var craft = hud.bag.craft
+	var who = main.host.player
+	# A character of no skill whose bag has had raw meat and a branch, on the server and in the client's copy.
+	for skills in [who.skills, main.character.skills]:
+		skills.from_dict({})
+	for knows in [main.host.workshop.knowledge, main.workshop.knowledge]:
+		knows.from_dict({"seen": ["animals:raw_meat", "resources:branch"], "known": []})
+	if hud.bag.visible:
+		hud.toggle_bag()
+	var feet := _bare_ground(main)
+	var set_down := []
+	for at: Array in [["animals:smokehouse", 3], ["tools:loom", -4], ["tools:fireplace", 0]]:
+		set_down.append(main.session.placed.put(at[0], feet + Vector3i(at[1], 0, 0 if at[1] != 0 else -2), {}))
+	await _frames(4)
+	var open_at := func(e: Dictionary) -> void:
+		hud.open_prop(main.placed.at(e.cell))
+	var screen: Vector2i = root.size
+	root.size = Vector2i(360, 800)
+	await _frames(4)
+	_novelty("craft/closed")
+	open_at.call(set_down[0])
+	await _frames(4)
+	_check(craft._closed_line.get_meta("news") == ["new", "fill"], "what a closed recipe waits for is lit the first time it shows")
+	_check(craft._cap == craft.list_height, "on a phone held upright its list has the room it has at any station: %d of %d px" % [
+		craft._cap, craft.list_height])
+	var level := int(Crafting.get_recipe("animals:smoked_meat").level)
+	var cell = craft._cells.get("animals:smoked_meat")
+	_check(level > 0 and craft._tabs.chosen == "@animals:smokehouse" and craft._chosen == "animals:smoked_meat"
+		and cell.is_visible_in_tree() and cell.closed == level, "at a smokehouse the meat to smoke waits for its level: %s" % [craft._closed])
+	var line: String = craft._closed_label.text
+	_check(craft._closed_line.is_visible_in_tree() and not craft._make.visible and not craft._pin.visible
+		and line.contains(Lang.t(Skills.of_role("cook").title)) and line.contains(str(level)) and not line.contains("["),
+		"the skill it needs is named where «сделать» is: %s" % line)
+	craft._tabs.pick("")
+	await _frames(2)
+	_check(not cell.visible and craft._make.visible, "it is on its station's tab alone")
+	craft.search.reveal()
+	craft.search.text = "smoked"
+	craft.search.changed.emit()
+	await _frames(2)
+	_check(not cell.visible, "words searched for do not find it")
+	open_at.call(set_down[0])
+	await _frames(2)
+	_check(cell.visible and craft._closed.has("animals:smoked_meat") and craft._closed_line.get_meta("news")[0] == "",
+		"the station tapped again shows it again, lit no more")
+	_novelty("")
+	who.skills.gain("cook", Skills.need(Skills.of_role("cook"), level))
+	await _wait_ms(500)
+	_check(cell.visible and cell.closed == 0 and craft._closed.is_empty() and craft._make.visible and not craft._closed_line.visible,
+		"the level reached opens it: %s" % [craft._closed])
+	open_at.call(set_down[1])
+	await _frames(4)
+	_check(craft._tabs.chosen == "@tools:loom" and craft._chosen == "" and craft._empty.is_visible_in_tree()
+		and craft._empty.text == "[station_opens_with_materials]", "a loom before any thread was had says what opens its recipes")
+	open_at.call(set_down[2])
+	await _frames(4)
+	_check(craft._tabs.chosen == "@tools:fireplace" and craft._chosen != ""
+		and Crafting.get_recipe(craft._chosen).at == Placed.CAMPFIRE and not craft._empty.visible,
+		"a fireplace shows what is made at a campfire: «%s»" % craft._chosen)
+	hud.toggle_bag()
+	root.size = screen
+	for e: Dictionary in set_down:
+		main.session.placed.take_away(e)
+	await _frames(3)
+
+
 ## «Подкинуть топливо» in a fire's craft tab counts what the chests near hold (decision 236): with no fuel in the bag
 ## it is off and its tip says so in words, a branch laid into the chest near turns it on, and it feeds the fire that branch.
 func _feed_from_chest(main: Node) -> void:
 	var hud = main.hud
-	var world: WorldData = main.world
 	var placed = main.session.placed
 	# The bag and the chests the tests before left near hold nothing meanwhile.
 	var kept := {}
@@ -1801,13 +1888,8 @@ func _feed_from_chest(main: Node) -> void:
 		bag.changed.emit()
 	if hud.bag.visible:
 		hud.toggle_bag()
-	# Bare level ground for a fire on one side of the player and a chest on the other.
-	var feet := Vector3i((main.player.position / main.CELL).floor())
-	for z in range(feet.z - 2, feet.z + 3):
-		for x in range(feet.x - 5, feet.x + 6):
-			world.remove_tree(x, z)
-			for y in range(feet.y - 1, feet.y + 4):
-				world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	# A fire on one side of the player and a chest on the other.
+	var feet := _bare_ground(main)
 	var fire: Dictionary = placed.put(placed.CAMPFIRE, feet + Vector3i(3, 0, 0), {"fuel": 60.0})
 	var chest: Dictionary = placed.put("tools:chest", feet + Vector3i(-4, 0, 0))
 	await _frames(4)
@@ -2918,6 +3000,7 @@ func _run_clear_data() -> void:
 	await _body_by_button(main)
 	await _press_on_field(main)
 	await _feed_from_chest(main)
+	await _station_recipes(main)
 	_playtest_keys(main)
 	_day_length(main)
 	main.queue_free()

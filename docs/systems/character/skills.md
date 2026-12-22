@@ -139,7 +139,8 @@ alone, so it does not see that the forge (Crafting 2) waits for charcoal (Choppi
 What these levels add to the road to each metal and to a house is counted in `docs/balance/GAME_BALANCE_TABLES.md`
 («The price of a step»): look there before a recipe gets a level or a skill other points. The character tab's hint names
 what the next level opens (`PersonPanel._next_opens`: up to 4 recipes the things seen would open, `Knowledge.locked`,
-and how many more): see
+and how many more), and the craft tab at a station shows those of its recipes that wait for a level, pale, with the
+level and the skill (`CraftPanel`, `docs/systems/ui/hud.md`): see
 `docs/systems/crafting/workshop.md` (Knowledge). The best points ever (`SkillSet.best`, saved) decide it, so a
 recipe once open stays open. A skill not grown for its `fade_after` (3) game days loses its `fade` (1%) share of
 points each game day, never below `fade_floor` (half) of its best (`SkillSet.rest`, called by `Character.update`

@@ -21,6 +21,8 @@ signal held
 const KEY_COLOR := Color("#7a6850")
 ## The picture of a thing that cannot be used now.
 const INACTIVE := Color(0.55, 0.55, 0.55, 0.45)
+## The picture of a recipe a level keeps closed.
+const CLOSED := Color(0.8, 0.8, 0.8, 0.5)
 
 var texture: Texture2D:
 	set(v):
@@ -146,6 +148,13 @@ var inactive := false:
 			inactive = v
 			queue_redraw()
 
+## The skill level a recipe's cell waits for (the craft tab opened at a station), 0 for none: the
+## well and its picture pale, and a star with the level in the bottom right corner, as bright as ever.
+var closed := 0:
+	set(v):
+		if v != closed:
+			closed = v
+			queue_redraw()
 ## How opaque the whole cell is drawn (a thing that cannot be made, a slot of the bag
 ## sorted out): the cell's own colours are faded, never its `modulate`, which the
 ## words on their own canvas item (see _ink) would not follow, and which would cost the
@@ -362,7 +371,7 @@ func _draw() -> void:
 			Rect2(Vector2.ONE * TINT_INSET, size - Vector2.ONE * TINT_INSET * 2.0), false, faded)
 	if texture != null:
 		draw_texture_rect(texture, Rect2(((size - icon_size) * 0.5).floor(), icon_size), false,
-			(INACTIVE if inactive else Color.WHITE) * faded)
+			CLOSED if closed > 0 else (INACTIVE if inactive else Color.WHITE) * faded)
 	if star:
 		_draw_pixels(CUP_PIXELS, CUP_GOLD, Vector2(4.0, 4.0), faded)
 	var mark_x := 11.0 if star else 4.0
@@ -394,6 +403,11 @@ func _draw() -> void:
 	if number != "":
 		var w := UiStyle.text_width(number, fs, font)
 		_text(on, font, number, Vector2(size.x - 3 - w, size.y - 3 - font.get_descent(fs)), UiStyle.INK * faded)
+	if closed > 0:
+		var level := str(closed)
+		var w := UiStyle.text_width(level, fs, font)
+		_text(on, font, level, Vector2(size.x - 3 - w, size.y - 3 - font.get_descent(fs)), UiStyle.INK)
+		_draw_pixels(LIKED_PIXELS, CUP_GOLD, Vector2(size.x - 3 - w - 8, size.y - 10), Color.WHITE)
 
 
 ## A small mark (CUP_PIXELS, SKIP_PIXELS, LIKED_PIXELS) in `color` with its top left at `at`, a dark pixel round it.

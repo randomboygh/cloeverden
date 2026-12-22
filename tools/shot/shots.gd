@@ -2568,6 +2568,11 @@ const SHOTS := {
 	# column), a recipe pinned (the pin by «?» lit) with «Повторить последнее» beside «сделать», and the recipe
 	# pinned in the corner under the state with the window closed: some things short, then all there.
 	"craft-station-tab": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "know_all": true},
+	# A station whose recipes a skill's level keeps closed (decision 247): pale, the level in their corner, the skill named
+	# where «сделать» is; and one whose materials were never had.
+	"craft-closed": {"time": 0.42, "season": 1, "touch": true, "tap_station": {"item": "animals:smokehouse", "bag": [["animals:raw_meat", 4], ["animals:roach", 2]]}},
+	"craft-closed-news": {"time": 0.42, "season": 1, "touch": true, "news_all": true, "tap_station": {"item": "animals:smokehouse", "bag": [["animals:raw_meat", 4], ["animals:roach", 2]]}},
+	"craft-closed-none": {"time": 0.42, "season": 1, "touch": true, "tap_station": {"item": "tools:bloomery"}},
 	"craft-pin-again": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "craft_tab": "", "pin": "tools:bloomery", "again": ["materials:cord", 1]},
 	"pinned-short": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "pin": "tools:bloomery", "closed": true},
 	"pinned-ready": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "pin": "tools:stone_axe", "recipe": "tools:stone_axe", "closed": true},

@@ -63,7 +63,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   into a chest; `knows`) and the skill of its work has reached its `level` (decision 202: `Crafting.level_reached`, the best
   level ever, `SkillSet.best_level_of`; a skill's new level calls `learn`, told «Ремесло, уровень 2: новые
   рецепты …»); the signal `learned`. The known recipes are saved (`known`), so a faded skill keeps them; a save
-  without `known` keeps all its things opened. `locked()` — those a level short, for the book. `Workshop.why_not`
+  without `known` keeps all its things opened. `locked()` — those a level short, for the book; `locked(stations)` — of
+  them those made at one of these, for the craft tab opened at a station. `Workshop.why_not`
   refuses one a level short (`[needs_skill]`). `almost()` — the recipes one thing short for the knowledge book (decision
   200): two things or more to use up, all had but one, and that one found in the world or made by a known
   recipe, so the book looks at most a step ahead (no iron sickle before the bloomery). A recipe that needs a tool of a class that no item in the world has (a world
