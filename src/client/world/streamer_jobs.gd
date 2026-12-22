@@ -648,11 +648,13 @@ func run_jobs(spent := 0) -> void:
 						break
 					waiting[key] = true
 					continue
-			elif game.ready_to_play and not paused and _next_regrow():
+			elif game.ready_to_play and _next_regrow():
+				# Behind a menu that stops the game (and before the benchmark times a case) on the loading budget, as the
+				# chunks not built yet are.
 				key = _regrow_next
 				keep = true
-				job_budget = stream_budget()
-				far = true
+				job_budget = load_budget if paused else stream_budget()
+				far = not paused
 			elif game.ready_to_play and not paused and not keep_queue.is_empty():
 				# Nothing else to build: a chunk near the player built before it came,
 				# again, to keep its jobs, at the stream budget.

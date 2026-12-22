@@ -1,0 +1,61 @@
+# Rare phenomena
+
+Status: ACTIVE (decision 239, backlog 2х item 5, 2026-12-22).
+
+**Purpose.** What comes to the world once a year or more rarely and lasts several days, the same for every
+player: a kind of the mods' data (`phenomena`), a calendar the server keeps of it, and what a phenomenon brings.
+A game year is 56 days (about 37 hours of play at the default 40 minutes a day), so one lasts days, for a player
+to be there while it does. The game sets no goal by it: a line tells of it, a mark stands on the map, and that is all.
+The first of them is the steppe in bloom: for five days a year its grass is solid with flowers, wild tulips, poppies
+with flax, or feather grass with sage and adonis, another of the three each year.
+
+**Files**
+- `content/*/data/phenomena.yaml` — the records, in the bundle of what they concern (the blooms in
+  `content/biomes/steppe/`); the fields are told in `src/shared/content/content_schema.gd` (`phenomena`). An additive kind: a
+  world saved before a phenomenon gets it.
+- `src/shared/content/phenomena.gd` — the registry (`ALL`, `BY_ID`, `GROUPS`, `LANDS`: the biomes some phenomenon comes to)
+  and the year's plan: `plan(seed, year, season)` works out from the world's seed and the year (`Clock.springs`) alone
+  what comes in a season and when, so nothing of it is saved and every machine would find the same. `turn_of` — whose
+  year it is in a group; `wave(r, start, part)` — how far one has come, 0..1; `check()` — what the validator says.
+- `src/shared/game/calendar.gd` — `Clock.calendar`: the phenomena that run (`running`: [id, the share of its season it
+  began at]), looked at with each step of the server's clock (`Clock.look_at_calendar`); the signal `changed`; `wave(id, clock)`,
+  `going(id, clock)` (on its last days), `bloom(clock)` (the furthest wave of those with plants), `planted()` (those with plants, as
+  places in `ALL`); `pin` — one the playtest page holds; `take(list)` — the client's copy, a checked list.
+- The way to the clients: `Session._on_phenomena` gives the world `WorldData.phenomena`; `PlayerLink` sends the event
+  `phenomena` [[[id, start], …]] to one who comes in and at each change (protocol version 16); each client counts the
+  wave by its own copy of the clock.
+
+**When one comes.** `season`, `from`..`to` — the shares of the season its beginning is rolled between; `days`, `rise`,
+`fall` — how long it lasts, comes and goes, in days of a season of 14 (a world's longer or shorter seasons stretch them);
+`every` — one year in so many; `chance` — the chance in its year. Those of one `group` take turns in their `order`, a year
+each, each world from another one of them. A new world's first summer is as natural as any: it may begin with the
+poppies.
+
+**What it brings**
+- Plants (`drifts`, `cover`, `twos`, `tall`, `biomes`): `Grass._bloom` adds custom plants marked `phenomenon: true` to the open
+  grass of its biomes while it runs. They are rolled by a hash of their own, so no other plant moves, and stand in drifts: of
+  the record's `drifts` the first whose noise (`size`: wide, middle, small) lies between `over` and `under` there takes the cell, `pure`
+  of it its `plant`, the rest `mixed`. None grow under crowns, on bare or trodden ground, on what was mown. They come up and go
+  place by place with the wave: `Clock.bloom_place(x, z)` is a column's turn, an integer hash (an even sequence stood in
+  slanting rows), the same sum in `grass.gdshader` (`shader_pairs_test`), whose global `phenomenon_bloom` `Sky` sets;
+  only one that has come up is picked (`ActionsDig.in_season`). The chunks round the player get only their plants built
+  anew when one begins or ends (`ChunkStreamer.grow_again`, `regrow`: a chunk at a time, after everything else to build).
+- Things: what its plants give and hide (`gives`, `finds`), as of any plant; its flowers feed bees (`nectar`). The steppe's
+  keepsakes: feather grass, six of it a dry bouquet that never wilts; tulip bulbs, planted on a bed and doubled there; poppy
+  seeds, baked into rolls (`content/plants/poppy_baking`).
+- News and a mark (`news`, `mark`): only for a character who has been in a land it comes to. `Places.look` notes these lands
+  untold (`Knowledge.lands`, `Phenomena.LANDS`); while the phenomenon runs the HUD tells its `news` once (`Hud._tell_phenomena`, not on
+  its last days) and its mark stands on those lands on both maps (`PlaceMarks.running`).
+- An article of the knowledge book: a `guide` record with `opens: phenomenon` and `phenomena: [ids]` opens when the character
+  first stands in one of them under the open sky, once it has come far enough (`Notice.COME`).
+
+**To add one**: a record in the bundle of what it concerns, its `title` and `news` in en and ru, a `mark` (a picture of
+`PlaceMarks`), an article. What it brings that no phenomenon brought yet asks `Clock.calendar` by the record's id or a field of its own
+in the schema: on the server a step of the session (`calendar.runs`, `calendar.wave`), on the client the same copy
+(`game.clock.calendar`, its signal `changed`). A thing of a far land is something special, never what progress asks for.
+
+**To see one**: «Testing → World → Rare phenomenon» holds any of them at its height (the cheat `phenomenon`); the shot key
+`phenomenon`; shots `steppe-*`. The benchmark's run «New» times the steppe plain and in bloom ([logs.md](logs.md)).
+
+**Tests**: `phenomena_test.gd` (the plan, the wave, the calendar, the plants, the lands, the notice), `shader_pairs_test.gd`,
+`chunk_job_test.gd`, `view_test.gd` (the texture), `net_requests_test.gd`; `progress_test` gathers feather grass in a held bloom.

@@ -40,7 +40,9 @@ shown to the team `marks_share` → `team_marks`: version 9; a piece of the expl
 `trade_ready`, `trade_cancel` → `trade`: version 11; a weapon drawn `draw` [bool] (SPARING) and shot `shoot`
 [point aimed at] (PACED), the time between them the draw the server counts: version 12, [territory/teams-land.md](../territory/teams-land.md); duels
 `duel_ask`, `duel_answer`, `duel_yield` → `duel`, `duel_over`: version 14, [territory/respawn-pvp.md](../territory/respawn-pvp.md); whether the
-player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)), a line to the team (`team_chat`) — to all its members in the
+player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)); the rare phenomena that run,
+`phenomena` [[[id, the share of the season it began at], …]], to one who comes in and at each change: version 16,
+[phenomena.md](../phenomena.md)), a line to the team (`team_chat`) — to all its members in the
 world; in `heard` the fourth field is «said to the team», in `person` the fourth is «in my team». Land (Т2, Т3):
 the requests `land_paint`, `land_rights`, `land_color`, the events `claims`, `squares`, `land`. PvP (Т5): the
 request `fight_brave`, the event `fight`. AI debugging (decision 184): the request `ai_debug` [on] — only with

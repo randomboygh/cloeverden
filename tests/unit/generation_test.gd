@@ -1336,7 +1336,8 @@ func _test_custom_plants() -> void:
 	_check(wide_ok, "a frame wider than a card starts at a column that says how many cards draw it")
 	var by_where := {}
 	for c in Plants.CUSTOM:
-		if not by_where.has(c.grows):
+		# (One of a rare phenomenon, the steppe's tulips, grows only while it runs: phenomena_test.gd.)
+		if not by_where.has(c.grows) and not c.get("phenomenon", false):
 			by_where[c.grows] = c.id
 	_check(by_where.has("woods") and by_where.has("meadow") and by_where.has("bank"), "the test plants grow in the woods, the open and on the banks")
 	var strips := _woods()
@@ -2008,7 +2009,8 @@ func _test_bench_world() -> void:
 		var dry := not _bench_wet(w, p.x, p.y)
 		var ok: bool = dry and (name != "forest" or crowns > n * 0.8) and (name != "meadow" or crowns < n * 0.3) \
 			and (not name in ["water", "sea", "reef"] or water > n * 0.2) and (name in ["water", "sea", "reef"] or water == 0) \
-			and (name != "field" or ears > n * 0.4) and (name != "reef" or corals > n * 0.1)
+			and (name != "field" or ears > n * 0.4) and (name != "reef" or corals > n * 0.1) \
+			and (name != "steppe" or (crowns == 0 and w.biome_at(p.x, p.y) == Biomes.index("biomes:steppe")))
 		if not ok:
 			wrong.append("%s %s: dry %s, crowns %d, water %d, ears %d, corals %d of %d" % [name, p, dry, crowns, water, ears, corals, n])
 	var things: Array = gen.plan_things()
