@@ -36,6 +36,7 @@ const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
 const Music := preload("res://src/shared/game/music.gd")
+const MapKeeper := preload("res://src/client/map_keeper.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -2678,6 +2679,7 @@ var melodies: Array
 
 func _run() -> void:
 	await _cancel_twice()
+	await _start_alone()
 	await _run_start()
 	_run_craft()
 	await _run_away()
@@ -2741,6 +2743,71 @@ func _cancel_twice() -> void:
 	fresh.queue_free()
 	await _frames(2)
 	WorldStore.new(ROOT).erase()
+
+
+## The menu's own scene (start.gd), up before the rest of the game: the pages turn there; a window asked for opens in
+## Main's menu once the rest is loaded; a world asked for and left gives the page back, asked again it goes on in Main's
+## loading screen, the strip where it was.
+func _start_alone() -> void:
+	WorldStore.new(ROOT).erase()
+	var start := await _start_scene()
+	var menu = start.menu
+	_check(menu.is_open and menu.page_now == "top" and not menu.loading and start.hud.size.x > 0.0, "the menu is up on its own")
+	menu.buttons.single.pressed.emit()
+	_check(menu.page_now == "single" and menu.buttons.play.text.contains(str(start.world_seed)) and start._wait < 0,
+		"a page turns without the rest of the game")
+	menu.buttons.play.pressed.emit()
+	await _frames(1)
+	_check(menu.loading and menu._part() == "rest" and start._wait >= 0, "a world asked for shows the loading screen")
+	menu.cancel_loading()
+	await _frames(2)
+	_check(current_scene == start and not menu.loading and menu._column.visible and menu.page_now == "single"
+		and start._wait < 0, "the loading left, its page is back")
+	menu.buttons.worlds.pressed.emit()
+	await _frames(1)
+	_check(menu.loading and not menu._map_well.visible, "a window's loading has no map")
+	var main := await _main_after(start)
+	_check(main != null and main.menu.page_now == "single" and main.menu.setup_screen != null and not main.menu.loading
+		and not main.world_started, "the window asked for is open in Main's menu, no world asked for")
+	await _leave(main)
+	start = await _start_scene()
+	start.menu.fill_page("single")
+	start.menu.buttons.play.pressed.emit()
+	main = await _main_after(start)
+	_check(main != null and main.world_started and main.menu.loading and main.menu._part_at.has("rest")
+		and main.menu._progress > 0.0, "the world asked for goes on loading in Main, the strip where it was")
+	await _leave(main)
+	await _leave(await _start_scene())
+	_check(Lang._table == null, "the scene left takes its translation along: the engine crashes at its end on one left behind")
+	WorldStore.new(ROOT).erase()
+
+
+## The menu's own scene, up over the test's saves.
+func _start_scene() -> Node:
+	var start: Node = load("res://scenes/start.tscn").instantiate()
+	start.save_root = ROOT
+	root.add_child(start)
+	current_scene = start
+	await _frames(5)
+	return start
+
+
+## Main once it took the place of `start`, null if it never came.
+func _main_after(start: Node) -> Node:
+	for i in 120:
+		await process_frame
+		if current_scene != null and current_scene != start:
+			await _frames(4)
+			return current_scene
+	return null
+
+
+func _leave(scene: Node) -> void:
+	if scene == null:
+		return
+	current_scene = null
+	scene.queue_free()
+	await _frames(2)
 
 
 ## «Бросить в море» in the bag, once the server took the bottle (InventoryWindow._threw, Props.cast, Player.throw): the
@@ -3007,6 +3074,13 @@ func _run_save() -> void:
 	_check(not maps.is_empty() and main.hud.minimap.unsaved.is_empty()
 		and maps.values().all(func(d: PackedByteArray) -> bool: return d.size() == region_px * region_px * 4),
 		"the map's regions are saved with the world and read back (FastLZ, read as zstd was)")
+	var marks: Dictionary = main.save.store.read_json(MapKeeper.MARKS)
+	var record: Dictionary = main.save.store.read_json(MapKeeper.PLAYER)
+	_check(marks.markers.list.size() == 1 and not marks.trail.points.is_empty() and not record.is_empty() and not record.has("markers")
+		and not record.has("trail"), "the markers and the way walked are saved with the map, not in the player's record")
+	_check(not DirAccess.dir_exists_absolute(MapKeeper.root), "a world of this device keeps no other map")
+	var number: Variant = main.save.store.read_json(WorldStore.WORLD).get(WorldStore.ID)
+	_check(WorldStore.is_number(number) and WorldStore.id_of(main.save.meta) == number, "the world has a number of its own: %s" % [number])
 	_check(FileAccess.file_exists(dir + "/" + WorldStore.BACKUP) and WorldStore.remove_beside(dir) == 0
 		and main.world.unsaved.is_empty(), "a save keeps the world.json before it and leaves nothing beside its files")
 	var listed := WorldStore.list_worlds()
@@ -3040,6 +3114,14 @@ func _run_old_world() -> void:
 	old_meta.content = 8
 	old_meta.erase("known")
 	old_meta.mods = Array(old_meta.mods).filter(func(b: String) -> bool: return not b in ["tools/torch", "tools/sword"])
+	# And from before worlds had numbers and the map kept the markers: they were in the player's record.
+	old_meta.erase(WorldStore.ID)
+	var marks: Dictionary = store.read_json(MapKeeper.MARKS)
+	var record: Dictionary = store.read_json(MapKeeper.PLAYER)
+	record.markers = marks.markers
+	record.trail = marks.trail
+	store.write_json(MapKeeper.PLAYER, record)
+	DirAccess.remove_absolute(store.dir + "/" + MapKeeper.MARKS)
 
 
 func _run_server_store() -> void:
@@ -3084,6 +3166,9 @@ func _run_server_store() -> void:
 	var kept: Dictionary = store.read_json(WorldStore.WORLD)
 	_check(kept.has("sky") and hosted.keys().all(func(k: String) -> bool: return str(kept.get(k)) == str(JSON.parse_string(JSON.stringify(hosted[k])))),
 		"single player's save keeps what a server saved in the world: teams, fights, the next number (%s)" % [kept.keys()])
+	_check(WorldStore.is_number(kept.get(WorldStore.ID)), "a world without a number gets one with its next save: %s" % [kept.get(WorldStore.ID)])
+	_check(not main.trail.cells.is_empty() and store.read_json(MapKeeper.MARKS).get("markers", {}).get("list", []).size() == 1
+		and not store.read_json(MapKeeper.PLAYER).has("markers"), "the markers and the way walked go over from the player's record to the map")
 	_check(main.host.player.inventory.count("resources:branch") == 7, "the character's bag comes back")
 	_check(main.host.player.finds.left == {"resources:flint": 1.25, "materials:chalk": 0.5},
 		"how much is left until the next finds comes back (%s)" % [main.host.player.finds.left])

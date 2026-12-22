@@ -43,6 +43,8 @@ const TEAM_DEFAULT := 255
 const OTHERS_DEFAULT := 1
 ## How many colours an owner may pick from for their land.
 const COLORS := 8
+## The levels a claim holds over and under its post where no rules say (a client's copy; Rules.territory_levels).
+const LEVELS := 8
 ## What the others may do besides the owner's rights in a claim weakened by `weak`
 ## stages of neglect: nothing more; walk, open doors and chests; and build, break,
 ## harvest and touch and hit the animals (hitting players stays the owner's to say).
@@ -552,7 +554,7 @@ func _own_budget(id: int) -> int:
 
 
 func _levels() -> int:
-	return rules.territory_levels if rules != null else 8
+	return rules.territory_levels if rules != null else LEVELS
 
 
 ## Square `sq` is within the radius of claim `claim`'s centre.

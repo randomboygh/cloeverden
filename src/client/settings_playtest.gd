@@ -65,7 +65,7 @@ func _ai_debug_told(v: Variant, on: bool) -> void:
 ## sets them): in a world of this device as on a server that lets the player cheat.
 func set_season(s: int) -> void:
 	if send_cheats({"season": posmod(s, 4)}):
-		Journal.info("game", "season: %s" % Clock.SEASON_IDS[posmod(s, 4)])
+		Journal.info("game", "season: %s" % RuleChoices.SEASON_IDS[posmod(s, 4)])
 
 
 ## Holds rare phenomenon `id` (Phenomena: the steppe in bloom) at its height; "" lets the calendar go on by itself. On
@@ -75,7 +75,7 @@ func set_phenomenon(id: String) -> void:
 
 
 func set_raining(on: bool) -> void:
-	set_weather(Clock.RAIN if on else Clock.CLEAR)
+	set_weather(RuleChoices.RAIN if on else RuleChoices.CLEAR)
 
 
 ## Pins the weather to Clock.WEATHERS[`index`]; -1 lets it change by itself again.

@@ -38,14 +38,23 @@ const LOOKS := 16
 ## tilt: shown neither where the view is steeper (a top's) nor where it is lower (a side's foot).
 const STEPPED := 512
 
-## Whether the models built from now on take a contour (Settings `contour`; Props.recontour and Boats.recontour make
-## those there are anew). Without it a mesh is as if there were none: nothing of it is built or drawn.
+## Whether the models built from now on take a contour (set_on). Without it a mesh is as if there were none: nothing of
+## it is built or drawn.
 static var on := true
 ## The cells that must be free of the thing for a strip to be shown, from its voxel: by kind of the edge (`add`) and
 ## look, [the look's bit, Array of Vector3i]; as steps in a grid by its strides (_steps). Filled under TableLock.memo:
 ## PropMeshes' worker asks too.
 static var _cells := []
 static var _steps_by := {}
+
+
+## The contour on or off (Settings `contour`); true when it changed, what is drawn then to be made anew
+## (Props.recontour, Boats.recontour).
+static func set_on(value: bool) -> bool:
+	if on == value:
+		return false
+	on = value
+	return true
 
 
 ## The way `way` as steps of a voxel.
