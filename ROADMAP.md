@@ -9,27 +9,22 @@ Updated on December 22, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 
 ## Now
 
-- 🐔 **Farm animals.** A yard with a feeder and a drinking trough. Hens come first, with eggs, feathers, chicks and
-  a fox to keep out at night; sheep, cows and a horse to ride follow one by one.
-- 🌋 **A reason to go far.** Finds of their own for the far lands: ice and tundra first, then the jungle and gem
-  caves. And rare sights once a year in the game: salmon going up the rivers, flocks overhead, a meteorite.
+- 🐑 **Farm animals.** After the hens, sheep with their wool, cows with milk and a horse to ride come to the yard one
+  by one.
+- 🌋 **A reason to go far.** Finds of their own for the jungle and the gem caves. And rare sights once a year in the
+  game: salmon going up the rivers, flocks overhead, a meteorite.
 - 🃏 **Collectible cards.** New places, rare sights, crafts, fights and long journeys bring pieces of cards. Pieces add
   up to a card, and several of the same card to a richer one, all the way to gemstone.
 - 🌱 **An easy first day.** The first steps are shown one at a time, the book tells where to find what you lack, and a
   quiet line points to its right page the first time you are hungry, thirsty or cold.
-- 🏡 **Easier building.** Blueprints that stand on a slope, favorite blocks at hand, the size shown beside the
-  shape as you draw it.
-- 🎒 **Less housekeeping.** One button puts everything into its chest, a chest shows a picture of what is inside,
-  and a search lights up the right one.
-- 🪓 **Less grind.** Tools can be whetted on the way, crafting goes on while you are away, and Smithing and Building
-  grow faster.
+- 🎒 **Less housekeeping.** A chest shows a picture of what is inside, and a search lights up the right one.
+- 🪓 **Less grind.** Tools can be whetted on the way, and crafting goes on while you are away.
 - 🕯️ **A gentler death.** You are shown the way back to your sack, and a server chooses how much a death costs.
-- 🕊️ **Fair play on servers.** Peace around the place where everyone starts, the server's rules shown before you
-  join, and a way to hide a player who bothers you.
+- 🕊️ **Fair play on servers.** Peace around the place where everyone starts, and a way to hide a player who bothers
+  you.
 - 🏕️ **One world with friends.** The host plays as themselves, your character moves with you to another device, and a
   world can be handed over to a friend.
-- ⚡ **Smoother everywhere.** Fewer stutters on weak phones and computers, even after hours of play, and an easy way
-  to tell us about a crash.
+- ⚡ **Smoother everywhere.** Fewer stutters on weak phones and computers, and an easy way to tell us about a crash.
 
 ## Next
 

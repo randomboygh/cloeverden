@@ -71,6 +71,7 @@ The graph by folders from the code: [DEPENDENCIES.md](DEPENDENCIES.md).
 | `godot … --script res://tools/<name>.gd` | tools: the validator, screenshots, the map, benches, asset makers |
 | `python3 tools/<name>.py` | the build's version, the patch of the web build, Pillow drawing tools, the document index |
 | `.github/workflows/build.yml` | CI: lint, checks, tests, the freeze test, web, PC and Android export, the check in Chrome, publishing to Pages and to a GitHub release per merge ([testing/CI_PIPELINE.md](testing/CI_PIPELINE.md)) |
+| `.github/workflows/nightly.yml` | once a night, half an hour of main's web build in Chrome, for what grows with the time played (`tools/long_session.mjs`) |
 
 The tests and tools start the game's scene: they create `main.tscn`, set `main.skip_setup = true` (no «New
 world» menu) and, when needed, `save_root` (their own saves).

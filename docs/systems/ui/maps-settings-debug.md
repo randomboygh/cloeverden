@@ -116,7 +116,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   else nothing.
 - Debugging: `perf_panel.gd` (F3; the graph button in the top row only with the setting «Interface» →
   «Statistics button», hidden by default, decision 186, `Hud.show_stats_button`; the panel is opened by F3 and
-  by «Testing» → «Debug» → «Statistics»), `freeze_log.gd` and `gl_watch.gd` (in the browser only: it wraps WebGL's calls; the page answers a JS
+  by «Testing» → «Debug» → «Statistics»; F3 also prints `Main.print_debug`, the line `debug: …` with the view, the
+  player's place and what the engine holds, `PerfPanel.held`: the browser's scripts read it, `tools/browser_game.mjs`), `freeze_log.gd` and `gl_watch.gd` (in the browser only: it wraps WebGL's calls; the page answers a JS
   boolean to `JavaScriptBridge.eval` as 0/1, so ask for a string; `GlWatch.software()` — the
   browser draws without a video card: a fresh WebGL2 context with `failIfMajorPerformanceCaveat` is refused or
   the renderer is software — SwiftShader, WARP, llvmpipe; then under the buttons of the menu's first page — how
@@ -158,14 +159,16 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   The «Interface gallery» (`ui_gallery.gd`, «Testing» → «Debug», loaded only on opening; the settings window
   hides for that time so that its rows do not scroll under a finger), a `full` KitWindow (its tabs never move its
   frame) with icon tabs (more than three: the one shown with its picture and name, `UiGallery.icon_tab`): all kinds
-  of window elements on the tabs «Buttons», «Tabs», «Rows», «Cells», «Fields», «Lists», «Windows», «Look», «Vibration» — window
+  of window elements on the tabs «Buttons», «Tabs», «Rows», «Cells», «Dots», «Fields», «Lists», «Windows», «Look», «Vibration» — window
   buttons (plain, amber, unavailable, two-touch, green), small ones and with an icon, joined ones, action pairs edge
-  to edge (a fire's «put out | add fuel», the bag's «eat | place in front»), the «something new» dot (`Kit.dot`), a
+  to edge (a fire's «put out | add fuel», the bag's «eat | place in front»), a
   block in the corner, ground colours, the screen's octagonal and framed buttons; joined tabs, icon tabs, icon tabs
   with counts («Analytics»), tabs short of room (`TabRow.set_pad`), the column of kinds of things; settings rows,
   switches, actions, section strips (with a name, a picture alone), explanations, places; cells with a number, a
   hand, a key, a bar, quality, the character's slots (PersonPanel's looks), pale, the chosen thing's chips, the
-  «State» chips (`PersonEffects.show_list` with a sample list), the weight gauge; input fields; scrolled lists;
+  «State» chips (`PersonEffects.show_list` with a sample list), the weight gauge; the dots by their rule ([kit.md](kit.md)
+  «Dots»): their colours, a stack of them, a small way of a tab, kinds and cells that goes out as the game's do
+  (`DotsWay`), the light of a new part; input fields; scrolled lists;
   a sample window and a sample `full` window opened over the gallery, the words at the controls themselves (`Callouts`,
   here at the gallery's own tabs and button); text colours, the large font, frames
   (panel, well, field, slot, stage, frame), the speech balloon, the paper tags, the keys' caps and all `UiStyle.ICONS` icons. «Vibration» has a button for every pattern of `Vibration.PATTERNS` (named in
@@ -190,8 +193,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   draw call and starts a new one at every change of texture, of kind (a nine-patch, a polygon) or of a control's
   `modulate`. So the interface's small pictures share one texture, `common/ui_atlas.gd` (`UiAtlas.add(img)` gives
   an AtlasTexture of its page; the nine-patches of `UiStyle`, its icons, `outlined`/`centred`, the item pictures of
-  `ItemIcons`, the slots' quality glows, `UiAtlas.white()` for plain rects), and the frames are drawn as nine rects
-  of it by `common/patch_box.gd` (`PatchBox`, what `UiStyle.panel/button/slot/...` return; StyleBoxTexture's
+  `ItemIcons`, the slots' quality glows, `NarrowDigits`, `UiAtlas.white()` for plain rects), and the frames are drawn
+  as nine rects of it by `common/patch_box.gd` (`PatchBox`, what `UiStyle.panel/button/slot/...` return; StyleBoxTexture's
   nine-patch would cost a call per frame). A slot (`hotbar_slot.gd`) draws its words on a canvas item of its own
   after all the cells beside it (`_ink`), and is faded by `fade`, never `modulate`; the touch stick sends its
   shapes as one triangle list. Phone layout, xvfb: the HUD 73 → 29 calls, the bag 213 → 86, the craft tab 154 → 74.

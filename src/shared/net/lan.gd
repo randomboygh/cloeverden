@@ -4,22 +4,20 @@ extends RefCounted
 ## (src/client/net/lan_finder.gd) say to each other over UDP, beside the WebSocket the game
 ## is played over. A game asks every machine of its networks by a broadcast to ASK_PORT
 ## (ASK, a few bytes); a server there answers the one who asked with its card (a JSON
-## dictionary: the game, the build, the protocol, the WebSocket's port, the name, the
-## players and whether a password is asked), and every ANNOUNCE seconds also broadcasts
+## dictionary: what the server tells of itself, ServerFacts, and the WebSocket's port), and
+## every ANNOUNCE seconds also broadcasts
 ## the card to HEAR_PORT, so it is found when one side's Wi-Fi drops broadcasts. Two
 ## ports, so a server and a game on one computer can each bind theirs. Nothing of it runs
 ## in the browser (no UDP there). Everything that comes in is checked here (`card_of`):
 ## a packet from anyone in the network is not trusted.
 
-const Protocol := preload("res://src/shared/net/protocol.gd")
+const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 
 ## The port servers hear the games' questions on, and the port games hear the servers' cards on.
 const ASK_PORT := 7778
 const HEAR_PORT := 7779
 ## The question: the game's name in bytes, so another program's broadcast is not answered.
 const ASK := "CLOEVERDEN?"
-## The mark of a card, its key "g".
-const GAME := "cloeverden"
 ## Seconds between a server's broadcasts of its card, and between a game's questions.
 const ANNOUNCE := 3.0
 const ASK_EVERY := 2.0
@@ -27,15 +25,12 @@ const ASK_EVERY := 2.0
 const FORGET_AFTER := 8.0
 ## Bytes of a packet at most: a bigger one is not read.
 const PACKET_MOST := 512
-## Letters of a server's name shown at most.
-const TITLE_MOST := 32
 
 
-## The card a server sends: its WebSocket's `port`, `title`, players `online` of `most`,
-## whether it asks a `password`.
-static func card(port: int, title: String, online: int, most: int, password: bool) -> PackedByteArray:
-	return JSON.stringify({"g": GAME, "b": Protocol.build_version(), "c": Protocol.code_version(), "p": Protocol.VERSION, "port": port,
-		"name": Protocol.clean_text(title, TITLE_MOST), "n": online, "max": most, "pw": password}).to_utf8_buffer()
+## The card a server sends: its WebSocket's `port` and what it tells of itself (`facts`,
+## ServerFacts.of).
+static func card(port: int, facts: Dictionary) -> PackedByteArray:
+	return JSON.stringify(facts.merged({"port": port})).to_utf8_buffer()
 
 
 ## The question's bytes.
@@ -48,29 +43,21 @@ static func is_ask(bytes: PackedByteArray) -> bool:
 	return bytes.size() == ASK.length() and bytes.get_string_from_ascii() == ASK
 
 
-## The server a card from `ip` names: {url, title, online, most, password, same (the same
-## build and protocol as this game)}; {} for anything that is not a card of this game or
-## has a value out of bounds.
+## The server a card from `ip` names: ServerFacts.read's dictionary and its `url`; {} for
+## anything that is not a card of this game or has a value out of bounds.
 static func card_of(bytes: PackedByteArray, ip: String) -> Dictionary:
 	if bytes.is_empty() or bytes.size() > PACKET_MOST or not is_private(ip) or ip.count(".") != 3:
 		return {}
 	var json := JSON.new()
 	if json.parse(bytes.get_string_from_utf8()) != OK or not json.data is Dictionary:
 		return {}
-	var d: Dictionary = json.data
-	if not d.get("g") is String or d.g != GAME:
+	var port: Variant = json.data.get("port")
+	if not (port is float or port is int) or int(port) < 1 or int(port) > 65535:
 		return {}
-	var port: Variant = d.get("port")
-	var n: Variant = d.get("n")
-	var most: Variant = d.get("max")
-	if not (port is float or port is int) or not (n is float or n is int) or not (most is float or most is int):
-		return {}
-	if int(port) < 1 or int(port) > 65535 or int(n) < 0 or int(most) < 1 or int(n) > 999 or int(most) > 999:
-		return {}
-	var title: String = Protocol.clean_text(str(d.get("name", "")), TITLE_MOST)
-	return {"url": "ws://%s:%d" % [ip, int(port)], "title": title, "online": int(n), "most": int(most),
-		"password": d.get("pw") is bool and d.pw,
-		"same": d.get("c") is String and d.c == Protocol.code_version() and d.get("p") is float and int(d.p) == Protocol.VERSION}
+	var c := ServerFacts.read(json.data)
+	if not c.is_empty():
+		c.url = "ws://%s:%d" % [ip, int(port)]
+	return c
 
 
 ## Whether `ip` is an address of a home network (or this machine): only those are

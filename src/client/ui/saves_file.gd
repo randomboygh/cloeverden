@@ -41,10 +41,10 @@ const MAP_SAVED := "map/marks.json"
 const KEY := "player.key"
 const WORKS := "works.json"
 ## What of user:// the zip holds: the worlds, the maps and the settings' files (Settings, ServerList,
-## the player's key, the server's config, BookMarks, Updates) and the works of the editors (Works; taken in beside
-## those made here, none of which goes). A file the game keeps for the
+## the player's key, the server's config, BookMarks, Updates, NewsMarks) and the works of the editors (Works; taken in
+## beside those made here, none of which goes). A file the game keeps for the
 ## player from now on goes here too; caches, logs and the journal stay out.
-const KEPT := [WORLDS, MAPS, "settings.cfg", "servers.cfg", KEY, "server.cfg", "book.cfg", "versions.cfg", WORKS]
+const KEPT := [WORLDS, MAPS, "settings.cfg", "servers.cfg", KEY, "server.cfg", "book.cfg", "versions.cfg", "news.cfg", WORKS]
 ## The zip's own note, what it says it is, and the way its files are laid out.
 const MANIFEST := "saves.json"
 const KIND := "saves"

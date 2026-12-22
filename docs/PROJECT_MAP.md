@@ -27,14 +27,14 @@ src/client/              the picture, input and sound of this device; main.gd, s
   audio/                 buses, the ear, nature, steps, voices, music
   ui/                    HUD, menus, the bag and crafting windows, settings, maps, death, the freeze log, the journal's windows and the consent, style;
                          editor/ — the editors of the main menu's page «Editors»: the content editor (stage 2), models, music, pictures, books, the character, and the works kept on the device
-    kit/                 the UI kit: ready parts of windows (window, buttons, fields, «‹ ›» rows, two taps, the strip of cells, the list a hold opens)
+    kit/                 the UI kit: ready parts of windows (window, buttons, fields, «‹ ›» rows, two taps, the strip of cells, the list a hold opens, the dots of what is not seen)
 shaders/                 3D shaders (the shared common.gdshaderinc), colour correction, the map, the interface
 content/<mod>/           mods: mod.yaml, README, bundle folders with bundle.yaml, data/, sprites/, icons/, models/, textures/, sounds/, lang/ (translations); common/ shared assets
 assets/                  the font, the splash, interface icons (ui/), the web page's icons (web/, not imported), the server's start scripts the PC release carries (pc/: `run-server.sh`, `run-server.bat`, not imported), the apps' icons (app/: Android, Windows), `nes_lut.png` (the 8 bit screen effect's palette)
 tests/                   headless tests (run_tests + unit/, save, progress, frame, server), the check in a browser, run_all.sh (all the checks)
 tools/                   lint (lint.py), compiling all scripts (parse_check.gd), the pre-commit hook (hooks/), the library check (library_check.py), the validator, screenshots (shot + shot/), the game's presentation and the weekly video (promo/), the map, benches, the profile, makers of pictures, sounds, icons (hand_art: what they leave); art/, sound/
   art/<topic>/           the drawings kept as data and the generators that read them (character/, animals/, trees/): the source of the art tables and of the trees' pictures
-.github/                 CI (workflows/build.yml), the test server (workflows/playtest.yml), the Godot setup (actions/godot), the PR template
+.github/                 CI (workflows/build.yml), the long game every night (workflows/nightly.yml), the test server (workflows/playtest.yml), the Godot setup (actions/godot), the PR template
 docs/                    this documentation (audit/ — audit reports, reports/weekly-audits/ — the weekly audits and open issues, planning/ — earlier hand-off notes (new ones go to the library's `planning/`), planning/archive/ — finished and dropped plans, balance/ — the balance model and tables, testing/ — how to check and CI,
                          security/ — the threat model, protocol defence, command rights, anti-cheat, security tests,
                          media/ — the README's pictures, not imported: the presentation's key art, GIF loops and screenshots, the weeks' videos with their posters (weeks/), the icons of the week in brief (icons/, generated))

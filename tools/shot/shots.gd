@@ -2541,6 +2541,9 @@ const SHOTS := {
 	# More jobs than the queue's cells: rows «×N» (the user's pick, 2026-12-20).
 	"craft-queue-rows": {"time": 0.42, "season": 1, "touch": true, "craft": true,
 		"queue_more": [[["resources:log", 30], ["tools:stone_axe", 1], ["resources:fiber", 40]], [["tools:planks", 25], ["materials:cord", 6], ["tools:planks", 3]]]},
+	# The most jobs a queue takes: «×200» in its cell, in narrow digits (the user's pick, 2026-12-22).
+	"craft-queue-full": {"time": 0.42, "season": 1, "touch": true, "craft": true,
+		"queue_more": [[["resources:fiber", 600]], [["materials:cord", 200]]]},
 	# «Поиск» over the craft tab's cells pulled down (every recipe known): empty, with words, none found.
 	"craft-search": {"time": 0.42, "season": 1, "touch": true, "craft": true, "know_all": true, "search": ""},
 	"craft-search-words": {"time": 0.42, "season": 1, "touch": true, "craft": true, "know_all": true, "search": "топор"},
@@ -3209,6 +3212,7 @@ const SHOTS := {
 	"ui-gallery-slots": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "slots"},
 	"ui-gallery-slots-end": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "slots",
 		"gallery_scroll": 9999},
+	"ui-gallery-dots": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "dots"},
 	"ui-gallery-fields": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "fields"},
 	"screen-fx": {"time": 0.45, "season": 1, "touch": true, "screen_fx": {}},
 	"screen-fx-weather": {"time": 0.45, "season": 1, "touch": true, "screen_fx": {"scroll": 300, "wait": 3.0,
@@ -3474,11 +3478,20 @@ const SHOTS := {
 	"ui-main-menu-single": {"time": 0.42, "season": 1, "touch": true, "main_menu": "single"},
 	"ui-main-menu-multi": {"time": 0.42, "season": 1, "touch": true, "main_menu": "multi", "press_host": true},
 	"ui-main-menu-join": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join"},
-	"ui-main-menu-join-lan": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join", "join_lan": [
-		{"url": "ws://192.168.1.34:7777", "title": "Дача", "online": 2, "most": 8, "password": false, "same": true},
-		{"url": "ws://192.168.1.50:7777", "title": "Сервер Бори", "online": 0, "most": 4, "password": true, "same": true},
-		{"url": "ws://192.168.1.71:7780", "title": "Старый мир", "online": 1, "most": 8, "password": false, "same": false}]},
+	"ui-main-menu-join-lan": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join", "join_silent": [1], "join_lan": [
+		{"url": "ws://192.168.1.34:7777", "title": "Дача", "online": 2, "most": 8, "password": false, "same": true,
+			"pvp": "land", "newcomer": 120},
+		{"url": "ws://192.168.1.50:7777", "title": "Сервер Бори", "online": 0, "most": 4, "password": true, "same": true,
+			"pvp": "all", "newcomer": 60},
+		{"url": "ws://192.168.1.71:7780", "title": "Старый мир", "online": 1, "most": 8, "password": false, "same": false,
+			"pvp": "", "newcomer": 0}]},
 	"ui-main-menu-join-character": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join", "join_tab": 0},
+	# The card of a server at the first entry, where all is allowed and nobody is safe, and with a new message only.
+	"server-card": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"title": "Дача", "pvp": "land", "newcomer": 120,
+		"mine": true, "motd": "Добро пожаловать! Склад у моста общий: берите что нужно, инструменты возвращайте.\nПо субботам в восемь строим мельницу."}},
+	"server-card-all": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"title": "Cloeverden", "pvp": "all", "newcomer": 0}},
+	"server-card-message": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"title": "Дача", "pvp": "land",
+		"newcomer": 120, "rules": false, "fresh": true, "motd": "Склад переехал: теперь он за мельницей, у трёх дубов."}},
 	# «Создать сервер» on a computer, before and while it runs.
 	"ui-main-menu-host": {"time": 0.42, "season": 1, "main_menu": "host"},
 	"ui-main-menu-host-world": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 1},

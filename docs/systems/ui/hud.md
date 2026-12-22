@@ -54,7 +54,8 @@ The cards over the game wait for their moment in a line, one at a time (`EntryCa
 `Hud.cards`): `ask(id, order, make, read)`, the lower order first (`CONTROLS` 0, `SERVER` 10). One opens once the player is
 in the world, the main menu's picture gone, with no window, pause, sleep, death, duel, photo mode or benchmark over the
 game for 0.4 s; what comes over the one shown puts it away and it opens again later; closed by the player, `read` is
-called and the next one comes. A new card of the entry (a server's rules) goes there.
+called and the next one comes. A server's card (`ServerCard`, `Hud.greet`; what it says and when:
+[server-facts.md](../network/server-facts.md)) comes there after the controls. A new card of the entry goes there too.
 
 The windows at the bottom (queue 2м item 5): «Interface → Windows» puts the bag's window (the bag, the craft, a chest
 and its other tabs) of a phone held upright in the middle (as before, the default), at the bottom `LOW_GAP` over the
@@ -202,7 +203,11 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   `StationWork`, [workshop.md](../crafting/workshop.md), user 2026-12-22), on the left the stations in a row (hands, near
   ones, then far ones pale — as many as fit); at a dye vat «wash out | dye anew» (amber) in its place. In the recipe's head, before «?», a pin pins the recipe (lit while
   pinned) and, once something was asked for, «Repeat the last» (an arrow and the last thing's picture) chooses that
-  recipe and queues one more, letting a paused queue go (backlog 2е items 5–7, user's picks 2026-12-19). The recipe
+  recipe and queues one more, letting a paused queue go (backlog 2е items 5–7, user's picks 2026-12-19). The queue's
+  row (`CraftPanel._show_queue`) has a cell for each job while they all fit, else one for each run of a recipe, «×N»
+  what it makes, and «+N» for the cells left out. The most it takes, «×200», is wider than such a cell (24 px) in the
+  font's digits, so its counts are in digits half as wide (`HotbarSlot.narrow`, `src/client/common/narrow_digits.gd`,
+  user's pick 2026-12-22); one too wide even so goes without its «×» («1600» sling stones). The recipe
   pinned stands in the left column under the state (`PinnedRecipe`, the toasts under it): its name with a cross, a
   line per material (have/need of the bag and the chests near), its station and tools, each turning green with a
   tick once there (the name too when all are); a tap opens the craft tab on it (`Hud.open_craft_at`); it is kept per
@@ -258,7 +263,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   upright screen, beside it on a wide one, the toasts wrapped short of them; at the top of the toasts'
   column, the toasts moved down under them; over the hotbar; `Hud.place_asks`). One
   run out of time while the server holds it waits in the tab «Команда» («Запросы») and puts a dot on the bag's
-  button and that tab; in a duel every ask waits so, no card over the fight. The card of a player tapped (`person_card.gd`) is the same kit card, over the finger and
+  button and that tab till that tab is opened (`AskList.saw`); in a duel every ask waits so, no card over the fight. The card of a player tapped (`person_card.gd`) is the same kit card, over the finger and
   kept off the controls at the bottom (`Hud.asks_bottom`). Shots `asks-top`, `asks-left`, `asks-bottom`,
   `duel-ask`, `team-person`. `vitals_panel.gd` (the state in the
   top left corner: a big heart and health as a row of rounded cells, `Vitals.CELL` = 10 health each, as many
@@ -376,16 +381,16 @@ scaled by whole steps; a tree's and a bush's card shows the plant itself, `book.
 record's `book` (shot in the game at its own camera by `tools/art/trees/book_pictures.py`), a herb's the frame the
 game draws it with, cut from the plants' texture, `plant_drawn`). Upright the card takes the list's place; wide (two columns fit) it stands beside the list.
 «Back» and Escape return to the screen before — the tab and card shown and their scrolls (`_history`, kept by
-`go_tab`/`go_card`, the user 2026-12-05) — and close the book from the first one. Nothing the character has not met is shown. A quiet dot
-(`Kit.dot`) on the menu button, a tab and a row marks what is new (an animal or a plant: each fact known of it);
-opening a card reads it, and closing the book reads everything:
-`book_marks.gd`, kept on the device in `user://book.cfg` (`BookMarks.path`), a section per world and character; a world the book
-was never opened in starts with nothing new. The craft tab shares the marks (decision 202): a new recipe's cell
-and the tab «Craft» carry a dot until it is chosen or the tab is hidden while its cell was in sight
-(`CraftPanel._on_visibility_changed`, `any_new`; `BookMarks.start` makes everything known at the first look old, only once the
+`go_tab`/`go_card`, the user 2026-12-05) — and close the book from the first one. Nothing the character has not met is shown. A quiet red dot
+(the kit's rule, [kit.md](kit.md) «Dots») on a tab, a kind and a row marks what was not seen (an animal or a
+plant: each fact known of it), an article's on the book's button too (below); a card opened reads it, a row that was on the screen is read as the list is left
+(`_saw_rows`): `book_marks.gd`, kept on the device in `user://book.cfg`, a section per world and character, one copy for all
+its windows; a world the book was never opened in starts with nothing new. The craft tab shares the marks (decision 202): a
+new recipe's cell, its kind and the tab «Craft» carry a dot until it is chosen or its cell was on the screen and the kind or
+the tab is left (`CraftPanel._saw_cells`, `any_new`; `BookMarks.start` makes everything known at the first look old, only once the
 world's knowledge has come, `RemoteWorkshop.knowledge_in`: the craft tab is built with the HUD, before it). `KnowledgeBook.all_keys`
-holds every key a row gives (`keys_of`), the recipes a skill's level short too, or a row stays new for good; a section kept
-by an older version of the marks (`BookMarks.VERSION`) is started anew. Tested in `save_test.gd` (`_every_window`, `_book_by_double_tap`, `_book_marks`) and
+holds every key a row gives (`keys_of`), the recipes a skill's level short too, or a row would be new from the start. A section kept by an older version of the marks (`BookMarks.VERSION`) is started anew. Tested in `save_test.gd`
+(`_every_window`, `_book_by_double_tap`, `_book_marks`, `_dots_lead`) and
 `content_test.gd` (`almost`); review shots `ui-book`, `ui-book-almost`, `ui-book-axe`, `ui-book-pc`, `ui-book-animals`, `ui-book-boar`,
 `ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`, `ui-book-world`, `ui-book-night`, `ui-book-locked`, `ui-book-skills`,
 `ui-book-axe-skill`, `ui-book-skill`, `ui-book-smithing`, `craft-new`.
@@ -414,9 +419,8 @@ stands), the map's, the gestures' and the chat's do nothing.
 The button's red dot (`Hud.mark_book`) tells of an article of «World» open and not read yet (`BookMarks.new_articles`; two
 dozen events in a character's life open one), and of nothing else: a thing, a recipe or an animal new in the book comes at
 nearly every step and has its dots in the book itself. It is counted as the knowledge comes, when one more event was lived
-through (`_on_lived`), and as the book opens and closes, never each frame. While it is lit, the button and the key open that
-article (of the event lived through last, then in the book's order), else the first tab: closing the book reads all it held,
-so an article not shown would be lost (one that came while it was open is not read, `KnowledgeBook.close`). Tested in
+through (`_on_lived`), and as the book closes, never each frame. While it is lit, the button and the key open that
+article (of the event lived through last, then in the book's order), else the first tab. Tested in
 `save_test.gd` (`_book_beside_bag`).
 
 What the nearest steps are counted over (`NearestSteps.prepare_part`: the ways of `ContentWays`, then their tables; ~100 ms on

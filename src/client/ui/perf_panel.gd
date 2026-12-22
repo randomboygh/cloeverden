@@ -643,6 +643,15 @@ func _note_memory(now: int) -> void:
 		memory.pop_front()
 
 
+## What the engine holds now, for the line F3 prints (Main.print_debug): "chunks 121, video 215.3 MB (textures
+## 120.1), objects 52034, nodes 8123".
+func held() -> String:
+	return "chunks %d, video %.1f MB (textures %.1f), objects %d, nodes %d" % [chunks,
+		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0,
+		Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT)]
+
+
 ## The memory by minute in one line for the report: "Memory by minute (page heap, engine, video
 ## MB; objects, thousands): 1:00 712 256 215 52 · 2:00 …", or "" before the first minute.
 func memory_line() -> String:

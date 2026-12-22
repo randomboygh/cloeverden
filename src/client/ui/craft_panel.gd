@@ -45,6 +45,7 @@ const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const ScrollRow := preload("res://src/client/ui/scroll_row.gd")
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const StationWork := preload("res://src/client/ui/station_work.gd")
+const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 ## Loaded when wanted: the book's keys start the marks of a world (BookMarks.start).
 const KNOWLEDGE_BOOK := "res://src/client/ui/knowledge_book.gd"
@@ -205,6 +206,8 @@ var _growing := false
 ## words, the game's language and the recipes known.
 var _hits := {}
 var _hits_of := []
+## What the cells shown are picked by: [the kind, the words searched for, whether they are the dye vat's].
+var _view := []
 ## _haystacks of the recipes, by id, and the language and recipe list they were made of
 ## (the mods read again make a new list).
 static var _hay := {}
@@ -218,6 +221,8 @@ var tab_button: Control
 var _marks: BookMarks
 ## The marks were started (_start_marks).
 var _marks_started := false
+## Which of the new recipes' cells the player saw.
+var _sight: ListSight
 
 
 func _init(g) -> void:
@@ -284,6 +289,7 @@ func _ready() -> void:
 	# As tall as the row (the tabs beside may be taller), so the cells scroll only when
 	# they do not fit.
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_sight = ListSight.new(_scroll)
 	cells.add_child(_scroll)
 	_drag = DragScroll.new()
 	_scroll.add_child(_drag)
@@ -549,6 +555,10 @@ func refresh_now() -> void:
 		_station = {}
 	_show_head()
 	var vat := _at_vat()
+	var view := [_tabs.chosen, search.words(), vat]
+	if view != _view:
+		_saw_cells()
+		_view = view
 	search.enabled = not vat
 	if vat:
 		search.put_away(true)
@@ -619,13 +629,11 @@ func refresh_now() -> void:
 	if not shown.has(_chosen):
 		_chosen = shown[0] if not shown.is_empty() else ""
 	# The recipe shown in the details is seen: its dot goes (decision 202).
-	if _chosen != "" and not _free() and _marks.is_new("r:" + _chosen):
+	if _chosen != "" and not _free():
 		_marks.read("r:" + _chosen)
-		if tab_button != null:
-			Kit.dot(tab_button, any_new())
 	for id in _cells:
 		_cells[id].selected = id == _chosen
-		Kit.dot(_cells[id], not _free() and _marks.is_new("r:" + id))
+	_mark_new()
 	_show_details(stations)
 	_show_queue()
 	_cap = list_height
@@ -808,22 +816,39 @@ func _get_free() -> void:
 				UiStyle.succeed(b, false)))
 
 
-## The craft tab hidden: the new recipes whose cells were in sight lose their dots (a
-## recipe chosen loses it at once), as the knowledge book marks what it showed.
 func _on_visibility_changed() -> void:
-	if is_visible_in_tree() or _marks == null or _free() or _scroll == null:
+	if _sight != null and not is_visible_in_tree():
+		_saw_cells()
+
+
+## The cells shown go (another kind or other words picked, the craft tab hidden): the new recipes the player saw among
+## them (_sight) lose their dots, as one chosen does at once (decision 202).
+func _saw_cells() -> void:
+	var saw := _sight.take()
+	if saw.is_empty():
 		return
-	var sight := _scroll.get_global_rect()
-	var keys: PackedStringArray = []
+	_marks.read_all(PackedStringArray(saw.map(func(id: String) -> String: return "r:" + id)))
+	_mark_new()
+
+
+## The dots of the recipes not seen yet: on their cells, on the kinds (and the station's tab) that hold them and on
+## the tab «Крафт».
+func _mark_new() -> void:
+	var fresh := {}
+	var kinds := {}
+	for r: Dictionary in _known if not _free() else []:
+		if _marks.is_new("r:" + r.id):
+			fresh[r.id] = true
+			kinds["@" + str(r.at)] = true
+			if not Crafting.puts(r):
+				kinds[Items.category(r.makes)] = true
+	var cells := {}
 	for id: String in _cells:
-		var cell: Control = _cells[id]
-		if cell.visible and _marks.is_new("r:" + id) and sight.intersects(cell.get_global_rect()):
-			keys.append("r:" + id)
-	if keys.is_empty():
-		return
-	_marks.read_all(keys)
-	for id: String in _cells:
-		Kit.dot(_cells[id], _marks.is_new("r:" + id))
+		Kit.dot(_cells[id], fresh.has(id))
+		if fresh.has(id) and _cells[id].visible:
+			cells[id] = _cells[id]
+	_sight.watch(cells)
+	_tabs.mark(kinds)
 	if tab_button != null:
 		Kit.dot(tab_button, any_new())
 
@@ -1379,6 +1404,7 @@ func _show_queue() -> void:
 			_job = _rows[k][0]
 	while _job_slots.size() < n:
 		var cell = HotbarSlot.new(JOB_SLOT)
+		cell.narrow = true
 		cell.pressed.connect(_choose_job.bind(_job_slots.size()))
 		_job_row.add_child(cell)
 		_job_row.move_child(cell, _job_slots.size())
@@ -1514,8 +1540,8 @@ func _grow() -> void:
 		var cell = _cells[r.id]
 		_place_cell(cell, r, i, inv, stations)
 		cell.selected = r.id == _chosen
-		Kit.dot(cell, not _free() and _marks.is_new("r:" + r.id))
 	_growing = false
+	_mark_new()
 	# Nothing was shown before (the first cells were all of other kinds): a refresh
 	# chooses one and shows its details.
 	if _chosen == "":
