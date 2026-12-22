@@ -3,8 +3,8 @@ extends Control
 ## the user's picks 2026-12-22): across the top a band (`band_height`, the HUD puts the rest of its
 ## top under it, HudLayout._place_top) with two long health bars, the player's on the left and the
 ## other's on the right, mirrored, each emptying towards the middle; the names under them; between
-## them the time left, large, and under it a clear «Сдаться» like the chat's phrases
-## (Kit.glass_button). A hit shakes a bar and flashes it, the health lost first stays pale and then
+## them the time left, large, gold on a burgundy plate, and under it a clear burgundy «Сдаться» like the
+## chat's phrases (Kit.glass_button); the names gold (UiStyle.DUEL, the user's pick 2026-12-22). A hit shakes a bar and flashes it, the health lost first stays pale and then
 ## runs down (`Gauge`), a bar under LOW turns red and throbs. Before the first blow a big «3», «2»,
 ## «1» springs out in the middle of the screen, then «Бой!»; at the end «Победа!», «Поражение» or
 ## «Ничья» (Protocol.DUEL_OVER), the band held still for END_SHOWN, the beaten one's bar empty.
@@ -35,8 +35,9 @@ const HOLD := 0.45
 ## The share of the bar the pale health runs down a second; under LOW of the most a bar is red.
 const RUN_DOWN := 0.9
 const LOW := 0.25
-## The seconds left at which the time turns red.
+## The seconds left from which the time's plate blinks red, its digits white (HURRY_PLATE).
 const HURRY := 10.0
+const HURRY_PLATE := Color("#e0443a")
 ## The bars' colours: the health (its light top rows and dark bottom ones), low, the health lost
 ## that runs down, the empty bar.
 const FILL := Color("#e9c24c")
@@ -83,6 +84,8 @@ var _counted := -1
 var _fought := false
 ## The duel's clock at the last frame (its steps run the pale health down).
 var _last := 0.0
+## The time's plate lit red now (its last HURRY seconds blink).
+var _hurry_on := false
 
 
 ## One health bar: the share shown, the pale share of the health just lost, when it was lost, and
@@ -125,13 +128,13 @@ func _ready() -> void:
 	_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_band.draw.connect(_draw_band)
 	add_child(_band)
-	_time = _outlined("0:00", TIME_FONT, UiStyle.INK, 4)
+	_time = _outlined("0:00", TIME_FONT, UiStyle.DUEL_GOLD, 4)
 	_band.add_child(_time)
-	_mine_name = _outlined("", UiStyle.FONT_SIZE, UiStyle.INK, 3)
+	_mine_name = _outlined("", UiStyle.FONT_SIZE, UiStyle.DUEL_GOLD, 3)
 	_band.add_child(_mine_name)
-	_their_name = _outlined("", UiStyle.FONT_SIZE, UiStyle.INK, 3)
+	_their_name = _outlined("", UiStyle.FONT_SIZE, UiStyle.DUEL_GOLD, 3)
 	_band.add_child(_their_name)
-	_give_up = Kit.glass_button("[give_up]", func() -> void: game.duel.give_up(), 20)
+	_give_up = Kit.glass_button("[give_up]", func() -> void: game.duel.give_up(), 20, UiStyle.DUEL, UiStyle.DUEL_GOLD)
 	_band.add_child(_give_up)
 	_big = _outlined("", COUNT_FONT, WORD_COLORS.count, 8)
 	_big.add_theme_color_override("font_shadow_color", Color(UiStyle.EDGE, 0.6))
@@ -219,8 +222,8 @@ func _process(_delta: float) -> void:
 			_sound("duel_fight")
 		var s := ceili(duel.left())
 		_time.text = "%d:%02d" % [s / 60, s % 60]
-		var hurry: bool = wait <= 0.0 and duel.left() <= HURRY
-		_time.add_theme_color_override("font_color", UiStyle.DANGER if hurry and fmod(now, 1.0) < 0.6 else UiStyle.INK)
+		_hurry_on = wait <= 0.0 and duel.left() <= HURRY and fmod(now, 1.0) < 0.6
+		_time.add_theme_color_override("font_color", Color.WHITE if _hurry_on else UiStyle.DUEL_GOLD)
 	_give_up.visible = duel.dueling() and not ending
 	_mine.step(now, delta)
 	_theirs.step(now, delta)
@@ -315,10 +318,12 @@ func _draw_band() -> void:
 	var now := _now()
 	_draw_bar(_mine_rect, _mine, false, now)
 	_draw_bar(_their_rect, _theirs, true, now)
-	# The time's plate between the bars.
+	# The time's plate between the bars: burgundy, lit on top and shaded at the bottom; red blinking at the end.
+	var plate: Color = HURRY_PLATE if _hurry_on else UiStyle.DUEL
 	_band.draw_rect(_plate, UiStyle.EDGE)
-	_band.draw_rect(_plate.grow(-1.0), Color(UiStyle.WELL, 0.9))
-	_band.draw_rect(Rect2(_plate.position + Vector2(1, 1), Vector2(_plate.size.x - 2.0, 1.0)), Color(UiStyle.HIGHLIGHT, 0.8))
+	_band.draw_rect(_plate.grow(-1.0), plate)
+	_band.draw_rect(Rect2(_plate.position + Vector2(1, 1), Vector2(_plate.size.x - 2.0, 1.0)), plate.lightened(0.3))
+	_band.draw_rect(Rect2(_plate.position.x + 1.0, _plate.end.y - 2.0, _plate.size.x - 2.0, 1.0), UiStyle.DUEL_DARK)
 
 
 ## A bar in rectangle `r` for side `side`, its end at the time slanted (the top row the longest), drawn a

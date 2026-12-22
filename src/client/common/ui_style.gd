@@ -36,13 +36,19 @@ const BUTTON := Color("#3a2c20")
 const BUTTON_HOVER := Color("#4a3828")
 const BUTTON_SHADE := Color("#2a1f16")
 const DARK_INK := Color("#1c140d")
+## A duel's colours (the user's pick 2026-12-22): burgundy, its shade, gold letters; on the action
+## button, the hotbar's underline and a duel's lesser parts (the time's plate, the names, «Сдаться», the
+## challenge's buttons; duel_tint).
+const DUEL := Color("#a8324a")
+const DUEL_DARK := Color("#6e1d2e")
+const DUEL_GOLD := Color("#f2c94c")
 ## The action button's looks [fill, shade(, ink)] by mode (Hud's _tint_action): gold as usual, blue
 ## in the build mode, rust in the farming mode (green melted into the grass; the user's pick,
-## 2026-12-10), lilac while it joins the work near (Crew), burgundy in a duel (DUEL_LOOK) with light
+## 2026-12-10), lilac while it joins the work near (Crew), burgundy in a duel (DUEL_LOOK) with gold
 ## letters; the modes' bars are underlined in the fill. The ink is DARK_INK when not given.
 const ACTION_LOOKS := [
 	[Color("#e9b44c"), Color("#b98a2c")], [Color("#6fb4d8"), Color("#3f84a8")], [Color("#d9714f"), Color("#a24a2e")],
-	[Color("#b79be3"), Color("#8467b3")], [Color("#a8324a"), Color("#6e1d2e"), Color("#f3e7cc")],
+	[Color("#b79be3"), Color("#8467b3")], [DUEL, DUEL_DARK, DUEL_GOLD],
 ]
 ## The look of a duel in ACTION_LOOKS (Duels; the hotbar's underline and the action button).
 const DUEL_LOOK := 4
@@ -612,10 +618,15 @@ static func button(state: String, accent := false, danger := false, good := fals
 
 ## A button of the plain shape in see-through white (the chat's quick phrases), a frame
 ## of two pixels and no lip: its fill more see-through than its frame, less so while pressed.
-static func glass_button(state: String) -> PatchBox:
+static func glass_button(state: String, tint := Color.WHITE) -> PatchBox:
 	var pressed := state == "pressed" or state == "hover_pressed"
-	var fill := Color(1, 1, 1, 0.5 if pressed else (0.4 if state == "hover" else 0.3))
-	var box := _nine_patch(12, 4, "glass", fill, Color(1, 1, 1, 0.45), Vector4(8, 4, 8, 4))
+	var fill := Color(tint, 0.5 if pressed else (0.4 if state == "hover" else 0.3))
+	if tint != Color.WHITE:
+		# A coloured glass (a duel's «Сдаться») is denser to keep its colour over the grass (a thin one
+		# came out brown).
+		fill.a += 0.45
+	var box := _nine_patch(12, 4, "glass", fill, Color(tint.lightened(0.45), 0.45 if tint == Color.WHITE else 0.7),
+		Vector4(8, 4, 8, 4))
 	if state == "focus":
 		box.draw_center = false
 		box.modulate_color = Color(0, 0, 0, 0)
@@ -633,6 +644,13 @@ static func button_in(state: String, fill: Color) -> PatchBox:
 
 
 static var _tinted := {}
+
+
+## Paints button `b` in a duel's colours: burgundy, gold letters (DUEL; the challenge's buttons).
+static func duel_tint(b: Button) -> void:
+	tint(b, DUEL)
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(c, DUEL_GOLD)
 
 
 ## Paints button `b` in `fill` (see button_in), dark text on it.

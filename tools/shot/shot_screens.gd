@@ -511,9 +511,13 @@ func _open_screens(shot: Dictionary) -> void:
 				await _duel_bag(main)
 			await _wait_ms(500)
 			_fake_duel(main, shot.team)
-			if shot.team == "duel_fight":
+			if shot.team in ["duel_fight", "duel_hurry"]:
 				# «Бой!» (shown once when a duel is first seen going on) fades away.
 				await _wait_ms(1300)
+			if shot.team == "duel_hurry":
+				# The duel's clock held where its last seconds blink red.
+				var t: float = main.duel.now()
+				main.duel.clock = func() -> float: return ceilf(t) + 0.2
 		if shot.get("team_panel", false):
 			main.hud.open_team()
 		for i in 3:

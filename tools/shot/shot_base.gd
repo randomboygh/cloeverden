@@ -254,7 +254,7 @@ func _fake_team(main: Node, what: String) -> void:
 
 ## A duel with Боря for the shots of duels (Duels, DuelBar): his challenge comes ("duel_ask"), the duel
 ## counts down to its first blow ("duel_count"), or goes on with Боря at a third of his health
-## ("duel_fight"). The duel is the client's copy alone.
+## ("duel_fight"; "duel_hurry" in its last seconds). The duel is the client's copy alone.
 func _fake_duel(main: Node, what: String) -> void:
 	if what == "duel_film":
 		return
@@ -262,6 +262,8 @@ func _fake_duel(main: Node, what: String) -> void:
 		main.duel.take([[2, "Боря"]], [], 0)
 	elif what == "duel_count":
 		main.duel.take([], [2, "Боря", 2.4, 180.0, 100, 100], 0)
+	elif what == "duel_hurry":
+		main.duel.take([], [2, "Боря", 0.0, 9.5, 34, 100], 0)
 	else:
 		main.duel.take([], [2, "Боря", 0.0, 161.0, 34, 100], 0)
 

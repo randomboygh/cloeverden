@@ -563,6 +563,8 @@ func set_dueling(on: bool) -> void:
 		duel_items = []
 	vitals.get_parent().visible = not on
 	minimap.visible = not on
+	# The bar between the hands and the things in the duel's colour.
+	(_bar_sep.get_child(0) as ColorRect).color = UiStyle.DUEL if on else UiStyle.HIGHLIGHT
 	_show_level()
 	_show_cross()
 	refresh_counts()

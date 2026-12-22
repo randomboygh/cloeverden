@@ -2932,6 +2932,7 @@ const SHOTS := {
 	"duel-ask": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "duel_ask"},
 	"duel-count": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "duel_count"},
 	"duel-fight": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "duel_fight"},
+	"duel-hurry": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "duel_hurry"},
 	"duel-film": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "duel_film", "duel_film": 20,
 		"frames_every": 210, "frames_ms": 0},
 	"duel-film-lost": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "duel_film", "duel_film": 20,

@@ -72,18 +72,21 @@ Part of [Teams and territory](../territory.md). Respawn at the team's campfires,
   hands, even on a phone held upright, and in place of the bag's first row only the bag's weapons (`Tools.weapon`)
   and medicine (it heals and is neither food nor drink: bandages, poultices), each once with how many there are
   (`Hud.duel_items`; a tap or a number key takes it into the hand in use, `Controls.select_slot`; nothing from the
-  bag is let go on them); the hotbar's bottom edge and the action button are burgundy (`UiStyle.DUEL_LOOK`, light
-  letters); the build and farming modes are left. The band: two long health bars, the player's on the
-  left and the other's on the right, mirrored, their ends at the time slanted, emptying towards the middle; the
-  names under them; the time left large on a dark plate between them (red in the last 10 s), a clear «Сдаться»
-  (`Kit.glass_button`) under it. A hit shakes and flashes a bar, the health lost stays pale `HOLD` 0.45 s and
+  bag is let go on them); the hotbar's bottom edge, the bar between its hands and things and the action button are
+  burgundy (`UiStyle.DUEL_LOOK`, gold letters); the build and farming modes are left. A duel's lesser parts share
+  its burgundy and gold (`UiStyle.DUEL`, `DUEL_GOLD`; the user's pick 2026-12-22): the time's plate, the names,
+  «Сдаться», «Вызвать на дуэль» and the challenge's «Принять» (`UiStyle.duel_tint`). The band: two long health
+  bars, the player's on the left and the other's on the right, mirrored, their ends at the time slanted, emptying towards the middle; the
+  names under them, gold; the time left large, gold on a burgundy plate between them (the plate blinking red,
+  the digits white, in the last 10 s), a see-through burgundy «Сдаться» with gold letters (`Kit.glass_button`
+  tinted) under it. A hit shakes and flashes a bar, the health lost stays pale `HOLD` 0.45 s and
   runs down; under a quarter the bar is red and throbs. «3», «2», «1» spring out in the middle of the screen
   (from 2.6× to their size, past it and back, fading at the end of their second), then «Бой!» with a shake; at
   the end «Победа!», «Поражение» or «Ничья» for `END_SHOWN` 2.2 s, the band held still and the beaten one's bar
   empty. Sounds (`tools/make_sounds.gd`, sounds/ui): `duel_count` a big drum for each number, `duel_fight` a
   drum and a gong, `duel_won` a short rising call, `duel_lost` two falling notes (a draw too). The switch
   «Дуэли» on «Fights» of the server window (`Rules.duels`, `[rules] duels` in `server.cfg`, on by default).
-  Shots `duel-ask`, `duel-count`, `duel-fight`, `duel-host-settings`, and the films `duel-film` and
+  Shots `duel-ask`, `duel-count`, `duel-fight`, `duel-hurry`, `duel-host-settings`, `team-person`, and the films `duel-film` and
   `duel-film-lost` (run with `--fixed-fps 20`: the countdown, blows each way and «Победа!» or «Поражение», a
   frame each 1/20 s of the duel's clock). Test: `save_test` `_run_duel_hud`.
 

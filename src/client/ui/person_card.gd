@@ -74,9 +74,10 @@ func show_person(id: int, name: String, screen_pos: Vector2) -> void:
 			game.trade.ask(id)
 			game.hud.toast(Lang.line("[trade_asked]", [name])))
 	if game.duel != null and not game.duel.dueling() and (game.rules == null or game.rules.duels):
-		_button("[challenge_to_a_duel]", func() -> void:
+		# In a duel's colours (UiStyle.duel_tint), as the challenge's «Принять».
+		UiStyle.duel_tint(_button("[challenge_to_a_duel]", func() -> void:
 			game.duel.ask(id)
-			game.hud.toast(Lang.line("[duel_asked]", [name])))
+			game.hud.toast(Lang.line("[duel_asked]", [name]))))
 	_open(screen_pos, SHOW_TIME)
 
 
@@ -122,7 +123,7 @@ func show_duel_ask(id: int, name: String) -> void:
 	row.add_theme_constant_override("separation", 4)
 	_box.add_child(row)
 	_button("[decline]", func() -> void: game.duel.answer(id, false), row)
-	_button("[accept]", func() -> void: game.duel.answer(id, true), row)
+	UiStyle.duel_tint(_button("[accept]", func() -> void: game.duel.answer(id, true), row))
 	var hud: Control = get_parent()
 	reset_size()
 	_open(Vector2.INF, DUEL_TIME)
@@ -163,11 +164,12 @@ func _clear() -> void:
 		c.queue_free()
 
 
-func _button(text: String, action: Callable, parent: Node = null) -> void:
+func _button(text: String, action: Callable, parent: Node = null) -> Button:
 	var b := Kit.button(text, func() -> void:
 		action.call()
 		close(), 0, 26)
 	(parent if parent != null else _box).add_child(b)
+	return b
 
 
 ## A new invitation opens the card; one gone is forgotten.
