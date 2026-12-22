@@ -1714,6 +1714,7 @@ func _show_slots(bag, cells: Array) -> void:
 		seen[0] = s.duplicate(true) if s != null else null
 		cell.seen = seen
 		cell.texture = ItemIcons.of_stack(s)
+		cell.grade = ItemIcons.glow_of(s)
 		cell.tag = ""
 		cell.number = "×%d" % s[1] if s != null and s[1] > 1 else ""
 		cell.strip_of(bag, i)
