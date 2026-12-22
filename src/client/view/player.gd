@@ -957,14 +957,17 @@ func _show_line() -> void:
 
 
 ## Feels the wind for the kite in the hand in use (kite_air, kite_to) on `clock` where the
-## figure stands in `world`, and how lit the sky is (`sky_light`, Sky.sky_light).
-func feel_wind(clock, world, sky_light: float) -> void:
+## figure stands in `world`, how lit the sky is (`sky_light`, Sky.sky_light) and how much sun there is (`sun_light`,
+## Sky.sun_light), and finds the ground under the kite for its shadow.
+func feel_wind(clock, world, sky_light: float, sun_light: float) -> void:
 	var hand: Dictionary = held.get(held.active, {})
 	if not kite_up or hand.get("kite", {}).is_empty():
 		return
 	kite_air = KiteView.air_at(clock, world, position)
 	kite_to = clock.wind_dir()
 	KiteView.light = sky_light
+	KiteView.sun = KiteView.shadow_sun(sun_light, clock.clouds)
+	kite_view.find_ground(world)
 
 
 ## The kite in the hand in use, flown in the wind where the figure stands (see kite_air).

@@ -2143,6 +2143,13 @@ const SHOTS := {
 		"settings": {"pixel_scale": 4}, "wind": -PI / 4, "gust": 1.0, "hands": {"tool": "tools:kite", "facing": "s"}},
 	"kite-strong": {"time": 0.42, "season": 1, "weather": "cloudy", "find": "meadow", "warm": true, "hud": true,
 		"settings": {"pixel_scale": 4}, "wind": -PI / 4, "gust": 1.5, "hands": {"tool": "tools:kite", "facing": "n", "launch": true}},
+	# The kite's shadow on the ground under it. One kite shot a run: the launch is a toggle, the next would put it away.
+	"kite-shadow-bare": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "warm": true, "hud": false, "hide": ["chunks: grass"],
+		"settings": {"pixel_scale": 2}, "wind": -PI / 4, "gust": 1.5, "hands": {"tool": "tools:kite", "facing": "n", "launch": true}},
+	"kite-shadow": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "warm": true, "hud": false,
+		"settings": {"pixel_scale": 2}, "wind": -PI / 4, "gust": 1.5, "hands": {"tool": "tools:kite", "facing": "n", "launch": true}},
+	"kite-shadow-breeze": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "warm": true, "hud": false,
+		"settings": {"pixel_scale": 2}, "wind": -PI / 4, "gust": 0.6, "hands": {"tool": "tools:kite", "facing": "n", "launch": true}},
 	# The evening before a storm: a red sunset; beside it an ordinary one.
 	"sunset-red": {"warm": true, "time": 0.73, "season": 1, "weather": "partly_cloudy", "clearing": true, "ahead": [["storm", 0.3]], "weather_left": 0.2},
 	"sunset-plain": {"warm": true, "time": 0.73, "season": 1, "weather": "partly_cloudy", "clearing": true},
