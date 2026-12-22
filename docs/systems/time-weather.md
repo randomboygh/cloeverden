@@ -15,7 +15,9 @@ device's time, the season by the calendar and real weather.
   cloudy sky, a sand storm for a downpour, thunderstorm, hail or blizzard; `dry_in`, `dry_sand`, `dry_wind`: the
   server's rules where it matters, the walk's pace, getting wet and chilled, rain into the bag, fires and rain
   catchers, the events noticed), `daylight()`, `day_share()`,
-  `sun_time()`, `sunrise()` / `sunset()`, `moon_phase_light`, `wind_dir()`, `set_weather`, `settle_weather`,
+  `sun_time()`, `sunrise()` / `sunset()`, `moon_phase_light`, `moon()`, `overcast()`, `moonlight(of)`, `sky_light(of)` (how
+  bright the open sky is, 0 on a night with no moon: `Sky` draws by it, and by it the server knows who is seen in the dark,
+  `sight.gd`), `wind_dir()`, `set_weather`, `settle_weather`,
   `set_real_weather`, `ground_fog`, `ice`; snow on the ground (`snow`) grows only while snow falls harder than
   `SNOW_FALLS`, by `SNOW_LAYS` × snowfall² a day (a snowfall whitens the ground in a quarter of a day, a blizzard
   in about a tenth), stays in winter between snowfalls and melts out of winter by `SNOW_MELT` a game day (a full cover in a day, the ice

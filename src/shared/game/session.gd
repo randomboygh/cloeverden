@@ -33,6 +33,7 @@ const Duels := preload("res://src/shared/game/duels.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
 const Wasps := preload("res://src/shared/game/wasps.gd")
 const Sacks := preload("res://src/shared/game/sacks.gd")
+const Sight := preload("res://src/shared/game/sight.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Currents := preload("res://src/shared/world/currents.gd")
@@ -140,6 +141,8 @@ var sacks := Sacks.new()
 ## down, claimed or rowed by number 0, is told of as theirs (PlayerLink).
 signal owned
 var owners := {}
+## Which of the others a player sees in the dark (Sight): PlayerLink tells of no more.
+var sight := Sight.new()
 ## The characters playing (Character) and the workshop of each (Workshop), in one
 ## order; the animals see the characters as people.
 var players: Array = []
@@ -272,6 +275,14 @@ func _init(w, g, c: Clock, r, p) -> void:
 	sacks.placed = placed
 	sacks.players = players
 	sacks.drops_changed.connect(actions.drops_changed.emit)
+	sight.world = world
+	sight.clock = clock
+	sight.placed = placed
+	sight.wildfire = wildfire
+	sight.teams = teams
+	sight.duels = duels
+	sight.players = players
+	actions.attacked.connect(sight.reveal)
 	# The animals and plants met go into the knowledge of the one who met them.
 	actions.met.connect(_on_met)
 	wildlife.bit.connect(_on_bit)
@@ -397,6 +408,7 @@ func remove_player(who) -> void:
 	crews.forget(who)
 	trades.forget(who, players)
 	duels.forget(who, players)
+	sight.forget(who)
 	if i >= 0:
 		players.remove_at(i)
 		workshops.remove_at(i)

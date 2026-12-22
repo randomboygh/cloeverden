@@ -1991,10 +1991,11 @@ func _test_cheats_told() -> void:
 	req.day_speed = day
 	req.own_rules = cfg.rules
 	var switches := {"speed": 4.0, "noclip": true, "hunger": false, "skill": 10.0, "free_build": true, "tool_wear": true,
-		"boost": 10.0, "moon": 0.5, "air_temp": 30.0, "wind": 2.0, "wind_dir": 1.0, "weather": 4, "decay_days": 1.0}
+		"boost": 10.0, "moon": 0.5, "air_temp": 30.0, "wind": 2.0, "wind_dir": 1.0, "weather": 4, "decay_days": 1.0,
+		"phenomenon": "biomes:tulip_bloom"}
 	req.handle(["cheats", 1, [switches]])
 	_check(who.haste == 4.0 and who.body.noclip and not who.vitals.hunger and s.rules.free_build and s.rules.tool_wear
-		and is_equal_approx(s.clock.time_speed, day * 10.0), "their switches are taken")
+		and is_equal_approx(s.clock.time_speed, day * 10.0) and s.clock.calendar.pin == "biomes:tulip_bloom", "their switches are taken")
 	net.command("cheats host")
 	_check(told.call() == [[Protocol.CHEATS_MAY, [false, "host", day]], [Protocol.HEARD, "[you_may_no_longer_cheat]"]],
 		"taken away, they are told")
@@ -2006,6 +2007,7 @@ func _test_cheats_told() -> void:
 	var c: Clock = s.clock
 	_check(not s.rules.free_build and not s.rules.tool_wear and is_equal_approx(c.time_speed, day) and c.moon_pin == -1.0
 		and c.air_pin == Clock.FREE_AIR and c.wind_pin == -1.0 and c.wind_dir_pin == Clock.FREE_WIND_DIR and c.weather_auto
+		and c.calendar.pin == ""
 		and is_equal_approx(s.rules.building_decay_days, Rules.of(cfg.rules).building_decay_days),
 		"once nobody may, the world's are as the server has them, its own rules too")
 	# «По умолчанию» on a server: the same by one who may.
@@ -2014,7 +2016,7 @@ func _test_cheats_told() -> void:
 	_check(s.rules.free_build and c.moon_pin == 0.5, "«world_back» of another type is nothing")
 	req.handle(["cheats", 4, [{"world_back": true}]])
 	_check(not s.rules.free_build and not s.rules.tool_wear and is_equal_approx(c.time_speed, day) and c.moon_pin == -1.0
-		and who.haste == 4.0, "«world_back» puts the world's back, a player's own left to them")
+		and c.calendar.pin == "" and who.haste == 4.0, "«world_back» puts the world's back, a player's own left to them")
 
 
 ## The setting in the server's file and its arguments: a playtest server is everyone's unless told otherwise;
