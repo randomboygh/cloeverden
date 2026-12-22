@@ -187,9 +187,7 @@ func _paint_news() -> void:
 ## Fills the list with the rows of `_page`: the seed, the kind of world and the land's
 ## settings with the row «Моды» last, or the mods, or the bundles of one mod.
 func _build_rows() -> void:
-	for row in _list.get_children():
-		_list.remove_child(row)
-		row.queue_free()
+	Kit.clear(_list)
 	_choices.clear()
 	_starts = null
 	var s = game.settings

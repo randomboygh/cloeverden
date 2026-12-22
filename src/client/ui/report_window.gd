@@ -77,9 +77,7 @@ func _say(text: String, color: Color) -> Label:
 
 
 func _fill_foot(buttons: Array) -> void:
-	for c in _foot.get_children():
-		_foot.remove_child(c)
-		c.queue_free()
+	Kit.clear(_foot)
 	for b: Button in buttons:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_foot.add_child(b)
@@ -120,9 +118,7 @@ func _copied() -> void:
 func _send() -> void:
 	_let_field_go()
 	_whole = report.text(words.text)
-	for c in _said.get_children():
-		_said.remove_child(c)
-		c.queue_free()
+	Kit.clear(_said)
 	became = _say("", UiStyle.GOOD)
 	_say("[report_steps]", UiStyle.INK)
 	_fill_foot([Kit.button("[report_open_again]", _hand_over), Kit.accent_button("[close]", back)])

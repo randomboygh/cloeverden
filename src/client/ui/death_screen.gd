@@ -313,9 +313,7 @@ func fill() -> void:
 	var t := float(death.get("time", 0.0)) * 24.0
 	_when.text = Lang.f("[day_n2]", [int(death.get("day", 0)), int(t), int(fmod(t * 60.0, 60.0))])
 	# Out of the grid at once: the panel is measured below, before the frame ends.
-	for c in _lost.get_children():
-		c.queue_free()
-		_lost.remove_child(c)
+	Kit.clear(_lost)
 	var lost: Array = death.get("lost", [])
 	for st: Array in lost:
 		var s := HotbarSlot.new(SLOT)
@@ -330,9 +328,7 @@ func fill() -> void:
 	_sack_row.visible = not lost.is_empty()
 	_fill_sack()
 	var points: Array = character.respawn_points()
-	for c in respawn.get_children():
-		c.queue_free()
-		respawn.remove_child(c)
+	Kit.clear(respawn)
 	var choices := points.duplicate()
 	if game.settings.in_effect("revive_at_death"):
 		var fell: Array = death.get("at", [])
@@ -369,9 +365,7 @@ func _fill_sack() -> void:
 ## What the life that ended did, a value over its caption in two columns, and the
 ## world's deaths under them; nothing for a death saved before lives were counted.
 func _fill_stats(death: Dictionary) -> void:
-	for c in _stats.get_children():
-		c.queue_free()
-		_stats.remove_child(c)
+	Kit.clear(_stats)
 	var lived: Variant = death.get("life")
 	_stats_panel.visible = lived is Dictionary
 	if not (lived is Dictionary):

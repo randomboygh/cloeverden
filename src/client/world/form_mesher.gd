@@ -3,7 +3,7 @@ extends "res://src/client/world/mesh_faces.gd"
 ## ramps, upturned ramps, stairs, the notches under a band of stairs and a hipped roof's corners) for ChunkMesher: each form is laid out rising
 ## toward the north and turned to the side it faces. A face on the side of the cell is
 ## left out where a cell that hides what is behind it lies beside, unless that one is a
-## form too that leaves its side open (`covers_side`); the sloping and inner faces are
+## form too that leaves its side open (`hides`); the sloping and inner faces are
 ## always drawn.
 
 const RAMP := WorldData.FORM_RAMP
@@ -94,6 +94,30 @@ static func covers_side(form: int, d: int) -> bool:
 	return d == (2 if kind == UPPER else 3)
 
 
+## Whether a block of form `beside` hides the side `d` (DIRS) of the block of form `form` it lies against: its own side
+## there is whole or of the same outline, as those of two ramps side by side. A side hidden and drawn all the same shows in
+## single pixels along the edge the two tops share, dark on a snowy roof.
+static func hides(form: int, beside: int, d: int) -> bool:
+	if covers_side(beside, d ^ 1):
+		return true
+	var shape := _outline(form, d)
+	return shape >= 0 and shape == _outline(beside, d ^ 1)
+
+
+## The outline of the side `d` of a block of form `form` that is closed in part: 8 * its kind + the side of the cell it is
+## the highest at; a hipped roof's corner has two of a ramp's. -1 for a side closed or open as a whole.
+static func _outline(form: int, d: int) -> int:
+	var kind := WorldData.form_kind(form)
+	if kind == WorldData.FORM_CUBE:
+		return -1
+	var turns := form >> 2 & 3
+	# The same side of the form as SHAPES has it, rising north.
+	var side := turn_dir(d, 4 - turns)
+	if kind == HIP:
+		return RAMP * 8 + turn_dir(5 - side, turns) if side == 0 or side == 5 else -1
+	return kind * 8 + turn_dir(5, turns) if side <= 1 else -1
+
+
 ## The low corners (bits 0..3, as a slope's: WorldData shapes) of form `form` as the contact shadow sees it: a ramp stands
 ## there as a slope; what hangs over the floor or leaves its foot open casts none.
 static func low_corners(form: int) -> int:
@@ -121,7 +145,7 @@ static func form_faces(buf: MeshBuffers, c: PackedByteArray, lean: PackedByteArr
 		var d := turn_dir(f[0], turns)
 		if d >= 0:
 			var j := i + offsets[d]
-			if cov[c[j]] and (not forms.has(j) or covers_side(forms[j], d ^ 1)):
+			if cov[c[j]] and (not forms.has(j) or hides(form, forms[j], d)):
 				continue
 		var pts := []
 		for v: Vector3 in f[2]:

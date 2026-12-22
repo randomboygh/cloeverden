@@ -4,7 +4,7 @@ Part of [Interface and settings](../ui.md). The parts windows are assembled from
 
 **The UI kit** (`src/client/ui/kit/`, decision 2026-11-11, option Б). Windows are assembled from ready parts,
 not drawn anew. A window's frame, place and size are `KitWindow`'s (`window.gd`); those that still draw their own
-are the bag, the settings, the map, the menus, the death screen and the photo mode (UI-12, moved one by one). A new
+are the map, the death screen and the photo mode (UI-12, moved one by one). A new
 window is made from the kit too, and a new shared part is added to the kit and to the «Interface gallery».
 
 **Rows of buttons** (the owner's rule, 2026-12-20). In a window's row of buttons the main action — the amber
@@ -52,7 +52,7 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   `framed_button` (the HUD buttons, the strip's arrows), the switch `check` (`switch.gd`: in pixels: a pill track in a dark edge and a round knob in a thick one, off — dark track and pale knob on the left, on — dim amber track and amber knob on the right; the round ends are pixel circles drawn by pixel art's rules — even steps that never grow towards the diagonal, the same on every side (`_round`); inside its edge the track's ends follow the knob's steps (`_round_around`), so the room between them is one pixel all round — the text to its left); the input field `field` (the caret
   and tab switching in the browser — `TextField.fit`) and one of several lines `text_box` (`TextField.fit_box`: it stands
   in a list, so a finger dragged over it scrolls the list, or its own lines while it has the keys and more of them than
-  show; the hint is in words, not a key); column, row, inset; a scrolled list `scroll` (also by
+  show; the hint is in words, not a key); column, row, inset; `clear`, which empties a container for it to be filled anew; a scrolled list `scroll` (also by
   finger, `DragScroll`, with insets as in the settings: on the right as on the left, more only for a shown bar); the look of the screen's big buttons `octagon_look`,
   semi-transparent ones `see_through` (icon edged dark by `UiStyle.outlined`, like the letters), light white see-through ones over the world `glass_button` (`UiStyle.glass_button`: frame 45 %, fill 30 %, white letters edged dark; the chat's quick phrases); in the HUD's «Glass» style the frames become lenses of pixel glass (`UiStyle.glass_of` → `GlassBox`, [hud.md](hud.md) «The «Glass» style»), a colour sample `swatch`; the section strip `section` (a pale line with an icon and a name between groups: the chests in the inventory, the sections of the settings and of the server window). Sizes: `BUTTON_H` 30, `FIELD_H` 26, `SQUARE`
   32.
@@ -77,7 +77,7 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   the height of every window. `Kit.shrink(wide, room, up)` gives the scale: 1 where it fits; where a whole number
   of screen pixels per pixel (`Kit.up_of`) costs no more than `Kit.WHOLE_COST` of the size, it is taken, so the
   font's lines stay even (3 on that phone, as at the usual size). The bag (`InventoryWindow.fit_scale`), the
-  settings, the asks, the person's card, the messages, the clock, a mode's bar, the death's panels and the main
+  asks, the person's card, the messages, the clock, a mode's bar, the death's panels and the main
   menu's name and column use the same function. A container puts its children's `scale` back to 1: only a control
   that stands in no container can be drawn so. The phone's keyboard makes no window smaller.
   A `full` window (set before `show_fitted`) stands at one size whatever it shows: `Kit.window_tall` high and
@@ -96,10 +96,22 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   laid out (a wrapped text measured anew at its width, a note shown), the window fits itself again. A wrapped text
   no container has laid out yet asks for a letter a line, so before a window is drawn smaller for want of room its
   containers are laid out at once and it is measured again (`_sort_now`).
+  A window stands in the middle of the screen, or at its top where it is taller (`place(screen, s)`).
+  `fit` covers the screen, sizes the panel (`shape`: `layout`, and how large it is drawn, `drawn`), puts it in its place
+  (`stand`) and brings the window over the others; a part that asks for other room fits it where it is, under a window
+  opened over it. The bag (`InventoryWindow`) is a window too, one the game goes on round: no shade, the mouse ignored
+  outside its panel, a `shape` and a `place` of its own (its cells and rows, the room over the hotbar,
+  [hud.md](hud.md)), and it stays where it is among the windows, as the HUD lays it out hidden too. What a window takes on
+  the screen is its `panel`'s rect, never the window's own: that one is the whole screen.
 - `shade.gd` — the shade behind a window, the pause menu and the sleep screen: as large as its parent but drawn
   over the whole window (`window_rect`), so a phone's camera cutout and a browser's toolbars, outside the safe
   rect the HUD is laid out in, are darkened too; the map and the death screen draw theirs with `window_rect`.
   `light(at, r)` leaves an octagon of light in it (`Callouts`).
+- `screen.gd` — `KitScreen`, the interface's screen on a layer beside the HUD, for what shows while the HUD is hidden (the
+  main menu): it stands at the HUD's place and scale, with its theme and sharp pixels, and a `KitWindow` in it is laid
+  out anew as they change. A layer without it shows the engine's own font, smeared.
+  The main menu is such a screen itself: its column of buttons and its loading card are no windows but share the screen with
+  the game's name over the painted land (`menu_pages.gd`, `_fit`).
 - `two_tap.gd` — two-touch buttons: the first paints red, the second does; with `wait` the redness fades by
   itself; `paint` — its own look of waiting (the build and farm palettes light like tabs, «Stop the server»
   changes its label).
