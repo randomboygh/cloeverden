@@ -160,6 +160,8 @@ const SCHEMAS := {
 		# Something cold eaten or drunk (a handful of snow): the body's warmth (Vitals, 0..100,
 		# COMFORT 50) drops by this much at once (Vitals.chill).
 		"chills": {"type": "float", "min": 0.0, "max": 30.0, "default": 0.0},
+		# A tea that drives sleep off: the energy (Vitals, 0..100) one gives back at once (Vitals.wake_up).
+		"wakes": {"type": "float", "min": 0.0, "max": 100.0, "default": 0.0},
 		# A tea that gives strength: work, swimming and jumps cost this share less stamina,
 		# and hunger, thirst, sleepiness or the cold do not lower its most, for `vigor_time`
 		# seconds; drunk, it fills stamina to its most (Vitals.invigorate).
@@ -316,6 +318,9 @@ const SCHEMAS := {
 		# The model it has set down (`models/<placed_model>.png`, its boxes too), when not its `model`: a note
 		# lies rolled up as a drop and in the hand but hangs flat on a wall.
 		"placed_model": {"type": "string", "default": ""},
+		# How many more models a nest has set down, for the eggs seen in it: `models/<model>_1.png` with one, `_2`
+		# with two, …, the last for more. What lies in a feeder needs none (Props._with_feed).
+		"fill_models": {"type": "int", "min": 0, "max": 8, "default": 0},
 		# A canvas (backlog 2в item 10): hung on a wall (`wall`) and painted at a tap with the dyes'
 		# shades, a point a voxel (Picture, Placed.paint): `canvas_width` × `canvas_height` points,
 		# its picture's bottom row at voxel level `canvas_at` of its model.
@@ -454,6 +459,17 @@ const SCHEMAS := {
 		# (Vitals units; Placed.RAIN_CATCH), drunk from or drawn into an empty vessel there
 		# (Placed.draw_water).
 		"rain_water": {"type": "float", "min": 0.0, "default": 0.0},
+		# A rain catcher for the animals of the yard (Yard): a vessel of water tapped on it pours in.
+		"waterer": {"type": "bool", "default": false},
+		# A feeder of the yard (Yard, backlog 2х.10): a store set down out of which the kept animals
+		# (a species that `eats`) staying near it eat their `tame_food` by themselves.
+		"feeder": {"type": "bool", "default": false},
+		# A nest of the yard: a store set down in which the kept animals staying near it lay (a species'
+		# `lays`) and brood.
+		"nest": {"type": "bool", "default": false},
+		# A coop of the yard: a store set down in which so many of the kept animals staying near it (a species
+		# whose `roost` is `coop`; its young take no room) sleep the night, and lay as in a nest.
+		"coop": {"type": "int", "min": 0, "max": 32, "default": 0},
 		# A rain catcher that waters beds (a drip barrel): the dry beds with a crop within this many
 		# cells of it each way, at its ground's level or one up or down, are wet once a day while it
 		# holds `drip_water` for each (ActionsFarm.auto_water); a vessel of water tapped on it pours
@@ -472,6 +488,9 @@ const SCHEMAS := {
 		"fuel_max": {"type": "float", "min": 0.0, "default": 0.0},
 		"fuel_start": {"type": "float", "min": 0.0, "default": 0.0},
 		"hot_fuel": {"type": "bool", "default": false},
+		# A hearth of a stone that takes the heat in (a soapstone stove): having burned long enough it warms as many
+		# seconds more after its fire is out, less and less (Placed.stone_warmth, Warmth.fire_heat). 0: none.
+		"keeps_heat": {"type": "float", "min": 0.0, "max": 36000.0, "default": 0.0},
 		# A fire in a hearth of its own (a `model`: a kiln, a forge): where in its model its flames
 		# burn, in voxels from its north-west corner before it is turned ([0, 0, 0]: low in its
 		# middle, a fireplace), and how many voxels over them its light hangs (`light_lift`: low at
@@ -608,6 +627,9 @@ const SCHEMAS := {
 		# A light is used up as it burns: once lit in a hand, one of the stack burns this
 		# many seconds and is gone (Character.burning); 0 burns for ever.
 		"burns": {"type": "float", "min": 0.0, "default": 0.0},
+		# A light set down that warms a little (a lamp of soapstone): the degrees at its flame, down to nothing
+		# Warmth.LAMP_REACH world units off (Warmth.lamp_heat).
+		"heats": {"type": "float", "min": 0.0, "max": 26.0, "default": 0.0},
 		# A light that is refilled, not used up (a lantern): burnt down, in a hand or set down,
 		# it becomes `burns_to` (an empty one) instead of being gone; an empty one becomes
 		# `refills_to` (the full one) for one item of `lamp_oil` (tar, fat) from the bag
@@ -782,6 +804,9 @@ const SCHEMAS := {
 		# a roof does (Character._roofed, Placed.shelter_at); bodies walk in, only its floor is
 		# solid; a bed in it is no place to come back at after death (Character.find_respawns).
 		"shelter": {"type": "bool", "default": false},
+		# An arch set down (two tusks over a way): bodies walk under it, only what stands on the ground in its own column
+		# of voxels is solid (Placed.read_footprints).
+		"arch": {"type": "bool", "default": false},
 		# A greenhouse set down (backlog 2g item 21): the crops on the beds of its square live through
 		# the winter and grow there at this share of their pace; no rain or snow falls on them
 		# (ActionsFarm, Placed.greenhouse_over). 0 is none. `greenhouse_warm`: the pace there in
@@ -860,14 +885,18 @@ const SCHEMAS := {
 		# are idle ones played now and then as it stands (`idle_anim`: one animation played
 		# through, else a pose at random); the last `attack` ones (after the hop) its attack
 		# (shown as it leaps to bite, Wildlife._fight_step), kept out of the idles; after
-		# those `run` ones of its gallop (as it flees, hunts or charges), `hurt` ones of its
+		# those `call` ones of its cry (a rooster's crow, `calls` heard with it), `sit` ones of
+		# it lying down (on its eggs in the first, asleep in the last), `run` ones of its gallop
+		# (as it flees, hunts or charges), `hurt` ones of its
 		# flinch at a blow and `death` ones (the last kept on its carcass till it is taken,
 		# Creatures.show_bodies). Rows of the picture: 1 the side alone, 3 the side, the front
-		# (coming at the camera) and the back.
+		# (coming at the camera) and the back; one with `breeds` has them for each breed.
 		"walk": {"type": "int", "min": -1, "default": -1},
 		"views": {"type": "int", "min": 1, "max": 3, "default": 1},
 		"hop": {"type": "int", "min": 0, "default": 0},
 		"attack": {"type": "int", "min": 0, "default": 0},
+		"call": {"type": "int", "min": 0, "default": 0},
+		"sit": {"type": "int", "min": 0, "default": 0},
 		"run": {"type": "int", "min": 0, "default": 0},
 		"hurt": {"type": "int", "min": 0, "default": 0},
 		"death": {"type": "int", "min": 0, "default": 0},
@@ -895,11 +924,18 @@ const SCHEMAS := {
 		"off_hours": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.2},
 		"flight": {"type": "float", "min": 1.0, "default": 28.0},
 		"tints": {"type": "list", "of": "color", "default": []},
+		# Its breeds by name, the wild one first: its picture has the views' rows once for each, one under
+		# another, and its live item (`trapped`) a picture for each, `<icon>_<breed>`. A tame one's young
+		# are of a parent's (Yard).
+		"breeds": {"type": "list", "of": "string", "default": []},
 		# What comes off it when struck (Effects.tufts, client only): tufts of fur, feathers, or
 		# nothing (a fish, a frog); coloured as its own picture.
 		"coat": {"type": "enum", "values": ["none", "fur", "feathers"], "default": "none"},
 		"flock": {"type": "list", "of": "int", "len": 2, "min": 1, "default": [1, 1]},
-		"roost": {"type": "enum", "values": ["ground", "trees"], "default": "ground"},
+		# Where it sleeps: on the ground, up in a tree, or (`coop`) a wild one on the ground and a tame one in
+		# a coop near where it stays (an item's `coop`) or under a roof (Yard): in the open it gives half as
+		# much, and a beast may come by night and take it.
+		"roost": {"type": "enum", "values": ["ground", "trees", "coop"], "default": "ground"},
 		"likes": {"type": "list", "of": "ref:plants", "soft": true, "default": [], "rel": "feeds_on"},
 		# Of the plants it likes, the ones it goes for first (a rabbit's clover): a grazer
 		# looks farther for them, oftener, and lingers there (Wildlife._place).
@@ -909,6 +945,9 @@ const SCHEMAS := {
 		"pecks": {"type": "float", "min": 0.0, "default": 0.0},
 		"peck_takes": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.5},
 		"biomes": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},
+		# Where it is met too, but seldom: the share `strays` of its `count` lives in the biomes it `strays_to`.
+		"strays_to": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},
+		"strays": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.1},
 		"calls": {"type": "sound", "default": ""},
 		"alarm": {"type": "sound", "default": ""},
 		# Hunting: the hits of power 1 it takes (0: it cannot be hit) and what its
@@ -924,7 +963,7 @@ const SCHEMAS := {
 		"stamina": {"type": "float", "min": 0.0, "default": 0.0},
 		# Taming by hand (Taming): the foods it eats from a hand (it does not flee from one who
 		# holds them), how many feedings make it tame, the wool a knife shears off a tame one
-		# every `wool_days` days, a young one every `breed_days` days from two tame ones that
+		# every `wool_days` days, a young one every `breed_days` days (0: never so) from two tame ones that
 		# stay together and ate from a hand within a day, while fewer than `herd` tame ones of
 		# the kind live there.
 		"tame_food": {"type": "list", "of": "ref:items", "soft": true, "default": [], "rel": "feeds_on"},
@@ -934,8 +973,39 @@ const SCHEMAS := {
 		"tend_swing": {"type": "float", "min": 0.05, "default": 0.6},
 		"wool": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "shear"},
 		"wool_days": {"type": "float", "min": 0.1, "default": 2.0},
-		"breed_days": {"type": "float", "min": 0.1, "default": 4.0},
+		"breed_days": {"type": "float", "min": 0.0, "default": 4.0},
 		"herd": {"type": "int", "min": 2, "default": 8},
+		# The yard (Yard, backlog 2х.10): a tame one that `eats` is kept. It eats that many portions of its
+		# `tame_food` a game day out of a feeder near where it stays (an item's `feeder`), of which it
+		# finds the share `grazes` itself outside winter where grass grows round it, and drinks `drinks`
+		# of water a day (as much as `rain_water` counts) out of a rain catcher or open fresh water near.
+		# Hungry or thirsty it gives nothing (its `wool` stops growing). 0 eats: a tame one that needs no care.
+		"eats": {"type": "float", "min": 0.0, "default": 0.0},
+		"grazes": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"drinks": {"type": "float", "min": 0.0, "default": 0.0},
+		# After how many days with nothing to eat it dies, 0: never (thirst alone never kills). Only the days its
+		# owner or one of their team is in the world count, and the owner is told two days before (Yard).
+		"starves_days": {"type": "float", "min": 0.0, "default": 0.0},
+		# What a kept one gives by itself, by the days it was well kept (Yard): its egg (`lays`) every
+		# `lays_days` of them, into a nest or a coop near where it stays (an item's `nest`, `coop`), on the
+		# ground where none stands; what it sheds (`sheds`, a feather) every `sheds_days`, where it goes.
+		"lays": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "lay"},
+		"lays_days": {"type": "float", "min": 0.25, "default": 1.0},
+		"sheds": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "shed"},
+		"sheds_days": {"type": "float", "min": 0.25, "default": 4.0},
+		# Its young out of its eggs (0 `clutch`: by pairs, `breed_days`): with a `clutch` of them left in a nest
+		# and its `mate` in the yard, in spring or by a burning fire, it sits on them `broods_days` days and as
+		# many `young` hatch (its own kind when none is named), of its breed or its mate's.
+		"clutch": {"type": "int", "min": 0, "max": 12, "default": 0},
+		"broods_days": {"type": "float", "min": 0.1, "default": 2.0},
+		"mate": {"type": "ref:creatures", "soft": true, "default": "", "rel": "mates_with"},
+		"young": {"type": "ref:creatures", "soft": true, "default": "", "rel": "bears", "via": "hatch"},
+		# A young one: after `grows_days` well kept days it is one of these kinds, by chance (one named twice,
+		# twice as often).
+		"grows_to": {"type": "list", "of": "ref:creatures", "soft": true, "default": [], "rel": "grows_into", "via": "grow"},
+		"grows_days": {"type": "float", "min": 0.1, "default": 4.0},
+		# A beast that comes by night for a tame one asleep in the open in its land, such as it hunts (Yard).
+		"raids": {"type": "bool", "default": false},
 		# The live animal a baited trap turns it into (ActionsTame.step_traps), "" none.
 		"trapped": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "trap"},
 		# A baited trap far from every player, on the ground of one of its biomes, catches
@@ -1745,7 +1815,9 @@ const RELATIONS := {
 	"drops": "gives the named items when acted on (`via`)",
 	"becomes": "turns into the named record when acted on",
 	"builds": "puts the named cell into the world",
-	"grows_into": "planted or sown, grows into the named record",
+	"grows_into": "planted, sown or grown up, turns into the named record",
+	"mates_with": "has its young with the named kind",
+	"bears": "brings the named kind into the world as its young",
 	"repaired_with": "is mended with the named items",
 	"feeds_on": "eats or seeks out the named records",
 	"caught_in": "is caught in the named trap",
@@ -1768,7 +1840,7 @@ const RELATIONS := {
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/world_actions.gd, tools.gd) decide what each one takes.
-const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "trap", "tread", "eat", "open", "cast"]
+const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "trap", "tread", "eat", "open", "cast", "lay", "shed", "hatch", "grow"]
 ## Fields every record may have besides its kind's: a text for the player, tags for
 ## reports and search (they decide nothing in the engine), which of the record's numbers
 ## are provisional, still to be balanced, and the ids it had before (`was`), so a save
@@ -1795,6 +1867,9 @@ const BUNDLE_SCHEMA := {
 	"title": {"type": "string"},
 	"requires": {"type": "list", "of": "string", "default": []},
 	"wants": {"type": "list", "of": "string", "default": []},
+	# Its creatures come into the worlds begun without it too, to the lands of their biomes (Mods.additive:
+	# otherwise a bundle with creatures joins none); one with cells or things that grow never does.
+	"joins": {"type": "bool", "default": false},
 	# As a mod's: the bundle's files made or finished by hand (tools/hand_art.gd).
 	"hand": {"type": "list", "of": "string", "default": []},
 }

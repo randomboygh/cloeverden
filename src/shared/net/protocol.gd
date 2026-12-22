@@ -42,7 +42,9 @@ extends RefCounted
 ## 20: who is not seen in the dark is not told of (Sight): a shape has no name and a number made up for the player told
 ## (PERSON's last field says whose it was once they are known), and music from the dark has a place of its own (MUSIC_AT).
 ## 21: what the player's game keeps its map of the world under (the welcome's `map`), and the chunks told whole (SEEN).
-const VERSION := 21
+## 22: what a server tells of itself before the hello (ABOUT) and its message of the day (MOTD).
+## 23: whose a tame animal is and how it is kept (TAME), and what is asked of it (TEND).
+const VERSION := 23
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -67,6 +69,15 @@ const DEAD_AFTER := 20.0
 const PING_EVERY := 5.0
 ## The file CI writes the build's version into (tools/build_info.py); "dev" without it.
 const BUILD_INFO := "res://build_info.json"
+
+## What a server tells of itself to a game that has not joined it, from «Присоединиться»: the one
+## request answered instead of a HELLO, args []; the reply is ServerFacts.of's dictionary (a game takes the
+## fields it knows, a later version may add some), and the one who asked closes. Its shape stays the same
+## from version to version, since it is asked before the versions are compared. A server of before version 22
+## closes with «hello first» instead.
+const ABOUT := "about"
+## The words a server closes with (CLOSE_REFUSED) when the first message is no hello.
+const HELLO_FIRST := "hello first"
 
 ## The first request over a socket, said in plain: [VERSION, the version of the code a client
 ## and a server share (code_version), the player's name, the public half of their device's key
@@ -118,6 +129,8 @@ const FRONT := "front"
 const DRAW := "draw"
 ## Lets go the weapon drawn (DRAW) toward a point: [aim] (shoot), as strong, far and true as long as it was drawn.
 const SHOOT := "shoot"
+## Asks something of a tame animal: [its id, "stroke" | "stay" | "follow" | "take" (into the bag)] (ask).
+const TEND := "tend"
 ## Gathers what was tapped: [target] (gather), the target as WorldActions reads it.
 const GATHER := "gather"
 ## Takes the things lying near the feet: [mode, past_limit] or [mode, past_limit, ids not to take] (pick_up_near).
@@ -533,7 +546,8 @@ const PROP_GONE := "prop_gone"
 const PROP_LIT := "prop_lit"
 ## A door was opened or shut: [cell, open] (Placed.opened).
 const PROP_OPENED := "prop_opened"
-## What a campfire has left to burn: [cell, seconds] (Placed.fuel_changed).
+## What a campfire has left to burn: [cell, seconds], and for a stove whose stone takes the heat in how many seconds
+## it would warm on with no fire: [cell, seconds, seconds] (Placed.fuel_changed, stone_warmth).
 const PROP_FUEL := "prop_fuel"
 ## What a rain catcher holds: [cell, water] (Placed.water_changed).
 const PROP_WATER := "prop_water"
@@ -576,6 +590,10 @@ const VESSEL_CARGO := "vessel_cargo"
 const ANIMAL := "animal"
 ## An animal left the world: [id].
 const ANIMAL_GONE := "animal_gone"
+## Whose a tame animal is and how it is kept, once it is within the zone and when that changes: [id,
+## its owner's number, the name the owner goes by ("" not known), whether it stays where it was told
+## to (else it follows), how it is (Yard.shown)].
+const TAME := "tame"
 ## Where the animals that moved are, every tick: [[id, position, lift, facing, flying,
 ## perched, moving, hop, left, near, state], …] (the fields of Wildlife.Animal).
 const SNAP := "snap"
@@ -743,6 +761,9 @@ const RULES := "rules"
 ## "listed", "all"), the clock's own pace (Config.day_speed), which CHEATS' «boost» multiplies];
 ## after the welcome and whenever it changes.
 const CHEATS_MAY := "cheats_may"
+## The server's message of the day (Motd, Config.motd): [text], "" for none; after the welcome and whenever
+## the host changes it.
+const MOTD := "motd"
 ## The client leaves on purpose: [] (the server lets the character linger a while less).
 const BYE := "bye"
 ## The client is still there: [], when it has sent nothing for PING_EVERY seconds.

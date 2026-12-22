@@ -79,7 +79,8 @@ length up to `CHAT_MAX` 160.
   `mods` (the server's bundles), `content` (the hash of its files) and `size`, and does not close the link: the
   game takes the files it lacks and says `enter` again (the events `mod_list` [] → [size, bytes], `mod_files`
   [[hash…]] → `mod_data` [[hash, offset, the file's size, the piece's size before packing, the piece]…]; `mods`
-  [hash, size, bundles] — the server's files changed, to a game in the world; `rules` [Rules.to_dict] — the
+  [hash, size, bundles] — the server's files changed, to a game in the world; `motd` [text] — the
+  server's message of the day, after the welcome and whenever it changes; `rules` [Rules.to_dict] — the
   rules of play the server runs, after the welcome and whenever they change: a game joined over a socket shows
   by them the craft tab's «get» and free building, never by its own «Testing» switches). The event `bye` — the client
   leaves on its own, `ping` [] — it is still there (after `PING_EVERY` 5 s of its silence; protocol version 3),
@@ -100,7 +101,10 @@ length up to `CHAT_MAX` 160.
   boat under them, the gesture]…] (protocol version 4, audit NET-12; `Mirror` puts the two together into the
   26-field entry `Others.take_people` reads, the 26th whether it is drawn: the figure holds its work's pose) —
   those who changed since last time, in the zone of `Session.ZONE` chunks, through a socket 20 times a second;
-  `person_gone` [number] — left the zone or the world. The client's `input` carries both «on the ground» and
+  `person_gone` [number] — left the zone or the world. The animals: `animal` [id, kind, tint, position], `snap`,
+  `step`, `animal_gone` [id]; of a tame one within the zone also `tame` [id, its owner's number, their name, whether it
+  stays, how it is kept (`Yard.shown`)], and the request `tend` [id, what] — it is stroked, told to stay or to follow, or
+  taken alive into the bag (PACED; [wildlife/yard.md](../wildlife/yard.md)): protocol version 23. The client's `input` carries both «on the ground» and
   the hands' work (kind, length, count — one more with each swing, where turned).
 - `src/server/requests.gd` — one player's requests on the server's side (a chain of parts: `requests_base` (fields,
   helpers `_fit`, `_bag`, `_near`) ← `requests_hands` ← `requests_things` ← `requests_plans` ← `requests_bags` ←

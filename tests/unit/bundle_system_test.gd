@@ -53,6 +53,7 @@ func run() -> void:
 			_write_file("%s/%s/data/%s.yaml" % [MOD, b, kind], DATA[b][kind])
 	Content.refresh()
 	_test_load(before)
+	_test_joins()
 	_test_graph(before)
 	_test_play(before)
 	_test_alone(before)
@@ -79,6 +80,24 @@ func _test_load(before: Array) -> void:
 		"a new world starts with fibre in the bag, and bare hands reach ten cells: %s" % [Tools.HAND])
 	_check(Mods.additive("_ex/loom") and not Mods.additive("_ex/flax"),
 		"the loom's bundle only adds things, recipes, an era and to the start (it joins old worlds), the flax's grows on the land (it does not)")
+
+
+## A bundle with creatures may join a world begun without it only when its bundle.yaml says it `joins`, and one with
+## things that grow never does.
+func _test_joins() -> void:
+	var beast := "- {id: %s, title: X, mass: 1, diet: [plants], speed: 1, sight: 4, human_wariness: 0.5, active: any, biomes: [biomes:meadow]}\n"
+	_write_file(MOD + "/newt/bundle.yaml", "title: Newt\njoins: true\n")
+	_write_file(MOD + "/newt/data/creatures.yaml", beast % "newt")
+	_write_file(MOD + "/toad/bundle.yaml", "title: Toad\n")
+	_write_file(MOD + "/toad/data/creatures.yaml", beast % "toad")
+	_write_file(MOD + "/reed/bundle.yaml", "title: Reed\njoins: true\n")
+	_write_file(MOD + "/reed/data/bushes.yaml", DATA.flax.bushes.replace("flax_bush", "reed_bush").replace("fruit: flax", "fruit: resources:fiber").replace("  item: flax_seed\n", ""))
+	Content.refresh()
+	_check(Mods.additive("_ex/newt") and not Mods.additive("_ex/toad") and not Mods.additive("_ex/reed"),
+		"a bundle with creatures may join a begun world when it says so, one with a bush may not")
+	for b: String in ["newt", "toad", "reed"]:
+		_remove("%s/%s" % [MOD, b])
+	Content.refresh()
 
 
 ## The content graph reaches it all from the start of a new world, by its sources and the

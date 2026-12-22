@@ -181,6 +181,8 @@ signal gone(a: Animal)
 signal stepped(a: Animal, at: Vector3, dir: Vector2, left: bool, size: float)
 ## Animal `a` bit `who`, one of the people (see _land_bite).
 signal bit(a: Animal, who)
+## Beast `a` that came by night for tame animal `prey` (Animal.raid) took it.
+signal carried_off(a: Animal, prey: Animal)
 
 
 class Animal:
@@ -277,14 +279,49 @@ class Animal:
 	var dip := DIP * CELL
 	var dip_to := DIP * CELL
 	var room := INF
-	## Tamed (Taming): the number of its owner (Player.id), -1 for a wild one; where it
+	## Tamed (Taming): the number of its owner (Player.id), -1 for a wild one, and the name the
+	## owner went by when last in the world; where it
 	## was told to stay (INF: it follows its owner); how many times a wild one was fed by
 	## hand, when it last ate from a hand and when it was last shorn (days of the Clock).
 	var owner := -1
+	var owner_name := ""
 	var stay := Vector3.INF
 	var fed := 0
 	var fed_at := -INF
 	var shorn_at := 0.0
+	## Kept in a yard (Yard: a tame one whose species `eats`): the days of food and of water it
+	## carries, when it was last stroked (days of the Clock); how much of the land round where
+	## it stays feeds it (0..1) and whether open fresh water lies there, as seen at `land_at`; the
+	## point beside the feeder or the waterer it walks to (INF: to none), that thing's cell and the
+	## seconds it has to get there.
+	var food := 1.0
+	var drink := 1.0
+	var stroked_at := -INF
+	var pasture := 0.0
+	var by_water := false
+	var land_at := -INF
+	var going := Vector3.INF
+	var going_to := Vector3i.ZERO
+	var going_left := 0.0
+	## The days it had nothing to eat, of those one of its owner's was in the world (Yard, its species' `starves_days`).
+	var hungry := 0.0
+	## Its days there (Yard): the clock's days up to which it was looked at (-1 before the first look);
+	## the days of good keeping of them, added up, by which it lays, sheds and grows up; whether an egg
+	## of it waits to be laid, and whether it slept its last night in the open. `still`: told to sit
+	## where it is, asleep or on its eggs (see _decide). The nest it broods in (a cell, null none) and
+	## the days it did; the coop it is in (a cell, null: out, see house).
+	var lived := -1.0
+	var good := 0.0
+	var due := false
+	var rough := false
+	var still := false
+	var brood: Variant = null
+	var brooded := 0.0
+	var coop: Variant = null
+	## A beast that came by night for a bird asleep in the open (Yard): that bird, null for none; no
+	## fence stops it on the way there and back.
+	var raid: Animal = null
+	var over_fences := false
 	## Attacks (see _fights): the one of the people it goes for (null: none), whether it
 	## hunts them (else it defends itself or its ground), the seconds its fury lasts yet,
 	## the seconds it leaves the people be after a fight, the seconds of its warning left,
@@ -327,6 +364,8 @@ var rules
 ## with a `position` in world units. The chunks around them get their animals (see _settle_new).
 var people := []
 var animals: Array[Animal] = []
+## The tame ones in their coops (house, Yard): out of `animals`, the same ones till they come out.
+var housed: Array[Animal] = []
 ## See DENSITY.
 var density := DENSITY
 var rng := Dice.fresh()
@@ -391,9 +430,14 @@ func count(kind: String) -> int:
 
 ## How many of `kind` live around the people now: its `count`, or for one that comes
 ## after rain that share of it as there is water in the puddles (none in winter); none
-## of one not about in winter (`winter`) then, nor of one out of its `seasons`.
+## of one not about in winter (`winter`) then, nor of one out of its `seasons`. One that goes
+## with the flocks of another kind (AiRules.ESCORTS): as many as those flocks.
 func wanted(kind: String) -> float:
 	var spec: Dictionary = AiRules.SPECIES[kind]
+	if AiRules.ESCORTS.has(kind):
+		# One goes with each flock of another kind (_spawn_group).
+		var flock: Array = AiRules.SPECIES[AiRules.ESCORTS[kind]].flock
+		return wanted(AiRules.ESCORTS[kind]) / maxf(1.0, (flock[0] + flock[1]) * 0.5)
 	if not spec.get("winter", true) and clock != null and clock.season == clock.WINTER:
 		return 0.0
 	if not in_season(spec, clock):
@@ -414,6 +458,18 @@ func owner_of(a: Animal) -> Variant:
 		if int(who.get("id") if "id" in who else 0) == a.owner:
 			return who
 	return null
+
+
+## How much of species `spec` lives in biome `b` (its number, Biomes.NONE for none): 1 in one of its `biomes` (in any
+## for one that names none), the share `strays` in one it `strays_to`, else 0.
+static func lives_in(spec: Dictionary, b: int) -> float:
+	if spec.biomes.is_empty():
+		return 1.0
+	if b == Biomes.NONE:
+		return 0.0
+	if Biomes.IDS[b] in spec.biomes:
+		return 1.0
+	return float(spec.strays) if Biomes.IDS[b] in spec.strays_to else 0.0
 
 
 ## A Vector3 of a list of three numbers read from a save, null for anything else.
@@ -453,7 +509,19 @@ func reread() -> void:
 	for a in animals.duplicate():
 		if not AiRules.SPECIES.has(a.kind):
 			_remove(a)
+	for a in housed.duplicate():
+		if not AiRules.SPECIES.has(a.kind):
+			housed.erase(a)
+			a.coop = null
 	_kin_of = -1
+
+
+## The animal numbered `id`, or null.
+func by_id(id: int) -> Animal:
+	for a in animals:
+		if a.id == id and not a.gone:
+			return a
+	return null
 
 
 ## Takes animal `a` out of the world (a fish pulled out on a line, Fishing).
@@ -557,7 +625,13 @@ func _remove(a: Animal) -> void:
 	animals.erase(a)
 	_kin_of = -1
 	a.gone = true
-	# The first of its flock leads the rest from now on.
+	leave_flock(a)
+	gone.emit(a)
+
+
+## Animal `a` keeps with no flock from now on (gone, or tamed): the first of its flock leads the rest.
+func leave_flock(a: Animal) -> void:
+	a.lead = null
 	var next: Animal = null
 	for o in animals:
 		if o.lead == a:
@@ -566,7 +640,6 @@ func _remove(a: Animal) -> void:
 				o.lead = null
 			else:
 				o.lead = next
-	gone.emit(a)
 
 
 ## Whether `pos` is within `away` of any of the people (on the ground).
@@ -578,7 +651,24 @@ func _near_people(pos: Vector3, away: float) -> bool:
 	return false
 
 
-func _add(kind: String, pos: Vector3) -> Animal:
+## How many looks animals of species `spec` have, numbered from 0 (Animal.tint): its `breeds` (the first the
+## wild one's), or its `tints`; 1 for one look.
+static func looks(spec: Dictionary) -> int:
+	return maxi(1, maxi(spec.tints.size(), spec.get("breeds", []).size()))
+
+
+## A new animal of `kind` at `pos` of look `tint` (looks; -1: one of its species' `tints` by chance, of its
+## `breeds` the wild one), told by `born`.
+func _add(kind: String, pos: Vector3, tint := -1) -> Animal:
+	var a := _new(kind, pos, tint)
+	animals.append(a)
+	_kin_of = -1
+	born.emit(a)
+	return a
+
+
+## An animal as _add makes it, not in the world yet.
+func _new(kind: String, pos: Vector3, tint: int) -> Animal:
 	var a := Animal.new()
 	_next_id += 1
 	a.id = _next_id
@@ -593,14 +683,39 @@ func _add(kind: String, pos: Vector3) -> Animal:
 	a.health = AiRules.SPECIES[kind].health
 	a.wind = stamina(AiRules.SPECIES[kind])
 	var tints: Array = AiRules.SPECIES[kind].tints
-	if tints.size() > 1:
+	if tint >= 0:
+		a.tint = mini(tint, looks(AiRules.SPECIES[kind]) - 1)
+	elif tints.size() > 1:
 		a.tint = rng.randi() % tints.size()
 	# Those far away take their steps in different frames.
 	a.away = rng.randf() * FAR_STEP
+	return a
+
+
+## Tame animal `a` goes into the coop at `cell` (Yard), out of sight: out of `animals` as one gone.
+func house(a: Animal, cell: Vector3i) -> void:
+	if a.gone:
+		return
+	_remove(a)
+	a.coop = cell
+	housed.append(a)
+
+
+## Animal `a` comes out of its coop at `at` (world units), the same one as went in.
+func let_out(a: Animal, at: Vector3) -> void:
+	housed.erase(a)
+	a.coop = null
+	a.gone = false
+	a.pos = at
+	a.target = at
+	a.vel = Vector2.ZERO
+	a.state = "wander"
+	a.still = false
+	a.going = Vector3.INF
+	a.looked = Vector3(INF, 0.0, INF)
 	animals.append(a)
 	_kin_of = -1
 	born.emit(a)
-	return a
 
 
 ## Marks the animals on one of the players' screens as looked at (`near`), the rest
@@ -672,7 +787,7 @@ static func _wester(a: Animal, b: Animal) -> bool:
 ## Looks up the floor of animal `a` at `at` (world units, its height unused) and keeps
 ## it: the level, whether it is water to swim in, and where an ashore swimmer last swam.
 func _look_floor(a: Animal, spec: Dictionary, at: Vector3) -> float:
-	var y := _floor(spec, at.x, at.z)
+	var y := ground(at.x, at.z) if a.over_fences else _floor(spec, at.x, at.z)
 	a.looked = at
 	a.floor_y = y
 	a.floor_wet = spec.swims and (not spec.ashore or water_top(at.x, at.z) > -INF)

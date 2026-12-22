@@ -1,0 +1,52 @@
+# Recipes of the "Hens" bundle. The yard begins without a workbench: the nest, a box of planks full of dry grass, and the
+# first coop, woven of branches, are made by hand; the second, of planks, at the workbench ("Tools"), building level 2.
+# Eggs are cooked on the core's campfire in a clay pot (the potter's wheel; it stays in the bag): boiled with a full
+# waterskin (given back empty), fried in fat ("Game animals"), an omelette with any mushrooms ("Plants") at cooking level 2.
+- id: nest
+  title: "[animals.recipes.nest]"
+  makes: nest
+  skill: build
+  needs: {materials:planks: 1, resources:fiber: 4}
+  time: 6
+- id: coop_hut
+  title: "[animals.recipes.coop_hut]"
+  makes: coop_hut
+  skill: build
+  needs: {resources:branch: 14, resources:fiber: 10}
+  time: 14
+- id: coop_house
+  title: "[animals.recipes.coop_house]"
+  makes: coop_house
+  skill: build
+  level: 2
+  needs: {materials:planks: 14, resources:fiber: 8, materials:cord: 2}
+  at: tools:workbench
+  time: 18
+- id: boiled_egg
+  title: "[animals.recipes.boiled_egg]"
+  makes: boiled_egg
+  count: 3
+  needs: {egg: 3, tools:waterskin_full: 1}
+  tools: [pot]
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 4
+- id: fried_eggs
+  title: "[animals.recipes.fried_eggs]"
+  makes: fried_eggs
+  needs: {egg: 2, fat: 1}
+  tools: [pot]
+  at: core:campfire
+  process: cook
+  time: 3
+- id: omelette
+  title: "[animals.recipes.omelette]"
+  makes: omelette
+  level: 2
+  needs: {egg: 3}
+  any: {mushrooms: 2}
+  tools: [pot]
+  at: core:campfire
+  process: cook
+  time: 5

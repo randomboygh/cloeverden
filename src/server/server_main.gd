@@ -198,7 +198,7 @@ func _start_weather() -> void:
 ## The settings that change while the server runs (the window «Создать сервер» →
 ## «Настройки» of a server made in the game): of `values` (LocalHost.server_settings'
 ## keys) how many players it takes, how often it saves, how long a day lasts, the real
-## weather and the rules (over Config.rules); the port, the name, the password and the
+## weather, the message of the day and the rules (over Config.rules); the port, the name, the password and the
 ## tunnel hold until it starts again. They take effect at once and go into its settings
 ## file.
 func apply_settings(values: Dictionary) -> void:
@@ -216,6 +216,8 @@ func apply_settings(values: Dictionary) -> void:
 		config.real_time = bool(values.real_time)
 	if values.has("real_season"):
 		config.real_season = bool(values.real_season)
+	if values.has("motd"):
+		config.motd = str(values.motd)
 	if values.get("rules") is Dictionary:
 		config.rules.merge(values.rules, true)
 	if session != null:
@@ -378,9 +380,9 @@ func close_beacon() -> void:
 		beacon = null
 
 
-## The card the beacon sends: the port, the name, the players, whether a password is asked.
+## The card the beacon sends: the port and what the server tells of itself (Server.facts).
 func _lan_card() -> PackedByteArray:
-	return Lan.card(config.port, config.title, server.online(), config.max_players, config.password != "")
+	return Lan.card(config.port, server.facts())
 
 
 func close_tunnel() -> void:

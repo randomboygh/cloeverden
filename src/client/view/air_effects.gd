@@ -594,14 +594,14 @@ func _breathe(delta: float, on: bool, sky, clock) -> void:
 
 ## How much the breath of one standing at `feet` steams, 0..1: none in a warm room
 ## (Warmth.warm_room), else by the air where the player is, warmer under a roof
-## (Warmth.ROOF) and by a burning fire (Warmth.fire_heat) as the body feels them.
+## (Warmth.ROOF) and by a burning fire or a lamp that warms (Warmth.fire_heat, lamp_heat) as the body feels them.
 func _breath_at(feet: Vector3, clock) -> float:
 	if not feet.is_finite():
 		return _breath
 	var placed = game.placed
 	if Warmth.warm_room(game.world, placed, feet):
 		return 0.0
-	var air := _air + Warmth.fire_heat(placed, feet)
+	var air := _air + maxf(Warmth.fire_heat(placed, feet), Warmth.lamp_heat(placed, feet))
 	var c := (feet / WorldData.CELL).floor()
 	if game.world != null and game.world.roof_level(int(c.x), int(c.z)) > int(c.y) + 1:
 		air += Warmth.ROOF

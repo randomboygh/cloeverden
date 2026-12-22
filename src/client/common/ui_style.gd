@@ -36,6 +36,11 @@ const BUTTON := Color("#3a2c20")
 const BUTTON_HOVER := Color("#4a3828")
 const BUTTON_SHADE := Color("#2a1f16")
 const DARK_INK := Color("#1c140d")
+## Words on paper (Kit.paper, Kit.sheet: INK is its fill, DARK_INK its letters): faded ones, those of what is good (what
+## is dangerous is in DANGER_DARK), and a darker band of the paper under some of them.
+const PAPER_FADED := Color("#6e5535")
+const PAPER_GOOD := Color("#37702a")
+const PAPER_BAND := Color("#e0cea4")
 ## A duel's colours (the user's pick 2026-12-22): burgundy, its shade, gold letters; on the action
 ## button, the hotbar's underline and a duel's lesser parts (the time's plate, the names, «Сдаться», the
 ## challenge's buttons; `duel`).

@@ -40,7 +40,9 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   `accent_button`, darker pressed, faded when disabled, not lit under the cursor: a tap leaves it there; one of two lines, a
   world or a server, has 4 px between them from the theme, as a label: the pixel font has none of its own), a square one with an icon `icon_button`, one in the panel frame for the game screen
   `framed_button` (the HUD buttons, the strip's arrows), the switch `check` (`switch.gd`: in pixels: a pill track in a dark edge and a round knob in a thick one, off — dark track and pale knob on the left, on — dim amber track and amber knob on the right; the round ends are pixel circles drawn by pixel art's rules — even steps that never grow towards the diagonal, the same on every side (`_round`); inside its edge the track's ends follow the knob's steps (`_round_around`), so the room between them is one pixel all round — the text to its left); the input field `field` (the caret
-  and tab switching in the browser — `TextField.fit`); column, row, inset; a scrolled list `scroll` (also by
+  and tab switching in the browser — `TextField.fit`) and one of several lines `text_box` (`TextField.fit_box`: it stands
+  in a list, so a finger dragged over it scrolls the list, or its own lines while it has the keys and more of them than
+  show; the hint is in words, not a key); column, row, inset; a scrolled list `scroll` (also by
   finger, `DragScroll`, with insets as in the settings: on the right as on the left, more only for a shown bar); the look of the screen's big buttons `octagon_look`,
   semi-transparent ones `see_through` (icon edged dark by `UiStyle.outlined`, like the letters), light white see-through ones over the world `glass_button` (`UiStyle.glass_button`: frame 45 %, fill 30 %, white letters edged dark; the chat's quick phrases); in the HUD's «Glass» style the frames become lenses of pixel glass (`UiStyle.glass_of` → `GlassBox`, [hud.md](hud.md) «The «Glass» style»), a colour sample `swatch`; the section strip `section` (a pale line with an icon and a name between groups: the chests in the inventory, the sections of the settings and of the server window). Sizes: `BUTTON_H` 30, `FIELD_H` 26, `SQUARE`
   32.
@@ -150,25 +152,29 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   it begins one) or a column of `action` buttons, all `Kit.BUTTON_H` tall; `timed(seconds, share)` draws a line of time left
   along its bottom that wanes and turns red over its last 40 % (`bar_color`), then sends `ran_out`; it runs while the
   game is paused. The asks of other players (`AskList`: an invitation, an asking to trade, a challenge to a duel), the card
-  of a player tapped (`PersonCard`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
+  of a player tapped (`PersonCard`), of a tame animal (`AnimalCard`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
 - `Kit.paper(parts, lines)` — a paper tag that says what a part of the screen does: a cream scrap in a dark edge (the
   speech balloon's frame), its parts side by side: texts, broken into lines as even as their words allow
   (`UiStyle.text_balanced`), and what stands among them: a key's cap `Kit.key_cap(name)` (cream in both styles of the
   interface; a row of equal ones by `side`; `flat`, as tall as the letters, for a thin line: `ActionTip`) or a picture
   `Kit.picture(icon)` (the icons `finger`, `mouse_big_left`, `mouse_big_right` are drawn for the paper, in a dark edge
-  of their own). `Kit.balloon(parts, lines)` is a paper with a tail; a balloon moved aside keeps pointing at the same
-  (`Kit.point_tail`). Shown in the gallery's «Look».
+  of their own; another icon gets such an edge by `UiStyle.outlined`). `Kit.balloon(parts, lines)` is a paper with a
+  tail; a balloon moved aside keeps pointing at the same (`Kit.point_tail`). `Kit.sheet(content)` is a sheet of the same
+  paper for a page of words (a server's card); on paper the letters are `UiStyle.DARK_INK`, the faded ones
+  `PAPER_FADED`, a part set off stands on a band of `PAPER_BAND`. Shown in the gallery's «Look».
 - `callouts.gd` — `Callouts`, words at the controls themselves (the owner's pick 2026-12-22): a shade over the screen,
   the controls explained bright above it (`light`), each with a paper tag beside it and a line from the tag to it, a
   light left in the shade (`Shade.light`, an octagon with two paler steps) for something of the world, with a balloon
   over it. A card extends it and says in `explain` what it holds: `say(id, make, near, sides, how)`, `near` a control, a
   rect or something said before; the card finds the room itself (`spot`: on the first side with any, by the middle or
   as little off it as need be, over nothing bright or said before, in one line of words, two or three), draws all smaller
-  where not all fits (`attempts`) and lays itself out anew when what it stands by moves (a phone turned, another size
-  of the interface). A tap anywhere closes it on its lift, but not in its first 0.6 s (a finger may still be going through a
-  menu), by the clock: the engine tells a frame of seconds as 0.13 s; a press on a bright control closes it and is that
-  control's own; `key_does` says what a key does. `closed` tells it was read, `put_away` takes it off unread. In use: the
-  controls card ([hud.md](hud.md)). Shown in the gallery's «Windows».
+  where not all fits (`attempts`; `scales` gives the sizes: whole screen pixels to a pixel, not much under the usual
+  size on this screen) and lays itself out anew when what it stands by moves (a phone turned, another size of the
+  interface). A card of one block of words lays itself out by its own `lay_out` (`ServerCard`). A tap anywhere closes it
+  on its lift, but not in its first 0.6 s (a finger may still be going through a menu), by the clock: the engine tells a
+  frame of seconds as 0.13 s; a press on a bright control closes it and is that control's own; `key_does` says what a
+  key does. `closed` tells it was read, `put_away` takes it off unread. In use: the controls card and a server's
+  ([hud.md](hud.md)). Shown in the gallery's «Windows».
 - The gesture wheel is a round menu of its own kind, its buttons stay its own.
 
 ## Dots and novelty marks
@@ -232,18 +238,19 @@ How it is made; nothing else draws a dot:
 - `NewsMarks.MARKS` is the one table, `id: [kind, date]`: **a PR that adds or changes a part of the interface adds its
   line** (the date the PR is made, UTC). An id is a path: `settings/<tab>/<row's key>` for a settings row
   (`settings_menu.gd` gives each row its id and lights the tab shown, `_paint_news`), `changes/<tab>` for a tab of
-  «What's new», `host/settings/<row's key>` for a row of the server's window (`HostScreen._paint_news`; the row has it
+  «What's new», `team/<what>` for a part of the tab «Team» of the bag (`TeamPage`; its way, the bag's button and the
+  tab, shows on a server alone), `host/settings/<row's key>` for a row of the server's window (`HostScreen._paint_news`; the row has it
   as the meta `news_id`), `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
   of the main menu, `MenuPages._paint_news`), `person/<what>` for a button of a tapped player's card (`PersonCard`),
   `hud/<what>` for a button of the game's screen (`HudMenus.paint_news`), `craft/<what>` for a part of the craft tab
   (`CraftPanel`), `book/<tab>` for a tab of the knowledge book and `book/<tab>/<what>` for a part of its list
   (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
   `settings`, and `host` while a server made here runs). A part met only at
-  times (a button of a tapped player's card, a furnace's «×N» in the craft tab) is lit where it stands and has no dots
-  on the way, which would lead to nothing; one that shows only in a world (the settings' «Controls card») has the third
-  word `WORLD`, and no dot leads to it from the main menu. A mark shows while it is not seen, at most `AGE_DAYS` (14) after
-  its date, and only to a device that ran a build from before it (`Updates.before`; a fresh install starts with nothing
-  marked).
+  times (a button of a tapped player's card, a furnace's «×N» in the craft tab, the skill a closed recipe there waits
+  for) is lit where it stands and has no dots on the way, which would lead to nothing; one that shows only in a world
+  (the settings' «Controls card») has the third word `WORLD`, and no dot leads to it from the main menu. A mark shows
+  while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that ran a build from before it
+  (`Updates.before`; a fresh install starts with nothing marked).
   A page lights its rows and buttons with `paint_page(parts, page, sight)` and calls `saw(sight)` as it is left; a mark
   there whose part this device does not show is seen at once. Kept in `user://news.cfg`.
 - `save_test` (`_dots_lead`) walks the dots to their places and checks that every mark of the settings names a row or a

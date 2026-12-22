@@ -12,6 +12,7 @@ extends Control
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
+const NarrowDigits := preload("res://src/client/common/narrow_digits.gd")
 
 signal pressed
 ## A finger (or the mouse) held on a slot that `holds` for HOLD_MS without moving off:
@@ -22,6 +23,10 @@ signal held
 const KEY_COLOR := Color("#7a6850")
 ## The picture of a thing that cannot be used now.
 const INACTIVE := Color(0.55, 0.55, 0.55, 0.45)
+## The picture of a recipe a level keeps closed.
+const CLOSED := Color(0.8, 0.8, 0.8, 0.5)
+## What the frame and a pixel inside it take of the cell's width: a number wider than the rest would reach over them.
+const NUMBER_ROOM := 6
 
 var texture: Texture2D:
 	set(v):
@@ -45,6 +50,12 @@ var number := "":
 	set(v):
 		if v != number:
 			number = v
+			queue_redraw()
+## Its number in digits half as wide (NarrowDigits): a cell too small for the font's (the craft queue's).
+var narrow := false:
+	set(v):
+		if v != narrow:
+			narrow = v
 			queue_redraw()
 var key := "":
 	set(v):
@@ -165,6 +176,13 @@ var inactive := false:
 			inactive = v
 			queue_redraw()
 
+## The skill level a recipe's cell waits for (the craft tab opened at a station), 0 for none: the
+## well and its picture pale, and a star with the level in the bottom right corner, as bright as ever.
+var closed := 0:
+	set(v):
+		if v != closed:
+			closed = v
+			queue_redraw()
 ## How opaque the whole cell is drawn (a thing that cannot be made, a slot of the bag
 ## sorted out): the cell's own colours are faded, never its `modulate`, which the
 ## words on their own canvas item (see _ink) would not follow, and which would cost the
@@ -411,6 +429,11 @@ func set_glass_inside(on: bool) -> void:
 	queue_redraw()
 
 
+## Where the marks of the top left corner begin: after the cell's tag when it has one.
+func _marks_from() -> float:
+	return 4.0 if tag == "" else 7.0 + UiStyle.text_width(Lang.t(tag), UiStyle.FONT_SIZE, UiStyle.font())
+
+
 func _draw() -> void:
 	var ci := get_canvas_item()
 	var faded := Color(1, 1, 1, fade)
@@ -420,10 +443,10 @@ func _draw() -> void:
 			Rect2(Vector2.ONE * TINT_INSET, size - Vector2.ONE * TINT_INSET * 2.0), false, faded)
 	if texture != null:
 		draw_texture_rect(texture, Rect2(((size - icon_size) * 0.5).floor(), icon_size), false,
-			(INACTIVE if inactive else Color.WHITE) * faded)
+			CLOSED if closed > 0 else (INACTIVE if inactive else Color.WHITE) * faded)
 	if star:
-		_draw_pixels(CUP_PIXELS, CUP_GOLD, Vector2(4.0, 4.0), faded)
-	var mark_x := 11.0 if star else 4.0
+		_draw_pixels(CUP_PIXELS, CUP_GOLD, Vector2(_marks_from(), 4.0), faded)
+	var mark_x := _marks_from() + (7.0 if star else 0.0)
 	if skipped:
 		_draw_pixels(SKIP_PIXELS, SKIP_RED, Vector2(mark_x, 4.0), faded)
 		mark_x += 7.0
@@ -451,9 +474,16 @@ func _draw() -> void:
 		# The slot's number is a quiet mark: dim and without the outline.
 		var kw := UiStyle.text_width(key, fs, font)
 		font.draw_string(on, Vector2(size.x - 3 - kw, 3 + font.get_ascent(fs)).round(), key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, KEY_COLOR * faded)
-	if number != "":
+	if number != "" and narrow:
+		NarrowDigits.draw(on, NarrowDigits.fitted(number, size.x - NUMBER_ROOM), size - Vector2(3, 3), faded)
+	elif number != "":
 		var w := UiStyle.text_width(number, fs, font)
 		_text(on, font, number, Vector2(size.x - 3 - w, size.y - 3 - font.get_descent(fs)), UiStyle.INK * faded)
+	if closed > 0:
+		var level := str(closed)
+		var w := UiStyle.text_width(level, fs, font)
+		_text(on, font, level, Vector2(size.x - 3 - w, size.y - 3 - font.get_descent(fs)), UiStyle.INK)
+		_draw_pixels(LIKED_PIXELS, CUP_GOLD, Vector2(size.x - 3 - w - 8, size.y - 10), Color.WHITE)
 
 
 ## A small mark (CUP_PIXELS, SKIP_PIXELS, LIKED_PIXELS) in `color` with its top left at `at`, a dark pixel round it.

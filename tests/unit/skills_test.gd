@@ -251,6 +251,8 @@ func _test_recipe_levels() -> void:
 	_check(not shop.knowledge.knows(r), "its things had, it is not known below its level")
 	_check(shop.knowledge.locked().has(r.id) and shop.knowledge.locked()[r.id] == ["craft", int(r.level)],
 		"the book sees it waiting for the level")
+	_check(shop.knowledge.locked([r.at]).has(r.id) and shop.knowledge.locked(["core:nothing"]).is_empty(),
+		"and its station's tab does, no other's")
 	_check(shop.start(r, 1) == 0, "and it cannot be started")
 	who.said.clear()
 	who.skills.gain("craft", Skills.need(craft, int(r.level)))

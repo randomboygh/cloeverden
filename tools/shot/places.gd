@@ -3094,3 +3094,33 @@ func blueprint(w, at: Vector3, bp: Dictionary, opts := {}) -> Vector3:
 		return (Vector3(at2.x, w.surface_y(at2.x, at2.y), at2.y) + Vector3(0.5, 0.0, 0.5)) * CELL
 	# The player east of it, by its middle (the view centred near it, tall ones a little south).
 	return (Vector3(corner.x + int(size[0]) + 1, top + 1, corner.z + int(size[2]) / 2 + int(opts.get("front", 0))) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
+## A yard round the player: the ground in the box [west, north, east, south] cells off them laid level (its top kept, a
+## margin of four cells round it too), a fence along the box's edge, and in its south side at column `gate` a wicket, shut.
+func yard(w, at: Vector3, box: Array, gate: int) -> void:
+	var feet := Vector3i((at / CELL).floor())
+	var x0 := feet.x + int(box[0])
+	var z0 := feet.z + int(box[1])
+	var x1 := feet.x + int(box[2])
+	var z1 := feet.z + int(box[3])
+	for z in range(z0 - 4, z1 + 5):
+		for x in range(x0 - 4, x1 + 5):
+			var top: int = w.surface_y(x, z)
+			if top == feet.y:
+				continue
+			var m: int = w.get_cell(x, top - 1, z)
+			for y in range(mini(top, feet.y), maxi(top, feet.y)):
+				w.set_cell(x, y, z, Mat.AIR if top > feet.y else Mat.DIRT)
+			w.set_cell(x, feet.y - 1, z, m)
+			main.chunks.on_cell_changed(Vector3i(x, feet.y - 1, z))
+	var p = main.session.placed
+	for x in range(x0, x1 + 1):
+		for z in range(z0, z1 + 1):
+			if x != x0 and x != x1 and z != z0 and z != z1:
+				continue
+			var c := Vector3i(x, feet.y, z)
+			if z == z1 and x == feet.x + gate:
+				p.put("tools:wicket", c)
+			else:
+				p.put("tools:fence", c, {"turn": 0 if z == z0 or z == z1 else 1})

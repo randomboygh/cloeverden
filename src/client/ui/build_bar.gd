@@ -666,13 +666,7 @@ func _show_palette() -> void:
 	# Every cell of the width, empty ones where the bag has less.
 	var shown := column_count
 	strip.set_counts(items.size(), shown)
-	while slots.size() < shown:
-		var s = HotbarSlot.new(SLOT)
-		s.on_release = true
-		var k := slots.size()
-		s.pressed.connect(func() -> void: _tap(k))
-		strip.cells.add_child(s)
-		slots.append(s)
+	_make_slots(shown)
 	var inv = game.character.inventory
 	var held: String = b.chosen()
 	var need: Dictionary = b.need() if b.has_method("need") else {}
@@ -697,12 +691,29 @@ func _show_palette() -> void:
 		s.tag_color = UiStyle.INK
 		s.inactive = id != "" and in_bag == 0
 		s.selected = id != "" and id == held
+		s.holds = id != "" and b.favours()
+		s.liked = s.holds and game.settings.favourite(id)
 		s.tooltip_text = Lang.t(Items.title(id)) if id != "" else ""
+		if s.holds:
+			s.tooltip_text = Lang.f("[hold_out_of_favourites]" if s.liked else "[hold_for_favourites]", [Items.title(id)])
 		if needed > 0:
 			s.tooltip_text += "\n" + Lang.f("[the_blueprint_near_needs_the_bag_has]" if count == in_bag \
 				else "[the_blueprint_near_needs_the_bag_and_chests_have]", [needed, count])
 	if items.is_empty():
 		slots[0].tooltip_text = _nothing()
+
+
+## Cells of the palette up to `shown` of them, each tapped for its item (_tap) and, on a palette that takes the
+## favourites (WorkMode.favours), held to mark it one (_hold).
+func _make_slots(shown: int) -> void:
+	while slots.size() < shown:
+		var s = HotbarSlot.new(SLOT)
+		s.on_release = true
+		var k := slots.size()
+		s.pressed.connect(func() -> void: _tap(k))
+		s.held.connect(func() -> void: _hold(k))
+		strip.cells.add_child(s)
+		slots.append(s)
 
 
 ## The copy tool's palette (BuildMode.copies): the first cell a frame, to take a new copy, then each copy kept, the
@@ -715,13 +726,7 @@ func _show_copies() -> void:
 	items = []
 	var shown := column_count
 	strip.set_counts(b.copies.size() + 1, shown)
-	while slots.size() < shown:
-		var s = HotbarSlot.new(SLOT)
-		s.on_release = true
-		var k := slots.size()
-		s.pressed.connect(func() -> void: _tap(k))
-		strip.cells.add_child(s)
-		slots.append(s)
+	_make_slots(shown)
 	for i in slots.size():
 		var s = slots[i]
 		s.visible = i < shown
@@ -729,6 +734,8 @@ func _show_copies() -> void:
 		s.tag = ""
 		s.number = ""
 		s.inactive = false
+		s.holds = false
+		s.liked = false
 		if at == 0:
 			s.texture = UiStyle.icon("copy_select")
 			s.selected = b.copy_index < 0
@@ -755,18 +762,14 @@ func _show_ready() -> void:
 	var list: Array = b.ready_list()
 	var shown := column_count
 	strip.set_counts(list.size(), shown)
-	while slots.size() < shown:
-		var s = HotbarSlot.new(SLOT)
-		s.on_release = true
-		var k := slots.size()
-		s.pressed.connect(func() -> void: _tap(k))
-		strip.cells.add_child(s)
-		slots.append(s)
+	_make_slots(shown)
 	for i in slots.size():
 		var s = slots[i]
 		s.visible = i < shown
 		var at: int = strip.first + i
 		s.number = ""
+		s.holds = false
+		s.liked = false
 		if at < list.size():
 			var r: Dictionary = list[at]
 			var open: bool = b.ready_open(r)
@@ -830,6 +833,19 @@ func _tap(k: int) -> void:
 		return
 	if at < items.size():
 		mode.choose(items[at])
+
+
+## Slot `k` shown was held: its item is a favourite now (WorkMode.favours), and the strip moves to show it with the
+## favourites before it, or it is one no more.
+func _hold(k: int) -> void:
+	var at: int = strip.first + k
+	if at >= items.size() or not mode.favours():
+		return
+	var id: String = items[at]
+	game.hud.toggle_favourite(id, "[favourite_first_in_the_palette]")
+	mode.changed.emit()
+	if game.settings.favourite(id):
+		strip.scroll(maxi(0, items.find(id) - strip.shown + 1) - strip.first)
 
 
 ## The x of the palette's right edge in the bar (the clock goes under it). By the room it asks, in the bar's middle: the bar

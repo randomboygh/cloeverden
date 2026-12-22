@@ -18,6 +18,8 @@ the `guide` records, `content/core/data/guide.yaml` (`MenuLoading.tips`; [hud.md
   refresh the whole tab each frame for 2 new cells, 20–30 ms a frame on a phone for seconds), and the bag reads its
   things' pictures while shut (`InventoryWindow.warm_icons`, called by the HUD each frame), not in the tap that
   opens it.
+- A wrapping label of the crafting tab gets its panel's width in `CraftPanel.fit_width` before it is shown: with none it
+  is measured a word a line, and `InventoryWindow._place` shortens the list of recipes to one row for it.
 - A JS snippet run from GDScript must be strict and must not touch `arguments` in a wrapper with named
   parameters: that makes an object per call (`gl_watch.gd`).
 - `HotbarSlot.modulate` does not reach the slot's words (they are on its parent's canvas, `_ink`): fade a slot by
@@ -45,7 +47,9 @@ the `guide` records, `content/core/data/guide.yaml` (`MenuLoading.tips`; [hud.md
   takes the press, so a drag begun on it scrolls its list (`DragScroll` lets the cover go) and a lift off it
   takes nothing; a lift on the clear cross empties the field (user 2026-12-15). A drag begun on the field being
   edited, in a list scrolled by finger, scrolls the list too: the field keeps the keys, its caret and its selection
-  (`_on_field_input` takes the moves before the field does; no text drag-and-drop); on focus the caret stands after
+  (`_on_field_input` takes the moves before the field does; no text drag-and-drop); a list that gets shorter under the
+  field being edited (the phone's keyboard coming up) scrolls to it, and to the line being written in a box taller
+  than the list (`_list_resized`, `_show_field`); on focus the caret stands after
   the text and nothing is selected; the caret is drawn while the field is edited (`caret_force_displayed`: in
   the browser the page's focus is on the keyboard's hidden field, and without the window's focus `LineEdit`
   hides the caret); in the browser, when the tab is hidden or shown again, the field releases the keys and the

@@ -24,3 +24,8 @@ static func picture_path(spec: Dictionary) -> String:
 static func walk_frames(spec: Dictionary) -> int:
 	var walk: int = spec.get("walk", -1)
 	return spec.frames - 1 if walk < 0 else mini(walk, spec.frames - 1)
+
+
+## How many rows species `spec`'s picture has: one for each of its `views`, over again for each of its `breeds`.
+static func rows_of(spec: Dictionary) -> int:
+	return maxi(1, int(spec.get("views", 1))) * maxi(1, spec.get("breeds", []).size())

@@ -15,6 +15,8 @@ const Steps := preload("res://tools/balance_steps.gd")
 const CLASSES := ["axe", "pickaxe", "shovel", "sword", "knife", "spear", "sling", "bow", "scythe", "sickle", "hoe"]
 ## Blades outside the tiers, and the last tier's each is set against: obsidian is keener than steel and brittle.
 const OFF_TIERS := {"tools:obsidian_knife": "tools:steel_knife", "tools:obsidian_sword": "tools:steel_sword"}
+## Tools of the last tier made to last longer, nothing else (northern_test._test_ivory): no step of their own.
+const LASTING := ["tools:ivory_axe", "tools:ivory_pickaxe", "tools:ivory_shovel", "tools:ivory_knife", "tools:ivory_sword"]
 ## A tree with the weakest axe takes at most this many swings (about 10 s at no skill: a
 ## tree is work, not a chore), and the hardest tree with the best axe at least this many (a
 ## tree is never a tap even for the best gear, section 4.8); no tree falls in one blow of any axe.
@@ -78,6 +80,11 @@ func _of_class(kind: String) -> Array:
 	return out
 
 
+## The tools of class `kind` that are a tier each.
+func _tiers_of(kind: String) -> Array:
+	return _of_class(kind).filter(func(t: Dictionary) -> bool: return not t.id in OFF_TIERS and not t.id in LASTING)
+
+
 func _at(n: int) -> SkillSet:
 	var s := SkillSet.new()
 	for sk: Dictionary in Skills.ALL:
@@ -93,7 +100,7 @@ func _test_tiers() -> void:
 		_check(odd.power > steel.power and odd.swing >= steel.swing and odd.durability * 10 <= steel.durability,
 			"%s is keener than %s and wears out ten times sooner" % [odd.title, steel.title])
 	for kind in CLASSES:
-		var tiers := _of_class(kind).filter(func(t: Dictionary) -> bool: return not t.id in OFF_TIERS)
+		var tiers := _tiers_of(kind)
 		_check(tiers.size() >= 1, "%s: at least one tool of the class" % kind)
 		var ok := true
 		var distinct := true
@@ -148,7 +155,7 @@ func _test_trees() -> void:
 
 func _test_cells() -> void:
 	for kind in ["pickaxe", "shovel"]:
-		var tools := _of_class(kind)
+		var tools := _tiers_of(kind)
 		for m in Mat.COUNT:
 			var rec: Dictionary = Mat.RECORDS[m]
 			if rec.dig != kind:
