@@ -431,6 +431,7 @@ func _test_requests() -> void:
 	_test_requests_bell()
 	_test_requests_music()
 	_test_requests_crew()
+	_test_requests_tend()
 	_test_requests_trade()
 	_test_requests_duel()
 	_test_requests_sparing()
@@ -1144,6 +1145,36 @@ func _test_requests_crew() -> void:
 	out = {"crew": "chop", "swing": 0.9, "time": 0.9, "at": a.position, "felled": true}
 	req._crewed(out)
 	_check(not crews.works.has(a.id), "the tree down: the work is over")
+
+
+## A tame animal asked by its number (ActionsTame.ask): a request of another shape is refused; a wild one,
+## another's, one out of the hand's or the voice's reach, one there is not and a word unknown bring nothing;
+## it costs the hands' time as any work, and the dead ask nothing.
+func _test_requests_tend() -> void:
+	_check(req._rule(Protocol.TEND, ["1", "take"]) == null and req._rule(Protocol.TEND, [1]) == null
+		and req._rule(Protocol.TEND, [1, 2]) == null and req._rule(Protocol.TEND, [1, "take", 3]) == null,
+		"an animal asked by a number that is no number, or without a word, is refused")
+	_check(req._rule(Protocol.TEND, [987654, "take"]) == {} and req._rule(Protocol.TEND, [-1, "stay"]) == {},
+		"one there is not is asked nothing")
+	var life = host.session.wildlife
+	var hare = life.release("animals:rabbit", a.position + Vector3(0.6, 0.0, 0.0), a.id + 1)
+	var bag: Dictionary = a.inventory.to_dict()
+	for what: String in ["stroke", "stay", "follow", "take"]:
+		_check(req._rule(Protocol.TEND, [hare.id, what]) == {}, "another's animal does not «%s»" % what)
+	hare.owner = -1
+	_check(req._rule(Protocol.TEND, [hare.id, "take"]) == {} and req._rule(Protocol.TEND, [hare.id, "stay"]) == {},
+		"nor does a wild one")
+	hare.owner = a.id
+	_check(req._rule(Protocol.TEND, [hare.id, "kill"]) == {} and req._rule(Protocol.TEND, [hare.id, ""]) == {}, "a word unknown does nothing")
+	hare.pos = a.position + Vector3(6.0, 0.0, 0.0)
+	_check(req._rule(Protocol.TEND, [hare.id, "take"]) == {} and req._rule(Protocol.TEND, [hare.id, "stroke"]) == {},
+		"one's own is not taken or stroked out of the hand's reach")
+	hare.pos = a.position + Vector3(40.0, 0.0, 0.0)
+	_check(req._rule(Protocol.TEND, [hare.id, "stay"]) == {}, "nor called out of the voice's")
+	_check(not hare.gone and hare.owner == a.id and not hare.stay.is_finite() and a.inventory.to_dict() == bag,
+		"and nothing came of any of it")
+	_check(req.PACED.has(Protocol.TEND) and not req.WHILE_DEAD.has(Protocol.TEND), "it takes the hands' time, and the dead ask nothing")
+	life._remove(hare)
 
 
 ## Duels (Duels): nobody challenges themself or nobody, nor answers a challenge never made, nor by a
