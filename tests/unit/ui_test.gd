@@ -534,6 +534,7 @@ func _test_bench_kinds() -> void:
 		and nn.has("lake shore, day: frost steam held") and nn.has("steppe, day") and nn.has("steppe, day: in bloom")
 		and nn.has("novelties, night: plants:pumpkin_lantern left out") and not nn.has("novelties, night: tools:sundial left out"),
 		"the novelties' run times their day, all of them left out and each kind in turn, their night and its lights: %s" % [nn])
+	_check(nn.has("novelties, day: a yard of 24 hens"), "and a yard of hens among them")
 	# The base timed again every few cases set against it, at its place by day.
 	var agains := all.filter(func(c: Dictionary) -> bool: return c.group == "base")
 	var longest := 0

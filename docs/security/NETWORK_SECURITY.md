@@ -219,7 +219,7 @@ the dark»).
 | The land claimed and whose it is | the player's own and their team's everywhere; a stranger's with its chunk, kept as it was seen last |
 | Lights set down, the blueprint, a forest fire, holes in the ice | with their chunk |
 | A raft's or boat's place / its cargo | the player's own and their team's everywhere (whoever rowed it last), a stranger's with its chunk, kept as it was seen last / with the chunk it is in |
-| Animals | within the zone and one chunk more |
+| Animals | within the zone and one chunk more; a stranger's tame one that goes with them, only while they are known by name |
 | Other players | within `Session.ZONE`, the same for every screen; out of the light only as near as the sky's light lets see them (`Sight`: 10 cells on a night with no moon), and their name and number only when they would be known (4 cells there, else `PlayerLink._number` makes up a number); the team everywhere on the map |
 | Who hides behind a wall or a crown | told, as the view turns; only the game itself hides their name |
 | Whose a stranger's raft or boat is, where music in the dark is played | not told: `Vessels.ANOTHER`; about, by steps of `HEARD_STEP` (`music_at`) |
