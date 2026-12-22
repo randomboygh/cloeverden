@@ -107,6 +107,13 @@ const RAMPS := {
 	"catfish": ["#1a1614", "#3a322c", "#5c5048", "#847466", "#b0a08c"],
 	"burbot": ["#1e170c", "#463a24", "#7c6a44", "#a89464", "#d8c898"],
 	"tench": ["#1c200c", "#3e4a1e", "#6e7434", "#a4a050", "#e0d88c"],
+	# The salmon of the run in their spawning dress (animals/fish): the male's red and green, the roe one's rose and
+	# olive, each head's outline its eye and its shine the pale jaw; and the red roe, a bead's shine to each.
+	"spawnred": ["#3a1012", "#a3241f", "#cf3a30", "#e0685a", "#f4a08c"],
+	"spawngreen": ["#101010", "#4c6430", "#7a9a4c", "#a8b878", "#d2d8a8"],
+	"roefish": ["#38161a", "#96392f", "#c25a48", "#dd9480", "#f0a070"],
+	"roehead": ["#101010", "#5a6a3c", "#8a9a62", "#b0b888", "#d2d8a8"],
+	"roe": ["#5e1410", "#a82a18", "#d9481f", "#f2743a", "#ffd9b0"],
 	"fur": ["#2a2018", "#584838", "#80705c", "#a89880", "#d4c6ac"],
 	"hide": ["#3a2014", "#7a4c2c", "#a8744a", "#cc9e6c", "#ecd0a0"],
 	"wool": ["#3e3628", "#857a64", "#b5aa92", "#d9cfba", "#f4eee0"],

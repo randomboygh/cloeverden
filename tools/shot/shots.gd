@@ -129,6 +129,16 @@ const SHOTS := {
 	"steppe-garden": {"time": 0.42, "season": 0, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
 		"sown_beds": ["biomes:sown_tulip_red", "biomes:sown_tulip_yellow", "biomes:sown_tulip_white", "biomes:sown_tulip_pink"]},
 	"steppe-test-page": {"time": 0.42, "season": 0, "touch": true, "phenomenon": "biomes:feather_bloom", "test": true, "section": "world"},
+	# The salmon run (decision 239): its fish under a fall and in the rapids over it, a fisher on the bank, the mark on the
+	# map, the things it gives in the bag and the knowledge book's article. `comes`: so many of the fish come first.
+	"salmon-run": {"time": 0.42, "season": 2, "weather": "clear", "at": [-902, 12], "phenomenon": "animals:salmon_run",
+		"comes": 7, "touch": true, "hide": ["chunks: grass"], "hands": {"tool": "tools:flint_spear", "facing": "s", "stay": true}},
+	"salmon-run-map": {"time": 0.42, "season": 2, "weather": "clear", "phenomenon": "animals:salmon_run", "touch": true, "map": true, "map_zoom": 4,
+		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND, "found_lands": [[-28, -18, "biomes:taiga"], [100, 120, "biomes:tundra"]]},
+	"salmon-run-bag": {"time": 0.42, "season": 2, "touch": true, "bag": true, "fill": [["animals:spawning_salmon", 3], ["animals:roe_salmon", 4],
+		["animals:salmon_roe", 6], ["animals:salted_roe", 5], ["animals:roe_flatbread", 2], ["animals:salmon", 2], ["plants:flatbread", 3]]},
+	"salmon-run-article": {"time": 0.42, "season": 2, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch",
+		"resources:stone"], "events": ["animals:salmon_run"], "tab": "world", "card": ["guide", "animals:salmon_run"]}},
 	"wash-up-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "wash_up": 1.0, "hide": ["chunks: grass"]},
 	"wash-up-beach-turn": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "turn": 2, "wash_up": 1.0, "hide": ["chunks: grass"]},
 	"wash-up-things": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "drops": ["resources:driftwood", "resources:seaweed", "materials:seashell", "materials:amber"], "hide": ["chunks: grass"]},

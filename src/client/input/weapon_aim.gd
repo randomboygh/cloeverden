@@ -22,6 +22,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const ActionsFight := preload("res://src/shared/game/actions_fight.gd")
+const Fishing := preload("res://src/shared/game/fishing.gd")
 const Fights := preload("res://src/shared/game/fights.gd")
 const Wildlife := preload("res://src/shared/game/wildlife.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
@@ -236,7 +237,7 @@ func lock_ahead(reach: float) -> Dictionary:
 	var best := {}
 	var best_score := INF
 	for a in game.wildlife.animals:
-		if a.gone or a.flying or not _huntable(a.kind):
+		if a.gone or a.flying or not _huntable(a):
 			continue
 		var score := _score(me, way, a.pos, reach)
 		if score < best_score:
@@ -372,7 +373,7 @@ func _near_point(point: Vector3) -> Dictionary:
 	var best := {}
 	var best_d := 1.5 * CELL
 	for a in game.wildlife.animals:
-		if a.gone or a.flying or not _huntable(a.kind):
+		if a.gone or a.flying or not _huntable(a):
 			continue
 		var d := Vector2(a.pos.x - point.x, a.pos.z - point.z).length()
 		if d < best_d:
@@ -426,9 +427,10 @@ func _target_sprite() -> MeshInstance3D:
 	return null
 
 
-## Whether animals of species `kind` can be hit (their `health`).
-static func _huntable(kind: String) -> bool:
-	return int(AiRules.SPECIES.get(kind, {}).get("health", 0)) > 0
+## Whether animal `a` can be hit: its species has `health`, or it is a fish the spear in hand takes where it swims now.
+func _huntable(a) -> bool:
+	return int(AiRules.SPECIES.get(a.kind, {}).get("health", 0)) > 0 \
+			or Tools.weapon(game.controls.held()).get("tool", "") == "spear" and Fishing.spear_takes(a, game.world)
 
 
 ## Whether player `id` is on the player's own team (never locked on).

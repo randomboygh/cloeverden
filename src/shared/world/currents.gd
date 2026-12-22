@@ -70,7 +70,7 @@ var _kept := {}
 ## Which way the river runs (see _way) by squares of BLOCK cells on its middle line.
 var _ways := {}
 ## Columns of a river whose way is being found: [along, its current that way, the square
-## of the river's line its way is kept by, the probe there (_probe)].
+## of the river's line its way is kept by, the probe there (probe)].
 var _waiting := {}
 ## The river being followed to its ends: {"key", "ahead", "behind"} (traces, see
 ## _trace_step), {} for none.
@@ -107,6 +107,11 @@ func at(x: int, z: int) -> Vector2:
 		_kept.clear()
 	_kept[col] = v
 	return v
+
+
+## Whether the ends of the river at column x, z are still being looked for (`at` is zero there meanwhile).
+func waits(x: int, z: int) -> bool:
+	return _waiting.has(Vector2i(x, z))
 
 
 ## The current at world point `p` (world units), in cells a second.
@@ -147,7 +152,7 @@ func _lay(x: int, z: int) -> Vector2:
 			- gen.lay_out(floori(behind.x), floori(behind.y), 1, 1).climb[0]
 		if absf(rise) > RISE_MIN:
 			return along * (-1.0 if rise > 0.0 else 1.0) * speed
-	var here := _probe(Vector2(x + 0.5, z + 0.5))
+	var here := probe(Vector2(x + 0.5, z + 0.5))
 	if here.is_empty():
 		return _aimed(along, speed, 0, Vector2i(x, z))
 	var key := _block(here.at)
@@ -200,7 +205,7 @@ func _follow(key: Vector2i, here: Dictionary) -> void:
 	_job = {}
 
 
-## Which way the river runs from its two ends found, `ahead` along its tangent (_probe)
+## Which way the river runs from its two ends found, `ahead` along its tangent (probe)
 ## and `behind` against it: 1 along, -1 against, 0 when it cannot be told.
 func _way(ahead: Dictionary, behind: Dictionary) -> int:
 	var a: Vector2 = ahead.last
@@ -236,7 +241,7 @@ func _trace_start(from: Dictionary, dir: float) -> Dictionary:
 ## lakes on the way and over gaps of less than DRY_GAP steps.
 func _trace_step(tr: Dictionary) -> void:
 	var t: Vector2 = tr.t
-	var next := _probe(tr.p + t * STEP)
+	var next := probe(tr.p + t * STEP)
 	tr.steps += 1
 	if next.is_empty() or (next.tangent as Vector2).dot(t) * tr.dir < 0.0:
 		tr.done = true
@@ -274,7 +279,7 @@ func _trace_step(tr: Dictionary) -> void:
 ## OCEAN where any of the two by two columns there is the sea, "water": the highest
 ## water of a river or a lake on them (-1 for none)}; {} where the river's noise is flat.
 ## Laid out again on the line when `p` is off it by more than a cell.
-func _probe(p: Vector2) -> Dictionary:
+func probe(p: Vector2) -> Dictionary:
 	var out := {}
 	for i in 2:
 		var lay: Dictionary = gen.lay_out(floori(p.x), floori(p.y), 2, 2)

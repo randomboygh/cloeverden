@@ -23,4 +23,5 @@ static func picture_path(spec: Dictionary) -> String:
 ## How many frames of species `spec`'s picture are its walk (or wing beat).
 static func walk_frames(spec: Dictionary) -> int:
 	var walk: int = spec.get("walk", -1)
-	return spec.frames - 1 if walk < 0 else mini(walk, spec.frames - 1)
+	var most: int = spec.frames - 1 - spec.get("leap", 0)
+	return most if walk < 0 else mini(walk, most)

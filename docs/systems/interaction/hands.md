@@ -297,7 +297,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   button, its key or the press on the world is held (`begin`, `Protocol.DRAW` true) and shoots as it lifts
   (`release`, `Protocol.SHOOT` with the point aimed at); the server times the draw by the item's `draw` seconds
   (`ActionsFight.draw`, `draw_share`, not saved: `Character.draw_from`). A press locks on the beast or the other
-  player the way the player looks (`lock_ahead`, `LOCK_CONE`), the one under the finger, or the point pressed; the
+  player the way the player looks (`lock_ahead`, `LOCK_CONE`), the one under the finger, or the point pressed; a spear
+  also on a fish it takes where it swims now (`Fishing.spear_takes`: one of a salmon run in the shallows or in its leap); the
   one locked is outlined (`AimMarks.outline`, `sprite_outline.gdshader`: a twin of its sprite). While drawn the
   wedge the shot flies within lies on the ground (`AimMarks.show_wedge`, `aim_wedge.gdshader`: as long as
   `shot_reach`, as wide as `spread`, red → yellow → pale blue as it narrows, a wide shade outside its edges),

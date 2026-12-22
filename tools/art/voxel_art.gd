@@ -15,6 +15,7 @@ const BottleArt := preload("res://tools/art/voxel_bottle_art.gd")
 const NoteArt := preload("res://tools/art/voxel_note_art.gd")
 const CrystalArt := preload("res://tools/art/voxel_crystal_art.gd")
 const SteppeArt := preload("res://tools/art/voxel_steppe_art.gd")
+const RunArt := preload("res://tools/art/voxel_run_art.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 
@@ -234,6 +235,8 @@ static func drop(model: String) -> VoxelModel:
 		"feather_grass", "dry_bouquet", "tulip_bulb_red", "tulip_bulb_yellow", "tulip_bulb_white", "tulip_bulb_pink", "poppy_seeds", \
 				"poppy_bun":
 			return SteppeArt.thing(model)
+		"spawning_salmon", "roe_salmon", "salmon_roe", "salted_roe", "roe_flatbread":
+			return RunArt.thing(model)
 		"wild_flowers":
 			return _wild_flowers()
 		"weeds":

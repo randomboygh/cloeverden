@@ -1,0 +1,14 @@
+# The salmon run: once a year the salmon go up the northern rivers to spawn (docs/systems/phenomena.md).
+- id: salmon_run
+  title: "[animals.phenomena.salmon_run]"
+  news: "[animals.phenomena.salmon_run.news]"
+  order: 4
+  season: autumn
+  from: 0.05
+  to: 0.3
+  days: 5
+  biomes: [biomes:alpine_meadow, biomes:glacier, biomes:ice_waste, biomes:peat_bog, biomes:pine_wood, biomes:plateau, biomes:rock, biomes:stony_tundra, biomes:taiga, biomes:tundra]
+  mark: fish
+  runs: [spawning_salmon, roe_salmon]
+  run_most: 26
+  shoal: [5, 8]

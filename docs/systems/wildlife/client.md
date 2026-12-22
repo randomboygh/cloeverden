@@ -30,5 +30,10 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   off it, fur or feathers, no blood (`Effects.tufts`, a few pixel tufts in its own picture's colours, picked
   once per species by `coat_colors` from the image `body_size` reads anyway). Shots `strike-deer`,
   `strike-boar`, `tufts-boar`, `tufts-hare`, `tufts-grouse`.
+- A fish's leap (`leap`, see [data.md](data.md)): its frames by how far into it the fish is (`Animal.hop`, `LEAP_TOP`), drawn at their own
+  height with nothing of the water over them (`Kind.in_air`), a splash and its sound as it breaks the surface (`Creatures.splashed` →
+  `WaterEffects._on_fish`); in the air and `LEAP_SETTLES` after it the fish does not turn round, and one waiting under a fall
+  beats its tail on the spot (`HOLD_RATE`). An animal that glided less than a pixel since its picture was put is not put
+  again (most fish, most frames). Shot `salmon-run`.
 - `src/client/audio/voices.gd` — the voices (`calls`) and the cry of fright (`alarm`);
   `src/client/world/tracks.gd` — tracks.

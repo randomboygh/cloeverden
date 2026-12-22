@@ -219,11 +219,9 @@ func _fireflies_round(feet: Vector3i) -> bool:
 
 # --- Fishing ---------------------------------------------------------------------------
 
-## How long a cast and a pull take, in seconds; how fast a catch flies to the angler, in
-## world units a second.
+## How long a cast and a pull take, in seconds.
 const CAST_SWING := 0.9
 const PULL_SWING := 0.6
-const CATCH_SPEED := 8.0
 
 
 ## The rod in hand of `who`: with no line in the water, casts it toward `aim` (ahead if
@@ -390,15 +388,7 @@ func _pull(who) -> Dictionary:
 	if r.caught != "":
 		# The client feels it come out (Vibration "catch").
 		done.caught = true
-		who.note("fished")
-		_learn_each(who, "fish")
-		if int(r.grams) > 0:
-			# Its weight told (a trophy apart, backlog 2г item 16), the angler's best of the kind kept in the book.
-			who.say(Lang.line("[caught_trophy_fish]" if r.trophy else "[caught_fish_weighs]", [Items.title(r.caught), r.grams / 1000.0]))
-			met.emit(who, "records", r.caught, str(r.grams))
-		# A skilled angler now and then lands two.
-		if _extra(who, "fish"):
-			Inventory.give_or_lay(who, r.caught, 1)
+		_landed(who, r)
 		var to: Vector3 = who.position + Vector3(0.0, 0.6, 0.0)
 		done.shot = [r.caught, r.from, to, r.from.distance_to(to) / CATCH_SPEED]
 	elif r.full:

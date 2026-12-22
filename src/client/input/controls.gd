@@ -1491,6 +1491,12 @@ func _did(done: Variant, drawn := false) -> bool:
 			_shot_sounds(done)
 		elif done.get("hit", false) and done.shot.size() > 3:
 			Vibration.play(game, "shot", loosed + float(done.shot[3]))
+	if done.has("fish"):
+		# A fish the spear took is there till the spear is, then comes to the thrower.
+		var there := loosed + _blow_lands(done)
+		if game.creatures != null:
+			game.creatures.speared(done.fish[1], there)
+		game.props.fly_shot(done.fish, there)
 	# The animal struck flinches as the blow meets it, or as the shot reaches it (an arrow
 	# leaves the bow `loosed` later).
 	if done.has("animal") and game.creatures != null and game.wildlife != null:

@@ -259,6 +259,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	# The bodies the beasts leave and eat reach the players like any thing on the ground.
 	wildlife.bodies_changed.connect(_on_bodies_changed)
 	actions.currents = Currents.new(gen) if gen != null else null
+	wildlife.currents = actions.currents
 	actions.gen = gen
 	fishing.world = world
 	fishing.wildlife = wildlife

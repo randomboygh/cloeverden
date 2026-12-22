@@ -45,6 +45,50 @@
   anim: eat
   catch_weight: [1.5, 15.0]
   trophy: 11.3
+# The salmon of the run (phenomena.yaml): the male in his spawning dress, the heaviest, for a trophy board; the female
+# full of roe, cut up with a knife (recipes.yaml). A recipe of any fish takes them last (kept_back).
+- id: spawning_salmon
+  title: "[animals.items.spawning_salmon]"
+  description: "[animals.items.spawning_salmon.about]"
+  groups: [fish]
+  kept_back: true
+  weight: 1.4
+  stack: 10
+  food: 7
+  spoils: 1.5
+  rots_to: core:rot
+  model: spawning_salmon
+  icon: spawning_salmon
+  anim: eat
+  catch_weight: [2.0, 20.0]
+  trophy: 15.1
+- id: roe_salmon
+  title: "[animals.items.roe_salmon]"
+  description: "[animals.items.roe_salmon.about]"
+  groups: [fish]
+  kept_back: true
+  weight: 1.2
+  stack: 10
+  food: 7
+  spoils: 1.5
+  rots_to: core:rot
+  model: roe_salmon
+  icon: roe_salmon
+  anim: eat
+  catch_weight: [1.5, 12.0]
+  trophy: 9.2
+# Red roe: raw it keeps no longer than the fish; salted it lies till spring (the "Red roe" bundle, animals/roe).
+- id: salmon_roe
+  title: "[animals.items.salmon_roe]"
+  description: "[animals.items.salmon_roe.about]"
+  weight: 0.1
+  stack: 20
+  food: 5
+  spoils: 1.5
+  rots_to: core:rot
+  model: salmon_roe
+  icon: salmon_roe
+  anim: eat
 - id: cod
   title: "[animals.items.cod]"
   description: "[animals.items.cod.about]"

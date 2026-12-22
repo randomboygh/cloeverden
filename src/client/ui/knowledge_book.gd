@@ -49,6 +49,7 @@ const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const SkillEffects := preload("res://src/client/ui/skill_effects.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 
@@ -1723,6 +1724,9 @@ func _fish_hours(id: String, spec: Dictionary, facts: Dictionary) -> void:
 	var seasons := []
 	for p: String in spec.get("seasons", []):
 		seasons.append(Lang.t(SEASON_WORDS.get(p, p)))
+	if Phenomena.RUNS.has(id):
+		# It is about only while the phenomenon that brings it runs.
+		seasons = [Lang.t(Phenomena.get_record(Phenomena.RUNS[id]).get("title", ""))]
 	_note(Lang.f("[book_season_s]", [", ".join(seasons)]) if not seasons.is_empty() else "[book_all_year]", UiStyle.INK)
 	if _bites_now(id):
 		_note("[book_bites_now]", UiStyle.GOOD)

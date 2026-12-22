@@ -17,9 +17,10 @@ Run from this folder (`python3 -I -B`: the writers find their modules beside the
 | hare | `tools/art/rabbit_art.gd` | `python3 -I -B write_hare_art.py ../rabbit_art.gd` | `hare_b.py` |
 | black grouse | `tools/art/grouse_art.gd` | `python3 -I -B write_grouse_art.py ../grouse_art.gd` | `grouse_a.py` |
 | bear | `tools/art/bear_art.gd` | `python3 -I -B write_bear_art.py ../bear_art.gd` | `bear_x1.py` |
+| salmon on their run (the male, the female with roe) | `content/animals/fish/sprites/creatures/{spawning,roe}_salmon.png` themselves | `python3 -I -B salmon_run.py` | in it: a fish from the side and from above, bent for its tail and its leap |
 | sparrow, crow, owl, duck, squirrel | `tools/art/<animal>_art.gd` | `python3 -I -B write_wild_art.py <sp, cr, ow, dk, sq> ../<animal>_art.gd` | `sp.py`, `cr.py`, `ow.py`, `dk.py`, `sq.py` (drawn by hand, no reference; `bird.py`, `eng.py` their parts) |
 
 Each writes its table again byte for byte from the modules as they are here (checked when they were moved here from
 the library, 2026-11-27). `proto.py` reads a module's letters (the boar's chain uses it). The wolf, the cat, the frog,
-the fish and the hedgehog of the older style are drawn by `tools/make_wolf.py`, `make_cat.py`, `make_frog.py`,
+the other fish and the hedgehog of the older style are drawn by `tools/make_wolf.py`, `make_cat.py`, `make_frog.py`,
 `make_fish.py` and `make_hedgehog.py`; the other animals by `tools/make_creatures.py`.

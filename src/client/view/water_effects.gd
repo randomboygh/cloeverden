@@ -55,6 +55,8 @@ const FISH_REACH := 12.0
 const FISH_GAP := Vector2(3.0, 10.0)
 ## Only a fish no deeper than this under the surface (world units) jumps.
 const FISH_JUMP_DEPTH := 0.4
+## How far from the view's middle (world units) a fish's leap still splashes.
+const SPLASH_REACH := 30.0
 ## World units walked in shallow water from one ring to the next, seconds between two
 ## rings of one swimming.
 const WADE_STEP := 0.9
@@ -188,6 +190,8 @@ func _init(g, effects) -> void:
 
 
 func _ready() -> void:
+	if game.creatures != null:
+		game.creatures.splashed.connect(_on_fish)
 	steam = fx._emitter(48, 4.5, Vector2(2.0 * PX, 2.0 * PX), 1.0)
 	fx.remove_child(steam)
 	add_child(steam)
@@ -537,6 +541,16 @@ func _fish(delta: float) -> void:
 	if not near.is_empty():
 		var a = near.pick_random()
 		ring(a.pos + Vector3(0.0, maxf(creatures.depth_of(a), 0.0) + 0.6, 0.0), true)
+
+
+## A fish leaps out of the water at `at` or falls back `down` into it (Creatures.splashed): drops where it breaks the
+## surface, a splash and its sound where it falls.
+func _on_fish(at: Vector3, down: bool) -> void:
+	if game.view == null or PixelView.screen_plane(at).distance_to(game.view.cam_target) > SPLASH_REACH:
+		return
+	splash(at + Vector3(0.0, 0.6, 0.0), BIG if down else SIDE)
+	if down and game.sound != null:
+		game.sound.play("splash", at, 0.45, 1.5)
 
 
 ## Steam rising thinly off the open water near the view on cold mornings and in a frost

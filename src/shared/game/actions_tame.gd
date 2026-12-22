@@ -38,6 +38,7 @@ extends "res://src/shared/game/actions_nature.gd"
 ## it lies there; far from every player it is caught the same way by `trap_days`.
 
 const PlacedScript := preload("res://src/shared/game/placed.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 
 ## How far in front the animal fed or tended may be, in world units.
 const TEND_REACH := 1.4
@@ -60,7 +61,6 @@ const TRAP_COME := 40.0
 const FISH_LURE := 0.3
 const FISH_BARE := 0.05
 const FISH_BARE_DAYS := 4.0
-const FishingScript := preload("res://src/shared/game/fishing.gd")
 ## The most days of darkness a crayfish trap counts at one look (a long sleep or a world left
 ## for weeks fills it anyway).
 const NIGHT_DAYS_MOST := 30.0
@@ -438,9 +438,10 @@ func step_fish_traps(traps: Dictionary) -> void:
 		var e: Dictionary = traps[cell]
 		if _lured.has(cell) or _fish_trap_shut(e):
 			continue
-		if _trap_rng.randf() >= (FISH_LURE if _fish_baited(e) else FISH_BARE):
-			continue
 		var mid := PlacedScript.center(e)
+		var eager := FishingScript.eagerness(fishing.fish_around(mid, float(Items.get_item(e.item).fish_trap) * CELL)) if fishing != null else 1.0
+		if _trap_rng.randf() >= (FISH_LURE if _fish_baited(e) else FISH_BARE) * eager:
+			continue
 		var best = null
 		var best_d: float = float(Items.get_item(e.item).fish_trap) * CELL
 		for a in wildlife.animals:
@@ -478,8 +479,11 @@ func step_far_fish(traps: Dictionary) -> void:
 			continue
 		var mean: float = float(Items.get_item(e.item).get("fish_days", 1.0)) * (1.0 if _fish_baited(e) else FISH_BARE_DAYS)
 		var kind := _pick_fish(kinds)
-		var about: float = wildlife.present(kind, wildlife.district_of(PlacedScript.center(e)))
-		if _trap_rng.randf() < 1.0 - exp(-days * about / mean) and _fish_put_in(e, AiRules.SPECIES[kind].catch):
+		var spec: Dictionary = AiRules.SPECIES[kind]
+		# Those of a run are beside the numbers of the land (WildlifeRun), and come the oftener.
+		var run := Phenomena.on_run(kind, clock)
+		var about: float = 1.0 if run else wildlife.present(kind, wildlife.district_of(PlacedScript.center(e)))
+		if _trap_rng.randf() < 1.0 - exp(-days * about * float(spec.get("eager", 1.0)) / mean) and _fish_put_in(e, spec.catch) and not run:
 			wildlife.lose(kind, PlacedScript.center(e), false)
 
 
@@ -492,13 +496,14 @@ func _fish_days_since() -> float:
 
 
 ## The kinds of fish living in the water of fish trap `e` (swimmers with a `catch` whose
-## biomes hold the biome under it, any with none; in its `seasons`), by kind: how many live in a school.
+## biomes hold the biome under it, any with none; in its `seasons`), by kind: how many live in a school. In a river a run
+## goes up (Phenomena, Wildlife.run_kinds) those of the run too, by how many come.
 func far_fish_kinds(e: Dictionary) -> Dictionary:
-	var out := {}
+	var out: Dictionary = wildlife.run_kinds(e.cell)
 	var b := trap_biome(e)
 	for kind in AiRules.SPECIES:
 		var spec: Dictionary = AiRules.SPECIES[kind]
-		if not spec.get("swims", false) or spec.get("catch", "") == "" or not Items.has(spec.catch):
+		if not spec.get("swims", false) or spec.get("catch", "") == "" or not Items.has(spec.catch) or int(spec.get("count", 1)) <= 0:
 			continue
 		var biomes: Array = spec.get("biomes", [])
 		if not biomes.is_empty() and (b == BiomesData.NONE or not BiomesData.IDS[b] in biomes):

@@ -8,6 +8,7 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 
 func run() -> void:
 	_test_animal_flinch()
+	_test_speared()
 	_test_boar_states()
 	_test_bear_states()
 	_test_drawn_states("animals:fox", "the fox")
@@ -73,6 +74,34 @@ func _test_animal_flinch() -> void:
 	c._on_gone(a)
 	c._process(0.05)
 	_check(c._flinching.is_empty(), "one gone flinches no more")
+	c.free()
+
+
+## A fish a thrown spear took is gone from the water at once; it is drawn as it was till the spear is there.
+func _test_speared() -> void:
+	var c := CreaturesView.new()
+	c._build_looks()
+	c.wildlife = RemoteWildlife.new()
+	var fish := []
+	for i in 2:
+		var a := RemoteWildlife.Animal.new()
+		a.id = i + 1
+		a.kind = "animals:roe_salmon"
+		a.pos = Vector3(10.0 + i * 4.0, 3.0, 10.0)
+		a.near = true
+		c.wildlife.animals.append(a)
+		c._on_born(a)
+		fish.append([a, c.sprite_of(a)])
+	for f: Array in fish:
+		c._on_gone(f[0])
+	c.speared(fish[0][0].pos, CreaturesView.BLOW_WAIT * 2.0)
+	OS.delay_msec(int(CreaturesView.BLOW_WAIT * 1200.0))
+	c._process(0.05)
+	_check(c._fallen.size() == 1 and c._fallen[0][0].sprite == fish[0][1] and not fish[0][1].is_queued_for_deletion(),
+		"a fish the spear took is drawn till the spear is there, another gone is not")
+	OS.delay_msec(int(CreaturesView.BLOW_WAIT * 1200.0))
+	c._process(0.05)
+	_check(c._fallen.is_empty(), "then it is gone")
 	c.free()
 
 

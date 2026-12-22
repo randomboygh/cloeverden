@@ -15,6 +15,7 @@ extends RefCounted
 ## gives the skill's `each` besides). A fish pulled out weighs what roll_weight gives (its item's
 ## `catch_weight`); one of its `trophy` weight or more comes out apart as a trophy, its weight and its
 ## angler's name its text (trophy_text, backlog 2г item 16). A step of the session (Session.step_things).
+## A fish of a `speared` kind (the salmon of the run) is taken by a thrown spear too (WorldActions.shoot, spear_takes).
 
 const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
@@ -23,6 +24,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 
 const CELL := WorldData.CELL
 ## Seconds between the rolls for a fish to come to the float, and the chance of one with
@@ -54,6 +56,8 @@ const WEIGHT_POW := 3.0
 const SKILL_LIFT := 0.4
 ## The most letters of the angler's name a trophy keeps.
 const NAME_MOST := 24
+## A thrown spear takes a fish of a `speared` kind in water no deeper than this, in cells: past it only in its leap.
+const SPEAR_DEEP := 3
 
 
 class Line:
@@ -115,21 +119,55 @@ func pull(who) -> Dictionary:
 	var out := {"from": line.at, "caught": "", "bit": line.bite > 0.0, "full": false, "grams": 0, "trophy": false}
 	var fish = line.fish
 	if line.bite > 0.0 and fish != null and not fish.gone:
-		var catch := catch_of(fish)
-		var sk = who.get("skills")
-		var grams := roll_weight(catch, 0.0 if sk == null else sk.share_of("fish"), rng.randf())
-		var text := trophy_text(grams, str(who.get("player_name")) if who.get("player_name") != null else "") \
-				if is_trophy(catch, grams) else ""
-		if catch != "" and who.give(catch, 1, 0, Quality.by_hand_of(who, "fish"), text) > 0:
-			out.caught = catch
-			out.grams = grams
-			out.trophy = text != ""
+		out.merge(land(who, fish, rng.randf()), true)
+		if out.caught != "":
 			wildlife.take(fish)
 			return out
-		out.full = catch != ""
 	if line.bait != "" and line.bite <= 0.0:
 		Inventory.give_or_lay(who, line.bait, 1)
 	return out
+
+
+## Puts fish `a` into the bag of `who` as its catch (catch_of): {"caught": the item ("" for none and with no room for it,
+## "full"), "grams": its weight by roll `u` (roll_weight), "trophy": whether it is one, kept apart with its weight and
+## angler}. The fish itself is left to the caller (Wildlife.take).
+static func land(who, a, u: float) -> Dictionary:
+	var out := {"caught": "", "full": false, "grams": 0, "trophy": false}
+	var catch := catch_of(a)
+	if catch == "":
+		return out
+	var sk = who.get("skills")
+	var grams := roll_weight(catch, 0.0 if sk == null else sk.share_of("fish"), u)
+	var text := trophy_text(grams, str(who.get("player_name")) if who.get("player_name") != null else "") \
+			if is_trophy(catch, grams) else ""
+	if who.give(catch, 1, 0, Quality.by_hand_of(who, "fish"), text) <= 0:
+		out.full = true
+		return out
+	out.caught = catch
+	out.grams = grams
+	out.trophy = text != ""
+	return out
+
+
+## Whether a thrown spear takes animal `a` in `world`: a fish of a `speared` kind, in water no deeper than SPEAR_DEEP
+## cells or up in a leap out of it.
+static func spear_takes(a, world) -> bool:
+	if not AiRules.SPECIES.get(a.kind, {}).get("speared", false) or catch_of(a) == "":
+		return false
+	if a.lift > 0.0:
+		return true
+	return cells_deep(world, floori(a.pos.x / CELL), floori(a.pos.z / CELL)) <= SPEAR_DEEP
+
+
+## How many cells of water column x, z of `world` has under its surface (0 on dry land).
+static func cells_deep(world, x: int, z: int) -> int:
+	var bits: int = world.water_col(x, z)
+	var level := WorldData.top_level(bits) if bits != 0 else -1
+	var n := 0
+	while level >= 0 and bits & (1 << level) != 0:
+		n += 1
+		level -= 1
+	return n
 
 
 ## The lines for `delta` seconds (see the top).
@@ -152,7 +190,7 @@ func step(delta: float) -> void:
 			line.wait -= delta
 			if line.wait <= 0.0:
 				line.wait = LURE_EVERY
-				if rng.randf() < (LURE_BAIT if line.bait != "" else LURE_BARE) * line.lure:
+				if rng.randf() < (LURE_BAIT if line.bait != "" else LURE_BARE) * line.lure * eagerness(fish_around(line.at)):
 					_lure(line)
 			continue
 		if line.bite > 0.0:
@@ -259,11 +297,23 @@ static func hours_chance(a, clock) -> float:
 	return float(spec.get("off_hours", 0.2))
 
 
+## How many times oftener than others the most eager of `fish` comes to a float or a fish trap (its kind's `eager`; the
+## salmon of the run snaps at everything), 1 with none.
+static func eagerness(fish: Array) -> float:
+	var out := 1.0
+	for a in fish:
+		out = maxf(out, float(AiRules.SPECIES.get(a.kind, {}).get("eager", 1.0)))
+	return out
+
+
 ## Whether fish species `spec` is about and in its hours of biting at the time of `clock`
 ## (the book's «bites now»).
 static func bites_now(spec: Dictionary, clock) -> bool:
 	var seasons: Array = spec.get("seasons", [])
 	if clock == null or (not seasons.is_empty() and not clock.SEASON_IDS[clock.season] in seasons):
+		return false
+	# One that is about only on a run (Phenomena): while it runs.
+	if int(spec.get("count", 1)) <= 0 and not Phenomena.on_run(str(spec.get("id", "")), clock):
 		return false
 	var bites: Array = spec.get("bites", [])
 	return bites.is_empty() or clock.day_part() in bites
