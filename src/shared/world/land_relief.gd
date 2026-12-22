@@ -249,6 +249,14 @@ static func _slope(g: PackedFloat32Array, gw: int, ix: int, iz: int, tx: float, 
 	return Vector3(sx / (2.0 * span), sz / (2.0 * span), v)
 
 
+## The river noise at column x, z: its slope per cell east and south (x, y) and its value (z). A river's middle is where it
+## is zero, told so also where it is too flat for the `side` of the layout (delta_slope).
+func river_slope(x: int, z: int) -> Vector3:
+	var gx := floori(x / float(LATTICE))
+	var gz := floori(z / float(LATTICE))
+	return _slope(_grid(n_river, gx - 1, gz - 1, 4, 4, LATTICE), 4, 1, 1, x / float(LATTICE) - gx, z / float(LATTICE) - gz, LATTICE)
+
+
 ## Base height of the land at a column: the ocean floor deepening away from the coast,
 ## low coasts rising inland into plains of low hills, mountains, the terraces of a
 ## plateau and the raised rim of a cliff coast. A mountain rises from a gentle foot,

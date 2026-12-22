@@ -149,8 +149,8 @@ func stealth(role: String) -> float:
 	return 1.0 if s.is_empty() else 1.0 - s.stealth * share_of(role)
 
 
-## What the chance a shot misses is multiplied by (ActionsFight.miss_chance): 1 at no skill,
-## 1 - `aim` at the last level of the skill of work `role` (hunting).
+## What the chance to miss is multiplied by (a shot's, ActionsFight.miss_chance; a leister's, Fishing.leister_chance): 1 at
+## no skill, 1 - `aim` at the last level of the skill of work `role` (hunting, fishing).
 func aim(role: String) -> float:
 	var s := Skills.of_role(role)
 	return 1.0 if s.is_empty() else 1.0 - s.aim * share_of(role)

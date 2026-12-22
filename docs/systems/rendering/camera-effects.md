@@ -267,7 +267,14 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   a shot landing, wading, a fall into the water; `splash` kinds: `DROPS` a few drops at an oar's blade, `DEEP` higher and
   wider for a jump into deep water, `SIDE` drops thrown low to the sides on landing in shallow water or in a puddle
   after rain, `puddle_at` checking the puddle's noise and the roof map's `NO_PUDDLE` on the CPU as `world.gdshader` draws it;
-  a pool of `RINGS` 10), the waves behind boats and rafts (`boat_wakes`: the ways of the bows of the `BOAT_WAKES` 2
+  a pool of `RINGS` 10), the splashes of the fish (`fish_splashes.gd`, `FishSplashes`: a leap out of the water, the plunge back, something
+  small going in, the small wake behind one right under the surface; of what the water's own are made of, the user's pick
+  2026-12-22: drops of one pixel, broken rings, two arms of waves, in the colours of `splash` (`RING_FADE`, `DROP_FADE`), no
+  outline, the rings and the waves with a darker trough beside them so they show on the white of a fall too; laid out
+  beforehand, `assets/fish_splashes.png` from `tools/art/animals/splashes.py`, for each what lies on the water and what flies
+  over it; one MultiMesh of `MOST` 64 with `particle.gdshader`, no shader of its own; all go on a picture together, `FLIES` 24 a
+  second, so between two of them, and with none about, nothing is told to the screen; at most `MOST` − `KEPT` of them a wake's;
+  shown as the rings are), the waves behind boats and rafts (`boat_wakes`: the ways of the bows of the `BOAT_WAKES` 2
   vessels going nearest the player, `water.gdshader` `boat_waves`: a short wedge from the bow, gone `WAKE_FAR` 4.8 units back, short
   feathers of crest a texel thick slanting inward along each arm (some left out, fainter inward, dithered away, never
   long bright lines: the user 2026-12-20), faint arcs across between the arms, churned water just behind; a bow that
