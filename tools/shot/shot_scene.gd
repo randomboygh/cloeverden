@@ -449,11 +449,15 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		_level(shot.level)
 	for h: Array in shot.get("houses", []):
 		# `houses` [[blueprint, x, z, opts], ...]: ready blueprints (places.blueprint) built round the player, their middles
-		# that many cells off them; the player stays where they stand.
+		# that many cells off them; the player stays where they stand. opts `parts` {part: item}: other materials for its
+		# parts, as its `swap` offers them in the game (`{"roof": "materials:planks"}`).
 		var bp := Blueprints.get_record(str(h[0]))
+		var opts: Dictionary = h[3] if h.size() > 3 else {}
+		if opts.has("parts"):
+			bp = bp.merged({"parts": bp.get("parts", {}).merged(opts.parts, true)}, true)
 		if not bp.is_empty():
 			main.chunks.build_around()
-			places.blueprint(main.world, main.player.position + Vector3(int(h[1]), 0.0, int(h[2])) * CELL, bp, h[3] if h.size() > 3 else {})
+			places.blueprint(main.world, main.player.position + Vector3(int(h[1]), 0.0, int(h[2])) * CELL, bp, opts)
 			main.roof.build(main.world)
 	if shot.has("pave"):
 		# `pave` [[material, x0, z0, x1, z1], ...]: boxes of cells off the player laid with that material

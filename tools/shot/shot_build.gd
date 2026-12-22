@@ -1053,6 +1053,8 @@ const WAY_EASE := 7
 const WAY_PULL := 3.0
 ## The seconds of the sky's slow looks a frame of a season run (`year`) counts as (_year_frame).
 const YEAR_EASE := 0.6
+## How near the winter's leaves (Sky.leaf_amount) the crowns of a season run go bare at once.
+const YEAR_BARE := 0.02
 
 ## The player's first place in a clip (world units): `route`, `camera`, `mates` and the garden's acts count cells off it.
 var _film_home := Vector3.INF
@@ -1145,7 +1147,11 @@ func _film_frame(shot: Dictionary, i: int) -> void:
 		main.view.free_at = _film_home + Vector3(c.x * CELL, 0.5, c.y * CELL)
 		main.view.cam_target = PixelView.screen_plane(main.view.free_at)
 	if shot.has("year"):
-		_year_frame(_way_at(shot.year.map(func(p: Array) -> Array: return [p[0], p[1], p[2] if p.size() > 2 else shot.time]), i))
+		var lies := -1.0
+		if shot.has("year_snow"):
+			lies = _way_at(shot.year_snow.map(func(p: Array) -> Array: return [p[0], p[1], 0.0]), i).x
+		var days: Array = shot.year.map(func(p: Array) -> Array: return [p[0], p[1], p[2] if p.size() > 2 else shot.time])
+		_year_frame(_way_at(days, i), lies)
 	# A ditch filled in the clip stays clear of the lilies and cattails a pond's water has (they would stand in it full
 	# grown the moment it fills): marked as if they were picked off it.
 	for c: Vector3i in _film_dug.duplicate():
@@ -1164,17 +1170,17 @@ func _film_frame(shot: Dictionary, i: int) -> void:
 ## The seasons sped up through a clip (`year` [[frame, day, sun], ...]: the days since the start of the first spring, the
 ## sun's time as a shot's `time`), at day `now.x`: laid over the client's clock as the photo mode lays its sky
 ## (RemoteClock.set_look). Snow covers the winter's first half and melts in the first third of the
-## spring after it, the autumn's wind takes the leaves in its second half; the sky's slow looks (Sky._slow_weather)
-## follow within a few frames.
-func _year_frame(now: Vector2) -> void:
+## spring after it (or as much of it lies as `lies` says: `year_snow` [[frame, 0..1], ...]), the autumn's wind takes the
+## leaves in its second half; the sky's slow looks (Sky._slow_weather) follow within a few frames.
+func _year_frame(now: Vector2, lies := -1.0) -> void:
 	var clock = main.session.clock
 	var at: float = now.x / clock.season_days
 	var part := fposmod(at, 1.0)
 	var season := floori(at) % 4
-	var snow := 0.0
-	if season == 3:
+	var snow := maxf(lies, 0.0)
+	if lies < 0.0 and season == 3:
 		snow = smoothstep(0.05, 0.5, part)
-	elif season == 0 and at >= 4.0:
+	elif lies < 0.0 and season == 0 and at >= 4.0:
 		snow = 1.0 - smoothstep(0.0, 0.35, part)
 	# The server's too: what the season gives (a tree's ripe fruit) is there to take.
 	clock.season = season
@@ -1182,6 +1188,11 @@ func _year_frame(now: Vector2) -> void:
 	main.clock.set_look({&"season": season, &"season_clock": part * clock.season_days, &"snow": snow,
 		&"leaf_fall": smoothstep(0.5, 1.0, part) if season == 2 else 1.0 if season == 3 else 0.0,
 		&"time_of_day": clock.time_at_sun(now.y)})
+	# The crowns count as bare, and the stumps wear their snow, only within a thousandth of the winter's leaves
+	# (TreeVolumes.GONE_UNDER): the last of the way there at once, else the ease comes to it a score of frames late.
+	var bare: float = main.sky.LEAF_AMOUNT[3]
+	if season == 3 and main.sky.leaf_amount < bare + YEAR_BARE:
+		main.sky.leaf_amount = bare
 	main.sky._slow_weather(YEAR_EASE)
 	while not main.chunks.paint_queue.is_empty():
 		main.chunks._paint(main.chunks._next_paint())
@@ -1252,11 +1263,11 @@ func _mate_frame(m: Dictionary, id: int, i: int) -> void:
 ## "work" [x, z] the hand's tool worked once on the ground there as soon as the hands are free (a ditch's cell dug, a bed
 ## watered, weeded or reaped, as a tap on it does); "hold" [item] that thing taken in the hand (put into the bag if it is
 ## not there); "sweep" [reach, x, z, every] that tool worked at the beds that need it within so many cells of the player,
-## every so many frames (as fast as the hands go when left out), the one farthest behind on a way x, z first; "tree" [x, z] the hand's tool on the trunk there (bare hands shake the
-## tree); "face" [way]; "gesture" [id]; "farm" [work] the farming mode entered for that work, "" left; "grow"
-## [days] every bed grows that many days a frame by the rules, kept free of weeds, a dry one looks for a ditch at once;
-## "weeds" [days, share] weeds come up on that share of the beds and grow that many days a frame; "giant" [x, z] the four
-## ripe beds from there grow into their crop's giant.
+## every so many frames (as fast as the hands go when left out), the one farthest behind on a way x, z first; "tree"
+## [x, z] the hand's tool on the trunk there (bare hands shake the tree); "face" [way]; "gesture" [id]; "farm" [work] the
+## farming mode entered for that work, "" left; "grow" [days] every bed grows that many days a frame by the rules, kept
+## free of weeds, a dry one looks for a ditch at once; "weeds" [days, share] weeds come up on that share of the beds and
+## grow that many days a frame; "giant" [x, z] the four ripe beds from there grow into their crop's giant.
 func _garden_act(act: Array, first: bool) -> void:
 	_film_start()
 	var w = main.world
@@ -1292,8 +1303,14 @@ func _garden_act(act: Array, first: bool) -> void:
 			for key: Vector2i in w.fields:
 				for c: Vector3i in w.fields[key]:
 					var off := Vector2(c.x + 0.5 - feet.x, c.z + 0.5 - feet.z)
-					if off.length() < float(act[3]) and off.dot(way) + off.length() * 0.1 < behind and (w.get_cell(c.x, c.y, c.z) == Mat.BED if Tools.can_water(t) else sa.can_reap(c, t) if t.tool == "sickle" else sa.can_weed(c)):
-						behind = off.dot(way) + off.length() * 0.1
+					var place := off.dot(way) + off.length() * 0.1
+					if off.length() >= float(act[3]) or place >= behind:
+						continue
+					# The can waters what is dry, the sickle reaps what is ripe, the hoe takes the weeds.
+					var needs: bool = w.get_cell(c.x, c.y, c.z) == Mat.BED if Tools.can_water(t) \
+						else sa.can_reap(c, t) if t.tool == "sickle" else sa.can_weed(c)
+					if needs:
+						behind = place
 						best = c
 			if best != null:
 				main.controls.dig_at(best, Vector3i.UP)
