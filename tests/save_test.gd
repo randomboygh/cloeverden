@@ -19,6 +19,7 @@ const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Inventory := preload("res://src/shared/game/inventory.gd")
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
@@ -1468,6 +1469,24 @@ func _bag_cells(main: Node) -> void:
 		hud.bag._kinds.pick("")
 		await _frames(2)
 		_check(cell.fade == 1.0, "and «all» shows them again")
+	# A tool about to break blinks (HotbarSlot.blinks), the one cell of the bag that takes a step a frame.
+	var axe := "tools:stone_axe"
+	var at: int = inv.slots.find(null)
+	inv.slots[at] = Inventory.stack(axe, 1, roundi(Items.get_item(axe).durability * 0.95))
+	inv.changed.emit()
+	await _frames(3)
+	var worn = hud.bag.slots[at]
+	_check(hud.bag.slots.filter(func(c) -> bool: return c.is_processing()) == [worn], "only the cell of a tool about to break blinks")
+	var shown := {}
+	var since := Time.get_ticks_msec()
+	while shown.size() < 2 and Time.get_ticks_msec() - since < 10000:
+		shown[worn._lit] = true
+		await process_frame
+	_check(shown.size() == 2, "its strip turns red and back")
+	inv.slots[at] = null
+	inv.changed.emit()
+	await _frames(3)
+	_check(not worn.is_processing(), "the cell emptied blinks no more")
 	hud.toggle_bag()
 	await _frames(2)
 

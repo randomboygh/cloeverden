@@ -73,6 +73,7 @@ func run() -> void:
 	_test_strip()
 	_test_scroll_row()
 	_test_cell_strips()
+	_test_strip_blinks()
 	_test_vitals()
 	_test_quick_choice()
 	_test_hand_tools()
@@ -1044,6 +1045,56 @@ func _test_cell_strips() -> void:
 		_check(HotbarSlot.strip_color(k, 1.0) == c[0] and HotbarSlot.strip_color(k, 0.5) == c[1]
 			and HotbarSlot.strip_color(k, 0.0) == c[2], "kind %d runs from its full colour by the half's to the empty one" % k)
 	cell.free()
+
+
+## A tool about to break blinks (HotbarSlot.blinks): from a tenth of it left, red half of every second, every cell
+## together; not what is nearly gone but does not break, nor where tools do not wear.
+func _test_strip_blinks() -> void:
+	var inv := Inventory.new()
+	var axe := "tools:stone_axe"
+	var lasts: int = Items.get_item(axe).get("durability", 0)
+	var can := "tools:watering_can_full"
+	inv.slots[0] = Inventory.stack(axe, 1, roundi(lasts * 0.9))
+	inv.slots[1] = Inventory.stack(axe, 1, roundi(lasts * 0.9) - 1)
+	inv.slots[2] = Inventory.stack(can, 1, Items.get_item(can).get("durability", 0) - 1)
+	inv.slots[3] = Inventory.stack("animals:roasted_meat", 1, roundi(Inventory.ROTTEN * 0.98))
+	inv.slots[4] = Inventory.stack("tools:waterskin_full", 1, roundi(Items.holds("tools:waterskin_full") * 0.95))
+	var cell := HotbarSlot.new()
+	cell.strip_of(inv, 0)
+	_check(cell.blinks() and cell.is_processing(), "a tool with a tenth of it left blinks (%.3f)" % cell.fill)
+	for i in range(1, 5):
+		cell.strip_of(inv, i)
+		_check(cell.fill >= 0.0 and not cell.blinks() and not cell.is_processing(),
+			"%s with %.3f of it left does not blink, nor take a step a frame" % [inv.slots[i][0], cell.fill])
+	_check(Items.breaks(axe) and not Items.breaks(can), "an axe breaks in the end, a watering can only empties")
+	# The clock led by hand, a quarter of a blink a frame.
+	cell.strip_of(inv, 0)
+	HotbarSlot.wears = true
+	HotbarSlot._blink_at = 0.0
+	var lit := []
+	for k in 8:
+		HotbarSlot._blink_frame = -1
+		cell._process(HotbarSlot.BLINK * 0.25)
+		lit.append(cell._lit)
+	_check(lit == [true, false, false, true, true, false, false, true], "red for half of each blink: %s" % [lit])
+	var other := HotbarSlot.new()
+	other.strip_of(inv, 0)
+	HotbarSlot._blink_frame = -1
+	HotbarSlot._blink_at = 0.0
+	for c: HotbarSlot in [cell, other]:
+		c._process(HotbarSlot.BLINK * 0.3)
+	_check(is_equal_approx(HotbarSlot._blink_at, HotbarSlot.BLINK * 0.3) and cell._lit and other._lit,
+		"the clock goes on once a frame, whatever the cells: they blink together")
+	HotbarSlot.wears = false
+	cell._process(0.0)
+	_check(not cell._lit, "nothing blinks where tools do not wear")
+	HotbarSlot.wears = true
+	cell._process(0.0)
+	inv.slots[0] = Inventory.stack(axe, 1)
+	cell.strip_of(inv, 0)
+	_check(not cell._lit and not cell.is_processing(), "mended, it blinks no more")
+	cell.free()
+	other.free()
 
 
 ## The quick buttons' choice from the bag: a tap eats the food that spoils soonest, drinks from the vessel

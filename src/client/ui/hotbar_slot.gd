@@ -3,7 +3,8 @@ extends Control
 ## the top left corner (which hand holds it: Л, П or Л+П), its key in the top right and
 ## a number (how many) in the bottom right, and a strip along the bottom for how much
 ## is left of a worn tool, of food going off, of water in a vessel or of a light held
-## burning, or how full a bag is, its colour running by how much (strip_color);
+## burning, or how full a bag is, its colour running by how much (strip_color); a tool's about
+## to break blinks (blinks);
 ## the well faintly tinted by the grade of the thing's quality, stronger toward its edges
 ## the better the thing (Quality);
 ## the picture faint when the thing cannot be used now (`inactive`).
@@ -11,6 +12,7 @@ extends Control
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
+const Items := preload("res://src/shared/content/items.gd")
 
 signal pressed
 ## A finger (or the mouse) held on a slot that `holds` for HOLD_MS without moving off:
@@ -56,19 +58,23 @@ var fill := -1.0:
 	set(v):
 		if v != fill:
 			fill = v
+			_watch()
 			queue_redraw()
 ## What the strip shows, which picks its colours (STRIPS): what is left of a worn tool, how
-## fresh food is, how full a bag or chest is, the water in a vessel, the fire of a light.
+## fresh food is, how full a bag or chest is, the water in a vessel, the fire of a light,
+## how far a brew is, what is left in a watering can.
 const STRIP_TOOL := 0
 const STRIP_FOOD := 1
 const STRIP_BAG := 2
 const STRIP_WATER := 3
 const STRIP_LIGHT := 4
 const STRIP_BREW := 5
+const STRIP_CAN := 6
 var strip := STRIP_FOOD:
 	set(v):
 		if v != strip:
 			strip = v
+			_watch()
 			queue_redraw()
 ## Each strip's colours at a full strip, a half and an empty one, blended between
 ## (strip_color): each kind its own range, red only where it matters (a tool about to
@@ -81,7 +87,25 @@ const STRIPS := [
 	[Color("#f8e07a"), Color("#f0a040"), Color("#e0613f")],
 	# What ferments in a barrel: amber filling up as it gets ready.
 	[Color("#f0b040"), Color("#c88a3a"), Color("#a06a3a")],
+	# A watering can's uses: a tool's colours, but it only empties, so it never blinks.
+	[Color("#8fcf6a"), Color("#e9b44c"), Color("#e0613f")],
 ]
+## The share of a tool left from which it is about to break and its strip `blinks`, with no word and no sound
+## (user's pick 2026-12-22, decision 235).
+const LOW := 0.1
+## Seconds from one blink to the next: for the first half of them the strip is red along its whole length (of a
+## tool so worn 1–3 pixels are left, too few to see them blink) and what is left is pale on it (BLINK_REST).
+const BLINK := 1.0
+const BLINK_REST := Color("#fff0c8")
+## The blinks' clock, seconds, and the frame it last went on in: one for all cells, so that they blink together, and
+## by the frames' own time, so that a film taken at a steady pace shows them at theirs.
+static var _blink_at := 0.0
+static var _blink_frame := -1
+## Whether tools wear here at all (Rules.tool_wear, Inventory.endless; the HUD tells): where they do not, a tool
+## worn before breaks no more, and nothing blinks.
+static var wears := true
+## The strip drawn red now.
+var _lit := false
 ## The strip's colour when it is not its kind's (a bag over its load: UiStyle.DANGER);
 ## transparent for its kind's (strip_color).
 var fill_color := Color(0, 0, 0, 0):
@@ -203,11 +227,46 @@ func _init(side := 40) -> void:
 	set_notify_local_transform(true)
 
 
+func _ready() -> void:
+	# A node whose script has a _process is processed from here on: of the cells only those that blink are.
+	_watch()
+
+
+## The blinks of a tool about to break: runs only for a strip that `blinks`, a redraw at each turn.
+func _process(delta: float) -> void:
+	var frame := Engine.get_process_frames()
+	if frame != _blink_frame:
+		_blink_frame = frame
+		_blink_at = fmod(_blink_at + delta, BLINK)
+	var lit := wears and _blink_at < BLINK * 0.5
+	if lit != _lit:
+		_lit = lit
+		queue_redraw()
+
+
+## Whether the strip blinks: a tool's, LOW of it left or less.
+func blinks() -> bool:
+	return strip == STRIP_TOOL and fill >= 0.0 and fill <= LOW
+
+
+## Starts or stops the blinks as the strip shows now.
+func _watch() -> void:
+	var on := blinks()
+	set_process(on)
+	_lit = _lit and on
+
+
 ## The colour of a strip of kind `kind` (STRIP_TOOL...) filled to `share`, 0..1.
 static func strip_color(kind: int, share: float) -> Color:
-	var c: Array = STRIPS[clampi(kind, 0, STRIP_BREW)]
+	var c: Array = STRIPS[clampi(kind, 0, STRIPS.size() - 1)]
 	share = clampf(share, 0.0, 1.0)
 	return c[1].lerp(c[0], share * 2.0 - 1.0) if share >= 0.5 else c[2].lerp(c[1], share * 2.0)
+
+
+## The kind of strip that shows what is left of tool `id` (Inventory.durability_left): a tool's that breaks in
+## the end, or a watering can's, which only empties.
+static func tool_strip(id: String) -> int:
+	return STRIP_TOOL if Items.breaks(id) else STRIP_CAN
 
 
 ## Shows the strip of what lies in slot `i` of bag `inv` (an Inventory): the water in a
@@ -218,8 +277,9 @@ func strip_of(inv, i: int) -> void:
 	var kind := STRIP_WATER
 	var share: float = inv.water_share(i)
 	if share < 0.0:
-		kind = STRIP_TOOL
 		share = inv.durability_left(i)
+		if share >= 0.0:
+			kind = tool_strip(inv.slots[i][0])
 	if share < 0.0:
 		kind = STRIP_BAG
 		share = inv.fullness(i)
@@ -378,8 +438,10 @@ func _draw() -> void:
 		var r := Rect2(4.0, size.y - 6.0, w, 2.0)
 		var white := UiAtlas.white()
 		draw_texture_rect(white, r.grow(1.0), false, UiStyle.EDGE * faded)
+		if _lit:
+			draw_texture_rect(white, r, false, strip_color(strip, 0.0) * faded)
 		draw_texture_rect(white, Rect2(r.position, Vector2(maxf(1.0, roundf(w * fill)), r.size.y)),
-			false, (fill_color if fill_color.a > 0.0 else strip_color(strip, fill)) * faded)
+			false, (BLINK_REST if _lit else (fill_color if fill_color.a > 0.0 else strip_color(strip, fill))) * faded)
 	# The words, on the ink when the cell has one (see _ink), else on the cell itself.
 	var on := ci
 	if _ink.is_valid():

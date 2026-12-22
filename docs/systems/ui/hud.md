@@ -152,7 +152,11 @@ down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps
   (`freshness`); a hand's light, how long it burns yet (`burn_left`). Its colour runs with the share by the kind's
   three colours, full, half and empty (`HotbarSlot.STRIPS`, `strip_color`; user's pick 2026-12-15): a tool green →
   amber → red, food golden → ochre → brown, a bag (by how full) teal → violet → lilac, water pale blue → blue →
-  deep blue, a light pale yellow → orange → red. A recipe in
+  deep blue, a light pale yellow → orange → red. The strip of a tool with a tenth of it left or less blinks
+  (`HotbarSlot.blinks`, `LOW`; decision 235, user's picks 2026-12-22: the strip alone, no word, no sound): once a second
+  it is red along its whole length for half a second, what is left pale on it, every cell at once (one clock, `_process`
+  runs only for a cell that blinks). A watering can does not (its `durability` is the water in it, `Items.breaks`,
+  `STRIP_CAN`), nor does anything where tools do not wear (`HotbarSlot.wears`). A recipe in
   crafting is the same: the groups «Materials», «Not consumed», «At», «With» (tools), «Time», «Product»,
   «Byproduct» in a row; the recipe's name takes a line with no picture of its own and no «get» gift (the test's
   free things), otherwise the crafting window is wider than the bag; then one line: on the right a yellow «make»
