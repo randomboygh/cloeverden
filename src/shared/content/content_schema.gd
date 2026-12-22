@@ -318,8 +318,9 @@ const SCHEMAS := {
 		# The model it has set down (`models/<placed_model>.png`, its boxes too), when not its `model`: a note
 		# lies rolled up as a drop and in the hand but hangs flat on a wall.
 		"placed_model": {"type": "string", "default": ""},
-		# How many more models a nest has set down, for the eggs seen in it: `models/<model>_1.png` with one, `_2`
-		# with two, …, the last for more. What lies in a feeder needs none (Props._with_feed).
+		# How many more models a store has set down, for what is seen in it (Props._held_look): a nest `models/<model>_1.png`
+		# with one egg, `_2` with two, …, the last for more; a haystack (a feeder with them) from the first for a little feed
+		# to the last for a full one. A feeder without them is drawn with its feed in the trough (Props._with_feed).
 		"fill_models": {"type": "int", "min": 0, "max": 8, "default": 0},
 		# A heap that is seen growing where many of it lie on the ground (manure): from each of these numbers of
 		# pieces on it is drawn as the next model, `models/<model>_2.png`, `_3`, … (Props.heap_look).
@@ -884,6 +885,9 @@ const SCHEMAS := {
 		"brood": {"type": "float", "min": 0.0, "max": 20.0, "default": 1.0},
 		"sprite": {"type": "string", "default": ""},
 		"frames": {"type": "int", "min": 1, "default": 1},
+		# How much darker its picture is drawn than it looks by day (1: as it looks): the game's sun would make a white
+		# fleece one white blot. The book and its card show it by so much lighter (CreaturePictures.portrait).
+		"shade": {"type": "float", "min": 0.1, "max": 1.0, "default": 1.0},
 		# Of the frames after the first, how many are its walk, swim or wing beat (-1: all);
 		# the last `hop` ones a flyer's hop on the ground (crouched, in the air; a flyer with
 		# none, a butterfly, never goes about on the ground: Wildlife.sits_still); the rest
@@ -895,7 +899,8 @@ const SCHEMAS := {
 		# (as it flees, hunts or charges), `hurt` ones of its
 		# flinch at a blow and `death` ones (the last kept on its carcass till it is taken,
 		# Creatures.show_bodies). Rows of the picture: 1 the side alone, 3 the side, the front
-		# (coming at the camera) and the back; one with `breeds` has them for each breed.
+		# (coming at the camera) and the back; one with `breeds` has them for each breed, one with `wool_looks` all
+		# those for each look of its wool.
 		"walk": {"type": "int", "min": -1, "default": -1},
 		"views": {"type": "int", "min": 1, "max": 3, "default": 1},
 		"hop": {"type": "int", "min": 0, "default": 0},
@@ -939,8 +944,9 @@ const SCHEMAS := {
 		"flock": {"type": "list", "of": "int", "len": 2, "min": 1, "default": [1, 1]},
 		# Where it sleeps: on the ground, up in a tree, or (`coop`) a wild one on the ground and a tame one in
 		# a coop near where it stays (an item's `coop`) or under a roof (Yard): in the open it gives half as
-		# much, and a beast may come by night and take it.
-		"roost": {"type": "enum", "values": ["ground", "trees", "coop"], "default": "ground"},
+		# much, and a beast may come by night and take it. `fold`: a tame one lies down under a roof near where it
+		# stays, else where it is; the open does it no harm, but a beast may come, and it `bears_days` only in spring.
+		"roost": {"type": "enum", "values": ["ground", "trees", "coop", "fold"], "default": "ground"},
 		"likes": {"type": "list", "of": "ref:plants", "soft": true, "default": [], "rel": "feeds_on"},
 		# Of the plants it likes, the ones it goes for first (a rabbit's clover): a grazer
 		# looks farther for them, oftener, and lingers there (Wildlife._place).
@@ -967,7 +973,7 @@ const SCHEMAS := {
 		# TIRED; 0: the engine's): a wolf's or a fox's long chase runs a deer or a rabbit down.
 		"stamina": {"type": "float", "min": 0.0, "default": 0.0},
 		# Taming by hand (Taming): the foods it eats from a hand (it does not flee from one who
-		# holds them), how many feedings make it tame, the wool a knife shears off a tame one
+		# holds them), how many feedings make it tame, the wool a knife or shears take off a tame one
 		# every `wool_days` days, a young one every `breed_days` days (0: never so) from two tame ones that
 		# stay together and ate from a hand within a day, while fewer than `herd` tame ones of
 		# the kind live there.
@@ -981,6 +987,12 @@ const SCHEMAS := {
 		"whistle_reach": {"type": "int", "min": 0, "default": 40},
 		"wool": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "shear"},
 		"wool_days": {"type": "float", "min": 0.1, "default": 2.0},
+		# How many pieces of it a shearing gives with shears (an item's `tool: shears`); a knife gives half, one at least.
+		"wool_most": {"type": "int", "min": 1, "default": 1},
+		# How many looks of its wool its picture has, from the whole fleece down to just shorn: all the rows of its views
+		# and breeds once for each, shown by how far a tame one's wool has grown (AiRules.wool_look); a wild one, and
+		# one tamed just now, has its whole fleece on.
+		"wool_looks": {"type": "int", "min": 1, "max": 10, "default": 1},
 		"breed_days": {"type": "float", "min": 0.0, "default": 4.0},
 		"herd": {"type": "int", "min": 2, "default": 8},
 		# The yard (Yard, backlog 2х.10): a tame one that `eats` is kept. It eats that many portions of its
@@ -1009,6 +1021,9 @@ const SCHEMAS := {
 		# and its `mate` in the yard, in spring or by a burning fire, it sits on them `broods_days` days and as
 		# many `young` hatch (its own kind when none is named), of its breed or its mate's.
 		"clutch": {"type": "int", "min": 0, "max": 12, "default": 0},
+		# Its young born alive (0: none so): with its `mate` in the yard it bears one of its `young` every `bears_days` well
+		# kept days, in spring, or in any season when it slept the last night under a roof (Yard, `roost: fold`).
+		"bears_days": {"type": "float", "min": 0.0, "default": 0.0},
 		"broods_days": {"type": "float", "min": 0.1, "default": 2.0},
 		"mate": {"type": "ref:creatures", "soft": true, "default": "", "rel": "mates_with"},
 		"young": {"type": "ref:creatures", "soft": true, "default": "", "rel": "bears", "via": "hatch"},
@@ -1016,8 +1031,13 @@ const SCHEMAS := {
 		# twice as often).
 		"grows_to": {"type": "list", "of": "ref:creatures", "soft": true, "default": [], "rel": "grows_into", "via": "grow"},
 		"grows_days": {"type": "float", "min": 0.1, "default": 4.0},
-		# A beast that comes by night for a tame one asleep in the open in its land, such as it hunts (Yard).
+		# A beast that comes by night for a tame one asleep in the open in its land, such as it hunts, alone or in a pack
+		# (Yard): once in `raid_days` days of darkness on average, never for one lighter than `raid_least`. A
+		# `raid_fenced` one gets in only by a gap in the fence or an open gate; no fence stops any other.
 		"raids": {"type": "bool", "default": false},
+		"raid_days": {"type": "float", "min": 1.0, "default": 1.0},
+		"raid_least": {"type": "float", "min": 0.0, "default": 0.0},
+		"raid_fenced": {"type": "bool", "default": false},
 		# The live animal a baited trap turns it into (ActionsTame.step_traps), "" none.
 		"trapped": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "trap"},
 		# A baited trap far from every player, on the ground of one of its biomes, catches

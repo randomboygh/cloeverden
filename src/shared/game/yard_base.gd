@@ -111,7 +111,7 @@ func pace_of(a, at := INF) -> float:
 	if a.food <= 0.0 or (float(spec.get("drinks", 0.0)) > 0.0 and a.drink <= 0.0):
 		return 0.0
 	var pace := STROKED_PACE if minf(at, clock.now()) - a.stroked_at < STROKED_DAYS else 1.0
-	return pace * (ROUGH_PACE if a.rough else 1.0)
+	return pace * (ROUGH_PACE if a.rough and spec.roost == "coop" else 1.0)
 
 
 ## What animal `a` wants most now: "food", "water", a "roof" over its head at night, or "" for nothing.
@@ -119,7 +119,7 @@ static func needs(a) -> String:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	var dry: float = a.drink if float(spec.get("drinks", 0.0)) > 0.0 else INF
 	if minf(a.food, dry) > WANTS:
-		return "roof" if a.rough else ""
+		return "roof" if a.rough and spec.roost == "coop" else ""
 	return "water" if dry < a.food else "food"
 
 
@@ -189,11 +189,16 @@ func _drink(a, spec: Dictionary, walks: bool) -> void:
 ## Whether animal `a`, which the players see, has come to thing `e` it goes to eat or drink at, to lay or to
 ## sleep (or has walked long enough); sent there otherwise, once it is through with where it goes now.
 func _comes(a, e: Dictionary) -> bool:
-	if a.going.is_finite() and a.going_to != e.cell and a.going_left > 0.0:
+	return _comes_to(a, _beside(e, a.pos, a.radius), e.cell)
+
+
+## As _comes, to the point `at` (world units) of the place at `cell`.
+func _comes_to(a, at: Vector3, cell: Vector3i) -> bool:
+	if a.going.is_finite() and a.going_to != cell and a.going_left > 0.0:
 		return false
-	if not a.going.is_finite() or a.going_to != e.cell:
-		a.going = _beside(e, a.pos, a.radius)
-		a.going_to = e.cell
+	if not a.going.is_finite() or a.going_to != cell:
+		a.going = at
+		a.going_to = cell
 		a.going_left = COMES
 		a.idle = 0.0
 		return false
@@ -302,8 +307,8 @@ func _look_round(a) -> void:
 ## How tame animal `a` is shown (Protocol.TAME): [its food and its water, the shares of what it carries in
 ## tenths (-1: it needs none), what it wants (needs), whether it was stroked lately, how far what it gives
 ## has grown in tenths: its wool, its next egg, a young one itself (-1 for one that gives nothing), how far
-## the eggs it sits on are brooded in tenths (-1: it broods none), in how many days it dies of hunger (-1: it has
-## something in it, or bears any hunger)].
+## the eggs it sits on are brooded or its next young one is carried in tenths (-1: neither), in how many days it dies of
+## hunger (-1: it has something in it, or bears any hunger)].
 func shown(a) -> Array:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	var gives := -1.0
@@ -317,7 +322,7 @@ func shown(a) -> Array:
 		return [-1, -1, "", false, tenths(gives), -1, -1]
 	return [ceili(a.food / full(spec) * 10.0), ceili(a.drink / CARRIES * 10.0) if float(spec.get("drinks", 0.0)) > 0.0 else -1,
 		needs(a), clock.now() - a.stroked_at < STROKED_DAYS, tenths(gives),
-		tenths(a.brooded / float(spec.broods_days)) if a.brood != null else -1,
+		tenths(a.brooded / float(spec.broods_days)) if a.brood != null else (tenths(a.bears / float(spec.bears_days)) if a.bears > 0.0 else -1),
 		ceili(float(spec.starves_days) - a.hungry) if a.food <= 0.0 and float(spec.get("starves_days", 0.0)) > 0.0 else -1]
 
 

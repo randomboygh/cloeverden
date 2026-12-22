@@ -2,17 +2,31 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/animals/wool/bundle.yaml
-"[animals.wool.bundle]": "Fluff"
+"[animals.wool.bundle]": "Wool"
 
 # content/animals/wool/data/items.yaml
 "[animals.items.rabbit_fluff]": "Hare fluff"
-"[animals.items.rabbit_fluff.about]": "Soft fluff of a tame hare. It's cut with a knife and spun into yarn."
-"[animals.items.wool_yarn]": "Fluffy yarn"
-"[animals.items.wool_yarn.about]": "Warm yarn of hare fluff. Cloth is woven from it on a loom."
+"[animals.items.rabbit_fluff.about]": "Soft fluff of a tame hare. It's cut with a knife or shears and spun into yarn."
+"[animals.items.sheep_wool]": "Sheep's wool"
+"[animals.items.sheep_wool.about]": "The wool of a tame sheep. It's spun into yarn, by hand or at a spinning wheel, and felted into boots."
+"[animals.items.wool_yarn]": "Wool yarn"
+"[animals.items.wool_yarn.about]": "Warm yarn of sheep's wool or hare fluff. Warm clothes are knitted from it, and cloth is woven on a loom."
 "[animals.items.poncho]": "Poncho"
-"[animals.items.poncho.about]": "A warm striped poncho of fluffy yarn, pulled over the head."
+"[animals.items.poncho.about]": "A warm striped poncho of wool yarn, pulled over the head."
+"[animals.items.wool_sweater]": "Wool sweater"
+"[animals.items.wool_sweater.about]": "A thick knitted sweater with a high neck. Warmer than a poncho."
+"[animals.items.wool_hat]": "Knitted hat"
+"[animals.items.wool_hat.about]": "A warm hat of wool with a turned-up brim."
+"[animals.items.wool_scarf]": "Wool scarf"
+"[animals.items.wool_scarf.about]": "A long scarf wound round the neck. It keeps you a little warmer still."
+"[animals.items.felt_boots]": "Felt boots"
+"[animals.items.felt_boots.about]": "High boots of felted wool, the warmest there are."
 
 # content/animals/wool/data/recipes.yaml
-"[animals.recipes.wool_yarn]": "Fluffy yarn"
+"[animals.recipes.wool_yarn]": "Wool yarn"
 "[animals.recipes.cloth_from_wool_yarn]": "Cloth from yarn"
 "[animals.recipes.poncho]": "Poncho"
+"[animals.recipes.wool_sweater]": "Wool sweater"
+"[animals.recipes.wool_hat]": "Knitted hat"
+"[animals.recipes.wool_scarf]": "Wool scarf"
+"[animals.recipes.felt_boots]": "Felt boots"

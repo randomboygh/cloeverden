@@ -65,6 +65,13 @@ static func breed_of(spec: Dictionary, tint: int) -> String:
 	return "" if breeds.is_empty() else breeds[posmod(tint, breeds.size())]
 
 
+## Which of the looks of its wool (its `wool_looks`, 0 the whole fleece, the last just shorn) an animal of species `spec`
+## has whose wool has grown `share` (0..1).
+static func wool_look(spec: Dictionary, share: float) -> int:
+	var n: int = spec.get("wool_looks", 1)
+	return clampi(n - 1 - floori(share * (n - 1) + 0.001), 0, n - 1)
+
+
 ## What is wrong with the loaded creatures for the engine, if anything.
 static func check() -> PackedStringArray:
 	var out: PackedStringArray = []

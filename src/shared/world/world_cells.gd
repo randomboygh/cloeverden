@@ -1740,7 +1740,7 @@ static func _plain_data(v: Variant) -> Variant:
 		return int(v)
 	var out := {}
 	for k: String in v:
-		out[k] = int(v[k]) if k in ["n", "q", "tint", "worn"] and not v[k] is String else v[k]
+		out[k] = int(v[k]) if k in ["n", "q", "tint", "wool", "worn"] and not v[k] is String else v[k]
 	return out
 
 

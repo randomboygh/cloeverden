@@ -1,0 +1,450 @@
+extends "res://tests/unit/yard_flock_test.gd"
+## The sheep of a yard (backlog 2х.11; yard_flock.gd, yard.gd, way_in.gd): shears take twice the wool a knife does and
+## faster, and it is seen growing again; one tamed just now, and a wild one, have their whole fleece on; with a ram in the
+## yard a fed ewe bears a lamb every few days, in spring anywhere, else only after a night under a roof, while the family
+## has room; at dusk they lie down under a roof near, each on a place of its own; a wolf comes seldom, only by a gap in the
+## fence or an open gate, and leaves the body of what it killed; a hay stack is drawn as full as it is.
+## The kinds are the test's own, as the hens' are.
+
+const WayIn := preload("res://src/shared/game/way_in.gd")
+const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
+const Props := preload("res://src/client/game/props.gd")
+
+const WOLF := "animals:wolf"
+const SHEEP := "test:sheep"
+const RAM := "test:ram"
+const LAMB := "test:lamb"
+const WOOL := "animals:sheep_wool"
+
+
+func run() -> void:
+	var sheep: Dictionary = AiRules.SPECIES["animals:sheep"].merged({"id": SHEEP, "title": "Sheep", "mass": 45.0, "eats": 1.0, "grazes": 0.0,
+		"drinks": 0.0, "wool": WOOL, "wool_days": 3.0, "wool_most": 4, "wool_looks": 3, "tame_food": [FOOD], "tame_feeds": 2, "tend_swing": 0.6,
+		"mate": RAM, "young": LAMB, "herd": 5, "bears_days": 5.0, "roost": "fold", "active": "day", "starves_days": 10.0, "dung": "",
+		"breeds": ["wild", "white", "faced", "grey", "black"], "flock": [1, 1], "count": 0}, true)
+	AiRules.SPECIES[SHEEP] = sheep
+	AiRules.SPECIES[RAM] = sheep.merged({"id": RAM, "title": "Ram", "mate": "", "young": "", "bears_days": 0.0}, true)
+	AiRules.SPECIES[LAMB] = sheep.merged({"id": LAMB, "title": "Lamb", "mass": 10.0, "wool": "", "wool_looks": 1, "mate": "", "young": "",
+		"bears_days": 0.0, "grows_to": [SHEEP, SHEEP, RAM], "grows_days": 4.0}, true)
+	_test_shearing()
+	_test_fleece()
+	_test_lambs()
+	_test_lambs_by_season()
+	_test_bears_saved()
+	_test_fold()
+	_test_walks_in()
+	_test_shut_pen()
+	_test_gap()
+	_test_gate()
+	_test_shut_in_time()
+	_test_wolf_seldom()
+	_test_stack()
+	for kind: String in [SHEEP, RAM, LAMB]:
+		AiRules.SPECIES.erase(kind)
+	w = null
+	clock = null
+	life = null
+	placed = null
+	yard = null
+	feeder = {}
+
+
+## A pen of fence round the cells x0..x1, z0..z1 of the yard, but for the cells of `gaps`.
+func _pen(x0: int, z0: int, x1: int, z1: int, gaps := []) -> void:
+	for z in range(z0, z1 + 1):
+		for x in range(x0, x1 + 1):
+			if (x in [x0, x1] or z in [z0, z1]) and not Vector2i(x, z) in gaps:
+				placed.put("tools:fence", Vector3i(x, 2, z))
+
+
+## Someone with item `id` in the hand who may tend what is in front of them, by the rules of the yard's world.
+func _shearer(id: String, a: Wildlife.Animal) -> Array:
+	var who := Keeper.new()
+	who.position = a.pos + Vector3(0.0, 0.0, 0.8)
+	who.item = id
+	who.inventory.add(id, 1)
+	var actions := WorldActions.new(w, clock, Rules.new())
+	actions.wildlife = life
+	actions.yard = yard
+	return [who, actions]
+
+
+## A wolf outside at x, z (cells) that comes for `prey` tonight.
+func _wolf(prey: Wildlife.Animal, x: float, z: float) -> Wildlife.Animal:
+	var wolf := life._add(WOLF, Vector3(x, 2.0, z) * CELL)
+	wolf.near = false
+	prey.near = true
+	yard._quiet = -5
+	var every: float = AiRules.SPECIES[WOLF].raid_days
+	AiRules.SPECIES[WOLF].raid_days = 1.0
+	var came = yard.call_beast(prey)
+	AiRules.SPECIES[WOLF].raid_days = every
+	_check(came == wolf and wolf.raid == prey and wolf.raid_way != null and not wolf.over_fences, "a wolf about comes for it, on its way like any other")
+	return wolf
+
+
+## The night goes by for `seconds`, or till `prey` is gone; how long it took.
+func _wait_for_it(prey: Wildlife.Animal, seconds: float) -> float:
+	var t := 0.0
+	while not prey.gone and t < seconds:
+		life.update(0.05)
+		for owner: int in yard._out:
+			var way = yard._out[owner].beast.raid_way
+			if way != null:
+				way.look(Yard.RAID_LOOKS)
+		t += 0.05
+	return t
+
+
+func _test_shearing() -> void:
+	_yard()
+	var out := {}
+	for with: String in ["tools:iron_knife", "tools:iron_shears"]:
+		var ewe := _bird(SHEEP)
+		ewe.shorn_at = clock.now() - 2.9
+		var made := _shearer(with, ewe)
+		var who: Keeper = made[0]
+		var actions: WorldActions = made[1]
+		_check(actions.front_kind(who) != "shear", "wool half grown is not shorn")
+		ewe.shorn_at = clock.now() - 3.0
+		_check(actions.front_kind(who) == "shear", "grown, it is shorn with %s" % with)
+		var done := actions.tend(who, Vector2(0.0, -1.0))
+		out[with] = [who.inventory.count(WOOL), done.time]
+		_check(not actions.wool_ready(ewe) and yard.shown(ewe)[4] == 0, "and grows anew")
+		life._remove(ewe)
+	_check(out["tools:iron_knife"][0] == 2 and out["tools:iron_shears"][0] == 4, "a knife takes two pieces, shears all four: %s" % [out])
+	_check(out["tools:iron_shears"][1] < out["tools:iron_knife"][1], "and faster: %s" % [out])
+	# A hare's one tuft with a knife stays one.
+	var hare: Dictionary = AiRules.SPECIES["animals:rabbit"]
+	_check(Tools.wool_off(Items.get_item("tools:iron_knife"), hare) == 1 and Tools.wool_off(Items.get_item("tools:iron_shears"), hare) == 2,
+		"a hare gives one tuft to a knife and two to shears")
+	# With no room in the bag the rest lies at the feet.
+	var ewe := _bird(SHEEP)
+	ewe.shorn_at = clock.now() - 3.0
+	var made := _shearer("tools:iron_shears", ewe)
+	var bag: Inventory = made[0].inventory
+	for i in bag.slots.size():
+		if bag.slots[i] == null:
+			bag.slots[i] = ["resources:stone", Items.stack_size("resources:stone")]
+	made[1].tend(made[0], Vector2(0.0, -1.0))
+	_check(bag.count(WOOL) == 0 and _lying(WOOL) == 4, "with no room in the bag it lies at the feet (%d)" % _lying(WOOL))
+
+
+## Its wool is seen in three looks; one just tamed, a wild one and a body have the one they had alive.
+func _test_fleece() -> void:
+	_yard()
+	var spec: Dictionary = AiRules.SPECIES[SHEEP]
+	var looks := []
+	for tenths in 11:
+		looks.append(AiRules.wool_look(spec, tenths / 10.0))
+	_check(looks == [2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 0], "just shorn, half grown, the whole fleece: %s" % [looks])
+	_check(AiRules.wool_look(AiRules.SPECIES["animals:rabbit"], 0.0) == 0, "a kind with one look has always that one")
+	_check(CreaturePictures.rows_of(spec) == 3 * 5 * 3, "its picture has the views of each breed for each look (%d rows)" % CreaturePictures.rows_of(spec))
+	var wild := life._add(SHEEP, Vector3(60.5, 2.0, 60.5) * CELL)
+	_check(life.wool_of(wild) == 1.0 and life.body_data(wild) == {"n": 1, "body": SHEEP}, "a wild one has its whole fleece on")
+	var ewe := _bird(SHEEP, 48.5, 48.5, 3)
+	_check(life.wool_of(ewe) == 0.0 and life.body_data(ewe) == {"n": 1, "body": SHEEP, "tint": 3, "wool": 2}, "a shorn one's body is shorn: %s" % [life.body_data(ewe)])
+	yard.step(Yard.EVERY)
+	_go(1.6)
+	_check(yard.shown(ewe)[4] == 5 and life.body_data(ewe).wool == 1, "half its wool in a day and a half (%d of 10)" % yard.shown(ewe)[4])
+	_go(1.5)
+	_check(yard.shown(ewe)[4] == 10 and not life.body_data(ewe).has("wool"), "all of it in three")
+	# Fed twice from the hand it is tame, and may be shorn at once.
+	var made := _shearer(FOOD, wild)
+	made[0].inventory.add(FOOD, 5)
+	for i in 2:
+		wild.pos = made[0].position + Vector3(0.0, 0.0, -0.8)
+		made[1].tend(made[0], Vector2(0.0, -1.0))
+	_check(wild.owner == OWNER and made[1].wool_ready(wild), "one tamed just now has its whole fleece yet")
+
+
+func _test_lambs() -> void:
+	_yard(Clock.SPRING)
+	var ewe := _bird(SHEEP, 48.5, 48.5, 1)
+	yard.step(Yard.EVERY)
+	_go(6.0)
+	_check(life.count(LAMB) == 0 and ewe.bears == 0.0, "without a ram none is born")
+	var ram := _bird(RAM, 50.5, 50.5, 4)
+	var who := Keeper.new()
+	who.position = Vector3(90.0, 2.0, 90.0) * CELL
+	life.people = [who]
+	_go(2.5)
+	_check(yard.shown(ewe)[5] in [4, 5] and yard.shown(ram)[5] == -1, "with one a ewe carries a lamb (%d of 10)" % yard.shown(ewe)[5])
+	_go(2.7)
+	var lambs := life.animals.filter(func(a: Wildlife.Animal) -> bool: return a.kind == LAMB)
+	_check(lambs.size() == 1 and lambs[0].owner == OWNER and lambs[0].stay == ewe.stay and lambs[0].pos.distance_to(ewe.pos) < 1.0
+		and lambs[0].food > 0.0, "in five days it is born beside her, their owner's: %d" % lambs.size())
+	_check(who.said == [Lang.f("[born_in_the_yard]", ["Lamb"])], "their owner is told: %s" % [who.said])
+	_check(ewe.bears < 1.0, "and she begins anew")
+	# A hungry one stops, and no more come than the herd holds.
+	feeder.items.take_all()
+	ewe.food = 0.0
+	var so_far: float = ewe.bears
+	_go(1.0)
+	_check(is_equal_approx(ewe.bears, so_far), "a hungry one bears none")
+	AiRules.SPECIES[LAMB].grows_days = 1000.0
+	for i in 4:
+		feeder.items.add(FOOD, 60)
+		_go(10.0)
+	_check(life.animals.size() == 5, "no more than the herd holds (%d of 5)" % life.animals.size())
+	AiRules.SPECIES[LAMB].grows_days = 4.0
+	feeder.items.add(FOOD, 60)
+	_go(5.0)
+	_check(life.count(LAMB) == 0 and life.count(SHEEP) + life.count(RAM) == 5, "a lamb is grown up in four days")
+	# Of its parents' breeds, one in ten of any.
+	var tints := {}
+	for i in 200:
+		yard._come_young(LAMB, ewe, ram, ewe.pos)
+		var young: Wildlife.Animal = life.animals[-1]
+		tints[young.tint] = tints.get(young.tint, 0) + 1
+		life._remove(young)
+	_check(tints.get(1, 0) > 60 and tints.get(4, 0) > 60 and tints.get(1, 0) + tints.get(4, 0) in range(170, 200) and tints.size() == 5,
+		"of the breeds of the two, now and then of another: %s" % [tints])
+
+
+## Out of spring a ewe bears only after a night under a roof.
+func _test_lambs_by_season() -> void:
+	_yard()
+	var ewe := _bird(SHEEP)
+	_bird(RAM, 50.5, 50.5)
+	yard.step(Yard.EVERY)
+	_go(0.6)
+	_check(ewe.rough and yard.needs(ewe) == "" and is_equal_approx(yard.pace_of(ewe), 1.0), "a night in the open does a sheep no harm")
+	var so_far: float = ewe.bears
+	_go(6.0)
+	_check(life.count(LAMB) == 0 and is_equal_approx(ewe.bears, so_far), "but in summer she bears nothing after it")
+	_roof(44, 44, 53, 53)
+	_go(6.0)
+	_check(not ewe.rough and life.count(LAMB) == 1, "under a roof she does (%d)" % life.count(LAMB))
+	clock.season = 3
+	var was: float = ewe.bears
+	_go(1.0)
+	_check(ewe.bears > was + 0.9, "in winter too")
+
+
+func _test_bears_saved() -> void:
+	_yard(Clock.SPRING)
+	var ewe := _bird(SHEEP, 48.5, 48.5, 2)
+	ewe.bears = 3.25
+	var saved: Variant = JSON.parse_string(JSON.stringify(life.tamed_list()))
+	var again := Wildlife.new()
+	again.world = w
+	again.clock = clock
+	again.start(1)
+	again.add_tamed(saved)
+	_check(again.animals.size() == 1 and is_equal_approx(again.animals[0].bears, 3.25) and again.animals[0].tint == 2, "a save keeps how far her lamb is")
+	saved[0].bears = -4
+	again.add_tamed(saved)
+	_check(again.animals[1].bears == 0.0, "a spoilt number of a save is none")
+
+
+## At dusk they go under a roof near, each on a place of its own, and are up in the morning; those seen walk there.
+func _test_fold() -> void:
+	_yard()
+	_roof(53, 45, 58, 52)
+	var flock := []
+	for i in 6:
+		flock.append(_bird(SHEEP, 46.5 + i * 0.6, 47.5 + (i % 2) * 1.5))
+	flock[0].near = true
+	yard.step(Yard.EVERY)
+	_check(flock.all(func(a: Wildlife.Animal) -> bool: return not a.still and not a.bed_at.is_finite()), "by day they are about")
+	_go(0.4)
+	var steps := 0
+	while not flock[0].still and steps < 200:
+		for i in 20:
+			life.update(0.05)
+		yard._look(flock[0])
+		steps += 1
+	_check(flock.all(func(a: Wildlife.Animal) -> bool: return a.still and yard.roofed(a.pos)), "at dusk each is under the roof (%d looks)" % steps)
+	var room := INF
+	for a: Wildlife.Animal in flock:
+		for b: Wildlife.Animal in flock:
+			if a != b:
+				room = minf(room, a.pos.distance_to(b.pos))
+	_check(room >= Yard.BED_ROOM - 0.36, "on a place of its own (%.2f apart)" % room)
+	_go(0.2)
+	_check(flock.all(func(a: Wildlife.Animal) -> bool: return not a.rough and not yard.exposed(a)), "and so not in the open")
+	_go(0.4)
+	_check(flock.all(func(a: Wildlife.Animal) -> bool: return not a.still and not a.bed_at.is_finite()), "up in the morning")
+	flock[1].stay = Vector3.INF
+	_go(0.6)
+	_check(not flock[1].still and flock[2].still, "one that follows its owner does not lie down")
+
+
+## A tame one walks in under a roof with room over its head, on its own level; a wild one keeps out, and none goes through
+## a wall or under what is too low.
+func _test_walks_in() -> void:
+	_yard()
+	_roof(50, 40, 60, 56)
+	var ewe := _bird(SHEEP)
+	var y := ewe.pos.y
+	var spec: Dictionary = AiRules.SPECIES[SHEEP]
+	var inside := Vector3(54.5, 2.0, 48.5) * CELL
+	_check(is_equal_approx(life.walks_to(ewe, inside), y), "a tame one walks in under a roof (%.2f)" % life.walks_to(ewe, inside))
+	ewe.owner = -1
+	_check(life.walks_to(ewe, inside) == 0.0 and life._floor_for(ewe, spec, inside.x, inside.z, y) > y + 1.0, "a wild one does not")
+	ewe.owner = OWNER
+	for z in range(40, 57):
+		w.set_cell(51, 2, z, Mat.STONE)
+		w.set_cell(51, 3, z, Mat.STONE)
+	_check(life.walks_to(ewe, inside) == 0.0, "nor any through a wall")
+	w.set_cell(51, 2, 48, Mat.AIR)
+	w.set_cell(51, 3, 48, Mat.AIR)
+	_check(life.walks_to(ewe, inside) > 0.0, "but by the doorway")
+	w.set_cell(51, 3, 48, Mat.STONE)
+	_check(life.walks_to(ewe, inside) == 0.0, "one too low for it is none")
+
+
+## A whole fence keeps the wolf out: it goes round it, and the sheep lives.
+func _test_shut_pen() -> void:
+	_yard()
+	_pen(42, 42, 54, 54)
+	var ewe := _bird(SHEEP)
+	var who := Keeper.new()
+	who.position = Vector3(48.5, 2.0, 88.5) * CELL
+	life.people = [who]
+	yard.step(Yard.EVERY)
+	_go(0.45)
+	_check(ewe.still and yard.exposed(ewe), "in a pen with no roof it sleeps in the open")
+	var wolf := _wolf(ewe, 48.5, 34.5)
+	var nearest := INF
+	var sides := {}
+	for i in 900:
+		_wait_for_it(ewe, 0.05)
+		nearest = minf(nearest, wolf.pos.distance_to(ewe.pos))
+		var off: Vector3 = wolf.pos - ewe.pos
+		sides[Vector2i(roundi(off.x / 5.0), roundi(off.z / 5.0))] = true
+	_check(wolf.raid_way.state == WayIn.SHUT and not ewe.gone, "a whole fence keeps it out")
+	_check(nearest > 7.0 * CELL and nearest < 9.0 * CELL and sides.size() >= 8, "it goes round outside, close by (%.1f, from %d sides)" % [nearest, sides.size()])
+	yard._out[OWNER].left = 0.0
+	wolf.near = true
+	yard._step_beasts(0.0)
+	_check(wolf.raid == null and wolf.raid_way == null and yard._out[OWNER].home and who.said.is_empty(), "and gives up")
+
+
+## Through a gap in the fence it gets in, wherever the gap is, and eats what it killed there.
+func _test_gap() -> void:
+	_yard()
+	_pen(42, 42, 54, 54, [Vector2i(48, 54)])
+	var ewe := _bird(SHEEP, 48.5, 48.5, 2)
+	ewe.shorn_at = clock.now() - 1.6
+	var other := _bird(SHEEP, 50.5, 50.5)
+	var who := Keeper.new()
+	who.position = Vector3(48.5, 2.0, 88.5) * CELL
+	life.people = [who]
+	yard.step(Yard.EVERY)
+	_go(0.45)
+	var wolf := _wolf(ewe, 48.5, 34.5)
+	var took := _wait_for_it(ewe, 45.0)
+	_check(wolf.raid_way == null or wolf.raid_way.state == WayIn.OPEN, "a gap on the far side is a way in")
+	_check(ewe.gone and not other.gone and took > 4.0, "the wolf finds it and takes the one it came for (%.1f s)" % took)
+	var bodies := []
+	for key: Vector2i in w.drops:
+		bodies.append_array(w.drops[key].filter(func(d: Array) -> bool: return d[3] is Dictionary and d[3].get("body") == SHEEP))
+	_check(bodies.size() == 1 and bodies[0][3].tint == 2 and bodies[0][3].wool == 1 and bodies[0][1].distance_to(ewe.pos) < 0.5,
+		"too big to carry off, its body lies there: %s" % [bodies])
+	_check(who.said == [Lang.f("[killed_by_night]", [Lang.t(AiRules.SPECIES[WOLF].title), "Sheep"])], "its owner is told: %s" % [who.said])
+	wolf.near = true
+	yard._step_beasts(0.0)
+	_check(wolf.raid == null and wolf.raid_way == null and yard._out[OWNER].home, "and it goes home after")
+	for i in 60:
+		yard._step_beasts(0.01)
+	_check(not other.gone, "it does not come twice a night")
+
+
+## A gate open is a way in, shut none.
+func _test_gate() -> void:
+	for open: bool in [true, false]:
+		_yard()
+		_pen(42, 42, 54, 54, [Vector2i(54, 48)])
+		var gate: Dictionary = placed.put("tools:wicket", Vector3i(54, 2, 48), {"turn": 1})
+		if open:
+			var opener := Keeper.new()
+			opener.position = Vector3(56.5, 2.0, 48.5) * CELL
+			_check(placed.swing(opener, gate) and gate.open, "the wicket stands open")
+		var ewe := _bird(SHEEP)
+		var who := Keeper.new()
+		who.position = Vector3(20.5, 2.0, 88.5) * CELL
+		life.people = [who]
+		yard.step(Yard.EVERY)
+		_go(0.45)
+		var wolf := _wolf(ewe, 30.5, 48.5)
+		_wait_for_it(ewe, 45.0)
+		_check(ewe.gone == open, "a wicket %s" % ("open lets it in" if open else "shut keeps it out"))
+		if not open:
+			_check(wolf.raid_way.state == WayIn.SHUT, "as the fence does")
+
+
+## A gate shut before its nose keeps it out as well: it stops there, looks for another way and goes round the fence.
+func _test_shut_in_time() -> void:
+	_yard()
+	_pen(42, 42, 54, 54, [Vector2i(54, 48)])
+	var gate: Dictionary = placed.put("tools:wicket", Vector3i(54, 2, 48), {"turn": 1})
+	var who := Keeper.new()
+	who.position = Vector3(56.5, 2.0, 48.5) * CELL
+	placed.swing(who, gate)
+	var ewe := _bird(SHEEP, 44.5, 48.5)
+	var far := Keeper.new()
+	far.position = Vector3(48.5, 2.0, 88.5) * CELL
+	life.people = [far]
+	yard.step(Yard.EVERY)
+	_go(0.45)
+	var wolf := _wolf(ewe, 66.5, 48.5)
+	while wolf.pos.x > 58.0 * CELL and _wait_for_it(ewe, 0.05) < 1.0 and yard._out.has(OWNER) and wolf.raid != null:
+		pass
+	_check(wolf.raid_way.state == WayIn.OPEN and placed.swing(who, gate) and not gate.open, "it is on its way in as the wicket is shut")
+	_wait_for_it(ewe, 20.0)
+	_check(not ewe.gone and wolf.raid_way.state == WayIn.SHUT and wolf.pos.distance_to(Vector3(54.5, 2.0, 48.5) * CELL) > 2.0,
+		"it does not stand before it, it goes round")
+
+
+## It comes for a sheep, not for a hen, a lamb with it; one night in several, and a light or a person near sends it off.
+func _test_wolf_seldom() -> void:
+	_yard()
+	var ewe := _bird(SHEEP)
+	var who := Keeper.new()
+	who.position = Vector3(48.5, 2.0, 88.5) * CELL
+	life.people = [who]
+	yard.step(Yard.EVERY)
+	_go(0.45)
+	_check(yard.comes_for(WOLF, SHEEP) and yard.comes_for(WOLF, LAMB) and not yard.comes_for(FOX, SHEEP), "a wolf comes for a sheep and a lamb, a fox for neither grown one")
+	_check(AiRules.SPECIES[WOLF].raid_fenced and AiRules.SPECIES[WOLF].raid_days >= 3.0 and not AiRules.SPECIES[FOX].raid_fenced, "a fence stops a wolf and it is seldom there")
+	var came := 0
+	for i in 400:
+		yard._out.clear()
+		var wolf := life._add(WOLF, Vector3(48.5, 2.0, 20.5) * CELL)
+		wolf.near = false
+		if yard.call_beast(ewe) != null:
+			came += 1
+		for a: Wildlife.Animal in life.animals.duplicate():
+			if a.kind == WOLF:
+				life._remove(a)
+	yard._out.clear()
+	var share: float = 1.0 / AiRules.SPECIES[WOLF].raid_days
+	_check(absf(came / 400.0 - share) < 0.08, "one night in %d it is there when a fox would be (%d of 400)" % [roundi(1.0 / share), came])
+	var wolf := _wolf(ewe, 48.5, 24.5)
+	who.position = Vector3(48.5, 2.0, 40.5) * CELL
+	wolf.near = true
+	for i in 200:
+		life.update(0.05)
+		wolf.raid_way.look(Yard.RAID_LOOKS)
+	yard._step_beasts(0.0)
+	_check(wolf.raid == null and not ewe.gone, "someone on its way frightens it off")
+
+
+## A haystack, a feeder with models of its own for that, is drawn by the share of its room filled with feed; a feeder
+## without them by the feed in it.
+func _test_stack() -> void:
+	_yard()
+	var stack: Dictionary = placed.put("animals:haystack", Vector3i(60, 2, 60))
+	_check(Yard.is_feeder(stack) and stack.items.slots.size() == 8 and stack in placed.feeders, "a haystack is a feeder with twice the room")
+	var most: int = Items.stack_size("resources:fiber")
+	var looks := [Props._held_look(stack)]
+	for i in 8:
+		stack.items.add("resources:fiber", 1 if i == 0 else (most - 1 if i == 1 else most))
+		looks.append(Props._held_look(stack))
+	_check(looks == [[], [1, ""], [1, ""], [1, ""], [2, ""], [2, ""], [2, ""], [3, ""], [3, ""]], "empty, a third, two thirds, full: %s" % [looks])
+	stack.items.take_all()
+	stack.items.add("resources:stone", 5)
+	_check(Props._held_look(stack) == [], "what no animal eats is not seen in it")
+	_check(Props._held_look(feeder) == [2, FOOD], "a feeder shows its feed: %s" % [Props._held_look(feeder)])

@@ -152,11 +152,12 @@ class Kind:
 	## The size of the body its first frame shows (world units, see body_size).
 	var body := Vector2.ZERO
 	## Frames a row (a view each), of them its walk (or wing beat), views (1 or 3); the views' rows are there
-	## once for each of its `breeds` (1 without any).
+	## once for each of its `breeds` (1 without any), and all those once for each look of its wool (`wool_looks`).
 	var frames := 1
 	var walk := 0
 	var views := 1
 	var breeds := 1
+	var wools := 1
 	## The frames after the walk: of a hop, an attack, a cry, sitting, a run, being hurt, death.
 	var hop := 0
 	var attack := 0
@@ -174,14 +175,17 @@ class Kind:
 	## A fish: its own picture only casts the shadow on the bed, it is drawn over it after
 	## the water (overs).
 	var fish := false
-	## For each tint or breed, a material a view and frame (view * frames + frame), null till shown;
-	## a fish's drawn over the water likewise (empty for the others), made all at once (IceView
-	## sets them all).
+	## For each tint or breed, a material a view and frame (view * frames + frame; past the views, those of the next
+	## look of its wool, see shown), null till shown; a fish's drawn over the water likewise (empty for the others), made
+	## all at once (IceView sets them all).
 	var mats: Array = []
 	var overs: Array = []
 
-	## The material of frame `shown` (view * frames + frame) in tint `tint` (any number), of breed `tint` for a
-	## species with breeds.
+	## The number of frame `frame` of view `view` with its wool in look `wool` (AiRules.wool_look), as `material` takes it.
+	func shown(wool: int, view: int, frame: int) -> int:
+		return (wool * views + view) * frames + frame
+
+	## The material of frame `shown` (see shown) in tint `tint` (any number), of breed `tint` for a species with breeds.
 	func material(tint: int, shown: int) -> ShaderMaterial:
 		var list: Array = mats[tint % mats.size()]
 		if list[shown] == null:
@@ -220,10 +224,12 @@ class Kind:
 		w.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
 		return w
 
-	## Where frame `f` of view `v` in tint `t` (its breed, for a species with breeds) lies in the picture.
+	## Where frame `f` of view `v` (past the views: those of the next look of its wool) in tint `t` (its breed, for a
+	## species with breeds) lies in the picture.
 	func _uv(f: int, v: int, t: int) -> Vector4:
-		var rows := views * breeds
-		return Vector4(float(f) / frames, float((t % breeds) * views + v) / rows, 1.0 / frames, 1.0 / rows)
+		var rows := views * breeds * wools
+		var row := ((v / views) * breeds + t % breeds) * views + v % views
+		return Vector4(float(f) / frames, float(row) / rows, 1.0 / frames, 1.0 / rows)
 
 
 class Look:
@@ -262,6 +268,8 @@ class Look:
 class Body:
 	var kind := ""
 	var tint := 0
+	## The look of its wool (AiRules.wool_look).
+	var wool := 0
 	## Where the carcass lies, and the way the beast went (world xz).
 	var at := Vector3.ZERO
 	var way := Vector2.RIGHT
@@ -372,6 +380,7 @@ func _build_looks() -> void:
 		k.frames = spec.frames
 		k.views = spec.get("views", 1)
 		k.breeds = maxi(1, spec.get("breeds", []).size())
+		k.wools = spec.get("wool_looks", 1)
 		k.tints = spec.tints if not spec.tints.is_empty() else [Color.WHITE]
 		k.fish = Wildlife.dives(spec)
 		var rows := CreaturePictures.rows_of(spec)
@@ -394,7 +403,7 @@ func _build_looks() -> void:
 		k.idle_anim = spec.get("idle_anim", false) == true
 		for t in maxi(k.tints.size(), k.breeds):
 			var list := []
-			list.resize(k.views * k.frames)
+			list.resize(k.wools * k.views * k.frames)
 			k.mats.append(list)
 			if k.fish:
 				var over := []
@@ -441,7 +450,7 @@ func _process(delta: float) -> void:
 			# Its walk goes by the way it covered, which changes only when it is fresh.
 			continue
 		var frame := _frame(a, look, beat, now)
-		var shown: int = look.view * looks[a.kind].frames + frame
+		var shown: int = looks[a.kind].shown(a.wool, look.view, frame)
 		if shown != a.frame:
 			a.frame = shown
 			_show(a, look.sprite, shown)
@@ -515,15 +524,16 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		look.hurt_at = -1.0
 		look.change_at = now + _rng.randf_range(IDLE_GAP.x, IDLE_GAP.y)
 	var lies: bool = k.sit > 0 and a.state == "rest" and not a.moving and not a.flying
-	if look.on_eggs != (lies and a.broods >= 0):
-		look.on_eggs = not look.on_eggs
+	var broods: bool = lies and a.on_eggs()
+	if look.on_eggs != broods:
+		look.on_eggs = broods
 		_put(a, look)
 	if lies:
 		# Lying down: on its eggs, awake, in its first sitting frame, asleep in its last. Whether it sits on
 		# eggs may change as it lies there (RemoteWildlife.tended): looked at again in a while.
 		look.idle = 0
 		look.change_at = now + SIT_AGAIN
-		return frames - run - hurt - k.death - (k.sit if a.broods >= 0 else 1)
+		return frames - run - hurt - k.death - (k.sit if broods else 1)
 	if look.cry_at >= 0.0:
 		# Crying out (cry): its frames one after another, while it stands.
 		var gone := now - look.cry_at
@@ -620,7 +630,7 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 	return look.idle
 
 
-## Shows frame `shown` (view * frames + frame) of animal `a` on its sprite: a fish's
+## Shows frame `shown` (Kind.shown) of animal `a` on its sprite: a fish's
 ## drawn over it after the water too (its material_overlay).
 func _show(a, sprite: MeshInstance3D, shown: int) -> void:
 	var k: Kind = looks[a.kind]
@@ -1015,6 +1025,7 @@ func _lay(d: Array, fresh: bool, now: float) -> Body:
 	var b := Body.new()
 	b.kind = str(d[3].body)
 	b.tint = int(d[3].get("tint", 0))
+	b.wool = clampi(int(d[3].get("wool", 0)), 0, looks[b.kind].wools - 1)
 	b.at = d[1]
 	b.way = Vector2.from_angle(float(d[2]))
 	_face(b)
@@ -1135,7 +1146,7 @@ func _draw_body(b: Body, now: float) -> bool:
 		PixelView.flash_sprite(b.sprite, red)
 	if f != b.frame:
 		b.frame = f
-		b.sprite.material_override = k.material(b.tint, b.view * k.frames + k.frames - death + f)
+		b.sprite.material_override = k.material(b.tint, k.shown(b.wool, b.view, k.frames - death + f))
 		b.sprite.material_overlay = null
 		b.sprite.scale.x = b.side if b.view == SIDE else 1.0
 	return f == death - 1 and red == 0

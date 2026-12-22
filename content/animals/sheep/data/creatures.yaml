@@ -1,15 +1,33 @@
-# The sheep (a sketch for the pictures; the real data comes after the user picks).
+# The sheep of the yard (backlog 2х.11, decision 271): the ewe, the ram and the lamb. The fields are the same as for all
+# creatures (content/core/data/creatures.yaml): who is food or a threat to whom is derived from mass and diet by general
+# rules, not written down. Kept, they live by the yard's rules (docs/systems/wildlife/yard.md).
+# Wild ones graze the alpine meadows and the plateaus in flocks, a ram in each (`mate`, with no `count` of its own), and now
+# and then an ordinary meadow (`strays_to`, `strays`); they do not run from one who holds grass or grain and grow tame
+# from the hand (`tame_food`, `tame_feeds`). They are never carried in the bag: a flock is led home, called by a whistle.
+# The pictures, sprites/creatures/<sprite>.png, are drawn by tools/art/animals/write_sheep.py from frames as letters: rows
+# for the side, the front and the back, once for each of the `breeds` in their order, and for the ewe and the ram all that
+# once for each look of the wool (`wool_looks`: the whole fleece, half grown, just shorn); in each the animal standing, the
+# walk's four, the idle's three (one animation: it grazes), the bleat (`call`), lying awake and asleep (`sit`), the run's
+# four, lying dead. Drawn darker than it looks (`shade`): the sun of the game would make a white fleece one white blot.
+# What one lives off: `eats` armfuls of grass a day out of a feeder or a haystack, all of which it finds itself (`grazes`)
+# where grass grows, but not in winter; `drinks` of water; after `starves_days` with nothing to eat it dies.
+# What it gives: `wool` every `wool_days`, `wool_most` pieces sheared with shears and half of them with a knife; droppings
+# (`dung`, the "Manure" bundle) every `dung_days`. With a ram in the yard a fed ewe bears a lamb every `bears_days` days in
+# spring, and in the other seasons if she sleeps under a roof (`roost: fold`), while there are fewer than `herd` sheep
+# there; the lamb is grown up in `grows_days`, two times out of three a ewe (`grows_to`).
 - id: sheep
   title: "[animals.creatures.sheep]"
   mass: 45
   diet: [plants]
-  speed: 5.0
-  sight: 9
+  speed: 5.4
+  sight: 10
   human_wariness: 0.6
   active: day
-  count: 0
+  count: 10
+  brood: 1
   sprite: sheep
   frames: 16
+  shade: 0.72
   walk: 4
   call: 1
   sit: 2
@@ -18,94 +36,46 @@
   idle_anim: true
   views: 3
   breeds: [wild, white, faced, grey, black]
-  flock: [3, 6]
-  biomes: [biomes:alpine_meadow]
-  health: 6
+  flock: [4, 6]
+  roost: fold
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:alpine_meadow, biomes:plateau]
+  strays_to: [biomes:meadow]
+  strays: 0.1
+  calls: sheep
+  alarm: sheep
+  health: 20
   coat: fur
   carcass: carcass
   tame_food: [resources:fiber, plants:grain]
-  tame_feeds: 3
+  tame_feeds: 5
+  wool: sheep_wool
+  wool_days: 3
+  wool_most: 4
+  wool_looks: 3
   breed_days: 0
   herd: 12
-  eats: 2
+  eats: 4
   grazes: 1
-  drinks: 4
+  drinks: 5
   starves_days: 10
-- id: sheep_half
-  title: "[animals.creatures.sheep_half]"
-  mass: 45
-  diet: [plants]
-  speed: 5.0
-  sight: 9
-  human_wariness: 0.6
-  active: day
-  count: 0
-  sprite: sheep_half
-  frames: 16
-  walk: 4
-  call: 1
-  sit: 2
-  run: 4
-  death: 1
-  idle_anim: true
-  views: 3
-  breeds: [wild, white, faced, grey, black]
-  flock: [3, 6]
-  biomes: [biomes:alpine_meadow]
-  health: 6
-  coat: fur
-  carcass: carcass
-  tame_food: [resources:fiber, plants:grain]
-  tame_feeds: 3
-  breed_days: 0
-  herd: 12
-  eats: 2
-  grazes: 1
-  drinks: 4
-  starves_days: 10
-- id: sheep_shorn
-  title: "[animals.creatures.sheep_shorn]"
-  mass: 45
-  diet: [plants]
-  speed: 5.0
-  sight: 9
-  human_wariness: 0.6
-  active: day
-  count: 0
-  sprite: sheep_shorn
-  frames: 16
-  walk: 4
-  call: 1
-  sit: 2
-  run: 4
-  death: 1
-  idle_anim: true
-  views: 3
-  breeds: [wild, white, faced, grey, black]
-  flock: [3, 6]
-  biomes: [biomes:alpine_meadow]
-  health: 6
-  coat: fur
-  carcass: carcass
-  tame_food: [resources:fiber, plants:grain]
-  tame_feeds: 3
-  breed_days: 0
-  herd: 12
-  eats: 2
-  grazes: 1
-  drinks: 4
-  starves_days: 10
+  dung: manure
+  dung_days: 1
+  mate: ram
+  young: lamb
+  bears_days: 5
 - id: ram
   title: "[animals.creatures.ram]"
   mass: 55
   diet: [plants]
-  speed: 5.0
-  sight: 9
+  speed: 5.4
+  sight: 11
   human_wariness: 0.6
   active: day
   count: 0
   sprite: ram
   frames: 16
+  shade: 0.72
   walk: 4
   call: 1
   sit: 2
@@ -114,62 +84,43 @@
   idle_anim: true
   views: 3
   breeds: [wild, white, faced, grey, black]
-  flock: [3, 6]
-  biomes: [biomes:alpine_meadow]
-  health: 6
+  roost: fold
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:alpine_meadow, biomes:plateau]
+  strays_to: [biomes:meadow]
+  strays: 0.1
+  calls: sheep
+  alarm: sheep
+  health: 24
   coat: fur
   carcass: carcass
   tame_food: [resources:fiber, plants:grain]
-  tame_feeds: 3
+  tame_feeds: 5
+  wool: sheep_wool
+  wool_days: 3
+  wool_most: 4
+  wool_looks: 3
   breed_days: 0
   herd: 12
-  eats: 2
+  eats: 4
   grazes: 1
-  drinks: 4
+  drinks: 5
   starves_days: 10
-- id: ram_shorn
-  title: "[animals.creatures.ram_shorn]"
-  mass: 55
-  diet: [plants]
-  speed: 5.0
-  sight: 9
-  human_wariness: 0.6
-  active: day
-  count: 0
-  sprite: ram_shorn
-  frames: 16
-  walk: 4
-  call: 1
-  sit: 2
-  run: 4
-  death: 1
-  idle_anim: true
-  views: 3
-  breeds: [wild, white, faced, grey, black]
-  flock: [3, 6]
-  biomes: [biomes:alpine_meadow]
-  health: 6
-  coat: fur
-  carcass: carcass
-  tame_food: [resources:fiber, plants:grain]
-  tame_feeds: 3
-  breed_days: 0
-  herd: 12
-  eats: 2
-  grazes: 1
-  drinks: 4
-  starves_days: 10
+  dung: manure
+  dung_days: 1
+# None lives in the wild: lambs are born in a yard. Too small to shear.
 - id: lamb
   title: "[animals.creatures.lamb]"
   mass: 10
   diet: [plants]
   speed: 5.0
-  sight: 9
+  sight: 8
   human_wariness: 0.6
   active: day
   count: 0
   sprite: lamb
   frames: 16
+  shade: 0.72
   walk: 4
   call: 1
   sit: 2
@@ -178,16 +129,20 @@
   idle_anim: true
   views: 3
   breeds: [wild, white, faced, grey, black]
-  flock: [3, 6]
-  biomes: [biomes:alpine_meadow]
+  roost: fold
+  calls: lamb
+  alarm: lamb
   health: 6
   coat: fur
-  carcass: carcass
+  carcass: small_carcass
   tame_food: [resources:fiber, plants:grain]
-  tame_feeds: 3
   breed_days: 0
   herd: 12
   eats: 2
   grazes: 1
-  drinks: 4
+  drinks: 3
   starves_days: 10
+  dung: manure
+  dung_days: 2
+  grows_to: [sheep, sheep, ram]
+  grows_days: 4

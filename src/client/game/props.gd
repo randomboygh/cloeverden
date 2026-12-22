@@ -741,27 +741,33 @@ var _held_looks := {}
 
 
 ## What store `e` is drawn with in it (_model): [how much, what]. A nest by the eggs in it: as many as it has models
-## for (`fill_models`), "". A feeder by the first food in it an animal of the yard eats: 1 a little, 2 full, that food.
-## [] for nothing to be seen.
+## for (`fill_models`), "". A haystack, a feeder with such models, by the share of its room filled with feed: the first
+## model for a little, the last for a full one. A feeder without them by the first food in it an animal of the yard eats:
+## 1 a little, 2 full, that food. [] for nothing to be seen.
 static func _held_look(e: Dictionary) -> Array:
 	if e.get("items") == null:
 		return []
 	var forms := int(Items.get_item(e.item).get("fill_models", 0))
-	if forms <= 0 and not Yard.is_feeder(e):
+	var feeds := Yard.is_feeder(e)
+	if forms <= 0 and not feeds:
 		return []
 	var n := 0
 	var food := ""
+	var filled := 0.0
 	for s in e.items.slots:
 		if s == null:
 			continue
-		if forms > 0:
+		if not feeds:
 			n += Inventory.count_of(s) if AiRules.is_laid(s[0]) else 0
-		elif (food == "" or food == s[0]) and AiRules.is_feed(s[0]):
+		elif (forms > 0 or food == "" or food == s[0]) and AiRules.is_feed(s[0]):
 			food = s[0]
 			n += Inventory.count_of(s)
+			filled += float(Inventory.count_of(s)) / Items.stack_size(s[0])
 	if n <= 0:
 		return []
-	return [mini(n, forms), ""] if forms > 0 else [1 if n <= FEED_LOW else 2, food]
+	if forms > 0:
+		return [mini(n if not feeds else ceili(filled / e.items.slots.size() * forms), forms), ""]
+	return [1 if n <= FEED_LOW else 2, food]
 
 
 ## Listens to what is in store `e` drawn with what it holds, to draw it anew when that is seen to change.

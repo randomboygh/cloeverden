@@ -1,9 +1,10 @@
-# Recipes of the "Fluff" bundle: yarn is spun by hand, cloth is woven on the "Tools" loom; without the loom
-# or "Materials" the bundle does not load. Recipe fields — docs/DATA_MODEL.md.
+# Recipes of the "Wool" bundle: yarn is spun by hand of three pieces of any wool (at the "Tools" spinning wheel of two),
+# cloth is woven on the "Tools" loom, the clothes are knitted with a needle at the workbench, felt boots are felted of the
+# wool itself; without the loom or "Materials" the bundle does not load. Recipe fields — docs/DATA_MODEL.md.
 - id: wool_yarn
   title: "[animals.recipes.wool_yarn]"
   makes: wool_yarn
-  needs: {rabbit_fluff: 3}
+  any: {wool: 3}
   process: refine
   time: 3
 - id: cloth_from_wool_yarn
@@ -22,4 +23,36 @@
   at: tools:workbench
   tools: [needle]
   wear: 2
+  time: 12
+- id: wool_sweater
+  title: "[animals.recipes.wool_sweater]"
+  makes: wool_sweater
+  level: 1
+  needs: {wool_yarn: 10}
+  at: tools:workbench
+  tools: [needle]
+  wear: 2
+  time: 14
+- id: wool_hat
+  title: "[animals.recipes.wool_hat]"
+  makes: wool_hat
+  needs: {wool_yarn: 4}
+  at: tools:workbench
+  tools: [needle]
+  wear: 1
+  time: 6
+- id: wool_scarf
+  title: "[animals.recipes.wool_scarf]"
+  makes: wool_scarf
+  needs: {wool_yarn: 4}
+  at: tools:workbench
+  tools: [needle]
+  wear: 1
+  time: 6
+- id: felt_boots
+  title: "[animals.recipes.felt_boots]"
+  makes: felt_boots
+  level: 1
+  needs: {sheep_wool: 10}
+  at: tools:workbench
   time: 12

@@ -3,7 +3,7 @@ extends RefCounted
 ## knitted and felted of the wool, the haystack. A part of IconArt (PARTS), its format there.
 
 const ART := {
-	"shears": [["iron", "leather"], [		"............",
+	"iron_shears": [["iron", "leather"], [		"............",
 		"..d......d..",
 		"..cd....dc..",
 		"..bcd..dcb..",
@@ -113,6 +113,6 @@ const ART := {
 
 ## A thing drawn as another in other ramps: its name -> [the drawn one, {ramp: the ramp instead}].
 const VARIANTS := {
-	"bronze_shears": ["shears", {"iron": "bronze"}],
-	"steel_shears": ["shears", {"iron": "steel"}],
+	"bronze_shears": ["iron_shears", {"iron": "bronze"}],
+	"steel_shears": ["iron_shears", {"iron": "steel"}],
 }

@@ -4,10 +4,11 @@ extends "res://src/shared/game/actions_nature.gd"
 ## the action button with that food in hand feeds the animal in front, and after its
 ## species' `tame_feeds` feedings it is tame, the feeder's (Animal.owner): it follows them
 ## (Wildlife._keep_by_owner). Its owner's action button with anything else in hand tells
-## it to stay where it is or to follow again; a knife shears its `wool` every `wool_days`
-## days. Two tame ones of a kind that stay near each other and both ate from a hand within
-## a day have a young one every `breed_days` days (0: never; a hen broods, Yard), while fewer than `herd`
-## live there (step_herds). A knife with no wool to shear strikes it, as a weapon does.
+## it to stay where it is or to follow again; a knife or shears take off its `wool` every `wool_days`
+## days (Tools.wool_off: shears all of it and faster, a knife half). Two tame ones of a kind that stay near
+## each other and both ate from a hand within a day have a young one every `breed_days` days (0: never; a hen
+## broods, a ewe bears, Yard), while fewer than `herd` live there (step_herds). A knife with no wool to shear
+## strikes it, as a weapon does.
 ## One whose species `eats` is kept in a yard (Yard): it eats and drinks by itself out of what is
 ## set down near where it stays, and with a free hand it is stroked first (once in
 ## Yard.STROKED_DAYS), then told to stay or to follow.
@@ -49,6 +50,8 @@ const Gestures := preload("res://src/shared/game/gestures.gd")
 
 ## How far in front the animal fed or tended may be, in world units.
 const TEND_REACH := 1.4
+## Shearing takes the species' `tend_swing` for each piece of wool that comes off with a knife, this share of it with shears.
+const SHEARS_PACE := 1.0 / 3.0
 ## A tame one counts as fed for breeding this many days after it last ate from a hand.
 const FED_DAYS := 1.0
 ## Tame ones this near each other (world units) are a pair, and count in one herd.
@@ -169,6 +172,7 @@ func tend(who, dir := Vector2.ZERO) -> Dictionary:
 	# One's own is one's own on any land; a wild one on another's is fed only as they let.
 	if a.owner < 0 and not _may(who, _cell_at(a.pos), "animals"):
 		return {"swing": IDLE_SWING}
+	var swing: float = spec.tend_swing
 	match kind:
 		"feed":
 			if not who.act("gather", "hunt"):
@@ -186,7 +190,8 @@ func tend(who, dir := Vector2.ZERO) -> Dictionary:
 					wildlife.leave_flock(a)
 					met.emit(who, "creatures", a.kind, "tamed")
 					a.stay = Vector3.INF
-					a.shorn_at = clock.now()
+					# One whose wool is seen has its whole fleece on.
+					a.shorn_at = clock.now() - (float(spec.wool_days) if spec.wool_looks > 1 else 0.0)
 					who.say(Lang.line("[is_yours_now_and_follows]", [spec.title]))
 				else:
 					who.say(Lang.line("[eats_from_your_hand_of]", [spec.title, a.fed, spec.tame_feeds]))
@@ -194,12 +199,16 @@ func tend(who, dir := Vector2.ZERO) -> Dictionary:
 			if not who.act("gather", "hunt"):
 				return {}
 			a.shorn_at = clock.now()
+			a.idle = 1.5
+			var with := Items.get_item(who.held())
+			var off := Tools.wool_off(with, spec)
 			var q := _got(who, "hunt")
-			var n: int = who.give(spec.wool, 1, 0, q)
-			if n < 1:
-				world.heap_drop(spec.wool, who.position, 1, 0.0, q)
+			var n: int = off - who.give(spec.wool, off, 0, q)
+			if n > 0:
+				world.heap_drop(spec.wool, who.position, n, 0.0, q)
 				drops_changed.emit(WorldData.chunk_key(floori(who.position.x / CELL), floori(who.position.z / CELL)))
 			who.use_tool()
+			swing *= off * (SHEARS_PACE if with.tool == "shears" else 1.0)
 		"stroke":
 			yard.stroke(a)
 			a.idle = 1.5
@@ -207,7 +216,7 @@ func tend(who, dir := Vector2.ZERO) -> Dictionary:
 			_tell_to(who, a, kind)
 	if yard != null and a.owner >= 0:
 		yard.tell(a)
-	return _work(spec.tend_swing, "", a.pos + Vector3(0.0, 0.2, 0.0))
+	return _work(swing, "", a.pos + Vector3(0.0, 0.2, 0.0))
 
 
 ## What may be asked of a tame animal by its number (ask; the card over a tap on it, Protocol.TEND), and how

@@ -422,6 +422,7 @@
 
 # content/animals/insects/data/items.yaml
 "[tool.net]": "insect net"
+"[tool.shears]": "shears"
 "[tool.pan]": "gold pan"
 
 # content/tools/hoe/data/items.yaml
@@ -479,12 +480,19 @@
 # content/plants/mushrooms/data/items.yaml
 "[group.mushrooms]": "Mushrooms (any)"
 
+# content/animals/wool/data/items.yaml
+"[group.wool]": "Wool (any)"
+
 # content/animals/chicken/data/creatures.yaml (breeds)
 "[breed.wild]": "wild"
 "[breed.red]": "red"
 "[breed.white]": "white"
 "[breed.black]": "black"
 "[breed.speckled]": "speckled"
+
+# content/animals/sheep/data/creatures.yaml (breeds)
+"[breed.faced]": "black-faced"
+"[breed.grey]": "grey"
 
 # src/client/game/gathering.gd
 "[lmb_take_drag_double_turn]": "%s\nLMB take, drag to move, double-click to turn"
@@ -1513,8 +1521,8 @@
 "[field.items.writes_to.about]": "A blank book: the item it becomes once written in"
 "[field.items.placed_model]": "Model when set down"
 "[field.items.placed_model.about]": "The model it has set down, when not its own (a note hangs flat but lies rolled up)"
-"[field.items.fill_models]": "Models with eggs"
-"[field.items.fill_models.about]": "How many more models a nest has, for the eggs seen in it: its model's name with _1 for one egg, _2 for two and so on, the last one for more"
+"[field.items.fill_models]": "Models by what is inside"
+"[field.items.fill_models.about]": "How many more models a store has, for what is seen in it: its model's name with _1, _2 and so on. A nest shows as many eggs as it holds, a haystack how full it is"
 "[field.items.heap_models]": "Models of a heap"
 "[field.items.heap_models.about]": "From how many pieces lying together a heap looks bigger: its model's name with _2 from the first number on, with _3 from the second and so on"
 "[field.items.note_to]": "Written, becomes a note"
@@ -1989,6 +1997,8 @@
 "[field.creatures.death.about]": "Frames of its death; it lies on the last until its carcass is taken"
 "[field.creatures.idle_anim]": "Idle as one animation"
 "[field.creatures.idle_anim.about]": "Its idle frames play through in order now and then, not one at random"
+"[field.creatures.shade]": "Shade of the picture"
+"[field.creatures.shade.about]": "How much darker its sheet is drawn than it looks under the sun: a pale one would be a white blot; in the book and on the card it is made lighter by as much"
 "[field.creatures.flies]": "Flies"
 "[field.creatures.flies.about]": "It flies"
 "[field.creatures.menu]": "In the menu"
@@ -2022,7 +2032,7 @@
 "[field.creatures.flock]": "Flock"
 "[field.creatures.flock.about]": "Smallest and largest group"
 "[field.creatures.roost]": "Roost"
-"[field.creatures.roost.about]": "Where it rests: ground, trees, coop (a tame one; a wild one on the ground)"
+"[field.creatures.roost.about]": "Where it rests: ground, trees, coop (a tame one; a wild one on the ground), fold (a tame one goes under a roof)"
 "[field.creatures.likes]": "Likes"
 "[field.creatures.likes.about]": "Plants it feeds on"
 "[field.creatures.loves]": "Loves"
@@ -2061,6 +2071,10 @@
 "[field.creatures.wool.about]": "What shearing a tame one gives"
 "[field.creatures.wool_days]": "Wool days"
 "[field.creatures.wool_days.about]": "Days between shearings"
+"[field.creatures.wool_most]": "Pieces of wool"
+"[field.creatures.wool_most.about]": "How much one shearing gives with shears; a knife takes half of it"
+"[field.creatures.wool_looks]": "Looks of the wool"
+"[field.creatures.wool_looks.about]": "How many times its rows are drawn in the picture, from the whole fleece to just shorn (1: always the same)"
 "[field.creatures.breed_days]": "Breed days"
 "[field.creatures.breed_days.about]": "Days between young of a tame pair (0: never)"
 "[field.creatures.herd]": "Herd"
@@ -2089,16 +2103,24 @@
 "[field.creatures.clutch.about]": "Eggs left in a nest it sits down on (0: it does not brood)"
 "[field.creatures.broods_days]": "Days of brooding"
 "[field.creatures.broods_days.about]": "Warm days it sits on the eggs"
+"[field.creatures.bears_days]": "Days to bear"
+"[field.creatures.bears_days.about]": "Well kept days in which a tame one bears a young one, with its mate in the yard (0: it bears none)"
 "[field.creatures.mate]": "Mate"
-"[field.creatures.mate.about]": "The kind it needs in the yard to brood"
+"[field.creatures.mate.about]": "The kind it needs in the yard to brood or to bear young"
 "[field.creatures.young]": "Young"
-"[field.creatures.young.about]": "The kind that hatches (none: its own)"
+"[field.creatures.young.about]": "The kind that hatches or is born (none: its own)"
 "[field.creatures.grows_to]": "Grows up into"
 "[field.creatures.grows_to.about]": "The kinds a young one grows up into, one by chance"
 "[field.creatures.grows_days]": "Days to grow up"
 "[field.creatures.grows_days.about]": "Well kept days till it is grown up"
 "[field.creatures.raids]": "Raids yards"
 "[field.creatures.raids.about]": "Comes by night for a tame one asleep in the open, such as it hunts"
+"[field.creatures.raid_days]": "Days between raids"
+"[field.creatures.raid_days.about]": "It comes this many times more seldom than a fox"
+"[field.creatures.raid_least]": "Least prey of a raid"
+"[field.creatures.raid_least.about]": "It comes only for a tame one of this mass or more"
+"[field.creatures.raid_fenced]": "Stopped by fences"
+"[field.creatures.raid_fenced.about]": "A whole fence keeps it out of the yard: it needs a gap or an open gate"
 "[field.creatures.trapped]": "Trapped"
 "[field.creatures.trapped.about]": "The live animal a trap gives"
 "[field.creatures.trap_days]": "Trap days"
@@ -3821,6 +3843,7 @@
 "[animal_follows_you]": "Follows you"
 "[animal_follows]": "Follows its owner"
 "[sits_on_eggs]": "Hatching"
+"[carries_young]": "Bears a young one"
 "[grows_up]": "Growing up"
 "[next_egg]": "Next egg"
 "[animal_dies_in]": "Long without food: it dies in %d days. Put food in a feeder near it or feed it by hand"
@@ -4697,6 +4720,8 @@
 
 # src/shared/game/yard.gd
 "[carried_off_by_night]": "A night visitor (%s) carried off: %s"
+"[killed_by_night]": "A night visitor (%s) killed: %s"
+"[born_in_the_yard]": "Born in your yard: %s"
 "[starving_in_the_yard]": "%s: long without food, and soon to die of hunger. Put food in the feeder"
 "[starved_in_the_yard]": "Died of hunger in your yard: %s"
 

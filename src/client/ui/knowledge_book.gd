@@ -1269,18 +1269,9 @@ static func creature_picture(id: String, most: int) -> Texture2D:
 	if _pictures.has(key):
 		return _pictures[key]
 	var spec: Dictionary = AiRules.SPECIES.get(id, {})
-	var tex: Texture2D = CreaturePictures.picture(spec) if str(spec.get("sprite", "")) != "" else null
-	var img: Image = tex.get_image() if tex != null else null
-	if img == null:
+	var frame := CreaturePictures.portrait(spec)
+	if frame == null:
 		return UiStyle.icon(GROUP_ICONS[group_of("creatures", id)])
-	if img.is_compressed():
-		img.decompress()
-	var w: int = img.get_width() / maxi(1, int(spec.get("frames", 1)))
-	var h: int = img.get_height() / CreaturePictures.rows_of(spec)
-	var frame := img.get_region(Rect2i(0, 0, w, h))
-	var used := frame.get_used_rect()
-	if used.size.x > 0 and used.size.y > 0:
-		frame = frame.get_region(used)
 	var side := maxi(frame.get_width(), frame.get_height())
 	if side <= most:
 		var times := maxi(1, most / side)

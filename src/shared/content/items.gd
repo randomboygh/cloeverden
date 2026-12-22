@@ -687,8 +687,8 @@ static func check() -> PackedStringArray:
 				out.append("items: `%s`.serves: `%s` is no other station" % [id, s])
 		if item.bag_slots > 0 and item.wear_on != "back":
 			out.append("items: `%s`.bag_slots: only a bag worn on the back (`wear_on: back`) has slots" % id)
-		if item.warmth > 0.0 and not item.wear_on in ["head", "body", "legs", "feet"]:
-			out.append("items: `%s`.warmth: only clothes (`wear_on` head, body, legs, feet) warm" % id)
+		if item.warmth > 0.0 and not item.wear_on in ["head", "neck", "body", "legs", "feet"]:
+			out.append("items: `%s`.warmth: only clothes (`wear_on` head, neck, body, legs, feet) warm" % id)
 		for flag: String in ["alone", "batch"]:
 			if item[flag] > 0.0 and item.storage <= 0:
 				out.append("items: `%s`.%s: a station that works by itself keeps what it makes in its `storage`" % [id, flag])

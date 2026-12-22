@@ -34,6 +34,54 @@ static func prop(model: String):
 	return null
 
 
+## The things lying on the ground: a heap of wool, the shears.
+static func drop(model: String):
+	match model:
+		"sheep_wool":
+			return _wool()
+		"bronze_shears":
+			return _shears(Color(0.72, 0.5, 0.26))
+		"iron_shears":
+			return _shears(IRON)
+		"steel_shears":
+			return _shears(Color(0.68, 0.72, 0.8))
+	return null
+
+
+## A flat armful of curly wool.
+static func _wool() -> VoxelModel:
+	var m := VoxelModel.new()
+	for y in 4:
+		for x in range(-5, 6):
+			for z in range(-4, 5):
+				var d := Vector3(x / 4.8, y / 3.6, z / 3.9).length()
+				var n := posmod(hash(Vector3i(x, y, z)), 100)
+				if d > (1.0 if n < 70 else 0.86):
+					continue
+				var curl := posmod(hash(Vector2i(floori((x + y) / 2.0), floori((z + y) / 2.0))), 100)
+				m.set_voxel(Vector3i(x, y, z), WOOL_DARK if curl < 34 or y == 0 else WOOL)
+	return m
+
+
+## Sheep shears of metal `c` lying flat: one bent piece, its spring to the west, two blades that meet in a point.
+static func _shears(c: Color) -> VoxelModel:
+	var m := VoxelModel.new()
+	var rows := [
+		".sss.......",
+		"s..shhbb...",
+		"s......bbb.",
+		"s......lbbb",
+		"s..shhll...",
+		".sss.......",
+	]
+	var inks := {"s": c * 0.8, "h": Color(0.36, 0.24, 0.14), "b": c * 1.12, "l": c * 0.92}
+	for z in rows.size():
+		for x in rows[z].length():
+			if inks.has(rows[z][x]):
+				m.set_voxel(Vector3i(x - 5, 0, z - 3), inks[rows[z][x]])
+	return m
+
+
 ## A haystack two cells across round its pole: `full` 0 the pole over a bed of branches, 3 heaped up to the pole's top.
 static func haystack(full: int) -> VoxelModel:
 	var m := VoxelModel.new()

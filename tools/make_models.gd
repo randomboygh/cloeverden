@@ -63,7 +63,7 @@ func _init() -> void:
 			var heap := VoxelProps.model_path(item, "%s_%d" % [name, i])
 			if not HandArt.kept(heap) and VoxelArt.drop("%s_%d" % [name, i]) != null:
 				_save(VoxelArt.drop("%s_%d" % [name, i]), heap, true)
-		# A nest with eggs in it (`fill_models`): `<model>_1`, `_2`, …
+		# A nest with eggs in it, a haystack with hay (`fill_models`): `<model>_1`, `_2`, …
 		for i in range(1, int(item.get("fill_models", 0)) + 1):
 			var full := VoxelProps.model_path(item, "%s_%d" % [name, i])
 			if not HandArt.kept(full) and VoxelArt.prop(prop, "%s_%d" % [name, i]) != null:

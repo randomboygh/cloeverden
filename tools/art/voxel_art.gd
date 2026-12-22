@@ -224,6 +224,9 @@ static func cell_model(model: String) -> VoxelModel:
 static func drop(model: String) -> VoxelModel:
 	if InsectArt.INSECTS.has(model):
 		return InsectArt.insect(model)
+	var wool = WoolArt.drop(model)
+	if wool != null:
+		return wool
 	var yard = YardArt.drop(model)
 	if yard != null:
 		return yard

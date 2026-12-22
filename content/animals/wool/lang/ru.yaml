@@ -2,17 +2,31 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/animals/wool/bundle.yaml
-"[animals.wool.bundle]": "Пух"
+"[animals.wool.bundle]": "Шерсть"
 
 # content/animals/wool/data/items.yaml
 "[animals.items.rabbit_fluff]": "Заячий пух"
-"[animals.items.rabbit_fluff.about]": "Мягкий пух ручного зайца. Его срезают ножом и прядут в пряжу."
-"[animals.items.wool_yarn]": "Пушистая пряжа"
-"[animals.items.wool_yarn.about]": "Тёплая пряжа из заячьего пуха. На ткацком станке из неё ткут ткань."
+"[animals.items.rabbit_fluff.about]": "Мягкий пух ручного зайца. Его срезают ножом или ножницами и прядут в пряжу."
+"[animals.items.sheep_wool]": "Овечья шерсть"
+"[animals.items.sheep_wool.about]": "Шерсть ручной овцы. Из неё прядут пряжу, руками или на прялке, и валяют валенки."
+"[animals.items.wool_yarn]": "Шерстяная пряжа"
+"[animals.items.wool_yarn.about]": "Тёплая пряжа из овечьей шерсти или заячьего пуха. Из неё вяжут тёплую одежду, а на ткацком станке ткут ткань."
 "[animals.items.poncho]": "Пончо"
-"[animals.items.poncho.about]": "Тёплое полосатое пончо из пушистой пряжи, надевается через голову."
+"[animals.items.poncho.about]": "Тёплое полосатое пончо из шерстяной пряжи, надевается через голову."
+"[animals.items.wool_sweater]": "Свитер"
+"[animals.items.wool_sweater.about]": "Толстый вязаный свитер с высоким воротом. Теплее пончо."
+"[animals.items.wool_hat]": "Вязаная шапка"
+"[animals.items.wool_hat.about]": "Тёплая шерстяная шапка с отворотом."
+"[animals.items.wool_scarf]": "Шарф"
+"[animals.items.wool_scarf.about]": "Длинный шерстяной шарф вокруг шеи. С ним ещё немного теплее."
+"[animals.items.felt_boots]": "Валенки"
+"[animals.items.felt_boots.about]": "Высокие сапоги из валяной шерсти. Теплее обуви нет."
 
 # content/animals/wool/data/recipes.yaml
-"[animals.recipes.wool_yarn]": "Пушистая пряжа"
+"[animals.recipes.wool_yarn]": "Шерстяная пряжа"
 "[animals.recipes.cloth_from_wool_yarn]": "Ткань из пряжи"
 "[animals.recipes.poncho]": "Пончо"
+"[animals.recipes.wool_sweater]": "Свитер"
+"[animals.recipes.wool_hat]": "Вязаная шапка"
+"[animals.recipes.wool_scarf]": "Шарф"
+"[animals.recipes.felt_boots]": "Валенки"

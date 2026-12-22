@@ -1,0 +1,14 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/spinning_wheel/bundle.yaml
+"[tools.spinning_wheel.bundle]": "Spinning wheel"
+
+# content/tools/spinning_wheel/data/items.yaml
+"[tools.items.spinning_wheel]": "Spinning wheel"
+"[tools.items.spinning_wheel.about]": "Spins wool into yarn and flax into thread faster than your hands do, and gets more out of the same wool."
+
+# content/tools/spinning_wheel/data/recipes.yaml
+"[tools.recipes.spinning_wheel]": "Spinning wheel"
+"[tools.recipes.wool_yarn_from_wool]": "Wool yarn on the spinning wheel"
+"[tools.recipes.linen_thread_from_flax_stalks]": "Linen thread on the spinning wheel"

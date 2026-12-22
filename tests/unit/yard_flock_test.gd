@@ -151,7 +151,7 @@ func _lying(id: String) -> int:
 	for key: Vector2i in w.drops:
 		for d: Array in w.drops[key]:
 			if d[0] == id:
-				n += int(d[3])
+				n += int(d[3].get("n", 1)) if d[3] is Dictionary else int(d[3])
 	return n
 
 

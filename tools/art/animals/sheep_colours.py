@@ -7,8 +7,9 @@ GREY = {'K': '#3b3a44', '1': '#cfcfcd', '2': '#aeaeb1', '3': '#8d8d94', '4': '#6
 BLACK = {'K': '#1b1618', '1': '#7a645a', '2': '#5e4b46', '3': '#483a39', '4': '#362c2e', 'T': '#292123', 'S': '#6b5850', 's': '#54443f', 't': '#413536',
     'u': '#30282a', 'k': '#171315', 'F': '#4a3c3b', 'f': '#392f30', 'g': '#292224', 'e': '#0e0b0e', 'E': '#ece8de', 'n': '#120e11', 'L': '#4a3c3b', 'l': '#332a2b',
     'm': '#251e20', 'H': '#100d0f', 'h': '#d6bd88', 'j': '#a48153', 'J': '#57402a'}
-FLOCK = [('дикая', WILD), ('белая', WHITE), ('черномордая', FACED), ('серая', GREY), ('чёрная', BLACK)]
-LAMB = [dict(WILD, S='#f1f0e2', s='#d6d3c2', t='#aba191', u='#857b6c'), WHITE, FACED, dict(GREY), dict(BLACK)]
+# In the order of `breeds` in creatures.yaml: wild, white, faced (white with a black face), grey, black.
+FLOCK = [WILD, WHITE, FACED, GREY, BLACK]
+LAMB = [dict(WILD, S='#f1f0e2', s='#d6d3c2', t='#aba191', u='#857b6c'), WHITE, FACED, GREY, BLACK]
 # The game's sun makes a drawn colour a third brighter (measured on a shot at noon: x1.38 red, 1.36 green, 1.33 blue): the
 # light tones are drawn that much darker, else a white fleece is one white blot by day.
 SUN = (1.38, 1.36, 1.33)
