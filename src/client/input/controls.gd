@@ -417,13 +417,14 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		if touch and stroke.has("plan"):
 			mode().show_stroke(stroke)
 		return
+	var tame: Variant = tame_at(pos)
+	if tame != null:
+		# Before the post: a hen in its square is the smaller thing under the finger.
+		game.hud.show_animal(tame, pos)
+		return
 	if game.land.has_own() and _on_post_square(pos, pick(pos)):
 		# One's own post or anything in its first square starts painting.
 		game.land.toggle_painting(true)
-		return
-	var tame: Variant = tame_at(pos)
-	if tame != null:
-		game.hud.show_animal(tame, pos)
 		return
 	var use := use_of()
 	var beast: Variant = animal_at(pos)

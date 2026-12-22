@@ -706,6 +706,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tests/unit/wildlife_test.gd`: The animals: who fears whom, how they come, wander, flee and hunt, flocks and birds.
 - `tests/unit/yard_flock_test.gd`: The hens of a yard (backlog 2х.10; yard_flock.gd, yard.gd): one looked after lays an egg a day in a nest near, on the ground without one, and none hungry; a week with nothing to eat kills it, while…
 - `tests/unit/yard_test.gd`: The yard (Yard, backlog 2х.10): a kept tame animal finds its food on grass outside winter, eats out of a feeder near where it stays and drinks out of a waterer or open water by the days of the game,…
+- `tests/unit/yard_view_test.gd`: The yard as the player sees it: the card of a tame animal tapped (AnimalCard), the marks over one's own animals near (YardMarks), the eggs in a nest and the feed in a feeder (Props).
 
 ## tools/art
 

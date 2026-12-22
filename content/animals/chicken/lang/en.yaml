@@ -9,6 +9,12 @@
 "[animals.creatures.rooster]": "Rooster"
 "[animals.creatures.chick]": "Chick"
 
+# content/animals/chicken/data/guide.yaml
+"[animals.guide.hens]": "Hens"
+"[animals.guide.hens.about]": "Wild hens go about the jungle in flocks, and now and then on meadows. Feed one grain or sunflower seeds from your hand three times, or catch it in a live trap, and it is yours. Tell it to stay by a feeder and a waterer. Fed, watered and having slept under a roof, it lays an egg every day, stroked a little more often. A hungry one lays nothing, and after a week without food it dies. It spends the night in a coop or under a roof by a nest: a fox may carry off one asleep in the open, and no fence stops it. What a hen lacks is shown by a mark over it and on its card when you tap it."
+"[animals.guide.chicks]": "Chicks"
+"[animals.guide.chicks.about]": "For chicks a yard needs a rooster, and a nest or a coop three eggs. In spring, or at any time with a fire burning close by, a hen sits down on them and hatches the chicks in two days. Leave the eggs alone while she sits. A chick takes the breed of one of its parents, rarely a new one, and grows up in four well-fed days. With twelve birds in the yard they raise no more."
+
 # content/animals/chicken/data/items.yaml
 "[animals.items.egg]": "Egg"
 "[animals.items.egg.about]": "Laid by your hens. Raw it hardly fills you; boiled or fried it is far better."
