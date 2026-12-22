@@ -244,6 +244,10 @@ const SCHEMAS := {
 		# station's `storage` slots, filling up as it gets ready (Inventory.add_work). A fire
 		# works only while it burns.
 		"alone": {"type": "float", "min": 0.0, "max": 100.0, "default": 0.0},
+		# A station worked at standing by it that also takes a batch (a kiln, a forge, a bloomery):
+		# the recipe is left there the same way, for `batch` times its `time`, when the player
+		# asks for it (Workshop.AS_BATCH); not beside `alone`, whose recipes are always left.
+		"batch": {"type": "float", "min": 0.0, "max": 100.0, "default": 0.0},
 		"fire": {"type": "bool", "default": false},
 		"repairs": {"type": "bool", "default": false},
 		# The best quality (1..100) a thing made at this station can be (Quality.made).
