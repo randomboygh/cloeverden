@@ -92,4 +92,4 @@ func lay_ready(actions, who, at: Vector3i, id: String, turns: int, mirror: bool,
 	copy = founded(actions.world if actions != null else null, copy, at)
 	# A floor in place of the top ground cell goes in as a figure's does (sunk); deeper, the pit is dug (levelled).
 	var sunk := int(copy.sunk)
-	return paste(actions, who, at, laid_copy(copy), (level or sunk > 1) and r.kind != "water", sunk > 0)
+	return paste(actions, who, at, laid_copy(copy), (level or sunk > 1) and r.kind != "water", sunk)
