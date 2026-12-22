@@ -948,7 +948,7 @@ const ICONS := {
 		".wwwwawwww.",
 		".wwwwawwww.",
 	],
-	# The peaceful circle round the fire of the start, in the blue of its stones' line.
+	# The peaceful circle round the fire of the start.
 	"peace": [
 		"...bbbb...",
 		".bb....bb.",
