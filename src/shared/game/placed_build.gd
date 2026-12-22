@@ -282,7 +282,7 @@ func _set_down(who, item: Dictionary, slot: int, spot: Vector3i, turn: int, offs
 	var by: Variant = who.get("id")
 	# A sign taken up with words on it says them again (Inventory.text_of); a thing keeps its maker's name apart (Marks).
 	var e := put(item.id, spot, {"items": taken[3] if taken.size() > 3 else null, "by": by if by is int else 0, "turn": turn,
-		"text": Marks.own(Inventory.text_of(taken)), "mark": Inventory.maker_of(taken), "cut": cut})
+		"text": Marks.own(Inventory.text_of(taken)), "mark": Inventory.maker_of(taken), "quality": Inventory.quality(taken), "cut": cut})
 	if plans != null:
 		# Set into a hole the blueprint was to wall up (one left by an opening taken out),
 		# it takes the ghost blocks' place; where ghost things stood it takes theirs.
@@ -330,7 +330,8 @@ func take_up(who, e: Dictionary) -> bool:
 	var trophy := trophy_of(e)
 	var back := taken_down_as(e.item)
 	var text: String = "" if is_trophy_board(e) else Marks.join(back, e.get("text", ""), e.get("mark", ""))
-	if (inv.add(back, 1, 0, e.items.to_dict(), Inventory.NORMAL, text) if full else who.give(back, 1, 0, Inventory.NORMAL, text)) < 1:
+	var quality: int = e.get("quality", Inventory.NORMAL)
+	if (inv.add(back, 1, 0, e.items.to_dict(), quality, text) if full else who.give(back, 1, 0, quality, text)) < 1:
 		who.nag("full", "[the_bag_is_full]")
 		return false
 	if full:
@@ -394,7 +395,7 @@ func move(who, e: Dictionary, corner: Vector3i, turn: int) -> bool:
 			_level_ground(c + Vector3i.DOWN)
 		_remove_bush(c)
 	put(e.item, spot, {"items": items, "lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn,
-		"text": e.get("text", ""), "mark": e.get("mark", ""), "grave": e.get("grave", {}), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
+		"text": e.get("text", ""), "mark": e.get("mark", ""), "quality": e.get("quality", Inventory.NORMAL), "grave": e.get("grave", {}), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
 		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "books": e.get("books", []), "guest": e.get("guest", 0), "water": e.get("water", 0.0), "honey": e.get("honey", 0.0), "bloom": e.get("bloom", 0.0),
 		"set_day": e.get("set_day", -1)})
 	if plans != null:
