@@ -748,8 +748,6 @@ const RULES := "rules"
 ## "listed", "all"), the clock's own pace (Config.day_speed), which CHEATS' «boost» multiplies];
 ## after the welcome and whenever it changes.
 const CHEATS_MAY := "cheats_may"
-
-
 ## The server's message of the day (Motd, Config.motd): [text], "" for none; after the welcome and whenever
 ## the host changes it.
 const MOTD := "motd"
