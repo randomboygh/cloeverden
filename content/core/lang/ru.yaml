@@ -341,7 +341,7 @@
 "[core.skills.hunting.about]": "Звери оружием и руками. Быстрее и сильнее бьёт, реже промахивается, ближе подкрадывается к пугливым, при разделке туши иногда выходит больше мяса; открывает силок."
 "[core.skills.hunting.grows]": "От ударов по зверям, каждая секунда удара — очко, и 30 очков за каждого добытого зверя."
 "[core.skills.fishing]": "Рыбалка"
-"[core.skills.fishing.about]": "Рыба на удочку. Клюёт чаще, иногда вытаскивает две; открывает вершу, зимнюю удочку и ледобур."
+"[core.skills.fishing.about]": "Рыба на удочку и острогой. Клюёт чаще, иногда вытаскивает две, острога реже промахивается; открывает вершу, зимнюю удочку и ледобур."
 "[core.skills.fishing.grows]": "От лески в воде, четверть очка в секунду (до 40 секунд за заброс), и 20 очков за каждую пойманную рыбу."
 "[core.skills.swimming]": "Плавание"
 "[core.skills.swimming.about]": "Растёт, пока плывёшь или гребёшь. Быстрее плывёт и меньше устаёт в воде."
@@ -435,6 +435,9 @@
 # content/tools/fishing_rod/data/items.yaml
 "[tool.rod]": "удочка"
 
+# content/tools/leister/data/items.yaml
+"[tool.leister]": "острога"
+
 # content/animals/insects/data/items.yaml
 "[tool.net]": "сачок"
 "[tool.pan]": "лоток"
@@ -483,6 +486,7 @@
 
 # content/animals/fish/data/items.yaml
 "[group.fish]": "Рыба (любая)"
+"[group.roe_fish]": "Икряной лосось (любой)"
 
 # content/plants/blueberry/data/items.yaml
 "[group.berries]": "Ягоды (любые)"
@@ -1431,6 +1435,8 @@
 "[field.items.tool.about]": "Какую работу делает (топор, кирка…)"
 "[field.items.groups]": "Группы"
 "[field.items.groups.about]": "В какие группы входит (рыба, ягоды…): рецепт, которому нужна любая вещь группы, возьмёт её"
+"[field.items.kept_back]": "Берётся последним"
+"[field.items.kept_back.about]": "Рецепт, которому подходит любой из его группы, берёт его, только когда другие кончились"
 "[field.items.power]": "Сила"
 "[field.items.power.about]": "Сила инструмента против твёрдости"
 "[field.items.area]": "Площадь"
@@ -2037,6 +2043,8 @@
 "[field.creatures.hurt.about]": "Кадры вздрагивания от удара"
 "[field.creatures.death]": "Кадры смерти"
 "[field.creatures.death.about]": "Кадры смерти; зверь лежит в последнем, пока не подберут тушу"
+"[field.creatures.leap]": "Кадры прыжка"
+"[field.creatures.leap.about]": "Кадры прыжка из воды у рыбы на нересте"
 "[field.creatures.idle_anim]": "Покой одной анимацией"
 "[field.creatures.idle_anim.about]": "Кадры покоя время от времени проигрываются по порядку, а не по одному наугад"
 "[field.creatures.flies]": "Летает"
@@ -2061,6 +2069,10 @@
 "[field.creatures.bites.about]": "В какое время суток клюёт рыба (пусто: в любое)"
 "[field.creatures.off_hours]": "Не в свой час"
 "[field.creatures.off_hours.about]": "Насколько реже клюёт не в свой час"
+"[field.creatures.eager]": "Жадность"
+"[field.creatures.eager.about]": "Во сколько раз чаще других рыб идёт на поплавок и в вершу"
+"[field.creatures.speared]": "Попадание острогой"
+"[field.creatures.speared.about]": "С каким шансом острога берёт эту рыбу на мелководье или в прыжке (с навыком рыбалки чаще)"
 "[field.creatures.flight]": "Полёт"
 "[field.creatures.flight.about]": "Высота полёта"
 "[field.creatures.coat]": "Покров"
@@ -2690,7 +2702,7 @@
 "[field.skills.carry]": "Грузоподъёмность"
 "[field.skills.carry.about]": "Сколько килограммов добавляет к пределу веса последний уровень, поровну на каждый"
 "[field.skills.aim]": "Меткость"
-"[field.skills.aim.about]": "Какую долю промахов при стрельбе убирает последний уровень"
+"[field.skills.aim.about]": "Какую долю промахов (при стрельбе, острогой) убирает последний уровень"
 "[field.skills.mend]": "Лечение"
 "[field.skills.mend.about]": "На какую долю сильнее лечат лекарства на последнем уровне"
 "[field.skills.cure]": "Исцеление"
@@ -3051,6 +3063,12 @@
 "[field.phenomena.news.about]": "Строка первого дня для тех, кто уже бывал в такой земле (ключ)"
 "[field.phenomena.mark]": "Знак"
 "[field.phenomena.mark.about]": "Картинка на картах на знакомых землях, где оно идёт"
+"[field.phenomena.runs]": "Ход рыбы"
+"[field.phenomena.runs.about]": "Какая рыба идёт вверх по рекам его земель, пока оно длится; каждая в реках своих биомов"
+"[field.phenomena.run_most]": "Рыбы у игрока"
+"[field.phenomena.run_most.about]": "Сколько её бывает около одного игрока в разгар"
+"[field.phenomena.shoal]": "Косяк"
+"[field.phenomena.shoal.about]": "Сколько приходит за раз, от и до"
 "[field.phenomena.cover]": "Покрытие"
 "[field.phenomena.cover.about]": "Доля клеток травы с его растением: в просветах, затем в гуще"
 "[field.phenomena.twos]": "По два"
@@ -4842,6 +4860,8 @@
 "[sea_water_is_salty_you]": "Морская вода солёная: пить её нельзя"
 "[not_thirsty]": "Пить не хочется"
 "[a_rod_is_cast_into]": "Удочку закидывают в воду: подойдите к ней"
+"[a_fish_spear_is_thrust]": "Острогой бьют рыбу на мелководье: подойдите к самой воде или зайдите в неё"
+"[the_fish_dodged]": "Рыба увернулась"
 "[no_fish_to_be_seen]": "Рядом с поплавком не видно рыбы"
 "[without_bait_bites_are_rare]": "Без наживки клюёт редко: нужна «%s»"
 "[cut_a_hole_in_the]": "Чтобы рыбачить, пробей рядом лунку во льду"
@@ -5276,6 +5296,7 @@
 "[book_tool_sword]": "Бьёт зверя впереди, сбивает ягоды с кустов, срезает высокую траву."
 "[book_tool_scythe]": "Косит траву, сбивает ягоды с кустов, жнёт зерно и лён."
 "[book_tool_rod]": "Закиньте леску в воду и ждите поклёвки."
+"[book_tool_leister]": "Бьёт рыбу на мелководье и в прыжке: встаньте у воды, и та, до которой достаёте, будет обведена."
 "[book_tool_hoe]": "Вскапывает землю в грядку для семян."
 "[book_tool_sickle]": "Жнёт любой спелый урожай."
 "[book_tool_can]": "Поливает грядки; наполняется у воды."

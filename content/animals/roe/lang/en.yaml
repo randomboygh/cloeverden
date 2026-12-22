@@ -1,0 +1,16 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/roe/bundle.yaml
+"[animals.roe.bundle]": "Red roe"
+
+# content/animals/roe/data/items.yaml
+"[animals.items.salted_roe]": "Salted roe"
+"[animals.items.salted_roe.about]": "Red roe in salt. It keeps for forty days and is good on a flatbread."
+"[animals.items.roe_flatbread]": "Flatbread with roe"
+"[animals.items.roe_flatbread.about]": "A flatbread spread with salted red roe. Very filling."
+
+# content/animals/roe/data/recipes.yaml
+"[animals.recipes.salted_roe]": "Salted roe"
+"[animals.recipes.roe_flatbread]": "Flatbread with roe"
+"[animals.recipes.bait_from_salmon_roe]": "Bait (from red roe)"

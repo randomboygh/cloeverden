@@ -1,0 +1,30 @@
+# What is made of the red roe of the salmon run (animals/fish, decision 239). Items and recipes alone, so the bundle joins
+# worlds made before it (Mods.ADDITIVE). Fields as for the core's items.
+- id: salted_roe
+  title: "[animals.items.salted_roe]"
+  description: "[animals.items.salted_roe.about]"
+  weight: 0.1
+  stack: 20
+  food: 10
+  dish: true
+  heal: 3
+  spoils: 40
+  rots_to: core:rot
+  model: salted_roe
+  icon: salted_roe
+  anim: eat
+- id: roe_flatbread
+  title: "[animals.items.roe_flatbread]"
+  description: "[animals.items.roe_flatbread.about]"
+  weight: 0.25
+  stack: 20
+  food: 36
+  dish: true
+  heal: 6
+  fortify: 15
+  fortify_time: 600
+  spoils: 6
+  rots_to: core:rot
+  model: roe_flatbread
+  icon: roe_flatbread
+  anim: eat
