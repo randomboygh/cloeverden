@@ -30,6 +30,8 @@ content/materials/
   cut_stone/               "Cut stone": a wall and floor block, two stones with a pickaxe at the workbench of "Tools";
                            setts (two from a block, building level 2) and the paved road laid of them into the ground
                            (a road, pace 1.25, never decays)
+  cut_basalt/              "Cut basalt": the recipe of a dark block, two basalts with a pickaxe at the workbench (Digging 1);
+                           the block itself is in "Resources" → "Volcanic rock"
   roof_tiles/              "Roof tiles": three roof blocks, items and cells with textures, laid best as the build mode's
                            slopes: red tiles (clay in the kiln), slate (a stone with a pickaxe at the workbench), green glazed
                            tiles (red tiles with green dye in the kiln); all three recipes are here, so the kiln and the
