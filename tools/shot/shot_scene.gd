@@ -534,6 +534,8 @@ func _set_view(shot_name: String, shot: Dictionary) -> void:
 	var news = load("res://src/client/ui/news_marks.gd")
 	news.all_shown = shot.get("news_all", false)
 	news.marks = shot.get("news_table", news.MARKS)
+	# The newcomer's line (NextStep) only in a shot that asks for it (`first_day`, shot_screens.gd), not saved.
+	main.settings.values.first_steps = shot.has("first_day")
 	main.settings.values.camera_turn = shot.get("turn", 0)
 	main.settings.values.camera_tilt = shot.get("tilt", 0)
 	main.view.look_at_player()
