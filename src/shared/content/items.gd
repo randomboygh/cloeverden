@@ -397,6 +397,13 @@ static func holds(id: String) -> int:
 	return get_item(id).get("holds", 0)
 
 
+## Whether tool `id` breaks once its `durability` is used up (Inventory.wear_tool); a watering can only empties
+## (its `empties_to`).
+static func breaks(id: String) -> bool:
+	var it := get_item(id)
+	return it.get("durability", 0) > 0 and it.get("empties_to", "") == ""
+
+
 ## Water item `id` gives when drunk (Vitals.drink), 0 for what is no drink.
 static func drink(id: String) -> float:
 	return get_item(id).get("drink", 0.0)

@@ -77,6 +77,7 @@ func run() -> void:
 	_test_strip()
 	_test_scroll_row()
 	_test_cell_strips()
+	_test_strip_blinks()
 	_test_vitals()
 	_test_quick_choice()
 	_test_hand_tools()
@@ -1110,6 +1111,46 @@ func _test_cell_strips() -> void:
 		_check(HotbarSlot.strip_color(k, 1.0) == c[0] and HotbarSlot.strip_color(k, 0.5) == c[1]
 			and HotbarSlot.strip_color(k, 0.0) == c[2], "kind %d runs from its full colour by the half's to the empty one" % k)
 	cell.free()
+
+
+## A tool about to break blinks as it is used (HotbarSlot.blink): a few times once the work begins, no more while it
+## goes on, and anew after a rest; put away or mended, it stops at once. Which tool that is: Hud._blink_worn (save_test).
+func _test_strip_blinks() -> void:
+	var cell := HotbarSlot.new()
+	cell.texture = ItemIcons.of_item("tools:stone_axe")
+	cell.fill = 0.08
+	var few := [HotbarSlot.BLINKS, roundi(HotbarSlot.BLINKS * HotbarSlot.BLINK * 8.0)]
+	var seen := _blinks(cell, 20.0, 0.5)
+	_check(seen[0] == few[0] and absi(seen[1] - few[1]) <= few[0],
+		"a stroke every half a second for 20 s: %d blinks, red for half of each (%s, wanted %s)" % [few[0], seen, few])
+	seen = _blinks(cell, HotbarSlot.REST + 0.5, INF)
+	_check(seen == [0, 0] and not cell.is_processing(), "none in the rest after it, and the cell takes no step a frame: %s" % [seen])
+	seen = _blinks(cell, HotbarSlot.REST + 0.5, HotbarSlot.REST * 2.0)
+	_check(seen[0] == few[0] and not cell.is_processing(), "one stroke after the rest: as many again: %s" % [seen])
+	seen = _blinks(cell, 0.2, 1.0)
+	cell.fill = 0.5
+	_check(seen[0] == 1 and not cell._lit and not cell.is_processing(), "mended as it blinks, it stops")
+	cell.fill = 0.08
+	seen = _blinks(cell, 0.2, 1.0)
+	cell.texture = ItemIcons.of_item("tools:stone_pickaxe")
+	_check(seen[0] == 1 and not cell._lit and not cell.is_processing(), "nor does it go on over another thing in the cell")
+	_check(Items.breaks("tools:stone_axe") and not Items.breaks("tools:watering_can_full") and not Items.breaks("resources:stone"),
+		"an axe breaks in the end, a watering can only empties")
+	cell.free()
+
+
+## `cell` led for `seconds` in steps of a sixteenth of one, with a stroke of its tool at the start and every `every`
+## seconds (INF: none at all): how many times its strip turned red, and how many steps it was red.
+func _blinks(cell: HotbarSlot, seconds: float, every: float) -> Array:
+	var out := [0, 0]
+	for k in int(seconds * 16.0):
+		if every < INF and fmod(k / 16.0, every) == 0.0:
+			cell.blink()
+		var was: bool = cell._lit
+		cell._process(1.0 / 16.0)
+		out[0] += int(cell._lit and not was)
+		out[1] += int(cell._lit)
+	return out
 
 
 ## The quick buttons' choice from the bag: a tap eats the food that spoils soonest, drinks from the vessel

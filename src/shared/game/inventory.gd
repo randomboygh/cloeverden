@@ -810,8 +810,7 @@ func durability_left(i: int) -> float:
 ## How much is left of the most worn tool `id` in the bag, the one wear_tool wears next
 ## (durability_left); -1 for none worn.
 func durability_left_of(id: String) -> float:
-	var order := _wear_order(id)
-	return durability_left(order[0]) if not order.is_empty() else -1.0
+	return durability_left(wears_next(id))
 
 
 ## How fast food spoils in winter, and under a roof (a cellar, a cave, a house), as a
@@ -1041,16 +1040,22 @@ func _wear_order(id: String) -> Array:
 	return at
 
 
-## The quality of tool `id` in use: of the stack that wears first (see wear_tool).
+## The slot of tool `id` in use: of the stack that wears first (see wear_tool); -1 for none.
+func wears_next(id: String) -> int:
+	var at := _wear_order(id)
+	return -1 if at.is_empty() else at[0]
+
+
+## The quality of tool `id` in use (wears_next).
 func tool_quality(id: String) -> int:
-	var at := _wear_order(id)
-	return NORMAL if at.is_empty() else quality(slots[at[0]])
+	var at := wears_next(id)
+	return NORMAL if at < 0 else quality(slots[at])
 
 
-## Who made tool `id` in use (Marks): of the stack that wears first, "" for none.
+## Who made tool `id` in use (wears_next, Marks), "" for none.
 func tool_maker(id: String) -> String:
-	var at := _wear_order(id)
-	return "" if at.is_empty() else maker_of(slots[at[0]])
+	var at := wears_next(id)
+	return "" if at < 0 else maker_of(slots[at])
 
 
 ## The thing in slot `i` (one that can be dyed, Items.dyeable) dyed with dye `dye` ("":
