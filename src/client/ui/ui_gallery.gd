@@ -204,6 +204,12 @@ func _buttons_page() -> void:
 	row = _flow()
 	row.add_child(Kit.button("[cancel]", say.bind("[cancel]")))
 	row.add_child(Kit.accent_button("[save]", say.bind("[save]")))
+	# A button of a menu that leads to another page in the same place: the arrow at its right end.
+	_caption("[button_leads_on]")
+	row = _flow()
+	for b: Button in [Kit.button("[multiplayer]", say.bind("[multiplayer]"), 160), Kit.accent_button("[single_player]", say.bind("[single_player]"), 160)]:
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.add_child(Kit.leads(b))
 	_caption("[risky_ones_take_two_taps]")
 	row = _flow()
 	var bin := Kit.button("[delete]")

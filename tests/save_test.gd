@@ -29,6 +29,7 @@ const Skills := preload("res://src/shared/content/skills.gd")
 const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
+const Kit := preload("res://src/client/ui/kit/kit.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
@@ -869,6 +870,31 @@ func _off_screen() -> Array[String]:
 	return out
 
 
+## The interface's words by language, read once (_arrows).
+var _said := {}
+
+
+## The texts of the buttons shown under `node` that have the arrow «>» (Kit.leads), top to bottom. In every
+## language the words of such a button must keep clear of its arrow.
+func _arrows(node: Node) -> Array:
+	var out := []
+	for b: Button in node.find_children("*", "Button", true, false):
+		if not b.is_visible_in_tree() or not b.draw.get_connections().any(
+				func(c: Dictionary) -> bool: return c.callable.get_method() == &"_draw_lead"):
+			continue
+		out.append(b.text)
+		var to := b.size.x - Kit.LEAD_ROOM - UiStyle.icon("next").get_width() - 4.0
+		for l: Array in Lang.LANGS:
+			if not _said.has(l[0]):
+				_said[l[0]] = Lang.read("%s/core/lang/%s.yaml" % [Content.ROOT, l[0]])
+			var wide := UiStyle.text_width(_said[l[0]].get(b.text, b.text))
+			var ends := (b.size.x + wide) * 0.5
+			if b.alignment == HORIZONTAL_ALIGNMENT_LEFT:
+				ends = b.get_theme_stylebox("normal").get_margin(SIDE_LEFT) + wide
+			_check(ends <= to, "%s: the words of %s end at %.0f, clear of the arrow (%.0f)" % [l[0], b.text, ends, to])
+	return out
+
+
 ## Every window of the game and every tab of it, in Russian: the bag's tabs, the map,
 ## the gestures, the chat, the pause, the settings and the playtest page with all their
 ## sections, and the main menu's pages and screens (the server's, «Присоединиться», a new
@@ -1148,6 +1174,8 @@ func _every_window(main: Node) -> void:
 	hud.chat.close()
 	hud.toggle_menu()
 	await _sweep("the pause")
+	var arrows := _arrows(hud.menu_panel)
+	_check(arrows.is_empty(), "the pause: no arrow on what opens a window: %s" % [arrows])
 	# Behind the pause menu, its blur whole, the world is not drawn, and drawn again once the game goes on
 	# (optimization row 8, Main._still_behind_menu).
 	var view_port: SubViewport = main.view.viewport
@@ -1291,9 +1319,15 @@ func _every_window(main: Node) -> void:
 	var menu: Control = hud.settings_menu()
 	for page: String in ["settings", "test"]:
 		hud.open_settings(page)
+		var leads := []
 		for sec: Array in menu.tabs_of(page):
 			menu.show_section(sec[0])
 			await _sweep("%s, %s" % [page, sec[0]])
+			leads.append_array(_arrows(menu))
+		for key: String in (["[privacy_policy]"] if page == "settings" else ["[what_is_drawn]", "[shader_probe]", "[whats_new]"]):
+			_check(key in leads, "%s: the arrow on %s, which opens a page of the window: %s" % [page, key, leads])
+		for key: String in ["[ui_gallery]", "[screen_effects]", "[back]", "[defaults]"]:
+			_check(not key in leads, "%s: no arrow on %s, which opens a window or acts at once" % [page, key])
 	# The journal's windows («Аналитика», «Подробные данные») are internal text quoting the logs,
 	# keys and all; the policy is the player's.
 	for page: String in ["changes", "privacy"]:
@@ -1310,9 +1344,19 @@ func _every_window(main: Node) -> void:
 	for page: String in ["top", "single", "multi"]:
 		mm.fill_page(page)
 		await _sweep("the main menu's page " + page)
+		arrows = _arrows(mm._box)
+		_check(arrows == (["[single_player]", "[multiplayer]"] if page == "top" else []),
+			"the main menu's page %s: the arrow on what opens a page of the menu only: %s" % [page, arrows])
 		if page != "single":
 			_check(mm.buttons["multi" if page == "top" else "host"].get_meta("news", []) == ["new", "dot"],
 				"a dot on the way to the novelty of the server's window, on the page " + page)
+	# Where no server can be made the button says where it is, under its name: no room for both on a line.
+	mm.host_here = false
+	mm.fill_page("multi")
+	await _sweep("the page multi in a browser")
+	_check(Lang.t(mm.buttons.host.text).split("\n").size() == 2,
+		"the place of the server under the button's name: %s" % Lang.t(mm.buttons.host.text))
+	mm.host_here = true
 	mm.open_host()
 	await _frames(2)
 	for i in mm.setup_screen._pages.size():

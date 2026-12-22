@@ -23,6 +23,8 @@ const CONTENT_EDITOR := "res://src/client/ui/editor/content_editor.gd"
 ## The name's top as a share of the screen's height, and UI px between it and the column.
 const TITLE_AT := 0.1
 const GAP := 14
+## The least room between a button's name and its tag on one line.
+const TAG_GAP := 8
 signal opened
 signal closed
 
@@ -90,8 +92,8 @@ func fill_page(page: String) -> void:
 				# Its bundles are the server's while it runs.
 				_add_button(_box, "single", "[single_player]", Callable(), "[server]")
 			else:
-				_add_button(_box, "single", "[single_player]", fill_page.bind("single"))
-			_add_button(_box, "multi", "[multiplayer]", fill_page.bind("multi"))
+				Kit.leads(_add_button(_box, "single", "[single_player]", fill_page.bind("single")))
+			Kit.leads(_add_button(_box, "multi", "[multiplayer]", fill_page.bind("multi")))
 			_add_button(_box, "editor", "[editor]", _open_editor)
 			_add_button(_box, "changes", "[whats_new]", _open_changes)
 			_update_dot()
@@ -243,7 +245,7 @@ func _host_elsewhere() -> void:
 	_fit()
 
 
-func _add_button(parent: Node, key: String, text: String, action: Callable, tag := "") -> void:
+func _add_button(parent: Node, key: String, text: String, action: Callable, tag := "") -> Button:
 	var b := Kit.button(text, Callable(), WIDTH, BUTTON_H)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	if action.is_valid():
@@ -252,7 +254,12 @@ func _add_button(parent: Node, key: String, text: String, action: Callable, tag 
 		_order.append(key)
 	else:
 		b.disabled = true
-	if tag != "":
+	if tag != "" and UiStyle.text_width(text) + TAG_GAP + UiStyle.text_width(tag) > WIDTH - 2 * 10:
+		# No room for both on a line: the tag under the name, as «Продолжить» tells its world.
+		b.text = Lang.f("%s\n%s", [text, tag])
+		b.custom_minimum_size.y = PLAY_H
+		b.add_theme_constant_override("line_spacing", 4)
+	elif tag != "":
 		# What the button waits for or does, at its right edge.
 		var l := UiStyle.label(tag, Color(UiStyle.MUTED, 0.6))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -263,6 +270,7 @@ func _add_button(parent: Node, key: String, text: String, action: Callable, tag 
 		b.add_child(l)
 	parent.add_child(b)
 	buttons[key] = b
+	return b
 
 
 ## The dot in the top right corner of «Что нового» while a newer build is out (Updates): a round

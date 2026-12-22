@@ -46,7 +46,9 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   «Settings», «Exit» → «Single player» (Play/Continue, New game, Load a game, Back) and «Multiplayer» (Join,
   Create a server — PC only, on a phone a touch explains; on a server first «Back to the server»,
   «Disconnect»; while one's own server runs, «Single player», «Join» and «Disconnect» are closed: other
-  bundles would load under the server); `main.restart()` reloads the scene; the world of a server one has
+  bundles would load under the server; the two that open a page have the kit's arrow, `Kit.leads`; the pale
+  word at a button's right end, what it waits for or where it works, goes under the name where the two have no room
+  on a line); `main.restart()` reloads the scene; the world of a server one has
   joined loads at once), `join_screen.gd` («Join», two tabs `TabRow.tabs`: «Character» — `character_page.gd`, the name, opened first while no
   name is kept, Enter in the name goes on to «Server»; «Server» — address, password, recent servers from
   `src/client/net/server_list.gd`, each group under a section strip with an icon (`Kit.section`); made as «Create a server»: the pages
