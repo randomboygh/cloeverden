@@ -130,6 +130,12 @@ func _build_left() -> void:
 	_left.add_child(pinned)
 	pinned.opened.connect(open_craft_at)
 	pinned.unpinned.connect(pin_recipe.bind(""))
+	next_step = NextStep.new(game)
+	next_step.gives_way_to = pinned
+	_left.add_child(next_step)
+	next_step.crafting.connect(open_craft_at)
+	next_step.article.connect(open_first_day)
+	next_step.put_off.connect(_put_hints_off)
 	# Over the whole top of the interface, which moves down under it.
 	perf = game.perf if game != null and game.get("perf") != null else PerfPanel.new()
 	perf.visible = false
@@ -889,6 +895,20 @@ func open_craft_at(id: String) -> void:
 		toggle_bag()
 	bag.show_tab("craft")
 	bag.craft.choose_recipe(id)
+
+
+## Opens the knowledge book on the article of the newcomer's first day (a tap on NextStep).
+func open_first_day() -> void:
+	var article := NextStep.FirstDay.article()
+	if not article.is_empty():
+		open_book_at("guide", article.id)
+
+
+## The cross of NextStep: the newcomer's hints are off on this device; a toast tells where to put them on again.
+func _put_hints_off() -> void:
+	game.settings.set_value("first_steps", false)
+	next_step.look_again()
+	toast("[hints_put_off]")
 
 
 ## The right hand of the figure in the bag's window (PersonPanel.hand_cell).

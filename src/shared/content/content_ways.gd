@@ -47,7 +47,7 @@ const LINKS := {
 	"plants.crosses.makes": "grows", "plants.crosses.with": "use",
 	"items.era": "era",
 	# A book article only shows the thing's icon: no way of the graph.
-	"guide.item": "picture",
+	"guide.item": "picture", "guide.steps.item": "picture", "guide.finds.item": "picture",
 	"skills.item": "picture",
 }
 ## The links by which a record uses an item (see uses).

@@ -1440,12 +1440,32 @@ const SCHEMAS := {
 	# stands under (`section`: the body's state, the skills or the world).
 	"guide": {
 		"order": {"type": "int", "min": 0, "default": 0},
-		"section": {"type": "enum", "values": ["world", "body", "skills"], "default": "world"},
+		"section": {"type": "enum", "values": ["world", "body", "skills", "start"], "default": "world"},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
 			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb"]},
+			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb", "dawn"]},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
+		# A newcomer's milestones, in order (the article «Первый день», decision 242; FirstDay): `title`, what to
+		# do, and `description`, where to get what it takes (keys); the thing it is about (`item`), or an interface
+		# `icon` for its picture; what tells it is done (`done`): the thing was in the bag (a tool: any of its
+		# class), the character's own bed stands, their land or their team's is claimed, a night was lived
+		# through; and when it is told (`when`): always, on a server only, or first of all from the dusk on.
+		# `line`: the words of the line on the screen for a milestone that nothing is made for.
+		"steps": {"type": "entries", "default": [], "fields": {
+			"title": {"type": "string"},
+			"description": {"type": "string"},
+			"line": {"type": "string", "default": ""},
+			"icon": {"type": "string", "default": ""},
+			"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
+			"done": {"type": "enum", "values": ["had", "bed", "land", "dawn"], "default": "had"},
+			"when": {"type": "enum", "values": ["always", "server", "dusk"], "default": "always"},
+		}},
+		# Where the raw things of the milestones come from, in a few words (`title`, a key) for the line on the screen.
+		"finds": {"type": "entries", "default": [], "fields": {
+			"item": {"type": "ref:items", "soft": true, "rel": "pictures"},
+			"title": {"type": "string"},
+		}},
 	},
 	"skills": {
 		# The picture of its card in the knowledge book (a thing's icon), and how it grows, in

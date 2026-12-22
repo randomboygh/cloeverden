@@ -133,6 +133,8 @@ func _events(who, knows, clock) -> void:
 	if clock != null:
 		var weather: Dictionary = clock.felt_at(clock.world, who.position)
 		ev["night"] = clock.daylight() < NIGHT
+		# The day after a night lived through (the milestone of «Первый день»).
+		ev["dawn"] = not ev.night and knows.events.has("night")
 		ev["rain"] = float(weather.get("rain", 0.0)) > 0.0
 		ev["snow"] = float(weather.get("snow", 0.0)) > 0.0
 		ev["autumn"] = clock.season == clock.AUTUMN
