@@ -29,7 +29,7 @@ publishing, which waits for everything). The fast ones fail first.
 |---|---|---|---|
 | `lint` | `tools/lint.py` (rules of scripts and texts, Python, shell, JS, JSON, workflow, the files `hand` lists exist), `tools/doc_index.py --check` (paths in documents, freshness of the code index) `tools/lang_check.py --strict en,ru` (every key exists in English and Russian, there is no Russian text in the code) and `tests/run_server_script_test.sh` (the release's server start script `assets/pc/run-server.sh` with a stand-in game: restarts after a crash, stops, logs); without Godot | ~10 s | yes |
 | `checks` | `parse` (every script compiles, `tools/parse_check.gd`), `validate` (the mods' data and each bundle separately), `report` (freshness of `docs/generated/content-*.md`), `balance` (freshness of `docs/balance/GAME_BALANCE_TABLES.md`, `tools/balance_report.gd --check`). Then every shader drawn once (`tools/shader_check.gd`), on Mesa's drivers that draw on the processor: `shaders_android` on Android's renderer (Vulkan), `shaders_gl` on the browser's and the PC's; on a PR only when it touches what the check in a browser looks at (`changes`, `smoke`) | ~1 min, ~2 with the shaders | yes |
-| `tests` | `run_tests` (the unit tests in two parts, `run_tests_world` and `run_tests_game`, each in a copy of the tree) and `server_test` side by side, then `save_test` by itself (it plays frame by frame and failed under load); a part is killed at 600 s ([Time](#time)) | ~5–7 min | yes |
+| `tests` | `run_tests` (the unit tests in two parts, `run_tests_world` and `run_tests_game`, each in a copy of the tree) and `server_test` side by side, then `save_test` by itself (it plays frame by frame and failed under load); a part is killed at 600 s ([Time](#time)) | ~5–8 min | yes |
 | `progress (hunting)`, `progress (metal)`, `progress (other)` | three parts of `progress_test` on three machines: recipes that need something got from an animal (a carcass, a fish), those that need ore, and the rest; chosen by measured time (below) | ~2.5, ~2, ~4 min | yes |
 | `frames` | `frame_test` alone on a machine (it measures frames), then once more without worker threads (`frame_browser`: `-- --no-threads`, `TableLock.threads`), as in the browser, whose build has none: the land, the meshes, the saves and the log are then all made in the frames | ~3 min | yes |
 | `perf` | only on a PR: `tools/perf_compare.py` runs `tools/perf_probe.gd` by turns in the PR's tree and in main's (the PR's base, checked out beside it), three times each, and sets the least of each number against main's on the same runner: the mods' data loaded, a chunk made by stage, its meshes and plants, the start to the world ready, a frame among the benchmark's novelties by day and at night and in the forest (the middle one, 95th percentile), a frame of a walk through new land without worker threads (the average, 95th percentile). A table in the run's summary; over 10 % slower is a warning, over 25 % (and over a floor of ms) fails it. Not a required check: a red `perf` is looked into by the feature's thread before the merge (the user's picks 2026-12-17; CLAUDE.md «Performance of a feature») | ~7 min | no |
@@ -174,11 +174,14 @@ runs, by the machine: the longest check of the build, and close to failing it. H
 `generation` (71–124 s), `editor` (58–92 s) and `view_trees` (25–46 s), so the parts are cut by time along the topics
 (`--part`, `WORLD` in `tests/run_tests.gd`), and both go in the job `tests` as before, on one machine of 4 cores:
 
-| part | files | checks | locally, all 4 cores busy |
-|---|---|---|---|
-| before: all in one | 56 | 20509 | 636 s |
-| `world`: the land, its meshes, the bodies in it, the picture | 16 | 2527 | 257 s |
-| `game`: the content, the rules, the network, the interface | 40 | 17982 | 295 s |
+| part | files | checks | CI, the slowest machines | locally, all 4 cores busy |
+|---|---|---|---|---|
+| before: all in one | 56 | 20509 | 516, 521 s | 636 s |
+| `world`: the land, its meshes, the bodies in it, the picture | 16 | 2527 | 310 s | 257 s |
+| `game`: the content, the rules, the network, the interface | 40 | 17982 | 307 s | 295 s |
+
+On such a machine the whole job takes 447 s instead of 646–654 s. The three processes slow each other there
+(`generation` 162 s instead of 124 s, `server_test` 152 s instead of 107–111 s), so a third part would save little.
 
 A new file is in `game` until it is named in `WORLD`. Each part has a copy of the tree (`copy_tree` in
 `tests/run_all.sh`, a second or two): the content tests write mods into `content/`, which `server_test` beside them
