@@ -185,16 +185,18 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
     slot move it (`tap_slot`), and the bag is never sorted by itself; **the order** it is sorted in (`Inventory.SORTS`:
     by kind, weight, quality, how many, how little is left of what spoils or wears; off while by hand); **into
     storage**: the chosen stack, everything (what finds no room goes on into the chests near), or each thing to its like
-    (decision 236, `spread_out`, `Protocol.BAG_SPREAD`: into the nearest ordinary chest that holds the same, but the
-    tools unless the lock is off; messages name what went and what found no room); **the mark** of the chosen thing: none,
-    a favourite, not picked up. The first four are the device's settings (`bag_lock`, `bag_manual`, `bag_sort`, `bag_put`;
-    `Settings.bag_switch`), the mark is in the lists of the favourites and of what is not picked up.
+    (decision 236, `spread_out`, `Protocol.BAG_SPREAD`: into the nearest ordinary chest that holds the same, what has no
+    like near to things of its kind, else into the nearest with room; but the tools unless the lock is off; messages name
+    what went and what found no room; the button of a storage's own strip puts there only what lies in it already);
+    **the mark** of the chosen thing: none, a favourite, not picked up. The first four are the device's settings
+    (`bag_lock`, `bag_manual`, `bag_sort`, `bag_put`; `Settings.bag_switch`), the mark is in the lists of the favourites
+    and of what is not picked up.
   - The bag **sorts itself** as the window opens (the owner's pick: not at each thing picked up, never under the finger),
     as the order or «by hand» is turned and as a storage is emptied into it (`sort_bag`): the favourites first, the
     locked first row left alone; never while by hand is on or a trade's offers name its slots.
   - The buttons (`_build_actions`; each stands where it stood whatever is chosen, pale while there is nothing for it):
     on the left destroy (asks for a second tap, `TwoTap`), throw away (all of the stack; held, a list: one, half, all,
-    `HoldButton`), into storage as the switch says (pale with a tip while no chest near holds the like, `_show_put`),
+    `HoldButton`), into storage as the switch says (pale while there is nothing to put or nowhere, `_show_put`),
     everything out of the storages near (asks first when several hold something); on the right (the kit's rule) a wide
     yellow button with an action icon (`InventoryWindow.USES`: take, eat, place, plant, put on, bandage, take off; «open»
     for a message bottle, `Protocol.OPEN`, «read» for a traveller's note or a piece of a map, which opens `NoteWindow`,
@@ -386,7 +388,7 @@ while what it was built of holds (`_built_of`: every mark's key, the recipes clo
 `ItemIcons.made`, the world); else a new one is made (optimization row 18: ~75 ms on a PC made anew). A tab's list makes its rows only as they come within a screen of the view and hides the rest (`_show_rows`; the search lays out the rows it leaves, `_filter`): «Things» of ~600 rows took ~0.8 s on a PC to open and ~0.4 s to show again when every row was built and laid out. A kit window hears no keys while hidden. It puts no shade
 of its own (`backdrop` none): a system window with a head (the title «Knowledge book» in the middle, a cross in the corner that closes the book from any screen; «Back» goes one screen back), the world behind blurs and darkens as behind the pause. It is a `full` window of the kit ([kit.md](kit.md)): one size on every tab
 and card, that of the settings, its lists taking the room its head, tabs and «Back» leave (the user, 2026-12-22;
-`save_test.gd` `_book_one_size`). Six joined tabs,
+`save_test.gd` `_book_one_size`). Seven joined tabs,
 pictures all but the one shown, which has its name too (`_light_tabs`)
 (no tab of recipes apart: a thing's card holds its recipes whole, the user's pick 2026-12-03):
 «Things» (what has been in the bag, what a known recipe makes, and what a recipe one thing short makes,
@@ -403,7 +405,8 @@ the skill's record: its `grows` text, the character's level and what it does now
 (`KnowledgeBook.skill_opens`: by name the recipes of the things seen, a count of the rest); «World», the rest) and
 «Tips» (the loading screen's tips by topics, open from the start: a topic is a `guide` record of the section `tips`, its card a
 row for each of its `tips`, a picture and a sentence or two; the search looks through their words. A new tip is a line in
-`guide.yaml` and a key `core.tips.<name>`: it is then on the loading screen and in the book); the server notes them (`src/shared/game/notice.gd`: once a
+`guide.yaml` and a key `core.tips.<name>`: it is then on the loading screen and in the book), and «Cards», the album of
+collectible cards ([cards.md](../cards.md)), not a list but pages of pictures (`AlbumGrid`, `AlbumCard`), with no search; the server notes them (`src/shared/game/notice.gd`: once a
 second the animals within `Notice.SEE` of a player are seen, those fleeing from a person fled, the trees and
 bushes within `TREES_NEAR` cells and the herbs within `HERBS_NEAR` seen; `WorldActions.met` for killed, tamed and
 gathered, `Wildlife.bit` for bit; «caught» comes from the bag: the animal's `catch` or `trapped` thing had).

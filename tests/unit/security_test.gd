@@ -10,6 +10,8 @@ extends "res://tests/unit/test_case.gd"
 ## as an own mod of that name.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
+const Cards := preload("res://src/shared/content/cards.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
 const Server := preload("res://src/server/server.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
@@ -492,6 +494,7 @@ func _test_requests() -> void:
 	_test_requests_rope()
 	_test_requests_draw()
 	_test_requests_bell()
+	_test_requests_album()
 	_test_requests_music()
 	_test_requests_crew()
 	_test_requests_tend()
@@ -1091,6 +1094,35 @@ func _test_requests_bell() -> void:
 		"its ringer hears it and sees it on the minimap for its bell_call: %s" % [told])
 	_check(req._rule(Protocol.PROP_RING, [bell.cell]) == false, "not again while it still sounds")
 	_check(req.SPARING.has(Protocol.PROP_RING), "bells rung over and over are spared, told far")
+
+
+## Collectible cards (decision 253): nothing comes out of the album that is not in it, nor is put together of too little;
+## with a full bag a card stays in the album; a hung card's text, which says what it is, is nobody's to write.
+func _test_requests_album() -> void:
+	var item := CardThings.item()
+	a.album.add_parts("core:owl", 3, 0)
+	_check(req._rule(Protocol.ALBUM_MAKE, ["core:owl", 0]) == 0 and req._rule(Protocol.ALBUM_MAKE, ["core:owl", -1]) == 0
+		and req._rule(Protocol.ALBUM_MAKE, ["core:owl", 1 << 40]) == 0 and req._rule(Protocol.ALBUM_MAKE, ["nobody:here", 0]) == 0
+		and req._rule(Protocol.ALBUM_TAKE, ["core:owl", 4]) == false and req._rule(Protocol.ALBUM_TAKE, ["core:owl", -7]) == false
+		and req._rule(Protocol.ALBUM_WILD, ["core:owl"]) == false and a.inventory.count(item) == 0,
+		"no card is put together of three parts, none taken out that is not there")
+	a.album.add_parts("core:owl", 1, 0)
+	a.album.make("core:owl", 0)
+	var slots: Array = a.inventory.slots.duplicate(true)
+	for i in a.inventory.slots.size():
+		a.inventory.slots[i] = Inventory.stack("resources:stone", 1 << 10)
+	_check(req._rule(Protocol.ALBUM_TAKE, ["core:owl", 0]) == false and a.album.count("core:owl", 0) == 1, "with a full bag the card stays in the album")
+	_check(req._rule(Protocol.ALBUM_PUT, [0]) == false and req._rule(Protocol.ALBUM_PUT, [-1]) == null
+		and req._rule(Protocol.ALBUM_PUT, [9999]) == null, "only a card goes into it")
+	a.inventory.slots = slots
+	var cell := Vector3i((a.position / WorldData.CELL).floor()) + Vector3i(1, 0, 0)
+	var hung: Dictionary = host.session.placed.put(item, cell, {"text": "core:owl|0"})
+	_check(hung.get("text", "") == "core:owl|0", "a card hung keeps what it is: %s" % [hung])
+	req._rule(Protocol.SIGN_WRITE, [cell, "core:owl|4"])
+	req._rule(Protocol.PAINT, [cell, "core:owl|4"])
+	req._rule(Protocol.REDYE_THING, [cell, "plants:dye_red"])
+	_check(host.session.placed.at(cell).get("text", "") == "core:owl|0", "and no request makes it a richer one")
+	host.session.placed.take_away(hung)
 
 
 ## Music (decision 210): a melody saved only into a place the player has or as a new one
@@ -2203,7 +2235,14 @@ func _test_kit_and_land() -> void:
 	_check(a.inventory.weight() == count, "and not again what the bag and the body hold")
 	_check(req.handle(["clear_land", 5, []]) == [5, s.territory.clear_painted()] and req.handle(["kit", 6, [1]]) == [6, false],
 		"the land cleared answers how many squares went; args that do not fit are refused")
-	_check(logged.has(["cheats", "kit"]) and logged.has(["cheats", "clear_land"]), "and a host's go to the server's log: %s" % [logged])
+	_check(req.handle(["album_kit", 7, []]) == [7, true] and Cards.ALL.all(func(r: Dictionary) -> bool:
+		return range(Cards.GRADES.size()).all(func(g: int) -> bool: return a.album.count(r.id, g) == (Cards.SAME if g == 0 else 1))),
+		"with it every card comes into the album in each grade, sketches enough for the next one")
+	_check(logged.has(["cheats", "kit"]) and logged.has(["cheats", "album_kit"]) and logged.has(["cheats", "clear_land"]),
+		"and a host's go to the server's log: %s" % [logged])
+	req.may_cheat = false
+	a.album.from_dict({})
+	_check(req.handle(["album_kit", 8, []]) == [8, false] and a.album.have.is_empty(), "taken away, the right gives no cards")
 
 
 ## The playtest page's switches (Protocol.CHEATS) are taken only from one who may cheat

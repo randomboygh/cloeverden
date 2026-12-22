@@ -38,6 +38,8 @@ const Works := preload("res://src/client/ui/editor/works.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
+const Cards := preload("res://src/shared/content/cards.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
@@ -1386,7 +1388,9 @@ func _every_window(main: Node) -> void:
 		for id in book.ids_of(t):
 			book.open_card(book.CARD_OF[t], str(id))
 			cards += 1
-			if book.card_box.get_child_count() == 0 or book.card.is_empty():
+			# A collectible card has a page of its own (AlbumCard) in the place of the box the others are laid in.
+			var page: Control = book.card_page if t == "album" else book.card_box
+			if not page.is_visible_in_tree() or page.get_child_count() == 0 or book.card.is_empty():
 				empty.append(str(id))
 			if cards % 25 == 0:
 				var raw := Lang.keys_shown(book)
@@ -2417,6 +2421,52 @@ func _book_by_double_tap(main: Node) -> void:
 	await _frames(2)
 
 
+## The album of collectible cards by hand (KnowledgeBook's tab «Карточки», AlbumCard, CardViewer): a card put together by
+## its button, looked at on the whole screen, taken out into the bag and put into the album again from there.
+func _album_by_hand(main: Node) -> void:
+	var hud = main.hud
+	var mine = main.host.player.album
+	var id: String = Cards.ALL[0].id
+	mine.add_parts(id, Cards.PARTS - mine.parts(id), 1)
+	await _wait_ms(300)
+	var book: Control = hud.open_book()
+	book.show_tab("album")
+	book.open_card("card", id)
+	await _frames(2)
+	var page: Control = book.card_page
+	page._make.pressed.emit()
+	await _frames(2)
+	_check(mine.count(id, 0) == 1 and mine.parts(id) == 0 and main.character.album.count(id, 0) == 1 and page.grade == 0,
+		"the button of a card's page puts its parts together and shows the card: %s" % [main.character.album.of(id)])
+	page.looked.emit(id, 0)
+	await _frames(2)
+	var whole: Control = hud.card_window
+	_check(whole != null and whole.visible and whole.stage.size.y > root.size.y / root.content_scale_factor * 0.4,
+		"a tap on it shows it on the whole screen")
+	if whole != null:
+		whole.close()
+	page._take.pressed.emit()
+	await _frames(2)
+	book.close()
+	await _wait_ms(300)
+	var bag = main.character.inventory
+	var at: int = bag.slots.find_custom(func(s: Variant) -> bool: return s != null and CardThings.is_card(s[0]))
+	_check(hud.card_window == null and at >= 0 and CardThings.read(Inventory.text_of(bag.slots[at])) == [id, 0]
+		and mine.count(id, 0) == 0, "taken out of the album it is a thing in the bag: %s" % [bag.slots[at] if at >= 0 else null])
+	if not hud.bag.visible:
+		hud.toggle_bag()
+	hud.bag.show_tab("bag")
+	await _frames(3)
+	hud.bag.let_go()
+	hud.bag.tap_slot(at)
+	hud.bag._use.pressed.emit()
+	await _wait_ms(300)
+	_check(mine.count(id, 0) == 1 and bag.count(CardThings.item()) == 0, "and the bag's button puts it into the album again")
+	hud.toggle_bag()
+	mine.from_dict({})
+	await _frames(2)
+
+
 ## A button's hint on a touch screen (queue 2м item 6): a finger held still shows the hint over
 ## the button and its lift presses nothing; a short tap presses as before; a button that turns
 ## the camera while held shows none. The touches go through the viewport as a phone gives them:
@@ -3415,45 +3465,54 @@ func _bag_switches(main: Node) -> void:
 	_check(not sort.disabled, "and with that off again it has")
 
 
-## «Каждое к своему» (decision 236): «в хранилище» is off, its tip saying why, by a store of another kind (`box`) and by a
-## chest where nothing of the bag lies; with its like there a stack goes to it and a message names it.
+## «Каждое к своему» (decision 236): «в хранилище» is off by a store of another kind (`box`) alone and with nothing to put
+## away; by a chest a tap puts there all but what the lock keeps, a thing with no like in it too, and a message names it.
+## The button of the chest's own strip puts there only what lies in it already.
 func _bag_spread(main: Node, box: Dictionary, feet: Vector3i) -> void:
 	var hud = main.hud
 	var bag = hud.bag
 	var inv = main.host.player.inventory
 	var branch := "resources:branch"
+	var stone := "resources:stone"
 	var axe := "tools:stone_axe"
 	var row: int = inv.HOTBAR
 	main.settings.set_bag_switch("put", bag.BagSwitches.PUT_SPREAD)
 	box.items.add(branch, 1)
-	await _in_bag(main, {0: [branch, 3], row: [branch, 2], row + 1: ["resources:stone", 4], row + 2: [axe, 1]})
+	await _in_bag(main, {0: [branch, 3], row: [branch, 2], row + 1: [stone, 4], row + 2: [axe, 1]})
 	var b: Button = bag._put_in
 	await _until(func() -> bool: return bag.chests.size() == 1 and bag.chests[0].items.count(branch) == 1)
 	bag.refresh()
-	_check(bag.chests.size() == 1 and b.is_visible_in_tree() and b.disabled and b.tooltip_text == "[spread_none_alike_near]",
-		"a store of another kind is no chest to spread the bag over")
+	_check(bag.chests.size() == 1 and b.is_visible_in_tree() and b.disabled, "a store of another kind is no chest to spread the bag over")
 	var chest: Dictionary = main.session.placed.put("tools:chest", feet + Vector3i(-4, 0, 0))
 	await _until(func() -> bool: return bag.chests.size() == 2)
 	await _frames(2)
-	_check(bag.chests.size() == 2 and b.disabled, "nor is an empty chest")
-	chest.items.add(axe, 1)
-	chest.items.add(branch, 1)
-	await _until(func() -> bool: return not b.disabled)
 	_check(not b.disabled and main.settings.bag_switch("lock") == 3 and b.tooltip_text == "[spread_all_but_the_first_row_and]",
-		"a branch in the chest turns it on, the lock keeping the first row and the favourites as the game comes: %s" % b.tooltip_text)
-	main.settings.set_favourite(branch, true)
+		"an empty chest turns it on, the lock keeping the first row and the favourites as the game comes: %s" % b.tooltip_text)
+	for id: String in [branch, stone]:
+		main.settings.set_favourite(id, true)
 	bag.refresh()
 	await _frames(1)
-	_check(b.disabled, "a favourite does not go")
-	main.settings.set_favourite(branch, false)
-	bag.refresh()
-	await _frames(1)
-	_check(await _tap(b), "it hears a tap")
+	_check(b.disabled, "with nothing but favourites and tools it is off")
+	for id: String in [branch, stone]:
+		main.settings.set_favourite(id, false)
+	chest.items.add(branch, 1)
+	await _until(func() -> bool: return main.placed.at(chest.cell).items.count(branch) == 1)
+	# The strips of the storages stand under the bag's own slots: those folded, they are on the screen.
+	bag._fold(false, bag.OWN)
+	await _frames(2)
+	var own: Button = bag.chest_grids[bag.chests.find_custom(func(e: Dictionary) -> bool: return e.cell == chest.cell)].put
+	_check(not own.disabled and own.tooltip_text == "[put_in_what_lies_here_but]" and await _tap(own), "with a branch in it the button of the chest's strip hears a tap")
+	await _until(func() -> bool: return own.disabled)
+	_check(chest.items.count(branch) == 3 and chest.items.count(stone) == 0 and inv.count(stone) == 4 and own.disabled
+		and own.tooltip_text == "[nothing_like_it_lies_here]", "and puts there the branches alone, as nothing else lies there: %s" % [chest.items.slots])
+	bag._fold(true, bag.OWN)
+	await _in_bag(main, {0: [branch, 3], row: [branch, 2], row + 1: [stone, 4], row + 2: [axe, 1]})
+	_check(await _tap(b), "the panel's hears a tap")
 	await _until(func() -> bool: return b.disabled)
-	var words := Lang.f("[put_away]", [Items.title(branch), 2])
-	_check(chest.items.count(branch) == 3 and inv.slots[0] == [branch, 3] and inv.slots[row] == null and inv.count("resources:stone") == 4
-		and inv.count(axe) == 1 and box.items.count(branch) == 1 and b.disabled,
-		"the branches past the first row go to the chest's, the rest stays: %s" % [inv.slots])
+	var words := Lang.f("[put_away_two]", [Items.title(branch), 2, Items.title(stone), 4])
+	_check(chest.items.count(branch) == 5 and chest.items.count(stone) == 4 and inv.slots[0] == [branch, 3] and inv.slots[row] == null
+		and inv.slots[row + 1] == null and inv.count(axe) == 1 and box.items.count(branch) == 1 and b.disabled,
+		"all past the first row goes into the chest, the stones with none in it too, but not the axe: %s" % [inv.slots])
 	_check(hud.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return Lang.t(l.text) == words),
 		"a message names what went: %s" % words)
 
@@ -4875,6 +4934,10 @@ func _run_save() -> void:
 	main.session.plans.changed.emit(ghost, "materials:planks")
 	# How much is left until the next finds (Finds, decision 240).
 	main.host.player.finds.left = {"resources:flint": 1.25, "materials:chalk": 0.5}
+	# Their album of cards (Album): parts, a card put together, a part that fits any card.
+	main.host.player.album.add_parts("core:bear", 6, 2)
+	main.host.player.album.make("core:bear", 0)
+	main.host.player.album.add_wild()
 	# Their melodies: the first of the bundles' deleted, one of their own written past the last.
 	var presets := Music.mine(main.host.player).size()
 	_check(main.session.music.delete(main.host.player, 0) and main.session.music.save(main.host.player, presets - 1,
@@ -5009,6 +5072,9 @@ func _run_server_store() -> void:
 	_check(main.host.player.inventory.count("resources:branch") == 7, "the character's bag comes back")
 	_check(main.host.player.finds.left == {"resources:flint": 1.25, "materials:chalk": 0.5},
 		"how much is left until the next finds comes back (%s)" % [main.host.player.finds.left])
+	_check(main.host.player.album.of("core:bear") == [2, 1, 0, 0, 0, 0, 1, 2] and main.host.player.album.wild == 1
+		and main.character.album.of("core:bear") == main.host.player.album.of("core:bear") and main.character.album.wild == 1,
+		"the album of cards comes back, in the player's own game too: %s, %s" % [main.host.player.album.of("core:bear"), main.character.album.have])
 	_check(melodies.size() > 1 and melodies[-1].title == "Своя" and Music.mine(main.host.player) == melodies
 		and main.instruments.mine == melodies, "the melodies come back, in the music window's list too: %d, %d in the list, of %d" % [
 		Music.mine(main.host.player).size(), main.instruments.mine.size(), melodies.size()])
@@ -5239,6 +5305,7 @@ func _run_clear_data() -> void:
 	_sleep_under_buttons(main)
 	await _chest_by_touch(main)
 	await _book_by_double_tap(main)
+	await _album_by_hand(main)
 	await _tip_by_hold(main)
 	await _tip_by_key(main)
 	await _book_marks(main)

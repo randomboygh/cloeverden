@@ -577,6 +577,8 @@ func _build_windows() -> void:
 	if game.workshop != null:
 		game.workshop.changed.connect(_on_lived)
 	game.character.state_changed.connect(_counts_later)
+	var album = game.character.album
+	album.came.connect(_on_card_part)
 
 
 ## The system's back (main.gd marks its Escape) opens the pause menu only when given
