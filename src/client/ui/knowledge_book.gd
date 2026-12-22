@@ -48,6 +48,7 @@ const SkillEffects := preload("res://src/client/ui/skill_effects.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 
 signal closed
 
@@ -369,6 +370,7 @@ func back() -> void:
 	tab = was[0]
 	shown_kind = was[4]
 	_light_tabs()
+	_paint_news()
 	_fill_list()
 	if card != was[1]:
 		card = was[1]
@@ -478,10 +480,19 @@ func _light_tabs() -> void:
 		TabRow.dark_icon(b, on)
 
 
+## The novelty marks (NewsMarks) of the tabs: a tab new in this build is lit; the one shown is then
+## seen, its light staying while it shows.
+func _paint_news() -> void:
+	for i in TABS.size():
+		NewsMarks.paint(_tabs.get_child(i), "book/" + TABS[i])
+	NewsMarks.see("book/" + tab)
+
+
 ## Shows tab `k` (TABS), lit, its list from the top.
 func show_tab(k: String) -> void:
 	tab = k
 	_light_tabs()
+	_paint_news()
 	card = []
 	_fill_list()
 	_list.scroll_vertical = 0

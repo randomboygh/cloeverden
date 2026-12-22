@@ -1,9 +1,13 @@
 # Articles of the knowledge book on how the world works (decision 200, stage 3): each opens when the
 # character first lives through its event (opens, Knowledge.EVENTS; start: open from the first day).
 # order — its place in its section; section — the strip of the «Мир» tab it stands under: body (the body's
-# state, the bars by the heart), skills (before a row for each skill), world (default);
+# state, the bars by the heart), skills (before a row for each skill), world (default); tips — a topic of the
+# «Советы» tab;
 # icon — an interface icon by name or a picture of the body's state (heart, food, water…), or item — a thing whose icon it shows;
 # the text is the description, 2–4 lines.
+# tips — the loading screen's tips on the topic, in the order the book lists them: each a description (a key
+# core.tips.<name>, a sentence or two, at most eight lines of the loading card) with its own icon or item. A tip whose
+# thing is not loaded is left out. Tips that the game has outgrown are put right here, in the texts.
 - id: book
   title: "[core.guide.book]"
   description: "[core.guide.book.about]"

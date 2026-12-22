@@ -17,10 +17,11 @@ const BUTTON_H := 30
 const MAP_SIZES := [WIDTH - 2 * Minimap.FRAME, 128, 96, 64, 0]
 const MAP_ZOOM := 2.0
 ## A new tip comes every TIP_TIME seconds, a long one stays TIP_LETTER a letter. Their well is as
-## tall as the tallest of the TIPS_MEASURED longest.
+## tall as the tallest of the TIPS_MEASURED longest; none is written longer than TIP_LINES (ui_test).
 const TIP_TIME := 6.0
 const TIP_LETTER := 0.06
 const TIPS_MEASURED := 12
+const TIP_LINES := 8
 ## The strip keeps a caption this long at least, so a short part does not flash by
 ## unread (seconds).
 const PHASE_HOLD := 1.2
@@ -131,8 +132,11 @@ func _build_loading() -> void:
 	probe.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(probe)
 	probe.size = Vector2(width, 0)
-	var longest := tips()
-	longest.sort_custom(func(a: String, b: String) -> bool: return Lang.t(a).length() > Lang.t(b).length())
+	var letters := {}
+	for tip: String in tips():
+		letters[tip] = Lang.t(tip).length()
+	var longest: Array = letters.keys()
+	longest.sort_custom(func(a: String, b: String) -> bool: return letters[a] > letters[b])
 	for tip: String in longest.slice(0, TIPS_MEASURED):
 		probe.text = tip
 		tall = maxi(tall, ceili(probe.get_minimum_size().y))

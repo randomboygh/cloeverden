@@ -4470,7 +4470,7 @@
 
 # content/core/data/guide.yaml
 "[core.guide.book]": "The knowledge book"
-"[core.guide.book.about]": "The book keeps what your character has learned: things and their recipes, stations, animals and plants. New entries carry a dot. Articles about the world open as you meet it."
+"[core.guide.book.about]": "The book keeps what your character has learned: things and their recipes, stations, animals and plants. New entries carry a dot. Articles about the world open as you meet it, and the tips are open from the start."
 "[core.guide.night]": "Night"
 "[core.guide.night.about]": "At night it is dark and some beasts go hunting. A campfire or a torch gives light and keeps the animals off. When every player sleeps, the night passes faster."
 "[core.guide.hunger]": "Satiety"
@@ -4492,7 +4492,7 @@
 "[core.guide.sleep]": "Vigour and sleep"
 "[core.guide.sleep.about]": "Vigour is the bar under the moon, 100 at most. Awake it drops by 45 a game day. Below 25 you are sleepy: stamina fills only to 60 and comes back half as fast.\nSleep brings it back, 150 a game day, faster under a roof and on bedding, faster still after a calming tea. Asleep, stamina comes back and wounds heal twice as fast. You can lie down once vigour is below 90, and you wake by yourself when rested in daylight. A whole night (6 game hours or more) in a bed under a roof gives a rested morning: for half a game day work costs a quarter less stamina.\nWhen every player sleeps, the night passes faster."
 "[core.guide.death]": "Death and the sack"
-"[core.guide.death.about]": "What you carried stays in a sack where you died. It lies for two days of the game, then it is gone. You come back at your bed; the recipes you learned stay with you."
+"[core.guide.death.about]": "What you carried stays in a sack where you died. It lies for five days of the game, then it is gone. You choose where to wake up: in your bed, at your campfire or at a teammate's. The recipes you learned stay with you."
 "[core.guide.campfire]": "The campfire"
 "[core.guide.campfire.about]": "A campfire warms, gives light, keeps the animals off and cooks. It needs fuel: put branches and logs on it from the bag or, when it has none, from the chests near. Rain can put it out.\nSit down by a burning fire (on a seat or with the «Sit» gesture): you warm up and dry twice as fast, wounds heal even when you are hungry (as long as you are not starving or parched), and golden health grows, up to 10. Sitting there, you never stay cold and the frost does not hurt."
 "[core.guide.stations]": "Stations"
