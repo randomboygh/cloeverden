@@ -4,7 +4,7 @@ extends RefCounted
 ## src/client/settings_apply.gd `send_cheats`); the game in one's own world sends them the
 ## same way to its server in the game (LocalHost), so this is the one place they take
 ## effect. Their own: the pace of walking and work, jumps in the
-## air, the walk through everything («noclip», Body.noclip), the rate of skills, overload, hunger, thirst, illness, fatigue, cold, fall damage, harm
+## air, the walk through everything («noclip», Body.noclip), the rate of skills, overload, endless resources (Inventory.endless: what is spent stays in the bag), hunger, thirst, illness, fatigue, cold, fall damage, harm
 ## (invulnerability). The world's, for
 ## everyone on it: free building (turned on, the one asking gets a block of each kind
 ## their bag lacks, to take in the hand), tool wear, instant crafting, free items, animal
@@ -62,6 +62,8 @@ static func apply(session, who, d: Variant, day_speed := 1.0) -> bool:
 		who.skills.rate = skill
 	if d.get("heavy") is bool:
 		who.inventory.heavy = d.heavy
+	if d.get("endless") is bool:
+		who.inventory.endless = d.endless
 	for k: String in VITALS:
 		if d.get(k) is bool:
 			who.vitals.set(k, d[k])

@@ -200,7 +200,7 @@ static func dug(who, c: Vector3i, world, at: Vector3) -> String:
 	if inv != null:
 		for pair: Array in spots_in(inv):
 			if pair[1] == spot_at:
-				inv.take_slot(pair[0], 1)
+				inv.use_slot(pair[0], 1)
 				break
 	if box == "" or not Items.has(box):
 		return ""

@@ -133,9 +133,9 @@ func pour(who) -> Dictionary:
 		return {"swing": IDLE_SWING}
 	if _allowed(who, cells, "build").size() < cells.size() or not who.act("swing"):
 		return {"swing": IDLE_SWING}
-	who.inventory.take_slot(slot, 1)
+	who.inventory.use_slot(slot, 1)
 	var empty: String = Items.get_item(held).get("empties_to", "")
-	if empty != "":
+	if empty != "" and not who.inventory.endless:
 		who.give(empty, 1)
 	var key: Vector3i = cells[0]
 	for c in cells:
@@ -237,7 +237,7 @@ static func _take_plain(who, id: String) -> bool:
 	var i := live_slot(who.inventory, id)
 	if i < 0:
 		return false
-	who.inventory.take_slot(i, 1)
+	who.inventory.use_slot(i, 1)
 	return true
 
 

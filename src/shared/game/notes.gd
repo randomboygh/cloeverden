@@ -127,7 +127,7 @@ static func write(who, i: int, body: String) -> bool:
 			inv.slots[i] = Inventory.stack(item, 1, 0, null, Inventory.quality(s), text)
 			inv.changed.emit()
 		return true
-	var one = inv.take_slot(i, 1)
+	var one = inv.use_slot(i, 1)
 	if one == null:
 		return false
 	if inv.slots[i] == null:

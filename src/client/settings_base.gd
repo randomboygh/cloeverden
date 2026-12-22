@@ -36,7 +36,7 @@ const PATH := "user://settings.cfg"
 ## «По умолчанию» there puts them back as they come and forgets them (reset_test). The
 ## rest (the clock, the weather, «Читы на сервере») is the world's or the moment's.
 const TEST_SAVED := ["player_speed", "skill_rate", "air_jumps", "noclip", "revive_at_death", "free_build", "tool_wear",
-	"no_overload", "instant_craft", "free_items", "no_hunger", "no_thirst", "no_illness", "no_fatigue", "no_cold",
+	"no_overload", "endless_resources", "instant_craft", "free_items", "no_hunger", "no_thirst", "no_illness", "no_fatigue", "no_cold",
 	"no_fall_damage", "invulnerable", "animal_attacks", "time_boost", "shadow_map", "debug_tips", "keys_log",
 	"free_view", "first_person", "perspective", "air_temp", "wind_strength", "wind_dir", "decay_days"]
 ## The switches of the survival section, each with its value that means «survival on»
@@ -413,7 +413,7 @@ const WIND_DIRS := [Clock.FREE_WIND_DIR, -PI / 2, -PI / 4, 0.0, PI / 4, PI / 2, 
 ## sends each key back as the game comes. A new switch: its field, a row here, its key in
 ## Cheats.apply.
 const CHEAT_SWITCHES := [["speed", "player_speed"], ["air", "air_jumps"], ["noclip", "noclip"], ["skill", "skill_rate"],
-	["heavy", "no_overload", true], ["hunger", "no_hunger", true], ["thirst", "no_thirst", true], ["illnesses", "no_illness", true],
+	["heavy", "no_overload", true], ["endless", "endless_resources"], ["hunger", "no_hunger", true], ["thirst", "no_thirst", true], ["illnesses", "no_illness", true],
 	["fatigue", "no_fatigue", true], ["cold", "no_cold", true], ["falls", "no_fall_damage", true],
 	["harm", "invulnerable", true], ["free_build", "free_build"], ["tool_wear", "tool_wear"],
 	["instant_craft", "instant_craft"], ["free_items", "free_items"], ["animal_attacks", "animal_attacks"],
@@ -491,6 +491,9 @@ var perspective := 0
 ## Playtest switch: weight past the bag's limit does not slow the character, stop
 ## their jumps or their recovery (Inventory.heavy off). Not saved.
 var no_overload := false
+## Playtest switch: what is spent (eaten, drunk, built, crafted, burnt, shot, worn down) stays
+## in the bag (Inventory.endless, Cheats.apply). Not saved.
+var endless_resources := false
 ## Playtest switch: crafting takes no time (Workshop: a job a frame). Not saved.
 var instant_craft := false
 ## Playtest switch: the craft tab shows every recipe, and «получить» gives the chosen

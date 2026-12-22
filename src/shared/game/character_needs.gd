@@ -170,8 +170,8 @@ func _drink_vessel(i: int) -> bool:
 		inventory.set_water(i, left - roundi(gulp))
 		return true
 	var empty := Items.get_item(s[0]).get("empties_to", "") as String
-	inventory.take_slot(i, 1)
-	if empty != "":
+	inventory.use_slot(i, 1)
+	if empty != "" and not inventory.endless:
 		Inventory.give_or_lay(self, empty, 1)
 	return true
 
@@ -202,7 +202,7 @@ func eat(i: int) -> bool:
 		if given <= 0.0 and not cured:
 			nag("not_hurt", "[health_is_already_full]")
 			return false
-		inventory.take_slot(i, 1)
+		inventory.use_slot(i, 1)
 		note("healed")
 		if given > 0.0 and Items.heal_time(s[0]) > 0.0:
 			say(Lang.line("[health_over_s]", [roundi(heal), roundi(Items.heal_time(s[0]))]))
@@ -246,8 +246,8 @@ func eat(i: int) -> bool:
 		_gave(s[0], gold, warmed, strong, calm > 0.0, false)
 		var empty := Items.get_item(s[0]).get("empties_to", "") as String
 		_catch_from_food(i)
-		inventory.take_slot(i, 1)
-		if empty != "":
+		inventory.use_slot(i, 1)
+		if empty != "" and not inventory.endless:
 			Inventory.give_or_lay(self, empty, 1)
 		note("drunk")
 		return true
@@ -279,7 +279,7 @@ func eat(i: int) -> bool:
 			say("[hearty_table]")
 	_catch_from_food(i)
 	var eaten: String = s[0]
-	inventory.take_slot(i, 1)
+	inventory.use_slot(i, 1)
 	_pips(eaten)
 	note("eaten")
 	return true
