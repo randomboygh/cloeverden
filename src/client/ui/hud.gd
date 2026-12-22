@@ -481,6 +481,9 @@ func _build_windows() -> void:
 
 	chat = ChatBox.new(game)
 	add_child(chat)
+	if game.duel != null:
+		duel_bar = DuelBar.new(game)
+		add_child(duel_bar)
 	person = PersonCard.new(game)
 	add_child(person)
 	if game.trade != null:

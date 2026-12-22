@@ -27,7 +27,8 @@ extends RefCounted
 ## 10: the explored map passed to a teammate near (MAP_PIECE both ways).
 ## 11: trading between two players (TRADE_ASK, TRADE_ANSWER, TRADE_PUT, TRADE_READY, TRADE_CANCEL, TRADE).
 ## 12: a weapon drawn before the shot (DRAW, SHOOT; flag DRAWING in PEOPLE).
-const VERSION := 12
+## 13: duels by consent (DUEL_ASK, DUEL_ANSWER, DUEL_YIELD, DUEL, DUEL_OVER).
+const VERSION := 13
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -357,6 +358,12 @@ const TRADE_ANSWER := "trade_answer"
 const TRADE_PUT := "trade_put"
 const TRADE_READY := "trade_ready"
 const TRADE_CANCEL := "trade_cancel"
+## Duels (Duels, queue 2ж item 8): challenges the player numbered [id] standing within
+## Duels.REACH; answers the challenge of [id] [id, yes]; gives the duel up, or takes the
+## player's challenge back []. Each true when done.
+const DUEL_ASK := "duel_ask"
+const DUEL_ANSWER := "duel_answer"
+const DUEL_YIELD := "duel_yield"
 const TEAM_INVITE := "team_invite"
 const TEAM_ACCEPT := "team_accept"
 const TEAM_DECLINE := "team_decline"
@@ -605,6 +612,12 @@ const INVITES := "invites"
 ## [other's id, other's name, own offer [[slot, count]…], the other's offer as stacks, own
 ## agreement, the other's]), whom they asked and wait for (0 none)]; when it changes.
 const TRADE := "trade"
+## The player's duel (Duels.view): [challenges waiting for them [[id, name]…], the duel ([] none:
+## [other's id, other's name, seconds to its first blow, seconds left, the other's health and most]),
+## whom they challenged and wait for (0 none)]; when it changes, and every second of a duel.
+const DUEL := "duel"
+## How the player's duel ended for them (Duels.over): ["won" | "lost" | "draw" | "off"].
+const DUEL_OVER := "duel_over"
 ## The claims of land (Territory.claims_view): [[[id, centre cell, by, name, the owner's
 ## rights [team mask, others mask], the owner's colour]…]], all of them, on joining and
 ## when one is made or gone, a team changes or an owner sets their rights or colour.

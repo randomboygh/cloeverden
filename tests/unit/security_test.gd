@@ -431,6 +431,7 @@ func _test_requests() -> void:
 	_test_requests_music()
 	_test_requests_crew()
 	_test_requests_trade()
+	_test_requests_duel()
 	_test_requests_sparing()
 	_test_requests_debug()
 	_test_requests_refuel()
@@ -1137,6 +1138,20 @@ func _test_requests_crew() -> void:
 	out = {"crew": "chop", "swing": 0.9, "time": 0.9, "at": a.position, "felled": true}
 	req._crewed(out)
 	_check(not crews.works.has(a.id), "the tree down: the work is over")
+
+
+## Duels (Duels): nobody challenges themself or nobody, nor answers a challenge never made, nor by a
+## number that is no number; out of a duel nothing is given up; a challenge asked over and over is
+## spared, and the dead challenge nobody.
+func _test_requests_duel() -> void:
+	_check(req._rule(Protocol.DUEL_ASK, [a.id]) == false and req._rule(Protocol.DUEL_ASK, [987654]) == false,
+		"nobody challenges themself or nobody to a duel")
+	_check(req._rule(Protocol.DUEL_ASK, ["1"]) == null and req._rule(Protocol.DUEL_ANSWER, [1]) == null
+		and req._rule(Protocol.DUEL_YIELD, [1]) == null, "nor by a number that is no number, nor answers without a yes or no")
+	_check(req._rule(Protocol.DUEL_ANSWER, [987654, true]) == false, "a challenge never made is not answered")
+	_check(req._rule(Protocol.DUEL_YIELD, []) == false, "out of a duel nothing is given up")
+	_check(req.SPARING.has(Protocol.DUEL_ASK) and not req.WHILE_DEAD.has(Protocol.DUEL_ASK),
+		"challenging over and over is spared, and the dead challenge nobody")
 
 
 ## Trading (Trades): nobody trades with themself or with nobody, nor answers an asking never made;

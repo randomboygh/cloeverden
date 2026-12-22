@@ -11,7 +11,9 @@ extends RefCounted
 ## walk into land where its owner lets nobody else hit (step puts them back), so a fight
 ## is not run away from into safe land. Players are named by their number (Player.id),
 ## as Teams and Territory name them. Kept in the world's save (to_dict, from_dict): how
-## long each played and who gave the protection up; the tags are not kept.
+## long each played and who gave the protection up; the tags are not kept. Two in a duel (Duels)
+## hit each other whatever the mode, teams or protection say, are not tagged, lose no protection,
+## and a blow never takes the last unit of health (Duels.blow).
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
@@ -35,11 +37,12 @@ const HOP := 1.5
 ## A player hit another: `by` hit `to`, taking `damage` health.
 signal hit(by, to, damage: float)
 
-## The rules (Rules: pvp, pvp_damage, newcomer_minutes, fight_tag), the teams (Teams) and
-## the land (Territory).
+## The rules (Rules: pvp, pvp_damage, newcomer_minutes, fight_tag), the teams (Teams), the
+## land (Territory) and the duels (Duels).
 var rules
 var teams
 var territory
+var duels
 ## Seconds each player has played in the world (alive).
 var played := {}
 ## The players who gave their protection up (hit someone, or by their own choice).
@@ -84,6 +87,11 @@ func why_not(who, other) -> Dictionary:
 	var b := _id(other)
 	if a == b or other.is_dead():
 		return {"why": "", "quiet": true, "no": true}
+	if duels != null:
+		if duels.fighting(a, b, _now()):
+			return {}
+		if duels.counting(a, b, _now()):
+			return {"why": "[the_duel_has_not_begun_yet]", "no": true}
 	if teams != null and teams.together(a, b):
 		return {"why": "", "quiet": true, "no": true}
 	var m := mode()
@@ -159,14 +167,21 @@ func strike(who, other, power: int, from: Vector3) -> bool:
 		return false
 	var a := _id(who)
 	var b := _id(other)
-	if give_up(a):
+	var duel: bool = duels != null and duels.fighting(a, b, _now())
+	if not duel and give_up(a):
 		who.nag("pvp_brave", "[you_attacked_newcomer_protection_is]")
 	var damage := float(maxi(1, power)) * float(rules.pvp_damage if rules != null else 4)
+	if duel:
+		damage = duels.blow(who, other, damage, [who, other])
 	var name := str(who.get("player_name")) if who.get("player_name") != null else ""
-	other.vitals.wound(damage, "player:" + name)
+	if damage > 0.0:
+		other.vitals.wound(damage, "player:" + name)
 	var away := Vector2(other.position.x - from.x, other.position.z - from.z)
 	if away.length() > 0.01:
 		other.body.knock(away, KNOCK, HOP)
+	if duel:
+		hit.emit(who, other, damage)
+		return true
 	other.nag("pvp_hit", Lang.line("[you_were_hit_by_player]", [name]) if name != "" else "[you_were_hit]")
 	for id in [a, b]:
 		if tag_left(id) <= 0.0:
@@ -238,6 +253,10 @@ func from_dict(d: Dictionary) -> void:
 	if b is Array:
 		for id in b:
 			brave[int(id)] = true
+
+
+static func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
 
 
 func _tag_time() -> float:

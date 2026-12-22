@@ -43,6 +43,7 @@ const Melody := preload("res://src/shared/game/melody.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const GestureWheel := preload("res://src/client/ui/gesture_wheel.gd")
 const PersonCard := preload("res://src/client/ui/person_card.gd")
+const DuelBar := preload("res://src/client/ui/duel_bar.gd")
 const BuildBar := preload("res://src/client/ui/build_bar.gd")
 const FarmBar := preload("res://src/client/ui/farm_bar.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -127,6 +128,8 @@ var gesture_wheel: Control = null
 var _gesture_button: Button
 ## The card of another player tapped, and of an invitation to a team.
 var person: PersonCard
+## The strip of a duel going on (DuelBar, Duels).
+var duel_bar: Control = null
 var _chat_button: Button
 var _bag_button: Button
 ## The tab on the hotbar with how many slots are taken and the load (a tap opens the

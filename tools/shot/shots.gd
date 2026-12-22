@@ -2929,6 +2929,12 @@ const SHOTS := {
 	"trade-window": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "trade"},
 	"trade-agree": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "trade_agree"},
 	"trade-ask": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "trade_ask"},
+	"duel-ask": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "duel_ask"},
+	"duel-count": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "duel_count"},
+	"duel-fight": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "duel_fight"},
+	"duel-film": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "duel_film", "duel_film": 20,
+		"frames_every": 210, "frames_ms": 0, "frames_crop": [0, 0, 600, 720]},
+	"duel-host-settings": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 2, "host_scroll": 300},
 	"team-invite": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "invite"},
 	"team-panel": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "panel", "team_panel": true},
 	# Teammates on the map: Боря near, Гена far to the north-east beyond the minimap's edge.

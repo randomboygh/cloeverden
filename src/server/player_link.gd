@@ -3,7 +3,7 @@ extends RefCounted
 ## and workshop in the session, their requests (Requests), and the events that go back
 ## to the client's copies: of the player's own state (Protocol.YOU, VITALS, KNOWLEDGE,
 ## SKILLS, SHOP, SAY, MADE, DROPS, TELEPORT, KNOCK, PUSH, LINE, FLOW; HEARD, the chat; NOTED, the server's notices to a host; TEAM and INVITES, the
-## team, MATES, where its members are; TRADE, a trade with another player; ROSTER, every player in the world; CLAIMS, SQUARES and LAND, the territory), of the things placed (PROPS, PROP,
+## team, MATES, where its members are; TRADE, a trade with another player; DUEL, a duel; ROSTER, every player in the world; CLAIMS, SQUARES and LAND, the territory), of the things placed (PROPS, PROP,
 ## PROP_GONE, PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG, a bell heard), of the blueprint (PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE), of the rafts and boats
 ## (VESSELS, VESSEL, VESSEL_GONE), of the clock (CLOCK) and of the animals (ANIMAL,
 ## ANIMAL_GONE, SNAP, STEP). What changed is noted from the rules' signals and sent
@@ -27,6 +27,7 @@ const Gestures := preload("res://src/shared/game/gestures.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
 const Kites := preload("res://src/shared/game/kites.gd")
 const Music := preload("res://src/shared/game/music.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
@@ -123,6 +124,8 @@ var _team := true
 var _invites := true
 ## The player's trade or askings to trade changed (Trades.changed): a TRADE is due.
 var _trade := true
+## The player's duel or challenges changed (Duels.changed): a DUEL is due.
+var _duel := true
 ## The claims are told again (made, gone, a team changed); squares changed since the last
 ## flush (all of them when `_squares_all`); the land told last ([used, budget]).
 var _claims := true
@@ -241,6 +244,9 @@ func _init(s) -> void:
 	session.teams.changed.connect(_on_team)
 	session.teams.invited.connect(_on_invited)
 	session.trades.changed.connect(_on_trade)
+	session.duels.changed.connect(_on_duel)
+	session.duels.ended.connect(_on_duel_ended)
+	session.duels.over.connect(_on_duel_over)
 	session.teams.near_changed.connect(_on_near_changed)
 	session.teams.called.connect(_on_called)
 	session.teams.map_passed.connect(_on_map_passed)
@@ -284,6 +290,9 @@ func leave() -> void:
 	session.teams.changed.disconnect(_on_team)
 	session.teams.invited.disconnect(_on_invited)
 	session.trades.changed.disconnect(_on_trade)
+	session.duels.changed.disconnect(_on_duel)
+	session.duels.ended.disconnect(_on_duel_ended)
+	session.duels.over.disconnect(_on_duel_over)
 	session.teams.near_changed.disconnect(_on_near_changed)
 	session.teams.called.disconnect(_on_called)
 	session.teams.map_passed.disconnect(_on_map_passed)
@@ -313,6 +322,7 @@ func rejoin() -> void:
 	_team = true
 	_invites = true
 	_trade = true
+	_duel = true
 	_claims = true
 	_squares_all = true
 	_squares.clear()
@@ -468,6 +478,9 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if _trade:
 		_trade = false
 		out.append(_event(Protocol.TRADE, session.trades.view(who.id, session.players)))
+	if _duel:
+		_duel = false
+		out.append(_event(Protocol.DUEL, session.duels.view(who.id, session.players, Time.get_ticks_msec() / 1000.0)))
 	if _claims:
 		_claims = false
 		out.append(_event(Protocol.CLAIMS, [session.territory.claims_view()]))
@@ -907,6 +920,25 @@ func _on_squares(list: Array) -> void:
 func _on_invited(to: int, from: int, _name: String) -> void:
 	if to == who.id or from == who.id:
 		_invites = true
+
+
+## The duels or challenges of players `ids` changed: this player's when among them.
+func _on_duel(ids: Array) -> void:
+	if ids.has(who.id):
+		_duel = true
+
+
+## A duel of players `ids` ended near this player (Duels.HEARD), who was not in it: a line of
+## the server in the chat.
+func _on_duel_ended(how: String, names: Array, ids: Array, at: Vector3) -> void:
+	if not ids.has(who.id) and who.position.distance_to(at) <= session.duels.HEARD:
+		hear(0, "", Lang.line(how, names))
+
+
+## This player's duel ended for them as `outcome` (Duels.over): DUEL_OVER, for the big word at its end.
+func _on_duel_over(id: int, outcome: String) -> void:
+	if id == who.id:
+		_push(Protocol.DUEL_OVER, [outcome])
 
 
 ## The trades or askings of players `ids` changed: this player's when among them.
