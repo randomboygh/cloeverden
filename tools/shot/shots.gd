@@ -1605,6 +1605,7 @@ const SHOTS := {
 	# A jump in a puddle after rain: drops thrown out low to the sides, the game at half its pace.
 	"puddle-jump": {"time": 0.42, "season": 1, "weather": "clear", "puddles": 1.0, "after_rain": 1.0, "puddle": true, "press": [KEY_SPACE], "slow": 0.25, "frames_every": 24, "frames_ms": 100, "hide": ["chunks: grass"]},
 	# A boat and a raft carrying things (backlog 2к item 3): a sack at the bow; the bag open with the cargo beside it.
+	# Shoot them with `--phone` at 2608x1200 too: its picture shows less than the lake's height, where the sack was culled.
 	"boat-cargo": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:boat", "cargo": [["materials:planks", 10], ["resources:stone", 20], ["plants:flatbread", 3]], "hide": ["chunks: grass"]},
 	"raft-cargo": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:raft", "cargo": [["resources:log", 4]], "hide": ["chunks: grass"]},
 	"boat-cargo-bag": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:boat", "touch": true, "bag": true, "cargo": [["materials:planks", 10], ["resources:stone", 20], ["plants:flatbread", 3]]},

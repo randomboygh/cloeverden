@@ -536,6 +536,9 @@ func _test_requests_blueprint() -> void:
 	_check(events.any(func(e: Array) -> bool: return e[0] == Protocol.PLAN_CELLS and e[1][0].size() == 2),
 		"and its ghost is told to the client")
 	_check(net.request(Protocol.PLAN_UNDO, []).value == 2 and s.plans.cells.is_empty(), "and undone in one step")
+	_check(net.request(Protocol.PLAN_COPY, [g0 + Vector3i.DOWN, packed[0], packed[1], packed[2], false, true]).value == 2
+		and s.plans.cells.has(g0 + Vector3i.DOWN) and net.request(Protocol.PLAN_UNDO, []).value == 2,
+		"one with its floor in the ground is laid a level lower")
 	# A double window on the west edge of a copy, set from the west: its north-west cell lies west of the copy.
 	var window := Plans.pack({"blocks": [], "things": [["tools:window_2x2", Vector3i(-1, 0, 0), 1, []]]})
 	_check(net.request(Protocol.PLAN_COPY, [g0, window[0], window[1], window[2], false, false]).value == 1
