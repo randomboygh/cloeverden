@@ -25,6 +25,7 @@ func run() -> void:
 	_test_take_down()
 	_test_stroke_base()
 	_test_ghost_things()
+	_test_ghost_hung()
 	_test_room_door()
 	_test_erase_apart()
 	_test_ghost_campfire()
@@ -875,6 +876,50 @@ func _test_ghost_things() -> void:
 	who.item = PLANKS
 	_check(plans.draw(actions, who, "line", Vector3i(4, 1, 12), Vector3i(8, 1, 12), 1, 1, true) >= 1 and plans.things.is_empty(),
 		"and so does an erasing stroke over them")
+
+
+## A note hung by the blueprint has its back to the wall it goes to, wherever the one setting it stands: it hung in the air
+## when set from the side. A ghost wall is a wall too, and so is the one a note is moved to.
+func _test_ghost_hung() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+	for y in range(1, 4):
+		w.set_cell(20, y, 20, Mat.STONE)
+	var placed := Placed.new()
+	placed.world = w
+	placed.read_footprints()
+	var plans := Plans.new()
+	placed.plans = plans
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	actions.plans = plans
+	var who := Builder.new()
+	who.placed = placed
+	who.inventory.add("tools:note", 3)
+	# South of the post, set from the east: turned to the one setting it, its back would be to the air in the west.
+	who.position = Vector3(24.5, 1.0, 22.5) * WorldData.CELL
+	var south := Vector3i(20, 1, 21)
+	_check(plans.put_thing(actions, who, "tools:note", south, -1, false, 2) and plans.thing_at(south).get("turn") == 0,
+		"a ghost note hangs on the post, set from the side: %s" % [plans.thing_at(south)])
+	# Moved round to the post's east side, asked to keep its turn; turned there, it stays on its wall.
+	var east := Vector3i(21, 1, 20)
+	_check(plans.move_thing(actions, who, south, east, 0) and plans.thing_at(east).get("turn") == 3
+		and not plans.move_thing(actions, who, east, east, 0), "moved to another side it hangs there: %s" % [plans.thing_at(east)])
+	# On a ghost wall, a post built farther on its other side.
+	who.item = PLANKS
+	plans.draw(actions, who, "line", Vector3i(26, 1, 24), Vector3i(27, 1, 24), 1)
+	var by_ghost := Vector3i(27, 1, 25)
+	_check(plans.put_thing(actions, who, "tools:note", by_ghost, -1, false, 2) and plans.thing_at(by_ghost).get("turn") == 0,
+		"a ghost note hangs on a ghost wall: %s" % [plans.thing_at(by_ghost)])
+	# One of a save made before, its back to the air: built, it hangs on the wall there is.
+	plans.add_thing("tools:note", Vector3i(19, 1, 20), 0, [Vector3i(19, 1, 20)])
+	who.inventory.add(PLANKS, 4)
+	for i in 12:
+		plans.build(actions, who)
+	_check(plans.things.is_empty() and placed.at(east).get("turn") == 3 and placed.at(by_ghost).get("turn") == 0
+		and placed.at(Vector3i(19, 1, 20)).get("turn") == 1,
+		"built, they hang so: %s" % [placed.things.map(func(e: Dictionary) -> Array: return [e.cell, e.turn])])
 
 
 ## A campfire set down by the blueprint as every other thing (user 2026-11-27): its ghost is

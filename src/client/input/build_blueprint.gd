@@ -259,7 +259,7 @@ func _copy_stroke(button: int, pos: Vector2) -> Dictionary:
 ## of its river went to the bottom (2026-12-22).
 func paste_at(pos: Vector2) -> Variant:
 	var copy := copy_turned()
-	var hit: Dictionary = game.controls.pick(pos, not copy.get("down", []).is_empty())
+	var hit: Dictionary = game.controls.pick(pos, false, not copy.get("down", []).is_empty())
 	if hit.is_empty() or not copy.has("size"):
 		return null
 	var size: Vector3i = copy.size

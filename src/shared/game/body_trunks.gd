@@ -146,23 +146,14 @@ func _find_trunks(p: Vector3) -> Array:
 ## The trunk of `look` (WorldData.trunk_look: a tree's, a stump's or a broken trunk's) standing in column `col` with its
 ## foot at level `y0`, as _find_trunks keeps it: [its column, its look, its foot's level, its top (cells: a tree's cells
 ## of log, a stump's cut grown its own height), its column's middle, how far from that its rings hold the feet at most,
-## its rings in the world (TreeLooks.rings_of's four a ring: the height, the middle x, z, the radius; cells), the look's
-## own turned as the tree stands (Growth.turn_of) and grown its own height (Growth.own_scale) when it grows so].
+## its rings in the world (Growth.rings_at)].
 static func trunk_of(look: Dictionary, col: Vector2i, y0: float) -> Array:
 	var grown := Growth.own_scale(col) if look.get("grows", false) else 1.0
 	var mid := Vector2(col.x + 0.5, col.y + 0.5)
-	var turn := Growth.turn_of(col)
-	var own: PackedFloat32Array = look.rings
-	var rings := PackedFloat32Array()
-	rings.resize(own.size())
+	var rings := Growth.rings_at(look, col, y0)
 	var hold := 0.0
-	for i in range(0, own.size(), 4):
-		var at := mid + TreeLooks.to_world(Vector2(own[i + 1], own[i + 2]), turn) * grown
-		rings[i] = y0 + own[i] * grown
-		rings[i + 1] = at.x
-		rings[i + 2] = at.y
-		rings[i + 3] = own[i + 3] * grown
-		hold = maxf(hold, at.distance_to(mid) + rings[i + 3])
+	for i in range(0, rings.size(), 4):
+		hold = maxf(hold, Vector2(rings[i + 1], rings[i + 2]).distance_to(mid) + rings[i + 3])
 	var top := y0 + float(look.top) * (grown if look.get("cut", false) else 1.0)
 	return [col, look, y0, top, mid, hold + TreeLooks.FEET / TreeLooks.TEXELS_CELL, rings]
 
