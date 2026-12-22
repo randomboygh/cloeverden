@@ -226,6 +226,11 @@ func _on_fights_changed(pvp: String) -> void:
 	chat.hear(0, "[server_name]", Lang.line("[server_rules_changed]", [ServerWords.heading(pvp)]))
 
 
+## The host changed what a death takes while the player is here (ServerLink.loss_changed): a line of the chat too.
+func _on_loss_changed(loss: String) -> void:
+	chat.hear(0, "[server_name]", Lang.line("[server_loss_changed]", [ServerWords.LOSSES[loss]]))
+
+
 ## Opens the whole card of the server the player is on for one who asks for it: the tab «Команда».
 func open_server_card() -> void:
 	_server_card_whole = true
@@ -237,7 +242,8 @@ func open_server_card() -> void:
 
 ## What the card of the server says as things stand (ServerCard.stamp).
 func _server_says() -> String:
-	return ServerCard.stamp(game.link.server_title(), game.rules.pvp, game.rules.newcomer_minutes, game.link.motd, game.rules.peace_radius)
+	return ServerCard.stamp(game.link.server_title(), game.rules.pvp, game.rules.newcomer_minutes, game.link.motd,
+		game.rules.peace_radius, game.rules.death_loss)
 
 
 ## The card of the server the player is on, made as its turn comes: with what is new to them alone, or whole the first
@@ -255,6 +261,7 @@ func _server_card() -> Control:
 	card.pvp = game.rules.pvp
 	card.newcomer = game.rules.newcomer_minutes
 	card.circle = game.rules.peace_radius
+	card.loss = game.rules.death_loss
 	card.mine = game.team.protected > 0
 	card.rules = _server_card_whole or news[0] or not news[1]
 	card.fresh = news[1] and seen != ""

@@ -4,8 +4,8 @@ extends RefCounted
 ## server set up there starts from the terminal the same), then the user arguments of
 ## the command line over it: `godot --headless -- --server [--config <file>] [--port N]
 ## [--world <folder>] [--seed N] [--players N] [--password <word>] [--name <title>] [--motd <text>]
-## [--autosave <seconds>] [--no-save] [--no-lan] [--pvp off|land|all] [--cheats off|host|listed|all]
-## [--tunnel [--cloudflared <file>]]
+## [--autosave <seconds>] [--no-save] [--no-lan] [--pvp off|land|all] [--death nothing|bag|all]
+## [--cheats off|host|listed|all] [--tunnel [--cloudflared <file>]]
 ## [--real-weather] [--real-time] [--real-season] [--day-minutes N] [--season-days N] [--playtest [--minutes N] [--bots N] [--bot-logs <folder>]]`. The
 ## world is a folder of the game's own saves (WorldStore.root: a name under it, or a
 ## path), or the world of `seed_value` and `settings` (a new one when it has no save).
@@ -14,6 +14,7 @@ const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
+const Rules := preload("res://src/shared/game/rules.gd")
 const Motd := preload("res://src/shared/net/motd.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 
@@ -94,6 +95,12 @@ var pvp: String:
 		return _pvp(str(rules.get("pvp", "land")))
 	set(v):
 		rules["pvp"] = _pvp(v)
+## What a death takes (Rules.death_loss, kept in `rules`): "nothing", "bag" or "all".
+var death_loss: String:
+	get:
+		return Rules.of(rules).death_loss
+	set(v):
+		rules["death_loss"] = Rules.of({"death_loss": v}).death_loss
 
 
 ## Reads `path` (a ConfigFile); a file that is not there leaves the defaults.
@@ -220,6 +227,9 @@ func take_args(args: PackedStringArray) -> void:
 				j += 1
 			"--pvp":
 				pvp = _pvp(next)
+				j += 1
+			"--death":
+				death_loss = next
 				j += 1
 			"--cheats":
 				cheats = next

@@ -915,6 +915,9 @@ func _gesture_and_death(shot: Dictionary) -> void:
 		while main.view.menu_blur < 1.0 and Time.get_ticks_msec() - since < 3000:
 			await process_frame
 	if shot.get("death", false):
+		if shot.has("death_loss"):
+			# What a death takes here (Rules.death_loss), in place of the bag.
+			main.settings.set_value("death_loss", main.rules.DEATH_LOSSES.find(shot.death_loss))
 		# The things lost: a few, or the shot's `lose` ([id, count]…).
 		for st in shot.get("lose", [["resources:branch", 12], ["resources:fiber", 9], ["plants:raspberry", 23], ["tools:stone_axe", 1], ["resources:flint", 3]]):
 			main.host.player.inventory.add(st[0], st[1])

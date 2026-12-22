@@ -43,6 +43,9 @@ const CardThings := preload("res://src/shared/game/card_things.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
+const Rules := preload("res://src/shared/game/rules.gd")
+const DeathScreen := preload("res://src/client/ui/death_screen.gd")
+const ServerWords := preload("res://src/client/ui/server_words.gd")
 const Motd := preload("res://src/shared/net/motd.gd")
 const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 const ServerCard := preload("res://src/client/ui/server_card.gd")
@@ -574,6 +577,15 @@ func _day_length(main: Node) -> void:
 	s.set_time_boost(1.0)
 	s.testing_unlocked = unlocked
 	_check(is_equal_approx(clock.time_speed, s.TIME_SPEEDS[was]), "and back")
+
+
+## What a death takes in the worlds of this device («Настройки → Игра → Смерть»): the running world's rule at once.
+func _death_rule(main: Node) -> void:
+	var s = main.settings
+	_check(s.death_loss() == "bag" and main.session.rules.death_loss == "bag", "a death takes the bag as it comes")
+	for loss: String in ["all", "nothing", "bag"]:
+		s.set_value("death_loss", Rules.DEATH_LOSSES.find(loss))
+		_check(main.session.rules.death_loss == loss and main.rules.death_loss == loss, "a death takes what the setting says: " + loss)
 
 
 ## A door from the bag held where it cannot go (no wall near) is not shown, and let go there,
@@ -1470,6 +1482,14 @@ func _every_window(main: Node) -> void:
 			_check(key in leads, "%s: the arrow on %s, which opens a page of the window: %s" % [page, key, leads])
 		for key: String in ["[ui_gallery]", "[screen_effects]", "[back]", "[defaults]"]:
 			_check(not key in leads, "%s: no arrow on %s, which opens a window or acts at once" % [page, key])
+	# «Смерть» of «Настройки»: the words under what a death takes follow what is picked.
+	hud.open_settings("settings")
+	menu.show_section("game")
+	var takes: Dictionary = menu.choices.rows.filter(func(r: Dictionary) -> bool: return r.name.text == "[what_is_lost]")[0]
+	for i: int in [2, 0, 1]:
+		takes.set.call(i)
+		_check(main.session.rules.death_loss == Rules.DEATH_LOSSES[i] and takes.get.call() == i
+			and menu._noted.death_loss.text == ServerWords.LOSSES_MEAN[Rules.DEATH_LOSSES[i]], "what a death takes, picked in the settings: %d" % i)
 	# The journal's windows («Аналитика», «Подробные данные») are internal text quoting the logs,
 	# keys and all; the policy is the player's.
 	for page: String in ["changes", "privacy"]:
@@ -1520,8 +1540,18 @@ func _every_window(main: Node) -> void:
 		await _sweep("«Читы» of a new server, " + whom)
 		_check(host.settings().cheats == whom and host._cheaters.visible == (whom == "listed"),
 			"«Читы» picked for a new server: %s" % [host.settings().cheats])
+	# «Смерть»: the bag as it comes; what is picked goes to the server's rules, the words under it say what it means.
+	var at_death: Dictionary = host._rows[host.SETUP_SETTINGS].rows.filter(func(r: Dictionary) -> bool: return r.name.text == "[what_is_lost]")[0]
+	_check(host.settings().rules.death_loss == "bag", "a death on a new server takes the bag")
+	for i in Rules.DEATH_LOSSES.size():
+		at_death.set.call(i)
+		await _sweep("«Смерть» of a new server, " + Rules.DEATH_LOSSES[i])
+		_check(host.settings().rules.death_loss == Rules.DEATH_LOSSES[i]
+			and host._death_about.text == ServerWords.LOSSES_MEAN[Rules.DEATH_LOSSES[i]],
+			"what a death takes picked for a new server: %s" % [host.settings().rules.death_loss])
 	host._defaults()
-	_check(host.settings().cheats == "off", "«По умолчанию» of the server's window takes them back")
+	_check(host.settings().cheats == "off" and host.settings().rules.death_loss == "bag"
+		and host._death_about.text == ServerWords.LOSSES_MEAN.bag, "«По умолчанию» of the server's window takes them back")
 	host.open_new_world()
 	await _frames(2)
 	_check(not host.visible and host.new_world_entry != null, "«Новый мир…» opens over the server's window")
@@ -1697,9 +1727,12 @@ func _server_card(main: Node, at: String) -> void:
 	var hud = main.hud
 	main.link.motd = Motd.clean(("Ж".repeat(21) + " ").repeat(14))
 	_check(main.link.motd.length() == Motd.MOST, "the longest message: %d letters" % main.link.motd.length())
+	# The longest words of what a death takes too.
+	main.rules.death_loss = "all"
 	hud.open_server_card()
 	await _card_open(hud)
 	main.link.motd = ""
+	main.rules.death_loss = "bag"
 	var card: Control = hud.cards.card
 	_check(card is ServerCard and card.rules, "a server's card opens whole %s" % at)
 	if not card is ServerCard:
@@ -5357,6 +5390,19 @@ func _run_falls() -> void:
 	_check(main.death_screen.respawn.get_child_count() == ch.respawn_points().size() + 1,
 		"the playtest switch adds coming back where they fell")
 	main.settings.revive_at_death = false
+	# What was lost and what stays, as the rule was when they fell; the panel is as wide whatever was lost.
+	var fell_by: Dictionary = ch.death
+	var wide: float = main.death_screen._panel.size.x
+	for loss: String in Rules.DEATH_LOSSES:
+		ch.death = fell_by.duplicate(true)
+		ch.death.loss = loss
+		if loss == "nothing":
+			ch.death.lost = []
+		main.death_screen.fill()
+		_check(main.death_screen._loss.visible == (loss != "nothing") and main.death_screen._stays.text == DeathScreen.STAYS[loss]
+			and main.death_screen._panel.size.x == wide, "the death screen of a death that takes: " + loss)
+	ch.death = fell_by
+	main.death_screen.fill()
 	main.death_screen.revive(ch.respawn_points()[0][1])
 	await process_frame
 
@@ -5504,6 +5550,7 @@ func _run_clear_data() -> void:
 	await _batch_by_button(main)
 	_playtest_keys(main)
 	_day_length(main)
+	_death_rule(main)
 	main.queue_free()
 	await process_frame
 	WorldStore.new(ROOT).erase()
