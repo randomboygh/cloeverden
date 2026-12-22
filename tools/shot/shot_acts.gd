@@ -202,6 +202,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			c.pos = main.player.position + Vector3(60.0, 0.0, 60.0)
 			c.target = c.pos
 			c.think = 100.0
+		var turned := []
 		for b: Array in shot.beasts:
 			var at: Vector3 = main.player.position + Vector3(b[1], 0.0, b[2]) * CELL
 			at.y = life.ground(at.x, at.z)
@@ -221,7 +222,12 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			# A sixth: the health left of one hit before (its species' `health` else).
 			if b.size() > 5:
 				one.health = int(b[5])
+			turned.append(one)
 		for i in 10:
+			if i == 4:
+				# A beast is drawn turned the way it last went (Creatures._went): a hair's breadth toward the player.
+				for one in turned:
+					one.pos.x += 0.02 * one.facing
 			await process_frame
 	if shot.has("stalk"):
 		# Stalking (Character.quiet): `stalk` [kind, east, south, stick east,

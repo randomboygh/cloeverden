@@ -38,8 +38,8 @@ const WALK_LEAD := 20
 ## The last frames of the run-up that are drawn (the shadows caught up); the others only pass, as drawing one takes long.
 const RUN_UP_DRAWN := 12
 ## The shares of the act "days" its pace rises and falls away over (_pass_days).
-const DAYS_UP := 0.15
-const DAYS_DOWN := 0.25
+const DAYS_UP := 0.07
+const DAYS_DOWN := 0.18
 
 
 func _initialize() -> void:
@@ -432,6 +432,11 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 					_pass_days(act, i)
 			elif i == int(act[1]) + 1 and str(act[2]) == "hold":
 				main.controls.action_held = false
+		if not shot.get("acts", []).is_empty():
+			# The figure with what the acts gave it (a tool, looks) at once: its sheet is built a part a frame, and a
+			# clip has fewer frames a second than the game.
+			while main.player.dressing():
+				main.player.build_step()
 		if i in shot.get("strikes", []):
 			# A lightning flash and bolt at this frame (Sky._update_lightning strikes at random).
 			main.sky.flash = 1.0
@@ -612,9 +617,10 @@ func _clear_after(shot: Dictionary) -> void:
 ## A thing the player does at a frame of the clip (`acts` [first, last, what, ...], every frame between):
 ## "hold" [near] holds the action button, let go after the last frame, or as soon as a beast is within `near` cells: a
 ## bow drawn and shot, a sword's strong blow, a rod cast or pulled (a frame's press), a tree chopped, all as the game
-## does them; "provoke" [kind] sets the beasts of that kind on the player (Wildlife, as one hurt or warned in vain
-## goes for them); "work" [dx, dy, dz] taps the cell that many off the player's first place and holds the finger there
+## does them; "go" [kind, dx, dz] sends the beasts of that kind at a walk to the spot that many cells off the player,
+## "provoke" [kind] sets them on the player (Wildlife, as one hurt or warned in vain goes for them); "work" [dx, dy, dz] taps the cell that many off the player's first place and holds the finger there
 ## (Controls.dig_at: the right tool comes to the hand by itself); "take" [item] takes it from the bag into the hand;
+## "turn" [facing] turns the player to that side ("s" the viewer);
 ## "lure" [kind, dx, dz] sets a fish that many cells off the float on its way to it (Fishing); "days" [days, satiety]
 ## lets that many days fly by (the clock's pace, eased at both ends), the body kept that full (_pass_days);
 ## "build" holds the build mode's action button (Controls.build_step: a ghost cell built at the hands' pace);
@@ -639,6 +645,13 @@ func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 				return not a.gone and a.pos.distance_to(main.player.position) <= float(act[3]) * CELL):
 				_let_go = true
 			main.controls.action_held = not _let_go
+		"go":
+			if first:
+				for a in main.session.wildlife.animals:
+					if a.kind == str(act[3]) and not a.gone:
+						a.state = "wander"
+						a.idle = 0.0
+						a.target = main.player.position + Vector3(float(act[4]), 0.0, float(act[5])) * CELL
 		"provoke":
 			if first:
 				var life = main.session.wildlife
@@ -657,6 +670,9 @@ func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 		"take":
 			if first:
 				main.controls.hold(str(act[3]))
+		"turn":
+			if first:
+				main.player.facing = str(act[3])
 		"lure":
 			var line = main.session.fishing.lines.get(main.host.player)
 			if first and line != null:

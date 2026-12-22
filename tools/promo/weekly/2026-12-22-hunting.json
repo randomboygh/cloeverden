@@ -1,9 +1,65 @@
 {
-  "about": "Themed video for 2026-12-22, «Hunting and survival»: the hunting and survival novelties of PRs #1410-#1629 (tools/promo/README.md, The weekly video). Shots in 2026-12-22-hunting.gd.",
-  "week": ["2026-12-17", "2026-12-22"],
-  "scenes": [
-    {"shot": "hunt-bow", "seconds": 6.0, "kind": "new", "title": "Draw the bow", "prs": [1615, 1629]}
-  ],
-  "end": {"seconds": 4.0, "subtitle": "Hunting & survival", "line": "December 2026"},
-  "fps": 24
+ "about": "Themed video «Hunting & survival» of 2026-12-22: the hunting and survival novelties of #1352-#1630 (tools/promo/README.md, The weekly video). Shots in 2026-12-22-hunting.gd.",
+ "fps": 24,
+ "week": [
+  "2026-12-18",
+  "2026-12-22"
+ ],
+ "scenes": [
+  {
+   "shot": "hunt-bow",
+   "seconds": 6.5,
+   "kind": "new",
+   "title": "Draw longer, shoot truer",
+   "prs": [
+    1615,
+    1629
+   ]
+  },
+  {
+   "shot": "hunt-blow",
+   "seconds": 4.5,
+   "kind": "new",
+   "title": "Hold for a strong blow",
+   "prs": [
+    1615,
+    1629
+   ]
+  },
+  {
+   "shot": "hunt-tool",
+   "seconds": 6.5,
+   "kind": "new",
+   "title": "The right tool comes to hand",
+   "prs": [
+    1499
+   ]
+  },
+  {
+   "shot": "hunt-burbot",
+   "seconds": 6.5,
+   "kind": "new",
+   "title": "Burbot bite on winter nights",
+   "prs": [
+    1410
+   ]
+  },
+  {
+   "shot": "hunt-life",
+   "seconds": 12.0,
+   "kind": "new",
+   "title": "Your looks follow your life",
+   "prs": [
+    1518
+   ]
+  }
+ ],
+ "music": {
+  "score": "tools/promo/weekly/2026-12-22-hunting.score.yaml"
+ },
+ "end": {
+  "seconds": 4.0,
+  "subtitle": "Hunting & survival",
+  "line": "What's new: December 2026"
+ }
 }
