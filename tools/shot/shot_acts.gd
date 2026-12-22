@@ -760,7 +760,7 @@ func _hold_tip(shot: Dictionary) -> void:
 
 
 ## A card over the game (EntryCards) come in whole; last too, for the screen as it stands. `controls_card` true: the
-## controls card (ControlsCard). `server_card` {title, motd, pvp, newcomer}: the card of a server (ServerCard) as at the
+## controls card (ControlsCard). `server_card` {title, motd, pvp, newcomer, loss}: the card of a server (ServerCard) as at the
 ## first entry, `mine` whether the player is still safe, `rules` false and `fresh` true as at a later one with another
 ## message.
 func _entry_card(shot: Dictionary) -> void:
