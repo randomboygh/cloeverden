@@ -39,8 +39,8 @@ the stick (`TouchStick.take`), which takes none of its own while floating.
 
 The controls card (queue 2ш item 5, the owner's picks 2026-12-22): the words at the buttons themselves (`ControlsCard`,
 `src/client/ui/controls_card.gd`, a card of the kit's `Callouts`, [kit.md](kit.md)). On a touch screen: the stick, the
-action, the jump, the bag, the level, the camera, a balloon over the character in a light («Tap a tree, a bush, the
-ground…»), a finger held on a button, «Got it». With a keyboard: the walking keys round the character, a hand on each
+action, the jump, the knowledge book and the bag (one tag for the two while they stand side by side), the level, the camera, a
+balloon over the character in a light («Tap a tree, a bush, the ground…»), a finger held on a button, «Got it». With a keyboard: the walking keys round the character, a hand on each
 button of the mouse, the jump and the action before the character, the parts of the screen with their keys, all as bound
 now (`Keys`). It teaches only what the player has: a hidden button gets no words, two fingers are told of where they turn
 the camera, the balloon says «close by» where a tap does not walk (`tap_walk`). It opens by itself once, as a player who

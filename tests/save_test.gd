@@ -1623,6 +1623,7 @@ func _card_fits(hud: Node, at: String) -> void:
 	var lost: Array = card._said.filter(func(a: Dictionary) -> bool: return not card._rects.has(a.id)).map(
 		func(a: Dictionary) -> String: return a.id)
 	_check(lost.is_empty() and card._said.size() >= 7, "the card has room for all of its %d words, %s: %s" % [card._said.size(), at, lost])
+	_check(card._lit.has(hud.book_button) and card._lit.has(hud._bag_button), "it names the knowledge book's button and the bag's, %s" % at)
 	var screen := Rect2(Vector2.ZERO, card.size)
 	var ids: Array = card._rects.keys()
 	for i in ids.size():
@@ -2046,6 +2047,13 @@ func _book_beside_bag(main: Node) -> void:
 	_check(hud.book_open() and not hud.map_view.visible and hud.gesture_wheel == null, "nor M the map, nor C the gestures under the book")
 	hud.close_windows()
 	_check(not hud.book_open() and not paused, "the book goes with the other windows")
+	# The controls card gives way to a key's own work, and to the book.
+	hud.open_controls()
+	await _card_open(hud)
+	await _card_takes(hud.cards.card)
+	await _key(KEY_K)
+	_check(hud.cards.card == null and hud.book_open(), "K over the controls card closes it and opens the book")
+	hud.book_window.close()
 	hud.toggle_bag()
 	# Letters of a search are letters: they open no window and walk nobody.
 	var was_touch: bool = main.controls.touch

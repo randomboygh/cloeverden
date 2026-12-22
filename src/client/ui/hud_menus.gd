@@ -446,11 +446,12 @@ func pause_open() -> bool:
 	return menu_panel.visible
 
 
-## Whether any window stands over the world: the game's own (the bag, the map, a sign, the music, a trade, the wheel of
-## gestures, a player's card, the chat being written) or the system's (the pause, the settings and what they open).
-func window_open() -> bool:
+## Whether any window but `but` stands over the world: the game's own (the bag, the map, a sign, the music, a trade, the
+## wheel of gestures, a player's card, the chat being written) or the system's (the pause, the settings and what they
+## open, the knowledge book).
+func window_open(but: Control = null) -> bool:
 	for c: Control in [bag, map_view, sign_window, music_window, trade_window, gesture_wheel, person]:
-		if c != null and is_instance_valid(c) and c.visible:
+		if c != null and is_instance_valid(c) and c != but and c.visible:
 			return true
 	return pause_open() or settings_open() or system_menu_open() or chat != null and chat.typing
 
@@ -652,8 +653,8 @@ func toggle_book() -> void:
 		book_window.close()
 		return
 	var death = game.get("death_screen")
-	if system_menu_open() or settings_open() or _other_window() or photo_on() or (death != null and death.visible) \
-			or game.character.is_dead() or not game.ready_to_play:
+	if window_open(bag) or photo_on() or (death != null and death.visible) or game.character.is_dead() \
+			or not game.ready_to_play:
 		return
 	open_book()
 
@@ -663,13 +664,6 @@ func _bag_for_book() -> void:
 	book_window.close()
 	if not bag.visible and not game.character.is_dead():
 		toggle_bag()
-
-
-## Whether a window of the game but the bag is open: the map, a sign's or a written book's, a trade's, an instrument's,
-## the wheel of gestures.
-func _other_window() -> bool:
-	return map_view != null and map_view.visible or sign_window != null or trade_window != null \
-		or music_window != null or gesture_wheel != null
 
 
 ## The book shown on the card of `start` ([] for none): the one kept from before (KnowledgeBook.reopen) while what
