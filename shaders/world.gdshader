@@ -150,19 +150,26 @@ const int WEAR_SHIFT = 23;
 const int WEAR_WOOD = 1;
 const int WEAR_TILE = 2;
 const int WEAR_STONE = 3;
-// Bits 25..28: the kind of marks strewn over natural ground (Mat.MARKS, ground_marks); where they are in the terrain
-// atlas, in texels: a row of 256 levels a kind (the layers of its walls), then MARKS_TALL rows a kind of its pictures, four
-// of 32 texels for tops, four for walls, under them eight of 16 for tops and eight for walls.
+// Bits 25..28: the kind of marks strewn over natural ground, so that its tiles do not repeat (Mat.MARKS, ground_marks).
+// They lie in the terrain atlas under the tiles, in texels: from MARKS_LAYERS a row of 256 heights a kind, the layers of
+// its walls; from MARKS_PICTURES MARKS_TALL rows a kind, four pictures of 32 texels for tops and four for walls, under
+// them eight of 16 for tops and eight for walls (tools/art/ground_marks).
 const int MARKS_SHIFT = 25;
-const int MARKS_LAYERS = 192;
-const int MARKS_PICTURES = 208;
+const int MARKS_LAYERS = ATLAS_ROWS * int(TEXELS);
+const int MARKS_PICTURES = MARKS_LAYERS + 16;
 const int MARKS_TALL = 48;
-// The squares of ground, in texels, each of which may have one mark, the share of them that have, small and large.
-const vec2 MARKS_SQUARE = vec2(23.0, 47.0);
-const vec2 MARKS_SHARE = vec2(0.26, 0.3);
+// The grid the large pictures are strewn by and that of the small ones: a square's side in texels, the share of the
+// squares with a picture where there are fewest and where most. How many there are is by chance for each stretch of
+// ground of MARKS_STRETCH texels.
+const vec3 MARKS_LARGE = vec3(47.0, 0.3, 0.56);
+const vec3 MARKS_SMALL = vec3(23.0, 0.26, 0.52);
+const float MARKS_STRETCH = 141.0;
+const int MARKS_TURF = 2;
+const int MARKS_MOSS = 3;
 const int MARKS_BASALT = 7;
-// The kinds whose wall tile has rows of its own at the top of each cell (turf, moss, snow, salt, mycelium): a bit a kind.
-const int MARKS_CAPPED = 17932;
+// The kinds, a bit each, whose tile of the sides has the colour of the top along a cell's upper edge (soil: a path and a
+// burn; turf, moss, snow, salt, mycelium): it stays there.
+const int MARKS_CAPPED = 2 + 4 + 8 + 512 + 1024 + 16384;
 const float WAVY_SCALE = 5.0;
 // Molten rock (Mat.MOLTEN: lava) is drawn flowing instead of by its texture: plates of dark
 // crust drift and turn on it with glowing cracks round them, bright waves roll over the
@@ -468,21 +475,43 @@ vec3 wear_mark(int kind, vec2 f, float salt, bool joint, bool below_joint, float
 	return k;
 }
 
-// The mark of the grid of `square` texels round `w` whose pictures are `size` texels a side: its middle and a number of
-// its own from 0 to 1, or -1 where that square has none (`share` of them have).
-vec3 mark_near(vec2 w, float square, float share, float size, float salt) {
-	vec2 sq = floor(w / square);
+// The texel `tm` of the tile of a wall of natural ground of `kind`, moved so that the tile does not repeat, and the factor of
+// its colour for the layer of ground it lies in. Layers go by height and bend along the wall, the same on both sides of a
+// valley, and the tile with them; every other tile is mirrored. `p` is the texel's place, `face` that on the face in texels.
+vec3 wall_layer(int kind, vec3 p, vec2 face, inout ivec2 tm) {
+	float bend = floor((texture(cloud_noise, vec2(floor((p.x + p.z) * TEXELS) / (TEXELS * 30.0), 0.37)).r - 0.5) * 20.0);
+	if (kind == MARKS_BASALT) {
+		// Each of the tile's three columns (joints at 4, 9 and 14) is moved by its own.
+		float x = face.x + 2.0;
+		float column = floor(x / TEXELS) * 3.0 + floor(mod(x, TEXELS) / 5.4);
+		tm.y = int(mod(face.y + floor(hash12(vec2(column, 7.0)) * TEXELS), TEXELS));
+	} else {
+		if (hash12(floor(face / TEXELS) + 3.0) < 0.5) {
+			tm.x = int(TEXELS) - 1 - tm.x;
+		}
+		if (((1 << kind) & MARKS_CAPPED) == 0) {
+			tm.y = int(mod(face.y + bend, TEXELS));
+		}
+	}
+	return texelFetch(terrain_atlas, ivec2(int(floor(p.y * TEXELS) + bend) & 255, MARKS_LAYERS + kind), 0).rgb * (255.0 / 128.0);
+}
+
+// The mark in the square of `grid` (MARKS_LARGE, MARKS_SMALL) round `w`, its picture `size` texels a side: its middle and a
+// number of its own from 0 to 1, or -1 where the square has none.
+vec3 mark_near(vec2 w, vec3 grid, float size, float salt) {
+	vec2 sq = floor(w / grid.x);
+	float share = mix(grid.y, grid.z, hash12(floor((sq + 0.5) * grid.x / MARKS_STRETCH) + 41.0));
 	float h = hash13(vec3(sq, salt));
 	if (h >= share) {
 		return vec3(0.0, 0.0, -1.0);
 	}
 	h /= share;
-	return vec3(sq * square + floor((square - size + 1.0) * vec2(fract(h * 37.0), fract(h * 91.0))) + size * 0.5, h);
+	return vec3(sq * grid.x + floor((grid.x - size + 1.0) * vec2(fract(h * 37.0), fract(h * 91.0))) + size * 0.5, h);
 }
 
-// Colour `c` of a texel of natural ground with a picture of marks over it: `mark` is where it stands (mark_near), `at` the
-// first texel of the row of `many` pictures of `size` texels it is picked from, `s` the texel's place from its middle.
-vec3 marked(vec3 c, vec3 mark, ivec2 at, int many, int size, vec2 s, bool wall, inout bool own) {
+// Colour `c` of a texel of natural ground with a mark over it: `mark` is where it is (mark_near), `s` the texel's place from
+// its middle, `at` the first texel of the row of `many` pictures of `size` texels it is one of.
+vec3 marked(vec3 c, vec3 mark, vec2 s, bool wall, ivec2 at, int many, int size, inout bool own) {
 	at.x += int(fract(mark.z * 7.0) * float(many)) * size;
 	// What is lit from above (its first texel says so) stands upright on the screen whichever way the camera looks.
 	if (!wall && texelFetch(terrain_atlas, at, 0).a < 0.45) {
@@ -492,7 +521,7 @@ vec3 marked(vec3 c, vec3 mark, ivec2 at, int many, int size, vec2 s, bool wall, 
 	if (q.x < 0 || q.y < 0 || q.x >= size || q.y >= size) {
 		return c;
 	}
-	// One in two mirrored.
+	// One in two is mirrored.
 	vec4 m = texelFetch(terrain_atlas, at + ivec2(fract(mark.z * 513.0) < 0.5 ? size - 1 - q.x : q.x, q.y), 0);
 	// A colour of its own (a stone, a root), or a factor of the ground's (a crack, a stain).
 	if (m.a > 0.75) {
@@ -502,26 +531,41 @@ vec3 marked(vec3 c, vec3 mark, ivec2 at, int many, int size, vec2 s, bool wall, 
 	return c * m.rgb * (255.0 / 128.0);
 }
 
-// The marks of natural ground over colour `c` of its texel: pictures of the ground's `kind` strewn over it, large ones and
-// small ones between them. `w` is the place on the face in texels, `lean` how the picture's rows and columns follow from
-// it (a slope shows more rows than its footprint has).
-vec3 ground_marks(vec3 c, int kind, bool wall, vec2 w, mat2 lean, float salt, out bool own) {
+// Colour `c` of a texel of natural ground of `kind` with the marks strewn over it, small ones between the large; `own`:
+// a mark has a colour of its own here. `w` is the texel's place on its face in texels, `p` in the world, `n` the normal.
+vec3 ground_marks(vec3 c, int kind, bool wall, vec2 w, vec3 p, vec3 n, out bool own) {
 	own = false;
-	salt += float(kind) * 3.0;
+	// Each plane of walls, each level of ground and the slopes of each way have marks of their own: none goes on over a
+	// corner, a step or a crease, where it would break.
+	float salt = float(kind) * 3.0;
+	mat2 lean = mat2(1.0);
 	ivec2 at = ivec2(0, MARKS_PICTURES + (kind - 1) * MARKS_TALL);
 	if (wall) {
 		at.x = 128;
+		vec3 an = abs(n);
+		salt += 1.37 * floor(0.5 + (max(an.x, an.z) > 0.9 ? dot(p, sign(n) * step(0.9, an)) / CELL
+				: dot(p.xz, normalize(n.xz)) / (CELL * 0.7071)));
+		salt += dot(sign(floor(n * 4.0 + 0.5)), vec3(3.1, 5.3, 7.7));
+	} else {
+		vec3 sn = normalize(n);
+		vec2 way = floor(sn.xz * 2.0 + 0.5);
+		salt += way == vec2(0.0) ? 1.37 * ceil(p.y / CELL - 0.02) : dot(way, vec2(31.7, 57.3));
+		// On a slope the pictures keep their size on the screen (the view the camera rests at): what the ground falls over
+		// a step aside is as much farther down the picture.
+		vec2 fall = -sn.xz / max(sn.y, 0.2);
+		vec2 up = rest_view.xy * rest_view.z;
+		lean = mat2(vec2(1.0 + up.x * fall.x, up.y * fall.x), vec2(up.x * fall.y, 1.0 + up.y * fall.y));
 	}
-	vec3 large = mark_near(w, MARKS_SQUARE.y, MARKS_SHARE.y, 32.0, salt + 57.0);
+	vec3 large = mark_near(w, MARKS_LARGE, 32.0, salt + 57.0);
 	if (large.z >= 0.0) {
-		c = marked(c, large, at, 4, 32, lean * (w - large.xy), wall, own);
+		c = marked(c, large, lean * (w - large.xy), wall, at, 4, 32, own);
 	}
-	vec3 small = mark_near(w, MARKS_SQUARE.x, MARKS_SHARE.x, 16.0, salt);
+	vec3 small = mark_near(w, MARKS_SMALL, 16.0, salt);
 	if (small.z >= 0.0) {
-		large = mark_near(small.xy, MARKS_SQUARE.y, MARKS_SHARE.y, 32.0, salt + 57.0);
+		large = mark_near(small.xy, MARKS_LARGE, 32.0, salt + 57.0);
 		vec2 off = abs(large.xy - small.xy);
 		if (large.z < 0.0 || max(off.x, off.y) > 20.0) {
-			c = marked(c, small, at + ivec2(0, 32), 8, 16, lean * (w - small.xy), wall, own);
+			c = marked(c, small, lean * (w - small.xy), wall, at + ivec2(0, 32), 8, 16, own);
 		}
 	}
 	return c;
@@ -1069,27 +1113,10 @@ void fragment() {
 		if (top && pick == GRASS * 3 && (cap || bare_ground(gp.xz) > 0.5)) {
 			pick = DIRT * 3;
 		}
-		// Natural ground: its walls lie in layers, bent, the same on both sides of a valley, their tiles mirrored and moved
-		// up and down with them; marks are strewn over walls and tops alike (ground_marks).
+		// Natural ground: layers on its walls, marks on walls and tops.
 		int marks = cap ? 0 : (material_bits[pick / 3] >> MARKS_SHIFT) & 15;
 		bool wall = pick % 3 == 1 && !top;
-		vec3 layer = vec3(1.0);
-		if (marks != 0 && wall) {
-			float bend = floor((texture(cloud_noise, vec2(floor((tp.x + tp.z) * TEXELS) / (TEXELS * 30.0), 0.37)).r - 0.5) * 20.0);
-			layer = texelFetch(terrain_atlas, ivec2(int(floor(tp.y * TEXELS) + bend) & 255, MARKS_LAYERS + marks), 0).rgb * (255.0 / 128.0);
-			if (marks == MARKS_BASALT) {
-				// Columns: each lane of the tile (its joints at 4, 9 and 14) moved by its own.
-				float lane = mod(face.x + 2.0, TEXELS);
-				tm.y = int(mod(face.y + floor(hash12(vec2(floor((face.x + 2.0) / TEXELS) * 3.0 + floor(lane / 5.4), 7.0)) * TEXELS), TEXELS));
-			} else {
-				if (hash12(floor(face / TEXELS) + 3.0) < 0.5) {
-					tm.x = 15 - tm.x;
-				}
-				if (((1 << marks) & MARKS_CAPPED) == 0) {
-					tm.y = int(mod(face.y + bend, TEXELS));
-				}
-			}
-		}
+		vec3 layer = marks != 0 && wall ? wall_layer(marks, tp, face, tm) : vec3(1.0);
 		vec3 texel_col = tile_texel(pick, tm);
 		tex_lum = dot(texel_col, vec3(1.0 / 3.0));
 		// (Also for hoarfrost on bare ground: it whitens the texels lighter than the one behind, a bed's ridges.)
@@ -1097,24 +1124,15 @@ void fragment() {
 			tex_up = dot(tile_texel(pick, ivec2(tm.x, (tm.y + int(TEXELS) - 1) % int(TEXELS))), vec3(1.0 / 3.0));
 		}
 		vec3 base_col = col;
-		bool thing = false;
-		if (marks != 0 && (wall || (top && pick % 3 == 0)) && !(wall && (marks == 2 || marks == 3) && texel_col.g > texel_col.r)) {
-			if (wall) {
-				vec3 an = abs(world_normal);
-				float plane = max(an.x, an.z) > 0.9 ? floor(dot(world_pos, sign(world_normal) * step(0.9, an)) / CELL + 0.5) : floor(dot(world_pos.xz, normalize(world_normal.xz)) / (CELL * 0.7071) + 0.5);
-				texel_col = ground_marks(texel_col * layer, marks, true, face + 0.5, mat2(1.0), plane * 1.37 + dot(sign(floor(world_normal * 4.0 + 0.5)), vec3(3.1, 5.3, 7.7)), thing);
-			} else {
-				// On a slope the picture keeps its size on the screen (the view the camera rests at): how far the
-				// ground falls over a step aside moves it as far down the picture. Each level has marks of its own, and
-				// so have the slopes of each way: none is drawn over a step or a crease, where it would break.
-				vec3 sn = normalize(world_normal);
-				vec2 fall = -sn.xz / max(sn.y, 0.2);
-				vec2 up = rest_view.xy * rest_view.z;
-				mat2 lean = mat2(vec2(1.0 + up.x * fall.x, up.y * fall.x), vec2(up.x * fall.y, 1.0 + up.y * fall.y));
-				vec2 way = floor(sn.xz * 2.0 + 0.5);
-				float salt = way == vec2(0.0) ? ceil(world_pos.y / CELL - 0.02) * 1.37 : dot(way, vec2(31.7, 57.3));
-				texel_col = ground_marks(texel_col, marks, false, (slanted ? world_pos.xz + 1.0 / (32.0 * TEXELS) : tp.xz) * TEXELS, lean, salt, thing);
+		bool own_color = false;
+		if (marks != 0 && wall) {
+			// (Nothing over the turf hanging down a wall.)
+			if ((marks != MARKS_TURF && marks != MARKS_MOSS) || texel_col.g < texel_col.r) {
+				texel_col = ground_marks(texel_col * layer, marks, true, face + 0.5, world_pos, world_normal, own_color);
 			}
+		} else if (marks != 0 && top && pick % 3 == 0) {
+			vec2 w = (slanted ? world_pos.xz + 1.0 / (32.0 * TEXELS) : tp.xz) * TEXELS;
+			texel_col = ground_marks(texel_col, marks, false, w, world_pos, world_normal, own_color);
 		}
 		col *= texel_col;
 		if ((wear != 0 || cracked) && !cap) {
@@ -1138,13 +1156,15 @@ void fragment() {
 			}
 		}
 		// The biome's colour of the ground (see biome_tint); the sides of turf are mostly
-		// the soil under it and keep their colour.
-		if ((pick % 3 == 0 || pick / 3 != GRASS) && !(thing && pick == GRASS * 3)) {
+		// the soil under it and keep their colour, and so does a stone lying on turf.
+		bool turf = pick == GRASS * 3;
+		if ((pick % 3 == 0 || pick / 3 != GRASS) && !(turf && own_color)) {
 			col *= biome_tint(pick / 3, gp.xz);
 		}
-		if (pick == GRASS * 3 && thing) {
-		} else if (pick == GRASS * 3) {
-			col = wither(col * grass_tint * grass_variation(gp.xz));
+		if (turf) {
+			if (!own_color) {
+				col = wither(col * grass_tint * grass_variation(gp.xz));
+			}
 		} else if (top && pick % 3 == 0 && !cap) {
 			col *= ground_variety(pick / 3, gp.xz, wt);
 		}
