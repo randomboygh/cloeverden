@@ -1370,6 +1370,12 @@ func _test_ask_list() -> void:
 	team.changed.emit()
 	_check(not asks.missed(), "an ask the server let go is no longer missed")
 	_check(asks.place_name() == "top", "the asks stand at the top by default")
+	asks.place(800.0, Vector2(300, 12), 380.0, Vector2(8, 8))
+	_check(asks.position == Vector2(300, 12), "at the top the asks stand where the HUD puts them")
+	_check(asks.at_top(), "the toasts wrap short of the asks while any wait")
+	trade.asks = []
+	trade.changed.emit()
+	_check(not asks.at_top(), "the toasts have their room back once no ask waits")
 	asks.free()
 
 

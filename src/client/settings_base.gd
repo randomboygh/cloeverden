@@ -185,7 +185,7 @@ const DEFAULTS := {
 	# (HudFade; backlog 2м item 8, off by default).
 	"fade_hud": 0,
 	# Where the asks of other players stand (AskList.PLACES; the owner's pick 2026-12-22): 0 at the top
-	# in the middle under the minimap's column, 1 with the toasts on the left, 2 over the hotbar.
+	# in the middle, 1 with the toasts on the left, 2 over the hotbar.
 	"asks_place": 0,
 	# The whole interface as pixel glass over the world (HudGlass, UiStyle.set_glass; the user's liquid-glass ask,
 	# 2026-12-21, off by default: the wooden style).

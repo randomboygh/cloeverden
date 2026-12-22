@@ -347,8 +347,12 @@ func asks_bottom() -> float:
 	return y
 
 
-## The asks of other players (AskList) where the setting «Запросы» puts them: under the minimap's
-## column, in the middle; over the hotbar; or at the top of the toasts' column,
+## The least room left of the asks for the toasts where the asks stand beside the minimap's column.
+const ASKS_TOASTS := 120
+
+
+## The asks of other players (AskList) where the setting «Запросы» puts them: at the top in
+## the middle, under the minimap's column or, on a wide screen, beside it; over the hotbar; or at the top of the toasts' column,
 ## the toasts moved down under them.
 func place_asks() -> void:
 	if asks == null:
@@ -358,8 +362,19 @@ func place_asks() -> void:
 		if c != null and c.visible:
 			below = maxf(below, c.position.y + c.size.y)
 	var area: Control = toasts.get_parent()
-	asks.place(size.x, below + 6, _shown_bar().position.y - (_bag_meter.size.y if _bag_meter.visible else 0.0) - 4,
+	var at := Vector2(floorf((size.x - AskList.WIDTH) * 0.5), below + 6)
+	# A wide screen has room for them beside the column: at the very top, as near the middle as they go, under
+	# the state where they reach over it (under the column they would hide the player and the hotbar).
+	var beside := minf(at.x, _right_column() - 8 - AskList.WIDTH)
+	var by_column := beside >= MARGIN + ASKS_TOASTS
+	if by_column:
+		var state: Control = quick.get_parent()
+		var over_state := _left.position.x + state.position.x + state.size.x + 6 > beside
+		at = Vector2(beside, _left.position.y + (state.position.y + state.size.y + 6 if over_state else 0.0))
+	asks.place(size.x, at, _shown_bar().position.y - (_bag_meter.size.y if _bag_meter.visible else 0.0) - 4,
 		_left.position + area.position)
+	# The toasts wrap short of them, so none lies over their buttons.
+	_set_toast_room(minf(_top_room, beside - 6 - MARGIN) if by_column and asks.at_top() else _top_room)
 	var room := asks.room_on_left()
 	if toasts.position.y != room:
 		toasts.position.y = room
@@ -588,12 +603,23 @@ func _place_top() -> void:
 			below = maxf(below, lv.position.y + lv.size.y)
 		c.position = Vector2(cx, below + 6)
 	photo_side.position = Vector2(right - photo_side.size.x, camera_fold.position.y)
-	var room := minf(top_row.position.x, minimap.position.x - level) - 6 - MARGIN
-	if room != toast_room:
-		toast_room = room
-		for list: Control in [toasts, _server_notes]:
-			for h: Control in list.get_children():
-				_fit_toast(h.get_child(0))
+	_top_room = minf(top_row.position.x, minimap.position.x - level) - 6 - MARGIN
+	if asks == null:
+		_set_toast_room(_top_room)
+
+
+## The room of the toasts beside the column on the right, before the asks take of it (place_asks).
+var _top_room := 200.0
+
+
+## Lets the toasts be `room` wide, those shown wrapped anew.
+func _set_toast_room(room: float) -> void:
+	if room == toast_room:
+		return
+	toast_room = room
+	for list: Control in [toasts, _server_notes]:
+		for h: Control in list.get_children():
+			_fit_toast(h.get_child(0))
 
 
 ## Keeps the clock's right edge on the hotbar's as its text and icons change width.

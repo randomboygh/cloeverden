@@ -5,8 +5,8 @@ extends Control
 ## in its head when they stand near (else the kind's icon), and the line of time left. They stand
 ## in a list of their own (FadingList), the newest on top, at most MOST at once; the rest wait,
 ## told by a line «ещё N». Where the list stands is the setting «Запросы» («Интерфейс»,
-## `asks_place`, PLACES): at the top in the middle under the minimap's column (default), with the
-## toasts on the left, or at the bottom over the hotbar; the HUD
+## `asks_place`, PLACES): at the top in the middle (default; under the minimap's column on an
+## upright screen, beside it on a wide one), with the toasts on the left, or at the bottom over the hotbar; the HUD
 ## lays it out (place). A new ask sounds quietly and buzzes. An ask whose card ran out of time but
 ## the server still holds waits in the tab «Команда» («Запросы», TeamPage) and lights a dot on the
 ## bag's button (`missed`). A duel will be one more kind. `game` is the Main node.
@@ -18,6 +18,8 @@ const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
+## The width of a card, and so of the list.
+const WIDTH := AskCard.WIDTH
 ## The places of the setting `asks_place`, in its order.
 const PLACES := ["top", "left", "bottom"]
 ## The most cards shown at once.
@@ -219,9 +221,10 @@ func _show() -> void:
 		_more_holder = null
 
 
-## Lays the list out in the HUD's room: `top` the y under the minimap's column, `bottom` the y over the hotbar, `left` the top left corner of the toasts'
-## column (the place «left»: the toasts move down under it, Hud), the HUD's width `w`.
-func place(w: float, top: float, bottom: float, left: Vector2) -> void:
+## Lays the list out in the HUD's room: `top` its corner in the place «top» (Hud.place_asks picks it by the
+## screen), `bottom` the y over the hotbar, `left` the top left corner of the toasts' column (the place «left»:
+## the toasts move down under it, Hud), the HUD's width `w`.
+func place(w: float, top: Vector2, bottom: float, left: Vector2) -> void:
 	_room = [w, top, bottom, left]
 	_put()
 
@@ -236,11 +239,16 @@ func _put() -> void:
 	var w: float = _room[0]
 	match place_name():
 		"top":
-			position = Vector2(floorf((w - size.x) * 0.5), _room[1])
+			position = _room[1]
 		"bottom":
 			position = Vector2(floorf((w - size.x) * 0.5), _room[2] - size.y)
 		"left":
 			position = _room[3]
+
+
+## Whether cards stand now in the place «top» (the toasts beside them wrap short of them).
+func at_top() -> bool:
+	return place_name() == "top" and not _order.is_empty()
 
 
 ## The room the list takes under the toasts' column's top (the place «left»), 0 elsewhere.

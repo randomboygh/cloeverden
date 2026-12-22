@@ -211,7 +211,8 @@ down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps
   they stand near (a piece of the sheet their figure already has, `AskList.face_of`; else the kind's icon),
   «Отказаться | Принять» (green for the team) and a line of time left that turns red at its end; the newest on top,
   three at most, «ещё N» for the rest; a quiet `ask` sound and the `call` buzz as one comes. Where they stand is the
-  setting «Запросы» (`asks_place`: under the minimap's column in the middle, by default; at the top of the toasts'
+  setting «Запросы» (`asks_place`: at the top in the middle, by default: under the minimap's column on an
+  upright screen, beside it on a wide one, the toasts wrapped short of them; at the top of the toasts'
   column, the toasts moved down under them; over the hotbar; `Hud.place_asks`). One
   run out of time while the server holds it waits in the tab «Команда» («Запросы») and puts a dot on the bag's
   button and that tab. The card of a player tapped (`person_card.gd`) is the same kit card, over the finger and
