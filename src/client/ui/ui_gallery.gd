@@ -144,9 +144,7 @@ func show_section(key: String) -> void:
 	section = key
 	for s: Array in SECTIONS:
 		icon_tab(_tab_buttons[s[0]], s[1], s[2], s[0] == key)
-	for c in _list.get_children():
-		_list.remove_child(c)
-		c.queue_free()
+	Kit.clear(_list)
 	_chosen = null
 	_chips = null
 	_meter = null
@@ -1152,9 +1150,7 @@ class DotsWay extends VBoxContainer:
 			_fresh.erase(id)
 
 	func _fill() -> void:
-		for c in _cells.get_children():
-			_cells.remove_child(c)
-			c.queue_free()
+		Kit.clear(_cells)
 		var watched := {}
 		for id: String in _things.get(_kinds.chosen, []):
 			var cell := HotbarSlot.new(CELL)

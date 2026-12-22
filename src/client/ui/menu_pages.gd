@@ -91,9 +91,7 @@ var _room: MarginContainer
 ## it).
 func fill_page(page: String) -> void:
 	page_now = page
-	for c in _box.get_children():
-		_box.remove_child(c)
-		c.queue_free()
+	Kit.clear(_box)
 	buttons.clear()
 	_actions.clear()
 	_order.clear()

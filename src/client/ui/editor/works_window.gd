@@ -154,9 +154,7 @@ func show_group(g: String) -> void:
 ## The list anew, the work picked kept picked while it is there; what was told of the one before is gone.
 func fill() -> void:
 	say("")
-	for c in _list.get_children():
-		_list.remove_child(c)
-		c.queue_free()
+	Kit.clear(_list)
 	_tiles.clear()
 	_to_draw.clear()
 	var works := Works.list(kind)

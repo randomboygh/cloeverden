@@ -296,6 +296,13 @@ static func row(gap := 4) -> HBoxContainer:
 	return r
 
 
+## Takes everything out of `box` for it to be filled anew: at once, as what is only freed keeps its room till the frame ends.
+static func clear(box: Node) -> void:
+	for c in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
+
+
 ## The height of a section strip (`section`).
 const SECTION_H := 14
 

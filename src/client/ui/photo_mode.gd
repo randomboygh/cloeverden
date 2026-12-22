@@ -612,9 +612,7 @@ func _fill_sky() -> void:
 ## The frames' or the proportions' list: a section strip, then the choices as rows of joined tabs
 ## (TabRow.tabs, as many in a row as the room takes), the chosen one lit.
 func _fill_list() -> void:
-	for c in _list_box.get_children():
-		_list_box.remove_child(c)
-		c.queue_free()
+	Kit.clear(_list_box)
 	var frames := _list_of == "frame"
 	var names: Array = FRAMES if frames else ASPECT_NAMES
 	var chosen: int = frame if frames else aspect

@@ -401,9 +401,7 @@ func _make_tabs(which: String) -> void:
 	if _tabs_page == which + str(tabs.size()):
 		return
 	_tabs_page = which + str(tabs.size())
-	for b in _tabs.get_children():
-		_tabs.remove_child(b)
-		b.queue_free()
+	Kit.clear(_tabs)
 	tab_buttons.clear()
 	for sec in tabs:
 		var key: String = sec[0]
@@ -424,9 +422,7 @@ func _make_tabs(which: String) -> void:
 
 ## Builds the rows of the page (and section) shown and shows them.
 func _fill() -> void:
-	for c in _plain.get_children():
-		_plain.remove_child(c)
-		c.queue_free()
+	Kit.clear(_plain)
 	_asks.disarm()
 	var which := page
 	var info := build_info()
