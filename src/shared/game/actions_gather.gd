@@ -411,8 +411,8 @@ static func _grave(d: Array) -> Dictionary:
 ## The sacks of deaths whose day (the fifth of a drop, Character.SACK_DAYS) is past by
 ## `now` (Clock.now) are gone from the ground with what they hold, in the chunks the
 ## world holds (one forgotten keeps its sack until it is made again); the maps of
-## `players` no longer mark them. Returns where each lay and who died there, [[position
-## (world units), Character.grave_of or {}]…]: a cross stands there (Session, Placed.put_grave).
+## `players` no longer mark them. Returns where each lay, who died there and whose it was, [[position
+## (world units), Character.grave_of or {}, the player's number or 0]…]: a cross stands there (Session, Placed.put_grave).
 ## The bodies of beasts left by hunters with such a day (Wildlife._leave_body) rot away then too,
 ## and the sea takes back what a storm washed up (wash_up). The sacks still lying are put into `lying`,
 ## [where, its day] each (Sacks.look_round).
@@ -434,11 +434,12 @@ func expire_sacks(now: float, players: Array, lying := []) -> Array:
 				world.take_drop(key, i)
 				for who in players:
 					_forget_sack(who, d[1])
-				# Whose the sack was and its time kept are not the cross's (Character.die).
+				# Whose the sack was and its time kept are not in what the cross says (Character.die).
 				var grave := _grave(d).duplicate()
+				var by := int(grave.get("by", 0))
 				grave.erase("by")
 				grave.erase("safe")
-				out.append([d[1], grave])
+				out.append([d[1], grave, by])
 				gone = true
 			elif (is_body(d) or washed(d)) and d.size() > 4 and (d[4] is float or d[4] is int) and d[4] <= now:
 				# A hunter's kill rotted away (Wildlife.ROT_DAYS), or the sea took back what a

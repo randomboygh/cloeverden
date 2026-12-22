@@ -218,7 +218,7 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		# The vessels of the shots before are gone: one lying here would show through this one.
 		for id: int in main.session.actions.vessels.list.keys():
 			main.session.actions.vessels.remove(id)
-		var v: Dictionary = main.session.actions.vessels.launch(shot.ride, main.player.position, turn)
+		var v: Dictionary = main.session.actions.vessels.launch(shot.ride, main.player.position, turn, 0)
 		hp.riding = shot.ride
 		hp.vessel = v.id
 		hp.seat = 0

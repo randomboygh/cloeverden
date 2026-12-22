@@ -11,6 +11,8 @@ const Crafting := preload("res://src/shared/content/crafting.gd")
 ## How far (cells) from its own spot a thing of the start's camp is set down when that
 ## spot is taken, and how many levels above or below the spawn it may stand (see camp_spot).
 const CAMP_REACH := 12
+## How far (cells, east or south) from its campfire a thing may be of the start's camp (of_start_camp).
+const CAMP_ACROSS := 32
 const CAMP_RISE := 3
 ## How many levels over the camp's spot must be open (_open_above).
 const CAMP_SKY := 24
@@ -611,6 +613,14 @@ func start_camp(at: Vector3) -> void:
 		var spot := camp_spot(home, Vector2i(home.x + int(e.at[0]), home.z + int(e.at[1])))
 		if spot.y >= 0:
 			put(e.item, spot)
+
+
+## Whether thing `e` is of the camp of the start (start_camp), which nobody set down, by `home` (world units): where
+## every player comes back to beside its campfire (Character.find_home).
+static func of_start_camp(e: Dictionary, home: Vector3) -> bool:
+	return not e.has("by") and home.is_finite() \
+		and maxf(absf(e.cell.x - home.x / CELL), absf(e.cell.z - home.z / CELL)) <= CAMP_ACROSS \
+		and Starts.START.camp.any(func(c: Dictionary) -> bool: return c.item == e.item)
 
 
 ## The north-west cell of the free level two by two cells nearest to column `want`

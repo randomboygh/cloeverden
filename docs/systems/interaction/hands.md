@@ -241,7 +241,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`gathering.target_at`) goes the same way: `controls.tap` sends `DIG` to the bush's cell). A new rule of
   the hands goes into the part of its topic; if it calls a later part — into that part or lower down the
   chain.
-- `src/shared/game/vessels.gd` — rafts and boats on water (decision 178, 4Б): a record `{id, item, at, turn}`,
+- `src/shared/game/vessels.gd` — rafts and boats on water (decision 178, 4Б): a record `{id, item, at, turn, by}` (`by`:
+  who rowed it last, `take_oars`; `NOBODY` in a world saved before: whose map shows it from afar,
+  [server.md](../network/server.md) «The far land»),
   `launch`, `move` (the signal `changed` when it moved by `TELL_MOVE` or turned by `TELL_TURN`), `remove`
   (`gone`), `near`, `record` for the client, `to_list` / `from_list` — in the world's save (`vessels` in the
   meta); who sits where is with the characters. On the client `src/client/view/boats.gd`: the item's model on

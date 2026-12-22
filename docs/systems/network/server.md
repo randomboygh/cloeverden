@@ -37,7 +37,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   audit 2026-12-03 NET-101), `vessels` (rafts and boats `Vessels.record`; then `vessel` on launching and moving,
   `vessel_gone` when taken up, `vessel_cargo` for each laden one and at each change of what one carries) and `animal` for each animal
   (all this whole through the loop; through a socket far less, see «The far land» below), then the accumulated `say`, `made`, `drops` (a
-  chunk), `teleport`, `knock`, `prop` (a thing placed, the record as in `to_list`), `prop_gone` (a cell),
+  chunk), `teleport`, `knock`, `prop` (a thing placed, the record as in `to_list`), `prop_gone` (a cell and the item),
   `prop_lit` (a cell, lit), `prop_fuel` (a cell, seconds of fuel), `chest` (a cell, `Inventory.to_dict` — the
   chest's signal `changed` is connected with the cell in `bind`, not with the record), `animal` (number, kind,
   tint, place), `animal_gone`, `step` (a paw's track); at the end `snap` — the animals that stepped since the
@@ -69,26 +69,37 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   client listens to the rule itself); `ice_holes` — by `session.ice.changed` (and on entry), through a socket with the list
   `Ice.to_list` of the holes in the client's chunks, when it differs from the last told (`_holes_told`; the client checks
   it, `Ice.take_list`), through the loop empty (the world is the same).
-  **The far land** (protocol version 17, the rule of [NETWORK_SECURITY.md](../../security/NETWORK_SECURITY.md) «What the
-  client sees»). Through a socket a client is told of what lies out of the chunks it holds (`_sent`) only what its map
-  shows; the rest comes with the chunk and goes with it:
-  - Things. On entry and when one is set down far off: `Placed.far_record` — the item, its cell and turn, a sign's words,
-    a dye, `by` only when it is the player's own or their team's (the compass; `_on_team` tells those of new teammates
-    again). One made anew there (`placed.removed`, then `placed.added`: a book taken off a shelf, a table laid) is told only
-    if its far record changed (`_far_was`, `_far_events` at the flush), so nobody far off learns that somebody is about at a
-    base. After a chunk is sent (`_came`) `_near_events` tells what stands in it in full (`Placed.record`, `props` with
-    `first` false), at most `FULL_MOST` 32 a flush (some 3 ms of the client's frame on a PC), one that stores, a light and a
-    ghost thing counted as `FULL_HEAVY` 4 of them, `FULL_GHOSTS` 4 ghost cells as one (`FULL_JOINING` 512 till the first
-    zone is whole), as each is when its turn comes, after all the other events of the flush. `_full` holds
-    those told in full and not changed since: they are not told again when the player comes back; a change of state
-    (`prop_lit`, `prop_opened`, `prop_fuel`, `prop_water`, `prop_melt`, `chest`) out of the client's chunks only takes the
-    thing out of `_full` (`_near_thing`, audit NET-106). On entry the things within the zone wait for its chunks
-    (`_props_zone`), so each is built once.
+  **The far land** (protocol versions 17 and 19, the rule of [NETWORK_SECURITY.md](../../security/NETWORK_SECURITY.md) «What the
+  client sees»). Through a socket a client is told of what lies out of the chunks it holds (`_sent`) only where the
+  things, vessels and land of its player and their team are; a stranger's come with their chunk, and once left behind stay
+  in the client's copy, so on its map, as they were seen last (decision 244, the user's pick 1А). The camp of the start,
+  nobody's, where everybody comes back to life, is told of like one's own (`Placed.of_start_camp`). Whose they are is their
+  `by`, looked up in `_whose` (`_look_whose`): the player's number and their team's, and 0, single player's, when one of them
+  owns the server (`Session.owners`, `Server.make_host`), so the base the host built alone is on their map; `_tell_ours`
+  tells what belongs to those new among them (a teammate, the owner known only after joining):
+  - Things. On entry and when one is set down far off, the player's own and their team's (`_ours`): `Placed.far_record` —
+    the item, its cell and turn, a sign's words, a dye, `by` for the compass; a cross is its dead player's (`put_grave`). One
+    made anew there (`placed.removed`, then `placed.added`: a book taken off a shelf, a table laid) is told only if its far
+    record changed (`_far_was`, `_far_events` at the flush). After a chunk is sent (`_came`) `_near_events` tells what
+    stands in it in full (`Placed.record`, `props` with `first` false), at most `FULL_MOST` 32 a flush (some 3 ms of the
+    client's frame on a PC), one that stores, a light and a ghost thing counted as `FULL_HEAVY` 4 of them, `FULL_GHOSTS` 4
+    ghost cells as one (`FULL_JOINING` 512 till the first zone is whole), as each is when its turn comes, after all the
+    other events of the flush. `_known` holds by chunk what the client knows of, true for one told in full and not changed
+    since: it is not told again when the player comes back; a change of state (`prop_lit`, `prop_opened`, `prop_fuel`,
+    `prop_water`, `prop_melt`, `chest`) out of the client's chunks only makes it false (`_near_thing`, audit NET-106), and
+    one gone meanwhile is told as `prop_gone` when its chunk is sent again. On entry the things within the zone wait for
+    its chunks (`_props_zone`), so each is built once.
+  - The land claimed: `src/server/known_land.gd` (`KnownLand`) keeps the squares and the claims the client knows; a
+    stranger's square is told, taken or given up, only in the client's chunks. A square lost to a stranger far off is told
+    as nobody's.
+  - Rafts and boats: `_boats` keeps where each known one was told to be. One is told of wherever it goes when it is the
+    player's own or their team's (`by`, who launched it or rowed it last: `Vessels.launch`, `take_oars`; `NOBODY` in a world
+    saved before is told to all till somebody rows it) or they sit in it, else only in the client's chunks: one that sails out of them goes off the
+    map (`vessel_gone`), one left lying stays there till its chunk comes again (`_boat_events`).
   - Lights: only with their chunk, every time it is sent.
   - The blueprint: `plans` is empty, a chunk's ghosts go after it as `plan_cells` (`PLAN_PIECE` 64 cells at most) and
     `ghost_thing` in the same queue (`Plans.in_chunk`, the index `_chunk_cells`; `_queue_plan`, `_plan_piece`).
-  - A vessel's cargo: once the vessel is in the client's chunks or is the player's own (`_cargo`). Where the vessels are is
-    still told to all: the map shows them.
+  - A vessel's cargo: once the vessel is in the client's chunks or the player sits in it (`_cargo`).
   - Animals: `animal` before the first `snap` entry of one that came within the zone (`_beasts`), `animal_gone` when it is
     `BEAST_LEFT` 2 chunks past it, so one standing on the edge does not come and go.
   - A forest fire's columns and the holes in the ice: only those in the client's chunks.
