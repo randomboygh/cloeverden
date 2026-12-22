@@ -74,17 +74,24 @@ start, the decay of abandoned land.
   of a chest or a sack, or a thing itself, `Requests._took`, by who set it down, else by the claim's owner; not one's
   team's, nobody's or `open_to_all`, nor putting something in), and so does another death. None in single player and
   with PvP off.
-- The client: the welcome's `start` (`Land.take_start`) and the server's rules make the same circle of `game.land.peace`:
-  its border on the ground near the player (`src/client/view/peace_view.gd`, `shaders/peace.gdshader`: a strip in arcs
-  of 6 cells, of which those near the player are laid over the ground or the water, one a frame, and again where a cell
-  under them changes; whole at once it took 24 ms), on the map and
-  the minimap (`Minimap.draw_peace`), the start's own land in the build mode (red sheets, `PlanGhost.lay_sheet`, some
-  cells a frame); the blueprints leave its cells out
-  (`BuildBlueprint._off_start`). Walking in and out is said (`Land.peace_crossed`, `LEFT_BY` 2 cells of slack). What is
-  left of the protection is a bar in the state panel (`VitalsPanel.shield`), its beginning and end are said
-  (`Team.shield_changed`). Whom nobody may hit now, newcomers too (`Fights.safe`, the flag `SAFE` of `people`), has a
-  shield by the name (`Others.safe`) and is passed by when a weapon locks on (`WeaponAim._spared`).
-- The rules are rows of the server's window, section «Fights» (`HostScreen`): «Peaceful circle», «After death».
+- The client: the welcome's `start` (`Land.take_start`) and the server's rules make the same circle of `game.land.peace`.
+  Its border on the ground is pale stones with a blue line round each (`src/client/view/peace_view.gd`, the user's pick
+  1В): voxel models with a line of their own (`VoxelModel.line`,
+  [shadows-shaders.md](../rendering/shadows-shaders.md)), one some 3.4 cells from the next, on the ground or half in the
+  water, a step aside from a tree or a thing. The stones of a chunk are one mesh, laid once the chunk is drawn, a chunk a
+  frame at least, and again where a cell or a thing by them changes; the tall grass is drawn low round them and not at
+  all under them (`WorldData.low_grass`, [foliage-trees.md](../chunks/foliage-trees.md)). On the map and the minimap the
+  border is a ring (`Minimap.draw_peace`).
+- In the build mode the start's own land shows as red sheets (`PlanGhost.lay_sheet`, some cells a frame), and the
+  blueprints leave its cells out (`BuildBlueprint._off_start`). Walking in and out of the circle is said
+  (`Land.peace_crossed`, `LEFT_BY` 2 cells of slack).
+- What is left of the protection is a bar in the state panel (`VitalsPanel.shield`), its beginning and end are said
+  (`Team.shield_changed`). Whom nobody may hit now, newcomers too (`Fights.safe`, the flag `SAFE` of `people`, never with
+  one told as a shape in the dark), has a shield by the name (`Others.safe`) and the stones' blue line round the figure
+  (`Others._draw_contour`, the user's pick 3А+Б; not one's own figure nor a teammate's), and is passed by when a weapon
+  locks on (`WeaponAim._spared`).
+- The rules are rows of the server's window, section «Fights» (`HostScreen`): «Peaceful circle», «After death». The
+  server's card tells of the circle before the first fight ([server-facts.md](../network/server-facts.md)).
 
 **How it is built (duels by consent, queue 2ж item 8, decision 218)**
 - `src/shared/game/duels.gd` (`Session.duels`): «Вызвать на дуэль» on the card of another player

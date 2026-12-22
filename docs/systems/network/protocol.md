@@ -47,7 +47,7 @@ player may cheat on the server, `cheats_may` [may, the setting, the clock's own 
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
 made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,
 [server.md](server.md) «Strangers in the dark»; the start of the world in the welcome (`start`), the seconds of the
-protection after a death in `fight` and the flag `SAFE` of `people`, told of those with a name only: version 22,
+protection after a death in `fight` and the flag `SAFE` of `people`, told of those with a name only: version 24,
 [territory/respawn-pvp.md](../territory/respawn-pvp.md)), a line to the team (`team_chat`) — to all its members in the
 world; in `heard` the fourth field is «said to the team», in `person` the fourth is «in my team». Land (Т2, Т3):
 the requests `land_paint`, `land_rights`, `land_color`, the events `claims`, `squares`, `land`. PvP (Т5): the

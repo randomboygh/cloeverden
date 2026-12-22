@@ -27,7 +27,7 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   on screen needs only its mesh to show its ground, its plants' task is not started while the screen lags). The main
   thread starts the job as before (`ChunkMesher.start`, `Foliage.start`), swaps the job's world for a copy of the
   chunk and the eight round it (`WorldData.snapshot`: cells, shapes, column masks, trees, forms, turf, beds, cracks,
-  and the biomes of a ring more; ~0.25 ms on a PC, the arrays copied only when one side writes), and the task builds
+  the columns of low grass, and the biomes of a ring more; ~0.25 ms on a PC, the arrays copied only when one side writes), and the task builds
   every column (`BATCH` 8 between two looks at the lock); the frame only asks whether it ended, takes the job back
   with the real world (`take`, before `finish_part`, `keep` or `patch`, which read `job.w`) and finishes it as before
   (meshes and nodes are made on the main thread only). The frame's budgets then go to the session's generation and
