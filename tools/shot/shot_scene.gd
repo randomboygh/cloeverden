@@ -710,7 +710,8 @@ func _settle(shot: Dictionary) -> void:
 		if hang.size() > 3:
 			said = Notes.make(hang[0], hang[3][0], hang[3][1], hang[3][2]) if Notes.is_note(hang[0]) else str(hang[3])
 		main.session.placed.put(hang[0], at, {"turn": main.session.placed.wall_turn(at, 0), "text": said})
-	# A note hung on the south side of the nearest tree trunk at the player's level ([by, author, words]).
+	# A note hung on the south side of the nearest tree trunk at the player's level ([by, author, words], a fourth
+	# number: that many cells higher).
 	if shot.has("note_on_tree"):
 		var feet := Vector3i((main.player.position / main.CELL).floor())
 		var best := Vector3i.ZERO
@@ -729,6 +730,7 @@ func _settle(shot: Dictionary) -> void:
 							found = true
 		if found:
 			var n: Array = shot.note_on_tree
+			best.y += int(n[3]) if n.size() > 3 else 0
 			main.session.placed.put("tools:note", best, {"turn": main.session.placed.wall_turn(best, 0),
 				"text": Notes.make("tools:note", n[0], n[1], n[2])})
 			# The player three cells south of it, so the trunk's foot is seen under the crown.

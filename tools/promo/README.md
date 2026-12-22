@@ -128,6 +128,12 @@ Shot keys the weekly shots added:
 | `acts` "drink" [mugs], "train" [dx, dz] | strong drink taken at that frame (the reel and the blur come in from there); a shot at the straw target or a blow at the dummy that many cells off |
 | `photo` {..., "cycle": [every, [filter, ...]]} | the photo mode's filter changed every that many frames through the clip |
 | `search_from` [x, z] | the searches for the spot (`place`, `cave_kind`...) start from that cell, not from the spawn: a biome's heart far off |
+| `company` [{...}, ...] | other players of the clip (`tools/shot/shot_company.gd`), all cells off the player's place at its start: `name`, `at` [x, z], `face` [x, z], `gear` {slot: item}, `dyes` {slot: dye}, `looks`, `hold` (an item in the hand), `mate` (of the player's team: a green name), `walks` [[first, last, [x, z], ...], ...] (through those points between the two frames, the pace easing in and out; frames below 0 are the run-up) and `does` [[frame, what, ...], ...]: "face" [x, z], "hold" item, "reach" [x, z] (a thing put in or taken there), "gesture" name [frames] (`Gestures`; "play_pipe", "play_drum", "play_gusli" play), "say" words or a `[key]` [frames] (a balloon over the head), "call" [x, z] (the team called there) |
+| `walks`, `does` of the shot | the same for the player: `does` also "lay" item [x, z] and "take" (nothing lying near is picked up before that frame), "throw" (the bottle of `sea_cast`), "note" (the nearest hung note opens), "tune" number (a sheet of notes opens), "shut" (that window closes), "tap" text [frames] (a finger on the button that shows it, a `[key]` or its tooltip's), "ask" name (that one offers a trade), "trade" [name, mine, theirs, I agree, they agree] (things as [item, count]) or [] (it is over) |
+| `eye` {at, walks} | the camera at `at` cells off the player's place, on a way of its own (`walks`), not on the player |
+| `hud_only` ["names", "calls", "window", "asks", "chat", "bag"] | only these parts of the interface are drawn in the frames |
+| `wear_dyes` {slot: dye} | what the player wears dyed |
+| `frames_only` [frame, ...] | a look at a clip's staging: only these of its frames are drawn and saved |
 
 A journey video (`weekly/2026-12-19-world.json`) ends on a map: `python3 tools/promo/world_map.py <date> <frames dir>`
 after `shoot` draws the json's `map` scene, the land from above (`tools/map.gd`) with the way from `home` through every

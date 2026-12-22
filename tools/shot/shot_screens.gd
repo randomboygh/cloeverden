@@ -278,6 +278,9 @@ func _open_screens(shot: Dictionary) -> void:
 			main.host.player.give(worn, 1)
 			main.host.player.wear(main.host.player.inventory.slots.find_custom(
 				func(st) -> bool: return st != null and st[0] == worn))
+		for on: String in shot.get("wear_dyes", {}):
+			# What is worn in a slot of the body dyed (`wear_dyes` {slot: dye}).
+			main.host.player.inventory.gear_dye[on] = str(shot.wear_dyes[on])
 		main.host.player.inventory.add("resources:fiber", 30)
 		main.host.player.inventory.add("resources:stone", 40)
 		await process_frame
