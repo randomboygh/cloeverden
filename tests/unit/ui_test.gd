@@ -3314,9 +3314,14 @@ func _test_glass_windows() -> void:
 	_check(slot is UiStyle.GlassBox and slot.kind == UiStyle.GlassBox.SUNK and slot.inside,
 		"a slot made while it is on is sunken glass on a window")
 	_check(ChoiceRows.value_shade() != wood_shade, "and a value shade its glass twin")
+	var block := PanelContainer.new()
+	block.add_theme_stylebox_override("panel", UiStyle.well())
+	window.add_child(block)
 	glass.set_on(false)
 	_check(window.get_theme_stylebox("panel") == wood_panel and danger.get_theme_stylebox("normal") == wood_danger
 		and value.get_theme_stylebox("normal") == wood_shade, "off: the window's wooden frames again")
+	_check(block.get_theme_stylebox("panel").get_content_margin(SIDE_LEFT) == UiStyle.WELL_PAD,
+		"a well of text made while it was on keeps its padding in wood")
 	_check(not UiStyle.glass and not UiStyle.slot() is UiStyle.GlassBox, "and the frames made after are wooden")
 	hud.free()
 

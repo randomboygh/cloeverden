@@ -774,9 +774,17 @@ static func set_glass(on: bool) -> void:
 		_fill_frames(_theme)
 
 
-## The wooden frame `box` was made from, if it is glass (glass_of); else `box`.
+## The wooden frame `box` was made from, if it is glass (glass_of), with the padding the glass one has now (one made
+## while the style is glass is given its padding after); else `box`.
 static func wood_of(box: StyleBox) -> StyleBox:
-	return (box as GlassBox).wood if box is GlassBox and (box as GlassBox).wood != null else box
+	if not box is GlassBox or (box as GlassBox).wood == null:
+		return box
+	var wood := (box as GlassBox).wood
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		var pad := box.get_content_margin(side)
+		if wood.get_content_margin(side) != pad:
+			wood.set_content_margin(side, pad)
+	return wood
 
 
 ## `box` in glass on a window while the «Стекло» style is on (glass_of), else as it is.
