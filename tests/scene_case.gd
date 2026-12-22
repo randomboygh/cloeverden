@@ -47,6 +47,8 @@ func _test_settings() -> void:
 	SettingsFile.language_override = "ru"
 	Lang.watching = true
 	DirAccess.remove_absolute(SettingsFile.path)
+	# The copy a save keeps beside it is read in its place: it would bring the last run's settings back.
+	DirAccess.remove_absolute(SettingsFile.path + ".bak")
 
 
 ## The same rolls on every run and machine (audit TEST-104): the dice and the global
