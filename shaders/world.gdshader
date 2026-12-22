@@ -23,7 +23,9 @@
 //          material transitions on top faces; on a wall the materials of the cells
 //          beside it on its plane, above, below, W and E (see ChunkMesher._side_tiles)
 //   COLOR.r = shade (dark caps of the cut); COLOR.b 0 on a built cell's faces (one the
-//          generator did not leave in place: ChunkMesher.BUILT_BLUE), drawn as COLOR.g; COLOR.a = half the relief shade of a
+//          generator did not leave in place: ChunkMesher.BUILT_BLUE), drawn as COLOR.g, their
+//          COLOR.a 1 - the block's wear step / 16 (ChunkMesher.wear_alpha, 0.5 fully worn), their
+//          COLOR.g 0.35, 0.5, 0.65 with COLOR.r 1 a crack of steps 1..3 (ChunkMesher.cracked_color); COLOR.a = half the relief shade of a
 //          snowdrift (tile 63; 8-bit vertex alpha cannot hold a shade above 1); below
 //          1 on a stone top whose moss was picked, 16ths naming which tops beside,
 //          bits N, S, W, E, were picked too; on a tree's trunk which cell of it this
@@ -365,18 +367,19 @@ vec3 section_stone(vec2 st, float fade) {
 }
 
 // The cracks of a decayed block's face (building decay; `t` its texel, 8 by 8): one
-// down from a texel of its top edge, a step aside now and then, 4 to 8 texels long, and
-// a shorter one in from its left edge (`count` 2; 1 only the first, a laid pattern's crack
-// of wear, see wear_mark); dark in the crack, a shade darker beside it. Each
-// face of each cell its own (`pos` on the face, `n` its normal).
+// down from a texel of its top edge, a step aside now and then, 4 to 8 texels long, then
+// a shorter one in from its left edge, then one up from its bottom edge (`count` 1..3, the
+// crack's step; 1 also a laid pattern's crack of wear, see wear_mark); dark in the crack, a
+// shade darker beside it. Each face of each cell its own (`pos` on the face, `n` its normal).
 float crack_mark(ivec2 t, vec3 pos, vec3 n, int count) {
 	float seed = hash13(floor(pos / CELL - n * 0.1) + n * 3.7);
 	float shade = 1.0;
 	for (int k = 0; k < count; k++) {
 		float s = hash12(vec2(seed * 131.0, float(k) * 17.0 + 3.0));
-		ivec2 p = k == 0 ? t : ivec2(t.y, t.x);
+		ivec2 p = k == 0 ? t : (k == 1 ? ivec2(t.y, t.x) : ivec2(t.x, 7 - t.y));
 		int x = 1 + int(s * 6.0);
-		int len = k == 0 ? 4 + int(hash12(vec2(seed, 5.0)) * 5.0) : 2 + int(hash12(vec2(seed, 9.0)) * 3.0);
+		int len = k == 0 ? 4 + int(hash12(vec2(seed, 5.0)) * 5.0)
+			: (k == 1 ? 2 + int(hash12(vec2(seed, 9.0)) * 3.0) : 3 + int(hash12(vec2(seed, 13.0)) * 3.0));
 		for (int y = 0; y < 8; y++) {
 			if (y > 0) {
 				float r = hash12(vec2(s * 57.0 + float(y), float(k) + 1.0));
@@ -398,9 +401,17 @@ float crack_mark(ivec2 t, vec3 pos, vec3 n, int count) {
 // texels: a texel here and there a shade off, broad patches dithered at their edges (stains,
 // faded or worn spots, lichen), chips off an element's edge, and by kind knots and grain in
 // wood, moss in the joints of stone and tiles; its cracks are building decay's (crack_mark,
-// one now and then). `age` 1 on a block cracked by building decay: far more of every mark.
+// one now and then). `age` the block's age: -0.5 new (hardly a mark), 1 fully worn (far more of
+// every mark), more on a block cracked by building decay.
+// A factor of colour `f` made `g` times as far from white (a mark grown deeper with age).
+vec3 deeper(vec3 f, float g) {
+	return vec3(1.0) - (vec3(1.0) - f) * g;
+}
+
 vec3 wear_mark(int kind, vec2 f, float salt, bool joint, bool below_joint, float age) {
 	vec3 k = vec3(1.0);
+	// Past the age of a road (0) the marks grow deeper as well as more.
+	float g = 1.0 + 0.9 * max(age, 0.0);
 	float s = hash12(f + salt * 13.0 + 3.0);
 	k *= s < 0.03 + 0.05 * age ? 0.93 : (s > 0.98 ? 1.05 : 1.0);
 	float dither = (bayer4(f) - 0.5) * 0.06;
@@ -410,21 +421,21 @@ vec3 wear_mark(int kind, vec2 f, float salt, bool joint, bool below_joint, float
 	if (kind == WEAR_WOOD) {
 		// Dark wet or weathered patches, greyed sun-bleached ones; streaks of grain along the
 		// boards, now and then a knot.
-		k *= stain > 0.74 - 0.16 * age ? vec3(0.91, 0.89, 0.87) : vec3(1.0);
-		k *= worn > 0.76 - 0.12 * age ? vec3(1.05, 1.04, 1.06) : vec3(1.0);
+		k *= stain > 0.74 - 0.2 * age ? deeper(vec3(0.91, 0.89, 0.87), g) : vec3(1.0);
+		k *= worn > 0.76 - 0.14 * age ? deeper(vec3(1.05, 1.04, 1.06), g) : vec3(1.0);
 		if (!joint) {
-			k *= hash12(vec2(floor(f.x / 5.0), f.y) + salt) < 0.05 ? 0.94 : 1.0;
+			k *= hash12(vec2(floor(f.x / 5.0), f.y) + salt) < 0.05 + 0.04 * max(age, 0.0) ? 0.94 : 1.0;
 			k *= hash12(f + salt + 77.0) > 0.997 ? 0.7 : 1.0;
 		}
 	} else if (kind == WEAR_TILE) {
 		// Lichen in pale green-yellow patches, faded tiles, soot-dark ones.
-		k *= stain > 0.76 - 0.16 * age ? (joint ? vec3(0.9, 1.04, 0.78) : vec3(0.97, 1.02, 0.88)) : vec3(1.0);
-		k *= worn > 0.77 - 0.12 * age ? vec3(1.05, 1.04, 1.02) : (worn < 0.2 ? vec3(0.93) : vec3(1.0));
+		k *= stain > 0.76 - 0.2 * age ? deeper(joint ? vec3(0.9, 1.04, 0.78) : vec3(0.97, 1.02, 0.88), g) : vec3(1.0);
+		k *= worn > 0.77 - 0.14 * age ? deeper(vec3(1.05, 1.04, 1.02), g) : (worn < 0.2 + 0.08 * max(age, 0.0) ? deeper(vec3(0.93), g) : vec3(1.0));
 	} else {
 		// Damp dark patches, worn pale spots, moss in the joints.
-		k *= stain > 0.76 - 0.16 * age ? vec3(0.92, 0.93, 0.95) : vec3(1.0);
-		k *= worn > 0.77 - 0.12 * age ? vec3(1.05) : vec3(1.0);
-		if (joint && texture(cloud_noise, at * 2.3 + 0.7).r + dither > 0.7 - 0.12 * age) {
+		k *= stain > 0.76 - 0.2 * age ? deeper(vec3(0.92, 0.93, 0.95), g) : vec3(1.0);
+		k *= worn > 0.77 - 0.14 * age ? deeper(vec3(1.05), g) : vec3(1.0);
+		if (joint && texture(cloud_noise, at * 2.3 + 0.7).r + dither > 0.7 - 0.14 * age) {
 			k *= vec3(0.86, 1.0, 0.72);
 		}
 	}
@@ -715,7 +726,7 @@ void fragment() {
 	// TRUNK_RISE cells above it clear more and more from the bottom up. The vertex
 	// alpha of a trunk's faces says which cell of it they are, in eighths (see
 	// TrunkMesher.trunk_faces): 1 the foot, 2 the next, up to 5.
-	if (!IN_SHADOW_PASS && tile != NONE && COLOR.a < 0.9 && (material_bits[tile / 3] & TRUNK) != 0) {
+	if (!IN_SHADOW_PASS && tile != NONE && !built && COLOR.a < 0.9 && (material_bits[tile / 3] & TRUNK) != 0) {
 		float level = floor(COLOR.a * 8.0 + 0.5) - 1.0;
 		float rise = clamp((level - 1.0 + fract(world_pos.y / CELL)) / TRUNK_RISE, 0.0, 1.0);
 		vec2 lt = light_texel(light_xz);
@@ -731,6 +742,13 @@ void fragment() {
 	// A cracked built block (building decay, ChunkMesher.CRACKED: green at half on a tile
 	// face) keeps its tile's colours; its cracks are drawn over them (crack_mark).
 	bool cracked = tile != NONE && COLOR.r > 0.9 && COLOR.g > 0.2 && COLOR.g < 0.8;
+	int crack_steps = cracked ? (COLOR.g < 0.42 ? 1 : (COLOR.g < 0.58 ? 2 : 3)) : 0;
+	// A built block's wear, 0 new .. 1 fully worn (ChunkMesher.wear_alpha), and the age its marks
+	// of wear are drawn at (wear_mark): a crack's steps wear it more; a road laid into the
+	// ground (not built) keeps no day and the age of a third worn.
+	bool aged = tile != NONE && built;
+	float worn = aged ? clamp((1.0 - COLOR.a) * 2.0, 0.0, 1.0) : 1.0 / 3.0;
+	float age = max(worn * 1.5 - 0.5, cracked ? 0.55 + 0.15 * float(crack_steps) : -1.0);
 	vec3 col = cracked ? vec3(1.0) : (tile != NONE && built ? COLOR.rgg : COLOR.rgb);
 	// The steep middle of a curved slope still counts as its top.
 	bool top = world_normal.y > 0.5 || (flag == 4 && tile != NONE && tile % 3 == 0);
@@ -890,7 +908,7 @@ void fragment() {
 		// laid by UV, cells from its middle at 1 (the middle of the tile, two cells across),
 		// so the rings centre on the stump; a cut wider than the tile goes on in it
 		// mirrored at its edge.
-		if (top && tile % 3 == 0 && COLOR.a < 0.9 && (material_bits[tile / 3] & TRUNK) != 0) {
+		if (top && tile % 3 == 0 && !built && COLOR.a < 0.9 && (material_bits[tile / 3] & TRUNK) != 0) {
 			ivec2 o = ivec2(mod(floor(UV * CELL_TEXELS), 2.0 * TEXELS));
 			tm = min(o, ivec2(int(2.0 * TEXELS) - 1) - o);
 		}
@@ -932,11 +950,14 @@ void fragment() {
 			float deep = max(relief_deep(pick / 3), 0.3);
 			bool joint = tex_lum < deep;
 			bool under = !joint && dot(tile_texel(pick, ivec2(tm.x, (tm.y + int(TEXELS) - 1) % int(TEXELS))), vec3(1.0 / 3.0)) < deep;
-			col *= wear_mark(wear != 0 ? wear : WEAR_STONE, face, salt, joint, under, cracked ? 1.0 : 0.0);
+			col *= wear_mark(wear != 0 ? wear : WEAR_STONE, face, salt, joint, under, age);
+			// An old block is weathered: greyer and a shade darker.
+			float weathered = aged ? max(worn, cracked ? 1.0 : 0.0) : 0.0;
+			col = mix(col, vec3(dot(col, vec3(1.0 / 3.0))), 0.22 * weathered) * (1.0 - 0.07 * weathered);
 			// Now and then a cell's face of a laid pattern has a crack of building decay's
-			// (fewer in wood); a cracked block has its own two (below).
+			// (fewer in wood), more of them as it wears; a cracked block has its own (below).
 			float split = hash13(floor(world_pos / CELL - world_normal * 0.1) + world_normal * 5.3 + 19.0);
-			if (!cracked && split < (wear == WEAR_WOOD ? 0.03 : 0.06)) {
+			if (!cracked && split < (wear == WEAR_WOOD ? 0.03 : 0.06) * (aged ? worn : 1.0)) {
 				col *= mix(crack_mark(t, world_pos, world_normal, 1), 1.0, 0.3);
 			}
 		}
@@ -1017,7 +1038,8 @@ void fragment() {
 	}
 	col = col * em + ea;
 	// Snow covers whole texels on upward faces and a fringe on top of walls, all year
-	// on the high mountains (two levels to thicken above the snow line). The wind
+	// on the high mountains (two levels to thicken above the snow line: on natural
+	// ground only, a building up there wears snow only in winter). The wind
 	// leaves a few spots bare, it melts away around fires, and none falls on the faces
 	// of a cell under a roof, an overhang or a cave ceiling.
 	// A slope's top may go down into the cell below its own (a deep corner): that is
@@ -1026,7 +1048,7 @@ void fragment() {
 	// map, but open to the sky like the column beyond the corner (open_probe).
 	vec3 probe = top ? open_probe(world_pos, world_normal, flag, true) : world_pos;
 	bool roof = roofed(probe.xz, probe.y);
-	float peak = clamp((world_pos.y - snow_line) / (2.0 * CELL), 0.0, 1.0);
+	float peak = built ? 0.0 : clamp((world_pos.y - snow_line) / (2.0 * CELL), 0.0, 1.0);
 	if (peak > 0.0) {
 		// None in a hot land, thinning out towards it (Chunk.frost).
 		peak *= texture(biome_map, (floor(world_pos.xz / CELL) + 0.5) * CELL / wrap_size).g;
@@ -1042,8 +1064,25 @@ void fragment() {
 		float hot_near = texture(biome_map, (floor(world_pos.xz / CELL) + 0.5) * CELL / wrap_size).b;
 		hot = hot_near > 0.0 && hash12(floor(tp.xz * TEXELS) + 83.0) * 0.9 + 0.05 < hot_near;
 	}
+	// Snow stops at the edge of a roof in a dithered rim (roof_rim), not along the
+	// straight line between its columns.
+	bool snow_roof = roof;
+	if (!roof && top && (snow_amount > 0.0 || peak > 0.0)) {
+		snow_roof = roof_rim(probe.xz, probe.y, hash12(floor(probe.xz * TEXELS) + 67.0));
+	}
+	// The roof over a fire burning under it (roof_fire) shows small bare spots where its
+	// warmth comes through (roof_thaw), the snow and the hoarfrost gone, instead of the
+	// circle a fire melts round it.
+	float melt = warm;
+	bool thawed = false;
+	if (built && top && (snow_amount > 0.0 || hoarfrost > 0.0)) {
+		if (roof_fire(world_pos) > 0.0) {
+			melt = 0.0;
+			thawed = roof_thaw(world_pos, normalize(world_normal));
+		}
+	}
 	// The season's snow lies in patches that grow with the cover (snow_cover).
-	float snow_here = roof || crowned || hot ? 0.0 : max(snow_cover(gp.xz, snow_amount), peak) * (1.0 - warm);
+	float snow_here = snow_roof || crowned || hot ? 0.0 : max(snow_cover(gp.xz, snow_amount), peak) * (1.0 - melt);
 	vec3 texel = floor(tp * TEXELS - world_normal * 0.5);
 	if (slanted) {
 		// On a slope the specks go by the texels of its patterns (gp) and its level.
@@ -1055,9 +1094,9 @@ void fragment() {
 	// texels, along the tops beside that were not picked, so a picked patch is not cut
 	// out in squares.
 	if (cracked) {
-		col *= crack_mark(t, world_pos, world_normal, 2);
+		col *= crack_mark(t, world_pos, world_normal, crack_steps);
 	}
-	bool moss = COLOR.a > 0.97;
+	bool moss = built || COLOR.a > 0.97;
 	if (!moss && top && tile == 3 * 3) {
 		int around = int(COLOR.a * 16.0 + 0.5);
 		ivec2 lt = ivec2(mod(wt, CELL_TEXELS));
@@ -1090,7 +1129,7 @@ void fragment() {
 	// Hoarfrost on a clear frosty morning (hoarfrost): a white rim along the open edges of tops
 	// (the eaves of a roof, the top of a wall, a fence's rails) and the courses of roof tiles, the top texels of a wall under
 	// the open sky and the tops of things of voxels; none under a roof, an overhang or by a fire. Snow lies over it.
-	if (hoarfrost > 0.0 && !crowned && !hot && warm < 0.5 && !is_drift(packed.x, UV)) {
+	if (hoarfrost > 0.0 && !crowned && !hot && melt < 0.5 && !thawed && !is_drift(packed.x, UV)) {
 		float hf = hash12(texel.xz * 1.37 + texel.y * 7.1 + 91.0);
 		float frost = 0.0;
 		if (roof && tile != NONE) {
@@ -1131,7 +1170,7 @@ void fragment() {
 		// No snow: skip the snow patterns.
 	} else if (top) {
 		float swept = step(ground_patch(gp.xz, 5.0) + (h - 0.5) * 0.05, 0.07);
-		snow = step(h, snow_here * 1.15 - 0.05) * (1.0 - swept);
+		snow = thawed ? 0.0 : step(h, snow_here * 1.15 - 0.05) * (1.0 - swept);
 	} else if ((flag & 2) != 0 && snow_here >= 0.3) {
 		float fringe = snow_here * (0.24 + 0.24 * h);
 		snow = step(1.0 - fringe, fract(world_pos.y / CELL));

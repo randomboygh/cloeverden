@@ -5,6 +5,7 @@ extends "res://tests/unit/test_case.gd"
 const Plans := preload("res://src/shared/game/plans.gd")
 const PlanHistory := preload("res://src/shared/game/plan_history.gd")
 const PLANKS := "materials:planks"
+const Blueprints := preload("res://src/shared/content/blueprints.gd")
 
 
 ## One drawing and building with the things it sets down (Plans.put_thing: Placed.ghost_spot).
@@ -28,6 +29,7 @@ func run() -> void:
 	_test_undo()
 	_test_roofs()
 	_test_copy()
+	_test_ready_blueprints()
 
 
 func _test_shapes() -> void:
@@ -1232,8 +1234,8 @@ func _test_copy() -> void:
 	_check(Plans.read_copy(PackedStringArray(["materials:planks"]), PackedInt32Array([0, 0, 0, 0, 99]), []).is_empty()
 		and Plans.read_copy(PackedStringArray(["tools:chest"]), PackedInt32Array([0, 0, 0, 0, 0]), []).is_empty()
 		and Plans.read_copy(PackedStringArray(["materials:planks"]), PackedInt32Array([0, 0, 900, 0, 0]), []).is_empty()
-		and Plans.read_copy(PackedStringArray(), PackedInt32Array(), [["tools:torch", Vector3i.ZERO, 0]]).is_empty(),
-		"a form, an item, an offset or a thing that is no block or ghost thing is refused")
+		and Plans.read_copy(PackedStringArray(), PackedInt32Array(), [["tools:torch", Vector3i.ZERO, 0, 9]]).is_empty(),
+		"a form, an item, an offset, a thing that is no block or ghost thing or a light hung no way is refused")
 	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
 	actions.plans = plans
 	var who := Builder.new()
@@ -1246,3 +1248,111 @@ func _test_copy() -> void:
 	_check(plans.paste(actions, who, Vector3i(30, 2, 30), copy) == 0, "laid again on itself, nothing more goes")
 	who.position = Vector3(1.5, 2.0, 60.5) * WorldData.CELL
 	_check(plans.paste(actions, who, Vector3i(60, 2, 1), copy) == 0, "nor out of reach")
+
+
+## The ready blueprints (Blueprints, Plans.ready_copy, founded, lay_ready; decision 231): fifty, ten of each kind over
+## the levels of building, read whole; stretched, swapped, run down to the ground, laid only when opened.
+func _test_ready_blueprints() -> void:
+	_check(Blueprints.check().is_empty(), "the ready blueprints read whole: %s" % [Blueprints.check()])
+	_check(Blueprints.ALL.size() == 50, "fifty ready blueprints: %d" % Blueprints.ALL.size())
+	for kind: String in Blueprints.KINDS:
+		var list := Blueprints.of_kind(kind)
+		_check(list.size() == 10 and int(list[0].level) <= 1 and int(list[-1].level) >= 9,
+			"ten of kind %s from the first levels to the last: %s" % [kind, list.map(func(r: Dictionary) -> int: return r.level)])
+	var hut := Blueprints.get_record("core:hut")
+	var cabin := Blueprints.get_record("core:cabin")
+	_check(Blueprints.cells(hut).blocks.size() == 30, "the shelter's cells: %d" % Blueprints.cells(hut).blocks.size())
+	var foot := Blueprints.get_record("core:footbridge")
+	_check(Blueprints.cells(foot).size.x == 9 and Blueprints.cells(foot, 3).size.x == 15 and Blueprints.cells(foot, 0).size.x == 6,
+		"a footbridge stretched: its middle laid again or left out")
+	var steps := Blueprints.get_record("core:stairs")
+	_check(Blueprints.cells(steps, 3).size == Vector3i(2, 8, 7), "stairs stretched rise as they go: %s" % [Blueprints.cells(steps, 3).size])
+	var swapped := Blueprints.cells(cabin, 1, {"wall": "materials:brick"})
+	_check(swapped.blocks.any(func(e: Array) -> bool: return e[1] == "materials:brick")
+		and not swapped.blocks.any(func(e: Array) -> bool: return e[1] == "materials:log_wall"), "a part swapped")
+	_check(Blueprints.swaps_fit(cabin, {"roof": "materials:roof_tiles"}) and not Blueprints.swaps_fit(cabin, {"roof": "tools:chest"})
+		and not Blueprints.swaps_fit(cabin, {"floor": "materials:brick"}), "only to a block its list holds")
+	var pier := Plans.ready_copy(Blueprints.get_record("core:pier"))
+	_check(pier.things.size() == 1 and pier.things[0][0] == "tools:lantern", "a light is a ghost light")
+	# Every light of every blueprint stands or hangs on something once its blocks are built.
+	var hanging: Array = []
+	for r: Dictionary in Blueprints.ALL:
+		var bw := _flat(64)
+		var bp := _placed(bw)
+		var ready := Plans.ready_copy(r, 1, {}, true, bp)
+		# Its lowest level on the ground (y 0 the ground's top), or its `sunk` levels in it: the ground round it
+		# raised to there.
+		var at := Vector3i(8, 7 - int(ready.sunk), 8)
+		var cols := {}
+		for e: Array in ready.blocks:
+			cols[Vector2i(e[0].x, e[0].z)] = true
+		for x in 64:
+			for z in 64:
+				for y in range(1, 7 if not cols.has(Vector2i(x - at.x, z - at.z)) else at.y):
+					bw.set_cell(x, y, z, Mat.DIRT)
+		var built := Plans.founded(bw, ready, at)
+		for e: Array in built.blocks:
+			var c: Vector3i = at + e[0]
+			bw.set_cell(c.x, c.y, c.z, Mat.index(Items.get_item(e[1]).get("place", "")))
+			bw.set_form(c.x, c.y, c.z, e[2])
+		for t: Array in built.things:
+			if Placed.is_light_item(t[0]) and not bp.stands_light(at + t[1], false, t[4]):
+				hanging.append("%s %s at %s hang %d" % [r.id, t[0], t[1], t[4]])
+	_check(hanging.is_empty(), "every blueprint's light has its ground, wall or ceiling: %s" % [hanging])
+	_check(Plans.ready_copy(cabin, 1, {}, true).things.size() == 4 and Plans.ready_copy(cabin).things.size() == 2,
+		"the furniture only when asked")
+	# Laid on a flat world: the floor's «down» blocks run down to the ground, the cabin opens at building 2.
+	var w := _flat(64)
+	var placed := _placed(w)
+	var plans := Plans.new()
+	placed.plans = plans
+	var copy := Plans.ready_copy(cabin, 1, {}, false, placed)
+	var raised := Plans.founded(w, copy, Vector3i(20, 3, 20))
+	_check(raised.blocks.size() == copy.blocks.size() + 2 * 25, "a floor two over the ground stands on a foundation: %d" % (raised.blocks.size() - copy.blocks.size()))
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	actions.plans = plans
+	var who := Skilled.new()
+	who.placed = placed
+	who.position = Vector3(20.5, 1.0, 20.5) * WorldData.CELL
+	who.skills = Levels.new()
+	who.skills.at = 1
+	_check(plans.lay_ready(actions, who, Vector3i(22, 1, 22), "core:cabin", 0, false, 1, {}, false, false) == 0 and plans.cells.is_empty(),
+		"not laid before building 2")
+	who.skills.at = 2
+	var laid := plans.lay_ready(actions, who, Vector3i(22, 1, 22), "core:cabin", 1, true, 1, {"roof": "materials:roof_tiles"}, false, false)
+	_check(laid == copy.blocks.size() + 2 and plans.things.size() == 2 and plans.cells.values().has("materials:roof_tiles")
+		and not plans.cells.values().has("materials:roof_slate"), "laid at building 2, turned, mirrored, its roof swapped: %d" % laid)
+	# A ghost light: kept with how it hangs, built from the bag once its wall stands.
+	var lw := _flat(32)
+	var lp := _placed(lw)
+	var lplans := Plans.new()
+	lp.plans = lplans
+	var lactions := WorldActions.new(lw, {"season": 1, "day": 0}, Rules.new())
+	lactions.plans = lplans
+	var lwho := Builder.new()
+	lwho.placed = lp
+	lwho.position = Vector3(12.5, 1.0, 12.5) * WorldData.CELL
+	lplans.add_thing("tools:oil_lamp", Vector3i(10, 2, 10), 0, [Vector3i(10, 2, 10)], {}, 1)
+	var again := Plans.new()
+	again.from_list(JSON.parse_string(JSON.stringify(lplans.to_list())))
+	_check(again.things.size() == 1 and int(again.things[0].get("hang", 0)) == 1, "a ghost light is saved with how it hangs")
+	lwho.inventory.add("tools:oil_lamp", 1)
+	lplans.build(lactions, lwho)
+	_check(lp.lights.is_empty() and lplans.things.size() == 1, "not built while its wall is not there")
+	lw.set_cell(10, 2, 9, Mat.STONE)
+	lplans.build(lactions, lwho)
+	_check(lp.lights.size() == 1 and Placed.hang_of(lp.lights[0]) == 1 and lplans.things.is_empty()
+		and lwho.inventory.count("tools:oil_lamp") == 0, "built on its wall from the bag")
+
+
+## The one acting with a Placed and skills of its own.
+class Skilled extends Builder:
+	var skills
+
+
+## Skills at one level for every role.
+class Levels:
+	var at := 0
+
+	func level_of(_role: String) -> int:
+		return at

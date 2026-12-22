@@ -208,6 +208,12 @@ static func hunts(t: Dictionary) -> bool:
 	return t.get("tool", "") in ["sword", "knife"]
 
 
+## Whether tool record `t` (Tools.of) strikes a strong blow at no one when it is held on (its `strong_area` or
+## `strong_chop`, WorldActions.strong_blow): a sword.
+static func strong(t: Dictionary) -> bool:
+	return int(t.get("strong_area", 0)) > 0 or float(t.get("strong_chop", 0.0)) > 0.0
+
+
 ## Whether item record `t` (the item held, not Tools.of: a knife is no tool of the world)
 ## shears a tame animal's wool (ActionsTame): a knife.
 static func shears(t: Dictionary) -> bool:

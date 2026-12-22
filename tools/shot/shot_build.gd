@@ -988,6 +988,18 @@ func _building_copy(bc: Dictionary, feet: Vector3i) -> void:
 	main.build._copies_read = true
 	main.build.copies = []
 	main.build.set_copying(true)
+	if bc.has("ready"):
+		# A ready blueprint (decision 231) chosen under its kind's tab: `ready` its id, `repeats`, `swaps`, `furnish`.
+		var r := Blueprints.get_record(bc.ready)
+		main.build.set_copy_tab(r.kind)
+		main.build.choose_ready(r.id)
+		main.build.ready_repeats = int(bc.get("repeats", 1))
+		main.build.ready_swaps = bc.get("swaps", {})
+		main.build.ready_furnish = bc.get("furnish", false)
+		main.build.changed.emit()
+		await _show_copy_held(bc, feet)
+		return
+	main.build.set_copy_tab("")
 	var first: Vector3i = feet + bc.box[0]
 	var last: Vector3i = feet + bc.box[1]
 	if bc.show == "select":
@@ -1003,10 +1015,23 @@ func _building_copy(bc: Dictionary, feet: Vector3i) -> void:
 	main.build.copy_mirror = bc.get("mirror", false)
 	main.build.changed.emit()
 	print("copy: ", got.get("blocks", []).size(), " blocks, ", got.get("things", []).size(), " things")
+	await _show_copy_held(bc, feet)
+
+
+## The copy chosen held at `bc.at` from the feet (shown as a ghost), or laid there by the server (`show` "laid").
+func _show_copy_held(bc: Dictionary, feet: Vector3i) -> void:
+	var hp = main.host.player
 	var target: Vector3i = feet + bc.at
 	var pos: Vector2 = main.view.screen_of((Vector3(target) + Vector3(0.5, 1.0, 0.5)) * CELL)
+	if bc.show == "laid" and bc.has("ready"):
+		var b = main.build
+		print("laid: ", main.session.plans.lay_ready(main.session.actions, hp, b.paste_at(pos), b.ready_id, b.copy_turns,
+			b.copy_mirror, b.ready_repeats, b.ready_swaps, b.ready_furnish, true))
+		for i in 30:
+			await process_frame
+		return
 	if bc.show == "laid":
-		var copy: Dictionary = main.build.copy_turned()
+		var copy: Dictionary = main.build.laid_at(main.build.paste_at(pos))
 		var packed := PlansCopy.pack(copy)
 		var at: Variant = main.build.paste_at(pos)
 		print("laid: ", main.session.plans.paste(main.session.actions, hp, at, PlansCopy.read_copy(packed[0], packed[1], packed[2]),

@@ -26,6 +26,7 @@ func run() -> void:
 	_test_cave_mushrooms()
 	_test_autumn_mushrooms()
 	_test_world_actions()
+	_test_strong_blow()
 	_test_roads()
 	_test_puffballs()
 	_test_lava()
@@ -589,6 +590,57 @@ func _test_world_actions() -> void:
 		and not Grass.stone_moss(rock, mossy.x, mossy.y, mossy.z) and not rock.drops.is_empty()
 		and (rock.drops.values()[0][0][0] as String).ends_with("moss"), "picking it gives moss and leaves the stone bare")
 	_check(not picker.can_mow(mossy, Tools.of("")), "and there is no more to pick there")
+
+
+## A sword's blow held on at no one (the user's ask 2026-12-22, WorldActions.strong_blow): held its whole draw it cuts
+## the tall grass of an arc before the body, not only the cell before it; held a moment, or not at all, it is a press;
+## at a tree it chops it, as an axe of a part of its power (so it takes more blows than an axe).
+func _test_strong_blow() -> void:
+	var w := _flat(64)
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	var who := Blade.new()
+	who.item = "tools:wooden_sword"
+	var sword := Items.get_item(who.item)
+	for z in range(1, 63):
+		for x in range(1, 63):
+			w.set_cell(x, 1, z, Mat.GRASS)
+	# A spot with three tall cells in a row across the way before the feet (the arc).
+	var row := Vector3i(-1, -1, -1)
+	for z in range(4, 40):
+		for x in range(4, 60):
+			if row.x < 0 and Grass.has_tall(w, Vector3i(x, 1, z)) and Grass.has_tall(w, Vector3i(x - 1, 1, z)) \
+					and Grass.has_tall(w, Vector3i(x + 1, 1, z)):
+				row = Vector3i(x, 1, z)
+	_check(row.x >= 0, "a row of three tall cells grows somewhere")
+	who.position = (Vector3(row.x, 2, row.z + 1) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL
+	who.draw_from = INF
+	_check(actions.strong_blow(who).is_empty(), "a blow not held on is no strong blow")
+	who.draw_from = Time.get_ticks_msec() / 1000.0 - Tools.draw_time(sword) * 0.2
+	_check(actions.strong_blow(who).is_empty() and not is_finite(who.draw_from) and Grass.has_tall(w, row),
+		"held a moment, nor is it, and the draw is put down")
+	who.draw_from = Time.get_ticks_msec() / 1000.0 - 60.0
+	_check(not actions.strong_blow(who).is_empty() and not Grass.has_tall(w, row) and not Grass.has_tall(w, row + Vector3i.LEFT)
+		and not Grass.has_tall(w, row + Vector3i.RIGHT) and w.get_cell(row.x, 1, row.z) == Mat.GRASS,
+		"held its whole draw it cuts the tall grass of the arc and leaves the grass")
+	# A tree before the body: the strong blows fell it, in more of them than a stone axe takes.
+	var tree := Vector2i(40, 50)
+	Growth.place(w, tree.x, 2, tree.y, Trees.first(Trees.BROAD))
+	who.position = Vector3(tree.x + 0.5, 2.0, tree.y + 1.5) * WorldData.CELL
+	var logs := w.log_col(tree.x, tree.y)
+	var blows := 0
+	while w.log_col(tree.x, tree.y) == logs and blows < 60:
+		who.draw_from = Time.get_ticks_msec() / 1000.0 - 60.0
+		if actions.strong_blow(who).is_empty():
+			break
+		blows += 1
+	var hits: int = Trees.SPECIES[Trees.first(Trees.BROAD)].hits
+	var axe := ceili(hits / float(Items.get_item("tools:stone_axe").power))
+	_check(w.log_col(tree.x, tree.y) != logs and blows > axe, "strong blows fell a tree, in %d blows (a stone axe %d)" % [blows, axe])
+
+
+## A Who that holds a blow on (ActionsFight.draw).
+class Blade extends Who:
+	var draw_from := INF
 
 
 ## Roads (decision 210; the user's picks of 2026-12-16: blocks of the build mode, flat in the

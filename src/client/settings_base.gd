@@ -36,7 +36,7 @@ const PATH := "user://settings.cfg"
 ## «По умолчанию» there puts them back as they come and forgets them (reset_test). The
 ## rest (the clock, the weather, «Читы на сервере») is the world's or the moment's.
 const TEST_SAVED := ["player_speed", "skill_rate", "air_jumps", "noclip", "revive_at_death", "free_build", "tool_wear",
-	"no_overload", "instant_craft", "free_items", "no_hunger", "no_thirst", "no_illness", "no_fatigue", "no_cold",
+	"no_overload", "endless_resources", "instant_craft", "free_items", "no_hunger", "no_thirst", "no_illness", "no_fatigue", "no_cold",
 	"no_fall_damage", "invulnerable", "animal_attacks", "time_boost", "shadow_map", "debug_tips", "keys_log",
 	"free_view", "first_person", "perspective", "air_temp", "wind_strength", "wind_dir", "decay_days"]
 ## The switches of the survival section, each with its value that means «survival on»
@@ -137,6 +137,12 @@ const DEFAULTS := {
 	# old, tape). Not part of
 	# the quality presets.
 	"crt": 0,
+	# Red and blue drifting apart towards the screen's edges (grade.gdshader `chroma`, Crt.CHROMA). Not part of the
+	# quality presets.
+	"chroma": false,
+	# A faint glow and softness towards the edges (grade.gdshader `soft_glow`, Crt.SOFT_GLOWS): off, weak, strong.
+	# Not in the presets.
+	"soft_glow": 0,
 	"pixel_scale": 2,
 	"fps_limit": 0,
 	"vsync": 0,
@@ -363,6 +369,7 @@ static func _index_limits() -> Dictionary:
 	return {"time_speed": TIME_SPEEDS.size(), "season_days": SEASON_DAYS.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(), "vsync": VSYNC_MODES.size(),
 		"ui_size": Hud.UI_SIZES.size(), "control_size": Hud.CONTROL_SIZES.size(), "minimap_size": Minimap.SIDES.size(), "camera_cross": 2, "window_mode": 3,
 		"music_often": Music.GAPS.size(), "pickup": WorldActions.PICKUP_NONE + 1, "vibration": 4, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
+		"soft_glow": Crt.SOFT_GLOWS.size(),
 		"palette": Crt.PALETTES.size(), "retro_pixel": Crt.PIXELS.size(),
 		"layer_front_from": CaveLayers.FIRSTS.size(), "layer_front_stretch": CaveLayers.STRETCHES.size(),
 		"layer_above_from": CaveLayers.FIRSTS.size(), "layer_above_stretch": CaveLayers.STRETCHES.size(),
@@ -406,7 +413,7 @@ const WIND_DIRS := [Clock.FREE_WIND_DIR, -PI / 2, -PI / 4, 0.0, PI / 4, PI / 2, 
 ## sends each key back as the game comes. A new switch: its field, a row here, its key in
 ## Cheats.apply.
 const CHEAT_SWITCHES := [["speed", "player_speed"], ["air", "air_jumps"], ["noclip", "noclip"], ["skill", "skill_rate"],
-	["heavy", "no_overload", true], ["hunger", "no_hunger", true], ["thirst", "no_thirst", true], ["illnesses", "no_illness", true],
+	["heavy", "no_overload", true], ["endless", "endless_resources"], ["hunger", "no_hunger", true], ["thirst", "no_thirst", true], ["illnesses", "no_illness", true],
 	["fatigue", "no_fatigue", true], ["cold", "no_cold", true], ["falls", "no_fall_damage", true],
 	["harm", "invulnerable", true], ["free_build", "free_build"], ["tool_wear", "tool_wear"],
 	["instant_craft", "instant_craft"], ["free_items", "free_items"], ["animal_attacks", "animal_attacks"],
@@ -484,6 +491,9 @@ var perspective := 0
 ## Playtest switch: weight past the bag's limit does not slow the character, stop
 ## their jumps or their recovery (Inventory.heavy off). Not saved.
 var no_overload := false
+## Playtest switch: what is spent (eaten, drunk, built, crafted, burnt, shot, worn down) stays
+## in the bag (Inventory.endless, Cheats.apply). Not saved.
+var endless_resources := false
 ## Playtest switch: crafting takes no time (Workshop: a job a frame). Not saved.
 var instant_craft := false
 ## Playtest switch: the craft tab shows every recipe, and «получить» gives the chosen

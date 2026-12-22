@@ -20,6 +20,8 @@ const MOON_POWER := 0.35
 
 var hud
 var on := false
+## UiStyle.glass_turns when the frames were last turned (set_on).
+var _turns_seen := 0
 
 
 func _init(h) -> void:
@@ -31,6 +33,12 @@ func _init(h) -> void:
 ## Turns the style on or off; the parts are restyled at once.
 func set_on(v: bool) -> void:
 	if v == on:
+		# Off, but the style was glass since the last turn (on from the start, then wooden from the main
+		# menu, before the world and the HUD's own turn): the frames made then are glass, turn them back,
+		# the HUD's parts' too (never swapped by _restyle, they have no wood remembered).
+		if not on and UiStyle.glass_turns != _turns_seen:
+			_restyle_made([])
+		_turns_seen = UiStyle.glass_turns
 		return
 	on = v
 	var parts: Array = hud.fader.parts()
@@ -40,22 +48,27 @@ func set_on(v: bool) -> void:
 	for part: Node in parts:
 		_restyle(part)
 	UiStyle.set_glass(on)
-	# The rest of the interface (the windows, the messages): its own frames, the theme's follow it.
+	_restyle_made(parts)
+	_turns_seen = UiStyle.glass_turns
+	if not on:
+		GlassBox.clear_all()
+	set_process(on)
+	if on:
+		_process(0.0)
+
+
+## The rest of the interface (the windows, the messages, the main menu and the death screen beside
+## the HUD): its own frames, the theme's follow UiStyle.set_glass; the HUD's `parts` are left out.
+func _restyle_made(parts: Array) -> void:
 	for c in hud.get_children():
 		if not parts.has(c):
 			_restyle_rest(c, parts)
-	# The main menu and the death screen stand beside the HUD.
 	var game = hud.game
 	if game != null:
 		for key: String in ["menu", "death_screen"]:
 			var screen = game.get(key)
 			if screen is Node:
 				_restyle_rest(screen, parts)
-	if not on:
-		GlassBox.clear_all()
-	set_process(on)
-	if on:
-		_process(0.0)
 
 
 func _restyle(n: Node) -> void:

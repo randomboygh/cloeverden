@@ -48,7 +48,9 @@ switch's field and key on the wire, and «off» sends `cheats_of(_test_defaults)
 (`security_test` `_test_cheats_off`). Over a socket the switch «Cheats on the server» sends them — on a
 server for checking and from the host of any server `src/server/cheats.gd` takes them: speed
 and pace of work, jumps in the air (`Player.cheat_air`), walking through everything (`Body.noclip`, «Noclip» on
-«Player»; the benchmark's walks turn it on), skills' growth, overload, hunger, thirst, tiredness,
+«Player»; the benchmark's walks turn it on), skills' growth, overload, endless resources («Endless resources»,
+`Inventory.endless`: what is eaten, drunk, built, crafted, burnt, shot or worn down stays in the bag; `remove`,
+`use_slot`, `wear_tool` and `set_water` take nothing, moving and throwing away take as ever), hunger, thirst, tiredness,
 cold — one's own; building, wear, making, free items, animals' attacks, the clock — the whole world's
 (`Requests.may_cheat` = `Config.playtest` or a host; on a server for checking AI debugging is for everyone
 too); once, `at` puts the body at a point (`Player.teleport`): the «Go» of the «Markers» tab

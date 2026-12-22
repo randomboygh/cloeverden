@@ -551,7 +551,7 @@ func flush(room := -1) -> Array[PackedByteArray]:
 		if not send_world:
 			out.append(_event(Protocol.CRACKS, [key]))
 		elif _sent.has(key):
-			out.append(_event(Protocol.CRACKS, [key, session.world.cracks_of(key)]))
+			out.append(_event(Protocol.CRACKS, [key, session.world.cracks_of(key), session.world.built_of(key)]))
 	_cracks.clear()
 	if _holes:
 		_holes = false
@@ -647,11 +647,11 @@ func _props_events(out: Array[PackedByteArray]) -> void:
 		_props_next = 0
 
 
-## The cracked cells of chunk `key`, after the chunk itself (the client's copy starts it
-## whole).
+## The cracked cells of chunk `key` and the days of its built cells, after the chunk itself
+## (the client's copy starts it whole and of no known day).
 func _cracks_after(out: Array[PackedByteArray], key: Vector2i) -> void:
-	if session.world.cracks.has(key):
-		out.append(_event(Protocol.CRACKS, [key, session.world.cracks_of(key)]))
+	if session.world.cracks.has(key) or session.world.built.has(key):
+		out.append(_event(Protocol.CRACKS, [key, session.world.cracks_of(key), session.world.built_of(key)]))
 
 
 ## The client's copy of the world: the cells changed in the chunks it holds, the chunks

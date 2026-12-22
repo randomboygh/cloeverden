@@ -79,10 +79,30 @@ const ICE_THIN := 1.2
 ## `ice_holes`).
 var ice_holes := {}
 ## Cracked built cells (Decay, building decay) by chunk: Vector2i(cx, cz) -> {Vector3i:
-## the material that cracked, -1 not known (a save's, a server's copy)}. A cell set anew
-## (set_cell) is whole. The server's Decay writes them; a client's copy over a socket takes
-## them by Protocol.CRACKS; the mesher draws them (ChunkMesher, COLOR.g CRACK_SHADE).
+## the material that cracked (-1 not known: a save's, a server's copy) in the low 16 bits and
+## the crack's step (1..CRACK_STEPS, the number of cracks drawn) from bit 16 (crack, crack_material,
+## crack_step)}. A cell set anew (set_cell) is whole. The server's Decay writes them; a
+## client's copy over a socket takes them by Protocol.CRACKS; the mesher draws them
+## (ChunkMesher.cracked_color).
 var cracks := {}
+## The steps of a crack before the cell falls (decision 3А of 2026-12-22: one hairline crack,
+## then two, then three).
+const CRACK_STEPS := 3
+## The game day each built cell was set, by chunk: Vector2i(cx, cz) -> {Vector3i: the day
+## (Clock.day)}, for the marks of wear that grow with a block's age (wear_step). Only cells of a
+## material that decays or wears (Mat.ages), set while `build_day` is known (the session's
+## clock day, the client's copy's); a cell set anew takes the day of now, one changed to
+## something else loses it. Saved with the decay (Decay.to_dict "built"), sent with a chunk's
+## cracks (Protocol.CRACKS).
+var built := {}
+## The game day of now for the cells set (`built`), -1 not known: no day is kept.
+var build_day := -1
+## The game days a block takes to be fully worn (decision 2В), its wear in WEAR_STEPS steps
+## (the mesher draws a step, so a chunk is drawn again only when a step goes by).
+const WEAR_DAYS := 60.0
+const WEAR_STEPS := 8
+## The wear step of a built cell whose day is not known (an old save's, decision 4А: slightly worn).
+const OLD_WEAR := 2
 ## The chunks kept, by Vector2i(cx, cz) (chunk cx holds the columns cx * CHUNK and on).
 var chunks := {}
 ## WILD for every cell the generator left in place, SHEER besides on loose ground that
@@ -467,6 +487,12 @@ func set_cell(x: int, y: int, z: int, m: int) -> void:
 	c.wild[col] &= ~bit
 	if not cracks.is_empty() and cracks.has(c.key) and cracks[c.key].erase(Vector3i(x, y, z)) and cracks[c.key].is_empty():
 		cracks.erase(c.key)
+	if build_day >= 0 and track_edits and m < Mat.ages.size() and Mat.ages[m] != 0:
+		if not built.has(c.key):
+			built[c.key] = {}
+		built[c.key][Vector3i(x, y, z)] = build_day
+	elif not built.is_empty() and built.has(c.key) and built[c.key].erase(Vector3i(x, y, z)) and built[c.key].is_empty():
+		built.erase(c.key)
 	if not forms.is_empty() and forms.has(Vector3i(x, y, z)):
 		_drop_form(c.key, Vector3i(x, y, z))
 	if turf.has(c.key):
@@ -1071,13 +1097,22 @@ static func top_level(bits: int) -> int:
 
 ## How much snow lies all year at height `y` (in cells, a top or the feet on it) in
 ## column x, z, 0..1: none below the snow line, full two levels above it, as much as the
-## column's climate lets lie (Chunk.frost: none in a desert's hills).
+## column's climate lets lie (Chunk.frost: none in a desert's hills). None on a built
+## cell (a floor, a roof, a wall's top): only the season's snow lies on a building up there,
+## as the world shader draws it.
 func peak_snow(y: float, x: int, z: int) -> float:
 	var high := clampf((y - sea_level - SNOW_LINE) / 2.0, 0.0, 1.0)
 	if high <= 0.0:
 		return 0.0
 	var c: Chunk = chunk_at(x, z)
-	return high if c == null else high * c.frost[col_of(x, z)] / 255.0
+	if c == null:
+		return high
+	var under := floori(y + 0.5) - 1
+	if under >= 0 and under < size_y:
+		var i := (under << LAYER_SHIFT) | col_of(x, z)
+		if c.cells[i] != Mat.AIR and c.natural[i] & WILD == 0:
+			return 0.0
+	return high * c.frost[col_of(x, z)] / 255.0
 
 
 ## The level just above the highest cell of column (x, z) that is not air or leaves, 0
@@ -1702,12 +1737,32 @@ func is_cracked(x: int, y: int, z: int) -> bool:
 	return not in_chunk.is_empty() and in_chunk.has(Vector3i(x, y, z))
 
 
-## Cell `cell` of material `m` (-1 not known) is cracked.
-func crack(cell: Vector3i, m: int) -> void:
+## Cell `cell` of material `m` (-1 not known) is cracked, its crack at step `step`
+## (1..CRACK_STEPS).
+func crack(cell: Vector3i, m: int, step := 1) -> void:
 	var key := chunk_key(cell.x, cell.z)
 	if not cracks.has(key):
 		cracks[key] = {}
-	cracks[key][cell] = m
+	cracks[key][cell] = (clampi(step, 1, CRACK_STEPS) << 16) | (m & 0xFFFF)
+
+
+## The material cell `cell` cracked as, -1 not known, -2 not cracked.
+func crack_material(cell: Vector3i) -> int:
+	var v: int = cracks.get(chunk_key(cell.x, cell.z), {}).get(cell, -1)
+	if v < 0:
+		return -2
+	var m := v & 0xFFFF
+	return -1 if m == 0xFFFF else m
+
+
+## The step of cell `cell`'s crack (1..CRACK_STEPS), 0 not cracked.
+func crack_step(cell: Vector3i) -> int:
+	return crack_step_of(cracks.get(chunk_key(cell.x, cell.z), {}).get(cell, -1))
+
+
+## The step of a crack kept as `v` (a value of `cracks`), 0 for none (-1).
+static func crack_step_of(v: int) -> int:
+	return 0 if v < 0 else clampi(v >> 16, 1, CRACK_STEPS)
 
 
 ## Cell `cell` is mended (its crack gone); whether it was cracked.
@@ -1720,21 +1775,60 @@ func mend(cell: Vector3i) -> bool:
 	return true
 
 
-## The cracked cells of chunk `key` as a flat list x, y, z, ... (Protocol.CRACKS, saves).
+## The cracked cells of chunk `key` as a flat list x, y, z, step, ... (Protocol.CRACKS).
 func cracks_of(key: Vector2i) -> PackedInt32Array:
 	var out := PackedInt32Array()
-	for cell: Vector3i in cracks.get(key, {}):
-		out.append_array([cell.x, cell.y, cell.z])
+	var in_chunk: Dictionary = cracks.get(key, {})
+	for cell: Vector3i in in_chunk:
+		out.append_array([cell.x, cell.y, cell.z, crack_step_of(in_chunk[cell])])
 	return out
 
 
 ## Chunk `key`'s cracked cells are `flat` (cracks_of), materials not known.
 func take_cracks(key: Vector2i, flat: PackedInt32Array) -> void:
 	cracks.erase(key)
-	for i in range(0, flat.size() - 2, 3):
+	for i in range(0, flat.size() - 3, 4):
 		var cell := Vector3i(flat[i], flat[i + 1], flat[i + 2])
 		if chunk_key(cell.x, cell.z) == key:
-			crack(cell, -1)
+			crack(cell, -1, flat[i + 3])
+
+
+## The days the built cells of chunk `key` were set (`built`), each cell one number: its day
+## from bit 15, its level from bit 8, z and x in the chunk under it, 4 bits each (Protocol.CRACKS).
+func built_of(key: Vector2i) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var in_chunk: Dictionary = built.get(key, {})
+	for cell: Vector3i in in_chunk:
+		out.append((clampi(int(in_chunk[cell]), 0, (1 << 16) - 1) << 15) | (cell.y << 8) | ((cell.z & MASK) << 4) | (cell.x & MASK))
+	return out
+
+
+## Chunk `key`'s built cells were set on the days of `packed` (built_of).
+func take_built(key: Vector2i, packed: PackedInt32Array) -> void:
+	built.erase(key)
+	if packed.is_empty():
+		return
+	var in_chunk := {}
+	for v in packed:
+		var y := (v >> 8) & 127
+		if v >= 0 and y < size_y:
+			in_chunk[Vector3i(key.x * CHUNK + (v & MASK), y, key.y * CHUNK + ((v >> 4) & MASK))] = v >> 15
+	built[key] = in_chunk
+
+
+## The wear step (0 new .. WEAR_STEPS fully worn) of a cell set on day `day` (-1 not known:
+## OLD_WEAR) on day `today` (-1 not known: as new).
+static func wear_step_of(day: int, today: int) -> int:
+	if day < 0:
+		return OLD_WEAR
+	if today < 0:
+		return 0
+	return clampi(floori((today - day) * WEAR_STEPS / WEAR_DAYS), 0, WEAR_STEPS)
+
+
+## The wear step of built cell `cell` now (wear_step_of).
+func wear_step(cell: Vector3i) -> int:
+	return wear_step_of(built.get(chunk_key(cell.x, cell.z), {}).get(cell, -1), build_day)
 
 
 # --- Lookups for the client's modules (UI-4: one step, not the dictionaries) --------------
@@ -1759,6 +1853,8 @@ func has_ladder(c: Vector3i) -> bool:
 	return ladders.has(c)
 
 
-## Forgets the cracks of chunk `key` (whole until the cracks the server sends after it).
+## Forgets the cracks and the build days of chunk `key` (whole and of no known day until the
+## server sends them after it).
 func forget_cracks(key: Vector2i) -> void:
 	cracks.erase(key)
+	built.erase(key)

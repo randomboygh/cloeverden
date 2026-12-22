@@ -237,7 +237,7 @@ func _set_down(who, item: Dictionary, slot: int, spot: Vector3i, turn: int, offs
 			cut[c - spot] = m
 		elif had.has(c - spot):
 			cut[c - spot] = had[c - spot]
-	var taken: Array = inv.take_slot(slot, 1)
+	var taken: Array = inv.use_slot(slot, 1)
 	for o: Vector3i in offsets:
 		if world.is_solid(spot.x + o.x, spot.y - 1, spot.z + o.z):
 			_level_ground(spot + o + Vector3i(0, -1, 0))

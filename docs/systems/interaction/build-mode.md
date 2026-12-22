@@ -76,6 +76,16 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`src/client/view/copy_ghost.gd`, `PlanView.show_copy`: meshed once a copy and turn, a few columns a frame, then
   only moved), its things' cells and those it cannot go on as the cursor's boxes (`copy_cells`), and let go it is
   sent as `PLAN_COPY` (`Plans.pack`, with «Земля под фигурой»), as often as wanted.
+  The copy tool's palette has tabs (decision 231, `BuildBar._show_copy_tabs`, `copy_tab`): the ready blueprints by
+  kind (`Blueprints.KINDS`: «Жильё», «Хозяйство», «Мосты и вода», «Защита», «Двор»), then «Мои копии» (the copies kept
+  as above); each tab shows a thing's icon (`COPY_TAB_ICONS`: door, workbench, boat, gate, lantern). Under a kind's tab the cells are its blueprints by level (`_show_ready`: the picture of the block it holds
+  most of, its level of building top left, faded with a toast «Откроется на уровне стройки N» until opened,
+  `ready_open`); one chosen (`choose_ready`, `ready_id`) is a copy (`copied` → `Plans.ready_copy`) laid as a copy is,
+  with its «down» blocks run to the ground in the ghost (`laid_at`, `Plans.founded`), and sent as `PLAN_BLUEPRINT` by
+  its id. Its own buttons beside turn and mirror (`_show_ready_tools`): how many times a stretched one's middle is laid
+  (`next_repeats`), a button a part it may swap showing that block (`next_swap`, `ready_swaps`), its furniture
+  (`toggle_furnish`). A new level of building names the blueprints it opens in its notice (`level_up.gd`), and the
+  knowledge book's card of the skill lists them by level (`KnowledgeBook.skill_opens`).
 - `src/client/input/work_mode.gd` — what the build and the farming modes share (both extend it): the hands remembered on entry and given back on `leave`, the palette of the bag under a filter, the eraser, `auto`; a mode adds its hooks (`_filters`, `_in_palette`, `_show`, `_left`).
 - The build mode is a chain of parts (each calls only itself and the parts before it; callers preload
   `build_mode.gd`): `build_palette.gd` (constants, the shared state, the palette and what is chosen, the

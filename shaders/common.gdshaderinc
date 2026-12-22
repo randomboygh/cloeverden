@@ -475,6 +475,29 @@ bool roofed(vec2 xz, float y) {
 	return y < roof_level(xz) * CELL - 0.01;
 }
 
+// How much the roofs round point xz cover it at height y, 0..1: whether the four columns
+// nearest are roofed, weighed by how near their middles are (bilinear), so it falls off
+// over the cell either side of a roof's edge instead of stepping at the line between columns.
+float roof_cover(vec2 xz, float y) {
+	vec2 c = xz / CELL - 0.5;
+	vec2 b = floor(c);
+	vec2 f = c - b;
+	float r00 = roofed((b + 0.5) * CELL, y) ? 1.0 : 0.0;
+	float r10 = roofed((b + vec2(1.5, 0.5)) * CELL, y) ? 1.0 : 0.0;
+	float r01 = roofed((b + vec2(0.5, 1.5)) * CELL, y) ? 1.0 : 0.0;
+	float r11 = roofed((b + 1.5) * CELL, y) ? 1.0 : 0.0;
+	return mix(mix(r00, r10, f.x), mix(r01, r11, f.x), f.y);
+}
+
+// True where point xz at height y, open to the sky itself, lies in the rim along the edge of
+// a roof, an overhang or a cave ceiling where no snow lies: up to half a cell wide on the open
+// side, dithered texel by texel (`jitter` a random number of the texel) as round a fire
+// (warm_spot), so the snow does not stop in a straight line along the columns. Never further
+// in: the floor by the wall of a house is roofed anyway.
+bool roof_rim(vec2 xz, float y, float jitter) {
+	return roof_cover(xz, y) > 0.05 + 0.45 * jitter;
+}
+
 // Texel distance from texel t of a cell's top to the curve of corner k with corner
 // shape `shape` (the edge of its cut or fill, see MeshFaces.corner_curve,
 // Mat.corner_shape), positive toward the middle of the cell.

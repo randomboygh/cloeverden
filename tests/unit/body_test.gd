@@ -13,6 +13,7 @@ const Drifts := preload("res://src/shared/world/drifts.gd")
 func run() -> void:
 	_test_raycast()
 	_test_walking_rules()
+	_test_peak_snow_built()
 	_test_water()
 	_test_skates()
 	_test_skate_carve()
@@ -80,6 +81,24 @@ func _pool_world() -> WorldData:
 			for y in range(top + 1, 5):
 				w.set_cell(x, y, z, Mat.WATER)
 	return w
+
+
+## Snow lies all year over the snow line on natural ground only (WorldCells.peak_snow): on a
+## block built up there (set_cell clears its natural flag) only the season's snow lies, so in
+## summer it does not slow the body, take prints or give snow to the hands.
+func _test_peak_snow_built() -> void:
+	var w := WorldData.new(48, Vector2i(16, 16))
+	var top := w.sea_level + WorldData.SNOW_LINE + 3
+	for y in top:
+		for x in [2, 4]:
+			w.set_cell(x, y, x, Mat.STONE)
+			w.set_natural(x, y, x, true)
+	w.set_cell(4, top, 4, Mat.STONE)
+	_check(w.peak_snow(top, 2, 2) == 1.0 and w.peak_snow(top + 0.4, 2, 2) == 1.0,
+		"snow lies all year on the natural ground over the snow line")
+	_check(w.peak_snow(top + 1, 4, 4) == 0.0 and w.peak_snow(top + 1.4, 4, 4) == 0.0,
+		"none all year on a block built there")
+	_check(w.peak_snow(w.sea_level + 10, 2, 2) == 0.0, "none under the snow line")
 
 
 func _test_water() -> void:

@@ -17,6 +17,21 @@ uniform vec3 haze_color : source_color = vec3(0.6);
 uniform float haze_amount = 0.0;
 uniform float haze_patchy = 0.7;
 uniform vec2 haze_offset = vec2(0.0);
+// Thick fog closes in round the player (Sky._update_grade, CameraRig._place_fog_ring): the picture fades into the
+// fog's colour from the edges, the clear ring smaller the thicker the fog. fog_ring: how thick (0 none, 1 the
+// thickest); fog_ring_at: the player's place on the picture (0..1).
+uniform float fog_ring = 0.0;
+uniform vec2 fog_ring_at = vec2(0.5);
+uniform vec3 fog_ring_color : source_color = vec3(0.6);
+// The ring at the thickest: x how far its clear middle reaches (a share of the half diagonal), y how opaque its
+// edge is (by day less than by night, Sky.FOG_RING_DAY).
+uniform vec2 fog_ring_look = vec2(0.12, 0.95);
+// Chromatic aberration (the setting «Хроматические аберрации», Crt.set_chroma): red and blue apart over the whole
+// picture, by chroma.x of its pixels sideways in the middle and chroma.y more outwards in a corner, as in a cheap lens.
+uniform vec2 chroma = vec2(0.0);
+// A soft glow (the setting «Мягкое свечение», Crt.set_glow): as after strong drink (`drunk`) but faint and on the
+// whole picture, the picture softer from the middle towards the edges and the bright parts glowing a little.
+uniform float soft_glow = 0.0;
 // The world pixel at the top left of the image, so the banks stay on the ground as
 // the view moves.
 uniform vec2 view_origin = vec2(0.0);
@@ -711,6 +726,13 @@ void fragment() {
 			src = texture(TEXTURE, uv).rgb;
 		}
 	}
+	if (chroma.x > 0.0 || chroma.y > 0.0) {
+		// Red to the right and outwards, blue the other way: a little in the middle, the most in the corners.
+		vec2 q = (UV - 0.5) / TEXTURE_PIXEL_SIZE / length(0.5 / TEXTURE_PIXEL_SIZE);
+		vec2 off = (vec2(chroma.x, 0.0) + q * dot(q, q) * chroma.y) * TEXTURE_PIXEL_SIZE;
+		// Read filtered (crt_view): a shift of half a pixel is a blend, not a flip between two pixels.
+		src = vec3(texture(crt_view, uv + off).r, src.g, texture(crt_view, uv - off).b);
+	}
 	if (sway > 0.0) {
 		// The second image, a few pixels off and wandering, comes and goes.
 		vec2 off = vec2(sin(TIME * 0.7), cos(TIME * 0.53)) * (1.5 + 2.5 * sway) * TEXTURE_PIXEL_SIZE;
@@ -763,6 +785,14 @@ void fragment() {
 		float bank = clamp((n - 0.35) * 3.0 + dither * 0.25, 0.0, 1.0);
 		float k = haze_amount * mix(1.0, floor(bank * 4.0 + 0.5) / 4.0, haze_patchy);
 		c = mix(c, haze_color, k);
+	}
+	if (fog_ring > 0.0) {
+		// The fog's colour from the edges in, by the picture's shape round the player; dithered so it has no bands.
+		vec2 shape = vec2(TEXTURE_PIXEL_SIZE.y / TEXTURE_PIXEL_SIZE.x, 1.0);
+		float d = length((UV - fog_ring_at) * shape) / length(shape * 0.5);
+		float inner = mix(0.75, fog_ring_look.x, fog_ring);
+		float k = smoothstep(inner, inner + mix(0.6, 0.45, fog_ring), d + dither * 0.04);
+		c = mix(c, fog_ring_color, k * mix(0.6, fog_ring_look.y, fog_ring));
 	}
 	if (sway > 0.0) {
 		// The eyelids: the edges darken and lift again, slowly, more the more tired.
@@ -817,6 +847,23 @@ void fragment() {
 			blur += texture(TEXTURE, uv + way * (i >= 4 ? 4.0 : 2.0) * (0.75 + 3.0 * soft)).rgb;
 		}
 		c += (blur / 8.0 - src) * exposure * min(1.0, 0.35 * drunk + soft * 1.6);
+	}
+	if (soft_glow > 0.0) {
+		// Soft everywhere, evenly more from the middle out to every edge of the screen (the user's asks 2026-12-22):
+		// 0 in the middle, 1 at each edge whatever the screen's shape, the corners as the edges. The taps keep one
+		// reach, so a regular pattern (roof tiles) blurs alike everywhere and only the amount changes.
+		float r = clamp(length((UV - 0.5) * 2.0), 0.0, 1.0);
+		float soft = soft_glow * mix(0.45, 1.0, r);
+		vec3 glow = vec3(0.0);
+		vec3 blur = vec3(0.0);
+		for (int i = 0; i < 8; i++) {
+			float a = float(i) * 0.785398 + (i >= 4 ? 0.392699 : 0.0);
+			vec3 s = texture(crt_view, uv + vec2(cos(a), sin(a)) * TEXTURE_PIXEL_SIZE * (i >= 4 ? 3.0 : 1.5)).rgb;
+			blur += s;
+			glow += s * smoothstep(0.55, 1.0, max(s.r, max(s.g, s.b)));
+		}
+		c += (blur / 8.0 - src) * exposure * min(1.0, soft * 0.85);
+		c += glow / 8.0 * exposure * tint * 0.3 * soft_glow * (0.6 + 0.4 * r);
 	}
 	if (death_look > 0) {
 		c = death_grade(c, px, dither);

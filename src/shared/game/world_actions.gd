@@ -90,6 +90,9 @@ func act_in_front(who, top: int) -> Dictionary:
 	var blow := strike(who, Tools.hunts(arm))
 	if not blow.is_empty():
 		return blow
+	var strong := strong_blow(who)
+	if not strong.is_empty():
+		return strong
 	if not body.is_empty():
 		return take_body(who, body)
 	var farm := farm_in_front(who)
@@ -112,6 +115,47 @@ func act_in_front(who, top: int) -> Dictionary:
 		who.nag("ice", "[the_water_is_frozen]")
 		return {"swing": IDLE_SWING}
 	return swing_air(who, Vector3.INF)
+
+
+## A sword's blow held on at no one (the user's ask 2026-12-22): struck at least ActionsFight.STRONG_FROM of its
+## `draw`, it chops the tree right before the body with `strong_chop` of the blow grown by the hold (STRONG_BLOW;
+## an axe of that power, so far less than an axe and slower for the hold), else cuts the tall grass in an arc
+## `strong_area` cells wide before it (a scythe's is wider and cuts the grass to the ground), knocking the
+## berries off the ripe bushes there. {} when the blow was not held so long (the draw is put down all the same)
+## or there is neither: the press works on as it does.
+func strong_blow(who) -> Dictionary:
+	var t: Dictionary = who.tool()
+	if not Tools.strong(t):
+		return {}
+	var k := blow_share(who, t)
+	if k < STRONG_FROM:
+		return {}
+	var step: Vector2i = who.facing_step()
+	var chop_share := float(t.get("strong_chop", 0.0))
+	if chop_share > 0.0:
+		var f: Vector3i = who.feet()
+		for o in Tools.sector(step):
+			# Only the columns before the body, the near ring first (Tools.sector's order).
+			if o.x * step.x + o.y * step.y <= 0:
+				continue
+			var col := Vector2i(f.x + o.x, f.z + o.y)
+			if not world.trees.has(col) or world.log_col(col.x, col.y) == 0:
+				continue
+			var trunk := trunk_cell(who, col)
+			if absi(trunk.y - f.y) > 2:
+				continue
+			var power := maxi(1, roundi(float(t.power) * lerpf(1.0, STRONG_BLOW, k) * chop_share))
+			var done := chop(who, trunk, power)
+			if not done.is_empty():
+				return done
+	var area := int(t.get("strong_area", 0))
+	if area > 0 and Tools.mows(t):
+		var wide := t.duplicate()
+		wide.area = area
+		var cells := mow_targets(who, front_order(who), wide)
+		if not cells.is_empty():
+			return mow_swing(who, cells, area)
+	return {}
 
 
 ## Gathers from the tree or the bush of `work` (see front_targets) with the hand in use of

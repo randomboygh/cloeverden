@@ -440,13 +440,14 @@ func mow_targets(who, order: Array[Vector3i], t: Dictionary) -> Array[Vector3i]:
 	return out
 
 
-## Cuts the grass on top of `cells` in one swing of the tool in use (see mow).
-func mow_swing(who, cells: Array[Vector3i]) -> Dictionary:
+## Cuts the grass on top of `cells` in one swing of the tool in use (see mow); `area` stands for the tool's own (a
+## sword's strong blow, WorldActions.strong_blow).
+func mow_swing(who, cells: Array[Vector3i], area := 0) -> Dictionary:
 	var t: Dictionary = who.tool()
 	# A scythe's arc knocks the berries off the ripe bushes in it too.
 	# (Not `x if c else []`: an untyped [] put into a typed array is a script error.)
 	var arc: Array[Vector3i] = []
-	if not cells.is_empty() and t.area > 1:
+	if not cells.is_empty() and (area if area > 0 else int(t.area)) > 1:
 		arc = Tools.sweep(cells[0], who.facing_step())
 	if cells.is_empty():
 		return {}

@@ -23,6 +23,7 @@ const Plants := preload("res://src/shared/content/plants.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const Drifts := preload("res://src/shared/world/drifts.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
+const Items := preload("res://src/shared/content/items.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const CELL := 0.5
 ## How far around the player (in cells) the shore, water and lone tree searches look:
@@ -992,6 +993,37 @@ func garden(w, at: Vector3i, rows := 6) -> void:
 		main.chunks.on_cell_changed(at + Vector3i(dx, 0, 2))
 
 
+## A hut of logs under a flat roof of tiles, 5×4 cells, north-west of `at` (the player's cell,
+## its level the floor's top), and a stone tower 3×3 cells and 7 high north-east of it: the
+## shot of the snow over the snow line (peak-hut), which lies on natural ground all year and
+## on built cells only in winter.
+func peak_hut(w, at: Vector3i) -> void:
+	var logs: int = maxi(Mat.index("materials:log_wall"), Mat.STONE)
+	var planks: int = maxi(Mat.index("materials:planks"), Mat.STONE)
+	var tiles: int = maxi(Mat.index("materials:roof_tiles"), Mat.STONE)
+	for z in range(at.z - 8, at.z - 2):
+		for x in range(at.x - 6, at.x + 7):
+			for y in range(at.y - 1, at.y + 10):
+				w.set_cell(x, y, z, Mat.AIR)
+	for z in range(at.z - 7, at.z - 3):
+		for x in range(at.x - 5, at.x):
+			w.set_cell(x, at.y - 1, z, planks)
+			if x == at.x - 5 or x == at.x - 1 or z == at.z - 7 or z == at.z - 4:
+				for y in range(at.y, at.y + 3):
+					w.set_cell(x, y, z, logs)
+	for z in range(at.z - 8, at.z - 2):
+		for x in range(at.x - 6, at.x + 1):
+			w.set_cell(x, at.y + 3, z, tiles)
+	for z in range(at.z - 7, at.z - 4):
+		for x in range(at.x + 2, at.x + 5):
+			for y in range(at.y - 1, at.y + 6):
+				w.set_cell(x, y, z, Mat.STONE)
+	for z in range(at.z - 9, at.z - 1, 2):
+		for x in range(at.x - 7, at.x + 8, 2):
+			for y in range(at.y - 2, at.y + 8, 2):
+				main.chunks.on_cell_changed(Vector3i(x, y, z))
+
+
 ## Lowers each lone bump in `area` (a column of natural ground one cell higher than all
 ## four around it, no tree, bush or thing on it) to the ground round it, its top kept
 ## (grass stays grass). Returns the columns lowered.
@@ -1143,6 +1175,42 @@ func walls(w, at: Vector3) -> Vector3:
 	for dx in range(-32, 17, 8):
 		main.chunks.on_cell_changed(spot + Vector3i(dx, 0, -2))
 	return (Vector3(spot) + Vector3(-6.5, 0.0, 2.5)) * CELL
+
+
+## Blocks of material `id` by their age on flat ground near `at` (wear growing with the days,
+## WorldData.built; building decay's crack steps, WorldData.cracks): from the west, pieces two
+## cells wide and deep, three high, built 0, 15, 30, 45 and 60 game days ago, one of no known
+## day (an old save's), then cracked at steps 1, 2 and 3. The day of now is 300. Returns where
+## the player stands: south of the middle.
+func aging(w, at: Vector3, id: String) -> Vector3:
+	var spot := Vector3i((flat_near(w, at) / CELL).floor())
+	var m: int = maxi(Mat.index(id), Mat.STONE)
+	var today := 300
+	for c in [main.session.clock, main.clock]:
+		if c != null:
+			c.day = today
+	w.build_day = today
+	var ages := [0, 15, 30, 45, 60, -1, 60, 60, 60]
+	for i in ages.size():
+		var x0 := spot.x - 13 + i * 3
+		for dx in 2:
+			for dz in range(-5, -3):
+				for dy in 3:
+					var c := Vector3i(x0 + dx, spot.y + dy, spot.z + dz)
+					w.set_cell(c.x, c.y, c.z, m)
+					var key := WorldData.chunk_key(c.x, c.z)
+					if ages[i] < 0:
+						w.built.get(key, {}).erase(c)
+					else:
+						w.built[key][c] = today - int(ages[i])
+					if i >= 6:
+						w.crack(c, m, i - 5)
+	for c: Vector3i in w.bushes.keys():
+		if absi(c.x - spot.x) <= 20 and c.z >= spot.z - 7 and c.z <= spot.z + 2:
+			w.remove_bush(c)
+	for dx in range(-16, 17, 8):
+		main.chunks.on_cell_changed(spot + Vector3i(dx, 0, -4))
+	return (Vector3(spot) + Vector3(0.5, 0.0, 1.5)) * CELL
 
 
 ## A cellar dug `depth` cells into flat ground (backlog 2g item 8): a room six cells by five
@@ -2836,3 +2904,130 @@ func rope_cliff(w, at: Vector3, stand: String, high := 4) -> Vector3:
 		"top":
 			return (Vector3(spot.x - 1, y + high, spot.z - 5) + Vector3(0.5, 0.0, 0.5)) * CELL
 	return (Vector3(spot.x + 1, y, spot.z + 1) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
+## A ready blueprint (decision 231) built at once from its record `bp` (Blueprints) (layers bottom up, rows north to south,
+## letters west to east): its ground layer on the ground at `at`, north-west corner `size` / 2 off it, the trees, bushes
+## and tall grass round it gone, natural ground over its ground layer inside its outline cut away, «down» blocks run down
+## to solid ground. `water` [x0, z0, x1, z1, depth] off its corner: a pool dug there first (bridges, a pier). `mound`:
+## earth heaped beside each column to its top block (stairs up a slope). Returns the spot `front` cells south of it.
+func blueprint(w, at: Vector3, bp: Dictionary, opts := {}) -> Vector3:
+	var size: Array = bp.size
+	var g := Vector3i((at / CELL).floor())
+	var corner := Vector3i(g.x - int(size[0]) / 2, 0, g.z - int(size[2]) / 2)
+	var top: int = w.surface_y(g.x, g.z) - 1
+	var ground := int(bp.get("ground", 0))
+	var r := Rect2i(corner.x, corner.z, int(size[0]), int(size[2]))
+	for c: Vector3i in w.bushes.keys():
+		if r.grow(4).has_point(Vector2i(c.x, c.z)):
+			w.remove_bush(c)
+	for key: Vector2i in w.trees.keys():
+		if r.grow(4).has_point(key):
+			w.remove_tree(key.x, key.y)
+			for y in range(top - 3, top + 20):
+				if w.get_cell(key.x, y, key.y) in [Mat.LOG, Mat.LEAVES]:
+					w.set_cell(key.x, y, key.y, Mat.AIR)
+	for z in range(r.position.y - 6, r.end.y + 10):
+		for x in range(r.position.x - 6, r.end.x + 6):
+			for y in range(top - 6, top + 22):
+				if w.get_cell(x, y, z) == Mat.LEAVES:
+					w.set_cell(x, y, z, Mat.AIR)
+	# The site levelled as the real thing would: what stands over the ground layer inside the outline cut, pits under it
+	# filled with earth (only for these shots: the foundation is the blueprint's own «down» blocks).
+	for z in range(r.position.y - 2, r.end.y + 2):
+		for x in range(r.position.x - 2, r.end.x + 2):
+			for y in range(top + 1, top + 24):
+				if w.get_cell(x, y, z) != Mat.AIR:
+					w.set_cell(x, y, z, Mat.AIR)
+			for y in range(top - 3, top + 1):
+				if w.get_cell(x, y, z) == Mat.AIR or w.get_cell(x, y, z) == Mat.WATER:
+					w.set_cell(x, y, z, Mat.DIRT)
+			var t: int = w.surface_y(x, z) - 1
+			if Grass.has_tall(w, Vector3i(x, t, z)):
+				w.set_turf(Vector3i(x, t, z), "")
+	if opts.has("water"):
+		var q: Array = opts.water
+		for z in range(corner.z + int(q[1]), corner.z + int(q[3]) + 1):
+			for x in range(corner.x + int(q[0]), corner.x + int(q[2]) + 1):
+				for y in range(top - int(q[4]) - 1, top + 1):
+					w.set_cell(x, y, z, Mat.WATER if y > top - int(q[4]) - 1 and y < top else (Mat.AIR if y == top else Mat.DIRT))
+				w.set_cell(x, top - int(q[4]) - 1, z, Mat.index("resources:sand"))
+	var parts: Dictionary = bp.get("parts", {})
+	var legend: Dictionary = bp.get("legend", {})
+	var layers: Array = bp.layers
+	var cut_cells: Array = []
+	for i in layers.size():
+		var y := top + i - ground
+		var rows: Array = layers[i]
+		for dz in rows.size():
+			var row: String = rows[dz]
+			for dx in row.length():
+				var ch := row[dx]
+				var c := Vector3i(corner.x + dx, y, corner.z + dz)
+				if ch == " ":
+					continue
+				if ch == ".":
+					w.set_cell(c.x, c.y, c.z, Mat.AIR)
+					continue
+				var tokens: PackedStringArray = String(legend.get(ch, "")).split(" ", false)
+				if tokens.is_empty():
+					continue
+				var id: String = parts.get(tokens[0], tokens[0])
+				var m := Mat.index(Items.get_item(id).get("place", ""))
+				if m < 0:
+					push_error("blueprint %s: no material %s" % [bp.id, id])
+					continue
+				w.set_cell(c.x, c.y, c.z, m)
+				var form := 0
+				var faces := {"n": 0, "e": 1, "s": 2, "w": 3}
+				for k in range(1, tokens.size()):
+					var f: int = {"ramp": WorldData.FORM_RAMP, "upper": WorldData.FORM_UPPER, "stairs": WorldData.FORM_STAIRS,
+						"hip": WorldData.FORM_HIP, "notch": WorldData.FORM_NOTCH}.get(tokens[k], -1)
+					if f >= 0:
+						form = f | int(faces.get(tokens[k + 1] if k + 1 < tokens.size() else "n", 0)) << 2
+					if tokens[k] == "down":
+						for d in range(1, 12):
+							var b: int = w.get_cell(c.x, c.y - d, c.z)
+							if b != Mat.AIR and b != Mat.WATER:
+								break
+							w.set_cell(c.x, c.y - d, c.z, m)
+				if form != 0:
+					w.set_form(c.x, c.y, c.z, form)
+	if opts.has("mound"):
+		var w_size := int(size[0])
+		var peak := 0
+		for dz in range(-4, int(size[2])):
+			var hi := -1
+			if dz >= 0:
+				for i in layers.size():
+					var row: String = layers[i][dz]
+					for ch in row:
+						if ch != " " and ch != ".":
+							hi = i
+			var y_top := top + (hi - ground if dz >= 0 else peak)
+			peak = maxi(peak, hi - ground)
+			for x in range(corner.x - 4, corner.x + w_size + 4):
+				if dz >= 0 and x >= corner.x and x < corner.x + w_size:
+					continue
+				for y in range(top + 1, y_top + 1):
+					w.set_cell(x, y, corner.z + dz, Mat.GRASS if y == y_top else Mat.DIRT)
+		for dz in range(-4, 0):
+			for x in range(corner.x, corner.x + w_size):
+				for y in range(top + 1, top + peak + 1):
+					w.set_cell(x, y, corner.z + dz, Mat.GRASS if y == top + peak else Mat.DIRT)
+	var p = main.session.placed
+	for key in ["things", "extras"]:
+		for t: Dictionary in bp.get(key, []):
+			var c := Vector3i(corner.x + int(t.at[0]), top + int(t.at[1]) - ground, corner.z + int(t.at[2]))
+			if p.is_light_item(t.item):
+				p.put_light(t.item, c)
+			else:
+				p.put(t.item, c, {"turn": int(t.turn), "text": Picture.made(t.item)})
+	for dz in range(-16, int(size[2]) + 17, 8):
+		for dx in range(-16, int(size[0]) + 17, 8):
+			main.chunks.on_cell_changed(Vector3i(corner.x + dx, top, corner.z + dz))
+	if opts.has("stand"):
+		var at2 := Vector2i(corner.x + int(opts.stand[0]), corner.z + int(opts.stand[1]))
+		return (Vector3(at2.x, w.surface_y(at2.x, at2.y), at2.y) + Vector3(0.5, 0.0, 0.5)) * CELL
+	# The player east of it, by its middle (the view centred near it, tall ones a little south).
+	return (Vector3(corner.x + int(size[0]) + 1, top + 1, corner.z + int(size[2]) / 2 + int(opts.get("front", 0))) + Vector3(0.5, 0.0, 0.5)) * CELL

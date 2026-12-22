@@ -126,6 +126,9 @@ static var shader_bits: PackedInt32Array = []
 static var burns: PackedFloat32Array = []
 ## How fast a built cell of each material decays (the `decay` field; 0 never, see Decay).
 static var decays: PackedFloat32Array = []
+## 1 for a material whose built cells keep the day they were set (WorldData.built): one that
+## decays or wears (`decay`, `wear`).
+static var ages := PackedByteArray()
 ## The colour of the light each material casts where it shows to the air (the `light`
 ## field), and 1 in `lit` for those that cast one (ChunkMesher notes where they show).
 static var lights: Array = []
@@ -159,6 +162,7 @@ static func refresh() -> void:
 	shader_bits = []
 	burns = []
 	decays = []
+	ages = PackedByteArray()
 	lights = []
 	lit = []
 	var hotbar := []
@@ -172,6 +176,7 @@ static func refresh() -> void:
 		shader_bits.append(r.priority | (DRAINS if r.drains else 0) | (GROUNDS.find(r.ground) << GROUND_SHIFT) | (r.fray << FRAY_SHIFT) | (r.side_fray << SIDE_FRAY_SHIFT) | (roundi(r.glow * 15.0) << GLOW_SHIFT) | (WAVY if r.wavy else 0) | (MOLTEN if r.molten else 0) | (WEARS.find(r.wear) << WEAR_SHIFT) | (_relief_step(r.snow_relief) << SNOW_RELIEF_SHIFT))
 		burns.append(r.burns)
 		decays.append(r.decay)
+		ages.append(1 if r.decay > 0.0 or WEARS.find(r.wear) > 0 else 0)
 		lights.append(r.light)
 		lit.append(1 if r.light != null else 0)
 		if r.hotbar > 0:

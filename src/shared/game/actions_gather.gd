@@ -114,9 +114,9 @@ func trunk_cell(who, col: Vector2i) -> Vector3i:
 
 ## A hit with the axe at the tree whose trunk holds `cell`; it falls when the hits add
 ## up to its species' `hits`.
-func chop(who, cell: Vector3i) -> Dictionary:
+func chop(who, cell: Vector3i, power := 0) -> Dictionary:
 	var t: Dictionary = who.tool()
-	if not Tools.can_chop(t):
+	if power <= 0 and not Tools.can_chop(t):
 		who.nag("tool", "[trees_are_chopped_with_an]")
 		return {}
 	if not _is_trunk(cell) or not _may(who, cell, "harvest") or not who.act("chop", "chop"):
@@ -126,7 +126,7 @@ func chop(who, cell: Vector3i) -> Dictionary:
 	var s: Dictionary = Trees.SPECIES[world.trees[col]]
 	# The axe decides the blow (its power against the tree's `hits`); the skill of chopping
 	# paces the swing, spares the stamina and now and then leaves one log more (fell).
-	var blow := _blow(who, "chop", t.power)
+	var blow := _blow(who, "chop", power if power > 0 else t.power)
 	if not chops.has(col) and chops.size() >= CHOPS_KEPT:
 		_forget_chops()
 	chops[col] = chops.get(col, 0) + blow

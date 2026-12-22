@@ -423,6 +423,11 @@ const SHOTS := {
 	"fog-dense-forest": {"time": 0.33, "season": 2, "weather": "dense_fog", "forest": true},
 	"fog-dense-river": {"time": 0.33, "season": 2, "weather": "dense_fog", "place": "river"},
 	"fog-simple": {"time": 0.33, "season": 2, "weather": "fog", "fog": false},
+	# Thick fog closing in round the player (Sky.fog_ring) at night, and the chromatic aberration setting.
+	"fog-dense-night": {"time": 0.9, "season": 2, "weather": "dense_fog", "forest": true, "moon": 0.5},
+	"fx-chroma": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true, "settings": {"chroma": true}},
+	"fx-soft-glow": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true, "settings": {"soft_glow": 2}},
+	"fx-chroma-glow": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true, "settings": {"chroma": true, "soft_glow": 2}},
 	# A rainbow after rain, away from the sun: morning (the sun in the east, the bow in
 	# the west), noon (low and faint) and evening.
 	# The northern lights over a polar land on a winter night (AirEffects._aurora).
@@ -512,6 +517,12 @@ const SHOTS := {
 	# The same walls left 2.5 game days a stage (places.age_near): wattle and the hut a
 	# ruin of their lowest row, the wooden walls two rows, brick and cut stone cracked.
 	"decay-ruins": {"time": 0.4, "season": 1, "walls": true, "ruins": 2.5},
+	# Wear growing with a block's age and the crack steps of building decay (places.aging):
+	# built 0, 15, 30, 45, 60 days ago, of no known day, cracked at steps 1, 2, 3.
+	"aging-brick": {"time": 0.4, "season": 1, "aging": "materials:brick", "clear_trees": [-30, -24, 30, 24], "clear_leaves": true, "hide": ["chunks: grass"]},
+	"aging-planks": {"time": 0.4, "season": 1, "aging": "materials:planks", "clear_trees": [-30, -24, 30, 24], "clear_leaves": true, "hide": ["chunks: grass"]},
+	"aging-stone": {"time": 0.4, "season": 1, "aging": "materials:cut_stone", "clear_trees": [-30, -24, 30, 24], "clear_leaves": true, "hide": ["chunks: grass"]},
+	"aging-roof": {"time": 0.4, "season": 1, "aging": "materials:roof_tiles", "clear_trees": [-30, -24, 30, 24], "clear_leaves": true, "hide": ["chunks: grass"]},
 	# A cliff of turf, soil, stone with ore veins, sand, clay and a block of brick
 	# (Places.strata): how materials meet on the sides of cells.
 	"strata": {"time": 0.42, "season": 1, "strata": true},
@@ -574,6 +585,14 @@ const SHOTS := {
 		"building_copy": {"box": [Vector3i(-8, -1, -9), Vector3i(0, -1, -3)], "openings": [["tools:door", Vector3i(-4, 0, -4)], ["tools:window", Vector3i(-6, 1, -4)], ["tools:window", Vector3i(-2, 1, -4)]], "at": Vector3i(8, -1, -6), "show": "laid"}},
 	"build-copy-phone": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "build_mode": "draw", "hide": ["chunks: grass"], "clear_trees": [-22, -18, 22, 22], "touch": true, "flights": [[0, "square", Vector3i(-7, 0, -8), Vector3i(-1, 0, -4), 3], [2, "roof", Vector3i(-7, 3, -8), Vector3i(-1, 3, -4), 1, "materials:roof_tiles"]],
 		"building_copy": {"box": [Vector3i(-8, -1, -9), Vector3i(0, -1, -3)], "openings": [["tools:door", Vector3i(-4, 0, -4)], ["tools:window", Vector3i(-6, 1, -4)], ["tools:window", Vector3i(-2, 1, -4)]], "at": Vector3i(2, -1, 2), "kept": 2, "show": "paste"}},
+	"build-blueprint-house": {"skills": {"build": 5}, "time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "build_mode": "draw", "hide": ["chunks: grass"], "clear_trees": [-22, -18, 22, 22], "settings": {"pixel_scale": 3},
+		"building_copy": {"ready": "core:house", "at": Vector3i(4, -1, -4), "show": "paste"}},
+	"build-blueprint-phone": {"skills": {"build": 5}, "time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "build_mode": "draw", "hide": ["chunks: grass"], "clear_trees": [-22, -18, 22, 22], "touch": true,
+		"building_copy": {"ready": "core:cabin", "swaps": {"roof": "materials:roof_tiles"}, "furnish": true, "at": Vector3i(2, -1, -3), "show": "paste"}},
+	"build-blueprint-street": {"skills": {"build": 6}, "time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "build_mode": "draw", "hide": ["chunks: grass"], "clear_trees": [-22, -18, 22, 22], "settings": {"pixel_scale": 3},
+		"building_copy": {"ready": "core:street", "at": Vector3i(4, -1, -4), "show": "laid"}},
+	"build-blueprint-bridge": {"skills": {"build": 6}, "time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "build_mode": "draw", "hide": ["chunks: grass"], "clear_trees": [-22, -18, 22, 22], "settings": {"pixel_scale": 3},
+		"building_copy": {"ready": "core:stone_wall", "repeats": 3, "at": Vector3i(2, -1, -4), "show": "paste"}},
 	"build-room-door": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
 		"stroke_at": [Vector3i(-3, 0, -9), Vector3i(3, 0, -4)], "room_door": true, "hide": ["chunks: grass"]},
 	"build-room-no-door": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
@@ -1187,6 +1206,14 @@ const SHOTS := {
 	"ground-house-windows-dusk": {"time": 0.8, "season": 1, "at": [70, -44]},
 	"clouds-cliffs": {"time": 0.36, "season": 1, "place": "cliffs", "clouds": 0.5},
 	"peak": {"time": 0.42, "season": 1, "place": "peak"},
+	# A fireplace burning in the log cabin in deep snow and in a morning's hoarfrost: small bare spots
+	# on the roof over it (roof_thaw), the snow's ragged rim at the roof's edge (roof_rim).
+	"roof-warm": {"time": 0.4, "season": 3, "snow": 1.0, "weather": "clear", "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "cabin_fire": true, "cabin_front": 3, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},
+	"roof-warm-frost": {"time": 0.3, "season": 2, "weather": "clear", "hoar": 1.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "cabin_fire": true, "cabin_front": 3, "hud": false, "settings": {"pixel_scale": 4}},
+	# A hut and a stone tower on a peak (places.peak_hut): bare built tops in summer, snow on them
+	# in winter only, as the peak's ground keeps its snow all year.
+	"peak-hut": {"time": 0.42, "season": 1, "place": "peak", "peak_hut": true, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},
+	"peak-hut-winter": {"time": 0.42, "season": 3, "snow": 1.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "place": "peak", "peak_hut": true, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},
 	"waterfall": {"time": 0.42, "season": 1, "place": "waterfall"},
 	"rapids": {"time": 0.42, "season": 1, "place": "rapids"},
 	"delta": {"time": 0.42, "season": 1, "place": "delta"},
@@ -2638,6 +2665,13 @@ const SHOTS := {
 	"aim-blow-gif": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"], "hands": {"tool": "tools:iron_sword", "facing": "s"},
 		"beasts": [["animals:boar", 1, 2, "warn"]], "aim": {"share": 0.0, "melee": true}, "aim_grow": [16, 22], "frames_every": 36, "frames_ms": 60,
 		"settings": {"pixel_scale": 4}},
+	# The stick aims a draw (the user's ask 2026-12-22): facing east, the stick pushed north-east locks the deer there,
+	# not the one ahead; a sword's blow held on at no one, for a strong blow at the grass or a tree before it.
+	"aim-stick": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"], "hands": {"tool": "tools:wooden_bow", "other": "tools:arrow", "facing": "e"},
+		"beasts": [["animals:deer", 7, -1, "eat"], ["animals:deer", 5, -5, "eat"]], "aim": {"share": 0.5, "way": [1, -1]},
+		"settings": {"pixel_scale": 4}},
+	"aim-strong": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"], "hands": {"tool": "tools:iron_sword", "facing": "s"},
+		"aim": {"share": 0.8, "strong": true}, "settings": {"pixel_scale": 4}},
 	"beasts": {"time": 0.42, "season": 1, "clearing": true, "hands": {"tool": "tools:iron_spear", "facing": "e"},
 		"beasts": [["animals:boar", -3, 1, "warn"], ["animals:wolf", 2, 0, "bite"], ["animals:bear", 1, -3, "bite"]]},
 	# A pack of wolves at dawn running down a tired deer of a herd, the kill, and the wolves
@@ -2969,6 +3003,9 @@ const SHOTS := {
 	"ui-settings-building": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "game",
 		"menu_end": true},
 	"ui-settings-graphics": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "graphics"},
+	# The end of «Графика»: the retro screen's rows, the aberration on and the soft glow weak.
+	"ui-settings-retro": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "graphics",
+		"menu_end": true, "settings": {"chroma": true, "soft_glow": 1}},
 	# «Другое» with «Сохранения» on top (SavesFile): as it opens, and its buttons at work and done.
 	"ui-settings-saves": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "other",
 		"saves_file": true},

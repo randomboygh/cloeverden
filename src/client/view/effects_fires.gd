@@ -640,7 +640,9 @@ func remove_campfire(rec: Dictionary) -> void:
 
 ## Warmth around the fires for the shaders (heat_map, see ground.gdshaderinc): one
 ## texel per world unit, r = heat falling off over HEAT_RADIUS units, g = the height of
-## the fire's unit. Snow melts and rain dries there. Like the roof map it repeats every
+## the fire's unit. Snow melts and rain dries there. b = the same heat of a fire that
+## burns under a roof (sheltered: a hearth or a stove in a house): the roof over it shows
+## small bare spots instead (roof_fire, roof_thaw). Like the roof map it repeats every
 ## `size` units (see RoofMap.WRAP). The same texture each time, drawn anew.
 func heat_map(size: int) -> ImageTexture:
 	var img := Image.create_empty(size, size, false, Image.FORMAT_RGBA8)
@@ -648,13 +650,16 @@ func heat_map(size: int) -> ImageTexture:
 	var r := ceili(HEAT_RADIUS)
 	for f in fires:
 		var c: Vector3i = f.unit
+		var under_roof := sheltered(f.at)
 		for dz in range(-r, r + 1):
 			for dx in range(-r, r + 1):
 				var x := posmod(c.x + dx, size)
 				var z := posmod(c.z + dz, size)
 				var heat := clampf(1.3 - Vector2(dx, dz).length() / HEAT_RADIUS, 0.0, 1.0)
-				if heat > img.get_pixel(x, z).r:
-					img.set_pixel(x, z, Color(heat, c.y / 64.0, 0.0, 1.0))
+				var was := img.get_pixel(x, z)
+				var roof_heat := heat if under_roof else 0.0
+				if heat > was.r or roof_heat > was.b:
+					img.set_pixel(x, z, Color(maxf(heat, was.r), c.y / 64.0 if heat > was.r else was.g, maxf(roof_heat, was.b), 1.0))
 	if _heat_texture != null and _heat_texture.get_size() == Vector2(size, size):
 		_heat_texture.update(img)
 	else:

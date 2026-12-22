@@ -16,6 +16,7 @@ const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
 func run() -> void:
 	_test_inventory()
 	_test_wear()
+	_test_endless()
 	_test_snowshoes()
 	_test_tarred_cloak()
 	_test_straw_hat()
@@ -172,6 +173,39 @@ func _test_wear() -> void:
 	var at := inv.slots.find(inv.slots.filter(func(x) -> bool: return x != null)[0])
 	inv.mend(at)
 	_check(inv.worn(at) == 0, "a repaired tool is as good as new")
+
+
+## «Бесконечные ресурсы» (Inventory.endless): what is spent stays in the bag, with what remove
+## notes as taken still told (the quality of what is made of it); moving away still takes.
+func _test_endless() -> void:
+	var inv := Inventory.new(4)
+	inv.endless = true
+	inv.add("resources:stone", 3)
+	var took := []
+	_check(inv.remove("resources:stone", 2, took) == 2 and inv.count("resources:stone") == 3 and took.size() == 1 and took[0][1] == 2,
+		"endless: the stones are spent, noted, and still there")
+	_check(inv.remove("resources:fiber", 1) == 0, "endless: what is not in the bag is not spent")
+	var d: int = Items.get_item("tools:stone_axe").durability
+	inv.add("tools:stone_axe", 1)
+	var axe := inv.slots.find_custom(func(st) -> bool: return st != null and st[0] == "tools:stone_axe")
+	for i in d + 1:
+		inv.wear_tool("tools:stone_axe", d)
+	_check(inv.worn(axe) == 0 and inv.count("tools:stone_axe") == 1, "endless: a tool does not wear")
+	var one = inv.use_slot(0, 1)
+	_check(one != null and one[0] == "resources:stone" and inv.count("resources:stone") == 3, "endless: a thing used out of a slot stays")
+	var chest := Inventory.new(4)
+	_check(inv.move_slot(0, chest) == 3 and inv.count("resources:stone") == 0, "endless: moving to a chest still takes")
+	var w := Survivor.new()
+	w.inventory.endless = true
+	w.vitals.water = 20.0
+	w.vitals.satiety = 20.0
+	w.give("tools:waterskin_full", 1)
+	w.give("animals:roasted_meat", 1)
+	var at := w.inventory.slots.find_custom(func(st) -> bool: return st != null and st[0] == "tools:waterskin_full")
+	var meat := w.inventory.slots.find_custom(func(st) -> bool: return st != null and st[0] == "animals:roasted_meat")
+	_check(w.eat(at) and w.vitals.water > 20.0 and w.inventory.count("tools:waterskin_full") == 1 and w.inventory.count("tools:waterskin") == 0,
+		"endless: the waterskin is drunk from and stays full")
+	_check(w.eat(meat) and w.vitals.satiety > 20.0 and w.inventory.count("animals:roasted_meat") == 1, "endless: the meat is eaten and stays")
 
 
 ## A tarred cloak worn keeps most of the rain off (Items `rain_guard`, Character.rain_guard):

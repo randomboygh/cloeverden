@@ -181,6 +181,11 @@ func set_no_overload(on: bool) -> void:
 	apply()
 
 
+func set_endless_resources(on: bool) -> void:
+	endless_resources = on
+	apply()
+
+
 func set_no_hunger(on: bool) -> void:
 	no_hunger = on
 	apply()

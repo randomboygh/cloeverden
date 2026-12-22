@@ -459,7 +459,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 	main.settings.set_value("ui_size", shot.get("ui_size", 2))
 	main.settings.set_value("control_size", shot.get("control_size", 2))
 	for k in ["minimap_size", "level_buttons", "camera_buttons", "layer_front_from",
-			"layer_front_stretch", "layer_above_from", "layer_above_stretch", "layer_density", "layer_line", "layer_back", "cut_depth", "solo_social", "crt", "palette", "retro_pixel", "second_hand", "left_handed", "floating_stick", "low_windows", "fade_hud", "glass_hud", "pixel_scale",
+			"layer_front_stretch", "layer_above_from", "layer_above_stretch", "layer_density", "layer_line", "layer_back", "cut_depth", "solo_social", "crt", "chroma", "soft_glow", "palette", "retro_pixel", "second_hand", "left_handed", "floating_stick", "low_windows", "fade_hud", "glass_hud", "pixel_scale",
 			"camera_cross", "level_folded", "photo_button"]:
 		main.settings.set_value(k, shot.get("settings", {}).get(k, main.settings.DEFAULTS[k]))
 	# The switch «Делать вместе с заготовками» (craft-parts shots).
@@ -478,17 +478,24 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 	if shot.get("level_open", false):
 		main.hud.open_level()
 		main.hud._level_left = 1.0e9
-	# `aim` {"share", "melee"}: the weapon in hand drawn that share of the way (WeaponAim, pinned), locked on the
+	# `aim` {"share", "melee", "strong", "way"}: the weapon in hand drawn that share of the way (WeaponAim, pinned), locked on the
 	# beast or player ahead; with `melee` a sword or a knife locked on them instead.
 	if shot.has("aim"):
 		var aim = main.controls.aim
 		aim.pinned = float(shot.aim.get("share", 1.0))
-		if shot.aim.get("melee", false):
+		if shot.aim.get("strong", false):
+			# A sword's blow held on at no one (WeaponAim.strong), the arc before the body.
+			aim.begin_blow()
+		elif shot.aim.get("melee", false):
 			# A blow held on (WeaponAim.begin_blow) when the shot lets it go (`aim_grow`), else the lock alone.
 			if aim.melee() and shot.has("aim_grow"):
 				aim.begin_blow()
 		else:
 			aim.begin(aim.ACTION)
+			if shot.aim.has("way"):
+				# The way the stick points (WeaponAim._way, as _follow_stick keeps it), and the lock it makes.
+				aim._way = Vector2(shot.aim.way[0], shot.aim.way[1]).normalized()
+				aim.target = aim.lock_ahead(preload("res://src/shared/game/actions_fight.gd").shot_reach(aim._item, 1.0))
 		for i in 6:
 			await process_frame
 	# `stick_touch` [x, y]: a finger held there (shares of the screen), for the floating stick.

@@ -497,6 +497,27 @@ func _test_requests_far_plan() -> void:
 		"and one of more blocks than a copy holds")
 	_check(req._rule(Protocol.PLAN_COPY, [Vector3i.ZERO, items, one,
 		[["tools:chest", Vector3i(0, 0, 0), 7]], false, false]) == null, "and one with a thing turned out of bounds")
+	# A ready blueprint laid (Protocol.PLAN_BLUEPRINT, decision 231): the server builds it from its own record by id.
+	var near := Vector3i((a.position / WorldData.CELL).floor()) + Vector3i(3, 0, 3)
+	_check(req._rule(Protocol.PLAN_BLUEPRINT, [near, "core:hut", 4, false, 1, {}, false, false]) == null,
+		"a ready blueprint turned out of bounds is refused")
+	_check(req._rule(Protocol.PLAN_BLUEPRINT, [near, "core:footbridge", 0, false, 99, {}, false, false]) == null,
+		"and one stretched past its most")
+	_check(req._rule(Protocol.PLAN_BLUEPRINT, [near, "core:hut", 0, false, 1, {}, 1, false]) == null,
+		"and one whose furniture flag is no bool")
+	var swaps := {}
+	for i in 9:
+		swaps["part%d" % i] = "materials:planks"
+	_check(req._rule(Protocol.PLAN_BLUEPRINT, [near, "core:cabin", 0, false, 1, swaps, false, false]) == null,
+		"and one with more swaps than a blueprint has parts")
+	_check(req._rule(Protocol.PLAN_BLUEPRINT, [near, "no_such", 0, false, 1, {}, false, false]) == 0,
+		"an unknown blueprint lays nothing")
+	_check(req._rule(Protocol.PLAN_BLUEPRINT, [near, "core:hut", 0, false, 1, {"wall": "tools:chest"}, false, false]) == 0,
+		"nor one with a part swapped for what its list does not hold")
+	_check(req._rule(Protocol.PLAN_BLUEPRINT, [near, "core:keep", 0, false, 1, {}, false, false]) == 0,
+		"nor one the player has not opened (the building skill under its level)")
+	_check(req._rule(Protocol.PLAN_BLUEPRINT, [Vector3i(-1000000000, 2, -1000000000), "core:hut", 0, false, 1, {}, false,
+		false]) == 0, "nor one far away")
 
 
 func _test_requests_free_items() -> void:
@@ -1484,7 +1505,7 @@ func _test_cheats_off() -> void:
 	req.may_cheat = true
 	var state := func() -> Dictionary:
 		var d := {"haste": a.haste, "speed": a.body.speed_scale, "air": a.cheat_air, "noclip": a.body.noclip, "skill": a.skills.rate,
-			"heavy": a.inventory.heavy, "decay": s.rules.building_decay_days, "time": s.clock.time_speed,
+			"heavy": a.inventory.heavy, "endless": a.inventory.endless, "decay": s.rules.building_decay_days, "time": s.clock.time_speed,
 			"air_pin": s.clock.air_pin, "wind": s.clock.wind_pin, "wind_dir": s.clock.wind_dir_pin}
 		for k: String in Requests.Cheats.VITALS:
 			d[k] = a.vitals.get(k)

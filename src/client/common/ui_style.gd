@@ -720,6 +720,9 @@ static var _looks := {}
 ## Whether the whole interface is drawn in the «Стекло» style (the setting `glass_hud`, HudGlass): the
 ## frames made from now on are glass (_glassed), the theme's too (set_glass).
 static var glass := false
+## How many times the «Стекло» style was turned on (set_glass): HudGlass sees from it that frames were
+## made glass while it was off (the style set from the main menu, before the HUD's own turn).
+static var glass_turns := 0
 
 
 ## Turns the «Стекло» style of the frames made from now on on or off, and the theme's frames with it.
@@ -727,6 +730,8 @@ static func set_glass(on: bool) -> void:
 	if on == glass:
 		return
 	glass = on
+	if on:
+		glass_turns += 1
 	_well_box = null
 	_tinted = {}
 	_lit_boxes = {}

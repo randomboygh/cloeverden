@@ -1129,6 +1129,16 @@ func model_mesh(id: String, turn: int) -> Mesh:
 	return _model(Items.get_item(id).prop, posmod(turn, 4)).build_mesh()
 
 
+## The mesh of ghost thing `id` of the blueprint turned `turn` at `cell` (PlanThings): a thing's model shut
+## (model_mesh), a ghost light's standing model or, hung as `hang` says, its hung one; null for none.
+func ghost_mesh(id: String, turn: int, hang: int, cell: Vector3i) -> Mesh:
+	if not Placed.is_light_item(id):
+		return model_mesh(id, turn)
+	if hang != Placed.HANG_NONE:
+		return _hung(id, hang, turn, _low(cell)).mesh
+	return _standing_turned(id, turn)
+
+
 ## A thing new from the bag held up in the air by the build mode over the north-west cell
 ## `corner`, turned `turn`, before it is set down (BuildMode), in material `look` when given
 ## (the ghost of the blueprint's things, PlanThings.material: it goes into the blueprint; a
@@ -1879,9 +1889,16 @@ func fly(kind: String, from: Vector3, _by: Object = null) -> void:
 	tw.tween_callback(node.queue_free)
 
 
-## A bush disappears when its cell is filled or the ground under it is dug.
+## A bush disappears when its cell is filled or the ground under it is dug. A cell built
+## or taken away over a lit fire may put a roof over it or take it off (Effects.sheltered):
+## the fires' warmth is drawn again for the roofs (b of Effects.heat_map).
 func on_cell_changed(cell: Vector3i) -> void:
 	WorldActions.bushes_lose_ground(game.world, cell)
+	var reach: int = game.effects.SHELTER_REACH + 2
+	for at: Vector3i in _fires:
+		if cell.y > at.y and absi(cell.x - at.x) <= reach and absi(cell.z - at.z) <= reach:
+			_heat_later()
+			return
 
 
 

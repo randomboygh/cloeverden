@@ -21,6 +21,7 @@ cave_margin: 80
 # The cells the plan builds with, by role; stone where the mod is not loaded.
 blocks:
   stone: materials:cut_stone
+  whitewash: materials:whitewash
   brick: materials:brick
   planks: materials:planks
   logs: materials:log_wall
@@ -44,6 +45,9 @@ styles:
   stall: [logs, logs, logs, tiles, planks]
   stall_green: [logs, logs, logs, green, planks]
   stall_slate: [logs, logs, logs, slate, planks]
+  white: [whitewash, whitewash, logs, tiles, planks]
+  white_slate: [whitewash, whitewash, stone, slate, planks]
+  white_green: [whitewash, whitewash, logs, green, planks]
 
 # THE GROUND, zone by zone (a later one over an earlier):
 #   [keep, polygon [[x, z]...], low, high]   the land inside kept between the two levels (raised to `low`,
@@ -54,6 +58,8 @@ ground:
   - [keep, [[475, 1656], [462, 1656], [450, 1644], [372, 1644], [348, 1668], [348, 1726], [373, 1751], [521, 1751], [538, 1734], [538, 1713], [523, 1697]], 23, 29]
   - [flat, 471, 1655, 56, 50, 28, ""]
   - [flat, 476, 1718, 45, 21, 23, gravel]
+
+# A building's roof is its use's (`uses`) unless its ninth field names another (gable, hip, pyramid, flat).
 
 # THE ROADS: [width, top, [x, z] or [x, z, level]...]: a band `width` cells wide along the line, the ground's
 # top made `top`; where both ends of a piece give a level the band is levelled between them in steps.
@@ -135,25 +141,25 @@ buildings:
   - [barracks, 479, 1677, 10, 19, e, 1, log]
   - [smithy, 506, 1683, 13, 10, w, 1, stone]
   # The church and its tower on the church street.
-  - [church, 411, 1672, 22, 10, w, 2, stone]
-  - [bell_tower, 403, 1663, 7, 7, s, 4, stone]
+  - [church, 411, 1672, 22, 10, w, 2, white_slate]
+  - [bell_tower, 403, 1663, 7, 7, s, 4, white_slate]
   # The square: the inn on its west, the stalls on its north, shops on its south, houses on its east.
-  - [inn, 461, 1712, 13, 13, e, 2, timber]
+  - [inn, 461, 1712, 13, 13, e, 2, timber, hip]
   - [stall, 478, 1719, 5, 4, s, 1, stall]
   - [stall, 485, 1719, 5, 4, s, 1, stall_green]
   - [stall, 505, 1719, 5, 4, s, 1, stall_slate]
   - [stall, 512, 1719, 5, 4, s, 1, stall]
   - [shop, 479, 1740, 13, 6, n, 1, timber]
   - [shop, 506, 1740, 13, 6, n, 1, brick]
-  - [home, 523, 1714, 10, 7, w, 2, timber]
+  - [home, 523, 1714, 10, 7, w, 2, white, hip]
   - [home, 523, 1724, 10, 7, w, 2, green]
   # The west quarter.
   - [home, 357, 1665, 10, 7, e, 1, cottage]
-  - [home, 357, 1675, 10, 7, e, 2, timber]
+  - [home, 357, 1675, 10, 7, e, 2, white]
   - [home, 357, 1685, 10, 7, e, 1, cottage]
   - [home, 373, 1664, 10, 7, n, 2, timber]
-  - [home, 386, 1664, 10, 7, n, 2, brick]
-  - [home, 373, 1687, 10, 7, s, 2, green]
+  - [home, 386, 1664, 10, 7, n, 2, brick, hip]
+  - [home, 373, 1687, 10, 7, s, 2, white_green, hip]
   - [home, 386, 1687, 10, 7, s, 1, cottage]
   - [home, 440, 1664, 10, 7, w, 2, timber]
   - [home, 440, 1686, 10, 7, w, 1, cottage]
@@ -164,8 +170,8 @@ buildings:
   - [home, 373, 1716, 10, 7, s, 2, green]
   - [home, 386, 1716, 10, 7, s, 1, cottage]
   - [bakery, 406, 1701, 13, 7, n, 1, brick]
-  - [home, 422, 1701, 10, 7, n, 2, timber]
-  - [home, 406, 1716, 10, 7, s, 2, timber]
+  - [home, 422, 1701, 10, 7, n, 2, white]
+  - [home, 406, 1716, 10, 7, s, 2, timber, hip]
   - [home, 419, 1716, 10, 7, s, 1, cottage]
   - [home, 441, 1701, 10, 7, n, 2, brick]
   - [home, 441, 1716, 10, 7, s, 1, cottage]
@@ -173,19 +179,19 @@ buildings:
   - [home, 370, 1732, 10, 7, n, 2, timber]
   - [home, 383, 1732, 10, 7, n, 1, cottage]
   - [home, 396, 1732, 10, 7, n, 2, green]
-  - [home, 409, 1732, 10, 7, n, 2, timber]
+  - [home, 409, 1732, 10, 7, n, 2, white, hip]
   - [barn, 422, 1732, 13, 10, n, 1, log]
   - [home, 438, 1732, 10, 7, n, 1, cottage]
-  - [home, 451, 1732, 10, 7, n, 2, brick]
+  - [home, 451, 1732, 10, 7, n, 2, brick, hip]
   - [home, 464, 1732, 10, 7, n, 2, timber]
   # The row along the north wall.
   - [home, 374, 1651, 10, 7, s, 1, cottage]
   - [home, 387, 1651, 10, 7, s, 1, cottage]
   - [home, 406, 1651, 10, 7, s, 2, timber]
-  - [home, 419, 1651, 10, 7, s, 1, cottage]
-  - [home, 432, 1651, 10, 7, s, 2, green]
+  - [home, 419, 1651, 10, 7, s, 1, white]
+  - [home, 432, 1651, 10, 7, s, 2, white_green, hip]
   # The farm outside the west gate.
-  - [home, 316, 1701, 10, 7, n, 1, cottage]
+  - [home, 316, 1701, 10, 7, n, 1, white]
   - [barn, 329, 1701, 13, 10, n, 1, log]
 
 # What each use of a building is: its storey (cells floor to floor), its roof (gable; pyramid; flat: a walk under
@@ -228,6 +234,8 @@ furnish:
     - [tools:cupboard, 0, 0, 2]
     - [tools:barrel, 7, 0, 0]
     - [tools:rug, 1, 1, 0]
+    - [tools:canvas_small, 4, -1, 0]
+    - [tools:oil_lamp, 7, 2, 1, 0, {hang: wall}]
   home_2:
     - [tools:table, 2, 2, 0, 0, {top: [tools:table_cups, tools:table_bread, tools:table_jug, ""]}]
     - [tools:stool, 1, 3, 0]
@@ -241,6 +249,10 @@ furnish:
     - [tools:cupboard, 4, 4, 0, 1]
     - [tools:chest, 6, 0, 2, 1]
     - [tools:rug, 3, 1, 0, 1]
+    - [tools:lantern, 2, 1, 0, 0, {hang: ceiling}]
+    - [tools:canvas_small, 0, 1, 3, 1]
+    - [tools:mirror_bronze, 6, 2, 1, 1]
+    - [tools:oil_lamp, 0, 2, 3, 1, {hang: wall}]
   home_deep_1:
     - [tools:wooden_bed, 0, 4, 0]
     - [tools:table, 2, 4, 0, 0, {top: [tools:table_jug, tools:table_bread, tools:table_candle, ""]}]
@@ -248,6 +260,8 @@ furnish:
     - [tools:rug, 1, 2, 0]
     - [tools:cupboard, 0, 7, 0]
     - [tools:barrel, 0, 6, 0]
+    - [tools:canvas_tall, -1, 2, 1]
+    - [tools:oil_lamp, 0, 2, 3, 0, {hang: wall}]
   home_deep_2:
     - [tools:table, 2, 4, 0, 0, {top: [tools:table_bread, tools:table_cups, tools:table_jug, ""]}]
     - [tools:stool, 1, 4, 0]
@@ -260,6 +274,10 @@ furnish:
     - [tools:wooden_bed, 3, 5, 0, 1]
     - [tools:cupboard, 2, 7, 0, 1]
     - [tools:rug, 1, 1, 0, 1]
+    - [tools:lantern, 2, 4, 0, 0, {hang: ceiling}]
+    - [tools:canvas_small, -1, 2, 1, 0]
+    - [tools:rug_mat_hung, -1, 2, 1, 1]
+    - [tools:mirror_bronze, 0, 3, 3, 1]
   inn:
     - [tools:table, 2, 3, 0, 0, {top: [tools:table_jug, tools:table_cups, tools:table_bread, tools:table_candle], top_lit: 8}]
     - [tools:stool, 1, 3, 0]
@@ -300,6 +318,8 @@ furnish:
     - [tools:cupboard, 5, 10, 0, 1]
     - [tools:cupboard, 8, 10, 0, 1]
     - [tools:hide_rug, 4, 4, 0, 1]
+    - [tools:gusli, 6, 3, 0]
+    - [tools:oil_lamp, 0, 5, 3, 0, {hang: wall}]
   shop:
     - [tools:table, 1, 2, 0, 0, {top: [tools:table_bread, tools:table_bread, tools:table_jug, tools:table_vase]}]
     - [tools:table, 3, 2, 0, 0, {top: [tools:table_cups, tools:table_jug, tools:table_vase, tools:table_cups]}]
@@ -310,6 +330,7 @@ furnish:
     - [tools:cupboard, 8, 3, 0]
     - [tools:chest, 9, 0, 2]
     - [tools:stool, 5, 3, 0]
+    - [tools:figurine_shelf, 6, 3, 0]
   stall:
     - [tools:table, 0, 0, 0, 0, {top: [tools:table_bread, tools:table_jug, tools:table_vase, tools:table_bread]}]
     - [tools:barrel, 2, 1, 0]
@@ -364,6 +385,11 @@ furnish:
     - [tools:tallow_candle, 6, 17, 0]
     - [tools:bookcase, 0, 19, 0]
     - [tools:bookcase, 7, 19, 0]
+    - [tools:canvas_tall, 3, -1, 0]
+    - [tools:oil_lamp, 0, 5, 3, 0, {hang: wall}]
+    - [tools:oil_lamp, -1, 5, 1, 0, {hang: wall}]
+    - [tools:oil_lamp, 0, 11, 3, 0, {hang: wall}]
+    - [tools:oil_lamp, -1, 11, 1, 0, {hang: wall}]
   keep:
     - [tools:table, 5, 5, 0, 0, {top: [tools:table_jug, tools:table_cups, tools:table_bread, tools:table_candle], top_lit: 8}]
     - [tools:stool, 4, 5, 0]
@@ -387,6 +413,10 @@ furnish:
     - [tools:wide_cupboard, 4, 9, 0, 2]
     - [tools:rug, 5, 5, 0, 2]
     - [tools:chest, 9, 0, 2, 2]
+    - [tools:lantern, 5, 3, 0, 0, {hang: ceiling}]
+    - [tools:canvas_large, 3, -1, 0, 1]
+    - [tools:mirror_silver, 0, 3, 3, 2]
+    - [tools:rug_large_hung, -1, 2, 1, 1]
   hall:
     - [tools:table, 4, 4, 0, 0, {top: [tools:table_jug, tools:table_bread, tools:table_cups, tools:table_candle], top_lit: 8}]
     - [tools:table, 6, 4, 0, 0, {top: [tools:table_cups, tools:table_candle, tools:table_bread, tools:table_jug]}]
@@ -410,6 +440,10 @@ furnish:
     - [tools:big_chest, 0, 0, 2]
     - [tools:barrel, 19, 7, 0]
     - [tools:barrel, 19, 6, 0]
+    - [tools:drum, 17, 4, 0]
+    - [tools:canvas_small, 16, -1, 0]
+    - [tools:oil_lamp, 5, -1, 0, 0, {hang: wall}]
+    - [tools:oil_lamp, 11, -1, 0, 0, {hang: wall}]
   barracks:
     - [tools:wooden_bed, 0, 6, 0]
     - [tools:wooden_bed, 3, 6, 0]
@@ -425,6 +459,7 @@ furnish:
     - [tools:big_chest, 12, 2, 0]
     - [tools:barrel, 0, 0, 0]
     - [tools:barrel, 1, 0, 0]
+    - [tools:oil_lamp, 8, -1, 0, 0, {hang: wall}]
 
 # THINGS standing on their own: [item, x, z, turn, levels over the ground, more] (turn and levels 0 when left
 # out; more: {text: a sign's words (a line a key is in the language in use), top: a table's things, top_lit:
@@ -454,6 +489,9 @@ things:
   - [tools:lantern, 495, 1703]
   - [tools:lantern, 501, 1703]
   - [tools:signpost, 492, 1761, 0, 0, {text: "[demo.signpost]"}]
+  - [tools:sundial, 488, 1728]
+  - [tools:weather_vane, 507, 1728]
+  - [tools:wind_chime, 475, 1717]
   # The castle's yard.
   - [tools:well, 492, 1690]
   - [tools:lantern, 489, 1675]
@@ -475,10 +513,22 @@ things:
   - [tools:barrel, 423, 1743]
   - [tools:barrel, 424, 1743]
   - [tools:rain_barrel, 433, 1743]
+  - [tools:kiln, 381, 1710]
+  - [tools:potters_wheel, 384, 1711]
+  - [tools:scarecrow, 420, 1764]
+  - [tools:scarecrow, 465, 1764]
+  - [tools:scarecrow, 322, 1684]
+  - [tools:scarecrow, 420, 1785]
+  - [tools:bell, 405, 1665, 0, 12]
   # The farm outside the west gate.
   - [tools:well, 313, 1693]
   - [tools:drying_rack, 330, 1712]
   - [tools:rain_barrel, 326, 1709]
+  - [tools:greenhouse, 304, 1702]
+  - [plants:log_hive, 318, 1711]
+  - [plants:log_hive, 320, 1711]
+  - [plants:frame_hive, 322, 1711]
+  - [tools:rain_catcher, 345, 1700]
 
 # THE GRAVES: [x, z, w, d, [item...]]: a grave every two cells across, every three down, the kinds in turn.
 graves:
@@ -499,24 +549,24 @@ fields:
   - [373, 1673, 9, 5, x, [plants:carrot, plants:peas]]
   - [387, 1673, 9, 5, x, [plants:turnip, plants:carrot]]
   - [373, 1680, 9, 5, x, [plants:peas, plants:turnip]]
-  - [387, 1680, 9, 5, x, [plants:carrot, plants:sown_flax]]
+  - [387, 1680, 9, 5, x, [plants:cabbage, plants:onion]]
   - [388, 1709, 9, 5, x, [plants:carrot, plants:turnip]]
-  - [421, 1709, 9, 5, x, [plants:peas, plants:carrot]]
+  - [421, 1709, 9, 5, x, [plants:beet, plants:carrot]]
   - [442, 1709, 8, 5, x, [plants:turnip, plants:peas]]
   - [370, 1740, 10, 5, x, [plants:peas, plants:carrot]]
-  - [383, 1740, 10, 4, x, [plants:turnip, plants:carrot]]
+  - [383, 1740, 10, 4, x, [plants:pumpkin, plants:onion]]
   - [396, 1740, 10, 5, x, [plants:carrot, plants:peas]]
   - [409, 1740, 10, 4, x, [plants:sown_flax, plants:turnip]]
   - [438, 1740, 10, 5, x, [plants:turnip, plants:peas]]
-  - [451, 1740, 10, 5, x, [plants:carrot, plants:turnip]]
+  - [451, 1740, 10, 5, x, [plants:cabbage, plants:beet]]
   - [464, 1740, 10, 5, x, [plants:peas, plants:carrot]]
   # The farm's garden and field, the fields west and south of the town.
-  - [304, 1701, 9, 7, z, [plants:carrot, plants:turnip, plants:peas]]
+  - [309, 1701, 4, 7, z, [plants:potato, plants:cabbage]]
   - [316, 1714, 28, 10, x, [plants:wheat, plants:sown_flax]]
   - [302, 1652, 44, 18, x, [plants:wheat, plants:wheat, plants:sown_flax]]
-  - [302, 1674, 44, 19, z, [plants:turnip, plants:carrot, plants:peas, plants:wheat]]
+  - [302, 1674, 44, 19, z, [plants:potato, plants:carrot, plants:peas, plants:wheat, plants:beet]]
   - [400, 1756, 40, 16, x, [plants:wheat, plants:sown_flax]]
-  - [444, 1756, 44, 16, z, [plants:peas, plants:turnip, plants:carrot]]
+  - [444, 1756, 44, 16, z, [plants:potato, plants:turnip, plants:sunflower, plants:onion]]
   - [400, 1777, 40, 17, z, [plants:wheat]]
   - [444, 1777, 44, 17, x, [plants:wheat, plants:sown_flax, plants:wheat]]
 
@@ -524,7 +574,7 @@ fields:
 # half, the species in turn) and single trees [species, x, z].
 orchards:
   - [[plants:apple, plants:cherry, plants:apple, plants:bird_cherry], 453, 1666, 13, 34, 7]
-  - [[plants:apple, plants:cherry], 506, 1756, 34, 32, 7]
+  - [[plants:apple, plants:pear, plants:cherry, plants:plum], 506, 1756, 34, 32, 7]
 trees:
   - [plants:linden, 428, 1665]
   - [plants:rowan, 482, 1734]
@@ -551,7 +601,7 @@ hedges:
   - [[plants:raspberry, plants:currant], 437, 1745, 36, 1, 5]
   - [[plants:rosehip, plants:currant], 400, 1753, 40, 1, 5]
   - [[plants:rosehip], 444, 1753, 44, 1, 5]
-  - [[plants:currant], 384, 1673, 1, 12, 9]
+  - [[plants:currant, plants:viburnum], 384, 1673, 1, 12, 9]
 
 # THE FLOWER BEDS: [x, z, w, d, [plant...]]: the grass there grows these, in turn cell by cell.
 flowers:
@@ -598,6 +648,24 @@ sizes:
   tools:loom: 2
   tools:workbench: 2
   tools:chest: 2
+  tools:canvas_small: 2
+  tools:canvas_tall: 2
+  tools:canvas_wide: 4
+  tools:canvas_large: 4
+  tools:mirror_bronze: 2
+  tools:mirror_silver: 2
+  tools:rug_mat_hung: 2
+  tools:rug_wide_hung: 3
+  tools:rug_large_hung: 4
+  tools:drum: 2
+  tools:gusli: 2
+  tools:sundial: 2
+  tools:kiln: 2
+  tools:potters_wheel: 2
+  tools:scarecrow: 2
+  tools:bell: 2
+  tools:greenhouse: 4
+  tools:rain_catcher: 2
   tools:big_chest: 2
   tools:drying_rack: 2
   tools:fireplace: 2

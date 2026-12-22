@@ -86,6 +86,7 @@ func run() -> void:
 	_test_hud_fade()
 	_test_hud_glass()
 	_test_glass_windows()
+	_test_glass_from_menu()
 	_test_menu_sparrow()
 	_test_menu_glint()
 	_test_map_fit()
@@ -3054,4 +3055,28 @@ func _test_glass_windows() -> void:
 	_check(window.get_theme_stylebox("panel") == wood_panel and danger.get_theme_stylebox("normal") == wood_danger
 		and value.get_theme_stylebox("normal") == wood_shade, "off: the window's wooden frames again")
 	_check(not UiStyle.glass and not UiStyle.slot() is UiStyle.GlassBox, "and the frames made after are wooden")
+	hud.free()
+
+
+## The style glass from the start and turned wooden from the main menu, before the world (the user's
+## report 2026-12-22): the HUD's own turn was never on, yet an amber button made in glass (the menu's
+## «Одиночная игра», UiStyle.accent) goes wooden too.
+func _test_glass_from_menu() -> void:
+	var hud := _FadeHud.new()
+	hud.top_row = HBoxContainer.new()
+	hud.add_child(hud.top_row)
+	var fade := HudFade.new(hud)
+	hud.fader = fade
+	hud.add_child(fade)
+	var glass := HudGlass.new(hud)
+	hud.add_child(glass)
+	UiStyle.set_glass(true)
+	var lit := Button.new()
+	UiStyle.accent(lit)
+	hud.add_child(lit)
+	_check(lit.get_theme_stylebox("normal") is UiStyle.GlassBox, "menu in glass: the amber button is glass")
+	UiStyle.set_glass(false)
+	glass.set_on(false)
+	var box = lit.get_theme_stylebox("normal")
+	_check(not box is UiStyle.GlassBox and box is UiStyle.PatchBox, "turned wooden from the menu: the amber button is wooden")
 	hud.free()
