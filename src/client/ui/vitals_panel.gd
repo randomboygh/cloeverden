@@ -38,6 +38,7 @@ const COLUMN := 10
 const COLUMN_BAR := 5
 ## The standing bars in their order: what, its picture, its colour.
 const COLUMNS := [
+	["shield", "shield", UiStyle.COLD],
 	["satiety", "food", UiStyle.ACCENT],
 	["water", "water", UiStyle.COLD],
 	["warmth", "thermo", UiStyle.INK],
@@ -45,6 +46,8 @@ const COLUMNS := [
 ]
 ## Below this a need's bar shows in the panel (and keeps it shown)...
 const SHOW_FROM := 40.0
+## How many steps the shield's bar goes down in (its pixels).
+const SHIELD_STEPS := 18
 ## ...and below this it is urgent: its quick button shows instead (the user's pick: bars 40..10,
 ## buttons under 10).
 const QUICK_UNDER := 10.0
@@ -81,6 +84,9 @@ var cells := 10
 var gold_cells := 0
 var _most := Vitals.MAX
 var _extra := 0.0
+## The share left of the protection after coming back to life (Fights.shield_left), 0 for none: its bar stands
+## in the panel until it runs out.
+var shield := 0.0
 var _canvas: Control
 ## The panel's frame and fill, see-through while the game is left alone (set_frame).
 var _frame_box: StyleBox
@@ -106,7 +112,10 @@ func _ready() -> void:
 
 ## Takes the state of `vitals` for this frame, and whether the bag is over its limit.
 func update(vitals, delta: float, overloaded := false) -> void:
-	var low := false
+	var low := shield > 0.0
+	if ceili(shield * SHIELD_STEPS) != ceili(_values.get("shield", 0.0) * SHIELD_STEPS):
+		_canvas.queue_redraw()
+	_values["shield"] = shield
 	for k: String in WATCHED:
 		var v: float = vitals.get(k)
 		_values[k] = v
@@ -137,7 +146,7 @@ func update(vitals, delta: float, overloaded := false) -> void:
 	var now := debuffs_of(vitals, overloaded)
 	var shown_columns := []
 	for c in COLUMNS:
-		if bar_shown(c[0], _values[c[0]], pinned):
+		if shield > 0.0 if c[0] == "shield" else bar_shown(c[0], _values[c[0]], pinned):
 			shown_columns.append(c[0])
 	if now != debuffs or shown_columns != columns:
 		debuffs = now
@@ -245,7 +254,7 @@ func _draw_state() -> void:
 		if not c[0] in columns:
 			continue
 		var v: float = _values.get(c[0], Vitals.MAX if c[0] != "warmth" else Vitals.COMFORT)
-		var share := v / Vitals.MAX
+		var share := v / Vitals.MAX if c[0] != "shield" else v
 		var color: Color = c[2]
 		if c[0] == "warmth":
 			share = v / Vitals.COMFORT
@@ -265,7 +274,10 @@ func _draw_state() -> void:
 
 ## A standing bar at `x` under picture `icon`, filled `share` from the bottom.
 func _column(x: int, icon: String, share: float, color: Color) -> void:
-	_canvas.draw_texture(ItemIcons.picture(icon), Vector2(x, 0))
+	if icon == "shield":
+		_canvas.draw_texture(UiStyle.icon(icon), Vector2(x + 0, 1))
+	else:
+		_canvas.draw_texture(ItemIcons.picture(icon), Vector2(x, 0))
 	var top := 10
 	var r := Rect2(x + 2, top, COLUMN_BAR, HEIGHT - top)
 	UiStyle.draw_bar(_canvas, r, share, color, true, true)

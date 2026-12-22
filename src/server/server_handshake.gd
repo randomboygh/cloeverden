@@ -178,7 +178,7 @@ func _hello(peer: Peer, bytes: PackedByteArray) -> void:
 		# there were looks); one met again keeps its own.
 		if a.link.who.looks.is_empty():
 			a.link.who.looks = Looks.picked(args[6] if args.size() == 7 else {})
-		a.link.who.find_home(session.placed)
+		a.link.who.find_home(session.placed, world_info.spawn)
 		session.teams.seen(a.id, a.name)
 		accounts[a.key] = a
 		if not wild:

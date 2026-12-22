@@ -819,7 +819,7 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 		var kite := Kites.up(p)
 		var flags := (Protocol.MOVING if p.is_moving else 0) | (Protocol.SWIMMING if p.body.swimming else 0) \
 			| (Protocol.ON_GROUND if p.on_ground else 0) | (Protocol.KITE_UP if kite else 0) | (Protocol.HELPING if session.crews.helps.has(p.id) else 0) \
-			| (Protocol.DRAWING if is_finite(p.draw_from) else 0)
+			| (Protocol.DRAWING if is_finite(p.draw_from) else 0) | (Protocol.SAFE if session.fights.safe(p.id) else 0)
 		# What the hands hold as the bag allows, not as the client claims (audit NET-7).
 		var e := [p.id, pp, p.facing, p.in_hands().duplicate(), p.active, flags, p.work[0], p.work[1], p.work[2], p.work[3],
 			p.line, p.riding, Gestures.now_of(p, now), Kites.dye_of(p) if kite else ""]

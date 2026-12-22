@@ -99,6 +99,7 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 			# playtest switches or in one's own game (see _revive_at).
 			if _fit(args, [TYPE_VECTOR3]) and who.is_dead():
 				who.revive(_revive_at(args[0]))
+				session.fights.shield(who.id)
 				return true
 		Protocol.PREPARE:
 			# Where the player is about to go: as REVIVE would take it while dead, a

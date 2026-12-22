@@ -95,7 +95,7 @@ func put_at(who, id: String, aim: Vector3i, top: int, view := -1, kept := false,
 ## Whether the land lets `who` build where thing `item` would stand at `spot` turned `turn`: in every cell it fills,
 ## and at its north-west corner, by which the requests name it (at). A word to them if not.
 func _may_stand(who, item: String, spot: Vector3i, turn: int) -> bool:
-	if territory == null or territory.squares.is_empty():
+	if territory == null or territory.all_open():
 		return true
 	for c in stands_on({"item": item, "cell": spot, "turn": turn}):
 		if not territory.may(who, c, "build"):

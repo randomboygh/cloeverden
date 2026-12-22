@@ -495,6 +495,33 @@ func _on_land_entered(claim: Dictionary, own: bool) -> void:
 			[claim.get("name", ""), rights]))
 
 
+## The player walked into the peaceful circle round the start (`inside`) or out of it: what holds there, and how
+## long a newcomer or one just back to life is still safe outside. On a server with no fights only the land in it
+## is told of.
+func _on_peace_crossed(inside: bool) -> void:
+	var team = game.team
+	if team.pvp == "off":
+		if inside:
+			toast("[peace_circle_in_calm]")
+	elif inside:
+		toast("[peace_circle_in]")
+	elif team.protected > 0:
+		toast(Lang.line("[peace_circle_out_newcomer]", [team.protected]))
+	elif team.shield > 0:
+		toast(Lang.line("[peace_circle_out_shield]", [team.shield]))
+	else:
+		toast("[peace_circle_out]")
+
+
+## The protection after coming back to life began (`on`) or is over: run out, or given up by the player's own blow,
+## shot or theft (Fights.drop_shield). Dying again ends it too, with nothing to tell.
+func _on_shield_changed(on: bool) -> void:
+	if on:
+		toast(Lang.line("[nobody_hits_you_for]", [game.team.shield]))
+	elif not game.character.is_dead():
+		toast("[protection_after_death_over]")
+
+
 ## Opens the inventory window on the tab «Команда» (on a server).
 func open_team() -> void:
 	person.close()

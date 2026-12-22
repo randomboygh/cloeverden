@@ -4,13 +4,15 @@ extends "res://tests/unit/test_case.gd"
 ## found, this looks for the next one: the kinds of requests and the types of their arguments are read from the
 ## server's own code (_signatures), so a request added later is tried by itself. After each request:
 ## - no rule broke off half way (a script error);
-## - nothing of the neighbour's and their teammate's changed (_theirs), but what is open to all by design (OPEN);
+## - nothing of the neighbour's and their teammate's changed (_theirs), but what is open to all by design (OPEN), and in
+##   a world with a server's start (_try's `start`, Peace) nothing of its camp and of the land kept round it;
 ## - there are no more things in the world (_census), but for the requests that make some (MAKES);
 ## - the requests of the playtest and of the server's owner (FORBIDDEN) did nothing.
 ## The seeds are fixed, so a run is the same each time. By hand, a longer run, other seeds or a few kinds:
 ##   FUZZ=20000 FUZZ_SEED=7 FUZZ_ONLY=dig,prop_put godot --headless --path . --script res://tests/run_tests.gd -- request_fuzz
 ## which also prints how often each kind did something: one that never does wants its line in MEANT. With FUZZ_OPEN=1 the
-## neighbour's land is open to all, and what fails are the kinds of requests the test would catch with a right not asked.
+## neighbour's land is open to all, and what fails are the kinds of requests the test would catch with a right not asked;
+## with FUZZ_START=1 the yards are those with the start of a server's world.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
@@ -27,6 +29,8 @@ const ScriptErrors := preload("res://tests/script_errors.gd")
 
 ## Requests a run, those in one yard, and those between two looks at what the others do (_life).
 const REQUESTS := 3000
+## And those in yards with the start of a server's world on nobody's land.
+const START_REQUESTS := 900
 const YARD_EVERY := 250
 const LIFE_EVERY := 25
 ## The world: SIZE by SIZE cells, HIGH levels, ground up to GROUND, feet on FEET. From BORDER east it is the neighbour's
@@ -42,6 +46,9 @@ const HOME := 8
 const CLIFFS := [11, BORDER]
 ## Where the station the thief needs stands: on nobody's land, the neighbour's things within its reach.
 const STATION := Vector3i(13, FEET, 20)
+## The cell newcomers come in at in a yard with the start, and where the thief stands there (_life).
+const START := Vector3i(12, FEET, 12)
+const BY_START := [Vector3i(12, FEET, 12), Vector3i(14, FEET, 16), Vector3i(10, FEET, 8), Vector3i(9, FEET, 15), Vector3i(13, FEET, 19), Vector3i(15, FEET, 10)]
 const THIEF := 1
 const OWNER := 2
 const FRIEND := 3
@@ -157,10 +164,12 @@ const FORBIDDEN := [Protocol.CHEATS, Protocol.KIT, Protocol.CLEAR_LAND, Protocol
 	Protocol.GIVE_ALL, Protocol.MOD_PUT]
 ## Requests tried with the neighbour's land open to all too, to see that the test sees what they do.
 const CONTROLS := [Protocol.DIG, Protocol.PLACE, Protocol.GATHER, Protocol.PROP_TAKE, Protocol.PROP_PUT_AT, Protocol.PLAN, Protocol.BAG_ALL]
+## And with no land kept by the start (its camp is everyone's all the same).
+const START_CONTROLS := [Protocol.DIG, Protocol.PROP_PUT_AT, Protocol.PLAN]
 ## What a stranger may change of the neighbour's: request -> what, as _changed names it (* is anything).
 const OPEN := {
 	# Feeding helps anyone's fire or lamp, a cold one burns again; putting one out is not open.
-	Protocol.PROP_FIRE: ["thing: *: fuel", "thing: *: fuel, out", "thing: *: burnt"],
+	Protocol.PROP_FIRE: ["thing: *: fuel", "thing: *: fuel, out", "thing: *: burnt", "camp: *: fuel"],
 	# A guest book is for guests.
 	Protocol.BOOK_SIGN: ["thing: *: books"],
 	# Arrows out of a target: they are whoever's shot them.
@@ -210,6 +219,8 @@ var did := {}
 var recipe := ""
 ## Whether the thief was given something for the request being made up (_slot_of, _station).
 var given := false
+## The cells kept by the start on nobody's land (_start), from under the ground up to two over the feet.
+var kept: Array[Vector3i] = []
 
 
 func run() -> void:
@@ -226,20 +237,37 @@ func run() -> void:
 			"%s changes the neighbour's land when it is open to all" % kind)
 	var by_hand := OS.has_environment("FUZZ")
 	var requests := int(OS.get_environment("FUZZ")) if by_hand else REQUESTS
+	var from := int(OS.get_environment("FUZZ_SEED")) if OS.has_environment("FUZZ_SEED") else 1
 	var only := Array(OS.get_environment("FUZZ_ONLY").split(",", false))
-	_try(requests, int(OS.get_environment("FUZZ_SEED")) if OS.has_environment("FUZZ_SEED") else 1,
-		only if not only.is_empty() else kinds.keys(), OS.has_environment("FUZZ_OPEN"))
-	for what: String in found:
-		_check(false, "%s (%d times), first by %s" % [what, found[what][0], found[what][1]])
-	_check(found.is_empty(), "%d requests of a hacked client change nothing they should not" % requests)
+	if not OS.has_environment("FUZZ_START"):
+		_try(requests, from, only if not only.is_empty() else kinds.keys(), OS.has_environment("FUZZ_OPEN"))
+		_tell("%d requests of a hacked client change nothing they should not" % requests)
+	if not by_hand:
+		# The start of a server's world: what is closed there is closed by its rules too.
+		_try(START_CONTROLS.size() * 60, 1, START_CONTROLS, false, 0)
+		for kind: String in START_CONTROLS:
+			_check(found.keys().any(func(what: String) -> bool: return what.begins_with(kind + " changes the neighbour's start")),
+				"%s changes the land by the start when none is kept" % kind)
+	if not by_hand or OS.has_environment("FUZZ_START"):
+		requests = requests if by_hand else START_REQUESTS
+		_try(requests, from, only if not only.is_empty() else kinds.keys(), false, 32)
+		_tell("%d requests of a hacked client change nothing by the start" % requests)
 	if by_hand:
 		for kind: String in did:
 			print("%-20s did something %d times of %d" % [kind, did[kind][1], did[kind][0]])
 
 
+## Fails for each thing found; `all_well` when there is none.
+func _tell(all_well: String) -> void:
+	for what: String in found:
+		_check(false, "%s (%d times), first by %s" % [what, found[what][0], found[what][1]])
+	_check(found.is_empty(), all_well)
+
+
 ## The thief makes `requests` requests of the kinds `names`, those of MEANT mostly, by the random numbers of `from`; with
-## `open` the neighbour lets everyone do everything on their land. Fills `found` and `did`.
-func _try(requests: int, from: int, names: Array, open: bool) -> void:
+## `open` the neighbour lets everyone do everything on their land; `start` (-1 for none) cells wide is the peaceful
+## circle round the start of the world. Fills `found` and `did`.
+func _try(requests: int, from: int, names: Array, open: bool, start := -1) -> void:
 	found.clear()
 	did.clear()
 	var meant := names.filter(func(kind: String) -> bool: return MEANT.has(kind))
@@ -257,6 +285,8 @@ func _try(requests: int, from: int, names: Array, open: bool) -> void:
 			_yard()
 			if open:
 				s.territory.set_rights(OWNER, 255, 255)
+			if start >= 0:
+				_start(start)
 		if i % LIFE_EVERY == 0:
 			_life()
 			theirs = _theirs()
@@ -708,6 +738,28 @@ func _yard() -> void:
 	s.plans.draw(s.actions, b, "line", Vector3i(BORDER, FEET, 23), Vector3i(BORDER + 4, FEET, 23), 2)
 
 
+## Makes the yard a server's world with its start and camp on nobody's land, the peaceful circle `radius` cells wide.
+func _start(radius: int) -> void:
+	s.rules.peace_radius = radius
+	for z in SIZE:
+		for x in range(HOME, BORDER):
+			for y in GROUND + 1:
+				w.set_natural(x, y, z, w.get_cell(x, y, z) != Mat.BED)
+	s.placed.start_camp(_mid(START))
+	s._set_start(Vector2(START.x + 0.5, START.z + 0.5))
+	for e: Dictionary in s.placed.camp_things(s.peace.spots[0]):
+		spots.append(e.cell)
+		if Placed.is_fire(e):
+			e.lit = true
+			e.fuel = 300.0
+	kept.clear()
+	for z in SIZE:
+		for x in range(HOME, BORDER):
+			if s.peace.spots.any(func(spot: Vector2) -> bool: return spot.distance_to(Vector2(x + 0.5, z + 0.5)) < s.peace.KEPT):
+				for y in range(GROUND - 1, FEET + 3):
+					kept.append(Vector3i(x, y, z))
+
+
 ## Player `id` of the claim with its post at `post`, over all cells from column `from` to `to`, and `with` in their team.
 func _claim(id: int, called: String, with: int, post: Vector3i, from: int, to: int) -> void:
 	s.teams.invite(id, called, with, 0.0)
@@ -829,6 +881,8 @@ func _life() -> void:
 	a.vitals.stamina = 100.0
 	var at: Vector3i = _one([Vector3i(14, FEET, 16), Vector3i(14, FEET, 7), Vector3i(20, FEET, 12), Vector3i(15, FEET, 24), Vector3i(18, FEET, 27),
 		Vector3i(21, FEET, 25), Vector3i(9, FEET, 27), Vector3i(6, FEET, 9), Vector3i(13, FEET, 29)])
+	if not s.peace.spots.is_empty():
+		at = _one(BY_START)
 	_put_at(a, at)
 	_put_at(friend.who, at + Vector3i(1, 0, 1))
 	var now: float = thief.requests._now()
@@ -924,6 +978,8 @@ func _theirs() -> Dictionary:
 	out["claim: rights"] = [s.territory.rights_of(OWNER), s.territory.color_of(OWNER)]
 	out["claim: squares"] = range(BORDER / 2 * SIZE / 2).map(func(i: int) -> Variant:
 		return s.territory.squares.get(Vector2i(BORDER / 2 + i % (BORDER / 2), i / (BORDER / 2))))
+	if not s.peace.spots.is_empty():
+		_of_the_start(out)
 	out["team"] = s.teams.view(OWNER)
 	for l: PlayerLink in [owner, mate]:
 		var who = l.who
@@ -933,6 +989,25 @@ func _theirs() -> Dictionary:
 		out["%s: body" % who.player_name] = [who.position, who.vitals.health, who.vitals.stamina, who.vitals.satiety, who.riding, who.seat]
 		out["%s: work" % who.player_name] = l.workshop.queue.jobs.size()
 	return out
+
+
+## Puts into `out` what nobody may change by the start of the world: its camp (but not what its chest holds), and the
+## ground, the blocks, the ghosts and the players' things on the cells `kept` (but the station _station stands there).
+func _of_the_start(out: Dictionary) -> void:
+	for e: Dictionary in s.placed.camp_things(s.peace.spots[0]):
+		var thing := Placed.record(e)
+		thing.erase("items")
+		out["camp: %s at %s" % [e.item, e.cell]] = thing
+	var ground := PackedInt32Array()
+	for c in kept:
+		ground.append(w.get_cell(c.x, c.y, c.z))
+	out["start: ground"] = ground
+	for c: Vector3i in s.plans.cells:
+		if c in kept:
+			out["start: ghost at %s" % c] = s.plans.cells[c]
+	for e: Dictionary in s.placed.things + s.placed.lights:
+		if e.has("by") and e.cell != STATION and e.cell in kept:
+			out["start: thing at %s" % e.cell] = e.item
 
 
 ## Whether cell `c` is in the neighbour's claim (their post stands on FEET).
