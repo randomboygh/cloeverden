@@ -228,7 +228,7 @@ not by names:
 | Flag | What it means | Now on |
 |---|---|---|
 | `storage: 16` | stores things; such a thing is not a station | a chest, a big chest, cupboards, a barrel |
-| `alone: 6` (with `storage`) | a station that works by itself, as a barrel does: what a recipe at it is made of (the first of its `needs`, what else it takes with it) is laid into its slots and turns there into what the recipe makes in game time, with nobody by it: a full slot in `alone` times the recipe's `time`, a little one sooner (a fire only while it burns, faster with bellows); what is made waits there to be taken (`StationLoads`, `Workshop.leave`; decisions of 2026-12-19 and 269) | a kiln, a forge, a bloomery, a drying rack, a smokehouse, a compost bin |
+| `alone: 6` (with `storage`) | a station that works by itself, as a barrel does: what a recipe at it is made of (the first of its `needs`, what else it takes with it) is laid into its slots and turns there into what the recipe makes in game time, with nobody by it: a full slot in `alone` times the recipe's `time`, a little one sooner (a fire only while it burns, faster with bellows); what is made waits there to be taken (`StationLoads`, `Workshop.leave`; decisions of 2026-12-19 and 273) | a kiln, a forge, a bloomery, a drying rack, a smokehouse, a compost bin |
 | `fire: true` | burns, is put out, is lit with fuel (`fuel_max`, `fuel_start`), burns | a campfire, a fireplace (a hearth — with no burn) |
 | `repairs: true` | tools are repaired at it | a workbench |
 | `serves: [stations]` | replaces these stations (references to items): their recipes are made at it too, and repaired if repaired at them | a fireplace (a campfire) |

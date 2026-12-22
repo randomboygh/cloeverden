@@ -358,7 +358,7 @@ func left_days(r: Dictionary, e := {}, times := 0) -> float:
 
 ## Leaves the work of recipe `r`, `times` times as the materials in `from` and the station's
 ## slots allow, at the station near that works by itself (alone_station; decisions of 2026-12-19,
-## «пассивные станки», and 269): the materials are laid into its slots (StationLoads.fill) and
+## «пассивные станки», and 273): the materials are laid into its slots (StationLoads.fill) and
 ## turn there into what it makes by themselves, and the character is free to go. Returns how many
 ## times.
 func leave(r: Dictionary, times := 1, dye := "", from = null) -> int:

@@ -22,7 +22,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   is full». A thing made into a chest counts as had (`Knowledge.had`), so its recipes open though it never lay in the
   bag. At a death nothing goes into the chests (`_on_dying`). What is gathered, felled or hunted still falls at the feet.
 - Stations that work by themselves (item field `alone` with `storage`: the kiln, the forge, the bloomery, the drying
-  rack, the smokehouse, the compost bin; decisions of 2026-12-19, «пассивные станки», and 269): `Workshop.start` of a
+  rack, the smokehouse, the compost bin; decisions of 2026-12-19, «пассивные станки», and 273): `Workshop.start` of a
   recipe made at one (`works_alone`) calls `leave` instead of queueing: its materials are laid into the slots of the
   station near with the most free ones, one at work first (`alone_station`), and turn there into what it makes. How it
   is laid in, how long it takes, when the points come and what the window shows: [station-loads.md](station-loads.md).

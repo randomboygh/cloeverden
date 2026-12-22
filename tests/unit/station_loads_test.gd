@@ -350,7 +350,7 @@ func _smithy(who) -> Array:
 	return [placed, by[1], forge, by[2]]
 
 
-## The parts of a thing that a station makes by itself (Workshop.start with PARTS_WITH, PARTS_ONLY; decision 269) are laid
+## The parts of a thing that a station makes by itself (Workshop.start with PARTS_WITH, PARTS_ONLY; decision 273) are laid
 ## into it; the thing waits till they are ready there, and nothing is laid in twice.
 func _test_parts() -> void:
 	var who := Who.new()

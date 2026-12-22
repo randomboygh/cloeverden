@@ -1,7 +1,7 @@
 # What is laid into a station
 
 Part of [Crafting, stations and things on cells](../crafting.md). Stations that work by themselves, as a barrel does:
-a thing laid into a slot turns there into what is made of it (decision 269).
+a thing laid into a slot turns there into what is made of it (decision 273).
 
 **Which stations.** An item with `alone` and `storage` (`Items.alone`, `StationLoads.takes`): the kiln, the forge, the
 bloomery, the drying rack, the smokehouse, the compost bin. Nobody stands by them: nothing made at one goes into the

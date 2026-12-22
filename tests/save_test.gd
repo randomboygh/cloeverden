@@ -4317,7 +4317,7 @@ func _yard_by_tap(main: Node) -> void:
 	await _frames(2)
 
 
-## A kiln tapped opens its slots over the bag's (decision 269): clay chosen in the bag goes into it by the main button with
+## A kiln tapped opens its slots over the bag's (decision 273): clay chosen in the bag goes into it by the main button with
 ## the picture of the brick it turns into, may be made tiles instead, comes back whole while it is not ready, and the
 ## bricks ready are taken out.
 func _kiln_by_hand(main: Node) -> void:
