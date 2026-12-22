@@ -513,6 +513,8 @@ func _take(who, d: Array, most := -1, tap := true) -> Array:
 			moved = moved or got > 0
 			if got < s[1]:
 				rest.append([s[0], s[1] - got] + s.slice(2))
+		if moved and fights != null:
+			fights.took_from(who, int(_grave(d).get("by", 0)))
 		if rest.is_empty():
 			who.say("[things_taken_from_the_sack]")
 		elif moved:

@@ -22,6 +22,8 @@ signal mates_changed
 signal calls_changed
 ## The markers the teammates show the team changed (take_marks).
 signal marks_changed
+## The protection after coming back to life began (`on`) or is over (take_fight).
+signal shield_changed(on: bool)
 
 ## Seconds between a change of the player's markers and telling the server the ones shown
 ## to the team (sync_marks): a name typed letter by letter is told once.
@@ -41,10 +43,12 @@ var _view_at := 0.0
 var near_only := false
 ## Fighting, as the server tells it (Protocol.FIGHT; the rules are src/shared/game/
 ## fights.gd): the server's mode ("off", "land", "all"), whole minutes of the player's
-## protection as a newcomer left, whole seconds of their fight left.
+## protection as a newcomer left, whole seconds of their fight left, whole seconds of
+## their protection after coming back to life left.
 var pvp := "land"
 var protected := 0
 var fight := 0
+var shield := 0
 ## The calls «Сюда» shown, one a caller, the newest last: [[caller's id, name, column (Vector2i),
 ## until (Time seconds), came (Time seconds)]…].
 var calls: Array = []
@@ -154,8 +158,12 @@ func take_fight(f: Array) -> void:
 	pvp = str(f[0])
 	protected = int(f[1])
 	fight = int(f[2])
+	var had := shield > 0
+	shield = int(f[3])
 	if [pvp, protected] != was:
 		changed.emit()
+	if had != (shield > 0):
+		shield_changed.emit(shield > 0)
 
 
 ## Gives the protection as a newcomer up (Fights.give_up).

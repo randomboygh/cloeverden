@@ -6,6 +6,7 @@ extends "res://src/shared/game/placed_kinds.gd"
 
 const Content := preload("res://src/shared/content/content.gd")
 const Starts := preload("res://src/shared/content/starts.gd")
+const Peace := preload("res://src/shared/game/peace.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 ## How far (cells) from its own spot a thing of the start's camp is set down when that
@@ -343,13 +344,20 @@ func stands_on(e: Dictionary) -> Array[Vector3i]:
 
 
 ## Whether the land lets `who` do `action` (Territory.ACTIONS) with thing `e`: every rule of a thing set down asks
-## it here. A word to them if not, none when `silent`.
+## it here. A word to them if not, none when `silent`. The camp of a server's start is everyone's, so nobody takes it
+## away, moves it or puts its fire out (Peace.is_camp); what a player set down by it before is still theirs to take.
 func lets(who, e: Dictionary, action: String, silent := false) -> bool:
-	if territory == null or territory.squares.is_empty():
+	if territory == null:
+		return true
+	if action == "build" and territory.peace != null and territory.peace.is_camp(e):
+		if not silent:
+			who.nag("claim", "[the_start_camp_is_everyones]")
+		return false
+	if territory.squares.is_empty():
 		return true
 	var cell: Vector3i = territory.cell_of(stands_on(e), e.get("by", 0))
 	if not silent:
-		return territory.may(who, cell, action)
+		return territory.owner_lets(who, cell, action)
 	var id: Variant = who.get("id")
 	return territory.allowed(territory.claim_at(cell), id if id is int else 0, action)
 
@@ -603,6 +611,21 @@ func start_camp(at: Vector3) -> void:
 		var spot := camp_spot(home, Vector2i(home.x + int(e.at[0]), home.z + int(e.at[1])))
 		if spot.y >= 0:
 			put(e.item, spot)
+
+
+## The things of the start's camp (Starts.START.camp, start_camp: put down by nobody) still standing round column
+## `at` (cells).
+func camp_things(at: Vector2) -> Array[Dictionary]:
+	var ids := {}
+	var far := 0.0
+	for c: Dictionary in Starts.START.camp:
+		ids[c.item] = true
+		far = maxf(far, Vector2(c.at[0], c.at[1]).length())
+	var out: Array[Dictionary] = []
+	for e: Dictionary in things:
+		if ids.has(e.item) and not e.has("by") and at.distance_to(Peace.spot_of(e)) <= far + CAMP_REACH * 1.5:
+			out.append(e)
+	return out
 
 
 ## The north-west cell of the free level two by two cells nearest to column `want`

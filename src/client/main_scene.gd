@@ -235,6 +235,7 @@ func _build_scene() -> void:
 	aim_marks = AimMarks.new()
 	world_root.add_child(aim_marks)
 	world_root.add_child(LandView.new(self))
+	world_root.add_child(PeaceView.new(self))
 	plan_view = PlanView.new(self)
 	world_root.add_child(plan_view)
 	_connect_chunks()

@@ -2741,6 +2741,9 @@
 "[fights]": "Бои"
 "[fight_damage]": "Урон в бою"
 "[newcomer_shield]": "Щит новичка"
+"[peace_circle]": "Мирный круг"
+"[revive_shield]": "После гибели"
+"[peace_circle_about]": "Мирный круг у старта: там не дерутся и не занимают землю. После гибели: сколько никто не тронет игрока, вернувшегося к жизни."
 "[fight_lasts]": "Бой держит"
 "[land]": "Земля"
 "[starting_land]": "Земли сначала"
@@ -2843,6 +2846,13 @@
 "[knowledge_book]": "Книга знаний"
 "[editor]": "Редактор"
 "[season]": "Сезон"
+"[peace_circle_in]": "Мирный круг: здесь не дерутся и не занимают землю"
+"[peace_circle_out]": "Вы вышли из мирного круга: игроки могут напасть"
+"[peace_circle_out_newcomer]": "Вы вышли из мирного круга. Новичка не тронут ещё %d мин"
+"[peace_circle_in_calm]": "Мирный круг у старта: здесь не занимают землю"
+"[peace_circle_out_shield]": "Вы вышли из мирного круга. Вас не ударят ещё %d с"
+"[nobody_hits_you_for]": "Вас никто не ударит ещё %d с, если не напасть самому"
+"[protection_after_death_over]": "Защита после гибели кончилась"
 
 # src/client/ui/hud_parts.gd
 "[bag_of_slots_taken_of]": "Сумка: занято %d из %d ячеек, %.1f из %d кг"
@@ -4139,6 +4149,9 @@
 "[you_were_hit]": "Вас ударили"
 "[fight_for_s_you_cant]": "Бой: %d с нельзя уйти на землю, где не дерутся"
 "[fight_for_s_more_you]": "Бой ещё %d с: на землю «%s» сейчас нельзя"
+"[no_hitting_in_the_peace_circle]": "Мирный круг у старта: здесь не дерутся"
+"[the_player_just_came_back]": "Игрок только что вернулся к жизни: под защитой ещё %d с"
+"[fight_for_s_no_circle]": "Бой ещё %d с: в мирный круг сейчас нельзя"
 
 # src/shared/game/gestures.gd
 "[wave]": "Помахать"
@@ -4186,6 +4199,9 @@
 "[empty_hand_or_vessel_for_rain_water]": "Пей пустой рукой или набирай в пустую ёмкость"
 "[a_bucket_in_the_bag_is_needed_to_draw_water]": "Чтобы набрать воды, нужно ведро в сумке"
 "[not_thirsty_and_every_vessel_is_full]": "Пить не хочется, и все ёмкости полны"
+
+# src/shared/game/placed_store.gd
+"[the_start_camp_is_everyones]": "Костёр и сундук старта общие: их нельзя забрать"
 
 # src/shared/game/plan_history.gd
 "[come_closer_to_undo_that]": "Подойдите ближе, чтобы это отменить"
@@ -4235,6 +4251,9 @@
 "[this_is_someone_elses_territory]": "Здесь чужая территория"
 "[no_plots_left_of]": "Участков не осталось: %d из %d"
 "[the_territory_is_protected_again]": "Территория снова под охраной"
+"[start_land_is_kept]": "Ближе %d м к костру старта не строят и не копают"
+"[no_claims_in_the_peace_circle_go]": "В мирном круге землю не занимают: отойдите на %d м %s"
+"[no_claims_in_the_peace_circle]": "В мирном круге землю не занимают"
 
 # src/shared/game/wildlife_fight.gd
 "[is_threatening_step_back]": "%s угрожает: отойдите"

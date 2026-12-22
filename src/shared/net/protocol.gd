@@ -30,7 +30,8 @@ extends RefCounted
 ## 13: a crack's step and the build days of a chunk's cells in CRACKS.
 ## 14: duels by consent (DUEL_ASK, DUEL_ANSWER, DUEL_YIELD, DUEL, DUEL_OVER).
 ## 15: whether the player may cheat on the server (CHEATS_MAY), and CHEATS with only what changed.
-const VERSION := 15
+## 16: the peaceful circle: the welcome's "start", the protection after a death in FIGHT, flag SAFE in PEOPLE.
+const VERSION := 16
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -62,7 +63,8 @@ const BUILD_INFO := "res://build_info.json"
 ## "id", "key" (keep it for this server), "name" (as the server took it), "title" (the
 ## server's name), "seed",
 ## "settings", "mods" (the bundles of the world, in order), "materials" (the ids in the
-## order the cells are numbered), "spawn", "at" (where the character is)}; or the
+## order the cells are numbered), "spawn", "start" (the columns the peaceful circle and
+## its kept land go round, Peace.spots), "at" (where the character is)}; or the
 ## refusal {"ok": false, "why": one of the reasons below}, after which the server closes.
 const HELLO := "hello"
 ## Why a server refuses a player (HELLO): the protocol or the shared code is another (the
@@ -565,7 +567,7 @@ const PERSON := "person"
 ## make ("" none, Gestures), the dye of their kite (Kites.dye_of, "" its own colours) while it
 ## is up (flag KITE_UP); flag HELPING: they help another one's work (Crews), so their axe's
 ## blows do not decide the way a tree falls (TreeHits.fall), the lead's do; flag DRAWING: they draw the weapon
-## that shoots in their hand (ActionsFight.draw)], …].
+## that shoots in their hand (ActionsFight.draw); flag SAFE: nobody may hit them now (Fights.safe)], …].
 const PEOPLE := "people"
 const MOVING := 1
 const SWIMMING := 2
@@ -573,6 +575,7 @@ const ON_GROUND := 4
 const KITE_UP := 8
 const HELPING := 16
 const DRAWING := 32
+const SAFE := 64
 ## Another player went out of the zone or the world: [id].
 const PERSON_GONE := "person_gone"
 ## Who sleeps, told to a player while they sleep and once when they wake ([] then):
@@ -633,7 +636,8 @@ const SQUARES := "squares"
 ## The squares the player and their team hold and may hold: [used, budget]; when changed.
 const LAND := "land"
 ## Fighting (Fights.view): [the server's mode "off" | "land" | "all", whole minutes of the
-## player's protection as a newcomer left, whole seconds of their fight left]; when changed.
+## player's protection as a newcomer left, whole seconds of their fight left, whole seconds of
+## their protection after a death left]; when changed.
 const FIGHT := "fight"
 ## A chunk of the world made, for the client's copy (С3.2; over a socket): [key, size,
 ## bytes], the record WorldGen.pack gives as var_to_bytes, zstd (`size` its length

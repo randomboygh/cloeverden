@@ -6,6 +6,7 @@ extends "res://tests/unit/test_case.gd"
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 const TableLock := preload("res://src/shared/content/table_lock.gd")
 const Crews := preload("res://src/shared/game/crews.gd")
+const Peace := preload("res://src/shared/game/peace.gd")
 const Trades := preload("res://src/shared/game/trades.gd")
 const Duels := preload("res://src/shared/game/duels.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
@@ -427,12 +428,15 @@ func _test_saved() -> void:
 	s.placed.put(Placed.CAMPFIRE, spot)
 	s.teams.from_dict({"teams": [{"id": 1, "name": "Fox", "lead": 2, "members": [2, 3]}], "names": {"2": "Ann", "3": "Bob"}, "next": 2})
 	s.decay.on = false
+	s.peace.spots = [Vector2(spot.x + 0.5, spot.z + 0.5)]
 	var info := {"seed": 42, "settings": {}, "mods": ["core"]}
 	var saved: Dictionary = s.to_saved(info, "2026-01-01 10:00:00", 12.0, true)
 	_check(saved.get("created") == "2026-01-01 10:00:00" and saved.get("played") == 12.0 and saved.has("teams")
 		and saved.has("fights") and saved.get("seed") == 42 and saved.get("numberings") == gen.numberings,
 		"a session's save names the world and holds its parts, the teams on a server")
-	_check(not s.to_saved(info, "", 0.0, false).has("teams"), "single player's save leaves the teams to the server's")
+	_check(saved.get("start") == [spot.x + 0.5, spot.z + 0.5], "and where it starts")
+	var alone: Dictionary = s.to_saved(info, "", 0.0, false)
+	_check(not alone.has("teams") and not alone.has("start"), "single player's save leaves the teams to the server's")
 	var json: Dictionary = JSON.parse_string(JSON.stringify(saved))
 	var clock2 := Clock.new()
 	Session.read_clock(clock2, json)
@@ -448,9 +452,10 @@ func _test_saved() -> void:
 	_check(clock2.day == 7 and s2.placed.things.size() == 1 and not s2.decay.on and s2.teams.names.size() == 2,
 		"a fresh session gets the clock, the things, the decay and the teams back")
 	_check(a == b, "what a session saved comes back whole: saved again it is the same")
+	_check(s2.peace.spots[0] == Vector2(spot.x + 0.5, spot.z + 0.5), "it starts where it did, wherever the ground is free by now")
 	var s3 := Session.new(gen2.world, gen2, Clock.new(), Rules.new(), Placed.new())
 	s3.from_saved(json, Vector3.ZERO, false)
-	_check(s3.teams.names.is_empty(), "single player does not take a server's teams")
+	_check(s3.teams.names.is_empty() and s3.peace.spots.is_empty(), "single player does not take a server's teams nor its start")
 	var c := [spot.x, spot.y, spot.z]
 	for server in [true, false]:
 		var old := Session.new(gen2.world, gen2, Clock.new(), Rules.new(), Placed.new())
@@ -461,6 +466,17 @@ func _test_saved() -> void:
 	var fresh := Session.new(gen2.world, gen2, Clock.new(), Rules.new(), Placed.new())
 	fresh.from_saved({}, (Vector3(spot) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL, true)
 	_check(not fresh.placed.things.is_empty(), "a world with nothing saved gets the camp of the start")
+	var camp: Array[Vector2] = [Vector2(spot.x + 0.5, spot.z + 0.5)]
+	for e: Dictionary in fresh.placed.things:
+		camp.append(Peace.spot_of(e))
+	_check(fresh.peace.spots == camp, "and a server's knows them for the start's: %s" % [fresh.peace.spots])
+	json.erase("start")
+	for junk: Variant in [null, [1.0], ["a", 2.0], {"x": 1}, 7]:
+		if junk != null:
+			json.start = junk
+		var before := Session.new(gen2.world, gen2, Clock.new(), Rules.new(), Placed.new())
+		before.from_saved(json, (Vector3(spot) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL, true)
+		_check(before.peace.spots[0] == camp[0], "a save that says no start (%s) starts where the ground is free" % [junk])
 
 
 ## The things first seen are noted as events (a campfire, a station, a fossil) when they

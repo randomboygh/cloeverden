@@ -1509,8 +1509,8 @@ func _show_bag(inv, chest) -> void:
 	for i in mini(inv.HOTBAR, slots.size()):
 		slots[i].key = Keys.names("slot_%d" % (i + 1))
 	_chest_buttons.visible = chest != null
-	# A chest set down is taken up; one in the bag is there already.
-	_chest_buttons.get_child(0).visible = chest != null and not chest_entry.has("packed") \
+	# A chest set down is taken up; one in the bag is there already, the start's own is everyone's.
+	_chest_buttons.get_child(0).visible = chest != null and not chest_entry.has("packed") and not game.land.everyones(chest_entry) \
 		and (not chest_entry.has("vessel") or chest_entry.vessel != game.character.vessel)
 	_chest_buttons.get_child(0).tooltip_text = "[take_the_vessel_into_the_bag]" if chest_entry.has("vessel") else "[take_the_chest_into_the]"
 	_into.visible = chest != null
