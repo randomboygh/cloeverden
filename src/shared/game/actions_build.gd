@@ -45,7 +45,7 @@ func place_at(who, center: Vector3i, normal: Vector3i, top: int) -> Dictionary:
 			fresh += 1
 		placed += 1
 	if placed > 0:
-		var done := _work(skilled(who, "build", PLACE_SWING, float(fresh) / placed), "reach",
+		var done := _work(building(who, PLACE_SWING, fresh), "reach",
 			(Vector3(center) + Vector3(0.5, 0.5, 0.5)) * CELL, block)
 		done.placed = placed
 		return done
@@ -116,12 +116,14 @@ func can_lay(who, cell: Vector3i, top: int, reach := true) -> bool:
 
 
 ## Lays road `block` into ground cell `cell` (see lay_spot): the cell keeps its natural
-## slope (WorldData.set_material); the grass and what grew on it go.
-func lay_cell(cell: Vector3i, block: int) -> void:
+## slope (WorldData.set_material); the grass and what grew on it go. True when it is new work for the skill of building
+## (build_cell).
+func lay_cell(cell: Vector3i, block: int) -> bool:
 	world.set_turf(cell, null)
 	world.set_material(cell.x, cell.y, cell.z, block)
 	world.mend(cell)
 	_changed(cell)
+	return _is_new(cell)
 
 
 # --- The action button ------------------------------------------------------------------

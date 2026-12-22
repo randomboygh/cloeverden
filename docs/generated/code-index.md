@@ -852,7 +852,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/content_cache.gd`: Parses every mod's YAML file under content/ and writes them to Content.PARSED (md5 of a file's text → its value, each file's path → that md5: an exported game looks its built-in files up by their…
 - `tools/content_report.gd`: Writes the reports docs/ keeps of the content, from the data of every mod as the game loads it (docs/specifications/BUNDLE_SYSTEM.md, section 13), and checks they are fresh: godot --headless --path .…
 - `tools/creature_kit.py`: The kit tools/make_creatures.py draws the animals with: pictures written as text (a character a pixel, each character a colour region and a body part), shaded by their shape and outlined in the…
-- `tools/doc_index.py`: Writes the index docs/ keeps of what the code holds, and checks the docs against the repository:
+- `tools/doc_index.py`: Writes the index docs/ keeps of what the code holds and the README's news, and checks the docs against the repository:
 - `tools/docs_only.py`: Tells whether every file changed between two commits of main is documentation, for CI.
 - `tools/escape_map.gd`: Finds the places of a patch of land a body falls into but cannot walk out of: godot --headless --path . --script res://tools/escape_map.gd -- [cells] [seed] [place] [settings] [file.png] `place` is…
 - `tools/hand_art.gd`: The pictures and sounds made or finished by hand, which the art generators of tools/ leave as they are (make_sprites.gd, make_icons.gd, make_models.gd, make_textures.gd, make_sounds.gd; the Python…
@@ -892,6 +892,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 
 - `tools/promo/make_promo.py`: The game's presentation from its own screenshots: the teaser, the screenshots, the key art and the GitHub page's loops, as tools/promo/promo.json lists them (README.md).
 - `tools/promo/make_weekly.py`: The weekly video of what is new in the game: 9:16 (1080x1920), some 30-45 s, a scene a novelty with its caption, the game's own music and the logo at the end (README.md, "The weekly video").
+- `tools/promo/week_media.py`: Puts a finished video into docs/media/weeks/ for the README: its poster and a copy light enough for the repository.
 
 ## tools/promo/weekly
 
@@ -914,6 +915,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 ## tools
 
 - `tools/prune_releases.py`: Deletes old GitHub releases (and their tags) so the Releases page stays short.
+- `tools/readme_news.py`: The README's news for tools/doc_index.py: the week in brief with its videos, the earlier weeks folded under it.
 - `tools/release_notes.py`: Writes the notes of a GitHub release of main: what changed since the last release.
 - `tools/rename.py`: Renames the game: writes the new name where players and readers see it.
 - `tools/shader_check.gd`: Draws every shader of the game once and fails on any the renderer does not build.

@@ -135,9 +135,11 @@ func _on_queue_changed() -> void:
 	changed.emit()
 
 
-## Notes what the bag holds now (after a save is loaded) without announcing it.
+## Notes what the bag holds now and what the skills open (after a save is loaded: its skills come after its knowledge,
+## and their levels may cost less than when it was saved) without announcing it.
 func settle() -> void:
 	knowledge.look_at(who.inventory, false)
+	knowledge.learn(false)
 
 
 ## The stations near the character that it may use (a claim's: with its rights): item id -> true.

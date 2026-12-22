@@ -197,6 +197,8 @@ var _changes_group := ""
 var _changes_group_strips := false
 ## «Обновить» beside «Назад» on the changes page while a newer build is out (Updates.update).
 var _update: Button
+## «Идеи и отзывы» on the changes page: the players' talk on GitHub (Updates.open_feedback).
+var _feedback: Button
 var scroll: ScrollContainer
 ## Which of the marked rows the player saw, and the tab they stand on ("settings/interface") (_paint_news).
 var _sight: ListSight
@@ -312,6 +314,7 @@ func _ready() -> void:
 	box.add_child(buttons)
 	_back = _bottom(buttons, "[back]", go_back)
 	_changes = Kit.leads(_bottom(buttons, "[whats_new]", open.bind("changes", "test")))
+	_feedback = _bottom(buttons, "[ideas_and_feedback]", Updates.open_feedback)
 	copy = _bottom(buttons, "[copy]", _copy_shown)
 	_share = _bottom(buttons, "[share]", _share_shown)
 	clear = _bottom(buttons, "[clear_the_tab]", Callable())
@@ -434,6 +437,7 @@ func _fill() -> void:
 	_version.text = Lang.f("[version]", [info.version, info.commit, info.date])
 	_version.visible = which != "settings" and which != "keys"
 	_changes.visible = which == "test"
+	_feedback.visible = which == "changes"
 	clear.visible = which in SHARED_TABS and sections[which] in DiagReport.CLEARS
 	_update.visible = which == "changes" and Updates.newer()
 	_update.disabled = false
