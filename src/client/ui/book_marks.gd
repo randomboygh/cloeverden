@@ -6,7 +6,8 @@ extends RefCounted
 ## thing short, "i:<item>" a thing had. An entry is seen once its card was opened or its row (its
 ## cell in the craft tab) was on the screen (ListSight), in one window for all of them. A
 ## world the book was never opened in has nothing new: its first look is all old, so a
-## character of an old save is not met by a dot on every row.
+## character of an old save is not met by a dot on every row. An article that is needed now is new again, read or
+## not (`renew`, BookHint).
 
 const Content := preload("res://src/shared/content/content.gd")
 
@@ -21,7 +22,8 @@ const VERSION := 2
 static var _kept := {}
 
 var _section := ""
-## The marks of this world and character (_kept): `read` the keys seen, `opened` whether it was marked before.
+## The marks of this world and character (_kept): `read` the keys seen, `opened` whether it was marked before, `renewed` the
+## keys made new again and not seen since, `turns` how many times one was.
 var _data: Dictionary
 ## The book was opened in this world before, or its marks started (`start`): only then is anything new.
 var opened: bool:
@@ -35,7 +37,7 @@ func _init(game) -> void:
 	if _kept.has(at):
 		_data = _kept[at]
 		return
-	_data = {"read": {}, "opened": false}
+	_data = {"read": {}, "opened": false, "renewed": {}, "turns": 0}
 	_kept[at] = _data
 	var cfg := ConfigFile.new()
 	if cfg.load(path) == OK and cfg.has_section(_section) \
@@ -66,7 +68,7 @@ static func section_of(game) -> String:
 
 
 func is_new(key: String) -> bool:
-	return opened and not _data.read.has(key)
+	return _data.renewed.has(key) or opened and not _data.read.has(key)
 
 
 func any_new(keys: PackedStringArray) -> bool:
@@ -81,9 +83,9 @@ func any_new(keys: PackedStringArray) -> bool:
 ## (Hud.open_book): an article comes a few times a day, the rest of the book is new at every find.
 func new_articles(knows) -> Array:
 	var lived: Array = knows.events.keys()
-	# When it opened: at its event, or as a rare phenomenon of its own was met (Knowledge.reads).
+	# When it opened: at its event, or as a rare phenomenon of its own was met (Knowledge.reads); or when it was needed.
 	var opened_at := func(r: Dictionary) -> int:
-		return ([r.opens] + r.get("phenomena", [])).map(func(e: String) -> int: return lived.find(e)).max()
+		return ([r.opens, r.hint_at] + r.get("phenomena", [])).map(func(e: String) -> int: return lived.find(e)).max()
 	var out := Content.records("guide").filter(func(r: Dictionary) -> bool: return is_new("g:" + r.id) and knows.reads(r))
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var at: int = opened_at.call(a)
@@ -95,14 +97,41 @@ func new_articles(knows) -> Array:
 ## Marks every one of `keys` seen and keeps them, with what another game of this device marked
 ## meanwhile.
 func read_all(keys: PackedStringArray) -> void:
+	var cfg := _take_file()
+	for k in keys:
+		_data.read[k] = true
+		_data.renewed.erase(k)
+	_data.opened = true
+	_keep(cfg)
+
+
+## Makes `key` new again, seen before or not, until it is seen now: an article the player needs at this moment
+## (BookHint). Kept too once the marks are started; the start of those not started yet leaves it new.
+func renew(key: String) -> void:
+	_data.renewed[key] = true
+	_data.turns += 1
+	if opened:
+		var cfg := _take_file()
+		_data.read.erase(key)
+		_keep(cfg)
+
+
+## How many times something was made new again (renew) since the game started: a book built before that shows no dot of it.
+func turns() -> int:
+	return _data.turns
+
+
+## The file of the marks, what it holds as seen in this world added to the marks here.
+func _take_file() -> ConfigFile:
 	var cfg := ConfigFile.new()
 	cfg.load(path)
 	if int(cfg.get_value(_section, "version", 1)) >= VERSION:
 		for k in cfg.get_value(_section, "read", PackedStringArray()):
 			_data.read[k] = true
-	for k in keys:
-		_data.read[k] = true
-	_data.opened = true
+	return cfg
+
+
+func _keep(cfg: ConfigFile) -> void:
 	cfg.set_value(_section, "version", VERSION)
 	cfg.set_value(_section, "read", PackedStringArray(_data.read.keys()))
 	cfg.save(path)
@@ -120,4 +149,4 @@ func read(key: String) -> void:
 ## recipe of the world would be new.
 func start(keys: PackedStringArray) -> void:
 	if not opened:
-		read_all(keys)
+		read_all(PackedStringArray(Array(keys).filter(func(k: String) -> bool: return not _data.renewed.has(k))))

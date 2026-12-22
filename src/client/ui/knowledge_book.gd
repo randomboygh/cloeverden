@@ -499,7 +499,7 @@ func close() -> void:
 ## language, the pictures (ItemIcons.made: the mods read anew) and the world.
 func _built_of() -> Array:
 	return [_list_keys(game), _knows.locked(), Skills.ALL.map(func(sk: Dictionary) -> int: return _knows.skills.best_level(sk.id)),
-		Lang.code, ItemIcons.made, BookMarks.section_of(game)]
+		Lang.code, ItemIcons.made, BookMarks.section_of(game), marks.turns()]
 
 
 ## A kept book opened again (optimization row 18, UIAUDIO-5A: made anew it took ~75 ms on a PC, ~1 s in the phone's

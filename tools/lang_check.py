@@ -137,7 +137,7 @@ def russian_in_code():
 TOOL_FIELD = re.compile(r"(?:^|[{,\s])tool:\s*([a-z_]+)")
 GROUPS_FIELD = re.compile(r"^\s+groups:\s*\[([^\]]*)\]")
 BREEDS_FIELD = re.compile(r"^\s+breeds:\s*\[([^\]]*)\]")
-YAML_FIELD = re.compile(r"^\s*(?:-\s+)?(title|description|line):\s*(.+?)\s*$")
+YAML_FIELD = re.compile(r"^\s*(?:-\s+)?(title|description|line|hint|advice):\s*(.+?)\s*$")
 
 
 def yaml_scalar(v):

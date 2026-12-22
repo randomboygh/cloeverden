@@ -88,6 +88,11 @@ func _fit() -> void:
 	resized_list.emit()
 
 
+## Whether an ask is on the screen.
+func any_shown() -> bool:
+	return not _order.is_empty()
+
+
 ## Whether an ask waits unanswered with its card gone and not seen since on the tab «Команда» (the bag's dot).
 func missed() -> bool:
 	return _missed.values().has(true)
