@@ -503,8 +503,9 @@ func snow_gathered(cell: Vector3i, t := {}) -> String:
 
 
 ## Plants `ids` of grass cell `cell` without those that are not there now: gone in
-## winter (mushrooms; a plant with `winter` off), or come up only after rain or in autumn's wave and not
-## grown there (Plants `after_rain`, `autumn`; Clock.shroom_size, Clock.autumn_wave).
+## winter (mushrooms; a plant with `winter` off), or come up only after rain, in autumn's wave or with a rare
+## phenomenon and not grown there (Plants `after_rain`, `autumn`, `phenomenon`; Clock.shroom_size, Clock.autumn_wave,
+## Clock.bloom_size, Calendar.bloom).
 func in_season(ids: Array, cell: Vector3i) -> Array:
 	# Winter reaches only the open ground: in a cave nothing is gone with the season.
 	var winter: bool = clock.season == WINTER and world.surface_y(cell.x, cell.z) == cell.y + 1
@@ -513,10 +514,12 @@ func in_season(ids: Array, cell: Vector3i) -> Array:
 	var grown := ClockScript.shroom_size(float(shrooms) if shrooms != null else 0.0, cell.x, cell.z) > 0.0
 	var wave := ClockScript.autumn_wave(clock.season, clock.season_part()) if clock is ClockScript else 0.0
 	var autumn := ClockScript.shroom_size(wave, cell.x, cell.z) > 0.0
+	var bloom: float = clock.calendar.bloom(clock) if clock is ClockScript else 0.0
+	var called := ClockScript.bloom_size(bloom, cell.x, cell.z) > 0.0
 	return ids.filter(func(id: String) -> bool:
 		var p: Dictionary = Plants.BY_ID.get(id, {})
 		return (not winter or p.get("winter", true)) and (grown or not p.get("after_rain", false)) \
-			and (autumn or not p.get("autumn", false)))
+			and (autumn or not p.get("autumn", false)) and (called or not p.get("phenomenon", false)))
 
 
 ## The name of what is picked by hand on grass cell `cell` (moss, mushrooms; a plant with

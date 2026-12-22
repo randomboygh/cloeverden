@@ -5,7 +5,7 @@ extends RefCounted
 ## SKILLS, SHOP, SAY, MADE, DROPS, TELEPORT, KNOCK, PUSH, LINE, FLOW; HEARD, the chat; NOTED, the server's notices to a host; TEAM and INVITES, the
 ## team, MATES, where its members are; TRADE, a trade with another player; DUEL, a duel; ROSTER, every player in the world; CLAIMS, SQUARES and LAND, the territory), of the things placed (PROPS, PROP,
 ## PROP_GONE, PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG, a bell heard), of the blueprint (PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE), of the rafts and boats
-## (VESSELS, VESSEL, VESSEL_GONE), of the clock (CLOCK) and of the animals (ANIMAL,
+## (VESSELS, VESSEL, VESSEL_GONE), of the clock (CLOCK, PHENOMENA) and of the animals (ANIMAL,
 ## ANIMAL_GONE, SNAP, STEP). What changed is noted from the rules' signals and sent
 ## once per flush: after a request, so the client sees the state before the reply, and
 ## after each tick. Over a socket (send_world) the link also brings the client its copy
@@ -177,6 +177,8 @@ var _flow := Vector2.ZERO
 const FLOW_TOLD := 0.05
 var _shop := true
 var _knowledge := true
+## The rare phenomena that run are to be told (Protocol.PHENOMENA).
+var _phenomena := true
 ## The player's melodies changed since told (Protocol.MELODIES), and the melodies within
 ## Music.HEARD as last told: {player id: the session seconds it started}.
 var _melodies := true
@@ -289,6 +291,7 @@ func _init(s) -> void:
 	session.teams.map_passed.connect(_on_map_passed)
 	session.territory.claims_changed.connect(_on_claims)
 	session.territory.squares_changed.connect(_on_squares)
+	session.clock.calendar.changed.connect(_on_phenomena)
 
 
 ## Takes the player out of the session, and the link off the session's signals.
@@ -335,6 +338,7 @@ func leave() -> void:
 	session.teams.map_passed.disconnect(_on_map_passed)
 	session.territory.claims_changed.disconnect(_on_claims)
 	session.territory.squares_changed.disconnect(_on_squares)
+	session.clock.calendar.changed.disconnect(_on_phenomena)
 	session.plans.changed.disconnect(_on_plan)
 	session.plans.thing_changed.disconnect(_on_plan_thing)
 	for e: Dictionary in placed.things:
@@ -370,6 +374,7 @@ func rejoin() -> void:
 	_flow = Vector2.ZERO
 	_shop = true
 	_knowledge = true
+	_phenomena = true
 	_melodies = true
 	_heard.clear()
 	_skills = true
@@ -592,6 +597,9 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if _clock_sent < 0.0 or now - _clock_sent >= CLOCK_EVERY:
 		_clock_sent = now
 		out.append(_event(Protocol.CLOCK, [session.clock.snapshot()]))
+	if _phenomena:
+		_phenomena = false
+		out.append(_event(Protocol.PHENOMENA, [session.clock.calendar.running.duplicate(true)]))
 	if _all:
 		_all = false
 		_far_was.clear()
@@ -1255,6 +1263,10 @@ func _mark_bag() -> void:
 
 func _mark_shop() -> void:
 	_shop = true
+
+
+func _on_phenomena() -> void:
+	_phenomena = true
 
 
 func _on_learned(_id: String) -> void:

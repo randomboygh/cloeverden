@@ -183,7 +183,7 @@ func _test_mods_closure() -> void:
 		and Content.mod_of("animals/wolf") == "animals" and Content.mod_of("music") == "music" and not "sounds" in all,
 		"a mod's bundles are its folders with a bundle.yaml, a mod without them is one bundle: %s" % [all])
 	_check(Lang.t(Mods.title("animals/wolf")) == "Wolf" and Lang.t(Mods.title("plants/oak")) == "Oak" and Lang.t(Mods.title("music")) == "Music" and Lang.t(Mods.title("tools/kiln")) == "Kiln"
-		and Lang.t(Mods.mod_title("plants")) == "Plants" and Mods.bundles("animals").size() == 25 and Mods.bundles("plants").size() == 77
+		and Lang.t(Mods.mod_title("plants")) == "Plants" and Mods.bundles("animals").size() == 25 and Mods.bundles("plants").size() == 78
 		and Mods.bundles("resources") == ["resources/bottle", "resources/caves", "resources/fiber", "resources/flotsam", "resources/peat", "resources/salt", "resources/snow", "resources/soil", "resources/stone", "resources/volcanic", "resources/wood"]
 		and Mods.bundles("materials").size() == 25 and Mods.bundles("tools").size() == 94 and Mods.bundles("sounds") == ["sounds/nature", "sounds/player", "sounds/ui"], "bundles have titles")
 	var after_needs := Content.loaded.size() == all.size()
@@ -203,7 +203,7 @@ func _test_mods_closure() -> void:
 	_check(Mods.expand(["core", "birds", "plants", "animals/wolf", "nobody"]) == ["core", "animals/sparrow", "animals/wolf"] + Mods.bundles("plants"),
 		"a list of mods and bundles expands to bundles, a renamed mod to what it became: %s" % [Mods.expand(["core", "birds", "plants", "animals/wolf", "nobody"])])
 	_check(Lang.t(Mods.summary(["core", "animals/wolf"] + Mods.bundles("plants"))) == "Animals (1 of 25), Plants" and Lang.t(Mods.summary(["core"])) == "core only"
-		and Lang.t(Mods.summary(["core", "plants/oak"])) == "Plants (1 of 77)", "a set is summed up by mods")
+		and Lang.t(Mods.summary(["core", "plants/oak"])) == "Plants (1 of 78)", "a set is summed up by mods")
 
 
 func _test_mods_test_mods() -> void:
@@ -246,8 +246,8 @@ func _test_mods_test_mods() -> void:
 	_check(found.size() == 3, "the loader reports a missing requirement, a patch of nothing and a bad `+` (%d of 3): %s" % [found.size(), Content.problems])
 	_check(not Array(Content.problems).any(func(p: String) -> bool: return "deer" in p or "likes" in p or "cone" in p),
 		"a patch of a record not loaded and a soft reference dropped are no problems: %s" % [Content.problems])
-	# (the marinade of "Plants" needs the salting and the fish of "Animals").
-	var with_d := Mods.expand(["core", "plants", "tools", "materials", "resources", "animals/game", "animals/fish", "animals/salting"]) + ["_d"]
+	# (the marinade of "Plants" needs the salting and the fish of "Animals", its poppy-seed rolls the steppe's poppies).
+	var with_d := Mods.expand(["core", "plants", "tools", "materials", "resources", "animals/game", "animals/fish", "animals/salting", "biomes/steppe"]) + ["_d"]
 	Mods.activate(with_d)
 	_check(Content.dropped.is_empty() and Content.problems.is_empty() and Crafting.get_recipe("_d:porridge").needs == {"plants:grain": 2}
 		and Trees.SPECIES[Trees.index("_d:fir")].seed == "plants:cone" and Bushes.TYPES[Bushes.index("_d:thorn")].fruit == "",
@@ -362,7 +362,7 @@ func _test_old_worlds() -> void:
 		"tools/wicker_bag", "tools/leather_bag", "tools/canvas_backpack", "tools/fiber_clothes", "tools/hide_clothes", "tools/waterskin", "tools/bedding", "tools/big_chest", "tools/boundary_post", "tools/stairs", "tools/door", "tools/window", "tools/furniture", "tools/fireplace",
 		"tools/hoe", "tools/sickle", "tools/watering_can", "tools/boats", "tools/trap", "tools/fence", "tools/hatch", "tools/ladder", "tools/signs", "tools/ice_fishing", "tools/boiled_water", "tools/rain_catcher", "tools/rain_barrel", "tools/well", "tools/cloth_clothes", "tools/jewellery", "tools/tableware", "plants/dyes", "plants/snowman",
 		"resources/flotsam", "animals/salting", "animals/stew", "plants/stew", "tools/oil_lamp", "tools/glow_lamp", "tools/snowshoes", "tools/tarred_cloak", "plants/quern", "tools/bellows", "tools/precious", "tools/compass", "tools/bell", "animals/smoking", "tools/fish_trap", "plants/compost", "plants/dried_fruit", "tools/instruments", "tools/tent", "tools/weather_vane",
-		"plants/fermenting", "plants/marinade", "tools/snare", "tools/paintings", "plants/beekeeping", "tools/wind_chime", "tools/sundial", "plants/wasp_nest", "tools/cellar_bin", "animals/insects", "tools/firefly_jar", "tools/floating_lantern", "plants/winter_decor", "animals/shellfish", "tools/crayfish_trap", "tools/training", "tools/figurines", "tools/scarecrow", "tools/greenhouse", "tools/skates", "tools/kite", "resources/bottle", "tools/woven_rugs", "tools/gold_pan", "plants/ore_dyes", "materials/paper", "tools/books", "tools/banner", "tools/drip_barrel", "tools/snow_water", "tools/mirrors", "tools/notes", "tools/grapple", "materials/cut_basalt", "tools/obsidian", "tools/sulfur_light"]
+		"plants/fermenting", "plants/marinade", "plants/poppy_baking", "tools/snare", "tools/paintings", "plants/beekeeping", "tools/wind_chime", "tools/sundial", "plants/wasp_nest", "tools/cellar_bin", "animals/insects", "tools/firefly_jar", "tools/floating_lantern", "plants/winter_decor", "animals/shellfish", "tools/crayfish_trap", "tools/training", "tools/figurines", "tools/scarecrow", "tools/greenhouse", "tools/skates", "tools/kite", "resources/bottle", "tools/woven_rugs", "tools/gold_pan", "plants/ore_dyes", "materials/paper", "tools/books", "tools/banner", "tools/drip_barrel", "tools/snow_water", "tools/mirrors", "tools/notes", "tools/grapple", "materials/cut_basalt", "tools/obsidian", "tools/sulfur_light"]
 	var adds := all.filter(func(b: String) -> bool: return Mods.additive(b) and not b in since)
 	_check(adds == Mods.OLD_ADDITIVE and since.all(func(b: String) -> bool: return Mods.additive(b)),
 		"OLD_ADDITIVE lists the bundles that only add things to make, but those that came later: %s" % [adds])
@@ -838,8 +838,9 @@ func _test_crafting() -> void:
 	lived_copy.from_dict(JSON.parse_string(JSON.stringify(lived.to_dict())))
 	_check(lived_copy.opens("night"), "the events lived through survive a save")
 	var guide := Content.records("guide")
-	_check(guide.size() >= 10 and guide.all(func(r: Dictionary) -> bool: return r.opens in Knowledge.EVENTS),
-		"the book's articles open on events the server notes")
+	_check(guide.size() >= 10 and guide.all(func(r: Dictionary) -> bool:
+		return r.opens in Knowledge.EVENTS or (r.opens == "phenomenon" and not r.phenomena.is_empty())),
+		"the book's articles open on events the server notes, or on a rare phenomenon met")
 	_check(guide.any(func(r: Dictionary) -> bool: return r.opens == "start"), "one article is open from the start")
 	_check(Crafting.why_not(cord, inv, {}) == "" and Lang.t(Crafting.why_not(axe, inv, {})).begins_with("Needs a station"),
 		"by hand anywhere, at a station only near it")

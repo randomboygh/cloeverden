@@ -6,3 +6,43 @@
 
 # content/biomes/steppe/data/biomes.yaml
 "[biomes.biomes.steppe]": "Степь"
+
+# content/biomes/steppe/data/plants.yaml
+"[biomes.plants.tulip_red]": "Красный тюльпан"
+"[biomes.plants.tulip_yellow]": "Жёлтый тюльпан"
+"[biomes.plants.tulip_white]": "Белый тюльпан"
+"[biomes.plants.tulip_pink]": "Розовый тюльпан"
+"[biomes.plants.poppy]": "Мак"
+"[biomes.plants.steppe_flax]": "Степной лён"
+"[biomes.plants.daisy]": "Ромашка"
+"[biomes.plants.feather_grass]": "Ковыль"
+"[biomes.plants.steppe_sage]": "Степной шалфей"
+"[biomes.plants.adonis]": "Адонис"
+
+# content/biomes/steppe/data/phenomena.yaml
+"[biomes.phenomena.tulip_bloom]": "Тюльпаны в степи"
+"[biomes.phenomena.tulip_bloom.news]": "Степь зацвела: дикие тюльпаны"
+"[biomes.phenomena.poppy_bloom]": "Маки в степи"
+"[biomes.phenomena.poppy_bloom.news]": "Степь зацвела: маки и лён"
+"[biomes.phenomena.feather_bloom]": "Ковыль в степи"
+"[biomes.phenomena.feather_bloom.news]": "Степь зацвела: ковыль, шалфей и адонис"
+
+# content/biomes/steppe/data/guide.yaml
+"[biomes.guide.steppe_bloom]": "Степь в цвету"
+"[biomes.guide.steppe_bloom.about]": "Раз в год степь на несколько дней покрывается цветами, и каждый год другими: тюльпанами, маками со льном или ковылём с шалфеем и адонисом. День всякий раз свой: тюльпаны раскрываются в середине весны, ковыль ближе к её концу, маки в начале лета. Кто бывал в степи, узнаёт об этом сразу, и пока она цветёт, на его карте над ней стоит цветок."
+
+# content/biomes/steppe/data/items.yaml
+"[biomes.items.feather_grass]": "Ковыль"
+"[biomes.items.feather_grass.about]": "Его шёлковые метёлки колышутся в степи только в тот год, когда он цветёт. Свяжите из них сухой букет."
+"[biomes.items.dry_bouquet]": "Сухой букет"
+"[biomes.items.dry_bouquet.about]": "Ковыль, перевязанный своими же стеблями. Поставьте на стол: он не вянет."
+"[biomes.items.tulip_bulb_red]": "Луковица красного тюльпана"
+"[biomes.items.tulip_bulb_yellow]": "Луковица жёлтого тюльпана"
+"[biomes.items.tulip_bulb_white]": "Луковица белого тюльпана"
+"[biomes.items.tulip_bulb_pink]": "Луковица розового тюльпана"
+"[biomes.items.tulip_bulb.about]": "Вытянута вместе с диким тюльпаном, пока цвела степь. Посадите на грядку или прямо на траву: каждый тюльпан даст новые луковицы."
+"[biomes.items.poppy_seeds]": "Маковые зёрна"
+"[biomes.items.poppy_seeds.about]": "Высыпались из сухих коробочек степного мака. Идут в выпечку."
+
+# content/biomes/steppe/data/recipes.yaml
+"[biomes.recipes.dry_bouquet]": "Сухой букет"

@@ -1263,6 +1263,7 @@ func _slow_weather(delta: float) -> void:
 		warm_sea = 0.0
 	_global(&"shrooms", clock.shrooms)
 	_global(&"autumn_shrooms", Clock.autumn_wave(clock.season, clock.season_part()))
+	_global(&"phenomenon_bloom", clock.calendar.bloom(clock))
 	_global(&"sea_glow", smoothstep(0.5, 0.1, daylight) * warm_sea * (1.0 - clock.ice()))
 	_global(&"cloud_cover", clock.clouds)
 	give(game.water_mat, &"ice_amount", clock.ice())

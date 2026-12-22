@@ -45,9 +45,10 @@ const LINKS := {
 	"starts.bag": "start", "starts.camp.item": "camp",
 	"plants.gives": "gives", "plants.finds": "gives", "plants.root": "gives", "plants.breaks_to": "gives", "plants.tree": "grows", "plants.giant": "grows",
 	"plants.crosses.makes": "grows", "plants.crosses.with": "use",
+	"phenomena.biomes": "lives", "phenomena.drifts.plant": "grows", "phenomena.drifts.mixed": "grows",
 	"items.era": "era",
 	# A book article and its tips only show the thing's icon: no way of the graph.
-	"guide.item": "picture", "guide.tips.item": "picture",
+	"guide.item": "picture", "guide.tips.item": "picture", "guide.phenomena": "use",
 	"skills.item": "picture",
 }
 ## The links by which a record uses an item (see uses).

@@ -17,15 +17,16 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 281 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 282 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 50 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
-| Cooking (`cook`) | 66 | Campfire, Smokehouse, Kiln |
+| Cooking (`cook`) | 67 | Campfire, Smokehouse, Kiln |
 
 ## Crafting (`craft`)
 
 | Recipe | Makes | Uses up | Station | Tools | Time | Opens at | Depth | Era | Alternatives |
 |---|---|---|---|---|---|---|---|---|---|
+| Dry bouquet `biomes:dry_bouquet` | Dry bouquet ×1 | Feather grass ×6 | hands | — | 3 s | — | 1 | 0. Survival without tools | — |
 | Coral beads `materials:coral_beads` | Coral beads ×1 | Piece of coral ×6, Cord ×1 | hands | knife | 6 s | Craftsmanship 3 | 3 | 1. Primitive tools | — |
 | Coral pendant `materials:coral_pendant` | Coral pendant ×1 | Piece of coral ×2, Cord ×1 | hands | knife | 4 s | Craftsmanship 2 | 3 | 1. Primitive tools | — |
 | Coral on a stand `materials:table_coral` | Coral on a stand ×1 | Piece of coral ×3, Planks ×1 | hands | knife | 4 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
@@ -407,6 +408,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Baked pumpkin `plants:baked_pumpkin` | Baked pumpkin ×3 | Pumpkin ×1 | Campfire (or Fireplace) | — | 5 s | Cook 1 | 1 | 0. Survival without tools | — |
 | Flatbread `plants:flatbread` | Flatbread ×1 | Flour ×2 | Kiln | — | 5 s | Cook 2 | 4 | 3. Pottery and early metalworking | — |
 | Primrose tea `plants:primrose_tea` | Primrose tea ×1 | Evening primrose flowers ×4 | Campfire (or Fireplace) | clay pot | 3 s | Herbalism 2 | 8 | 3. Pottery and early metalworking | — |
+| Poppy-seed roll `plants:poppy_bun` | Poppy-seed roll ×2 | Flour ×2, Poppy seeds ×3 | Kiln | — | 6 s | Cook 5 | 4 | 3. Pottery and early metalworking | — |
 | Roasted seeds `plants:roasted_seeds` | Roasted seeds ×1 | Sunflower seeds ×8 | Campfire (or Fireplace) | — | 3 s | Cook 1 | 1 | 0. Survival without tools | — |
 | Waterskin with water (boil sea water) `tools:waterskin_full_from_waterskin_sea` | Waterskin with water ×1 | Waterskin with sea water ×1 | Campfire (or Fireplace) | — | 6 s | — | 6 | 2. Wood, bone and leather | Waterskin with water (boil sea water in a pot) `tools:waterskin_full_from_pot`, Waterskin with water (melt snow in a pot) `tools:waterskin_full_from_snow` |
 | Baked shellfish (clams) `animals:baked_clams_from_clam` | Baked shellfish ×1 | Clam ×3, Branch ×1 | Campfire (or Fireplace) | — | 3 s | — | 1 | 0. Survival without tools | Baked shellfish (mussels) `animals:baked_clams_from_mussel` |
