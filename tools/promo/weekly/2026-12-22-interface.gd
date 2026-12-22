@@ -1,0 +1,179 @@
+extends RefCounted
+## The shots of the themed video «Interface» of 2026-12-22 (the interface's novelties of PRs #1440-#1625):
+## tools/promo/make_weekly.py renders them through tools/shot.gd `--shots`, one Godot run each
+## (tools/promo/README.md, «The weekly video»). Keys as in tools/shot/shots.gd; each clip is played by a function
+## here (`film`, tools/shot/film.gd): the stick, the taps, the pointer, the day. The interface is in the picture,
+## laid out as on a phone 1200 pixels wide (a whole ×3), the world at ×7. 24 frames a second (the week's `fps`).
+
+const Film := preload("res://tools/shot/film.gd")
+
+## What every scene has: the interface shown, the land settled first, close up (×7 on 9:16), high-quality shadows.
+const CLIP := {"frames_ms": 0, "settle": true, "hud": true, "xray": false, "shadows_all": true, "shadow_quality": 4,
+	"touch": true, "warm": true, "settings": {"pixel_scale": 4}}
+## What is in the bag: a day's things, well under its weight.
+const BAG := [["tools:stone_axe", 1], ["tools:flint_knife", 1], ["plants:raspberry", 12], ["plants:apple", 5],
+	["tools:torch", 3], ["tools:waterskin_full", 1], ["animals:roasted_meat", 3], ["tools:fishing_rod", 1],
+	["plants:carrot", 6], ["plants:mushroom", 4], ["resources:fiber", 8], ["tools:lantern", 1], ["materials:cord", 6],
+	["plants:grain", 5], ["resources:flint", 4], ["tools:drum", 1]]
+## The bag of the dyes' scene: its first row stays as it is when the bag is sorted; eight dyes among other things.
+const DYE_BAG := [["tools:stone_axe", 1], ["tools:flint_knife", 1], ["plants:raspberry", 12], ["plants:apple", 5],
+	["tools:torch", 3], ["tools:waterskin_full", 1], ["resources:fiber", 30], ["materials:cord", 6],
+	["plants:mushroom", 4], ["plants:dye_blue", 3], ["tools:drum", 1], ["plants:dye_yellow", 3], ["plants:carrot", 6],
+	["plants:dye_pink", 3], ["plants:dye_red", 3], ["tools:straw_hat", 1], ["plants:dye_violet", 3], ["materials:planks", 4],
+	["animals:roasted_meat", 3], ["plants:dye_green", 3], ["tools:lantern", 1], ["plants:dye_ochre", 3],
+	["plants:carrot_seeds", 9], ["plants:dye_teal", 3], ["resources:stone", 2]]
+
+static var SHOTS := {
+	"if-glass": {"settings": {"pixel_scale": 4, "low_windows": 2}, "film": _glass,
+		"time": 0.40, "season": 1, "weather": "clear", "place": "meadow", "find": "lawn", "find_margin": 6,
+		"looks": {"build": "normal", "figure": "bust", "skin": 2, "hair": "long", "hair_colour": 5, "eyes": 3, "face": "freckles"},
+		"wear": ["plants:flower_wreath", ["tools:fiber_tunic", "plants:dye_white"], ["tools:kilt", "plants:dye_blue"], "tools:sandals"],
+		"bag": true, "close_bag": true, "fill": BAG, "clear_path": [4, 60, 3], "mow": [-14, -1, 28, 4],
+		"frames_every": 166}.merged(CLIP),
+	"if-walk": {"film": _walk,
+		"time": 0.42, "season": 1, "weather": "clear", "place": "birch_grove", "forest": true, "cabin": true, "no_lights": true,
+		"step": Vector3(8.5, 0.0, 0.0),
+		"looks": {"build": "stocky", "skin": 5, "hair": "bald", "hair_colour": 1, "eyes": 1, "face": "beard"},
+		"wear": [["tools:bandana", "plants:dye_red"], ["tools:linen_shirt", "plants:dye_white"], ["tools:linen_trousers", "plants:dye_blue"], "tools:moccasins"],
+		"hands": {"tool": "tools:stone_axe", "facing": "n"},
+		"bag": true, "close_bag": true, "fill": BAG,
+		"clear_trees": [-12, -17, 14, 24], "level": [-8, -2, 12, 8], "plant_after": [["plants:apple", 0, -13]],
+		"garden": {"fence": [-6, -9, 4, -3], "wicket": [-1, -3], "cut": [-14, -18, 12, 6]},
+		"ripe_beds": [[-4, -8, 7, 1, "plants:carrot_seeds"], [-4, -6, 7, 2, "plants:pumpkin_seeds"]],
+		"frames_every": 166}.merged(CLIP),
+	"if-glint": {"film": _glint,
+		"clock": 0.17, "time": 0.25, "season": 1, "weather": "clear", "place": "birch_grove", "woods": true, "moon": 0.5,
+		"looks": {"build": "thin", "figure": "straight", "skin": 0, "hair": "bun", "hair_colour": 3, "eyes": 4, "on_face": "glasses"},
+		"wear": ["tools:straw_hat", ["tools:fiber_tunic", "plants:dye_teal"], ["tools:linen_trousers", "plants:dye_brown"], "tools:bast_shoes"],
+		"clear_trees": [-9, -6, 9, 22], "mow": [-7, -6, 7, 6],
+		"put": [["tools:tent", [-3.0, -3.0]], ["core:campfire", [2.0, -1.0], {"fuel": 2000.0}]],
+		"bag": true, "close_bag": true, "fill": BAG,
+		"frames_every": 154}.merged(CLIP),
+	"if-mouse": {"film": _mouse, "touch": false, "ui_size": 4,
+		"time": 0.45, "season": 1, "weather": "clear", "forest": true, "edge": true,
+		"looks": {"build": "normal", "skin": 7, "hair": "curls", "hair_colour": 0, "eyes": 1, "face": "stubble"},
+		"wear": ["tools:leather_hat", ["tools:linen_shirt", "plants:dye_red"], "tools:leather_trousers", "tools:high_boots"],
+		"bag": true, "close_bag": true, "fill": BAG,
+		"hold": ["", "tools:stone_axe"], "step": Vector3(0.5, 0.0, 0.5), "clear_trees": [-9, -7, 9, 14], "plant_after": [["plants:birch", -2, -2]], "bushes_after": [["plants:raspberry", 3, -1]],
+		"put": [["tools:chest", [2.0, 2.0]]],
+		"frames_every": 154}.merged(CLIP),
+	"if-fog": {"film": _fog,
+		"time": 0.262, "clock": 0.262, "season": 2, "weather": "partly_cloudy", "place": "maple_wood", "woods": true,
+		"looks": {"build": "normal", "figure": "bust", "skin": 3, "hair": "bob", "hair_colour": 2, "eyes": 2, "face": "blush"},
+		"wear": [["tools:fiber_hat", "plants:dye_white"], ["animals:poncho", "plants:dye_blue"], "tools:leather_trousers", "tools:high_boots"],
+		"bag": true, "close_bag": true, "fill": BAG, "hold": ["tools:lantern", ""],
+		"clear_trees": [-9, -2, 24, 24], "clear_path": [4, 20, 3], "mow": [-4, -3, 22, 4],
+		"put": [["core:campfire", [8.0, -1.0], {"fuel": 2000.0, "near": 2}]],
+		"frames_every": 142}.merged(CLIP),
+	"if-dyes": {"film": _dyes, "settings": {"pixel_scale": 4, "low_windows": 2},
+		"time": 0.42, "season": 1, "weather": "clear", "place": "meadow", "clear_trees": [-9, -6, 9, 14],
+		"looks": {"build": "thin", "figure": "bust", "skin": 6, "hair": "mohawk", "hair_colour": 11, "eyes": 5, "on_face": "earrings"},
+		"wear": [["tools:fiber_tunic", "plants:dye_violet"], ["tools:linen_trousers", "plants:dye_white"], "tools:sandals", "tools:leather_bag"],
+		"bag": true, "fill": DYE_BAG, "slot": -1, "film_lead": 60, "frames_every": 142}.merged(CLIP),
+	"if-clock": {"film": _clock, "settings": {"pixel_scale": 4, "fade_hud": 2},
+		"time": 0.70, "season": 1, "weather": "clear", "forest": true, "cabin": true, "cabin_front": -3, "house_beds": [6, -3],
+		"looks": {"build": "thin", "figure": "curvy", "skin": 2, "hair": "braids", "hair_colour": 6, "eyes": 4, "face": "freckles"},
+		"wear": [["tools:linen_shirt", "plants:dye_yellow"], ["tools:linen_trousers", "plants:dye_blue"], "tools:sandals"],
+		"bag": true, "close_bag": true, "fill": BAG,
+		"frames_every": 226}.merged(CLIP),
+}
+
+
+## The interface in wood, then the same moment in glass behind a line of light; the bag opened, a sheet of glass.
+static func _glass(f: Film, _i: int) -> void:
+	if f.first:
+		_stage(f)
+	f.stick(Vector2(0.35, 0.0))
+	var wood := func() -> void: f.main.settings.set_value("glass_hud", false)
+	var glass := func() -> void: f.main.settings.set_value("glass_hud", true)
+	f.wipe(26, 56, wood, glass)
+	f.tap(100, f.middle(f.main.hud._bag_button))
+
+
+## A tap on a tree behind the garden: the player goes round the fence to it and fells it.
+static func _walk(f: Film, i: int) -> void:
+	if f.first:
+		_stage(f)
+		f.memo.tree = f.trunk(0.0, -13.0)
+		f.main.host.player.haste = 2.4
+	f.tap(16, f.main.view.screen_of(f.memo.tree))
+	if i > 18 and not f.memo.has("there") and not f.main.controls.tap_walk.walking():
+		f.memo.there = i
+	if f.memo.has("there"):
+		f.hold(f.memo.there + 6, 164, f.middle(f.main.hud.action_button))
+
+
+## The day's time at the clip's frames: slower while the sun is low, faster over noon.
+const DAY := [[0, 0.165], [40, 0.29], [84, 0.72], [122, 0.875], [154, 1.05]]
+
+
+## A day and the night after it in five seconds: the glint goes along the frames as the sun and the moon do.
+static func _glint(f: Film, i: int) -> void:
+	if f.first:
+		_stage(f)
+		f.main.hud.make_gesture("sit")
+	f.day(f.along(DAY, i))
+
+
+## On a PC the pointer rests on a tree, a chest and a bush: the hint over the hotbar says what each button does.
+static func _mouse(f: Film, _i: int) -> void:
+	if f.first:
+		_stage(f, false)
+		f.key(KEY_ALT, true)
+		f.memo.tree = f.trunk(-2.0, -2.0)
+	var stops := [f.spot(Vector3(-7.0, 0.0, 4.0)), f.main.view.screen_of(f.memo.tree), f.spot(Vector3(3.0, 0.5, -1.0)), f.spot(Vector3(2.0, 0.5, 2.0))]
+	var at: Vector2 = stops[0]
+	for k in 3:
+		at = at.lerp(stops[k + 1], f.ease_in_out(2.0 + k * 48.0, 20.0 + k * 48.0))
+	f.point(at)
+	f.click(84, at)
+
+
+## Dusk in an autumn wood: the fog comes in to the screen's edges and the lights begin to glow; a stroll to the fire.
+static func _fog(f: Film, _i: int) -> void:
+	if f.first:
+		_stage(f)
+	f.stick(Vector2(0.2 * (1.0 - f.ease_in_out(70.0, 96.0)), 0.0))
+	var c = f.main.session.clock
+	var k := f.ease_in_out(4.0, 84.0)
+	c.fog = 0.86 * k
+	c.fog_depth = 3.0 * k
+	f.main.view.grade_mat.set_shader_parameter("soft_glow", 0.6 * f.ease_in_out(50.0, 96.0))
+
+
+## The bag sorted, the dyes a row of the rainbow; then the same row in crafting, and a tunic trying the colors on.
+static func _dyes(f: Film, _i: int) -> void:
+	var bag = f.main.hud.bag
+	if f.first:
+		_stage(f)
+		f.main.host.workshop.knowledge._known["tools:fiber_tunic"] = true
+		f.main.workshop.knowledge._known["tools:fiber_tunic"] = true
+		bag.show_tab("craft")
+	if f.frame == -30:
+		bag.craft._marks.read_all(PackedStringArray(bag.craft._cells.keys().map(func(id: String) -> String: return "r:" + id)))
+		bag.craft.choose_recipe("tools:fiber_tunic")
+		bag.show_tab("bag")
+	f.tap(16, f.middle(bag._sorts.get_child(2).get_child(0)))
+	f.tap(52, f.middle(bag._craft_tab))
+	var cells: Array = bag.craft._dye_cells.get_children()
+	for k in 4:
+		var n: int = [1, 3, 6, 8][k]
+		if n < cells.size():
+			f.tap(68 + k * 16, f.middle(cells[n]))
+
+
+## Left alone, the interface fades, then the world goes to thin outlines behind the time, the player white.
+static func _clock(f: Film, i: int) -> void:
+	if f.first:
+		_stage(f)
+		f.device_time(21, 45)
+	f.leave_alone(0 if i < 12 else (1 if i < 34 else 2))
+
+
+## What every clip begins with: the phone's layout, no message on the screen, a bag that slows no one.
+static func _stage(f: Film, phone := true) -> void:
+	if phone:
+		f.phone()
+	f.no_toasts()
+	f.main.character.inventory.heavy = false
+	f.main.host.player.inventory.heavy = false

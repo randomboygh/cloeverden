@@ -415,37 +415,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 						main.world.set_cell(x, y - 6, z, ore)
 						main.actions.cell_changed.emit(Vector3i(x, y - 6, z))
 	if shot.has("plant"):
-		# Trees grown where they stand on the ground found: [species, cells east, cells south]
-		# of the player (natural ground, unlike a `clearing`).
-		var at := Vector3i((main.player.position / CELL).floor())
-		for t: Array in shot.plant:
-			var x: int = (at.x + int(t[1])) | 1
-			var z: int = (at.z + int(t[2])) | 1
-			if main.world.trees.has(Vector2i(x, z)):
-				# Planted by a shot before in this run: grown again from the ground, not on top
-				# of its trunk (surface_y counts a trunk as ground).
-				var kept: Array[Vector2i] = []
-				for c: Vector2i in main.world.trees.keys():
-					if c != Vector2i(x, z) and c.distance_squared_to(Vector2i(x, z)) <= 24 * 24:
-						kept.append(c)
-				_remove_tree(Vector2i(x, z), kept)
-			var h: int = main.world.surface_y(x, z)
-			var kind: int = Trees.index(t[0])
-			for c: Vector3i in main.world.bushes.keys():
-				if absi(c.x - x) <= 2 and absi(c.z - z) <= 2:
-					main.world.remove_bush(c)
-			Growth.place(main.world, x, h, z, kind, minf(1.0, Growth.fit(kind, main.world.size_y - h)))
-			for dz in range(-8, 9, 8):
-				for dx in range(-8, 9, 8):
-					main.chunks.on_cell_changed(Vector3i(x + dx, h, z + dz))
+		_plant(shot.plant)
 	if shot.has("bushes"):
-		# Bushes grown on the ground found: [species, cells east, cells south] of the player.
-		var at := Vector3i((main.player.position / CELL).floor())
-		for b: Array in shot.bushes:
-			var x: int = at.x + int(b[1])
-			var z: int = at.z + int(b[2])
-			Growth.place_bush(main.world, x, main.world.surface_y(x, z), z, Bushes.index(b[0]))
-			main.chunks.on_cell_changed(Vector3i(x, main.world.surface_y(x, z), z))
+		_plant_bushes(shot.bushes)
 	if shot.has("blocks"):
 		# Stone columns on the ground: [cells east, cells south, cells high] of the player (taken away after).
 		var at := Vector3i((main.player.position / CELL).floor())
@@ -473,6 +445,8 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 			for x in range(int(r[1]), int(r[3]) + 1):
 				for z in range(int(r[2]), int(r[4]) + 1):
 					places._lay(main.world, c.x + x, c.z + z, Mat.index(r[0]))
+	if shot.has("level"):
+		_level(shot.level)
 	if shot.has("garden"):
 		_garden(shot.garden)
 	if shot.get("no_lights", false):
@@ -485,7 +459,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 	if shot.get("gather", false):
 		_gather()
 	if shot.has("clear_trees"):
-		_clear_trees(shot.clear_trees)
+		# One box, or several.
+		for box: Array in (shot.clear_trees if shot.clear_trees[0] is Array else [shot.clear_trees]):
+			_clear_trees(box)
 		if shot.get("clear_leaves", false):
 			_clear_leaves(shot.clear_leaves if shot.clear_leaves is Array else shot.clear_trees)
 	if shot.has("felled"):
@@ -505,6 +481,11 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		_clear_path(shot)
 	if shot.has("mow"):
 		_mow(shot.mow)
+	if shot.has("plant_after"):
+		# The same as `plant` and `bushes` once `step`, `clear_trees` and `mow` are done, so a cleared glade gets just these.
+		_plant(shot.plant_after)
+	if shot.has("bushes_after"):
+		_plant_bushes(shot.bushes_after)
 	if shot.get("remesh", false):
 		# Every chunk round the view built again from what the world holds now (a crown of a tree the cabin
 		# took away stayed drawn over the yard).
@@ -1003,6 +984,69 @@ func _thick_lilies(cover: float) -> void:
 		if r[0] == grass.WATER:
 			r[2] = null
 			r[4] = cover
+
+
+## The ground of a box [x0, z0, x1, z1] of cells off the player lowered to the player's feet where it stands higher,
+## its top kept (grass stays grass): no step nor lone bump in a yard. Columns with a tree or a thing stay.
+func _level(box: Array) -> void:
+	var w = main.world
+	var at := Vector3i((main.player.position / CELL).floor())
+	var tops := {}
+	for z in range(at.z + int(box[1]), at.z + int(box[3]) + 1):
+		for x in range(at.x + int(box[0]), at.x + int(box[2]) + 1):
+			var top: int = w.surface_y(x, z)
+			tops[top] = tops.get(top, 0) + 1
+	# Where the player stands on a bump of their own, the level most of the box has.
+	at.y = mini(at.y, tops.keys().reduce(func(a: int, b: int) -> int: return a if tops[a] >= tops[b] else b))
+	for z in range(at.z + int(box[1]), at.z + int(box[3]) + 1):
+		for x in range(at.x + int(box[0]), at.x + int(box[2]) + 1):
+			var top: int = w.surface_y(x, z)
+			if top <= at.y or w.trees.has(Vector2i(x, z)) or w.blockers.has(Vector3i(x, top, z)):
+				continue
+			var m: int = w.get_cell(x, top - 1, z)
+			w.remove_bush(Vector3i(x, top, z))
+			for y in range(at.y, top):
+				w.set_cell(x, y, z, Mat.AIR)
+			w.set_cell(x, at.y - 1, z, m)
+			main.chunks.on_cell_changed(Vector3i(x, at.y, z))
+
+
+## Trees grown where they stand on the ground found: [species, cells east, cells south] of the player (natural
+## ground, unlike a `clearing`).
+func _plant(trees: Array) -> void:
+	var at := Vector3i((main.player.position / CELL).floor())
+	for t: Array in trees:
+		var x: int = (at.x + int(t[1])) | 1
+		var z: int = (at.z + int(t[2])) | 1
+		if main.world.trees.has(Vector2i(x, z)):
+			# Planted by a shot before in this run: grown again from the ground, not on top
+			# of its trunk (surface_y counts a trunk as ground).
+			var kept: Array[Vector2i] = []
+			for c: Vector2i in main.world.trees.keys():
+				if c != Vector2i(x, z) and c.distance_squared_to(Vector2i(x, z)) <= 24 * 24:
+					kept.append(c)
+			_remove_tree(Vector2i(x, z), kept)
+		var h: int = main.world.surface_y(x, z)
+		var kind: int = Trees.index(t[0])
+		for c: Vector3i in main.world.bushes.keys():
+			if absi(c.x - x) <= 2 and absi(c.z - z) <= 2:
+				main.world.remove_bush(c)
+		Growth.place(main.world, x, h, z, kind, minf(1.0, Growth.fit(kind, main.world.size_y - h)))
+		for dz in range(-8, 9, 8):
+			for dx in range(-8, 9, 8):
+				main.chunks.on_cell_changed(Vector3i(x + dx, h, z + dz))
+
+
+## Bushes grown on the ground found: [species, cells east, cells south] of the player.
+func _plant_bushes(bushes: Array) -> void:
+	var at := Vector3i((main.player.position / CELL).floor())
+	for b: Array in bushes:
+		var x: int = at.x + int(b[1])
+		var z: int = at.z + int(b[2])
+		var y: int = main.world.surface_y(x, z)
+		Growth.place_bush(main.world, x, y, z, Bushes.index(b[0]))
+		# The air over it: its own cell changed would take it away as filled (WorldActions.bushes_lose_ground).
+		main.chunks.on_cell_changed(Vector3i(x, y + 2, z))
 
 
 func _clear_trees(box: Array) -> void:

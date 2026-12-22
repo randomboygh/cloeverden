@@ -3,7 +3,7 @@ extends "res://tools/shot/shot_menus.gd"
 ## browser. Needs a display (not --headless), for example:
 ## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
 ##     --resolution 1280x720 --script res://tools/shot.gd -- /tmp/shots [--phone] [--old-slopes] [--magenta]
-##     [--map 512] [name ...]
+##     [--map 512] [--every 12] [--no-warm] [name ...]
 ## `--phone` lays the window out as a phone's screen (fractional scales, CameraRig.turning) and
 ## draws the sun's shadows on a phone browser's map (Settings.default_shadow_map).
 ## `--keys` saves no pictures (it runs headless too): each shot's screen is searched for
@@ -24,8 +24,15 @@ var _walk_way := Vector2.RIGHT
 var extra := {}
 ## The side of the sun's shadow map `--map` asks for (0: the device's).
 var map_side := 0
+## `--every N`: only each Nth of a clip's frames (`frames_every`) is drawn and kept, the game going on between them.
+var every := 1
+## `--no-warm`: the shaders are not built ahead (ShaderWarmup: a minute and more of a run without a GPU), each when
+## first drawn: a clip taken a fixed step a frame shows no hitch.
+var no_warm := false
 ## The frames of the run-up the walker walks before the first frame (see _take_pictures).
 const WALK_LEAD := 20
+## The hand that plays a clip of the interface (shot key `film`).
+const Film := preload("res://tools/shot/film.gd")
 
 
 func _initialize() -> void:
@@ -40,6 +47,13 @@ func _initialize() -> void:
 		map_side = int(args[map_at + 1])
 		args.remove_at(map_at + 1)
 		args.remove_at(map_at)
+	var every_at := args.find("--every")
+	if every_at >= 0 and every_at + 1 < args.size():
+		every = maxi(1, int(args[every_at + 1]))
+		args.remove_at(every_at + 1)
+		args.remove_at(every_at)
+	no_warm = "--no-warm" in args
+	args.erase("--no-warm")
 	keys_only = "--keys" in args
 	args.erase("--keys")
 	# `--old-slopes` is taken and ignored: every world has those slopes now.
@@ -104,6 +118,10 @@ func _own_world(w: Array) -> void:
 func _run() -> void:
 	while not main.ready_to_play:
 		await process_frame
+	if no_warm:
+		main.warmup = null
+		main.shaders = null
+		main.hud.set_loading("")
 	# Shots put the body anywhere at once (LocalHost.trust_client).
 	main.host.trust_client()
 	if phone:
@@ -299,6 +317,11 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	# The frames with the interface as the shot has it.
 	# (The photo mode keeps the HUD hidden: PhotoMode.enter.)
 	main.hud.visible = (shot.get("hud", true) or not shot.has("frames_every")) and not main.hud.photo_on()
+	# `film`: a function of the shots' script plays the clip a frame at a time (taps, the stick, the day: Film).
+	var film: Film = null
+	if shot.has("film") and not keys_only:
+		film = Film.new(self, shot)
+		await film.start()
 	for i in (0 if keys_only else shot.get("frames_every", 0)):
 		next += int(shot.get("frames_ms", 500))
 		# `aim_grow` [frames, let go]: the weapon drawn (shot key `aim`) grows to the full over that many frames and
@@ -397,11 +420,23 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			# A lightning flash and bolt at this frame (Sky._update_lightning strikes at random).
 			main.sky.flash = 1.0
 			main.effects.strike(main.view.cam_target, main.player.position.y, 1.0)
+		if film != null:
+			film.play(i)
+		RenderingServer.render_loop_enabled = i % every == 0
 		await process_frame
 		while Time.get_ticks_msec() < next:
 			await process_frame
-		taken.append(root.get_texture().get_image())
+		if i % every != 0:
+			taken.append(null)
+			continue
+		if film != null:
+			taken.append(await film.picture())
+		else:
+			taken.append(root.get_texture().get_image())
 		print("frame b%02d at %d ms" % [i + 1, Time.get_ticks_msec()])
+	RenderingServer.render_loop_enabled = true
+	if film != null:
+		film.end()
 	main.hud.visible = true
 	# (`xray` false holds for the frames too: a turn round a tree kept the window open in its crown.)
 	if RenderingServer.frame_pre_draw.is_connected(no_xray):
@@ -418,7 +453,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		_hold(shot.press, false)
 		Engine.time_scale = 1.0
 	for i in taken.size():
-		taken[i].save_png(out_dir.path_join("%s-b%02d.png" % [shot_name, i + 1]))
+		if taken[i] != null:
+			taken[i].save_png(out_dir.path_join("%s-b%02d.png" % [shot_name, i + 1]))
 	if shot.has("stalk"):
 		main.hud.stick.value = Vector2.ZERO
 	if shot.has("stick_touch"):

@@ -1569,6 +1569,16 @@ func _pointer_hint(main: Node) -> void:
 	_check(not main.hud.action_tip.visible, "with «Подсказки действий» off the hint shows only by its key")
 	c.action_hints = true
 	c.mouse_pos = Vector2(-1, -1)
+	# As tall as its words take at once, whatever the words before them took: it does not jump over the hotbar.
+	var tip = main.hud.action_tip
+	var wide := "wide ".repeat(40)
+	for n: int in [1, 3, 1, 2]:
+		words = {"title": "", "rows": [["lmb", wide, true], ["rmb", wide, true], ["act", wide, true]].slice(0, n)}
+		main.hud.show_action_tip(words)
+		var tall: float = tip.size.y
+		await _frames(2)
+		main.hud.show_action_tip(words)
+		_check(tall == tip.size.y and tall > n * 10.0, "a hint of %d lines stands at its height at once (%.0f, then %.0f)" % [n, tall, tip.size.y])
 	main.hud.show_action_tip({})
 	# A full bucket clicked on a one-cell pit beside the player pours into it: a side where the pit's floor shows
 	# (nothing taller nearer the camera hides it).
