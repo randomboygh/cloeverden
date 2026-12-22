@@ -20,6 +20,10 @@ const ControlsCard := preload("res://src/client/ui/controls_card.gd")
 ## знаний», the interface gallery): while one is shown the world behind is blurred and
 ## darkened (system_menu_open). The game's own windows (the bag, a chest, the map) are not in it.
 const SYSTEM_MENU := "system_menu"
+const REPORT_WINDOW := "res://src/client/ui/report_window.gd"
+const RUN_REPORT := "res://src/client/ui/run_report.gd"
+## How long the game last stood still, seconds, while its report was not sent (offer_report); 0: no such freeze.
+var froze := 0
 ## Seconds between two looks for a system window while nothing is blurred.
 const MENU_LOOK_EVERY := 0.1
 var _menu_look_left := 0.0
@@ -732,10 +736,34 @@ func _build_menu() -> void:
 	menu_panel.add_child(box)
 	box.add_child(Kit.title("[pause]"))
 	_menu_buttons["resume"] = _add_menu_button(box, "[continue]", toggle_menu)
+	_menu_buttons["report"] = _add_menu_button(box, "[send_report]", open_report)
 	_menu_buttons["settings"] = _add_menu_button(box, "[settings]", open_settings.bind("settings"))
 	_menu_buttons["test"] = _add_menu_button(box, "[testing]", open_settings.bind("test"))
 	_menu_buttons["server"] = _add_menu_button(box, "[server_name]", _to_server)
 	_menu_buttons["main"] = _add_menu_button(box, "[main_menu]", _to_main_menu)
+
+
+## The game stood still for `seconds` (PerfPanel): a line says so, the pause offers the report until it is sent.
+func offer_report(seconds: int) -> void:
+	froze = seconds
+	toast(Lang.f("[froze_toast]", [seconds]))
+	_update_menu()
+
+
+## The report of this run after a long freeze, over the pause; sent, its button is gone.
+func open_report() -> void:
+	menu_panel.visible = false
+	var window: Control = load(REPORT_WINDOW).new(load(RUN_REPORT).new(game, froze))
+	window.backdrop = Color(0, 0, 0, 0)
+	window.add_to_group(SYSTEM_MENU)
+	window.closed.connect(func(sent: bool) -> void:
+		if sent:
+			froze = 0
+		if get_tree().paused:
+			menu_panel.visible = true
+			_update_menu())
+	add_child(window)
+	raise_system(window)
 
 
 ## System window `c` was opened now (the pause, the settings): it stands over the others shown
@@ -821,6 +849,7 @@ func _update_menu() -> void:
 		return
 	# Tests and tools play without the main menu.
 	_menu_buttons["main"].visible = game.menu != null
+	_menu_buttons["report"].visible = froze > 0
 	# In the developer mode, or on a server that lets the player cheat.
 	_menu_buttons["test"].visible = game.settings.testing_here()
 	# The window of the server made here (ServerLink.hosted), the world going on meanwhile.
