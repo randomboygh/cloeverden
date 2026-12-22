@@ -302,6 +302,11 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   Beside a window they wrap short of it; where it leaves them less than `TOAST_LEAST` under the state (the bag of a phone on
   its side, its tabs lay under them), they stand in the corner of the stick, short of the hotbar (`Hud._place_toasts`,
   `toasts_low`), on a computer over the chat's lines there.
+  The column in the top left corner (`Hud._left`: the state with the quick needs, the walk, a recipe pinned, the
+  newcomer's step, the notifications) begins as far from the screen's edges as the buttons in the right one (the owner's
+  ask, 2026-12-22): what does not show there leaves no gap over the rest. So the box of the state is hidden while
+  neither it nor the quick needs show (`Hud._fit_state`), and the two lists stand in one room, the server's under the
+  toasts only while there are any (`Hud._fit_lists`).
   The asks of other players (`src/client/ui/ask_list.gd`, `Hud.asks`; the owner's picks 2026-12-22): an invitation
   into a team, an asking to trade and a challenge to a duel (`AskList.KINDS`), each a kit card (`AskCard`) with the
   player's figure 1 to 1 in its head when they stand near (a piece of the sheet their figure already has,
