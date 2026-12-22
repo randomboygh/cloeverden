@@ -462,7 +462,7 @@ func go_card(what: String, id: String) -> void:
 	open_card(what, id)
 
 
-## What it held is read from now on, not what came while it was open: that one was not shown.
+## What the player saw of its lists is read from now on, before the owner counts the dots anew (`closed`).
 func close() -> void:
 	_saw_rows()
 	if kept:

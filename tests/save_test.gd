@@ -2346,6 +2346,11 @@ func _book_beside_bag(main: Node) -> void:
 	_check(hud.book_window.card == ["guide", "core:snow"], "and the button opens it: %s" % [hud.book_window.card])
 	hud.book_window.close()
 	_check(not lit.call(), "read too, the dot is out")
+	lived.call("biomes:tulip_bloom")
+	_check(lit.call(), "a rare phenomenon met lights it as well")
+	button.pressed.emit()
+	_check(hud.book_window.card == ["guide", "biomes:steppe_bloom"], "and the button opens the article of it: %s" % [hud.book_window.card])
+	hud.book_window.close()
 	# The bag's key over the book puts the bag in its place, open under it or not.
 	hud.toggle_bag()
 	await _key(KEY_K)
@@ -2565,6 +2570,9 @@ func _dots_lead(main: Node) -> void:
 	await _frames(1)
 	var kinds := ["new", "better", "fix"]
 	_check(Dot.shown(hud.menu_button) == kinds, "novelties in the settings: a dot of each kind on the menu button, the more important above")
+	hud.open_book().close()
+	await _frames(2)
+	_check(Dot.shown(hud.menu_button) == kinds, "they are there again once another window of the system closed")
 	hud.toggle_menu()
 	await _frames(2)
 	_check(Dot.shown(hud.menu_button).is_empty() and Dot.shown(hud._menu_buttons["settings"]) == kinds, "the pause open, they stand on its «Настройки»")

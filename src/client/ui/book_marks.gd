@@ -81,10 +81,13 @@ func any_new(keys: PackedStringArray) -> bool:
 ## (Hud.open_book): an article comes a few times a day, the rest of the book is new at every find.
 func new_articles(knows) -> Array:
 	var lived: Array = knows.events.keys()
+	# When it opened: at its event, or as a rare phenomenon of its own was met (Knowledge.reads).
+	var opened_at := func(r: Dictionary) -> int:
+		return ([r.opens] + r.get("phenomena", [])).map(func(e: String) -> int: return lived.find(e)).max()
 	var out := Content.records("guide").filter(func(r: Dictionary) -> bool: return is_new("g:" + r.id) and knows.reads(r))
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var at := lived.find(a.opens)
-		var bt := lived.find(b.opens)
+		var at: int = opened_at.call(a)
+		var bt: int = opened_at.call(b)
 		return at > bt if at != bt else a.order < b.order)
 	return out.map(func(r: Dictionary) -> String: return r.id)
 
