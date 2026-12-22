@@ -545,6 +545,8 @@
       icon: map_cross
     - description: "[core.tips.share_map]"
       icon: share
+    - description: "[core.tips.kept_sack]"
+      icon: sack
     - description: "[core.tips.trade]"
       icon: swap
     - description: "[core.tips.phrases]"
