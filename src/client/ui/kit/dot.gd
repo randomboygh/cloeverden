@@ -13,22 +13,33 @@ extends Control
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 
-## A round of pixels, its rim in EDGE: the widths of its lines, and those of its colour inside.
-const SIDE := 8
-const RIM: Array[int] = [4, 6, 8, 8, 8, 8, 6, 4]
-const FILL: Array[int] = [0, 4, 6, 6, 6, 6, 4, 0]
-## How far the top one stands off the control's top and right edges: in the very corner, over the frame, clear of a
-## tab's name.
-const INSET := 2
+## A dot is a berry of the bag in small: lit and shaded as the items' pictures are (tools/art/icon_art.gd: the light
+## from the upper left with a few pixels of shine, the shade at the lower right, an outline in the darkest tone of its
+## own colour). A letter is a pixel, its place in TONE_LETTERS the tone of the colour (TONES), "." nothing.
+const BEAD: Array[String] = [
+	"...####...",
+	"..#cccb#..",
+	".#cdccbb#.",
+	"#cddccbbb#",
+	"#cdccbbbb#",
+	"#cccbbbba#",
+	"#ccbbbbaa#",
+	".#bbbbaa#.",
+	"..#baaa#..",
+	"...####...",
+]
+const TONE_LETTERS := "#abcd"
+const SIDE := 10
+## How far the top one stands off the control's top and right edges: in the very corner, over the frame, so that a
+## dot ends above the letters of a name.
+const INSET := 1
 ## How far each dot of a stack looks out from under the one above it, at the most (`step_of`).
-const STEP := 4
+const STEP := 5
 const NODE := "Dot"
 ## The meta of a control that stands open (TabRow.light gives it to the tab shown).
 const OPEN := "lit"
-## The colours: something of the game not seen, and the kinds of novelties of the interface, the more important first:
-## those of «Что нового» (its icons change_<kind>, tools/build_info.py KINDS) and "changed" (moved, works otherwise) of
-## its own.
-const UNREAD := UiStyle.DANGER
+## The kinds of novelties of the interface, the more important first, in their colours: those of «Что нового» (its
+## icons change_<kind>, tools/build_info.py KINDS) and "changed" (moved, works otherwise) of its own.
 const KINDS := {
 	"new": UiStyle.GOOD,
 	"better": Color("#9fd2f7"),
@@ -36,9 +47,21 @@ const KINDS := {
 	"fix": Color("#a9b0b4"),
 	"fast": Color("#f6d27a"),
 }
+## The five tones of each reason's dot, from the dark: the outline, the shade, the body, the light, the shine. The red
+## of something of the game not seen is that of the bag's berries (icon_art.gd RAMPS), the kinds' are made of KINDS.
+const TONES := {
+	"unread": ["#5a1424", "#9a2232", "#d0383e", "#f06c54", "#ffc8a8"],
+	"new": ["#1c3a14", "#3a742c", "#6cb246", "#a2dc70", "#ecffc8"],
+	"better": ["#1e2e4c", "#2f6296", "#5c9fd6", "#9fd2f7", "#f0fbff"],
+	"changed": ["#2e1a50", "#5a3c98", "#8f6ccc", "#bfa0ee", "#f3e8ff"],
+	"fix": ["#2a2d34", "#646b72", "#99a0a5", "#cbd1d3", "#ffffff"],
+	"fast": ["#5e3414", "#b07035", "#e4ae4a", "#fad86c", "#fff6bd"],
+}
 
 ## Dots show at all (`show_all`).
 static var enabled := true
+## The pictures of the dots, by reason (`bead`).
+static var _beads := {}
 
 ## Something of the game behind it is not seen.
 var unread := false
@@ -155,8 +178,10 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)).abs(), KINDS[lit], false, 1.0)
 	# From the lowest up: the first reason's dot lies on top, in the corner.
 	var all := reasons()
+	var step := step_of(all.size(), size.x)
+	var right := floorf(size.x) - INSET - SIDE
 	for i in range(all.size() - 1, -1, -1):
-		round_at(self, Vector2(size.x - INSET - SIDE - i * step_of(all.size(), size.x), INSET), KINDS.get(all[i], UNREAD))
+		draw_texture(bead(all[i]), Vector2(right - i * step, INSET))
 
 
 ## How far each of `count` dots on a control `width` wide looks out from under the one above it, to the left (along
@@ -165,9 +190,14 @@ static func step_of(count: int, width: float) -> int:
 	return clampi(floori((width - 2 * INSET - SIDE) / maxi(1, count - 1)), 1, STEP)
 
 
-## One dot in colour `col`, its top left at `at`.
-static func round_at(ci: CanvasItem, at: Vector2, col: Color) -> void:
-	for y in SIDE:
-		ci.draw_rect(Rect2(at.x + (SIDE - RIM[y]) * 0.5, at.y + y, RIM[y], 1), UiStyle.EDGE)
-		if FILL[y] > 0:
-			ci.draw_rect(Rect2(at.x + (SIDE - FILL[y]) * 0.5, at.y + y, FILL[y], 1), col)
+## The picture of `reason`'s dot (BEAD in its TONES), made once, on the interface's page of small pictures.
+static func bead(reason: String) -> Texture2D:
+	if not _beads.has(reason):
+		var img := Image.create_empty(SIDE, SIDE, false, Image.FORMAT_RGBA8)
+		for y in SIDE:
+			for x in SIDE:
+				var tone := TONE_LETTERS.find(BEAD[y][x])
+				if tone >= 0:
+					img.set_pixel(x, y, Color(TONES[reason][tone]))
+		_beads[reason] = UiStyle.UiAtlas.add(img, "dot:" + reason)
+	return _beads[reason]

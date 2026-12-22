@@ -862,6 +862,17 @@ func _test_dots() -> void:
 			if Dot.SIDE + (n - 1) * Dot.step_of(n, w) > w - 2 * Dot.INSET or Dot.step_of(n, w) < 2:
 				out.append([w, n])
 	_check(out.is_empty() and Dot.step_of(2, 24.0) == Dot.STEP, "a stack fits a control 24 wide and shows every dot: %s" % [out])
+	# Every reason has its picture, in tones of its own from the dark to the light.
+	_check(Dot.TONES.keys() == ["unread"] + Dot.KINDS.keys(), "a dot of its own for every reason: %s" % [Dot.TONES.keys()])
+	_check(Dot.BEAD.size() == Dot.SIDE and Dot.BEAD.all(func(row: String) -> bool: return row.length() == Dot.SIDE), "a dot is as wide as it is tall")
+	for reason: String in Dot.TONES:
+		var tones: Array = Dot.TONES[reason].map(func(c: String) -> float: return Color(c).get_luminance())
+		var rising := tones.duplicate()
+		rising.sort()
+		_check(tones.size() == Dot.TONE_LETTERS.length() and tones == rising, "the tones of %s from the outline to the shine: %s" % [reason, tones])
+		var img := UiStyle.UiAtlas.image_of(Dot.bead(reason))
+		_check(img.get_size() == Vector2i(Dot.SIDE, Dot.SIDE) and img.get_pixel(0, 0).a == 0.0 and img.get_pixel(5, 5).is_equal_approx(Color(Dot.TONES[reason][2])),
+			"the dot of %s is round and in its colour" % reason)
 	NewsMarks.all_shown = false
 	NewsMarks.marks = marks_were
 

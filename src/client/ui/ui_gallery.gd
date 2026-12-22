@@ -439,7 +439,7 @@ func _slots_page() -> void:
 	row.add_child(TabRow.split([["-5", "", _add_weight.bind(-5.0)], ["+5", "", _add_weight.bind(5.0)]]))
 
 
-## The dots by their one rule (kit.md, «Dots»): the two colours, both reasons at once, the way a dot leads (DotsWay) and
+## The dots by their one rule (kit.md, «Dots»): the colours, several reasons at once, the way a dot leads (DotsWay) and
 ## the light of a part itself new.
 func _dots_page() -> void:
 	_caption("[dots_colours]")
