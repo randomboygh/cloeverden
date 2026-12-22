@@ -77,7 +77,11 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 				return true
 		Protocol.GESTURE:
 			if _fit(args, [TYPE_STRING]):
-				return Gestures.make(who, args[0], _now())
+				if not Gestures.make(who, args[0], _now()):
+					return false
+				if Gestures.of(args[0]).get("calls", false):
+					actions.whistle(who, _now())
+				return true
 		Protocol.MEND:
 			if _fit(args, [TYPE_VECTOR3I]):
 				return session.decay.mend(who, args[0])
@@ -107,6 +111,7 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 			# playtest switches or in one's own game (see _revive_at).
 			if _fit(args, [TYPE_VECTOR3]) and who.is_dead():
 				who.revive(_revive_at(args[0]))
+				session.fights.shield(who.id)
 				return true
 		Protocol.PREPARE:
 			# Where the player is about to go: as REVIVE would take it while dead, a

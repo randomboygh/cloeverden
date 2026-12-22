@@ -238,7 +238,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   the world is refused and its folder left untouched, `WorldStore.open_world`) or a new world by seed and
   settings (the config's bundles or all, `Mods.resolve`; `--seed -1` the test world, `--seed -2` the demo
   world); makes the ground within `SPAWN_REACH` 2 chunks around
-  the guess of the start (`Session.make_chunk`), finds the start (`WorldGen.find_spawn`), in a new world puts
+  the guess of the start (the generator's, or the start the save keeps, `Session.start_kept`; `Session.make_chunk`), finds
+  the start (`WorldGen.find_spawn`), in a new world puts
   a camp (`Placed.start_camp`, the test world's things), hangs the server node `runner.gd` (`pausable = false`,
   `playing`), listens. In the frame: the server node did the tick → the console's lines → `server.poll()` →
   `server.flush()`; after `stop` it waits for the links to close up to `STOP_WAIT` 1 s and exits
@@ -294,7 +295,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   it from the «Settings» tab, and while a server has never been created — the host's «Length of a day»; the
   cheats' «Time speed» is a multiplier on it); `cheats` — `--cheats off|host|listed|all`: who may use «Testing» here
   ([testing.md](testing.md)), nobody by default, everyone with `--playtest`; `keep(key)` writes one setting a command
-  changed into the file read, without this run's arguments; `season_days` — `--season-days N`: the days of a season, 1..91, 14
+  changed into the file read, without this run's arguments; `death_loss` — `--death nothing|bag|all`: what a death takes
+  (`Rules.death_loss`, kept in `rules`; [../character/rules.md](../character/rules.md)); `season_days` — `--season-days N`: the days of a season, 1..91, 14
   by default (`Clock.season_days`, the host's «Season length» likewise) of the command line (`take_args`; `--config` is read first);
   `world_path()` — the save's folder: a name under `WorldStore.root`, a path or the folder of a seed and
   settings (`WorldStore.world_dir`). The «Create a server» window (С5) writes the same file.

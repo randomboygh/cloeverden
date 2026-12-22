@@ -1714,6 +1714,7 @@ func _show_slots(bag, cells: Array) -> void:
 		seen[0] = s.duplicate(true) if s != null else null
 		cell.seen = seen
 		cell.texture = ItemIcons.of_stack(s)
+		cell.grade = ItemIcons.glow_of(s)
 		cell.tag = ""
 		cell.number = "×%d" % s[1] if s != null and s[1] > 1 else ""
 		cell.strip_of(bag, i)
@@ -2071,8 +2072,10 @@ func _chest_line(e: Dictionary) -> Dictionary:
 	g.sort = line.add_button("sort_kind", "[sort_the_storage]", sort_storage.bind(e))
 	g.put = line.add_button("to_chest", "", put_in.bind(e))
 	g.out = line.add_button("from_chest_all", "[take_everything_from_the_chest]", func() -> void: take_all([e]))
-	# A chest set down is taken up; one in the bag is there already, and the boat sat in stays.
-	if not e.has("packed") and (not e.has("vessel") or e.vessel != game.character.vessel):
+	# A chest set down is taken up; one in the bag is there already, the boat sat in stays, and a server's start has one
+	# that is everyone's.
+	if not e.has("packed") and (not e.has("vessel") or e.vessel != game.character.vessel) \
+			and (game.land == null or not game.land.everyones(e)):
 		g.lift = line.add_button("take", "[take_the_vessel_into_the_bag]" if e.has("vessel") else "[take_the_chest_into_the]", _take_up.bind(e))
 	return g
 

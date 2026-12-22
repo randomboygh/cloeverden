@@ -81,16 +81,16 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   the crowns or at their edge (`Grass.shaded`; spores of mushrooms and moss); `field` (the rest) anywhere; the
   marks to sow never till before a `dry_crop`; Foliage draws a crop whose frame is wider than a card as one plant in the
   middle of its cell, and one sown on water flat on it; a wild water lily is picked off the water like a plant off
-  the grass (`can_mow`, `Grass.floating`, the turf of the water cell says it was picked); an item with `fertilises` (compost, "Plants" `compost/`) is held like seeds and
-  `plant_at` puts it on a bed not fertilised yet, in any season (`can_feed`, `fertilise`): the record's sixth field is
+  the grass (`can_mow`, `Grass.floating`, the turf of the water cell says it was picked); an item with `fertilises` (compost, "Plants" `compost/`, ×1.5; droppings as they are, "Animals" `manure/`, ×1.25) is held like seeds and
+  `plant_at` puts it on a bed not fertilised yet, or fertilised till the harvest by a weaker one, in any season (`can_feed`, `fertilise`): the record's sixth field is
   the pace (`fed_of`), the crop grows that many times faster until it is reaped (sowing keeps it, reaping takes it
   off, except after a crop with `leaves_fed` (peas: the bed stays fertilised at that pace); one with `feeds_for` (volcanic
   ash, "Resources" `volcanic/`) lasts that many harvests, the record's tenth field how many are left, the crop on it
   counted (`lasts_of`, `_left_by`), a giant one harvest of each of its beds; the nag on a green crop says «fertilised»);
   an item with `keeps_wet` (pumice) is put in a bed the same way (`feeds` tells either) and stays there for good: the
   bed keeps its water that many times longer, whatever wets it (`keeps_of`, the eleventh field; `wet_days`), ash or
-  compost beside it; the client shows on such a bed the crumbs of each, the model `<model>_bed` of the first item of
-  its kind (`Props.show_fed`, `_crumbs_of`); the record's fields past the third are set by `_put`, which fills in those
+  compost beside it; the client shows on such a bed the crumbs of each, the model `<model>_bed` of the item of
+  its kind whose number is the bed's (`Props.show_fed`, `_crumbs_of`, `fed_item`: droppings light brown with straw, compost dark); the record's fields past the third are set by `_put`, which fills in those
   between as a bed nothing was done to has them (`PLAIN`) and leaves out the last ones that say only that; birds that peck (a creature's `pecks`, crows; Wildlife `_pecks`) come down on a ripe crop no scarecrow keeps (an item's `scares_birds` cells: "Tools" `scarecrow/`, the pumpkin scarecrow of "Plants" `pumpkin/`), `bird_bed` / `peckable`, and `peck` marks the record's eighth field, the share of the harvest gone (`pecked_of`), which `reap` takes off what it gives; a bed within the reach of a settled beehive gives its `hive_crop` share more (`pollen_at`, `docs/systems/crafting/placed.md`); giant crops (ideas 2г item 20): when a bed's
   crop ripens, each square of four ripe beds of it round it (2×2 in one chunk, one level, `_giant_fits`) rolls the
   crop's `giant_chance` (by the square and the day, `try_giant`) and the first that wins becomes its `giant` (a plant
@@ -303,7 +303,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`release`, `Protocol.SHOOT` with the point aimed at); the server times the draw by the item's `draw` seconds
   (`ActionsFight.draw`, `draw_share`, not saved: `Character.draw_from`). A press locks on the beast or the other
   player the way the player looks (`lock_ahead`, `LOCK_CONE`), the one under the finger, or the point pressed; the
-  one locked is outlined (`AimMarks.outline`, `sprite_outline.gdshader`: a twin of its sprite). While drawn the
+  one locked is outlined (`AimMarks.outline`, `SpriteOutline`: a twin of its sprite). While drawn the
   wedge the shot flies within lies on the ground (`AimMarks.show_wedge`, `aim_wedge.gdshader`: as long as
   `shot_reach`, as wide as `spread`, red → yellow → pale blue as it narrows, a wide shade outside its edges),
   eight notches tick with a rising pitch and buzz (`draw_tick`, `Vibration` "notch", "drawn"), and the figure holds

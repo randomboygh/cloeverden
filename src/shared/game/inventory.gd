@@ -208,21 +208,29 @@ func wear(i: int) -> String:
 		return "inside"
 	if gear.has(on) and s[1] > 1 and slots.slice(0, base).find(null) < 0:
 		return "full"
-	var packed: Variant = contents(i)
-	var q := quality(s)
-	var dye := dye_of(s)
-	var by := maker_of(s)
-	slots[i] = stack(s[0], s[1] - 1, _worn(s), null, q, text_of(s)) if s[1] > 1 else null
+	var one := stack(s[0], 1, 0, contents(i), quality(s), text_of(s))
+	slots[i] = stack(s[0], s[1] - 1, _worn(s), null, quality(s), text_of(s)) if s[1] > 1 else null
 	if gear.has(on):
 		take_off(on, i)
-	gear[on] = s[0]
-	_set_dye(on, dye)
-	_set_q(on, q)
-	_set_by(on, by)
-	if on == "back":
-		_unpack_back(packed)
-	changed.emit()
+	put_on(one)
 	return ""
+
+
+## Puts stack `s`, one thing worn on the body from outside the bag's slots (out of the sack it went into, see
+## strip), straight onto its body slot; a bag on the back opens its slots with what it was taken off with.
+## False when it is not such a thing or the slot is taken.
+func put_on(s: Array) -> bool:
+	var on := Items.wear_on(str(s[0]))
+	if on == "" or gear.has(on) or count_of(s) != 1:
+		return false
+	gear[on] = s[0]
+	_set_dye(on, dye_of(s))
+	_set_q(on, quality(s))
+	_set_by(on, maker_of(s))
+	if on == "back":
+		_unpack_back(held(s))
+	changed.emit()
+	return true
 
 
 ## Takes off what is worn in body slot `on` into slot `at` of the bag when it is one of
@@ -245,6 +253,23 @@ func take_off(on: String, at := -1) -> String:
 	gear_by.erase(on)
 	changed.emit()
 	return ""
+
+
+## Takes everything worn off the body at once and gives it as stacks, in the order of WEAR_SLOTS (a death that
+## takes what is worn, Character.die); a bag on the back holds what its slots still had.
+func strip() -> Array:
+	var out := []
+	for on: String in WEAR_SLOTS:
+		if gear.has(on):
+			var packed: Variant = _pack_back() if on == "back" else null
+			out.append(stack(gear[on], 1, 0, packed, gear_q.get(on, NORMAL), _gear_text(on)))
+	gear.clear()
+	gear_dye.clear()
+	gear_q.clear()
+	gear_by.clear()
+	if not out.is_empty():
+		changed.emit()
+	return out
 
 
 func _set_dye(on: String, dye: String) -> void:

@@ -13,7 +13,9 @@ extends "res://src/shared/game/yard_flock.gd"
 ## The night: one whose species' `roost` is `coop`, told to stay, sleeps out of its waking hours in the nearest
 ## coop near with room (Wildlife.house: it is out of sight till the morning), else by a nest under a roof,
 ## else where it is. At midnight it is seen whether it has a roof over it: a night in the open makes what it
-## gives grow ROUGH_PACE as fast till the next midnight, and marks it as wanting a roof (needs).
+## gives grow ROUGH_PACE as fast till the next midnight, and marks it as wanting a roof (needs). After midnight it
+## leaves the droppings of its days (its species' `dung`): those of a coop in one heap beside it, never among the eggs,
+## else where it lies; on land not in memory they wait till someone comes.
 ##
 ## The beast of the night (the fox): while a player near is awake, a wild one of a species that `raids`, hunts such
 ## birds and lives in that land comes for one asleep in the open, on average once in RAID_DAYS days of
@@ -34,6 +36,13 @@ const RAID_TIME := 45.0
 const RAID_LEAVES := 30.0
 ## How many of what the bird sheds it leaves.
 const RAID_SHEDS := 3
+## The sides of a coop its heap of droppings lies on, the first free one: by its front corners, seen and out of the
+## birds' way, then any other; how far from its wall (world units); and how many pieces a heap holds at most: what lies
+## under more of them is soil again.
+const DUNG_SIDES: Array[Vector3] = [Vector3(1.0, 0.0, 0.6), Vector3(-1.0, 0.0, 0.6), Vector3(0.6, 0.0, 1.0), Vector3(-0.6, 0.0, 1.0),
+	Vector3(1.0, 0.0, -0.5), Vector3(-1.0, 0.0, -0.5), Vector3(0.0, 0.0, 1.0), Vector3(0.0, 0.0, -1.0)]
+const DUNG_OFF := 0.4
+const DUNG_HEAP := 60
 
 ## The beasts out now, by the owner of the bird each came for: {"beast", "left": seconds, "home": it is on its way
 ## back, "made": it was not about before}; the night (_night) the last came to each owner's.
@@ -108,6 +117,10 @@ func _look(a) -> void:
 		if a.gone and a.coop == null:
 			# Grown up: another animal now. Or starved.
 			return
+		if midnight:
+			a.fouled = false
+		if not a.fouled:
+			a.fouled = _foul(a)
 		_sleep(a, midnight, a.near and days <= NO_WALK)
 		if a.going_left <= 0.0:
 			# Nothing waits for it any more where it went.
@@ -221,6 +234,53 @@ func _under(e: Dictionary, a) -> Vector3:
 		if roofed(at) and absf(wildlife.ground(at.x, at.z) - y) < 0.1:
 			return at
 	return _on_nest(e)
+
+
+# --- Droppings -------------------------------------------------------------------------------
+
+## Kept animal `a` leaves the droppings of its days (see the top); false while they wait: no one keeps the land
+## there, or it sits on its eggs in a nest.
+func _foul(a) -> bool:
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	var n := int(a.dung)
+	if n < 1 or not gives_dung(spec):
+		return true
+	if not _known(a.pos) or (a.brood != null and a.coop == null):
+		return false
+	var at: Vector3 = a.pos
+	if spec.roost == "coop":
+		var coop: Dictionary = placed.at(a.coop) if a.coop != null else _coop_for(a)
+		if not coop.is_empty():
+			at = _heap_by(coop)
+	a.dung -= n
+	n = mini(n, DUNG_HEAP - _lying(spec.dung, at))
+	if n > 0:
+		_leave(at, spec.dung, n)
+	return true
+
+
+## Where the droppings of those asleep in coop `e` lie: beside it on its first free side (DUNG_SIDES), on its level.
+func _heap_by(e: Dictionary) -> Vector3:
+	var c := PlacedScript.center(e)
+	c.y = e.cell.y * CELL
+	var last := c
+	for side in DUNG_SIDES:
+		var at := _beside(e, c + side, DUNG_OFF)
+		var y: float = world.ground_height(at.x / CELL, at.z / CELL, e.cell.y)
+		if absf(y - e.cell.y) < 0.1 and placed.at(Vector3i(floori(at.x / CELL), e.cell.y, floori(at.z / CELL))).is_empty():
+			return at
+		if y > 0.0:
+			last = Vector3(at.x, y * CELL, at.z)
+	return last
+
+
+## How many of item `id` lie in the heap at `at`.
+func _lying(id: String, at: Vector3) -> int:
+	var n := 0
+	for d: Array in world.drops.get(WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL)), []):
+		if d[0] == id and d[1].distance_to(at) <= WorldData.HEAP:
+			n += d[3] if d[3] is int else int(d[3].get("n", 1))
+	return n
 
 
 # --- The beast of the night -------------------------------------------------------------------

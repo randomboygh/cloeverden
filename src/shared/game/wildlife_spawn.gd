@@ -306,8 +306,8 @@ func _keep_by_owner(a: Animal) -> void:
 ## shorn: when it was last shorn, name: its owner's}; a kept one (Yard) also {food, drink: the days of each it
 ## carries, stroked: when it was last stroked, land: [the share of the land round it that feeds
 ## it, open water there], good: the days it was well kept} and, when so, {hungry: the days it had nothing to eat, due: an
-## egg waits to be laid, rough: it slept in the open, brood: [x, y, z, days] the nest it broods in, coop: [x, y, z] the
-## coop it is in}.
+## egg waits to be laid, rough: it slept in the open, dung: its droppings not left yet, brood: [x, y, z, days] the nest it
+## broods in, coop: [x, y, z] the coop it is in}.
 func tamed_list() -> Array:
 	var out := []
 	for a: Animal in animals + housed:
@@ -326,6 +326,8 @@ func tamed_list() -> Array:
 					t.due = 1
 				if a.rough:
 					t.rough = 1
+				if a.dung > 0.0:
+					t.dung = a.dung
 				if a.brood != null:
 					t.brood = [a.brood.x, a.brood.y, a.brood.z, a.brooded]
 				if a.coop != null:
@@ -371,6 +373,7 @@ func add_tamed(list: Array) -> void:
 		a.hungry = maxf(0.0, float(t.get("hungry", 0.0)))
 		a.due = int(t.get("due", 0)) != 0
 		a.rough = int(t.get("rough", 0)) != 0
+		a.dung = clampf(float(t.get("dung", 0.0)), 0.0, 100.0)
 		var nest: Variant = t.get("brood")
 		if nest is Array and nest.size() == 4:
 			a.brood = _cell_of(nest.slice(0, 3))

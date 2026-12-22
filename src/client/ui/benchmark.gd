@@ -54,6 +54,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const BenchShaders := preload("res://src/client/ui/bench_shaders.gd")
 const BenchWalker := preload("res://src/client/ui/bench_walker.gd")
@@ -872,6 +873,10 @@ func _apply(c: Dictionary) -> bool:
 				u["photo_on"] = true
 				for k: String in u:
 					game.view.set_grade(k, u[k])
+	if c.get("peace", false):
+		# The peaceful circle of a server's start (Land.peace) laid by the player, who stands just out of it to the south.
+		var p: Vector3 = game.player.position / WorldData.CELL
+		game.land.take_start([Vector2(p.x, p.z - game.rules.peace_radius - PEACE_OUT)])
 	if c.has("card") and not Cards.ALL.is_empty():
 		# A collectible card of the richest grade alive over the whole screen (CardViewer).
 		_card = CardViewer.new(Cards.ALL[0].id, Cards.GRADES.size() - 1)
@@ -1045,6 +1050,8 @@ func _undo(c: Dictionary) -> void:
 		game.sky.slow_now = true
 	if c.has("photo_filter"):
 		game.view.set_grade("photo_on", false)
+	if c.get("peace", false):
+		game.land.take_start([])
 	if _card != null:
 		_card.close()
 		_card = null

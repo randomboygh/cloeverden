@@ -331,7 +331,7 @@ func pick_up_near(who, mode := PICKUP_ALL, past_limit := false, skip: Array = []
 				if d[0] == Items.SACK:
 					# A sack nothing of which fits is left lying, or each pickup would take it
 					# and put it back (and the client redraw the chunk's drops).
-					if not _sack_fits(who.inventory, d[3]) or not may_take_sack(who, d):
+					if not _sack_fits(who, d) or not may_take_sack(who, d):
 						continue
 				else:
 					var id: String = Items.get_item(d[0]).get("id", d[0])
@@ -376,12 +376,24 @@ func may_take_sack(who, d: Array, tell := false) -> bool:
 	return not safe
 
 
-## Whether anything of sack `things` (its stacks) has room in bag `inv`.
-static func _sack_fits(inv, things: Array) -> bool:
-	for t: Array in things:
-		if inv.room_for(str(t[0])) > 0:
+## Whether anything of sack `d` has room in the bag of `who`, or on them (_worn_in).
+static func _sack_fits(who, d: Array) -> bool:
+	var worn := _worn_in(who, d)
+	for t: Array in d[3]:
+		var id := str(t[0])
+		if who.inventory.room_for(id) > 0 or worn.has(id) and not who.inventory.gear.has(Items.wear_on(id)):
 			return true
 	return false
+
+
+## The items `who` wore when they fell where sack `d` lies (Character.die, the rule «all»; its grave's `worn`):
+## taken back, they go straight onto their body. [] for another player's sack.
+static func _worn_in(who, d: Array) -> Array:
+	var g := _grave(d)
+	var id: Variant = who.get("id")
+	if not g.get("worn") is Array or int(g.get("by", 0)) not in [0, id if id is int else 0]:
+		return []
+	return g.worn.map(func(w: Variant) -> String: return Items.canon(str(w)))
 
 
 ## Whether things of `id` are taken by themselves in pickup `mode`.
@@ -438,11 +450,11 @@ func expire_sacks(now: float, players: Array, lying := []) -> Array:
 				world.take_drop(key, i)
 				for who in players:
 					_forget_sack(who, d[1])
-				# Whose the sack was and its time kept are not in what the cross says (Character.die).
+				# Whose the sack was, its time kept and what they wore are not in what the cross says (Character.die).
 				var grave := _grave(d).duplicate()
 				var by := int(grave.get("by", 0))
-				grave.erase("by")
-				grave.erase("safe")
+				for k: String in ["by", "safe", "worn"]:
+					grave.erase(k)
 				out.append([d[1], grave, by])
 				gone = true
 			elif (is_body(d) or washed(d)) and d.size() > 4 and (d[4] is float or d[4] is int) and d[4] <= now:
@@ -516,11 +528,17 @@ func _take(who, d: Array, most := -1, tap := true) -> Array:
 	if d[0] == Items.SACK:
 		var rest := []
 		var moved := false
+		var worn := _worn_in(who, d)
 		for s: Array in d[3]:
+			if worn.has(s[0]) and who.inventory.put_on(s):
+				moved = true
+				continue
 			var got: int = who.inventory.add(s[0], s[1], s[2] if s.size() > 2 else 0, Inventory.held(s), Inventory.quality(s), Inventory.text_of(s))
 			moved = moved or got > 0
 			if got < s[1]:
 				rest.append([s[0], s[1] - got] + s.slice(2))
+		if moved and fights != null:
+			fights.took_from(who, int(_grave(d).get("by", 0)))
 		if rest.is_empty():
 			who.say("[things_taken_from_the_sack]")
 		elif moved:

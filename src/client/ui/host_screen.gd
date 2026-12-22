@@ -44,6 +44,9 @@ const TabRow := preload("res://src/client/ui/tab_row.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
+const Rules := preload("res://src/shared/game/rules.gd")
+const ServerWords := preload("res://src/client/ui/server_words.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 const WorldSetup := preload("res://src/client/ui/world_setup.gd")
 const CharacterPage := preload("res://src/client/ui/character_page.gd")
@@ -85,6 +88,9 @@ const SEASON_DAYS := [3.0, 7.0, 14.0, 21.0, 28.0]
 const PVP_DAMAGE := [1, 2, 4, 6, 8]
 const NEWCOMER_MINUTES := [0, 30, 60, 120, 240, 480]
 const FIGHT_SECONDS := [15.0, 30.0, 45.0, 60.0, 90.0, 120.0]
+## The peaceful circle's radius (cells, shown in metres) and the seconds of protection after coming back to life.
+const PEACE_RADIUS := [0, 16, 24, 32, 48, 64]
+const REVIVE_SECONDS := [0.0, 15.0, 30.0, 60.0, 120.0]
 const TERRITORY_START := [16, 32, 64, 128, 256]
 const TERRITORY_PER_LEVEL := [0, 4, 8, 16]
 const TERRITORY_RADIUS := [8, 12, 16, 24, 32, 48]
@@ -98,8 +104,9 @@ const DECAY_TITLES := ["[rights]", "[radius]", "[rights_and_radius]"]
 const DAY_LENGTH := Clock.DAY_LENGTH
 ## The rules (Rules.to_dict keys) the tab «Настройки» sets.
 const WINDOW_RULES := ["animal_attacks", "tool_wear", "pvp", "pvp_damage", "newcomer_minutes", "fight_tag",
-	"duels", "territory_start", "territory_per_level", "territory_radius", "territory_levels",
-	"territory_abandon_hours", "territory_decay_hours", "territory_decay", "building_decay", "building_decay_days"]
+	"peace_radius", "revive_shield", "duels", "territory_start", "territory_per_level", "territory_radius", "territory_levels",
+	"territory_abandon_hours", "territory_decay_hours", "territory_decay", "building_decay", "building_decay_days",
+	"death_loss"]
 
 ## The tabs before it runs: «Персонаж», «Мир», then «Настройки» and «Сервер» with
 ## «Запустить сервер» (user 2026-12-01: the server's tab last).
@@ -142,6 +149,7 @@ var _checks := {}
 ## «Читы» of «Настройки»: what the choice means, the players of «выбранным» and what of both is
 ## shown now (_show_cheats).
 var _cheats_about: Label
+var _death_about: Label
 var _cheaters: VBoxContainer
 var _shown_cheats := []
 var _title: LineEdit
@@ -229,6 +237,8 @@ func _build_setup() -> void:
 		_set.day_minutes = roundf(DAY_LENGTH / game.settings.time_speed() / 60.0)
 	if not cfg.has_section_key("server", "season_days"):
 		_set.season_days = game.settings.season_days()
+	if not cfg.has_section_key("rules", "death_loss"):
+		_set.rules.death_loss = game.settings.death_loss()
 	worlds = WorldStore.list_worlds()
 	if not worlds.any(func(w: Dictionary) -> bool: return w.seed != WorldStore.TEST_SEED and w.seed != WorldStore.DEMO_SEED):
 		# No world of its own saved yet: the one the first screen sets up, new.
@@ -374,11 +384,15 @@ func _build_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_check(page, "[real_weather]", "real_weather", "[the_weather_in_the_world]")
 	_check(page, "[animals_attack]", "animal_attacks", "[predators_guard_their_ground_and]")
 	_check(page, "[tool_wear]", "tool_wear", "[tools_wear_out_from_work]")
+	_build_death(page, rows)
 	page.add_child(_strip("shield", "[fights]"))
 	_pick(page, rows, "PvP", "pvp", PVP_MODES, func(m: String) -> String: return PVP_TITLES[PVP_MODES.find(m)])
 	_pick(page, rows, "[fight_damage]", "pvp_damage", PVP_DAMAGE, _count)
 	_pick(page, rows, "[newcomer_shield]", "newcomer_minutes", NEWCOMER_MINUTES, _minutes)
 	_pick(page, rows, "[fight_lasts]", "fight_tag", FIGHT_SECONDS, _seconds)
+	_pick(page, rows, "[peace_circle]", "peace_radius", PEACE_RADIUS, _metres)
+	_pick(page, rows, "[revive_shield]", "revive_shield", REVIVE_SECONDS, _seconds)
+	page.add_child(Kit.note("[peace_circle_about]"))
 	_check(page, "[duels]", "duels", "[duels_by_consent_to_the]")
 	page.add_child(_strip("flag", "[land]"))
 	_pick(page, rows, "[starting_land]", "territory_start", TERRITORY_START, _count)
@@ -395,6 +409,24 @@ func _build_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_resets.guard(defaults, _defaults)
 	page.add_child(defaults)
 	rows.refresh()
+
+
+## «Смерть»: what a death takes here (Rules.death_loss) and what that means.
+func _build_death(page: VBoxContainer, rows: ChoiceRows) -> void:
+	page.add_child(_strip("map_grave", "[death]"))
+	var row := rows.add(page, "[what_is_lost]", ServerWords.LOSSES.values(),
+		func() -> int: return Rules.DEATH_LOSSES.find(_set.rules.death_loss),
+		func(i: int) -> void:
+			_put("death_loss", Rules.DEATH_LOSSES[i])
+			_show_death(), {"stop": true})
+	row.set_meta("news_id", "host/settings/what_is_lost")
+	_death_about = Kit.note("")
+	page.add_child(_death_about)
+	_show_death()
+
+
+func _show_death() -> void:
+	_death_about.text = ServerWords.LOSSES_MEAN[_set.rules.death_loss]
 
 
 ## «Читы»: the one setting of whom the server lets use «Тестирование» (Config.cheats,
@@ -550,6 +582,7 @@ func _defaults() -> void:
 		_port.text = str(d.port)
 	_live()
 	_set_cheats(d.cheats)
+	_show_death()
 	for k: String in _checks:
 		_checks[k].show_value(bool(_value(k)))
 	_rows[1 if running() else SETUP_SETTINGS].refresh()
@@ -602,8 +635,15 @@ static func _count(n: Variant) -> String:
 	return str(int(n))
 
 
+## `n` cells in metres, «нет» for none.
+static func _metres(n: Variant) -> String:
+	return Lang.f("[m]", [roundi(int(n) * WorldData.CELL)]) if int(n) > 0 else "[no_n2]"
+
+
 static func _seconds(n: Variant) -> String:
 	var s := int(n)
+	if s == 0:
+		return "[no_n2]"
 	return Lang.f("[min]", [s / 60]) if s >= 60 and s % 60 == 0 else Lang.f("[s]", [s])
 
 

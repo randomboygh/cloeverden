@@ -214,6 +214,11 @@ func _on_fights_changed(pvp: String) -> void:
 	chat.hear(0, "[server_name]", Lang.line("[server_rules_changed]", [ServerWords.heading(pvp)]))
 
 
+## The host changed what a death takes while the player is here (ServerLink.loss_changed): a line of the chat too.
+func _on_loss_changed(loss: String) -> void:
+	chat.hear(0, "[server_name]", Lang.line("[server_loss_changed]", [ServerWords.LOSSES[loss]]))
+
+
 ## Opens the whole card of the server the player is on for one who asks for it: the tab «Команда».
 func open_server_card() -> void:
 	_server_card_whole = true
@@ -225,7 +230,8 @@ func open_server_card() -> void:
 
 ## What the card of the server says as things stand (ServerCard.stamp).
 func _server_says() -> String:
-	return ServerCard.stamp(game.link.server_title(), game.rules.pvp, game.rules.newcomer_minutes, game.link.motd)
+	return ServerCard.stamp(game.link.server_title(), game.rules.pvp, game.rules.newcomer_minutes, game.link.motd,
+		game.rules.peace_radius, game.rules.death_loss)
 
 
 ## The card of the server the player is on, made as its turn comes: with what is new to them alone, or whole the first
@@ -242,6 +248,8 @@ func _server_card() -> Control:
 	card.motd = link.motd
 	card.pvp = game.rules.pvp
 	card.newcomer = game.rules.newcomer_minutes
+	card.circle = game.rules.peace_radius
+	card.loss = game.rules.death_loss
 	card.mine = game.team.protected > 0
 	card.rules = _server_card_whole or news[0] or not news[1]
 	card.fresh = news[1] and seen != ""
@@ -382,6 +390,8 @@ func toggle_gestures() -> void:
 ## through the server (Protocol.GESTURE). «Указать» chosen in the wheel in a team makes the next
 ## tap on the world a call «Сюда» there (Controls.pointing).
 func make_gesture(name: String) -> void:
+	if name != game.player.gesture and not game.player.asleep:
+		game.sound.gesture(name, game.player.position)
 	game.player.set_gesture(name)
 	game.net.request(Protocol.GESTURE, [name])
 
@@ -660,6 +670,33 @@ func _on_land_entered(claim: Dictionary, own: bool) -> void:
 		var rights: String = Lang.f("[allowed]", [", ".join(may.map(Lang.t))]) if not may.is_empty() else Lang.t("[nothing_allowed]")
 		toast(Lang.line("[territory_abandoned]" if int(claim.get("weak", 0)) > 0 else "[territory]",
 			[claim.get("name", ""), rights]))
+
+
+## The player walked into the peaceful circle round the start (`inside`) or out of it: what holds there, and how
+## long a newcomer or one just back to life is still safe outside. On a server with no fights only the land in it
+## is told of.
+func _on_peace_crossed(inside: bool) -> void:
+	var team = game.team
+	if team.pvp == "off":
+		if inside:
+			toast("[peace_circle_in_calm]")
+	elif inside:
+		toast("[peace_circle_in]")
+	elif team.protected > 0:
+		toast(Lang.line("[peace_circle_out_newcomer]", [team.protected]))
+	elif team.shield > 0:
+		toast(Lang.line("[peace_circle_out_shield]", [team.shield]))
+	else:
+		toast("[peace_circle_out]")
+
+
+## The protection after coming back to life began (`on`) or is over: run out, or given up by the player's own blow,
+## shot or theft (Fights.drop_shield). Dying again ends it too, with nothing to tell.
+func _on_shield_changed(on: bool) -> void:
+	if on:
+		toast(Lang.line("[nobody_hits_you_for]", [game.team.shield]))
+	elif not game.character.is_dead():
+		toast("[protection_after_death_over]")
 
 
 ## Opens the inventory window on the tab «Команда» (on a server).

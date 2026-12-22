@@ -7,6 +7,7 @@ const Foliage := preload("res://src/client/world/foliage.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 const WoodShade := preload("res://src/client/world/wood_shade.gd")
+const Forms := preload("res://src/client/world/form_mesher.gd")
 
 
 func run() -> void:
@@ -23,6 +24,7 @@ func run() -> void:
 	_test_way_order()
 	_test_surf_out()
 	_test_parts()
+	_test_form_sides()
 
 
 func _test_mesher() -> void:
@@ -797,3 +799,54 @@ func _triangles(mesh: ArrayMesh) -> Dictionary:
 				a[Mesh.ARRAY_TEX_UV2][i], a[Mesh.ARRAY_COLOR][i]]
 		out[key] = int(out.get(key, 0)) + 1
 	return out
+
+
+## Two blocks that are no whole cubes hide the sides they touch with where the outlines of those are one (a ramp by a
+## ramp, a hipped roof's corner by the ramps on both its sides): drawn, they show in single dark pixels along the edge the
+## two tops share. Every other pair keeps its sides.
+func _test_form_sides() -> void:
+	var wrong := []
+	for turns in 4:
+		var aside := Forms.turn_dir(0, turns)
+		var ahead := Forms.turn_dir(5, turns)
+		for kind: int in [WorldData.FORM_RAMP, WorldData.FORM_UPPER, WorldData.FORM_STAIRS, WorldData.FORM_NOTCH]:
+			var form := kind | turns << 2
+			if _sides_between(form, form, aside) != 0:
+				wrong.append("two of form %d side by side" % form)
+			if _sides_between(form, -1, aside) == 0:
+				wrong.append("form %d alone" % form)
+			if _sides_between(form, kind | (turns + 2) % 4 << 2, aside) == 0:
+				wrong.append("form %d by one turned round" % form)
+		var ramp := WorldData.FORM_RAMP | turns << 2
+		if _sides_between(ramp, WorldData.FORM_STAIRS | turns << 2, aside) == 0:
+			wrong.append("ramp %d by stairs" % ramp)
+		var hip := WorldData.FORM_HIP | turns << 2
+		if _sides_between(hip, ramp, aside) != 0 or _sides_between(hip, WorldData.FORM_RAMP | (turns + 1) % 4 << 2, ahead) != 0:
+			wrong.append("hip corner %d by its ramps" % hip)
+		if _sides_between(hip, hip, aside) == 0:
+			wrong.append("hip corner %d by one like it" % hip)
+	_check(wrong.is_empty(), "blocks of forms hide the sides of one outline and no others: %s" % [wrong])
+
+
+## How many triangles lie between a block of form `form` and one of form `beside` (-1: none) on its side `d` (DIRS).
+func _sides_between(form: int, beside: int, d: int) -> int:
+	var w := WorldData.new(4, Vector2i(16, 16))
+	var at := Vector3i(5, 2, 5)
+	var next: Vector3i = at + Forms.DIRS[d]
+	w.set_cell(at.x, at.y, at.z, Mat.STONE)
+	w.set_form(at.x, at.y, at.z, form)
+	if beside >= 0:
+		w.set_cell(next.x, next.y, next.z, Mat.STONE)
+		w.set_form(next.x, next.y, next.z, beside)
+	var arrays: Array = (ChunkMesher.build_chunk(w, 0, 0, 16)[0] as ArrayMesh).surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var axis := 0 if d <= 1 else 2
+	var plane := maxi(at[axis], next[axis]) * WorldData.CELL
+	var count := 0
+	for t in range(0, indices.size(), 3):
+		var inside := true
+		for k in 3:
+			inside = inside and absf(verts[indices[t + k]][axis] - plane) < 0.01
+		count += int(inside)
+	return count

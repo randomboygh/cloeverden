@@ -1,14 +1,20 @@
 extends RefCounted
 ## How a server's fights read (ServerFacts: where players may fight, how long a newcomer is safe): the line in its row
 ## (ServerRow), the block under the address (ServerAbout) and the rules on its card (ServerCard) say the same in the
-## same words; and the small pictures and words those are made of, which let a tap through to the row.
+## same words; what a death takes (Rules.death_loss), here and in one's own world; and the small pictures and words
+## those are made of, which let a tap through to the row.
 
 const Lang := preload("res://src/shared/content/lang.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 
 const MODES := {"off": "[no_pvp]", "land": "[pvp_by_territory]", "all": "[pvp_everywhere]"}
 const MEANS := {"off": "[pvp_off_means]", "land": "[pvp_land_means]", "all": "[pvp_all_means]"}
+## What a death takes, in the order of Rules.DEATH_LOSSES: the values of «Что теряется» in the settings and in a server's
+## window, and what each means.
+const LOSSES := {"nothing": "[nothing]", "bag": "[death_the_bag]", "all": "[everything]"}
+const LOSSES_MEAN := {"nothing": "[death_takes_nothing]", "bag": "[death_takes_the_bag]", "all": "[death_takes_everything]"}
 ## How strong the picture of a rule is drawn when the rule is off.
 const FADED := 0.45
 ## Between the parts of a row's line, and more before the shield.
@@ -78,8 +84,9 @@ static func about(pvp: String, minutes: int) -> Array:
 
 ## The rules of the server's card (ServerCard), a heading and its line each: [icon, heading, line, colour of the
 ## heading on paper, how strong the icon is drawn]. `mine`: the player is still safe as a newcomer; `sack`: seconds a
-## sack is its owner's and their team's (Character.SACK_SAFE).
-static func rules(pvp: String, minutes: int, mine: bool, sack: float) -> Array:
+## sack is its owner's and their team's (Character.SACK_SAFE); `circle`: the radius of the peaceful circle round the
+## start (Peace) in cells, 0 for none; `loss`: what a death takes (Rules.death_loss).
+static func rules(pvp: String, minutes: int, mine: bool, sack: float, circle: int, loss := "bag") -> Array:
 	var off := pvp == "off"
 	var ink: Color = {"off": UiStyle.PAPER_GOOD, "all": UiStyle.DANGER_DARK}.get(pvp, UiStyle.DARK_INK)
 	var out := [["duel", heading(pvp), MEANS.get(pvp, ""), ink, FADED if off else 1.0]]
@@ -89,8 +96,15 @@ static func rules(pvp: String, minutes: int, mine: bool, sack: float) -> Array:
 		out.append(["shield", Lang.f("[you_are_safe_for]", [span(minutes)]), "[if_you_strike_nobody]", UiStyle.DARK_INK, 1.0])
 	elif not off:
 		out.append(["shield", Lang.f("[newcomers_are_safe_for]", [span(minutes)]), "[your_safety_is_over]", UiStyle.DARK_INK, 1.0])
+	if circle > 0:
+		out.append(["peace", Lang.f("[peaceful_circle_rule]", [Lang.f("[m]", [roundi(circle * WorldData.CELL)])]),
+			"[no_claims_there]" if off else "[no_fights_nor_claims_there]", UiStyle.DARK_INK, 1.0])
 	out.append(["land", "[boundary_post_rule]", "[the_post_keeps_strangers_out]", UiStyle.DARK_INK, 1.0])
-	out.append(["sack", "[sack_after_death]", Lang.f("[the_sack_is_yours_for]", [span(roundi(sack / 60.0))]), UiStyle.DARK_INK, 1.0])
+	if loss == "nothing":
+		out.append(["sack", "[a_death_takes_nothing]", "[all_you_have_stays]", UiStyle.DARK_INK, FADED])
+	else:
+		out.append(["sack", "[sack_with_what_is_worn]" if loss == "all" else "[sack_after_death]",
+			Lang.f("[the_sack_is_yours_for]", [span(roundi(sack / 60.0))]), UiStyle.DARK_INK, 1.0])
 	return out
 
 

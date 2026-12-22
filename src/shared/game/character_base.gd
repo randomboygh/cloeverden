@@ -80,7 +80,8 @@ const QUIET_SETTLE := 0.4
 
 signal state_changed
 ## Health is gone, before the bag is emptied into the sack (Character.die): what is the
-## character's elsewhere (the craft queue's materials, Workshop) comes back into the bag.
+## character's elsewhere (the craft queue's materials, Workshop) comes back into the bag. Not
+## told where a death takes nothing (Rules.death_loss).
 signal dying
 
 ## The world the character lives in, its clock (Clock), its body (Body) and the
@@ -92,6 +93,8 @@ var placed
 ## The forest fire (Wildfire) whose flames burn the body standing in them; null where the
 ## world's rules do not run (a client's copy).
 var wildfire
+## The rules of play (Rules: what a death takes), set by the session; null where they do not run.
+var rules
 var inventory := Inventory.new()
 var vitals := Vitals.new()
 ## What the character has learned by doing (SkillSet), kept with the player.
@@ -127,8 +130,9 @@ var going := Vector3.INF
 var going_ms := 0
 ## The character's death while they lie dead, else empty: "cause" (Vitals.hurt_by),
 ## "day" and "time" (the clock), "at" (where they fell, world units), "sack" (where
-## the sack lies, or null), "lost" ([id, count] of each stack the sack holds), "life"
-## (what that life did, see `life`, with "days" lived), "deaths" and "best" (see below).
+## the sack lies, or null), "lost" ([id, count] of each stack the sack holds, what was worn first),
+## "loss" (what it took, Rules.death_loss), "worn" ({"gear", "dyes"}: what they lie in, once it went into
+## the sack too), "life" (what that life did, see `life`, with "days" lived), "deaths" and "best" (see below).
 var death := {}
 ## What this life has done, by name: "walked" (world units), "dug", "built", "trees",
 ## "got" (things taken into the bag), "eaten", "crafted", "jumps".
@@ -163,6 +167,8 @@ var riding := ""
 ## The gesture being made (Gestures.LIST name, "" none) and until when (seconds, Gestures.make).
 var gesture := ""
 var gesture_until := 0.0
+## Till when (the server's seconds) the whistle that called the animals last goes on (ActionsTame.whistle).
+var whistling_until := 0.0
 ## Why the player does not look at the game ("" looks; Presence.STATES) and since when (the
 ## server's seconds); not kept in the save.
 var presence := ""
@@ -315,14 +321,22 @@ func start_bag() -> void:
 
 
 ## Picks the place to come back to after death, once the things of `camp` (Placed)
-## are put down; a new one is told (state_changed), so a copy learns it.
-func find_home(camp) -> void:
-	var fire: Variant = camp.cell_of(camp.CAMPFIRE)
+## are put down; a new one is told (state_changed), so a copy learns it. On a server `start` is where
+## newcomers come in (the welcome's "spawn"): beside the campfire of its camp, or there itself once that fire is
+## gone, never at a fire some player put down (decision 243: everyone came back at a stranger's).
+func find_home(camp, start := Vector3.INF) -> void:
+	var fire: Variant = null
+	if start.is_finite():
+		for e: Dictionary in camp.camp_things(Vector2(start.x, start.z) / CELL):
+			if e.item == camp.CAMPFIRE:
+				fire = e.cell
+	else:
+		fire = camp.cell_of(camp.CAMPFIRE)
 	var was := home
 	if fire is Vector3i:
 		home = (Vector3(fire) + Vector3(2.5, 0.0, 0.5)) * CELL
 	else:
-		home = position
+		home = start if start.is_finite() else position
 	if home != was:
 		state_changed.emit()
 

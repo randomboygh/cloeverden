@@ -139,6 +139,8 @@ var _music_item := ""
 ## The wheel of gestures (GestureWheel), null while closed, and its button.
 var gesture_wheel: Control = null
 var _gesture_button: Button
+## Whether the player was seen to have an animal of their own in this game (HudLayout.watch).
+var _own_animal := false
 ## The card of another player tapped, and of a tame animal.
 var person: PersonCard
 var animal: AnimalCard

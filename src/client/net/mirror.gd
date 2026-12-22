@@ -155,7 +155,7 @@ func _entry(m: Array) -> Array:
 	return [m[0], p[1], m[1], m[2], m[3], m[4], flags & Protocol.MOVING != 0, flags & Protocol.SWIMMING != 0,
 		flags & Protocol.ON_GROUND != 0, m[6], m[7], m[8], m[9], p[2], p[3], m[10], m[11], m[12], p[4], p[5],
 		flags & Protocol.KITE_UP != 0, str(m[13]), p[6], float(p[7]), flags & Protocol.HELPING != 0,
-		flags & Protocol.DRAWING != 0]
+		flags & Protocol.DRAWING != 0, flags & Protocol.SAFE != 0]
 
 
 ## Events that came before the world was made (over a socket the server speaks right
@@ -200,8 +200,7 @@ func _on_event(kind: String, args: Variant) -> void:
 					var v: Variant = args[0][k]
 					if k is String and (v is bool or v is int or v is float or v is String and v.length() < 32):
 						d[k] = v
-				game.rules.from_dict(d)
-				game.settings.take_shared()
+				game.link.take_rules(d)
 		Protocol.CHEATS_MAY:
 			if args is Array and args.size() == 3 and args[0] is bool and args[1] is String and _finite(args[2]) \
 					and game.host == null:
@@ -502,7 +501,7 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 2:
 				game.land.take_land(args)
 		Protocol.FIGHT:
-			if args is Array and args.size() == 3:
+			if args is Array and args.size() == 4:
 				game.team.take_fight(args)
 		Protocol.CREW:
 			if args is Array and game.crew != null:

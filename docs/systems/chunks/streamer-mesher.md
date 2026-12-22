@@ -27,7 +27,7 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   on screen needs only its mesh to show its ground, its plants' task is not started while the screen lags). The main
   thread starts the job as before (`ChunkMesher.start`, `Foliage.start`), swaps the job's world for a copy of the
   chunk and the eight round it (`WorldData.snapshot`: cells, shapes, column masks, trees, forms, turf, beds, cracks,
-  and the biomes of a ring more; ~0.25 ms on a PC, the arrays copied only when one side writes), and the task builds
+  the columns of low grass, and the biomes of a ring more; ~0.25 ms on a PC, the arrays copied only when one side writes), and the task builds
   every column (`BATCH` 8 between two looks at the lock); the frame only asks whether it ended, takes the job back
   with the real world (`take`, before `finish_part`, `keep` or `patch`, which read `job.w`) and finishes it as before
   (meshes and nodes are made on the main thread only). The frame's budgets then go to the session's generation and
@@ -202,8 +202,9 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   in the densest wood; +7–10 % of the time of a chunk's mesh there, 1–2 % where there are no trees, no longer steps),
   `form_mesher.gd` (built blocks that are not a cube — `WorldData.forms`: a bevel from below, a bevel from
   above, steps, the notch under a step of a band of stairs, a hipped roof's corner (two slopes meeting on the diagonal); a shape is described as rising to the north and turned; a face on a cell's side is not drawn
-  at a covering neighbour; a cube next to a shape draws a face towards it if that side of the shape is not
-  whole, `covers_side`; the cells at the shapes are candidates, `_take_forms`; `Job.levels` leaves the cells of some
+  at a covering neighbour, nor between two shapes whose sides there have one outline (`hides`: two ramps side by side;
+  drawn, it shows in single dark pixels along their joint); a cube next to a shape draws a face towards it if that side
+  of the shape is not whole, `covers_side`; the cells at the shapes are candidates, `_take_forms`; `Job.levels` leaves the cells of some
   levels only as neighbours, so a copy held in the build mode is meshed in two parts that meet as one,
   `src/client/view/copy_ghost.gd`), and the cells of a material with
   `models` (a rock crystal's druses): `_model_cell` draws one of its voxel models in place of the cube, picked and

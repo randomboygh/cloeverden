@@ -59,8 +59,8 @@ change. It alone is sent (`apply_host_settings({"motd": …})`), so what the com
 ## What the player sees
 
 The words for all of it are in one place, `src/client/ui/server_words.gd` (`ServerWords`): how players fight there (its
-line, its colour), the minutes of protection, the rules spelled out. The host's own words (the name, the message) are
-shown by `own_word`, never read as a key.
+line, its colour), the minutes of protection, what a death takes, the rules spelled out. The host's own words (the name,
+the message) are shown by `own_word`, never read as a key.
 
 - **Before joining**, «Присоединиться» (`join_screen.gd`): a row for each server, of the home network and joined lately
   (`ServerRow`): the name and the players, the address, under them the fights and the protection. While a server has not
@@ -71,15 +71,20 @@ shown by `own_word`, never read as a key.
 - **At the first entry** its card (`server_card.gd`, `ServerCard`), as play begins (`MainMenu.closed` →
   `Hud.entered_world` → `greet`): a sheet of paper over the darkened world, in the look of the controls card and after it
   (`EntryCards`, [hud.md](../ui/hud.md)), with the name, the message, a heading and a line for each rule: the fights,
-  the protection (this player's own: over once they struck), the boundary post, the sack. A window that opens over it puts
-  it away and it comes back after. `ServerCard.stamp` of what it showed is kept for the server once the player closed it
-  (`ServerList.set_seen`), the first time with a toast that says where it is; the very same words of a server of the same
-  name at another address count as seen too, since a quick tunnel has a new address at each start (`ServerList.seen`).
-- **At later entries** the card comes only with what changed since (`ServerCard.news`): other fights or minutes with all
-  the rules, another message without them. With nothing new the message is a line of the chat; after a connection lost
-  for a while not even that.
-- **While playing**: another message or other fights are a line of the chat at once (`Team.fights_changed`); «Правила и
-  сообщение сервера» in the tab «Команда» opens the whole card.
+  the protection (this player's own: over once they struck), the peaceful circle round the start
+  ([respawn-pvp.md](../territory/respawn-pvp.md); with PvP off only that nobody claims land there), the boundary post, the
+  sack left by a death, by what a death takes there (`Rules.death_loss`; [rules.md](../character/rules.md)). A window that
+  opens over it puts it away and it comes back after. `ServerCard.stamp` of what it showed is kept for the server once the
+  player closed it (`ServerList.set_seen`), the first time with a toast that says where it is; the very same words of a
+  server of the same name at another address count as seen too, since a quick tunnel has a new address at each start
+  (`ServerList.seen`).
+- **At later entries** the card comes only with what changed since (`ServerCard.news`): other fights, minutes, circle or
+  loss at a death with all the rules, another message without them. A stamp of before the circle counts as one with no
+  circle; a death that takes the bag, as everywhere before there was the choice, is not in the stamp. With nothing new the
+  message is a line of the chat; after a connection lost for a while not even that.
+- **While playing**: another message, other fights (`Team.fights_changed`) or another loss at a death
+  (`ServerLink.loss_changed`) are a line of the chat at once; «Правила и сообщение сервера» in the tab «Команда» opens the
+  whole card.
 
 The host, single player and bots are not greeted.
 

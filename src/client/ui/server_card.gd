@@ -2,11 +2,11 @@ extends "res://src/client/ui/kit/callouts.gd"
 ## The card of the server the player is on, in the look of the controls card (the user's pick 2026-12-22 for that one,
 ## which comes before it at the first entry; EntryCards): over the darkened world a sheet of paper with the server's
 ## name, the host's message of the day (Motd) on a darker band and the server's rules, a picture, a heading and a line
-## each: how players fight there, how long a newcomer is safe, the boundary post, the sack left by a death
-## (ServerWords.rules); «Понятно» under it, as wide. The name and the message are the host's own words: never
-## translated, no markup.
+## each: how players fight there, how long a newcomer is safe, the peaceful circle, the boundary post, what a death takes
+## and the sack left by it (ServerWords.rules); «Понятно» under it, as wide. The name and the message are the host's own
+## words: never translated, no markup.
 ##
-## It comes by itself at the first entry and when the rules of the fights or the message changed since it was last
+## It comes by itself at the first entry and when those rules or the message changed since it was last
 ## shown (`news`; a changed message alone comes without the rules), kept for each server once the player closed it
 ## (ServerList.set_seen); Hud.greet asks for it. The tab «Команда» opens it whole again (Hud.open_server_card).
 ##
@@ -31,13 +31,15 @@ const ICON_GAP := 7.0
 const BAND_PAD := Vector4(8, 7, 8, 8)
 
 var hud
-## The server's name, its message ("" none), how players fight there and minutes a newcomer is safe (Rules), and
-## whether this player still is.
+## The server's name, its message ("" none), how players fight there, minutes a newcomer is safe and what a death takes
+## (Rules), whether this player still is safe, and the radius of its peaceful circle in cells (0 none).
 var title := ""
 var motd := ""
 var pvp := "land"
 var newcomer := 0
+var loss := "bag"
 var mine := false
+var circle := 0
 ## Whether the rules show, and whether the message is said to be new.
 var rules := true
 var fresh := false
@@ -55,9 +57,10 @@ func _init(h = null) -> void:
 
 
 ## What the card says, kept to tell a change of it (ServerList.set_seen): the rules of the fights, a hash of the
-## message and one of the server's name.
-static func stamp(title_: String, pvp_: String, newcomer_: int, motd_: String) -> String:
-	return "%s %d %s %s" % [pvp_, newcomer_, _hash(motd_), _hash(title_)]
+## message and one of the server's name, the peaceful circle; then what a death takes where it is not the bag, as it was
+## on every server a card was shown of before there was a choice.
+static func stamp(title_: String, pvp_: String, newcomer_: int, motd_: String, circle_ := 0, loss_ := "bag") -> String:
+	return "%s %d %s %s %d%s" % [pvp_, newcomer_, _hash(motd_), _hash(title_), circle_, " " + loss_ if loss_ != "bag" else ""]
 
 
 static func _hash(words: String) -> String:
@@ -69,9 +72,12 @@ static func _hash(words: String) -> String:
 static func news(seen: String, now: String) -> Array[bool]:
 	var before := seen.split(" ")
 	var after := now.split(" ")
-	if before.size() != 4:
+	if before.size() < 4:
 		return [true, after[2] != "-"]
-	return [before[0] != after[0] or before[1] != after[1], before[2] != after[2] and after[2] != "-"]
+	# A card of a version of before told nothing of the circle.
+	var circle_then := before[4] if before.size() > 4 else "0"
+	return [before[0] != after[0] or before[1] != after[1] or circle_then != after[4] or before.slice(5) != after.slice(5),
+		before[2] != after[2] and after[2] != "-"]
 
 
 # --- Its layout ------------------------------------------------------------------
@@ -160,7 +166,7 @@ func _build() -> void:
 	if rules:
 		var rows := Kit.column(RULE_GAP)
 		rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		for t: Array in Words.rules(pvp, newcomer, mine, Character.SACK_SAFE):
+		for t: Array in Words.rules(pvp, newcomer, mine, Character.SACK_SAFE, circle, loss):
 			rows.add_child(_rule(t))
 		_parts.add_child(rows)
 	whole = Kit.column(OK_GAP)

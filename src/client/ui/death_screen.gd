@@ -3,7 +3,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## the character lies dead (Character.death), and again whenever the player comes back
 ## into a world they left dead. It says how the character died and when, what was lost
 ## (the bag's things, in a sack where they fell, and how far it is from where they
-## come back) and what stays, and offers to come back at a respawn point
+## come back; both as the world's rule takes it, Rules.death_loss) and what stays, and offers to come back at a respawn point
 ## (Character.respawn_points), to go to the main menu or to start a new world. A
 ## second panel tells what that life did (Character.life: how long it lasted, how far
 ## the character walked, what they dug, built, felled, gathered, ate and made) and how
@@ -30,12 +30,13 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 
-## How wide the words run, and the window's column: the room every window's words keep from its sides in
-## (Kit.text_room).
-const WIDTH := 252
-const COLUMN := WIDTH + 2 * UiStyle.BAR_GAP
 const SLOT := 32
 const COLUMNS := 8
+## The window's column: a full row of the things lost and its bar's room (Kit.scroll), so the panel is as wide
+## whatever was lost.
+const COLUMN := COLUMNS * SLOT + (COLUMNS - 1) * 2 + 12
+## How wide its words run: they keep the room from its sides every window's words do (Kit.text_room).
+const WIDTH := COLUMN - 2 * UiStyle.BAR_GAP
 ## The room between a panel and the edge of the screen it stands at.
 const ASIDE := 16
 const STATS_WIDTH := 200
@@ -56,6 +57,8 @@ const SHADE := Color(0.10, 0.02, 0.02, 0.4)
 ## The causes of death (Vitals.hurt_by) as a cross names them (grave_text).
 const GRAVE_CAUSES := {"hunger": "[hunger_n2]", "thirst": "[thirst_n2]", "cold": "[cold]", "fire": "[fire]",
 	"water": "[water_n2]", "fall": "[a_fall_from_a_height]"}
+## What stays with the fallen player, by what a death takes (Rules.death_loss).
+const STAYS := {"nothing": "[stays_everything]", "bag": "[stays_what_you_wear]", "all": "[stays_what_you_know]"}
 ## Farther than this (world units) from where the character fell the sack does not wait there: it was
 ## taken on to dry ground (Sacks), and the words say so.
 const SACK_BESIDE := 2.0
@@ -67,12 +70,16 @@ var game
 var _title: Label
 var _cause: Label
 var _when: Label
+## What was lost: hidden where a death takes nothing (Rules.death_loss).
+var _loss: VBoxContainer
 var _lost: GridContainer
 var _lost_scroll: ScrollContainer
 var _sack: Label
 ## Its picture and words, with the room words keep from the sides.
 var _sack_row: Control
 var _note: Label
+## What stays with the player.
+var _stays: Label
 ## Where the sack lay when its words were written (_fill_sack).
 var _sack_at: Variant = null
 var respawn: VBoxContainer
@@ -106,7 +113,9 @@ func _ready() -> void:
 	_cause.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_when = _text(box, UiStyle.MUTED)
 	_when.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_heading(box, "[lost]")
+	_loss = Kit.column(6)
+	box.add_child(_loss)
+	_heading(_loss, "[lost]")
 	_lost = GridContainer.new()
 	_lost.columns = COLUMNS
 	_lost.add_theme_constant_override("h_separation", 2)
@@ -115,10 +124,10 @@ func _ready() -> void:
 	# A full bag is more rows than the screen has room for: the things scroll (Kit.scroll).
 	_lost_scroll = Kit.scroll(_lost, false)
 	_lost.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(_lost_scroll)
+	_loss.add_child(_lost_scroll)
 	var sack := Kit.row(6)
 	_sack_row = UiStyle.inset(sack)
-	box.add_child(_sack_row)
+	_loss.add_child(_sack_row)
 	var icon := TextureRect.new()
 	icon.texture = UiStyle.icon("bag")
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
@@ -129,9 +138,9 @@ func _ready() -> void:
 	_sack.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sack.custom_minimum_size = Vector2(WIDTH - 16, 0)
 	sack.add_child(_sack)
-	_note = _text(box, UiStyle.MUTED)
+	_note = _text(_loss, UiStyle.MUTED)
 	_heading(box, "[stays_with_you]")
-	_text(box, UiStyle.INK).text = "[learned_recipes]"
+	_stays = _text(box, UiStyle.INK)
 	_gap(box)
 	respawn = Kit.column(6)
 	box.add_child(respawn)
@@ -164,6 +173,8 @@ func _text(parent: Node, color: Color) -> Label:
 	var l := UiStyle.label("", color)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(COLUMN, 0)
+	# The words of a part of the window keep the room its own do.
+	Kit.text_room(l)
 	parent.add_child(l)
 	return l
 
@@ -313,6 +324,10 @@ func fill() -> void:
 	_lost_scroll.scroll_vertical = 0
 	_sack_row.visible = not lost.is_empty()
 	_fill_sack()
+	# A death saved before there was the rule took the bag.
+	var loss := str(death.get("loss", "bag"))
+	_loss.visible = loss != "nothing"
+	_stays.text = STAYS.get(loss, STAYS.bag)
 	var points: Array = character.respawn_points()
 	Kit.clear(respawn)
 	var choices := points.duplicate()

@@ -61,6 +61,8 @@ signal claims_changed
 ## territory_levels) and the teams (Teams); a copy on a client has neither.
 var rules
 var teams
+## The circle round the start (Peace): nobody claims land in it, nobody builds nor digs by the start itself.
+var peace
 ## The claims by number: {"id", "center": the north-west cell of the thing (Vector3i),
 ## "sq": its square, "by": the player who set it, "count": its squares, "seen": `time`
 ## one of the team last stood in it, "stage": stages of neglect gone by, "weak": how far
@@ -107,8 +109,11 @@ func claim_at(c: Vector3i) -> Dictionary:
 
 
 ## Whether any claim holds a square of the columns from cell `a` to cell `b` (its lowest corner and its highest), at
-## any level: a building laid where none does needs no asking cell by cell (may).
+## any level, or some of the start's own land lies there: a building laid where none does needs no asking cell by
+## cell (may).
 func any_claimed(a: Vector3i, b: Vector3i) -> bool:
+	if peace != null and peace.keeps_any(a, b):
+		return true
 	if squares.is_empty():
 		return false
 	var lo := square_of(a)
@@ -193,8 +198,23 @@ func allowed(claim: Dictionary, id: int, action: String) -> bool:
 	return mask & (1 << ACTIONS.find(action)) != 0
 
 
-## Whether `who` may do `action` at cell `c`; false with a word to them.
+## Whether nothing is claimed nor kept for the start anywhere, so no right is to be asked about.
+func all_open() -> bool:
+	return squares.is_empty() and (peace == null or not peace.on())
+
+
+## Whether `who` may do `action` at cell `c`; false with a word to them. The start's own land is built on and dug
+## by nobody (Peace.lets_build).
 func may(who, c: Vector3i, action: String) -> bool:
+	if action == "build" and peace != null and not peace.lets_build(c):
+		who.nag("claim", Lang.line("[start_land_is_kept]", [roundi(peace.KEPT * WorldData.CELL)]))
+		return false
+	return owner_lets(who, c, action)
+
+
+## Whether the owner of the claim at cell `c` lets `who` do `action` there, whatever is kept for the start; false
+## with a word to them.
+func owner_lets(who, c: Vector3i, action: String) -> bool:
 	var claim := claim_at(c)
 	if allowed(claim, _id(who), action):
 		return true
@@ -269,8 +289,11 @@ func _count_held() -> void:
 
 
 ## Whether `who` may set a thing that claims at cell `c`: false (with a word to them)
-## in another's land or with no square left to hold.
+## in the peaceful circle, in another's land or with no square left to hold.
 func can_claim(who, c: Vector3i) -> bool:
+	if _in_peace(square_of(c)):
+		who.nag("claim", Lang.line("[no_claims_in_the_peace_circle_go]", peace.way_out(c)))
+		return false
 	var there := claim_at(c)
 	if not there.is_empty() and not with(there, who.id):
 		who.nag("claim", "[this_is_someone_elses_territory]")
@@ -328,11 +351,14 @@ func thing_gone(cell: Vector3i) -> void:
 
 ## `who` paints square `sq` (`on`) or clears it: true when done. Painted: next to a
 ## square of a claim of theirs (or of their team), within the radius of its centre,
-## nobody's yet, with a square left to hold; it goes to that claim. Cleared: a square of
+## nobody's yet, out of the peaceful circle, with a square left to hold; it goes to that claim. Cleared: a square of
 ## theirs other than a centre's, and the claim's squares stay joined to its centre.
 func paint(who, sq: Vector2i, on: bool) -> bool:
 	if on:
 		if squares.has(sq):
+			return false
+		if _in_peace(sq):
+			who.nag("claim", "[no_claims_in_the_peace_circle]")
 			return false
 		var to := 0
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
@@ -561,6 +587,11 @@ func _levels() -> int:
 func _within(claim: Dictionary, sq: Vector2i) -> bool:
 	var r: int = rules.territory_radius if rules != null else 24
 	return _dist(claim, sq) <= r
+
+
+## Whether square `sq` lies in the circle round the start (Peace), by its middle.
+func _in_peace(sq: Vector2i) -> bool:
+	return peace != null and peace.holds(Vector3(sq.x + 0.5, 0.0, sq.y + 0.5) * SQUARE * WorldData.CELL)
 
 
 ## Square `sq`'s distance from claim `claim`'s centre, in squares (the radius's measure).

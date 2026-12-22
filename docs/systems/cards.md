@@ -17,7 +17,9 @@ card's sketch, three equal cards of a grade make one of the next, up to the fift
   grade ever, the day; the parts that fit any card (`wild`); the ready blueprints being built (`works`).
 - `src/shared/game/card_deeds.gd` — `session.deeds`, the server's ear for what is worth parts.
 - `src/shared/game/card_things.gd` — a card as a thing (the item with `card: true`, `core:card`): its slot's text is
-  `<card id>|<grade 0..4>`; `take_out`, `put_in`, `read` (nothing for a text that is no card).
+  `<card id>|<grade 0..4>`; `take_out`, `put_in`, `read` (nothing for a text that is no card). In a cell of the bag, the
+  hotbar, a chest or a trade it has the inner glow of its grade, as other things have that of their quality
+  (`ItemIcons.glow_of`, `HotbarSlot.CARD_TINTS`): paper, copper, silver, gold, and a gem card's colours round the cell.
 - The client: `src/client/ui/album_grid.gd` (the book's tab), `album_card.gd` (a card's page), `card_viewer.gd` (a card on
   the whole screen), `card_stage.gd` (the card alive: rocking, the finger, the phone's tilt, the flip into another grade),
   `card_face.gd` + `shaders/card.gdshader` (the drawing), `card_sheet.gd` (small cards drawn once), `card_names.gd` (the names

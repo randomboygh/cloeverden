@@ -142,7 +142,7 @@ with the crop `crop`), `materials.role` (10), `biomes.where` (climate and 7 reli
 | Asset | Path in a bundle | Format | Who reads it |
 |---|---|---|---|
 | A material's texture | `textures/<id>.png` (bark — `textures/<bark>.png`) | 48×16: top, sides, bottom | `PixelTextures`, `Mat.texture_path` |
-| A thing's model | `models/<model>.png` (`<model>_1` … `_n`: a store seen with so many things in it, its `fill_models`) | a row of square slices by level, alpha 128 — a sheet | `VoxelModel.from_image` |
+| A thing's model | `models/<model>.png` (`<model>_1` … `_n`: a store seen with so many things in it, its `fill_models`; `<model>_2`, `_3` …: a heap of so many pieces lying on the ground, its `heap_models`) | a row of square slices by level, alpha 128 — a sheet | `VoxelModel.from_image` |
 | An item's icon | `icons/<icon>.png` (drawn by `tools/make_icons.gd` from `tools/art/icon_*_art.gd`; a block item without one shows a cube of its texture) | 12×12 | `ItemIcons` |
 | A creature's sprite | `sprites/creatures/<sprite>.png` | a row per side (`views`: 1 or 3), the rows once for each of its `breeds`, one under another; `frames` frames in a row (`walk` of them — a step, the last `hop` — hops of a flyer on the ground, after them `attack` — an attack, `call` — a cry, `sit` — sitting, `run`, `hurt`, `death`) | `creatures.gd` |
 | A plant's sprite | `sprites/plants/<sprite>.png` | frames 8×24 | `Foliage`, `Plants` |
@@ -177,7 +177,7 @@ cracks), `nature` (nature's light layer, `WorldData.lights_to_list`: by chunk no
 lying their time and what was gathered from its trees and bushes this spring), `numberings` (the id tables of
 numbered kinds), `tame` (the tamed animals), `herds` (wildlife numbers by district), `vessels` (boats),
 `ice_holes` (holes cut in the ice, `Ice.to_saved`), `buried` (the chests opened bottles buried, `Treasure.to_saved`), `sea_post` (the bottles players threw into the sea, still sailing, `SeaPost.to_saved`); a server's world also has
-`teams`, `fights` and `next_player`. A chunk's record keeps its `spring` (`WorldData.spring`, from the clock's
+`teams`, `fights`, `start` (the column newcomers come in at, [x, z]) and `next_player`. A chunk's record keeps its `spring` (`WorldData.spring`, from the clock's
 `springs`): read a spring later, its records of what was gathered are cleared.
 `players/<name>.json`: `position` and the parts of modules (`inventory`, `vitals`, `character`,
 `knowledge`, `crafting`, `skills`, `finds` (how much is left until each thing found now and then, `Finds`), `melodies`
