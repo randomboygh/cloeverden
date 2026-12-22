@@ -68,8 +68,8 @@ static func sneeze(who, now: float) -> bool:
 	return true
 
 
-## The gesture `who` is making at `now`, "" for none: none once they move (but a sneeze),
-## swim, ride, sleep or work, or its time is up (and then it is over).
+## The gesture `who` is making at `now`, "" for none: none once they move (but for one that `moves`: a whistle, a
+## sneeze), swim, ride, sleep or work, or its time is up (and then it is over).
 static func now_of(who, now: float) -> String:
 	if who.gesture == "":
 		return ""

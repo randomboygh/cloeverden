@@ -81,7 +81,8 @@ a line in `MEANT` (and in `WHERE`, when it is asked at a station, by water or by
   is in `NAMING`.
 
 `FUZZ_OPEN=1` opens the neighbour's land to all: then the failures are the list of what the test would catch if a right
-were not asked (45 kinds on 2026-12-22). A short run like that is part of the test (`CONTROLS`).
+were not asked (45 kinds on 2026-12-22). A short run like that is part of the test (`CONTROLS`): a kind that changed
+nothing there is tried again in other yards (`CONTROL_TURNS`), as only one request in thirty of some kinds does something.
 
 ## How to add a check
 
