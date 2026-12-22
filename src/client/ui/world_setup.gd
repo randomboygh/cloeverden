@@ -188,7 +188,7 @@ func _paint_news() -> void:
 	if _tabs != null:
 		NewsMarks.paint(_tabs.get_child(1), NEWS, "dot")
 	if _page == "world":
-		NewsMarks.paint_rows(_choices.rows, NEWS, _sight)
+		NewsMarks.paint_page(_choices.boxes(), NEWS, _sight)
 
 
 ## Fills the list with the rows of `_page`: the seed, the kind of world and the land's

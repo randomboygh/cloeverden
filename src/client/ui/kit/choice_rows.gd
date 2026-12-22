@@ -159,6 +159,11 @@ func text_of(i: int) -> String:
 	return r.values[clampi(v, 0, r.values.size() - 1)] if v >= 0 else r.get("other", "")
 
 
+## The box of each row (NewsMarks.paint_page).
+func boxes() -> Array:
+	return rows.map(func(r: Dictionary) -> Control: return r.row)
+
+
 ## Forgets the rows (the owner frees their boxes).
 func clear() -> void:
 	rows.clear()

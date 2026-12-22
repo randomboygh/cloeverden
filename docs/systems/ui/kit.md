@@ -200,8 +200,8 @@ How it is made; nothing else draws a dot:
   times (a button of a tapped player's card, a furnace's «×N» in the craft tab) is lit where it stands and has no dots
   on the way, which would lead to nothing. A mark shows while it is not seen, at most `AGE_DAYS` (14) after its date,
   and only to a device that ran a build from before it (`Updates.before`; a fresh install starts with nothing marked).
-  A page of rows lights its own with `paint_rows(rows, page, sight)` and calls `saw(sight)` as it is left; a mark there
-  whose row this device does not show is seen at once. Kept in `user://news.cfg`.
+  A page lights its rows and buttons with `paint_page(parts, page, sight)` and calls `saw(sight)` as it is left; a mark
+  there whose part this device does not show is seen at once. Kept in `user://news.cfg`.
 - `save_test` (`_dots_lead`) walks the dots to their places and checks that every mark of the settings names a row on
   its tab. Shots: `ui-gallery-dots`, `ui-news-pause`, `ui-news-interface`, `ui-news-kinds` (shot keys `news_all`,
   `news_table`).

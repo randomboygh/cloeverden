@@ -576,7 +576,7 @@ func _paint_news() -> void:
 	var at := 1 if running() else SETUP_SETTINGS
 	NewsMarks.paint(_tabs.get_child(at), "host/settings", "dot")
 	if _tab == at:
-		NewsMarks.paint_rows(_rows[at].rows, "host/settings", _sight)
+		NewsMarks.paint_page(_rows[at].boxes(), "host/settings", _sight)
 
 
 static func _count(n: Variant) -> String:

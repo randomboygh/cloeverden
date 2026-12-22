@@ -13,7 +13,7 @@ extends RefCounted
 ## A mark shows while it is not seen, at most AGE_DAYS after its date, and only to a device
 ## that ran a build older than it (Updates.before): a fresh install starts with nothing marked.
 ## Seen: a button when pressed, a row once it was on the screen (its light stays until its tab is
-## left: `paint_rows`, `saw`). Kept on this device in user://news.cfg. The setting «Новинки»
+## left: `paint_page`, `saw`). Kept on this device in user://news.cfg. The setting «Новинки»
 ## (`news_marks`): «все» (by default), «непрочитанное» (the red dots alone), «выкл» (no dots at all).
 
 const Updates := preload("res://src/client/net/updates.gd")
@@ -134,24 +134,23 @@ static func see_all(ids: Array) -> void:
 		cfg.save(path)
 
 
-## Lights the marked rows among `rows` (ChoiceRows.rows, the meta `news_id` of each its mark's id) of the page whose
+## Lights the marked ones among `parts` (rows and buttons, the meta `news_id` of each its mark's id) of the page whose
 ## marks stand under the path `page`; `sight` (Sight, of the page's list) then tells which of those lit the player saw.
-## A mark of the page with no row here (a setting this device does not show) is seen at once: nothing would show it.
-static func paint_rows(rows: Array, page: String, sight: Node) -> void:
+## A mark of the page with no part here (a setting this device does not show) is seen at once: nothing would show it.
+static func paint_page(parts: Array, page: String, sight: Node) -> void:
 	var lit := {}
-	for r: Dictionary in rows:
-		var row: Control = r.row
-		if row != null and row.has_meta("news_id"):
-			var id: String = row.get_meta("news_id")
-			paint(row, id, "fill")
+	for c: Control in parts:
+		if c != null and c.has_meta("news_id"):
+			var id: String = c.get_meta("news_id")
+			paint(c, id, "frame" if c is BaseButton else "fill")
 			if kind(id) != "":
-				lit[id] = row
+				lit[id] = c
 	see_all(marks.keys().filter(func(m: String) -> bool: return m.begins_with(page + "/") and not lit.has(m)))
 	sight.watch(lit)
 
 
-## The page `sight` watches is left (another tab picked, the window closed): its marked rows that were on the screen are
-## seen.
+## The page `sight` watches is left (another tab picked, the window closed): its marked parts that were on the screen
+## are seen.
 static func saw(sight: Node) -> void:
 	see_all(sight.take())
 	sight.watch({})

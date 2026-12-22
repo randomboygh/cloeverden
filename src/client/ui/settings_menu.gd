@@ -585,7 +585,7 @@ func _paint_news(which: String) -> void:
 	for k: String in tab_buttons:
 		NewsMarks.paint(tab_buttons[k], "%s/%s" % [which, k])
 	if which == "settings":
-		NewsMarks.paint_rows(choices.rows, shown, _sight)
+		NewsMarks.paint_page(choices.boxes(), shown, _sight)
 	else:
 		NewsMarks.see(shown)
 		Updates.see()
