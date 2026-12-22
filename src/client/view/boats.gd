@@ -89,7 +89,7 @@ const PADDLE_SIDE := 0.7
 const PADDLE_AHEAD := 0.2
 
 var game
-## By vessel id: {"node": MeshInstance3D, "item", "at", "turn"} as last told, and "store":
+## By vessel id: {"node": MeshInstance3D, "item", "at", "turn", "by"} as last told, and "store":
 ## what the bag window shows of its cargo (as a chest's entry: {"item", "items" (an
 ## Inventory of its `cargo` slots, filled by take_cargo; null for none), "cell" (how a
 ## request names it: the id as a String, Protocol.BAG_PUT), "vessel": id}).
@@ -177,9 +177,9 @@ func take_all(list: Array) -> void:
 			take(r)
 
 
-## Takes one vessel launched or moved: [id, item, position, turn].
+## Takes one vessel launched, moved or rowed by another: [id, item, position, turn, whose] (Vessels.record).
 func take(r: Array) -> void:
-	if r.size() != 4 or not r[0] is int or not r[1] is String or not r[2] is Vector3 or not (r[3] is float or r[3] is int):
+	if r.size() != 5 or not r[0] is int or not r[1] is String or not r[2] is Vector3 or not (r[3] is float or r[3] is int) or not r[4] is int:
 		return
 	var one: Dictionary = vessels.get(r[0], {})
 	if one.is_empty():
@@ -208,6 +208,7 @@ func take(r: Array) -> void:
 	one.item = r[1]
 	one.at = r[2]
 	one.turn = float(r[3])
+	one.by = r[4]
 
 
 ## Takes what a vessel carries: [id, Inventory.to_dict()] (Protocol.VESSEL_CARGO).

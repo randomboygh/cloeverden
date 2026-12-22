@@ -61,6 +61,7 @@ shore and into the bag, the boat's oars and old oars as planks, the leap off, sa
 `tests/unit/actions_test.gd` (`felling`, `front_choice`, `snow_gathered`, `world_actions`, `start_camp`),
 `actions_placed_test.gd` (`stairs_placed`, `placed`, `lights`, `furniture`), `actions_water_test.gd` (`drinking`),
 `actions_doors_test.gd` (`openings`), `finds_test.gd` (the average and the longest wait of what is found now and then),
+`volcanic_test.gd` (deposits on the ground and in cave walls, the tools they need, sulfur's blue flames, a crater's fires),
 `tests/unit/plans_test.gd` (the blueprint's shapes, building by cells from the bag, erasing, saving, ghost
 things: set, moved, turned, taken off, saved, built after the blocks, `_test_ghost_things`; every kind of roof and every
 ready blueprint built to its end, `_test_roofs_built`, `_test_ready_built`),

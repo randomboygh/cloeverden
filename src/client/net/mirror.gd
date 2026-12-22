@@ -327,8 +327,8 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 1 and args[0] is Dictionary:
 				game.placed.take_prop(args[0])
 		Protocol.PROP_GONE:
-			if args is Array and args.size() == 1 and args[0] is Vector3i:
-				game.placed.take_gone(args[0])
+			if args is Array and args.size() == 2 and args[0] is Vector3i and args[1] is String:
+				game.placed.take_gone(args[0], args[1])
 		Protocol.PROP_LIT:
 			if args is Array and args.size() == 2 and args[0] is Vector3i:
 				game.placed.take_lit(args[0], bool(args[1]))

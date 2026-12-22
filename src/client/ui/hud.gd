@@ -31,6 +31,7 @@ const Body := preload("res://src/shared/game/body.gd")
 const HereMarks := preload("res://src/client/ui/here_marks.gd")
 const Places := preload("res://src/shared/game/places.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
+const Vessels := preload("res://src/shared/game/vessels.gd")
 const HudFade := preload("res://src/client/ui/hud_fade.gd")
 const HudGlass := preload("res://src/client/ui/hud_glass.gd")
 ## The camera cross: the width of its arms at the sides and the height of those above
@@ -633,12 +634,13 @@ func air() -> float:
 
 ## Gives the minimap the marks of the things placed and the sacks only when something
 ## was placed or taken or a sack moved, not every frame.
-## Whether the vessels marked last (_vessels_seen) are the same and in the same cells.
+## Whether the vessels marked last (_vessels_seen) are the same, in the same cells and of the same owners.
 func _same_cells(vessels: Array) -> bool:
 	for i in vessels.size():
 		var a: Vector3 = vessels[i][1] / WorldData.CELL
 		var b: Vector3 = _vessels_seen[i][1] / WorldData.CELL
-		if vessels[i][0] != _vessels_seen[i][0] or floori(a.x) != floori(b.x) or floori(a.z) != floori(b.z):
+		if vessels[i][0] != _vessels_seen[i][0] or floori(a.x) != floori(b.x) or floori(a.z) != floori(b.z) \
+				or vessels[i][2] != _vessels_seen[i][2]:
 			return false
 	return true
 
@@ -686,12 +688,14 @@ func _update_marks() -> void:
 		if map_view.visible:
 			map_view.redraw()
 	var sacks: Array[Vector3] = game.character.sacks
-	# The rafts and boats on the water, but the one the player sits in.
+	# The rafts and boats on the water, but the one the player sits in; a stranger's is not kept at the edge (one rowed
+	# last in single player, by number 0, is).
 	var vessels := []
 	if game.boats != null:
 		for id: int in game.boats.vessels:
 			if id != game.character.vessel:
-				vessels.append([game.boats.vessels[id].item, game.boats.vessels[id].at])
+				var v: Dictionary = game.boats.vessels[id]
+				vessels.append([v.item, v.at, game.host != null or v.by in [Vessels.NOBODY, 0] or game.land.mine(v.by)])
 	if not _marks_dirty and sacks == _sacks_seen and vessels.size() == _vessels_seen.size() and _same_cells(vessels):
 		return
 	minimap.set_marks(game.placed.things, sacks, vessels)

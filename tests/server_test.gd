@@ -688,7 +688,7 @@ func _told_in_full() -> void:
 	var torch: Dictionary = store.put_light("tools:torch", feet + Vector3i(12, 6, 0))
 	var things := [door, fire, table, post]
 	main.placed.take_props(things.map(func(e: Dictionary) -> Dictionary: return Placed.far_record(e, false)), false)
-	await _frames(3)
+	_check(await _until(func() -> bool: return main.props._renewed.is_empty(), 10.0), "what comes with its land is drawn in a few frames")
 	var node := func(e: Dictionary) -> Node: return main.props._nodes.get(e.cell)
 	var model := func(e: Dictionary) -> bool: return node.call(e).get_meta("cut_model") == main.props._model_of(e, int(e.turn))
 	var own: Array = things.map(func(e: Dictionary) -> Dictionary: return main.placed.at(e.cell))
@@ -705,7 +705,7 @@ func _told_in_full() -> void:
 		and [door, table, post].all(func(e: Dictionary) -> bool: return node.call(e).position.is_equal_approx(main.props._rest(e))),
 		"each at once in its place, the sign, which looked so before, is not drawn again")
 	for e: Dictionary in things + [torch]:
-		main.placed.take_gone(e.cell)
+		main.placed.take_gone(e.cell, e.item)
 	await _frames(2)
 	_check(things.all(func(e: Dictionary) -> bool: return node.call(e) == null), "taken out of the world they are gone from the screen")
 
@@ -839,6 +839,9 @@ func _restart(ground: Vector3i, dug_at: int, things: int, dir: String) -> void:
 	var newcomer := _bot("Новый", null, PASSWORD, MOVED)
 	_check(await _until(func() -> bool: return newcomer.reply.done) and newcomer.reply.value.get("id") == 5,
 		"a new player gets the next number, past every player saved even when the world lost it (%s)" % [newcomer.reply.value.get("id")])
+	_check(server.session.owners.is_empty(), "nobody made this server in the game")
+	net.make_host(1)
+	_check(server.session.owners.has(1), "whoever did has what single player left there on their map")
 	server.command("stop")
 	await _until(func() -> bool: return net.done())
 	root.remove_child(server)
@@ -872,6 +875,7 @@ func _copied(dir: String) -> void:
 		and again.reply.value.get("ok") == true and again.reply.value.get("id") == 1
 		and server.session.players[0].inventory.count("resources:branch") >= 3,
 		"in a copy of the world Аня comes in to her own character: %s" % [again.reply.value])
+	_check(server.session.owners.has(1), "and as its owner")
 	var net = server.server
 	server.command("stop")
 	await _until(func() -> bool: return net.done())

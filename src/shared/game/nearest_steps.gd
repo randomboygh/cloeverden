@@ -111,6 +111,9 @@ static func prepare_part() -> bool:
 			if not list.by_hand(w):
 				# What bare hands cannot do waits for a tool that can.
 				var act := "act/%s/%s" % [w.act, w.from]
+				if int(list.records.get(w.to, {}).get("found_power", 0)) > 0:
+					# A find that needs a stronger tool than its rock does (obsidian in the walls of a lava cave).
+					act += "/" + w.to
 				_acts[act] = w
 				takes.append(act)
 			_add(w.to, takes, MADE if w.step > 0 else IS if w.via in ["place", "is", "serves"] else COMES)
@@ -121,7 +124,7 @@ static func prepare_part() -> bool:
 	var tools := Array(Items.IDS).filter(Tools.is_tool_item)
 	for act: String in _acts.keys().slice(0, ACTS_PART):
 		for id: String in tools:
-			if list.can_do(_acts[act].act, Tools.of(id), _acts[act].from):
+			if list.can_do(_acts[act].act, Tools.of(id), _acts[act].from, _acts[act].to):
 				_add(act, ["items/" + id], COMES)
 		_acts.erase(act)
 	return true

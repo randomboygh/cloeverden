@@ -136,6 +136,10 @@ var hives := Hives.new()
 var wasps := Wasps.new()
 ## The sacks of deaths lying where nobody gets to them, taken on to dry ground (Sacks).
 var sacks := Sacks.new()
+## On a server: the numbers of the players who own it (own, Server.make_host). What single player left in the world, set
+## down, claimed or rowed by number 0, is told of as theirs (PlayerLink).
+signal owned
+var owners := {}
 ## The characters playing (Character) and the workshop of each (Workshop), in one
 ## order; the animals see the characters as people.
 var players: Array = []
@@ -251,6 +255,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	# The bodies the beasts leave and eat reach the players like any thing on the ground.
 	wildlife.bodies_changed.connect(_on_bodies_changed)
 	actions.currents = Currents.new(gen) if gen != null else null
+	actions.gen = gen
 	fishing.world = world
 	fishing.wildlife = wildlife
 	actions.fishing = fishing
@@ -553,12 +558,19 @@ func step_things(delta: float) -> void:
 		look_at_sacks()
 
 
+## Player `id` owns the server this world is on.
+func own(id: int) -> void:
+	if not owners.has(id):
+		owners[id] = true
+		owned.emit()
+
+
 ## The sacks of deaths whose time is up are gone, a cross where each lay (Placed.put_grave); the others are
 ## looked at for whether one gets to them (Sacks).
 func look_at_sacks() -> void:
 	var lying := []
 	for gone: Array in actions.expire_sacks(clock.now(), players, lying):
-		placed.put_grave(gone[0], gone[1], players)
+		placed.put_grave(gone[0], gone[1], players, gone[2])
 	sacks.look_round(lying)
 
 

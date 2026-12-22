@@ -40,7 +40,8 @@
   title: "[core.eras.iron]"
   description: "[core.eras.iron.about]"
   order: 5
-  depth: 14
+  # What only an iron pickaxe digs (basalt, sulphur) comes a step after it, and what is made of that is here too.
+  depth: 15
   provisional: [depth]
 - id: steel
   title: "[core.eras.steel]"

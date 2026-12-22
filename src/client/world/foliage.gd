@@ -421,8 +421,9 @@ static func _column(job: Job, x: int, z: int) -> void:
 			job.ng += _crop(grass, x, y, z, beds[Vector3i(x, y, z)], rng, w)
 			job.ng += _weeds(grass, x, y, z, beds[Vector3i(x, y, z)], rng)
 			continue
-		# Stone grows only its moss's carpet (Grass.kinds).
-		if not Mat.can_slope(m) and m != Mat.STONE:
+		# Stone grows only its moss's carpet (Grass.kinds), other rock the plants of its own (Grass.rock_ground), not on
+		# a block somebody laid.
+		if not Mat.can_slope(m) and m != Mat.STONE and not (Grass.rock_ground(m) and w.is_natural(x, y, z)):
 			continue
 		rng.seed = hash(Vector3i(x, y, z))
 		var mask := WorldData.FULL & ~(shapes[i] & 15)
