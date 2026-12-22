@@ -15,6 +15,12 @@ on top. The panels' lines too: the bag's wide action button and the craft tab's 
 line mirrored, the owner's ask 2026-12-21: the bin leftmost, then drop, «don't pick up», repair, the chest). Shown in the
 gallery's «Buttons».
 
+**The sun's streak** (the owner's rule, 2026-12-22). The streak of light (`PatchBox`,
+[maps-settings-debug.md](maps-settings-debug.md)) never lies on buttons one after another, across or down. Buttons
+standing close are found by the frame itself; a list whose buttons have words between them (a player's row and their
+stats) or stand in cards is marked with `Kit.one_streak(list)`: then only the first row of buttons in use of each
+section (`Kit.section` starts a new one) has the streak. The tab «Команда» is such a list; mark every new one.
+
 **Titles** (the owner's rule, 2026-11-02; written here by audit 2026-12-03 UI-109). A tab carries no big title: the
 tab's name names its page, so a page under a tab row starts with its rows (or a section strip, an icon and a title),
 never with `Kit.title`. The big amber `Kit.title` is a window's own heading only, one per window above everything
@@ -104,6 +110,16 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   on a row, `picked` with its value; off the rows and off the opening button, `left` (the owner closes it); on that
   button, it stays for a tap. The owner only places it (over the hotbar, under the quick button). Every new list
   opened by a hold is a `HoldList`. Shown in the gallery's «Lists».
+- `ask_card.gd` — `AskCard`, a card over the game that asks the player something or offers what to do (the owner's
+  ask 2026-12-22: one look for every such card): the panel's frame with a window's pads and gaps (`UiStyle.PAD`, 6
+  between parts and buttons, its texts `BAR_GAP` further in, one `Kit.ROW` wide inside), a head of a picture (an icon, or a player's own
+  figure cut 1 to 1 from their sheet) and a wrapped line, a paler line under it (a player's stats), then `answers`
+  (the helper left, the main one right: amber, or in the colour of the ask's kind: the team's green,
+  `Kit.team_button`, when the answer changes the team, a duel's burgundy with gold letters, `Kit.duel_button`, when
+  it begins one) or a column of `action` buttons, all `Kit.BUTTON_H` tall; `timed(seconds, share)` draws a line of time left
+  along its bottom that wanes and turns red over its last 40 % (`bar_color`), then sends `ran_out`; it runs while the
+  game is paused. The asks of other players (`AskList`: an invitation, an asking to trade, a challenge to a duel), the card
+  of a player tapped (`PersonCard`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
 - The gesture wheel is a round menu of its own kind, its buttons stay its own.
 
 ## Dots and novelty marks
@@ -120,7 +136,7 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
 - `NewsMarks.MARKS` is the one table, `id: [kind, date]`: **a PR that adds or changes a part of the interface adds
   its line** (the date the PR is made, UTC). An id is a path: `settings/<tab>/<row's key>` for a settings row
   (`settings_menu.gd` gives each row its id and lights the tab shown, `_paint_news`), `changes/<tab>` for a tab of
-  «What's new». A mark shows while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that
+  «What's new», `person/<what>` for a button of a tapped player's card (`PersonCard`). A mark shows while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that
   ran a build from before it (`Updates.before`; a fresh install starts with nothing marked). A row is seen when its
   tab is shown (its light stays while the tab stays open). Kept in `user://news.cfg`.
 - The setting «What's new marks» (`news_marks`): «all» (default), «unread» (only the red dots), «off» (no dots).

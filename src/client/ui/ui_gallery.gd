@@ -16,6 +16,7 @@ const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
+const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
@@ -540,6 +541,23 @@ func _windows_page() -> void:
 	_caption("[a_full_window_one_size]")
 	_list.add_child(Kit.button("[open_a_full_window]", open_sample.bind(true), ROW_WIDTH, ARROW))
 	_caption("[this_window_is_full_too]")
+	# The cards of asks from other players (AskCard): a team, a trade, a duel, each with the line
+	# of time left, then a player's card of actions.
+	_caption("[asks_from_other_players]")
+	for a: Array in [["team", Lang.f("[invites_you_to_their_team]", ["Gena"]), [14, 30, 6], 1.0],
+			["swap", Lang.f("[offers_you_a_trade]", ["Borya"]), [9, 21, 4], 0.6],
+			["duel", Lang.f("[challenges_you_to_a_duel]", ["Vova"]), [3, 8, 0], 0.2]]:
+		var card := AskCard.new(a[0], a[1], Lang.f("[player_stats]", a[2]))
+		card.answers("[decline]", "[accept]", a[0])
+		card.answered.connect(func(yes: bool) -> void: say("[accept]" if yes else "[decline]"))
+		_list.add_child(card)
+		card.timed(30.0, a[3])
+	_caption("[a_player_s_card]")
+	var person := AskCard.new("person", "Vova", Lang.f("[player_stats]", [3, 8, 0]))
+	person.action("[invite_to_the_team]", say.bind("[invite_to_the_team]"))
+	person.action("[offer_a_trade]", say.bind("[offer_a_trade]"))
+	UiStyle.duel(person.action("[challenge_to_a_duel]", say.bind("[challenge_to_a_duel]")))
+	_list.add_child(person)
 
 
 ## Opens a sample KitWindow over the gallery: a short one sized round its parts, or a

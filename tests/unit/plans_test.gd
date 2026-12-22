@@ -29,6 +29,8 @@ func run() -> void:
 	_test_undo()
 	_test_roofs()
 	_test_copy()
+	_test_copy_openings()
+	_test_copy_reads_back()
 	_test_ready_blueprints()
 
 
@@ -1229,12 +1231,12 @@ func _test_copy() -> void:
 		"kept as plain data it reads back the same")
 	# Sent and laid elsewhere.
 	var packed := Plans.pack(got)
-	var copy := Plans.read_copy(packed[0], packed[1], packed[2])
+	var copy := Plans.read_copy(packed[0], packed[1], packed[2], placed)
 	_check(copy.blocks.size() == 14 and copy.things.size() == 1, "the request's args read back")
-	_check(Plans.read_copy(PackedStringArray(["materials:planks"]), PackedInt32Array([0, 0, 0, 0, 99]), []).is_empty()
-		and Plans.read_copy(PackedStringArray(["tools:chest"]), PackedInt32Array([0, 0, 0, 0, 0]), []).is_empty()
-		and Plans.read_copy(PackedStringArray(["materials:planks"]), PackedInt32Array([0, 0, 900, 0, 0]), []).is_empty()
-		and Plans.read_copy(PackedStringArray(), PackedInt32Array(), [["tools:torch", Vector3i.ZERO, 0, 9]]).is_empty(),
+	_check(Plans.read_copy(PackedStringArray(["materials:planks"]), PackedInt32Array([0, 0, 0, 0, 99]), [], placed).is_empty()
+		and Plans.read_copy(PackedStringArray(["tools:chest"]), PackedInt32Array([0, 0, 0, 0, 0]), [], placed).is_empty()
+		and Plans.read_copy(PackedStringArray(["materials:planks"]), PackedInt32Array([0, 0, 900, 0, 0]), [], placed).is_empty()
+		and Plans.read_copy(PackedStringArray(), PackedInt32Array(), [["tools:torch", Vector3i.ZERO, 0, 9]], placed).is_empty(),
 		"a form, an item, an offset, a thing that is no block or ghost thing or a light hung no way is refused")
 	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
 	actions.plans = plans
@@ -1248,6 +1250,123 @@ func _test_copy() -> void:
 	_check(plans.paste(actions, who, Vector3i(30, 2, 30), copy) == 0, "laid again on itself, nothing more goes")
 	who.position = Vector3(1.5, 2.0, 60.5) * WorldData.CELL
 	_check(plans.paste(actions, who, Vector3i(60, 2, 1), copy) == 0, "nor out of reach")
+
+
+## A house with a double window set from outside in each wall and a wide door (a thing wider than deep stands on the
+## east or the south side of its square in two of its turns, so its north-west cell lies outside the walls): copied, it
+## is laid whole turned any way and mirrored, each opening in its gap of the wall, and built so.
+func _test_copy_openings() -> void:
+	var w := _flat(64)
+	var placed := _placed(w)
+	var low := Vector3i(10, 1, 10)
+	var size := Vector3i(9, 4, 7)
+	for x in size.x:
+		for z in size.z:
+			for y in size.y:
+				if x in [0, size.x - 1] or z in [0, size.z - 1]:
+					w.set_cell(low.x + x, low.y + y, low.z + z, Mat.index(PLANKS))
+	# Each as one standing outside sets it: [item, the corner of its cells, its turn].
+	for o: Array in [["tools:window_2x2", Vector3i(5, 1, 0), 2], ["tools:window_2x2", Vector3i(8, 1, 3), 3],
+			["tools:window_3x2", Vector3i(2, 1, 6), 0], ["tools:window_2x2", Vector3i(0, 1, 2), 1], ["tools:door_2x3", Vector3i(2, 0, 0), 2]]:
+		var probe: Array = placed.volume_of(o[0], Vector3i.ZERO, o[2])
+		var cell: Vector3i = low + o[1] - probe.min()
+		for c: Vector3i in placed.volume_of(o[0], cell, o[2]):
+			w.set_cell(c.x, c.y, c.z, Mat.AIR)
+		# The door stands open: it is copied as it stands shut.
+		placed.put(o[0], cell, {"turn": o[2], "open": o[0] == "tools:door_2x3"})
+	var got := Plans.capture(w, placed, null, low - Vector3i(1, 1, 1), low + Vector3i(size.x, -1, size.z))
+	_check(got.size == size and got.things.size() == 5, "the house is taken with its four windows and its open door: %s, %d things"
+		% [got.get("size"), got.get("things", []).size()])
+	var wrong: Array = []
+	for mirror in [false, true]:
+		for turns in 4:
+			var copy := Plans.turned(Plans.mirrored(got, placed) if mirror else got, turns, placed)
+			var packed := Plans.pack(copy)
+			var laid := Plans.read_copy(packed[0], packed[1], packed[2], placed)
+			var name := "%s%d" % ["mirrored " if mirror else "", turns * 90]
+			if laid.is_empty():
+				wrong.append("%s: refused" % name)
+				continue
+			# Laid as a ghost on clear ground, then its walls built and its openings set from the bag.
+			var lw := _flat(64)
+			var lp := _placed(lw)
+			var plans := Plans.new()
+			lp.plans = plans
+			var actions := WorldActions.new(lw, {"season": 1, "day": 0}, Rules.new())
+			actions.plans = plans
+			var who := Builder.new()
+			who.placed = lp
+			who.position = Vector3(5.5, 1.0, 5.5) * WorldData.CELL
+			var at := Vector3i(20, 1, 20)
+			var count := plans.paste(actions, who, at, laid)
+			if count != got.blocks.size() + 5 or plans.things.size() != 5:
+				wrong.append("%s: %d of %d laid" % [name, count, got.blocks.size() + 5])
+				continue
+			var top: Vector3i = copy.size
+			for t: Dictionary in plans.things:
+				for c: Vector3i in t.cells:
+					var o := c - at
+					if not (o.x in [0, top.x - 1] or o.z in [0, top.z - 1]) or o != o.clamp(Vector3i.ZERO, top - Vector3i.ONE) \
+							or plans.cells.has(c):
+						wrong.append("%s: %s out of its gap at %s" % [name, t.item, o])
+			for c: Vector3i in plans.cells:
+				lw.set_cell(c.x, c.y, c.z, Mat.index(plans.cells[c]))
+			for t: Dictionary in plans.things:
+				who.inventory.add(t.item, 1)
+				if lp.put_ghost(who, t) != 1:
+					wrong.append("%s: %s is not built" % [name, t.item])
+	_check(wrong.is_empty(), "turned any way and mirrored it is laid whole and built: %s" % [wrong])
+
+
+## Whatever a copy takes the server reads back (Plans.read_copy): every thing that can be set down, by itself, set any
+## way round, the copy turned any way and mirrored, its cells where the copy says.
+func _test_copy_reads_back() -> void:
+	var w := _flat(8)
+	var placed := _placed(w)
+	var wrong := {}
+	for id: String in Items.IDS:
+		if Items.get_item(id).get("prop", "none") == "none" or Plans.is_fence(id):
+			continue
+		for turn in 4:
+			var cells: Array = placed.cells_of({"item": id, "cell": Vector3i.ZERO, "turn": turn})
+			var low: Vector3i = cells.min()
+			for c: Vector3i in cells:
+				low = low.min(c)
+			var top := Vector3i.ZERO
+			for c: Vector3i in cells:
+				top = top.max(c - low)
+			var one := {"blocks": [], "things": [[id, -low, turn, cells.map(func(c: Vector3i) -> Vector3i: return c - low)]],
+				"size": top + Vector3i.ONE, "sunk": 0}
+			for k in 8:
+				var copy := Plans.turned(Plans.mirrored(one, placed) if k >= 4 else one, k % 4, placed)
+				var packed := Plans.pack(copy)
+				var back := Plans.read_copy(packed[0], packed[1], packed[2], placed)
+				if back.is_empty():
+					wrong[id] = "refused"
+					continue
+				var t: Array = back.things[0]
+				var stands: Array = placed.cells_of({"item": id, "cell": t[1], "turn": t[2]})
+				var says: Array = copy.things[0][3].duplicate()
+				stands.sort()
+				says.sort()
+				if stands != says:
+					wrong[id] = "%s, not %s" % [stands, says]
+	_check(wrong.is_empty(), "every thing copied reads back turned any way: %s" % [wrong])
+	# A thing that would begin outside the copy is no copy's; nor is one higher than a copy may be taken.
+	_check(Plans.read_copy(PackedStringArray(), PackedInt32Array(), [["tools:chest", Vector3i(-1, 0, 0), 0, 0]], placed).is_empty()
+		and Plans.read_copy(PackedStringArray(), PackedInt32Array(), [["tools:window_2x2", Vector3i(-1, 0, 0), 0, 0]], placed).is_empty()
+		and Plans.read_copy(PackedStringArray(), PackedInt32Array(), [["tools:window_2x2", Vector3i(-2, 0, 0), 1, 0]], placed).is_empty()
+		and Plans.read_copy(PackedStringArray(), PackedInt32Array(), [["tools:window_2x2", Vector3i(2147483647, 0, 0), 1, 0]], placed).is_empty()
+		and not Plans.read_copy(PackedStringArray(), PackedInt32Array(), [["tools:window_2x2", Vector3i(-1, 0, 0), 1, 0]], placed).is_empty(),
+		"a thing is in the copy by the cells it fills, not by its north-west cell")
+	var tower := WorldData.new(60, Vector2i(16, 16))
+	for y in range(1, 2 + Plans.COPY_HIGH):
+		tower.set_cell(5, y, 5, Mat.index(PLANKS))
+	_check(Plans.capture(tower, null, null, Vector3i(4, 1, 4), Vector3i(6, 12, 6)).get("big", false),
+		"a building higher than a copy holds is told too big when taken, not refused when laid")
+	tower.set_cell(5, 1 + Plans.COPY_HIGH, 5, Mat.AIR)
+	_check(Plans.capture(tower, null, null, Vector3i(4, 1, 4), Vector3i(6, 12, 6)).get("size") == Vector3i(1, Plans.COPY_HIGH, 1),
+		"one as high as a copy holds is taken")
 
 
 ## The ready blueprints (Blueprints, Plans.ready_copy, founded, lay_ready; decision 231): fifty, ten of each kind over

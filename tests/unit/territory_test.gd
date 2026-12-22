@@ -169,7 +169,8 @@ func _test_team_marks(s, a, b, c) -> void:
 	_check(_decoded(c.flush()).all(func(e: Array) -> bool: return e[0] != Protocol.CALLED), "but not one of another team")
 	_check(not s.teams.call_here(1, Vector2i(8, 8), s.teams._called[1] + 0.5), "not again at once")
 	b.who.teleport(Vector3(900.0, 1.0, -700.0))
-	_check(s.teams.call_here(1, Vector2i(8, 8), s.teams._called[1] + Teams.CALL_GAP), "again a moment later")
+	# (Just over the gap: `called + CALL_GAP - called` can round a hair under it at some clock times.)
+	_check(s.teams.call_here(1, Vector2i(8, 8), s.teams._called[1] + Teams.CALL_GAP + 0.01), "again a moment later")
 	_check(_decoded(b.flush()).all(func(e: Array) -> bool: return e[0] != Protocol.CALLED),
 		"a teammate far from the spot and the caller is not told")
 	b.who.teleport(Vector3(16.0, 1.0, 4.0))

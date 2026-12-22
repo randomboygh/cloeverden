@@ -27,7 +27,8 @@ const MIRROR_SIDE: Array[int] = [0, 3, 2, 1]
 ## not a road in the ground nor soil a dip was filled with), over them the ghost blocks of blueprint `ghosts`
 ## (not the farm's marks, ground to dig, the earth's soil), the fences, things and ghost things of `placed` and
 ## `ghosts` whose cells all lie in the box (not a grave, a fire but a hearth, a light). {} when nothing is there,
-## {"big": true} when the box is wider than COPY_SIDE or holds more than COPY_BLOCKS blocks.
+## {"big": true} when the box is wider than COPY_SIDE, what stands in it higher than COPY_HIGH or more than COPY_BLOCKS
+## blocks: whatever is taken the server reads back (read_copy).
 static func capture(world, placed, ghosts, a: Vector3i, b: Vector3i) -> Dictionary:
 	var lo := Vector3i(mini(a.x, b.x), maxi(1, mini(a.y, b.y) - 1), mini(a.z, b.z))
 	var hi := Vector3i(maxi(a.x, b.x), mini(world.size_y - 1, maxi(a.y, b.y) + COPY_UP), maxi(a.z, b.z))
@@ -64,7 +65,8 @@ static func capture(world, placed, ghosts, a: Vector3i, b: Vector3i) -> Dictiona
 		for e: Dictionary in placed.near(Vector2i(lo.x, lo.z), Vector2i(hi.x, hi.z)):
 			if Placed.is_light(e) or Placed.is_grave(e) or Placed.is_fire(e) and not Placed.is_hearth(e):
 				continue
-			var mine: Array = placed.cells_of(e)
+			# A door standing open is solid nowhere: it is taken by the cells it fills shut.
+			var mine: Array = placed.cells_of(e.merged({"open": false}, true) if e.get("open", false) else e)
 			if is_fence(e.item):
 				if inside.call([e.cell]) and not blocks.has(e.cell):
 					blocks[e.cell] = [e.item, 0]
@@ -96,6 +98,8 @@ static func capture(world, placed, ghosts, a: Vector3i, b: Vector3i) -> Dictiona
 		for c: Vector3i in t[3]:
 			low = low.min(c)
 			top = top.max(c)
+	if top.y - low.y >= COPY_HIGH:
+		return {"big": true}
 	var out := {"blocks": [], "things": [], "size": top - low + Vector3i.ONE, "sunk": 0}
 	var keys := blocks.keys()
 	keys.sort()
@@ -288,8 +292,10 @@ static func pack(copy: Dictionary) -> Array:
 ## The copy in args `items`, `nums`, `things` of Protocol.PLAN_COPY (pack) as {"blocks": offset → [item, form],
 ## "things": [[item, offset, turn, hang]]}, every item one the blueprint takes (drawn_with, not a road; a thing set
 ## down or a light hung as it may hang), offsets within COPY_SIDE × COPY_HIGH, forms a world's (WorldData.forms), at most COPY_BLOCKS blocks and
-## MAX_THINGS things; {} when anything does not fit.
-static func read_copy(items: PackedStringArray, nums: PackedInt32Array, things: Array) -> Dictionary:
+## MAX_THINGS things; {} when anything does not fit. A thing lies where its own cells begin (_probe_low in `placed`), not
+## at its north-west cell: one wider than deep (a double window, a bench) fills the east or the south side of its
+## square in two of its turns, so set at the west or the north edge of the copy its north-west cell is outside it.
+static func read_copy(items: PackedStringArray, nums: PackedInt32Array, things: Array, placed) -> Dictionary:
 	if items.size() > COPY_BLOCKS or nums.size() % 5 != 0 or nums.size() / 5 > COPY_BLOCKS \
 			or things.size() > MAX_THINGS or nums.is_empty() and things.is_empty():
 		return {}
@@ -312,8 +318,8 @@ static func read_copy(items: PackedStringArray, nums: PackedInt32Array, things: 
 		var hang: int = t[3] if t.size() == 4 else 0
 		var light := Items.has(t[0]) and Placed.is_light_item(t[0])
 		if not Items.has(t[0]) or Items.get_item(t[0]).get("prop", "none") == "none" and not light or is_fence(t[0]) \
-				or not _offset_fits(t[1]) or t[2] < 0 or t[2] > 3 or hang < 0 or hang > Placed.HANG_CEILING \
-				or hang != 0 and (not light or not Placed.hangs_on(t[0], hang)):
+				or t[2] < 0 or t[2] > 3 or not _offset_fits(t[1] + _probe_low(placed, t[0], t[2])) \
+				or hang < 0 or hang > Placed.HANG_CEILING or hang != 0 and (not light or not Placed.hangs_on(t[0], hang)):
 			return {}
 		out.things.append([t[0], t[1], t[2], hang])
 	return out

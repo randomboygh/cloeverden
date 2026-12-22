@@ -933,6 +933,9 @@ func _ask_consent(which: String, on: bool) -> void:
 		return
 	var w := ConsentWindow.new(which)
 	w.answered.connect(_consent_answered.bind(which))
+	# A system window as the settings are (Hud.SYSTEM_MENU): opened after them, it stands over them
+	# (keep_system_on_top lifted the settings over it, 2026-12-22).
+	w.add_to_group("system_menu")
 	get_parent().add_child(w)
 
 
@@ -1173,6 +1176,10 @@ func _interface_rows() -> Array:
 	rows.append(["[interface_style]", ["[style_wood]", "[style_glass]"],
 		func() -> int: return int(s.values.glass_hud),
 		func(i: int) -> void: s.set_value("glass_hud", i == 1)])
+	# Where the asks of other players stand (AskList.PLACES).
+	rows.append(["[asks_place]", ["[asks_top]", "[asks_left]", "[asks_bottom]"],
+		func() -> int: return clampi(int(s.values.asks_place), 0, 2),
+		func(i: int) -> void: s.set_value("asks_place", i)])
 	rows.append(["[fade_when_idle]", ["[off]", "[fade_only]", "[fade_and_clock]"],
 		func() -> int: return clampi(int(s.values.fade_hud), 0, 2),
 		func(i: int) -> void: s.set_value("fade_hud", i)])

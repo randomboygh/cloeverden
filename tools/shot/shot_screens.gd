@@ -513,8 +513,29 @@ func _open_screens(shot: Dictionary) -> void:
 		if shot.team.begins_with("trade"):
 			await _wait_ms(500)
 			_fake_trade(main, shot.team)
+		if shot.team.begins_with("duel"):
+			if shot.team != "duel_ask":
+				await _duel_bag(main)
+			await _wait_ms(500)
+			_fake_duel(main, shot.team)
+			if shot.team in ["duel_fight", "duel_hurry"]:
+				# «Бой!» (shown once when a duel is first seen going on) fades away.
+				await _wait_ms(1300)
+			if shot.team == "duel_hurry":
+				# The duel's clock held where its last seconds blink red.
+				var t: float = main.duel.now()
+				main.duel.clock = func() -> float: return ceilf(t) + 0.2
 		if shot.get("team_panel", false):
 			main.hud.open_team()
+		if shot.has("asks"):
+			# The asks over the game (AskList) where the setting «Запросы» puts them (an index of
+			# AskList.PLACES): Гена's invitation (not near: the shield) and Боря's asking to trade (his figure).
+			main.settings.values.asks_place = int(shot.asks)
+			main.team.take_invites([[4, "Гена"]], [])
+			await _wait_ms(400)
+			main.trade.take([[2, "Боря"]], [], 0)
+			main.hud.place_asks()
+			await _wait_ms(600)
 		for i in 3:
 			await process_frame
 		if shot.team == "here":

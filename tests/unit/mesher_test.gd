@@ -11,6 +11,7 @@ const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 func run() -> void:
 	_test_mesher()
 	_test_cap()
+	_test_corner_contact()
 	_test_built()
 	_test_uncovered()
 	_test_bank_trunk()
@@ -86,6 +87,28 @@ func _test_mesher() -> void:
 	for n in surface.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]:
 		tops += int(n.y > 0.9)
 	_check(tops == (20 + 4) * 4, "open water in a row is drawn as one quad")
+
+
+## The level tops diagonal to a lone block carry its corner (CORNER_CONTACT), so the contact
+## shadow goes round it (the user's ask 2026-12-22); the tops along its sides and the rest do not.
+func _test_corner_contact() -> void:
+	var w := WorldData.new(4, Vector2i(8, 8))
+	for z in 8:
+		for x in 8:
+			w.set_cell(x, 0, z, Mat.STONE)
+	w.set_cell(4, 1, 4, Mat.STONE)
+	var arrays: Array = (ChunkMesher.build_chunk(w, 0, 0, 16)[0] as ArrayMesh).surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var words: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var found := {}
+	for v in range(0, verts.size(), 4):
+		var bits := (int(roundf(words[v].x)) / 16384) & 432
+		if normals[v].y > 0.9 and bits != 0:
+			var mid := (verts[v] + verts[v + 1] + verts[v + 2] + verts[v + 3]) / 4.0 / WorldData.CELL
+			found[Vector2i(floori(mid.x), floori(mid.z))] = bits
+	_check(found == {Vector2i(5, 5): 16, Vector2i(3, 5): 32, Vector2i(5, 3): 128, Vector2i(3, 3): 256},
+		"the tops diagonal to a block shade round its corner, no other (%s)" % [found])
 
 
 func _test_cap() -> void:

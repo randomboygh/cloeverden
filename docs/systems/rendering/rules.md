@@ -20,7 +20,7 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
 - Ambient occlusion is baked into the chunk mesh as the edge code `CONTACT` (`MeshFaces`, 2 bits an edge in
   `UV2.x`), never a screen pass (Compatibility and Mobile have no SSAO) nor a texture (`world.gdshader` is at 12 of
   13 samplers): `edge_tone` darkens AO in five texel steps from such an edge, and the colour itself in seven (`CONTACT_DARK`, so a corner reads in full sun too; the user's picks 2026-12-22). `ChunkMesher` sets it on a top at a
-  wall's foot, on a wall's foot over level ground, on an inner vertical corner, on a wall's top under an overhang,
+  wall's foot, on a wall's foot over level ground, round the outer corner of a wall on the level top diagonal to it (`_top_corners`, flag bits `CORNER_CONTACT`), on an inner vertical corner, on a wall's top under an overhang,
   and at the foot of straight diagonal walls; rounded diagonals (soil, sand) and the sides of curved slopes get
   none, nor does a top beside a curved slope rising (the user's pick 2026-12-18; shots in the library's `cloeverden-builds/light/ambient-occlusion/`).
 - The texture maps over the world (the roof, heat, biomes) wrap every `RoofMap.WRAP` cells (`wrap_size`). A chunk

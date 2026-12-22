@@ -431,6 +431,7 @@ func _test_requests() -> void:
 	_test_requests_music()
 	_test_requests_crew()
 	_test_requests_trade()
+	_test_requests_duel()
 	_test_requests_sparing()
 	_test_requests_debug()
 	_test_requests_refuel()
@@ -497,6 +498,11 @@ func _test_requests_far_plan() -> void:
 		"and one of more blocks than a copy holds")
 	_check(req._rule(Protocol.PLAN_COPY, [Vector3i.ZERO, items, one,
 		[["tools:chest", Vector3i(0, 0, 0), 7]], false, false]) == null, "and one with a thing turned out of bounds")
+	# A thing whose cells begin outside the copy, however far (its north-west cell alone may: plans_test, _test_copy_reads_back).
+	for off: Vector3i in [Vector3i(-1, 0, 0), Vector3i(0, -1, 0), Vector3i(0, 0, Plans.COPY_SIDE), Vector3i(0, Plans.COPY_HIGH, 0),
+			Vector3i(2147483647, 0, 2147483647), Vector3i(-2147483648, 0, -2147483648)]:
+		_check(req._rule(Protocol.PLAN_COPY, [Vector3i.ZERO, items, one, [["tools:chest", off, 1]], false, false]) == null,
+			"and one with a thing outside it: %s" % off)
 	# A ready blueprint laid (Protocol.PLAN_BLUEPRINT, decision 231): the server builds it from its own record by id.
 	var near := Vector3i((a.position / WorldData.CELL).floor()) + Vector3i(3, 0, 3)
 	_check(req._rule(Protocol.PLAN_BLUEPRINT, [near, "core:hut", 4, false, 1, {}, false, false]) == null,
@@ -1137,6 +1143,20 @@ func _test_requests_crew() -> void:
 	out = {"crew": "chop", "swing": 0.9, "time": 0.9, "at": a.position, "felled": true}
 	req._crewed(out)
 	_check(not crews.works.has(a.id), "the tree down: the work is over")
+
+
+## Duels (Duels): nobody challenges themself or nobody, nor answers a challenge never made, nor by a
+## number that is no number; out of a duel nothing is given up; a challenge asked over and over is
+## spared, and the dead challenge nobody.
+func _test_requests_duel() -> void:
+	_check(req._rule(Protocol.DUEL_ASK, [a.id]) == false and req._rule(Protocol.DUEL_ASK, [987654]) == false,
+		"nobody challenges themself or nobody to a duel")
+	_check(req._rule(Protocol.DUEL_ASK, ["1"]) == null and req._rule(Protocol.DUEL_ANSWER, [1]) == null
+		and req._rule(Protocol.DUEL_YIELD, [1]) == null, "nor by a number that is no number, nor answers without a yes or no")
+	_check(req._rule(Protocol.DUEL_ANSWER, [987654, true]) == false, "a challenge never made is not answered")
+	_check(req._rule(Protocol.DUEL_YIELD, []) == false, "out of a duel nothing is given up")
+	_check(req.SPARING.has(Protocol.DUEL_ASK) and not req.WHILE_DEAD.has(Protocol.DUEL_ASK),
+		"challenging over and over is spared, and the dead challenge nobody")
 
 
 ## Trading (Trades): nobody trades with themself or with nobody, nor answers an asking never made;
