@@ -3,7 +3,8 @@ extends "res://src/client/input/work_mode.gd"
 ## mode (BuildMode): it is entered from the bag with seeds, a bush, a hoe, a watering can
 ## with water or a sickle chosen (InventoryWindow's «Огород»), or a slot of seeds or a
 ## bush on the hotbar, and the hotbar turns into the palette of what the bag holds to
-## sow and plant (FarmBar; its filters «Всё» / «Семена» / «Кусты» are not shown for now). The bar picks the
+## sow and plant, the player's favourites first (WorkMode.liked_first; FarmBar; its filters
+## «Всё» / «Семена» / «Кусты» are not shown for now). The bar picks the
 ## work (Plans.WORKS: till, sow, water, reap) and the shape of a stroke (a line, or a
 ## filled square); a stroke on the ground marks the work on the top ground cell of each
 ## column (Plans.mark), or takes the marks off (`erasing`). The action button pressed
@@ -112,8 +113,8 @@ func choose(id: String) -> void:
 	changed.emit()
 
 
-## The work marked and done: the hand in use takes what it is done with (the seeds
-## chosen, the best hoe, a can with water, a sickle; bare hands to reap without one).
+## The work marked and done: the hand in use takes what it is done with (the seeds chosen or
+## else the palette's first, the best hoe, a can with water, a sickle; bare hands to reap without one).
 func set_work(w: String) -> void:
 	if w not in Plans.WORKS:
 		return

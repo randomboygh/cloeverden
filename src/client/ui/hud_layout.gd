@@ -544,7 +544,8 @@ func refresh_counts() -> void:
 
 
 ## Marks things of `id` a favourite («Избранное», Settings.set_favourite), or takes the mark off, and says so, with
-## the words `marked` for one marked: a cell held on the build mode's palette (in the bag: BagSwitches, its mark).
+## the words `marked` for one marked: a cell held on the build or the farming mode's palette (in the bag: BagSwitches,
+## its mark).
 func toggle_favourite(id: String, marked := "[added_to_favourites]") -> void:
 	var on: bool = not game.settings.favourite(id)
 	game.settings.set_favourite(id, on)

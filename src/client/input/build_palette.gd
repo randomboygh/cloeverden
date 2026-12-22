@@ -211,9 +211,6 @@ func _took(id: String) -> void:
 func _in_palette(id: String) -> bool:
 	return passes(id, filter)
 
-func favours() -> bool:
-	return true
-
 ## The player's favourites first (liked_first; the user's pick, 2026-12-22), then what the blueprint near needs (need),
 ## the most needed first, the bag's ones and the ones it has none of (shown dimmed with what is short; the user's
 ## pick, 2026-11-26), then the rest of the bag's items.

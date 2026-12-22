@@ -63,7 +63,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   has / food / nothing), «over the load», and the ids marked «Не подбирать» (`Settings.pickup_skip`, one list for every
   world; backlog 2л.2). The server's `pick_up_near` leaves those ids lying in every mode (a tap still takes them) and
   takes the list only as strings, at most `PICKUP_SKIP_MAX`, none longer than `PICKUP_SKIP_ID` (`requests_hands.gd`).
-  The bag's item menu toggles the mark (struck-through hand, lit while marked; a red cross on the cell,
+  The bag's switch of marks (`BagSwitches`) sets it (struck-through hand, lit while marked; a red cross on the cell,
   `HotbarSlot.skipped`); «Settings → Game → Pickup» lists the marked things with «Pick everything up again».
 - `src/client/game/character.gd` — the character's copy on the client; `who` for what the client reads from the
   rules itself (the cursor frame, hints). The rules over the world go on the server, where `who` is

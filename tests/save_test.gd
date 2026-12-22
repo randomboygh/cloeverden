@@ -284,26 +284,15 @@ func _held_blueprint(main: Node) -> void:
 	await _frames(3)
 
 
-## The build mode under a finger (the user's picks of 2026-12-22, backlog 2з items 10 and 11): a cell of the palette held
-## makes its block a favourite, first in the palette, and the lift chooses nothing; held again it is none; a figure led
-## over the ground has its size over it, clear of the finger, and the size goes as the figure is drawn.
-func _drawn_by_finger(main: Node) -> void:
-	var was_touch: bool = main.controls.touch
-	var was_size := root.size
-	root.size = Vector2i(480, 960)
-	main.controls.set_touch(true)
-	for id in ["resources:dirt", "materials:planks", "materials:brick"]:
-		main.host.player.inventory.add(id, 30)
-	await _frames(3)
-	main.build.enter("materials:planks")
-	main.build.set_kind("plane")
-	await _frames(3)
-	var bar = main.hud.build_bar
+## A cell of a mode's palette (`bar`, a BuildBar) held by a finger makes its item a favourite, first in the palette with a
+## star, and the lift chooses nothing; held again it is none (the user's pick of 2026-12-22, backlog 2з items 10 and 12).
+func _favourite_by_hold(main: Node, bar) -> void:
 	var liked: Array = main.settings.favourite_list().duplicate()
 	for id: String in liked:
 		main.settings.set_favourite(id, false)
 	bar.refresh()
 	bar.strip.scroll(-100)
+	var chosen: String = bar.mode.chosen()
 	var id: String = bar.items[2]
 	for time in 2:
 		var at: int = bar.items.find(id)
@@ -315,9 +304,55 @@ func _drawn_by_finger(main: Node) -> void:
 		await _frames(3)
 		_check(main.settings.favourite(id) == (time == 0) and (bar.items[0] == id) == (time == 0) and bar.slots[0].liked == (time == 0),
 			"a cell of the palette held %s: %s, %s" % ["is a favourite, first" if time == 0 else "again is none", main.settings.favourite_list(), bar.items])
-		_check(main.build.chosen() == "materials:planks", "and the lift chooses nothing: %s" % main.build.chosen())
+		_check(bar.mode.chosen() == chosen, "and the lift chooses nothing: %s, not %s" % [bar.mode.chosen(), chosen])
 	for was: String in liked:
 		main.settings.set_favourite(was, true)
+
+
+## The farming mode under a finger (backlog 2з item 12): its palette takes the favourites as the build mode's does, and
+## the work to sow with no seeds chosen yet takes the first favourite, not the first seeds of the bag.
+func _sown_by_finger(main: Node) -> void:
+	var was_touch: bool = main.controls.touch
+	var was_size := root.size
+	root.size = Vector2i(480, 960)
+	main.controls.set_touch(true)
+	var things := ["plants:acorn", "plants:carrot_seeds", "plants:grain", "tools:stone_hoe"]
+	for id: String in things:
+		main.host.player.inventory.add(id, 1)
+	await _frames(3)
+	main.farm.enter("plants:acorn")
+	await _frames(3)
+	await _favourite_by_hold(main, main.hud.farm_bar)
+	var liked: Array = main.settings.values.favourites
+	main.farm.set_work("till")
+	main.farm.seed = ""
+	main.settings.values.favourites = ["plants:grain"]
+	main.farm.set_work("sow")
+	_check(main.farm.chosen() == "plants:grain", "sowing with no seeds chosen takes the first favourite: %s" % main.farm.chosen())
+	main.settings.values.favourites = liked
+	main.farm.leave()
+	for id: String in things:
+		main.host.player.inventory.remove(id, 1)
+	main.controls.set_touch(was_touch)
+	root.size = was_size
+	await _frames(3)
+
+
+## The build mode under a finger (the user's picks of 2026-12-22, backlog 2з items 10 and 11): a cell of the palette held
+## makes its block a favourite (_favourite_by_hold); a figure led over the ground has its size over it, clear of the
+## finger, and the size goes as the figure is drawn.
+func _drawn_by_finger(main: Node) -> void:
+	var was_touch: bool = main.controls.touch
+	var was_size := root.size
+	root.size = Vector2i(480, 960)
+	main.controls.set_touch(true)
+	for id in ["resources:dirt", "materials:planks", "materials:brick"]:
+		main.host.player.inventory.add(id, 30)
+	await _frames(3)
+	main.build.enter("materials:planks")
+	main.build.set_kind("plane")
+	await _frames(3)
+	await _favourite_by_hold(main, main.hud.build_bar)
 	root.size = Vector2i(1280, 720)
 	await _frames(3)
 	var tag = main.hud.stroke_size
@@ -5103,6 +5138,7 @@ func _run_clear_data() -> void:
 	await _held_props(main)
 	await _held_blueprint(main)
 	await _drawn_by_finger(main)
+	await _sown_by_finger(main)
 	await _hung_on_trunk(main)
 	await _body_by_button(main)
 	await _station_recipes(main)
