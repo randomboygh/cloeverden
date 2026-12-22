@@ -272,8 +272,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   feathers of crest a texel thick slanting inward along each arm (some left out, fainter inward, dithered away, never
   long bright lines: the user 2026-12-20), faint arcs across between the arms, churned water just behind; a bow that
   jumped more than `Boats.WAKE_JUMP` from its way's last point starts a new way; part
-  «effects: waves behind boats»), fallen leaves floating on the water in autumn, in spring handfuls of the blossoming trees'
-  petals under their crowns (`water_leaves.gd`: at most `MOST` 26 flat
+  «effects: waves behind boats»), fallen leaves floating on the water in autumn (`water_leaves.gd`: at most `MOST` 26 flat
   leaves in one MultiMesh drawn with `particle.gdshader` (no new shader code), filled from one buffer a frame; as many as
   the leaf fall gives (`share`, `Sky.leaf_amount`), gone when the water freezes; they come on fresh water open to the sky
   (`surface_y` -1) within the view, in still water only with a tree in leaf within `TREE_NEAR` columns, on a river

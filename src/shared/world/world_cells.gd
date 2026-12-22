@@ -596,15 +596,6 @@ func murk(x: int, y: int, z: int) -> int:
 	return 2 if n & BOG else (1 if n & SWAMP else 0)
 
 
-## Whether water cell x, y, z is still and the land's own: a lake's, a pond's, a swamp's, a bog's; not the sea's, not a
-## river's, not water let into a ditch or poured. Duckweed grows on it (water.gdshader).
-func still(x: int, y: int, z: int) -> bool:
-	if y < 0 or y >= size_y:
-		return false
-	var c := chunk_at(x, z)
-	return c != null and c.natural[(y << LAYER_SHIFT) | ((z & MASK) << SHIFT) | (x & MASK)] & (WILD | SEA_WATER | RIVER_WATER) == WILD
-
-
 ## How far up its cell open water stands when level `y` is the top of its water: to the
 ## top in the sea's level, so the sea lies flush with the sand at its level (thread «Сделать
 ## воду вровень с песком»), WATER_TOP elsewhere, so lakes and rivers keep a bank. By level

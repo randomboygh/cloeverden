@@ -121,12 +121,12 @@ class LakeGame:
 
 
 ## A pond (x < `bank`, columns) open to the sky with a wood round it, for WaterLeaves; `sea`
-## makes it the sea's, `frozen` frozen over; `trees` the blossoming ones by it (column -> species).
+## makes it the sea's, `frozen` frozen over.
 class Pond:
 	var bank := 24
 	var sea_water := false
 	var frozen := false
-	var trees := {}
+	var trees := true
 
 	func surface_y(x: int, _z: int) -> int:
 		return -1 if x < bank else 12
@@ -135,7 +135,7 @@ class Pond:
 		return sea_water
 
 	func leaf_col(_x: int, _z: int) -> int:
-		return 1
+		return 1 if trees else 0
 
 	func frozen_at(_x: int, _z: int) -> bool:
 		return frozen
@@ -158,32 +158,16 @@ class LeafView:
 	var image_size := Vector2i(180, 390)
 
 
-## The blossoming trees round the view, as Effects tells them.
-class Orchards:
-	var game
-
-	func _init(g) -> void:
-		game = weakref(g)
-
-	func blossoming() -> Array:
-		return game.get_ref().world.trees.keys()
-
-
 class LeafGame:
 	var world := Pond.new()
 	var view := LeafView.new()
 	var player := Node3D.new()
 	var gen = null
-	var effects := Orchards.new(self)
 
 
 class LeafClock:
 	var season := Clock.AUTUMN
-	var part := 0.0
 	var snow := 0.0
-
-	func season_part() -> float:
-		return part
 
 	func ice() -> float:
 		return 0.0
@@ -1226,8 +1210,8 @@ func _test_water_leaves() -> void:
 	var clock := LeafClock.new()
 	var sky := LeafSky.new()
 	_check(WaterLeaves.share(clock, sky) > 0.5, "autumn: leaves on the water (%s)" % WaterLeaves.share(clock, sky))
-	clock.season = Clock.SPRING + 1
-	_check(WaterLeaves.share(clock, sky) == 0.0, "summer: none")
+	clock.season = Clock.SPRING
+	_check(WaterLeaves.share(clock, sky) == 0.0, "spring: none")
 	clock.season = Clock.AUTUMN
 	var game := LeafGame.new()
 	game.view.camera.size = 22.0
@@ -1280,41 +1264,9 @@ func _test_water_leaves() -> void:
 	game.world.frozen = true
 	leaves.step(0.1, true, clock, sky, 1.0)
 	_check(leaves._centre.is_empty(), "frozen over: gone")
-	game.world.frozen = false
-	leaves.free()
-	_test_water_petals(game, clock, sky)
 	game.view.camera.free()
 	game.player.free()
-
-
-## In spring the petals of the blossoming trees lie on the water by them (`game`'s pond), as many as on the ground.
-func _test_water_petals(game: LeafGame, clock: LeafClock, sky: LeafSky) -> void:
-	clock.season = Clock.SPRING
-	_check(WaterLeaves.share(clock, sky) == 0.0, "the first day of spring: no petals yet")
-	clock.part = WaterLeaves.SkyView.BLOSSOM_END
-	_check(WaterLeaves.share(clock, sky) > 0.95, "the blossom gone: all its petals on the water")
-	var petals = WaterLeaves.new(game, game.world)
-	petals.currents = Flow.new()
-	for i in 100:
-		petals.step(0.1, true, clock, sky, 1.0)
-	_check(petals._centre.is_empty(), "none where no tree blossoms")
-	var pink := -1
-	for i in Trees.SPECIES.size():
-		if pink < 0 and Trees.SPECIES[i].blossom != null:
-			pink = i
-	var tree := Vector2i(game.world.bank, 10)
-	game.world.trees[tree] = pink
-	for i in 200:
-		petals.step(0.1, true, clock, sky, 1.0)
-	var foot := (Vector2(tree) + Vector2(0.5, 0.5)) * WorldData.CELL
-	var by_it := true
-	for i in petals._centre.size():
-		by_it = by_it and petals._centre[i].distance_to(foot) <= WaterLeaves.PETALS_ROUND + 0.5 \
-			and petals._centre[i].x < game.world.bank * WorldData.CELL and petals._frame[i] * (WaterLeaves.FLAT.size() + WaterLeaves.PETAL_SHAPES.size()) > WaterLeaves.FLAT.size()
-	_check(petals._centre.size() == ceili(WaterLeaves.MOST * WaterLeaves.share(clock, sky)) and by_it,
-		"handfuls of petals lie on the water by the blossoming tree alone (%d)" % petals._centre.size())
-	petals.free()
-	game.world.trees.clear()
+	leaves.free()
 
 
 ## The small effects (AirEffects, WaterEffects, NatureEffects): each part can be hidden

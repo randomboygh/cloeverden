@@ -18,10 +18,10 @@ static func cut_water(w: WorldData, water, c: PackedByteArray, i: int, dy: int, 
 			while depth < 8 and w.get_cell(int(base.x) + o.x, int(base.y) - depth, int(base.z)) == WATER:
 				depth += 1
 			var foam := 1 << (12 + k) | shape << (16 + 2 * k)
-			var murk := murk_at(w, int(base.x) + o.x, int(base.y), int(base.z))
+			var murk: int = w.murk(int(base.x) + o.x, int(base.y), int(base.z))
 			var top := water_top(int(base.y))
 			var sea: bool = w.sea(int(base.x) + o.x, int(base.y), int(base.z))
-			var col := water_color(depth - 1.0 + top, 1.0, kind(false, murk), sea, surf_here(sea, int(base.y)))
+			var col := water_color(depth - 1.0 + top, 1.0, kind(false, murk / 2.0), sea, surf_here(sea, int(base.y)))
 			_piece(water, base, top, k, CORNER, Vector3.UP, col, Vector2(float(foam), float(depth)), shape)
 		elif cuts & (1 << k) and int(base.y) - 1 == sea_level and c[i - dy] != WATER and c[i - dy] != AIR \
 				and _sea_beside(w, base, o):
@@ -35,9 +35,9 @@ static func cut_water(w: WorldData, water, c: PackedByteArray, i: int, dy: int, 
 			while depth < 8 and w.get_cell(n.x, n.y - depth, n.z) == WATER:
 				depth += 1
 			var foam := 1 << (12 + k) | shape << (16 + 2 * k)
-			var murk := murk_at(w, n.x, n.y, n.z)
+			var murk: int = w.murk(n.x, n.y, n.z)
 			var sea: bool = w.sea(n.x, n.y, n.z)
-			var col := water_color(depth - 1.0 + 1.0, 1.0, kind(false, murk), sea, surf_here(sea, int(below.y)))
+			var col := water_color(depth - 1.0 + 1.0, 1.0, kind(false, murk / 2.0), sea, surf_here(sea, int(below.y)))
 			_piece(water, below, 1.0 + SWASH_LIFT, k, CORNER, Vector3.UP, col, Vector2(float(foam), float(depth)), shape)
 
 
@@ -211,9 +211,9 @@ static func lip_fill(buf: MeshBuffers, keys: PackedInt32Array, w: WorldData, c: 
 			depth += 1
 		var x := int(base.x) + o.x
 		var z := int(base.z) + o.y
-		var murk := murk_at(w, x, int(base.y), z)
+		var murk: int = w.murk(x, int(base.y), z)
 		var top := water_top(int(base.y))
-		var col := water_color(depth - 1.0 + top, 1.0, kind(false, murk), w.sea(x, int(base.y), z))
+		var col := water_color(depth - 1.0 + top, 1.0, kind(false, murk / 2.0), w.sea(x, int(base.y), z))
 		_piece(buf, base, top, k, CORNER, Vector3.UP, col, Vector2(0.0, float(depth)))
 		var drop := _drop(c, i, dy)
 		keys.append(_key(lx, lz, int(base.y), k, drop, c[i - drop * dy] == WATER, 0, 1, true))
@@ -422,19 +422,10 @@ const DEEP_ALPHA := 0.98
 
 
 const MURK := 0.45
-## The share of the murk's range that tells still water (WorldData.still) from the sea's and a river's: clear still
-## water lies at STILL, a swamp's and a bog's murk above it.
-const STILL := 0.1
 
 
 static func kind(shore: bool, murk: float) -> float:
 	return (SHORE_WATER if shore else 0.0) + murk * MURK
-
-
-## The murk of water cell x, y, z for `kind`: 0 on the sea and rivers, STILL on clear still water, up to 1 in a bog.
-static func murk_at(w: WorldData, x: int, y: int, z: int) -> float:
-	var m: int = w.murk(x, y, z)
-	return STILL + (1.0 - STILL) * m / 2.0 if m > 0 else (STILL if w.still(x, y, z) else 0.0)
 
 
 ## Vertex colour of water for water.gdshader: r the depth of the water over the ground
@@ -534,7 +525,7 @@ static func murk_corners(w: WorldData, c: PackedByteArray, i: int, dz: int, base
 	for oz in range(-1, 2):
 		for ox in range(-1, 2):
 			if c[i + ox + oz * dz] == WATER:
-				var m := murk_at(w, int(base.x) + ox, int(base.y), int(base.z) + oz)
+				var m: float = w.murk(int(base.x) + ox, int(base.y), int(base.z) + oz) / 2.0
 				around.append(m)
 				all += m
 				wet += 1

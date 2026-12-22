@@ -420,12 +420,6 @@ func _place_petals(view: Vector2) -> void:
 	_strew_petals()
 
 
-## The columns of the blossoming trees round the view whose petals lie under them (_place_petals): the water takes some
-## of them too (WaterLeaves).
-func blossoming() -> Array:
-	return _petal_strewn.keys()
-
-
 ## Strews the lying petals of the next PETAL_STREW trees found (_place_petals), and once all are
 ## strewn, shows them: one MultiMesh buffer of every tree's petals.
 func _strew_petals() -> void:

@@ -15,7 +15,7 @@ voxel models of things.
 |---|---|---|
 | The view, camera, auto quality, CRT, sky, particles and effects | [rendering/camera-effects.md](rendering/camera-effects.md) | `src/client/view/pixel_view.gd`, `camera_rig.gd`, `sky.gd`, `effects.gd` |
 | Fire and sun shadows, the material atlas, voxel models and their contour, shaders and globals | [rendering/shadows-shaders.md](rendering/shadows-shaders.md) | `fire_shadows.gd`, `pixel_textures.gd`, `shaders/` |
-| Marks: what keeps the ground, ores, snow, things, trunks, fields and water from repeating | [rendering/marks.md](rendering/marks.md) | `world.gdshader`, `tools/art/ground_marks/`, `voxel_boards.gd` |
+| Marks: what keeps the ground, ores, snow, things, trunks and fields from repeating | [rendering/marks.md](rendering/marks.md) | `world.gdshader`, `tools/art/ground_marks/`, `voxel_boards.gd` |
 | Rules a change of the picture keeps (new shaders, the shear, the cave view, the slice) | [rendering/rules.md](rendering/rules.md) | `shaders/common.gdshaderinc`, `cave_layers.gd` |
 | Pitfalls: GPUs, the web, lights, the material atlas, and the gotchas moved from CLAUDE.md | [rendering/pitfalls.md](rendering/pitfalls.md) | `world.gdshader`, `chunk_mesher.gd` |
 
