@@ -5,6 +5,7 @@ extends "res://src/client/main_loading.gd"
 ## Time the search for a new world's spawn may take a frame of the loading, in microseconds.
 const SPAWN_BUDGET_US := 25000
 const Teams := preload("res://src/shared/game/teams.gd")
+const Music := preload("res://src/shared/game/music.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 
 ## Set before a restart for another world: the scene that comes up goes straight in.
@@ -114,9 +115,8 @@ func start_world() -> void:
 	roof = RoofMap.new()
 	roof.prepare()
 	hud.minimap.setup(gen)
-	if save.has_save:
-		hud.minimap.load_regions(save.store.read_maps())
-		hud.minimap.caves.load_regions(save.store.read_caves())
+	if save.store != null:
+		map_keeper.open(save.store, save.player_record)
 	await _loading_stage("[player_and_belongings]" if save.has_save else "[player_and_sky]")
 	if not is_inside_tree():
 		return
@@ -142,6 +142,8 @@ func start_world() -> void:
 	save.track("crafting", host.workshop.queue)
 	save.track("skills", host.player.skills)
 	save.track("finds", host.player.finds)
+	save.track("album", host.player.album)
+	Music.from_saved(host.player, save.player_record.get("melodies"))
 	host.workshop.settle()
 	actions = session.actions
 	storms = session.storms
@@ -205,6 +207,8 @@ func _join_world() -> void:
 	roof = RoofMap.new()
 	roof.prepare()
 	hud.minimap.setup(gen)
+	# Before the server's first events are taken (Mirror.replay): the markers shown to the team are told as they are.
+	map_keeper.join()
 	await _loading_stage("[player_and_sky]")
 	if not is_inside_tree():
 		return
@@ -215,18 +219,22 @@ func _join_world() -> void:
 	clock.world = world
 	# The rules are asked only what they read of the world (the cursor's preview, what
 	# a bush gives); what they would change comes from the server as events.
-	actions = WorldActions.new(world, clock, rules)
+	actions = RemoteActions.new(world, clock, rules)
 	actions.plans = plans
+	actions.wildlife = wildlife
+	actions.land = land
 	_watch_actions()
 	gen.changed.connect(chunks.remesh_chunk)
 	freeze_log.watch()
 	_build_scene()
 	player.position = welcome.at
+	land.take_start(welcome.get("start"))
 	save.player_placed = true
 	settings.apply()
 	mirror.replay()
 	gen.home = chunks._player_chunk()
 	mirror.send_input()
+	peace_view.look()
 	chunks.prepare(gen)
 	loading_stage = ""
 	_stages_done = _stages_count
@@ -330,11 +338,16 @@ func _build_menu() -> void:
 	menu = MainMenu.new(self)
 	layer.add_child(menu)
 	menu.opened.connect(save.flush)
+	menu.opened.connect(map_keeper.flush)
 	menu.closed.connect(save.begin)
+	menu.closed.connect(hud.entered_world)
 	menu.open()
 	if play_at_once:
 		play_at_once = false
 		menu.play(MainMenu.back_to)
+	elif not MainMenu.asked.is_empty():
+		# A button of the menu's own scene that needed the rest of the game (start.gd).
+		menu.press_asked()
 	elif ServerLink.show_host:
 		# The server was made (or not) by the restart: its window.
 		ServerLink.show_host = false

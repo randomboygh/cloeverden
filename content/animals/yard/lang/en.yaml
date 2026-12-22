@@ -1,0 +1,19 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/yard/bundle.yaml
+"[animals.yard.bundle]": "Yard"
+
+# content/animals/yard/data/guide.yaml
+"[animals.guide.whistle]": "The whistle"
+"[animals.guide.whistle.about]": "Whistle, and your animals within forty cells get up and come to you, wherever you told them to wait. With all of them at hand, a second whistle tells them to wait here: so a flock is led from place to place. The whistle is on the wheel of gestures and on an animal's card, and on a computer it has a key of its own too. A hen on her eggs and those asleep in a coop do not get up, and other people's animals do not heed you."
+
+# content/animals/yard/data/items.yaml
+"[animals.items.feeder]": "Feeder"
+"[animals.items.feeder.about]": "Put feed into it, and the tame animals told to stay nearby eat from it by themselves."
+"[animals.items.waterer]": "Waterer"
+"[animals.items.waterer.about]": "A hollowed log your animals drink from. It fills with rain, and you can pour water into it from a bucket or a waterskin."
+
+# content/animals/yard/data/recipes.yaml
+"[animals.recipes.feeder]": "Feeder"
+"[animals.recipes.waterer]": "Waterer"

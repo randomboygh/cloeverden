@@ -44,6 +44,14 @@
   needs: {materials:cloth: 2}
   at: loom
   time: 5
+# A pillow is sewn with a needle from cloth and stuffed with feathers: found in the grass, shed by the hens of a yard.
+- id: pillow
+  title: "[tools.recipes.pillow]"
+  makes: pillow
+  level: 1
+  needs: {materials:cloth: 1, materials:feather: 6}
+  tools: [needle]
+  time: 6
 # Chairs and benches from planks, the stone things from cut stone at the workbench, the iron ones from iron bars at
 # the anvil; the hides from hides, the brine tub hooped with rope with a stone for its weight, the stove of brick with an
 # iron door.

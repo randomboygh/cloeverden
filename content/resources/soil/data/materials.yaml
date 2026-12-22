@@ -14,6 +14,7 @@
   priority: 3
   side_fray: 2
   ground: sand
+  marks: sand
   drains: true
   layers: 3
   hotbar: 5
@@ -34,6 +35,7 @@
   slope: true
   priority: 2
   side_fray: 2
+  marks: clay
   hotbar: 6
   item: clay
   dig: shovel
@@ -72,6 +74,7 @@
   priority: 3
   wavy: true
   side_fray: 2
+  marks: soil
   item: dirt
   dig: shovel
   pace: 1.15
@@ -92,6 +95,7 @@
   priority: 3
   wavy: true
   side_fray: 2
+  marks: soil
   item: dirt
   dig: shovel
   regrow: old_burn
@@ -107,6 +111,7 @@
   priority: 3
   wavy: true
   side_fray: 2
+  marks: soil
   item: dirt
   dig: shovel
   regrow: green_burn
@@ -122,6 +127,7 @@
   priority: 3
   wavy: true
   side_fray: 2
+  marks: soil
   item: dirt
   dig: shovel
   saplings: 0.25

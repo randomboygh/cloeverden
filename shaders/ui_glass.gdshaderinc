@@ -22,6 +22,8 @@ uniform bool inside = false;
 uniform vec3 tint_color : source_color = vec3(0.91, 0.62, 0.2);
 // Pressed: darker, and the lens a pixel flatter.
 uniform bool pressed = false;
+// UI pixels cut out of the shape's top right corner (PatchBox.notch), none when zero.
+uniform vec2 notch = vec2(0.0);
 
 // UI pixels the drawn rect is grown by round the frame, for the shadow.
 const float GROW = 2.0;
@@ -48,6 +50,17 @@ void vertex() {
 float rounded(vec2 p, vec2 half_size, float r) {
 	vec2 q = abs(p) - half_size + r;
 	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+// How far out of the frame `p` is (from the middle of its box of half size `half_size`), below zero inside: one box
+// with round corners, or with a corner cut out the two that make the rest, the one left of the cut and the one under it.
+float shape(vec2 p, vec2 half_size, float r) {
+	if (notch.x <= 0.0) {
+		return rounded(p, half_size, r);
+	}
+	vec2 beside = vec2(notch.x * 0.5, 0.0);
+	vec2 under = vec2(0.0, notch.y * 0.5);
+	return min(rounded(p + beside, half_size - beside, r), rounded(p - under, half_size - under, r));
 }
 
 vec3 seen(vec2 ui_at) {
@@ -96,18 +109,18 @@ void fragment() {
 	vec2 half_size = full * 0.5 - GROW;
 	float r = min(radius, min(half_size.x, half_size.y));
 	vec2 p = cell - full * 0.5;
-	float d = rounded(p, half_size, r);
+	float d = shape(p, half_size, r);
 	vec4 outc = vec4(0.0);
 	if (d >= 0.0) {
 		// The shadow: the shape a pixel lower, faint, outside it only.
-		float below = rounded(p - vec2(0.0, 1.0), half_size, r);
+		float below = shape(p - vec2(0.0, 1.0), half_size, r);
 		if (below < 0.0) {
 			outc = vec4(0.0, 0.0, 0.0, 0.22);
 		}
 	} else {
 		float e = 0.5;
-		vec2 n = vec2(rounded(p + vec2(e, 0.0), half_size, r) - rounded(p - vec2(e, 0.0), half_size, r),
-			rounded(p + vec2(0.0, e), half_size, r) - rounded(p - vec2(0.0, e), half_size, r));
+		vec2 n = vec2(shape(p + vec2(e, 0.0), half_size, r) - shape(p - vec2(e, 0.0), half_size, r),
+			shape(p + vec2(0.0, e), half_size, r) - shape(p - vec2(0.0, e), half_size, r));
 		n = n / max(length(n), 0.0001);
 		bool sunk = kind == 2 || kind == 3;
 		bool sheet = kind == 5;

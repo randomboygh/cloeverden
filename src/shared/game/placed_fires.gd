@@ -31,6 +31,9 @@ const FALL_DEPTH := 64
 ## Those who copy the world learn what a fire has left this often, in seconds of it
 ## (fuel_changed), besides when it is fed.
 const FUEL_TELL := 10.0
+## A hearth of a stone that takes the heat in (an item with `keeps_heat`: a soapstone stove) gathers this many seconds of
+## warming on with no fire for each second it burns (_burn_fire, stone_warmth).
+const STONE_TAKES := 2.0
 ## Water (Vitals units) a rain catcher (an item with `rain_water`) under the open sky
 ## gathers a second in a downpour (rain 1; less in a lighter rain), and how much more
 ## of it runs in before it is told (water_changed). Drawn from it: a gulp of an empty
@@ -50,8 +53,8 @@ const MELT_WARM := 10.0
 const SPOIL_NEAR := 48
 const SPOIL_FAR := 30.0
 const Sweep := preload("res://src/shared/game/sweep.gd")
-## The days of spoiling (at the season's pace, Inventory.spoil_rate) gone by in all,
-## and the count each chest's Inventory last spoiled at (Inventory -> it).
+## The game days gone by in all and in the last step, and the count each chest's Inventory
+## last spoiled at (Inventory -> it).
 var _spoil_days := 0.0
 var _spoil_step := 0.0
 var _spoiled := {}
@@ -92,12 +95,15 @@ func douse(who, e: Dictionary) -> bool:
 	return true
 
 
-## Puts out campfire `e`: it no longer burns, warms or lets anything be made at it.
+## Puts out campfire `e`: it no longer burns, warms (but for what its stone holds, stone_warmth) or lets anything be
+## made at it.
 func put_out(e: Dictionary) -> void:
 	if not is_fire(e) or not e.lit:
 		return
 	e.lit = false
 	lit_changed.emit(e)
+	if e.has("warm"):
+		fuel_changed.emit(e)
 	world.note_edit(e.cell.x, e.cell.z)
 
 
@@ -214,6 +220,8 @@ func step(delta: float, rain := 0.0, wind := 0.0) -> void:
 	for e: Dictionary in fires.duplicate():
 		if e.lit and e.has("fuel"):
 			_burn_fire(e, delta, rain, wind)
+		elif e.get("warm", 0.0) > 0.0:
+			_cool_stone(e, delta)
 	if rain > 0.0:
 		for e: Dictionary in catchers.duplicate():
 			if not (e.lit and e.has("fuel")):
@@ -280,16 +288,16 @@ func melt(days: float, clock) -> void:
 ## chest at once.
 func spoil(days: float, winter: bool) -> void:
 	for e: Dictionary in stores:
-		_spoil_chest(e, days * Inventory.spoil_rate(winter, false))
+		_spoil_chest(e, days, Inventory.spoil_rate(winter, false))
 
 
 ## The session's step of spoil over `seconds` of play, `days` of game time: the chests
 ## near `players` spoil now, the others a share at a time with the days gone by since
 ## their last time (SPOIL_FAR).
 func step_spoil(days: float, winter: bool, seconds: float, players: Array) -> void:
-	var step := days * Inventory.spoil_rate(winter, false)
-	_spoil_days += step
-	_spoil_step = step
+	var rate := Inventory.spoil_rate(winter, false)
+	_spoil_days += days
+	_spoil_step = days
 	var done := {}
 	for who in players:
 		var at := Vector3i((who.position / CELL).floor())
@@ -297,11 +305,11 @@ func step_spoil(days: float, winter: bool, seconds: float, players: Array) -> vo
 		for e: Dictionary in near(Vector2i(at.x, at.z) - reach, Vector2i(at.x, at.z) + reach):
 			if e.items != null and not done.has(e.items):
 				done[e.items] = true
-				_spoil_since(e, step)
+				_spoil_since(e, days, rate)
 	for e: Dictionary in _spoil_walk.take(_spoil_list, seconds):
 		if not done.has(e.items) and stands(e):
 			done[e.items] = true
-			_spoil_since(e, step)
+			_spoil_since(e, days, rate)
 
 
 ## The chests for a walk of the far ones (_spoil_walk): those that have not spoiled yet
@@ -316,21 +324,22 @@ func _spoil_list() -> Array:
 
 
 ## Chest `e` spoils the days gone by since its last time (`step`, one step's, for one that
-## has not spoiled yet).
-func _spoil_since(e: Dictionary, step: float) -> void:
+## has not spoiled yet) at the season's pace `rate`.
+func _spoil_since(e: Dictionary, step: float, rate: float) -> void:
 	var since: float = _spoiled.get(e.items, _spoil_days - step)
 	_spoiled[e.items] = _spoil_days
-	_spoil_chest(e, _spoil_days - since)
+	_spoil_chest(e, _spoil_days - since, rate)
 
 
-## What chest `e` holds spoils `days` at the full pace of the season (slower under a roof
-## and deeper under the ground, keep_rate).
-## The work left in a station that works by itself (Items.alone: a drying rack, a smokehouse,
-## a compost bin) goes on the same days, a fire's only while it burns (Inventory.work).
-func _spoil_chest(e: Dictionary, days: float) -> void:
+## What chest `e` holds spoils `days` of game time at the season's pace `rate`
+## (Inventory.spoil_rate), slower under a roof and deeper under the ground (keep_rate).
+## The work left at a station to go on by itself (Items.batch: a smokehouse, a batch in a kiln) goes
+## on the same days whatever the season (as what ferments does), a fire's only while it burns,
+## faster with bellows blowing into it (Inventory.work).
+func _spoil_chest(e: Dictionary, days: float, rate: float) -> void:
 	if not e.items.works.is_empty() and (e.lit or not is_fire(e)):
-		e.items.work(days)
-	e.items.spoil(days, keep_rate(e))
+		e.items.work(days * blown(e))
+	e.items.spoil(days, rate * keep_rate(e))
 
 
 ## The pace what chest `e` holds spoils at, as a share of the full pace of the season:
@@ -405,7 +414,7 @@ func draw_water(who, e: Dictionary) -> bool:
 	if not lets(who, e, "chests"):
 		return false
 	var held: String = who.held()
-	if e.water < 1.0 and not (is_drip(e) and pours_into(who, held)):
+	if e.water < 1.0 and not (takes_water(e) and pours_into(who, held)):
 		who.nag("catch", "[too_little_rain_water_here]")
 		return false
 	if held == "":
@@ -417,7 +426,7 @@ func draw_water(who, e: Dictionary) -> bool:
 		e.water = maxf(0.0, e.water - gulp)
 		water_changed.emit(e)
 		return true
-	if is_drip(e) and pours_into(who, held):
+	if takes_water(e) and pours_into(who, held):
 		return _pour_in(who, e, held)
 	var to: Array = who.inventory.vessel_for(held, true)
 	if to.is_empty():
@@ -435,7 +444,7 @@ func draw_water(who, e: Dictionary) -> bool:
 	return true
 
 
-## Whether the vessel `held` (in the hand of `who`) has fresh water to pour into a drip barrel:
+## Whether the vessel `held` (in the hand of `who`) has fresh water to pour into a drip barrel or a waterer:
 ## one of fresh water that keeps an amount (a bucket, a waterskin) or a full watering can.
 static func pours_into(who, held: String) -> bool:
 	if held == "" or who.inventory.count(held) <= 0:
@@ -445,13 +454,13 @@ static func pours_into(who, held: String) -> bool:
 	return Items.get_item(held).get("empties_to", "") != "" and Items.get_item(held).get("tool", "") == "can"
 
 
-## `who` pours the water of the vessel `held` into drip barrel `e`, as much as it has room
+## `who` pours the water of the vessel `held` into `e` (takes_water), as much as it has room
 ## for (a watering can all its uses left, CATCH_FILL when full): an emptied vessel becomes its
-## `empties_to`. False, told why, when the barrel is full.
+## `empties_to`. False, told why, when it is full.
 func _pour_in(who, e: Dictionary, held: String) -> bool:
 	var room: float = Items.get_item(e.item).rain_water - float(e.water)
 	if room < 1.0:
-		who.nag("catch", "[the_barrel_is_full]")
+		who.nag("catch", "[the_barrel_is_full]" if is_drip(e) else "[the_waterer_is_full]")
 		return false
 	var slot := -1
 	for i in who.inventory.slots.size():
@@ -511,6 +520,19 @@ func draw_from_well(who, e: Dictionary) -> bool:
 	return done
 
 
+## How many seconds of its fuel fire `e` burns a second out of the wind: 1, less with bellows
+## beside it (a forge's), which make it last longer.
+func _fuel_rate(e: Dictionary) -> float:
+	var blower := blower_of(e)
+	return 1.0 if blower.is_empty() else float(blower.blow_fuel)
+
+
+## The seconds fire `e` burns on with the fuel it holds, out of the wind and the rain; INF for one that
+## burns for ever.
+func burns_on(e: Dictionary) -> float:
+	return e.fuel / _fuel_rate(e) if Items.get_item(e.item).fuel_max > 0.0 else INF
+
+
 func _burn_fire(e: Dictionary, delta: float, rain: float, wind := 0.0) -> void:
 	if Items.get_item(e.item).fuel_max <= 0.0:
 		return
@@ -518,10 +540,9 @@ func _burn_fire(e: Dictionary, delta: float, rain: float, wind := 0.0) -> void:
 	if fan > 0.0 and (is_hearth(e) or not _in_rain(e)):
 		fan = 0.0
 	var was: float = e.fuel
-	# Bellows beside it (a forge's) make its fuel last longer.
-	var blower := blower_of(e)
-	var rate: float = 1.0 if blower.is_empty() else float(blower.blow_fuel)
-	e.fuel = maxf(0.0, was - delta * rate * (1.0 + WIND_BURN * fan))
+	e.fuel = maxf(0.0, was - delta * _fuel_rate(e) * (1.0 + WIND_BURN * fan))
+	if e.has("warm"):
+		e.warm = minf(Items.get_item(e.item).keeps_heat, e.warm + delta * STONE_TAKES)
 	if rain >= RAIN_HEAVY and _in_rain(e):
 		e.wet += delta * (1.0 + WIND_WET * fan)
 	else:
@@ -533,4 +554,13 @@ func _burn_fire(e: Dictionary, delta: float, rain: float, wind := 0.0) -> void:
 		if e.fuel <= 0.0:
 			burnt_down.emit(e)
 	elif floori(e.fuel / FUEL_TELL) != floori(was / FUEL_TELL):
+		fuel_changed.emit(e)
+
+
+## The stone of hearth `e` gone out gives the heat it took in back for `delta` seconds (stone_warmth), told as its fuel
+## is while it burns.
+func _cool_stone(e: Dictionary, delta: float) -> void:
+	var was: float = e.warm
+	e.warm = maxf(0.0, was - delta)
+	if e.warm <= 0.0 or floori(e.warm / FUEL_TELL) != floori(was / FUEL_TELL):
 		fuel_changed.emit(e)

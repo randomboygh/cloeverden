@@ -15,6 +15,7 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
+const CharacterLights := preload("res://src/shared/game/character_lights.gd")
 const UiLight := preload("res://src/client/common/ui_light.gd")
 
 const FOLIAGE := [Vector3(0.96, 1.04, 0.84), Vector3(1.0, 1.0, 1.0), Vector3(2.2, 1.05, 0.55), Vector3(1.3, 0.9, 0.7)]
@@ -79,7 +80,7 @@ const SEA_GLOW_AUTUMN := 0.5
 ## The sea glows on about one night in this many (the user's ask 2026-11-15: a rare sight).
 const SEA_GLOW_NIGHTS := 6
 ## Two torches, one in each hand, light this much farther than one.
-const TWO_TORCHES := 1.4
+const TWO_TORCHES := CharacterLights.TWO_TORCHES
 ## Torches, fires and lights set down burn brighter the darker it is round them (see
 ## lamp_gain): by day a fire at Effects.DAY_LAMP of its light and a torch not at all, up to full
 ## light as the light round them falls from DUSK_LIGHT to FULL_LIGHT (dusk), and on up to
@@ -91,7 +92,7 @@ const DARK_GAIN := 2.0
 ## this share of a new one's light (see charge_gain).
 const BURNT_GAIN := 0.4
 ## A swimmer holds the torch low over the water: its light reaches this share as far.
-const SWIMMING_TORCH := 0.5
+const SWIMMING_TORCH := CharacterLights.SWIMMING_TORCH
 ## How far, in degrees, the sun or the moon goes past the border of its eighth of the
 ## sky before the lit edges of the cells turn to the next one (see _light_side).
 const LIGHT_SIDE_MARGIN := 7.5
@@ -641,16 +642,14 @@ func _update_light(delta: float, slow := true) -> void:
 	var clock = game.clock
 	# The sun goes by the hours of the season's day (see Clock.sun_time).
 	var time_of_day: float = clock.sun_time()
-	var snow: float = clock.snow
 	var h := -cos(time_of_day * TAU)
 	sun_height = h
 	daylight = clock.daylight()
-	var pin: float = moon_override if moon_override >= 0.0 else clock.moon_pin
-	moon = pin if pin >= 0.0 else Clock.moon_phase_light(clock.day + clock.time_of_day)
+	moon = moon_override if moon_override >= 0.0 else clock.moon()
 	# Clouds hide the moon; snow on the ground gives its light back.
-	var overcast := clampf((clock.clouds - 0.3) / 0.6, 0.0, 1.0)
+	var overcast: float = clock.overcast()
 	_soften_shadows(overcast)
-	var moonlight := moon * (1.0 - 0.75 * overcast) * (1.0 + 0.5 * snow)
+	var moonlight: float = clock.moonlight(moon)
 	# Low warm light near sunrise and sunset, full light at midday.
 	var golden := clampf(1.0 - absf(h) * 3.0, 0.0, 1.0) if h > -0.25 else 0.0
 	var storm_eve: bool = time_of_day > 0.5 and clock.storm_coming()
@@ -722,7 +721,7 @@ func _update_light(delta: float, slow := true) -> void:
 	sun_light = daylight * (1.0 - 0.35 * overcast)
 	# Snow in clear sun is lighter and softer (see snow_sun in common.gdshaderinc).
 	_global(&"snow_sun", daylight * (1.0 - overcast) * (1.0 - overcast))
-	sky_light = clampf(daylight + 0.45 * moonlight * night, 0.0, 1.0) * (1.0 - 0.35 * overcast)
+	sky_light = clock.sky_light(moon)
 	# Levels far below the player fade into the background outdoors and into darkness
 	# under a roof (see depth_fade in common.gdshaderinc).
 	var cut_on: bool = game.chunks.cut_level < game.world.size_y or game.chunks.layers_on
@@ -878,8 +877,7 @@ static func sun_casters(energy: float) -> int:
 ## darken it (sea_bright in common.gdshaderinc): less by the test setting «Затемнение за
 ## уровень» each level under the sea's surface.
 func _sea_bright(y: float) -> float:
-	var below := floorf(((game.world.sea_level + 1) * WorldData.CELL - y) / WorldData.CELL + 0.01)
-	return 1.0 - clampf(below * game.settings.cut_depth(), 0.0, 1.0)
+	return Clock.depth_light(y, game.world.sea_level, game.settings.cut_depth())
 
 
 ## Aims the sun (or the moon) again for the view as it is now: called after the camera has
@@ -902,7 +900,9 @@ var _light_view := Vector3(-0.4, 0.6, 0.7)
 
 ## Tells the interface where the light is (UiLight; it changes only by whole steps).
 func _aim_ui() -> void:
-	UiLight.aim(_light_view, to_sun.y, _ui_glow.x, _ui_glow.y > 0.5, _ui_glow.z > 0.5)
+	var over := Vector2(to_sun.x, to_sun.z)
+	UiLight.aim(Vector2(over.dot(PixelView.right), -over.dot(PixelView.up)), to_sun.y, _ui_glow.x, _ui_glow.y > 0.5,
+		_ui_glow.z > 0.5)
 
 
 ## Points the sun (or the moon) from `azimuth` degrees (0 = south, negative = east)

@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/soapstone/bundle.yaml
+"[tools.soapstone.bundle]": "Мыльный камень"
+
+# content/tools/soapstone/data/items.yaml
+"[tools.items.soapstone_stove]": "Печь из мыльного камня"
+"[tools.items.soapstone_stove.about]": "Вмещает вдвое больше дров, чем печка-голландка, а когда они прогорят, камень ещё долго греет комнату. Чем дольше топилась, тем дольше греет."
+"[tools.items.soapstone_lamp]": "Лампа-жирник"
+"[tools.items.soapstone_lamp.about]": "В ней на фитиле из мха горит жир. Поставленная, немного греет рядом с собой: хватает на тент."
+"[tools.items.soapstone_lamp_empty]": "Пустая лампа-жирник"
+"[tools.items.soapstone_lamp_empty.about]": "Жир в ней выгорел. Заправьте её жиром, и она снова загорится."
+
+# content/tools/soapstone/data/recipes.yaml
+"[tools.recipes.soapstone_lamp]": "Лампа-жирник"
+"[tools.recipes.soapstone_stove]": "Печь из мыльного камня"

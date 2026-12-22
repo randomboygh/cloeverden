@@ -21,7 +21,7 @@
   title: "[tools.recipes.charcoal]"
   makes: materials:charcoal
   skill: chop
-  level: 3
+  level: 1
   count: 2
   needs: {resources:log: 1}
   at: kiln

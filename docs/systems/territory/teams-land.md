@@ -77,9 +77,12 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   chunks, 64×64 pixels, zstd): `map_piece` [teammate, piece, bytes] → `Teams.pass_map` (one team, `MAP_PIECE_MOST`
   20 KB, a budget of `MAP_RATE` 48 KB/s up to `MAP_BURST`; the server checks the distance) → `map_passed` →
   `PlayerLink._on_map_passed` → the event `map_piece` [passer, piece, bytes] to that teammate only; the server only
-  passes the bytes on. The pieces nearest to the player go first (`MapShare.order`, made again every 5 s), at most
-  `SEND_BYTES` a step of 0.25 s; a piece goes to the same teammate again only once painted since
-  (`Minimap.stamps`, `bump`); a refused one is passed again; a teammate who left the world is passed it all again.
+  passes the bytes on. The pieces nearest to the player go first (`MapShare.order`, looked at every 5 s, made again when the player stands in
+  another piece or a region was added), at most `SEND_BYTES` a step of 0.25 s; a piece goes to the same teammate again only
+  once painted since (`Minimap.stamps`, `bump`); a refused one is passed again. Every player's game keeps its map
+  (`MapKeeper`, [../saving.md](../saving.md)), so what a teammate was passed is remembered from visit to visit with the
+  player's own (`MapShare.to_dict`, `MATES_MOST` 32 teammates) and does not go anew at each; all of it goes once more after
+  `REMEMBER` 7 days, in case the teammate's game lost its map.
   A piece that comes (`MapShare.take`, sizes checked, the decompressed size fixed) is laid under the player's own
   map: only what they had not seen shows, marked with alpha `Minimap.PALE` and drawn paler, darker and blurred by
   `shaders/map_ground.gdshader` (`PALE_WASH`; a tent blur of `BLUR` 2 over squares of `BLOCK` 2 map pixels, 25 reads
@@ -116,14 +119,15 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
 **How it is built (Т2: land)**
 - Land is taken only by a thing with the flag `claims` (the boundary post, `content/tools/boundary_post/`,
   `prop: post`); campfires and stations — no. `Placed.put_from_bag` asks `Territory.can_claim` (not on
-  another's land, there is a free plot) and after placing — `add_claim`. Such a thing is not a station
+  another's land, not in a server's peaceful circle round the start, [respawn-pvp.md](respawn-pvp.md), there is a free
+  plot) and after placing — `add_claim`. Such a thing is not a station
   (`Items.is_station`). A thin post casts no shadow from the sun (`Props.THIN_PROPS`): it is thinner than a
   texel of the shadow map, it gave a wide slab.
 - `src/shared/game/territory.gd` (`Session.territory`) — claims (`claims`: the centre — the post's cell, who
   placed it, the name) and plots of 2×2 cells (`SQUARE`, `squares`: plot → claim). A claim's plot holds all
   the levels within `territory_levels` (8) of the centre (`claim_at`). A player or their team paints plots by
   hand (`paint`): next to a plot of the claim that is already theirs, no farther than `territory_radius` (24)
-  plots from the centre, not on another's, while the budget suffices; one can erase one's plot, except the
+  plots from the centre, not on another's nor in the peaceful circle, while the budget suffices; one can erase one's plot, except the
   central one, if the rest stay connected with the centre. The budget (`budget`): `territory_start` (64) +
   `territory_per_level` (8) for each level of all the player's skills (decision 39; `skilled` —
   `SkillSet.total`, updated by `step` from `Session.step_things`; the days lived `played` are only counted);

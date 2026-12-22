@@ -35,7 +35,8 @@ that the rules read as is.
   players in turn); `sleepers()` — [asleep, all, awake names] for the sleeper's screen (`Protocol.SLEEPERS`, «Asleep: 2 of 3»); `sleep_speed()` — `SLEEP_SPEED` (12) while all live players sleep, otherwise 1: the
   runner (`src/server/runner.gd`) multiplies the tick's `delta` by it, and the night passes quickly;
   `push_on(who)` — what the beasts pushed the player with, taken once (the link sends it as the event
-  `push`). The world around the players: `zones()` — each player's chunk, the first respawn point of a
+  `push`); `sight` — what another player is to one's eye in the dark (`sight.gd`: hidden, a shape, known by name), which the
+  link asks before it tells of anybody ([network/server.md](network/server.md) «Strangers in the dark»). The world around the players: `zones()` — each player's chunk, the first respawn point of a
   dead one and where a player is about to go (`Character.going`, request `prepare`, for `GOING_MS`;
   `going_of(who)`); while a client's screen waits (`wanted_only`) its chunks' needs take `near_us` however far; `make_chunks(near_us, far_us, reach)` — generates the chunks within `reach` (`reach()`: `ZONE` 5
   or more for the widest screen of the players, `reach_for(view_half)` — half the screen's diagonal in
@@ -94,11 +95,12 @@ the server inside the game ([network.md](network.md)). The «Testing» page writ
 reads its own part of `world.json`, single player (`save_game.gd`) and the server (`server_store.gd`,
 `server_main.gd`) call it. `to_saved(info, created, played, server)` gives the whole file (the world's seed,
 settings, bundles, numberings, the clock, things, land, plans, tamed animals, boats, ice holes, decay; on a
-server also `SERVER_PARTS`: teams and fights); a caller adds only its own keys (the server's `next_player`).
+server also `SERVER_PARTS`: teams, fights and the start); a caller adds only its own keys (the server's `next_player`).
 `read_clock(clock, meta)` puts the clock back before the session is made (the first chunks show the saved
 season); `from_saved(meta, camp_at, server)` puts back the rest in the order the parts need (teams and land
 before things: a thing taken away tells the land), the old-save shim (`props`: the chest and campfire of a
-save from before placing) and the start camp of a new world. A new saved part of the session is added here
+save from before placing), the old stairs of the demo and test worlds left out (`still_set`, [saving.md](saving.md)
+«Conversions of old saves») and the start camp of a new world. A new saved part of the session is added here
 only.
 
 **Limits.** The player's body is moved by the client (`player.gd`), not the session: by decision 153 the
@@ -117,7 +119,8 @@ neither forgotten nor started twice, the zone made, the world the same to the bi
 stale after the tables changed, the generator let go with a task away; `making`: the player's zone, a step on a tiny budget and the job between calls, the stages
 around a zone in the order «its own chunk first», the accounting of work, a chunk whole, forgetting farther
 than `DROP` after leaving, no players — nothing to do; `saved`: a session saved comes back whole into a fresh
-one, the teams only on a server, a pre-placing save gets its chest back on both, a new world its camp);
+one, the teams only on a server, a pre-placing save gets its chest back on both, a new world its camp; `old_stairs`:
+the old stairs of a demo or test world left out, a player's own and those of a changed chunk kept);
 `tests/save_test.gd` (the server node under the root
 and leaves with the scene); `tests/unit/body_test.gd` (the things' shapes read by the session from models
 match the models); `tests/unit/net_requests_test.gd` (copies through the loop).

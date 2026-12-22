@@ -40,6 +40,7 @@ const FIRE_TREES := 10
 const FIRE_REACH := 16
 const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Cards := preload("res://src/shared/content/cards.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 
@@ -71,7 +72,7 @@ static func put_back(who) -> void:
 
 
 ## The world's switches back as the server has them: its rules (`own_rules`, Config.rules), the pace
-## of its clock and its own air, wind, moon and weather (the real one stays, Clock.real_wind).
+## of its clock and its own air, wind, moon and weather (the real one stays, Clock.real_wind), no rare phenomenon held.
 static func put_world_back(session, own_rules: Dictionary, day_speed: float) -> void:
 	var own = Rules.of(own_rules)
 	for k: String in RULES + ["building_decay_days"]:
@@ -82,6 +83,7 @@ static func put_world_back(session, own_rules: Dictionary, day_speed: float) -> 
 	clock.air_pin = clock.FREE_AIR
 	clock.wind_pin = -1.0
 	clock.wind_dir_pin = clock.FREE_WIND_DIR
+	clock.calendar.pin = ""
 	if clock.real_wind < 0.0:
 		clock.weather_auto = true
 
@@ -192,6 +194,15 @@ static func give_kit(who) -> void:
 				if inv.slots[i] != null and inv.slots[i][0] == id:
 					who.wear(i)
 					break
+
+
+## Puts every collectible card (Cards) into the album of `who` in each grade it lacks, sketches enough for the next one,
+## to look at them all and try putting one together (Protocol.ALBUM_KIT, «Выдать все карточки»).
+static func give_cards(who) -> void:
+	for r: Dictionary in Cards.ALL:
+		for g in Cards.GRADES.size():
+			for i in (Cards.SAME if g == 0 else 1) - who.album.count(r.id, g):
+				who.album.put_in(r.id, g, int(who.clock.now()))
 
 
 static func _give_blocks(who) -> void:

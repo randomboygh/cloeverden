@@ -14,10 +14,10 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 			# thing dyeable).
 			if _fit(args, [TYPE_STRING, TYPE_INT, TYPE_STRING]) and Crafting.BY_ID.has(args[0]) and Items.has(args[2]):
 				return workshop.start(Crafting.get_recipe(args[0]), args[1], Items.get_item(args[2]).id)
-			# With the parts it lacks made first (the player's switch) or only those parts
-			# (Workshop.PARTS_WITH, PARTS_ONLY): the dye "" for none.
+			# With the parts it lacks made first (the player's switch) or only those parts, or left
+			# at its station as a batch (Workshop.PARTS_WITH, PARTS_ONLY, AS_BATCH): the dye "" for none.
 			if _fit(args, [TYPE_STRING, TYPE_INT, TYPE_STRING, TYPE_INT]) and Crafting.BY_ID.has(args[0]) \
-					and (args[2] == "" or Items.has(args[2])) and args[3] >= 0 and args[3] <= 2:
+					and (args[2] == "" or Items.has(args[2])) and args[3] >= 0 and args[3] <= 3:
 				return workshop.start(Crafting.get_recipe(args[0]), args[1], Items.get_item(args[2]).id if args[2] != "" else "", args[3])
 		Protocol.CRAFT_FREE:
 			if _fit(args, [TYPE_STRING]) and Crafting.BY_ID.has(args[0]):
@@ -64,7 +64,16 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 					# A bag opened from the player's bag does not itself move.
 					if from == who.inventory and _opened.has(args[1]) or to == who.inventory and _opened.has(args[3]):
 						return false
-					return from.put_into(args[1], to, args[3])
+					var moved: bool = from.slots[args[1]] != null
+					var there: Variant = to.slots[args[3]]
+					if not from.put_into(args[1], to, args[3]):
+						return false
+					if moved:
+						_took_out(args[0])
+						# The two stacks swapped: what lay there came out for it.
+						if there != null and is_same(from.slots[args[1]], there):
+							_took_out(args[2])
+					return true
 		Protocol.BAG_MOVE:
 			if args.size() == 3 and args[1] is int:
 				var from = _bag(args[0])
@@ -75,31 +84,48 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 					var n := 0
 					for bags: Array in _turns(args[2], to, from):
 						n += from.move_slot_to(args[1], bags)
+					if n > 0:
+						_took_out(args[0])
 					return n
 		Protocol.BAG_ALL:
-			if args.size() == 3 and args[2] is int:
+			if (args.size() == 3 or args.size() == 4 and args[3] is Array) and args[2] is int:
 				var from = _bag(args[0])
 				var to = _bag(args[1])
 				if from != null and to != null and from != to:
+					var stay := _favourites(args[3]) if args.size() == 4 else []
 					var n := 0
 					for bags: Array in _turns(args[1], to, from):
-						n += from.move_all_to(bags, args[2], args[1] if from == who.inventory and args[1] is int else -1)
+						n += from.move_all_to(bags, args[2], args[1] if from == who.inventory and args[1] is int else -1, stay)
+					if n > 0:
+						_took_out(args[0])
 					return n
+		Protocol.BAG_SPREAD:
+			if _fit(args, [TYPE_INT, TYPE_ARRAY, TYPE_BOOL]):
+				return who.inventory.spread_to(_plain_chests(), args[0], _favourites(args[1]), args[2])
+			# Into the one store named alone, only what lies there already.
+			if args.size() == 4 and _fit(args.slice(0, 3), [TYPE_INT, TYPE_ARRAY, TYPE_BOOL]) and args[3] != null:
+				var to = _bag(args[3])
+				if to != null:
+					return who.inventory.spread_to([to], args[0], _favourites(args[1]), args[2], true)
 		Protocol.SORT:
 			if (args.size() == 3 or args.size() == 4 and args[3] is Array) and args[1] is String and args[2] is int:
 				var where = _bag(args[0])
 				if where != null:
-					# The favourites: only ids, as many as a sort takes.
-					var first: Array = args[3].slice(0, Inventory.FAVOURITES_MAX).filter(func(id: Variant) -> bool:
-						return id is String) if args.size() == 4 else []
-					where.sort(args[1], args[2], first)
+					where.sort(args[1], args[2], _favourites(args[3]) if args.size() == 4 else [])
 					return true
 		Protocol.BAG_DESTROY:
 			if args.size() == 2 and args[1] is int:
 				var where = _bag(args[0])
 				if where != null and _slot(where, args[1]):
+					_took_out(args[0])
 					return where.take_slot(args[1], 1 << 20)
 	return null
+
+
+## Something went out of the bag named `where` (_bag): out of a stranger's chest it is a theft (_took).
+func _took_out(where: Variant) -> void:
+	if where is Vector3i:
+		_took(session.placed.at(where))
 
 
 ## The bags what the player puts into bag `to`, named `where`, goes into, in turns (each the
@@ -114,16 +140,26 @@ func _turns(where: Variant, to, from) -> Array:
 	return [[to], beyond]
 
 
-## What does not fit into the store at `where` goes on into the other ordinary chests
-## (Items.is_chest: never into a drying rack, a trap or a box for travellers, decision 236)
-## within the hand's reach that `who` may open (Territory "chests"), nearest first, but
-## bag `from` (user 2026-12-07: «сундук полон» only when every chest near is full). None
-## for a bag that is not a placed chest.
+## What does not fit into the store at `where` goes on into the other ordinary chests near
+## (_plain_chests), but bag `from` (user 2026-12-07: «сундук полон» only when every chest near
+## is full). None for a bag that is not a placed chest.
 func _chests_beyond(where: Variant, from) -> Array:
 	if not where is Vector3i:
 		return []
 	var at: Dictionary = session.placed.at(where)
 	var skip = at.get("items") if not at.is_empty() else null
-	var near: Array = session.placed.stores_near(who.position + Vector3(0.0, 0.5, 0.0),
-		WorldActions.HAND_REACH + WorldActions.REACH_SLACK, who, true)
-	return near.map(func(e: Dictionary) -> Variant: return e.items).filter(func(c) -> bool: return c != from and c != skip)
+	return _plain_chests().filter(func(c) -> bool: return c != from and c != skip)
+
+
+## What the ordinary chests (Items.is_chest: never a drying rack, a trap or a box for
+## travellers, decision 236) within the hand's reach that `who` may open (Territory "chests")
+## hold, nearest first: where things go without the player naming the store.
+func _plain_chests() -> Array:
+	return session.placed.stores_near(who.position + Vector3(0.0, 0.5, 0.0),
+		WorldActions.HAND_REACH + WorldActions.REACH_SLACK, who, true).map(func(e: Dictionary) -> Variant: return e.items)
+
+
+## The favourites of the player a request brings (`given`, whatever a client sent): only ids, as
+## many as Inventory takes.
+static func _favourites(given: Array) -> Array:
+	return given.slice(0, Inventory.FAVOURITES_MAX).filter(func(id: Variant) -> bool: return id is String)

@@ -75,9 +75,7 @@ func refresh() -> void:
 	if key == _shown:
 		return
 	_shown = key
-	for c in _box.get_children():
-		_box.remove_child(c)
-		c.queue_free()
+	Kit.clear(_box)
 	if claim.is_empty():
 		_note("[you_are_not_on_marked]")
 		_laid()

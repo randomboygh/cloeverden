@@ -257,9 +257,9 @@ static func doing(m: Array) -> String:
 					return Lang.t("flees: the pack is alarmed")
 			return Lang.f("flees: %s", [_kind_title(cause)])
 		"hunt":
-			return Lang.f("hunts: %s", [_kind_title(cause)])
+			return Lang.t("comes for one asleep in a yard") if cause == "raid" else Lang.f("hunts: %s", [_kind_title(cause)])
 		"rest":
-			return Lang.t("sleeps: not its time")
+			return Lang.t("in its yard: asleep or on its eggs") if cause == "yard" else Lang.t("sleeps: not its time")
 		"warn":
 			return Lang.t("growls at a person")
 		"charge":
@@ -279,6 +279,10 @@ static func doing(m: Array) -> String:
 			return Lang.t("follows the leader")
 		"owner":
 			return Lang.t("with its owner")
+		"yard":
+			return Lang.t("goes to its feeder, water, nest or coop")
+		"raid":
+			return Lang.t("comes for one asleep in a yard")
 	return Lang.t("wanders")
 
 

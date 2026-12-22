@@ -3,24 +3,35 @@ extends RefCounted
 ## game is built from, so a new window is put together, not drawn anew. All static.
 ## Pieces: a window's title, a caption, a note; a window's button (plain, accent), a
 ## square button with an icon, a framed one of the game's screen, a switch (switch.gd); a text
-## field; a column and a row; a list that scrolls (by finger too) with the settings'
-## insets; the big touch buttons' looks and a colour swatch. With them: KitWindow
-## (window.gd, a window over a shade of the screen), TwoTap (two_tap.gd, a button that
-## asks first), ChoiceRows (choice_rows.gd, rows «name ‹ value ›»), SlotStrip
-## (slot_strip.gd, cells between arrows: the hotbar, the build and farming palettes) and
-## FadingList (fading_list.gd, lines that come and go: the toasts, the chat, the server's notices). «Тестирование» → «Отладка» → «Витрина интерфейса» shows them all;
-## a new piece goes there too (docs/systems/ui.md).
+## field and a box of several lines; a column and a row; a list that scrolls (by finger too) with the settings'
+## insets; the big touch buttons' looks and a colour swatch; a paper tag, a balloon, a key's
+## cap and a picture among words. With them: KitWindow (window.gd, a window over a shade of
+## the screen), TwoTap (two_tap.gd, a button that asks first), ChoiceRows (choice_rows.gd,
+## rows «name ‹ value ›»), SlotStrip (slot_strip.gd, cells between arrows: the hotbar, the
+## build and farming palettes), FadingList (fading_list.gd, lines that come and go: the
+## toasts, the chat, the server's notices) and Callouts (callouts.gd, words at the controls
+## of the darkened screen). «Тестирование» → «Отладка» → «Витрина интерфейса» shows them
+## all; a new piece goes there too (docs/systems/ui.md).
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const TextField := preload("res://src/client/ui/text_field.gd")
 const Switch := preload("res://src/client/ui/kit/switch.gd")
-const PatchBox := preload("res://src/client/common/patch_box.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
 
 ## The height of a window's buttons and tabs, in UI pixels.
 const BUTTON_H := 30
 ## A text field's height.
 const FIELD_H := 26
+## The room in a paper tag round its words (`paper`), and between its parts.
+const PAPER_PAD := Vector4(7, 5, 7, 6)
+const PAPER_GAP := 6
+## The room round a page of words (`sheet`).
+const SHEET_PAD := Vector4(12, 11, 12, 12)
+## The least from a balloon's end to the middle of its tail (`point_tail`).
+const TAIL_ROOM := 12
+## The least a key's cap is wide and tall (`key_cap`).
+const CAP := Vector2(19, 18)
 ## A square button's side (the rows' arrows, the trash).
 const SQUARE := 32
 ## The share of a portrait screen's height a window's panel stands at most (user
@@ -82,6 +93,15 @@ static func shrink(wide: float, room: float, up := 1.0) -> float:
 ## frame's padding and `margin` on each side counted (`shrink`).
 static func window_shrink(column: float, across: float, up := 1.0, margin := 8.0) -> float:
 	return shrink(column + UiStyle.PAD.x + UiStyle.PAD.z + 2 * margin, across, up)
+
+
+## Panel `p`, in no container, as small as its parts, and drawn smaller where only `room` UI pixels are
+## for it (`shrink`); how large it then stands.
+static func fit_panel(p: Control, room: Vector2) -> Vector2:
+	p.reset_size()
+	var up := up_of(p.get_parent() as CanvasItem)
+	p.scale = Vector2.ONE * minf(shrink(p.size.x, room.x, up), shrink(p.size.y, room.y, up))
+	return p.size * p.scale
 
 
 ## How many screen pixels a UI pixel of `c` takes (its own scale and its parents').
@@ -161,6 +181,41 @@ static func duel_button(text: String, action := Callable(), width := 0.0, height
 	return b
 
 
+## The arrow of a button that leads on (`leads`): the room to its right, as the words keep on their left, and how
+## much of the words' colour it takes, so that they come first.
+const LEAD_ROOM := 10
+const LEAD_ALPHA := 0.6
+
+
+## Gives button `b` of a menu the arrow «>» at its right end: a press leads to another page in the same panel or
+## window («Одиночная игра», «Клавиши» of the settings). One that opens a window («Настройки» of the main menu),
+## acts at once («Выход») or goes back has none (the user 2026-12-22; docs/systems/ui/kit.md «The arrow»).
+## Drawn over the face, so the words keep their place, in their colour in every state. Returns `b`.
+static func leads(b: Button) -> Button:
+	b.draw.connect(_draw_lead.bind(b))
+	return b
+
+
+static func _draw_lead(b: Button) -> void:
+	var word := "font_color"
+	match b.get_draw_mode():
+		BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED:
+			word = "font_pressed_color"
+		BaseButton.DRAW_HOVER:
+			word = "font_hover_color"
+		BaseButton.DRAW_DISABLED:
+			word = "font_disabled_color"
+	var c := b.get_theme_color(word)
+	# The picture is drawn in INK: tinted by what is left to the words' colour.
+	c = Color(c.r / UiStyle.INK.r, c.g / UiStyle.INK.g, c.b / UiStyle.INK.b, c.a * LEAD_ALPHA)
+	var pic := UiStyle.icon("next")
+	# In the middle of the face, where the words are: between the frame's own margins.
+	var box := b.get_theme_stylebox("normal")
+	var top := box.get_margin(SIDE_TOP)
+	var high := b.size.y - top - box.get_margin(SIDE_BOTTOM)
+	b.draw_texture(pic, Vector2(b.size.x - LEAD_ROOM - pic.get_width(), floorf(top + (high - pic.get_height()) * 0.5)), c)
+
+
 ## A square button with icon `icon` (a name of UiStyle.ICONS or a texture) and tooltip `tip`.
 static func icon_button(icon: Variant, tip: String, action := Callable(), side := SQUARE) -> Button:
 	var b := button("", action, side, side)
@@ -205,6 +260,21 @@ static func field(hint := "", width := 0.0, most := 0, height := FIELD_H) -> Lin
 	return f
 
 
+## A field of several lines, `width` × `height`, for words of the player's own (never read as a key): framed as `field`
+## is, its lines wrapped, `hint` (in words) while empty. It stands in a list: TextField.fit_box.
+static func text_box(hint: String, width: float, height: float) -> TextEdit:
+	var b := TextEdit.new()
+	b.placeholder_text = hint
+	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	b.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	b.custom_minimum_size = Vector2(width, height)
+	for state in ["normal", "focus", "read_only"]:
+		b.add_theme_stylebox_override(state, UiStyle.field(state == "focus"))
+	b.add_theme_color_override("font_color", UiStyle.INK)
+	b.add_theme_color_override("font_placeholder_color", Color(UiStyle.MUTED, 0.6))
+	return TextField.fit_box(b)
+
+
 ## Gives text `l` the room a list's rows keep from their sides (UiStyle.BAR_GAP), so
 ## words never stand closer to a window's frame than a row's name does. A window of the
 ## kit (window.gd) gives it to every text put straight into its column; a text inside
@@ -234,6 +304,13 @@ static func row(gap := 4) -> HBoxContainer:
 	return r
 
 
+## Takes everything out of `box` for it to be filled anew: at once, as what is only freed keeps its room till the frame ends.
+static func clear(box: Node) -> void:
+	for c in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
+
+
 ## The height of a section strip (`section`).
 const SECTION_H := 14
 
@@ -243,8 +320,6 @@ const SECTION_H := 14
 ## It parts the bag from a chest in the inventory and the sections of the settings.
 static func section(icon: Variant, tip := "", text := "") -> HBoxContainer:
 	var row := HBoxContainer.new()
-	# The buttons under it are a run of their own for the sun's streak (one_streak).
-	row.set_meta(PatchBox.STREAK_BREAK, true)
 	row.add_theme_constant_override("separation", 6)
 	row.custom_minimum_size.y = SECTION_H
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -264,11 +339,98 @@ static func section(icon: Variant, tip := "", text := "") -> HBoxContainer:
 	return row
 
 
-## Marks `list`, a column of rows with words between their buttons or of cards with buttons in them, so
-## the sun's streak (PatchBox) never lies on buttons one after another, across or down: only the first
-## row of buttons of each section (Kit.section) has one (the user 2026-12-22; the tab «Команда»).
-static func one_streak(list: Control) -> void:
-	list.set_meta(PatchBox.STREAK_LIST, true)
+## A picture among words: icon `icon` (a name of UiStyle.ICONS, or a texture) at its own size.
+static func picture(icon: Variant) -> TextureRect:
+	var pic := TextureRect.new()
+	pic.texture = UiStyle.icon(icon) if icon is String else icon
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return pic
+
+
+## A key's cap with the key's name `text` on it (Keys.names), cream and `side` pixels wide at least; `flat`: a plain
+## scrap as tall as the letters, for a line that must stay thin (ActionTip).
+static func key_cap(text: String, side := 0.0, flat := false) -> PanelContainer:
+	var cap := PanelContainer.new()
+	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var room := Vector4(2, 1, 2, 1) if flat else Vector4(6, 4, 5, 6)
+	var box: StyleBox
+	if flat:
+		box = StyleBoxFlat.new()
+		(box as StyleBoxFlat).bg_color = UiStyle.INK
+	else:
+		# Cream in the «Стекло» style too: its letters are dark.
+		box = UiStyle.wood_of(UiStyle.button_in("normal", UiStyle.INK)).duplicate()
+		cap.custom_minimum_size = Vector2(maxf(side, CAP.x), maxf(side, CAP.y))
+	box.content_margin_left = room.x
+	box.content_margin_top = room.y
+	box.content_margin_right = room.z
+	box.content_margin_bottom = room.w
+	cap.add_theme_stylebox_override("panel", box)
+	var l := UiStyle.label(text, UiStyle.DARK_INK)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cap.add_child(l)
+	return cap
+
+
+## A paper tag: a cream scrap in a dark edge (the speech balloon's frame), its `parts` side by side: a control (a
+## key's cap, a `picture`) or a text, broken into at most `lines` lines as even as its words allow. It says what
+## a thing of the screen does (Callouts).
+static func paper(parts: Array, lines := 1) -> PanelContainer:
+	var r := row(PAPER_GAP)
+	for part: Variant in parts:
+		if part is Control:
+			r.add_child(part)
+			continue
+		var l := UiStyle.label(UiStyle.text_balanced(part, lines), UiStyle.DARK_INK)
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.add_theme_constant_override("line_spacing", 3)
+		r.add_child(l)
+	return sheet(r, PAPER_PAD)
+
+
+## A sheet of the same paper with `content` on it, `pad` round it: a page of words (a server's rules, ServerCard). Its
+## letters are DARK_INK, the faded ones PAPER_FADED.
+static func sheet(content: Control, pad := SHEET_PAD) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override("panel", UiStyle.balloon(UiStyle.INK, UiStyle.EDGE, pad))
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(content)
+	return p
+
+
+## A `paper` with a tail under its middle, whose tip points at what is spoken of (or at who speaks).
+static func balloon(parts: Array, lines := 1) -> VBoxContainer:
+	# The tail's top row lies over the paper's bottom edge: the two are one shape.
+	var c := column(-1)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(paper(parts, lines))
+	var room := MarginContainer.new()
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(room)
+	var tail := TextureRect.new()
+	tail.texture = UiStyle.balloon_tail(UiStyle.INK, UiStyle.EDGE)
+	tail.stretch_mode = TextureRect.STRETCH_KEEP
+	tail.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	tail.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	room.add_child(tail)
+	return c
+
+
+## Puts the tail of `b` (`balloon`) `off` pixels right of its middle, never at its corners: a balloon moved aside still
+## points at the same.
+static func point_tail(b: VBoxContainer, off: int) -> void:
+	var most := maxi(0, floori(b.get_child(0).get_combined_minimum_size().x * 0.5) - TAIL_ROOM)
+	off = clampi(off, -most, most)
+	# The tail is centred in what its room's margin leaves.
+	b.get_child(1).add_theme_constant_override("margin_left", maxi(0, 2 * off))
+	b.get_child(1).add_theme_constant_override("margin_right", maxi(0, -2 * off))
 
 
 static func _section_bar() -> ColorRect:
@@ -281,39 +443,10 @@ static func _section_bar() -> ColorRect:
 	return bar
 
 
-## The red dots are shown (the setting «Новинки» not «выкл», SettingsApply).
-static var dots_on := true
-
-
-## A small round dot in the top right corner of `c` (a button, a tab, a row): there is
-## something new behind it (a newer build behind «Что нового», a fresh entry of the
-## knowledge book). A round of pixels, DANGER in an EDGE rim; `c` keeps it as its child
-## "Dot", shown or hidden by `on`.
+## The red dot of `c` (a button, a tab, a row, a cell): something of the game behind it is not seen yet (an entry of
+## the knowledge book, a recipe, an ask missed, a newer build). Every rule of the dots is Dot's (dot.gd).
 static func dot(c: Control, on: bool) -> void:
-	on = on and dots_on
-	var d: Control = c.get_node_or_null("Dot")
-	if d == null and on:
-		d = Control.new()
-		d.name = "Dot"
-		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		d.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		d.offset_left = -4 - 8
-		d.offset_right = -4
-		d.offset_top = 4
-		d.offset_bottom = 4 + 8
-		d.draw.connect(_draw_dot.bind(d))
-		c.add_child(d)
-	if d != null:
-		d.visible = on
-
-
-static func _draw_dot(d: Control) -> void:
-	for y in 8:
-		var w: int = [4, 6, 8, 8, 8, 8, 6, 4][y]
-		d.draw_rect(Rect2((8 - w) * 0.5, y, w, 1), UiStyle.EDGE)
-		var f: int = [0, 4, 6, 6, 6, 6, 4, 0][y]
-		if f > 0:
-			d.draw_rect(Rect2((8 - f) * 0.5, y, f, 1), UiStyle.DANGER)
+	Dot.mark(c, on)
 
 
 ## Empty room `height` tall in a column.

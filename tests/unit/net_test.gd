@@ -25,6 +25,11 @@ const Presence := preload("res://src/shared/game/presence.gd")
 const Lan := preload("res://src/shared/net/lan.gd")
 const LanBeacon := preload("res://src/server/lan_beacon.gd")
 const LanFinder := preload("res://src/client/net/lan_finder.gd")
+const ServerFacts := preload("res://src/shared/net/server_facts.gd")
+const ServerAsker := preload("res://src/client/net/server_asker.gd")
+const Motd := preload("res://src/shared/net/motd.gd")
+const Server := preload("res://src/server/server.gd")
+const Config := preload("res://src/server/config.gd")
 
 
 func run() -> void:
@@ -39,6 +44,8 @@ func run() -> void:
 	_test_socket_silence()
 	_test_people_split()
 	_test_lan()
+	_test_asker()
+	_test_motd_told()
 	_test_versions()
 
 
@@ -79,7 +86,7 @@ func _test_lan() -> void:
 	finder.hear_port = 7792
 	finder.targets = PackedStringArray(["127.0.0.1"])
 	finder.open()
-	var card := func() -> PackedByteArray: return Lan.card(7777, "Home\nworld", 2, 8, true)
+	var card := func() -> PackedByteArray: return Lan.card(7777, ServerFacts.of("Home\nworld", 2, 8, true, "all", 60))
 	var t0 := Time.get_ticks_msec()
 	var now := 100.0
 	beacon._next_announce = INF
@@ -93,7 +100,8 @@ func _test_lan() -> void:
 	_check(list.size() == 1 and list[0].url == "ws://127.0.0.1:7777", "the question is answered with the server's address: %s" % [list])
 	if list.size() == 1:
 		_check(list[0].title == "Home world" and list[0].online == 2 and list[0].most == 8 and list[0].password
-			and list[0].same, "the card carries the name, the players and the password: %s" % [list[0]])
+			and list[0].same and list[0].pvp == "all" and list[0].newcomer == 60,
+			"the card carries the name, the players, the password and the fights: %s" % [list[0]])
 	_check(beacon.answers == 1, "one question, one answer: %d" % beacon.answers)
 	# Forgotten after a while unheard, then heard again by the server's own broadcast.
 	_check(finder.poll(now + Lan.FORGET_AFTER + 1.0) and finder.found.is_empty(), "a server unheard for a while leaves the list")
@@ -107,6 +115,145 @@ func _test_lan() -> void:
 	_check(finder.found.size() == 1, "the server's broadcast is heard without a question")
 	finder.close()
 	beacon.close()
+
+
+## A server asked before anyone joins it (Protocol.ABOUT) tells its facts, to a game with slow frames too; one of
+## before the question (it closes with «hello first») and an address nobody listens on are told apart; an address half
+## typed is not asked, a whole one only once it stands still, an answered one not again at once.
+func _test_asker() -> void:
+	var cfg := Config.new()
+	cfg.title = "Дача"
+	cfg.port = 7797
+	cfg.bind = "127.0.0.1"
+	cfg.max_players = 5
+	cfg.password = "тайна"
+	cfg.pvp = "off"
+	cfg.motd = "Только для своих"
+	var server := Server.new(null, cfg, {"mods": []})
+	var old := TCPServer.new()
+	if server.listen() != OK or old.listen(7798, "127.0.0.1") != OK:
+		_check(false, "the test's servers listen")
+		return
+	var asker := ServerAsker.new()
+	var there := "ws://127.0.0.1:7797"
+	var before := "ws://127.0.0.1:7798"
+	var nobody := "ws://127.0.0.1:7799"
+	_check(asker.state(there) == ServerAsker.NONE and asker.facts(there).is_empty(), "nothing is known of a server not asked")
+	asker.ask(there, 100.0)
+	asker.ask(before, 100.0)
+	asker.ask(nobody, 100.0)
+	_check(asker.state(there) == ServerAsker.ASKING, "a server is being asked")
+	var left: Array[WebSocketPeer] = []
+	var answer: Array = []
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 5000 and [there, before, nobody].any(func(u: String) -> bool: return asker.state(u) == ServerAsker.ASKING):
+		asker.poll(100.0 + (Time.get_ticks_msec() - t0) / 1000.0)
+		server.poll()
+		if old.is_connection_available():
+			var peer := WebSocketPeer.new()
+			peer.accept_stream(old.take_connection())
+			left.append(peer)
+		for peer in left:
+			peer.poll()
+			while peer.get_available_packet_count() > 0:
+				answer.append(Protocol.decode(peer.get_packet()))
+				peer.close(4000, "hello first")
+		OS.delay_msec(5)
+	var f := asker.facts(there)
+	_check(asker.state(there) == ServerAsker.TOLD and f.get("title") == "Дача" and f.get("online") == 0 and f.get("most") == 5
+		and f.get("password") == true and f.get("same") == true and f.get("pvp") == "off", "a server asked tells what it is: %s" % [f])
+	_check(not str(f).contains("свои") and not str(server.facts()).contains("свои"), "but not its message of the day")
+	_check(asker.state(before) == ServerAsker.OLD and answer == [[Protocol.ABOUT, 1, []]], "one that wants a hello first is of a version of before: %s" % [answer])
+	_check(asker.state(nobody) == ServerAsker.SILENT, "nobody there: no answer")
+	_check(server.accounts.is_empty(), "nobody came in by the question")
+	t0 = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 5000 and not server.peers.is_empty():
+		server.poll()
+		OS.delay_msec(5)
+	_check(server.peers.is_empty(), "the connection is closed after the answer")
+	# A phone draws a few frames a second while the menu opens: the answer is not lost to a close right behind it.
+	var slow := ServerAsker.new()
+	slow.ask(there, 0.0)
+	t0 = Time.get_ticks_msec()
+	var looked := t0 - 300
+	while Time.get_ticks_msec() - t0 < 5000 and slow.state(there) == ServerAsker.ASKING:
+		if Time.get_ticks_msec() - looked >= 300:
+			looked = Time.get_ticks_msec()
+			slow.poll((looked - t0) / 1000.0)
+		server.poll()
+		OS.delay_msec(5)
+	_check(slow.state(there) == ServerAsker.TOLD and slow.facts(there) == f, "a game with slow frames hears the answer: %d" % slow.state(there))
+	slow.close()
+	# One that keeps its connection after the answer goes as any that says no hello.
+	var stays := WebSocketPeer.new()
+	stays.connect_to_url(there)
+	var asked := false
+	var told: Array = []
+	var held := false
+	t0 = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 5000 and stays.get_ready_state() != WebSocketPeer.STATE_CLOSED:
+		server.poll()
+		stays.poll()
+		if stays.get_ready_state() == WebSocketPeer.STATE_OPEN and not asked:
+			asked = true
+			stays.put_packet(Protocol.encode(Protocol.request(Protocol.ABOUT, 1, [])))
+		while stays.get_available_packet_count() > 0:
+			told.append(Protocol.decode(stays.get_packet()))
+			held = server._pending("127.0.0.1") == 1
+			for peer in server.peers:
+				peer.since -= Server.HELLO_WAIT
+		OS.delay_msec(5)
+	_check(told.size() == 1 and held and stays.get_close_reason() == Protocol.HELLO_FIRST and server.accounts.is_empty(),
+		"one that stays after the answer is put out as any that says no hello: %s, %s" % [told.size(), stays.get_close_reason()])
+	# Asked again only after AGAIN seconds; meanwhile what it told stays.
+	asker.ask(there, 101.0)
+	_check(not asker.poll(101.0) and asker.state(there) == ServerAsker.TOLD, "one just answered is not asked again at once")
+	asker.ask(there, 200.0)
+	_check(asker.poll(200.0) and asker.state(there) == ServerAsker.TOLD and asker.facts(there) == f, "asked again later, it stands as it told before")
+	asker.close()
+	# Typed letter by letter: only a whole address that stands still is asked.
+	var worth := {"ws://192.168.1:7777": false, "ws://192.168.1.5:7777": true, "ws://1:7777": false, "wss://quiet": false,
+		"wss://quiet.t": false, "wss://quiet.trycloudflare.com": true, "ws://localhost:7777": true, "wss://": false, "": false,
+		"ws://[::1]:7777": true}
+	var wrong := worth.keys().filter(func(u: String) -> bool: return asker.may_ask(u) != worth[u])
+	_check(wrong.is_empty(), "only a whole address is asked: %s" % [wrong])
+	asker.typed("ws://127.0.0.1:7796", 300.0)
+	asker.poll(300.0 + ServerAsker.STILL * 0.5)
+	_check(asker._asks.get("ws://127.0.0.1:7796") == null and asker.state("ws://127.0.0.1:7796") == ServerAsker.ASKING, "an address being typed waits")
+	asker.poll(300.0 + ServerAsker.STILL * 1.1)
+	_check(asker._asks.get("ws://127.0.0.1:7796") != null, "and is asked once it stands still")
+	asker.close()
+	asker.secure = true
+	_check(not asker.may_ask("ws://192.168.1.5:7777") and asker.may_ask("wss://quiet.trycloudflare.com"),
+		"a page over https asks only over wss")
+	server.tcp.stop()
+	old.stop()
+
+
+## The server's message of the day comes to the game safe, whatever the server sent, and a later one is said in
+## the chat, the first (it comes with the welcome) is not.
+func _test_motd_told() -> void:
+	var said: Array = []
+	var hud := Chat.new()
+	hud.said = said
+	var link := ServerLink.new(null)
+	link.game = {"hud": hud}
+	link.take_motd("Добро пожаловать\nhttp://evil.example/x [bag_is_full]")
+	_check(link.motd == "Добро пожаловать\n%s [bag_is_full]" % Motd.CUT and said.is_empty(), "the message is kept, made safe: %s" % link.motd)
+	link.take_motd("Сегодня ярмарка\nу моста")
+	_check(said == [[0, "[server_name]", "Сегодня ярмарка у моста"]], "a new one is said in the chat on one line: %s" % [said])
+	link.take_motd("Сегодня ярмарка\nу моста")
+	link.take_motd("")
+	_check(said.size() == 1 and link.motd == "", "the same again, or none, is not")
+	hud.free()
+
+
+## Stands for the HUD: keeps what the chat is told.
+class Chat extends Node:
+	var said: Array
+
+	func hear(id: int, who: String, text: String, _team := false) -> void:
+		said.append([id, who, text])
 
 
 ## A client welcomed says PING when it has sent nothing for a while, and takes a server it
@@ -173,7 +320,7 @@ func _test_people_split() -> void:
 	var first := _events(a.flush())
 	var persons: Array = first.filter(func(e: Array) -> bool: return e[0] == Protocol.PERSON)
 	var moves: Array = first.filter(func(e: Array) -> bool: return e[0] == Protocol.PEOPLE)
-	_check(persons.size() == 1 and persons[0][1] == [[2, "Боря", b.who.inventory.gear, false, b.who.looks, b.who.inventory.gear_dye, "", 0.0]]
+	_check(persons.size() == 1 and persons[0][1] == [[2, "Боря", b.who.inventory.gear, false, b.who.looks, b.who.inventory.gear_dye, "", 0.0, 0]]
 		and moves.size() == 1 and moves[0][1][0].size() == 14 and first.find(persons[0]) < first.find(moves[0]),
 		"a player is told who another is, then how they move: %s" % [persons])
 	var you: Array = first.filter(func(e: Array) -> bool: return e[0] == Protocol.YOU)
@@ -195,7 +342,7 @@ func _test_people_split() -> void:
 	var m := Mirror.new(null)
 	_check(m.take_moves(moves[0][1]).is_empty(), "a move of one not known yet waits for who they are")
 	var whole: Array = m.take_persons(persons[0][1])
-	_check(whole.size() == 1 and whole[0].size() == 26 and not whole[0][24] and not whole[0][25] and whole[0][1] == "Боря" and whole[0][2] == moves[0][1][0][1]
+	_check(whole.size() == 1 and whole[0].size() == 27 and not whole[0][24] and not whole[0][25] and whole[0][26] and whole[0][1] == "Боря" and whole[0][2] == moves[0][1][0][1]
 		and whole[0][8] == (moves[0][1][0][5] & Protocol.ON_GROUND != 0), "the game puts who and how together: %s" % [whole])
 	# A helper of another one's felling is told as one (HELPING): their blows leave the way the tree falls
 	# to the lead's (TreeHits.hit `leads`).
@@ -403,6 +550,17 @@ func _test_server_list() -> void:
 	_check(here.size() == OldKeys.MOST and here[0] == given[9] and here[1] == given[1] and here[2] == given[-1] and here.count(given[1]) == 1
 		and not "not a key" in here, "the keys servers gave are kept: this address's first, then the last given, each once, at most %d" % OldKeys.MOST)
 	_check(ServerList.old_keys("ws://new:1")[0] == given[1], "at a new address the last given first")
+	# What a recent server told of its fights stays till it leaves the list; what its card showed stays longer.
+	var told: String = ServerList.recent()[0].url
+	_check(ServerList.facts(told).is_empty() and ServerList.seen(told) == "", "of a server of before nothing is known yet")
+	ServerList.set_facts(told, "all", 60)
+	ServerList.set_facts("ws://never:1", "all", 60)
+	ServerList.set_facts(told, "junk", 5)
+	ServerList.set_seen(told, "abc")
+	_check(ServerList.facts(told) == {"pvp": "all", "newcomer": 60} and ServerList.facts("ws://never:1").is_empty()
+		and ServerList.seen(told) == "abc", "what a recent server told is kept: %s" % [ServerList.facts(told)])
+	ServerList.forget(told)
+	_check(ServerList.facts(told).is_empty() and ServerList.seen(told) == "abc", "forgotten, it leaves only what its card showed")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ServerList.path))
 	ServerList.path = was
 	# A name the game gave (none set) goes to the server in words, which lets no key in

@@ -16,6 +16,7 @@ extends "res://src/client/ui/hud_menus.gd"
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const UiLight := preload("res://src/client/common/ui_light.gd")
+const GlintLines := preload("res://src/client/common/glint_lines.gd")
 const PerfPanel := preload("res://src/client/ui/perf_panel.gd")
 const TouchStick := preload("res://src/client/input/touch_stick.gd")
 const StickZone := preload("res://src/client/input/stick_zone.gd")
@@ -34,6 +35,8 @@ const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Vessels := preload("res://src/shared/game/vessels.gd")
 const HudFade := preload("res://src/client/ui/hud_fade.gd")
 const HudGlass := preload("res://src/client/ui/hud_glass.gd")
+const FirstDay := preload("res://src/client/game/first_day.gd")
+const WorldStore := preload("res://src/shared/world/world_store.gd")
 ## The camera cross: the width of its arms at the sides and the height of those above
 ## and below, and the middle (the view as text).
 const DPAD_SIDE := 22
@@ -75,6 +78,9 @@ func _ready() -> void:
 	add_child(fader)
 	glass = HudGlass.new(self)
 	add_child(glass)
+	cards = EntryCards.new(self)
+	add_child(cards)
+	GlintLines.set_screen([_left] + fader.parts(), fader.others())
 
 
 ## Who sleeps on the server (Protocol.SLEEPERS), for the sleeper's screen.
@@ -132,11 +138,18 @@ func _build_left() -> void:
 	_left.add_child(pinned)
 	pinned.opened.connect(open_craft_at)
 	pinned.unpinned.connect(pin_recipe.bind(""))
+	next_step = NextStep.new(game)
+	next_step.waits = _hints_wait
+	_left.add_child(next_step)
+	next_step.crafting.connect(open_craft_at)
+	next_step.article.connect(open_first_day)
+	next_step.put_off.connect(_put_hints_off)
 	# Over the whole top of the interface, which moves down under it.
 	perf = game.perf if game != null and game.get("perf") != null else PerfPanel.new()
 	perf.visible = false
 	add_child(perf)
 	perf.resized.connect(_place_top)
+	perf.stalled.connect(offer_report)
 	# The toasts in a list of their own over the room it keeps under the state (the list
 	# closes up as the oldest fades away), and the server's notices to its host under them.
 	for list: FadingList in [FadingList.new(), FadingList.new()]:
@@ -148,13 +161,15 @@ func _build_left() -> void:
 		_left.add_child(area)
 		area.add_child(list)
 		list.minimum_size_changed.connect(_fit_area.bind(list))
+		list.child_entered_tree.connect(_place_toasts.unbind(1))
+		area.item_rect_changed.connect(_fit_area.bind(list))
 		if toasts == null:
 			toasts = list
 		else:
 			_server_notes = list
 
 
-## The buttons along the top: statistics, testing, chat, gestures, the bag and the menu.
+## The buttons along the top: statistics, testing, chat, gestures, the knowledge book, the bag and the menu.
 func _build_top() -> void:
 	top_row = ButtonLines.new()
 	add_child(top_row)
@@ -171,6 +186,10 @@ func _build_top() -> void:
 	game.land.changed.connect(_show_land)
 	game.land.entered.connect(_on_land_entered)
 	game.land.painting_toggled.connect(_on_painting_toggled)
+	game.land.peace_crossed.connect(_on_peace_crossed)
+	game.team.shield_changed.connect(_on_shield_changed)
+	book_button = _icon_button(top_row, "book", "[knowledge_book_key]", open_book)
+	Keys.tip(book_button, "[knowledge_book_key]", "book")
 	_bag_button = _icon_button(top_row, "backpack", "[character_bag_and_crafting]", toggle_bag)
 	menu_button = _icon_button(top_row, "menu", "[menu]", toggle_menu)
 
@@ -316,6 +335,8 @@ func _build_map() -> void:
 	game.team.mates_changed.connect(map_view.redraw)
 	game.team.calls_changed.connect(minimap.team_marks_changed)
 	game.team.marks_changed.connect(minimap.team_marks_changed)
+	game.team.fights_changed.connect(_on_fights_changed)
+	game.link.loss_changed.connect(_on_loss_changed)
 	# The team's calls «Сюда» in the world, under the rest of the interface.
 	here_marks = HereMarks.new(game)
 	add_child(here_marks)
@@ -327,6 +348,9 @@ func _build_map() -> void:
 		map_view.markers = game.markers
 		game.markers.changed.connect(minimap.redraw)
 		game.markers.changed.connect(map_view.redraw)
+	if game.get("seen") != null:
+		minimap.seen = game.seen
+		game.seen.changed.connect(_on_seen)
 	if game.trail != null:
 		minimap.trail = game.trail
 		game.trail.changed.connect(minimap.redraw)
@@ -462,6 +486,8 @@ func _build_hotbar() -> void:
 	farm_bar = FarmBar.new(game)
 	farm_bar.visible = false
 	add_child(farm_bar)
+	for bar: Control in [build_bar, farm_bar]:
+		bar.minimum_size_changed.connect(_on_mode_bar_resized)
 
 
 ## The touch controls: the stick, the action button and the jump button.
@@ -508,7 +534,7 @@ func _build_touch() -> void:
 
 
 ## The key hints, the hover hint, the loading line and the windows over the game: chat,
-## the person's card and the bag.
+## the cards of a person and an animal tapped and the bag.
 func _build_windows() -> void:
 	_keys = _panel(self)
 	_keys.add_child(UiStyle.label("", UiStyle.MUTED))
@@ -519,12 +545,20 @@ func _build_windows() -> void:
 	_tip.visible = false
 	action_tip = ActionTip.new()
 	add_child(action_tip)
+	stroke_size = StrokeSize.new(game)
+	add_child(stroke_size)
 
 	_loading = _panel(self)
 	_loading_label = UiStyle.label()
 	_loading_label.add_theme_font_size_override("font_size", UiStyle.FONT_SIZE_BIG)
 	_loading.add_child(_loading_label)
 
+	book_hint = BookHint.new(game)
+	book_hint.allowed = _hints_on
+	book_hint.waits = _hint_waits
+	add_child(book_hint)
+	book_hint.opened.connect(func(id: String) -> void: open_book_at("guide", id))
+	book_hint.visibility_changed.connect(_on_book_hint)
 	chat = ChatBox.new(game)
 	add_child(chat)
 	if game.duel != null:
@@ -532,6 +566,8 @@ func _build_windows() -> void:
 		add_child(duel_bar)
 	person = PersonCard.new(game)
 	add_child(person)
+	animal = AnimalCard.new(game)
+	add_child(animal)
 	# Under the bag and the other windows: a window opened stands over the asks.
 	asks = AskList.new(game)
 	add_child(asks)
@@ -545,8 +581,13 @@ func _build_windows() -> void:
 	bag.visibility_changed.connect(_on_bag_shown)
 	# A window at the bottom moves the view up while it covers the character (lift_view).
 	bag.visibility_changed.connect(lift_view)
-	bag.item_rect_changed.connect(lift_view)
+	bag.panel.item_rect_changed.connect(lift_view)
+	# An article of «Книга знаний» opened by an event lights the dot on its button (mark_book).
+	if game.workshop != null:
+		game.workshop.changed.connect(_on_lived)
 	game.character.state_changed.connect(_counts_later)
+	var album = game.character.album
+	album.came.connect(_on_card_part)
 
 
 ## The system's back (main.gd marks its Escape) opens the pause menu only when given
@@ -594,13 +635,25 @@ func _unhandled_input(event: InputEvent) -> void:
 			game.settings.set_ai_debug(not game.settings.ai_debug)
 			get_viewport().set_input_as_handled()
 		"gestures":
-			# Under the pause (and the windows it opens) the game's windows do not open over it.
-			if _gesture_button.visible and not bag.visible and not _shade.visible:
+			# Under the pause (and the windows it opens) or the book the game's windows do not open over it.
+			if _gesture_button.visible and not bag.visible and not _shade.visible and not book_open():
 				toggle_gestures()
 				get_viewport().set_input_as_handled()
+		"whistle":
+			if not bag.visible and not _shade.visible and not book_open() and not game.player.dead and not game.player.asleep:
+				make_gesture("whistle")
+				get_viewport().set_input_as_handled()
 		"chat":
-			if _chat_button.visible and not bag.visible and not _shade.visible:
+			if _chat_button.visible and not bag.visible and not _shade.visible and not book_open():
 				chat.open()
+				get_viewport().set_input_as_handled()
+		"book":
+			toggle_book()
+			get_viewport().set_input_as_handled()
+		"bag":
+			# Over the book alone: over the game the key is Controls'.
+			if book_open():
+				_bag_for_book()
 				get_viewport().set_input_as_handled()
 
 
@@ -688,6 +741,9 @@ func _update_marks() -> void:
 			if id != game.character.vessel:
 				var v: Dictionary = game.boats.vessels[id]
 				vessels.append([v.item, v.at, game.host != null or v.by in [Vessels.NOBODY, 0] or game.land.mine(v.by)])
+		if minimap.seen != null:
+			for b: Array in minimap.seen.boats_left(game.boats.vessels):
+				vessels.append([b[0], b[1], false])
 	if not _marks_dirty and sacks == _sacks_seen and vessels.size() == _vessels_seen.size() and _same_cells(vessels):
 		return
 	minimap.set_marks(game.placed.things, sacks, vessels)
@@ -698,6 +754,13 @@ func _update_marks() -> void:
 
 func _on_marks_changed(_e: Dictionary) -> void:
 	_marks_dirty = true
+
+
+## What earlier visits saw of others is remembered no longer in a place told anew, or was just read (Seen).
+func _on_seen() -> void:
+	_marks_dirty = true
+	minimap.redraw()
+	map_view.redraw()
 
 
 ## Thing `e` known from afar was told anew: its mark is another only when it is now known for the player's or their team's.
@@ -741,9 +804,9 @@ var _spark_tick := -1
 ## The interface's glint follows the sun and the moon (UiLight, PatchBox.glint): when the
 ## light has moved by a step, every shown part of the game's layers is drawn anew (a few
 ## times a game hour and at a turn of the camera; a hidden part draws itself when shown).
-## Also a few frames after a window opens or closes: which button of a row gets the streak
-## goes by where the buttons stand (PatchBox._streak_here), and a window's buttons drew
-## themselves before they were laid out.
+## Also a few frames after a window opens or closes: how bright a button's light is goes by
+## where it stands (PatchBox._nearness), and a window's buttons drew themselves before they
+## were laid out.
 func catch_light() -> void:
 	var shown := 0
 	for c in get_children():
@@ -825,6 +888,7 @@ func update_state(all := false) -> void:
 	# The state stays in sight while the bag is open, by the food it may be eaten from.
 	vitals.pinned = bag.visible
 	var own = game.character.inventory
+	vitals.shield = minf(1.0, game.team.shield / maxf(1.0, float(game.rules.revive_shield)))
 	vitals.update(game.character.vitals, passed, own.overloaded())
 	quick.pinned = bag.visible
 	quick.update(game.character.vitals, passed)
@@ -940,6 +1004,39 @@ func open_craft_at(id: String) -> void:
 	bag.craft.choose_recipe(id)
 
 
+## Opens the knowledge book on the article of the newcomer's first day (a tap on NextStep).
+func open_first_day() -> void:
+	var article := FirstDay.article()
+	if not article.is_empty():
+		open_book_at("guide", article.id)
+
+
+## Whether a newcomer's hints (NextStep, BookHint) are told: the setting «Подсказки новичку»; the worlds made for a look
+## at something (the test, demo and benchmark ones) have none.
+func _hints_on() -> bool:
+	return game.settings.value("first_steps") \
+		and not game.world_seed in [WorldStore.TEST_SEED, WorldStore.DEMO_SEED, WorldStore.BENCH_SEED]
+
+
+## Whether the next step (NextStep) waits for what matters more: a recipe pinned has its place; a duel, a card of the
+## entry (EntryCards), the controls still to be told among them, the screen.
+func _hints_wait() -> bool:
+	return pinned.visible or dueling or cards.busy() or game.settings.value("controls_due") or not _hints_on()
+
+
+## Whether the line of the article needed now (BookHint) waits: for the cards of the entry, for another player's ask,
+## and while anything at all is over the game (EntryCards.free_now).
+func _hint_waits() -> bool:
+	return cards.busy() or game.settings.value("controls_due") or asks.any_shown() or not cards.free_now()
+
+
+## The cross of NextStep: the newcomer's hints are off on this device; a toast tells where to put them on again.
+func _put_hints_off() -> void:
+	game.settings.set_value("first_steps", false)
+	next_step.look_again()
+	toast("[hints_put_off]")
+
+
 ## The right hand of the figure in the bag's window (PersonPanel.hand_cell).
 func figure_hand() -> Control:
 	return bag.person.hand_cell()
@@ -953,6 +1050,16 @@ func refresh_bag() -> void:
 ## The card of another player at a screen point (PersonCard.show_person).
 func show_person(id: int, name: String, screen_pos: Vector2) -> void:
 	person.show_person(id, name, screen_pos)
+
+
+## The card of tame animal `a` at a screen point (AnimalCard.show_animal).
+func show_animal(a, screen_pos: Vector2) -> void:
+	animal.show_animal(a, screen_pos)
+
+
+## Closes that card: something else was tapped.
+func close_animal() -> void:
+	animal.close()
 
 
 ## Whether the chat's field or a sign's has the keys.

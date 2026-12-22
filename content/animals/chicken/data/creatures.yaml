@@ -1,0 +1,140 @@
+# The hens of the yard (backlog 2х.10, decision 251): the hen, the rooster and the chick. The fields are the same as for
+# all creatures (content/core/data/creatures.yaml): who is food or a threat to whom is derived from mass and diet by
+# general rules, not written down. Kept, they live by the yard's rules (docs/systems/wildlife/yard.md).
+# Wild ones go about the jungle in flocks, a rooster in each (`mate`, with no `count` of its own), and now and then on a
+# meadow (`strays_to`, `strays`); fed grain from the hand they grow tame (`tame_food`, `tame_feeds`), or one is caught in a
+# live trap baited with it (`trapped`, `trap_days`).
+# The pictures, sprites/creatures/<sprite>.png, are drawn by tools/art/animals/write_hens.py from frames as letters: rows
+# for the side, the front and the back, once for each of the `breeds` in their order; in each the bird standing, the walk's
+# four, the idle's other three (one animation), the rooster's crow (`call`), sitting (`sit`: a hen awake on her eggs, then
+# asleep; the others asleep), the run's four, lying dead. No hurt frames: a struck one flashes red.
+# What one lives off: `eats` grains a day out of a feeder, of which it finds the share `grazes` itself where grass grows,
+# `drinks` of water; after `starves_days` with nothing to eat it dies. What it gives, by the days it was well kept: an egg
+# (`lays`) every `lays_days`, a feather (`sheds`) every `sheds_days`, droppings (`dung`, the "Manure" bundle) every
+# `dung_days`, by night in a heap beside the coop. With `clutch` eggs left in a nest and a rooster in the yard a hen
+# broods them `broods_days` days in spring or by a burning fire, and chicks hatch, while there are fewer than `herd`
+# birds there; a chick fed and watered is grown up in `grows_days`, two times out of three a hen (`grows_to`).
+- id: hen
+  title: "[animals.creatures.hen]"
+  mass: 1.5
+  diet: [plants]
+  speed: 4.8
+  sight: 8
+  human_wariness: 0.7
+  active: day
+  count: 18
+  brood: 4
+  sprite: hen
+  frames: 15
+  walk: 4
+  sit: 2
+  run: 4
+  death: 1
+  idle_anim: true
+  views: 3
+  breeds: [wild, red, white, black, speckled]
+  flock: [3, 5]
+  roost: coop
+  biomes: [biomes:jungle]
+  strays_to: [biomes:meadow]
+  strays: 0.1
+  calls: hen
+  alarm: hen_alarm
+  health: 2
+  coat: feathers
+  carcass: small_carcass
+  tame_food: [plants:grain, plants:sunflower_seeds]
+  tame_feeds: 3
+  breed_days: 0
+  herd: 12
+  eats: 0.5
+  grazes: 0.5
+  drinks: 4
+  starves_days: 7
+  lays: egg
+  lays_days: 1
+  sheds: materials:feather
+  sheds_days: 4
+  dung: manure
+  dung_days: 2
+  clutch: 3
+  broods_days: 2
+  mate: rooster
+  young: chick
+  trapped: live_hen
+  trap_days: 2
+- id: rooster
+  title: "[animals.creatures.rooster]"
+  mass: 2
+  diet: [plants]
+  speed: 5.0
+  sight: 9
+  human_wariness: 0.7
+  active: day
+  count: 0
+  sprite: rooster
+  frames: 15
+  walk: 4
+  call: 1
+  sit: 1
+  run: 4
+  death: 1
+  idle_anim: true
+  views: 3
+  breeds: [wild, red, white, black, speckled]
+  roost: coop
+  biomes: [biomes:jungle]
+  strays_to: [biomes:meadow]
+  strays: 0.1
+  calls: rooster
+  alarm: hen_alarm
+  health: 3
+  coat: feathers
+  carcass: small_carcass
+  tame_food: [plants:grain, plants:sunflower_seeds]
+  tame_feeds: 3
+  breed_days: 0
+  herd: 12
+  eats: 0.5
+  grazes: 0.5
+  drinks: 4
+  starves_days: 7
+  sheds: materials:feather
+  sheds_days: 4
+  dung: manure
+  dung_days: 2
+  trapped: live_rooster
+  trap_days: 6
+# Yellow whatever breed it grows up into (`breeds` keeps which): none lives in the wild, they hatch in a yard.
+- id: chick
+  title: "[animals.creatures.chick]"
+  mass: 0.2
+  diet: [plants]
+  speed: 3.6
+  sight: 6
+  human_wariness: 0.6
+  active: day
+  count: 0
+  sprite: chick
+  frames: 14
+  walk: 4
+  sit: 1
+  run: 4
+  death: 1
+  idle_anim: true
+  views: 3
+  breeds: [wild, red, white, black, speckled]
+  roost: coop
+  calls: chick
+  alarm: chick
+  coat: feathers
+  tame_food: [plants:grain, plants:sunflower_seeds]
+  breed_days: 0
+  herd: 12
+  eats: 0.25
+  grazes: 0.5
+  drinks: 2
+  starves_days: 7
+  grows_to: [hen, hen, rooster]
+  grows_days: 4
+  trapped: live_chick

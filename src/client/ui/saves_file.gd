@@ -8,14 +8,15 @@ extends RefCounted
 ## go to another device or are kept aside.
 ##
 ## The zip: MANIFEST (what it is: {"kind": "saves", the game, its version, the platform,
-## when}), `user/<path>` for the files of user:// that KEPT names (the worlds' folder, the
-## settings' files), `content/<path>` for one's own mods (ModFiles.extra_dir). A packing or a
+## when}), `user/<path>` for the files of user:// that KEPT names (the worlds' folder, the player's maps of the
+## servers' worlds, the settings' files), `content/<path>` for one's own mods (ModFiles.extra_dir). A packing or a
 ## taking is an object of this script that does a few files a `step`, so the menu shows how
 ## far it is and the frame never stops long. Taking in: a world of here stays when it was saved
-## later than the file's (else the file's takes its folder whole); the mods' and the settings'
-## files of the zip take the place of those here, the settings last; the device's key by which
+## later than the file's (else the file's takes its folder whole), and so does a map of a server's world; the mods' and
+## the settings' files of the zip take the place of those here, the settings last; the device's key by which
 ## servers know the player (PlayerKey) comes only to a device that has none, so nobody turns into
-## another player by taking a file in; nothing else is written
+## another player by taking a file in, and the maps only with it (their names are that player's,
+## WorldStore.map_name); nothing else is written
 ## (the paths of KEPT, the mods' valid paths), and each file's size is read from the zip's
 ## own list before it is unpacked (ModZip.sizes_at). The caller then starts the game again
 ## from the menu (Main.restart), which reads them all anew.
@@ -29,15 +30,21 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const SystemFileDialog := preload("res://src/client/ui/system_file_dialog.gd")
 const AndroidFiles := preload("res://src/client/ui/android_files.gd")
 const PicturePick := preload("res://src/client/ui/editor/picture_pick.gd")
+const Works := preload("res://src/client/ui/editor/works.gd")
 
-## The folder of the worlds under user:// (WorldStore.root's name).
+## The folder of the worlds under user:// (WorldStore.root's name) and of the maps of the servers' worlds
+## (MapKeeper.root's), a folder a world in each; and the file of a map that says when it was saved (MapKeeper.MARKS).
 const WORLDS := "saves"
-## The file of the device's key pair (PlayerKey.path's name).
+const MAPS := "maps"
+const MAP_SAVED := "map/marks.json"
+## The file of the device's key pair (PlayerKey.path's name) and that of the editors' works (Works.PATH's).
 const KEY := "player.key"
-## What of user:// the zip holds: the worlds and the settings' files (Settings, ServerList,
-## the player's key, the server's config, BookMarks, Updates). A file the game keeps for the
+const WORKS := "works.json"
+## What of user:// the zip holds: the worlds, the maps and the settings' files (Settings, ServerList,
+## the player's key, the server's config, BookMarks, Updates, NewsMarks) and the works of the editors (Works; taken in
+## beside those made here, none of which goes). A file the game keeps for the
 ## player from now on goes here too; caches, logs and the journal stay out.
-const KEPT := [WORLDS, "settings.cfg", "servers.cfg", KEY, "server.cfg", "book.cfg", "versions.cfg"]
+const KEPT := [WORLDS, MAPS, "settings.cfg", "servers.cfg", KEY, "server.cfg", "book.cfg", "versions.cfg", "news.cfg", WORKS]
 ## The zip's own note, what it says it is, and the way its files are laid out.
 const MANIFEST := "saves.json"
 const KIND := "saves"
@@ -150,7 +157,7 @@ static func listed(root: String, mods: String) -> Array:
 	var out_files := []
 	for top: String in KEPT:
 		var at := root.path_join(top)
-		if top == WORLDS:
+		if top in [WORLDS, MAPS]:
 			for rel in _files_in(at, ""):
 				if not rel.ends_with(".tmp"):
 					out_files.append(["user/%s/%s" % [top, rel], at.path_join(rel)])
@@ -181,6 +188,9 @@ func take(zip: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
 		out.error = "[not_a_file_of_saves]"
 		return false
 	var sizes := ModZip.sizes_at(zip)
+	var key := root.path_join(KEY)
+	var same_player := not FileAccess.file_exists(key) \
+		or "user/" + KEY in names and _reader.read_file("user/" + KEY) == FileAccess.get_file_as_bytes(key)
 	var worlds := {}
 	var summaries := []
 	var settings := []
@@ -197,16 +207,18 @@ func take(zip: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
 		if name == "user/" + KEY and FileAccess.file_exists(path):
 			continue
 		var parts := name.split("/")
-		if parts[0] == "user" and parts[1] == WORLDS and parts.size() > 3:
-			var w := parts[2]
+		if parts[0] == "user" and parts[1] == MAPS and not same_player:
+			continue
+		if parts[0] == "user" and parts[1] in [WORLDS, MAPS] and parts.size() > 3:
+			var w := parts[1] + "/" + parts[2]
 			if not worlds.has(w):
-				var here := root.path_join(WORLDS).path_join(w)
+				var here := root.path_join(w)
 				worlds[w] = _comes_in(w, names, sizes, here)
 				if worlds[w]:
 					WorldStore.erase_dir(here)
 					if _saved(names, w):
 						out.worlds += 1
-				else:
+				elif parts[1] == WORLDS:
 					out.kept += 1
 			if not worlds[w]:
 				continue
@@ -235,7 +247,7 @@ static func target(name: String, root: String, mods: String) -> String:
 		return mods.path_join(rel) if mods != "" and ModFiles.valid_path(rel) else ""
 	if parts[0] != "user" or not parts[1] in KEPT:
 		return ""
-	if parts[1] != WORLDS:
+	if not parts[1] in [WORLDS, MAPS]:
 		return root.path_join(parts[1]) if parts.size() == 2 else ""
 	if parts.size() < 3 or parts.size() > 3 + DEPTH:
 		return ""
@@ -258,28 +270,29 @@ static func _plain(part: String) -> bool:
 	return true
 
 
-## Whether world folder `w` of the zip of `names` (their `sizes`) comes in, in place of
+## Whether folder `w` (WORLDS/<world> or MAPS/<name>) of the zip of `names` (their `sizes`) comes in, in place of
 ## folder `here`: none is here, or the zip's was saved later (the "saved" of their world.json
-## or its backup).
+## or its backup, of the maps' MAP_SAVED).
 func _comes_in(w: String, names: PackedStringArray, sizes: Dictionary, here: String) -> bool:
 	if not DirAccess.dir_exists_absolute(here):
 		return true
-	var mine := str(WorldStore.read_world(here).meta.get("saved", ""))
-	for file: String in [WorldStore.WORLD, WorldStore.BACKUP]:
-		var name := "user/%s/%s/%s" % [WORLDS, w, file]
+	var is_map := w.begins_with(MAPS)
+	var mine: Variant = WorldStore.read_json_at(here.path_join(MAP_SAVED)).get("saved", 0.0) if is_map \
+		else str(WorldStore.read_world(here).meta.get("saved", ""))
+	for file: String in [MAP_SAVED] if is_map else [WorldStore.WORLD, WorldStore.BACKUP]:
+		var name := "user/%s/%s" % [w, file]
 		var size := int(sizes.get(name, -1))
 		if name in names and size >= 0 and size <= FILE_MAX:
 			var d: Variant = JSON.parse_string(_reader.read_file(name).get_string_from_utf8())
-			if d is Dictionary and d.get("saved") is String:
+			if d is Dictionary and typeof(d.get("saved")) == typeof(mine):
 				return d.saved > mine
 	return false
 
 
-## Whether world folder `w` of the zip of `names` holds a saved world (its world.json or the
+## Whether folder `w` (_comes_in) of the zip of `names` holds a saved world (its world.json or the
 ## backup of one).
 static func _saved(names: PackedStringArray, w: String) -> bool:
-	return "user/%s/%s/%s" % [WORLDS, w, WorldStore.WORLD] in names \
-		or "user/%s/%s/%s" % [WORLDS, w, WorldStore.BACKUP] in names
+	return "user/%s/%s" % [w, WorldStore.WORLD] in names or "user/%s/%s" % [w, WorldStore.BACKUP] in names
 
 
 ## Does the next files for at most `budget_ms`; true once all are done (the zip closed).
@@ -295,7 +308,10 @@ func step(budget_ms: int) -> bool:
 			else:
 				out.files += 1
 		elif _reader != null:
-			if _write(f[1], _reader.read_file(f[0])):
+			var bytes := _reader.read_file(f[0])
+			if f[0] == "user/" + WORKS:
+				bytes = Works.joined(f[1], bytes)
+			if _write(f[1], bytes):
 				out.files += 1
 				if f[0].begins_with("content/"):
 					out.mods += 1

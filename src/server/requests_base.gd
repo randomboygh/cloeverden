@@ -24,6 +24,7 @@ const Cheats := preload("res://src/server/cheats.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
 const Whetstone := preload("res://src/shared/game/whetstone.gd")
 
@@ -40,8 +41,10 @@ const BOOK_BODY_MAX := Books.BODY_MOST * 2
 const NOTE_MAX := 1200
 ## A cover's dye named in BOOK_WRITE: an item id, so long at most.
 const BOOK_DYE_MAX := 64
-## Letters a line of chat keeps at most; lines in a while at most.
+## Letters a line of chat keeps at most, and a host's command (it begins with «/», and `motd` carries a
+## message of its own, Motd.MOST); lines in a while at most.
 const CHAT_MAX := 160
+const COMMAND_MAX := 400
 const CHAT_LINES := 5
 const CHAT_WINDOW := 8.0
 
@@ -52,7 +55,7 @@ const TEAM_REACH := 30.0
 const REVIVE_NEAR := 1.0
 ## The requests whose work takes the hands' time (see `paced`), and the seconds of it a
 ## player may be ahead of the clock (a quick finger along a stroke, a reply late).
-const PACED := [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.GATHER, Protocol.PLANT,
+const PACED := [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.TEND, Protocol.GATHER, Protocol.PLANT,
 	Protocol.PLANT_AT, Protocol.PROP_PUT, Protocol.PROP_PUT_AT, Protocol.PROP_MOVE, Protocol.LIGHT_PUT, Protocol.BUILD,
 	Protocol.FARM_WORK, Protocol.VESSEL_LAUNCH, Protocol.SIGN_WRITE, Protocol.SIGN_TURN, Protocol.PAINT, Protocol.PROP_DRINK, Protocol.MEND, Protocol.TOP_TAP, Protocol.PIN_TAP, Protocol.MIRROR_LOOKS,
 	Protocol.PROP_PLUCK, Protocol.BOOK_WRITE, Protocol.BOOK_SHELVE, Protocol.BOOK_TAKE,
@@ -173,6 +176,28 @@ static func _slot(inv, i: int) -> bool:
 	return i >= 0 and i < inv.slots.size()
 
 
+## Who a number stands for in what the client was told (PlayerLink.player_told); without it (a test) every player goes by
+## their own.
+var told := Callable()
+
+
+## The player the client knows under `number`, alive, other than this one; null for none.
+func _told(number: int):
+	var p = told.call(number) if told.is_valid() else _player(number)
+	return p if p != null and p != who and not p.is_dead() else null
+
+
+## Player `id` for what is asked face to face (`kind`: a trade, a duel), null for one the client does not know by name:
+## one near in the dark gets the word `closer`, as one far off does, so nobody is found there by asking.
+func _faced(id: int, kind: String, closer: String):
+	var p = _told(id)
+	if p != null and p.id == id:
+		return p
+	if _player(id) != null:
+		who.nag(kind, closer)
+	return null
+
+
 ## The player numbered `id` in the world, alive, other than this one; null for none.
 func _player(id: int):
 	for p in session.players:
@@ -212,6 +237,15 @@ func _bag(where: Variant):
 	if where is String and where.is_valid_int():
 		return session.actions.cargo(who, where.to_int())
 	return null
+
+
+## `who` took something out of thing `e` set down, or took it away: a stranger's (by who set it down, else by the
+## claim it stands in) ends their protection after a death (Fights.took_from). One open to all is nobody's.
+func _took(e: Dictionary) -> void:
+	if e.is_empty() or Items.get_item(e.item).get("open_to_all", false):
+		return
+	var by: int = e.get("by", 0)
+	session.fights.took_from(who, by if by != 0 else int(session.territory.claim_at(e.cell).get("by", 0)))
 
 
 ## The thing placed at `cell` when it is within the hand's reach, else {}.

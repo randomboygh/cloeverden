@@ -39,7 +39,15 @@ extends RefCounted
 ## 18: the rare phenomena that run (PHENOMENA).
 ## 19: the things, the boats and the land of strangers come only with their chunk; the item in PROP_GONE, whose a vessel is
 ## in VESSEL.
-const VERSION := 19
+## 20: who is not seen in the dark is not told of (Sight): a shape has no name and a number made up for the player told
+## (PERSON's last field says whose it was once they are known), and music from the dark has a place of its own (MUSIC_AT).
+## 21: what the player's game keeps its map of the world under (the welcome's `map`), and the chunks told whole (SEEN).
+## 22: what a server tells of itself before the hello (ABOUT) and its message of the day (MOTD).
+## 23: whose a tame animal is and how it is kept (TAME), and what is asked of it (TEND).
+## 24: the bag spread over the chests near (BAG_SPREAD), and the ids BAG_ALL leaves in the bag.
+## 25: the album of collectible cards (ALBUM, ALBUM_MAKE, ALBUM_WILD, ALBUM_TAKE, ALBUM_PUT, ALBUM_KIT).
+## 26: the peaceful circle: the welcome's `start`, the protection after a death in FIGHT, flag SAFE in PEOPLE.
+const VERSION := 26
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -65,6 +73,15 @@ const PING_EVERY := 5.0
 ## The file CI writes the build's version into (tools/build_info.py); "dev" without it.
 const BUILD_INFO := "res://build_info.json"
 
+## What a server tells of itself to a game that has not joined it, from «Присоединиться»: the one
+## request answered instead of a HELLO, args []; the reply is ServerFacts.of's dictionary (a game takes the
+## fields it knows, a later version may add some), and the one who asked closes. Its shape stays the same
+## from version to version, since it is asked before the versions are compared. A server of before version 22
+## closes with «hello first» instead.
+const ABOUT := "about"
+## The words a server closes with (CLOSE_REFUSED) when the first message is no hello.
+const HELLO_FIRST := "hello first"
+
 ## The first request over a socket, said in plain: [VERSION, the version of the code a client
 ## and a server share (code_version), the player's name, the public half of their device's key
 ## (Seal.PUBLIC bytes: who they are), Seal.SALT random bytes]. The first two keep their places from
@@ -78,7 +95,9 @@ const HELLO := "hello"
 ## this player before protocol 16 (OldKeys.hide)]. The reply is the welcome: {"ok": true, "id",
 ## "name" (as the server took it), "title" (the server's name), "seed",
 ## "settings", "mods" (the bundles of the world, in order), "materials" (the ids in the
-## order the cells are numbered), "spawn", "at" (where the character is)}; or the
+## order the cells are numbered), "spawn", "start" (the columns the peaceful circle and its kept land go round,
+## Peace.spots; none in a world without one), "at" (where the character is), "map" (WorldStore.map_name: what
+## the player's game keeps its map of this world under, on their device)}; or the
 ## refusal {"ok": false, "why": one of the reasons below}, after which the server closes.
 const ENTER := "enter"
 ## Why a server refuses a player (HELLO, ENTER): the protocol or the shared code is another (the
@@ -114,6 +133,8 @@ const FRONT := "front"
 const DRAW := "draw"
 ## Lets go the weapon drawn (DRAW) toward a point: [aim] (shoot), as strong, far and true as long as it was drawn.
 const SHOOT := "shoot"
+## Asks something of a tame animal: [its id, "stroke" | "stay" | "follow" | "take" (into the bag)] (ask).
+const TEND := "tend"
 ## Gathers what was tapped: [target] (gather), the target as WorldActions reads it.
 const GATHER := "gather"
 ## Takes the things lying near the feet: [mode, past_limit] or [mode, past_limit, ids not to take] (pick_up_near).
@@ -218,6 +239,14 @@ const NOTE_WRITE := "note_write"
 ## Music.MOST_KEYS held).
 const MELODY_SAVE := "melody_save"
 const MELODY_DELETE := "melody_delete"
+## Puts together all the cards of one grade that can be (a place in Cards.GRADES): [card, grade] (Album.make).
+const ALBUM_MAKE := "album_make"
+## A part that fits any card goes to this one: [card] (Album.use_wild).
+const ALBUM_WILD := "album_wild"
+## Takes a card of a grade out of the album into the bag, as a thing: [card, grade] (CardThings.take_out).
+const ALBUM_TAKE := "album_take"
+## Puts the card in a slot of the bag into the album: [slot] (CardThings.put_in).
+const ALBUM_PUT := "album_put"
 const PLAY_MELODY := "play_melody"
 const PLAY_JOIN := "play_join"
 const PLAY_STOP := "play_stop"
@@ -300,7 +329,8 @@ const PROP_DESTROY := "prop_destroy"
 ## Starts a recipe some times at the workshop: [recipe id, n] or [recipe id, n, dye id]
 ## for what it makes dyed, or [recipe id, n, dye id or "", parts] to make the parts it
 ## lacks first (Workshop.PARTS_WITH: the player's switch «Делать вместе с заготовками») or
-## only them (PARTS_ONLY: the craft tab's «>|»; Workshop.start).
+## only them (PARTS_ONLY: the craft tab's «>|»; Workshop.start), or to leave it at its station
+## as a batch that goes on by itself (AS_BATCH: a kiln, a forge, a bloomery).
 const CRAFT := "craft"
 ## Gives what a recipe makes for nothing, while the rules allow it (playtest
 ## «Бесплатные предметы»): [recipe id] (Workshop.give_free).
@@ -333,8 +363,14 @@ const REDYE_THING := "redye_thing"
 const BAG_PUT := "bag_put"
 ## Moves a stack from a bag or a chest into another: [from, i, to] (Inventory.move_slot).
 const BAG_MOVE := "bag_move"
-## Moves every stack from a slot on into another bag or chest: [from, to, first] (Inventory.move_all).
+## Moves every stack from a slot on into another bag or chest: [from, to, first, favourites?] (Inventory.move_all_to;
+## favourites: the item ids which stay, at most Inventory.FAVOURITES_MAX taken).
 const BAG_ALL := "bag_all"
+## Spreads the player's bag from a slot on over the ordinary chests near, each thing to its like, what has none to its
+## kind or into the nearest with room; or into the one store named alone, only what lies there already: [first,
+## favourites, whether the tools go too, store?] (Inventory.spread_to; favourites as for BAG_ALL); what went (item id ->
+## how many) and the ids of which some found no room there.
+const BAG_SPREAD := "bag_spread"
 ## Sorts a bag or a chest from a slot on: [where, by, first, favourites?] (Inventory.sort; favourites: the item
 ## ids whose stacks go first, at most Inventory.FAVOURITES_MAX taken).
 const SORT := "sort"
@@ -431,6 +467,9 @@ const CHEATS := "cheats"
 ## The playtest kit put into the bag (Cheats.give_kit, «Выдать инструменты»), with the
 ## playtest switches' right (Requests.may_cheat) []; true when given.
 const KIT := "kit"
+## Every collectible card in each of its grades put into the album (Cheats.give_cards, «Выдать все карточки»), with the
+## playtest switches' right []; true when given.
+const ALBUM_KIT := "album_kit"
 ## Every square of land painted in the world taken back, each claim keeping its post's
 ## square (Territory.clear_painted, «Очистка территории»), with the playtest switches'
 ## right []; how many squares went, false when refused.
@@ -530,7 +569,8 @@ const PROP_GONE := "prop_gone"
 const PROP_LIT := "prop_lit"
 ## A door was opened or shut: [cell, open] (Placed.opened).
 const PROP_OPENED := "prop_opened"
-## What a campfire has left to burn: [cell, seconds] (Placed.fuel_changed).
+## What a campfire has left to burn: [cell, seconds], and for a stove whose stone takes the heat in how many seconds
+## it would warm on with no fire: [cell, seconds, seconds] (Placed.fuel_changed, stone_warmth).
 const PROP_FUEL := "prop_fuel"
 ## What a rain catcher holds: [cell, water] (Placed.water_changed).
 const PROP_WATER := "prop_water"
@@ -560,8 +600,8 @@ const CLOCK := "clock"
 const PHENOMENA := "phenomena"
 ## The rafts and boats on the water, on joining: [[[id, item, position, turn, whose]…]]
 ## (Vessels.record); one launched, moved or rowed by another: [id, item, position, turn, whose]; one taken up: [id].
-## Over a socket the player's own and their team's wherever they are, a stranger's in the chunks the client holds:
-## VESSEL_GONE also tells of one that sailed out of them.
+## Over a socket the player's own and their team's wherever they are, a stranger's (Vessels.ANOTHER, not whose) in the
+## chunks the client holds: VESSEL_GONE also tells of one that sailed out of them.
 const VESSELS := "vessels"
 const VESSEL := "vessel"
 const VESSEL_GONE := "vessel_gone"
@@ -573,6 +613,10 @@ const VESSEL_CARGO := "vessel_cargo"
 const ANIMAL := "animal"
 ## An animal left the world: [id].
 const ANIMAL_GONE := "animal_gone"
+## Whose a tame animal is and how it is kept, once it is within the zone and when that changes: [id,
+## its owner's number, the name the owner goes by ("" not known), whether it stays where it was told
+## to (else it follows), how it is (Yard.shown)].
+const TAME := "tame"
 ## Where the animals that moved are, every tick: [[id, position, lift, facing, flying,
 ## perched, moving, hop, left, near, state], …] (the fields of Wildlife.Animal).
 const SNAP := "snap"
@@ -581,11 +625,13 @@ const SNAP := "snap"
 const MINDS := "minds"
 ## A paw of an animal came down: [id, at, dir, left, size] (Wildlife.stepped).
 const STEP := "step"
-## Who the other players in the zone are, when that changed or they came into it (before
+## Who the other players in the zone are whom the player sees (Sight), when that changed or they came into sight (before
 ## their PEOPLE): [[id, name, what is worn (Inventory.gear), in the player's team, their
 ## looks (Character.looks: {} the default's, Looks), the dyes of what is worn
 ## (Inventory.gear_dye: {slot: dye id}), why they do not look at the game ("" they do,
-## Presence.STATES), since when (the server's seconds, TIME)], …].
+## Presence.STATES), since when (the server's seconds, TIME), the number they were told under till now (0: this one)], …].
+## One who is only a shape in the dark has no name ("") and, never known by it since they came into sight, a number made
+## up for this player (PlayerLink._number) in place of their id, here and wherever else they are named.
 const PERSON := "person"
 ## How the other players in the zone move, those that changed since last told (С3.3; 20 a
 ## second over a socket): [[id, position, facing step, hands, active hand, flags (MOVING,
@@ -594,7 +640,7 @@ const PERSON := "person"
 ## make ("" none, Gestures), the dye of their kite (Kites.dye_of, "" its own colours) while it
 ## is up (flag KITE_UP); flag HELPING: they help another one's work (Crews), so their axe's
 ## blows do not decide the way a tree falls (TreeHits.fall), the lead's do; flag DRAWING: they draw the weapon
-## that shoots in their hand (ActionsFight.draw)], …].
+## that shoots in their hand (ActionsFight.draw); flag SAFE: nobody may hit them now (Fights.safe)], …].
 const PEOPLE := "people"
 const MOVING := 1
 const SWIMMING := 2
@@ -602,7 +648,8 @@ const ON_GROUND := 4
 const KITE_UP := 8
 const HELPING := 16
 const DRAWING := 32
-## Another player went out of the zone or the world: [id].
+const SAFE := 64
+## Another player went out of the zone, out of the world or into the dark: [id].
 const PERSON_GONE := "person_gone"
 ## Who sleeps, told to a player while they sleep and once when they wake ([] then):
 ## [[asleep, all living players, [names of those awake]]] (Session.sleepers).
@@ -662,7 +709,8 @@ const SQUARES := "squares"
 ## The squares the player and their team hold and may hold: [used, budget]; when changed.
 const LAND := "land"
 ## Fighting (Fights.view): [the server's mode "off" | "land" | "all", whole minutes of the
-## player's protection as a newcomer left, whole seconds of their fight left]; when changed.
+## player's protection as a newcomer left, whole seconds of their fight left, whole seconds of
+## their protection after a death left]; when changed.
 const FIGHT := "fight"
 ## A chunk of the world made, for the client's copy (С3.2; over a socket): [key, size,
 ## bytes], the record WorldGen.pack gives as var_to_bytes, zstd (`size` its length
@@ -671,6 +719,9 @@ const CHUNK := "chunk"
 ## The client may drop a chunk far from its body: [key], with the lights, the blueprint and the fires
 ## there (told again with the chunk); the things there stay for the map, as they were last told.
 const FORGET := "forget"
+## All that stands, floats and is claimed in these chunks is told by now: [key…], over a socket, once
+## for each chunk that came. What the player's map remembered there of earlier visits gives way (Seen).
+const SEEN := "seen"
 ## Cells of the world changed (dug, built, cut): [[cell, material | form << 8], …] (the
 ## form of a built slope or stairs, WorldData.forms).
 const CELLS := "cells"
@@ -688,6 +739,10 @@ const STRIKE := "strike"
 ## middle), how far it is heard (world units), seconds its mark is kept on the minimap: the bell's
 ## `bell_call` when the player or a teammate rang it, 0 when another did].
 const RANG := "rang"
+## The player's album of collectible cards (Album): [whether it is told whole (on joining) or only the cards that changed,
+## {card: what is kept of it (Album.PARTS and on)}, the parts that fit any card, [[card ("" for a part that fits any),
+## how many parts a deed brought since the last word], …]].
+const ALBUM := "album"
 ## The player's own melodies, on joining and after one was written: [[melody, …]]
 ## (Music.mine).
 const MELODIES := "melodies"
@@ -695,10 +750,12 @@ const MELODIES := "melodies"
 ## seconds since it started, whose melody they play along with (0 their own), the server's
 ## second it started at (Music `since`, on the clock of TIME)]; it stopped: [id] (MUSIC_STOP); a live key held or let go:
 ## [id, item, semitone, on]
-## (MUSIC_NOTE). The player's own too, so their window shows what plays.
+## (MUSIC_NOTE). The player's own too, so their window shows what plays. One heard but not seen in the dark (no PERSON of
+## them) plays about where MUSIC_AT says: [id, at].
 const MUSIC := "music"
 const MUSIC_STOP := "music_stop"
 const MUSIC_NOTE := "music_note"
+const MUSIC_AT := "music_at"
 ## Work in a group (Crews): what the player may join and does, when it changed: [the works
 ## near they may join, [[lead id, kind, at], …] nearest first (Crews.joinable), whom they
 ## help (0 nobody), how many times faster the job at their station goes (Crews.pace_of), how
@@ -733,6 +790,9 @@ const RULES := "rules"
 ## "listed", "all"), the clock's own pace (Config.day_speed), which CHEATS' «boost» multiplies];
 ## after the welcome and whenever it changes.
 const CHEATS_MAY := "cheats_may"
+## The server's message of the day (Motd, Config.motd): [text], "" for none; after the welcome and whenever
+## the host changes it.
+const MOTD := "motd"
 ## The client leaves on purpose: [] (the server lets the character linger a while less).
 const BYE := "bye"
 ## The client is still there: [], when it has sent nothing for PING_EVERY seconds.

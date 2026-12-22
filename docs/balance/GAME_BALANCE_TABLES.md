@@ -18,17 +18,20 @@ the power lasts toughness/power times longer. Era: the step of progress by the c
 | Axes | Bronze axe | 4 | 0.45 | 1 | 3 | 1500 | 4 | 1.9 |
 | Axes | Iron axe | 5 | 0.40 | 1 | 3 | 2400 | 5 | 2.1 |
 | Axes | Steel axe | 6 | 0.36 | 1 | 3 | 3600 | 6 | 2.1 |
+| Axes | Ivory-handled axe | 6 | 0.36 | 1 | 3 | 7200 | 6 | 2.1 |
 | Pickaxes | Wooden pickaxe | 2 | 0.80 | 1 | 10 | 90 | 1 | 1.2 |
 | Pickaxes | Stone pickaxe | 2 | 0.55 | 1 | 10 | 450 | 1 | 2.0 |
 | Pickaxes | Copper pickaxe | 3 | 0.45 | 1 | 10 | 1050 | 3 | 2.4 |
 | Pickaxes | Bronze pickaxe | 4 | 0.40 | 1 | 10 | 1650 | 4 | 2.5 |
 | Pickaxes | Iron pickaxe | 5 | 0.36 | 1 | 10 | 2400 | 5 | 2.7 |
 | Pickaxes | Steel pickaxe | 6 | 0.32 | 1 | 10 | 3600 | 6 | 2.7 |
+| Pickaxes | Ivory-handled pickaxe | 6 | 0.32 | 1 | 10 | 7200 | 6 | 2.7 |
 | Shovels | Wooden shovel | 1 | 0.25 | 1 | 10 | 300 | 1 | 1.2 |
 | Shovels | Copper shovel | 2 | 0.20 | 1 | 10 | 900 | 3 | 1.6 |
 | Shovels | Bronze shovel | 2 | 0.17 | 1 | 10 | 1500 | 4 | 1.7 |
 | Shovels | Iron shovel | 3 | 0.14 | 1 | 10 | 2400 | 5 | 1.9 |
 | Shovels | Steel shovel | 4 | 0.12 | 1 | 10 | 3600 | 6 | 1.9 |
+| Shovels | Ivory-handled shovel | 4 | 0.12 | 1 | 10 | 7200 | 6 | 1.9 |
 | Scythes | Wooden scythe | 1 | 0.60 | 2 | 8 | 120 | 1 | 1.0 |
 | Scythes | Stone scythe | 1 | 0.50 | 3 | 8 | 450 | 1 | 1.5 |
 | Scythes | Copper scythe | 2 | 0.40 | 4 | 8 | 900 | 3 | 1.8 |
@@ -47,12 +50,14 @@ the power lasts toughness/power times longer. Era: the step of progress by the c
 | Swords | Bronze sword | 4 | 0.30 | 1 | 8 | 1500 | 4 | 1.7 |
 | Swords | Iron sword | 5 | 0.28 | 1 | 8 | 2400 | 5 | 1.9 |
 | Swords | Steel sword | 6 | 0.26 | 1 | 8 | 3600 | 6 | 1.9 |
+| Swords | Ivory-handled sword | 6 | 0.26 | 1 | 8 | 7200 | 6 | 1.9 |
 | Swords | Obsidian sword | 8 | 0.26 | 1 | 8 | 240 | 6 | 1.4 |
 | Knives | Flint knife | 1 | 0.30 | 1 | 4 | 360 | 1 | 0.3 |
 | Knives | Copper knife | 2 | 0.30 | 1 | 4 | 750 | 3 | 0.3 |
 | Knives | Bronze knife | 3 | 0.30 | 1 | 4 | 1200 | 4 | 0.3 |
 | Knives | Iron knife | 4 | 0.30 | 1 | 4 | 2400 | 5 | 0.3 |
 | Knives | Steel knife | 5 | 0.30 | 1 | 4 | 3600 | 6 | 0.3 |
+| Knives | Ivory-handled knife | 5 | 0.30 | 1 | 4 | 7200 | 6 | 0.3 |
 | Knives | Obsidian knife | 7 | 0.30 | 1 | 4 | 240 | 6 | 0.3 |
 | Spears | Flint spear | 4 | 0.70 | 1 | 4 (throw 14) | 120 | 1 | 1.5 |
 | Spears | Bronze spear | 6 | 0.70 | 1 | 4 (throw 14) | 360 | 4 | 1.5 |
@@ -179,13 +184,15 @@ in a row × swing × pace (no chase: a wounded beast flees 8 s). Beasts do not h
 | Beast | Health | Hands: blows S0 (s) / blows S10 (s) | Wooden sword: blows S0 (s) / blows S10 (s) | Stone sword: blows S0 (s) / blows S10 (s) | Copper sword: blows S0 (s) / blows S10 (s) | Bronze sword: blows S0 (s) / blows S10 (s) | Iron sword: blows S0 (s) / blows S10 (s) | Steel sword: blows S0 (s) / blows S10 (s) | Obsidian sword: blows S0 (s) / blows S10 (s) | Flint knife: blows S0 (s) / blows S10 (s) | Copper knife: blows S0 (s) / blows S10 (s) | Bronze knife: blows S0 (s) / blows S10 (s) | Iron knife: blows S0 (s) / blows S10 (s) | Steel knife: blows S0 (s) / blows S10 (s) | Obsidian knife: blows S0 (s) / blows S10 (s) | Flint spear: blows S0 (s) / blows S10 (s) | Bronze spear: blows S0 (s) / blows S10 (s) | Iron spear: blows S0 (s) / blows S10 (s) | Sling: blows S0 (s) / blows S10 (s) | Leather sling: blows S0 (s) / blows S10 (s) | Wooden bow: blows S0 (s) / blows S10 (s) | Composite bow: blows S0 (s) / blows S10 (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Black grouse | 2 | 2 (0.9) / 1 (0.2) | 2 (0.8) / 1 (0.2) | 1 (0.4) / 1 (0.2) | 1 (0.3) / 1 (0.2) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 2 (0.6) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) |
-| Hedgehog | 3 | 3 (1.4) / 2 (0.5) | 3 (1.2) / 2 (0.4) | 2 (0.8) / 1 (0.2) | 1 (0.3) / 1 (0.2) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 3 (0.9) / 2 (0.3) | 2 (0.6) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 2 (1.2) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) |
-| Owl | 3 | 3 (1.4) / 2 (0.5) | 3 (1.2) / 2 (0.4) | 2 (0.8) / 1 (0.2) | 1 (0.3) / 1 (0.2) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 3 (0.9) / 2 (0.3) | 2 (0.6) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 2 (1.2) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) |
-| Squirrel | 3 | 3 (1.4) / 2 (0.5) | 3 (1.2) / 2 (0.4) | 2 (0.8) / 1 (0.2) | 1 (0.3) / 1 (0.2) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 3 (0.9) / 2 (0.3) | 2 (0.6) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 2 (1.2) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) |
-| Duck | 3 | 3 (1.4) / 2 (0.5) | 3 (1.2) / 2 (0.4) | 2 (0.8) / 1 (0.2) | 1 (0.3) / 1 (0.2) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 3 (0.9) / 2 (0.3) | 2 (0.6) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 2 (1.2) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) |
+| Hen | 2 | 2 (0.9) / 1 (0.2) | 2 (0.8) / 1 (0.2) | 1 (0.4) / 1 (0.2) | 1 (0.3) / 1 (0.2) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 2 (0.6) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) |
+| Rooster | 3 | 3 (1.4) / 2 (0.5) | 3 (1.2) / 2 (0.4) | 2 (0.8) / 1 (0.2) | 1 (0.3) / 1 (0.2) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 3 (0.9) / 2 (0.3) | 2 (0.6) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 2 (1.2) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) |
 | Crow | 3 | 3 (1.4) / 2 (0.5) | 3 (1.2) / 2 (0.4) | 2 (0.8) / 1 (0.2) | 1 (0.3) / 1 (0.2) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 3 (0.9) / 2 (0.3) | 2 (0.6) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 2 (1.2) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) |
-| Hare | 4 | 4 (1.8) / 2 (0.5) | 4 (1.6) / 2 (0.4) | 2 (0.8) / 2 (0.4) | 2 (0.7) / 1 (0.2) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 4 (1.2) / 2 (0.3) | 2 (0.6) / 2 (0.3) | 2 (0.6) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 2 (1.2) / 2 (0.6) | 2 (1.2) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) |
+| Duck | 3 | 3 (1.4) / 2 (0.5) | 3 (1.2) / 2 (0.4) | 2 (0.8) / 1 (0.2) | 1 (0.3) / 1 (0.2) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 3 (0.9) / 2 (0.3) | 2 (0.6) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 2 (1.2) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) |
+| Squirrel | 3 | 3 (1.4) / 2 (0.5) | 3 (1.2) / 2 (0.4) | 2 (0.8) / 1 (0.2) | 1 (0.3) / 1 (0.2) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 3 (0.9) / 2 (0.3) | 2 (0.6) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 2 (1.2) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) |
+| Owl | 3 | 3 (1.4) / 2 (0.5) | 3 (1.2) / 2 (0.4) | 2 (0.8) / 1 (0.2) | 1 (0.3) / 1 (0.2) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 3 (0.9) / 2 (0.3) | 2 (0.6) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 2 (1.2) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) |
+| Hedgehog | 3 | 3 (1.4) / 2 (0.5) | 3 (1.2) / 2 (0.4) | 2 (0.8) / 1 (0.2) | 1 (0.3) / 1 (0.2) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 3 (0.9) / 2 (0.3) | 2 (0.6) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 2 (1.2) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) |
 | Wild cat | 4 | 4 (1.8) / 2 (0.5) | 4 (1.6) / 2 (0.4) | 2 (0.8) / 2 (0.4) | 2 (0.7) / 1 (0.2) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 4 (1.2) / 2 (0.3) | 2 (0.6) / 2 (0.3) | 2 (0.6) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 2 (1.2) / 2 (0.6) | 2 (1.2) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) |
+| Hare | 4 | 4 (1.8) / 2 (0.5) | 4 (1.6) / 2 (0.4) | 2 (0.8) / 2 (0.4) | 2 (0.7) / 1 (0.2) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 4 (1.2) / 2 (0.3) | 2 (0.6) / 2 (0.3) | 2 (0.6) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 2 (1.2) / 2 (0.6) | 2 (1.2) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) |
 | Fox | 5 | 5 (2.2) / 3 (0.7) | 5 (2.0) / 3 (0.6) | 3 (1.2) / 2 (0.4) | 2 (0.7) / 1 (0.2) | 2 (0.6) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 5 (1.5) / 3 (0.4) | 3 (0.9) / 2 (0.3) | 2 (0.6) / 1 (0.1) | 2 (0.6) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 1 (0.3) / 1 (0.1) | 2 (1.4) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 1 (0.7) / 1 (0.3) | 3 (1.8) / 2 (0.6) | 2 (1.2) / 1 (0.3) | 1 (0.6) / 1 (0.3) | 1 (0.6) / 1 (0.3) |
 | Wolf | 22 | 22 (9.9) / 11 (2.5) | 22 (8.8) / 11 (2.2) | 11 (4.4) / 8 (1.6) | 8 (2.6) / 5 (0.8) | 6 (1.8) / 4 (0.6) | 5 (1.4) / 3 (0.4) | 4 (1.0) / 3 (0.4) | 3 (0.8) / 2 (0.3) | 22 (6.6) / 11 (1.6) | 11 (3.3) / 8 (1.2) | 8 (2.4) / 5 (0.8) | 6 (1.8) / 4 (0.6) | 5 (1.5) / 3 (0.4) | 4 (1.2) / 2 (0.3) | 6 (4.2) / 4 (1.4) | 4 (2.8) / 3 (1.0) | 3 (2.1) / 2 (0.7) | 11 (6.6) / 8 (2.4) | 8 (4.8) / 5 (1.5) | 5 (3.0) / 3 (0.9) | 4 (2.4) / 2 (0.6) |
 | Deer | 26 | 26 (11.7) / 13 (2.9) | 26 (10.4) / 13 (2.6) | 13 (5.2) / 9 (1.8) | 9 (3.0) / 6 (1.0) | 7 (2.1) / 5 (0.8) | 6 (1.7) / 4 (0.6) | 5 (1.3) / 3 (0.4) | 4 (1.0) / 3 (0.4) | 26 (7.8) / 13 (1.9) | 13 (3.9) / 9 (1.3) | 9 (2.7) / 6 (0.9) | 7 (2.1) / 5 (0.8) | 6 (1.8) / 4 (0.6) | 4 (1.2) / 3 (0.4) | 7 (4.9) / 5 (1.8) | 5 (3.5) / 3 (1.0) | 4 (2.8) / 3 (1.0) | 13 (7.8) / 9 (2.7) | 9 (5.4) / 6 (1.8) | 6 (3.6) / 4 (1.2) | 4 (2.4) / 3 (0.9) |
@@ -223,25 +230,26 @@ seconds of blows in a row (each one hit).
 
 ## Skills: levels and their cost
 
-Points: seconds of useful work without the skill (a swing that did something; a recipe's time, the same one in a row less;
-a whole thing `each`). The first level is `first` points, each next `growth` times dearer. What a level gives, as the share
-of levels of the skill's most: pace (×), cheaper in stamina, the chance of one more, a stronger blow, quality points (of what is got or the ceiling of what is made), care of the tool.
+Points: seconds of useful work without the skill (a swing that did something; a recipe's time, the same one in a row less),
+or `each`: for a whole thing (an animal, a fish, a new block) or the least a recipe gives. The first level is `first` points, each
+next `growth` times dearer. The hours: the points as seconds of work, for building the swings of the blueprint that set so many
+blocks. What a level gives, as the share of levels of the skill's most: pace (×), cheaper in stamina, the chance of one more, a stronger blow, quality points (of what is got or the ceiling of what is made), care of the tool.
 
-| Skill | Work | Levels | first | growth | Points to 1 / 5 / 10 | Hours of work to 5 / 10 | At the last: pace | stamina | one more | blow | quality | care |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Forage | gather | 10 | 120 | 1.45 | 120 / 1443 / 10689 | 0.40 / 2.97 | ×2.00 | −40% | 60% | +0% | +30 | 50% |
-| Chopping | chop | 10 | 120 | 1.45 | 120 / 1443 / 10689 | 0.40 / 2.97 | ×2.00 | −40% | 50% | +0% | +30 | 50% |
-| Digging | dig | 10 | 120 | 1.45 | 120 / 1443 / 10689 | 0.40 / 2.97 | ×2.00 | −40% | 40% | +0% | +30 | 50% |
-| Craftsmanship | craft | 10 | 120 | 1.45 | 120 / 1443 / 10689 | 0.40 / 2.97 | ×2.00 | −0% | 0% | +0% | +50 | 50% |
-| Smithing | smith | 10 | 120 | 1.45 | 120 / 1443 / 10689 | 0.40 / 2.97 | ×2.00 | −0% | 0% | +0% | +50 | 50% |
-| Building | build | 10 | 120 | 1.45 | 120 / 1443 / 10689 | 0.40 / 2.97 | ×2.00 | −40% | 0% | +0% | +0 | 50% |
-| Cook | cook | 10 | 120 | 1.45 | 120 / 1443 / 10689 | 0.40 / 2.97 | ×2.00 | −0% | 60% | +0% | +30 | 50% |
-| Herbalism | heal | 10 | 120 | 1.45 | 120 / 1443 / 10689 | 0.40 / 2.97 | ×2.00 | −0% | 30% | +0% | +30 | 0% |
-| Hunt | hunt | 10 | 120 | 1.45 | 120 / 1443 / 10689 | 0.40 / 2.97 | ×2.00 | −40% | 60% | +50% | +30 | 50% |
-| Fishing | fish | 10 | 120 | 1.45 | 120 / 1443 / 10689 | 0.40 / 2.97 | ×1.50 | −0% | 50% | +0% | +30 | 50% |
-| Swim | swim | 10 | 120 | 1.45 | 120 / 1443 / 10689 | 0.40 / 2.97 | ×2.00 | −40% | 0% | +0% | +0 | 0% |
-| Farm | farm | 10 | 120 | 1.45 | 120 / 1443 / 10689 | 0.40 / 2.97 | ×2.00 | −40% | 60% | +0% | +30 | 50% |
-| Physique | endure | 10 | 120 | 1.45 | 120 / 1443 / 10689 | 0.40 / 2.97 | ×1.00 | −0% | 0% | +0% | +0 | 0% |
+| Skill | Work | Levels | first | growth | each | Points to 1 / 5 / 10 | Hours of work to 5 / 10 | At the last: pace | stamina | one more | blow | quality | care |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Forage | gather | 10 | 120 | 1.45 | — | 120 / 1443 / 10689 | 0.40 / 2.97 | ×2.00 | −40% | 60% | +0% | +30 | 50% |
+| Chopping | chop | 10 | 120 | 1.45 | — | 120 / 1443 / 10689 | 0.40 / 2.97 | ×2.00 | −40% | 50% | +0% | +30 | 50% |
+| Digging | dig | 10 | 120 | 1.45 | — | 120 / 1443 / 10689 | 0.40 / 2.97 | ×2.00 | −40% | 40% | +0% | +30 | 50% |
+| Craftsmanship | craft | 10 | 120 | 1.45 | — | 120 / 1443 / 10689 | 0.40 / 2.97 | ×2.00 | −0% | 0% | +0% | +50 | 50% |
+| Smithing | smith | 10 | 30 | 1.45 | 12.0 | 30 / 361 / 2672 | 0.10 / 0.74 | ×2.00 | −0% | 0% | +0% | +50 | 50% |
+| Building | build | 10 | 120 | 1.45 | 1.0 | 120 / 1443 / 10689 | 0.12 / 0.89 | ×2.00 | −40% | 0% | +0% | +0 | 50% |
+| Cook | cook | 10 | 120 | 1.45 | 12.0 | 120 / 1443 / 10689 | 0.40 / 2.97 | ×2.00 | −0% | 60% | +0% | +30 | 50% |
+| Herbalism | heal | 10 | 120 | 1.45 | 8.0 | 120 / 1443 / 10689 | 0.40 / 2.97 | ×2.00 | −0% | 30% | +0% | +30 | 0% |
+| Hunt | hunt | 10 | 120 | 1.45 | 30.0 | 120 / 1443 / 10689 | 0.40 / 2.97 | ×2.00 | −40% | 60% | +50% | +30 | 50% |
+| Fishing | fish | 10 | 120 | 1.45 | 20.0 | 120 / 1443 / 10689 | 0.40 / 2.97 | ×1.50 | −0% | 50% | +0% | +30 | 50% |
+| Swim | swim | 10 | 120 | 1.45 | — | 120 / 1443 / 10689 | 0.40 / 2.97 | ×2.00 | −40% | 0% | +0% | +0 | 0% |
+| Farm | farm | 10 | 120 | 1.45 | — | 120 / 1443 / 10689 | 0.40 / 2.97 | ×2.00 | −40% | 60% | +0% | +30 | 50% |
+| Physique | endure | 10 | 120 | 1.45 | 4.0 | 120 / 1443 / 10689 | 0.40 / 2.97 | ×1.00 | −0% | 0% | +0% | +0 | 0% |
 
 ### The curve of one skill (Chopping)
 
@@ -300,17 +308,20 @@ blows a thing of the recipe: durability / the number of things taken (how much w
 | Bronze axe | Bronze ingot ×2, Planks ×1 | Workbench | 6 | 10 | 1500 | 500 | Bronze ingot ×1 |
 | Iron axe | Iron ingot ×2, Planks ×1 | Anvil | 6 | 14 | 2400 | 800 | Iron ingot ×1 |
 | Steel axe | Steel ingot ×2, Planks ×1 | Anvil | 6 | 14 | 3600 | 1200 | Steel ingot ×1 |
+| Ivory-handled axe | Steel ingot ×2, Mammoth tusk ×1 | Anvil | 6 | 15 | 7200 | 2400 | Steel ingot ×1 |
 | Wooden pickaxe | Branch ×3, Cord ×1 | hands | 4 | 2 | 90 | 22 | Branch ×1 |
 | Stone pickaxe | Flint ×2, Branch ×2, Cord ×1 | Workbench | 6 | 3 | 450 | 90 | Flint ×1, Cord ×1 |
 | Copper pickaxe | Copper ingot ×3, Planks ×1 | Workbench | 7 | 7 | 1050 | 262 | Copper ingot ×1 |
 | Bronze pickaxe | Bronze ingot ×3, Planks ×1 | Workbench | 7 | 10 | 1650 | 412 | Bronze ingot ×1 |
 | Iron pickaxe | Iron ingot ×3, Planks ×1 | Anvil | 7 | 14 | 2400 | 600 | Iron ingot ×1 |
 | Steel pickaxe | Steel ingot ×3, Planks ×1 | Anvil | 7 | 14 | 3600 | 900 | Steel ingot ×1 |
+| Ivory-handled pickaxe | Steel ingot ×3, Mammoth tusk ×1 | Anvil | 7 | 15 | 7200 | 1800 | Steel ingot ×1 |
 | Wooden shovel | Planks ×2, Branch ×1 | Workbench | 5 | 5 | 300 | 100 | Planks ×1 |
 | Copper shovel | Copper ingot ×2, Planks ×1 | Workbench | 6 | 7 | 900 | 300 | Copper ingot ×1 |
 | Bronze shovel | Bronze ingot ×2, Planks ×1 | Workbench | 6 | 10 | 1500 | 500 | Bronze ingot ×1 |
 | Iron shovel | Iron ingot ×2, Planks ×1 | Anvil | 6 | 14 | 2400 | 800 | Iron ingot ×1 |
 | Steel shovel | Steel ingot ×2, Planks ×1 | Anvil | 6 | 14 | 3600 | 1200 | Steel ingot ×1 |
+| Ivory-handled shovel | Steel ingot ×2, Mammoth tusk ×1 | Anvil | 6 | 15 | 7200 | 2400 | Steel ingot ×1 |
 | Wooden scythe | Branch ×3, Cord ×2 | hands | 4 | 2 | 120 | 24 | Branch ×1 |
 | Stone scythe | Flint ×2, Branch ×2, Cord ×2 | Workbench | 6 | 3 | 450 | 75 | Flint ×1, Cord ×1 |
 | Copper scythe | Copper ingot ×2, Planks ×2 | Workbench | 7 | 7 | 900 | 225 | Copper ingot ×1 |
@@ -329,12 +340,14 @@ blows a thing of the recipe: durability / the number of things taken (how much w
 | Bronze sword | Bronze ingot ×2, Planks ×1 | Workbench | 6 | 10 | 1500 | 500 | Bronze ingot ×1 |
 | Iron sword | Iron ingot ×2, Planks ×1 | Anvil | 6 | 14 | 2400 | 800 | Iron ingot ×1 |
 | Steel sword | Steel ingot ×2, Planks ×1 | Anvil | 6 | 14 | 3600 | 1200 | Steel ingot ×1 |
+| Ivory-handled sword | Steel ingot ×2, Mammoth tusk ×1 | Anvil | 6 | 15 | 7200 | 2400 | Steel ingot ×1 |
 | Obsidian sword | Obsidian ×4, Planks ×1, Cord ×1 | Workbench | 6 | 15 | 240 | 40 | Obsidian ×2 |
 | Flint knife | Flint ×1, Branch ×1, Cord ×1 | hands | 4 | 2 | 360 | 120 | Flint ×1 |
 | Copper knife | Copper ingot ×1, Planks ×1 | Workbench | 5 | 7 | 750 | 375 | Copper ingot ×1 |
 | Bronze knife | Bronze ingot ×1, Planks ×1 | Workbench | 5 | 10 | 1200 | 600 | Bronze ingot ×1 |
 | Iron knife | Iron ingot ×1, Planks ×1 | Anvil | 5 | 14 | 2400 | 1200 | Iron ingot ×1 |
 | Steel knife | Steel ingot ×1, Planks ×1 | Anvil | 5 | 14 | 3600 | 1800 | Steel ingot ×1 |
+| Ivory-handled knife | Steel ingot ×1, Mammoth tusk ×1 | Anvil | 5 | 15 | 7200 | 3600 | Steel ingot ×1 |
 | Obsidian knife | Obsidian ×1, Branch ×1, Cord ×1 | Workbench | 5 | 15 | 240 | 80 | Obsidian ×1 |
 | Flint spear | Branch ×2, Flint ×1, Cord ×1 | hands | 5 | 2 | 120 | 30 | Flint ×1 |
 | Bronze spear | Bronze ingot ×1, Planks ×1 | Workbench | 5 | 10 | 360 | 180 | Bronze ingot ×1 |
@@ -361,21 +374,21 @@ stations' fuel; how it is worked out: `tools/balance_steps.gd`.
 | Step | Counted | Gathering | Crafting | At a fire | Building | In all, min | From the start | Raw things, kg (bags) | Tools worn out |
 |---|---|---|---|---|---|---|---|---|---|
 | Stone tools | the recipes alone | 0.7 | 0.8 | 0.0 | 0.0 | 1.6 | 1.6 | 13 (0.3) | shovels 0.1 |
-| Copper | the recipes alone | 0.9 | 1.0 | 2.5 | 0.0 | 4.4 | 6.0 | 162 (4.0) | pickaxes 0.1, shovels 0.1 |
-| Copper | with the levels, other work between | 14.0 | 7.8 | 22.8 | 0.0 | 44.7 | 46.2 | 2084 (52) | axes 2.4, pickaxes 0.7, shovels 0.1 |
-| Copper | with the levels, in a row | 31.0 | 18.8 | 57.6 | 0.0 | 107.4 | 109.0 | 5234 (131) | axes 5.5, pickaxes 1.6, shovels 0.2 |
-| Bronze | the recipes alone | 0.6 | 0.9 | 3.0 | 0.0 | 4.5 | 10.5 | 172 (4.3) | — |
-| Bronze | with the levels, other work between | 6.1 | 0.5 | 30.1 | 0.0 | 36.8 | 83.0 | 2042 (51) | axes 0.3, pickaxes 0.4 |
-| Bronze | with the levels, in a row | 13.4 | 0.5 | 78.9 | 0.0 | 92.8 | 201.7 | 5327 (133) | axes 0.7, pickaxes 0.9 |
-| Iron | the recipes alone | 0.5 | 0.9 | 2.9 | 0.0 | 4.3 | 14.8 | 149 (3.7) | — |
-| Iron | with the levels, other work between | 6.7 | 0.6 | 48.3 | 0.0 | 55.5 | 138.5 | 2712 (68) | axes 0.2, pickaxes 0.3 |
-| Iron | with the levels, in a row | 14.3 | 0.6 | 126.2 | 0.0 | 141.1 | 342.8 | 7022 (176) | axes 0.5, pickaxes 0.6 |
-| Steel | the recipes alone | 0.2 | 0.6 | 4.0 | 0.0 | 4.8 | 19.6 | 106 (2.6) | — |
-| Steel | with the levels, other work between | 10.9 | 0.3 | 92.8 | 0.0 | 104.0 | 242.5 | 6188 (155) | axes 0.2, pickaxes 0.4 |
-| Steel | with the levels, in a row | 23.8 | 0.3 | 246.6 | 0.0 | 270.7 | 613.5 | 16439 (411) | axes 0.4, pickaxes 0.9 |
-| House with windows | the recipes alone | 2.3 | 5.4 | 6.8 | 0.9 | 15.4 | 21.4 | 637 (16) | axes 0.2, pickaxes 0.1, shovels 0.1 |
-| House with windows | with the levels, other work between | 12.7 | 2.9 | 5.0 | 19.8 | 40.4 | 86.7 | 7585 (190) | pickaxes 0.1, shovels 4.5 |
-| House with windows | with the levels, in a row | 11.7 | 2.9 | 5.1 | 19.8 | 39.4 | 148.4 | 7585 (190) | pickaxes 0.1, shovels 4.2 |
+| Copper | the recipes alone | 0.9 | 1.0 | 2.4 | 0.0 | 4.2 | 5.8 | 162 (4.0) | pickaxes 0.1, shovels 0.1 |
+| Copper | with the levels, other work between | 7.0 | 7.8 | 3.4 | 0.0 | 18.3 | 19.9 | 973 (24) | axes 1.7, pickaxes 0.1, shovels 0.1 |
+| Copper | with the levels, in a row | 14.8 | 18.5 | 6.0 | 0.0 | 39.2 | 40.8 | 2245 (56) | axes 3.8, pickaxes 0.2, shovels 0.1 |
+| Bronze | the recipes alone | 0.6 | 0.8 | 2.5 | 0.0 | 3.9 | 9.7 | 172 (4.3) | — |
+| Bronze | with the levels, other work between | 0.8 | 0.5 | 3.6 | 0.0 | 4.9 | 24.8 | 227 (5.7) | pickaxes 0.1 |
+| Bronze | with the levels, in a row | 1.4 | 0.5 | 6.8 | 0.0 | 8.7 | 49.5 | 437 (11) | axes 0.1, pickaxes 0.1 |
+| Iron | the recipes alone | 0.5 | 0.7 | 2.5 | 0.0 | 3.7 | 13.4 | 149 (3.7) | — |
+| Iron | with the levels, other work between | 1.2 | 0.5 | 6.7 | 0.0 | 8.4 | 33.2 | 464 (12) | pickaxes 0.1 |
+| Iron | with the levels, in a row | 2.1 | 0.5 | 13.6 | 0.0 | 16.3 | 65.8 | 954 (24) | axes 0.1, pickaxes 0.1 |
+| Steel | the recipes alone | 0.2 | 0.5 | 3.3 | 0.0 | 3.9 | 17.3 | 106 (2.6) | — |
+| Steel | with the levels, other work between | 1.9 | 0.3 | 13.8 | 0.0 | 16.0 | 49.2 | 956 (24) | pickaxes 0.1 |
+| Steel | with the levels, in a row | 4.2 | 0.3 | 32.4 | 0.0 | 36.9 | 102.7 | 2431 (61) | axes 0.1, pickaxes 0.2 |
+| House with windows | the recipes alone | 2.3 | 5.4 | 6.5 | 0.9 | 15.1 | 20.9 | 637 (16) | axes 0.2, pickaxes 0.1, shovels 0.1 |
+| House with windows | with the levels, other work between | 7.2 | 2.8 | 5.5 | 6.4 | 21.9 | 41.8 | 2561 (64) | axes 0.3, pickaxes 0.1, shovels 1.5 |
+| House with windows | with the levels, in a row | 5.8 | 2.8 | 10.0 | 6.4 | 25.0 | 65.8 | 2831 (71) | axes 0.1, pickaxes 0.1, shovels 1.5 |
 
 ### What the levels ask for on the way
 
@@ -383,34 +396,36 @@ The work done only to open a level, before the step can go on; what it gives is 
 
 | Step | Level | Repeated for it | Times, other work between | Times in a row |
 |---|---|---|---|---|
-| Copper | Chopping 3 | Blows of an axe at a tree | 900 | 900 |
-| Copper | Craftsmanship 2 | Planks | 147 | 374 |
-| Copper | Smithing 3 | Copper ingot | 171 | 439 |
-| Bronze | Smithing 5 | Copper ingot | 265 | 703 |
-| Iron | Smithing 6 | Bronze ingot | 86 | 228 |
-| Iron | Smithing 7 | Bloom | 204 | 534 |
-| Steel | Smithing 9 | Bloom | 723 | 1929 |
-| House with windows | Building 5 | New blocks by the blueprint | 4809 | 4809 |
+| Copper | Chopping 1 | Blows of an axe at a tree | 192 | 192 |
+| Copper | Craftsmanship 2 | Planks | 150 | 374 |
+| Copper | Smithing 3 | Copper ingot | 21 | 41 |
+| Bronze | Smithing 5 | Copper ingot | 23 | 51 |
+| Iron | Smithing 7 | Copper ingot | 44 | 109 |
+| Steel | Smithing 9 | Copper ingot | 115 | 312 |
+| House with windows | Chopping 3 | Blows of an axe at a tree | 320 | 0 |
+| House with windows | Digging 1 | Blows of a pickaxe at stone | 54 | 0 |
+| House with windows | Building 5 | New blocks by the blueprint | 1443 | 1443 |
+| House with windows | Craftsmanship 3 | Charcoal | 5 | 59 |
 
 ## Building: blocks to a level
 
-A new block or thing by the blueprint gives 0.3 points, a block laid by hand 0.1. The lower ready blueprints: the blocks and things of
-all those opened below the level, each built once. The recipes of the trade teach it by their time: making roof tiles once (4 s)
-is worth 13 blocks, less when repeated.
+A block, a road, a fence or a thing set where none stood before gives 1.0 point, by the blueprint and by hand alike. The lower ready
+blueprints: the blocks and things of all those opened below the level, each built once. The recipes of the trade teach it by their
+time: making roof tiles once (4 s) is worth 4 blocks, less when repeated.
 
-| Level | Points in all | Blocks by the blueprint | Blocks by hand | In the lower ready blueprints | Opens |
-|---|---|---|---|---|---|
-| 0 | 0 | 0 | 0 | 0 | Wattle shelter, Woodshed, Stepping-stone ford, Wattle fence, Fenced garden |
-| 1 | 120 | 400 | 1200 | 163 | Dugout, Canopy, Footbridge, Path with a kerb, whitewashed stone, door 2×2, door 2×3, gate 3×3, hatch 2×2, deck boards |
-| 2 | 294 | 981 | 2941 | 441 | Log cabin, Shed, Well with a roof, Palisade, Flower bed with benches, setts, frame hive, roof tiles, green roof tiles |
-| 3 | 546 | 1821 | 5463 | 832 | Whitewashed hut, Cellar, Pier, Log gate, Steps up a slope, window, window 1×2, window 2×1, window 2×2, window 3×2 |
-| 4 | 912 | 3041 | 9122 | 1498 | Timber-framed house, Smithy, Boathouse, Watchtower, Market stalls |
-| 5 | 1443 | 4809 | 14426 | 2433 | House with windows, Bakery, Railed bridge, Bell tower, Gazebo |
-| 6 | 2212 | 7373 | 22118 | 3754 | Brick house, Glasshouse, Fisher's hut on piles, Stone wall with towers, Street with lanterns |
-| 7 | 3327 | 11091 | 33271 | 4675 | Inn, Barn, Stone arch bridge, Round tower |
-| 8 | 4944 | 16481 | 49443 | 6712 | Two-storey terem, Pottery, Covered bridge, Barracks, Church |
-| 9 | 7289 | 24298 | 72892 | 9316 | Shop, Lighthouse, Feasting hall |
-| 10 | 10689 | 35631 | 106893 | 11021 | Keep, Embankment, Town gate, Square with a well |
+| Level | Points in all | Blocks | In the lower ready blueprints | Opens |
+|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | Wattle shelter, Woodshed, Stepping-stone ford, Wattle fence, Fenced garden |
+| 1 | 120 | 120 | 163 | Dugout, Canopy, Footbridge, Path with a kerb, whitewashed stone, door 2×2, door 2×3, gate 3×3, hatch 2×2, deck boards |
+| 2 | 294 | 294 | 441 | Log cabin, Shed, Well with a roof, Palisade, Flower bed with benches, setts, plank coop, frame hive, roof tiles, green roof tiles |
+| 3 | 546 | 547 | 832 | Whitewashed hut, Cellar, Pier, Log gate, Steps up a slope, window, window 1×2, window 2×1, window 2×2, window 3×2 |
+| 4 | 912 | 913 | 1498 | Timber-framed house, Smithy, Boathouse, Watchtower, Market stalls |
+| 5 | 1443 | 1443 | 2433 | House with windows, Bakery, Railed bridge, Bell tower, Gazebo |
+| 6 | 2212 | 2212 | 3754 | Brick house, Glasshouse, Fisher's hut on piles, Stone wall with towers, Street with lanterns |
+| 7 | 3327 | 3328 | 4675 | Inn, Barn, Stone arch bridge, Round tower |
+| 8 | 4944 | 4945 | 6712 | Two-storey terem, Pottery, Covered bridge, Barracks, Church |
+| 9 | 7289 | 7290 | 9316 | Shop, Lighthouse, Feasting hall |
+| 10 | 10689 | 10690 | 11021 | Keep, Embankment, Town gate, Square with a well |
 
 ## Ready blueprints: what a building takes
 
@@ -479,7 +494,9 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 
 | Food | Satiety | Heals | Quenches | Weight | Spoils, days | A day | Satiety a kg |
 |---|---|---|---|---|---|---|---|
+| Mushroom omelette | 45 | 6 | 0 | 0.35 | 2.0 | 1.3 | 129 |
 | Meat stew | 42 | 6 | 10 | 0.50 | 2.0 | 1.4 | 84 |
+| Fried eggs | 32 | 3 | 0 | 0.20 | 2.0 | 1.9 | 160 |
 | Roast meat | 30 | 5 | 5 | 0.25 | 4.0 | 2.0 | 120 |
 | Shellfish chowder | 26 | 4 | 10 | 0.40 | 2.0 | 2.3 | 65 |
 | Smoked meat | 26 | 4 | 0 | 0.15 | never | 2.3 | 173 |
@@ -496,88 +513,93 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 | Honey gingerbread | 18 | 2 | 0 | 0.10 | 20.0 | 3.3 | 180 |
 | Mushroom stew | 18 | 2 | 8 | 0.40 | 2.0 | 3.3 | 45 |
 | Shchi | 17 | 2 | 10 | 0.40 | 2.0 | 3.5 | 43 |
+| Smoked fish | 16 | 3 | 0 | 0.15 | never | 3.8 | 107 |
 | Cherry jam | 16 | 2 | 0 | 0.30 | never | 3.8 | 53 |
 | Pear jam | 16 | 1 | 0 | 0.30 | never | 3.8 | 53 |
-| Smoked fish | 16 | 3 | 0 | 0.15 | never | 3.8 | 107 |
 | Vegetable stew | 16 | 2 | 8 | 0.40 | 2.0 | 3.8 | 40 |
-| Roasted acorns | 15 | 2 | 2 | 0.10 | never | 4.0 | 150 |
-| Raspberry jam | 15 | 2 | 0 | 0.30 | never | 4.0 | 50 |
 | Apple jam | 15 | 1 | 0 | 0.30 | never | 4.0 | 50 |
+| Raspberry jam | 15 | 2 | 0 | 0.30 | never | 4.0 | 50 |
+| Roasted acorns | 15 | 2 | 2 | 0.10 | never | 4.0 | 150 |
 | Blueberry jam | 14 | 2 | 0 | 0.30 | never | 4.3 | 47 |
 | Plum jam | 14 | 2 | 0 | 0.35 | never | 4.3 | 40 |
 | Currant jam | 13 | 3 | 0 | 0.30 | never | 4.6 | 43 |
+| Baked shellfish | 12 | 2 | 2 | 0.20 | 2.0 | 5.0 | 60 |
+| Boiled egg | 12 | 1 | 0 | 0.06 | 6.0 | 5.0 | 200 |
 | Salted fish | 12 | 2 | 0 | 0.30 | 40.0 | 5.0 | 40 |
 | Cabbage | 12 | 0 | 2 | 0.80 | 30.0 | 5.0 | 15 |
-| Sour turnip | 12 | 1 | 0 | 0.20 | 120.0 | 5.0 | 60 |
+| Cloudberry jam | 12 | 2 | 0 | 0.30 | never | 5.0 | 40 |
+| Cranberry jam | 12 | 3 | 0 | 0.30 | never | 5.0 | 40 |
 | Dried mushrooms | 12 | 0 | 0 | 0.03 | never | 5.0 | 400 |
+| Honey | 12 | 2 | 0 | 0.30 | never | 5.0 | 40 |
 | Pumpkin | 12 | 0 | 3 | 2.00 | 60.0 | 5.0 | 6 |
 | Roasted seeds | 12 | 1 | 0 | 0.10 | never | 5.0 | 120 |
-| Baked shellfish | 12 | 2 | 2 | 0.20 | 2.0 | 5.0 | 60 |
 | Rose hip jam | 12 | 4 | 0 | 0.30 | never | 5.0 | 40 |
-| Cranberry jam | 12 | 3 | 0 | 0.30 | never | 5.0 | 40 |
-| Honey | 12 | 2 | 0 | 0.30 | never | 5.0 | 40 |
+| Sour turnip | 12 | 1 | 0 | 0.20 | 120.0 | 5.0 | 60 |
 | Rowan jam | 11 | 3 | 0 | 0.30 | never | 5.5 | 37 |
 | Sour beet | 11 | 1 | 0 | 0.20 | 120.0 | 5.5 | 55 |
-| Baked pumpkin | 10 | 1 | 0 | 0.30 | 3.0 | 6.0 | 33 |
 | Baked potato | 10 | 0 | 0 | 0.15 | 3.0 | 6.0 | 67 |
-| Sour carrot | 10 | 1 | 0 | 0.20 | 120.0 | 6.0 | 50 |
+| Baked pumpkin | 10 | 1 | 0 | 0.30 | 3.0 | 6.0 | 33 |
 | Pickled mushrooms | 10 | 0 | 0 | 0.20 | 60.0 | 6.0 | 50 |
+| Sour carrot | 10 | 1 | 0 | 0.20 | 120.0 | 6.0 | 50 |
 | Turnip | 10 | 0 | 0 | 0.20 | 24.0 | 6.0 | 50 |
 | Pastila | 9 | 1 | 0 | 0.05 | never | 6.7 | 180 |
-| Sauerkraut | 9 | 1 | 3 | 0.20 | 120.0 | 6.7 | 45 |
 | Porcini | 9 | 0 | 0 | 0.08 | 3.0 | 6.7 | 113 |
-| Mead | 8 | 0 | 12 | 0.40 | 60.0 | 7.5 | 20 |
-| Honeycomb | 8 | 1 | 0 | 0.30 | never | 7.5 | 27 |
-| Dried pears | 8 | 0 | 0 | 0.04 | never | 7.5 | 200 |
+| Sauerkraut | 9 | 1 | 3 | 0.20 | 120.0 | 6.7 | 45 |
 | Catfish | 8 | 0 | 0 | 1.60 | 1.5 | 7.5 | 5 |
 | Beet | 8 | 0 | 1 | 0.20 | 40.0 | 7.5 | 40 |
-| Pear | 7 | 0 | 0 | 0.18 | 6.0 | 8.6 | 39 |
-| Morels | 7 | 0 | 0 | 0.05 | 2.0 | 8.6 | 140 |
-| Dried seaweed | 7 | 0 | 0 | 0.05 | never | 8.6 | 140 |
+| Dried pears | 8 | 0 | 0 | 0.04 | never | 7.5 | 200 |
+| Honeycomb | 8 | 1 | 0 | 0.30 | never | 7.5 | 27 |
+| Mead | 8 | 0 | 12 | 0.40 | 60.0 | 7.5 | 20 |
+| Berry ice | 8 | 0 | 10 | 0.40 | never | 7.5 | 20 |
 | Salmon | 7 | 0 | 0 | 1.00 | 1.5 | 8.6 | 7 |
-| Chanterelles | 6 | 0 | 0 | 0.04 | 3.0 | 10.0 | 150 |
+| Morels | 7 | 0 | 0 | 0.05 | 2.0 | 8.6 | 140 |
+| Pear | 7 | 0 | 0 | 0.18 | 6.0 | 8.6 | 39 |
+| Dried seaweed | 7 | 0 | 0 | 0.05 | never | 8.6 | 140 |
+| Burbot | 6 | 0 | 0 | 1.00 | 1.5 | 10.0 | 6 |
+| Cod | 6 | 0 | 0 | 0.90 | 1.5 | 10.0 | 7 |
+| Pike | 6 | 0 | 0 | 1.20 | 1.5 | 10.0 | 5 |
+| Raw meat | 6 | 0 | 0 | 0.30 | 2.0 | 10.0 | 20 |
 | Apple | 6 | 0 | 0 | 0.15 | 8.0 | 10.0 | 40 |
-| Coconut | 6 | 0 | 0 | 0.60 | never | 10.0 | 10 |
 | Beer | 6 | 0 | 12 | 0.40 | 30.0 | 10.0 | 15 |
 | Carrot | 6 | 0 | 1 | 0.10 | 16.0 | 10.0 | 60 |
-| Pike | 6 | 0 | 0 | 1.20 | 1.5 | 10.0 | 5 |
-| Cod | 6 | 0 | 0 | 0.90 | 1.5 | 10.0 | 7 |
-| Burbot | 6 | 0 | 0 | 1.00 | 1.5 | 10.0 | 6 |
+| Chanterelles | 6 | 0 | 0 | 0.04 | 3.0 | 10.0 | 150 |
+| Coconut | 6 | 0 | 0 | 0.60 | never | 10.0 | 10 |
 | Dried berries | 6 | 0 | 0 | 0.03 | never | 10.0 | 200 |
-| Raw meat | 6 | 0 | 0 | 0.30 | 2.0 | 10.0 | 20 |
 | Parrotfish | 5 | 0 | 0 | 0.70 | 1.5 | 12.0 | 7 |
+| Tench | 5 | 0 | 0 | 0.60 | 1.5 | 12.0 | 8 |
+| Banana | 5 | 0 | 0 | 0.15 | 4.0 | 12.0 | 33 |
+| Honey fungus | 5 | 0 | 0 | 0.05 | 2.0 | 12.0 | 100 |
 | Mushroom | 5 | 0 | 0 | 0.05 | 2.0 | 12.0 | 100 |
 | Prunes | 5 | 1 | 0 | 0.03 | never | 12.0 | 167 |
 | Boiled crayfish | 5 | 1 | 1 | 0.10 | 2.0 | 12.0 | 50 |
-| Banana | 5 | 0 | 0 | 0.15 | 4.0 | 12.0 | 33 |
-| Tench | 5 | 0 | 0 | 0.60 | 1.5 | 12.0 | 8 |
-| Honey fungus | 5 | 0 | 0 | 0.05 | 2.0 | 12.0 | 100 |
-| Frosted rose hips | 4 | 0 | 0 | 0.05 | 10.0 | 15.0 | 80 |
-| Frosted cranberries | 4 | 0 | 0 | 0.05 | 12.0 | 15.0 | 80 |
-| Cider | 4 | 0 | 12 | 0.40 | 40.0 | 15.0 | 10 |
-| Blueberry | 4 | 0 | 0 | 0.10 | 3.0 | 15.0 | 40 |
+| Egg | 4 | 0 | 0 | 0.06 | 30.0 | 15.0 | 67 |
 | Perch | 4 | 0 | 0 | 0.50 | 1.5 | 15.0 | 8 |
+| Blueberry | 4 | 0 | 0 | 0.10 | 3.0 | 15.0 | 40 |
+| Cider | 4 | 0 | 12 | 0.40 | 40.0 | 15.0 | 10 |
+| Frosted cranberries | 4 | 0 | 0 | 0.05 | 12.0 | 15.0 | 80 |
 | Potato | 4 | 0 | 0 | 0.15 | 60.0 | 15.0 | 27 |
 | Raspberry | 4 | 0 | 0 | 0.10 | 2.0 | 15.0 | 40 |
-| Frosted guelder rose | 4 | 0 | 0 | 0.05 | 11.0 | 15.0 | 80 |
+| Frosted rose hips | 4 | 0 | 0 | 0.05 | 10.0 | 15.0 | 80 |
 | Frosted rowan | 4 | 0 | 0 | 0.05 | 8.0 | 15.0 | 80 |
-| Onion | 3 | 0 | 1 | 0.10 | 60.0 | 20.0 | 30 |
-| Plums | 3 | 0 | 0 | 0.06 | 5.0 | 20.0 | 50 |
+| Frosted guelder rose | 4 | 0 | 0 | 0.05 | 11.0 | 15.0 | 80 |
+| Clam | 3 | 0 | 0 | 0.12 | 1.5 | 20.0 | 25 |
+| Pearl mussel | 3 | 0 | 0 | 0.15 | 1.5 | 20.0 | 20 |
+| Roach | 3 | 0 | 0 | 0.30 | 1.5 | 20.0 | 10 |
 | Prickly pear fruit | 3 | 0 | 0 | 0.10 | 6.0 | 20.0 | 30 |
 | Kvass | 3 | 0 | 15 | 0.40 | 6.0 | 20.0 | 8 |
+| Onion | 3 | 0 | 1 | 0.10 | 60.0 | 20.0 | 30 |
+| Plums | 3 | 0 | 0 | 0.06 | 5.0 | 20.0 | 50 |
+| Cloudberry | 3 | 0 | 0 | 0.05 | 30.0 | 20.0 | 60 |
 | Seaweed | 3 | 0 | 0 | 0.15 | 2.0 | 20.0 | 20 |
-| Pearl mussel | 3 | 0 | 0 | 0.15 | 1.5 | 20.0 | 20 |
-| Clam | 3 | 0 | 0 | 0.12 | 1.5 | 20.0 | 25 |
-| Roach | 3 | 0 | 0 | 0.30 | 1.5 | 20.0 | 10 |
+| Apple juice | 2 | 0 | 10 | 0.40 | 2.0 | 30.0 | 5 |
+| Cherries | 2 | 0 | 0 | 0.10 | 4.0 | 30.0 | 20 |
 | Cranberry | 2 | 0 | 0 | 0.05 | 6.0 | 30.0 | 40 |
 | Currant | 2 | 0 | 0 | 0.10 | 5.0 | 30.0 | 20 |
-| Rose hip | 2 | 0 | 0 | 0.05 | 5.0 | 30.0 | 40 |
 | Glowing mushroom | 2 | 0 | 0 | 0.05 | 2.0 | 30.0 | 40 |
-| Rowan | 2 | 0 | 0 | 0.05 | 4.0 | 30.0 | 40 |
-| Cherries | 2 | 0 | 0 | 0.10 | 4.0 | 30.0 | 20 |
-| Apple juice | 2 | 0 | 10 | 0.40 | 2.0 | 30.0 | 5 |
 | Peas | 2 | 0 | 0 | 0.02 | never | 30.0 | 100 |
+| Rose hip | 2 | 0 | 0 | 0.05 | 5.0 | 30.0 | 40 |
+| Rowan | 2 | 0 | 0 | 0.05 | 4.0 | 30.0 | 40 |
+| Fly agaric | 1 | 0 | 0 | 0.06 | 2.0 | 60.0 | 17 |
 | Sunflower seeds | 1 | 0 | 0 | 0.01 | never | 60.0 | 100 |
 | Guelder rose berries | 1 | 0 | 0 | 0.05 | 6.0 | 60.0 | 20 |
-| Fly agaric | 1 | 0 | 0 | 0.06 | 2.0 | 60.0 | 17 |
 

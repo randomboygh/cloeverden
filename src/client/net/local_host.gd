@@ -92,7 +92,7 @@ static func server_settings(saved := true) -> Dictionary:
 
 ## The same of the settings `c` (Config) of a server that runs.
 static func settings_of(c) -> Dictionary:
-	return {"title": c.title, "port": c.port, "max_players": c.max_players, "password": c.password,
+	return {"title": c.title, "motd": c.motd, "port": c.port, "max_players": c.max_players, "password": c.password,
 		"autosave": c.autosave, "tunnel": c.tunnel, "cheats": c.cheats, "real_weather": c.real_weather,
 		"real_time": c.real_time, "real_season": c.real_season,
 		"day_minutes": c.day_minutes, "season_days": c.season_days, "rules": Rules.of(c.rules).to_dict()}
@@ -127,8 +127,10 @@ func join() -> Connection:
 
 ## The game's settings of this world, as a server's are of its Config (Settings.apply):
 ## the pace of its clock `day_speed` (the playtest's «Ход времени» multiplies it, Cheats),
-## the days of a season `season_days`, the real world's time, season and weather.
-func set_world(day_speed: float, season_days: float, real_time: bool, real_season: bool, real_weather_on: bool) -> void:
+## the days of a season `season_days`, the real world's time, season and weather, what a death takes
+## (Rules.death_loss).
+func set_world(day_speed: float, season_days: float, real_time: bool, real_season: bool, real_weather_on: bool,
+		death_loss: String) -> void:
 	if link != null:
 		# The clock that runs takes it at once, as many times quicker as the playtest has it.
 		session.clock.time_speed *= day_speed / link.requests.day_speed
@@ -136,6 +138,7 @@ func set_world(day_speed: float, season_days: float, real_time: bool, real_seaso
 	session.clock.season_days = season_days
 	session.clock.real_time = real_time
 	session.clock.real_season = real_season
+	session.rules.death_loss = death_loss
 	if real_weather != null:
 		real_weather.enabled = real_weather_on
 

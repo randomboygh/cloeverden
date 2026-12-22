@@ -44,13 +44,13 @@ func _do(kind: String, args: Array) -> Variant:
 	_opened.clear()
 	if who.is_dead() and not kind in WHILE_DEAD:
 		# Not flagged: a request sent in the moment of dying is no cheat.
-		return {} if kind in [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.MEND] else false
+		return {} if kind in [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.TEND, Protocol.MEND] else false
 	if kind in SPARING and _too_often():
 		return false
 	var timed := paced and kind in PACED
 	if timed and _ahead() > WORK_AHEAD:
 		flagged.emit("pace", "%s: %.1f s of work ahead" % [kind, _owed])
-		return {} if kind in [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.MEND] else false
+		return {} if kind in [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.TEND, Protocol.MEND] else false
 	var tool_swing: float = who.tool().get("swing", WORK_STEP) if kind == Protocol.GATHER else WORK_STEP
 	# Work of one's own ends one's help to another (Crews).
 	if kind in PACED and session.crews.helps.has(who.id):
@@ -83,8 +83,9 @@ func _do(kind: String, args: Array) -> Variant:
 ## Swing `out` was work others may join (Crews.worked): it comes back as many times shorter
 ## as the group at it makes it faster; a tree felled breaks the group up.
 func _crewed(out: Dictionary) -> void:
-	var pace: float = session.crews.worked(who, out.crew, out.at, float(out.swing), _now(), session.players)
+	var pace: float = session.crews.worked(who, out.crew, out.at, float(out.swing), _now(), session.players, float(out.get("taught", -1.0)))
 	out.erase("crew")
+	out.erase("taught")
 	if pace > 1.0:
 		out.swing /= pace
 		out.time /= pace

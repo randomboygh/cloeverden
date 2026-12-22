@@ -107,13 +107,23 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   the HUD layer, set every frame at the screen's point above the head, `View.screen_of`, without smoothing)
   and above it a balloon with its chat line (6 s): light, with dark letters and a tail towards the name, so as
   not to confuse it with notices and signs (one's own line hangs so over one's own head, its tail to the head,
-  `_own`); `person_gone` removes it. Players do not walk through each other: each game moves its own body out
+  `_own`); `person_gone` removes it. A figure comes into sight and goes out of it in `SHOW_TIME` 0.5 s, left out dot by
+  dot (`Player.unseen`, the sprite's `fade`); one going out walks on meanwhile (`_leaving`). In the dark the server tells
+  of others only as near as the eye makes them out, and of a mere shape with no name (`Sight`,
+  [network/server.md](../network/server.md) «Strangers in the dark»): no name hangs over it, and a tap finds nobody there;
+  when its name comes (`known_as`: the figure told under a made-up number goes on under the player's own) it fades in over
+  `NAME_TIME` 0.25 s. The name, the balloon and the marks over the head (`Player.marks_off`: notes, the letters of sleep, a
+  gesture's icon, `away`) are hidden too while something drawn stands between the eye and the player, a roof, a wall or
+  the ground (`_hidden`: `ChunkStreamer.covered` for the head and both sides of the chest, so a post or a trunk does not
+  count; looked at every `LOOK_EVERY` 0.2 s, only for those on the screen, and two looks in a row must agree), for they were
+  a way to find people through walls; the leaves of a crown hide them only from `LEAVES_NEAR` 10 cells on. A member of the
+  player's own team keeps the name through everything. Players do not walk through each other: each game moves its own body out
   of the others on foot where it draws them (`parting` → `Body.parting` into the body's `nudge`, from `main.gd`
   before the step): by `PART_RATE` 20 of the overlap a second, at most `PART_MOST` 10 cells a second, round
   `PERSON_RADIUS` 0.4 cells each; one walking into another standing is held off, the other's game sees the
   overlap and steps aside, so walking on shoves them at about half the pace (`body_test` `_test_people`). The
   server only checks the places as for walking. It does not step with a body, the
-  silhouette behind walls — only one's own. The light in another's hand (an item with `light` in their hands
+  silhouette behind walls — only one's own (`Player.silhouette`, off for every other figure). The light in another's hand (an item with `light` in their hands
   from the snapshot) burns as a flame in the place of the sprite's flame (`Effects.torch_flame`), and the
   `OTHER_LIGHTS` (3) nearest to the player also shine like one's own torch (`Sky.lamp_gain`,
   `Effects.torch_off`, two torches farther, for a swimming one shorter), with shadows as one's own torch's
@@ -128,8 +138,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   lighter than the ice, on the clock of prints on ice): pushing, one blade a stride running out to its side; coasting,
   two side by side.
 - Gestures (decision 183): `src/shared/game/gestures.gd` — the list `LIST` (wave, yes, no, point, here, bow,
-  clap, sit: the wheel's words, the animation of `player.yaml`, seconds; «sit» — until movement and with no icon
-  over the head, `icon: false`), `make` (the
+  clap, sit, whistle: the wheel's words, the animation of `player.yaml`, seconds; «sit» — until movement and with no icon
+  over the head, `icon: false`; the whistle — while walking too (`moves`), heard (`sound`), and it calls the player's own
+  animals (`calls`, [yard.md](../wildlife/yard.md) «The whistle»)), `make` (the
   request `gesture`, the name is checked against the list, "" — stop), `now_of` (a gesture ends by time, on
   movement, in water, in a boat, in sleep). A sneeze (`SNEEZE`, a cold's; not in the list, so never asked for) is made by
   the server (`Gestures.sneeze`, not over another gesture, asleep or swimming), goes on while walking (`moves`: the
@@ -163,4 +174,4 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   the hands, two pixels square, out beside the chest, then three pixels in each, met in its middle and
   edged with the skin's deepest shade; turned away only the forearms show. The wheel of gestures —
   `src/client/ui/gesture_wheel.gd` (a button beside the chat in the top row, the key C, digits 1–8 in the
-  wheel).
+  wheel; the ninth, the whistle, has its own key J, which needs no wheel).

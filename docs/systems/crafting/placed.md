@@ -14,7 +14,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `rang` to the server, which tells the players within the item's `bell_reach` — signs, crosses, beds, seats).
 - The index (`placed_store.gd`, GAME-2): the north-west cell → its things (`at`, `light_at`), the chunk of
   `INDEX_CHUNK` cells → its things (`near(lo, hi)`: those whose square may cover the columns, by `widest`), and
-  the lists `fires`, `beds`, `seated`, `stores`, `catchers`, `snows`, `traps` (in the order of `things`), and
+  the lists `fires`, `beds`, `seated`, `stores`, `catchers`, `snows`, `traps` (in the order of `things`), of the lights those
+  that keep beasts off and that warm (`scarers`, `heaters`), and
   for fires, beds, seats and traps their own chunks (`_role_chunks`, `near_role`, `role_round`: the per-frame
   looks round a body go over the few near it, audit GAME-103); kept by `put`, `put_light` and `_forget`, built
   anew in `read_footprints`. The rules asked every tick (`burning`, `seat_near`, `bed_under`, `nearest_bed`,
@@ -25,10 +26,10 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `put_from_bag`, `take_up`, `put_out`, `light`, `feed`, `destroy`, `stations_near` (with `who`: only the
   stations whose claim gives it «chests»), `stores_near` (the things that store within a reach, nearest first, with
   `who` only those it may open, with `plain` only the ordinary chests: `Items.is_chest`, a chest, a cupboard, a barrel, a
-  safe, but no rack, compost bin, fermenting barrel, hive, trap or box for travellers, whose item has a field of
+  safe, but no rack, furnace, compost bin, fermenting barrel, hive, trap or box for travellers, whose item has a field of
   `Items.MORE_THAN_CHEST`; a new field that makes a store more than a chest goes into that list) and `chests_near` (what
   they hold, all of them): crafting, building and fires take from everything that stores (`Stock.of`), but where the
-  player did not name the store things go only into an ordinary chest (`Requests._chests_beyond`, `Workshop._receive`;
+  player did not name the store things go only into an ordinary chest (`Requests._plain_chests`, `Workshop._receive`;
   decision 236); `burns`; a campfire burns
   on fuel: a record's `fuel` is the seconds of burning (no more than the item's `fuel_max`, a new one is
   placed with `fuel_start`, 0 — burns for ever), `feed` and `light` put one fuel from the bag, or when it has none from
@@ -52,9 +53,12 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   sparks and far light, one burning down — low dim tongues and short light (`Props` by `fuel_changed`); the
   «Craft» tab at a campfire — the button «Add fuel» beside «Put out»/«Light», with a strip of the reserve
   below (`CraftPanel._draw_fuel`; unavailable at a burnt-out one, a full one or with no fuel in the bag or the chests near, in
-  the hint — how much longer to burn). The furnaces (kiln, forge, bloomery) are such fires in a hearth of their
+  the hint — how much longer to burn). A hearth of a stone that takes the heat in (`keeps_heat`: the soapstone stove)
+  gathers in its record's `warm` `STONE_TAKES` seconds for each it burns, up to `keeps_heat`, and its fire out it goes on
+  warming while they run down (`_cool_stone`, `stone_warmth`, `Warmth.strength`): saved, told with the fuel (`fuel_changed`),
+  shown dim on the button's strip and in its hint. The furnaces (kiln, forge, bloomery) are such fires in a hearth of their
   own (`is_hearth`), set down cold (`fuel_start` 0): only while one burns is anything made at it
-  (`stations_near` asks `lit`); its flames and light are at its item's `flame` (voxels of its model, turned with it;
+  (`works_at`, which `stations_near` asks, wants it `lit`), standing by it or left there as a batch (`left_at`, [workshop.md](workshop.md)); its flames and light are at its item's `flame` (voxels of its model, turned with it;
   the light `light_lift` over them, `Props._add_fire`), and its model's voxels marked glowing (`GLOW_ALPHA` in the
   PNG, `VoxelModel.glowing`) are cold soot while it is out (`VoxelModel.cold`, `Props._model_of`); solid through `WorldData.blockers`; a new world starts with the start
   camp at the spawn (`start_camp` by `Starts.START.camp`: a campfire, a chest — the patch of the chest's
@@ -62,7 +66,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `CAMP_REACH` cells, `camp_spot`: first at the spawn's level, then within `CAMP_RISE` levels, then at any;
   first only under the open sky, nothing `CAMP_SKY` levels over it or along the view's line south of it,
   `_open_above`, so no crown hides it; none in the benchmark's world, `BenchLand.starts_camp`); nobody set it
-  down (no `by`), so a server tells every player of it wherever they are (`of_start_camp`).
+  down (no `by`), so a server tells every player of it wherever they are (`of_start_camp`), and there that camp is
+  everyone's and nobody takes it away (`camp_things`, [respawn-pvp.md](../territory/respawn-pvp.md)).
   The button «Give tools» («Testing») gives `Items.best_kit`: the best tool of each class, light and the
   biggest bag for the back, put on at once. The signals `added`, `removed`, `lit_changed`, `fuel_changed`,
   `cell_changed`; on a client's copy also `renewed` (a thing known from afar told in full, or found to be of the player's
@@ -73,7 +78,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   request `light_put` [id, top]), or in the build mode's tab «Light» where it is carried, within reach (`put_light_at`,
   `light_put` [id, cell, top, turn]: that cell or a level off, `light_put_spot`; both through `_light_down`;
   the bag's narrow button enters the build mode with a light, `put_light_from_bag` stays for the request): not solid, burns down its `burns` seconds in place (`step`, the session's
-  step), and one taken back by a tap carries the burnt part away into `Character.burning`. A light whose item
+  step), and one taken back by a tap carries the burnt part away into `Character.burning`. One with `heats` (the soapstone
+  lamp) warms a little beside it (`Warmth.lamp_heat` over `heaters`). A light whose item
   has `light_hangs` (backlog 2з item 4: torches "wall"; lanterns, oil and glow lamps, the firefly jar "both")
   also hangs: tapped on the side of a wall in the build mode it hangs on that wall, on the underside of a ceiling
   from it (`BuildMode.hang_of_hit`; the camera never shows that underside, so with a light that may hang from a
@@ -142,7 +148,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   (`src/client/ui/picture_grid.gd`: paint and wipe with a brush 1–3 points wide, fill, take, line, rectangle
   and oval outlined or filled, each stroke undone and redone, Ctrl+Z/Y), undo | redo and clearing (a second
   tap), the palette of every dye's three shades (one neither in the bag nor on the picture is dim and not
-  taken, user's pick 4А), the frame's colours, what the picture will cost, copy | paste as text and
+  taken, user's pick 4А), the frame's colours, what the picture will cost, copy | paste as text, the pictures kept on the device
+  («Мои работы на устройстве», [../ui/screens.md](../ui/screens.md) «Editors») and
   «Сохранить» (green once the canvas holds the picture sent, `Placed.added`; amber at the next change); without
   the right to build only the picture. Shot flags `paintings`, `paintings-west`, `paintings-window`
   (`places.gallery`).
@@ -264,8 +271,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   flame with light (`Effects.add_lamp`, `flame_style`; a cold light, `cold_light`: no flame, a steady light of its
   colour; one with `flame_tint`, a torch or a lantern of volcanic sulphur: a flame and a light of that colour,
   `Effects.flame_ramp`; a candle,
-  `candle_flame`, on the ground, on a table or in a hand: a still teardrop of `CANDLE_FLAME` pictures that flickers; flames burn under a roof too, and the cut takes a flame
-  whole by its foot, `particle.gdshader` `foot_cut`; one
+  `candle_flame`, on the ground, on a table or in a hand: a still teardrop of `CANDLE_FLAME` pictures that flickers; flames and sparks,
+  a hearth's and a campfire's too, burn under a roof (`Effects._indoors`), and the cut takes a flame whole by its foot,
+  `particle.gdshader` `foot_cut`; one
   `glow_inside` (a lantern, a pumpkin lantern) burns low in its middle, seen through its glowing voxels: a light set down
   does not light its own model, so its glass must shine by itself; one that floats stands on the water's top and
   bobs, `GardenDecor._bob`; real light only at the `LAMP_LIGHTS` 6 nearest to the view, picked in

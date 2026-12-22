@@ -26,7 +26,9 @@ content/core/
   data/guide.yaml        the knowledge book's articles on how the world works (decision 200): night, hunger, thirst,
                          cold, wet clothes, rain, snow, wounds, tiredness, death, campfire, stations, autumn, winter;
                          each opens on its event (`opens`, Knowledge.EVENTS), its text is the description;
-                         and the loading screen's tips by topics (section `tips`, the topic's `tips`)
+                         one needed at an event says so on the screen (`hint_at`, `hint`, `advice`; BookHint);
+                         the loading screen's tips by topics (section `tips`, the topic's `tips`);
+                         and a newcomer's milestones of the first day (`steps`, `finds`; decision 242)
   sprites/               the character (player.yaml: layout of the sheets, the hands' work), the bundle in the hand
   icons/, textures/      icons of the campfire, rot and graves, textures of core's cells
   models/                the graves' models (grave.png painted by hand; grave_*.png by tools/make_models.gd -- <model>)

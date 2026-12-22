@@ -815,6 +815,21 @@ const ART := {
 		"..baaaaaaA..",
 		"............",
 	]],
+	# A collectible card not told which: its back, a border and a mark in the middle (a told one shows its picture, CardModel).
+	"card": [["black", "gold"], [
+		".eeeeeeeee..",
+		".ehhhhhgge..",
+		".ehbbbbbfe..",
+		".ehbccccfe..",
+		".ehbcghcfe..",
+		".ehbghggfe..",
+		".ehbcggcfe..",
+		".ehbccgcfe..",
+		".egbccccfe..",
+		".egbbbbbfe..",
+		".egffffffe..",
+		".eeeeeeeee..",
+	]],
 	# A sheet of notes out of a bottle: a staff of four lines, two notes on it.
 	"sea_tune": [["linen", "black"], [
 		"............",

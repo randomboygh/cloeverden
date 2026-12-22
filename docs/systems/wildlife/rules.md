@@ -8,12 +8,16 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   `SETTLE_EVERY` 1 s → `_populate_chunk`, nearest first, at most `SETTLE_MOST` 2 chunks a frame (6 until WA-034: some 15 ms a frame on a phone): after a
   teleport or a respawn the rest come in the next frames, not in one long one; a count, not a time, so the seeded
   draws stay the same on any machine): of a kind — its `count` × `DENSITY` 0.1 (animals are ten times rarer than the data's counts say; `Wildlife.density`, the tests raise it) per square `ROAM` (`ROAM_CHUNKS` chunks),
-  multiplied by the share of the kind's biomes in the chunk (2×2 points of the layout) and by the share of the kind
+  multiplied by the share of the kind's biomes in the chunk (2×2 points of the layout; one it `strays_to` counts as the
+  share `strays`, `lives_in`) and by the share of the kind
   about in the chunk's district (`present`, see below), the fractional part is
   rolled; a fish (`under_ice_swimmer`) is not thinned by `DENSITY` (only by `density` as a share of it) and its `count`
   lives on `FISH_WATER_CHUNKS` 16 chunks' worth of water two cells deep (`_water_share`, every second column;
   the sea's water counts `FISH_SEA` 0.2, a chunk with a pond or a river in it at least `FISH_WATER_LEAST`, a whole
-  chunk), so every pond, lake and river has its schools whatever land lies round it; in packs; no nearer than `START_AWAY` 8 units to people. While a chunk's ground is kept, its beasts
+  chunk), so every pond, lake and river has its schools whatever land lies round it. A swimmer's biomes are its water's
+  (`water_biome`): the sea's own, a lake's or a river's those of the nearest land (rings `SHORE_RINGS` over the kept
+  chunks), since the layout names all open water the sea and its banks the beach: so a river through the taiga has salmon and no cod;
+  in packs; no nearer than `START_AWAY` 8 units to people. While a chunk's ground is kept, its beasts
   live; with forgotten ground (`Session.DROP`) those that nobody sees leave too (`_leave`), and a chunk made
   again gets them again. The eaten, once per `RESPAWN_EVERY` 15 s, are refilled (`_plan_refill` notes each kind round each player, `_refill_some` does
   `REFILL_MOST` 2 of them a frame; `_refill` does all at once, for the tests): if a kind is
@@ -145,8 +149,8 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   of a place; without an owner it stays in the game. It is not led away by `_leave`, `_thin`, not counted by
   `_count_near`; on forgotten ground it waits. `tamed_list` / `add_tamed` — saving (the world's field «tame»,
   only numbers for JSON; before `start` they wait in `_kept_tame`), `breed` — a young one, `release` — a tame
-  one from a live trap, released from the hand. To clients a tame one is no different from a wild one (the
-  button's captions — only in single player).
+  one from a live trap, released from the hand. Whose a tame one is and how it is kept is told to the players near
+  (`Protocol.TAME`, [client.md](client.md)). One whose species `eats` is kept in a yard: [yard.md](yard.md).
 - Attacks (`_fights`, `_fight_step`, decision 178 item 3; the rules are shared, the kinds differ by
   properties): only a kind with `bite` (health per bite) goes at people — a boar, a bear, a wolf. One that
   does not fear people (`human_wariness` < 0.5) holds its place: to one who came nearer than `CLOSE` of its

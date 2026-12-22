@@ -174,14 +174,16 @@ const float TEXELS = 16.0;
 const float CELL = 0.5;
 const float CELL_TEXELS = 8.0;
 // The terrain atlas (PixelTextures.build_atlas): ATLAS_COLUMNS by ATLAS_ROWS tiles of
-// TEXELS px, three per material (top, sides, underside), tile m * 3 + kind.
+// TEXELS px, three per material (top, sides, underside), tile m * 3 + kind; under them ATLAS_MARKS
+// rows of the marks of natural ground (ground_marks in world.gdshader).
 const int ATLAS_COLUMNS = 16;
 const int ATLAS_ROWS = 12;
+const int ATLAS_MARKS = 46;
 
 // Where texel `t` of atlas tile `tile` is in the terrain atlas, as a UV.
 vec2 atlas_uv(int tile, vec2 t) {
 	vec2 origin = vec2(float(tile % ATLAS_COLUMNS), float(tile / ATLAS_COLUMNS)) * TEXELS;
-	return (origin + t + 0.5) / (vec2(float(ATLAS_COLUMNS), float(ATLAS_ROWS)) * TEXELS);
+	return (origin + t + 0.5) / (vec2(float(ATLAS_COLUMNS), float(ATLAS_ROWS + ATLAS_MARKS)) * TEXELS);
 }
 // The light round a torch or a fire falls off from its middle to the edge of its range
 // as (1 - d) ^ LIGHT_FALLOFF (d the distance as a share of the range; a parabola's

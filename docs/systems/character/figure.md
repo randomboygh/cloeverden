@@ -217,7 +217,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
 The client tells the server (request `presence` [why, ago], when it changes, at once when the game goes to the
 background) why the player does not look: `hidden` (the game minimised or its page hidden, `Away`; also set by the
 server when the connection is lost and the character lingers), `typing` (`Hud.typing`), `menu` (a system window over
-the world, `Hud.system_menu_open`: the pause menu, the settings, the book, the map, the editor; not the bag, crafting
+the world, `Hud.system_menu_open`: the pause menu, the settings, the book, the map; not the bag, crafting
 or a chest), `idle` (no key, tap or mouse for `Presence.IDLE_AFTER` 60 s, `CameraRig.idle`). The server keeps it on
 the character (`presence`, `presence_at` on its clock; not saved; `""` again on rejoin) and sends it in the `person`
 entry. Over another's figure (`Player.set_away`, `Others`): `menu` three small clouds go round the head, the far

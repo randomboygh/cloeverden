@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/northern/bundle.yaml
+"[plants.northern.bundle]": "Дары севера"
+
+# content/plants/northern/data/items.yaml
+"[plants.items.golden_root_tea]": "Чай из золотого корня"
+"[plants.items.golden_root_tea.about]": "Кружка сразу прогоняет сон: хороша перед ночной дорогой."
+"[plants.items.cloudberry_jam]": "Морошковое варенье"
+"[plants.items.cloudberry_jam.about]": "Янтарные ягоды, сваренные с мёдом. Облегчает простуду не хуже травяного чая и не портится."
+
+# content/plants/northern/data/recipes.yaml
+"[plants.recipes.golden_root_tea]": "Чай из золотого корня"
+"[plants.recipes.cloudberry_jam]": "Морошковое варенье"

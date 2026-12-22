@@ -85,6 +85,18 @@ func _test_nothing() -> void:
 	var was: RefCounted = NearestSteps._of
 	NearestSteps.prepare()
 	_check(is_same(NearestSteps._of, was) and is_same(was, ContentWays.shared()), "the tables are made once for the set loaded")
+	# The game makes them a part a frame ahead of the book (HudMenus._process); a look in the middle finishes them.
+	var all := [NearestSteps._keys, NearestSteps._gives, NearestSteps._kind, NearestSteps._count, NearestSteps._takes,
+		NearestSteps._taken, NearestSteps._free, NearestSteps._recipe]
+	var told := NearestSteps.of(k)
+	ContentWays._shared = null
+	var parts := 0
+	while NearestSteps._of == was and NearestSteps.prepare_part():
+		parts += 1
+	_check(parts > 20 and NearestSteps._gives.size() < all[1].size(), "the ways first, then the tables of them, a part at a time (%d parts)" % parts)
+	_check(NearestSteps.of(k) == told and not NearestSteps.prepare_part(), "a look at a character finishes what is begun")
+	_check(all == [NearestSteps._keys, NearestSteps._gives, NearestSteps._kind, NearestSteps._count, NearestSteps._takes,
+		NearestSteps._taken, NearestSteps._free, NearestSteps._recipe], "the tables made in parts are those made at once")
 
 
 ## Characters of every kind, who had things at random: each is told at most MOST steps, no thing twice, none it

@@ -10,6 +10,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const ScrollColumn := preload("res://src/client/ui/scroll_column.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
 
 signal picked(key: String)
 
@@ -18,6 +19,8 @@ const SIDE := 28
 
 ## The key of the tab chosen.
 var chosen := ""
+## The pictures are icons of the interface, not things': the lit tab's is dark (TabRow.dark_icon).
+var inked := false
 var _keys: Array = []
 var _buttons := {}
 var _lit := "-"
@@ -32,9 +35,10 @@ func _init() -> void:
 
 
 ## Shows as many tabs as fit `h` UI pixels of height beside the cells (`most` at the most),
-## the rest scrolling (ScrollColumn.fit_height).
-func fit_height(h: float, most := ScrollColumn.SHOWN) -> void:
+## the rest scrolling (ScrollColumn.fit_height), its arrows past that height or `within` it.
+func fit_height(h: float, most := ScrollColumn.SHOWN, within := false) -> void:
 	_column.most = most
+	_column.within = within
 	_column.fit_height(h)
 
 
@@ -68,6 +72,13 @@ func set_tabs(keys: Array, icons: Dictionary, tips: Dictionary) -> bool:
 	return chosen != was
 
 
+## Puts the red dot on the tabs of `keys` (key -> true), those with something not seen yet behind them.
+func mark(keys: Dictionary) -> void:
+	for k in _buttons:
+		Dot.mark(_buttons[k], keys.has(k))
+	_column.refresh()
+
+
 func pick(key: String) -> void:
 	if _column.swiped:
 		_column.swiped = false
@@ -94,6 +105,8 @@ func _light() -> void:
 		if b.get_meta("lit", false) != on:
 			TabRow.light(b, on)
 			b.set_meta("lit", on)
+			if inked:
+				TabRow.dark_icon(b, on)
 	if _buttons.has(chosen):
 		_column.reveal(_keys.find(chosen))
 

@@ -13,8 +13,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## («PvP»: выключен, по правам территорий, везде) and the fights' numbers, the land's
 ## numbers and its decay, «По умолчанию» (two taps); all from the server's settings file
 ## (LocalHost.server_settings), which the server writes back. «Сервер», the last: the
-## server's name, a password and «Доступ из интернета» (a Cloudflare quick tunnel, Tunnel;
-## needs cloudflared), and under it «Запустить сервер» (on this tab only), which starts the game again with the server made and joined (ServerLink.host_server),
+## server's name, a password, its message of the day (MotdField) and «Доступ из интернета» (a Cloudflare quick
+## tunnel, Tunnel; needs cloudflared), and under it «Запустить сервер» (on this tab only), which starts the game again with the server made and joined (ServerLink.host_server),
 ## «Назад» (or Escape) says `cancelled`. While it runs: the port and the players, the
 ## addresses for friends in the home network (one is copied by «Скопировать адрес»), the
 ## address from the internet once the tunnel gives it («Скопировать ссылку»: the game's
@@ -22,7 +22,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## players with «Выгнать» and «В бан» (two taps), the server's last lines and a field for
 ## the host's commands (Server.command: give, tp, ban, whitelist…) on the tab «Сервер»;
 ## on the tab «Настройки» the same rows as before it runs, each change made at once
-## (ServerMain.apply_settings; the port faded, it holds until the server starts again);
+## (ServerMain.apply_settings; the port faded, it holds until the server starts again), the message of the day among
+## them;
 ## the sections of «Настройки» parted by strips with an icon (Kit.section);
 ## on the tab «Доступ» «Только по списку», the list with «Убрать» and «Добавить», the
 ## blocked with «Разбанить» and «Заблокировать» (the same commands); «Играть» says `play` (into its world),
@@ -41,10 +42,15 @@ const ServerList := preload("res://src/client/net/server_list.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
+const Rules := preload("res://src/shared/game/rules.gd")
+const ServerWords := preload("res://src/client/ui/server_words.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 const WorldSetup := preload("res://src/client/ui/world_setup.gd")
 const CharacterPage := preload("res://src/client/ui/character_page.gd")
+const MotdField := preload("res://src/client/ui/motd_field.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 
@@ -82,6 +88,9 @@ const SEASON_DAYS := [3.0, 7.0, 14.0, 21.0, 28.0]
 const PVP_DAMAGE := [1, 2, 4, 6, 8]
 const NEWCOMER_MINUTES := [0, 30, 60, 120, 240, 480]
 const FIGHT_SECONDS := [15.0, 30.0, 45.0, 60.0, 90.0, 120.0]
+## The peaceful circle's radius (cells, shown in metres) and the seconds of protection after coming back to life.
+const PEACE_RADIUS := [0, 16, 24, 32, 48, 64]
+const REVIVE_SECONDS := [0.0, 15.0, 30.0, 60.0, 120.0]
 const TERRITORY_START := [16, 32, 64, 128, 256]
 const TERRITORY_PER_LEVEL := [0, 4, 8, 16]
 const TERRITORY_RADIUS := [8, 12, 16, 24, 32, 48]
@@ -95,8 +104,9 @@ const DECAY_TITLES := ["[rights]", "[radius]", "[rights_and_radius]"]
 const DAY_LENGTH := Clock.DAY_LENGTH
 ## The rules (Rules.to_dict keys) the tab «Настройки» sets.
 const WINDOW_RULES := ["animal_attacks", "tool_wear", "pvp", "pvp_damage", "newcomer_minutes", "fight_tag",
-	"duels", "territory_start", "territory_per_level", "territory_radius", "territory_levels",
-	"territory_abandon_hours", "territory_decay_hours", "territory_decay", "building_decay", "building_decay_days"]
+	"peace_radius", "revive_shield", "duels", "territory_start", "territory_per_level", "territory_radius", "territory_levels",
+	"territory_abandon_hours", "territory_decay_hours", "territory_decay", "building_decay", "building_decay_days",
+	"death_loss"]
 
 ## The tabs before it runs: «Персонаж», «Мир», then «Настройки» and «Сервер» with
 ## «Запустить сервер» (user 2026-12-01: the server's tab last).
@@ -110,6 +120,8 @@ var game
 ## Holds the window's rows: it scrolls when they are taller than the screen (a landscape
 ## phone, a large interface).
 var _scroll: ScrollContainer
+## Which of the marked rows the player saw (_paint_news).
+var _sight: ListSight
 ## Between the scroll and the rows: room for its bar while it scrolls.
 var _room: MarginContainer
 var _box: VBoxContainer
@@ -137,9 +149,11 @@ var _checks := {}
 ## «Читы» of «Настройки»: what the choice means, the players of «выбранным» and what of both is
 ## shown now (_show_cheats).
 var _cheats_about: Label
+var _death_about: Label
 var _cheaters: VBoxContainer
 var _shown_cheats := []
 var _title: LineEdit
+var _motd: MotdField
 var _port: LineEdit
 var _password: LineEdit
 var _tunnel: Switch
@@ -184,6 +198,7 @@ func _ready() -> void:
 	_room = MarginContainer.new()
 	_room.add_child(_box)
 	_scroll = Kit.scroll(_room, false)
+	_sight = ListSight.new(_scroll)
 	# The rows keep the settings' insets (the kit's rule), the bar's room beside them.
 	UiStyle.inset_room(_room)
 	if running():
@@ -198,7 +213,12 @@ func _ready() -> void:
 
 
 func back() -> void:
+	NewsMarks.saw(_sight)
 	cancelled.emit()
+
+
+func _exit_tree() -> void:
+	NewsMarks.saw(_sight)
 
 
 ## The server made here is running.
@@ -217,6 +237,8 @@ func _build_setup() -> void:
 		_set.day_minutes = roundf(DAY_LENGTH / game.settings.time_speed() / 60.0)
 	if not cfg.has_section_key("server", "season_days"):
 		_set.season_days = game.settings.season_days()
+	if not cfg.has_section_key("rules", "death_loss"):
+		_set.rules.death_loss = game.settings.death_loss()
 	worlds = WorldStore.list_worlds()
 	if not worlds.any(func(w: Dictionary) -> bool: return w.seed != WorldStore.TEST_SEED and w.seed != WorldStore.DEMO_SEED):
 		# No world of its own saved yet: the one the first screen sets up, new.
@@ -262,9 +284,7 @@ func _build_worlds(page: VBoxContainer) -> void:
 
 ## A button for each world of `worlds`, the chosen one lit.
 func _fill_worlds() -> void:
-	for c in _world_list.get_children():
-		_world_list.remove_child(c)
-		c.queue_free()
+	Kit.clear(_world_list)
 	for i in worlds.size():
 		var b := Kit.button(_world_title(worlds[i]), choose_world.bind(i), WIDTH, ROW_H + 4)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -327,12 +347,13 @@ func new_world_made(fresh: bool) -> void:
 	show_tab(1)
 
 
-## «Сервер»: the name, the password and the access from the internet.
+## «Сервер»: the name, the password, the message of the day and the access from the internet.
 func _build_making(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_title = _field(page, rows, "[title]", str(_set.title))
 	_title.max_length = 32
 	_password = _field(page, rows, "[password]", str(_set.password))
 	_password.placeholder_text = "[no_password]"
+	_build_motd(page)
 	# A phone runs no cloudflared (Tunnel needs OS.execute_with_pipe): the home network only.
 	var phone := not OS.has_feature("pc")
 	_tunnel = Kit.check("[access_from_the_internet]", bool(_set.tunnel) and not phone, WIDTH, ROW_H)
@@ -352,6 +373,8 @@ func _build_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_port.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
 	_pick(page, rows, "[players_max]", "max_players", PLAYER_COUNTS, _count)
 	_pick(page, rows, "[save_every]", "autosave", SAVE_SECONDS, _seconds)
+	if running():
+		_build_motd(page)
 	_build_cheats(page, rows)
 	page.add_child(_strip("sun_cloud", "[world_n3]"))
 	_pick(page, rows, "[day_length]", "day_minutes", DAY_MINUTES, _minutes)
@@ -361,11 +384,15 @@ func _build_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_check(page, "[real_weather]", "real_weather", "[the_weather_in_the_world]")
 	_check(page, "[animals_attack]", "animal_attacks", "[predators_guard_their_ground_and]")
 	_check(page, "[tool_wear]", "tool_wear", "[tools_wear_out_from_work]")
+	_build_death(page, rows)
 	page.add_child(_strip("shield", "[fights]"))
 	_pick(page, rows, "PvP", "pvp", PVP_MODES, func(m: String) -> String: return PVP_TITLES[PVP_MODES.find(m)])
 	_pick(page, rows, "[fight_damage]", "pvp_damage", PVP_DAMAGE, _count)
 	_pick(page, rows, "[newcomer_shield]", "newcomer_minutes", NEWCOMER_MINUTES, _minutes)
 	_pick(page, rows, "[fight_lasts]", "fight_tag", FIGHT_SECONDS, _seconds)
+	_pick(page, rows, "[peace_circle]", "peace_radius", PEACE_RADIUS, _metres)
+	_pick(page, rows, "[revive_shield]", "revive_shield", REVIVE_SECONDS, _seconds)
+	page.add_child(Kit.note("[peace_circle_about]"))
 	_check(page, "[duels]", "duels", "[duels_by_consent_to_the]")
 	page.add_child(_strip("flag", "[land]"))
 	_pick(page, rows, "[starting_land]", "territory_start", TERRITORY_START, _count)
@@ -382,6 +409,24 @@ func _build_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_resets.guard(defaults, _defaults)
 	page.add_child(defaults)
 	rows.refresh()
+
+
+## «Смерть»: what a death takes here (Rules.death_loss) and what that means.
+func _build_death(page: VBoxContainer, rows: ChoiceRows) -> void:
+	page.add_child(_strip("map_grave", "[death]"))
+	var row := rows.add(page, "[what_is_lost]", ServerWords.LOSSES.values(),
+		func() -> int: return Rules.DEATH_LOSSES.find(_set.rules.death_loss),
+		func(i: int) -> void:
+			_put("death_loss", Rules.DEATH_LOSSES[i])
+			_show_death(), {"stop": true})
+	row.set_meta("news_id", "host/settings/what_is_lost")
+	_death_about = Kit.note("")
+	page.add_child(_death_about)
+	_show_death()
+
+
+func _show_death() -> void:
+	_death_about.text = ServerWords.LOSSES_MEAN[_set.rules.death_loss]
 
 
 ## «Читы»: the one setting of whom the server lets use «Тестирование» (Config.cheats,
@@ -422,9 +467,7 @@ func _show_cheats() -> void:
 		return
 	_shown_cheats = [now, players]
 	_cheats_about.text = game.link.CHEATS[now][1]
-	for c in _cheaters.get_children():
-		_cheaters.remove_child(c)
-		c.queue_free()
+	Kit.clear(_cheaters)
 	_cheaters.visible = now == "listed"
 	if players.is_empty():
 		_cheaters.add_child(Kit.note("[players_come_here_as_they_join]", WIDTH))
@@ -434,6 +477,22 @@ func _show_cheats() -> void:
 		c.toggled.connect(func(on: bool) -> void: _run("cheats %s %s" % ["add" if on else "remove", p[1]]))
 		_cheaters.add_child(c)
 	fit.call_deferred()
+
+
+## The server's message of the day (MotdField): before it starts on «Сервер», kept with the rest by settings();
+## while it runs on «Настройки», told to those who play once the host is done writing.
+func _build_motd(page: VBoxContainer) -> void:
+	_motd = MotdField.new(str(_set.motd), WIDTH)
+	_motd.told.connect(_put_motd)
+	page.add_child(_motd)
+
+
+## The host wrote the message `text`. It alone goes to the server that runs (the other settings keep what the
+## command `motd` may have written since: _live).
+func _put_motd(text: String) -> void:
+	_set.motd = text
+	if running():
+		game.link.apply_host_settings({"motd": text})
 
 
 ## A section strip of «Настройки» (Kit.section), as wide as the rows.
@@ -471,6 +530,7 @@ func _put(key: String, v: Variant) -> void:
 func _live() -> void:
 	if running():
 		var values := _set.duplicate()
+		values.erase("motd")
 		values.rules = _rules_shown()
 		game.link.apply_host_settings(values)
 
@@ -512,7 +572,7 @@ func _check(page: VBoxContainer, caption: String, key: String, tip: String) -> v
 
 
 ## «По умолчанию» (second tap): the settings of the tab back to the server's defaults;
-## the world, the name, the password and the tunnel stay.
+## the world, the name, the password, the message of the day and the tunnel stay.
 func _defaults() -> void:
 	var d: Dictionary = game.LocalHost.server_settings(false)
 	for k in ["max_players", "autosave", "day_minutes", "season_days", "real_time", "real_season", "real_weather"]:
@@ -522,6 +582,7 @@ func _defaults() -> void:
 		_port.text = str(d.port)
 	_live()
 	_set_cheats(d.cheats)
+	_show_death()
 	for k: String in _checks:
 		_checks[k].show_value(bool(_value(k)))
 	_rows[1 if running() else SETUP_SETTINGS].refresh()
@@ -547,6 +608,7 @@ func _make_tabs(names: Array) -> void:
 ## Shows tab `i` (before it runs: 0 «Персонаж», 1 «Мир», 2 «Настройки», 3 «Сервер»; while it runs: 0 «Сервер»,
 ## 1 «Настройки», 2 «Доступ»), its tab lit, its rows from the top.
 func show_tab(i: int) -> void:
+	NewsMarks.saw(_sight)
 	_tab = i
 	if _start_button != null:
 		_start_button.visible = i == SETUP_SERVER
@@ -560,24 +622,28 @@ func show_tab(i: int) -> void:
 	fit.call_deferred()
 
 
-## The novelty marks (NewsMarks) of «Настройки»: a dot on its tab, its marked rows lit; once it is
-## shown they are seen, their light staying while it shows.
+## The novelty marks (NewsMarks) of «Настройки»: a dot on its tab, its marked rows lit while it shows. Those the
+## player saw go out once it is left (another tab, the window closed: NewsMarks.saw).
 func _paint_news() -> void:
 	var at := 1 if running() else SETUP_SETTINGS
 	NewsMarks.paint(_tabs.get_child(at), "host/settings", "dot")
-	for r: Dictionary in _rows[at].rows:
-		if r.row != null and r.row.has_meta("news_id"):
-			NewsMarks.paint(r.row, r.row.get_meta("news_id"), "fill")
 	if _tab == at:
-		NewsMarks.see("host/settings")
+		NewsMarks.paint_page(_rows[at].boxes(), "host/settings", _sight)
 
 
 static func _count(n: Variant) -> String:
 	return str(int(n))
 
 
+## `n` cells in metres, «нет» for none.
+static func _metres(n: Variant) -> String:
+	return Lang.f("[m]", [roundi(int(n) * WorldData.CELL)]) if int(n) > 0 else "[no_n2]"
+
+
 static func _seconds(n: Variant) -> String:
 	var s := int(n)
+	if s == 0:
+		return "[no_n2]"
 	return Lang.f("[min]", [s / 60]) if s >= 60 and s % 60 == 0 else Lang.f("[s]", [s])
 
 
@@ -653,7 +719,7 @@ func _world_tip(w: Dictionary) -> String:
 ## The settings as Config takes them, and the host's name; "" in "why" when they do.
 func settings() -> Dictionary:
 	var port := int(_port.text) if _port.text.is_valid_int() else 0
-	var out := {"title": _title.text.strip_edges(), "port": port, "max_players": int(_set.max_players),
+	var out := {"title": _title.text.strip_edges(), "motd": _motd.text(), "port": port, "max_players": int(_set.max_players),
 		"password": _password.text, "tunnel": _tunnel.button_pressed, "real_weather": bool(_set.real_weather),
 		"autosave": float(_set.autosave), "day_minutes": float(_set.day_minutes),
 		"season_days": float(_set.season_days), "real_time": bool(_set.real_time),
@@ -816,9 +882,7 @@ func _run(line: String) -> void:
 
 ## Names under a caption, each with a button doing `action` with it; «никого» for none.
 func _fill_names(column: VBoxContainer, names: Array, text: String, action: Callable) -> void:
-	for c in column.get_children():
-		column.remove_child(c)
-		c.queue_free()
+	Kit.clear(column)
 	if names.is_empty():
 		column.add_child(Kit.caption("[nobody_listed]"))
 	for n: String in names:
@@ -874,6 +938,8 @@ func _refresh() -> void:
 	var net = node.server
 	_state.text = Lang.f("[port_players_of]", [node.config.port, net.online(), node.config.max_players,
 		"[password_n2]" if node.config.password != "" else ""])
+	# The command `motd` writes it too.
+	_motd.show_text(node.config.motd)
 	if _tunnel_label != null:
 		var t = node.tunnel
 		var said: String = t.url if t.url != "" else ("[still_starting]" if t.failed == "" else t.failed)
@@ -888,9 +954,7 @@ func _refresh() -> void:
 		people.append([a.name, a.id, a.peer != null])
 	if people != _shown_people:
 		_shown_people = people
-		for c in _people.get_children():
-			c.queue_free()
-			_people.remove_child(c)
+		Kit.clear(_people)
 		if people.is_empty():
 			_people.add_child(Kit.caption("[nobody_yet]"))
 		for p: Array in people:
