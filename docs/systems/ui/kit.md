@@ -147,7 +147,7 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   its line** (the date the PR is made, UTC). An id is a path: `settings/<tab>/<row's key>` for a settings row
   (`settings_menu.gd` gives each row its id and lights the tab shown, `_paint_news`), `changes/<tab>` for a tab of
   «What's new», `host/settings/<row's key>` for a row of the server's window (`HostScreen._paint_news`; the row has it as the
-  meta `news_id`), `person/<what>` for a button of a tapped player's card (`PersonCard`), `book/<tab>` for a tab of the
+  meta `news_id`), `person/<what>` for a button of a tapped player's card (`PersonCard`), `craft/<what>` for one of the craft tab (`CraftPanel`), `book/<tab>` for a tab of the
   knowledge book and `book/<tab>/<what>` for a part of its list (`KnowledgeBook._paint_news`). A way to several parts names
   their paths with `|` between (the menu button: `settings|book`, and `host` while a server made here runs). A mark shows
   while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that ran a build from before it

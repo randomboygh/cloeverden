@@ -30,9 +30,23 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   seconds. `Inventory.works` (slot → days, saved and sent with the store's `to_dict`) keeps such slots out of
   taking, moving, joining, sorting, counting and spoiling; their age counts the way (`work`, a strip like
   fermenting, `brewing`). The stores' walk of spoiling (`PlacedFires._spoil_chest`) works them on in game time
-  with nobody near, a fire only while it burns. `why_not` says «Нет места» when the station has no slots for what it
+  with nobody near, a fire only while it burns, at the full pace whatever the season (winter slows only spoiling) and
+  faster with bellows blowing into it (`Placed.blown`). `why_not` says «Нет места» when the station has no slots for what it
   makes; the craft tab shows the game hours. A tap on such a station opens its slots while anything is in them,
   else its recipes (`HudMenus.open_prop`). Jobs of these recipes queued in an older save still finish in the queue.
+- Furnaces that take a batch too (item field `batch` with `storage`: the kiln, the forge, the bloomery; decision 237,
+  backlog 2ф item 1, the user's picks of 2026-12-22). They are worked at standing by them as ever: a job in the queue,
+  which a group speeds up (`Crews`), the parts of a thing and the blueprint's missing blocks count on it. Asked so
+  (`start` with `AS_BATCH`, the request `craft`'s last field 3; `takes_batch(r)`) the work is left there by `leave` as at
+  a station of its own work: `batch` times the recipe's `time` in game time however many there are, up to a stack a slot
+  (`times_a_slot`), in the one near with the most free slots (`Placed.left_at`, `alone_station`); a group does not speed
+  it, bellows do (`left_days`). A small number is quicker standing by. The craft tab has «Партия ×N» in the place of
+  «×5» for what such a furnace makes: N is a full stack (less when there is less to make it of), a tap fills a slot;
+  «Повторить последнее» leaves one more batch after a batch. Under the recipe stands a line for each station near its work
+  may be left at, racks and smokehouses too (`src/client/ui/station_work.gd`, `StationWork`): the slots with a strip
+  under each of how far it is, the game hours till the next is ready, those its fire burns on (`Placed.burns_on`; red when
+  it goes out before the work is done, «погас» when out) and a button that takes what is ready (`bag_all`). A tap on a
+  furnace always opens its recipes, a tap on a slot of the line opens the slots beside the bag.
 - Recipes that lay a thing into a store (decision 230, backlog 2с item 2, «положить в станок»): made from the data
   by `Crafting.put_ins` (no file holds them), one for each thing that ferments (`ferments_to`) at a store that
   `brews` (the fermenting barrel), for a fish trap's `fish_bait`, a crayfish trap's `night_bait`, a hive's
@@ -129,7 +143,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   counted on. `Workshop.parts_plan(r, times)` plans it for the character; `start(r, times, dye, parts)` queues
   it (the parts take their materials at once, `r` waits for them: `CraftQueue` `wait`); the request `craft`
   [id, n, dye or "", mode]. `start(…, PARTS_ONLY)` queues only the parts (the request's last field: `PARTS_NONE` 0,
-  `PARTS_WITH` 1, `PARTS_ONLY` 2). The craft tab (`CraftPanel._show_details`) shows such a recipe's parts as the
+  `PARTS_WITH` 1, `PARTS_ONLY` 2, and `AS_BATCH` 3 above). The craft tab (`CraftPanel._show_details`) shows such a recipe's parts as the
   group «Заготовки» (`CraftPlan.parts_of`) beside its materials; with the switch on «Сделать» starts it with them,
   with it off the button is split (the user's pick, 2026-12-19): «>|» (a third, amber) queues only the parts at
   once and «Сделать» stays faded till they are made; «>|» fades while the queue holds a job making one of them

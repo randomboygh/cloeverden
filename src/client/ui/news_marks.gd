@@ -48,6 +48,7 @@ const MARKS := {
 	"host/settings/cheats_allow": ["new", "2026-12-22"],
 	"book/tips": ["new", "2026-12-22"],
 	"book/items/steps": ["new", "2026-12-22"],
+	"craft/batch": ["new", "2026-12-22"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).

@@ -851,12 +851,6 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/shot/shot_touch.gd`: A finger on the screen and the build mode's walls, openings and ghosts it works on.
 - `tools/shot/shots.gd`: The shots tools/shot.gd takes, by name: the time of day (the sun's, Clock.sun_time, so the light is the same in any season; or `clock`, the time on the clock), season, weather and moon, where the…
 
-## tools/shot/wip_batch
-
-- `tools/shot/wip_batch/oven_shot.gd`: (no description)
-- `tools/shot/wip_batch/oven_shots.gd`: (no description)
-- `tools/shot/wip_batch/pics.py`: (no description)
-
 ## tools/sound
 
 - `tools/sound/synth.gd`: Sounds made from noise and tones, a buffer of samples (-1..1) at RATE at a time: noises, filters, envelopes, oscillators, the plucked string, mixing, a seamless loop, and saving as a WAV the game…

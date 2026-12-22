@@ -45,6 +45,7 @@ const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const ScrollRow := preload("res://src/client/ui/scroll_row.gd")
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const StationWork := preload("res://src/client/ui/station_work.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 ## Loaded when wanted: the book's keys start the marks of a world (BookMarks.start).
 const KNOWLEDGE_BOOK := "res://src/client/ui/knowledge_book.gd"
 
@@ -85,8 +86,8 @@ var _tabs: IconTabs
 ## «Все» first (the user's ask, 2026-11-29).
 var _wear_tabs: IconTabs
 var _stations: HBoxContainer
-## How many stations fit the line of «Сделать» (see fit_width).
-var _stations_fit := 6
+## The room for the stations on the line of «Сделать», in UI pixels (see fit_width).
+var _stations_room := 180
 ## Dragging over the cells scrolls them.
 var _drag: DragScroll
 ## «Поиск» over the cells, shown by pulling them down (PullSearch).
@@ -132,21 +133,15 @@ var _make_one: Button
 var _make_parts: Button
 var _make_five: Button
 var _make_most: Button
-## TEMPORARY, for the pictures the owner picks from: how a batch is asked for ("a" a button of its
-## own, "b" a switch of two ways over the line, "c" none: the queue is left when one walks away).
-static var look := "a"
-## «Партия»: leaves a slot's worth of the recipe at the station near that takes a batch
-## (Workshop.takes_batch), to go on by itself.
+## «Партия ×N» in the place of «×5» for what a kiln, a forge or a bloomery makes (Workshop.takes_batch;
+## the owner's pick, 2026-12-22): leaves a slot's worth, a stack, at the station to go on by itself.
 var _batch: Button
-var _ways: HBoxContainer
-var _as_batch := false
-var _walk_note: Label
 ## The stations near the recipe's work is left at and what lies in them.
 var _work_panel: PanelContainer
 var _work: StationWork
 ## «Повторить последнее» by the pin: the last recipe asked for, chosen and asked once more
 ## (the queue let go if paused), its picture beside the arrow; shown once something was
-## asked for (_last: [recipe, times, dye]).
+## asked for (_last: [recipe, dye, whether as a batch]).
 var _again: Button
 var _again_icon: TextureRect
 var _last := []
@@ -369,22 +364,25 @@ func _ready() -> void:
 	# stations on the left (hands first, then those near, then the far ones dimmed);
 	# «сделать» (amber, as wide as the inventory's action button) on the right, joined after
 	# «MAX» when more than one can be made and «×5» when five can (then «сделать» takes two
-	# thirds of its width and each of them a third). A thing whose parts are short but can
-	# be made gets «>|» (a third, amber) after a faded «сделать».
+	# thirds of its width and each of them a third); what a furnace takes a batch of has
+	# «Партия ×N» for «×5». A thing whose parts are short but can be made gets «>|» (a third,
+	# amber) after a faded «сделать».
 	_make = HBoxContainer.new()
 	_make.add_theme_constant_override("separation", 4)
 	box.add_child(_make)
 	var make := TabRow.split([
 		["MAX", "[make_as_many_as_the]", func() -> void: _start(MOST)],
 		["×5", "[make_five]", func() -> void: _start(5)],
+		["", "", _start_batch],
 		[UiStyle.icon("hammer"), "[make_one]", func() -> void: _start(1)],
 		[UiStyle.icon("parts"), "[make_the_parts]", _start_parts],
 	])
 	_make_most = make.get_child(0)
 	_make_five = make.get_child(1)
-	_make_one = make.get_child(2)
-	_make_parts = make.get_child(3)
-	for b: Button in [_make_parts, _make_one, _make_five, _make_most]:
+	_batch = make.get_child(2)
+	_make_one = make.get_child(3)
+	_make_parts = make.get_child(4)
+	for b: Button in [_make_parts, _make_one, _batch, _make_five, _make_most]:
 		b.custom_minimum_size.y = 30
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_make_parts.visible = false
@@ -401,17 +399,7 @@ func _ready() -> void:
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_make.add_child(gap)
-	_batch = TabRow.small_button("", _start_batch)
-	_batch.custom_minimum_size.y = 30
-	_batch.visible = false
-	_make.add_child(_batch)
 	_make.add_child(make)
-	_ways = TabRow.tabs([["", "", func() -> void: _pick_way(false)], ["", "", func() -> void: _pick_way(true)]], 30)
-	for b: Button in _ways.get_children():
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_ways.visible = false
-	box.add_child(_ways)
-	box.move_child(_ways, _make.get_index())
 	# At a dye vat, in place of «сделать»: «Отмыть» (the vat's `washes`) joined to
 	# «Перекрасить» (amber, the dye picked) on its right, the main one.
 	_vat_line = TabRow.split([
@@ -469,10 +457,6 @@ func _ready() -> void:
 	_progress.custom_minimum_size = Vector2(0, 6)
 	_progress.max_value = 1.0
 	_job_info.add_child(_progress)
-	_walk_note = UiStyle.label("", UiStyle.MUTED)
-	_walk_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_walk_note.visible = false
-	bottom.add_child(_walk_note)
 	_controls = HBoxContainer.new()
 	_controls.add_theme_constant_override("separation", 4)
 	_controls.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -510,7 +494,7 @@ func fit_width(w: int) -> void:
 	_title_room = w - 2 * UiStyle.WELL_PAD - 30
 	_fit_title()
 	# What «Сделать | ×5 | MAX» leaves of the line for the stations.
-	_stations_fit = maxi(1, (w - 2 * UiStyle.WELL_PAD - roundi(TabRow.WIDE * 4.0 / 3.0) - 8) / (IconTabs.SIDE + 2))
+	_stations_room = w - 2 * UiStyle.WELL_PAD - roundi(TabRow.WIDE * 4.0 / 3.0) - 8
 	var room := w - 2 * UiStyle.WELL_PAD - QUEUE_INFO - QUEUE_BUTTONS - 3 * 6 - 16
 	_job_fit = maxi(1, room / (JOB_SLOT + 4))
 
@@ -876,31 +860,25 @@ func choose_recipe(id: String) -> void:
 
 
 func _start(n: int) -> void:
-	if look == "b" and _as_batch and Workshop.takes_batch(Crafting.get_recipe(_chosen)):
-		_leave(n)
-		return
-	_ask_for(_chosen, n, _dye_for(Crafting.get_recipe(_chosen)))
+	_ask_for(_chosen, n, _dye_chosen())
 
 
-## The dye picked for recipe `r`, "" when it is not dyed.
-func _dye_for(r: Dictionary) -> String:
+## The dye picked for the chosen recipe, "" when what it makes is not dyed.
+func _dye_chosen() -> String:
+	var r := Crafting.get_recipe(_chosen)
 	return _dye if _dye != "" and not r.is_empty() and Items.dyeable(r.makes) else ""
 
 
-## «Партия»: as much of the chosen recipe as one slot of its station holds, left there.
+## «Партия ×N»: as much of the chosen recipe as one slot of its station holds, left there.
 func _start_batch() -> void:
-	_leave(Workshop.times_a_slot(Crafting.get_recipe(_chosen)))
+	_leave(_chosen, _dye_chosen())
 
 
-## Asks the server to leave the chosen recipe `n` times at its station as a batch (Workshop.AS_BATCH).
-func _leave(n: int) -> void:
-	game.net.request(Protocol.CRAFT, [_chosen, n, _dye_for(Crafting.get_recipe(_chosen)), Workshop.AS_BATCH]).then(
-		func(_v: Variant) -> void: refresh())
-
-
-func _pick_way(batch: bool) -> void:
-	_as_batch = batch
-	refresh_now()
+## Asks the server to leave a slot's worth of recipe `id` (in dye `dye`, "" for its own colours) at
+## its station as a batch (Workshop.AS_BATCH), remembered for «Повторить последнее».
+func _leave(id: String, dye: String) -> void:
+	game.net.request(Protocol.CRAFT, [id, Workshop.times_a_slot(Crafting.get_recipe(id)), dye, Workshop.AS_BATCH])
+	_remember(id, dye, true)
 
 
 ## Asks the server to queue recipe `id` `n` times (in dye `dye`, "" for its own colours),
@@ -913,19 +891,26 @@ func _ask_for(id: String, n: int, dye: String) -> void:
 		game.net.request(Protocol.CRAFT, [id, n, dye])
 	else:
 		game.net.request(Protocol.CRAFT, [id, n])
-	_last = [id, n, dye]
+	_remember(id, dye, false)
+
+
+func _remember(id: String, dye: String, batch: bool) -> void:
+	_last = [id, dye, batch]
 	_show_again()
 	_fit_title()
 
 
 ## «Повторить последнее»: the last recipe chosen and asked once more (the user's pick, 2026-12-19:
-## always one), the queue let go if it was paused.
+## always one), the queue let go if it was paused; one more batch of what was left as a batch.
 func _repeat() -> void:
 	if _last.is_empty():
 		return
 	var id: String = _last[0]
 	choose_recipe(id)
-	_ask_for(id, 1, _last[2])
+	if _last[2]:
+		_leave(id, _last[1])
+		return
+	_ask_for(id, 1, _last[1])
 	if game.workshop.paused:
 		game.net.request(Protocol.CRAFT_PAUSE, [false]).then(func(_v: Variant) -> void: refresh_now())
 
@@ -937,7 +922,8 @@ func _show_again() -> void:
 		return
 	_again_icon.texture = ItemIcons.of_item(Crafting.shows(r))
 	_again.tooltip_text = Lang.f("[repeat_s]", [Lang.t(r.title)])
-	_again.disabled = not Crafting.can_make(r, game.workshop.stock(), game.workshop.stations(), game.workshop.season())
+	_again.disabled = not Crafting.can_make(r, game.workshop.stock(), game.workshop.stations(), game.workshop.season()) \
+		or _last[2] and game.workshop.why_not(r, true) != ""
 
 
 ## The pin by «?»: the recipe chosen pinned in the corner, or unpinned when it was.
@@ -1203,11 +1189,9 @@ func _show_stations(known: Array, near: Dictionary) -> void:
 	for r: Dictionary in known:
 		if r.at != "" and not ids.has(r.at):
 			ids.append(r.at)
-	# As many as the line has room for, less «Партия» on it: the far ones go first.
-	var fit := _stations_fit
-	if _batch.visible:
-		fit = maxi(1, fit - ceili((_batch.get_combined_minimum_size().x + 4.0) / (IconTabs.SIDE + 2)))
-	ids.resize(mini(ids.size(), fit))
+	# As many as the line has room for: the far ones go first. «Партия ×N» is wider than «×5».
+	var room := _stations_room - (roundi(_batch.get_combined_minimum_size().x - TabRow.WIDE / 3.0) if _batch.visible else 0)
+	ids.resize(mini(ids.size(), maxi(1, room / (IconTabs.SIDE + 2))))
 	while _stations.get_child_count() < ids.size():
 		var chip := _chip()
 		chip.custom_minimum_size = Vector2(IconTabs.SIDE, IconTabs.SIDE - 2)
@@ -1291,7 +1275,7 @@ func _show_details(near: Dictionary) -> void:
 		needs.append(_dye_chip(1))
 	var can := Crafting.can_make(r, inv, near, game.workshop.season())
 	var times := _times(r, inv) if can else 0
-	var batch := _show_batch(r, times, secs)
+	var batch := _show_batch(r, times)
 	# Its materials short and the switch «Делать вместе с заготовками» on: the parts made
 	# first from what is there (Workshop.parts_plan), each with how many, and it can be started.
 	# Switched off, «>|» queues only those parts; «сделать» waits for them.
@@ -1308,15 +1292,10 @@ func _show_details(near: Dictionary) -> void:
 			can = times > 0
 		else:
 			parts_only = true
-	if look == "b" and Workshop.takes_batch(r):
-		time = []
 	_facts.show_groups([["[materials]", needs], ["[parts_first]", parts], ["[where]", at],
 		["[with]", tools], ["[time]", time], ["[as_a_batch]", batch], ["[product]", made], ["[byproduct_n2]", also]])
-	if look == "b" and _as_batch and Workshop.takes_batch(r):
-		can = can and game.workshop.why_not(r, true) == ""
-		times = mini(times, _batch_room(r)) if can else 0
 	_make_one.disabled = not can
-	_make_five.visible = times >= 5
+	_make_five.visible = times >= 5 and not _batch.visible
 	_make_most.visible = times > 1
 	_make_parts.visible = parts_only
 	# Its parts already in the queue: «>|» waits for them too.
@@ -1324,7 +1303,7 @@ func _show_details(near: Dictionary) -> void:
 	if parts_only:
 		_make_one.custom_minimum_size.x = roundf(TabRow.WIDE * 2.0 / 3.0)
 		_make_parts.custom_minimum_size.x = TabRow.WIDE - _make_one.custom_minimum_size.x + 2
-	elif _make_most.visible:
+	elif _make_most.visible or _batch.visible:
 		_make_one.custom_minimum_size.x = roundf(TabRow.WIDE * 2.0 / 3.0)
 		for b: Button in [_make_five, _make_most]:
 			b.custom_minimum_size.x = TabRow.WIDE - _make_one.custom_minimum_size.x + 2
@@ -1332,38 +1311,24 @@ func _show_details(near: Dictionary) -> void:
 		_make_one.custom_minimum_size.x = TabRow.WIDE
 
 
-## The batch of recipe `r` (made `times` times at most now, `secs` each standing by): its button with how many
-## a slot takes, the stations near with what lies in them. Gives the facts of a batch: the game
-## hours it takes.
-func _show_batch(r: Dictionary, times: int, secs: float) -> Array:
+## The batch of recipe `r`, made `times` times at most now: «Партия ×N», N a full stack of what it
+## makes (less when there is less to make it of), and the stations near its work is left at with
+## what lies in them. Gives the facts of a batch: the game hours one takes.
+func _show_batch(r: Dictionary, times: int) -> Array:
 	var shop = game.workshop
-	var takes: bool = Workshop.takes_batch(r)
 	var near: Array = shop.alone_stations(r) if Items.batch(r.at) > 0.0 else []
 	_work_panel.visible = not near.is_empty()
 	_work.show_stations(near, shop.alone_days(r))
-	_batch.visible = takes and look == "a"
-	_ways.visible = takes and look == "b"
-	_walk_note.visible = false
-	if not takes:
+	_batch.visible = Workshop.takes_batch(r)
+	if not _batch.visible:
 		return []
-	var hours := maxi(1, ceili(shop.left_days(r) * 24.0))
-	var n := mini(times, Workshop.times_a_slot(r))
-	_batch.text = Lang.f("[batch_d]", [n * int(r.count)]) if n > 0 else Lang.t("[batch]")
+	NewsMarks.watch(_batch, "craft/batch")
+	var stack := Workshop.times_a_slot(r)
+	_batch.text = Lang.f("[batch_d]", [(mini(times, stack) if times > 0 else stack) * int(r.count)])
 	_batch.disabled = shop.why_not(r, true) != ""
+	var hours := maxi(1, ceili(shop.left_days(r) * 24.0))
 	_batch.tooltip_text = Lang.f("[leave_a_batch]", [hours])
-	_ways.get_child(0).text = Lang.f("[standing_by_s]", [roundi(secs)])
-	_ways.get_child(1).text = Lang.f("[as_a_batch_h]", [hours])
-	TabRow.light(_ways.get_child(0), not _as_batch)
-	TabRow.light(_ways.get_child(1), _as_batch)
-	_walk_note.text = Lang.f("[walk_away_note]", [hours])
-	_walk_note.visible = look == "c"
-	return [[UiStyle.icon("clock"), Lang.f("[game_h]", [hours]), false, Lang.t("[a_batch_makes_itself]")]] if look != "b" else []
-
-
-## How many times recipe `r` still fits into the emptiest station near that takes its batch.
-func _batch_room(r: Dictionary) -> int:
-	var e: Dictionary = game.workshop.alone_station(r)
-	return 0 if e.is_empty() else e.items.slots.count(null) * Workshop.times_a_slot(r)
+	return [[UiStyle.icon("clock"), Lang.f("[game_h]", [hours]), false, Lang.t("[a_batch_makes_itself]")]]
 
 
 ## How many times recipe `r` can be made from what bag `inv` holds (its materials), MOST
