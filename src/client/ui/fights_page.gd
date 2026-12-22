@@ -293,7 +293,7 @@ static func _bias() -> int:
 ## Death `d` (FightLog.deaths) at `at` (seconds of this device's clock): who, the weapon, whom and the time; which time in a
 ## row it was; with what, on whose land and where.
 func _death(d: Dictionary, at: int) -> Control:
-	var box := Kit.column(2)
+	var box := Kit.column(3)
 	var row := Kit.row(5)
 	var clock := "%02d:%02d" % [at / 3600 % 24, at / 60 % 60]
 	# Two long names share what the weapon and the time leave them; one long takes what a short one leaves.
