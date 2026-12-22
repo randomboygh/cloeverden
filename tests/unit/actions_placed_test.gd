@@ -1221,7 +1221,7 @@ func _test_alone_station() -> void:
 	_check(smoke.items.works.is_empty() and smoke.items.count("animals:smoked_meat") == 2, "lit, it smokes")
 
 
-## A kiln, a forge and a bloomery work by themselves as a drying rack does (an item's `alone`; decision 268): what is
+## A kiln, a forge and a bloomery work by themselves as a drying rack does (an item's `alone`; decision 269): what is
 ## asked for in the craft tab is laid into their slots and goes on while they burn, whatever the season, faster with
 ## bellows, and nobody stands by it.
 func _test_laid_into_furnaces() -> void:

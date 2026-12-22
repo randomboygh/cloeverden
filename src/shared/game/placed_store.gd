@@ -636,6 +636,19 @@ func to_list() -> Array:
 	return out
 
 
+## Thing `e` as the players whose client holds its chunk are told of it: its record, but what it holds as told_items says.
+static func told(e: Dictionary) -> Dictionary:
+	var d := record(e)
+	if d.has("items"):
+		Inventory.nameless(d.items)
+	return d
+
+
+## What thing `e` holds as those players are told it: not whose the works in a station are (Inventory.nameless).
+static func told_items(e: Dictionary) -> Dictionary:
+	return Inventory.nameless(e.items.to_dict())
+
+
 ## Puts the camp of the start (Starts.START: the campfire, the chest when its bundle is
 ## loaded) next to world point `at` (the spawn), each thing its cells east and south of
 ## it, or at the nearest free level spot round there when that one is taken (a tree, a

@@ -225,6 +225,7 @@ the dark»).
 | Other players | within `Session.ZONE`, the same for every screen; out of the light only as near as the sky's light lets see them (`Sight`: 10 cells on a night with no moon), and their name and number only when they would be known (4 cells there, else `PlayerLink._number` makes up a number); the team everywhere on the map |
 | Who hides behind a wall or a crown | told, as the view turns; only the game itself hides their name |
 | Whose a stranger's raft or boat is, where music in the dark is played | not told: `Vessels.ANOTHER`; about, by steps of `HEARD_STEP` (`music_at`) |
+| Who laid in what a kiln or a rack works on, and who is owed points for what is done there | not told, to anyone (`Inventory.nameless`) |
 
 The test is `tests/unit/far_world_test.gd`: a base full of secrets, a player far from it, and none of the secrets' names in
 anything the server sent. In `request_fuzz_test.gd` a stranger far off listens while thousands of requests are played: no

@@ -1,7 +1,7 @@
 # What is laid into a station
 
 Part of [Crafting, stations and things on cells](../crafting.md). Stations that work by themselves, as a barrel does:
-a thing laid into a slot turns there into what is made of it (decision 268).
+a thing laid into a slot turns there into what is made of it (decision 269).
 
 **Which stations.** An item with `alone` and `storage` (`Items.alone`, `StationLoads.takes`): the kiln, the forge, the
 bloomery, the drying rack, the smokehouse, the compost bin. Nobody stands by them: nothing made at one goes into the
@@ -35,7 +35,8 @@ only while it burns; what lies in a cold one waits.
 `gives` ([item, how many, chance] each), `with` (what went in besides), `was` (how worn the main thing was), `q`, `text`,
 `by` (the player's number). The slot itself holds the raw thing, how far it is in its wear (`brewing` 0..1, `work_left`
 days, `made_of`). Such a slot is not counted, crafted from, sorted, joined or spoilt. A save from before has only the
-days: the slot holds what is made already and is done as it would have been.
+days: the slot holds what is made already and is done as it would have been. The players near are told of the works,
+not whose they are (`Placed.told`, `Inventory.nameless`).
 
 **Time.** The stores' walk (`PlacedFires._spoil_chest`) works the slots on in game time with nobody near, at the plain
 pace in every season (winter slows only spoiling), faster with bellows. `Placed.worked` tells of a station with something

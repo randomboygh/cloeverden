@@ -1463,6 +1463,20 @@ func to_dict() -> Dictionary:
 	return d
 
 
+## `d` (to_dict) as the players near a store are told it: not whose the works in it are and whose mark what they make will
+## bear, nor who is owed for those done.
+static func nameless(d: Dictionary) -> Dictionary:
+	d.erase("finished")
+	for w: Array in d.get("works", []):
+		if w.size() > 9:
+			w[8] = ""
+			w[9] = -1
+	for s: Variant in d.slots:
+		if s != null and s.size() > 3 and s[3] is Dictionary:
+			nameless(s[3])
+	return d
+
+
 ## The work in slot `i` as to_dict writes it: [slot, days, recipe, times, gives, with, was, quality, text, by], one of an
 ## older save as it was, [slot, days].
 func _work_out(i: int) -> Array:

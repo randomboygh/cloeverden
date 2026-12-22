@@ -322,6 +322,9 @@ func _test_saved() -> void:
 	back.from_dict(saved)
 	_check(back.to_dict() == forge.items.to_dict() and back.brewing(0) == forge.items.brewing(0) and back.made_of(0) == ["materials:copper_bar", 10]
 		and back.works[0].by == 7, "a work comes back as it was: %s" % [back.to_dict()])
+	back.from_dict(Inventory.nameless(forge.items.to_dict()))
+	_check(back.works[0].by == -1 and back.works[0].text == "" and back.finished.is_empty() and back.made_of(0) == ["materials:copper_bar", 10]
+		and forge.items.works[0].by == 7, "the players near it are told what is made, not whose it is: %s" % [back.to_dict()])
 	var old := Inventory.new(6)
 	old.from_dict({"slots": [["materials:copper_bar", 20, 5000], null, null, null, null, null], "works": [[0, 0.5]]})
 	_check(old.made_of(0) == ["materials:copper_bar", 20] and is_equal_approx(old.work_left(0), 0.25) and old.work_stacks(0).is_empty(), "an old work holds what it makes")
@@ -347,7 +350,7 @@ func _smithy(who) -> Array:
 	return [placed, by[1], forge, by[2]]
 
 
-## The parts of a thing that a station makes by itself (Workshop.start with PARTS_WITH, PARTS_ONLY; decision 268) are laid
+## The parts of a thing that a station makes by itself (Workshop.start with PARTS_WITH, PARTS_ONLY; decision 269) are laid
 ## into it; the thing waits till they are ready there, and nothing is laid in twice.
 func _test_parts() -> void:
 	var who := Who.new()
