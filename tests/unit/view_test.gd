@@ -1230,7 +1230,7 @@ func _test_shaders_anew() -> void:
 	var parts := ["setup", "build", "warm", "settle"]
 	StartTimes._anew = null
 	_check(StartTimes.shaders_anew(), "nothing kept: the shaders are built anew")
-	StartTimes.keep_shaders()
+	_check(not StartTimes.keep_shaders(), "none kept before them")
 	_check(not StartTimes.shaders_anew(), "built: not in the next world of this run")
 	StartTimes._anew = null
 	_check(not StartTimes.shaders_anew(), "nor at the next start")
@@ -1249,6 +1249,10 @@ func _test_shaders_anew() -> void:
 	cfg = ConfigFile.new()
 	cfg.load(StartTimes.PARTS_FILE)
 	_check(cfg.get_value("shaders", "key", "") == "an older build's", "and the shaders' mark stays beside them")
+	_check(StartTimes.keep_shaders() and not StartTimes.keep_shaders(), "the update is told as its shaders are kept, once")
+	StartTimes.forget_shaders()
+	StartTimes._anew = null
+	_check(StartTimes.shaders_anew() and not StartTimes.keep_shaders(), "built anew too once they are gone, but no update")
 	StartTimes._anew = null
 	DirAccess.remove_absolute(StartTimes.PARTS_FILE)
 	if not before.is_empty():
