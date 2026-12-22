@@ -118,11 +118,11 @@ the levels. What was found, with an explanation and how to fix it — `docs/gene
 - `frame_browser` failed and `frame_test` did not — the frame does whole what a PC gives to a worker thread, so a
   phone's browser freezes there and a PC does not. The line names the frame and its parts (`world`: the land,
   `chunks`: meshes and plants, `save`): the step without a budget is in the one that grew.
-- `phone` is red — its table names what grew and the log has both builds' own lines. Under the table stand the kinds of
-  files that grew in the pack. The seconds to the menu are
-  mostly the scripts compiled, those to the world the land and its meshes made in steps; more programs of the warm-up
-  are new kinds of a shader (`docs/systems/rendering/`); a frame standing is what runs every frame, a frame walking
-  that and the land streamed in. Again at home: `perf_compare.py --browser` (below, «Tools»).
+- `phone` is red — its table names what grew and the log has both builds' own lines. Under the table stand the kinds
+  of files that grew in the pack. The seconds to the menu are mostly the scripts of the menu's own scene compiled,
+  those to the world in all the rest of the scripts, then the land and its meshes made in steps; more programs of the
+  warm-up are new kinds of a shader (`docs/systems/rendering/`); a frame standing is what runs every frame, a frame
+  walking that and the land streamed in. Again at home: `perf_compare.py --browser` (below, «Tools»).
 - A scene test (`save_test`, `server_test`, `progress_test`, `frame_test`) prints `test seed: N` and seeds its rolls by its file name, so a failure repeats; `TEST_SEED=<n>` tries another seed.
 - `progress_test` failed — the first `FAIL:` is the cause; after it come `made: …` of all the unfinished
   recipes. A message about the camp draws a map around (`#` — a thing, `T` — a tree), about hunting — where
@@ -154,7 +154,8 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   tests give up by themselves 30 s after a script error with no new check).
 - `--check-only --script res://x.gd` only parses the script.
 - `tools/shot.gd` and `tools/profile.gd` write `user://settings.cfg`; the scene tests read their own
-  `user://test_settings.cfg` (`Settings.path`, deleted at the start of a test), `server_test` —
+  `user://test_settings.cfg` (`Settings.path`, deleted at the start of a test) and the knowledge book's marks
+  `user://test_book.cfg` (`BookMarks.path`, deleted too), `server_test` —
   `user://test_server.cfg` (`Config.file`), so the tools no longer change what the tests play.
 - A runtime error of a script cuts off only its own function, and the test goes on without the checks after
   it: `run_tests.gd` and the scene tests count each such error as a failure (the `Logger` of

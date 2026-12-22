@@ -12,6 +12,10 @@ const TAME_ROAM := 2.5
 const COME_TRIES := 4
 ## The longest owner's name kept with a tame one.
 const NAME_MOST := 24
+## Fresh water's land is looked for in rings this far round its column, in cells, and these ways (in halves of a ring).
+const SHORE_RINGS: Array[int] = [6, 12, 20, 32, 48, 72]
+const SHORE_WAYS: Array[Vector2i] = [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(1, 1),
+	Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
 
 
 ## Gives the chunks made so far their animals; more come as more is made.
@@ -62,6 +66,7 @@ func _settle_new(most := 1 << 30) -> bool:
 ## on the chunk where it lives, not at the people's feet (START_AWAY).
 func _populate_chunk(key: Vector2i) -> void:
 	var biomes := _chunk_biomes(key)
+	var waters := []
 	var water := -1.0
 	var shares := {}
 	_settled[key] = shares
@@ -69,7 +74,10 @@ func _populate_chunk(key: Vector2i) -> void:
 	for kind in AiRules.SPECIES:
 		if kind == AiRules.HUMAN:
 			continue
-		var share := _biome_share(kind, biomes) / ROAM_CHUNKS
+		var swims: bool = AiRules.SPECIES[kind].swims
+		if swims and waters.is_empty():
+			waters = _chunk_biomes(key, true)
+		var share := _biome_share(kind, waters if swims else biomes) / ROAM_CHUNKS
 		if under_ice_swimmer(AiRules.SPECIES[kind]):
 			# A fish's count lives on the water (FISH_WATER_CHUNKS), not on the land.
 			if water < 0.0:
@@ -114,17 +122,49 @@ func _water_share(key: Vector2i) -> float:
 	return share
 
 
-## The biomes at BIOME_SAMPLES × BIOME_SAMPLES points of chunk `key`; empty without a
-## layout.
-func _chunk_biomes(key: Vector2i) -> Array:
+## The biomes at BIOME_SAMPLES × BIOME_SAMPLES points of chunk `key`, for a swimmer (`wet`) those
+## of its waters (water_biome); empty without a layout.
+func _chunk_biomes(key: Vector2i, wet := false) -> Array:
 	var out := []
 	if gen == null:
 		return out
 	var step := WorldData.CHUNK / BIOME_SAMPLES
 	for j in BIOME_SAMPLES:
 		for i in BIOME_SAMPLES:
-			out.append(gen.biome_of(key.x * WorldData.CHUNK + i * step + step / 2, key.y * WorldData.CHUNK + j * step + step / 2))
+			var x := key.x * WorldData.CHUNK + i * step + step / 2
+			var z := key.y * WorldData.CHUNK + j * step + step / 2
+			out.append(water_biome(x, z) if wet else gen.biome_of(x, z))
 	return out
+
+
+## The biome (an index of Biomes) of column x, z for what lives in its water: the sea's is the column's own, a lake's or
+## a river's that of the nearest land, NONE with none near. The layout names every open water the sea and its banks the
+## beach, so a beach counts only where no other land lies round. A dry column's is its own.
+func water_biome(x: int, z: int) -> int:
+	var b: int = gen.biome_of(x, z)
+	if b != Biomes.SEA and b != Biomes.BEACH:
+		return b
+	var kept := world.chunk_at(x, z) != null
+	if kept:
+		var top := WorldData.top_level(world.water_col(x, z))
+		if top < 0 or world.sea(x, top, z):
+			return b
+	else:
+		var lay: Dictionary = gen.lay_out(x, z, 1, 1)
+		if lay.water[0] < 0 or lay.feature[0] == gen.OCEAN:
+			return b
+	var beach := Biomes.NONE
+	for r: int in SHORE_RINGS:
+		for way: Vector2i in SHORE_WAYS:
+			var at := Vector2i(x, z) + way * r / 2
+			# By kept water only the land kept is asked: laying out a column is dear.
+			var land: int = world.biome_at(at.x, at.y) if kept else gen.biome_of(at.x, at.y)
+			if land == Biomes.NONE or Biomes.where(land) == "sea":
+				continue
+			if Biomes.where(land) != "beach":
+				return land
+			beach = land
+	return beach
 
 
 ## The share of `biomes` (see _chunk_biomes) that are the biomes of `kind`: 1 for a
@@ -475,7 +515,8 @@ func _spawn(kind: String, cells: Rect2i, away: float) -> Animal:
 		if _near_people(pos, away):
 			continue
 		# The biome last: the cheap tests above leave most places out first.
-		if not spec.biomes.is_empty() and gen != null and lives_in(spec, gen.biome_of(x, z)) <= 0.0:
+		if not spec.biomes.is_empty() and gen != null \
+				and lives_in(spec, water_biome(x, z) if spec.swims else gen.biome_of(x, z)) <= 0.0:
 			continue
 		pos.y = _floor(spec, pos.x, pos.z)
 		return _add(kind, pos)

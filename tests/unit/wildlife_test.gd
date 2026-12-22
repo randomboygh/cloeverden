@@ -10,6 +10,7 @@ func run() -> void:
 	_test_wildlife()
 	_test_snow_pace()
 	_test_fish_hours()
+	_test_river_fish()
 
 
 func _test_ai_relations() -> void:
@@ -457,6 +458,69 @@ func _test_strays(w: WorldData) -> void:
 	_check(chances["biomes:forest"] > 0.0 and absf(chances["biomes:meadow"] / chances["biomes:forest"] - 0.25) < 0.01 and chances["biomes:desert"] == 0.0,
 		"and a far trap there catches so much the less: %s" % [chances])
 	AiRules.SPECIES[kind] = was
+
+
+## A layout that knows the biomes the chunks keep.
+class KeptBiomes extends RefCounted:
+	var world: WorldData
+	func biome_of(x: int, z: int) -> int:
+		return world.biome_at(x, z)
+
+
+## The layout names a river's water the sea and its banks the beach. What lives in it goes by the land it runs through
+## (Wildlife.water_biome): in the taiga salmon come into the river and cod into the sea, not the other way round.
+func _test_river_fish() -> void:
+	var taiga := Biomes.index("biomes:taiga")
+	var size := WorldData.CHUNK * 10
+	var w := WorldData.new(8, Vector2i(size, size))
+	# A river 20 cells wide along z, the sea from column 100 on, each with a bank 3 cells wide.
+	for z in size:
+		for x in size:
+			var wet := (x >= 40 and x < 60) or x >= 100
+			w.set_cell(x, 3, z, Mat.DIRT)
+			for y in [4, 5]:
+				w.set_cell(x, y, z, Mat.WATER if wet else Mat.GRASS)
+			var c := w.chunk_at(x, z)
+			var col := WorldData.col_of(x, z)
+			if x >= 100:
+				c.natural[5 * WorldData.LAYER + col] |= WorldData.SEA_WATER
+			var bank := (x >= 37 and x < 63) or x >= 97
+			c.biome[col] = Biomes.SEA if wet else Biomes.BEACH if bank else taiga
+	var life := Wildlife.new()
+	life.world = w
+	life.clock = Clock.new()
+	life.clock.season = 1
+	life.density = 8.0
+	var person := Who.new()
+	person.position = Vector3(80.0, 6.0, 80.0) * WorldData.CELL
+	life.people = [person]
+	var lay := KeptBiomes.new()
+	lay.world = w
+	life.gen = lay
+	_check(life.water_biome(50, 80) == taiga, "a river's water is the land's it runs through, past its banks")
+	_check(life.water_biome(130, 80) == Biomes.SEA and life.water_biome(38, 80) == Biomes.BEACH, "the sea's and a dry bank are their own")
+	life.start(4)
+	var river := {}
+	var sea := {}
+	for a in life.animals:
+		var at: Dictionary = river if a.pos.x < 80.0 * WorldData.CELL else sea
+		at[a.kind] = at.get(a.kind, 0) + 1
+	_check(river.get("animals:salmon", 0) > 0 and river.get("animals:pike", 0) > 0 and not river.has("animals:cod"),
+		"salmon and pikes live in a river through the taiga, no cod: %s" % river)
+	_check(sea.get("animals:cod", 0) > 0 and not sea.has("animals:salmon"), "cod live in the sea, no salmon: %s" % sea)
+	# The same of land no chunk is kept of, by the layout alone (a fish trap far away).
+	life.gen = WorldGen.new(42, 48, {"relief": 1, "climate": 1})
+	life.world = WorldData.new(48)
+	var found := {}
+	for lz in 16:
+		var z0 := -4096 + lz * 512
+		var row: Dictionary = life.gen.lay_out(-4096, z0, 256, 1, 32)
+		for lx in 256:
+			if row.water[lx] >= 0 and not found.has(row.feature[lx]):
+				found[row.feature[lx]] = life.water_biome(-4096 + lx * 32, z0)
+	_check(found.has(WorldGen.RIVER) and found.has(WorldGen.OCEAN), "the land has a river and the sea: %s" % found)
+	_check(Biomes.where(found.get(WorldGen.OCEAN, Biomes.NONE)) == "sea", "the sea is the sea's: %s" % found)
+	_check(not Biomes.where(found.get(WorldGen.RIVER, Biomes.NONE)) in ["", "sea", "beach"], "a river is the land's: %s" % found)
 
 
 ## Swimmers (the perch bundle) keep to open water: one put into a pond stays a little

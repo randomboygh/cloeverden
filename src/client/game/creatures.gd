@@ -31,6 +31,7 @@ extends Node3D
 ## up and away from the one who struck and shakes back, in whole pixels.
 
 const Content := preload("res://src/shared/content/content.gd")
+const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const PlayerScript := preload("res://src/client/view/player.gd")
@@ -367,13 +368,13 @@ func _build_looks() -> void:
 		var spec: Dictionary = AiRules.SPECIES[kind]
 		var k := Kind.new()
 		k.spec = spec
-		k.tex = picture(spec)
+		k.tex = CreaturePictures.picture(spec)
 		k.frames = spec.frames
 		k.views = spec.get("views", 1)
 		k.breeds = maxi(1, spec.get("breeds", []).size())
 		k.tints = spec.tints if not spec.tints.is_empty() else [Color.WHITE]
 		k.fish = Wildlife.dives(spec)
-		var rows := rows_of(spec)
+		var rows := CreaturePictures.rows_of(spec)
 		k.mesh = PixelView.sprite_mesh(k.tex.get_width() / k.frames, k.tex.get_height() / rows)
 		var img := image_of(k.tex)
 		k.body = body_size(k.tex, k.frames, rows, img)
@@ -381,7 +382,7 @@ func _build_looks() -> void:
 		if k.coat != "none" and img != null:
 			for breed in k.breeds:
 				k.coat_colors.append(coat_colors(img, k.frames, rows, breed * k.views))
-		k.walk = walk_frames(spec)
+		k.walk = CreaturePictures.walk_frames(spec)
 		var after := k.frames - 1 - k.walk
 		k.hop = mini(spec.get("hop", 0), after)
 		k.attack = mini(spec.get("attack", 0), after)
@@ -401,17 +402,6 @@ func _build_looks() -> void:
 					over.append(k._make_over(t, shown))
 				k.overs.append(over)
 		looks[kind] = k
-
-
-## How many rows species `spec`'s picture has: one for each of its `views`, over again for each of its `breeds`.
-static func rows_of(spec: Dictionary) -> int:
-	return maxi(1, int(spec.get("views", 1))) * maxi(1, spec.get("breeds", []).size())
-
-
-## How many frames of species `spec`'s picture are its walk (or wing beat).
-static func walk_frames(spec: Dictionary) -> int:
-	var walk: int = spec.get("walk", -1)
-	return spec.frames - 1 if walk < 0 else mini(walk, spec.frames - 1)
 
 
 func _process(delta: float) -> void:
@@ -699,21 +689,6 @@ static func coat_colors(img: Image, frames: int, rows := 1, row := 0) -> PackedC
 		if not out.has(c):
 			out.append(c)
 	return out
-
-
-## The picture of species `spec` (a record of AiRules.SPECIES); after a hot reload read
-## from its file (Content.live).
-static func picture(spec: Dictionary) -> Texture2D:
-	var at := Content.real(picture_path(spec))
-	if Content.live or not at.begins_with("res://"):
-		var img := Content.picture(picture_path(spec))
-		if img != null:
-			return ImageTexture.create_from_image(img)
-	return load(at) if at != "" else null
-
-
-static func picture_path(spec: Dictionary) -> String:
-	return Content.asset(spec, "sprites/creatures/%s.png" % spec.sprite)
 
 
 ## The sprite drawn for animal `a`, or null.

@@ -770,15 +770,15 @@ func trap_by_water(e: Dictionary) -> bool:
 	return near
 
 
-## The biome under trap `e`, also where its chunk is not kept (a far trap's is mostly
-## forgotten: things set down do not keep a chunk): laid out by the generator
-## (WorldGen.biome_of) and remembered by cell.
+## The biome under trap `e`, in fresh water that of the land round it (Wildlife.water_biome), also
+## where its chunk is not kept (a far trap's is mostly forgotten: things set down do not keep a
+## chunk): laid out by the generator (WorldGen.biome_of) and remembered by cell.
 func trap_biome(e: Dictionary) -> int:
 	var b: int = _trap_biome.get(e.cell, BiomesData.NONE)
 	if b != BiomesData.NONE:
 		return b
 	var gen = wildlife.gen if wildlife != null else null
-	b = gen.biome_of(e.cell.x, e.cell.z) if gen != null else world.biome_at(e.cell.x, e.cell.z)
+	b = wildlife.water_biome(e.cell.x, e.cell.z) if gen != null else world.biome_at(e.cell.x, e.cell.z)
 	if b != BiomesData.NONE:
 		_trap_biome[e.cell] = b
 	return b

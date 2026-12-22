@@ -143,6 +143,8 @@ var duel_bar: Control = null
 var dueling := false
 var duel_items: Array = []
 var _chat_button: Button
+## «Книга знаний», left of the bag's button (open_book); its red dot: an article opened, not read yet (mark_book).
+var book_button: Button
 var _bag_button: Button
 ## The tab on the hotbar with how many slots are taken and the load (a tap opens the
 ## bag).

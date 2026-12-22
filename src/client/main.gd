@@ -74,8 +74,7 @@ func _begin_logs() -> void:
 	# The unshaded things out of the fires' light, so fewer shaders are built (PixelView.unlit).
 	if not get_tree().node_added.is_connected(PixelView.unlit):
 		get_tree().node_added.connect(PixelView.unlit)
-	StartTimes.begin()
-	StartTimes.compiled_ms = _compiled_ms
+	StartTimes.begin(_compiled_ms)
 	LastLog.begin()
 	LoadTrace.read_previous()
 	var info := Protocol.build_info()
@@ -448,16 +447,8 @@ func _notification(what: int) -> void:
 	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED]:
 		LastLog.running(true)
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		# Marked: in the world with nothing open the menu waits for a second back (Hud),
-		# an edge swipe of a thumb on the stick is no ask for it (2026-11-20).
 		Journal.info("input", "back: the system's back gesture or button")
-		for down in [true, false]:
-			var key := InputEventKey.new()
-			key.keycode = KEY_ESCAPE
-			key.physical_keycode = KEY_ESCAPE
-			key.pressed = down
-			key.set_meta("back", true)
-			Input.parse_input_event(key)
+		Keys.press_back()
 
 
 func _input(event: InputEvent) -> void:

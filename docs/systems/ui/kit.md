@@ -58,8 +58,12 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   that stands in no container can be drawn so. The phone's keyboard makes no window smaller.
   A `full` window (set before `show_fitted`) stands at one size whatever it shows: `Kit.window_tall` high and
   `Kit.window_width(screen, true)` wide, or the screen less the margins (`full_size`, `full_width`); its parts share
-  that room. The content editor and its voxel editor are so (user 2026-12-05). The gallery is `full` in height
-  only: it stands as wide as the settings' one column of rows (user 2026-12-15).
+  that room. The content editor and its voxel editor are so (user 2026-12-05), and the knowledge book (user
+  2026-12-22: no tab or card of it stands larger than another). The gallery is `full` in height
+  only: it stands as wide as the settings' one column of rows (user 2026-12-15). A part that asks for more than its
+  column still widens a `full` window: a text's least width is counted from the column less the room of a list's
+  bar (`KnowledgeBook._card_room`), a name that a language may make long is cut (`text_overrun_behavior`), and a column of
+  kinds keeps its arrows within its height (`IconTabs.fit_height`, `within`).
   The window never changes its width while open: `build(title, gap, width)` fixes its column (the parts fill
   it, no part sized to the window's full width), and a list of `Kit.scroll` counts its bar's room in its width
   whether the bar shows or not (with no bar the rows fill that room). Every text put straight into the column
@@ -163,8 +167,8 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   fixed or made faster lately is lit in its kind's colour (the colours of «What's new»'s icons; "changed" lilac):
   a button, a tab or a cell gets a frame inside its own (`paint(c, id)` / `watch(b, id)`, seen when pressed), a row
   of a list a shade and a line along its bottom reaching a little past its ends (`paint(row, id, "fill")`, drawn by
-  the row's box behind its parts). The way to a hidden one (the menu button, the pause's «Settings» and «Knowledge
-  book», the tab) carries a dot of that colour (`paint(c, path, "dot")`, `under(path)`): a light or a dot, never both
+  the row's box behind its parts). The way to a hidden one (the menu button, the pause's «Settings», the knowledge
+  book's button, the tab) carries a dot of that colour (`paint(c, path, "dot")`, `under(path)`): a light or a dot, never both
   (user 2026-12-21).
 - `NewsMarks.MARKS` is the one table, `id: [kind, date]`: **a PR that adds or changes a part of the interface adds its
   line** (the date the PR is made, UTC). An id is a path: `settings/<tab>/<row's key>` for a settings row
@@ -172,10 +176,11 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   «What's new», `host/settings/<row's key>` for a row of the server's window (`HostScreen._paint_news`; the row has it
   as the meta `news_id`), `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
   of the main menu, `MenuPages._paint_news`), `person/<what>` for a button of a tapped player's card (`PersonCard`),
-  `craft/<what>` for one of the craft tab (`CraftPanel`), `book/<tab>` for a tab of the knowledge book and
-  `book/<tab>/<what>` for a part of its list (`KnowledgeBook._paint_news`). A way to several parts names their paths
-  with `|` between (the menu button: `settings|book`, and `host` while a server made here runs). A mark shows while it
-  is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that ran a build from before it
+  `hud/<what>` for a button of the game's screen (`HudMenus.paint_news`), `craft/<what>` for one of the craft tab
+  (`CraftPanel`), `book/<tab>` for a tab of the knowledge book and `book/<tab>/<what>` for a part of its list
+  (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
+  `settings`, and `host` while a server made here runs). A mark shows while it is not seen, at most `AGE_DAYS` (14)
+  after its date, and only to a device that ran a build from before it
   (`Updates.before`; a fresh install starts with nothing marked). A row is seen when its tab is shown (its light stays
   while the tab stays open). Kept in `user://news.cfg`.
 - The setting «What's new marks» (`news_marks`): «all» (default), «unread» (only the red dots), «off» (no dots).

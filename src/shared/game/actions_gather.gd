@@ -12,6 +12,7 @@ const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
+const Choices := preload("res://src/shared/game/choices.gd")
 ## Things lying this close to the one taken (world units) come along with it.
 const PILE := 0.8
 ## Things lying this close to the feet (world units) are taken by themselves.
@@ -40,12 +41,13 @@ var _settling := {}
 var hives
 ## The yard, which keeps the tame animals (Yard: fed and stroked by ActionsTame); null for none.
 var yard
-## What is taken by themselves (the setting «Автоподбор»): everything, only things the
-## bag already has, only food, nothing. The sack of a death is taken in all but the last.
-enum { PICKUP_ALL, PICKUP_KNOWN, PICKUP_FOOD, PICKUP_NONE }
-## At most so many ids a player marks «Не подбирать», each at most PICKUP_SKIP_ID long (what a request may carry).
-const PICKUP_SKIP_MAX := 64
-const PICKUP_SKIP_ID := 96
+## What is taken by themselves and how many ids are marked «Не подбирать» (Choices).
+const PICKUP_ALL := Choices.PICKUP_ALL
+const PICKUP_KNOWN := Choices.PICKUP_KNOWN
+const PICKUP_FOOD := Choices.PICKUP_FOOD
+const PICKUP_NONE := Choices.PICKUP_NONE
+const PICKUP_SKIP_MAX := Choices.PICKUP_SKIP_MAX
+const PICKUP_SKIP_ID := Choices.PICKUP_SKIP_ID
 ## Berries and branches knocked off a bush land this far from it at most (world units).
 const SCATTER := 0.45
 ## What the action button gathers first (see front_choice): food, then seeds, then the

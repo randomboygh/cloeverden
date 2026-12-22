@@ -83,6 +83,16 @@ static func of_tool(kind: String) -> Texture2D:
 	return of_item(Items.with_tool(kind))
 
 
+## The pictures of the music window's tracks: each instrument's, the first item playing it.
+static func of_instruments() -> Dictionary:
+	var pics := {}
+	for id: String in Items.IDS:
+		var t: String = Items.get_item(id).get("instrument", "")
+		if t != "" and not pics.has(t):
+			pics[t] = of_item(id)
+	return pics
+
+
 ## The picture of group `g` of items (fish, berries): its item bag `inv` holds most of (null: none
 ## asked), else its first loaded; null when no item is one.
 static func of_group(g: String, inv = null) -> Texture2D:

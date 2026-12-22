@@ -20,7 +20,7 @@ const Plants := preload("res://src/shared/content/plants.gd")
 const Starts := preload("res://src/shared/content/starts.gd")
 const Eras := preload("res://src/shared/content/eras.gd")
 const ContentGraph := preload("res://src/shared/content/content_graph.gd")
-const Creatures := preload("res://src/client/game/creatures.gd")
+const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
@@ -206,11 +206,11 @@ func _check_creature_pictures() -> PackedStringArray:
 		var spec: Dictionary = AiRules.SPECIES[id]
 		if id == AiRules.HUMAN:
 			continue
-		var path := Creatures.picture_path(spec)
+		var path := CreaturePictures.picture_path(spec)
 		if not ResourceLoader.exists(path):
 			out.append("creatures: `%s`: no picture %s" % [id, path])
 		elif load(path).get_width() % spec.frames != 0:
 			out.append("creatures: `%s`: %s is not %d frames wide" % [id, path.get_file(), spec.frames])
-		elif load(path).get_height() % Creatures.rows_of(spec) != 0:
-			out.append("creatures: `%s`: %s is not %d rows tall (its views for each breed)" % [id, path.get_file(), Creatures.rows_of(spec)])
+		elif load(path).get_height() % CreaturePictures.rows_of(spec) != 0:
+			out.append("creatures: `%s`: %s is not %d rows tall (its views for each breed)" % [id, path.get_file(), CreaturePictures.rows_of(spec)])
 	return out
