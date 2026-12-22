@@ -1,0 +1,19 @@
+# Items of the "Fish spear" bundle of the "Tools and crafting" mod: a leister (class leister), three bone points on a long
+# shaft. The action button, or a tap on the water, thrusts it at a fish in shallow water within `reach` cells or up in a
+# leap out of it (src/shared/game/actions_leister.gd); a creature's `speared` is the chance of a hit. It is not thrown and
+# strikes no beasts (the spears are, content/tools/spear); a thrust at a fish wears it.
+- id: bone_leister
+  title: "[tools.items.bone_leister]"
+  description: "[tools.items.bone_leister.about]"
+  era: core:primitive
+  weight: 1.4
+  stack: 1
+  icon: bone_leister
+  model: bone_leister
+  tool: leister
+  sprite: bone_leister
+  anim: thrust
+  swing: 0.8
+  reach: 5
+  durability: 240
+  repair: {animals:bone: 1}

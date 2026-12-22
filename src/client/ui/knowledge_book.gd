@@ -50,6 +50,7 @@ const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const SkillEffects := preload("res://src/client/ui/skill_effects.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
@@ -159,7 +160,7 @@ const WAY_ALONE := {"wash": "[washed_up_by_storms]", "pan": "[way_pan]", "net": 
 
 ## What a tool of a class the engine knows does in the world (Tools.WORLD_KINDS).
 const TOOL_DOES := {"axe": "[book_tool_axe]", "pickaxe": "[book_tool_pickaxe]", "shovel": "[book_tool_shovel]",
-	"sword": "[book_tool_sword]", "scythe": "[book_tool_scythe]", "rod": "[book_tool_rod]", "hoe": "[book_tool_hoe]",
+	"sword": "[book_tool_sword]", "scythe": "[book_tool_scythe]", "rod": "[book_tool_rod]", "leister": "[book_tool_leister]", "hoe": "[book_tool_hoe]",
 	"sickle": "[book_tool_sickle]", "can": "[book_tool_can]", "ice": "[book_tool_ice]"}
 
 var game
@@ -1887,6 +1888,9 @@ func _fish_hours(id: String, spec: Dictionary, facts: Dictionary) -> void:
 	var seasons := []
 	for p: String in spec.get("seasons", []):
 		seasons.append(Lang.t(SEASON_WORDS.get(p, p)))
+	if Phenomena.RUNS.has(id):
+		# It is about only while the phenomenon that brings it runs.
+		seasons = [Lang.t(Phenomena.get_record(Phenomena.RUNS[id]).get("title", ""))]
 	_note(Lang.f("[book_season_s]", [", ".join(seasons)]) if not seasons.is_empty() else "[book_all_year]", UiStyle.INK)
 	if _bites_now(id):
 		_note("[book_bites_now]", UiStyle.GOOD)

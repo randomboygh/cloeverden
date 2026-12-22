@@ -38,12 +38,17 @@ content/animals/
                                   (separate, so that the rabbit does not depend on the loom of "Tools")
   fish/                           the "Fish" bundle: roach, pike, salmon, cod, parrotfish, catfish — swim in the water of their biomes
                                   and are caught with the fishing rod of "Tools" (the catch field: which item the fish is in the bag), roast fish
-                                  (at a campfire); the perch of the perch bundle is caught too (its item is here)
+                                  (at a campfire); the perch of the perch bundle is caught too (its item is here); the salmon run: once a year
+                                  sockeye (the mountains), Atlantic (the taiga, the pines) and pink salmon (the tundra, the peat bogs, the birch groves), males in
+                                  their spawning dress and females full of roe, go up the northern rivers (`data/phenomena.yaml`,
+                                  docs/systems/phenomena.md), caught with a rod, a fish trap and a fish spear of "Tools", their red roe cut out with a knife
   yard/                           the "Yard" bundle: the feeder (`feeder`, a store the kept animals eat out of) and the waterer
                                   (`rain_water`, `waterer`: it fills with rain or from a vessel); docs/systems/wildlife/yard.md
   chicken/                        the "Hens" bundle: the hen, the rooster and the chick of five breeds (`breeds`), wild ones in the jungle and
                                   now and then on a meadow (`strays_to`); the egg and what is cooked of it, the nest and the two coops;
                                   `joins: true`: it comes into the worlds already begun too
+  roe/                            the "Red roe" bundle: the roe of the run's salmon salted (cooking level 1; it keeps forty days), spread on a
+                                  flatbread of "Plants" and made into bait for the rod of "Tools"
   salting/                        the "Salting" bundle: salted meat and salted fish, rubbed with the salt of "Resources" by hand (cooking
                                   level 1); they keep two months and forty days instead of a couple of days
   stew/                           the "Meat stew and fish soup" bundle: raw meat with a turnip (or an onion) and a carrot, or two fish with a carrot,
@@ -94,11 +99,11 @@ content/animals/
   the grass, pecking), the game shows them now and then while the beast stands (with `idle_anim: true` they are one
   animation played through); for a flyer with `hop` the last `hop` frames are hops on the ground (crouched, in the air), or with `walks: true` steps of a walk (the black grouse, the crow, the duck);
   after them `attack` frames of its attack, then `run` frames of a gallop (as it flees, hunts or charges), `hurt` frames of
-  its flinch at a blow and `death` frames: a beast with them, killed, lies where it fell on its last frame of death until
+  its flinch at a blow and `death` frames, a fish's `leap` frames out of the water the last of all (the run's salmon): a beast with them, killed, lies where it fell on its last frame of death until
   its carcass is taken (4 frames: the bear, boar, deer, fox, rabbit and black grouse; 1: the crow, duck, owl, sparrow and
   squirrel); with one frame the beast is not animated.
   They can be redrawn in any editor; any size. The sparrow, the crow, the owl, the duck and the squirrel are drawn by hand by `tools/make_sprites.gd` (`tools/art/sparrow_art.gd`, `tools/art/crow_art.gd`, `tools/art/owl_art.gd`, `tools/art/duck_art.gd`, `tools/art/squirrel_art.gd`, in the style of the animals redrawn from the user's references),
-  the frog by `tools/make_frog.py`, the fish by `tools/make_fish.py`
+  the frog by `tools/make_frog.py`, the fish by `tools/make_fish.py` (the run's salmon by `tools/art/animals/salmon_run.py`)
   (a dark outline around the whole beast), the boar, the fox, the black grouse, the deer, the hare (rabbit) and the bear by `tools/make_sprites.gd` (`tools/art/boar_art.gd`, `tools/art/fox_art.gd`, `tools/art/grouse_art.gd`, `tools/art/deer_art.gd`, `tools/art/rabbit_art.gd`, `tools/art/bear_art.gd`, their letters from the user's references), the wolf by `tools/make_wolf.py`, the wildcat by `tools/make_cat.py`, the hedgehog by `tools/make_hedgehog.py`, the other beasts by
   `tools/make_creatures.py`: the picture is written there as text, a pixel is a letter, and the shadows, light and outline
   in a dark shade of its colour are laid by `tools/creature_kit.py`.

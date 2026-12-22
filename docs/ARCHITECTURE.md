@@ -244,7 +244,7 @@ detail: [systems/saving.md](systems/saving.md).
    not a constant.
 4. A new station or class of tool is only data: `items.prop` and `items.tool` are open classes, what a thing
    does is said by its flags (decision 152, [specifications/BUNDLE_SYSTEM.md](specifications/BUNDLE_SYSTEM.md));
-   work in the world exists only for the nine classes of `Tools.WORLD_KINDS`. The closed roles
+   work in the world exists only for the classes of `Tools.WORLD_KINDS`. The closed roles
    (`plants.kind`, `materials.role`, `biomes.where`, `biomes.zone`) need code for a new value.
 5. Work the size of a chunk is a job by parts within the budget of `chunk_streamer.gd`.
 6. A text for a player is a key `[…]`; a new key or record needs its English and Russian in `lang/en.yaml`

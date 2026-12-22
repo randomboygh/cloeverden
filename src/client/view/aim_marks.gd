@@ -145,7 +145,11 @@ func follow() -> void:
 		return
 	if _outline.mesh != _of.mesh:
 		_outline.mesh = _of.mesh
-	_outline.global_transform = _of.global_transform
+	var at := _of.global_transform
+	if _of.material_overlay != null:
+		# A fish in the water: its scale along y tells how deep it swims (Creatures._sink), its picture is as tall as ever.
+		at.basis.y = at.basis.y.normalized()
+	_outline.global_transform = at
 	PixelView.give(_outline_material, &"sprite_texture", m.get_shader_parameter(&"sprite_texture"))
 	PixelView.give(_outline_material, &"frame_uv", m.get_shader_parameter(&"frame_uv"))
 	var lift: Variant = m.get_shader_parameter(&"depth_lift")
