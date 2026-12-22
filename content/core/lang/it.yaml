@@ -574,7 +574,7 @@
 "[add_fuel_burns_for_more]": "Aggiungi combustibile (brucia ancora %d:%02d)"
 "[the_fire_is_out]": "Il fuoco è spento"
 "[full]": ": pieno"
-"[no_fuel_in_the_bag]": ": nessun combustibile nella borsa"
+"[no_fuel_in_the_bag]": ": nessun combustibile nella borsa né nei bauli vicini"
 "[put_out_the_fire]": "Spegni il fuoco"
 "[light_it_charcoal]": "Accendi (carbone)"
 "[light_it_a_branch_or]": "Accendi (un ramo o altro combustibile)"

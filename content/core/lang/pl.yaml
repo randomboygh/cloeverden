@@ -574,7 +574,7 @@
 "[add_fuel_burns_for_more]": "Dorzuć opał (pali się jeszcze %d:%02d)"
 "[the_fire_is_out]": "Ogień nie płonie"
 "[full]": ": pełny"
-"[no_fuel_in_the_bag]": ": w torbie brak opału"
+"[no_fuel_in_the_bag]": ": brak opału w torbie i w pobliskich skrzyniach"
 "[put_out_the_fire]": "Zgaś ogień"
 "[light_it_charcoal]": "Zapal (węgiel drzewny)"
 "[light_it_a_branch_or]": "Rozpal (gałąź lub inny opał)"

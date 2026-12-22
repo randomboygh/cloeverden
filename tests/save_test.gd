@@ -1671,6 +1671,53 @@ func _craft_helpers(main: Node) -> void:
 	await _frames(2)
 
 
+## «Подкинуть топливо» in a fire's craft tab counts what the chests near hold (decision 236): with no fuel in the bag
+## it is off and its tip says so in words, a branch laid into the chest near turns it on, and it feeds the fire that branch.
+func _feed_from_chest(main: Node) -> void:
+	var hud = main.hud
+	var world: WorldData = main.world
+	var placed = main.session.placed
+	# The bag and the chests the tests before left near hold nothing meanwhile.
+	var kept := {}
+	for bag in [main.host.player.inventory] + placed.chests_near(main.host.player.position, 10.0):
+		kept[bag] = bag.to_dict()
+		bag.slots.fill(null)
+		bag.changed.emit()
+	if hud.bag.visible:
+		hud.toggle_bag()
+	# Bare level ground for a fire on one side of the player and a chest on the other.
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	for z in range(feet.z - 2, feet.z + 3):
+		for x in range(feet.x - 5, feet.x + 6):
+			world.remove_tree(x, z)
+			for y in range(feet.y - 1, feet.y + 4):
+				world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	var fire: Dictionary = placed.put(placed.CAMPFIRE, feet + Vector3i(3, 0, 0), {"fuel": 60.0})
+	var chest: Dictionary = placed.put("tools:chest", feet + Vector3i(-4, 0, 0))
+	await _frames(4)
+	hud.open_prop(main.placed.at(fire.cell))
+	await _frames(4)
+	var feed: Button = hud.bag.craft._feed
+	_check(feed.is_visible_in_tree() and feed.disabled and feed.tooltip_text.ends_with(Lang.t("[no_fuel_in_the_bag]"))
+		and not feed.tooltip_text.contains("["), "with no fuel in the bag or the chest a fire is not fed, and the tip says why: %s" % feed.tooltip_text)
+	chest.items.add("resources:branch", 1)
+	# The tab looks at the chests near now and then (CraftPanel.STATIONS_EVERY).
+	var until := Time.get_ticks_msec() + 3000
+	while feed.disabled and Time.get_ticks_msec() < until:
+		await process_frame
+	_check(not feed.disabled, "a branch in the chest near is fuel for it")
+	feed.pressed.emit()
+	await _frames(4)
+	_check(chest.items.is_empty() and fire.fuel > 200.0 and main.placed.at(chest.cell).items.is_empty(),
+		"the fire is fed the chest's branch: %.0f s, %s" % [fire.fuel, chest.items.slots[0]])
+	hud.toggle_bag()
+	placed.take_away(fire)
+	placed.take_away(chest)
+	for bag in kept:
+		bag.from_dict(kept[bag])
+	await _frames(3)
+
+
 ## The bag's cells shown again leave those that show the same as they are and follow every change of the others
 ## (optimization row 18, InventoryWindow._show_slots): a count, the slot chosen, a kind of thing chosen.
 func _bag_cells(main: Node) -> void:
@@ -2411,6 +2458,8 @@ func _run_save() -> void:
 		ghost.append(at + Vector3i(3, 1, i))
 		main.session.plans.cells[ghost[i]] = "materials:planks"
 	main.session.plans.changed.emit(ghost, "materials:planks")
+	# How much is left until the next finds (Finds, decision 240).
+	main.host.player.finds.left = {"resources:flint": 1.25, "materials:chalk": 0.5}
 	# A raft left moored far off (user 2026-12-11: gone from the screen once the game started again).
 	main.session.actions.vessels.launch("tools:raft", main.player.position + Vector3(40.0, 0.0, 0.0), 0.0)
 	# A save while playing: taken in a frame, its files written by a worker thread where there are threads (optimization
@@ -2520,6 +2569,8 @@ func _run_server_store() -> void:
 	_check(kept.has("sky") and hosted.keys().all(func(k: String) -> bool: return str(kept.get(k)) == str(JSON.parse_string(JSON.stringify(hosted[k])))),
 		"single player's save keeps what a server saved in the world: teams, fights, the next number (%s)" % [kept.keys()])
 	_check(main.host.player.inventory.count("resources:branch") == 7, "the character's bag comes back")
+	_check(main.host.player.finds.left == {"resources:flint": 1.25, "materials:chalk": 0.5},
+		"how much is left until the next finds comes back (%s)" % [main.host.player.finds.left])
 	var light: Array = main.world.nature.get(FAR_LIGHT, {}).get("drops", [])
 	_check(light.size() == 1 and light[0][0] == "core:stick" and light[0][3] == 2 and light[0][1].x > FAR_LIGHT.x * WorldData.CHUNK * WorldData.CELL,
 		"what lies its time on a chunk away comes back into nature's light layer (%s)" % [light])
@@ -2749,6 +2800,7 @@ func _run_clear_data() -> void:
 	await _hung_on_trunk(main)
 	await _body_by_button(main)
 	await _press_on_field(main)
+	await _feed_from_chest(main)
 	_playtest_keys(main)
 	main.queue_free()
 	await process_frame

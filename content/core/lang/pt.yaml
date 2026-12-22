@@ -574,7 +574,7 @@
 "[add_fuel_burns_for_more]": "Pôr combustível (queima por mais %d:%02d)"
 "[the_fire_is_out]": "O fogo está apagado"
 "[full]": ": cheio"
-"[no_fuel_in_the_bag]": ": sem combustível na bolsa"
+"[no_fuel_in_the_bag]": ": sem combustível na bolsa e nos baús próximos"
 "[put_out_the_fire]": "Apagar o fogo"
 "[light_it_charcoal]": "Acender (carvão)"
 "[light_it_a_branch_or]": "Acender (um galho ou outro combustível)"

@@ -33,6 +33,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const CraftQueue := preload("res://src/shared/game/craft_queue.gd")
+const Workshop := preload("res://src/shared/game/workshop.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const CELL := WorldData.CELL
 const CHUNK := WorldData.CHUNK
@@ -572,11 +573,12 @@ func _craft_now(r: Dictionary, times: int) -> bool:
 		main.host.workshop.update(r.time / 4.0)
 		await process_frame
 		frames += 1
-	# What found the bag full lies at the player's feet (on the client a frame or two
-	# later): by-products, or the thing itself.
+	# What found the bag full lies in a chest near or, with no room there, at the player's feet
+	# (Workshop._receive; on the client a frame or two later): by-products, or the thing itself.
 	if not r.also.is_empty() or inv.count(r.makes) - before < r.count * times:
 		seeking[r.makes] = seeking.get(r.makes, 0) + 1
 		_tidy()
+		_take_made(r)
 		for i in 3:
 			await process_frame
 		await _pick_up(main.player.position, 2)
@@ -595,6 +597,16 @@ func _craft_now(r: Dictionary, times: int) -> bool:
 		return false
 	_tidy()
 	return true
+
+
+## Takes out of the chests near what recipe `r` made with the bag full, itself or a by-product still wanted.
+func _take_made(r: Dictionary) -> void:
+	var who = main.host.player
+	for e: Dictionary in main.session.placed.stores_near(who.position + Vector3(0.0, 0.5, 0.0), Workshop.CHEST_REACH, who, true):
+		for i in e.items.slots.size():
+			var s = e.items.slots[i]
+			if s != null and _wanted(s[0]) and (s[0] == r.makes or r.also.any(func(by: Dictionary) -> bool: return by.item == s[0])):
+				e.items.move_slot(i, who.inventory)
 
 
 ## Gets `n` of item `id` into the bag: from the world, or made by its recipe.
