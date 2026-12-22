@@ -12,6 +12,7 @@ extends Control
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
+const NarrowDigits := preload("res://src/client/common/narrow_digits.gd")
 
 signal pressed
 ## A finger (or the mouse) held on a slot that `holds` for HOLD_MS without moving off:
@@ -22,6 +23,8 @@ signal held
 const KEY_COLOR := Color("#7a6850")
 ## The picture of a thing that cannot be used now.
 const INACTIVE := Color(0.55, 0.55, 0.55, 0.45)
+## What the frame and a pixel inside it take of the cell's width: a number wider than the rest would reach over them.
+const NUMBER_ROOM := 6
 
 var texture: Texture2D:
 	set(v):
@@ -45,6 +48,12 @@ var number := "":
 	set(v):
 		if v != number:
 			number = v
+			queue_redraw()
+## Its number in digits half as wide (NarrowDigits): a cell too small for the font's (the craft queue's).
+var narrow := false:
+	set(v):
+		if v != narrow:
+			narrow = v
 			queue_redraw()
 var key := "":
 	set(v):
@@ -205,18 +214,6 @@ static var _boxes := []
 var _ink := RID()
 ## The ink's place among its parent's children: after every node.
 const INK_INDEX := 1 << 20
-
-
-## How far a number stands from the well's right side, and the width its cell needs besides the number's own: that,
-## and as much on the left, so its outline stays inside the frame.
-const NUMBER_INSET := 3.0
-const NUMBER_ROOM := 6
-
-
-## How wide a cell `side` high is with `number` in it: square, or wider where the number (three digits in the craft
-## queue's small cells) would reach over its frame.
-static func width_for(number: String, side: int) -> int:
-	return side if number == "" else maxi(side, ceili(UiStyle.text_width(number)) + NUMBER_ROOM)
 
 
 func _init(side := 40) -> void:
@@ -463,9 +460,11 @@ func _draw() -> void:
 		# The slot's number is a quiet mark: dim and without the outline.
 		var kw := UiStyle.text_width(key, fs, font)
 		font.draw_string(on, Vector2(size.x - 3 - kw, 3 + font.get_ascent(fs)).round(), key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, KEY_COLOR * faded)
-	if number != "":
+	if number != "" and narrow:
+		NarrowDigits.draw(on, NarrowDigits.fitted(number, size.x - NUMBER_ROOM), size - Vector2(3, 3), faded)
+	elif number != "":
 		var w := UiStyle.text_width(number, fs, font)
-		_text(on, font, number, Vector2(size.x - NUMBER_INSET - w, size.y - 3 - font.get_descent(fs)), UiStyle.INK * faded)
+		_text(on, font, number, Vector2(size.x - 3 - w, size.y - 3 - font.get_descent(fs)), UiStyle.INK * faded)
 
 
 ## A small mark (CUP_PIXELS, SKIP_PIXELS, LIKED_PIXELS) in `color` with its top left at `at`, a dark pixel round it.

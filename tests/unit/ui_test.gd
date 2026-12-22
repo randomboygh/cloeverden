@@ -14,6 +14,7 @@ const KitWindow := preload("res://src/client/ui/kit/window.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const ScrollRow := preload("res://src/client/ui/scroll_row.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
+const NarrowDigits := preload("res://src/client/common/narrow_digits.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const ChatBox := preload("res://src/client/ui/chat_box.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
@@ -86,7 +87,7 @@ func run() -> void:
 	_test_scroll_row()
 	_test_cell_strips()
 	_test_strip_blinks()
-	_test_queue_cells()
+	_test_narrow_digits()
 	_test_vitals()
 	_test_quick_choice()
 	_test_hand_tools()
@@ -1248,26 +1249,22 @@ func _test_cell_strips() -> void:
 	cell.free()
 
 
-## The craft queue's cells hold their counts, up to the 200 jobs a queue takes (user, 2026-12-22): a small cell is as
-## wide as its number needs, and as many cells stand in the row as leave room for «+N».
-func _test_queue_cells() -> void:
-	var side := CraftPanel.JOB_SLOT
-	var widths := ["", "×9", "×25", "×200", "×1600"].map(func(n: String) -> int: return HotbarSlot.width_for(n, side))
-	_check(widths[0] == side and widths[1] == side and widths[2] > side and widths[3] > widths[2] and widths[4] > widths[3],
-		"a small cell keeps its side for a digit and widens to a longer number: %s" % [widths])
-	for n: String in ["×25", "×200", "×1600"]:
-		# The number stands NUMBER_INSET from the right; its outline is a pixel wide, the frame two.
-		var left: float = HotbarSlot.width_for(n, side) - HotbarSlot.NUMBER_INSET - UiStyle.text_width(n)
-		_check(left >= 3.0, "%s stays inside the frame: %.0f px from its left side" % [n, left])
-	_check(HotbarSlot.width_for("×50", 40) == 40, "a cell of the bag stays square")
-	var cells := func(numbers: Array, room: int) -> int:
-		return CraftPanel.cells_in(numbers.map(func(n: String) -> int: return HotbarSlot.width_for(n, side)), room)
-	var gap := CraftPanel.JOB_GAP
-	var five := ["×2", "", "×3", "×4", "×9"]
-	_check(cells.call(five, 5 * side + 4 * gap) == 5, "cells that all fit need no room for «+N»")
-	_check(cells.call(five, 5 * side + 4 * gap - 1) == 4, "a pixel less and the last goes into «+1»")
-	_check(cells.call(["×100", "×120", "×3"], 3 * side + 2 * gap) == 1, "wide cells take the room of the ones after them")
-	_check(cells.call(["×1600", "×200"], 10) == 1, "one cell is shown whatever the room")
+## The craft queue's counts, in narrow digits, stay inside their small cells' frames, whatever a recipe makes at once and
+## however many are queued (user, 2026-12-22).
+func _test_narrow_digits() -> void:
+	for ch: String in "×0123456789":
+		var rows: Array = NarrowDigits.PIXELS.get(ch, [])
+		_check(rows.size() == NarrowDigits.HEIGHT and rows.all(func(r: String) -> bool: return r.length() == rows[0].length()),
+			"«%s» is drawn, in rows of one width: %s" % [ch, rows])
+	var room := CraftPanel.JOB_SLOT - HotbarSlot.NUMBER_ROOM
+	var wide := []
+	for r: Dictionary in Crafting.RECIPES:
+		var most := NarrowDigits.fitted("×%d" % (int(r.count) * CraftPanel.MOST), room)
+		if NarrowDigits.width(most) > room:
+			wide.append("%s %s" % [r.id, most])
+	_check(wide.is_empty(), "a full queue of any recipe says its count inside the cell: %s" % [wide])
+	_check(NarrowDigits.fitted("×200", room) == "×200" and NarrowDigits.fitted("×888", room) == "×888"
+		and NarrowDigits.fitted("×1600", room) == "1600", "a count of three digits keeps its «×», a longer one goes without it")
 
 
 ## A tool about to break blinks once at each stroke (HotbarSlot.blink), steadily at strokes faster than a blink;
