@@ -374,7 +374,8 @@ The windows in glass: `UiStyle.set_glass(on)` (from `Settings.use_style`, before
 `apply`) makes the frames built from then on glass (`panel`, `field`, `slot`, `stage`, `button`, `button_in`, the theme's
 frames refilled in place, `TabRow`'s cache keyed by the style), and `HudGlass._restyle_rest` turns the ones already made
 (the HUD's children that are not its parts, the menu, the death screen), back to the wood each `GlassBox.wood` keeps when
-it is off. A window's panel is the `WINDOW` look: the world frosted wide (nine filtered samples), darkened towards a warm
+it is off. Glass from the start and turned wooden in the main menu, before the world, `HudGlass` was never on: it sees by
+`UiStyle.glass_turns` that frames were made glass since its last turn and turns them all back (the menu's amber button). A window's panel is the `WINDOW` look: the world frosted wide (nine filtered samples), darkened towards a warm
 dark tint, more over a bright ground, the bent world clear only at its rim. What lies on it is drawn `inside`: it sees
 that sheet (`window_sheet`, worked out again in its shader) instead of the world, so glass on glass costs no copy of the
 screen; a clear pane is lighter than the sheet, a slot darker, a red or green button glass of its colour (`tint`).
