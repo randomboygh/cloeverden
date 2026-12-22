@@ -40,6 +40,7 @@ const Currents := preload("res://src/shared/world/currents.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
+const Items := preload("res://src/shared/content/items.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
 
@@ -378,7 +379,7 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
 		# A world built to be looked at (the demo world's town) does not fall into ruin.
 		decay.on = false
 	if meta.get("placed") is Array:
-		placed.from_list(meta.placed)
+		placed.from_list(still_set(meta.placed, gen))
 	else:
 		# The benchmark's world has none: its campfire would burn in the cases of the meadow.
 		if camp_at.is_finite() and not (gen != null and gen.has_method("starts_camp") and not gen.starts_camp()):
@@ -388,6 +389,22 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
 				placed.put_plan(t)
 		if gen != null and gen.has_method("plan_animals"):
 			wildlife.add_tamed(gen.plan_animals())
+
+
+## Saved things `list` of the world of generator `gen` without the stairs its plan had as things before it laid them as
+## blocks (`old_stairs`: the demo and test worlds), which would stand in the steps now. Those of a chunk the player
+## changed stay, its cells are the save's, and so does what a player set down (`by`).
+static func still_set(list: Array, gen) -> Array:
+	if gen == null or not gen.has_method("old_stairs"):
+		return list
+	var old: Array = gen.old_stairs()
+	return list.filter(func(d: Variant) -> bool:
+		if not d is Dictionary or Items.canon(str(d.get("item", ""))) != old[0] or d.has("by") or not d.get("cell") is Array \
+				or d.cell.size() != 3:
+			return true
+		var at := Vector2i(int(d.cell[0]), int(d.cell[2]))
+		return not old[1].has(at) or gen.saved != null and gen.saved.has_chunk(WorldData.chunk_key(at.x, at.y)))
+
 
 ## Brings `who` (Character) into the world with their `workshop` (Workshop).
 func add_player(who, workshop) -> void:
