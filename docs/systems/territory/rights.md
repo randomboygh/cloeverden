@@ -20,6 +20,11 @@ Part of [Teams and territory](../territory.md). Rights, protection, the post, co
   put a body only where it may open the doors and no wall stands between (`Placed.reaches`). Walking: `Territory.step_walk` from `Session.step_players` returns the
   player to where they last stood on land where they may walk. Blows at players are asked by `Fights` (Т5,
   below); tame beasts — the code that will introduce them.
+- A thing set down is asked about at every cell it fills, not at the corner it is named by: a door in the wall on a
+  claim's western or northern border has its corner in the neighbour's land (`Placed.lets(who, e, action)`, `stands_on`,
+  `Territory.cell_of`: the first of those cells in another's claim). Setting one down or moving it takes the right at each
+  cell it will fill and at its corner (`_may_stand`), so nothing of it hangs over a border. For a ghost thing of a
+  blueprint the same is `Plans.lets_thing`; the client asks `Land.may_build_on`.
 - The request `land_rights` [the team's mask, the others' mask]. The caption on entering another's land lists
   what may be done there (`Land.may_here`).
 
@@ -36,7 +41,8 @@ Part of [Teams and territory](../territory.md). Rights, protection, the post, co
 - The borders of one's own land in the world are seen only in marking, of another's — only while one stands on
   it (`land_view.gd`, `Land.here`). On the map and the minimap (`Minimap.draw_land`, also called by
   `map_view.gd`) the land is painted in the owner's colour: one's own always, another's — where the map is
-  explored (`has_chunk`).
+  explored (`has_chunk`), on a server as the player saw it last (`KnownLand`, [server.md](../network/server.md) «The far
+  land»).
 - The land's colour: the owner chooses one of `Territory.COLORS` (8) — `colors` {player: number}, `color_of`,
   `set_color`, the request `land_color` [number]; stored with the land, comes to the client as the sixth field
   of `claims`. The colours themselves are `UiStyle.LAND_COLORS`; the «can» buttons are painted by them too

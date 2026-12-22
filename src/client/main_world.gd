@@ -6,6 +6,7 @@ extends "res://src/client/main_loading.gd"
 const SPAWN_BUDGET_US := 25000
 const Teams := preload("res://src/shared/game/teams.gd")
 const Music := preload("res://src/shared/game/music.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 
 ## Set before a restart for another world: the scene that comes up goes straight in.
 static var play_at_once := false
@@ -237,8 +238,28 @@ func _join_world() -> void:
 ## of `gen`; the same for a world of this device and one of a server.
 func _attach_world() -> void:
 	clock.gen = gen
+	clock.calendar.changed.connect(_on_phenomena)
 	placed.world = world
 	character.world = world
+
+
+## The phenomena with plants the chunks are drawn with (WorldData.phenomena), as last told.
+var _planted := PackedInt32Array()
+
+
+## A rare phenomenon began or ended (Protocol.PHENOMENA): the plants it brings stand in the client's world from now on
+## (in a world of this device the session has put them there), and the chunks of its lands are drawn with them, a few
+## at a time (ChunkStreamer.grow_again).
+func _on_phenomena() -> void:
+	var now: PackedInt32Array = clock.calendar.planted()
+	world.phenomena = now
+	var lands := {}
+	for i in Phenomena.ALL.size():
+		if (i in now) != (i in _planted):
+			lands.merge(Phenomena.lands_of(Phenomena.ALL[i]))
+	_planted = now
+	if not lands.is_empty():
+		chunks.grow_again(lands)
 
 
 ## Connects the views to what the rules change (`actions`); the same for both ways in.

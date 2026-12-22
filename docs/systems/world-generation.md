@@ -89,10 +89,11 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   stands with the chance `cones` where the region noise at its middle is `CONE_INSIDE` higher (`_cone_at`, cached in
   `cones`): `cone_rise` levels over the land at its rim, `cone_reach` cells round (shrinking within `CONE_COAST` of
   the coast), its slope a power `CONE_POWER` of the distance, its crater (`crater_share` of the reach) `CRATER_DEPTH`
-  under the rim and floored with `crater` (lava: drawn flowing, with sparks and smoke over it and no snow on or round it, see
-  [rendering/camera-effects.md](rendering/camera-effects.md) `lava_vents.gd`); the cuts `CONE` and `CRATER` keep rivers, lakes and cave mouths off
+  under the rim and floored with `crater` (lava: drawn flowing, with sparks and smoke over it, no snow on or round it and blue fires round it by night, see
+  [rendering/camera-effects.md](rendering/camera-effects.md) `lava_vents.gd`, `crater_fires.gd`); the cuts `CONE` and `CRATER` keep rivers, lakes and cave mouths off
   it. Hot springs lie in the deepest hollows of the low patches, where the soil noise is under `springs_below`: a pool
-  a level or two into the ground, on black sand, its water tinted by the record. With the setting `shores` 1 (new worlds; 0 — old ones) the low land by the coast lies `SHORE_LOW` levels lower, down to the sea's level, fading out `SHORE_FADE_FROM`..`SHORE_FADE_TO` cells inland, so it lies level with the water for tens of cells (the surf washes over it, see [chunks.md](chunks.md)); the shallows off it run `SHALLOWS_WIDE` cells, and a lake's shore rises a level every `LAKE_SHORE_RUN` cells. `SETTING_KEYS` lists the settings for the saves and menus. `DEFAULT_SETTINGS` — the settings of the «New world» screen. Ground by the
+  a level or two into the ground, on black sand, its water tinted by the record. What the land gives, and the tools it
+  takes: [interaction/hands.md](interaction/hands.md) «Deposits». With the setting `shores` 1 (new worlds; 0 — old ones) the low land by the coast lies `SHORE_LOW` levels lower, down to the sea's level, fading out `SHORE_FADE_FROM`..`SHORE_FADE_TO` cells inland, so it lies level with the water for tens of cells (the surf washes over it, see [chunks.md](chunks.md)); the shallows off it run `SHALLOWS_WIDE` cells, and a lake's shore rises a level every `LAKE_SHORE_RUN` cells. `SETTING_KEYS` lists the settings for the saves and menus. `DEFAULT_SETTINGS` — the settings of the «New world» screen. Ground by the
   water above the sea rises to its level (`_banks`), and farther goes down a level per column, up to
   `BANK_SLOPE` columns: the bank of a river above a rapid, going past land laid out lower, is a slope, not a
   wall of one column. Beyond its banks a river digs the land into a valley that rises a level a column; a
@@ -189,9 +190,9 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   2026-12-10: ~15 → ~10 ms a chunk on a PC, the loading of a new world in a browser −20 %. A new chunk's cells start
   as a copy of `_stone` (all stone, made with the generator) up to its columns' lowest dirt, and the columns write
   from there up, below it only their ores (optimization row 11, WORLD-6B; ~5 % of the rows' writing).
-  **The terrain in a worker thread** (optimization row 12b, WORLD-1B): where the build has threads (`can_thread`: a
-  PC, the Android app, a server on them; not the browser, not the worlds laid out by plan nor a client's copy of a
-  server's world) `start(key, TERRAIN, true)` sends a new chunk's terrain to a task of the engine's
+  **The terrain in a worker thread** (optimization row 12b, WORLD-1B): where the build has threads (`can_thread`, by
+  `TableLock.threads`: a PC, the Android app, a server on them; not the browser, not the worlds laid out by plan nor a
+  client's copy of a server's world) `start(key, TERRAIN, true)` sends a new chunk's terrain to a task of the engine's
   `WorkerThreadPool` (`Away`, one at a time: `has_room`). The task runs the same terrain job on a twin generator
   (`_make_twin`: the same seed, settings, terrain numbers and grounds as this one took them, with noises, caches,
   `_laid` and a world of its own), `AWAY_BATCH` steps between two looks at `TableLock` (slot `GEN_SLOT`), and
@@ -310,11 +311,13 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   stairs up the storeys. `DemoWorld` sets down what stands in them (`plan_things`, put by `Placed.put_plan` in a
   new world): the doors and windows, the stairs, the hearth before the chimney (cold but where the use is `lit`:
   every fire burning is a light the phone pays for), the furniture by the `furnish` list of the use, its depth
-  and storeys (`furnish_key`), the `things` of the streets and yards, `graves`, `fences`, and the tamed
+  and storeys (`furnish_key`; the other way round, left for right, in a building whose stairs go up on the right,
+  `stairs_right`), the `things` of the streets and yards, `graves`, `fences`, and the tamed
   `animals` (`plan_animals`). The town never falls into ruin (`DemoLand.decays`, `Session.from_saved`). A
   client of a server's demo world lays the land out from the plan's seed and settings (`main_world._join_world`).
   `content_test` `_test_demo_world_plan` checks the ids; `generation_test` `_test_demo_world` builds the town
-  and checks where each thing and animal stands and that no tree grows into a building, a wall or a tower.
+  and checks where each thing and animal stands, that no tree grows into a building, a wall or a tower and that a
+  body gets up all the stairs past the furniture.
 - `src/shared/world/bench_land.gd` — the benchmark's world (seed `WorldStore.BENCH_SEED` -3, folder `bench`, never
   listed nor saved: `SaveGame.bench_next`, see [logs.md](logs.md) «Benchmark»): `BenchLand` extends `WorldGen` with
   the `seed` and `settings` of `content/core/bench_world.yaml` (the new world's defaults pinned) and leaves the land

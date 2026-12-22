@@ -19,7 +19,7 @@ const KiteView := preload("res://src/client/view/kite_view.gd")
 ## What the torch in hand throws a real shadow of: all but the player holding it and the sun's own casters (and the
 ## grass's but on «очень высокое»: PixelView.plant_casters, Sky._update_torch).
 const TORCH_CASTERS := 0xFFFFF & ~(PixelView.LAYER_PLAYER | PixelView.LAYER_SUN_CASTER | PixelView.LAYER_PLANT_CASTER)
-## The warm light of a flame in hand; a cold light (Items.cold_light) shines in its own colour (light_of).
+## The warm light of a flame in hand; a light of another colour (Items.light_tint) shines in its own (light_of).
 const TORCH_COLOR := Color(1.0, 0.55, 0.25)
 const Boats := preload("res://src/client/view/boats.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
@@ -1139,10 +1139,11 @@ func level() -> int:
 	return Body.level_at(position)
 
 
-## The colour light `id` in hand shines in: its `cold_light` (glowing mushrooms), else a flame's.
+## The colour light `id` in hand shines in: its own (Items.light_tint: glowing mushrooms, burning sulphur), else a
+## common flame's.
 static func light_of(id: String) -> Color:
-	var cold: Variant = Items.cold_light(id)
-	return cold if cold is Color else TORCH_COLOR
+	var tint: Variant = Items.light_tint(id)
+	return tint if tint is Color else TORCH_COLOR
 
 
 ## True if the body would overlap the cell.

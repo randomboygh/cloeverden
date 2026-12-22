@@ -49,6 +49,7 @@ const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const SettingsMenu := preload("res://src/client/ui/settings_menu.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
+const StartTimes := preload("res://src/client/ui/start_times.gd")
 const TouchGuard := preload("res://src/client/ui/touch_guard.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 const Keys := preload("res://src/client/input/keys.gd")
@@ -60,12 +61,15 @@ const StickZone := preload("res://src/client/input/stick_zone.gd")
 const HudFade := preload("res://src/client/ui/hud_fade.gd")
 const HudGlass := preload("res://src/client/ui/hud_glass.gd")
 const Duel := preload("res://src/client/game/duel.gd")
+const MenuLoading := preload("res://src/client/ui/menu_loading.gd")
+const KnowledgeBook := preload("res://src/client/ui/knowledge_book.gd")
 
 
 func run() -> void:
 	_test_cave_map()
 	_test_cave_share()
 	_test_news_marks()
+	_test_tips()
 	_test_two_tap()
 	_test_world_ago()
 	_test_week_groups()
@@ -116,6 +120,7 @@ func run() -> void:
 	_test_updates()
 	_test_typed_coords()
 	_test_last_log_errors()
+	_test_start_kept()
 	_test_touch_guard()
 	_test_field_on_lift()
 	_test_slot_drag()
@@ -131,6 +136,42 @@ func run() -> void:
 	_test_bench_wildfire()
 	_test_bench_switches()
 	_test_bench_freezes()
+
+
+## A start is kept once the menu shows (StartTimes.keep), so a benchmark begun from the menu, whose world comes in a
+## second scene, tells it in its report; what comes later is added to its line once.
+func _test_start_kept() -> void:
+	var file := FileAccess.get_file_as_string(StartTimes.FILE) if FileAccess.file_exists(StartTimes.FILE) else ""
+	var was := [StartTimes.marks, StartTimes.compiled_ms, StartTimes.again, StartTimes._kept]
+	StartTimes._kept = {}
+	StartTimes.compiled_ms = -1
+	StartTimes.marks = {}
+	StartTimes.begin()
+	StartTimes.marks = {"scene": 1000, "modules": 1500, "menu": 2000}
+	var before := StartTimes.past().size()
+	StartTimes.keep()
+	StartTimes.keep()
+	var at_menu := str(StartTimes.past()[0])
+	_check(StartTimes.past().size() == mini(before + 1, StartTimes.KEEP) and "to menu 2.0 s (" in at_menu,
+		"a start is kept once, when the menu shows: %s" % at_menu)
+	_check(not at_menu in StartTimes.before(), "its own scene tells it as its loading, not among the earlier ones")
+	StartTimes.begin()
+	StartTimes.marks = {"scene": 5000, "load": 6000, "world": 9000}
+	StartTimes.keep_world("benchmark's world")
+	StartTimes.add_to_kept("warm-up", ", warm-up 4.0 s")
+	StartTimes.add_to_kept("warm-up", ", warm-up 1.0 s")
+	var line := str(StartTimes.past()[0])
+	_check(StartTimes.again and line == at_menu + ", benchmark's world 3.0 s, warm-up 4.0 s",
+		"a world of a second scene and its warm-up are added to the start's line, once each: %s" % line)
+	_check(StartTimes.before()[0] == line, "and a scene started again tells the line among the starts")
+	StartTimes.marks = was[0]
+	StartTimes.compiled_ms = was[1]
+	StartTimes.again = was[2]
+	StartTimes._kept = was[3]
+	if file == "":
+		DirAccess.remove_absolute(StartTimes.FILE)
+	else:
+		FileAccess.open(StartTimes.FILE, FileAccess.WRITE).store_string(file)
 
 
 ## The benchmark's report names the parts of the game's code that grew in a case whose code
@@ -337,9 +378,9 @@ func _test_bench_kinds() -> void:
 	var one_out := new.filter(func(c: Dictionary) -> bool: return c.get("leave_out", []).size() == 1 and not c.has("hour"))
 	_check(nn.has("novelties, day") and nn.has("novelties, night") and nn.has("novelties, day: all left out")
 		and one_out.size() == kinds_of.size() and kinds_of.size() >= 10
-		and new.filter(func(c: Dictionary) -> bool: return c.of == "new").all(func(c: Dictionary) -> bool: return c.place in ["novelties", "reef", "water"])
+		and new.filter(func(c: Dictionary) -> bool: return c.of == "new").all(func(c: Dictionary) -> bool: return c.place in ["novelties", "reef", "water", "steppe"])
 		and nn.has("coral reef, day") and nn.has("coral reef, day: grass and corals hidden")
-		and nn.has("lake shore, day: frost steam held")
+		and nn.has("lake shore, day: frost steam held") and nn.has("steppe, day") and nn.has("steppe, day: in bloom")
 		and nn.has("novelties, night: plants:pumpkin_lantern left out") and not nn.has("novelties, night: tools:sundial left out"),
 		"the novelties' run times their day, all of them left out and each kind in turn, their night and its lights: %s" % [nn])
 	# The base timed again every few cases set against it, at its place by day.
@@ -720,6 +761,36 @@ func _test_week_groups() -> void:
 		"no build run before and no newer one: every week the same")
 
 
+## The tips: the loading screen shows those the book keeps in «Советы», by topics open from the start; each is told
+## once, has a picture that shows (an unknown name leaves an empty square) and is short enough for the loading card, as
+## the lines are that stand there while the shaders are built anew.
+func _test_tips() -> void:
+	var topics := Content.records("guide").filter(func(r: Dictionary) -> bool: return r.section == "tips")
+	_check(topics.size() > 5 and topics.all(func(r: Dictionary) -> bool: return r.opens == "start" and not r.tips.is_empty()),
+		"the tips stand by topics open from the start")
+	_check(topics.all(func(r: Dictionary) -> bool: return KnowledgeBook.tab_of("guide", r.id) == "tips"), "a topic's tab is that of the tips")
+	_check(KnowledgeBook.tab_of("guide", "core:night") == "world", "the articles of the world stay in theirs")
+	var tips := MenuLoading.tips()
+	var once := {}
+	for t: String in tips:
+		once[t] = true
+	_check(tips.size() > 100 and once.size() == tips.size(), "the loading screen has the book's tips, none twice: %d of %d" % [once.size(), tips.size()])
+	var blind := []
+	for r: Dictionary in Content.records("guide"):
+		for t: Dictionary in [r] + r.tips:
+			if not (Items.has(str(t.item)) or UiStyle.ICONS.has(t.icon) or t.icon in ItemIcons.UI):
+				blind.append(t.description if t.description != "" else r.id)
+	_check(blind.is_empty(), "every article and tip has a picture: %s" % [blind])
+	var long := []
+	for l: Array in Lang.LANGS:
+		var words := Lang.phrases(l[0])
+		for t: String in tips + [MenuLoading.ANEW_FIRST, MenuLoading.ANEW_UPDATED]:
+			var lines := UiStyle.text_lines(str(words.get(t, "")), MenuLoading.WIDTH - 2 * UiStyle.WELL_PAD)
+			if lines > MenuLoading.TIP_LINES:
+				long.append("%s %s %d" % [l[0], t, lines])
+	_check(long.is_empty(), "a tip takes at most %d lines of the loading card: %s" % [MenuLoading.TIP_LINES, long])
+
+
 ## The novelty marks (NewsMarks): shown to a device that ran an older build, until seen or
 ## AGE_DAYS old; the way's dot takes the newest under its path; a light or a dot, never both;
 ## «Новинки» off hides them, and «выкл» the red dots too.
@@ -753,6 +824,7 @@ func _test_news_marks() -> void:
 	NewsMarks.see("a")
 	NewsMarks.forget()
 	_check(NewsMarks.under("a") == "" and NewsMarks.under("") == "changed", "a tab seen sees all under it")
+	_check(NewsMarks.under("a|z") == "changed" and NewsMarks.under("a|b") == "", "a way to several parts takes the newest of them all")
 	NewsMarks.enabled = false
 	_check(NewsMarks.kind("z/top") == "" and NewsMarks.under("") == "", "«Новинки» not «все»: no marks")
 	NewsMarks.enabled = true

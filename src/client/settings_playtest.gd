@@ -1,6 +1,6 @@
 extends "res://src/client/settings_fullscreen.gd"
 ## Game settings, part 5 (see settings.gd): the developer mode and the playtest switches of
-## «Тестирование» (the clock, the weather, the survival switches, cheats on a server).
+## «Тестирование» (the clock, the weather, the survival switches).
 
 
 # --- Playtest switches --------------------------------------------------------------
@@ -17,17 +17,25 @@ func set_testing(on: bool) -> void:
 	if on:
 		_use_test(_test_saved)
 	if game != null:
+		# What everyone on a server shares is the server's, whatever is saved here.
+		take_shared()
 		apply()
 
 
-## «По умолчанию» of «Тестирование»: the playtest switches go back as they come and
-## the saved ones are forgotten.
+## «По умолчанию» of «Тестирование»: the playtest switches go back as they come (on a
+## server those everyone shares as the server's own settings have them, Cheats «world_back»)
+## and the saved ones are forgotten.
 func reset_test() -> void:
 	var gave: bool = free_items
 	var tips: bool = ai_debug
 	_use_test(_test_defaults)
-	_test_saved = {}
-	save()
+	# One who only cheats on a server keeps nothing: what this device's developer mode saved stays.
+	if testing_unlocked:
+		_test_saved = {}
+		save()
+	if game.link.join_url != "":
+		take_shared()
+		send_cheats({"world_back": true})
 	apply()
 	if gave:
 		set_free_items(false)
@@ -36,7 +44,7 @@ func reset_test() -> void:
 
 
 ## Turns the AI's debug on or off: the server is asked to tell the minds of the animals
-## near (Protocol.AI_DEBUG); on a server far away only a host is told them.
+## near (Protocol.AI_DEBUG); on a server only one who may cheat there is told them.
 func set_ai_debug(on: bool) -> void:
 	ai_debug = on
 	if game.wildlife != null:
@@ -50,14 +58,20 @@ func _ai_debug_told(v: Variant, on: bool) -> void:
 	if on and v != true:
 		ai_debug = false
 		if game.hud != null:
-			game.hud.toast("[ai_debug_only_in_your]")
+			game.hud.toast("[cheats_you_may_not]")
 
 
 ## The clock's playtest switches go to the world's server once (send_cheats; Cheats.apply
-## sets them): in a world of this device as on a server with «Читы на сервере» on.
+## sets them): in a world of this device as on a server that lets the player cheat.
 func set_season(s: int) -> void:
 	if send_cheats({"season": posmod(s, 4)}):
 		Journal.info("game", "season: %s" % Clock.SEASON_IDS[posmod(s, 4)])
+
+
+## Holds rare phenomenon `id` (Phenomena: the steppe in bloom) at its height; "" lets the calendar go on by itself. On
+## the server's clock (Calendar.pin), so every player sees it.
+func set_phenomenon(id: String) -> void:
+	send_cheats({"phenomenon": id})
 
 
 func set_raining(on: bool) -> void:
@@ -92,14 +106,14 @@ func set_time_boost(k: float) -> void:
 
 
 ## Pins the air everywhere to AIR_TEMPS[`i`] (0: the world's own), on the server's
-## clock when joined to one with cheats on.
+## clock when joined to one.
 func set_air_temp(i: int) -> void:
 	air_temp = clampi(i, 0, AIR_TEMPS.size() - 1)
 	apply()
 
 
 ## Pins the wind's strength to WIND_STRENGTHS[`i`] and where it blows to WIND_DIRS[`j`]
-## (index 0: the weather's own), on the server's clock when joined to one with cheats on.
+## (index 0: the weather's own), on the server's clock when joined to one.
 func set_wind_strength(i: int) -> void:
 	wind_strength = clampi(i, 0, WIND_STRENGTHS.size() - 1)
 	apply()
@@ -147,19 +161,6 @@ func set_tool_wear(on: bool) -> void:
 func set_instant_craft(on: bool) -> void:
 	instant_craft = on
 	apply()
-
-
-## Turns the playtest switches on a playtest server on or off: on sends them all, off
-## sends every one back as the game comes (cheats_of the defaults, so none is missed).
-func set_cheats(on: bool) -> void:
-	if game.link.socket == null or game.net == null:
-		return
-	cheats = on
-	if on:
-		send_cheats()
-	else:
-		game.net.request(Protocol.CHEATS, [cheats_of(_test_defaults)])
-		_note("[cheats_off]")
 
 
 func set_animal_attacks(on: bool) -> void:

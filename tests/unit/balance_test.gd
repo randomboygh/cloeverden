@@ -13,6 +13,8 @@ const Steps := preload("res://tools/balance_steps.gd")
 ## a later tier is never slower, weaker or frailer than an earlier one (section 6: each
 ## step of progress is felt, none is a side-grade by accident).
 const CLASSES := ["axe", "pickaxe", "shovel", "sword", "knife", "spear", "sling", "bow", "scythe", "sickle", "hoe"]
+## Blades outside the tiers, and the last tier's each is set against: obsidian is keener than steel and brittle.
+const OFF_TIERS := {"tools:obsidian_knife": "tools:steel_knife", "tools:obsidian_sword": "tools:steel_sword"}
 ## A tree with the weakest axe takes at most this many swings (about 10 s at no skill: a
 ## tree is work, not a chore), and the hardest tree with the best axe at least this many (a
 ## tree is never a tap even for the best gear, section 4.8); no tree falls in one blow of any axe.
@@ -85,8 +87,13 @@ func _at(n: int) -> SkillSet:
 
 
 func _test_tiers() -> void:
+	for id: String in OFF_TIERS:
+		var steel: Dictionary = Items.get_item(OFF_TIERS[id])
+		var odd: Dictionary = Items.get_item(id)
+		_check(odd.power > steel.power and odd.swing >= steel.swing and odd.durability * 10 <= steel.durability,
+			"%s is keener than %s and wears out ten times sooner" % [odd.title, steel.title])
 	for kind in CLASSES:
-		var tiers := _of_class(kind)
+		var tiers := _of_class(kind).filter(func(t: Dictionary) -> bool: return not t.id in OFF_TIERS)
 		_check(tiers.size() >= 1, "%s: at least one tool of the class" % kind)
 		var ok := true
 		var distinct := true
@@ -397,6 +404,9 @@ func _test_steps() -> void:
 		p.reach([axe.makes])
 		cost.append(p.seconds())
 		_check(not p.levels or Crafting.level_reached(axe, p.skills), "the road to a copper axe reaches the level it opens at")
+		# The kiln opens at a level of the craft (decision 247): what is fired in it cannot teach that level.
+		_check(not p.lessons.any(func(l: Array) -> bool: return l[0] == "craft" and Crafting.get_recipe(l[2]).get("at", "") == "tools:kiln"),
+			"the craft for a kiln is not learned at the kiln: %s" % [p.lessons])
 	_check(cost[0] < cost[1] and cost[1] < cost[2], "the levels cost work, more of it in a row: %s s" % [cost])
 
 

@@ -11,6 +11,7 @@ extends RefCounted
 ## world.json) is set on the main thread once it is done (WorldStore.landed). One writer a store at a time: the
 ## owner `finish`es it before it starts another or reads the folder anew.
 
+const TableLock := preload("res://src/shared/content/table_lock.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldText := preload("res://src/shared/world/world_text.gd")
 
@@ -53,7 +54,7 @@ func _init(store) -> void:
 ## Whether saves here may be written by a worker thread: the build has threads (not the browser), the device a
 ## second core.
 static func can_thread() -> bool:
-	return not threads_off and OS.has_feature("threads") and not OS.has_feature("web") and OS.get_processor_count() >= 2
+	return not threads_off and TableLock.threads()
 
 
 ## Chunk `key`'s record (WorldGen.pack), turned into bytes now: the task never reads the world.

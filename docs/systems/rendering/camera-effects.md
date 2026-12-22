@@ -22,7 +22,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   `let_go` from `Controls`; a quick tap acts as it lifts): a second finger in that time makes it a gesture and the press
   never acts, nor does the finger left down after it. Left alone for `IDLE_TIME` (a minute: no key, tap or mouse, the player standing;
   `wake` from `main.gd`'s `_input`) the view itself slowly circles round the player (`drift_rate`, up to
-  `DRIFT_RATE`, a turn in 1.5 minutes); any input brings it to the nearest step, and the next minute alone starts it again. Only a real move
+  `DRIFT_RATE`, a turn in 1.5 minutes); any input brings it to the nearest step, and the next minute alone starts it again; the minute counts from the start of play, not behind the loading screen. Only a real move
   counts: a key or the stick held, the feet `IDLE_SLACK` along the ground from where they stood (not afloat or
   in a vessel), a mouse move of `IDLE_MOUSE` px or more; a body bobbing a hair at a time or a stray mouse event
   used to reset the minute for good. Without sleep
@@ -325,9 +325,11 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   between two (as the water's waves, never a continuous angle). Shots `wind-grass-meadow`, `wind-grass-ears`,
   `wind-grass-storm`.
 - Curious plants (`grass.gdshader`): a custom plant with `looks` brings its other look as the second half of its
-  frames; `PixelTextures.build_plants` writes a row under the plants (`looks_texel`: red shy, green night, blue
-  the shift, alpha 1 for `after_rain`, 0.25 for `autumn`) and the vertex shader swaps the column — shy while the player stands within `SHY_REACH`, night
-  past a `night_glow` of its own; an `after_rain` plant (a puffball) grows in four steps by the global `shrooms` (`Clock.shrooms`, set by `Sky`), its column sooner or later by the same sum as `Clock.shroom_size`; an `autumn` one (honey fungus, porcini) so by the global `autumn_shrooms` (`Clock.autumn_wave`). Texels of a custom picture with an alpha of 200..240 glint by day (dew).
+  frames; `PixelTextures.build_plants` lays the plants in rows of `PLANT_ROW` (256, 2048 px: in one row they had come to
+  the 4096 px a phone's texture may be wide; `plant_at`, `plant_cut`, the shader's own `plant_at`), and writes a row of texels under each
+  (`looks_texel`: red shy, green night, blue
+  the shift, alpha 1 for `after_rain`, 0.25 for `autumn`, 16/255 for `phenomenon`, 0 for the others) and the vertex shader swaps the column — shy while the player stands within `SHY_REACH`, night
+  past a `night_glow` of its own; an `after_rain` plant (a puffball) grows in four steps by the global `shrooms` (`Clock.shrooms`, set by `Sky`), its column sooner or later by the same sum as `Clock.shroom_size`; an `autumn` one (honey fungus, porcini) so by the global `autumn_shrooms` (`Clock.autumn_wave`), one of a rare phenomenon by `phenomenon_bloom` (`Calendar.bloom`), its column's turn an integer hash (`bloom_place`, as `Clock.bloom_place`: the even sum stands in slanting rows where every column has a flower). Texels of a custom picture with an alpha of 200..240 glint by day (dew).
   The second texel of each custom column in that row (`sway_texel`) is the plant's `sway` (0..2 as red × 2): the tips of every custom plant, crop and sapling sway in the wind like a grass tuft's times it (0 for a cactus or a puffball); moss and mushrooms of the engine stay still.
   Trodden grass (`trodden()`, the map `trample_map` of `src/client/world/trample.gd`, stamped by every stride that leaves a print): a plant that sways (tip above 0) lies over up to 5 pixels the way it was pushed (forward in the middle of a path, aside at its edge), up to 64% lower in steps, sways less, lies flat for `TRAMPLE_HOLD` and stands up again by `TRAMPLE_LIFE`; the shot `trample` (`tread` legs) shows it. A plant lying on the water (lilies) is moved whole by the same map, `PART_TEXELS` at full strength, where a swimmer or a boat parted it (`Trample.part`): it glides out over `PART_IN`, stays `TRAMPLE_HOLD` and glides back by `TRAMPLE_LIFE` (smoothsteps, no jump; the clock `trample_now` counts `TRAMPLE_TICKS` a second).
   The surf and a trail along the way a swimmer swam, fading as it ages (`wake_trail`, `wake_now`, from `WaterEffects`; the glow makes the water opaque so the open sea shines as bright as the surf) glow blue on rare warm nights in
@@ -345,8 +347,8 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   mesher notes such cells that show to the air (`ChunkMesher.Job.glows`/`glow_mats`, kept through a patch) and
   `ChunkStreamer._apply_lit` hands them over. Both sets give way to the fires: Android's renderer lights a mesh
   by `PixelView.MOBILE_LIGHTS` (8) point lights at most, so each frame `Effects` lets them have only what the
-  fires and lights set down near the view and the player's light leave (`Effects.warm_lights`, `most`; the cells
-  that cast light first); lights of no energy (the player's light by day, the lightning's between flashes) are
+  fires and lights set down near the view (within `WARM_NEAR`) and the player's light leave (`Effects.warm_lights`,
+  `most`; the cells that cast light first, then a crater's fires, then the mushrooms); lights of no energy (the player's light by day, the lightning's between flashes) are
   hidden, as they take a place too.
 - `src/client/view/lava_vents.gd` (held by `Effects.vents`, made with the effects' `_emitter`) — sparks and black
   smoke over a crater's lava: `Effects.set_lights` hands it the same cells as `lit`; the molten ones (a material
@@ -362,6 +364,14 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   down a wall it runs down. No snow or hoarfrost lies on a material that glows, nor `RoofMap.HOT_REACH` (3) cells
   round one with a dithered edge: the biome map's b (`RoofMap._fill_biomes`: a chamfer distance over the chunk and
   a margin from the chunks beside, `hot_cols`), looked up only where snow or hoarfrost could lie.
+- `src/client/view/crater_fires.gd` (held by `Effects.crater_fires`) — blue fires of burning sulphur round a crater by
+  night, as on Ijen in Java (decision 239): round the craters `lava_vents.gd` shows (`places`, and `rims`: how far
+  their molten rock reaches), in a ring `RING` cells wide on ground whose material has a `rim_flame` (basalt, ash: the
+  colour), open to the sky with nothing on it. A square of `GRID` cells has one fire at most, on `SHARE` of the squares,
+  its place by the square's hash: the same every night and for everyone. The ground is looked over `SQUARES` squares a
+  frame, all of it anew every `LOOK_EVERY` s. At most `MOST` (28) burn, all the points of one emitter (a flame 5–8
+  points, `SPECKS`; moved `STEPS` (30) times a second, else they cost twice what the rain does), with a `GlowLights` set of their own, faint (`LIGHT_ENERGY`), as the few lights move from fire to
+  fire with the view. `Effects.hold_crater` holds one on any ground for the benchmark.
 - `src/client/view/window_glow.gd` (held by `Effects.windows`) — windows lit from inside: `Props` hands over each
   window placed (an item with `window`) with its voxel model; every `PICK_EVERY` s the lit fires and lights set
   down under a roof (`Effects.roofed`) within their reach of a window (and `HEIGHT` up or down) give it a target

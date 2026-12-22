@@ -3,29 +3,105 @@ extends "res://src/shared/game/placed.gd"
 ## (Protocol.PROPS, PROP, PROP_GONE, PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; Mirror): the same records and the
 ## same signals, so what draws the things (Props), looks for them (Gathering, the
 ## inventory window, the craft panel, the map) and listens to them (sounds, the freeze
-## log) sees no difference. It changes nothing in the world by itself: a thing is
+## log) sees no difference. Over a socket the things out of the chunks the client holds are known only from
+## afar (Placed.far_record: a chest there is an empty one to this copy, a fire is out), the lights there not at all;
+## each is told in full when its chunk comes (`renewed`). It changes nothing in the world by itself: a thing is
 ## placed, taken, lit or filled only on the server, and the request goes there
 ## (Protocol.PROP_PUT…); it only takes the cells of the things it is told of
 ## (WorldData.blockers), so the body goes round them here as there.
 
 
-## Takes a piece of the things placed, as the server tells them on joining
-## (Protocol.PROPS): with the first piece what it held is gone first.
+## What a record brings now came with its land (Protocol.PROPS), not set down this moment: it stands there still and
+## silent (Props._arrive).
+var still := false
+
+
+## Takes things as the server tells them (Protocol.PROPS): on joining every one of the world, from afar
+## (Placed.far_record) and nearest first, with the first piece (`first`) what the copy held gone first; then what
+## stands in a chunk in full, a little after the chunk.
 func take_props(list: Array, first: bool) -> void:
+	still = true
 	if first:
 		for e in things + lights:
 			_forget(e)
-	from_list(list)
+	for d in list:
+		if d is Dictionary:
+			_take(d)
+	still = false
 
 
-## A thing was placed (`d` as to_list gives it).
+## A thing was placed (`d` as Placed.record gives it, or far_record out of the chunks the client holds).
 func take_prop(d: Dictionary) -> void:
-	from_list([d])
+	_take(d)
 
 
-## The thing with its north-west cell at `cell` left the world.
-func take_gone(cell: Vector3i) -> void:
-	var e := at(cell)
+## Takes record `d`: a thing not known yet is put into the world; one known is told anew in its place, so what draws
+## it and the windows open at it keep hold of it. A record from afar of a thing known tells only whose it is.
+func _take(d: Dictionary) -> void:
+	var e := _known(d)
+	if e.is_empty():
+		from_list([d])
+	elif d.get("far", false) is bool and d.get("far", false):
+		if d.get("by") is int and not e.has("by"):
+			e.by = d.by
+			renewed.emit(e, true)
+	elif is_light(e):
+		e.burnt = float(d.get("burnt", 0.0))
+	else:
+		_fill(e, d)
+
+
+## The thing or light record `d` is of: the same item with its north-west cell there; {} for none yet.
+func _known(d: Dictionary) -> Dictionary:
+	if not (d.get("item") is String and d.get("cell") is Array and d.cell.size() == 3):
+		return {}
+	return named(Items.get_item(Items.canon(d.item)).get("id", ""), Vector3i(int(d.cell[0]), int(d.cell[1]), int(d.cell[2])))
+
+
+## Thing `e` is as record `d` tells it in full (Placed.record). What it holds changes in the same inventory (its
+## window listens to it); of the rest `renewed` tells, once, when anything differs.
+func _fill(e: Dictionary, d: Dictionary) -> void:
+	if e.items != null:
+		e.items.from_dict(d.items if d.get("items") is Dictionary else {})
+	var more := more_of(d)
+	more.erase("items")
+	var now := _made(e.item, e.cell, more)
+	now.erase("items")
+	var differs := []
+	for k: String in now:
+		if not e.has(k) or e[k] != now[k]:
+			differs.append(k)
+	for k: String in ["by", "mark", "wreath", "cut"]:
+		if e.has(k) and not now.has(k):
+			differs.append(k)
+	if differs.is_empty():
+		return
+	var swung: bool = "open" in differs
+	if swung:
+		_unblock(e)
+	for k: String in differs:
+		if now.has(k):
+			e[k] = now[k]
+		else:
+			e.erase(k)
+	if swung:
+		_block(e)
+	renewed.emit(e, "by" in differs)
+
+
+## The client lets go of chunk `key` (Protocol.FORGET): the lights there go, as they are told only with their chunk; the
+## things stay, for the map, as they were last told.
+func forget_chunk(key: Vector2i) -> void:
+	still = true
+	for e: Dictionary in in_chunk(key):
+		if is_light(e):
+			_forget(e)
+	still = false
+
+
+## The thing of item `item` with its north-west cell at `cell` left the world.
+func take_gone(cell: Vector3i, item: String) -> void:
+	var e := named(item, cell)
 	if not e.is_empty():
 		_forget(e)
 

@@ -33,6 +33,9 @@ func run() -> void:
 	_test_wildfire_held()
 	_test_forecast()
 	_test_garden_decor()
+	# These two read the game's words in English: the next files run with no language, as this one began.
+	Lang.drop()
+	Lang.code = ""
 
 
 ## The world's clock runs without the client: days and seasons pass, and the snow of

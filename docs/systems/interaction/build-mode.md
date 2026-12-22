@@ -20,8 +20,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
 - `src/client/input/tap_walk.gd` — walking to what was tapped (backlog 2м item 7, decision 223; setting «Дойти по
   касанию», `tap_walk`, on by default): `Controls.tap` with nothing within reach under the finger asks
   `_walk_to_far` — a thing to gather or open (`Gathering.target_at` with `most`, what `act_of` does something with),
-  a cell the hand works for more than digging (`_far_work`: a tree, chopped at its trunk, `trunk_cell`; a plant
-  picked; grass under a scythe) or, else, far ground, walked onto (`STAND_ON`); up to `MOST` (48) cells off. The way:
+  a cell the hand works for more than digging (`_far_work`: a tree, chopped at its trunk, `trunk_cell`; a deposit, as
+  obsidian on basalt; a plant picked; grass under a scythe) or, else, far ground, walked onto (`STAND_ON`); up to `MOST` (48) cells off. The way:
   first the straight line, then A* over columns in the box round it (a probe `Body`: `ground_between`, `blocked`; a
   step up to `CLIMB` jumped, a drop to `DROP` walked off; `GREED` weights the distance left; `_straighten` leaves out the points a straight line skips, so the body walks on a
   slant, its width checked by the probe along the line), `FRAME_USEC` a frame;
