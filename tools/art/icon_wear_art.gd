@@ -182,8 +182,8 @@ const ART := {
 		"...aaaa#bba.",
 		"....cbb#bba.",
 		"..ccbbb#bba.",
-		".ccbbbb#bba.",
-		".AAAAAAAAAA.",
+		".ccbbbb#AAA.",
+		".AAAAAA.....",
 		"............",
 	]],
 	"fur_boots": [["hide", "fur"], [
@@ -196,8 +196,8 @@ const ART := {
 		"...cbbb#bba.",
 		"...cbbb#bba.",
 		"..ccbbb#bba.",
-		".ccbbbb#bba.",
-		".AAAAAAAAAA.",
+		".ccbbbb#AAA.",
+		".AAAAAA.....",
 		"............",
 	]],
 	"moccasins": [["suede"], [
