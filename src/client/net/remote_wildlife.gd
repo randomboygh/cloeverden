@@ -1,6 +1,6 @@
 extends RefCounted
 ## The client's copy of the animals (Wildlife), fed by the server's events
-## (Protocol.ANIMAL, ANIMAL_GONE, SNAP, STEP; Mirror): an Animal for each with the
+## (Protocol.ANIMAL, ANIMAL_GONE, SNAP, STEP, TAME; Mirror): an Animal for each with the
 ## fields the views read (where it is, which way it faces, whether it flies, walks or
 ## leaps, its tint, its state for its voice), and the same signals (born, gone,
 ## stepped), so what draws them (Creatures), their shadows (FireShadows) and their
@@ -10,8 +10,12 @@ extends RefCounted
 ## glides from where it is drawn to where the last one put it, over the time since the
 ## one before (glide, called by Creatures each frame), so it walks smoothly. That time is
 ## the frames' (`clock`), so a game slowed or stepped at a fixed rate glides the same.
+## Whose the tame ones are and how they are kept comes with TAME (`tended`): the marks over
+## them, their card and, in another's world, the action button's word read it (RemoteActions
+## asks this copy for the animal ahead as the server asks its own, in_front).
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
+const Wildlife := preload("res://src/shared/game/wildlife.gd")
 
 ## A snapshot farther than this (world units) from where the animal is drawn puts it
 ## there at once; a glide takes the time between two snapshots, within these bounds.
@@ -35,6 +39,24 @@ class Animal:
 	var state := "wander"
 	var tint := 0
 	var gone := false
+	## Its body's half width and the blows it stands, from its species (in_front).
+	var radius := 0.0
+	var health := 0
+	## Whose it is and how it is kept (Protocol.TAME, Yard.shown): its owner's number (-1 wild) and
+	## name, whether it stays where it was told to, its food and its water in tenths (-1: it needs
+	## none), what it wants ("food", "water", a "roof", "" nothing), whether it was stroked lately, how
+	## far what it gives has grown in tenths (-1: it gives nothing) and the eggs it sits on are brooded
+	## (-1: it broods none), and in how many days it dies of hunger (-1: it is not starving).
+	var owner := -1
+	var owner_name := ""
+	var waits := false
+	var food := -1
+	var water := -1
+	var wants := ""
+	var stroked := false
+	var gives := -1
+	var broods := -1
+	var dies := -1
 	## The frame of its picture drawn (Creatures).
 	var frame := 0
 	## The server moved it since it was last drawn (Creatures puts its picture again).
@@ -57,6 +79,8 @@ class Animal:
 signal born(a: Animal)
 signal gone(a: Animal)
 signal stepped(a: Animal, at: Vector3, dir: Vector2, left: bool, size: float)
+## Whose tame animal `a` is, or how it is kept, changed (TAME).
+signal tended(a: Animal)
 
 var animals: Array[Animal] = []
 var _by_id := {}
@@ -94,6 +118,9 @@ func take_born(args: Array) -> void:
 	a.tint = args[2]
 	a.pos = args[3]
 	a.since = clock
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	a.radius = Wildlife.radius(spec)
+	a.health = spec.health
 	animals.append(a)
 	_by_id[a.id] = a
 	born.emit(a)
@@ -108,6 +135,30 @@ func take_gone(args: Array) -> void:
 	animals.erase(a)
 	a.gone = true
 	gone.emit(a)
+
+
+## Whose a tame animal is and how it is kept (Protocol.TAME): [id, owner's number, their name, whether
+## it stays, [food, water, what it wants, stroked, what it gives, what it broods, when it dies of hunger]].
+func take_tame(args: Array) -> void:
+	if args.size() != 5 or not _by_id.has(args[0]) or not (args[1] is int) or not (args[2] is String) \
+			or not (args[3] is bool) or not (args[4] is Array):
+		return
+	var how: Array = args[4]
+	if how.size() != 7 or not (how[0] is int) or not (how[1] is int) or not (how[2] is String) or not (how[3] is bool) \
+			or not (how[4] is int) or not (how[5] is int) or not (how[6] is int):
+		return
+	var a: Animal = _by_id[args[0]]
+	a.owner = args[1]
+	a.owner_name = args[2].left(Wildlife.NAME_MOST)
+	a.waits = args[3]
+	a.food = clampi(how[0], -1, 10)
+	a.water = clampi(how[1], -1, 10)
+	a.wants = how[2]
+	a.stroked = how[3]
+	a.gives = clampi(how[4], -1, 10)
+	a.broods = clampi(how[5], -1, 10)
+	a.dies = maxi(how[6], -1)
+	tended.emit(a)
 
 
 ## Where the animals that moved are (Protocol.SNAP): one entry each.
@@ -163,6 +214,18 @@ func take_step(args: Array) -> void:
 	if args.size() != 5 or not _by_id.has(args[0]) or not (args[1] is Vector3) or not (args[2] is Vector2):
 		return
 	stepped.emit(_by_id[args[0]], args[1], args[2], bool(args[3]), float(args[4]))
+
+
+## What the rules ask of the animals to name what the action button would do (Wildlife's, over this copy):
+## the reach of a blow, the one ahead; no layout of the land, as before the copy was asked.
+const STRIKE_REACH := Wildlife.STRIKE_REACH
+const STRIKE_CLOSE := Wildlife.STRIKE_CLOSE
+var gen = null
+
+
+## The animal in front of `at` toward `dir` (Wildlife.in_front), or null.
+func in_front(at: Vector3, dir: Vector2, reach := STRIKE_REACH, cone := Wildlife.STRIKE_CONE, shot := false) -> Animal:
+	return Wildlife.ahead(animals, at, dir, reach, cone, shot)
 
 
 ## The animal numbered `id`, or null.

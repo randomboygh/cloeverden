@@ -1,0 +1,14 @@
+# The knowledge book's articles on the yard: how hens are kept, and how chicks come. They open with the first station set
+# down, before one meets a wild hen (fields as for the core's guide.yaml).
+- id: hens
+  title: "[animals.guide.hens]"
+  description: "[animals.guide.hens.about]"
+  order: 43
+  opens: station
+  item: egg
+- id: chicks
+  title: "[animals.guide.chicks]"
+  description: "[animals.guide.chicks.about]"
+  order: 44
+  opens: station
+  item: live_chick

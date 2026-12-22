@@ -260,8 +260,9 @@ static func takes_batch(id: String) -> bool:
 
 ## The fields of an item that make a thing that stores more than a chest: a station that works by itself
 ## (`alone`) or takes a batch, a barrel that ferments, a hive, a trap or a snare, a trap in the water, a box
-## anyone opens.
-const MORE_THAN_CHEST := ["alone", "batch", "brews", "hive", "trap", "fish_trap", "night_catch", "open_to_all"]
+## anyone opens, a feeder, a nest or a coop of the yard.
+const MORE_THAN_CHEST := ["alone", "batch", "brews", "hive", "trap", "fish_trap", "night_catch", "open_to_all", "feeder", "nest",
+	"coop"]
 
 
 ## Whether item `id` is an ordinary chest: set down in the world, it stores things and does nothing

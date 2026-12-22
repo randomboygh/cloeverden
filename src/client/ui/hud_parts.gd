@@ -44,6 +44,7 @@ const Melody := preload("res://src/shared/game/melody.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const GestureWheel := preload("res://src/client/ui/gesture_wheel.gd")
 const PersonCard := preload("res://src/client/ui/person_card.gd")
+const AnimalCard := preload("res://src/client/ui/animal_card.gd")
 const AskList := preload("res://src/client/ui/ask_list.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
 const ButtonLines := preload("res://src/client/ui/button_lines.gd")
@@ -129,8 +130,9 @@ var _music_item := ""
 ## The wheel of gestures (GestureWheel), null while closed, and its button.
 var gesture_wheel: Control = null
 var _gesture_button: Button
-## The card of another player tapped.
+## The card of another player tapped, and of a tame animal.
 var person: PersonCard
+var animal: AnimalCard
 ## The asks of other players waiting for an answer (AskList: an invitation, an asking to
 ## trade, a challenge to a duel).
 var asks: AskList

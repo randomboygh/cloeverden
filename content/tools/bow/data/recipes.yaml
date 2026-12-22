@@ -12,3 +12,12 @@
   needs: {resources:branch: 1, resources:flint: 1, resources:fiber: 1}
   at: workbench
   time: 4
+# With a feather for fletching (found in the grass, shed by the hens of a yard) the same branch and flint make half as
+# many arrows again.
+- id: arrow_from_feather
+  title: "[tools.recipes.arrow_from_feather]"
+  makes: arrow
+  count: 6
+  needs: {resources:branch: 1, resources:flint: 1, materials:feather: 1}
+  at: workbench
+  time: 5

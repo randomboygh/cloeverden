@@ -1,0 +1,52 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/chicken/bundle.yaml
+"[animals.chicken.bundle]": "Hens"
+
+# content/animals/chicken/data/creatures.yaml
+"[animals.creatures.hen]": "Hen"
+"[animals.creatures.rooster]": "Rooster"
+"[animals.creatures.chick]": "Chick"
+
+# content/animals/chicken/data/guide.yaml
+"[animals.guide.hens]": "Hens"
+"[animals.guide.hens.about]": "Wild hens go about the jungle in flocks, and now and then on meadows. Feed one grain or sunflower seeds from your hand three times, or catch it in a live trap, and it is yours. Tell it to stay by a feeder and a waterer. Fed, watered and having slept under a roof, it lays an egg every day, stroked a little more often. A hungry one lays nothing, and after a week without food it dies. It spends the night in a coop or under a roof by a nest: a fox may carry off one asleep in the open, and no fence stops it. What a hen lacks is shown by a mark over it and on its card when you tap it."
+"[animals.guide.chicks]": "Chicks"
+"[animals.guide.chicks.about]": "For chicks a yard needs a rooster, and a nest or a coop three eggs. In spring, or at any time with a fire burning close by, a hen sits down on them and hatches the chicks in two days. Leave the eggs alone while she sits. A chick takes the breed of one of its parents, rarely a new one, and grows up in four well-fed days. With twelve birds in the yard they raise no more."
+
+# content/animals/chicken/data/items.yaml
+"[animals.items.egg]": "Egg"
+"[animals.items.egg.about]": "Laid by your hens. Raw it hardly fills you; boiled or fried it is far better."
+"[animals.items.boiled_egg]": "Boiled egg"
+"[animals.items.boiled_egg.about]": "Keeps for several days and is handy on the road."
+"[animals.items.fried_eggs]": "Fried eggs"
+"[animals.items.fried_eggs.about]": "Two eggs fried in fat. A quick breakfast that warms you."
+"[animals.items.omelette]": "Mushroom omelette"
+"[animals.items.omelette.about]": "Three eggs with mushrooms: a filling dish that keeps you warm for a long time."
+"[animals.items.live_hen]": "Live hen"
+"[animals.items.live_hen.about]": "Let it out with the action button and tell it to stay: with feed and water nearby it lays eggs, best of all in a nest or a coop."
+"[animals.items.live_rooster]": "Live rooster"
+"[animals.items.live_rooster.about]": "Let it out with the action button. With a rooster in the yard your hens can hatch chicks, and he crows at dawn."
+"[animals.items.live_chick]": "Live chick"
+"[animals.items.live_chick.about]": "Let it out with the action button. Fed and watered, it grows into a hen or a rooster in four days."
+"[animals.items.nest]": "Nest"
+"[animals.items.nest.about]": "A box of straw where your hens lay. Leave three eggs in it, and with a rooster in the yard a hen will sit on them: in spring, or at any time by a burning fire."
+"[animals.items.coop_hut]": "Wicker coop"
+"[animals.items.coop_hut.about]": "Four birds sleep in it at night, out of the fox's reach, and lay their eggs there."
+"[animals.items.coop_house]": "Plank coop"
+"[animals.items.coop_house.about]": "Eight birds sleep in it at night, out of the fox's reach, and lay their eggs there."
+
+# content/animals/chicken/data/recipes.yaml
+"[animals.recipes.nest]": "Nest"
+"[animals.recipes.coop_hut]": "Wicker coop"
+"[animals.recipes.coop_house]": "Plank coop"
+"[animals.recipes.boiled_egg]": "Boiled egg"
+"[animals.recipes.fried_eggs]": "Fried eggs"
+"[animals.recipes.omelette]": "Mushroom omelette"
+
+# content/animals/chicken/data/sounds.yaml
+"[animals.sounds.hen]": "Clucking"
+"[animals.sounds.hen_alarm]": "Startled cackling"
+"[animals.sounds.rooster]": "Rooster crowing"
+"[animals.sounds.chick]": "Peeping"

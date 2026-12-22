@@ -24,6 +24,7 @@ const BarkHang := preload("res://src/client/view/bark_hang.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -373,7 +374,7 @@ func call_at(pos: Vector2) -> bool:
 
 
 ## A tap or a click at `pos` with hand `hand` (pressed with mouse `button`, which may
-## stay held): another player there opens their card (PersonCard), else something to take or open there first (a thing on the ground or set
+## stay held): another player there opens their card (PersonCard), a tame animal its own (AnimalCard, tame_at), else something to take or open there first (a thing on the ground or set
 ## on it with any hand, a bush with a tool that fells or digs it out; a thing set on it acts as the press lifts, prop_press), else what the hand's item is
 ## for (see Tools.use_of): a tool or bare hands work the cell (or the bush) as the action
 ## button works in front, in its order (WorldActions.dig_at).
@@ -388,6 +389,7 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 	# A tap stops a walk to the last one (TapWalk).
 	tap_walk.stop()
 	follow = {}
+	game.hud.close_animal()
 	if touch and game.settings.debug_tips:
 		game.hud.show_tip(pos, _tip_text(pos), true)
 		_touch_tip_clock = TOUCH_TIP_TIME
@@ -414,6 +416,11 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		stroke = mode().start_stroke(button, pos)
 		if touch and stroke.has("plan"):
 			mode().show_stroke(stroke)
+		return
+	var tame: Variant = tame_at(pos)
+	if tame != null:
+		# Before the post: a hen in its square is the smaller thing under the finger.
+		game.hud.show_animal(tame, pos)
 		return
 	if game.land.has_own() and _on_post_square(pos, pick(pos)):
 		# One's own post or anything in its first square starts painting.
@@ -969,6 +976,8 @@ func action_name() -> String:
 			return "[feed]"
 		"shear":
 			return "[shear]"
+		"stroke":
+			return "[stroke]"
 		"stay":
 			return "[stay]"
 		"follow":
@@ -1603,6 +1612,56 @@ func animal_at(pos: Vector2):
 			best_d = d
 			best = a
 	return best
+
+
+## How near the point on the screen (pixels of the world image) a tame animal's middle must be drawn for a tap
+## to open its card, by a finger or a pointer: nearer than for a shot, so the ground of a yard full of hens is
+## still tapped.
+const CARD_FINGER := 12.0
+const CARD_POINTER := 8.0
+
+
+## The tame animal drawn nearest screen point `pos` whose card a tap there opens (AnimalCard), null for none. Not
+## with its food in the hand, shears for its grown wool or a weapon: those act on it (WorldActions.dig_at). And not
+## where a thing to take or open is drawn nearer the point.
+func tame_at(pos: Vector2):
+	if game.wildlife == null or game.player == null or not Tools.weapon(held()).is_empty():
+		return null
+	var view = game.view
+	var vp_pos: Vector2 = (pos - view.container.global_position) / view.view_scale
+	var best: Variant = null
+	var best_d: float = CARD_FINGER if touch else CARD_POINTER
+	for a in game.wildlife.animals:
+		if a.owner < 0 or a.gone:
+			continue
+		var d: float = view.image_of(a.pos + Vector3(0.0, a.lift + 0.3, 0.0)).distance_to(vp_pos)
+		if d < best_d:
+			best_d = d
+			best = a
+	if best == null:
+		return null
+	var spec: Dictionary = AiRules.SPECIES[best.kind]
+	if held() in spec.tame_food or (spec.wool != "" and best.gives >= 10 and Tools.shears(Items.get_item(held()))):
+		return null
+	var thing: Dictionary = game.gathering.target_at(pos)
+	if thing.has("at") and view.image_of(thing.at).distance_to(vp_pos) < best_d:
+		return null
+	return best
+
+
+## Asks `what` (WorldActions.ASKS) of tame animal `a`: a hand wanted (stroked, taken up) beyond its reach, the
+## body walks up to it first (TapWalk).
+func tend(a, what: String) -> void:
+	var reach: float = WorldActions.ASKS[what]
+	if reach <= WorldActions.TOUCH_REACH and tap_walk.worth(a.pos, reach):
+		tap_walk.start(a.pos, reach, Vector3i((a.pos / CELL).floor()), _tend_now.bind(a.id, what))
+		return
+	_tend_now(a.id, what)
+
+
+func _tend_now(id: int, what: String) -> void:
+	_wait_reply()
+	game.net.request(Protocol.TEND, [id, what]).then(_did)
 
 
 ## The cell a tap on training thing `target` (Placed.trains) works at: a target's middle with a weapon that shoots,

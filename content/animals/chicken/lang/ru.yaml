@@ -1,0 +1,52 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/chicken/bundle.yaml
+"[animals.chicken.bundle]": "Куры"
+
+# content/animals/chicken/data/creatures.yaml
+"[animals.creatures.hen]": "Курица"
+"[animals.creatures.rooster]": "Петух"
+"[animals.creatures.chick]": "Цыплёнок"
+
+# content/animals/chicken/data/guide.yaml
+"[animals.guide.hens]": "Куры"
+"[animals.guide.hens.about]": "Дикие куры ходят стайками в джунглях, изредка на лугах. Покормите курицу трижды зерном или семенами подсолнуха с руки или поймайте живоловкой, и она станет вашей. Велите ей ждать у кормушки и поилки. Кормленая, напоенная и спавшая под крышей, она несёт яйцо каждый день, а поглаженная чуть чаще. Голодная не несётся, а через неделю без корма погибает. Ночует она в курятнике или под крышей у гнезда: спящую под открытым небом ночью может унести лиса, и забор от неё не спасает. Чего не хватает курице, видно значком над ней и в её карточке, если на неё нажать."
+"[animals.guide.chicks]": "Цыплята"
+"[animals.guide.chicks.about]": "Чтобы вывелись цыплята, во дворе нужен петух, а в гнезде или курятнике три яйца. Весной, а у горящего рядом огня в любое время, курица сядет на них и через двое суток выведет цыплят. Не забирайте яйца, пока она сидит. Цыплёнок берёт масть одного из родителей, изредка новую, и за четверо сытых суток вырастает. Когда во дворе двенадцать птиц, новых они не заводят."
+
+# content/animals/chicken/data/items.yaml
+"[animals.items.egg]": "Яйцо"
+"[animals.items.egg.about]": "Его снесла ваша курица. Сырое почти не насыщает, варёное или жареное намного сытнее."
+"[animals.items.boiled_egg]": "Варёное яйцо"
+"[animals.items.boiled_egg.about]": "Хранится несколько суток, удобно взять в дорогу."
+"[animals.items.fried_eggs]": "Яичница"
+"[animals.items.fried_eggs.about]": "Два яйца, поджаренные на жире. Быстрый завтрак, который согревает."
+"[animals.items.omelette]": "Омлет с грибами"
+"[animals.items.omelette.about]": "Три яйца с грибами: сытное блюдо, после которого долго тепло."
+"[animals.items.live_hen]": "Живая курица"
+"[animals.items.live_hen.about]": "Выпустите её кнопкой действия и велите ждать на месте: если рядом есть корм и вода, она несётся, лучше всего в гнездо или курятник."
+"[animals.items.live_rooster]": "Живой петух"
+"[animals.items.live_rooster.about]": "Выпустите его кнопкой действия. Когда во дворе есть петух, куры высиживают цыплят, а на рассвете он кукарекает."
+"[animals.items.live_chick]": "Живой цыплёнок"
+"[animals.items.live_chick.about]": "Выпустите его кнопкой действия. Сытый и напоенный, он за четверо суток вырастает в курицу или петуха."
+"[animals.items.nest]": "Гнездо"
+"[animals.items.nest.about]": "Ящик с соломой, куда несутся ваши куры. Оставьте в нём три яйца, и если во дворе есть петух, курица сядет их высиживать: весной или в любое время у горящего огня."
+"[animals.items.coop_hut]": "Курятник из прутьев"
+"[animals.items.coop_hut.about]": "Ночью в нём спят четыре птицы, и лиса до них не доберётся. Нестись в нём тоже можно."
+"[animals.items.coop_house]": "Курятник из досок"
+"[animals.items.coop_house.about]": "Ночью в нём спят восемь птиц, и лиса до них не доберётся. Нестись в нём тоже можно."
+
+# content/animals/chicken/data/recipes.yaml
+"[animals.recipes.nest]": "Гнездо"
+"[animals.recipes.coop_hut]": "Курятник из прутьев"
+"[animals.recipes.coop_house]": "Курятник из досок"
+"[animals.recipes.boiled_egg]": "Варёное яйцо"
+"[animals.recipes.fried_eggs]": "Яичница"
+"[animals.recipes.omelette]": "Омлет с грибами"
+
+# content/animals/chicken/data/sounds.yaml
+"[animals.sounds.hen]": "Квохтанье"
+"[animals.sounds.hen_alarm]": "Испуганное кудахтанье"
+"[animals.sounds.rooster]": "Крик петуха"
+"[animals.sounds.chick]": "Писк цыплёнка"

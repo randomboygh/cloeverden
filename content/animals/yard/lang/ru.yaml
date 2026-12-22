@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/yard/bundle.yaml
+"[animals.yard.bundle]": "Двор"
+
+# content/animals/yard/data/items.yaml
+"[animals.items.feeder]": "Кормушка"
+"[animals.items.feeder.about]": "Положите в неё корм, и ручные животные, которым велено ждать рядом, едят из неё сами."
+"[animals.items.waterer]": "Поилка"
+"[animals.items.waterer.about]": "Выдолбленное бревно, из которого пьют ваши животные. Набирает дождь, а ещё в него можно налить воды из ведра или бурдюка."
+
+# content/animals/yard/data/recipes.yaml
+"[animals.recipes.feeder]": "Кормушка"
+"[animals.recipes.waterer]": "Поилка"

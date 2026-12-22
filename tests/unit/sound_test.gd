@@ -5,10 +5,91 @@ const SoundScript := preload("res://src/client/audio/sound.gd")
 const Volumes := preload("res://src/client/common/volumes.gd")
 const Music := preload("res://src/client/audio/music.gd")
 const Score := preload("res://src/client/audio/music_score.gd")
+const Voices := preload("res://src/client/audio/voices.gd")
 
 
 func run() -> void:
 	_test_sound()
+	_test_cry()
+
+
+## What the voices ask of the game's sound and its drawing of the animals (_test_cry): what was heard, who
+## was seen crying.
+class Ears:
+	const HEAR_RANGE := SoundScript.HEAR_RANGE
+	var marks = null
+	var heard := []
+	var seen := []
+
+	func play(id: String, _at: Vector3, volume: float, _pitch: float, _bus: String) -> void:
+		heard.append([id, volume])
+
+	func cry(a) -> void:
+		seen.append(a)
+
+
+## An animal as the voices see it.
+class Beast:
+	var kind := ""
+	var state := "idle"
+	var pos := Vector3.ZERO
+	var moving := false
+	var gone := false
+
+	func _init(k: String, at: Vector3) -> void:
+		kind = k
+		pos = at
+
+
+## A rooster (frames of its cry: `call`) cries seldom by day, oftener as the day breaks, never at night, asleep
+## or walking; far off too, quieter; each cry is seen (Creatures.cry). A hen calls as any bird, near only.
+func _test_cry() -> void:
+	const Clock := preload("res://src/shared/game/clock.gd")
+	var clock := Clock.new()
+	var ears := Ears.new()
+	var life := {"animals": []}
+	var voices := Voices.new({"wildlife": life, "clock": clock, "player": {"position": Vector3.ZERO}, "sound": ears, "creatures": ears})
+	voices.rng.seed = 7
+	# What is heard of animals `list` in ten minutes at the hour `hour`.
+	var listen := func(list: Array, hour: float) -> int:
+		life.animals = list
+		clock.time_of_day = hour
+		ears.heard.clear()
+		ears.seen.clear()
+		for i in 6000:
+			voices.update(0.1)
+		return ears.heard.size()
+	var rooster := Beast.new("animals:rooster", Vector3(5.0, 0.0, 0.0))
+	var dawn := 0.0
+	for i in 100:
+		dawn = 0.2 + i * 0.002
+		clock.time_of_day = dawn
+		if clock.daylight() > 0.5:
+			break
+	var noon: int = listen.call([rooster], 0.5)
+	_check(noon >= 1 and noon <= 8 and ears.seen.size() == noon and ears.seen[0] == rooster,
+		"by day a rooster cries now and then, and is seen crying (%d times in ten minutes)" % noon)
+	var morning: int = listen.call([rooster], dawn)
+	_check(morning > noon * 2 and morning < 60, "as the day breaks it cries oftener (%d times)" % morning)
+	var five := []
+	for i in 5:
+		five.append(Beast.new("animals:rooster", Vector3(5.0 + i, 0.0, 0.0)))
+	var many: int = listen.call(five, 0.5)
+	_check(many <= 600.0 / Voices.CRY_GAP + 1.0, "five of them by day are no louder than that (%d)" % many)
+	rooster.pos.x = 50.0
+	var far: int = listen.call([rooster], dawn)
+	_check(far > 0 and ears.heard[0][1] < 0.6, "it is heard from far off, quieter")
+	rooster.pos.x = 5.0
+	rooster.state = "rest"
+	_check(listen.call([rooster], dawn) == 0, "one asleep does not cry")
+	rooster.state = "idle"
+	_check(listen.call([rooster], 0.0) == 0, "nor one at night")
+	rooster.moving = true
+	_check(listen.call([rooster], dawn) == 0, "nor one on its way")
+	var hen := Beast.new("animals:hen", Vector3(5.0, 0.0, 0.0))
+	_check(listen.call([hen], 0.5) > 3 and ears.seen.is_empty(), "a hen clucks as any bird, with no picture of it")
+	hen.pos.x = 50.0
+	_check(listen.call([hen], 0.5) == 0, "and is not heard from far off")
 
 
 func _test_sound() -> void:

@@ -414,7 +414,7 @@ func draw_water(who, e: Dictionary) -> bool:
 	if not lets(who, e, "chests"):
 		return false
 	var held: String = who.held()
-	if e.water < 1.0 and not (is_drip(e) and pours_into(who, held)):
+	if e.water < 1.0 and not (takes_water(e) and pours_into(who, held)):
 		who.nag("catch", "[too_little_rain_water_here]")
 		return false
 	if held == "":
@@ -426,7 +426,7 @@ func draw_water(who, e: Dictionary) -> bool:
 		e.water = maxf(0.0, e.water - gulp)
 		water_changed.emit(e)
 		return true
-	if is_drip(e) and pours_into(who, held):
+	if takes_water(e) and pours_into(who, held):
 		return _pour_in(who, e, held)
 	var to: Array = who.inventory.vessel_for(held, true)
 	if to.is_empty():
@@ -444,7 +444,7 @@ func draw_water(who, e: Dictionary) -> bool:
 	return true
 
 
-## Whether the vessel `held` (in the hand of `who`) has fresh water to pour into a drip barrel:
+## Whether the vessel `held` (in the hand of `who`) has fresh water to pour into a drip barrel or a waterer:
 ## one of fresh water that keeps an amount (a bucket, a waterskin) or a full watering can.
 static func pours_into(who, held: String) -> bool:
 	if held == "" or who.inventory.count(held) <= 0:
@@ -454,13 +454,13 @@ static func pours_into(who, held: String) -> bool:
 	return Items.get_item(held).get("empties_to", "") != "" and Items.get_item(held).get("tool", "") == "can"
 
 
-## `who` pours the water of the vessel `held` into drip barrel `e`, as much as it has room
+## `who` pours the water of the vessel `held` into `e` (takes_water), as much as it has room
 ## for (a watering can all its uses left, CATCH_FILL when full): an emptied vessel becomes its
-## `empties_to`. False, told why, when the barrel is full.
+## `empties_to`. False, told why, when it is full.
 func _pour_in(who, e: Dictionary, held: String) -> bool:
 	var room: float = Items.get_item(e.item).rain_water - float(e.water)
 	if room < 1.0:
-		who.nag("catch", "[the_barrel_is_full]")
+		who.nag("catch", "[the_barrel_is_full]" if is_drip(e) else "[the_waterer_is_full]")
 		return false
 	var slot := -1
 	for i in who.inventory.slots.size():

@@ -122,6 +122,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: glass HUD", {"values": {"glass_hud": true}}],
 	# «Хроматические аберрации» and «Мягкое свечение» strong: 2 + 8 more taps of the picture in the grade, every pixel.
 	["novelties, day: aberration and soft glow", {"values": {"chroma": true, "soft_glow": 2}}],
+	# A yard of hens (BenchFlock): the animals drawn, their marks, the yard's rules.
+	["novelties, day: a yard of 24 hens", {"flock": 24}],
 	# The contour round the things (VoxelContour): their meshes made without its strips.
 	["novelties, day: things without their contour", {"values": {"contour": false}}]]
 ## How far round the player the novelties left out are looked for (world units): the clearing and a little more.
