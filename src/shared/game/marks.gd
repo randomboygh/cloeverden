@@ -6,6 +6,9 @@ extends RefCounted
 ## text goes; things of two makers do not join into one stack. Set down, a thing keeps it apart from its text
 ## (Placed: `mark`) and gets it back taken up. Workshop puts it on what it makes (Workshop._receive).
 ##
+## After the name, past GROUND, a tool keeps how many of its strokes a whetstone has ground off it for good (`ground`,
+## Whetstone), and goes everywhere with that too, so neither a chest nor a trade makes it whole again.
+##
 ## Only text: what reads a slot's text for its dye reads `own` of it (Inventory.dye_of).
 
 const Items := preload("res://src/shared/content/items.gd")
@@ -13,6 +16,8 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 
 ## Between a slot's own text and the maker's name: a control mark no typed text keeps (Protocol.clean_text).
 const MARK := "\u001c"
+## Between the maker's name (or the slot's own text) and the strokes ground off a tool: no typed text keeps it either.
+const GROUND := "\u0019"
 ## The longest maker's name kept.
 const NAME_MOST := 24
 ## The kinds of things (Items.category) that carry their maker's name.
@@ -33,23 +38,30 @@ static func marked(id: String) -> bool:
 	return true
 
 
-## A slot's text `text` without its maker's name: its dye, or "".
+## A slot's text `text` without its maker's name and what is ground off it: its dye, or "".
 static func own(text: String) -> String:
-	var at := text.find(MARK)
-	return text if at < 0 else text.left(at)
+	return text.get_slice(GROUND, 0).get_slice(MARK, 0)
 
 
 ## The maker's name in a slot's text `text`, "" for none.
 static func maker(text: String) -> String:
-	var at := text.find(MARK)
-	return "" if at < 0 else text.substr(at + 1)
+	var named := text.get_slice(GROUND, 0)
+	var at := named.find(MARK)
+	return "" if at < 0 else named.substr(at + 1)
+
+
+## The strokes ground off for good a tool whose slot says `text` (Whetstone), 0 for none.
+static func ground(text: String) -> int:
+	var at := text.find(GROUND)
+	return maxi(0, text.substr(at + 1, 9).to_int()) if at >= 0 else 0
 
 
 ## The text of item `id` saying `own_text` (its dye), made by `name` (made safe and cut; "" for no mark, and
-## none for an item that is not `marked`).
-static func join(id: String, own_text: String, name: String) -> String:
+## none for an item that is not `marked`), with `off` strokes ground off it (none for what does not wear).
+static func join(id: String, own_text: String, name: String, off := 0) -> String:
 	var clean := Protocol.clean_text(name, NAME_MOST)
-	return own_text + MARK + clean if clean != "" and marked(id) else own_text
+	return own_text + (MARK + clean if clean != "" and marked(id) else "") \
+		+ (GROUND + str(off) if off > 0 and int(Items.get_item(id).get("durability", 0)) > 0 else "")
 
 
 ## The name of `who` (Player.player_name), "" for none.

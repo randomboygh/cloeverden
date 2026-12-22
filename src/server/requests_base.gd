@@ -25,6 +25,7 @@ const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
+const Whetstone := preload("res://src/shared/game/whetstone.gd")
 
 ## The longest text a sign is sent to be written (Placed.sign_text cuts it to the sign's).
 const SIGN_MAX := 600

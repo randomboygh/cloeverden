@@ -849,6 +849,7 @@ func _update_hands(name_now := true) -> void:
 		# A light held: how much of it is left to burn; a worn tool: of the one that wears next.
 		var left: float = own.durability_left_of(id) if id != "" and n > 0 else -1.0
 		slot.strip = HotbarSlot.STRIP_TOOL
+		slot.ground = own.ground_share_of(id) if left >= 0.0 else 0.0
 		if id != "" and n > 0 and Items.burns(id) > 0.0:
 			left = game.character.burn_left(id, k)
 			slot.strip = HotbarSlot.STRIP_LIGHT

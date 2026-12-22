@@ -318,6 +318,8 @@ const CRAFT_CANCEL_ALL := "craft_cancel_all"
 const CRAFT_PAUSE := "craft_pause"
 ## Mends the tool in a slot of the bag: [slot] (Workshop.repair).
 const REPAIR := "repair"
+## Sharpens the tool in a slot of the bag with a whetstone of the bag, anywhere: [slot] (Whetstone.sharpen).
+const SHARPEN := "sharpen"
 ## Dyes a thing in a slot of the bag anew at a dye vat near, or washes it back to its
 ## own colours ("" for the dye): [slot, dye] (Workshop.redye).
 const REDYE := "redye"

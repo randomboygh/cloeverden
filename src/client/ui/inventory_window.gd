@@ -47,6 +47,7 @@ const Treasure := preload("res://src/shared/game/treasure.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
+const Whetstone := preload("res://src/shared/game/whetstone.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
@@ -120,7 +121,7 @@ const USES := {
 	"open": ["act_open", "[open_it]"], "read": ["act_read", "[read_it]"],
 	"write_book": ["act_read", "[write_in_the_book]"], "write_note": ["act_read", "[write_the_note]"],
 	"hang_note": ["act_place", "[hang_the_note]"],
-	"cast": ["act_cast", "[throw_into_the_sea]"],
+	"cast": ["act_cast", "[throw_into_the_sea]"], "sharpen": ["act_sharpen", "[sharpen_the_most_worn_tool]"],
 }
 
 var game
@@ -204,6 +205,10 @@ var _warm_us := 0
 var _warm_frames := 0
 var _warm_told := false
 var _repair: Button
+## What the button that mends does now: true sharpens with a whetstone of the bag, false repairs at a station (_show_mend);
+## and when that was last looked at, -1 while the button is hidden.
+var _whets := false
+var _mend_look := -1
 ## «Не подбирать»: the chosen stack's things left lying by the pickup (lit while marked; backlog 2л.2).
 var _skip: Button
 ## «Избранное»: marks the chosen stack's things a favourite (a star on their slots, first in a sort).
@@ -557,6 +562,10 @@ func _build_use() -> void:
 			game.net.request(Protocol.REFUEL, [_at])
 		elif SeaPost.casts(id):
 			_cast(_at)
+		elif Whetstone.is_stone(id):
+			var worst := Whetstone.worst(game.character.inventory, id)
+			if worst >= 0:
+				game.net.request(Protocol.SHARPEN, [worst])
 		elif Treasure.opens(id):
 			game.net.request(Protocol.OPEN, [_at])
 		elif Treasure.reads(id):
@@ -587,7 +596,7 @@ func _build_use() -> void:
 	_use_side.add_child(_use)
 
 
-## On the left, from the left: the bin, throw away, «don't pick up», favourite, repair, to and from the chest.
+## On the left, from the left: the bin, throw away, «don't pick up», favourite, mend, to and from the chest.
 func _build_others() -> void:
 	# The chosen stack into the chest (out of it when it lies there); all the bag into
 	# it, and all of it back when it holds something.
@@ -602,10 +611,9 @@ func _build_others() -> void:
 		[UiStyle.icon("drop_one"), "[drop_one]", func() -> void: game.net.request(Protocol.THROW, [_at, 1])],
 		[UiStyle.icon("drop_all"), "[drop_all]", func() -> void: game.net.request(Protocol.THROW, [_at, 1 << 20])],
 	])
-	# Repair a worn tool (at a station that mends, with what it is mended with), before
-	# throwing away.
+	# Mend a worn tool: at a station that mends, with what it is mended with, or with a whetstone of the bag (_show_mend).
 	_repair = TabRow.icon_button(UiStyle.icon("act_repair"), "[repair_at_a_repair_station]", func() -> void:
-		game.net.request(Protocol.REPAIR, [_at]))
+		game.net.request(Protocol.SHARPEN if _whets else Protocol.REPAIR, [_at]))
 	_like = TabRow.icon_button(UiStyle.icon("favourite"), "[add_to_favourites]", _toggle_like)
 	_skip = TabRow.icon_button(UiStyle.icon("no_pickup"), "[dont_pick_up]", _toggle_skip)
 	_destroy = TabRow.icon_button(UiStyle.icon("trash"), "[destroy]", func() -> void:
@@ -1611,11 +1619,11 @@ func _show_info(inv) -> void:
 		var shoots: String = Items.get_item(id).get("ammo", "")
 		_facts.show_groups(FactChips.item_groups(id, s[1], taken_from.worn(_at), Inventory.stack_weight(s),
 			game.character.burn_left(id) if mine else 1.0, taken_from.freshness(_at), inv.count(shoots) if shoots != "" else -1,
-			taken_from.quality_at(_at), Inventory.maker_of(s)))
+			taken_from.quality_at(_at), Inventory.maker_of(s), Inventory.ground_of(s)))
 	_info.add_theme_color_override("font_color", UiStyle.INK if s != null else UiStyle.MUTED)
 	_icon.texture = ItemIcons.of_stack(s)
 	_icon.visible = _icon.texture != null
-	_repair.visible = mine and inv.worn(_at) > 0
+	_show_mend(inv if mine else null)
 	_set_down.visible = mine and (Placed.is_light_item(s[0]) or Notes.is_note(s[0]))
 	var hangs: bool = s != null and Notes.is_note(s[0])
 	_set_down.icon = UiStyle.centred(UiStyle.icon(USES.hang_note[0] if hangs else USES.build[0]))
@@ -1645,6 +1653,10 @@ func _show_info(inv) -> void:
 	elif s != null and SeaPost.casts(s[0]):
 		# A bottle of one's own goes into the sea, only by it (SeaPost): looked for as a raft's water is.
 		_show_use("cast")
+	elif s != null and Whetstone.is_stone(s[0]):
+		# A whetstone sharpens the tool of the bag nearest to breaking (Whetstone.worst).
+		_show_use("sharpen")
+		_use.disabled = not mine or Whetstone.worst(inv, s[0]) < 0
 	elif s != null and (Treasure.opens(s[0]) or Treasure.reads(s[0])):
 		# A bottle is opened, a note or a piece of a map read (Treasure).
 		_show_use("open" if Treasure.opens(s[0]) else "read")
@@ -1701,7 +1713,7 @@ func _show_worn(inv) -> void:
 	_info.add_theme_color_override("font_color", UiStyle.INK if id != "" else UiStyle.MUTED)
 	_icon.texture = ItemIcons.of_item(id) if id != "" else null
 	_icon.visible = _icon.texture != null
-	_repair.visible = false
+	_show_mend(null)
 	_set_down.visible = false
 	_fit_name()
 	_use.visible = true
@@ -1717,6 +1729,20 @@ func _show_worn(inv) -> void:
 	_skip.icon = UiStyle.centred(UiStyle.icon("no_pickup"))
 	_destroy.disabled = true
 	TabRow.light(_destroy, false, false)
+
+
+## The button that mends the tool chosen in bag `inv` (null: none of it is chosen), one for both ways, its picture
+## saying which: the wrench where a station can repair it now and where no whetstone would do, else the whetstone of the
+## bag (Whetstone). One and not two: beside a chest with things in it the row has no room for another on a phone.
+func _show_mend(inv) -> void:
+	var s = inv.slots[_at] if inv != null else null
+	_repair.visible = s != null and (inv.worn(_at) > 0 or Inventory.ground_of(s) > 0)
+	_mend_look = Time.get_ticks_msec() if _repair.visible else -1
+	if not _repair.visible:
+		return
+	_whets = inv.worn(_at) > 0 and Whetstone.stone_for(inv, s[0]) != "" and game.workshop.why_not_repair(_at) != ""
+	_repair.icon = UiStyle.centred(UiStyle.icon("act_sharpen" if _whets else "act_repair"))
+	_repair.tooltip_text = "[sharpen_with_a_whetstone]" if _whets else "[repair_at_a_repair_station]"
 
 
 ## The wide button doing `what` (see USES): its picture and tooltip.
@@ -1775,6 +1801,10 @@ func refresh_state() -> void:
 	# window (a few times a second: looking for the water is not free).
 	if _launch_look >= 0 and _worn == "" and _use.visible and Time.get_ticks_msec() - _launch_look >= LAUNCH_LOOK_MSEC:
 		_check_launch()
+	# So does the button that mends, walking up to a workbench.
+	if _mend_look >= 0 and _worn == "" and Time.get_ticks_msec() - _mend_look >= LAUNCH_LOOK_MSEC:
+		var own = game.character.inventory
+		_show_mend(own if taken_from == own and _at >= 0 and _at < own.slots.size() else null)
 	var found := []
 	var here: Vector3 = game.player.position
 	for e: Dictionary in game.placed.things:

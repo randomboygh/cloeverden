@@ -150,8 +150,9 @@ const NEW := -(1 << 30)
 ## how long food keeps and how fresh a stack is (`fresh` 0..1, below 0 for one made new).
 ## What a weapon shoots, with `ammo` of it in the bag (-1: not counted, a recipe).
 ## The stack's quality `q` (below 0 for a recipe: not shown) and what it does to food,
-## warmth, a tool's swing and its swings (Quality); beside it who made it, `maker` ("" none, Marks).
-static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, burn_left := 1.0, fresh := -1.0, ammo := -1, q := -1, maker := "") -> Array:
+## warmth, a tool's swing and its swings (Quality); beside it who made it, `maker` ("" none, Marks); `ground` strokes
+## of it a whetstone has ground off for good (Inventory.ground_of).
+static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, burn_left := 1.0, fresh := -1.0, ammo := -1, q := -1, maker := "", ground := 0) -> Array:
 	var it := Items.get_item(id)
 	var k := Quality.lasts(q) if q >= 0 else 1.0
 	var groups := [["[weight]", [[ItemIcons.picture("weight"), Lang.f("[kg]", [(weight if weight >= 0.0 else Items.weight(id) * count)]), false, "[weight]"]]]]
@@ -260,12 +261,14 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		if worn == NEW:
 			groups.append(["[durability]", [[UiStyle.icon("shield"), str(d), false, "[durability_strokes_until_it_breaks]"]]])
 		else:
-			var left := maxi(0, d - worn)
+			var left := maxi(0, d - ground - worn)
 			var tip := Lang.t("[durability_strokes_until_it_breaks]")
 			if worn < 0:
 				tip += Lang.f("[strokes_held_back_by_a]", [-worn])
-			groups.append(["[durability]", [[UiStyle.icon("shield"), "%d/%d" % [left, d], float(left) / d < 0.25,
-				tip]]])
+			var chips := [[UiStyle.icon("shield"), "%d/%d" % [left, d - ground], float(left) / d < 0.25, tip]]
+			if ground > 0:
+				chips.append([UiStyle.icon("act_sharpen"), "-%d" % ground, false, Lang.f("[strokes_ground_off]", [ground, d])])
+			groups.append(["[durability]", chips])
 	return groups
 
 

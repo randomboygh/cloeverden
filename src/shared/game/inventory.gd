@@ -3,7 +3,7 @@ extends RefCounted
 ## to its stack size, and the weight of it all (plan/design/character.md). Weight has a
 ## limit from strength: past it the carrier slows down (see speed_factor) but may
 ## still pick things up. A tool wears with use (see wear_tool): its slot keeps how many
-## swings it has taken. A chest taken up with things in it keeps them (its contents,
+## swings it has taken, and its text how many a whetstone has ground off it for good (sharpen). A chest taken up with things in it keeps them (its contents,
 ## as to_dict() gives them) and weighs them too. Food that spoils (Items.spoils) keeps
 ## in the same place of its slot how far it has gone off (see spoil): stacks of it join
 ## whatever their age, at the age of the two together. Shared, so the server can keep
@@ -49,7 +49,8 @@ signal changed
 ## other than NORMAL (see quality, held), [id, count, worn, null, quality, text] for a
 ## sign with words on it, taken up from where it stood (see text_of), or for a thing
 ## dyed, the id of its dye as the text (see dye_of), and after it the name of whoever made
-## a thing that carries it (Marks, maker_of), or null for an empty one. Stacks of one item
+## a thing that carries it (Marks, maker_of) and the strokes ground off a tool (ground_of),
+## or null for an empty one. Stacks of one item
 ## join whatever their quality, at the quality of the two together; signs only with the
 ## same words, dyed things only of the same dye, marked things only of the same maker.
 var slots: Array = []
@@ -154,6 +155,17 @@ static func dye_of(s) -> String:
 ## The name of whoever made stack `s` (a slot's array, or null; Marks), "" for none.
 static func maker_of(s) -> String:
 	return Marks.maker(text_of(s)) if s != null and Marks.marked(s[0]) else ""
+
+
+## The strokes tool stack `s` (a slot's array, or null) lasts new, by its quality; 0 for what does not wear.
+static func whole_of(s) -> int:
+	return Quality.durability(int(Items.get_item(s[0]).get("durability", 0)), quality(s)) if s != null else 0
+
+
+## The strokes a whetstone has ground off tool stack `s` (a slot's array, or null) for good (sharpen): at least one
+## of its whole is always left.
+static func ground_of(s) -> int:
+	return clampi(Marks.ground(text_of(s)), 0, maxi(0, whole_of(s) - 1)) if s != null else 0
 
 
 ## The shortest slot array for `n` of item `id` worn by `worn`, holding `contents` (or
@@ -795,16 +807,29 @@ func freshness(i: int) -> float:
 
 
 ## How much is left of the tool in slot `i` before it breaks, 1 (whole) .. 0 (about to
-## break), by its swings at its own quality (Quality.durability); -1 for what does not wear,
-## and for a tool not used yet (only a worn one shows a strip).
+## break), by its swings at its own quality (Quality.durability), what is ground off it gone
+## (ground_share); -1 for what does not wear, and for a tool not used yet (only a worn or a
+## ground one shows a strip).
 func durability_left(i: int) -> float:
 	var s = slots[i] if i >= 0 and i < slots.size() else null
-	if s == null or _worn(s) <= 0:
+	if s == null or _worn(s) <= 0 and ground_of(s) == 0:
 		return -1.0
-	var lasts := Quality.durability(Items.get_item(s[0]).get("durability", 0), quality(s))
-	if lasts <= 0:
+	var whole := whole_of(s)
+	if whole <= 0:
 		return -1.0
-	return clampf(1.0 - float(_worn(s)) / lasts, 0.0, 1.0)
+	return clampf(1.0 - float(maxi(0, _worn(s)) + ground_of(s)) / whole, 0.0, 1.0)
+
+
+## How much of the tool in slot `i` a whetstone has ground off for good, 0..1 of a new one.
+func ground_share(i: int) -> float:
+	var s = slots[i] if i >= 0 and i < slots.size() else null
+	return float(ground_of(s)) / whole_of(s) if s != null and ground_of(s) > 0 else 0.0
+
+
+## The same of the tool `id` that wears next (durability_left_of).
+func ground_share_of(id: String) -> float:
+	var order := _wear_order(id)
+	return ground_share(order[0]) if not order.is_empty() else 0.0
 
 
 ## How much is left of the most worn tool `id` in the bag, the one wear_tool wears next
@@ -996,8 +1021,8 @@ static func _worn(s: Array) -> int:
 
 
 ## One swing of tool `id` that lasts `durability` swings at the normal quality (more or
-## fewer at its own, Quality.durability): the most worn such tool in the bag wears (past
-## the first `skip` of them); true when it broke and is gone. One
+## fewer at its own, Quality.durability, less what is ground off it): the most worn such
+## tool in the bag wears (past the first `skip` of them); true when it broke and is gone. One
 ## worn out of a stack goes to a slot of its own, so the worn ones lie
 ## apart from the new; with no slot free the stack keeps the wear of the one in use.
 func wear_tool(id: String, durability: int, skip := 0) -> bool:
@@ -1010,34 +1035,38 @@ func wear_tool(id: String, durability: int, skip := 0) -> bool:
 			continue
 		var w := _worn(s) + 1
 		var q := quality(s)
-		var lasts := Quality.durability(durability, q)
+		var lasts := Quality.durability(durability, q) - ground_of(s)
 		var free := slots.find(null)
+		# Its text goes on with it: who made it, what is ground off it.
 		if s[1] > 1 and free >= 0:
-			slots[i] = stack(id, s[1] - 1, _worn(s), null, q)
+			slots[i] = stack(id, s[1] - 1, _worn(s), null, q, text_of(s))
 			if w >= lasts:
 				changed.emit()
 				return true
-			slots[free] = stack(id, 1, w, null, q)
+			slots[free] = stack(id, 1, w, null, q, text_of(s))
 		elif w >= lasts:
 			take_slot(i, 1)
 			if slots[i] != null:
-				slots[i] = stack(id, slots[i][1], 0, null, q)
+				slots[i] = stack(id, slots[i][1], 0, null, q, text_of(s))
 			return true
 		else:
-			slots[i] = stack(id, s[1], w, null, q)
+			slots[i] = stack(id, s[1], w, null, q, text_of(s))
 		changed.emit()
 		return false
 	return false
 
 
-## The order wear_tool wears the stacks of `id` in: the most worn first.
+## The order wear_tool wears the stacks of `id` in: the one with the least left first (the most
+## worn, what is ground off it counted).
 func _wear_order(id: String) -> Array:
 	var at := []
 	for i in slots.size():
 		if slots[i] != null and slots[i][0] == id and not works.has(i):
 			at.append(i)
 	at.sort_custom(func(a: int, b: int) -> bool:
-		return _worn(slots[a]) > _worn(slots[b]) or _worn(slots[a]) == _worn(slots[b]) and a < b)
+		var gone_a := _worn(slots[a]) + ground_of(slots[a])
+		var gone_b := _worn(slots[b]) + ground_of(slots[b])
+		return gone_a > gone_b or gone_a == gone_b and a < b)
 	return at
 
 
@@ -1063,11 +1092,19 @@ func set_dye(i: int, dye: String) -> void:
 	changed.emit()
 
 
-## The tool in slot `i` is as good as new.
+## The tool in slot `i` is as good as new: what was ground off it comes back too.
 func mend(i: int) -> void:
 	var s = slots[i]
+	if s != null and (_worn(s) > 0 or ground_of(s) > 0):
+		slots[i] = stack(s[0], s[1], 0, null, quality(s), Marks.join(s[0], Marks.own(text_of(s)), maker_of(s)))
+		changed.emit()
+
+
+## The worn tool in slot `i` is keen again, with `off` more of its strokes ground off for good (Whetstone).
+func sharpen(i: int, off: int) -> void:
+	var s = slots[i]
 	if s != null and _worn(s) > 0:
-		slots[i] = stack(s[0], s[1], 0, null, quality(s), text_of(s))
+		slots[i] = stack(s[0], s[1], 0, null, quality(s), Marks.join(s[0], Marks.own(text_of(s)), maker_of(s), ground_of(s) + off))
 		changed.emit()
 
 
@@ -1189,15 +1226,17 @@ static func _read(id: String, s: Array) -> Array:
 	var inside: Variant = s[3] if s.size() >= 4 and s[3] is Dictionary else null
 	var q: int = int(s[4]) if s.size() >= 5 and (s[4] is int or s[4] is float) else NORMAL
 	var text: String = text_of(s).left(TEXT_MOST)
-	# A marked thing keeps its maker's name (Marks), cleaned; nothing else keeps the mark.
+	# A marked thing keeps its maker's name (Marks), cleaned; nothing else keeps the mark. A tool keeps what is ground
+	# off it, never more than it has (ground_of).
 	var by := Marks.maker(text)
+	var off := mini(Marks.ground(text), maxi(0, Quality.durability(int(Items.get_item(id).get("durability", 0)), q) - 1))
 	text = Marks.own(text)
 	# A dyed thing keeps a dye there is; a dye gone from the game leaves its own colours.
 	if text != "" and Items.dyeable(id) and not Items.is_dye(Items.canon(text)):
 		text = ""
 	elif text != "" and Items.dyeable(id):
 		text = Items.get_item(Items.canon(text)).id
-	text = Marks.join(id, text, by)
+	text = Marks.join(id, text, by, off)
 	# An id the game no longer has, paid back in what it was made of (Items.canon_count).
 	# (A stack grown so is never more than one slot holds.)
 	var n := 1 if inside != null else int(s[1])

@@ -17,6 +17,7 @@
   draw: 0.8
   reach: 4
   durability: 240
+  brittle: true
   repair: {resources:obsidian: 1}
 - id: obsidian_sword
   title: "[tools.items.obsidian_sword]"
@@ -37,6 +38,7 @@
   strong_chop: 0.4
   reach: 8
   durability: 240
+  brittle: true
   repair: {resources:obsidian: 2}
 - id: mirror_obsidian
   title: "[tools.items.mirror_obsidian]"

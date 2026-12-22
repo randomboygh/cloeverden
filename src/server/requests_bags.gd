@@ -1,6 +1,6 @@
 extends "res://src/server/requests_plans.gd"
 ## A player's requests on the server, part 5 (see requests.gd): the workshop and the bags: crafting,
-## repair, dyeing, moving things between bags and chests.
+## repair, sharpening, dyeing, moving things between bags and chests.
 
 
 ## Does request `kind` with `args` when it is one of this part's; what the rule gave
@@ -46,6 +46,9 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 		Protocol.REPAIR:
 			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
 				return workshop.repair(args[0])
+		Protocol.SHARPEN:
+			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
+				return Whetstone.sharpen(who, args[0])
 		Protocol.REDYE:
 			if _fit(args, [TYPE_INT, TYPE_STRING]) and _slot(who.inventory, args[0]) and (args[1] == "" or Items.has(args[1])):
 				return workshop.redye(args[0], Items.get_item(args[1]).id if args[1] != "" else "")
