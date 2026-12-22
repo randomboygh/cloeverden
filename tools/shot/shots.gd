@@ -1370,6 +1370,8 @@ const SHOTS := {
 		"viewer": ["core:deer", 4], "album": {"core:deer": [1, 1, 3, 0, 0, 0, 2, 1], "core:bear": [2, 0, 1, 0, 1, 0, 4, 1], "core:fox": [3, 0, 0, 0, 0, 0, 0, 2],
 			"core:wolf": [5, 1, 0, 0, 0, 0, 1, 2], "core:hare": [0, 2, 1, 2, 0, 0, 3, 2], "core:cat": [2, 0, 0, 0, 0, 1, 5, 2],
 			"core:owl": [1, 0, 0, 0, 0, 0, 0, 2], "core:squirrel": [0, 1, 0, 0, 0, 0, 1, 2]}}},
+	"cards-making": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber"], "tab": "album", "card": ["card", "core:deer"],
+		"viewer": ["core:deer", 3, 3.05], "album": {"core:deer": [0, 0, 0, 0, 1, 0, 3, 1]}}},
 	"cards-wall": {"time": 0.42, "season": 1, "weather": "clear", "settle": true, "hud": false, "settings": {"pixel_scale": 4},
 		"gallery": [["core:card", "core:bear|0"], ["core:card", "core:oasis|1"], ["core:card", "core:maple_wood|2"],
 			["core:card", "core:deer|3"], ["core:card", "core:hut|4"]]},

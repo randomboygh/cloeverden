@@ -153,23 +153,21 @@ func _build_left() -> void:
 	add_child(perf)
 	perf.resized.connect(_place_top)
 	perf.stalled.connect(offer_report)
-	# The toasts in a list of their own over the room it keeps under the state (the list
-	# closes up as the oldest fades away), and the server's notices to its host under them.
-	for list: FadingList in [FadingList.new(), FadingList.new()]:
-		var area := Control.new()
-		area.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		# Drawn over the windows and their shade (the bag, the settings, the pause menu):
-		# a toast is seen whatever is open; taps go through it to the window.
-		area.z_index = TOASTS_Z
-		_left.add_child(area)
+	# The toasts in a list of their own over the room the column keeps for them under the state (the list
+	# closes up as the oldest fades away), and the server's notices to its host under them in the same room.
+	var area := Control.new()
+	area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Drawn over the windows and their shade (the bag, the settings, the pause menu):
+	# a toast is seen whatever is open; taps go through it to the window.
+	area.z_index = TOASTS_Z
+	_left.add_child(area)
+	toasts = FadingList.new()
+	_server_notes = FadingList.new()
+	for list: FadingList in [toasts, _server_notes]:
 		area.add_child(list)
-		list.minimum_size_changed.connect(_fit_area.bind(list))
+		list.minimum_size_changed.connect(_fit_lists)
 		list.child_entered_tree.connect(_place_toasts.unbind(1))
-		area.item_rect_changed.connect(_fit_area.bind(list))
-		if toasts == null:
-			toasts = list
-		else:
-			_server_notes = list
+	area.item_rect_changed.connect(_on_lists_moved)
 
 
 ## The buttons along the top: statistics, testing, chat, gestures, the knowledge book, the bag and the menu.

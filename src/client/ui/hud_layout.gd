@@ -403,7 +403,7 @@ func place_asks() -> void:
 	var by_column := beside >= MARGIN + ASKS_TOASTS
 	if by_column:
 		var state: Control = quick.get_parent()
-		var over_state := _left.position.x + state.position.x + state.size.x + 6 > beside
+		var over_state := state.visible and _left.position.x + state.position.x + state.size.x + 6 > beside
 		at = Vector2(beside, _left.position.y + (state.position.y + state.size.y + 6 if over_state else 0.0))
 	asks.place(size.x, at, _shown_bar().position.y - (_bag_meter.size.y if _bag_meter.visible else 0.0) - 4,
 		_left.position + area.position)
@@ -436,10 +436,17 @@ func _place_toasts() -> void:
 	_low_corner = Vector2(low.end.x if touch and left_handed else low.position.x, low.end.y + toasts.gap)
 	if not toasts_low:
 		toasts.position = Vector2(0.0, down)
-		_server_notes.position = Vector2.ZERO
 	_set_toast_room(low.size.x if toasts_low else beside if beside >= least else _high_room)
-	for list: Control in [toasts, _server_notes]:
-		_fit_area(list)
+	_fit_lists()
+
+
+## The room of the toasts moved, as the state or a hint over it came or went: the asks at its top (their place «left»)
+## go with it.
+func _on_lists_moved() -> void:
+	if asks != null and asks.room_on_left() > 0.0:
+		place_asks()
+	else:
+		_fit_lists()
 
 
 ## The corner of the stick, where toasts `tall` high in all stand while a window lies over their own place: from the
@@ -690,7 +697,6 @@ func set_dueling(on: bool) -> void:
 			animal.close()
 	else:
 		duel_items = []
-	vitals.get_parent().visible = not on
 	minimap.visible = not on
 	# The bar between the hands and the things in the duel's colour.
 	(_bar_sep.get_child(0) as ColorRect).color = UiStyle.DUEL if on else UiStyle.HIGHLIGHT
@@ -799,10 +805,13 @@ func _place_top() -> void:
 
 ## The quick needs beside the state where they fit between it and the top row, a little narrower at
 ## need; else in a row under it (the chat's buttons or a large interface on a phone held upright).
+## With neither of them shown, and in a duel, their box is hidden: empty, it left its gap over what stands under it (a
+## toast, a hint), which began lower than the buttons on the right (the owner's ask, 2026-12-22).
 func _fit_state() -> void:
 	if quick == null or top_row == null or size == Vector2.ZERO:
 		return
 	var state := quick.get_parent() as BoxContainer
+	state.visible = not dueling and (vitals.visible or quick.visible)
 	var room: float = size.x - MARGIN - top_row.first_width() - 6 - _left.position.x
 	if vitals.visible:
 		room -= vitals.get_combined_minimum_size().x + STATE_GAP
@@ -834,7 +843,7 @@ func _set_toast_room(room: float) -> void:
 		list.scale = Vector2.ONE * k
 		for h: Control in list.get_children():
 			_fit_toast(h.get_child(0))
-		_fit_area(list)
+	_fit_lists()
 
 
 ## Keeps the clock's right edge on the hotbar's as its text and icons change width.

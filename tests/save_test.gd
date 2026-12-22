@@ -1946,6 +1946,76 @@ func _mode_bar(main: Node) -> void:
 	await _frames(3)
 
 
+## The column in the top left corner begins as far from the screen's edges as the buttons in the right one (the owner's
+## ask, 2026-12-22). While the state is not shown, whatever comes there stands on the buttons' level: a notice, the
+## server's one, a newcomer's step, an ask on the left; the empty place of the state held them 6 pixels lower, the server's
+## notices 12. The state comes out over them all, an ask that already stood there too, and a duel hides it.
+func _left_corner(main: Node) -> void:
+	var hud = main.hud
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var place: int = main.settings.values.asks_place
+	main.view.turning = true
+	root.size = Vector2i(1200, 2608)
+	await _frames(3)
+	# What the corner shows is put there by hand.
+	hud._state_left = INF
+	hud.next_step.set_process(false)
+	var show := func(state: bool, step: bool) -> void:
+		hud.vitals.visible = state
+		hud.quick.visible = false
+		hud.next_step.visible = step
+	var level := func(what: String, c: Control) -> void:
+		var r := c.get_global_rect()
+		var buttons: Rect2 = hud.top_row.get_global_rect()
+		var right: float = (hud.get_global_transform() * hud.size).x - buttons.end.x
+		_check(c.is_visible_in_tree() and absf(r.position.y - buttons.position.y) < 0.5 and absf(r.position.x - hud.global_position.x - right) < 0.5,
+			"%s as far from the corner as the buttons on the right: %s, %s" % [what, r, buttons])
+	var under := func(what: String, c: Control) -> void:
+		_check(hud.vitals.is_visible_in_tree() and c.get_global_rect().position.y > hud.vitals.get_global_rect().end.y,
+			"%s under the state: %s, %s" % [what, c.get_global_rect(), hud.vitals.get_global_rect()])
+	show.call(false, false)
+	hud.toasts.clear()
+	hud._server_notes.clear()
+	hud.toast("[wheres_the_campfire]")
+	hud.server_note("[wheres_the_campfire]")
+	await _notices_come(hud)
+	var note: Control = hud._server_notes.get_child(0).get_child(0)
+	level.call("a notice", hud.toasts.get_child(0).get_child(0))
+	_check(note.get_global_rect().position.y > hud.toasts.get_global_rect().end.y, "the server's notice under it")
+	hud.toasts.clear()
+	await _frames(3)
+	level.call("the server's notice alone", note)
+	show.call(true, false)
+	await _frames(3)
+	level.call("the state", hud.vitals)
+	under.call("the server's notice", note)
+	hud._server_notes.clear()
+	show.call(false, true)
+	await _frames(3)
+	level.call("the newcomer's step", hud.next_step._panel)
+	show.call(false, false)
+	main.settings.values.asks_place = 1
+	main.team.take_invites([[4, "Боря"]], [])
+	await _until(func() -> bool: return hud.asks.list.get_child_count() == 1 and hud.asks.list.get_child(0).get_meta("open") == 1.0)
+	var card: Control = hud.asks.list.get_child(0).get_child(0)
+	level.call("an ask on the left", card)
+	show.call(true, false)
+	await _frames(3)
+	under.call("the ask that stood there", card)
+	hud.set_dueling(true)
+	_check(not hud.vitals.is_visible_in_tree(), "a duel hides the state")
+	hud.set_dueling(false)
+	_check(hud.vitals.is_visible_in_tree(), "after it the state is back")
+	main.team.take_invites([], [])
+	main.settings.values.asks_place = place
+	hud.next_step.set_process(true)
+	hud._state_left = 0.0
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
 ## The notices keep off the windows: on a phone on its side the bag leaves them no room under the state, and they stand in the
 ## corner of the stick, on the right with the controls mirrored; beside a narrow window they wrap short of it, and with
 ## none open they are back under the state (they lay on the bag's tabs and first cells, 2026-12-22).
@@ -2715,6 +2785,16 @@ func _album_by_hand(main: Node) -> void:
 	await _frames(2)
 	_check(mine.count(id, 0) == 1 and mine.parts(id) == 0 and main.character.album.count(id, 0) == 1 and page.grade == 0,
 		"the button of a card's page puts its parts together and shows the card: %s" % [main.character.album.of(id)])
+	var show: Control = hud.card_window
+	_check(show != null and show.visible and show._making != null and show._making.going(), "and how it is put together, on the whole screen")
+	if show != null:
+		show._making.hurry()
+		await _frames(2)
+		show._making.hurry()
+		await _wait_ms(200)
+		_check(not show._making.going() and show.stage.face.grade == 0, "two taps bring that to its end")
+		show.close()
+	await _frames(2)
 	page.looked.emit(id, 0)
 	await _frames(2)
 	var whole: Control = hud.card_window
@@ -5580,8 +5660,10 @@ func _run_duel_hud() -> void:
 	main.duel.take([], [], 0)
 	await _wait_ms(int(DuelBar.END_SHOWN * 1000.0) + 300)
 	await _frames(2)
-	_check(not hud.dueling and not hud.duel_bar.visible and hud.vitals.get_parent().visible and hud.minimap.visible
-		and hud.one_hand() and hud._action_mode != UiStyle.DUEL_LOOK, "after the duel the HUD is as it was")
+	# (The state is back where the body has something to tell: _left_corner.)
+	_check(not hud.dueling and not hud.duel_bar.visible and hud.minimap.visible
+		and hud.vitals.get_parent().visible == (hud.vitals.visible or hud.quick.visible) and hud.one_hand()
+		and hud._action_mode != UiStyle.DUEL_LOOK, "after the duel the HUD is as it was")
 	_check(hud.slot_of(hud.hotbar_slots[0]) == 0 and hud.drop_cells().size() > 2, "the hotbar is the bag's first row again")
 	hud.fit(was)
 	hud.set_touch(was_touch)
@@ -6072,6 +6154,7 @@ func _run_clear_data() -> void:
 	await _large_interface(main)
 	await _mode_bar(main)
 	await _notices_aside(main)
+	await _left_corner(main)
 	await _whole_map(main)
 	await _whole_music(main)
 	await _editors_page(main)
