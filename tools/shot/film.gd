@@ -39,6 +39,8 @@ var _wipe := {}
 ## The fog this clip holds (`fog`): how thick and how deep, how far its ring has closed in; below 0 for the weather's.
 var _fog := Vector2(-1.0, 0.0)
 var _ring := 0.0
+## Whether the clip makes the day pass (`day`).
+var _passing := false
 
 
 func _init(t: SceneTree, s: Dictionary) -> void:
@@ -48,8 +50,11 @@ func _init(t: SceneTree, s: Dictionary) -> void:
 	step = maxf(t.root.get_process_delta_time(), 0.001)
 	home = main.player.position
 	_spark_ms = UiLight.spark_ms
-	# The light, the grade and the fog worked out each frame, not ten times a second: a day in seconds goes smoothly.
+	# The light, the grade and the fog worked out each frame, not ten times a second, the sun and the glint on the
+	# interface without their steps: a day in seconds goes smoothly.
 	main.sky.every_frame = true
+	main.sky.sun_steps = 0
+	UiLight.smooth = true
 	RenderingServer.frame_pre_draw.connect(_before_draw)
 
 
@@ -103,6 +108,9 @@ func picture() -> Image:
 func end() -> void:
 	RenderingServer.frame_pre_draw.disconnect(_before_draw)
 	main.sky.every_frame = false
+	main.sky.sun_steps = main.sky.SUN_STEPS
+	RenderingServer.global_shader_parameter_set(&"sun_view", main.sky._light_view)
+	UiLight.smooth = false
 	marks.get_parent().queue_free()
 	main.hud.stick._finger = main.hud.stick.NONE
 	main.hud.stick.value = Vector2.ZERO
@@ -232,9 +240,11 @@ func point(at: Vector2) -> void:
 	marks.pointer = at
 
 
-## The time of the day, 0..1.
+## The time of the day, 0..1, on this frame: a day passing within the clip, the clock under the hotbar running with it.
 func day(t: float) -> void:
 	main.session.clock.time_of_day = fposmod(t, 1.0)
+	main.hud._clock_left = 0.0
+	_passing = true
 
 
 ## The fog `thick` (0..1) and `deep` (world units) on this frame, whatever the weather is on its way to.
@@ -242,11 +252,29 @@ func fog(thick: float, deep: float) -> void:
 	_fog = Vector2(thick, deep)
 
 
-## The game's step has eased the fog towards its weather's: set as the clip has it before the frame is drawn, the
-## ring at the screen's edges closing at its own pace (Sky._update_fog), else both twitch.
+## What the game's step has just set, put as the clip has it before the frame is drawn.
 func _before_draw() -> void:
-	if _fog.x < 0.0:
-		return
+	if _fog.x >= 0.0:
+		_hold_fog()
+	if _passing:
+		_hold_faces()
+
+
+## The faces of the land, the trees and the figures take the sun by bands (toon_light in common.gdshaderinc): as it
+## climbs past a band's edge all flat ground brightens at once, and where the moon gives way to the sun the lit side of
+## every crown jumps over. In a day of seconds that flickers: the way to the light the faces go by (sun_view) stays
+## within one band, its side coming in as the light does, and the light itself is as much dimmer while it is low.
+func _hold_faces() -> void:
+	var sky = main.sky
+	var to: Vector3 = sky._light_view
+	var aside := clampf(to.x, -0.67, 0.67) * smoothstep(0.0, 0.35, absf(sky.sun_height))
+	RenderingServer.global_shader_parameter_set(&"sun_view", Vector3(aside, -0.25, 0.7))
+	sky.sun.light_energy *= lerpf(0.7, 1.0, smoothstep(0.4, 0.7, to.z))
+
+
+## The game's step has eased the fog towards its weather's: set as the clip has it, the ring at the screen's edges
+## closing at its own pace (Sky._update_fog), else both twitch.
+func _hold_fog() -> void:
 	var sky = main.sky
 	var clock = main.session.clock
 	clock.fog = _fog.x

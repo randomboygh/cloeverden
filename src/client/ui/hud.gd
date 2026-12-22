@@ -693,7 +693,7 @@ var _spark_tick := -1
 ## light has moved by a step, every shown part of the game's layers is drawn anew (a few
 ## times a game hour and at a turn of the camera; a hidden part draws itself when shown).
 ## Also a few frames after a window opens or closes: which button of a row gets the streak
-## goes by where the buttons stand (PatchBox._streak_here), and a window's buttons drew
+## goes by where the buttons stand (PatchBox._streak_share), and a window's buttons drew
 ## themselves before they were laid out.
 func catch_light() -> void:
 	var shown := 0

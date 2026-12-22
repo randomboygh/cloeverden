@@ -38,7 +38,7 @@ const SHADE := Color(0.0, 0.0, 0.0, 0.35)
 const NEAR_STEPS := 4.0
 const NEAR_LEAST := 0.5
 const BUTTON_LIGHT := 0.95
-## UI pixels apart at most for buttons to count as side by side (_streak_here).
+## UI pixels apart at most for buttons to count as side by side (_streak_share).
 const NEAR := 12.0
 ## Metas of a list whose buttons count as one after another whatever words stand between them, and of what
 ## starts a new run in it (Kit.one_streak, Kit.section): _first_in_list.
@@ -122,7 +122,7 @@ func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
 	var top := floorf(rect.position.y)
 	var inner := BAND_IN + BAND
 	var right := UiLight.side >= 0.5
-	var far := absf(UiLight.side - 0.5) >= 0.2
+	var far := UiLight.aside()
 	var lit_x := left + w - BAND_IN - BAND if right else left + BAND_IN
 	var dark_x := left + BAND_IN if right else left + w - BAND_IN - BAND
 	var rim := Color(c, minf(1.0, c.a * RIM))
@@ -134,10 +134,11 @@ func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
 	_add(to_canvas_item, Rect2(left + hx, top + h - inner, w - 2.0 * hx, BAND), rid, white, shade)
 	if corner_cut > 0.0:
 		_draw_cut_corners(to_canvas_item, left, top, w, h, rid, white, rim, shade)
-	if far:
-		_add(to_canvas_item, Rect2(lit_x, top + vy, BAND, h - 2.0 * vy), rid, white, rim)
-		_add(to_canvas_item, Rect2(dark_x, top + vy, BAND, h - 2.0 * vy), rid, white, shade)
-	if not _streak_here():
+	if far > 0.0:
+		_add(to_canvas_item, Rect2(lit_x, top + vy, BAND, h - 2.0 * vy), rid, white, Color(rim, rim.a * far))
+		_add(to_canvas_item, Rect2(dark_x, top + vy, BAND, h - 2.0 * vy), rid, white, Color(shade, shade.a * far))
+	c.a *= _streak_share()
+	if c.a <= 0.0:
 		return
 	var streak := clampf(roundf(w * 0.16), 4.0, 14.0)
 	var tail := 2.0
@@ -145,24 +146,21 @@ func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
 	var sx := maxf(inner, corner_cut)
 	var room := w - 2.0 * sx - run
 	if room >= 0.0:
-		var at := left + sx + roundf(room * UiLight.side)
+		var at := left + sx + UiLight.whole(room * UiLight.side)
 		var y := top + BAND_IN
-		# Mirrored when the light is on the right: the tail points away from it.
-		if right:
-			_add(to_canvas_item, Rect2(at, y, tail, BAND), rid, white, c)
-			_add(to_canvas_item, Rect2(at + tail + 2.0, y, streak, BAND), rid, white, c)
-		else:
-			_add(to_canvas_item, Rect2(at, y, streak, BAND), rid, white, c)
-			_add(to_canvas_item, Rect2(at + streak + 2.0, y, tail, BAND), rid, white, c)
+		# The tail points away from the light: it comes first when the light is on the right.
+		var first := UiLight.whole(lerpf(streak, tail, UiLight.turned()))
+		_add(to_canvas_item, Rect2(at, y, first, BAND), rid, white, c)
+		_add(to_canvas_item, Rect2(at + first + 2.0, y, streak + tail - first, BAND), rid, white, c)
 		if UiLight.sparking():
 			_draw_spark(to_canvas_item, at + run - 1.0 if right else at, top + 1.0, full, rid, white)
-	if not far:
+	if far <= 0.0:
 		return
 	var tall := clampf(roundf(h * 0.18), 3.0, 10.0)
 	if h - 2.0 * vy - tall < 0.0:
 		return
-	var drop := roundf((h - 2.0 * vy - tall) * 0.5 * (1.0 - UiLight.height))
-	_add(to_canvas_item, Rect2(lit_x, top + vy + drop, BAND, tall), rid, white, c)
+	var drop := UiLight.whole((h - 2.0 * vy - tall) * 0.5 * (1.0 - UiLight.height))
+	_add(to_canvas_item, Rect2(lit_x, top + vy + drop, BAND, tall), rid, white, Color(c, c.a * far))
 
 
 ## The lighter band along the cut corners' diagonals (the octagon of UiStyle._pixel: the outline
@@ -219,15 +217,15 @@ func _draw_spark(to_canvas_item: RID, x: float, y: float, c: Color, rid: RID, wh
 		_add(to_canvas_item, Rect2(x, y - arm, 1.0, 2.0 * arm + 1.0), rid, white, star)
 
 
-## Whether this frame gets the streaks: of buttons side by side (a row of tabs or of small
+## How much of the streaks this frame gets, all or none (UiLight.share): of buttons side by side (a row of tabs or of small
 ## buttons, a column of them; found by where they stand, since a window's corner buttons
 ## have parents of their own) only one does (the user 2026-12-21): in a row the one as far
 ## along it as the light is across the screen, so the streak moves along with the sun; in
 ## a column the top one. In a list marked STREAK_LIST only the first row of buttons of each section does.
-func _streak_here() -> bool:
+func _streak_share() -> float:
 	var item := get_current_item_drawn()
 	if not item is BaseButton:
-		return true
+		return 1.0
 	var list := item.get_parent()
 	for k in 8:
 		if list == null or list.has_meta(STREAK_LIST):
@@ -235,10 +233,10 @@ func _streak_here() -> bool:
 		list = list.get_parent()
 	if list != null and list.has_meta(STREAK_LIST):
 		if not first_in_list(item, list):
-			return false
+			return 0.0
 		# A row of its own, whatever stands next to it; in a card its row of buttons picks one, below.
 		if item.get_parent() == list:
-			return true
+			return 1.0
 	# In a box of buttons the order of its children says it, laid out or not (a menu's column
 	# draws before it is laid out, and nothing redraws it after).
 	var box := item.get_parent() as BoxContainer
@@ -254,13 +252,13 @@ func _streak_here() -> bool:
 		while b < kids.size() - 1 and kids[b + 1] is BaseButton:
 			b += 1
 		if a < b:
-			return i == a if box.vertical else i == a + roundi(UiLight.side * (b - a))
+			return float(i == a) if box.vertical else UiLight.share(i - a, b - a + 1)
 	var me := (item as Control).get_global_rect()
 	var up := item.get_parent()
 	if up != null and up.get_parent() != null:
 		up = up.get_parent()
 	if up == null:
-		return true
+		return 1.0
 	var row: Array[Rect2] = [me]
 	var column: Array[Rect2] = [me]
 	_near(up, item, me, row, column, 2)
@@ -268,11 +266,11 @@ func _streak_here() -> bool:
 	_chain(column, me, false)
 	if row.size() > 1:
 		row.sort_custom(func(p: Rect2, q: Rect2) -> bool: return p.position.x < q.position.x)
-		return row[roundi(UiLight.side * (row.size() - 1))] == me
+		return UiLight.share(row.find(me), row.size())
 	for r in column:
 		if r.position.y < me.position.y:
-			return false
-	return true
+			return 0.0
+	return 1.0
 
 
 ## Whether no button that catches the light stands before `item`'s row in the marked `list`, back to the

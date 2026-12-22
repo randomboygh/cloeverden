@@ -24,6 +24,7 @@ const HandTools := preload("res://src/client/ui/hand_tools.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
 const PatchBox := preload("res://src/client/common/patch_box.gd")
+const UiLight := preload("res://src/client/common/ui_light.gd")
 const AskList := preload("res://src/client/ui/ask_list.gd")
 const Hud := preload("res://src/client/ui/hud.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
@@ -99,6 +100,7 @@ func run() -> void:
 	_test_hud_glass()
 	_test_glass_windows()
 	_test_glass_from_menu()
+	_test_ui_light()
 	_test_menu_sparrow()
 	_test_menu_glint()
 	_test_map_fit()
@@ -3167,6 +3169,41 @@ class _FadeHud extends Control:
 
 	func system_menu_open() -> bool:
 		return false
+
+
+## The light on the interface's frames (UiLight): it goes by steps, so the interface is not drawn anew each frame; in
+## a film (`smooth`) it goes with the sun. Of a row of buttons one has the streak, in a film it passes to the next.
+func _test_ui_light() -> void:
+	var was := [UiLight.side, UiLight.height, UiLight.strength, UiLight.kind, UiLight.version, UiLight.spark_ms]
+	UiLight.aim(Vector3(0.31, 0.6, 0.0), 0.5, 0.9, false, false)
+	var step := UiLight.side * UiLight.STEPS
+	_check(is_equal_approx(step, roundf(step)), "the light stands at one of its steps")
+	var drawn := UiLight.version
+	UiLight.aim(Vector3(0.32, 0.6, 0.0), 0.51, 0.91, false, false)
+	_check(UiLight.version == drawn, "the sun a little on: the same step, nothing to draw")
+	UiLight.smooth = true
+	UiLight.aim(Vector3(0.31, 0.6, 0.0), 0.5, 0.9, false, false)
+	var before := UiLight.side
+	drawn = UiLight.version
+	UiLight.aim(Vector3(0.32, 0.6, 0.0), 0.5, 0.9, false, false)
+	_check(UiLight.side > before and UiLight.side < before + 0.01 and UiLight.version > drawn, "in a film it goes with the sun")
+	for smooth: bool in [false, true]:
+		UiLight.smooth = smooth
+		var one := true
+		var most := 0
+		for k in 101:
+			UiLight.side = k / 100.0
+			var row := range(5).map(func(b: int) -> float: return UiLight.share(b, 5))
+			one = one and is_equal_approx(row.reduce(func(sum: float, part: float) -> float: return sum + part), 1.0)
+			most = maxi(most, row.filter(func(part: float) -> bool: return part > 0.0).size())
+		_check(one and most == (2 if smooth else 1), "a row of buttons has one streak, in a film shared by two on its way")
+	UiLight.smooth = false
+	UiLight.side = was[0]
+	UiLight.height = was[1]
+	UiLight.strength = was[2]
+	UiLight.kind = was[3]
+	UiLight.version = was[4]
+	UiLight.spark_ms = was[5]
 
 
 ## The interface left alone (backlog 2м item 8): after 30 s the buttons fade, the minimap with them; after a

@@ -188,15 +188,18 @@ func _glint(c: Vector2) -> void:
 			_fan(PackedVector2Array([c + Vector2(sx * (r - k), sy * r), c + Vector2(sx * r, sy * (r - k)),
 				c + Vector2(sx * (r - 2.0), sy * (r - k)), c + Vector2(sx * (r - k), sy * (r - 2.0))]),
 				rim if sy < 0.0 else shade)
-	if absf(UiLight.side - 0.5) >= 0.2:
+	var far := UiLight.aside()
+	if far > 0.0:
 		var right := UiLight.side >= 0.5
-		_rect(Rect2(c + Vector2(r - 2.0 if right else -r, -r + k), Vector2(2.0, flat)), rim)
-		_rect(Rect2(c + Vector2(-r if right else r - 2.0, -r + k), Vector2(2.0, flat)), shade)
+		_rect(Rect2(c + Vector2(r - 2.0 if right else -r, -r + k), Vector2(2.0, flat)), Color(rim, rim.a * far))
+		_rect(Rect2(c + Vector2(-r if right else r - 2.0, -r + k), Vector2(2.0, flat)), Color(shade, shade.a * far))
+	# The streak and its tail, the tail at the end away from the light.
 	var streak := 10.0
-	var at := c.x - r + k + roundf((flat - streak - 4.0) * UiLight.side)
-	_rect(Rect2(Vector2(at, c.y - r), Vector2(2.0, 2.0) if UiLight.side >= 0.5 else Vector2(streak, 2.0)), lit)
-	_rect(Rect2(Vector2(at + (4.0 if UiLight.side >= 0.5 else streak + 2.0), c.y - r),
-		Vector2(streak, 2.0) if UiLight.side >= 0.5 else Vector2(2.0, 2.0)), lit)
+	var tail := 2.0
+	var at := c.x - r + k + UiLight.whole((flat - streak - 2.0 - tail) * UiLight.side)
+	var first := UiLight.whole(lerpf(streak, tail, UiLight.turned()))
+	_rect(Rect2(Vector2(at, c.y - r), Vector2(first, 2.0)), lit)
+	_rect(Rect2(Vector2(at + first + 2.0, c.y - r), Vector2(streak + tail - first, 2.0)), lit)
 
 
 ## A small arrow of pixels at `p` pointing `d`.
