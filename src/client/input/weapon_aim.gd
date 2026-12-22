@@ -9,7 +9,11 @@ extends RefCounted
 ## outlined. A sword or a knife held at a beast or a player near ahead locks them as well (`melee`): the body turns
 ## to them and the button held on charges the blow (`begin_blow`), shown as an arc before the body, over the beast,
 ## that fills across as a dial and warms from red to pale blue, struck as it is let go up to ActionsFight.STRONG_BLOW times as hard (the server times it, as
-## a draw). Controls owns it and tells it the presses.
+## a draw). A sword held on at no one charges the same arc for a strong blow at what is before it (Tools.strong,
+## WorldActions.strong_blow: an arc of grass, a tree). On a touch screen the stick aims while the action button draws
+## (the user's ask 2026-12-22): the wedge, the arc and the lock follow the way it points (look_way). Walking the shot
+## goes wider (ActionsFight.WALK_SPREAD, the server's) and over rough ground the wedge sways by itself (`_sway`).
+## Controls owns it and tells it the presses.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
@@ -21,6 +25,7 @@ const ActionsFight := preload("res://src/shared/game/actions_fight.gd")
 const Fights := preload("res://src/shared/game/fights.gd")
 const Wildlife := preload("res://src/shared/game/wildlife.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
 
 const CELL := WorldData.CELL
 ## The press of the action button or its key (the source of a draw that is no mouse button).
@@ -41,6 +46,15 @@ const NOTCH_PITCH := 0.06
 ## How wide the arc of a blow held on shows (the half angle, radians) and how far, past the body.
 const BLOW_HALF := 0.9
 const BLOW_REACH := 1.4
+## How far the stick must be pushed to aim (its offset, up to 1).
+const STICK_AIM := 0.3
+## The sway of the aim walking over rough ground: the most it turns the aim (radians) at the whole pace where the
+## ground round the feet rises and falls by ROUGH_FULL cells or more; how fast it wanders (radians a second of its
+## two waves) and how quickly the roughness felt follows the ground (a share a second).
+const SWAY_MOST := 0.14
+const ROUGH_FULL := 1.0
+const SWAY_RATE := Vector2(1.9, 3.1)
+const ROUGH_FOLLOW := 3.0
 
 var game
 ## Whether the weapon is drawn, since when (msec) and by what (ACTION, or the mouse button held).
@@ -64,6 +78,13 @@ var _melee := false
 var charging := false
 ## The share of the draw held fixed and the press held on (tools/shot, tests), below 0 none.
 var pinned := -1.0
+## The way the stick last aimed in this draw or blow (world x, z; ZERO none: the way the player looks).
+var _way := Vector2.ZERO
+## The roughness of the ground felt walking (0..1), and the sway of the aim it makes now (radians).
+var _rough := 0.0
+var _sway := 0.0
+## The share of the draw the last blow held on was let go at (a strong blow keeps the sword in hand: Controls).
+var last_share := 0.0
 
 
 func _init(g) -> void:
@@ -95,12 +116,15 @@ func begin(source: int, point := Vector3.INF, animal = null) -> bool:
 	_pointer = source != ACTION
 	_point = point
 	_notch = 0
+	_way = Vector2.ZERO
+	_sway = 0.0
 	target = {}
 	if animal != null:
 		target = {"animal": animal.id}
 	elif point.is_finite():
 		target = _near_point(point)
 	else:
+		_way = stick_way()
 		target = lock_ahead(ActionsFight.shot_reach(item, 1.0))
 	game.net.request(Protocol.DRAW, [true])
 	_show()
@@ -118,14 +142,40 @@ func share() -> float:
 
 ## The point the shot goes toward now: the target locked on, the point pressed, else ahead where the player looks.
 func aim_point() -> Vector3:
-	var at := _target_at()
-	if at.is_finite():
-		return at
-	if _point.is_finite():
-		return _point
 	var me: Vector3 = game.player.position
-	var s := Vector2(game.controls.step()).normalized()
-	return me + Vector3(s.x, 0.6, s.y)
+	var at := _target_at()
+	if not at.is_finite():
+		at = _point
+	if not at.is_finite():
+		var s := look_way()
+		at = me + Vector3(s.x, 0.6, s.y)
+	if _sway == 0.0:
+		return at
+	# Swayed round the body: the shot goes where the wedge shows.
+	var off := Vector2(at.x - me.x, at.z - me.z).rotated(_sway)
+	return Vector3(me.x + off.x, at.y, me.z + off.y)
+
+
+## The way (world x, z, of length 1) the stick points now, pushed past STICK_AIM on a touch screen; ZERO else.
+func stick_way() -> Vector2:
+	if not game.controls.touch or game.hud == null:
+		return Vector2.ZERO
+	var v: Vector2 = game.hud.stick_value()
+	if v.length() < STICK_AIM:
+		return Vector2.ZERO
+	var w := PixelView.world_dir(v)
+	return w.normalized() if w.length() > 0.001 else Vector2.ZERO
+
+
+## The way the aim goes with no one locked: the stick's (as it last pointed in this draw), else the way the player
+## looks.
+func look_way() -> Vector2:
+	var s := stick_way()
+	if s != Vector2.ZERO:
+		return s
+	if _way != Vector2.ZERO and (drawing or charging):
+		return _way
+	return Vector2(game.controls.step()).normalized()
 
 
 ## Runs a frame: a draw follows its target (or the pointer), shows its wedge and turns the body; it is let go as
@@ -147,6 +197,9 @@ func update(act_down: bool) -> void:
 			_point = at
 	if not target.is_empty() and not _target_at().is_finite():
 		target = {}
+	if not _pointer:
+		_follow_stick(ActionsFight.shot_reach(_item, 1.0))
+	_step_sway()
 	if not held:
 		release()
 		return
@@ -174,11 +227,12 @@ func cancel() -> void:
 	game.net.request(Protocol.DRAW, [false])
 
 
-## The beast or the other player nearest the way the player looks within `reach` world units (LOCK_CONE wide),
+## The beast or the other player nearest the way the player looks (or the stick points, look_way) within `reach`
+## world units (LOCK_CONE wide),
 ## the nearer and the straighter ahead the likelier: {"animal": id}, {"person": id} or {}.
 func lock_ahead(reach: float) -> Dictionary:
 	var me: Vector3 = game.player.position
-	var way := Vector2(game.controls.step()).normalized()
+	var way := look_way()
 	var best := {}
 	var best_score := INF
 	for a in game.wildlife.animals:
@@ -204,6 +258,7 @@ func lock_ahead(reach: float) -> Dictionary:
 func melee() -> bool:
 	if not Tools.hunts(Tools.weapon(game.controls.held())):
 		return false
+	_way = stick_way()
 	target = lock_ahead(MELEE_LOCK)
 	_melee = not target.is_empty()
 	if _melee:
@@ -213,11 +268,14 @@ func melee() -> bool:
 
 
 ## Begins to hold a blow of the sword or the knife locked on someone (melee) to strike harder: the server times it
-## (Protocol.DRAW, ActionsFight.drawn_blow); it is struck as the button lifts (Controls.blow_now). False when no one
-## is locked.
+## (Protocol.DRAW, ActionsFight.drawn_blow); it is struck as the button lifts (Controls.blow_now). A sword (strong)
+## charges so at no one too. False when no one is locked and the hand holds no sword.
 func begin_blow() -> bool:
-	if not _melee or charging:
+	if charging or not _melee and not strong():
 		return false
+	if not _melee:
+		_way = stick_way()
+		target = {}
 	charging = true
 	_since = Time.get_ticks_msec()
 	_item_id = game.controls.held()
@@ -239,6 +297,7 @@ func _charge_step(act_down: bool) -> void:
 		_show_blow()
 		return
 	# Let go: struck now the way the body faces, at whom it was turned to.
+	last_share = share()
 	_end_blow()
 	game.controls.blow_now()
 
@@ -250,11 +309,23 @@ func _end_blow() -> void:
 	game.player.draw_pose = -1.0
 
 
+## Whether the hand in use holds a blade that strikes a strong blow at no one held on (Tools.strong: a sword).
+func strong() -> bool:
+	return Tools.strong(Tools.of(game.controls.held()))
+
+
 ## Shows the arc of a blow held on: as far as a blow reaches, from red to pale blue as it grows to the strongest.
 func _show_blow() -> void:
 	var at := _target_at()
 	var me: Vector3 = game.player.position
-	var way := Vector2(at.x - me.x, at.z - me.z) if at.is_finite() else Vector2(game.controls.step())
+	if not at.is_finite():
+		# At no one: the way the stick points (the body turns there, the blow goes the way it faces).
+		var s := stick_way()
+		if s != Vector2.ZERO:
+			_way = s
+		var w := look_way()
+		_turn_to(me + Vector3(w.x, 0.0, w.y) * CELL)
+	var way := Vector2(at.x - me.x, at.z - me.z) if at.is_finite() else look_way()
 	if way.length() < 0.05:
 		way = Vector2(game.controls.step())
 	way = way.normalized()
@@ -412,3 +483,38 @@ func _tick(k: float) -> void:
 func _hide() -> void:
 	game.aim_marks.hide_wedge()
 	game.aim_marks.outline(null)
+
+
+## The stick turns the aim of a draw by the action button (look_way), and the lock with it: the one locked stays while
+## it is within LOCK_CONE of the way the stick points, else the one the stick points at within `reach` is locked
+## (none: the shot goes the way the stick points).
+func _follow_stick(reach: float) -> void:
+	var s := stick_way()
+	if s == Vector2.ZERO:
+		return
+	_way = s
+	var me: Vector3 = game.player.position
+	var at := _target_at()
+	if at.is_finite() and Vector2(at.x - me.x, at.z - me.z).normalized().dot(s) >= LOCK_CONE:
+		return
+	target = lock_ahead(reach)
+
+
+## The sway of the aim this frame: as large as the pace walked times the roughness of the ground round the feet
+## (two waves of SWAY_RATE, so it wanders and never repeats soon); still standing, or on flat ground, none.
+func _step_sway() -> void:
+	var dt: float = game.get_process_delta_time()
+	var pace: float = game.character.pace if game.character != null and game.character.moving() else 0.0
+	var rough := 0.0
+	if pace > 0.0 and game.world != null:
+		var p: Vector3 = game.player.position / CELL
+		var lo := INF
+		var hi := -INF
+		for o: Vector2 in [Vector2(-0.5, 0.0), Vector2(0.5, 0.0), Vector2(0.0, -0.5), Vector2(0.0, 0.5)]:
+			var h: float = game.world.ground_height(p.x + o.x, p.z + o.y)
+			lo = minf(lo, h)
+			hi = maxf(hi, h)
+		rough = clampf((hi - lo) / ROUGH_FULL, 0.0, 1.0)
+	_rough = lerpf(_rough, rough, clampf(dt * ROUGH_FOLLOW, 0.0, 1.0))
+	var t := Time.get_ticks_msec() / 1000.0
+	_sway = SWAY_MOST * pace * _rough * 0.5 * (sin(t * SWAY_RATE.x) + sin(t * SWAY_RATE.y + 1.3))

@@ -271,7 +271,19 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `MELEE_LOCK` locks on them (`melee`) and, held on, gathers the blow (`begin_blow`): an arc drawn over the beast
   (`AimMarks.show_arc`, `aim_blow.gdshader`) filled across as a dial, a rising gust (`blow_charge`, stopped as it is
   struck, `Sound.stop`), the blade raised; let go, it is struck (`Controls.blow_now`), up to `STRONG_BLOW` times as
-  hard (`ActionsFight.drawn_blow`). The shot's sounds: the loose (`bow_loose`, else `swish`), `shot_fly`, and
+  hard (`ActionsFight.drawn_blow`). A sword (`Tools.strong`: its `strong_area`, `strong_chop`) charges so at no one too
+  (`WeaponAim.strong`, the user's ask 2026-12-22): let go at least `STRONG_FROM` (0.5) of its draw, its blow
+  (`WorldActions.strong_blow`, before the body taken and the rest of the action button's work) chops the tree right
+  before the body with `strong_chop` (0.4) of the blow grown by the hold (`ActionsGather.chop`'s `power`; far less than
+  an axe, and slower for the hold), else cuts the tall grass of an arc `strong_area` (3) cells wide (`mow_swing`'s
+  `area`; a scythe's cuts the grass to the ground), knocking the berries off the ripe bushes in it; the auto tool takes
+  no axe for it (`Controls.act_in_front`, `WeaponAim.last_share`). Held a moment it works as a press. On a touch screen
+  the stick aims a draw by the action button (`WeaponAim.stick_way`, `look_way`, `_follow_stick`: past `STICK_AIM`;
+  the lock stays while the one locked is within `LOCK_CONE` of the stick, else the one it points at is locked), and
+  the arc of a blow at no one turns with it. Walking widens the wedge (`ActionsFight.WALK_SPREAD` × the share of the
+  pace, `Character.pace`, the server's), and walking over rough ground it sways by itself (`WeaponAim._step_sway`:
+  `SWAY_MOST` × the pace × how far the ground round the feet rises and falls, `ROUGH_FULL`; the point sent is turned
+  with it, `aim_point`). Tests: `actions_test.gd` (`_test_strong_blow`). The shot's sounds: the loose (`bow_loose`, else `swish`), `shot_fly`, and
   `shot_hit` with the "shot" buzz as it meets, else `shot_land` where it falls (`Controls._shot_sounds`). Tests:
   `skills_test.gd` (`_test_aim`), `security_test.gd` (`_test_requests_draw`); the look: shots `aim-loose`,
   `aim-half`, `aim-drawn`, `aim-skilled`, `aim-melee`, `aim-draw-gif`, `aim-near`, `aim-far`, `aim-range-*`,
