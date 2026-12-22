@@ -53,6 +53,7 @@ const ServerCard := preload("res://src/client/ui/server_card.gd")
 const Music := preload("res://src/shared/game/music.gd")
 const AwayWork := preload("res://src/shared/game/away_work.gd")
 const MapKeeper := preload("res://src/client/map_keeper.gd")
+const Minimap := preload("res://src/client/ui/minimap.gd")
 const FirstDayRows := preload("res://src/client/ui/first_day_rows.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const NextStep := preload("res://src/client/ui/next_step.gd")
@@ -1620,6 +1621,8 @@ func _every_window(main: Node) -> void:
 	await _sweep("a new world")
 	await _start_biome(mm.setup_screen)
 	mm.close_setup()
+	if root.size == Vector2i(1280, 720):
+		await _biomes_of_old_worlds(mm)
 	mm.open_worlds()
 	await _sweep("the worlds saved")
 	mm.close_setup()
@@ -1669,21 +1672,49 @@ func _menu_dots(mm: Control) -> void:
 	Updates.seen = kept[2]
 
 
-## «Старт» of «Новый мир» (`setup`): its page shows the biomes, one picked by a tap or a key is looked for and the map
-## goes to it; «Случайный биом» passes over those without a place fit for a start; a biome of a mod switched off is no start.
+## The words of the labels and buttons of `part`, as the player reads them.
+func _texts_of(part: Node) -> Array:
+	return part.find_children("*", "Label", true, false).map(func(l: Label) -> String: return Lang.t(l.text)) \
+		+ part.find_children("*", "Button", true, false).map(func(b: Button) -> String: return Lang.t(b.text))
+
+
+## The player has been in the biomes `ids` and no others; the worlds of folders `old` were saved before the game kept that.
+func _know_biomes(ids: Array, old := []) -> void:
+	WorldStore.write_json_at(KnownBiomes.path, {"been": ids, "old": old})
+	KnownBiomes.forget()
+
+
+## «Старт» of «Новый мир» (`setup`): its page shows the biomes the player has been in, one picked by a tap or a key is
+## looked for and the map goes to it; «Случайный биом» passes over those without a place fit for a start; a biome of a
+## mod switched off is no start.
 func _start_biome(setup: Control) -> void:
 	var settings = setup.game.settings
 	var was: Dictionary = settings.values.duplicate()
 	settings.values.world_seed = 73757
+	var starts := Biomes.RECORDS.filter(func(r: Dictionary) -> bool: return r.start != "").map(func(r: Dictionary) -> String: return r.id)
+	# All of them but one: the longest page, with its note.
+	_know_biomes(starts.filter(func(id: String) -> bool: return id != "biomes:tundra"))
 	setup.show_tab(1)
 	setup._show_page("start")
 	await _sweep("the biomes to start in")
 	if root.size != Vector2i(1280, 720):
 		setup.back()
 		return
+	_check(setup._starts.tiles.size() == starts.size() - 1 and _texts_of(setup._starts).any(func(t: String) -> bool:
+		return t.contains(Lang.f("[of_n2]", [starts.size() - 1, starts.size()]))), "«Старт» shows the biomes the player has been in, and says how many there are")
+	setup.back()
+	_know_biomes([])
+	settings.values.world_start = Biomes.number_of("biomes:tundra")
+	setup._show_page("start")
+	_check(setup._starts.tiles.size() == 1 and setup._starts.lit() == setup._starts.tiles[0][0] and settings.world_options().start == 0
+		and not _texts_of(setup._starts).has(Lang.t("[start_random]")), "a newcomer starts on the meadow, there is nothing to pick from")
+	setup.back()
+	settings.values.world_start = 0
+	_know_biomes(starts)
+	setup._show_page("start")
 	var page = setup._starts
-	_check(page.tiles.size() == Biomes.RECORDS.filter(func(r: Dictionary) -> bool: return r.start != "").size() and page.lit() == page.tiles[0][0],
-		"«Старт» shows every biome a world may start in, the usual one lit: %d" % page.tiles.size())
+	_check(page.tiles.size() == starts.size() and page.lit() == page.tiles[0][0],
+		"with every biome explored all of them are there, the usual one lit: %d" % page.tiles.size())
 	var beach: int = Biomes.number_of("biomes:beach")
 	for tile: Array in page.tiles:
 		if tile[1] == beach:
@@ -1701,6 +1732,11 @@ func _start_biome(setup: Control) -> void:
 	setup._unhandled_input(row)
 	_check(settings.values.world_start != beach and page.lit() != null and page.tiles.find_custom(func(t: Array) -> bool:
 		return t[1] == beach) + 1 == page.tiles.find_custom(func(t: Array) -> bool: return t[0] == page.lit()), "a key takes the next biome")
+	# «Случайный биом» tapped twice before the list is laid out.
+	setup.ScrollKeep.see(setup._scroll, page.tiles[0][0])
+	setup.ScrollKeep.see(setup._scroll, page.tiles[-1][0])
+	await _frames(6)
+	_check(setup._scroll.get_global_rect().grow(1).encloses(page.tiles[-1][0].get_global_rect()), "of two biomes picked at once the list stays at the last")
 	# No biome but the usual start's has a place this near the middle.
 	var kept: Dictionary = Starts.START
 	Starts.START = kept.duplicate(true)
@@ -1721,6 +1757,40 @@ func _start_biome(setup: Control) -> void:
 	setup.back()
 	await _frames(2)
 	_check(setup._page == "world" and setup._starts == null, "back to the world's rows")
+	settings.values.merge(was, true)
+	settings.save()
+
+
+## A world saved before the game kept the biomes the player was in: with «Новая игра» open its map is looked through, the
+## biomes on it join the page «Старт» where it was scrolled to, and the one chosen for the start before is the start again.
+func _biomes_of_old_worlds(mm: Control) -> void:
+	var settings = mm.game.settings
+	var was: Dictionary = settings.values.duplicate()
+	var name := "73757-old"
+	var store := WorldStore.new(WorldStore.root + "/" + name)
+	WorldStore.write_json_at(store.dir + "/" + WorldStore.WORLD, {"format": WorldStore.FORMAT, "seed": 73757,
+		"settings": settings.world_options(), "mods": settings.world_mods(), "saved": "2026-12-01T10:00:00"})
+	var map := Image.create_empty(Minimap.REGION_PX, Minimap.REGION_PX, false, Image.FORMAT_RGBA8)
+	map.fill(Color.WHITE)
+	store.write_map(Vector2i.ZERO, map.get_data())
+	_know_biomes([], [name])
+	var forest: int = Biomes.number_of("biomes:forest")
+	settings.values.world_start = forest
+	mm.show_world_setup()
+	var setup: Control = mm.setup_screen
+	setup.show_tab(1)
+	_check(setup._start_drawn == 0 and setup._start_name.text == setup.StartPage.find(settings.world_mods(), 0)[0].title,
+		"before its map is looked through the start is the usual one")
+	setup._show_page("start")
+	_check(setup._starts.tiles.size() == 1 and _texts_of(setup._starts).has(Lang.t("[start_maps_are_read]")), "the page says that the maps are looked through")
+	var until := Time.get_ticks_msec() + 20000
+	while not setup._maps.done() and Time.get_ticks_msec() < until:
+		await process_frame
+	_check(setup._starts.tiles.size() > 3 and setup._starts.chosen == forest and setup._start_drawn == forest and KnownBiomes.start(settings) == forest,
+		"the biomes on its map are on the page, the forest chosen before is the start again: %d" % setup._starts.tiles.size())
+	_check(not _texts_of(setup._starts).has(Lang.t("[start_maps_are_read]")) and KnownBiomes.old().is_empty(), "the look is over")
+	mm.close_setup()
+	store.erase()
 	settings.values.merge(was, true)
 	settings.save()
 
@@ -5502,6 +5572,8 @@ func _run_start() -> void:
 	_check(main.character.born >= 0.0 and main.hud.next_step._left > 0.9,
 		"a newcomer's first day is counted from their first look at the world: born %s, %s of it left" % [main.character.born, main.hud.next_step._left])
 	_check(main.hud.book_hint._newborn(), "and all that comes over them is news")
+	await _frames(2)
+	_check(KnownBiomes.has(Biomes.of(main.clock.biome).get("id", "no biome")), "the biome the player stands in is one a new world may start in")
 	var bag := Bag.new()
 	main.save.track("bag", bag)
 	bag.items = {"core:stick": 3.0}

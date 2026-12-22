@@ -9,9 +9,10 @@ extends "res://src/client/ui/kit/window.gd"
 ## The map is in a frame as large as the character's on «Персонаж»
 ## (FigureStage), with four arrows at its sides that move it 2/3 of its size that way:
 ## the part still in sight is moved, only the new strip is drawn. The row «Старт» opens a page of
-## the biomes a world may start in, with their pictures (StartPage): the one picked is shown by
-## the map and the line at once, a note says when it has no place fit for a start (the world
-## starts on a meadow then). The mods of the new world
+## the biomes a world may start in that the player has been in, with their pictures (StartPage): the one picked is
+## shown by the map and the line at once, a note says when it has no place fit for a start (the world
+## starts on a meadow then). The first time, the maps of the worlds played before the game kept the biomes are
+## looked through for them while the screen is open (MapBiomes). The mods of the new world
 ## are a page of their own, opened from the row «Моды», with a page per mod of several
 ## bundles, each left with "Назад" (or Escape). "Создать мир" (or Enter) keeps the choice in Settings and starts the world,
 ## "Назад" (or Escape) leaves it.
@@ -37,6 +38,8 @@ const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const StartLine := preload("res://src/client/ui/start_line.gd")
 const StartPage := preload("res://src/client/ui/start_page.gd")
+const MapBiomes := preload("res://src/client/ui/map_biomes.gd")
+const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
 
 const VALUE_WIDTH := 84
 const ARROW := 32
@@ -80,8 +83,12 @@ var land: LandMap
 ## What lies near the start, under the map, and the note that the biome chosen has no place fit for one.
 var _near: StartLine
 var _missed_note: Label
-## The biomes of the page «Старт» while it is shown.
+## The biomes of the page «Старт» while it is shown, and the biome's name in the row «Старт».
 var _starts: StartPage = null
+var _start_name: Label = null
+## The maps of the worlds played before, looked through for biomes, and the start the map is drawn for.
+var _maps := MapBiomes.new()
+var _start_drawn := 0
 ## The starts «Случайный биом» has had since it was pressed, until one with a place fit for a start came up.
 var _rolled: Array[int] = []
 var _start_button: Button
@@ -193,12 +200,12 @@ func _build_rows() -> void:
 	var s = game.settings
 	if _page == "start":
 		_starts = StartPage.new()
-		_starts.fill(StartPage.biomes_of(s.world_mods()), int(s.value("world_start")))
+		_starts.fill(StartPage.biomes_of(s.world_mods()), KnownBiomes.start(s), not _maps.done())
 		_starts.picked.connect(func(number: int) -> void:
 			_rolled.clear()
 			_pick_start(number))
 		_starts.rolled.connect(func() -> void:
-			_rolled.assign([int(s.value("world_start"))])
+			_rolled.assign([KnownBiomes.start(s)])
 			_roll_start())
 		_list.add_child(_starts)
 		return
@@ -375,6 +382,7 @@ func _start_row() -> void:
 	var label := _choices.name_label("[start_n2]")
 	row.add_child(label)
 	var value := UiStyle.label(StartPage.title_of(_start_biome()))
+	_start_name = value
 	value.custom_minimum_size = Vector2(VALUE_WIDTH + ARROW + 2, ARROW)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -390,9 +398,9 @@ func _start_row() -> void:
 		_show_page("start"), ARROW))
 
 
-## The biome chosen for the start, an entry of StartPage.biomes_of ([] when the mods chosen have it not).
+## The biome the world starts in, an entry of StartPage.biomes_of ([] when the mods chosen have not even the usual one).
 func _start_biome() -> Array:
-	return StartPage.find(game.settings.world_mods(), int(game.settings.value("world_start")))
+	return StartPage.find(game.settings.world_mods(), KnownBiomes.start(game.settings))
 
 
 func _pick_start(number: int) -> void:
@@ -402,7 +410,7 @@ func _pick_start(number: int) -> void:
 
 ## «Случайный биом»: one of the starts it has not had yet, any of them as likely.
 func _roll_start() -> void:
-	var numbers := StartPage.biomes_of(game.settings.world_mods()).map(func(e: Array) -> int: return e[1])
+	var numbers := StartPage.opened(StartPage.biomes_of(game.settings.world_mods())).map(func(e: Array) -> int: return e[1])
 	var left := numbers.filter(func(n: int) -> bool: return not n in _rolled)
 	if left.is_empty():
 		_rolled.clear()
@@ -589,7 +597,9 @@ func _fit_map() -> void:
 ## middle and moves with the biomes chosen (a meadow nearer or farther) while the land does not, so a map
 ## always round it seemed to move the world. The arrows move it on.
 func _restart_map(to_middle := false) -> void:
-	land.show_land(int(game.settings.value("world_seed")), game.settings.world_options(), game.settings.world_mods(),
+	var options: Dictionary = game.settings.world_options()
+	_start_drawn = options.start
+	land.show_land(int(game.settings.value("world_seed")), options, game.settings.world_mods(),
 		Vector2i.ZERO if to_middle else land.middle, null, to_middle or (land.marked and land.in_sight(land.marked_at)))
 	_check_saved()
 
@@ -604,6 +614,22 @@ func _process(_delta: float) -> void:
 		# Laid out by now; the browser test taps the button from this line.
 		_shown = true
 		Journal.info("ui", "world setup shown: start %s" % _start_button.get_global_rect())
+	if not _maps.done():
+		_look_through_maps()
+
+
+## A little more of the maps of the worlds played before: the biomes found in them come onto the page «Старт», and the
+## one chosen for the start before the game asked where the player had been is the start again.
+func _look_through_maps() -> void:
+	var found := _maps.step()
+	if found and KnownBiomes.start(game.settings) != _start_drawn:
+		_restart_map(true)
+		if _page == "world":
+			_start_name.text = StartPage.title_of(_start_biome())
+	if _page == "start" and (found or _maps.done()):
+		var at := _scroll.scroll_vertical
+		_build_rows()
+		ScrollKeep.put(_scroll, at)
 
 
 ## On «Мир» up and down pick a row, left and right change it (right opens the mods from
