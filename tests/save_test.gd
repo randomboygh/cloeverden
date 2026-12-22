@@ -267,6 +267,78 @@ func _held_blueprint(main: Node) -> void:
 	await _frames(3)
 
 
+## The build mode under a finger (the user's picks of 2026-12-22, backlog 2з items 10 and 11): a cell of the palette held
+## makes its block a favourite, first in the palette, and the lift chooses nothing; held again it is none; a figure led
+## over the ground has its size over it, clear of the finger, and the size goes as the figure is drawn.
+func _drawn_by_finger(main: Node) -> void:
+	var was_touch: bool = main.controls.touch
+	var was_size := root.size
+	root.size = Vector2i(480, 960)
+	main.controls.set_touch(true)
+	for id in ["resources:dirt", "materials:planks", "materials:brick"]:
+		main.host.player.inventory.add(id, 30)
+	await _frames(3)
+	main.build.enter("materials:planks")
+	main.build.set_kind("plane")
+	await _frames(3)
+	var bar = main.hud.build_bar
+	var liked: Array = main.settings.favourite_list().duplicate()
+	for id: String in liked:
+		main.settings.set_favourite(id, false)
+	bar.refresh()
+	bar.strip.scroll(-100)
+	var id: String = bar.items[2]
+	for time in 2:
+		var at: int = bar.items.find(id)
+		var cell: Control = bar.slots[at - bar.strip.first]
+		var pos := cell.get_global_transform() * (cell.size * 0.5)
+		_touch(pos, true)
+		await _wait_ms(700)
+		_touch(pos, false)
+		await _frames(3)
+		_check(main.settings.favourite(id) == (time == 0) and (bar.items[0] == id) == (time == 0) and bar.slots[0].liked == (time == 0),
+			"a cell of the palette held %s: %s, %s" % ["is a favourite, first" if time == 0 else "again is none", main.settings.favourite_list(), bar.items])
+		_check(main.build.chosen() == "materials:planks", "and the lift chooses nothing: %s" % main.build.chosen())
+	for was: String in liked:
+		main.settings.set_favourite(was, true)
+	root.size = Vector2i(1280, 720)
+	await _frames(3)
+	var tag = main.hud.stroke_size
+	_check(not tag.visible, "no figure, no size")
+	var led := Vector2(560, 200)
+	_touch(led, true)
+	var until := Time.get_ticks_msec() + 5000
+	while not tag.visible and Time.get_ticks_msec() < until:
+		await process_frame
+	for i in 20:
+		led += Vector2(4.0, 2.0)
+		var drag := InputEventScreenDrag.new()
+		drag.position = led
+		drag.relative = Vector2(4.0, 2.0)
+		Input.parse_input_event(drag)
+		await process_frame
+	await _frames(3)
+	var s: Dictionary = main.controls.stroke
+	var side: Vector3i = (s.get("last", Vector3i.ZERO) - s.get("first", Vector3i.ZERO)).abs() + Vector3i.ONE
+	var box: Rect2 = tag.get_global_transform() * Rect2(Vector2.ZERO, tag.size)
+	_check(tag.visible and tag._sides.text == "%d×%d×1" % [side.x, side.z] and side.x > 2, "the size of the figure led: %s, %s" % [tag._sides.text, side])
+	_check(Rect2(Vector2.ZERO, root.size).encloses(box) and box.end.y < led.y - 20.0, "it stands over the finger: %s, %s" % [box, led])
+	var count := int(tag._count.text.trim_prefix("×"))
+	_touch(led, false)
+	until = Time.get_ticks_msec() + 5000
+	while main.plans.cells.is_empty() and Time.get_ticks_msec() < until:
+		await process_frame
+	await _frames(3)
+	var blocks: Array = main.plans.cells.values().filter(func(item: String) -> bool: return item == "materials:planks")
+	_check(not tag.visible and count > 0 and blocks.size() == count, "let go, the figure takes as many as told, the size is gone: %d, %d" % [count, blocks.size()])
+	main.session.plans.erase(main.session.actions, main.host.player, main.session.plans.cells.keys())
+	await _frames(3)
+	main.build.leave()
+	main.controls.set_touch(was_touch)
+	root.size = was_size
+	await _frames(3)
+
+
 func _mouse(pos: Vector2, down: bool) -> void:
 	_mouse_to(pos)
 	var b := InputEventMouseButton.new()
@@ -2674,6 +2746,7 @@ func _run_clear_data() -> void:
 	await _photo_mode(main)
 	await _held_props(main)
 	await _held_blueprint(main)
+	await _drawn_by_finger(main)
 	await _hung_on_trunk(main)
 	await _body_by_button(main)
 	await _press_on_field(main)
