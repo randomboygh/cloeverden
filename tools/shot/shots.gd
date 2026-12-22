@@ -2774,7 +2774,7 @@ const SHOTS := {
 	"craft-salting": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "animals:salted_meat"},
 	"craft-dry-alone": {"time": 0.42, "season": 1, "touch": true, "craft": true, "dry": true, "recipe": "materials:leather", "alone_open": true, "skills": {"craft": 2}},
 	# Batches in a furnace (decision 237, backlog 2ф item 1): the craft tab at a kiln and at a forge with bellows,
-	# «Партия ×N» in the place of «×5», one slot ready and two at work; a kiln whose fire goes out before.
+	# «×N» of a full stack in the place of «×5», one slot ready and two at work; a kiln whose fire goes out before.
 	"batch-kiln": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4},
 		"put": [["tools:kiln", [-2.0, -3.0], {"fuel": 1300.0}], ["tools:chest", [3.0, -1.0]], ["tools:workbench", [2.0, 2.0]]],
 		"batch": ["tools:kiln", "tools:brick"]},

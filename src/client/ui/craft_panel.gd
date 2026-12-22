@@ -86,8 +86,8 @@ var _tabs: IconTabs
 ## «Все» first (the user's ask, 2026-11-29).
 var _wear_tabs: IconTabs
 var _stations: HBoxContainer
-## The room for the stations on the line of «Сделать», in UI pixels (see fit_width).
-var _stations_room := 180
+## How many stations fit the line of «Сделать» (see fit_width).
+var _stations_fit := 6
 ## Dragging over the cells scrolls them.
 var _drag: DragScroll
 ## «Поиск» over the cells, shown by pulling them down (PullSearch).
@@ -133,8 +133,8 @@ var _make_one: Button
 var _make_parts: Button
 var _make_five: Button
 var _make_most: Button
-## «Партия ×N» in the place of «×5» for what a kiln, a forge or a bloomery makes (Workshop.takes_batch;
-## the owner's pick, 2026-12-22): leaves a slot's worth, a stack, at the station to go on by itself.
+## «×N» in the place of «×5» for what a kiln, a forge or a bloomery makes (Workshop.takes_batch; the
+## owner's pick, 2026-12-22): leaves a batch, a slot's worth, a stack, at the station to go on by itself.
 var _batch: Button
 ## The stations near the recipe's work is left at and what lies in them.
 var _work_panel: PanelContainer
@@ -364,9 +364,9 @@ func _ready() -> void:
 	# stations on the left (hands first, then those near, then the far ones dimmed);
 	# «сделать» (amber, as wide as the inventory's action button) on the right, joined after
 	# «MAX» when more than one can be made and «×5» when five can (then «сделать» takes two
-	# thirds of its width and each of them a third); what a furnace takes a batch of has
-	# «Партия ×N» for «×5». A thing whose parts are short but can be made gets «>|» (a third,
-	# amber) after a faded «сделать».
+	# thirds of its width and each of them a third); what a furnace takes a batch of has «×N»
+	# of a full stack for «×5». A thing whose parts are short but can be made gets «>|» (a
+	# third, amber) after a faded «сделать».
 	_make = HBoxContainer.new()
 	_make.add_theme_constant_override("separation", 4)
 	box.add_child(_make)
@@ -494,7 +494,7 @@ func fit_width(w: int) -> void:
 	_title_room = w - 2 * UiStyle.WELL_PAD - 30
 	_fit_title()
 	# What «Сделать | ×5 | MAX» leaves of the line for the stations.
-	_stations_room = w - 2 * UiStyle.WELL_PAD - roundi(TabRow.WIDE * 4.0 / 3.0) - 8
+	_stations_fit = maxi(1, (w - 2 * UiStyle.WELL_PAD - roundi(TabRow.WIDE * 4.0 / 3.0) - 8) / (IconTabs.SIDE + 2))
 	var room := w - 2 * UiStyle.WELL_PAD - QUEUE_INFO - QUEUE_BUTTONS - 3 * 6 - 16
 	_job_fit = maxi(1, room / (JOB_SLOT + 4))
 
@@ -571,6 +571,7 @@ func refresh_now() -> void:
 			on_layout.call()
 		return
 	_empty.text = "[no_recipes_yet_gather_fiber]"
+	_show_stations(known, stations)
 	# Tabs of the kinds of things the recipes known make.
 	var have := {}
 	for r: Dictionary in known:
@@ -626,7 +627,6 @@ func refresh_now() -> void:
 		_cells[id].selected = id == _chosen
 		Kit.dot(_cells[id], not _free() and _marks.is_new("r:" + id))
 	_show_details(stations)
-	_show_stations(known, stations)
 	_show_queue()
 	_cap = list_height
 	_fit_list()
@@ -870,7 +870,7 @@ func _dye_chosen() -> String:
 	return _dye if _dye != "" and not r.is_empty() and Items.dyeable(r.makes) else ""
 
 
-## «Партия ×N»: as much of the chosen recipe as one slot of its station holds, left there.
+## «×N» at a furnace: as much of the chosen recipe as one slot of it holds, left there.
 func _start_batch() -> void:
 	_leave(_chosen, _dye_chosen())
 
@@ -1192,9 +1192,8 @@ func _show_stations(known: Array, near: Dictionary) -> void:
 	for r: Dictionary in known:
 		if r.at != "" and not ids.has(r.at):
 			ids.append(r.at)
-	# As many as the line has room for: the far ones go first. «Партия ×N» is wider than «×5».
-	var room := _stations_room - (roundi(_batch.get_combined_minimum_size().x - TabRow.WIDE / 3.0) if _batch.visible else 0)
-	ids.resize(mini(ids.size(), maxi(1, room / (IconTabs.SIDE + 2))))
+	# As many as the line has room for: the far ones go first.
+	ids.resize(mini(ids.size(), _stations_fit))
 	while _stations.get_child_count() < ids.size():
 		var chip := _chip()
 		chip.custom_minimum_size = Vector2(IconTabs.SIDE, IconTabs.SIDE - 2)
@@ -1297,7 +1296,7 @@ func _show_details(near: Dictionary) -> void:
 		else:
 			parts_only = true
 	_facts.show_groups([["[materials]", needs], ["[parts_first]", parts], ["[where]", at],
-		["[with]", tools], ["[time]", time], ["[as_a_batch]", batch], ["[product]", made], ["[byproduct_n2]", also]])
+		["[with]", tools], ["[time]", time], [_batch.text, batch], ["[product]", made], ["[byproduct_n2]", also]])
 	_make_one.disabled = not can
 	_make_five.visible = times >= 5 and not _batch.visible
 	_make_most.visible = times > 1
@@ -1309,15 +1308,16 @@ func _show_details(near: Dictionary) -> void:
 		_make_parts.custom_minimum_size.x = TabRow.WIDE - _make_one.custom_minimum_size.x + 2
 	elif _make_most.visible or _batch.visible:
 		_make_one.custom_minimum_size.x = roundf(TabRow.WIDE * 2.0 / 3.0)
-		for b: Button in [_make_five, _make_most]:
+		for b: Button in [_make_five, _batch, _make_most]:
 			b.custom_minimum_size.x = TabRow.WIDE - _make_one.custom_minimum_size.x + 2
 	else:
 		_make_one.custom_minimum_size.x = TabRow.WIDE
 
 
-## The batch of recipe `r`, made `times` times at most now: «Партия ×N», N a full stack of what it
-## makes (less when there is less to make it of), and the stations near its work is left at with
-## what lies in them. Gives the facts of a batch: the game hours one takes.
+## The batch of recipe `r`, made `times` times at most now: «×N», N a full stack of what it makes
+## (less when there is less to make it of; no word on it, the owner's pick of 2026-12-22), and the
+## stations near its work is left at with what lies in them. Gives the facts of a batch: the game
+## hours one takes, shown under the button's own «×N».
 func _show_batch(r: Dictionary, times: int) -> Array:
 	var shop = game.workshop
 	var near: Array = shop.alone_stations(r) if Items.batch(r.at) > 0.0 else []
@@ -1328,7 +1328,7 @@ func _show_batch(r: Dictionary, times: int) -> Array:
 		return []
 	NewsMarks.watch(_batch, "craft/batch")
 	var stack := Workshop.times_a_slot(r)
-	_batch.text = Lang.f("[batch_d]", [(mini(times, stack) if times > 0 else stack) * int(r.count)])
+	_batch.text = "×%d" % ((mini(times, stack) if times > 0 else stack) * int(r.count))
 	_batch.disabled = shop.why_not(r, true) != ""
 	var hours := maxi(1, ceili(shop.left_days(r) * 24.0))
 	_batch.tooltip_text = Lang.f("[leave_a_batch]", [hours])

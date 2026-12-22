@@ -40,8 +40,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   (`start` with `AS_BATCH`, the request `craft`'s last field 3; `takes_batch(r)`) the work is left there by `leave` as at
   a station of its own work: `batch` times the recipe's `time` in game time however many there are, up to a stack a slot
   (`times_a_slot`), in the one near with the most free slots (`Placed.left_at`, `alone_station`); a group does not speed
-  it, bellows do (`left_days`). A small number is quicker standing by. The craft tab has «Партия ×N» in the place of
-  «×5» for what such a furnace makes: N is a full stack (less when there is less to make it of), a tap fills a slot;
+  it, bellows do (`left_days`). A small number is quicker standing by. The craft tab has «×N» in the place of
+  «×5» for what such a furnace makes: N is a full stack (less when there is less to make it of; no word on the button,
+  the user's pick of 2026-12-22, its hours stand under the same «×N»), a tap fills a slot;
   «Повторить последнее» leaves one more batch after a batch. Under the recipe stands a line for each station near its work
   may be left at, racks and smokehouses too (`src/client/ui/station_work.gd`, `StationWork`): the slots with a strip
   under each of how far it is, the game hours till the next is ready, those its fire burns on (`Placed.burns_on`; red when

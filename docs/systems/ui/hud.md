@@ -170,7 +170,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   «Byproduct» in a row; the recipe's name takes a line with no picture of its own and no «get» gift (the test's
   free things), otherwise the crafting window is wider than the bag; then one line: on the right a yellow «make»
   as wide as the bag's action button (`TabRow.WIDE`); if more than one can be made — «MAX» before it, from five
-  — and «×5» (then «make» is 2/3 of the width, they 1/3 each; for what a kiln, a forge or a bloomery makes «Batch ×N»
+  — and «×5» (then «make» is 2/3 of the width, they 1/3 each; for what a kiln, a forge or a bloomery makes «×N»
   stands in the place of «×5», N a full stack, and under the panel a line for each such station near with its slots,
   `StationWork`, [workshop.md](../crafting/workshop.md), user 2026-12-22), on the left the stations in a row (hands, near
   ones, then far ones pale — as many as fit); at a dye vat «wash out | dye anew» (amber) in its place. In the recipe's head, before «?», a pin pins the recipe (lit while

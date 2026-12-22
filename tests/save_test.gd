@@ -1834,8 +1834,8 @@ func _feed_from_chest(main: Node) -> void:
 	await _frames(3)
 
 
-## «Партия ×N» of the craft tab (decision 237): at a kiln it stands in the place of «×5» with a full stack of what is
-## made, a tap leaves that many in the kiln with nothing queued, the line of the kiln under the recipe shows them on the
+## The batch's button «×N» of the craft tab (decision 237): at a kiln it stands in the place of «×5» with a full stack
+## of what is made, a tap leaves that many in the kiln with nothing queued, the line of the kiln under the recipe shows them on the
 ## way and takes them once ready, «Повторить последнее» leaves one more. At a dye vat the line is put away.
 func _batch_by_button(main: Node) -> void:
 	var hud = main.hud
@@ -1868,7 +1868,7 @@ func _batch_by_button(main: Node) -> void:
 	var craft = hud.bag.craft
 	craft.choose_recipe(brick.id)
 	await _frames(2)
-	_check(craft._batch.is_visible_in_tree() and not craft._batch.disabled and craft._batch.text == Lang.f("[batch_d]", [stack])
+	_check(craft._batch.is_visible_in_tree() and not craft._batch.disabled and craft._batch.text == "×%d" % stack
 		and not craft._make_five.visible and craft._make_most.visible, "a kiln's recipe has a batch of a full stack in the place of «×5»: %s" % craft._batch.text)
 	_check(craft._work.is_visible_in_tree() and craft._work._lines.size() == 1 and craft._work._lines[0].take.disabled, "and a line for the kiln, empty yet")
 	craft._batch.pressed.emit()
@@ -1878,7 +1878,7 @@ func _batch_by_button(main: Node) -> void:
 	var line: Dictionary = craft._work._lines[0]
 	_check(line.cells[0].slot.number == str(stack) and line.cells[0].slot.inactive and line.cells[0].share >= 0.0 and line.left.visible and line.take.disabled,
 		"the line shows it on its way: %s" % line.cells[0].slot.number)
-	_check(craft._batch.text == Lang.f("[batch_d]", [6]), "with less to make it of the next one is less: %s" % craft._batch.text)
+	_check(craft._batch.text == "×6", "with less to make it of the next one is less: %s" % craft._batch.text)
 	# Fed, the line's flame tells more hours at once (CraftPanel._on_fire).
 	var hours: String = line.fire.get_child(1).text
 	inv.add("materials:charcoal", 1)
