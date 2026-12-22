@@ -376,7 +376,7 @@ jobs:
             exit 0
           fi
           rm -f shader_names.txt
-          echo "::warning title=No list of the 3D shaders::A PC's first start after this update builds every shader four times over"
+          echo "::warning title=No list of the 3D shaders::A PC's first start after this update builds four needless programs of every shader"
           [ "$GITHUB_EVENT_NAME" != pull_request ]
 
       - name: Export the Windows and Linux builds
