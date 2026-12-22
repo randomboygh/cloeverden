@@ -584,6 +584,8 @@
       icon: bag
     - description: "[core.tips.sort]"
       icon: favourite
+    - description: "[core.tips.spread]"
+      icon: spread
     - description: "[core.tips.search]"
       icon: next_down
     - description: "[core.tips.no_pickup]"

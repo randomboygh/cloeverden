@@ -64,6 +64,7 @@ const LIFT_BUZZ_MS := 14
 ## How soon a second tap on the stack just picked opens its card, ms.
 const DOUBLE_TAP_MS := 400
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
+const MoreButton := preload("res://src/client/ui/kit/more_button.gd")
 const BuildMode := preload("res://src/client/input/build_mode.gd")
 const FarmMode := preload("res://src/client/input/farm_mode.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -101,6 +102,8 @@ const CHEST_GAP := 2
 const GLIDE_WAIT := 3000
 const SLOT := 40
 const SLOT_SMALL := 36
+## How long the panel's line of buttons holds still once it changed by itself, in ms (_still).
+const STILL_MS := 600
 ## The least width of the craft tab's column of the recipe and the queue beside the cells on
 ## a wide screen, in UI pixels; it takes what the page leaves of a window of two parts
 ## (Kit.WIDTH_DOUBLE, `_side_width`).
@@ -121,18 +124,19 @@ const USES := {
 	"open": ["act_open", "[open_it]"], "read": ["act_read", "[read_it]"],
 	"write_book": ["act_read", "[write_in_the_book]"], "write_note": ["act_read", "[write_the_note]"],
 	"hang_note": ["act_place", "[hang_the_note]"],
-	"cast": ["act_cast", "[throw_into_the_sea]"],
+	"cast": ["act_cast", "[throw_into_the_sea]"], "out": ["from_chest", "[take_from_the_chest]"],
 }
 ## What the lock keeps in the bag (the setting `bag_lock`), as bits: the hotbar row, the favourites.
 const LOCK_ROW := 1
 const LOCK_LIKED := 2
 ## The lock by what it keeps, in the order taps go round (the user's pick 2026-12-22): its picture and tip, the tips of
-## «всё в сундук» and of «Разложить по сундукам».
+## «всё в сундук» and of «Разложить по сундукам», and the words of the panel (_show_lock).
 const LOCKS := [
-	["lock_off", "[lock_off_everything_goes]", "[move_everything_to_the_chest]", "[spread_everything]"],
-	["lock_row", "[lock_on_the_first_row]", "[move_all_but_the_first_row]", "[spread_all_but_the_first_row]"],
-	["lock_liked", "[lock_on_the_favourites]", "[move_all_but_the_favourites]", "[spread_all_but_the_favourites]"],
-	["lock_both", "[lock_on_the_first_row_and]", "[move_all_but_the_first_row_and]", "[spread_all_but_the_first_row_and]"],
+	["lock_off", "[lock_off_everything_goes]", "[move_everything_to_the_chest]", "[spread_everything]", "[lock_off]"],
+	["lock_row", "[lock_on_the_first_row]", "[move_all_but_the_first_row]", "[spread_all_but_the_first_row]", "[lock_the_first_row]"],
+	["lock_liked", "[lock_on_the_favourites]", "[move_all_but_the_favourites]", "[spread_all_but_the_favourites]", "[lock_the_favourites]"],
+	["lock_both", "[lock_on_the_first_row_and]", "[move_all_but_the_first_row_and]", "[spread_all_but_the_first_row_and]",
+		"[lock_the_first_row_and]"],
 ]
 
 var game
@@ -184,19 +188,20 @@ var _to_chest: Button
 var list: VBoxContainer
 ## A grid and its cells for each chest within reach, in the order of chests.
 var chest_grids := []
-## Sorting by hand: a tap on a second slot moves the chosen stack there.
-var manual := false
-var _manual_button: Button
 ## The lock: a tap takes it on round LOCKS.
 var _lock_button: Button
 ## «По виду | по весу», in the order of Inventory.SORTS.
 var _sort_by: HBoxContainer
-## «забрать всё из сундука», shown when the chest holds something.
+## «Всё в сундук | забрать всё», shown with a chest, and its two buttons (the second while the chest holds something).
+var _all: HBoxContainer
+var _all_in: Button
 var _all_out: Button
-## «Разложить по сундукам», joined to the sorting; shown with an ordinary chest near (_show_spread).
+## «Разложить по сундукам», the main button while nothing is chosen; shown with an ordinary chest near (_show_spread).
 var _spread: Button
 var _info: Label
 var _facts: FactChips
+## What the lock keeps, in words, in place of a thing's facts while nothing is chosen.
+var _lock_words: Label
 ## «Взять» into the hand in use, «Съесть» for food, «Поставить» for what is set down,
 ## «Посадить» for a bush.
 var _use: Button
@@ -219,36 +224,37 @@ var _warm_us := 0
 var _warm_frames := 0
 var _warm_told := false
 var _repair: Button
-## «Не подбирать»: the chosen stack's things left lying by the pickup (lit while marked; backlog 2л.2).
-var _skip: Button
 ## «Избранное»: marks the chosen stack's things a favourite (a star on their slots, first in a sort).
 var _like: Button
 ## Sets a light (a torch, a candle) down in front; the wide button takes it in hand.
 var _set_down: Button
-## The line of buttons for the chosen stack: what moves or destroys it on the left, the
-## wide main one on the right (Kit's rule: the main button of a row stands on the right).
-var _use_side: HBoxContainer
-var _sorts: HBoxContainer
+## The panel's line of buttons (_build_actions): on the left the bag's own while nothing is chosen, or those of the
+## chosen stack; on the right what the main one does with it, repair and «поставить» joined to it.
+var _bag_side: HBoxContainer
 var _others: HBoxContainer
+var _use_side: HBoxContainer
+## The rarer things to do with the chosen stack (_more_rows).
+var _more: MoreButton
+## Whether the main button takes the chosen stack out of a chest.
+var _takes_out := false
+## What the line of buttons was for when last shown (_line_now), whether the player has just chosen that by hand, and
+## until when its taps do nothing (_still).
+var _line_was := ""
+var _by_hand := false
+var _still_till := 0
 ## The chosen stack's picture by its name.
 var _icon: TextureRect
-## «в сундук | всё в сундук», shown with a chest.
-var _into: HBoxContainer
 ## Dragging over the bag's slots scrolls them.
 var drag: DragScroll
-## With sorting by hand on, a finger (or the mouse) carries a stack to another cell of the
-## bag or a chest (see _build_bag).
+## A finger (or the mouse) carries a stack to another cell of the bag or a chest (see _build_bag).
 var slot_drag: SlotDrag
 ## When a tap last picked a stack (Time.get_ticks_msec): a second one soon after opens its card.
 var _picked_ms := -100000
 ## «Поиск» over the bag's slots, shown by pulling them down (PullSearch): the stacks of
 ## other names are dimmed, as those of the other kinds.
 var _search: PullSearch
-## Throw away one and all, and the bin.
-var _throw: HBoxContainer
-var _destroy: Button
-## The bin waits for its second tap.
-var _confirming := false
+## Throws the chosen stack away.
+var _drop: Button
 ## The chosen stack: the bag it is in (the character's or a chest's) and its slot.
 var taken_from = null
 var _at := -1
@@ -417,9 +423,9 @@ func _build_bag() -> void:
 	drag = DragScroll.new()
 	scroll.add_child(drag)
 	_search = PullSearch.new(drag)
-	# Always (not only while sorting by hand): a stack held a moment is taken up and goes
-	# where the finger lets it go, another cell of the list or the hotbar's slots and hands
-	# under the window, the list gliding at its top and foot; a finger that moves at once scrolls.
+	# A stack held a moment is taken up and goes where the finger lets it go, another cell
+	# of the list or the hotbar's slots and hands under the window, the list gliding at its
+	# top and foot; a finger that moves at once scrolls.
 	slot_drag = SlotDrag.new()
 	slot_drag.cells = _all_cells
 	slot_drag.far = _bar_cells
@@ -454,6 +460,11 @@ func _build_details() -> void:
 	_facts = FactChips.new()
 	_facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_child(_facts)
+	_lock_words = UiStyle.label("", UiStyle.MUTED)
+	_lock_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lock_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_lock_words.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	info.add_child(_lock_words)
 	_details_gap = Control.new()
 	_details_gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_details_gap.visible = false
@@ -461,10 +472,12 @@ func _build_details() -> void:
 	_build_actions(info)
 
 
-## The chosen stack's picture and name, and the sorting buttons beside them.
+## The chosen stack's picture and name.
 func _build_name_row(info: VBoxContainer) -> void:
 	var name_row := HBoxContainer.new()
 	name_row.add_theme_constant_override("separation", 6)
+	# As tall without the picture.
+	name_row.custom_minimum_size.y = 24
 	info.add_child(name_row)
 	_icon = TextureRect.new()
 	_icon.custom_minimum_size = Vector2(24, 24)
@@ -479,45 +492,22 @@ func _build_name_row(info: VBoxContainer) -> void:
 	_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_info.custom_minimum_size.x = 120
 	name_row.add_child(_info)
-	# At the top right: sorting by hand, and by kind | by weight | over the chests near joined.
-	var sorts := HBoxContainer.new()
-	sorts.add_theme_constant_override("separation", 4)
-	sorts.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	name_row.add_child(sorts)
-	_sorts = sorts
-	# The lock on what stays in the bag (LOCKS).
-	_lock_button = TabRow.icon_button(null, "", turn_lock)
-	sorts.add_child(_lock_button)
-	_manual_button = TabRow.icon_button(UiStyle.icon("swap"), "[move_by_taps_pick_an]", func() -> void:
-		# The chosen slot stays chosen: the next tap may move it.
-		manual = not manual
-		_confirming = false
-		refresh())
-	sorts.add_child(_manual_button)
-	var by := []
-	for k in Inventory.SORTS:
-		var icon: Texture2D = ItemIcons.picture("weight") if k == "weight" else UiStyle.icon("sort_" + k)
-		by.append([icon, "", sort.bind(k)])
-	# The third shows only with an ordinary chest near (_show_spread).
-	by.append([UiStyle.icon("spread"), "", spread_out])
-	_sort_by = TabRow.split(by)
-	sorts.add_child(_sort_by)
-	_spread = _sort_by.get_child(-1)
-	# As tall as the stack's picture by the name, so the row keeps its height.
-	for b in [_lock_button, _manual_button] + _sort_by.get_children():
-		b.custom_minimum_size = Vector2(30, 24)
 
 
-## The line of buttons under the facts.
+## The line of buttons at the panel's foot, of two faces (the owner's picks 2026-12-22, _show_line): while nothing is
+## chosen the bag's own, the main one there «Разложить по сундукам»; else what can be done with the chosen stack, on the
+## left what moves it and the list of the rarer things, on the right (Kit's rule, the owner's pick 2026-12-20) the main
+## one, wide and amber with the picture of what it does (take in hand, eat, set down, plant...), «починить» for a worn
+## tool and «поставить» for a light joined to it.
 func _build_actions(info: VBoxContainer) -> void:
-	# The buttons in one line: on the left the bin, «выбросить | выбросить все», «не подбирать»,
-	# repair and «в сундук | всё в сундук» (with a chest shown); on the right, the
-	# main one (Kit's rule, the owner's pick 2026-12-20), the wide amber one with the picture
-	# of what it does (take in hand, eat, set down, plant...), for a light «поставить | взять»
-	# joined.
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 4)
+	# As tall with no button to show (the character's tab with nothing chosen).
+	line.custom_minimum_size.y = 30
 	info.add_child(line)
+	_bag_side = HBoxContainer.new()
+	_bag_side.add_theme_constant_override("separation", 4)
+	line.add_child(_bag_side)
 	_others = HBoxContainer.new()
 	_others.add_theme_constant_override("separation", 4)
 	line.add_child(_others)
@@ -527,11 +517,17 @@ func _build_actions(info: VBoxContainer) -> void:
 	_use_side = HBoxContainer.new()
 	_use_side.add_theme_constant_override("separation", -2)
 	line.add_child(_use_side)
-	_build_use()
+	_build_bag_side(line)
+	_build_others()
+	# Repair a worn tool (at a station that mends, with what it is mended with).
+	_repair = TabRow.icon_button(UiStyle.icon("act_repair"), "[repair_at_a_repair_station]", _acts(func() -> void:
+		game.net.request(Protocol.REPAIR, [_at])))
+	_repair.custom_minimum_size = Vector2(30, 30)
+	_use_side.add_child(_repair)
 	# A light (a torch, a candle) is taken into the hand by the wide part, and set down in the
 	# build mode (its «Свет» tab, carried as a thing is) by the narrow part joined to it (the
 	# user's ask, 2026-12-20).
-	_set_down = _button("", func() -> void:
+	_set_down = _button("", _acts(func() -> void:
 		var id: String = taken_from.slots[_at][0]
 		# A written note is hung on the wall (or the trunk) in front, as a picture is set down (backlog 2о item 4).
 		if Notes.is_note(id):
@@ -539,24 +535,61 @@ func _build_actions(info: VBoxContainer) -> void:
 				close()
 			return
 		close()
-		game.build.enter(id))
+		game.build.enter(id)))
 	_set_down.icon = UiStyle.centred(UiStyle.icon(USES.build[0]))
 	_set_down.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_set_down.tooltip_text = USES.build[1]
 	_use_side.add_child(_set_down)
-	# The narrow helper left of the wide main one.
-	_use_side.move_child(_set_down, 0)
-	_build_others()
+	_build_use()
+
+
+## The bag's own buttons: the lock on what stays in it (LOCKS), sorting by kind | by weight, everything into the chest
+## shown | everything out of it, and on the right the wide amber «Разложить по сундукам».
+func _build_bag_side(line: HBoxContainer) -> void:
+	_lock_button = TabRow.icon_button(null, "", _acts(turn_lock))
+	_bag_side.add_child(_lock_button)
+	var by := []
+	for k in Inventory.SORTS:
+		var icon: Texture2D = ItemIcons.picture("weight") if k == "weight" else UiStyle.icon("sort_" + k)
+		by.append([icon, "", _acts(sort.bind(k))])
+	_sort_by = TabRow.split(by)
+	_bag_side.add_child(_sort_by)
+	_all = TabRow.split([
+		[UiStyle.icon("to_chest_all"), "", _acts(put_all_in_chest)],
+		[UiStyle.icon("from_chest_all"), "[take_everything_from_the_chest]", _acts(_take_all_from_chest)],
+	])
+	_all_in = _all.get_child(0)
+	_all_out = _all.get_child(1)
+	_bag_side.add_child(_all)
+	for b: Button in [_lock_button] + _sort_by.get_children() + _all.get_children():
+		b.custom_minimum_size = Vector2(30, 30)
+	_spread = _main_button(_acts(spread_out))
+	_spread.icon = UiStyle.centred(UiStyle.icon("spread"))
+	line.add_child(_spread)
+
+
+## A wide amber button with a dark picture, its action `action`.
+func _main_button(action: Callable) -> Button:
+	var b := _button("", action)
+	b.custom_minimum_size.x = USE_WIDTH
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiStyle.accent(b)
+	for c in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
+		b.add_theme_color_override(c, UiStyle.DARK_INK)
+	b.add_theme_color_override("icon_disabled_color", Color(UiStyle.DARK_INK, 0.5))
+	return b
 
 
 ## The wide amber button: take in hand, wear, eat, plant, build, set down...
 func _build_use() -> void:
-	_use = _button("", func() -> void:
+	_use = _main_button(_acts(func() -> void:
 		if _worn != "":
 			_use_worn()
 			return
 		var id: String = taken_from.slots[_at][0]
-		if Books.any_book(id):
+		if _takes_out:
+			_move_chosen()
+		elif Books.any_book(id):
 			game.hud.open_written(_at)
 		elif Notes.any_note(id):
 			game.hud.open_own_note(_at)
@@ -593,49 +626,68 @@ func _build_use() -> void:
 			if game.props.put_from_bag(id, _at):
 				close()
 		else:
-			game.controls.hold(id))
-	_use.custom_minimum_size.x = USE_WIDTH
-	_use.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiStyle.accent(_use)
-	# Its picture dark on the amber.
-	for c in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
-		_use.add_theme_color_override(c, UiStyle.DARK_INK)
-	_use.add_theme_color_override("icon_disabled_color", Color(UiStyle.DARK_INK, 0.5))
+			game.controls.hold(id)))
 	_use_side.add_child(_use)
 
 
-## On the left, from the left: the bin, throw away, «don't pick up», favourite, repair, to and from the chest.
+## The chosen stack's buttons on the left: the list of the rarer things to do, favourite, throw away, into the chest (out
+## of it for a thing lying there that the main button has another use for).
 func _build_others() -> void:
-	# The chosen stack into the chest (out of it when it lies there); all the bag into
-	# it, and all of it back when it holds something.
-	_into = TabRow.split([
-		[UiStyle.icon("to_chest"), "[move_to_the_chest]", _move_chosen],
-		[UiStyle.icon("to_chest_all"), "", put_all_in_chest],
-		[UiStyle.icon("from_chest_all"), "[take_everything_from_the_chest]", _take_all_from_chest],
-	])
-	_to_chest = _into.get_child(0)
-	_all_out = _into.get_child(2)
-	_throw = TabRow.split([
-		[UiStyle.icon("drop_one"), "[drop_one]", func() -> void: game.net.request(Protocol.THROW, [_at, 1])],
-		[UiStyle.icon("drop_all"), "[drop_all]", func() -> void: game.net.request(Protocol.THROW, [_at, 1 << 20])],
-	])
-	# Repair a worn tool (at a station that mends, with what it is mended with), before
-	# throwing away.
-	_repair = TabRow.icon_button(UiStyle.icon("act_repair"), "[repair_at_a_repair_station]", func() -> void:
-		game.net.request(Protocol.REPAIR, [_at]))
-	_like = TabRow.icon_button(UiStyle.icon("favourite"), "[add_to_favourites]", _toggle_like)
-	_skip = TabRow.icon_button(UiStyle.icon("no_pickup"), "[dont_pick_up]", _toggle_skip)
-	_destroy = TabRow.icon_button(UiStyle.icon("trash"), "[destroy]", func() -> void:
-		if _confirming:
-			destroy_chosen()
-		else:
-			_confirming = true
-			refresh())
-	# Mirrored order (the owner's ask, 2026-12-21): the bin leftmost, the chest buttons nearest the main one.
-	for b in [_destroy, _throw, _skip, _like, _repair, _into]:
-		_others.add_child(b)
-	for b in _into.get_children() + _throw.get_children() + [_repair, _like, _skip, _destroy]:
+	_more = MoreButton.new()
+	_more.tooltip_text = "[more_actions]"
+	_more.rows = _more_rows
+	_more.layer = get_parent() as Control
+	_more.opened.connect(NewsMarks.see.bind("bag/more"))
+	_like = TabRow.icon_button(UiStyle.icon("favourite"), "[add_to_favourites]", _acts(_toggle_like))
+	_drop = TabRow.icon_button(UiStyle.icon("drop_all"), "[drop_all]", _acts(_throw.bind(1 << 20)))
+	_to_chest = TabRow.icon_button(UiStyle.icon("to_chest"), "[move_to_the_chest]", _acts(_move_chosen))
+	for b: Button in [_more, _like, _drop, _to_chest]:
 		b.custom_minimum_size = Vector2(30, 30)
+		_others.add_child(b)
+
+
+## What the list «…» offers for the chosen stack (MoreButton.rows; the owner's pick 2026-12-22): destroy it, asked twice;
+## leave such things lying, or pick them up again; throw one of them away.
+func _more_rows() -> Array:
+	var s = taken_from.slots[_at] if taken_from != null else null
+	if s == null:
+		return []
+	var out := [[UiStyle.icon("trash"), "[destroy]", destroy_chosen, "[press_again_to_destroy_it]"],
+		[UiStyle.icon("no_pickup"), "[pick_up_again]" if game.settings.skips(s[0]) else "[dont_pick_up]", _toggle_skip]]
+	if taken_from == game.character.inventory and s[1] > 1:
+		out.append([UiStyle.icon("drop_one"), "[drop_one]", _throw.bind(1)])
+	return out
+
+
+## Throws `n` of the chosen stack away, as many as it has.
+func _throw(n: int) -> void:
+	game.net.request(Protocol.THROW, [_at, n])
+
+
+## `action` of a button of the line, done unless the line holds still (_still).
+func _acts(action: Callable) -> Callable:
+	return func() -> void:
+		if not _still():
+			action.call()
+
+
+## Whether the line of buttons holds still: it changed by itself (the last berry eaten, a stack thrown away or taken out
+## of a chest), and a finger tapping on must not press what came under it. Each such tap holds it on, for STILL_MS more.
+func _still() -> bool:
+	var now := Time.get_ticks_msec()
+	if now >= _still_till:
+		return false
+	_still_till = now + STILL_MS
+	return true
+
+
+## What the line of buttons is for now: the figure's slot, the bag, or the chosen stack and what the main button does.
+func _line_now() -> String:
+	if _worn != "":
+		return _worn
+	if taken_from == null:
+		return "bag" if _bag_page.visible else ""
+	return "%s %s %s" % [_where(taken_from), taken_from.slots[_at][0], _use.tooltip_text]
 
 
 ## Marks the chosen stack's things «Не подбирать», or takes the mark off (Settings.set_skip), and says so.
@@ -729,7 +781,7 @@ func _tap_person_now(k: String) -> void:
 	# A touch that scrolled the tab picks nothing.
 	if not _person_drag.take_tap():
 		return
-	_confirming = false
+	_by_hand = true
 	var inv = game.character.inventory
 	var chosen: int = _at if taken_from == inv and taken_from.slots[_at] != null and Items.wear_on(taken_from.slots[_at][0]) == k else -1
 	var again := _worn == k
@@ -809,10 +861,9 @@ func show_tab(tab: String) -> void:
 	_person_scroll.visible = tab == "person"
 	_bottom.visible = tab == "bag" or tab == "person"
 	_body.visible = _bottom.visible
-	# Sorting is the bag's; the chest's buttons too (a stack chosen in a chest stays
-	# chosen, the character's tab shows it).
-	_sorts.visible = tab == "bag"
-	_into.visible = false
+	# The chest's buttons are the bag's (a stack chosen in a chest stays chosen, the character's
+	# tab shows it).
+	_by_hand = true
 	if tab != "bag":
 		_chest_buttons.visible = false
 	craft.visible = tab == "craft"
@@ -866,6 +917,7 @@ func open() -> void:
 	visible = true
 	move_to_front()
 	_chests_seen = "-"
+	_by_hand = true
 	refresh()
 	craft.refresh_now()
 
@@ -875,8 +927,6 @@ func close() -> void:
 	_glide_chest = {}
 	let_go()
 	slot_drag.cancel()
-	# Sorting by hand is for one look into the bag.
-	manual = false
 	chest_entry = {}
 	_search.put_away(true)
 	craft.search.put_away(true)
@@ -929,7 +979,6 @@ func _glide_to_chest() -> void:
 
 func _show_chest(e: Dictionary) -> void:
 	chest_entry = e
-	_confirming = false
 
 
 ## Opens the craft tab at station `e` (see Props.placed).
@@ -1100,6 +1149,7 @@ func _place() -> void:
 	if bottom:
 		high = minf(high, floorf(screen.y * LOW_SHARE))
 	_fit_head()
+	_keep_lines(2 if _bag_page.visible else 1)
 	var full := list.get_combined_minimum_size()
 	var row := slot + 4
 	# Up to ROWS whole rows; the rest scrolls (its bar a gap right of the slots).
@@ -1117,6 +1167,11 @@ func _place() -> void:
 		_person_scroll.custom_minimum_size.y = person.get_combined_minimum_size().y
 	reset_size()
 	var over := size.y - high
+	if _bottom.visible and over > 0.0:
+		# The slots are worth more than the room for a second line of facts.
+		_keep_lines(1)
+		reset_size()
+		over = size.y - high
 	if page != null and over > 0.0:
 		# It scrolls in the room there is.
 		page.custom_minimum_size.y = maxf(90.0, page.full_height() - over)
@@ -1150,10 +1205,6 @@ func _place() -> void:
 	position = (at * scale.x).floor()
 
 
-## A tap on slot `i` of the bag (`chest` -1) or of chest `chest` of chests: picks it,
-## lets the chosen one go, or (sorting by hand) moves the chosen stack there and lets it
-## go. A chest tapped is the one the chest buttons work on. A second tap within DOUBLE_TAP_MS
-## on the stack the first one picked opens its card in «Книга знаний» (and it stays picked).
 ## A double tap on slot `i` of the bag (`chest` -1) or of a chest: the card of the thing
 ## there in «Книга знаний».
 func _book(i: int, chest: int) -> void:
@@ -1165,6 +1216,10 @@ func _book(i: int, chest: int) -> void:
 	game.hud.open_book_at("item", inv.slots[i][0])
 
 
+## A tap on slot `i` of the bag (`chest` -1) or of chest `chest` of chests: picks it, or
+## lets the chosen one go. A chest tapped is the one the chest buttons work on. A second tap
+## within DOUBLE_TAP_MS on the stack the first one picked opens its card in «Книга знаний» (and
+## it stays picked).
 func tap_slot(i: int, chest := -1) -> void:
 	if not drag.take_tap():
 		return
@@ -1175,23 +1230,18 @@ func tap_slot(i: int, chest := -1) -> void:
 	var to = game.character.inventory if chest < 0 else chest_entry.get("items")
 	if to == null:
 		return
-	_confirming = false
 	var now := Time.get_ticks_msec()
 	if taken_from == to and _at == i and now - _picked_ms <= DOUBLE_TAP_MS:
 		_picked_ms = -100000
 		_book(i, chest)
 		return
-	if taken_from == to and _at == i:
-		let_go()
-	elif taken_from == null or not manual:
-		let_go()
-		if to.slots[i] != null:
-			taken_from = to
-			_at = i
-			_picked_ms = now
-	else:
-		_put(taken_from, _at, to, i)
-		return
+	_by_hand = true
+	var again: bool = taken_from == to and _at == i
+	let_go()
+	if not again and to.slots[i] != null:
+		taken_from = to
+		_at = i
+		_picked_ms = now
 	refresh()
 
 
@@ -1222,6 +1272,7 @@ func _drag_lifted(cell: Control) -> void:
 	if at.is_empty() or at[0] == null:
 		return
 	let_go()
+	_by_hand = true
 	taken_from = at[0]
 	_at = at[1]
 	if at[2] >= 0:
@@ -1246,10 +1297,11 @@ func _bar_cells() -> Array:
 	return out
 
 
-## A carried stack let go on cell `to`: there it goes, as by the two taps of sorting by hand;
+## A carried stack let go on cell `to`: there it goes;
 ## on a slot of the hotbar into that slot of the bag; on a hand into that hand (from a
 ## chest moved into the bag first).
 func _drag_dropped(from: Control, to: Control) -> void:
+	_by_hand = true
 	var a := _cell_place(from)
 	if not a.is_empty() and a[0] != null and _bar_cells().has(to):
 		_drop_on_bar(a[0], a[1], to)
@@ -1340,15 +1392,18 @@ func _lock() -> int:
 
 ## The lock's button: on to the next of LOCKS.
 func turn_lock() -> void:
+	NewsMarks.see("bag/lock")
 	game.settings.set_bag_lock((_lock() + 1) % LOCKS.size())
 	refresh()
 
 
-## The lock's picture and tip, and the tips of the sorting, which it keeps from the first row.
+## The lock's picture, tip and words, and the tips of the sorting, which it keeps from the first row.
 func _show_lock() -> void:
 	TabRow.light(_lock_button, _lock() > 0)
 	_lock_button.icon = UiStyle.centred(UiStyle.icon(LOCKS[_lock()][0]))
 	_lock_button.tooltip_text = LOCKS[_lock()][1]
+	NewsMarks.paint(_lock_button, "bag/lock")
+	_lock_words.text = LOCKS[_lock()][4]
 	var ways: Array = Inventory.SORTS.values()
 	for i in ways.size():
 		_sort_by.get_child(i).tooltip_text = Lang.f("[sort_except_the_first_row]" if _first() > 0 else "[sort_the_bag]", [ways[i]])
@@ -1448,7 +1503,6 @@ func let_go() -> void:
 	taken_from = null
 	_at = -1
 	_worn = ""
-	_confirming = false
 
 
 ## Sorts the bag (past the hotbar row while it is locked) and the chests shown, by
@@ -1464,7 +1518,7 @@ func sort(by: String) -> void:
 	refresh()
 
 
-## The chosen stack is gone for good: the second tap of the bin.
+## The chosen stack is gone for good: the second tap on «Уничтожить» (_more_rows).
 func destroy_chosen() -> void:
 	if taken_from != null:
 		game.net.request(Protocol.BAG_DESTROY, [_where(taken_from), _at]).then(_destroyed)
@@ -1581,11 +1635,27 @@ func _refresh_now() -> void:
 			perf.step_out()
 	if _bag_page.visible:
 		_show_bag(inv, chest)
+	_show_line()
 	_show_info(inv)
-	# The wide button (with a light's «строить» joined) narrower on a narrow window
-	# with a chest's buttons too.
-	var room := _details_width - 2 * UiStyle.WELL_PAD - 4 - _others.get_combined_minimum_size().x
+	# Changed by itself, not by the player's own pick, the line holds still a moment (_still); the list «…» of what is no
+	# longer chosen shuts.
+	var line := _line_now()
+	if line != _line_was:
+		_more.close()
+	if _by_hand:
+		_still_till = 0
+	elif line != _line_was:
+		_still_till = Time.get_ticks_msec() + STILL_MS
+	_line_was = line
+	_by_hand = false
+	# The main button as wide as three small ones, narrower where the buttons left of it leave less, and with it what is
+	# joined to it.
+	var side: Control = _bag_side if _bag_side.visible else _others
+	var room := _details_width - 2 * UiStyle.WELL_PAD - 4 - (side.get_combined_minimum_size().x if side.visible else 0.0)
 	var wide := clampf(room, 56, USE_WIDTH)
+	_spread.custom_minimum_size.x = wide
+	if _repair.visible:
+		wide = maxf(wide - _repair.custom_minimum_size.x + 2, 40)
 	if _set_down.visible:
 		# «взять» two thirds of it, «строить» the rest (they overlap by their frames).
 		_use.custom_minimum_size.x = roundf(wide * 2.0 / 3.0)
@@ -1621,22 +1691,26 @@ func _show_bag(inv, chest) -> void:
 	_chest_buttons.get_child(0).visible = chest != null and not chest_entry.has("packed") \
 		and (not chest_entry.has("vessel") or chest_entry.vessel != game.character.vessel)
 	_chest_buttons.get_child(0).tooltip_text = "[take_the_vessel_into_the_bag]" if chest_entry.has("vessel") else "[take_the_chest_into_the]"
-	_into.visible = chest != null
-	_show_spread(inv)
+	_all.visible = chest != null
 	if chest != null:
-		var out: bool = taken_from != null and taken_from != inv
-		_to_chest.disabled = taken_from == null
-		_to_chest.icon = UiStyle.centred(UiStyle.icon("from_chest" if out else "to_chest"))
-		_to_chest.tooltip_text = "[take_from_the_chest]" if out else "[move_to_the_chest]"
-		_into.get_child(1).disabled = not _any_to_put(inv)
-		_into.get_child(1).tooltip_text = LOCKS[_lock()][2]
+		_all_in.disabled = not _any_to_put(inv)
+		_all_in.tooltip_text = LOCKS[_lock()][2]
 		_all_out.visible = not chest.is_empty()
 	_show_lock()
 	for i in chest_grids.size():
 		var g: Dictionary = chest_grids[i]
 		_show_slots(chests[i].items, g.cells)
 		g.grid.tooltip_text = Lang.f("[kg_n2]", [Lang.t(Items.title(chests[i].item)), chests[i].items.weight()])
-	TabRow.light(_manual_button, manual)
+		_light_strip(g.line, chests.size() > 1 and chests[i] == chest_entry)
+
+
+## The strip `line` of a chest (_chest_line) amber (`on`): with several shown, the one the buttons work with.
+func _light_strip(line: Control, on: bool) -> void:
+	for c in line.get_children():
+		if c is TextureRect:
+			c.modulate = UiStyle.ACCENT if on else Color.WHITE
+		elif c is ColorRect:
+			c.color = UiStyle.ACCENT_DIM if on else UiStyle.HIGHLIGHT
 
 
 ## The stacks of bag `bag` in cells `cells`, the chosen one lit and, with a kind of item
@@ -1684,18 +1758,32 @@ func _show_slots(bag, cells: Array) -> void:
 		cell.liked = liked
 
 
+## Which face of its line of buttons the panel shows (_build_actions): the bag's with nothing chosen on its tab, else
+## what can be done with the chosen stack or, for a slot of the figure, the main button alone.
+func _show_line() -> void:
+	var thing := taken_from != null
+	var bag := _bag_page.visible and not thing and _worn == ""
+	_bag_side.visible = bag
+	_others.visible = thing
+	_use_side.visible = thing or _worn != ""
+	_facts.visible = not bag
+	_lock_words.visible = bag
+	_spread.visible = false
+	if bag:
+		_show_spread(game.character.inventory)
+
+
 ## The panel at the bottom: the chosen stack, its weight and what it is, and the
 ## buttons for what can be done with it.
 func _show_info(inv) -> void:
+	_takes_out = false
 	if _worn != "":
 		_show_worn(inv)
 		return
-	_use.visible = true
 	var s = taken_from.slots[_at] if taken_from != null else null
 	var mine: bool = s != null and taken_from == inv
 	if s == null:
-		_info.text = ("[drag_a_slot_or_pick]" if manual else "[pick_an_item_or_hold]") \
-			if not inv.is_empty() else "[empty_pick_up_branches_and]"
+		_info.text = "[pick_an_item_or_hold]" if not inv.is_empty() else "[empty_pick_up_branches_and]"
 		_facts.show_groups([])
 	else:
 		var id: String = s[0]
@@ -1767,21 +1855,22 @@ func _show_info(inv) -> void:
 		_check_launch()
 	elif s != null and SeaPost.casts(s[0]):
 		_use.disabled = true
-	_like.disabled = s == null
-	var liked: bool = s != null and game.settings.favourite(s[0])
+	if s == null:
+		return
+	# A thing in a chest that only the bag's own could be used for: the main button takes it out.
+	_takes_out = not mine and _use.disabled
+	if _takes_out:
+		_show_use("out")
+		_use.disabled = false
+	var liked: bool = game.settings.favourite(s[0])
 	TabRow.light(_like, liked)
 	_like.icon = UiStyle.centred(UiStyle.icon("favourite_on" if liked else "favourite"))
 	_like.tooltip_text = "[remove_from_favourites]" if liked else "[add_to_favourites]"
-	_skip.disabled = s == null
-	var skipped: bool = s != null and game.settings.skips(s[0])
-	TabRow.light(_skip, skipped)
-	_skip.icon = UiStyle.centred(UiStyle.icon("no_pickup_on" if skipped else "no_pickup"))
-	_skip.tooltip_text = "[pick_up_again]" if skipped else "[dont_pick_up]"
-	_throw.get_child(0).disabled = not mine
-	_throw.get_child(1).disabled = not mine or s[1] < 2
-	_destroy.disabled = s == null
-	_destroy.tooltip_text = "[press_again_to_destroy_it]" if _confirming else "[destroy]"
-	TabRow.light(_destroy, _confirming, _confirming)
+	_drop.disabled = not mine
+	_to_chest.visible = _bag_page.visible and not chests.is_empty() and not _takes_out
+	_to_chest.icon = UiStyle.centred(UiStyle.icon("to_chest" if mine else "from_chest"))
+	_to_chest.tooltip_text = "[move_to_the_chest]" if mine else "[take_from_the_chest]"
+	NewsMarks.paint(_more, "bag/more")
 
 
 ## The panel at the bottom with a slot of the figure chosen: what is worn or held
@@ -1812,19 +1901,8 @@ func _show_worn(inv) -> void:
 	_repair.visible = false
 	_set_down.visible = false
 	_fit_name()
-	_use.visible = true
 	_show_use("free" if hand else "off")
 	_use.disabled = id == ""
-	_throw.get_child(0).disabled = true
-	_throw.get_child(1).disabled = true
-	_like.disabled = true
-	TabRow.light(_like, false)
-	_like.icon = UiStyle.centred(UiStyle.icon("favourite"))
-	_skip.disabled = true
-	TabRow.light(_skip, false)
-	_skip.icon = UiStyle.centred(UiStyle.icon("no_pickup"))
-	_destroy.disabled = true
-	TabRow.light(_destroy, false, false)
 
 
 ## The wide button doing `what` (see USES): its picture and tooltip.
@@ -1833,11 +1911,18 @@ func _show_use(what: String) -> void:
 	_use.tooltip_text = USES[what][1]
 
 
-## The name wraps in what the sorting by it leaves.
+## The panel keeps room for `n` lines of facts whatever is chosen, and as much for the lock's words, so choosing a thing
+## moves nothing (few things have a third line).
+func _keep_lines(n: int) -> void:
+	_facts.keep_lines(n)
+	_lock_words.custom_minimum_size.y = _facts.custom_minimum_size.y
+
+
+## The name wraps in what its picture leaves of the panel, the lock's words in the whole of it.
 func _fit_name() -> void:
-	var sorts := int(_sorts.get_combined_minimum_size().x) + 6 if _sorts.visible else 0
-	var room := _details_width - 2 * UiStyle.WELL_PAD - 24 - 6 - sorts
-	_info.custom_minimum_size.x = maxi(room, 40)
+	var room := _details_width - 2 * UiStyle.WELL_PAD
+	_info.custom_minimum_size.x = maxi(room - (24 + 6 if _icon.visible else 0), 40)
+	_lock_words.custom_minimum_size.x = room
 
 
 ## A raft or a boat goes on the water near, and only where there is some: the button
@@ -1881,7 +1966,7 @@ func _threw(went: Variant, to: Vector3, kind: String) -> void:
 func refresh_state() -> void:
 	# The launch button follows the player walking up to the water without reopening the
 	# window (a few times a second: looking for the water is not free).
-	if _launch_look >= 0 and _worn == "" and _use.visible and Time.get_ticks_msec() - _launch_look >= LAUNCH_LOOK_MSEC:
+	if _launch_look >= 0 and _worn == "" and _use_side.visible and Time.get_ticks_msec() - _launch_look >= LAUNCH_LOOK_MSEC:
 		_check_launch()
 	var found := []
 	var here: Vector3 = game.player.position

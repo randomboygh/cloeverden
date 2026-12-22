@@ -273,7 +273,9 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 		if shot.has("kind"):
 			main.hud.bag._kinds.pick(shot.kind)
 		if shot.get("destroy", false):
-			main.hud.bag._destroy.pressed.emit()
+			# The list «…» open, «Уничтожить» waiting for its second tap.
+			main.hud.bag._more.open()
+			main.hud.bag._more.list.picked.emit(0)
 		if shot.has("effects"):
 			# What acts on the body (the person tab's state): {"eat": [ids eaten or drunk by the
 			# server's character], "wet", "satiety", "water", "energy", "stamina" values, "fire":

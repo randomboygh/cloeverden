@@ -3,7 +3,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## each working when tapped (the user's ask 2026-11-11), so a change to a shared piece
 ## (the UI kit in src/client/ui/kit/, UiStyle, TabRow, HotbarSlot, FactChips, IconTabs,
 ## ScrollColumn) is seen at once in all its looks, on a phone too. It is made of the kit
-## itself: a KitWindow, Kit's buttons and fields, TwoTap, ChoiceRows, SlotStrip, FadingList, HoldList. Opened from «Тестирование» →
+## itself: a KitWindow, Kit's buttons and fields, TwoTap, ChoiceRows, SlotStrip, FadingList, HoldList, MoreButton. Opened from «Тестирование» →
 ## «Отладка» (SettingsMenu), over a shade of the screen; «Закрыть» or Escape closes it.
 ## The line under the tabs' page tells what the last tap did. Nothing here changes the
 ## game: the rows' values, the weight and the slots' choice live in the window only.
@@ -15,6 +15,7 @@ const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
+const MoreButton := preload("res://src/client/ui/kit/more_button.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
@@ -529,6 +530,15 @@ func _lists_page() -> void:
 	held.light_row(0)
 	held.picked.connect(_held_picked)
 	_list.add_child(held)
+	# The button «…» of a row (MoreButton): the rarer things to do in such a list, the first asks twice.
+	_caption("[a_button_of_rarer_things]")
+	var more := MoreButton.new()
+	more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	more.layer = self
+	more.rows = func() -> Array: return [
+		[UiStyle.icon("trash"), "[destroy]", say.bind("[destroy]"), "[press_again_to_destroy_it]"],
+		[UiStyle.icon("no_pickup"), "[dont_pick_up]", say.bind("[dont_pick_up]")]]
+	_list.add_child(more)
 
 
 func _held_picked(id: String) -> void:

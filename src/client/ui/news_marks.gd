@@ -49,6 +49,8 @@ const MARKS := {
 	"book/tips": ["new", "2026-12-22"],
 	"book/items/steps": ["new", "2026-12-22"],
 	"bag/spread": ["new", "2026-12-22"],
+	"bag/lock": ["changed", "2026-12-22"],
+	"bag/more": ["changed", "2026-12-22"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).

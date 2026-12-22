@@ -11,9 +11,10 @@ and a new shared part is added to the kit and to the «Interface gallery».
 for — always stands on the right, the last in the row; the helpers («Back», «Cancel», «Close», «Decline», «Undo»,
 copy, paste, share) stand left of it. A column of buttons (the host and join screens, the sign) keeps the main one
 on top. The panels' lines too: the bag's wide action button and the craft tab's «make» (and the dye vat's
-«dye anew») stand on the right, the chest, repair, drop and bin buttons and the stations left of them (the bag's
-line mirrored, the owner's ask 2026-12-21: the bin leftmost, then drop, «don't pick up», repair, the chest). Shown in the
-gallery's «Buttons».
+«dye anew») stand on the right, what belongs to the main one joined to its left (the bag's «repair», a light's
+«place»), the helpers and the stations left of them. What is needed rarely does not crowd the row: it goes into one
+button «…», the leftmost (`MoreButton`; the owner's pick 2026-12-22, the bag's «destroy», «don't pick up», «drop one»).
+Shown in the gallery's «Buttons».
 
 **The sun's streak** (the owner's rule, 2026-12-22). The streak of light (`PatchBox`,
 [maps-settings-debug.md](maps-settings-debug.md)) never lies on buttons one after another, across or down. Buttons
@@ -117,8 +118,15 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   it, under the mouse, and while a tap presses it. The list follows that finger itself (`follow`, in `_input`, before
   the GUI: on the APK the rows were never lit while the slide went through the opening button's `gui_input`): let go
   on a row, `picked` with its value; off the rows and off the opening button, `left` (the owner closes it); on that
-  button, it stays for a tap. The owner only places it (over the hotbar, under the quick button). Every new list
+  button, it stays for a tap. A row for what cannot be undone asks (`ask_row`): red, its name the words of the ask,
+  till it is picked again. The owner only places it (over the hotbar, under the quick button). Every new list
   opened by a hold is a `HoldList`. Shown in the gallery's «Lists».
+- `more_button.gd` — `MoreButton`, the button «…» of a row of buttons (the owner's pick 2026-12-22): the rarer things to
+  do, each with its name in a `HoldList` over the button, which opens at the press, so a finger may slide to a row and
+  let go there, or tap twice. The owner gives `rows` (a Callable asked each time the list opens: `[picture, name, what it
+  does]`, a fourth part, words, makes the row ask for a second tap) and `layer`, the control over the window the list
+  lies in (the HUD); `close()` it when what it is about changes. A press anywhere else shuts it. The bag's chosen thing.
+  Shown in the gallery's «Lists».
 - `ask_card.gd` — `AskCard`, a card over the game that asks the player something or offers what to do (the owner's
   ask 2026-12-22: one look for every such card): the panel's frame with a window's pads and gaps (`UiStyle.PAD`, 6
   between parts and buttons, its texts `BAR_GAP` further in, one `Kit.ROW` wide inside), a head of a picture (an icon, or a player's own

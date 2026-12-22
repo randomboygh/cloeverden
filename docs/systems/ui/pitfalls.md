@@ -28,7 +28,7 @@ the `guide` records, `content/core/data/guide.yaml` (`MenuLoading.tips`; [hud.md
 - While a world is not chosen, `Main.world` is empty and `_process` only watches the screen's safe area: the
   interface modules must not wait for a world on the menu.
 - What watches every touch in `_input` and knows its own by the place alone (the lists scrolled by finger:
-  `DragScroll`, `ScrollRow`, `ScrollColumn`, `SlotStrip`; the bag's sorting by hand, `SlotDrag`) asks
+  `DragScroll`, `ScrollRow`, `ScrollColumn`, `SlotStrip`; the bag's stacks carried by hand, `SlotDrag`) asks
   `src/client/common/covered.gd` (`Covered.at`) at the press whether something drawn over it takes the touch, as
   Godot's GUI would (a later visible control with a mouse filter, a canvas layer above): without it the bag
   scrolled under the settings and the pause's shade (user 2026-12-21; save_test `_bag_under_windows`). A new

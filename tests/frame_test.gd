@@ -623,8 +623,7 @@ func _run_bare_hand() -> void:
 
 
 func _run_chest() -> void:
-	# A stack into the chest by the spawn and back, sorting by hand: a tap on it, a tap
-	# on a free slot.
+	# A stack into the chest by the spawn and back, carried by the finger (InventoryWindow._drag_dropped).
 	bag = main.hud.bag
 	# The bag lists the chests within reach: stand by the spawn's chest.
 	var stood_at: Vector3 = main.player.position
@@ -634,19 +633,17 @@ func _run_chest() -> void:
 			main.host.place(main.player.position)
 	main.hud.open_chest()
 	bag.refresh_state()
-	bag.manual = true
 	var at: int = inv.slots.find(inv.slots.filter(func(x) -> bool: return x != null and x[0] == "resources:stone")[0])
 	var free: int = main.session.placed.chest_items.slots.find(null)
 	var stones: int = main.session.placed.chest_items.count("resources:stone") + inv.slots[at][1]
 	var chest_at: int = bag.chests.find(bag.chests.filter(func(e) -> bool: return e.items == main.placed.chest_items)[0])
-	bag.tap_slot(at)
-	bag.tap_slot(free, chest_at)
+	var mine: Control = bag.slots[at]
+	var theirs: Control = bag.chest_grids[chest_at].cells[free]
+	bag._drag_dropped(mine, theirs)
 	_check(inv.slots[at] == null and main.session.placed.chest_items.count("resources:stone") == stones, "a stack goes into the chest")
-	bag.tap_slot(free, chest_at)
-	bag.tap_slot(at)
+	bag._drag_dropped(theirs, mine)
 	_check(inv.slots[at] != null and main.session.placed.chest_items.slots[free] == null, "and back into the bag")
-	bag.manual = false
-	# Else a tap only picks.
+	# A tap only picks.
 	var bag_before: Array = inv.slots.duplicate(true)
 	bag.tap_slot(at)
 	bag.tap_slot(free, chest_at)

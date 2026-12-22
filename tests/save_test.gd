@@ -1897,6 +1897,7 @@ func _spread_bag(main: Node) -> void:
 	placed.take_away(box)
 	await _until(func() -> bool: return bag.chests.size() == 1)
 	await _turn_the_lock(main, chest)
+	await _line_of_buttons(main, chest)
 	# What is shown changes and comes back to the same height within one frame: the window stays round it.
 	bag._info.text = "1\n2\n3\n4"
 	await _frames(3)
@@ -1954,6 +1955,110 @@ func _turn_the_lock(main: Node, chest: Dictionary) -> void:
 	_check(all == {0: [0, 0, 0], 1: [3, 0, 0], 2: [0, 4, 0], 3: [3, 4, 0]},
 		"«всё в сундук» leaves what the lock keeps, and no more: %s" % [all])
 	main.settings.set_favourite(stone, false)
+
+
+## The line of buttons of the bag window's panel (InventoryWindow._show_line; the bag open by the `chest`): the bag's own
+## with nothing chosen, else what can be done with the chosen stack, the window as tall with either; once it changed by
+## itself a tap on it does nothing for a moment; the main button takes a chest's stack out; the list «…» by a tap and by
+## a finger let go on a row, and what cannot be undone asked twice.
+func _line_of_buttons(main: Node, chest: Dictionary) -> void:
+	var bag = main.hud.bag
+	var inv = main.host.player.inventory
+	var branch := "resources:branch"
+	var row: int = inv.HOTBAR
+	inv.slots.fill(null)
+	inv.slots[0] = ["tools:stone_axe", 1, 40]
+	inv.slots[row] = [branch, 3]
+	inv.changed.emit()
+	chest.items.take_all()
+	chest.items.add(branch, 5)
+	# A phone held upright, so everything of the window is on the screen to be tapped.
+	var was := root.size
+	root.size = Vector2i(400, 870)
+	await _until(func() -> bool: return bag.chests[0].items.count(branch) == 5 and main.character.inventory.slots[row] == [branch, 3])
+	var shown := func() -> Array: return [bag._bag_side, bag._spread, bag._others, bag._use_side, bag._repair, bag._lock_words].map(
+		func(c: Control) -> bool: return c.is_visible_in_tree())
+	bag.let_go()
+	bag.refresh()
+	await _frames(2)
+	var tall: float = bag.size.y
+	_check(shown.call() == [true, true, false, false, false, true], "nothing chosen, the line is the bag's: %s" % [shown.call()])
+	bag.tap_slot(0)
+	await _frames(2)
+	_check(shown.call() == [false, false, true, true, true, false] and bag.size.y == tall,
+		"a worn tool chosen, the line is its own, repair with it, the window as tall: %s, %.0f of %.0f" % [shown.call(), bag.size.y, tall])
+	# The chest's branches: out of it by the main button, chosen where they went; a second tap at once does nothing.
+	bag.tap_slot(0, 0)
+	await _frames(2)
+	_check(bag._use.tooltip_text == "[take_from_the_chest]" and not bag._use.disabled and not bag._to_chest.visible and bag._drop.disabled
+		and bag._more_rows().size() == 2, "a chest's stack: the main button takes it out, nothing there throws it away")
+	_check(await _tap(bag._use), "it hears a tap")
+	await _until(func() -> bool: return bag.taken_from == main.character.inventory)
+	await _tap(bag._to_chest)
+	await _frames(3)
+	_check(inv.count(branch) == 8 and chest.items.is_empty() and bag.taken_from == main.character.inventory,
+		"the stack is in the bag, and the taps that went on do nothing: %d" % inv.count(branch))
+	bag._still_till = 0
+	await _tap(bag._to_chest)
+	await _until(func() -> bool: return bag.chests[0].items.count(branch) == 8)
+	_check(chest.items.count(branch) == 8 and inv.count(branch) == 0, "a moment later the button beside puts it into the chest")
+	await _until(func() -> bool: return bag._still_till > 0)
+	var waits: bool = bag._still_till > 0
+	bag.tap_slot(0)
+	_check(waits and bag._still_till == 0, "the player's own pick ends the wait at once")
+	bag.tap_slot(0, 0)
+	await _frames(2)
+	await _tap(bag._use)
+	await _until(func() -> bool: return inv.count(branch) == 8 and main.character.inventory.count(branch) == 8)
+	# The list «…»: a tap opens it and a tap picks.
+	bag.tap_slot(0)
+	bag.tap_slot(main.character.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == branch))
+	await _frames(2)
+	await _tap(bag._more)
+	var names := func() -> Array: return bag._more.list.rows.map(func(r: Array) -> String: return r[0].text) if bag._more.list != null else []
+	_check(names.call() == ["[destroy]", "[dont_pick_up]", "[drop_one]"], "a tap on «…» opens its list: %s" % [names.call()])
+	await _frames(2)
+	await _tap(bag._more.list.rows[2][0])
+	await _until(func() -> bool: return inv.count(branch) == 7)
+	_check(inv.count(branch) == 7 and bag._more.list == null, "a tap on its last row throws one away and shuts it")
+	# A finger pressed on the button slides to a row and lets go there.
+	var press := InputEventScreenTouch.new()
+	press.pressed = true
+	press.position = bag._more.size * 0.5
+	bag._more._gui_input(press)
+	await _frames(2)
+	var list: Control = bag._more.list
+	var at: Vector2 = list.rows[0][0].get_global_transform_with_canvas() * (list.rows[0][0].size * 0.5)
+	var slide := InputEventScreenDrag.new()
+	slide.position = at
+	list._input(slide)
+	_check(list.lit == 0, "a finger slid from the button lights the row under it")
+	var lift := InputEventScreenTouch.new()
+	lift.position = at
+	list._input(lift)
+	_check(bag._more.list == list and list.asked == 0 and list.rows[0][0].text == "[press_again_to_destroy_it]" and inv.count(branch) == 7,
+		"let go on «destroy», the row asks and nothing is lost yet")
+	await _frames(2)
+	await _tap(list.rows[0][0])
+	await _until(func() -> bool: return inv.count(branch) == 0)
+	_check(inv.count(branch) == 0 and bag._more.list == null and shown.call()[0], "the second tap destroys the stack, the line is the bag's again")
+	var lock: int = main.settings.values.bag_lock
+	await _tap(bag._lock_button)
+	_check(main.settings.values.bag_lock == lock, "a tap that goes on does not turn the lock")
+	bag._still_till = 0
+	# A press beside the list shuts it.
+	bag.tap_slot(0)
+	await _frames(2)
+	await _tap(bag._more)
+	_check(names.call().size() == 2, "one axe: nothing to throw one of: %s" % [names.call()])
+	await _tap(bag._info)
+	_check(bag._more.list == null, "a press beside the list shuts it")
+	bag.let_go()
+	root.size = was
+	chest.items.add(branch, 5)
+	inv.slots[row] = [branch, 3]
+	inv.changed.emit()
+	await _frames(3)
 
 
 ## Waits until `done` says so, 3 seconds at most: what the server changed reaches the window some frames later.

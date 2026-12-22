@@ -39,10 +39,17 @@ func _ready() -> void:
 	var group := _group()
 	_fill(group, ["[weight]", [[null, "0", false, ""]]])
 	add_child(group)
-	_line_height = group.get_combined_minimum_size().y
-	custom_minimum_size.y = LINES * _line_height + (LINES - 1) * GAP
+	# The caption's height and a well's by themselves: a flow container knows its own only once laid out.
+	_line_height = group.get_child(0).get_combined_minimum_size().y + group.get_theme_constant("separation") \
+		+ group.get_child(1).get_child(0).get_combined_minimum_size().y
+	keep_lines(LINES)
 	remove_child(group)
 	group.free()
+
+
+## Keeps room for `n` lines of groups, shown or not.
+func keep_lines(n: int) -> void:
+	custom_minimum_size.y = n * _line_height + (n - 1) * GAP
 
 
 ## Shows `groups`: [caption, wells] each, a well being [picture, letters, short, tooltip];

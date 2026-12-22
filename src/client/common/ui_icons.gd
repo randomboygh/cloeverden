@@ -1186,6 +1186,11 @@ const ICONS := {
 		"w....w..w....w",
 		"wwwwww..wwwwww",
 	],
+	# More to do than the row shows (MoreButton): three dots.
+	"more": [
+		"ww..ww..ww",
+		"ww..ww..ww",
+	],
 	# A server's password: a padlock.
 	"lock": [
 		"..wwww..",

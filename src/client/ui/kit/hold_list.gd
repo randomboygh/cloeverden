@@ -32,6 +32,8 @@ signal left
 var rows: Array = []
 ## The row lit by the finger (`light`), -1 none.
 var lit := -1
+## The row waiting for its second tap (`ask_row`), -1 none.
+var asked := -1
 ## The finger followed (a touch's index, MOUSE, -1 none) and the button it went down on.
 var finger := -1
 var opener: Control
@@ -129,7 +131,20 @@ func light_row(k: int) -> void:
 		return
 	lit = k
 	for i in rows.size():
-		rows[i][0].add_theme_stylebox_override("normal", box(i == k))
+		if i != asked:
+			rows[i][0].add_theme_stylebox_override("normal", box(i == k))
+
+
+## Row `k` asks before what cannot be undone: red, as a button waiting for its second tap (UiStyle.arm), its name now
+## `words`; the owner does the thing when the row is picked again.
+func ask_row(k: int, words: String) -> void:
+	asked = k
+	light_row(-1)
+	var row: Button = rows[k][0]
+	row.text = words
+	UiStyle.arm(row, true)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		row.add_theme_stylebox_override(state, _room(UiStyle.button(state, false, true).duplicate()))
 
 
 ## The row under `at` (canvas pixels), -1 none.
@@ -142,7 +157,11 @@ func row_at(at: Vector2) -> int:
 
 ## A row's frame, `on` lit (a slot's amber frame); its name starts after the picture.
 static func box(on: bool) -> StyleBox:
-	var b: StyleBox = UiStyle.slot(true) if on else StyleBoxEmpty.new()
+	return _room(UiStyle.slot(true) if on else StyleBoxEmpty.new())
+
+
+## Frame `b` with a row's room for the picture before the name and after it.
+static func _room(b: StyleBox) -> StyleBox:
 	b.content_margin_left = PAD + ICON + PAD
 	b.content_margin_right = PAD * 2
 	return b
