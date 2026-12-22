@@ -45,6 +45,11 @@ const REFERENCE_SCALE := 1.4
 ## several times in a few thousand frames; a GitHub runner: hardly ever), a real
 ## freeze comes back with every chunk or every cut change.
 const STALLS_PER_FRAMES := 250
+## The ring dug round the feet and filled back, 230 frames each, may have this many more: a machine slowed down for some
+## seconds put two frames of 10.3 ms against 9.9 into the digging, all the game's parts long in them at once (#1699,
+## 2026-12-22; none over in 78 other passes of that day). A freeze of the game comes back with each of the ring's 17
+## edits, and no frame of theirs may take a chunk past the budgets (see the verdict).
+const SLOW_SPELL := 3
 ## Standing on the finished map, a frame takes less than this share of a chunk: what
 ## runs every frame (animals, fire shadows, the interface) runs all the time, and a
 ## phone pays ten times as much for it (an animal looking for the ground from the sky
@@ -67,6 +72,8 @@ const LANDING := "landing in a cave"
 const BACK := "back to the surface"
 const MOWING := "mowing"
 const DIGGING := "digging with tools"
+const RING := "digging"
+const RING_FILLED := "filling"
 const ACTION := "action button"
 ## How many chunks the worst frame of a scenario may take past the budgets, where one chunk is too few: its own one-off
 ## work is dear, and a machine's stall of some 10-15 ms in that one frame failed the check. A swing of the scythe and
@@ -325,18 +332,18 @@ func _run_digging() -> void:
 	var before: Array[int] = []
 	for c in cells:
 		before.append(w.get_cell(c.x, c.y, c.z))
-	await _scenario("digging", cells.size() * 10 + 60, func(i: int) -> bool:
+	await _scenario(RING, cells.size() * 10 + 60, func(i: int) -> bool:
 		if i % 10 == 0 and i / 10 < cells.size():
 			var c: Vector3i = cells[i / 10]
 			w.set_cell(c.x, c.y, c.z, Mat.AIR)
 			main.chunks.on_cell_changed(c)
-		return false)
-	await _scenario("filling", cells.size() * 10 + 60, func(i: int) -> bool:
+		return false, SLOW_SPELL)
+	await _scenario(RING_FILLED, cells.size() * 10 + 60, func(i: int) -> bool:
 		if i % 10 == 0 and i / 10 < cells.size():
 			var c: Vector3i = cells[i / 10]
 			w.set_cell(c.x, c.y, c.z, before[i / 10])
 			main.chunks.on_cell_changed(c)
-		return false)
+		return false, SLOW_SPELL)
 	_check(main.chunks.dirty_chunks.is_empty() and (main.chunks.job == null or main.chunks.job.keep), "edits are all built")
 	_check(w.bushes.size() == bushes_before - 1 and not w.bushes.has(bush), "the bush dug under is gone")
 
@@ -1367,7 +1374,7 @@ func _run_idle() -> void:
 		_check(over_step <= stalls, "%s keeps the budgeted loops under %.1f ms%s" % [r[0], step_limit,
 			" (%.1f just after a jump)" % jump_limit if after_jump > 0 else ""])
 		_check(over_free <= stalls, "%s keeps the rest of a frame under %.1f ms" % [r[0], free_limit])
-		if r[0] in [LANDING, BACK, MOWING, DIGGING, ACTION]:
+		if r[0] in [RING, RING_FILLED, LANDING, BACK, MOWING, DIGGING, ACTION]:
 			# Their one-off frames (events) pass the limit, but never by a chunk.
 			var most: float = chunk_ms * float(ROOM.get(r[0], 1.0))
 			_check(worst_free < most, "%s: no frame takes a chunk past the budgets (%.1f ms of %.1f)" % [
@@ -1378,7 +1385,7 @@ func _run_idle() -> void:
 
 ## Runs up to `frames` frames calling `act(i)` before each, until it returns true,
 ## and keeps the time of each frame and its budgeted part for the verdict at the end.
-## `events` is how many frames of it may carry one-off work past the limits (a thing made).
+## `events` is how many frames of it may carry one-off work past the limits (a thing made), or SLOW_SPELL.
 func _scenario(what: String, frames: int, act: Callable, events := 0) -> void:
 	var times := PackedFloat32Array()
 	# The game's parts of the frames that took long past the budgets, by frame, for the

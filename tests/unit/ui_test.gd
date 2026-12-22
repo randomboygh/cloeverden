@@ -16,6 +16,7 @@ const KitWindow := preload("res://src/client/ui/kit/window.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const ScrollRow := preload("res://src/client/ui/scroll_row.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
+const NarrowDigits := preload("res://src/client/common/narrow_digits.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const ChatBox := preload("res://src/client/ui/chat_box.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
@@ -95,6 +96,7 @@ func run() -> void:
 	_test_scroll_row()
 	_test_cell_strips()
 	_test_strip_blinks()
+	_test_narrow_digits()
 	_test_vitals()
 	_test_quick_choice()
 	_test_hand_tools()
@@ -1421,6 +1423,24 @@ func _test_cell_strips() -> void:
 		_check(HotbarSlot.strip_color(k, 1.0) == c[0] and HotbarSlot.strip_color(k, 0.5) == c[1]
 			and HotbarSlot.strip_color(k, 0.0) == c[2], "kind %d runs from its full colour by the half's to the empty one" % k)
 	cell.free()
+
+
+## The craft queue's counts, in narrow digits, stay inside their small cells' frames, whatever a recipe makes at once and
+## however many are queued (user, 2026-12-22).
+func _test_narrow_digits() -> void:
+	for ch: String in "×0123456789":
+		var rows: Array = NarrowDigits.PIXELS.get(ch, [])
+		_check(rows.size() == NarrowDigits.HEIGHT and rows.all(func(r: String) -> bool: return r.length() == rows[0].length()),
+			"«%s» is drawn, in rows of one width: %s" % [ch, rows])
+	var room := CraftPanel.JOB_SLOT - HotbarSlot.NUMBER_ROOM
+	var wide := []
+	for r: Dictionary in Crafting.RECIPES:
+		var most := NarrowDigits.fitted("×%d" % (int(r.count) * CraftPanel.MOST), room)
+		if NarrowDigits.width(most) > room:
+			wide.append("%s %s" % [r.id, most])
+	_check(wide.is_empty(), "a full queue of any recipe says its count inside the cell: %s" % [wide])
+	_check(NarrowDigits.fitted("×200", room) == "×200" and NarrowDigits.fitted("×888", room) == "×888"
+		and NarrowDigits.fitted("×1600", room) == "1600", "a count of three digits keeps its «×», a longer one goes without it")
 
 
 ## A tool about to break blinks once at each stroke (HotbarSlot.blink), steadily at strokes faster than a blink;

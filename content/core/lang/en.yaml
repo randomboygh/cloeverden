@@ -3936,6 +3936,7 @@
 "[place_colour_name_button]": "Place: colour, name, button"
 "[marker_x_y]": "Marker %d · X %d, Y %d"
 "[slots_empty_with_a_thing]": "Slots: empty, with a thing, a count, a hand, a key"
+"[small_cells_narrow_digits]": "Small slots, as in the crafting queue: the count in narrow digits"
 "[a_strip_of_cells_between]": "A strip of cells between arrows, like the hotbar and the build and farming palettes"
 "[strip_light_burning_food_fresh]": "Strips: a tool, food, a bag, water, a light burning"
 "[quality_poor_plain_normal_good]": "Quality: poor, plain, normal, good, excellent"

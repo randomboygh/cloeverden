@@ -2893,6 +2893,19 @@ func _craft_helpers(main: Node) -> void:
 		"«Повторить последнее» chooses the last recipe, queues one more and lets the queue go")
 	while not shop.queue.jobs.is_empty():
 		shop.queue.cancel(0)
+	# The most jobs a queue takes, of one recipe: one cell, its count in the digits that fit it (user, 2026-12-22).
+	main.net.request(Protocol.CRAFT_PAUSE, [true])
+	for i in craft.MOST:
+		shop.queue.jobs.append({"recipe": "materials:cord", "left": 2.0, "n": i, "took": []})
+	shop.queue.changed.emit()
+	# The queue comes with the server's tick.
+	await _wait_ms(300)
+	var shown: Array = craft._job_slots.filter(func(c: Control) -> bool: return c.visible)
+	_check(shown.size() == 1 and shown[0].narrow and shown[0].number == "×%d" % craft.MOST,
+		"a full queue of one recipe is one cell with its count in narrow digits: %s" % [shown.map(func(c: Control) -> String: return c.number)])
+	shop.queue.jobs.clear()
+	shop.queue.changed.emit()
+	main.net.request(Protocol.CRAFT_PAUSE, [false])
 	hud.toggle_bag()
 	await _frames(2)
 
