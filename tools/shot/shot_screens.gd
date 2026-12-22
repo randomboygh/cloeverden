@@ -373,7 +373,7 @@ func _open_screens(shot: Dictionary) -> void:
 		if not near.is_empty() and shot.has("prop_turn"):
 			# Turned first (a bed's head another way, a stool facing elsewhere).
 			var turned: Dictionary = main.session.placed.at(near.cell)
-			main.session.placed._renew(turned, shot.prop_turn, "")
+			main.session.placed._renew(turned, {"turn": shot.prop_turn})
 			for i in 5:
 				await process_frame
 			near = main.placed.at(near.cell)
