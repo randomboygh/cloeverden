@@ -169,6 +169,7 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			_fake_servers()
 			main.menu.fill_page("multi")
 			main.menu.open_join("", shot.get("error", ""))
+			_servers_answer(main.menu.setup_screen, shot.get("join_silent", []))
 			if shot.has("join_tab"):
 				main.menu.setup_screen.show_tab(shot.join_tab)
 			if shot.has("join_lan") and main.menu.setup_screen._lan != null:

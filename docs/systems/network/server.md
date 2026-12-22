@@ -38,7 +38,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `vessel_gone` when taken up, `vessel_cargo` for each laden one and at each change of what one carries) and `animal` for each animal
   (all this whole through the loop; through a socket far less, see «The far land» below), then the accumulated `say`, `made`, `drops` (a
   chunk), `teleport`, `knock`, `prop` (a thing placed, the record as in `to_list`), `prop_gone` (a cell and the item),
-  `prop_lit` (a cell, lit), `prop_fuel` (a cell, seconds of fuel), `chest` (a cell, `Inventory.to_dict` — the
+  `prop_lit` (a cell, lit), `prop_fuel` (a cell, seconds of fuel, for a stove with `keeps_heat` those its stone warms on), `chest` (a cell, `Inventory.to_dict` — the
   chest's signal `changed` is connected with the cell in `bind`, not with the record), `animal` (number, kind,
   tint, place), `animal_gone`, `step` (a paw's track); at the end `snap` — the animals that stepped since the
   last `flush` and stand not where they were named (`_snapped` by number; looks only at `Wildlife.moved` and
@@ -274,8 +274,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `who`); an interrupted save leaves `.tmp`, which `clean()` removes at start (`WorldStore.remove_beside`). `read_player(key)`, `restore(link, record)` (the
   sections, `workshop.settle`, `teleport`). Ctrl+C on Linux ends the process at once (the engine does not tell
   the script): the time since the last save is lost, the save itself is whole; the right way is `stop`.
-- `ServerMain.apply_settings(values)` — the settings changed while a server made in the game runs (its window's «Settings»): players, autosave, day length, real weather, the rules; at once and into `server.cfg`.
-- `src/server/config.gd` — the server's settings: `user://server.cfg` (the sections `server`: title, port 7777,
+- `ServerMain.apply_settings(values)` — the settings changed while a server made in the game runs (its window's «Settings»): players, autosave, day length, real weather, the message of the day, the rules; at once and into `server.cfg`.
+- What the server tells of itself (`Server.facts`: in the home network, and to one who asks before the hello, `_tell_about`) and its message of the day (`Config.motd`, the command `motd`) — [server-facts.md](server-facts.md).
+- `src/server/config.gd` — the server's settings: `user://server.cfg` (the sections `server`: title, motd (`--motd <text>`), port 7777,
   players 8, password, bind, autosave 10, save; `world`: folder, seed, WorldGen settings (`start` — the biome everyone starts in — by its id, `"biomes:taiga"`, or its
   number), mods; `rules`: the
   keys of `Rules.to_dict` over the defaults, `Rules.of(config.rules)`, for example `territory_decay`), over it —

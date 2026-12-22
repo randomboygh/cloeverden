@@ -160,6 +160,8 @@ const SCHEMAS := {
 		# Something cold eaten or drunk (a handful of snow): the body's warmth (Vitals, 0..100,
 		# COMFORT 50) drops by this much at once (Vitals.chill).
 		"chills": {"type": "float", "min": 0.0, "max": 30.0, "default": 0.0},
+		# A tea that drives sleep off: the energy (Vitals, 0..100) one gives back at once (Vitals.wake_up).
+		"wakes": {"type": "float", "min": 0.0, "max": 100.0, "default": 0.0},
 		# A tea that gives strength: work, swimming and jumps cost this share less stamina,
 		# and hunger, thirst, sleepiness or the cold do not lower its most, for `vigor_time`
 		# seconds; drunk, it fills stamina to its most (Vitals.invigorate).
@@ -472,6 +474,9 @@ const SCHEMAS := {
 		"fuel_max": {"type": "float", "min": 0.0, "default": 0.0},
 		"fuel_start": {"type": "float", "min": 0.0, "default": 0.0},
 		"hot_fuel": {"type": "bool", "default": false},
+		# A hearth of a stone that takes the heat in (a soapstone stove): having burned long enough it warms as many
+		# seconds more after its fire is out, less and less (Placed.stone_warmth, Warmth.fire_heat). 0: none.
+		"keeps_heat": {"type": "float", "min": 0.0, "max": 36000.0, "default": 0.0},
 		# A fire in a hearth of its own (a `model`: a kiln, a forge): where in its model its flames
 		# burn, in voxels from its north-west corner before it is turned ([0, 0, 0]: low in its
 		# middle, a fireplace), and how many voxels over them its light hangs (`light_lift`: low at
@@ -608,6 +613,9 @@ const SCHEMAS := {
 		# A light is used up as it burns: once lit in a hand, one of the stack burns this
 		# many seconds and is gone (Character.burning); 0 burns for ever.
 		"burns": {"type": "float", "min": 0.0, "default": 0.0},
+		# A light set down that warms a little (a lamp of soapstone): the degrees at its flame, down to nothing
+		# Warmth.LAMP_REACH world units off (Warmth.lamp_heat).
+		"heats": {"type": "float", "min": 0.0, "max": 26.0, "default": 0.0},
 		# A light that is refilled, not used up (a lantern): burnt down, in a hand or set down,
 		# it becomes `burns_to` (an empty one) instead of being gone; an empty one becomes
 		# `refills_to` (the full one) for one item of `lamp_oil` (tar, fat) from the bag
@@ -782,6 +790,9 @@ const SCHEMAS := {
 		# a roof does (Character._roofed, Placed.shelter_at); bodies walk in, only its floor is
 		# solid; a bed in it is no place to come back at after death (Character.find_respawns).
 		"shelter": {"type": "bool", "default": false},
+		# An arch set down (two tusks over a way): bodies walk under it, only what stands on the ground in its own column
+		# of voxels is solid (Placed.read_footprints).
+		"arch": {"type": "bool", "default": false},
 		# A greenhouse set down (backlog 2g item 21): the crops on the beds of its square live through
 		# the winter and grow there at this share of their pace; no rain or snow falls on them
 		# (ActionsFarm, Placed.greenhouse_over). 0 is none. `greenhouse_warm`: the pace there in

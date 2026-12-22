@@ -37,6 +37,7 @@ const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const LandPage := preload("res://src/client/ui/land_page.gd")
 const TeamPage := preload("res://src/client/ui/team_page.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -807,17 +808,22 @@ func show_tab(tab: String) -> void:
 	TabRow.light(_team_tab, tab == "team")
 	_label_tabs()
 	land_page.refresh()
-	team_page.refresh()
+	refresh_team()
 	refresh()
 	craft.refresh_now()
 
 
-## The asks of other players changed (Hud.asks): the tab «Команда» lists them anew, and carries a
-## dot while one ran out of time unanswered.
+## The tab «Команда» shown, or the asks of other players changed (Hud.asks): it lists them anew, and carries a
+## dot while one ran out of time unanswered and was not seen here since.
 func refresh_team() -> void:
 	var hud = game.get("hud") if game != null else null
-	Kit.dot(_team_tab, hud != null and hud.asks != null and hud.asks.missed())
+	var asks = hud.asks if hud != null else null
+	if asks != null and team_page.is_visible_in_tree():
+		asks.saw()
+	Kit.dot(_team_tab, asks != null and asks.missed())
 	team_page.refresh()
+	# And the dots of what is new on it.
+	NewsMarks.paint(_team_tab, "team", "dot")
 
 
 ## The tab «Земля» shows while the player stands on land claimed; leaving it, the window
@@ -846,6 +852,7 @@ func open() -> void:
 	visible = true
 	move_to_front()
 	_chests_seen = "-"
+	refresh_team()
 	refresh()
 	craft.refresh_now()
 

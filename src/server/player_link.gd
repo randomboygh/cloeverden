@@ -509,6 +509,11 @@ func may_cheat(told: Array) -> void:
 	_push(Protocol.CHEATS_MAY, told)
 
 
+## The server's message of the day (Config.motd): Protocol.MOTD.
+func motd(text: String) -> void:
+	_push(Protocol.MOTD, [text])
+
+
 ## A line the server tells its host (Server._note: a player came or went, was let in or
 ## not): a phrase of the game put together (Lang.line).
 func note(line: String) -> void:
@@ -1844,7 +1849,7 @@ func _on_plan_thing(t: Dictionary, came: bool) -> void:
 
 func _on_fuel(e: Dictionary) -> void:
 	if _near_thing(e):
-		_push(Protocol.PROP_FUEL, [e.cell, e.fuel])
+		_push(Protocol.PROP_FUEL, [e.cell, e.fuel, e.warm] if e.has("warm") else [e.cell, e.fuel])
 
 
 func _on_water(e: Dictionary) -> void:

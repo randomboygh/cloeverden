@@ -18,11 +18,12 @@ const MaterialArt := preload("res://tools/art/icon_material_art.gd")
 const ToolArt := preload("res://tools/art/icon_tool_art.gd")
 const WearArt := preload("res://tools/art/icon_wear_art.gd")
 const BuildArt := preload("res://tools/art/icon_build_art.gd")
+const NorthArt := preload("res://tools/art/icon_north_art.gd")
 
 ## The parts that hold the items' pictures: each has ART (name -> [the ramps it is drawn
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
 ## instead}]: the same thing of another metal or colour).
-const PARTS := [NatureArt, MaterialArt, ToolArt, WearArt, BuildArt]
+const PARTS := [NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, NorthArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's
@@ -80,6 +81,10 @@ const RAMPS := {
 	"purple": ["#3a1448", "#6a2880", "#9a48b0", "#c47cd8", "#ecc4f8"],
 	"white": ["#4a4a58", "#a4a4b4", "#d0d0d8", "#f0f0f0", "#ffffff"],
 	"crystal": ["#3e3a56", "#7a7698", "#b0acc8", "#dcdaea", "#ffffff"],
+	# A glacier's ice, soapstone, a ripe cloudberry (tools/art/icon_north_art.gd).
+	"ice": ["#1c3a62", "#4484ba", "#84c4e6", "#c4ebf9", "#ffffff"],
+	"soapstone": ["#2a3632", "#5a7066", "#8ba695", "#b8ceb8", "#e4eedd"],
+	"cloudberry": ["#6a2c0e", "#c0641c", "#ee9c38", "#ffc868", "#fff2c0"],
 	"pea": ["#1c3c10", "#3a6a1c", "#5c9a2c", "#8cc848", "#c8f088"],
 	# A cabbage head's pale whitish green (plants/cabbage).
 	"cabbage": ["#2a4420", "#6e9a58", "#a4c886", "#d0e8b4", "#f2fae4"],

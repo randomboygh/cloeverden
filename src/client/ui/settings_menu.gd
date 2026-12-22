@@ -33,6 +33,7 @@ const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const MapLayers := preload("res://src/client/ui/map_layers.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const Settings := preload("res://src/client/settings.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -197,6 +198,9 @@ var _changes_group_strips := false
 ## «Обновить» beside «Назад» on the changes page while a newer build is out (Updates.update).
 var _update: Button
 var scroll: ScrollContainer
+## Which of the marked rows the player saw, and the tab they stand on ("settings/interface") (_paint_news).
+var _sight: ListSight
+var _news_of := ""
 var list: VBoxContainer
 ## How tall the list's window stands on a page with tabs: its longest section's
 ## (_page_height), so the tabs do not move. The window's height, not the rows': a tab
@@ -219,6 +223,8 @@ var _plain: VBoxContainer
 ## (its _actions and _noted), shape (_shape of its rows when built), lang (Lang.code then)}. Shown again as they are
 ## while their rows' shape holds, their values refreshed; built anew when it changed (a consent, the cheats, a marker).
 var _kept := {}
+## The section of _kept whose rows `list` was made for ("settings/interface"), "" for a page built anew each time.
+var _filled := ""
 ## The benchmark's: false builds every section anew each time it shows, as before optimization row 18.
 var keep := true
 ## The rows, as the tests read them.
@@ -275,6 +281,7 @@ func _ready() -> void:
 	# the bar's on the right.
 	_holder = Kit.column(0)
 	scroll = Kit.scroll(_holder)
+	_sight = ListSight.new(scroll)
 	_plain = Kit.column(4)
 	_holder.add_child(_plain)
 	list = _plain
@@ -474,6 +481,7 @@ func _fill() -> void:
 	elif not shape.is_empty():
 		_new_kept(key, shape)
 	else:
+		_filled = ""
 		list = _plain
 		choices = _plain_choices
 		choices.clear()
@@ -563,28 +571,28 @@ func _add_rows(rows: Array) -> void:
 				b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 				_actions[r.id] = b
 				# Its novelty mark's id (NewsMarks): "settings/<tab>/<id>".
-				b.set_meta("news_id", "%s/%s/%s" % [page, sections.get(page, ""), r.id])
+				b.set_meta("news_id", "%s/%s" % [_filled, r.id])
 		else:
 			_add_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else "", r[5] if r.size() > 5 else Callable())
 
 
-## The novelty marks (NewsMarks) of page `which`: a dot on a tab with a marked row under it
-## (a frame on a marked tab of «Что нового»), the marked rows of the tab shown lit; then they are
-## seen, their light staying while the tab shows.
+## The novelty marks (NewsMarks) of page `which`: a dot on a tab with a marked row under it (a frame on a marked tab
+## of «Что нового», seen as it shows), the marked rows of the tab shown lit. Those the player sees (_sight) go out
+## once the tab is left (NewsMarks.saw), not when it is filled anew where it stands.
 func _paint_news(which: String) -> void:
+	var shown := "%s/%s" % [which, sections.get(which, "")]
+	if shown != _news_of:
+		NewsMarks.saw(_sight)
+		_news_of = shown
 	if not (which in ["settings", "changes"]):
 		return
-	var shown := "%s/%s" % [which, sections.get(which, "")]
 	for k: String in tab_buttons:
-		var id := "%s/%s" % [which, k]
-		NewsMarks.paint(tab_buttons[k], id, "frame" if NewsMarks.marks.has(id) else "dot")
-	for r: Dictionary in choices.rows:
-		var row: Control = r.row
-		if row != null and row.has_meta("news_id"):
-			NewsMarks.paint(row, row.get_meta("news_id"), "fill")
-	for b: Button in _actions.values():
-		NewsMarks.paint(b, b.get_meta("news_id"))
-	NewsMarks.see(shown)
+		NewsMarks.paint(tab_buttons[k], "%s/%s" % [which, k])
+	if which == "settings":
+		NewsMarks.paint_page(choices.boxes() + _actions.values(), shown, _sight)
+	else:
+		NewsMarks.see(shown)
+		Updates.see()
 
 
 ## A new kept section `key` of rows shaped `shape` (_kept): its column (hidden) and its rows become `list`,
@@ -597,6 +605,7 @@ func _new_kept(key: String, shape: Array) -> void:
 	_setup_choices(choices)
 	_actions = {}
 	_noted = {}
+	_filled = key
 	_kept[key] = {"list": list, "choices": choices, "actions": _actions, "noted": _noted, "shape": shape,
 		"lang": Lang.code}
 
@@ -1222,7 +1231,9 @@ func _interface_rows() -> Array:
 	# of something unread (Kit.dot): both, only the dots, none.
 	rows.append(["[news_marks]", ["[all_n2]", "[unread_only]", "[off]"],
 		func() -> int: return clampi(int(s.values.news_marks), 0, 2),
-		func(i: int) -> void: s.set_value("news_marks", i)])
+		func(i: int) -> void:
+			s.set_value("news_marks", i)
+			_paint_news(page)])
 	rows.append_array([
 		["[minimap]", MAP_SIZES,
 			func() -> int: return s.values.minimap_size,
@@ -1790,6 +1801,8 @@ func go_back() -> void:
 
 
 func close() -> void:
+	NewsMarks.saw(_sight)
+	_news_of = ""
 	visible = false
 	page = ""
 	_scrolls.forget()
@@ -2339,9 +2352,9 @@ func _paragraph(text: String, color: Color) -> Label:
 func _add_row(name: String, values: Array, getter: Callable, setter: Callable, other := "", works := Callable()) -> void:
 	var row := choices.add(_grid(), name, values, getter, setter, {"other": other, "works": works, "wrap": true,
 		"stop": name in SCALES})
-	if page == "settings":
+	if _filled.begins_with("settings/"):
 		# Its novelty mark's id (NewsMarks): "settings/<tab>/<name's key>".
-		row.set_meta("news_id", "settings/%s/%s" % [sections.get(page, ""), name.trim_prefix("[").trim_suffix("]")])
+		row.set_meta("news_id", "%s/%s" % [_filled, name.trim_prefix("[").trim_suffix("]")])
 
 
 ## A button as wide as a row that does `action` once (a way into the test world); with

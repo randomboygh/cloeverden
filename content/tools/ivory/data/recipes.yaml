@@ -1,0 +1,76 @@
+# Recipes of the "Mammoth ivory" bundle: the steel tools ("Tools") with a tusk ("Resources", the "Snow" bundle) in the
+# place of the planks, at the anvil at the steel tools' level; a flute and figurines cut of a tusk with a knife (class
+# knife) in the bag; the arch of two tusks set in stones at the workbench. The recipe fields are in docs/DATA_MODEL.md.
+- id: ivory_axe
+  title: "[tools.recipes.ivory_axe]"
+  makes: ivory_axe
+  level: 9
+  needs: {materials:steel_bar: 2, resources:mammoth_tusk: 1}
+  at: anvil
+  time: 6
+- id: ivory_pickaxe
+  title: "[tools.recipes.ivory_pickaxe]"
+  makes: ivory_pickaxe
+  level: 9
+  needs: {materials:steel_bar: 3, resources:mammoth_tusk: 1}
+  at: anvil
+  time: 7
+- id: ivory_shovel
+  title: "[tools.recipes.ivory_shovel]"
+  makes: ivory_shovel
+  level: 9
+  needs: {materials:steel_bar: 2, resources:mammoth_tusk: 1}
+  at: anvil
+  time: 6
+- id: ivory_knife
+  title: "[tools.recipes.ivory_knife]"
+  makes: ivory_knife
+  level: 9
+  needs: {materials:steel_bar: 1, resources:mammoth_tusk: 1}
+  at: anvil
+  time: 5
+- id: ivory_sword
+  title: "[tools.recipes.ivory_sword]"
+  makes: ivory_sword
+  level: 9
+  needs: {materials:steel_bar: 2, resources:mammoth_tusk: 1}
+  at: anvil
+  time: 6
+- id: ivory_flute
+  title: "[tools.recipes.ivory_flute]"
+  makes: ivory_flute
+  level: 4
+  needs: {resources:mammoth_tusk: 1}
+  tools: [knife]
+  time: 8
+- id: ivory_seal
+  title: "[tools.recipes.ivory_seal]"
+  makes: ivory_seal
+  count: 2
+  level: 5
+  needs: {resources:mammoth_tusk: 1}
+  tools: [knife]
+  time: 10
+- id: ivory_owl
+  title: "[tools.recipes.ivory_owl]"
+  makes: ivory_owl
+  count: 2
+  level: 6
+  needs: {resources:mammoth_tusk: 1}
+  tools: [knife]
+  time: 11
+- id: ivory_mammoth
+  title: "[tools.recipes.ivory_mammoth]"
+  makes: ivory_mammoth
+  count: 2
+  level: 7
+  needs: {resources:mammoth_tusk: 1}
+  tools: [knife]
+  time: 12
+- id: tusk_arch
+  title: "[tools.recipes.tusk_arch]"
+  makes: tusk_arch
+  level: 4
+  needs: {resources:mammoth_tusk: 2, resources:stone: 4}
+  at: workbench
+  time: 10
