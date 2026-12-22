@@ -12,9 +12,10 @@ window is made from the kit too, and a new shared part is added to the kit and t
 for — always stands on the right, the last in the row; the helpers («Back», «Cancel», «Close», «Decline», «Undo»,
 copy, paste, share) stand left of it. A column of buttons (the host and join screens, the sign) keeps the main one
 on top. The panels' lines too: the bag's wide action button and the craft tab's «make» (and the dye vat's
-«dye anew») stand on the right, the chest, repair, drop and bin buttons and the stations left of them (the bag's
-line mirrored, the owner's ask 2026-12-21: the bin leftmost, then drop, «don't pick up», repair, the chest). Shown in the
-gallery's «Buttons».
+«dye anew») stand on the right, what belongs to the main one joined to its left (the bag's «repair», a light's
+«place»), the helpers and the stations left of them. Buttons that say how the others work are switches
+(`StateButton`) and stand apart from those that do something, on top (the owner's layout of the bag, 2026-12-22). Shown
+in the gallery's «Buttons».
 
 **The arrow** (the owner's pick, 2026-12-22). A button of a menu that leads to another page in the same panel or window
 has an arrow «>» at its right end: `Kit.leads(button)`. In the main menu they are «Single player», «Multiplayer» and «Editors»; in
@@ -143,6 +144,28 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   on a row, `picked` with its value; off the rows and off the opening button, `left` (the owner closes it); on that
   button, it stays for a tap. The owner only places it (over the hotbar, under the quick button). Every new list
   opened by a hold is a `HoldList`. Shown in the gallery's «Lists».
+- `hold_button.gd` — `HoldButton`, a button that does its one thing by a tap and lists its other ways by a hold (the
+  owner's ask 2026-12-22): the finger or the mouse still on it for `HOLD_MS` opens a `HoldList` over it and hands it that
+  finger, so it slides to a row and lets go there, or lets go on the button and taps a row; a press anywhere else shuts
+  it. The owner gives `rows` (a Callable asked each time the list opens: `[picture, name, is it on]`) and `layer`, the
+  control over the window the list lies in (the HUD), and hears `tapped` (not `pressed`, which a hold ends with too) and
+  `chosen(i)`. The bag's «Бросить»: all by a tap; one, half or all by a hold.
+- `state_button.gd` — `StateButton`, a `HoldButton` of several states: a tap turns it to the next one round, a hold lists
+  them by name. Its picture is the state's, and the dots at its foot tell how many there are and which it is in, so it is
+  not taken for a button that does something. In a state other than `off` it is lit amber; without an `off` (a choice of
+  alike ones) it never is. `turned(k)` asks for a state, the owner shows it by `show_state`; `set_off` while there is
+  nothing to turn. The bag's switches (`BagSwitches`).
+- `fold_strip.gd` — `FoldStrip`, the strip over a part of a list that folds it (the owner's ask 2026-12-22): an arrow, a
+  picture, a name (cut where the rest leaves no room), words of how much is there (`tell`), a tag (`add_tag`), a pale
+  line and buttons at its end (`add_button`), a finger tall. `turned(on)` asks to fold or open, the owner hides the part
+  and calls `show_open`; `light` marks one of several amber. The bag and the storages near. A strip nothing folds under is
+  `Kit.section`.
+- `notch_panel.gd` — `NotchPanel`, a sunken panel with its top right corner cut out for controls that belong to the
+  window round it, not to what it shows (the owner's ask 2026-12-22): they stand on the window's ground and the panel's
+  frame goes round them (`PatchBox.notch`, `UiStyle.notched_well`; `ui_glass.gdshaderinc`'s `notch` in the «Glass»
+  style). The first line goes into `head`, which ends where the cut begins, the rest into `rows`; with the controls
+  hidden the panel is whole. The bag's panel under its switches. Shown in the gallery's «Look», the three before it in
+  «Lists».
 - `ask_card.gd` — `AskCard`, a card over the game that asks the player something or offers what to do (the owner's
   ask 2026-12-22: one look for every such card): the panel's frame with a window's pads and gaps (`UiStyle.PAD`, 6
   between parts and buttons, its texts `BAR_GAP` further in, one `Kit.ROW` wide inside), a head of a picture (an icon, or a player's own
@@ -233,8 +256,8 @@ How it is made; nothing else draws a dot:
   lately is lit in its kind's colour (the colours of «What's new»'s icons; "changed" lilac): a button, a tab or a cell
   gets a frame inside its own (`paint(c, id)` / `watch(b, id)`, seen when pressed), a row of a list a shade and a line
   along its bottom reaching a little past its ends (`paint(row, id, "fill")`, drawn by the row's box behind its
-  parts). The way to a hidden one (the menu button, the pause's «Settings», the knowledge book's button, the tab) carries
-  a dot in the same colour, one for each kind behind it (`paint(c, path, "dot")`, `under(path)`).
+  parts). The way to a hidden one (the menu button, the pause's «Settings», the bag's button and the knowledge book's,
+  the tab) carries a dot in the same colour, one for each kind behind it (`paint(c, path, "dot")`, `under(path)`).
 - `NewsMarks.MARKS` is the one table, `id: [kind, date]`: **a PR that adds or changes a part of the interface adds its
   line** (the date the PR is made, UTC). An id is a path: `settings/<tab>/<row's key>` for a settings row
   (`settings_menu.gd` gives each row its id and lights the tab shown, `_paint_news`), `changes/<tab>` for a tab of
@@ -243,7 +266,8 @@ How it is made; nothing else draws a dot:
   as the meta `news_id`), `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
   of the main menu, `MenuPages._paint_news`), `person/<what>` for a button of a tapped player's card (`PersonCard`),
   `hud/<what>` for a button of the game's screen (`HudMenus.paint_news`), `craft/<what>` for a part of the craft tab
-  (`CraftPanel`), `book/<tab>` for a tab of the knowledge book and `book/<tab>/<what>` for a part of its list
+  (`CraftPanel`), `bag/<what>` for a switch of the bag's panel (`BagSwitches`; its way is the bag's button and the tab
+  «Bag»), `book/<tab>` for a tab of the knowledge book and `book/<tab>/<what>` for a part of its list
   (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
   `settings`, and `host` while a server made here runs). A part met only at
   times (a button of a tapped player's card, a furnace's «×N» in the craft tab, the skill a closed recipe there waits

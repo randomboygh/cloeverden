@@ -51,6 +51,11 @@ const MARKS := {
 	"hud/book": ["new", "2026-12-22"],
 	"editors": ["new", "2026-12-22"],
 	"works": ["new", "2026-12-22"],
+	"bag/lock": ["changed", "2026-12-22"],
+	"bag/manual": ["changed", "2026-12-22"],
+	"bag/sort": ["changed", "2026-12-22"],
+	"bag/put": ["new", "2026-12-22"],
+	"bag/mark": ["changed", "2026-12-22"],
 	"settings/game/ground_under_a_figure": ["changed", "2026-12-22"],
 }
 

@@ -11,6 +11,9 @@ const PICKUP_SKIP_MAX := 64
 const PICKUP_SKIP_ID := 96
 ## How many favourite ids a sort takes (the player's «Избранное», a list kept on their device).
 const FAVOURITES_MAX := 64
+## Ways to sort a bag (Inventory.sort), with their names for the window, in the order its switch goes round.
+const SORTS := {"kind": "[sort_by_kind]", "weight": "[sort_by_weight]", "quality": "[sort_by_quality]", "count": "[sort_by_count]",
+	"life": "[sort_by_life]"}
 ## The seasons in plain English, for logs and «Data for the test» (internal texts are not translated).
 const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
 ## The places of the clear weather and the rain in Clock.WEATHERS.
