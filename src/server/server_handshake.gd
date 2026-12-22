@@ -3,6 +3,40 @@ extends "res://src/server/server_commands.gd"
 ## why one is refused.
 
 
+## Takes message `bytes` of `peer` now, or keeps it for its turn: until the server has time for
+## this connection's requests again (WORK_SHARE). An INPUT (`input`) is taken at once always.
+func _take_in_turn(peer: Peer, bytes: PackedByteArray, now: float, input: bool) -> void:
+	if input:
+		_take(peer, bytes)
+	elif peer.waiting.is_empty() and _has_time(peer, now):
+		_take_counted(peer, bytes)
+	else:
+		_keep_waiting(peer, bytes)
+
+## Takes the messages of `peer` that wait for their turn, as many as the server has time for;
+## each finds in the hands what they held when it came.
+func _take_waiting(peer: Peer, now: float) -> void:
+	while not peer.waiting.is_empty() and _has_time(peer, now):
+		var kept: Array = peer.waiting.pop_front()
+		peer.waiting_bytes -= kept[0].size()
+		var who = peer.account.link.who if peer.account != null else null
+		if who == null:
+			_take_counted(peer, kept[0])
+			continue
+		var told: Array = who.grip()
+		who.take_grip(kept[1])
+		_take_counted(peer, kept[0])
+		who.take_grip(told)
+
+## Takes message `bytes` of `peer` and counts the work it was; a player let in by it is not
+## counted the work of joining (REJOIN_GAP limits that).
+func _take_counted(peer: Peer, bytes: PackedByteArray) -> void:
+	var was := peer.account
+	var t := Time.get_ticks_usec()
+	_take(peer, bytes)
+	if was != null or peer.account == null:
+		_count_work(peer, (Time.get_ticks_usec() - t) / 1000000.0)
+
 func _take(peer: Peer, bytes: PackedByteArray) -> void:
 	var open := peer.ws.get_ready_state() == WebSocketPeer.STATE_OPEN
 	if peer.account == null:

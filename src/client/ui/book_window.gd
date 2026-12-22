@@ -347,8 +347,7 @@ func set_guest(on: bool) -> void:
 
 ## Whether the player may take books off this bookcase (build where it stands).
 func _may_take() -> bool:
-	var land = game.land
-	return land == null or land.copy.allowed(land.copy.claim_at(cell), land.me(), "build")
+	return game.land == null or game.land.may_build_on(cell)
 
 
 ## Shows tab `i` (0 «Обложка», 1 «Текст»), its tab lit.
