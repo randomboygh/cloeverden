@@ -106,10 +106,10 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `plans`): `capture` takes off a box of columns (from the level under the surface tapped up `COPY_UP`) the blocks
   players built (not the generator's ground, water, a tree, a road in the ground, the soil of a filled dip) and over
   them the ghost blocks, with their forms, the fences, and the things and ghost things whose cells all lie in it (a
-  light as a ghost light, a door standing open by the cells it fills shut; not a grave, nor a fire but a hearth), as
-  plain data off its lowest corner (`size`; `sunk`
-  when its lowest level lay in the ground beside the generator's: laid a level lower, in place of the top ground
-  cell); at most `COPY_BLOCKS` blocks, `COPY_SIDE` columns across and `COPY_HIGH` levels high, else `{"big"}`. `turned` turns it a quarter at a
+  light as a ghost light, a door standing open by the cells it fills shut; not a grave, a fire but a hearth, nor a thing no one
+  sets down, `prop` none: a drum lying in the demo world), as plain data off its lowest corner (`size`; `sunk` when its
+  lowest level lay in the ground, most of the cells along that level's edge beside the generator's: laid a level lower,
+  in place of the top ground cell); at most `COPY_BLOCKS` blocks, `COPY_SIDE` columns across and `COPY_HIGH` levels high, else `{"big"}`. `turned` turns it a quarter at a
   time (offsets, a form's side, a hip's two, a thing's turn and its north-west cell by `Placed.cells_of`), `mirrored`
   lays it east for west (a thing whose own cells differ from both sides, a coop with its ladder at one end, keeps its own);
   `copy_to_plain` / `copy_from_plain` keep it in the player's save. `PLAN_COPY` [cell, items, blocks as five numbers
@@ -129,8 +129,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   trusts only what `read_copy` lets through, and a blueprint is only an intention, built by the rules as any ghost.
   The ready blueprints (decision 231; `plans_ready.gd`, the seventh part, between `plans_copy` and `plans`; records
   `blueprints` read by `src/shared/content/blueprints.gd`, written by `tools/art/blueprints/make_blueprints.py`, the big
-  ones taken from the demo world by `demo_export.gd` beside it, its stairs, `tools:stairs` that no one makes any more,
-  as blocks of steps of a part `steps`): `Blueprints.cells` turns a record's letter layers into
+  ones taken from the demo world by `demo_export.gd` beside it, its stairs a part `steps` of their own, so a swap of the
+  walls leaves them alone): `Blueprints.cells` turns a record's letter layers into
   cells off the lowest corner, its stretched middle laid `repeats` times (0..`MOST_REPEATS`; each repeat `rise` higher
   on the near side, stairs), `swaps` (part → block of its `swap` list) taken, its furniture (`extras`) only when asked;
   `ready_copy` makes it a copy (`capture`'s shape, its lamps and lanterns as ghost lights: a thing's 5th field `hang`,

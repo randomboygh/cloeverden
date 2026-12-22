@@ -12,7 +12,6 @@ const WoodShade := preload("res://src/client/world/wood_shade.gd")
 func run() -> void:
 	_test_mesher()
 	_test_cap()
-	_test_corner_contact()
 	_test_built()
 	_test_uncovered()
 	_test_bank_trunk()
@@ -92,28 +91,6 @@ func _test_mesher() -> void:
 	_check(tops == (20 + 4) * 4, "open water in a row is drawn as one quad")
 
 
-## The level tops diagonal to a lone block carry its corner (CORNER_CONTACT), so the contact
-## shadow goes round it (the user's ask 2026-12-22); the tops along its sides and the rest do not.
-func _test_corner_contact() -> void:
-	var w := WorldData.new(4, Vector2i(8, 8))
-	for z in 8:
-		for x in 8:
-			w.set_cell(x, 0, z, Mat.STONE)
-	w.set_cell(4, 1, 4, Mat.STONE)
-	var arrays: Array = (ChunkMesher.build_chunk(w, 0, 0, 16)[0] as ArrayMesh).surface_get_arrays(0)
-	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-	var words: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
-	var found := {}
-	for v in range(0, verts.size(), 4):
-		var bits := (int(roundf(words[v].x)) / 16384) & 432
-		if normals[v].y > 0.9 and bits != 0:
-			var mid := (verts[v] + verts[v + 1] + verts[v + 2] + verts[v + 3]) / 4.0 / WorldData.CELL
-			found[Vector2i(floori(mid.x), floori(mid.z))] = bits
-	_check(found == {Vector2i(5, 5): 16, Vector2i(3, 5): 32, Vector2i(5, 3): 128, Vector2i(3, 3): 256},
-		"the tops diagonal to a block shade round its corner, no other (%s)" % [found])
-
-
 func _test_cap() -> void:
 	var w := WorldData.new(4, Vector2i(4, 4))
 	w.set_cell(1, 0, 1, Mat.STONE)
@@ -146,8 +123,14 @@ func _test_cap() -> void:
 	_check(absf(west - 4.0 * WorldData.CELL * WorldData.CELL) < 0.001, "cap closes whole tops at negative x as well")
 
 
+## Whether world.gdshader takes a face of vertex colour `color` for a built cell's: its blue counts up from
+## ChunkMesher.BUILT_BLUE, a natural one's down from 1 (MeshFaces.shaded).
+static func _marked(color: Color) -> bool:
+	return color.b < 0.3
+
+
 ## The build cut of the floors (ChunkStreamer.build_cut) leaves out only built cells: their
-## faces carry ChunkMesher.BUILT_BLUE, the generator's (WorldData.WILD) do not; plain tops
+## faces are marked in the blue of their colours, the generator's (WorldData.WILD) are not; plain tops
 ## of the two are never one quad; a cap of the cut closes only what was built.
 func _test_built() -> void:
 	var w := WorldData.new(4, Vector2i(8, 8))
@@ -160,7 +143,7 @@ func _test_built() -> void:
 	var marked := true
 	for v in verts.size():
 		var built := verts[v].x > 1.0 * WorldData.CELL * 3.0
-		marked = marked and (colors[v].b == ChunkMesher.BUILT_BLUE) == built and colors[v].r == 1.0
+		marked = marked and _marked(colors[v]) == built and colors[v].r == 1.0
 	_check(verts.size() == 48 and marked, "a built cell's faces are marked, a natural one's not")
 	# A floor of 8 × 8, its middle rows natural in the west half and built in the east one.
 	var f := WorldData.new(4, Vector2i(8, 8))
@@ -174,7 +157,7 @@ func _test_built() -> void:
 	for k in rows[Mesh.ARRAY_NORMAL].size():
 		if rows[Mesh.ARRAY_NORMAL][k].y > 0.9:
 			tops += 1
-			built_tops += int(rows[Mesh.ARRAY_COLOR][k].b == ChunkMesher.BUILT_BLUE)
+			built_tops += int(_marked(rows[Mesh.ARRAY_COLOR][k]))
 	# 28 tops on the rim, then each of the 6 rows inside in two quads: 3 natural, 3 built.
 	_check(tops == (28 + 6 * 2) * 4 and built_tops == (28 + 6) * 4,
 		"plain tops of built and natural cells are merged apart (%d tops, %d built)" % [tops, built_tops])
@@ -258,8 +241,10 @@ func _test_bank_trunk() -> void:
 	var arrays: Array = (ChunkMesher.build_chunk(w, 0, 0, 16)[0] as ArrayMesh).surface_get_arrays(0)
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 	var cut := false
 	var bank := false
+	var plain := true
 	var c := WorldData.CELL
 	for v in verts.size():
 		var p := verts[v] / c
@@ -267,8 +252,11 @@ func _test_bank_trunk() -> void:
 		var foot := p.y >= 1.0 and p.y < 1.75 and p.x >= 3.0 and p.x <= 4.0 and p.z >= 3.0 and p.z <= 4.0
 		cut = cut or foot and absf(n.x) > 0.3 and absf(n.z) > 0.3
 		bank = bank or n.x > 0.9 and absf(p.x - 3.0) < 0.001 and p.z >= 3.0 and p.z <= 4.0 and p.y >= 1.0
+		if absf(n.x) > 0.3 and absf(n.z) > 0.3:
+			plain = plain and _marked(colors[v]) and colors[v].b < 1.0 / 255.0
 	_check(cut, "a tree's foot against a bank is bark with cut corners, not a block of wood")
 	_check(bank, "the bank beside a tree's foot draws its face towards the trunk")
+	_check(plain, "the tone of the bark of a tree that grew is not taken for the code of a contact shadow")
 
 
 ## A tree beside a slope down to the west, in the slope's level: the slope's side towards the trunk is

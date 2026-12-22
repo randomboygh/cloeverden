@@ -11,6 +11,7 @@
   priority: 3
   side_fray: 3
   ground: sand
+  marks: salt
   drains: true
   fray: 6
   item: salt

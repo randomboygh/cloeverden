@@ -6,6 +6,7 @@ extends SubViewportContainer
 ## resolution and blown up with sharp pixels, like the game.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
+const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const VoxelSheet := preload("res://src/client/ui/editor/voxel_sheet.gd")
 
 ## Turns a second on its own, and how long it rests after a drag.
@@ -73,7 +74,7 @@ func _init() -> void:
 ## Builds the picture of `sheet` anew, level `level` outlined.
 func show_sheet(sheet: VoxelSheet, level: int) -> void:
 	var model = VoxelSheet.VoxelModel.from_image(sheet.img, true)
-	_model.mesh = model.build_mesh() if not model.voxels.is_empty() else null
+	_model.mesh = model.build_mesh(null, VoxelContour.NONE) if not model.voxels.is_empty() else null
 	var half := sheet.side / 2.0
 	_outline.mesh = _slab(Vector3(-half, level, -half), Vector3(half, level + 1, half))
 	var framed := Vector2i(sheet.side, sheet.levels)

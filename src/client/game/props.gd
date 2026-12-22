@@ -12,6 +12,7 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
+const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const RoofMap := preload("res://src/client/world/roof_map.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -99,6 +100,8 @@ var game
 ## shown (their things in one mesh, and a death sack's glow) by chunk.
 var drop_meshes := {}
 var _drop_arrays := {}
+## Their UV2s for a thing lying turned, by "kind/eighths of a turn" (_turned_uv2s).
+var _drop_turned := {}
 var drop_nodes := {}
 ## The heaps of fertiliser on the fertilised beds by chunk (show_fed), one mesh a chunk.
 var _fed_nodes := {}
@@ -304,11 +307,37 @@ func remodel() -> void:
 	_standing = {}
 	drop_meshes = {}
 	_drop_arrays = {}
+	_drop_turned = {}
 	for list: Array in [game.placed.things, game.placed.lights]:
 		for e: Dictionary in list:
 			_on_removed(e)
 			if not Items.get_item(e.item).is_empty():
 				_on_added(e)
+	for key: Vector2i in drop_nodes.keys():
+		show_drops(key, true)
+
+
+## The contour switched on or off (VoxelContour.on): what is drawn takes meshes with it or without, the things set down
+## a few a frame, the nearest first (_follow_renewed).
+func recontour() -> void:
+	meshes.recontour()
+	_standing = {}
+	drop_meshes = {}
+	_drop_arrays = {}
+	_drop_turned = {}
+	var things: Array = [] + game.placed.things
+	var here: Vector3 = game.player.position / CELL
+	things.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return here.distance_squared_to(a.cell) < here.distance_squared_to(b.cell))
+	_renewed.append_array(things)
+	for e: Dictionary in game.placed.lights:
+		var node: Node = _nodes.get(e.cell)
+		if node is MeshInstance3D and not node.has_meta("thing"):
+			node.mesh = _light_shape(e, int(node.get_meta("turn", 0)))
+	for rec: Dictionary in _fires.values():
+		game.effects.lay_logs(rec)
+	if _held_new != null and is_instance_valid(_held_new):
+		_held_new.set_meta("key", "")
 	for key: Vector2i in drop_nodes.keys():
 		show_drops(key, true)
 
@@ -393,6 +422,7 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 				for t in 4:
 					if join & (1 << t):
 						joined.set_voxel(Placed.turn_voxels([p], 8, t)[0], m.voxels[p], false)
+			joined.goes_on = join
 			m = joined
 		elif turn != 0 or open:
 			# Turned about the middle of its square (a door swung on its hinge first), as
@@ -408,6 +438,10 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		# hatch or a ladder goes with its building.
 		if Items.prop_category(Items.get_item(item)) != "building":
 			m = m.marked(ChunkMesher.ROOM_VOXEL)
+		if not open and Items.in_wall(Items.get_item(item)):
+			# Shut in its wall: the wall goes on under it, so there is no line of its contour there.
+			m = m.marked(m.marks)
+			m.goes_on = 1 << 4
 		_models[key] = m
 	return _models[key]
 
@@ -444,6 +478,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 	node.set_meta("casts", _casts(e))
 	node.set_meta("thing", e.item)
 	node.set_meta("text", e.get("text", ""))
+	node.set_meta("contour", VoxelContour.on)
 	node.scale = Vector3.ONE / 16.0
 	node.position = _rest(e)
 	node.layers = PixelView.LAYER_THINGS
@@ -525,7 +560,7 @@ func _cut_model(node: MeshInstance3D, e: Dictionary, model) -> void:
 	node.set_meta("whole_shadow", casts)
 	node.set_meta("box", whole.get_aabb())
 	var cut = model.cut_below(rows)
-	node.mesh = cut.build_mesh() if meshes.hot else cut.build_merged_mesh()
+	node.mesh = cut.build_mesh(null, VoxelContour.EACH) if meshes.hot else cut.build_merged_mesh()
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if casts != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 		var shadow := MeshInstance3D.new()
@@ -623,7 +658,8 @@ func _renew(e: Dictionary, till: int) -> bool:
 			return true
 	if _has_model(e) if first else node.has_meta("cut_model"):
 		var model = _model_of(e, int(e.get("turn", 0)))
-		if not first and node.get_meta("cut_model") == model and node.get_meta("text", "") == e.get("text", ""):
+		if not first and node.get_meta("cut_model") == model and node.get_meta("text", "") == e.get("text", "") \
+				and node.get_meta("contour", VoxelContour.on) == VoxelContour.on:
 			if e.has("top"):
 				_add_top_lamps(e)
 			return true
@@ -645,9 +681,9 @@ static func _has_model(e: Dictionary) -> bool:
 	return (not Placed.is_fire(e) or Placed.is_hearth(e)) and Items.get_item(e.item).get("picture", "") == ""
 
 
-## Whether things are still being drawn anew for the heat coming or going (_follow_heat).
+## Whether things are still being drawn anew: the heat coming or going (_follow_heat), the contour switched (recontour).
 func redressing() -> bool:
-	return not _redress_queue.is_empty() or (unmerged or game.effects.heat_haze() > 0.0) != meshes.hot
+	return not _redress_queue.is_empty() or not _renewed.is_empty() or (unmerged or game.effects.heat_haze() > 0.0) != meshes.hot
 
 
 ## Thing model `node` drawn whole again as it was before _cut_model cut it.
@@ -1259,9 +1295,14 @@ static func _light_mesh(m) -> ArrayMesh:
 func _turn_light(node: MeshInstance3D, e: Dictionary, turn: int) -> void:
 	if node.get_meta("turn", int(e.get("turn", 0))) == turn:
 		return
-	var hang := Placed.hang_of(e)
-	node.mesh = _standing_turned(e.item, turn) if hang == Placed.HANG_NONE else _hung(e.item, hang, turn, _low(e.cell)).mesh
+	node.mesh = _light_shape(e, turn)
 	node.set_meta("turn", turn)
+
+
+## The mesh of light `e` turned `turn` quarters, standing or hung.
+func _light_shape(e: Dictionary, turn: int) -> Mesh:
+	var hang := Placed.hang_of(e)
+	return _standing_turned(e.item, turn) if hang == Placed.HANG_NONE else _hung(e.item, hang, turn, _low(e.cell)).mesh
 
 
 ## Where the model of thing `e` stands: its north-west cell's corner, a light's in the middle
@@ -1387,11 +1428,11 @@ static func _campfire(id: String) -> bool:
 
 
 ## The mesh of the model of thing `id` turned `turn`, shut (a ghost thing of the blueprint,
-## PlanThings); null for one with no model of its own (ghostly).
+## PlanThings, whose shader draws no contour); null for one with no model of its own (ghostly).
 func model_mesh(id: String, turn: int) -> Mesh:
 	if not ghostly(id):
 		return null
-	return _model(Items.get_item(id).prop, posmod(turn, 4)).build_mesh()
+	return _model(Items.get_item(id).prop, posmod(turn, 4)).build_mesh(null, VoxelContour.NONE)
 
 
 ## The mesh of ghost thing `id` of the blueprint turned `turn` at `cell` (PlanThings): a thing's model shut
@@ -1709,8 +1750,9 @@ func show_drops(key: Vector2i, whole := false, came := false) -> void:
 		var turn := Basis(Vector3.UP, -snappedf(d[2], PI / 4.0))
 		parts[0].append_array(Transform3D(turn.scaled(Vector3.ONE / 16.0), d[1]) * (arrays[0] as PackedVector3Array))
 		parts[1].append_array(Transform3D(turn, Vector3.ZERO) * (arrays[1] as PackedVector3Array))
-		for i in range(2, 5):
-			parts[i].append_array(arrays[i])
+		parts[2].append_array(arrays[2])
+		parts[3].append_array(_turned_uv2s(d[0], posmod(roundi(d[2] / (PI / 4.0)), 8)))
+		parts[4].append_array(arrays[4])
 		if d[0] == Items.SACK:
 			span[3] = game.effects.sack_glow(d[1])
 			nodes.append(span[3])
@@ -1921,7 +1963,7 @@ func _fed_arrays(kind: String) -> Array:
 		if model == null:
 			model = VoxelProps.drop(item)
 		if model != null:
-			var a: Array = (model.build_mesh() as ArrayMesh).surface_get_arrays(0)
+			var a: Array = (model.build_mesh(null, VoxelContour.NONE) as ArrayMesh).surface_get_arrays(0)
 			var index: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 			for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
 				var from = a[k]
@@ -2114,6 +2156,14 @@ func _arrays_of(kind: String) -> Array:
 			arrays.append(to)
 	_drop_arrays[kind] = arrays
 	return arrays
+
+
+## The UV2s of `_arrays_of(kind)` for a thing lying turned `eighths` of a turn (VoxelContour.turned).
+func _turned_uv2s(kind: String, eighths: int) -> PackedVector2Array:
+	var key := "%s/%d" % [kind, eighths]
+	if not _drop_turned.has(key):
+		_drop_turned[key] = VoxelContour.turned(_arrays_of(kind)[3], eighths)
+	return _drop_turned[key]
 
 
 ## Culls `node` (a model of the things placed or lying) by the box of what it draws in

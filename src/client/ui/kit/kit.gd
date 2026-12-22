@@ -17,6 +17,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const TextField := preload("res://src/client/ui/text_field.gd")
 const Switch := preload("res://src/client/ui/kit/switch.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
 const PatchBox := preload("res://src/client/common/patch_box.gd")
 
 ## The height of a window's buttons and tabs, in UI pixels.
@@ -168,6 +169,41 @@ static func duel_button(text: String, action := Callable(), width := 0.0, height
 	var b := button(text, action, width, height)
 	UiStyle.duel(b)
 	return b
+
+
+## The arrow of a button that leads on (`leads`): the room to its right, as the words keep on their left, and how
+## much of the words' colour it takes, so that they come first.
+const LEAD_ROOM := 10
+const LEAD_ALPHA := 0.6
+
+
+## Gives button `b` of a menu the arrow «>» at its right end: a press leads to another page in the same panel or
+## window («Одиночная игра», «Клавиши» of the settings). One that opens a window («Настройки» of the main menu),
+## acts at once («Выход») or goes back has none (the user 2026-12-22; docs/systems/ui/kit.md «The arrow»).
+## Drawn over the face, so the words keep their place, in their colour in every state. Returns `b`.
+static func leads(b: Button) -> Button:
+	b.draw.connect(_draw_lead.bind(b))
+	return b
+
+
+static func _draw_lead(b: Button) -> void:
+	var word := "font_color"
+	match b.get_draw_mode():
+		BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED:
+			word = "font_pressed_color"
+		BaseButton.DRAW_HOVER:
+			word = "font_hover_color"
+		BaseButton.DRAW_DISABLED:
+			word = "font_disabled_color"
+	var c := b.get_theme_color(word)
+	# The picture is drawn in INK: tinted by what is left to the words' colour.
+	c = Color(c.r / UiStyle.INK.r, c.g / UiStyle.INK.g, c.b / UiStyle.INK.b, c.a * LEAD_ALPHA)
+	var pic := UiStyle.icon("next")
+	# In the middle of the face, where the words are: between the frame's own margins.
+	var box := b.get_theme_stylebox("normal")
+	var top := box.get_margin(SIDE_TOP)
+	var high := b.size.y - top - box.get_margin(SIDE_BOTTOM)
+	b.draw_texture(pic, Vector2(b.size.x - LEAD_ROOM - pic.get_width(), floorf(top + (high - pic.get_height()) * 0.5)), c)
 
 
 ## A square button with icon `icon` (a name of UiStyle.ICONS or a texture) and tooltip `tip`.
@@ -378,39 +414,10 @@ static func _section_bar() -> ColorRect:
 	return bar
 
 
-## The red dots are shown (the setting «Новинки» not «выкл», SettingsApply).
-static var dots_on := true
-
-
-## A small round dot in the top right corner of `c` (a button, a tab, a row): there is
-## something new behind it (a newer build behind «Что нового», a fresh entry of the
-## knowledge book). A round of pixels, DANGER in an EDGE rim; `c` keeps it as its child
-## "Dot", shown or hidden by `on`.
+## The red dot of `c` (a button, a tab, a row, a cell): something of the game behind it is not seen yet (an entry of
+## the knowledge book, a recipe, an ask missed, a newer build). Every rule of the dots is Dot's (dot.gd).
 static func dot(c: Control, on: bool) -> void:
-	on = on and dots_on
-	var d: Control = c.get_node_or_null("Dot")
-	if d == null and on:
-		d = Control.new()
-		d.name = "Dot"
-		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		d.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		d.offset_left = -4 - 8
-		d.offset_right = -4
-		d.offset_top = 4
-		d.offset_bottom = 4 + 8
-		d.draw.connect(_draw_dot.bind(d))
-		c.add_child(d)
-	if d != null:
-		d.visible = on
-
-
-static func _draw_dot(d: Control) -> void:
-	for y in 8:
-		var w: int = [4, 6, 8, 8, 8, 8, 6, 4][y]
-		d.draw_rect(Rect2((8 - w) * 0.5, y, w, 1), UiStyle.EDGE)
-		var f: int = [0, 4, 6, 6, 6, 6, 4, 0][y]
-		if f > 0:
-			d.draw_rect(Rect2((8 - f) * 0.5, y, f, 1), UiStyle.DANGER)
+	Dot.mark(c, on)
 
 
 ## Empty room `height` tall in a column.

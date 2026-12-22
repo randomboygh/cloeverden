@@ -23,7 +23,7 @@ Without the import the HUD scripts fail with null errors that look like code bug
 | 3. Unit tests | a topic: `godot --headless --path . --script res://tests/run_tests.gd -- topic …`; all of them: `tests/run_all.sh run_tests` (two parts side by side) | seconds; ~5 min | an edit of rules, the generator, meshes, data |
 | 4. Scenarios | `tests/run_all.sh save_test server_test frame_test progress_hunting progress_metal progress_other`, then `frame_browser` alone | 2–20 min | see the table below |
 | 5. Everything | `GODOT=… tests/run_all.sh` | ~20–30 min on 4 cores | before a big PR; CI does it on every push |
-| 6. Browser | only in CI (`smoke`; `phone`: what a PR costs a weak phone) | 3–6 min | the client, shaders, export |
+| 6. Browser | only in CI (`smoke`; `phone`: what a PR costs a weak phone; every night half an hour of the game: `nightly.yml`) | 3–6 min | the client, shaders, export |
 
 A unit-test topic is the file's name `tests/unit/<topic>_test.gd` without `_test.gd`: `-- graph properties`
 runs two files. Each file prints its checks and seconds. In the tables below `run_tests` alone means all of them.
@@ -43,7 +43,7 @@ runs two files. Each file prints its checks and seconds. In the tables below `ru
 | hands, gathering, crafting, `world_actions.gd`, `workshop.gd`, `placed.gd` | 1, 2, `run_tests` | `progress_*`, `save_test` |
 | building: blueprint, doors, windows, stairs, furniture (`plans.gd`, the things' flags in `placed.gd`) | 1, 2, `run_tests -- actions actions_water actions_placed actions_doors plans` | `save_test`, screenshots `build-*` |
 | shaders, light, the cave view (`shaders/`, `src/client/view/`) | 1, 2, `run_tests -- view view_effects view_camera view_sprites view_trees`, `tests/run_all.sh shaders_android shaders_gl` (every shader drawn once on both renderers: headless does not compile them) | `frame_test`; screenshots under xvfb or `smoke` in CI |
-| the generator, the world, chunks, meshes, the streamer | 1, 2, `run_tests -- generation mesher chunk_job shapes store` | `frame_test` and `frame_browser` (each alone, with no other processes), `save_test` |
+| the generator, the world, chunks, meshes, the streamer | 1, 2, `run_tests -- generation mesher contact_shadow chunk_job shapes store` | `frame_test` and `frame_browser` (each alone, with no other processes), `save_test` |
 | saves (`save_game.gd`, `world_store.gd`) | 1, 2, `run_tests -- store` | `save_test` |
 | network, server, protocol, rights, anti-cheat | 1, 2, `run_tests -- net net_requests far_world sight session security request_fuzz` | `server_test` ([../security/SECURITY_TESTING.md](../security/SECURITY_TESTING.md)) |
 | beasts, weather, clock, territories, skills | 1, 2, `run_tests -- wildlife clock territory skills` | `progress_*` for hunting |
@@ -123,6 +123,15 @@ the levels. What was found, with an explanation and how to fix it — `docs/gene
   those to the world in all the rest of the scripts, then the land and its meshes made in steps; more programs of the
   warm-up are new kinds of a shader (`docs/systems/rendering/`); a frame standing is what runs every frame, a frame
   walking that and the land streamed in. Again at home: `perf_compare.py --browser` (below, «Tools»).
+- The nightly run (`Nightly`) is red — its summary names what grew an hour and the merges since the last green night
+  are the suspects. The engine's memory: the sizes of the blocks that grew the most name what piles up. A block is
+  what was asked for and 4 bytes, rounded up to 8: 8200 and 6152 together were pages of 256 records of 32 and 24
+  bytes, the engine's group tasks; a packed array or a string is a power of two and 16 bytes (4120: 4096 bytes of
+  data); an entry of a Dictionary is 64. Some thirty more of 4120 a lap are there every night and are no leak: the
+  lines of F3 the script itself asks for, which the journal keeps. Nor are some of the land's arrays, 8216 to 131096:
+  they come and go by a few megabytes a lap. The page's memory: a heap snapshot at the beginning and at the end,
+  compared by constructor. Objects or nodes: something made anew each lap and never freed. The rows and the console
+  are in the artifact `long-session`. Again at home, on a build of the PR: `long_session.mjs` (below, «Tools»).
 - A scene test (`save_test`, `server_test`, `progress_test`, `frame_test`) prints `test seed: N` and seeds its rolls by its file name, so a failure repeats; `TEST_SEED=<n>` tries another seed.
 - `progress_test` failed — the first `FAIL:` is the cause; after it come `made: …` of all the unfinished
   recipes. A message about the camp draws a map around (`#` — a thing, `T` — a tree), about hunting — where
@@ -219,6 +228,9 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   `perf_compare.py --browser <web build> <main's web build>` plays both builds in headless Chrome slowed down to a
   weak phone (`perf_browser.mjs`, the job `phone`; needs `playwright-core` and `CHROME_PATH`, some seven minutes;
   one build alone: `node tools/perf_browser.mjs <web build> [seconds of walking]`, `PERF_TELL=1` shows its console).
+- What grows with the time played: `node tools/long_session.mjs <web build> [minutes] [folder]` (the nightly run; the
+  same needs, half an hour, less than 20 minutes is too short to tell). Both scripts start and walk the game by
+  `browser_game.mjs`.
 - Assets: `make_sprites.gd` (the player, the tools held, and the beasts drawn from the user's references: the boar,
   `art/boar_art.gd`, the fox, `art/fox_art.gd`, and the black grouse, `art/grouse_art.gd`), `make_models.gd`, `make_icons.gd` (the items' icons in the style of the user's reference sheets:
   `art/icon_art.gd` holds the ramps, the outline and the interface's pictures, its parts `art/icon_nature_art.gd`,

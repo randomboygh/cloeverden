@@ -14,6 +14,11 @@ const TILE := 16
 ## common.gdshaderinc), three tiles a material.
 const TILES := 16
 const ROWS := 12
+## Under the tiles the marks of natural ground (MARKS_PICTURE, drawn by tools/art/ground_marks), in the order of
+## Mat.MARKS: a row of texels a kind for the layers of its walls, then 48 a kind for its pictures (MARKS_* in
+## world.gdshader). MARKS_ROWS rows of TILE px (ATLAS_MARKS in common.gdshaderinc).
+const MARKS_PICTURE := "res://content/core/textures/ground_marks.png"
+const MARKS_ROWS := 46
 const TUFT := 8
 ## Ground plants: PLANTS variants, each PLANT_W x PLANT_H px (see build_plants); the
 ## halo (Grass.HALO) is drawn without the texture and stays blank, the moss carpets
@@ -112,8 +117,11 @@ static func forget() -> void:
 ## m * 3 + kind; magenta where a texture is missing or of another size (the validator
 ## reports it).
 static func build_atlas() -> ImageTexture:
-	var img := Image.create_empty(TILE * TILES, TILE * ROWS, false, Image.FORMAT_RGBA8)
+	var img := Image.create_empty(TILE * TILES, TILE * (ROWS + MARKS_ROWS), false, Image.FORMAT_RGBA8)
 	img.fill(Color.MAGENTA)
+	var marks := Content.picture(MARKS_PICTURE)
+	marks.convert(Image.FORMAT_RGBA8)
+	img.blit_rect(marks, Rect2i(0, 0, TILE * TILES, TILE * MARKS_ROWS), Vector2i(0, TILE * ROWS))
 	tints = []
 	tints.resize(Mat.COUNT)
 	for m in Mat.COUNT:

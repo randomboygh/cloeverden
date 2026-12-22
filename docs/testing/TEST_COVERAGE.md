@@ -23,6 +23,7 @@ nearest script loading it that a test does name, or «no test reaches it».
 | Integration | saving and loading the game, the server and clients over the network | `tests/save_test.gd`, `tests/server_test.gd` |
 | System | the path from an empty bag to every recipe by the game's calls; frames in the game's scenarios | `tests/progress_test.gd`, `tests/frame_test.gd` |
 | End-to-end | the web build in Chrome as PC, phone, upright phone | `tests/browser_smoke.mjs` (CI) |
+| A long game | half an hour of walking in Chrome: the memory, the objects, the frames | `tools/long_session.mjs` (every night, `nightly.yml`) |
 
 ## Systems, tests and goals
 
@@ -43,7 +44,7 @@ ordinary. The goal is what must be covered automatically.
 | Balance: tools × durability × skills, beasts, PvP, stamina, the experience curve, the price of a step, food | В | `balance_test` (10; limits with reasons, `docs/balance/GAME_BALANCE_DESIGN.md`), the tables of `tools/balance_report.gd` | there |
 | Beasts, fishing | В | `wildlife_test` (25), `wildlife_feed_test` (5), `wildlife_herds_test` (4), `progress_test` (hunting each beast with a carcass, each kind of fish) | there |
 | Territories, PvP | В | `territory_test` (12), `server_test` | there |
-| Chunks on screen, frame budgets | В | `mesher_test`, `chunk_job_test` (the scheduler's jobs: ground first, edits during a stream, unloading during a job), `frame_test` | nothing the size of a chunk in one frame; there |
+| Chunks on screen, frame budgets | В | `mesher_test`, `contact_shadow_test` (the codes of the contact shadow in the meshes), `chunk_job_test` (the scheduler's jobs: ground first, edits during a stream, unloading during a job), `frame_test` | nothing the size of a chunk in one frame; there |
 | Time, weather, ice, storms | О | `clock_test` (the seasons, ice and thin ice, the weather and a desert's own, storms felling trees and breaking branches, wind seeds, fallen fruit, mushrooms, the wash-up, trails), `wildlife_test` (ice holes saved) | there |
 | The picture, shaders | О | `view_test`, `view_*_test` (trees, build, sprites, camera, effects, creatures), `shader_check` (every shader builds on Android's renderer and on the browser's; what it draws nobody looks at), `lint` (the shaders' names, samplers, varyings), screenshots by hand | by hand: see below |
 | The interface | О | `ui_test` (25), `cards_test` (9: the words at the controls, the line of cards at the entry), `frame_test` (a part of the HUD), `save_test` (every window, every card of the knowledge book: content and no raw key; the controls card at every size of the interface), `browser_smoke`, `parse_check` | by hand: see below |
@@ -56,7 +57,7 @@ The numbers in brackets are the `_test_*` functions in the file (`grep -c "^func
 | What | Why not automatically | How to check |
 |---|---|---|
 | How the picture looks (shaders, light, the cave slice) | CI has no GPU, the software render does not show the flicker of phone GPUs | screenshots `tools/shot.gd` under xvfb, a check on the user's phone |
-| FPS and freezes on a phone | CI is 10× faster than a phone in GDScript, draws in software. Seen without a phone: work the size of a chunk in a frame, also without worker threads, as in the browser (`frame_test`, `frame_browser`), and what a PR adds to the start and to a frame's code in a browser slowed down fourfold (the CI job `phone`) | the stats panel F3 and the «Freeze log» on the phone, the benchmark on the devices below |
+| FPS and freezes on a phone | CI is 10× faster than a phone in GDScript, draws in software. Seen without a phone: work the size of a chunk in a frame, also without worker threads, as in the browser (`frame_test`, `frame_browser`), and what a PR adds to the start and to a frame's code in a browser slowed down fourfold (the CI job `phone`), and whether the memory or the frames get worse over half an hour of the game (the nightly run, `tools/long_session.mjs`) | the stats panel F3 and the «Freeze log» on the phone, the benchmark on the devices below |
 | Sound by ear | no ears | the demo in the library `sound/` |
 | Touches on a real phone | the emulation in the smoke test is only DPR and touch events | the user |
 

@@ -871,7 +871,7 @@ func _apply(c: Dictionary) -> bool:
 	if c.has("leave_out"):
 		# The novelties of the case taken out of the drawing as if gone (Props.leave_out), the world keeping them.
 		game.props.leave_out(game.placed, c.leave_out, game.player.position, NOVELTIES_REACH, true)
-	# The things drawn anew a few a frame (Props._follow_heat), whole before the case is timed.
+	# The things drawn anew a few a frame (Props.redressing), whole before the case is timed.
 	var from := Time.get_ticks_msec()
 	await get_tree().process_frame
 	while game.props.redressing() and Time.get_ticks_msec() - from < GIVEN_MOST_MS and _in_world():

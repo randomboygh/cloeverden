@@ -35,6 +35,8 @@ const ON_ITS_OWN := ["single", "multi", "editors", "back", "play", "quit"]
 ## The name's top as a share of the screen's height, and UI px between it and the column.
 const TITLE_AT := 0.1
 const GAP := 14
+## The least room between a button's name and its tag on one line.
+const TAG_GAP := 8
 signal opened
 signal closed
 
@@ -110,11 +112,10 @@ func fill_page(page: String) -> void:
 				# Its bundles are the server's while it runs.
 				_add_button(_box, "single", "[single_player]", Callable(), "[server]")
 			else:
-				_add_button(_box, "single", "[single_player]", fill_page.bind("single"))
-			_add_button(_box, "multi", "[multiplayer]", fill_page.bind("multi"))
-			_add_button(_box, "editors", "[editors]", fill_page.bind("editors"))
+				Kit.leads(_add_button(_box, "single", "[single_player]", fill_page.bind("single")))
+			Kit.leads(_add_button(_box, "multi", "[multiplayer]", fill_page.bind("multi")))
+			Kit.leads(_add_button(_box, "editors", "[editors]", fill_page.bind("editors")))
 			_add_button(_box, "changes", "[whats_new]", _open_changes)
-			_update_dot()
 			# Only with the player's consent to the journal's windows (docs/PRIVACY.md).
 			if LastLog.crashed and game.settings.analytics:
 				_add_button(_box, "crash", "[crash_log]", _open_crash_log)
@@ -269,7 +270,7 @@ func _host_elsewhere() -> void:
 	_fit()
 
 
-func _add_button(parent: Node, key: String, text: String, action: Callable, tag := "") -> void:
+func _add_button(parent: Node, key: String, text: String, action: Callable, tag := "") -> Button:
 	var b := Kit.button(text, Callable(), WIDTH, BUTTON_H)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_actions[key] = action
@@ -279,7 +280,12 @@ func _add_button(parent: Node, key: String, text: String, action: Callable, tag 
 		_order.append(key)
 	else:
 		b.disabled = true
-	if tag != "":
+	if tag != "" and UiStyle.text_width(text) + TAG_GAP + UiStyle.text_width(tag) > WIDTH - 2 * 10:
+		# No room for both on a line: the tag under the name, as «Продолжить» tells its world.
+		b.text = Lang.f("%s\n%s", [text, tag])
+		b.custom_minimum_size.y = PLAY_H
+		b.add_theme_constant_override("line_spacing", 4)
+	elif tag != "":
 		# What the button waits for or does, at its right edge.
 		var l := UiStyle.label(tag, Color(UiStyle.MUTED, 0.6))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -290,19 +296,20 @@ func _add_button(parent: Node, key: String, text: String, action: Callable, tag 
 		b.add_child(l)
 	parent.add_child(b)
 	buttons[key] = b
+	return b
 
 
-## The dot in the top right corner of «Что нового» while a newer build is out (Updates): a round
-## of pixels, DANGER in an EDGE rim.
+## The red dot of «Что нового» while a newer build is out that the player has not looked at (Updates.unseen).
 func _update_dot() -> void:
 	var b: Button = buttons.get("changes")
-	if b != null and Updates.newer():
-		Kit.dot(b, true)
+	if b != null and is_instance_valid(b):
+		Kit.dot(b, Updates.unseen())
 
 
-## The novelty marks (NewsMarks): dots on «Что нового», «Настройки», the way to «Новая игра» and, where a server
-## can be made, on the way to its window; «Редакторы» lit itself.
+## The dots of the page's buttons: the newer build's on «Что нового» and the novelty marks' on it, on «Настройки», on
+## the way to «Новая игра» and, where a server can be made, on the way to its window (NewsMarks); «Редакторы» lit itself.
 func _paint_news() -> void:
+	_update_dot()
 	var ways := {"changes": "changes", "settings": "settings", "single": "new", "new": "new"}
 	if host_here:
 		ways.merge({"multi": "host", "host": "host"})
@@ -312,6 +319,10 @@ func _paint_news() -> void:
 			NewsMarks.paint(b, ways[k], "dot")
 	if buttons.has("editors") and is_instance_valid(buttons.editors):
 		NewsMarks.watch(buttons.editors, "editors")
+
+
+func _exit_tree() -> void:
+	NewsMarks.in_world = true
 
 
 ## The button `key` of this page needs more than the menu's own scene has: the rest of the game is loaded behind the
@@ -345,6 +356,7 @@ func back_from_loading() -> void:
 ## Shows the menu over the game and hides the game's interface.
 func open() -> void:
 	is_open = true
+	NewsMarks.in_world = false
 	visible = true
 	_screen.visible = true
 	_want_play = false
@@ -368,6 +380,7 @@ func close() -> void:
 		LoadTrace.finish()
 		StartTimes.mark("play")
 	is_open = false
+	NewsMarks.in_world = true
 	_want_play = false
 	_entered = true
 	back_to = ""
@@ -550,6 +563,7 @@ func close_setup() -> void:
 		setup_screen.queue_free()
 		setup_screen = null
 	_column.visible = not loading
+	_paint_news()
 	_fit()
 
 
