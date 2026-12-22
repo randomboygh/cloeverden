@@ -34,14 +34,14 @@ static func _rows(x: int, from: int, to: int, at: int, every: float) -> Array:
 
 
 static var SHOTS := {
-	# A ditch from a pond (#1476): the player digs it south along the garden, the water runs in after them and the beds
+	# A ditch from a river (#1476): the player digs it south along the garden, the water runs in after them and the beds
 	# within three cells of it turn wet and grow.
-	"garden-ditch": CLIP.merged({"at": [-1177, -1654], "time": 0.36, "season": 1, "weather": "clear",
+	"garden-ditch": CLIP.merged({"at": [-1206, -1692], "time": 0.42, "season": 1, "weather": "clear",
 		"looks": {"build": "stocky", "skin": 5, "hair": "curls", "hair_colour": 1, "eyes": 1, "face": "beard"},
 		"wear": ["tools:bandana", "tools:linen_shirt", "tools:leather_trousers", "tools:high_boots"],
 		"stock": [["tools:iron_shovel", 1]], "hands": {"tool": "tools:iron_shovel", "facing": "s", "stay": true},
-		"clear_trees": [-12, 0, 14, 34], "clear_leaves": true, "level": [-7, -1, 14, 18], "houses": [["core:cabin", 8, 4]],
-		"yard_trees": [["plants:willow", -13, 4], ["plants:birch", 11, 25]],
+		"clear_trees": [-12, 0, 26, 34], "clear_leaves": true, "level": [-13, -3, 14, 30, -1], "houses": [["core:cabin", 8, 4]],
+		"yard_trees": [["plants:willow", -12, 4], ["plants:birch", 11, 25]],
 		"put": [["tools:rain_barrel", [5, 9]], ["tools:wooden_bench", [8, 9]], ["plants:compost_bin", [6, 13]]],
 		"drops": [["tools:watering_can", 6.6, 9.6], ["tools:bucket", 4.6, 12.6]],
 		"garden": {"fence": [-5, -1, 3, 16], "gaps": [[-1, -1]], "cut": [-6, -3, 13, 18]},
@@ -87,11 +87,11 @@ static var SHOTS := {
 		"beds": [[-4, -2, 4, 5, "plants:cabbage_seeds", 0.6, false], [-4, 3, 4, 6, "plants:carrot_seeds", 0.6, false],
 			[1, -2, 4, 5, "plants:grain", 1.0, true], [1, 3, 4, 6, "plants:turnip_seeds", 1.0, true]],
 		"route": [[0, 0, 0], [80, 0, 0], [118, 0, 2.4]], "camera": [[0, 0, 0], [142, 0, 1]],
-		"run_up": 24, "acts": [[12, 12, "farm", "water"], [28, 34, "work", -1, 0], [43, 49, "work", -2, 0], [58, 64, "work", -3, 0],
-			[73, 79, "work", -4, 0], [82, 82, "farm", "reap"], [88, 120, "sweep", 5.0, 0, 1, 10]],
+		"run_up": 24, "acts": [[14, 14, "farm", "water"], [26, 32, "work", -1, 0], [41, 47, "work", -2, 0], [56, 62, "work", -3, 0],
+			[71, 77, "work", -4, 0], [79, 79, "farm", "reap"], [85, 120, "sweep", 5.0, 0, 1, 10]],
 		"frames_every": 142}),
 	# Weeds on the beds (#1432): they come up through their three looks, then the player walks along hoeing them out.
-	"garden-weeds": CLIP.merged({"at": [-632, -932], "time": 0.32, "season": 0, "season_part": 0.9, "weather": "clear",
+	"garden-weeds": CLIP.merged({"at": [-632, -932], "time": 0.55, "season": 0, "season_part": 0.9, "weather": "clear",
 		"looks": {"build": "stocky", "figure": "curvy", "skin": 2, "hair": "bun", "hair_colour": 3, "eyes": 0, "on_face": "glasses"},
 		"wear": ["tools:leather_vest", "tools:linen_trousers", "tools:high_boots", "tools:amber_pendant"],
 		"stock": [["tools:iron_hoe", 1]], "hands": {"tool": "tools:iron_hoe", "facing": "n", "stay": true},
@@ -104,7 +104,7 @@ static var SHOTS := {
 		"route": [[0, 1, 0], [28, 1, 0], [108, -11, 0]], "camera": [[0, -5, -2]],
 		"run_up": 24, "acts": [[4, 34, "weeds", 0.1, 0.5], [38, 130, "sweep", 4.2, -1, 0, 10]], "frames_every": 130}),
 	# Potato, cabbage, onion and beet (#1607): four plots grow in the clip, and in each four beds grow into a giant.
-	"garden-veg": CLIP.merged({"at": [-212, -72], "time": 0.42, "season": 2, "season_part": 0.12, "weather": "clear",
+	"garden-veg": CLIP.merged({"at": [-212, -72], "time": 0.56, "season": 2, "season_part": 0.12, "weather": "clear",
 		"looks": {"build": "normal", "skin": 8, "hair": "mohawk", "hair_colour": 4, "eyes": 1, "face": "stubble"},
 		"wear": ["tools:leather_vest", "tools:linen_trousers", "tools:moccasins", "animals:pearl_necklace"],
 		"stock": [["tools:wicker_basket", 1]], "hands": {"tool": "", "facing": "s", "stay": true},
@@ -121,7 +121,7 @@ static var SHOTS := {
 			[104, 104, "giant", 2, 4], [116, 116, "gesture", "clap"]],
 		"frames_every": 154}),
 	# Pear and plum trees (#1564): white blossom in spring, fruit in summer; the pears shaken off.
-	"garden-fruit": CLIP.merged({"at": [928, -1168], "time": 0.4, "season": 0, "season_part": 0.3, "weather": "clear", "gust": 0.6,
+	"garden-fruit": CLIP.merged({"at": [928, -1168], "time": 0.54, "season": 0, "season_part": 0.3, "weather": "clear", "gust": 0.6,
 		"wind": 0.8,
 		"looks": {"build": "thin", "figure": "curvy", "skin": 6, "hair": "ponytail", "hair_colour": 1, "eyes": 2, "on_face": "earrings"},
 		"wear": ["plants:wild_wreath", "tools:linen_shirt", "tools:kilt", "tools:sandals", "materials:coral_beads"],
@@ -131,7 +131,7 @@ static var SHOTS := {
 		"yard_trees": [["plants:pear", -5, -3], ["plants:plum", 5, -4], ["plants:plum", -7, 11], ["plants:pear", 7, 13]],
 		"put": [["tools:wooden_bench", [3, 3]], ["tools:barrel", [-4, -9]]],
 		"route": [[48, 0, 2], [80, -3, -1]], "camera": [[0, 0, -1]],
-		"year": [[0, 4.5, 0.4], [42, 7.4, 0.4], [86, 26, 0.44], [142, 27.5, 0.45]],
+		"year": [[0, 4.5, 0.54], [42, 7.4, 0.54], [86, 26, 0.56], [142, 27.5, 0.57]],
 		"run_up": 45, "acts": [[88, 88, "tree", -5, -3], [110, 110, "tree", -5, -3]], "frames_every": 142}),
 	# A stump grows back (#1527): through a year a young tree comes up from it, then grows into its tree.
 	"garden-stump": CLIP.merged({"at": [-302, -318], "time": 0.42, "season": 0, "season_part": 0.6, "weather": "clear", "gust": 0.5,

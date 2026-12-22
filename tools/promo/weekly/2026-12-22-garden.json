@@ -36,7 +36,7 @@
    "shot": "garden-weeds",
    "seconds": 5.0,
    "kind": "new",
-   "title": "Weeds come up: hoe them out",
+   "title": "Weeds grow on the beds: hoe them out",
    "prs": [
     1432
    ]
@@ -63,7 +63,7 @@
    "shot": "garden-stump",
    "seconds": 9.0,
    "kind": "new",
-   "title": "Stumps grow back into trees",
+   "title": "Old stumps grow back into young trees",
    "prs": [
     1527
    ]

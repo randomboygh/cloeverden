@@ -1060,24 +1060,23 @@ func _plant(trees: Array) -> void:
 
 ## The land in a box of cells off the player (shot key `level` [x0, z0, x1, z1, up]) brought to the level they stand on
 ## (`up` levels over it, 0 when left out; below it, less than 0), as a gardener levels a plot: what rises over it cut away,
-## hollows filled with earth, turf on top (the water, sand and clay at that level stay); the player on it.
+## earth under it, turf on top (the water, sand and clay at that level stay); the player on it.
 func _level(box: Array) -> void:
 	main.chunks.build_around()
 	var w = main.world
 	var at := Vector3i((main.player.position / CELL).floor())
 	var top: int = w.surface_y(at.x, at.z) - 1 + (int(box[4]) if box.size() > 4 else 0)
+	var bank := [Mat.WATER, Mat.index("resources:sand"), Mat.index("resources:clay")]
 	for z in range(at.z + int(box[1]), at.z + int(box[3]) + 1):
 		for x in range(at.x + int(box[0]), at.x + int(box[2]) + 1):
 			for y in range(top + 1, mini(top + 12, w.size_y)):
 				if w.get_cell(x, y, z) != Mat.AIR and not w.get_cell(x, y, z) in [Mat.LOG, Mat.LEAVES]:
 					w.set_cell(x, y, z, Mat.AIR)
-			if w.get_cell(x, top, z) == Mat.AIR or w.get_cell(x, top, z) == Mat.DIRT or w.get_cell(x, top, z) == Mat.STONE:
+			if not w.get_cell(x, top, z) in bank:
 				w.set_cell(x, top, z, Mat.GRASS)
-			for y in range(top - 3, top):
-				if w.get_cell(x, y, z) == Mat.AIR or w.get_cell(x, y, z) == Mat.GRASS:
-					w.set_cell(x, y, z, Mat.DIRT)
-			if w.get_cell(x, top, z) == Mat.GRASS:
 				w.set_natural(x, top, z, true)
+				for y in range(top - 3, top):
+					w.set_cell(x, y, z, Mat.DIRT)
 			main.chunks.on_cell_changed(Vector3i(x, top, z))
 	main.player.position.y = w.surface_y(at.x, at.z) * CELL
 

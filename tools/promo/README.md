@@ -128,6 +128,16 @@ Shot keys the weekly shots added:
 | `acts` "drink" [mugs], "train" [dx, dz] | strong drink taken at that frame (the reel and the blur come in from there); a shot at the straw target or a blow at the dummy that many cells off |
 | `photo` {..., "cycle": [every, [filter, ...]]} | the photo mode's filter changed every that many frames through the clip |
 | `search_from` [x, z] | the searches for the spot (`place`, `cave_kind`...) start from that cell, not from the spawn: a biome's heart far off |
+| `level` [x0, z0, x1, z1, up] | the land in that box of cells off the player brought to the level they stand on (`up` levels over it), earth under turf, as a gardener levels a plot: a yard for a house; the player's own level as low as a river's water, and a ditch dug from it fills |
+| `houses` [[blueprint, x, z, opts], ...] | a blueprint of the game (`core:cabin`, `core:brick_house`...) standing finished, its middle that many cells off the player |
+| `yard_trees` [[species, x, z], ...] | as `plant`, but grown after the clearing, the levelling and the houses |
+| `garden` {..., "gaps": [[x, z], ...]} | no fence on those cells (a ditch or a path goes through) |
+| `beds` [[x, z, width, depth, seed, grown, wet], ...] | beds off the player sown with that seed, grown to that share, wet or dry |
+| `route` [[frame, x, z], ...] | the walker's way through the clip: at that frame that many cells off their first place, slowing down and speeding up between points; frames below 0 are the run-up |
+| `camera` [[frame, x, z], ...] | the camera on a way of its own, told the same way (the walker moves in the picture) |
+| `mates` [{gear, looks, hands, route, water, face}, ...] | other players at work: each on a `route` of theirs, dressed, watering the beds at [frame, x, z] of `water` with the can in hand |
+| `year` [[frame, day, sun], ...] | the seasons sped up: the days since the start of the first spring and the sun's time at that frame; leaves, blossom, fruit and snow follow |
+| `acts` of the garden | "work" [x, z] the tool in hand on that cell once (a ditch's cell dug, a bed watered), "sweep" [reach, x, z, every] it works the beds that need it, "tree" [x, z] the tool or bare hands on that tree, "hold" [item], "face" [way], "gesture" [id], "farm" ["water", "reap" or ""] the farming mode, "grow" [days] the beds grow that many days a frame, "weeds" [days, share], "giant" [x, z], "sprout" ["young" or "grown"] the stump of `felled` grows back |
 
 A journey video (`weekly/2026-12-19-world.json`) ends on a map: `python3 tools/promo/world_map.py <date> <frames dir>`
 after `shoot` draws the json's `map` scene, the land from above (`tools/map.gd`) with the way from `home` through every
