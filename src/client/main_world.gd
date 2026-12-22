@@ -5,6 +5,7 @@ extends "res://src/client/main_loading.gd"
 ## Time the search for a new world's spawn may take a frame of the loading, in microseconds.
 const SPAWN_BUDGET_US := 25000
 const Teams := preload("res://src/shared/game/teams.gd")
+const Music := preload("res://src/shared/game/music.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 
 ## Set before a restart for another world: the scene that comes up goes straight in.
@@ -142,6 +143,7 @@ func start_world() -> void:
 	save.track("crafting", host.workshop.queue)
 	save.track("skills", host.player.skills)
 	save.track("finds", host.player.finds)
+	Music.from_saved(host.player, save.player_record.get("melodies"))
 	host.workshop.settle()
 	actions = session.actions
 	storms = session.storms
