@@ -1,4 +1,4 @@
-extends "res://tools/shot/shot_menus.gd"
+extends "res://tools/shot/shot_build_clip.gd"
 ## Renders the game and saves screenshots, for looking at visual changes without a
 ## browser. Needs a display (not --headless), for example:
 ## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
@@ -13,7 +13,7 @@ extends "res://tools/shot/shot_menus.gd"
 ## searched in cells (half a world unit); the player stands in world units.
 ##
 ## A chain of parts in tools/shot/ (shot_base ← shot_draw ← shot_hands ← shot_touch ← shot_scene ←
-## shot_acts ← shot_screens ← shot_bag ← shot_build ← shot_menus ← shot): this last one starts the run
+## shot_acts ← shot_screens ← shot_bag ← shot_build ← shot_menus ← shot_build_clip ← shot): this last one starts the run
 ## and takes each shot as a row of steps (`_set_sky` … `_clear_after`), one or two to a part.
 
 
@@ -295,6 +295,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			while not fig.step():
 				pass
 			pl._sheets[str(pl.look) + str(pl.held) + "|falls"] = fig.target
+	clip_feet = Vector3i((main.player.position / CELL + Vector3(0.0, 0.01, 0.0)).floor())
 	var next := Time.get_ticks_msec()
 	# The frames with the interface as the shot has it.
 	# (The photo mode keeps the HUD hidden: PhotoMode.enter.)
@@ -391,7 +392,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			main.session.ice.changed.emit()
 		for act: Array in shot.get("acts", []):
 			# A thing done through the frames [first, last, what, ...]: the player's own hands at their pace.
-			if i >= int(act[0]) and i <= int(act[1]):
+			if i >= int(act[0]) and i <= int(act[1]) and not _build_act(act, i):
 				_clip_act(act, i == int(act[0]), shot.get("hud", true))
 		if i in shot.get("strikes", []):
 			# A lightning flash and bolt at this frame (Sky._update_lightning strikes at random).
