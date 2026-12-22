@@ -105,8 +105,10 @@ class Job extends RefCounted:
 	var grids := {}
 	var picked := {}
 	var cracked := {}
-	## The days the built cells of `looked` were set (WorldData.built).
+	## The days the built cells of `looked` were set (WorldData.built), and which of its cells the generator left in place
+	## (WorldData.WILD).
 	var built := {}
+	var natural: PackedByteArray
 	## The cells drawn as air (`holes`) as the job began: a worker thread reads these.
 	var holes := {}
 	## The materials drawn as voxel models (MeshFaces.model_cells) as the job began.
@@ -325,9 +327,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 	var x0 := job.x0
 	var z0 := job.z0
 	var x1 := job.x1
-	var faces := job.faces
 	var solid: MeshBuffers = job.solid
-	var water: MeshBuffers = job.water
 	var c := job.c
 	# The same with the wood that draws its own body as air: the walls that cast a contact shadow, the open edges.
 	var open := job.open
@@ -342,22 +342,24 @@ static func _column(job: Job, x: int, z: int) -> bool:
 	var nb := job.nb
 	var side_offsets := job.side_offsets
 	var plain := job.plain
-	var water_plain := job.water_plain
 	var cands := job.cands
 	var forms := job.forms
-	var offsets := job.offsets
-	# The stone tops whose moss was picked (WorldData.turf ""), and the built cells cracked
-	# by decay (WorldData.cracks).
-	var here := WorldData.chunk_key(x, z)
-	if here != job.looked:
-		job.looked = here
-		job.picked = w.turf.get(here, {})
-		job.cracked = w.cracks.get(here, {}) if not w.cracks.is_empty() else {}
-		job.built = w.built.get(here, {}) if not w.built.is_empty() else {}
+	# What the column's chunk keeps apart from its cells, looked up where a row of columns enters it: the stone tops whose
+	# moss was picked (WorldData.turf ""), the built cells cracked by decay (WorldData.cracks), the days they were set, and
+	# which cells the generator left in place (WorldData.WILD; the faces of the others are built and carry BUILT_BLUE, see
+	# mark_built).
+	if x == x0 or x & (WorldData.CHUNK - 1) == 0:
+		var here := WorldData.chunk_key(x, z)
+		if here != job.looked:
+			job.looked = here
+			job.picked = w.turf.get(here, {})
+			job.cracked = w.cracks.get(here, {}) if not w.cracks.is_empty() else {}
+			job.built = w.built.get(here, {}) if not w.built.is_empty() else {}
+			var home: WorldData.Chunk = w.chunk_at(x, z)
+			job.natural = home.natural if home != null else PackedByteArray()
 	var picked := job.picked
 	var cracked_here := job.cracked
-	var built_here := job.built
-	var today := w.build_day
+	var natural := job.natural
 	var j := (z - z0) * (x1 - x0) + (x - x0)
 	var cand := cands[j]
 	var column := (z - z0 + PAD) * dz + PAD + x - x0
@@ -366,10 +368,6 @@ static func _column(job: Job, x: int, z: int) -> bool:
 	var at_mask := (z - z0 + 1) * sx + x - x0 + 1
 	var risen := _risen(job.open_cols, at_mask, sx) & w.all_bits
 	var left := COLUMN_CELLS
-	# Which cells of the column the generator left in place (WorldData.WILD): the faces
-	# of the others are built and carry BUILT_BLUE (see mark_built).
-	var home: WorldData.Chunk = w.chunk_at(x, z)
-	var natural: PackedByteArray = home.natural if home != null else PackedByteArray()
 	var col := WorldData.col_of(x, z)
 	# The first vertex of the built cell drawn last, -1 for none, and its wear step.
 	var built_from := -1
@@ -400,7 +398,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				and natural[(y << WorldData.LAYER_SHIFT) | col] & WorldData.WILD == 0
 		if built:
 			built_from = solid.colors.size()
-			wear = WorldData.wear_step_of(built_here.get(Vector3i(x, y, z), -1), today)
+			wear = WorldData.wear_step_of(job.built.get(Vector3i(x, y, z), -1), w.build_day)
 		if by_wood and (not cov[c[i + dy]] or c[i + dy] == Mat.LOG or sh[i + dy] >= 16 or sh[i] & 15 != 0):
 			wood_from = solid.uvs.size()
 			wood_y = y
@@ -411,7 +409,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			elif m == AIR:
 				var lips := Water.lip_fills(c, i, dy, dz)
 				if lips != 0:
-					Water.lip_fill(water, job.water_falls, w, c, i, dy, dz, Vector3(x, y, z), lips, x - x0, z - z0)
+					Water.lip_fill(job.water, job.water_falls, w, c, i, dy, dz, Vector3(x, y, z), lips, x - x0, z - z0)
 			continue
 		# Neighbours in DIRS order: +x, -x, +y, -y, +z, -z.
 		nb[0] = c[i + dx]
@@ -434,21 +432,22 @@ static func _column(job: Job, x: int, z: int) -> bool:
 		# a corner is cut (the water there is as high, water_top).
 		if not job.swash.is_empty() and y == w.sea_level and m != WATER and cov[m] and not cov[nb[2]] \
 				and nb[2] != WATER:
-			Water.swash(water, job.swash, x1 - x0 + 2, c, sh, i, dy, dz, x - x0 + 1, z - z0 + 1, base)
+			Water.swash(job.water, job.swash, x1 - x0 + 2, c, sh, i, dy, dz, x - x0 + 1, z - z0 + 1, base)
 		elif not job.swash.is_empty() and y == w.sea_level and m != WATER and cov[m] and cov[nb[2]] and sh[i + dy] >= 16 \
 				and sh[i] & 15 == 0:
 			# A cliff rising from a beach with its corners cut: the ground under a cut lies
 			# level with the beach, so the surf runs on over it (by the sea, cut_water).
 			var cut := sh[i + dy] >> 4
-			Water.swash_cuts(water, job.swash, x1 - x0 + 2, c, i, dy, dz, x - x0 + 1, z - z0 + 1, base, cut,
+			Water.swash_cuts(job.water, job.swash, x1 - x0 + 2, c, i, dy, dz, x - x0 + 1, z - z0 + 1, base, cut,
 				_diag_shapes(c, sh, cov, i + dy, dz, cut, Mat.corner_shape[nb[2]]))
 		if not forms.is_empty() and forms.has(i):
 			# A ramp's top by the walls beside it, as a slope's.
 			var shade := _slope_shade(open, lean, cov, i, dy, dz) if lean[i] & 15 not in [0, 15] and not cov[nb[2]] else 0
-			Forms.form_faces(solid, c, lean, cov, forms, offsets, i, base, m, forms[i], shade)
+			Forms.form_faces(solid, c, lean, cov, forms, job.offsets, i, base, m, forms[i], shade)
 			continue
-		var by_form := not forms.is_empty() and _by_form(forms, offsets, i)
+		var by_form := not forms.is_empty() and _by_form(forms, job.offsets, i)
 		if m == WATER:
+			var water: MeshBuffers = job.water
 			var fills := sh[i] >> 4
 			var foam := fills << 8
 			for k in 4:
@@ -481,7 +480,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				Water.surf_top(water, base, depth, out)
 			elif plain_top:
 				# The sea's plain water is told by SEA_TILE over its depth (see _plain_rows).
-				water_plain.append(((y * 64 + depth + (SEA_TILE if sea else 0)) * 64 + z - z0) * 64 + x - x0)
+				job.water_plain.append(((y * 64 + depth + (SEA_TILE if sea else 0)) * 64 + z - z0) * 64 + x - x0)
 			else:
 				var corners := PackedColorArray()
 				var murks := Water.murk_corners(w, c, i, dz, base) if murk > 0 else PackedFloat32Array([0, 0, 0, 0])
@@ -497,7 +496,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				if surf and fills != 0 and not job.swash.is_empty():
 					Water.swash_fills(water, base, fills, foam, job.swash, x1 - x0 + 2, x - x0 + 1, z - z0 + 1)
 				var lips := Water.lip_cuts(c, i, dy, dz) if nb[2] == AIR else 0
-				Water.water_faces(water, faces, nb, base, depth, foam, corners, lips, fills)
+				Water.water_faces(water, job.faces, nb, base, depth, foam, corners, lips, fills)
 				Water.falls(job.water_falls, c, nb, side_offsets, i, dy, dz, x - x0, z - z0, y)
 			if fills != 0:
 				_fill_faces(solid, c, open, lean, cov, i, dy, dz, base)
@@ -515,23 +514,23 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			var cuts := sh[i] >> 4
 			var shade := _slope_shade(open, lean, cov, i, dy, dz) if risen & (bit | bit << 1) != 0 \
 				and _wall_beside(job.whole_cols, at_mask, sx, sh[i] & 15) & bit != 0 else 0
-			Slopes.slope_faces(solid, faces, c, sh, nb, side_offsets, i, dy, base, m,
+			Slopes.slope_faces(solid, job.faces, c, sh, nb, side_offsets, i, dy, base, m,
 				float(_around_tiles(c, sh, cov, i, dy, dz)), cuts, _trunk_sides(w, nb, x, y, z), job.grids, shade & 255,
 				shade >> 8)
 			if y == sea_level and Water.under_swash(job.swash, x1 - x0 + 2, x - x0 + 1, z - z0 + 1):
 				pass
 			elif Water.shore(c, cov, i, dy, dz):
-				Water.shore_water(water, w, c, sh, i, dy, dz, base, Water.foam(c, sh, cov, i, dy, dz))
+				Water.shore_water(job.water, w, c, sh, i, dy, dz, base, Water.foam(c, sh, cov, i, dy, dz))
 			elif Water.deep_shore(c, sh, cov, i, dy, dz):
-				Water.shore_water(water, w, c, sh, i, dy, dz, base, 0, true)
+				Water.shore_water(job.water, w, c, sh, i, dy, dz, base, 0, true)
 				var key := Water.bank_key(x, y, z, x0, z0)
 				job.water_banks.append(key)
 				job.bank_patches[key] = Slopes.patch(c, sh, i, dy, dz)
 			elif cuts:
-				Water.cut_water(w, water, c, i, dy, base, cuts)
+				Water.cut_water(w, job.water, c, i, dy, base, cuts)
 		elif sh[i] & 15 != 0 and sh[i] < 16:
 			# A covered cell that the slope above goes on down into.
-			Slopes.deep_faces(solid, faces, c, sh, nb, side_offsets, i, dy, base, m, _trunk_sides(w, nb, x, y, z))
+			Slopes.deep_faces(solid, job.faces, c, sh, nb, side_offsets, i, dy, base, m, _trunk_sides(w, nb, x, y, z))
 			# The ground under a cut corner of the slope above shows there (without it the
 			# corner was a hole through the ground, 2026-11-18), going down with the slope.
 			var exposed := sh[i + dy] >> 4 if cov[c[i + dy]] else 0
@@ -569,7 +568,8 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				# (A top or bottom looks at the cell's own slope: a covered cell a slope goes
 				# on down into keeps its cube's top and bottom hidden.)
 				if cov[n] and sh[i + side_offsets[d]] & 15 == 0 \
-						and not (by_form and forms.has(i + offsets[d]) and not Forms.covers_side(forms[i + offsets[d]], d ^ 1)):
+						and not (by_form and forms.has(i + job.offsets[d]) \
+						and not Forms.covers_side(forms[i + job.offsets[d]], d ^ 1)):
 					# The ground under a thin trunk, and a bank beside its foot, still show around it.
 					var o: Vector3i = DIRS[d]
 					if not (n == Mat.LOG and d != FACE_BOTTOM and Trunks.trunk_at(w, x + o.x, y + o.y, z + o.z)):
@@ -694,11 +694,11 @@ static func _column(job: Job, x: int, z: int) -> bool:
 					if inside != 0:
 						var k: int = SIDE_CORNERS[d][0 if cuts & 1 << SIDE_CORNERS[d][0] else 1]
 						wall = Vector2(pack(tile, _foot(open, lean, cov, i - dy, k), SLOPE | flag), no_tiles)
-					_cut_side(solid, faces, d, base, cuts, color, Vector2(pack(tile, edges, flag), around), shapes, inside, wall)
+					_cut_side(solid, job.faces, d, base, cuts, color, Vector2(pack(tile, edges, flag), around), shapes, inside, wall)
 				else:
 					_add_cell_face(solid, d, base, color, Vector2(pack(tile, edges, flag), around))
 			if cuts != 0:
-				_cut_walls(w, solid, water, c, lean, cov, i, dy, dz, base, m, cuts, shapes)
+				_cut_walls(w, solid, job.water, c, lean, cov, i, dy, dz, base, m, cuts, shapes)
 			# The ground under a cut corner of the cell above shows there.
 			var exposed := sh[i + dy] >> 4 & ~cuts if cov[c[i + dy]] else 0
 			if exposed != 0:
@@ -955,6 +955,7 @@ static func keep(job: Job) -> void:
 	job.picked = {}
 	job.cracked = {}
 	job.built = {}
+	job.natural = PackedByteArray()
 	job.woods = []
 	job.near = {}
 	job.open = PackedByteArray()
