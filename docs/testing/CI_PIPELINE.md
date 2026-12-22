@@ -150,6 +150,24 @@ A part ends by naming its slowest recipes (`slowest: …`): when one passes ~110
 it by them again. Moving a station that only one part's recipes use into that part (the bloomery into `metal`)
 saved nothing: the first brick station a part makes pays for the clay and stone trips, whichever it is.
 
+The trips made few (2026-12-22). `other` had grown to 288 recipes and 88 trips out, and its job took 742–1370 s on
+main's last 14 runs, by the machine. Some 60 % of it was the trips. Digging never went back to where it had dug:
+each time it went on from the camp along the spiral of trips (46 of them for the sand of the glass), and at each
+place it waited until the client had built the meshes of all 121 chunks round it, though a search looks at 9 to 25.
+Now a search starts where its thing was found last (`_back_to`), makes only the land it looks at (`_make_land`), the
+nearest first (`_steps`), and a tool is made for digging only when none in the bag digs (a stone pickaxe was made 21
+times beside the copper one in `metal`). The rest of the zone and its meshes still come in the frames meanwhile, as in
+the game. The same recipes are made, the same things set down and the same few things given, by the same calls:
+
+| part | recipes | trips | the test locally | CI job before (14 main runs) |
+|---|---|---|---|---|
+| `hunting` | 54 | 14 → 3 | 109 s | 193–365 s |
+| `metal` | 71 | 57 → 7 | 98 s | 462–760 s |
+| `other` | 288 | 88 → 4 | 297 s | 742–1370 s |
+
+A recipe that needs something new from far off adds about a trip; what is needed again costs no new one. If a part
+nears its limit again, look first at «N trips out» in its log and at what each trip was for (`trip …` lines).
+
 ## What to do when CI is red
 
 1. Open the run's summary: which check and the first `FAIL:` lines.
