@@ -1507,7 +1507,9 @@ func _mark_new() -> void:
 			if marks.any_new(keys_of(k, id)):
 				fresh[id] = true
 				if k == "items":
+					# «Все» ("") leads to every kind.
 					_new_kinds[group_of(k, id)] = true
+					_new_kinds[""] = true
 		_fresh[k] = fresh
 		Kit.dot(_tabs.get_child(i), not fresh.is_empty())
 		var rows: Dictionary = _rows_of.get(k, {})
