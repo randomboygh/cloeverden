@@ -87,7 +87,7 @@ New top-level folders are not created without need.
 
 - `.godot/`, `*.import`, `*.uid`, `build/`, `build_info.json`: caches and the build, not in git.
 - `content/**/sounds/*.wav`, `content/**/*.png`, `assets/`: binary assets; `tools/make_*` make them, except those a `hand` list names.
-- `tools/art/character/`, `tools/art/animals/`, `tools/art/trees/`: the drawings as data and their generators (their READMEs say what each makes).
+- `tools/art/character/`, `tools/art/animals/`, `tools/art/trees/`, `tools/art/ground_marks/`: the drawings as data and their generators (their READMEs say what each makes).
 - `tools/make_sown_art.gd`: the crops sown from the wild plants' seeds (`sown_<plant>`, four stages from the wild plant's picture) and their seeds' models.
 - `tools/art/icon_art.gd` with its parts `tools/art/icon_*_art.gd` (nature, materials, tools, wear, build): the items' icons, drawn by `tools/make_icons.gd`.
 - `tools/art/voxel_insect_art.gd`: the insects caught with the net (letter grids), the net and the cork back of a case for them (backlog 2г item 12).

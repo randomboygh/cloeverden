@@ -14,9 +14,9 @@ const TILE := 16
 ## common.gdshaderinc), three tiles a material.
 const TILES := 16
 const ROWS := 12
-## Under the tiles the marks of natural ground (MARKS_PICTURE, drawn by tools/art/ground_marks), in the order of Mat.MARKS:
-## a row of texels a kind for the layers of its walls, then MARKS_TALL rows of texels a kind for its pictures (MARKS_* in
-## world.gdshader).
+## Under the tiles the marks of natural ground (MARKS_PICTURE, drawn by tools/art/ground_marks), in the order of
+## Mat.MARKS: a row of texels a kind for the layers of its walls, then 48 a kind for its pictures (MARKS_* in
+## world.gdshader). MARKS_ROWS rows of TILE px (ATLAS_MARKS in common.gdshaderinc).
 const MARKS_PICTURE := "res://content/core/textures/ground_marks.png"
 const MARKS_ROWS := 46
 const TUFT := 8

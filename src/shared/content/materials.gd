@@ -50,8 +50,8 @@ const MOLTEN := 1 << 22
 ## are never mirrored.
 const WEAR_SHIFT := 23
 const WEARS := ["none", "wood", "tile", "stone"]
-## The kind of marks strewn over natural ground (`marks`, MARKS in the order of their rows in the terrain atlas,
-## PixelTextures.MARKS_ROW), bits 25..28.
+## The kind of marks strewn over natural ground (`marks`), so that its tiles do not repeat, bits 25..28. MARKS is the order
+## of their rows in PixelTextures.MARKS_PICTURE (tools/art/ground_marks reads it here).
 const MARKS_SHIFT := 25
 const MARKS := ["none", "soil", "turf", "moss", "sand", "clay", "rock", "basalt", "ice", "snow", "salt", "peat", "ash", "scree", "mycelium", "reef"]
 ## The bit main.gd adds for the log and the barks: they clear round the player.

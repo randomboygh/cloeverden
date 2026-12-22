@@ -28,7 +28,7 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   the ready light is only laid out anew. Before, everything was counted whole in a frame and in a forest gave «engine» freezes
   of 100–200 ms on a phone. The time goes into the log as the part «rays».
 - `src/client/view/pixel_textures.gd` — the atlas of materials from the mods' textures, bark as virtual
-  materials after the real ones, grass, shrubs, cloud noise; `tint` — the mean colour for maps and particles.
+  materials after the real ones, the marks of natural ground under them ([rules.md](rules.md)), grass, shrubs, cloud noise; `tint` — the mean colour for maps and particles.
 - `src/client/view/voxel_model.gd`, `voxel_props.gd` — the voxel models of things from
   `content/<mod>/models/<model>.png` (`VoxelModel.from_image`), in the code only a lump of a block, a sack and
   a bundle. `build_mesh` draws a quad for every open voxel face; `build_merged_mesh` merges the open faces of one
