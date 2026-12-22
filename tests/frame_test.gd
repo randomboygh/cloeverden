@@ -822,22 +822,22 @@ func _run_quality() -> void:
 	menu = main.hud.settings_window
 	menu.show_section("graphics")
 	await process_frame
-	var tall: float = menu.get_combined_minimum_size().y
+	var tall: float = menu.panel.get_combined_minimum_size().y
 	var first: String = menu.shown_rows[0].name.text
 	menu.show_section("game")
 	await process_frame
 	_check(first == "[quality]" and menu.shown_rows[0].name.text == "[language]"
-		and is_equal_approx(menu.get_combined_minimum_size().y, tall),
+		and is_equal_approx(menu.panel.get_combined_minimum_size().y, tall),
 		"settings sections by tabs, the window as tall on each")
-	var wide: float = menu.size.x
+	var wide: float = menu.panel.size.x
 	menu.open("test")
 	menu.show_section("debug")
 	await process_frame
-	var test_wide: float = menu.size.x
+	var test_wide: float = menu.panel.size.x
 	menu.show_section("world")
 	menu.open("changes")
 	await process_frame
-	_check(is_equal_approx(test_wide, wide) and is_equal_approx(menu.size.x, wide),
+	_check(is_equal_approx(test_wide, wide) and is_equal_approx(menu.panel.size.x, wide),
 		"the settings, playtest and changes windows are as wide")
 
 
@@ -849,7 +849,7 @@ func _run_phone_ui() -> void:
 		main.hud.fit(Rect2(Vector2.ZERO, screen), true)
 		await process_frame
 		room.append(main.hud.size.x)
-		room.append(menu.size.x <= main.hud.size.x)
+		room.append(menu.panel.size.x <= main.hud.size.x)
 	# On a tall phone the bar shows only when the rows do not fit (the player's playtest tab is
 	# longer than such a phone since «All survival» and «Invulnerability»).
 	var bars := []

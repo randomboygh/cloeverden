@@ -289,9 +289,7 @@ func _pick(url: String, asks := false) -> void:
 ## A row for each server joined lately (ServerList.RECENT at most): its name, its address and, once it answered,
 ## its players and fights (till then the fights as it told them last); a tap puts the address in the field.
 func _fill_recent(recent: Array[Dictionary]) -> void:
-	for c in _recent_rows.get_children():
-		c.queue_free()
-		_recent_rows.remove_child(c)
+	Kit.clear(_recent_rows)
 	_bins.disarm()
 	_asked_rows.clear()
 	_titles.clear()
@@ -340,9 +338,7 @@ func _tell_going() -> void:
 	var made := [url, title, _going_wide]
 	if made != _going_as:
 		_going_as = made
-		for c in _going.get_children():
-			_going.remove_child(c)
-			c.queue_free()
+		Kit.clear(_going)
 		_going_row = ServerRow.new(title, _short(url) if url != "" else Lang.t("[pick_it_on_the_tab_server]"), _going_wide, show_tab.bind(1))
 		_going.add_child(_going_row.button)
 	_going_row.tell(facts if not facts.is_empty() else _known.get(url, {}), facts.is_empty() and _asker.state(url) == ServerAsker.SILENT)
@@ -374,9 +370,7 @@ func _tell_about() -> void:
 ## the address in the field (and goes to the password when one is asked). While none is
 ## heard, a line says they are looked for.
 func _fill_lan() -> void:
-	for c in _lan_rows.get_children():
-		c.queue_free()
-		_lan_rows.remove_child(c)
+	Kit.clear(_lan_rows)
 	var found := _lan.servers()
 	if found.is_empty():
 		_lan_rows.add_child(Kit.note("[looking_for_servers_on_this]", WIDTH))

@@ -1,8 +1,9 @@
-extends Control
+extends "res://src/client/ui/kit/screen.gd"
 ## The first part of the main menu (main_menu.gd): the painted landscape behind it,
 ## its sky coloured for the hour of the device's clock (the sun or the moon, the stars at
 ## night, a flock passing), and the sparrow on the menu's name that hops about, flies off,
-## and after enough taps bursts into feathers that drift down.
+## and after enough taps bursts into feathers that drift down. The menu stands beside the hidden
+## HUD at its place and scale (KitScreen).
 ##
 ## The menu is one script split by topic (decision 168, as decision 145): menu_backdrop.gd
 ## <- menu_loading.gd <- menu_pages.gd <- main_menu.gd; each part extends the one before and
