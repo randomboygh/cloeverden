@@ -1,5 +1,5 @@
-extends Control
-## The death screen (plan/design/ui.md, "Смерть"): shown over the darkened world while
+extends "res://src/client/ui/kit/window.gd"
+## The death screen (plan/design/ui.md, "Смерть"), a window of the kit: shown over the darkened world while
 ## the character lies dead (Character.death), and again whenever the player comes back
 ## into a world they left dead. It says how the character died and when, what was lost
 ## (the bag's things, in a sack where they fell, and how far it is from where they
@@ -12,18 +12,15 @@ extends Control
 ## game sent to the background, Away). Alone in one's own world the game stands while the
 ## character is dead (`holds`: the server's tick, Runner.held, and the clock; the world is
 ## still made, so a respawn point is built); a server's world goes on. The main menu, opened
-## from here, shows alone, and the screen comes back when it closes. The screen takes the
-## interface's scale and safe rect, as the main menu does, and leaves the place of death in
-## sight. `game` is the Main node.
+## from here, shows alone, and the screen comes back when it closes. It stands beside the
+## HUD at its place and scale (KitScreen), and its panels leave the place of death in
+## sight (`place`). `game` is the Main node.
 
 ## The languages whose nouns go with numbers in three forms, as Russian's do.
 const SLAVIC := ["ru", "uk", "pl"]
 ## The languages that write a decimal comma.
 const COMMA := ["ru", "uk", "pl", "de", "fr", "es", "pt", "it", "tr"]
 const Journal := preload("res://src/shared/log/journal.gd")
-const UiStyle := preload("res://src/client/common/ui_style.gd")
-const Kit := preload("res://src/client/ui/kit/kit.gd")
-const Shade := preload("res://src/client/ui/kit/shade.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -33,15 +30,15 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 
-const BUTTON_H := 30
 const SLOT := 32
 const COLUMNS := 8
-## The panel's inside: a full row of the things lost and its bar's room (Kit.scroll), so the panel is as wide
-## whatever was lost, and its words are measured at the width they get.
-const WIDTH := COLUMNS * SLOT + (COLUMNS - 1) * 2 + 12
-const MARGIN := 16
-## The least room round a panel, for one as large as the screen (_fit_panel).
-const EDGE := 8
+## The window's column: a full row of the things lost and its bar's room (Kit.scroll), so the panel is as wide
+## whatever was lost.
+const COLUMN := COLUMNS * SLOT + (COLUMNS - 1) * 2 + 12
+## How wide its words run: they keep the room from its sides every window's words do (Kit.text_room).
+const WIDTH := COLUMN - 2 * UiStyle.BAR_GAP
+## The room between a panel and the edge of the screen it stands at.
+const ASIDE := 16
 const STATS_WIDTH := 200
 ## At most this many rows of the things lost show at once; more scroll.
 const LOST_ROWS := 2
@@ -70,7 +67,6 @@ const DIRECTIONS := ["[to_the_north]", "[to_the_north_east]", "[to_the_east]", "
 	"[to_the_south_west]", "[to_the_west]", "[to_the_north_west]"]
 
 var game
-var _panel: PanelContainer
 var _title: Label
 var _cause: Label
 var _when: Label
@@ -79,7 +75,8 @@ var _loss: VBoxContainer
 var _lost: GridContainer
 var _lost_scroll: ScrollContainer
 var _sack: Label
-var _sack_row: HBoxContainer
+## Its picture and words, with the room words keep from the sides.
+var _sack_row: Control
 var _note: Label
 ## What stays with the player.
 var _stays: Label
@@ -94,7 +91,6 @@ var _new_button: Button
 var _stats_panel: PanelContainer
 var _stats: GridContainer
 var _record: Label
-var _fit_for := Rect2()
 ## The game stands: the character is dead in a world of this device's alone.
 var holds := false
 
@@ -104,15 +100,9 @@ func _init(g) -> void:
 
 
 func _ready() -> void:
-	theme = UiStyle.theme()
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
-	_panel = PanelContainer.new()
-	add_child(_panel)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
-	_panel.add_child(box)
+	backdrop = SHADE
+	build("", 6, COLUMN)
 	_title = UiStyle.label("", UiStyle.DANGER)
 	_title.add_theme_font_size_override("font_size", UiStyle.FONT_SIZE_BIG)
 	_title.add_theme_color_override("font_outline_color", UiStyle.EDGE)
@@ -123,8 +113,7 @@ func _ready() -> void:
 	_cause.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_when = _text(box, UiStyle.MUTED)
 	_when.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_loss = VBoxContainer.new()
-	_loss.add_theme_constant_override("separation", 6)
+	_loss = Kit.column(6)
 	box.add_child(_loss)
 	_heading(_loss, "[lost]")
 	_lost = GridContainer.new()
@@ -136,28 +125,26 @@ func _ready() -> void:
 	_lost_scroll = Kit.scroll(_lost, false)
 	_lost.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_loss.add_child(_lost_scroll)
-	_sack_row = HBoxContainer.new()
-	_sack_row.add_theme_constant_override("separation", 6)
+	var sack := Kit.row(6)
+	_sack_row = UiStyle.inset(sack)
 	_loss.add_child(_sack_row)
 	var icon := TextureRect.new()
 	icon.texture = UiStyle.icon("bag")
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	icon.custom_minimum_size = Vector2(10, 10)
 	icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_sack_row.add_child(icon)
+	sack.add_child(icon)
 	_sack = UiStyle.label("", UiStyle.INK)
 	_sack.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sack.custom_minimum_size = Vector2(WIDTH - 16, 0)
-	_sack_row.add_child(_sack)
+	sack.add_child(_sack)
 	_note = _text(_loss, UiStyle.MUTED)
 	_heading(box, "[stays_with_you]")
 	_stays = _text(box, UiStyle.INK)
 	_gap(box)
-	respawn = VBoxContainer.new()
-	respawn.add_theme_constant_override("separation", 6)
+	respawn = Kit.column(6)
 	box.add_child(respawn)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	var row := Kit.row(6)
 	box.add_child(row)
 	_menu_button = _button(row, "[main_menu]", _to_menu)
 	_new_button = _button(row, "[new_game]", _new_world)
@@ -167,8 +154,7 @@ func _ready() -> void:
 
 	_stats_panel = PanelContainer.new()
 	add_child(_stats_panel)
-	var stats_box := VBoxContainer.new()
-	stats_box.add_theme_constant_override("separation", 6)
+	var stats_box := Kit.column(6)
 	_stats_panel.add_child(stats_box)
 	_heading(stats_box, "[this_life]")
 	_stats = GridContainer.new()
@@ -180,12 +166,15 @@ func _ready() -> void:
 	_record.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_record.custom_minimum_size = Vector2(STATS_WIDTH, 0)
 	stats_box.add_child(_record)
+	show_fitted()
 
 
 func _text(parent: Node, color: Color) -> Label:
 	var l := UiStyle.label("", color)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(WIDTH, 0)
+	l.custom_minimum_size = Vector2(COLUMN, 0)
+	# The words of a part of the window keep the room its own do.
+	Kit.text_room(l)
 	parent.add_child(l)
 	return l
 
@@ -193,8 +182,7 @@ func _text(parent: Node, color: Color) -> Label:
 ## A section's name in amber with a line to the panel's edge.
 func _heading(parent: Node, text: String) -> void:
 	_gap(parent)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	var row := Kit.row(6)
 	parent.add_child(row)
 	row.add_child(UiStyle.label(text, UiStyle.ACCENT))
 	var line := ColorRect.new()
@@ -213,7 +201,7 @@ func _gap(parent: Node) -> void:
 
 
 func _button(parent: Node, text: String, action: Callable) -> Button:
-	var b := Kit.button(text, action, 0, BUTTON_H)
+	var b := Kit.button(text, action)
 	parent.add_child(b)
 	return b
 
@@ -241,14 +229,12 @@ func update() -> void:
 		game.hud.visible = false
 		if _going_button != null and is_instance_valid(_going_button) and game.trip.going():
 			_going_button.text = Lang.f("[getting_the_place_ready_d]", [roundi(100.0 * game.trip.progress())])
-		var hud: Control = game.hud
+		# A death's look (DeathFx) sets the mood itself; the shade only without one.
+		shade.visible = game.death_fx == null or game.death_fx.look == ""
 		# Dry ground for the sack may be found while the screen is up (Sacks).
 		var death: Dictionary = game.character.death
-		var moved: bool = dead and death.get("sack") != _sack_at
-		if moved:
+		if dead and death.get("sack") != _sack_at:
 			_fill_sack()
-		if moved or Rect2(hud.position, hud.size * hud.scale) != _fit_for or scale != hud.scale:
-			_fit()
 
 
 ## The server's loop outlives the scene (a world left for another): it is let go.
@@ -359,7 +345,7 @@ func fill() -> void:
 	_menu_button.disabled = not has_menu
 	_new_button.disabled = not has_menu
 	_fill_stats(death)
-	_fit()
+	fit()
 
 
 ## The words of the sack: where it lies, from the first place to come back at, and how long it waits there.
@@ -500,40 +486,32 @@ func _new_world() -> void:
 		game.menu.new_world()
 
 
-## The interface's scale and rect; the panel on the left of a wide screen with the
-## statistics on the right, at the bottom of a tall one with the statistics at the top,
-## so the place of death in the middle stays in sight.
-func _fit() -> void:
-	var hud: Control = game.hud
-	_fit_for = Rect2(hud.position, hud.size * hud.scale)
-	scale = hud.scale
-	position = hud.position
-	size = hud.size
-	var p := _fit_panel(_panel)
-	var q := _fit_panel(_stats_panel)
-	if size.x >= size.y * 1.2:
-		_panel.position = Vector2(MARGIN, (size.y - p.y) * 0.5).floor()
-		_stats_panel.position = Vector2(size.x - q.x - MARGIN, (size.y - q.y) * 0.5).floor()
-	else:
-		_panel.position = Vector2((size.x - p.x) * 0.5, maxf(EDGE, size.y - p.y - MARGIN)).floor()
-		_stats_panel.position = Vector2((size.x - q.x) * 0.5, MARGIN).floor()
-	queue_redraw()
+## Whether the two panels stand side by side on a screen `screen` large, not one over the other.
+static func _side_by_side(screen: Vector2) -> bool:
+	return screen.x >= screen.y * 1.2
 
 
-## Panel `p` as small as its parts, drawn smaller where the screen has less room for it (Kit.shrink: a
-## large interface on a phone); how large it stands on the screen.
-func _fit_panel(p: Control) -> Vector2:
-	p.reset_size()
-	var up := Kit.up_of(self)
-	p.scale = Vector2.ONE * minf(Kit.shrink(p.size.x, size.x - 2 * EDGE, up), Kit.shrink(p.size.y, size.y - 2 * EDGE, up))
-	return p.size * p.scale
+## Both panels have room: the life's one takes its share of the screen.
+func layout(_room: Vector2) -> void:
+	beside = Vector2.ZERO
+	if _stats_panel.visible:
+		var more := _stats_panel.get_combined_minimum_size() + Vector2.ONE * (3 * ASIDE - 2 * MARGIN)
+		beside = Vector2(more.x, 0.0) if _side_by_side(get_parent().size) else Vector2(0.0, more.y)
 
 
-## The darkened world, over the whole window past the safe rect, when no death's look shows.
-func _draw() -> void:
-	# A death's look (DeathFx) sets the mood itself; the shade only without one.
-	if game.death_fx == null or game.death_fx.look == "":
-		draw_rect(Shade.window_rect(self), SHADE)
+## The two panels keep off the middle, where the place of death shows: at the left and the right edge, upright at the bottom
+## and the top.
+func place(screen: Vector2, s: Vector2) -> Vector2:
+	var aside := floorf(ASIDE * drawn)
+	var left := screen - s - 3 * Vector2(aside, aside)
+	var aligned := _side_by_side(screen)
+	var q := Kit.fit_panel(_stats_panel,
+		Vector2(left.x, screen.y - 2 * MARGIN) if aligned else Vector2(screen.x - 2 * MARGIN, left.y))
+	if aligned:
+		_stats_panel.position = Vector2(screen.x - q.x - aside, (screen.y - q.y) * 0.5).floor()
+		return Vector2(aside, (screen.y - s.y) * 0.5).floor()
+	_stats_panel.position = Vector2((screen.x - q.x) * 0.5, aside).floor()
+	return Vector2((screen.x - s.x) * 0.5, maxf(MARGIN, screen.y - s.y - aside)).floor()
 
 
 ## Enter comes back at the first respawn point, Escape opens the main menu; every other

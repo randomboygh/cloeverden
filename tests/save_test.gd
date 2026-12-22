@@ -33,6 +33,7 @@ const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const BenchFlock := preload("res://src/client/ui/bench_flock.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
+const KitWindow := preload("res://src/client/ui/kit/window.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
 const Works := preload("res://src/client/ui/editor/works.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
@@ -1262,6 +1263,28 @@ func _photo_mode(main: Node) -> void:
 	_check(clock.season == season and clock.look.is_empty(), "leaving the photo mode gives the world's sky back")
 
 
+## The photo mode's buttons with a list of choices open over them: whole on every screen, at the interface's own scale where
+## it is of the usual size. The list of the screen's effects is made of the picture on the screen (none headless); it is
+## shorter than the sky's.
+func _photo_buttons(main: Node) -> void:
+	main.hud.open_photo()
+	await _frames(2)
+	await _on_screens(main, _photo_lists.bind(main.hud.photo))
+	main.hud.photo.leave()
+	await _frames(2)
+
+
+func _photo_lists(at: String, ph) -> void:
+	for list: String in ["frame", "filter", "aspect", "sky"]:
+		ph._toggle_list(list)
+		await _frames(2)
+		_check(_whole(ph._bar) and (not at.begins_with("2") or ph._bar.scale == Vector2.ONE),
+			"the photo mode's buttons and its list «%s» are whole on the screen, %s: %s at %s" % [list, at, _on_screen(ph._bar), ph._bar.scale])
+	ph._toggle_list("sky")
+	await _frames(2)
+	_check(_whole(ph._bar), "the photo mode's buttons alone are whole on the screen, %s: %s" % [at, _on_screen(ph._bar)])
+
+
 ## «Интерфейс → Окна» (queue 2м item 5) on a phone held upright: the bag's window stands at the
 ## bottom, a gap over the hotbar's tab or over the hotbar too, no taller than half the screen,
 ## the view lifting the character over a window that would cover them; landscape keeps the middle.
@@ -1845,22 +1868,145 @@ func _mode_bar(main: Node) -> void:
 	await _frames(3)
 
 
-## The map's title and the place beside it after the language changed with the map shut: a label not drawn since keeps the room of
-## its old word, and the longer title lay over the place (2026-12-22).
-func _map_head(main: Node) -> void:
-	var map = main.hud.map_view
-	var was: String = Lang.code
+## The notices keep off the windows: on a phone on its side the bag leaves them no room under the state, and they stand in the
+## corner of the stick, on the right with the controls mirrored; beside a narrow window they wrap short of it, and with
+## none open they are back under the state (they lay on the bag's tabs and first cells, 2026-12-22).
+func _notices_aside(main: Node) -> void:
+	var hud = main.hud
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var touch: bool = main.controls.touch
+	var left: bool = hud.left_handed
+	var say := func() -> void:
+		hud.toasts.clear()
+		for i in 3:
+			hud.toast("[wheres_the_campfire]")
+	var stands := func() -> Rect2: return Rect2(hud.toasts.global_position, hud.toasts.get_combined_minimum_size() * hud.toasts.get_global_transform().get_scale())
+	main.view.turning = true
+	main.controls.set_touch(true)
+	root.size = Vector2i(2608, 1200)
+	for mirrored: bool in [false, true]:
+		hud.set_left_handed(mirrored)
+		await _frames(3)
+		hud.toggle_bag()
+		for tab: String in ["bag", "craft", "person"]:
+			hud.bag.show_tab(tab)
+			await _frames(2)
+			say.call()
+			await _wait_ms(450)
+			var at: Rect2 = stands.call()
+			var side := "for the left hand" if mirrored else "for the right hand"
+			_check(hud.toasts_low and at.get_center().x > root.size.x * 0.5 == mirrored and at.end.y <= root.size.y,
+				"the notices over the stick with the tab %s open, %s: %s" % [tab, side, at])
+			_check(not at.intersects(hud.bag._tabs_row.get_global_rect()) and not at.intersects(hud.hotbar.get_global_rect()),
+				"off its tabs and the hotbar, %s, %s" % [tab, side])
+			_check(tab == "person" or not at.grow(-1.0).intersects(hud.bag.panel.get_global_rect()), "and off the window, %s, %s: %s, %s" % [tab, side, at, hud.bag.panel.get_global_rect()])
+		hud.toggle_bag()
+		await _frames(2)
+		_check(not hud.toasts_low and stands.call().end.y < root.size.y * 0.5 and stands.call().position.x < root.size.x * 0.1, "the bag shut, they are back under the state: %s" % stands.call())
+	hud.set_left_handed(left)
+	# A window of one part leaves them a column on its left.
+	var window := KitWindow.new()
+	hud.add_child(window)
+	window.build("[map_n2]", 6, Kit.WIDTH).add_child(Kit.column(0))
+	window.box.get_child(-1).custom_minimum_size.y = 240.0
+	window.show_fitted()
+	await _frames(3)
+	say.call()
+	await _wait_ms(450)
+	_check(not hud.toasts_low and not stands.call().intersects(window.panel.get_global_rect()), "the notices beside a narrow window: %s, %s" % [stands.call(), window.panel.get_global_rect()])
+	window.queue_free()
+	await _frames(2)
+	hud.toasts.clear()
+	main.controls.set_touch(touch)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## The whole map (MapView, a window of the kit) on a phone upright and on its side, at the usual and the largest interface, and
+## on a computer: its title stands clear of the place beside it, also after the language changed with the map shut (a label
+## not drawn since keeps the room of its old word, 2026-12-22), nothing runs under its buttons, the hint stands under the map.
+## The windows opened on it, of the layers and of a marker, are whole on the screen, and a marker being named keeps its
+## window as the phone's keyboard comes up.
+func _whole_map(main: Node) -> void:
+	await _on_screens(main, _map_here.bind(main))
+
+
+func _map_here(at: String, main: Node) -> void:
+	var hud = main.hud
+	var map = hud.map_view
 	for code: String in ["en", "ru"]:
 		Lang.use(code)
 		await _frames(2)
 		map.open()
 		await _frames(2)
-		var ends: float = map._title.position.x + UiStyle.text_width(map._title.text, UiStyle.FONT_SIZE_BIG)
-		_check(map._where.position.x >= ends + 8.0 or map._where.position.y >= map._title.position.y + UiStyle.FONT_SIZE_BIG,
-			"the map's title is clear of the place in %s: it ends at %s, the place is at %s" % [code, ends, map._where.position])
-		map.close()
-	Lang.use(was)
+		var title := _on_screen(map._title)
+		var ends: float = title.position.x + UiStyle.text_width(map._title.text, UiStyle.FONT_SIZE_BIG) * _on_screen(map.panel).size.x / map.panel.size.x
+		var where := _on_screen(map._where)
+		_check(where.position.x >= ends + 8.0 or where.position.y >= title.position.y + UiStyle.FONT_SIZE_BIG,
+			"the map's title is clear of the place in %s, %s: it ends at %s, the place is at %s" % [code, at, ends, where.position])
+		var buttons := _on_screen(map._buttons)
+		_check(where.end.x <= buttons.position.x and _on_screen(map._clock).end.x <= buttons.position.x,
+			"the place and the clock are clear of the map's buttons in %s, %s" % [code, at])
+		var well := _on_screen(map.well)
+		var hint := _on_screen(map._hint)
+		var inside := _on_screen(map.panel)
+		_check(hint.position.y > well.end.y and inside.encloses(hint) and inside.encloses(buttons) and _whole(map.panel),
+			"the hint is under the map, inside its window in %s, %s" % [code, at])
+		if code == "en":
+			map.close()
+	map.toggle_layers()
 	await _frames(2)
+	_check(map.layers.visible and _on_screen(map.panel).encloses(_on_screen(map.layers)),
+		"the window of what the map shows is whole on the screen, %s: %s" % [at, _on_screen(map.layers)])
+	map.toggle_layers()
+	map.tap(map.point_of(Vector2(hud.minimap.player_cell + Vector2i(6, 6))))
+	await _frames(2)
+	_check(map._popup.visible and _on_screen(map.panel).encloses(_on_screen(map._popup)),
+		"a marker's window is whole on the screen, %s: %s" % [at, _on_screen(map._popup)])
+	if main.controls.touch:
+		# The keyboard takes the screen's lower part.
+		var left := root.size.y * 0.55
+		hud.fit(Rect2(Vector2.ZERO, Vector2(root.size.x, left)), true, Vector2(root.size))
+		await _frames(2)
+		var name_at := _on_screen(map._name)
+		_check(map._popup.visible and name_at.position.y >= 0.0 and name_at.end.y <= left,
+			"it stays as the keyboard comes up, its name in sight, %s: %s" % [at, name_at])
+	map.close()
+
+
+## Calls `look` with words that name the screen, on a phone held upright, on one lying down and on a PC, at the usual size of
+## the interface and at the largest; then the screen, the size and the language are as they were.
+func _on_screens(main: Node, look: Callable) -> void:
+	var language: String = Lang.code
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var touch: bool = main.controls.touch
+	for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200), Vector2i(1920, 1080)]:
+		main.view.turning = px.x != 1920
+		root.size = px
+		main.controls.set_touch(px.x != 1920)
+		for size: int in [2, 4]:
+			main.settings.set_value("ui_size", size)
+			await _frames(2)
+			await look.call("%d on %s" % [size, px])
+	Lang.use(language)
+	main.settings.set_value("ui_size", 2)
+	main.controls.set_touch(touch)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## Whether nothing of control `c` is past the screen's edges.
+func _whole(c: Control) -> bool:
+	return Rect2(Vector2.ZERO, root.size).grow(0.5).encloses(_on_screen(c))
+
+
+## Where control `c` stands on the screen, in its pixels.
+func _on_screen(c: Control) -> Rect2:
+	return c.get_global_transform() * Rect2(Vector2.ZERO, c.size)
 
 
 ## The controls card (ControlsCard, EntryCards): it opens by itself once the main menu has gone, for a newcomer alone; in its
@@ -5253,6 +5399,7 @@ func _run_falls() -> void:
 	for i in 3:
 		await process_frame
 	_check(main.death_screen._note.text == words, "a sack lying where they fell is told of as before")
+	await _on_screens(main, _death_panels.bind(main.death_screen))
 	# No pause menu over the screen, neither sent to the background nor asked for.
 	main.away.set_away(true)
 	main.away.set_away(false)
@@ -5266,7 +5413,7 @@ func _run_falls() -> void:
 	main.settings.revive_at_death = false
 	# What was lost and what stays, as the rule was when they fell; the panel is as wide whatever was lost.
 	var fell_by: Dictionary = ch.death
-	var wide: float = main.death_screen._panel.size.x
+	var wide: float = main.death_screen.panel.size.x
 	for loss: String in Rules.DEATH_LOSSES:
 		ch.death = fell_by.duplicate(true)
 		ch.death.loss = loss
@@ -5274,11 +5421,21 @@ func _run_falls() -> void:
 			ch.death.lost = []
 		main.death_screen.fill()
 		_check(main.death_screen._loss.visible == (loss != "nothing") and main.death_screen._stays.text == DeathScreen.STAYS[loss]
-			and main.death_screen._panel.size.x == wide, "the death screen of a death that takes: " + loss)
+			and main.death_screen.panel.size.x == wide, "the death screen of a death that takes: " + loss)
 	ch.death = fell_by
 	main.death_screen.fill()
 	main.death_screen.revive(ch.respawn_points()[0][1])
 	await process_frame
+
+
+## The death screen's two panels, whole on the screen and clear of each other.
+func _death_panels(at: String, screen) -> void:
+	for code: String in ["en", "ru"]:
+		Lang.use(code)
+		screen.fill()
+		await _frames(3)
+		_check(_whole(screen.panel) and _whole(screen._stats_panel) and not _on_screen(screen.panel).intersects(_on_screen(screen._stats_panel)),
+			"the death screen's panels are whole and apart in %s, %s: %s and %s" % [code, at, _on_screen(screen.panel), _on_screen(screen._stats_panel)])
 
 
 func _run_lay_down() -> void:
@@ -5404,12 +5561,14 @@ func _run_clear_data() -> void:
 		await _every_window(main)
 	await _large_interface(main)
 	await _mode_bar(main)
-	await _map_head(main)
+	await _notices_aside(main)
+	await _whole_map(main)
 	await _whole_music(main)
 	await _editors_page(main)
 	await _works_in_the_world(main)
 	await _controls_card(main)
 	await _photo_mode(main)
+	await _photo_buttons(main)
 	await _held_props(main)
 	await _held_blueprint(main)
 	await _drawn_by_finger(main)

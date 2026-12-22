@@ -10,6 +10,7 @@ const Duel := preload("res://src/client/game/duel.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const Choices := preload("res://src/client/common/choices.gd")
 const UiFit := preload("res://src/client/common/ui_fit.gd")
+const KitWindow := preload("res://src/client/ui/kit/window.gd")
 ## The interface size setting, «очень мелкий» to «крупный»: on a phone the share of the
 ## scale picked from the screen, on a computer steps along UiFit.PC_SCALES around the one
 ## picked. Only whole numbers, so every UI pixel takes as many screen pixels
@@ -323,7 +324,8 @@ func _place() -> void:
 	bag.bar_top = _bag_meter.position.y if _bag_meter.visible else size.y - InventoryWindow.HOTBAR
 	bag.bar_low = low
 	bag.fit()
-	map_view.fit(size, touch)
+	map_view.touch = touch
+	map_view.fit()
 	place_asks()
 	refresh_counts()
 
@@ -380,11 +382,67 @@ func place_asks() -> void:
 	asks.place(size.x, at, _shown_bar().position.y - (_bag_meter.size.y if _bag_meter.visible else 0.0) - 4,
 		_left.position + area.position)
 	# The toasts wrap short of them, so none lies over their buttons.
-	_set_toast_room(minf(_top_room, beside - 6 - MARGIN) if by_column and asks.at_top() else _top_room)
-	var room := asks.room_on_left()
-	if toasts.position.y != room:
-		toasts.position.y = room
-		_fit_area(toasts)
+	_high_room = minf(_top_room, beside - 6 - MARGIN) if by_column and asks.at_top() else _top_room
+	_place_toasts()
+
+
+## The room of the toasts under the state, those the asks leave them (place_asks).
+var _high_room := 200.0
+
+
+## The toasts and the server's notices in their place: under the state and the asks there, short of a window that lies
+## over it. On a screen wider than tall one may leave them too little room there (the bag and the craft of a phone on its
+## side: a notice lay over their tabs and first cells); then they stand in the corner of the stick, short of the bar. The stick
+## works on under them, as they take no touches; on a computer they stand over the chat's lines in that corner.
+## Decided as a line comes, the bag opens or shuts and the HUD is laid out.
+func _place_toasts() -> void:
+	var bar := _shown_bar()
+	if bar == null or stick == null:
+		return
+	var down := asks.room_on_left() if asks != null else 0.0
+	var tall := MAX_TOASTS * TOAST_TALL
+	var high := Rect2(_left.position + (toasts.get_parent() as Control).position + Vector2(0.0, down), Vector2(_high_room, tall))
+	var low := _low_place(bar, tall)
+	var cover := _cover(high)
+	var beside := cover.position.x - 6 - high.position.x if cover.has_area() else _high_room
+	var least := TOAST_LEAST * toasts.scale.x
+	toasts_low = beside < least and size.x > size.y and low.size.x >= least and cover.get_area() > _cover(low).get_area()
+	_low_corner = Vector2(low.end.x if touch and left_handed else low.position.x, low.end.y + toasts.gap)
+	if not toasts_low:
+		toasts.position = Vector2(0.0, down)
+		_server_notes.position = Vector2.ZERO
+	_set_toast_room(low.size.x if toasts_low else beside if beside >= least else _high_room)
+	for list: Control in [toasts, _server_notes]:
+		_fit_area(list)
+
+
+## The corner of the stick, where toasts `tall` high in all stand while a window lies over their own place: from the
+## screen's edge to the bar `bar`, or under the bar to the buttons where it stands over them.
+func _low_place(bar: Control, tall: float) -> Rect2:
+	var on_right: bool = touch and left_handed
+	var from := bar.position.x + bar.size.x * bar.scale.x + 6 if on_right else float(MARGIN)
+	var to := size.x - MARGIN if on_right else bar.position.x - 6
+	var bottom := size.y - MARGIN
+	if touch and bar.position.y + _bar_height() <= minf(stick_home.y, _jump.position.y):
+		var gap := _controls_gap()
+		from = gap.x if on_right else from
+		to = to if on_right else gap.y
+	elif not touch and chat != null and chat.visible:
+		bottom = minf(bottom, chat.position.y - toasts.gap)
+	return Rect2(from, bottom - tall, maxf(to - from, 0.0), tall)
+
+
+## The part of `place` (the HUD's pixels) that a window of the game covers, of the window that covers most of it.
+func _cover(place: Rect2) -> Rect2:
+	var most := Rect2()
+	for c: Node in get_children():
+		var w := c as KitWindow
+		# (Asked as the bag is shut: its panel learns of it only after.)
+		if w != null and w.is_visible_in_tree() and w.panel.visible:
+			var part := Rect2(w.position + w.panel.position, w.panel.size * w.panel.scale).intersection(place)
+			if part.get_area() > most.get_area():
+				most = part
+	return most
 
 
 ## The hints of the keys in the bottom right corner (a computer's, while the bag is shut):
@@ -707,7 +765,7 @@ func _place_top() -> void:
 			below = maxf(below, lv.position.y + lv.size.y)
 		c.position = Vector2(cx, below + 6)
 	photo_side.position = Vector2(right - photo_side.size.x, camera_fold.position.y)
-	_top_room = minf(top_row.position.x, minimap.position.x - level) - 6 - MARGIN
+	_top_room = maxf(minf(top_row.position.x, minimap.position.x - level) - 6 - MARGIN, 0.0)
 	_fit_state()
 	if asks == null:
 		_set_toast_room(_top_room)
@@ -734,6 +792,8 @@ var _top_room := 200.0
 
 ## The least width a toast is wrapped to, in its own pixels: narrower, its words break in the middle.
 const TOAST_LEAST := 140.0
+## How tall a toast of one line stands with the room under it.
+const TOAST_TALL := 28.0
 
 
 ## Lets the toasts be `room` wide, those shown wrapped anew, and the newcomer's line over them (NextStep.fit); where
