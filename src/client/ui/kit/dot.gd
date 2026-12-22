@@ -1,13 +1,14 @@
 extends Control
-## The dot: behind this closed door (a button, a tab, a kind, a row, a cell) there is something the player has
-## not seen yet. One rule for all of them (the user 2026-12-22; in words docs/systems/ui/kit.md, «Dots»): one mark at
-## most on a control, one look, one place, one meaning of its colour. So nothing else draws a dot: Kit.dot (`mark`)
-## puts the red one, NewsMarks.paint the green one (`lead`) and the light of a new part (`light`), and this node, the
-## control's one child "Dot", made with its first reason, shows the more important of them:
-## - red, something of the game not seen (an entry of the book, a recipe, an ask missed, a newer build);
-## - a light (a frame in its kind's colour), the control itself is a new part of the interface;
-## - green, a new part of the interface is somewhere behind it.
-## An open door has no dot (a tab lit as the one shown, TabRow.light; a button whose window is on the screen,
+## The dots: behind this closed door (a button, a tab, a kind, a row, a cell) there is something the player has not
+## seen yet. One rule for all of them (the user 2026-12-22; in words docs/systems/ui/kit.md, «Dots»): one look, one
+## place, one meaning of a colour, and nothing hides anything: every reason has its dot, the dots lie one on another
+## in a stack, the more important above. So nothing else draws a dot: Kit.dot (`mark`) puts the red one,
+## NewsMarks.paint those of the novelties (`lead`) and the light of a new part (`light`), and this node, the control's
+## one child "Dot", made with its first reason, draws them all:
+## - red on top, something of the game not seen (an entry of the book, a recipe, an ask missed, a newer build);
+## - under it one for each kind of novelty of the interface somewhere behind, in the kind's colour (KINDS);
+## - a light, not a dot: a frame in its kind's colour round a control that is itself a new part of the interface.
+## An open door has no dots (a tab lit as the one shown, TabRow.light; a button whose window is on the screen,
 ## `opened`): what is new stands inside, with dots of its own.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
@@ -16,24 +17,35 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const SIDE := 8
 const RIM: Array[int] = [4, 6, 8, 8, 8, 8, 6, 4]
 const FILL: Array[int] = [0, 4, 6, 6, 6, 6, 4, 0]
-## How far it stands off the control's top and right edges: in the very corner, over the frame, clear of a tab's name.
+## How far the top one stands off the control's top and right edges: in the very corner, over the frame, clear of a
+## tab's name.
 const INSET := 2
+## How far each dot of a stack looks out from under the one above it, at the most (`step_of`).
+const STEP := 4
 const NODE := "Dot"
 ## The meta of a control that stands open (TabRow.light gives it to the tab shown).
 const OPEN := "lit"
-## The two colours: something of the game not seen, something new in the interface.
+## The colours: something of the game not seen, and the kinds of novelties of the interface, the more important first:
+## those of «Что нового» (its icons change_<kind>, tools/build_info.py KINDS) and "changed" (moved, works otherwise) of
+## its own.
 const UNREAD := UiStyle.DANGER
-const NEWS := UiStyle.GOOD
+const KINDS := {
+	"new": UiStyle.GOOD,
+	"better": Color("#9fd2f7"),
+	"changed": Color("#b79be3"),
+	"fix": Color("#a9b0b4"),
+	"fast": Color("#f6d27a"),
+}
 
 ## Dots show at all (`show_all`).
 static var enabled := true
 
 ## Something of the game behind it is not seen.
 var unread := false
-## A new part of the interface is behind it.
-var news := false
-## The colour of the light round the control, itself new; clear for none.
-var lit := Color.TRANSPARENT
+## The kinds (KINDS) of the new parts of the interface behind it.
+var news: Array = []
+## The kind of the control itself, a new part of the interface, "" for none.
+var lit := ""
 
 
 ## The mark of `c`, made when it has none and `needed`; else null.
@@ -67,19 +79,31 @@ static func mark(c: Control, on: bool) -> void:
 		renew(c)
 
 
-## A new part of the interface is somewhere behind `c` (`on`) or none is (the green dot, NewsMarks.paint).
-static func lead(c: Control, on: bool) -> void:
-	var d := of(c, on)
-	if d != null and d.news != on:
-		d.news = on
+## New parts of the interface of `kinds` (KINDS, in its order) are somewhere behind `c`, [] for none
+## (NewsMarks.paint).
+static func lead(c: Control, kinds: Array) -> void:
+	var d := of(c, not kinds.is_empty())
+	if d != null and d.news != kinds:
+		d.news = kinds
 		renew(c)
 
 
-## `c` is itself a new part of the interface, lit in colour `col`; clear: no more.
-static func light(c: Control, col: Color) -> void:
-	var d := of(c, col.a > 0.0)
-	if d != null and d.lit != col:
-		d.lit = col
+## `c` leads to `parts` and has the dots of them all (a column's arrow: those of the kinds out of sight beyond it).
+static func gather(c: Control, parts: Array) -> void:
+	var found := {}
+	for part: Control in parts:
+		var d := of(part, false)
+		for reason: String in d.reasons() if d != null else []:
+			found[reason] = true
+	mark(c, found.has("unread"))
+	lead(c, KINDS.keys().filter(func(k: String) -> bool: return found.has(k)))
+
+
+## `c` is itself a new part of the interface of kind `kind`, lit in its colour; "": no more.
+static func light(c: Control, kind: String) -> void:
+	var d := of(c, kind != "")
+	if d != null and d.lit != kind:
+		d.lit = kind
 		renew(c)
 
 
@@ -89,10 +113,16 @@ static func opened(c: Control, on: bool) -> void:
 	renew(c)
 
 
-## What `c` shows now: "unread", "light", "news" or "" for nothing.
-static func shown(c: Control) -> String:
+## The dots on `c` now, from the top one down: "unread", kinds of KINDS; [] for none.
+static func shown(c: Control) -> Array:
 	var d := of(c, false)
-	return d.what() if d != null else ""
+	return d.reasons() if d != null and enabled else []
+
+
+## The kind `c` is lit in now, "" when it is not.
+static func lit_in(c: Control) -> String:
+	var d := of(c, false)
+	return d.lit if d != null and enabled else ""
 
 
 ## Whether something of the game behind `c` is not seen, its dot shown or not.
@@ -109,32 +139,33 @@ static func renew(c: Control) -> void:
 
 
 func update() -> void:
-	visible = what() != ""
+	visible = enabled and (lit != "" or not reasons().is_empty())
 	queue_redraw()
 
 
-func what() -> String:
-	if not enabled:
-		return ""
-	var open: bool = get_parent() != null and get_parent().get_meta(OPEN, false)
-	if unread and not open:
-		return "unread"
-	if lit.a > 0.0:
-		return "light"
-	return "news" if news and not open else ""
+## Why there are dots here, a name each, the more important first: "unread", kinds of KINDS; [] on an open door.
+func reasons() -> Array:
+	if get_parent() != null and get_parent().get_meta(OPEN, false):
+		return []
+	return (["unread"] if unread else []) + news
 
 
 func _draw() -> void:
-	match what():
-		"unread":
-			round_at(self, Vector2(size.x - INSET - SIDE, INSET), UNREAD)
-		"news":
-			round_at(self, Vector2(size.x - INSET - SIDE, INSET), NEWS)
-		"light":
-			draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)).abs(), lit, false, 1.0)
+	if lit != "":
+		draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)).abs(), KINDS[lit], false, 1.0)
+	# From the lowest up: the first reason's dot lies on top, in the corner.
+	var all := reasons()
+	for i in range(all.size() - 1, -1, -1):
+		round_at(self, Vector2(size.x - INSET - SIDE - i * step_of(all.size(), size.x), INSET), KINDS.get(all[i], UNREAD))
 
 
-## The dot itself in colour `col`, its top left at `at`.
+## How far each of `count` dots on a control `width` wide looks out from under the one above it, to the left (along
+## the edge, clear of the name and the picture): STEP, less where the stack would be wider than the control.
+static func step_of(count: int, width: float) -> int:
+	return clampi(floori((width - 2 * INSET - SIDE) / maxi(1, count - 1)), 1, STEP)
+
+
+## One dot in colour `col`, its top left at `at`.
 static func round_at(ci: CanvasItem, at: Vector2, col: Color) -> void:
 	for y in SIDE:
 		ci.draw_rect(Rect2(at.x + (SIDE - RIM[y]) * 0.5, at.y + y, RIM[y], 1), UiStyle.EDGE)

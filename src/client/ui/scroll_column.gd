@@ -126,9 +126,8 @@ func _show() -> void:
 	_up.disabled = _first <= 0
 	_down.disabled = _first >= wanted.size() - shown
 	# A button with a dot out of sight: the arrow towards it is the way there.
-	var dotted := func(c: Control) -> bool: return Dot.is_unread(c) and not c.get_meta(Dot.OPEN, false)
-	Dot.mark(_up, paged and wanted.slice(0, _first).any(dotted))
-	Dot.mark(_down, paged and wanted.slice(_first + shown).any(dotted))
+	Dot.gather(_up, wanted.slice(0, _first) if paged else [])
+	Dot.gather(_down, wanted.slice(_first + shown) if paged else [])
 
 
 ## A finger dragged along the column moves it a button for each button it passes.

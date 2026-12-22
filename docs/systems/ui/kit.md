@@ -137,16 +137,20 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
 
 ## Dots and novelty marks
 
-**One rule for every dot** (the owner's ask, 2026-12-22). A dot says: behind this closed door — a button, a tab, a
+**One rule for every dot** (the owner's picks, 2026-12-22). A dot says: behind this closed door — a button, a tab, a
 kind, a row, a cell — there is something you have not seen yet. Shown alive in the gallery's «Dots».
 
-1. **One mark at most.** However many reasons a control has, it shows the most important one: the red dot, else the
-   light of a part itself new, else the green dot.
-2. **Two colours, two meanings.** Red (`UiStyle.DANGER`): something of the game is not seen — an entry of the
-   knowledge book, a recipe, an ask missed, a newer build. Green (`UiStyle.GOOD`): a new part of the interface is
-   somewhere behind it, whatever the kind of the novelty; the kinds' own colours are for the light of the part itself.
-3. **One look, one place.** A round of 8 pixels in a dark rim, in the very top right corner of the control, 2 pixels
-   off its edges. It does not blink, holds no number, takes no room and moves nothing as it comes and goes.
+1. **Every reason has its dot, the dots lie in one stack.** A control shows all there is behind it, one dot of each
+   colour, laid one on another, the more important above: the red one on top, then the kinds of novelties in the order
+   of `Dot.KINDS`. Each next one looks out from under it 4 pixels further to the left, along the control's edge, clear
+   of its name and picture (closer where the control is too narrow). Nothing hides anything; the light of a part itself
+   new (a frame, not a dot) stays beside its dots.
+2. **A colour has one meaning.** Red (`UiStyle.DANGER`): something of the game is not seen — an entry of the knowledge
+   book, a recipe, an ask missed, a newer build. The others: a novelty of the interface, in the colour of its kind, that
+   of «What's new»'s icons and of the light at the end of the way: new green, improved blue, changed lilac, fixed grey,
+   optimized yellow.
+3. **One look, one place.** A round of 8 pixels in a dark rim, the top one in the very top right corner of the control,
+   2 pixels off its edges. It does not blink, holds no number, takes no room and moves nothing as it comes and goes.
 4. **It leads to the place, on every door of the way:** the button, the tab, the kind, the row or cell; in a column of
    kinds that scrolls, the arrow towards the one out of sight. An open door has none (the tab shown, the button whose
    window is on the screen): what is new stands inside with dots of its own. A dot that leads to nothing is a bug.
@@ -162,10 +166,12 @@ kind, a row, a cell — there is something you have not seen yet. Shown alive in
 
 How it is made; nothing else draws a dot:
 
-- `dot.gd` — `Dot`, the one mark of a control: its child «Dot», made with its first reason, which picks what shows.
-  `Kit.dot(c, on)` (`Dot.mark`) puts the red one, `NewsMarks.paint(c, path, "dot")` (`Dot.lead`) the green one,
-  `NewsMarks.paint(c, id)` (`Dot.light`) the light. `Dot.opened(button, on)` says whether the button's window is on the
-  screen (`TabRow.light` says it of a tab); `Dot.show_all` is the setting; `Dot.shown(c)` tells the tests what shows.
+- `dot.gd` — `Dot`, the one mark of a control: its child «Dot», made with its first reason, which draws the stack and
+  the light. `Kit.dot(c, on)` (`Dot.mark`) puts the red one, `NewsMarks.paint(c, path, "dot")` (`Dot.lead`) those of the
+  novelties, `NewsMarks.paint(c, id)` the light (`Dot.light`) with the dots of what is behind it; `Dot.gather(c, parts)`
+  gives a way the dots of all its parts (`ScrollColumn`'s arrows). `Dot.opened(button, on)` says whether the button's
+  window is on the screen (`TabRow.light` says it of a tab); `Dot.show_all` is the setting; `Dot.shown(c)` tells the
+  tests the stack from the top down, `Dot.lit_in(c)` the light.
 - `sight.gd` — `Sight.new(list)`, what the player saw of a scrolled list: `watch(parts)` is given the marked rows or
   cells by key, a look every 0.2 s notes those whose middle stands in the list's view (what flies past in a fling does
   not), `take()` gives them back as the list is left. A list whose rows can be new has one, and the window marks what
@@ -180,8 +186,8 @@ How it is made; nothing else draws a dot:
   lately is lit in its kind's colour (the colours of «What's new»'s icons; "changed" lilac): a button, a tab or a cell
   gets a frame inside its own (`paint(c, id)` / `watch(b, id)`, seen when pressed), a row of a list a shade and a line
   along its bottom reaching a little past its ends (`paint(row, id, "fill")`, drawn by the row's box behind its
-  parts). The way to a hidden one (the menu button, the pause's «Settings» and «Knowledge book», the tab) carries the
-  green dot (`paint(c, path, "dot")`, `under(path)`): a light or a dot, never both.
+  parts). The way to a hidden one (the menu button, the pause's «Settings» and «Knowledge book», the tab) carries a dot
+  in the same colour, one for each kind behind it (`paint(c, path, "dot")`, `under(path)`).
 - `NewsMarks.MARKS` is the one table, `id: [kind, date]`: **a PR that adds or changes a part of the interface adds its
   line** (the date the PR is made, UTC). An id is a path: `settings/<tab>/<row's key>` for a settings row
   (`settings_menu.gd` gives each row its id and lights the tab shown, `_paint_news`), `changes/<tab>` for a tab of

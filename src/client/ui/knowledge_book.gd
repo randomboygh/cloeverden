@@ -506,8 +506,7 @@ func _light_tabs() -> void:
 ## shows, but not while a card hides its list (`hidden`).
 func _paint_news(hidden := false) -> void:
 	for i in TABS.size():
-		var id: String = "book/" + TABS[i]
-		NewsMarks.paint(_tabs.get_child(i), id, "frame" if TABS[i] == tab or NewsMarks.marks.has(id) else "dot")
+		NewsMarks.paint(_tabs.get_child(i), "book/" + TABS[i])
 	if hidden:
 		return
 	if _steps_shown():

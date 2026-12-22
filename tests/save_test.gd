@@ -1313,7 +1313,7 @@ func _every_window(main: Node) -> void:
 		mm.fill_page(page)
 		await _sweep("the main menu's page " + page)
 		if page != "single":
-			_check(Dot.shown(mm.buttons["multi" if page == "top" else "host"]) == "news",
+			_check(Dot.shown(mm.buttons["multi" if page == "top" else "host"]) == ["new"],
 				"a dot on the way to the novelty of the server's window, on the page " + page)
 	mm.open_host()
 	await _frames(2)
@@ -1323,7 +1323,7 @@ func _every_window(main: Node) -> void:
 	# «Новый мир…» over the server's window, then back with the world set up there first.
 	var host = mm.setup_screen
 	var lit: Array = host._rows[host.SETUP_SETTINGS].rows.filter(func(r: Dictionary) -> bool: return r.row.get_meta("news", "") != "")
-	_check(lit.size() == 1 and lit[0].name.text == "[cheats_allow]" and Dot.shown(host._tabs.get_child(host.SETUP_SETTINGS)) == "news",
+	_check(lit.size() == 1 and lit[0].name.text == "[cheats_allow]" and Dot.shown(host._tabs.get_child(host.SETUP_SETTINGS)) == ["new"],
 		"the novelty is lit in the server's window, a dot on its tab: %s" % [lit.map(func(r: Dictionary) -> String: return r.name.text)])
 	NewsMarks.marks = NewsMarks.MARKS
 	NewsMarks.all_shown = false
@@ -1382,25 +1382,25 @@ func _menu_dots(mm: Control) -> void:
 	_news({"new/start": "new"})
 	mm.close_setup()
 	mm.fill_page("top")
-	_check(Dot.shown(mm.buttons["changes"]) == "unread" and Dot.shown(mm.buttons["single"]) == "news",
+	_check(Dot.shown(mm.buttons["changes"]) == ["unread"] and Dot.shown(mm.buttons["single"]) == ["new"],
 		"a newer build: a red dot on «Что нового»; a new row of a new world: a green one on the way to it")
 	mm._open_changes()
 	await _frames(2)
 	mm.settings_menu().close()
-	_check(Updates.newer() and Dot.shown(mm.buttons["changes"]) == "", "«Что нового» opened, its dot is out, the update still there")
+	_check(Updates.newer() and Dot.shown(mm.buttons["changes"]).is_empty(), "«Что нового» opened, its dot is out, the update still there")
 	mm.fill_page("single")
-	_check(Dot.shown(mm.buttons["new"]) == "news", "the next door on the way has the dot")
+	_check(Dot.shown(mm.buttons["new"]) == ["new"], "the next door on the way has the dot")
 	mm.show_world_setup()
 	await _frames(2)
 	var setup: Control = mm.setup_screen
 	var tab: Control = setup._tabs.get_child(1)
-	_check(Dot.shown(tab) == "news", "and the tab «Мир» under «Персонаж»")
+	_check(Dot.shown(tab) == ["new"], "and the tab «Мир» under «Персонаж»")
 	setup.show_tab(1)
 	await _wait_ms(400)
 	var lit: Array = setup._choices.rows.filter(func(r: Dictionary) -> bool: return r.row.get_meta("news", "") != "")
-	_check(lit.size() == 1 and lit[0].name.text == "[start_n2]" and Dot.shown(tab) == "", "there the row itself is lit, the tab open has no dot")
+	_check(lit.size() == 1 and lit[0].name.text == "[start_n2]" and Dot.shown(tab).is_empty(), "there the row itself is lit, the tab open has no dot")
 	setup.back()
-	_check(NewsMarks.kind("new/start") == "" and Dot.shown(mm.buttons["new"]) == "", "seen and left, nothing leads there any more")
+	_check(NewsMarks.kind("new/start") == "" and Dot.shown(mm.buttons["new"]).is_empty(), "seen and left, nothing leads there any more")
 	_news({})
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Updates.path))
 	Updates.path = kept[0]
@@ -1808,22 +1808,22 @@ func _book_marks(main: Node) -> void:
 	_check(not book._knows.locked().is_empty(), "the test character has recipes a skill's level short")
 	var is_new := func(id: String) -> bool: return marks.any_new(book.keys_of("items", id))
 	var tab: Control = book._tabs.get_child(0)
-	_check(Dot.is_unread(tab) and Dot.shown(tab) == "", "the tab shown has something new and no dot, being open")
+	_check(Dot.is_unread(tab) and Dot.shown(tab).is_empty(), "the tab shown has something new and no dot, being open")
 	book._kinds.pick("materials")
 	await _frames(2)
 	var rows: Array = book._laid_of["items"].map(func(e: Array) -> String: return e[1])
 	var first: Control = book._rows_of["items"][rows[0]]
-	_check(is_new.call(rows[0]) and Dot.shown(first) == "unread" and Dot.shown(book._kinds._buttons["materials"]) == "" and Dot.shown(book._kinds._buttons["tools"]) == "unread",
+	_check(is_new.call(rows[0]) and Dot.shown(first) == ["unread"] and Dot.shown(book._kinds._buttons["materials"]).is_empty() and Dot.shown(book._kinds._buttons["tools"]) == ["unread"],
 		"a new row and the other kind that holds some carry a dot, the kind shown does not")
 	await _wait_ms(400)
-	_check(Dot.shown(first) == "unread", "a row's dot does not go out under the player's eyes")
+	_check(Dot.shown(first) == ["unread"], "a row's dot does not go out under the player's eyes")
 	book.go_card("item", rows[1])
 	_check(not is_new.call(rows[1]), "a card opened is seen at once")
 	book.back()
-	_check(Dot.shown(first) == "unread", "back from the card, the other new rows still have their dots")
+	_check(Dot.shown(first) == ["unread"], "back from the card, the other new rows still have their dots")
 	book._kinds.pick("tools")
 	_check(not is_new.call(rows[0]) and is_new.call(rows[-1]), "the kind left, the rows that were on the screen are seen, those further down are not")
-	_check(Dot.shown(book._kinds._buttons["materials"]) == "unread", "so the kind keeps its dot")
+	_check(Dot.shown(book._kinds._buttons["materials"]) == ["unread"], "so the kind keeps its dot")
 	book._kinds.pick("materials")
 	# Down the list a view at a time, a look on each.
 	var bar: VScrollBar = book._list.get_v_scroll_bar()
@@ -1835,7 +1835,7 @@ func _book_marks(main: Node) -> void:
 	_check(book.ids_of("items").any(is_new), "what was never on the screen stays new")
 	_check(is_same(hud.open_book(), book), "opened again")
 	await _frames(2)
-	_check(Dot.shown(book._kinds._buttons["materials"]) == "" and Dot.shown(book._kinds._buttons["tools"]) == "unread", "only a kind with something not seen has a dot then")
+	_check(Dot.shown(book._kinds._buttons["materials"]).is_empty() and Dot.shown(book._kinds._buttons["tools"]) == ["unread"], "only a kind with something not seen has a dot then")
 	book.close()
 	knows.from_dict(kept)
 	root.size = was
@@ -1858,11 +1858,11 @@ func _book_steps(main: Node) -> void:
 	_news({"book/items/steps": "new"})
 	hud.paint_news()
 	var way: Array = [hud.menu_button, hud._menu_buttons["book"]]
-	_check(way.all(func(b: Control) -> bool: return Dot.of(b).news), "the way to the new block of the book carries a dot")
+	_check(way.all(func(b: Control) -> bool: return Dot.of(b).news == ["new"]), "the way to the new block of the book carries a dot")
 	var book = hud.open_book_at("item", "resources:fiber")
 	await _frames(1)
 	book.close()
-	_check(NewsMarks.under("book"), "opened on a card upright, its list hidden, the book has not shown it yet")
+	_check(NewsMarks.under("book") == ["new"], "opened on a card upright, its list hidden, the book has not shown it yet")
 	root.size = Vector2i(1304, 600)
 	await _frames(2)
 	hud.open_book()
@@ -1884,7 +1884,7 @@ func _book_steps(main: Node) -> void:
 	_check(is_same(hud.open_book(), book), "the same book is shown again while nothing changed")
 	await _frames(1)
 	hud.paint_news()
-	_check(strip.get_meta("news") == "" and not way.any(func(b: Control) -> bool: return Dot.of(b).news),
+	_check(strip.get_meta("news") == "" and way.all(func(b: Control) -> bool: return Dot.of(b).news.is_empty()),
 		"seen once, the block is lit no more, nor the way to it")
 	_news({})
 	var rows: Array = book._steps_box.get_children().filter(func(c: Node) -> bool: return c is Button)
@@ -1942,26 +1942,28 @@ func _dots_lead(main: Node) -> void:
 	_news({first: "new", last: "fix", other: "better"})
 	hud.paint_news()
 	await _frames(1)
-	_check(Dot.shown(hud.menu_button) == "news", "something new in the settings: a green dot on the menu button")
+	var kinds := ["new", "better", "fix"]
+	_check(Dot.shown(hud.menu_button) == kinds, "novelties in the settings: a dot of each kind on the menu button, the more important above")
 	hud.toggle_menu()
 	await _frames(2)
-	_check(Dot.shown(hud.menu_button) == "" and Dot.shown(hud._menu_buttons["settings"]) == "news", "the pause open, the dot stands on its «Настройки»")
+	_check(Dot.shown(hud.menu_button).is_empty() and Dot.shown(hud._menu_buttons["settings"]) == kinds, "the pause open, they stand on its «Настройки»")
 	menu.sections["settings"] = "interface"
 	hud.open_settings("settings")
 	await _frames(2)
 	var lit := func() -> Array: return menu.choices.rows.map(func(r: Dictionary) -> String: return r.row.get_meta("news", "")).filter(func(k: String) -> bool: return k != "")
-	var shown := func(tab: String) -> String: return Dot.shown(menu.tab_buttons[tab])
-	_check(lit.call() == ["new", "fix"] and shown.call("interface") == "" and shown.call("sound") == "news" and shown.call("graphics") == "",
+	var shown := func(tab: String) -> Array: return Dot.shown(menu.tab_buttons[tab])
+	_check(lit.call() == ["new", "fix"] and shown.call("interface").is_empty() and shown.call("sound") == ["better"]
+		and shown.call("graphics").is_empty(),
 		"the tab open has no dot, its new rows are lit; the other tab with one has a dot: %s" % [lit.call()])
 	await _wait_ms(400)
 	menu._fill()
 	_check(lit.call() == ["new", "fix"], "a row's light does not go out under the player's eyes")
 	menu.show_section("sound")
-	_check(NewsMarks.kind(first) == "" and NewsMarks.kind(last) == "fix" and shown.call("interface") == "news",
+	_check(NewsMarks.kind(first) == "" and NewsMarks.kind(last) == "fix" and shown.call("interface") == ["fix"],
 		"the tab left, the row that was on the screen is seen, the one further down is not and keeps its tab's dot")
 	await _wait_ms(400)
 	menu.show_section("interface")
-	_check(lit.call() == ["fix"] and shown.call("sound") == "", "back on it only that one is lit; the other tab was seen to its end")
+	_check(lit.call() == ["fix"] and shown.call("sound").is_empty(), "back on it only that one is lit; the other tab was seen to its end")
 	await _frames(2)
 	menu.scroll.scroll_vertical = 100000
 	await _wait_ms(400)
@@ -1970,10 +1972,10 @@ func _dots_lead(main: Node) -> void:
 	await _frames(1)
 	hud.toggle_menu()
 	await _frames(1)
-	_check(Dot.shown(hud._menu_buttons["settings"]) == "", "scrolled to and the window closed, nothing leads there any more")
+	_check(Dot.shown(hud._menu_buttons["settings"]).is_empty(), "scrolled to and the window closed, nothing leads there any more")
 	hud.toggle_menu()
 	await _frames(1)
-	_check(Dot.shown(hud.menu_button) == "", "nor does the menu button")
+	_check(Dot.shown(hud.menu_button).is_empty(), "nor does the menu button")
 	_news({})
 	# Two recipes not seen, of different kinds: one at the top of «Все», one at its end, out of sight.
 	var knows = main.workshop.knowledge
@@ -1995,40 +1997,41 @@ func _dots_lead(main: Node) -> void:
 		return not key in ["r:" + near.id, "r:" + far.id]))
 	hud.bag.refresh()
 	await _frames(2)
-	_check(Dot.shown(craft.tab_button) == "unread", "a recipe not seen: a red dot on the tab «Крафт»")
+	_check(Dot.shown(craft.tab_button) == ["unread"], "a recipe not seen: a red dot on the tab «Крафт»")
 	hud.bag.show_tab("craft")
 	await _frames(3)
-	var kind := func(k: String) -> String: return Dot.shown(craft._tabs._buttons[k])
-	_check(Dot.shown(craft.tab_button) == "" and kind.call(near_kind) == "unread" and kind.call(far_kind) == "unread" and kind.call(other_kind) == "",
+	var kind := func(k: String) -> Array: return Dot.shown(craft._tabs._buttons[k])
+	_check(Dot.shown(craft.tab_button).is_empty() and kind.call(near_kind) == ["unread"] and kind.call(far_kind) == ["unread"]
+		and kind.call(other_kind).is_empty(),
 		"the tab open, the dots stand on the recipes' kinds")
 	craft._tabs.pick("")
 	while craft._growing:
 		await process_frame
 	await _wait_ms(400)
-	_check(Dot.shown(craft._cells[near.id]) == "unread" and Dot.shown(craft._cells[far.id]) == "unread", "and on their cells, also while they are looked at")
+	_check(Dot.shown(craft._cells[near.id]) == ["unread"] and Dot.shown(craft._cells[far.id]) == ["unread"], "and on their cells, also while they are looked at")
 	craft._tabs.pick(other_kind)
 	await _frames(3)
-	_check(kind.call(near_kind) == "" and kind.call(far_kind) == "unread" and marks.is_new("r:" + far.id),
+	_check(kind.call(near_kind).is_empty() and kind.call(far_kind) == ["unread"] and marks.is_new("r:" + far.id),
 		"«Все» left, the recipe that was on the screen is seen, the one at its end is not and keeps its kind's dot")
 	craft.choose_recipe(far.id)
 	_check(not craft.any_new(), "a recipe chosen is seen at once")
 	hud.bag.show_tab("bag")
-	_check(Dot.shown(craft.tab_button) == "", "nothing leads there any more")
+	_check(Dot.shown(craft.tab_button).is_empty(), "nothing leads there any more")
 	knows.from_dict(kept)
 	hud.toggle_bag()
 	hud.toggle_bag()
 	# An ask whose card ran out of time.
 	hud.asks._missed["trade:5"] = true
 	hud.asks.changed.emit()
-	_check(Dot.of(hud._bag_button).unread and Dot.shown(hud._bag_button) == "" and Dot.shown(hud.bag._team_tab) == "unread",
+	_check(Dot.of(hud._bag_button).unread and Dot.shown(hud._bag_button).is_empty() and Dot.shown(hud.bag._team_tab) == ["unread"],
 		"an ask missed: a red dot on the tab «Команда», none on the bag's button while the bag is open")
 	hud.toggle_bag()
-	_check(Dot.shown(hud._bag_button) == "unread", "the bag closed, its button has it")
+	_check(Dot.shown(hud._bag_button) == ["unread"], "the bag closed, its button has it")
 	hud.toggle_bag()
 	# (Its tab is a server's alone: the page is shown by hand.)
 	hud.bag.team_page.visible = true
 	hud.bag.refresh_team()
-	_check(not hud.asks.missed() and not Dot.of(hud._bag_button).unread and Dot.shown(hud.bag._team_tab) == "", "the page open, the ask is seen")
+	_check(not hud.asks.missed() and not Dot.of(hud._bag_button).unread and Dot.shown(hud.bag._team_tab).is_empty(), "the page open, the ask is seen")
 	hud.bag.team_page.visible = false
 	hud.asks._missed.clear()
 	hud.asks.changed.emit()
@@ -2036,9 +2039,9 @@ func _dots_lead(main: Node) -> void:
 	# «Новинки» off: no dot at all, on again as they were.
 	Kit.dot(hud._bag_button, true)
 	main.settings.set_value("news_marks", 2)
-	_check(Dot.shown(hud._bag_button) == "" and not hud._bag_button.get_node(Dot.NODE).visible, "«Новинки» off takes the dots off the screen at once")
+	_check(Dot.shown(hud._bag_button).is_empty() and not hud._bag_button.get_node(Dot.NODE).visible, "«Новинки» off takes the dots off the screen at once")
 	main.settings.set_value("news_marks", 0)
-	_check(Dot.shown(hud._bag_button) == "unread" and hud._bag_button.get_node(Dot.NODE).visible, "and on brings them back")
+	_check(Dot.shown(hud._bag_button) == ["unread"] and hud._bag_button.get_node(Dot.NODE).visible, "and on brings them back")
 	Kit.dot(hud._bag_button, false)
 	root.size = was
 	await _frames(2)

@@ -583,8 +583,7 @@ func _paint_news(which: String) -> void:
 	if not (which in ["settings", "changes"]):
 		return
 	for k: String in tab_buttons:
-		var id := "%s/%s" % [which, k]
-		NewsMarks.paint(tab_buttons[k], id, "frame" if NewsMarks.marks.has(id) else "dot")
+		NewsMarks.paint(tab_buttons[k], "%s/%s" % [which, k])
 	if which == "settings":
 		NewsMarks.paint_rows(choices.rows, shown, _sight)
 	else:

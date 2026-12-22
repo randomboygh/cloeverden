@@ -2,8 +2,8 @@ extends RefCounted
 ## The interface's novelty marks: a part of the interface new, improved, changed, fixed or made
 ## faster in a recent build is lit in its kind's colour (a frame round a button, a tab or a
 ## cell; a shade and a line under a row of a list), until the player has seen it. The way to a
-## hidden one (the menu button, «Настройки», the tab) carries the green dot instead: a light or
-## a dot, never both (user 2026-12-21). The rules all dots follow, the red ones too: dot.gd.
+## hidden one (the menu button, «Настройки», the tab) carries a dot in the same colour, one for
+## each kind behind it. The rules all dots follow, the red ones too: dot.gd.
 ##
 ## MARKS is the one table: a change of the interface adds a line `id: [kind, date]`, the date
 ## the PR was made (UTC, "2026-12-21"). An id is a path, its parts the ways to it:
@@ -25,15 +25,8 @@ const PATH := "user://news.cfg"
 const AGE_DAYS := 14
 ## How far a row's light reaches past its ends, UI pixels (within the list's inset, UiStyle.BAR_GAP).
 const ROW_OUT := 4
-## The kinds and their colours, those of «Что нового» (its icons change_<kind>, tools/build_info.py
-## KINDS) and "changed" (moved, works otherwise) of its own.
-const KINDS := {
-	"new": UiStyle.GOOD,
-	"better": Color("#9fd2f7"),
-	"changed": Color("#b79be3"),
-	"fix": Color("#a9b0b4"),
-	"fast": Color("#f6d27a"),
-}
+## The kinds of a mark and their colours, the more important first.
+const KINDS := Dot.KINDS
 ## The marked parts: id → [kind, date].
 const MARKS := {
 	"settings/interface/interface_style": ["new", "2026-12-21"],
@@ -109,12 +102,15 @@ static func kind(id: String) -> String:
 	return m[0]
 
 
-## Whether a mark shows under path `prefix` (itself or a part below; a way to several parts names their paths with "|"
-## between): the dot on the way to it.
-static func under(prefix: String) -> bool:
+## The kinds of the marks that show under path `prefix`, itself and the parts below (a way to several parts names their
+## paths with "|" between), or only below it, in the order of KINDS: the dots on the way to them.
+static func under(prefix: String, itself := true) -> Array:
 	var ways := Array(prefix.split("|"))
-	return marks.keys().any(func(id: String) -> bool:
-		return kind(id) != "" and ways.any(func(w: String) -> bool: return w == "" or id == w or id.begins_with(w + "/")))
+	var found := {}
+	for id: String in marks:
+		if ways.any(func(w: String) -> bool: return w == "" or itself and id == w or id.begins_with(w + "/")):
+			found[kind(id)] = true
+	return KINDS.keys().filter(func(k: String) -> bool: return found.has(k))
 
 
 ## Notes `id` (and every mark under it) as seen.
@@ -162,16 +158,16 @@ static func saw(sight: Node) -> void:
 
 
 ## Marks `c` as mark `id` asks: `style` "frame" lights the part itself (a button, a tab, a cell: a frame in its kind's
-## colour), "fill" a row (its box, a container: a shade and a line drawn behind its parts), "dot" the way to the marks
-## under it (`id` taken as a path: the green dot, where a light would say the part itself is new). What a control
-## shows of these and of the red dot is Dot's to pick (dot.gd). Call again to renew (after `see`, or the setting
-## changed).
+## colour) and gives it the dots of the marks below it, "fill" lights a row (its box, a container: a shade and a line
+## drawn behind its parts), "dot" gives the way to the marks under it (`id` taken as a path) their dots, one a kind
+## (Dot). Call again to renew (after `see`, or the setting changed).
 static func paint(c: Control, id: String, style := "frame") -> void:
 	match style:
 		"dot":
 			Dot.lead(c, under(id))
 		"frame":
-			Dot.light(c, KINDS.get(kind(id), Color.TRANSPARENT))
+			Dot.light(c, kind(id))
+			Dot.lead(c, under(id, false))
 		"fill":
 			light_row(c, kind(id))
 

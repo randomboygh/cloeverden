@@ -442,13 +442,15 @@ func _slots_page() -> void:
 ## The dots by their one rule (kit.md, «Dots»): the two colours, both reasons at once, the way a dot leads (DotsWay) and
 ## the light of a part itself new.
 func _dots_page() -> void:
-	_caption("[dots_red_and_green]")
+	_caption("[dots_colours]")
 	var row := _flow()
-	row.add_child(_dotted("[knowledge_book]", true, false))
-	row.add_child(_dotted("[settings]", false, true))
-	_caption("[dots_both_at_once]")
+	row.add_child(_dotted("[knowledge_book]", true, []))
+	for k: String in NEWS:
+		row.add_child(_dotted(NEWS[k], false, [k]))
+	_caption("[dots_in_a_stack]")
 	row = _flow()
-	row.add_child(_dotted("[whats_new]", true, true))
+	row.add_child(_dotted("[craft]", true, ["new"]))
+	row.add_child(_dotted("[whats_new]", true, NEWS.keys()))
 	_caption("[dots_lead_to_the_place]")
 	var way := DotsWay.new()
 	way.told.connect(say)
@@ -460,13 +462,13 @@ func _dots_page() -> void:
 	row = _flow()
 	for k: String in NEWS:
 		var b := Kit.button(NEWS[k], say.bind(NEWS[k]))
-		Dot.light(b, NewsMarks.KINDS[k])
+		Dot.light(b, k)
 		row.add_child(b)
 
 
-## A button with something behind it: not seen in the game (`unread`), new in the interface (`news`). A tap sees one, the
-## dot shown first; with none left it puts them back.
-func _dotted(title: String, unread: bool, news: bool) -> Button:
+## A button with something behind it: not seen in the game (`unread`), novelties of the interface of kinds `news`. A tap
+## sees one, that of the top dot; with none left it puts them back.
+func _dotted(title: String, unread: bool, news: Array) -> Button:
 	var b := Kit.button(title)
 	Dot.mark(b, unread)
 	Dot.lead(b, news)
@@ -474,15 +476,15 @@ func _dotted(title: String, unread: bool, news: bool) -> Button:
 	return b
 
 
-func _see_dot(b: Button, title: String, unread: bool, news: bool) -> void:
-	match Dot.shown(b):
-		"unread":
-			Dot.mark(b, false)
-		"news":
-			Dot.lead(b, false)
-		_:
-			Dot.mark(b, unread)
-			Dot.lead(b, news)
+func _see_dot(b: Button, title: String, unread: bool, news: Array) -> void:
+	var shown := Dot.shown(b)
+	if shown.is_empty():
+		Dot.mark(b, unread)
+		Dot.lead(b, news)
+	elif shown[0] == "unread":
+		Dot.mark(b, false)
+	else:
+		Dot.lead(b, shown.slice(1))
 	say(title)
 
 

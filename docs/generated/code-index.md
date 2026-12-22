@@ -240,7 +240,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/client/ui/keys_page.gd`: «Клавиши» ("keys" page of settings_menu.gd, opened from «Интерфейс» on a computer): every action of the key table (Keys) under its group's strip, a row each: its name and its two keys as buttons.
 - `src/client/ui/kit/ask_card.gd`: A card over the game that asks the player something or offers them what to do (UI kit; the owner's ask 2026-12-22, thread «Сделать всплывающие окна в UI-kit»): an invitation to a team, an asking to…
 - `src/client/ui/kit/choice_rows.gd`: Rows «name ‹ value ›» of the UI kit (kit.gd): the settings, «Тестирование», «Новый мир» and its mods.
-- `src/client/ui/kit/dot.gd`: The dot: behind this closed door (a button, a tab, a kind, a row, a cell) there is something the player has not seen yet.
+- `src/client/ui/kit/dot.gd`: The dots: behind this closed door (a button, a tab, a kind, a row, a cell) there is something the player has not seen yet.
 - `src/client/ui/kit/fading_list.gd`: A list of short lines that come and go as the game's notifications do (UI kit): a line comes into its place out of nothing, rising a little while the list opens room for it; one sent away (drop)…
 - `src/client/ui/kit/hold_list.gd`: The list a held button opens (UI kit, the owner's ask 2026-12-21): the hand's tools of the hotbar (HandTools) and the food or drinks of the quick buttons (QuickNeeds) are this one list.
 - `src/client/ui/kit/kit.gd`: The UI kit (decision of 2026-11-11, option Б): the ready pieces every window of the game is built from, so a new window is put together, not drawn anew.

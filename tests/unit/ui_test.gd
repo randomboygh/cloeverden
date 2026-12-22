@@ -795,55 +795,79 @@ func _test_tips() -> void:
 	_check(long.is_empty(), "a tip takes at most %d lines of the loading card: %s" % [MenuLoading.TIP_LINES, long])
 
 
-## The dots (Dot, kit.md «Dots»): one mark at most on a control whatever lights it, red before the light of a new part
-## before green; none on an open door (the tab shown, a button whose window is on the screen); «выкл» hides them all.
+## The dots (Dot, kit.md «Dots»): a dot for every reason, the red one above those of the novelties, one a kind, in the
+## order of their kinds; the light of a new part hides none; none on an open door (the tab shown, a button whose window
+## is on the screen); «выкл» hides them all.
 func _test_dots() -> void:
 	var marks_were := NewsMarks.marks
-	NewsMarks.marks = {"a/new": ["new", "2026-12-22"], "a/fix": ["fix", "2026-12-21"]}
+	NewsMarks.marks = {"a/fix": ["fix", "2026-12-21"], "a/new": ["new", "2026-12-22"], "a/new/part": ["better", "2026-12-22"],
+		"a/again": ["new", "2026-12-20"]}
 	NewsMarks.all_shown = true
 	var b := Button.new()
 	b.size = Vector2(60, 30)
 	Kit.dot(b, false)
 	NewsMarks.paint(b, "none", "dot")
-	_check(b.get_child_count() == 0 and Dot.shown(b) == "", "nothing behind it: nothing added to a control")
+	_check(b.get_child_count() == 0 and Dot.shown(b).is_empty(), "nothing behind it: nothing added to a control")
 	NewsMarks.paint(b, "a", "dot")
-	_check(Dot.shown(b) == "news", "a new part of the interface behind it: the green dot")
+	_check(Dot.shown(b) == ["new", "better", "fix"], "new parts of the interface behind it: a dot for each kind, the more important above: %s" % [Dot.shown(b)])
 	Kit.dot(b, true)
-	_check(Dot.shown(b) == "unread" and b.get_child_count() == 1, "two reasons, one mark: the red dot")
-	NewsMarks.paint(b, "a/new", "frame")
-	_check(Dot.shown(b) == "unread", "the red dot goes before the light of a new part")
+	_check(Dot.shown(b) == ["unread", "new", "better", "fix"] and b.get_child_count() == 1, "the red one above them all, in one mark")
+	NewsMarks.paint(b, "a/new")
+	_check(Dot.lit_in(b) == "new" and Dot.shown(b) == ["unread", "better"], "itself new it is lit, with the dots of what is behind it: %s" % [Dot.shown(b)])
 	Kit.dot(b, false)
-	_check(Dot.shown(b) == "light" and b.get_node(Dot.NODE).visible, "the red one out, the light under it shows, not the green dot")
-	NewsMarks.paint(b, "none", "frame")
-	_check(Dot.shown(b) == "news", "no light, the green dot")
+	NewsMarks.paint(b, "a/fix")
+	_check(Dot.lit_in(b) == "fix" and Dot.shown(b).is_empty() and b.get_node(Dot.NODE).visible, "nothing behind it, the light alone shows")
 	TabRow.light(b, true)
+	_check(Dot.lit_in(b) == "fix" and b.get_node(Dot.NODE).visible, "also while it is the tab shown")
+	NewsMarks.paint(b, "none")
 	Kit.dot(b, true)
-	_check(Dot.shown(b) == "" and not b.get_node(Dot.NODE).visible, "the tab shown has no dot: what is new stands on it")
+	_check(Dot.shown(b).is_empty() and not b.get_node(Dot.NODE).visible, "the tab shown has no dot: what is new stands on it")
 	TabRow.light(b, false)
-	_check(Dot.shown(b) == "unread" and b.get_node(Dot.NODE).visible, "left with something not seen, it has it again")
+	_check(Dot.shown(b) == ["unread"] and b.get_node(Dot.NODE).visible, "left with something not seen, it has it again")
 	Dot.opened(b, true)
-	_check(Dot.shown(b) == "" and Dot.is_unread(b), "nor has the button of a window on the screen")
+	_check(Dot.shown(b).is_empty() and Dot.is_unread(b), "nor has the button of a window on the screen")
 	Dot.opened(b, false)
-	_check(Dot.shown(b) == "unread", "closed, it has it again")
+	_check(Dot.shown(b) == ["unread"], "closed, it has it again")
 	var plain := Button.new()
 	Dot.opened(plain, true)
 	_check(plain.get_child_count() == 0, "a button with nothing behind it gets no mark of its own for being open")
 	Kit.dot(plain, true)
-	_check(Dot.shown(plain) == "", "what comes while its window is on the screen lights no dot")
+	_check(Dot.shown(plain).is_empty(), "what comes while its window is on the screen lights no dot")
 	Dot.opened(plain, false)
-	_check(Dot.shown(plain) == "unread", "and does once it closes, not seen there")
+	_check(Dot.shown(plain) == ["unread"], "and does once it closes, not seen there")
+	# A column's arrow leads to the kinds out of sight: the dots of them all, one a colour.
+	var arrow := Button.new()
+	var bare := Button.new()
+	NewsMarks.paint(plain, "a", "dot")
+	Dot.gather(arrow, [b, bare, plain])
+	_check(Dot.shown(arrow) == ["unread", "new", "better", "fix"], "the way to several has the dots of them all: %s" % [Dot.shown(arrow)])
+	Dot.opened(plain, true)
+	Dot.gather(arrow, [b, plain])
+	_check(Dot.shown(arrow) == ["unread"], "but not of an open one")
+	Dot.gather(arrow, [])
+	_check(Dot.shown(arrow).is_empty(), "and none with nothing there")
+	arrow.free()
+	bare.free()
 	plain.free()
 	Dot.enabled = false
 	Dot.renew(b)
-	_check(Dot.shown(b) == "" and not b.get_node(Dot.NODE).visible, "«выкл» hides the red dots too")
+	_check(Dot.shown(b).is_empty() and not b.get_node(Dot.NODE).visible, "«выкл» hides the red dots too")
 	Dot.enabled = true
 	b.free()
+	# The stack stays on its control, each dot of it to be seen.
+	var most := Dot.KINDS.size() + 1
+	var out := []
+	for w in [24.0, 28.0, 34.0, 60.0, 200.0]:
+		for n in range(1, most + 1):
+			if Dot.SIDE + (n - 1) * Dot.step_of(n, w) > w - 2 * Dot.INSET or Dot.step_of(n, w) < 2:
+				out.append([w, n])
+	_check(out.is_empty() and Dot.step_of(2, 24.0) == Dot.STEP, "a stack fits a control 24 wide and shows every dot: %s" % [out])
 	NewsMarks.all_shown = false
 	NewsMarks.marks = marks_were
 
 
 ## The novelty marks (NewsMarks): shown to a device that ran an older build, until seen or
-## AGE_DAYS old; the way to one has a dot; a light or a dot, never both;
+## AGE_DAYS old; the way to one has a dot in its kind's colour, the part itself a light;
 ## «Новинки» off hides them, and «выкл» the red dots too.
 func _test_news_marks() -> void:
 	var today := Time.get_date_string_from_system(true)
@@ -860,11 +884,13 @@ func _test_news_marks() -> void:
 	_check(NewsMarks.kind("a/b/new") == "new" and NewsMarks.kind("a/b/fix") == "fix", "marks since the build run before show")
 	_check(NewsMarks.kind("a/c/old") == "", "a mark older than AGE_DAYS does not")
 	_check(NewsMarks.kind("x") == "", "a part not in the table has none")
-	_check(NewsMarks.under("a") and not NewsMarks.under("a/c") and not NewsMarks.under("a/b/ne"), "the way has a dot while a mark shows under it")
+	_check(NewsMarks.under("a") == ["new", "fix"] and NewsMarks.under("a/c").is_empty() and NewsMarks.under("a/b/ne").is_empty(),
+		"the way has the kinds of the marks that show under it")
+	_check(NewsMarks.under("a/b/new") == ["new"] and NewsMarks.under("a/b/new", false).is_empty(), "a part's own mark is asked for or not")
 	var b := Button.new()
 	b.size = Vector2(60, 30)
 	NewsMarks.watch(b, "a/b/new")
-	_check(Dot.shown(b) == "light", "a marked button is lit")
+	_check(Dot.lit_in(b) == "new" and Dot.shown(b).is_empty(), "a marked button is lit")
 	var row := HBoxContainer.new()
 	NewsMarks.paint(row, "a/b/fix", "fill")
 	_check(row.get_meta("news") == "fix" and row.get_child_count() == 0, "a row is lit behind its parts, nothing added to its layout")
@@ -873,10 +899,10 @@ func _test_news_marks() -> void:
 	_check(NewsMarks.kind("a/b/new") == "" and NewsMarks.kind("a/b/fix") == "fix", "pressed is seen, kept in the file; the rest stays")
 	NewsMarks.see("a")
 	NewsMarks.forget()
-	_check(not NewsMarks.under("a") and NewsMarks.under(""), "a tab seen sees all under it")
-	_check(NewsMarks.under("a|z") and not NewsMarks.under("a|b"), "a way to several parts has a dot while a mark of any of them shows")
+	_check(NewsMarks.under("a").is_empty() and NewsMarks.under("") == ["changed"], "a tab seen sees all under it")
+	_check(NewsMarks.under("a|z") == ["changed"] and NewsMarks.under("a|b").is_empty(), "a way to several parts has a dot while a mark of any of them shows")
 	NewsMarks.enabled = false
-	_check(NewsMarks.kind("z/top") == "" and not NewsMarks.under(""), "«Новинки» not «все»: no marks")
+	_check(NewsMarks.kind("z/top") == "" and NewsMarks.under("").is_empty(), "«Новинки» not «все»: no marks")
 	NewsMarks.enabled = true
 	# A fresh install: no build before, nothing marked.
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(NewsMarks.path))
@@ -1491,27 +1517,31 @@ func _test_gallery() -> void:
 		(row.get_child(3) as Button).pressed.emit()
 		_check((row.get_child(2) as Label).text != before, "the right arrow changes the value")
 		_check(gallery._said.text.contains((row.get_child(2) as Label).text), "and the line under the page tells it")
-	# The dots: a tap sees the one shown, the next one puts them back; the way leads by a tab and a kind to a cell.
+	# The dots: a tap takes the top one off its stack, with none left they come back; the way leads by a tab and a kind
+	# to a cell.
 	gallery.show_section("dots")
 	var both: Button = gallery._list.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "[whats_new]")[0]
-	var shown := [Dot.shown(both)]
-	for i in 3:
-		both.pressed.emit()
+	var all: Array = ["unread"] + Dot.KINDS.keys()
+	var shown := []
+	for i in all.size() + 2:
 		shown.append(Dot.shown(both))
-	_check(shown == ["unread", "news", "", "unread"], "both dots at once: the red one, seen the green one, then none, then both again: %s" % [shown])
+		both.pressed.emit()
+	_check(shown == range(all.size() + 1).map(func(i: int) -> Array: return all.slice(i)) + [all],
+		"every dot at once, a tap takes the top one off, after the last they are back: %s" % [shown])
+	_check(UiGallery.NEWS.keys() == Dot.KINDS.keys(), "the gallery has a name for each kind")
 	var way: Control = gallery._list.get_children().filter(func(c: Node) -> bool: return c is UiGallery.DotsWay)[0]
 	var tab: Control = way._tabs.get_child(1)
-	_check(Dot.shown(tab) == "unread" and not way._body.visible, "the sample's closed tab has a dot")
+	_check(Dot.shown(tab) == ["unread"] and not way._body.visible, "the sample's closed tab has a dot")
 	way.show_tab(1)
 	var kinds: Dictionary = way._kinds._buttons
-	var dotted := kinds.keys().filter(func(k: String) -> bool: return Dot.shown(kinds[k]) == "unread")
-	_check(Dot.shown(tab) == "" and dotted.size() == 2, "opened, its kinds have them: %s" % [dotted])
+	var dotted := kinds.keys().filter(func(k: String) -> bool: return Dot.shown(kinds[k]) == ["unread"])
+	_check(Dot.shown(tab).is_empty() and dotted.size() == 2, "opened, its kinds have them: %s" % [dotted])
 	way._kinds.pick(dotted[1])
-	var cells: Array = way._cells.get_children().filter(func(c: Control) -> bool: return Dot.shown(c) == "unread")
-	_check(cells.size() == 1 and Dot.shown(kinds[dotted[1]]) == "", "a kind open, its cell not seen has one")
+	var cells: Array = way._cells.get_children().filter(func(c: Control) -> bool: return Dot.shown(c) == ["unread"])
+	_check(cells.size() == 1 and Dot.shown(kinds[dotted[1]]).is_empty(), "a kind open, its cell not seen has one")
 	cells[0].pressed.emit()
 	way._kinds.pick(dotted[0])
-	_check(Dot.shown(cells[0]) == "" and Dot.shown(kinds[dotted[1]]) == "", "the cell tapped is seen, nothing leads to its kind")
+	_check(Dot.shown(cells[0]).is_empty() and Dot.shown(kinds[dotted[1]]).is_empty(), "the cell tapped is seen, nothing leads to its kind")
 	# A slot tapped is chosen.
 	gallery.show_section("slots")
 	gallery._add_weight(100.0)
