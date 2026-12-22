@@ -41,6 +41,7 @@ const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
+const Hallmarks := preload("res://src/client/common/hallmarks.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
@@ -2032,6 +2033,10 @@ func _skill_card(id: String) -> void:
 	var level: int = skills.level(id)
 	card_box.add_child(Kit.section("person", "[book_skill_yours]", "[book_skill_yours]"))
 	var now := Lang.f("[book_skill_level]", [level, int(sk.levels)])
+	if Skills.is_hand(sk):
+		# A mastery by the hallmark its hand puts on things now.
+		var hallmark := Lang.t(Hallmarks.title(level))
+		now = hallmark.left(1).to_upper() + hallmark.substr(1) + "\n" + now
 	if level < int(sk.levels):
 		now += Lang.f("[to_the_next]", [floori(skills.progress(id) * 100.0)])
 	if skills.best_level(id) > level:
@@ -2041,8 +2046,9 @@ func _skill_card(id: String) -> void:
 	if opens != "":
 		card_box.add_child(Kit.section("star", "[book_skill_opens]", "[book_skill_opens]"))
 		_note(opens, UiStyle.INK)
-	_note(Lang.f("[book_skill_fades]", [roundi(float(sk.fade_after)), roundi(float(sk.fade) * 100.0),
-		roundi(float(sk.fade_floor) * 100.0)]))
+	if float(sk.fade) > 0.0:
+		_note(Lang.f("[book_skill_fades]", [roundi(float(sk.fade_after)), roundi(float(sk.fade) * 100.0),
+			roundi(float(sk.fade_floor) * 100.0)]))
 
 
 ## What the levels of skill `sk` open, a line a level: the recipes the things seen (`seen`,

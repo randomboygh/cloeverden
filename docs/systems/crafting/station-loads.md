@@ -27,9 +27,9 @@ only while it burns; what lies in a cold one waits.
   there is no room for all. `turn` makes another thing of the same (tiles of the clay laid in for bricks); the days it
   has had count.
 - *Done.* The slot turns into what the recipe makes, with its by-products and the skill's chance of one more
-  (`Inventory.work`). The quality, the maker's name and the points are those of the one who laid it in; the points come
-  when it is done (`Inventory.finished` keeps them for one away, `Session._pay_makers`, `reward`), not when it is laid in,
-  so laying in and taking back teaches nothing.
+  (`Inventory.work`). The quality, the maker's name with the hallmark of their hand (`mastery.gd`) and the points are those
+  of the one who laid it in; the points come when it is done (`Inventory.finished` keeps them for one away,
+  `Session._pay_makers`, `reward`), not when it is laid in, so laying in and taking back teaches nothing.
 
 **What a slot keeps** (`Inventory.works`, slot → work, saved with the store): `days` it takes, `recipe`, `times`,
 `gives` ([item, how many, chance] each), `with` (what went in besides), `was` (how worn the main thing was), `q`, `text`,

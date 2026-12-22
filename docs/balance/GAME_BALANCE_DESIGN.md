@@ -76,7 +76,9 @@ spares it likewise. A thing's quality (decision 181, `Quality`) changes its dura
 50)/100)` — 100 gives +50%, 10 — −40%; and the swing's pace: `× (1 + 0.003·(q − 50))`, 100 gives ×1.15. What is gathered: `35 +
 5·strength (up to 30) + (the tool's quality − 50)/5 + quality·share ± 5`; what is made: the average of the
 materials, not above `50 + quality·share` (Crafting, Cooking — 50) and the `quality_cap` of the station and the
-recipe. Wear is on by default (`Rules.tool_wear`; «Testing» switches it off); the durabilities: a stone axe 360
+recipe. A hand practised at the kind of thing (`Mastery`: tools, weapons, clothes, ornaments, furniture) adds 4 a hallmark on top, 20 at the
+fifth: up to 120, a masterpiece, which lasts ×1.7 but swings no faster than a thing of 100. The hallmarks come by the things made (5, 13, 25, 44, 73 of
+the simplest in turn, about a third of that of the hardest), so a master is made by what is made in a playthrough anyway. Wear is on by default (`Rules.tool_wear`; «Testing» switches it off); the durabilities: a stone axe 360
 blows ≈ 30 oaks, a steel one 3600 ≈ 900; repaired by `repair` at a workbench. Sharpened with a whetstone on the way
 (`Whetstone`, decision 235) a tool gets its blows back but for a fifth of them (`sharpen_loss`), ground off for good, so
 with no workbench it lives about five times its own durability, the last sharpenings ever shorter; a workbench gives it the whole back.
@@ -168,7 +170,8 @@ and none in one; an oak: the last level cuts the time by ≥ 40 % with any axe, 
 faster than the weakest at the tenth, the best at the tenth — not less than half a second and three blows; each
 cell is dug by the first fitting tool in no more than 4 of its swings, each step of pickaxes is faster on the
 hardest; a big animal (mass ≥ 20) — ≥ 3 blows with the best weapon; the first level of any skill ≤ 5 min of
-work, the last 1–6 h (smithing and building, the end of a longer work, from half an hour), `speed` ≤ 1.5, `might` ≤ 1, a skill other than hunting does not change the blow; a steel
+work, the last 1–6 h (smithing and building, the end of a longer work, from half an hour), `speed` ≤ 1.5, `might` ≤ 1, a skill other than hunting does not change the blow; the first hallmark within 6 of the simplest things of a kind made in turn, the
+last after 20 of the hardest at least and 100 of the simplest at most; a steel
 axe tires, but not faster than 8 s, an oak at the tenth level costs ≤ 65 % of the strength of the zeroth; the
 best weapon kills a player in ≥ 4 blows, fists in ≥ 20; food as a single piece does not feed for a day, the
 best roast > 2× the raw; the rules do what the tables say (chopping, a pickaxe's blow time, a skill's blow); the
