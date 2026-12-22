@@ -1041,6 +1041,8 @@ const VARIANTS := {
 	"steel_knife": ["flint_knife", {"flint": "steel", "cord": "steel"}],
 	"sulfur_torch": ["torch", {"fire": "blueflame"}],
 	"sulfur_lantern": ["lantern", {"fire": "blueflame"}],
+	# Burned out: a crust of sulphur where the flame was.
+	"sulfur_lantern_empty": ["lantern_empty", {"coal": "sulfur"}],
 	"bronze_needle": ["copper_needle", {"copper": "bronze"}],
 	"iron_needle": ["copper_needle", {"copper": "iron"}],
 	"steel_needle": ["copper_needle", {"copper": "steel"}],

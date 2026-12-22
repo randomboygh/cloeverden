@@ -844,6 +844,9 @@ func _apply(c: Dictionary) -> bool:
 	if c.has("steam"):
 		# A frost's steam over open water held on (Effects.hold_steam): the haze on the water, the puffs rising.
 		game.effects.hold_steam(c.steam)
+	if c.has("crater"):
+		# The blue fires of a crater's rim burning round the player (Effects.hold_crater).
+		game.effects.hold_crater(game.player.position)
 	if c.has("dust"):
 		# The diamond dust of a hard frost held on (Sky.dust_pin): the specks drifting in the air (Effects.diamond).
 		game.sky.dust_pin = c.dust
@@ -1013,6 +1016,8 @@ func _undo(c: Dictionary) -> void:
 		game.sky.slow_now = true
 	if c.has("steam"):
 		game.effects.hold_steam(-1.0)
+	if c.has("crater"):
+		game.effects.hold_crater(Vector3.INF)
 	if c.has("dust"):
 		game.sky.dust_pin = -1.0
 		game.sky.slow_now = true

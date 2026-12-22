@@ -113,6 +113,9 @@ const SCHEMAS := {
 		# The colour of the light it casts round itself where it shows to the air, day and
 		# night (lava, crystals: GlowLights at the cells nearest the view); none by default.
 		"light": {"type": "color", "default": null},
+		# The colour of the flames that burn on it by night round the molten rock of a crater (CraterFires: the blue
+		# of volcanic sulphur); none by default.
+		"rim_flame": {"type": "color", "default": null},
 		# Voxel models (`models/<name>.png` of its mod) drawn in place of its cube, one of them by
 		# the cell: standing on the floor, hanging upside down from a roof (a crystal's druses,
 		# ModelCells); the cell itself stays a whole block to walk and dig. None by default.
@@ -483,6 +486,9 @@ const SCHEMAS := {
 		# A light without fire (glowing mushrooms in a jar): its light is this colour, steady, with no flame in the
 		# hand or set down and no shorter in water (Items.cold_light); none: a flame's warm light.
 		"cold_light": {"type": "color", "default": null},
+		# The colour a flame shines in that is not the common warm one (burning sulphur's blue): its light, and in tones
+		# of it its tongues are drawn (Effects.flame_style, Items.flame_tint).
+		"flame_tint": {"type": "color", "default": null},
 		# A candle (2026-12-18): its flame, held, set down or on a table, is a still teardrop of light that flickers
 		# (Effects.flame_style), not a torch's sparks flying up (Items.candle_flame).
 		"candle_flame": {"type": "bool", "default": false},
@@ -1556,6 +1562,8 @@ const SCHEMAS := {
 		# A custom plant grows only within this many cells of water (a sundew round the bog
 		# pools; Grass._near_water); 0 anywhere its `grows` says.
 		"near_water": {"type": "int", "min": 0, "max": 8, "default": 0},
+		# That water is a lake's, a river's or a hot spring's, not the sea's (sulphur round the springs of a volcano).
+		"fresh_water": {"type": "bool", "default": false},
 		# The share of the places within `near_water` cells of water a custom plant grows
 		# on, when it grows there more often than its `cover` (sedge by the water); with it
 		# set, `near_water` no longer keeps the plant from the rest of its ground. -1 unset.

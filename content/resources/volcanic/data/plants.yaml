@@ -27,6 +27,7 @@
   cover: 0.7
   clumps: 0.0
   near_water: 3
+  fresh_water: true
   on: [basalt, black_sand, ash]
   breaks_to: {sulfur: 1}
   hardness: 5

@@ -1,7 +1,8 @@
 # The grounds of volcanic land (biome where: volcanic, content/biomes/volcanic): fields as for the core materials
 # (content/core/data/materials.yaml). layers — how many cells of it lie under it when it is the top of a column.
 # Basalt: dark grey rock of old lava flows, the main ground of volcanic land and the slopes of its cones. Hard: only an
-# iron pickaxe or a better one takes it; gives itself.
+# iron pickaxe or a better one takes it; gives itself. rim_flame — round a crater's lava sulphur burns on it by night with
+# flames of this colour (as on Ijen in Java).
 - id: basalt
   title: "[resources.materials.basalt]"
   corners: sharp
@@ -13,6 +14,7 @@
   hardness: 5
   toughness: 6
   step: step_stone
+  rim_flame: "#7db0ff"
 # Black sand: fine sand of crushed basalt in hollows and by the water of volcanic land. Lies in slopes, dug with a
 # shovel, gives sand.
 - id: black_sand
@@ -45,7 +47,8 @@
   toughness: 3
   step: step_sand
   hit: dig
-# Hewn basalt: a block dressed at a workbench, its top six-sided as the columns lava cools into. Hard as cut stone,
+  rim_flame: "#7db0ff"
+# Cut basalt: a block dressed at a workbench, its top six-sided as the columns lava cools into. Hard as cut stone,
 # returns itself.
 - id: cut_basalt
   title: "[resources.materials.cut_basalt]"

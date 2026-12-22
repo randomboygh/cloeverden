@@ -568,6 +568,10 @@ static func drop(model: String) -> VoxelModel:
 			return _lantern()
 		"lantern_empty":
 			return _lantern(true)
+		"sulfur_lantern":
+			return _lantern(false, true)
+		"sulfur_lantern_empty":
+			return _lantern(true, true)
 		"oil_lamp":
 			return _oil_lamp(Color(0.7, 0.4, 0.24), 2)
 		"oil_lamp_empty":
@@ -3694,12 +3698,16 @@ static func _firefly_jar() -> VoxelModel:
 const LANTERN_FIRE := [Color(0.95, 0.46, 0.1), Color(1.0, 0.72, 0.22), Color(1.0, 0.95, 0.68), Color(1.0, 0.72, 0.22), Color(0.95, 0.5, 0.14)]
 ## Its frame's posts beside the glass, lit by the fire: they shine too, a dull copper.
 const LANTERN_POST := Color(0.5, 0.24, 0.1)
+## The blue fire of a sulphur lantern and its posts by that light.
+const SULFUR_FIRE := [Color(0.18, 0.34, 0.92), Color(0.36, 0.64, 1.0), Color(0.88, 0.95, 1.0), Color(0.36, 0.64, 1.0), Color(0.22, 0.42, 0.95)]
+const SULFUR_POST := Color(0.2, 0.24, 0.44)
 
 
 ## A lantern: a copper frame round glass with a fire behind it (`glow_inside`), a ring on top. The glass shines by
 ## itself (VoxelModel.glowing: a light set down does not light its own model, and plain green glass read as put out),
-## the frame's posts beside it dimly; `empty` (burned out): sooty glass round a black wick.
-static func _lantern(empty := false) -> VoxelModel:
+## the frame's posts beside it dimly; `empty` (burned out): sooty glass round a black wick. One burning `sulfur` has a blue
+## fire, and burned out a yellow crust in its glass.
+static func _lantern(empty := false, sulfur := false) -> VoxelModel:
 	var m := VoxelModel.new()
 	var frame := COPPER
 	for y in range(0, 7):
@@ -3708,11 +3716,13 @@ static func _lantern(empty := false) -> VoxelModel:
 				var rim := y == 0 or y == 6
 				var corner := absi(x) == 1 and absi(z) == 1
 				if corner and not rim and not empty:
-					m.set_voxel(Vector3i(x, y, z), LANTERN_POST, false, true)
+					m.set_voxel(Vector3i(x, y, z), SULFUR_POST if sulfur else LANTERN_POST, false, true)
 				elif rim or corner:
 					m.set_voxel(Vector3i(x, y, z), frame * (0.85 if y == 0 else 1.0))
 				elif not empty:
-					m.set_voxel(Vector3i(x, y, z), LANTERN_FIRE[y - 1], false, true)
+					m.set_voxel(Vector3i(x, y, z), (SULFUR_FIRE if sulfur else LANTERN_FIRE)[y - 1], false, true)
+				elif sulfur and y == 1:
+					m.set_voxel(Vector3i(x, y, z), Color(0.8, 0.68, 0.22))
 				elif x == 0 and z == 0 and y >= 2 and y <= 4:
 					m.set_voxel(Vector3i(x, y, z), Color(0.16, 0.13, 0.12))
 				else:

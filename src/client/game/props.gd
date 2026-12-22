@@ -673,7 +673,7 @@ func _add_top_lamps(e: Dictionary) -> void:
 			for p: Vector3i in w.voxels:
 				top = maxi(top, p.y + 1)
 		var at := Placed.top_point(e, slot) + Vector3(0.0, top / 16.0 + 0.03, 0.0)
-		recs.append(game.effects.add_lamp(at, float(item.get("top_light", 0.0)), {}, null, false, Items.candle_flame(Placed.top_thing(e, slot))))
+		recs.append(game.effects.add_lamp(at, float(item.get("top_light", 0.0)), {}, Placed.top_thing(e, slot)))
 	if not recs.is_empty():
 		_top_lamps[e.cell] = recs
 
@@ -1349,8 +1349,7 @@ func _add_lamp(e: Dictionary) -> void:
 	if not hung.is_empty():
 		# One hung burns where its light hangs, not over the top of its chain or bracket.
 		lift = (hung.mid if cold is Color else (hung.low if item.get("glow_inside", false) else hung.top)) / 16.0 + Vector3(0.0, 0.03, 0.0)
-	_lamps[e.cell] = game.effects.add_lamp(node.position + lift, float(item.get("light", 0.0)), e, cold, Items.blinks(e.item),
-		Items.candle_flame(e.item))
+	_lamps[e.cell] = game.effects.add_lamp(node.position + lift, float(item.get("light", 0.0)), e)
 
 
 ## Light `id` hung as `hang` says (Placed.hang_of: on the wall of side SIDES[hang - 1], or from the ceiling turned

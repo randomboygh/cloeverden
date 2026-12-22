@@ -14,6 +14,10 @@ var stops := {
 	"ground-sulfur": {"at": [209, 89], "turn": 0, "stage": "none", "settings": {"pixel_scale": 4}},
 	"ground-sulfur-night": {"at": [209, 89], "turn": 0, "stage": "none", "time": 0.0, "moon": 0.0, "settings": {"pixel_scale": 4}, "hands": {"tool": "tools:sulfur_torch", "other": "resources:sulfur", "facing": "s", "stay": true}},
 	"ground-crater-night": {"at": [201, 71], "turn": 0, "stage": "none", "time": 0.0, "moon": 0.0, "settings": {"pixel_scale": 4}, "fires": true},
+	"ground-lights": {"at": [205, 104], "turn": 0, "stage": "lights", "time": 0.0, "moon": 0.0, "settings": {"pixel_scale": 4}, "lamps": true, "hands": {"tool": "tools:sulfur_lantern", "other": "tools:sulfur_torch", "facing": "s", "stay": true}},
+	"ground-lights-day": {"at": [205, 104], "turn": 0, "stage": "lights", "settings": {"pixel_scale": 4}, "lamps": true, "hands": {"tool": "tools:sulfur_torch", "facing": "s", "stay": true}},
+	"ground-crater-dusk": {"at": [201, 71], "turn": 0, "stage": "none", "time": 0.79, "moon": 0.0, "settings": {"pixel_scale": 4}},
+	"ground-crater-far": {"at": [205, 78], "turn": 0, "stage": "none", "time": 0.0, "moon": 0.0, "settings": {"pixel_scale": 3}},
 	"ground-pumice": {"at": [201, 71], "turn": 0, "stage": "none", "settings": {"pixel_scale": 4}},
 	"ground-mirror": {"at": [150, 122], "turn": 0, "stage": "mirror", "settings": {"pixel_scale": 4}},
 }
@@ -46,6 +50,8 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 			_beds(w, feet)
 		"mirror":
 			_mirrors(w)
+		"lights":
+			_lights(w, feet)
 	_build_all()
 
 
@@ -59,69 +65,20 @@ func _build_all() -> void:
 
 func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	_build_all()
-	if shot.get("fires", false):
-		_sulfur_fires()
-	for i in 20:
+	for i in shot.get("wait", 40):
 		await process_frame
-	_blue_flames()
-	for i in 20:
-		await process_frame
+	if shot.get("lamps", false):
+		var plane: Vector2 = main.view.cam_target
+		main.effects.pick_shadow_fires(plane)
+		main.effects._light_lamps(plane, main.sky)
+	print("most ", main.effects.crater_fires.glow.most, " warm ", main.effects.warm_lights(main.view.cam_target), " lamps ", main.effects.lamps.size(), " near ", main.effects._near_lamps(main.view.cam_target).map(func(r): return r.at), " cam ", main.view.cam_target)
+	print("fires ", main.effects.crater_fires.spots.size(), " places ", main.effects.vents.places, " rims ", main.effects.vents.rims,
+		" lights ", main.effects.crater_fires.glow.places, " night ", main.sky.daylight)
 	RenderingServer.render_loop_enabled = true
 	for i in 6:
 		await process_frame
 	await super(shot_name, shot)
 	RenderingServer.render_loop_enabled = false
-
-
-## The cold lights' motes made flames of burning sulphur.
-func _blue_flames() -> void:
-	for p: Node in root.find_children("*", "CPUParticles3D", true, false):
-		if p.has_meta(&"cold") and p.get_meta(&"cold") is Array:
-			_blue(p)
-
-
-func _blue(p: CPUParticles3D) -> void:
-	p.amount = 10
-	p.lifetime = 0.35
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = 0.03
-	p.spread = 15.0
-	p.initial_velocity_min = 0.4
-	p.initial_velocity_max = 0.8
-	p.gravity = Vector3(0.0, 0.4, 0.0)
-	p.color_ramp = main.effects._ramp([Color("e4f4ff"), Color("58a0ff"), Color(0.14, 0.28, 0.95, 0.0)])
-
-
-## Blue fires over the ash round the crater, as sulphur burns there by night.
-func _sulfur_fires() -> void:
-	var w = main.world
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var n := 0
-	for z in range(56, 76):
-		for x in range(192, 219):
-			var h: int = w.surface_y(x, z)
-			if h < 2 or w.get_cell(x, h - 1, z) != MatV.index("resources:ash") or rng.randf() > 0.085:
-				continue
-			n += 1
-			var f: CPUParticles3D = main.effects.torch_flame()
-			f.position = (Vector3(x, h, z) + Vector3(rng.randf(), 0.1, rng.randf())) * CELL
-			(main.world_root as Node).add_child(f)
-			_blue(f)
-			f.amount = 46
-			f.lifetime = 0.55
-			f.emission_sphere_radius = 0.17
-			f.initial_velocity_min = 0.5
-			f.initial_velocity_max = 1.5
-			f.emitting = true
-			if n % 2 == 0:
-				var l := OmniLight3D.new()
-				l.position = f.position + Vector3(0.0, 0.4, 0.0)
-				l.light_color = Color("4f86ff")
-				l.omni_range = 2.2
-				l.light_energy = 1.3
-				main.world_root.add_child(l)
-	print("fires ", n)
 
 
 func _print_relief(w, feet: Vector3i) -> void:
@@ -196,6 +153,26 @@ func _house(w, at: Vector3i, wall: int, trim: int) -> void:
 			_put(w, at.x + x, at.y - 1, at.z + z, trim)
 
 
+## Lights set down in a row: a torch, a sulphur torch, a lantern, a sulphur lantern, an empty one of each.
+func _lights(w, feet: Vector3i) -> void:
+	var h: int = w.surface_y(feet.x, feet.z)
+	for z in range(feet.z - 8, feet.z + 5):
+		for x in range(feet.x - 12, feet.x + 13):
+			if w.trees.has(Vector2i(x, z)):
+				w.remove_tree(x, z)
+			for y in range(maxi(h - 4, 0), h + 8):
+				_put(w, x, y, z, MatV.DIRT if y < h - 1 else (MatV.GRASS if y == h - 1 else MatV.AIR))
+				w.set_natural(x, y, z, true)
+	for z in range(feet.z - 16, feet.z + 16, 8):
+		for x in range(feet.x - 24, feet.x + 32, 8):
+			main.chunks.on_cell_changed(Vector3i(x, h, z))
+	var p = main.session.placed
+	var i := 0
+	for id: String in ["tools:torch", "tools:sulfur_torch", "tools:lantern", "tools:sulfur_lantern", "tools:lantern_empty", "tools:sulfur_lantern_empty"]:
+		p.put_light(id, Vector3i(feet.x - 9 + i * 3 + (2 if i > 2 else 0), h, feet.z - 4), 0.0, 0, 0)
+		i += 1
+
+
 ## The mirrors' room with the obsidian one in the middle, where the glass one hangs.
 func _mirrors(w) -> void:
 	main.player.position = places.mirror_room(w, main.player.position, 3.0)
@@ -210,40 +187,27 @@ func _mirrors(w) -> void:
 	main.player.position += Vector3(2.0, 0.0, 0.0) * CELL
 
 
-## Two plots of the same crops sown the same day: plain on the west, fed with ash on the east.
+## Five plots of the same crops: plain, compost, ash, pumice, ash and pumice; from the south: bare, just sown, half grown, ripe.
 func _beds(w, feet: Vector3i) -> void:
-	# The crumbs are the first fertiliser's: the ash's here.
-	ItemsV.get_item("plants:compost")["fertilises"] = 0.0
 	var h: int = w.surface_y(feet.x, feet.z)
 	var bed := MatV.index("core:bed_wet") if MatV.index("core:bed_wet") >= 0 else MatV.BED_WET
 	for z in range(feet.z - 9, feet.z + 3):
-		for x in range(feet.x - 12, feet.x + 13):
+		for x in range(feet.x - 16, feet.x + 17):
 			for y in range(maxi(h - 4, 0), h + 8):
 				_put(w, x, y, z, MatV.DIRT if y < h else MatV.AIR)
 				w.set_natural(x, y, z, true)
 			if w.trees.has(Vector2i(x, z)):
 				w.remove_tree(x, z)
-	var crops := ["plants:sown_wheat", "plants:cabbage", "plants:carrot"]
-	var known := []
-	for c: Dictionary in Plants.CUSTOM:
-		if c.kind == Plants.KINDS.CROP:
-			known.append(c.id)
-	print("crops ", known)
-	crops = ["plants:" + ("wheat" if "plants:wheat" in known else "cabbage"), "plants:cabbage", "plants:carrot"]
-	for side in 2:
+	var c: Dictionary = Plants.BY_ID["plants:carrot"]
+	for plot in 5:
 		for dz in 6:
-			var c: Dictionary = Plants.BY_ID[crops[dz / 2]]
-			for dx in 6:
-				var cell := Vector3i(feet.x + dx + (2 if side == 1 else -7), h - 1, feet.z - 8 + dz)
+			for dx in 4:
+				var cell := Vector3i(feet.x - 14 + plot * 6 + dx, h - 1, feet.z - 8 + dz)
 				w.set_cell(cell.x, cell.y, cell.z, bed)
-				var part := 1.05 if side == 1 else 0.62
-				if dz == 5:
-					# Just sown: the dust lies open.
-					part = 0.01
-				var record := [c.id, float(c.grow_days) * part, 1.0e9]
-				if side == 1:
-					record.append_array(["", 50.0, 1.5])
+				var part: float = [1.05, 1.05, 0.5, 0.5, 0.01, 0.0][dz]
+				var record := [c.id if dz < 5 else "", float(c.grow_days) * part, 1.0e9]
+				record.append_array([[], ["", 50.0, 1.5], ["", 50.0, 1.5, 0, 0.0, 0.0, 3], ["", 50.0, 1.0, 0, 0.0, 0.0, 0, 2.0], ["", 50.0, 1.5, 0, 0.0, 0.0, 2, 2.0]][plot])
 				w.set_field(cell, record)
 	for z in range(feet.z - 16, feet.z + 16, 8):
-		for x in range(feet.x - 16, feet.x + 24, 8):
+		for x in range(feet.x - 24, feet.x + 32, 8):
 			main.chunks.on_cell_changed(Vector3i(x, h, z))

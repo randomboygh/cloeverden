@@ -592,9 +592,9 @@ static func _custom(w, x: int, y: int, z: int, m: int, tier: int, by_water: bool
 				continue
 		elif water_cover >= 0.0:
 			# Its `cover` anywhere, more by the water (the costlier test only past it).
-			if (roll >= r[4] or bank_only) and (roll >= water_cover or not _near_water(w, x, y, z, r[5], near)):
+			if (roll >= r[4] or bank_only) and (roll >= water_cover or not _near_water(w, x, y, z, r[5], near, r[13])):
 				continue
-		elif roll >= r[4] or (r[5] != 0 and not _near_water(w, x, y, z, r[5], near)):
+		elif roll >= r[4] or (r[5] != 0 and not _near_water(w, x, y, z, r[5], near, r[13])):
 			continue
 		out.append(CUSTOM + r[6] + rng.randi_range(0, r[7] - 1) * r[8])
 
@@ -778,7 +778,7 @@ const FLOOR_DEEPEST := 6
 ## plant that grows wild, [where it grows, a byte per biome index (1 where it grows,
 ## empty for anywhere), its clumps' noise (null for none), the noise's threshold,
 ## cover, near_water, first frame, frames, across, water_cover, its groups (in_group;
-## empty for none), water_depth].
+## empty for none), water_depth, its ground (_ground_of), fresh_water].
 static var _rules: Array[Array] = []
 ## The rules of the plants that may grow in each biome (by its index), in their order,
 ## the water's left out: _custom goes through its column's list alone. Most plants keep
@@ -868,7 +868,7 @@ static func _compile_custom() -> void:
 				custom_noises[c.id] = noise
 		_rules.append([GROWS.get(c.grows, -1), in_biomes, noise, float(c.clumps), float(c.cover), int(c.get("near_water", 0)),
 			int(c.first), int(c.frames), int(c.get("across", 1)), float(c.get("water_cover", -1.0)), _groups_of(c),
-			int(c.get("water_depth", 4)), _ground_of(c)])
+			int(c.get("water_depth", 4)), _ground_of(c), bool(c.get("fresh_water", false))])
 		_most_reach = maxi(_most_reach, int(c.get("near_water", 0)))
 	_rules_in = []
 	_rules_anywhere = []
@@ -1010,9 +1010,12 @@ static func _group_spots(g: Dictionary, sq: Vector2i) -> Dictionary:
 
 ## Whether water stands within `reach` cells of ground cell x, y, z (eight ways out from
 ## it, a cell at a time), from two levels below it to one above (not water deep under the
-## ground, a cave's): where a plant with `near_water` grows.
-static func _near_water(w, x: int, y: int, z: int, reach: int, near: Around = null) -> bool:
+## ground, a cave's): where a plant with `near_water` grows; with `fresh` only water over the sea's level (its
+## `fresh_water`).
+static func _near_water(w, x: int, y: int, z: int, reach: int, near: Around = null, fresh := false) -> bool:
 	var bits := (0b1111 << (y - 2)) if y >= 2 else (0b1111 >> (2 - y))
+	if fresh:
+		bits &= ~((2 << w.sea_level) - 1)
 	if near != null and x - reach >= near.x0 and x + reach < near.x1 and z - reach >= near.z0 and z + reach < near.z1:
 		var steps: PackedInt32Array = near.probes.get(reach, PackedInt32Array())
 		if not steps.is_empty():
