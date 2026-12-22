@@ -9,6 +9,7 @@
   priority: 2
   side_fray: 2
   ground: rock
+  marks: basalt
   layers: 4
   item: basalt
   hardness: 5
@@ -24,6 +25,7 @@
   priority: 3
   side_fray: 2
   ground: sand
+  marks: sand
   drains: true
   layers: 3
   item: sand
@@ -39,6 +41,7 @@
   priority: 4
   side_fray: 2
   ground: soil
+  marks: ash
   drains: true
   layers: 2
   item: volcanic_ash

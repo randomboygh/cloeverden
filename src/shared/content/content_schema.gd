@@ -61,6 +61,9 @@ const SCHEMAS := {
 		# (wood: knots, grain, stains, splits; tile: lichen, chips, cracks; stone: cracks,
 		# chips, damp, moss in the joints; world.gdshader wear_mark); none for natural ground.
 		"wear": {"type": "enum", "values": ["none", "wood", "tile", "stone"], "default": "none"},
+		# Natural ground: the kind of marks strewn over its tiles so they do not repeat (stones, cracks, roots, lichen, layers
+		# of a wall; tools/art/ground_marks, world.gdshader ground_marks); none for what is laid by hand.
+		"marks": {"type": "enum", "values": ["none", "soil", "turf", "moss", "sand", "clay", "rock", "basalt", "ice", "snow", "salt", "peat", "ash", "scree", "mycelium", "reef"], "default": "none"},
 		# Under snow the lines of its top's texture darker than this show through as the snow's
 		# blue shade (roof tiles' courses, joints of paving, gaps of boards; world.gdshader
 		# SNOW_RELIEF); kept in steps of 0.02 from 0.22; 0 for none.
