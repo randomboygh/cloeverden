@@ -4,8 +4,9 @@ extends RefCounted
 ## starts to flee or to hunt. An animal is often heard before it is seen (decision 89):
 ## a voice of a meat eater big enough to be a danger (AiRules: heavier than DANGER) is
 ## heard from farther off, and when it comes from off the screen a faint mark at the
-## screen's edge shows its side (SoundMarks). One with frames of a cry (`call`: a rooster)
-## cries seldom and loud, most of all at daybreak, and is seen crying (Creatures.cry).
+## screen's edge shows its side (SoundMarks). One with frames of its cry (`call`) is seen
+## crying (Creatures.cry): one up by day (a rooster) cries seldom and loud, most of all at
+## daybreak; another (a wolf) calls as often as any, on the screen only as it stands.
 ## `game` is the Main node; Sound runs it each frame.
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
@@ -27,14 +28,16 @@ const FAR_REACH := 60.0
 const WARN_FELT := 10.0
 ## At most one voice starts in this many seconds.
 const GAP := 0.3
-## Seconds between two cries of one animal that has frames of its cry, about: by day, and at
-## daybreak (_daybreak). It is heard from FAR_REACH, with no mark at the screen's edge.
+## Seconds between two cries of one animal up by day that has frames of its cry, about: by day, and
+## at daybreak (_daybreak). It is heard from FAR_REACH, with no mark at the screen's edge.
 const CRY_EVERY := 150.0
 const DAWN_EVERY := 20.0
 ## However many of them there are, no two cry within this many seconds; at daybreak they answer
 ## one another.
 const CRY_GAP := 40.0
 const DAWN_GAP := 4.0
+## What keeps one with frames of its cry from calling on the screen.
+const BUSY := ["flee", "hunt", "warn", "charge", "bite", "eat"]
 ## The animals are listened to over this many frames, a share each frame.
 const SLICES := 8
 
@@ -91,8 +94,9 @@ func _listen(a, delta: float, daylight: float, dawn: bool, ear: Vector3) -> void
 	var was: String = _state.get(a, "")
 	_state[a] = a.state
 	var off: float = a.pos.distance_squared_to(ear)
-	var cries: bool = int(spec.get("call", 0)) > 0
-	if cries and off <= FAR_REACH * FAR_REACH:
+	var seen: bool = int(spec.get("call", 0)) > 0
+	var crows: bool = seen and spec.active == "day"
+	if crows and off <= FAR_REACH * FAR_REACH:
 		_cry(a, spec, delta, daylight, dawn)
 	var reach: float = FAR_REACH if _danger(spec) else game.sound.HEAR_RANGE
 	if off > reach * reach:
@@ -104,11 +108,16 @@ func _listen(a, delta: float, daylight: float, dawn: bool, ear: Vector3) -> void
 		_quiet[a] = _time + ALARM_AGAIN
 		_say(spec.alarm, a.pos, spec)
 		return
-	if cries or spec.calls == "" or a.state == "rest" or not _awake(spec, daylight):
+	if crows or spec.calls == "" or a.state == "rest" or not _awake(spec, daylight):
+		return
+	if seen and a.near and (a.moving or a.state in BUSY):
 		return
 	var share: float = FLOCK_SHARE if spec.flock[1] > 1 else 1.0
-	if rng.randf() < delta / (CALL_EVERY * share):
-		_say(spec.calls, a.pos, spec)
+	if rng.randf() >= delta / (CALL_EVERY * share):
+		return
+	var lasts := _say(spec.calls, a.pos, spec)
+	if seen and lasts >= 0.0:
+		game.creatures.cry(a, lasts)
 
 
 ## Animal `a` with frames of its cry, awake and standing in peace, may cry now.
@@ -117,9 +126,10 @@ func _cry(a, spec: Dictionary, delta: float, daylight: float, dawn: bool) -> voi
 		return
 	if _time - _cried < (DAWN_GAP if dawn else CRY_GAP) or rng.randf() >= delta / (DAWN_EVERY if dawn else CRY_EVERY):
 		return
-	if _say(spec.calls, a.pos, spec):
+	var lasts := _say(spec.calls, a.pos, spec)
+	if lasts >= 0.0:
 		_cried = _time
-		game.creatures.cry(a)
+		game.creatures.cry(a, lasts)
 
 
 ## Whether the day breaks: the sun is on its way up (`sun_time` of the clock) and it is not yet full day.
@@ -141,11 +151,11 @@ static func _danger(spec: Dictionary) -> bool:
 	return "meat" in spec.diet and spec.mass >= DANGER
 
 
-## Says sound `id` from `pos`: a far voice is heard from the edge of hearing, quieter. False when
-## another voice has only just started (GAP).
-func _say(id: String, pos: Vector3, spec: Dictionary) -> bool:
+## Says sound `id` from `pos`: a far voice is heard from the edge of hearing, quieter. Returns how many
+## seconds it sounds (0: the sound is off), -1 when another voice has only just started (GAP).
+func _say(id: String, pos: Vector3, spec: Dictionary) -> float:
 	if _gap > 0.0:
-		return false
+		return -1.0
 	_gap = GAP
 	var sound = game.sound
 	var ear: Vector3 = game.player.position
@@ -156,7 +166,7 @@ func _say(id: String, pos: Vector3, spec: Dictionary) -> bool:
 	if d > reach:
 		at = ear + (pos - ear) / d * reach
 		volume = clampf(1.0 - (d - reach) / (FAR_REACH - reach), 0.15, 1.0) * 0.6
-	sound.play(id, at, volume, 1.0, "Nature")
+	var played: Dictionary = sound.play(id, at, volume, 1.0, "Nature")
 	if _danger(spec) and game.sound.marks != null:
 		game.sound.mark_at(pos)
-	return true
+	return sound.lasts(id, played)

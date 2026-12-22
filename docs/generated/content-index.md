@@ -1427,7 +1427,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:rabbit` | Hare |  |  | `animals/rabbit`; patches: `biomes/birch_grove`, `biomes/steppe` | 13 / 3 | ok |
 | `animals:sparrow` | Sparrow |  |  | `animals/sparrow` | 1 / 1 | ok |
 | `animals:squirrel` | Squirrel |  |  | `animals/squirrel`; patches: `biomes/pine_wood` | 5 / 3 | ok |
-| `animals:wolf` | Wolf |  |  | `animals/wolf`; patches: `biomes/pine_wood` | 5 / 5 | ok |
+| `animals:wolf` | Wolf |  |  | `animals/wolf`; patches: `biomes/pine_wood` | 6 / 5 | ok |
 | `animals:roach` | Roach |  |  | `animals/fish` | 21 / 0 | ok |
 | `animals:pike` | Pike |  |  | `animals/fish` | 18 / 0 | ok |
 | `animals:salmon` | Salmon |  |  | `animals/fish` | 11 / 0 | ok |
@@ -1482,7 +1482,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `biomes:taiga` | Taiga | climate |  | `biomes/taiga` | 8 / 19 | ok |
 | `biomes:tropical_beach` | Tropical shore | beach |  | `biomes/tropical_beach` | 1 / 3 | ok |
 | `biomes:tropical_sea` | Tropical sea | sea |  | `biomes/tropical_sea` | 0 / 3 | ok |
-| `biomes:tundra` | Tundra | climate |  | `biomes/tundra` | 4 / 10 | ok |
+| `biomes:tundra` | Tundra | climate |  | `biomes/tundra` | 4 / 11 | ok |
 | `biomes:volcanic` | Volcanic land | volcanic |  | `biomes/volcanic` | 5 / 1 | ok |
 
 ## Start (`starts`, 1)
