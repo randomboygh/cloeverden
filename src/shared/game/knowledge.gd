@@ -25,7 +25,7 @@ const PLANT_FACTS := ["seen", "gathered"]
 ## phenomenon met is noted by its id (Phenomena), which opens the articles that name it.
 const EVENTS := ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow", "hurt", "tired",
 	"death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-	"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb"]
+	"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb", "dawn"]
 ## How many places one keeps at most, and how many lands a rare phenomenon comes to.
 const PLACES_MOST := 512
 const LANDS_MOST := 256
