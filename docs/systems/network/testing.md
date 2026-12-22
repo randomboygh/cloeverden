@@ -58,7 +58,7 @@ There is no switch of the game's own: where the server lets the player cheat, «
 pause menu's row, `Hud.show_testing`) with the tabs `SettingsMenu.CHEAT_TABS` («World», «Player», «Markers») and no
 «Save». Taken away, it puts the player's own switches back (`Cheats.put_back`); the world's stay for the others who
 may and go once nobody may (`Cheats.put_world_back`: the rules, pace, air, wind, moon and weather as the server has
-them; «Defaults» on a server asks for the same by `world_back`). Several who may cheat do not undo each other: a game
+them, no rare phenomenon held; «Defaults» on a server asks for the same by `world_back`). Several who may cheat do not undo each other: a game
 sends only what differs from what the server has (`Settings.send_cheats`, `_cheats_known`), and the switches that are
 everyone's (`Settings.SHARED`) are taken from the server's rules and clock as they come (`take_shared`), so the page
 shows them as they are. Tests: `security_test` `_test_cheats_setting`, `_test_cheats_told`, `_test_cheats_kept`,
