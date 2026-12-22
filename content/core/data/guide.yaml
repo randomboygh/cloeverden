@@ -580,6 +580,8 @@
       icon: turn_right
     - description: "[core.tips.hand_list]"
       icon: hand
+    - description: "[core.tips.palette]"
+      icon: favourite
     - description: "[core.tips.hint]"
       icon: ask
     - description: "[core.tips.all_tips]"

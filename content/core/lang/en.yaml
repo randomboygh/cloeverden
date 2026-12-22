@@ -3404,6 +3404,7 @@
 "[core.tips.follow]": "Touch the ground and don't let go: you follow the finger or the mouse."
 "[core.tips.camera]": "The button with degrees under the minimap opens the turning and tilting of the camera, to look behind trees."
 "[core.tips.hand_list]": "Hold a finger on a hand's slot: a list of the bag's tools slides out above it."
+"[core.tips.palette]": "Hold a finger on a cell of the palette in Build or Garden mode: the thing becomes a favourite and comes first."
 "[core.tips.hint]": "Not sure what an icon means? Hold a finger on it or point the mouse at it, and its name shows."
 "[core.tips.all_tips]": "All the loading screen's tips are gathered in the knowledge book: its button is at the top of the screen, left of the bag's."
 "[core.tips.book_card]": "Tap a thing in the bag twice to open its page in the knowledge book."
