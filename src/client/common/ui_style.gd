@@ -588,6 +588,13 @@ static func well() -> StyleBox:
 static var _well_box: PatchBox
 
 
+## A well with `cut` UI pixels cut out of its top right corner (kit NotchPanel), none when zero; made anew.
+static func notched_well(cut: Vector2) -> PatchBox:
+	var box := _nine_patch(12, 4, "slot", WELL, EDGE, Vector4.ONE * WELL_PAD)
+	box.notch = cut
+	return _glassed(box)
+
+
 ## A button's frame; `accent` lights it amber, `danger` red (a second tap destroys),
 ## `good` green (what it did worked).
 static func button(state: String, accent := false, danger := false, good := false, team := false,
@@ -812,6 +819,7 @@ static func glass_of(box: StyleBox, inside := false) -> StyleBox:
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		g.set_content_margin(side, box.get_content_margin(side))
 	g.modulate_color = (box as PatchBox).modulate_color
+	g.notch = (box as PatchBox).notch
 	g.inside = inside
 	g.wood = box
 	var amber := fill.is_equal_approx(ACCENT) or fill.is_equal_approx(ACCENT_DARK)

@@ -687,12 +687,13 @@ static func _place_of(id: String) -> Array:
 	if not is_same(_places_for, Items.BY_ID):
 		_places_for = Items.BY_ID
 		_places = {}
-		_first_dye = 0
-		while _first_dye < Items.IDS.size() and not Items.is_dye(Items.IDS[_first_dye]):
-			_first_dye += 1
+		_first_dye = -1
 	if not _places.has(id):
 		var at := Items.IDS.find(id)
 		var dye := Items.is_dye(id)
+		if dye and _first_dye < 0:
+			# Looked for only once there is a dye to place: over a millisecond of a PC.
+			_first_dye = Array(Items.IDS).find_custom(Items.is_dye)
 		_places[id] = [Items.CATEGORIES.keys().find(Items.category(id)), _first_dye if dye else at, Picture.rank(id) if dye else 0.0, at]
 	return _places[id]
 
@@ -700,7 +701,7 @@ static func _place_of(id: String) -> Array:
 ## What _place_of worked out, for the items loaded then (Items.BY_ID), and the first dye among them.
 static var _places := {}
 static var _places_for: Variant = null
-static var _first_dye := 0
+static var _first_dye := -1
 
 
 ## Puts the stack of slot `i` into slot `j` of bag `to` (this bag or another, a

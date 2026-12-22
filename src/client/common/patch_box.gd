@@ -24,6 +24,9 @@ extends StyleBox
 ## Pixels cut off each corner of the frame's shape (the octagon of the touch buttons): the glint
 ## keeps to the straight edges between.
 @export var corner_cut := 0.0
+## Pixels cut out of the frame's top right corner, none when zero: the outline goes round them, for a panel round
+## what stands beside it (UiStyle.notched_well). Such a frame has no glint.
+@export var notch := Vector2.ZERO
 
 const UiLight := preload("res://src/client/common/ui_light.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
@@ -67,6 +70,9 @@ func draw_tinted(to_canvas_item: RID, rect: Rect2, tint: Color) -> void:
 	var rid := texture.get_rid()
 	if texture is AtlasTexture:
 		src = (texture as AtlasTexture).region
+	if notch != Vector2.ZERO:
+		_draw_notched(to_canvas_item, rect, src, rid, color)
+		return
 	# A frame smaller than its corners shows a part of each, as a nine-patch does.
 	var l := minf(texture_margin_left, rect.size.x * 0.5)
 	var r := minf(texture_margin_right, rect.size.x - l)
@@ -96,6 +102,41 @@ func draw_tinted(to_canvas_item: RID, rect: Rect2, tint: Color) -> void:
 			RenderingServer.canvas_item_add_texture_rect_region(to_canvas_item, d, rid, s, color, false, true)
 	if glint and UiLight.lit() and draw_center:
 		_draw_glint(to_canvas_item, rect, tint.a * modulate_color.a)
+
+
+## The frame with its corner cut out (`notch`): the parts of the picture laid along the cut's edges too, its outline
+## turning round the cut's inner corner. No two of them lie over each other, as the fill may be see-through.
+func _draw_notched(to_canvas_item: RID, rect: Rect2, src: Rect2, rid: RID, color: Color) -> void:
+	var lt := Vector2(texture_margin_left, texture_margin_top)
+	var rb := Vector2(texture_margin_right, texture_margin_bottom)
+	var n := src.size
+	var end := rect.size
+	# The cut's inner corner, and the same less the frame's right side.
+	var cut := Vector2(end.x - notch.x, notch.y)
+	var tab := cut.x - rb.x
+	# Where each part lies in the frame and in the picture, each from its corner to the one across.
+	var parts := [
+		[Vector2.ZERO, lt, Vector2.ZERO, lt],
+		[Vector2(lt.x, 0.0), Vector2(tab, lt.y), Vector2(lt.x, 0.0), Vector2(n.x - rb.x, lt.y)],
+		[Vector2(tab, 0.0), Vector2(cut.x, lt.y), Vector2(n.x - rb.x, 0.0), Vector2(n.x, lt.y)],
+		[Vector2(0.0, lt.y), Vector2(lt.x, end.y - rb.y), Vector2(0.0, lt.y), Vector2(lt.x, n.y - rb.y)],
+		[lt, Vector2(tab, cut.y + lt.y), lt, n - rb],
+		[Vector2(tab, lt.y), cut, Vector2(n.x - rb.x, lt.y), Vector2(n.x, n.y - rb.y)],
+		# Past the inner corner the band beside the outline goes on down and the outline turns right.
+		[Vector2(tab, cut.y), Vector2(cut.x - BAND_IN, cut.y + lt.y), Vector2(n.x - rb.x, lt.y), Vector2(n.x - BAND_IN, n.y - rb.y)],
+		[Vector2(cut.x - BAND_IN, cut.y), Vector2(end.x - rb.x, cut.y + lt.y), Vector2(lt.x, 0.0), Vector2(n.x - rb.x, lt.y)],
+		[Vector2(end.x - rb.x, cut.y), Vector2(end.x, cut.y + lt.y), Vector2(n.x - rb.x, 0.0), Vector2(n.x, lt.y)],
+		[Vector2(lt.x, cut.y + lt.y), end - rb, lt, n - rb],
+		[Vector2(end.x - rb.x, cut.y + lt.y), Vector2(end.x, end.y - rb.y), Vector2(n.x - rb.x, lt.y), Vector2(n.x, n.y - rb.y)],
+		[Vector2(0.0, end.y - rb.y), Vector2(lt.x, end.y), Vector2(0.0, n.y - rb.y), Vector2(lt.x, n.y)],
+		[Vector2(lt.x, end.y - rb.y), Vector2(end.x - rb.x, end.y), Vector2(lt.x, n.y - rb.y), Vector2(n.x - rb.x, n.y)],
+		[end - rb, end, n - rb, n],
+	]
+	for p: Array in parts:
+		var d := Rect2(rect.position + p[0], p[1] - p[0])
+		if d.size.x > 0.0 and d.size.y > 0.0:
+			RenderingServer.canvas_item_add_texture_rect_region(to_canvas_item, d, rid, Rect2(src.position + p[2], p[3] - p[2]), color,
+				false, true)
 
 
 ## The glint: the edges facing the light glow faintly (the top band, and the band on the
