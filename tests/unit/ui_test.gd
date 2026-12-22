@@ -20,6 +20,8 @@ const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
 const QuickNeeds := preload("res://src/client/ui/quick_needs.gd")
 const HandTools := preload("res://src/client/ui/hand_tools.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
+const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
+const AskList := preload("res://src/client/ui/ask_list.gd")
 const Hud := preload("res://src/client/ui/hud.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
@@ -73,6 +75,8 @@ func run() -> void:
 	_test_quick_choice()
 	_test_hand_tools()
 	_test_hold_list()
+	_test_ask_card()
+	_test_ask_list()
 	_test_gallery()
 	_test_screen_effects()
 	_test_fading_list()
@@ -1282,6 +1286,90 @@ func _test_fading_list() -> void:
 	list.clear()
 	_check(list.get_child_count() == 0, "clear takes every line at once")
 	list.free()
+
+
+## The card of an ask (AskCard): its answers (the main one on the right, amber, or green for the
+## team), its actions, and its line of time left turning red towards its end.
+func _test_ask_card() -> void:
+	var card := AskCard.new("swap", "Боря", "9")
+	var row := card.answers()
+	_check(row.get_child_count() == 2 and (row.get_child(1) as Button).text == "[accept]"
+		and (row.get_child(1) as Button).get_theme_stylebox("normal") != (row.get_child(0) as Button).get_theme_stylebox("normal"),
+		"an ask's main answer stands on the right in a colour of its own")
+	var said := []
+	card.answered.connect(func(yes: bool) -> void: said.append(yes))
+	(row.get_child(0) as Button).pressed.emit()
+	(row.get_child(1) as Button).pressed.emit()
+	_check(said == [false, true], "the answers say no, then yes")
+	_check(row.get_child(0).custom_minimum_size.y == Kit.BUTTON_H, "an ask's buttons are the kit's height")
+	_check(card.left() == 1.0, "a card with no time set has all of it")
+	card.timed(30.0, 0.5)
+	_check(absf(card.left() - 0.5) < 0.02, "a card given half its time has half left")
+	_check(AskCard.bar_color(1.0) == UiStyle.ACCENT and AskCard.bar_color(0.0) == UiStyle.DANGER
+		and AskCard.bar_color(0.5) == UiStyle.ACCENT, "the line of time left turns red only at its end")
+	var team := AskCard.new("team", "Гена")
+	var trow := team.answers("[decline]", "[accept]", true)
+	_check((trow.get_child(1) as Button).get_theme_stylebox("normal") != (row.get_child(1) as Button).get_theme_stylebox("normal"),
+		"an answer that changes the team is in the team's colour, not amber")
+	card.free()
+	team.free()
+
+
+## The asks over the game (AskList): an invitation and an asking to trade come as cards, the newest
+## on top, MOST at most and «ещё N» for the rest; an answer goes to the server's copy and takes the
+## card away; one run out of time waits as missed while the server holds it.
+func _test_ask_list() -> void:
+	var team := _AskTeam.new()
+	var trade := _AskTrade.new()
+	var game := {"team": team, "trade": trade, "settings": null, "sound": null}
+	var asks := AskList.new(game)
+	asks._ready()
+	team.invites = [[4, "Гена"]]
+	team.changed.emit()
+	trade.asks = [[2, "Боря"], [3, "Вова"], [5, "Даша"]]
+	trade.changed.emit()
+	var cards := asks.list.get_children().filter(func(h: Node) -> bool: return h.get_child(0) is AskCard)
+	_check(cards.size() == AskList.MOST, "at most MOST asks show at once")
+	_check(asks._more != null and asks._more.text.contains("1"), "the rest are told as «ещё N»")
+	_check(asks.waiting().size() == 4, "every ask waiting is listed (the tab «Команда»)")
+	var top: AskCard = asks.list.get_child(0).get_child(0)
+	_check(top.head().text.contains("Даша"), "the newest ask stands on top")
+	top.answered.emit(true)
+	_check(trade.said == [[5, true]], "an answer goes to the server's copy")
+	trade.asks = [[2, "Боря"], [3, "Вова"]]
+	trade.changed.emit()
+	_check(asks._more == null and asks._asks.size() == 3, "an ask answered goes, one waiting shows in its place")
+	asks._ran_out("team:4")
+	_check(asks.missed() and not asks._asks.has("team:4"), "an ask run out of time is missed while the server holds it")
+	team.invites = []
+	team.changed.emit()
+	_check(not asks.missed(), "an ask the server let go is no longer missed")
+	_check(asks.place_name() == "top", "the asks stand at the top by default")
+	asks.free()
+
+
+class _AskTeam:
+	signal changed
+	var invites := []
+	var said := []
+
+	func stats_of(_id: int) -> Array:
+		return [3, 8, 0]
+
+	func accept(id: int) -> void:
+		said.append([id, true])
+
+	func decline(id: int) -> void:
+		said.append([id, false])
+
+
+class _AskTrade:
+	signal changed
+	var asks := []
+	var said := []
+
+	func answer(id: int, yes: bool) -> void:
+		said.append([id, yes])
 
 
 ## The chat's lines in its list: the last SHOWN heard show, the newest at the bottom.

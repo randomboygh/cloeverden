@@ -114,6 +114,14 @@ static func accent_button(text: String, action := Callable(), width := 0.0, heig
 	return b
 
 
+## The button to press when what it does changes the player's team («Принять» an invitation): as
+## `accent_button`, in the team's green (UiStyle.team).
+static func team_button(text: String, action := Callable(), width := 0.0, height := BUTTON_H) -> Button:
+	var b := button(text, action, width, height)
+	UiStyle.team(b)
+	return b
+
+
 ## A square button with icon `icon` (a name of UiStyle.ICONS or a texture) and tooltip `tip`.
 static func icon_button(icon: Variant, tip: String, action := Callable(), side := SQUARE) -> Button:
 	var b := button("", action, side, side)

@@ -104,6 +104,14 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   on a row, `picked` with its value; off the rows and off the opening button, `left` (the owner closes it); on that
   button, it stays for a tap. The owner only places it (over the hotbar, under the quick button). Every new list
   opened by a hold is a `HoldList`. Shown in the gallery's «Lists».
+- `ask_card.gd` — `AskCard`, a card over the game that asks the player something or offers what to do (the owner's
+  ask 2026-12-22: one look for every such card): the panel's frame, a head of a picture (an icon, or a player's own
+  figure cut 1 to 1 from their sheet) and a wrapped line, a paler line under it (a player's stats), then `answers`
+  (the helper left, the main one right: amber, or the team's green, `Kit.team_button`, when the answer changes the
+  team) or a column of `action` buttons, all `Kit.BUTTON_H` tall; `timed(seconds, share)` draws a line of time left
+  along its bottom that wanes and turns red over its last 40 % (`bar_color`), then sends `ran_out`; it runs while the
+  game is paused. The asks of other players (`AskList`: an invitation, an asking to trade; a duel next), the card
+  of a player tapped (`PersonCard`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
 - The gesture wheel is a round menu of its own kind, its buttons stay its own.
 
 ## Dots and novelty marks

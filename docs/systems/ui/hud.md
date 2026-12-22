@@ -205,7 +205,18 @@ down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps
   transparency, and the list closes up after it (`FadingList`). Under them, a list of its own for the server's
   notices to its host (`Hud.server_note`, the event `noted`: who joined for the first time or came back, lost
   the connection, left, was disconnected or banned by a host, was not let in and why): cool-tinted panels with
-  the server's mark, three at most, 6 s each. Both lists are drawn over the windows and their shade (`TOASTS_Z`), taps go through them. `vitals_panel.gd` (the state in the
+  the server's mark, three at most, 6 s each. Both lists are drawn over the windows and their shade (`TOASTS_Z`), taps go through them.
+  The asks of other players (`src/client/ui/ask_list.gd`, `Hud.asks`; the owner's picks 2026-12-22): an invitation
+  into a team and an asking to trade, each a kit card (`AskCard`) with the player's figure 1 to 1 in its head when
+  they stand near (a piece of the sheet their figure already has, `AskList.face_of`; else the kind's icon),
+  «Отказаться | Принять» (green for the team) and a line of time left that turns red at its end; the newest on top,
+  three at most, «ещё N» for the rest; a quiet `ask` sound and the `call` buzz as one comes. Where they stand is the
+  setting «Запросы» (`asks_place`: under the minimap's column in the middle, by default; at the top of the toasts'
+  column, the toasts moved down under them; over the hotbar; `Hud.place_asks`). One
+  run out of time while the server holds it waits in the tab «Команда» («Запросы») and puts a dot on the bag's
+  button and that tab. The card of a player tapped (`person_card.gd`) is the same kit card, over the finger and
+  kept off the controls at the bottom (`Hud.asks_bottom`). Shots `asks-top`, `asks-left`, `asks-bottom`,
+  `team-person`. `vitals_panel.gd` (the state in the
   top left corner: a big heart and health as a row of rounded cells, `Vitals.CELL` = 10 health each, as many
   as `Vitals.most` holds (more with Hardiness), then golden ones for `Vitals.extra` (the row grows), with
   a thinner stamina bar under it, then standing bars: warmth while too cold or hot (and while the bag is

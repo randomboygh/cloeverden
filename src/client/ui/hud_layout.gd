@@ -333,7 +333,37 @@ func _place() -> void:
 	bag.bar_top = _bag_meter.position.y if _bag_meter.visible else size.y - InventoryWindow.HOTBAR
 	bag.fit(size)
 	map_view.fit(size, touch)
+	place_asks()
 	refresh_counts()
+
+
+## The top of the controls at the bottom of the screen (the hotbar and its tab, and on a touch screen
+## the stick and the buttons), in the HUD's pixels: a card (PersonCard) stays over it.
+func asks_bottom() -> float:
+	var y: float = _bag_meter.position.y if _bag_meter.visible else _shown_bar().position.y
+	if touch:
+		y = minf(y, minf(action_button.position.y, _jump.position.y))
+		y = minf(y, stick_home.y)
+	return y
+
+
+## The asks of other players (AskList) where the setting «Запросы» puts them: under the minimap's
+## column, in the middle; over the hotbar; or at the top of the toasts' column,
+## the toasts moved down under them.
+func place_asks() -> void:
+	if asks == null:
+		return
+	var below: float = minimap.position.y + minimap.size.y
+	for c: Control in [level_shown(), cross_shown()]:
+		if c != null and c.visible:
+			below = maxf(below, c.position.y + c.size.y)
+	var area: Control = toasts.get_parent()
+	asks.place(size.x, below + 6, _shown_bar().position.y - (_bag_meter.size.y if _bag_meter.visible else 0.0) - 4,
+		_left.position + area.position)
+	var room := asks.room_on_left()
+	if toasts.position.y != room:
+		toasts.position.y = room
+		_fit_area(toasts)
 
 
 ## The hints of the keys in the bottom right corner (a computer's, while the bag is shut):

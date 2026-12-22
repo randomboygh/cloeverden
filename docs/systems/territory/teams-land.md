@@ -32,7 +32,8 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
 - The client: `src/client/game/team.gd` (`game.team`: the team and invitations from the server, requests), a
   press on another player (`Others.person_at` by the gaze's ray, `Controls.tap`) opens the card
   `src/client/ui/person_card.gd` («Invite to the team», for the senior — «Exclude from the team»); an arrived
-  invitation opens it at the top of the screen with «Accept» / «Decline». On a server — the fourth tab «Team»
+  invitation comes as a card of the asks over the game (`src/client/ui/ask_list.gd`, [hud.md](../ui/hud.md)) with
+  «Decline» / «Accept» in the team's green. On a server — the fourth tab «Team»
   of the inventory window: `src/client/ui/team_page.gd` (`Hud.open_team`, `InventoryWindow`; no title: the
   invitations, the strip «Your team» with the roster, the senior and «Leave the team», the strip «Players on
   the server» with everyone else in the world and «Invite» / «waiting for an answer» / «in a team» / «only near»;
@@ -104,8 +105,8 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   trade or the player's asking; dying, leaving or parting past `SLACK` 16 units end it too. The event `trade`
   [askings waiting [[id, name]…], the trade ([] none: [other's id, name, own offer [[slot, count]…], the other's
   offer as stacks, own agreement, the other's]), whom the player asked] (`Trades.view`, `PlayerLink._on_trade`).
-  The client: `src/client/game/trade.gd` (`game.trade`); the person card's «Обменяться» and the asking's card at
-  the top with «Отказаться» / «Принять» (`PersonCard.show_trade_ask`); `src/client/ui/trade_window.gd` (opened and
+  The client: `src/client/game/trade.gd` (`game.trade`); the person card's «Обменяться» and the asking's card among
+  the asks over the game with «Отказаться» / «Принять» (`AskList`); `src/client/ui/trade_window.gd` (opened and
   closed by `Hud._on_trade`): «Вы даёте» and «Боря даёт» rows of 8 cells with «согласен» in green on the strip,
   the bag under them (a tap offers the whole stack and picks it, an offered stack shows faint), the row «− 2 из 4
   + · Всё · Убрать» for the stack picked, «Отмена» and «Обменять» («Подождать» takes the agreement back). Tests:

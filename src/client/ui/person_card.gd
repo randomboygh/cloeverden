@@ -1,29 +1,30 @@
-extends PanelContainer
-## A small card for teams (decision 50; plan/design/territory-pvp.md): a tap on another
-## player opens it by them with their name and what can be done (call them into the
-## team, put them out of it when the player leads, or that they are in it already);
-## an invitation that comes opens it at the top of the screen with «Принять» and
-## «Отказаться», and so does an asking to trade (Trades: «Обменяться» on the card of another player); both say a little of what the other did in the world (TeamPage.stats_text). It closes by itself after SHOW_TIME seconds, or by its buttons. `game`
-## is the Main node (game.team asks the server); the HUD holds it.
+extends Control
+## The card of another player tapped (decision 50; plan/design/territory-pvp.md), a card of the UI
+## kit (AskCard) like the asks over the game (AskList): in its head the player's own figure, 1 to 1,
+## and their name (in the team's colour when in the player's team), what they did in the world
+## (TeamPage.stats_text), then what can be done: call them into the team, put them out of it when
+## the player leads (or that they are in it already), offer a trade. It stands over the finger
+## that tapped, kept off the screen's edges and off the controls at the bottom (the hotbar, the
+## stick and the buttons: Hud.asks_bottom), and closes by itself after SHOW_TIME seconds or by its
+## buttons. The invitations and the askings to trade are AskList's. `game` is the Main node; the
+## HUD holds it.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
 const TeamPage := preload("res://src/client/ui/team_page.gd")
 
-## Seconds the card shows for a tap on a player, and for an invitation.
+## Seconds the card shows.
 const SHOW_TIME := 6.0
-const INVITE_TIME := 30.0
-## Seconds an asking to trade shows (Trades.ASK_TIME).
-const TRADE_TIME := 30.0
+## How far over the finger the card's bottom stands, UI pixels.
+const OVER := 12.0
 
 var game
-var _box: VBoxContainer
-var _until := 0.0
-## The invitations already shown, by who sent them.
-var _shown := {}
-## The askings to trade already shown, by who sent them.
-var _trades_shown := {}
+var card: AskCard
+var _until := 0
+## Where the finger tapped, in the HUD's pixels.
+var _finger := Vector2.ZERO
 
 
 func _init(g) -> void:
@@ -32,30 +33,28 @@ func _init(g) -> void:
 
 func _ready() -> void:
 	visible = false
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	add_theme_stylebox_override("panel", UiStyle.panel(Vector4(6, 4, 6, 4)))
-	_box = VBoxContainer.new()
-	_box.add_theme_constant_override("separation", 3)
-	add_child(_box)
-	game.team.changed.connect(_on_team)
-	if game.trade != null:
-		game.trade.changed.connect(_on_trade)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_process(false)
 
 
-## Opens the card for player `id` named `name`, by `screen_pos` (screen pixels).
+## Opens the card for player `id` named `name`, over `screen_pos` (screen pixels).
 func show_person(id: int, name: String, screen_pos: Vector2) -> void:
 	_clear()
 	var team = game.team
 	var mine := false
 	for m: Array in team.view.get("members", []):
 		mine = mine or m[0] == id
-	_box.add_child(UiStyle.label(name, UiStyle.TEAM if mine else UiStyle.INK))
-	_stats(id)
+	var st: Array = team.stats_of(id)
+	var asks = game.hud.get("asks") if game.get("hud") != null else null
+	var face: Variant = asks.face_of(id) if asks != null else null
+	card = AskCard.new(face if face != null else "person", name, TeamPage.stats_text(st) if not st.is_empty() else "")
+	if mine:
+		card.head().add_theme_color_override("font_color", UiStyle.TEAM)
+	add_child(card)
 	if mine and team.leads():
 		_button("[remove_from_the_team]", func() -> void: team.kick(id))
 	elif mine:
-		_box.add_child(UiStyle.label("[in_your_team]", UiStyle.MUTED))
+		card.box.add_child(UiStyle.label("[in_your_team]", UiStyle.MUTED))
 	else:
 		_button("[invite_to_the_team]", func() -> void:
 			team.invite(id)
@@ -64,62 +63,31 @@ func show_person(id: int, name: String, screen_pos: Vector2) -> void:
 		_button("[offer_a_trade]", func() -> void:
 			game.trade.ask(id)
 			game.hud.toast(Lang.line("[trade_asked]", [name])))
-	_open(screen_pos, SHOW_TIME)
-
-
-## An invitation from player `id` named `name`: the card at the top of the screen.
-func show_invite(id: int, name: String) -> void:
-	_clear()
-	_box.add_child(UiStyle.label(Lang.f("[invites_you_to_their_team]", [name])))
-	_stats(id)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-	_box.add_child(row)
-	# «Принять», the main one, on the right (Kit's rule).
-	_button("[decline]", func() -> void: game.team.decline(id), row)
-	_button("[accept]", func() -> void: game.team.accept(id), row)
-	var hud: Control = get_parent()
-	reset_size()
-	_open(Vector2.INF, INVITE_TIME)
-	position = Vector2(floorf((hud.size.x - size.x) * 0.5), 34.0)
-
-
-## An asking to trade from player `id` named `name` (Trades): the card at the top of the screen.
-func show_trade_ask(id: int, name: String) -> void:
-	_clear()
-	_box.add_child(UiStyle.label(Lang.f("[offers_you_a_trade]", [name])))
-	_stats(id)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-	_box.add_child(row)
-	_button("[decline]", func() -> void: game.trade.answer(id, false), row)
-	_button("[accept]", func() -> void: game.trade.answer(id, true), row)
-	var hud: Control = get_parent()
-	reset_size()
-	_open(Vector2.INF, TRADE_TIME)
-	position = Vector2(floorf((hud.size.x - size.x) * 0.5), 34.0)
-
-
-## A line of what player `id` did in the world (Team.stats_of), when known.
-func _stats(id: int) -> void:
-	var st: Array = game.team.stats_of(id)
-	if not st.is_empty():
-		_box.add_child(UiStyle.label(TeamPage.stats_text(st), Color(UiStyle.MUTED, 0.8)))
-
-
-func _open(screen_pos: Vector2, seconds: float) -> void:
 	visible = true
-	reset_size()
-	if screen_pos.is_finite():
-		var hud: Control = get_parent()
-		var p := ((screen_pos - hud.position) / hud.scale.x + Vector2(10, -10)).floor()
-		position = Vector2(clampf(p.x, 2.0, hud.size.x - size.x - 2.0), clampf(p.y, 2.0, hud.size.y - size.y - 2.0))
-	_until = Time.get_ticks_msec() / 1000.0 + seconds
+	var hud: Control = get_parent()
+	_finger = ((screen_pos - hud.position) / hud.scale.x).floor()
+	# Its wrapped lines are measured at their width only once laid out: it fits again then.
+	card.minimum_size_changed.connect(_fit)
+	_fit()
+	_until = Time.get_ticks_msec() + int(SHOW_TIME * 1000.0)
 	set_process(true)
 
 
+## The card as small as its parts, over the finger, off the edges and the controls at the bottom.
+func _fit() -> void:
+	if card == null:
+		return
+	card.reset_size()
+	var hud: Control = get_parent()
+	var at := Vector2(_finger.x - floorf(card.size.x * 0.5), _finger.y - OVER - card.size.y)
+	var bottom: float = hud.asks_bottom() if hud.has_method("asks_bottom") else hud.size.y
+	at.x = clampf(at.x, 2.0, hud.size.x - card.size.x - 2.0)
+	at.y = clampf(at.y, 2.0, maxf(2.0, bottom - card.size.y - 4.0))
+	position = at
+
+
 func _process(_delta: float) -> void:
-	if Time.get_ticks_msec() / 1000.0 >= _until:
+	if Time.get_ticks_msec() >= _until:
 		close()
 
 
@@ -129,35 +97,13 @@ func close() -> void:
 
 
 func _clear() -> void:
-	for c in _box.get_children():
-		_box.remove_child(c)
-		c.queue_free()
+	if card != null:
+		remove_child(card)
+		card.queue_free()
+		card = null
 
 
-func _button(text: String, action: Callable, parent: Node = null) -> void:
-	var b := Kit.button(text, func() -> void:
+func _button(text: String, action: Callable) -> void:
+	card.action(text, func() -> void:
 		action.call()
-		close(), 0, 26)
-	(parent if parent != null else _box).add_child(b)
-
-
-## A new invitation opens the card; one gone is forgotten.
-func _on_team() -> void:
-	var now := {}
-	for e: Array in game.team.invites:
-		now[e[0]] = true
-		if not _shown.has(e[0]):
-			show_invite(e[0], str(e[1]))
-	_shown = now
-
-
-## A new asking to trade opens the card; one gone is forgotten; a trade begun closes it.
-func _on_trade() -> void:
-	var now := {}
-	for e: Array in game.trade.asks:
-		now[e[0]] = true
-		if not _trades_shown.has(e[0]):
-			show_trade_ask(e[0], str(e[1]))
-	_trades_shown = now
-	if game.trade.trading() and visible:
-		close()
+		close())

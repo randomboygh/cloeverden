@@ -483,6 +483,11 @@ func _build_windows() -> void:
 	add_child(chat)
 	person = PersonCard.new(game)
 	add_child(person)
+	# Under the bag and the other windows: a window opened stands over the asks.
+	asks = AskList.new(game)
+	add_child(asks)
+	asks.changed.connect(_on_asks)
+	asks.resized_list.connect(place_asks)
 	if game.trade != null:
 		game.trade.changed.connect(_on_trade)
 	bag = InventoryWindow.new(game)

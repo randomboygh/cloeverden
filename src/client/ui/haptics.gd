@@ -26,7 +26,6 @@ var _bite := false
 var _dead: Variant = null
 var _asleep := false
 var _season := -1
-var _invites := -1
 var _bite_clock := 0.0
 var _heart_clock := 0.0
 var _hook_clock := 0.0
@@ -71,12 +70,7 @@ func _process(delta: float) -> void:
 		if _season >= 0 and season != _season:
 			Vibration.play(game, "season")
 		_season = season
-	# У: someone asks one into their team.
-	if game.team != null:
-		var n: int = game.team.invite_count()
-		if _invites >= 0 and n > _invites:
-			Vibration.play(game, "call")
-		_invites = n
+	# У: someone asks one into their team, to trade: AskList buzzes as its card comes.
 
 
 ## Connects to the copies' signals, those of a world made since too.
