@@ -127,7 +127,10 @@ that prints an address: the address, the link in the log, the process killed on 
 only on a change, a chest by a cell and its `chest`, a thing by a cell into the copy and out of it, a campfire
 put out, an animal born / running / pushed / left in the copy (`snap` only when it moved), a drop and `drops`,
 death and `revive` with `teleport`, `say` once; a clock snapshot of another shape is refused; a request that
-does not fit; a repeat and a stale number; leaving — and nothing more about the world); `_test_layers` in
+does not fit; a repeat and a stale number; leaving — and nothing more about the world), `far_world_test.gd` (a player over a
+socket far from a base: nothing they are told names what it holds; near it all of it is told once, walked off the lights,
+blueprint and beasts go, back again it is as it is by then; the feed goes through `Mirror` into the client's own copies;
+a big store in parts; the team's things; a rejoin; the loop tells all); `_test_layers` in
 `content_test.gd` (`net/` loads only `content/`, `src/server/` does not load `src/client/`, the client loads
 `src/server/` only from `local_host.gd`); `save_test` (death through the server, a dead world, the server node
 under the root and goes away with the scene), `progress_test`, `frame_test` play through the loop.

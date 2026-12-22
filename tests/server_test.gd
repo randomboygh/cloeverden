@@ -30,6 +30,7 @@ const Content := preload("res://src/shared/content/content.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Placed := preload("res://src/shared/game/placed.gd")
 const TestMod := preload("res://src/server/test_mod.gd")
 const ModCache := preload("res://src/client/net/mod_cache.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
@@ -238,10 +239,24 @@ func _run_hello() -> void:
 	var you: Dictionary = anya.of(Protocol.YOU)[0][1]
 	_check(you.inventory.slots is Array and you.inventory.slots == server.session.players[0].inventory.to_dict().slots,
 		"a new character's bag is told as it is (the start's, empty by the data)")
-	var animal_ids: Array = anya.of(Protocol.ANIMAL).map(func(e: Array) -> int: return e[1][0])
-	_check(animal_ids.size() == server.session.wildlife.animals.size() and animal_ids.size() == _unique(animal_ids).size(),
-		"every animal is told once (%d)" % animal_ids.size())
-	_check(anya.of(Protocol.PROPS)[0][1][0].size() > 0, "the camp of a new world is placed at the spawn")
+	var link = net.accounts[anya.key].link
+	_check(await _until(func() -> bool: return _known_animals(anya) == link._beasts.keys() and not link._beasts.is_empty()),
+		"every animal near is told once: %s of %s" % [_known_animals(anya), link._beasts.keys()])
+	var camp := func() -> Array: return anya.of(Protocol.PROPS).slice(1).reduce(func(all: Array, e: Array) -> Array: return all + e[1][0], [])
+	_check(await _until(func() -> bool: return not camp.call().is_empty()) and anya.of(Protocol.PROPS)[0][1] == [[], true]
+		and camp.call().all(func(d: Dictionary) -> bool: return not d.has("far")),
+		"the camp of a new world is placed at the spawn, and told with its chunks")
+
+
+## The animals player `b` was told of (ANIMAL) and not since that they went (ANIMAL_GONE), by id; one told twice is there twice.
+func _known_animals(b: Bot) -> Array:
+	var known := []
+	for e: Array in b.events:
+		if e[0] == Protocol.ANIMAL:
+			known.append(e[1][0])
+		elif e[0] == Protocol.ANIMAL_GONE:
+			known.erase(e[1][0])
+	return known
 
 
 func _run_refusals() -> void:
@@ -331,10 +346,9 @@ func _run_rejoin() -> void:
 func _run_rejoin_copy() -> void:
 	# Its world copy starts empty: a rejoin is told all a join is (2026-11-27 audit NET-5).
 	var join_kinds := [Protocol.YOU, Protocol.TEAM, Protocol.INVITES, Protocol.CLAIMS, Protocol.SQUARES, Protocol.KNOWLEDGE,
-		Protocol.SKILLS, Protocol.SHOP, Protocol.CLOCK, Protocol.PROPS, Protocol.PLANS, Protocol.VESSELS, Protocol.ICE_HOLES,
-		Protocol.CHEATS_MAY]
+		Protocol.SKILLS, Protocol.SHOP, Protocol.CLOCK, Protocol.PROPS, Protocol.PLANS, Protocol.VESSELS, Protocol.CHEATS_MAY]
 	_check(await _until(func() -> bool: return join_kinds.all(func(k: String) -> bool: return back.kinds().has(k))),
-		"and is told all a new player is, the holes in the ice too: %s" % [join_kinds.filter(func(k: String) -> bool: return not back.kinds().has(k))])
+		"and is told all a new player is: %s" % [join_kinds.filter(func(k: String) -> bool: return not back.kinds().has(k))])
 	var again = back.socket.net.request(Protocol.CRAFT_PAUSE, [false])
 	_check(await _until(func() -> bool: return again.done) and again.value == false, "requests count from one again on the new connection")
 	var chunk_events: Array = anya.of(Protocol.CHUNK)
@@ -434,9 +448,16 @@ func _run_game_joins() -> void:
 			return true
 		_check(await _until(inner, 60.0), "every chunk inside the server's zone is built, the edge never sent waits aside (%d built)"
 			% main.chunks.chunk_nodes.size())
-		_check(main.placed.things.size() == server.session.placed.things.size() and main.placed.things.size() > 0
-			and main.wildlife.animals.size() == server.session.wildlife.animals.size() and main.clock.season == server.session.clock.season,
-			"the copies of the things, the animals and the clock are full")
+		var link = net.players().filter(func(a) -> bool: return a.id == main.link.welcome.id)[0].link
+		var whole := func(e: Dictionary) -> bool:
+			var own: Dictionary = main.placed.at(e.cell)
+			return not own.is_empty() and own.item == e.item and own.lit == e.lit and (e.items == null or own.items.slots == e.items.slots)
+		var full := func() -> bool:
+			var things: Array = server.session.placed.things
+			return main.placed.things.size() == things.size() and things.all(whole) and main.wildlife.animals.size() == link._beasts.size()
+		_check(await _until(full) and main.placed.things.size() > 0 and main.clock.season == server.session.clock.season,
+			"the copies of the things, the animals near and the clock are full (%d things of %d, %d animals of %d)" % [main.placed.things.size(),
+			server.session.placed.things.size(), main.wildlife.animals.size(), link._beasts.size()])
 		var one: Vector3i = Vector3i((at / WorldData.CELL).floor()) + Vector3i(1, -1, 0)
 		var before: int = main.world.get_cell(one.x, one.y, one.z)
 		var dug = back.socket.net.request(Protocol.DIG, [one, Vector3i.UP])
@@ -562,6 +583,7 @@ func _run_game_joins() -> void:
 			"a walk at the body's pace is taken as told (%s vs %s)" % [server.session.players[1].position, walked])
 		_check(fixes.count(Protocol.TELEPORT) == 0, "the game's own body is not put back")
 	if main.ready_to_play:
+		await _told_in_full()
 		await _reload_reaches(main)
 
 
@@ -649,6 +671,42 @@ func _run_game_cheats() -> void:
 	_check(await _until(func() -> bool: return me.haste == 1.0) and s.player_speed == 1.0, "«По умолчанию» puts them back")
 	server.command("cheats off")
 	await _until(func() -> bool: return not s.may_cheat())
+
+
+## Things known from afar (Placed.far_record) and then told in full are drawn as they are, each in its place, still and
+## silent (RemotePlaced.renewed, Props._follow_renewed); what looks as it did is not drawn again.
+func _told_in_full() -> void:
+	var feet := Vector3i((main.player.position / WorldData.CELL).floor())
+	var store := Placed.new()
+	store.world = WorldData.new(40, Vector2i(16, 16))
+	store.read_footprints()
+	var door: Dictionary = store.put("tools:door", feet + Vector3i(5, 6, 0), {"open": true})
+	var fire: Dictionary = store.put("core:campfire", feet + Vector3i(5, 6, 4), {"lit": true, "fuel": 40.0})
+	var table: Dictionary = store.put("tools:table", feet + Vector3i(9, 6, 0), {"top": ["tools:gold_goblet"]})
+	var post: Dictionary = store.put("tools:sign", feet + Vector3i(9, 6, 4), {"text": "Yard"})
+	var torch: Dictionary = store.put_light("tools:torch", feet + Vector3i(12, 6, 0))
+	var things := [door, fire, table, post]
+	main.placed.take_props(things.map(func(e: Dictionary) -> Dictionary: return Placed.far_record(e, false)), false)
+	await _frames(3)
+	var node := func(e: Dictionary) -> Node: return main.props._nodes.get(e.cell)
+	var model := func(e: Dictionary) -> bool: return node.call(e).get_meta("cut_model") == main.props._model_of(e, int(e.turn))
+	var own: Array = things.map(func(e: Dictionary) -> Dictionary: return main.placed.at(e.cell))
+	_check([door, table, post].all(func(e: Dictionary) -> bool: return node.call(e) != null) and not own[0].open and model.call(own[0])
+		and not model.call(door) and main.props._fires[fire.cell].fire == null and main.placed.lights.all(func(e: Dictionary) -> bool: return e.cell != torch.cell),
+		"what is known from afar is drawn: a shut door, a bare table, a cold fire, no torch")
+	var was: Array = [door, table, post].map(node)
+	main.placed.take_props((things + [torch]).map(Placed.record), false)
+	_check(await _until(func() -> bool: return main.props._renewed.is_empty(), 10.0), "what was told in full is drawn in a few frames")
+	_check(own[0].open and model.call(own[0]) and model.call(own[2]) and own[2].top[0] == "tools:gold_goblet"
+		and main.props._fires[fire.cell].fire != null and main.placed.lights.any(func(e: Dictionary) -> bool: return e.cell == torch.cell),
+		"told in full, the door stands open, the goblet is on the table, the fire burns and the torch is there")
+	_check(node.call(door) != was[0] and node.call(table) != was[1] and node.call(post) == was[2]
+		and [door, table, post].all(func(e: Dictionary) -> bool: return node.call(e).position.is_equal_approx(main.props._rest(e))),
+		"each at once in its place, the sign, which looked so before, is not drawn again")
+	for e: Dictionary in things + [torch]:
+		main.placed.take_gone(e.cell)
+	await _frames(2)
+	_check(things.all(func(e: Dictionary) -> bool: return node.call(e) == null), "taken out of the world they are gone from the screen")
 
 
 func _run_game_leaves() -> void:
@@ -1478,11 +1536,3 @@ func _mod_put(node: Node) -> void:
 	node.command("reload")
 	author.socket.leave()
 	await _until(func() -> bool: return author.socket.ended)
-
-
-static func _unique(a: Array) -> Array:
-	var out := []
-	for v in a:
-		if not out.has(v):
-			out.append(v)
-	return out

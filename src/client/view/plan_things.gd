@@ -28,6 +28,11 @@ const HOLES_MS := 250
 var game
 ## The models of the ghost things drawn, by the north-west cell of each.
 var _nodes := {}
+## The ghost things come and not drawn yet: a blueprint that comes with its land (Protocol.CHUNK) all at once would stop
+## the frame, as the first of a kind takes some milliseconds. How long those drawn in frame `_frame` took, in usec (_room).
+var _waiting: Array[Dictionary] = []
+var _frame := -1
+var _spent := 0
 var _material: ShaderMaterial
 ## The look of the ghost things the bag has none of for the blueprint near (BuildMode.short_of),
 ## tinted PlanBlocks.SHORT_TINT, and which items were short at the last look.
@@ -76,6 +81,8 @@ func _look(item: String) -> ShaderMaterial:
 
 
 func _process(_delta: float) -> void:
+	while not _waiting.is_empty() and _room():
+		_draw_thing(_waiting.pop_front())
 	_show_holes()
 	var now := {}
 	if game.build.on:
@@ -98,13 +105,34 @@ func _on_changed(cells: Array, _item: String) -> void:
 
 
 func _on_thing(t: Dictionary, came: bool) -> void:
-	if came:
-		_add(t)
-	else:
+	if not came:
+		for i in _waiting.size():
+			if is_same(_waiting[i], t):
+				_waiting.remove_at(i)
+				break
 		_drop(t.cell)
+	elif _waiting.is_empty() and _room():
+		_draw_thing(t)
+	else:
+		_waiting.append(t)
+
+
+## Whether this frame has time to draw one more ghost thing: Props.REDRESS_US of them, behind the loading screen all.
+func _room() -> bool:
+	if _frame != Engine.get_process_frames():
+		_frame = Engine.get_process_frames()
+		_spent = 0
+	return _spent < Props.REDRESS_US or not game.ready_to_play
+
+
+func _draw_thing(t: Dictionary) -> void:
+	var began := Time.get_ticks_usec()
+	_add(t)
+	_spent += Time.get_ticks_usec() - began
 
 
 func _reset() -> void:
+	_waiting.clear()
 	for c: Vector3i in _nodes:
 		_nodes[c].queue_free()
 	_nodes.clear()

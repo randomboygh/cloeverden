@@ -194,6 +194,25 @@ NET-17).
 
 ## What the client sees
 
+A changed client reads everything the server sends, so the server sends no more than an honest screen shows (decision
+244): what the player's own map and view do not show is not told at all. The other way round holds too: an honest player
+loses nothing by it, on any device, and how far players see one another does not change.
+
+| What | When it is told (`PlayerLink`, [server.md](../systems/network/server.md) «The far land») |
+|---|---|
+| The ground, trees, what lies on it, cracks | the chunks of the player's zone, `Session.reach_for` their screen |
+| What a chest holds, whether a fire burns, a door is open, what lies on a table or is written in a note, book or picture, who made it | with the thing's chunk |
+| Where a thing stands, its turn, a sign's words | everywhere: the map marks it; whose it is — the player's own and their team's, a stranger's with its chunk |
+| That somebody is about at a base: a chest opened, a book taken, a table laid | with the thing's chunk; from afar only what changes the map's marks: a thing set down or taken away, a sign written anew |
+| Lights set down, the blueprint, a forest fire, holes in the ice | with their chunk |
+| A raft's or boat's place / its cargo | everywhere, the map marks it / with the chunk it is in |
+| Animals | within the zone and one chunk more |
+| Other players | within `Session.ZONE`, the same for every screen; the team's places on the map |
+
+The test is `tests/unit/far_world_test.gd`: a base full of secrets, a player far from it, and none of the secrets' names in
+anything the server sent. A new kind of thing in the world goes into its `_base` and `SECRETS`; a new event that names a
+place asks `PlayerLink._sent` first.
+
 The engine's errors and the internal reasons do not go to the client: a refusal is `null`, `false` or `{}`, a
 refusal of the greeting — one of `WHY_*`, a disconnection — a short phrase and a code. The security log is
 only on the server ([ANTI_CHEAT.md](ANTI_CHEAT.md)).
