@@ -810,6 +810,10 @@ func _test_bench_switches() -> void:
 	_check(perf.memory.size() == PerfPanel.MEMORY_KEPT and memory.begins_with("Memory by minute (video MB; objects, thousands): 3:00 ")
 		and memory.ends_with("32:00 %d %d" % [roundi(perf.memory[-1][3]), roundi(perf.memory[-1][4] / 1000.0)]),
 		"the memory by minute keeps the last %d, told in one line: %s" % [PerfPanel.MEMORY_KEPT, memory])
+	# What the engine holds now, in the words the browser's long session reads (tools/long_session.mjs, writeRow).
+	perf.set_chunks(121)
+	var held := RegEx.create_from_string("^chunks 121, video [\\d.]+ MB \\(textures [\\d.]+\\), objects [1-9]\\d*, nodes \\d+$")
+	_check(held.search(perf.held()) != null, "F3's line tells what the engine holds: %s" % perf.held())
 	# A long time between the frames (off the web) is marked by where it went: the frame's end, the input events, the
 	# physics steps with the calls deferred to them, split at the first event and the first step after the drawing.
 	perf._drawn_at = 2000000
