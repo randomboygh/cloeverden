@@ -17,6 +17,7 @@ const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
+const Callouts := preload("res://src/client/ui/kit/callouts.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
@@ -79,6 +80,7 @@ var _tab_buttons := {}
 var _scroll: ScrollContainer
 var _list: VBoxContainer
 var _said: Label
+var _close: Button
 ## The settings' rows of the «Строки» tab: the index chosen of each, by name, and the rows.
 var _picked := {}
 var _choices := ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)
@@ -119,7 +121,8 @@ func _ready() -> void:
 	_said.clip_text = true
 	_said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_said)
-	box.add_child(Kit.button("[close]", close))
+	_close = Kit.button("[close]", close)
+	box.add_child(_close)
 	_choices.stepped.connect(_stepped)
 	get_parent().resized.connect(fit)
 	show_section(section)
@@ -541,6 +544,9 @@ func _windows_page() -> void:
 	_caption("[a_full_window_one_size]")
 	_list.add_child(Kit.button("[open_a_full_window]", open_sample.bind(true), ROW_WIDTH, ARROW))
 	_caption("[this_window_is_full_too]")
+	# Words at the controls themselves (Callouts), here at the gallery's own.
+	_caption("[words_at_the_controls]")
+	_list.add_child(Kit.button("[show_the_words]", open_callouts, ROW_WIDTH, ARROW))
 	# The cards of asks from other players (AskCard): a team, a trade, a duel, each with the line
 	# of time left, then a player's card of actions.
 	_caption("[asks_from_other_players]")
@@ -574,6 +580,16 @@ func open_sample(whole: bool) -> Control:
 	return w
 
 
+## Opens a sample of the words at the controls (Callouts) over the gallery, saying what its tabs and its button are.
+func open_callouts() -> Control:
+	var c := SampleCallouts.new(_tab_buttons.values(), _close)
+	c.add_to_group("system_menu")
+	_samples.append(c)
+	c.closed.connect(say.bind("[got_it]"))
+	get_parent().add_child(c)
+	return c
+
+
 func _look_page() -> void:
 	_caption("[text_colours]")
 	var row := _flow()
@@ -599,18 +615,23 @@ func _look_page() -> void:
 		row.add_child(p)
 	_caption("[speech_balloon]")
 	row = _flow()
-	var said := VBoxContainer.new()
-	said.add_theme_constant_override("separation", 0)
-	var balloon := PanelContainer.new()
-	balloon.add_theme_stylebox_override("panel", UiStyle.balloon(UiStyle.INK, UiStyle.EDGE))
-	balloon.add_child(UiStyle.label("[hello]", UiStyle.DARK_INK))
-	said.add_child(balloon)
-	var tail := TextureRect.new()
-	tail.texture = UiStyle.balloon_tail(UiStyle.INK, UiStyle.EDGE)
-	tail.stretch_mode = TextureRect.STRETCH_KEEP
-	tail.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	said.add_child(tail)
-	row.add_child(said)
+	row.add_child(Kit.balloon(["[hello]"]))
+	row.add_child(Kit.balloon([Kit.picture("finger"), "[controls_card_tap]"], 3))
+	# What a part of the screen does (Kit.paper), a finger, a key's cap or a mouse before the words.
+	_caption("[paper_tags]")
+	row = _flow()
+	row.add_child(Kit.paper(["[controls_card_level]"]))
+	row.add_child(Kit.paper([Kit.picture("finger"), "[controls_card_hold]"], 2))
+	row.add_child(Kit.paper([Kit.key_cap(Keys.names("act")), "[controls_card_front]"], 2))
+	row.add_child(Kit.paper(["[left_hand]", Kit.picture("mouse_big_left")], 2))
+	row.add_child(Kit.paper([Kit.picture("mouse_big_right"), "[right_hand]"], 2))
+	# Keys as the player has them bound (Kit.key_cap): alone, of one width in a row, flat in a thin line.
+	_caption("[key_caps]")
+	row = _flow()
+	for id: String in ["walk_up", "walk_left", "walk_down", "walk_right"]:
+		row.add_child(Kit.key_cap(Keys.names(id), 22.0))
+	row.add_child(Kit.key_cap(Keys.names("jump")))
+	row.add_child(Kit.key_cap(Keys.names("act"), 0.0, true))
 	_caption("[icons_a_tap_names_the]")
 	row = _flow()
 	row.add_theme_constant_override("h_separation", 2)
@@ -879,6 +900,31 @@ func layout(_screen: Vector2) -> void:
 	panel.custom_minimum_size.x = 0.0
 	box.custom_minimum_size.x = ROW_WIDTH + 2 * UiStyle.BAR_GAP + UiStyle.SCROLL_BAR
 	_scroll.custom_minimum_size = Vector2(0, 80)
+
+
+## The sample of Callouts: the gallery's tabs and its button lit in the shade with their tags, a light in the middle
+## with a balloon over it.
+class SampleCallouts extends "res://src/client/ui/kit/callouts.gd":
+	var _tabs: Array
+	var _close_button: Control
+
+	func _init(tabs: Array, close_button: Control) -> void:
+		_tabs = tabs
+		_close_button = close_button
+
+	func explain() -> void:
+		var middle := (size * 0.5).floor()
+		shade.light(middle, 40)
+		var here := Rect2(middle, Vector2.ZERO).grow(40)
+		say("light", func(n: int) -> Control: return Kit.balloon(["[a_light_in_the_shade]"], n), here, ["up"],
+			{"line": false, "gaps": [4.0], "lines": [2, 3], "tail": true})
+		say("ok", func(_n: int) -> Control: return Kit.accent_button("[got_it]", close), here, ["down"],
+			{"line": false, "gaps": [10.0]})
+		for c: Control in _tabs:
+			light(c)
+		light(_close_button)
+		say("tab", func(n: int) -> Control: return Kit.paper(["[tabs]"], n), _tabs[1], ["down", "up"])
+		say("close", func(n: int) -> Control: return Kit.paper([Kit.key_cap("Esc"), "[close]"], n), _close_button, ["up", "down"])
 
 
 ## A sample window of the «Окна» page: a title, a line and «Закрыть»; `whole`: a `full` one.

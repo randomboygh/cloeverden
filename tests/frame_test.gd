@@ -68,10 +68,12 @@ const BACK := "back to the surface"
 const MOWING := "mowing"
 const DIGGING := "digging with tools"
 const ACTION := "action button"
-## A swing of the scythe and what it takes up cost 0.6 to 0.8 of a chunk in one frame by themselves (13-20 ms of 21-27 in
-## 31 runs of CI, 2026-12-22), so a machine's stall of some 10 ms in that one frame failed the check twice. A chunk's
-## work slipping into it still passes this many chunks; a cheaper swing would let it go.
-const MOWING_ROOM := 1.5
+## How many chunks the worst frame of a scenario may take past the budgets, where one chunk is too few: its own one-off
+## work is dear, and a machine's stall of some 10-15 ms in that one frame failed the check. A swing of the scythe and
+## what it takes up cost 0.5 to 0.8 of a chunk (13-20 ms of 21-27 in 31 runs of CI, 2026-12-22), a dig or a thing taken
+## up with the action button 0.4 to 0.55 (14 runs of the same day). A chunk's work slipping into such a frame still
+## passes this many chunks; cheaper swings, digs and pickups would let the room go.
+const ROOM := {MOWING: 1.5, ACTION: 1.4}
 ## The frames of a jump from afar that carry its one-off work: LANDING into the cave and
 ## BACK out of it (see there).
 const JUMP_EVENTS := 2
@@ -1368,7 +1370,7 @@ func _run_idle() -> void:
 		_check(over_free <= stalls, "%s keeps the rest of a frame under %.1f ms" % [r[0], free_limit])
 		if r[0] in [LANDING, BACK, MOWING, DIGGING, ACTION]:
 			# Their one-off frames (events) pass the limit, but never by a chunk.
-			var most: float = chunk_ms * (MOWING_ROOM if r[0] == MOWING else 1.0)
+			var most: float = chunk_ms * float(ROOM.get(r[0], 1.0))
 			_check(worst_free < most, "%s: no frame takes a chunk past the budgets (%.1f ms of %.1f)" % [
 				r[0], worst_free, most])
 	_check(Lang.missed.is_empty(), "every text shown has its Russian: %s" % [Lang.missed])

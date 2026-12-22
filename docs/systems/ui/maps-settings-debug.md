@@ -163,12 +163,13 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   switches, actions, section strips (with a name, a picture alone), explanations, places; cells with a number, a
   hand, a key, a bar, quality, the character's slots (PersonPanel's looks), pale, the chosen thing's chips, the
   «State» chips (`PersonEffects.show_list` with a sample list), the weight gauge; input fields; scrolled lists;
-  a sample window and a sample `full` window opened over the gallery; text colours, the large font, frames
-  (panel, well, field, slot, stage, frame), the speech balloon and all `UiStyle.ICONS` icons. «Vibration» has a button for every pattern of `Vibration.PATTERNS` (named in
+  a sample window and a sample `full` window opened over the gallery, the words at the controls themselves (`Callouts`,
+  here at the gallery's own tabs and button); text colours, the large font, frames
+  (panel, well, field, slot, stage, frame), the speech balloon, the paper tags, the keys' caps and all `UiStyle.ICONS` icons. «Vibration» has a button for every pattern of `Vibration.PATTERNS` (named in
   `UiGallery.VIBRATIONS`, under the step of the setting it needs) and hurts and a strike's tick; a tap buzzes it
   whatever the setting (`Vibration.feel`, `feel_pulse`), with no click buzz over it (`Sound.OWN_BUZZ`). Everything is
   pressable, the line under the page says what was pressed; the gallery does not change the game. A new shared
-  element is added here too. The shots `ui-gallery-<tab>`, `ui-gallery-full` (the sample full window) and
+  element is added here too. The shots `ui-gallery-<tab>`, `ui-gallery-full` (the sample full window), `ui-gallery-callouts` and
   `ui-gallery-slots-end`, `ui-gallery-vibration-end` (`gallery_scroll`) in `tools/shot/shots.gd`.
   «Screen effects» (`screen_effects.gd`, «Testing» → «Debug» → «Tools», loaded only on opening) lists every effect
   laid over the whole screen, by group (`ScreenEffects.GROUPS`): death (the twelve looks of `DeathFx.LOOKS`, shown

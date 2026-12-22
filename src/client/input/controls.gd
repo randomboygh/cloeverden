@@ -301,7 +301,7 @@ func unhandled_input(event: InputEvent) -> void:
 			"shadows":
 				game.settings.toggle_shadows()
 			"help":
-				game.settings.set_value("show_help", not show_help)
+				game.hud.toggle_help()
 			"photo":
 				game.hud.open_photo()
 	elif event is InputEventMouseMotion:

@@ -392,7 +392,7 @@ func _process(delta: float) -> void:
 			warmup = null
 			perf.warmed_up()
 			StartTimes.add_to_kept("warm-up", ShaderWarmup.short)
-			StartTimes.keep_shaders()
+			Leftovers.clear(StartTimes.keep_shaders())
 			hud.set_loading("")
 		elif menu == null:
 			# Only without a menu (tests, tools): the loading screen says it itself.

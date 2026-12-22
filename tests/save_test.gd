@@ -972,6 +972,18 @@ func _walk_windows(main: Node) -> void:
 		_check(close != null and await _tap(close), "walk: the sample's «Закрыть» takes a tap")
 		await _frames(3)
 		_check(_top_system(hud) == gallery, "walk: the gallery is on top again after %s" % key)
+	# The words at the gallery's own controls (Callouts): over it, gone by a tap on their button.
+	var show := _button_in(gallery, "[show_the_words]")
+	_check(show != null and await _tap(show), "walk: the gallery's [show_the_words] takes a tap")
+	await _frames(2)
+	var words := _top_system(hud)
+	_check(words != null and words != gallery and words.has_method("takes"), "walk: the words stand over the gallery")
+	if words != null and words.has_method("takes"):
+		await _card_takes(words)
+		var got_it := _button_in(words, "[got_it]")
+		_check(got_it != null and await _tap(got_it), "walk: their «Понятно» takes a tap")
+		await _frames(3)
+		_check(_top_system(hud) == gallery, "walk: the gallery is on top again after the words")
 	var close_gallery := _button_in(gallery, "[close]")
 	_check(close_gallery != null and await _tap(close_gallery), "walk: the gallery's «Закрыть» takes a tap")
 	await _frames(3)
@@ -1474,6 +1486,148 @@ func _large_interface(main: Node) -> void:
 	main.view.turning = turns
 	root.size = was
 	await _frames(3)
+
+
+## The controls card (ControlsCard, EntryCards): it opens by itself once the main menu has gone, for a newcomer alone; in its
+## first moments no tap closes it, then one does and reaches nothing under it, and it is not shown again. Opened from the
+## settings or by its key, a press on a control kept bright closes it and is that control's own. On a phone at every size of
+## the interface, upright and lying down, and on a computer all it says has room: on the screen, over nothing bright.
+func _controls_card(main: Node) -> void:
+	var hud = main.hud
+	var s = main.settings
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var touch: bool = main.controls.touch
+	main.view.turning = true
+	root.size = Vector2i(1200, 2608)
+	main.controls.set_touch(true)
+	s.values.controls_due = true
+	main._build_menu()
+	await _wait_ms(900)
+	_check(hud.cards.card == null, "no controls card under the main menu")
+	main.menu.close()
+	await _card_open(hud)
+	var card: Control = hud.cards.card
+	_check(card != null and hud.cards.shown == "controls", "a newcomer who enters the world is shown the controls")
+	if card == null:
+		return
+	# The middle of the screen's left edge: the world, with nothing said there.
+	var free := Vector2(30.0, root.size.y * 0.4)
+	_touch(free, true)
+	await _frames(1)
+	_touch(free, false)
+	await _frames(2)
+	_check(is_instance_valid(card) and hud.cards.card == card, "a tap in its first moments does not close it")
+	await _card_takes(card)
+	_touch(free, true)
+	await _frames(2)
+	_check(hud.cards.card == card, "nor does it go as a finger lands")
+	_touch(free, false)
+	await _frames(3)
+	_check(hud.cards.card == null and not s.values.controls_due, "a tap closes it, and it was read")
+	_check(not main.controls.tap_walk.walking() and main.controls.stroke.is_empty(), "the tap that closed it does nothing in the world")
+	hud.entered_world()
+	await _wait_ms(900)
+	_check(hud.cards.card == null, "it is not shown to one who has read it")
+	main.menu.get_parent().queue_free()
+	main.menu = null
+	await _frames(2)
+	# From the settings, over the world: the pause and the settings go.
+	hud.toggle_menu()
+	hud.open_settings("settings")
+	hud.settings_menu().show_section("interface")
+	await _frames(2)
+	var row := _button_in(hud.settings_menu(), "[controls_card]")
+	_check(row != null, "the settings' «Интерфейс» has the controls card")
+	if row != null:
+		row.pressed.emit()
+	await _card_open(hud)
+	card = hud.cards.card
+	_check(card != null and not main.get_tree().paused and not hud.window_open(), "it opens it over the world, the pause and the settings gone")
+	if card != null:
+		await _card_takes(card)
+		# A press on the bag's button, bright: the card goes, the bag opens.
+		var bag: Vector2 = hud._bag_button.get_global_rect().get_center()
+		_touch(bag, true)
+		await _frames(2)
+		_touch(bag, false)
+		await _frames(3)
+		_check(hud.cards.card == null and hud.bag.visible, "a press on a button it keeps bright is that button's own")
+		if hud.bag.visible:
+			hud.toggle_bag()
+	# A window that comes over it puts it away unread; it comes back after.
+	hud.open_controls()
+	await _card_open(hud)
+	hud.toggle_bag()
+	await _frames(2)
+	_check(hud.cards.card == null and hud.cards.waits("controls"), "the bag opened puts it away")
+	hud.toggle_bag()
+	await _card_open(hud)
+	_check(hud.cards.card != null, "the bag closed, it is back")
+	hud.cards.close()
+	# Its key: while the list of keys shows in the corner it puts that away, else it opens the card.
+	main.controls.set_touch(false)
+	s.set_value("show_help", true)
+	hud.toggle_help()
+	await _wait_ms(200)
+	_check(hud.cards.card == null and not s.values.show_help, "the key puts the list of keys away while it shows")
+	hud.toggle_help()
+	await _card_open(hud)
+	_check(hud.cards.card != null, "else it opens the card")
+	hud.cards.close()
+	await _frames(2)
+	# Room for all it says, by the size of the interface and the screen.
+	for on: bool in [true, false]:
+		main.controls.set_touch(on)
+		main.view.turning = on
+		for px: Vector2i in ([Vector2i(1200, 2608), Vector2i(2608, 1200), Vector2i(720, 1280)] if on else [Vector2i(1280, 720), Vector2i(1920, 1080)]):
+			root.size = px
+			for size: int in ([0, 2, 3, 4] if on else [2, 3]):
+				s.set_value("ui_size", size)
+				await _frames(3)
+				hud.open_controls()
+				await _card_open(hud)
+				_card_fits(hud, "size %d at %s" % [size, px])
+				hud.cards.close()
+				await _frames(1)
+	s.set_value("ui_size", 2)
+	main.controls.set_touch(touch)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## Waits till a card stands over the game, some seconds at the most.
+func _card_open(hud: Node) -> void:
+	var until := Time.get_ticks_msec() + 6000
+	while hud.cards.card == null and Time.get_ticks_msec() < until:
+		await process_frame
+
+
+## Waits till card `card` takes taps.
+func _card_takes(card: Control) -> void:
+	var until := Time.get_ticks_msec() + 6000
+	while is_instance_valid(card) and not card.takes() and Time.get_ticks_msec() < until:
+		await process_frame
+
+
+## All that the card open says has its place on the screen, over no control kept bright and nothing said before.
+func _card_fits(hud: Node, at: String) -> void:
+	var card: Control = hud.cards.card
+	if card == null:
+		_check(false, "the controls card opens, %s" % at)
+		return
+	var lost: Array = card._said.filter(func(a: Dictionary) -> bool: return not card._rects.has(a.id)).map(
+		func(a: Dictionary) -> String: return a.id)
+	_check(lost.is_empty() and card._said.size() >= 7, "the card has room for all of its %d words, %s: %s" % [card._said.size(), at, lost])
+	var screen := Rect2(Vector2.ZERO, card.size)
+	var ids: Array = card._rects.keys()
+	for i in ids.size():
+		var r: Rect2 = card._rects[ids[i]]
+		var over: Array = card._lit.keys().filter(func(c: Control) -> bool: return c.is_visible_in_tree() and r.intersects(card.rect_of(c)))
+		var on: Array = ids.slice(0, i).filter(func(id: String) -> bool: return r.intersects(card._rects[id]))
+		_check(screen.encloses(r) and over.is_empty() and on.is_empty(),
+			"%s of the card keeps to its place, %s: %s over %s %s" % [ids[i], at, r, over, on])
 
 
 ## A window whose wrapped texts no container has laid out yet is not taken for too large for the screen
@@ -3285,6 +3439,7 @@ func _run_clear_data() -> void:
 		await _every_window(main)
 	await _large_interface(main)
 	await _whole_music(main)
+	await _controls_card(main)
 	await _photo_mode(main)
 	await _held_props(main)
 	await _held_blueprint(main)

@@ -37,6 +37,25 @@ whole on the screen; let go, it goes back to its place (`floating_stick`, `Hud.s
 other control, so the hotbar, the chat and the buttons over it keep their touches; it hands its finger's events to
 the stick (`TouchStick.take`), which takes none of its own while floating.
 
+The controls card (queue 2ш item 5, the owner's picks 2026-12-22): the words at the buttons themselves (`ControlsCard`,
+`src/client/ui/controls_card.gd`, a card of the kit's `Callouts`, [kit.md](kit.md)). On a touch screen: the stick, the
+action, the jump, the bag, the level, the camera, a balloon over the character in a light («Tap a tree, a bush, the
+ground…»), a finger held on a button, «Got it». With a keyboard: the walking keys round the character, a hand on each
+button of the mouse, the jump and the action before the character, the parts of the screen with their keys, all as bound
+now (`Keys`). It teaches only what the player has: a hidden button gets no words, two fingers are told of where they turn
+the camera, the balloon says «close by» where a tap does not walk (`tap_walk`). It opens by itself once, as a player who
+never ran the game enters their first world (`controls_due`: on from a start that finds no settings,
+`SettingsStore.load`; who played before is not shown it), and again from «Interface → Controls card» or by the key H
+(`Hud.open_controls`). The key first puts away the list of keys in the corner while that shows (`Hud.toggle_help`): a
+newcomer has the list off (`show_help`), who played before the card came keeps it as it was. The game goes on under
+the card; any key of the game closes it and does its work.
+
+The cards over the game wait for their moment in a line, one at a time (`EntryCards`, `src/client/ui/entry_cards.gd`,
+`Hud.cards`): `ask(id, order, make, read)`, the lower order first (`CONTROLS` 0, `SERVER` 10). One opens once the player is
+in the world, the main menu's picture gone, with no window, pause, sleep, death, duel, photo mode or benchmark over the
+game for 0.4 s; what comes over the one shown puts it away and it opens again later; closed by the player, `read` is
+called and the next one comes. A new card of the entry (a server's rules) goes there.
+
 The windows at the bottom (queue 2м item 5): «Interface → Windows» puts the bag's window (the bag, the craft, a chest
 and its other tabs) of a phone held upright in the middle (as before, the default), at the bottom `LOW_GAP` over the
 hotbar and its tab of the load (`bar_top`), or at the bottom over the hotbar too (`low_windows`,
