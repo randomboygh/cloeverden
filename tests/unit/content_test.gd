@@ -377,6 +377,11 @@ func _test_old_worlds() -> void:
 	_check(later == without.call(["tools/chest", "tools/workbench", "animals/wolf"]),
 		"a bundle of things to make that came later joins; one with creatures does not, nor one that needs a bundle the world left out: %s"
 			% [all.filter(func(b: String) -> bool: return not b in later)])
+	var no_wolf: Array = without.call(["animals/wolf"])
+	Content.universe()["animals/wolf"].info.joins = true
+	_check(Mods.of_world({"content": 9, "mods": no_wolf, "known": no_wolf}) == all and Mods.of_world({"content": 9, "mods": no_wolf, "known": all}) == no_wolf,
+		"one with creatures that says it `joins` comes into a world that did not know it, and stays out of one begun without it on purpose")
+	Content.universe()["animals/wolf"].info.erase("joins")
 	# Bundles with cells, trees or creatures that came later never join an old world, so no
 	# bundle such a world has may need one: the kiln once made the roof tiles and left the
 	# old worlds without it and the 25 bundles behind it (#982). Add each new one here.

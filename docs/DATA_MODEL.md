@@ -25,7 +25,7 @@ record (an entity).
 ```
 content/<mod>/mod.yaml            id, title, version, api (1), requires, wants, hand
 content/<mod>/README.md           how the mod is built (in Russian)
-content/<mod>/<bundle>/bundle.yaml title, requires, wants, hand
+content/<mod>/<bundle>/bundle.yaml title, requires, wants, joins (its creatures come into begun worlds), hand
 content/<mod>/<bundle>/data/<kind>.yaml   records
 content/<mod>/<bundle>/{sprites,icons,models,textures,sounds}/   the bundle's assets
 content/<mod>/common/             assets shared by the mod's bundles (Content.asset looks in the bundle, then here)

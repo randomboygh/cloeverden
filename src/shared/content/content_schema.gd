@@ -1744,6 +1744,9 @@ const BUNDLE_SCHEMA := {
 	"title": {"type": "string"},
 	"requires": {"type": "list", "of": "string", "default": []},
 	"wants": {"type": "list", "of": "string", "default": []},
+	# Its creatures come into the worlds begun without it too, to the lands of their biomes (Mods.additive:
+	# otherwise a bundle with creatures joins none); one with cells or things that grow never does.
+	"joins": {"type": "bool", "default": false},
 	# As a mod's: the bundle's files made or finished by hand (tools/hand_art.gd).
 	"hand": {"type": "list", "of": "string", "default": []},
 }

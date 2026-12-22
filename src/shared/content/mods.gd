@@ -36,7 +36,8 @@ const RENAMED := {"birds": ["animals/sparrow"], "sounds": ["sounds/nature", "sou
 const SPLITS := [[2, "plants"], [3, "tools"], [4, "sounds"], [4, "music"], [5, "materials"], [7, "resources"],
 	[7, "materials"], [8, "biomes"]]
 ## The kinds of records a bundle may hold to join a world saved without it (`additive`):
-## things to make and their sounds, nothing that changes the land or the numbers of its cells.
+## things to make and their sounds, nothing that changes the land or the numbers of its cells; `creatures` too
+## when its bundle.yaml says it `joins`.
 const ADDITIVE := ["items", "recipes", "eras", "starts", "sounds", "music", "skills", "guide", "melodies", "illnesses", "blueprints"]
 ## The bundles that may join a world (`additive`) there were before world.json kept the
 ## bundles a world knew (`known`): a world saved before knew them all, the torch only
@@ -172,14 +173,15 @@ static func why(bundle: String, dropped: Dictionary) -> Array:
 
 
 ## Whether `bundle` only adds things to make (its records and patches all of ADDITIVE
-## kinds): no cells, trees, bushes, plants, biomes or creatures, so it may join a world
-## saved without it and the land stays the same.
+## kinds): no cells, trees, bushes, plants or biomes, and no creatures but in one that
+## `joins`, so it may join a world saved without it and the land stays the same.
 static func additive(bundle: String) -> bool:
 	var u: Dictionary = Content.universe().get(bundle, {})
 	if u.is_empty():
 		return false
+	var joins: Variant = u.info.get("joins", false)
 	for kind: String in u.records:
-		if not kind in ADDITIVE and not u.records[kind].is_empty():
+		if not (kind in ADDITIVE or (kind == "creatures" and joins is bool and joins)) and not u.records[kind].is_empty():
 			return false
 	return true
 
@@ -190,8 +192,9 @@ static func additive(bundle: String) -> bool:
 ## mod), a mod split out of the base game since (SPLITS), and a bundle new to it that only
 ## adds things to make (`additive`), when the world has a bundle of its mod and what the
 ## new one needs. A bundle the world knew (`known`, every bundle there was when it was
-## saved; OLD_ADDITIVE before it kept them) and left out stays out; one with cells, trees
-## or creatures never joins, so the land and the numbers of its cells stay.
+## saved; OLD_ADDITIVE before it kept them) and left out stays out; one with cells or trees
+## never joins, so the land and the numbers of its cells stay, nor one with creatures that
+## does not say it `joins`.
 static func of_world(meta: Dictionary) -> Array:
 	var content := int(meta.get("content", 1))
 	var mods: Array = Array(meta.get("mods", available())).filter(func(m) -> bool: return m is String)

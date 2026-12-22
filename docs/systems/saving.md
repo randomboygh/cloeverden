@@ -163,12 +163,13 @@ by the `content` mark (below), the numbers in chunks by `numberings`.
 - before 2…8 — the mods split off the base (plants, tools, sounds, music, materials, resources, biomes,
   `Mods.SPLITS`) are added to the world's set; before 6 — the list of mods is expanded into bundles
   (`Mods.expand`, `Mods.RENAMED`);
-- a supplementing bundle (only items, recipes, eras, the start and sounds: `Mods.additive`) enters a world
+- a supplementing bundle (only items, recipes, eras, the start and sounds, and beasts when its `bundle.yaml`
+  says `joins: true`: `Mods.additive`) enters a world
   with its mod, if the world did not know it and the world has what it needs (decision 4А, `Mods.of_world`).
   What the world knew is written by `known` in `world.json` (all the bundles at the moment of saving), so a
   bundle the player switched off stays off; a world saved before `known` knew the bundles
-  `Mods.OLD_ADDITIVE`, and the torch — from the mark 9. A bundle with cells, trees, shrubs, plants, biomes or
-  beasts does not enter an old world: it changes the ground and the material numbers;
+  `Mods.OLD_ADDITIVE`, and the torch — from the mark 9. A bundle with cells, trees, shrubs, plants or biomes
+  does not enter an old world: it changes the ground and the material numbers;
 - the numbers in chunk files (cells' materials, tree species, bush types, column biomes) follow the load
   order of the mods, which a mod update or a missing bundle changes. `world.json` keeps every order its chunks
   were written in (`numberings`: a list of `{materials, trees, bushes, biomes}` id lists) and each chunk file
