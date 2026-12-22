@@ -5,6 +5,7 @@ extends "res://tools/shot/shot_menus.gd"
 ## input and requests, as a player's does. A part of tools/shot.gd (its chain of parts is told there).
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const Trample := preload("res://src/client/world/trample.gd")
 
 ## The cell the player's feet were in at the clip's first frame: the acts' cells are told off it, so a walk
 ## does not move them.
@@ -98,6 +99,8 @@ func _build_and_farm(shot: Dictionary) -> void:
 	if shot.has("set_in") or not wanted.is_empty():
 		for i in 30:
 			await process_frame
+		# The grass trodden while the scene was set stands up again.
+		main.tracks.trample.step(Trample.LIFE + 1.0)
 	if not wanted.is_empty() and main.build.on:
 		# What was new in the bag went into the hand and turned the panel to its tab: a things' tab shades every
 		# block (BuildPalette.only).

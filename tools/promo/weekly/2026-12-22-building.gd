@@ -101,7 +101,7 @@ static var SHOTS := {
 		"put": [["tools:table", [2.0, 1.0], {"top": ["tools:table_bread", "", "", "tools:table_cups"]}],
 			["tools:wooden_chair", [2.0, 0.0], {"turn": 0}], ["tools:wooden_bed", [-6.0, 0.0]], ["tools:cupboard", [6.0, -4.0]],
 			["tools:chest", [4.0, -4.0]], ["tools:rug_large", [-3.0, 1.0], {"text": "made"}],
-			["tools:canvas_wide", [-1.0, -4.0], {"text": "made"}]],
+			["plants:spruce_garland", [-1.0, -4.0]], ["plants:spruce_wreath", [1.0, -4.0]]],
 		"acts": [[4, 24, "go", [[4, 0, 0], [22, -4.0, 0.0], [24, -4.0, 0.0]]], [24, 24, "light", "tools:torch", [-5, 1, -4], 1],
 			[30, 48, "go", [[30, -4.0, 0.0], [46, -1.0, 0.0], [48, -1.0, 0.0]]], [48, 48, "light", "tools:lantern", [-2, 3, -4], 5],
 			[54, 72, "go", [[54, -1.0, 0.0], [70, 2.0, 0.0], [72, 2.0, 0.0]]], [72, 72, "light", "tools:lantern", [3, 3, -4], 5],
