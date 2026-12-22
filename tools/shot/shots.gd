@@ -3202,6 +3202,9 @@ const SHOTS := {
 		"gallery_scroll": 9999},
 	"ui-gallery-full": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows",
 		"sample": true},
+	# The test window of the rule «one streak to a line» (GlintLines), the sun low on the right.
+	"ui-gallery-light": {"time": 0.36, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows",
+		"light_window": true},
 	# The words at the gallery's own tabs and button (Callouts).
 	"ui-gallery-callouts": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows",
 		"callouts": true},

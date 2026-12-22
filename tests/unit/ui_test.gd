@@ -1665,6 +1665,11 @@ func _test_gallery() -> void:
 	_check(sample.get_parent() == host and sample.full, "the windows tab opens a full sample window")
 	sample.back()
 	_check(sample.is_queued_for_deletion(), "the sample window closes")
+	var light: Control = gallery.open_light()
+	light._ready()
+	_check(light.get_parent() == host and light.box.get_child_count() > 4, "the windows tab opens the test window of the light")
+	light.back()
+	_check(light.is_queued_for_deletion(), "the light's test window closes")
 	# Its words at the controls themselves (Callouts): each has room, the tabs are lit; read, they go and it is told.
 	# (Out of the tree every tab stands in the window's corner: the screen a little wider, a tag has room beside it.)
 	host.size.x = 440

@@ -78,8 +78,7 @@ func _ready() -> void:
 	add_child(glass)
 	cards = EntryCards.new(self)
 	add_child(cards)
-	GlintLines.parts = [_left] + fader.parts()
-	GlintLines.passing = fader.others()
+	GlintLines.set_screen([_left] + fader.parts(), fader.others())
 
 
 ## Who sleeps on the server (Protocol.SLEEPERS), for the sleeper's screen.

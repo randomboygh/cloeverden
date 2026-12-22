@@ -168,13 +168,14 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   «State» chips (`PersonEffects.show_list` with a sample list), the weight gauge; the dots by their rule ([kit.md](kit.md)
   «Dots»): their colours, a stack of them, a small way of a tab, kinds and cells that goes out as the game's do
   (`DotsWay`), the light of a new part; input fields; scrolled lists;
-  a sample window and a sample `full` window opened over the gallery, the words at the controls themselves (`Callouts`,
-  here at the gallery's own tabs and button); text colours, the large font, frames
+  a sample window and a sample `full` window opened over the gallery, the test window of the streaks of light
+  (`LightWindow`, [kit.md](kit.md) «One streak to a line»), the words at the controls themselves (`Callouts`, here at the
+  gallery's own tabs and button); text colours, the large font, frames
   (panel, well, field, slot, stage, frame), the speech balloon, the paper tags, the keys' caps and all `UiStyle.ICONS` icons. «Vibration» has a button for every pattern of `Vibration.PATTERNS` (named in
   `UiGallery.VIBRATIONS`, under the step of the setting it needs) and hurts and a strike's tick; a tap buzzes it
   whatever the setting (`Vibration.feel`, `feel_pulse`), with no click buzz over it (`Sound.OWN_BUZZ`). Everything is
   pressable, the line under the page says what was pressed; the gallery does not change the game. A new shared
-  element is added here too. The shots `ui-gallery-<tab>`, `ui-gallery-full` (the sample full window), `ui-gallery-callouts` and
+  element is added here too. The shots `ui-gallery-<tab>`, `ui-gallery-full` (the sample full window), `ui-gallery-light` (the streaks' test window), `ui-gallery-callouts` and
   `ui-gallery-slots-end`, `ui-gallery-vibration-end` (`gallery_scroll`) in `tools/shot/shots.gd`.
   «Screen effects» (`screen_effects.gd`, «Testing» → «Debug» → «Tools», loaded only on opening) lists every effect
   laid over the whole screen, by group (`ScreenEffects.GROUPS`): death (the twelve looks of `DeathFx.LOOKS`, shown
@@ -198,24 +199,32 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   after all the cells beside it (`_ink`), and is faded by `fade`, never `modulate`; the touch stick sends its
   shapes as one triangle list. Phone layout, xvfb: the HUD 73 → 29 calls, the bag 213 → 86, the craft tab 154 → 74.
   A Sprite3D draws a whole texture: give it `UiStyle.icon_alone(name)`, not an atlas region.
-- The sun's glint (2026-12-21, user picks: lit edge + shade, one streak per row): panels and buttons (`PatchBox.glint`,
-  set by `UiStyle.panel/tinted_panel/stage` and a button's normal/hover states) glow faintly on the lighter band
-  facing the sun or the moon, with a short streak (`==== ==`) slid along the top towards the light's side of the
-  screen and an upright one on the lit side; the bottom and far side lie in a faint shade. Whole-pixel colours only:
+- The sun's glint (2026-12-21, user picks: lit edge + shade; 2026-12-22: one streak to a line): panels and buttons
+  (`PatchBox.glint`, set by `UiStyle.panel/tinted_panel/stage` and a button's normal/hover states) glow faintly on the
+  lighter band facing the sun or the moon; the bottom and far side lie in a faint shade. Whole-pixel colours only:
   warm white by day, orange at a low sun, pale blue by the moon; dimmer under clouds, none on a moonless night. A window's
   frame catches it fully; a button inside a panel the less the lower it stands in it, hardly at all at its bottom
   (`PatchBox._nearness`, 0.95 at the top to 0.5 at the bottom, in four steps). The octagonal touch buttons catch it on
-  their straight edges (`PatchBox.corner_cut`), the stick on its ring's (`TouchStick._glint`). Of
-  buttons side by side (in a BoxContainer by its shown children's order, else a row by their global rects,
-  `_streak_here`) only one gets the streaks, the one as far along
-  the row as the light is across the screen (in a column the top one); in a list marked by `Kit.one_streak` words and
-  cards between buttons do not part them, only a section strip does (`PatchBox.first_in_list`). When the time of day turns (the light's kind
-  changes: sunrise, sunset, moonrise) a spark flares at each streak's lit end, one after another from the light's side
-  (`UiLight.spark_arm`, ~1.3 s; the interface is redrawn at each 75 ms step of theirs, `SPARK_TICK`, not every frame;
-  only as the day turns by itself, when the low sun comes or goes: a jump of the clock sparks nothing). Where the light is: `common/ui_light.gd`
-  (`UiLight`, aimed by `Sky._aim_ui` from `sun_view`; it changes in whole steps and bumps `version`; shared with the
-  glass HUD). `Hud.catch_light` redraws the shown parts of the game's layers when `version` changes (~50 controls,
-  ~0.15 ms on a PC, a few times a game hour and at a camera turn) and a few frames after a HUD part is shown or hidden.
+  their straight edges (`PatchBox.corner_cut`), the stick on its ring's (`TouchStick._glint`).
+  The streaks (`======== ==`) lie one to a line of frames ([kit.md](kit.md) «One streak to a line»): `common/glint_lines.gd`
+  (`GlintLines`). A frame tells of itself as it is drawn (`meet`) and draws the pieces of the streaks that fall on it
+  (`Frame.lit`). The lines are laid (`_lay`) when something shown has moved, come or gone (looked for every `LOOK_EVERY`
+  frames): the frames in one window (`Place.ground`, the outermost lit frame that holds them), those of the game's screen
+  (`set_screen`, told by the Hud) along its top and along its bottom, the cards of a list together, windows lying over one
+  another apart (`_layers`). Tops up to `LEVEL` 12 px apart are one row, sides up to `PLUMB` 32 px one column. The messages
+  and the chat have lit edges only, or each would move the streaks, and so have strips lower than `THIN` 20 px
+  (the bag's meter, the clock). Then only the pieces move, a pixel at a time, and only the frames they left or came to are
+  drawn anew: ~0.3 ms to lay a window of 16 frames, ~0.05 ms to move its pieces (a cloud machine).
+  When the time of day turns (the light's kind changes: sunrise, sunset, moonrise) a spark flares at each streak's lit end
+  (`Frame.tip`), one after another from the light's side (`UiLight.spark_arm`, ~1.3 s; the interface is redrawn at each
+  75 ms step of theirs, `SPARK_TICK`, not every frame; only as the day turns by itself, when the low sun comes or goes: a
+  jump of the clock sparks nothing).
+  Where the light is: `common/ui_light.gd` (`UiLight`, aimed by `Sky._aim_ui` by the light's bearing on the screen, so a
+  turn of the camera moves it). It goes evenly from the right edge at sunrise over the middle at noon to the left edge at
+  sunset, the moon the same by night: `place` and `rise` (its height) to the pixel for the streaks, `side` in whole steps
+  for the lit edges, which bump `version`. `Hud.catch_light` redraws the shown parts of the game's layers when `version`
+  changes (~50 controls, ~0.15 ms on a PC, a few times a game hour and at a camera turn) and a few frames after a HUD part
+  is shown or hidden.
 - Shared: `src/client/common/ui_style.gd` (it extends `common/ui_icons.gd`, the drawings of the icons, `ICONS`; panels, frames, buttons, the font; `accent(b)` — the amber «press» button, `arm` /
   `succeed` — red and green, `well()` — the shared sunken frame of text), `item_icons.gd` (item pictures
   `icons/<icon>.png` 12×12 and the icons of `assets/ui/`, among them the bare hands, `hand` (the right one) and

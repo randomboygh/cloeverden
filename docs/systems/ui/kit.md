@@ -25,11 +25,20 @@ the settings the wide buttons that open one of the window's own pages (`SUB_PAGE
 opens a page (`choice_rows.gd`, `open`: the mods of «New game») has the same picture. Mark every new one. Shown in the
 gallery's «Buttons».
 
-**The sun's streak** (the owner's rule, 2026-12-22). The streak of light (`PatchBox`,
-[maps-settings-debug.md](maps-settings-debug.md)) never lies on buttons one after another, across or down. Buttons
-standing close are found by the frame itself; a list whose buttons have words between them (a player's row and their
-stats) or stand in cards is marked with `Kit.one_streak(list)`: then only the first row of buttons in use of each
-section (`Kit.section` starts a new one) has the streak. The tab «Команда» is such a list; mark every new one.
+**One streak to a line** (the owner's rule, 2026-12-22). Every frame that faces the sun or the moon has lit edges
+([maps-settings-debug.md](maps-settings-debug.md) «The sun's glint»). The streak of light on them is one for all that
+stand on one horizontal or on one vertical, and as the light goes over the sky it runs through every one of them:
+- What stands level, tabs, buttons, panels and octagons alike, is one surface with one streak on its upper edges: at the
+  row's right end at sunrise, in the middle at noon, at the left end at sunset, passing from frame to frame over the gaps.
+- What ends on the light's side of a window, one under another, has one upright streak in the same way: low at sunrise
+  and sunset, up as the light climbs, none while the light is overhead.
+- What stands under a row that has a streak, or behind such a column, has lit edges only; so has a window's own frame
+  when something inside it is lit. The top and the bottom of the game's screen are apart, as two windows.
+- The streak is long, a quarter of its line and 60 px at most (43 px upright), so it lies on two or three buttons at once
+  (the owner's pick of three lengths).
+
+`GlintLines` (`src/client/common/glint_lines.gd`) finds the lines by where the frames stand: a new window, list or row needs
+no mark. The test window of the rule is in the gallery's «Windows» (`LightWindow`, shot `ui-gallery-light`).
 
 **Titles** (the owner's rule, 2026-11-02; written here by audit 2026-12-03 UI-109). A tab carries no big title: the
 tab's name names its page, so a page under a tab row starts with its rows (or a section strip, an icon and a title),

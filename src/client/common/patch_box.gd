@@ -94,14 +94,13 @@ func draw_tinted(to_canvas_item: RID, rect: Rect2, tint: Color) -> void:
 
 
 ## The glint: the edges facing the light glow faintly (the top band, and the band on the
-## light's side when it is well to one side), with a brighter streak, a gap and a short
-## tail (`==== ==`) on the top band, slid along it towards the light's side of the screen,
-## a spark (a little star flaring up and out, UiLight.spark_arm) on the outline at its lit end when the time of
-## day turns, the sparks of the screen one after another,
-## and a short upright streak on the lit side, lower as the light is lower. The edges away
-## from the light (the bottom, and the far side) lie in a faint shade. Whole pixels of one
-## colour each (the art's rule: no gradients), drawn from UiAtlas's white pixel: the same
-## page as the frame, so the same call. Ten rects at most a frame drawn anew.
+## light's side when it is well to one side), and the edges away from it (the bottom, and the
+## far side) lie in a faint shade. Over them the pieces of the brighter streaks that fall on
+## this frame, one streak to a line of frames (GlintLines), with a spark (a little star flaring
+## up and out, UiLight.spark_arm) on the outline at the streak's lit end when the time of day
+## turns, the sparks of the screen one after another. Whole pixels of one colour each (the
+## art's rule: no gradients), drawn from UiAtlas's white pixel: the same page as the frame, so
+## the same call. Nine rects at most a frame drawn anew, its cut corners apart.
 func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
 	var w := floorf(rect.size.x)
 	var h := floorf(rect.size.y)

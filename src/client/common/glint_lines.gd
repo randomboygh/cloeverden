@@ -5,7 +5,7 @@ extends RefCounted
 ## (`meet`) and draws the pieces of the streaks that fall on it (Frame.lit); nothing is marked by hand.
 ##
 ## What stands in one window (in its frame, however deep) is parted into lines (`_rows`); so are the parts of the
-## game's screen (`parts`), those along its top and those along its bottom apart:
+## game's screen (`set_screen`), those along its top and those along its bottom apart:
 ## - the frames whose tops stand level are one surface: a streak lies on their upper edges at the light's place along
 ##   the lengths of them all together (UiLight.place), so it leaves one frame's end and comes in at the next one's start;
 ## - the frames down the light's side share an upright streak on their lit sides in the same way, at the light's height
@@ -44,10 +44,10 @@ const TALL_MOST := 43.0
 const BAND_IN := 2.0
 const BAND := 2.0
 
-## What of the game's screen stands there all the time (the Hud gives it): its frames, however deep, are the screen's.
-static var parts: Array = []
-## What comes and goes over it (the Hud's messages and chat): lit edges only, or each message would move the streaks.
-static var passing: Array = []
+## The parts of the game's screen by their instances' ids (`set_screen`): those that stand there all the time, whose
+## frames, however deep, are the screen's, and those that come and go over it.
+static var _standing := {}
+static var _passing := {}
 
 
 ## A frame that catches the light, as it was last drawn.
@@ -82,8 +82,8 @@ class Frame:
 
 
 ## What stands round a frame, one for all that one control holds: the part of the screen they are in sight in, the
-## outermost lit frame that holds them (null: none), whether they are of the game's screen (`parts`) or of what comes and
-## goes (`passing`).
+## outermost lit frame that holds them (null: none), whether they are of the game's screen or of what comes and goes over
+## it (`set_screen`).
 class Place:
 	var clip := Rect2(-1e6, -1e6, 2e6, 2e6)
 	var ground: Frame
@@ -112,6 +112,18 @@ static var _place := -1.0
 static var _rise := -1.0
 static var _right := false
 static var _far := false
+
+
+## The Hud tells which of its parts are the game's screen (`standing`) and which come and go over it (`passing`, the
+## messages and the chat): these have lit edges only, or each message would move the streaks.
+static func set_screen(standing: Array, passing: Array) -> void:
+	_standing = {}
+	for n: Node in standing:
+		_standing[n.get_instance_id()] = true
+	_passing = {}
+	for n: Node in passing:
+		_passing[n.get_instance_id()] = true
+	_stale = true
 
 
 ## The frame `item` draws now at `rect` (in its own pixels), its corners taking `ends` of its edges; what of the
@@ -170,7 +182,7 @@ static func _lay() -> void:
 		f.seen = _in_use(f)
 		if f.seen:
 			f.place = _place_in(f.item.get_parent(), known)
-			if not f.place.passes and not f.item in passing:
+			if not f.place.passes and not _passing.has(id):
 				_find(f, f.item.get_global_transform())
 				_shown.append(f)
 	# The game's screen, along its top and along its bottom; the windows (the frames no other holds, by what they stand
@@ -180,7 +192,7 @@ static func _lay() -> void:
 	var windows := {}
 	var held := {}
 	for f in _shown:
-		if f.place.on_screen or f.item in parts:
+		if f.place.on_screen or _standing.has(f.item.get_instance_id()):
 			(top if f.at.get_center().y < f.item.get_viewport_rect().size.y * 0.5 else bottom).append(f)
 		elif f.place.ground != null:
 			_put_in(held, f.place.ground, f)
@@ -238,8 +250,8 @@ static func _place_in(box: Node, known: Dictionary) -> Place:
 	var out := Place.new()
 	out.clip = over.clip
 	out.ground = over.ground
-	out.on_screen = over.on_screen or box in parts
-	out.passes = over.passes or box in passing
+	out.on_screen = over.on_screen or _standing.has(box.get_instance_id())
+	out.passes = over.passes or _passing.has(box.get_instance_id())
 	var c := box as Control
 	if c != null:
 		if c.clip_contents or c is ScrollContainer:
