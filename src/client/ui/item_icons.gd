@@ -16,6 +16,8 @@ const CardMini := preload("res://src/client/common/card_mini.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const Quality := preload("res://src/shared/game/quality.gd")
+const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 
 ## The interface's own pictures (see picture), among them the bare hands (`hand` the right one,
 ## `hand_left`) and the empty slots of the character (`slot_<place>`, Inventory's places).
@@ -177,6 +179,17 @@ static func of_breed(id: String, breed: String) -> Texture2D:
 ## Where live animal `item` keeps the picture of its breed `breed`, `<icon>_<breed>`.
 static func breed_path(item: Dictionary, breed: String) -> String:
 	return icon_path({"bundle": item.get("bundle", ""), "mod": item.get("mod", ""), "icon": "%s_%s" % [item.icon, breed]})
+
+
+## The glow of a cell with stack `s` in it (HotbarSlot.grade): the grade of its quality, a collectible card's its own;
+## -1 for none.
+static func glow_of(s) -> int:
+	if s == null:
+		return -1
+	if CardThings.is_card(s[0]):
+		var c := CardThings.read(Inventory.text_of(s))
+		return HotbarSlot.CARD_TINTS + c[1] if not c.is_empty() else -1
+	return Quality.grade(Inventory.quality(s))
 
 
 ## The collectible card that text `text` of item `item` tells of, in its grade (CardThings, CardMini), made once.
