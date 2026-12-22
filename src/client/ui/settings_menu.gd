@@ -568,6 +568,8 @@ func _add_rows(rows: Array) -> void:
 				b.clip_text = true
 				b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 				_actions[r.id] = b
+				# Its novelty mark's id (NewsMarks): "settings/<tab>/<id>".
+				b.set_meta("news_id", "%s/%s" % [_filled, r.id])
 		else:
 			_add_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else "", r[5] if r.size() > 5 else Callable())
 
@@ -585,7 +587,7 @@ func _paint_news(which: String) -> void:
 	for k: String in tab_buttons:
 		NewsMarks.paint(tab_buttons[k], "%s/%s" % [which, k])
 	if which == "settings":
-		NewsMarks.paint_page(choices.boxes(), shown, _sight)
+		NewsMarks.paint_page(choices.boxes() + _actions.values(), shown, _sight)
 	else:
 		NewsMarks.see(shown)
 		Updates.see()
@@ -1186,7 +1188,11 @@ func _other_rows() -> Array:
 ## The `interface` tab: the sizes, the minimap and which buttons show.
 func _interface_rows() -> Array:
 	var s = game.settings
-	var rows := [
+	var rows := []
+	# The controls card again (ControlsCard, Hud.open_controls): it stands over the world, so only in one.
+	if game.ready_to_play and not (game.menu != null and game.menu.is_open):
+		rows.append({"action": "[controls_card]", "id": "controls_card", "do": func() -> void: game.hud.open_controls()})
+	rows += [
 		_section("cells", "[sizes]"),
 		["[interface_size]", SIZES,
 			func() -> int: return s.values.ui_size,

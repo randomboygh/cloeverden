@@ -1577,6 +1577,21 @@ func _test_gallery() -> void:
 	_check(sample.get_parent() == host and sample.full, "the windows tab opens a full sample window")
 	sample.back()
 	_check(sample.is_queued_for_deletion(), "the sample window closes")
+	# Its words at the controls themselves (Callouts): each has room, the tabs are lit; read, they go and it is told.
+	# (Out of the tree every tab stands in the window's corner: the screen a little wider, a tag has room beside it.)
+	host.size.x = 440
+	gallery.fit()
+	var words = gallery.open_callouts()
+	words._ready()
+	words.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	words.size = host.size
+	words.lay_out()
+	var lit: Control = gallery._tab_buttons.values()[1]
+	_check(words._rects.size() == words._said.size() and words._said.size() == 4, "all the sample says has room (%s)" % [words._rects])
+	_check(lit.z_index > 0, "the gallery's tabs are lit while it speaks of them")
+	words.close()
+	_check(words.is_queued_for_deletion() and lit.z_index == 0, "read, it goes, the tabs in their own places")
+	_check(gallery._said.text.contains("[got_it]"), "and the line under the page tells it")
 	# A settings row: its right arrow steps the value and tells it.
 	gallery.show_section("rows")
 	var row: HBoxContainer = null

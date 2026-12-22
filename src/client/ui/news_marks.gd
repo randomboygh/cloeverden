@@ -27,7 +27,9 @@ const AGE_DAYS := 14
 const ROW_OUT := 4
 ## The kinds of a mark and their colours, the more important first.
 const KINDS := Dot.KINDS
-## The marked parts: id → [kind, date].
+## The third word of a mark whose part shows only in a world: no dot leads to it from the main menu.
+const WORLD := "world"
+## The marked parts: id → [kind, date], and WORLD.
 const MARKS := {
 	"settings/interface/interface_style": ["new", "2026-12-21"],
 	"settings/interface/news_marks": ["new", "2026-12-21"],
@@ -36,6 +38,7 @@ const MARKS := {
 	"settings/interface/windows": ["new", "2026-12-20"],
 	"changes/week": ["new", "2026-12-21"],
 	"settings/interface/asks_place": ["new", "2026-12-22"],
+	"settings/interface/controls_card": ["new", "2026-12-22", WORLD],
 	"person/duel": ["new", "2026-12-22"],
 	"settings/interface/interface_size": ["fix", "2026-12-22"],
 	"new/start": ["new", "2026-12-22"],
@@ -49,6 +52,8 @@ const MARKS := {
 static var enabled := true
 ## Every mark shown whatever its date or being seen (the screenshot tool, tests).
 static var all_shown := false
+## The player is in a world, not in the main menu (MenuPages).
+static var in_world := true
 ## The tests' own file.
 static var path := PATH
 ## The marks table in use (tests put their own).
@@ -91,6 +96,8 @@ static func kind(id: String) -> String:
 	if not enabled or not marks.has(id):
 		return ""
 	var m: Array = marks[id]
+	if not in_world and m.has(WORLD):
+		return ""
 	if all_shown:
 		return m[0]
 	_load()

@@ -284,9 +284,14 @@ func _paint_news() -> void:
 			NewsMarks.paint(b, ways[k], "dot")
 
 
+func _exit_tree() -> void:
+	NewsMarks.in_world = true
+
+
 ## Shows the menu over the game and hides the game's interface.
 func open() -> void:
 	is_open = true
+	NewsMarks.in_world = false
 	visible = true
 	_screen.visible = true
 	_want_play = false
@@ -310,6 +315,7 @@ func close() -> void:
 		LoadTrace.finish()
 		StartTimes.mark("play")
 	is_open = false
+	NewsMarks.in_world = true
 	_want_play = false
 	_entered = true
 	back_to = ""
