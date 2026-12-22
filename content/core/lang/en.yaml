@@ -3742,6 +3742,7 @@
 "[core.tips.fog]": "White fog at the edge of the view means the world is still building there; after a long jump wait a moment and it melts away."
 "[core.guide.tips_together]": "Together"
 "[core.tips.friends]": "To play with friends choose «Multiplayer» → «Create a server» and send them the link it shows."
+"[core.tips.away_queue]": "Left the server? Your craft queue goes on without you, as long as its station stands near and its fire burns."
 "[core.tips.team]": "Invite a player to your team: teammates share land rights and come back to life at the team's campfires."
 "[core.tips.boundary_post]": "A boundary post claims land for you or your team: others can't build or take things there, and abandoned land decays in time."
 "[core.tips.help]": "Has the action button turned lilac? Press it to help the player beside you: two work 2.2 times faster."
@@ -4726,6 +4727,11 @@
 "[the_bag_is_full_the]": "The bag is full: the fish got away"
 "[no_bite]": "No bite"
 "[it_got_away]": "It got away"
+
+# src/shared/game/away_work.gd
+"[made_while_away]": "Made while you were away: %s"
+"[made_while_away_two]": "Made while you were away: %s, %s"
+"[made_while_away_and_more]": "Made while you were away: %s, %s and %d more"
 
 # src/shared/game/bot_brain.gd
 "[hi]": "Hi!"

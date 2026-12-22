@@ -140,7 +140,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   or the tool comes out whole and unsigned.
 - `src/shared/game/craft_queue.gd` — the queue: goes while the station is near and the crafter lives (a death
   cancels it into the bag, so into the sack, what does not fit beside it, never into a chest:
-  `Character.dying` → `Workshop._on_dying`); pause and cancel with a
+  `Character.dying` → `Workshop._on_dying`), and while the crafter is out of the world (`AwayWork`, below); pause
+  (saved, `Workshop.to_dict`) and cancel with a
   return; each work has its number (`serial`, saved), by it the by-products are decided. A job queued after its parts
   (`add(r, inv, dye, later)`) may wait for its materials (`wait`, saved): `claim(inv)` takes them when it comes
   first, before it is worked on (`Workshop.update`; spent meanwhile, it is cancelled with «Не хватило материалов
@@ -149,6 +150,20 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   tab shows a cell a job when they fit, else a cell a row with how many it makes «×N» (`CraftPanel._rows`); the cross
   on such a cell cancels the whole row (request `craft_cancel` [i, true], `Workshop.cancel_row`). «MAX» asks for
   `MAX_RUNS`. A plan's chain is ordered by depth (`CraftPlan.grouped`): all the parts, then what uses them.
+- `src/shared/game/away_work.gd` — the queue of a character out of the world goes on while the world runs (backlog 2ю
+  item 7, the user's pick 2026-12-22, decision 245). Nothing works on it meanwhile: it is made up for on the return.
+  With the jobs `crafting` keeps `up_to`, the second they were last worked on by the seconds of play the world has run
+  (`Clock.ran`: [session.md](../session.md)); `Workshop.settle`, called once a character's record is read, finds the
+  world further on by `LEAST` (2 s) or more and makes an `AwayWork`, and `Workshop.update` steps it till the queue has
+  caught up: `STEP_US` (2 ms) a tick at most, once the land under the feet is made. Its rules are those of a queue beside its
+  crafter: what is made by hand goes on all along; what is made at a station, as long as one stands near the place come
+  back to that they may use; at a fire, only while it burned last (`Placed.burned`), with bellows faster; the first job
+  that cannot be worked on stops the rest. What is made goes the same way (`Workshop.finish`: the bag, a chest near, the
+  feet; the skill grows, the tools wear, `Workshop.made` tells the collectible cards of it), but is told in one line, «Made
+  while you were away: …» (`line_of`), with no sound of each (`Workshop.catching_up`), and the line waits for the loading
+  screen to go (`LateNotices`). A job queued since the return (`CraftQueue.serial`) gets none of
+  that time. A single player's world does not run while the game is closed, so nothing is made up for there. Not to be
+  changed: in the world, a crafter who walks away from the station still makes the queue wait.
 - `Workshop.queued_count(id)` — how many of an item the queue makes; `Workshop.lacking_jobs(short)` — for the build
   mode's auto build with «Создавать недостающие блоки» on (backlog 2з item 5): for each item short, the first recipe known that makes it and
   can start now, by itself or with its parts, [recipe id, times] each, the most short first.
