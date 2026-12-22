@@ -966,6 +966,8 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/rename.py`: Renames the game: writes the new name where players and readers see it.
 - `tools/shader_check.gd`: Draws every shader of the game once and fails on any the renderer does not build.
 - `tools/shader_names.gd`: Draws each 3D shader of the game once and writes down the names of the files the engine keeps their programs in (ShaderEntries.NAMES), so that a PC's game can lay an empty one for each before the…
+- `tools/shader_registers.gd`: Draws one 3D shader of shaders/ on a box under two suns that cast shadows, as the game has on Android, so that the driver must compile it.
+- `tools/shader_registers.py`: How many registers of a phone's chip the game's longest 3D shaders need, counted without a phone.
 - `tools/sheet.gd`: Saves the player's sprite sheet as a PNG, scaled up, to look at the frames: godot --headless --path . --script res://tools/sheet.gd -- /tmp/sheet.png [scale] [left] [right] [active] left, right: what…
 - `tools/shot.gd`: Renders the game and saves screenshots, for looking at visual changes without a browser.
 

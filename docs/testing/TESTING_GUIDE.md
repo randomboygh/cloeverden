@@ -209,6 +209,10 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   which may show a texel outside its own plant. Needs a screen and Mesa's drivers: `apt-get install xvfb
   mesa-vulkan-drivers libgl1-mesa-dri` (a cloud session has them), and `spirv-tools` for the programs (without it that
   part is left out, with a line that says so).
+- `shader_registers.py` — how many registers of a phone's chip the longest 3D shaders hold, by Mesa's compiler for the
+  Adreno: `python3 tools/shader_registers.py --build` once (2 to 4 minutes, Ubuntu; kept in `~/.cache/adreno`), then
+  `python3 tools/shader_registers.py <godot> [shader …]`, some 10 seconds. It fails past 50, what the ground held in the
+  last version known to stand still on an Adreno 840 ([pitfalls.md](../systems/rendering/pitfalls.md)). In CI too.
 
 - `validate.gd` — the check of all mods' data (in CI too): schemas, references, each bundle separately, the
   sounds' files, pictures, textures, models, the reachability of recipes, the place in the atlas; names
