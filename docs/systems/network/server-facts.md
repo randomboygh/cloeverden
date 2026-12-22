@@ -35,7 +35,7 @@ The game asks from «Присоединиться» through `src/client/net/serv
 over https asks only `wss://`.
 
 `ServerList` (`user://servers.cfg`) keeps what a recent server last told of its fights (`facts`, shown till it answers
-anew) and what its card last showed the player (`seen`, kept with the key).
+anew) and what the cards of the last `SEEN` (32) servers showed the player (`seen`).
 
 ## The message of the day (`src/shared/net/motd.gd`)
 
@@ -65,10 +65,13 @@ shown by `own_word`, never read as a key.
   (`ServerRow`): the name and the players, the address, under them the fights and the protection. While a server has not
   answered, its row shows what it told last; one that does not answer says so. Under the address field `ServerAbout`
   tells the same of the server in it, with what the mode means, always as tall, so the fields under it stay where they are.
-- **At the first entry** its card (`server_card.gd`, `ServerCard`), as play begins (`MainMenu.closed` → `Hud.greet`): the
-  name, the message, a line for each rule: the fights, the protection (this player's own: over once they struck), the
-  boundary post, the sack. `ServerCard.stamp` of what it showed is kept for the server once the card is closed
-  (`ServerList.set_seen`).
+- **At the first entry** its card (`server_card.gd`, `ServerCard`), as play begins (`MainMenu.closed` →
+  `Hud.entered_world` → `greet`): a sheet of paper over the darkened world, in the look of the controls card and after it
+  (`EntryCards`, [hud.md](../ui/hud.md)), with the name, the message, a heading and a line for each rule: the fights,
+  the protection (this player's own: over once they struck), the boundary post, the sack. A window that opens over it puts
+  it away and it comes back after. `ServerCard.stamp` of what it showed is kept for the server once the player closed it
+  (`ServerList.set_seen`); the very same words of a server of the same name at another address count as seen too, since
+  a quick tunnel has a new address at each start (`ServerList.seen`).
 - **At later entries** the card comes only with what changed since (`ServerCard.news`): other fights or minutes with all
   the rules, another message without them. With nothing new the message is a line of the chat; after a connection lost
   for a while not even that.
@@ -81,8 +84,9 @@ The host, single player and bots are not greeted.
 
 `net_test` `_test_asker` (a server asked, one of before, nobody there, half-typed addresses), `_test_motd_told`,
 `_test_server_list`; `server_rules_test` (the words, a row, the block under the address, the card and its news, the
-host's field, a command's length in the chat); `security_test` `_test_about` (how often, what is not told, junk),
+host's field, a command's length in the chat, where a card was seen); `security_test` `_test_about` (how often, what is not told, junk),
 `_test_motd` (cleaning, who may write it, what the settings file keeps); `server_test` `_about` (both over the socket
 on a running server, a flood) and `_greeted` (a whole game greeted: the first entry, the next ones, changes while
-playing); `save_test` sweeps the join window and the card at every size of the screen and of the interface. Shots
+playing); `save_test` sweeps the join window and the card at every size of the screen and of the interface: the longest
+message and every rule stand whole on the screen (`_server_card`). Shots
 `ui-main-menu-join*`, `server-card*`.

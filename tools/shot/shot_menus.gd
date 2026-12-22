@@ -182,18 +182,6 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			for i in 30:
 				await process_frame
 		await process_frame
-	if shot.has("server_card"):
-		# The card of a server (ServerCard), as at the first entry: {title, motd, pvp, newcomer}, `mine` whether the
-		# player is still safe, `rules` false and `fresh` true as at a later entry with another message.
-		var sc: Dictionary = shot.server_card
-		var card: Control = load("res://src/client/ui/server_card.gd").new()
-		for field: String in sc:
-			card.set(field, sc[field])
-		main.hud.sign_window = card
-		card.closed.connect(func() -> void: main.hud.sign_window = null)
-		main.hud.add_child(card)
-		for i in 3:
-			await process_frame
 	# The kinds the maps leave out (MapLayers.KINDS, backlog 2к item 6), on the minimap too.
 	if shot.has("map_hidden"):
 		main.hud.minimap.set_hidden(shot.map_hidden)

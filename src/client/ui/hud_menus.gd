@@ -59,6 +59,10 @@ var photo: Control = null
 var cards: EntryCards
 ## The server joined has greeted the player (greet).
 var _greeted := false
+## The server's card was asked for by the player: it comes whole (open_server_card).
+var _server_card_whole := false
+## What the server's card said as it was made (ServerCard.stamp).
+var _server_card_said := ""
 
 
 ## A trade started: its window opens (the bag closes); one ended: the window goes.
@@ -180,24 +184,20 @@ func open_note(s: Array) -> void:
 	add_child(sign_window)
 
 
-## Play begins on a server the player joined (MainMenu.closed, the loading screen goes): its card comes by itself when
-## it has something new to say to them (ServerCard.news; the first time all of it, a new message alone without the
-## rules), else its message of the day goes to the chat, a line that fades. Once a game. The host is not told their own
-## words; a game that joined again by itself, its connection lost, hears only what is new.
+## Play begins on a server the player joined (entered_world): its card is asked for when it has something new to say to
+## them (ServerCard.news), after the controls card (EntryCards), else the server's message of the day goes to the chat,
+## a line that fades. Once a game. The host is not told their own words; a game that joined again by itself, its
+## connection lost, hears only what is new.
 func greet() -> void:
 	var link = game.link
 	if _greeted or link.join_url == "" or not link.welcomed() or link.hosted != null or game.bot != null:
 		return
 	_greeted = true
-	var url: String = link.join_url
-	var now := ServerCard.stamp(game.rules.pvp, game.rules.newcomer_minutes, link.motd)
-	var seen := ServerList.seen(url)
-	var news := ServerCard.news(seen, now)
-	if news[0] or news[1]:
-		open_server_card(news[0], news[1] and seen != "").closed.connect(ServerList.set_seen.bind(url, now))
+	var now := _server_says()
+	if true in ServerCard.news(ServerList.seen(link.join_url, now), now):
+		cards.ask("server_rules", EntryCards.SERVER, _server_card, _server_card_read)
 		return
-	if seen != now:
-		ServerList.set_seen(url, now)
+	ServerList.set_seen(link.join_url, now)
 	if link.motd != "" and not link.returned:
 		chat.hear(0, "[server_name]", Motd.one_line(link.motd))
 
@@ -207,25 +207,43 @@ func _on_fights_changed(pvp: String) -> void:
 	chat.hear(0, "[server_name]", Lang.line("[server_rules_changed]", [ServerWords.heading(pvp)]))
 
 
-## Opens the card of the server the player is on (ServerCard), over the bag when it is open: its `rules`, and its
-## message, said to be new when it is `fresh`. Returns the card.
-func open_server_card(rules := true, fresh := false) -> Control:
-	if sign_window != null:
-		sign_window.close()
-	var card := ServerCard.new()
-	card.title = game.link.server_title()
+## Opens the whole card of the server the player is on for one who asks for it: the tab «Команда».
+func open_server_card() -> void:
+	_server_card_whole = true
+	close_windows()
+	cards.ask("server_rules", EntryCards.SERVER, _server_card, _server_card_read, true)
+
+
+## What the card of the server says as things stand (ServerCard.stamp).
+func _server_says() -> String:
+	return ServerCard.stamp(game.link.server_title(), game.rules.pvp, game.rules.newcomer_minutes, game.link.motd)
+
+
+## The card of the server the player is on, made as its turn comes: with what is new to them alone, or whole the first
+## time and when they asked for it.
+func _server_card() -> Control:
+	var link = game.link
+	_server_card_said = _server_says()
+	var seen := ServerList.seen(link.join_url, _server_card_said)
+	var news := ServerCard.news(seen, _server_card_said)
+	var card := ServerCard.new(self)
+	card.title = link.server_title()
 	if card.title == "":
 		card.title = Lang.t("[server_name]")
-	card.motd = game.link.motd
+	card.motd = link.motd
 	card.pvp = game.rules.pvp
 	card.newcomer = game.rules.newcomer_minutes
 	card.mine = game.team.protected > 0
-	card.rules = rules
-	card.fresh = fresh
-	sign_window = card
-	card.closed.connect(func() -> void: sign_window = null)
-	add_child(card)
+	card.rules = _server_card_whole or news[0] or not news[1]
+	card.fresh = news[1] and seen != ""
 	return card
+
+
+## The player closed the server's card: it comes by itself again only when it would say something else.
+func _server_card_read() -> void:
+	_server_card_whole = false
+	if game.link.join_url != "":
+		ServerList.set_seen(game.link.join_url, _server_card_said)
 
 
 ## The pictures of the music window's tracks: each instrument's, the first item playing it.
@@ -529,10 +547,12 @@ func photo_on() -> bool:
 	return photo != null and photo.on
 
 
-## The player enters the world (the main menu closed): one who never ran the game is shown the controls, once.
+## The player enters the world (the main menu closed): one who never ran the game is shown the controls, once; a server
+## joined greets them.
 func entered_world() -> void:
 	if game.bot == null and game.settings.value("controls_due"):
 		cards.ask("controls", EntryCards.CONTROLS, ControlsCard.new.bind(self), _controls_read)
+	greet()
 
 
 ## Opens the controls card (ControlsCard) for the player who asked for it: «Настройки → Интерфейс», its key.

@@ -29,6 +29,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
+const ServerCard := preload("res://src/client/ui/server_card.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
@@ -1193,12 +1194,9 @@ func _every_window(main: Node) -> void:
 	await _sweep("the chat")
 	_check(hud.chat.lines[-1].text == "Bot1: Где костёр?", "a bot's line in the chat in Russian: %s" % hud.chat.lines[-1].text)
 	hud.chat.close()
-	_long_message(main)
+	await _server_card(main, "")
 	await _sweep("a server's card")
-	var card = hud.sign_window
-	var under: float = card._scroll.size.y - card._list.get_combined_minimum_size().y
-	_check(card._scroll.get_v_scroll_bar().visible or absf(under) < 1.0, "a server's card is as tall as its rows, no empty room under them: %s" % under)
-	card.close()
+	hud.cards.close()
 	hud.toggle_menu()
 	await _sweep("the pause")
 	# Behind the pause menu, its blur whole, the world is not drawn, and drawn again once the game goes on
@@ -1357,7 +1355,7 @@ func _every_window(main: Node) -> void:
 		hud.toggle_menu()
 	main._build_menu()
 	var mm = main.menu
-	_check(mm.closed.is_connected(hud.greet), "the main menu closing, play beginning, is when a server greets its player")
+	_check(mm.closed.is_connected(hud.entered_world), "the main menu closing, play beginning, is when a server greets its player")
 	# A novelty mark (NewsMarks) in the server's window: dots on the way to it, its row lit there.
 	NewsMarks.marks = {"host/settings/cheats_allow": ["new", "2026-12-22"]}
 	NewsMarks.all_shown = true
@@ -1450,12 +1448,26 @@ func _joining(main: Node) -> void:
 	await _frames(2)
 
 
-## The card of a server with the longest message a host may leave (Motd) and every rule.
-func _long_message(main: Node) -> void:
-	main.link.motd = Motd.clean("\n".join(["Добро пожаловать!", "Склад у моста, брать всё, кроме инструментов.".repeat(9)]))
+## Opens the card of a server (ServerCard) with the longest message a host may leave (Motd), in words so long that each
+## takes a line, and every rule: all of it stands whole on the screen.
+func _server_card(main: Node, at: String) -> void:
+	var hud = main.hud
+	main.link.motd = Motd.clean(("Ж".repeat(21) + " ").repeat(14))
 	_check(main.link.motd.length() == Motd.MOST, "the longest message: %d letters" % main.link.motd.length())
-	main.hud.open_server_card()
+	hud.open_server_card()
+	await _card_open(hud)
 	main.link.motd = ""
+	var card: Control = hud.cards.card
+	_check(card is ServerCard and card.rules, "a server's card opens whole %s" % at)
+	if not card is ServerCard:
+		return
+	await _frames(2)
+	_inside("a server's card %s" % at, [card.whole])
+	_check(card.whole.size.is_equal_approx(card.whole.get_combined_minimum_size()), "it is as large as its words %s: %s, %s" % [at, card.whole.size,
+		card.whole.get_combined_minimum_size()])
+	var ok: Control = card.whole.get_child(1)
+	_check(ok.get_global_rect().size.y >= card.LEAST_SHARE * hud.touch_px(ok.size.y), "and not too small to read or press %s: %s" % [at, card.whole.scale])
+	_check(card._parts.vertical or card.size.x > card.size.y, "the message beside the rules only on a wide screen %s" % at)
 
 
 ## The two larger sizes of the interface on a phone, held upright and lying down: the bag on every tab, what
@@ -1489,10 +1501,6 @@ func _large_interface(main: Node) -> void:
 			await _frames(3)
 			_inside("the chat, %s" % at, [hud.chat, hud.chat._row, hud.chat._phrases, hud.toasts])
 			hud.chat.close()
-			_long_message(main)
-			await _frames(3)
-			_inside("a server's card, %s" % at, [hud.sign_window.panel])
-			hud.sign_window.close()
 			hud.toggle_menu()
 			hud.open_settings("settings")
 			await _frames(3)
@@ -1611,6 +1619,9 @@ func _controls_card(main: Node) -> void:
 				hud.open_controls()
 				await _card_open(hud)
 				_card_fits(hud, "size %d at %s" % [size, px])
+				hud.cards.close()
+				await _frames(1)
+				await _server_card(main, "(size %d at %s)" % [size, px])
 				hud.cards.close()
 				await _frames(1)
 	s.set_value("ui_size", 2)

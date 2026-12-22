@@ -137,19 +137,23 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   (`UiStyle.text_balanced`), and what stands among them: a key's cap `Kit.key_cap(name)` (cream in both styles of the
   interface; a row of equal ones by `side`; `flat`, as tall as the letters, for a thin line: `ActionTip`) or a picture
   `Kit.picture(icon)` (the icons `finger`, `mouse_big_left`, `mouse_big_right` are drawn for the paper, in a dark edge
-  of their own). `Kit.balloon(parts, lines)` is a paper with a tail; a balloon moved aside keeps pointing at the same
-  (`Kit.point_tail`). Shown in the gallery's «Look».
+  of their own; another icon gets such an edge by `UiStyle.outlined`). `Kit.balloon(parts, lines)` is a paper with a
+  tail; a balloon moved aside keeps pointing at the same (`Kit.point_tail`). `Kit.sheet(content)` is a sheet of the same
+  paper for a page of words (a server's card); on paper the letters are `UiStyle.DARK_INK`, the faded ones
+  `PAPER_FADED`, a part set off stands on a band of `PAPER_BAND`. Shown in the gallery's «Look».
 - `callouts.gd` — `Callouts`, words at the controls themselves (the owner's pick 2026-12-22): a shade over the screen,
   the controls explained bright above it (`light`), each with a paper tag beside it and a line from the tag to it, a
   light left in the shade (`Shade.light`, an octagon with two paler steps) for something of the world, with a balloon
   over it. A card extends it and says in `explain` what it holds: `say(id, make, near, sides, how)`, `near` a control, a
   rect or something said before; the card finds the room itself (`spot`: on the first side with any, by the middle or
   as little off it as need be, over nothing bright or said before, in one line of words, two or three), draws all smaller
-  where not all fits (`attempts`) and lays itself out anew when what it stands by moves (a phone turned, another size
-  of the interface). A tap anywhere closes it on its lift, but not in its first 0.6 s (a finger may still be going through a
-  menu); a press on a bright control closes it and is that control's own; `key_does` says what a key does. `closed`
-  tells it was read, `put_away` takes it off unread. In use: the controls card ([hud.md](hud.md)). Shown in the gallery's
-  «Windows».
+  where not all fits (`attempts`; `scales` gives the sizes: whole screen pixels to a pixel, not much under the usual
+  size on this screen) and lays itself out anew when what it stands by moves (a phone turned, another size of the
+  interface). A card of one block of words lays itself out by its own `lay_out` (`ServerCard`). A tap anywhere closes it
+  on its lift, but not in its first 0.6 s (a finger may still be going through a menu); a press on a bright control
+  closes it and is that control's own; `key_does` says what a key does. `closed`
+  tells it was read, `put_away` takes it off unread. In use: the controls card and a server's ([hud.md](hud.md)). Shown in
+  the gallery's «Windows».
 - The gesture wheel is a round menu of its own kind, its buttons stay its own.
 
 ## Dots and novelty marks

@@ -1,9 +1,9 @@
 extends RefCounted
 ## What this device keeps of the servers it joined (plan/architecture/server.md, «Меню и
 ## экраны»), in `user://servers.cfg`: the servers joined lately with their names (the
-## «Присоединиться» screen lists them), what each last told of itself (facts) and what its card last
-## showed the player (seen), the name the player goes by and the keys servers gave
-## the player, by address, before a player was known by their device's key (PlayerKey, OldKeys).
+## «Присоединиться» screen lists them), what each last told of itself (facts) and what the cards of
+## servers last showed the player (seen), the name the player goes by and the keys servers gave the player,
+## by address, before a player was known by their device's key (PlayerKey, OldKeys).
 ## Also how an address typed by hand is read: `normalize` and `problem`.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -14,6 +14,8 @@ const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 static var path := "user://servers.cfg"
 ## Servers kept in the list of recent ones, the newest first.
 const RECENT := 5
+## Servers whose card is remembered as seen (`seen`), longer than the recent ones.
+const SEEN := 32
 ## Letters of a name at most (the server cuts it there too).
 const NAME_MAX := 24
 
@@ -101,15 +103,30 @@ static func set_facts(url: String, pvp: String, newcomer: int) -> void:
 	cfg.save(path)
 
 
-## What the card of the server of `url` last showed the player (its hash, ServerCard), "" when it never did: the
-## card comes again once it would say something else. Kept with the key, longer than the recent ones.
-static func seen(url: String) -> String:
-	return str(_read().get_value("seen", url, ""))
+## What the card of the server of `url` last showed the player (ServerCard.stamp), "" when it never did: the card comes
+## again once it would say something else. One that says `now` word for word what a server at another address said, its
+## name too, counts as that one: a quick tunnel gives a server a new address at each start.
+static func seen(url: String, now := "") -> String:
+	var cfg := _read()
+	var was := str(cfg.get_value("seen", url, ""))
+	if was == "" and now != "" and cfg.has_section("seen"):
+		for other in cfg.get_section_keys("seen"):
+			if str(cfg.get_value("seen", other)) == now:
+				return now
+	return was
 
 
+## Keeps `what` as seen on the server of `url` ("" as never), the last SEEN of them.
 static func set_seen(url: String, what: String) -> void:
 	var cfg := _read()
-	cfg.set_value("seen", url, what)
+	if cfg.has_section_key("seen", url):
+		# The last one written stands last.
+		cfg.erase_section_key("seen", url)
+	if what != "":
+		cfg.set_value("seen", url, what)
+	var all := cfg.get_section_keys("seen") if cfg.has_section("seen") else PackedStringArray()
+	for i in all.size() - SEEN:
+		cfg.erase_section_key("seen", all[i])
 	cfg.save(path)
 
 

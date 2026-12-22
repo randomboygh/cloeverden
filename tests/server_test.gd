@@ -717,8 +717,8 @@ func _told_in_full() -> void:
 
 
 ## Play begins on the server joined (Hud.greet; save_test sees the main menu's closing call it, there is no menu
-## here): its card comes by itself with its message and its rules, then only when one of them changed; else the message
-## is a line of the chat. A change made while the player is here is told in the chat at once.
+## here): its card comes by itself with its message and its rules (EntryCards), then only when one of them changed; else
+## the message is a line of the chat. A change made while the player is here is told in the chat at once.
 func _greeted() -> void:
 	var hud = main.hud
 	var list = main.link.ServerList
@@ -731,27 +731,45 @@ func _greeted() -> void:
 	var again := func() -> void:
 		hud._greeted = false
 		hud.greet()
+	# The card that comes over the game, null with none waiting.
+	var shown := func() -> Control:
+		await _until(func() -> bool: return hud.cards.card != null or not hud.cards.waits("server_rules"))
+		return hud.cards.card
 	_check(await _until(func() -> bool: return main.team.protected > 0), "the player is told how long they are safe as a newcomer")
 	hud.greet()
-	var card = hud.sign_window
+	var card = await shown.call()
 	_check(card is ServerCard and card.title == server.config.title and card.motd == server.config.motd and card.rules and not card.fresh
 		and card.pvp == server.session.rules.pvp and card.newcomer == server.session.rules.newcomer_minutes and card.mine,
 		"the first time its card comes: the name, the message and the rules")
 	_check(list.seen(url) == "", "which is not seen until the player closes it")
-	card.back()
-	_check(hud.sign_window == null and list.seen(url) == ServerCard.stamp(card.pvp, card.newcomer, card.motd), "closed, it is kept as seen")
+	hud.toggle_bag()
+	await _frames(3)
+	_check(hud.cards.card == null and list.seen(url) == "", "a window over it puts it away unread")
+	hud.toggle_bag()
+	card = await shown.call()
+	_check(card is ServerCard and card.rules, "and it comes back after")
+	card.close()
+	var says := ServerCard.stamp(server.config.title, card.pvp, card.newcomer, card.motd)
+	_check(hud.cards.card == null and list.seen(url) == says, "closed, it is kept as seen")
 	hud.greet()
-	_check(hud.sign_window == null and heard.call("Склад у моста") == 0, "it greets once a game")
+	_check(await shown.call() == null and heard.call("Склад у моста") == 0, "it greets once a game")
 	again.call()
-	_check(hud.sign_window == null and heard.call("Добро пожаловать Склад у моста") == 1, "come back with nothing new, the player has the message in the chat")
+	_check(await shown.call() == null and heard.call("Добро пожаловать Склад у моста") == 1,
+		"come back with nothing new, the player has the message in the chat")
+	# A quick tunnel started anew: another address, the same words.
+	list.set_seen(url, "")
+	list.set_seen("wss://of-before.trycloudflare.com:443", says)
+	again.call()
+	_check(await shown.call() == null and list.seen(url) == says, "nor does it come at a new address of the same server")
+	list.set_seen("wss://of-before.trycloudflare.com:443", "")
 	main.link.returned = true
 	again.call()
-	_check(heard.call("Добро пожаловать Склад у моста") == 1, "but not when the connection was only lost for a while")
+	_check(heard.call("Добро пожаловать Склад у моста") == 2, "the message is not told again when the connection was only lost for a while")
 	main.link.returned = false
 	server.config.motd = "Склад переехал"
 	_check(await _until(func() -> bool: return heard.call("Склад переехал") == 1), "a message changed meanwhile is told in the chat")
 	again.call()
-	card = hud.sign_window
+	card = await shown.call()
 	_check(card is ServerCard and not card.rules and card.fresh and card.motd == "Склад переехал", "and comes on the card next time, without the rules")
 	card.close()
 	var was: String = server.session.rules.pvp
@@ -759,16 +777,17 @@ func _greeted() -> void:
 	var line := Lang.f("[server_rules_changed]", [Lang.t(ServerWords.heading(server.session.rules.pvp))])
 	_check(await _until(func() -> bool: return heard.call(line) == 1 and main.rules.pvp == server.session.rules.pvp), "other rules of the fights are told in the chat")
 	again.call()
-	card = hud.sign_window
+	card = await shown.call()
 	_check(card is ServerCard and card.rules and not card.fresh and card.pvp == server.session.rules.pvp, "and come on the card next time")
 	card.close()
 	server.session.rules.pvp = was
 	server.config.motd = "Добро пожаловать\nСклад у моста"
 	await _until(func() -> bool: return main.rules.pvp == was and main.link.motd == server.config.motd)
+	hud.toggle_bag()
 	hud.open_server_card()
-	_check(hud.sign_window is ServerCard and hud.sign_window.rules, "the button of the tab «Команда» opens it whole")
-	hud.close_windows()
-	_check(hud.sign_window == null, "and it closes with the other windows")
+	card = await shown.call()
+	_check(card is ServerCard and card.rules and not hud.bag.visible, "the button of the tab «Команда» opens it whole, the bag gone")
+	hud.cards.close()
 
 
 func _run_game_leaves() -> void:

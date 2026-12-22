@@ -1,24 +1,36 @@
-extends "res://src/client/ui/kit/window.gd"
-## The card of the server the player is on: its name, the host's message of the day (Motd) in a well, and its rules, a
-## heading and a line each: how players fight there, how long a newcomer is safe, the boundary post, the sack left by
-## a death (ServerWords.rules). It comes by itself at the first entry and when the rules of the fights or the message
-## changed since it was last shown (`news`; a changed message alone comes without the rules), kept for each server once
-## it was closed (ServerList.set_seen); Hud.greet asks it. The tab «Команда» opens it again. The name and the message
-## are the host's own words: never translated, no markup. «Понятно» or Escape closes it; it stands in Hud.sign_window.
+extends "res://src/client/ui/kit/callouts.gd"
+## The card of the server the player is on, in the look of the controls card (the user's pick 2026-12-22 for that one,
+## which comes before it at the first entry; EntryCards): over the darkened world a sheet of paper with the server's
+## name, the host's message of the day (Motd) on a darker band and the server's rules, a picture, a heading and a line
+## each: how players fight there, how long a newcomer is safe, the boundary post, the sack left by a death
+## (ServerWords.rules); «Понятно» under it, as wide. The name and the message are the host's own words: never
+## translated, no markup.
+##
+## It comes by itself at the first entry and when the rules of the fights or the message changed since it was last
+## shown (`news`; a changed message alone comes without the rules), kept for each server once the player closed it
+## (ServerList.set_seen); Hud.greet asks for it. The tab «Команда» opens it whole again (Hud.open_server_card).
+##
+## All of it is in sight at once, nothing scrolls (`lay_out`): with a keyboard it is drawn twice as large as the
+## interface where it fits, a large interface draws it smaller, and where it is taller than the screen the message and
+## the rules stand side by side.
 
 const Words := preload("res://src/client/ui/server_words.gd")
 const Character := preload("res://src/shared/game/character_base.gd")
 
-const ROW_H := 34
-## The rows of the message and the rules with a bar beside them (Kit.scroll counts its room in the window's width).
-const ROWS := Kit.WIDTH - 2 * UiStyle.SCROLL_BAR - UiStyle.BAR_GAP
-## The room of a rule's picture, between it and the words, and of the words.
-const ICON := 14
-const ICON_GAP := 8
-const RULE := ROWS - 2 * UiStyle.BAR_GAP - ICON - ICON_GAP
+## The width of a column of words where the screen has the room (the sheet is then as wide as a window of the kit), and
+## the least of one of two side by side.
+const COLUMN := Kit.WIDTH - 3.0
+const LEAST_COLUMN := 200.0
+## Between the parts of the sheet, down and across; between its rules; between the sheet and «Понятно».
+const GAP := 10
+const RULE_GAP := 8
+const OK_GAP := 6
+## The room of a rule's picture, between it and the words, and round the words of the message.
+const ICON := 16.0
+const ICON_GAP := 7.0
+const BAND_PAD := Vector4(8, 7, 8, 8)
 
-signal closed
-
+var hud
 ## The server's name, its message ("" none), how players fight there and minutes a newcomer is safe (Rules), and
 ## whether this player still is.
 var title := ""
@@ -29,107 +41,172 @@ var mine := false
 ## Whether the rules show, and whether the message is said to be new.
 var rules := true
 var fresh := false
-var _scroll: ScrollContainer
-var _list: VBoxContainer
-## The message's words.
-var _words: Label
+## The sheet with the button under it, and on the sheet the name and the parts under it, one under another or side by
+## side.
+var whole: VBoxContainer
+var _name: Label
+var _parts: BoxContainer
+## The words that wrap: [label, how much narrower than its column it is].
+var _wrapped: Array[Array] = []
 
 
-## What the card says, kept to tell a change of it (ServerList.set_seen): the rules of the fights and a hash of the
-## message.
-static func stamp(pvp_: String, newcomer_: int, motd_: String) -> String:
-	return "%s %d %s" % [pvp_, newcomer_, motd_.sha256_text().left(16) if motd_ != "" else "-"]
+func _init(h = null) -> void:
+	hud = h
+
+
+## What the card says, kept to tell a change of it (ServerList.set_seen): the rules of the fights, a hash of the
+## message and one of the server's name.
+static func stamp(title_: String, pvp_: String, newcomer_: int, motd_: String) -> String:
+	return "%s %d %s %s" % [pvp_, newcomer_, _hash(motd_), _hash(title_)]
+
+
+static func _hash(words: String) -> String:
+	return words.sha256_text().left(16) if words != "" else "-"
 
 
 ## What of `now` (stamp) is new to a player whom the card last showed `seen` ("" never): [the rules, the message]; no
-## message at all is no news.
+## message at all is no news, nor is another name.
 static func news(seen: String, now: String) -> Array[bool]:
 	var before := seen.split(" ")
 	var after := now.split(" ")
-	if before.size() != 3:
+	if before.size() != 4:
 		return [true, after[2] != "-"]
 	return [before[0] != after[0] or before[1] != after[1], before[2] != after[2] and after[2] != "-"]
 
 
-func _ready() -> void:
-	build("", 8, Kit.WIDTH)
-	var head := Kit.title(title)
-	head.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	head.custom_minimum_size.x = Kit.WIDTH
-	box.add_child(head)
-	_list = Kit.column(8)
-	_scroll = Kit.scroll(_list, false)
-	box.add_child(_scroll)
+# --- Its layout ------------------------------------------------------------------
+
+
+func lay_out() -> void:
+	_clear()
+	_seen = _state()
+	if whole == null:
+		_build()
+	var k := 1.0
+	var tall := 0.0
+	for try: float in _tries():
+		k = try
+		var room := (size - 2.0 * Vector2(MARGIN, MARGIN)) / k
+		for columns: int in [1, 2] if _parts.get_child_count() > 1 else [1]:
+			var pad := Kit.SHEET_PAD.x + Kit.SHEET_PAD.z + GAP * (columns - 1)
+			var wide := minf(COLUMN, floorf((room.x - pad) / columns))
+			if columns > 1 and wide < LEAST_COLUMN:
+				continue
+			_widen(columns, wide)
+			tall = whole.get_combined_minimum_size().y
+			if tall <= room.y:
+				_put(k)
+				return
+	# A window lower than any phone: as small as it takes.
+	_put(k * (size.y - 2.0 * MARGIN) / tall)
+
+
+## The scales it is drawn at, the first tried first.
+func _tries() -> Array[float]:
+	var out: Array[float] = []
+	for some: Array in scales(hud.touch_px(1.0) if hud != null else 1.0):
+		if hud != null and not hud.touch:
+			for k: float in some:
+				out.append(2.0 * k)
+		out.append_array(some)
+	return out
+
+
+## Gives the words `columns` columns `wide` each.
+func _widen(columns: int, wide: float) -> void:
+	_parts.vertical = columns == 1
+	_set_width(_name, columns * wide + (columns - 1) * GAP)
+	for w: Array in _wrapped:
+		_set_width(w[0], wide - w[1])
+
+
+static func _set_width(l: Label, wide: float) -> void:
+	l.custom_minimum_size.x = wide
+	# A wrapped label tells its height at the width it has.
+	l.size.x = wide
+	l.update_minimum_size()
+
+
+## Puts it in the middle of the screen at scale `k`, or over the hotbar where it would lie on it and has the room.
+func _put(k: float) -> void:
+	whole.scale = Vector2(k, k)
+	whole.size = whole.get_combined_minimum_size()
+	var wide := whole.size * k
+	var at := (size - wide) * 0.5
+	for c: Control in [hud.hotbar, hud._bag_meter] if hud != null else []:
+		if c.is_visible_in_tree() and rect_of(c).intersects(Rect2(at, wide)):
+			var over := rect_of(c).position.y - DARK_ROOM - wide.y
+			if over >= MARGIN:
+				at.y = over
+	whole.position = at.floor()
+
+
+# --- What it says ----------------------------------------------------------------
+
+
+func _build() -> void:
+	var page := Kit.column(GAP)
+	_name = _words(title, UiStyle.DARK_INK, true)
+	_name.add_theme_font_size_override("font_size", UiStyle.FONT_SIZE_BIG)
+	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	page.add_child(_name)
+	_parts = BoxContainer.new()
+	_parts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_parts.add_theme_constant_override("separation", GAP)
+	page.add_child(_parts)
 	if motd != "":
-		_list.add_child(_message())
+		_parts.add_child(_message())
 	if rules:
-		var rows := Kit.column(8)
-		_list.add_child(UiStyle.inset(rows))
+		var rows := Kit.column(RULE_GAP)
+		rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		for t: Array in Words.rules(pvp, newcomer, mine, Character.SACK_SAFE):
 			rows.add_child(_rule(t))
-	box.add_child(Kit.accent_button("[got_it]", close, 0.0, ROW_H))
-	show_fitted()
+		_parts.add_child(rows)
+	whole = Kit.column(OK_GAP)
+	whole.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	whole.z_index = SAID_Z
+	whole.add_child(Kit.sheet(page))
+	whole.add_child(Kit.accent_button("[got_it]", close))
+	add_child(whole)
 
 
-## The host's words in a well, over them whose they are.
+## The host's words on a darker band of the paper, over them whose they are.
 func _message() -> Control:
-	var well := PanelContainer.new()
-	well.add_theme_stylebox_override("panel", UiStyle.well())
 	var rows := Kit.column(6)
-	well.add_child(rows)
 	var by := Words.row(5)
-	by.add_child(Words.picture("chat"))
-	by.add_child(Words.word("[the_hosts_new_message]" if fresh else "[the_hosts_message]", UiStyle.MUTED))
+	by.add_child(Kit.picture(UiStyle.outlined(UiStyle.icon("chat"))))
+	by.add_child(Words.word("[the_hosts_new_message]" if fresh else "[the_hosts_message]", UiStyle.PAPER_FADED))
 	rows.add_child(by)
-	_words = Kit.note(motd, ROWS - 2 * UiStyle.WELL_PAD, UiStyle.INK)
-	_words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	rows.add_child(_words)
-	return well
+	var said := _words(motd, UiStyle.DARK_INK, true)
+	_wrapped.append([said, BAND_PAD.x + BAND_PAD.z])
+	rows.add_child(said)
+	var band := Kit.sheet(rows, BAND_PAD)
+	band.add_theme_stylebox_override("panel", UiStyle.balloon(UiStyle.PAPER_BAND, UiStyle.PAPER_BAND, BAND_PAD))
+	return band
 
 
 ## A rule of ServerWords.rules: its picture, the heading and the line under it.
 func _rule(t: Array) -> Control:
-	var r := Kit.row(ICON_GAP)
-	var p := Words.picture(t[0], ICON)
-	p.custom_minimum_size.y = UiStyle.FONT_SIZE + 1
+	var r := Words.row(int(ICON_GAP))
+	var p := Kit.picture(UiStyle.outlined(UiStyle.icon(t[0])))
+	p.custom_minimum_size = Vector2(ICON, UiStyle.FONT_SIZE + 2)
 	p.modulate.a = t[4]
 	p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	r.add_child(p)
-	var words := Kit.column(3)
-	words.add_child(Kit.note(t[1], RULE, t[3]))
-	words.add_child(Kit.note(t[2], RULE))
-	r.add_child(words)
+	var both := Kit.column(3)
+	both.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for l: Label in [_words(t[1], t[3]), _words(t[2], UiStyle.PAPER_FADED)]:
+		_wrapped.append([l, ICON + ICON_GAP])
+		both.add_child(l)
+	r.add_child(both)
 	return r
 
 
-## The message and the rules scroll where the screen is lower than they are, «Понятно» stays in sight.
-func layout(screen: Vector2) -> void:
-	if _scroll == null:
-		return
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	# With no bar the message is wider than its least: its height is measured at that width.
-	if _words != null:
-		_words.size.x = Kit.WIDTH - 2 * UiStyle.WELL_PAD
-		_words.get_line_count()
-		_words.update_minimum_size()
-	var rows := _list.get_combined_minimum_size().y
-	_scroll.custom_minimum_size.y = rows
-	panel.reset_size()
-	var over := panel.size.y + 2 * MARGIN - screen.y
-	if over > 0.0:
-		_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-		_scroll.custom_minimum_size.y = maxf(rows - over, 60.0)
-
-
-func typing() -> bool:
-	return false
-
-
-func close() -> void:
-	closed.emit()
-	queue_free()
-
-
-func back() -> void:
-	close()
+## Wrapped words `text` on the paper; `own`: the host's, not a text of the game's.
+static func _words(text: String, color: Color, own := false) -> Label:
+	var l := Kit.note(text, 1.0, color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_constant_override("line_spacing", 3)
+	if own:
+		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	return l

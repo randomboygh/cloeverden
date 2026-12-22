@@ -1,7 +1,8 @@
 extends "res://tests/unit/test_case.gd"
 ## What a server says of itself on the screen, built headless: how its fights read (ServerWords), its row and the block
-## under the address in «Присоединиться» (ServerRow, ServerAbout), when its card comes again (ServerCard.news), the
-## host's field of the message of the day (MotdField) and the box of several lines it is made of (Kit.text_box).
+## under the address in «Присоединиться» (ServerRow, ServerAbout), its card (ServerCard), when that comes again and on
+## which servers it was seen (ServerList), the host's field of the message of the day (MotdField) and the box of several
+## lines it is made of (Kit.text_box).
 
 const Words := preload("res://src/client/ui/server_words.gd")
 const ServerRow := preload("res://src/client/ui/server_row.gd")
@@ -16,6 +17,7 @@ const Motd := preload("res://src/shared/net/motd.gd")
 const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 const Team := preload("res://src/client/game/team.gd")
 const HostScreen := preload("res://src/client/ui/host_screen.gd")
+const ServerList := preload("res://src/client/net/server_list.gd")
 
 
 func run() -> void:
@@ -23,7 +25,9 @@ func run() -> void:
 	_test_words_fit()
 	_test_row()
 	_test_about()
+	_test_card()
 	_test_card_news()
+	_test_card_seen()
 	_test_motd_field()
 	_test_text_box()
 	_test_command_length()
@@ -97,7 +101,7 @@ func _test_words_fit() -> void:
 				for mine: bool in [false, true]:
 					for t: Array in Words.rules(pvp, minutes, mine, 300.0):
 						for said: String in [t[1], t[2]]:
-							if UiStyle.text_width(said) > ServerCard.RULE:
+							if UiStyle.text_width(said) > ServerCard.COLUMN - ServerCard.ICON - ServerCard.ICON_GAP:
 								long[Lang.t(said)] = UiStyle.text_width(said)
 		_check(long.is_empty(), "%s: every rule and row on its line: %s" % [lang, long])
 	Lang.code = was
@@ -159,16 +163,70 @@ func _test_about() -> void:
 	a.free()
 
 
+## The card's sheet: the server's name, the host's words and the rules, the parts not told left out; the button under it
+## closes the card. How it stands on a screen is seen in the tree alone: save_test, _server_card.
+func _test_card() -> void:
+	var card := ServerCard.new()
+	card.title = "[bag_is_full]"
+	card.motd = "Склад у моста\n[got_it]"
+	card.newcomer = 120
+	card.mine = true
+	card._ready()
+	var said := _said(card)
+	var rules := []
+	for t: Array in Words.rules("land", 120, true, ServerCard.Character.SACK_SAFE):
+		rules.append_array([Lang.t(t[1]), Lang.t(t[2])])
+	_check(said == [card.title, Lang.t("[the_hosts_message]"), card.motd] + rules, "the name, the host's words, the rules: %s" % [said])
+	var closed := [0]
+	card.closed.connect(func() -> void: closed[0] += 1)
+	(card.whole.get_child(1) as Button).pressed.emit()
+	_check(closed[0] == 1, "its button closes it")
+	card.free()
+	card = ServerCard.new()
+	card.title = "Дача"
+	card.motd = "Рынок переехал"
+	card.rules = false
+	card.fresh = true
+	card._ready()
+	_check(_said(card) == ["Дача", Lang.t("[the_hosts_new_message]"), "Рынок переехал"], "a new message comes without the rules: %s" % [_said(card)])
+	card.free()
+
+
 func _test_card_news() -> void:
-	var first := ServerCard.stamp("land", 120, "Привет")
-	_check(ServerCard.news("", first) == [true, true] and ServerCard.news("", ServerCard.stamp("off", 120, "")) == [true, false],
+	var first := ServerCard.stamp("Дача", "land", 120, "Привет")
+	_check(ServerCard.news("", first) == [true, true] and ServerCard.news("", ServerCard.stamp("Дача", "off", 120, "")) == [true, false],
 		"a server never joined shows its rules, and its message when it has one")
 	_check(ServerCard.news(first, first) == [false, false], "joined again with nothing changed, nothing comes")
-	_check(ServerCard.news(first, ServerCard.stamp("land", 120, "Рынок переехал")) == [false, true], "a new message comes alone")
-	_check(ServerCard.news(first, ServerCard.stamp("land", 120, "")) == [false, false], "a message taken away is no news")
-	_check(ServerCard.news(first, ServerCard.stamp("all", 120, "Привет")) == [true, false]
-		and ServerCard.news(first, ServerCard.stamp("land", 0, "Привет")) == [true, false], "other rules of the fights do come")
+	_check(ServerCard.news(first, ServerCard.stamp("Дача", "land", 120, "Рынок переехал")) == [false, true], "a new message comes alone")
+	_check(ServerCard.news(first, ServerCard.stamp("Дача", "land", 120, "")) == [false, false], "a message taken away is no news")
+	_check(ServerCard.news(first, ServerCard.stamp("Мельница", "land", 120, "Привет")) == [false, false], "nor is another name")
+	_check(ServerCard.news(first, ServerCard.stamp("Дача", "all", 120, "Привет")) == [true, false]
+		and ServerCard.news(first, ServerCard.stamp("Дача", "land", 0, "Привет")) == [true, false], "other rules of the fights do come")
 	_check(not first.contains("Привет") and ServerCard.news("junk", first) == [true, true], "the words are not kept, junk counts as never")
+
+
+## What the cards showed is kept by the server's address, the last ones of them; the same words of a server of the same
+## name at another address (a quick tunnel's is new at each start) count as seen.
+func _test_card_seen() -> void:
+	var was := ServerList.path
+	ServerList.path = "user://test_seen.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(ServerList.path))
+	var says := ServerCard.stamp("Дача", "land", 120, "Привет")
+	_check(ServerList.seen("ws://a:7777", says) == "", "a server never joined")
+	ServerList.set_seen("ws://a:7777", says)
+	_check(ServerList.seen("ws://a:7777") == says and ServerList.seen("ws://b:7777") == "", "each address by itself")
+	_check(ServerList.seen("ws://b:7777", says) == says, "but for the very same words at another address")
+	_check(ServerList.seen("ws://b:7777", ServerCard.stamp("Мельница", "land", 120, "Привет")) == "", "a server of another name is another one")
+	for i in ServerList.SEEN - 1:
+		ServerList.set_seen("ws://c%d:7777" % i, "x%d" % i)
+	ServerList.set_seen("ws://a:7777", says)
+	ServerList.set_seen("ws://d:7777", "y")
+	_check(ServerList.seen("ws://a:7777") == says and ServerList.seen("ws://c0:7777") == "" and ServerList.seen("ws://c1:7777") == "x1",
+		"past the most of them the one seen longest ago is forgotten")
+	ServerList.set_seen("ws://a:7777", "")
+	_check(ServerList.seen("ws://a:7777") == "", "and one may be forgotten by hand")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(ServerList.path))
+	ServerList.path = was
 
 
 func _test_motd_field() -> void:

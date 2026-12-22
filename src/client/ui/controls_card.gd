@@ -25,8 +25,6 @@ const CAP_SIDE := 22.0
 const OK_WIDE := 160.0
 ## The group of «Понятно» (`ok_rect`).
 const OK := &"controls_card_ok"
-## The share of the usual size of a letter on this screen that what is said keeps at the least (`attempts`).
-const LEAST_SHARE := 0.6
 ## The keys that do not close it: those that do nothing of the game on the screen.
 const IDLE_KEYS := ["", "sneak", "action_hint", "stats", "ai_debug", "next_season", "rain", "fast_time"]
 ## The controls the tags keep off while they are left dark (the HUD's fields).
@@ -99,18 +97,8 @@ func explain() -> void:
 ## before it covers the dark controls; on a touch screen a little smaller still as a last resort. With a keyboard what
 ## stands round the character is twice as large as the tags where it fits.
 func attempts() -> Array:
-	var up := Kit.up_of(self)
-	var usual: float = hud.touch_px(1.0) if hud.touch else hud.pc_scale(minf(size.x, size.y) * up, 2)
-	var good := [1.0]
-	var small := []
-	# Whole screen pixels to a pixel, so no line of a letter is thicker than the next.
-	for px in range(ceili(up) - 1, 0, -1):
-		if px >= usual - 0.01:
-			good.append(px / up)
-		elif px >= usual * LEAST_SHARE:
-			small.append(px / up)
 	var out := []
-	for some: Array in [good, small]:
+	for some: Array in scales(hud.touch_px(1.0)):
 		for clear: bool in [true, false]:
 			for k: float in some:
 				for main: float in ([1.0] if hud.touch else [2.0, 1.0]):

@@ -26,6 +26,8 @@ const FIELD_H := 26
 ## The room in a paper tag round its words (`paper`), and between its parts.
 const PAPER_PAD := Vector4(7, 5, 7, 6)
 const PAPER_GAP := 6
+## The room round a page of words (`sheet`).
+const SHEET_PAD := Vector4(12, 11, 12, 12)
 ## The least from a balloon's end to the middle of its tail (`point_tail`).
 const TAIL_ROOM := 12
 ## The least a key's cap is wide and tall (`key_cap`).
@@ -330,12 +332,7 @@ static func key_cap(text: String, side := 0.0, flat := false) -> PanelContainer:
 ## key's cap, a `picture`) or a text, broken into at most `lines` lines as even as its words allow. It says what
 ## a thing of the screen does (Callouts).
 static func paper(parts: Array, lines := 1) -> PanelContainer:
-	var p := PanelContainer.new()
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_theme_stylebox_override("panel", UiStyle.balloon(UiStyle.INK, UiStyle.EDGE, PAPER_PAD))
 	var r := row(PAPER_GAP)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(r)
 	for part: Variant in parts:
 		if part is Control:
 			r.add_child(part)
@@ -344,6 +341,17 @@ static func paper(parts: Array, lines := 1) -> PanelContainer:
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.add_theme_constant_override("line_spacing", 3)
 		r.add_child(l)
+	return sheet(r, PAPER_PAD)
+
+
+## A sheet of the same paper with `content` on it, `pad` round it: a page of words (a server's rules, ServerCard). Its
+## letters are DARK_INK, the faded ones PAPER_FADED.
+static func sheet(content: Control, pad := SHEET_PAD) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override("panel", UiStyle.balloon(UiStyle.INK, UiStyle.EDGE, pad))
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(content)
 	return p
 
 
