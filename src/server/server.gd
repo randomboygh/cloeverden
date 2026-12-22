@@ -112,9 +112,10 @@ func poll() -> void:
 			_forget(a, "[the_character_of_s_left]")
 
 ## Sends each player the events of the tick; the rules of play to all when they changed
-## (Protocol.RULES). The world is streamed to a player only while little waits to go out
+## (Protocol.RULES) and to each whether they may cheat (_tell_cheats). The world is streamed to a player only while little waits to go out
 ## to them (stream_room, 2026-11-27 audit NET-1).
 func flush() -> void:
+	_tell_cheats()
 	if session != null and session.rules != null:
 		var d: Dictionary = session.rules.to_dict()
 		if d != _rules_sent:
