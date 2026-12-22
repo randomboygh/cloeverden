@@ -259,7 +259,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   upright screen, beside it on a wide one, the toasts wrapped short of them; at the top of the toasts'
   column, the toasts moved down under them; over the hotbar; `Hud.place_asks`). One
   run out of time while the server holds it waits in the tab «Команда» («Запросы») and puts a dot on the bag's
-  button and that tab; in a duel every ask waits so, no card over the fight. The card of a player tapped (`person_card.gd`) is the same kit card, over the finger and
+  button and that tab till that tab is opened (`AskList.saw`); in a duel every ask waits so, no card over the fight. The card of a player tapped (`person_card.gd`) is the same kit card, over the finger and
   kept off the controls at the bottom (`Hud.asks_bottom`). Shots `asks-top`, `asks-left`, `asks-bottom`,
   `duel-ask`, `team-person`. `vitals_panel.gd` (the state in the
   top left corner: a big heart and health as a row of rounded cells, `Vitals.CELL` = 10 health each, as many
@@ -377,16 +377,16 @@ scaled by whole steps; a tree's and a bush's card shows the plant itself, `book.
 record's `book` (shot in the game at its own camera by `tools/art/trees/book_pictures.py`), a herb's the frame the
 game draws it with, cut from the plants' texture, `plant_drawn`). Upright the card takes the list's place; wide (two columns fit) it stands beside the list.
 «Back» and Escape return to the screen before — the tab and card shown and their scrolls (`_history`, kept by
-`go_tab`/`go_card`, the user 2026-12-05) — and close the book from the first one. Nothing the character has not met is shown. A quiet dot
-(`Kit.dot`) on the menu button, a tab and a row marks what is new (an animal or a plant: each fact known of it);
-opening a card reads it, and closing the book reads everything:
-`book_marks.gd`, kept on the device in `user://book.cfg` (`BookMarks.path`), a section per world and character; a world the book
-was never opened in starts with nothing new. The craft tab shares the marks (decision 202): a new recipe's cell
-and the tab «Craft» carry a dot until it is chosen or the tab is hidden while its cell was in sight
-(`CraftPanel._on_visibility_changed`, `any_new`; `BookMarks.start` makes everything known at the first look old, only once the
+`go_tab`/`go_card`, the user 2026-12-05) — and close the book from the first one. Nothing the character has not met is shown. A quiet red dot
+(the kit's rule, [kit.md](kit.md) «Dots») on a tab, a kind and a row marks what was not seen (an animal or a
+plant: each fact known of it), an article's on the book's button too (below); a card opened reads it, a row that was on the screen is read as the list is left
+(`_saw_rows`): `book_marks.gd`, kept on the device in `user://book.cfg`, a section per world and character, one copy for all
+its windows; a world the book was never opened in starts with nothing new. The craft tab shares the marks (decision 202): a
+new recipe's cell, its kind and the tab «Craft» carry a dot until it is chosen or its cell was on the screen and the kind or
+the tab is left (`CraftPanel._saw_cells`, `any_new`; `BookMarks.start` makes everything known at the first look old, only once the
 world's knowledge has come, `RemoteWorkshop.knowledge_in`: the craft tab is built with the HUD, before it). `KnowledgeBook.all_keys`
-holds every key a row gives (`keys_of`), the recipes a skill's level short too, or a row stays new for good; a section kept
-by an older version of the marks (`BookMarks.VERSION`) is started anew. Tested in `save_test.gd` (`_every_window`, `_book_by_double_tap`, `_book_marks`) and
+holds every key a row gives (`keys_of`), the recipes a skill's level short too, or a row would be new from the start. A section kept by an older version of the marks (`BookMarks.VERSION`) is started anew. Tested in `save_test.gd`
+(`_every_window`, `_book_by_double_tap`, `_book_marks`, `_dots_lead`) and
 `content_test.gd` (`almost`); review shots `ui-book`, `ui-book-almost`, `ui-book-axe`, `ui-book-pc`, `ui-book-animals`, `ui-book-boar`,
 `ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`, `ui-book-world`, `ui-book-night`, `ui-book-locked`, `ui-book-skills`,
 `ui-book-axe-skill`, `ui-book-skill`, `ui-book-smithing`, `craft-new`.
@@ -415,9 +415,8 @@ stands), the map's, the gestures' and the chat's do nothing.
 The button's red dot (`Hud.mark_book`) tells of an article of «World» open and not read yet (`BookMarks.new_articles`; two
 dozen events in a character's life open one), and of nothing else: a thing, a recipe or an animal new in the book comes at
 nearly every step and has its dots in the book itself. It is counted as the knowledge comes, when one more event was lived
-through (`_on_lived`), and as the book opens and closes, never each frame. While it is lit, the button and the key open that
-article (of the event lived through last, then in the book's order), else the first tab: closing the book reads all it held,
-so an article not shown would be lost (one that came while it was open is not read, `KnowledgeBook.close`). Tested in
+through (`_on_lived`), and as the book closes, never each frame. While it is lit, the button and the key open that
+article (of the event lived through last, then in the book's order), else the first tab. Tested in
 `save_test.gd` (`_book_beside_bag`).
 
 What the nearest steps are counted over (`NearestSteps.prepare_part`: the ways of `ContentWays`, then their tables; ~100 ms on

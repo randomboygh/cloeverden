@@ -42,6 +42,7 @@ const ServerList := preload("res://src/client/net/server_list.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 const WorldSetup := preload("res://src/client/ui/world_setup.gd")
@@ -112,6 +113,8 @@ var game
 ## Holds the window's rows: it scrolls when they are taller than the screen (a landscape
 ## phone, a large interface).
 var _scroll: ScrollContainer
+## Which of the marked rows the player saw (_paint_news).
+var _sight: ListSight
 ## Between the scroll and the rows: room for its bar while it scrolls.
 var _room: MarginContainer
 var _box: VBoxContainer
@@ -187,6 +190,7 @@ func _ready() -> void:
 	_room = MarginContainer.new()
 	_room.add_child(_box)
 	_scroll = Kit.scroll(_room, false)
+	_sight = ListSight.new(_scroll)
 	# The rows keep the settings' insets (the kit's rule), the bar's room beside them.
 	UiStyle.inset_room(_room)
 	if running():
@@ -201,7 +205,12 @@ func _ready() -> void:
 
 
 func back() -> void:
+	NewsMarks.saw(_sight)
 	cancelled.emit()
+
+
+func _exit_tree() -> void:
+	NewsMarks.saw(_sight)
 
 
 ## The server made here is running.
@@ -570,6 +579,7 @@ func _make_tabs(names: Array) -> void:
 ## Shows tab `i` (before it runs: 0 «Персонаж», 1 «Мир», 2 «Настройки», 3 «Сервер»; while it runs: 0 «Сервер»,
 ## 1 «Настройки», 2 «Доступ»), its tab lit, its rows from the top.
 func show_tab(i: int) -> void:
+	NewsMarks.saw(_sight)
 	_tab = i
 	if _start_button != null:
 		_start_button.visible = i == SETUP_SERVER
@@ -583,16 +593,13 @@ func show_tab(i: int) -> void:
 	fit.call_deferred()
 
 
-## The novelty marks (NewsMarks) of «Настройки»: a dot on its tab, its marked rows lit; once it is
-## shown they are seen, their light staying while it shows.
+## The novelty marks (NewsMarks) of «Настройки»: a dot on its tab, its marked rows lit while it shows. Those the
+## player saw go out once it is left (another tab, the window closed: NewsMarks.saw).
 func _paint_news() -> void:
 	var at := 1 if running() else SETUP_SETTINGS
 	NewsMarks.paint(_tabs.get_child(at), "host/settings", "dot")
-	for r: Dictionary in _rows[at].rows:
-		if r.row != null and r.row.has_meta("news_id"):
-			NewsMarks.paint(r.row, r.row.get_meta("news_id"), "fill")
 	if _tab == at:
-		NewsMarks.see("host/settings")
+		NewsMarks.paint_page(_rows[at].boxes(), "host/settings", _sight)
 
 
 static func _count(n: Variant) -> String:

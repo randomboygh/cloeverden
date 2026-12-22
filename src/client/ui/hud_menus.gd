@@ -13,6 +13,7 @@ const PhotoMode := preload("res://src/client/ui/photo_mode.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
 const TradeWindow := preload("res://src/client/ui/trade_window.gd")
 const EntryCards := preload("res://src/client/ui/entry_cards.gd")
 const ControlsCard := preload("res://src/client/ui/controls_card.gd")
@@ -41,9 +42,7 @@ var _book_holds := false
 var _book_waits := true
 ## The pause menu's steps of making ahead what its buttons open (_ahead) are all done.
 var _ahead_done := false
-## What the dot on the book's button is counted of (mark_book): the marks, read anew once the book closed
-## (null) or while the world's are not started, and how many events the character had lived through at the last count.
-var _book_marks: BookMarks = null
+## How many events the character had lived through when the dot on the book's button was last counted (mark_book).
 var _book_events := -1
 ## keep_system_on_top is already asked for this frame.
 var _on_top_asked := false
@@ -395,6 +394,7 @@ func toggle_bag() -> void:
 ## and the hints of the keys shown or hidden.
 func _on_bag_shown() -> void:
 	_bag_button.modulate = UiStyle.ACCENT if bag.visible else Color.WHITE
+	Dot.opened(_bag_button, bag.visible)
 	# Only the bag and the hints of the keys change (2026-11-14 audit WA-063: the whole HUD
 	# was laid out).
 	if bag.visible:
@@ -405,17 +405,11 @@ func _on_bag_shown() -> void:
 ## The red dot on the button of «Книга знаний»: an article of the book is open and not read yet
 ## (BookMarks.new_articles). What else is new in the book, a thing, a recipe or an animal met, has its dots in the
 ## book itself: here they would be lit nearly always. Counted as the knowledge comes, as an event is lived through
-## (_on_lived), and as the book opens (none over it) and closes.
+## (_on_lived), and as the book closes.
 func mark_book() -> void:
 	var knows = game.workshop.knowledge
 	_book_events = knows.events.size()
-	Kit.dot(book_button, not book_open() and not _marks_of_book().new_articles(knows).is_empty())
-
-
-func _marks_of_book() -> BookMarks:
-	if _book_marks == null or not _book_marks.opened:
-		_book_marks = BookMarks.new(game)
-	return _book_marks
+	Kit.dot(book_button, not BookMarks.new(game).new_articles(knows).is_empty())
 
 
 ## The workshop's copy changed (at every thing taken or made): the dot is counted anew only for an event more.
@@ -692,11 +686,11 @@ func open_book_at(what: String, id: String) -> Control:
 
 
 ## Opens «Книга знаний» over the running game, and over the bag, which is there again once it closes: the button by the
-## bag's and the key. On the article that came last when one is not read yet (the button's dot, mark_book: closing the
-## book marks all of it read), else on its first tab.
+## bag's and the key. On the article that came last when one is not read yet (the button's dot, mark_book), else on its
+## first tab.
 func open_book() -> Control:
 	NewsMarks.see("hud/book")
-	var fresh := _marks_of_book().new_articles(game.workshop.knowledge)
+	var fresh := BookMarks.new(game).new_articles(game.workshop.knowledge)
 	return _show_book(["guide", fresh[0]] if not fresh.is_empty() else [])
 
 
@@ -742,7 +736,7 @@ func _show_book(start: Array) -> Control:
 		book_window.add_to_group(SYSTEM_MENU)
 		book_window.closed.connect(_book_closed)
 		add_child(book_window)
-	mark_book()
+	Dot.opened(book_button, true)
 	return book_window
 
 
@@ -752,9 +746,8 @@ func _book_closed() -> void:
 		get_tree().paused = false
 	bag.modulate.a = 1.0
 	book_button.modulate = Color.WHITE
+	Dot.opened(book_button, false)
 	paint_news()
-	# It marked all it holds read.
-	_book_marks = null
 	mark_book()
 
 
@@ -864,6 +857,7 @@ func keep_system_on_top() -> void:
 	# background) does not climb over the pause opened after it (user 2026-12-15).
 	shown.sort_custom(func(a: Control, b: Control) -> bool:
 		return _shown_at[a.get_instance_id()] < _shown_at[b.get_instance_id()])
+	Dot.opened(menu_button, not shown.is_empty())
 	if _shade.visible:
 		lift.append(_shade)
 	lift.append_array(shown)
@@ -915,8 +909,8 @@ func _update_menu() -> void:
 func paint_news() -> void:
 	if menu_button != null:
 		NewsMarks.paint(menu_button, "settings" + ("|host" if game.link.hosted != null else ""), "dot")
-		var lit := NewsMarks.kind("hud/book") != ""
-		NewsMarks.paint(book_button, "hud/book" if lit else "book", "frame" if lit else "dot")
+		NewsMarks.paint(book_button, "hud/book")
+		NewsMarks.paint(book_button, "book", "dot")
 	var ways := {"settings": "settings", "server": "host"}
 	for k: String in ways:
 		if _menu_buttons.has(k):
