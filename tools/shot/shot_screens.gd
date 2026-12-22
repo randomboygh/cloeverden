@@ -188,6 +188,10 @@ func _open_screens(shot: Dictionary) -> void:
 				if shot.has("sample"):
 					gallery.open_sample(shot.sample)
 					await process_frame
+				# The test window of the streaks of light (GlintLines).
+				if shot.get("light_window", false):
+					gallery.open_light()
+					await process_frame
 				# The words at the gallery's own controls (Callouts), come in whole.
 				if shot.get("callouts", false):
 					var words: Control = gallery.open_callouts()
