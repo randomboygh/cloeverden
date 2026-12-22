@@ -2457,6 +2457,8 @@ func _run_save() -> void:
 		ghost.append(at + Vector3i(3, 1, i))
 		main.session.plans.cells[ghost[i]] = "materials:planks"
 	main.session.plans.changed.emit(ghost, "materials:planks")
+	# How much is left until the next finds (Finds, decision 240).
+	main.host.player.finds.left = {"resources:flint": 1.25, "materials:chalk": 0.5}
 	# A raft left moored far off (user 2026-12-11: gone from the screen once the game started again).
 	main.session.actions.vessels.launch("tools:raft", main.player.position + Vector3(40.0, 0.0, 0.0), 0.0)
 	# A save while playing: taken in a frame, its files written by a worker thread where there are threads (optimization
@@ -2566,6 +2568,8 @@ func _run_server_store() -> void:
 	_check(kept.has("sky") and hosted.keys().all(func(k: String) -> bool: return str(kept.get(k)) == str(JSON.parse_string(JSON.stringify(hosted[k])))),
 		"single player's save keeps what a server saved in the world: teams, fights, the next number (%s)" % [kept.keys()])
 	_check(main.host.player.inventory.count("resources:branch") == 7, "the character's bag comes back")
+	_check(main.host.player.finds.left == {"resources:flint": 1.25, "materials:chalk": 0.5},
+		"how much is left until the next finds comes back (%s)" % [main.host.player.finds.left])
 	var light: Array = main.world.nature.get(FAR_LIGHT, {}).get("drops", [])
 	_check(light.size() == 1 and light[0][0] == "core:stick" and light[0][3] == 2 and light[0][1].x > FAR_LIGHT.x * WorldData.CHUNK * WorldData.CELL,
 		"what lies its time on a chunk away comes back into nature's light layer (%s)" % [light])

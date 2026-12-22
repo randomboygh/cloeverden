@@ -2,8 +2,8 @@
 
 Status: ACTIVE (steps Т1 — teams, Т2 — the boundary post and plots, Т3 — rights and protection, Т4 —
 respawn at the team's campfires and leaving the game, Т5 — PvP, Т6 — the decay of abandoned land; buildings outside the land decay (started); the idea
-`plan/design/territory-pvp.md`, decisions 15, 39, 48, 50, 71, 101, 102; the user's choice of 2026-11-02: 1А
-2А 3А 4А 5А). A Russian copy: [territory_RU.md](territory_RU.md).
+`plan/design/territory-pvp.md`, decisions 15, 39, 48, 50, 71, 101, 102, 243; the user's choice of 2026-11-02:
+1А 2А 3А 4А 5А). A Russian copy: [territory_RU.md](territory_RU.md).
 
 **Purpose.** Players' teams on a server: who is with whom, how they are called and leave; the land that a
 player or a team has taken. The rule is decided by the server, the client only asks and shows. In single
@@ -28,7 +28,8 @@ team's return, the modes `rights` and `radius`; the teams' rules, saving through
 players on one server; plots, the budget, connectivity, the post through `put_from_bag` and `land_paint`; the
 default and given rights, saving, the land's colour and the request `land_color`, digging, a chest, taking a
 thing and walking on another's land; a campfire remembers who placed it, which respawn points whom, `revive`
-only to them, `at_home`; `_test_pvp`: a blow, damage, one's own, a newcomer, modes, the right on land, the
-tag, saving), `tests/server_test.gd` `_chat` (an invitation, consent and a team line through a socket).
+only to them, `at_home`; `_test_pvp`: a blow, damage, one's own, a newcomer (with a boundary post too), modes,
+the right on land, the tag, saving), `tests/server_test.gd` `_chat` (an invitation, consent and a team line
+through a socket).
 Shots: `tools/shot.gd` `team-person`, `team-invite`, `team-panel`, `land`, `land-paint`, `land-rights`,
 `land-colors`, `land-decay`, `ui-test-player-end`, `death-fires`.

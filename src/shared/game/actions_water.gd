@@ -480,7 +480,8 @@ func river_water(water: Vector3) -> bool:
 
 ## A wash of the pan in the hand of `who` at the river in front (pan_water): a swing of the pan's
 ## `swing` seconds (quicker with Digging, which it teaches) that finds each of the pan's `pans` by
-## its chance (pan_chance) into the bag. With no river in front only a word to say so.
+## its chance (pan_chance, Finds) into the bag; one the bag has no room for comes with the next wash.
+## With no river in front only a word to say so.
 func pan_wash(who) -> Dictionary:
 	var water := pan_water(who)
 	if not water.is_finite():
@@ -492,9 +493,10 @@ func pan_wash(who) -> Dictionary:
 	var swing := skilled(who, "dig", float(pan.swing))
 	var found := []
 	for id: String in (pan.get("pans", {}) as Dictionary).keys():
-		if Dice.unit() >= pan_chance(who, pan, id, water):
+		if not who.finds.found(id, pan_chance(who, pan, id, water)):
 			continue
 		if who.give(id, 1) < 1:
+			who.finds.lost(id)
 			who.nag("bag_full", "[the_bag_is_full]")
 			break
 		found.append(id)
