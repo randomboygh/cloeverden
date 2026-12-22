@@ -83,6 +83,10 @@ Every PR description has a Russian `Что нового [вид]: …` line and 
 change (kinds: new, improved, fixed, optimized, core): `.github/pull_request_template.md` has the format and
 how the version `<stage>.<PR>` and the changes list are built.
 
+Players are told what is planned in `ROADMAP.md`: a PR that finishes a line of it takes the line out. The README's
+news are written by `tools/doc_index.py` from `docs/WEEKLY_NEWS.md` (its header has the rules, the videos'
+too), never by hand.
+
 ## Reading cheaply
 
 Context is paid for at every later step: read only what the change reaches.
