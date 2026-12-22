@@ -965,11 +965,15 @@ func open_report() -> void:
 		_stall = 0
 		game.settings.keep("freeze_quiet", false))
 	window.closed.connect(func() -> void:
+		window.visible = false
 		if get_tree().paused:
 			menu_panel.visible = true
-			_update_menu())
+			_update_menu()
+		_place_toasts())
 	add_child(window)
 	raise_system(window)
+	# The line that led here (offer_report) is still there: beside the window, not over its title.
+	_place_toasts()
 
 
 ## System window `c` was opened now (the pause, the settings): it stands over the others shown

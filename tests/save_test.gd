@@ -1525,6 +1525,8 @@ func _every_window(main: Node) -> void:
 	main._build_menu()
 	var mm = main.menu
 	_check(mm.closed.is_connected(hud.entered_world), "the main menu closing, play beginning, is when a server greets its player")
+	main.perf.stalled.emit(30)
+	_check(mm.is_open and hud.froze == 0, "the world's first frames behind the menu stand still by themselves: no report is offered")
 	# A novelty mark (NewsMarks) in the server's window: dots on the way to it, its row lit there.
 	NewsMarks.marks = {"host/settings/cheats_allow": ["new", "2026-12-22"]}
 	NewsMarks.all_shown = true
@@ -5113,10 +5115,7 @@ func _run_freeze() -> void:
 	main.benchmark.running = true
 	main.perf.stalled.emit(30)
 	main.benchmark.running = false
-	main.menu.is_open = true
-	main.perf.stalled.emit(30)
-	main.menu.is_open = false
-	_check(hud.froze == 0, "a benchmark run and the world's first frames behind the menu stand still by themselves: nothing is told")
+	_check(hud.froze == 0, "a benchmark run stands still by itself: nothing is told")
 	# Under the pause the card waits.
 	hud.toggle_menu()
 	main.perf.stalled.emit(7)
@@ -5175,9 +5174,42 @@ func _run_freeze() -> void:
 		window.back()
 	await _frames(2)
 	_check(hud.menu_panel.visible and hud.menu_panel.buttons.report.visible and s.value("freeze_quiet"), "not sent: the pause keeps the button")
+	await _line_aside()
 	hud.toggle_menu()
 	hud.froze = 0
 	s.keep("freeze_quiet", kept)
+
+
+## On a phone on its side the line that told of the freeze stands beside the report's window, not over its title, and is
+## back under the state once the window is shut.
+func _line_aside() -> void:
+	var hud = main.hud
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var touch: bool = main.controls.touch
+	var line := func() -> Rect2: return Rect2(hud.toasts.global_position,
+		hud.toasts.get_combined_minimum_size() * hud.toasts.get_global_transform().get_scale())
+	main.view.turning = true
+	main.controls.set_touch(true)
+	root.size = Vector2i(2608, 1200)
+	await _frames(3)
+	hud.toasts.clear()
+	main.perf.stalled.emit(6)
+	await _wait_ms(450)
+	var alone: Rect2 = line.call()
+	hud.open_report()
+	await _frames(3)
+	var window = _report_window(hud)
+	_check(alone.intersects(window.panel.get_global_rect()) and not line.call().intersects(window.panel.get_global_rect()),
+		"the line is beside the report's window: %s, before it %s, the window %s" % [line.call(), alone, window.panel.get_global_rect()])
+	window.back()
+	await _frames(2)
+	_check(line.call().is_equal_approx(alone), "and back in its place: %s, it was %s" % [line.call(), alone])
+	hud.toasts.clear()
+	main.controls.set_touch(touch)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
 
 
 ## The card of a long freeze once it is up, waited for as long as one asked for takes (or as long again with none
