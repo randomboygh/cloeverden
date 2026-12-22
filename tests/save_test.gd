@@ -1756,6 +1756,67 @@ func _large_interface(main: Node) -> void:
 	await _frames(3)
 
 
+## The build mode's bar on a phone, upright and lying down, at each size of the interface: whatever buttons it shows (the
+## shapes, the copy tool's, a ready blueprint's own) it stands whole on the screen and on the clock, upright in the middle.
+## It was laid out only on entering the mode, so with a ready blueprint of many parts it went off past the right edge and
+## left the clock behind (2026-12-22).
+func _mode_bar(main: Node) -> void:
+	var hud = main.hud
+	var bar: Control = hud.build_bar
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var touch: bool = main.controls.touch
+	main.view.turning = true
+	main.controls.set_touch(true)
+	main.build.enter("materials:planks")
+	# A blueprint for each set of buttons one may ask for.
+	var kinds := {}
+	for r: Dictionary in Blueprints.ALL:
+		kinds[[Blueprints.period(r) > 0, r.get("swap", {}).size(), r.get("extras", []).is_empty()]] = r
+	for size: int in [2, 3, 4]:
+		main.settings.set_value("ui_size", size)
+		for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200)]:
+			root.size = px
+			for r: Dictionary in [{}] + kinds.values() + [{}]:
+				main.build.set_copying(not r.is_empty())
+				if not r.is_empty():
+					main.build.set_copy_tab(r.kind)
+					main.build.choose_ready(r.id)
+				await _frames(3)
+				var at := "%s, size %d at %s" % [r.get("id", "the blocks"), size, px]
+				_inside("the build bar, " + at, [bar, hud.clock_panel])
+				var foot: float = bar.position.y + bar.size.y * bar.scale.y
+				_check(absf(hud.clock_panel.position.y - foot + 2.0) < 1.0, "the clock under the build bar, %s: %s, the bar ends at %s" % [at, hud.clock_panel.position.y, foot])
+				var middle: float = bar.position.x + bar.size.x * bar.scale.x * 0.5
+				_check(px.x > px.y or absf(middle - hud.size.x * 0.5) <= 1.0, "the build bar in the middle, %s: %s of %s" % [at, middle, hud.size.x])
+				_check(size > 2 or not bar._row2.visible, "all the bar's buttons in one row, %s" % at)
+	main.settings.set_value("ui_size", 2)
+	main.build.set_copying(false)
+	main.build.leave()
+	main.controls.set_touch(touch)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## The map's title and the place beside it after the language changed with the map shut: a label not drawn since keeps the room of
+## its old word, and the longer title lay over the place (2026-12-22).
+func _map_head(main: Node) -> void:
+	var map = main.hud.map_view
+	var was: String = Lang.code
+	for code: String in ["en", "ru"]:
+		Lang.use(code)
+		await _frames(2)
+		map.open()
+		await _frames(2)
+		var ends: float = map._title.position.x + UiStyle.text_width(map._title.text, UiStyle.FONT_SIZE_BIG)
+		_check(map._where.position.x >= ends + 8.0 or map._where.position.y >= map._title.position.y + UiStyle.FONT_SIZE_BIG,
+			"the map's title is clear of the place in %s: it ends at %s, the place is at %s" % [code, ends, map._where.position])
+		map.close()
+	Lang.use(was)
+	await _frames(2)
+
+
 ## The controls card (ControlsCard, EntryCards): it opens by itself once the main menu has gone, for a newcomer alone; in its
 ## first moments no tap closes it, then one does and reaches nothing under it, and it is not shown again. Opened from the
 ## settings or by its key, a press on a control kept bright closes it and is that control's own. On a phone at every size of
@@ -5104,6 +5165,8 @@ func _run_clear_data() -> void:
 		root.size = size
 		await _every_window(main)
 	await _large_interface(main)
+	await _mode_bar(main)
+	await _map_head(main)
 	await _whole_music(main)
 	await _editors_page(main)
 	await _works_in_the_world(main)

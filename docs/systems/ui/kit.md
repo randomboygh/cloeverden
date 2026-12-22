@@ -3,8 +3,9 @@
 Part of [Interface and settings](../ui.md). The parts windows are assembled from.
 
 **The UI kit** (`src/client/ui/kit/`, decision 2026-11-11, option Б). Windows are assembled from ready parts,
-not drawn anew; all the game's windows are already moved to the kit. A new window is made from the kit too,
-and a new shared part is added to the kit and to the «Interface gallery».
+not drawn anew. A window's frame, place and size are `KitWindow`'s (`window.gd`); those that still draw their own
+are the bag, the settings, the map, the menus, the death screen and the photo mode (UI-12, moved one by one). A new
+window is made from the kit too, and a new shared part is added to the kit and to the «Interface gallery».
 
 **Rows of buttons** (the owner's rule, 2026-12-20). In a window's row of buttons the main action — the amber
 `accent_button` («Save», «Play», «Agree», «Accept», «Update») or, where none is amber, the one the window is opened
@@ -26,18 +27,28 @@ the settings the wide buttons that open one of the window's own pages (`SUB_PAGE
 opens a page (`choice_rows.gd`, `open`: the mods of «New game») has the same picture. Mark every new one. Shown in the
 gallery's «Buttons».
 
-**The sun's streak** (the owner's rule, 2026-12-22). The streak of light (`PatchBox`,
-[maps-settings-debug.md](maps-settings-debug.md)) never lies on buttons one after another, across or down. Buttons
-standing close are found by the frame itself; a list whose buttons have words between them (a player's row and their
-stats) or stand in cards is marked with `Kit.one_streak(list)`: then only the first row of buttons in use of each
-section (`Kit.section` starts a new one) has the streak. The tab «Команда» is such a list; mark every new one.
+**One streak to a line** (the owner's rule, 2026-12-22). Every frame that faces the sun or the moon has lit edges
+([maps-settings-debug.md](maps-settings-debug.md) «The sun's glint»). The streak of light on them is one for all that
+stand on one horizontal or on one vertical, and as the light goes over the sky it runs through every one of them:
+- What stands level, tabs, buttons, panels and octagons alike, is one surface with one streak on its upper edges: at the
+  row's right end at sunrise, in the middle at noon, at the left end at sunset, passing from frame to frame over the gaps.
+- What ends on the light's side of a window, one under another, has one upright streak in the same way: low at sunrise
+  and sunset, up as the light climbs, none while the light is overhead.
+- What stands under a row that has a streak, or behind such a column, has lit edges only; so has a window's own frame
+  when something inside it is lit. The top and the bottom of the game's screen are apart, as two windows.
+- The streak is long, a quarter of its line and 60 px at most (43 px upright), so it lies on two or three buttons at once
+  (the owner's pick of three lengths).
+
+`GlintLines` (`src/client/common/glint_lines.gd`) finds the lines by where the frames stand: a new window, list or row needs
+no mark. The test window of the rule is in the gallery's «Windows» (`LightWindow`, shot `ui-gallery-light`).
 
 **Titles** (the owner's rule, 2026-11-02; written here by audit 2026-12-03 UI-109). A tab carries no big title: the
 tab's name names its page, so a page under a tab row starts with its rows (or a section strip, an icon and a title),
 never with `Kit.title`. The big amber `Kit.title` is a window's own heading only, one per window above everything
 in it: the pause menu, the settings, the host screen, the map, the content editor and `KitWindow`'s `heading`.
 - `kit.gd` — static parts: a window title, a caption, an explanation; a window button (plain, amber
-  `accent_button`, darker pressed, faded when disabled, not lit under the cursor: a tap leaves it there), a square one with an icon `icon_button`, one in the panel frame for the game screen
+  `accent_button`, darker pressed, faded when disabled, not lit under the cursor: a tap leaves it there; one of two lines, a
+  world or a server, has 4 px between them from the theme, as a label: the pixel font has none of its own), a square one with an icon `icon_button`, one in the panel frame for the game screen
   `framed_button` (the HUD buttons, the strip's arrows), the switch `check` (`switch.gd`: in pixels: a pill track in a dark edge and a round knob in a thick one, off — dark track and pale knob on the left, on — dim amber track and amber knob on the right; the round ends are pixel circles drawn by pixel art's rules — even steps that never grow towards the diagonal, the same on every side (`_round`); inside its edge the track's ends follow the knob's steps (`_round_around`), so the room between them is one pixel all round — the text to its left); the input field `field` (the caret
   and tab switching in the browser — `TextField.fit`) and one of several lines `text_box` (`TextField.fit_box`: it stands
   in a list, so a finger dragged over it scrolls the list, or its own lines while it has the keys and more of them than

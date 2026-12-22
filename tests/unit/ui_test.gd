@@ -30,7 +30,8 @@ const StateButton := preload("res://src/client/ui/kit/state_button.gd")
 const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
 const NotchPanel := preload("res://src/client/ui/kit/notch_panel.gd")
 const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
-const PatchBox := preload("res://src/client/common/patch_box.gd")
+const GlintLines := preload("res://src/client/common/glint_lines.gd")
+const UiLight := preload("res://src/client/common/ui_light.gd")
 const AskList := preload("res://src/client/ui/ask_list.gd")
 const Hud := preload("res://src/client/ui/hud.gd")
 const UiFit := preload("res://src/client/common/ui_fit.gd")
@@ -91,6 +92,7 @@ func run() -> void:
 	_test_window()
 	_test_large_interface()
 	_test_button_lines()
+	_test_two_lines()
 	_test_scroll_keep()
 	_test_strip()
 	_test_scroll_row()
@@ -106,7 +108,7 @@ func run() -> void:
 	_test_fold_strip()
 	_test_notch_panel()
 	_test_ask_card()
-	_test_one_streak()
+	_test_glint_lines()
 	_test_ask_list()
 	_test_duel_things()
 	_test_gallery()
@@ -1336,6 +1338,14 @@ func _test_button_lines() -> void:
 	row.free()
 
 
+## A button of two lines (a world, a server) has a label's room between them: the pixel font has none of its own, and
+## the letters of one line stood on the next.
+func _test_two_lines() -> void:
+	var t := UiStyle.theme()
+	var gap: int = t.get_constant("line_spacing", "Button")
+	_check(gap > 0 and gap == t.get_constant("line_spacing", "Label"), "room between a button's lines: %d" % gap)
+
+
 func _test_strip() -> void:
 	var strip := SlotStrip.new()
 	var moved := [0]
@@ -1839,6 +1849,11 @@ func _test_gallery() -> void:
 	_check(sample.get_parent() == host and sample.full, "the windows tab opens a full sample window")
 	sample.back()
 	_check(sample.is_queued_for_deletion(), "the sample window closes")
+	var light: Control = gallery.open_light()
+	light._ready()
+	_check(light.get_parent() == host and light.box.get_child_count() > 4, "the windows tab opens the test window of the light")
+	light.back()
+	_check(light.is_queued_for_deletion(), "the light's test window closes")
 	# Its words at the controls themselves (Callouts): each has room, the tabs are lit; read, they go and it is told.
 	# (Out of the tree every tab stands in the window's corner: the screen a little wider, a tag has room beside it.)
 	host.size.x = 440
@@ -1955,27 +1970,67 @@ func _test_ask_card() -> void:
 	duel.free()
 
 
-## The sun's streak in a list marked by Kit.one_streak: only on the first buttons in use of each section,
-## whatever words or cards stand between them.
-func _test_one_streak() -> void:
-	var list := Kit.column()
-	Kit.one_streak(list)
-	var card := AskCard.new("team", "Гена")
-	var first := card.answers()
-	var second_card := AskCard.new("swap", "Боря")
-	var second := second_card.answers()
-	var me := Kit.button("Аня")
-	me.disabled = true
-	var mate := Kit.button("Боря")
-	var other := Kit.button("Даша")
-	for c: Control in [Kit.section("ask"), card, second_card, Kit.section("team"), me, UiStyle.label("9"), mate,
-			UiStyle.label("5"), other]:
-		list.add_child(c)
-	var firsts := [first.get_child(0), first.get_child(1), second.get_child(0), second.get_child(1), mate, other].map(
-		func(b: Node) -> bool: return PatchBox.first_in_list(b, list))
-	_check(firsts == [true, true, false, false, true, false],
-		"the streak is on a section's first buttons in use only: %s" % [firsts])
-	list.free()
+## One streak of light to a line of frames (GlintLines): it runs through all that stand level as the light goes over
+## the sky, and down all along a side; what stands under or behind them has none, what stands clear of them its own.
+func _test_glint_lines() -> void:
+	var light := [UiLight.place, UiLight.rise, UiLight.side]
+	var tab := _glint_frame(Rect2(10, 10, 60, 30))
+	var card := _glint_frame(Rect2(74, 16, 100, 48))
+	var close := _glint_frame(Rect2(200, 10, 30, 30))
+	var low := _glint_frame(Rect2(10, 80, 226, 30))
+	var clear := _glint_frame(Rect2(300, 130, 40, 30))
+	var thin := _glint_frame(Rect2(10, 0, 60, 18))
+	GlintLines._shown = [thin, low, close, tab, clear, card] as Array[GlintLines.Frame]
+	GlintLines._lines = []
+	GlintLines._right = true
+	GlintLines._part(GlintLines._shown)
+	var across := GlintLines._lines.filter(func(l: GlintLines.Line) -> bool: return not l.upright)
+	var upright := GlintLines._lines.filter(func(l: GlintLines.Line) -> bool: return l.upright)
+	_check(across.map(func(l: GlintLines.Line) -> Array: return l.frames) == [[tab, card, close], [clear]],
+		"frames that stand level are one line, what is under it or too thin is on none, what is clear of it on its own")
+	_check(upright.map(func(l: GlintLines.Line) -> Array: return l.frames) == [[clear], [close, low]],
+		"down the light's side the frames ending there are one line, those behind them on none")
+	# The light over the whole sky: one streak on the row all the way, and every frame of the row has it in its turn.
+	UiLight.side = 1.0
+	var had := {}
+	var lengths := {}
+	for i in 101:
+		UiLight.place = 1.0 - i / 100.0
+		UiLight.rise = i / 100.0
+		GlintLines._put()
+		var long := 0.0
+		for f: GlintLines.Frame in [tab, card, close]:
+			for piece in f.lit.filter(func(r: Rect2) -> bool: return r.position.y == f.rect.position.y + GlintLines.BAND_IN):
+				long += piece.size.x
+				had[f] = true
+		lengths[long] = true
+		for f: GlintLines.Frame in [close, low]:
+			if f.lit.any(func(r: Rect2) -> bool: return r.position.x == f.rect.end.x - GlintLines.BAND_IN - GlintLines.BAND):
+				had[[f]] = true
+	_check(lengths.size() == 1 and had.has_all([tab, card, close]),
+		"one streak of one length runs through every frame of the row: %s" % [lengths.keys()])
+	_check(had.has_all([[close], [low]]) and thin.lit.is_empty(), "and one through every frame down the side")
+	# A list scrolled up under its top: the row whose upper edge is out of sight passes the streak on.
+	card.place.clip = Rect2(0, 40, 400, 400)
+	GlintLines._find(card, Transform2D())
+	_check(card.top.y == 0.0 and card.side.y > 0.0, "an edge scrolled out of sight takes no streak")
+	_check(GlintLines._layers([tab, card, low] as Array[GlintLines.Frame]).size() == 1
+		and GlintLines._layers([low, _glint_frame(Rect2(0, 60, 90, 90))] as Array[GlintLines.Frame]).size() == 2,
+		"a window over a window is lit by itself")
+	GlintLines._shown = []
+	GlintLines._lines = []
+	UiLight.place = light[0]
+	UiLight.rise = light[1]
+	UiLight.side = light[2]
+
+
+## A frame that catches the light at `rect` of the screen.
+func _glint_frame(rect: Rect2) -> GlintLines.Frame:
+	var f := GlintLines.Frame.new()
+	f.rect = rect
+	f.ends = Vector2(4, 4)
+	GlintLines._find(f, Transform2D())
+	return f
 
 
 ## The asks over the game (AskList): an invitation, an asking to trade and a challenge to a duel come as
