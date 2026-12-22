@@ -36,7 +36,8 @@ extends RefCounted
 ## 17: the far world is not told: things out of the chunks a client holds come as Placed.far_record (PROPS, PROP), and
 ## in full, with the lights, the cargo, the blueprint, the fires and the ice's holes there, with their chunk; animals
 ## once near.
-const VERSION := 17
+## 18: the rare phenomena that run (PHENOMENA).
+const VERSION := 18
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -550,6 +551,9 @@ const CHEST := "chest"
 ## The time, the season and the weather: [Clock.snapshot()], on joining and then a few
 ## times a second (the client's copy runs the time of day between them).
 const CLOCK := "clock"
+## The rare phenomena that run now (Calendar.running), on joining and when one began or ended: [[[id, the share of
+## its season it began at, below 0 for one held at its height], …]]; the client counts how far each has come by its clock.
+const PHENOMENA := "phenomena"
 ## All the rafts and boats on the water, on joining: [[[id, item, position, turn]…]]
 ## (Vessels.record); one launched or moved: [id, item, position, turn]; one taken up: [id].
 const VESSELS := "vessels"

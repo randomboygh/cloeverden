@@ -395,6 +395,10 @@ func _novelty_cases() -> Array:
 	# water run's own "water, day": a case is in one run only).
 	out.append(_case("new", "places", "lake shore, day", "water", {"ref": "first", "anchor": true}))
 	out.append(_case("new", "novelties", "lake shore, day: frost steam held", "water", {"steam": 1.0}))
+	# The steppe in bloom (Phenomena, 2х.5): the one of its three blooms with the most plants (3.4 a cell, the steppe
+	# without it 2.1) held at its height, against the steppe's own day.
+	out.append(_case("new", "places", "steppe, day", "steppe", {"ref": "first", "anchor": true}))
+	out.append(_case("new", "novelties", "steppe, day: in bloom", "steppe", {"phenomenon": "biomes:feather_bloom"}))
 	out.append(_case("new", "places", "novelties, night", "novelties", {"hour": 0.0, "anchor": true}))
 	for id: String in ids:
 		if float(Items.get_item(id).get("light", 0.0)) > 0.0:

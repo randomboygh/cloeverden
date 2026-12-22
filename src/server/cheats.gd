@@ -8,7 +8,7 @@ extends RefCounted
 ## (invulnerability). The world's, for
 ## everyone on it: free building (turned on, the one asking gets a block of each kind
 ## their bag lacks, to take in the hand), tool wear, instant crafting, free items, animal
-## attacks, the pace of building decay, and on the clock the season, the weather, the moon, the air's warmth, the hour and the
+## attacks, the pace of building decay, and on the clock the season, a rare phenomenon, the weather, the moon, the air's warmth, the hour and the
 ## pace of time; once, a teleport of the body to a point («at»: a marker or a respawn point
 ## of the page, the place one died at), a gentle death («slow_death»), the weather's
 ## strengths and what it left on the ground put back («weather_state», Clock.set_state),
@@ -40,6 +40,7 @@ const FIRE_TREES := 10
 const FIRE_REACH := 16
 const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 
 ## Switches of the character (vitals and the bag) and of the world's rules.
@@ -126,6 +127,9 @@ static func _take_worlds(session, who, d: Dictionary, day_speed: float, own_rule
 	var season := _number(d, "season", 0.0, 3.0)
 	if is_finite(season):
 		clock.set_season(int(season))
+	# A rare phenomenon held at its height whatever the season ("" lets the calendar go on by itself).
+	if d.get("phenomenon") is String and (d.phenomenon == "" or Phenomena.BY_ID.has(d.phenomenon)):
+		clock.calendar.pin = d.phenomenon
 	var weather := _number(d, "weather", -1.0, clock.WEATHERS.size() - 1.0)
 	if is_finite(weather):
 		if weather < 0.0:

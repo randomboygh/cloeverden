@@ -97,6 +97,9 @@ const CRACK_STEPS := 3
 var built := {}
 ## The game day of now for the cells set (`built`), -1 not known: no day is kept.
 var build_day := -1
+## The rare phenomena that run and bring plants (the steppe in bloom), as places in Phenomena.ALL (Calendar.planted):
+## their plants grow among the others (Grass._bloom). Replaced whole at a change, never written to.
+var phenomena := PackedInt32Array()
 ## The game days a block takes to be fully worn (decision 2В), its wear in WEAR_STEPS steps
 ## (the mesher draws a step, so a chunk is drawn again only when a step goes by).
 const WEAR_DAYS := 60.0
