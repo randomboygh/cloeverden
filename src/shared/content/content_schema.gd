@@ -1239,6 +1239,46 @@ const SCHEMAS := {
 		"sneeze": {"type": "list", "of": "float", "len": 2, "min": 0.0, "max": 600.0, "default": [0.0, 0.0]},
 		"icon": {"type": "string", "default": ""},
 	},
+	# The rare phenomena (Phenomena, decision 239): what comes to the whole world once a year or more rarely, for some
+	# days, so that a player has the time to come upon it. In its `season` it begins at a share `from`..`to` of the
+	# season, another one each year (by the world's seed and the year: nothing is saved), and lasts `days`: over the first
+	# `rise` of them it comes, over the last `fall` it goes (all three counted in days of a season of 14, with which they
+	# stretch and shrink). It comes once in `every` years, and then at the `chance`; those of one `group` take turns in
+	# place of that, one of them a year (once in the `every` of the first) in their `order`. It comes to its `biomes`: a
+	# character who has been in one is told on the first day (`news`, a key) and sees the picture `mark`
+	# (PlaceMarks.PICTURES) on the lands of it they know, on the maps, while it lasts; an article of the knowledge book
+	# may open on meeting it (`guide`, `phenomena`). While it lasts, the custom plants marked `phenomenon` that its
+	# `drifts` name grow on the open grass of its biomes (Grass._bloom): on a share of the cells between `cover`[0] in
+	# the gaps and `cover`[1] in the thick of it, on `twos` of those in the thick a second one; `tall`: in the tall
+	# grass of the meadows too. Which plant grows on a spot the first of the drifts that takes it says: the ground is
+	# waved by the noise of its `size` (wide, middle or small drifts), about -0.7..0.7, and the drift takes the spots
+	# where that is `over`..`under`; `pure` of them get its `plant`, the rest its `mixed` one.
+	"phenomena": {
+		"order": {"type": "int", "min": 0, "default": 0},
+		"season": {"type": "enum", "values": ["spring", "summer", "autumn", "winter"]},
+		"from": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.2},
+		"to": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.5},
+		"days": {"type": "float", "min": 0.1, "max": 14.0, "default": 5.0},
+		"rise": {"type": "float", "min": 0.0, "max": 7.0, "default": 1.0},
+		"fall": {"type": "float", "min": 0.0, "max": 7.0, "default": 1.0},
+		"every": {"type": "int", "min": 1, "max": 20, "default": 1},
+		"chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
+		"group": {"type": "string", "default": ""},
+		"biomes": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},
+		"news": {"type": "string", "default": ""},
+		"mark": {"type": "string", "default": ""},
+		"cover": {"type": "list", "of": "float", "len": 2, "min": 0.0, "max": 1.0, "default": [0.1, 0.97]},
+		"twos": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.6},
+		"tall": {"type": "bool", "default": false},
+		"drifts": {"type": "entries", "default": [], "fields": {
+			"plant": {"type": "ref:plants", "soft": true, "rel": "spawns"},
+			"size": {"type": "enum", "values": ["wide", "middle", "small"], "default": "wide"},
+			"over": {"type": "float", "min": -1.0, "max": 1.0, "default": -1.0},
+			"under": {"type": "float", "min": -1.0, "max": 1.0, "default": 1.0},
+			"pure": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
+			"mixed": {"type": "ref:plants", "soft": true, "default": "", "rel": "spawns"},
+		}},
+	},
 	# A ready blueprint (Blueprints, decision 231): a building the build mode's «Blueprints» tab lays as a ghost
 	# at once, opened by the building skill's `level`, listed under its `kind`. Its cells are `layers` bottom up,
 	# each a list of rows north to south, each a string of letters west to east, all `size` [x, y, z] across; a
@@ -1446,7 +1486,9 @@ const SCHEMAS := {
 		"section": {"type": "enum", "values": ["world", "body", "skills", "tips"], "default": "world"},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
 			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb"]},
+			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb", "phenomenon"]},
+		# An article that `opens` by a phenomenon: at the first meeting with one of these.
+		"phenomena": {"type": "list", "of": "ref:phenomena", "soft": true, "default": [], "rel": "opened_by"},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 		"tips": {"type": "entries", "default": [], "fields": {
@@ -1558,6 +1600,9 @@ const SCHEMAS := {
 		# It comes up only in autumn, in a wave (Clock.autumn_wave): place by place from the first
 		# days of autumn, and goes at its end (honey fungus, porcini).
 		"autumn": {"type": "bool", "default": false},
+		# A custom plant that comes up only while a rare phenomenon that names it lasts (the `drifts` of `phenomena`:
+		# the flowers of the steppe in bloom), place by place in its wave (Calendar.bloom), whatever its `grows` says.
+		"phenomenon": {"type": "bool", "default": false},
 		# How far the tips of a custom plant, a crop or a sapling sway in the wind, as a share
 		# of a grass tuft's (grass.gdshader, PixelTextures.sway_texel); 0 stiff (a cactus, a puffball).
 		"sway": {"type": "float", "min": 0.0, "max": 2.0, "default": 1.0},
@@ -1672,6 +1717,7 @@ const RELATIONS := {
 	"powered_by": "runs on the named source of power",
 	"in_era": "opens the named era of progress (a label the content graph checks; it locks nothing in play)",
 	"pictures": "shows the named item's icon (a picture alone, nothing in play)",
+	"opened_by": "opens in the knowledge book when a character first meets one of the named phenomena",
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/world_actions.gd, tools.gd) decide what each one takes.

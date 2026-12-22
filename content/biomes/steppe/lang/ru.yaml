@@ -6,3 +6,23 @@
 
 # content/biomes/steppe/data/biomes.yaml
 "[biomes.biomes.steppe]": "Степь"
+
+# content/biomes/steppe/data/plants.yaml
+"[biomes.plants.tulip_red]": "Красный тюльпан"
+"[biomes.plants.tulip_yellow]": "Жёлтый тюльпан"
+"[biomes.plants.tulip_white]": "Белый тюльпан"
+"[biomes.plants.tulip_pink]": "Розовый тюльпан"
+"[biomes.plants.poppy]": "Мак"
+"[biomes.plants.steppe_flax]": "Степной лён"
+"[biomes.plants.daisy]": "Ромашка"
+"[biomes.plants.feather_grass]": "Ковыль"
+"[biomes.plants.steppe_sage]": "Степной шалфей"
+"[biomes.plants.adonis]": "Адонис"
+
+# content/biomes/steppe/data/phenomena.yaml
+"[biomes.phenomena.tulip_bloom]": "Степь в цвету: тюльпаны"
+"[biomes.phenomena.tulip_bloom.news]": "Степь зацвела: дикие тюльпаны"
+"[biomes.phenomena.poppy_bloom]": "Степь в цвету: маки"
+"[biomes.phenomena.poppy_bloom.news]": "Степь зацвела: маки и лён"
+"[biomes.phenomena.feather_bloom]": "Степь в цвету: ковыль"
+"[biomes.phenomena.feather_bloom.news]": "Степь зацвела: ковыль, шалфей и адонис"

@@ -32,6 +32,8 @@ global uniform float night_glow;
 global uniform float shrooms;
 // How far autumn's wave of mushrooms has come, 0..1 (Clock.autumn_wave, sky.gd).
 global uniform float autumn_shrooms;
+// How far the plants of the rare phenomena that run have come, 0..1 (Calendar.bloom, sky.gd): the steppe in bloom.
+global uniform float phenomenon_bloom;
 
 const float WIDTH = 0.5;
 const float HEIGHT = 1.5;
@@ -334,12 +336,14 @@ void vertex() {
 			if ((looks.r > 0.5 && near) || (looks.g > 0.5 && night_glow > 0.2 + 0.6 * custom.z)) {
 				plant_column += floor(looks.b * 255.0 + 0.5);
 			}
-			if (looks.a > 0.75 || (looks.a > 0.125 && looks.a < 0.375)) {
-				// It comes up only after rain (or in autumn's wave: alpha 0.25), each column a little later than
-				// the next, and grows in four steps (the same sum as Clock.shroom_size; none under 0.15 of it).
+			if (looks.a > 0.75 || looks.a < 0.375) {
+				// It comes up only after rain (or in autumn's wave: alpha 0.25; or with a rare phenomenon: 16 of 255),
+				// each column a little later than the next, and grows in four steps (the same sum as Clock.shroom_size;
+				// none under 0.15 of it).
 				vec2 col = floor(root.xz / CELL);
 				float late = fract(col.x * 0.7548777 + col.y * 0.5698403);
-				float size = clamp(((looks.a > 0.75 ? shrooms : autumn_shrooms) - 0.7 * late) / 0.3, 0.0, 1.0);
+				float wave = looks.a > 0.75 ? shrooms : (looks.a > 0.125 ? autumn_shrooms : phenomenon_bloom);
+				float size = clamp((wave - 0.7 * late) / 0.3, 0.0, 1.0);
 				size = size < 0.15 ? 0.0 : ceil(size * 4.0) / 4.0;
 				VERTEX = root + (VERTEX - root) * size;
 			}

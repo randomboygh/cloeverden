@@ -217,7 +217,7 @@ static func build_plants() -> ImageTexture:
 		var after_rain: bool = c.get("after_rain", false)
 		var autumn: bool = c.get("autumn", false) and c.kind == Plants.KINDS.CUSTOM
 		for k in (shift if shift > 0 else (Plants.columns(c) if after_rain or autumn else 0)):
-			img.set_pixel(PLANT_W * (PLANTS + c.first + k), PLANT_H, looks_texel(c.get("looks", ""), shift, after_rain, autumn))
+			img.set_pixel(PLANT_W * (PLANTS + c.first + k), PLANT_H, looks_texel(c.get("looks", ""), shift, after_rain, autumn, c.get("phenomenon", false)))
 		for k in Plants.columns(c):
 			img.set_pixel(PLANT_W * (PLANTS + c.first + k) + 1, PLANT_H, sway_texel(c.get("sway", 1.0), c.get("tint", "") == "grass",
 				not c.get("winter", true)))
@@ -527,10 +527,11 @@ static func _tall_grass(img: Image) -> void:
 ## times: red for shy (it folds as someone passes), green for night (it opens at dusk),
 ## blue the columns past it its other look is (`shift`, at most 255); alpha 1 for a plant
 ## that comes up only after rain (Plants `after_rain`, Clock.shroom_size), 0.25 for one that comes
-## up in autumn's wave (Plants `autumn`, Clock.autumn_wave), else 0.5.
-static func looks_texel(looks: String, shift: int, after_rain := false, autumn := false) -> Color:
+## up in autumn's wave (Plants `autumn`, Clock.autumn_wave), 16 of 255 for one of a rare phenomenon
+## (Plants `phenomenon`, Calendar.bloom), else 0.5.
+static func looks_texel(looks: String, shift: int, after_rain := false, autumn := false, phenomenon := false) -> Color:
 	return Color(1.0 if looks == "shy" else 0.0, 1.0 if looks == "night" else 0.0, mini(shift, 255) / 255.0,
-		1.0 if after_rain else (0.25 if autumn else 0.5))
+		1.0 if after_rain else (0.25 if autumn else (16.0 / 255.0 if phenomenon else 0.5)))
 
 
 ## The second texel of a custom plant's looks row: in red how far its tips sway in the

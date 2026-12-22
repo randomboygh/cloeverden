@@ -6,3 +6,23 @@
 
 # content/biomes/steppe/data/biomes.yaml
 "[biomes.biomes.steppe]": "Steppe"
+
+# content/biomes/steppe/data/plants.yaml
+"[biomes.plants.tulip_red]": "Red tulip"
+"[biomes.plants.tulip_yellow]": "Yellow tulip"
+"[biomes.plants.tulip_white]": "White tulip"
+"[biomes.plants.tulip_pink]": "Pink tulip"
+"[biomes.plants.poppy]": "Poppy"
+"[biomes.plants.steppe_flax]": "Steppe flax"
+"[biomes.plants.daisy]": "Daisy"
+"[biomes.plants.feather_grass]": "Feather grass"
+"[biomes.plants.steppe_sage]": "Steppe sage"
+"[biomes.plants.adonis]": "Adonis"
+
+# content/biomes/steppe/data/phenomena.yaml
+"[biomes.phenomena.tulip_bloom]": "Steppe in bloom: tulips"
+"[biomes.phenomena.tulip_bloom.news]": "The steppe has come into bloom: wild tulips"
+"[biomes.phenomena.poppy_bloom]": "Steppe in bloom: poppies"
+"[biomes.phenomena.poppy_bloom.news]": "The steppe has come into bloom: poppies and flax"
+"[biomes.phenomena.feather_bloom]": "Steppe in bloom: feather grass"
+"[biomes.phenomena.feather_bloom.news]": "The steppe has come into bloom: feather grass, sage and adonis"

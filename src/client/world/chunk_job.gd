@@ -24,6 +24,9 @@ var key := Vector2i.ZERO
 var edit := false
 ## Built only to keep its jobs for patching (it gives way to edits; see ChunkStreamer.kept).
 var keep := false
+## Only its plants, of a chunk that is shown (`keep` too): others grow there now, and nothing was dug (a rare phenomenon
+## began or ended; see ChunkStreamer.regrow).
+var again := false
 ## New on screen: its ground and water are shown as soon as they are built, its plants
 ## after (see ChunkStreamer._finish_part).
 var ground := false

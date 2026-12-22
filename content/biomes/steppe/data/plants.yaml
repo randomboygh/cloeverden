@@ -1,0 +1,124 @@
+# The flowers of the steppe in bloom (backlog 2х item 5, user's picks 2026-12-22): custom plants that come up only while
+# one of the blooms of phenomena.yaml lasts (`phenomenon`; where each stands in its drifts is said there). Fields as for
+# the grass bundle's plants (plants/grass/data/plants.yaml); pictures by tools/art/plants/steppe_bloom.py.
+# Wild tulips of the middle of spring, four colours: the white and the pink ones only in small clumps.
+- id: tulip_red
+  kind: custom
+  phenomenon: true
+  title: "[biomes.plants.tulip_red]"
+  sprite: tulip_red
+  frames: 3
+  biomes: [steppe]
+  pick: true
+  sway: 0.5
+  winter: false
+  gives: {plants:wild_flowers: 1}
+  nectar: 1.0
+- id: tulip_yellow
+  kind: custom
+  phenomenon: true
+  title: "[biomes.plants.tulip_yellow]"
+  sprite: tulip_yellow
+  frames: 3
+  biomes: [steppe]
+  pick: true
+  sway: 0.5
+  winter: false
+  gives: {plants:wild_flowers: 1}
+  nectar: 1.0
+- id: tulip_white
+  kind: custom
+  phenomenon: true
+  title: "[biomes.plants.tulip_white]"
+  sprite: tulip_white
+  frames: 3
+  biomes: [steppe]
+  pick: true
+  sway: 0.5
+  winter: false
+  gives: {plants:wild_flowers: 1}
+  nectar: 1.0
+- id: tulip_pink
+  kind: custom
+  phenomenon: true
+  title: "[biomes.plants.tulip_pink]"
+  sprite: tulip_pink
+  frames: 3
+  biomes: [steppe]
+  pick: true
+  sway: 0.5
+  winter: false
+  gives: {plants:wild_flowers: 1}
+  nectar: 1.0
+# Poppies with drifts of blue flax and clumps of daisies, the beginning of summer.
+- id: poppy
+  kind: custom
+  phenomenon: true
+  title: "[biomes.plants.poppy]"
+  sprite: poppy
+  frames: 3
+  biomes: [steppe]
+  pick: true
+  sway: 0.5
+  winter: false
+  gives: {plants:wild_flowers: 1}
+  nectar: 1.0
+- id: steppe_flax
+  kind: custom
+  phenomenon: true
+  title: "[biomes.plants.steppe_flax]"
+  sprite: steppe_flax
+  frames: 2
+  biomes: [steppe]
+  pick: true
+  sway: 0.5
+  winter: false
+  gives: {plants:wild_flowers: 1}
+  nectar: 1.0
+- id: daisy
+  kind: custom
+  phenomenon: true
+  title: "[biomes.plants.daisy]"
+  sprite: daisy
+  frames: 2
+  biomes: [steppe]
+  pick: true
+  sway: 0.5
+  winter: false
+  gives: {plants:wild_flowers: 1}
+  nectar: 1.0
+# Feather grass in silver waves with violet sage and yellow adonis, the end of spring.
+- id: feather_grass
+  kind: custom
+  phenomenon: true
+  title: "[biomes.plants.feather_grass]"
+  sprite: feather_grass
+  frames: 3
+  biomes: [steppe]
+  pick: true
+  sway: 0.9
+  winter: false
+- id: steppe_sage
+  kind: custom
+  phenomenon: true
+  title: "[biomes.plants.steppe_sage]"
+  sprite: steppe_sage
+  frames: 2
+  biomes: [steppe]
+  pick: true
+  sway: 0.5
+  winter: false
+  gives: {plants:wild_flowers: 1}
+  nectar: 1.0
+- id: adonis
+  kind: custom
+  phenomenon: true
+  title: "[biomes.plants.adonis]"
+  sprite: adonis
+  frames: 2
+  biomes: [steppe]
+  pick: true
+  sway: 0.5
+  winter: false
+  gives: {plants:wild_flowers: 1}
+  nectar: 1.0

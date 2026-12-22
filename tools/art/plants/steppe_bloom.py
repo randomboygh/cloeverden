@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Draws the flowers of the steppe in bloom (backlog 2х item 5): the ground plants' sprites (8x24 a frame, two or three
-frames each, in content/biomes/steppe/sprites/plants/) of three looks to pick from: wild tulips (red, yellow, white,
-pink); poppies with blue flax and daisies; feather grass with steppe sage and yellow adonis. Run from the repo:
+frames each, in content/biomes/steppe/sprites/plants/) of its three blooms, one of them a year in turn (user's pick
+2026-12-22): wild tulips (red, yellow, white, pink); poppies with blue flax and daisies; feather grass with steppe sage
+and yellow adonis. Run from the repo:
     python3 tools/art/plants/steppe_bloom.py
 Everything is written again; a picture named in the bundle's `hand` list is left as it is.
 """

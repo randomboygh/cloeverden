@@ -15,6 +15,7 @@ extends RefCounted
 const Mat := preload("res://src/shared/content/materials.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const TableLock := preload("res://src/shared/content/table_lock.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
@@ -66,6 +67,8 @@ const GROW_PLANT := 16
 const TRUNK_SALT := Vector3i(0, 4099, 0)
 ## The same for the plants over ore (_over_ore).
 const ORE_SALT := Vector3i(0, 6151, 0)
+## Salt of the hash of the plants a rare phenomenon brings (_bloom).
+const BLOOM_SALT := Vector3i(0, 7919, 0)
 ## A stump holding more than this many cells round its middle (WorldData.trunk_hold) grows its mushrooms two cells
 ## off too (trunk_way).
 const THICK_STUMP := 1.5
@@ -118,6 +121,16 @@ const STONE_MOSS := 0.66
 static var moss_noise: FastNoiseLite
 static var mushroom_noise: FastNoiseLite
 static var glow_noise: FastNoiseLite
+## The drifts of the plants a rare phenomenon brings (_bloom), each its seed and the cells it waves over: wide, middle
+## and small ones (a drift's `size` in phenomena.yaml, in the order of BLOOM_SIZES), and how thick they stand.
+const BLOOM_SIZES := ["wide", "middle", "small"]
+const BLOOM_WAVES: Array[Vector2i] = [Vector2i(9101, 30), Vector2i(9102, 22), Vector2i(9103, 9), Vector2i(9100, 21)]
+## Where that last noise goes from the gaps between them to their thick, and how far a plant may stand past the edge of
+## its drift (so the edges are ragged).
+const BLOOM_GAP := -0.5
+const BLOOM_THICK := -0.12
+const BLOOM_FRAY := 0.05
+static var bloom_noises: Array[FastNoiseLite] = []
 ## The clumps of each custom plant that grows in clumps: id -> noise.
 static var custom_noises := {}
 ## The tileable noise of the ground patches, the clouds and the water's ripples (see
@@ -136,6 +149,8 @@ static func _fields() -> void:
 	moss_noise = _field_noise(24, 0.08)
 	mushroom_noise = _field_noise(25, 0.16)
 	glow_noise = _field_noise(26, 0.11)
+	for wave in BLOOM_WAVES:
+		bloom_noises.append(_field_noise(wave.x, 1.0 / wave.y))
 
 
 static func _field_noise(seed: int, freq: float) -> FastNoiseLite:
@@ -408,6 +423,8 @@ static func kinds(w, x: int, y: int, z: int, m: int, flat: bool, rng: RandomNumb
 	if m == Mat.GRASS:
 		if not Plants.OVER_ORE.is_empty():
 			_over_ore(w, x, y, z, out, near)
+		if not w.phenomena.is_empty() and tier != BARE_TIER:
+			_bloom(w, x, y, z, tier, out, near)
 		_by_trunk(w, x, y, z, out, near)
 	return loaded(out)
 
@@ -435,6 +452,46 @@ static func _over_ore(w, x: int, y: int, z: int, out: Array[int], near: Around) 
 			if m < ores.size() and ores[m] != 0:
 				out.append(CUSTOM + r[0] + (h >> 16) % r[1])
 				break
+
+
+## The plants of the rare phenomena that run (WorldData.phenomena: the steppe in bloom), added to `out` on the open
+## grass of their biomes, in drifts (`phenomena` in content_schema.gd). Rolled by the cell's own hash, not `rng`, so the
+## other plants of the cell stand where they stood before it and after. They come up and go place by place
+## (Calendar.bloom), which grass.gdshader draws and ActionsDig.in_season asks.
+static func _bloom(w, x: int, y: int, z: int, tier: int, out: Array[int], near: Around) -> void:
+	if not is_same(_rules_of, Plants.CUSTOM) or not is_same(_rules_biomes, Biomes.RECORDS):
+		_compile_custom()
+	if _leaf(w, near, x, z) != 0:
+		return
+	var at := near.at(x, z) if near != null else -1
+	var biome: int = near.biome[at] if at >= 0 else w.biome_at(x, z)
+	for i: int in w.phenomena:
+		if i >= _bloom_rules.size():
+			continue
+		var r: Array = _bloom_rules[i]
+		var drifts: Array[Array] = r[4]
+		if drifts.is_empty() or biome >= r[0].size() or r[0][biome] == 0 or (tier == TALL_TIER and not r[3]):
+			continue
+		var h := hash(Vector3i(x, y, z) + BLOOM_SALT * (i + 1))
+		var thick := smoothstep(BLOOM_GAP, BLOOM_THICK, bloom_noises[3].get_noise_2d(x, z))
+		if _share(h) >= lerpf(r[1].x, r[1].y, thick):
+			continue
+		var fields := Vector3(bloom_noises[0].get_noise_2d(x, z), bloom_noises[1].get_noise_2d(x, z), bloom_noises[2].get_noise_2d(x, z))
+		for k in (2 if _share(h + 1) < r[2] * thick else 1):
+			h = hash(h + 2)
+			for d: Array in drifts:
+				var v := fields[d[0]] + (_share(h) * 2.0 - 1.0) * (BLOOM_FRAY if d[0] < 2 else 0.0)
+				if v < d[1] or v > d[2]:
+					continue
+				var second := 6 if _share(h + 1) >= d[3] else 4
+				if d[second + 1] > 0:
+					out.append(CUSTOM + d[second] + hash(h + 3) % d[second + 1])
+				break
+
+
+## A number 0..1 out of hash `h`.
+static func _share(h: int) -> float:
+	return float(hash(h) % 10007) / 10007.0
 
 
 ## The mushrooms beside a trunk (see at_trunk), added to `out` last, and the mods' own plants that come up against
@@ -791,6 +848,10 @@ static var _most_reach := 0
 ## Plants.OVER_ORE as _over_ore reads it: each [first frame, frames, cover, a byte per material index (1 for its
 ## ores), ore_depth, its biomes].
 static var _ore_rules: Array[Array] = []
+## The phenomena's drifts as _bloom reads them, by their place in Phenomena.ALL: each [a byte per biome (1 for its
+## own), its `cover`, `twos`, `tall`, its drifts: each [which noise (BLOOM_SIZES), over, under, pure, the first frame and
+## the frames (0: not loaded) of its plant, and of its mixed one (the plant itself when it has none)]].
+static var _bloom_rules: Array[Array] = []
 
 
 static func _compile_custom() -> void:
@@ -811,10 +872,22 @@ static func _compile_custom() -> void:
 			if m >= 0:
 				ores[m] = 1
 		_ore_rules.append([t[0], t[1], t[2], ores, t[4], t[5]])
+	_bloom_rules = []
+	for p: Dictionary in Phenomena.ALL:
+		var lands := PackedByteArray()
+		lands.resize(Biomes.IDS.size())
+		for b: int in Phenomena.lands_of(p):
+			lands[b] = 1
+		var drifts: Array[Array] = []
+		for d: Dictionary in p.drifts:
+			var own := _frames_of(d.plant)
+			drifts.append([BLOOM_SIZES.find(d.size), float(d.over), float(d.under), float(d.pure)] + own
+				+ (_frames_of(d.mixed) if d.mixed != "" else own))
+		_bloom_rules.append([lands, Vector2(p.cover[0], p.cover[1]), float(p.twos), bool(p.tall), drifts])
 	for c: Dictionary in Plants.CUSTOM:
 		# A crop or a sapling grows only where it was sown (WorldData.fields), whatever its `grows`; a plant over ore
-		# only there (_over_ore).
-		if c.kind != Plants.KINDS.CUSTOM or not c.get("over_ore", []).is_empty():
+		# only there (_over_ore), one of a rare phenomenon only while it runs (_bloom).
+		if c.kind != Plants.KINDS.CUSTOM or not c.get("over_ore", []).is_empty() or c.get("phenomenon", false):
 			continue
 		_water_plants = _water_plants or c.grows == "water"
 		if c.grows == "seafloor":
@@ -853,6 +926,13 @@ static func _compile_custom() -> void:
 	for list: Array in _rules_in:
 		_rules_grass.append([_on_grass(list, false), _on_grass(list, true)])
 	_rules_grass_anywhere = [_on_grass(_rules_anywhere, false), _on_grass(_rules_anywhere, true)]
+
+
+## The first frame (among all custom frames) and the frames of custom plant `id`: [first, frames], [0, 0] when it is
+## not loaded.
+static func _frames_of(id: String) -> Array:
+	var c := Plants.custom(id)
+	return [0, 0] if c.is_empty() else [int(c.first), int(c.frames)]
 
 
 ## The rules of `list` that may grow on a top of grass that is not bare, in the open or in the shade (see _rules_grass).

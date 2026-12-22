@@ -648,9 +648,9 @@ static func _by_title(k: String, ids: Array) -> Array:
 
 
 ## The articles open to knowledge `knows` (the `guide` records whose event it lived
-## through), ids in their order.
+## through, or whose rare phenomenon it met: Knowledge.reads), ids in their order.
 static func articles(knows) -> Array:
-	var open := Content.records("guide").filter(func(r: Dictionary) -> bool: return knows.opens(r.opens))
+	var open := Content.records("guide").filter(func(r: Dictionary) -> bool: return knows.reads(r))
 	open.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.order < b.order)
 	return open.map(func(r: Dictionary) -> String: return r.id)
 
