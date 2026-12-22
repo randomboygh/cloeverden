@@ -33,7 +33,8 @@ have already (`WorldActions.met` and `did`, `Workshop.made` and `beside`, `Wildl
 `crossing`, `found`, `caught`, `weapon` (a beast killed with it), `duel`, `training`, `built` (a ready blueprint none of whose
 ghosts is left, 0.7 of it standing), `blocks` (50 laid), `crew`, `trade`. What nothing tells of is looked at every
 `CardDeeds.LOOK` 2 s round each player in turn: `land`, `weather`, `sky` (aurora, rainbow, fireflies, falling leaves, fog on
-the ground, a forest fire), `phenomenon`, `near` (a beast within 10 that does not flee), `road` (so many units on foot, by
+the ground, a forest fire), `phenomenon` (one that brings a run of fish is met by seeing one of them near, not by standing in
+its woods), `near` (a beast within 10 that does not flee), `road` (so many units on foot, by
 night, in snow, in rain, on ice, under the earth, on the heights, swimming, by boat, by raft, up a ladder), `fire` and
 `music` (with another). A new deed: its word in the schema, `deed(who, event, what)` where it happens, its line in
 `CardWays` (`[card_way_*]`).
