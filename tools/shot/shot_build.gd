@@ -1056,6 +1056,8 @@ const YEAR_EASE := 0.6
 
 ## The player's first place in a clip (world units): `route`, `camera`, `mates` and the garden's acts count cells off it.
 var _film_home := Vector3.INF
+## The clip's frame now (below 0: its run-up).
+var _film_at := 0
 ## The garden's acts done by now (`acts` "work": once each).
 var _film_done := {}
 ## The ground cells dug in the clip that no water has filled yet.
@@ -1137,6 +1139,7 @@ func _film_start(stock: Array = []) -> void:
 ## theirs (`mates`).
 func _film_frame(shot: Dictionary, i: int) -> void:
 	_film_start(shot.get("stock", []))
+	_film_at = i
 	if shot.has("camera"):
 		var c := _way_at(shot.camera, i)
 		main.view.free_at = _film_home + Vector3(c.x * CELL, 0.5, c.y * CELL)
@@ -1238,14 +1241,18 @@ func _mate_frame(m: Dictionary, id: int, i: int) -> void:
 		main.others.people[id].snaps.clear()
 	main.others.take_people([[id, "", pos, facing, hands, 0 if str(hands[0]) != "" else 1, went.length() > 0.002, false, true,
 		work, swing, n, aim, m.get("gear", {}), false, Vector3.INF, "", "", m.get("looks", {})]])
+	# Dressed at once (in the game a new look's sheet is drawn over many frames).
+	var figure = main.others.people[id].figure
+	while figure.dressing():
+		figure.build_step()
 
 
 ## A clip's act of the garden (`acts`, tools/shot.gd _clip_act), `first` at its first frame; cells off the player's
 ## first place:
 ## "work" [x, z] the hand's tool worked once on the ground there as soon as the hands are free (a ditch's cell dug, a bed
 ## watered, weeded or reaped, as a tap on it does); "hold" [item] that thing taken in the hand (put into the bag if it is
-## not there); "sweep" [reach, x, z] that tool worked at the beds that need it within so many cells of the player,
-## again and again as fast as the hands go, the one farthest behind on a way x, z first; "tree" [x, z] the hand's tool on the trunk there (bare hands shake the
+## not there); "sweep" [reach, x, z, every] that tool worked at the beds that need it within so many cells of the player,
+## every so many frames (as fast as the hands go when left out), the one farthest behind on a way x, z first; "tree" [x, z] the hand's tool on the trunk there (bare hands shake the
 ## tree); "face" [way]; "gesture" [id]; "farm" [work] the farming mode entered for that work, "" left; "grow"
 ## [days] every bed grows that many days a frame by the rules, kept free of weeds, a dry one looks for a ditch at once;
 ## "weeds" [days, share] weeds come up on that share of the beds and grow that many days a frame; "giant" [x, z] the four
@@ -1275,7 +1282,7 @@ func _garden_act(act: Array, first: bool) -> void:
 					main.host.player.inventory.add(id, 1)
 				main.controls.put_in_hand(id, -1, false)
 		"sweep":
-			if main.controls.cooldown > 0.0:
+			if main.controls.cooldown > 0.0 or act.size() > 6 and (_film_at - int(act[0])) % int(act[6]) != 0:
 				return
 			var t: Dictionary = main.host.player.tool()
 			var feet: Vector3 = main.player.position / CELL

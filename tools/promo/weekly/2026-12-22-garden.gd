@@ -5,6 +5,9 @@ extends RefCounted
 ## the ready blueprints (`houses`), fenced; what is done in them is done through the clip (`acts`), the player, the
 ## camera and the others on ways told frame by frame (`route`, `camera`, `mates`). 24 frames a second.
 
+## The clips keep the beat of the video's melody (2026-12-22-garden.score.yaml): a beat every 15 frames, on it (the frame
+## or two its stroke takes before) the swings, the giants, the stump's growth.
+
 ## What every scene has: a clip without the interface, the land settled first, close up (×7 on 9:16),
 ## high-quality shadows.
 const CLIP := {"frames_ms": 0, "settle": true, "hud": false, "xray": false, "shadows_all": true,
@@ -45,8 +48,8 @@ static var SHOTS := {
 		"pave": [["resources:path", 0, 0, 0, 15]],
 		"beds": [[-4, 1, 3, 7, "plants:grain", 0.12, false], [-4, 8, 3, 7, "plants:cabbage_seeds", 0.12, false],
 			[1, 1, 2, 7, "plants:carrot_seeds", 0.12, false], [1, 8, 2, 7, "plants:beet_seeds", 0.12, false]],
-		"route": [[-20, 0, 0], [0, 0, 0], [90, 0, 13]], "camera": [[0, 1, 4.5], [132, 1, 6]],
-		"run_up": 60, "acts": [[-20, 131, "grow", 0.05]] + _ditch(-1, -3, 0, -46, 6.0) + _ditch(-1, 1, 14, 0, 6.9),
+		"route": [[-20, 0, 0], [0, 0, 0], [98, 0, 13]], "camera": [[0, 1, 4.5], [132, 1, 6]],
+		"run_up": 60, "acts": [[-20, 142, "grow", 0.05], [110, 110, "face", "n"]] + _ditch(-1, -3, 14, -31, 7.5),
 		"frames_every": 142}),
 	# Bigger cans (#1513): two neighbours come down a field side by side, three beds a swing from the copper can, five
 	# from the iron one.
@@ -60,14 +63,14 @@ static var SHOTS := {
 		"put": [["tools:rain_barrel", [-9, -5]], ["tools:wooden_bench", [1, -4]], ["tools:scarecrow", [-3, 5]], ["tools:barrel", [5, -3]]],
 		"drops": [["tools:bucket", 5.6, -1.6]],
 		"garden": {"fence": [-9, -3, 4, 11], "gaps": [[-3, -3], [-2, -3]], "cut": [-11, -5, 6, 14]},
-		"beds": [[-2, -2, 5, 3, "plants:onion_seeds", 0.2, true], [-2, 1, 5, 9, "plants:onion_seeds", 0.2, false],
-			[-7, -2, 3, 3, "plants:cabbage_seeds", 0.2, true], [-7, 1, 3, 9, "plants:cabbage_seeds", 0.2, false]],
-		"route": [[-14, 0, 0], [126, 0, 9]], "camera": [[0, -2.5, 0], [132, -2.5, 2]],
+		"beds": [[-2, -2, 5, 4, "plants:onion_seeds", 0.2, true], [-2, 2, 5, 8, "plants:onion_seeds", 0.2, false],
+			[-7, -2, 3, 4, "plants:cabbage_seeds", 0.2, true], [-7, 2, 3, 8, "plants:cabbage_seeds", 0.2, false]],
+		"route": [[0, 0, 0], [133, 0, 8.8]], "camera": [[0, -2.5, 0], [132, -2.5, 2]],
 		"mates": [{"gear": {"head": "tools:leather_hat", "body": "tools:leather_vest", "legs": "tools:leg_wraps", "feet": "tools:moccasins"},
 			"looks": {"build": "thin", "skin": 7, "hair": "bald", "hair_colour": 0, "face": "long_beard"},
-			"hands": ["tools:copper_watering_can_full", ""], "route": [[-7, -6, 0], [133, -6, 9]], "face": "s",
-			"water": [[9, -6, 1], [25, -6, 2], [40, -6, 3], [56, -6, 4], [71, -6, 5], [87, -6, 6], [102, -6, 7], [118, -6, 8]]}],
-		"run_up": 40, "acts": _rows(0, 1, 8, 2, 15.5), "frames_every": 142}),
+			"hands": ["tools:copper_watering_can_full", ""], "route": [[-7, -6, 0], [126, -6, 8.8]], "face": "s",
+			"water": [[5, -6, 2], [20, -6, 3], [35, -6, 4], [50, -6, 5], [65, -6, 6], [80, -6, 7], [95, -6, 8], [110, -6, 9]]}],
+		"run_up": 40, "acts": _rows(0, 2, 9, 13, 15.0), "frames_every": 142}),
 	# The farming mode's marks (#1553): a blue drop over each dry bed, a golden sparkle over each ripe one; watering and
 	# reaping take them off.
 	"garden-marks": CLIP.merged({"at": [1164, -808], "time": 0.66, "season": 1, "weather": "clear",
@@ -83,9 +86,9 @@ static var SHOTS := {
 		"pave": [["resources:path", 0, -4, 0, 8]],
 		"beds": [[-4, -2, 4, 5, "plants:cabbage_seeds", 0.6, false], [-4, 3, 4, 6, "plants:carrot_seeds", 0.6, false],
 			[1, -2, 4, 5, "plants:grain", 1.0, true], [1, 3, 4, 6, "plants:turnip_seeds", 1.0, true]],
-		"route": [[0, 0, 0], [70, 0, 0], [112, 0, 2.4]], "camera": [[0, 0, 0], [142, 0, 1]],
-		"run_up": 24, "acts": [[8, 8, "farm", "water"], [22, 28, "work", -1, 0], [35, 41, "work", -2, 0], [48, 54, "work", -3, 0],
-			[61, 67, "work", -4, 0], [74, 74, "farm", "reap"], [80, 118, "sweep", 5.0, 0, 1]],
+		"route": [[0, 0, 0], [80, 0, 0], [118, 0, 2.4]], "camera": [[0, 0, 0], [142, 0, 1]],
+		"run_up": 24, "acts": [[12, 12, "farm", "water"], [28, 34, "work", -1, 0], [43, 49, "work", -2, 0], [58, 64, "work", -3, 0],
+			[73, 79, "work", -4, 0], [82, 82, "farm", "reap"], [88, 120, "sweep", 5.0, 0, 1, 10]],
 		"frames_every": 142}),
 	# Weeds on the beds (#1432): they come up through their three looks, then the player walks along hoeing them out.
 	"garden-weeds": CLIP.merged({"at": [-632, -932], "time": 0.32, "season": 0, "season_part": 0.9, "weather": "clear",
@@ -99,7 +102,7 @@ static var SHOTS := {
 		"beds": [[-12, -3, 3, 3, "plants:carrot_seeds", 0.6, true], [-9, -3, 3, 3, "plants:seed_potato", 0.6, true],
 			[-4, -3, 3, 3, "plants:beet_seeds", 0.6, true], [-1, -3, 3, 3, "plants:onion_seeds", 0.6, true]],
 		"route": [[0, 1, 0], [28, 1, 0], [108, -11, 0]], "camera": [[0, -5, -2]],
-		"run_up": 24, "acts": [[4, 34, "weeds", 0.1, 0.55], [34, 130, "sweep", 4.2, -1, 0]], "frames_every": 130}),
+		"run_up": 24, "acts": [[4, 34, "weeds", 0.1, 0.5], [38, 130, "sweep", 4.2, -1, 0, 10]], "frames_every": 130}),
 	# Potato, cabbage, onion and beet (#1607): four plots grow in the clip, and in each four beds grow into a giant.
 	"garden-veg": CLIP.merged({"at": [-212, -72], "time": 0.42, "season": 2, "season_part": 0.12, "weather": "clear",
 		"looks": {"build": "normal", "skin": 8, "hair": "mohawk", "hair_colour": 4, "eyes": 1, "face": "stubble"},
@@ -112,10 +115,10 @@ static var SHOTS := {
 		"garden": {"fence": [-6, -5, 6, 7], "gaps": [[0, -5], [0, 7]], "cut": [-9, -6, 9, 13]},
 		"pave": [["resources:path", 0, -5, 0, 9], ["resources:path", -5, 1, 5, 1]],
 		"beds": [[-5, -4, 5, 5, "plants:seed_potato", 0.15, true], [1, -4, 5, 5, "plants:cabbage_seeds", 0.15, true],
-			[-5, 2, 5, 5, "plants:onion_seeds", 0.15, true], [1, 2, 5, 5, "plants:beet_seeds", 0.15, true]],
-		"route": [[-6, 0, -4], [64, 0, 1]], "camera": [[0, 0, 0]],
-		"run_up": 30, "acts": [[0, 58, "grow", 0.1], [66, 66, "giant", -4, -2], [80, 80, "giant", 2, -2], [94, 94, "giant", -4, 3],
-			[108, 108, "giant", 2, 3], [122, 122, "gesture", "clap"]],
+			[-5, 2, 5, 4, "plants:onion_seeds", 0.15, true], [1, 2, 5, 4, "plants:beet_seeds", 0.15, true]],
+		"route": [[-6, 0, -4], [58, 0, 1]], "camera": [[0, 0, 0]],
+		"run_up": 30, "acts": [[0, 56, "grow", 0.1], [59, 59, "giant", -4, -1], [74, 74, "giant", 2, -1], [89, 89, "giant", -4, 4],
+			[104, 104, "giant", 2, 4], [116, 116, "gesture", "clap"]],
 		"frames_every": 154}),
 	# Pear and plum trees (#1564): white blossom in spring, fruit in summer; the pears shaken off.
 	"garden-fruit": CLIP.merged({"at": [928, -1168], "time": 0.4, "season": 0, "season_part": 0.3, "weather": "clear", "gust": 0.6,
@@ -127,16 +130,16 @@ static var SHOTS := {
 		"garden": {"cut": [-9, -9, 9, 12]}, "pave": [["resources:path", 0, -9, 0, 14]],
 		"yard_trees": [["plants:pear", -5, -3], ["plants:plum", 5, -4], ["plants:plum", -7, 11], ["plants:pear", 7, 13]],
 		"put": [["tools:wooden_bench", [3, 3]], ["tools:barrel", [-4, -9]]],
-		"route": [[52, 0, 2], [84, -3, -1]], "camera": [[0, 0, -1]],
+		"route": [[48, 0, 2], [80, -3, -1]], "camera": [[0, 0, -1]],
 		"year": [[0, 4.5, 0.4], [42, 7.4, 0.4], [86, 26, 0.44], [142, 27.5, 0.45]],
-		"run_up": 45, "acts": [[94, 94, "tree", -5, -3], [112, 112, "tree", -5, -3]], "frames_every": 142}),
+		"run_up": 45, "acts": [[88, 88, "tree", -5, -3], [110, 110, "tree", -5, -3]], "frames_every": 142}),
 	# A stump grows back (#1527): through a year a young tree comes up from it, then grows into its tree.
-	"garden-stump": CLIP.merged({"at": [-312, -316], "time": 0.42, "season": 0, "season_part": 0.6, "weather": "clear", "gust": 0.5,
+	"garden-stump": CLIP.merged({"at": [-302, -318], "time": 0.42, "season": 0, "season_part": 0.6, "weather": "clear", "gust": 0.5,
 		"looks": {"build": "stocky", "skin": 4, "hair": "long", "hair_colour": 7, "eyes": 4, "face": "long_beard"},
 		"wear": ["tools:fiber_hat", "animals:poncho", "tools:leather_trousers", "tools:fur_boots"],
-		"hands": {"tool": "", "facing": "s", "stay": true}, "clear_trees": [-8, -14, 11, 26], "clear_leaves": true,
+		"hands": {"tool": "", "facing": "s", "stay": true}, "clear_trees": [-6, -10, 11, 26], "clear_leaves": true,
 		"garden": {"cut": [-7, -5, 8, 6]}, "felled": [[3, -1]], "stump_of": "plants:maple", "camera": [[0, 1, -2]],
-		"year": [[0, 8, 0.4], [12, 9, 0.4], [76, 62, 0.46], [122, 84, 0.48], [150, 89, 0.49], [226, 91, 0.5]],
-		"run_up": 45, "acts": [[-30, -30, "gesture", "sit"], [72, 72, "sprout", "young"], [100, 100, "sprout", "grown"]],
+		"year": [[0, 8, 0.4], [10, 10, 0.4], [30, 28, 0.42], [66, 56, 0.46], [78, 65, 0.46], [122, 84, 0.48], [150, 89, 0.49], [226, 91, 0.5]],
+		"run_up": 45, "acts": [[-30, -30, "gesture", "sit"], [74, 74, "sprout", "young"], [104, 104, "sprout", "grown"]],
 		"frames_every": 226}),
 }
