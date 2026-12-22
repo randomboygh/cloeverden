@@ -7,7 +7,8 @@ from a place or from the interface, loops (wind, rain) and sounds from places (f
 voices, steps, quiet music from notes.
 
 **Files**
-- `src/client/audio/sound.gd` — `play(id, pos)` (`pos` = INF — from nowhere), `play_later`, `stop(id)` (the
+- `src/client/audio/sound.gd` (its first part `sound_base.gd`: the records, one-off sounds and the buttons' clicks, all the main
+  menu's own scene has; the buses and their volumes: `volumes.gd`) — `play(id, pos)` (`pos` = INF — from nowhere), `play_later`, `stop(id)` (the
   voices of the world playing it: a blow held on struck cuts its rising `blow_charge`), `loop`
   (everywhere), `spot` (from a place), `work`, `resolve(id)`, `far(id, pos, reach)` (a sound heard beyond `HEAR_RANGE`, a
   bell: from `FAR_SPOT` units towards it, fading to nothing at `reach`); the world around the player is looked over once
@@ -18,7 +19,12 @@ voices, steps, quiet music from notes.
   under a roof. Thunder (`thunder(strength, struck)`): late and quieter as the flash is far; with the bolt on
   the screen at once, at full loudness, from the peal's peak (`ThunderShape.peak`); either way it ducks the rain. A felt peal also shakes the camera (`Nature._quake`, `CameraRig.shake`, 1 to 2.5 low-res px over 0.9 s by how near it is; the setting «Screen shake» turns it off).
 - `src/client/audio/steps.gd` — steps by what the feet stand on, a splash, strokes, a jump; on skates on ice a blade's push (`skate`, bundle `tools/skates`) every `SKATE_STRIDE` while the stick pushes, quiet when coasting.
-- `src/client/audio/voices.gd` — the beasts' voices (`calls`) and fright (`alarm`).
+- `src/client/audio/voices.gd` — the beasts' voices (`calls`) and fright (`alarm`). A species with frames of a cry
+  (`call`: a rooster) says its `calls` as an event: about every `CRY_EVERY` 150 s by day, every `DAWN_EVERY` 20 s at
+  daybreak, standing, heard from `FAR_REACH` with no mark at the screen's edge; however many of them, no two within
+  `CRY_GAP` 40 s (`DAWN_GAP` 4 s at daybreak); each cry that sounds is seen (`Creatures.cry`).
+- A gesture with a `sound` (the whistle that calls one's animals, `Gestures.LIST`) is heard as it begins: one's own at once,
+  the others' from their `people` record (`Sound.gesture`).
 - `src/client/audio/music_moments.gd` — the moments the music watches for (the first part of `music.gd`): an
   evening by a campfire (8 s by a lit fire at night), a clear night under the stars (a minute standing still), the
   northern lights (15 s of them at night), a rainbow, the first snow of a winter, the sky clearing after a storm, rain
@@ -163,7 +169,8 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   note's pitch (`Melody.semi`), its loudness times the sample's volume (`note_octave`, `note_bend`, `note_high` for a drum's rim), 3D from the musician, on the Sounds bus;
   a `note_hold` note (the pipe) is cut at 92% of its length with an 80 ms fade, the others ring out. While any is
   heard the game's own music keeps quiet (`Music.think` lets go). The editor's ▶ and the grid's cells held play only
-  here. A live key sounds while held (`hold`, `release`: an 80 ms fade; at most `MOST_HOLD` seconds when a let-go is lost).
+  here. The main menu's music editor has an `Instruments` of its own, `flat`: with no world and no ear its notes come
+  from no place (`AudioStreamPlayer`), a melody as a band plays it (`listen_band`). A live key sounds while held (`hold`, `release`: an 80 ms fade; at most `MOST_HOLD` seconds when a let-go is lost).
 - The figure plays its item's `play_anim` (player.yaml `play_pipe`, `play_drum`, `play_gusli`, `PlayArt`) as a gesture
   while standing (`Gestures.of` knows the `play_` names); the instrument is drawn in the frame, not held.
 - Little notes rise over a musician, seen by everyone near (`player.gd` `tunes`, `tune_up`, `_show_tunes`): one at each
@@ -186,7 +193,8 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   A change of `sea_tune.gd` changes the tunes of sheets already found (the melodies saved stay). Hear tunes with
   `tools/music_preview.gd -- --tune <number> <out.wav>`; shots `bottle-tune`, `bottle-tune-kept`.
 - The samples are made by `tools/make_sounds.gd` (`pipe_note` recorded at C5, `gusli_note` at C4, `drum_boom`,
-  `drum_tap`); the previews and the presets' source are in the library's `cloeverden-builds/sound/instruments/`.
+  `drum_tap`; `ivory_note` at C5, the soft breathy voice of the ivory flute, `content/tools/ivory/`, an `instrument` that plays
+  the pipe's part); the previews and the presets' source are in the library's `cloeverden-builds/sound/instruments/`.
 
 **Tests.** `tests/unit/sound_test.gd`, `music_test.gd` (instruments), `security_test.gd` (`_test_requests_music`), `save_test.gd` (`_run_away`), `tools/validate.gd` (every sound has files for all variants).
 

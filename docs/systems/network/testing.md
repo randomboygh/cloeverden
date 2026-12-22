@@ -86,8 +86,8 @@ change is told); free building turned on gives the one asking a block of each ki
 water, warmth, energy and stamina at their least, dead in a few seconds, and every window closes
 (`Hud.close_windows`). In the developer mode on a server
 that does not let the player cheat the tabs «World», «Player» and «Markers» show their switches and «Go» faded with a
-line saying why (`Settings.may_cheat`, `SettingsMenu._cheats_note`), where it does a line says which are everyone's; «Give tools» and «Clear territory» are requests of their own
-with the same right (`Protocol.KIT` → `Cheats.give_kit`, `Protocol.CLEAR_LAND` → `Territory.clear_painted`,
+line saying why (`Settings.may_cheat`, `SettingsMenu._cheats_note`), where it does a line says which are everyone's; «Give tools», «Give all cards» and «Clear territory» are requests of their own
+with the same right (`Protocol.KIT` → `Cheats.give_kit`, `Protocol.ALBUM_KIT` → `Cheats.give_cards`, `Protocol.CLEAR_LAND` → `Territory.clear_painted`,
 answered with how many squares went; off a server for checking they go to its log as `cheats`), so they work in a world of this device and
 wherever the switches are taken (audit NET-11). The link is the status `playtest-link` of the launch's commit. Where no process of the game can be started (a server made on a phone, `TestCommands.can_start_bots`), a bot is played by
 the server itself: `Server.add_bot` makes an account with no connection (`Account.bot`: it never lingers and goes, it

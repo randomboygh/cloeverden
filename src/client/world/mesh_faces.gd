@@ -87,6 +87,8 @@ const SHADED_VOXEL := 128
 const ROOM_VOXEL := 64
 ## A voxel of a light set down or hung: the view in layers draws the whole light or none of it; only with NO_TILE.
 const LIGHT_VOXEL := 256
+## A strip of the contour round a model of voxels (VoxelContour); only with NO_TILE.
+const CONTOUR := 512
 ## The same bit on a textured face: it shows its material's sides' tile (see pack).
 const SIDE_TILE := 1
 const OPEN_TOP := 2
@@ -95,10 +97,23 @@ const DIAG := 8
 const DIAG_CORNER := 64
 ## Its diagonal is straight whatever the material's corner shape (see _diag).
 const DIAG_STRAIGHT := 512
-## On a level top with no diagonal (no SLOPE, DIAG): a cell rising at its NW, NE, SW, SE
-## corner with both cells beside it open, so its corner gets the contact shadow round that
-## corner (world.gdshader); these bits mean other things only with DIAG or on a voxel's face.
-const CORNER_CONTACT: Array[int] = [16, 32, 128, 256]
+## The contact shadow's code (0..63), which a face carries in its vertex colour's blue (shaded): what the creases round its
+## cell look like beside the straight ones its CONTACT edges tell. Bits 0..3, the corners NW, NE, SE, SW (CORNER_DIRS; of
+## a wall the upper W, upper E, lower E and lower W one): between two CONTACT edges the corner is filled (rounded), at the
+## end of one the wall there is cut back (or, square, gets lower down to nothing: a slope goes up beside it), and with
+## neither something stands beyond the corner alone. From SHADE_SHAPE the shape of those corners, 0 square or 1 + a corner
+## shape (CORNER_P). Of a wall it is how its foot goes: 0 level, 1 or 2 along a slope rising to its W or E end, 3 along a
+## built ramp (straight), rising to the E or W with bit 2 or 3 (with neither the foot is a ledge of a few texels, whose
+## shadow is as short); with no CONTACT edge S that foot lies a cell lower.
+const SHADE_SHAPE := 4
+const FOOT_RISES_W := 1 << SHADE_SHAPE
+const FOOT_RISES_E := 2 << SHADE_SHAPE
+const FOOT_LEDGE := 3 << SHADE_SHAPE
+const RAMP_RISES_W := 3 << SHADE_SHAPE | 8
+const RAMP_RISES_E := 3 << SHADE_SHAPE | 4
+## Per direction (DIRS) the low corners (bits, CORNER_DIRS) of a slope along that side of its cell: with neither low the
+## side is a whole wall.
+const SIDE_LOW := [6, 9, 0, 0, 12, 3]
 ## Corner shapes are kept 2 bits a corner (NW lowest): one shape times this is that shape
 ## at every corner.
 const ALL_CORNERS := 0x55
@@ -197,6 +212,14 @@ static func pack(tile: int, edges: int, flag: int) -> float:
 	if tile == NO_TILE:
 		return float(NO_MATERIAL + 64 * edges + 16384 * flag)
 	return float(tile / 3 + 64 * edges + 16384 * (flag | (SIDE_TILE if tile % 3 == 1 else 0)))
+
+
+## Colour `color` of a face with the contact shadow's code `shade` (see SHADE_SHAPE) in its blue, counted in bytes down
+## from 255; the faces of a built cell count it up from 0 (ChunkMesher.mark_built). The renderer cuts a colour's bytes
+## off instead of rounding them, so both lie a quarter over theirs.
+static func shaded(color: Color, shade: int) -> Color:
+	color.b = (255.25 - shade) / 255.0
+	return color
 
 
 ## Flag of a face with a diagonal across corner k: its corner side (or the other) is

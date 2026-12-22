@@ -8,6 +8,14 @@ extends "res://src/shared/game/wildlife_herds.gd"
 ## stay it wanders, in world units.
 const TAME_FOLLOW := 1.2
 const TAME_ROAM := 2.5
+## How many times one called from out of sight looks for a place (come): the first cell not in memory ends a try.
+const COME_TRIES := 4
+## The longest owner's name kept with a tame one.
+const NAME_MOST := 24
+## Fresh water's land is looked for in rings this far round its column, in cells, and these ways (in halves of a ring).
+const SHORE_RINGS: Array[int] = [6, 12, 20, 32, 48, 72]
+const SHORE_WAYS: Array[Vector2i] = [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(1, 1),
+	Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
 
 
 ## Gives the chunks made so far their animals; more come as more is made.
@@ -58,6 +66,7 @@ func _settle_new(most := 1 << 30) -> bool:
 ## on the chunk where it lives, not at the people's feet (START_AWAY).
 func _populate_chunk(key: Vector2i) -> void:
 	var biomes := _chunk_biomes(key)
+	var waters := []
 	var water := -1.0
 	var shares := {}
 	_settled[key] = shares
@@ -65,7 +74,10 @@ func _populate_chunk(key: Vector2i) -> void:
 	for kind in AiRules.SPECIES:
 		if kind == AiRules.HUMAN:
 			continue
-		var share := _biome_share(kind, biomes) / ROAM_CHUNKS
+		var swims: bool = AiRules.SPECIES[kind].swims
+		if swims and waters.is_empty():
+			waters = _chunk_biomes(key, true)
+		var share := _biome_share(kind, waters if swims else biomes) / ROAM_CHUNKS
 		if under_ice_swimmer(AiRules.SPECIES[kind]):
 			# A fish's count lives on the water (FISH_WATER_CHUNKS), not on the land.
 			if water < 0.0:
@@ -74,6 +86,9 @@ func _populate_chunk(key: Vector2i) -> void:
 		if share <= 0.0:
 			continue
 		shares[kind] = share
+		if AiRules.ESCORTS.has(kind):
+			# It comes with the flocks of another kind.
+			continue
 		var flock: Array = AiRules.SPECIES[kind].flock
 		var groups := wanted(kind) * share * present(kind, district_of_chunk(key)) / maxf(1.0, (flock[0] + flock[1]) * 0.5)
 		var n := floori(groups) + (1 if rng.randf() < groups - floorf(groups) else 0)
@@ -107,30 +122,61 @@ func _water_share(key: Vector2i) -> float:
 	return share
 
 
-## The biomes at BIOME_SAMPLES × BIOME_SAMPLES points of chunk `key`; empty without a
-## layout.
-func _chunk_biomes(key: Vector2i) -> Array:
+## The biomes at BIOME_SAMPLES × BIOME_SAMPLES points of chunk `key`, for a swimmer (`wet`) those
+## of its waters (water_biome); empty without a layout.
+func _chunk_biomes(key: Vector2i, wet := false) -> Array:
 	var out := []
 	if gen == null:
 		return out
 	var step := WorldData.CHUNK / BIOME_SAMPLES
 	for j in BIOME_SAMPLES:
 		for i in BIOME_SAMPLES:
-			out.append(gen.biome_of(key.x * WorldData.CHUNK + i * step + step / 2, key.y * WorldData.CHUNK + j * step + step / 2))
+			var x := key.x * WorldData.CHUNK + i * step + step / 2
+			var z := key.y * WorldData.CHUNK + j * step + step / 2
+			out.append(water_biome(x, z) if wet else gen.biome_of(x, z))
 	return out
 
 
+## The biome (an index of Biomes) of column x, z for what lives in its water: the sea's is the column's own, a lake's or
+## a river's that of the nearest land, NONE with none near. The layout names every open water the sea and its banks the
+## beach, so a beach counts only where no other land lies round. A dry column's is its own.
+func water_biome(x: int, z: int) -> int:
+	var b: int = gen.biome_of(x, z)
+	if b != Biomes.SEA and b != Biomes.BEACH:
+		return b
+	var kept := world.chunk_at(x, z) != null
+	if kept:
+		var top := WorldData.top_level(world.water_col(x, z))
+		if top < 0 or world.sea(x, top, z):
+			return b
+	else:
+		var lay: Dictionary = gen.lay_out(x, z, 1, 1)
+		if lay.water[0] < 0 or lay.feature[0] == gen.OCEAN:
+			return b
+	var beach := Biomes.NONE
+	for r: int in SHORE_RINGS:
+		for way: Vector2i in SHORE_WAYS:
+			var at := Vector2i(x, z) + way * r / 2
+			# By kept water only the land kept is asked: laying out a column is dear.
+			var land: int = world.biome_at(at.x, at.y) if kept else gen.biome_of(at.x, at.y)
+			if land == Biomes.NONE or Biomes.where(land) == "sea":
+				continue
+			if Biomes.where(land) != "beach":
+				return land
+			beach = land
+	return beach
+
+
 ## The share of `biomes` (see _chunk_biomes) that are the biomes of `kind`: 1 for a
-## kind of any biome or without a layout.
+## kind of any biome or without a layout; those it only strays to count less (lives_in).
 func _biome_share(kind: String, biomes: Array) -> float:
 	var spec: Dictionary = AiRules.SPECIES[kind]
 	if spec.biomes.is_empty() or biomes.is_empty():
 		return 1.0
-	var n := 0
+	var sum := 0.0
 	for b: int in biomes:
-		if b != Biomes.NONE and Biomes.IDS[b] in spec.biomes:
-			n += 1
-	return float(n) / biomes.size()
+		sum += lives_in(spec, b)
+	return sum / biomes.size()
 
 
 ## Makes up for the eaten around each of the people: a kind short of what the chunks
@@ -184,6 +230,8 @@ func _refill_some(most: int) -> void:
 		if have > want + slack:
 			_thin(kind, have - ceili(want), around)
 			continue
+		if AiRules.ESCORTS.has(kind):
+			continue
 		for i in floori(want - slack) - have:
 			var n := animals.size()
 			_spawn_group(kind, floori(want) - have, cells, NEAR)
@@ -226,6 +274,11 @@ func _thin(kind: String, n: int, around: Vector3) -> void:
 func _keep_by_owner(a: Animal) -> void:
 	a.state = "wander"
 	a.cause = "owner"
+	if a.going.is_finite():
+		# To its feeder, its water, its nest or its coop (Yard).
+		a.cause = "yard"
+		a.target = Vector3(a.going.x, a.pos.y, a.going.z)
+		return
 	if a.idle > 0.0:
 		return
 	if a.stay.is_finite():
@@ -249,15 +302,37 @@ func _keep_by_owner(a: Animal) -> void:
 
 
 ## The tamed animals as plain data for a save (JSON: numbers only): {kind, at: [x, y, z],
-## tint, owner, stay: [x, y, z] or null (it follows), fed: when it last ate from a hand,
-## shorn: when it was last shorn}.
+## tint, owner, stay: [x, y, z] or null (it follows), fed: when it last ate from a hand or a feeder,
+## shorn: when it was last shorn, name: its owner's}; a kept one (Yard) also {food, drink: the days of each it
+## carries, stroked: when it was last stroked, land: [the share of the land round it that feeds
+## it, open water there], good: the days it was well kept} and, when so, {hungry: the days it had nothing to eat, due: an
+## egg waits to be laid, rough: it slept in the open, dung: its droppings not left yet, brood: [x, y, z, days] the nest it
+## broods in, coop: [x, y, z] the coop it is in}.
 func tamed_list() -> Array:
 	var out := []
-	for a in animals:
+	for a: Animal in animals + housed:
 		if a.owner >= 0:
-			out.append({"kind": a.kind, "at": [a.pos.x, a.pos.y, a.pos.z], "tint": a.tint, "owner": a.owner,
+			var t := {"kind": a.kind, "at": [a.pos.x, a.pos.y, a.pos.z], "tint": a.tint, "owner": a.owner,
 				"stay": [a.stay.x, a.stay.y, a.stay.z] if a.stay.is_finite() else null,
-				"fed": maxf(a.fed_at, -1.0), "shorn": a.shorn_at})
+				"fed": maxf(a.fed_at, -1.0), "shorn": a.shorn_at}
+			if a.owner_name != "":
+				t.name = a.owner_name
+			if float(AiRules.SPECIES[a.kind].get("eats", 0.0)) > 0.0:
+				t.merge({"food": a.food, "drink": a.drink, "stroked": maxf(a.stroked_at, -1.0),
+					"land": [a.pasture, 1 if a.by_water else 0], "good": a.good})
+				if a.hungry > 0.0:
+					t.hungry = a.hungry
+				if a.due:
+					t.due = 1
+				if a.rough:
+					t.rough = 1
+				if a.dung > 0.0:
+					t.dung = a.dung
+				if a.brood != null:
+					t.brood = [a.brood.x, a.brood.y, a.brood.z, a.brooded]
+				if a.coop != null:
+					t.coop = [a.coop.x, a.coop.y, a.coop.z]
+			out.append(t)
 	return out
 
 
@@ -273,14 +348,42 @@ func add_tamed(list: Array) -> void:
 		var at: Variant = _vector(t.get("at"))
 		if at == null:
 			continue
-		var a := _add(t.kind, at)
-		var tints: Array = AiRules.SPECIES[t.kind].tints
-		a.tint = clampi(int(t.get("tint", 0)), 0, maxi(0, tints.size() - 1))
+		var coop: Variant = _cell_of(t.get("coop"))
+		var a := _add(t.kind, at, maxi(0, int(t.get("tint", 0)))) if coop == null else _new(t.kind, at, maxi(0, int(t.get("tint", 0))))
+		if coop != null:
+			# Asleep in its coop: it comes out in the morning (Yard).
+			a.gone = true
+			a.coop = coop
+			housed.append(a)
 		a.owner = maxi(0, int(t.get("owner", 0)))
+		a.owner_name = str(t.get("name", "")).left(NAME_MOST)
 		var stay: Variant = _vector(t.get("stay"))
 		a.stay = stay if stay != null else Vector3.INF
 		a.fed_at = float(t.get("fed", -1.0))
 		a.shorn_at = float(t.get("shorn", 0.0))
+		# Kept ones (Yard); one of a save from before the yard starts full.
+		a.food = clampf(float(t.get("food", 1.0)), 0.0, 100.0)
+		a.drink = clampf(float(t.get("drink", 1.0)), 0.0, 100.0)
+		a.stroked_at = float(t.get("stroked", -1.0))
+		var land: Variant = t.get("land")
+		if land is Array and land.size() == 2:
+			a.pasture = clampf(float(land[0]), 0.0, 1.0)
+			a.by_water = int(land[1]) != 0
+		a.good = maxf(0.0, float(t.get("good", 0.0)))
+		a.hungry = maxf(0.0, float(t.get("hungry", 0.0)))
+		a.due = int(t.get("due", 0)) != 0
+		a.rough = int(t.get("rough", 0)) != 0
+		a.dung = clampf(float(t.get("dung", 0.0)), 0.0, 100.0)
+		var nest: Variant = t.get("brood")
+		if nest is Array and nest.size() == 4:
+			a.brood = _cell_of(nest.slice(0, 3))
+			a.brooded = maxf(0.0, float(nest[3]))
+
+
+## The cell a list of three numbers of a save names, null for anything else (_vector).
+static func _cell_of(v: Variant) -> Variant:
+	var at: Variant = _vector(v)
+	return Vector3i(at) if at != null else null
 
 
 ## A young one of tamed animal `a` beside it, its owner's and staying where `a` stays.
@@ -289,29 +392,83 @@ func breed(a: Animal) -> Animal:
 	pos.y = _floor(AiRules.SPECIES[a.kind], pos.x, pos.z)
 	if pos.y <= 0.0:
 		pos = a.pos
-	var young := _add(a.kind, pos)
+	var young := _add(a.kind, pos, a.tint)
 	young.owner = a.owner
+	young.owner_name = a.owner_name
 	young.stay = a.stay
-	young.tint = a.tint
 	young.shorn_at = clock.now() if clock != null else 0.0
 	return young
 
 
+## A young one of `kind` hatched beside the nest of tame animal `a` at `at` (world units; Yard), of look `tint`:
+## its owner's, staying where `a` stays.
+func hatch(kind: String, a: Animal, at: Vector3, tint: int) -> Animal:
+	var pos := at + Vector3(rng.randf_range(-0.5, 0.5), 0.0, rng.randf_range(-0.5, 0.5))
+	pos.y = _floor(AiRules.SPECIES[kind], pos.x, pos.z)
+	if pos.y <= 0.0 or absf(pos.y - at.y) > 1.5 * CELL:
+		pos = at
+	return _belongs(_add(kind, pos, tint), a)
+
+
+## Tame animal `a` grown up into one of `kind`, where it stands: another animal of its look, its owner's.
+func grow_up(a: Animal, kind: String) -> Animal:
+	var grown := _belongs(_add(kind, a.pos, a.tint), a)
+	grown.facing = a.facing
+	grown.rough = a.rough
+	grown.hungry = a.hungry
+	_remove(a)
+	return grown
+
+
+## New animal `a` is of the yard of `of`: its owner's, staying where it stays, fed and watered as it is, on land seen
+## as it saw it.
+func _belongs(a: Animal, of: Animal) -> Animal:
+	a.owner = of.owner
+	a.owner_name = of.owner_name
+	a.stay = of.stay
+	a.fed = AiRules.SPECIES[a.kind].tame_feeds
+	a.shorn_at = clock.now() if clock != null else 0.0
+	a.food = of.food
+	a.drink = of.drink
+	a.pasture = of.pasture
+	a.by_water = of.by_water
+	a.land_at = of.land_at
+	return a
+
+
 ## A tame one of `kind` let out at `at` (world units; a catch of a trap, ActionsTame),
 ## owner `owner`'s and following them: on the ground there, or at `at` itself where the
-## ground is more than a cell and a half off it.
-func release(kind: String, at: Vector3, owner: int) -> Animal:
+## ground is more than a cell and a half off it; its look `tint` (-1: as it comes).
+func release(kind: String, at: Vector3, owner: int, tint := -1) -> Animal:
 	var spec: Dictionary = AiRules.SPECIES[kind]
 	var pos := at
 	var y := _floor(spec, at.x, at.z)
 	if y > 0.0 and absf(y - at.y) <= 1.5 * CELL:
 		pos.y = y
-	var a := _add(kind, pos)
+	var a := _add(kind, pos, tint)
 	a.owner = owner
 	a.stay = Vector3.INF
 	a.fed = spec.tame_feeds
 	a.shorn_at = clock.now() if clock != null else 0.0
 	return a
+
+
+## One of wild `kind` comes from out of sight within `reach` of `around` (world units), at least `away` from the people,
+## on ground of its biomes; null where none can (Yard's beast of the night).
+func come(kind: String, around: Vector3, reach: float, away: float) -> Animal:
+	var n := ceili(reach / CELL)
+	var cells := Rect2i(floori(around.x / CELL) - n, floori(around.z / CELL) - n, n * 2 + 1, n * 2 + 1)
+	for i in COME_TRIES:
+		var a := _spawn(kind, cells, away)
+		if a != null:
+			return a
+	return null
+
+
+## Animal `a` called so (come) goes back out of sight: none of the land's is the fewer for it.
+func send_off(a: Animal) -> void:
+	if not a.gone:
+		_remove(a)
 
 
 ## Brings a group of `kind` into the world on `cells`: one alone, or a flock of the
@@ -324,13 +481,16 @@ func _spawn_group(kind: String, most: int, cells: Rect2i, away: float) -> void:
 	if flock[1] <= 1:
 		return
 	var n := mini(rng.randi_range(flock[0], flock[1]), most)
+	# The last of them is one of the kind that goes with such flocks (a rooster with the hens).
+	var mate: String = AiRules.SPECIES[kind].get("mate", "")
+	var escort: bool = AiRules.ESCORTS.get(mate, "") == kind
 	for i in n - 1:
 		var spot := Vector3(rng.randf_range(-FLOCK_REACH, FLOCK_REACH), 0.0, rng.randf_range(-FLOCK_REACH, FLOCK_REACH))
 		var pos := lead.pos + spot
 		pos.y = _floor(AiRules.SPECIES[kind], pos.x, pos.z)
 		if pos.y <= 0.0:
 			pos = lead.pos
-		var a := _add(kind, pos)
+		var a := _add(mate if escort and i == n - 2 else kind, pos)
 		a.lead = lead
 		a.spot = spot
 
@@ -358,10 +518,9 @@ func _spawn(kind: String, cells: Rect2i, away: float) -> Animal:
 		if _near_people(pos, away):
 			continue
 		# The biome last: the cheap tests above leave most places out first.
-		if not spec.biomes.is_empty() and gen != null:
-			var b: int = gen.biome_of(x, z)
-			if b == Biomes.NONE or not Biomes.IDS[b] in spec.biomes:
-				continue
+		if not spec.biomes.is_empty() and gen != null \
+				and lives_in(spec, water_biome(x, z) if spec.swims else gen.biome_of(x, z)) <= 0.0:
+			continue
 		pos.y = _floor(spec, pos.x, pos.z)
 		return _add(kind, pos)
 	return null

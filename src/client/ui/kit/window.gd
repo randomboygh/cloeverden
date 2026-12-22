@@ -28,12 +28,19 @@ var backdrop := BACKDROP
 ## its parts share that room (`full_size`). Every window of the content editor is
 ## so, its voxel editor too (user 2026-12-05).
 var full := false
+## A window as large as the screen but its margins, upright too (set before `build`): the whole map.
+var fills := false
+## The shade behind the panel; null where `backdrop` is none.
+var shade: Shade
 ## The panel and the column of the window's parts in it.
 var panel: PanelContainer
 var box: VBoxContainer
 ## The scale the panel is drawn at: under 1 where the screen has less room than the window takes
 ## (`fit`). Set before `layout`, which gets the screen as much larger.
 var drawn := 1.0
+## The room another panel of the window's takes beside this one (x) or over it (y), as large as this one is drawn (set in
+## `layout`): the panel is drawn smaller for the two to fit the screen. The window puts the other in its place (`place`).
+var beside := Vector2.ZERO
 ## The panel's least size when it was last fitted: a part that asks for more or less
 ## room after it (a wrapped text measured anew at its width, a row added) fits it again.
 var _fitted := Vector2(-1, -1)
@@ -48,7 +55,7 @@ func build(heading := "", gap := 6, width := 0.0) -> VBoxContainer:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	# Over the whole window, the camera cutout too.
 	if backdrop.a > 0.0:
-		var shade := Shade.new(backdrop)
+		shade = Shade.new(backdrop)
 		# Over a blurred and darkened world (a system window behind) it fades away.
 		shade.over_blur = BACKDROP_OVER_BLUR
 		add_child(shade)
@@ -90,18 +97,33 @@ func _ask_refit() -> void:
 func _refit() -> void:
 	_refit_asked = false
 	if panel.get_combined_minimum_size() != _fitted or panel.size != _fitted:
+		# A window opened over this one stays over it.
+		var at := get_index()
 		fit()
+		get_parent().move_child(self, at)
 
 
-## Covers the screen, lets the window lay its parts out (`layout`) and places the panel. A screen with
-## less room than the window takes (a large interface on a phone: 300 or 240 UI pixels on its short side)
-## is laid out for as if it were larger, and the panel drawn as much smaller (Kit.shrink): its rows keep
-## the kit's widths (Kit.WIDTH) and nothing of it is past the screen's edges. The phone's keyboard takes
-## room from `layout` alone: the letters stay as large.
+## Fits the window to the screen, over every other one.
 func fit() -> void:
+	_lay()
+	move_to_front()
+
+
+## Covers the screen, sizes the panel for it (`shape`) and puts it in its place (`stand`).
+func _lay() -> void:
 	var screen: Vector2 = get_parent().size
 	position = Vector2.ZERO
 	size = screen
+	shape(screen)
+	stand()
+
+
+## Lets the window lay its parts out for a screen `screen` large (`layout`) and finds how large it is drawn. A screen
+## with less room than the window takes (a large interface on a phone: 300 or 240 UI pixels on its short side)
+## is laid out for as if it were larger, and the panel drawn as much smaller (Kit.shrink): its rows keep
+## the kit's widths (Kit.WIDTH) and nothing of it is past the screen's edges. The phone's keyboard takes
+## room from `layout` alone: the letters stay as large.
+func shape(screen: Vector2) -> void:
 	var up := Kit.up_of(self)
 	var tall := maxf(screen.y, get_viewport_rect().size.y / up) if is_inside_tree() else INF
 	# The width the window is known to take, then what its parts laid out ask for.
@@ -118,18 +140,25 @@ func fit() -> void:
 		if k >= drawn:
 			break
 		drawn = k
+
+
+## Draws the panel as large as `shape` found, in its place on the screen.
+func stand() -> void:
 	_fitted = panel.size
 	panel.scale = Vector2.ONE * drawn
-	var s := panel.size * drawn
+	panel.position = place(size, panel.size * drawn)
+
+
+## Where the panel, drawn `s` large, stands on a screen `screen` large: in the middle, or at the top when it is taller.
+func place(screen: Vector2, s: Vector2) -> Vector2:
 	var margin := floorf(MARGIN * drawn)
-	panel.position = Vector2(floorf((screen.x - s.x) * 0.5),
+	return Vector2(floorf((screen.x - s.x) * 0.5),
 		floorf((screen.y - s.y) * 0.5) if s.y + 2 * margin <= screen.y else margin)
-	move_to_front()
 
 
 ## The scale the panel as it stands fits a room `wide` × `tall` UI pixels large at (Kit.shrink).
 func _shrunk(wide: float, tall: float, up: float) -> float:
-	return minf(Kit.shrink(panel.size.x + 2 * MARGIN, wide, up), Kit.shrink(panel.size.y + 2 * MARGIN, tall, up))
+	return minf(Kit.shrink(panel.size.x + beside.x + 2 * MARGIN, wide, up), Kit.shrink(panel.size.y + beside.y + 2 * MARGIN, tall, up))
 
 
 ## Lays out the containers from `c` down at once, as the engine does by the end of the frame: every wrapped text
@@ -147,8 +176,10 @@ static func _sort_now(c: Control) -> void:
 ## Lays the window out for a screen `at` large, no taller than the windows' common height
 ## (Kit.window_tall).
 func _lay_out(at: Vector2) -> void:
-	var room := Kit.window_screen(at, MARGIN)
-	if full:
+	var room := at if fills else Kit.window_screen(at, MARGIN)
+	if fills:
+		panel.custom_minimum_size = room - 2 * Vector2(MARGIN, MARGIN)
+	elif full:
 		panel.custom_minimum_size = full_size(room)
 	layout(room)
 	panel.reset_size()

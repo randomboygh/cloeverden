@@ -19,6 +19,8 @@ const Playtest := preload("res://src/client/net/playtest.gd")
 const PAGE := "https://randomboygh.github.io/cloeverden/"
 const LATEST := PAGE + "latest.json"
 const RELEASES := "https://github.com/%s/releases/latest" % Playtest.REPO
+## Where players bring ideas and questions («Ideas and feedback» of «What's new»): the repository's Discussions.
+const DISCUSSIONS := "https://github.com/%s/discussions" % Playtest.REPO
 ## The builds this device ran: [run] merged and version of this one, of the one before.
 const PATH := "user://versions.cfg"
 ## Seconds after the menu shows before asking, and how long the asking may take.
@@ -41,6 +43,8 @@ static var latest := {}
 ## (the first run on this device).
 static var before := ""
 static var before_version := ""
+## When the PR of the newest build whose changes the player has seen in «Что нового» was merged; "" when none.
+static var seen := ""
 static var _asked := false
 static var _noted := false
 
@@ -80,6 +84,7 @@ static func note_run(info := mine()) -> void:
 		return
 	var cfg := ConfigFile.new()
 	cfg.load(path)
+	seen = str(cfg.get_value("run", "seen", ""))
 	var last := str(cfg.get_value("run", "merged", ""))
 	if last == own:
 		before = str(cfg.get_value("run", "before", ""))
@@ -94,6 +99,11 @@ static func note_run(info := mine()) -> void:
 	cfg.save(path)
 
 
+## Forgets what was read of the file (Caches.forget_marks); the newer build found stays.
+static func forget() -> void:
+	_noted = false
+
+
 ## Whether change `c` of this build came since the build run before it.
 static func is_new(c: Dictionary, info := mine()) -> bool:
 	var m := str(c.get("merged", ""))
@@ -103,6 +113,22 @@ static func is_new(c: Dictionary, info := mine()) -> bool:
 ## A newer build is known.
 static func newer() -> bool:
 	return not latest.is_empty()
+
+
+## A newer build is known and the player has not opened «Что нового» since: the dot on the way there.
+static func unseen() -> bool:
+	return newer() and merged_of(latest) > seen
+
+
+## «Что нового» is open: what the newer build brings is seen, kept on this device.
+static func see() -> void:
+	if not unseen():
+		return
+	seen = merged_of(latest)
+	var cfg := ConfigFile.new()
+	cfg.load(path)
+	cfg.set_value("run", "seen", seen)
+	cfg.save(path)
 
 
 ## The changes the newer build brings, newest first ([] without one).
@@ -142,6 +168,11 @@ static func update() -> void:
 		OS.shell_open("%s/download/%s-linux.tar.gz" % [RELEASES, file])
 	else:
 		OS.shell_open(RELEASES)
+
+
+## Opens the players' talk (DISCUSSIONS) in the system's browser, on the web in a new tab.
+static func open_feedback() -> void:
+	OS.shell_open(DISCUSSIONS)
 
 
 func _ready() -> void:

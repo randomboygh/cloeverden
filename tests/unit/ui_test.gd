@@ -6,6 +6,8 @@ extends "res://tests/unit/test_case.gd"
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const UiGallery := preload("res://src/client/ui/ui_gallery.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
+const TabRow := preload("res://src/client/ui/tab_row.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
@@ -14,6 +16,7 @@ const KitWindow := preload("res://src/client/ui/kit/window.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const ScrollRow := preload("res://src/client/ui/scroll_row.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
+const NarrowDigits := preload("res://src/client/common/narrow_digits.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const ChatBox := preload("res://src/client/ui/chat_box.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
@@ -22,10 +25,16 @@ const ButtonLines := preload("res://src/client/ui/button_lines.gd")
 const InventoryWindow := preload("res://src/client/ui/inventory_window.gd")
 const HandTools := preload("res://src/client/ui/hand_tools.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
+const HoldButton := preload("res://src/client/ui/kit/hold_button.gd")
+const StateButton := preload("res://src/client/ui/kit/state_button.gd")
+const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
+const NotchPanel := preload("res://src/client/ui/kit/notch_panel.gd")
 const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
-const PatchBox := preload("res://src/client/common/patch_box.gd")
+const GlintLines := preload("res://src/client/common/glint_lines.gd")
+const UiLight := preload("res://src/client/common/ui_light.gd")
 const AskList := preload("res://src/client/ui/ask_list.gd")
 const Hud := preload("res://src/client/ui/hud.gd")
+const UiFit := preload("res://src/client/common/ui_fit.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
 const CaveMap := preload("res://src/client/ui/cave_map.gd")
@@ -73,6 +82,7 @@ const KnowledgeBook := preload("res://src/client/ui/knowledge_book.gd")
 func run() -> void:
 	_test_cave_map()
 	_test_cave_share()
+	_test_dots()
 	_test_news_marks()
 	_test_tips()
 	_test_two_tap()
@@ -82,17 +92,23 @@ func run() -> void:
 	_test_window()
 	_test_large_interface()
 	_test_button_lines()
+	_test_two_lines()
 	_test_scroll_keep()
 	_test_strip()
 	_test_scroll_row()
 	_test_cell_strips()
 	_test_strip_blinks()
+	_test_narrow_digits()
 	_test_vitals()
 	_test_quick_choice()
 	_test_hand_tools()
 	_test_hold_list()
+	_test_hold_button()
+	_test_state_button()
+	_test_fold_strip()
+	_test_notch_panel()
 	_test_ask_card()
-	_test_one_streak()
+	_test_glint_lines()
 	_test_ask_list()
 	_test_duel_things()
 	_test_gallery()
@@ -103,6 +119,7 @@ func run() -> void:
 	_test_pc_scales()
 	_test_saved_size()
 	_test_kept_test_switches()
+	_test_bag_switches_kept()
 	_test_simple_mode()
 	_test_floating_stick()
 	_test_hud_fade()
@@ -128,6 +145,7 @@ func run() -> void:
 	_test_typed_coords()
 	_test_last_log_errors()
 	_test_start_kept()
+	_test_start_alone()
 	_test_leftovers()
 	_test_touch_guard()
 	_test_field_on_lift()
@@ -144,6 +162,80 @@ func run() -> void:
 	_test_bench_wildfire()
 	_test_bench_switches()
 	_test_bench_freezes()
+
+
+## The most lines the menu's own scene may compile (some 24 600 of the game's 170 000): each thousand is 0.05 s of a
+## computer's start and several times that of a phone's.
+const START_LINES := 27000
+
+
+## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
+## window or a rule it needs only later comes by path; and it stands in for Main with every field its scripts name.
+func _test_start_alone() -> void:
+	var loaded := {}
+	var ways := ["res://src/client/start.gd"]
+	var links := RegEx.create_from_string("(?m)^[^#\\n]*?(?:preload\\(|^extends )\"(res://[^\"]+\\.gd)\"")
+	var lines := 0
+	while not ways.is_empty():
+		var path: String = ways.pop_back()
+		if loaded.has(path):
+			continue
+		loaded[path] = FileAccess.get_file_as_string(path)
+		lines += loaded[path].count("\n")
+		for m in links.search_all(loaded[path]):
+			ways.append(m.get_string(1))
+	_check(loaded.size() > 60 and lines < START_LINES, "the menu's own scene compiles %d scripts, %d lines: under %d" % [
+		loaded.size(), lines, START_LINES])
+	for heavy: String in ["client/main_base", "client/ui/hud", "client/ui/settings_menu", "shared/game/session",
+			"shared/world/world_gen", "server/server"]:
+		_check(FileAccess.file_exists("res://src/%s.gd" % heavy) and not loaded.has("res://src/%s.gd" % heavy),
+			"the menu's own scene does without %s.gd" % heavy)
+	var start: Node = load("res://src/client/start.gd").new()
+	var missing := {}
+	for path: String in loaded:
+		if path.begins_with("res://src/client/"):
+			for m in _asked_of_game(loaded[path], "([a-z_]+)"):
+				var field := m.get_string(1)
+				if not field in start and not start.has_method(field):
+					missing["%s: game.%s" % [path.get_file(), field]] = true
+	_check(missing.is_empty(), "the menu's own scene has every field of Main its scripts name: %s" % [missing.keys()])
+	_start_objects(start, loaded)
+	start.free()
+
+
+## What the menu asks of the save, the link and the rest of the stand-in's own objects is there too: «Quit» asked the
+## save to be written, and the game stayed (2026-12-22). The settings' scripts are left out: what they reach for is asked
+## by their window, which Main opens.
+func _start_objects(start: Node, loaded: Dictionary) -> void:
+	var script: GDScript = start.get_script()
+	var objects := {"save": script.SaveChoice.new(start), "link": start.link, "hud": script.Place.new(),
+		"controls": start.controls, "sound": script.SoundBase.new(start)}
+	# Asked by the menu's windows, open in Main alone.
+	var in_main := ["link.join_server", "save.replace_world", "save.switch_world"]
+	var missing := {}
+	var asked := 0
+	for path: String in loaded:
+		if not path.begins_with("res://src/client/") or path.get_file().begins_with("settings"):
+			continue
+		for m in _asked_of_game(loaded[path], "(%s)\\.([a-z_]+)" % "|".join(objects.keys())):
+			asked += 1
+			var what := m.get_string(2)
+			var o: Object = objects[m.get_string(1)]
+			if not what in o and not o.has_method(what) and not "%s.%s" % [m.get_string(1), what] in in_main:
+				missing["%s: game.%s.%s" % [path.get_file(), m.get_string(1), what]] = true
+	_check(asked > 20 and missing.is_empty(), "what the menu asks of the save, the link and the rest is there in its own scene: %s" % [
+		missing.keys()])
+	objects.hud.free()
+	objects.sound.free()
+
+
+## Where the script `text` names `what` (a pattern) after `game.`, its comments left out.
+func _asked_of_game(text: String, what: String) -> Array[RegExMatch]:
+	var named := RegEx.create_from_string("\\bgame\\." + what)
+	var out: Array[RegExMatch] = []
+	for line: String in text.split("\n"):
+		out.append_array(named.search_all(line.get_slice("#", 0)))
+	return out
 
 
 ## What earlier versions and runs cut short left in the player's folder goes (Leftovers), and nothing else: with the names
@@ -209,9 +301,8 @@ func _test_start_kept() -> void:
 	var file := FileAccess.get_file_as_string(StartTimes.FILE) if FileAccess.file_exists(StartTimes.FILE) else ""
 	var was := [StartTimes.marks, StartTimes.compiled_ms, StartTimes.again, StartTimes._kept]
 	StartTimes._kept = {}
-	StartTimes.compiled_ms = -1
 	StartTimes.marks = {}
-	StartTimes.begin()
+	StartTimes.begin(-1)
 	StartTimes.marks = {"scene": 1000, "modules": 1500, "menu": 2000}
 	var before := StartTimes.past().size()
 	StartTimes.keep()
@@ -220,7 +311,7 @@ func _test_start_kept() -> void:
 	_check(StartTimes.past().size() == mini(before + 1, StartTimes.KEEP) and "to menu 2.0 s (" in at_menu,
 		"a start is kept once, when the menu shows: %s" % at_menu)
 	_check(not at_menu in StartTimes.before(), "its own scene tells it as its loading, not among the earlier ones")
-	StartTimes.begin()
+	StartTimes.begin(-1)
 	StartTimes.marks = {"scene": 5000, "load": 6000, "world": 9000}
 	StartTimes.keep_world("benchmark's world")
 	StartTimes.add_to_kept("warm-up", ", warm-up 4.0 s")
@@ -229,6 +320,12 @@ func _test_start_kept() -> void:
 	_check(StartTimes.again and line == at_menu + ", benchmark's world 3.0 s, warm-up 4.0 s",
 		"a world of a second scene and its warm-up are added to the start's line, once each: %s" % line)
 	_check(StartTimes.before()[0] == line, "and a scene started again tells the line among the starts")
+	StartTimes.rest_ms = 4000
+	var inside := StartTimes.line()
+	StartTimes.rest_apart = true
+	_check("world 3.0 (rest of the scripts 4.0, spawn" in inside and "rest of the scripts 4.0, world 3.0 (spawn" in StartTimes.line(),
+		"the rest of the scripts is a part of the world that asked for it, and apart where a window did: %s" % inside)
+	StartTimes.begin(-1)
 	StartTimes.marks = was[0]
 	StartTimes.compiled_ms = was[1]
 	StartTimes.again = was[2]
@@ -448,6 +545,7 @@ func _test_bench_kinds() -> void:
 		and nn.has("lake shore, day: frost steam held") and nn.has("steppe, day") and nn.has("steppe, day: in bloom")
 		and nn.has("novelties, night: plants:pumpkin_lantern left out") and not nn.has("novelties, night: tools:sundial left out"),
 		"the novelties' run times their day, all of them left out and each kind in turn, their night and its lights: %s" % [nn])
+	_check(nn.has("novelties, day: a yard of 24 hens"), "and a yard of hens among them")
 	# The base timed again every few cases set against it, at its place by day.
 	var agains := all.filter(func(c: Dictionary) -> bool: return c.group == "base")
 	var longest := 0
@@ -726,6 +824,10 @@ func _test_bench_switches() -> void:
 	_check(perf.memory.size() == PerfPanel.MEMORY_KEPT and memory.begins_with("Memory by minute (video MB; objects, thousands): 3:00 ")
 		and memory.ends_with("32:00 %d %d" % [roundi(perf.memory[-1][3]), roundi(perf.memory[-1][4] / 1000.0)]),
 		"the memory by minute keeps the last %d, told in one line: %s" % [PerfPanel.MEMORY_KEPT, memory])
+	# What the engine holds now, in the words the browser's long session reads (tools/long_session.mjs, writeRow).
+	perf.set_chunks(121)
+	var held := RegEx.create_from_string("^chunks 121, video [\\d.]+ MB \\(textures [\\d.]+\\), objects [1-9]\\d*, nodes \\d+$")
+	_check(held.search(perf.held()) != null, "F3's line tells what the engine holds: %s" % perf.held())
 	# A long time between the frames (off the web) is marked by where it went: the frame's end, the input events, the
 	# physics steps with the calls deferred to them, split at the first event and the first step after the drawing.
 	perf._drawn_at = 2000000
@@ -856,8 +958,90 @@ func _test_tips() -> void:
 	_check(long.is_empty(), "a tip takes at most %d lines of the loading card: %s" % [MenuLoading.TIP_LINES, long])
 
 
+## The dots (Dot, kit.md «Dots»): a dot for every reason, the red one above those of the novelties, one a kind, in the
+## order of their kinds; the light of a new part hides none; none on an open door (the tab shown, a button whose window
+## is on the screen); «выкл» hides them all.
+func _test_dots() -> void:
+	var marks_were := NewsMarks.marks
+	NewsMarks.marks = {"a/fix": ["fix", "2026-12-21"], "a/new": ["new", "2026-12-22"], "a/new/part": ["better", "2026-12-22"],
+		"a/again": ["new", "2026-12-20"]}
+	NewsMarks.all_shown = true
+	var b := Button.new()
+	b.size = Vector2(60, 30)
+	Kit.dot(b, false)
+	NewsMarks.paint(b, "none", "dot")
+	_check(b.get_child_count() == 0 and Dot.shown(b).is_empty(), "nothing behind it: nothing added to a control")
+	NewsMarks.paint(b, "a", "dot")
+	_check(Dot.shown(b) == ["new", "better", "fix"], "new parts of the interface behind it: a dot for each kind, the more important above: %s" % [Dot.shown(b)])
+	Kit.dot(b, true)
+	_check(Dot.shown(b) == ["unread", "new", "better", "fix"] and b.get_child_count() == 1, "the red one above them all, in one mark")
+	NewsMarks.paint(b, "a/new")
+	_check(Dot.lit_in(b) == "new" and Dot.shown(b) == ["unread", "better"], "itself new it is lit, with the dots of what is behind it: %s" % [Dot.shown(b)])
+	Kit.dot(b, false)
+	NewsMarks.paint(b, "a/fix")
+	_check(Dot.lit_in(b) == "fix" and Dot.shown(b).is_empty() and b.get_node(Dot.NODE).visible, "nothing behind it, the light alone shows")
+	TabRow.light(b, true)
+	_check(Dot.lit_in(b) == "fix" and b.get_node(Dot.NODE).visible, "also while it is the tab shown")
+	NewsMarks.paint(b, "none")
+	Kit.dot(b, true)
+	_check(Dot.shown(b).is_empty() and not b.get_node(Dot.NODE).visible, "the tab shown has no dot: what is new stands on it")
+	TabRow.light(b, false)
+	_check(Dot.shown(b) == ["unread"] and b.get_node(Dot.NODE).visible, "left with something not seen, it has it again")
+	Dot.opened(b, true)
+	_check(Dot.shown(b).is_empty() and Dot.is_unread(b), "nor has the button of a window on the screen")
+	Dot.opened(b, false)
+	_check(Dot.shown(b) == ["unread"], "closed, it has it again")
+	var plain := Button.new()
+	Dot.opened(plain, true)
+	_check(plain.get_child_count() == 0, "a button with nothing behind it gets no mark of its own for being open")
+	Kit.dot(plain, true)
+	_check(Dot.shown(plain).is_empty(), "what comes while its window is on the screen lights no dot")
+	Dot.opened(plain, false)
+	_check(Dot.shown(plain) == ["unread"], "and does once it closes, not seen there")
+	# A column's arrow leads to the kinds out of sight: the dots of them all, one a colour.
+	var arrow := Button.new()
+	var bare := Button.new()
+	NewsMarks.paint(plain, "a", "dot")
+	Dot.gather(arrow, [b, bare, plain])
+	_check(Dot.shown(arrow) == ["unread", "new", "better", "fix"], "the way to several has the dots of them all: %s" % [Dot.shown(arrow)])
+	Dot.opened(plain, true)
+	Dot.gather(arrow, [b, plain])
+	_check(Dot.shown(arrow) == ["unread"], "but not of an open one")
+	Dot.gather(arrow, [])
+	_check(Dot.shown(arrow).is_empty(), "and none with nothing there")
+	arrow.free()
+	bare.free()
+	plain.free()
+	Dot.enabled = false
+	Dot.renew(b)
+	_check(Dot.shown(b).is_empty() and not b.get_node(Dot.NODE).visible, "«выкл» hides the red dots too")
+	Dot.enabled = true
+	b.free()
+	# The stack stays on its control, each dot of it to be seen.
+	var most := Dot.KINDS.size() + 1
+	var out := []
+	for w in [24.0, 28.0, 34.0, 60.0, 200.0]:
+		for n in range(1, most + 1):
+			if Dot.SIDE + (n - 1) * Dot.step_of(n, w) > w - 2 * Dot.INSET or Dot.step_of(n, w) < 2:
+				out.append([w, n])
+	_check(out.is_empty() and Dot.step_of(2, 24.0) == Dot.STEP, "a stack fits a control 24 wide and shows every dot: %s" % [out])
+	# Every reason has its picture, in tones of its own from the dark to the light.
+	_check(Dot.TONES.keys() == ["unread"] + Dot.KINDS.keys(), "a dot of its own for every reason: %s" % [Dot.TONES.keys()])
+	_check(Dot.BEAD.size() == Dot.SIDE and Dot.BEAD.all(func(row: String) -> bool: return row.length() == Dot.SIDE), "a dot is as wide as it is tall")
+	for reason: String in Dot.TONES:
+		var tones: Array = Dot.TONES[reason].map(func(c: String) -> float: return Color(c).get_luminance())
+		var rising := tones.duplicate()
+		rising.sort()
+		_check(tones.size() == Dot.TONE_LETTERS.length() and tones == rising, "the tones of %s from the outline to the shine: %s" % [reason, tones])
+		var img := UiStyle.UiAtlas.image_of(Dot.bead(reason))
+		_check(img.get_size() == Vector2i(Dot.SIDE, Dot.SIDE) and img.get_pixel(0, 0).a == 0.0 and img.get_pixel(4, 4).is_equal_approx(Color(Dot.TONES[reason][2])),
+			"the dot of %s is round and in its colour" % reason)
+	NewsMarks.all_shown = false
+	NewsMarks.marks = marks_were
+
+
 ## The novelty marks (NewsMarks): shown to a device that ran an older build, until seen or
-## AGE_DAYS old; the way's dot takes the newest under its path; a light or a dot, never both;
+## AGE_DAYS old; the way to one has a dot in its kind's colour, the part itself a light;
 ## «Новинки» off hides them, and «выкл» the red dots too.
 func _test_news_marks() -> void:
 	var today := Time.get_date_string_from_system(true)
@@ -874,37 +1058,32 @@ func _test_news_marks() -> void:
 	_check(NewsMarks.kind("a/b/new") == "new" and NewsMarks.kind("a/b/fix") == "fix", "marks since the build run before show")
 	_check(NewsMarks.kind("a/c/old") == "", "a mark older than AGE_DAYS does not")
 	_check(NewsMarks.kind("x") == "", "a part not in the table has none")
-	_check(NewsMarks.under("a") == "new" and NewsMarks.under("a/c") == "", "the way's dot takes the newest under it: %s" % NewsMarks.under("a"))
+	_check(NewsMarks.under("a") == ["new", "fix"] and NewsMarks.under("a/c").is_empty() and NewsMarks.under("a/b/ne").is_empty(),
+		"the way has the kinds of the marks that show under it")
+	_check(NewsMarks.under("a/b/new") == ["new"] and NewsMarks.under("a/b/new", false).is_empty(), "a part's own mark is asked for or not")
 	var b := Button.new()
 	b.size = Vector2(60, 30)
 	NewsMarks.watch(b, "a/b/new")
-	var n: Control = b.get_node_or_null("News")
-	_check(n != null and n.visible and b.get_meta("news")[1] == "frame", "a marked button is lit")
+	_check(Dot.lit_in(b) == "new" and Dot.shown(b).is_empty(), "a marked button is lit")
 	var row := HBoxContainer.new()
 	NewsMarks.paint(row, "a/b/fix", "fill")
-	_check(row.get_meta("news") == ["fix", "fill"] and row.get_child_count() == 0, "a row is lit behind its parts, nothing added to its layout")
+	_check(row.get_meta("news") == "fix" and row.get_child_count() == 0, "a row is lit behind its parts, nothing added to its layout")
 	b.pressed.emit()
 	NewsMarks.forget()
 	_check(NewsMarks.kind("a/b/new") == "" and NewsMarks.kind("a/b/fix") == "fix", "pressed is seen, kept in the file; the rest stays")
 	NewsMarks.see("a")
 	NewsMarks.forget()
-	_check(NewsMarks.under("a") == "" and NewsMarks.under("") == "changed", "a tab seen sees all under it")
-	_check(NewsMarks.under("a|z") == "changed" and NewsMarks.under("a|b") == "", "a way to several parts takes the newest of them all")
+	_check(NewsMarks.under("a").is_empty() and NewsMarks.under("") == ["changed"], "a tab seen sees all under it")
+	_check(NewsMarks.under("a|z") == ["changed"] and NewsMarks.under("a|b").is_empty(), "a way to several parts has a dot while a mark of any of them shows")
 	NewsMarks.enabled = false
-	_check(NewsMarks.kind("z/top") == "" and NewsMarks.under("") == "", "«Новинки» not «все»: no marks")
+	_check(NewsMarks.kind("z/top") == "" and NewsMarks.under("").is_empty(), "«Новинки» not «все»: no marks")
 	NewsMarks.enabled = true
 	# A fresh install: no build before, nothing marked.
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(NewsMarks.path))
 	NewsMarks.forget()
 	_check(NewsMarks.kind("z/top") == "", "a fresh install starts with nothing marked")
-	Kit.dots_on = false
-	var r := Button.new()
-	Kit.dot(r, true)
-	_check(r.get_node_or_null("Dot") == null, "«выкл» hides the red dots too")
-	Kit.dots_on = true
 	b.free()
 	row.free()
-	r.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(NewsMarks.path))
 	NewsMarks.path = NewsMarks.PATH
 	NewsMarks.marks = NewsMarks.MARKS
@@ -1159,6 +1338,14 @@ func _test_button_lines() -> void:
 	row.free()
 
 
+## A button of two lines (a world, a server) has a label's room between them: the pixel font has none of its own, and
+## the letters of one line stood on the next.
+func _test_two_lines() -> void:
+	var t := UiStyle.theme()
+	var gap: int = t.get_constant("line_spacing", "Button")
+	_check(gap > 0 and gap == t.get_constant("line_spacing", "Label"), "room between a button's lines: %d" % gap)
+
+
 func _test_strip() -> void:
 	var strip := SlotStrip.new()
 	var moved := [0]
@@ -1247,6 +1434,24 @@ func _test_cell_strips() -> void:
 		_check(HotbarSlot.strip_color(k, 1.0) == c[0] and HotbarSlot.strip_color(k, 0.5) == c[1]
 			and HotbarSlot.strip_color(k, 0.0) == c[2], "kind %d runs from its full colour by the half's to the empty one" % k)
 	cell.free()
+
+
+## The craft queue's counts, in narrow digits, stay inside their small cells' frames, whatever a recipe makes at once and
+## however many are queued (user, 2026-12-22).
+func _test_narrow_digits() -> void:
+	for ch: String in "×0123456789":
+		var rows: Array = NarrowDigits.PIXELS.get(ch, [])
+		_check(rows.size() == NarrowDigits.HEIGHT and rows.all(func(r: String) -> bool: return r.length() == rows[0].length()),
+			"«%s» is drawn, in rows of one width: %s" % [ch, rows])
+	var room := CraftPanel.JOB_SLOT - HotbarSlot.NUMBER_ROOM
+	var wide := []
+	for r: Dictionary in Crafting.RECIPES:
+		var most := NarrowDigits.fitted("×%d" % (int(r.count) * CraftPanel.MOST), room)
+		if NarrowDigits.width(most) > room:
+			wide.append("%s %s" % [r.id, most])
+	_check(wide.is_empty(), "a full queue of any recipe says its count inside the cell: %s" % [wide])
+	_check(NarrowDigits.fitted("×200", room) == "×200" and NarrowDigits.fitted("×888", room) == "×888"
+		and NarrowDigits.fitted("×1600", room) == "1600", "a count of three digits keeps its «×», a longer one goes without it")
 
 
 ## A tool about to break blinks once at each stroke (HotbarSlot.blink), steadily at strokes faster than a blink;
@@ -1349,6 +1554,151 @@ func _test_hold_list() -> void:
 	rows[0][0].pressed.emit()
 	_check(got == ["a"], "a tap on a row sends its value")
 	list.free()
+
+
+## A button with a list under a hold (HoldButton): a tap is `tapped`, a finger that rests opens the list and hands it on,
+## one that slides away does neither, and the end of a hold is no tap.
+func _test_hold_button() -> void:
+	var layer := Control.new()
+	layer.size = Vector2(300, 300)
+	var b := HoldButton.new(null, "tip")
+	b.layer = layer
+	b.rows = func() -> Array: return [[null, "one"], [null, "all"]]
+	b.position = Vector2(290, 200)
+	b.size = Vector2(30, 30)
+	layer.add_child(b)
+	var said := []
+	b.tapped.connect(func() -> void: said.append("tap"))
+	b.chosen.connect(said.append)
+	var press := InputEventScreenTouch.new()
+	press.index = 1
+	press.pressed = true
+	press.position = Vector2(15, 15)
+	b._gui_input(press)
+	b._process(0.0)
+	_check(b.list == null and b._finger == 1, "a finger just put down opens nothing yet")
+	b._finger = -1
+	b.pressed.emit()
+	_check(said == ["tap"], "lifted soon, it is a tap")
+	b._gui_input(press)
+	b._down_ms -= HoldButton.HOLD_MS
+	b._process(0.0)
+	_check(b.list != null and b.list.rows.size() == 2 and b.list.finger == 1 and b.list.get_parent() == layer,
+		"resting on it a moment, it opens the list and hands the finger to it")
+	_check(b.list.position.y + b.list.size.y <= b.position.y and b.list.position.x + b.list.size.x <= layer.size.x,
+		"the list stands over the button and within the layer: %s, %s" % [b.list.position, b.list.size])
+	b.pressed.emit()
+	_check(said == ["tap"], "the end of a hold is no tap")
+	b.list.picked.emit(1)
+	_check(said == ["tap", 1] and b.list == null, "a row picked is told by its number, the list shut")
+	b._gui_input(press)
+	var slide := InputEventScreenDrag.new()
+	slide.index = 1
+	slide.position = Vector2(15, 60)
+	b._gui_input(slide)
+	b._down_ms -= HoldButton.HOLD_MS
+	b._process(0.0)
+	_check(b.list == null, "a finger that slid away opens nothing")
+	b.rows = func() -> Array: return []
+	b.open()
+	_check(b.list == null, "nor does a hold with nothing to offer")
+	layer.free()
+
+
+## A button of several states (StateButton): a tap asks for the next round, the list has the one it is in marked, and it
+## is lit in all but its «off» state; a choice of alike ones never is.
+func _test_state_button() -> void:
+	var states := [["lock_off", "off", "tip 0"], ["lock_row", "row", "tip 1"], ["no_pickup", "both", "tip 2", "no_pickup_on"]]
+	var b := StateButton.new(states, 0)
+	var asked := []
+	b.turned.connect(asked.append)
+	_check(b.state == 0 and not b.get_meta("lit") and b.tooltip_text == "tip 0", "it starts in its first state, off")
+	b.pressed.emit()
+	_check(asked == [1] and b.state == 0, "a tap asks for the next state, which its owner shows")
+	b.show_state(2)
+	_check(b.get_meta("lit") and b.tooltip_text == "tip 2", "in another it is lit")
+	b.pressed.emit()
+	_check(asked == [1, 0], "past the last it goes round to the first")
+	b.chosen.emit(1)
+	_check(asked == [1, 0, 1], "one picked from the list is asked for at once")
+	_check(b.rows.call().map(func(r: Array) -> Array: return [r[1], r[2]]) == [["off", false], ["row", false], ["both", true]],
+		"the list names them all, the one it is in marked")
+	b.show_state(0)
+	_check(not b.get_meta("lit"), "back in the first it is not lit")
+	b.set_off(true)
+	_check(b.disabled, "with nothing to turn it is off")
+	b.free()
+	# Out of the tree a button is measured once: one for each. The sorting's pictures are the widest.
+	var wide := []
+	for off in [false, true]:
+		var sorts := StateButton.new([["sort_kind", "kind", ""], ["sort_weight", "weight", ""]])
+		sorts.set_off(off)
+		wide.append(sorts.get_combined_minimum_size())
+		sorts.free()
+	_check(wide == [Vector2(30, 30), Vector2(30, 30)], "off or not it is as large, so nothing beside it moves: %s" % [wide])
+	var alike := StateButton.new(states)
+	alike.show_state(1)
+	_check(not alike.get_meta("lit"), "a choice of alike ones is never lit")
+	alike.free()
+
+
+## The strip that folds a part of a list (FoldStrip): a tap asks to fold or open it, its own buttons do only theirs, and
+## a name too long for what the rest leaves is cut.
+func _test_fold_strip() -> void:
+	var f := FoldStrip.new("chest", "A chest with a very long name of its own")
+	var asked := []
+	f.turned.connect(asked.append)
+	f.pressed.emit()
+	f.show_open(false)
+	f.pressed.emit()
+	_check(asked == [false, true], "a tap folds the open part and opens the folded one")
+	var did := [0]
+	var b := f.add_button("take", "take it", func() -> void: did[0] += 1)
+	b.pressed.emit()
+	_check(did[0] == 1 and asked.size() == 2 and b.custom_minimum_size.y == f.custom_minimum_size.y, "a button at its end does its own thing, as tall as the strip")
+	f.free()
+	# Out of the tree a strip is measured once: one for each width.
+	var wide := {}
+	for w: float in [1000.0, 200.0]:
+		var g := FoldStrip.new("chest", "A chest with a very long name of its own")
+		g.tell("3/24")
+		g.size.x = w
+		g._fit()
+		wide[w] = g._name.custom_minimum_size.x
+		g.free()
+	var whole := ceilf(UiStyle.text_width("A chest with a very long name of its own"))
+	_check(wide[1000.0] == whole and wide[200.0] < 200.0 and wide[200.0] > 0.0, "the name takes the room the rest leaves, no more than its words: %s of %.0f" % [wide, whole])
+
+
+## A panel with its corner cut out for controls beside it (NotchPanel): the cut follows them, there is none while they are
+## hidden, and in the «Стекло» style the glass has it too. The frame's parts fill all of it but the cut, each once.
+func _test_notch_panel() -> void:
+	var corner := Control.new()
+	corner.custom_minimum_size = Vector2(60, 30)
+	var p := NotchPanel.new(corner)
+	var notch := func() -> Vector2: return p.get_theme_stylebox("panel").notch
+	_check(p.cut() == Vector2(66, 36) and notch.call() == p.cut(), "the cut is as large as what stands in it and a gap: %s" % p.cut())
+	var pads := range(4).map(func(side: int) -> float: return p.get_theme_stylebox("panel").get_content_margin(side))
+	_check(pads == range(4).map(func(side: int) -> float: return UiStyle.well().get_content_margin(side)), "its pads are a well's: %s" % [pads])
+	corner.visible = false
+	_check(p.cut() == Vector2.ZERO and notch.call() == Vector2.ZERO, "with that hidden the panel is whole")
+	corner.visible = true
+	_check(notch.call() == Vector2(66, 36), "shown again, it is cut again")
+	p.free()
+	var box := UiStyle.notched_well(Vector2(66, 36))
+	var glass = UiStyle.glass_of(box, true)
+	_check(glass is UiStyle.GlassBox and glass.notch == box.notch and glass.wood == box and glass.material() != UiStyle.glass_of(UiStyle.slot(), true).material(),
+		"its glass has the cut, by a material of its own")
+	for size: Vector2 in [Vector2(200, 90), Vector2(80, 60)]:
+		var parts := box.notch_parts(size, Vector2(12, 12)).map(func(r: Array) -> Rect2: return r[0])
+		var filled := 0.0
+		var apart := true
+		for i in parts.size():
+			filled += parts[i].get_area()
+			apart = apart and Rect2(Vector2.ZERO, size).encloses(parts[i]) and not parts[i].intersects(Rect2(size.x - 66, 0, 66, 36))
+			for j in i:
+				apart = apart and not parts[i].intersects(parts[j])
+		_check(apart and is_equal_approx(filled, size.x * size.y - 66 * 36), "a frame of %s is filled but for its cut, no part over another" % size)
 
 
 ## The state panel: what hinders the body, and the panel widening for its column.
@@ -1499,7 +1849,15 @@ func _test_gallery() -> void:
 	_check(sample.get_parent() == host and sample.full, "the windows tab opens a full sample window")
 	sample.back()
 	_check(sample.is_queued_for_deletion(), "the sample window closes")
+	var light: Control = gallery.open_light()
+	light._ready()
+	_check(light.get_parent() == host and light.box.get_child_count() > 4, "the windows tab opens the test window of the light")
+	light.back()
+	_check(light.is_queued_for_deletion(), "the light's test window closes")
 	# Its words at the controls themselves (Callouts): each has room, the tabs are lit; read, they go and it is told.
+	# (Out of the tree every tab stands in the window's corner: the screen a little wider, a tag has room beside it.)
+	host.size.x = 440
+	gallery.fit()
 	var words = gallery.open_callouts()
 	words._ready()
 	words.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -1524,6 +1882,31 @@ func _test_gallery() -> void:
 		(row.get_child(3) as Button).pressed.emit()
 		_check((row.get_child(2) as Label).text != before, "the right arrow changes the value")
 		_check(gallery._said.text.contains((row.get_child(2) as Label).text), "and the line under the page tells it")
+	# The dots: a tap takes the top one off its stack, with none left they come back; the way leads by a tab and a kind
+	# to a cell.
+	gallery.show_section("dots")
+	var both: Button = gallery._list.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "[whats_new]")[0]
+	var all: Array = ["unread"] + Dot.KINDS.keys()
+	var shown := []
+	for i in all.size() + 2:
+		shown.append(Dot.shown(both))
+		both.pressed.emit()
+	_check(shown == range(all.size() + 1).map(func(i: int) -> Array: return all.slice(i)) + [all],
+		"every dot at once, a tap takes the top one off, after the last they are back: %s" % [shown])
+	_check(UiGallery.NEWS.keys() == Dot.KINDS.keys(), "the gallery has a name for each kind")
+	var way: Control = gallery._list.get_children().filter(func(c: Node) -> bool: return c is UiGallery.DotsWay)[0]
+	var tab: Control = way._tabs.get_child(1)
+	_check(Dot.shown(tab) == ["unread"] and not way._body.visible, "the sample's closed tab has a dot")
+	way.show_tab(1)
+	var kinds: Dictionary = way._kinds._buttons
+	var dotted := kinds.keys().filter(func(k: String) -> bool: return Dot.shown(kinds[k]) == ["unread"])
+	_check(Dot.shown(tab).is_empty() and dotted.size() == 2, "opened, its kinds have them: %s" % [dotted])
+	way._kinds.pick(dotted[1])
+	var cells: Array = way._cells.get_children().filter(func(c: Control) -> bool: return Dot.shown(c) == ["unread"])
+	_check(cells.size() == 1 and Dot.shown(kinds[dotted[1]]).is_empty(), "a kind open, its cell not seen has one")
+	cells[0].pressed.emit()
+	way._kinds.pick(dotted[0])
+	_check(Dot.shown(cells[0]).is_empty() and Dot.shown(kinds[dotted[1]]).is_empty(), "the cell tapped is seen, nothing leads to its kind")
 	# A slot tapped is chosen.
 	gallery.show_section("slots")
 	gallery._add_weight(100.0)
@@ -1587,27 +1970,75 @@ func _test_ask_card() -> void:
 	duel.free()
 
 
-## The sun's streak in a list marked by Kit.one_streak: only on the first buttons in use of each section,
-## whatever words or cards stand between them.
-func _test_one_streak() -> void:
-	var list := Kit.column()
-	Kit.one_streak(list)
-	var card := AskCard.new("team", "Гена")
-	var first := card.answers()
-	var second_card := AskCard.new("swap", "Боря")
-	var second := second_card.answers()
-	var me := Kit.button("Аня")
-	me.disabled = true
-	var mate := Kit.button("Боря")
-	var other := Kit.button("Даша")
-	for c: Control in [Kit.section("ask"), card, second_card, Kit.section("team"), me, UiStyle.label("9"), mate,
-			UiStyle.label("5"), other]:
-		list.add_child(c)
-	var firsts := [first.get_child(0), first.get_child(1), second.get_child(0), second.get_child(1), mate, other].map(
-		func(b: Node) -> bool: return PatchBox.first_in_list(b, list))
-	_check(firsts == [true, true, false, false, true, false],
-		"the streak is on a section's first buttons in use only: %s" % [firsts])
-	list.free()
+## One streak of light to a line of edges (GlintLines): the upper edges on one level share one, the lit sides on one
+## upright another, any other edge has its own, and it runs through its whole line as the light goes over the sky.
+func _test_glint_lines() -> void:
+	var light := [UiLight.place, UiLight.rise, UiLight.side]
+	var tab := _glint_frame(Rect2(10, 10, 60, 30))
+	var card := _glint_frame(Rect2(74, 12, 100, 48))
+	var close := _glint_frame(Rect2(200, 10, 30, 30))
+	var step := _glint_frame(Rect2(240, 16, 40, 30))
+	var low := _glint_frame(Rect2(10, 80, 220, 30))
+	var frames := [low, close, tab, step, card] as Array[GlintLines.Frame]
+	GlintLines._shown = frames
+	GlintLines._lines = []
+	GlintLines._right = true
+	GlintLines._part(frames)
+	var lines := func(upright: bool) -> Array:
+		return GlintLines._lines.filter(func(l: GlintLines.Line) -> bool: return l.upright == upright).map(
+			func(l: GlintLines.Line) -> Array: return l.frames)
+	_check(lines.call(false) == [[tab, card, close], [step], [low]], "the upper edges on one level are one line, any other its own")
+	_check(lines.call(true) == [[tab], [card], [close, low], [step]], "the sides on one upright are one line, any other its own")
+	# The light over the whole sky: every line has one streak all the way, and every frame of it has it in its turn.
+	UiLight.side = 1.0
+	var had := {}
+	var lengths := {}
+	for i in 101:
+		UiLight.place = 1.0 - i / 100.0
+		UiLight.rise = i / 100.0
+		GlintLines._put()
+		for l in GlintLines._lines:
+			var long := 0.0
+			for f in l.frames:
+				for piece in (f.upright if l.upright else f.across):
+					long += piece.size.y if l.upright else piece.size.x
+					had[[l, f]] = true
+			lengths[l] = lengths.get(l, []) + ([] if long in lengths.get(l, []) else [long])
+	_check(lengths.values().all(func(a: Array) -> bool: return a.size() == 1 and a[0] > 0.0),
+		"every line has one streak of one length wherever the light is: %s" % [lengths.values()])
+	_check(GlintLines._lines.all(func(l: GlintLines.Line) -> bool: return l.frames.all(
+		func(f: GlintLines.Frame) -> bool: return had.has([l, f]))), "and it runs through every frame of the line")
+	_check(frames.filter(func(f: GlintLines.Frame) -> bool: return f.tip.is_finite()).size() == 3,
+		"a line across has one lit end, for the spark")
+	# Overhead the sides are not lit.
+	UiLight.side = 0.5
+	GlintLines._put()
+	_check(frames.all(func(f: GlintLines.Frame) -> bool: return f.upright.is_empty()),
+		"no streak down a side while the light is overhead")
+	# A list scrolled up under its top: the row whose upper edge is out of sight has no streak on it.
+	low.place.clip = Rect2(0, 90, 400, 400)
+	GlintLines._find(low, Transform2D())
+	GlintLines._lines = []
+	GlintLines._part(frames)
+	GlintLines._put()
+	_check(low.top.y == 0.0 and low.side.y > 0.0 and low.across.is_empty(), "an edge scrolled out of sight has no streak")
+	_check(GlintLines._layers([tab, card, low] as Array[GlintLines.Frame]).size() == 1
+		and GlintLines._layers([low, _glint_frame(Rect2(0, 60, 90, 90))] as Array[GlintLines.Frame]).size() == 2,
+		"a window over a window is lit by itself")
+	GlintLines._shown = []
+	GlintLines._lines = []
+	UiLight.place = light[0]
+	UiLight.rise = light[1]
+	UiLight.side = light[2]
+
+
+## A frame that catches the light at `rect` of the screen.
+func _glint_frame(rect: Rect2) -> GlintLines.Frame:
+	var f := GlintLines.Frame.new()
+	f.rect = rect
+	f.ends = Vector2(4, 4)
+	GlintLines._find(f, Transform2D())
+	return f
 
 
 ## The asks over the game (AskList): an invitation, an asking to trade and a challenge to a duel come as
@@ -1640,6 +2071,14 @@ func _test_ask_list() -> void:
 	team.invites = []
 	team.changed.emit()
 	_check(not asks.missed(), "an ask the server let go is no longer missed")
+	team.invites = [[4, "Гена"]]
+	team.changed.emit()
+	asks._ran_out("team:4")
+	asks.saw()
+	team.changed.emit()
+	_check(not asks.missed() and asks.waiting().size() == 3, "seen on the tab «Команда», it waits on and lights no dot any more")
+	team.invites = []
+	team.changed.emit()
 	_check(asks.place_name() == "top", "the asks stand at the top by default")
 	asks.place(800.0, Vector2(300, 12), 380.0, Vector2(8, 8))
 	_check(asks.position == Vector2(300, 12), "at the top the asks stand where the HUD puts them")
@@ -1736,24 +2175,24 @@ func _test_chat_lines() -> void:
 	chat.free()
 
 
-## The interface's scale on a computer (Hud.pc_scale): smaller than on a phone, ×1 on a
+## The interface's scale on a computer (UiFit.pc_scale): smaller than on a phone, ×1 on a
 ## 1080 px screen, only whole numbers, and each size from «обычный» up larger than the
 ## one before, the smaller ones too where the screen has room for them.
 func _test_pc_scales() -> void:
-	_check(Hud.pc_scale(1080, 2) == 1.0, "a 1080 px screen gets x1 at the normal size")
-	_check(Hud.pc_scale(1080, 3) == 2.0 and Hud.pc_scale(1080, 4) == 3.0, "x2 and x3 above it")
-	_check(Hud.pc_scale(2160, 2) == 2.0 and Hud.pc_scale(2160, 0) == 1.0, "a 2160 px screen gets x2, x1 at the smallest")
-	_check(Hud.pc_scale(768, 2) == 1.0, "a 768 px laptop gets x1")
+	_check(UiFit.pc_scale(1080, 2) == 1.0, "a 1080 px screen gets x1 at the normal size")
+	_check(UiFit.pc_scale(1080, 3) == 2.0 and UiFit.pc_scale(1080, 4) == 3.0, "x2 and x3 above it")
+	_check(UiFit.pc_scale(2160, 2) == 2.0 and UiFit.pc_scale(2160, 0) == 1.0, "a 2160 px screen gets x2, x1 at the smallest")
+	_check(UiFit.pc_scale(768, 2) == 1.0, "a 768 px laptop gets x1")
 	for side in [720, 1080, 1440, 2160]:
-		var last := Hud.pc_scale(side, 2)
+		var last := UiFit.pc_scale(side, 2)
 		for size in [3, 4]:
-			var s := Hud.pc_scale(side, size)
+			var s := UiFit.pc_scale(side, size)
 			_check(s > last and s == roundf(s), "size %d is larger than the one before on %d px" % [size, side])
 			last = s
 	for size in 5:
-		var big := Hud.pc_scale(4320, size)
-		_check(size == 0 or big > Hud.pc_scale(4320, size - 1), "every size differs on a large screen")
-	_check(Hud.pc_scale(300, 0) == 1.0, "never under a screen pixel per UI pixel")
+		var big := UiFit.pc_scale(4320, size)
+		_check(size == 0 or big > UiFit.pc_scale(4320, size - 1), "every size differs on a large screen")
+	_check(UiFit.pc_scale(300, 0) == 1.0, "never under a screen pixel per UI pixel")
 
 
 ## The HUD made for a new scene (the main menu after a world, or the game's start)
@@ -1766,6 +2205,33 @@ func _test_saved_size() -> void:
 		"the HUD takes the saved sizes")
 	_check(not Settings.size_hud(hud, saved), "the same sizes again change nothing")
 	hud.free()
+
+
+## The switches of the bag's panel (BagSwitches) are kept by the device as the player set them; one saved by a later build
+## with more states, or written by hand, is as the game comes.
+func _test_bag_switches_kept() -> void:
+	var was: String = Settings.path
+	Settings.path = "user://test_bag_switches.cfg"
+	var s := Settings.new(null)
+	var states := func(of) -> Array: return ["lock", "manual", "sort", "put"].map(of.bag_switch)
+	var comes: Array = states.call(s)
+	_check(comes == [3, 0, 0, 0], "as the game comes the first row and the favourites stay, the bag sorts itself by kind: %s" % [comes])
+	for what: String in ["lock", "manual", "sort", "put"]:
+		s.set_bag_switch(what, 1)
+	var next := Settings.new(null)
+	next.load()
+	_check(states.call(next) == [1, 1, 1, 1], "each is kept: %s" % [states.call(next)])
+	var cfg := ConfigFile.new()
+	cfg.load(Settings.path)
+	cfg.set_value("game", "bag_lock", 9)
+	cfg.set_value("game", "bag_sort", -1)
+	cfg.set_value("game", "bag_put", "all")
+	cfg.save(Settings.path)
+	next = Settings.new(null)
+	next.load()
+	_check(states.call(next) == [3, 1, 0, 0], "a state there is none of is as the game comes: %s" % [states.call(next)])
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
+	Settings.path = was
 
 
 ## «Упрощённый режим» turns every automation and the pickup on or off at once, and is lit only while all
@@ -2251,23 +2717,29 @@ func _map_columns(w: WorldData, key: Vector2i) -> Array:
 	return [leafy, bare]
 
 
-## The whole map fills a phone held upright, whatever size it was laid out at before,
-## and its hint, in the player's language, stays inside the panel.
-func _test_map_fit() -> void:
+## The whole map open on a touch screen `phone` UI pixels large.
+func _whole_map(phone: Vector2) -> MapView:
+	var screen := Control.new()
+	screen.size = phone
 	var map := MapView.new()
 	map.minimap = Minimap.new()
+	map.touch = true
+	screen.add_child(map)
 	map._ready()
-	var phone := Vector2(400, 820)
-	for before: Vector2 in [Vector2(90, 400), Vector2(820, 400), phone]:
-		map.fit(before, true)
-		map.fit(phone, true)
-		_check(map.well.size.y > phone.y * 0.7, "the map fills the screen after %s: %s" % [before, map.well])
-		var text := Lang.t(map._hint.text)
-		var widest := UiStyle.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE).x
-		var wraps: bool = map._hint.autowrap_mode != TextServer.AUTOWRAP_OFF
-		var inside: bool = map._hint.position.x >= MapView.MARGIN and map._hint.position.x \
-				+ (map._hint.size.x if wraps else widest) <= phone.x - MapView.MARGIN
-		_check(inside and map._hint.position.y > map.well.end.y, "the hint stays inside, under the map")
+	map.visible = true
+	map.fit()
+	# Out of the tree no container gives its parts their sizes.
+	map.well.size = phone - Vector2(80, 120)
+	return map
+
+
+## The whole map's window takes the screen, and its fingers: a pinch, a finger alone (what stands where in it:
+## save_test, _whole_map).
+func _test_map_fit() -> void:
+	var map := _whole_map(Vector2(400, 820))
+	var screen: Control = map.get_parent()
+	_check(map.panel.size == screen.size - 2 * Vector2(MapView.MARGIN, MapView.MARGIN) and map.drawn == 1.0,
+		"the map's window is as large as the screen: %s" % map.panel.size)
 	# A pinch, then the fingers lifted one after the other: the one left a moment
 	# longer does not drag the map.
 	var a := Vector2(150, 400)
@@ -2288,7 +2760,7 @@ func _test_map_fit() -> void:
 	_touch(map, 0, a + Vector2(40, 0), false)
 	_check(map.centre.x < held.x and is_equal_approx(map.centre.y, held.y), "one finger drags the map")
 	map.minimap.free()
-	map.free()
+	screen.free()
 	# A key is measured as its words in the player's language.
 	_check(UiStyle.text_width("[a_tap_places_a_marker]") == UiStyle.text_width(Lang.t("[a_tap_places_a_marker]")),
 		"a key measures as its words")
@@ -2298,17 +2770,13 @@ func _test_map_fit() -> void:
 ## not tapped), told to be kept in the settings, and the setting's value is read back without unknown ids; a new
 ## marker placed while the markers are off switches them on again.
 func _test_map_layers() -> void:
-	var map := MapView.new()
-	map.minimap = Minimap.new()
-	map._ready()
-	map.fit(Vector2(400, 820), true)
+	var map := _whole_map(Vector2(400, 820))
 	var mm: Minimap = map.minimap
 	_check(MapView.MapLayers.KINDS.all(func(k: Array) -> bool: return mm.shows(k[0])), "everything is shown at first")
 	var told := []
 	map.layers.changed.connect(func(off: Array) -> void: told.assign(off))
 	map.toggle_layers()
-	_check(map.layers.visible and map.layers.position.x + map.layers.size.x <= map._buttons.position.x,
-		"the window opens left of the buttons")
+	_check(map.layers.visible, "its button opens the window")
 	map.layers.set_shown("signs", false)
 	map.layers.set_shown("trail", false)
 	_check(told == ["signs", "trail"] and not mm.shows("signs") and not mm.shows("trail") and mm.shows("markers"),
@@ -2322,14 +2790,14 @@ func _test_map_layers() -> void:
 		and Minimap.kind_of_mark([Vector2i.ZERO, "core:campfire"]) == "things"
 		and Minimap.kind_of_mark([Vector2i.ZERO, "core:grave_headstone"]) == "graves", "each mark has its kind")
 	_check(MapView.MapLayers.parse("trail,,nothing,bells") == ["trail", "bells"], "the setting keeps only known kinds")
-	map.tap(map.well.position + Vector2(5, 5))
+	map.tap(Vector2(5, 5))
 	_check(not map.layers.visible, "a tap on the map closes the window")
 	map.markers = Markers.new()
 	map.layers.set_shown("markers", false)
-	map.tap(map.well.get_center())
+	map.tap(map.well.size * 0.5)
 	_check(mm.shows("markers"), "a new marker brings the markers back")
 	map.minimap.free()
-	map.free()
+	map.get_parent().free()
 
 
 ## Where each test finger is, so a drag carries its `relative` as the engine's do.
@@ -2347,23 +2815,24 @@ func _tap_name(label: Label, from: Vector2, to: Vector2) -> void:
 		label.gui_input.emit(e)
 
 
-func _touch(c: Control, index: int, at: Vector2, down: bool) -> void:
+## Finger `index` put on the whole map at `at` (its well's pixels) or lifted there.
+func _touch(map: MapView, index: int, at: Vector2, down: bool) -> void:
 	_at[index] = at
 	var e := InputEventScreenTouch.new()
 	e.index = index
 	e.position = at
 	e.pressed = down
-	c._input(e)
-	c._gui_input(e)
+	map._input(e)
+	map.well.gui_input.emit(e)
 
 
-func _drag(c: Control, index: int, at: Vector2) -> void:
+func _drag(map: MapView, index: int, at: Vector2) -> void:
 	var e := InputEventScreenDrag.new()
 	e.index = index
 	e.position = at
 	e.relative = at - (_at.get(index, at) as Vector2)
 	_at[index] = at
-	c._gui_input(e)
+	map.well.gui_input.emit(e)
 
 
 ## The glint over the menu's name keeps going on its own clock with no landscape behind
@@ -2392,16 +2861,16 @@ func _test_menu_glint() -> void:
 ## loaded, at the start too (the record is read from the bundle on disk), and after.
 func _test_menu_sparrow() -> void:
 	MenuBackdrop._sparrow_kept = []
-	var cold = MenuBackdrop.new()
+	var cold = MenuBackdrop.new(null)
 	cold._take_sparrow({})
 	_check(cold._sparrow_picture != null and cold._sparrow_frames > 1 and cold._sparrow_views == 3,
 		"the menu's sparrow comes from the bundle on disk with no sparrow loaded")
 	MenuBackdrop._sparrow_kept = []
-	var first = MenuBackdrop.new()
+	var first = MenuBackdrop.new(null)
 	first._take_sparrow(AiRules.menu_species())
 	_check(first._sparrow_picture != null and first._sparrow_frames == cold._sparrow_frames
 		and first._sparrow_walk == cold._sparrow_walk, "the menu's sparrow from the creatures loaded is the one on disk")
-	var again = MenuBackdrop.new()
+	var again = MenuBackdrop.new(null)
 	again._take_sparrow({})
 	_check(again._sparrow_picture == first._sparrow_picture and again._sparrow_views == first._sparrow_views,
 		"the menu's sparrow stays with no sparrow in the creatures loaded")
@@ -2738,7 +3207,7 @@ func _test_fling() -> void:
 ## «Что нового»: the build run before this one is remembered, the changes since it are new, a
 ## build merged later is newer and brings the changes merged after this one.
 func _test_updates() -> void:
-	var keep := [Updates.path, Updates.latest, Updates.before, Updates.before_version]
+	var keep := [Updates.path, Updates.latest, Updates.before, Updates.before_version, Updates.seen]
 	Updates.path = "user://test_versions.cfg"
 	DirAccess.remove_absolute(Updates.path)
 	var c1 := {"pr": 1, "merged": "2026-11-01T10:00:00Z", "text": "a"}
@@ -2765,11 +3234,21 @@ func _test_updates() -> void:
 		and Updates.newer(), "a build merged later is an update")
 	var coming := Updates.coming(now)
 	_check(coming.size() == 1 and coming[0].pr == 3, "the update brings only the changes after this build")
+	_check(Updates.unseen(), "an update the player has not looked at has a dot on the way to it")
+	Updates.see()
+	_check(Updates.newer() and not Updates.unseen(), "«Что нового» opened, the update is still there and its dot is out")
+	Updates.seen = ""
+	Updates.forget()
+	Updates.note_run(now)
+	_check(not Updates.unseen(), "in the next run too")
+	Updates.take({"version": "0.3.4", "merged": "2026-11-04T10:00:00Z", "changes": [c3]}, now)
+	_check(Updates.unseen(), "a build newer yet lights it again")
 	DirAccess.remove_absolute(Updates.path)
 	Updates.path = keep[0]
 	Updates.latest = keep[1]
 	Updates.before = keep[2]
 	Updates.before_version = keep[3]
+	Updates.seen = keep[4]
 	Updates._noted = false
 
 
@@ -3097,6 +3576,7 @@ func _test_keys() -> void:
 	Keys.reset()
 	_check(Keys.action_of(KEY_W) == "walk_up" and Keys.action_of(KEY_UP) == "walk_up", "W and Up walk up")
 	_check(Keys.action_of(KEY_ESCAPE) == "", "Esc is in no action")
+	_check(Keys.action_of(KEY_K) == "book", "K opens the knowledge book")
 	var seen := {}
 	var twice := []
 	for a: Array in Keys.ACTIONS:
@@ -3129,6 +3609,7 @@ func _test_keys() -> void:
 	Keys.load_from(cfg)
 	_check(Keys.keys_of("jump") == [KEY_F] and Keys.keys_of("act").is_empty() and Keys.action_of(KEY_K) == "slot_1",
 			"the bindings are read back")
+	_check(Keys.keys_of("book").is_empty(), "a key bound by the player is not taken back by the knowledge book, K by default")
 	_check(Keys.keys_of("map") == [KEY_M], "a broken binding is left out")
 	Keys.reset()
 
@@ -3404,11 +3885,13 @@ class _FadeHud extends Control:
 	var clock_panel
 	var quick
 	var pinned
+	var next_step
 	var build_bar
 	var farm_bar
 	var _keys
 	var chat
 	var here_marks
+	var book_hint
 	var toasts
 	var _server_notes
 	var vitals
@@ -3565,6 +4048,8 @@ func _test_glass_windows() -> void:
 	_check(slot is UiStyle.GlassBox and slot.kind == UiStyle.GlassBox.SUNK and slot.inside,
 		"a slot made while it is on is sunken glass on a window")
 	_check(ChoiceRows.value_shade() != wood_shade, "and a value shade its glass twin")
+	_check(UiStyle.well() is UiStyle.GlassBox and UiStyle.wood_of(UiStyle.well()).content_margin_left == UiStyle.WELL_PAD,
+		"a well made while it is on keeps its pads in wood too, for when it is turned off")
 	glass.set_on(false)
 	_check(window.get_theme_stylebox("panel") == wood_panel and danger.get_theme_stylebox("normal") == wood_danger
 		and value.get_theme_stylebox("normal") == wood_shade, "off: the window's wooden frames again")

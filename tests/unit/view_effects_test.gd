@@ -13,6 +13,7 @@ const GlowLights := preload("res://src/client/view/glow_lights.gd")
 const WindowGlow := preload("res://src/client/view/window_glow.gd")
 const SunRays := preload("res://src/client/view/sun_rays.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
+const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const TreeHits := preload("res://src/client/view/tree_hits.gd")
@@ -842,8 +843,8 @@ func _test_merged_things() -> void:
 		for model in models:
 			if model.voxels.is_empty():
 				continue
-			var whole: ArrayMesh = model.build_mesh()
-			var merged: ArrayMesh = model.build_merged_mesh()
+			var whole: ArrayMesh = model.build_mesh(null, VoxelContour.NONE)
+			var merged: ArrayMesh = model.build_merged_mesh(false, VoxelContour.NONE)
 			var shape: ArrayMesh = model.build_merged_mesh(true)
 			var faces: Variant = _unit_faces(whole, false)
 			if _unit_faces(merged, false) != faces:
@@ -853,7 +854,7 @@ func _test_merged_things() -> void:
 			for p: Vector3i in model.voxels:
 				if not model.glass.has(p):
 					opaque.set_like(p, model, p)
-			if _unit_faces(shape, true) != _unit_faces(opaque.build_mesh(), true):
+			if _unit_faces(shape, true) != _unit_faces(opaque.build_mesh(null, VoxelContour.NONE), true):
 				bad.append(kind + " (caster)")
 			tris[0] += whole.surface_get_array_index_len(0) / 3
 			tris[1] += merged.surface_get_array_index_len(0) / 3
@@ -1115,7 +1116,7 @@ func _test_aurora() -> void:
 	var air = AirEffects.new({"view": null}, null)
 	var night := 0
 	for n in range(1, 40):
-		if AirEffects._night_roll(n) > 0.0:
+		if Clock.northern_lights(n) > 0.0:
 			night = n
 			break
 	var sky := {"aurora_land": 1.0, "sun_light": 0.0, "moon": 0.0}
@@ -1145,7 +1146,7 @@ func _test_aurora() -> void:
 	_check(after.call({"moon": 1.0}) < after.call({}), "aurora: a full moon dims it")
 	var none := false
 	for n in range(1, 60):
-		none = none or AirEffects._night_roll(n) == 0.0
+		none = none or Clock.northern_lights(n) == 0.0
 	_check(none, "aurora: some nights have none")
 	air.free()
 

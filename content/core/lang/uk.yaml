@@ -638,7 +638,6 @@
 "[to_the_north_west]": "на північний захід"
 "[lost]": "Втрачено"
 "[stays_with_you]": "Залишається з вами"
-"[learned_recipes]": "Вивчені рецепти"
 "[main_menu]": "Головне меню"
 "[new_game]": "Нова гра"
 "[this_life]": "Це життя"
@@ -960,7 +959,6 @@
 "[nothing_allowed]": "нічого не можна"
 "[territory_abandoned]": "Територія «%s» покинута: %s"
 "[territory]": "Територія «%s»: %s"
-"[editor]": "Редактор"
 "[season]": "Сезон"
 
 # src/client/ui/hud_parts.gd
@@ -983,8 +981,6 @@
 "[craft]": "Крафт"
 "[team_n3]": "Команда"
 "[take_the_chest_into_the]": "Забрати скриню в сумку"
-"[sort_by_hand_a_tap]": "Сортувати вручну: дотик до другої комірки перекладає"
-"[sort_except_the_first_row]": "Сортувати %s (без першого ряду)"
 "[place_in_front]": "Поставити перед собою"
 "[move_to_the_chest]": "Перекласти в скриню"
 "[take_everything_from_the_chest]": "Забрати все зі скрині"
@@ -999,11 +995,7 @@
 "[destroyed]": "Знищено: %s ×%d"
 "[take_from_the_chest]": "Забрати зі скрині"
 "[move_everything_to_the_chest]": "Перекласти все в скриню"
-"[except_the_first_row_locked]": " (без першого ряду: замок)"
-"[first_row_lock_sorting_and]": "Замок першого ряду: сортування й «усе в скриню» його не чіпають"
-"[lock_off_the_first_row]": "Замок знято: перший ряд теж сортується, «усе в скриню» перекладає все, що влізе"
 "[kg_n2]": "%s · %.1f кг"
-"[pick_a_slot_then_where]": "Вибери комірку, потім куди"
 "[pick_a_slot]": "Вибери комірку"
 "[empty_pick_up_branches_and]": "Порожньо: підбирай гілки й ягоди"
 "[with_things]": " · з речами"
@@ -1409,7 +1401,7 @@
 "[by_blueprint]": "за кресленням"
 "[at_once]": "одразу"
 "[ground_under_a_figure]": "Земля під фігурою"
-"[level_it]": "вирівняти"
+"[cut_and_legs]": "зріз і опори"
 "[as_it_lies]": "як є"
 "[server_data]": "Дані серверів"
 "[mod_files_from_servers_s]": "Файли модів із серверів: %s МБ"
@@ -1500,6 +1492,7 @@
 "[the_week_in_brief_appears]": "Підсумки тижня з'являться у збірці з сайту."
 "[older_week]": "Тиждень раніше"
 "[newer_week]": "Тиждень пізніше"
+"[ideas_and_feedback]": "Ідеї та відгуки"
 "[update_to]": "Оновлення %s"
 "[new_since]": "Нове з %s"
 "[new_since_last_run]": "Нове з вашого останнього запуску"
@@ -2972,8 +2965,6 @@
 "[the_ice_lies_on_the_bottom]": "Тут лід до самого дна: риби під ним немає"
 
 # src/shared/game/inventory.gd
-"[by_kind]": "за видом"
-"[by_weight]": "за вагою"
 
 # src/shared/game/placed_build.gd
 "[to_place_it_you_need]": "Щоб поставити, потрібен інструмент: %s"

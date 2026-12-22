@@ -638,7 +638,6 @@
 "[to_the_north_west]": "kuzeybatıda"
 "[lost]": "Kaybedilen"
 "[stays_with_you]": "Seninle kalır"
-"[learned_recipes]": "Öğrenilen tarifler"
 "[main_menu]": "Ana menü"
 "[new_game]": "Yeni oyun"
 "[this_life]": "Bu hayat"
@@ -960,7 +959,6 @@
 "[nothing_allowed]": "hiçbir şeye izin yok"
 "[territory_abandoned]": "Bölge “%s” terk edilmiş: %s"
 "[territory]": "Bölge “%s”: %s"
-"[editor]": "Düzenleyici"
 "[season]": "Mevsim"
 
 # src/client/ui/hud_parts.gd
@@ -983,8 +981,6 @@
 "[craft]": "Üretim"
 "[team_n3]": "Takım"
 "[take_the_chest_into_the]": "Sandığı çantaya al"
-"[sort_by_hand_a_tap]": "Elle sırala: ikinci yuvaya dokunmak eşyayı taşır"
-"[sort_except_the_first_row]": "%s sırala (ilk sıra hariç)"
 "[place_in_front]": "Önüne koy"
 "[move_to_the_chest]": "Sandığa aktar"
 "[take_everything_from_the_chest]": "Sandıktan hepsini al"
@@ -999,11 +995,7 @@
 "[destroyed]": "Yok edildi: %s ×%d"
 "[take_from_the_chest]": "Sandıktan al"
 "[move_everything_to_the_chest]": "Hepsini sandığa aktar"
-"[except_the_first_row_locked]": " (ilk sıra hariç: kilitli)"
-"[first_row_lock_sorting_and]": "İlk sıra kilidi: sıralama ve “hepsi sandığa” ona dokunmaz"
-"[lock_off_the_first_row]": "Kilit kalktı: ilk sıra da sıralanır, “hepsi sandığa” sığan her şeyi taşır"
 "[kg_n2]": "%s · %.1f kg"
-"[pick_a_slot_then_where]": "Bir yuva seç, sonra nereye"
 "[pick_a_slot]": "Bir yuva seç"
 "[empty_pick_up_branches_and]": "Boş: dal ve meyve topla"
 "[with_things]": " · eşyalı"
@@ -1409,7 +1401,7 @@
 "[by_blueprint]": "plana göre"
 "[at_once]": "hemen"
 "[ground_under_a_figure]": "Figürün altındaki zemin"
-"[level_it]": "düzleştir"
+"[cut_and_legs]": "kaz ve destekle"
 "[as_it_lies]": "olduğu gibi"
 "[server_data]": "Sunucu verileri"
 "[mod_files_from_servers_s]": "Sunuculardan saklanan mod dosyaları: %s MB"
@@ -1500,6 +1492,7 @@
 "[the_week_in_brief_appears]": "Haftanın özeti web sitesindeki sürümde görünür."
 "[older_week]": "Önceki hafta"
 "[newer_week]": "Sonraki hafta"
+"[ideas_and_feedback]": "Fikir ve görüşler"
 "[update_to]": "Güncelleme %s"
 "[new_since]": "%s sürümünden beri yeni"
 "[new_since_last_run]": "Son çalıştırmandan beri yeni"
@@ -2972,8 +2965,6 @@
 "[the_ice_lies_on_the_bottom]": "Burada buz dibe kadar: altında balık yok"
 
 # src/shared/game/inventory.gd
-"[by_kind]": "türe göre"
-"[by_weight]": "ağırlığa göre"
 
 # src/shared/game/placed_build.gd
 "[to_place_it_you_need]": "Koymak için bir alet gerekli: %s"

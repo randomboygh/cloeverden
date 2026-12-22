@@ -5,6 +5,8 @@ extends "res://tests/unit/test_case.gd"
 
 const AwayWork := preload("res://src/shared/game/away_work.gd")
 const SkillSet := preload("res://src/shared/game/skill_set.gd")
+const Album := preload("res://src/shared/game/album.gd")
+const CardDeeds := preload("res://src/shared/game/card_deeds.gd")
 const Moving := preload("res://src/client/game/moving.gd")
 
 const CORD := "materials:cord"
@@ -22,11 +24,15 @@ class Crafter extends Who:
 	var clock
 	var world
 	var skills
-	## How many times «Done» rang (Workshop.made).
+	var album
+	## The workshop, weak, and how many times «Done» rang: for each thing made (Workshop.made) but while the queue
+	## catches up (PlayerLink._on_made).
+	var shop: WeakRef
 	var rang := 0
 
 	func _on_made(_r: Dictionary) -> void:
-		rang += 1
+		if not shop.get_ref().catching_up():
+			rang += 1
 
 
 func run() -> void:
@@ -40,6 +46,7 @@ func run() -> void:
 	_test_parts()
 	_test_full_bag()
 	_test_skill_and_tools()
+	_test_deeds()
 	_test_paused()
 	_test_queued_since()
 	_test_long_queue()
@@ -73,6 +80,7 @@ func _shop_of(w: WorldData, clock: Clock, placed: Placed, rules, skilled: bool) 
 	if skilled:
 		who.skills = SkillSet.new()
 	var shop := Workshop.new(who, placed, rules)
+	who.shop = weakref(shop)
 	shop.made.connect(who._on_made)
 	return shop
 
@@ -415,6 +423,23 @@ func _test_skill_and_tools() -> void:
 	done.who.inventory.remove(knives[0], 1)
 	_catch_up(done)
 	_check(done.queue.jobs.size() == 2 and done.who.said.is_empty(), "with no such tool in the bag it stands")
+
+
+## What is made while its maker is away is a deed for their collectible cards as any other: the thing, its station.
+func _test_deeds() -> void:
+	var shop := _at_work()
+	shop.placed.put(BENCH, Vector3i(20, 1, 22))
+	_queue(shop, AXE, 2)
+	var rec := _record(shop)
+	_run_on(shop, float(Crafting.get_recipe(AXE).time) * 2.0 + 1.0)
+	var back := _come_back(shop, rec)
+	back.who.album = Album.new()
+	var deeds := CardDeeds.new()
+	deeds.join(back.who, back)
+	_catch_up(back)
+	_check(back.who.inventory.count(AXE) == 2 and back.who.album.parts("core:joiner") == 2 and back.who.rang == 0,
+		"two axes made at the workbench by one who is away: the joiner's card gets the parts of a day's first deed, %d" % back.who.album.parts("core:joiner"))
+	deeds.leave(back.who, back)
 
 
 ## A queue paused stands while its maker is away too, and is paused still when they are back.

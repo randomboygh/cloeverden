@@ -57,9 +57,8 @@ func from_list(list: Array) -> void:
 			item = Items.canon(item)
 		if item == CUT or is_mark(item) or Mat.index(Items.get_item(item).get("place", "")) >= 0:
 			cells[c] = item
-			var form: int = int(e[2]) if e.size() == 3 and (e[2] is int or e[2] is float and is_finite(e[2])) else 0
-			form &= 15 | WorldData.FORM_NOTCH
-			if WorldData.form_kind(form) != WorldData.FORM_CUBE:
+			var form := form_kept(int(e[2])) if e.size() == 3 and (e[2] is int or e[2] is float and is_finite(e[2])) else 0
+			if form != 0:
 				forms[c] = form
 	changed.emit([], "")
 

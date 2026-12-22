@@ -638,7 +638,6 @@
 "[to_the_north_west]": "a nord-ovest"
 "[lost]": "Perso"
 "[stays_with_you]": "Resta con te"
-"[learned_recipes]": "Ricette imparate"
 "[main_menu]": "Menu principale"
 "[new_game]": "Nuova partita"
 "[this_life]": "Questa vita"
@@ -960,7 +959,6 @@
 "[nothing_allowed]": "niente è consentito"
 "[territory_abandoned]": "Territorio «%s» abbandonato: %s"
 "[territory]": "Territorio «%s»: %s"
-"[editor]": "Editor"
 "[season]": "Stagione"
 
 # src/client/ui/hud_parts.gd
@@ -983,8 +981,6 @@
 "[craft]": "Creazione"
 "[team_n3]": "Squadra"
 "[take_the_chest_into_the]": "Metti il baule nella borsa"
-"[sort_by_hand_a_tap]": "Ordina a mano: un tocco su una seconda casella sposta l'oggetto"
-"[sort_except_the_first_row]": "Ordina %s (tranne la prima fila)"
 "[place_in_front]": "Posa davanti"
 "[move_to_the_chest]": "Sposta nel baule"
 "[take_everything_from_the_chest]": "Prendi tutto dal baule"
@@ -999,11 +995,7 @@
 "[destroyed]": "Distrutto: %s ×%d"
 "[take_from_the_chest]": "Prendi dal baule"
 "[move_everything_to_the_chest]": "Sposta tutto nel baule"
-"[except_the_first_row_locked]": " (tranne la prima fila: bloccata)"
-"[first_row_lock_sorting_and]": "Blocco della prima fila: l'ordinamento e «tutto nel baule» non la toccano"
-"[lock_off_the_first_row]": "Blocco tolto: anche la prima fila si ordina, «tutto nel baule» sposta tutto ciò che entra"
 "[kg_n2]": "%s · %.1f kg"
-"[pick_a_slot_then_where]": "Scegli una casella, poi dove"
 "[pick_a_slot]": "Scegli una casella"
 "[empty_pick_up_branches_and]": "Vuota: raccogli rami e bacche"
 "[with_things]": " · con oggetti"
@@ -1409,7 +1401,7 @@
 "[by_blueprint]": "secondo il progetto"
 "[at_once]": "subito"
 "[ground_under_a_figure]": "Terreno sotto una figura"
-"[level_it]": "livellalo"
+"[cut_and_legs]": "taglio e sostegni"
 "[as_it_lies]": "così com'è"
 "[server_data]": "Dati dei server"
 "[mod_files_from_servers_s]": "File di mod tenuti dai server: %s MB"
@@ -1500,6 +1492,7 @@
 "[the_week_in_brief_appears]": "La settimana in breve appare in una versione dal sito web."
 "[older_week]": "Settimana precedente"
 "[newer_week]": "Settimana successiva"
+"[ideas_and_feedback]": "Idee e pareri"
 "[update_to]": "Aggiornamento %s"
 "[new_since]": "Novità da %s"
 "[new_since_last_run]": "Novità dall'ultima esecuzione"
@@ -2972,8 +2965,6 @@
 "[the_ice_lies_on_the_bottom]": "Qui il ghiaccio tocca il fondo: niente pesci sotto"
 
 # src/shared/game/inventory.gd
-"[by_kind]": "per tipo"
-"[by_weight]": "per peso"
 
 # src/shared/game/placed_build.gd
 "[to_place_it_you_need]": "Per posarlo serve un attrezzo: %s"

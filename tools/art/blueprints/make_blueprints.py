@@ -505,9 +505,6 @@ LIGHTS = ('tools:lantern', 'tools:oil_lamp', 'tools:tallow_candle', 'tools:torch
 # What a blueprint builds with its walls (doors, windows, the hearth); the rest is furniture (extras).
 BUILT_IN = ('tools:door', 'tools:window', 'tools:fireplace', 'tools:brick_stove', 'tools:forge',
             'tools:hatch', 'tools:ladder', 'tools:bell', 'tools:gate')
-# The stairs of the demo world are the old thing no one makes since steps are a cell's form (2026-11-06): a blueprint
-# lays each as a block of steps rising the same way, a part of its own (`steps`), so a swap of the walls leaves it alone.
-OLD_STAIRS = 'tools:stairs'
 # What only lies about in the demo world: no one can set it down (an item with no `prop`), so no blueprint has it.
 LOOSE = ('tools:drum', 'tools:gusli')
 def joined(cells):
@@ -525,29 +522,31 @@ def joined(cells):
         if len(part) > len(best): best = part
     keep = {tuple(c[:3]) for c in best}
     return [c for c in cells if tuple(c[:3]) in keep]
-def from_demo(id, kind, level, name, turns, keep=None, things_keep=None, z_from=None, drop=None, steps='materials:log_wall'):
+def from_demo(id, kind, level, name, turns, keep=None, things_keep=None, z_from=None, drop=None):
     """Blueprint `id` from demo building `name`: its blocks (joined, but those `drop`(x, y, z, block) names) with their
-    forms (a part per material), the cells inside
-    it under its top marked empty, its stairs as steps of `steps` (log walls in the houses, cut stone in the towers:
-    each step shows on the floors there, the user's pick 2026-12-22), its doors and windows, its furniture; turned
-    `turns` quarters so its door faces south."""
+    forms (a part per material, one of its own for the steps of its stairs, so a swap of the walls leaves them alone),
+    the cells inside it under its top marked empty, its doors and windows, its furniture; turned `turns` quarters so its
+    door faces south."""
     d = DEMO[name]
     cells = joined([c for c in d['cells'] if (keep is None or c[3] in keep) and (z_from is None or c[2] >= z_from)
                     and (drop is None or not drop(*c[:4]))])
+    steps = [c for c in cells if FORM_OF.get(c[4] & 3 | c[4] & 16) == 'stairs']
     parts = {}
     for c in cells:
-        parts.setdefault(PART_OF[c[3]], c[3])
+        if c not in steps: parts.setdefault(PART_OF[c[3]], c[3])
     # two materials of one part (two roofs): the second its own part
     names = {}
     for c in cells:
+        if c in steps: continue
         p = PART_OF[c[3]]
         if parts[p] != c[3]:
             p = p + '2'; parts[p] = c[3]
         names[c[3]] = p
+    for c in steps: parts['steps'] = c[3]
     b = BP(id, kind, level, parts)
     tops = {}
     for x, y, z, m, f in cells:
-        tok = names[m]
+        tok = 'steps' if [x, y, z, m, f] in steps else names[m]
         k = f & 3 | f & 16
         if k in FORM_OF:
             tok += ' %s %s' % (FORM_OF[k], LET[(f >> 2) & 3])
@@ -566,9 +565,6 @@ def from_demo(id, kind, level, name, turns, keep=None, things_keep=None, z_from=
             # one standing in the ground's top level (the road before the gate) stands on it
             hang = int(more.get('hang', 0))
             b.light(item, t[1], 1 if hang == 0 and t[2] == 0 else t[2], t[3], hang); continue
-        if item == OLD_STAIRS:
-            b.parts['steps'] = steps
-            b.set(t[1], t[2], t[3], 'steps stairs ' + LET[t[4]]); continue
         b.thing(item, t[1], t[2], t[3], t[4], extra=not item.startswith(BUILT_IN))
     for _ in range(turns): b.rotate(SIZES)
     return b
@@ -589,7 +585,7 @@ B.append(from_demo('mud_hut', 'home', 3, 'white', 2)); B[-1].title = 'Мазан
 B.append(from_demo('timber_house', 'home', 4, 'timber', 2)); B[-1].title = 'Фахверковый дом'
 B.append(from_demo('brick_house', 'home', 6, 'brick_hip', 2)); B[-1].title = 'Кирпичный дом'
 B.append(from_demo('inn', 'home', 7, 'inn', 1, things_keep=None)); B[-1].title = 'Трактир'
-B.append(from_demo('keep', 'home', 10, 'keep', 3, steps='materials:cut_stone')); B[-1].title = 'Донжон'
+B.append(from_demo('keep', 'home', 10, 'keep', 3)); B[-1].title = 'Донжон'
 # (the demo world hangs a mirror where the keep's stairs go up)
 B[-1].move('tools:mirror_silver', (1, 11, 7), (1, 11, 2))
 
@@ -731,7 +727,7 @@ for z in (0,2):
 b.set(1,1,2,'.'); b.set(1,2,2,'.'); b.set(7,1,2,'.'); b.set(7,2,2,'.')
 b.thing('tools:door',1,1,2,0); b.thing('tools:door',7,1,2,0)
 b.thing('tools:door_3x3',3,1,1,0)
-B.append(from_demo('bell_tower', 'guard', 5, 'bell_tower', 0, steps='materials:cut_stone')); B[-1].title = 'Колокольня'
+B.append(from_demo('bell_tower', 'guard', 5, 'bell_tower', 0)); B[-1].title = 'Колокольня'
 b = BP('round_tower', 'guard', 7, {'stone': 'materials:cut_stone', 'floor': 'materials:planks', 'roof': 'materials:roof_slate'}); B.append(b)
 b.title = 'Круглая башня'
 for x in range(7):

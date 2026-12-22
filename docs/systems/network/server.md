@@ -38,7 +38,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `vessel_gone` when taken up, `vessel_cargo` for each laden one and at each change of what one carries) and `animal` for each animal
   (all this whole through the loop; through a socket far less, see «The far land» below), then the accumulated `say`, `made`, `drops` (a
   chunk), `teleport`, `knock`, `prop` (a thing placed, the record as in `to_list`), `prop_gone` (a cell and the item),
-  `prop_lit` (a cell, lit), `prop_fuel` (a cell, seconds of fuel), `chest` (a cell, `Inventory.to_dict` — the
+  `prop_lit` (a cell, lit), `prop_fuel` (a cell, seconds of fuel, for a stove with `keeps_heat` those its stone warms on), `chest` (a cell, `Inventory.to_dict` — the
   chest's signal `changed` is connected with the cell in `bind`, not with the record), `animal` (number, kind,
   tint, place), `animal_gone`, `step` (a paw's track); at the end `snap` — the animals that stepped since the
   last `flush` and stand not where they were named (`_snapped` by number; looks only at `Wildlife.moved` and
@@ -131,6 +131,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   - The same goes for all else that could name them or their place: `music_at` (music from the dark is heard from about there,
     by steps of `HEARD_STEP` 3 units), `crew` (only those seen), a stranger's vessel (`Vessels.ANOTHER` in place of whose),
     and `roster`'s «may be invited» of one who takes invitations only from those near.
+  - A tame animal that goes with a stranger (within `BESIDE` 16 cells of them) is told of, with its steps, only to those
+    who know who they are (`_with_unknown`); to the others it is gone as they are, else a hen in the dark would show its
+    owner and `tame` name them. One told to stay is told of with its owner, as the things at their base are.
   - What stands between the two the server does not ask: the view turns, so one behind a wall must be told of in time. Their
     name is hidden there by the client ([character/body.md](../character/body.md)).
   - Still told: the cells one hidden digs or lays and the things they set down (with `by`), as the land itself changes for
@@ -235,7 +238,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   the world is refused and its folder left untouched, `WorldStore.open_world`) or a new world by seed and
   settings (the config's bundles or all, `Mods.resolve`; `--seed -1` the test world, `--seed -2` the demo
   world); makes the ground within `SPAWN_REACH` 2 chunks around
-  the guess of the start (`Session.make_chunk`), finds the start (`WorldGen.find_spawn`), in a new world puts
+  the guess of the start (the generator's, or the start the save keeps, `Session.start_kept`; `Session.make_chunk`), finds
+  the start (`WorldGen.find_spawn`), in a new world puts
   a camp (`Placed.start_camp`, the test world's things), hangs the server node `runner.gd` (`pausable = false`,
   `playing`), listens. In the frame: the server node did the tick → the console's lines → `server.poll()` →
   `server.flush()`; after `stop` it waits for the links to close up to `STOP_WAIT` 1 s and exits
@@ -275,8 +279,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `who`); an interrupted save leaves `.tmp`, which `clean()` removes at start (`WorldStore.remove_beside`). `read_player(key)`, `restore(link, record)` (the
   sections, `workshop.settle`, `teleport`). Ctrl+C on Linux ends the process at once (the engine does not tell
   the script): the time since the last save is lost, the save itself is whole; the right way is `stop`.
-- `ServerMain.apply_settings(values)` — the settings changed while a server made in the game runs (its window's «Settings»): players, autosave, day length, real weather, the rules; at once and into `server.cfg`.
-- `src/server/config.gd` — the server's settings: `user://server.cfg` (the sections `server`: title, port 7777,
+- `ServerMain.apply_settings(values)` — the settings changed while a server made in the game runs (its window's «Settings»): players, autosave, day length, real weather, the message of the day, the rules; at once and into `server.cfg`.
+- What the server tells of itself (`Server.facts`: in the home network, and to one who asks before the hello, `_tell_about`) and its message of the day (`Config.motd`, the command `motd`) — [server-facts.md](server-facts.md).
+- `src/server/config.gd` — the server's settings: `user://server.cfg` (the sections `server`: title, motd (`--motd <text>`), port 7777,
   players 8, password, bind, autosave 10, save; `world`: folder, seed, WorldGen settings (`start` — the biome everyone starts in — by its id, `"biomes:taiga"`, or its
   number), mods; `rules`: the
   keys of `Rules.to_dict` over the defaults, `Rules.of(config.rules)`, for example `territory_decay`), over it —
@@ -291,7 +296,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   it from the «Settings» tab, and while a server has never been created — the host's «Length of a day»; the
   cheats' «Time speed» is a multiplier on it); `cheats` — `--cheats off|host|listed|all`: who may use «Testing» here
   ([testing.md](testing.md)), nobody by default, everyone with `--playtest`; `keep(key)` writes one setting a command
-  changed into the file read, without this run's arguments; `season_days` — `--season-days N`: the days of a season, 1..91, 14
+  changed into the file read, without this run's arguments; `death_loss` — `--death nothing|bag|all`: what a death takes
+  (`Rules.death_loss`, kept in `rules`; [../character/rules.md](../character/rules.md)); `season_days` — `--season-days N`: the days of a season, 1..91, 14
   by default (`Clock.season_days`, the host's «Season length» likewise) of the command line (`take_args`; `--config` is read first);
   `world_path()` — the save's folder: a name under `WorldStore.root`, a path or the folder of a seed and
   settings (`WorldStore.world_dir`). The «Create a server» window (С5) writes the same file.

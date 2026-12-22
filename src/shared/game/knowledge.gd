@@ -25,7 +25,7 @@ const PLANT_FACTS := ["seen", "gathered"]
 ## phenomenon met is noted by its id (Phenomena), which opens the articles that name it.
 const EVENTS := ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow", "hurt", "tired",
 	"death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-	"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb"]
+	"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb", "dawn"]
 ## How many places one keeps at most, and how many lands a rare phenomenon comes to.
 const PLACES_MOST := 512
 const LANDS_MOST := 256
@@ -266,11 +266,12 @@ func to_dict() -> Dictionary:
 
 
 ## The recipes the items seen would open but the skill's level not yet: recipe id ->
-## [skill role, level] (the knowledge book shows them with the level they want).
-func locked() -> Dictionary:
+## [skill role, level] (the knowledge book shows them with the level they want); of those made at
+## one of `stations` alone, when any are given (the craft tab opened at a station).
+func locked(stations := []) -> Dictionary:
 	var out := {}
 	for r in Crafting.RECIPES:
-		if not _known.has(r.id) and Crafting.is_known(r, seen) and not Crafting.level_reached(r, skills):
+		if (stations.is_empty() or r.at in stations) and not _known.has(r.id) and Crafting.is_known(r, seen) and not Crafting.level_reached(r, skills):
 			out[r.id] = [Crafting.skill_role(r), int(r.level)]
 	return out
 

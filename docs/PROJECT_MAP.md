@@ -9,7 +9,7 @@ A Russian copy: [PROJECT_MAP_RU.md](PROJECT_MAP_RU.md).
 project.godot            engine settings: the main scene, the stage version, global shader parameters
 export_presets.cfg       export presets: Web (html head_include with loading styles), Windows Desktop, Linux, Android
 default_bus_layout.tres  audio buses (the web build copies them at start: new buses only here)
-scenes/main.tscn         the main scene: the Main node with src/client/main.gd; server.tscn — the scene of a server from the terminal (--server)
+scenes/start.tscn        the scene the game starts with: the main menu alone (src/client/start.gd); main.tscn — the game: the Main node with src/client/main.gd; server.tscn — the scene of a server from the terminal (--server)
 src/shared/              the world and the rules of play; the server runs them; loads nothing from src/client/
   content/               the mod loader (content, yaml, mods) and the registries of data kinds
   world/                 cells and chunks, ground shapes, the layout and the generator, saves on disk, grass, snowdrifts (where they lie, what bodies stand on), the test world
@@ -17,8 +17,8 @@ src/shared/              the world and the rules of play; the server runs them; 
   net/                   the client–server protocol: kinds of requests, messages to bytes; loads only content/
   log/                   the game's journal: entries with levels and categories, the run's file, the engine's messages (journal.gd, journal_logger.gd); loads nothing
 src/server/              the server side: the node with the tick and generation under the tree's root (runner.gd), the player's character (player.gd), its link with events (player_link.gd), requests to the rules (requests.gd, a chain of parts requests_base ← requests_hands ← requests_things ← requests_plans ← requests_bags ← requests_social ← requests), the server over the network (server.gd, a chain of parts server_base ← server_access ← server_accounts ← server_mods ← server_commands ← server_handshake ← server: port, login, links, commands; server_main.gd — the root of the server scene, config.gd, console.gd, tunnel.gd — access from the internet through cloudflared, test_commands.gd — «/test»: bots and another world on any server; server_bot.gd — a bot the server plays itself (on a phone); playtest_host.gd — the term of a test server; cheats.gd — cheats; content_host.gd — the mods' files a server gives; real_weather.gd — the real weather; test_mod.gd — the test mod of a server); loads only src/shared/
-src/client/              the picture, input and sound of this device; main.gd, settings.gd (a chain of parts settings_base ← settings_store ← settings_apply ← settings_fullscreen ← settings_playtest ← settings), save_game.gd, map_keeper.gd, away.gd, mod_reload.gd, mod_import.gd
-  common/                the helpers every client folder loads, loading no other client folder: the UI style and the icons' drawings (ui_style.gd ← ui_icons.gd), the phone's buzz (vibration.gd, thunder_shape.gd), the clipboard (clipboard.gd), the phone's sharing (share.gd), the marks of sounds' directions (sound_marks.gd); the folders' order is in ARCHITECTURE.md
+src/client/              the picture, input and sound of this device; main.gd, start.gd (the menu's own scene, before the rest of the game is compiled) and rest.gd (loads it), settings.gd (a chain of parts settings_base ← settings_store ← settings_apply ← settings_fullscreen ← settings_playtest ← settings), save_game.gd (its first part save_choice.gd: which world is played), map_keeper.gd, away.gd, mod_reload.gd, mod_import.gd
+  common/                the helpers every client folder loads, loading no other client folder: the UI style and the icons' drawings (ui_style.gd ← ui_icons.gd; those the main menu never draws, read by path: ui_icons_later.gd), the phone's buzz (vibration.gd, thunder_shape.gd), the clipboard (clipboard.gd), the phone's sharing (share.gd), the marks of sounds' directions (sound_marks.gd); the folders' order is in ARCHITECTURE.md
   world/                 chunks on screen: the streamer, meshes (cells, slopes, water, trunks), grass and crowns, snowdrifts, tracks, the roof map, the fog and clouds over the edge (edge_haze.gd)
   view/                  projection, camera, sky and light, fires and shadows, effects (a chain of parts effects_base ← effects_weather ← effects_fires ← effects_sparks ← effects), rays, textures, voxel models, the player and its sheet, other players, the cave view, blueprint, land marking, shader warm-up
   input/                 keys, mouse, touches, the cursor frame, joystick and buttons
@@ -26,18 +26,19 @@ src/client/              the picture, input and sound of this device; main.gd, s
   net/                   the connection to the server (connection.gd), the socket to a server over the network (socket.gd), joining, leaving and hosting a server (server_link.gd), the server inside the game (local_host.gd — the only one that loads src/server/), copies of the world (remote_gen.gd: chunks from the server), of the workshop, things on cells, the clock and beasts (mirror.gd, remote_*.gd), recent servers (server_list.gd), the mods' files taken from a server (mod_fetch.gd, mod_cache.gd), the playtest server (playtest.gd)
   audio/                 buses, the ear, nature, steps, voices, music
   ui/                    HUD, menus, the bag and crafting windows, settings, maps, death, the freeze log, the journal's windows and the consent, style;
-                         editor/ — the content editor (stage 2)
-    kit/                 the UI kit: ready parts of windows (window, buttons, fields, «‹ ›» rows, two taps, the strip of cells, the list a hold opens)
+                         editor/ — the editors of the main menu's page «Editors»: the content editor (stage 2), models, music, pictures, books, the character, and the works kept on the device
+    kit/                 the UI kit: ready parts of windows (window, buttons, fields, «‹ ›» rows, two taps, the strip of cells, the list a hold opens, the dots of what is not seen)
 shaders/                 3D shaders (the shared common.gdshaderinc), colour correction, the map, the interface
 content/<mod>/           mods: mod.yaml, README, bundle folders with bundle.yaml, data/, sprites/, icons/, models/, textures/, sounds/, lang/ (translations); common/ shared assets
 assets/                  the font, the splash, interface icons (ui/), the web page's icons (web/, not imported), the server's start scripts the PC release carries (pc/: `run-server.sh`, `run-server.bat`, not imported), the apps' icons (app/: Android, Windows), `nes_lut.png` (the 8 bit screen effect's palette)
 tests/                   headless tests (run_tests + unit/, save, progress, frame, server), the check in a browser, run_all.sh (all the checks)
 tools/                   lint (lint.py), compiling all scripts (parse_check.gd), the pre-commit hook (hooks/), the library check (library_check.py), the validator, screenshots (shot + shot/), the game's presentation and the weekly video (promo/), the map, benches, the profile, makers of pictures, sounds, icons (hand_art: what they leave); art/, sound/
   art/<topic>/           the drawings kept as data and the generators that read them (character/, animals/, trees/): the source of the art tables and of the trees' pictures
-.github/                 CI (workflows/build.yml), the test server (workflows/playtest.yml), the Godot setup (actions/godot), the PR template
+.github/                 CI (workflows/build.yml), the long game every night (workflows/nightly.yml), the test server (workflows/playtest.yml), the Godot setup (actions/godot), the PR template
 docs/                    this documentation (audit/ — audit reports, reports/weekly-audits/ — the weekly audits and open issues, planning/ — earlier hand-off notes (new ones go to the library's `planning/`), planning/archive/ — finished and dropped plans, balance/ — the balance model and tables, testing/ — how to check and CI,
                          security/ — the threat model, protocol defence, command rights, anti-cheat, security tests,
-                         media/ — the README's pictures: the presentation's key art, GIF loops and screenshots, not imported)
+                         media/ — the README's pictures, not imported: the presentation's key art, GIF loops and screenshots, the weeks' videos with their posters (weeks/), the icons of the week in brief (icons/, generated))
+ROADMAP.md               what is planned, told to players (the README links to it)
 ```
 
 In detail by layers and links: [ARCHITECTURE.md](ARCHITECTURE.md); by systems: [SYSTEMS.md](SYSTEMS.md).
@@ -80,6 +81,7 @@ In detail by layers and links: [ARCHITECTURE.md](ARCHITECTURE.md); by systems: [
 | A document about the code | `docs/` (a system — `docs/systems/`) |
 | Game design, a decision, a task | the library: `plan/design/`, the journal in `plan/decisions.md`, `plan/backlog.md` |
 | A screenshot | the library: `cloeverden-builds/<topic>/` and a row in its README |
+| A finished video of the week | the library, and a light copy for the README: `tools/promo/week_media.py`, a line in [WEEKLY_NEWS.md](WEEKLY_NEWS.md) |
 
 New top-level folders are not created without need.
 
@@ -87,7 +89,7 @@ New top-level folders are not created without need.
 
 - `.godot/`, `*.import`, `*.uid`, `build/`, `build_info.json`: caches and the build, not in git.
 - `content/**/sounds/*.wav`, `content/**/*.png`, `assets/`: binary assets; `tools/make_*` make them, except those a `hand` list names.
-- `tools/art/character/`, `tools/art/animals/`, `tools/art/trees/`: the drawings as data and their generators (their READMEs say what each makes).
+- `tools/art/character/`, `tools/art/animals/`, `tools/art/trees/`, `tools/art/ground_marks/`, `tools/art/cards/`: the drawings as data and their generators (their READMEs say what each makes).
 - `tools/make_sown_art.gd`: the crops sown from the wild plants' seeds (`sown_<plant>`, four stages from the wild plant's picture) and their seeds' models.
 - `tools/art/icon_art.gd` with its parts `tools/art/icon_*_art.gd` (nature, materials, tools, wear, build): the items' icons, drawn by `tools/make_icons.gd`.
 - `tools/art/voxel_insect_art.gd`: the insects caught with the net (letter grids), the net and the cork back of a case for them (backlog 2г item 12).
@@ -99,6 +101,6 @@ New top-level folders are not created without need.
 - `tools/shot/places.gd`, `tools/shot/shots.gd`: the places and the table of screenshots.
 - `tools/shot/shot_*.gd`: the parts of `tools/shot.gd` (a chain, `shot_base` first; see `docs/systems/testing.md`).
 - `tools/art/biomes/`: the biomes' pictures of the page «Start» of «New world»: the spots (`spots.json`), their shots in the game (`shoot.gd`), the pictures made of them (`pictures.py`).
-- `tools/promo/`: the game's presentation (teaser, screenshots, key art, the GitHub page's GIFs) made from the shots `promo-*` by `make_promo.py` after `promo.json` (its README has the commands); the weekly 9:16 video of the week's novelties by `make_weekly.py`, a week a pair of files in `tools/promo/weekly/` (`<date>.json` scenes and captions, `<date>.gd` its shots, `tools/shot.gd --shots`).
+- `tools/promo/`: the game's presentation (teaser, screenshots, key art, the GitHub page's GIFs) made from the shots `promo-*` by `make_promo.py` after `promo.json` (its README has the commands); the weekly 9:16 video of the week's novelties by `make_weekly.py`, a week a pair of files in `tools/promo/weekly/` (`<date>.json` scenes and captions, `<date>.gd` its shots, `tools/shot.gd --shots`), and its copy for the README by `week_media.py`.
 - `assets/fonts/PressStart2P.ttf`, `assets/fonts/OFL.txt`: the font and its licence.
 - In the library: `plan/history/` (the history of closed topics), `cloeverden-builds/` (pictures), `uploads/`.

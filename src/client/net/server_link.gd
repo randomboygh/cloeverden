@@ -24,7 +24,12 @@ const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Motd := preload("res://src/shared/net/motd.gd")
+const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
+
+## The host changed what a death takes (Rules.death_loss) while the player is here (take_rules).
+signal loss_changed(loss: String)
 
 const MODS_TRIES := 3
 ## Seconds to wait for a server's welcome.
@@ -90,6 +95,13 @@ var player_name := "[player_n2]"
 var join_password := ""
 var welcome := {}
 var join_error := ""
+## The server's message of the day ("" none), and whether it was told since the welcome (take_motd).
+var motd := ""
+var _motd_told := false
+## Whether the server's rules of play were told since the welcome (take_rules).
+var _rules_told := false
+## This welcome is of a game joined again by itself (`rejoin_until`), not by the player.
+var returned := false
 ## The server's mods' files being taken before the game is let in (_take_mods), null
 ## when none are.
 var mod_fetch: ModFetch
@@ -135,6 +147,12 @@ func read_join() -> void:
 		join_url = join.url
 		player_name = join.name
 		join_password = join.password
+
+
+## Whether the world is this device's alone, with no other players: only then may its pace change or it stand still
+## (the death screen and its slow motion, the photo mode, the knowledge book).
+func alone() -> bool:
+	return game.host != null and join_url == "" and game.host.player_count() <= 1
 
 
 ## Starts the game again joined to the server of `url` as `name`.
@@ -321,6 +339,7 @@ func _on_welcome(v: Variant) -> void:
 		join_error = "[the_server_answered_in_an]"
 		return
 	welcome = v
+	returned = Time.get_ticks_msec() < rejoin_until
 	rejoin_until = 0
 	socket.watch()
 	mods_tries = 0
@@ -329,6 +348,32 @@ func _on_welcome(v: Variant) -> void:
 	# The player who made the server here is its host: commands in the chat are theirs.
 	if hosted != null and hosted.server != null:
 		hosted.server.make_host(my_id())
+
+
+## The server's message of the day is `text` (Protocol.MOTD): made safe here too, the server is someone else's.
+## The first one comes with the welcome; one the host changed while the player is here is said in the chat.
+func take_motd(text: String) -> void:
+	var was := motd
+	motd = Motd.clean(text)
+	if _motd_told and motd != was and motd != "" and game.hud != null:
+		game.hud.hear(0, "[server_name]", Motd.one_line(motd))
+	_motd_told = true
+
+
+## The server's rules of play are `d` (Protocol.RULES, plain values): the game's own. The first come with the welcome;
+## another loss at a death (Rules.death_loss) set while the player is here is told by `loss_changed`.
+func take_rules(d: Dictionary) -> void:
+	var was: String = game.rules.death_loss
+	game.rules.from_dict(d)
+	game.settings.take_shared()
+	if _rules_told and game.rules.death_loss != was:
+		loss_changed.emit(game.rules.death_loss)
+	_rules_told = true
+
+
+## The name of the server joined, as its welcome told it ("" none).
+func server_title() -> String:
+	return Protocol.clean_text(str(welcome.get("title", "")), ServerFacts.TITLE_MOST)
 
 
 ## Why a server of another version did not let this game in (the refusal `v`), and who of

@@ -46,8 +46,11 @@ const REACH := 4.0
 const CHEST_REACH := Stock.REACH
 
 signal changed
-## Recipe `recipe` was made and what it makes put into the bag (or a chest near, _receive).
+## Recipe `recipe` was made and what it makes put into the bag (or a chest near, _receive); while the character was out
+## of the world too (catching_up).
 signal made(recipe: Dictionary)
+## Thing `id` came out beside what a recipe makes (its `also`): a pearl in a mussel.
+signal beside(id: String)
 
 var who
 ## The placed things (Placed), for the stations near.
@@ -142,10 +145,12 @@ func _on_queue_changed() -> void:
 	changed.emit()
 
 
-## Notes what the bag holds now (after a save is loaded) without announcing it, and whether the world ran on while
-## the character was out of it: the queue then catches up (update).
+## Notes what the bag holds now and what the skills open (after a save is loaded: its skills come after its knowledge,
+## and their levels may cost less than when it was saved) without announcing it, and whether the world ran on while the
+## character was out of it: the queue then catches up (update).
 func settle() -> void:
 	knowledge.look_at(who.inventory, false)
+	knowledge.learn(false)
 	var clock = who.get("clock")
 	if clock != null and up_to >= 0.0 and clock.ran - up_to >= AwayWork.LEAST and not paused and not queue.jobs.is_empty():
 		_away = AwayWork.new(queue.serial)
@@ -167,6 +172,12 @@ func from_dict(d: Dictionary) -> void:
 	paused = d.get("paused") is bool and d.paused and not queue.jobs.is_empty()
 	var was: Variant = d.get("up_to")
 	up_to = float(was) if (was is float or was is int) and is_finite(float(was)) else -1.0
+
+
+## Whether the queue is catching up with the world its character came back to (AwayWork): what it makes now, it made
+## while they were away.
+func catching_up() -> bool:
+	return _away != null
 
 
 ## The stations near the character that it may use (a claim's: with its rights): item id -> true.
@@ -561,14 +572,16 @@ func finish(job: Dictionary, cap: int, away: AwayWork = null) -> void:
 		if id == r.makes and Items.holds(id) > 0:
 			worn = Items.holds(id) - Crafting.water_out(r, job.get("took", []))
 		_receive(id, got[id], worn, q, job.get("dye", "") if id == r.makes else "", Picture.made(id), away)
+		if id != r.makes:
+			beside.emit(id)
 	_wear_tools(r)
 	who.note("crafted", r.count)
 	if sk != null:
 		sk.gain_recipe(role_of(r), r.id, points_of(r))
 	if away != null:
 		away.note_made(r.makes, got[r.makes])
-		return
-	who.say(Lang.line("[done]", [r.title]))
+	else:
+		who.say(Lang.line("[done]", [r.title]))
 	made.emit(r)
 
 

@@ -157,7 +157,7 @@ func _run() -> void:
 		await _gesture_and_death(shot)
 		await _open_setup_and_menus(shot)
 		await _hold_tip(shot)
-		await _controls_card(shot)
+		await _entry_card(shot)
 		await _take_pictures(shot_name, shot)
 		_clear_after(shot)
 	quit()
@@ -472,7 +472,7 @@ func _clear_after(shot: Dictionary) -> void:
 	if shot.get("no_leaves", false):
 		for p: CPUParticles3D in [main.effects.leaves, main.effects.torn]:
 			p.visible = true
-	if shot.get("controls_card", false):
+	if shot.get("controls_card", false) or shot.has("server_card"):
 		main.hud.cards.close()
 	# The texts in another language than English (`lang`, a code of Lang.LANGS), back to English after.
 	Lang.use(shot.get("lang", "en"))
@@ -481,8 +481,7 @@ func _clear_after(shot: Dictionary) -> void:
 	# «Витрина интерфейса» goes with its shot (it would cover the next one), before
 	# the window under it closes (it shows that one again).
 	for c in main.hud.get_children():
-		if c.get_script() != null and ((c.get_script() as Script).resource_path.ends_with("ui_gallery.gd")
-				or (c.get_script() as Script).resource_path.ends_with("content_editor.gd")):
+		if c.get_script() != null and (c.get_script() as Script).resource_path.ends_with("ui_gallery.gd"):
 			c.close()
 	if shot.get("menu", false):
 		main.hud.toggle_menu()

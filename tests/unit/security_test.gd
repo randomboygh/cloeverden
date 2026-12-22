@@ -10,6 +10,8 @@ extends "res://tests/unit/test_case.gd"
 ## as an own mod of that name.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
+const Cards := preload("res://src/shared/content/cards.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
 const Server := preload("res://src/server/server.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
@@ -37,6 +39,8 @@ const Mirror := preload("res://src/client/net/mirror.gd")
 const BodyScript := preload("res://src/shared/game/body.gd")
 const Lan := preload("res://src/shared/net/lan.gd")
 const LanBeacon := preload("res://src/server/lan_beacon.gd")
+const ServerFacts := preload("res://src/shared/net/server_facts.gd")
+const Motd := preload("res://src/shared/net/motd.gd")
 const ServerLink := preload("res://src/client/net/server_link.gd")
 
 
@@ -82,6 +86,8 @@ func run() -> void:
 	_test_dying_fills_no_chest()
 	_test_flood_bounded()
 	_test_lan()
+	_test_about()
+	_test_motd()
 	_test_map_name()
 
 
@@ -471,6 +477,7 @@ var far_ghost: Vector3i
 func _test_requests() -> void:
 	_test_requests_paced()
 	_test_requests_far_plan()
+	_test_requests_spread()
 	_test_requests_free_items()
 	_test_requests_far_raft()
 	_test_requests_signs()
@@ -487,8 +494,10 @@ func _test_requests() -> void:
 	_test_requests_rope()
 	_test_requests_draw()
 	_test_requests_bell()
+	_test_requests_album()
 	_test_requests_music()
 	_test_requests_crew()
+	_test_requests_tend()
 	_test_requests_trade()
 	_test_requests_duel()
 	_test_requests_sparing()
@@ -583,6 +592,41 @@ func _test_requests_far_plan() -> void:
 		"nor one the player has not opened (the building skill under its level)")
 	_check(req._rule(Protocol.PLAN_BLUEPRINT, [Vector3i(-1000000000, 2, -1000000000), "core:hut", 0, false, 1, {}, false,
 		false]) == 0, "nor one far away")
+
+
+func _test_requests_spread() -> void:
+	# The bag spread over the chests near (Protocol.BAG_SPREAD, decision 236): its favourites are a list anyone may send.
+	var stone := "resources:stone"
+	var chest = p[0].placed.put("tools:chest", Vector3i(10, 2, 10)).items
+	chest.add(stone, 1)
+	var kept: Dictionary = a.inventory.to_dict()
+	a.inventory.slots.fill(null)
+	a.inventory.slots[0] = [stone, 5]
+	var refused := true
+	for args: Array in [[], [0], [0, []], ["0", [], false], [0.0, [], false], [0, "resources:stone", false], [0, {}, false],
+			[0, null, false], [0, [], 1], [0, [], null], [0, [], false, 1]]:
+		refused = refused and req._rule(Protocol.BAG_SPREAD, args) == null
+	for args: Array in [[null, Vector3i(10, 2, 10), 0, "resources:stone"], [null, Vector3i(10, 2, 10), 0, {}],
+			[null, Vector3i(10, 2, 10), 0, null], [null, Vector3i(10, 2, 10), 0, [], 1]]:
+		refused = refused and req._rule(Protocol.BAG_ALL, args) == null
+	_check(refused and chest.count(stone) == 1, "a spread of the bag whose parts are not a slot, a list and a bool is refused, and so is "
+		+ "«all into the chest» with favourites that are no list")
+	for store: Variant in [null, 1.5, true, {}, [], "resources:stone", "-1", 99, -1, Vector3i(90, 2, 90), Vector3i(10, 3, 10), Vector3(10, 2, 10)]:
+		refused = refused and req._rule(Protocol.BAG_SPREAD, [0, [], false, store]) == null
+	_check(refused and a.inventory.count(stone) == 5 and chest.count(stone) == 1, "and so is one into a store there is none of, or out of reach")
+	_check(req._rule(Protocol.BAG_SPREAD, [1 << 62, [], true]) == [{}, []] and a.inventory.count(stone) == 5,
+		"from a slot past the bag's last it puts nothing away")
+	var junk := []
+	for i in 10000:
+		junk.append([i, null, {"x": i}, "x%d" % i][i % 4])
+	junk.append(stone)
+	_check(req._rule(Protocol.BAG_SPREAD, [-(1 << 62), junk, false]) == [{stone: 5}, []] and chest.count(stone) == 6 and a.inventory.count(stone) == 0,
+		"its favourites are cut to a few ids, and a slot counted from the end is the first: each stack goes once")
+	a.inventory.slots[0] = [stone, 5]
+	_check(req._rule(Protocol.BAG_ALL, [null, Vector3i(10, 2, 10), -(1 << 62), junk]) == 5 and chest.count(stone) == 11,
+		"and so are those of «all into the chest»")
+	a.inventory.from_dict(kept)
+	p[0].placed._remove(p[0].placed.at(Vector3i(10, 2, 10)))
 
 
 func _test_requests_free_items() -> void:
@@ -1052,6 +1096,35 @@ func _test_requests_bell() -> void:
 	_check(req.SPARING.has(Protocol.PROP_RING), "bells rung over and over are spared, told far")
 
 
+## Collectible cards (decision 253): nothing comes out of the album that is not in it, nor is put together of too little;
+## with a full bag a card stays in the album; a hung card's text, which says what it is, is nobody's to write.
+func _test_requests_album() -> void:
+	var item := CardThings.item()
+	a.album.add_parts("core:owl", 3, 0)
+	_check(req._rule(Protocol.ALBUM_MAKE, ["core:owl", 0]) == 0 and req._rule(Protocol.ALBUM_MAKE, ["core:owl", -1]) == 0
+		and req._rule(Protocol.ALBUM_MAKE, ["core:owl", 1 << 40]) == 0 and req._rule(Protocol.ALBUM_MAKE, ["nobody:here", 0]) == 0
+		and req._rule(Protocol.ALBUM_TAKE, ["core:owl", 4]) == false and req._rule(Protocol.ALBUM_TAKE, ["core:owl", -7]) == false
+		and req._rule(Protocol.ALBUM_WILD, ["core:owl"]) == false and a.inventory.count(item) == 0,
+		"no card is put together of three parts, none taken out that is not there")
+	a.album.add_parts("core:owl", 1, 0)
+	a.album.make("core:owl", 0)
+	var slots: Array = a.inventory.slots.duplicate(true)
+	for i in a.inventory.slots.size():
+		a.inventory.slots[i] = Inventory.stack("resources:stone", 1 << 10)
+	_check(req._rule(Protocol.ALBUM_TAKE, ["core:owl", 0]) == false and a.album.count("core:owl", 0) == 1, "with a full bag the card stays in the album")
+	_check(req._rule(Protocol.ALBUM_PUT, [0]) == false and req._rule(Protocol.ALBUM_PUT, [-1]) == null
+		and req._rule(Protocol.ALBUM_PUT, [9999]) == null, "only a card goes into it")
+	a.inventory.slots = slots
+	var cell := Vector3i((a.position / WorldData.CELL).floor()) + Vector3i(1, 0, 0)
+	var hung: Dictionary = host.session.placed.put(item, cell, {"text": "core:owl|0"})
+	_check(hung.get("text", "") == "core:owl|0", "a card hung keeps what it is: %s" % [hung])
+	req._rule(Protocol.SIGN_WRITE, [cell, "core:owl|4"])
+	req._rule(Protocol.PAINT, [cell, "core:owl|4"])
+	req._rule(Protocol.REDYE_THING, [cell, "plants:dye_red"])
+	_check(host.session.placed.at(cell).get("text", "") == "core:owl|0", "and no request makes it a richer one")
+	host.session.placed.take_away(hung)
+
+
 ## Music (decision 210): a melody saved only into a place the player has or as a new one
 ## past the last, up to Melody.MOST_MELODIES, and as Melody.clean keeps it (no junk, no notes
 ## past its end, a name cut); deleted only when there; played only with an instrument in
@@ -1202,6 +1275,39 @@ func _test_requests_crew() -> void:
 	out = {"crew": "chop", "swing": 0.9, "time": 0.9, "at": a.position, "felled": true}
 	req._crewed(out)
 	_check(not crews.works.has(a.id), "the tree down: the work is over")
+	out = {"crew": "build", "swing": 0.3, "time": 0.3, "at": a.position, "placed": 1, "taught": 1.0}
+	req._crewed(out)
+	_check(not out.has("taught") and out.placed == 1, "what a block built teaches the helpers is not sent")
+
+
+## A tame animal asked by its number (ActionsTame.ask): a request of another shape is refused; a wild one,
+## another's, one out of the hand's or the voice's reach, one there is not and a word unknown bring nothing;
+## it costs the hands' time as any work, and the dead ask nothing.
+func _test_requests_tend() -> void:
+	_check(req._rule(Protocol.TEND, ["1", "take"]) == null and req._rule(Protocol.TEND, [1]) == null
+		and req._rule(Protocol.TEND, [1, 2]) == null and req._rule(Protocol.TEND, [1, "take", 3]) == null,
+		"an animal asked by a number that is no number, or without a word, is refused")
+	_check(req._rule(Protocol.TEND, [987654, "take"]) == {} and req._rule(Protocol.TEND, [-1, "stay"]) == {},
+		"one there is not is asked nothing")
+	var life = host.session.wildlife
+	var hare = life.release("animals:rabbit", a.position + Vector3(0.6, 0.0, 0.0), a.id + 1)
+	var bag: Dictionary = a.inventory.to_dict()
+	for what: String in ["stroke", "stay", "follow", "take"]:
+		_check(req._rule(Protocol.TEND, [hare.id, what]) == {}, "another's animal does not «%s»" % what)
+	hare.owner = -1
+	_check(req._rule(Protocol.TEND, [hare.id, "take"]) == {} and req._rule(Protocol.TEND, [hare.id, "stay"]) == {},
+		"nor does a wild one")
+	hare.owner = a.id
+	_check(req._rule(Protocol.TEND, [hare.id, "kill"]) == {} and req._rule(Protocol.TEND, [hare.id, ""]) == {}, "a word unknown does nothing")
+	hare.pos = a.position + Vector3(6.0, 0.0, 0.0)
+	_check(req._rule(Protocol.TEND, [hare.id, "take"]) == {} and req._rule(Protocol.TEND, [hare.id, "stroke"]) == {},
+		"one's own is not taken or stroked out of the hand's reach")
+	hare.pos = a.position + Vector3(40.0, 0.0, 0.0)
+	_check(req._rule(Protocol.TEND, [hare.id, "stay"]) == {}, "nor called out of the voice's")
+	_check(not hare.gone and hare.owner == a.id and not hare.stay.is_finite() and a.inventory.to_dict() == bag,
+		"and nothing came of any of it")
+	_check(req.PACED.has(Protocol.TEND) and not req.WHILE_DEAD.has(Protocol.TEND), "it takes the hands' time, and the dead ask nothing")
+	life._remove(hare)
 
 
 ## Duels (Duels): nobody challenges themself or nobody, nor answers a challenge never made, nor by a
@@ -2129,7 +2235,14 @@ func _test_kit_and_land() -> void:
 	_check(a.inventory.weight() == count, "and not again what the bag and the body hold")
 	_check(req.handle(["clear_land", 5, []]) == [5, s.territory.clear_painted()] and req.handle(["kit", 6, [1]]) == [6, false],
 		"the land cleared answers how many squares went; args that do not fit are refused")
-	_check(logged.has(["cheats", "kit"]) and logged.has(["cheats", "clear_land"]), "and a host's go to the server's log: %s" % [logged])
+	_check(req.handle(["album_kit", 7, []]) == [7, true] and Cards.ALL.all(func(r: Dictionary) -> bool:
+		return range(Cards.GRADES.size()).all(func(g: int) -> bool: return a.album.count(r.id, g) == (Cards.SAME if g == 0 else 1))),
+		"with it every card comes into the album in each grade, sketches enough for the next one")
+	_check(logged.has(["cheats", "kit"]) and logged.has(["cheats", "album_kit"]) and logged.has(["cheats", "clear_land"]),
+		"and a host's go to the server's log: %s" % [logged])
+	req.may_cheat = false
+	a.album.from_dict({})
+	_check(req.handle(["album_kit", 8, []]) == [8, false] and a.album.have.is_empty(), "taken away, the right gives no cards")
 
 
 ## The playtest page's switches (Protocol.CHEATS) are taken only from one who may cheat
@@ -2687,6 +2800,11 @@ func _test_server_args() -> void:
 	_check(cfg.port == 1 and cfg.max_players == 1 and cfg.autosave == 1.0 and cfg.pvp == "land",
 		"junk numbers fall to their bounds, an unknown pvp mode is «land»: %d %d %.1f %s" % [cfg.port, cfg.max_players, cfg.autosave, cfg.pvp])
 	cfg = Config.new()
+	cfg.take_args(PackedStringArray(["--death", "all", "--port", "8000"]))
+	_check(cfg.death_loss == "all" and cfg.rules == {"death_loss": "all"} and cfg.port == 8000, "--death sets what a death takes")
+	cfg.take_args(PackedStringArray(["--death", "the character"]))
+	_check(cfg.death_loss == "bag", "an unknown loss is the bag, as it comes")
+	cfg = Config.new()
 	cfg.take_args(PackedStringArray(["--world", "mine", "--seed", "42"]))
 	_check(cfg.seed_value == 42 and cfg.world == "", "--seed after --world starts a new world of the seed")
 	cfg = Config.new()
@@ -2971,25 +3089,136 @@ func _test_lan() -> void:
 			given += 1
 	_check(given == LanBeacon.REPLIES_MOST, "answers a second at most: %d" % given)
 	_check(Lan.is_ask(Lan.ask()) and not Lan.is_ask("CLOEVERDEN!".to_ascii_buffer()), "only the game's question is a question")
-	var good := Lan.card(7777, "ok", 1, 8, false)
+	var good := Lan.card(7777, ServerFacts.of("ok", 1, 8, false))
 	_check(not Lan.card_of(good, "192.168.1.5").is_empty(), "a card of the home network is listed")
 	_check(Lan.card_of(good, "93.184.216.34").is_empty(), "a card from outside the home networks is not")
 	var junk := [
 		"not json", "[1,2]", JSON.stringify({"g": "other", "port": 1, "n": 0, "max": 1}),
-		JSON.stringify({"g": Lan.GAME, "port": 0, "n": 0, "max": 8}),
-		JSON.stringify({"g": Lan.GAME, "port": 70000, "n": 0, "max": 8}),
-		JSON.stringify({"g": Lan.GAME, "port": "7777", "n": 0, "max": 8}),
-		JSON.stringify({"g": Lan.GAME, "port": 7777, "n": -1, "max": 8}),
-		JSON.stringify({"g": Lan.GAME, "port": 7777, "n": 1, "max": 0}),
-		JSON.stringify({"g": Lan.GAME, "port": 7777, "n": 1e9, "max": 8}),
-		JSON.stringify({"g": Lan.GAME, "port": 7777, "n": 1, "max": 8, "name": "x".repeat(600)}),
+		JSON.stringify({"g": ServerFacts.GAME, "port": 0, "n": 0, "max": 8}),
+		JSON.stringify({"g": ServerFacts.GAME, "port": 70000, "n": 0, "max": 8}),
+		JSON.stringify({"g": ServerFacts.GAME, "port": "7777", "n": 0, "max": 8}),
+		JSON.stringify({"g": ServerFacts.GAME, "port": 7777, "n": -1, "max": 8}),
+		JSON.stringify({"g": ServerFacts.GAME, "port": 7777, "n": 1, "max": 0}),
+		JSON.stringify({"g": ServerFacts.GAME, "port": 7777, "n": 1e9, "max": 8}),
+		JSON.stringify({"g": ServerFacts.GAME, "port": 7777, "n": 1, "max": 8, "name": "x".repeat(600)}),
 	]
 	for j: String in junk:
 		_check(Lan.card_of(j.to_utf8_buffer(), "192.168.1.5").is_empty(), "junk is not listed: %s" % j.left(60))
-	var odd := Lan.card_of(JSON.stringify({"g": Lan.GAME, "port": 7777, "n": 1, "max": 8, "pw": "yes",
+	var odd := Lan.card_of(JSON.stringify({"g": ServerFacts.GAME, "port": 7777, "n": 1, "max": 8, "pw": "yes",
 		"name": "a\u202eb\nc" + "z".repeat(100)}).to_utf8_buffer(), "10.1.2.3")
-	_check(not odd.is_empty() and odd.title.length() <= Lan.TITLE_MOST and not "\n" in odd.title and not "\u202e" in odd.title
+	_check(not odd.is_empty() and odd.title.length() <= ServerFacts.TITLE_MOST and not "\n" in odd.title and not "\u202e" in odd.title
 		and odd.password == false and odd.url == "ws://10.1.2.3:7777", "a card's name is made safe, only true asks a password: %s" % [odd])
+	_check(odd.pvp == "" and odd.newcomer == 0, "a server of before tells nothing of its fights")
+	var longest := Lan.card(65535, ServerFacts.of("Ж".repeat(200), 999, 999, true, "land", ServerFacts.NEWCOMER_MOST))
+	_check(longest.size() <= Lan.PACKET_MOST and not Lan.card_of(longest, "10.1.2.3").is_empty(), "the longest card fits its packet: %d" % longest.size())
+
+
+## What a server tells of itself to one who has not joined (Protocol.ABOUT, ServerFacts): so many answers to an
+## address in a while; nothing of the world, the players or the message in it; a game takes no value out of
+## bounds, skips a field it does not know.
+func _test_about() -> void:
+	var cfg := Config.new()
+	cfg.password = "тайна"
+	cfg.motd = "Секретный сбор"
+	var net := Server.new(null, cfg, {"mods": []})
+	var given := 0
+	for i in Server.ABOUT_ASKS * 3:
+		given += 1 if net._may_tell("93.184.216.34", 100.0 + i * 0.01) else 0
+	_check(given == Server.ABOUT_ASKS, "one address is answered so often in a while: %d" % given)
+	_check(net._may_tell("93.184.216.35", 100.5), "another is answered meanwhile")
+	_check(net._may_tell("93.184.216.34", 101.0 + Server.ABOUT_WINDOW), "and the first again later")
+	given = 0
+	for i in Server.ABOUT_ASKS_LOCAL * 2:
+		given += 1 if net._may_tell("127.0.0.1", 200.0 + i * 0.01) else 0
+	_check(given == Server.ABOUT_ASKS_LOCAL, "all of a tunnel's together too: %d" % given)
+	for i in 5000:
+		net._may_tell("10.%d.%d.1" % [i / 250, i % 250], 300.0 + i * 0.001)
+	net._pruned_at = -INF
+	net._prune(400.0)
+	_check(net._asked.is_empty(), "the addresses that asked long ago are forgotten")
+	var facts := net.facts()
+	var words := str(facts)
+	_check(not words.contains("тайна") and not words.contains("сбор") and facts.keys() == ["g", "b", "c", "p", "name", "n", "max", "pw", "pvp", "nm"],
+		"no password and no message are told: %s" % [facts.keys()])
+	_check(ServerFacts.read(facts).get("password") == true and ServerFacts.read(facts.merged({"world": "abc", "later": [1, 2]})) == ServerFacts.read(facts),
+		"a field of a later version is skipped")
+	for v: Variant in [null, 5, "x", [], {}, {"g": 5}, {"g": "cloeverden"}, facts.merged({"n": NAN}, true), facts.merged({"n": INF}, true),
+			facts.merged({"n": 1e18}, true), facts.merged({"n": -1}, true), facts.merged({"n": "1"}, true), facts.merged({"max": 0}, true),
+			facts.merged({"max": null}, true), facts.merged({"g": "other"}, true)]:
+		_check(ServerFacts.read(v).is_empty(), "no server is read from %s" % str(v).left(60))
+	for v: Variant in [5, null, "duel", ["all"], "ALL", "x".repeat(100000)]:
+		_check(ServerFacts.read(facts.merged({"pvp": v}, true)).pvp == "", "a mode of fights that is none: %s" % str(v).left(20))
+	for v: Variant in [-5, NAN, INF, "60", null, 1 << 40]:
+		_check(ServerFacts.read(facts.merged({"nm": v}, true)).newcomer == 0, "minutes that are none: %s" % str(v))
+	_check(ServerFacts.of("a", 0, 8, false, "junk").pvp == "land", "a mode the rules do not know works as by the land")
+	_check(ServerFacts.read(facts.merged({"name": ["x"], "pw": 1, "p": "15", "c": 7}, true)).get("password") == false, "values of another kind do no harm")
+
+
+## The message of the day (Motd): the host of someone else's server writes it, every player reads it.
+func _test_motd() -> void:
+	var says := {
+		"  Привет,   путник!  ": "Привет, путник!",
+		"Раз\r\nдва\rтри\u2028четыре": "Раз\nдва\nтри\nчетыре",
+		"\n\n\nНе бить\n\n\n\nновичков\n\n": "Не бить\n\nновичков",
+		"при\u202Eвет\u200B\u0007 всем": "привет всем",
+		"[bag_is_full]": "bag_is_full",
+		"[[[bag_is_full]]]": "[[[bag_is_full]]]",
+		"Привет\n[bag_is_full]": "Привет\nbag_is_full",
+		"\u001e[\"[you_died]\"]": "[\"[you_died]\"]",
+		"[b]Жирно[/b] и [url=x]ссылка[/url]": "[b]Жирно[/b] и [url=x]ссылка[/url]",
+		"Наш сайт https://evil.example/a?b=1 тут": "Наш сайт … тут",
+		"HTTP://EVIL.example": "…",
+		"зайди на www.evil.example": "зайди на …",
+		"чат: discord.gg/abc123": "чат: …",
+		"сайт evil.com, заходите": "сайт …, заходите",
+		"javascript://x": "…",
+		"h\u200Bttps://evil.example": "…",
+		"Рейды в 19.30, т.е. вечером, и т.д. Версия v0.6.1650. Да/нет.": "Рейды в 19.30, т.е. вечером, и т.д. Версия v0.6.1650. Да/нет.",
+		"": "",
+		" \n \n ": "",
+	}
+	for t: String in says:
+		_check(Motd.clean(t) == says[t], "%s -> %s" % [JSON.stringify(t), JSON.stringify(Motd.clean(t))])
+	var long := Motd.clean("ж".repeat(100000))
+	_check(long.length() == Motd.MOST, "a long one is cut")
+	var many := Motd.clean("\n".join(range(40).map(func(i: int) -> String: return "п%d" % i)))
+	_check(many.split("\n").size() == Motd.LINES and many.contains("п39"), "its lines past the last go on in it: %s" % JSON.stringify(many))
+	var cut_key := Motd.clean("я".repeat(Motd.MOST - 14) + "\n[bag_is_full]!")
+	_check(not Lang.is_key(cut_key.split("\n")[-1]) and Lang.written(cut_key) == cut_key, "nor is a key made by the cut: %s" % JSON.stringify(cut_key.right(16)))
+	_check(Motd.clean(Motd.clean(many)) == Motd.clean(many) and Motd.clean(says.keys()[1]) == Motd.clean(Motd.clean(says.keys()[1])),
+		"cleaned twice is the same")
+	_check(Motd.typed("Раз\\nдва") == "Раз\nдва" and Motd.one_line("Раз\n\nдва") == "Раз два", "a command writes a new line as \\n; the chat takes one line")
+	_check(Motd.has_link("на evil.com!") and not Motd.has_link("Привет. Да, т.е. нет"), "the host is told of a link")
+	# The host writes it by a command, a player does not; the settings file keeps it and nothing the command line said.
+	var was := Config.file
+	Config.file = "user://motd_test.cfg"
+	var f := ConfigFile.new()
+	f.set_value("server", "title", "Дача")
+	f.set_value("server", "motd", "Старое\nсообщение")
+	f.save(Config.file)
+	var cfg := Config.new()
+	cfg.read()
+	_check(cfg.motd == "Старое\nсообщение", "the settings file's message is read: %s" % cfg.motd)
+	cfg.take_args(PackedStringArray(["--password", "тайна", "--port", "8123", "--motd", "Из\\nстроки"]))
+	_check(cfg.motd == "Из\nстроки", "the command line's is taken over it")
+	var net := Server.new(null, cfg, {"mods": []})
+	net.keep_setting = cfg.keep
+	_check(net.command("motd новое", Server.ROLE_PLAYER).contains("owner") and cfg.motd == "Из\nстроки", "a player does not write it")
+	_check(net.command("/motd", Server.ROLE_HOST) == "message of the day: Из\nстроки", "a host reads it")
+	net.command("/motd Не бить новичков\\nСклад у моста http://evil.example", Server.ROLE_HOST)
+	_check(cfg.motd == "Не бить новичков\nСклад у моста …", "and writes it: %s" % cfg.motd)
+	f = ConfigFile.new()
+	f.load(Config.file)
+	_check(f.get_value("server", "motd") == cfg.motd and f.get_value("server", "title") == "Дача"
+		and not f.has_section_key("server", "password") and not f.has_section_key("server", "port"),
+		"the file keeps it, and not the password of the command line")
+	net.command("motd -")
+	f.load(Config.file)
+	_check(cfg.motd == "" and f.get_value("server", "motd") == "" and net.command("motd").begins_with("no message"), "«-» takes it away")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Config.file))
+	Config.file = was
+
+
 
 
 ## What a server tells the game to keep its map under (the welcome's `map`) names a folder on the player's device: only a

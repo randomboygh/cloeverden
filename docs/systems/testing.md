@@ -19,7 +19,8 @@ run for which system — [../testing/TESTING_GUIDE.md](../testing/TESTING_GUIDE.
 - Tests live in `tests/` (`run_tests.gd` + `unit/<topic>_test.gd`, the scene tests `save_test`, `progress_test`,
   `frame_test`, `server_test`, `browser_smoke.mjs`); `tests/run_all.sh` runs them side by side.
 - Tools (lint, validate, reports, screenshots, generators of art) are in `tools/`; the list is in the guide.
-- CI is `.github/workflows/build.yml`; every green merge into `main` makes the release `v<stage>.<PR>`.
+- CI is `.github/workflows/build.yml`; every green merge into `main` makes the release `v<stage>.<PR>`. Once a night
+  `nightly.yml` plays main's web build for half an hour, for what grows with the time played.
 - Every PR has the lines `Что нового [вид]: …` and `What's new [kind]: …`.
 
 **In more detail.** `plan/architecture/testing-tools.md` (the idea; the section «What there is now» — the current).

@@ -12,6 +12,7 @@
   slope: true
   priority: 2
   side_fray: 3
+  marks: scree
   item: stone
   dig: shovel
   toughness: 2

@@ -203,6 +203,8 @@ class Who extends RefCounted:
 	var sacks: Array[Vector3] = []
 	var item := ""
 	var said: Array[String] = []
+	## Till when it whistles (ActionsTame.whistle).
+	var whistling_until := 0.0
 	## Where it looks (see facing_step).
 	var facing := Vector2i(0, -1)
 	## The vessel it sits in (ActionsBoat): its item, id and seat.

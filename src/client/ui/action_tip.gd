@@ -36,9 +36,7 @@ func show_words(words: Dictionary) -> bool:
 	if words == _shown:
 		return false
 	_shown = words
-	for c in _rows.get_children():
-		c.queue_free()
-		_rows.remove_child(c)
+	Kit.clear(_rows)
 	if words.is_empty():
 		return true
 	_title = null

@@ -28,12 +28,39 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   the ready light is only laid out anew. Before, everything was counted whole in a frame and in a forest gave «engine» freezes
   of 100–200 ms on a phone. The time goes into the log as the part «rays».
 - `src/client/view/pixel_textures.gd` — the atlas of materials from the mods' textures, bark as virtual
-  materials after the real ones, grass, shrubs, cloud noise; `tint` — the mean colour for maps and particles.
+  materials after the real ones, the marks of natural ground under them ([rules.md](rules.md)), grass, shrubs, cloud noise; `tint` — the mean colour for maps and particles.
 - `src/client/view/voxel_model.gd`, `voxel_props.gd` — the voxel models of things from
   `content/<mod>/models/<model>.png` (`VoxelModel.from_image`), in the code only a lump of a block, a sack and
   a bundle. `build_mesh` draws a quad for every open voxel face; `build_merged_mesh` merges the open faces of one
   side, layer, colour and flag into rectangles (optimization row 16, DRAW-6A: all things' models 125,552 → 44,000
   triangles), with `shape_only` whatever their colour (13,236: a caster for the sun, DRAW-6C).
+- `src/client/view/voxel_contour.gd` — the contour round every thing of voxels: placed, hung, held up in the build mode,
+  lying, thrown, a vessel with its oars and cargo, a campfire's logs (the user's ask 2026-12-22). A line a pixel of the
+  picture wide where the thing ends on the screen, of the colour of the voxels it runs along: 0.57 of it, 0.78 on the
+  side of the sun or the moon (`CONTOUR_DARK`, `CONTOUR_LIT` of `world.gdshader`, his pick of three).
+  - It is part of the model's own mesh (`VoxelContour.add`, at the end of `build_mesh` and `merged_faces`), so a thing
+    with it is one draw call with the world's material as before; no pass over the screen, no texture, no varying more. A
+    yard of 440 things: 598 draw calls with it and without, 82,668 → 110,214 triangles.
+  - A voxel model's outline runs only along its sharp edges, where a face that is seen meets one that is not. Each such
+    edge is a strip of no width (flag `MeshFaces.CONTOUR` on material 63); `vertex()` pushes its outer corners a pixel out
+    of the thing in the views that see the one face and not the other. Any other shader draws nothing of it.
+  - No line where the thing itself goes on less than `STEP` 4 voxels behind the edge (a lid's rim, a hoop, a board's
+    step), nor in a gap of a pixel or two: looked up once a model along the lines of sight of the eight resting views
+    (`_sight`), five bits a strip (`LOOKS`). None where the thing goes on past its cells (`VoxelModel.goes_on`: a fence's
+    rails, a window set in a wall) nor under a vessel's waterline (`sunk`).
+  - Toward a torch, a fire or a lamp, in the hand too, the line takes the light of the face turned to it, seen or not, and
+    gleams a little (`CONTOUR_OWN`, `CONTOUR_GLEAM`; `light()`, by the varying of the snowdrifts' lean): at night a dark
+    thing shows its shape by the fire. The frame costs the same (110 ms with and without on the software renderer).
+  - None on the always-on screen (`aod_flat`: it draws outlines of its own), in the first-person view, on the blueprint's
+    ghosts, on a window's glow; the models that are cells of the land (`ModelCells`: crystals) are part of the rock.
+  - «Object outlines» in «Graphics» (Settings `contour`, `VoxelContour.on`) off: the meshes are made without the strips,
+    what is drawn already is made anew, the nearest first (`Props.recontour`, `Boats.recontour`). In the heat, where a
+    thing sways row by row, its strips are a voxel long (`EACH`).
+  - `tests/unit/voxel_contour_test.gd` reads the strips as the shader does and lays them on a picture of the model: the
+    line is unbroken in the four straight views and all but unbroken in the four aslant (a pixel or two at a corner).
+- `src/client/view/sprite_outline.gd` (`shaders/sprite_outline.gdshader`) — the line round a figure: a twin of its sprite a
+  pixel wider, behind it, that follows its mesh, place, frame, depth and water (`follow`); round the one a weapon is aimed
+  at (`AimMarks`) and, in blue, round a player nobody may hit (`Others`).
 - `src/client/view/hull_shade.gd` — the shadows a vessel's model throws on itself in the sun or the moon (`Boats`): a
   face turned to the light is in shade where a ray from its middle toward the light meets a voxel of the model
   (`_blocked`, cell by cell), worked out once per quantized way of the light in the model's own space (`key_of`,

@@ -138,8 +138,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   lighter than the ice, on the clock of prints on ice): pushing, one blade a stride running out to its side; coasting,
   two side by side.
 - Gestures (decision 183): `src/shared/game/gestures.gd` — the list `LIST` (wave, yes, no, point, here, bow,
-  clap, sit: the wheel's words, the animation of `player.yaml`, seconds; «sit» — until movement and with no icon
-  over the head, `icon: false`), `make` (the
+  clap, sit, whistle: the wheel's words, the animation of `player.yaml`, seconds; «sit» — until movement and with no icon
+  over the head, `icon: false`; the whistle — while walking too (`moves`), heard (`sound`), and it calls the player's own
+  animals (`calls`, [yard.md](../wildlife/yard.md) «The whistle»)), `make` (the
   request `gesture`, the name is checked against the list, "" — stop), `now_of` (a gesture ends by time, on
   movement, in water, in a boat, in sleep). A sneeze (`SNEEZE`, a cold's; not in the list, so never asked for) is made by
   the server (`Gestures.sneeze`, not over another gesture, asleep or swimming), goes on while walking (`moves`: the
@@ -173,4 +174,4 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   the hands, two pixels square, out beside the chest, then three pixels in each, met in its middle and
   edged with the skin's deepest shade; turned away only the forearms show. The wheel of gestures —
   `src/client/ui/gesture_wheel.gd` (a button beside the chat in the top row, the key C, digits 1–8 in the
-  wheel).
+  wheel; the ninth, the whistle, has its own key J, which needs no wheel).

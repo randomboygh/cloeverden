@@ -38,7 +38,8 @@ an entry is `[ms from the start, level, category, text, detail]`.
 - A line: `   12.345 W* net: text` (seconds, level, `*` for detail, category). The file starts with
   `# <role> · <build> · started <time> · <OS>`.
 - A load of a world in the browser leaves its steps where a hung page keeps them (`LoadTrace`,
-  `src/client/common/load_trace.gd`): from `start_world` until the main menu closes, every step about to begin
+  `src/client/common/load_trace.gd`): from `start_world` until the main menu closes, and in the menu's own scene
+  (`start.gd`) from the rest of the scripts asked for until the world or the window they are for, every step about to begin
   that the code tells through `Journal.trace` (the server's steps, each chunk made or restored row by row, each
   chunk meshed and its parts finished, the frame's parts by `PerfPanel.note`, the moment the world is ready,
   the warm-up's steps) goes at once into `localStorage` (`cloeverden_load_trace`, the last 40). A load that ends
@@ -218,14 +219,17 @@ together now). The runs:
   that finds the one that costs however many came at once): the place `novelties` of the benchmark's world, rows of
   the latest things in a clearing of the pine wood (`content/core/bench_world.yaml` `novelties`: the hives with their
   bees, a wind chime, a sundial, a greenhouse, a pumpkin lantern, a jar of fireflies, rugs, a scarecrow, the training
-  straw, the figurines' shelf; their lights lit). Their day is set against the forest's base; against it, group
+  straw, the figurines' shelf, the yard's coops, feeder, waterer and nest, a pillow, a soapstone stove burning, the arch of tusks, an ice lantern; their lights lit). Their day is set against the forest's base; against it, group
   «Novelties»: all of them left out, then each kind of thing left out in turn (`Props.leave_out`: drawn as if gone with
   all the client does for them, their lights, bees, chimes; the world keeps them: what a case gains is what that thing
   costs); the place `reef`, the beach of a warm far island with its coral reef north (the plan's `islands` 1):
   its day against the forest's, then with the grass and the corals hidden against it; the novelties in a storm's wind
   and under the photo mode's noir filter (`BenchPlans.NOVELTIES`, case key `photo_filter`: its grade pass) and with the morning's hoarfrost held (case key `hoar`, `Sky.hoar_pin`) and the diamond dust of a hard frost held
-  (case key `dust`, `Sky.dust_pin`) and with «Chromatic aberration» and a strong «Soft glow» on (case key `values`:
-  their taps in the grade), and by the lake's shore (place `water`, case «lake shore, day») a frost's steam over open water held against its day there (case key `steam`, `WaterEffects.steam_pin`); the place
+  (case key `dust`, `Sky.dust_pin`), with a yard of 24 hens round the player, a mark over each (case key `flock`, `BenchFlock`), and with «Chromatic aberration» and a strong «Soft glow» on (case key `values`:
+  their taps in the grade) and with the things drawn without their contour («Object outlines» off: what the case gains
+  is what the contour costs) and with the border of the peaceful circle laid by the player (case key `peace`,
+  `Land.take_start`) and with a gem card alive over the whole screen (case key `card`, `CardViewer`: its shader at
+  every pixel), and by the lake's shore (place `water`, case «lake shore, day») a frost's steam over open water held against its day there (case key `steam`, `WaterEffects.steam_pin`); the place
   `steppe`, a meadow of this world made a steppe (the plan's `lands`: [biome, place, cells round it]): its day, then
   the steppe in bloom held at its height against it (case key `phenomenon`, `Settings.set_phenomenon`: the bloom with
   the most plants, 3.4 a cell instead of 2.1); then the novelties'

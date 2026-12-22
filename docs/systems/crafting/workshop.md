@@ -78,7 +78,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   into a chest; `knows`) and the skill of its work has reached its `level` (decision 202: `Crafting.level_reached`, the best
   level ever, `SkillSet.best_level_of`; a skill's new level calls `learn`, told «Ремесло, уровень 2: новые
   рецепты …»); the signal `learned`. The known recipes are saved (`known`), so a faded skill keeps them; a save
-  without `known` keeps all its things opened. `locked()` — those a level short, for the book. `Workshop.why_not`
+  without `known` keeps all its things opened. `locked()` — those a level short, for the book; `locked(stations)` — of
+  them those made at one of these, for the craft tab opened at a station where none is known yet. `Workshop.why_not`
   refuses one a level short (`[needs_skill]`). `almost()` — the recipes one thing short for the knowledge book (decision
   200): two things or more to use up, all had but one, and that one found in the world or made by a known
   recipe, so the book looks at most a step ahead (no iron sickle before the bloomery). A recipe that needs a tool of a class that no item in the world has (a world
@@ -92,7 +93,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   `can_do`), a making at a time, from what the character has had and what the world gives to its tools; levels on the way
   are not asked. So a kiln comes before a mug, and what nothing is made of is no step. A step that waits for another one
   told weighs a tenth (`WAITING`), so the three lead different ways. `prepare()` turns the ways into tables of numbers
-  once for the set loaded (~30 ms on a PC, made ahead in the pause: `HudMenus._ahead`), a look at a character then takes
+  once for the set loaded (~30 ms on a PC; made ahead a part a frame as the game begins: `prepare_part`, `HudMenus._process`), a look at a character then takes
   ~6 ms.
 - `src/shared/game/quality.gd` — the quality of things (decision 181): a number 1–100 at a stack
   (`Inventory.quality`), 50 — as before quality. What is got by hands (`by_hand_of`: gathering, chopping,
@@ -108,7 +109,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   Farming skill a little on top (`ActionsFarm.crop_quality`): better seeds give a better harvest. In the bag —
   a barely noticeable inner glow of the cell's background under the icon by grade: from the edges to the
   centre, smoothly fading, and the more noticeable the better the thing (`grade`: bad — reddish, plain —
-  grey, ordinary — warm, good — greenish, excellent — golden; `HotbarSlot.grade`, `GRADE_TINTS`) and the chip
+  grey, ordinary — warm, good — greenish, excellent — golden; `HotbarSlot.grade`, `GRADE_TINTS`, `ItemIcons.glow_of`
+  for a stack: the hotbar, the bag, the chests, a trade) and the chip
   «Quality» in the description (`FactChips.item_groups`, where durability, satiety and warmth are too — with
   quality).
 - `src/shared/game/marks.gd` — maker's marks (backlog 2о item 5): a thing made by hand that is a tool or a weapon,
@@ -142,8 +144,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   crafter: what is made by hand goes on all along; what is made at a station, as long as one stands near the place come
   back to that they may use; at a fire, only while it burned last (`Placed.burned`), with bellows faster; the first job
   that cannot be worked on stops the rest. What is made goes the same way (`Workshop.finish`: the bag, a chest near, the
-  feet; the skill grows, the tools wear), but is told in one line, «Made while you were away: …» (`line_of`), which waits
-  for the loading screen to go (`Hud.behind_loading`). A job queued since the return (`CraftQueue.serial`) gets none of
+  feet; the skill grows, the tools wear, `Workshop.made` tells the collectible cards of it), but is told in one line, «Made
+  while you were away: …» (`line_of`), with no sound of each (`Workshop.catching_up`), and the line waits for the loading
+  screen to go (`LateNotices`). A job queued since the return (`CraftQueue.serial`) gets none of
   that time. A single player's world does not run while the game is closed, so nothing is made up for there. Not to be
   changed: in the world, a crafter who walks away from the station still makes the queue wait.
 - `Workshop.queued_count(id)` — how many of an item the queue makes; `Workshop.lacking_jobs(short)` — for the build

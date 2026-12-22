@@ -61,10 +61,16 @@ const PERSON_WITS := 2.0
 ## for none. A shot (`shot`) reaches up too: one sitting up a tree or in a crown (perched,
 ## a squirrel fled up its trunk) as high as the reach, though not one in flight.
 func in_front(at: Vector3, dir: Vector2, reach := STRIKE_REACH, cone := STRIKE_CONE, shot := false) -> Animal:
-	var best: Animal = null
+	return ahead(animals, at, dir, reach, cone, shot)
+
+
+## The one of `list` in front of `at` (see in_front): the client's copy of the animals (RemoteWildlife) asks
+## it of its own, so the action button names what the server would do.
+static func ahead(list: Array, at: Vector3, dir: Vector2, reach: float, cone: float, shot: bool) -> Variant:
+	var best: Variant = null
 	var best_d := INF
 	var way := dir.normalized() if dir.length() > 0.01 else Vector2.ZERO
-	for a in animals:
+	for a in list:
 		if a.gone or a.health <= 0 or a.flying:
 			continue
 		if (a.perched and not shot) or absf(a.pos.y - at.y) > (reach if shot else 1.5):

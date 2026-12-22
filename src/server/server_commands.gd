@@ -33,6 +33,8 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 			for key in accounts:
 				accounts[key].link.hear(0, "[server_name]", rest)
 			return "said: " + rest
+		"motd":
+			return _motd(rest)
 		"kick":
 			var a := _find(rest)
 			if a == null:
@@ -117,6 +119,7 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 			return test_command.call(rest, role)
 		"help", "?":
 			return "\n".join(["who: who is in the world; say <words>: tell everyone; kick <who>: put out; stop: stop the server",
+				"motd: the message of the day everyone sees who comes in; motd <text>: write it (\\n a new line); motd -: none",
 				"give <who> <item> [count]: give; tp <who> <x> <y> <z> | <to whom>: move (cells)",
 				"ban <who or name>, unban <name>, bans: blocking; whitelist on|off|add <name>|remove <name>: let in only the listed",
 				"op <who>, deop <name>, hosts: who may give commands in the chat with «/» (op, deop, stop: the owner)",
@@ -163,6 +166,15 @@ func _on_team_chat(text: String, key: String) -> void:
 		var b: Account = accounts[k]
 		if session.teams.together(a.id, b.id):
 			b.link.hear(a.id, a.name, text, true)
+
+## "motd [text]": the message of the day (Config.motd): shown, written anew («\n» a new line) or, by «-», taken
+## away; the settings file keeps it, the players here are told (flush).
+func _motd(rest: String) -> String:
+	if rest != "":
+		config.motd = "" if rest == "-" else Motd.typed(rest)
+		if keep_setting.is_valid() and not keep_setting.call("motd"):
+			return "the message holds until the server stops: its settings file could not be written"
+	return "message of the day: " + config.motd if config.motd != "" else "no message of the day; motd <text> writes one"
 
 ## "give <who> <item> [count]": into the player's bag (an item by its id, the
 ## end of its id or its name).
@@ -355,7 +367,7 @@ func add_bot(name: String) -> Account:
 	a.link.who.looks = Looks.random(RandomNumberGenerator.new())
 	a.link.who.start_bag()
 	a.link.who.teleport(world_info.spawn)
-	a.link.who.find_home(session.placed)
+	a.link.who.find_home(session.placed, world_info.spawn)
 	session.teams.seen(a.id, a.name)
 	accounts[a.key] = a
 	if not wild:

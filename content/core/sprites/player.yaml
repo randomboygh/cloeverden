@@ -123,6 +123,11 @@ animations:
   sneeze:
     frames: [50, 50, 57, 0, 0, 0]
     fps: 4.0
+  # A whistle to one's own animals (Gestures «whistle», 2 s): a breath in with the eyes shut (the nod's
+  # frame), then beckoned (the beckon's two) while it sounds.
+  whistle:
+    frames: [50, 54, 55, 54, 55, 54, 55, 0]
+    fps: 4.0
   # Playing an instrument (decision 210, Music; an item's `play_anim`), standing, its two frames in turn
   # while its music goes on; the instrument is drawn in the frames (the `oar` layers), not held.
   play_pipe:

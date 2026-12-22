@@ -1,7 +1,9 @@
 # Skills (decision 164): they grow from useful work of their kind (role) and speed it up. Points are seconds
 # of work: a swing that did something, as long as it lasts; an item from a recipe, its time (the same
 # recipe repeatedly gives less and less); where the work has no time of its own, a whole item gives each (a hunted animal,
-# a caught fish; for a recipe skill, the least a recipe made gives: cooking 12 a dish). levels — the number of levels; first — points for the first, each next one growth times dearer;
+# a caught fish; for building, each new block, road, fence or thing, 1; for a recipe skill, the least a recipe made gives:
+# cooking 12 a dish, smithing 12). levels — the number of levels; first — points for the first (smithing 30, decision 255:
+# what a smith smelts takes far longer to dig and to fell than to smelt), each next one growth times dearer;
 # speed — how much faster the work is at the last level (a share of the pace gain: 1 — twice as fast, for swimming —
 # twice as fast swimming; 1 by default); yield — the chance at the last level to get one more piece of what the
 # work gives; quality — how many quality points (out of 100) the skill at the last level adds to what is gathered or to the cap
@@ -78,6 +80,8 @@
   group: make
   heir_of: craft
   order: 3
+  first: 30
+  each: 12
   quality: 50
   effort: 0.0
 - id: building
@@ -88,6 +92,7 @@
   role: build
   group: make
   order: 4
+  each: 1
   quality: 0
 - id: cooking
   title: "[core.skills.cooking]"

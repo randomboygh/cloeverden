@@ -142,6 +142,7 @@ func start_world() -> void:
 	save.track("crafting", host.workshop)
 	save.track("skills", host.player.skills)
 	save.track("finds", host.player.finds)
+	save.track("album", host.player.album)
 	Music.from_saved(host.player, save.player_record.get("melodies"))
 	host.workshop.settle()
 	actions = session.actions
@@ -218,18 +219,22 @@ func _join_world() -> void:
 	clock.world = world
 	# The rules are asked only what they read of the world (the cursor's preview, what
 	# a bush gives); what they would change comes from the server as events.
-	actions = WorldActions.new(world, clock, rules)
+	actions = RemoteActions.new(world, clock, rules)
 	actions.plans = plans
+	actions.wildlife = wildlife
+	actions.land = land
 	_watch_actions()
 	gen.changed.connect(chunks.remesh_chunk)
 	freeze_log.watch()
 	_build_scene()
 	player.position = welcome.at
+	land.take_start(welcome.get("start"))
 	save.player_placed = true
 	settings.apply()
 	mirror.replay()
 	gen.home = chunks._player_chunk()
 	mirror.send_input()
+	peace_view.look()
 	chunks.prepare(gen)
 	loading_stage = ""
 	_stages_done = _stages_count
@@ -340,6 +345,9 @@ func _build_menu() -> void:
 	if play_at_once:
 		play_at_once = false
 		menu.play(MainMenu.back_to)
+	elif not MainMenu.asked.is_empty():
+		# A button of the menu's own scene that needed the rest of the game (start.gd).
+		menu.press_asked()
 	elif ServerLink.show_host:
 		# The server was made (or not) by the restart: its window.
 		ServerLink.show_host = false

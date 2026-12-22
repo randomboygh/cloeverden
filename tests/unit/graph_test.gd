@@ -163,6 +163,14 @@ func _test_ways() -> void:
 	_check("net" in vias.call("animals:ladybird"), "a ladybird is caught with a net, from nothing named")
 	_check(vias.call("tools:gold_grain").count("pan") == 1, "a pan's rare find is one way: %s" % [vias.call("tools:gold_grain")])
 	_check(not "recipe" in vias.call("plants:apple_juice"), "recipes are left to the book's recipes")
+	# Made a part at a time (the game does it ahead of the book); asked for in the middle, they are finished.
+	ContentWays._shared = null
+	var parts: RefCounted = ContentWays.begun()
+	for i in 20:
+		parts.step()
+	_check(parts.ways.size() < w.ways.size(), "twenty parts are not all the ways")
+	_check(is_same(ContentWays.shared(), parts) and not parts.step() and parts.ways == w.ways and parts.sources == w.sources
+		and parts.leads == w.leads and parts.uses == w.uses, "the ways begun in parts and finished are those made at once")
 
 
 ## The content as it is: everything can be had from the start, and what a tool gets is
@@ -188,6 +196,16 @@ func _test_full_set() -> void:
 		and not "`tools:forge` is the station of one recipe only" in said and not "is the station of one recipe only" in said,
 		"acorns are roasted and cones light fires, every station makes two things or more: %s" % said)
 	_check(g.cycles().is_empty(), "no cycle blocks anything in the full set")
+	# What stands in the houses of the demo and test worlds goes into a copy of them (Plans.capture; a grave and a
+	# collectible card do not).
+	var had := {}
+	g._settle(had, {}, true, false)
+	var never := {}
+	for gen in [TestGround.new(), load("res://src/shared/world/demo_world.gd").new(WorldStore.DEMO_SEED, 48, {})]:
+		for t: Array in gen.plan_things():
+			if not had.has("items/" + str(t[0])) and not Items.get_item(t[0]).get("grave", false) and not Items.get_item(t[0]).get("card", false):
+				never[t[0]] = true
+	_check(never.is_empty(), "nothing the demo and test worlds set down is a thing no one can make or find: %s" % [never.keys()])
 	# Decision 247: a smokehouse was a crafter's at level 2, the smoking a cook's at 3.
 	_check(not g.findings.any(func(f: Dictionary) -> bool: return f.check in ["early_station", "early_recipe"]),
 		"a station opens together with its first recipe, and no recipe before its station: %s" % said)

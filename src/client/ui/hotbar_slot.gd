@@ -6,12 +6,13 @@ extends Control
 ## burning, or how full a bag is, its colour running by how much (strip_color), that of a tool
 ## about to break blinking at each stroke with it (blink);
 ## the well faintly tinted by the grade of the thing's quality, stronger toward its edges
-## the better the thing (Quality);
+## the better the thing (Quality), or by a collectible card's grade;
 ## the picture faint when the thing cannot be used now (`inactive`).
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
+const NarrowDigits := preload("res://src/client/common/narrow_digits.gd")
 
 signal pressed
 ## A finger (or the mouse) held on a slot that `holds` for HOLD_MS without moving off:
@@ -22,6 +23,10 @@ signal held
 const KEY_COLOR := Color("#7a6850")
 ## The picture of a thing that cannot be used now.
 const INACTIVE := Color(0.55, 0.55, 0.55, 0.45)
+## The picture of a recipe a level keeps closed.
+const CLOSED := Color(0.8, 0.8, 0.8, 0.5)
+## What the frame and a pixel inside it take of the cell's width: a number wider than the rest would reach over them.
+const NUMBER_ROOM := 6
 
 var texture: Texture2D:
 	set(v):
@@ -45,6 +50,12 @@ var number := "":
 	set(v):
 		if v != number:
 			number = v
+			queue_redraw()
+## Its number in digits half as wide (NarrowDigits): a cell too small for the font's (the craft queue's).
+var narrow := false:
+	set(v):
+		if v != narrow:
+			narrow = v
 			queue_redraw()
 var key := "":
 	set(v):
@@ -108,7 +119,7 @@ var fill_color := Color(0, 0, 0, 0):
 		if v != fill_color:
 			fill_color = v
 			queue_redraw()
-## The grade of the quality of the thing in the slot (Quality.grade), a faint inner glow
+## The grade of the thing in the slot, of its quality or a collectible card's own (ItemIcons.glow_of), a faint inner glow
 ## of GRADE_TINTS from the well's sides toward its middle, under the icon; below 0 none.
 var grade := -1:
 	set(v):
@@ -144,7 +155,12 @@ const MARK_EDGE := Color(0.25, 0.15, 0.05)
 ## Poor, plain, normal, good, excellent: a colour and how much of it lies at the well's
 ## edges (the better, the more the edges glow).
 const GRADE_TINTS := [[Color(0.85, 0.35, 0.25), 0.10], [Color(0.6, 0.6, 0.6), 0.06],
-	[Color(1.0, 0.95, 0.8), 0.07], [Color(0.45, 0.85, 0.4), 0.20], [Color(0.95, 0.75, 0.3), 0.30]]
+	[Color(1.0, 0.95, 0.8), 0.07], [Color(0.45, 0.85, 0.4), 0.20], [Color(0.95, 0.75, 0.3), 0.30],
+	# From CARD_TINTS on the grades of a collectible card (Cards.GRADES, ItemIcons.glow_of) in the colours of their
+	# frames: paper, copper, silver, gold, and a gem card's many round the cell.
+	[Color("efe3c2"), 0.14], [Color("f07a3c"), 0.38], [Color("a4c8ff"), 0.40], [Color("ffc832"), 0.46],
+	[[Color("ff5fae"), Color("b77bff"), Color("4fc3ff"), Color("6fffc4"), Color("ffe070")], 0.62]]
+const CARD_TINTS := 5
 ## How deep the glow reaches from a side, as a share of half the well (it fades out smoothly).
 const GLOW_DEPTH := 0.7
 ## The glows' textures, made once (GLOW_SIDE pixels square).
@@ -165,6 +181,13 @@ var inactive := false:
 			inactive = v
 			queue_redraw()
 
+## The skill level a recipe's cell waits for (the craft tab opened at a station), 0 for none: the
+## well and its picture pale, and a star with the level in the bottom right corner, as bright as ever.
+var closed := 0:
+	set(v):
+		if v != closed:
+			closed = v
+			queue_redraw()
 ## How opaque the whole cell is drawn (a thing that cannot be made, a slot of the bag
 ## sorted out): the cell's own colours are faded, never its `modulate`, which the
 ## words on their own canvas item (see _ink) would not follow, and which would cost the
@@ -381,12 +404,14 @@ static func _tint(g: int) -> Texture2D:
 	if _tints.is_empty():
 		var half := GLOW_SIDE * 0.5
 		for t: Array in GRADE_TINTS:
-			var c: Color = t[0]
+			var ring: Array = t[0] if t[0] is Array else [t[0]]
 			var img := Image.create(GLOW_SIDE, GLOW_SIDE, false, Image.FORMAT_RGBA8)
 			for y in GLOW_SIDE:
 				for x in GLOW_SIDE:
 					var side := minf(minf(x + 0.5, GLOW_SIDE - x - 0.5), minf(y + 0.5, GLOW_SIDE - y - 0.5))
 					var k := 1.0 - smoothstep(0.0, 1.0, side / (half * GLOW_DEPTH))
+					var turn := (atan2(y + 0.5 - half, x + 0.5 - half) / TAU + 0.5) * ring.size()
+					var c: Color = ring[int(turn) % ring.size()].lerp(ring[(int(turn) + 1) % ring.size()], fposmod(turn, 1.0))
 					img.set_pixel(x, y, Color(c, float(t[1]) * k * k))
 			_tints.append(UiAtlas.add(img))
 	return _tints[g]
@@ -411,6 +436,11 @@ func set_glass_inside(on: bool) -> void:
 	queue_redraw()
 
 
+## Where the marks of the top left corner begin: after the cell's tag when it has one.
+func _marks_from() -> float:
+	return 4.0 if tag == "" else 7.0 + UiStyle.text_width(Lang.t(tag), UiStyle.FONT_SIZE, UiStyle.font())
+
+
 func _draw() -> void:
 	var ci := get_canvas_item()
 	var faded := Color(1, 1, 1, fade)
@@ -420,10 +450,10 @@ func _draw() -> void:
 			Rect2(Vector2.ONE * TINT_INSET, size - Vector2.ONE * TINT_INSET * 2.0), false, faded)
 	if texture != null:
 		draw_texture_rect(texture, Rect2(((size - icon_size) * 0.5).floor(), icon_size), false,
-			(INACTIVE if inactive else Color.WHITE) * faded)
+			CLOSED if closed > 0 else (INACTIVE if inactive else Color.WHITE) * faded)
 	if star:
-		_draw_pixels(CUP_PIXELS, CUP_GOLD, Vector2(4.0, 4.0), faded)
-	var mark_x := 11.0 if star else 4.0
+		_draw_pixels(CUP_PIXELS, CUP_GOLD, Vector2(_marks_from(), 4.0), faded)
+	var mark_x := _marks_from() + (7.0 if star else 0.0)
 	if skipped:
 		_draw_pixels(SKIP_PIXELS, SKIP_RED, Vector2(mark_x, 4.0), faded)
 		mark_x += 7.0
@@ -451,9 +481,16 @@ func _draw() -> void:
 		# The slot's number is a quiet mark: dim and without the outline.
 		var kw := UiStyle.text_width(key, fs, font)
 		font.draw_string(on, Vector2(size.x - 3 - kw, 3 + font.get_ascent(fs)).round(), key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, KEY_COLOR * faded)
-	if number != "":
+	if number != "" and narrow:
+		NarrowDigits.draw(on, NarrowDigits.fitted(number, size.x - NUMBER_ROOM), size - Vector2(3, 3), faded)
+	elif number != "":
 		var w := UiStyle.text_width(number, fs, font)
 		_text(on, font, number, Vector2(size.x - 3 - w, size.y - 3 - font.get_descent(fs)), UiStyle.INK * faded)
+	if closed > 0:
+		var level := str(closed)
+		var w := UiStyle.text_width(level, fs, font)
+		_text(on, font, level, Vector2(size.x - 3 - w, size.y - 3 - font.get_descent(fs)), UiStyle.INK)
+		_draw_pixels(LIKED_PIXELS, CUP_GOLD, Vector2(size.x - 3 - w - 8, size.y - 10), Color.WHITE)
 
 
 ## A small mark (CUP_PIXELS, SKIP_PIXELS, LIKED_PIXELS) in `color` with its top left at `at`, a dark pixel round it.

@@ -100,6 +100,18 @@ func _rule_social(kind: String, args: Array) -> Variant:
 		Protocol.MELODY_DELETE:
 			if _fit(args, [TYPE_INT]):
 				return session.music.delete(who, args[0])
+		Protocol.ALBUM_MAKE:
+			if _fit(args, [TYPE_STRING, TYPE_INT]):
+				return who.album.make(args[0], args[1])
+		Protocol.ALBUM_WILD:
+			if _fit(args, [TYPE_STRING]):
+				return who.album.use_wild(args[0], session.clock.day)
+		Protocol.ALBUM_TAKE:
+			if _fit(args, [TYPE_STRING, TYPE_INT]):
+				return CardThings.take_out(who, args[0], args[1])
+		Protocol.ALBUM_PUT:
+			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
+				return CardThings.put_in(who, args[0])
 		Protocol.PLAY_MELODY:
 			if _fit(args, [TYPE_INT, TYPE_INT]):
 				return session.music.play(who, args[0], _now(), args[1])
@@ -153,6 +165,13 @@ func _rule_social(kind: String, args: Array) -> Variant:
 				Cheats.give_kit(who)
 				return true
 			return false
+		Protocol.ALBUM_KIT:
+			if may_cheat and _fit(args, []):
+				if log_cheats:
+					flagged.emit("cheats", "album_kit")
+				Cheats.give_cards(who)
+				return true
+			return false
 		Protocol.CLEAR_LAND:
 			if may_cheat and _fit(args, []):
 				if log_cheats:
@@ -203,10 +222,12 @@ func _mod_put(mod: String, piece: int, pieces: int, bytes: PackedByteArray) -> V
 	return author.call(mod, whole)
 
 
-## A line of chat: made safe and cut to CHAT_MAX (Protocol.clean_text), told to the server (to the team's
-## members with `team`); false for an empty one or one too soon after CHAT_LINES others.
+## A line of chat: made safe and cut to CHAT_MAX (Protocol.clean_text; a command to COMMAND_MAX), told to the
+## server (to the team's members with `team`); false for an empty one or one too soon after CHAT_LINES others.
 func _chat(text: String, team := false) -> bool:
-	var line := Protocol.clean_text(text, CHAT_MAX)
+	var line := Protocol.clean_text(text, COMMAND_MAX)
+	if team or not line.begins_with("/"):
+		line = line.left(CHAT_MAX)
 	if line == "":
 		return false
 	var now := Time.get_ticks_msec() / 1000.0

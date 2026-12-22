@@ -18,17 +18,23 @@ the `guide` records, `content/core/data/guide.yaml` (`MenuLoading.tips`; [hud.md
   refresh the whole tab each frame for 2 new cells, 20–30 ms a frame on a phone for seconds), and the bag reads its
   things' pictures while shut (`InventoryWindow.warm_icons`, called by the HUD each frame), not in the tap that
   opens it.
+- A wrapping label of the crafting tab gets its panel's width in `CraftPanel.fit_width` before it is shown: with none it
+  is measured a word a line, and `InventoryWindow._place` shortens the list of recipes to one row for it.
 - A JS snippet run from GDScript must be strict and must not touch `arguments` in a wrapper with named
   parameters: that makes an object per call (`gl_watch.gd`).
 - `HotbarSlot.modulate` does not reach the slot's words (they are on its parent's canvas, `_ink`): fade a slot by
   `fade`. A `PatchBox` keeps its fields `@export`, or `duplicate()` (a box padded anew) loses its picture.
+- What is placed by hand beside a label or a container is placed by what that asks for, not by its `size` and `position`:
+  a label not drawn since the language changed keeps the room of its old words, `reset_size()` too (the map's title lay
+  over the place; `UiStyle.text_width`), and a container lays its children out only at the end of the frame (the clock
+  under the build bar; `get_combined_minimum_size`).
 - A touch in the browser arrives also as mouse motion (see [interaction.md](../interaction.md)).
 - While shaders warm up, the HUD is hidden by the loading screen; the interface elements for the warm-up are
   on the world's canvas.
 - While a world is not chosen, `Main.world` is empty and `_process` only watches the screen's safe area: the
   interface modules must not wait for a world on the menu.
 - What watches every touch in `_input` and knows its own by the place alone (the lists scrolled by finger:
-  `DragScroll`, `ScrollRow`, `ScrollColumn`, `SlotStrip`; the bag's sorting by hand, `SlotDrag`) asks
+  `DragScroll`, `ScrollRow`, `ScrollColumn`, `SlotStrip`; the bag's stacks carried by hand, `SlotDrag`) asks
   `src/client/common/covered.gd` (`Covered.at`) at the press whether something drawn over it takes the touch, as
   Godot's GUI would (a later visible control with a mouse filter, a canvas layer above): without it the bag
   scrolled under the settings and the pause's shade (user 2026-12-21; save_test `_bag_under_windows`). A new
@@ -41,7 +47,9 @@ the `guide` records, `content/core/data/guide.yaml` (`MenuLoading.tips`; [hud.md
   takes the press, so a drag begun on it scrolls its list (`DragScroll` lets the cover go) and a lift off it
   takes nothing; a lift on the clear cross empties the field (user 2026-12-15). A drag begun on the field being
   edited, in a list scrolled by finger, scrolls the list too: the field keeps the keys, its caret and its selection
-  (`_on_field_input` takes the moves before the field does; no text drag-and-drop); on focus the caret stands after
+  (`_on_field_input` takes the moves before the field does; no text drag-and-drop); a list that gets shorter under the
+  field being edited (the phone's keyboard coming up) scrolls to it, and to the line being written in a box taller
+  than the list (`_list_resized`, `_show_field`); on focus the caret stands after
   the text and nothing is selected; the caret is drawn while the field is edited (`caret_force_displayed`: in
   the browser the page's focus is on the keyboard's hidden field, and without the window's focus `LineEdit`
   hides the caret); in the browser, when the tab is hidden or shown again, the field releases the keys and the
@@ -117,6 +125,9 @@ the `guide` records, `content/core/data/guide.yaml` (`MenuLoading.tips`; [hud.md
   before the touch, so the touch's release and drags then ask the removed control `can_process()` and the log gets
   `Condition "!is_inside_tree()" is true … can_process` at each such tap. `touch_guard.gd` (from `Main._input`,
   before the GUI) keeps those events from the GUI (v0.5.1005's log).
+- While a window's `visibility_changed` is told, `is_visible_in_tree()` of what stands in it still answers as before:
+  what covers the screen then is asked of the window itself (`HudLayout._cover`: `w.is_visible_in_tree() and
+  w.panel.visible`), never of its panel (the notices stayed aside after the bag was shut).
 - The system's file dialog goes through `system_file_dialog.gd`, never `DisplayServer.file_dialog_show` with a
   lambda: Android's display server keeps the last callback till it is freed after the scripts, and a lambda there
   crashed the game on quitting (`pthread_mutex_lock` under `GodotLib_step`, v0.5.1005).

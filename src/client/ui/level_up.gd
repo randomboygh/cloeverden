@@ -32,13 +32,12 @@ func _ready() -> void:
 
 
 func _on_leveled(id: String, level: int) -> void:
-	var s: Dictionary = Skills.BY_ID.get(id, {})
-	if s.is_empty():
-		return
-	while game.hud.behind_loading():
-		await get_tree().process_frame
-		if not is_inside_tree():
-			return
+	if Skills.BY_ID.has(id):
+		game.hud.when_seen(_tell.bind(id, level))
+
+
+func _tell(id: String, level: int) -> void:
+	var s: Dictionary = Skills.BY_ID[id]
 	var line := Lang.line("[level_of]", [level, s.levels])
 	var faster := roundi(s.speed * level * 100.0 / s.levels)
 	if faster > 0:

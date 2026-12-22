@@ -15,7 +15,7 @@ config/use_custom_user_dir=true
 config/custom_user_dir_name="godot/app_userdata/Cloeverden"
 config/version="0.6"
 config/description="A meditative survival sandbox: a 3D pixel-art world made of levels"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/start.tscn"
 run/flush_stdout_on_print=true
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.5", "GL Compatibility")
@@ -38,6 +38,11 @@ window/handheld/orientation=6
 [gui]
 
 timers/tooltip_delay_sec=100000.0
+
+[input_devices]
+
+; A collectible card tilts with the phone in the hand (src/client/ui/card_stage.gd).
+sensors/enable_gravity.android=true
 
 [physics]
 

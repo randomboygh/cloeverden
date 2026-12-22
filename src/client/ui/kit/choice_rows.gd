@@ -11,7 +11,8 @@ extends RefCounted
 ## "show" — a text standing in for the value; "direct" — the arrows go straight to the
 ## first and the last value; "stop" — the arrows stop at the ends, not going round;
 ## "skip" — a value the arrows pass over; "open" — what an
-## extra button after the arrows does (its icon "open_icon", tooltip "open_tip"); "name_width";
+## extra button after the arrows does (its icon "open_icon", «>» unless given: it leads to a page; tooltip
+## "open_tip"); "name_width";
 ## "wrap" — the name wraps (else it is cut with an ellipsis); "as_is" — the name is a
 ## player's own words, not translated; "switch" — false keeps the arrows on a row of «выкл | вкл».
 ## A row whose values are only off and on (SWITCHES) is a switch (switch.gd) in place of
@@ -85,7 +86,7 @@ func add(parent: Node, name: String, values: Array, getter: Callable, setter: Ca
 		label.mouse_filter = Control.MOUSE_FILTER_PASS
 		label.gui_input.connect(_name_tapped.bind(label, sw))
 		if opts.has("open"):
-			row.add_child(Kit.icon_button(opts.get("open_icon", "menu"), opts.get("open_tip", "[whats_included]"), opts.open, arrow))
+			row.add_child(Kit.icon_button(opts.get("open_icon", "next"), opts.get("open_tip", "[whats_included]"), opts.open, arrow))
 		var r := {"name": label, "values": values, "get": getter, "set": setter, "label": null, "left": null,
 			"right": null, "row": row, "switch": sw, "on": on}
 		r.merge(opts)
@@ -102,7 +103,7 @@ func add(parent: Node, name: String, values: Array, getter: Callable, setter: Ca
 	row.add_child(value)
 	var right := _arrow(row, "next", index, 1)
 	if opts.has("open"):
-		row.add_child(Kit.icon_button(opts.get("open_icon", "menu"), opts.get("open_tip", "[whats_included]"), opts.open, arrow))
+		row.add_child(Kit.icon_button(opts.get("open_icon", "next"), opts.get("open_tip", "[whats_included]"), opts.open, arrow))
 	var r := {"name": label, "values": values, "get": getter, "set": setter, "label": value, "left": left,
 		"right": right, "row": row}
 	r.merge(opts)
@@ -157,6 +158,11 @@ func text_of(i: int) -> String:
 		return r.label.text
 	var v: int = r.get.call()
 	return r.values[clampi(v, 0, r.values.size() - 1)] if v >= 0 else r.get("other", "")
+
+
+## The box of each row (NewsMarks.paint_page).
+func boxes() -> Array:
+	return rows.map(func(r: Dictionary) -> Control: return r.row)
 
 
 ## Forgets the rows (the owner frees their boxes).

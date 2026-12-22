@@ -1,6 +1,7 @@
 # Respawn, PvP, abandoned land (Т4–Т6)
 
-Part of [Teams and territory](../territory.md). Respawn at the team's campfires, PvP, the decay of abandoned land.
+Part of [Teams and territory](../territory.md). Respawn at the team's campfires, PvP, the peaceful circle round the
+start, the decay of abandoned land.
 
 **How it is built (Т4: respawn at the team's campfires, leaving the game)**
 - A campfire placed from the bag remembers who placed it: `by` of the `Placed` record (the player's number, 0
@@ -8,8 +9,9 @@ Part of [Teams and territory](../territory.md). Respawn at the team's campfires,
   `record`.
 - `Character.find_respawns(placed, teams)` collects `respawns`: the last own campfire first («At your
   campfire»), then the last campfire of each team member («At «Anya»'s campfire»»), no more than
-  `RESPAWNS_MAX` (4); an extinguished one counts too. `respawn_points()` is these and at the end the start's
-  campfire (`home`). A respawned one stands beside the campfire: `Placed.stand_by` — the first cell around
+  `RESPAWNS_MAX` (4); an extinguished one counts too. `respawn_points()` is these and at the end the start
+  (`home`, `find_home`: beside the campfire of its camp; on a server whose start has lost it, the start itself, never
+  the campfire some player set down). A respawned one stands beside the campfire: `Placed.stand_by` — the first cell around
   the thing (`Placed.beside(size)`, east first) with air for two levels above solid ground.
 - The server looks for them only for a dead player: `PlayerLink.flush` before the event `you` (the field
   `respawns`), and to a dead one it sends it again when a campfire with `by` appeared or vanished and when the
@@ -47,7 +49,48 @@ Part of [Teams and territory](../territory.md). Respawn at the team's campfires,
 - Saved in the server's `world.json` (`fights`: how much each played and who took off protection), the tags —
   not. The mode is `[rules] pvp` in `server.cfg` (`Config.rules`, `Config.pvp`), `--pvp off|land|all` from a
   terminal, the row «PvP» in the «Create a server» window. The event `fight` [mode, minutes of protection,
-  seconds of the tag] → `game.team` (`take_fight`); the «Team» tab writes the server's mode and protection.
+  seconds of the tag, seconds of the protection after a death] → `game.team` (`take_fight`); the «Team» tab writes the
+  server's mode and protection. A player sees both before joining, on a card at the first entry and when the host
+  changes them ([server-facts.md](../network/server-facts.md)).
+
+**How it is built (the peaceful circle and the protection after a death, queue 2щ item 3, decision 243)**
+- `src/shared/game/peace.gd` (`Session.peace`): the columns within `Rules.peace_radius` 32 cells (16 m, 0 none) of the
+  point newcomers come in at, at every level. Only a server's world has it: `Peace.spots` (the start, then the things of
+  its camp) is filled by `Session.from_saved` and empty in single player. The start is kept in `world.json` (`start`,
+  one of `Session.SERVER_PARTS`): the free spot by it is looked for anew at each start of the server
+  (`Session.start_kept`, `server_main.gd`) and used to move off ground built over.
+- In the circle nobody hits a player, whether the one hitting or the one hit stands in it (`Fights.why_not`; a bow
+  reaches over its border), in both modes with fights; a duel by consent is fought there. One with the fight's tag is
+  put back out of it (`Fights.step`, `_shut`). Nobody claims a square whose middle is in it (`Territory.can_claim`,
+  `paint`), whatever the mode; a claim from before stays its owner's and does not grow.
+- The start's own land, within `Peace.KEPT` 6 cells (3 m) of each of the spots, stays as the world made it, so nobody is
+  walled in or falls into a pit where they come in: nothing is set down, laid, drawn as a ghost, planted nor dug there
+  (`Territory.may` → `Peace.lets_build`); what players had built there may be taken down. A radius of 0 opens it.
+- The camp of the start (`Placed.camp_things`: of `Starts.START.camp`, put down by nobody, so with no `by`) is everyone's
+  on a server, also with no circle: the fire is lit and fed, the chest used by all, nobody takes them away, moves
+  them or puts the fire out (`Placed.lets`, `Peace.is_camp`; the client hides the buttons by `Land.everyones`).
+- One come back to life (`revive`) is hit by nobody for `Rules.revive_shield` 60 s (`Fights.shield`), wherever they came
+  back; their own blow at a player, any shot, and taking what is a stranger's end it (`drop_shield`, `took_from`: out
+  of a chest or a sack, or a thing itself, `Requests._took`, by who set it down, else by the claim's owner; not one's
+  team's, nobody's or `open_to_all`, nor putting something in), and so does another death. None in single player and
+  with PvP off.
+- The client: the welcome's `start` (`Land.take_start`) and the server's rules make the same circle of `game.land.peace`.
+  Its border on the ground is pale stones (`src/client/view/peace_view.gd`, the user's pick of three; a blue line round
+  each was tried and taken off), one some 3.4 cells from the next, on the ground or half in the water, a step aside from a
+  tree or a thing. The stones of a chunk are one mesh, with no contour, laid once the chunk is drawn, a chunk a
+  frame at least, and again where a cell or a thing by them changes; the tall grass is drawn low round them and not at
+  all under them (`WorldData.low_grass`, [foliage-trees.md](../chunks/foliage-trees.md)). On the map and the minimap the
+  border is a ring (`Minimap.draw_peace`).
+- In the build mode the start's own land shows as red sheets (`PlanGhost.lay_sheet`, some cells a frame), and a figure
+  drawn over its edge shows red there, with no legs, soil nor cut ground of it (`BuildBlueprint._off_start`): the server
+  draws none. Walking in and out of the circle is said (`Land.peace_crossed`, `LEFT_BY` 2 cells of slack).
+- What is left of the protection is a bar in the state panel (`VitalsPanel.shield`), its beginning and end are said
+  (`Team.shield_changed`). Whom nobody may hit now, newcomers too (`Fights.safe`, the flag `SAFE` of `people`, never with
+  one told as a shape in the dark), has a shield by the name (`Others.safe`) and a blue line round the figure
+  (`Others._draw_contour`, `SpriteOutline`, the user's pick; not one's own figure nor a teammate's), and is passed by when
+  a weapon locks on (`WeaponAim._spared`).
+- The rules are rows of the server's window, section «Fights» (`HostScreen`): «Peaceful circle», «After death». The
+  server's card tells of the circle before the first fight ([server-facts.md](../network/server-facts.md)).
 
 **How it is built (duels by consent, queue 2ж item 8, decision 218)**
 - `src/shared/game/duels.gd` (`Session.duels`): «Вызвать на дуэль» on the card of another player

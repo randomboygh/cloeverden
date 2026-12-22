@@ -23,8 +23,8 @@ const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
-const WorldSetup := preload("res://src/client/ui/world_setup.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const WorldKinds := preload("res://src/client/ui/world_kinds.gd")
 const LandLayout := preload("res://src/shared/world/land_layout.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
@@ -125,9 +125,7 @@ func layout(screen: Vector2) -> void:
 ## then the rest, each part the one saved last first, then the demo world.
 func _fill() -> void:
 	var was: Dictionary = worlds[picked] if picked >= 0 and picked < worlds.size() else {}
-	for c in _rows.get_children():
-		c.queue_free()
-		_rows.remove_child(c)
+	Kit.clear(_rows)
 	_bins.disarm()
 	_picks.clear()
 	var stars: Array = game.settings.favorite_worlds()
@@ -380,17 +378,7 @@ static func demo_worlds() -> Array:
 		"played": 0.0}]
 
 
-## The name of the kind of world the settings match (see WorldSetup.KINDS), in the
-## language in use, small.
-static func _kind(settings: Dictionary) -> String:
-	var now: Array = WorldSetup.OPTIONS.map(func(o: String) -> int: return settings.get(o, 1))
-	for k: Array in WorldSetup.KINDS:
-		if k[1] == now:
-			return Lang.t(k[0]).to_lower()
-	return Lang.t("[custom_world]")
-
-
 ## What tells the world of `settings` in a list, small: the biome chosen to start in, else its kind.
 static func start_or_kind(settings: Dictionary) -> String:
 	var start := StartPage.title_for(int(settings.get("start", 0)))
-	return _kind(settings) if start == "" else Lang.t(start).to_lower()
+	return WorldKinds.name_of(settings) if start == "" else Lang.t(start).to_lower()

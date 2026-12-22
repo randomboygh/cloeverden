@@ -73,6 +73,7 @@ const SOUNDS := {
 	"pickup": ["sounds/player", 2, false],
 	"craft": ["sounds/player", 1, false],
 	"eat": ["sounds/player", 2, false],
+	"whistle": ["sounds/player", 3, false],
 	"ignite": ["sounds/player", 1, false],
 	# A death (DeathFx): its moment, and each look's own sound.
 	"death": ["sounds/player", 1, false],
@@ -119,6 +120,10 @@ const SOUNDS := {
 	"owl": ["animals/owl", 2, false],
 	"duck": ["animals/duck", 3, false],
 	"frog": ["animals/frog", 3, false],
+	"hen": ["animals/chicken", 4, false],
+	"hen_alarm": ["animals/chicken", 2, false],
+	"rooster": ["animals/chicken", 2, false],
+	"chick": ["animals/chicken", 3, false],
 	# Music: notes the music plays at other pitches (src/client/audio/music.gd).
 	"note_pluck": ["music", 1, false],
 	"note_bell": ["music", 1, false],
@@ -130,6 +135,7 @@ const SOUNDS := {
 	# Instruments the players play (bundle tools/instruments): a note each at its own pitch.
 	"pipe_note": ["tools/instruments", 1, false],
 	"gusli_note": ["tools/instruments", 1, false],
+	"ivory_note": ["tools/ivory", 1, false],
 	"drum_boom": ["tools/instruments", 1, false],
 	"drum_tap": ["tools/instruments", 1, false],
 }
@@ -778,6 +784,32 @@ func _eat(_v: int) -> PackedFloat32Array:
 	return Synth.normalize(b, 0.5)
 
 
+## A whistle with the lips that calls one's animals (the gesture «Whistle»), three turns of it: notes that slide, nearly
+## pure, a little breath round them.
+func _whistle(v: int) -> PackedFloat32Array:
+	# A note: [seconds, its pitch at the start, two fifths in and at the end (Hz), level].
+	var notes: Array = [
+		[[0.15, 1450.0, 1900.0, 2350.0, 0.8], [0.15, 1450.0, 1900.0, 2350.0, 0.85], [0.46, 1600.0, 2480.0, 1980.0, 1.0]],
+		[[0.32, 2300.0, 1950.0, 1620.0, 0.85], [0.44, 1700.0, 2250.0, 2620.0, 1.0]],
+		[[0.1, 1950.0, 2200.0, 2300.0, 0.75], [0.1, 1950.0, 2200.0, 2300.0, 0.8], [0.1, 1950.0, 2200.0, 2300.0, 0.85], [0.5, 2150.0, 2560.0, 1750.0, 1.0]],
+	][v]
+	var b := Synth.silence(0.1)
+	var t := 0.0
+	for n: Array in notes:
+		var d: float = n[0] * rng.randf_range(0.96, 1.05)
+		var hz := func(x: float) -> float:
+			var at := x / d
+			var f: float = lerpf(n[1], n[2], smoothstep(0.0, 0.4, at)) if at < 0.4 else lerpf(n[2], n[3], smoothstep(0.4, 1.0, at))
+			return f * (1.0 + 0.006 * sin(TAU * 7.0 * x))
+		var tone := Synth.tone(d, hz, [[1.0, 1.0, 0.0], [2.0, 0.07, 0.0], [3.0, 0.02, 0.0]])
+		var breath := Synth.normalize(Synth.bandpass(Synth.white(d, rng), hz, 6.0), 0.12)
+		var note := Synth.shape(Synth.mix(tone, breath), func(x: float, l: float) -> float:
+			return smoothstep(0.0, 0.025, x) * smoothstep(l, l - 0.06, x) * (0.92 + 0.08 * sin(TAU * 7.0 * x + 1.0)))
+		b = _add(b, note, n[4], t)
+		t += d + 0.045
+	return Synth.normalize(b, 0.5)
+
+
 func _ignite(_v: int) -> PackedFloat32Array:
 	var whoosh := Synth.bandpass(Synth.white(0.8, rng), func(t: float) -> float: return 300.0 + t * 1500.0, 0.8)
 	whoosh = Synth.shape(whoosh, func(t: float, l: float) -> float: return minf(t / 0.15, 1.0) * exp(-t * 3.0))
@@ -1202,6 +1234,79 @@ func _frog(_v: int) -> PackedFloat32Array:
 	return Synth.normalize(Synth.lowpass(b, 1800.0), 0.5)
 
 
+## One cluck of a hen: a short soft knock of the voice that drops at once, `long` drawn out and rising at its end.
+func _cluck(f: float, d: float, long := false) -> PackedFloat32Array:
+	var b := _voice(d, func(x: float) -> float:
+		var at := x / d
+		return f * (1.25 - 0.4 * minf(at * 3.0, 1.0) + (0.45 * smoothstep(0.55, 1.0, at) if long else 0.0)), 0.62, 0.18,
+		func(x: float, l: float) -> float: return minf(x / 0.006, 1.0) * smoothstep(l, l * 0.35, x))
+	return Synth.bandpass(b, 950.0 if not long else 1150.0, 0.8)
+
+
+## A hen clucking to herself as she pecks about: two to four clucks, unevenly; every other time the last is drawn out.
+func _hen(v: int) -> PackedFloat32Array:
+	var b := Synth.silence(0.1)
+	var t := 0.0
+	var n := rng.randi_range(2, 4)
+	for i in n:
+		var long: bool = v % 2 == 1 and i == n - 1
+		var d := rng.randf_range(0.3, 0.4) if long else rng.randf_range(0.07, 0.1)
+		b = _add(b, _cluck(rng.randf_range(400.0, 480.0), d, long), rng.randf_range(0.7, 1.0), t)
+		t += d + rng.randf_range(0.1, 0.26)
+	return Synth.normalize(b, 0.42)
+
+
+## A hen startled: quick clucks running into a loud squawk, twice.
+func _hen_alarm(_v: int) -> PackedFloat32Array:
+	var b := Synth.silence(0.1)
+	var t := 0.0
+	for round in 2:
+		for i in rng.randi_range(2, 3):
+			b = _add(b, _cluck(rng.randf_range(500.0, 580.0), 0.07), 0.75, t)
+			t += rng.randf_range(0.11, 0.14)
+		var d := rng.randf_range(0.3, 0.38)
+		var f := rng.randf_range(620.0, 700.0)
+		var squawk := _voice(d, func(x: float) -> float:
+			var at := x / d
+			return f * (1.0 + 0.45 * smoothstep(0.0, 0.3, at) - 0.35 * smoothstep(0.5, 1.0, at)), 0.75, 0.35,
+			func(x: float, l: float) -> float: return minf(x / 0.012, 1.0) * smoothstep(l, l * 0.6, x))
+		b = _add(b, Synth.bandpass(squawk, 1700.0, 0.7), 1.0, t)
+		t += d + rng.randf_range(0.08, 0.14)
+	return Synth.normalize(b, 0.55)
+
+
+## A rooster's crow, four syllables: two short, one up high, the last long and falling.
+func _rooster(_v: int) -> PackedFloat32Array:
+	var b := Synth.silence(0.1)
+	var t := 0.0
+	var f := rng.randf_range(520.0, 570.0)
+	for part: Array in [[0.15, 1.0, 1.25, 0.8], [0.13, 1.35, 1.5, 0.85], [0.26, 1.55, 1.85, 1.0], [0.78, 1.75, 1.15, 0.95]]:
+		var d: float = part[0] * rng.randf_range(0.95, 1.08)
+		var from: float = f * part[1]
+		var to: float = f * part[2]
+		var note := _voice(d, func(x: float) -> float:
+			var at := x / d
+			return lerpf(from, to, smoothstep(0.0, 1.0, at)) * (1.0 + 0.012 * sin(TAU * 26.0 * x)), 0.78, 0.14,
+			func(x: float, l: float) -> float: return minf(x / 0.02, 1.0) * smoothstep(l, l * 0.7, x))
+		b = _add(b, Synth.bandpass(note, 1900.0, 0.55), part[3], t)
+		t += d + 0.025
+	return Synth.normalize(b, 0.55)
+
+
+## A chick's peeps, thin and high, each sliding down.
+func _chick(_v: int) -> PackedFloat32Array:
+	var b := Synth.silence(0.1)
+	var t := 0.0
+	for i in rng.randi_range(2, 4):
+		var f := rng.randf_range(3400.0, 4000.0)
+		var d := rng.randf_range(0.06, 0.09)
+		var peep := _voice(d, func(x: float) -> float: return f * (1.0 + 0.16 * sin(PI * x / d) - 0.22 * x / d), 0.12, 0.03,
+			func(x: float, l: float) -> float: return sin(PI * x / l))
+		b = _add(b, peep, rng.randf_range(0.7, 1.0), t)
+		t += d + rng.randf_range(0.09, 0.2)
+	return Synth.normalize(b, 0.35)
+
+
 # --- Music -----------------------------------------------------------------
 
 ## The notes are C4 (261.63 Hz); the music plays them at other pitches.
@@ -1300,6 +1405,21 @@ func _pipe_note(_v: int) -> PackedFloat32Array:
 	b = Synth.shape(b, func(t: float, l: float) -> float:
 		return smoothstep(0.0, 0.04, t) * (0.8 + 0.2 * exp(-t / 0.15)) * exp(-maxf(t - 0.3, 0.0) / 2.2) * smoothstep(l, l - 0.25, t))
 	return Synth.normalize(Synth.lowpass(b, 5200.0), 0.5)
+
+
+## An ivory flute at C5: softer and rounder than the pipe, nearly a pure tone with a little of its twelfth, breath all
+## along it and a slow tremble of loudness that comes in late.
+func _ivory_note(_v: int) -> PackedFloat32Array:
+	var d := 3.4
+	var f := func(t: float) -> float: return 523.25 * (1.0 - 0.012 * exp(-t / 0.05) + 0.004 * smoothstep(0.5, 1.2, t) * sin(TAU * 4.2 * t))
+	var b := Synth.tone(d, f, [[1.0, 1.0, 0.0], [2.0, 0.1, 0.0], [3.0, 0.14, 0.0], [5.0, 0.02, 0.0]])
+	var breath := Synth.bandpass(Synth.white(d, rng), 1500.0, 0.6)
+	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(breath, 1.0), 0.16)
+	var puff := Synth.env(Synth.bandpass(Synth.white(0.14, rng), 900.0, 0.8), 0.015, 0.05)
+	b = Synth.mix(b, Synth.normalize(puff, 0.3))
+	b = Synth.shape(b, func(t: float, l: float) -> float:
+		return smoothstep(0.0, 0.09, t) * (1.0 + 0.1 * smoothstep(0.6, 1.4, t) * sin(TAU * 4.2 * t)) * exp(-maxf(t - 0.4, 0.0) / 2.6) * smoothstep(l, l - 0.3, t))
+	return Synth.normalize(Synth.lowpass(b, 3600.0), 0.5)
 
 
 ## Gusli at C4: two metal strings tuned a hair apart, plucked bright, ringing long over a

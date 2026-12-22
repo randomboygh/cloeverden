@@ -1,13 +1,12 @@
 extends Node3D
 ## What shows a weapon's aim (the user's ask 2026-12-21; WeaponAim decides it): the wedge a drawn shot flies within,
 ## on the ground from the shooter's feet (aim_wedge.gdshader: as long as the shot reaches now, as wide as its
-## scatter), and the outline of the beast or the player aimed at (sprite_outline.gdshader: a twin of its sprite,
-## kept on it each frame by `follow`), and the arc of a sword's or a knife's blow held on (aim_blow.gdshader, filled
-## as it gathers, drawn over the beast). main_scene makes it beside the cursor.
+## scatter), and the outline of the beast or the player aimed at (SpriteOutline), and the arc of a sword's or a knife's
+## blow held on (aim_blow.gdshader, filled as it gathers, drawn over the beast). main_scene makes it beside the cursor.
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const WedgeShader := preload("res://shaders/aim_wedge.gdshader")
-const OutlineShader := preload("res://shaders/sprite_outline.gdshader")
+const SpriteOutline := preload("res://src/client/view/sprite_outline.gd")
 const BlowShader := preload("res://shaders/aim_blow.gdshader")
 
 ## The fan's rings along and its slices across (the mesh is made once; the shader lays it out), and how far across
@@ -19,15 +18,16 @@ const ACROSS := 4.0
 const WIDE := Color(0.95, 0.32, 0.22)
 const MIDDLING := Color(1.0, 0.82, 0.3)
 const TRUE := Color(0.55, 0.95, 1.0)
+## The outline of the one aimed at.
+const AIMED_AT := Color(1.0, 0.94, 0.7)
 
 var _wedge := MeshInstance3D.new()
 var _wedge_material := ShaderMaterial.new()
 ## The arc of a blow held on (show_arc, aim_blow.gdshader).
 var _arc := MeshInstance3D.new()
 var _arc_material := ShaderMaterial.new()
-var _outline := MeshInstance3D.new()
-var _outline_material := ShaderMaterial.new()
-## The sprite outlined (its twin follows it), null for none.
+var _outline := SpriteOutline.new()
+## The sprite outlined, null for none.
 var _of: MeshInstance3D
 
 
@@ -51,14 +51,6 @@ func _init() -> void:
 	_arc.custom_aabb = _wedge.custom_aabb
 	_arc.visible = false
 	add_child(_arc)
-	_outline_material.shader = OutlineShader
-	_outline_material.render_priority = 2
-	_outline.material_override = _outline_material
-	_outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_outline.top_level = true
-	# The shader draws it where the sheared sprite stands, not where its mesh lies: never culled (one thing).
-	_outline.custom_aabb = _wedge.custom_aabb
-	_outline.visible = false
 	add_child(_outline)
 
 
@@ -123,10 +115,10 @@ func wedge_shown() -> bool:
 	return _wedge.visible
 
 
-## Outlines `sprite` (an animal's or a player's, null: none) from now on: the twin follows it each frame.
+## Outlines `sprite` (an animal's or a player's, null: none) from now on.
 func outline(sprite: MeshInstance3D) -> void:
 	_of = sprite
-	follow()
+	_outline.follow(_of, AIMED_AT)
 
 
 ## The sprite outlined now, null for none.
@@ -134,25 +126,5 @@ func outlined() -> MeshInstance3D:
 	return _of if is_instance_valid(_of) else null
 
 
-## Keeps the outline's twin on the sprite outlined: its mesh, place, frame and depth; hidden with it.
-func follow() -> void:
-	if not is_instance_valid(_of) or not _of.is_inside_tree() or not _of.is_visible_in_tree():
-		_outline.visible = false
-		return
-	var m := _of.material_override as ShaderMaterial
-	if m == null:
-		_outline.visible = false
-		return
-	if _outline.mesh != _of.mesh:
-		_outline.mesh = _of.mesh
-	_outline.global_transform = _of.global_transform
-	PixelView.give(_outline_material, &"sprite_texture", m.get_shader_parameter(&"sprite_texture"))
-	PixelView.give(_outline_material, &"frame_uv", m.get_shader_parameter(&"frame_uv"))
-	var lift: Variant = m.get_shader_parameter(&"depth_lift")
-	PixelView.give(_outline_material, &"depth_lift", float(lift) if lift != null else 0.0)
-	_outline.visible = true
-
-
 func _process(_delta: float) -> void:
-	if _of != null:
-		follow()
+	_outline.follow(outlined(), AIMED_AT)
