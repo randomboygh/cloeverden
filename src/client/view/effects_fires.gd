@@ -632,8 +632,14 @@ func put_out(rec: Dictionary) -> void:
 	rec.parts = []
 	fires.erase(rec.fire)
 	rec.fire = null
+	lay_logs(rec)
+
+
+## The stones and logs of campfire `rec` (see add_campfire; a hearth's owner draws its own) as they are now: burning,
+## or cold under grey ash; with the contour or without (VoxelContour.on).
+func lay_logs(rec: Dictionary) -> void:
 	if rec.model != null:
-		(rec.model as MeshInstance3D).mesh = campfire_model(false).build_mesh()
+		(rec.model as MeshInstance3D).mesh = campfire_model(rec.fire != null).build_mesh()
 
 
 ## Carries the flames, sparks, smoke and light of campfire `rec` (see add_campfire) by `by`
