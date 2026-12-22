@@ -3,14 +3,13 @@ extends "res://tests/unit/test_case.gd"
 ## walks; shoals come from down the river, out of sight, up to their number; they swim up, gather under a fall, some
 ## get over it and some fall back, none leaves the water; where the river begins they stay a while and go down again; once
 ## the phenomenon is over they are gone when no one looks; what is caught of them takes nothing from the river's own fish.
-## Some keep to the shallows by the banks, where a thrown spear takes them, as it does in a leap; they come to a float and a
+## Some keep to the shallows by the banks, where a leister takes them, as it does in a leap; they come to a float and a
 ## fish trap oftener than others and at any hour, and into a trap far from everyone.
 
 const RUN := "animals:salmon_run"
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const LandLayout := preload("res://src/shared/world/land_layout.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
-const Dice := preload("res://src/shared/game/dice.gd")
 const Notice := preload("res://src/shared/game/notice.gd")
 
 ## The river: MIDDLE is its middle column, HALF its half width, all along z; it begins at row TOP and runs south. Past row
@@ -273,8 +272,8 @@ func _test_caught(w: WorldData) -> void:
 	_check(_fish(life).is_empty(), "those caught are gone from the water")
 
 
-## Some of the shoals keep to the shallows by the banks, the others to the middle; a thrown spear takes one there, into the
-## bag as an angler's catch is, the spear on the bed under it; one over deep water only in its leap.
+## Some of the shoals keep to the shallows by the banks, the others to the middle; a leister takes one there, the others
+## only in a leap.
 func _test_banks(w: WorldData) -> void:
 	var life := _life(w, Vector2(MIDDLE + 12, 130))
 	var by_bank := 0
@@ -286,59 +285,18 @@ func _test_banks(w: WorldData) -> void:
 			var cells := Fishing.cells_deep(w, floori(a.pos.x / WorldData.CELL), floori(a.pos.z / WorldData.CELL))
 			if step > 30 and a.bank != 0:
 				by_bank += 1
-				shallow += 1 if cells <= Fishing.SPEAR_DEEP else 0
+				shallow += 1 if cells <= Fishing.LEISTER_DEEP else 0
 			elif step > 30:
-				deep += 1 if cells > Fishing.SPEAR_DEEP else 0
+				deep += 1 if cells > Fishing.LEISTER_DEEP else 0
 	_check(shallow > by_bank * 0.6 and by_bank > 0 and deep > by_bank, "some keep to the shallows, most do not: %d of %d, %d" % [shallow, by_bank, deep])
 	life.animals.clear()
-	var z := 90
-	var level := _level(z)
-	var shore := Vector3(MIDDLE + HALF - 1.5, level + 1.0 - Wildlife.DIP, z + 0.5) * WorldData.CELL
-	var middle := Vector3(MIDDLE + 0.5, level + 1.0 - Wildlife.DIP, z + 0.5) * WorldData.CELL
-	var near := life._add("animals:spawning_atlantic", shore)
-	var far := life._add("animals:roe_atlantic", middle)
-	var own := life._add("animals:salmon", shore + Vector3(0.0, 0.0, 1.0))
-	_check(Fishing.spear_takes(near, w) and not Fishing.spear_takes(far, w) and not Fishing.spear_takes(own, w),
-		"a spear takes one of the run in the shallows, none over deep water, no other fish")
+	var level := _level(90)
+	var feet := (level + 1.0) * WorldData.CELL
+	var near := life._add("animals:spawning_atlantic", Vector3(MIDDLE + HALF - 1.5, level + 1.0 - Wildlife.DIP, 90.5) * WorldData.CELL)
+	var far := life._add("animals:roe_atlantic", Vector3(MIDDLE + 0.5, level + 1.0 - Wildlife.DIP, 90.5) * WorldData.CELL)
+	_check(Fishing.leister_takes(near, w, feet) and not Fishing.leister_takes(far, w, feet), "a leister takes one in the shallows, none over deep water")
 	far.lift = 0.5
-	_check(Fishing.spear_takes(far, w), "in its leap it takes one over deep water too")
-	far.lift = 0.0
-	var actions := WorldActions.new(w, life.clock, Rules.new())
-	actions.wildlife = life
-	var who: Who = life.people[0]
-	# Wading in the shallows, six cells down the river from it.
-	who.position = Vector3(MIDDLE + HALF - 1.5, level - 1.0, z + 6.5) * WorldData.CELL
-	life.animals.erase(own)
-	who.item = "tools:wooden_bow"
-	who.inventory.add("tools:wooden_bow", 1)
-	who.inventory.add("tools:arrow", 1)
-	_sure_shot()
-	_check(not actions.shoot(who).get("hit", true) and not near.gone, "an arrow takes no fish")
-	who.item = "tools:flint_spear"
-	who.inventory.add("tools:flint_spear", 1)
-	_sure_shot()
-	actions.shoot(who, near.pos + Vector3(0.0, 0.0, -3.0))
-	_check(not near.gone, "a spear thrown at what is farther flies over it")
-	who.inventory.add("tools:flint_spear", 1)
-	_sure_shot()
-	var done := actions.shoot(who, near.pos)
-	var lies: Array = w.drops.get(WorldData.chunk_key(floori(near.pos.x / WorldData.CELL), z), []).filter(func(d: Array) -> bool:
-		return d[0] == "tools:flint_spear" and absf(d[1].z - near.pos.z) < 0.5)
-	_check(done.get("hit", false) and done.get("caught", false) and near.gone and who.inventory.count("animals:spawning_atlantic") == 1
-		and not far.gone, "a thrown spear takes it into the bag (%s)" % [done])
-	_check(done.has("fish") and done.fish[0] == "animals:spawning_atlantic" and done.fish[1] == near.pos and not done.has("animal"),
-		"its way to the thrower is told: %s" % [done.get("fish")])
-	_check(lies.size() == 1 and who.inventory.count("tools:flint_spear") == 0, "the spear lies there: %s" % [lies])
-	_check(not who.said.is_empty() and who.said.back().contains("kg"), "its weight is told: %s" % [who.said])
-
-
-## Seeds the dice so the next two rolls send the shot down the middle of its wedge (ActionsFight.shoot).
-func _sure_shot() -> void:
-	for seed_i in 1000:
-		Dice.reseed(seed_i)
-		if absf(Dice.unit() + Dice.unit() - 1.0) < 0.02:
-			Dice.reseed(seed_i)
-			return
+	_check(Fishing.leister_takes(far, w, feet), "in its leap it takes one over deep water too")
 
 
 ## One of the run comes to a float oftener than a fish of the river, and at any hour.

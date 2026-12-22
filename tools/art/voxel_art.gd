@@ -464,6 +464,8 @@ static func drop(model: String) -> VoxelModel:
 		"salted_fish":
 			return _salted(_fish(Color(0.7, 0.66, 0.54), Color(0.86, 0.84, 0.76), Color(0.45, 0.32, 0.2)),
 				[Vector3i(-2, 0, -1), Vector3i(0, 0, 1), Vector3i(2, 0, 0), Vector3i(1, 0, -1), Vector3i(0, 1, 0)])
+		"bone_leister":
+			return _leister(Color(0.88, 0.82, 0.68))
 		"fishing_rod":
 			return _rod()
 		"winter_rod":
@@ -2434,6 +2436,20 @@ static func _spear(tip: Color) -> VoxelModel:
 	m.set_voxel(Vector3i(7, 0, -1), tip)
 	m.set_voxel(Vector3i(7, 0, 1), tip)
 	m.set_voxel(Vector3i(6, 0, 0), Color(0.8, 0.74, 0.6))
+	return m
+
+
+## A fish spear lying flat: a long shaft along x, three points of `tip` side by side at the east end, tied with cord.
+static func _leister(tip: Color) -> VoxelModel:
+	var m := VoxelModel.new()
+	for x in range(-10, 5):
+		m.set_voxel(Vector3i(x, 0, 0), Color(0.5, 0.35, 0.2) * (0.9 if x % 3 == 0 else 1.0))
+	for z in range(-2, 3):
+		m.set_voxel(Vector3i(5, 0, z), tip * 0.8 if z != 0 else Color(0.66, 0.52, 0.28))
+	for z: int in [-2, 0, 2]:
+		for x in range(6, 10):
+			m.set_voxel(Vector3i(x, 0, z), tip * (0.86 if x == 6 else 1.0))
+	m.set_voxel(Vector3i(10, 0, 0), tip * 1.1)
 	return m
 
 

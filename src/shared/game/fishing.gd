@@ -15,7 +15,8 @@ extends RefCounted
 ## gives the skill's `each` besides). A fish pulled out weighs what roll_weight gives (its item's
 ## `catch_weight`); one of its `trophy` weight or more comes out apart as a trophy, its weight and its
 ## angler's name its text (trophy_text, backlog 2г item 16). A step of the session (Session.step_things).
-## A fish of a `speared` kind (the salmon of the run) is taken by a thrown spear too (WorldActions.shoot, spear_takes).
+## A leister takes a fish out of shallow water with no line at all (WorldActions.thrust): leister_fish says which one,
+## leister_chance how surely.
 
 const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
@@ -56,8 +57,15 @@ const WEIGHT_POW := 3.0
 const SKILL_LIFT := 0.4
 ## The most letters of the angler's name a trophy keeps.
 const NAME_MOST := 24
-## A thrown spear takes a fish of a `speared` kind in water no deeper than this, in cells: past it only in its leap.
-const SPEAR_DEEP := 3
+## A leister takes a fish in water no deeper than this, in cells: past it only one up in a leap.
+const LEISTER_DEEP := 3
+## How far over or under the feet of the one thrusting a fish may be, how far from the spot tapped it is still the one
+## meant (world units), and how wide ahead the others are looked at (the cosine of half the angle).
+const LEISTER_HIGH := 2.0
+const LEISTER_NEAR := 1.0
+const LEISTER_CONE := 0.5
+## The share of the misses the whole skill of Fishing takes away (leister_chance).
+const LEISTER_SKILL := 0.5
 
 
 class Line:
@@ -149,14 +157,45 @@ static func land(who, a, u: float) -> Dictionary:
 	return out
 
 
-## Whether a thrown spear takes animal `a` in `world`: a fish of a `speared` kind, in water no deeper than SPEAR_DEEP
-## cells or up in a leap out of it.
-static func spear_takes(a, world) -> bool:
-	if not AiRules.SPECIES.get(a.kind, {}).get("speared", false) or catch_of(a) == "":
+## The fish of `animals` a leister thrust from the feet at `from` goes for, `reach` world units far over the ground: with
+## `aim` (a world point) the one nearest it, else the nearest ahead along `way` (x, z); null for none. The client asks it
+## of its own copy, to show which one.
+static func leister_fish(animals: Array, world, from: Vector3, reach: float, way: Vector2, aim := Vector3.INF):
+	var best = null
+	var best_d := LEISTER_NEAR if aim.is_finite() else INF
+	for a in animals:
+		var off := Vector2(a.pos.x - from.x, a.pos.z - from.z)
+		var d := off.length()
+		if a.gone or d > reach:
+			continue
+		if aim.is_finite():
+			d = Vector2(a.pos.x - aim.x, a.pos.z - aim.z).length()
+		elif off.dot(way) < LEISTER_CONE * d:
+			continue
+		if d < best_d and leister_takes(a, world, from.y):
+			best = a
+			best_d = d
+	return best
+
+
+## Whether a leister thrust by one whose feet are at height `feet` can take animal `a` in `world`: a fish no more than
+## LEISTER_HIGH over or under them, up in a leap or in open water no deeper than LEISTER_DEEP cells.
+static func leister_takes(a, world, feet: float) -> bool:
+	if absf(a.pos.y + a.lift - feet) > LEISTER_HIGH or catch_of(a) == "":
 		return false
 	if a.lift > 0.0:
 		return true
-	return cells_deep(world, floori(a.pos.x / CELL), floori(a.pos.z / CELL)) <= SPEAR_DEEP
+	var x := floori(a.pos.x / CELL)
+	var z := floori(a.pos.z / CELL)
+	var deep := cells_deep(world, x, z)
+	return deep > 0 and deep <= LEISTER_DEEP and not world.frozen_at(x, z) and world.water_open(x, z, floori(feet / CELL))
+
+
+## The chance a thrust of a leister takes fish `a`: its kind's `speared`, the misses fewer with the skill of Fishing at share
+## `share` (0..1).
+static func leister_chance(a, share: float) -> float:
+	var own: float = AiRules.SPECIES.get(a.kind, {}).get("speared", 0.0)
+	return own + (1.0 - own) * LEISTER_SKILL * clampf(share, 0.0, 1.0)
 
 
 ## How many cells of water column x, z of `world` has under its surface (0 on dry land).

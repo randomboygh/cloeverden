@@ -128,6 +128,7 @@ const HELD := {
 	"iron_spear": "slash",
 	"cord_sling": "slash",
 	"fishing_rod": "slash",
+	"bone_leister": "thrust",
 	"net": "slash",
 	"winter_rod": "slash",
 	"ice_pick": "dig",

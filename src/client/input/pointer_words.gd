@@ -105,7 +105,7 @@ func cell_word_anywhere(hand: int, cell: Vector3i) -> Array:
 	return out
 
 
-## The work of the hand in use at `cell` (WorldActions.dig_at, in its order): shot, line cast, ice cut, a drink or a
+## The work of the hand in use at `cell` (WorldActions.dig_at, in its order): shot, line cast, ice cut, a fish struck, a drink or a
 ## vessel filled from the water there, a tree chopped or its branches broken off, grass cut, digging; [its word,
 ## whether it can be done], with why not when not.
 func _cell_word(cell: Vector3i) -> Array:
@@ -120,6 +120,8 @@ func _cell_word(cell: Vector3i) -> Array:
 		return ["[reel_in]" if game.character.line_cast() else "[cast]", true]
 	if Tools.cuts_ice(t):
 		return ["[cut_ice]", true]
+	if Tools.spears_fish(t):
+		return ["[hit]", true]
 	var water: Vector3 = actions.water_tapped(who, cell)
 	if water.is_finite():
 		var fills: bool = not actions.vessel_to_fill(who, actions.fresh_water(water)).is_empty()

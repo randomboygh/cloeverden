@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/leister/bundle.yaml
+"[tools.leister.bundle]": "Острога"
+
+# content/tools/leister/data/items.yaml
+"[tools.items.bone_leister]": "Острога"
+"[tools.items.bone_leister.about]": "Три костяных зубца на длинном древке. Встаньте у мелкой воды и бейте обведённую рыбу, можно и в прыжке. Лосось на нересте идёт толпой и никого не боится, а другую рыбу спугнёт быстрый шаг: подходите тихо."
+
+# content/tools/leister/data/recipes.yaml
+"[tools.recipes.bone_leister]": "Острога"

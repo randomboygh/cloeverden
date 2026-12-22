@@ -61,6 +61,7 @@ const TRAP_COME := 40.0
 const FISH_LURE := 0.3
 const FISH_BARE := 0.05
 const FISH_BARE_DAYS := 4.0
+const FishingScript := preload("res://src/shared/game/fishing.gd")
 ## The most days of darkness a crayfish trap counts at one look (a long sleep or a world left
 ## for weeks fills it anyway).
 const NIGHT_DAYS_MOST := 30.0

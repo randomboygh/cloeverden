@@ -219,9 +219,11 @@ func _fireflies_round(feet: Vector3i) -> bool:
 
 # --- Fishing ---------------------------------------------------------------------------
 
-## How long a cast and a pull take, in seconds.
+## How long a cast and a pull take, in seconds; how fast a catch flies to the angler, in
+## world units a second.
 const CAST_SWING := 0.9
 const PULL_SWING := 0.6
+const CATCH_SPEED := 8.0
 
 
 ## The rod in hand of `who`: with no line in the water, casts it toward `aim` (ahead if
@@ -400,11 +402,21 @@ func _pull(who) -> Dictionary:
 	return done
 
 
+## `who` has a fish in the bag (Fishing.land's `r`): it is learned from and its weight told, a trophy apart (backlog 2г
+## item 16), the angler's best of the kind kept in the book; a skilled one now and then lands two.
+func _landed(who, r: Dictionary) -> void:
+	who.note("fished")
+	_learn_each(who, "fish")
+	if int(r.grams) > 0:
+		who.say(Lang.line("[caught_trophy_fish]" if r.trophy else "[caught_fish_weighs]", [Items.title(r.caught), r.grams / 1000.0]))
+		met.emit(who, "records", r.caught, str(r.grams))
+	if _extra(who, "fish"):
+		Inventory.give_or_lay(who, r.caught, 1)
+
+
 ## The top of the nearest open water from `at` along `dir` (x, z), from a cell out to
-## `reach` cells, as a world point; INF when there is none. Open means air over it up to
-## the level of the body: water in a cave under the ground in front is not reached (the
-## user's report 2026-11-20: the button drank "sea water" in a forest over a cave lake).
-## `no_ice`: frozen columns are passed over (a rod is cast past the ice).
+## `reach` cells, as a world point; INF when there is none. Open is as WorldCells.water_open
+## says. `no_ice`: frozen columns are passed over (a rod is cast past the ice).
 func water_ahead(at: Vector3, dir: Vector2, reach: int, no_ice := false) -> Vector3:
 	var from := Vector2(at.x, at.z) / CELL
 	var feet := floori(at.y / CELL)
@@ -412,17 +424,8 @@ func water_ahead(at: Vector3, dir: Vector2, reach: int, no_ice := false) -> Vect
 		var p := from + dir * (i * 0.5)
 		var x := floori(p.x)
 		var z := floori(p.y)
-		var bits: int = world.water_col(x, z)
-		if bits == 0 or no_ice and world.frozen_at(x, z):
-			continue
-		var top := WorldData.top_level(bits)
-		var open := true
-		for y in range(top + 1, maxi(top + 2, feet + 1)):
-			if world.get_cell(x, y, z) != Mat.AIR:
-				open = false
-				break
-		if open:
-			return Vector3(p.x, top + 1.0, p.y) * CELL
+		if world.water_open(x, z, feet) and not (no_ice and world.frozen_at(x, z)):
+			return Vector3(p.x, WorldData.top_level(world.water_col(x, z)) + 1.0, p.y) * CELL
 	return Vector3.INF
 
 

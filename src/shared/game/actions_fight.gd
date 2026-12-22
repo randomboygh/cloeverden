@@ -4,7 +4,6 @@ extends "res://src/shared/game/actions_gather.gd"
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Placed := preload("res://src/shared/game/placed_kinds.gd")
-const FishingScript := preload("res://src/shared/game/fishing.gd")
 ## `who` struck another player or an animal, or shot (Sight.reveal: seen in the dark by all those near a while).
 signal attacked(who)
 ## The wait after the action button found nothing to do, in seconds.
@@ -235,10 +234,6 @@ const LOOSE_POWER := 0.4
 const LOOSE_RANGE := 0.5
 ## How far past a body's edge (world units) a shot's line still meets it.
 const SHOT_GRACE := 0.12
-## A thrown spear takes a fish from this many world units before the point aimed at.
-const SPEAR_DOWN := 2.0
-## How fast a fish caught comes to the one who caught it, in world units a second.
-const CATCH_SPEED := 8.0
 
 
 ## `who` begins to draw the weapon that shoots in the hand in use (`on`), or lets it down unshot: the shot that
@@ -348,11 +343,7 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	# Where in the wedge it flies: two dice, so the middle is likelier than the edges.
 	var dir := aimed.rotated(spread(who, share) * (Dice.unit() + Dice.unit() - 1.0))
 	var reach := shot_reach(item, share)
-	# A spear comes down into the water by the point aimed at: over the fish before it it flies on.
-	var fish_from := INF
-	if item.tool == "spear":
-		fish_from = Vector2(aim.x - at.x, aim.z - at.z).length() - SPEAR_DOWN if aim.is_finite() else 0.0
-	var a = wildlife.on_line(at, dir, reach, SHOT_GRACE, fish_from) if wildlife != null else null
+	var a = wildlife.on_line(at, dir, reach, SHOT_GRACE) if wildlife != null else null
 	# Another player whom one may hit, nearer than the animal, takes the shot.
 	var foe = _foe_on_line(who, dir, reach)
 	if foe != null and a != null and Vector2(a.pos.x - at.x, a.pos.z - at.z).length() < Vector2(foe.position.x - at.x, foe.position.z - at.z).length():
@@ -361,8 +352,7 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 		a = null
 	var to: Vector3 = from + Vector3(dir.x, 0.0, dir.y) * reach
 	if a != null:
-		# A fish in its leap is met up there.
-		to = a.pos + Vector3(0.0, 0.3 + (a.lift if a.health <= 0 else 0.0), 0.0)
+		to = a.pos + Vector3(0.0, 0.3, 0.0)
 	elif foe != null:
 		to = foe.position + Vector3(0.0, 0.6, 0.0)
 	elif aim.is_finite() and absf(aim.y - from.y) < reach:
@@ -408,10 +398,7 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	var up: bool = a != null and a.aloft()
 	var land := fall_spot(a, at) if up else fall_through(_cell_at(end))
 	var power := shot_power(item, share)
-	# A fish the spear takes goes into the bag, as one pulled out with a rod; the spear lies on the bed under it.
-	var fish: bool = a != null and a.health <= 0
-	var caught := fish and _spear(who, a)
-	if a != null and not fish:
+	if a != null:
 		_wound(who, a, _blow(who, "hunt", power), from.distance_to(end) / SHOT_SPEED)
 	var struck: bool = foe != null and fights.strike(who, foe, power, at)
 	if not target.is_empty():
@@ -425,42 +412,9 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	done.hit = a != null or struck or not target.is_empty()
 	var flies_to := end if up or not target.is_empty() else land
 	done.shot = [ammo, from, flies_to, from.distance_to(flies_to) / SHOT_SPEED]
-	if caught:
-		# The client feels it come out (Vibration "catch") and draws its way to the thrower once the spear is there.
-		done.caught = true
-		var out: Vector3 = a.pos + Vector3(0.0, a.lift, 0.0)
-		done.fish = [FishingScript.catch_of(a), out, from, from.distance_to(out) / CATCH_SPEED]
-	if a != null and not fish:
+	if a != null:
 		done.animal = a.id
 	return done
-
-
-## Fish `a` a thrown spear of `who` took (Fishing.spear_takes) goes into the bag; with no room there it swims off
-## frightened. Whether it is in the bag.
-func _spear(who, a) -> bool:
-	var r: Dictionary = FishingScript.land(who, a, Dice.unit())
-	if r.caught == "":
-		if r.full:
-			who.nag("full", "[the_bag_is_full_the]")
-		a.hurt = FishingScript.SCARED
-		a.hurt_from = who.position
-		a.think = 0.0
-		return false
-	wildlife.take(a)
-	_landed(who, r)
-	return true
-
-
-## `who` has a fish in the bag (Fishing.land's `r`): it is learned from and its weight told, a trophy apart (backlog 2г
-## item 16), the angler's best of the kind kept in the book; a skilled one now and then lands two.
-func _landed(who, r: Dictionary) -> void:
-	who.note("fished")
-	_learn_each(who, "fish")
-	if int(r.grams) > 0:
-		who.say(Lang.line("[caught_trophy_fish]" if r.trophy else "[caught_fish_weighs]", [Items.title(r.caught), r.grams / 1000.0]))
-		met.emit(who, "records", r.caught, str(r.grams))
-	if _extra(who, "fish"):
-		Inventory.give_or_lay(who, r.caught, 1)
 
 
 ## The other player along a shot's line `dir` from `who` within `reach` (Fights.on_line) whom `who` may hit; a word

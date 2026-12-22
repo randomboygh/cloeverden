@@ -82,24 +82,21 @@ func in_front(at: Vector3, dir: Vector2, reach := STRIKE_REACH, cone := STRIKE_C
 
 ## The animal a shot from `at` along `dir` (over the ground) meets first within `reach` world units: the nearest
 ## whose body (its radius and `grace` more) the line passes, one that can be hit, up a tree too (as `in_front` with
-## `shot`), not one in flight; for a thrown spear a fish it takes too (Fishing.spear_takes) `fish_from` world units from
-## `at` or farther (it flies over the nearer ones), INF for what takes none; null for none.
-func on_line(at: Vector3, dir: Vector2, reach: float, grace: float, fish_from := INF) -> Animal:
+## `shot`), not one in flight; null for none.
+func on_line(at: Vector3, dir: Vector2, reach: float, grace: float) -> Animal:
 	var best: Animal = null
 	var best_d := INF
 	var way := dir.normalized() if dir.length() > 0.01 else Vector2.ZERO
 	if way == Vector2.ZERO:
 		return null
 	for a in animals:
-		if a.gone or a.flying or absf(a.pos.y - at.y) > reach or a.health <= 0 and fish_from == INF:
+		if a.gone or a.health <= 0 or a.flying or absf(a.pos.y - at.y) > reach:
 			continue
 		var off := Vector2(a.pos.x - at.x, a.pos.z - at.z)
 		var along := off.dot(way)
 		if along < 0.0 or along - a.radius > reach or along >= best_d:
 			continue
 		if absf(off.cross(way)) > a.radius + grace:
-			continue
-		if a.health <= 0 and (along < fish_from or not Fishing.spear_takes(a, world)):
 			continue
 		best = a
 		best_d = along

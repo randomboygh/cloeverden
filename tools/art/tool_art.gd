@@ -287,6 +287,47 @@ const SHAPES := {
 		],
 		"carry": {"front": 7, "side": 1, "back": 1},
 	},
+	# A fish spear: a long pole of a branch, three barbed prongs of bone lashed to its end with cord.
+	"bone_leister": {
+		"up": [
+			"s.s.s",
+			"s.s.s",
+			"srsrs",
+			".srs.",
+			"..R..",
+			"..w..",
+			"..W..",
+			"..w..",
+			"..w..",
+			"..W..",
+			"..w..",
+			"..g..",
+			"..w..",
+			"..W..",
+		],
+		"diagonal": [
+			"......s..s",
+			".......ss.",
+			".....s.rrs",
+			"......srs.",
+			"......Rs..",
+			".....w....",
+			"....W.....",
+			"...w......",
+			"..w.......",
+			".g........",
+			"w.........",
+		],
+		"toward": [
+			".w.",
+			".g.",
+			".w.",
+			".W.",
+			"srs",
+			"s.s",
+		],
+		"carry": {"front": 7, "side": 1, "back": 1},
+	},
 	"fishing_rod": {
 		"up": [
 			".Wr",
@@ -666,6 +707,17 @@ const RECOLOURED := {
 const DRAWN := ["bow", "scythe"]
 
 
+## The ways a thing thrust down before the body (player.yaml `thrust`, a fish spear) points in its four frames, by the
+## direction drawn: [the way (turned), how far up its length it is held]. Its body is the chop's, whose own ways are a blow's.
+const THRUST := {
+	"s": [[5, 2], [4, 3], [PlayerArt.LOW_LEFT, 0], [7, 0]],
+	"se": [[2, 3], [3, 3], [PlayerArt.LOW, 0], [1, 0]],
+	"e": [[2, 4], [3, 0], [PlayerArt.LOW, 0], [1, 0]],
+	"ne": [[1, 3], [1, 0], [1, 4], [1, 0]],
+	"n": [[0, 3], [0, 0], [1, 2], [1, 0]],
+}
+
+
 ## The sheet of tool `sprite` (a key of SHAPES or RECOLOURED) with the frames of work `anim` (a key
 ## of player.yaml `works`).
 static func sheet(sprite: String, anim: String) -> Image:
@@ -699,6 +751,10 @@ static func sheet(sprite: String, anim: String) -> Image:
 				for kind: String in DRAWN:
 					if shape.get(kind, false):
 						own = h.get(kind, {})
+				if anim == "thrust":
+					angle = THRUST[drawn][i - 1][0]
+					slide = THRUST[drawn][i - 1][1]
+					ccw = false
 			if angle < 0:
 				angle = shape.carry[view]
 				if hand == "left" and view != "side":

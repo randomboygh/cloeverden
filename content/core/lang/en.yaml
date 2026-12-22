@@ -148,6 +148,9 @@
 # content/tools/fishing_rod/data/items.yaml
 "[tool.rod]": "fishing rod"
 
+# content/tools/leister/data/items.yaml
+"[tool.leister]": "fish spear"
+
 # content/animals/insects/data/items.yaml
 "[tool.net]": "insect net"
 "[tool.pan]": "gold pan"
@@ -1702,8 +1705,8 @@
 "[field.creatures.off_hours.about]": "How often it bites out of its hours"
 "[field.creatures.eager]": "Eager"
 "[field.creatures.eager.about]": "How many times oftener than other fish it comes to a float or a fish trap"
-"[field.creatures.speared]": "Speared"
-"[field.creatures.speared.about]": "A thrown spear takes it in shallow water and in its leap"
+"[field.creatures.speared]": "Fish spear hits"
+"[field.creatures.speared.about]": "The chance a fish spear takes this fish in shallow water or in its leap (more with the fishing skill)"
 "[field.creatures.flight]": "Flight"
 "[field.creatures.flight.about]": "Height a flyer keeps"
 "[field.creatures.coat]": "Coat"
@@ -4212,6 +4215,8 @@
 "[sea_water_is_salty_you]": "Sea water is salty: you can't drink it"
 "[not_thirsty]": "Not thirsty"
 "[a_rod_is_cast_into]": "A rod is cast into water: come closer to it"
+"[a_fish_spear_is_thrust]": "A fish spear strikes fish in shallow water: come closer to it"
+"[the_fish_dodged]": "The fish dodged"
 "[no_fish_to_be_seen]": "No fish to be seen near the float"
 "[without_bait_bites_are_rare]": "Without bait bites are rare: needs “%s”"
 "[cut_a_hole_in_the]": "Cut a hole in the ice nearby to fish"
@@ -4612,6 +4617,7 @@
 "[book_tool_sword]": "Strikes animals in front, knocks berries off bushes, cuts tall grass."
 "[book_tool_scythe]": "Mows grass, knocks berries off bushes, reaps grain and flax."
 "[book_tool_rod]": "Cast the line into water and wait for a bite."
+"[book_tool_leister]": "Strikes fish in shallow water and as they leap: stand by the water, and the one in reach is outlined."
 "[book_tool_hoe]": "Tills the ground into a bed for seeds."
 "[book_tool_sickle]": "Reaps any ripe crop."
 "[book_tool_can]": "Waters beds; fill it at water."

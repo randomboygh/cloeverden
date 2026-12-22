@@ -150,7 +150,7 @@ const WAY_ALONE := {"wash": "[washed_up_by_storms]", "pan": "[way_pan]", "net": 
 
 ## What a tool of a class the engine knows does in the world (Tools.WORLD_KINDS).
 const TOOL_DOES := {"axe": "[book_tool_axe]", "pickaxe": "[book_tool_pickaxe]", "shovel": "[book_tool_shovel]",
-	"sword": "[book_tool_sword]", "scythe": "[book_tool_scythe]", "rod": "[book_tool_rod]", "hoe": "[book_tool_hoe]",
+	"sword": "[book_tool_sword]", "scythe": "[book_tool_scythe]", "rod": "[book_tool_rod]", "leister": "[book_tool_leister]", "hoe": "[book_tool_hoe]",
 	"sickle": "[book_tool_sickle]", "can": "[book_tool_can]", "ice": "[book_tool_ice]"}
 
 var game

@@ -896,10 +896,10 @@ const SCHEMAS := {
 		# (a fifth by default: a slack bite, the user's pick 2026-12-17; Fishing.hours_chance). The book tells them once caught.
 		"bites": {"type": "list", "of": "enum", "values": ["dawn", "day", "dusk", "night"], "default": []},
 		"off_hours": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.2},
-		# How many times oftener than other fish one comes to a float or a fish trap (Fishing.eagerness), and whether a
-		# thrown spear takes it in shallow water and in its leap (Fishing.spear_takes): the salmon of the run.
+		# How many times oftener than other fish one comes to a float or a fish trap (Fishing.eagerness), and the chance a
+		# leister takes it in shallow water and in its leap (Fishing.leister_chance): the salmon of the run is easy.
 		"eager": {"type": "float", "min": 0.1, "max": 5.0, "default": 1.0},
-		"speared": {"type": "bool", "default": false},
+		"speared": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.4},
 		"flight": {"type": "float", "min": 1.0, "default": 28.0},
 		"tints": {"type": "list", "of": "color", "default": []},
 		# What comes off it when struck (Effects.tufts, client only): tufts of fur, feathers, or

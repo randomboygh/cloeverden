@@ -148,6 +148,9 @@
 # content/tools/fishing_rod/data/items.yaml
 "[tool.rod]": "удочка"
 
+# content/tools/leister/data/items.yaml
+"[tool.leister]": "острога"
+
 # content/animals/insects/data/items.yaml
 "[tool.net]": "сачок"
 "[tool.pan]": "лоток"
@@ -1702,8 +1705,8 @@
 "[field.creatures.off_hours.about]": "Насколько реже клюёт не в свой час"
 "[field.creatures.eager]": "Жадность"
 "[field.creatures.eager.about]": "Во сколько раз чаще других рыб идёт на поплавок и в вершу"
-"[field.creatures.speared]": "Бьют копьём"
-"[field.creatures.speared.about]": "Брошенное копьё берёт её на мелководье и в прыжке"
+"[field.creatures.speared]": "Попадание острогой"
+"[field.creatures.speared.about]": "С каким шансом острога берёт эту рыбу на мелководье или в прыжке (с навыком рыбалки чаще)"
 "[field.creatures.flight]": "Полёт"
 "[field.creatures.flight.about]": "Высота полёта"
 "[field.creatures.coat]": "Покров"
@@ -4212,6 +4215,8 @@
 "[sea_water_is_salty_you]": "Морская вода солёная: пить её нельзя"
 "[not_thirsty]": "Пить не хочется"
 "[a_rod_is_cast_into]": "Удочку закидывают в воду: подойдите к ней"
+"[a_fish_spear_is_thrust]": "Острогой бьют рыбу на мелководье: подойдите к воде"
+"[the_fish_dodged]": "Рыба увернулась"
 "[no_fish_to_be_seen]": "Рядом с поплавком не видно рыбы"
 "[without_bait_bites_are_rare]": "Без наживки клюёт редко: нужна «%s»"
 "[cut_a_hole_in_the]": "Чтобы рыбачить, пробей рядом лунку во льду"
@@ -4612,6 +4617,7 @@
 "[book_tool_sword]": "Бьёт зверя впереди, сбивает ягоды с кустов, срезает высокую траву."
 "[book_tool_scythe]": "Косит траву, сбивает ягоды с кустов, жнёт зерно и лён."
 "[book_tool_rod]": "Закиньте леску в воду и ждите поклёвки."
+"[book_tool_leister]": "Бьёт рыбу на мелководье и в прыжке: встаньте у воды, и та, до которой достаёте, будет обведена."
 "[book_tool_hoe]": "Вскапывает землю в грядку для семян."
 "[book_tool_sickle]": "Жнёт любой спелый урожай."
 "[book_tool_can]": "Поливает грядки; наполняется у воды."

@@ -107,8 +107,6 @@ const BODY_WAIT := 1.0
 ## falls: the reply naming the blow that killed it comes after the beast's going (its
 ## kill is done at once, Wildlife.hurt) and tells when the blade meets it (felled).
 const BLOW_WAIT := 0.15
-## A fish gone this near where a spear took one (world units) is that one (speared).
-const SPEARED_REACH := 1.0
 ## An animal struck flinches (the user's ask, 2026-11-20) as the weapon meets it, frames 3
 ## and 4 of the swing: its picture jerks FLINCH_UP pixels up, down again over FLINCH_JERK
 ## seconds (seen on one that bolts at once, Wildlife.hurt), and FLINCH_PX pixels along the
@@ -744,16 +742,6 @@ func felled(id: int, delay: float, from := Vector3.INF) -> void:
 				_coat_off(b.kind, b.at, from, maxf(delay, 0.0))
 
 
-## The fish a thrown spear took at world point `at` (the reply of WorldActions.shoot), gone already, is drawn as it was
-## till the spear gets there, in `delay` seconds.
-func speared(at: Vector3, delay: float) -> void:
-	for f: Array in _fallen:
-		var a = (f[0] as Look).animal
-		if (a.pos + Vector3(0.0, a.lift, 0.0)).distance_to(at) < SPEARED_REACH and AiRules.SPECIES.get(a.kind, {}).get("speared", false):
-			f[1] = Time.get_ticks_msec() * 0.001 + delay
-			return
-
-
 ## Tufts of fur or feathers come off animal `a` (of the copy) struck from `from`, in
 ## `delay` seconds (Effects.tufts).
 func _tufts(a, from: Vector3, delay: float) -> void:
@@ -934,9 +922,6 @@ func _on_gone(a) -> void:
 		# It may have fallen: its body comes with the things on the ground (show_bodies),
 		# drawn as it is till then.
 		_fallen.append([look, now + BODY_WAIT])
-	elif a.near and AiRules.SPECIES.get(a.kind, {}).get("speared", false):
-		# A spear may have taken it: the reply that tells when it gets there comes after (speared).
-		_fallen.append([look, now + BLOW_WAIT])
 	else:
 		sprite.queue_free()
 

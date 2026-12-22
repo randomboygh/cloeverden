@@ -41,6 +41,7 @@ const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const TapWalk := preload("res://src/client/input/tap_walk.gd")
 const MarkerWalk := preload("res://src/client/input/marker_walk.gd")
 const WeaponAim := preload("res://src/client/input/weapon_aim.gd")
+const FishAim := preload("res://src/client/input/fish_aim.gd")
 
 ## The share of the walking pace the keys walk at while the key of stalking is held
 ## (Keys "sneak"): under Character.QUIET_PACE, so the step is quiet.
@@ -139,6 +140,8 @@ var look: LookSwipe
 var gestures: CameraGestures
 ## A weapon drawn and aimed, the one aimed at locked on and outlined (WeaponAim).
 var aim: WeaponAim
+## The fish a leister in the hand would be thrust at, outlined (FishAim).
+var fish_aim: FishAim
 ## The interface gave a control the keys while it had the press being handled: set between
 ## `input` (before the interface) and `unhandled_input` (after it), see unhandled_input.
 var _gui_took_keys := false
@@ -152,6 +155,7 @@ func _init(g) -> void:
 	auto_tool = AutoTool.new(g)
 	tap_walk = MarkerWalk.new(g)
 	aim = WeaponAim.new(g)
+	fish_aim = FishAim.new(g)
 	touch = DisplayServer.is_touchscreen_available()
 	show_help = not touch
 	if g.is_inside_tree():
@@ -440,6 +444,10 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		var hit := pick(pos)
 		if not hit.is_empty() and aim.begin(button, (Vector3(hit.cell) + Vector3(0.5, 1.6, 0.5)) * CELL):
 			return
+	if target.is_empty() and fish_aim.cell_at(pos) != null:
+		# A leister at the fish under the finger, or into the water there, as long as it is held (_run_stroke).
+		_start_stroke(button, pos, true)
+		return
 	if target.is_empty() and _walk_to_far(hand, pos, use, button):
 		return
 	if target.has("bush") and tool_record().tool in ["hand", "sword"]:
@@ -650,6 +658,7 @@ func update(delta: float) -> void:
 		_hold_off = false
 	var act_down: bool = acts() and not _hold_off
 	aim.update(act_down and not covered)
+	fish_aim.update(delta)
 	if _thing_stroke(stroke):
 		# A thing of the build mode dragged or held up (BuildMode.drag), or let go.
 		# On a touch screen it is let go with the last finger too (a lift the mouse's
@@ -1234,6 +1243,8 @@ func _run_stroke() -> void:
 			return
 		var hit := {"cell": stroke.at, "normal": Vector3i.UP} if stroke.has("at") else pick(stroke.pos)
 		var beast: Variant = shot_at(stroke.pos)
+		if beast == null:
+			beast = fish_aim.cell_at(stroke.pos)
 		if beast != null:
 			hit = {"cell": beast, "normal": Vector3i.UP}
 		if not hit.is_empty():
@@ -1491,12 +1502,6 @@ func _did(done: Variant, drawn := false) -> bool:
 			_shot_sounds(done)
 		elif done.get("hit", false) and done.shot.size() > 3:
 			Vibration.play(game, "shot", loosed + float(done.shot[3]))
-	if done.has("fish"):
-		# A fish the spear took is there till the spear is, then comes to the thrower.
-		var there := loosed + _blow_lands(done)
-		if game.creatures != null:
-			game.creatures.speared(done.fish[1], there)
-		game.props.fly_shot(done.fish, there)
 	# The animal struck flinches as the blow meets it, or as the shot reaches it (an arrow
 	# leaves the bow `loosed` later).
 	if done.has("animal") and game.creatures != null and game.wildlife != null:
@@ -1695,6 +1700,8 @@ func act_in_front() -> void:
 		"kite":
 			_fly_kite()
 			return
+	if fish_aim.thrust():
+		return
 	if aim.shoots() and front_body() != "lies" and aim.begin(WeaponAim.ACTION):
 		# A bow, a sling or a spear is drawn while the button is held and shoots as it is let go (WeaponAim).
 		return
