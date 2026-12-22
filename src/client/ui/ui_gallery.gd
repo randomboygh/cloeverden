@@ -29,6 +29,7 @@ const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const PersonEffects := preload("res://src/client/ui/person_effects.gd")
 const BodyState := preload("res://src/client/ui/body_state.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
+const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
 const ScrollColumn := preload("res://src/client/ui/scroll_column.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -404,6 +405,13 @@ func _slots_page() -> void:
 				s.tag = "[l]"
 			3:
 				s.key = "3"
+	_caption("[small_cells_narrow_digits]")
+	row = _flow()
+	for count: String in ["×7", "×25", "×200", "×1600"]:
+		var s := _slot(row, things[0] if not things.is_empty() else "")
+		s.custom_minimum_size = Vector2.ONE * CraftPanel.JOB_SLOT
+		s.narrow = true
+		s.number = count
 	_caption("[a_strip_of_cells_between]")
 	_add_strip(things)
 	_caption("[strip_light_burning_food_fresh]")

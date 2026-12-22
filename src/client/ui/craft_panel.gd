@@ -1404,6 +1404,7 @@ func _show_queue() -> void:
 			_job = _rows[k][0]
 	while _job_slots.size() < n:
 		var cell = HotbarSlot.new(JOB_SLOT)
+		cell.narrow = true
 		cell.pressed.connect(_choose_job.bind(_job_slots.size()))
 		_job_row.add_child(cell)
 		_job_row.move_child(cell, _job_slots.size())
