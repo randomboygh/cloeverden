@@ -5151,6 +5151,8 @@
 "[asking_the_server]": "Asking the server…"
 "[an_old_server_tells_nothing]": "The server is of an older version: it does not tell its rules before you join"
 "[pick_a_server]": "Type or pick an address: the server will tell the rules it plays by"
+"[no_server_picked]": "No server picked"
+"[pick_it_on_the_tab_server]": "Pick one on the tab «Server»"
 "[you_are_safe_for]": "You are safe for the first %s"
 "[if_you_strike_nobody]": "As long as you strike nobody yourself"
 "[you_may_be_struck_at_once]": "You may be struck at once"

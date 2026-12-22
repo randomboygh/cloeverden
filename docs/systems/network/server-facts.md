@@ -67,6 +67,8 @@ shown by `own_word`, never read as a key.
   (`ServerRow`): the name and the players, the address, under them the fights and the protection. While a server has not
   answered, its row shows what it told last; one that does not answer says so. Under the address field `ServerAbout`
   tells the same of the server in it, with what the mode means, always as tall, so the fields under it stay where they are.
+  Its row stands on the tab «Персонаж» too (`_tell_going`): the window opens there for one who has no name yet, often come
+  by a friend's link, and they may join without ever seeing «Сервер».
 - **At the first entry** its card (`server_card.gd`, `ServerCard`), as play begins (`MainMenu.closed` →
   `Hud.entered_world` → `greet`): a sheet of paper over the darkened world, in the look of the controls card and after it
   (`EntryCards`, [hud.md](../ui/hud.md)), with the name, the message, a heading and a line for each rule: the fights,

@@ -115,7 +115,7 @@ func _fake_servers() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
 	list.set_player_name("Аня")
 	for s: Array in SERVERS:
-		list.remember(s[0], "key", s[1])
+		list.remember(s[0], s[1])
 
 
 ## The servers made up answer «Присоединиться» `join` what they are (ServerAsker), all but the ones in `silent`

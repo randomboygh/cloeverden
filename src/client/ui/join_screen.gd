@@ -15,7 +15,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## the server itself tells what it is (ServerAbout), and in their rows the recent ones do
 ## (ServerRow): the servers are asked before anyone joins them (ServerAsker, docs/systems/network/
 ## server-facts.md). On a phone on its side and on a computer the address, what the server tells and the password
-## stand left, the lists right (Kit.double_fits). Enter in
+## stand left, the lists right (Kit.double_fits). The row of the server in the address field stands on «Персонаж» too:
+## one new to the game who came by a friend's link sees there how players fight, before they join. Enter in
 ## the name goes on to «Сервер» (to the password once an address is in).
 ## «Подключиться» says `chosen` with the address, the name and the password; «Назад» (or
 ## Escape) says `cancelled`. Why the last joining failed shows over the buttons. When the
@@ -60,6 +61,13 @@ var _asker := ServerAsker.new()
 var _asked_rows := {}
 var _known := {}
 var _about: ServerAbout
+## The names of the recent servers by address. On «Персонаж» the row of the server in the address field, the box it
+## stands in, how wide it is and the [address, name, width] it was made for (_tell_going).
+var _titles := {}
+var _going_row: ServerRow
+var _going: VBoxContainer
+var _going_wide := float(WIDTH)
+var _going_as: Array = []
 ## The trash buttons: two taps each.
 var _bins := TwoTap.new()
 ## The two halves of «Сервер» and the buttons under the pages: side by side where the window is double.
@@ -104,8 +112,12 @@ func _ready() -> void:
 	for i in 2:
 		_pages.append(Kit.column(6))
 		pages.add_child(_pages[i])
+	_going = Kit.column(0)
+	_pages[0].add_child(_going)
 	_character = CharacterPage.new(WIDTH, false)
 	_character.vertical = true
+	# Beside the rows it stands at their top: in the middle of them a low screen would cut it.
+	_character.stage.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_pages[0].add_child(_character)
 	_name = _character.name_field
 	_name.text_submitted.connect(func(_t: String) -> void: _next_after(_name))
@@ -182,7 +194,9 @@ func layout(screen: Vector2) -> void:
 	var across := screen.x > screen.y
 	_foot.vertical = not across
 	_foot.move_child(_back, 0 if across else 1)
-	_tabs.custom_minimum_size.x = 2 * WIDTH + Kit.COLUMN_GAP if double else WIDTH
+	_going_wide = 2 * WIDTH + Kit.COLUMN_GAP if double else WIDTH
+	_tabs.custom_minimum_size.x = _going_wide
+	_tell_going()
 	UiStyle.bar_room(_room, false)
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var rows := _tallest_page()
@@ -280,6 +294,7 @@ func _fill_recent(recent: Array[Dictionary]) -> void:
 		_recent_rows.remove_child(c)
 	_bins.disarm()
 	_asked_rows.clear()
+	_titles.clear()
 	_recent.visible = not recent.is_empty()
 	for r: Dictionary in recent:
 		var row := Kit.row(4)
@@ -290,6 +305,7 @@ func _fill_recent(recent: Array[Dictionary]) -> void:
 			_forget.bind(url)))
 		_recent_rows.add_child(row)
 		_asked_rows[url] = its
+		_titles[url] = r.title
 		_known[url] = ServerList.facts(url)
 		_asker.ask(url, _now())
 	_tell_rows()
@@ -313,8 +329,28 @@ func _facts(url: String) -> Dictionary:
 	return _lan.found.get(url, {}) if _lan != null else {}
 
 
+## The row of the server in the address field, on «Персонаж»: its name, its players and how they fight, as in the
+## lists of «Сервер», where a tap goes; with no address it says so.
+func _tell_going() -> void:
+	var url := ServerList.normalize(_url.text)
+	var facts := _facts(url)
+	var title: String = facts.get("title", _titles.get(url, ""))
+	if title == "":
+		title = Lang.t("[server_name]" if url != "" else "[no_server_picked]")
+	var made := [url, title, _going_wide]
+	if made != _going_as:
+		_going_as = made
+		for c in _going.get_children():
+			_going.remove_child(c)
+			c.queue_free()
+		_going_row = ServerRow.new(title, _short(url) if url != "" else Lang.t("[pick_it_on_the_tab_server]"), _going_wide, show_tab.bind(1))
+		_going.add_child(_going_row.button)
+	_going_row.tell(facts if not facts.is_empty() else _known.get(url, {}), facts.is_empty() and _asker.state(url) == ServerAsker.SILENT)
+
+
 ## Shows what the server in the address field tells of itself, or how the asking goes.
 func _tell_about() -> void:
+	_tell_going()
 	var url := ServerList.normalize(_url.text)
 	var facts := _facts(url)
 	if not facts.is_empty():

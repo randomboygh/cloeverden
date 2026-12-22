@@ -1441,6 +1441,17 @@ func _joining(main: Node) -> void:
 		join._about.tell(ServerFacts.read(ServerFacts.of("Дача", 12, 100, true, "land", 90)))
 		await _sweep("joining a server, size %s" % size)
 		_check(join._asked_rows.size() == 2 and join._recent_rows.get_child_count() == 2, "a row for each server joined lately")
+		join.show_tab(0)
+		await _frames(2)
+		var going: Control = join._going_row.button
+		var says := going.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+		_check(going.is_visible_in_tree() and join._going_as[0] == join._url.text and join._going_as[1] in says and going.size.x >= join._going_wide,
+			"where they go stands on the character's tab too, as wide as its rows: %s, %s of %s" % [says, going.size.x, join._going_wide])
+		going.pressed.emit()
+		_check(join._tab == 1 and join._pages[1].visible, "a tap on it goes to the server's tab")
+		join._url.text = ""
+		join._tell_about()
+		_check(join._going_row.button != going and join._going_as[1] == Lang.t("[no_server_picked]"), "with no address it says so")
 		main.menu.close_setup()
 	main.settings.set_value("ui_size", size_was)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))

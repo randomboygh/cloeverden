@@ -47,8 +47,8 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   Create a server — PC only, on a phone a touch explains; on a server first «Back to the server»,
   «Disconnect»; while one's own server runs, «Single player», «Join» and «Disconnect» are closed: other
   bundles would load under the server); `main.restart()` reloads the scene; the world of a server one has
-  joined loads at once), `join_screen.gd` («Join», two tabs `TabRow.tabs`: «Character» — `character_page.gd`, the name, opened first while no
-  name is kept, Enter in the name goes on to «Server»; «Server» — address, under it what that server tells of itself
+  joined loads at once), `join_screen.gd` («Join», two tabs `TabRow.tabs`: «Character» — the row of the server in the address field (a tap
+  goes to it), `character_page.gd`, the name, opened first while no name is kept, Enter in the name goes on to «Server»; «Server» — address, under it what that server tells of itself
   (`ServerAbout`), password, the servers of the home network and the recent ones from
   `src/client/net/server_list.gd` with their PvP and a newcomer's protection in each row (`ServerRow`; what is asked and
   when: [server-facts.md](../network/server-facts.md)), each group under a section strip with an icon (`Kit.section`); in
