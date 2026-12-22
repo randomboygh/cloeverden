@@ -73,6 +73,11 @@ func cave(key: Vector3i, data: PackedByteArray) -> void:
 	_ops.append([MAP, WorldStore.cave_path_at(dir, key), data, key])
 
 
+## The file `name` of the world's folder, packed: `data` a Variant's bytes (var_to_bytes; WorldStore.read_var reads it).
+func bytes(name: String, data: PackedByteArray) -> void:
+	_ops.append([CHUNK, dir + "/" + name, data])
+
+
 ## The JSON file `name` (a player's record, the summary), as text now.
 func json(name: String, d: Dictionary) -> void:
 	text(name, JSON.stringify(d))

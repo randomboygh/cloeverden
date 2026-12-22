@@ -183,6 +183,15 @@ A `chunk` says it unpacks to at most `RemoteGen.CHUNK_MOST` 8 MB, else it is not
 says the rest were left out (`Mat.engine_problems`, returned by `Mods.activate` / `rescan` with the loader's
 problems); YAML nested deeper than `Yaml.MAX_DEPTH` 64 is an error of its file.
 
+What a server says to keep the player's map of its world under (`map` of the welcome) names a folder on their device:
+only 32 hex figures are taken (`ServerLink.map_name`, `WorldStore.is_number`), with anything else no map is kept. A server
+cannot give the name of another's world: it is a hash of that world's number, which nobody is told, and of the player
+(`WorldStore.map_name`). Else one that calls itself a friend's world would have the friend's map and the markers shown to
+the team passed on to its own people (`map_piece`, `marks_share`). The maps of all the servers' worlds take at most
+`MapKeeper.LIMIT` together, and what is read from their files is checked like any other word (`Seen.take`,
+`MapShare.from_dict`, `Markers.from_dict`; no objects are unpacked). Tests: `security_test` `_test_map_name`,
+`map_keeper_test`.
+
 ## The host's commands
 
 Who may give which is one table (`Server.refusal`): `COMMANDS`, and for `test` by its first word `TEST_ROLES`
@@ -205,7 +214,7 @@ the dark»).
 |---|---|
 | The ground, trees, what lies on it, cracks | the chunks of the player's zone, `Session.reach_for` their screen |
 | What a chest holds, whether a fire burns, a door is open, what lies on a table or is written in a note, book or picture, who made it | with the thing's chunk |
-| Where a thing stands, its turn, a sign's words | the player's own, their team's and the camp of the start everywhere; a stranger's with its chunk, and the map keeps it as it was seen last |
+| Where a thing stands, its turn, a sign's words | the player's own, their team's and the camp of the start everywhere; a stranger's with its chunk, and the map keeps it as it was seen last, from visit to visit (`Seen`) |
 | That somebody is about at a stranger's base: a thing set down or taken away, a chest opened, a book taken | with the thing's chunk |
 | The land claimed and whose it is | the player's own and their team's everywhere; a stranger's with its chunk, kept as it was seen last |
 | Lights set down, the blueprint, a forest fire, holes in the ice | with their chunk |

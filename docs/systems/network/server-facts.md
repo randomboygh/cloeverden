@@ -18,9 +18,8 @@ host's window too).
 | `name`, `n`, `max`, `pw` | the name, the players in it, the most it takes, whether it asks a password |
 | `pvp`, `nm` | where players may fight (`Rules.pvp`: off, land, all) and the minutes of a newcomer's protection |
 
-`ServerFacts.read` takes the fields it knows and skips the others, so a later version may add one (the world's own
-number is planned, `plan/` queue 2ю); a server of before the last two gives `pvp` "". Nothing of the world, of who
-plays or of the message of the day is in it.
+`ServerFacts.read` takes the fields it knows and skips the others, so a later version may add one; a server of before
+the last two gives `pvp` "". Nothing of the world, of who plays or of the message of the day is in it.
 
 ## Asked before the hello
 

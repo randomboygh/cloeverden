@@ -39,6 +39,7 @@ const Lan := preload("res://src/shared/net/lan.gd")
 const LanBeacon := preload("res://src/server/lan_beacon.gd")
 const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 const Motd := preload("res://src/shared/net/motd.gd")
+const ServerLink := preload("res://src/client/net/server_link.gd")
 
 
 func run() -> void:
@@ -85,6 +86,7 @@ func run() -> void:
 	_test_lan()
 	_test_about()
 	_test_motd()
+	_test_map_name()
 
 
 ## A flat world of 32 by 32 cells with a player over the socket (check_moves, paced) and
@@ -3101,3 +3103,41 @@ func _test_motd() -> void:
 	_check(cfg.motd == "" and f.get_value("server", "motd") == "" and net.command("motd").begins_with("no message"), "«-» takes it away")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Config.file))
 	Config.file = was
+
+
+
+
+## What a server tells the game to keep its map under (the welcome's `map`) names a folder on the player's device: only a
+## hash is taken, so no server has the game write outside the folder of the maps (MapKeeper; decision 245). The number it
+## is made of is told to nobody, and each player is told another, so neither a server nor a player can name a world that is
+## not theirs.
+func _test_map_name() -> void:
+	var link := ServerLink.new(null)
+	for bad: Variant in [null, 5, true, "", ".", "..", "../saves/1-11111", "../" + "a".repeat(29), "a/" + "b".repeat(30), "a".repeat(31), "a".repeat(33),
+			"g".repeat(32), "user://" + "a".repeat(25), ["a".repeat(32)], {"a": 1}]:
+		link.welcome = {"ok": true, "map": bad}
+		_check(link.map_name() == "", "no name for a map: %s" % [bad])
+	link.welcome = {"ok": true}
+	_check(link.map_name() == "", "a server may tell none")
+	link.welcome = {"ok": true, "map": "0123456789abcdef".repeat(2)}
+	_check(link.map_name() == "0123456789abcdef".repeat(2), "a name of the kind is taken")
+	var store := WorldStore.new("user://test_saves/none")
+	var cfg := Config.new()
+	cfg.max_players = 4
+	for saved: bool in [true, false]:
+		var server := Server.new(null, cfg, {"mods": []})
+		if saved:
+			server.store = ServerStore.new(store, null, {}, {WorldStore.ID: "0123456789abcdef0123456789abcdef"})
+		var names := {}
+		for i in 3:
+			var key := Server.KEPT + Seal.name_of(PackedByteArray([i]))
+			names[server.map_name(key)] = true
+			_check(server.map_name(key) == server.map_name(key) and not server.map_name(key).contains(key.trim_prefix(Server.KEPT)), "a player's name for the world stays")
+			link.welcome = {"ok": true, "map": server.map_name(key)}
+			_check(link.map_name() == server.map_name(key), "and is one the game takes")
+		_check(names.size() == 3, "each player is told their own")
+		if saved:
+			_check(not names.keys().any(func(n: String) -> bool: return n.contains(server.store.world_id())), "the world's number is not among them")
+		else:
+			var other := Server.new(null, cfg, {"mods": []})
+			_check(other.map_name(Server.KEPT + "x") != server.map_name(Server.KEPT + "x"), "a world not saved has a number of this run alone")

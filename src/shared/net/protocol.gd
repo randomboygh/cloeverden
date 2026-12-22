@@ -41,8 +41,9 @@ extends RefCounted
 ## in VESSEL.
 ## 20: who is not seen in the dark is not told of (Sight): a shape has no name and a number made up for the player told
 ## (PERSON's last field says whose it was once they are known), and music from the dark has a place of its own (MUSIC_AT).
-## 21: what a server tells of itself before the hello (ABOUT) and its message of the day (MOTD).
-const VERSION := 21
+## 21: what the player's game keeps its map of the world under (the welcome's `map`), and the chunks told whole (SEEN).
+## 22: what a server tells of itself before the hello (ABOUT) and its message of the day (MOTD).
+const VERSION := 22
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -71,7 +72,7 @@ const BUILD_INFO := "res://build_info.json"
 ## What a server tells of itself to a game that has not joined it, from «Присоединиться»: the one
 ## request answered instead of a HELLO, args []; the reply is ServerFacts.of's dictionary (a game takes the
 ## fields it knows, a later version may add some), and the one who asked closes. Its shape stays the same
-## from version to version, since it is asked before the versions are compared. A server of before version 21
+## from version to version, since it is asked before the versions are compared. A server of before version 22
 ## closes with «hello first» instead.
 const ABOUT := "about"
 ## The words a server closes with (CLOSE_REFUSED) when the first message is no hello.
@@ -90,7 +91,8 @@ const HELLO := "hello"
 ## this player before protocol 16 (OldKeys.hide)]. The reply is the welcome: {"ok": true, "id",
 ## "name" (as the server took it), "title" (the server's name), "seed",
 ## "settings", "mods" (the bundles of the world, in order), "materials" (the ids in the
-## order the cells are numbered), "spawn", "at" (where the character is)}; or the
+## order the cells are numbered), "spawn", "at" (where the character is), "map" (WorldStore.map_name: what
+## the player's game keeps its map of this world under, on their device)}; or the
 ## refusal {"ok": false, "why": one of the reasons below}, after which the server closes.
 const ENTER := "enter"
 ## Why a server refuses a player (HELLO, ENTER): the protocol or the shared code is another (the
@@ -684,6 +686,9 @@ const CHUNK := "chunk"
 ## The client may drop a chunk far from its body: [key], with the lights, the blueprint and the fires
 ## there (told again with the chunk); the things there stay for the map, as they were last told.
 const FORGET := "forget"
+## All that stands, floats and is claimed in these chunks is told by now: [key…], over a socket, once
+## for each chunk that came. What the player's map remembered there of earlier visits gives way (Seen).
+const SEEN := "seen"
 ## Cells of the world changed (dug, built, cut): [[cell, material | form << 8], …] (the
 ## form of a built slope or stairs, WorldData.forms).
 const CELLS := "cells"

@@ -76,5 +76,6 @@ queue, repair, the bag and chests, clothes, sleep, revive, chat, commands, land,
 | Denial of service | a huge blueprint, a flood of messages and connections | `Plans.too_big`, the server's limits |
 | Bypassing access | a name from the whitelist, guessing the password | `listed_keys`, `PASSWORD_TRIES` |
 | Impersonation | the name «Server», a friend's name, a line break in a name | `RESERVED_NAMES`, uniqueness, `Protocol.clean_text` |
+| Another world's map | a server that calls its world by another's name, to have the map and the markers of that one passed to its own people; a name that is a path | `WorldStore.map_name` (made of a number nobody is told), `ServerLink.map_name`; [NETWORK_SECURITY.md](NETWORK_SECURITY.md) «What a server cannot make the client do» |
 | Playing for another | a server that calls itself their world, one in the way, a copy of the world's folder, a hello heard before | the device's key pair, the seal's tags (`Seal`); what is left open: [identity.md](../systems/network/identity.md) «What it does not guard against» |
 | Privilege escalation | a host by `op` stops the server or hands out `op` | `Server.COMMANDS` with roles |

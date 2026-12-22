@@ -139,10 +139,13 @@ var _known := {}
 ## One changed in what is not told from afar (a book taken off a shelf is a shelf set down anew) is not told of at all
 ## (_far_events).
 var _far_was := {}
-## The things of the chunks sent still to be told in full (null: one taken out of the world meanwhile) and the pieces
-## of the blueprint there (_queue_plan), and the next.
+## The things of the chunks sent still to be told in full (null: one taken out of the world meanwhile), the pieces
+## of the blueprint there (_queue_plan) and, after what is of a chunk, its key; and the next.
 var _full_left: Array = []
 var _full_next := 0
+## The chunks whose things are all told by now, for the next flush to say so (Protocol.SEEN): by then their land is
+## told too (_land_events comes first in it).
+var _whole: Array = []
 ## Joining: the chunks of the zone and what stands in them are still on their way for the first time.
 var _joining := true
 ## Over a socket: the vessels the client knows of, id -> [where it was told each is (world units), whether it is told
@@ -441,6 +444,7 @@ func rejoin() -> void:
 	_far_was.clear()
 	_full_left = []
 	_full_next = 0
+	_whole.clear()
 	_joining = true
 	_boats.clear()
 	_cargo.clear()
@@ -947,8 +951,11 @@ func _far_events(out: Array[PackedByteArray]) -> void:
 ## What the client did not know of the chunks it was just sent: the things standing there in full, the lights, the
 ## blueprint, a forest fire, the cargo of the vessels come near. It goes after all else that happened before this
 ## flush, each as it is now, so it is the last word on them. The things and the blueprint go while the world's stream has
-## room, FULL_MOST a flush; the others are few.
+## room, FULL_MOST a flush; the others are few. Once all of a chunk is told, the flush after says so (Protocol.SEEN).
 func _near_events(out: Array[PackedByteArray]) -> void:
+	if not _whole.is_empty():
+		out.append(_event(Protocol.SEEN, _whole))
+		_whole.clear()
 	for key: Vector2i in _came:
 		# What stood there when the client last held the chunk and is gone since.
 		for name: Array in _known.get(key, {}).keys():
@@ -959,6 +966,7 @@ func _near_events(out: Array[PackedByteArray]) -> void:
 			if not _in_full(e):
 				_full_left.append(e)
 		_queue_plan(key)
+		_full_left.append(key)
 		_claims = _known_land.chunk_came(key) or _claims
 		var fires: Array = session.wildfire.to_list().filter(func(f: Array) -> bool: return WorldData.chunk_key(f[0].x, f[0].y) == key)
 		if not fires.is_empty():
@@ -983,6 +991,10 @@ func _near_events(out: Array[PackedByteArray]) -> void:
 		_full_next += 1
 		if e is Array:
 			most -= _plan_piece(out, e)
+			continue
+		if e is Vector2i:
+			if _sent.has(e):
+				_whole.append(e)
 			continue
 		if e == null or _in_full(e):
 			continue
