@@ -520,6 +520,8 @@ func _fields_page() -> void:
 	var line := Kit.field("[ws_address_port]")
 	row.add_child(line)
 	row.add_child(Kit.button("[enter]", func() -> void: say(line.text if line.text != "" else "[enter]")))
+	_caption("[a_field_of_several_lines]")
+	_list.add_child(Kit.text_box(Lang.t("[write_here_several_lines]"), 0.0, 60.0))
 
 
 func _lists_page() -> void:
@@ -724,6 +726,11 @@ func _look_page() -> void:
 	row.add_child(Kit.paper([Kit.key_cap(Keys.names("act")), "[controls_card_front]"], 2))
 	row.add_child(Kit.paper(["[left_hand]", Kit.picture("mouse_big_left")], 2))
 	row.add_child(Kit.paper([Kit.picture("mouse_big_right"), "[right_hand]"], 2))
+	# A page of words on the same paper (Kit.sheet).
+	var page := Kit.column(5)
+	page.add_child(UiStyle.label("[heading]", UiStyle.DARK_INK))
+	page.add_child(UiStyle.label("[controls_card_hold]", UiStyle.PAPER_FADED))
+	row.add_child(Kit.sheet(page))
 	# Keys as the player has them bound (Kit.key_cap): alone, of one width in a row, flat in a thin line.
 	_caption("[key_caps]")
 	row = _flow()
