@@ -433,7 +433,10 @@ func _process(delta: float) -> void:
 		f.sit_high = game.boats.bench_high(f.riding, 0 if f.rowing else 1) if f.riding != "" else 0.0
 		if e[11] != one.work_n:
 			one.work_n = e[11]
-			if str(e[9]) != "":
+			if str(e[9]) == PlayerScript.THROW and e[12] is Vector3:
+				# Their bottle thrown into the sea: in their hand, then flying to the water as one's own does.
+				game.props.cast(f, e[12])
+			elif str(e[9]) != "":
 				f.work(str(e[9]), float(e[10]), e[12] if e[12] is Vector3 else Vector3.INF)
 				# Their axe on a tree: it shudders and drops leaves as the blade meets it. A helper's
 				# blow does not turn the way it falls: the server fells it away from the lead.

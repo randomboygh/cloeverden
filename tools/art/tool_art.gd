@@ -32,6 +32,8 @@ const INK := {
 	"x": "2e3136", "j": "54595f", "J": "8e949b",
 	"X": "506070", "y": "9aaabb", "Y": "e0e8f0",
 	"k": "3e2a1c", "e": "d8602a", "f": "ffb43c", "F": "fff2b0",
+	# Green bottle glass in the shade, plain and in the light, the note seen through it, the cork (VoxelBottleArt).
+	"v": "548669", "t": "66a380", "T": "94bfa6", "c": "c2c9a6", "C": "a87a4d",
 	# A bow's string and the dark edge inside its drawn shape (AimArt `bow`).
 	"s": "e2dfc8", "K": "1e1914",
 }
@@ -532,6 +534,22 @@ const SHAPES := {
 			".w.",
 		],
 		"carry": {"front": 7, "side": 0, "back": 1},
+	},
+	# A corked bottle with a note in it, upright in the hand round its middle, as long as its model (VoxelBottleArt):
+	# thrown into the sea, it flies out of the hand no bigger than it was in it (Player.throw).
+	"message_bottle": {
+		"up": [
+			".C.",
+			".t.",
+			".t.",
+			"vtT",
+			"vcT",
+			"vgT",
+			"vcT",
+			"vcT",
+			"vtT",
+		],
+		"carry": {"front": 0, "side": 0, "back": 0},
 	},
 	"torch": {
 		"up": [

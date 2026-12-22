@@ -27,8 +27,10 @@ const Storms := preload("res://src/shared/game/storms.gd")
 
 const US := "\u001f"
 const GS := "\u001d"
-## How near the sea's water (columns each way) a bottle is thrown in.
+## How near the sea's water (columns each way) a bottle is thrown in, and how many columns out past the nearest of
+## it one comes down (lands).
 const REACH := 3
+const OUT := 5
 ## The most bottles one player has at sea at once, and a world in all (a save is checked against it).
 const OWN_MOST := 5
 const MOST := 256
@@ -51,25 +53,56 @@ static func sealed(id: String) -> bool:
 	return id != "" and Items.get_item(id).get("sea_post", false)
 
 
+## Whether column (x, z) of world `w` is the sea's water.
+static func _sea(w, x: int, z: int) -> bool:
+	return w.sea(x, w.sea_level, z) or w.sea(x, w.sea_level - 1, z)
+
+
 ## Whether column (x, z) of world `w` is within REACH columns of the sea's water.
 static func by_sea(w, x: int, z: int) -> bool:
-	for dz in range(-REACH, REACH + 1):
-		for dx in range(-REACH, REACH + 1):
-			if w.sea(x + dx, w.sea_level, z + dz) or w.sea(x + dx, w.sea_level - 1, z + dz):
-				return true
-	return false
+	return water_near(w, x, z) != null
 
 
-## The column of the sea's water nearest column (x, z) within REACH, null for none: where a bottle lands.
+## The column of the sea's water nearest column (x, z) within REACH, null for none.
 static func water_near(w, x: int, z: int) -> Variant:
 	var best = null
 	var best_d := 1 << 30
 	for dz in range(-REACH, REACH + 1):
 		for dx in range(-REACH, REACH + 1):
-			if (w.sea(x + dx, w.sea_level, z + dz) or w.sea(x + dx, w.sea_level - 1, z + dz)) and dx * dx + dz * dz < best_d:
+			if dx * dx + dz * dz < best_d and _sea(w, x + dx, z + dz):
 				best_d = dx * dx + dz * dz
 				best = Vector2i(x + dx, z + dz)
 	return best
+
+
+## The column a bottle thrown from column (x, z) comes down in, null away from the sea: from the water nearest up to
+## OUT columns out the way, of the eight round it, where the sea is the most open (it and the ways beside it), of
+## equals the one nearest `ahead`, the way the thrower faces. So one standing in the surf throws it out to sea, never
+## back onto the shore.
+static func lands(w, x: int, z: int, ahead := Vector2.ZERO) -> Variant:
+	var near = water_near(w, x, z)
+	if near == null:
+		return null
+	var wet := PackedInt32Array()
+	var ends: Array[Vector2i] = []
+	for k in 8:
+		var way := Vector2.RIGHT.rotated(k * TAU / 8.0)
+		wet.append(0)
+		ends.append(near)
+		for d in range(1, OUT + 1):
+			var c: Vector2i = near + Vector2i((way * d).round())
+			if _sea(w, c.x, c.y):
+				wet[k] += 1
+				ends[k] = c
+	var best := 0
+	var most := -INF
+	for k in 8:
+		var open := wet[k] + (wet[(k + 7) % 8] + wet[(k + 1) % 8]) * 0.5
+		open += Vector2.RIGHT.rotated(k * TAU / 8.0).dot(ahead.normalized()) * 0.25
+		if open > most:
+			most = open
+			best = k
+	return ends[best]
 
 
 ## Why the bottle in slot array `s` (with what it holds, `held`: its to_dict contents or null) cannot be thrown:
