@@ -46,7 +46,7 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   cache filled on the way, nothing of the real world read.
 - `src/client/world/chunk_streamer.gd` — the queue and the budgets: first those near the spawn (before the
   game: within `NEAR_CHUNKS` 3, on a phone only those of them on its screen with `SEEN_MARGIN`, `_is_near`, ~24
-  instead of 49, then the paints they queued, their trees in 3D among them, `build_near`; optimization row 25,
+  instead of 49, as the screen shows them at the moment (`near_left`: it may turn while the world loads), then the paints they queued, their trees in 3D among them, `build_near`; optimization row 25,
   WORLD-9A), then within `reach()` by the screen (no less than `LOAD_RANGE` = `Session.ZONE`, 5 chunks, on a phone
   (`phone`, `CameraRig.turns`) `PHONE_REACH` 4, the session still making and playing its zone of 5, WORLD-7A; a window
   wider than a phone's — farther, `Session.reach_for` from half the screen, up to `Session.ZONE_MOST` 10; the

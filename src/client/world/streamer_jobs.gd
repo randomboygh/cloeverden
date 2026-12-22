@@ -74,7 +74,6 @@ var workers := ChunkWorkers.new()
 ## The near chunks are built by run_jobs a step at a time within LOAD_BUDGET_US
 ## (behind the main menu) instead of whole by build_near (the loading screen, tools).
 var load_steps := false
-var near_pending := 0
 ## The world held as it is while the benchmark times a case (Benchmark): nothing is built,
 ## made by the session, painted on the map or let go of, so each case draws the same chunks.
 var hold := false
@@ -694,8 +693,6 @@ func run_jobs(spent := 0) -> void:
 		_note_work("meshes", Time.get_ticks_usec() - t1)
 		if finished:
 			has_target = false
-			if not game.ready_to_play and not built.edit and _is_near(built.key, _player_chunk()):
-				near_pending = maxi(0, near_pending - 1)
 			if not built.edit:
 				counted.emit(chunk_nodes.size())
 			if not built.edit and pending_chunks.is_empty() and not map_done:
