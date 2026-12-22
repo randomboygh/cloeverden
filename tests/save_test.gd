@@ -1778,6 +1778,12 @@ func _book_beside_bag(main: Node) -> void:
 	await _key(KEY_K)
 	_check(not hud.book_open() and hud.map_view.visible, "K does not put the book over the map")
 	hud.map_view.close()
+	hud.open_book()
+	await _key(KEY_M)
+	await _key(KEY_C)
+	_check(hud.book_open() and not hud.map_view.visible and hud.gesture_wheel == null, "nor M the map, nor C the gestures under the book")
+	hud.close_windows()
+	_check(not hud.book_open(), "the book goes with the other windows")
 	hud.toggle_bag()
 	# Letters of a search are letters: they open no window and walk nobody.
 	var was_touch: bool = main.controls.touch

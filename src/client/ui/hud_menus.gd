@@ -318,15 +318,6 @@ func toggle_bag() -> void:
 	bag.toggle()
 
 
-## The bag's key: as its button, but over «Книга знаний» opened in the game it puts the bag in the book's place.
-func bag_key() -> void:
-	if book_open():
-		book_window.close()
-		if bag.visible:
-			return
-	toggle_bag()
-
-
 ## The bag opened or closed: the button lit while it is open, the bag fitted to the screen
 ## and the hints of the keys shown or hidden.
 func _on_bag_shown() -> void:
@@ -539,7 +530,7 @@ func open_team() -> void:
 
 
 ## Opens the settings or the playtest page in place of the pause menu.
-## Closes every window over the game: the bag, the pause menu, the settings and the main
+## Closes every window over the game: the bag, the knowledge book, the pause menu, the settings and the main
 ## menu, the sign, the wheel of gestures, the chat and the person's card.
 func close_windows() -> void:
 	# The pause first: the settings, closing over it, would bring the pause menu back.
@@ -548,6 +539,8 @@ func close_windows() -> void:
 	_shade.visible = false
 	if settings_window != null and settings_window.visible:
 		settings_window.close()
+	if book_open():
+		book_window.close()
 	if bag.visible:
 		bag.toggle()
 	if sign_window != null:
@@ -615,6 +608,13 @@ func toggle_book() -> void:
 			or game.character.is_dead() or not game.ready_to_play:
 		return
 	open_book()
+
+
+## The bag's key over «Книга знаний» puts the bag in its place, open under it or not.
+func _bag_for_book() -> void:
+	book_window.close()
+	if not bag.visible and not game.character.is_dead():
+		toggle_bag()
 
 
 ## Whether a window of the game but the bag is open: the map, a sign's or a written book's, a trade's, an instrument's,

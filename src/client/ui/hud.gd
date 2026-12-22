@@ -599,17 +599,22 @@ func _unhandled_input(event: InputEvent) -> void:
 			game.settings.set_ai_debug(not game.settings.ai_debug)
 			get_viewport().set_input_as_handled()
 		"gestures":
-			# Under the pause (and the windows it opens) the game's windows do not open over it.
-			if _gesture_button.visible and not bag.visible and not _shade.visible:
+			# Under the pause (and the windows it opens) or the book the game's windows do not open over it.
+			if _gesture_button.visible and not bag.visible and not _shade.visible and not book_open():
 				toggle_gestures()
 				get_viewport().set_input_as_handled()
 		"chat":
-			if _chat_button.visible and not bag.visible and not _shade.visible:
+			if _chat_button.visible and not bag.visible and not _shade.visible and not book_open():
 				chat.open()
 				get_viewport().set_input_as_handled()
 		"book":
 			toggle_book()
 			get_viewport().set_input_as_handled()
+		"bag":
+			# Over the book alone: over the game the key is Controls'.
+			if book_open():
+				_bag_for_book()
+				get_viewport().set_input_as_handled()
 
 
 # --- Layout --------------------------------------------------------------------

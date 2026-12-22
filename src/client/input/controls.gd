@@ -275,7 +275,7 @@ func unhandled_input(event: InputEvent) -> void:
 			"turn_reset":
 				game.view.reset_turn()
 			"bag":
-				game.hud.bag_key()
+				game.hud.toggle_bag()
 			"tool":
 				cycle_tool()
 			"leave_mode":
