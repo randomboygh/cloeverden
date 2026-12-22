@@ -257,156 +257,6 @@ func _make_panel(panel: HBoxContainer) -> void:
 	for b: Button in [_shape, _flatten, _form, _undo, _redo, _pick, _copy, _mode, _clear, leave, _copy_turn, _copy_mirror,
 			_copy_drop, _ready_swaps[0], _ready_swaps[1], _ready_furnish]:
 		b.custom_minimum_size = Vector2(BUTTON, BUTTON)
-	if big():
-		_regroup(panel, history, marks, leave)
-
-
-## Whether the bar is the touch screen's: larger buttons, the lesser ones in the list «More».
-static func big() -> bool:
-	return OS.get_environment("UI_BAR") != ""
-
-
-## A button of the touch screen's bar, and a row of its list «More», UI pixels.
-const BIG := 40
-
-static var _twice := {}
-
-
-## Picture `t` twice as large (the touch screen's buttons).
-static func twice(t: Texture2D) -> Texture2D:
-	if t == null or OS.get_environment("UI_ICON2") == "":
-		return t
-	var key := t.get_instance_id()
-	if not _twice.has(key):
-		var img := UiStyle.image_of(t)
-		img.resize(img.get_width() * 2, img.get_height() * 2, Image.INTERPOLATE_NEAREST)
-		_twice[key] = ImageTexture.create_from_image(img)
-		_twice[_twice[key].get_instance_id()] = _twice[key]
-	return _twice[key]
-
-
-func _enlarge() -> void:
-	for b: Button in [_shape, _form, _undo, _mode, _more, _copy_turn, _copy_mirror, _copy_drop, _on_floor, _on_ceiling, _leave,
-			_ready_swaps[0], _ready_swaps[1], _ready_furnish, _ready_repeat]:
-		b.icon = twice(b.icon)
-	for b: Button in _tab_buttons + _copy_tab_buttons:
-		if b.icon != null and b.icon.get_width() <= 18:
-			b.icon = twice(b.icon)
-	# The bar's width follows the mode, so it is placed anew (the fault of today: it is not).
-	var now := get_combined_minimum_size()
-	if now != _placed:
-		_placed = now
-		game.hud._place.call_deferred()
-
-var _placed := Vector2.ZERO
-var _leave: Button
-
-var _more: Button
-var _more_list: PanelContainer
-var _more_rows: GridContainer
-
-
-## The touch screen's bar: the shape, the form and the height joined, drawing or erasing with undo, «More», leaving; the
-## rest of the buttons are the rows of the list «More», with their names.
-func _regroup(panel: HBoxContainer, history: HBoxContainer, marks: HBoxContainer, leave: Button) -> void:
-	_forms.remove_child(_form)
-	_sizes.remove_child(_height)
-	_shapes.add_child(_form)
-	_shapes.add_child(_height)
-	marks.remove_child(_mode)
-	history.add_child(_mode)
-	history.move_child(_mode, 0)
-	var keep := Control.new()
-	keep.visible = false
-	panel.add_child(keep)
-	for c: Control in [_flatten, _thick, _redo, _pick, _copy, _clear]:
-		c.get_parent().remove_child(c)
-		keep.add_child(c)
-	for c: Control in [_forms, _sizes, marks]:
-		c.visible = false
-	_leave = leave
-	_more = TabRow.icon_button(UiStyle.icon("more"), "Ещё", func() -> void: _open_more(not _more_list.visible))
-	panel.add_child(_more)
-	panel.move_child(_more, leave.get_index())
-	for b: Button in [_shape, _form, _height, _undo, _mode, leave, _more, _copy_turn, _copy_mirror, _copy_drop, _ready_repeat,
-			_ready_swaps[0], _ready_swaps[1], _ready_furnish, _on_floor, _on_ceiling]:
-		b.custom_minimum_size = Vector2(BIG, BIG)
-	_more_list = PanelContainer.new()
-	_more_list.add_theme_stylebox_override("panel", UiStyle.panel(Vector4(4, 4, 4, 4)))
-	_more_list.top_level = true
-	_more_list.visible = false
-	_more_rows = GridContainer.new()
-	_more_rows.add_theme_constant_override("h_separation", 4)
-	_more_rows.add_theme_constant_override("v_separation", 0)
-	_more_list.add_child(_more_rows)
-	add_child(_more_list)
-
-
-func _open_more(on: bool) -> void:
-	_more_list.visible = on
-	TabRow.light(_more, on)
-	if on:
-		_fill_more()
-
-
-func _fill_more() -> void:
-	for c in _more_rows.get_children():
-		_more_rows.remove_child(c)
-		c.queue_free()
-	var b = game.build
-	var things: bool = b.things_tab()
-	var rows := []
-	# On a screen on its side two columns, so the list hides less of what is built.
-	_more_rows.columns = 1 if game.hud.portrait else 2
-	if not things and not b.copying():
-		rows.append([_flatten, "Выровнять землю", b.kind == "flatten"])
-		rows.append([_thick, "Толщина стен: %d" % b.thick, false])
-	rows.append([_pick, "Пипетка", b.picking])
-	rows.append([_copy, "Копия постройки", b.copying()])
-	rows.append([_redo, "Вернуть отменённое", false])
-	rows.append([_clear, "Убрать чертежи рядом", false])
-	for r: Array in rows:
-		var from: Button = r[0]
-		var row := Button.new()
-		row.focus_mode = Control.FOCUS_NONE
-		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row.custom_minimum_size = Vector2(0, BIG)
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.text = r[1]
-		var tex := TextureRect.new()
-		tex.texture = twice(from.icon if from.icon != null else UiStyle.centred(UiStyle.icon("build_thick")))
-		tex.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tex.position = Vector2(4, 0)
-		tex.size = Vector2(28, BIG)
-		tex.modulate.a = 0.4 if from.disabled else 1.0
-		row.add_child(tex)
-		row.disabled = from.disabled
-		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-			var box: StyleBox = UiStyle.slot(true) if r[2] or state == "pressed" else StyleBoxEmpty.new()
-			box.content_margin_left = 40
-			box.content_margin_right = 10
-			row.add_theme_stylebox_override(state, box)
-		var ink: Color = UiStyle.ACCENT if r[2] else UiStyle.DANGER if from == _clear else UiStyle.INK
-		for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-			row.add_theme_color_override(c, ink)
-		if from == _clear:
-			tex.modulate = UiStyle.DANGER
-		row.pressed.connect(func() -> void:
-			from.pressed.emit()
-			_open_more(from == _thick))
-		_more_rows.add_child(row)
-	_more_list.reset_size()
-	_place_more.call_deferred()
-
-
-func _place_more() -> void:
-	_more_list.reset_size()
-	var k: float = _more.get_global_transform().get_scale().x
-	_more_list.scale = Vector2(k, k)
-	var at := _more.get_global_rect()
-	_more_list.global_position = Vector2(at.end.x - _more_list.size.x * k + 0.0, at.position.y - (_more_list.size.y + 4) * k)
 
 
 ## The palette's tabs over its cells, into `column`: one button tall, joined (the UI kit's
@@ -420,7 +270,7 @@ func _make_tabs(column: VBoxContainer) -> void:
 	# As far apart as the panel's groups of buttons (_row).
 	_tabs.add_theme_constant_override("separation", 6)
 	for group: Array in [parts.slice(0, 1), parts.slice(1)]:
-		var row := TabRow.tabs(group, BIG if big() else BUTTON)
+		var row := TabRow.tabs(group, BUTTON)
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_tabs.add_child(row)
 		for b: Button in row.get_children():
@@ -431,7 +281,7 @@ func _make_tabs(column: VBoxContainer) -> void:
 	var copy_parts := []
 	for k: String in Blueprints.KINDS + [""]:
 		copy_parts.append([UiStyle.icon("build_copy"), COPY_TAB_TITLES[k], func() -> void: game.build.set_copy_tab(k)])
-	_copy_tabs = TabRow.tabs(copy_parts, BIG if big() else BUTTON)
+	_copy_tabs = TabRow.tabs(copy_parts, BUTTON)
 	for b: Button in _copy_tabs.get_children():
 		_copy_tab_buttons.append(b)
 	column.add_child(_copy_tabs)
@@ -587,7 +437,7 @@ func _number(b: Button, n: int, off: bool) -> void:
 	(box.get_child(1) as Label).text = str(n)
 	b.disabled = off
 	box.modulate.a = 0.4 if off else 1.0
-	b.custom_minimum_size.x = maxf(BIG if big() else BUTTON, box.get_combined_minimum_size().x + 8)
+	b.custom_minimum_size.x = maxf(BUTTON, box.get_combined_minimum_size().x + 8)
 
 
 ## The clear button: the first tap lights it red and asks for a second within
@@ -710,13 +560,6 @@ func _show_panel() -> void:
 	_flatten.visible = not things
 	_forms.visible = not things and not copying
 	_sizes.visible = not things and not copying
-	if _more != null:
-		_forms.visible = false
-		_sizes.visible = false
-		_form.visible = not things
-		_height.visible = not things
-		if _more_list.visible:
-			_fill_more()
 	_copy_tools.visible = copying
 	TabRow.light(_copy, copying)
 	_dim(_copy_turn, b.copied().is_empty())
@@ -764,9 +607,6 @@ func _show_panel() -> void:
 	TabRow.light(_on_floor, not b.hang_up)
 	TabRow.light(_on_ceiling, b.hang_up)
 	_row2.visible = _two and _forms.visible
-	if _more != null:
-		_row2.visible = false
-		_enlarge()
 	_show_go()
 
 

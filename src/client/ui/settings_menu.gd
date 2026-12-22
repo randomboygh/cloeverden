@@ -1161,13 +1161,6 @@ func _interface_rows() -> Array:
 		rows.append(["[controls_size]", SIZES,
 			func() -> int: return s.values.control_size,
 			func(i: int) -> void: s.set_value("control_size", i)])
-		if OS.get_environment("UI_SETTING") != "":
-			rows.append(["Кнопки в окнах", ["обычные", "крупные", "очень крупные"],
-				func() -> int: return int(Engine.get_meta("ui_press", 1)),
-				func(i: int) -> void: Engine.set_meta("ui_press", i)])
-			rows.append(["Текст", ["обычный", "крупный"],
-				func() -> int: return int(OS.get_environment("UI_TEXT") != ""),
-				func(_i: int) -> void: pass])
 		rows.append(["[controls_hand]", ["[right_handed]", "[left_handed]"],
 			func() -> int: return int(s.values.left_handed),
 			func(i: int) -> void: s.set_value("left_handed", i == 1)])
