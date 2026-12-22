@@ -217,6 +217,8 @@ var workshop: RemoteWorkshop
 var placed: RemotePlaced
 ## The client's copy of the blueprint's ghost cells (the server's is `session.plans`).
 var plans := Plans.new()
+## The peaceful circle round a server's start drawn over the ground (Land.peace).
+var peace_view: PeaceView
 ## The blueprint drawn (PlanView): the build mode carries its ghost things (PlanView.things).
 var plan_view: PlanView
 var wildlife: RemoteWildlife
@@ -272,7 +274,7 @@ const BUILT_BY := {
 	Phase.UI: ["hud", "death_screen", "draw_census", "render_toggles", "freeze_log"],
 	Phase.WORLD: ["gen", "world", "world_maker", "roof", "actions", "player", "drifts_root", "tracks",
 		"creatures", "ice_view", "ai_debug", "others", "sign_labels", "wall_mirrors", "boats", "effects", "fire_shadows",
-		"sun_rays", "cursor", "plan_view"],
+		"sun_rays", "cursor", "peace_view", "plan_view"],
 	Phase.PLAY: ["shaders"],
 }
 ## The phase the game has reached.

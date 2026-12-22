@@ -2,8 +2,8 @@ extends "res://tests/unit/test_case.gd"
 ## The peaceful circle round the start of a server's world (Peace, decision 243) and the protection of one just back to
 ## life (Fights.shield): how far the circle and the start's kept land go; that nobody hits, claims land, builds or digs
 ## there, and a fight is not carried in; that the start's camp stays everyone's; what ends the protection; where one
-## comes back once the start's fire is gone; what a game is told of it all. What a hacked client asks for there is tried
-## by request_fuzz_test too.
+## comes back once the start's fire is gone; what a game is told of it all and what its ground shows. What a hacked
+## client asks for there is tried by request_fuzz_test too.
 
 const Peace := preload("res://src/shared/game/peace.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
@@ -11,6 +11,7 @@ const PlayerLink := preload("res://src/server/player_link.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Land := preload("res://src/client/game/land.gd")
 const Team := preload("res://src/client/game/team.gd")
+const PeaceView := preload("res://src/client/view/peace_view.gd")
 
 ## The flat world of the tests: SIZE by SIZE cells, feet on FEET, newcomers coming in at START; the circle RADIUS wide.
 const SIZE := 64
@@ -39,6 +40,7 @@ func run() -> void:
 	_test_shield_thefts()
 	_test_home()
 	_test_told()
+	_test_drawn()
 
 
 static func _at(c: Vector3i) -> Vector3:
@@ -468,13 +470,94 @@ func _test_told() -> void:
 	_end()
 
 
+## What the ground shows (PeaceView): the border an arc a frame, the nearest to the player first and only those near
+## them, over water on its surface, laid again where the ground changed; in the build mode the start's own land.
+func _test_drawn() -> void:
+	_begin()
+	var game := _Game.new()
+	game.rules = rules
+	game.world = w
+	game.placed = s.placed
+	game.land = Land.new()
+	game.land.game = game
+	game.land.take_start(s.peace.spots)
+	var view := PeaceView.new(game)
+	var middle: Vector2 = s.peace.spots[0]
+	var level := func(at: Vector2) -> float:
+		var best := Vector3.INF
+		for n: int in view._arcs:
+			for q: Vector3 in view._arcs[n]:
+				if Vector2(q.x, q.z).distance_to(at * WorldData.CELL) < Vector2(best.x, best.z).distance_to(at * WorldData.CELL):
+					best = q
+		return best.y / WorldData.CELL - PeaceView.LIFT
+	var frames := func(n: int) -> void:
+		for i in n:
+			view._process(0.02)
+	game.player.position = _at(START)
+	frames.call(3)
+	_check(view._line.visible and view._arcs.is_empty(), "nothing is laid over land not made yet")
+	for key: Vector2i in w.chunks:
+		w.chunks[key].final = true
+	var east := middle + Vector2(RADIUS, 0.0)
+	game.player.position = Vector3(east.x - 1.0, FEET, east.y + 1.0) * WorldData.CELL
+	frames.call(1)
+	_check(view._arcs.keys() == [0], "the arc nearest to the player is laid first, one a frame: %s" % [view._arcs.keys()])
+	frames.call(20)
+	_check(view._settled and view._arcs.size() == 2 * view._reach + 1 and view._arcs.size() < view._count,
+		"then the others near them, not the whole border: %d of %d" % [view._arcs.size(), view._count])
+	_check(is_equal_approx(level.call(east), FEET), "it lies on the ground: %s" % level.call(east))
+	var pond := Vector3i(floori(east.x), 1, floori(east.y) + 2)
+	for z in range(-1, 2):
+		for x in range(-2, 3):
+			w.set_cell(pond.x + x, 1, pond.z + z, Mat.WATER)
+			view.on_cell_changed(pond + Vector3i(x, 0, z))
+	_check(not view._stale.is_empty() and view._stale.size() <= 3, "a change of the ground touches the arcs over it alone: %s" % [view._stale.keys()])
+	var over := middle + Vector2.from_angle(asin((pond.z + 0.5 - middle.y) / RADIUS)) * RADIUS
+	frames.call(4)
+	_check(view._stale.is_empty() and is_equal_approx(level.call(over), 1.0 + w.water_top(1)), "over water it lies on the water: %s" % level.call(over))
+	view.on_cell_changed(START)
+	_check(view._stale.is_empty(), "a change far from the border does not touch it")
+	game.player.position = Vector3(middle.x - RADIUS, FEET, middle.y) * WorldData.CELL
+	frames.call(20)
+	_check(not view._arcs.has(0) and view._arcs.has(view._count / 2), "on the other side of the circle the arcs there are laid and those left behind let go: %s" % [view._arcs.keys()])
+	game.build.on = true
+	frames.call(1)
+	_check(view._kept.visible and view._kept.mesh == null, "the start's own land is not lit in one frame")
+	frames.call(30)
+	var kept := 0
+	for z in SIZE:
+		for x in SIZE:
+			kept += int(s.peace.keeps(Vector3i(x, 0, z)))
+	_check(view._kept.mesh != null and view._kept_cells.size() == kept, "but whole in a few: %d cells of %d" % [view._kept_cells.size(), kept])
+	w.set_cell(START.x, FEET, START.z, Mat.STONE)
+	view.on_cell_changed(START)
+	frames.call(30)
+	_check(view._kept_cells.has(START) and not view._kept_cells.has(START + Vector3i.DOWN), "and anew where a cell was set there")
+	game.build.on = false
+	rules.peace_radius = 0
+	frames.call(1)
+	_check(not view._line.visible and not view._kept.visible, "nothing shows with no circle")
+	view.free()
+	_end()
+
+
 class _Game:
 	var link := _Link.new()
 	var team = null
 	var placed = null
 	var rules = null
 	var world = null
-	var player = null
+	var player := _Body.new()
+	var land = null
+	var build := _Build.new()
+
+
+class _Body:
+	var position := Vector3.ZERO
+
+
+class _Build:
+	var on := false
 
 
 ## The server link's own number alone (ServerLink.my_id).

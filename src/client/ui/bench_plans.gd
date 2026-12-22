@@ -120,10 +120,14 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: diamond dust held", {"dust": 1.0}],
 	# The HUD's «Стекло» style (HudGlass): its frames read the world's picture through a lens every frame.
 	["novelties, day: glass HUD", {"values": {"glass_hud": true}}],
+	# The border of the peaceful circle round a server's start (PeaceView) on the ground by the player and on the maps.
+	["novelties, day: peaceful circle's border", {"peace": true}],
 	# «Хроматические аберрации» and «Мягкое свечение» strong: 2 + 8 more taps of the picture in the grade, every pixel.
 	["novelties, day: aberration and soft glow", {"values": {"chroma": true, "soft_glow": 2}}]]
 ## How far round the player the novelties left out are looked for (world units): the clearing and a little more.
 const NOVELTIES_REACH := 24.0
+## How far out of the peaceful circle laid for its case the player stands, in cells.
+const PEACE_OUT := 4.0
 const NOVELTIES_NIGHT := [["novelties, night: northern lights held", {"hour": 0.0, "held": {"aurora": 1.0}}]]
 ## What «Другое» counts a run at (ms, a phone's): the start in the benchmark's world and the world built on arriving,
 ## a case (settling and timing), a change of the hour or of the shaders (longer settling), a trip to a place.

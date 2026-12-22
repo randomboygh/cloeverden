@@ -225,7 +225,8 @@ together now). The runs:
   its day against the forest's, then with the grass and the corals hidden against it; the novelties in a storm's wind
   and under the photo mode's noir filter (`BenchPlans.NOVELTIES`, case key `photo_filter`: its grade pass) and with the morning's hoarfrost held (case key `hoar`, `Sky.hoar_pin`) and the diamond dust of a hard frost held
   (case key `dust`, `Sky.dust_pin`) and with «Chromatic aberration» and a strong «Soft glow» on (case key `values`:
-  their taps in the grade), and by the lake's shore (place `water`, case «lake shore, day») a frost's steam over open water held against its day there (case key `steam`, `WaterEffects.steam_pin`); then their
+  their taps in the grade) and with the border of the peaceful circle laid by the player (case key `peace`,
+  `Land.take_start`), and by the lake's shore (place `water`, case «lake shore, day») a frost's steam over open water held against its day there (case key `steam`, `WaterEffects.steam_pin`); then their
   night, against their day, each light
   left out in turn and the northern lights held on (`NOVELTIES_NIGHT`, `Effects.hold_air`), against their night. A
   feature thread adds its thing to the rows and, where neither the day nor the night shows its cost, a case to those
