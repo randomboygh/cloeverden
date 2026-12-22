@@ -684,10 +684,6 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/world/world_store.gd`: A world saved on disk (plan/architecture/simulation.md).
 - `src/shared/world/world_text.gd`: world.json as text for a save that comes again and again (the server's ServerStore and single player's SaveGame, audit NET-4, DATA-103): joined from the JSON text of its parts, each part made again…
 
-## src
-
-- `src/tmp_peace_shots.gd`: (no description)
-
 ## tests
 
 - `tests/browser_smoke.mjs`: Opens the exported web build in headless Chrome (software WebGL): as a desktop browser, as a phone in landscape whose toolbar hides the bottom of the page, and as a phone held upright opening a link…
@@ -968,7 +964,6 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 
 | Folder | Loads scripts from |
 |---|---|
-| `src` | — |
 | `src/client` | `src/client/audio`, `src/client/common`, `src/client/game`, `src/client/input`, `src/client/net`, `src/client/ui`, `src/client/view`, `src/client/world`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/net`, `src/shared/world` |
 | `src/client/audio` | `src/client/common`, `src/client/input`, `src/client/net`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/world` |
 | `src/client/common` | `src/shared/content`, `src/shared/log` |
