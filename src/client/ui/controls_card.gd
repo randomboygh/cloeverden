@@ -1,10 +1,10 @@
 extends "res://src/client/ui/kit/callouts.gd"
 ## The controls card (the user's picks 2026-12-22, queue 2ш item 5): what walks the character and what the buttons of
 ## the screen do, said at the buttons themselves over the darkened world, the character standing in a light. On a
-## touch screen: the stick, the action and the jump, a tap on the world, the bag, the level, the camera, a finger held
-## on a button; with a keyboard: the keys that walk round the character, the mouse's hands, and at each part of the
-## screen its key as it is bound now (Keys). Only what the player has is taught: a hidden button gets no words, two
-## fingers are told of where they turn the camera (the setting «Камера двумя пальцами»).
+## touch screen: the stick, the action and the jump, a tap on the world, the knowledge book and the bag, the level, the
+## camera, a finger held on a button; with a keyboard: the keys that walk round the character, the mouse's hands, and at
+## each part of the screen its key as it is bound now (Keys). Only what the player has is taught: a hidden button gets
+## no words, two fingers are told of where they turn the camera (the setting «Камера двумя пальцами»).
 ##
 ## It opens by itself once, as a player who never ran the game enters their first world (EntryCards, the setting
 ## `controls_due`), and again from «Настройки → Интерфейс» or by the key H (Hud.open_controls, toggle_help).
@@ -144,7 +144,7 @@ func _with_fingers(here: Rect2) -> void:
 	_tag(hud.stick, "[controls_card_walk]")
 	_tag(hud.action_button, "[controls_card_act]")
 	_tag(hud._jump, "[controls_card_jump]")
-	_tag(hud._bag_button, "[key_bag]")
+	_tag_book_and_bag(false)
 	_tag(hud.level_shown(), "[controls_card_level]")
 	var cross: Control = hud.cross_shown()
 	_tag(cross, "[controls_card_camera_fingers]" if s.camera_gestures else "[controls_card_camera]")
@@ -192,7 +192,7 @@ func _with_keys(here: Rect2) -> void:
 	say("moves", _moves, "walk_down", ["down"], {"line": false, "gaps": [6.0], "lines": [1, 2], "slide": false, "main": true})
 	say("ok", func(_n: int) -> Control: return _ok(OK_WIDE), "moves", ["down"],
 		{"line": false, "gaps": [6.0], "lines": [1], "slide": false, "main": true})
-	_tag(hud._bag_button, "[key_bag]", ["bag"])
+	_tag_book_and_bag(true)
 	_tag(hud.level_shown(), "[controls_card_level]", ["cut_down", "cut_up"])
 	_tag(hud.minimap, "[key_map]", ["map"])
 	_tag(hud.cross_shown(), "[controls_card_camera]", ["turn_left", "turn_right"])
@@ -214,10 +214,44 @@ func _tag(c: Control, text: String, actions := []) -> void:
 	if c == null or not c.is_visible_in_tree():
 		return
 	light(c)
+	say(text, func(n: int) -> Control: return Kit.paper(([_caps(actions)] if not actions.is_empty() else []) + [text], n), c, _sides(c))
+
+
+## Where the tag at control `c` stands, the first tried first.
+func _sides(c: Control) -> Array:
 	var at := rect_of(c).get_center()
 	var inward := "left" if at.x > size.x * 0.5 else "right"
-	var sides := ["up", inward] if at.y > size.y * 0.5 else [inward, "down"]
-	say(text, func(n: int) -> Control: return Kit.paper(([_caps(actions)] if not actions.is_empty() else []) + [text], n), c, sides)
+	return ["up", inward] if at.y > size.y * 0.5 else [inward, "down"]
+
+
+## The knowledge book's button and the bag's (`keys`: each with its key). Side by side they have one tag at the book, a
+## line for each as they stand: a tag of the bag's own would lie over the book. Where the buttons of the top take two
+## lines (ButtonLines), each has its own.
+func _tag_book_and_bag(keys: bool) -> void:
+	var book: Control = hud.book_button
+	var bag: Control = hud._bag_button
+	var both := [[book, "[knowledge_book]", ["book"] if keys else []], [bag, "[key_bag]", ["bag"] if keys else []]]
+	if not is_equal_approx(rect_of(book).position.y, rect_of(bag).position.y):
+		for one: Array in both:
+			_tag(one[0], one[1], one[2])
+		return
+	light(book)
+	light(bag)
+	say("[key_bag]", func(_n: int) -> Control: return _lines_of(both), book, _sides(book), {"lines": [1]})
+
+
+## A tag of several lines, one for each of `rows` ([control, text, actions]): the caps of its keys, its words.
+func _lines_of(rows: Array) -> Control:
+	var c := Kit.column(3)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for row: Array in rows:
+		var line := Kit.row(Kit.PAPER_GAP)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if not row[2].is_empty():
+			line.add_child(_caps(row[2]))
+		line.add_child(UiStyle.label(row[1], UiStyle.DARK_INK))
+		c.add_child(line)
+	return Kit.paper([c])
 
 
 ## The caps of the first keys of `actions` as bound now, a word that is no action (a dash) between them as it is.

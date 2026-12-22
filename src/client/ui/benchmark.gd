@@ -1250,6 +1250,8 @@ func _window_step() -> bool:
 			hud.settings_window.close()
 		10:
 			hud.open_book()
+			# Timed over the running game, as the other windows: a frame of a game that stands tells no parts of its cost.
+			get_tree().paused = false
 		11:
 			hud.book_window.go_tab("creatures")
 		12:

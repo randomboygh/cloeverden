@@ -151,7 +151,7 @@ func stop() -> void:
 ## Whether the world is this device's alone (no other players): only then may its
 ## pace change.
 func _alone() -> bool:
-	return game.host != null and game.link.join_url == "" and game.host.player_count() <= 1
+	return game.link.alone()
 
 
 func _slow() -> void:
