@@ -6,6 +6,8 @@ extends "res://tests/unit/test_case.gd"
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const UiGallery := preload("res://src/client/ui/ui_gallery.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
+const TabRow := preload("res://src/client/ui/tab_row.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
@@ -14,6 +16,7 @@ const KitWindow := preload("res://src/client/ui/kit/window.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const ScrollRow := preload("res://src/client/ui/scroll_row.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
+const NarrowDigits := preload("res://src/client/common/narrow_digits.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const ChatBox := preload("res://src/client/ui/chat_box.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
@@ -74,6 +77,7 @@ const KnowledgeBook := preload("res://src/client/ui/knowledge_book.gd")
 func run() -> void:
 	_test_cave_map()
 	_test_cave_share()
+	_test_dots()
 	_test_news_marks()
 	_test_tips()
 	_test_two_tap()
@@ -88,6 +92,7 @@ func run() -> void:
 	_test_scroll_row()
 	_test_cell_strips()
 	_test_strip_blinks()
+	_test_narrow_digits()
 	_test_vitals()
 	_test_quick_choice()
 	_test_hand_tools()
@@ -807,6 +812,10 @@ func _test_bench_switches() -> void:
 	_check(perf.memory.size() == PerfPanel.MEMORY_KEPT and memory.begins_with("Memory by minute (video MB; objects, thousands): 3:00 ")
 		and memory.ends_with("32:00 %d %d" % [roundi(perf.memory[-1][3]), roundi(perf.memory[-1][4] / 1000.0)]),
 		"the memory by minute keeps the last %d, told in one line: %s" % [PerfPanel.MEMORY_KEPT, memory])
+	# What the engine holds now, in the words the browser's long session reads (tools/long_session.mjs, writeRow).
+	perf.set_chunks(121)
+	var held := RegEx.create_from_string("^chunks 121, video [\\d.]+ MB \\(textures [\\d.]+\\), objects [1-9]\\d*, nodes \\d+$")
+	_check(held.search(perf.held()) != null, "F3's line tells what the engine holds: %s" % perf.held())
 	# A long time between the frames (off the web) is marked by where it went: the frame's end, the input events, the
 	# physics steps with the calls deferred to them, split at the first event and the first step after the drawing.
 	perf._drawn_at = 2000000
@@ -937,8 +946,90 @@ func _test_tips() -> void:
 	_check(long.is_empty(), "a tip takes at most %d lines of the loading card: %s" % [MenuLoading.TIP_LINES, long])
 
 
+## The dots (Dot, kit.md «Dots»): a dot for every reason, the red one above those of the novelties, one a kind, in the
+## order of their kinds; the light of a new part hides none; none on an open door (the tab shown, a button whose window
+## is on the screen); «выкл» hides them all.
+func _test_dots() -> void:
+	var marks_were := NewsMarks.marks
+	NewsMarks.marks = {"a/fix": ["fix", "2026-12-21"], "a/new": ["new", "2026-12-22"], "a/new/part": ["better", "2026-12-22"],
+		"a/again": ["new", "2026-12-20"]}
+	NewsMarks.all_shown = true
+	var b := Button.new()
+	b.size = Vector2(60, 30)
+	Kit.dot(b, false)
+	NewsMarks.paint(b, "none", "dot")
+	_check(b.get_child_count() == 0 and Dot.shown(b).is_empty(), "nothing behind it: nothing added to a control")
+	NewsMarks.paint(b, "a", "dot")
+	_check(Dot.shown(b) == ["new", "better", "fix"], "new parts of the interface behind it: a dot for each kind, the more important above: %s" % [Dot.shown(b)])
+	Kit.dot(b, true)
+	_check(Dot.shown(b) == ["unread", "new", "better", "fix"] and b.get_child_count() == 1, "the red one above them all, in one mark")
+	NewsMarks.paint(b, "a/new")
+	_check(Dot.lit_in(b) == "new" and Dot.shown(b) == ["unread", "better"], "itself new it is lit, with the dots of what is behind it: %s" % [Dot.shown(b)])
+	Kit.dot(b, false)
+	NewsMarks.paint(b, "a/fix")
+	_check(Dot.lit_in(b) == "fix" and Dot.shown(b).is_empty() and b.get_node(Dot.NODE).visible, "nothing behind it, the light alone shows")
+	TabRow.light(b, true)
+	_check(Dot.lit_in(b) == "fix" and b.get_node(Dot.NODE).visible, "also while it is the tab shown")
+	NewsMarks.paint(b, "none")
+	Kit.dot(b, true)
+	_check(Dot.shown(b).is_empty() and not b.get_node(Dot.NODE).visible, "the tab shown has no dot: what is new stands on it")
+	TabRow.light(b, false)
+	_check(Dot.shown(b) == ["unread"] and b.get_node(Dot.NODE).visible, "left with something not seen, it has it again")
+	Dot.opened(b, true)
+	_check(Dot.shown(b).is_empty() and Dot.is_unread(b), "nor has the button of a window on the screen")
+	Dot.opened(b, false)
+	_check(Dot.shown(b) == ["unread"], "closed, it has it again")
+	var plain := Button.new()
+	Dot.opened(plain, true)
+	_check(plain.get_child_count() == 0, "a button with nothing behind it gets no mark of its own for being open")
+	Kit.dot(plain, true)
+	_check(Dot.shown(plain).is_empty(), "what comes while its window is on the screen lights no dot")
+	Dot.opened(plain, false)
+	_check(Dot.shown(plain) == ["unread"], "and does once it closes, not seen there")
+	# A column's arrow leads to the kinds out of sight: the dots of them all, one a colour.
+	var arrow := Button.new()
+	var bare := Button.new()
+	NewsMarks.paint(plain, "a", "dot")
+	Dot.gather(arrow, [b, bare, plain])
+	_check(Dot.shown(arrow) == ["unread", "new", "better", "fix"], "the way to several has the dots of them all: %s" % [Dot.shown(arrow)])
+	Dot.opened(plain, true)
+	Dot.gather(arrow, [b, plain])
+	_check(Dot.shown(arrow) == ["unread"], "but not of an open one")
+	Dot.gather(arrow, [])
+	_check(Dot.shown(arrow).is_empty(), "and none with nothing there")
+	arrow.free()
+	bare.free()
+	plain.free()
+	Dot.enabled = false
+	Dot.renew(b)
+	_check(Dot.shown(b).is_empty() and not b.get_node(Dot.NODE).visible, "«выкл» hides the red dots too")
+	Dot.enabled = true
+	b.free()
+	# The stack stays on its control, each dot of it to be seen.
+	var most := Dot.KINDS.size() + 1
+	var out := []
+	for w in [24.0, 28.0, 34.0, 60.0, 200.0]:
+		for n in range(1, most + 1):
+			if Dot.SIDE + (n - 1) * Dot.step_of(n, w) > w - 2 * Dot.INSET or Dot.step_of(n, w) < 2:
+				out.append([w, n])
+	_check(out.is_empty() and Dot.step_of(2, 24.0) == Dot.STEP, "a stack fits a control 24 wide and shows every dot: %s" % [out])
+	# Every reason has its picture, in tones of its own from the dark to the light.
+	_check(Dot.TONES.keys() == ["unread"] + Dot.KINDS.keys(), "a dot of its own for every reason: %s" % [Dot.TONES.keys()])
+	_check(Dot.BEAD.size() == Dot.SIDE and Dot.BEAD.all(func(row: String) -> bool: return row.length() == Dot.SIDE), "a dot is as wide as it is tall")
+	for reason: String in Dot.TONES:
+		var tones: Array = Dot.TONES[reason].map(func(c: String) -> float: return Color(c).get_luminance())
+		var rising := tones.duplicate()
+		rising.sort()
+		_check(tones.size() == Dot.TONE_LETTERS.length() and tones == rising, "the tones of %s from the outline to the shine: %s" % [reason, tones])
+		var img := UiStyle.UiAtlas.image_of(Dot.bead(reason))
+		_check(img.get_size() == Vector2i(Dot.SIDE, Dot.SIDE) and img.get_pixel(0, 0).a == 0.0 and img.get_pixel(4, 4).is_equal_approx(Color(Dot.TONES[reason][2])),
+			"the dot of %s is round and in its colour" % reason)
+	NewsMarks.all_shown = false
+	NewsMarks.marks = marks_were
+
+
 ## The novelty marks (NewsMarks): shown to a device that ran an older build, until seen or
-## AGE_DAYS old; the way's dot takes the newest under its path; a light or a dot, never both;
+## AGE_DAYS old; the way to one has a dot in its kind's colour, the part itself a light;
 ## «Новинки» off hides them, and «выкл» the red dots too.
 func _test_news_marks() -> void:
 	var today := Time.get_date_string_from_system(true)
@@ -955,37 +1046,32 @@ func _test_news_marks() -> void:
 	_check(NewsMarks.kind("a/b/new") == "new" and NewsMarks.kind("a/b/fix") == "fix", "marks since the build run before show")
 	_check(NewsMarks.kind("a/c/old") == "", "a mark older than AGE_DAYS does not")
 	_check(NewsMarks.kind("x") == "", "a part not in the table has none")
-	_check(NewsMarks.under("a") == "new" and NewsMarks.under("a/c") == "", "the way's dot takes the newest under it: %s" % NewsMarks.under("a"))
+	_check(NewsMarks.under("a") == ["new", "fix"] and NewsMarks.under("a/c").is_empty() and NewsMarks.under("a/b/ne").is_empty(),
+		"the way has the kinds of the marks that show under it")
+	_check(NewsMarks.under("a/b/new") == ["new"] and NewsMarks.under("a/b/new", false).is_empty(), "a part's own mark is asked for or not")
 	var b := Button.new()
 	b.size = Vector2(60, 30)
 	NewsMarks.watch(b, "a/b/new")
-	var n: Control = b.get_node_or_null("News")
-	_check(n != null and n.visible and b.get_meta("news")[1] == "frame", "a marked button is lit")
+	_check(Dot.lit_in(b) == "new" and Dot.shown(b).is_empty(), "a marked button is lit")
 	var row := HBoxContainer.new()
 	NewsMarks.paint(row, "a/b/fix", "fill")
-	_check(row.get_meta("news") == ["fix", "fill"] and row.get_child_count() == 0, "a row is lit behind its parts, nothing added to its layout")
+	_check(row.get_meta("news") == "fix" and row.get_child_count() == 0, "a row is lit behind its parts, nothing added to its layout")
 	b.pressed.emit()
 	NewsMarks.forget()
 	_check(NewsMarks.kind("a/b/new") == "" and NewsMarks.kind("a/b/fix") == "fix", "pressed is seen, kept in the file; the rest stays")
 	NewsMarks.see("a")
 	NewsMarks.forget()
-	_check(NewsMarks.under("a") == "" and NewsMarks.under("") == "changed", "a tab seen sees all under it")
-	_check(NewsMarks.under("a|z") == "changed" and NewsMarks.under("a|b") == "", "a way to several parts takes the newest of them all")
+	_check(NewsMarks.under("a").is_empty() and NewsMarks.under("") == ["changed"], "a tab seen sees all under it")
+	_check(NewsMarks.under("a|z") == ["changed"] and NewsMarks.under("a|b").is_empty(), "a way to several parts has a dot while a mark of any of them shows")
 	NewsMarks.enabled = false
-	_check(NewsMarks.kind("z/top") == "" and NewsMarks.under("") == "", "«Новинки» not «все»: no marks")
+	_check(NewsMarks.kind("z/top") == "" and NewsMarks.under("").is_empty(), "«Новинки» not «все»: no marks")
 	NewsMarks.enabled = true
 	# A fresh install: no build before, nothing marked.
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(NewsMarks.path))
 	NewsMarks.forget()
 	_check(NewsMarks.kind("z/top") == "", "a fresh install starts with nothing marked")
-	Kit.dots_on = false
-	var r := Button.new()
-	Kit.dot(r, true)
-	_check(r.get_node_or_null("Dot") == null, "«выкл» hides the red dots too")
-	Kit.dots_on = true
 	b.free()
 	row.free()
-	r.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(NewsMarks.path))
 	NewsMarks.path = NewsMarks.PATH
 	NewsMarks.marks = NewsMarks.MARKS
@@ -1330,6 +1416,24 @@ func _test_cell_strips() -> void:
 	cell.free()
 
 
+## The craft queue's counts, in narrow digits, stay inside their small cells' frames, whatever a recipe makes at once and
+## however many are queued (user, 2026-12-22).
+func _test_narrow_digits() -> void:
+	for ch: String in "×0123456789":
+		var rows: Array = NarrowDigits.PIXELS.get(ch, [])
+		_check(rows.size() == NarrowDigits.HEIGHT and rows.all(func(r: String) -> bool: return r.length() == rows[0].length()),
+			"«%s» is drawn, in rows of one width: %s" % [ch, rows])
+	var room := CraftPanel.JOB_SLOT - HotbarSlot.NUMBER_ROOM
+	var wide := []
+	for r: Dictionary in Crafting.RECIPES:
+		var most := NarrowDigits.fitted("×%d" % (int(r.count) * CraftPanel.MOST), room)
+		if NarrowDigits.width(most) > room:
+			wide.append("%s %s" % [r.id, most])
+	_check(wide.is_empty(), "a full queue of any recipe says its count inside the cell: %s" % [wide])
+	_check(NarrowDigits.fitted("×200", room) == "×200" and NarrowDigits.fitted("×888", room) == "×888"
+		and NarrowDigits.fitted("×1600", room) == "1600", "a count of three digits keeps its «×», a longer one goes without it")
+
+
 ## A tool about to break blinks once at each stroke (HotbarSlot.blink), steadily at strokes faster than a blink;
 ## mended or gone from the cell, it stops at once. Which tool that is: Hud._blink_worn (save_test).
 func _test_strip_blinks() -> void:
@@ -1581,6 +1685,9 @@ func _test_gallery() -> void:
 	sample.back()
 	_check(sample.is_queued_for_deletion(), "the sample window closes")
 	# Its words at the controls themselves (Callouts): each has room, the tabs are lit; read, they go and it is told.
+	# (Out of the tree every tab stands in the window's corner: the screen a little wider, a tag has room beside it.)
+	host.size.x = 440
+	gallery.fit()
 	var words = gallery.open_callouts()
 	words._ready()
 	words.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -1605,6 +1712,31 @@ func _test_gallery() -> void:
 		(row.get_child(3) as Button).pressed.emit()
 		_check((row.get_child(2) as Label).text != before, "the right arrow changes the value")
 		_check(gallery._said.text.contains((row.get_child(2) as Label).text), "and the line under the page tells it")
+	# The dots: a tap takes the top one off its stack, with none left they come back; the way leads by a tab and a kind
+	# to a cell.
+	gallery.show_section("dots")
+	var both: Button = gallery._list.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "[whats_new]")[0]
+	var all: Array = ["unread"] + Dot.KINDS.keys()
+	var shown := []
+	for i in all.size() + 2:
+		shown.append(Dot.shown(both))
+		both.pressed.emit()
+	_check(shown == range(all.size() + 1).map(func(i: int) -> Array: return all.slice(i)) + [all],
+		"every dot at once, a tap takes the top one off, after the last they are back: %s" % [shown])
+	_check(UiGallery.NEWS.keys() == Dot.KINDS.keys(), "the gallery has a name for each kind")
+	var way: Control = gallery._list.get_children().filter(func(c: Node) -> bool: return c is UiGallery.DotsWay)[0]
+	var tab: Control = way._tabs.get_child(1)
+	_check(Dot.shown(tab) == ["unread"] and not way._body.visible, "the sample's closed tab has a dot")
+	way.show_tab(1)
+	var kinds: Dictionary = way._kinds._buttons
+	var dotted := kinds.keys().filter(func(k: String) -> bool: return Dot.shown(kinds[k]) == ["unread"])
+	_check(Dot.shown(tab).is_empty() and dotted.size() == 2, "opened, its kinds have them: %s" % [dotted])
+	way._kinds.pick(dotted[1])
+	var cells: Array = way._cells.get_children().filter(func(c: Control) -> bool: return Dot.shown(c) == ["unread"])
+	_check(cells.size() == 1 and Dot.shown(kinds[dotted[1]]).is_empty(), "a kind open, its cell not seen has one")
+	cells[0].pressed.emit()
+	way._kinds.pick(dotted[0])
+	_check(Dot.shown(cells[0]).is_empty() and Dot.shown(kinds[dotted[1]]).is_empty(), "the cell tapped is seen, nothing leads to its kind")
 	# A slot tapped is chosen.
 	gallery.show_section("slots")
 	gallery._add_weight(100.0)
@@ -1721,6 +1853,14 @@ func _test_ask_list() -> void:
 	team.invites = []
 	team.changed.emit()
 	_check(not asks.missed(), "an ask the server let go is no longer missed")
+	team.invites = [[4, "Гена"]]
+	team.changed.emit()
+	asks._ran_out("team:4")
+	asks.saw()
+	team.changed.emit()
+	_check(not asks.missed() and asks.waiting().size() == 3, "seen on the tab «Команда», it waits on and lights no dot any more")
+	team.invites = []
+	team.changed.emit()
 	_check(asks.place_name() == "top", "the asks stand at the top by default")
 	asks.place(800.0, Vector2(300, 12), 380.0, Vector2(8, 8))
 	_check(asks.position == Vector2(300, 12), "at the top the asks stand where the HUD puts them")
@@ -2819,7 +2959,7 @@ func _test_fling() -> void:
 ## «Что нового»: the build run before this one is remembered, the changes since it are new, a
 ## build merged later is newer and brings the changes merged after this one.
 func _test_updates() -> void:
-	var keep := [Updates.path, Updates.latest, Updates.before, Updates.before_version]
+	var keep := [Updates.path, Updates.latest, Updates.before, Updates.before_version, Updates.seen]
 	Updates.path = "user://test_versions.cfg"
 	DirAccess.remove_absolute(Updates.path)
 	var c1 := {"pr": 1, "merged": "2026-11-01T10:00:00Z", "text": "a"}
@@ -2846,11 +2986,21 @@ func _test_updates() -> void:
 		and Updates.newer(), "a build merged later is an update")
 	var coming := Updates.coming(now)
 	_check(coming.size() == 1 and coming[0].pr == 3, "the update brings only the changes after this build")
+	_check(Updates.unseen(), "an update the player has not looked at has a dot on the way to it")
+	Updates.see()
+	_check(Updates.newer() and not Updates.unseen(), "«Что нового» opened, the update is still there and its dot is out")
+	Updates.seen = ""
+	Updates.forget()
+	Updates.note_run(now)
+	_check(not Updates.unseen(), "in the next run too")
+	Updates.take({"version": "0.3.4", "merged": "2026-11-04T10:00:00Z", "changes": [c3]}, now)
+	_check(Updates.unseen(), "a build newer yet lights it again")
 	DirAccess.remove_absolute(Updates.path)
 	Updates.path = keep[0]
 	Updates.latest = keep[1]
 	Updates.before = keep[2]
 	Updates.before_version = keep[3]
+	Updates.seen = keep[4]
 	Updates._noted = false
 
 

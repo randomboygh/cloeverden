@@ -16,7 +16,8 @@ extends RefCounted
 ## bundles of a world by its `content` mark (WorldStore.CONTENT, Mods.of_world: the mods
 ## split off the base, bundles that only add things to make); the numbers in chunk
 ## files by `numberings` (Numbering.of_world, WorldStore.OLD_MATERIALS for a world of
-## `content` below 5); a chunk's own fields as it is read (WorldGen.unpack).
+## `content` below 5); a chunk's own fields as it is read (WorldGen.unpack); the things a
+## plan world's generator lays as blocks now (Session.still_set).
 
 ## The format saves are written in now.
 const FORMAT := 2

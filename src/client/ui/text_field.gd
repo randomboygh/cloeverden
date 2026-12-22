@@ -30,9 +30,13 @@ extends Node
 ## - on the web, the phone putting the keyboard away (its back key, the keyboard's own arrow)
 ##   lets the field go, so a tap on that same field opens the keyboard again: kept, the
 ##   field asked for the keyboard only a frame after the finger lifted, outside the touch's
-##   handler, where a phone's browser may open none (tools/web_patch.py, 2026-12-04).
+##   handler, where a phone's browser may open none (tools/web_patch.py, 2026-12-04);
+## - in a list that gets shorter while the field has the keys (the keyboard coming up) it stays in sight; a box
+##   taller than the list, the line being written.
 ## This node, a child of the field, watches the page's count of tab switches while the field
 ## has the keys, and the touches.
+## A box of several lines in a list (a TextEdit, Kit.text_box) gets the same by `fit_box`; its caret is drawn by the
+## engine alone, a TextEdit has no `caret_force_displayed`.
 
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 
@@ -76,7 +80,8 @@ const EVERY := 0.25
 
 static var _tabs = null
 
-var _field: LineEdit
+## The field: a LineEdit or a TextEdit.
+var _field: Control
 var _seen := 0
 ## The keyboard was seen up while the field had the keys.
 var _was_up := false
@@ -87,13 +92,15 @@ var _armed := false
 var _cover: Button
 var _press_at := Vector2.ZERO
 ## A press on the field being edited inside a list that scrolls by finger (DragScroll): where
-## it was on the screen, the caret and the selection before it, and whether it went on to
+## it was on the screen, the caret and the selection before it (_caret), and whether it went on to
 ## scroll the list (then the field keeps them and takes none of the finger's moves).
 var _scroll_press := false
 var _scroll_from := Vector2.ZERO
-var _scroll_caret := 0
-var _scroll_sel := Vector2i(-1, -1)
+var _scroll_caret: Array[Vector2i] = []
 var _scrolling := false
+## The list the field stands in while it has the keys, null for none, and how tall it was (_list_resized).
+var _list: ScrollContainer
+var _list_tall := 0.0
 
 
 ## Makes `f` behave as every text field of the game does (see the top); returns it.
@@ -101,8 +108,21 @@ static func fit(f: LineEdit) -> LineEdit:
 	f.select_all_on_focus = false
 	# A finger dragging the selected text scrolls the list instead (_on_field_input).
 	f.drag_and_drop_selection_enabled = false
-	f.focus_entered.connect(_to_end.bind(f))
 	f.editing_toggled.connect(_force_caret.bind(f))
+	_watch_over(f)
+	return f
+
+
+## The same for `b`, a box of several lines standing in a list.
+static func fit_box(b: TextEdit) -> TextEdit:
+	b.drag_and_drop_selection_enabled = false
+	b.text_changed.connect(_watch_over(b)._show_field)
+	return b
+
+
+## Puts the cover and this node on field `f`; returns the node.
+static func _watch_over(f: Control) -> Node:
+	f.focus_entered.connect(_to_end.bind(f))
 	if OS.has_feature("web"):
 		if _tabs == null:
 			JavaScriptBridge.eval(TABS, true)
@@ -116,11 +136,11 @@ static func fit(f: LineEdit) -> LineEdit:
 	f.focus_entered.connect(watch._watch.bind(true))
 	f.focus_exited.connect(watch._watch.bind(false))
 	f.add_child(watch)
-	return f
+	return watch
 
 
 ## A button over all of `f` with nothing drawn, acting as the press lifts (see the top).
-static func _cover_of(f: LineEdit) -> Button:
+static func _cover_of(f: Control) -> Button:
 	var b := Button.new()
 	b.flat = true
 	b.focus_mode = Control.FOCUS_NONE
@@ -133,8 +153,12 @@ static func _cover_of(f: LineEdit) -> Button:
 	return b
 
 
-static func _to_end(f: LineEdit) -> void:
-	f.caret_column = f.text.length()
+static func _to_end(f: Control) -> void:
+	if f is TextEdit:
+		f.set_caret_line(f.get_line_count() - 1)
+		f.set_caret_column(f.get_line(f.get_line_count() - 1).length())
+	else:
+		f.caret_column = f.text.length()
 
 
 static func _force_caret(on: bool, f: LineEdit) -> void:
@@ -158,12 +182,10 @@ func _on_field_input(event: InputEvent) -> void:
 	var b := event as InputEventMouseButton
 	if b != null and b.button_index == MOUSE_BUTTON_LEFT:
 		if b.pressed:
-			_scroll_press = _in_scrolled_list()
+			_scroll_press = _scrolled_list() != null
 			_scrolling = false
 			_scroll_from = b.global_position
-			_scroll_caret = _field.caret_column
-			_scroll_sel = Vector2i(_field.get_selection_from_column(), _field.get_selection_to_column()) \
-				if _field.has_selection() else Vector2i(-1, -1)
+			_scroll_caret = _caret()
 		elif _scrolling:
 			_scroll_press = false
 			_scrolling = false
@@ -180,33 +202,87 @@ func _on_field_input(event: InputEvent) -> void:
 		if m.global_position.distance_to(_scroll_from) <= DragScroll.DEADZONE * maxf(scale, 1.0):
 			return
 		_scrolling = true
+		if _field is TextEdit:
+			# The box goes on selecting towards the pointer by a timer of its own.
+			_field.set_selection_mode(TextEdit.SELECTION_MODE_NONE)
 	_field.accept_event()
 	_keep_caret()
 
 
+## Where the caret stands, and from where to where the text is selected when it is: columns in `x`, a box's
+## lines in `y`.
+func _caret() -> Array[Vector2i]:
+	var box := _field as TextEdit
+	if box == null:
+		var line := _field as LineEdit
+		var at: Array[Vector2i] = [Vector2i(line.caret_column, 0)]
+		if line.has_selection():
+			at.append_array([Vector2i(line.get_selection_from_column(), 0), Vector2i(line.get_selection_to_column(), 0)])
+		return at
+	var spot: Array[Vector2i] = [Vector2i(box.get_caret_column(), box.get_caret_line())]
+	if box.has_selection():
+		spot.append_array([Vector2i(box.get_selection_from_column(), box.get_selection_from_line()),
+			Vector2i(box.get_selection_to_column(), box.get_selection_to_line())])
+	return spot
+
+
 ## Puts the caret and the selection back as they were before the press that scrolled.
 func _keep_caret() -> void:
+	var at := _scroll_caret
 	_field.deselect()
-	_field.caret_column = _scroll_caret
-	if _scroll_sel.x >= 0:
-		_field.select(_scroll_sel.x, _scroll_sel.y)
+	if _field is TextEdit:
+		_field.set_caret_line(at[0].y, false)
+		_field.set_caret_column(at[0].x, false)
+		if at.size() == 3:
+			_field.select(at[1].y, at[1].x, at[2].y, at[2].x)
+	else:
+		_field.caret_column = at[0].x
+		if at.size() == 3:
+			_field.select(at[1].x, at[2].x)
 
 
-## Whether the field stands in a list that scrolls by finger (Kit.scroll, DragScroll).
-func _in_scrolled_list() -> bool:
+## The list that scrolls by finger (Kit.scroll, DragScroll) the field stands in, null for none.
+func _scrolled_list() -> ScrollContainer:
 	var n := _field.get_parent()
 	while n != null:
 		if n is ScrollContainer and DragScroll.of(n) != null:
-			return true
+			return n
 		n = n.get_parent()
-	return false
+	return null
+
+
+## The list got shorter while the field in it has the keys: it is scrolled to the field once it has laid its rows
+## out (deferred: a scroll set while it still does moves no row).
+func _list_resized() -> void:
+	var shorter := _list.size.y < _list_tall
+	_list_tall = _list.size.y
+	if shorter and not _list.sort_children.is_connected(_show_field):
+		_list.sort_children.connect(_show_field, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+
+
+## Scrolls the list to the field; a box the list has no room for (a phone on its side, its keyboard up), to the line
+## the caret is on.
+func _show_field() -> void:
+	if _list == null or not _list.is_ancestor_of(_field):
+		return
+	_list.ensure_control_visible(_field)
+	var box := _field as TextEdit
+	if box == null:
+		return
+	# How much of the box's top is above the list now, and how far down the box the caret's line begins.
+	var above := box.size.y - _list.size.y
+	var line := (box.get_scroll_pos_for_line(box.get_caret_line(), box.get_caret_wrap_index()) - box.scroll_vertical) \
+		* box.get_line_height()
+	if line < above:
+		_list.scroll_vertical -= int(ceilf(above - line))
 
 
 ## The lift of a tap on the cover: the field takes the keys (its FOCUS_ENTER shows the
 ## keyboard, inside the touch's own handler on the web); one on the clear button empties it.
 func _take() -> void:
-	if _field.clear_button_enabled and _field.text != "" and _field.editable and _on_clear(_press_at):
-		_field.clear()
+	var line := _field as LineEdit
+	if line != null and line.clear_button_enabled and line.text != "" and line.editable and _on_clear(_press_at):
+		line.clear()
 	if _field.is_inside_tree():
 		_field.grab_focus()
 
@@ -233,6 +309,12 @@ func _watch(on: bool) -> void:
 	set_process(on and _tabs != null)
 	set_process_input(on)
 	_armed = false
+	if _list != null:
+		_list.resized.disconnect(_list_resized)
+	_list = _scrolled_list() if on else null
+	if _list != null:
+		_list_tall = _list.size.y
+		_list.resized.connect(_list_resized)
 	if on and _tabs != null:
 		_seen = int(_tabs.gen)
 		_in = EVERY

@@ -90,6 +90,7 @@ var world_started := false
 var ready_to_play := false
 var cancelled := false
 var auto_quality = null
+var boats = null
 var character = null
 var chunks = null
 var clock := {"gen": null, "day": 0}
@@ -102,6 +103,7 @@ var mod_reload = null
 var net = null
 var perf = null
 var player = null
+var props = null
 var rules = null
 var sky = null
 var trip = null
@@ -139,6 +141,7 @@ func _ready() -> void:
 	settings.use_page_quality()
 	settings.use_language()
 	settings.use_style()
+	settings.use_marks()
 	sound = SoundBase.new(self)
 	add_child(sound)
 	save = SaveChoice.new(self)

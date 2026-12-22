@@ -12,6 +12,7 @@ extends Control
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
+const NarrowDigits := preload("res://src/client/common/narrow_digits.gd")
 
 signal pressed
 ## A finger (or the mouse) held on a slot that `holds` for HOLD_MS without moving off:
@@ -24,6 +25,8 @@ const KEY_COLOR := Color("#7a6850")
 const INACTIVE := Color(0.55, 0.55, 0.55, 0.45)
 ## The picture of a recipe a level keeps closed.
 const CLOSED := Color(0.8, 0.8, 0.8, 0.5)
+## What the frame and a pixel inside it take of the cell's width: a number wider than the rest would reach over them.
+const NUMBER_ROOM := 6
 
 var texture: Texture2D:
 	set(v):
@@ -47,6 +50,12 @@ var number := "":
 	set(v):
 		if v != number:
 			number = v
+			queue_redraw()
+## Its number in digits half as wide (NarrowDigits): a cell too small for the font's (the craft queue's).
+var narrow := false:
+	set(v):
+		if v != narrow:
+			narrow = v
 			queue_redraw()
 var key := "":
 	set(v):
@@ -460,7 +469,9 @@ func _draw() -> void:
 		# The slot's number is a quiet mark: dim and without the outline.
 		var kw := UiStyle.text_width(key, fs, font)
 		font.draw_string(on, Vector2(size.x - 3 - kw, 3 + font.get_ascent(fs)).round(), key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, KEY_COLOR * faded)
-	if number != "":
+	if number != "" and narrow:
+		NarrowDigits.draw(on, NarrowDigits.fitted(number, size.x - NUMBER_ROOM), size - Vector2(3, 3), faded)
+	elif number != "":
 		var w := UiStyle.text_width(number, fs, font)
 		_text(on, font, number, Vector2(size.x - 3 - w, size.y - 3 - font.get_descent(fs)), UiStyle.INK * faded)
 	if closed > 0:

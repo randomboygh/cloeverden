@@ -24,6 +24,7 @@ command, with no restart. The client does not send a role: there is no role fiel
 |---|---|---|---|
 | `who` | — | host | who is in the world, where |
 | `say` | words | host | a line in the chat to all from «Server» |
+| `motd` | —, words (`\n` a new line) or `-` | host | the server's message of the day: read, written, taken away; made safe by `Motd.clean`, kept in the settings file |
 | `kick` | a name or number | host | disconnect, the character leaves |
 | `give` | who, an item (id, the end of an id, a title), how many 1–999 | host | into the bag; an entry in the security log |
 | `tp` | who, `x y z` (whole cells) or to whom | host | move |

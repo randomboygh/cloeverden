@@ -685,7 +685,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			var list: Array = main.workshop.recipes()
 			craft._marks.read_all(PackedStringArray(list.map(func(r: Dictionary) -> String: return "r:" + r.id)))
 			for i in mini(int(shot.new_recipes), list.size() - 1):
-				craft._marks._read.erase("r:" + list[list.size() - 1 - i].id)
+				craft._marks._data.read.erase("r:" + list[list.size() - 1 - i].id)
 			craft.refresh_now()
 			main.hud.bag.refresh()
 			for i in 10:

@@ -30,7 +30,7 @@ saved world and to convert the saves of old versions.
 - `src/client/ui/saves_file.gd` — the saves as one file, «Settings» → «Other» → «Saves» (`SavesFile`):
   «Export to a file» packs a zip of `saves.json` (`{"kind": "saves", "format", the game, its version, the
   platform, when}`), `user/<path>` for what `KEPT` names of `user://` (the worlds' folder, the maps of the servers'
-  worlds and the settings' files: `settings.cfg`, `servers.cfg`, `player.key` by which servers know the player, `server.cfg`, `book.cfg`, `versions.cfg`,
+  worlds and the settings' files: `settings.cfg`, `servers.cfg`, `player.key` by which servers know the player, `server.cfg`, `book.cfg`, `versions.cfg`, `news.cfg`,
   and the works of the main menu's editors, `works.json`, taken in beside those made here, `Works.joined`;
   caches, logs and the journal stay out, a half-written `.tmp` too) and `content/<path>` for one's own mods
   (`ModFiles.extra_dir`), and hands it over (the system's save dialog, the browser's download; on Android into
@@ -212,7 +212,11 @@ by the `content` mark (below), the numbers in chunks by `numberings`.
   the first tree species or bush type, or no biome. The old ids of items, recipes and materials are the
   records' field `was` (`Content.canon`, read by `Items.canon`, `Crafting.canon`, `Mat.remap`); there are no
   rename tables in code (audit DATA-11). `was_count` counts only an old id of another name: a thing moved to
-  another mod (`tools:planks` → `materials:planks`) is one for one.
+  another mod (`tools:planks` → `materials:planks`) is one for one;
+- the stairs of the demo and test worlds' houses, things (`tools:stairs`) in a world saved before 2026-12-22 and blocks
+  of steps in the ground the generator makes now, are left out as the things are read (`Session.still_set`: those on
+  the plan's `old_stairs` columns). One a player set down (`by`) stays, and so do those in a chunk the save keeps, whose
+  cells are the old ones (`session_test` `_test_old_stairs`).
 
 **Limits.** A world's set of bundles changes only by the arrival of supplementing bundles; a bundle with
 cells or beasts an old world will not see. A renamed record lists the old ids in its field `was` (no code
