@@ -45,7 +45,7 @@ player may cheat on the server, `cheats_may` [may, the setting, the clock's own 
 `phenomena` [[[id, the share of the season it began at], …]], to one who comes in and at each change: version 18,
 [phenomena.md](../phenomena.md); the album of collectible cards, `album_make`, `album_wild`, `album_take`, `album_put` → `album`: version 25,
 [cards.md](../cards.md); what lies in a station's slots told as the raw thing with what becomes of it (`works` of a
-store in `prop`), and `work_turn` [cell, slot, recipe id]: version 26, [crafting/station-loads.md](../crafting/station-loads.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
+store in `prop`), and `work_turn` [cell, slot, recipe id]: version 27, [crafting/station-loads.md](../crafting/station-loads.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
 made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,
 [server.md](server.md) «Strangers in the dark»; the start of the world in the welcome (`start`), the seconds of the
