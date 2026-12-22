@@ -316,9 +316,11 @@ func _test_young_volumes() -> void:
 		and TreeVolumeShader.code.contains("const float TURN_HIGH = %d.0;" % TreeVolumes.TURN_HIGH)
 		and TreeLooks.TURNS <= 8 * (256 / TreeVolumes.TURN_HIGH) and TreeVolumes.BARKS <= TreeVolumes.TURN_HIGH,
 		"the shader reads a tree's turn as TreeLooks gives it, its high bits in blue over the bark maps")
+	var stem: float = Trunks.young_3d[oak]
+	_check(stem > 1.0 and stem < 4.0, "the young oak's stem has its thickness on the ground (%.2f texels)" % stem)
 	Trunks.young_3d.erase(oak)
 	_check(not Trunks.young_drawn(w, col), "a species without 3D young looks leaves its young tree to the trunk mesher and Foliage")
-	Trunks.young_3d[oak] = true
+	Trunks.young_3d[oak] = stem
 	TreeVolumes.use_materials([])
 
 

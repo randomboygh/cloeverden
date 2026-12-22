@@ -101,8 +101,9 @@ godot --headless --path . --script res://tools/content_report.gd    # regenerate
 the references of ids (hard and soft), that a recipe's station is a station, that an item has the tool class,
 pictures, sounds, models, textures, the atlas, eras, and the content graph of the full set: everything is
 reachable from the start, there are no blocking cycles, no item without a source, no recipe that cannot be
-made, no era earlier than its path. Each bundle is loaded separately with what it cannot do without. A
-message names the kind, the record's id and the field: `recipes: tools:axe.at: \`tools:rock\` is no station`.
+made, no era earlier than its path, no ready blueprint that asks for what no one can make or find. Each bundle
+is loaded separately with what it cannot do without. A message names the kind, the record's id and the field:
+`recipes: tools:axe.at: \`tools:rock\` is no station`.
 Warnings (dead ends, twins, stations of one recipe, a station and its recipes whose skill levels do not meet, long
 chains, profitable circles) are printed and do not fail; `graph_test` fails if the game's own content has one about
 the levels. What was found, with an explanation and how to fix it — `docs/generated/content-checks.md`.
