@@ -61,7 +61,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   warming while they run down (`_cool_stone`, `stone_warmth`, `Warmth.strength`): saved, told with the fuel (`fuel_changed`),
   shown dim on the button's strip and in its hint. The furnaces (kiln, forge, bloomery) are such fires in a hearth of their
   own (`is_hearth`), set down cold (`fuel_start` 0): only while one burns is anything made at it
-  (`works_at`, which `stations_near` asks, wants it `lit`), standing by it or left there as a batch (`left_at`, [workshop.md](workshop.md)); its flames and light are at its item's `flame` (voxels of its model, turned with it;
+  (`works_at`, which `stations_near` asks, wants it `lit`), of what is laid into it (`left_at`, [station-loads.md](station-loads.md)); its flames and light are at its item's `flame` (voxels of its model, turned with it;
   the light `light_lift` over them, `Props._add_fire`), and its model's voxels marked glowing (`GLOW_ALPHA` in the
   PNG, `VoxelModel.glowing`) are cold soot while it is out (`VoxelModel.cold`, `Props._model_of`); solid through `WorldData.blockers`; a new world starts with the start
   camp at the spawn (`start_camp` by `Starts.START.camp`: a campfire, a chest — the patch of the chest's
@@ -113,7 +113,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `Protocol.clean_text` and cuts to `sign_lines` lines by `sign_width` characters; a line that is a whole key, up to `SIGN_KEY_MOST`, stays whole, or the test world's long keys showed broken), `write` and `turn_sign` (a
   quarter turn; a board on a wall is not turned) — by the right «build», the requests `sign_write`,
   `sign_turn`; a changed sign is placed anew (`_renew`: `removed`, `added`), so the copies and the save get it
-  as an ordinary thing. A board (`wall`) is placed only at a wall (`ON_WALL`: a solid cell next to it at the
+  as an ordinary thing. Whatever changes a thing where it stands (dyed, hung with a wreath, a thing set on it) goes
+  through `_renew`, by the thing's own record (`record`, `more_of`), so what it holds, says and who made it stay. A board (`wall`) is placed only at a wall (`ON_WALL`: a solid cell next to it at the
   same level) with its back to it (`wall_turn`: the wall behind the cells it fills, not behind its north-west cell,
   so in a corner a wide one keeps to the wall it is put to). A taken sign carries the inscription away: `Placed.take_up`
   puts it into a bag cell as the sixth field (`Inventory.text_of`, `[id, n, worn, null, q, text]`), such a

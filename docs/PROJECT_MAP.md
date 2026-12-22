@@ -72,7 +72,7 @@ In detail by layers and links: [ARCHITECTURE.md](ARCHITECTURE.md); by systems: [
 | Numbers and records of content | the mod's YAML and the schema in `content_schema.gd`, not code constants ([DATA_MODEL.md](DATA_MODEL.md)) |
 | A new creature, plant, tool, biome | a bundle folder in its mod (`content/animals/<name>/` …), see the mod's README |
 | A 3D shader | `shaders/`, with `#include "res://shaders/common.gdshaderinc"` ([systems/rendering.md](systems/rendering.md)) |
-| A test of a rule | `tests/unit/<topic>_test.gd` and the topic's name in `FILES` in `tests/run_tests.gd`; a generative one — `tests/unit/properties_test.gd` ([testing/TESTING_GUIDE.md](testing/TESTING_GUIDE.md)) |
+| A test of a rule | `tests/unit/<topic>_test.gd`, found by `tests/run_tests.gd` itself; a generative one — `tests/unit/properties_test.gd` ([testing/TESTING_GUIDE.md](testing/TESTING_GUIDE.md)) |
 | A development tool | `tools/` (drawing tools — `tools/art/`, sound — `tools/sound/`) |
 | The source of a drawing (frames as rows of letters, a generator in Python) | `tools/art/<topic>/` with a README of its commands and `.gdignore` (Godot neither imports nor exports it); never only in the library |
 | A picture or sound made or finished by hand | its bundle's `hand` list (`bundle.yaml`, `mod.yaml`, `assets/hand.yaml`): the generators leave it as it is (`tools/hand_art.gd`, `tools/hand_art.py`) |

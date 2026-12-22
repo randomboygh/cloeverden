@@ -150,6 +150,29 @@ func feed(who, e: Dictionary) -> bool:
 	return true
 
 
+## `who` puts the fuel lying in slot `i` of bag `from` on fire `e`, the first piece lighting a cold one, then as many
+## more as it has room for whole; returns how many (StationLoads.lay: charcoal dropped into a forge).
+func feed_from(who, e: Dictionary, from, i: int) -> int:
+	var s = from.slots[i]
+	if not is_fire(e) or s == null or not Items.feeds(s[0], e.item):
+		return 0
+	var fuel: String = s[0]
+	var most: float = Items.get_item(e.item).fuel_max
+	if e.lit and most - e.get("fuel", 0.0) < FUEL_ROOM:
+		who.nag("fuel", "[the_campfire_is_already_burning]")
+		return 0
+	var n := 0
+	while (n == 0 or most - e.get("fuel", 0.0) >= Items.fuel_time(fuel)) and from.use_slot(i, 1) != null:
+		_add_fuel(e, fuel)
+		n += 1
+		if not e.lit:
+			e.wet = 0.0
+			e.lit = true
+			lit_changed.emit(e)
+	world.note_edit(e.cell.x, e.cell.z)
+	return n
+
+
 ## Takes one piece of fuel that fire `fire` (an item id) burns from the bag of `who`, or when
 ## there is none from the chests near they may open, as crafting does (Stock, decision 236): the
 ## shortest burning there (fuel_for). Its item id, "" for none.
@@ -336,12 +359,18 @@ func _spoil_since(e: Dictionary, step: float, rate: float) -> void:
 
 ## What chest `e` holds spoils `days` of game time at the season's pace `rate`
 ## (Inventory.spoil_rate), slower under a roof and deeper under the ground (keep_rate).
-## The work left at a station to go on by itself (Items.batch: a smokehouse, a batch in a kiln) goes
-## on the same days whatever the season (as what ferments does), a fire's only while it burns,
-## faster with bellows blowing into it (Inventory.work).
+## The work laid into a station to go on by itself (Items.alone: a smokehouse, a kiln) goes on the
+## same days whatever the season (as what ferments does), a fire's only while it burns, faster with
+## bellows blowing into it (Inventory.work); what it makes that no slot is free for lies beside it.
 func _spoil_chest(e: Dictionary, days: float, rate: float) -> void:
 	if not e.items.works.is_empty() and (e.lit or not is_fire(e)):
 		e.items.work(days * blown(e))
+		for s: Array in e.items.take_spilt():
+			var spot := stand_by(e)
+			world.add_drop(s[0], spot, Dice.angle(), Inventory.drop_data(s))
+			drops_changed.emit(WorldData.chunk_key(floori(spot.x / CELL), floori(spot.z / CELL)))
+	if not e.items.finished.is_empty():
+		worked.emit(e)
 	e.items.spoil(days, rate * keep_rate(e))
 
 

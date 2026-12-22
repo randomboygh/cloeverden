@@ -67,9 +67,9 @@ CI runs everything all the same; the table is so as not to wait for the extra lo
 
 - **A rule of the game** — a function `_test_<what>()` in `tests/unit/<topic>_test.gd` (it inherits
   `tests/unit/test_case.gd`: `_check(condition, "what must be")`, a temporary mod `_write_file`/`_remove`,
-  a world `_land(seed)`), a call in its `run()`. A new file — the topic's name in `FILES` in
-  `tests/run_tests.gd` (otherwise `run_tests` fails); it goes with the part `game`, one of the land or the picture
-  is named in `WORLD` there too. A test does not depend on order: it returns the active
+  a world `_land(seed)`), a call in its `run()`. A new file is found by
+  `tests/run_tests.gd` itself, after those of its `FILES`; it goes with the part `game`, one of the land or the picture
+  is named in `WORLD` there. A test does not depend on order: it returns the active
   set of bundles and deletes its temporary mods (`content/_<name>/`).
 - **A long scenario** (one world, steps that build on each other) — not one function of hundreds of lines:
   a list function calling named parts in order (`_test_requests` → `_test_requests_dig`, `_test_requests_chest`,
@@ -147,7 +147,7 @@ the levels. What was found, with an explanation and how to fix it — `docs/gene
 
 | File | What it checks | Limit |
 |---|---|---|
-| `run_tests.gd` + `unit/<topic>_test.gd` | unit tests by the topics of `FILES` (generation, mesher, body, shapes, view, actions, clock, wildlife, store, content, graph, bundle_system, character, session, net, security, territory, peace, plans, skills, quality, farming, boat, properties, balance, fences, signs, lang, mod_files, ui; a `*_test.gd` file that is not in `FILES` is a failure); each file inherits `unit/test_case.gd` (`_check` and helpers) and prints its checks and seconds; `-- topic …` runs only them (a name that is no file fails); `-- --part world` — the land, its meshes, the bodies in it, the picture (`WORLD`), `-- --part game` — the rest: the content, the rules, the network, the interface (in `run_all.sh` — `run_tests_world` and `run_tests_game`, side by side, both by the name `run_tests`); `properties` are generative: the bag under random actions and the graph of recipes on random sets from pinned seeds, `request_fuzz` too: a hacked client's requests ([../security/SECURITY_TESTING.md](../security/SECURITY_TESTING.md)) | 600 s per part |
+| `run_tests.gd` + `unit/<topic>_test.gd` | unit tests by the topics of `FILES` (generation, mesher, body, shapes, view, actions, clock, wildlife, store, content, graph, bundle_system, character, session, net, security, territory, peace, plans, skills, quality, farming, boat, properties, balance, fences, signs, lang, mod_files, ui; a `*_test.gd` file that is not in `FILES` runs after them); each file inherits `unit/test_case.gd` (`_check` and helpers) and prints its checks and seconds; `-- topic …` runs only them (a name that is no file fails); `-- --part world` — the land, its meshes, the bodies in it, the picture (`WORLD`), `-- --part game` — the rest: the content, the rules, the network, the interface (in `run_all.sh` — `run_tests_world` and `run_tests_game`, side by side, both by the name `run_tests`); `properties` are generative: the bag under random actions and the graph of recipes on random sets from pinned seeds, `request_fuzz` too: a hacked client's requests ([../security/SECURITY_TESTING.md](../security/SECURITY_TESTING.md)) | 600 s per part |
 | `save_test.gd` | plays, saves, starts again: digging, the place, the clock, things, the map, markers, the modules' parts, old saves | 300 s |
 | `progress_test.gd` | a new world with an empty bag (of 24 places, as with a backpack): the path to every recipe through the game's own calls (what a new world does not give, a crop of a garden bed, what a storm washes up, a plant of a forest fire's burn, is put in the bag with its reason, `given …`: their own tests play those); on a failure says what cannot be got; `-- --part hunting` — only the recipes that need something got from an animal (a beast's carcass, hides, fur, bones, fat; a fish caught), `-- --part metal` — of the rest those that need ore (bars, metal tools, what is made of them), `-- --part other` — the rest (in `run_all.sh` — `progress_hunting`, `progress_metal`, `progress_other`, in CI — on three machines); ends with the recipes that took longest (`slowest: …`), for the next split; waits go both by the clock and for no fewer than 30 frames | 1500 s per part |
 | `frame_test.gd` | plays scenarios without a screen and fails if work the size of a chunk got into one frame; the scenarios include walking, digging, the cut, a camera turn and tilt (the culling boxes narrowed again after it), a storm, crafting; idle and idle by the campfire are judged by the frame's median against a share of a chunk measured right before the measuring, and print the parts of the game's frame; the timings are noisy on a busy machine — rerun alone; `-- --no-threads` (`frame_browser` in `run_all.sh`) plays it as the browser does, with nothing made in worker threads, and checks that nothing was | 600 s |
@@ -203,9 +203,12 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   compiles every script (also those that no test loads) without creating objects. `hooks/pre-commit` —
   `lint.py` and `doc_index.py --check` before a commit, turned on by `git config core.hooksPath tools/hooks`.
 - `shader_check.gd` — draws every shader once and fails on any the renderer does not build, `shaders_android` on
-  Android's (Vulkan), `shaders_gl` on the browser's and the PC's (in CI too). Then it looks at one picture: the
-  plants' cards with their edges in the middles of pixels, none of which may show a texel outside its own plant.
-  Needs a screen and Mesa's drivers: `apt-get install xvfb mesa-vulkan-drivers libgl1-mesa-dri` (a cloud session has them).
+  Android's (Vulkan), `shaders_gl` on the browser's and the PC's (in CI too). On Android's it also looks over the
+  programs the shaders are built into by Vulkan's own rules: one that breaks them is drawn right here and may be drawn
+  anyhow by a phone. Then it looks at one picture: the plants' cards with their edges in the middles of pixels, none of
+  which may show a texel outside its own plant. Needs a screen and Mesa's drivers: `apt-get install xvfb
+  mesa-vulkan-drivers libgl1-mesa-dri` (a cloud session has them), and `spirv-tools` for the programs (without it that
+  part is left out, with a line that says so).
 
 - `validate.gd` — the check of all mods' data (in CI too): schemas, references, each bundle separately, the
   sounds' files, pictures, textures, models, the reachability of recipes, the place in the atlas; names

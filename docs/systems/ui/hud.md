@@ -172,7 +172,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   ask, 2026-12-22): its recipes (a station that works by itself), sort it, put into it what the switch «into storage»
   below says, take everything out of it, take it into the bag. A bag or chest in a cell has a strip of
   how full it is (`Inventory.fullness`); what is worn has left the bag for the «Персонаж» tab's slots (its quality grade shown there); the chest's buttons (take, move) work with
-  the one where a thing is chosen, otherwise with the nearest. A tap on a storage in the world (`HudMenus.open_prop` → `show_chest`, as the finger lifts: `Controls.prop_press`) opens the bag as before and glides the list down until that storage's strip is at the top, as far as the list scrolls (`_glide_to_chest`, `DragScroll.glide_to`: it waits till the strip is laid out under the bag's slots, not at the top where a strip just made sits, and the bar's range has caught up, then keeps the list there for `GLIDE_WAIT` ms, gliding again whenever it is not; a finger or the wheel on the list stops it, `DragScroll.touched`). Under them the panel of the chosen thing, of one
+  the one where a thing is chosen, otherwise with the nearest. A station that works by itself opens so too, but its strip and slots stand over the bag's, with the hours its fire burns on and the pictures of what becomes of what lies in it (`StationSlots`, [crafting/station-loads.md](../crafting/station-loads.md)). A tap on a storage in the world (`HudMenus.open_prop` → `show_chest`, as the finger lifts: `Controls.prop_press`) opens the bag as before and glides the list down until that storage's strip is at the top, as far as the list scrolls (`_glide_to_chest`, `DragScroll.glide_to`: it waits till the strip is laid out under the bag's slots, not at the top where a strip just made sits, and the bar's range has caught up, then keeps the list there for `GLIDE_WAIT` ms, gliding again whenever it is not; a finger or the wheel on the list stops it, `DragScroll.touched`). Under them the panel of the chosen thing, of one
   height with a thing chosen and without (room for two lines of facts, three beside the page on a wide screen,
   `_keep_lines`; one on the «Персонаж» tab and where the window would lose rows of slots by it): a picture and the name
   (the amount only if more than one), groups with captions in a row (`FactChips.item_groups`: weight, food, bag, tool,
@@ -304,6 +304,11 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   Beside a window they wrap short of it; where it leaves them less than `TOAST_LEAST` under the state (the bag of a phone on
   its side, its tabs lay under them), they stand in the corner of the stick, short of the hotbar (`Hud._place_toasts`,
   `toasts_low`), on a computer over the chat's lines there.
+  The column in the top left corner (`Hud._left`: the state with the quick needs, the walk, a recipe pinned, the
+  newcomer's step, the notifications) begins as far from the screen's edges as the buttons in the right one (the owner's
+  ask, 2026-12-22): what does not show there leaves no gap over the rest. So the box of the state is hidden while
+  neither it nor the quick needs show (`Hud._fit_state`), and the two lists stand in one room, the server's under the
+  toasts only while there are any (`Hud._fit_lists`).
   The asks of other players (`src/client/ui/ask_list.gd`, `Hud.asks`; the owner's picks 2026-12-22): an invitation
   into a team, an asking to trade and a challenge to a duel (`AskList.KINDS`), each a kit card (`AskCard`) with the
   player's figure 1 to 1 in its head when they stand near (a piece of the sheet their figure already has,

@@ -289,6 +289,11 @@ vec2 edge_out(int i) {
 	const vec2 EDGE_OUT[4] = vec2[](vec2(0.0, -1.0), vec2(0.0, 1.0), vec2(-1.0, 0.0), vec2(1.0, 0.0));
 	return EDGE_OUT[i];
 }
+// Texels from texel `t` of a cell's face to its N, S, W or E edge (`e` 0 to 3).
+int edge_distance(ivec2 t, int e) {
+	int d = e < 2 ? t.y : t.x;
+	return (e & 1) == 0 ? d : int(CELL_TEXELS) - 1 - d;
+}
 vec2 corner_out(int i) {
 	// Local, not global: Godot 4.5 leaks a global const array's initializer on each parse.
 	const vec2 CORNER_OUT[4] = vec2[](vec2(-0.7071, -0.7071), vec2(0.7071, -0.7071), vec2(0.7071, 0.7071), vec2(-0.7071, 0.7071));
@@ -362,15 +367,15 @@ float section_rim(vec3 p, vec3 n, vec2 texel) {
 	vec3 cell = floor(inside);
 	vec2 t = floor(vec2(dot(inside - cell, u), dot(inside - cell, v)) * CELL_TEXELS);
 	vec3 q = p - n * 0.01;
-	vec4 d = vec4(t.x, CELL_TEXELS - 1.0 - t.x, t.y, CELL_TEXELS - 1.0 - t.y);
-	vec3 side[4] = vec3[](-u, u, -v, v);
-	// The nearer edge of each pair first: once one is found the farther needs no look.
-	int order[4] = int[](t.x < d.y ? 0 : 1, t.x < d.y ? 1 : 0, t.y < d.w ? 2 : 3, t.y < d.w ? 3 : 2);
 	float best = 99.0;
+	// The nearer edge of each pair first: once one is found the farther needs no look.
 	for (int k = 0; k < 4; k++) {
-		int e = order[k];
-		if (d[e] < min(best, SECTION_RIM) && section_ends(q + side[e] * CELL, texel)) {
-			best = d[e];
+		float low = k < 2 ? t.x : t.y;
+		float high = CELL_TEXELS - 1.0 - low;
+		bool at_low = (low < high) == ((k & 1) == 0);
+		float d = at_low ? low : high;
+		if (d < min(best, SECTION_RIM) && section_ends(q + (k < 2 ? u : v) * (at_low ? -CELL : CELL), texel)) {
+			best = d;
 		}
 	}
 	return best;
@@ -666,8 +671,9 @@ vec3 marked(vec3 c, vec3 mark, vec2 s, bool wall, ivec2 at, int many, int size, 
 	if (q.x < 0 || q.y < 0 || q.x >= size || q.y >= size) {
 		return c;
 	}
-	// One in two is mirrored.
-	vec4 m = texelFetch(terrain_atlas, at + ivec2(fract(mark.z * 513.0) < 0.5 ? size - 1 - q.x : q.x, q.y), 0);
+	// One in two is mirrored. (Never by a ?: inside the fetch: tools/lint.py shader_branches.)
+	q.x = fract(mark.z * 513.0) < 0.5 ? size - 1 - q.x : q.x;
+	vec4 m = texelFetch(terrain_atlas, at + q, 0);
 	// A colour of its own (a stone, a root), or a factor of the ground's (a crack, a stain).
 	if (m.a > 0.75) {
 		own = true;
@@ -1038,6 +1044,11 @@ float sparkle(vec3 pos, vec3 n, float time) {
 }
 
 
+// How far a cracked block's cracks are (1 to 3), by the green of its faces (ChunkMesher.CRACKED).
+int crack_level(float green) {
+	return green < 0.42 ? 1 : (green < 0.58 ? 2 : 3);
+}
+
 void fragment() {
 	// Whole already, up to 2^24 (flag 512 is over 2^23, where adding a half rounds an odd
 	// word up to the next even one, the next material: see packed.y below).
@@ -1099,25 +1110,15 @@ void fragment() {
 		}
 	}
 	int edges = (a / 64) % 256;
-	int last = int(CELL_TEXELS) - 1;
 	// A top by a trunk or a log carries where its bark is over its place on the cell (WoodShade).
 	bool by_wood = tile != NONE && UV.y > 3.0;
 	ivec2 wood = by_wood ? ivec2(floor(UV * 0.5)) : ivec2(0);
 	vec2 uv = by_wood ? UV - 2.0 * vec2(wood) - 0.5 : UV;
-	ivec2 t = clamp(ivec2(floor(uv * CELL_TEXELS)), ivec2(0), ivec2(last));
-	// Texel distance to the N, S, W, E edges of the face.
-	int dist[4] = int[](t.y, last - t.y, t.x, last - t.x);
+	ivec2 t = clamp(ivec2(floor(uv * CELL_TEXELS)), ivec2(0), ivec2(int(CELL_TEXELS) - 1));
 	// A cracked built block (building decay, ChunkMesher.CRACKED: green at half on a tile
 	// face) keeps its tile's colours; its cracks are drawn over them (crack_mark).
 	bool cracked = tile != NONE && COLOR.r > 0.9 && COLOR.g > 0.2 && COLOR.g < 0.8;
-	int crack_steps = cracked ? (COLOR.g < 0.42 ? 1 : (COLOR.g < 0.58 ? 2 : 3)) : 0;
-	// A built block's wear, 0 new .. 1 fully worn (ChunkMesher.wear_alpha), and the age its marks
-	// of wear are drawn at (wear_mark): a crack's steps wear it more; a road laid into the
-	// ground (not built) keeps no day and the age of a third worn.
-	bool aged = tile != NONE && built;
-	float worn = aged ? clamp((1.0 - COLOR.a) * 2.0, 0.0, 1.0) : 1.0 / 3.0;
-	float age = max(worn * 1.5 - 0.5, cracked ? 0.55 + 0.15 * float(crack_steps) : -1.0);
-	vec3 col = cracked ? vec3(1.0) : (tile != NONE && !bark ? COLOR.rgg : COLOR.rgb);
+	vec3 col = tile == NONE ? COLOR.rgb : vec3(1.0);
 	// The steep middle of a curved slope still counts as its top.
 	bool top = world_normal.y > 0.5 || (flag == 4 && tile != NONE && tile % 3 == 0);
 	// The dark caps of the cut (see ChunkMesher.build_cap) are cross-sections, not
@@ -1146,13 +1147,14 @@ void fragment() {
 		tp.x += heat_wobble(floor(tp.xz * TEXELS), game_time) / TEXELS;
 	}
 	vec2 wt = floor(tp.xz * TEXELS);
-	float warm = warm_spot(world_pos, hash12(wt + 41.0));
 	// The tile drawn here: this face's, or a neighbour's spilling over the edge.
 	int pick = tile;
 	// The brightness of the material's texel drawn here and of the one above it in its
 	// texture, for relief_deep.
 	float tex_lum = 1.0;
 	float tex_up = 1.0;
+	// A cracked block's cracks (crack_mark), drawn over its edges' lines as well.
+	float cracks = 1.0;
 	if (tile != NONE) {
 		if (top) {
 			// The neighbour with the higher priority spills 1..3 texels over the edge.
@@ -1178,10 +1180,11 @@ void fragment() {
 				// and single ones, thinner farther in, whoever lies over whom.
 				int fray = max((material_bits[tile / 3] >> FRAY_SHIFT) & 7, (material_bits[nc] >> FRAY_SHIFT) & 7);
 				// (Air is never a neighbour's top.)
-				if (fray > 0 && nc != tile / 3 && nc != 0 && !cap && dist[e] < fray) {
+				int dist = edge_distance(t, e);
+				if (fray > 0 && nc != tile / 3 && nc != 0 && !cap && dist < fray) {
 					float lump = hash12(floor(wt * 0.5) + vec2(float(e) * 7.0, 211.0)) * 0.6
 						+ hash12(wt + vec2(97.0, float(e) * 5.0)) * 0.4;
-					if (lump < (1.0 - float(dist[e]) / float(fray)) * 0.6) {
+					if (lump < (1.0 - float(dist) / float(fray)) * 0.6) {
 						pick = nc * 3;
 						continue;
 					}
@@ -1198,7 +1201,7 @@ void fragment() {
 						+ (hash12(wt + vec2(31.0, 7.0)) - 0.5) * 1.2;
 					int pn = material_bits[nc] & PRIORITY_MASK;
 					float into = own >= pn ? -off : off;
-					if (float(dist[e]) < into) {
+					if (float(dist) < into) {
 						best = max(best, pn);
 						pick = nc * 3;
 					}
@@ -1211,11 +1214,11 @@ void fragment() {
 				}
 				float along = e < 2 ? wt.x : wt.y;
 				float reach = 1.0 + floor(hash12(vec2(along, float(e))) * 2.0) + floor(hash12(vec2(floor(along / 3.0), 9.0)) * 2.0);
-				float near = CELL_TEXELS - float(dist[e]);
+				float near = CELL_TEXELS - float(dist);
 				if (slope) {
 					for (int f = 0; f < 4; f++) {
 						if (f != e && ((n >> (6 * f)) & 63) == nc) {
-							near += CELL_TEXELS - float(dist[f]);
+							near += CELL_TEXELS - float(edge_distance(t, f));
 						}
 					}
 				}
@@ -1253,12 +1256,13 @@ void fragment() {
 						continue;
 					}
 					int reach = (material_bits[nc] >> SIDE_FRAY_SHIFT) & 7;
-					if (dist[e] >= reach) {
+					int dist = edge_distance(t, e);
+					if (dist >= reach) {
 						continue;
 					}
 					float lump = hash12(floor(st * 0.5) + vec2(float(e) * 7.0, 307.0)) * 0.55
 						+ hash12(st + vec2(131.0, float(e) * 5.0)) * 0.45;
-					if (lump < (1.0 - float(dist[e]) / float(reach)) * 0.7) {
+					if (lump < (1.0 - float(dist) / float(reach)) * 0.7) {
 						pick = nc * 3 + 1;
 					}
 				}
@@ -1311,53 +1315,56 @@ void fragment() {
 		if (relief_deep(pick / 3) > 0.0 || (hoarfrost > 0.0 && top && pick % 3 == 0)) {
 			tex_up = dot(tile_texel(pick, ivec2(tm.x, (tm.y + int(TEXELS) - 1) % int(TEXELS))), vec3(1.0 / 3.0));
 		}
-		vec3 base_col = col;
-		bool own_color = false;
-		if (marks != 0 && wall) {
-			// (Nothing over the turf hanging down a wall.)
-			if ((marks != MARKS_TURF && marks != MARKS_MOSS) || texel_col.g < texel_col.r) {
-				texel_col = ground_marks(texel_col * layer, marks, true, face + 0.5, world_pos, world_normal, own_color);
-			}
-		} else if (marks != 0 && top && pick % 3 == 0) {
-			vec2 w = (slanted ? world_pos.xz + 1.0 / (32.0 * TEXELS) : tp.xz) * TEXELS;
-			texel_col = ground_marks(texel_col, marks, false, w, world_pos, world_normal, own_color);
-		}
-		col *= texel_col;
-		if ((wear != 0 || cracked) && !cap) {
-			// The face's plane: its normal's axis and how far along it, so each face of a
-			// house has marks of its own and they run on across its cells.
-			vec3 an = abs(world_normal);
-			float plane = an.y > 0.5 ? floor(world_pos.y / CELL + 0.5) : floor(dot(world_pos, sign(world_normal) * step(0.5, an)) / CELL + 0.5);
-			float salt = plane * 1.37 + dot(sign(world_normal), vec3(3.1, 5.3, 7.7));
-			float deep = max(relief_deep(pick / 3), 0.3);
-			bool joint = tex_lum < deep;
-			bool under = !joint && dot(tile_texel(pick, ivec2(tm.x, (tm.y + int(TEXELS) - 1) % int(TEXELS))), vec3(1.0 / 3.0)) < deep;
-			col *= wear_mark(wear != 0 ? wear : WEAR_STONE, face, salt, joint, under, age);
-			// An old block is weathered: greyer and a shade darker.
-			float weathered = aged ? max(worn, cracked ? 1.0 : 0.0) : 0.0;
-			col = mix(col, vec3(dot(col, vec3(1.0 / 3.0))), 0.22 * weathered) * (1.0 - 0.07 * weathered);
-			// Now and then a cell's face of a laid pattern has a crack of building decay's
-			// (fewer in wood), more of them as it wears; a cracked block has its own (below).
-			float split = hash13(floor(world_pos / CELL - world_normal * 0.1) + world_normal * 5.3 + 19.0);
-			if (!cracked && split < (wear == WEAR_WOOD ? 0.03 : 0.06) * (aged ? worn : 1.0)) {
-				col *= mix(crack_mark(t, world_pos, world_normal, 1), 1.0, 0.3);
-			}
-		}
-		// The biome's colour of the ground (see biome_tint); the sides of turf are mostly
-		// the soil under it and keep their colour, and so does a stone lying on turf.
-		bool turf = pick == GRASS * 3;
-		if ((pick % 3 == 0 || pick / 3 != GRASS) && !(turf && own_color)) {
-			col *= biome_tint(pick / 3, gp.xz);
-		}
-		if (turf) {
-			if (!own_color) {
-				col = wither(col * grass_tint * grass_variation(gp.xz));
-			}
-		} else if (top && pick % 3 == 0 && !cap) {
-			col *= ground_variety(pick / 3, gp.xz, wt);
-		}
 		if ((material_bits[pick / 3] & MOLTEN) != 0 && !cap) {
-			col = base_col * molten_color(floor(across * TEXELS) / TEXELS, game_time, !top);
+			// (In place of its texture and all that lies on other ground.)
+			col = (cracked ? vec3(1.0) : COLOR.rgg) * molten_color(floor(across * TEXELS) / TEXELS, game_time, !top);
+		} else {
+			bool own_color = false;
+			// (Nothing over the turf hanging down a wall.)
+			if (marks != 0 && (wall ? (marks != MARKS_TURF && marks != MARKS_MOSS) || texel_col.g < texel_col.r : top && pick % 3 == 0)) {
+				vec2 w = wall ? face + 0.5 : (slanted ? world_pos.xz + 1.0 / (32.0 * TEXELS) : tp.xz) * TEXELS;
+				texel_col = ground_marks(texel_col * layer, marks, wall, w, world_pos, world_normal, own_color);
+			}
+			col = (cracked ? vec3(1.0) : (bark ? COLOR.rgb : COLOR.rgg)) * texel_col;
+			if ((wear != 0 || cracked) && !cap) {
+				// A built block's wear, 0 new .. 1 fully worn (ChunkMesher.wear_alpha), and the age its marks
+				// of wear are drawn at (wear_mark): a crack's steps wear it more; a road laid into the
+				// ground (not built) keeps no day and the age of a third worn.
+				float worn = built ? clamp((1.0 - COLOR.a) * 2.0, 0.0, 1.0) : 1.0 / 3.0;
+				float age = max(worn * 1.5 - 0.5, cracked ? 0.55 + 0.15 * float(crack_level(COLOR.g)) : -1.0);
+				// The face's plane: its normal's axis and how far along it, so each face of a
+				// house has marks of its own and they run on across its cells.
+				vec3 an = abs(world_normal);
+				float plane = an.y > 0.5 ? floor(world_pos.y / CELL + 0.5) : floor(dot(world_pos, sign(world_normal) * step(0.5, an)) / CELL + 0.5);
+				float salt = plane * 1.37 + dot(sign(world_normal), vec3(3.1, 5.3, 7.7));
+				float deep = max(relief_deep(pick / 3), 0.3);
+				bool joint = tex_lum < deep;
+				bool under = !joint && dot(tile_texel(pick, ivec2(tm.x, (tm.y + int(TEXELS) - 1) % int(TEXELS))), vec3(1.0 / 3.0)) < deep;
+				col *= wear_mark(wear != 0 ? wear : WEAR_STONE, face, salt, joint, under, age);
+				// An old block is weathered: greyer and a shade darker.
+				float weathered = built ? max(worn, cracked ? 1.0 : 0.0) : 0.0;
+				col = mix(col, vec3(dot(col, vec3(1.0 / 3.0))), 0.22 * weathered) * (1.0 - 0.07 * weathered);
+				// A cracked block's cracks; now and then a cell's face of a laid pattern has a crack of
+				// building decay's too (fewer in wood), more of them as it wears.
+				float split = hash13(floor(world_pos / CELL - world_normal * 0.1) + world_normal * 5.3 + 19.0);
+				if (cracked || split < (wear == WEAR_WOOD ? 0.03 : 0.06) * (built ? worn : 1.0)) {
+					cracks = crack_mark(t, world_pos, world_normal, cracked ? crack_level(COLOR.g) : 1);
+					col *= cracked ? 1.0 : mix(cracks, 1.0, 0.3);
+				}
+			}
+			// The biome's colour of the ground (see biome_tint); the sides of turf are mostly
+			// the soil under it and keep their colour, and so does a stone lying on turf.
+			bool turf = pick == GRASS * 3;
+			if ((pick % 3 == 0 || pick / 3 != GRASS) && !(turf && own_color)) {
+				col *= biome_tint(pick / 3, gp.xz);
+			}
+			if (turf) {
+				if (!own_color) {
+					col = wither(col * grass_tint * grass_variation(gp.xz));
+				}
+			} else if (top && pick % 3 == 0 && !cap) {
+				col *= ground_variety(pick / 3, gp.xz, wt);
+			}
 		}
 	} else if ((flag & 1) != 0) {
 		col *= foliage_tint;
@@ -1392,7 +1399,7 @@ void fragment() {
 			vec2 beyond = square ? side : normalize(nh + side);
 			code = dot(beyond, view_up) > -0.05 ? (dot(beyond, light_side) > 0.1 ? 1 : 2) : 0;
 		}
-		line = max(line, edge_line(code, dist[e], top));
+		line = max(line, edge_line(code, edge_distance(t, e), top));
 	}
 	int under = -1;
 	if ((flag & 8) != 0) {
@@ -1477,6 +1484,7 @@ void fragment() {
 	// The roof over a fire burning under it (roof_fire) shows small bare spots where its
 	// warmth comes through (roof_thaw), the snow and the hoarfrost gone, instead of the
 	// circle a fire melts round it.
+	float warm = warm_spot(world_pos, hash12(wt + 41.0));
 	float melt = warm;
 	bool thawed = false;
 	if (built && top && (snow_amount > 0.0 || hoarfrost > 0.0)) {
@@ -1498,17 +1506,16 @@ void fragment() {
 	// texels, along the tops beside that were not picked, so a picked patch is not cut
 	// out in squares.
 	if (cracked) {
-		col *= crack_mark(t, world_pos, world_normal, crack_steps);
+		col *= cracks;
 	}
 	bool moss = built || COLOR.a > 0.97;
 	if (!moss && top && tile == 3 * 3) {
 		int around = int(COLOR.a * 16.0 + 0.5);
 		ivec2 lt = ivec2(mod(wt, CELL_TEXELS));
-		int in_cell[4] = int[](lt.y, last - lt.y, lt.x, last - lt.x);
 		for (int e = 0; e < 4; e++) {
 			float along = e < 2 ? wt.x : wt.y;
 			float reach = floor(hash12(vec2(along, float(e) + 23.0)) * 1.6) + floor(hash12(vec2(floor(along / 2.0), float(e) + 29.0)) * 2.4);
-			moss = moss || ((around >> e) & 1) == 0 && float(in_cell[e]) < reach;
+			moss = moss || ((around >> e) & 1) == 0 && float(edge_distance(lt, e)) < reach;
 		}
 	}
 	if (top && pick == 3 * 3 && !cap && moss && warm < 0.5 && ground_patch(gp.xz + 7.0, 21.0) > 0.66 + (h - 0.5) * 0.1) {
@@ -1545,7 +1552,7 @@ void fragment() {
 			int rim = 99;
 			for (int e = 0; e < 4; e++) {
 				int c = (edges >> (2 * e)) & 3;
-				rim = c == 1 || c == 2 ? min(rim, dist[e]) : rim;
+				rim = c == 1 || c == 2 ? min(rim, edge_distance(t, e)) : rim;
 			}
 			frost = rim == 0 ? 1.25 : (rim == 1 ? 0.45 : 0.0);
 			// On built tops with courses (roof tiles, paving) along the edge of each course.

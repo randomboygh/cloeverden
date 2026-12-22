@@ -865,8 +865,9 @@ func _apply(c: Dictionary) -> bool:
 		var p: Vector3 = game.player.position / WorldData.CELL
 		game.land.take_start([Vector2(p.x, p.z - game.rules.peace_radius - PEACE_OUT)])
 	if c.has("card") and not Cards.ALL.is_empty():
-		# A collectible card of the richest grade alive over the whole screen (CardViewer).
-		_card = CardViewer.new(Cards.ALL[0].id, Cards.GRADES.size() - 1)
+		# A collectible card of the richest grade alive over the whole screen (CardViewer); `made`: put together just now,
+		# in silence.
+		_card = CardViewer.new(Cards.ALL[0].id, Cards.GRADES.size() - 1, 1 if c.get("made", false) else 0)
 		game.hud.add_child(_card)
 	if c.has("leave_out"):
 		# The novelties of the case taken out of the drawing as if gone (Props.leave_out), the world keeping them.

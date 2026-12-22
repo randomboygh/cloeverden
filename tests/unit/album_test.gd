@@ -8,6 +8,7 @@ const CardDeeds := preload("res://src/shared/game/card_deeds.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
 const CardMini := preload("res://src/client/common/card_mini.gd")
 const CardFace := preload("res://src/client/ui/card_face.gd")
+const CardMaking := preload("res://src/client/ui/card_making.gd")
 const CardStage := preload("res://src/client/ui/card_stage.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
@@ -25,7 +26,9 @@ func run() -> void:
 	_test_ready_blueprint()
 	_test_thing()
 	_test_whole()
+	_test_reach()
 	_test_flip()
+	_test_show()
 
 
 ## Every shelf has its cards, every card a way somebody can go.
@@ -251,6 +254,13 @@ func _test_whole() -> void:
 		for x in wide:
 			cut += int(img.get_pixel(wide * 2 + x, 0).g > 0.0) + int(img.get_pixel(wide * 2 + x, int(CardFace.CANVAS.y) - 1).g > 0.0)
 		_check(cut == 0, "card: the frame %d is whole, %d of its points are on the canvas's edge" % [g + 1, cut])
+		var high := -99.0
+		for y in int(CardFace.CANVAS.y):
+			for x in range(wide * 2, wide * 3):
+				var c := img.get_pixel(x, y)
+				if c.g8 > 200:
+					high = maxf(high, c.r8 / 3.0 - 48.0)
+		_check(high <= CardFace.LOOKS[g].high, "card: nothing of the frame %d is higher than its look tells, %.1f" % [g + 1, high])
 
 
 ## A card asked for while another turns over is the one that is shown in the end, whenever it is asked for.
@@ -268,3 +278,71 @@ func _test_flip() -> void:
 			stage._process(0.05)
 		_check(stage.face.grade == 4, "card: asked for %.2f s into a flip it is shown after it" % (steps * 0.05))
 		stage.free()
+
+
+## A card however turned and moved is drawn whole: every corner of it lies in the rect it is drawn in.
+func _test_reach() -> void:
+	var stage := CardStage.new()
+	stage.show_card(Cards.get_record(BEAR), 4)
+	var face := stage.face
+	face.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	face.size = CardFace.BODY * 1.3
+	for turn: Vector3 in [Vector3.ZERO, Vector3(0.6, 0.9, 0.1), Vector3(-0.5, 1.4, -0.3), Vector3(0.2, -1.49, 1.0)]:
+		face.turn = turn
+		face.lift = Vector3(3.0, -5.0, 60.0)
+		var held := face.reach()
+		for x: float in [-96.0, 96.0]:
+			for y: float in [-136.0, 136.0]:
+				var p := face._basis() * Vector3(x, y, 0.0) + face.lift
+				var at := Vector2(p.x, p.y) * CardFace.EYE / (CardFace.EYE - p.z) * face.zoom() + face.size * 0.5
+				_check(held.has_point(at), "card: turned by %s its corner %s is in what is drawn" % [turn, Vector2(x, y)])
+	stage.free()
+
+
+## What is heard and asked for by the show of a card put together, without a game.
+class Ears extends Node:
+	class Voice extends RefCounted:
+		var said := []
+		func play(id: String, _at := Vector3.INF, _volume := 1.0, _pitch := 1.0, _bus := "", variant := -1, _from := 0.0) -> Dictionary:
+			said.append([id, variant])
+			return {}
+	class Sets extends RefCounted:
+		func value(_key: String) -> Variant:
+			return 0
+	var sound := Voice.new()
+	var settings := Sets.new()
+
+
+## A card put together is shown to its end in every grade: what makes it lands one after another, gathers, bursts, and the
+## new card comes to rest. A tap hurries it: two are enough whenever they come.
+func _test_show() -> void:
+	const STEP := 1.0 / 30.0
+	for g in Cards.GRADES.size():
+		for tapped: float in [-1.0, 0.0, 0.7, 1.5, 2.2]:
+			var ears := Ears.new()
+			var stage := CardStage.new()
+			stage.size = CardFace.BODY
+			var show := CardMaking.new(ears, stage, Cards.get_record(BEAR), g)
+			show.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			show.size = Vector2(300.0, 650.0)
+			var t := 0.0
+			var taps := 0
+			while show.going() and t < 9.0:
+				if tapped >= 0.0 and t >= tapped + taps * 0.1 and taps < 2:
+					show.hurry()
+					taps += 1
+				show._process(STEP)
+				stage._process(STEP)
+				t += STEP
+			_check(not show.going() and stage.face.grade == g and stage.visible, "card: the show of grade %d comes to its end" % g)
+			if tapped < 0.0:
+				var said: Array = ears.sound.said.map(func(s: Array) -> String: return s[0])
+				var lands := said.count("card_lands")
+				_check(lands == (CardMaking.PARTS.size() if g == 0 else CardMaking.PLACES.size()) and said.slice(lands) == ["card_gather", "card_made"],
+					"card: what is heard as grade %d is put together: %s" % [g, said])
+				_check(ears.sound.said[-1][1] == g, "card: the burst sounds by its grade")
+				_check(t < 5.0, "card: the show of grade %d is not long: %.1f s" % [g, t])
+			else:
+				_check(t < tapped + 0.35, "card: two taps from %.1f s on end the show of grade %d: %.2f s" % [tapped, g, t])
+			show.free()
+			ears.free()

@@ -1960,6 +1960,76 @@ func _mode_bar(main: Node) -> void:
 	await _frames(3)
 
 
+## The column in the top left corner begins as far from the screen's edges as the buttons in the right one (the owner's
+## ask, 2026-12-22). While the state is not shown, whatever comes there stands on the buttons' level: a notice, the
+## server's one, a newcomer's step, an ask on the left; the empty place of the state held them 6 pixels lower, the server's
+## notices 12. The state comes out over them all, an ask that already stood there too, and a duel hides it.
+func _left_corner(main: Node) -> void:
+	var hud = main.hud
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var place: int = main.settings.values.asks_place
+	main.view.turning = true
+	root.size = Vector2i(1200, 2608)
+	await _frames(3)
+	# What the corner shows is put there by hand.
+	hud._state_left = INF
+	hud.next_step.set_process(false)
+	var show := func(state: bool, step: bool) -> void:
+		hud.vitals.visible = state
+		hud.quick.visible = false
+		hud.next_step.visible = step
+	var level := func(what: String, c: Control) -> void:
+		var r := c.get_global_rect()
+		var buttons: Rect2 = hud.top_row.get_global_rect()
+		var right: float = (hud.get_global_transform() * hud.size).x - buttons.end.x
+		_check(c.is_visible_in_tree() and absf(r.position.y - buttons.position.y) < 0.5 and absf(r.position.x - hud.global_position.x - right) < 0.5,
+			"%s as far from the corner as the buttons on the right: %s, %s" % [what, r, buttons])
+	var under := func(what: String, c: Control) -> void:
+		_check(hud.vitals.is_visible_in_tree() and c.get_global_rect().position.y > hud.vitals.get_global_rect().end.y,
+			"%s under the state: %s, %s" % [what, c.get_global_rect(), hud.vitals.get_global_rect()])
+	show.call(false, false)
+	hud.toasts.clear()
+	hud._server_notes.clear()
+	hud.toast("[wheres_the_campfire]")
+	hud.server_note("[wheres_the_campfire]")
+	await _notices_come(hud)
+	var note: Control = hud._server_notes.get_child(0).get_child(0)
+	level.call("a notice", hud.toasts.get_child(0).get_child(0))
+	_check(note.get_global_rect().position.y > hud.toasts.get_global_rect().end.y, "the server's notice under it")
+	hud.toasts.clear()
+	await _frames(3)
+	level.call("the server's notice alone", note)
+	show.call(true, false)
+	await _frames(3)
+	level.call("the state", hud.vitals)
+	under.call("the server's notice", note)
+	hud._server_notes.clear()
+	show.call(false, true)
+	await _frames(3)
+	level.call("the newcomer's step", hud.next_step._panel)
+	show.call(false, false)
+	main.settings.values.asks_place = 1
+	main.team.take_invites([[4, "Боря"]], [])
+	await _until(func() -> bool: return hud.asks.list.get_child_count() == 1 and hud.asks.list.get_child(0).get_meta("open") == 1.0)
+	var card: Control = hud.asks.list.get_child(0).get_child(0)
+	level.call("an ask on the left", card)
+	show.call(true, false)
+	await _frames(3)
+	under.call("the ask that stood there", card)
+	hud.set_dueling(true)
+	_check(not hud.vitals.is_visible_in_tree(), "a duel hides the state")
+	hud.set_dueling(false)
+	_check(hud.vitals.is_visible_in_tree(), "after it the state is back")
+	main.team.take_invites([], [])
+	main.settings.values.asks_place = place
+	hud.next_step.set_process(true)
+	hud._state_left = 0.0
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
 ## The notices keep off the windows: on a phone on its side the bag leaves them no room under the state, and they stand in the
 ## corner of the stick, on the right with the controls mirrored; beside a narrow window they wrap short of it, and with
 ## none open they are back under the state (they lay on the bag's tabs and first cells, 2026-12-22).
@@ -2729,6 +2799,16 @@ func _album_by_hand(main: Node) -> void:
 	await _frames(2)
 	_check(mine.count(id, 0) == 1 and mine.parts(id) == 0 and main.character.album.count(id, 0) == 1 and page.grade == 0,
 		"the button of a card's page puts its parts together and shows the card: %s" % [main.character.album.of(id)])
+	var show: Control = hud.card_window
+	_check(show != null and show.visible and show._making != null and show._making.going(), "and how it is put together, on the whole screen")
+	if show != null:
+		show._making.hurry()
+		await _frames(2)
+		show._making.hurry()
+		await _wait_ms(200)
+		_check(not show._making.going() and show.stage.face.grade == 0, "two taps bring that to its end")
+		show.close()
+	await _frames(2)
 	page.looked.emit(id, 0)
 	await _frames(2)
 	var whole: Control = hud.card_window
@@ -3669,6 +3749,9 @@ func _station_recipes(main: Node) -> void:
 	await _frames(4)
 	var open_at := func(e: Dictionary) -> void:
 		hud.open_prop(main.placed.at(e.cell))
+	# What the hammer on the strip of a station's slots does.
+	var recipes_of := func(e: Dictionary) -> void:
+		hud.bag.show_station(main.placed.at(e.cell))
 	var screen: Vector2i = root.size
 	root.size = Vector2i(360, 800)
 	await _frames(4)
@@ -3701,6 +3784,10 @@ func _station_recipes(main: Node) -> void:
 	_news({})
 	open_at.call(set_down[3])
 	await _frames(4)
+	_check(hud.bag._tab == "bag" and hud.bag._station().get("cell") == set_down[3].cell and not craft.is_visible_in_tree(),
+		"a drying rack one can make something at opens its slots over the bag's: %s" % [hud.bag._tab])
+	recipes_of.call(set_down[3])
+	await _frames(4)
 	var shown: Array = craft._cells.keys().filter(func(id: String) -> bool: return craft._cells[id].visible)
 	_check(main.workshop.knowledge.locked(["tools:drying_rack"]).has("plants:dried_berries") and craft.closed_here.is_empty()
 		and shown == ["animals:jerky"] and craft._make.visible, "a drying rack with jerky open keeps the dried berries' level to itself: %s" % [shown])
@@ -3716,6 +3803,9 @@ func _station_recipes(main: Node) -> void:
 		and craft._empty.text == "[station_opens_with_materials]",
 		"a loom before any thread was had says what opens its recipes: «%s», «%s»" % [craft._chosen, craft._empty.text])
 	open_at.call(set_down[4])
+	await _frames(4)
+	_check(hud.bag._tab == "bag" and hud.bag._station().get("cell") == set_down[4].cell, "a kiln with bricks in it opens its slots, whatever one can make at it")
+	recipes_of.call(set_down[4])
 	await _frames(4)
 	_check(craft._tabs.chosen == "@tools:kiln" and craft._empty.is_visible_in_tree() and craft._work.is_visible_in_tree()
 		and craft._work._lines[0].cells[0].slot.number == "3", "a kiln before any clay was had says so too, and shows the bricks another left in it")
@@ -4391,9 +4481,79 @@ func _yard_by_tap(main: Node) -> void:
 	await _frames(2)
 
 
-## The batch's button «×N» of the craft tab (decision 237): at a kiln it stands in the place of «×5» with a full stack
-## of what is made, a tap leaves that many in the kiln with nothing queued, the line of the kiln under the recipe shows them on the
-## way and takes them once ready, «Повторить последнее» leaves one more. At a dye vat the line is put away.
+## A kiln tapped opens its slots over the bag's (decision 273): clay chosen in the bag goes into it by the main button with
+## the picture of the brick it turns into, may be made tiles instead, comes back whole while it is not ready, and the
+## bricks ready are taken out.
+func _kiln_by_hand(main: Node) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var placed = main.session.placed
+	var inv = main.host.player.inventory
+	var kept := _bags_emptied(main)
+	for e: Dictionary in placed.stores_near(main.host.player.position, 10.0):
+		placed.take_away(e)
+	var feet := _bare_ground(main)
+	var was := root.size
+	root.size = Vector2i(400, 870)
+	var could := {}
+	for skills in [main.host.player.skills, main.character.skills]:
+		could[skills] = skills.to_dict()
+		skills.gain("craft", 100000.0)
+		skills.gain("build", 100000.0)
+	var clay := "resources:clay"
+	var kiln: Dictionary = placed.put("tools:kiln", feet + Vector3i(3, 0, -1), {"fuel": 3000.0})
+	var row: int = inv.HOTBAR
+	await _in_bag(main, {row: [clay, 12], row + 1: ["resources:stone", 5]})
+	hud.open_prop(main.placed.at(kiln.cell))
+	await _frames(4)
+	_check(bag._tab == "bag" and bag.chests.size() == 1 and bag._station().get("cell") == kiln.cell
+		and bag.chest_grids[0].grid.global_position.y < bag._grid.global_position.y, "a kiln tapped opens its slots over the bag's")
+	bag.tap_slot(row + 1)
+	await _frames(2)
+	_check(bag._use.tooltip_text != "[lay_into_the_station]" and bag.slots[row + 1].fade < 1.0 and bag.slots[row].fade == 1.0,
+		"a stone has nothing to do there and is dim: %s" % bag._use.tooltip_text)
+	bag.tap_slot(row)
+	await _frames(2)
+	_check(bag._use.tooltip_text == "[lay_into_the_station]" and not bag._use.disabled, "clay chosen goes into the kiln by the main button: %s" % bag._use.tooltip_text)
+	await _tap(bag._use)
+	await _until(func() -> bool: return main.placed.at(kiln.cell).items.works.has(0))
+	_check(inv.count(clay) == 0 and kiln.items.slots[0] != null and kiln.items.slots[0][0] == clay and kiln.items.made_of(0) == ["materials:brick", 12],
+		"twelve clay lie in it to be bricks: %s" % [kiln.items.slots[0]])
+	await _frames(2)
+	_check(bag._info.text.contains(Lang.t(Items.title("materials:brick"))) and bag._use.tooltip_text == "[take_back_unfinished]"
+		and bag._others.is_visible_in_tree() and bag._others.get_child_count() > 1, "it stays chosen there and says what it turns into: %s, %s" % [bag._info.text, bag._use.tooltip_text])
+	_check(bag.chest_grids[0].cells[0].into != null, "its cell shows the brick in its corner")
+	main.net.request(Protocol.WORK_TURN, [kiln.cell, 0, "materials:roof_tiles"])
+	await _until(func() -> bool: return main.placed.at(kiln.cell).items.made_of(0)[0] == "materials:roof_tiles")
+	_check(kiln.items.made_of(0) == ["materials:roof_tiles", 12] and kiln.items.slots[0][1] == 12, "made tiles instead")
+	await _frames(2)
+	await _tap(bag._use)
+	await _until(func() -> bool: return main.character.inventory.count(clay) == 12)
+	_check(inv.count(clay) == 12 and kiln.items.is_empty(), "taken back unfinished, the clay is whole: %d, %s, %s" % [inv.count(clay), kiln.items.slots[0], bag._use.tooltip_text])
+	bag.tap_slot(main.character.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == clay))
+	await _frames(2)
+	await _tap(bag._use)
+	await _until(func() -> bool: return main.placed.at(kiln.cell).items.works.has(0))
+	placed.spoil(1.0, false)
+	await _until(func() -> bool: return main.placed.at(kiln.cell).items.works.is_empty())
+	var made: String = Crafting.get_recipe(kiln.items.last_made[clay]).makes
+	_check(kiln.items.count(made) == 12, "laid in again it is made what it was made last: %s" % made)
+	await _tap(bag._all_out)
+	await _until(func() -> bool: return main.character.inventory.count(made) == 12)
+	_check(kiln.items.is_empty() and inv.count(made) == 12, "and what is ready is taken out by one button: %d, %s" % [inv.count(made), kiln.items.slots[0]])
+	hud.toggle_bag()
+	root.size = was
+	placed.take_away(kiln)
+	for held in kept:
+		held.from_dict(kept[held])
+	for skills in could:
+		skills.from_dict(could[skills])
+	await _frames(3)
+
+
+## The full slot's button «×N» of the craft tab (decision 237): at a kiln it stands in the place of «×5» with a full stack
+## of what is made, a tap lays that many into the kiln with nothing queued, the line of the kiln under the recipe shows them on
+## the way and takes them once ready, «Повторить последнее» lays one more in. At a dye vat the line is put away.
 func _batch_by_button(main: Node) -> void:
 	var hud = main.hud
 	var world: WorldData = main.world
@@ -4420,7 +4580,9 @@ func _batch_by_button(main: Node) -> void:
 	var stack := Items.stack_size(brick.makes)
 	inv.add(brick.needs.keys()[0], int(brick.needs.values()[0]) * (stack + 6))
 	await _frames(4)
+	# The recipes of the station, by the hammer on the strip of its slots.
 	hud.open_prop(main.placed.at(kiln.cell))
+	hud.bag.show_station(main.placed.at(kiln.cell))
 	await _frames(4)
 	var craft = hud.bag.craft
 	craft.choose_recipe(brick.id)
@@ -5592,8 +5754,10 @@ func _run_duel_hud() -> void:
 	main.duel.take([], [], 0)
 	await _wait_ms(int(DuelBar.END_SHOWN * 1000.0) + 300)
 	await _frames(2)
-	_check(not hud.dueling and not hud.duel_bar.visible and hud.vitals.get_parent().visible and hud.minimap.visible
-		and hud.one_hand() and hud._action_mode != UiStyle.DUEL_LOOK, "after the duel the HUD is as it was")
+	# (The state is back where the body has something to tell: _left_corner.)
+	_check(not hud.dueling and not hud.duel_bar.visible and hud.minimap.visible
+		and hud.vitals.get_parent().visible == (hud.vitals.visible or hud.quick.visible) and hud.one_hand()
+		and hud._action_mode != UiStyle.DUEL_LOOK, "after the duel the HUD is as it was")
 	_check(hud.slot_of(hud.hotbar_slots[0]) == 0 and hud.drop_cells().size() > 2, "the hotbar is the bag's first row again")
 	hud.fit(was)
 	hud.set_touch(was_touch)
@@ -5610,6 +5774,8 @@ func _run_craft() -> void:
 	var shop = main.host.workshop
 	_check(shop.start(shop.knowledge.recipes().filter(func(r: Dictionary) -> bool: return r.id == "materials:cord")[0], 2) == 2,
 		"cord is known from fibre and queued")
+	# The second is not done before the world is saved, however slow the machine (_run_server_store puts its time back).
+	shop.queue.jobs[-1].left = 600.0
 	main.host.player.inventory.add("tools:stone_axe", 1, 17)
 	main.host.player.inventory.add("tools:workbench", 1)
 	_check(main.props.put_from_bag("tools:workbench"), "a workbench is placed in front of the player")
@@ -5786,6 +5952,8 @@ func _run_server_store() -> void:
 		"the workbench placed and what the chest holds come back")
 	_check(main.host.workshop.queue.jobs.size() >= 1 and main.host.workshop.knowledge.seen.has("resources:fiber"),
 		"the crafting queue and what the character knows come back")
+	for job: Dictionary in main.host.workshop.queue.jobs:
+		job.left = minf(job.left, 1.0)
 	var axe_slot: int = main.host.player.inventory.slots.find(main.host.player.inventory.slots.filter(
 		func(x) -> bool: return x != null and x[0] == "tools:stone_axe")[0])
 	_check(main.host.player.inventory.worn(axe_slot) == 17, "a tool's wear comes back")
@@ -6085,6 +6253,7 @@ func _run_clear_data() -> void:
 	await _home_land(main)
 	await _mode_bar(main)
 	await _notices_aside(main)
+	await _left_corner(main)
 	await _whole_map(main)
 	await _whole_music(main)
 	await _editors_page(main)
@@ -6104,6 +6273,7 @@ func _run_clear_data() -> void:
 	await _bag_panel(main)
 	await _yard_by_tap(main)
 	await _batch_by_button(main)
+	await _kiln_by_hand(main)
 	_playtest_keys(main)
 	_day_length(main)
 	_death_rule(main)

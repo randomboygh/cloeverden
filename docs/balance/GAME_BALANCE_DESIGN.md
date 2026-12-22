@@ -126,7 +126,8 @@ thing is made by the recipe named as it, a raw thing is got by the work that giv
 worn out is made again, chances are taken at their mean; the points, the pace, the care and the fade of a recipe
 repeated are a real `SkillSet`'s. The tables in TABLES:
 
-- «The price of a step»: gathering, crafting, the time at a fire, building, the raw things and the wear of the tools,
+- «The price of a step»: gathering, crafting, building, the raw things and the wear of the tools (and, apart from the
+  player's work, what the kilns, forges and racks do by themselves, decision 273),
   each three times: the recipes alone (as if all were open), with the levels when other recipes come between every
   ten, and with the levels in a row. What the last two add is the work done only to open a level; «What the levels
   ask for on the way» names it. Before a recipe gets a level, or a skill new points, look at what it does here: a

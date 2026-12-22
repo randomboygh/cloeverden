@@ -163,7 +163,11 @@ func _open_screens(shot: Dictionary) -> void:
 		if b.has("shelf"):
 			book._album.open(b.shelf)
 		if b.has("viewer"):
-			main.hud.show_card(b.viewer[0], b.viewer[1])
+			# A third one: put together just now, shown so many seconds after it began (CardMaking).
+			var viewer: Control = main.hud.show_card(b.viewer[0], b.viewer[1], 1 if b.viewer.size() > 2 else 0)
+			for i in roundi(b.viewer[2] * 60.0) if b.viewer.size() > 2 else 0:
+				viewer._making._process(1.0 / 60.0)
+				viewer.stage._process(1.0 / 60.0)
 	if shot.get("menu", false):
 		main.hud.toggle_menu()
 		if shot.has("page"):
@@ -373,7 +377,7 @@ func _open_screens(shot: Dictionary) -> void:
 		if not near.is_empty() and shot.has("prop_turn"):
 			# Turned first (a bed's head another way, a stool facing elsewhere).
 			var turned: Dictionary = main.session.placed.at(near.cell)
-			main.session.placed._renew(turned, shot.prop_turn, "")
+			main.session.placed._renew(turned, {"turn": shot.prop_turn})
 			for i in 5:
 				await process_frame
 			near = main.placed.at(near.cell)
