@@ -161,6 +161,7 @@ func run() -> void:
 	_test_bench_fire()
 	_test_bench_wildfire()
 	_test_bench_switches()
+	_test_freezes_kept()
 	_test_bench_freezes()
 
 
@@ -893,6 +894,35 @@ func _test_bench_switches() -> void:
 		and perf._handling == "" and told.begins_with("20.") and told.contains("figure 6.") and told.contains("window 4."),
 		"a handler's steps are timed each without those inside it: %s %s" % [steps, told])
 	perf.free()
+
+
+## The statistics' log of freezes lets those of the paused game go first, so its menu's frames do not push out the
+## game's own (the log is copied from under the pause); a freeze's line holds the marks that fit the panel unwrapped.
+func _test_freezes_kept() -> void:
+	var perf := PerfPanel.new()
+	perf.visible = false
+	perf.reset()
+	var most := PerfPanel.LOG_SIZE
+	var kept := func(what: String) -> int:
+		return perf.freeze_log.filter(func(f: Array) -> bool: return what in f[3]).size()
+	for i in most + 10:
+		perf.mark(PerfPanel.PAUSE if i >= 20 and i < 50 else "mesh")
+		perf.add_frame(0.06)
+	var full: Array = [perf.freeze_log.size(), kept.call(PerfPanel.PAUSE), kept.call("mesh")]
+	for i in 25:
+		perf.mark("cells")
+		perf.add_frame(0.06)
+	var after: Array = [perf.freeze_log.size(), kept.call(PerfPanel.PAUSE), kept.call("mesh"), kept.call("cells")]
+	_check(full == [most, 20, most - 20] and after == [most, 0, most - 25, 25],
+		"a full log of freezes lets the paused game's go first, then the oldest: %s, %s" % [full, after])
+	perf.free()
+	var line := "Freeze " + PerfPanel.freeze_text([123.0, [["drawing", 86.0]], ["mesh", "pause", "video"]], 1)
+	var theme := UiStyle.theme()
+	var longest := UiStyle.text_width("0".repeat(PerfPanel.LINE), theme.get_font_size("normal_font_size", "RichTextLabel"),
+		theme.get_font("normal_font", "RichTextLabel"))
+	var room := PerfPanel.WIDTH - theme.get_stylebox("panel", "PanelContainer").get_minimum_size().x
+	_check(line == "Freeze 123 ms: drawing 86 · mesh, pause" and longest <= room,
+		"a freeze's marks end where the panel's line does: %s, %.0f px of %.0f" % [line, longest, room])
 
 
 ## The saved-worlds list says when a world was played in words.
@@ -2109,6 +2139,22 @@ func _test_ask_list() -> void:
 	team.invites = [[4, "Гена"], [5, "Даша"]]
 	team.changed.emit()
 	_check(asks._asks.keys() == ["team:5"], "after it a new ask is a card again")
+	# The game's own offer among them (HudMenus: the report of a long freeze).
+	asks.saw()
+	var own := AskCard.new("warning", "a")
+	asks.offer("stall", own, 20.0)
+	_check(asks.list.get_child(0).get_child(0) == own and asks.waiting().size() == 3, "the game's own offer is a card too, and no ask of a player")
+	asks._ran_out("stall")
+	_check(not asks._asks.has("stall") and not asks.missed(), "its time run out, nothing is missed")
+	own = AskCard.new("warning", "b")
+	asks.offer("stall", own, 20.0)
+	own.answered.emit(true)
+	_check(not asks._asks.has("stall"), "answered, it goes")
+	asks.offer("stall", AskCard.new("warning", "c"), 20.0)
+	duel.on = true
+	duel.changed.emit()
+	_check(asks._asks.is_empty() and not asks._missed.has("stall"), "a duel takes it away for good")
+	duel.on = false
 	asks.free()
 
 

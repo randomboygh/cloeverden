@@ -5,8 +5,8 @@ render_mode unshaded, blend_premul_alpha;
 // the game's own depth. CardFace (src/client/ui/card_face.gd) gives it its pictures and its turn; they are drawn by
 // tools/art/cards/make_cards.py.
 
-// Four pictures of 224 side by side: normal, tone | material, foil, phase | height, kind, glow | ways to the window's
-// edge. Under them the categories' signs, ten boxes of 26, that take the place of the empty box at `sign_at`.
+// Four pictures of 248 side by side (the canvas and ROOM at its sides): normal, tone | material, foil, phase | height,
+// kind, glow | ways to the window's edge. Under them the categories' signs, ten boxes of 26, that take the place of the empty box at `sign_at`.
 uniform sampler2D frame : filter_nearest, repeat_disable;
 // Panels side by side: what is seen | what is behind the thing that stands out, black where nothing does | how high
 // each spot is and how far that thing stands out | the sketch's lines and tones. A mod's plain picture has the first only.
@@ -40,20 +40,23 @@ varying vec2 at;
 const ivec2 ORIGIN = ivec2(20, 30);    // the part of the canvas a picture covers
 const ivec2 AREA = ivec2(184, 220);
 const vec2 HALF = vec2(112.0, 156.0);
+const int ROOM = 12;    // at the left and the right of the canvas, for the tips of the gem's crystals
+const float FOOT = 15.0;    // no frame is thicker
 const float TOP = 26.0;    // nothing of a frame is higher
 const float EYE = 640.0;
 const vec3 LAMP = vec3(-0.4357, -0.5873, 0.6820);
 
 ivec4 fr(ivec2 c, int part) {
 	ivec2 q = c - sign_at;
+	c.x += ROOM;
 	if (q.x >= 0 && q.y >= 0 && q.x < 26 && q.y < 26) {
 		c = ivec2(q.x + category % 5 * 26, 312 + q.y + category / 5 * 26);
 	}
-	return ivec4(texelFetch(frame, c + ivec2(part * 224, 0), 0) * 255.0 + 0.5);
+	return ivec4(texelFetch(frame, c + ivec2(part * (224 + ROOM * 2), 0), 0) * 255.0 + 0.5);
 }
 
 bool inside(ivec2 c) {
-	return c.x >= 0 && c.y >= 0 && c.x < 224 && c.y < 312;
+	return c.x >= -ROOM && c.y >= 0 && c.x < 224 + ROOM && c.y < 312;
 }
 
 vec3 tone(int row, float t) {
@@ -306,6 +309,12 @@ vec4 trace(vec2 px) {
 	}
 	vec2 slope = rd.xy / -rd.z;    // how far aside for a unit of depth
 	vec2 p = ro.xy + slope * (ro.z - TOP) + HALF;
+	// Past the card on the same side at its top and at its foot: it is not met.
+	vec2 low = p + slope * (TOP + FOOT);
+	vec2 sides = vec2(float(ROOM), 0.0);
+	if (any(lessThan(max(p, low), -sides)) || any(greaterThan(min(p, low), HALF * 2.0 + sides))) {
+		return vec4(0.0);
+	}
 	vec2 sg = vec2(slope.x < 0.0 ? -1.0 : 1.0, slope.y < 0.0 ? -1.0 : 1.0);
 	vec2 inv = 1.0 / max(abs(slope), vec2(1e-5));
 	ivec2 c = ivec2(floor(p));

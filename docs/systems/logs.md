@@ -22,8 +22,9 @@ an entry is `[ms from the start, level, category, text, detail]`.
 - The engine's messages come in through `journal_logger.gd` (Godot 4.5's `Logger`, `OS.add_logger`): every
   `print` that is not the journal's own echo, the engine's errors and warnings, the scripts' runtime errors and the
   shaders' failures, with the script's frames (`push_error` names the GDScript line, not `variant_utility.cpp`).
-  The user's folders are cut out of their texts and of every entry (`Journal.scrub`, `~`). It may be called from
-  any thread: it only appends, under a mutex.
+  The user's folders are cut out of their texts and of every entry (`Journal.scrub`, `~`), and of an anonymous one also
+  the folders that name a world or a player (`saves/…`, `maps/…`) and the servers' addresses (`wss://…`): the anonymous
+  part goes into a report everyone can read (below). It may be called from any thread: it only appends, under a mutex.
 - Memory: the last `KEEP` (4000) entries. File: `user://journal/<date>-<time>-<role>.log`, only the anonymous
   entries (never `detail`), the last `RUNS` (3) of each role (`client`, `server` for a server of its own), the
   oldest removed at `begin`. Written every `FLUSH_MS` (10 s; 60 s in the browser, where each write stores the
@@ -36,14 +37,24 @@ an entry is `[ms from the start, level, category, text, detail]`.
   (2 MB; 512 KB in the browser) only warnings and errors go in. «Clear all data» leaves the journal (like the
   engine's `logs`).
 - A line: `   12.345 W* net: text` (seconds, level, `*` for detail, category). The file starts with
-  `# <role> · <build> · started <time> · <OS>`.
+  `# <role> · <build> · started <time> · <OS>`. `Journal.line_sink` hears that first line and each line the file gets.
+- How the last run ended (`LastLog`, `src/client/ui/last_log.gd`). On a computer and on Android `user://running` lies there
+  while the game runs in front: found at the next start, that run crashed (`LastLog.crashed`); what it told last is at the
+  end of the engine's log of it. A browser keeps no such log, and what kills a page there leaves no word: its part of the
+  code (`LastLog.PAGE`, `window.cloeverden_last`) keeps in `localStorage` that the page is in front (`cloeverden_running`,
+  taken away as it is hidden, left or closed), the journal's first line and its last 40 (`cloeverden_lines`, by
+  `line_sink`) and the error that stopped it (`cloeverden_error`): one of the engine's code nobody caught, after which no
+  frame comes (a later line of the journal takes it back), or the graphics context lost (of a hidden page, only once the
+  player came back to it). Read and taken away by the next start. Two pages of the game at once share all of it, so the
+  second one tells of a crash that was none.
 - A load of a world in the browser leaves its steps where a hung page keeps them (`LoadTrace`,
   `src/client/common/load_trace.gd`): from `start_world` until the main menu closes, and in the menu's own scene
   (`start.gd`) from the rest of the scripts asked for until the world or the window they are for, every step about to begin
   that the code tells through `Journal.trace` (the server's steps, each chunk made or restored row by row, each
   chunk meshed and its parts finished, the frame's parts by `PerfPanel.note`, the moment the world is ready,
-  the warm-up's steps) goes at once into `localStorage` (`cloeverden_load_trace`, the last 40). A load that ends
-  removes it; the next start reads it (`LoadTrace.previous`) and «Last run» shows it. The journal's own file
+  the warm-up's steps) goes at once into `localStorage` (`cloeverden_load_trace`, the last 40). A load that ends, a
+  joining that failed and a scene left on the way remove it; the next start reads it (`LoadTrace.previous`) and «Last
+  run» shows it. The journal's own file
   reaches IndexedDB a minute at a time, so a page hung earlier left nothing (2026-12-09: a saved world stood
   still at 18 % with the seconds stopped). `Journal.trace` costs one call when nothing listens.
 - The code never prints by hand: `tools/lint.py` fails a `print(` / `printerr(` in `src/` outside `src/shared/log/`.
@@ -53,7 +64,8 @@ What is told: the start's steps and the world's readiness (`main.gd`, `StartTime
 statistics (`main._report_fps`, `fps … | <PerfPanel.summary>`), freezes at most once a second (`PerfPanel`; a freeze within 1 s of a press or lift is marked `tap` with what
 was under the finger, `PerfPanel.tap_text`: the tip of an icon button or a button's text, the nearest names
 given in the code, «world» off the interface; in the browser a tap's own work, a window opening, can come inside
-the page's touch callback and show as browser time with `touchend@touch_cb`),
+the page's touch callback and show as browser time with `touchend@touch_cb`; a freeze of the paused game, under its menu
+or a window over it, is marked `pause`),
 auto quality, saves, mods, joining and leaving servers, the server's terminal lines, every request to the rules
 with its answer and time (`Connection.request`, `act`, detail; the chat's and signs' texts are not kept; the same
 request within 5 s only counted, `again ×N`; the pickup's, asked every half second and always true, never:
@@ -67,12 +79,16 @@ given or taken back), saved in the section `privacy` of `settings.cfg` with `PRI
 takes them back), apart from the settings: «Defaults» never touches them. `Settings.set_consent(which, on, by)`.
 The developer mode (`set_testing(true)`) gives both (the owner's pick, 2026-11-30).
 
+A consent given to an older version of the policy holds no more: `Settings.asks_again` tells which one, the main menu asks
+for it anew once (`MenuPages._ask_consent`, `consent_window.gd` with `anew`: what is new, the whole policy at a tap), and
+the old record stays in the file until it is answered. Who never gave one is not asked.
+
 The settings' «Other» → «Privacy» has the two switches and «Privacy policy» (page `privacy`). Turning a switch
 on opens `consent_window.gd` (a kit window: the short text of the option, «Privacy policy» shows the whole text
 in place, «Cancel» and «I agree» alike); nothing changes but on «I agree». Turning it off is at once.
 
-The journal is kept whatever the consent (it never leaves the device by itself); without consent nothing shows
-it: no «Debug» in the settings' «Other», no «Crash log» in the main menu.
+The journal is kept whatever the consent (it never leaves the device by itself); without consent there is no «Debug» in
+the settings' «Other», and only the report after a crash or a long freeze shows its anonymous part (below).
 
 ## The windows
 
@@ -89,7 +105,7 @@ freezes and errors (the user's ask 2026-12-02: six names do not stand across an 
 | Analytics | System | the build, the device (model, screen, window, GPU, driver), the processor (name, threads) and the device's memory (all, free), the language and graphics settings, draw calls, objects, video memory (static memory only when the engine counts it: a debug build), chunks, the browser and how it draws, the start (`StartTimes`) and the starts before, how much the engine keeps of the shaders on the disk and what was cleared at this start (`Leftovers`, not in the browser), the link without its address, the shader probe's results, the run's error count and its journal file's writes (how many, the slowest) |
 | | Freezes | `FreezeLog`: the usual frame, then each band (from 200 ms, 100–200, 50–100) under a strip, the worst first; in the copy a run of 3 or more small freezes alike (the same biggest part, at most 60 s apart) is one line, the first of them with `(×N to m:ss, a–b ms)` (`DiagReport._grouped`) |
 | | Errors | this run's anonymous errors and warnings, the newest first, a repeated one once with `×N` |
-| | Last run | the journal's file of the run before: its header, how it ended, its errors and warnings, its last 40 lines (all without detail; the minute's fps line only the last time), the last steps of a load of a world that never ended (`LoadTrace`), then the end of the engine's log of it (`LastLog`, PC and Android, the user's folders cut out; its fps lines only the last, the lines the journal's last lines hold left out, `DiagReport._not_in`) |
+| | Last run | the journal's file of the run before: its header, how it ended, its errors and warnings, its last 40 lines (all without detail; the minute's fps line only the last time), the last steps of a load of a world that never ended (`LoadTrace`), then the end of the engine's log of it (`LastLog`, PC and Android, the user's folders cut out; its fps lines only the last, the lines the journal's last lines hold left out, `RunReport.not_in`; in a browser what the page kept); `RunReport.last_run` gathers it, for the report below too |
 | | Benchmark | only after a run (`DiagReport.BENCH_TAB`): the last report, a short line a case on the tab, the whole copied |
 | Detailed data | Place | the world (seed, options), the player's cell, the camera, the time, the weather, the light, the air, the server's address over the net («System» tells a game's own loop) |
 | | Mods | the mods on, their versions and bundles, the files' hash |
@@ -104,7 +120,31 @@ copied text is in English (internal text) and reads whole in a chat with Claude 
 quotes of the messages shown (a key, or the line as the player read it) and the marks' words keep the player's
 language.
 
-After a crash (`LastLog.crashed`) the main menu offers «Crash log», with consent only: «Analytics» on «Last run».
+### The report after a crash or a long freeze
+
+A report leaves the device only by the player's press, once they were shown the whole of it, without the consent
+(decision 241, backlog 2ч item 4; the look and the texts are the user's picks of 2026-12-22 and 23).
+
+- After a crash (`LastLog.crashed`) the main menu, its own scene too, has «Send a report» («crash» at its end) until one
+  is sent or the game is started again.
+- After a freeze of 5 s or longer (`PerfPanel.stalled`; one of 2 minutes or longer is a device that slept, a page's time
+  in the background is not counted) `HudMenus.offer_report` tells of it: the first one by a card among the asks
+  (`AskList.offer`: 20 s, never «missed»), the next ones by a line over the game while the card was closed or left alone;
+  a report sent brings the card back (`freeze_quiet` of the settings). The pause has «Send a report» from then on. Not
+  told: a freeze of the loading, the shaders' warm-up or the benchmark, and of a browser that draws without a graphics
+  card (the menu's own warning says it).
+- `ReportWindow` (`src/client/ui/report_window.gd`) says why, that GitHub shows it to everyone, what is not in it, has a
+  field «What happened?» and the whole text (`RunReport.text`, `src/client/ui/run_report.gd`): the device, how the run
+  ended, its errors, its last lines, a freeze's longest ones; the anonymous part of the journal only. «Copy» copies it.
+  «Send» copies it and opens GitHub's page of a new issue inside the same tap (a browser lets no other moment open one),
+  then says what became of both and the steps left there; a browser that refused the page or the clipboard is told of in
+  words.
+- The link (`RunReport.link`) carries the form `.github/ISSUE_TEMPLATE/crash.yml` (it puts the label `crash` on), a
+  title in which the same crash reads the same for everyone (`RunReport.signature`: the error with `N` for its numbers
+  and its place), and as many of the last lines as fit: 4000 letters, 2000 on Windows (the way through GitHub's signing
+  in loses a link over about 4800, Windows opens none over 2048). On a phone the same goes into `body` as well: GitHub's
+  app takes the link, knows no forms and drops the label. The form's fields are found by their ids (`short`, `report`):
+  rename them in both places.
 
 The developer's tools live in «Testing» → «Debug»: «What is drawn», the draw calls, «Shader probe» (its page
 goes back to «Testing»), the interface's gallery, and under «Danger» the probe from its start and «Clear all data».
@@ -305,7 +345,11 @@ that grew, the most first (`Benchmark._work_change`); the run ends on its tab of
 ## Tests and shots
 
 `tests/unit/journal_test.gd` (levels, detail, the engine's messages and the journal's own echo, the run's file,
-the runs kept), `tests/frame_test.gd` (no «Debug» without consent, the freezes' tab, the full report in English
+the runs kept), `tests/unit/report_test.gd` (what an anonymous line must not name, the last run and the page's lines, the
+title and the link's length, a consent to an older policy), `tests/save_test.gd` (`_report_alone`: the menu's own scene
+after a crash; `_run_freeze`: the card, the line, the pause), `tests/browser_smoke.mjs` (`reportAfterCrash`: a page killed,
+the game opened again, the report sent, GitHub's page answered by the test), `tests/frame_test.gd` (no «Debug» without
+consent, the freezes' tab, the full report in English
 and its tabs, the analytics without the player, «Report a problem», the benchmark: a short run in place, everything
 put back, its tab). Shots: `ui-privacy`, `ui-privacy-ask`,
 `ui-privacy-ask-analytics`, `ui-privacy-policy`, `ui-privacy-debug`, `ui-analytics`, `ui-analytics-freezes`,

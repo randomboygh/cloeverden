@@ -23,8 +23,9 @@ const FADE_IN := 0.25
 const GLOW := {"place": Color("12806e"), "sky": Color("3d49c0"), "beast": Color("8c4a18"), "craft": Color("5a6b80"),
 	"fight": Color("a32440"), "road": Color("17729c"), "build": Color("9c3a22"), "food": Color("4f8f24"),
 	"find": Color("7437ab"), "crew": Color("a33a7e")}
-## The most of the screen the card takes, the room under it for what is said, and how wide that is at most.
-const SHARE := 0.94
+## The most of the screen the card takes, across and down: rocking it comes to the screen's sides and no further; the
+## room under it for what is said, and how wide that is at most.
+const SHARE := Vector2(0.97, 0.94)
 const UNDER := 34.0
 const SAID := 300.0
 
@@ -91,8 +92,8 @@ func _lay() -> void:
 	_about.custom_minimum_size.x = minf(SAID, size.x - 48.0)
 	_said.reset_size()
 	var under := maxf(UNDER, _said.get_combined_minimum_size().y + 8.0)
-	var zoom := minf(size.x * SHARE / CardFace.CANVAS.x, (size.y - under) * SHARE / CardFace.CANVAS.y)
-	stage.size = (CardFace.CANVAS * zoom).floor()
+	var zoom := minf(size.x * SHARE.x / CardFace.CANVAS.x, (size.y - under) * SHARE.y / CardFace.CANVAS.y)
+	stage.size = (CardFace.BODY * zoom).floor()
 	stage.position = Vector2((size.x - stage.size.x) * 0.5, (size.y - under - stage.size.y) * 0.5).floor()
 	var glow: TextureRect = get_node("Glow")
 	glow.size = Vector2.ONE * stage.size.y * 1.5
