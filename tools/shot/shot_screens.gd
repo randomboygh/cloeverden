@@ -70,44 +70,44 @@ func _open_screens(shot: Dictionary) -> void:
 			main.host.player.skills.gain(role, lerpf(reg.need(sk, shot.skills[role]), reg.need(sk, shot.skills[role] + 1), 0.4))
 		for i in 8:
 			await process_frame
+	# `book`: «Книга знаний» open; its `seen` the things had (the knowledge taken anew),
+	# `creatures`/`plants` the animals and plants met, `events` the events lived through,
+	# `tab` the tab shown, `kind` its kind of things, `card` [what, id] the card open, `search` words in its search field.
+	if shot.has("book"):
+		var b: Dictionary = shot.book
+		# The server's knowledge too, so its next word does not bring the old back.
+		# `creatures`, `plants`: {id: [facts]} met.
+		var known := {"seen": b.get("seen", []), "creatures": b.get("creatures", {}), "plants": b.get("plants", {}),
+			"events": b.get("events", [])}
+		# `known`: the recipes known as saved (none: those a skill's level has not opened
+		# stay shut, decision 202; left out, a save from before the levels).
+		if b.has("known"):
+			known["known"] = b.known
+		main.host.workshop.knowledge.from_dict(known)
+		main.workshop.knowledge.from_dict(known)
+		# A book left open by the shot before.
+		for c: Node in main.hud.get_children():
+			if c.has_method("open_card"):
+				c.free()
+		var book: Control = main.hud.open_book()
+		await process_frame
+		book.show_tab(b.get("tab", "items"))
+		# `kind`: a kind of things chosen in the «Вещи» tab's column (Items.CATEGORIES).
+		if b.has("kind"):
+			book._kinds.select(b.kind)
+			book.go_kind(b.kind)
+		# `search`: its field shown as a pull of the list does, the words typed.
+		if b.has("search"):
+			book._search.reveal()
+			book._search.text = b.search
+			book._search.changed.emit()
+		if b.has("card"):
+			# "?": the first recipe one thing short.
+			var almost: Dictionary = main.workshop.knowledge.almost()
+			var id: String = b.card[1] if b.card[1] != "?" or almost.is_empty() else almost.keys()[0]
+			book.open_card(b.card[0], id)
 	if shot.get("menu", false):
 		main.hud.toggle_menu()
-		# `book`: «Книга знаний» open; its `seen` the things had (the knowledge taken anew),
-		# `creatures`/`plants` the animals and plants met, `events` the events lived through,
-		# `tab` the tab shown, `kind` its kind of things, `card` [what, id] the card open, `search` words in its search field.
-		if shot.has("book"):
-			var b: Dictionary = shot.book
-			# The server's knowledge too, so its next word does not bring the old back.
-			# `creatures`, `plants`: {id: [facts]} met.
-			var known := {"seen": b.get("seen", []), "creatures": b.get("creatures", {}), "plants": b.get("plants", {}),
-				"events": b.get("events", [])}
-			# `known`: the recipes known as saved (none: those a skill's level has not opened
-			# stay shut, decision 202; left out, a save from before the levels).
-			if b.has("known"):
-				known["known"] = b.known
-			main.host.workshop.knowledge.from_dict(known)
-			main.workshop.knowledge.from_dict(known)
-			# A book left open by the shot before.
-			for c: Node in main.hud.get_children():
-				if c.has_method("open_card"):
-					c.free()
-			var book: Control = main.hud.open_book()
-			await process_frame
-			book.show_tab(b.get("tab", "items"))
-			# `kind`: a kind of things chosen in the «Вещи» tab's column (Items.CATEGORIES).
-			if b.has("kind"):
-				book._kinds.select(b.kind)
-				book.go_kind(b.kind)
-			# `search`: its field shown as a pull of the list does, the words typed.
-			if b.has("search"):
-				book._search.reveal()
-				book._search.text = b.search
-				book._search.changed.emit()
-			if b.has("card"):
-				# "?": the first recipe one thing short.
-				var almost: Dictionary = main.workshop.knowledge.almost()
-				var id: String = b.card[1] if b.card[1] != "?" or almost.is_empty() else almost.keys()[0]
-				book.open_card(b.card[0], id)
 		# The content editor on kind `editor`, record `record` open when given.
 		# `editor_mod`: an own mod made in a folder of the shots (nothing of the player's).
 		if shot.has("editor"):

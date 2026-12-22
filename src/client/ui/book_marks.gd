@@ -57,8 +57,8 @@ func any_new(keys: PackedStringArray) -> bool:
 
 
 ## The articles (`guide` records, the tips' topics too) open to knowledge `knows` and not seen yet, ids: the one of
-## the event lived through last first. What the dot on the book's button in the bag tells of, and what that button
-## opens (Hud.open_book_here): an article comes a few times a day, the rest of the book is new at every find.
+## the event lived through last first. What the dot on the book's button tells of, and what that button opens
+## (Hud.open_book): an article comes a few times a day, the rest of the book is new at every find.
 func new_articles(knows) -> Array:
 	var lived: Array = knows.events.keys()
 	var out := Content.records("guide").filter(func(r: Dictionary) -> bool: return is_new("g:" + r.id) and knows.opens(r.opens))

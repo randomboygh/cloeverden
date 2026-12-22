@@ -153,7 +153,7 @@ func _build_left() -> void:
 			_server_notes = list
 
 
-## The buttons along the top: statistics, testing, chat, gestures, the bag and the menu.
+## The buttons along the top: statistics, testing, chat, gestures, the knowledge book, the bag and the menu.
 func _build_top() -> void:
 	top_row = ButtonLines.new()
 	add_child(top_row)
@@ -170,6 +170,8 @@ func _build_top() -> void:
 	game.land.changed.connect(_show_land)
 	game.land.entered.connect(_on_land_entered)
 	game.land.painting_toggled.connect(_on_painting_toggled)
+	book_button = _icon_button(top_row, "book", "[knowledge_book_key]", open_book)
+	Keys.tip(book_button, "[knowledge_book_key]", "book")
 	_bag_button = _icon_button(top_row, "backpack", "[character_bag_and_crafting]", toggle_bag)
 	menu_button = _icon_button(top_row, "menu", "[menu]", toggle_menu)
 
@@ -545,7 +547,7 @@ func _build_windows() -> void:
 	# A window at the bottom moves the view up while it covers the character (lift_view).
 	bag.visibility_changed.connect(lift_view)
 	bag.item_rect_changed.connect(lift_view)
-	# An article of «Книга знаний» opened by an event lights the dot on its button in the bag (mark_book).
+	# An article of «Книга знаний» opened by an event lights the dot on its button (mark_book).
 	if game.workshop != null:
 		game.workshop.changed.connect(_on_lived)
 	game.character.state_changed.connect(_counts_later)

@@ -4,12 +4,12 @@ Part of [Interface and settings](../ui.md). The HUD and the windows opened in th
 
 The pause stands over every window of the game: while it is open, its shade (taking every tap outside the menu)
 and the shown system windows (`Hud.SYSTEM_MENU`: the pause menu and what it opens — settings, «Testing», the
-editor, the book, the gallery) are the HUD's last children, put back on top whenever another window lifts itself
+editor, the gallery — and the knowledge book) are the HUD's last children, put back on top whenever another window lifts itself
 (`move_to_front` on opening or a refit: the bag, the music window, the map; `Hud.keep_system_on_top`, on the HUD's
 `child_order_changed`); among the system windows the one opened last stands on top (`raise_system`: the pause, the
 settings; one only shown again, like the settings after the gallery, keeps its place), so a window opened before the
 pause and refitting after it (back from the background) stays under it. A system window shown again in place (the pause back from
-«Settings», the book, the editor) is lifted too (`visibility_changed`): it stood under the shade and took no tap
+«Settings», the editor) is lifted too (`visibility_changed`): it stood under the shade and took no tap
 (save_test `_walk_windows` taps every window the pause opens, down to the gallery's samples, and back). Under it the keys of the gestures and the chat open nothing (the statistics' F3 still works), and Esc closes the pause first, not the bag under it.
 
 The camera cross (queue 2м item 2, user 2026-12-19) stands under the minimap, its right edge on the map's (`Hud._place_top`):
@@ -51,7 +51,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   there in one part or in two (`InventoryWindow.fit_scale`, `ONE_TALL`, `TWO_TALL`; a computer's low window too);
   `fit` and `_place` count in its own pixels;
 - the buttons at the top (`button_lines.gd`) stand in two lines where they leave the state less than `STATE_ROOM`,
-  the bag and the menu in the first, a server's chat and gestures under them;
+  the bag and the menu in the first, the book, a server's chat and gestures under them;
 - the quick needs get narrower down to `QuickNeeds.WIDTH_LEAST`, and go under the state when even so they do not
   fit beside it (`Hud._fit_state`);
 - the messages are never wrapped to less than `TOAST_LEAST`: narrower, their words broke in the middle;
@@ -119,8 +119,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   parts (`Kit.WIDTH_DOUBLE`, `_side_width`, `CRAFT_SIDE` at least), `_body`, and
   «Land» and «Team» fill the width), a head still too wide brings the tabs' text closer
   to their frames (`_fit_head`, `TabRow.set_pad`); at a campfire «put out / light» and «add fuel» are one joined
-  double button (`CraftPanel._fire_pair`); at the head's right end, on every tab, stand the knowledge book's button
-  (`book_button`, «The book from the bag» below) and the cross. All rows of tabs (window, settings, «Testing») are one
+  double button (`CraftPanel._fire_pair`). All rows of tabs (window, settings, «Testing») are one
   joined group one window button tall (`TabRow.tabs`, the chosen one amber, `light`); new tabs are made the
   same way. The scrolled rows of a window keep off the edges and the bar by `UiStyle.BAR_GAP` (`UiStyle.inset`:
   settings, «Testing», «Land», «Team»). The kit's rule: with no scroll the room on the right is the same as
@@ -298,8 +297,7 @@ hides and shows the buttons (H). Escape, the phone's back, P or the cross leave.
 `photo-screen`, `photo-screen-tape`, `photo-shoot` (shot key `photo`).
 
 **«Knowledge book»** (decision 200, `plan/design/ui.md` «Книга знаний»): `knowledge_book.gd`, a kit window
-opened by «Knowledge book» in the pause menu right after «Editor» (`Hud.open_book`), by its button in the bag's window
-and the key K (`Hud.open_book_here`, «The book from the bag» below), by «?» in the head of
+opened by its button at the top of the screen and the key K (`Hud.open_book`, «The book's button» below), by «?» in the head of
 the crafting tab's recipe and by a second tap within `InventoryWindow.DOUBLE_TAP_MS` on a thing in the
 bag or a chest that the first tap picked (`InventoryWindow.tap_slot`; not a held finger, which takes the stack up while
 sorting by hand; both through `Hud.open_book_at`, over the bag). Closed, it is kept hidden
@@ -373,18 +371,23 @@ to tell the block is not there. Nothing is marked, counted or given for a step, 
 (decision 92: the game sets no goals). Tested in `steps_test.gd` and `save_test.gd` (`_book_steps`); review shots
 `ui-book-steps`, `ui-book-steps-first`, `ui-book-steps-pc`.
 
-**The book from the bag** (decision 242, backlog 2ш item 2): the button with an open book left of the cross in the head of
-the bag's window, on every tab (`InventoryWindow.book_button`), and the key K, which opens and closes the book
-(`Hud.toggle_book`: on the pause menu as that menu's button does; nothing over another window, the map, a sign's, a
-trade's or a system one, in the photo mode, on the death screen). The world does not stop under it, as under the bag. The bag stays open under the book but is not
-drawn (`_show_book` turns its `modulate.a` to 0: the book's panels are see-through), and is there again once the book
-closes (`_book_closed`); the bag's key over the book puts the bag in its place (`Hud.bag_key`). The button's red dot
-(`Hud.mark_book`) tells of an article of «World» open and not read yet (`BookMarks.new_articles`; two dozen events in a
-character's life open one), and of nothing else: a thing, a recipe or an animal new in the book comes at nearly every step
-and is told of by the dot on the pause menu's button. It is counted as the bag opens, as the book closes and, the bag
-open, when one more event was lived through (`_on_lived`), never each frame. While it is lit, the button and the key open
-that article (of the event lived through last, then in the book's order), else the first tab: closing the book reads all
-of it, so an article not shown would be lost. Tested in `save_test.gd` (`_book_beside_bag`).
+**The book's button** (decision 242, backlog 2ш item 2; user 2026-12-22): an open book in the top row, left of the bag's
+button (`Hud.book_button`), lit while the book is open, and the key K, which opens and closes the book (`Hud.toggle_book`:
+nothing over another window, the map, a sign's, a trade's or a system one, on the pause menu, in the photo mode, on the
+death screen). The pause menu has no such button, so the world does not stop under the book, as under the bag. A bag open
+under it stays open but is not drawn (`_show_book` turns its `modulate.a` to 0: the book's panels are see-through), and is
+there again once the book closes (`_book_closed`); the bag's key over the book puts the bag in its place (`Hud.bag_key`).
+The button's red dot (`Hud.mark_book`) tells of an article of «World» open and not read yet (`BookMarks.new_articles`; two
+dozen events in a character's life open one), and of nothing else: a thing, a recipe or an animal new in the book comes at
+nearly every step and has its dots in the book itself. It is counted as the knowledge comes, when one more event was lived
+through (`_on_lived`), and as the book opens and closes, never each frame. While it is lit, the button and the key open that
+article (of the event lived through last, then in the book's order), else the first tab: closing the book reads all it held,
+so an article not shown would be lost (one that came while it was open is not read, `KnowledgeBook.close`). Tested in
+`save_test.gd` (`_book_beside_bag`).
+
+What the nearest steps are counted over (`NearestSteps.prepare_part`: the ways of `ContentWays`, then their tables; ~100 ms on
+a PC, a second or two in a phone's browser) is made ahead a part a frame once the game begins (`HudMenus._process`,
+`_book_waits`), so the book's first opening costs what every later one that builds it does.
 
 - The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `UiStyle.ACTION_LOOKS`): gold as usual, blue in the build mode, rust in the farming mode (green melted into the grass, the user's pick of 2026-12-10), burgundy with gold letters in a duel (`UiStyle.DUEL_LOOK`; then the hotbar's own bottom edge is burgundy too, `_draw_bar_edge`, and the hotbar shows both hands and the bag's weapons and medicine: `set_dueling`, [territory/respawn-pvp.md](../territory/respawn-pvp.md)). The build and farming modes' palette (`build_bar.gd` `_draw_frame`) has its bottom edge only in the same colour, solid, with no frame round it (the user's pick of 2026-12-21; edged all round until then, dotted with a thing chosen and the other kind's cells faded until the palette's tabs took the setting «Blocks and things apart» over, 2026-12-20).
 

@@ -1,6 +1,6 @@
 extends "res://src/client/ui/kit/window.gd"
 ## «Книга знаний» (plan/design/ui.md, «Книга знаний»; decision 200): what the character
-## knows, opened from the pause menu, from the bag's window and by its key (HudMenus.open_book_here). Tabs joined as one: «Вещи» (the things that have been
+## knows, opened by its button at the top of the screen and its key (HudMenus.open_book). Tabs joined as one: «Вещи» (the things that have been
 ## in the bag, those a known recipe makes, and those one thing short of a recipe,
 ## Knowledge.almost: dark, the thing missing a «?»; a thing's card holds its recipes whole,
 ## no tab of recipes apart, the user's pick 2026-12-03), «Станки» (the stations had or named
@@ -426,13 +426,14 @@ func go_card(what: String, id: String) -> void:
 	open_card(what, id)
 
 
+## What it held is read from now on, not what came while it was open: that one was not shown.
 func close() -> void:
-	marks.read_all(all_keys(game))
-	closed.emit()
+	marks.read_all(_built[0])
 	if kept:
 		visible = false
 	else:
 		queue_free()
+	closed.emit()
 
 
 ## What the lists show comes of: what the player knows (every mark's key, the recipes closed, the skills' levels), the

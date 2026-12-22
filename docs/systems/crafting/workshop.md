@@ -77,7 +77,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   `can_do`), a making at a time, from what the character has had and what the world gives to its tools; levels on the way
   are not asked. So a kiln comes before a mug, and what nothing is made of is no step. A step that waits for another one
   told weighs a tenth (`WAITING`), so the three lead different ways. `prepare()` turns the ways into tables of numbers
-  once for the set loaded (~30 ms on a PC, made ahead in the pause: `HudMenus._ahead`), a look at a character then takes
+  once for the set loaded (~30 ms on a PC; made ahead a part a frame as the game begins: `prepare_part`, `HudMenus._process`), a look at a character then takes
   ~6 ms.
 - `src/shared/game/quality.gd` — the quality of things (decision 181): a number 1–100 at a stack
   (`Inventory.quality`), 50 — as before quality. What is got by hands (`by_hand_of`: gathering, chopping,

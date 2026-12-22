@@ -23,14 +23,20 @@ const LEVELS := 3
 ## What a step waiting for another one told weighs by, so the steps told lead different ways; with nothing better
 ## it is told all the same (a cord first, then the workbench).
 const WAITING := 0.1
+## How many ways one part of the tables' making takes, and how many of those that wait for a tool (prepare_part).
+const WAYS_PART := 200
+const ACTS_PART := 6
 ## The kinds of ways: what a thing had is besides (set down, a tool of its class, one of a group); what comes of
 ## no making; a recipe's product.
 enum {IS, COMES, MADE}
 
 # --- The ways in numbers, made once for the set loaded (prepare) -----------------------------
 
-## The ways the tables are made of (ContentWays.shared).
+## The ways the tables are made of (ContentWays.shared), how many of them are in the tables, and those bare hands
+## cannot do, by the key they wait for: the tools that can are still to be put in.
 static var _of: RefCounted = null
+static var _done := 0
+static var _acts := {}
 ## Key of the ways -> its number, and back.
 static var _number := {}
 static var _keys: PackedStringArray = []
@@ -74,36 +80,51 @@ static func of(k, most := MOST) -> Array:
 	return new()._look(k, most)
 
 
-## Makes the tables of the set loaded now, if they are not made: the first look at a character costs them
-## (the book asks for them ahead, HudMenus._ahead).
+## Makes the tables of the set loaded now, if they are not made: the first look at a character costs them.
 static func prepare() -> void:
-	var list := ContentWays.shared()
-	if list == _of:
-		return
-	_of = list
-	_number = {}
-	_keys = []
-	_recipe = []
-	_gives = []
-	_kind = []
-	_count = []
-	_takes = []
-	_taken = []
-	_free = []
-	var acts := {}
-	for w: Dictionary in list.ways:
-		var takes: Array = ContentWays.takes(w)
-		if not list.by_hand(w):
-			# What bare hands cannot do waits for a tool that can.
-			var act := "act/%s/%s" % [w.act, w.from]
-			acts[act] = w
-			takes.append(act)
-		_add(w.to, takes, MADE if w.step > 0 else IS if w.via in ["place", "is", "serves"] else COMES)
+	while prepare_part():
+		pass
+
+
+## Makes the next part of the tables, of the ways they are made of first (ContentWays.step); false once they are
+## made. The game asks a part a frame ahead of the book (HudMenus._process).
+static func prepare_part() -> bool:
+	var list := ContentWays.begun()
+	if list.step():
+		return true
+	if list != _of:
+		_of = list
+		_done = 0
+		_acts = {}
+		_number = {}
+		_keys = []
+		_recipe = []
+		_gives = []
+		_kind = []
+		_count = []
+		_takes = []
+		_taken = []
+		_free = []
+	if _done < list.ways.size():
+		for w: Dictionary in list.ways.slice(_done, _done + WAYS_PART):
+			var takes: Array = ContentWays.takes(w)
+			if not list.by_hand(w):
+				# What bare hands cannot do waits for a tool that can.
+				var act := "act/%s/%s" % [w.act, w.from]
+				_acts[act] = w
+				takes.append(act)
+			_add(w.to, takes, MADE if w.step > 0 else IS if w.via in ["place", "is", "serves"] else COMES)
+		_done += WAYS_PART
+		return true
+	if _acts.is_empty():
+		return false
 	var tools := Array(Items.IDS).filter(Tools.is_tool_item)
-	for act: String in acts:
+	for act: String in _acts.keys().slice(0, ACTS_PART):
 		for id: String in tools:
-			if list.can_do(acts[act].act, Tools.of(id), acts[act].from):
+			if list.can_do(_acts[act].act, Tools.of(id), _acts[act].from):
 				_add(act, ["items/" + id], COMES)
+		_acts.erase(act)
+	return true
 
 
 static func _add(to: String, takes: Array, kind: int) -> void:

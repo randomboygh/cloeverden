@@ -148,6 +148,14 @@ func _test_ways() -> void:
 	_check("net" in vias.call("animals:ladybird"), "a ladybird is caught with a net, from nothing named")
 	_check(vias.call("tools:gold_grain").count("pan") == 1, "a pan's rare find is one way: %s" % [vias.call("tools:gold_grain")])
 	_check(not "recipe" in vias.call("plants:apple_juice"), "recipes are left to the book's recipes")
+	# Made a part at a time (the game does it ahead of the book); asked for in the middle, they are finished.
+	ContentWays._shared = null
+	var parts: RefCounted = ContentWays.begun()
+	for i in 20:
+		parts.step()
+	_check(parts.ways.size() < w.ways.size(), "twenty parts are not all the ways")
+	_check(is_same(ContentWays.shared(), parts) and not parts.step() and parts.ways == w.ways and parts.sources == w.sources
+		and parts.leads == w.leads and parts.uses == w.uses, "the ways begun in parts and finished are those made at once")
 
 
 ## The content as it is: everything can be had from the start, and what a tool gets is
