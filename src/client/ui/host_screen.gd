@@ -278,9 +278,7 @@ func _build_worlds(page: VBoxContainer) -> void:
 
 ## A button for each world of `worlds`, the chosen one lit.
 func _fill_worlds() -> void:
-	for c in _world_list.get_children():
-		_world_list.remove_child(c)
-		c.queue_free()
+	Kit.clear(_world_list)
 	for i in worlds.size():
 		var b := Kit.button(_world_title(worlds[i]), choose_world.bind(i), WIDTH, ROW_H + 4)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -444,9 +442,7 @@ func _show_cheats() -> void:
 		return
 	_shown_cheats = [now, players]
 	_cheats_about.text = game.link.CHEATS[now][1]
-	for c in _cheaters.get_children():
-		_cheaters.remove_child(c)
-		c.queue_free()
+	Kit.clear(_cheaters)
 	_cheaters.visible = now == "listed"
 	if players.is_empty():
 		_cheaters.add_child(Kit.note("[players_come_here_as_they_join]", WIDTH))
@@ -860,9 +856,7 @@ func _run(line: String) -> void:
 
 ## Names under a caption, each with a button doing `action` with it; «никого» for none.
 func _fill_names(column: VBoxContainer, names: Array, text: String, action: Callable) -> void:
-	for c in column.get_children():
-		column.remove_child(c)
-		c.queue_free()
+	Kit.clear(column)
 	if names.is_empty():
 		column.add_child(Kit.caption("[nobody_listed]"))
 	for n: String in names:
@@ -934,9 +928,7 @@ func _refresh() -> void:
 		people.append([a.name, a.id, a.peer != null])
 	if people != _shown_people:
 		_shown_people = people
-		for c in _people.get_children():
-			c.queue_free()
-			_people.remove_child(c)
+		Kit.clear(_people)
 		if people.is_empty():
 			_people.add_child(Kit.caption("[nobody_yet]"))
 		for p: Array in people:

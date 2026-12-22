@@ -364,9 +364,10 @@ const BAG_MOVE := "bag_move"
 ## Moves every stack from a slot on into another bag or chest: [from, to, first, favourites?] (Inventory.move_all_to;
 ## favourites: the item ids which stay, at most Inventory.FAVOURITES_MAX taken).
 const BAG_ALL := "bag_all"
-## Spreads the player's bag from a slot on over the ordinary chests near where the same things lie already, or over the
-## one store named alone: [first, favourites, whether the tools go too, store?] (Inventory.spread_to; favourites as for
-## BAG_ALL); what went (item id -> how many) and the ids of which some found no room there.
+## Spreads the player's bag from a slot on over the ordinary chests near, each thing to its like, what has none to its
+## kind or into the nearest with room; or into the one store named alone, only what lies there already: [first,
+## favourites, whether the tools go too, store?] (Inventory.spread_to; favourites as for BAG_ALL); what went (item id ->
+## how many) and the ids of which some found no room there.
 const BAG_SPREAD := "bag_spread"
 ## Sorts a bag or a chest from a slot on: [where, by, first, favourites?] (Inventory.sort; favourites: the item
 ## ids whose stacks go first, at most Inventory.FAVOURITES_MAX taken).

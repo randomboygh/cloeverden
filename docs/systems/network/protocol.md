@@ -133,8 +133,10 @@ length up to `CHAT_MAX` 160.
   window's «The chest is full») only when every chest near is full. A store of another kind that the player chose (a bait
   into a trap, juice into a fermenting barrel) takes all it has room for first, only the rest goes on into the chests
   (`_turns`). `bag_spread` puts each stack from the slot asked on into the nearest of those ordinary chests
-  (`_plain_chests`) that holds its like, onto its stacks, then into its free slots, the rest into the next that has it
-  (`Inventory.spread_to`), or, a store named (a strip's own button in the bag window), into that one alone; the favourites
-  it brings, a bag with things in it and, unless it asks for them too, the tools (the bag's kind, `Items.category`) stay;
+  (`_plain_chests`) that holds its like, onto its stacks, then into its free slots, the rest into the next that has it;
+  what has no like near, or no room by it, goes to things of its kind (`Items.category`), the chest most given over to
+  the kind first (its stacks there by their share of the chest), and then into the nearest with room
+  (`Inventory.spread_to`, the order in `_way`). A store named (a strip's own button in the bag window) gets only what lies
+  in it already. The favourites it brings, a bag with things in it and, unless it asks for them too, the tools stay;
   the reply is [item id → how many went, the ids of which some found no room]. `bag_all` may bring favourites that stay as
   well (the bag window's lock). Loads only `src/shared/`.
