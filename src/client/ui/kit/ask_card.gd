@@ -72,12 +72,14 @@ func head() -> Label:
 	return _head
 
 
-## Adds the row of two answers: `no` on the left, `yes` on the right, amber, or in the team's colour
-## when the answer changes the team (`team`: an invitation; the owner's ask 2026-12-22); either sends
-## `answered`.
-func answers(no := "[decline]", yes := "[accept]", team := false) -> HBoxContainer:
+## Adds the row of two answers: `no` on the left, `yes` on the right, amber, or in the colour of the
+## ask's `kind`: the team's green when the answer changes the team ("team": an invitation), a duel's
+## burgundy with gold letters ("duel": a challenge; the owner's asks 2026-12-22); either sends `answered`.
+func answers(no := "[decline]", yes := "[accept]", kind := "") -> HBoxContainer:
 	var row := Kit.row(GAP)
-	var main := Kit.team_button(yes, answered.emit.bind(true)) if team else Kit.accent_button(yes, answered.emit.bind(true))
+	var said := answered.emit.bind(true)
+	var main := Kit.team_button(yes, said) if kind == "team" else (Kit.duel_button(yes, said) if kind == "duel" \
+			else Kit.accent_button(yes, said))
 	for b: Button in [Kit.button(no, answered.emit.bind(false)), main]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(b)

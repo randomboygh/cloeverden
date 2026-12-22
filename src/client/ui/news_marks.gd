@@ -43,6 +43,7 @@ const MARKS := {
 	"settings/interface/windows": ["new", "2026-12-20"],
 	"changes/week": ["new", "2026-12-21"],
 	"settings/interface/asks_place": ["new", "2026-12-22"],
+	"person/duel": ["new", "2026-12-22"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).

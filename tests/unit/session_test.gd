@@ -7,6 +7,7 @@ const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 const TableLock := preload("res://src/shared/content/table_lock.gd")
 const Crews := preload("res://src/shared/game/crews.gd")
 const Trades := preload("res://src/shared/game/trades.gd")
+const Duels := preload("res://src/shared/game/duels.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 ## The most a tick of _test_load may cost on average, ms: CI's machines are about 10×
 ## a phone, a server's tick runs 20 a second (50 ms) and must leave room for the sockets.
@@ -27,6 +28,7 @@ func run() -> void:
 	_test_notice_seen()
 	_test_crews()
 	_test_trades()
+	_test_duels()
 	_test_load()
 	_test_close()
 
@@ -688,6 +690,92 @@ func _test_crews() -> void:
 ## A character with a server's id and name, as Trades asks of the players.
 class Trader extends Mate:
 	var player_name := ""
+
+
+## Duels (Duels, queue 2ж item 8): only one near is challenged; turned down, the same challenge
+## waits; agreed, no blow lands while it counts down; then the two hit each other with PvP off,
+## in one team and under a newcomer's protection, no fight tag and no protection lost; the blow
+## that would take the last unit of health ends it, the striker the winner, and both get their
+## health back; the end is told to those near; a third player still may not hit a duellist;
+## giving up, running off, time and leaving end it; duels off on the server refuse a challenge.
+func _test_duels() -> void:
+	var w := WorldData.new(8, Vector2i(16, 16))
+	var rules = Rules.of({"pvp": "off", "newcomer_minutes": 120})
+	var s := Session.new(w, null, Clock.new(), rules, Placed.new())
+	var du = s.duels
+	var people: Array = []
+	for i in 3:
+		var m := Trader.new()
+		m.id = 1 + i
+		m.player_name = ["Аня", "Боря", "Вова"][i]
+		m.body = Body.new()
+		m.at = Vector3(4.0 + i * 2.0, 1.0, 4.0)
+		s.add_player(m, Workshop.new(m, s.placed, s.rules))
+		people.append(m)
+	var a: Trader = people[0]
+	var b: Trader = people[1]
+	var c: Trader = people[2]
+	var heard: Array = []
+	du.ended.connect(func(how: String, names: Array, ids: Array, _at: Vector3) -> void: heard.append([how, names, ids]))
+	var overs := {}
+	du.over.connect(func(id: int, outcome: String) -> void: overs[id] = outcome)
+	var now := Time.get_ticks_msec() / 1000.0
+	c.at = Vector3(60.0, 1.0, 60.0)
+	_check(not du.ask(a, c, now) and a.nags.has("[come_closer_to_challenge]") and not du.ask(a, a, now),
+		"one far away or oneself is not challenged")
+	c.at = Vector3(8.0, 1.0, 4.0)
+	_check(du.ask(a, b, now) and du.view(b.id, s.players, now)[0] == [[a.id, "Аня"]] and du.view(a.id, s.players, now)[2] == b.id,
+		"one near is challenged: the challenge waits for them")
+	_check(du.answer(b, a, a.id, false, now) and not du.in_duel(a.id) and not du.ask(a, b, now + 1.0),
+		"turned down, the same challenge waits a little")
+	du.declined.clear()
+	du.ask(a, b, now)
+	_check(du.answer(b, a, a.id, true, now) and du.in_duel(a.id) and du.in_duel(b.id), "accepted, the duel begins")
+	var health: float = b.vitals.health
+	_check(not s.fights.strike(a, b, 2, a.position) and b.vitals.health == health, "no blow lands while it counts down")
+	# Its first blow is now.
+	du.duels[a.id].start = now - 0.1
+	_check(s.fights.strike(a, b, 2, a.position) and b.vitals.health < health,
+		"then they hit each other with PvP off and Боря under a newcomer's protection")
+	_check(s.fights.tag_left(a.id) == 0.0 and s.fights.protection_left(a.id) > 0.0, "with no fight tag and no protection lost")
+	_check(not s.fights.strike(c, b, 2, c.position) and not s.fights.strike(a, c, 2, a.position),
+		"a third player is still out of it as PvP says")
+	var v: Array = du.view(a.id, s.players, now)
+	_check(v[1][0] == b.id and v[1][1] == "Боря" and v[1][4] == ceili(b.vitals.health) and v[1][5] == ceili(b.vitals.most),
+		"each sees the other's health and its most")
+	b.vitals.health = 5.0
+	_check(s.fights.strike(a, b, 2, a.position) and not du.in_duel(a.id) and not b.is_dead() and b.vitals.health == health,
+		"the blow that would take the last unit ends it, and Боря gets his health back")
+	_check(heard.size() == 1 and heard[0][0] == "[s_won_the_duel_against]" and heard[0][1] == ["Аня", "Боря"],
+		"the winner is told to those near")
+	_check(overs == {a.id: "won", b.id: "lost"}, "and each duellist how it ended for them")
+	# One team duels too; giving up ends it.
+	s.teams.invite(a.id, "Аня", b.id, now)
+	s.teams.accept(b.id, "Боря", a.id, now)
+	du.ask(a, b, now)
+	du.answer(b, a, a.id, true, now)
+	du.duels[a.id].start = now - 0.1
+	_check(s.teams.together(a.id, b.id) and s.fights.why_not(a, b).is_empty(), "two of one team duel too")
+	_check(du.give_up(b, s.players) and not du.in_duel(a.id) and heard[-1][0] == "[s_gave_up_the_duel_to]", "giving up ends it")
+	# Running off is giving up; time's end is a draw; leaving breaks it off.
+	du.ask(a, b, now)
+	du.answer(b, a, a.id, true, now)
+	b.at = Vector3(4.0 + Duels.SLACK * 2.0 + 4.0, 1.0, 4.0)
+	du.step(s.players, now + 5.0)
+	_check(not du.in_duel(a.id) and heard[-1][1] == ["Боря", "Аня"] and overs == {a.id: "won", b.id: "lost"},
+		"the one who ran off gives it up")
+	b.at = Vector3(6.0, 1.0, 4.0)
+	du.ask(a, b, now)
+	du.answer(b, a, a.id, true, now)
+	du.step(s.players, now + Duels.COUNTDOWN + Duels.LENGTH + 1.0)
+	_check(not du.in_duel(a.id) and heard[-1][0] == "[the_duel_of_s_and_s_is_a_draw]" and overs[a.id] == "draw",
+		"time's end is a draw")
+	du.ask(a, b, now)
+	du.answer(b, a, a.id, true, now)
+	s.remove_player(b)
+	_check(not du.in_duel(a.id) and a.said[-1] == "[the_duel_broke_off]" and overs[a.id] == "off", "one leaving breaks it off")
+	rules.duels = false
+	_check(not du.ask(a, c, now) and a.nags.has("[duels_are_off_on_this_server]"), "a server with duels off refuses a challenge")
 
 
 ## Trading (Trades, queue 2ж item 7): only one near is asked; turned down, the same asking waits;

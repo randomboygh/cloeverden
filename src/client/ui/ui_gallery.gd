@@ -548,7 +548,7 @@ func _windows_page() -> void:
 			["swap", Lang.f("[offers_you_a_trade]", ["Borya"]), [9, 21, 4], 0.6],
 			["duel", Lang.f("[challenges_you_to_a_duel]", ["Vova"]), [3, 8, 0], 0.2]]:
 		var card := AskCard.new(a[0], a[1], Lang.f("[player_stats]", a[2]))
-		card.answers("[decline]", "[accept]", a[0] == "team")
+		card.answers("[decline]", "[accept]", a[0])
 		card.answered.connect(func(yes: bool) -> void: say("[accept]" if yes else "[decline]"))
 		_list.add_child(card)
 		card.timed(30.0, a[3])
@@ -556,6 +556,7 @@ func _windows_page() -> void:
 	var person := AskCard.new("person", "Vova", Lang.f("[player_stats]", [3, 8, 0]))
 	person.action("[invite_to_the_team]", say.bind("[invite_to_the_team]"))
 	person.action("[offer_a_trade]", say.bind("[offer_a_trade]"))
+	UiStyle.duel(person.action("[challenge_to_a_duel]", say.bind("[challenge_to_a_duel]")))
 	_list.add_child(person)
 
 
