@@ -16,7 +16,7 @@ const Tools := preload("res://src/shared/content/tools.gd")
 
 ## What each reference field ("kind.field", see Content.refs) is to the graph: `gives` —
 ## what it names comes from the record by the field's action (`via`, under its rule of the
-## hands, see _can); `makes` — what it names comes into the world from the item had (set
+## hands, see can_do); `makes` — what it names comes into the world from the item had (set
 ## down, planted, sown); `grows` — a biome grows it; `lives` — the record lives in the
 ## world when one of what it names is there; `made`, `also`, `needs`, `station` — a
 ## recipe's product, by-products, what it uses up and station; `start`,
@@ -127,6 +127,41 @@ func from_item(id: String) -> Array:
 		if not str(w.to).substr(6) in out:
 			out.append(str(w.to).substr(6))
 	return out
+
+
+## The keys way `w` takes: where it comes from and what it needs besides.
+static func takes(w: Dictionary) -> Array:
+	return ([w.from] if w.from != "" else []) + w.needs
+
+
+## Whether tool `t` does action `act` to the record of key `from`, by the rules of the
+## hands (Tools, as WorldActions asks them): a cell is dug by what digs it; its own top is
+## cut only by what cuts low (Tools.mows_low), a plant on it by what mows at all, low grass
+## (a tuft) again only low; a tree is felled, a bush dug out, seeds, twigs and berries
+## gathered by hand.
+func can_do(act: String, t: Dictionary, from: String) -> bool:
+	var r: Dictionary = records.get(from, {})
+	match act:
+		"dig":
+			return Tools.can_dig(t, Mat.index(r.id))
+		"mow":
+			if from.begins_with("materials/"):
+				return r.mow != "" and Tools.mows_low(t)
+			return Tools.mows_low(t) if r.get("kind", "") == Plants.KINDS.TUFT else Tools.mows(t)
+		"fell":
+			return Tools.can_chop(t)
+		"gather":
+			return Tools.can_gather(t)
+		"dig_out":
+			return Tools.can_dig_out(t)
+		"fish":
+			return Tools.can_fish(t)
+	return true
+
+
+## Whether bare hands do the action of way `w` (or it has none).
+func by_hand(w: Dictionary) -> bool:
+	return w.act == "" or can_do(w.act, Tools.HAND, w.from)
 
 
 ## Builds the ways (the content graph adds what the start comes to and its checks).

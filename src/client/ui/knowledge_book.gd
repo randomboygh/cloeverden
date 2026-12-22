@@ -33,6 +33,7 @@ const TabRow := preload("res://src/client/ui/tab_row.gd")
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Knowledge := preload("res://src/shared/game/knowledge.gd")
+const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Creatures := preload("res://src/client/game/creatures.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
@@ -173,6 +174,9 @@ var _almost: Dictionary = {}
 ## The recipes the things had open but a skill's level not yet (Knowledge.locked):
 ## recipe id -> [skill role, level].
 var _locked: Dictionary = {}
+## The nearest steps (NearestSteps.of) told at the top of the «Вещи» list, and their block there.
+var _steps: Array = []
+var _steps_box: Control
 var marks: BookMarks
 ## The rows of the list shown, by id, to put out their dots.
 var row_of := {}
@@ -234,6 +238,7 @@ func _ready() -> void:
 		_known[r.id] = true
 	_almost = _knows.almost()
 	_locked = _knows.locked()
+	_steps = NearestSteps.of(_knows)
 	_gather_recipes()
 	# A system window (Hud.SYSTEM_MENU): the world behind is blurred and darkened as behind
 	# the pause menu and the settings, so it puts no shade of its own, which would darken
@@ -341,6 +346,8 @@ func layout(screen: Vector2) -> void:
 	_card_scroll.custom_minimum_size.y = _tall
 	# As many kinds as the list's height holds (every one upright on a phone).
 	_kinds.fit_height(_tall, Items.CATEGORIES.size() + 1)
+	if not _portrait and card.is_empty():
+		_show_first()
 	_show_sides()
 
 
@@ -418,7 +425,8 @@ func close() -> void:
 ## What the lists show comes of: what the player knows (every mark's key, the recipes closed), the language, the
 ## pictures (ItemIcons.made: the mods read anew) and the world.
 func _built_of() -> Array:
-	return [all_keys(game), _knows.locked(), Lang.code, ItemIcons.made, BookMarks.section_of(game)]
+	return [all_keys(game), _knows.locked(), _knows.skills.best.duplicate() if _knows.skills != null else {}, Lang.code,
+		ItemIcons.made, BookMarks.section_of(game)]
 
 
 ## A kept book opened again (optimization row 18, UIAUDIO-5A: made anew it took ~75 ms on a PC, ~1 s in the phone's
@@ -467,7 +475,9 @@ func show_tab(k: String) -> void:
 func _show_first() -> void:
 	var laid: Array = _laid_of.get(tab, [])
 	_fill_card()
-	if not laid.is_empty():
+	if _steps_shown():
+		open_card("item", _steps[0].item)
+	elif not laid.is_empty():
 		open_card(CARD_OF[tab], laid[0][1])
 
 
@@ -802,6 +812,9 @@ func _build_list(k: String) -> void:
 	Kit.text_room(none)
 	_place(none, 0.0, ROW_H)
 	column.add_child(none)
+	if k == "items" and not _steps.is_empty():
+		_steps_box = _build_steps()
+		column.add_child(_steps_box)
 	_holder.add_child(column)
 	_columns[k] = column
 	_rows_of[k] = {}
@@ -846,6 +859,12 @@ func _filter() -> void:
 	var y := 0.0
 	# The kind chosen on the «Вещи» tab; the search looks through every kind.
 	var only := shown_kind if tab == "items" and find == "" else ""
+	if _steps_box != null:
+		_steps_box.visible = _steps_shown()
+		if _steps_box.visible:
+			var tall := _steps_box.get_combined_minimum_size().y
+			_place(_steps_box, y, tall)
+			y += tall + GAP
 	for strip: Array in _strips_of[tab]:
 		var on: Array = []
 		if only != "" and strip[2] != only:
@@ -878,6 +897,111 @@ func _filter() -> void:
 		_rows_of[tab][id].visible = false
 	_near_of[tab] = {}
 	_show_rows()
+
+
+## Whether the nearest steps stand over the list now: on the «Вещи» tab, with every kind shown and nothing
+## searched for.
+func _steps_shown() -> bool:
+	return tab == "items" and shown_kind == "" and _search.words() == "" and not _steps.is_empty()
+
+
+## The block of the nearest steps: its strip and a row of two lines for each.
+func _build_steps() -> Control:
+	var look := OS.get_environment("STEPS_LOOK")
+	var out := Kit.column(GAP)
+	out.add_child(Kit.section("walk_to", "[nearest_steps]", "[nearest_steps]"))
+	var line: Control = out
+	if look == "C":
+		line = Kit.row(GAP)
+		out.add_child(line)
+	for s: Dictionary in _steps:
+		line.add_child(_step_row(s, look))
+	return out
+
+
+## The row of step `s` (NearestSteps.of): a row of the list (the picture dark while no recipe known makes the
+## thing), under the name what is left; a tap opens the thing's card.
+func _step_row(s: Dictionary, look: String) -> Button:
+	var dim := _dim(s.item)
+	var left := _step_left(s)
+	if look == "B":
+		var one := _row(s.item, Lang.t(Items.title(s.item)), go_card.bind("item", s.item), dim)
+		var tag := UiStyle.label(left[1], left[2])
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		tag.set_anchors_preset(Control.PRESET_FULL_RECT)
+		tag.offset_right = -8
+		tag.offset_bottom = -2
+		one.add_child(tag)
+		return one
+	var frame := UiStyle.theme().get_stylebox("normal", "Button")
+	if look == "C":
+		var cell := Kit.button("", go_card.bind("item", s.item), 0, 66)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.size_flags_stretch_ratio = 1.0
+		var inside := Kit.column(1)
+		inside.alignment = BoxContainer.ALIGNMENT_CENTER
+		inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		inside.offset_left = 2
+		inside.offset_right = -2
+		inside.offset_top = 2
+		inside.offset_bottom = -4
+		inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cell.add_child(inside)
+		var pic := TextureRect.new()
+		pic.texture = big_icon(s.item)
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if dim:
+			pic.modulate = SILHOUETTE
+		inside.add_child(pic)
+		var name := UiStyle.label(Items.title(s.item), UiStyle.MUTED if dim else UiStyle.INK)
+		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		name.max_lines_visible = 2
+		name.custom_minimum_size.y = 24
+		name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		inside.add_child(name)
+		var mark := UiStyle.label("★" if not s.skill.is_empty() else "?" if s.missing != "" else "", left[2])
+		mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mark.offset_right = -6
+		mark.offset_top = 3
+		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		cell.add_child(mark)
+		return cell
+	var b := _row(s.item, "", go_card.bind("item", s.item), dim)
+	b.tooltip_text = ""
+	var lines := Kit.column(4)
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	lines.offset_left = frame.content_margin_left + ICON + UiStyle.theme().get_constant("h_separation", "Button")
+	lines.offset_right = -frame.content_margin_right
+	lines.offset_top = frame.content_margin_top
+	lines.offset_bottom = -frame.content_margin_bottom
+	b.add_child(lines)
+	for l: Array in [[Items.title(s.item), UiStyle.MUTED if dim else UiStyle.INK], [left[0], left[2]]]:
+		var label := UiStyle.label(l[0], l[1])
+		label.clip_text = true
+		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lines.add_child(label)
+	return b
+
+
+## What is left of step `s`: a line under its name, a few words for a tag, and their colour.
+func _step_left(s: Dictionary) -> Array:
+	if not s.skill.is_empty():
+		var sk := Skills.of_role(s.skill[0])
+		var has: int = _knows.skills.best_level_of(s.skill[0])
+		return [Lang.line("[step_skill]", [sk.title, str(has), str(s.skill[1])]),
+			Lang.line("[step_skill_tag]", [sk.title, str(has), str(s.skill[1])]), UiStyle.ACCENT]
+	if s.missing != "" and s.named:
+		return [Lang.line("[step_first]", [Crafting.need_title(s.missing)]), Lang.line("[step_first]", [Crafting.need_title(s.missing)]), UiStyle.MUTED]
+	if s.missing != "":
+		return ["[step_missing]", "[step_missing_tag]", UiStyle.MUTED]
+	return ["[step_ready]", "[step_ready_tag]", UiStyle.GOOD]
 
 
 ## Shows the rows of the tab shown within a screen of the view (made the first time), hides the

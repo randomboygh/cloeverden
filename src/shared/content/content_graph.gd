@@ -108,14 +108,14 @@ func _tools_had(at: Dictionary) -> Array:
 ## `tools` (see _tools_had) that does its action; -1 when it gives nothing yet.
 func _over(w: Dictionary, tools: Array, at: Dictionary) -> int:
 	var d := 0
-	for key: String in _takes(w):
+	for key: String in takes(w):
 		if not at.has(key):
 			return -1
 		d = maxi(d, at[key])
 	if w.act != "":
 		var best := -1
 		for t: Array in tools:
-			if (best < 0 or t[1] < best) and _can(w.act, t[0], w.from):
+			if (best < 0 or t[1] < best) and can_do(w.act, t[0], w.from):
 				best = t[1]
 		if best < 0:
 			return -1
@@ -126,36 +126,6 @@ func _over(w: Dictionary, tools: Array, at: Dictionary) -> int:
 ## The era written on the record of `key` (an item's `era`), as a rank; 0 for none.
 func _written(key: String) -> int:
 	return Eras.rank(records[key].era) if key.begins_with("items/") and records.has(key) else 0
-
-
-## The keys way `w` takes: where it comes from and what it needs besides.
-static func _takes(w: Dictionary) -> Array:
-	return ([w.from] if w.from != "" else []) + w.needs
-
-
-## Whether tool `t` does action `act` to the record of key `from`, by the rules of the
-## hands (Tools, as WorldActions asks them): a cell is dug by what digs it; its own top is
-## cut only by what cuts low (Tools.mows_low), a plant on it by what mows at all, low grass
-## (a tuft) again only low; a tree is felled, a bush dug out, seeds, twigs and berries
-## gathered by hand.
-func _can(act: String, t: Dictionary, from: String) -> bool:
-	var r: Dictionary = records.get(from, {})
-	match act:
-		"dig":
-			return Tools.can_dig(t, Mat.index(r.id))
-		"mow":
-			if from.begins_with("materials/"):
-				return r.mow != "" and Tools.mows_low(t)
-			return Tools.mows_low(t) if r.get("kind", "") == Plants.KINDS.TUFT else Tools.mows(t)
-		"fell":
-			return Tools.can_chop(t)
-		"gather":
-			return Tools.can_gather(t)
-		"dig_out":
-			return Tools.can_dig_out(t)
-		"fish":
-			return Tools.can_fish(t)
-	return true
 
 
 # --- Checks -------------------------------------------------------------------------------
@@ -230,14 +200,9 @@ func _why(key: String) -> String:
 	return "; ".join(parts)
 
 
-## The items that would do the action of way `w` as tools (see _can).
+## The items that would do the action of way `w` as tools (see can_do).
 func able(w: Dictionary) -> Array:
-	return Array(Items.IDS).filter(func(id: String) -> bool: return Tools.is_tool_item(id) and _can(w.act, Tools.of(id), w.from))
-
-
-## Whether bare hands do the action of way `w` (or it has none).
-func by_hand(w: Dictionary) -> bool:
-	return w.act == "" or _can(w.act, Tools.HAND, w.from)
+	return Array(Items.IDS).filter(func(id: String) -> bool: return Tools.is_tool_item(id) and can_do(w.act, Tools.of(id), w.from))
 
 
 ## What `key` comes of at its depth (at its era, `by_era`): the keys the way giving it takes
@@ -250,7 +215,7 @@ func basis(key: String, by_era := false) -> Array:
 	if not by.has(key):
 		return []
 	var w: Dictionary = by[key]
-	var out := _takes(w)
+	var out := takes(w)
 	if not by_hand(w):
 		var best := ""
 		for id: String in able(w):
@@ -315,7 +280,7 @@ func _eras() -> void:
 ## that comes later.
 func _latest(w: Dictionary) -> String:
 	var last := ""
-	for key: String in _takes(w):
+	for key: String in takes(w):
 		if last == "" or era.get(key, -1) > era.get(last, -1):
 			last = key
 	var tool := ""
@@ -341,7 +306,7 @@ func cycles() -> Array:
 			continue
 		var out := {}
 		for w: Dictionary in sources[key]:
-			for k: String in _takes(w):
+			for k: String in takes(w):
 				if not reached.has(k):
 					out[k] = true
 			if w.act != "":
