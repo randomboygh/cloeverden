@@ -14,6 +14,7 @@ players' saves are not touched. A Russian copy: [SECURITY_TESTING_RU.md](SECURIT
 | `tests/server_test.gd` `_security` | `timeout 900 godot --headless --path . --script res://tests/server_test.gd` | by the socket: a taken name and the name «server», a flood of messages — disconnection 4003 and an entry in the log, a host by `op` cannot `stop`, a chat line without a line break and hidden characters; `_overload`: one bot's heavy requests wait for their turn while another is answered |
 | `tests/server_test.gd` (older) | the same | refusals of the greeting (version, password, a full server, a word before `hello`), a repeat of a request's number, two players take one stack, a cut link in the middle of a transfer, a chest out of reach, a body's jump far away is returned, a body's move at pace is taken, a ban by key and name, the whitelist, commands only for the host |
 | `tests/unit/net_requests_test.gd` | `run_tests -- net_requests` | an unsuitable request and `input`, a repeated and an outdated number |
+| `tests/unit/far_world_test.gd` | `run_tests -- far_world` | everything the server tells a player far from a base holds none of the base's secrets (what is in the chests, notes, books, the cargo, the blueprint, lights, beasts, who owns and made it), on joining and as others change it; near it all is told |
 
 Before a repeated local run of `server_test` delete `user://test_saves/server`, `user://server.cfg` and
 `user://test_server.cfg` (the folder `~/.local/share/godot/app_userdata/Cloeverden/`): otherwise the test's
@@ -42,6 +43,7 @@ server reads the port and the world of the last run and the greeting is not answ
 | a server that calls itself another's world | it gets the public half and proofs only (`_test_between`, `_test_claimed`) |
 | a disconnection during an operation | `_trades`: a cut in the middle of a transfer |
 | reconnection | a return by the device's key with the same bag (`server_test`) |
+| reading what the screen does not show | the words of a far base in the bytes sent (`far_world_test`) |
 
 ## The hacked client (`request_fuzz_test.gd`)
 

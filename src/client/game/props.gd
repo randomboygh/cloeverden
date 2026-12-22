@@ -105,6 +105,9 @@ var _models := {}
 var meshes = PropMeshes.new()
 ## The things drawn anew for the heat coming or going (_follow_heat): their entries, a few a frame.
 var _redress_queue: Array[Dictionary] = []
+## The things told in full since they were known from afar (RemotePlaced.renewed), to be drawn as they are: in the
+## order they came, the nearest chunks first (_follow_renewed).
+var _renewed: Array[Dictionary] = []
 ## The things drawn unmerged as in the heat whatever the weather (the benchmark's «things unmerged»: as before
 ## optimization row 16).
 var unmerged := false
@@ -218,6 +221,7 @@ func watch(placed) -> void:
 	placed.joined.connect(_on_opened)
 	placed.water_changed.connect(_on_water_changed)
 	placed.melt_changed.connect(_on_opened)
+	placed.renewed.connect(_on_renewed)
 
 
 ## The player died or came back: the sack of their death is hidden from them while
@@ -424,6 +428,8 @@ func _on_added(e: Dictionary, still := false) -> void:
 	# and the fires shine through a window into the room.
 	# A sundial neither: its own shadow is drawn on its plate (GardenDecor).
 	node.set_meta("casts", not (kind in THIN_PROPS or Placed.lets_light(e) or Placed.is_sundial(e)))
+	node.set_meta("thing", e.item)
+	node.set_meta("text", e.get("text", ""))
 	node.scale = Vector3.ONE / 16.0
 	node.position = _rest(e)
 	node.layers = PixelView.LAYER_THINGS
@@ -462,7 +468,7 @@ func _add_rope(e: Dictionary, still: bool) -> void:
 	game.world_root.add_child(node)
 	_nodes[e.cell] = node
 	_cut_model(node, e, model)
-	if not still and game.ready_to_play:
+	if not still and game.ready_to_play and not game.placed.still:
 		game.sound.play("hit_stone", (Vector3(e.cell) + Vector3(0.5, int(e.rope), 0.5)) * CELL)
 
 
@@ -555,6 +561,58 @@ func _follow_heat() -> void:
 		_dress(node, model)
 		_cut_model(node, e, model)
 		fit(node)
+
+
+## Thing `e` known from afar was told in full: drawn as it is when its turn comes (_follow_renewed).
+func _on_renewed(e: Dictionary, _whose: bool) -> void:
+	_renewed.append(e)
+
+
+## Draws the things told in full as they are, REDRESS_US a frame: they stand some forty metres off, and a base coming
+## near all at once would stop the frame. On the loading screen all at once.
+func _follow_renewed() -> void:
+	if _renewed.is_empty():
+		return
+	var till := Time.get_ticks_usec() + REDRESS_US if game.ready_to_play else -1
+	var done := 0
+	while done < _renewed.size() and _renew(_renewed[done], till):
+		done += 1
+	_renewed = _renewed.slice(done)
+
+
+## Draws thing `e` as it is now; false when the frame's time (`till`, usec, -1 no end) was over before it was done:
+## what a new look needs (its model, its mesh, its shadow's) is made one a frame and kept, the rest next time.
+func _renew(e: Dictionary, till: int) -> bool:
+	if not game.placed.stands(e):
+		return true
+	if _fires.has(e.cell):
+		if (_fires[e.cell].fire != null) != e.lit:
+			_on_lit_changed(e)
+		_on_fuel_changed(e)
+	var node: Node = _nodes.get(e.cell)
+	# Two things may share a north-west cell (a mat by a door): only its own node.
+	if node == null or node.get_meta("thing", e.item) != e.item:
+		return true
+	if node.has_meta("cut_model"):
+		var model = _model_of(e, int(e.get("turn", 0)))
+		if node.get_meta("cut_model") == model and node.get_meta("text", "") == e.get("text", ""):
+			if e.has("top"):
+				_add_top_lamps(e)
+			return true
+		for part: Callable in [meshes.of, meshes.caster] if node.get_meta("casts", true) else [meshes.of]:
+			if _late(till):
+				return false
+			part.call(model)
+	if _late(till):
+		return false
+	_on_removed(e)
+	_gone.erase(e.cell)
+	_on_added(e, true)
+	return true
+
+
+static func _late(till: int) -> bool:
+	return till >= 0 and Time.get_ticks_usec() > till
 
 
 ## Whether things are still being drawn anew for the heat coming or going (_follow_heat).
@@ -789,6 +847,7 @@ func update() -> void:
 	if cut != _cut_at:
 		_recut(cut)
 	_follow_heat()
+	_follow_renewed()
 	if not _vanes.is_empty():
 		_turn_vanes()
 	bees.update()
@@ -912,12 +971,13 @@ func _on_removed(e: Dictionary) -> void:
 	_vanes.erase(e.cell)
 	bees.remove(e.cell)
 	decor.remove(e.cell)
-	var now := Time.get_ticks_msec()
-	if _gone.size() > 32:
-		for c: Vector3i in _gone.keys():
-			if now - int(_gone[c][2]) > RENEW_MS:
-				_gone.erase(c)
-	_gone[e.cell] = [e.item, e.get("turn", 0), now]
+	if not game.placed.still:
+		var now := Time.get_ticks_msec()
+		if _gone.size() > 32:
+			for c: Vector3i in _gone.keys():
+				if now - int(_gone[c][2]) > RENEW_MS:
+					_gone.erase(c)
+		_gone[e.cell] = [e.item, e.get("turn", 0), now]
 	_forget_hung(e)
 	if _lamps.has(e.cell):
 		game.effects.remove_lamp(_lamps[e.cell])
@@ -953,9 +1013,10 @@ func _roof_over(e: Dictionary, high: float) -> void:
 ## Thing `e` came while playing (not with the world or a joining): set down, its model
 ## `node` (null for a campfire or a light, drawn by Effects) drops into place and lands
 ## with dust and a thud; changed where it stands (a sign written, a thing turned) it does
-## not drop, a turned one hops; what comes with the world comes still and silent.
+## not drop, a turned one hops; what comes with the world comes still and silent (on the loading screen, or with
+## its chunk: RemotePlaced.still).
 func _arrive(e: Dictionary, node: Node3D) -> void:
-	if not game.ready_to_play:
+	if not game.ready_to_play or game.placed.still:
 		return
 	var was: Array = _gone.get(e.cell, [])
 	_gone.erase(e.cell)

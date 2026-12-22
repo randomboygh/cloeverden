@@ -82,7 +82,9 @@ length up to `CHAT_MAX` 160.
   `kick` [why] — the server put it out. Close codes the game joins again after: `CLOSE_SILENT` 4004 (nothing heard
   for `DEAD_AFTER` 20 s), `CLOSE_SLOW` 4005 (a frame the link could not take), `CLOSE_SEAL` 4006 (a message without the right tag), `CLOSE_RENEW` 4010. Builds of different versions do not play together
   (decision 153, 5А: the code must be the same; the data may differ since decision 189). The world through a socket: `chunk` [key, size, bytes] — a chunk's record `WorldGen.pack` in
-  `var_to_bytes` and zstd (the same as in the save), `forget` [key], `cells` [[cell, material]…], `drops`
+  `var_to_bytes` and zstd (the same as in the save), `forget` [key], since protocol version 17 with each chunk what is
+  in it and was not told before (the things in full, lights, blueprint, cargo, fires, holes in the ice,
+  [server.md](server.md) «The far land»), `cells` [[cell, material]…], `drops`
   [key, list] (through the loop — only [key]: the world is one), `taken` [id, from where]. Other players:
   `person` [[number, name, what is worn, in the team, the looks (`Character.looks`), the dyes, why they do not look at
   the game and since when on the server's clock (`Presence`, protocol version 6)]…] — who they are, when
