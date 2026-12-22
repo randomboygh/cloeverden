@@ -37,7 +37,8 @@ tools/                   lint (lint.py), compiling all scripts (parse_check.gd),
 .github/                 CI (workflows/build.yml), the long game every night (workflows/nightly.yml), the test server (workflows/playtest.yml), the Godot setup (actions/godot), the PR template
 docs/                    this documentation (audit/ — audit reports, reports/weekly-audits/ — the weekly audits and open issues, planning/ — earlier hand-off notes (new ones go to the library's `planning/`), planning/archive/ — finished and dropped plans, balance/ — the balance model and tables, testing/ — how to check and CI,
                          security/ — the threat model, protocol defence, command rights, anti-cheat, security tests,
-                         media/ — the README's pictures: the presentation's key art, GIF loops and screenshots, not imported)
+                         media/ — the README's pictures, not imported: the presentation's key art, GIF loops and screenshots, the weeks' videos with their posters (weeks/), the icons of the week in brief (icons/, generated))
+ROADMAP.md               what is planned, told to players (the README links to it)
 ```
 
 In detail by layers and links: [ARCHITECTURE.md](ARCHITECTURE.md); by systems: [SYSTEMS.md](SYSTEMS.md).
@@ -80,6 +81,7 @@ In detail by layers and links: [ARCHITECTURE.md](ARCHITECTURE.md); by systems: [
 | A document about the code | `docs/` (a system — `docs/systems/`) |
 | Game design, a decision, a task | the library: `plan/design/`, the journal in `plan/decisions.md`, `plan/backlog.md` |
 | A screenshot | the library: `cloeverden-builds/<topic>/` and a row in its README |
+| A finished video of the week | the library, and a light copy for the README: `tools/promo/week_media.py`, a line in [WEEKLY_NEWS.md](WEEKLY_NEWS.md) |
 
 New top-level folders are not created without need.
 
@@ -99,6 +101,6 @@ New top-level folders are not created without need.
 - `tools/shot/places.gd`, `tools/shot/shots.gd`: the places and the table of screenshots.
 - `tools/shot/shot_*.gd`: the parts of `tools/shot.gd` (a chain, `shot_base` first; see `docs/systems/testing.md`).
 - `tools/art/biomes/`: the biomes' pictures of the page «Start» of «New world»: the spots (`spots.json`), their shots in the game (`shoot.gd`), the pictures made of them (`pictures.py`).
-- `tools/promo/`: the game's presentation (teaser, screenshots, key art, the GitHub page's GIFs) made from the shots `promo-*` by `make_promo.py` after `promo.json` (its README has the commands); the weekly 9:16 video of the week's novelties by `make_weekly.py`, a week a pair of files in `tools/promo/weekly/` (`<date>.json` scenes and captions, `<date>.gd` its shots, `tools/shot.gd --shots`).
+- `tools/promo/`: the game's presentation (teaser, screenshots, key art, the GitHub page's GIFs) made from the shots `promo-*` by `make_promo.py` after `promo.json` (its README has the commands); the weekly 9:16 video of the week's novelties by `make_weekly.py`, a week a pair of files in `tools/promo/weekly/` (`<date>.json` scenes and captions, `<date>.gd` its shots, `tools/shot.gd --shots`), and its copy for the README by `week_media.py`.
 - `assets/fonts/PressStart2P.ttf`, `assets/fonts/OFL.txt`: the font and its licence.
 - In the library: `plan/history/` (the history of closed topics), `cloeverden-builds/` (pictures), `uploads/`.

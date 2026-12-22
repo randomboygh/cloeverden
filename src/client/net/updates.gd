@@ -19,6 +19,8 @@ const Playtest := preload("res://src/client/net/playtest.gd")
 const PAGE := "https://randomboygh.github.io/cloeverden/"
 const LATEST := PAGE + "latest.json"
 const RELEASES := "https://github.com/%s/releases/latest" % Playtest.REPO
+## Where players bring ideas and questions («Ideas and feedback» of «What's new»): the repository's Discussions.
+const DISCUSSIONS := "https://github.com/%s/discussions" % Playtest.REPO
 ## The builds this device ran: [run] merged and version of this one, of the one before.
 const PATH := "user://versions.cfg"
 ## Seconds after the menu shows before asking, and how long the asking may take.
@@ -166,6 +168,11 @@ static func update() -> void:
 		OS.shell_open("%s/download/%s-linux.tar.gz" % [RELEASES, file])
 	else:
 		OS.shell_open(RELEASES)
+
+
+## Opens the players' talk (DISCUSSIONS) in the system's browser, on the web in a new tab.
+static func open_feedback() -> void:
+	OS.shell_open(DISCUSSIONS)
 
 
 func _ready() -> void:
