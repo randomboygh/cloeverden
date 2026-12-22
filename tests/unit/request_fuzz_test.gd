@@ -273,15 +273,15 @@ func run() -> void:
 		_tell("%d requests of a hacked client change nothing they should not" % requests)
 	if not by_hand:
 		# The start of a server's world: what is closed there is closed by its rules too.
-		var seen := {}
+		var changed := {}
 		for more in 4:
-			if seen.size() < START_CONTROLS.size():
+			if changed.size() < START_CONTROLS.size():
 				_try(START_CONTROLS.size() * 80, 1 + more, START_CONTROLS, false, 0)
 				for what: String in found:
 					if what.contains(" changes the neighbour's start"):
-						seen[what.get_slice(" ", 0)] = true
+						changed[what.get_slice(" ", 0)] = true
 		for kind: String in START_CONTROLS:
-			_check(seen.has(kind), "%s changes the land by the start when none is kept" % kind)
+			_check(changed.has(kind), "%s changes the land by the start when none is kept" % kind)
 	if not by_hand or OS.has_environment("FUZZ_START"):
 		requests = requests if by_hand else START_REQUESTS
 		_try(requests, from, only if not only.is_empty() else kinds.keys(), false, 32)
