@@ -5,7 +5,7 @@ extends "res://src/client/save_choice.gd"
 ## reaches them, and the player, the clock and the props are put back. Once the
 ## player has entered the world, the changed chunks and the player are saved every
 ## INTERVAL seconds, and all at once when the menu opens, the game loses focus or quits;
-## so are the regions of the map the player explored (Minimap), with every MAP_EVERY-th
+## so is the player's map (MapKeeper), its regions with every MAP_EVERY-th
 ## save. The frame takes the save (the chunks packed, the records); a worker thread writes
 ## its files and moves them in on a PC and in the Android app (SaveWriter, optimization row
 ## 17), the browser a step a frame (a chunk, a region, world.json, the moves: row 9). world.json is written as the server writes it
@@ -106,13 +106,12 @@ func _init(g) -> void:
 		JavaScriptBridge.get_interface("cloeverden_save").hidden = _on_hidden
 
 
-## The page was hidden or left: everything is saved and written to the browser's store at
-## once, not in the next frame, which a hidden page does not draw (WA-057).
+## The page was hidden or left: everything is saved (on a server the player's map, MapKeeper) and written to the
+## browser's store at once, not in the next frame, which a hidden page does not draw (WA-057).
 func _page_hidden(_args: Array) -> void:
-	if not active:
-		return
 	flush()
-	JavaScriptBridge.eval(STORE_NOW, true)
+	if game.map_keeper.flush() or active:
+		JavaScriptBridge.eval(STORE_NOW, true)
 
 
 ## Makes `seed_value` and `options` the world to start next time; the world being
@@ -253,8 +252,8 @@ func settle() -> void:
 
 
 ## Takes a save (SaveWriter, not started): the chunks changed (packed now), the player's record, world.json when it is
-## due (WorldText.due) or `whole` (the menu, the game hidden or left) and, with `maps`, the regions of the map painted
-## since they were written.
+## due (WorldText.due) or `whole` (the menu, the game hidden or left) and the map (MapKeeper.put), with `maps` its regions
+## painted since they were written.
 func _begin(maps: bool, whole: bool) -> void:
 	var world: WorldData = game.world
 	var w := SaveWriter.new(store)
@@ -262,16 +261,7 @@ func _begin(maps: bool, whole: bool) -> void:
 		if world.has_chunk(key):
 			w.chunk(key, game.gen.pack(key))
 	world.unsaved.clear()
-	var minimap = game.hud.minimap if game.hud != null else null
-	if maps and minimap != null:
-		for key: Vector2i in minimap.unsaved.keys():
-			var data: PackedByteArray = minimap.save_region(key)
-			if not data.is_empty():
-				w.map(key, data)
-		for key: Vector3i in minimap.caves.unsaved.keys():
-			var data: PackedByteArray = minimap.caves.save_region(key)
-			if not data.is_empty():
-				w.cave(key, data)
+	game.map_keeper.put(w, maps)
 	var now := _world_record()
 	meta = now.meta
 	player_record = now.player
@@ -291,12 +281,7 @@ func _land() -> void:
 	_writer = null
 	w.finish()
 	store.landed(w)
-	var minimap = game.hud.minimap if game.hud != null else null
-	if minimap != null:
-		for key: Vector2i in w.maps_failed:
-			minimap.unsaved[key] = true
-		for key: Vector3i in w.caves_failed:
-			minimap.caves.unsaved[key] = true
+	game.map_keeper.landed(w)
 	if not w.ok:
 		for key: Vector2i in w.chunks:
 			game.world.unsaved[key] = true
@@ -326,6 +311,8 @@ func _world_record() -> Dictionary:
 	# The things placed come from the session (WorldText), not as they were read.
 	m.erase("placed")
 	m.merge(own, true)
+	# A world saved before there were numbers gets its own with this save.
+	m[WorldStore.ID] = WorldStore.id_of(meta)
 	return {"meta": m, "parts": _text.texts_of(m, game.session.placed), "player": player_parts()}
 
 

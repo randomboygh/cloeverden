@@ -15,6 +15,7 @@ is kept by address, and no world has to prove which one it is.
 |---|---|---|
 | The key pair | the device: `user://player.key` (`PlayerKey`), in the saves' export too | yes: whoever has the file is the player everywhere |
 | Who the player is, `Account.key` | the server: `h:` + SHA-256 of the public half (`Seal.name_of`), in `access.json`; its first 32 digits name the record `players/<…>.json` | no |
+| What the player's map of a server's world is kept under, on their device | told by the server at each join: a hash of the world's number and of who the player is (`WorldStore.map_name`, [../saving.md](../saving.md)) | no; it opens nothing, and says nothing of the number |
 | The keys servers gave before protocol 16 | the device: `user://servers.cfg`, section `keys`, by address; the server keeps their hashes in the same places | yes, until the character has gone over |
 
 ## Coming in

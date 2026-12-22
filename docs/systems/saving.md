@@ -3,22 +3,25 @@
 Status: ACTIVE. A Russian copy: [saving_RU.md](saving_RU.md).
 
 **Purpose.** To save the world on the device: only what the player changed (the generator makes the rest
-again from the seed), the player, the clock, things on cells, the explored map; to open a saved world and to
-convert the saves of old versions.
+again from the seed), the player, the clock, things on cells, the explored map (of a server's world too); to open a
+saved world and to convert the saves of old versions.
 
 **Files**
 - `src/shared/world/world_store.gd` — the world's files under `user://saves` (in a browser — IndexedDB): a
-  folder per world (`world_dir(seed, options)`), `world.json` (the seed, settings, mods, levels, the clock,
+  folder per world (`world_dir(seed, options)`), `world.json` (the world's own number `id`, the seed, settings, mods, levels, the clock,
   things, plots `territory`, blueprints `plans`, nature's light layer `nature` — what lies its time and what was
   gathered this spring on the chunks nobody changed, `WorldData.lights_to_list`; the fields — [../DATA_MODEL.md](../DATA_MODEL.md), «Saves»),
   `players/<name>.json` (the place and the modules' parts), `chunks/<cx>_<cz>.bin` (a changed chunk:
-  `WorldGen.pack`, `store_var`, zstd), `map/<rx>_<rz>.bin` (a region of the map, `store_var` packed with FastLZ since optimization row 9, zstd before: both read alike), `map/cave_<rx>_<band>_<rz>.bin` (a region of the map of the caves, `CaveMap`, the same way; `WorldStore.read_caves`, `SaveWriter.cave`), `current.json` (which world
+  `WorldGen.pack`, `store_var`, zstd), `map/<rx>_<rz>.bin` (a region of the map, `store_var` packed with FastLZ since optimization row 9, zstd before: both read alike), `map/cave_<rx>_<band>_<rz>.bin` (a region of the map of the caves, `CaveMap`, the same way; `WorldStore.read_caves`, `SaveWriter.cave`), `map/marks.json` and more of the map (`MapKeeper` below), `current.json` (which world
   to start from), `world.json.bak` (the `world.json` before the last save). A file is written beside and moved
   over: an interrupted write leaves the old one whole. A save of several files is written beside first
   (`write_chunk(key, d, true)`, `put_beside`) and moved together by `commit` only when every write went well,
   `world.json` last (`move_world`: the one there, if it was read whole or written here, becomes the backup);
   `discard` drops a failed one. `read_world(dir)` / `open_world()` — the one reading of a save for single player,
   the server and `list_worlds`: `world.json`, else `world.json.bak` (`backup`), else an `error`.
+  `id_of(meta)` — the world's own number, 32 random hex figures: a world without one (new, or saved before 2026-12-22)
+  gets it with its first save, a copy of the folder keeps it, a world made anew gets another. It lets nobody in and is
+  told to nobody: `map_name(id, who)` is what each player's game knows the world of a server by (`MapKeeper` below).
   `FORMAT` (= `SaveMigrations.FORMAT`, 2); `read_player(name)` (a player's record, migrated); `list_worlds`, `erase`; `PLAYERS`, `ACCESS` and `was_hosted(dir)` name what a server keeps
   in the same folder.
 - `src/client/old_saves.gd` — on PC, the saves kept under a former name of the game (`OldSaves.FORMER`, the
@@ -26,8 +29,8 @@ convert the saves of old versions.
   and the former folder deleted ([../RENAMING.md](../RENAMING.md)).
 - `src/client/ui/saves_file.gd` — the saves as one file, «Settings» → «Other» → «Saves» (`SavesFile`):
   «Export to a file» packs a zip of `saves.json` (`{"kind": "saves", "format", the game, its version, the
-  platform, when}`), `user/<path>` for what `KEPT` names of `user://` (the worlds' folder and the settings'
-  files: `settings.cfg`, `servers.cfg`, `player.key` by which servers know the player, `server.cfg`, `book.cfg`, `versions.cfg`;
+  platform, when}`), `user/<path>` for what `KEPT` names of `user://` (the worlds' folder, the maps of the servers'
+  worlds and the settings' files: `settings.cfg`, `servers.cfg`, `player.key` by which servers know the player, `server.cfg`, `book.cfg`, `versions.cfg`;
   caches, logs and the journal stay out, a half-written `.tmp` too) and `content/<path>` for one's own mods
   (`ModFiles.extra_dir`), and hands it over (the system's save dialog, the browser's download; on Android into
   `Download/<the game>` of the shared storage through MediaStore, no dialog: `AndroidFiles` below); «Import from a
@@ -35,7 +38,9 @@ convert the saves of old versions.
   it answers with, `AndroidFiles` below; a file input of the page): a world of here saved later than
   the file's (`saved` of their `world.json`) stays, else the file's takes its folder whole; the mods' and the
   settings' files take the place of those here (`player.key` only where the device has none: nobody turns into
-  another player, [network/identity.md](network/identity.md)), a world's `summary.json` after its `world.json`, the settings
+  another player, [network/identity.md](network/identity.md)); the maps of the servers' worlds come only with that key or to
+  a device that has the same one, each when it was saved later than the one here (`saved` of its `map/marks.json`); a
+  world's `summary.json` after its `world.json`, the settings
   last. Only those paths are written (`target`: plain names, `KEPT`, `ModFiles.valid_path`), each file's size
   taken from the zip's own list first (`ModZip.sizes_at`). Both are an object that does a few files a `step`
   (the menu shows the per cent); while a zip is taken the world in play is no more saved and the settings no
@@ -71,8 +76,26 @@ convert the saves of old versions.
   a store at a time; a writer let go while its task runs waits for it.
 - `src/shared/world/save_migrations.gd` — every step that makes a save of an older format into the format of
   now, in one file (see «Formats and migrations» below).
+- `src/client/map_keeper.gd` — the player's map on their device, whatever world they play (`MapKeeper`; decision 245,
+  queue 2ю item 3): the regions of the land and of the caves, `map/marks.json` (`{"format", "saved" (Unix time),
+  "markers", "trail"}`: `Markers`, `Trail`), `map/passed.bin` (what the teammates were passed of it, `MapShare.to_dict`)
+  and, on a server, `map/seen.bin` (what the player saw of strangers, `Seen.pack`, [network/client.md](network/client.md)).
+  A world of this device has it in its own folder, written with the world's save (`put`, `landed`): the markers when they
+  changed, the rest with every `MAP_EVERY`-th save; in a save of before `marks.json` the markers and the trail are in the
+  player's record and are taken from there once (`open`). **A server keeps no player's map**: the game does, in
+  `user://maps/<name>/`, `name` told by the welcome (`map`, `WorldStore.map_name`: a hash of the world's number and the
+  player, so the same at any address of the server and in a copy of the world, and another for each player). `join` puts it
+  back before the server's first events are taken; `update` writes it every `INTERVAL` 120 s and `SOON` 10 s after a
+  marker changed or a teammate's map was added, `flush` at once when the menu opens, the game is hidden or left, `close`
+  the last time when the connection is gone (the player may be in from another window by then), `stop` ends it with no
+  last write (all data cleared, `Settings.wipe_all`). Only what changed is
+  written, by a `SaveWriter` like the world. The first time in a world that is a copy of one of this device the map comes
+  from that one (`WorldStore.world_of_map`); then the two part. The maps of the servers' worlds take at most `LIMIT` 64 MB
+  together, in the browser, which holds its files in memory, `LIMIT_WEB` 16 (`trim`, at a join): the ones written longest
+  ago go first, then the regions of this one painted longest ago. A server made in this game plays a world of this device,
+  so its map is that world's, the one single player has. Off in tests, tools and bots (`enabled`).
 - `src/client/save_game.gd` — when to write: once per `INTERVAL` (30 s): the snapshot (chunks packed, the
-  world's record, the map's regions with every `MAP_EVERY`-th save, 2 min) in a frame of its own, then its files
+  world's record, the map with every `MAP_EVERY`-th save, 2 min) in a frame of its own, then its files
   by a worker thread on a PC and in the Android app (`SaveWriter`, optimization row 17; ended in the first frame it
   is done, `_land`), in the browser a step a frame (a chunk, a region — FastLZ, ~5× quicker than zstd, not read
   back: `WorldStore.write_map_at` —, the player, `world.json` joined, its file written, the summary, then
@@ -115,8 +138,8 @@ the cheats work). `src/client/game/moving.gd` (`Moving`): where to (a new world 
 one, or another saved world: `Moving.others`), the columns there (typed, may be left empty: then where the player was
 in that world, or its spawn), the radius of what goes (`Relocation.RADII`, 24 by default) and «Keep a copy here».
 `start` gathers what the player made round them (`Relocation.gather`), adds the player's parts
-(`SaveGame.player_parts` without the place, the markers and what of the character belongs to that world:
-`Moving.carried`), writes it as JSON to `moving.json` beside the worlds (`WorldStore.root`; a copy in
+(`SaveGame.player_parts` without the place and what of the character belongs to that world; the map with its markers
+stays too: `Moving.carried`), writes it as JSON to `moving.json` beside the worlds (`WorldStore.root`; a copy in
 `moving_last.json` stays), takes it out of this world unless a copy stays (`Relocation.take_out`), saves and starts
 the scene again in the world asked for (`switch_world`, `replace_world` for a new one). That scene reads the file
 right after `choose_world` (`Moving.read`, only when it names this world): the player's record is made of the parts

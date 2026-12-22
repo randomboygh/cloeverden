@@ -228,7 +228,8 @@ A server's host can add bots the server plays itself (`src/server/server_bot.gd`
 
 Each shared system gives and takes its own state itself (`to_dict` / `from_dict`, `to_list`); the client's
 `save_game.gd` decides when to write and registers the player's parts by `save.track(name, object)`; the
-files are written and old saves converted by the shared `world_store.gd` (`materials_of`, `CONTENT`). In
+files are written and old saves converted by the shared `world_store.gd` (`materials_of`, `CONTENT`). The player's map
+is their game's own, on a server too (`map_keeper.gd`): a server keeps none. In
 detail: [systems/saving.md](systems/saving.md).
 
 ## How to extend

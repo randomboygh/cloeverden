@@ -85,12 +85,14 @@ const DeathScreen := preload("res://src/client/ui/death_screen.gd")
 const DeathFx := preload("res://src/client/view/death_fx.gd")
 const ButtonTips := preload("res://src/client/ui/button_tips.gd")
 const SaveGame := preload("res://src/client/save_game.gd")
+const MapKeeper := preload("res://src/client/map_keeper.gd")
 const OldSaves := preload("res://src/client/old_saves.gd")
 const Away := preload("res://src/client/away.gd")
 const PresenceWatch := preload("res://src/client/presence_watch.gd")
 const SoundScript := preload("res://src/client/audio/sound.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Trail := preload("res://src/client/game/trail.gd")
+const Seen := preload("res://src/client/game/seen.gd")
 const Team := preload("res://src/client/game/team.gd")
 const Crew := preload("res://src/client/game/crew.gd")
 const Trade := preload("res://src/client/game/trade.gd")
@@ -178,6 +180,8 @@ var gathering: Gathering
 var markers: Markers
 ## The way the player walked lately, drawn on the maps.
 var trail: Trail
+## What the player saw of others on earlier visits of a server's world, for the maps.
+var seen: Seen
 ## The player's team and the invitations to one, as the server tells them.
 var team: Team
 ## Work in a group: what the player may join and whom they help, as the server tells it.
@@ -237,6 +241,8 @@ var sound: SoundScript
 ## The players' music heard (decision 210): melodies, live notes, the player's own melodies.
 var instruments: InstrumentsScript
 var save: SaveGame
+## The player's map kept on their device: with the save, or for a server's world by itself.
+var map_keeper: MapKeeper
 ## The game in the background: muted, a game here paused.
 var away: Away
 ## Tells the server whether the player looks at the game (Presence).
