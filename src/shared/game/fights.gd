@@ -38,8 +38,10 @@ const HEIGHT := 1.5
 const KNOCK := 3.0
 const HOP := 1.5
 
-## A player hit another: `by` hit `to`, taking `damage` health.
-signal hit(by, to, damage: float)
+## A player hit another out of a duel: `by` hit `to` with `item` (the weapon's id, "" a bare hand), taking `damage` health.
+signal hit(by, to, damage: float, item: String)
+## A blow or a shot of `by` at a player they may hit met nobody (ActionsFight).
+signal missed(by)
 
 ## The rules (Rules: pvp, pvp_damage, newcomer_minutes, fight_tag, revive_shield), the teams
 ## (Teams), the land (Territory), the duels (Duels) and the circle round the start (Peace).
@@ -194,11 +196,11 @@ func on_line(who, players: Array, dir: Vector2, reach: float, grace: float):
 	return best
 
 
-## `who` hits `other` with `power` (the weapon's) from world point `from`: when they may
+## `who` hits `other` with `power` (that of weapon `item`, "" a bare hand) from world point `from`: when they may
 ## (why_not; else a word to `who`), `other` loses `pvp_damage` × power health, is thrown
 ## back and hears who hit them; both are tagged; `who` loses their protection. Whether
 ## the blow landed.
-func strike(who, other, power: int, from: Vector3) -> bool:
+func strike(who, other, power: int, from: Vector3, item := "") -> bool:
 	var no := why_not(who, other)
 	if not no.is_empty():
 		if not no.get("quiet", false):
@@ -221,7 +223,6 @@ func strike(who, other, power: int, from: Vector3) -> bool:
 	if away.length() > 0.01:
 		other.body.knock(away, KNOCK, HOP)
 	if duel:
-		hit.emit(who, other, damage)
 		return true
 	other.nag("pvp_hit", Lang.line("[you_were_hit_by_player]", [name]) if name != "" else "[you_were_hit]")
 	for id in [a, b]:
@@ -229,7 +230,7 @@ func strike(who, other, power: int, from: Vector3) -> bool:
 			var p = who if id == a else other
 			p.nag("pvp_tag", Lang.line("[fight_for_s_you_cant]", [ceili(_tag_time())]))
 		tags[id] = _tag_time()
-	hit.emit(who, other, damage)
+	hit.emit(who, other, damage, item)
 	return true
 
 

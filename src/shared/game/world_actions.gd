@@ -90,6 +90,7 @@ func act_in_front(who, top: int) -> Dictionary:
 	var blow := strike(who, Tools.hunts(arm))
 	if not blow.is_empty():
 		return blow
+	miss(who)
 	var strong := strong_blow(who)
 	if not strong.is_empty():
 		return strong

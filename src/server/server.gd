@@ -120,6 +120,7 @@ func poll() -> void:
 ## to them (stream_room, 2026-11-27 audit NET-1).
 func flush() -> void:
 	_tell_cheats()
+	_note_fighters(_now())
 	if session != null and session.rules != null:
 		var d: Dictionary = session.rules.to_dict()
 		if d != _rules_sent:
@@ -140,3 +141,21 @@ func flush() -> void:
 		elif a.peer == null:
 			# Lingering without a connection, or a bot: nothing piles up (rejoin sends it all).
 			a.link.drop_events()
+
+## Every NOTED_EVERY seconds at `now` the journal of fights (FightLog) takes what each connected player did since: the
+## seconds they were here, the server's work their requests took, their steps refused (Player.refused_moves).
+func _note_fighters(now: float) -> void:
+	var passed := now - _noted_at
+	if session == null or passed < NOTED_EVERY:
+		return
+	if _noted_at >= 0.0:
+		for key in accounts:
+			var a: Account = accounts[key]
+			if a.bot or a.peer == null:
+				continue
+			var told: int = a.link.who.refused_moves
+			for n: Array in [["time", passed], ["work", a.work], ["steps", told - a.refused]]:
+				session.fight_log.note(a.id, a.name, n[0], n[1])
+			a.refused = told
+			a.work = 0.0
+	_noted_at = now

@@ -156,6 +156,7 @@ enum { ROLE_PLAYER, ROLE_HOST, ROLE_OWNER, ROLE_CONSOLE }
 const COMMANDS := {"who": ROLE_HOST, "say": ROLE_HOST, "motd": ROLE_HOST, "kick": ROLE_HOST, "give": ROLE_HOST,
 	"tp": ROLE_HOST, "ban": ROLE_HOST, "unban": ROLE_HOST, "bans": ROLE_HOST, "whitelist": ROLE_HOST,
 	"hosts": ROLE_HOST, "help": ROLE_HOST, "?": ROLE_HOST, "security": ROLE_HOST, "reload": ROLE_HOST,
+	"kills": ROLE_HOST, "stats": ROLE_HOST,
 	"op": ROLE_OWNER, "deop": ROLE_OWNER, "stop": ROLE_OWNER,
 	# Who may put their own mods on the server from the editor (may_author).
 	"author": ROLE_OWNER, "unauthor": ROLE_OWNER, "authors": ROLE_HOST,
@@ -172,6 +173,8 @@ const BY_KEY := ["banned_keys", "hosts", "owners", "authors", "cheaters"]
 ## about one player (the others are counted into the next).
 const SECURITY_KEPT := 500
 const SECURITY_EVERY := 10.0
+## Seconds between two notes of each player's refusals and work in the journal of fights (Server._note_fighters).
+const NOTED_EVERY := 5.0
 ## Letters a name may have.
 const NAME_MAX := 24
 ## The codes a connection is closed with: 1000 the client's own goodbye, 1001 the
@@ -276,6 +279,10 @@ class Account extends RefCounted:
 	var rejoins_at := -INF
 	## What its game was last told of the cheats (Protocol.CHEATS_MAY); [] nothing yet.
 	var cheats_told: Array = []
+	## Seconds of the server's work its requests took since they were last noted, and its steps refused as noted then
+	## (Server._note_fighters).
+	var work := 0.0
+	var refused := 0
 
 	## The times it may be let in at `now` (REJOIN_GAP).
 	func rejoins_now(now: float) -> float:
@@ -295,6 +302,8 @@ var tcp := TCPServer.new()
 var peers: Array[Peer] = []
 ## The accounts by key.
 var accounts := {}
+## When the players' refusals and work were last noted (_note_fighters).
+var _noted_at := -1.0
 var next_id := 1
 var listening := false
 ## The animals were let into the world (with the first player: they come around people).

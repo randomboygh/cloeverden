@@ -46,7 +46,7 @@ func strike(who, far := true, dir := Vector2.ZERO) -> Dictionary:
 			return {}
 		attacked.emit(who)
 		var tool: Dictionary = weapon if not weapon.is_empty() else who.tool()
-		var landed: bool = fights.strike(who, other, drawn_blow(who, tool, tool.power), at)
+		var landed: bool = fights.strike(who, other, drawn_blow(who, tool, tool.power), at, who.held() if not weapon.is_empty() else "")
 		if tool.tool != "hand":
 			who.use_tool()
 		var blow := _work(tool.swing, "", other.position + Vector3(0.0, 0.6, 0.0))
@@ -178,6 +178,25 @@ const STRIKE_CLOSE := 0.5
 ## The share of a swing at which the blow meets the animal (frame 3 of the slash, as the
 ## client's Controls.STRIKE): it takes fright then (Wildlife.hurt).
 const BLOW_AT := 0.5
+
+
+## How much farther than a blow reaches (world units) another player before `who` in a fight still counts as aimed at
+## and missed (miss).
+const MISS_BY := 1.0
+
+
+## A press with a weapon in hand struck nobody (strike): a miss for the journal of fights (FightLog) when `who` is in a
+## fight and a player they may hit stands before them, not far out of reach.
+func miss(who) -> void:
+	if fights == null or people.size() < 2 or fights.tag_left(owner_id(who)) <= 0.0 or Tools.weapon(who.held()).is_empty():
+		return
+	_note_missed(who, fights.in_front(who, people, Vector2(who.facing_step()), fights.STRIKE_REACH + MISS_BY, fights.STRIKE_CONE))
+
+
+## `who` aimed at player `other` (null for nobody) and missed: told (Fights.missed) when they may hit them.
+func _note_missed(who, other) -> void:
+	if other != null and fights.why_not(who, other).is_empty():
+		fights.missed.emit(who)
 
 
 ## The other player in front of `who` (Fights.in_front along `dir`) whom `who` may hit; a
@@ -411,7 +430,9 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	var power := shot_power(item, share)
 	if a != null:
 		_wound(who, a, _blow(who, "hunt", power), from.distance_to(end) / SHOT_SPEED)
-	var struck: bool = foe != null and fights.strike(who, foe, power, at)
+	var struck: bool = foe != null and fights.strike(who, foe, power, at, item.id)
+	if not struck and a == null and target.is_empty():
+		_note_missed(who, fights.on_line(who, people, aimed, reach, SHOT_GRACE) if fights != null and people.size() >= 2 else null)
 	if not target.is_empty():
 		train(who, target, item.swing)
 		did.emit(who, "training", target.item)

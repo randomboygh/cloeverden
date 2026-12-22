@@ -182,7 +182,10 @@ func dig_at(who, cell: Vector3i, normal: Vector3i) -> Dictionary:
 	if not digs:
 		# A sword digs nothing: at the ground it swings all the same, as at the air.
 		if t.tool == "sword":
-			return swing_air(who, (Vector3(cell) + Vector3(0.5, 1.0, 0.5)) * CELL)
+			var blow := swing_air(who, (Vector3(cell) + Vector3(0.5, 1.0, 0.5)) * CELL)
+			if not blow.get("hit", false):
+				miss(who)
+			return blow
 		who.nag("tool", Tools.lacking(t, dug_record(cell)))
 		return {}
 	return crewed(dig(who, dig_targets(who, Tools.area_cells(cell, normal), t), cell_swing(t, cell)), "dig")
