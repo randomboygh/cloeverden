@@ -8,6 +8,8 @@ func load() -> void:
 	var cfg := ConfigFile.new()
 	# A file cut while written is read from the one before (save; audit UI-107).
 	if cfg.load(path) != OK and cfg.load(path + ".bak") != OK:
+		# The first start of all (each start since keeps a file: use_language): a newcomer is shown the controls.
+		values.controls_due = true
 		return
 	_test_saved = {}
 	for k: String in TEST_SAVED:
