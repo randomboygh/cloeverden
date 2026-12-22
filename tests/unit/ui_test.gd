@@ -1970,27 +1970,26 @@ func _test_ask_card() -> void:
 	duel.free()
 
 
-## One streak of light to a line of frames (GlintLines): it runs through all that stand level as the light goes over
-## the sky, and down all along a side; what stands under or behind them has none, what stands clear of them its own.
+## One streak of light to a line of edges (GlintLines): the upper edges on one level share one, the lit sides on one
+## upright another, any other edge has its own, and it runs through its whole line as the light goes over the sky.
 func _test_glint_lines() -> void:
 	var light := [UiLight.place, UiLight.rise, UiLight.side]
 	var tab := _glint_frame(Rect2(10, 10, 60, 30))
-	var card := _glint_frame(Rect2(74, 16, 100, 48))
+	var card := _glint_frame(Rect2(74, 12, 100, 48))
 	var close := _glint_frame(Rect2(200, 10, 30, 30))
-	var low := _glint_frame(Rect2(10, 80, 226, 30))
-	var clear := _glint_frame(Rect2(300, 130, 40, 30))
-	var thin := _glint_frame(Rect2(10, 0, 60, 18))
-	GlintLines._shown = [thin, low, close, tab, clear, card] as Array[GlintLines.Frame]
+	var step := _glint_frame(Rect2(240, 16, 40, 30))
+	var low := _glint_frame(Rect2(10, 80, 220, 30))
+	var frames := [low, close, tab, step, card] as Array[GlintLines.Frame]
+	GlintLines._shown = frames
 	GlintLines._lines = []
 	GlintLines._right = true
-	GlintLines._part(GlintLines._shown)
-	var across := GlintLines._lines.filter(func(l: GlintLines.Line) -> bool: return not l.upright)
-	var upright := GlintLines._lines.filter(func(l: GlintLines.Line) -> bool: return l.upright)
-	_check(across.map(func(l: GlintLines.Line) -> Array: return l.frames) == [[tab, card, close], [clear]],
-		"frames that stand level are one line, what is under it or too thin is on none, what is clear of it on its own")
-	_check(upright.map(func(l: GlintLines.Line) -> Array: return l.frames) == [[clear], [close, low]],
-		"down the light's side the frames ending there are one line, those behind them on none")
-	# The light over the whole sky: one streak on the row all the way, and every frame of the row has it in its turn.
+	GlintLines._part(frames)
+	var lines := func(upright: bool) -> Array:
+		return GlintLines._lines.filter(func(l: GlintLines.Line) -> bool: return l.upright == upright).map(
+			func(l: GlintLines.Line) -> Array: return l.frames)
+	_check(lines.call(false) == [[tab, card, close], [step], [low]], "the upper edges on one level are one line, any other its own")
+	_check(lines.call(true) == [[tab], [card], [close, low], [step]], "the sides on one upright are one line, any other its own")
+	# The light over the whole sky: every line has one streak all the way, and every frame of it has it in its turn.
 	UiLight.side = 1.0
 	var had := {}
 	var lengths := {}
@@ -1998,22 +1997,31 @@ func _test_glint_lines() -> void:
 		UiLight.place = 1.0 - i / 100.0
 		UiLight.rise = i / 100.0
 		GlintLines._put()
-		var long := 0.0
-		for f: GlintLines.Frame in [tab, card, close]:
-			for piece in f.lit.filter(func(r: Rect2) -> bool: return r.position.y == f.rect.position.y + GlintLines.BAND_IN):
-				long += piece.size.x
-				had[f] = true
-		lengths[long] = true
-		for f: GlintLines.Frame in [close, low]:
-			if f.lit.any(func(r: Rect2) -> bool: return r.position.x == f.rect.end.x - GlintLines.BAND_IN - GlintLines.BAND):
-				had[[f]] = true
-	_check(lengths.size() == 1 and had.has_all([tab, card, close]),
-		"one streak of one length runs through every frame of the row: %s" % [lengths.keys()])
-	_check(had.has_all([[close], [low]]) and thin.lit.is_empty(), "and one through every frame down the side")
-	# A list scrolled up under its top: the row whose upper edge is out of sight passes the streak on.
-	card.place.clip = Rect2(0, 40, 400, 400)
-	GlintLines._find(card, Transform2D())
-	_check(card.top.y == 0.0 and card.side.y > 0.0, "an edge scrolled out of sight takes no streak")
+		for l in GlintLines._lines:
+			var long := 0.0
+			for f in l.frames:
+				for piece in (f.upright if l.upright else f.across):
+					long += piece.size.y if l.upright else piece.size.x
+					had[[l, f]] = true
+			lengths[l] = lengths.get(l, []) + ([] if long in lengths.get(l, []) else [long])
+	_check(lengths.values().all(func(a: Array) -> bool: return a.size() == 1 and a[0] > 0.0),
+		"every line has one streak of one length wherever the light is: %s" % [lengths.values()])
+	_check(GlintLines._lines.all(func(l: GlintLines.Line) -> bool: return l.frames.all(
+		func(f: GlintLines.Frame) -> bool: return had.has([l, f]))), "and it runs through every frame of the line")
+	_check(frames.filter(func(f: GlintLines.Frame) -> bool: return f.tip.is_finite()).size() == 3,
+		"a line across has one lit end, for the spark")
+	# Overhead the sides are not lit.
+	UiLight.side = 0.5
+	GlintLines._put()
+	_check(frames.all(func(f: GlintLines.Frame) -> bool: return f.upright.is_empty()),
+		"no streak down a side while the light is overhead")
+	# A list scrolled up under its top: the row whose upper edge is out of sight has no streak on it.
+	low.place.clip = Rect2(0, 90, 400, 400)
+	GlintLines._find(low, Transform2D())
+	GlintLines._lines = []
+	GlintLines._part(frames)
+	GlintLines._put()
+	_check(low.top.y == 0.0 and low.side.y > 0.0 and low.across.is_empty(), "an edge scrolled out of sight has no streak")
 	_check(GlintLines._layers([tab, card, low] as Array[GlintLines.Frame]).size() == 1
 		and GlintLines._layers([low, _glint_frame(Rect2(0, 60, 90, 90))] as Array[GlintLines.Frame]).size() == 2,
 		"a window over a window is lit by itself")

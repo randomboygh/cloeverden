@@ -18,7 +18,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Process | Recipes | Made at |
 |---|---|---|
 | Crafting (`craft`) | 305 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 51 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
+| Refining (`refine`) | 52 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 72 | Campfire, Smokehouse, Kiln |
 
@@ -356,10 +356,11 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Puffball powder `plants:puffball_powder` | Puffball powder ×2 | Puffball ×1 | Drying rack | — | 8 s | Herbalism 4 | 4 | 2. Wood, bone and leather | — |
 | Plank of driftwood `resources:planks_from_driftwood` | Planks ×1 | Driftwood ×1 | Workbench | axe | 2 s | — | 4 | 1. Primitive tools | Planks `tools:planks` |
 | Dried seaweed `resources:dried_seaweed` | Dried seaweed ×1 | Seaweed ×2 | Drying rack | — | 6 s | Cook 1 | 4 | 2. Wood, bone and leather | — |
-| Compost from rot `plants:compost_from_rot` | Compost ×2 | Rot ×4 | Compost bin | — | 30 s | Farm 2 | 6 | 1. Primitive tools | Compost from seaweed `plants:compost_from_seaweed`, Compost from grass `plants:compost_from_fiber`, Compost from weeds `plants:compost_from_weeds` |
-| Compost from seaweed `plants:compost_from_seaweed` | Compost ×1 | Seaweed ×3 | Compost bin | — | 30 s | Farm 2 | 6 | 1. Primitive tools | Compost from rot `plants:compost_from_rot`, Compost from grass `plants:compost_from_fiber`, Compost from weeds `plants:compost_from_weeds` |
-| Compost from grass `plants:compost_from_fiber` | Compost ×1 | Fiber ×10 | Compost bin | — | 40 s | Farm 2 | 6 | 1. Primitive tools | Compost from rot `plants:compost_from_rot`, Compost from seaweed `plants:compost_from_seaweed`, Compost from weeds `plants:compost_from_weeds` |
-| Compost from weeds `plants:compost_from_weeds` | Compost ×1 | Weeds ×4 | Compost bin | — | 30 s | Farm 2 | 6 | 1. Primitive tools | Compost from rot `plants:compost_from_rot`, Compost from seaweed `plants:compost_from_seaweed`, Compost from grass `plants:compost_from_fiber` |
+| Compost from rot `plants:compost_from_rot` | Compost ×2 | Rot ×4 | Compost bin | — | 30 s | Farm 2 | 6 | 1. Primitive tools | Compost from seaweed `plants:compost_from_seaweed`, Compost from grass `plants:compost_from_fiber`, Compost from manure `animals:compost_from_manure`, Compost from weeds `plants:compost_from_weeds` |
+| Compost from seaweed `plants:compost_from_seaweed` | Compost ×1 | Seaweed ×3 | Compost bin | — | 30 s | Farm 2 | 6 | 1. Primitive tools | Compost from rot `plants:compost_from_rot`, Compost from grass `plants:compost_from_fiber`, Compost from manure `animals:compost_from_manure`, Compost from weeds `plants:compost_from_weeds` |
+| Compost from grass `plants:compost_from_fiber` | Compost ×1 | Fiber ×10 | Compost bin | — | 40 s | Farm 2 | 6 | 1. Primitive tools | Compost from rot `plants:compost_from_rot`, Compost from seaweed `plants:compost_from_seaweed`, Compost from manure `animals:compost_from_manure`, Compost from weeds `plants:compost_from_weeds` |
+| Compost from manure `animals:compost_from_manure` | Compost ×2 | Manure ×2, Fiber ×4 | Compost bin | — | 30 s | Farm 2 | 6 | 1. Primitive tools | Compost from rot `plants:compost_from_rot`, Compost from seaweed `plants:compost_from_seaweed`, Compost from grass `plants:compost_from_fiber`, Compost from weeds `plants:compost_from_weeds` |
+| Compost from weeds `plants:compost_from_weeds` | Compost ×1 | Weeds ×4 | Compost bin | — | 30 s | Farm 2 | 6 | 1. Primitive tools | Compost from rot `plants:compost_from_rot`, Compost from seaweed `plants:compost_from_seaweed`, Compost from grass `plants:compost_from_fiber`, Compost from manure `animals:compost_from_manure` |
 | Berry ice `tools:berry_ice` | Berry ice ×1 | Ice ×1, Berries (any) ×3 | hands | — | 3 s | Cook 1 | 3 | 1. Primitive tools | — |
 | Coarse cloth `tools:cloth_from_cord` | Cloth ×1 | Cord ×4 | Loom | — | 6 s | Craftsmanship 1 | 6 | 2. Wood, bone and leather | Cloth from yarn `animals:cloth_from_wool_yarn`, Linen cloth `plants:cloth` |
 | Fluffy yarn `animals:wool_yarn` | Fluffy yarn ×1 | Hare fluff ×3 | hands | — | 3 s | — | 1 | 0. Survival without tools | — |

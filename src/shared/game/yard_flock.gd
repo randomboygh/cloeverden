@@ -6,7 +6,8 @@ extends "res://src/shared/game/yard_base.gd"
 ## `nest`, `coop`: a store; Placed.nests), on the ground where none stands; with no room in any of them it
 ## waits till one is emptied, and so does one whose land is not in memory and that has no nest. Every
 ## `sheds_days` of them one that `sheds` leaves that on the ground where it goes, if anyone keeps that land.
-## A young one (its species' `grows_to`) is grown up after `grows_days` of them.
+## A young one (its species' `grows_to`) is grown up after `grows_days` of them. The droppings (`dung`, one in
+## `dung_days` of them) it leaves by night where it sleeps (yard.gd).
 ##
 ## Brooding: with a `clutch` of its eggs left in a nest or a coop near, its `mate` of the same owner or team
 ## in the yard, and spring or a fire burning within HEARTH of the nest, a hen sits down on them, on average
@@ -94,6 +95,8 @@ func _starved(a, spec: Dictionary) -> void:
 func _give(a, spec: Dictionary, grown: float, walks: bool) -> void:
 	if a.brood != null:
 		return
+	if gives_dung(spec):
+		a.dung = minf(a.dung + grown / float(spec.dung_days), dung_most(spec))
 	var was: float = a.good
 	if not a.due:
 		# While an egg waits to be laid the next one does not grow.
@@ -105,6 +108,17 @@ func _give(a, spec: Dictionary, grown: float, walks: bool) -> void:
 		_leave(a.pos, spec.sheds, 1)
 	if not spec.grows_to.is_empty() and a.good >= float(spec.grows_days):
 		_grow(a, spec)
+
+
+## Whether an animal of species `spec` leaves droppings (its `dung`, an item of a bundle that is on).
+static func gives_dung(spec: Dictionary) -> bool:
+	return spec.dung != "" and Items.has(spec.dung)
+
+
+## The most droppings an animal of species `spec` has to leave at once, however long no one was near: what is older
+## would have rotted away by now (the item's `lies_days`).
+static func dung_most(spec: Dictionary) -> float:
+	return maxf(1.0, float(Items.get_item(spec.dung).get("lies_days", 3.0)) / float(spec.dung_days))
 
 
 ## Whether a whole number of `every` lies between `was` and `now`.

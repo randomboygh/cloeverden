@@ -76,6 +76,7 @@ func _test_requests() -> void:
 	_test_requests_far_animal()
 	_test_requests_tame()
 	_test_requests_tend()
+	_test_requests_whistle()
 	_test_requests_throw()
 	_test_requests_respawn()
 	_test_requests_nag()
@@ -973,6 +974,27 @@ func _test_requests_tend() -> void:
 	_check(out.owner == a.id and is_equal_approx(out.food, 0.4) and is_equal_approx(out.good, 2.5), "as hungry as it went in, as far as it had grown (%.2f, %.2f)" % [out.food, out.good])
 	a.hands = hands
 	s.wildlife._remove(out)
+	host.flush(net)
+	events.clear()
+
+
+## A whistle (Protocol.GESTURE) calls the player's own animals through the server, once in the time it takes, and is seen
+## and heard by the others as any gesture; another's animals do not heed it.
+func _test_requests_whistle() -> void:
+	var hare = s.wildlife.release("animals:rabbit", at + Vector3(8.0, 0.0, 0.0), a.id)
+	hare.stay = hare.pos
+	var theirs = s.wildlife.release("animals:rabbit", at + Vector3(0.6, 0.0, 0.6), a.id + 1)
+	theirs.stay = theirs.pos
+	_check(net.request(Protocol.GESTURE, ["wave"]).value == true and hare.stay.is_finite(), "a wave calls no one")
+	_check(net.request(Protocol.GESTURE, ["whistle"]).value == true and a.gesture == "whistle" and not hare.stay.is_finite()
+		and theirs.stay == theirs.pos, "a whistle calls one's own")
+	hare.pos = at + Vector3(1.0, 0.0, 0.0)
+	_check(net.request(Protocol.GESTURE, ["whistle"]).value == true and not hare.stay.is_finite(), "another within its time does nothing")
+	a.whistling_until = 0.0
+	_check(net.request(Protocol.GESTURE, ["whistle"]).value == true and hare.stay == hare.pos, "the next leaves it here")
+	net.request(Protocol.GESTURE, [""])
+	s.wildlife._remove(hare)
+	s.wildlife._remove(theirs)
 	host.flush(net)
 	events.clear()
 

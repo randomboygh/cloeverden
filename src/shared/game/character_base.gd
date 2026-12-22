@@ -163,6 +163,8 @@ var riding := ""
 ## The gesture being made (Gestures.LIST name, "" none) and until when (seconds, Gestures.make).
 var gesture := ""
 var gesture_until := 0.0
+## Till when (the server's seconds) the whistle that called the animals last goes on (ActionsTame.whistle).
+var whistling_until := 0.0
 ## Why the player does not look at the game ("" looks; Presence.STATES) and since when (the
 ## server's seconds); not kept in the save.
 var presence := ""

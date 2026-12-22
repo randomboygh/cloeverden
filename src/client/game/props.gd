@@ -97,8 +97,8 @@ const LIFT := 0.3
 const THUD_NEAR := 5.5
 
 var game
-## The models of the things on the ground by kind (_drop_model), the faces of the crumbs on the beds by theirs
-## (_fed_arrays), and the nodes of the chunks shown (their things in one mesh, and a death sack's glow) by chunk.
+## The models of the things on the ground by their look (heap_look, _drop_model), the faces of the crumbs on the beds by
+## theirs (_fed_arrays), and the nodes of the chunks shown (their things in one mesh, and a death sack's glow) by chunk.
 var _drop_models := {}
 var _crumbs := {}
 var drop_nodes := {}
@@ -1746,9 +1746,10 @@ func show_drops(key: Vector2i, whole := false, came := false) -> void:
 	for d: Array in game.world.drops_at(key):
 		if Creatures.is_body(d) or _hidden(d) or _dropping_now(key, d) or _flying_to(d):
 			continue
-		var model = _drop_model(d[0])
+		var look := heap_look(d)
+		var model = _drop_model(look)
 		var faces: Array = meshes.lying(model)
-		var span := [d[0], parts[0].size(), (faces[0] as PackedVector3Array).size(), null]
+		var span := [look, parts[0].size(), (faces[0] as PackedVector3Array).size(), null]
 		if not spans.has(d[1]):
 			spans[d[1]] = []
 		spans[d[1]].append(span)
@@ -1782,7 +1783,7 @@ func show_drops(key: Vector2i, whole := false, came := false) -> void:
 func _drop_from(key: Vector2i, d: Array, height: float, delay: float) -> bool:
 	if height <= 0.0:
 		return false
-	var model = _drop_model(d[0])
+	var model = _drop_model(heap_look(d))
 	var faces: Array = meshes.lying(model)
 	var turn := Basis(Vector3.UP, -snappedf(d[2], PI / 4.0))
 	var node := MeshInstance3D.new()
@@ -1916,39 +1917,52 @@ func hide_fed(key: Vector2i) -> void:
 		_fed_nodes.erase(key)
 
 
-## The crumbs the bed of record `f` shows, each as arrays of a mesh (_fed_arrays): its fertiliser's (compost, or ash that
-## lasts several harvests: WorldActions.lasts_of), and the pumice in it (keeps_of).
+## The crumbs the bed of record `f` shows, each as arrays of a mesh (_fed_arrays): its fertiliser's (compost, manure, or
+## ash that lasts several harvests: WorldActions.lasts_of), and the pumice in it (keeps_of).
 func _crumbs_of(f: Array) -> Array:
 	var out := []
 	if WorldActions.fed_of(f) > 1.0:
-		out.append(_fed_arrays(FED if WorldActions.lasts_of(f) == 0 else FED_LASTING))
+		out.append(_fed_arrays(FED if WorldActions.lasts_of(f) == 0 else FED_LASTING, WorldActions.fed_of(f)))
 	if WorldActions.keeps_of(f) > 1.0:
-		out.append(_fed_arrays(FED_WET))
+		out.append(_fed_arrays(FED_WET, WorldActions.keeps_of(f)))
 	return out.filter(func(one: Array) -> bool: return not one.is_empty())
 
 
-## The faces of the crumbs of kind `kind` (FED and on), as PropMeshes.lying gives them: the model `<model>_bed` of the
-## first item put in a bed for it, else its own model; [] for none.
-func _fed_arrays(kind: String) -> Array:
-	if _crumbs.has(kind):
-		return _crumbs[kind]
-	var arrays := []
+## The item whose crumbs of kind `kind` (FED and on) lie in a bed that grows or stays wet `times` times: the bed's record
+## has the number alone, so it is the one that gives it, or the nearest to it; {} for none.
+static func fed_item(kind: String, times: float) -> Dictionary:
+	var best := {}
+	var best_off := INF
 	for id: String in Items.IDS:
 		var item := Items.get_item(id)
 		var of := ""
-		if item.get("fertilises", 0.0) > 0.0:
+		var gives: float = item.get("fertilises", 0.0)
+		if gives > 0.0:
 			of = FED if item.feeds_for <= 1 else FED_LASTING
 		elif item.get("keeps_wet", 0.0) > 1.0:
 			of = FED_WET
-		if of != kind:
-			continue
+			gives = item.keeps_wet
+		if of == kind and absf(gives - times) < best_off - 0.001:
+			best = item
+			best_off = absf(gives - times)
+	return best
+
+
+## The faces of the crumbs of kind `kind` (FED and on) of the item that does `times` (fed_item), as PropMeshes.lying
+## gives them: its model `<model>_bed`, else its own model; [] for none.
+func _fed_arrays(kind: String, times: float) -> Array:
+	var key := "%s|%.2f" % [kind, times]
+	if _crumbs.has(key):
+		return _crumbs[key]
+	var arrays := []
+	var item := fed_item(kind, times)
+	if not item.is_empty():
 		var model = VoxelProps.of_item(item, true, "_bed")
 		if model == null:
 			model = VoxelProps.drop(item)
 		if model != null:
 			arrays = PropMeshes.parts_of(model.whole_faces(null, VoxelContour.NONE))
-		break
-	_crumbs[kind] = arrays
+	_crumbs[key] = arrays
 	return arrays
 
 
@@ -1966,10 +1980,11 @@ func _fold_taken(key: Vector2i) -> bool:
 	for d: Array in game.world.drops_at(key):
 		if Creatures.is_body(d) or _hidden(d):
 			continue
+		var look := heap_look(d)
 		var here: Array = left.get(d[1], [])
 		var found := -1
 		for i in here.size():
-			if here[i][0] == d[0]:
+			if here[i][0] == look:
 				found = i
 				break
 		if found < 0:
@@ -2112,6 +2127,16 @@ func _rebuilding_near(key: Vector2i) -> bool:
 	return false
 
 
+## What thing `d` lying on the ground (WorldData.drops) is drawn as: its kind, and past a `#` the number of the bigger
+## model a heap of so many has (its item's `heap_models`), none for the least.
+static func heap_look(d: Array) -> String:
+	var form := 1
+	for n: int in Items.get_item(d[0]).get("heap_models", []):
+		if WorldActions.count(d) >= n:
+			form += 1
+	return d[0] if form == 1 else "%s#%d" % [d[0], form]
+
+
 ## Culls `node` (a model of the things placed or lying) by the box of what it draws in
 ## the views the camera shows or turns to (PixelView.sheared_box).
 func fit(node: MeshInstance3D) -> void:
@@ -2138,15 +2163,17 @@ func refit_boxes() -> void:
 				fit(node)
 
 
-## The model of a thing of `kind` lying on the ground (see WorldData.drops): its item's own, a clod of the block's
-## colour for a block, else a bundle, one for all.
-func _drop_model(kind: String):
-	if not _drop_models.has(kind):
+## The model a thing lying on the ground is drawn with as `look` (heap_look): its item's own, or that of a heap of it, a
+## clod of the block's colour for a block, else a bundle, one for all.
+func _drop_model(look: String):
+	if not _drop_models.has(look):
+		var kind := look.get_slice("#", 0)
+		var heap := "_" + look.get_slice("#", 1) if look.contains("#") else ""
 		var item := Items.get_item(kind)
 		var m := Mat.index(item.get("place", "")) if item.get("model", "") == "" and kind != Items.SACK else -1
-		var model = VoxelProps.sack() if kind == Items.SACK else (VoxelProps.block(_tile_colour(m)) if m >= 0 else VoxelProps.drop(item))
-		_drop_models[kind] = model if model != null else _drop_models.get_or_add("", VoxelProps.bundle())
-	return _drop_models[kind]
+		var model = VoxelProps.sack() if kind == Items.SACK else (VoxelProps.block(_tile_colour(m)) if m >= 0 else VoxelProps.of_item(item, true, heap))
+		_drop_models[look] = model if model != null else _drop_models.get_or_add("", VoxelProps.bundle())
+	return _drop_models[look]
 
 
 ## The average colour of material `m`'s tile in the terrain atlas.

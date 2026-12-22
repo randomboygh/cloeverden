@@ -45,6 +45,7 @@ extends "res://src/shared/game/actions_nature.gd"
 const Marks := preload("res://src/shared/game/marks.gd")
 const PlacedScript := preload("res://src/shared/game/placed.gd")
 const Yard := preload("res://src/shared/game/yard.gd")
+const Gestures := preload("res://src/shared/game/gestures.gd")
 
 ## How far in front the animal fed or tended may be, in world units.
 const TEND_REACH := 1.4
@@ -215,6 +216,9 @@ func tend(who, dir := Vector2.ZERO) -> Dictionary:
 const ASKS := {"stroke": TOUCH_REACH, "take": TOUCH_REACH, "stay": VOICE_REACH, "follow": VOICE_REACH}
 const TOUCH_REACH := 2.0
 const VOICE_REACH := 12.0
+## How near its owner (world units over the ground) an animal that follows is with them: a second whistle leaves it
+## there (whistle).
+const HERE := 6.0
 
 
 ## `who` asks `what` (one of ASKS) of tame animal `id`: to be stroked (whoever may look after it, once in
@@ -253,12 +257,55 @@ func ask(who, id: int, what: String) -> Dictionary:
 
 ## Tame animal `a` is told by `who` to stay where it is ("stay") or to follow its owner ("follow").
 func _tell_to(who, a, what: String) -> void:
+	_bid(a, what)
+	who.say(Lang.line("[stays_here]" if what == "stay" else "[follows_you]", [AiRules.SPECIES[a.kind].title]))
+
+
+func _bid(a, what: String) -> void:
 	a.stay = a.pos if what == "stay" else Vector3.INF
 	a.going = Vector3.INF
 	if yard != null and what == "follow":
 		# Off its eggs, or woken.
 		yard.get_up(a)
-	who.say(Lang.line("[stays_here]" if what == "stay" else "[follows_you]", [AiRules.SPECIES[a.kind].title]))
+
+
+## `who` whistles at `now` (seconds; the gesture that `calls`, Gestures): each of their own animals that hears it (its
+## species' `whistle_reach`) and waits somewhere gets up and comes to follow them, but one that sits on eggs or is
+## shut in its coop. When none of those that hear it waits, the ones already here (HERE) stay here instead: a flock is
+## called with one whistle, led and left with another. Says how many come or stay. A whistle within the one going on
+## is no new one, and no one whistles asleep.
+func whistle(who, now: float) -> void:
+	if wildlife == null or who.is_dead() or who.vitals.asleep or now < who.whistling_until:
+		return
+	who.whistling_until = now + float(Gestures.of("whistle").time)
+	var own := owner_id(who)
+	var waiting := []
+	var here := []
+	var coming := 0
+	for a in wildlife.animals:
+		if a.gone or a.owner != own or a.brood != null or not Yard.tended(a):
+			continue
+		var off := Vector2(a.pos.x - who.position.x, a.pos.z - who.position.z).length()
+		if off > float(AiRules.SPECIES[a.kind].whistle_reach) * CELL:
+			continue
+		if _waits(a):
+			waiting.append(a)
+		elif off <= HERE:
+			here.append(a)
+		else:
+			coming += 1
+	var come := not waiting.is_empty() or here.is_empty()
+	for a in (waiting if come else here):
+		_bid(a, "follow" if come else "stay")
+		a.idle = 0.0
+		if yard != null:
+			yard.tell(a)
+	if come and waiting.size() + coming > 0:
+		who.say(Lang.line("[come_to_the_whistle]", [waiting.size() + coming]))
+	elif not come:
+		who.say(Lang.line("[wait_here_n]", [here.size()]))
+	elif (wildlife.animals + wildlife.housed).any(func(a) -> bool: return a.owner == own and Yard.tended(a)):
+		who.say("[none_hears_the_whistle]")
 
 
 ## The text live animal `a` keeps as an item in the bag (Inventory.text_of): its breed (of its species'
