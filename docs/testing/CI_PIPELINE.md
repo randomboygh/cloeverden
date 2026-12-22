@@ -60,9 +60,11 @@ headless Chrome (`tools/long_session.mjs`):
 - **How.** Laps of four minutes, each a whole game day, all the same: round a square of land in two minutes, a stop of
   most of a minute on its last side, and the last minute standing at the start. The land on the way is made and built
   anew every lap; the stop is for the land that stays built round the start, which a faster machine would have more of.
-  So at the end of each lap the place, the hour and the land are the same, and what the game holds is the same too, but
-  for what it never let go of. (With another way every lap the memory grew by 20 to 40 MB an hour, no leak: land met for
-  the first time brings its plants, its beasts and its piece of the map.)
+  The weather comes and goes by itself, but with no wind: a storm breaks some fifty branches off the trees round the
+  start, 5 MB of video memory, and they lie there for three laps. So at the end of each lap the place, the hour and the
+  land are the same, and what the game holds is the same too, but for what it never let go of. (With another way every
+  lap the memory grew by 20 to 40 MB an hour, no leak: land met for the first time brings its plants, its beasts and its
+  piece of the map.)
 - **What.** Every minute: the engine's memory in use, counted block by block in its heap (the heap's length says little:
   a hundred megabytes lie free in it), in all and in its small records alone: the arrays, the land's most of all, whose
   room is a power of two, and the tables of a megabyte and more waver by megabytes from lap to lap; the page's own
@@ -72,14 +74,15 @@ headless Chrome (`tools/long_session.mjs`):
   limit (`MEASURES` in the script); also on a script error, a crash of the page, a game that has not answered for three
   minutes, a walk that does not go or come home, a number the game no longer tells. The build before #1683, whose engine
   and page both leaked, grew by 66 MB an hour in the engine's small records, 129 in all, and by 21 in the page; without
-  the leaks it is 1 to 4, 6 to 15 and 1 to 2 (three sessions, 2026-12-22). The limits are 15, 40 and 8; the others too
-  are over twice what the game without leaks showed.
+  the leaks it is 1 to 4, 5 to 21 and 1 to 2, and in the video memory 0 with no wind, 19 with a storm (eight sessions,
+  2026-12-22). The limits are 15, 40, 8 and 30; the others too are about twice what the game without leaks showed, or
+  more.
 - **Where to look.** The run's summary: what grew, the table of the measures with a curve, the sizes of the engine's
   blocks that grew the most, every minute's row. The artifact `long-session` (30 days): the rows with every size of
   block, the game's console, a picture of the end. What to do with a red one: [TESTING_GUIDE.md](TESTING_GUIDE.md),
   «Diagnostics».
-- **What it does not see.** What grows only with new land, in windows, in crafting and building, with other players: it
-  walks one way. What a video card holds beyond the engine's own count: nothing is drawn.
+- **What it does not see.** What grows only with new land, in windows, in crafting and building, in a storm's wind, with
+  other players: it walks one way. What a video card holds beyond the engine's own count: nothing is drawn.
 - **Who sees red.** GitHub writes to the one who last changed the schedule (their account's notification settings), and
   the weekly performance check reads the week's runs. It blocks nothing.
 - GitHub starts a schedule late when it is busy, most of all at the full hours, and turns it off after 60 days without a

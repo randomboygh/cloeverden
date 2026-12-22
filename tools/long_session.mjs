@@ -57,7 +57,9 @@ const WORLD_MOST = 300;
 const WARM_MOST = 300;
 const ANSWER_MOST = 180;
 
-// The game's settings the session starts with; those under [test] act in the developer mode only.
+// The game's settings the session starts with; those under [test] act in the developer mode only. The weather comes and
+// goes by itself, but with no wind (wind_strength, WIND_STRENGTHS[1]): one storm breaks fifty branches off the trees round
+// the start, 5 MB of the video memory, and they lie there for three days, which are three laps.
 const SETTINGS = `[game]
 
 time_speed=4
@@ -73,6 +75,7 @@ no_cold=true
 no_fall_damage=true
 invulnerable=true
 animal_attacks=false
+wind_strength=1
 `;
 
 // The character a new world starts with (ServerList.player_looks): their hair grows no longer. The default's grew a style
