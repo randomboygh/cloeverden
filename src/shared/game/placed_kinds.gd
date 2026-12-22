@@ -776,7 +776,7 @@ static func _placer(id: String) -> String:
 	return item if item != "" and Mat.index(Items.get_item(item).get("place", "")) == m else ""
 
 
-## The fuel in bag `inv` to put on a fire: the shortest burning (a branch before a log,
+## The fuel in bag `inv` (or a Stock) to put on a fire: the shortest burning (a branch before a log,
 ## which is worth more as timber) that fire `fire` burns (an item id, "" any; Items.feeds:
 ## a forge only charcoal); "" when the bag holds none.
 static func fuel_for(inv, fire := "") -> String:

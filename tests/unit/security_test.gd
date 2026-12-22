@@ -63,6 +63,7 @@ func run() -> void:
 	_test_silent_sockets()
 	_test_revive_where_fell()
 	_test_dead_do_nothing()
+	_test_dying_fills_no_chest()
 	_test_flood_bounded()
 	_test_lan()
 
@@ -2101,6 +2102,30 @@ func _test_dead_do_nothing() -> void:
 	a.inventory.take_all()
 	req.handle([Protocol.REVIVE, 3, [at]])
 	_check(not a.is_dead(), "they come back")
+
+
+## Dying with a full bag fills no chest: a craft's result goes into a chest near when the bag is full, but what comes
+## back of the queue of the dead lies beside their sack, never in a chest as in a death-proof stash (2026-12-03 audit
+## GAME-105, decision 236).
+func _test_dying_fills_no_chest() -> void:
+	var made := _socket_player()
+	var s = made[0]
+	var host = made[1]
+	var a = made[2]
+	a.teleport(Vector3(8.5, 2.0, 8.5) * WorldData.CELL)
+	var chest = s.placed.put("tools:chest", Vector3i(11, 2, 8)).items
+	a.inventory.add("resources:fiber", 3)
+	_check(host.workshop.start(Crafting.get_recipe("materials:cord")) == 1 and host.workshop.stock().chests == [chest],
+		"a cord is being made beside a chest")
+	while a.inventory.add("resources:stone", 1) == 1:
+		pass
+	a.die()
+	var lying := 0
+	for key: Vector2i in s.world.drops:
+		for d: Array in s.world.drops[key]:
+			lying += 1 if d[0] == "resources:fiber" else 0
+	_check(a.is_dead() and host.workshop.queue.jobs.is_empty() and chest.is_empty() and lying == 1,
+		"dying with a full bag, the fibre lies on the ground, not in the chest: %s" % [chest.slots])
 
 
 ## The command line of a server from the terminal (Config.take_args, read by server_main.gd,
