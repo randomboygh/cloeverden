@@ -281,7 +281,9 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   a floor has none); undo ↶ | redo ↷ of the blueprint (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z on PC; dimmed when
   there is nothing to undo or redo, 2026-11-26); draw/erase (erasing is red) | «clear blueprints» (a second touch within 3 s: the button
   turns red, a notification); exit (B) separately. On a narrow screen the kind of block goes in a separate row
-  above the panel. Hands are not shown, the chosen cell is the hand at work; the bag's label is hidden (the
+  above the panel (measured as under «Blocks», `BuildBar._row_width`), on a low one all stay in the one row, the bar drawn
+  smaller. The bar is placed anew when other buttons ask other room (the copy tool's, a ready blueprint's own:
+  `Hud._on_mode_bar_resized`), so it stays in the middle and on the clock. Hands are not shown, the chosen cell is the hand at work; the bag's label is hidden (the
   palette counts blocks); the action button «Build» («Level» when levelling; always 88×88, words wrap inside)
   is pressed once and held pressed («Stop») while it builds (released in the same frame building stops:
   `Hud.update_state`: the action button and the sleep screen every frame, the rest of the state every

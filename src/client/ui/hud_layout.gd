@@ -49,6 +49,8 @@ const ACTION_NAME_MS := 250
 ## The hand's thing and the time (ms) the action button's label was last worked out for.
 var _named_held := "\u0000"
 var _named_at := -ACTION_NAME_MS
+## The size the mode's bar was last placed at (_place, _on_mode_bar_resized).
+var _mode_bar_size := Vector2.ZERO
 
 
 ## Fits the UI into `rect` (screen pixels) and places everything for the screen's
@@ -258,6 +260,8 @@ func _place() -> void:
 	hotbar_strip.set_counts(count, SlotStrip.fitting(room, count, most))
 	_bar_sep.visible = count > 0
 	_show_page()
+	clock_panel.reset_size()
+	_fit_clock()
 	# The build or the farming mode's bar in the hotbar's place: as wide as the room for it.
 	var bar: Control = _shown_bar()
 	var mode_bar: BuildBar = bar if bar != hotbar else null
@@ -265,14 +269,17 @@ func _place() -> void:
 		# Between the stick and the buttons when six columns fit there, else across the
 		# screen over them.
 		var across := w - 2 * MARGIN
+		var tall := INF
 		if touch and not portrait:
 			var between: float = gap.y - gap.x
 			if between >= mode_bar.width_for(6):
 				across = between
 			else:
-				# Over the buttons: short of the minimap's column on the right.
+				# Over the buttons: short of the minimap's column on the right, under the screen's top.
 				across = minf(across, _right_column() - 8 - MARGIN)
-		mode_bar.fit(across, portrait)
+				tall = minf(stick_home.y, _jump.position.y) - 8 - _clock_height() + 2 - MARGIN
+		mode_bar.fit(across, portrait, tall)
+		_mode_bar_size = mode_bar.get_combined_minimum_size()
 	bar.reset_size()
 	var bw := bar.size.x * bar.scale.x
 	var bh := bar.size.y * bar.scale.y
@@ -287,8 +294,6 @@ func _place() -> void:
 			if mode_bar != null and not portrait:
 				x = maxf(MARGIN, minf(x, _right_column() - 8 - bw))
 	# The clock under the hotbar's right end, overlapping its outline.
-	clock_panel.reset_size()
-	_fit_clock()
 	y -= _clock_height() - 2
 	bar.position = Vector2(x, y)
 	clock_panel.position.y = y + bh - 2
@@ -799,6 +804,15 @@ func _shown_bar() -> Control:
 	if farm_bar != null and farm_bar.visible:
 		return farm_bar
 	return hotbar
+
+
+## The bar of the mode shown takes another room: a tab with fewer buttons, the copy tool's in place of the shapes, a ready
+## blueprint with its own. Placed anew, as from where it stood it would grow to the right and down only, past the screen's
+## edge, and leave the clock under it behind.
+func _on_mode_bar_resized() -> void:
+	var bar := _shown_bar()
+	if bar != hotbar and bar.get_combined_minimum_size() != _mode_bar_size:
+		_place()
 
 
 ## How tall the bar shown at the bottom stands on the screen, in the HUD's pixels.

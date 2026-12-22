@@ -91,6 +91,7 @@ func run() -> void:
 	_test_window()
 	_test_large_interface()
 	_test_button_lines()
+	_test_two_lines()
 	_test_scroll_keep()
 	_test_strip()
 	_test_scroll_row()
@@ -1334,6 +1335,14 @@ func _test_button_lines() -> void:
 	row.fit(400.0)
 	_check(buttons.map(func(b: Control) -> int: return b.get_index()) == [0, 1, 2, 3, 4, 5], "one line again, in their order")
 	row.free()
+
+
+## A button of two lines (a world, a server) has a label's room between them: the pixel font has none of its own, and
+## the letters of one line stood on the next.
+func _test_two_lines() -> void:
+	var t := UiStyle.theme()
+	var gap: int = t.get_constant("line_spacing", "Button")
+	_check(gap > 0 and gap == t.get_constant("line_spacing", "Label"), "room between a button's lines: %d" % gap)
 
 
 func _test_strip() -> void:
