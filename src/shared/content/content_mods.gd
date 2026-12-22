@@ -114,7 +114,7 @@ static func _manifest(path: String, schema: Dictionary, mod: String, file: Strin
 	if schema == MOD_SCHEMA and d.get("id") != mod:
 		problems.append("%s: id must be `%s`" % [file, mod])
 	var out: Dictionary = d.duplicate()
-	_check_fields(out, schema, mod, file, "mod" if schema == MOD_SCHEMA else "bundle")
+	_check_fields(out, schema, unwritten_in(schema), mod, file, "mod" if schema == MOD_SCHEMA else "bundle")
 	out.erase("id")
 	return out
 

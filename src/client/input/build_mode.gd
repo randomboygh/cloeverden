@@ -94,6 +94,8 @@ func update(delta: float) -> void:
 	if _check_clock <= 0.0:
 		_check_clock = CHECK_TIME
 		if game.plans.cell_count() == game.farm.marks() and game.plans.no_things():
+			if game.plans.more_out_of_sight():
+				return
 			auto = false
 			game.hud.toast("[blueprint_built]")
 			changed.emit()

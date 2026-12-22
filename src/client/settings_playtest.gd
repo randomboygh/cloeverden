@@ -68,6 +68,12 @@ func set_season(s: int) -> void:
 		Journal.info("game", "season: %s" % Clock.SEASON_IDS[posmod(s, 4)])
 
 
+## Holds rare phenomenon `id` (Phenomena: the steppe in bloom) at its height; "" lets the calendar go on by itself. On
+## the server's clock (Calendar.pin), so every player sees it.
+func set_phenomenon(id: String) -> void:
+	send_cheats({"phenomenon": id})
+
+
 func set_raining(on: bool) -> void:
 	set_weather(Clock.RAIN if on else Clock.CLEAR)
 

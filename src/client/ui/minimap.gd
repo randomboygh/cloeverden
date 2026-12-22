@@ -116,6 +116,9 @@ var markers: Markers
 ## What the player knows (Knowledge, set by Hud), or null: the places discovered are drawn
 ## (draw_places) but those `markers` hides.
 var knowledge
+## The rare phenomena that run (Calendar, set by Hud), or null: their marks are drawn on the lands known
+## (PlaceMarks.running) with the places.
+var calendar
 ## The way the player walked lately (Trail, set by Hud), or null: a fading line on both maps (draw_trail).
 var trail
 ## The player's team (Team, set by Hud), or null: its other members drawn wherever they
@@ -1116,7 +1119,8 @@ func draw_markers(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float,
 
 ## The places discovered (PlaceMarks.shown) inside `rect`: as pins with their names under them
 ## from zoom `names` when `pins` (the whole map; place `lit` [kind, x, z] outlined in the
-## accent, its name always), else as their pictures (the minimap).
+## accent, its name always), else as their pictures (the minimap); over them the marks of the rare phenomena
+## that run (PlaceMarks.running).
 func draw_places(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, pins := false, lit: Array = [],
 		turn := 0.0, names := INF, taken: Array = []) -> void:
 	if not shows("places"):
@@ -1135,6 +1139,16 @@ func draw_places(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, 
 		if pins and (zoom >= names or is_lit):
 			_draw_name(canvas, rect, place_name(pl), Vector2(p.x, p.y + 2 + UiStyle.FONT_SIZE), UiStyle.INK,
 				taken, is_lit)
+	for m: Array in PlaceMarks.running(knowledge, calendar):
+		var p := to_screen(Vector2(m[1], m[2]), rect, centre, zoom, turn)
+		var tex := PlaceMarks.live_image(m[0].mark, pins)
+		var size := tex.get_size()
+		var box := Rect2(p - (Vector2(floorf(size.x * 0.5), size.y - 1.0) if pins else (size * 0.5).floor()), size)
+		if not rect.encloses(box):
+			continue
+		canvas.draw_texture(tex, box.position)
+		if pins and zoom >= names:
+			_draw_name(canvas, rect, Lang.t(m[0].title), Vector2(p.x, p.y + 2 + UiStyle.FONT_SIZE), UiStyle.INK, taken)
 
 
 ## The name of place `pl` ([kind, x, z]): the one the player gave it, else its own.
