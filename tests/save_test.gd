@@ -427,6 +427,26 @@ func _playtest_keys(main: Node) -> void:
 	Settings.testing_unlocked = was
 
 
+## «Длина суток» of a world of one's own reaches its clock at once (LocalHost.set_world), as many times
+## quicker as «Тестирование» has it: the clock ran at the pace it started with until the next start.
+func _day_length(main: Node) -> void:
+	var s = main.settings
+	var was: int = s.values.time_speed
+	var clock = main.session.clock
+	var other := 0 if was != 0 else 1
+	s.set_value("time_speed", other)
+	_check(s.TIME_SPEEDS[other] != s.TIME_SPEEDS[was] and is_equal_approx(clock.time_speed, s.TIME_SPEEDS[other]),
+		"the length of a day set in the settings is the running clock's: %s, wanted %s" % [clock.time_speed, s.TIME_SPEEDS[other]])
+	var unlocked: bool = s.testing_unlocked
+	s.testing_unlocked = true
+	s.set_time_boost(10.0)
+	s.set_value("time_speed", was)
+	_check(is_equal_approx(clock.time_speed, s.TIME_SPEEDS[was] * 10.0), "times the pace of the playtest: %s" % clock.time_speed)
+	s.set_time_boost(1.0)
+	s.testing_unlocked = unlocked
+	_check(is_equal_approx(clock.time_speed, s.TIME_SPEEDS[was]), "and back")
+
+
 ## A door from the bag held where it cannot go (no wall near) is not shown, and let go there,
 ## held or tapped, by blueprint or at once, nothing is set and nothing is said (the user's ask,
 ## 2026-11-27: no [no_room_here], no door drawn where none can stand).
@@ -1287,6 +1307,15 @@ func _every_window(main: Node) -> void:
 		await _sweep("the server's tab %d" % i)
 	# «Новый мир…» over the server's window, then back with the world set up there first.
 	var host = mm.setup_screen
+	# «Читы»: for nobody as it comes; what is picked goes to the server's settings.
+	_check(host.settings().cheats == "off", "a new server lets nobody cheat")
+	for whom: String in main.link.CHEATS:
+		host._set_cheats(whom)
+		await _sweep("«Читы» of a new server, " + whom)
+		_check(host.settings().cheats == whom and host._cheaters.visible == (whom == "listed"),
+			"«Читы» picked for a new server: %s" % [host.settings().cheats])
+	host._defaults()
+	_check(host.settings().cheats == "off", "«По умолчанию» of the server's window takes them back")
 	host.open_new_world()
 	await _frames(2)
 	_check(not host.visible and host.new_world_entry != null, "«Новый мир…» opens over the server's window")
@@ -2801,6 +2830,7 @@ func _run_clear_data() -> void:
 	await _press_on_field(main)
 	await _feed_from_chest(main)
 	_playtest_keys(main)
+	_day_length(main)
 	main.queue_free()
 	await process_frame
 	WorldStore.new(ROOT).erase()

@@ -411,12 +411,17 @@ func _fetch_life() -> float:
 static func _local(address: String) -> bool:
 	return address in ["127.0.0.1", "::1", "::ffff:127.0.0.1", "localhost"]
 
+## The player here called `what`: by their number (as «who» lists it), else by their name: a number is
+## never another who took it for a name.
 func _find(what: String) -> Account:
+	var named: Account = null
 	for key in accounts:
 		var a: Account = accounts[key]
-		if a.name == what or str(a.id) == what:
+		if str(a.id) == what:
 			return a
-	return null
+		if a.name == what:
+			named = a
+	return named
 
 func _say(text: String) -> void:
 	lines.append(text)

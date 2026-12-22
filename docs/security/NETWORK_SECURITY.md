@@ -78,7 +78,7 @@ sent in the moment of dying is no cheat), and `Player.take_input` keeps the dead
 | `team_*`, `land_*`, `fight_brave` | the rules of `Teams`, `Territory`, `Fights` by the server's player number; `team_name`, `land_rights`, `land_color`, `gesture` and `prop_ring` at most `SPARING_TIMES` 6 per `SPARING_WINDOW` 2 s (`Requests.SPARING`, audit NET-3) |
 | `revive` | only the dead, only at their own points; where they fell only with the playtest switches (`may_cheat`, always in single player) |
 | `prepare` | the dead: as `revive` takes the point; the living: only with the playtest switches (`may_cheat`, always in one's own game), clamped as the cheat `at` |
-| `kit`, `clear_land` | no args; only with the playtest switches (`may_cheat`); a host's go to the server's log; `kit` gives only what the bag and body lack (`security_test` `_test_kit_and_land`) |
+| `kit`, `clear_land` | no args; only with the playtest switches (`may_cheat`); off a test server they go to its log; `kit` gives only what the bag and body lack (`security_test` `_test_kit_and_land`) |
 
 ## The body (`src/server/player.gd`, `input`)
 
