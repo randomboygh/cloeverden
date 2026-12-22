@@ -26,6 +26,8 @@ signal loaded(id: int)
 const TELL_MOVE := 0.1
 const TELL_TURN := 0.3
 const NOBODY := -1
+## Whose a stranger's vessel is, as a client is told (PlayerLink): not theirs, and no more.
+const ANOTHER := -2
 
 ## The vessels by id.
 var list := {}

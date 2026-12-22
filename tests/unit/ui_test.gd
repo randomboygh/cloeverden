@@ -32,6 +32,7 @@ const CaveMap := preload("res://src/client/ui/cave_map.gd")
 const MapShare := preload("res://src/client/ui/map_share.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Trail := preload("res://src/client/game/trail.gd")
+const Seen := preload("res://src/client/game/seen.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const MenuBackdrop := preload("res://src/client/ui/menu_backdrop.gd")
 const MenuGlint := preload("res://src/client/ui/menu_glint.gd")
@@ -50,6 +51,10 @@ const Updates := preload("res://src/client/net/updates.gd")
 const SettingsMenu := preload("res://src/client/ui/settings_menu.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
+const Leftovers := preload("res://src/client/ui/leftovers.gd")
+const ModZip := preload("res://src/shared/content/mod_zip.gd")
+const SavesFile := preload("res://src/client/ui/saves_file.gd")
+const PhotoFile := preload("res://src/client/ui/photo_file.gd")
 const TouchGuard := preload("res://src/client/ui/touch_guard.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 const Keys := preload("res://src/client/input/keys.gd")
@@ -111,6 +116,7 @@ func run() -> void:
 	_test_map_crowns()
 	_test_minimap_release()
 	_test_compass_homes()
+	_test_map_seen()
 	_test_trail()
 	_test_map_share()
 	_test_bell_calls()
@@ -122,6 +128,7 @@ func run() -> void:
 	_test_typed_coords()
 	_test_last_log_errors()
 	_test_start_kept()
+	_test_leftovers()
 	_test_touch_guard()
 	_test_field_on_lift()
 	_test_slot_drag()
@@ -137,6 +144,63 @@ func run() -> void:
 	_test_bench_wildfire()
 	_test_bench_switches()
 	_test_bench_freezes()
+
+
+## What earlier versions and runs cut short left in the player's folder goes (Leftovers), and nothing else: with the names
+## of today's shaders known (a PC) the other ones, without them (a phone) all, past a limit and after an update only.
+func _test_leftovers() -> void:
+	_check(Leftovers.PASSING.map(func(n: String) -> String: return Leftovers.USER + n) == [ModZip.COPY, ModZip.PACKED,
+		ModZip.STAGE, SavesFile.COPY, SavesFile.PACKED, PhotoFile.SHOT, Benchmark.SAVE_DIR], "the files in passing are their owners'")
+	var root := "user://test_leftovers"
+	var list := {"version": 3, "variants": 4, "names": PackedStringArray(["today", "today2", "never_drawn"])}
+	var later := int(Time.get_unix_time_from_system()) + 60
+	var files := {"saves/world/world.json": 500, "settings.cfg": 500, "photo.png": 50, "mod_stage/a/b.yaml": 50,
+		"shader_cache/SceneShaderGLES3/now/today.cache": 100, "shader_cache/SceneShaderGLES3/now/today2.cache": 100,
+		"shader_cache/SceneShaderGLES3/now/never_drawn.cache": 28, "shader_cache/SceneShaderGLES3/now/old.cache": 100,
+		"shader_cache/SceneShaderGLES3/driver_before/old.cache": 100, "shader_cache/CanvasShaderGLES3/now/menu.cache": 100,
+		"vulkan/pipelines.cache": Leftovers.PROGRAMS_MOST}
+	_lay_out(root, files)
+	var gone: Dictionary = Leftovers.clear_in(root, list, later - Leftovers.DAY, false, 0)
+	_check(gone == {"files": 0, "bytes": 0, "anew": false}, "what was written today stays: %s" % gone)
+	gone = Leftovers.clear_in(root, list, later, true, 0)
+	_check(gone == {"files": 4, "bytes": 300, "anew": false}, "on a PC an update's leftovers go, nothing is built anew: %s" % gone)
+	var rest := files.keys().filter(func(f: String) -> bool: return not ("old" in f or "photo" in f or "stage" in f))
+	rest.sort()
+	_check(_left_in(root) == rest, "the rest is there: %s" % [_left_in(root)])
+	_check(DirAccess.dir_exists_absolute(root + "/shader_cache/SceneShaderGLES3/driver_before"), "the engine's folders too")
+
+	list.names = PackedStringArray(["another", "gpu", "names"])
+	_check(Leftovers.clear_in(root, list, later, true, 428).files == 0, "a list that does not fit this device names nothing to go")
+	_check(Leftovers.clear_in(root, {}, later, false, 0).files == 0, "without a list nothing goes at a usual start")
+	gone = Leftovers.clear_in(root, {}, later, true, 327)
+	_check(gone == {"files": 4, "bytes": 328, "anew": true}, "past the limit after an update all shaders go: %s" % gone)
+	_lay_out(root, {"vulkan/pipelines.cache": Leftovers.PROGRAMS_MOST + 1})
+	_check(Leftovers._kept(root) == "shaders 0.0 MB in 0 files, the driver's pipelines 100.0 MB", "told: " + Leftovers._kept(root))
+	_check(Leftovers.clear_in(root, {}, later, false, 0).files == 0, "the pipelines stay at a usual start")
+	gone = Leftovers.clear_in(root, {}, later, true, 0)
+	_check(gone == {"files": 1, "bytes": Leftovers.PROGRAMS_MOST + 1, "anew": true}
+		and not DirAccess.dir_exists_absolute(root + "/vulkan"), "past theirs after an update they go with their folder: %s" % gone)
+	_check(_left_in(root) == ["saves/world/world.json", "settings.cfg"], "never the player's own: %s" % [_left_in(root)])
+	Leftovers._erase(root, gone)
+
+
+## Files of so many bytes in the folder `root`.
+func _lay_out(root: String, files: Dictionary) -> void:
+	for path: String in files:
+		DirAccess.make_dir_recursive_absolute(root.path_join(path).get_base_dir())
+		var f := FileAccess.open(root.path_join(path), FileAccess.WRITE)
+		f.seek(files[path] - 1)
+		f.store_8(0)
+		f.close()
+
+
+## The files in the folder `root` and those in it, sorted.
+func _left_in(root: String, at := "") -> Array:
+	var out := Array(DirAccess.get_files_at(root.path_join(at))).map(func(f: String) -> String: return at.path_join(f))
+	for d in DirAccess.get_directories_at(root.path_join(at)):
+		out.append_array(_left_in(root, at.path_join(d)))
+	out.sort()
+	return out
 
 
 ## A start is kept once the menu shows (StartTimes.keep), so a benchmark begun from the menu, whose world comes in a
@@ -1435,6 +1499,18 @@ func _test_gallery() -> void:
 	_check(sample.get_parent() == host and sample.full, "the windows tab opens a full sample window")
 	sample.back()
 	_check(sample.is_queued_for_deletion(), "the sample window closes")
+	# Its words at the controls themselves (Callouts): each has room, the tabs are lit; read, they go and it is told.
+	var words = gallery.open_callouts()
+	words._ready()
+	words.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	words.size = host.size
+	words.lay_out()
+	var lit: Control = gallery._tab_buttons.values()[1]
+	_check(words._rects.size() == words._said.size() and words._said.size() == 4, "all the sample says has room (%s)" % [words._rects])
+	_check(lit.z_index > 0, "the gallery's tabs are lit while it speaks of them")
+	words.close()
+	_check(words.is_queued_for_deletion() and lit.z_index == 0, "read, it goes, the tabs in their own places")
+	_check(gallery._said.text.contains("[got_it]"), "and the line under the page tells it")
 	# A settings row: its right arrow steps the value and tells it.
 	gallery.show_section("rows")
 	var row: HBoxContainer = null
@@ -1795,11 +1871,60 @@ func _test_map_share() -> void:
 	a.bump(Vector2i.ZERO)
 	share.step(106.0)
 	_check(not share.sent[2].has(Vector2i.ZERO), "one the server did not pass is to go again")
+	game.net.answer = true
+	share.step(111.5)
+	_check(game.net.asked.size() == 4 and share.sent[2].has(Vector2i.ZERO), "and goes: %d asked" % game.net.asked.size())
 	game.team.mates = [[3, "Гена", Vector2i(400, 0)]]
-	share.step(106.5)
-	_check(not share.sent.has(2), "a teammate gone is passed it all again when back")
+	share.step(112.0)
+	game.team.mates = [[2, "Боря", Vector2i(3, 0)]]
+	share.step(117.5)
+	_check(game.net.asked.size() == 4, "a teammate gone and back keeps their map: nothing goes again")
+	_test_map_share_kept(a, share, game)
 	for o: Object in [a, b, share, into]:
 		o.free()
+
+
+## What the teammates were passed goes with the player's map from visit to visit (MapShare.to_dict, MapKeeper), so a
+## whole map does not go anew at each: only what was painted since, all of it once more after a week, in case the
+## teammate's game lost it; what is remembered is of MATES_MOST teammates at most, and words that are not it are left.
+func _test_map_share_kept(a: Minimap, was: MapShare, game: _ShareGame) -> void:
+	var px: int = Minimap.PIECE_PX
+	var next := func(d: Dictionary) -> Array:
+		# The next visit: the same picture, nothing painted yet, and what was kept.
+		var map := Minimap.new()
+		map.region(Vector2i.ZERO).image.blit_rect(a.regions[Vector2i.ZERO].image, Rect2i(0, 0, px * 2, px), Vector2i.ZERO)
+		var share := MapShare.new()
+		share.minimap = map
+		share.game = game
+		share.from_dict(d)
+		game.net.asked.clear()
+		return [map, share]
+	var kept := func(share: MapShare) -> Dictionary:
+		return bytes_to_var(var_to_bytes(share.to_dict()))
+	var one: Array = next.call(kept.call(was))
+	one[1].step(200.0)
+	_check(game.net.asked.is_empty(), "the next visit passes nothing the teammate has")
+	one[0].region(Vector2i.ZERO).image.fill_rect(Rect2i(px, 0, px, px), Color.GREEN)
+	one[0].bump(Vector2i(1, 0))
+	one[1].step(205.5)
+	_check(game.net.asked.size() == 1 and game.net.asked[0][1][1] == Vector2i(1, 0), "but what was painted since: %s"
+		% [game.net.asked.map(func(e: Array) -> Variant: return e[1][1])])
+	var old: Dictionary = kept.call(was)
+	old.since[2] -= MapShare.REMEMBER
+	var two: Array = next.call(old)
+	two[1].step(300.0)
+	_check(game.net.asked.size() == 1 and two[1].since[2] > old.since[2], "all of it goes once more after a week")
+	var three: Array = next.call({"sent": {"2": {}, 5: 1}, "since": {5: "now"}, "land": {"x": 1}, "caves": {Vector2i.ZERO: 2}})
+	_check(three[1].sent.is_empty() and three[0].stamps.is_empty() and three[0].caves.stamps.is_empty(), "what is not such a memory is left")
+	_check(three[1].to_dict().is_empty(), "nothing is kept while nobody was passed anything")
+	for i in MapShare.MATES_MOST + 3:
+		three[1]._send_to(100 + i, 0)
+		three[1].since[100 + i] = 1000 + i
+	_check(three[1].sent.size() == MapShare.MATES_MOST and not three[1].sent.has(102) and three[1].sent.has(103),
+		"what the teammate met longest ago was passed goes first")
+	for pair: Array in [one, two, three]:
+		pair[0].free()
+		pair[1].free()
 
 
 ## The map of the caves goes to a teammate near with the land's (backlog 2к item 9): a cave piece (Vector3i) is
@@ -2032,6 +2157,28 @@ func _test_compass_homes() -> void:
 	_check(mm.edge_homes(rect, Vector2.ZERO, 1.0).is_empty(), "a compass of the bed and the fire keeps no workbench nor land")
 	mm.set_marks([{"item": "tools:grass_mat", "cell": Vector3i(-200, 10, 0), "by": 7}])
 	_check(mm.edge_homes(rect, Vector2.ZERO, 1.0).size() == 1, "but keeps the own bed far off")
+	mm.free()
+
+
+## What earlier visits of a server's world saw of others (Seen) is on the maps as what is told now, under it: the marks,
+## the banners and the signs' words, never kept at the edge for a compass; what is forgotten goes from them.
+func _test_map_seen() -> void:
+	var mm := Minimap.new()
+	mm.land = OwnLand.new()
+	mm.seen = Seen.new()
+	mm.seen.take({"things": {Vector2i(0, 0): [["tools:chest", Vector3i(4, 10, 6), 3], ["tools:sign", Vector3i(8, 10, 6), 3, "Beware"],
+		["tools:banner", Vector3i(2, 10, 2), 3]], Vector2i(5, 0): [["tools:chest", Vector3i(84, 10, 6), 3]]}})
+	var bench := {"item": "tools:workbench", "cell": Vector3i(300, 10, 0), "by": 7}
+	var raft := ["tools:raft", Vector3(10.0, 0.0, 20.0), false]
+	mm.set_marks([bench], [], [raft])
+	_check(mm.marks == [[Vector2i(5, 7), "tools:chest"], [Vector2i(9, 7), "tools:sign"], [Vector2i(85, 7), "tools:chest"],
+		[Vector2i(301, 1), "tools:workbench"], [Vector2i(20, 40), "tools:raft", false]], "what was seen is marked, under what is told: %s" % [mm.marks])
+	_check(mm.signs == [[Vector2i(9, 7), "Beware"]] and mm.banners == [Vector3i(2, 10, 2)] and mm.homes.size() == 1,
+		"with the words of a sign and the banners, none of it the player's own: %s, %s, %s" % [mm.signs, mm.banners, mm.homes])
+	mm.seen.take_told(Vector2i(0, 0))
+	mm.set_marks([bench])
+	_check(mm.marks == [[Vector2i(85, 7), "tools:chest"], [Vector2i(301, 1), "tools:workbench"]] and mm.signs.is_empty() and mm.banners.is_empty(),
+		"what the server told anew is not remembered any more: %s" % [mm.marks])
 	mm.free()
 
 

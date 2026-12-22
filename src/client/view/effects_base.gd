@@ -63,6 +63,15 @@ static func _fogged(p: CPUParticles3D, share := FLAME_FOG) -> void:
 	((p.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter("fogged", share)
 
 
+## Emitter `p` (made by _emitter, whose default is the weather's: sky only) burns under a roof too: a fireplace in a
+## house, a campfire in a cave, a candle on a table, a torch held indoors. The cut over the player's head takes each of
+## its particles whole or not at all by its foot (particle.gdshader `foot_cut`).
+static func _indoors(p: CPUParticles3D) -> void:
+	var mat := (p.mesh as QuadMesh).material as ShaderMaterial
+	mat.set_shader_parameter("sky_only", 0.0)
+	mat.set_shader_parameter("foot_cut", 1.0)
+
+
 ## Sets how bright emitter `p` (made by _emitter) draws its particles.
 static func _brightness(p: CPUParticles3D, b: float) -> void:
 	((p.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter("brightness", b)

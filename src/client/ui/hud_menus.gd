@@ -16,6 +16,8 @@ const Crafting := preload("res://src/shared/content/crafting.gd")
 const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const TradeWindow := preload("res://src/client/ui/trade_window.gd")
+const EntryCards := preload("res://src/client/ui/entry_cards.gd")
+const ControlsCard := preload("res://src/client/ui/controls_card.gd")
 ## The group of the system windows (the pause menu, the settings and «Тестирование», the
 ## editor, the interface gallery): while one is shown the world behind is blurred and
 ## darkened (system_menu_open). The game's own windows (the bag, a chest, the map) are not in it.
@@ -49,6 +51,8 @@ var _shown_at := {}
 var _shown_count := 0
 ## The photo mode (PhotoMode), made at its first use beside the HUD; null before.
 var photo: Control = null
+## The cards over the game that open one at a time when the screen is free: the controls card, a server's rules.
+var cards: EntryCards
 
 
 ## A trade started: its window opens (the bag closes); one ended: the window goes.
@@ -442,6 +446,15 @@ func pause_open() -> bool:
 	return menu_panel.visible
 
 
+## Whether any window stands over the world: the game's own (the bag, the map, a sign, the music, a trade, the wheel of
+## gestures, a player's card, the chat being written) or the system's (the pause, the settings and what they open).
+func window_open() -> bool:
+	for c: Control in [bag, map_view, sign_window, music_window, trade_window, gesture_wheel, person]:
+		if c != null and is_instance_valid(c) and c.visible:
+			return true
+	return pause_open() or settings_open() or system_menu_open() or chat != null and chat.typing
+
+
 func toggle_menu() -> void:
 	if settings_window != null and settings_window.visible:
 		settings_window.close()
@@ -483,6 +496,35 @@ func open_photo() -> void:
 ## Whether the photo mode is on: the player stands still meanwhile.
 func photo_on() -> bool:
 	return photo != null and photo.on
+
+
+## The player enters the world (the main menu closed): one who never ran the game is shown the controls, once.
+func entered_world() -> void:
+	if game.bot == null and game.settings.value("controls_due"):
+		cards.ask("controls", EntryCards.CONTROLS, ControlsCard.new.bind(self), _controls_read)
+
+
+## Opens the controls card (ControlsCard) for the player who asked for it: «Настройки → Интерфейс», its key.
+func open_controls() -> void:
+	close_windows()
+	cards.ask("controls", EntryCards.CONTROLS, ControlsCard.new.bind(self), _controls_read, true)
+
+
+## The controls card was read: it does not open by itself any more, and the first time a toast says where it is.
+func _controls_read() -> void:
+	if not game.settings.value("controls_due"):
+		return
+	game.settings.keep("controls_due", false)
+	var key := Keys.names("help")
+	toast(Lang.f("[controls_card_again_key]", [key]) if not touch and key != "" else "[controls_card_again]")
+
+
+## The key of the controls (H): puts the list of keys in the corner away while it shows, else opens the card.
+func toggle_help() -> void:
+	if game.controls.show_help and not touch:
+		game.settings.set_value("show_help", false)
+	else:
+		open_controls()
 
 
 ## A tap on boundary post `e`: one's own turns painting the land on or off (taps on the
@@ -555,6 +597,8 @@ func close_windows() -> void:
 		person.close()
 	if chat != null:
 		chat.close()
+	if cards != null:
+		cards.put_away()
 	var menu = game.get("menu")
 	if menu != null and menu.is_open:
 		menu.close()
@@ -834,10 +878,10 @@ func paint_news() -> void:
 
 ## Whether a tap at `screen_pos` (screen pixels) is on or within SAFE_ZONE of the
 ## buttons and panels on the screen: such a tap that just misses one is not a tap on
-## the world (no digging, no «Слишком далеко»). A sign's window covers the whole screen:
-## nothing under it is touched.
+## the world (no digging, no «Слишком далеко»). A sign's window and a card over the game
+## (EntryCards) cover the whole screen: nothing under them is touched.
 func covers(screen_pos: Vector2) -> bool:
-	if sign_window != null:
+	if sign_window != null or cards != null and cards.card != null:
 		return true
 	var room := SAFE_ZONE * scale.x
 	for c: Control in top_row.get_children() + [level_box, minimap, camera_box, camera_fold, photo_side, level_fold, hotbar, build_bar, farm_bar, _bag_meter, clock_panel, vitals, stick, stick_zone, action_button, _jump]:

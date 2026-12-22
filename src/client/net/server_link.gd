@@ -21,6 +21,7 @@ const ModFetch := preload("res://src/client/net/mod_fetch.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
+const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
@@ -408,6 +409,8 @@ func _on_mods_taken(ok: bool) -> void:
 func _on_socket_closed(code: int, reason: String) -> void:
 	if not game.is_inside_tree():
 		return
+	# Now, not when this scene goes: the player may be in again from another window by then.
+	game.map_keeper.close()
 	if code == Protocol.CLOSE_RENEW and not welcome.is_empty():
 		# The server goes over to another world: in again once it is up.
 		Journal.info("net", "the server goes over to another world: joining again")
@@ -529,6 +532,13 @@ func welcomed() -> bool:
 ## Whether the welcome says `key` (the server's "playtest", "host").
 func welcome_says(key: String) -> bool:
 	return welcome.get(key) == true
+
+
+## What the server tells this player to keep their map of its world under (WorldStore.map_name), "" for nothing of
+## the kind.
+func map_name() -> String:
+	var name: Variant = welcome.get("map")
+	return name if WorldStore.is_number(name) else ""
 
 
 ## Sends what was asked of the server so far now, not with the next frame's poll (a hidden
