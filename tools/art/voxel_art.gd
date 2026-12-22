@@ -88,6 +88,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return travel_box()
 		"note":
 			return NoteArt.note_hung()
+		"card":
+			return NoteArt.card_hung()
 		"cellar_bin":
 			return cellar_bin()
 		"treasure_box":
@@ -230,6 +232,8 @@ static func drop(model: String) -> VoxelModel:
 			return BottleArt.message_bottle()
 		"note":
 			return NoteArt.note()
+		"card":
+			return NoteArt.card()
 		"blank_note":
 			return NoteArt.blank_note()
 		"chime_swing":

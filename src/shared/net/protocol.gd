@@ -45,7 +45,8 @@ extends RefCounted
 ## 22: what a server tells of itself before the hello (ABOUT) and its message of the day (MOTD).
 ## 23: whose a tame animal is and how it is kept (TAME), and what is asked of it (TEND).
 ## 24: the bag spread over the chests near (BAG_SPREAD), and the ids BAG_ALL leaves in the bag.
-const VERSION := 24
+## 25: the album of collectible cards (ALBUM, ALBUM_MAKE, ALBUM_WILD, ALBUM_TAKE, ALBUM_PUT, ALBUM_KIT).
+const VERSION := 25
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -236,6 +237,14 @@ const NOTE_WRITE := "note_write"
 ## Music.MOST_KEYS held).
 const MELODY_SAVE := "melody_save"
 const MELODY_DELETE := "melody_delete"
+## Puts together all the cards of one grade that can be (a place in Cards.GRADES): [card, grade] (Album.make).
+const ALBUM_MAKE := "album_make"
+## A part that fits any card goes to this one: [card] (Album.use_wild).
+const ALBUM_WILD := "album_wild"
+## Takes a card of a grade out of the album into the bag, as a thing: [card, grade] (CardThings.take_out).
+const ALBUM_TAKE := "album_take"
+## Puts the card in a slot of the bag into the album: [slot] (CardThings.put_in).
+const ALBUM_PUT := "album_put"
 const PLAY_MELODY := "play_melody"
 const PLAY_JOIN := "play_join"
 const PLAY_STOP := "play_stop"
@@ -454,6 +463,9 @@ const CHEATS := "cheats"
 ## The playtest kit put into the bag (Cheats.give_kit, «Выдать инструменты»), with the
 ## playtest switches' right (Requests.may_cheat) []; true when given.
 const KIT := "kit"
+## Every collectible card in each of its grades put into the album (Cheats.give_cards, «Выдать все карточки»), with the
+## playtest switches' right []; true when given.
+const ALBUM_KIT := "album_kit"
 ## Every square of land painted in the world taken back, each claim keeping its post's
 ## square (Territory.clear_painted, «Очистка территории»), with the playtest switches'
 ## right []; how many squares went, false when refused.
@@ -721,6 +733,10 @@ const STRIKE := "strike"
 ## middle), how far it is heard (world units), seconds its mark is kept on the minimap: the bell's
 ## `bell_call` when the player or a teammate rang it, 0 when another did].
 const RANG := "rang"
+## The player's album of collectible cards (Album): [whether it is told whole (on joining) or only the cards that changed,
+## {card: what is kept of it (Album.PARTS and on)}, the parts that fit any card, [[card ("" for a part that fits any),
+## how many parts a deed brought since the last word], …]].
+const ALBUM := "album"
 ## The player's own melodies, on joining and after one was written: [[melody, …]]
 ## (Music.mine).
 const MELODIES := "melodies"

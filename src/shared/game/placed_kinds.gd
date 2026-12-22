@@ -16,6 +16,7 @@ const Picture := preload("res://src/shared/game/picture.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
 const CELL := WorldData.CELL
 ## The campfire of the camp by the spawn of a new world (see Starts), the place to come
@@ -587,6 +588,11 @@ static func is_note(e: Dictionary) -> bool:
 	return not is_light(e) and Notes.is_note(e.get("item", ""))
 
 
+## True for a collectible card hung on a wall (an item with `card`, CardThings): it is looked at from near by a tap.
+static func is_card(e: Dictionary) -> bool:
+	return not is_light(e) and CardThings.is_card(e.get("item", ""))
+
+
 ## True for a sign (an item with `sign_lines`): its text is written at a tap (write).
 static func is_sign(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.item).get("sign_lines", 0) > 0
@@ -605,6 +611,9 @@ static func sign_text(item: String, text: String) -> String:
 	if Notes.is_note(item):
 		# A note's text is its writer and words (Notes.clean_text).
 		return Notes.clean_text(item, text)
+	if CardThings.is_card(item):
+		# A collectible card's text is the card and its grade.
+		return CardThings.clean_text(text)
 	if Items.get_item(item).get("trophy_board", false):
 		# A trophy board's text is its fish: "<fish id>|<grams>|<angler>" (trophy_of), "" empty.
 		var cut := text.find("|")

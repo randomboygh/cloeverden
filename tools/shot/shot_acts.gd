@@ -436,6 +436,11 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 		# What a sundial tapped tells (Gathering.sundial_reading).
 		main.hud.toast(main.gathering.sundial_reading(main.clock, main.sky.sun_light))
 		await create_timer(0.8).timeout
+	if shot.has("deeds"):
+		# What the player did brings parts of collectible cards ([event, id] each, CardDeeds).
+		for d: Array in shot.deeds:
+			main.session.deeds.deed(main.host.player, d[0], d[1])
+		await create_timer(0.8).timeout
 	if shot.get("toast", false):
 		main.hud.toast("[summer_has_come]")
 		await process_frame

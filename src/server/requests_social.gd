@@ -100,6 +100,18 @@ func _rule_social(kind: String, args: Array) -> Variant:
 		Protocol.MELODY_DELETE:
 			if _fit(args, [TYPE_INT]):
 				return session.music.delete(who, args[0])
+		Protocol.ALBUM_MAKE:
+			if _fit(args, [TYPE_STRING, TYPE_INT]):
+				return who.album.make(args[0], args[1])
+		Protocol.ALBUM_WILD:
+			if _fit(args, [TYPE_STRING]):
+				return who.album.use_wild(args[0], session.clock.day)
+		Protocol.ALBUM_TAKE:
+			if _fit(args, [TYPE_STRING, TYPE_INT]):
+				return CardThings.take_out(who, args[0], args[1])
+		Protocol.ALBUM_PUT:
+			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
+				return CardThings.put_in(who, args[0])
 		Protocol.PLAY_MELODY:
 			if _fit(args, [TYPE_INT, TYPE_INT]):
 				return session.music.play(who, args[0], _now(), args[1])
@@ -151,6 +163,13 @@ func _rule_social(kind: String, args: Array) -> Variant:
 				if log_cheats:
 					flagged.emit("cheats", "kit")
 				Cheats.give_kit(who)
+				return true
+			return false
+		Protocol.ALBUM_KIT:
+			if may_cheat and _fit(args, []):
+				if log_cheats:
+					flagged.emit("cheats", "album_kit")
+				Cheats.give_cards(who)
 				return true
 			return false
 		Protocol.CLEAR_LAND:

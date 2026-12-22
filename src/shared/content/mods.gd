@@ -24,6 +24,7 @@ const Eras := preload("res://src/shared/content/eras.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
+const Cards := preload("res://src/shared/content/cards.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const Terrain := preload("res://src/shared/content/terrain.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -39,7 +40,7 @@ const SPLITS := [[2, "plants"], [3, "tools"], [4, "sounds"], [4, "music"], [5, "
 ## The kinds of records a bundle may hold to join a world saved without it (`additive`):
 ## things to make and their sounds, nothing that changes the land or the numbers of its cells; `creatures` too
 ## when its bundle.yaml says it `joins`.
-const ADDITIVE := ["items", "recipes", "eras", "starts", "sounds", "music", "skills", "guide", "melodies", "illnesses", "blueprints", "phenomena"]
+const ADDITIVE := ["items", "recipes", "eras", "starts", "sounds", "music", "skills", "guide", "melodies", "illnesses", "blueprints", "phenomena", "cards"]
 ## The bundles that may join a world (`additive`) there were before world.json kept the
 ## bundles a world knew (`known`): a world saved before knew them all, the torch only
 ## from `content` 9 on.
@@ -118,7 +119,7 @@ static var cells_kept := false
 ## the order they are filled: materials first, the others name their cells. A new registry
 ## is added here only: activate, rescan and the validator (check_registries) go by it.
 const REGISTRIES := [Mat, Items, Trees, Bushes, Biomes, Plants, AiRules, Crafting, Starts, Tools, Eras, Skills, Terrain, Illnesses,
-	Blueprints, Phenomena]
+	Blueprints, Phenomena, Cards]
 ## The registries that have no `check` of their records.
 const UNCHECKED := [Tools, Skills]
 
