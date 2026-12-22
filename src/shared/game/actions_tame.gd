@@ -42,6 +42,7 @@ extends "res://src/shared/game/actions_nature.gd"
 ## body lies in the snare (a drop with `body`, as after a hunt), and the snare is full while
 ## it lies there; far from every player it is caught the same way by `trap_days`.
 
+const Marks := preload("res://src/shared/game/marks.gd")
 const PlacedScript := preload("res://src/shared/game/placed.gd")
 const Yard := preload("res://src/shared/game/yard.gd")
 
@@ -132,10 +133,20 @@ func tend_kind(who, dir := Vector2.ZERO) -> String:
 	if Tools.shears(Items.get_item(who.held())) and wool_ready(a):
 		return "shear"
 	if Tools.weapon(who.held()).is_empty():
-		if yard != null and Yard.kept(a) and clock.now() - a.stroked_at >= Yard.STROKED_DAYS:
+		if _to_stroke(a):
 			return "stroke"
-		return ("follow" if a.stay.is_finite() else "stay") if keeps(who, a) else ""
+		return ("follow" if _waits(a) else "stay") if keeps(who, a) else ""
 	return ""
+
+
+## Whether tame animal `a` stays where it was told to (else it follows).
+func _waits(a) -> bool:
+	return a.stay.is_finite()
+
+
+## Whether tame animal `a` was not stroked lately (Yard): a free hand does that first.
+func _to_stroke(a) -> bool:
+	return yard != null and Yard.kept(a) and clock.now() - a.stroked_at >= Yard.STROKED_DAYS
 
 
 ## Whether tame animal `a` has wool to shear (its species' `wool`, `wool_days` since the last).
@@ -190,13 +201,84 @@ func tend(who, dir := Vector2.ZERO) -> Dictionary:
 		"stroke":
 			yard.stroke(a)
 			a.idle = 1.5
-		"stay":
-			a.stay = a.pos
-			who.say(Lang.line("[stays_here]", [spec.title]))
-		"follow":
-			a.stay = Vector3.INF
-			who.say(Lang.line("[follows_you]", [spec.title]))
+		"stay", "follow":
+			_tell_to(who, a, kind)
+	if yard != null and a.owner >= 0:
+		yard.tell(a)
 	return _work(spec.tend_swing, "", a.pos + Vector3(0.0, 0.2, 0.0))
+
+
+## What may be asked of a tame animal by its number (ask; the card over a tap on it, Protocol.TEND), and how
+## near (world units over the ground, past its body) it must be: stroked or taken up by the hand, called or
+## told to stay by the voice.
+const ASKS := {"stroke": TOUCH_REACH, "take": TOUCH_REACH, "stay": VOICE_REACH, "follow": VOICE_REACH}
+const TOUCH_REACH := 2.0
+const VOICE_REACH := 12.0
+
+
+## `who` asks `what` (one of ASKS) of tame animal `id`: to be stroked (whoever may look after it, once in
+## Yard.STROKED_DAYS), to stay or to follow, to go into the bag alive as its species' `trapped` item (its
+## owner's team). The swing done, {} for nothing, said why.
+func ask(who, id: int, what: String) -> Dictionary:
+	var a = wildlife.by_id(id) if wildlife != null else null
+	if a == null or not ASKS.has(what) or who.is_dead() or not Yard.tended(a):
+		return {}
+	var off: float = Vector2(a.pos.x - who.position.x, a.pos.z - who.position.z).length() - a.radius
+	if off > ASKS[what] or absf(a.pos.y - who.position.y) > maxf(1.5, off):
+		who.nag("tend", "[too_far]")
+		return {}
+	if not keeps(who, a) and not (what == "stroke" and _let_tend(who, a)):
+		who.nag("tend", "[another_players_animal]")
+		return {}
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	match what:
+		"stroke":
+			if not _to_stroke(a):
+				return {}
+			yard.stroke(a)
+			a.idle = 1.5
+		"take":
+			if not Items.has(spec.trapped):
+				return {}
+			if who.give(spec.trapped, 1, 0, Inventory.NORMAL, carried(a)) < 1:
+				return {"swing": IDLE_SWING}
+			wildlife.take(a)
+		"stay", "follow":
+			_tell_to(who, a, what)
+	if yard != null and not a.gone:
+		yard.tell(a)
+	return _work(spec.tend_swing, "", a.pos + Vector3(0.0, 0.2, 0.0))
+
+
+## Tame animal `a` is told by `who` to stay where it is ("stay") or to follow its owner ("follow").
+func _tell_to(who, a, what: String) -> void:
+	a.stay = a.pos if what == "stay" else Vector3.INF
+	who.say(Lang.line("[stays_here]" if what == "stay" else "[follows_you]", [AiRules.SPECIES[a.kind].title]))
+
+
+## The text live animal `a` keeps as an item in the bag (Inventory.text_of): its breed (of its species'
+## `breeds`, "" for none; the item's picture is drawn by it as a cloth's by its dye) and, past Marks.MARK, the
+## days of food and of water it carries (Yard).
+static func carried(a) -> String:
+	var breeds: Array = AiRules.SPECIES[a.kind].get("breeds", [])
+	var breed: String = breeds[a.tint] if a.tint < breeds.size() else ""
+	if not Yard.kept(a):
+		return breed
+	return "%s%s%.2f %.2f" % [breed, Marks.MARK, a.food, a.drink]
+
+
+## The breed a live animal of `kind` has whose item's text is `text` (carried), as its number (Animal.tint); -1
+## for one without (caught in a trap: as it comes).
+static func breed_carried(kind: String, text: String) -> int:
+	return AiRules.SPECIES[kind].get("breeds", []).find(Marks.own(text)) if text != "" else -1
+
+
+## Animal `a` let out of the bag carries the food and the water its item's text `text` says (carried).
+static func _as_carried(a, text: String) -> void:
+	var left := Marks.maker(text).split(" ")
+	if left.size() == 2 and left[0].is_valid_float() and left[1].is_valid_float() and Yard.kept(a):
+		a.food = clampf(left[0].to_float(), 0.0, Yard.full(AiRules.SPECIES[a.kind]))
+		a.drink = clampf(left[1].to_float(), 0.0, Yard.CARRIES)
 
 
 ## The herds over `seconds` of play, looked at every HERD_EVERY (see the top): a pair of
@@ -262,9 +344,17 @@ func release(who) -> Dictionary:
 	var at: Vector3 = who.position + Vector3(dir.x, 0.0, dir.y) * CELL
 	if world.get_cell(floori(at.x / CELL), floori(at.y / CELL + 0.25), floori(at.z / CELL)) != Mat.AIR:
 		at = who.position
+	# The last of them in the bag, as Inventory.remove takes it: with its breed and how it was kept.
+	var text := ""
+	for i in range(who.inventory.slots.size() - 1, -1, -1):
+		var slot = who.inventory.slots[i]
+		if slot != null and slot[0] == item:
+			text = Inventory.text_of(slot)
+			break
 	if who.inventory.remove(item, 1) < 1:
 		return {}
-	var a = wildlife.release(kind, at, owner_id(who))
+	var a = wildlife.release(kind, at, owner_id(who), breed_carried(kind, text))
+	_as_carried(a, text)
 	who.say(Lang.line("[is_yours_now_and_follows]", [AiRules.SPECIES[kind].title]))
 	return _work(AiRules.SPECIES[kind].tend_swing, "", a.pos + Vector3(0.0, 0.2, 0.0))
 

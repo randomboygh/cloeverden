@@ -1658,6 +1658,8 @@
 "[field.creatures.coat.about]": "Что летит с него при ударе: шерсть, перья или ничего"
 "[field.creatures.tints]": "Окраски"
 "[field.creatures.tints.about]": "Цвета вариантов"
+"[field.creatures.breeds]": "Масти"
+"[field.creatures.breeds.about]": "Масти по именам, первая дикая: у каждой свои ряды на картинке"
 "[field.creatures.flock]": "Стая"
 "[field.creatures.flock.about]": "Наименьшая и наибольшая группа"
 "[field.creatures.roost]": "Ночлег"
@@ -3899,6 +3901,7 @@
 "[swims_in_the_water_now]": "%s теперь плавает здесь"
 "[eats_from_your_hand_of]": "%s ест с руки (%d из %d)"
 "[stays_here]": "%s остаётся здесь"
+"[another_players_animal]": "Это чужое животное"
 "[follows_you]": "%s идёт за вами"
 
 # src/shared/game/actions_water.gd

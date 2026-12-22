@@ -51,8 +51,8 @@ const LAND_CELLS := 8
 const LAND_STEP := 2
 const GRASS_FULL := 0.5
 
-## The keeping of animal `a` changed in a way that is shown (its food, its water, what it wants,
-## what it gives ready): told to the players near (PlayerLink).
+## The keeping of tame animal `a` changed in a way that is shown (its food, its water, what it wants,
+## what it gives ready, whose it is, whether it stays): told to the players near (PlayerLink).
 signal changed(a)
 ## The water in thing `e` changed (an animal drank): as Placed.water_changed.
 signal drunk(e: Dictionary)
@@ -66,13 +66,19 @@ var actions
 var _wait := 0.0
 ## The clock's days at the last look (-1 before the first).
 var _at := -1.0
-## What each kept animal was last told as (shown), by its id.
+## What each tame animal was last told as (tell), by its id.
 var _told := {}
 
 
 ## Whether animal `a` is kept in a yard: a tame one whose species `eats`.
 static func kept(a) -> bool:
 	return a.owner >= 0 and float(AiRules.SPECIES[a.kind].get("eats", 0.0)) > 0.0
+
+
+## Whether animal `a` is a tame one its owner tends (its species has `tame_food`): the players near are
+## told how it is (changed), kept in a yard or not.
+static func tended(a) -> bool:
+	return a.owner >= 0 and not AiRules.SPECIES[a.kind].tame_food.is_empty()
 
 
 ## Whether thing `e` is a feeder (its item's `feeder`).
@@ -99,13 +105,14 @@ func step(seconds: float) -> void:
 	var there := {}
 	# A copy: what is lived may add animals or take them.
 	for a in wildlife.animals.duplicate():
-		if a.gone or not kept(a):
+		if a.gone or not tended(a):
 			continue
 		there[a.id] = true
-		a.going_left = maxf(0.0, a.going_left - EVERY)
-		if days > 0.0:
-			live(a, days)
-		_tell(a)
+		if kept(a):
+			a.going_left = maxf(0.0, a.going_left - EVERY)
+			if days > 0.0:
+				live(a, days)
+		tell(a)
 	if _told.size() > there.size():
 		for id: int in _told.keys():
 			if not there.has(id):
@@ -156,13 +163,13 @@ func feed(a, portions := 1) -> void:
 	a.fed_at = clock.now()
 	if float(spec.get("eats", 0.0)) > 0.0:
 		a.food = minf(a.food + portions / float(spec.eats), full(spec))
-	_tell(a)
+	tell(a)
 
 
 ## Someone stroked animal `a`: it gives faster for STROKED_DAYS.
 func stroke(a) -> void:
 	a.stroked_at = clock.now()
-	_tell(a)
+	tell(a)
 
 
 ## Peckish, animal `a` eats out of a feeder near where it stays that has its food.
@@ -280,19 +287,27 @@ func _look_round(a) -> void:
 	a.pasture = clampf(float(grass) / maxi(1, seen) / GRASS_FULL, 0.0, 1.0)
 
 
-## How kept animal `a` is shown (Protocol.TAME): [its food and its water, the shares of what it
-## carries in tenths (water -1 for one that drinks none), what it wants (needs), whether it was stroked
-## lately, how far what it gives has grown in tenths (-1 for one that gives nothing)].
+## How tame animal `a` is shown (Protocol.TAME): [its food and its water, the shares of what it carries in
+## tenths (-1: it needs none), what it wants (needs), whether it was stroked lately, how far what it gives
+## has grown in tenths (-1 for one that gives nothing)].
 func shown(a) -> Array:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
-	var gives: float = (clock.now() - a.shorn_at) / float(spec.wool_days) if spec.wool != "" else -0.1
+	var gives := -1
+	if spec.wool != "":
+		gives = floori(clampf((clock.now() - a.shorn_at) / float(spec.wool_days), 0.0, 1.0) * 10.0 + 0.001)
+	if not kept(a):
+		return [-1, -1, "", false, gives]
 	return [ceili(a.food / full(spec) * 10.0), ceili(a.drink / CARRIES * 10.0) if float(spec.get("drinks", 0.0)) > 0.0 else -1,
-		needs(a), clock.now() - a.stroked_at < STROKED_DAYS, floori(clampf(gives, -0.1, 1.0) * 10.0 + 0.001)]
+		needs(a), clock.now() - a.stroked_at < STROKED_DAYS, gives]
 
 
-## Tells (changed) when animal `a` is shown otherwise than when it was last told.
-func _tell(a) -> void:
-	var now := shown(a) + [a.owner, a.stay.is_finite()]
+## Tells (changed) when tame animal `a` is shown otherwise than when it was last told, or is another's, or
+## was told to stay or to follow; its owner's name is kept as they go by now.
+func tell(a) -> void:
+	var owner = wildlife.owner_of(a) if wildlife != null else null
+	if owner != null and "player_name" in owner and owner.player_name != "":
+		a.owner_name = owner.player_name
+	var now := shown(a) + [a.owner, a.owner_name, a.stay.is_finite()]
 	if _told.get(a.id) == now:
 		return
 	_told[a.id] = now

@@ -8,6 +8,8 @@ extends "res://src/shared/game/wildlife_herds.gd"
 ## stay it wanders, in world units.
 const TAME_FOLLOW := 1.2
 const TAME_ROAM := 2.5
+## The longest owner's name kept with a tame one.
+const NAME_MOST := 24
 
 
 ## Gives the chunks made so far their animals; more come as more is made.
@@ -255,7 +257,7 @@ func _keep_by_owner(a: Animal) -> void:
 
 ## The tamed animals as plain data for a save (JSON: numbers only): {kind, at: [x, y, z],
 ## tint, owner, stay: [x, y, z] or null (it follows), fed: when it last ate from a hand or a feeder,
-## shorn: when it was last shorn}; a kept one (Yard) also {food, drink: the days of each it
+## shorn: when it was last shorn, name: its owner's}; a kept one (Yard) also {food, drink: the days of each it
 ## carries, stroked: when it was last stroked, land: [the share of the land round it that feeds
 ## it, open water there]}.
 func tamed_list() -> Array:
@@ -265,6 +267,8 @@ func tamed_list() -> Array:
 			var t := {"kind": a.kind, "at": [a.pos.x, a.pos.y, a.pos.z], "tint": a.tint, "owner": a.owner,
 				"stay": [a.stay.x, a.stay.y, a.stay.z] if a.stay.is_finite() else null,
 				"fed": maxf(a.fed_at, -1.0), "shorn": a.shorn_at}
+			if a.owner_name != "":
+				t.name = a.owner_name
 			if float(AiRules.SPECIES[a.kind].get("eats", 0.0)) > 0.0:
 				t.merge({"food": a.food, "drink": a.drink, "stroked": maxf(a.stroked_at, -1.0),
 					"land": [a.pasture, 1 if a.by_water else 0]})
@@ -284,10 +288,9 @@ func add_tamed(list: Array) -> void:
 		var at: Variant = _vector(t.get("at"))
 		if at == null:
 			continue
-		var a := _add(t.kind, at)
-		var tints: Array = AiRules.SPECIES[t.kind].tints
-		a.tint = clampi(int(t.get("tint", 0)), 0, maxi(0, tints.size() - 1))
+		var a := _add(t.kind, at, maxi(0, int(t.get("tint", 0))))
 		a.owner = maxi(0, int(t.get("owner", 0)))
+		a.owner_name = str(t.get("name", "")).left(NAME_MOST)
 		var stay: Variant = _vector(t.get("stay"))
 		a.stay = stay if stay != null else Vector3.INF
 		a.fed_at = float(t.get("fed", -1.0))
@@ -308,24 +311,24 @@ func breed(a: Animal) -> Animal:
 	pos.y = _floor(AiRules.SPECIES[a.kind], pos.x, pos.z)
 	if pos.y <= 0.0:
 		pos = a.pos
-	var young := _add(a.kind, pos)
+	var young := _add(a.kind, pos, a.tint)
 	young.owner = a.owner
+	young.owner_name = a.owner_name
 	young.stay = a.stay
-	young.tint = a.tint
 	young.shorn_at = clock.now() if clock != null else 0.0
 	return young
 
 
 ## A tame one of `kind` let out at `at` (world units; a catch of a trap, ActionsTame),
 ## owner `owner`'s and following them: on the ground there, or at `at` itself where the
-## ground is more than a cell and a half off it.
-func release(kind: String, at: Vector3, owner: int) -> Animal:
+## ground is more than a cell and a half off it; its look `tint` (-1: as it comes).
+func release(kind: String, at: Vector3, owner: int, tint := -1) -> Animal:
 	var spec: Dictionary = AiRules.SPECIES[kind]
 	var pos := at
 	var y := _floor(spec, at.x, at.z)
 	if y > 0.0 and absf(y - at.y) <= 1.5 * CELL:
 		pos.y = y
-	var a := _add(kind, pos)
+	var a := _add(kind, pos, tint)
 	a.owner = owner
 	a.stay = Vector3.INF
 	a.fed = spec.tame_feeds

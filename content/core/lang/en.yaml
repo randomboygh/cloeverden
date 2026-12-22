@@ -1658,6 +1658,8 @@
 "[field.creatures.coat.about]": "What comes off it when struck: fur, feathers or none"
 "[field.creatures.tints]": "Tints"
 "[field.creatures.tints.about]": "Colours of its kind's variants"
+"[field.creatures.breeds]": "Breeds"
+"[field.creatures.breeds.about]": "Its breeds by name, the wild one first: its picture has rows for each"
 "[field.creatures.flock]": "Flock"
 "[field.creatures.flock.about]": "Smallest and largest group"
 "[field.creatures.roost]": "Roost"
@@ -3899,6 +3901,7 @@
 "[swims_in_the_water_now]": "%s swims here now"
 "[eats_from_your_hand_of]": "%s eats from your hand (%d of %d)"
 "[stays_here]": "%s stays here"
+"[another_players_animal]": "This animal is someone else's"
 "[follows_you]": "%s follows you"
 
 # src/shared/game/actions_water.gd

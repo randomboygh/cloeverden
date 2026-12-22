@@ -877,6 +877,10 @@ const SCHEMAS := {
 		"off_hours": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.2},
 		"flight": {"type": "float", "min": 1.0, "default": 28.0},
 		"tints": {"type": "list", "of": "color", "default": []},
+		# Its breeds by name, the wild one first: its picture has the views' rows once for each, one under
+		# another, and its live item (`trapped`) a picture for each, `<icon>_<breed>`. A tame one's young
+		# are of a parent's (Yard).
+		"breeds": {"type": "list", "of": "string", "default": []},
 		# What comes off it when struck (Effects.tufts, client only): tufts of fur, feathers, or
 		# nothing (a fish, a frog); coloured as its own picture.
 		"coat": {"type": "enum", "values": ["none", "fur", "feathers"], "default": "none"},

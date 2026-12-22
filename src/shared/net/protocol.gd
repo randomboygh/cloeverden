@@ -29,7 +29,8 @@ extends RefCounted
 ## 12: a weapon drawn before the shot (DRAW, SHOOT; flag DRAWING in PEOPLE).
 ## 13: a crack's step and the build days of a chunk's cells in CRACKS.
 ## 14: duels by consent (DUEL_ASK, DUEL_ANSWER, DUEL_YIELD, DUEL, DUEL_OVER).
-const VERSION := 14
+## 15: whose a tame animal is and how it is kept (TAME), and what is asked of it (TEND).
+const VERSION := 15
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -97,6 +98,8 @@ const FRONT := "front"
 const DRAW := "draw"
 ## Lets go the weapon drawn (DRAW) toward a point: [aim] (shoot), as strong, far and true as long as it was drawn.
 const SHOOT := "shoot"
+## Asks something of a tame animal: [its id, "stroke" | "stay" | "follow" | "take" (into the bag)] (ask).
+const TEND := "tend"
 ## Gathers what was tapped: [target] (gather), the target as WorldActions reads it.
 const GATHER := "gather"
 ## Takes the things lying near the feet: [mode, past_limit] or [mode, past_limit, ids not to take] (pick_up_near).
@@ -542,6 +545,10 @@ const VESSEL_CARGO := "vessel_cargo"
 const ANIMAL := "animal"
 ## An animal left the world: [id].
 const ANIMAL_GONE := "animal_gone"
+## Whose a tame animal is and how it is kept, once it is within the zone and when that changes: [id,
+## its owner's number, the name the owner goes by ("" not known), whether it stays where it was told
+## to (else it follows), how it is (Yard.shown)].
+const TAME := "tame"
 ## Where the animals that moved are, every tick: [[id, position, lift, facing, flying,
 ## perched, moving, hop, left, near, state], …] (the fields of Wildlife.Animal).
 const SNAP := "snap"

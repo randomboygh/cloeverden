@@ -277,10 +277,12 @@ class Animal:
 	var dip := DIP * CELL
 	var dip_to := DIP * CELL
 	var room := INF
-	## Tamed (Taming): the number of its owner (Player.id), -1 for a wild one; where it
+	## Tamed (Taming): the number of its owner (Player.id), -1 for a wild one, and the name the
+	## owner went by when last in the world; where it
 	## was told to stay (INF: it follows its owner); how many times a wild one was fed by
 	## hand, when it last ate from a hand and when it was last shorn (days of the Clock).
 	var owner := -1
+	var owner_name := ""
 	var stay := Vector3.INF
 	var fed := 0
 	var fed_at := -INF
@@ -470,6 +472,14 @@ func reread() -> void:
 	_kin_of = -1
 
 
+## The animal numbered `id`, or null.
+func by_id(id: int) -> Animal:
+	for a in animals:
+		if a.id == id and not a.gone:
+			return a
+	return null
+
+
 ## Takes animal `a` out of the world (a fish pulled out on a line, Fishing).
 func take(a: Animal) -> void:
 	if not a.gone:
@@ -592,7 +602,15 @@ func _near_people(pos: Vector3, away: float) -> bool:
 	return false
 
 
-func _add(kind: String, pos: Vector3) -> Animal:
+## How many looks animals of species `spec` have, numbered from 0 (Animal.tint): its `breeds` (the first the
+## wild one's), or its `tints`; 1 for one look.
+static func looks(spec: Dictionary) -> int:
+	return maxi(1, maxi(spec.tints.size(), spec.get("breeds", []).size()))
+
+
+## A new animal of `kind` at `pos` of look `tint` (looks; -1: one of its species' `tints` by chance, of its
+## `breeds` the wild one), told by `born`.
+func _add(kind: String, pos: Vector3, tint := -1) -> Animal:
 	var a := Animal.new()
 	_next_id += 1
 	a.id = _next_id
@@ -607,7 +625,9 @@ func _add(kind: String, pos: Vector3) -> Animal:
 	a.health = AiRules.SPECIES[kind].health
 	a.wind = stamina(AiRules.SPECIES[kind])
 	var tints: Array = AiRules.SPECIES[kind].tints
-	if tints.size() > 1:
+	if tint >= 0:
+		a.tint = mini(tint, looks(AiRules.SPECIES[kind]) - 1)
+	elif tints.size() > 1:
 		a.tint = rng.randi() % tints.size()
 	# Those far away take their steps in different frames.
 	a.away = rng.randf() * FAR_STEP
