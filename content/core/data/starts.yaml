@@ -8,6 +8,11 @@
 # things placed at the spawn point (items with prop), each at: [east, south] — that many
 # cells from it; a thing takes 2×2 cells. A bundle adds its own to the camp by a patch:
 # `- {id: core:default, patch: true, camp+: [{item: mod:thing, at: [x, z]}]}` (the chest does it this way).
+# A start in a biome chosen in «New world» (the biome's field start): seek_reach — how many cells from the world's middle a place
+# is looked for; near_share — the share of the land round it (64 cells every way) that is of the biome; near_water — how many cells on
+# foot to fresh water at most; near_trees, near_food — how many trees and plants with food (fruit trees, bushes with berries) stand
+# within 128 cells at least. A place that lacks any is passed over, and without one the world starts on a meadow. tools/start_check.gd
+# measures such starts over many seeds. The usual start (a meadow) is not judged by them.
 # Common fields of any record: description — text for the player, tags — labels for reports, provisional —
 # which numbers of the record are provisional, was — the ids it had before.
 - id: default
@@ -19,5 +24,10 @@
   hand_reach: 8
   hand_mows: all
   hand_slow: 2.0
+  seek_reach: 8192
+  near_share: 0.5
+  near_water: 192
+  near_trees: 20
+  near_food: 5
   camp:
     - {item: campfire, at: [-4, 4]}

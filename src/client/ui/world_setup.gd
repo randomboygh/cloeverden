@@ -29,6 +29,8 @@ const FigureStage := preload("res://src/client/ui/figure_stage.gd")
 const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 const LandMap := preload("res://src/client/ui/land_map.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
+const StartLine := preload("res://src/client/ui/start_line.gd")
+const StartPage := preload("res://src/client/ui/start_page.gd")
 
 const VALUE_WIDTH := 84
 const ARROW := 32
@@ -60,7 +62,8 @@ signal cancelled
 var game
 ## The rows of the page shown (ChoiceRows of the kit).
 var _choices := ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)
-## The page of rows shown: "world" (the seed and the land), "mods" or "mod:<id>" (its bundles).
+## The page of rows shown: "world" (the seed and the land), "start" (the biomes to start in),
+## "mods" or "mod:<id>" (its bundles).
 var _page := "world"
 var _box: BoxContainer
 var _list: VBoxContainer
@@ -71,6 +74,11 @@ var _seed: LineEdit
 ## in a frame as large as the figure's of «Персонаж» (layout), centred in its room.
 var _map_room: CenterContainer
 var land: LandMap
+## What lies near the start, under the map, and the note that the biome chosen has no place fit for one.
+var _near: StartLine
+var _missed_note: Label
+## The biomes of the page «Старт» while it is shown.
+var _starts: StartPage = null
 var _start_button: Button
 ## Asks a second tap of «Создать мир» when it would make a saved world anew.
 var _replace := TwoTap.new()
@@ -112,9 +120,14 @@ func _ready() -> void:
 	outer.add_child(_box)
 	_map_room = CenterContainer.new()
 	_box.add_child(_map_room)
+	var map_column := Kit.column(6)
+	_map_room.add_child(map_column)
 	land = LandMap.new()
 	land.step = MAP_STEP
-	_map_room.add_child(land)
+	land.start_changed.connect(_show_near)
+	map_column.add_child(land)
+	_near = StartLine.new()
+	map_column.add_child(_near)
 	_list = Kit.column(4)
 	# Inset as the settings' rows (the kit's rule): BAR_GAP from the frame's sides.
 	_scroll = Kit.scroll(_list)
@@ -123,6 +136,9 @@ func _ready() -> void:
 	_choices.stepped.connect(_on_stepped)
 	_build_rows()
 	_choices.set_focus(1)
+	_missed_note = Kit.note("", 0.0, UiStyle.DANGER)
+	_missed_note.visible = false
+	outer.add_child(_missed_note)
 	_saved_note = Kit.note("[a_world_with_this_seed]", 0.0, UiStyle.DANGER)
 	_saved_note.visible = false
 	outer.add_child(_saved_note)
@@ -146,6 +162,7 @@ func show_tab(i: int) -> void:
 			TabRow.light(_tabs.get_child(j), j == tab)
 	_box.visible = tab == 1
 	_saved_note.visible = tab == 1 and _saved
+	_missed_note.visible = tab == 1 and land.missed
 	if is_inside_tree():
 		fit()
 
@@ -157,12 +174,20 @@ func _build_rows() -> void:
 		_list.remove_child(row)
 		row.queue_free()
 	_choices.clear()
+	_starts = null
 	var s = game.settings
+	if _page == "start":
+		_starts = StartPage.new()
+		_starts.fill(StartPage.biomes_of(s.world_mods()), int(s.values.world_start))
+		_starts.picked.connect(_pick_start)
+		_list.add_child(_starts)
+		return
 	if _page != "world":
 		_mod_rows(s)
 		_choices.refresh()
 		return
 	_seed_row()
+	_start_row()
 	# "Свой" is what the rows below make, not a choice of its own.
 	_add_row("[world_type]", KINDS.map(func(k: Array) -> String: return k[0]) + ["[custom]"],
 		_kind, func(i: int) -> void:
@@ -250,6 +275,8 @@ func _show_page(page: String) -> void:
 	_choices.set_focus(1 if _page == "world" else 0)
 	if is_inside_tree():
 		fit()
+	if _starts != null and _starts.lit() != null:
+		ScrollKeep.see(_scroll, _starts.lit())
 
 
 ## "Назад": a mod's page goes back to the mods, the mods page to the world's rows, the
@@ -259,7 +286,7 @@ func back() -> void:
 		cancelled.emit()
 	elif _page.begins_with("mod:"):
 		_show_page("mods")
-	elif _page == "mods":
+	elif _page == "mods" or _page == "start":
 		_show_page("world")
 	else:
 		cancelled.emit()
@@ -311,6 +338,50 @@ func _seed_row() -> void:
 		game.settings.keep("world_seed", v)
 		_restart_map(true), ARROW))
 	_choices.add_custom(label)
+
+
+## The row «Старт»: the biome the world starts in, and an arrow that opens the page of them.
+func _start_row() -> void:
+	var row := Kit.row(2)
+	_list.add_child(row)
+	var label := _choices.name_label("[start_n2]")
+	row.add_child(label)
+	var value := UiStyle.label(StartPage.title_of(_start_biome()))
+	value.custom_minimum_size = Vector2(VALUE_WIDTH + ARROW + 2, ARROW)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# A long name takes two lines, which the row has the height for.
+	value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	value.max_lines_visible = 2
+	value.add_theme_stylebox_override("normal", ChoiceRows.value_shade())
+	row.add_child(value)
+	var index := _choices.add_custom(label, _show_page.bind("start"))
+	row.add_child(Kit.icon_button("next", "[choose_the_start]", func() -> void:
+		_choices.set_focus(index)
+		_show_page("start"), ARROW))
+
+
+## The biome chosen for the start, an entry of StartPage.biomes_of ([] when the mods chosen have it not).
+func _start_biome() -> Array:
+	return StartPage.find(game.settings.world_mods(), int(game.settings.value("world_start")))
+
+
+func _pick_start(number: int) -> void:
+	game.settings.keep("world_start", number)
+	_restart_map(true)
+
+
+## What lies near the start under the map, or that it is looked for; the note when the biome chosen has no place for one.
+func _show_near() -> void:
+	var biome := _start_biome()
+	_near.show_look(land.near, [] if land.missed else biome)
+	var note := land.missed and not biome.is_empty()
+	if note:
+		_missed_note.text = Lang.f("[start_missed]", [StartPage.title_of(biome)])
+	if note != _missed_note.visible:
+		_missed_note.visible = note and tab == 1
+		if is_inside_tree():
+			fit()
 
 
 ## The row «Моды»: how many of the mods besides the base game are on, and an arrow
@@ -376,8 +447,9 @@ func layout(screen: Vector2) -> void:
 	# beside them when shown: given always, the panel is as wide with it as without.
 	var bar := 2 * UiStyle.BAR_GAP + _scroll.get_v_scroll_bar().get_combined_minimum_size().x
 	_scroll.custom_minimum_size = Vector2(_choices.width() + bar, _rows_height)
-	# The note wraps as wide as the rows, never wider.
+	# The notes wrap as wide as the rows, never wider.
 	_saved_note.custom_minimum_size.x = _scroll.custom_minimum_size.x
+	_missed_note.custom_minimum_size.x = _scroll.custom_minimum_size.x
 	_box.custom_minimum_size.y = 0.0
 	var tall := 0.0
 	if _character != null:
@@ -456,13 +528,13 @@ func _fit_map() -> void:
 	land.fit_to(outer)
 
 
-## The map drawn anew round its middle (another seed takes it back to the world's middle).
-## Round the middle of the world, where the search for the start begins, not round the
-## start: the start moves with the biomes chosen (a meadow nearer or farther), the land
-## does not, and a map round it seemed to move the world. The arrows move it on.
+## The map drawn anew round its middle (another seed or start takes it back to the world's middle), and
+## then to the start where that is out of sight (LandMap `to_start`): the usual start lies near the
+## middle and moves with the biomes chosen (a meadow nearer or farther) while the land does not, so a map
+## always round it seemed to move the world. The arrows move it on.
 func _restart_map(to_middle := false) -> void:
 	land.show_land(int(game.settings.value("world_seed")), game.settings.world_options(), game.settings.world_mods(),
-		Vector2i.ZERO if to_middle else land.middle)
+		Vector2i.ZERO if to_middle else land.middle, null, to_middle or (land.marked and land.in_sight(land.marked_at)))
 	_check_saved()
 
 

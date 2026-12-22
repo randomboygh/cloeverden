@@ -431,7 +431,9 @@ func _open_world() -> bool:
 		maker = load(DEMO_WORLD)
 	elif seed_value == WorldStore.BENCH_SEED:
 		maker = load(BENCH_LAND)
-	var gen = maker.new(seed_value, 48, settings)
+	var gen = maker.new(seed_value, 48, settings) if maker != WorldGen else WorldGen.new(seed_value, 48, settings, false)
+	if maker == WorldGen and not gen.take_start(meta):
+		gen.seek_spawn(-1)
 	gen.saved = store
 	gen.number_by(Numbering.of_world(meta if had_save else {}))
 	var clock := Clock.new()
@@ -449,7 +451,7 @@ func _open_world() -> bool:
 	for dz in range(-SPAWN_REACH, SPAWN_REACH + 1):
 		for dx in range(-SPAWN_REACH, SPAWN_REACH + 1):
 			session.make_chunk(key + Vector2i(dx, dz))
-	var cell := WorldGen.find_spawn(gen.world, guess)
+	var cell := WorldGen.find_spawn(gen.world, guess, gen.settings.start != 0)
 	spawn = (Vector3(cell) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL
 	# What the save holds, the same code as single player's (Session.from_saved); a new
 	# world gets the camp of the start at the spawn.

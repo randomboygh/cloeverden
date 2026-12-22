@@ -15,6 +15,8 @@ const Bushes := preload("res://src/shared/content/bushes.gd")
 
 ## The biome byte of a column no record fits.
 const NONE := 255
+## How hard the start in a biome is on a newcomer (the biomes' `start`), the easiest first.
+const STARTS := ["mild", "cold", "hot", "frost"]
 
 ## Index -> record, in load order; the `trees` and `bushes` shares are rewritten as
 ## [[species index, share], ...] in `tree_shares` and `bush_shares`.
@@ -411,6 +413,26 @@ static func spawn_ok(b: int) -> bool:
 		if RECORDS[i].spawn:
 			return RECORDS[b].spawn
 	return true
+
+
+## The number the world setting `start` keeps for biome `b` (LandBase.DEFAULT_SETTINGS), made of its id,
+## so it is the same whatever mods are loaded; 0 for the one a world starts in without a choice (`spawn`).
+static func start_number(b: int) -> int:
+	var r := of(b)
+	return 0 if r.is_empty() or r.spawn else number_of(r.id)
+
+
+## The start number of the biome with id `id`.
+static func number_of(id: String) -> int:
+	return maxi(1, id.hash() & 0x7fffffff)
+
+
+## The biome a world of the setting `start` starts in: -1 when no loaded bundle gives it (any longer).
+static func start_of(number: int) -> int:
+	for b in RECORDS.size():
+		if RECORDS[b].start != "" and start_number(b) == number:
+			return b
+	return -1
 
 
 ## The title of biome `b` for the player, "" for NONE.

@@ -2223,6 +2223,17 @@ const ICONS := {
 		"....w....",
 		"..wwwww..",
 	],
+	# Where beasts hunt people (the biomes of «Start»): a paw.
+	"paw": [
+		"..ww.ww..",
+		"..ww.ww..",
+		"ww.....ww",
+		"ww.www.ww",
+		"..wwwww..",
+		".wwwwwww.",
+		".wwwwwww.",
+		"..ww.ww..",
+	],
 	"warning": [
 		"....a....",
 		"...aaa...",

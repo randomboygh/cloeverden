@@ -87,10 +87,10 @@ func start_world() -> void:
 		# does, and a script held there was left over at exit.
 		maker = null
 		# The spawn is looked for a little a frame (up to 3 s in one frame at 0 % on a phone,
-		# 2026-12-10), at once when the map of «New world» found it; a save that keeps the
+		# 2026-12-10), at once when the map of «New world» found it; a save that keeps it or the
 		# player's place needs none.
 		gen = WorldGen.new(world_seed, 48, world_options, false)
-		if save.has_place():
+		if not gen.take_start(save.meta) and save.has_place():
 			gen.seeking = false
 		while not gen.seek_spawn(SPAWN_BUDGET_US):
 			await get_tree().process_frame

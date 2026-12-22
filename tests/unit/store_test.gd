@@ -180,6 +180,8 @@ func _test_save() -> void:
 	_check(WorldStore.world_dir(42, {"caves": 0, "swamps": 1}) == WorldStore.root + "/42-111110w1", "and its swamps")
 	_check(WorldStore.world_dir(42, {"caves": 0, "drylands": 1}) == WorldStore.root + "/42-111110d1", "and its dry lands")
 	_check(WorldStore.world_dir(42, {"caves": 0, "springs": 1}) == WorldStore.root + "/42-111110f1", "and its springs")
+	_check(WorldStore.world_dir(42, {"caves": 0, "start": 77}) == WorldStore.root + "/42-111110p77", "and the biome it starts in")
+	_check(WorldStore.world_dir(42, {"caves": 0, "start": 0}) == WorldStore.root + "/42-111110", "but not the usual start")
 	_check(WorldStore.world_dir(42, {"caves": 0, "relief": 1, "climate": 1}) == WorldStore.root + "/42-111110r1c1", "and its climate")
 	store.erase()
 	_check(not DirAccess.dir_exists_absolute("user://test_saves/save"), "a save is erased")

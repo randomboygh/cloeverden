@@ -234,8 +234,8 @@ func _process(delta: float) -> void:
 			perf.reset()
 			perf.chunks = chunks.near_total
 			if not save.player_placed:
-				# The ground is known now: the exact spawn, on level grass.
-				var spawn: Vector3i = WorldGen.find_spawn(world, Vector3i((player.position / CELL).floor()))
+				# The ground is known now: the exact spawn, on level grass (on any ground in a chosen biome).
+				var spawn: Vector3i = WorldGen.find_spawn(world, Vector3i((player.position / CELL).floor()), gen.settings.start != 0)
 				player.position = (Vector3(spawn) + Vector3(0.5, 0.0, 0.5)) * CELL
 			view.look_at_player()
 			if session != null:
