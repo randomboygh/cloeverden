@@ -115,9 +115,8 @@ func start_world() -> void:
 	roof = RoofMap.new()
 	roof.prepare()
 	hud.minimap.setup(gen)
-	if save.has_save:
-		hud.minimap.load_regions(save.store.read_maps())
-		hud.minimap.caves.load_regions(save.store.read_caves())
+	if save.store != null:
+		map_keeper.open(save.store, save.player_record)
 	await _loading_stage("[player_and_belongings]" if save.has_save else "[player_and_sky]")
 	if not is_inside_tree():
 		return
@@ -207,6 +206,8 @@ func _join_world() -> void:
 	roof = RoofMap.new()
 	roof.prepare()
 	hud.minimap.setup(gen)
+	# Before the server's first events are taken (Mirror.replay): the markers shown to the team are told as they are.
+	map_keeper.join()
 	await _loading_stage("[player_and_sky]")
 	if not is_inside_tree():
 		return
@@ -332,6 +333,7 @@ func _build_menu() -> void:
 	menu = MainMenu.new(self)
 	layer.add_child(menu)
 	menu.opened.connect(save.flush)
+	menu.opened.connect(map_keeper.flush)
 	menu.closed.connect(save.begin)
 	menu.closed.connect(hud.entered_world)
 	menu.open()
