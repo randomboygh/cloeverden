@@ -212,6 +212,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		if is_finite(surface):
 			main.player.position.y = surface * CELL
 		hp.teleport(main.player.position)
+		# The vessels of the shots before are gone: one lying here would show through this one.
+		for id: int in main.session.actions.vessels.list.keys():
+			main.session.actions.vessels.remove(id)
 		var v: Dictionary = main.session.actions.vessels.launch(shot.ride, main.player.position, turn)
 		hp.riding = shot.ride
 		hp.vessel = v.id
