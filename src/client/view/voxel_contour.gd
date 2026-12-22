@@ -5,33 +5,40 @@ extends RefCounted
 ##
 ## The outline of voxels on the screen runs only along their sharp edges, where a face that is seen meets one that
 ## is not. Each such edge is laid as a strip of no width, its four corners two by two on the edge: NORMAL is the seen
-## face's, UV.x 1 on the two outer corners, UV2.x the word WORD (the flag CONTOUR), UV2.y the way the unseen face
-## looks and from where the strip may be shown (see `add`). world.gdshader moves the outer corners a pixel out of the
-## thing when, in the view shown, the one face is seen and the other is not; else the strip keeps no width and draws
-## nothing. Other shaders (the blueprint's ghosts, the editor) draw nothing of it either.
+## face's, UV.x 1 on the two outer corners, UV.y which way along the edge a corner may go a little past the thing's
+## end, UV2.x the word of the flag CONTOUR, UV2.y the way the unseen face looks and from where the strip may be shown
+## (see `add`). world.gdshader moves the outer corners a pixel out of the thing when, in the view shown, the one face
+## is seen and the other is not; else the strip keeps no width and draws nothing. Other shaders (the blueprint's
+## ghosts, the editor) draw nothing of it either.
 ##
 ## Whether the thing itself goes on close behind an edge (a lid's rim, a barrel's hoops, a step of a voxel or two:
-## no line there) is looked up here once a model, along the line of sight past the edge at the camera's usual tilt.
+## no line there) is looked up here once a model, along the lines of sight past the edge (_sight) of the eight views
+## the camera rests at, at its usual tilt.
 
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
 
 ## The thing's own surface less than this many voxels lower behind an edge keeps the line off it.
 const STEP := 4
-## The free voxels kept round the model's box, so no lookup needs a bound (STEP + 1 and one).
+## The free voxels kept round the model's box, so no lookup needs a bound (a line of sight goes STEP + 1 out).
 const PAD := 6
 
 ## The ways a face looks, in eighths of a turn from the north as seen from above (N 0, E 2, S 4, W 6), and down.
 const DOWN := 8
-## From where a strip along a top's edge may be shown: the edge behind the top (the viewer looks the way the unseen
-## side looks), beside it with that side on the right, on the left. A side's edges have all three.
-const BEHIND := 16
-const RIGHT := 32
-const LEFT := 64
-const ALL := BEHIND | RIGHT | LEFT
+## The first of the five bits that say from where a strip may be shown: the view looks away over the edge (the way
+## the unseen side of a top looks, or against a seen side) or up to two eighths of a turn off it, from the left (the
+## first bit) to the right.
+const LOOKS := 16
+## A strip over another a step out and down (or in and down, under a side), which draws the same pixels at the usual
+## tilt: shown neither where the view is steeper (a top's) nor where it is lower (a side's foot).
+const STEPPED := 512
 
 ## Whether the models built from now on take a contour.
 static var on := true
+## The cells that must be free of the thing for a strip to be shown, from its voxel: by kind of the edge (`add`) and
+## look, [the look's bit, Array of Vector3i]; as steps in a grid by its strides (_steps).
+static var _cells := []
+static var _steps_by := {}
 
 
 ## The way `way` as steps of a voxel.
@@ -42,6 +49,90 @@ static func _dir(way: int) -> Vector3i:
 		4: return Vector3i(0, 0, 1)
 		6: return Vector3i(-1, 0, 0)
 	return Vector3i(0, -1, 0)
+
+
+## The seen face's way and the unseen's of the edges of kind `kind`: a top's with each side, then each side's with
+## the bottom and with the sides next to it.
+static func _edge(kind: int) -> Array:
+	if kind < 4:
+		return [Vector3i.UP, 2 * kind]
+	var side := 2 * (kind & 3)
+	return [_dir(side), DOWN if kind < 8 else (side + (2 if kind < 12 else 6)) & 7]
+
+
+## The cells, from a voxel, that the thing must leave free for the edge of its faces `seen` and `unseen` to have a
+## line in the view looking (up the screen) along `look`: those the line of sight just past the edge goes through
+## until it is STEP lower, and a pixel or two farther out at the edge's height (no line fills so narrow a gap).
+static func _sight(seen: Vector3i, unseen: Vector3i, look: Vector2) -> Array[Vector3i]:
+	var up := Vector3(look.x, 0.0, look.y)
+	var right := Vector3(-look.y, 0.0, look.x)
+	var run := Vector3(seen).cross(Vector3(unseen))
+	run += up * run.y
+	var away := Vector3(unseen) + up * unseen.y
+	# The way out over the edge on the picture, as the shader takes it: up or down, or aside if the edge is steep.
+	var out := Vector2(run.dot(up), -run.dot(right))
+	if out.dot(Vector2(away.dot(right), away.dot(up))) < 0.0:
+		out = -out
+	var side := up * signf(out.y) if absf(out.y) > absf(out.x) * 0.99 else right * signf(out.x)
+	var edge := (Vector3.ONE + Vector3(seen) + Vector3(unseen)) * 0.5
+	var down := up + Vector3.DOWN
+	var own := [Vector3i.ZERO, seen, unseen, seen + unseen]
+	var cells: Array[Vector3i] = []
+	# How far out, and from where to where along the line of sight (voxels of height).
+	var lines := [[0.5, 0.0, float(STEP)], [1.5, -0.5, 0.5], [2.5, -0.5, 0.5]]
+	if look.x != 0.0 and look.y != 0.0:
+		lines.append([0.1, 0.0, float(STEP)])
+	for line: Array in lines:
+		var t: float = line[1] + 0.0625
+		while t < line[2]:
+			var cell := Vector3i((edge + side * line[0] + down * t).floor())
+			if not own.has(cell) and not cells.has(cell):
+				cells.append(cell)
+			t += 0.125
+	# Nor is there one in the gap between a shelf and the next, up to four voxels high.
+	var shut := unseen if unseen == Vector3i.DOWN else seen
+	if shut == Vector3i.DOWN or (shut == Vector3i.UP and look.is_equal_approx(Vector2(unseen.x, unseen.z))):
+		cells.append_array([shut * 2, shut * 3, shut * 4, shut * 5 - (seen + unseen - shut)])
+	return cells
+
+
+## `_sight` of every kind of edge and look the edge is an outline in, worked out once.
+static func _all_cells() -> Array:
+	if _cells.is_empty():
+		for kind in 16:
+			var edge := _edge(kind)
+			var seen: Vector3i = edge[0]
+			var unseen := _dir(edge[1])
+			# The look over the edge, and how far off it the edge is still an outline: a top's two eighths, a side's one,
+			# with the unseen side turned away.
+			var over := Vector2(unseen.x, unseen.z) if kind < 4 else -Vector2(seen.x, seen.z)
+			var looks := []
+			for k in range(-2, 3):
+				var look := over.rotated(-k * PI * 0.25).snapped(Vector2.ONE * 0.0001)
+				if absi(k) < 2 or kind < 4:
+					if kind < 8 or look.dot(Vector2(unseen.x, unseen.z)) > -0.01:
+						looks.append([LOOKS << (k + 2), _sight(seen, unseen, look)])
+			_cells.append(looks)
+	return _cells
+
+
+## `_all_cells` as steps in a grid whose next voxels along x, y and z are `strides` apart: by kind [the looks' bits,
+## the steps by look].
+static func _steps(strides: Vector3i) -> Array:
+	if not _steps_by.has(strides):
+		var all := []
+		for looks: Array in _all_cells():
+			var bits := PackedInt32Array()
+			var lists: Array[PackedInt32Array] = []
+			for look: Array in looks:
+				var steps := PackedInt32Array()
+				for c: Vector3i in look[1]:
+					steps.append(c.x * strides.x + c.y * strides.y + c.z * strides.z)
+				bits.append(look[0])
+				lists.append(steps)
+			all.append([bits, lists])
+		_steps_by[strides] = all
+	return _steps_by[strides]
 
 
 ## Adds the contour of the model with `voxels` (Vector3i -> Color) to `buf`; returns how many strips it took.
@@ -94,61 +185,52 @@ static func add(voxels: Dictionary, buf: MeshBuffers, goes_on := 0, sunk := 0) -
 					var i := (p.x - lo.x + PAD) + (p.z - lo.z + PAD) * sx + (p.y - lo.y + PAD) * sy
 					for k in range(1, PAD + 1):
 						solid[i + step * k] = 1
-	# Only a voxel with an open side can have an edge.
-	var rim := PackedInt32Array()
+	# The voxels by their open faces: the top, then the north, east, south and west.
+	var faces: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(),
+		PackedInt32Array()]
 	for i in at:
-		if not (solid[i + 1] and solid[i - 1] and solid[i + sy] and solid[i - sy] and solid[i + sx] and solid[i - sx]):
-			rim.append(i)
+		if not solid[i + sy]:
+			faces[0].append(i)
+		if not solid[i - sx]:
+			faces[1].append(i)
+		if not solid[i + 1]:
+			faces[2].append(i)
+		if not solid[i + sx]:
+			faces[3].append(i)
+		if not solid[i - 1]:
+			faces[4].append(i)
 	var marks := PackedInt32Array()
 	marks.resize(solid.size())
-	var none := [Vector2.ZERO, Vector2.ZERO, Vector2(1.0, 0.0), Vector2(1.0, 0.0)]
 	var word := float(ChunkMesher.pack(ChunkMesher.NO_TILE, 0, ChunkMesher.CONTOUR))
+	var sights := _steps(strides)
 	var count := 0
-	# The edges by the way their unseen face looks: a top's with each side, then each side's with the bottom and
-	# with the sides next to it.
 	for kind in 16:
-		var seen := Vector3i.UP if kind < 4 else _dir(2 * (kind & 3))
-		var way: int = 2 * kind if kind < 4 else (DOWN if kind < 8 else (2 * (kind & 3) + (2 if kind < 12 else 6)) & 7)
+		var edge := _edge(kind)
+		var seen: Vector3i = edge[0]
+		var way: int = edge[1]
 		var unseen := _dir(way)
 		var s := seen.x * strides.x + seen.y * strides.y + seen.z * strides.z
 		var u := unseen.x * strides.x + unseen.y * strides.y + unseen.z * strides.z
-		marks.fill(0)
+		var su := s + u
+		var bits: PackedInt32Array = sights[kind][0]
+		var lists: Array[PackedInt32Array] = sights[kind][1]
 		var found := PackedInt32Array()
-		if kind < 4:
-			# The two ways along the edge: the viewer's up with the unseen side on the right, on the left.
-			var r := unseen.z * strides.x - unseen.x * strides.z
-			for i in rim:
-				if solid[i + s] or solid[i + u] or solid[i + s + u]:
-					continue
-				var j := i + u
-				var m := 0
-				if not (solid[j + u] or solid[j + 2 * u]):
-					# Beside: free along the line of sight, and no other part of it a pixel or two on.
-					if not (solid[j + r] or solid[j + r - sy] or solid[j + 2 * r - sy] or solid[j + 2 * r - 2 * sy]
-							or solid[j + 3 * r - 2 * sy] or solid[j + 3 * r - 3 * sy] or solid[j + 4 * r - 3 * sy]):
-						m |= RIGHT
-					if not (solid[j - r] or solid[j - r - sy] or solid[j - 2 * r - sy] or solid[j - 2 * r - 2 * sy]
-							or solid[j - 3 * r - 2 * sy] or solid[j - 3 * r - 3 * sy] or solid[j - 4 * r - 3 * sy]):
-						m |= LEFT
-				if not (solid[j + u] or solid[j + u - sy] or solid[j + 2 * u - sy] or solid[j + 2 * u - 2 * sy]
-						or solid[j + 3 * u - 2 * sy] or solid[j + 3 * u - 3 * sy] or solid[j + 4 * u - 3 * sy]
-						or solid[i + 2 * sy] or solid[i + 3 * sy] or solid[i + 4 * sy] or solid[i - u + 5 * sy]):
-					m |= BEHIND
-				if m:
-					marks[i] = m
-					found.append(i)
-		else:
-			for i in rim:
-				if solid[i + s] or solid[i + u] or solid[i + s + u]:
-					continue
-				var j := i + u
-				# The line of sight goes down and in under the seen face.
-				if (solid[j - sy] or solid[j - sy - s] or solid[j - 2 * sy - s] or solid[j - 2 * sy - 2 * s]
-						or solid[j - 3 * sy - 2 * s] or solid[j - 3 * sy - 3 * s] or solid[j - 4 * sy - 3 * s]):
-					continue
-				if solid[j + u] or solid[j + 2 * u] or (way == DOWN and (solid[j + 3 * u] or solid[j + 4 * u - s])):
-					continue
-				marks[i] = ALL
+		for i in faces[0 if kind < 4 else 1 + (kind & 3)]:
+			if solid[i + u] or solid[i + su]:
+				continue
+			var m := 0
+			for k in bits.size():
+				var free := true
+				for d in lists[k]:
+					if solid[i + d]:
+						free = false
+						break
+				if free:
+					m |= bits[k]
+			if m:
+				if kind < 8 and solid[i + u - s]:
+					m |= STEPPED
+				marks[i] = m
 				found.append(i)
 		# The axis the edge runs along, and the way along it that winds the strip to face the viewer.
 		var axis := 1 if kind >= 8 else (2 if (unseen.x if kind < 4 else seen.x) != 0 else 0)
@@ -172,8 +254,19 @@ static func add(voxels: Dictionary, buf: MeshBuffers, goes_on := 0, sunk := 0) -
 			col.a = 0.5
 			var p := Vector3(i % sx, i / sy, (i % sy) / sx) + corner
 			var q := p + along * long
-			buf.quad([q, p, p, q] if back else [p, q, q, p], Vector3(seen), none, col, Vector2(word, float(way + m)))
+			# Past the ends where the thing ends too (the way cross(seen, unseen) goes is 1).
+			var turn := -1.0 if back else 1.0
+			var past_p := 0.0 if solid[i - step] or solid[i - step + u] else -turn
+			var past_q := 0.0 if solid[j] or solid[j + u] else turn
+			if back:
+				buf.quad4(q, p, p, q, Vector3(seen), Vector2(0.0, past_q), Vector2(0.0, past_p), Vector2(1.0, past_p),
+					Vector2(1.0, past_q), col, Vector2(word, float(way + m)))
+			else:
+				buf.quad4(p, q, q, p, Vector3(seen), Vector2(0.0, past_p), Vector2(0.0, past_q), Vector2(1.0, past_q),
+					Vector2(1.0, past_p), col, Vector2(word, float(way + m)))
 			count += 1
+		for i in found:
+			marks[i] = 0
 	return count
 
 
