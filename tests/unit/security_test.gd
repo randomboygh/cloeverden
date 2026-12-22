@@ -38,6 +38,9 @@ func run() -> void:
 	_test_text()
 	_test_server_args()
 	_test_every_request_junk()
+	_test_faces()
+	_test_land_where_things_stand()
+	_test_land_of_new_things()
 	_test_body()
 	_test_shown_hands()
 	_test_unpaid_jump()
@@ -51,6 +54,7 @@ func run() -> void:
 	_test_craft_cancel()
 	_test_plans()
 	_test_door()
+	_test_share_of_time()
 	_test_commands()
 	_test_cheats()
 	_test_cheats_off()
@@ -1457,6 +1461,82 @@ func _test_door_limits(net, hello: Callable) -> void:
 	_check(steady.close_code == Server.CLOSE_FLOOD and seconds < 20.0, "a steady 450 messages a second is put out (after %.1f s)" % seconds)
 
 
+## The share of the server's time one connection's requests have (Server.WORK_SHARE): past it
+## they wait for their turn, in their order and none lost, while where the body is goes on
+## being taken; too many of them waiting are a flood. One client undoing a whole blueprint
+## 300 times a second would stop the server for everyone otherwise.
+func _test_share_of_time() -> void:
+	var p := _socket_player()
+	var who = p[2]
+	var net := Server.new(p[0], Config.new(), {})
+	var a := Server.Account.new()
+	a.id = 1
+	a.name = "Вася"
+	a.key = "k1"
+	a.link = p[1].link
+	var peer := Server.Peer.new()
+	peer.ws = WebSocketPeer.new()
+	peer.account = a
+	a.peer = peer
+	net.accounts["k1"] = a
+	var asks = a.link.requests
+	var first: int = asks.last_seq
+	var ask := func(n: int, now: float) -> void:
+		net._take_in_turn(peer, Protocol.encode(Protocol.request(Protocol.RESOW, first + n, [n % 2 == 0])), now, false)
+	var t := 1000.0
+	for i in 200:
+		ask.call(i + 1, t)
+	_check(asks.last_seq == first + 200 and peer.waiting.is_empty(), "two hundred ordinary requests at once are all done at once")
+	net._count_work(peer, 5.0)
+	_check(peer.worked == Server.WORK_MOST, "one long piece of work counts WORK_MOST at most")
+	var spot := Vector3i(8, 2, 8)
+	var block := "materials:planks"
+	who.teleport(Vector3(spot) * WorldData.CELL)
+	who.inventory.add(block, 1)
+	who.hands = [block, ""]
+	net._take_in_turn(peer, Protocol.encode(Protocol.request(Protocol.PLAN, first + 201, ["line", spot, spot, 1, 1, false, 0])), t, false)
+	for i in 2:
+		ask.call(202 + i, t)
+	_check(asks.last_seq == first + 200 and peer.waiting.size() == 3, "after it the player's requests wait")
+	var at: Vector3 = who.at
+	net._take_in_turn(peer, Protocol.encode(Protocol.event(Protocol.INPUT, _input(at, who.feet_cell, ["", ""], false, Vector2i(1, 0)))), t, true)
+	_check(who.facing == Vector2i(1, 0) and who.held() == "", "where the body is, how it faces and what it holds is taken all the same")
+	var most := (Server.WORK_MOST - Server.WORK_BURST) / Server.WORK_SHARE
+	net._take_waiting(peer, t + most - 0.1)
+	_check(asks.last_seq == first + 200, "the wait is as long as the work was")
+	ask.call(204, t + most + 0.1)
+	_check(asks.last_seq == first + 200 and peer.waiting.size() == 4, "a new one goes behind those waiting")
+	net._take_waiting(peer, t + most + 0.1)
+	_check(asks.last_seq == first + 204 and peer.waiting.is_empty() and peer.waiting_bytes == 0 and who.resow == true and most <= 2.0,
+		"and in %.0f s at most they are done, in their order" % most)
+	_check(p[0].plans.cells.has(spot) and who.held() == "", "with what the hands held when they were asked: a block, drawn after it was put away")
+	_check(net.security_log.is_empty(), "a short wait is nothing to write down")
+	# As many as the rate lets through, with no time for any of them.
+	net._count_work(peer, 5.0)
+	for i in Server.WAITING_NOTED:
+		ask.call(300 + i, t + most + 0.1)
+	_check(net.security_log.size() == 1 and net.security_log[0].what == "load" and peer.close_code == 0, "many waiting are noted for the host")
+	var small := PackedByteArray([1])
+	var many := Server.Peer.new()
+	for i in Server.WAITING_MOST:
+		net._keep_waiting(many, small)
+	_check(many.close_code == 0 and many.waiting.size() == Server.WAITING_MOST, "WAITING_MOST may wait")
+	for i in 2:
+		net._keep_waiting(many, small)
+	_check(many.close_code == Server.CLOSE_FLOOD and many.waiting.is_empty(), "one more is a flood: put out, and nothing more is kept")
+	# A few big ones are as much.
+	var fat := Server.Peer.new()
+	var piece := PackedByteArray()
+	piece.resize(Server.INBOUND)
+	for i in Server.WAITING_BYTES / Server.INBOUND + 1:
+		net._keep_waiting(fat, piece)
+	_check(fat.close_code == Server.CLOSE_FLOOD, "so are their bytes")
+	# An INPUT too big to be one is a message like any other: reading it is counted.
+	_check(not Protocol.is_input(Protocol.encode(Protocol.event(Protocol.INPUT, ["x".repeat(Protocol.INPUT_BYTES)])))
+		and Protocol.is_input(Protocol.encode(Protocol.event(Protocol.INPUT,
+			_input(at, who.feet_cell, ["x".repeat(ServerPlayer.ID_MOST), "y".repeat(ServerPlayer.ID_MOST)])))), "an INPUT is no longer than one can be")
+
+
 ## Who may give which command (Server.COMMANDS).
 func _test_commands() -> void:
 	var cfg := Config.new()
@@ -2199,6 +2279,107 @@ func _test_every_request_junk() -> void:
 	s.tick(0.1)
 	_check(r.handle([Protocol.EAT, seq + 1, ["x"]]) is Array, "the session goes on after it")
 	host.stop()
+
+
+## The face of a block a dig or a block set tells is a step along one axis, or none: any other had fewer than two
+## ways across it and stopped the rule with a runtime error (Tools.area_cells; request_fuzz_test, 2026-12-22).
+func _test_faces() -> void:
+	var p := _socket_player()
+	var a = p[2]
+	var req = p[1].link.requests
+	req.paced = false
+	a.teleport(Vector3(8.5, 2.0, 8.5) * WorldData.CELL)
+	a.inventory.add("materials:planks", 9)
+	var seq := 500
+	for face: Vector3i in [Vector3i(1, 1, 0), Vector3i(0, 2, 0), Vector3i(20, 3, 12), Vector3i(-1, 0, 1), Vector3i(1 << 30, -(1 << 30), 5)]:
+		seq += 2
+		_check(req.handle(Protocol.request(Protocol.DIG, seq, [Vector3i(9, 1, 8), face]))[1] == null
+			and req.handle(Protocol.request(Protocol.PLACE, seq + 1, [Vector3i(9, 2, 8), face, 7]))[1] == null,
+			"a face that is none is refused: %s" % face)
+	for face: Vector3i in [Vector3i.UP, Vector3i.LEFT, Vector3i.BACK, Vector3i.ZERO]:
+		seq += 2
+		_check(req.handle(Protocol.request(Protocol.DIG, seq, [Vector3i(9, 1, 8), face]))[1] is Dictionary
+			and req.handle(Protocol.request(Protocol.PLACE, seq + 1, [Vector3i(9, 2, 8), face, 7]))[1] is Dictionary, "a face of a block is not: %s" % face)
+
+
+## A player over the socket (_socket_player) at (13, 2, 16) by the land of another, who holds the cells with x and z
+## of 16 and more: [the session, the requests, the player, the owner's number].
+func _by_a_border() -> Array:
+	var p := _socket_player()
+	var s: Session = p[0]
+	p[1].link.requests.paced = false
+	s.placed.read_footprints()
+	var owner: int = p[2].id + 7
+	var id := s.territory.add_claim(owner, {"cell": Vector3i(16, 2, 16)}, "Аня")
+	var all := []
+	for z in range(8, 16):
+		for x in range(8, 16):
+			all.append(Vector2i(x, z))
+	s.territory._assign(all, id)
+	p[2].teleport(Vector3(14.5, 2.0, 18.5) * WorldData.CELL)
+	return [s, p[1].link.requests, p[2], owner]
+
+
+## The land is asked where a thing stands (Placed.lets), not at its north-west corner: a door, a window or a canvas
+## in the wall on the west or the north border of a claim has that corner outside it, and a stranger opened it and
+## took it away (request_fuzz_test, 2026-12-22).
+func _test_land_where_things_stand() -> void:
+	var p := _by_a_border()
+	var s: Session = p[0]
+	var req = p[1]
+	var seq := 600
+	for on: Array in [["tools:door_2x2", 1, Vector3i(15, 2, 20)], ["tools:gate", 1, Vector3i(15, 2, 24)],
+			["tools:window_2x2", 1, Vector3i(15, 2, 28)], ["tools:canvas_wide", 1, Vector3i(13, 2, 16)],
+			["tools:wide_bookcase", 1, Vector3i(15, 2, 22)], ["tools:door_2x3", 2, Vector3i(17, 2, 15)],
+			["tools:canvas_small", 2, Vector3i(19, 2, 15)], ["tools:wooden_bench", 2, Vector3i(21, 2, 15)]]:
+		var e: Dictionary = s.placed.put(on[0], on[2], {"turn": on[1], "by": p[3]})
+		var cells: Array[Vector3i] = s.placed.cells_of(e)
+		_check(not cells.is_empty() and s.territory.claim_at(e.cell).is_empty()
+			and cells.all(func(c: Vector3i) -> bool: return s.territory.claim_at(c).get("by", 0) == p[3]),
+			"%s stands inside the border, its corner outside" % on[0])
+		seq += 10
+		if Placed.is_door(e):
+			_check(req.handle(Protocol.request(Protocol.PROP_OPEN, seq, [e.cell]))[1] == false and not e.open,
+				"a stranger does not open %s" % on[0])
+		if Placed.is_canvas(e):
+			_check(req.handle(Protocol.request(Protocol.PAINT, seq + 1, [e.cell, "0" + "1".repeat(64)]))[1] == false, "nor paint %s" % on[0])
+		_check(req.handle(Protocol.request(Protocol.PROP_MOVE, seq + 2, [e.cell, Vector3i(10, 2, 20), 0]))[1] == false
+			and req.handle(Protocol.request(Protocol.PROP_TAKE, seq + 3, [e.cell]))[1] == false
+			and req.handle(Protocol.request(Protocol.PROP_DESTROY, seq + 4, [e.cell]))[1] == false
+			and is_same(s.placed.at(e.cell), e) and p[2].inventory.count(on[0]) == 0,
+			"a stranger neither moves nor takes %s" % on[0])
+		s.territory.claims[s.territory.claims.keys()[0]].by = p[2].id
+		_check(req.handle(Protocol.request(Protocol.PROP_TAKE, seq + 5, [e.cell]))[1] == true and s.placed.at(e.cell).is_empty(),
+			"the land's own player takes %s" % on[0])
+		s.territory.claims[s.territory.claims.keys()[0]].by = p[3]
+
+
+## And of a thing new or moved every cell it will fill is asked: with its corner on free land it was set down across
+## the border, the ground there levelled and a bush pulled out (request_fuzz_test, 2026-12-22).
+func _test_land_of_new_things() -> void:
+	var p := _by_a_border()
+	var s: Session = p[0]
+	var req = p[1]
+	var inv = p[2].inventory
+	var bush := Vector3i(16, 2, 20)
+	s.world.add_bush(bush, 0)
+	inv.add("tools:workbench", 1)
+	inv.add("tools:gate", 1)
+	inv.add("tools:fence", 2)
+	_check(req.handle(Protocol.request(Protocol.PROP_PUT_AT, 700, ["tools:workbench", Vector3i(15, 2, 18), 0, true]))[1] == false
+		and s.placed.things.is_empty() and inv.count("tools:workbench") == 1, "a workbench is not set down across the border")
+	_check(req.handle(Protocol.request(Protocol.PROP_PUT_AT, 701, ["tools:workbench", Vector3i(12, 2, 20), 0, true]))[1] == true,
+		"on free land it is")
+	var bench: Dictionary = s.placed.things[0]
+	_check(req.handle(Protocol.request(Protocol.PROP_MOVE, 702, [bench.cell, Vector3i(15, 2, 20), 0]))[1] == false
+		and is_same(s.placed.things[0], bench) and s.world.bushes.has(bush),
+		"nor moved across it, and the bush stands")
+	_check(req.handle(Protocol.request(Protocol.PROP_MOVE, 703, [bench.cell, Vector3i(14, 2, 20), 0]))[1] == true, "up to it, it is moved")
+	# A gate takes the place of fences, but only where it may stand.
+	var fence: Dictionary = s.placed.put("tools:fence", Vector3i(15, 2, 24), {"by": p[2].id})
+	_check(req.handle(Protocol.request(Protocol.PROP_PUT_AT, 704, ["tools:gate", Vector3i(15, 2, 24), 0, true]))[1] == false
+		and is_same(s.placed.at(fence.cell), fence) and inv.count("tools:gate") == 1 and inv.count("tools:fence") == 2,
+		"a gate across the border is not set in, and the fence in its place stays")
 
 
 ## A bottle is opened only from the bag's own slots: no slot out of the bag, no slot that

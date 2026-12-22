@@ -214,6 +214,19 @@ func in_hands() -> Array:
 	return out
 
 
+## What the client told last of its hands (what each holds, the one in use, the brush), and
+## the same taken back: a request that waited for its turn (Server._take_waiting) is done
+## with what they held when it was asked.
+func grip() -> Array:
+	return [hands, active, brush_i]
+
+
+func take_grip(told: Array) -> void:
+	hands = told[0]
+	active = told[1]
+	brush_i = told[2]
+
+
 func _where() -> Vector3:
 	return at
 

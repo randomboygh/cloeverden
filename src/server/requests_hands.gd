@@ -10,10 +10,10 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 	var actions = session.actions
 	match kind:
 		Protocol.DIG:
-			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR3I]):
+			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR3I]) and _is_face(args[1]):
 				return actions.dig_at(who, args[0], args[1])
 		Protocol.PLACE:
-			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR3I, TYPE_INT]):
+			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR3I, TYPE_INT]) and _is_face(args[1]):
 				return actions.place_at(who, args[0], args[1], args[2])
 		Protocol.FRONT:
 			if _fit(args, [TYPE_INT]):

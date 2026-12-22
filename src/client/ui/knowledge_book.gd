@@ -7,8 +7,10 @@ extends "res://src/client/ui/kit/window.gd"
 ## by a recipe known), «Звери» (the animals met: seen, killed, bitten by, fled, caught, tamed,
 ## each way telling more of it: where it lives, what it leaves, that it bites or runs,
 ## what catches it, what it eats from a hand) and «Растения» (the trees, bushes and herbs
-## seen near, and what they give once gathered) and «Мир» (short articles on how the world
-## works, the `guide` records of the mods' data, each opened by its event: Knowledge.opens). A tab is a list grouped by kind
+## seen near, and what they give once gathered), «Мир» (short articles on how the world
+## works, the `guide` records of the mods' data, each opened by its event: Knowledge.opens) and
+## «Советы» (the loading screen's tips by topics: the `guide` records of the section `tips`, their
+## `tips` a row each on the topic's card). The tabs are pictures, the one shown with its name. A tab is a list grouped by kind
 ## (Items.CATEGORIES; beasts, flyers, swimmers; trees, bushes, herbs; section strips) with a
 ## search field inside its top, shown by pulling the list down (PullSearch); the «Вещи» list has a
 ## column of kinds beside it (IconTabs, as the bag's: «Все», then a kind's rows alone); a tap on a row shows its card: a thing with its facts (FactChips),
@@ -46,6 +48,7 @@ const SkillEffects := preload("res://src/client/ui/skill_effects.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 
 signal closed
 
@@ -53,12 +56,14 @@ signal closed
 const HEAD_H := 30
 
 ## The tabs, in order, and their names.
-const TABS := ["items", "stations", "creatures", "plants", "world"]
+const TABS := ["items", "stations", "creatures", "plants", "world", "tips"]
 const TAB_NAMES := {"items": "[things]", "stations": "[stations]",
-	"creatures": "[book_animals]", "plants": "[book_plants]", "world": "[book_world]"}
+	"creatures": "[book_animals]", "plants": "[book_plants]", "world": "[book_world]", "tips": "[book_tips]"}
+const TAB_ICONS := {"items": "backpack", "stations": "hammer", "creatures": "paw", "plants": "act_plant",
+	"world": "sun", "tips": "tip"}
 ## The card a row of each tab opens.
 const CARD_OF := {"items": "item", "stations": "item", "creatures": "creature", "plants": "plant",
-	"world": "guide"}
+	"world": "guide", "tips": "guide"}
 ## The groups of the living tabs, in order, with their strips' titles and pictures.
 ## The «Мир» tab's strips are the articles' sections (guide `section`): the body's state,
 ## the skills (their articles, then a row for each skill, SKILL_ROW), the world.
@@ -99,6 +104,9 @@ const ICON := 24
 const HEAD := 80
 ## The frame of that square on each side.
 const HEAD_PAD := 2
+## The square of a tip's picture on its topic's card, and the room between the tips.
+const TIP_SLOT := 32
+const TIP_GAP := 12
 ## A recipe one thing short: its product drawn as a dark shape.
 const SILHOUETTE := Color(0.12, 0.09, 0.07, 1.0)
 ## A fish card's words for the parts of the day it bites in and its seasons (in a list).
@@ -245,8 +253,11 @@ func _ready() -> void:
 	for k: String in TABS:
 		parts.append([TAB_NAMES[k], "", go_tab.bind(k)])
 	_tabs = TabRow.tabs(parts, ROW_H)
-	for b: Button in _tabs.get_children():
+	for i in TABS.size():
+		var b: Button = _tabs.get_child(i)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.icon = UiStyle.centred(UiStyle.icon(TAB_ICONS[TABS[i]]))
+		b.tooltip_text = TAB_NAMES[TABS[i]]
 	box.add_child(_tabs)
 	_body = BoxContainer.new()
 	_body.add_theme_constant_override("separation", 8)
@@ -308,7 +319,7 @@ static func tab_of(what: String, id: String) -> String:
 		"plant":
 			return "plants"
 		"guide":
-			return "world"
+			return "tips" if Content.find("guide", id).get("section", "") == "tips" else "world"
 	return "stations" if Items.is_station(id) else "items"
 
 
@@ -341,6 +352,7 @@ func layout(screen: Vector2) -> void:
 	_card_scroll.custom_minimum_size.y = _tall
 	# As many kinds as the list's height holds (every one upright on a phone).
 	_kinds.fit_height(_tall, Items.CATEGORIES.size() + 1)
+	_light_tabs()
 	_show_sides()
 
 
@@ -357,8 +369,8 @@ func back() -> void:
 	var was: Array = _history.pop_back()
 	tab = was[0]
 	shown_kind = was[4]
-	for i in TABS.size():
-		TabRow.light(_tabs.get_child(i), TABS[i] == tab)
+	_light_tabs()
+	_paint_news()
 	_fill_list()
 	if card != was[1]:
 		card = was[1]
@@ -448,11 +460,39 @@ func reopen(start: Array) -> bool:
 	return true
 
 
+## Lights the tab shown, its name beside its picture; the others are their pictures alone. In a tab
+## wider than the two (side by side, see layout) the room left goes to both its ends, so they stand
+## together in its middle.
+func _light_tabs() -> void:
+	var across: float = Kit.WIDTH if _portrait else Kit.WIDTH_DOUBLE
+	var each := (across + 2.0 * (TABS.size() - 1)) / TABS.size()
+	for i in TABS.size():
+		var b: Button = _tabs.get_child(i)
+		var on: bool = TABS[i] == tab
+		b.text = TAB_NAMES[TABS[i]] if on else ""
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if on else HORIZONTAL_ALIGNMENT_CENTER
+		var pad := TabRow.PAD
+		if on:
+			var filled := b.icon.get_width() + b.get_theme_constant("h_separation") + UiStyle.text_width(b.text)
+			pad = maxi(pad, floori((each - filled) / 2.0))
+		TabRow.set_pad(b, pad)
+		TabRow.light(b, on)
+		TabRow.dark_icon(b, on)
+
+
+## The novelty marks (NewsMarks) of the tabs: a tab new in this build is lit; the one shown is then
+## seen, its light staying while it shows.
+func _paint_news() -> void:
+	for i in TABS.size():
+		NewsMarks.paint(_tabs.get_child(i), "book/" + TABS[i])
+	NewsMarks.see("book/" + tab)
+
+
 ## Shows tab `k` (TABS), lit, its list from the top.
 func show_tab(k: String) -> void:
 	tab = k
-	for i in TABS.size():
-		TabRow.light(_tabs.get_child(i), TABS[i] == k)
+	_light_tabs()
+	_paint_news()
 	card = []
 	_fill_list()
 	_list.scroll_vertical = 0
@@ -562,6 +602,8 @@ func ids_of(k: String) -> Array:
 func _gather_ids(k: String) -> Array:
 	if k == "world":
 		return _world_ids()
+	if k == "tips":
+		return articles(_knows).filter(func(id: String) -> bool: return tab_of("guide", id) == "tips")
 	if GROUPS.has(k):
 		return _living_ids(k)
 	var ids: Array = _things() if k == "items" else _station_ids()
@@ -601,6 +643,8 @@ static func articles(knows) -> Array:
 func _world_ids() -> Array:
 	var by := {}
 	for id: String in articles(_knows):
+		if tab_of("guide", id) != "world":
+			continue
 		var g := group_of("world", id)
 		if not by.has(g):
 			by[g] = []
@@ -640,6 +684,8 @@ static func group_of(k: String, id: String) -> String:
 			return "skills"
 		var section := str(Content.find("guide", id).get("section", "world"))
 		return section if section in GROUPS.world else "world"
+	if k == "tips":
+		return "tips"
 	if k == "creatures":
 		var spec: Dictionary = AiRules.SPECIES.get(id, {})
 		if spec.get("flies", false):
@@ -666,7 +712,7 @@ static func _item_of(_k: String, id: String) -> String:
 
 
 static func _title_of(k: String, id: String) -> String:
-	if k == "world":
+	if CARD_OF[k] == "guide":
 		if id.begins_with(SKILL_ROW):
 			return str(Skills.BY_ID.get(id.substr(SKILL_ROW.length()), {}).get("title", ""))
 		return str(Content.find("guide", id).get("title", ""))
@@ -691,7 +737,7 @@ func keys_of(k: String, id: String) -> PackedStringArray:
 		return facts_keys("c:", id, _knows.creature_facts(id))
 	if k == "plants":
 		return facts_keys("p:", id, _knows.plants.get(id, {}))
-	if k == "world":
+	if CARD_OF[k] == "guide":
 		# A skill's row is no news: it is there from the start.
 		return [] if id.begins_with(SKILL_ROW) else ["g:" + id]
 	# A thing: had, and each recipe of it known or one thing short.
@@ -790,11 +836,16 @@ func _build_list(k: String) -> void:
 		var g := group_of(k, id)
 		if g != kind or strips.is_empty():
 			kind = g
-			var strip := _strip(k, g, id)
+			# The topics of the tips stand under no strip: the tab names them.
+			var strip: Control = _strip(k, g, id) if k != "tips" else Kit.gap(0.0)
 			strip.visible = false
 			column.add_child(strip)
 			strips.append([strip, [], g])
 		lower[id] = PullSearch.haystack(_title_of(k, id))
+		if k == "tips":
+			# A topic is found by the words of its tips.
+			for t: Dictionary in Content.find("guide", id).tips:
+				lower[id] += "\n" + PullSearch.haystack(t.description)
 		strips[-1][1].append(id)
 	var none := Kit.caption("[nothing_here_yet]")
 	none.custom_minimum_size.y = ROW_H
@@ -860,9 +911,10 @@ func _filter() -> void:
 			continue
 		if _row_tall == 0.0:
 			_row_tall = maxf(ROW_H, _row_of(tab, on[0]).get_combined_minimum_size().y)
-		var tall := maxf(Kit.SECTION_H, s.get_combined_minimum_size().y)
-		_place(s, y, tall)
-		y += tall + GAP
+		if tab != "tips":
+			var tall := maxf(Kit.SECTION_H, s.get_combined_minimum_size().y)
+			_place(s, y, tall)
+			y += tall + GAP
 		for id: String in on:
 			laid.append([y, id])
 			y += _row_tall + GAP
@@ -947,13 +999,30 @@ static func _strip(k: String, g: String, first: String) -> HBoxContainer:
 
 ## The picture of row `id` of tab `k`.
 static func _picture_of(k: String, id: String) -> Texture2D:
-	if k == "world":
-		return article_picture(id)
+	if CARD_OF[k] == "guide":
+		return _boxed(article_picture(id))
 	if k == "creatures":
 		return creature_picture(id, ICON)
 	if k == "plants":
 		return plant_picture(id)
 	return big_icon(_item_of(k, id))
+
+
+## Picture `t` in the middle of a row's square (ICON): the articles' things and interface icons are of
+## several sizes, and their names stand in one line.
+static func _boxed(t: Texture2D) -> Texture2D:
+	var at := t as AtlasTexture
+	var room := Vector2(ICON, ICON) - t.get_size()
+	if at == null or room.x < 0.0 or room.y < 0.0 or room == Vector2.ZERO:
+		return t
+	var key := "boxed:%d" % t.get_instance_id()
+	if not _pictures.has(key):
+		var box := AtlasTexture.new()
+		box.atlas = at.atlas
+		box.region = at.region
+		box.margin = Rect2((room * 0.5).floor(), room)
+		_pictures[key] = box
+	return _pictures[key]
 
 
 static func _kind_icon(k: String) -> Texture2D:
@@ -1028,17 +1097,19 @@ static func creature_picture(id: String, most: int) -> Texture2D:
 	return _pictures[key]
 
 
-## Article `id`'s picture (a skill's row: SKILL_ROW, the skill's thing): its thing's icon,
-## else its interface icon or a picture of the body's state (ItemIcons.UI), at twice their size.
+## Article `id`'s picture (a skill's row: SKILL_ROW, the skill's thing).
 static func article_picture(id: String) -> Texture2D:
-	var rec: Dictionary
 	if id.begins_with(SKILL_ROW):
-		rec = Skills.BY_ID.get(id.substr(SKILL_ROW.length()), {})
-	else:
-		rec = Content.find("guide", id)
+		return record_picture(Skills.BY_ID.get(id.substr(SKILL_ROW.length()), {}), "star")
+	return record_picture(Content.find("guide", id))
+
+
+## The picture `rec` (an article, a skill, a tip) names: its thing's icon, else its interface icon
+## (`none` without one) or a picture of the body's state (ItemIcons.UI), at twice their size.
+static func record_picture(rec: Dictionary, none := "") -> Texture2D:
 	if Items.has(str(rec.get("item", ""))):
 		return big_icon(rec.item)
-	var name := str(rec.get("icon", "star" if id.begins_with(SKILL_ROW) else ""))
+	var name := str(rec.get("icon", none))
 	if name in ItemIcons.UI and not UiStyle.ICONS.has(name):
 		var key_ui := "@ui:" + name
 		if not _pictures.has(key_ui):
@@ -1601,9 +1672,35 @@ func _article_card(id: String) -> void:
 		return
 	var rec := Content.find("guide", id)
 	_head_pic(article_picture(id), Lang.t(rec.get("title", "")))
-	_note(str(rec.get("description", "")), UiStyle.INK)
+	if str(rec.get("description", "")) != "":
+		_note(str(rec.description), UiStyle.INK)
 	if rec.get("opens", "") == "insect":
 		_insect_rows()
+	var tips: Array = rec.get("tips", [])
+	if not tips.is_empty():
+		var rows := Kit.column(TIP_GAP)
+		card_box.add_child(rows)
+		for t: Dictionary in tips:
+			rows.add_child(_tip_row(t))
+
+
+## The row of tip `t` (of an article's `tips`): its picture in a small slot and its words.
+func _tip_row(t: Dictionary) -> HBoxContainer:
+	var row := Kit.row(6)
+	var slot := PanelContainer.new()
+	slot.add_theme_stylebox_override("panel", UiStyle.slot())
+	slot.custom_minimum_size = Vector2(TIP_SLOT, TIP_SLOT)
+	slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var pic := TextureRect.new()
+	pic.texture = record_picture(t)
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	slot.add_child(pic)
+	row.add_child(slot)
+	var words := Kit.note(t.description, _side - TIP_SLOT - 6 - UiStyle.BAR_GAP, UiStyle.INK)
+	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(words)
+	return row
 
 
 ## The insects caught (the items with `insect` that have been in the bag), a row each, and how many of all there

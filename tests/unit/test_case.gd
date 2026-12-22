@@ -296,6 +296,20 @@ func _placed(w: WorldData) -> Placed:
 	placed.read_footprints()
 	return placed
 
+
+## The land (Territory) where player `by` holds the cells from `lo` to `hi` (x and z, whole squares of two by two:
+## `lo` even, `hi` odd) round level 1; the others may only walk there.
+func _held(by: int, lo: Vector2i, hi: Vector2i):
+	var land = load("res://src/shared/game/territory.gd").new()
+	var id: int = land.add_claim(by, {"cell": Vector3i(lo.x, 1, lo.y)}, "Аня")
+	var all := []
+	for z in range(lo.y >> 1, (hi.y >> 1) + 1):
+		for x in range(lo.x >> 1, (hi.x >> 1) + 1):
+			all.append(Vector2i(x, z))
+	land._assign(all, id)
+	return land
+
+
 ## Grows a tree of species record `s` with its trunk on cell x, y, z in the shape trees had
 ## before they were drawn as pictures (a trunk of its most logs under a ball of crown
 ## points) and gives the crown's points for Growth.fill: an old world's tree, for the

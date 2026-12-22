@@ -59,12 +59,14 @@ func poll() -> void:
 		var ws: WebSocketPeer = peer.ws
 		ws.poll()
 		var state := ws.get_ready_state()
+		_take_waiting(peer, now)
 		# What came before a close (a goodbye) is read still.
 		while ws.get_available_packet_count() > 0:
 			var bytes := ws.get_packet()
 			peer.heard_at = now
-			if _within_rate(peer, now, Protocol.is_input(bytes)):
-				_take(peer, bytes)
+			var input := Protocol.is_input(bytes)
+			if _within_rate(peer, now, input):
+				_take_in_turn(peer, bytes, now, input)
 		if peer.feed != null and state == WebSocketPeer.STATE_OPEN and peer.close_code == 0:
 			if not peer.feed.queue.is_empty():
 				peer.fetched_at = now

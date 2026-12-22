@@ -9,7 +9,8 @@ players' saves are not touched. A Russian copy: [SECURITY_TESTING_RU.md](SECURIT
 | Test | How to run | What it checks |
 |---|---|---|
 | `tests/unit/security_test.gd` | `godot --headless --path . --script res://tests/run_tests.gd -- security` | the rules without a socket: the hands only from the bag, the feet and gaze from the body, frequent «jumps» of the place do not carry the body away, a place inside the ground is not taken, the pace of work, a huge and far blueprint, sorting and «all into the chest» from a cell «from the end», cells outside the bag, a craft's cancel returns the worn and is stored in the save, `clean_text`, the server's names, phrase keys and taken ones, a bot's key, the whitelist by key, password guessing and entering by key, the commands' roles |
-| `tests/server_test.gd` `_security` | `timeout 900 godot --headless --path . --script res://tests/server_test.gd` | by the socket: a taken name and the name «server», a flood of messages — disconnection 4003 and an entry in the log, a host by `op` cannot `stop`, a chat line without a line break and hidden characters |
+| `tests/unit/request_fuzz_test.gd` | `run_tests -- request_fuzz` | the next hole, not a found one: thousands of requests of a hacked client standing by the neighbour's land, sensible ones and nonsense, of every kind the server's code knows; after each one no rule broke off half way, nothing of the neighbour's changed but what is open to all by design (`OPEN`), no thing came of nothing (`MAKES`), nothing was done that takes a right the player has not (`FORBIDDEN`) |
+| `tests/server_test.gd` `_security` | `timeout 900 godot --headless --path . --script res://tests/server_test.gd` | by the socket: a taken name and the name «server», a flood of messages — disconnection 4003 and an entry in the log, a host by `op` cannot `stop`, a chat line without a line break and hidden characters; `_overload`: one bot's heavy requests wait for their turn while another is answered |
 | `tests/server_test.gd` (older) | the same | refusals of the greeting (version, password, a full server, a word before `hello`), a repeat of a request's number, two players take one stack, a cut link in the middle of a transfer, a chest out of reach, a body's jump far away is returned, a body's move at pace is taken, a ban by key and name, the whitelist, commands only for the host |
 | `tests/unit/net_requests_test.gd` | `run_tests -- net_requests` | an unsuitable request and `input`, a repeated and an outdated number |
 
@@ -32,10 +33,35 @@ server reads the port and the world of the last run and the greeting is not answ
 | a command by an ordinary player | `_chat`, `_test_commands` |
 | incorrect arguments of commands | `give` without an item, `tp` with non-numbers (`_commands`) |
 | exceeding the frequency | `_security` (a flood), `_test_requests` (pace) |
+| heavy requests one after another | `_overload`, `_test_share_of_time`: they wait for their turn |
+| another's things by a border | `_test_land_where_things_stand`, `_test_land_of_new_things`, `request_fuzz_test` |
 | big messages | `INBOUND`; a long key and line (`_test_door`, `_test_text`) |
 | incorrect data | a word before `hello`, an `input` of another form (`server_test`, `net_requests_test`) |
 | a disconnection during an operation | `_trades`: a cut in the middle of a transfer |
 | reconnection | a return by key with the same bag (`server_test`) |
+
+## The hacked client (`request_fuzz_test.gd`)
+
+A run in CI is the same each time (fixed seeds). After a change of the requests or of the rules behind them run it by
+hand longer and with other seeds, side by side:
+
+```
+FUZZ=20000 FUZZ_SEED=7 godot --headless --path . --script res://tests/run_tests.gd -- request_fuzz
+FUZZ=5000 FUZZ_ONLY=prop_put,prop_move godot --headless --path . --script res://tests/run_tests.gd -- request_fuzz
+```
+
+By hand it also prints how often each kind did something. The kinds and the types of their arguments are read from
+`src/server/requests_*.gd`, so a new request is tried without a line here; for arguments that mean something give it
+a line in `MEANT` (and in `WHERE`, when it is asked at a station, by water or by a friend). What fails:
+
+- «… changes the neighbour's …»: a right is not asked, or not at each cell. When it is meant to be open to
+  everyone, a line in `OPEN` says so and why;
+- «… makes …»: things out of nothing, or one thing made of another (a line in `MAKES`);
+- «a rule breaks off»: a script error, so what the rule had done by then stays done;
+- «done without the right»: a request of the playtest switches or of the server's owner was carried out.
+
+`FUZZ_OPEN=1` opens the neighbour's land to all: then the failures are the list of what the test would catch if a right
+were not asked (45 kinds on 2026-12-22). A short run like that is part of the test (`CONTROLS`).
 
 ## How to add a check
 
