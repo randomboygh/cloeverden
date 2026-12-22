@@ -284,6 +284,78 @@ func _held_blueprint(main: Node) -> void:
 	await _frames(3)
 
 
+## The build mode under a finger (the user's picks of 2026-12-22, backlog 2з items 10 and 11): a cell of the palette held
+## makes its block a favourite, first in the palette, and the lift chooses nothing; held again it is none; a figure led
+## over the ground has its size over it, clear of the finger, and the size goes as the figure is drawn.
+func _drawn_by_finger(main: Node) -> void:
+	var was_touch: bool = main.controls.touch
+	var was_size := root.size
+	root.size = Vector2i(480, 960)
+	main.controls.set_touch(true)
+	for id in ["resources:dirt", "materials:planks", "materials:brick"]:
+		main.host.player.inventory.add(id, 30)
+	await _frames(3)
+	main.build.enter("materials:planks")
+	main.build.set_kind("plane")
+	await _frames(3)
+	var bar = main.hud.build_bar
+	var liked: Array = main.settings.favourite_list().duplicate()
+	for id: String in liked:
+		main.settings.set_favourite(id, false)
+	bar.refresh()
+	bar.strip.scroll(-100)
+	var id: String = bar.items[2]
+	for time in 2:
+		var at: int = bar.items.find(id)
+		var cell: Control = bar.slots[at - bar.strip.first]
+		var pos := cell.get_global_transform() * (cell.size * 0.5)
+		_touch(pos, true)
+		await _wait_ms(700)
+		_touch(pos, false)
+		await _frames(3)
+		_check(main.settings.favourite(id) == (time == 0) and (bar.items[0] == id) == (time == 0) and bar.slots[0].liked == (time == 0),
+			"a cell of the palette held %s: %s, %s" % ["is a favourite, first" if time == 0 else "again is none", main.settings.favourite_list(), bar.items])
+		_check(main.build.chosen() == "materials:planks", "and the lift chooses nothing: %s" % main.build.chosen())
+	for was: String in liked:
+		main.settings.set_favourite(was, true)
+	root.size = Vector2i(1280, 720)
+	await _frames(3)
+	var tag = main.hud.stroke_size
+	_check(not tag.visible, "no figure, no size")
+	var led := Vector2(560, 200)
+	_touch(led, true)
+	var until := Time.get_ticks_msec() + 5000
+	while not tag.visible and Time.get_ticks_msec() < until:
+		await process_frame
+	for i in 20:
+		led += Vector2(4.0, 2.0)
+		var drag := InputEventScreenDrag.new()
+		drag.position = led
+		drag.relative = Vector2(4.0, 2.0)
+		Input.parse_input_event(drag)
+		await process_frame
+	await _frames(3)
+	var s: Dictionary = main.controls.stroke
+	var side: Vector3i = (s.get("last", Vector3i.ZERO) - s.get("first", Vector3i.ZERO)).abs() + Vector3i.ONE
+	var box: Rect2 = tag.get_global_transform() * Rect2(Vector2.ZERO, tag.size)
+	_check(tag.visible and tag._sides.text == "%d×%d×1" % [side.x, side.z] and side.x > 2, "the size of the figure led: %s, %s" % [tag._sides.text, side])
+	_check(Rect2(Vector2.ZERO, root.size).encloses(box) and box.end.y < led.y - 20.0, "it stands over the finger: %s, %s" % [box, led])
+	var count := int(tag._count.text.trim_prefix("×"))
+	_touch(led, false)
+	until = Time.get_ticks_msec() + 5000
+	while main.plans.cells.is_empty() and Time.get_ticks_msec() < until:
+		await process_frame
+	await _frames(3)
+	var blocks: Array = main.plans.cells.values().filter(func(item: String) -> bool: return item == "materials:planks")
+	_check(not tag.visible and count > 0 and blocks.size() == count, "let go, the figure takes as many as told, the size is gone: %d, %d" % [count, blocks.size()])
+	main.session.plans.erase(main.session.actions, main.host.player, main.session.plans.cells.keys())
+	await _frames(3)
+	main.build.leave()
+	main.controls.set_touch(was_touch)
+	root.size = was_size
+	await _frames(3)
+
+
 func _mouse(pos: Vector2, down: bool) -> void:
 	_mouse_to(pos)
 	var b := InputEventMouseButton.new()
@@ -2856,7 +2928,7 @@ func _news(marks: Dictionary) -> void:
 
 
 ## The craft tab's helpers (backlog 2е items 5–7): a recipe pinned shows its lines in the corner and is kept for the
-## world, a station's own tab, «Повторить последнее» choosing the last recipe and queueing one more, the queue let go.
+## world, «Повторить последнее» choosing the last recipe and queueing one more, the queue let go.
 func _craft_helpers(main: Node) -> void:
 	var hud = main.hud
 	var craft = hud.bag.craft
@@ -2872,9 +2944,6 @@ func _craft_helpers(main: Node) -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(PinnedRecipe.PATH)
 	_check(not hud.pinned.visible and not cfg.has_section(BookMarks.section_of(main)), "unpinned, it is hidden and forgotten")
-	craft._station = {"item": "tools:workbench"}
-	_check(craft.station_tab(Crafting.RECIPES) == "@tools:workbench", "a station has a tab of its own recipes")
-	craft._station = {}
 	if not hud.bag_open():
 		hud.toggle_bag()
 	hud.bag.show_tab("craft")
@@ -2911,11 +2980,115 @@ func _craft_helpers(main: Node) -> void:
 	await _frames(2)
 
 
+## Bare level ground round the player for things set down on either side; the cell of the player's feet.
+func _bare_ground(main: Node) -> Vector3i:
+	var world: WorldData = main.world
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	for z in range(feet.z - 2, feet.z + 3):
+		for x in range(feet.x - 5, feet.x + 6):
+			world.remove_tree(x, z)
+			for y in range(feet.y - 1, feet.y + 4):
+				world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	return feet
+
+
+## The craft tab at a station with no recipe open yet shows those a skill's level keeps closed (a player 2026-12-22: a
+## smokehouse set down, and nothing said why nothing is smoked at it): a pale cell with the level on the station's tab
+## alone, the skill named in place of «сделать» (lit as new the first time), no pin; the level reached opens it. Beside an
+## open one closed ones are not shown (the user's pick, 2026-12-22). A station whose materials were never had says what
+## opens its recipes and gives what others left in it; one that `serves` for another shows the other's.
+func _station_recipes(main: Node) -> void:
+	var hud = main.hud
+	var craft = hud.bag.craft
+	var who = main.host.player
+	# A character of no skill whose bag has had raw meat, a branch and a berry, on the server and in the client's copy.
+	for skills in [who.skills, main.character.skills]:
+		skills.from_dict({})
+	for knows in [main.host.workshop.knowledge, main.workshop.knowledge]:
+		knows.from_dict({"seen": ["animals:raw_meat", "resources:branch", "plants:blueberry"], "known": []})
+	if hud.bag.visible:
+		hud.toggle_bag()
+	var feet := _bare_ground(main)
+	var set_down := []
+	for at: Array in [["animals:smokehouse", 3, 0], ["tools:loom", -4, 0], ["tools:fireplace", 0, -2], ["tools:drying_rack", 0, 2],
+			["tools:kiln", -4, -2]]:
+		set_down.append(main.session.placed.put(at[0], feet + Vector3i(at[1], 0, at[2]), {}))
+	var brick: String = Crafting.get_recipe("tools:brick").makes
+	var had: int = who.inventory.count(brick)
+	set_down[4].items.add(brick, 3)
+	await _frames(4)
+	var open_at := func(e: Dictionary) -> void:
+		hud.open_prop(main.placed.at(e.cell))
+	var screen: Vector2i = root.size
+	root.size = Vector2i(360, 800)
+	await _frames(4)
+	_news({"craft/closed": "new"})
+	open_at.call(set_down[0])
+	await _frames(4)
+	_check(craft.closed_line.get_meta("news") == "new", "what a closed recipe waits for is lit the first time it shows")
+	_check(craft._cap == craft.list_height, "on a phone held upright its list has the room it has at any station: %d of %d px" % [
+		craft._cap, craft.list_height])
+	var level := int(Crafting.get_recipe("animals:smoked_meat").level)
+	var cell = craft._cells.get("animals:smoked_meat")
+	_check(level > 0 and craft._tabs.chosen == "@animals:smokehouse" and craft._chosen == "animals:smoked_meat"
+		and cell.is_visible_in_tree() and cell.closed == level, "at a smokehouse the meat to smoke waits for its level: %s" % [craft.closed_here])
+	var line: String = craft.closed_label.text
+	_check(craft.closed_line.is_visible_in_tree() and not craft._make.visible and not craft._pin.visible
+		and line.contains(Lang.t(Skills.of_role("cook").title)) and line.contains(str(level)) and not line.contains("["),
+		"the skill it needs is named where «сделать» is: %s" % line)
+	craft._tabs.pick("")
+	await _frames(2)
+	_check(not cell.visible and craft._make.visible, "it is on its station's tab alone")
+	craft.search.reveal()
+	craft.search.text = "smoked"
+	craft.search.changed.emit()
+	await _frames(2)
+	_check(not cell.visible, "words searched for do not find it")
+	open_at.call(set_down[0])
+	await _frames(2)
+	_check(cell.visible and craft.closed_here.has("animals:smoked_meat") and craft.closed_line.get_meta("news") == "",
+		"the station tapped again shows it again, lit no more")
+	_news({})
+	open_at.call(set_down[3])
+	await _frames(4)
+	var shown: Array = craft._cells.keys().filter(func(id: String) -> bool: return craft._cells[id].visible)
+	_check(main.workshop.knowledge.locked(["tools:drying_rack"]).has("plants:dried_berries") and craft.closed_here.is_empty()
+		and shown == ["animals:jerky"] and craft._make.visible, "a drying rack with jerky open keeps the dried berries' level to itself: %s" % [shown])
+	open_at.call(set_down[0])
+	await _frames(2)
+	who.skills.gain("cook", Skills.need(Skills.of_role("cook"), level))
+	await _wait_ms(500)
+	_check(cell.visible and cell.closed == 0 and craft.closed_here.is_empty() and craft._make.visible and not craft.closed_line.visible,
+		"the level reached opens it: %s" % [craft.closed_here])
+	open_at.call(set_down[1])
+	await _frames(4)
+	_check(craft._tabs.chosen == "@tools:loom" and craft._chosen == "" and craft._empty.is_visible_in_tree()
+		and craft._empty.text == "[station_opens_with_materials]", "a loom before any thread was had says what opens its recipes")
+	open_at.call(set_down[4])
+	await _frames(4)
+	_check(craft._tabs.chosen == "@tools:kiln" and craft._empty.is_visible_in_tree() and craft._work.is_visible_in_tree()
+		and craft._work._lines[0].cells[0].slot.number == "3", "a kiln before any clay was had says so too, and shows the bricks another left in it")
+	craft._work._lines[0].take.pressed.emit()
+	await _frames(4)
+	_check(set_down[4].items.is_empty() and who.inventory.count(brick) == had + 3 and not craft._work.is_visible_in_tree(),
+		"they are taken from there: %d" % who.inventory.count(brick))
+	who.inventory.remove(brick, 3)
+	open_at.call(set_down[2])
+	await _frames(4)
+	_check(craft._tabs.chosen == "@tools:fireplace" and craft._chosen != ""
+		and Crafting.get_recipe(craft._chosen).at == Placed.CAMPFIRE and not craft._empty.visible,
+		"a fireplace shows what is made at a campfire: «%s»" % craft._chosen)
+	hud.toggle_bag()
+	root.size = screen
+	for e: Dictionary in set_down:
+		main.session.placed.take_away(e)
+	await _frames(3)
+
+
 ## «Подкинуть топливо» in a fire's craft tab counts what the chests near hold (decision 236): with no fuel in the bag
 ## it is off and its tip says so in words, a branch laid into the chest near turns it on, and it feeds the fire that branch.
 func _feed_from_chest(main: Node) -> void:
 	var hud = main.hud
-	var world: WorldData = main.world
 	var placed = main.session.placed
 	# The bag and the chests the tests before left near hold nothing meanwhile.
 	var kept := {}
@@ -2925,13 +3098,8 @@ func _feed_from_chest(main: Node) -> void:
 		bag.changed.emit()
 	if hud.bag.visible:
 		hud.toggle_bag()
-	# Bare level ground for a fire on one side of the player and a chest on the other.
-	var feet := Vector3i((main.player.position / main.CELL).floor())
-	for z in range(feet.z - 2, feet.z + 3):
-		for x in range(feet.x - 5, feet.x + 6):
-			world.remove_tree(x, z)
-			for y in range(feet.y - 1, feet.y + 4):
-				world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	# A fire on one side of the player and a chest on the other.
+	var feet := _bare_ground(main)
 	var fire: Dictionary = placed.put(placed.CAMPFIRE, feet + Vector3i(3, 0, 0), {"fuel": 60.0})
 	var chest: Dictionary = placed.put("tools:chest", feet + Vector3i(-4, 0, 0))
 	await _frames(4)
@@ -4444,8 +4612,10 @@ func _run_clear_data() -> void:
 	await _photo_mode(main)
 	await _held_props(main)
 	await _held_blueprint(main)
+	await _drawn_by_finger(main)
 	await _hung_on_trunk(main)
 	await _body_by_button(main)
+	await _station_recipes(main)
 	await _press_on_field(main)
 	await _field_over_keyboard(main)
 	await _feed_from_chest(main)

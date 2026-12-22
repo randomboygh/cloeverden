@@ -76,6 +76,25 @@ func palette() -> Array[String]:
 	return out
 
 
+## Whether the palette takes the player's favourites («Избранное», the star of the bag's item menu, Settings.favourite;
+## backlog 2з item 10): they go first in it (liked_first) with a star on their cells, and a cell held marks its item a
+## favourite or takes the mark off (Hud.toggle_favourite).
+func favours() -> bool:
+	return false
+
+
+## Items `ids` of the palette with the favourites first, in the order they were marked, the rest as they stand.
+func liked_first(ids: Array[String]) -> Array[String]:
+	var out: Array[String] = []
+	for id: Variant in game.settings.favourite_list():
+		if ids.has(id):
+			out.append(id)
+	for id in ids:
+		if not out.has(id):
+			out.append(id)
+	return out
+
+
 ## What the hands held before the mode, as Controls.to_dict keeps them.
 func saved_hands() -> Dictionary:
 	return {"hands": _saved_hands.duplicate(), "active": _saved_active}

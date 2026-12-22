@@ -149,6 +149,11 @@ func show_action_tip(words: Dictionary) -> void:
 		action_tip.position = Vector2(hotbar.position.x, hotbar.position.y - action_tip.size.y + 2)
 
 
+## The size of the figure a stroke of the build mode draws, over it (StrokeSize.tell).
+func show_stroke_size(low: Vector3i, high: Vector3i, sides: String, too_big := false, item := "", count := -1, short := false) -> void:
+	stroke_size.tell(low, high, sides, too_big, item, count, short)
+
+
 ## Hint next to the mouse pointer (`screen_pos` in screen pixels); empty text hides it.
 func show_tip(screen_pos: Vector2, text: String, on_touch := false) -> void:
 	_tip.visible = text != "" and (on_touch or not touch)
