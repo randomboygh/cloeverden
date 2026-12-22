@@ -800,8 +800,8 @@ vec3 mark_near(vec2 w, vec3 grid, float size, float salt) {
 
 // The mark of natural ground of `kind` over the texel at `w` (its place on its face in texels), a small one only where no
 // large one lies: where its alpha is 1 it has a colour of its own (a stone, a root), else it is a factor of the ground's (a
-// crack, a stain). `p` is the texel's place in the world, `n` its normal. (One loop and one look for the mark's own texel:
-// this is where the shader holds the most at once, tools/art/ground_marks/README.md.)
+// crack, a stain). `p` is the texel's place in the world, `n` its normal. (One loop, and no colour held meanwhile: here the
+// shader holds the most at once, and an Adreno has few registers: docs/systems/rendering/pitfalls.md.)
 vec4 ground_marks(int kind, bool wall, vec2 w, vec3 p, vec3 n) {
 	// Each plane of walls, each level of ground and the slopes of each way have marks of their own: none goes on over a
 	// corner, a step or a crease, where it would break.

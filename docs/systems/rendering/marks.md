@@ -1,7 +1,7 @@
 # Marks: what keeps the pictures from repeating
 
-Part of [The picture](../rendering.md). The marks laid over the ground, the ores, the snow, things, trunks and
-fields, so that no tile, plank, trunk or stalk is the same as the one beside it.
+Part of [The picture](../rendering.md). The marks laid over the ground, the ores, the snow, things, trunks, fields and
+water, so that no tile, plank, trunk or stalk is the same as the one beside it.
 
 The user's taste in them (picks of 2026-12-22): light, calm and rare; how many there are is by chance for each stretch of
 ground; nothing that looks like a thing to pick up (no twigs, mushrooms, corals). Pictures of all of it, before and after, are
@@ -81,3 +81,11 @@ higher on one side, and lies along the top of a fallen trunk; lichens; knots, re
 trunk now and then; and each cut wood its own tone. How much of each a species has is its `bark_marks` (moss, lichen, resin,
 hollows, each 0 to 1). It is worked out in the bark's own texels round and along the wood, only on wood thick enough to show
 its bark.
+
+**Water**
+- Duckweed (`duckweed` in `water.gdshader`) lies in rafts on the pools of swamps and, thinner, of bogs, much here and none there
+  by the stretch of water; none on lakes, ponds, rivers and the sea (the user's pick): the murk in COLOR.b (`WaterMesher.kind`)
+  says where. It comes with the leaves in spring, thins out in autumn, sways a texel and parts before a swimmer or a boat
+  (`trample.gdshaderinc`, as the water lilies do).
+- In spring the petals of the blossoming trees lie on the water under their crowns as on the ground there (`water_leaves.gd`, in
+  the place of autumn's leaves).
