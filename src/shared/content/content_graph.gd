@@ -33,7 +33,7 @@ const FUNCTIONS := ["tool", "prop", "place", "plant", "sow", "crop", "food", "dr
 const STATION_USES := ["draws_with", "rain_water", "washes", "fire", "blows", "hive"]
 ## The fields that make two items alike in what they do (see _twins).
 const ALIKE := ["weight", "stack", "food", "heal", "place", "tool", "power", "area", "mows", "swing", "plant", "sow",
-	"crop", "tree", "reach", "durability", "repair", "prop", "fuel", "light", "burns", "wear_on", "bag_slots", "spoils", "warmth", "drink", "bedding", "vessel", "oars", "trap", "alive",
+	"crop", "tree", "reach", "durability", "repair", "prop", "fuel", "light", "flame_tint", "burns", "refill_with", "wear_on", "bag_slots", "spoils", "warmth", "drink", "bedding", "vessel", "oars", "trap", "alive",
 	"dye", "on_table", "wreath", "compass", "bell_reach", "fertilises", "feeds_for", "keeps_wet", "instrument", "note_sound", "ferments_to", "strong", "hive", "calms_bees"]
 ## A depth past every real one.
 const FAR := 1 << 30

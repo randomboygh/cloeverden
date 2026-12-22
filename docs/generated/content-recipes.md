@@ -17,8 +17,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 276 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 49 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
+| Crafting (`craft`) | 281 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Refining (`refine`) | 50 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 66 | Campfire, Smokehouse, Kiln |
 
@@ -181,6 +181,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Wide bookcase `tools:wide_bookcase` | Wide bookcase ×1 | Planks ×10 | Workbench | — | 12 s | — | 5 | 1. Primitive tools | — |
 | Wall shelf `tools:wall_shelf` | Wall shelf ×1 | Planks ×2, Cord ×1 | Workbench | — | 3 s | — | 5 | 1. Primitive tools | — |
 | Blank notes `tools:blank_note` | Blank note ×2 | Paper ×1, Charcoal ×1 | hands | — | 1 s | — | 5 | 3. Pottery and early metalworking | — |
+| Obsidian knife `tools:obsidian_knife` | Obsidian knife ×1 | Obsidian ×1, Branch ×1, Cord ×1 | Workbench | — | 5 s | Craftsmanship 4 | 15 | 6. Steel | — |
+| Obsidian sword `tools:obsidian_sword` | Obsidian sword ×1 | Obsidian ×4, Planks ×1, Cord ×1 | Workbench | — | 6 s | Craftsmanship 4 | 15 | 6. Steel | — |
+| Obsidian mirror `tools:mirror_obsidian` | Obsidian mirror ×1 | Obsidian ×4, Sand ×2 | Workbench | — | 6 s | Craftsmanship 4 | 15 | 6. Steel | — |
 | Small canvas `tools:canvas_small` | Small canvas ×1 | Cloth ×1, Planks ×1 | Workbench | — | 4 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
 | Wide canvas `tools:canvas_wide` | Wide canvas ×1 | Cloth ×2, Planks ×2 | Workbench | — | 5 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
 | Tall canvas `tools:canvas_tall` | Tall canvas ×1 | Cloth ×2, Planks ×2 | Workbench | — | 5 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
@@ -253,6 +256,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Flint spear `tools:flint_spear` | Flint spear ×1 | Branch ×2, Flint ×1, Cord ×1 | hands | — | 5 s | — | 2 | 1. Primitive tools | — |
 | Bronze spear `tools:bronze_spear` | Bronze spear ×1 | Bronze ingot ×1, Planks ×1 | Workbench | — | 5 s | Smithing 5 | 10 | 4. Bronze | — |
 | Iron spear `tools:iron_spear` | Iron spear ×1 | Iron ingot ×1, Planks ×1 | Anvil | — | 5 s | Smithing 7 | 14 | 5. Iron | — |
+| Sulphur torch `tools:sulfur_torch` | Sulphur torch ×1 | Branch ×1, Cloth ×1, Sulphur ×1 | hands | — | 3 s | Craftsmanship 2 | 15 | 5. Iron | — |
+| Sulphur lantern `tools:sulfur_lantern` | Sulphur lantern ×1 | Glass ×2, Copper ingot ×1, Sulphur ×1 | Workbench | — | 8 s | Craftsmanship 4 | 15 | 5. Iron | — |
 | Sundial `tools:sundial` | Sundial ×1 | Cut stone ×3, Copper ingot ×1 | Workbench | — | 10 s | Digging 4 | 7 | 3. Pottery and early metalworking | — |
 | Wooden sword `tools:wooden_sword` | Wooden sword ×1 | Branch ×2, Cord ×1 | hands | — | 5 s | — | 2 | 1. Primitive tools | — |
 | Stone sword `tools:stone_sword` | Stone sword ×1 | Flint ×2, Branch ×1, Cord ×1 | Workbench | — | 5 s | — | 3 | 1. Primitive tools | — |
@@ -309,6 +314,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 |---|---|---|---|---|---|---|---|---|---|
 | Cord `materials:cord` | Cord ×1 | Fiber ×3 | hands | — | 2 s | — | 1 | 0. Survival without tools | — |
 | Log wall `materials:log_wall` | Log wall ×2 | Log ×1 | hands | axe | 3 s | Chopping 1 | 4 | 1. Primitive tools | — |
+| Cut basalt `materials:cut_basalt` | Cut basalt ×1 | Basalt ×2 | Workbench | pickaxe | 4 s | Digging 1 | 15 | 5. Iron | — |
 | Cut stone `materials:cut_stone` | Cut stone ×1 | Stone ×2 | Workbench | pickaxe | 4 s | Digging 1 | 3 | 1. Primitive tools | — |
 | Setts `materials:paving` | Setts ×2 | Cut stone ×1 | Workbench | pickaxe | 3 s | Building 2 | 4 | 1. Primitive tools | — |
 | Whitewashed stone `materials:whitewash` | Whitewashed stone ×4 | Cut stone ×4, Chalk ×1 | Workbench | — | 4 s | Building 1 | 4 | 1. Primitive tools | — |

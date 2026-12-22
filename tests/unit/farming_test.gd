@@ -1002,6 +1002,8 @@ func _test_sown_wild() -> void:
 			continue
 		if Plants.custom(id).get("grows", "") == "seafloor":
 			continue  # corals are animals on the reef floor: they give no seeds
+		if not p.get("breaks_to", {}).is_empty():
+			continue  # a deposit (obsidian on basalt) is stone
 		if p.gives.keys().any(func(item: String) -> bool: return Plants.is_crop(Items.get_item(item).get("crop", ""))):
 			continue
 		var seeds := ""
