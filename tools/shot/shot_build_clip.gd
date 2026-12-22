@@ -96,6 +96,8 @@ func _build_and_farm(shot: Dictionary) -> void:
 				main.world.size_y, int(t[2]) if t.size() > 2 else -1):
 			print("not set in: ", t)
 	_into_bag(wanted)
+	if not wanted.is_empty():
+		_room_in_bag(wanted, 4)
 	if shot.has("set_in") or not wanted.is_empty():
 		for i in 30:
 			await process_frame
@@ -142,6 +144,20 @@ func _into_bag(wanted: Array) -> void:
 				if inv.slots[last] != null and not counts.has(inv.slots[last][0]):
 					inv.take_slot(last, 9999)
 				last -= 1
+
+
+## At least `n` slots of the bag empty, none of `wanted`'s: the earth dug under a building would fall at the feet from
+## a full bag.
+func _room_in_bag(wanted: Array, n: int) -> void:
+	var inv = main.host.player.inventory
+	var kept := wanted.map(func(st: Array) -> String: return st[0])
+	var free: int = inv.slots.count(null)
+	for i in range(inv.slots.size() - 1, -1, -1):
+		if free >= n:
+			return
+		if inv.slots[i] != null and not inv.slots[i][0] in kept:
+			inv.take_slot(i, 9999)
+			free += 1
 
 
 ## Where path `keys` [[frame, a point's numbers...], ...] is at frame `i`, eased from point to point.

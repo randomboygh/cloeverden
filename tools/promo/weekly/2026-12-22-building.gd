@@ -80,16 +80,16 @@ static var SHOTS := {
 			[96, 102, "look", {"hair": "curls", "hair_colour": 9, "on_face": "earrings"}],
 			[120, 128, "go", [[120, 0.5, 0.0], [126, 0.5, 0.42], [128, 0.5, 0.42]]]],
 		"frames_every": 160}.merged(CLIP),
-	# A bridge of the ready blueprints stretched across a river (#1623): its middle repeated until it reaches the far
-	# bank, then built ahead of the player who walks over it.
-	"building-bridge": {"time": 0.40, "at": [-25, 1], "turn": 0,
+	# A bridge of the ready blueprints stretched across a river (#1623): held over the water its two ends do not reach
+	# the banks, its middle repeated they do; then it is built ahead of the player who walks over it.
+	"building-bridge": {"time": 0.40, "at": [-51, 7], "turn": 0,
 		"looks": {"build": "normal", "figure": "straight", "skin": 3, "hair": "long", "hair_colour": 8, "eyes": 4, "face": "long_beard"},
 		"wear": [["tools:hood", "plants:dye_red"], ["tools:linen_shirt", "plants:dye_white"], "tools:leather_trousers", "tools:high_boots",
 			"tools:canvas_backpack"],
-		"clear_trees": [-7, -6, 7, 32], "mow": [-3, -4, 4, 3], "cam_hold": [0, 6.5],
+		"clear_trees": [-9, -6, 9, 40], "mow": [-3, -4, 4, 3], "cam_hold": [0, 5.8],
 		"acts": [[0, 0, "ready", "core:bridge"], [0, 0, "turn"], [24, 24, "repeats", 2],
-			[2, 48, "finger", [[2, 0.5, 0.0, 4.5], [20, 0.5, 0.0, 6.5], [24, 0.5, 0.0, 8.0], [48, 0.5, 0.0, 8.0]]],
-			[50, 140, "raise", 2], [60, 150, "go", [[60, 0, 0], [148, 0, 13.5], [150, 0, 13.5]]]],
+			[2, 48, "finger", [[2, 0.5, -1.0, 5.5], [20, 0.5, -1.0, 9.5], [48, 0.5, -1.0, 9.5]]],
+			[50, 130, "raise", 2], [60, 150, "go", [[60, 0, 0], [148, 0, 16.0], [150, 0, 16.0]]]],
 		"frames_every": 160}.merged(BUILD).merged(CLIP),
 	# Lights hung on walls and from ceilings (#1544) on a winter night: a torch on the wall, two lanterns under the
 	# ceiling, a bar each; then the player sits down at the table.
@@ -100,11 +100,10 @@ static var SHOTS := {
 		"hold": ["", ""], "face": "n", "cam_hold": [0, -1],
 		"put": [["tools:table", [2.0, 1.0], {"top": ["tools:table_bread", "", "", "tools:table_cups"]}],
 			["tools:wooden_chair", [2.0, 0.0], {"turn": 0}], ["tools:wooden_bed", [-6.0, 0.0]], ["tools:cupboard", [6.0, -4.0]],
-			["tools:chest", [4.0, -4.0]], ["tools:rug_large", [-3.0, 1.0], {"text": "made"}],
-			["plants:spruce_garland", [-1.0, -4.0]], ["plants:spruce_wreath", [1.0, -4.0]]],
+			["tools:chest", [4.0, -4.0]], ["tools:rug_large", [-3.0, 1.0], {"text": "made"}]],
 		"acts": [[4, 24, "go", [[4, 0, 0], [22, -4.0, 0.0], [24, -4.0, 0.0]]], [24, 24, "light", "tools:torch", [-5, 1, -4], 1],
-			[30, 48, "go", [[30, -4.0, 0.0], [46, -1.0, 0.0], [48, -1.0, 0.0]]], [48, 48, "light", "tools:lantern", [-2, 3, -4], 5],
-			[54, 72, "go", [[54, -1.0, 0.0], [70, 2.0, 0.0], [72, 2.0, 0.0]]], [72, 72, "light", "tools:lantern", [3, 3, -4], 5],
+			[30, 48, "go", [[30, -4.0, 0.0], [46, -1.0, 0.0], [48, -1.0, 0.0]]], [48, 48, "light", "tools:lantern", [-2, 5, -2], 5],
+			[54, 72, "go", [[54, -1.0, 0.0], [70, 2.0, 0.0], [72, 2.0, 0.0]]], [72, 72, "light", "tools:lantern", [3, 5, -2], 5],
 			[90, 90, "tap", [2, 0, 0]]],
 		"frames_every": 220}.merged(CLIP),
 }
