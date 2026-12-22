@@ -52,6 +52,11 @@ func waits(id: String) -> bool:
 	return _line.any(func(a: Dictionary) -> bool: return a.id == id)
 
 
+## Whether a card is shown or waits.
+func busy() -> bool:
+	return not _line.is_empty()
+
+
 ## Puts the card shown away, still first in the line: what comes over it needs the screen now.
 func put_away() -> void:
 	if card == null:
