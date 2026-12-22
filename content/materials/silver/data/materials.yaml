@@ -10,6 +10,7 @@
   island_veins: 1.5
   priority: 2
   side_fray: 5
+  marks: rock
   item: silver_ore
   glint: "#f2f6ff"
   hardness: 4

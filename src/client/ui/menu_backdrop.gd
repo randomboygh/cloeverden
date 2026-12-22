@@ -10,7 +10,7 @@ extends Control
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
-const Creatures := preload("res://src/client/game/creatures.gd")
+const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
 const Content := preload("res://src/shared/content/content.gd")
 
 ## The two-line «Продолжить» of «Одиночная игра», as tall as a row of «Загрузить мир».
@@ -243,9 +243,9 @@ func _pixel_disc(at: Vector2, r: float, color: Color) -> void:
 func _take_sparrow(spec: Dictionary) -> void:
 	if spec.is_empty() and _sparrow_kept.is_empty():
 		spec = _sparrow_on_disk()
-	var picture: Texture2D = Creatures.picture(spec) if not spec.is_empty() else null
+	var picture: Texture2D = CreaturePictures.picture(spec) if not spec.is_empty() else null
 	if picture != null:
-		_sparrow_kept = [picture, spec.frames, Creatures.walk_frames(spec), spec.views]
+		_sparrow_kept = [picture, spec.frames, CreaturePictures.walk_frames(spec), CreaturePictures.rows_of(spec)]
 	if _sparrow_kept.is_empty():
 		return
 	_sparrow_picture = _sparrow_kept[0]

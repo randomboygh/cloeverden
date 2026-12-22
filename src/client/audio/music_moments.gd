@@ -15,10 +15,11 @@ const Content := preload("res://src/shared/content/content.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Choices := preload("res://src/client/common/choices.gd")
 
 ## Minutes of silence at least between two pieces of music by itself, by the setting
 ## (rarely, sometimes, often), and the chance a minute of such a piece after that.
-const GAPS := [12.0, 6.0, 3.0]
+const GAPS := Choices.MUSIC_GAPS
 const BY_ITSELF := 0.08
 ## A moment's rest (its theme's `rest`) times this, by the setting.
 const RESTS := [1.5, 1.0, 0.7]

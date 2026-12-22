@@ -6,6 +6,7 @@ extends PanelContainer
 ## PointerWords (Controls.update_tip); Hud.show_action_tip places it.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
+const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 
 ## The rows shown now, so that a hint asked again with the same words is not built anew.
@@ -49,7 +50,7 @@ func show_words(words: Dictionary) -> bool:
 		line.add_theme_constant_override("separation", 4)
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if row[0] == "act":
-			line.add_child(_key_cap(Keys.names("act")))
+			line.add_child(Kit.key_cap(Keys.names("act"), 0.0, true))
 		else:
 			var pic := TextureRect.new()
 			pic.texture = UiStyle.icon("mouse_left" if row[0] == "lmb" else "mouse_right")
@@ -83,18 +84,3 @@ func _line_width() -> float:
 		wide += c.get_combined_minimum_size().x + (10.0 if n > 0 else 0.0)
 		n += 1
 	return ceilf(wide)
-
-
-## A key's name on a light cap, as wide as its name.
-func _key_cap(text: String) -> Control:
-	var cap := PanelContainer.new()
-	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := StyleBoxFlat.new()
-	box.bg_color = UiStyle.INK
-	box.content_margin_left = 2
-	box.content_margin_right = 2
-	box.content_margin_top = 1
-	box.content_margin_bottom = 1
-	cap.add_theme_stylebox_override("panel", box)
-	cap.add_child(UiStyle.label(text, UiStyle.DARK_INK))
-	return cap

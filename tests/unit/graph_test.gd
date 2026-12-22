@@ -4,7 +4,8 @@ extends "res://tests/unit/test_case.gd"
 ## each dead end of section 18 of the TZ (bundles.md): an axe made of logs only an axe gets,
 ## a workbench that needs a tool made at it, a kiln that needs metal from itself, a station
 ## that needs a tool only it makes, an item nothing gives, a plant whose seeds cannot be had,
-## an animal whose food never grows; and its warnings: dead ends, stations of one recipe,
+## an animal whose food never grows, a ready blueprint that asks for what no one can make or
+## find; and its warnings: dead ends, stations of one recipe,
 ## twins, a loop of recipes that gives back more than it takes; a station that stands in
 ## for another, set down with a tool; a station and its recipes opened at skill levels that
 ## do not meet; what a recipe keeps, its tools and by-products; and the
@@ -88,6 +89,20 @@ const DEAD := {
 			+ "- {id: board, title: Доска, makes: board, needs: {rod: 1}, tools: [saw]}\n",
 		"starts": "- {id: core:default, patch: true, bag+: {_dead:rod: 10}}\n",
 	},
+	# Ready blueprints: the shrine asks for a relic only a special source gives and for a frame made of one, the arch
+	# may have its wall swapped for the relic, the hut asks for pegs made of rods; the hall names a thing of a mod that
+	# is not loaded, so it is not offered.
+	"blueprint": {
+		"items": "- {id: rod, title: Прут, weight: 0.5, stack: 20}\n- {id: peg, title: Колышек, weight: 0.1, stack: 20}\n"
+			+ "- {id: relic, title: Реликвия, weight: 1, stack: 1, source: special}\n- {id: frame, title: Рамка, weight: 1, stack: 1}\n",
+		"recipes": "- {id: peg, title: Колышек, makes: peg, needs: {rod: 1}}\n- {id: frame, title: Рамка, makes: frame, needs: {relic: 1}}\n",
+		"starts": "- {id: core:default, patch: true, bag+: {_dead:rod: 10}}\n",
+		"blueprints": "- {id: shrine, title: Святилище, kind: yard, size: [1, 1, 1], things: [{item: _dead:relic, at: [0, 0, 0]}], "
+			+ "extras: [{item: _dead:frame, at: [0, 0, 0]}, {item: _dead:peg, at: [0, 0, 0]}]}\n"
+			+ "- {id: arch, title: Арка, kind: yard, size: [1, 1, 1], swap: {wall: [_dead:peg, _dead:relic]}, things: [{item: _dead:peg, at: [0, 0, 0]}]}\n"
+			+ "- {id: hut, title: Хижина, kind: yard, size: [1, 1, 1], things: [{item: _dead:peg, at: [0, 0, 0]}]}\n"
+			+ "- {id: hall, title: Зал, kind: yard, size: [1, 1, 1], things: [{item: other:relic, at: [0, 0, 0]}, {item: _dead:relic, at: [0, 0, 0]}]}\n",
+	},
 	# Eras after core's: a pot written into the stone era made in an oven of the iron era, a
 	# rack of the stone era two steps deep where the era expects one; iron and tin of one order.
 	"era": {
@@ -148,6 +163,14 @@ func _test_ways() -> void:
 	_check("net" in vias.call("animals:ladybird"), "a ladybird is caught with a net, from nothing named")
 	_check(vias.call("tools:gold_grain").count("pan") == 1, "a pan's rare find is one way: %s" % [vias.call("tools:gold_grain")])
 	_check(not "recipe" in vias.call("plants:apple_juice"), "recipes are left to the book's recipes")
+	# Made a part at a time (the game does it ahead of the book); asked for in the middle, they are finished.
+	ContentWays._shared = null
+	var parts: RefCounted = ContentWays.begun()
+	for i in 20:
+		parts.step()
+	_check(parts.ways.size() < w.ways.size(), "twenty parts are not all the ways")
+	_check(is_same(ContentWays.shared(), parts) and not parts.step() and parts.ways == w.ways and parts.sources == w.sources
+		and parts.leads == w.leads and parts.uses == w.uses, "the ways begun in parts and finished are those made at once")
 
 
 ## The content as it is: everything can be had from the start, and what a tool gets is
@@ -173,6 +196,16 @@ func _test_full_set() -> void:
 		and not "`tools:forge` is the station of one recipe only" in said and not "is the station of one recipe only" in said,
 		"acorns are roasted and cones light fires, every station makes two things or more: %s" % said)
 	_check(g.cycles().is_empty(), "no cycle blocks anything in the full set")
+	# What stands in the houses of the demo and test worlds goes into a copy of them (Plans.capture; a grave and a
+	# collectible card do not).
+	var had := {}
+	g._settle(had, {}, true, false)
+	var never := {}
+	for gen in [TestGround.new(), load("res://src/shared/world/demo_world.gd").new(WorldStore.DEMO_SEED, 48, {})]:
+		for t: Array in gen.plan_things():
+			if not had.has("items/" + str(t[0])) and not Items.get_item(t[0]).get("grave", false) and not Items.get_item(t[0]).get("card", false):
+				never[t[0]] = true
+	_check(never.is_empty(), "nothing the demo and test worlds set down is a thing no one can make or find: %s" % [never.keys()])
 	# Decision 247: a smokehouse was a crafter's at level 2, the smoking a cook's at 3.
 	_check(not g.findings.any(func(f: Dictionary) -> bool: return f.check in ["early_station", "early_recipe"]),
 		"a station opens together with its first recipe, and no recipe before its station: %s" % said)
@@ -227,6 +260,10 @@ func _test_dead_ends() -> void:
 	_expect(_errors_with("_dead/crop"), ["items: `_dead:wheat_seed` has no source", "plants: `_dead:wheat` never grows in the world",
 		"creatures: `_dead:goat` feeds on `_dead:wheat`, and none of them ever grows"], 3,
 		"a crop whose seeds cannot be had never grows, and an animal that eats only it has no food")
+	errors = _errors_with("_dead/blueprint")
+	_expect(errors, ["blueprints: `_dead:shrine` asks for `_dead:relic`, which no one can make or find: only a special source gives it",
+		"blueprints: `_dead:shrine` asks for `_dead:frame`", "blueprints: `_dead:arch` asks for `_dead:relic`"], 3,
+		"a ready blueprint may ask only for what can be made or found: what is built with it, its furniture, the blocks its parts may be swapped for")
 	Mods.activate(["core", "_dead/loop"])
 	var g := ContentGraph.new()
 	var said := "\n".join(g.warnings)

@@ -5,24 +5,21 @@ extends RefCounted
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Crt := preload("res://src/client/view/crt.gd")
+const Biomes := preload("res://src/shared/content/biomes.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
-const LandLayout := preload("res://src/shared/world/land_layout.gd")
+const WorldOptions := preload("res://src/shared/world/world_options.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const Sound := preload("res://src/client/audio/sound.gd")
-const Hud := preload("res://src/client/ui/hud.gd")
-const Minimap := preload("res://src/client/ui/minimap.gd")
-const Music := preload("res://src/client/audio/music.gd")
+const Volumes := preload("res://src/client/common/volumes.gd")
+const Choices := preload("res://src/client/common/choices.gd")
 const CaveLayers := preload("res://src/client/view/cave_layers.gd")
-const WorldActions := preload("res://src/shared/game/world_actions.gd")
-const Inventory := preload("res://src/shared/game/inventory.gd")
-const Clock := preload("res://src/shared/game/clock.gd")
+const RuleChoices := preload("res://src/shared/game/choices.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const Playtest := preload("res://src/client/net/playtest.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
@@ -124,6 +121,9 @@ const DEFAULTS := {
 	# «Деревья: лёгкие»: a tree in leaf draws its wood lighter and without its outline (TreeVolumes.set_light), on in
 	# every preset (user 2026-12-11: «высокое» too); «подробные» only by hand.
 	"light_trees": true,
+	# The contour round the things of voxels: a soft dark line a pixel wide (VoxelContour, the user's ask 2026-12-22).
+	# Off, their meshes have none of it and nothing is spent on it. Not in the presets.
+	"contour": true,
 	# Fog drawn on the ground, deep in the low places (Sky._update_fog); off, a plain haze.
 	"fog": true,
 	# A haze over the chunks on the screen not built yet and the edge of the ones built
@@ -152,7 +152,12 @@ const DEFAULTS := {
 	# Hud.UI_SIZES, Hud.CONTROL_SIZES).
 	"ui_size": 2,
 	"control_size": 2,
-	"show_help": true,
+	# The list of the keys in the corner of a computer's screen (Hud._place_keys), off by default: a newcomer has the
+	# controls card instead; who played before it came keeps the list, saved as shown (the user's pick 2026-12-22).
+	"show_help": false,
+	# The controls card (ControlsCard) still has to open by itself as the player enters a world: on from the game's
+	# first start of all (SettingsStore.load finds no settings) until it was read.
+	"controls_due": false,
 	# The hint by the mouse pointer of what its buttons and the action key do, after a second in one frame
 	# (Controls.action_hints, PointerWords); off, only while the hint key (Alt) is held.
 	"action_hints": true,
@@ -165,6 +170,9 @@ const DEFAULTS := {
 	# The novelty marks (NewsMarks) and the red dots of something unread (Kit.dot): 0 both,
 	# 1 only the red dots, 2 none.
 	"news_marks": 0,
+	# The newcomer's hints: the line «next step» through the first game day (NextStep; decision 242). Its cross
+	# puts them off on this device.
+	"first_steps": true,
 	# The right hand's slot on the hotbar of a phone held upright (Hud.show_second_hand);
 	# hidden by default, its room goes to one more slot of the bag.
 	"second_hand": false,
@@ -257,6 +265,15 @@ const DEFAULTS := {
 	# The ids of the player's favourite things («Избранное», marked in the bag's item menu): a heart on their
 	# slots, their stacks first when the bag is sorted. One list for every world; never changed in place.
 	"favourites": [],
+	# The switches of the bag's panel (BagSwitches, the owner's layout 2026-12-22). What its lock keeps in the bag:
+	# nothing, the first row, the favourites, or both.
+	"bag_lock": 3,
+	# The player arranges the bag by hand: a tap on a second cell moves the chosen stack there, and nothing sorts it.
+	"bag_manual": false,
+	# The order the bag is sorted in (an index of Inventory.SORTS).
+	"bag_sort": 0,
+	# What «в хранилище» puts there: the chosen stack, all the bag from the nearest chest on, or each to its like.
+	"bag_put": 0,
 	# The craft tab queues the parts a thing lacks before it, made from what is there
 	# (Workshop.parts_plan; decision 217, the user's pick 2026-12-19: off by default).
 	"craft_parts": false,
@@ -277,9 +294,9 @@ const DEFAULTS := {
 	# the user's picks of 2026-11-26, 2А): 0 sets its ghost into the blueprint, built after
 	# its blocks; 1 sets it down at once.
 	"build_things": 0,
-	# Whether a figure drawn in the build mode levels the uneven ground under it (BuildMode
-	# levels, Plans.earthwork; the user's picks of 2026-11-26): 0 levels it, 1 takes it as
-	# it lies.
+	# Whether a figure drawn in the build mode is fitted to uneven ground (BuildMode.levels, Plans.earthwork; the
+	# user's picks of 2026-11-26 and 2026-12-22): 0 cuts into a slope and sets legs out of it, 1 takes the ground as it
+	# lies.
 	"build_level": 0,
 	# Whether a room drawn in the build mode gets the ghost of a door of the bag in its wall on
 	# the player's side (BuildBlueprint.room_door, Plans.room_door; backlog 2з item 3).
@@ -288,7 +305,7 @@ const DEFAULTS := {
 	# (BuildMode.make_lacking: into the craft queue at once, the work waits for it; backlog 2з
 	# item 5, off by default).
 	"build_make_lacking": false,
-	# Volumes in steps of Sound.STEPS (0 is off): the music, all the sounds, nature
+	# Volumes in steps of Volumes.STEPS (0 is off): the music, all the sounds, nature
 	# (wind, rain, water, birds) and the interface among them.
 	"music_volume": 3,
 	"sound_volume": 4,
@@ -348,6 +365,8 @@ const DEFAULTS := {
 	# New worlds have rare springs of clean water in the woods (WorldGen springs 1); worlds made
 	# before keep their land (0).
 	"world_springs": 1,
+	# The biome a new world starts in («Старт» on «Новый мир», Biomes.start_number): 0 the meadow.
+	"world_start": 0,
 	# Buildings outside anyone's land decay in a new world (Decay.on); kept by the world.
 	"world_decay": 1,
 	# Saved once the curved slopes became the default for new worlds, so a pick of the
@@ -370,10 +389,10 @@ const DEFAULTS := {
 ## with more steps, or written by hand, falls back to the default instead of stopping
 ## apply() on an index out of range.
 static func _index_limits() -> Dictionary:
-	var volumes := Sound.STEPS + 1
+	var volumes := Volumes.STEPS + 1
 	return {"time_speed": TIME_SPEEDS.size(), "season_days": SEASON_DAYS.size(), "death_loss": Rules.DEATH_LOSSES.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(), "vsync": VSYNC_MODES.size(),
-		"ui_size": Hud.UI_SIZES.size(), "control_size": Hud.CONTROL_SIZES.size(), "minimap_size": Minimap.SIDES.size(), "camera_cross": 2, "window_mode": 3,
-		"music_often": Music.GAPS.size(), "pickup": WorldActions.PICKUP_NONE + 1, "vibration": 4, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
+		"ui_size": Choices.UI_SIZES.size(), "control_size": Choices.CONTROL_SIZES.size(), "minimap_size": Choices.MAP_SIDES.size(), "camera_cross": 2, "window_mode": 3,
+		"music_often": Choices.MUSIC_GAPS.size(), "pickup": RuleChoices.PICKUP_NONE + 1, "vibration": 4, "bag_lock": 4, "bag_sort": RuleChoices.SORTS.size(), "bag_put": 3, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
 		"soft_glow": Crt.SOFT_GLOWS.size(),
 		"palette": Crt.PALETTES.size(), "retro_pixel": Crt.PIXELS.size(),
 		"layer_front_from": CaveLayers.FIRSTS.size(), "layer_front_stretch": CaveLayers.STRETCHES.size(),
@@ -404,13 +423,13 @@ const FAST_FORWARD := 100.0
 ## Playtest: the game days a stage of building decay takes (Rules.building_decay_days),
 ## 0 the world's or the server's own.
 const DECAY_DAYS := [0.0, 1.0, 0.1]
-const AIR_TEMPS := [Clock.FREE_AIR, -30.0, -15.0, 0.0, 5.0, 15.0, 25.0, 30.0, 35.0, 45.0]
+const AIR_TEMPS := [RuleChoices.FREE_AIR, -30.0, -15.0, 0.0, 5.0, 15.0, 25.0, 30.0, 35.0, 45.0]
 ## Playtest wind (Clock.wind_pin): the first, by itself, is the weather's own; then calm, a
 ## breeze, a fresh wind, a gale and a blizzard's (the scale of Clock.WEATHERS' "wind").
 const WIND_STRENGTHS := [-1.0, 0.0, 0.3, 0.8, 1.5, 2.5]
 ## Playtest wind direction (Clock.wind_dir_pin, where it blows to: 0 east, PI / 2 south): by
 ## itself, then the eight sides, clockwise from the north.
-const WIND_DIRS := [Clock.FREE_WIND_DIR, -PI / 2, -PI / 4, 0.0, PI / 4, PI / 2, 3 * PI / 4, PI, -3 * PI / 4]
+const WIND_DIRS := [RuleChoices.FREE_WIND_DIR, -PI / 2, -PI / 4, 0.0, PI / 4, PI / 2, 3 * PI / 4, PI, -3 * PI / 4]
 ## The playtest switches that go to the world's server (Protocol.CHEATS, src/server/cheats.gd),
 ## in a world of this device as on a server: the key on the wire, this page's field and
 ## how its value goes: as it is, `true` the opposite (a «no_…» switch), an Array the value
@@ -688,11 +707,14 @@ func world_mods() -> Array:
 
 ## The world settings for WorldGen: size, water, mountains, rivers, biomes, caves, relief,
 ## climate, cave_shape, landscape, slopes, shores, hillsides, edges, grounds, islands, banks,
-## swamps, drylands, springs.
+## swamps, drylands, springs, start.
 func world_options() -> Dictionary:
 	var out := {}
-	for k in LandLayout.SETTING_KEYS:
+	for k in WorldOptions.SETTING_KEYS:
 		out[k] = values["world_" + k]
+	# The start chosen was in a biome of a mod switched off since: the usual one while it is off.
+	if int(out.start) != 0 and not Biomes.may_start(int(out.start), world_mods()):
+		out.start = 0
 	return out
 
 

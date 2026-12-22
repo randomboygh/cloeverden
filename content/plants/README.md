@@ -112,6 +112,10 @@ content/plants/
                         first cold (`guide.yaml`); fireweed grows thick on a burn greening after a forest fire (`on:
                         [resources:green_burn]`), its dried leaves brew into fireweed tea (`heal`); needs "Tools", so it
                         never joins an old world; drawn by tools/art/plants/herbal_tea.py and fireweed.py
+  northern/             "Northern fare": what the tundra's finds ("Resources" snow/) are made into in a pot on the campfire:
+                        golden root and a full waterskin into two cups of a tea that drives sleep off (`wakes` 35 of the
+                        energy at once; Herbalism 3), cloudberries and honey into a jam that eases a cold (`cures`;
+                        cooking level 5)
   stew/                 "Stew": vegetable stew (turnip, carrot, peas), mushroom stew (mushrooms, a turnip) and shchi
                         (cabbage, potatoes, an onion), boiled with a full waterskin in a pot of "Tools" on the campfire
                         (cooking level 2), borscht (beet, cabbage, potato, onion) at level 3; a bowl fills more than
@@ -139,6 +143,8 @@ content/plants/
                         season (Hives); combs press in a pot into honey and beeswax; wax candles, a jam of each berry with
                         honey, mead wort fermenting into mead in the barrel, honey gingerbread in the kiln; a hive opened
                         without a smoker or a burning torch in hand stings (`bee_stings`)
+  poppy_baking/         "Poppy-seed baking": the seeds of the steppe's poppies (picked while it is in bloom, "Biomes" → "Steppe") baked
+                        with flour into poppy-seed rolls in the kiln (cooking level 5)
   wasp_nest/            "Wasp nest": now and then (`shaken_off`) falls off a broadleaf tree shaken by hand in leaf; its
                         swarm comes out as it lands and chases and stings one near (`wasp_stings`, Wasps) till its time
                         is out, unless one walks off or swims; empty, it is kindling (fuel); the swarm's buzz `wasps`

@@ -207,7 +207,7 @@ func die() -> void:
 		sack_ends.append(ends)
 	elif placed != null:
 		# Nothing to leave in a sack: the cross stands at once, beside the body.
-		placed.put_grave(at, grave, [self])
+		placed.put_grave(at, grave, [self], int(get("id")) if get("id") is int else 0)
 	deaths += 1
 	fell_at = at
 	death = {

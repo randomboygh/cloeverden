@@ -24,6 +24,7 @@ const BarkHang := preload("res://src/client/view/bark_hang.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -300,7 +301,7 @@ func unhandled_input(event: InputEvent) -> void:
 			"shadows":
 				game.settings.toggle_shadows()
 			"help":
-				game.settings.set_value("show_help", not show_help)
+				game.hud.toggle_help()
 			"photo":
 				game.hud.open_photo()
 	elif event is InputEventMouseMotion:
@@ -373,7 +374,7 @@ func call_at(pos: Vector2) -> bool:
 
 
 ## A tap or a click at `pos` with hand `hand` (pressed with mouse `button`, which may
-## stay held): another player there opens their card (PersonCard), else something to take or open there first (a thing on the ground or set
+## stay held): another player there opens their card (PersonCard), a tame animal its own (AnimalCard, tame_at), else something to take or open there first (a thing on the ground or set
 ## on it with any hand, a bush with a tool that fells or digs it out; a thing set on it acts as the press lifts, prop_press), else what the hand's item is
 ## for (see Tools.use_of): a tool or bare hands work the cell (or the bush) as the action
 ## button works in front, in its order (WorldActions.dig_at).
@@ -388,6 +389,7 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 	# A tap stops a walk to the last one (TapWalk).
 	tap_walk.stop()
 	follow = {}
+	game.hud.close_animal()
 	if touch and game.settings.debug_tips:
 		game.hud.show_tip(pos, _tip_text(pos), true)
 		_touch_tip_clock = TOUCH_TIP_TIME
@@ -414,6 +416,11 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		stroke = mode().start_stroke(button, pos)
 		if touch and stroke.has("plan"):
 			mode().show_stroke(stroke)
+		return
+	var tame: Variant = tame_at(pos)
+	if tame != null:
+		# Before the post: a hen in its square is the smaller thing under the finger.
+		game.hud.show_animal(tame, pos)
 		return
 	if game.land.has_own() and _on_post_square(pos, pick(pos)):
 		# One's own post or anything in its first square starts painting.
@@ -558,12 +565,13 @@ func _follow(delta: float) -> void:
 
 
 ## Whether a tap of hand `hand` at far cell `cell` is walked to for the work there, not only to stand on it: a tree
-## (chopped, branches broken off), a plant picked, grass mowed with a scythe. Digging is not: a tap on far ground walks.
+## (chopped, branches broken off), a deposit (obsidian on basalt), a plant picked, grass mowed with a scythe. Digging is
+## not: a tap on far ground walks.
 func _far_work(hand: int, cell: Vector3i) -> bool:
 	if not words.cell_word_anywhere(hand, cell)[1]:
 		return false
 	var t := tool_record()
-	if game.actions.tree_of(cell) != null:
+	if game.actions.tree_of(cell) != null or game.actions.deposit_at(cell) != "":
 		return true
 	return Tools.mows(t) and game.actions.can_mow(cell, t) and (t.tool == "scythe" or game.actions.picking(cell) != "")
 
@@ -725,6 +733,11 @@ func dragging() -> Dictionary:
 ## Whether the stroke now holds the copy of a building or a ready blueprint (BuildMode._copy_stroke).
 func holding_copy() -> bool:
 	return stroke.has("paste")
+
+
+## Where on the screen a stroke of a blueprint's figure is led now, null with none (StrokeSize).
+func figure_point() -> Variant:
+	return stroke.pos if stroke.has("plan") else null
 
 
 ## Whether stroke `s` is the build mode's on a thing (see dragging).
@@ -963,6 +976,8 @@ func action_name() -> String:
 			return "[feed]"
 		"shear":
 			return "[shear]"
+		"stroke":
+			return "[stroke]"
 		"stay":
 			return "[stay]"
 		"follow":
@@ -1067,9 +1082,13 @@ func hold_off_action() -> void:
 	_hold_off = true
 
 
-## The chat's field or a sign's has the keys: they do not walk, jump or work.
+## A text field has the keys, the chat's, a sign's or a search over a window's list: they do not walk, jump or work.
+## (Hud.typing is of the first two alone: the others are told by it that someone writes, PresenceWatch.)
 func _typing() -> bool:
-	return game.hud != null and game.hud.typing()
+	if game.hud == null:
+		return false
+	var field: Control = game.get_viewport().gui_get_focus_owner()
+	return game.hud.typing() or field is TextEdit or field is LineEdit and (field as LineEdit).is_editing()
 
 
 func read_move() -> Vector2:
@@ -1595,6 +1614,56 @@ func animal_at(pos: Vector2):
 	return best
 
 
+## How near the point on the screen (pixels of the world image) a tame animal's middle must be drawn for a tap
+## to open its card, by a finger or a pointer: nearer than for a shot, so the ground of a yard full of hens is
+## still tapped.
+const CARD_FINGER := 12.0
+const CARD_POINTER := 8.0
+
+
+## The tame animal drawn nearest screen point `pos` whose card a tap there opens (AnimalCard), null for none. Not
+## with its food in the hand, shears for its grown wool or a weapon: those act on it (WorldActions.dig_at). And not
+## where a thing to take or open is drawn nearer the point.
+func tame_at(pos: Vector2):
+	if game.wildlife == null or game.player == null or not Tools.weapon(held()).is_empty():
+		return null
+	var view = game.view
+	var vp_pos: Vector2 = (pos - view.container.global_position) / view.view_scale
+	var best: Variant = null
+	var best_d: float = CARD_FINGER if touch else CARD_POINTER
+	for a in game.wildlife.animals:
+		if a.owner < 0 or a.gone:
+			continue
+		var d: float = view.image_of(a.pos + Vector3(0.0, a.lift + 0.3, 0.0)).distance_to(vp_pos)
+		if d < best_d:
+			best_d = d
+			best = a
+	if best == null:
+		return null
+	var spec: Dictionary = AiRules.SPECIES[best.kind]
+	if held() in spec.tame_food or (spec.wool != "" and best.gives >= 10 and Tools.shears(Items.get_item(held()))):
+		return null
+	var thing: Dictionary = game.gathering.target_at(pos)
+	if thing.has("at") and view.image_of(thing.at).distance_to(vp_pos) < best_d:
+		return null
+	return best
+
+
+## Asks `what` (WorldActions.ASKS) of tame animal `a`: a hand wanted (stroked, taken up) beyond its reach, the
+## body walks up to it first (TapWalk).
+func tend(a, what: String) -> void:
+	var reach: float = WorldActions.ASKS[what]
+	if reach <= WorldActions.TOUCH_REACH and tap_walk.worth(a.pos, reach):
+		tap_walk.start(a.pos, reach, Vector3i((a.pos / CELL).floor()), _tend_now.bind(a.id, what))
+		return
+	_tend_now(a.id, what)
+
+
+func _tend_now(id: int, what: String) -> void:
+	_wait_reply()
+	game.net.request(Protocol.TEND, [id, what]).then(_did)
+
+
 ## The cell a tap on training thing `target` (Placed.trains) works at: a target's middle with a weapon that shoots,
 ## a dummy's with a weapon or the bare hand; null for anything else.
 func training_aim(target: Dictionary) -> Variant:
@@ -1642,6 +1711,11 @@ func _wait_reply() -> void:
 
 func _can_place(cell: Vector3i) -> bool:
 	return game.actions.can_place(game.character, cell, game.chunks.top_level())
+
+
+## The player told of as number `was` till now, a shape in the dark, is player `id` (Mirror): a weapon aimed at them stays so.
+func known_as(was: int, id: int) -> void:
+	aim.known_as(was, id)
 
 
 ## A blow of a sword or a knife held on (WeaponAim.begin_blow) let go: struck as a press of the action button.
@@ -1848,7 +1922,7 @@ func _show_preview(screen_pos: Vector2, dig: bool) -> void:
 			game.cursor.show_cells(mown if not mown.is_empty() else [cell], not mown.is_empty())
 			return
 		var cells: Array[Vector3i] = actions.dig_targets(who, Tools.area_cells(cell, hit.normal), t)
-		var ok: bool = Tools.can_dig(t, m) and near and cell.y > 0
+		var ok: bool = m != Mat.AIR and actions.works(t, cell) and near and cell.y > 0
 		game.cursor.show_cells(cells if ok else [cell], ok)
 		return
 	var normal: Vector3i = hit.normal
@@ -1944,5 +2018,5 @@ func _debug_lines(cell: Vector3i, normal: Vector3i) -> Array:
 	out.append(Lang.f("[reach_cut_dig]", [t.id if t.has("id") else t.tool,
 		"[yes_n2]" if actions.too_far(who, cell, t.reach) else "[no_n2]", "[yes_n2]" if mow else "[no_n2]",
 		actions.mow_targets(who, [cell] as Array[Vector3i], t).size() if mow else 0,
-		"[yes_n2]" if Tools.can_dig(t, m) else "[no_n2]", actions.dig_targets(who, Tools.area_cells(cell, normal), t).size()]))
+		"[yes_n2]" if m != Mat.AIR and actions.works(t, cell) else "[no_n2]", actions.dig_targets(who, Tools.area_cells(cell, normal), t).size()]))
 	return out

@@ -1,0 +1,42 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/ivory/bundle.yaml
+"[tools.ivory.bundle]": "Mammoth ivory"
+
+# content/tools/ivory/data/items.yaml
+"[tools.items.ivory_mammoth]": "Ivory mammoth"
+"[tools.items.ivory_mammoth.about]": "A little shaggy mammoth. Take it in your hand and tap a table or the figurines' shelf to stand it there."
+"[tools.items.ivory_seal]": "Ivory seal"
+"[tools.items.ivory_seal.about]": "A seal with its head up, polished smooth. Take it in your hand and tap a table or the figurines' shelf to stand it there."
+"[tools.items.ivory_owl]": "Ivory owl"
+"[tools.items.ivory_owl.about]": "A round-eyed owl of the far north. Take it in your hand and tap a table or the figurines' shelf to stand it there."
+"[tools.items.tusk_arch]": "Tusk arch"
+"[tools.items.tusk_arch.about]": "Two tusks set in stones, their tips tied over the way. Put it up before a gate or a house: one walks under it."
+"[tools.items.ivory_axe]": "Ivory-handled axe"
+"[tools.items.ivory_axe.about]": "As strong as a steel axe and serves twice as long: a handle of mammoth ivory neither cracks nor works loose."
+"[tools.items.ivory_pickaxe]": "Ivory-handled pickaxe"
+"[tools.items.ivory_pickaxe.about]": "As strong as a steel pickaxe and serves twice as long: a handle of mammoth ivory neither cracks nor works loose."
+"[tools.items.ivory_shovel]": "Ivory-handled shovel"
+"[tools.items.ivory_shovel.about]": "As strong as a steel shovel and serves twice as long: a handle of mammoth ivory neither cracks nor works loose."
+"[tools.items.ivory_knife]": "Ivory-handled knife"
+"[tools.items.ivory_knife.about]": "As strong as a steel knife and serves twice as long: a handle of mammoth ivory neither cracks nor works loose."
+"[tools.items.ivory_sword]": "Ivory-handled sword"
+"[tools.items.ivory_sword.about]": "As strong as a steel sword and serves twice as long: a handle of mammoth ivory neither cracks nor works loose."
+"[tools.items.ivory_flute]": "Ivory flute"
+"[tools.items.ivory_flute.about]": "Its voice is softer and deeper than a pipe's. Hold it and choose «Play»: play by ear or one of your melodies; everyone near hears it."
+
+# content/tools/ivory/data/recipes.yaml
+"[tools.recipes.ivory_axe]": "Ivory-handled axe"
+"[tools.recipes.ivory_pickaxe]": "Ivory-handled pickaxe"
+"[tools.recipes.ivory_shovel]": "Ivory-handled shovel"
+"[tools.recipes.ivory_knife]": "Ivory-handled knife"
+"[tools.recipes.ivory_sword]": "Ivory-handled sword"
+"[tools.recipes.ivory_flute]": "Ivory flute"
+"[tools.recipes.ivory_seal]": "Ivory seal"
+"[tools.recipes.ivory_owl]": "Ivory owl"
+"[tools.recipes.ivory_mammoth]": "Ivory mammoth"
+"[tools.recipes.tusk_arch]": "Tusk arch"
+
+# content/tools/ivory/data/sounds.yaml
+"[tools.sounds.ivory_note]": "Ivory flute"

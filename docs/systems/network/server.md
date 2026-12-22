@@ -37,13 +37,14 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   audit 2026-12-03 NET-101), `vessels` (rafts and boats `Vessels.record`; then `vessel` on launching and moving,
   `vessel_gone` when taken up, `vessel_cargo` for each laden one and at each change of what one carries) and `animal` for each animal
   (all this whole through the loop; through a socket far less, see «The far land» below), then the accumulated `say`, `made`, `drops` (a
-  chunk), `teleport`, `knock`, `prop` (a thing placed, the record as in `to_list`), `prop_gone` (a cell),
-  `prop_lit` (a cell, lit), `prop_fuel` (a cell, seconds of fuel), `chest` (a cell, `Inventory.to_dict` — the
+  chunk), `teleport`, `knock`, `prop` (a thing placed, the record as in `to_list`), `prop_gone` (a cell and the item),
+  `prop_lit` (a cell, lit), `prop_fuel` (a cell, seconds of fuel, for a stove with `keeps_heat` those its stone warms on), `chest` (a cell, `Inventory.to_dict` — the
   chest's signal `changed` is connected with the cell in `bind`, not with the record), `animal` (number, kind,
   tint, place), `animal_gone`, `step` (a paw's track); at the end `snap` — the animals that stepped since the
   last `flush` and stand not where they were named (`_snapped` by number; looks only at `Wildlife.moved` and
   those born since the last snapshot, after a full `flush` — at all), and `push` (what the animals pushed the
-  body with, `Session.push_on` is taken once), and `person` / `people` / `person_gone` — other players in the zone: who they
+  body with, `Session.push_on` is taken once), and `person` / `people` / `person_gone` — other players in the zone whom the player
+  sees («Strangers in the dark» below): who they
   are (`person`, `_persons`) when that changed or they came in, before how they move (`people`, a compact entry, `_people`)
   when that changed (a dead one — left), through a socket once per `people_every` 0.05 s. The
   host calls `flush` after every request (the events come before the reply) and after every tick. `snap_every`
@@ -69,29 +70,75 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   client listens to the rule itself); `ice_holes` — by `session.ice.changed` (and on entry), through a socket with the list
   `Ice.to_list` of the holes in the client's chunks, when it differs from the last told (`_holes_told`; the client checks
   it, `Ice.take_list`), through the loop empty (the world is the same).
-  **The far land** (protocol version 17, the rule of [NETWORK_SECURITY.md](../../security/NETWORK_SECURITY.md) «What the
-  client sees»). Through a socket a client is told of what lies out of the chunks it holds (`_sent`) only what its map
-  shows; the rest comes with the chunk and goes with it:
-  - Things. On entry and when one is set down far off: `Placed.far_record` — the item, its cell and turn, a sign's words,
-    a dye, `by` only when it is the player's own or their team's (the compass; `_on_team` tells those of new teammates
-    again). One made anew there (`placed.removed`, then `placed.added`: a book taken off a shelf, a table laid) is told only
-    if its far record changed (`_far_was`, `_far_events` at the flush), so nobody far off learns that somebody is about at a
-    base. After a chunk is sent (`_came`) `_near_events` tells what stands in it in full (`Placed.record`, `props` with
-    `first` false), at most `FULL_MOST` 32 a flush (some 3 ms of the client's frame on a PC), one that stores, a light and a
-    ghost thing counted as `FULL_HEAVY` 4 of them, `FULL_GHOSTS` 4 ghost cells as one (`FULL_JOINING` 512 till the first
-    zone is whole), as each is when its turn comes, after all the other events of the flush. `_full` holds
-    those told in full and not changed since: they are not told again when the player comes back; a change of state
-    (`prop_lit`, `prop_opened`, `prop_fuel`, `prop_water`, `prop_melt`, `chest`) out of the client's chunks only takes the
-    thing out of `_full` (`_near_thing`, audit NET-106). On entry the things within the zone wait for its chunks
-    (`_props_zone`), so each is built once.
+  **The far land** (protocol versions 17 and 19, the rule of [NETWORK_SECURITY.md](../../security/NETWORK_SECURITY.md) «What the
+  client sees»). Through a socket a client is told of what lies out of the chunks it holds (`_sent`) only where the
+  things, vessels and land of its player and their team are; a stranger's come with their chunk, and once left behind stay
+  in the client's copy, so on its map, as they were seen last (decision 244, the user's pick 1А). The camp of the start,
+  nobody's, where everybody comes back to life, is told of like one's own (`Placed.of_start_camp`). Once all that is in a
+  chunk is told, `seen` [key…] says so, a flush later (`_full_left` ends each chunk with its key, `_whole`; protocol version
+  21): what the player's map remembered there of earlier visits gives way (`Seen`, [client.md](client.md)). Whose they are is their
+  `by`, looked up in `_whose` (`_look_whose`): the player's number and their team's, and 0, single player's, when one of them
+  owns the server (`Session.owners`, `Server.make_host`), so the base the host built alone is on their map; `_tell_ours`
+  tells what belongs to those new among them (a teammate, the owner known only after joining):
+  - Things. On entry and when one is set down far off, the player's own and their team's (`_ours`): `Placed.far_record` —
+    the item, its cell and turn, a sign's words, a dye, `by` for the compass; a cross is its dead player's (`put_grave`). One
+    made anew there (`placed.removed`, then `placed.added`: a book taken off a shelf, a table laid) is told only if its far
+    record changed (`_far_was`, `_far_events` at the flush). After a chunk is sent (`_came`) `_near_events` tells what
+    stands in it in full (`Placed.record`, `props` with `first` false), at most `FULL_MOST` 32 a flush (some 3 ms of the
+    client's frame on a PC), one that stores, a light and a ghost thing counted as `FULL_HEAVY` 4 of them, `FULL_GHOSTS` 4
+    ghost cells as one (`FULL_JOINING` 512 till the first zone is whole), as each is when its turn comes, after all the
+    other events of the flush. `_known` holds by chunk what the client knows of, true for one told in full and not changed
+    since: it is not told again when the player comes back; a change of state (`prop_lit`, `prop_opened`, `prop_fuel`,
+    `prop_water`, `prop_melt`, `chest`) out of the client's chunks only makes it false (`_near_thing`, audit NET-106), and
+    one gone meanwhile is told as `prop_gone` when its chunk is sent again. On entry the things within the zone wait for
+    its chunks (`_props_zone`), so each is built once.
+  - The land claimed: `src/server/known_land.gd` (`KnownLand`) keeps the squares and the claims the client knows; a
+    stranger's square is told, taken or given up, only in the client's chunks. A square lost to a stranger far off is told
+    as nobody's.
+  - Rafts and boats: `_boats` keeps where each known one was told to be. One is told of wherever it goes when it is the
+    player's own or their team's (`by`, who launched it or rowed it last: `Vessels.launch`, `take_oars`; `NOBODY` in a world
+    saved before is told to all till somebody rows it) or they sit in it, else only in the client's chunks: one that sails out of them goes off the
+    map (`vessel_gone`), one left lying stays there till its chunk comes again (`_boat_events`).
   - Lights: only with their chunk, every time it is sent.
   - The blueprint: `plans` is empty, a chunk's ghosts go after it as `plan_cells` (`PLAN_PIECE` 64 cells at most) and
     `ghost_thing` in the same queue (`Plans.in_chunk`, the index `_chunk_cells`; `_queue_plan`, `_plan_piece`).
-  - A vessel's cargo: once the vessel is in the client's chunks or is the player's own (`_cargo`). Where the vessels are is
-    still told to all: the map shows them.
+  - A vessel's cargo: once the vessel is in the client's chunks or the player sits in it (`_cargo`).
   - Animals: `animal` before the first `snap` entry of one that came within the zone (`_beasts`), `animal_gone` when it is
     `BEAST_LEFT` 2 chunks past it, so one standing on the edge does not come and go.
   - A forest fire's columns and the holes in the ice: only those in the client's chunks.
+
+  **Strangers in the dark** (protocol version 20, decision 244, the user's picks 2026-12-22; the rule is `src/shared/game/sight.gd`,
+  `Session.sight`, the same for every device and on every server, with PvP off too). On a night with no moon one away from
+  any light is barely a shape on the screen, so the server tells of them only to those who could make them out.
+  `Sight.sees(who, other, was, now)` says what another player is to one: `HIDDEN`, `SHAPE` (no name) or `NAMED`.
+  - Named from any distance: one's own team, the two of a duel, and whoever stands in light or carries one: a fire, a lamp, a
+    candle on a table, a torch in somebody's hand, a forest fire, lava and crystals (`_in_light`: within the share
+    `FIRE_RING` or `LAMP_RING` of the light's reach in which one looks lit, with nothing solid but leaves in its way; looked
+    for every `LOOK_EVERY` 0.25 s, and only while the sky is dark).
+  - Out of the light: as far as the sky lets, `Clock.sky_light` (the sun, the moon by its phase and height, less under clouds:
+    the brightness `Sky` draws by, so the rule and the picture agree). From `BRIGHT` 0.1 on (dusk, a moon) everybody is seen
+    and named over the whole screen; below it both distances shrink evenly, to `DARK` 10 cells for a shape (`SNOW` 16 over
+    snow) and `NAME` 4 for a name on a night with no moon, and to `CAVE` 4 deep under the ground (`Clock.depth_light`).
+    Whoever is seen stays so for `KEEP` 2 cells more, so one on the edge does not flicker.
+  - Whoever struck a player or a beast, or shot, is a shape for all in the zone for `REVEAL` 2 s (`WorldActions.attacked`),
+    and one in a raft or a boat for as long as the vessel is told of: it would sail by itself otherwise.
+  - A shape's `person` has an empty name and a number made up for this player alone (`_number`, from `ALIAS` 2³⁰ on); it is
+    kept while the player sees or hears them, so `roster`, which has everybody's name and number, does not name them. What a
+    request asks of another comes back through `player_told` (`Requests._told`, `_faced`): trading and duels need one known
+    by name. Once named, `person` comes with their own number and the one they had, and the client's figure stays the same.
+  - Nor may a shape be known for one seen before: how many strokes they made starts anywhere each time (`_work_of`), since
+    when they do not look at the game is left out.
+  - The same goes for all else that could name them or their place: `music_at` (music from the dark is heard from about there,
+    by steps of `HEARD_STEP` 3 units), `crew` (only those seen), a stranger's vessel (`Vessels.ANOTHER` in place of whose),
+    and `roster`'s «may be invited» of one who takes invitations only from those near.
+  - A tame animal that goes with a stranger (within `BESIDE` 16 cells of them) is told of, with its steps, only to those
+    who know who they are (`_with_unknown`); to the others it is gone as they are, else a hen in the dark would show its
+    owner and `tame` name them. One told to stay is told of with its owner, as the things at their base are.
+  - What stands between the two the server does not ask: the view turns, so one behind a wall must be told of in time. Their
+    name is hidden there by the client ([character/body.md](../character/body.md)).
+  - Still told: the cells one hidden digs or lays and the things they set down (with `by`), as the land itself changes for
+    everybody; the sack and the cross of one who died, with their name; and what is said aloud: a chat line and a duel's
+    end carry the names.
 - `src/server/server.gd` — the server over the network, a chain of parts (`server_base.gd` the limits, `Peer`,
   `Account` and the fields ← `server_access.gd` access lists, roles, the security log ← `server_accounts.gd` kick,
   stop, a lost connection and lingering ← `server_mods.gd` mod reloads and files ← `server_commands.gd` the host's
@@ -230,9 +277,11 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `who`); an interrupted save leaves `.tmp`, which `clean()` removes at start (`WorldStore.remove_beside`). `read_player(key)`, `restore(link, record)` (the
   sections, `workshop.settle`, `teleport`). Ctrl+C on Linux ends the process at once (the engine does not tell
   the script): the time since the last save is lost, the save itself is whole; the right way is `stop`.
-- `ServerMain.apply_settings(values)` — the settings changed while a server made in the game runs (its window's «Settings»): players, autosave, day length, real weather, the rules; at once and into `server.cfg`.
-- `src/server/config.gd` — the server's settings: `user://server.cfg` (the sections `server`: title, port 7777,
-  players 8, password, bind, autosave 10, save; `world`: folder, seed, WorldGen settings, mods; `rules`: the
+- `ServerMain.apply_settings(values)` — the settings changed while a server made in the game runs (its window's «Settings»): players, autosave, day length, real weather, the message of the day, the rules; at once and into `server.cfg`.
+- What the server tells of itself (`Server.facts`: in the home network, and to one who asks before the hello, `_tell_about`) and its message of the day (`Config.motd`, the command `motd`) — [server-facts.md](server-facts.md).
+- `src/server/config.gd` — the server's settings: `user://server.cfg` (the sections `server`: title, motd (`--motd <text>`), port 7777,
+  players 8, password, bind, autosave 10, save; `world`: folder, seed, WorldGen settings (`start` — the biome everyone starts in — by its id, `"biomes:taiga"`, or its
+  number), mods; `rules`: the
   keys of `Rules.to_dict` over the defaults, `Rules.of(config.rules)`, for example `territory_decay`), over it —
   the arguments (`--autosave <seconds>`, `--no-save` — do not save the world; С7: `tunnel`, `cloudflared` —
   `--tunnel`, `--no-tunnel`, `--cloudflared <file>`; `lan` — `--no-lan`: not found by the games of the home network,

@@ -3,11 +3,11 @@ extends RefCounted
 ## player's character (the bag, the body's state, death) and workshop, the things placed
 ## on cells, the clock and the animals, fed by the server's events (Protocol.YOU, VITALS, EFFECTS,
 ## KNOWLEDGE, SKILLS, SHOP, SAY, MADE, DROPS, TELEPORT, KNOCK, PUSH; PROPS, PROP, PROP_GONE,
-## PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG (Main.bell_rang); MELODIES, MUSIC, MUSIC_STOP, MUSIC_NOTE (Main.instruments); PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE (`game.plans`); PLAN_HISTORY (`game.build`); CLOCK; ANIMAL, ANIMAL_GONE, SNAP, STEP; PEOPLE, PERSON_GONE (the other
+## PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG (Main.bell_rang); MELODIES, MUSIC, MUSIC_STOP, MUSIC_NOTE, MUSIC_AT (Main.instruments); PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE (`game.plans`); PLAN_HISTORY (`game.build`); CLOCK; ANIMAL, ANIMAL_GONE, SNAP, STEP, TAME; PEOPLE, PERSON_GONE (the other
 ## players, `game.others`); TEAM, INVITES, MATES (`game.team`); CLAIMS, SQUARES, LAND (`game.land`); FIGHT (`game.team`); CHEATS_MAY (`game.link`); HEARD (the chat, `game.hud.chat`, and the line over the
-## speaker's head); NOTED (the server's notices to its host, `game.hud.server_note`); over a socket the world too:
+## speaker's head); NOTED (the server's notices to its host, `game.hud.server_note`); MOTD (its message of the day, `game.link`); over a socket the world too:
 ## CHUNK, FORGET, CELLS, CRACKS, DROPS with the list, TAKEN, into `game.world_maker` (RemoteGen),
-## the world and `game.actions`' signals), and the client's own event each frame: where
+## the world and `game.actions`' signals, and SEEN (`game.seen`)), and the client's own event each frame: where
 ## its body is and what the hands do (INPUT), which the rules on the server act from.
 ## `game` is the Main node; the copies are `game.character`, `game.workshop`,
 ## `game.placed`, `game.clock` and `game.wildlife`.
@@ -110,12 +110,30 @@ var _moves := {}
 func take_persons(list: Array) -> Array:
 	var out := []
 	for p: Variant in list:
-		if p is Array and p.size() == 8 and p[0] is int and p[2] is Dictionary and p[4] is Dictionary and p[5] is Dictionary \
-				and p[6] is String and (p[7] is float or p[7] is int):
+		if p is Array and p.size() == 9 and p[0] is int and p[2] is Dictionary and p[4] is Dictionary and p[5] is Dictionary \
+				and p[6] is String and (p[7] is float or p[7] is int) and p[8] is int:
+			if p[8] != 0:
+				_known_as(p[8], p[0])
 			_persons[p[0]] = p
 			if _moves.has(p[0]):
 				out.append(_entry(_moves[p[0]]))
 	return out
+
+
+## The one told of as number `was` till now, a shape in the dark or music out of it, is player `id`: what is kept of
+## them goes on under their own number, so their figure, their melody and a weapon's aim locked on them do too.
+func _known_as(was: int, id: int) -> void:
+	_persons.erase(was)
+	if _moves.has(was):
+		_moves[id] = [id] + _moves[was].slice(1)
+		_moves.erase(was)
+	if game == null:
+		return
+	game.others.known_as(was, id)
+	if game.instruments != null:
+		game.instruments.known_as(was, id)
+	if game.controls != null:
+		game.controls.known_as(was, id)
 
 
 ## Takes how other players move (Protocol.PEOPLE): the whole entries of those known.
@@ -188,6 +206,9 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 3 and args[0] is bool and args[1] is String and _finite(args[2]) \
 					and game.host == null:
 				game.link.take_cheats(args[0], args[1], float(args[2]))
+		Protocol.MOTD:
+			if args is Array and args.size() == 1 and args[0] is String and game.host == null:
+				game.link.take_motd(args[0])
 		Protocol.SAY:
 			if args is Array and args.size() == 1:
 				who.say(str(args[0]))
@@ -236,6 +257,11 @@ func _on_event(kind: String, args: Variant) -> void:
 				game.plans.forget_chunk(args[0])
 				if game.effects != null:
 					game.effects.forget_fire(args[0])
+		Protocol.SEEN:
+			if args is Array and args.size() <= 4096 and game.host == null and game.get("seen") != null:
+				for key: Variant in args:
+					if key is Vector2i:
+						game.seen.take_told(key)
 		Protocol.CELLS:
 			if args is Array and game.host == null:
 				# A felled tree comes as all its cells: each column is drawn again once,
@@ -277,6 +303,12 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 3 and args[0] is Vector3 and args[0].is_finite() and args[1] is float \
 					and args[1] >= 0.0 and args[1] <= 4096.0 and args[2] is float and args[2] >= 0.0 and args[2] <= 600.0:
 				game.bell_rang(args[0], args[1], args[2])
+		Protocol.ALBUM:
+			if args is Array and args.size() == 4 and args[0] is bool and args[1] is Dictionary and args[2] is int and args[3] is Array:
+				who.album.take(args[0], args[1], args[2])
+				for c: Variant in args[3]:
+					if c is Array and c.size() == 2 and c[0] is String and c[1] is int and c[1] > 0:
+						who.album.came.emit(c[0], c[1])
 		Protocol.MELODIES:
 			if args is Array and args.size() == 1 and args[0] is Array and game.instruments != null:
 				game.instruments.take_mine(args[0])
@@ -292,6 +324,10 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 4 and args[0] is int and args[1] is String and args[2] is int \
 					and args[3] is bool and game.instruments != null:
 				game.instruments.live(args[0], args[1], args[2], args[3])
+		Protocol.MUSIC_AT:
+			if args is Array and args.size() == 2 and args[0] is int and args[1] is Vector3 and args[1].is_finite() \
+					and game.instruments != null:
+				game.instruments.take_place(args[0], args[1])
 		Protocol.TAKEN:
 			if args is Array and args.size() == 2 and args[0] is String and args[1] is Vector3 and game.host == null:
 				game.actions.taken.emit(args[0], args[1])
@@ -327,8 +363,8 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 1 and args[0] is Dictionary:
 				game.placed.take_prop(args[0])
 		Protocol.PROP_GONE:
-			if args is Array and args.size() == 1 and args[0] is Vector3i:
-				game.placed.take_gone(args[0])
+			if args is Array and args.size() == 2 and args[0] is Vector3i and args[1] is String:
+				game.placed.take_gone(args[0], args[1])
 		Protocol.PROP_LIT:
 			if args is Array and args.size() == 2 and args[0] is Vector3i:
 				game.placed.take_lit(args[0], bool(args[1]))
@@ -351,8 +387,8 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 2 and args[0] is Vector3i:
 				game.placed.take_open(args[0], bool(args[1]))
 		Protocol.PROP_FUEL:
-			if args is Array and args.size() == 2 and args[0] is Vector3i and (args[1] is float or args[1] is int):
-				game.placed.take_fuel(args[0], float(args[1]))
+			if args is Array and args.size() in [2, 3] and args[0] is Vector3i and args.slice(1).all(func(n: Variant) -> bool: return n is float or n is int):
+				game.placed.take_fuel(args[0], float(args[1]), float(args[2]) if args.size() > 2 else 0.0)
 		Protocol.PROP_WATER:
 			if args is Array and args.size() == 2 and args[0] is Vector3i and (args[1] is float or args[1] is int):
 				game.placed.take_water(args[0], float(args[1]))
@@ -367,6 +403,10 @@ func _on_event(kind: String, args: Variant) -> void:
 				game.clock.from_snapshot(args[0])
 				if game.host == null:
 					game.settings.take_shared()
+		Protocol.PHENOMENA:
+			if args is Array and args.size() == 1 and args[0] is Array:
+				var calendar = game.clock.calendar
+				calendar.take(args[0])
 		Protocol.VESSELS:
 			if args is Array and args.size() == 1 and args[0] is Array:
 				game.boats.take_all(args[0])
@@ -391,6 +431,9 @@ func _on_event(kind: String, args: Variant) -> void:
 		Protocol.STEP:
 			if args is Array:
 				game.wildlife.take_step(args)
+		Protocol.TAME:
+			if args is Array:
+				game.wildlife.take_tame(args)
 		Protocol.MINDS:
 			if args is Array:
 				game.wildlife.take_minds(args)

@@ -43,7 +43,7 @@ graph TD
 - The folders of `src/client/` load in one order: `common` ← `world` ← `view` ← `net` ← `game` ← `input` ←
   `audio` ← `ui` ← the root (`main.gd`, `settings.gd`); a folder loads only from itself and the folders before
   it. `common/` holds the helpers every folder takes: the UI style and the icons' drawings (`ui_style.gd`,
-  `ui_icons.gd`), the phone's buzz (`vibration.gd`, `thunder_shape.gd`), the marks of sounds' directions
+  `ui_icons.gd`, `ui_icons_later.gd`), the phone's buzz (`vibration.gd`, `thunder_shape.gd`), the marks of sounds' directions
   (`sound_marks.gd`); it loads nothing else from the client. The back edges left when the order was set
   (`world/` taking `view/pixel_view.gd`, `pixel_textures.gd`, `cave_layers.gd`, and a few more) are listed in
   `CLIENT_BACK_EDGES` of `tests/unit/content_test.gd`: a new one fails the test, a removed one leaves the list.
@@ -62,16 +62,18 @@ The graph by folders from the code: [DEPENDENCIES.md](DEPENDENCIES.md).
 
 | Entry | What it starts |
 |---|---|
-| `scenes/main.tscn` (the main scene in `project.godot`) | `src/client/main.gd` — the game |
+| `scenes/start.tscn` (the main scene in `project.godot`) | `src/client/start.gd` — the main menu alone, then `main.tscn` ([below](#the-menus-own-scene)) |
+| `scenes/main.tscn` | `src/client/main.gd` — the game |
 | `godot --headless --path . -- --server [--port N] [--seed N \| --world <folder>]` (from a PC build — `Cloeverden.console.exe --headless -- --server`) | `scenes/server.tscn` with `src/server/server_main.gd` — a server without a window ([systems/network.md](systems/network.md)) |
 | `godot --path . -- --join ws://host:port [--name X] [--bot]` | the game joining a server at once; with `--bot` it plays itself (`src/client/input/bot.gd`) |
-| The Android APK (the preset `Android` in `export_presets.cfg`) | the same main scene; Android draws with Vulkan (decision 188, [systems/android.md](systems/android.md)) |
+| The Android APK (the preset `Android` in `export_presets.cfg`) | the same scenes; Android draws with Vulkan (decision 188, [systems/android.md](systems/android.md)) |
 | `godot --headless --path . --script res://tests/<name>.gd` | the tests, each `extends SceneTree` |
 | `godot … --script res://tools/<name>.gd` | tools: the validator, screenshots, the map, benches, asset makers |
 | `python3 tools/<name>.py` | the build's version, the patch of the web build, Pillow drawing tools, the document index |
 | `.github/workflows/build.yml` | CI: lint, checks, tests, the freeze test, web, PC and Android export, the check in Chrome, publishing to Pages and to a GitHub release per merge ([testing/CI_PIPELINE.md](testing/CI_PIPELINE.md)) |
+| `.github/workflows/nightly.yml` | once a night, half an hour of main's web build in Chrome, for what grows with the time played (`tools/long_session.mjs`) |
 
-The tests and tools start the same scene: they create `main.tscn`, set `main.skip_setup = true` (no «New
+The tests and tools start the game's scene: they create `main.tscn`, set `main.skip_setup = true` (no «New
 world» menu) and, when needed, `save_root` (their own saves).
 
 ## Main and the modules
@@ -99,6 +101,24 @@ small function for it (audit UI-4). `tools/lint.py` checks it in `src/client/`: 
 signal's or a vector's last step aside (`game.land.changed.connect`, `game.player.position.x`). The
 performance panel is Main's own (`game.perf`, made before any module and shown by the HUD), so a module marks
 its work in it from its first frame.
+
+### The menu's own scene
+
+The game starts with `scenes/start.tscn` (`src/client/start.gd`): the main menu with some 85 scripts of the game's 470,
+because compiling them all was seven of the ten seconds to the menu, and the seconds grow with every line written. The
+scene stands in for Main: `MainMenu`, `Settings`, `SaveChoice` (which world «Continue» is, the first part of
+`save_game.gd`) and `SoundBase` (the clicks, the first part of `sound.gd`) take it as `game` and find there the same
+fields, those of the modules not made yet null. The pages of the menu turn there; every other button, and the world
+itself, load the rest first (`Rest`, `src/client/rest.gd`: in groups, a frame between two, behind the menu's loading
+screen, the part `rest` of its strip) and go on in Main: into the world (`play_at_once`) or to the window asked for, which
+Main's menu opens (`MainMenu.asked`, `press_asked`), with the loading screen taken over as it stood (`MainMenu.handed`).
+Main never goes back to this scene: leaving a world starts Main again on its own menu. A server from the terminal goes
+straight to `server.tscn`; a start with a server's address (`--join`, `?server=`) or any other word goes straight to Main.
+
+So a script the menu or the settings preload is compiled before anything is seen: what they need only in a window or a
+world comes by path or from a small file both sides share (`choices.gd`, `world_options.gd`, `ui_fit.gd`, `map_frame.gd`,
+`volumes.gd`, `world_kinds.gd`). `ui_test` (`_test_start_alone`) holds the scene under `START_LINES` lines and checks that it has every field of Main
+those scripts name; `save_test` (`_start_alone`) goes through both ways out of it.
 
 ### The build order
 
@@ -209,7 +229,8 @@ A server's host can add bots the server plays itself (`src/server/server_bot.gd`
 
 Each shared system gives and takes its own state itself (`to_dict` / `from_dict`, `to_list`); the client's
 `save_game.gd` decides when to write and registers the player's parts by `save.track(name, object)`; the
-files are written and old saves converted by the shared `world_store.gd` (`materials_of`, `CONTENT`). In
+files are written and old saves converted by the shared `world_store.gd` (`materials_of`, `CONTENT`). The player's map
+is their game's own, on a server too (`map_keeper.gd`): a server keeps none. In
 detail: [systems/saving.md](systems/saving.md).
 
 ## How to extend

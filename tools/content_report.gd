@@ -35,7 +35,8 @@ const CHECKS := "res://docs/generated/content-checks.md"
 ## them under its own name.
 const KINDS := {"items": "Items", "recipes": "Recipes", "materials": "Cell materials", "trees": "Trees",
 	"bushes": "Bushes", "plants": "Plants", "creatures": "Creatures", "biomes": "Biomes", "starts": "Start", "eras": "Eras",
-	"sounds": "Sounds", "guide": "Knowledge book articles", "music": "Music themes", "melodies": "Melodies"}
+	"sounds": "Sounds", "guide": "Knowledge book articles", "music": "Music themes", "melodies": "Melodies",
+	"cards": "Collectible cards"}
 ## How the ways of the graph are said (ContentGraph.ways: the `via` of each).
 const VIA := {"world": "world", "start": "start", "special": "special source", "recipe": "recipe", "also": "by-product", "craft": "make",
 	"spawns": "grows in biome", "lives": "lives in biome", "is": "is", "place": "place", "plant": "plant",
@@ -56,6 +57,8 @@ const CHECK_TEXT := {
 		"put it in a biome (`trees`, `bushes`) or give an item that plants or sows it, and a way to that item"],
 	"no_food": ["No food", "nothing an animal eats (`likes`) grows in the world",
 		"give the plant a place in the world or fix `likes`"],
+	"unbuildable": ["Blueprint never finished", "a ready blueprint asks for a block or a thing no one can make or find (what only a special source gives counts as such): its ghost stays a ghost",
+		"another block or thing in the blueprint, or a recipe or a source in the world for what it asks for"],
 	"cycle": ["Closed circle", "each thing of the circle needs the next, and the circle cannot be entered from outside",
 		"a way to one thing of the circle without the others: another recipe, a source in the world, a tool earlier"],
 	"early_era": ["Era before its way", "the item's `era` is earlier than the one it can be had in: a recipe needs a thing of a later era, or only a tool of a later era gets it",

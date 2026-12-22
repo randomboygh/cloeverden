@@ -18,11 +18,13 @@ const MaterialArt := preload("res://tools/art/icon_material_art.gd")
 const ToolArt := preload("res://tools/art/icon_tool_art.gd")
 const WearArt := preload("res://tools/art/icon_wear_art.gd")
 const BuildArt := preload("res://tools/art/icon_build_art.gd")
+const YardArt := preload("res://tools/art/icon_yard_art.gd")
+const NorthArt := preload("res://tools/art/icon_north_art.gd")
 
 ## The parts that hold the items' pictures: each has ART (name -> [the ramps it is drawn
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
 ## instead}]: the same thing of another metal or colour).
-const PARTS := [NatureArt, MaterialArt, ToolArt, WearArt, BuildArt]
+const PARTS := [NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's
@@ -80,6 +82,10 @@ const RAMPS := {
 	"purple": ["#3a1448", "#6a2880", "#9a48b0", "#c47cd8", "#ecc4f8"],
 	"white": ["#4a4a58", "#a4a4b4", "#d0d0d8", "#f0f0f0", "#ffffff"],
 	"crystal": ["#3e3a56", "#7a7698", "#b0acc8", "#dcdaea", "#ffffff"],
+	# A glacier's ice, soapstone, a ripe cloudberry (tools/art/icon_north_art.gd).
+	"ice": ["#1c3a62", "#4484ba", "#84c4e6", "#c4ebf9", "#ffffff"],
+	"soapstone": ["#2a3632", "#5a7066", "#8ba695", "#b8ceb8", "#e4eedd"],
+	"cloudberry": ["#6a2c0e", "#c0641c", "#ee9c38", "#ffc868", "#fff2c0"],
 	"pea": ["#1c3c10", "#3a6a1c", "#5c9a2c", "#8cc848", "#c8f088"],
 	# A cabbage head's pale whitish green (plants/cabbage).
 	"cabbage": ["#2a4420", "#6e9a58", "#a4c886", "#d0e8b4", "#f2fae4"],
@@ -120,6 +126,13 @@ const RAMPS := {
 	"kelpdry": ["#18160c", "#2e2c16", "#46441e", "#666230", "#8e8a50"],
 	"rawclay": ["#3e3a30", "#6e6858", "#9a9280", "#c2baa6", "#e6e0cc"],
 	"coal": ["#120e12", "#24202a", "#3a3442", "#5a5464", "#9a94a4"],
+	# The volcano's own finds (resources/volcanic): obsidian's black glass with a cold gleam, sulfur's lemon
+	# crystals, pumice's pale froth, the dark ash that feeds a bed, and a flame of burning sulfur, blue.
+	"obsidian": ["#07060e", "#191726", "#2f2b45", "#6a64a0", "#eceaff"],
+	"sulfur": ["#5a4a0a", "#a88c16", "#e0c62c", "#f6e862", "#fffdc8"],
+	"pumice": ["#54483e", "#94877a", "#c0b4a4", "#ded4c4", "#f8f2e6"],
+	"volash": ["#1d1a20", "#3a363c", "#575258", "#7c767a", "#aaa4a2"],
+	"blueflame": ["#101a5c", "#2a4cd0", "#4c90f6", "#9cdcff", "#f6feff"],
 	"glass": ["#0c3438", "#1c6a68", "#3aa49a", "#7cd8c8", "#e0fff8"],
 	"fossil": ["#3a3024", "#6a5c48", "#968670", "#bcae94", "#e4dac0"],
 	"shell": ["#5a3a34", "#a8786a", "#d8a898", "#f0d0c0", "#fff4ec"],

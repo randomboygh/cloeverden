@@ -17,7 +17,9 @@ extends "res://src/shared/game/actions_build.gd"
 ## и кнопку в земледелии», 2026-11-25): it is watered and grows like one on a bed, but
 ## only WILD_SPROUTS of them come up and its crop is of WILD_QUALITY of its seed's. A
 ## fertiliser (an item with `fertilises`, compost) is put on a bed like seeds: the bed's
-## crop grows that many times faster until it is reaped (fertilise, fed_of); a crop with `leaves_fed` (peas) leaves its bed so fertilised. A crop's
+## crop grows that many times faster until it is reaped, or for the `feeds_for` harvests of a lasting one (volcanic
+## ash; fertilise, fed_of, lasts_of); a crop with `leaves_fed` (peas) leaves its bed so fertilised. Pumice (an item with
+## `keeps_wet`) put in a bed the same way stays there and keeps it wet that many times longer (keeps_of). A crop's
 ## `grows` says where its seeds go (sown_on, thread «Сделать, чтобы все растения давали
 ## семена», 2026-12-16): `water` on the surface of still water (a water lily), `bare` on open
 ## ground other than grass (a cactus on sand or stone), both growing without watering;
@@ -45,6 +47,17 @@ const Sweep := preload("res://src/shared/game/sweep.gd")
 ## How long a bed stays wet after watering or rain, in days (2: a watering lasts two game days, 2026-12-19).
 
 const WET_DAYS := 2.0
+## The fields of a bed's record (WorldData.fields) past its first three, and what each is on a bed nothing was done to
+## (the last ones are left out of the record while they are so, _put).
+const F_TREE := 3
+const F_GRADE := 4
+const F_FED := 5
+const F_PART := 6
+const F_PECKED := 7
+const F_WEEDS := 8
+const F_LASTS := 9
+const F_KEEPS := 10
+const PLAIN := {F_TREE: "", F_GRADE: Quality.NORMAL, F_FED: 1.0, F_PART: 0, F_PECKED: 0.0, F_WEEDS: 0.0, F_LASTS: 0, F_KEEPS: 1.0}
 ## Rain at least this strong (Clock.WEATHERS `rain`) wets the beds under the open sky.
 const RAIN_WETS := 0.3
 ## How often the beds are looked at (grow_fields), in seconds of play.
@@ -258,7 +271,8 @@ static func row_cells(who, cell: Vector3i, n: int) -> Array[Vector3i]:
 
 
 ## Whether `cell` can be tilled: grass or bare ground with air over it and nothing
-## standing there (a bush, a thing set down), when a mod gives beds.
+## standing there (a bush, a thing set down, a tusk or a stone to be broken off with
+## its tool first: deposit_at), when a mod gives beds.
 func can_till(cell: Vector3i) -> bool:
 	if Mat.BED < 0 or not world.in_bounds(cell.x, cell.y, cell.z):
 		return false
@@ -266,7 +280,8 @@ func can_till(cell: Vector3i) -> bool:
 	var up := cell + Vector3i.UP
 	return (m == Mat.GRASS or m == Mat.DIRT) and world.get_cell(up.x, up.y, up.z) == Mat.AIR \
 		and not world.bushes.has(up) and world.blocker_top(up.x, up.y, up.z) <= 0.0 \
-		and world.blocker_top(cell.x, cell.y, cell.z) <= 0.0 and tree_of(cell) == null and world.field_at(cell) == null
+		and world.blocker_top(cell.x, cell.y, cell.z) <= 0.0 and tree_of(cell) == null and world.field_at(cell) == null \
+		and deposit_at(cell) == ""
 
 
 ## Tills `cells` into beds in one swing of the hoe in hand (or hoe item `tool` of the
@@ -375,7 +390,7 @@ func float_spot(cell: Vector3i, depth: int) -> bool:
 
 
 ## Whether `cell` is open ground other than grass and a bed (sand, stone, bare earth) with
-## air over it and nothing on it: where a crop that grows `bare` is sown.
+## air over it and nothing on it (nor a deposit): where a crop that grows `bare` is sown.
 func bare_spot(cell: Vector3i) -> bool:
 	if not world.in_bounds(cell.x, cell.y + 1, cell.z):
 		return false
@@ -383,7 +398,8 @@ func bare_spot(cell: Vector3i) -> bool:
 	var up := cell + Vector3i.UP
 	return _bare_ground(m) and world.get_cell(up.x, up.y, up.z) == Mat.AIR \
 		and not world.bushes.has(up) and world.blocker_top(up.x, up.y, up.z) <= 0.0 \
-		and world.blocker_top(cell.x, cell.y, cell.z) <= 0.0 and tree_of(cell) == null and world.field_at(cell) == null
+		and world.blocker_top(cell.x, cell.y, cell.z) <= 0.0 and tree_of(cell) == null and world.field_at(cell) == null \
+		and deposit_at(cell) == ""
 
 
 ## Whether material `m` is bare ground a `bare` crop grows on (bare_spot).
@@ -420,8 +436,8 @@ func ripe_at(cell: Vector3i) -> bool:
 ## Whether crop item `item` (a record with `crop`) can be sown on `cell`: a bed with no
 ## crop and air over it, or ground a hoe would till (a wild sowing), not in winter.
 func can_sow(item: Dictionary, cell: Vector3i) -> bool:
-	if item.get("fertilises", 0.0) > 0.0:
-		return can_feed(cell)
+	if feeds(item):
+		return can_feed(cell, item)
 	if Plants.is_sapling(item.get("crop", "")):
 		return can_root(cell, _seed_tree(item)) and clock.season != WINTER
 	if not Plants.is_crop(item.get("crop", "")):
@@ -438,7 +454,7 @@ func under_glass(cell: Vector3i, winter := true) -> float:
 ## Plants item `id` on `cell` (see ActionsBuild.plant_at): a crop's seeds go on a bed (sow).
 func plant_at(who, id: String, cell: Vector3i) -> bool:
 	var item := Items.get_item(id)
-	if item.get("fertilises", 0.0) > 0.0:
+	if feeds(item):
 		return _feed_at(who, item, cell)
 	if not Plants.is_sown(item.get("crop", "")):
 		return super(who, id, cell)
@@ -490,15 +506,16 @@ func _sow_record(item: Dictionary, cell: Vector3i, q: int) -> void:
 	if q != Quality.NORMAL and not Plants.is_sapling(item.crop):
 		record.append_array(["", q])
 	if f != null and not Plants.is_sapling(item.crop):
-		_set_fed(record, fed_of(f))
-		_set_weeds(record, weeds_of(f))
+		_set_fed(record, fed_of(f), lasts_of(f))
+		_put(record, F_WEEDS, weeds_of(f))
+		_put(record, F_KEEPS, keeps_of(f))
 	world.set_field(cell, record)
 
 
 ## The ground in front of `who` that item `id` is planted on (see ActionsBuild.plant_spot):
 ## a crop's seeds go on a bed there first, on ground not tilled only when no bed is free.
 func plant_spot(who, id: String) -> Variant:
-	if not Plants.is_crop(Items.get_item(id).get("crop", "")) or Items.get_item(id).get("fertilises", 0.0) > 0.0:
+	if not Plants.is_crop(Items.get_item(id).get("crop", "")) or feeds(Items.get_item(id)):
 		return super(who, id)
 	var feet: Vector3i = who.feet()
 	var wild: Variant = null
@@ -517,8 +534,8 @@ func plant_spot(who, id: String) -> Variant:
 ## not tilled: see plant_spot).
 func _can_plant(who, id: String, cell: Vector3i) -> bool:
 	var item := Items.get_item(id)
-	if item.get("fertilises", 0.0) > 0.0:
-		return not too_far(who, cell, Tools.PLACE_REACH) and can_feed(cell)
+	if feeds(item):
+		return not too_far(who, cell, Tools.PLACE_REACH) and can_feed(cell, item)
 	if Plants.is_sapling(item.get("crop", "")):
 		var spot: Variant = sapling_spot(cell, _seed_tree(item))
 		return spot != null and not too_far(who, spot, Tools.PLACE_REACH) and can_sow(item, spot)
@@ -536,8 +553,8 @@ func plantable(id: String, cell: Vector3i) -> bool:
 	if item.is_empty() or not world.in_bounds(cell.x, cell.y, cell.z):
 		return false
 	var up := cell + Vector3i.UP
-	if item.get("fertilises", 0.0) > 0.0:
-		return can_feed(cell)
+	if feeds(item):
+		return can_feed(cell, item)
 	if Plants.is_sapling(item.get("crop", "")):
 		return cell.x & 1 == 1 and cell.z & 1 == 1 and can_root(cell, _seed_tree(item))
 	if Plants.is_crop(item.get("crop", "")):
@@ -554,38 +571,52 @@ func plantable(id: String, cell: Vector3i) -> bool:
 # --- Fertilising --------------------------------------------------------------------------
 
 
+## Sets field `i` (F_TREE and on) of bed record `record` to `v`; the fields before it a record lacks are filled in as a
+## bed nothing was done to has them (PLAIN), and those at its end that say only that are left out.
+static func _put(record: Array, i: int, v: Variant) -> void:
+	while record.size() <= i:
+		record.append(PLAIN[record.size()])
+	record[i] = v
+	while record.size() > F_TREE and record[-1] == PLAIN[record.size() - 1]:
+		record.pop_back()
+
+
 ## How many times faster the crop on bed record `f` grows (its sixth field, put there by a
 ## fertiliser until the crop is reaped), 1 when not fertilised.
 static func fed_of(f: Array) -> float:
-	return float(f[5]) if f.size() > 5 else 1.0
+	return float(f[F_FED]) if f.size() > F_FED else 1.0
 
 
-## Sets the pace `fed` (fed_of) on bed record `record`, padding its fourth and fifth fields
-## (no tree, the normal quality); a pace of 1 takes it off.
-static func _set_fed(record: Array, fed: float) -> void:
-	if fed <= 1.0:
-		if record.size() > 8:
-			# The fields after it stay (weeds_of).
-			record[5] = 1.0
-		elif record.size() > 5:
-			record.resize(5)
-		return
-	if record.size() < 4:
-		record.append("")
-	if record.size() < 5:
-		record.append(Quality.NORMAL)
-	if record.size() < 6:
-		record.append(fed)
-	else:
-		record[5] = fed
+## How many harvests more the fertiliser on bed record `f` lasts, the crop on it counted (its tenth field: a lasting
+## one, an item with `feeds_for`), 0 for one that goes with the crop, or none.
+static func lasts_of(f: Array) -> int:
+	return int(f[F_LASTS]) if f.size() > F_LASTS else 0
 
 
-## Whether a fertiliser can be put on `cell`: a bed not fertilised yet, whatever grows on
+## How many times longer the bed of record `f` stays wet (its eleventh field: pumice in it, an item with `keeps_wet`), 1
+## for none.
+static func keeps_of(f: Array) -> float:
+	return float(f[F_KEEPS]) if f.size() > F_KEEPS else 1.0
+
+
+## Sets the pace `fed` (fed_of) on bed record `record` for `harvests` harvests (lasts_of); a pace of 1 takes it off.
+static func _set_fed(record: Array, fed: float, harvests := 0) -> void:
+	_put(record, F_FED, maxf(fed, 1.0))
+	_put(record, F_LASTS, harvests if fed > 1.0 else 0)
+
+
+## Whether `item` is put in a bed for the sake of what grows there: a fertiliser, or pumice.
+static func feeds(item: Dictionary) -> bool:
+	return item.get("fertilises", 0.0) > 0.0 or item.get("keeps_wet", 0.0) > 1.0
+
+
+## Whether `item` (feeds) can be put on `cell`: a bed not fertilised yet (or with no pumice in it), whatever grows on
 ## it but a sapling, in any season (it waits for the crop sown in spring).
-func can_feed(cell: Vector3i) -> bool:
+func can_feed(cell: Vector3i, item: Dictionary) -> bool:
 	var f: Variant = world.field_at(cell)
-	return f != null and Mat.is_bed(world.get_cell(cell.x, cell.y, cell.z)) and fed_of(f) <= 1.0 \
-		and not (f[0] != "" and Plants.is_sapling(f[0]))
+	if f == null or not Mat.is_bed(world.get_cell(cell.x, cell.y, cell.z)) or f[0] != "" and Plants.is_sapling(f[0]):
+		return false
+	return fed_of(f) <= 1.0 if item.get("fertilises", 0.0) > 0.0 else keeps_of(f) <= 1.0
 
 
 ## Whether bed `cell` is fertilised now.
@@ -594,14 +625,19 @@ func fed_at(cell: Vector3i) -> bool:
 	return f != null and fed_of(f) > 1.0
 
 
-## Puts fertiliser `item` (with `fertilises`) from the bag of `who` on bed `cell`; true if
+## Puts `item` (feeds) from the bag of `who` on bed `cell`; true if
 ## it was put (see plant_at).
 func _feed_at(who, item: Dictionary, cell: Vector3i) -> bool:
 	if who.inventory.count(item.id) == 0:
 		who.nag("no_seed", Lang.line("[not_in_the_bag]", [Items.title(item.id)]))
 		return false
-	if too_far(who, cell, Tools.PLACE_REACH) or not can_feed(cell):
-		who.nag("plant", "[put_fertiliser_on_a_bed]" if not fed_at(cell) else "[this_bed_is_fertilised]")
+	if too_far(who, cell, Tools.PLACE_REACH) or not can_feed(cell, item):
+		var f: Variant = world.field_at(cell)
+		var fertiliser: bool = item.get("fertilises", 0.0) > 0.0
+		if f != null and (fed_of(f) > 1.0 if fertiliser else keeps_of(f) > 1.0):
+			who.nag("plant", "[this_bed_is_fertilised]" if fertiliser else Lang.line("[lies_in_this_bed_already]", [Items.title(item.id)]))
+		else:
+			who.nag("plant", "[put_fertiliser_on_a_bed]" if fertiliser else Lang.line("[put_it_in_a_bed]", [Items.title(item.id)]))
 		return false
 	if not _may(who, cell, "build") or not who.act("gather", "farm"):
 		return false
@@ -609,11 +645,17 @@ func _feed_at(who, item: Dictionary, cell: Vector3i) -> bool:
 	return true
 
 
-## Puts fertiliser `item` from the bag of `who` on bed `cell` (can_feed holds).
+## Puts `item` (a fertiliser, pumice: feeds) from the bag of `who` on bed `cell` (can_feed holds).
 func fertilise(who, item: Dictionary, cell: Vector3i) -> void:
 	who.inventory.remove(item.id, 1)
 	var f: Array = (world.field_at(cell) as Array).duplicate()
-	_set_fed(f, item.fertilises)
+	if item.get("fertilises", 0.0) > 0.0:
+		_set_fed(f, item.fertilises, item.feeds_for if item.feeds_for > 1 else 0)
+	else:
+		_put(f, F_KEEPS, item.keeps_wet)
+		# The water in it now lasts so much longer too.
+		if f[2] > clock.now():
+			f[2] = clock.now() + (f[2] - clock.now()) * item.keeps_wet
 	world.set_field(cell, f)
 	skilled(who, "farm", item.sow_swing)
 	looks_changed.emit(WorldData.chunk_key(cell.x, cell.z))
@@ -642,8 +684,8 @@ static func _seed_tree(item: Dictionary) -> int:
 
 
 ## Whether a sapling can take root on ground cell `cell`: on the trees' lattice, grass,
-## bare ground or an empty bed with air over it, no bush or thing set down, and no tree
-## or sapling near. `species` (Trees) adds the grounds its `roots_on` names (a palm on sand).
+## bare ground or an empty bed with air over it, no bush, thing set down or deposit, and no
+## tree or sapling near. `species` (Trees) adds the grounds its `roots_on` names (a palm on sand).
 func can_root(cell: Vector3i, species := -1) -> bool:
 	if cell.x & 1 == 0 or cell.z & 1 == 0 or not world.in_bounds(cell.x, cell.y + 1, cell.z):
 		return false
@@ -651,7 +693,8 @@ func can_root(cell: Vector3i, species := -1) -> bool:
 	# A thing set down there stands in an air cell (2026-12-03 audit SIM-105: a tree grew
 	# through a chest).
 	if not _ground_roots(world.get_cell(cell.x, cell.y, cell.z), species) or world.get_cell(up.x, up.y, up.z) != Mat.AIR \
-			or world.blocker_top(up.x, up.y, up.z) > 0.0 or world.bushes.has(up) or crop_on(cell) != "":
+			or world.blocker_top(up.x, up.y, up.z) > 0.0 or world.bushes.has(up) or crop_on(cell) != "" \
+			or deposit_at(cell) != "":
 		return false
 	for dz in range(-SAPLING_GAP, SAPLING_GAP + 1):
 		for dx in range(-SAPLING_GAP, SAPLING_GAP + 1):
@@ -795,7 +838,7 @@ func can_water(cell: Vector3i) -> bool:
 
 
 ## Waters beds `cells` with the can in hand (or can item `with` of the bag): each stays
-## wet WET_DAYS; each takes one of the can's uses (its wear), and an emptied can becomes
+## wet WET_DAYS (longer with pumice in it, wet_days); each takes one of the can's uses (its wear), and an emptied can becomes
 ## its `empties_to`.
 func water(who, cells: Array[Vector3i], with := "") -> Dictionary:
 	cells = _allowed(who, cells, "build")
@@ -806,7 +849,7 @@ func water(who, cells: Array[Vector3i], with := "") -> Dictionary:
 	if who.inventory.count(can) == 0:
 		return {}
 	for c in cells:
-		wet(c, clock.now() + WET_DAYS)
+		wet(c, clock.now() + wet_days(c))
 		cross(who, c)
 		if item.durability > 0 and who.inventory.wear_tool(can, item.durability):
 			var empty: String = item.get("empties_to", "")
@@ -815,6 +858,12 @@ func water(who, cells: Array[Vector3i], with := "") -> Dictionary:
 			who.say("[the_watering_can_is_empty]")
 			break
 	return _work(skilled(who, "farm", item.water_swing), "", (Vector3(cells[0]) + Vector3(0.5, 1.0, 0.5)) * CELL, Mat.WATER)
+
+
+## How many days water keeps bed `cell` wet: WET_DAYS, longer with pumice in it (keeps_of).
+func wet_days(cell: Vector3i) -> float:
+	var f: Variant = world.field_at(cell)
+	return WET_DAYS * (keeps_of(f) if f != null else 1.0)
 
 
 ## Makes bed `cell` wet until time `until` (Clock.now), wet to look at (Mat.BED_WET); a
@@ -847,7 +896,7 @@ func _look_wet(cell: Vector3i, wet_now: bool) -> void:
 
 
 ## Dry bed `cell` (its record `f`) waters itself, if it can (see the head of this part): by a
-## ditch, or by a drip barrel near that holds the water. True, the record wet for WET_DAYS,
+## ditch, or by a drip barrel near that holds the water. True, the record wet for WET_DAYS (wet_days),
 ## when it did. A bed that cannot is looked at again only after AUTO_RECHECK.
 func auto_water(cell: Vector3i, f: Array, now: float) -> bool:
 	if not _auto_next.has(cell):
@@ -857,7 +906,7 @@ func auto_water(cell: Vector3i, f: Array, now: float) -> bool:
 	if not by_ditch(cell) and not (f[0] != "" and not Plants.ripe(f[0], f[1]) and _drip(cell)):
 		_auto_next[cell] = now + AUTO_RECHECK
 		return false
-	f[2] = now + WET_DAYS
+	f[2] = now + WET_DAYS * keeps_of(f)
 	_auto_next[cell] = f[2]
 	return true
 
@@ -941,6 +990,7 @@ func cross(who, cell: Vector3i) -> String:
 			looks_changed.emit(WorldData.chunk_key(spot.x, spot.z))
 			if who != null:
 				who.say("[flowers_crossed_sprout]")
+				did.emit(who, "crossing", made[0])
 			return made[0]
 		var seed := cross_seed(made[0])
 		if seed == "":
@@ -948,6 +998,7 @@ func cross(who, cell: Vector3i) -> String:
 		world.heap_drop(seed, floor_under(cell + Vector3i.UP), 1, rng.randf() * TAU)
 		if who != null:
 			who.say("[flowers_crossed_seed]")
+			did.emit(who, "crossing", made[0])
 		return made[0]
 	return ""
 
@@ -1007,13 +1058,7 @@ func try_giant(cell: Vector3i) -> bool:
 			continue
 		for i in WorldData.GIANT_PARTS.size():
 			var at: Vector3i = root + WorldData.GIANT_PARTS[i]
-			var g: Array = world.field_at(at)
-			while g.size() < 6:
-				g.append(["", Quality.NORMAL, 1.0][g.size() - 3])
-			if g.size() < 7:
-				g.append(i + 1)
-			else:
-				g[6] = i + 1
+			_put(world.field_at(at), F_PART, i + 1)
 			world.note_edit(at.x, at.z)
 		looks_changed.emit(key)
 		return true
@@ -1096,17 +1141,16 @@ func reap(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
 			var beds: Array[Vector3i] = []
 			for part: Vector3i in WorldData.GIANT_PARTS:
 				var at: Vector3i = lies + part
-				world.set_field(at, ["", 0.0, world.field_at(at)[2]])
+				world.set_field(at, _left_by(world.field_at(at), 0.0))
 				beds.append(at)
 			resow(who, beds, f[0], gives, q)
 		else:
 			var left: Variant = null
 			if Mat.is_bed(world.get_cell(c.x, c.y, c.z)):
-				# The weeds stay on the bed reaped (weed takes them).
-				left = ["", 0.0, f[2]]
-				# A crop that feeds the soil (peas) leaves the bed fertilised for the next sowing.
-				_set_fed(left, float(Plants.BY_ID.get(f[0], {}).get("leaves_fed", 0.0)))
-				_set_weeds(left, weeds_of(f))
+				# The weeds stay on the bed reaped (weed takes them). A crop that feeds the soil (peas) leaves the bed
+				# fertilised for the next sowing.
+				left = _left_by(f, float(Plants.BY_ID.get(f[0], {}).get("leaves_fed", 0.0)))
+				_put(left, F_WEEDS, weeds_of(f))
 			world.set_field(c, left)
 			if left != null:
 				var bed: Array[Vector3i] = [c]
@@ -1115,6 +1159,7 @@ func reap(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
 		if gives.is_empty():
 			continue
 		gave = true
+		did.emit(who, "harvest" if giant == "" else "giant", giant if giant != "" else f[0])
 		if _extra(who, "farm"):
 			var first: String = gives.keys()[0]
 			gives[first] += 1
@@ -1130,6 +1175,18 @@ func reap(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
 	if t.tool != "hand":
 		_wear(who, tool)
 	return done
+
+
+## The record of the bed of record `f` once its crop is reaped: wet as it was, the pumice in it, and what a lasting
+## fertiliser has left (lasts_of), else the pace `leaves` the crop itself leaves in the soil (0 none).
+static func _left_by(f: Array, leaves: float) -> Array:
+	var left := ["", 0.0, f[2]]
+	if lasts_of(f) > 1:
+		_set_fed(left, fed_of(f), lasts_of(f) - 1)
+	else:
+		_set_fed(left, leaves)
+	_put(left, F_KEEPS, keeps_of(f))
+	return left
 
 
 ## Sows crop `crop` again on beds `cells` just reaped (backlog 2и item 4), unless `who` turned
@@ -1180,7 +1237,7 @@ func _seed_in_bag(who, crop: String) -> String:
 static func _seed_in(ids: Array, crop: String) -> String:
 	for id: String in ids:
 		var item := Items.get_item(id)
-		if item.get("crop", "") == crop and item.get("fertilises", 0.0) <= 0.0:
+		if item.get("crop", "") == crop and not feeds(item):
 			return id
 	return ""
 
@@ -1191,22 +1248,6 @@ static func _seed_in(ids: Array, crop: String) -> String:
 ## The days the weeds on bed record `f` have grown (its ninth field), 0 for none.
 static func weeds_of(f: Array) -> float:
 	return float(f[8]) if f.size() > 8 else 0.0
-
-
-## Sets the days the weeds on bed record `record` have grown (weeds_of), padding its fourth to
-## eighth fields (no tree, the normal quality, no fertiliser, no giant, nothing pecked); 0 takes them off.
-static func _set_weeds(record: Array, days: float) -> void:
-	if days <= 0.0:
-		if record.size() > 8:
-			record.resize(8)
-		return
-	var pad := ["", Quality.NORMAL, 1.0, 0, 0.0]
-	while record.size() < 8:
-		record.append(pad[record.size() - 3])
-	if record.size() < 9:
-		record.append(days)
-	else:
-		record[8] = days
 
 
 ## The share of its pace a crop keeps under the weeds of bed record `f`: 1 with none or a sprout,
@@ -1242,10 +1283,10 @@ func _grow_weeds(cell: Vector3i, f: Array, days: float, now: float, cold: bool, 
 	if Plants.WEED == "" or days <= 0.0 or rules != null and not rules.weeds and had <= 0.0:
 		return false
 	if cold:
-		_set_weeds(f, 0.0)
+		_put(f, F_WEEDS, 0.0)
 		return had > 0.0
 	if had > 0.0:
-		_set_weeds(f, had + days)
+		_put(f, F_WEEDS, had + days)
 		return Plants.stage(Plants.WEED, had) != Plants.stage(Plants.WEED, had + days)
 	var w: Dictionary = Plants.BY_ID[Plants.WEED]
 	var chance: float = w.get("sprouts", 0.0) * (w.get("under_glass", 1.0) if glass else 1.0)
@@ -1255,7 +1296,7 @@ func _grow_weeds(cell: Vector3i, f: Array, days: float, now: float, cold: bool, 
 	rng.seed = hash([cell, now, "weeds"])
 	if rng.randf() >= 1.0 - pow(1.0 - minf(chance, 1.0), days):
 		return false
-	_set_weeds(f, WEED_START)
+	_put(f, F_WEEDS, WEED_START)
 	return true
 
 
@@ -1273,7 +1314,7 @@ func weed(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([c, clock.now(), "weed"])
 		var gives := Plants.harvest([Plants.WEED], rng) if Plants.ripe(Plants.WEED, weeds_of(f)) else {}
-		_set_weeds(f, 0.0)
+		_put(f, F_WEEDS, 0.0)
 		world.note_edit(c.x, c.z)
 		var key := WorldData.chunk_key(c.x, c.z)
 		keys[key] = true
@@ -1323,19 +1364,12 @@ func bird_bed(at: Vector3, reach: float, kept: Callable) -> Variant:
 	return best
 
 
-## A bird has pecked ripe bed `cell`: `share` of its harvest is gone (pecked_of), padding the record's fourth to
-## seventh fields (no tree, the normal quality, no fertiliser, no giant).
+## A bird has pecked ripe bed `cell`: `share` of its harvest is gone (pecked_of).
 func peck(cell: Vector3i, share: float) -> void:
 	var f: Variant = world.field_at(cell)
 	if f == null or share <= 0.0:
 		return
-	var pad := ["", Quality.NORMAL, 1.0, 0]
-	while f.size() < 7:
-		f.append(pad[f.size() - 3])
-	if f.size() < 8:
-		f.append(share)
-	else:
-		f[7] = share
+	_put(f, F_PECKED, share)
 	world.note_edit(cell.x, cell.z)
 
 
@@ -1480,8 +1514,8 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 		# Under glass a crop lives through the winter, slower; no rain reaches it.
 		var glass := under_glass(cell, winter) if winter or rained >= 0.0 or _glass_on else 0.0
 		var wet_until: float = f[2]
-		if rained >= 0.0 and glass <= 0.0 and world.roof_level(cell.x, cell.z) <= cell.y and rained + WET_DAYS > f[2]:
-			f[2] = rained + WET_DAYS
+		if rained >= 0.0 and glass <= 0.0 and world.roof_level(cell.x, cell.z) <= cell.y and rained + WET_DAYS * keeps_of(f) > f[2]:
+			f[2] = rained + WET_DAYS * keeps_of(f)
 			changed = true
 			if bed and Plants.CROSSES.has(f[0]):
 				rain_crossed.append(cell)

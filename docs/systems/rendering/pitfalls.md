@@ -213,6 +213,19 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   Chrome with a wrapper of `linkProgram`. `MESA_SHADER_DUMP_PATH=dir` (with `MESA_SHADER_CACHE_DISABLE=true`)
   under xvfb writes each assembled shader; the engine on PC stores the assembled programs in
   `user://shader_cache` — for a measurement take a clean `XDG_DATA_HOME`.
+- What the engine (4.5) keeps of the shaders on the disk only grows. In `user://shader_cache` a file is named by a
+  hash of the shader's code, so an update leaves the changed ones' there for good (all changed: up to 32 MB on a PC, 5
+  MB in the APK, 2026-12-22); a phone's pipelines are one file in `user://vulkan`, loaded whole at every start and
+  written whole again, those of every version before in it. `Leftovers.clear` (`src/client/ui/leftovers.gd`) deletes
+  what is over once a run, after the warm-up, by a task beside the game, never what was written within a day (two
+  versions played by turns). On a PC those are the files not in `shader_names.txt`. Where the names are not known (the
+  APK, a PC that draws through ANGLE) all of them go, only at the first start since the shaders changed and past
+  `CODE_MOST` (16 MB) or `PROGRAMS_MOST` (100 MB, the pipelines' limit too: far above what one version builds, else
+  every update would cost two long starts); the next start then builds them anew and says so
+  (`StartTimes.forget_shaders`). Erasing `user://vulkan` in a run is safe: the engine, which would write the old
+  pipelines again, finds no folder and writes nothing, and makes it as it next starts; so the shaders' own folders are
+  left in place, only their files go. The report tells how much there is and what went («Analytics» → «System»,
+  «Disk»).
 - The unlit (unshaded: particles, the cursor, the fishing line, tracks, rays, captions) without a shadow of
   its own is moved by `PixelView.unlit` to the layer `LAYER_UNLIT` as soon as it enters the tree
   (`SceneTree.node_added`), and for fires and torches (OmniLight3D) it sets `light_cull_mask = LIT_BY_FIRES`
@@ -228,13 +241,15 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   joint with a material tears into tatters in both directions, like salt; from bit 11 — `side_fray`, by how
   many texels the material reaches into another on the sides of cells, in lumps and then specks: ore in the
   rock, stone under soil; 0 for built blocks, whose sides stay straight both ways; from bit 14 — `glow` × 15, how
-  brightly the material shines by itself: lava and crystals are lit in the dark, `GLOW_GAIN`); the size is a constant of the
+  brightly the material shines by itself: lava and crystals are lit in the dark, `GLOW_GAIN`; the rest are listed in
+  `materials.gd`, bits 29 and 30 are free); the size is a constant of the
   shader (63 = `PixelTextures.MOST_MATERIALS`), raise it together with the atlas.
 - In the mesh's UV2.x is the number of the material (6 bits, 63 — the vertex's colour), not of the tile: the
   sides' tile is set by bit 1 of the flag, the underside's — by a face looking down (`MeshFaces.pack`); the
   neighbours in UV2.y are materials too: on a top the tops beside, on a wall the cells beside it on its
   plane whose own side shows (above, below, along: `ChunkMesher._side_tiles`). The atlas is 16×12 tiles (`ATLAS_COLUMNS`, `ATLAS_ROWS` in
-  `common.gdshaderinc`, `PixelTextures.TILES`, `ROWS`).
+  `common.gdshaderinc`, `PixelTextures.TILES`, `ROWS`), under them the marks of natural ground (`ATLAS_MARKS`,
+  `MARKS_ROWS`: rows of a tile's height).
 - Static variables survive a scene's restart, and another world may load other bundles with other numbering
   of materials: `main._ready` after `Mods.activate` calls `PixelTextures.forget()` and `MeshFaces.forget()`,
   and the atlas is built before `RoofMap.prepare` and the maps (the biomes' tones and the map's colours are

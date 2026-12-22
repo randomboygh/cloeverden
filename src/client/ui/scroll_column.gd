@@ -8,6 +8,7 @@ extends VBoxContainer
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const Covered := preload("res://src/client/common/covered.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
 
 ## How many buttons show at once, unless the owner gives a height (fit_height).
 const SHOWN := 6
@@ -25,6 +26,9 @@ var _room := 0.0
 ## The most buttons shown at once when a height is given (SHOWN; a tall list's column, as
 ## the knowledge book's kinds, shows as many as fit).
 var most := SHOWN
+## Whether the arrows stand within the height given, for a window of one size (the knowledge book), or
+## a little past it.
+var within := false
 ## The first button shown.
 var _first := 0
 ## The finger dragging the column (-1 for none) and where it was.
@@ -102,7 +106,7 @@ func _count() -> int:
 
 
 ## Shows as many buttons as fit `h` UI pixels of height (the arrows, when not all fit,
-## past it), `most` at the most.
+## past it, or in it too: `within`), `most` at the most.
 func fit_height(h: float) -> void:
 	_room = h
 	_show()
@@ -113,7 +117,13 @@ func _show() -> void:
 	if _room > 0.0:
 		var side: float = custom_minimum_size.x
 		var fits := floori((_room + 2.0) / (side + 2.0))
-		# The arrows, when they show, stand a little past the height.
+		if within and not wanted.is_empty():
+			var each: float = wanted[0].get_combined_minimum_size().y + 2.0
+			fits = floori((_room + 2.0) / each)
+			if wanted.size() > mini(fits, most):
+				var arrows := _up.get_combined_minimum_size().y + _down.get_combined_minimum_size().y + 4.0
+				fits = floori((_room + 2.0 - arrows) / each)
+		# The arrows, when they show, stand a little past the height, unless `within`.
 		shown = clampi(fits, 1, most)
 	var paged := wanted.size() > shown
 	_first = clampi(_first, 0, maxi(0, wanted.size() - shown))
@@ -124,6 +134,9 @@ func _show() -> void:
 	_down.visible = paged
 	_up.disabled = _first <= 0
 	_down.disabled = _first >= wanted.size() - shown
+	# A button with a dot out of sight: the arrow towards it is the way there.
+	Dot.gather(_up, wanted.slice(0, _first) if paged else [])
+	Dot.gather(_down, wanted.slice(_first + shown) if paged else [])
 
 
 ## A finger dragged along the column moves it a button for each button it passes.

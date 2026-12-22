@@ -30,15 +30,25 @@ content/resources/
                         number (`tune_titles`, SeaTune), heard in the bag and saved to the player's melodies
   snow/                 "Snow": snow lying all year round (role: snow), the ground of the ice waste and glaciers, and ice
                         (role: ice) of the glacier walls, with textures; snow is dug with a shovel, ice is split with a pickaxe;
-                        a handful of snow eaten quenches a little (`drink` 4) but cools the body (`chills` 4)
+                        a handful of snow eaten quenches a little (`drink` 4) but cools the body (`chills` 4). And what the
+                        cold lands give (deposits as the volcano's, back in spring): a mammoth's tusks out of the ground of
+                        both tundras and the ice waste (an iron pickaxe; in a glacier's ice too, for a steel one: the ice's
+                        `finds`, `found_in`, `found_power`), soapstone (an iron pickaxe) and golden root (an iron shovel, not
+                        in winter) of the stony tundra; cloudberries picked by hand in the tundra, not in winter, with seeds
+                        now and then, a crop at home too
   peat/                 "Peat": the brown ground of peat bogs (role: peat) with a texture; dug with a shovel, peat
                         lights a campfire (fuel)
   salt/                 "Salt": the white crust of salt flats (role: salt) with a texture; dug with a shovel and gives salt
   caves/                "Cave rock": the materials of the kinds of caves, with textures: mycelium (role: mycelium, the
                         floor of mushroom caves), glowing crystal (gives a crystal, set down again as a glowing block),
                         deep rock round the lower halls, and lava in their pools (glows, cannot be dug)
-  volcanic/             "Volcanic rock": the grounds of volcanic land, with textures: basalt (harder than stone, gives
-                        stone), black sand (gives sand) and ash (gives earth)
+  volcanic/             "Volcanic rock": the grounds of volcanic land, with textures: basalt (gives itself, from an iron
+                        pickaxe), black sand (gives sand) and ash (gives volcanic ash, from an iron shovel; put on a bed it
+                        feeds three harvests, `feeds_for`), the block of cut basalt, and what lies on those grounds and is
+                        broken off with a tool, back in spring (deposits, plants with `breaks_to`): obsidian on basalt (a steel
+                        pickaxe; in the walls of lava caves too, `found_in`, `found_power`), sulphur round the hot springs
+                        (an iron pickaxe) and pumice on ash (an iron shovel; put in a bed it keeps it wet twice as long,
+                        `keeps_wet`). By night blue fires burn on basalt and ash round a crater (`rim_flame`)
 ```
 
 Each bundle is a folder with `bundle.yaml` (`title`) and its own `data/<kind>.yaml`, `icons/`, `models/`,

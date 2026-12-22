@@ -103,7 +103,7 @@ static func records_of(kind: String, bundles: Array) -> Array:
 			rec.bundle = b
 			if not rec.get("title") is String:
 				rec.title = rec.id
-			_check_fields(rec, schema(kind), rec.mod, "%s/data/%s.yaml" % [b, kind], rec.id)
+			_check_fields(rec, schema(kind), unwritten(kind), rec.mod, "%s/data/%s.yaml" % [b, kind], rec.id)
 			out.append(rec)
 	problems = kept
 	return out
@@ -199,6 +199,16 @@ static func picture(path: String) -> Image:
 		return null
 	var tex: Texture2D = load(at)
 	return tex.get_image() if tex != null else null
+
+
+## Picture `path` (an `asset`) to be shown as it is, null when there is none: the import itself where the file is
+## the game's own (nothing decoded, nothing read back from the GPU, see `picture`), else made of its image.
+static func texture(path: String) -> Texture2D:
+	var at := real(path)
+	if not live and at.begins_with("res://") and ResourceLoader.exists(at):
+		return load(at)
+	var img := picture(path)
+	return ImageTexture.create_from_image(img) if img != null else null
 
 
 ## The sound of file `path` (an `asset`, `.wav`), null when there is none: read from the
@@ -356,7 +366,7 @@ static func _load_bundle(bundle: String) -> void:
 			if not rec.get("title") is String or rec.title == "":
 				problems.append("%s: %s.title: expected a string" % [file, id])
 				rec.title = id
-			_check_fields(rec, schema(kind), rec.mod, file, id)
+			_check_fields(rec, schema(kind), unwritten(kind), rec.mod, file, id)
 			for f in rec.provisional:
 				if not SCHEMAS[kind].has(f):
 					problems.append("%s: %s.provisional: `%s` is no field of %s" % [file, id, f, kind])

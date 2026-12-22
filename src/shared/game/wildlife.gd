@@ -40,6 +40,8 @@ const FIRE_EVERY := 0.5
 const FAR_MOST := 16
 ## The longest step, in seconds, of one that waited (see FAR_MOST, OUT_STEP).
 const LONGEST_STEP := 0.5
+## How near (world units) its bird a beast of the night breaks into a run (_raids).
+const RAID_RUSH := 4.0
 
 ## Where in the list the steps of those no one looks at begin in the next update: the
 ## ones the last one left out (see FAR_MOST).
@@ -138,6 +140,12 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 	if a.state == "bite":
 		# Its jaws close (see _fight_step): nothing else for that moment.
 		return
+	if a.still and a.hurt <= 0.0:
+		# A tame one asleep or on its eggs (Yard): it sits on, whatever comes by.
+		a.state = "rest"
+		a.cause = "yard"
+		a.target = a.pos
+		return
 	var sight: float = spec.sight
 	var threat_pos: Variant = null
 	var threat_d := INF
@@ -202,7 +210,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 				threat_pos = o.pos
 				threat_d = d
 				threat_what = o.kind
-			elif d < prey_d and (what == FOOD or what == PACK) and (spec.flies or not o.aloft()):
+			elif d < prey_d and (what == FOOD or what == PACK) and (spec.flies or not o.aloft()) and not _kept_one(o):
 				if what == PACK:
 					if pack < 0.0:
 						pack = _pack_mass(a, spec)
@@ -221,6 +229,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		a.cause = threat_what
 		a.idle = 0.0
 		a.fear = threat_pos
+		# Once frightened, one come for a bird by night gives it up.
+		a.raid = null
 		var away: Vector3 = a.pos - threat_pos
 		away.y = 0.0
 		if away.length() < 0.01:
@@ -257,6 +267,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		return
 	if a.owner >= 0:
 		_keep_by_owner(a)
+		return
+	if _raids(a):
 		return
 	if not AiRules.is_active(a.kind, _daylight):
 		# Flyers sleep in the crowns, near their lead, climbers up a tree near; one
@@ -361,6 +373,27 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 			# It does not wander up to a fire: it stays where it is a while instead.
 			a.target = a.pos
 			a.idle = rng.randf_range(LINGER.x, LINGER.y)
+
+
+## Whether `o` is a tame one kept in a yard (Yard.kept): no beast hunts it but one that came for it by night.
+static func _kept_one(o: Animal) -> bool:
+	return o.owner >= 0 and float(AiRules.SPECIES[o.kind].get("eats", 0.0)) > 0.0
+
+
+## A beast come by night for a bird asleep in the open (Yard, Animal.raid) goes up to it and takes the last of the
+## way at a run; false for one that came for none, or whose bird is gone.
+func _raids(a: Animal) -> bool:
+	if a.raid == null:
+		return false
+	if a.raid.gone:
+		a.raid = null
+		return false
+	a.state = "hunt" if a.pos.distance_to(a.raid.pos) < RAID_RUSH else "wander"
+	a.cause = "raid"
+	a.idle = 0.0
+	a.prey = a.raid
+	a.target = a.raid.pos
+	return true
 
 
 ## How near person `who` comes before animal `a` that fears people, of `sight`, takes

@@ -3,7 +3,7 @@ extends RefCounted
 ## `user://server.cfg` (the window «Создать сервер» will write the same file, С5, so a
 ## server set up there starts from the terminal the same), then the user arguments of
 ## the command line over it: `godot --headless -- --server [--config <file>] [--port N]
-## [--world <folder>] [--seed N] [--players N] [--password <word>] [--name <title>]
+## [--world <folder>] [--seed N] [--players N] [--password <word>] [--name <title>] [--motd <text>]
 ## [--autosave <seconds>] [--no-save] [--no-lan] [--pvp off|land|all] [--death nothing|bag|all]
 ## [--cheats off|host|listed|all] [--tunnel [--cloudflared <file>]]
 ## [--real-weather] [--real-time] [--real-season] [--day-minutes N] [--season-days N] [--playtest [--minutes N] [--bots N] [--bot-logs <folder>]]`. The
@@ -15,6 +15,8 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
+const Motd := preload("res://src/shared/net/motd.gd")
+const Biomes := preload("res://src/shared/content/biomes.gd")
 
 const FILE := "user://server.cfg"
 ## Where read and write go when given no path: FILE, but server_test keeps its own.
@@ -29,6 +31,10 @@ const PORT := Protocol.PORT
 
 ## The server's name, for the players.
 var title := Protocol.game_name()
+## The message of the day (Motd): the host's words to everyone who comes in, "" none.
+var motd := "":
+	set(v):
+		motd = Motd.clean(v)
 var port := PORT
 var max_players := PLAYERS
 ## The word a player must give to come in; "" asks none.
@@ -106,6 +112,7 @@ func read(path := "") -> void:
 	if cfg.load(path) != OK:
 		return
 	title = str(cfg.get_value("server", "title", title))
+	motd = str(cfg.get_value("server", "motd", motd))
 	port = clampi(int(cfg.get_value("server", "port", port)), 1, 65535)
 	max_players = maxi(1, int(cfg.get_value("server", "players", max_players)))
 	password = str(cfg.get_value("server", "password", password))
@@ -124,7 +131,9 @@ func read(path := "") -> void:
 	world = str(cfg.get_value("world", "folder", world))
 	seed_value = int(cfg.get_value("world", "seed", seed_value))
 	for k: String in settings:
-		settings[k] = int(cfg.get_value("world", k, settings[k]))
+		var v: Variant = cfg.get_value("world", k, settings[k])
+		# The biome the world starts in by its id, as a host writes it by hand («biomes:taiga»), or its number.
+		settings[k] = Biomes.number_of(v) if k == "start" and v is String and v.contains(":") else int(v)
 	var m: Variant = cfg.get_value("world", "mods", mods)
 	mods = Array(m) if m is Array or m is PackedStringArray else mods
 	if cfg.has_section("rules"):
@@ -138,6 +147,7 @@ func write(path := "") -> bool:
 		path = file
 	var cfg := ConfigFile.new()
 	cfg.set_value("server", "title", title)
+	cfg.set_value("server", "motd", motd)
 	cfg.set_value("server", "port", port)
 	cfg.set_value("server", "players", max_players)
 	cfg.set_value("server", "password", password)
@@ -198,6 +208,9 @@ func take_args(args: PackedStringArray) -> void:
 				j += 1
 			"--name":
 				title = next
+				j += 1
+			"--motd":
+				motd = Motd.typed(next)
 				j += 1
 			"--world":
 				world = next

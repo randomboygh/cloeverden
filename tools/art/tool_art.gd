@@ -36,6 +36,11 @@ const INK := {
 	"v": "548669", "t": "66a380", "T": "94bfa6", "c": "c2c9a6", "C": "a87a4d",
 	# A bow's string and the dark edge inside its drawn shape (AimArt `bow`).
 	"s": "e2dfc8", "K": "1e1914",
+	# Obsidian: its black glass and a lit edge; a flame of burning sulphur.
+	"O": "1c1828", "Q": "5e5884", "S": "c4c6ee",
+	"U": "2c56d6", "V": "6aaeff", "D": "e0f2ff",
+	# Mammoth ivory: a handle's shade, body and lit side.
+	"i": "9a7c56", "h": "dcc8a0", "H": "f8eed2",
 }
 const SHAPES := {
 	"axe": {
@@ -193,6 +198,39 @@ const SHAPES := {
 			".a.",
 		],
 		"carry": {"front": 0, "side": 0, "back": 0},
+	},
+	# A wooden sword edged with blades of obsidian: a flat club of wood, the flakes set along both its edges.
+	"obsidian_sword": {
+		"up": [
+			".W.",
+			"SwO",
+			"QwO",
+			".w.",
+			"SwO",
+			"QwO",
+			".w.",
+			"QwO",
+			".d.",
+			".g.",
+		],
+		"diagonal": [
+			"......SW",
+			".....QwO",
+			"....SwO.",
+			"...QwO..",
+			"..SwO...",
+			"..wO....",
+			".d......",
+			"g.......",
+		],
+		"toward": [
+			".g.",
+			".d.",
+			"QwO",
+			"SwO",
+			".W.",
+		],
+		"carry": {"front": 7, "side": 1, "back": 1},
 	},
 	# A sickle: a short handle and a flint blade hooked over to the tip, wider at the heel.
 	"sickle": {
@@ -589,6 +627,8 @@ const SHAPES := {
 const RECOLOURED := {
 	"stone_sword": ["sword", {"P": "A", "p": "a"}],
 	"copper_knife": ["flint_knife", {"A": "N", "a": "n"}],
+	"obsidian_knife": ["flint_knife", {"A": "S", "a": "O"}],
+	"sulfur_torch": ["torch", {"F": "D", "f": "V", "e": "U"}],
 	"leather_sling": ["cord_sling", {"r": "n", "R": "o"}],
 	"composite_bow": ["wooden_bow", {"w": "k", "g": "P", "P": "Z", "p": "z"}],
 	"bronze_spear": ["flint_spear", {"A": "Z", "a": "z"}],
@@ -596,6 +636,11 @@ const RECOLOURED := {
 	"bronze_knife": ["flint_knife", {"A": "Z", "a": "z"}],
 	"iron_knife": ["flint_knife", {"A": "J", "a": "j"}],
 	"steel_knife": ["flint_knife", {"A": "Y", "a": "y"}],
+	"ivory_knife": ["flint_knife", {"A": "Y", "a": "y", "d": "i", "w": "h", "W": "H", "g": "i"}],
+	"ivory_axe": ["axe", {"q": "X", "a": "y", "A": "Y", "d": "i", "w": "h", "W": "H", "g": "i"}],
+	"ivory_pickaxe": ["pickaxe", {"q": "X", "a": "y", "A": "Y", "d": "i", "w": "h", "W": "H", "g": "i"}],
+	"ivory_shovel": ["shovel", {"m": "X", "p": "y", "P": "Y", "d": "i", "w": "h", "W": "H", "g": "i"}],
+	"ivory_sword": ["sword", {"P": "Y", "p": "y", "d": "i", "w": "h", "W": "H", "g": "i"}],
 	"copper_sickle": ["sickle", {"A": "N", "a": "n"}],
 	"iron_sickle": ["sickle", {"A": "J", "a": "j"}],
 	"wooden_pickaxe": ["pickaxe", {"q": "R", "a": "m", "A": "p"}],

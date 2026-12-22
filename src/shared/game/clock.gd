@@ -10,6 +10,8 @@ extends RefCounted
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Calendar := preload("res://src/shared/game/calendar.gd")
+const Choices := preload("res://src/shared/game/choices.gd")
 
 const DAY_LENGTH := 240.0
 ## Seconds in a day of the real world, the day's length when the clock follows it.
@@ -28,8 +30,7 @@ const SNOW_LAYS := 6.7
 ## inwards, not in seconds of real time (2026-12-03 audit SIM-108).
 const SNOW_MELT := 1.0
 const SEASONS := ["[spring]", "[summer]", "[autumn]", "[winter]"]
-## The seasons in plain English, for logs and «Data for the test» (internal texts are not translated).
-const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
+const SEASON_IDS := Choices.SEASON_IDS
 const SPRING := 0
 const AUTUMN := 2
 const WINTER := 3
@@ -75,8 +76,8 @@ const WEATHERS := [
 	# it strikes may set the woods alight (Wildfire).
 	{"id": "dry_storm", "warn": true, "name": "[dry_thunderstorm]", "icon": "storm", "clouds": 0.8, "rain": 0.04, "wind": 1.3, "haze": 0.15, "lightning": 1.0, "chance": [0.15, 0.6, 0.2, 0], "desert": "sandstorm"},
 ]
-const CLEAR := 0
-const RAIN := 4
+const CLEAR := Choices.CLEAR
+const RAIN := Choices.RAIN
 const SANDSTORM := 10
 ## Mornings of each kind of fog, by the season (spring, summer, autumn, winter): shares
 ## of none, a light one in the low places and over water, a thick one (up to the middle
@@ -155,10 +156,8 @@ var real_time := false
 ## The season follows the calendar of the device (a setting): spring from March, summer
 ## from June, autumn from September, winter from December.
 var real_season := false
-## air_pin when the air is not pinned: colder than any air can be.
-const FREE_AIR := -1000.0
-## wind_dir_pin when the wind's direction is not pinned: no angle can be this.
-const FREE_WIND_DIR := -1000.0
+const FREE_AIR := Choices.FREE_AIR
+const FREE_WIND_DIR := Choices.FREE_WIND_DIR
 const Dice := preload("res://src/shared/game/dice.gd")
 
 var season := 1
@@ -171,6 +170,8 @@ var warm_days := 0
 ## How many springs have begun since the world began: what was gathered belongs to one
 ## (WorldData.spring).
 var springs := 0
+## The rare phenomena that run now (Calendar: the steppe in bloom).
+var calendar := Calendar.new()
 ## Index in WEATHERS of the weather now.
 var weather := CLEAR
 ## The weather changes by itself; the playtest page can pin one.
@@ -248,6 +249,12 @@ var raining: bool:
 func step(delta: float) -> void:
 	_pass_time(delta)
 	_change_weather(delta)
+	look_at_calendar()
+
+
+## Looks which of the rare phenomena run now (Calendar.step), by the seed of the world.
+func look_at_calendar() -> void:
+	calendar.step(self, gen.world_seed if gen != null else 0)
 
 
 ## The weather (a record of WEATHERS) felt in biome `b`: in a land of sand storms
@@ -384,6 +391,25 @@ func fireflies_out() -> bool:
 		and snowing < 0.15 and sand < 0.3 and storm_wind < 1.5
 
 
+## Of the winter's nights this share have northern lights, the weakest of them this strong.
+const AURORA_NIGHTS := 0.7
+const AURORA_LEAST := 0.4
+
+
+## The number of the night of day `on` at `time` of it, the same from the evening to the next morning.
+static func night_of(on: int, time: float) -> int:
+	return on + (1 if time > 0.5 else 0)
+
+
+## How strong the northern lights of night `n` are (0 none), the same on the server and on every client.
+static func northern_lights(n: int) -> float:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(n * 7919 + 17)
+	if r.randf() > AURORA_NIGHTS:
+		return 0.0
+	return lerpf(AURORA_LEAST, 1.0, r.randf())
+
+
 ## The share of the day the sun is up today: long in summer, short in winter, by the
 ## season and how far it has gone (or the device's date with real_season).
 func day_share() -> float:
@@ -457,6 +483,35 @@ static func moon_phase_light(t: float) -> float:
 ## The time in days of the game since the world began.
 func now() -> float:
 	return day + time_of_day
+
+
+## How bright the moon itself is now, 0..1: its phase (moon_phase_light), or as it is pinned (moon_pin).
+func moon() -> float:
+	return moon_pin if moon_pin >= 0.0 else moon_phase_light(now())
+
+
+## How much of the sky the clouds cover, 0 (few or none) to 1 (all of it).
+func overcast() -> float:
+	return clampf((clouds - 0.3) / 0.6, 0.0, 1.0)
+
+
+## The light a moon as bright as `of` (moon) gives the ground: clouds hide it, snow on the ground gives it back.
+func moonlight(of: float) -> float:
+	return of * (1.0 - 0.75 * overcast()) * (1.0 + 0.5 * snow)
+
+
+## How bright the open sky is under a moon as bright as `of`, 0 (a night with no moon) to 1 (a clear day): the picture
+## (Sky) is as light as this, and by it the server knows who is seen in the dark (Sight).
+func sky_light(of: float) -> float:
+	var by_day := daylight()
+	return clampf(by_day + 0.45 * moonlight(of) * (1.0 - by_day), 0.0, 1.0) * (1.0 - 0.35 * overcast())
+
+
+## How much of the sky's light comes down to height `y` (world units), 0..1: less by `step` each level under the surface
+## of a sea at `sea_level`, as the shaders darken what lies there (sea_bright in common.gdshaderinc).
+static func depth_light(y: float, sea_level: int, step: float) -> float:
+	var below := floorf(((sea_level + 1) * WorldData.CELL - y) / WorldData.CELL + 0.01)
+	return 1.0 - clampf(below * step, 0.0, 1.0)
 
 
 ## Where the wind blows to, as a unit vector (x east, y south).
@@ -723,7 +778,17 @@ static func autumn_wave(in_season: int, part: float) -> float:
 ## have grown `grown` in all (shrooms), 0..1: 0 when none is there. The same sum as
 ## grass.gdshader's.
 static func shroom_size(grown: float, x: int, z: int) -> float:
-	var size := clampf((grown - SHROOM_SPREAD * shroom_place(x, z)) / (1.0 - SHROOM_SPREAD), 0.0, 1.0)
+	return _size(grown, shroom_place(x, z))
+
+
+## How grown the plants of the rare phenomena that run are on column (`x`, `z`) when they have come `bloom` in all
+## (Calendar.bloom), 0..1, as shroom_size.
+static func bloom_size(bloom: float, x: int, z: int) -> float:
+	return _size(bloom, bloom_place(x, z))
+
+
+static func _size(grown: float, late: float) -> float:
+	var size := clampf((grown - SHROOM_SPREAD * late) / (1.0 - SHROOM_SPREAD), 0.0, 1.0)
 	return size if size >= SHROOM_FIRST else 0.0
 
 
@@ -731,6 +796,14 @@ static func shroom_size(grown: float, x: int, z: int) -> float:
 ## them evenly; grass.gdshader has the same).
 static func shroom_place(x: int, z: int) -> float:
 	return fposmod(x * 0.7548777 + z * 0.5698403, 1.0)
+
+
+## How late the plants of a rare phenomenon of column (`x`, `z`) come up, 0..1: a hash of whole numbers of 32 bits,
+## as grass.gdshader's (shroom_place's sequence stands in slanting rows where every column has a flower).
+static func bloom_place(x: int, z: int) -> float:
+	var h := (((x & 0xFFFFFFFF) * 73856093) ^ ((z & 0xFFFFFFFF) * 19349663)) & 0xFFFFFFFF
+	h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+	return float((h >> 16) & 1023) / 1023.0
 
 
 ## The time of the clock as plain data for the save.

@@ -10,6 +10,32 @@ const AROUND: Array[Vector3i] = [Vector3i(0, 0, -1), Vector3i(1, 0, 0), Vector3i
 ## off with too few blocks to fill its place, leaves ghost blocks there (take_up, move);
 ## null on a client's copy.
 var plans
+## The cells things and lights were taken up from (their north-west ones): what is set down there again teaches the skill of
+## building nothing, as a block put back where one was dug out (WorldActions._undone). Not kept in the save; past LIFTED_KEPT
+## cells the oldest is forgotten.
+var _lifted := {}
+const LIFTED_KEPT := 4096
+
+
+## Whether a thing or a light set down at north-west cell `cell` is new work for the skill of building: none was taken up
+## from there.
+func is_fresh(cell: Vector3i) -> bool:
+	return not _lifted.has(cell)
+
+
+func _note_lifted(cell: Vector3i) -> void:
+	_lifted[cell] = true
+	if _lifted.size() > LIFTED_KEPT:
+		_lifted.erase(_lifted.keys()[0])
+
+
+## `down`: whether `who` has set a thing or a light down by hand at north-west cell `spot`. New work there (is_fresh) teaches
+## building its `each`, as a block does (decision 255); the blueprint's teach by its swing (Plans._built_swing).
+func _by_hand(who, spot: Vector3i, down: bool) -> bool:
+	var sk = who.get("skills")
+	if down and sk != null and is_fresh(spot):
+		sk.gain_each("build")
+	return down
 
 
 ## `who` places item `id` from the bag (from bag slot `slot` when given, else the first
@@ -40,8 +66,8 @@ func put_from_bag(who, id: String, slot: int, top: int, view := -1) -> bool:
 			else Lang.line("[needs_a_level_space_in]", [n, n]) if rest != ANYWHERE else "[no_room_for_stairs_in]")
 		return false
 	if rest == ON_WALL:
-		turn = wall_turn(spot, turn)
-	return _set_down(who, item, slot, spot, turn, shape.offsets)
+		turn = wall_turn(item.id, spot, turn)
+	return _by_hand(who, spot, _set_down(who, item, slot, spot, turn, shape.offsets))
 
 
 ## The build mode (Protocol.PROP_PUT_AT): `who` sets thing `id` from the bag down at cell
@@ -80,7 +106,7 @@ func put_at(who, id: String, aim: Vector3i, top: int, view := -1, kept := false,
 		who.nag("put", Lang.line("[no_room_here]", [Items.title(id)]))
 		return false
 	if rest == ON_WALL:
-		turn = wall_turn(spot, turn)
+		turn = wall_turn(item.id, spot, turn)
 	var opening: Array[Vector3i] = []
 	if cuts:
 		opening = _opening_at(item.id, spot, turn)
@@ -89,7 +115,7 @@ func put_at(who, id: String, aim: Vector3i, top: int, view := -1, kept := false,
 			return false
 	if not _swap_out_fences(who, item, spot, turn, shape.offsets):
 		return false
-	return _set_down(who, item, slot, spot, turn, shape.offsets, opening)
+	return _by_hand(who, spot, _set_down(who, item, slot, spot, turn, shape.offsets, opening))
 
 
 ## Whether the land lets `who` build where thing `item` would stand at `spot` turned `turn`: in every cell it fills,
@@ -179,7 +205,7 @@ func put_ghost(who, t: Dictionary) -> int:
 	if not fits:
 		return 0
 	if rest_of(item.id) == ON_WALL:
-		turn = wall_turn(spot, turn)
+		turn = wall_turn(item.id, spot, turn)
 	var opening: Array[Vector3i] = []
 	if cuts:
 		opening = _opening_at(item.id, spot, turn)
@@ -325,6 +351,7 @@ func take_up(who, e: Dictionary) -> bool:
 	# (the user's pick, 2026-11-26, 6А): built by the action button, the wall is whole again.
 	var hole := cut_of(e) if is_opening(e.item) else {}
 	_remove(e)
+	_note_lifted(e.cell)
 	_leave_ghosts(hole)
 	return true
 
@@ -354,7 +381,7 @@ func move(who, e: Dictionary, corner: Vector3i, turn: int) -> bool:
 		who.nag("put", "[too_far]")
 		return false
 	if rest_of(e.item) == ON_WALL:
-		turn = wall_turn(spot, turn)
+		turn = wall_turn(e.item, spot, turn)
 	if not _may_stand(who, e.item, spot, turn):
 		return false
 	if not who.act("place"):
@@ -568,7 +595,7 @@ func put_light_from_bag(who, id: String, top: int) -> bool:
 	if spot == null:
 		who.nag("put", "[needs_open_water_in_front]" if Items.get_item(id).get("floats", false) else "[nowhere_to_place_it_needs]")
 		return false
-	return _light_down(who, id, spot)
+	return _by_hand(who, spot, _light_down(who, id, spot))
 
 
 ## `who` sets light `id` from the bag down at cell `aim` in the build mode (carried there as a
@@ -585,7 +612,7 @@ func put_light_at(who, id: String, aim: Vector3i, top: int, turn := 0, hang := H
 	if spot == null:
 		who.nag("put", Lang.line("[no_room_here]", [Items.title(id)]))
 		return false
-	return _light_down(who, id, spot, turn, hang)
+	return _by_hand(who, spot, _light_down(who, id, spot, turn, hang))
 
 
 ## Light `id` of the bag of `who` set down at `spot` (put_light_from_bag, put_light_at) if the
@@ -620,4 +647,5 @@ func take_light(who, e: Dictionary) -> bool:
 		who.burning[e.item] = lit
 		who.state_changed.emit()
 	_remove(e)
+	_note_lifted(e.cell)
 	return true

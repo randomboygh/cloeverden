@@ -8,24 +8,18 @@ const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Duel := preload("res://src/client/game/duel.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
+const Choices := preload("res://src/client/common/choices.gd")
+const UiFit := preload("res://src/client/common/ui_fit.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
-## UI height the scale aims for on the shorter side of the screen: on a phone exactly,
-## so its windows fit any phone as they do the reference one (1200 px wide at ×3).
-const TARGET_SIDE := 400.0
-## The same on a computer's screen, held only one way: its interface is smaller, so a
-## 1080 px tall screen gets ×1 (1920×1080 UI pixels), as much of the world shows around it.
-const TARGET_SIDE_PC := 1080.0
 ## The interface size setting, «очень мелкий» to «крупный»: on a phone the share of the
-## scale picked from the screen, on a computer steps along PC_SCALES around the one
-## picked (UI_STEPS). Only whole numbers, so every UI pixel takes as many screen pixels
+## scale picked from the screen, on a computer steps along UiFit.PC_SCALES around the one
+## picked. Only whole numbers, so every UI pixel takes as many screen pixels
 ## as the next (×1.5 drew some doubled and some not); never under one screen pixel, so
 ## on a 1080 px screen the sizes under «обычный» are ×1 as well (×1, ×1, ×1, ×2, ×3),
 ## on a 2160 px one ×1, ×1, ×2, ×3, ×4.
-const UI_SIZES := [0.67, 0.83, 1.0, 1.33, 1.67]
-const UI_STEPS := [-2, -1, 0, 1, 2]
-const PC_SCALES := [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0]
+const UI_SIZES := Choices.UI_SIZES
 ## The size of the joystick and the touch buttons, the same five steps.
-const CONTROL_SIZES := [0.7, 0.85, 1.0, 1.2, 1.4]
+const CONTROL_SIZES := Choices.CONTROL_SIZES
 ## A window at the bottom whose top is less than this many UI pixels below the middle of
 ## the screen covers the character: the view lifts them (lift_view).
 const FIGURE_ROOM := 28
@@ -55,22 +49,16 @@ const ACTION_NAME_MS := 250
 ## The hand's thing and the time (ms) the action button's label was last worked out for.
 var _named_held := "\u0000"
 var _named_at := -ACTION_NAME_MS
+## The size the mode's bar was last placed at (_place, _on_mode_bar_resized).
+var _mode_bar_size := Vector2.ZERO
 
 
 ## Fits the UI into `rect` (screen pixels) and places everything for the screen's
-## shape and the input in use. On a computer the scale is a step of PC_SCALES picked
-## from the shorter side (pc_scale); on a phone or a tablet (`turning`) it is a fraction of the whole
-## `screen`'s shorter side (the whole screen, `rect` by default), so browser toolbars
-## coming and going do not change it.
+## shape and the input in use; its scale: UiFit.scales.
 func fit(rect: Rect2, turning := false, screen := Vector2.ZERO) -> void:
-	var s: float
-	if turning:
-		var side := minf(screen.x, screen.y) if screen != Vector2.ZERO else minf(rect.size.x, rect.size.y)
-		_screen_scale = side / TARGET_SIDE
-		s = maxf(1.0, _screen_scale * UI_SIZES[ui_size])
-	else:
-		s = pc_scale(minf(rect.size.x, rect.size.y), ui_size)
-		_screen_scale = pc_scale(minf(rect.size.x, rect.size.y), 2)
+	var both := UiFit.scales(rect, ui_size, turning, screen)
+	var s: float = both[0]
+	_screen_scale = both[1]
 	scale = Vector2(s, s)
 	position = rect.position
 	size = (rect.size / s).floor()
@@ -79,22 +67,10 @@ func fit(rect: Rect2, turning := false, screen := Vector2.ZERO) -> void:
 
 
 ## Screen pixels of `ui` UI pixels at the size of the touch controls: the screen's shorter
-## side over TARGET_SIDE on a phone or a tablet, whatever the interface size setting, so a
+## side over UiFit.TARGET_SIDE on a phone or a tablet, whatever the interface size setting, so a
 ## distance on the screen is about the same on every phone.
 func touch_px(ui: float) -> float:
 	return ui * _screen_scale
-
-
-## The interface's scale on a computer whose screen (or window) is `side` pixels on its
-## shorter side, at interface size `size`: the step of PC_SCALES nearest to
-## side / TARGET_SIDE_PC (the lower one of two as near), moved by UI_STEPS[size].
-static func pc_scale(side: float, size: int) -> float:
-	var want := side / TARGET_SIDE_PC
-	var at := 0
-	for i in PC_SCALES.size():
-		if absf(PC_SCALES[i] - want) < absf(PC_SCALES[at] - want) - 0.001:
-			at = i
-	return PC_SCALES[clampi(at + UI_STEPS[clampi(size, 0, UI_STEPS.size() - 1)], 0, PC_SCALES.size() - 1)]
 
 
 ## Sizes the minimap (an index into Minimap.SIDES) and shows or hides the level buttons
@@ -284,6 +260,8 @@ func _place() -> void:
 	hotbar_strip.set_counts(count, SlotStrip.fitting(room, count, most))
 	_bar_sep.visible = count > 0
 	_show_page()
+	clock_panel.reset_size()
+	_fit_clock()
 	# The build or the farming mode's bar in the hotbar's place: as wide as the room for it.
 	var bar: Control = _shown_bar()
 	var mode_bar: BuildBar = bar if bar != hotbar else null
@@ -291,14 +269,17 @@ func _place() -> void:
 		# Between the stick and the buttons when six columns fit there, else across the
 		# screen over them.
 		var across := w - 2 * MARGIN
+		var tall := INF
 		if touch and not portrait:
 			var between: float = gap.y - gap.x
 			if between >= mode_bar.width_for(6):
 				across = between
 			else:
-				# Over the buttons: short of the minimap's column on the right.
+				# Over the buttons: short of the minimap's column on the right, under the screen's top.
 				across = minf(across, _right_column() - 8 - MARGIN)
-		mode_bar.fit(across, portrait)
+				tall = minf(stick_home.y, _jump.position.y) - 8 - _clock_height() + 2 - MARGIN
+		mode_bar.fit(across, portrait, tall)
+		_mode_bar_size = mode_bar.get_combined_minimum_size()
 	bar.reset_size()
 	var bw := bar.size.x * bar.scale.x
 	var bh := bar.size.y * bar.scale.y
@@ -313,8 +294,6 @@ func _place() -> void:
 			if mode_bar != null and not portrait:
 				x = maxf(MARGIN, minf(x, _right_column() - 8 - bw))
 	# The clock under the hotbar's right end, overlapping its outline.
-	clock_panel.reset_size()
-	_fit_clock()
 	y -= _clock_height() - 2
 	bar.position = Vector2(x, y)
 	clock_panel.position.y = y + bh - 2
@@ -357,6 +336,20 @@ func asks_bottom() -> float:
 	if touch:
 		y = minf(y, minf(action_button.position.y, _jump.position.y))
 		y = minf(y, stick_home.y)
+	return y
+
+
+## The bottom of the controls at the top of the screen that stand between `from` and `to` across (the state's panel,
+## the buttons, the minimap with the level's and the camera's buttons), in the HUD's pixels: a card opened by a tap
+## in the world (TapCard) goes under the finger rather than over them.
+func cards_top(from: float, to: float) -> float:
+	var y := 0.0
+	var to_hud := get_global_transform().affine_inverse()
+	for c: Control in [vitals, top_row, minimap, level_shown(), cross_shown(), photo_side]:
+		if c != null and c.is_visible_in_tree():
+			var r: Rect2 = to_hud * c.get_global_rect()
+			if r.position.x < to and r.end.x > from:
+				y = maxf(y, r.end.y)
 	return y
 
 
@@ -555,6 +548,15 @@ func refresh_counts() -> void:
 	_bag_meter.queue_redraw()
 
 
+## Marks things of `id` a favourite («Избранное», Settings.set_favourite), or takes the mark off, and says so, with
+## the words `marked` for one marked: a cell held on the build mode's palette (in the bag: BagSwitches, its mark).
+func toggle_favourite(id: String, marked := "[added_to_favourites]") -> void:
+	var on: bool = not game.settings.favourite(id)
+	game.settings.set_favourite(id, on)
+	toast(Lang.line(marked if on else "[removed_from_favourites]", [Items.title(id)]))
+	refresh_counts()
+
+
 ## A duel's hotbar: its things anew (Duel.things), each cell the first stack of its thing in the
 ## bag with how many there are in all; laid out again when their number changed.
 func _show_duel_things() -> void:
@@ -602,6 +604,7 @@ func set_dueling(on: bool) -> void:
 			mode.leave()
 		if person != null:
 			person.close()
+			animal.close()
 	else:
 		duel_items = []
 	vitals.get_parent().visible = not on
@@ -734,9 +737,10 @@ var _top_room := 200.0
 const TOAST_LEAST := 140.0
 
 
-## Lets the toasts be `room` wide, those shown wrapped anew; where that is less than TOAST_LEAST (a large
-## interface on a phone held upright), they are drawn smaller (Kit.shrink).
+## Lets the toasts be `room` wide, those shown wrapped anew, and the newcomer's line over them (NextStep.fit); where
+## that is less than TOAST_LEAST (a large interface on a phone held upright), they are drawn smaller (Kit.shrink).
 func _set_toast_room(room: float) -> void:
+	next_step.fit(room)
 	var k := Kit.shrink(TOAST_LEAST, room, Kit.up_of(self))
 	if room / k == toast_room and is_equal_approx(toasts.scale.x, k):
 		return
@@ -803,6 +807,15 @@ func _shown_bar() -> Control:
 	return hotbar
 
 
+## The bar of the mode shown takes another room: a tab with fewer buttons, the copy tool's in place of the shapes, a ready
+## blueprint with its own. Placed anew, as from where it stood it would grow to the right and down only, past the screen's
+## edge, and leave the clock under it behind.
+func _on_mode_bar_resized() -> void:
+	var bar := _shown_bar()
+	if bar != hotbar and bar.get_combined_minimum_size() != _mode_bar_size:
+		_place()
+
+
 ## How tall the bar shown at the bottom stands on the screen, in the HUD's pixels.
 func _bar_height() -> float:
 	var bar := _shown_bar()
@@ -853,6 +866,7 @@ func _update_hands(name_now := true) -> void:
 			left = game.character.burn_left(id, k)
 			slot.strip = HotbarSlot.STRIP_LIGHT
 		slot.fill = left
+		_blink_worn(h, id, n, left)
 	var slots: Array = game.character.slots()
 	for i in hotbar_slots.size():
 		var item: String = slots[i][0] if slots[i] != null else ""
@@ -871,6 +885,26 @@ func _update_hands(name_now := true) -> void:
 	# Joining the work near (Crew): two people instead of the hand's thing.
 	if game.crew != null and game.crew.offered():
 		action_button.icon = UiStyle.icon("crew")
+
+
+## Hand `h` shows `n` of thing `id` with the share `left` of the tool left. When that is less than it showed last, a
+## stroke wore the tool: about to break, it blinks once (HotbarSlot.blink) in the hand and in its cell of the hotbar, as
+## the blow lands (Controls.STRIKE), with its sound and its bits. One that only lies in the bag never does (the user's
+## picks 2026-12-22), nor does a watering can: it has less water, that is all (its `empties_to`).
+func _blink_worn(h: int, id: String, n: int, left: float) -> void:
+	var was: Array = _hands_shown[h]
+	_hands_shown[h] = [id, n, left]
+	if id != was[0] or n != was[1] or left < 0.0 or left >= was[2] or left > HotbarSlot.LOW \
+			or Items.get_item(id).get("empties_to", "") != "":
+		return
+	var after: float = game.controls.cooldown * game.controls.STRIKE
+	(_hand_left if h == 0 else _hand_right).blink(after)
+	var own = game.character.inventory
+	for i in hotbar_slots.size():
+		# Its cell: of several such tools the most worn one wears (Inventory.wear_tool), the one with as much left.
+		var s = own.slots[i]
+		if i == duel_items.find(id) or not dueling and s != null and s[0] == id and own.durability_left(i) == left:
+			hotbar_slots[i].blink(after)
 
 
 ## The action button's colour by the mode: gold as usual, another in the build mode and

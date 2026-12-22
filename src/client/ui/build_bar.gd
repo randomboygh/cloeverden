@@ -475,22 +475,21 @@ static func width_for(columns: int) -> float:
 ## Lays the palette out for `width` UI px: as many cells as fit between the arrows, as
 ## many as the hotbar's room holds at most (COLUMNS, COLUMNS_PORTRAIT on a portrait screen).
 ## Where the mode's buttons are wider than that even with the forms in a row of their own (a
-## large interface on a phone held upright), the whole bar is drawn smaller (Kit.shrink).
-func fit(width: float, portrait := false) -> void:
-	scale = Vector2.ONE * Kit.shrink(_least_width(), width, Kit.up_of(get_parent() as CanvasItem))
+## large interface on a phone held upright), the whole bar is drawn smaller (Kit.shrink); so it is
+## where only `tall` UI px are for its height (the same phone on its side), the forms then in the one row.
+func fit(width: float, portrait := false, tall := INF) -> void:
+	_show_go()
+	var one: HBoxContainer = _rows.get_child(1)
+	var groups: Array = one.get_children() + _row2.get_children()
+	var up: float = Kit.up_of(get_parent() as CanvasItem)
+	var low: float = BUTTON + 4 + _palette.get_combined_minimum_size().y
+	var least := _least_width() if low + BUTTON + 4 <= tall else maxf(_least_width(), _row_width(groups))
+	scale = Vector2.ONE * minf(Kit.shrink(least, width, up), Kit.shrink(low, tall, up))
 	width /= scale.x
 	var fixed := 8 + 2 * (ARROW + GAP)
 	column_count = clampi(floori((width - fixed + GAP) / (SLOT + GAP)), 1, COLUMNS_PORTRAIT if portrait else COLUMNS)
-	_show_go()
 	# The forms in the row of the other buttons when they all fit across, else over it.
-	var one: HBoxContainer = _rows.get_child(1)
-	var across := 0.0
-	for g: Control in one.get_children() + _row2.get_children():
-		# Measured as under «Blocks», the widest tab: the action button not shown (a touch screen)
-		# takes no room, the floor or ceiling switch (the «Light» tab's) none either.
-		if g != _hangs and (g.visible or g != _go):
-			across += g.get_combined_minimum_size().x + 6
-	var two := across - 6 > width
+	var two := _row_width(groups) > width + 0.5
 	var home: HBoxContainer = _row2 if two else one
 	var wide := _wide_group()
 	if wide != null and wide.get_parent() != home:
@@ -503,11 +502,24 @@ func fit(width: float, portrait := false) -> void:
 	refresh()
 
 
-## The least width of the mode's buttons: as under «Blocks», the widest tab, the forms in a row of their own.
+## The least width of the mode's buttons: as under «Blocks», the forms in a row of their own, or what is shown now (the
+## copy tool with a ready blueprint of many parts) where that is wider.
 func _least_width() -> float:
+	var row: Array = _rows.get_child(1).get_children().filter(func(g: Control) -> bool: return g != _wide_group())
+	var now := 0.0
+	for g: Control in row:
+		if g.visible:
+			now += g.get_combined_minimum_size().x + 6
+	return maxf(_row_width(row), now - 6)
+
+
+## The width of `groups` of the mode's buttons in one row, as under «Blocks» whatever is shown now: the action button not
+## shown (a touch screen) takes no room, nor does what other tabs and tools show in place of something of it: the floor or
+## ceiling switch (the «Light» tab's), the copy tool's buttons (in place of the shapes, the forms and the sizes).
+func _row_width(groups: Array) -> float:
 	var w := 0.0
-	for g: Control in _rows.get_child(1).get_children():
-		if g not in [_wide_group(), _hangs, _copy_tools, _ready_tools] and (g.visible or g != _go):
+	for g: Control in groups:
+		if g not in [_hangs, _copy_tools, _ready_tools] and (g.visible or g != _go):
 			w += g.get_combined_minimum_size().x + 6
 	return w - 6
 
@@ -654,13 +666,7 @@ func _show_palette() -> void:
 	# Every cell of the width, empty ones where the bag has less.
 	var shown := column_count
 	strip.set_counts(items.size(), shown)
-	while slots.size() < shown:
-		var s = HotbarSlot.new(SLOT)
-		s.on_release = true
-		var k := slots.size()
-		s.pressed.connect(func() -> void: _tap(k))
-		strip.cells.add_child(s)
-		slots.append(s)
+	_make_slots(shown)
 	var inv = game.character.inventory
 	var held: String = b.chosen()
 	var need: Dictionary = b.need() if b.has_method("need") else {}
@@ -685,12 +691,29 @@ func _show_palette() -> void:
 		s.tag_color = UiStyle.INK
 		s.inactive = id != "" and in_bag == 0
 		s.selected = id != "" and id == held
+		s.holds = id != "" and b.favours()
+		s.liked = s.holds and game.settings.favourite(id)
 		s.tooltip_text = Lang.t(Items.title(id)) if id != "" else ""
+		if s.holds:
+			s.tooltip_text = Lang.f("[hold_out_of_favourites]" if s.liked else "[hold_for_favourites]", [Items.title(id)])
 		if needed > 0:
 			s.tooltip_text += "\n" + Lang.f("[the_blueprint_near_needs_the_bag_has]" if count == in_bag \
 				else "[the_blueprint_near_needs_the_bag_and_chests_have]", [needed, count])
 	if items.is_empty():
 		slots[0].tooltip_text = _nothing()
+
+
+## Cells of the palette up to `shown` of them, each tapped for its item (_tap) and, on a palette that takes the
+## favourites (WorkMode.favours), held to mark it one (_hold).
+func _make_slots(shown: int) -> void:
+	while slots.size() < shown:
+		var s = HotbarSlot.new(SLOT)
+		s.on_release = true
+		var k := slots.size()
+		s.pressed.connect(func() -> void: _tap(k))
+		s.held.connect(func() -> void: _hold(k))
+		strip.cells.add_child(s)
+		slots.append(s)
 
 
 ## The copy tool's palette (BuildMode.copies): the first cell a frame, to take a new copy, then each copy kept, the
@@ -703,13 +726,7 @@ func _show_copies() -> void:
 	items = []
 	var shown := column_count
 	strip.set_counts(b.copies.size() + 1, shown)
-	while slots.size() < shown:
-		var s = HotbarSlot.new(SLOT)
-		s.on_release = true
-		var k := slots.size()
-		s.pressed.connect(func() -> void: _tap(k))
-		strip.cells.add_child(s)
-		slots.append(s)
+	_make_slots(shown)
 	for i in slots.size():
 		var s = slots[i]
 		s.visible = i < shown
@@ -717,6 +734,8 @@ func _show_copies() -> void:
 		s.tag = ""
 		s.number = ""
 		s.inactive = false
+		s.holds = false
+		s.liked = false
 		if at == 0:
 			s.texture = UiStyle.icon("copy_select")
 			s.selected = b.copy_index < 0
@@ -743,18 +762,14 @@ func _show_ready() -> void:
 	var list: Array = b.ready_list()
 	var shown := column_count
 	strip.set_counts(list.size(), shown)
-	while slots.size() < shown:
-		var s = HotbarSlot.new(SLOT)
-		s.on_release = true
-		var k := slots.size()
-		s.pressed.connect(func() -> void: _tap(k))
-		strip.cells.add_child(s)
-		slots.append(s)
+	_make_slots(shown)
 	for i in slots.size():
 		var s = slots[i]
 		s.visible = i < shown
 		var at: int = strip.first + i
 		s.number = ""
+		s.holds = false
+		s.liked = false
 		if at < list.size():
 			var r: Dictionary = list[at]
 			var open: bool = b.ready_open(r)
@@ -820,6 +835,21 @@ func _tap(k: int) -> void:
 		mode.choose(items[at])
 
 
-## The x of the palette's right edge in the bar (the clock goes under it).
+## Slot `k` shown was held: its item is a favourite now (WorkMode.favours), and the strip moves to show it with the
+## favourites before it, or it is one no more.
+func _hold(k: int) -> void:
+	var at: int = strip.first + k
+	if at >= items.size() or not mode.favours():
+		return
+	var id: String = items[at]
+	game.hud.toggle_favourite(id, "[favourite_first_in_the_palette]")
+	mode.changed.emit()
+	if game.settings.favourite(id):
+		strip.scroll(maxi(0, items.find(id) - strip.shown + 1) - strip.first)
+
+
+## The x of the palette's right edge in the bar (the clock goes under it). By the room it asks, in the bar's middle: the bar
+## itself lays it out only at the end of the frame, after the clock is placed.
 func right_edge() -> float:
-	return (_palette.position.x + _palette.size.x) * scale.x
+	var wide := _palette.get_combined_minimum_size().x
+	return (floorf((size.x - wide) * 0.5) + wide) * scale.x

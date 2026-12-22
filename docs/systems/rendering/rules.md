@@ -17,12 +17,28 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   vertical squares look into the camera through `face_view` (sprites and plants also through `stand_tall`);
   the open edges of cells are a light rim towards the sun or moon and an outline away from it (`light_side`);
   the texels on screen are counted through `screen_plane`.
-- Ambient occlusion is baked into the chunk mesh as the edge code `CONTACT` (`MeshFaces`, 2 bits an edge in
-  `UV2.x`), never a screen pass (Compatibility and Mobile have no SSAO) nor a texture (`world.gdshader` is at 12 of
-  13 samplers): `edge_tone` darkens AO in five texel steps from such an edge, and the colour itself in seven (`CONTACT_DARK`, so a corner reads in full sun too; the user's picks 2026-12-22). `ChunkMesher` sets it on a top at a
-  wall's foot, on a wall's foot over level ground, round the outer corner of a wall on the level top diagonal to it (`_top_corners`, flag bits `CORNER_CONTACT`), on an inner vertical corner, on a wall's top under an overhang,
-  and at the foot of straight diagonal walls; rounded diagonals (soil, sand) and the sides of curved slopes get
-  none, nor does a top beside a curved slope rising (the user's pick 2026-12-18; shots in the library's `cloeverden-builds/light/ambient-occlusion/`).
+- Ambient occlusion (the contact shadow) is baked into the chunk mesh, never a screen pass (Compatibility and Mobile
+  have no SSAO) nor a texture (`world.gdshader` is at 12 of 13 samplers). A face carries it in two places: the edge code
+  `CONTACT` (`MeshFaces`, 2 bits an edge in `UV2.x`) along its straight creases, and a code of 6 bits in the blue of its
+  vertex colour (`MeshFaces.shaded`, laid out at `SHADE_SHAPE`; counted down from 255 on natural faces, up from 0 on built
+  ones, none on bark and on the dark caps) for what an edge does not tell: a corner that is filled, cut back, stands there
+  alone or runs out beside a slope; of a wall, a foot going up along a slope or a ramp, or over a ledge.
+  `contact_shadow` in the shader turns both into texels to the nearest crease and a tone in seven steps: less of the
+  sky's light, and the colour itself darker, so a corner reads in full sun too (`CONTACT_DARK`; the user's picks
+  2026-12-22). The shadows of two walls multiply; round a filled corner there is but one. An outline runs on through it no
+  darker than it is itself.
+- `ChunkMesher` sets it on level tops (`_top_edges`, `_top_corners`, `_ramp_sides`; under cut corners `_exposed_tops`,
+  `_fill_faces`), on walls (`_column`; across cut corners `_foot`, `_ledge`) and on sloping tops by a wall (`_slope_shade`).
+  Of a cliff on the diagonal only the lowest level has a foot. A curved slope rising beside a level top casts none on it
+  (the user's pick 2026-12-18), nor do a voxel model in its cell (a crystal) and an upturned ramp (`Job.lean`). Shots in
+  the library's `cloeverden-builds/light/ambient-occlusion/`; `contact_shadow_test` reads the codes back from meshes.
+- Wood that draws a body of its own in its cells of log (a grown tree, a stump, a broken trunk, a young tree, a log or a
+  fallen trunk lying in the woods) is no wall for the contact shadow, as its bark stands well inside the cell or far out
+  of it (`Job.open`, the cells without it: what asks where a wall stands or an edge is open reads those, what asks what
+  covers a face `Job.c`). The tops round it carry where the bark is, over their `UV`, and the shader counts the texels from
+  the bark itself (`src/client/world/wood_shade.gd`, `wood_gap`); by a wall that shadow and the wall's multiply, as two
+  walls' do. So does the ground under a player's pillar of logs, a texel narrower than its cell. Only a top may be marked so,
+  never a face with material 63 or a trunk's cut, which read their `UV`.
 - The texture maps over the world (the roof, heat, biomes) wrap every `RoofMap.WRAP` cells (`wrap_size`). A chunk
   `RoofMap.SLOTS` chunks away fills the same texels, and a chunk the player changed is kept in memory, not made
   again on the way back: the roof map remembers whose each slot is (`RoofMap.owns`), the streamer fills a chunk anew
@@ -52,6 +68,21 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   slope and keep a wall's courses level with its top edge. The texels keep their size on screen (not stretched to
   the slope's true length): a slope is unrolled cell by cell, a cell's run taking the whole number of texels
   nearest to the rows it covers in the rest view, so the courses start at a cell's edge. Natural ground bevels keep the screen's texels. Shots: `build-roofs`, `build-roofs-turned`, `cliffs`.
+- The marks of natural ground keep its tiles from repeating (the user's picks 2026-12-22): stones, cracks, roots,
+  lichens and stains strewn over the tops and the walls, and layers in the walls. A material names its kind in
+  `marks` (`Mat.MARKS`, 15 kinds, bits 25–28 of `Mat.shader_bits`; none for what is laid by hand, which has `wear`
+  instead). The pictures are drawn by `tools/art/ground_marks/` (its README has the rules of the drawing) into
+  `ground_marks.png`, which `PixelTextures.build_atlas` lays under the tiles of the terrain atlas: a texture more would
+  have been the 13th. `ground_marks` in `world.gdshader` strews them by two grids, large pictures (32 texels) and small
+  ones (16) between them, one picture at a chance place in a square; how many squares have one is by chance for each
+  stretch of about 18 cells (`MARKS_LARGE`, `MARKS_SMALL`, `MARKS_STRETCH`: rare here, twice as many there). A picture's
+  texel is a factor of the ground's colour (a crack, a stain) or a colour of its own (a stone, a root; on turf it takes
+  neither the biome's tint nor the season's). Each plane of walls, each level of ground and the slopes of each way
+  have marks of their own, so none goes on over a corner or a crease; what is lit from above (the alpha of a
+  picture's first texel says so) stands upright in the view the camera rests at. `wall_layer` moves and mirrors a
+  wall's tile and tones it by the layer it lies in: layers go by height, bent along the wall, so they run on along a
+  whole hillside; a tile with the top's colour along its upper edge (`MARKS_CAPPED`: soil, turf, moss, snow, salt,
+  mycelium) is only mirrored, and basalt's columns are each moved by their own.
 - Depth darkens from the sea's surface (the globals `sea_top` and `depth_steps.x`, «Darkening per level» on
   the page «Caves», 12 %): each level below the sea gets that much less of the sun's and sky's light, down to
   full black (`sea_bright` in `common.gdshaderinc`), in caves and in the sea's depth; the colour is dark, and
@@ -69,7 +100,7 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   (2) round it: a room or a cave, not a porch's eaves over the sunlit yard (a lantern by the door lit it yellow
   at noon). A torch and a placed fire dim as they burn
   down (`Sky.charge_gain`, to the end `BURNT_GAIN`; a cold light, an item's `cold_light`, shines steady in its colour,
-  `Player.light_of`), a campfire — by the remaining fuel (`Effects`
+  a flame with a `flame_tint`, burning sulphur's blue, in its own: `Items.light_tint`, `Player.light_of`), a campfire — by the remaining fuel (`Effects`
   `fire.base`). With no light held, a thing worn that glows (an item's `worn_light` with its `cold_light`: a
   crystal pendant, `Character.light_worn`, `Items.worn_glow`) widens the player's faint glow to its reach in its
   colour at `Sky.WORN_ENERGY`, steady and with no shadow; the others' glow the same (`Others._light_hands`).
@@ -81,8 +112,9 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   ground: the slice removes nothing from the surface).
 - The build cut of the floors (build mode, `ChunkStreamer.build_cut`, the global `build_cut`, 1000 for none):
   only what is built is left out above it, at once, with no ghost: the faces of a cell the generator did not leave
-  in place (not `WorldData.WILD`) carry `ChunkMesher.BUILT_BLUE` in the vertex colour's blue (the shader takes
-  the red for it; plain tops of built and natural cells are never one quad, `PLAIN_BUILT`), and `world.gdshader`
+  in place (not `WorldData.WILD`) have the blue of their vertex colour near `ChunkMesher.BUILT_BLUE`, natural ones near 1
+  (it holds the contact shadow's code; the shader draws the green for it; plain tops of built and natural cells are never
+  one quad, `PLAIN_BUILT`), and `world.gdshader`
   discards them and the things of voxels above `build_cut` (`above_build_cut`; snow drifts stay); the plan
   shaders too. Natural ground, trees, grass, water and sprites are not cut; the cut that follows the player and the
   layers look only at natural ground meanwhile, and are off while another floor is looked at. Its caps close only
@@ -145,4 +177,4 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
 
 ## A number held by GDScript and a shader
 
-A constant written on both sides (the atlas size, the surf's reach, the prints' map, the wood's row of the tree ramp, the fire light's falloff, the flags of a voxel's face) is checked by `tests/unit/shader_pairs_test.gd`, which reads the shader as text. A new pair of this kind goes into that test.
+A constant written on both sides (the atlas size, the surf's reach, the prints' map, the wood's row of the tree ramp, the fire light's falloff, the flags of a voxel's face, the contact shadow's code) is checked by `tests/unit/shader_pairs_test.gd`, which reads the shader as text. A new pair of this kind goes into that test.

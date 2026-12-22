@@ -46,6 +46,7 @@ func make_host(id: int) -> void:
 	for a in players():
 		if a.id == id:
 			access.owners[a.key] = a.name
+			session.own(id)
 			_save_access()
 
 ## Whether the player of `key` may put their own mod on the server (Protocol.MOD_PUT): the
@@ -121,7 +122,7 @@ func flag(a: Account, what: String, detail: String, level := 1) -> void:
 	_say("security: " + _security_line(e) + (" (and %d more)" % last[1] if last[1] > 0 else ""))
 
 ## Drops, at most once a PRUNE_EVERY, the addresses whose wrong passwords are all past
-## PASSWORD_WINDOW (whose new players past NEW_WINDOW) and the kinds of flag last written more than SECURITY_EVERY ago with
+## PASSWORD_WINDOW (whose new players past NEW_WINDOW, whose questions past ABOUT_WINDOW) and the kinds of flag last written more than SECURITY_EVERY ago with
 ## none counted since, which would otherwise pile up over a long run or a spray of
 ## addresses (what is dropped would be forgotten by the next look anyway).
 func _prune(now: float) -> void:
@@ -136,6 +137,10 @@ func _prune(now: float) -> void:
 		var came: Array = _new_at[address]
 		if came.is_empty() or now - float(came[-1]) >= NEW_WINDOW:
 			_new_at.erase(address)
+	for address: String in _asked.keys():
+		var asks: Array = _asked[address]
+		if asks.is_empty() or now - float(asks[-1]) >= ABOUT_WINDOW:
+			_asked.erase(address)
 	for k: String in _flag_at.keys():
 		var last: Array = _flag_at[k]
 		if last[1] == 0 and now - float(last[0]) >= SECURITY_EVERY:

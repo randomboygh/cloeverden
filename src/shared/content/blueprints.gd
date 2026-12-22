@@ -81,6 +81,21 @@ static func _blocks_named(r: Dictionary) -> Array:
 	return out
 
 
+## Every item blueprint `r` may ask its builder for, each once: its blocks, the blocks its parts may be swapped for,
+## what is built with it and its furniture (the content graph's check that each can be made or found).
+static func asked(r: Dictionary) -> Array:
+	var out := _blocks_named(r)
+	for blocks: Array in r.get("swap", {}).values():
+		out.append_array(blocks)
+	for key in ["things", "extras"]:
+		for t: Dictionary in r.get(key, []):
+			out.append(t.item)
+	var once := {}
+	for id: String in out:
+		once[id] = true
+	return once.keys()
+
+
 ## Whether `swaps` (part → block item) are swaps blueprint `r` allows: each part one of its `swap` keys, each
 ## block one of that part's list.
 static func swaps_fit(r: Dictionary, swaps: Dictionary) -> bool:

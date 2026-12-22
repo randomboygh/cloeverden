@@ -31,14 +31,18 @@ const Crews := preload("res://src/shared/game/crews.gd")
 const Trades := preload("res://src/shared/game/trades.gd")
 const Duels := preload("res://src/shared/game/duels.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
+const Yard := preload("res://src/shared/game/yard.gd")
 const Wasps := preload("res://src/shared/game/wasps.gd")
 const Sacks := preload("res://src/shared/game/sacks.gd")
+const CardDeeds := preload("res://src/shared/game/card_deeds.gd")
+const Sight := preload("res://src/shared/game/sight.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Currents := preload("res://src/shared/world/currents.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
+const Items := preload("res://src/shared/content/items.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
 
@@ -132,10 +136,20 @@ var trades := Trades.new()
 var duels := Duels.new()
 ## The beehives: swarms settling, combs filling, the bees stinging (Hives).
 var hives := Hives.new()
+## The tame animals kept in the yards: their food, their water, what they give (Yard).
+var yard := Yard.new()
 ## The wasps of the nests shaken off trees: flying at those near, stinging (Wasps).
 var wasps := Wasps.new()
 ## The sacks of deaths lying where nobody gets to them, taken on to dry ground (Sacks).
 var sacks := Sacks.new()
+## What the players do that gives them parts of collectible cards (CardDeeds).
+var deeds := CardDeeds.new()
+## On a server: the numbers of the players who own it (own, Server.make_host). What single player left in the world, set
+## down, claimed or rowed by number 0, is told of as theirs (PlayerLink).
+signal owned
+var owners := {}
+## Which of the others a player sees in the dark (Sight): PlayerLink tells of no more.
+var sight := Sight.new()
 ## The characters playing (Character) and the workshop of each (Workshop), in one
 ## order; the animals see the characters as people.
 var players: Array = []
@@ -202,6 +216,10 @@ func _init(w, g, c: Clock, r, p) -> void:
 	world.spring = clock.springs
 	# A cell built keeps the day of the clock (WorldData.built: wear grows with its age).
 	world.build_day = clock.day
+	# The plants of the rare phenomena that run (the steppe in bloom) stand in the world from its first chunk on.
+	clock.calendar.changed.connect(_on_phenomena)
+	clock.look_at_calendar()
+	_on_phenomena()
 	placed.world = world
 	placed.clock = clock
 	territory.rules = rules
@@ -247,6 +265,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	# The bodies the beasts leave and eat reach the players like any thing on the ground.
 	wildlife.bodies_changed.connect(_on_bodies_changed)
 	actions.currents = Currents.new(gen) if gen != null else null
+	actions.gen = gen
 	fishing.world = world
 	fishing.wildlife = wildlife
 	actions.fishing = fishing
@@ -258,14 +277,38 @@ func _init(w, g, c: Clock, r, p) -> void:
 	hives.clock = clock
 	# The bees pollinate the beds and fruit trees round their hives (ActionsGather.pollen_at).
 	actions.hives = hives
+	yard.world = world
+	yard.placed = placed
+	yard.clock = clock
+	yard.wildlife = wildlife
+	yard.actions = actions
+	yard.drunk.connect(placed.water_changed.emit)
+	yard.dropped.connect(actions.drops_changed.emit)
+	wildlife.carried_off.connect(yard.lost)
+	actions.yard = yard
 	actions.shaken_off.connect(wasps.stir)
 	sacks.world = world
 	sacks.placed = placed
 	sacks.players = players
 	sacks.drops_changed.connect(actions.drops_changed.emit)
+	sight.world = world
+	sight.clock = clock
+	sight.placed = placed
+	sight.wildfire = wildfire
+	sight.teams = teams
+	sight.duels = duels
+	sight.players = players
+	actions.attacked.connect(sight.reveal)
 	# The animals and plants met go into the knowledge of the one who met them.
 	actions.met.connect(_on_met)
 	wildlife.bit.connect(_on_bit)
+	# What the players do gives them parts of collectible cards.
+	actions.did.connect(_on_did)
+	trades.swapped.connect(_on_swapped)
+	duels.over.connect(_on_duel_over)
+	crews.helped.connect(_on_helped)
+	plans.ready_laid.connect(deeds.laid)
+	plans.changed.connect(_on_plans_changed)
 
 
 
@@ -274,7 +317,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 ## WorldGen "settings" and bundles "mods"; `created` as the save read had it, "" for now;
 ## seconds `played` over all runs), the bundles known, the numberings of its chunks, the
 ## clock, the things placed, the land, the plans, the tamed animals, the boats, the holes
-## in the ice, the decay and nature's light layer (WorldData.lights_to_list); on a server (`server`) also SERVER_PARTS. A caller adds only
+## in the ice, the decay, nature's light layer (WorldData.lights_to_list) and the start (WorldGen.take_start); on a server (`server`) also SERVER_PARTS. A caller adds only
 ## its own keys (the server's next player's number). Without `with_placed` the things
 ## placed are left out, for a caller that writes them itself (ServerStore keeps the text
 ## of each thing unchanged since its last save, audit NET-4).
@@ -305,6 +348,9 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool, wi
 		"decay": decay.to_dict(),
 		"nature": world.lights_to_list(clock.now()),
 	}
+	var start: Array = gen.start_to_saved()
+	if not start.is_empty():
+		out.spawn = start
 	if with_placed:
 		out.placed = placed.to_list()
 	if server:
@@ -355,7 +401,7 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
 		# A world built to be looked at (the demo world's town) does not fall into ruin.
 		decay.on = false
 	if meta.get("placed") is Array:
-		placed.from_list(meta.placed)
+		placed.from_list(still_set(meta.placed, gen))
 	else:
 		# The benchmark's world has none: its campfire would burn in the cases of the meadow.
 		if camp_at.is_finite() and not (gen != null and gen.has_method("starts_camp") and not gen.starts_camp()):
@@ -366,6 +412,22 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
 		if gen != null and gen.has_method("plan_animals"):
 			wildlife.add_tamed(gen.plan_animals())
 
+
+## Saved things `list` of the world of generator `gen` without the stairs its plan had as things before it laid them as
+## blocks (`old_stairs`: the demo and test worlds), which would stand in the steps now. Those of a chunk the player
+## changed stay, its cells are the save's, and so does what a player set down (`by`).
+static func still_set(list: Array, gen) -> Array:
+	if gen == null or not gen.has_method("old_stairs"):
+		return list
+	var old: Array = gen.old_stairs()
+	return list.filter(func(d: Variant) -> bool:
+		if not d is Dictionary or Items.canon(str(d.get("item", ""))) != old[0] or d.has("by") or not d.get("cell") is Array \
+				or d.cell.size() != 3:
+			return true
+		var at := Vector2i(int(d.cell[0]), int(d.cell[2]))
+		return not old[1].has(at) or gen.saved != null and gen.saved.has_chunk(WorldData.chunk_key(at.x, at.y)))
+
+
 ## Brings `who` (Character) into the world with their `workshop` (Workshop).
 func add_player(who, workshop) -> void:
 	who.world = world
@@ -375,6 +437,15 @@ func add_player(who, workshop) -> void:
 	who.rules = rules
 	players.append(who)
 	workshops.append(workshop)
+	deeds.join(who, workshop)
+
+
+## The player of number `id`, null for none here.
+func person(id: int):
+	for who in players:
+		if who.get("id") == id:
+			return who
+	return null
 
 
 func remove_player(who) -> void:
@@ -386,6 +457,8 @@ func remove_player(who) -> void:
 	crews.forget(who)
 	trades.forget(who, players)
 	duels.forget(who, players)
+	sight.forget(who)
+	deeds.leave(who, workshops[i] if i >= 0 else null)
 	if i >= 0:
 		players.remove_at(i)
 		workshops.remove_at(i)
@@ -395,6 +468,8 @@ func remove_player(who) -> void:
 ## the players are let go. A character holds parts of the session (Wildfire, whose actions see
 ## the same players as people), a cycle of references nothing would free.
 func close() -> void:
+	for i in players.size():
+		deeds.leave(players[i], workshops[i])
 	players.clear()
 	workshops.clear()
 
@@ -441,11 +516,41 @@ func start_wildlife(seed_value: int) -> void:
 ## One of the people met an animal or a plant (WorldActions.met).
 func _on_met(who, kind: String, id: String, fact: String) -> void:
 	notice.met(self, who, kind, id, fact)
+	deeds.met(who, kind, id, fact)
 
 
 ## An animal bit one of the people (Wildlife.bit).
 func _on_bit(a, who) -> void:
 	notice.met(self, who, "creatures", a.kind, "bit")
+	deeds.met(who, "creatures", a.kind, "bit")
+
+
+## One of the people did a thing worth parts of a card (WorldActions.did).
+func _on_did(who, deed: String, id: String) -> void:
+	deeds.deed(who, deed, id)
+
+
+## Two players traded (Trades.swapped).
+func _on_swapped(ids: Array) -> void:
+	for id: int in ids:
+		deeds.deed(person(id), "trade")
+
+
+## A duel of player `id` ended (Duels.over): one fought to its end is a deed, won or lost.
+func _on_duel_over(id: int, outcome: String) -> void:
+	if outcome != "off":
+		deeds.deed(person(id), "duel")
+
+
+## Player `id` helped at another's work (Crews.helped).
+func _on_helped(id: int, _kind: String, _seconds: float, _at: Vector3) -> void:
+	deeds.deed(person(id), "crew")
+
+
+## Ghost cells `cells` changed (Plans.changed): with no item of theirs they were built or rubbed out.
+func _on_plans_changed(cells: Array, item: String) -> void:
+	if item == "":
+		deeds.built(cells, self)
 
 
 ## A body of a beast was left, gnawed or eaten (Wildlife.bodies_changed).
@@ -477,6 +582,11 @@ func step_clock(delta: float) -> void:
 	world.build_day = clock.day
 
 
+## A rare phenomenon began or ended (Calendar): the plants it brings grow, or are gone (Grass._bloom).
+func _on_phenomena() -> void:
+	world.phenomena = clock.calendar.planted()
+
+
 ## Every character's state, what gives way under their feet (WorldActions.tread) and
 ## their workshop's queue (not while dead); the sack of one who died now is looked after at once
 ## (Sacks.fell).
@@ -505,12 +615,12 @@ func step_players(delta: float) -> void:
 ## back once a year, a row of a chunk at a time (WorldActions.step_nature), and spring's
 ## reset clears a few chunks a step (WorldActions.step_spring); the tame
 ## herds have their young (WorldActions.step_herds), so do the fish of the ponds (step_ponds), and the baited traps catch
-## (WorldActions.step_traps), the hives fill with honey (Hives.step), the wasps of a nest shaken off a tree chase and sting (Wasps.step); a rider whose vessel no longer
+## (WorldActions.step_traps), the hives fill with honey (Hives.step), the kept animals eat, drink, give, brood and sleep (Yard.step), the wasps of a nest shaken off a tree chase and sting (Wasps.step); a rider whose vessel no longer
 ## floats is put ashore and the rivers carry the bodies and the things in them
 ## (WorldActions.step_boats, Currents);
 ## the fishing lines in the water (Fishing.step), the holes in the ice and the thin ice under the players (Ice.step, step_thin); the sacks of deaths are gone after
 ## Character.SACK_DAYS, those nobody gets to go to dry ground (look_at_sacks); the buildings nobody tends
-## decay (Decay.step).
+## decay (Decay.step); what is round the players is looked at for the cards it gives parts of (CardDeeds.step).
 func step_things(delta: float) -> void:
 	var d := minf(delta, CATCH_UP)
 	var rain: float = clock.WEATHERS[clock.weather].get("rain", 0.0)
@@ -523,6 +633,7 @@ func step_things(delta: float) -> void:
 	actions.step_traps(d)
 	actions.step_nets(d)
 	hives.step(d)
+	yard.step(d)
 	wasps.step(d, players)
 	actions.step_boats(d, players)
 	fishing.step(d)
@@ -539,10 +650,18 @@ func step_things(delta: float) -> void:
 		placed.wilt(clock.now())
 		_slow_wait = 0.0
 		_slow_days = 0.0
+	deeds.step(d, self)
 	_sack_wait -= d
 	if _sack_wait <= 0.0:
 		_sack_wait = SACK_CHECK
 		look_at_sacks()
+
+
+## Player `id` owns the server this world is on.
+func own(id: int) -> void:
+	if not owners.has(id):
+		owners[id] = true
+		owned.emit()
 
 
 ## The sacks of deaths whose time is up are gone, a cross where each lay (Placed.put_grave); the others are
@@ -550,7 +669,7 @@ func step_things(delta: float) -> void:
 func look_at_sacks() -> void:
 	var lying := []
 	for gone: Array in actions.expire_sacks(clock.now(), players, lying):
-		placed.put_grave(gone[0], gone[1], players)
+		placed.put_grave(gone[0], gone[1], players, gone[2])
 	sacks.look_round(lying)
 
 

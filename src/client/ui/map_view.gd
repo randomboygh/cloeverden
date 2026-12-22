@@ -18,6 +18,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Shade := preload("res://src/client/ui/kit/shade.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
+const MapFrame := preload("res://src/client/ui/map_frame.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Places := preload("res://src/shared/game/places.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -102,9 +103,9 @@ var _title: Label
 var _where: Label
 var _clock: Label
 var _hint: Label
-var _ground: Minimap.Layer
-var _trail: Minimap.Layer
-var _top: Minimap.Layer
+var _ground: MapFrame.Layer
+var _trail: MapFrame.Layer
+var _top: MapFrame.Layer
 var _popup: PanelContainer
 var _popup_info: Label
 var _swatches: Array[Button] = []
@@ -135,14 +136,14 @@ var _layers_button: Button
 func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_ground = Minimap.ground_layer(func(l: Control) -> void:
+	_ground = MapFrame.ground_layer(func(l: Control) -> void:
 		minimap.draw_ground(l, Rect2(Vector2.ZERO, l.size), centre, zoom()), CORNER)
 	add_child(_ground)
 	# The trail (Trail) between the ground and the marks, clipped to the map's rounded rectangle as the ground is.
-	_trail = Minimap.ground_layer(func(l: Control) -> void:
+	_trail = MapFrame.ground_layer(func(l: Control) -> void:
 		minimap.draw_trail(l, Rect2(Vector2.ZERO, l.size), centre, zoom()), CORNER, true)
 	add_child(_trail)
-	_top = Minimap.Layer.new(_draw_top)
+	_top = MapFrame.Layer.new(_draw_top)
 	add_child(_top)
 	_buttons = VBoxContainer.new()
 	_buttons.add_theme_constant_override("separation", GAP)
@@ -273,7 +274,9 @@ func fit(screen: Vector2, touch: bool) -> void:
 	_update_info()
 	_where.reset_size()
 	_clock.reset_size()
-	var info_x := inner.position.x + _title.size.x + 12
+	# By the title's word, not the label's size: until it is drawn after a change of the language the label
+	# keeps the room of the old word.
+	var info_x := inner.position.x + UiStyle.text_width(_title.text, UiStyle.FONT_SIZE_BIG) + 12
 	var info_y := inner.position.y
 	if info_x + maxf(_where.size.x, _clock.size.x) + 40 > right:
 		info_x = inner.position.x
@@ -309,8 +312,8 @@ func fit(screen: Vector2, touch: bool) -> void:
 		bottom = _hint.position.y - GAP - UiStyle.FONT_SIZE - 4 - GAP - 1
 	well = Rect2(inner.position.x + 1, top, right - inner.position.x - 2, bottom - top)
 	_scale_at = Vector2(well.position.x, well.end.y + GAP + 1)
-	Minimap.place_ground(_ground, well)
-	Minimap.place_ground(_trail, well)
+	MapFrame.place_ground(_ground, well)
+	MapFrame.place_ground(_trail, well)
 	_top.position = well.position
 	_top.size = well.size
 	_hide_popup()
@@ -789,7 +792,7 @@ func _remove_marker() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
-	if Keys.hit(event, "map") and not get_tree().paused:
+	if Keys.hit(event, "map") and not get_tree().paused and not game.hud.book_open():
 		if visible:
 			close()
 		else:
@@ -820,8 +823,8 @@ func _draw() -> void:
 		# The panel's fill is see-through; the corner of the game would show through it.
 		draw_rect(frame.grow(-2), Color(UiStyle.PANEL, 1.0))
 		draw_style_box(_panel, frame)
-	Minimap.round_rect(self, well.grow(1), UiStyle.EDGE, CORNER + 1)
-	Minimap.round_rect(self, well, Minimap.UNSEEN, CORNER)
+	MapFrame.round_rect(self, well.grow(1), UiStyle.EDGE, CORNER + 1)
+	MapFrame.round_rect(self, well, Minimap.UNSEEN, CORNER)
 	_draw_scale(_scale_at)
 
 

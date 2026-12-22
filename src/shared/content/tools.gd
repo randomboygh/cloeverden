@@ -22,6 +22,9 @@ const Lang := preload("res://src/shared/content/lang.gd")
 
 ## The classes of tools whose work in the world the engine knows (see can_dig and the rest).
 const WORLD_KINDS := ["axe", "pickaxe", "shovel", "sword", "scythe", "rod", "hoe", "sickle", "can", "ice", "net", "pan"]
+## The `hardness` of ground to dig with a shovel that bare hands and a pickaxe dig too; harder ground (volcanic ash)
+## takes a shovel of that power.
+const SOFT := 1
 ## How far blocks, plants and seeds are placed from the body, in cells.
 const PLACE_REACH := 10
 ## Brushes of the hand that places: squares across the tapped face, two cells one on
@@ -126,7 +129,7 @@ static func use_of(id: String) -> String:
 		return "place"
 	if item.plant != "":
 		return "plant"
-	if item.sow != "" or item.crop != "" or item.get("fertilises", 0.0) > 0.0:
+	if item.sow != "" or item.crop != "" or item.get("fertilises", 0.0) > 0.0 or item.get("keeps_wet", 0.0) > 1.0:
 		return "sow"
 	if item.prop != "none":
 		return "prop"
@@ -166,10 +169,18 @@ static func can_dig(t: Dictionary, m: int) -> bool:
 		"hand":
 			return true
 		"shovel":
-			return t.tool in ["hand", "shovel", "pickaxe"]
+			if rec.hardness <= SOFT:
+				return t.tool in ["hand", "shovel", "pickaxe"]
+			return t.tool == "shovel" and t.power >= rec.hardness
 		"pickaxe", "axe":
 			return t.tool == rec.dig and t.power >= rec.hardness
 	return false
+
+
+## Whether tool `t` breaks deposit `p` (a plant record with `breaks_to`: obsidian on basalt) off the ground it lies on:
+## a tool of its class (`dig`) with the power of its `hardness`.
+static func can_break(t: Dictionary, p: Dictionary) -> bool:
+	return t.tool == p.dig and int(t.get("power", 0)) >= int(p.hardness)
 
 
 ## Whether tool `t` fells a tree, hit after hit, or a bush at one go: an axe.
@@ -264,9 +275,15 @@ static func can_gather(t: Dictionary) -> bool:
 
 ## Why tool `t` cannot dig material `m`, for a message; "" when it can.
 static func why_not(t: Dictionary, m: int) -> String:
-	if can_dig(t, m):
-		return ""
-	var rec: Dictionary = Mat.RECORDS[m]
+	return "" if can_dig(t, m) else lacking(t, Mat.RECORDS[m])
+
+
+## Why tool `t` does not take what record `rec` is of (a material's, a deposit's: its `title`, `dig`, `hardness`), for a
+## message: what the weakest tool of the class does not take either names the one that does.
+static func lacking(t: Dictionary, rec: Dictionary) -> String:
+	var least := least_of(rec.dig, int(rec.hardness))
+	if least != "" and least != least_of(rec.dig, 0):
+		return Lang.line("[needs_this_or_better]", [rec.title, Items.title(least)])
 	match rec.dig:
 		"pickaxe":
 			return "[needs_a_sturdier_pickaxe]" if t.tool == "pickaxe" else Lang.line("[needs_a_pickaxe]", [rec.title])
@@ -275,6 +292,11 @@ static func why_not(t: Dictionary, m: int) -> String:
 		"shovel":
 			return Lang.line("[dug_by_hand_with_a]", [rec.title])
 	return ""
+
+
+## The simplest tool of class `kind` with a power of `power` at least (Items.with_tool), "" for none.
+static func least_of(kind: String, power: int) -> String:
+	return Items.with_tool(kind, power)
 
 
 ## Seconds a swing of tool `t` at a cell of material `m` takes: its `swing`, longer by

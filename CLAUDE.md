@@ -25,7 +25,8 @@ caught up by the weekly thread. Code, comments, commits and PRs are in English.
   screenshots in `cloeverden-builds/`. A `plan/` doc marked PROPOSED or DRAFT describes intent, not code.
 
 ```
-scenes/main.tscn   the one scene (Main, src/client/main.gd builds the modules and runs the frame)
+scenes/start.tscn  the main menu alone (src/client/start.gd: up before the rest of the scripts compile), then main.tscn (Main,
+                   src/client/main.gd builds the modules and runs the frame)
 src/shared/        content/ (mods), world/, game/ (rules, session), net/ (protocol): what the server runs
 src/server/        the server: tick node, player, requests, sockets, saving, tunnel
 src/client/        world/ view/ input/ game/ audio/ ui/ net/: drawing, input, sound, UI, copies of server state
@@ -83,6 +84,10 @@ Every PR description has a Russian `Что нового [вид]: …` line and 
 change (kinds: new, improved, fixed, optimized, core): `.github/pull_request_template.md` has the format and
 how the version `<stage>.<PR>` and the changes list are built.
 
+Players are told what is planned in `ROADMAP.md`: a PR that finishes a line of it takes the line out. The README's
+news are written by `tools/doc_index.py` from `docs/WEEKLY_NEWS.md` (its header has the rules, the videos'
+too), never by hand.
+
 ## Reading cheaply
 
 Context is paid for at every later step: read only what the change reaches.
@@ -116,9 +121,9 @@ locally unless the PR touches content or crafting, and leave `frame_test` to CI 
 | UI only | `run_tests`, screenshots |
 | shaders, scripts that make them | `run_all.sh shaders_android shaders_gl` (each drawn once on Android's renderer and on the browser's), screenshots |
 | content data, recipes, stations, tools, materials, hands | + `validate`, `report`, `balance` (regenerate with `tools/content_report.gd`, `tools/balance_report.gd`, no `--check`), `progress_hunting`, `progress_metal`, `progress_other` |
-| world, generator, chunks, meshes, every frame | `run_tests -- generation mesher chunk_job shapes store`, `frame_test` and `frame_browser` (the same without worker threads, as in the browser; CI) |
+| world, generator, chunks, meshes, every frame | `run_tests -- generation mesher contact_shadow chunk_job shapes store`, `frame_test` and `frame_browser` (the same without worker threads, as in the browser; CI) |
 | saves | `save_test` |
-| network, server, protocol, land rights | `run_tests -- net net_requests far_world session security request_fuzz`, `server_test` |
+| network, server, protocol, land rights | `run_tests -- net net_requests far_world sight session security request_fuzz`, `server_test` |
 
 `tests/run_all.sh [parse validate report balance run_tests save_test progress_hunting progress_metal
 progress_other server_test frame_test frame_browser shaders_android shaders_gl]` runs the Godot checks side by side (`GODOT=path`). Outside GitHub Actions it is quiet:
@@ -136,7 +141,7 @@ puts its thing into the benchmark's novelties (`content/core/bench_world.yaml` `
 «Benchmark»). Locally `godot --headless --path . --script res://tools/perf_probe.gd` gives the numbers the PR's `perf`
 job sets against main (`python3 tools/perf_compare.py <godot> . <main tree>`); the job `phone` plays the web build in a
 browser slowed down fourfold (the start, the shaders' warm-up, the code a frame standing and walking). A red `perf` or
-`phone` (over 25 % slower) is found out and fixed or explained in the PR before the merge. FPS on the phone only from
+`phone` (over 25 % slower; the web build's size and start over 20 %) is found out and fixed or explained in the PR before the merge. FPS on the phone only from
 the run «Новинки».
 
 ## Gotchas

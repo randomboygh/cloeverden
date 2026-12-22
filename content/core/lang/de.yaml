@@ -959,7 +959,6 @@
 "[nothing_allowed]": "nichts erlaubt"
 "[territory_abandoned]": "Gebiet „%s“ aufgegeben: %s"
 "[territory]": "Gebiet „%s“: %s"
-"[editor]": "Editor"
 "[season]": "Jahreszeit"
 
 # src/client/ui/hud_parts.gd
@@ -982,8 +981,6 @@
 "[craft]": "Herstellung"
 "[team_n3]": "Team"
 "[take_the_chest_into_the]": "Truhe in die Tasche nehmen"
-"[sort_by_hand_a_tap]": "Von Hand sortieren: Tippen auf einen zweiten Platz verschiebt das Ding"
-"[sort_except_the_first_row]": "%s sortieren (außer der ersten Reihe)"
 "[place_in_front]": "Vor sich abstellen"
 "[move_to_the_chest]": "In die Truhe legen"
 "[take_everything_from_the_chest]": "Alles aus der Truhe nehmen"
@@ -998,11 +995,7 @@
 "[destroyed]": "Zerstört: %s ×%d"
 "[take_from_the_chest]": "Aus der Truhe nehmen"
 "[move_everything_to_the_chest]": "Alles in die Truhe legen"
-"[except_the_first_row_locked]": " (außer der ersten Reihe: gesperrt)"
-"[first_row_lock_sorting_and]": "Sperre der ersten Reihe: Sortieren und „alles in die Truhe“ lassen sie in Ruhe"
-"[lock_off_the_first_row]": "Sperre aus: die erste Reihe wird mitsortiert, „alles in die Truhe“ legt alles hinein, was passt"
 "[kg_n2]": "%s · %.1f kg"
-"[pick_a_slot_then_where]": "Wähle einen Platz, dann wohin"
 "[pick_a_slot]": "Wähle einen Platz"
 "[empty_pick_up_branches_and]": "Leer: sammle Äste und Beeren"
 "[with_things]": " · mit Sachen"
@@ -1408,7 +1401,7 @@
 "[by_blueprint]": "nach Bauplan"
 "[at_once]": "sofort"
 "[ground_under_a_figure]": "Boden unter einer Figur"
-"[level_it]": "einebnen"
+"[cut_and_legs]": "abtragen, Stützen"
 "[as_it_lies]": "wie er liegt"
 "[server_data]": "Serverdaten"
 "[mod_files_from_servers_s]": "Moddateien von Servern: %s MB"
@@ -1499,6 +1492,7 @@
 "[the_week_in_brief_appears]": "Die Woche in Kürze erscheint in einem Build von der Website."
 "[older_week]": "Frühere Woche"
 "[newer_week]": "Spätere Woche"
+"[ideas_and_feedback]": "Ideen & Feedback"
 "[update_to]": "Auf %s aktualisieren"
 "[new_since]": "Neu seit %s"
 "[new_since_last_run]": "Neu seit deinem letzten Start"
@@ -2971,8 +2965,6 @@
 "[the_ice_lies_on_the_bottom]": "Hier liegt das Eis auf dem Grund: keine Fische darunter"
 
 # src/shared/game/inventory.gd
-"[by_kind]": "nach Art"
-"[by_weight]": "nach Gewicht"
 
 # src/shared/game/placed_build.gd
 "[to_place_it_you_need]": "Zum Aufstellen braucht man ein Werkzeug: %s"

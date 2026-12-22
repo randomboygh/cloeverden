@@ -17,7 +17,8 @@ spawn: [776, 72]
 # the wood (the user's ask 2026-12-10: a fire in the evening and at night in ears, in thick grass; `fires`); the
 # town, rows of things placed in a clearing of a wood on a gentle hill (`town`); the novelties, the latest things of
 # the game in rows in a clearing of a flat pine wood (`novelties`, the run «Новинки»); the reef, the beach of a
-# warm far island (setting `islands`, 2026-12-17) with its coral reef to the north (the run «Новинки»).
+# warm far island (setting `islands`, 2026-12-17) with its coral reef to the north (the run «Новинки»); the steppe,
+# an open patch of it (`lands`), timed plain and in bloom (the run «Новинки», 2026-12-22).
 places:
   forest: [784, -96]
   meadow: [776, 72]
@@ -28,6 +29,11 @@ places:
   town: [1080, 262]
   novelties: [1080, 16]
   reef: [148, 852]
+  steppe: [1380, 68]
+# Patches of another land laid over this one ([biome, its place, cells round it]): an open meadow made a steppe, for
+# the steppe in bloom (the run «Новинки», 2026-12-22): this world's own dry lands have no steppe near.
+lands:
+  - [biomes:steppe, steppe, 64]
 # The campfires and the lights set down by one (the user's ask 2026-12-11: the shadows of several lights at night):
 # the place, the thing, the cells east and south of the place it stands at. Each burns as long as it can hold fuel.
 fires:
@@ -60,10 +66,10 @@ town:
 # kept up to date): rows of them round the place «novelties», as the town's (`rows`: the first thing's cells east and
 # south of the place, how many in a row, how many rows, the cells from one to the next, wide enough for the largest).
 # A thing is its item, or [item, {items: [[item, count]]}] for what it holds (a hive with its bees; a bookcase's
-# books: {books: [cover dyes]}). A thing a feature thread adds goes here (CLAUDE.md «Performance of a feature»), its lights too: they are lit; things that hang on a
+# books: {books: [cover dyes]}; the seconds a stove has to burn: {fuel: 7200}). A thing a feature thread adds goes here (CLAUDE.md «Performance of a feature»), its lights too: they are lit; things that hang on a
 # wall or stand in water have no place here. A thing that has been here a few device runs and costs nothing leaves.
 novelties:
-  rows: [-9, -14, 5, 4, 5]
+  rows: [-12, -14, 6, 4, 5]
   margin: 10
   # Veins laid 6 cells under the grass south of the rows, [ore, columns east and south of the place from, to], so the
   # plants over ore come up over them: copperwort, rustwort, tinwort, silverweed, goldbloom, west to east.
@@ -91,3 +97,12 @@ novelties:
     - [tools:wide_bookcase, {books: [plants:dye_red, "", plants:dye_blue, plants:dye_green, plants:dye_yellow, plants:dye_black, plants:dye_white, plants:dye_purple, plants:dye_ochre, "", plants:dye_pink, plants:dye_brown, plants:dye_grey, plants:dye_red, plants:dye_green, plants:dye_blue]}]
     - tools:banner
     - tools:banner_large
+    - animals:coop_house
+    - animals:coop_hut
+    - [animals:feeder, {items: [[plants:grain, 60]]}]
+    - animals:waterer
+    - [animals:nest, {items: [[animals:egg, 3]]}]
+    - tools:pillow
+    - [tools:soapstone_stove, {fuel: 7200}]
+    - tools:tusk_arch
+    - tools:ice_lantern

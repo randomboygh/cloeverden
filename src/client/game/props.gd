@@ -12,6 +12,7 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
+const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const RoofMap := preload("res://src/client/world/roof_map.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -28,8 +29,13 @@ const TargetLook := preload("res://src/client/game/target_look.gd")
 const PaintingModel := preload("res://src/client/view/painting_model.gd")
 const InsectCase := preload("res://src/client/view/insect_case.gd")
 const TrophyBoard := preload("res://src/client/view/trophy_board.gd")
+const CardModel := preload("res://src/client/view/card_model.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
+const Inventory := preload("res://src/shared/game/inventory.gd")
+const AiRules := preload("res://src/shared/content/ai_rules.gd")
+const Yard := preload("res://src/shared/game/yard.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
 const Bees := preload("res://src/client/game/bees.gd")
@@ -39,6 +45,7 @@ const OreSense := preload("res://src/client/game/ore_sense.gd")
 const WaspSwarms := preload("res://src/client/game/wasps.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
 const BedMarks := preload("res://src/client/game/bed_marks.gd")
+const YardMarks := preload("res://src/client/game/yard_marks.gd")
 const RopeModel := preload("res://src/client/view/rope_model.gd")
 const BarkHang := preload("res://src/client/view/bark_hang.gd")
 
@@ -47,8 +54,11 @@ const BarkHang := preload("res://src/client/view/bark_hang.gd")
 signal rehung(e: Dictionary)
 
 const CELL := WorldData.CELL
-## The key of a fertilised bed's crumbs among the drops' arrays (_fed_arrays).
+## The keys of the crumbs in the beds among the drops' arrays (_fed_arrays): a fertiliser's that goes with the crop, one's
+## that lasts, and of what keeps the bed wet.
 const FED := "|fed"
+const FED_LASTING := "|fed lasting"
+const FED_WET := "|fed wet"
 ## World units the bounding box of a thing flying to the player grows by, so the shear
 ## of the 3/4 view (which draws a thing `y` units north of its place) does not cull it.
 ## The models are scaled down to 1/16 and the margin grows the box before that, so they
@@ -92,6 +102,8 @@ var game
 ## shown (their things in one mesh, and a death sack's glow) by chunk.
 var drop_meshes := {}
 var _drop_arrays := {}
+## Their UV2s for a thing lying turned, by "kind/eighths of a turn" (_turned_uv2s).
+var _drop_turned := {}
 var drop_nodes := {}
 ## The heaps of fertiliser on the fertilised beds by chunk (show_fed), one mesh a chunk.
 var _fed_nodes := {}
@@ -102,9 +114,13 @@ var _models := {}
 var meshes = PropMeshes.new()
 ## The things drawn anew for the heat coming or going (_follow_heat): their entries, a few a frame.
 var _redress_queue: Array[Dictionary] = []
-## The things told in full since they were known from afar (RemotePlaced.renewed), to be drawn as they are: in the
-## order they came, the nearest chunks first (_follow_renewed).
+## The things come with their land while playing (RemotePlaced.still) or told in full since they were known from afar
+## (RemotePlaced.renewed), to be drawn as they are: in the order they came, the nearest chunks first (_follow_renewed).
+## Of them those not drawn at all yet: [cell, item] -> true.
 var _renewed: Array[Dictionary] = []
+var _undrawn := {}
+## How much longer than REDRESS_US a frame the last of them took, in usec: made up for by the frames after it.
+var _overtime := 0
 ## The things drawn unmerged as in the heat whatever the weather (the benchmark's «things unmerged»: as before
 ## optimization row 16).
 var unmerged := false
@@ -194,6 +210,8 @@ var wasps
 var decor
 ## The drops over dry beds and sparkles over ripe ones in the farming mode (BedMarks).
 var bed_marks
+## The marks over the player's animals of the yard near them: what they want, an egg laid, a stroke (YardMarks).
+var yard_marks
 
 
 func _init(g) -> void:
@@ -205,6 +223,7 @@ func _init(g) -> void:
 	wasps = WaspSwarms.new(g)
 	decor = GardenDecor.new(g, self)
 	bed_marks = BedMarks.new(g)
+	yard_marks = YardMarks.new(g)
 
 
 ## Draws the things of `placed` (the client's copy, RemotePlaced) as they come and go
@@ -290,11 +309,37 @@ func remodel() -> void:
 	_standing = {}
 	drop_meshes = {}
 	_drop_arrays = {}
+	_drop_turned = {}
 	for list: Array in [game.placed.things, game.placed.lights]:
 		for e: Dictionary in list:
 			_on_removed(e)
 			if not Items.get_item(e.item).is_empty():
 				_on_added(e)
+	for key: Vector2i in drop_nodes.keys():
+		show_drops(key, true)
+
+
+## The contour switched on or off (VoxelContour.on): what is drawn takes meshes with it or without, the things set down
+## a few a frame, the nearest first (_follow_renewed).
+func recontour() -> void:
+	meshes.recontour()
+	_standing = {}
+	drop_meshes = {}
+	_drop_arrays = {}
+	_drop_turned = {}
+	var things: Array = [] + game.placed.things
+	var here: Vector3 = game.player.position / CELL
+	things.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return here.distance_squared_to(a.cell) < here.distance_squared_to(b.cell))
+	_renewed.append_array(things)
+	for e: Dictionary in game.placed.lights:
+		var node: Node = _nodes.get(e.cell)
+		if node is MeshInstance3D and not node.has_meta("thing"):
+			node.mesh = _light_shape(e, int(node.get_meta("turn", 0)))
+	for rec: Dictionary in _fires.values():
+		game.effects.lay_logs(rec)
+	if _held_new != null and is_instance_valid(_held_new):
+		_held_new.set_meta("key", "")
 	for key: Vector2i in drop_nodes.keys():
 		show_drops(key, true)
 
@@ -321,11 +366,14 @@ func put_light(id: String) -> bool:
 
 
 func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wreath := "", top: Array = [], cold := false,
-		picture := "", stuck: Array = [], covers: Array = []):
-	var key := "%s/%d/%s/%d/%d/%s/%s/%s/%s/%s/%s" % [kind, turn, open, join, water, wreath, ",".join(top), cold, picture, ",".join(stuck),
-		",".join(covers)]
+		picture := "", stuck: Array = [], covers: Array = [], held: Array = []):
+	var key := "%s/%d/%s/%d/%d/%s/%s/%s/%s/%s/%s/%s" % [kind, turn, open, join, water, wreath, ",".join(top), cold, picture,
+		",".join(stuck), ",".join(covers), held]
 	if not _models.has(key):
 		var m = VoxelProps.prop(kind)
+		if not held.is_empty():
+			# What lies in a nest or a feeder (_held_look).
+			m = _with_feed(m, held[1], held[0]) if held[1] != "" else VoxelProps.filled(kind, held[0])
 		if Picture.is_canvas(Items.with_prop(kind)) and not Items.get_item(Items.with_prop(kind)).get("banner", false):
 			# A canvas: its picture and its frame (one model a picture).
 			m = PaintingModel.painted(m, Items.with_prop(kind), picture)
@@ -337,6 +385,9 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		if Items.get_item(item).get("trophy_board", false):
 			# A trophy board: its fish (its picture: the fish's id) mounted on it (one model a kind of fish).
 			m = TrophyBoard.mounted(m, picture)
+		if CardThings.is_card(item):
+			# A collectible card: its front in its grade (one model a card and a grade).
+			m = CardModel.hung(m, picture)
 		if picture != "" and Items.dyeable(item) and Items.is_dye(picture):
 			# Dyed (Placed.sign_text keeps a dyeable thing's dye as its text).
 			var rec := Items.get_item(item)
@@ -376,6 +427,7 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 				for t in 4:
 					if join & (1 << t):
 						joined.set_voxel(Placed.turn_voxels([p], 8, t)[0], m.voxels[p], false)
+			joined.goes_on = join
 			m = joined
 		elif turn != 0 or open:
 			# Turned about the middle of its square (a door swung on its hinge first), as
@@ -391,11 +443,19 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		# hatch or a ladder goes with its building.
 		if Items.prop_category(Items.get_item(item)) != "building":
 			m = m.marked(ChunkMesher.ROOM_VOXEL)
+		if not open and Items.in_wall(Items.get_item(item)):
+			# Shut in its wall: the wall goes on under it, so there is no line of its contour there.
+			m = m.marked(m.marks)
+			m.goes_on = 1 << 4
 		_models[key] = m
 	return _models[key]
 
 
 func _on_added(e: Dictionary, still := false) -> void:
+	if not still and game.ready_to_play and game.placed.still and not Placed.is_light(e):
+		_undrawn[[e.cell, e.item]] = true
+		_renewed.append(e)
+		return
 	_note_hung(e)
 	if Placed.is_light(e):
 		_add_lamp(e)
@@ -407,7 +467,8 @@ func _on_added(e: Dictionary, still := false) -> void:
 			game.effects.put_out(_fires[e.cell])
 		_heat_later()
 		if not Placed.is_hearth(e):
-			_arrive(e, null)
+			if not still:
+				_arrive(e, null)
 			return
 	if Items.get_item(e.item).get("picture", "") != "":
 		_add_sprite(e, still)
@@ -416,17 +477,13 @@ func _on_added(e: Dictionary, still := false) -> void:
 		_add_rope(e, still)
 		return
 	var node := MeshInstance3D.new()
-	var kind: String = Items.get_item(e.item).prop
 	var model = _model_of(e, e.get("turn", 0))
 	node.mesh = meshes.of(model)
 	node.material_override = _material_of(e.item)
-	# A pole two voxels thin is under a texel of the sun's shadow map: its shadow came out a
-	# wide dark slab with a square flag, so it casts none. Glass neither: the sun, the moon
-	# and the fires shine through a window into the room.
-	# A sundial neither: its own shadow is drawn on its plate (GardenDecor).
-	node.set_meta("casts", not (kind in THIN_PROPS or Placed.lets_light(e) or Placed.is_sundial(e)))
+	node.set_meta("casts", _casts(e))
 	node.set_meta("thing", e.item)
 	node.set_meta("text", e.get("text", ""))
+	node.set_meta("contour", VoxelContour.on)
 	node.scale = Vector3.ONE / 16.0
 	node.position = _rest(e)
 	node.layers = PixelView.LAYER_THINGS
@@ -435,6 +492,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 	game.world_root.add_child(node)
 	_nodes[e.cell] = node
 	_add_top_lamps(e)
+	_watch_held(e)
 	if Placed.is_vane(e):
 		_add_vane(e, node)
 	if Hives.is_hive(e):
@@ -448,6 +506,13 @@ func _on_added(e: Dictionary, still := false) -> void:
 	_cut_model(node, e, model)
 	if not still:
 		_arrive(e, node)
+
+
+## Whether thing `e` casts a shadow of the sun. A pole two voxels thin is under a texel of its map: its shadow came
+## out a wide dark slab with a square flag, so it casts none. Glass neither: the sun, the moon and the fires shine
+## through a window into the room. A sundial neither: its own shadow is drawn on its plate (GardenDecor).
+static func _casts(e: Dictionary) -> bool:
+	return not (Items.get_item(e.item).prop in THIN_PROPS or Placed.lets_light(e) or Placed.is_sundial(e))
 
 
 ## Rope `e` left hanging (Ropes) drawn down its cliff's face from the hook (RopeModel); thrown while playing, its
@@ -500,7 +565,7 @@ func _cut_model(node: MeshInstance3D, e: Dictionary, model) -> void:
 	node.set_meta("whole_shadow", casts)
 	node.set_meta("box", whole.get_aabb())
 	var cut = model.cut_below(rows)
-	node.mesh = cut.build_mesh() if meshes.hot else cut.build_merged_mesh()
+	node.mesh = cut.build_mesh(null, VoxelContour.EACH) if meshes.hot else cut.build_merged_mesh()
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if casts != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 		var shadow := MeshInstance3D.new()
@@ -565,56 +630,65 @@ func _on_renewed(e: Dictionary, _whose: bool) -> void:
 	_renewed.append(e)
 
 
-## Draws the things told in full as they are, REDRESS_US a frame: they stand some forty metres off, and a base coming
-## near all at once would stop the frame. On the loading screen all at once.
+## Draws the things come with their land and those told in full as they are, REDRESS_US a frame: they stand some forty
+## metres off, and a base coming near all at once would stop the frame. On the loading screen all at once.
 func _follow_renewed() -> void:
-	if _renewed.is_empty():
+	_overtime = maxi(0, _overtime - REDRESS_US)
+	if _renewed.is_empty() or game.ready_to_play and _overtime > 0:
 		return
-	var till := Time.get_ticks_usec() + REDRESS_US if game.ready_to_play else -1
+	var began := Time.get_ticks_usec()
+	var till := began + REDRESS_US if game.ready_to_play else -1
 	var done := 0
 	while done < _renewed.size() and _renew(_renewed[done], till):
 		done += 1
 	_renewed = _renewed.slice(done)
+	_overtime = Time.get_ticks_usec() - began
 
 
 ## Draws thing `e` as it is now; false when the frame's time (`till`, usec, -1 no end) was over before it was done:
-## what a new look needs (its model, its mesh, its shadow's) is made one a frame and kept, the rest next time.
+## what a new look needs (its model, its meshes, PropMeshes.ready) is made a part a frame and kept, the rest next time.
 func _renew(e: Dictionary, till: int) -> bool:
 	if not game.placed.stands(e):
 		return true
-	if _fires.has(e.cell):
-		if (_fires[e.cell].fire != null) != e.lit:
-			_on_lit_changed(e)
-		_on_fuel_changed(e)
-	var node: Node = _nodes.get(e.cell)
-	# Two things may share a north-west cell (a mat by a door): only its own node.
-	if node == null or node.get_meta("thing", e.item) != e.item:
-		return true
-	if node.has_meta("cut_model"):
+	var first := _undrawn.has([e.cell, e.item])
+	var node: Node = null
+	if not first:
+		if _fires.has(e.cell):
+			if (_fires[e.cell].fire != null) != e.lit:
+				_on_lit_changed(e)
+			_on_fuel_changed(e)
+		node = _nodes.get(e.cell)
+		# Two things may share a north-west cell (a mat by a door): only its own node.
+		if node == null or node.get_meta("thing", e.item) != e.item:
+			return true
+	if _has_model(e) if first else node.has_meta("cut_model"):
 		var model = _model_of(e, int(e.get("turn", 0)))
-		if node.get_meta("cut_model") == model and node.get_meta("text", "") == e.get("text", ""):
+		if not first and node.get_meta("cut_model") == model and node.get_meta("text", "") == e.get("text", "") \
+				and node.get_meta("contour", VoxelContour.on) == VoxelContour.on:
 			if e.has("top"):
 				_add_top_lamps(e)
 			return true
-		for part: Callable in [meshes.of, meshes.caster] if node.get_meta("casts", true) else [meshes.of]:
-			if _late(till):
-				return false
-			part.call(model)
-	if _late(till):
+		if not meshes.ready(model, _casts(e), till):
+			return false
+	if till >= 0 and Time.get_ticks_usec() > till:
 		return false
-	_on_removed(e)
-	_gone.erase(e.cell)
+	if first:
+		_undrawn.erase([e.cell, e.item])
+	else:
+		_on_removed(e)
+		_gone.erase(e.cell)
 	_on_added(e, true)
 	return true
 
 
-static func _late(till: int) -> bool:
-	return till >= 0 and Time.get_ticks_usec() > till
+## Whether thing `e` is drawn as a model of its own: not a campfire (Effects) nor a flat picture (_add_sprite).
+static func _has_model(e: Dictionary) -> bool:
+	return (not Placed.is_fire(e) or Placed.is_hearth(e)) and Items.get_item(e.item).get("picture", "") == ""
 
 
-## Whether things are still being drawn anew for the heat coming or going (_follow_heat).
+## Whether things are still being drawn anew: the heat coming or going (_follow_heat), the contour switched (recontour).
 func redressing() -> bool:
-	return not _redress_queue.is_empty() or (unmerged or game.effects.heat_haze() > 0.0) != meshes.hot
+	return not _redress_queue.is_empty() or not _renewed.is_empty() or (unmerged or game.effects.heat_haze() > 0.0) != meshes.hot
 
 
 ## Thing model `node` drawn whole again as it was before _cut_model cut it.
@@ -656,9 +730,54 @@ func _model_of(e: Dictionary, turn: int):
 		# Its gnomon stays to the north, its marks where the sun puts the shadow (GardenDecor).
 		turn = 0
 	return _model(Items.get_item(e.item).prop, turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
-		e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Items.dyeable(e.item) else str(Placed.trophy_of(e).get("fish", "")),
-		e.get("stuck", []), e.get("books", []).map(func(t: String) -> String: return Books.read(t).cover))
+		e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Items.dyeable(e.item) or Placed.is_card(e) else str(Placed.trophy_of(e).get("fish", "")),
+		e.get("stuck", []), e.get("books", []).map(func(t: String) -> String: return Books.read(t).cover), _held_look(e))
 
+
+## At most so many pieces of food lie on the floor of a feeder, more heap it up to its rim (_held_look).
+const FEED_LOW := 10
+## What is seen in each store drawn with what it holds (_held_look), by its cell.
+var _held_looks := {}
+
+
+## What store `e` is drawn with in it (_model): [how much, what]. A nest by the eggs in it: as many as it has models
+## for (`fill_models`), "". A feeder by the first food in it an animal of the yard eats: 1 a little, 2 full, that food.
+## [] for nothing to be seen.
+static func _held_look(e: Dictionary) -> Array:
+	if e.get("items") == null:
+		return []
+	var forms := int(Items.get_item(e.item).get("fill_models", 0))
+	if forms <= 0 and not Yard.is_feeder(e):
+		return []
+	var n := 0
+	var food := ""
+	for s in e.items.slots:
+		if s == null:
+			continue
+		if forms > 0:
+			n += Inventory.count_of(s) if AiRules.is_laid(s[0]) else 0
+		elif (food == "" or food == s[0]) and AiRules.is_feed(s[0]):
+			food = s[0]
+			n += Inventory.count_of(s)
+	if n <= 0:
+		return []
+	return [mini(n, forms), ""] if forms > 0 else [1 if n <= FEED_LOW else 2, food]
+
+
+## Listens to what is in store `e` drawn with what it holds, to draw it anew when that is seen to change.
+func _watch_held(e: Dictionary) -> void:
+	if e.get("items") == null or not (Yard.is_feeder(e) or int(Items.get_item(e.item).get("fill_models", 0)) > 0):
+		return
+	_held_looks[e.cell] = _held_look(e)
+	var tell := _on_held.bind(e.cell)
+	if not e.items.changed.is_connected(tell):
+		e.items.changed.connect(tell)
+
+
+func _on_held(cell: Vector3i) -> void:
+	var e: Dictionary = game.placed.at(cell)
+	if not e.is_empty() and _nodes.has(e.cell) and _held_looks.has(e.cell) and _held_looks[e.cell] != _held_look(e):
+		_on_opened(e)
 
 
 ## The colours of a book's spine on a bookcase: the middle shade of its cover's dye (Books), its own leather
@@ -728,7 +847,7 @@ func _add_top_lamps(e: Dictionary) -> void:
 			for p: Vector3i in w.voxels:
 				top = maxi(top, p.y + 1)
 		var at := Placed.top_point(e, slot) + Vector3(0.0, top / 16.0 + 0.03, 0.0)
-		recs.append(game.effects.add_lamp(at, float(item.get("top_light", 0.0)), {}, null, false, Items.candle_flame(Placed.top_thing(e, slot))))
+		recs.append(game.effects.add_lamp(at, float(item.get("top_light", 0.0)), {}, Placed.top_thing(e, slot)))
 	if not recs.is_empty():
 		_top_lamps[e.cell] = recs
 
@@ -767,6 +886,8 @@ static func _with_wreath(m, wreath: String):
 ## each step a share of the layers of its basin (_with_water), in WATER_COLOR.
 const WATER_STEPS := 8
 const WATER_COLOR := Color(0.33, 0.52, 0.74)
+## A food with no model of its own lies in a feeder in this colour (_with_feed).
+const FEED_COLOR := Color(0.86, 0.73, 0.4)
 ## The step each rain catcher drawn shows, by its cell.
 var _water_steps := {}
 
@@ -838,7 +959,8 @@ static func sprite_view(turn: int) -> int:
 ## once it moves (_recut); the bees of the hives fly (Bees), the shellfish in the sand breathe
 ## bubbles (ClamBubbles), a bottle lying near glints (DropGlints), ore behind the stone struck glints (OreSense); once the camera has turned, the things drawn as pictures show
 ## the view of them it looks at now; the wind chimes swing and the sundials' shadows turn (GardenDecor); in the
-## farming mode drops hang over the dry beds and sparkles over the ripe (BedMarks).
+## farming mode drops hang over the dry beds and sparkles over the ripe (BedMarks); marks over the player's
+## animals near (YardMarks).
 func update() -> void:
 	var cut: int = game.chunks.build_cut + 1 if game.chunks.build_cut >= 0 else -1
 	if cut != _cut_at:
@@ -854,6 +976,7 @@ func update() -> void:
 	wasps.update()
 	decor.update()
 	bed_marks.update((game as Node).get_process_delta_time() if game is Node else 0.0)
+	yard_marks.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	if _sprite_things.is_empty() or PixelView.up == _sprite_up:
 		return
 	_sprite_up = PixelView.up
@@ -911,11 +1034,62 @@ func _on_water_changed(e: Dictionary) -> void:
 		_on_opened(e)
 
 
-## Model `m` with water standing in its basin up to `step` of WATER_STEPS: the basin is
-## each empty voxel that, in its own layer, is shut in by the model's voxels (not reached
-## from outside the model going north, south, east or west), over the lowest such layer;
-## the water fills its layers from the bottom up, at least one when there is any.
+## Model `m` with water standing in its basin (_basin) up to `step` of WATER_STEPS: the water
+## fills its layers from the bottom up, at least one when there is any.
 static func _with_water(m, step: int):
+	var layers := _basin(m)
+	if layers.is_empty():
+		return m
+	var filled = _copy_of(m)
+	var n := maxi(1, ceili(float(step) / WATER_STEPS * layers.size()))
+	for i in mini(n, layers.size()):
+		for p: Vector3i in layers[i]:
+			filled.set_voxel(p, WATER_COLOR * (1.08 if i == n - 1 and (p.x + p.z) % 5 == 0 else 1.0))
+	return filled
+
+
+## Feeder model `m` with food `id` in its trough (_basin): a `step` of 1 lies on its floor, 2 is heaped to its rim. Its
+## top is dappled and ragged along the boards, in the two commonest colours of that food as it lies on the ground.
+static func _with_feed(m, id: String, step: int):
+	var layers := _basin(m)
+	if layers.is_empty():
+		return m
+	var counts := {}
+	var lies = VoxelProps.drop(Items.get_item(id))
+	for c: Color in (lies.voxels.values() if lies != null else [FEED_COLOR]):
+		counts[c] = counts.get(c, 0) + 1
+	var shades := counts.keys()
+	shades.sort_custom(func(a: Color, b: Color) -> bool: return counts[a] > counts[b])
+	shades = shades.slice(0, 2)
+	shades.sort_custom(func(a: Color, b: Color) -> bool: return a.get_luminance() > b.get_luminance())
+	var pale: Color = shades[0]
+	var dark: Color = shades[-1] if shades.size() > 1 else pale * 0.8
+	var filled = _copy_of(m)
+	var last := mini(step, layers.size()) - 1
+	for i in last + 1:
+		for p: Vector3i in layers[i]:
+			if i < last:
+				filled.set_voxel(p, dark)
+				continue
+			var by_board := [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)].any(
+				func(d: Vector3i) -> bool: return m.voxels.has(p + d))
+			if not by_board or (p.x + p.z) % 3 > 0:
+				filled.set_voxel(p, pale if (p.x * 3 + p.z * 5) % 7 > 1 else dark)
+	return filled
+
+
+## A copy of model `m` to put more voxels into.
+static func _copy_of(m):
+	var copy = m.get_script().new()
+	for p: Vector3i in m.voxels:
+		copy.set_voxel(p, m.voxels[p], m.foliage.has(p))
+	return copy
+
+
+## The basin of model `m`, its layers from the lowest up: each empty voxel that, in its own
+## layer, is shut in by the model's voxels (not reached from outside the model going north,
+## south, east or west).
+static func _basin(m) -> Array:
 	var lo := Vector3i(1 << 20, 1 << 20, 1 << 20)
 	var hi := -lo
 	for p: Vector3i in m.voxels:
@@ -943,20 +1117,13 @@ static func _with_water(m, step: int):
 					inside.append(Vector3i(x, y, z))
 		if not inside.is_empty():
 			layers.append(inside)
-	if layers.is_empty():
-		return m
-	var filled = m.get_script().new()
-	for p: Vector3i in m.voxels:
-		filled.set_voxel(p, m.voxels[p], m.foliage.has(p))
-	var n := maxi(1, ceili(float(step) / WATER_STEPS * layers.size()))
-	for i in mini(n, layers.size()):
-		for p: Vector3i in layers[i]:
-			filled.set_voxel(p, WATER_COLOR * (1.08 if i == n - 1 and (p.x + p.z) % 5 == 0 else 1.0))
-	return filled
+	return layers
 
 
 ## Door `e` swung, or fence `e` joins its neighbours anew: drawn anew.
 func _on_opened(e: Dictionary) -> void:
+	if _undrawn.has([e.cell, e.item]):
+		return
 	if _nodes.has(e.cell):
 		_nodes[e.cell].queue_free()
 		_nodes.erase(e.cell)
@@ -964,6 +1131,9 @@ func _on_opened(e: Dictionary) -> void:
 
 
 func _on_removed(e: Dictionary) -> void:
+	if _undrawn.erase([e.cell, e.item]):
+		return
+	_held_looks.erase(e.cell)
 	_sprite_things.erase(e.cell)
 	_vanes.erase(e.cell)
 	bees.remove(e.cell)
@@ -1130,9 +1300,14 @@ static func _light_mesh(m) -> ArrayMesh:
 func _turn_light(node: MeshInstance3D, e: Dictionary, turn: int) -> void:
 	if node.get_meta("turn", int(e.get("turn", 0))) == turn:
 		return
-	var hang := Placed.hang_of(e)
-	node.mesh = _standing_turned(e.item, turn) if hang == Placed.HANG_NONE else _hung(e.item, hang, turn, _low(e.cell)).mesh
+	node.mesh = _light_shape(e, turn)
 	node.set_meta("turn", turn)
+
+
+## The mesh of light `e` turned `turn` quarters, standing or hung.
+func _light_shape(e: Dictionary, turn: int) -> Mesh:
+	var hang := Placed.hang_of(e)
+	return _standing_turned(e.item, turn) if hang == Placed.HANG_NONE else _hung(e.item, hang, turn, _low(e.cell)).mesh
 
 
 ## Where the model of thing `e` stands: its north-west cell's corner, a light's in the middle
@@ -1212,7 +1387,7 @@ func hold_at(e: Dictionary, corner: Vector3i, turn := -1) -> bool:
 	turn = int(e.get("turn", 0)) if turn < 0 else turn
 	if Placed.rest_of(e.item) == Placed.ON_WALL:
 		# Its back to the wall there, as the server will hang it (Placed.move).
-		turn = game.placed.wall_turn(corner, turn)
+		turn = game.placed.wall_turn(e.item, corner, turn)
 	if light:
 		_turn_light(node, e, turn)
 	else:
@@ -1258,11 +1433,11 @@ static func _campfire(id: String) -> bool:
 
 
 ## The mesh of the model of thing `id` turned `turn`, shut (a ghost thing of the blueprint,
-## PlanThings); null for one with no model of its own (ghostly).
+## PlanThings, whose shader draws no contour); null for one with no model of its own (ghostly).
 func model_mesh(id: String, turn: int) -> Mesh:
 	if not ghostly(id):
 		return null
-	return _model(Items.get_item(id).prop, posmod(turn, 4)).build_mesh()
+	return _model(Items.get_item(id).prop, posmod(turn, 4)).build_mesh(null, VoxelContour.NONE)
 
 
 ## The mesh of ghost thing `id` of the blueprint turned `turn` at `cell` (PlanThings): a thing's model shut
@@ -1407,8 +1582,7 @@ func _add_lamp(e: Dictionary) -> void:
 	if not hung.is_empty():
 		# One hung burns where its light hangs, not over the top of its chain or bracket.
 		lift = (hung.mid if cold is Color else (hung.low if item.get("glow_inside", false) else hung.top)) / 16.0 + Vector3(0.0, 0.03, 0.0)
-	_lamps[e.cell] = game.effects.add_lamp(node.position + lift, float(item.get("light", 0.0)), e, cold, Items.blinks(e.item),
-		Items.candle_flame(e.item))
+	_lamps[e.cell] = game.effects.add_lamp(node.position + lift, float(item.get("light", 0.0)), e)
 
 
 ## Light `id` hung as `hang` says (Placed.hang_of: on the wall of side SIDES[hang - 1], or from the ceiling turned
@@ -1449,6 +1623,8 @@ func _low(cell: Vector3i) -> bool:
 
 
 func _on_lit_changed(e: Dictionary) -> void:
+	if _undrawn.has([e.cell, e.item]):
+		return
 	if e.lit:
 		game.effects.remove_campfire(_fires[e.cell])
 		_add_fire(e)
@@ -1579,8 +1755,9 @@ func show_drops(key: Vector2i, whole := false, came := false) -> void:
 		var turn := Basis(Vector3.UP, -snappedf(d[2], PI / 4.0))
 		parts[0].append_array(Transform3D(turn.scaled(Vector3.ONE / 16.0), d[1]) * (arrays[0] as PackedVector3Array))
 		parts[1].append_array(Transform3D(turn, Vector3.ZERO) * (arrays[1] as PackedVector3Array))
-		for i in range(2, 5):
-			parts[i].append_array(arrays[i])
+		parts[2].append_array(arrays[2])
+		parts[3].append_array(_turned_uv2s(d[0], posmod(roundi(d[2] / (PI / 4.0)), 8)))
+		parts[4].append_array(arrays[4])
 		if d[0] == Items.SACK:
 			span[3] = game.effects.sack_glow(d[1])
 			nodes.append(span[3])
@@ -1707,9 +1884,8 @@ func _dropping_now(key: Vector2i, d: Array) -> bool:
 	return false
 
 
-## Shows a little heap of the fertiliser's model (the first item with `fertilises`, compost) on
-## each fertilised bed of chunk `key` (WorldActions.fed_of), all in one mesh; called when
-## the chunk's plants are drawn anew (ChunkStreamer), as a bed's record changes with them.
+## Shows the crumbs of what was put in each bed of chunk `key` (_crumbs_of: compost, volcanic ash, pumice), all in
+## one mesh; called when the chunk's plants are drawn anew (ChunkStreamer), as a bed's record changes with them.
 func show_fed(key: Vector2i) -> void:
 	hide_fed(key)
 	var beds: Dictionary = game.world.fields_in(key)
@@ -1717,23 +1893,19 @@ func show_fed(key: Vector2i) -> void:
 		return
 	var arrays := []
 	for cell: Vector3i in beds:
-		if WorldActions.fed_of(beds[cell]) <= 1.0:
-			continue
-		var one := _fed_arrays()
-		if one.is_empty():
-			return
-		if arrays.is_empty():
-			for a in one:
-				var none = a.duplicate()
-				none.clear()
-				arrays.append(none)
-		# Turned a quarter or not, which keeps the crumbs between the crop's rows.
-		var turn := Basis(Vector3.UP, -PI / 2.0 * float(hash(cell) & 3))
-		var at := Vector3(cell.x + 0.5, cell.y + 1.0, cell.z + 0.5) * CELL
-		arrays[0].append_array(Transform3D(turn.scaled(Vector3.ONE / 16.0), at) * (one[0] as PackedVector3Array))
-		arrays[1].append_array(Transform3D(turn, Vector3.ZERO) * (one[1] as PackedVector3Array))
-		for i in range(2, 5):
-			arrays[i].append_array(one[i])
+		for one: Array in _crumbs_of(beds[cell]):
+			if arrays.is_empty():
+				for a in one:
+					var none = a.duplicate()
+					none.clear()
+					arrays.append(none)
+			# Turned a quarter or not, which keeps the crumbs between the crop's rows.
+			var turn := Basis(Vector3.UP, -PI / 2.0 * float(hash(cell) & 3))
+			var at := Vector3(cell.x + 0.5, cell.y + 1.0, cell.z + 0.5) * CELL
+			arrays[0].append_array(Transform3D(turn.scaled(Vector3.ONE / 16.0), at) * (one[0] as PackedVector3Array))
+			arrays[1].append_array(Transform3D(turn, Vector3.ZERO) * (one[1] as PackedVector3Array))
+			for i in range(2, 5):
+				arrays[i].append_array(one[i])
 	if arrays.is_empty():
 		return
 	var surface := []
@@ -1766,21 +1938,37 @@ func hide_fed(key: Vector2i) -> void:
 		_fed_nodes.erase(key)
 
 
-## The crumbs a fertilised bed shows as arrays of a mesh (see _arrays_of): the model
-## `<model>_bed` of the first item with `fertilises` (compost), else its own model; [] for none.
-func _fed_arrays() -> Array:
-	if _drop_arrays.has(FED):
-		return _drop_arrays[FED]
+## The crumbs the bed of record `f` shows, each as arrays of a mesh (_fed_arrays): its fertiliser's (compost, or ash that
+## lasts several harvests: WorldActions.lasts_of), and the pumice in it (keeps_of).
+func _crumbs_of(f: Array) -> Array:
+	var out := []
+	if WorldActions.fed_of(f) > 1.0:
+		out.append(_fed_arrays(FED if WorldActions.lasts_of(f) == 0 else FED_LASTING))
+	if WorldActions.keeps_of(f) > 1.0:
+		out.append(_fed_arrays(FED_WET))
+	return out.filter(func(one: Array) -> bool: return not one.is_empty())
+
+
+## The crumbs of kind `kind` (FED and on) as arrays of a mesh (see _arrays_of): the model `<model>_bed` of the first item
+## put in a bed for it, else its own model; [] for none.
+func _fed_arrays(kind: String) -> Array:
+	if _drop_arrays.has(kind):
+		return _drop_arrays[kind]
 	var arrays := []
 	for id: String in Items.IDS:
 		var item := Items.get_item(id)
-		if item.get("fertilises", 0.0) <= 0.0:
+		var of := ""
+		if item.get("fertilises", 0.0) > 0.0:
+			of = FED if item.feeds_for <= 1 else FED_LASTING
+		elif item.get("keeps_wet", 0.0) > 1.0:
+			of = FED_WET
+		if of != kind:
 			continue
 		var model = VoxelProps.of_item(item, true, "_bed")
 		if model == null:
 			model = VoxelProps.drop(item)
 		if model != null:
-			var a: Array = (model.build_mesh() as ArrayMesh).surface_get_arrays(0)
+			var a: Array = (model.build_mesh(null, VoxelContour.NONE) as ArrayMesh).surface_get_arrays(0)
 			var index: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 			for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
 				var from = a[k]
@@ -1790,7 +1978,7 @@ func _fed_arrays() -> Array:
 					to[i] = from[index[i]]
 				arrays.append(to)
 		break
-	_drop_arrays[FED] = arrays
+	_drop_arrays[kind] = arrays
 	return arrays
 
 
@@ -1973,6 +2161,14 @@ func _arrays_of(kind: String) -> Array:
 			arrays.append(to)
 	_drop_arrays[kind] = arrays
 	return arrays
+
+
+## The UV2s of `_arrays_of(kind)` for a thing lying turned `eighths` of a turn (VoxelContour.turned).
+func _turned_uv2s(kind: String, eighths: int) -> PackedVector2Array:
+	var key := "%s/%d" % [kind, eighths]
+	if not _drop_turned.has(key):
+		_drop_turned[key] = VoxelContour.turned(_arrays_of(kind)[3], eighths)
+	return _drop_turned[key]
 
 
 ## Culls `node` (a model of the things placed or lying) by the box of what it draws in

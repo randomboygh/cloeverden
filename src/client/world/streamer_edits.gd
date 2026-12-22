@@ -59,13 +59,13 @@ func holes_empty() -> bool:
 ## Builds the columns round cell `cell` again, its chunk first (see on_cell_changed).
 func _remesh_around(cell: Vector3i) -> void:
 	var home := WorldData.chunk_key(cell.x, cell.z)
-	var r := ChunkMesher.reach(world, cell)
-	var keys := {}
-	for dz in range(-r, r + 1):
-		for dx in range(-r, r + 1):
-			keys[WorldData.chunk_key(cell.x + dx, cell.z + dz)] = true
 	# Within each chunk only those columns are built again (see run_jobs), if it was kept.
-	var around := Rect2i(cell.x - r, cell.z - r, 2 * r + 1, 2 * r + 1)
+	var around := ChunkMesher.around(world, cell, kept[home][0] if kept.has(home) else null)
+	var keys := {}
+	var last := WorldData.chunk_key(around.end.x - 1, around.end.y - 1)
+	for z in range(WorldData.chunk_key(0, around.position.y).y, last.y + 1):
+		for x in range(WorldData.chunk_key(around.position.x, 0).x, last.x + 1):
+			keys[Vector2i(x, z)] = true
 	# A block put where water may have been: the plants that grow near water look
 	# farther than the columns round it (see wet_rects).
 	var m := world.get_cell(cell.x, cell.y, cell.z)
@@ -143,6 +143,11 @@ func remesh_chunk(key: Vector2i) -> void:
 	if job != null and job.key == key and not job.edit:
 		_drop_job()
 	_unstash(key)
+	if kept.has(key):
+		# A trunk a storm laid there came with the chunk sent again: it shades the ground of those beside too.
+		for col: Vector2i in world.tree_chunks.get(key, {}):
+			if not kept[key][0].lying.has(col) and ChunkMesher.WoodShade.lying_rect(world, col).has_area():
+				_remesh_around(Vector3i(col.x, 0, col.y))
 	dirty_chunks[key] = true
 	dirty_rects[key] = Rect2i(key * CHUNK, Vector2i(CHUNK, CHUNK))
 	wet_rects.erase(key)

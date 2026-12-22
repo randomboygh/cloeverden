@@ -4,6 +4,8 @@ extends "res://src/shared/game/actions_gather.gd"
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Placed := preload("res://src/shared/game/placed_kinds.gd")
+## `who` struck another player or an animal, or shot (Sight.reveal: seen in the dark by all those near a while).
+signal attacked(who)
 ## The wait after the action button found nothing to do, in seconds.
 const IDLE_SWING := 0.3
 ## The animals (Wildlife) blows land on; null where there are none (a client's copy of
@@ -45,6 +47,7 @@ func strike(who, far := true, dir := Vector2.ZERO) -> Dictionary:
 	if other != null:
 		if not who.act("swing"):
 			return {}
+		attacked.emit(who)
 		var tool: Dictionary = weapon if not weapon.is_empty() else who.tool()
 		var landed: bool = fights.strike(who, other, drawn_blow(who, tool, tool.power), at)
 		if tool.tool != "hand":
@@ -59,6 +62,7 @@ func strike(who, far := true, dir := Vector2.ZERO) -> Dictionary:
 		return _strike_dummy(who, way, wildlife.STRIKE_REACH if far else wildlife.STRIKE_CLOSE)
 	if not who.act("swing", "hunt"):
 		return {}
+	attacked.emit(who)
 	var arm := Tools.weapon(who.held())
 	var t: Dictionary = arm if not arm.is_empty() else who.tool()
 	var where: Vector3 = a.pos
@@ -93,6 +97,7 @@ func _strike_dummy(who, way: Vector2, reach: float) -> Dictionary:
 		who.use_tool()
 	var sk = who.get("skills")
 	train(who, e, t.swing)
+	did.emit(who, "training", e.item)
 	var done := _work(t.swing * (sk.pace(role) if sk != null else 1.0), "", Placed.center(e))
 	done.hit = true
 	return done
@@ -123,6 +128,17 @@ static func train(who, e: Dictionary, seconds: float) -> bool:
 	return true
 
 
+## The number `who` is known by as an owner (Player.id; 0 for one without).
+static func owner_id(who) -> int:
+	return int(who.get("id")) if "id" in who else 0
+
+
+## Whether tame animal `a` is `who`'s: their own or one of their team's.
+func keeps(who, a) -> bool:
+	var id := owner_id(who)
+	return a.owner == id or (territory != null and territory.teams != null and territory.teams.together(a.owner, id))
+
+
 ## Animal `a` takes a blow of `power` from `who`, meeting it in `lands` seconds (see
 ## Wildlife.hurt); if it dies, its carcass (its species' `carcass`) is left on the ground
 ## where it fell. One with frames of death (its species' `death`) lies there itself till
@@ -132,7 +148,7 @@ func _wound(who, a, power: int, lands := 0.0) -> void:
 	var where: Vector3 = a.pos
 	if not _may(who, _cell_at(where), "hit_animals"):
 		return
-	if a.owner >= 0 and a.owner != (int(who.get("id")) if "id" in who else 0):
+	if a.owner >= 0 and not keeps(who, a):
 		# Another's tame animal (ActionsTame).
 		return
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
@@ -329,6 +345,7 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 		who.draw_from = INF
 	if not who.act("swing", "hunt"):
 		return {}
+	attacked.emit(who)
 	var at: Vector3 = who.position
 	var from := at + Vector3(0.0, 0.6, 0.0)
 	var s: Vector2i = who.facing_step()
@@ -398,6 +415,7 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	var struck: bool = foe != null and fights.strike(who, foe, power, at)
 	if not target.is_empty():
 		train(who, target, item.swing)
+		did.emit(who, "training", target.item)
 		# An arrow or a stone sticks in it (a thrown spear keeps its wear: it falls at its foot, as when it is full).
 		land = fall_through(_cell_at(end))
 	if target.is_empty() or ammo == item.id or not placed.stick(target, ammo):

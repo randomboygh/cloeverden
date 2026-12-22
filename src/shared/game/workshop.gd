@@ -33,6 +33,9 @@ const Clock := preload("res://src/shared/game/clock.gd")
 const PARTS_NONE := 0
 const PARTS_WITH := 1
 const PARTS_ONLY := 2
+## In their place: start leaves the work at its station as a batch that goes on by itself
+## (takes_batch, leave), nothing queued.
+const AS_BATCH := 3
 
 ## How far from the character a station works, in world units (as far as a placed
 ## thing is used, see Gathering.REACH).
@@ -43,6 +46,8 @@ const CHEST_REACH := Stock.REACH
 signal changed
 ## Recipe `recipe` was made and what it makes put into the bag (or a chest near, _receive).
 signal made(recipe: Dictionary)
+## Thing `id` came out beside what a recipe makes (its `also`): a pearl in a mussel.
+signal beside(id: String)
 
 var who
 ## The placed things (Placed), for the stations near.
@@ -132,9 +137,11 @@ func _on_queue_changed() -> void:
 	changed.emit()
 
 
-## Notes what the bag holds now (after a save is loaded) without announcing it.
+## Notes what the bag holds now and what the skills open (after a save is loaded: its skills come after its knowledge,
+## and their levels may cost less than when it was saved) without announcing it.
 func settle() -> void:
 	knowledge.look_at(who.inventory, false)
+	knowledge.learn(false)
 
 
 ## The stations near the character that it may use (a claim's: with its rights): item id -> true.
@@ -183,17 +190,18 @@ func take_back_all() -> int:
 	return who.inventory.grow(0)
 
 
-## Why recipe `r` cannot be started now; "" when it can.
-func why_not(r: Dictionary) -> String:
-	return _why_not(r, stock())
+## Why recipe `r` cannot be started now (with `batch`, left at its station as a batch,
+## takes_batch); "" when it can.
+func why_not(r: Dictionary, batch := false) -> String:
+	return _why_not(r, stock(), batch)
 
 
-## Why recipe `r` cannot be started now with what `from` (a Stock or a bag) holds.
-func _why_not(r: Dictionary, from) -> String:
+## Why recipe `r` cannot be started now with what `from` (a Stock or a bag) holds (see why_not).
+func _why_not(r: Dictionary, from, batch := false) -> String:
 	if not knowledge.knows(r) and not Crafting.level_reached(r, knowledge.skills):
 		return Lang.line("[needs_skill]", [Skills.of_role(Crafting.skill_role(r)).title, int(r.level)])
 	var why := Crafting.why_not(r, from, stations(), season())
-	if why == "" and works_alone(r):
+	if why == "" and (works_alone(r) or batch and takes_batch(r)):
 		var e := alone_station(r)
 		if e.is_empty() or (e.items.room_for(r.makes) < 1 if Crafting.puts(r) \
 				else Inventory.slots_for(Crafting.outputs(r, queue.serial)) > e.items.slots.count(null)):
@@ -211,15 +219,18 @@ func season() -> int:
 ## with dye `dye` (one of it each time; "" none); returns how many. With `parts`
 ## PARTS_WITH (the player's switch «Делать вместе с заготовками») the parts it lacks are
 ## queued before it where what is there makes them (parts_plan); with PARTS_ONLY only
-## those parts are queued (the craft tab's «>|»), and how many of them is returned.
+## those parts are queued (the craft tab's «>|»), and how many of them is returned. With
+## AS_BATCH it is left at a station that takes one (leave), at any other queued as ever.
 func start(r: Dictionary, times := 1, dye := "", parts := PARTS_NONE) -> int:
 	var from = stock()
 	var why_dye := dye_why_not(r, dye, from)
 	if why_dye != "":
 		who.nag("craft", why_dye)
 		return 0
-	if works_alone(r):
+	if works_alone(r) or parts == AS_BATCH and takes_batch(r):
 		return leave(r, times, dye, from)
+	if parts == AS_BATCH:
+		parts = PARTS_NONE
 	var n := 0
 	while n < times and _why_not(r, from) == "" and queue.add(r, from, dye):
 		n += 1
@@ -245,29 +256,54 @@ static func works_alone(r: Dictionary) -> bool:
 	return r.get("at", "") != "" and (Items.alone(r.at) > 0.0 or Crafting.puts(r))
 
 
-## The station that works by itself near the character that recipe `r` is left at: of its
-## kind, with the most free slots ({} for none near).
+## Whether recipe `r` is made at a station that is worked at standing by it but takes a batch
+## too (the item's `batch`: a kiln, a forge, a bloomery; decision 237): asked so (AS_BATCH), its
+## work is left there (leave) and the character is free to go.
+static func takes_batch(r: Dictionary) -> bool:
+	return r.get("at", "") != "" and Items.takes_batch(r.at) and not Crafting.puts(r)
+
+
+## The station near the character that the work of recipe `r` is left at: of its kind, with the
+## most free slots ({} for none near).
 func alone_station(r: Dictionary) -> Dictionary:
 	return placed.alone_station(who.position + Vector3(0.0, 0.5, 0.0), REACH, r.at, who)
 
 
-## The game days the work of recipe `r` left at a station that works by itself takes: its
-## `time` (at the skill of its work) `alone` times over, in game time; none when crafting
-## is instant.
+## The stations near that the work of recipe `r` may be left at, nearest first, their fires cold or
+## burning (Placed.left_at).
+func alone_stations(r: Dictionary) -> Array:
+	return placed.left_at(who.position + Vector3(0.0, 0.5, 0.0), REACH, r.at, who) if r.get("at", "") != "" else []
+
+
+## How many times the work of recipe `r` fills one slot of the station it is left at.
+static func times_a_slot(r: Dictionary) -> int:
+	return maxi(1, Items.stack_size(r.makes) / maxi(1, int(r.count)))
+
+
+## The game days the work of recipe `r` left at its station takes: its `time` (at the skill
+## of its work) as many times over as the station says (Items.batch), in game time; none when
+## crafting is instant. Bellows blowing into the station make it go faster (left_days).
 func alone_days(r: Dictionary) -> float:
 	if rules != null and rules.instant_craft or Crafting.puts(r):
 		return 0.0
 	var sk = who.get("skills")
 	var pace: float = 1.0 if sk == null else maxf(0.05, sk.pace(role_of(r)))
-	return float(r.time) * pace * Items.alone(r.at) / Clock.DAY_LENGTH
+	return float(r.time) * pace * Items.batch(r.at) / Clock.DAY_LENGTH
+
+
+## The game days until the work of recipe `r`, left now, is ready: its alone_days at the pace of
+## the bellows blowing into the station it is left at (`e`, by default alone_station).
+func left_days(r: Dictionary, e := {}) -> float:
+	var at := e if not e.is_empty() else alone_station(r)
+	return alone_days(r) / (1.0 if at.is_empty() else placed.blown(at))
 
 
 ## Leaves the work of recipe `r`, `times` times as the materials in `from` and the station's
-## free slots allow, at the station that works by itself near (alone_station; decision of
-## 2026-12-19, «пассивные станки»): the materials are taken now, what it makes waits in the
-## station's slots until its alone_days have gone by (Inventory.add_work), and the character
-## is free to go. The work is the character's now: its skill gets the points, its tools wear,
-## the quality is the materials' at its hand (as update). Returns how many times.
+## free slots allow, at the station near that works by itself or takes a batch (alone_station;
+## decisions of 2026-12-19, «пассивные станки», and 237): the materials are taken now, what it
+## makes waits in the station's slots until its alone_days have gone by (Inventory.add_work),
+## and the character is free to go. The work is the character's now: its skill gets the points,
+## its tools wear, the quality is the materials' at its hand (as update). Returns how many times.
 func leave(r: Dictionary, times := 1, dye := "", from = null) -> int:
 	from = from if from != null else stock()
 	if Crafting.puts(r):
@@ -277,7 +313,7 @@ func leave(r: Dictionary, times := 1, dye := "", from = null) -> int:
 	var q_of := {}
 	var n := 0
 	var sk = who.get("skills")
-	while n < times and not e.is_empty() and _why_not(r, from) == "":
+	while n < times and not e.is_empty() and _why_not(r, from, true) == "":
 		var got := Crafting.outputs(r, queue.serial)
 		# A skilled hand makes one more now and then (cooking).
 		var more := yield_role(r)
@@ -304,13 +340,15 @@ func leave(r: Dictionary, times := 1, dye := "", from = null) -> int:
 			sk.gain_recipe(role_of(r), r.id, points_of(r))
 		n += 1
 	if n == 0:
-		var why := _why_not(r, from)
+		var why := _why_not(r, from, true)
 		who.nag("craft", why if why != "" else Lang.line("[station_full]", [Items.title(r.at)]))
 		return 0
 	var days := alone_days(r)
 	for id: String in got_all:
 		e.items.add_work(id, got_all[id], days, q_of[id], Marks.join(id, dye if id == r.makes else "", Marks.name_of(who)))
-	who.say(Lang.line("[left_to_work]", [r.title, maxi(1, ceili(days * 24.0))]))
+	var count := int(got_all.get(r.makes, 0))
+	var what: String = Lang.line("[item_count]", [r.title, count]) if count > 1 else r.title
+	who.say(Lang.line("[left_to_work]", [what, maxi(1, ceili(left_days(r, e) * 24.0))]))
 	made.emit(r)
 	return n
 
@@ -480,6 +518,8 @@ func update(delta: float) -> void:
 			if id == r.makes and Items.holds(id) > 0:
 				worn = Items.holds(id) - Crafting.water_out(r, job.get("took", []))
 			_receive(id, got[id], worn, q, job.get("dye", "") if id == r.makes else "", Picture.made(id))
+			if id != r.makes:
+				beside.emit(id)
 		_wear_tools(r)
 		who.note("crafted", r.count)
 		if sk != null:

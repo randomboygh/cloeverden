@@ -60,6 +60,7 @@ const SOWN := {
 	"materials:tinwort": ["tin", "tin", -1, false],
 	"materials:silverweed": ["silver", "silver", -1, false],
 	"materials:goldbloom": ["gold", "gold", -1, false],
+	"resources:cloudberry": ["snow", "cloudberry", -1, false],
 }
 ## The sown flowers' other colours (backlog 2г item 32, crossed on the beds): colour -> [the head's base, light
 ## and dark (for the yellow flower's three), the ramp of its seeds (IconArt.RAMPS)]; each is the yellow
@@ -129,12 +130,12 @@ func _recoloured(img: Image, from: Array, to: Array) -> Image:
 func _wild(atlas: Image, id: String, row: Array) -> Variant:
 	var column: int = row[2]
 	if column >= 0:
-		var img := atlas.get_region(Rect2i(column * W, 0, W, H))
+		var img := PixelTextures.plant_cut(atlas, column)
 		return _coloured(img) if row[3] else img
 	var c: Dictionary = Plants.custom(id)
 	if c.is_empty():
 		return null
-	return atlas.get_region(Rect2i((PixelTextures.PLANTS + int(c.first)) * W, 0, W * int(c.get("across", 1)), H))
+	return PixelTextures.plant_cut(atlas, PixelTextures.PLANTS + int(c.first), int(c.get("across", 1)))
 
 
 ## A grass mask (alpha the blade, red the height along it) in MASK_GREEN, lighter to the tip.

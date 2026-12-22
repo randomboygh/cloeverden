@@ -1,8 +1,12 @@
 extends RefCounted
 ## The drawings of the interface's icons, the first part of UiStyle (ui_style.gd extends
 ## this and draws them: `UiStyle.icon(name)`, `UiStyle.ICONS`). Data only: a new icon is a
-## new entry here, in the colours of UiStyle.PALETTE.
+## new entry here, in the colours of UiStyle.PALETTE. The main menu compiles all of this file before it is up
+## (`START_LINES` in ui_test): what only the game's own windows draw goes into ui_icons_later.gd.
 
+## The icons whose shape a doubled middle would break (slanted lines, a finger's edge): made even with a clear
+## column or row instead (UiStyle._even), as the gestures' ("g_…").
+const KEPT := ["gesture", "finger", "mouse_big_left", "mouse_big_right"]
 ## Icons, one character per pixel (see PALETTE; "." is transparent). An icon is cut to
 ## its drawn pixels and made even across and down (see _even), so a button centres
 ## what is drawn.
@@ -497,6 +501,72 @@ const ICONS := {
 		".wwwwwww.",
 		"..wwwww..",
 	],
+	# On a paper tag (Kit.paper), in a dark edge of their own: a finger that points, a mouse with its left or its
+	# right button lit (the small ones, `mouse_left`, stand on the wooden panels).
+	"finger": [
+		"....kk........",
+		"...kaak.......",
+		"...kaak.......",
+		"...kaak.......",
+		"...kaakkk.....",
+		"...kaakaakk...",
+		"...kaakaakak..",
+		".kkkaaaaaaaak.",
+		"kaakaaaaaaaak.",
+		"kaaaaaaaaaaak.",
+		".kaaaaaaaaaak.",
+		"..kaaaaaaaaak.",
+		"..kaaaaaaaak..",
+		"...kaaaaaaak..",
+		"...koooooook..",
+		"....kkkkkkk...",
+	],
+	"mouse_big_left": [
+		"....kkkkkkkkk....",
+		"..kkaaakkkwwwkk..",
+		".kaaaaakwkwwwwmk.",
+		".kaaaaakwkwwwwmk.",
+		"kaaaaaakwkwwwwwmk",
+		"kaaaaaakwkwwwwwmk",
+		"kaaaaaakkkwwwwwmk",
+		"kaaaaaaakwwwwwmmk",
+		"kkkkkkkkkkkkkkkkk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwmmk",
+		".kwwwwwwwwwwwwmk.",
+		".kwwwwwwwwwwwmmk.",
+		"..kwwwwwwwwwmmk..",
+		"...kkmmmmmmmkk...",
+		".....kkkkkkk.....",
+	],
+	"mouse_big_right": [
+		"....kkkkkkkkk....",
+		"..kkwwwkkkaaakk..",
+		".kwwwwwkwkaaaaok.",
+		".kwwwwwkwkaaaaok.",
+		"kwwwwwwkwkaaaaaok",
+		"kwwwwwwkwkaaaaaok",
+		"kwwwwwwkkkaaaaaok",
+		"kwwwwwwwkaaaaaook",
+		"kkkkkkkkkkkkkkkkk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwmmk",
+		".kwwwwwwwwwwwwmk.",
+		".kwwwwwwwwwwwmmk.",
+		"..kwwwwwwwwwmmk..",
+		"...kkmmmmmmmkk...",
+		".....kkkkkkk.....",
+	],
 	"up": [
 		"....w....",
 		"...www...",
@@ -606,14 +676,53 @@ const ICONS := {
 		"www.www..",
 		"www.www..",
 	],
+	# The orders the bag is sorted in (Inventory.SORTS, BagSwitches): what by, left of three lines growing shorter.
 	"sort_kind": [
-		"aaa.wwwww",
-		"aaa......",
-		"aaa.www..",
-		".........",
-		"bbb.wwwww",
-		"bbb......",
-		"bbb.www..",
+		"aaa....wwwwww",
+		"aaa..........",
+		".............",
+		"bbb....wwww..",
+		"bbb..........",
+		".............",
+		"eee....ww....",
+		"eee..........",
+	],
+	"sort_weight": [
+		"..www..wwwwww",
+		"..w.w........",
+		".wwwww.......",
+		".waaaw.wwww..",
+		"wwaaaww......",
+		"wwaaaww......",
+		"wwwwwwwww....",
+	],
+	"sort_quality": [
+		"...a...wwwwww",
+		"...a.........",
+		"aaaaaaa......",
+		".aaaaa.wwww..",
+		"..aaa........",
+		".aa.aa.......",
+		".a...a.ww....",
+	],
+	"sort_count": [
+		"..aa...wwwwww",
+		"..aa.........",
+		".............",
+		"aa.aa..wwww..",
+		"aa.aa........",
+		".............",
+		"aa.aa.aa.ww..",
+		"aa.aa.aa.....",
+	],
+	"sort_life": [
+		".wwwww.wwwwww",
+		"w..a..w......",
+		"w..a..w......",
+		"w..aa.w.wwww.",
+		"w.....w......",
+		"w.....w......",
+		".wwwww..ww...",
 	],
 	"drop_one": [
 		"...wwwwww...",
@@ -644,6 +753,17 @@ const ICONS := {
 		".wwwwwwwwww.",
 	],
 	# «Избранное»: a star (the bag's item menu).
+	"favourite_off": [
+		".....w.....",
+		"....w.w....",
+		"....w.w....",
+		"wwwww.wwwww",
+		".w.......w.",
+		"..w.....w..",
+		"..w..w..w..",
+		".w.ww.ww.w.",
+		".ww.....ww.",
+	],
 	"favourite": [
 		".....w.....",
 		".....w.....",
@@ -656,17 +776,6 @@ const ICONS := {
 		".ww.....ww.",
 	],
 	# The same lit (amber): the star dark.
-	"favourite_on": [
-		".....k.....",
-		".....k.....",
-		"....kkk....",
-		"kkkkkkkkkkk",
-		".kkkkkkkkk.",
-		"..kkkkkkk..",
-		"..kkkkkkk..",
-		".kkkk.kkkk.",
-		".kk.....kk.",
-	],
 	# «Не подбирать»: a hand that takes, struck through.
 	"no_pickup": [
 		"..........n",
@@ -1050,6 +1159,43 @@ const ICONS := {
 		".mm...mm.",
 		".mmmmmmm.",
 	],
+	# A clay dome on a slab, its mouth at the front.
+	"kiln": [
+		"...mmmmm...",
+		"..mmmmmmm..",
+		".mmmmmmmmm.",
+		".mmmmmmmmm.",
+		"mmmm...mmmm",
+		"mmm.....mmm",
+		"mmm.....mmm",
+		"...........",
+		"mmmmmmmmmmm",
+	],
+	# A hearth of stone blocks, flames over its bed of coals.
+	"forge": [
+		"...m...m...",
+		"...mm..mm..",
+		"..mmmm.mmm.",
+		"...........",
+		"mmmmmmmmmmm",
+		"mmm.....mmm",
+		"mmm.....mmm",
+		"mmmmmmmmmmm",
+		".mmmmmmmmm.",
+	],
+	# A tall clay stack, narrow at its top, its mouth low.
+	"bloomery": [
+		"...mmm...",
+		"...m.m...",
+		"...mmm...",
+		"..mmmmm..",
+		"..mmmmm..",
+		".mmmmmmm.",
+		".mm...mm.",
+		".mm...mm.",
+		".........",
+		"mmmmmmmmm",
+	],
 	# A bin of boards with air between them, a heap showing over the top.
 	"compost_bin": [
 		"...mmmmm...",
@@ -1171,7 +1317,22 @@ const ICONS := {
 		"w........w",
 		"wwwwwwwwww",
 	],
-	# The hotbar row kept out of «всё в сундук»: a padlock.
+	# The bag spread over the chests near, each thing into the chest that has it already: two arrows,
+	# each of its colour, into two chests with a lock of that colour.
+	"spread": [
+		"..aa......bb..",
+		"..aa......bb..",
+		"aaaaaa..bbbbbb",
+		".aaaa....bbbb.",
+		"..aa......bb..",
+		"..............",
+		"wwwwww..wwwwww",
+		"w.aa.w..w.bb.w",
+		"wwwwww..wwwwww",
+		"w....w..w....w",
+		"wwwwww..wwwwww",
+	],
+	# A server's password: a padlock.
 	"lock": [
 		"..wwww..",
 		".w....w.",
@@ -1181,6 +1342,54 @@ const ICONS := {
 		"wwwaawww",
 		"wwwwwwww",
 		"wwwwwwww",
+	],
+	# The bag's lock by what it keeps (BagSwitches): open, or shut with the first row's cells, the favourites' star or
+	# both in it.
+	"lock_off": [
+		"...wwwwww...",
+		"..ww....ww..",
+		"..ww........",
+		"wwwwwwwwwwww",
+		"wwwwwwwwwwww",
+		"wwwww..wwwww",
+		"wwwww..wwwww",
+		"wwwwwwwwwwww",
+		"wwwwwwwwwwww",
+	],
+	"lock_row": [
+		"...wwwwww...",
+		"..ww....ww..",
+		"..ww....ww..",
+		"wwwwwwwwwwww",
+		"wwwwwwwwwwww",
+		"w..ww..ww..w",
+		"w..ww..ww..w",
+		"wwwwwwwwwwww",
+		"wwwwwwwwwwww",
+	],
+	"lock_liked": [
+		"...wwwwww...",
+		"..ww....ww..",
+		"..ww....ww..",
+		"wwwwwwwwwwww",
+		"wwwww..wwwww",
+		"ww........ww",
+		"wwww....wwww",
+		"www..ww..www",
+		"wwwwwwwwwwww",
+	],
+	"lock_both": [
+		"...wwwwww...",
+		"..ww....ww..",
+		"wwwwwwwwwwww",
+		"wwwww..wwwww",
+		"ww........ww",
+		"wwww....wwww",
+		"www..ww..www",
+		"wwwwwwwwwwww",
+		"w..ww..ww..w",
+		"w..ww..ww..w",
+		"wwwwwwwwwwww",
 	],
 	"put_out": [
 		"....b....",
@@ -1819,16 +2028,22 @@ const ICONS := {
 		".w.....w.",
 		"..wwwww..",
 	],
-	# Even across and down, so nothing is doubled to centre it (see _even), with a
-	# stroke two pixels wide all along.
-	# A line of the recipe pinned that is there (PinnedRecipe), green.
+	# Done: a line of the recipe pinned that is there (PinnedRecipe), a milestone of the first day (NextStep), green.
+	# Even across and down, so nothing is doubled to centre it (see _even), its stroke three pixels wide all along;
+	# shown pixel for pixel (STRETCH_KEEP_CENTERED), stretched to a box its steps come out uneven.
 	"tick": [
-		"......ee",
-		".....ee.",
-		"ee..ee..",
-		".eeee...",
-		"..ee....",
+		"...........e",
+		"..........ee",
+		".........eee",
+		"e.......eee.",
+		"ee.....eee..",
+		"eee...eee...",
+		".eee.eee....",
+		"..eeeee.....",
+		"...eee......",
+		"....e.......",
 	],
+	# Even across and down too, with a stroke two pixels wide all along.
 	"check": [
 		"........kk",
 		".......kk.",
@@ -2331,6 +2546,17 @@ const ICONS := {
 		"w......w",
 		"wwwwwwww",
 	],
+	# «Точки» of the gallery: a button with a dot in its corner.
+	"dots": [
+		".......nn.",
+		"wwwww.nnnn",
+		"w.....nnnn",
+		"w......nn.",
+		"w........w",
+		"w........w",
+		"w........w",
+		"wwwwwwwwww",
+	],
 	# «Книга знаний»: the card of what is shown (the craft tab's recipe).
 	"ask": [
 		"..wwww..",
@@ -2344,7 +2570,21 @@ const ICONS := {
 		"...ww...",
 		"...ww...",
 	],
-	# The tabs of the knowledge book: «Звери» a paw's print, «Советы» a bulb lit, its cap under it.
+	# «Книга знаний» itself (its button at the top of the screen): an open book, its pages written over, in an amber cover.
+	"book": [
+		".wwwww..wwwww.",
+		"awwwwwmmwwwwwa",
+		"aw...wmmw...wa",
+		"awwwwwmmwwwwwa",
+		"aw...wmmw...wa",
+		"awwwwwmmwwwwwa",
+		"aw..wwmmw...wa",
+		"awwwwwmmwwwwwa",
+		"aaawwwmmwwwaaa",
+		"..aaaaaaaaaa..",
+	],
+	# The tabs of the knowledge book: «Звери» a paw's print (on a biome of «Старт» too, where beasts hunt
+	# people), «Советы» a bulb lit, its cap under it.
 	"paw": [
 		"...ww.ww...",
 		"...ww.ww...",
@@ -2369,6 +2609,19 @@ const ICONS := {
 		"...wwwww...",
 		"...mmmmm...",
 		"....www....",
+	],
+	# Two cards one over the other: the album of collectible cards.
+	"cards": [
+		"wwwwww...",
+		"w....w...",
+		"w.wwwwwww",
+		"w.w.....w",
+		"w.w.....w",
+		"w.w.....w",
+		"www.....w",
+		"..w.....w",
+		"..w.....w",
+		"..wwwwwww",
 	],
 	"vibration": [
 		"...wwwww...",

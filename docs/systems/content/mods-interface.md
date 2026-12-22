@@ -46,10 +46,10 @@ Part of [Mods, bundles and registries (code)](../content.md). The set of bundles
   reread `content/` (a button on «Testing»); `Mods.expand(list)` — old mod ids into bundles;
   `Mods.of_world(meta)` — a world's bundles by its `world.json`, with the supplementing ones that have
   entered since (decision 4А); `Mods.missing(meta)` — what it lists that is not here (such a world is not
-  opened, [saving.md](../saving.md)); `Mods.additive(b)` — a bundle has only items, recipes, eras, the start and
-  sounds; `Mods.why(b, dropped)` — what a bundle lacks and what the one before it, switched off, lacks.
+  opened, [saving.md](../saving.md)); `Mods.additive(b)` — a bundle has only records of the kinds `Mods.ADDITIVE` (items, recipes, eras, the start,
+  sounds, articles, rare phenomena…); `Mods.why(b, dropped)` — what a bundle lacks and what the one before it, switched off, lacks.
 - The registries: `Mat.GRASS` and others (only the core), `Mat.of_role`, `Mat.index`, `Mat.remap`;
-  `Items.get_item`, `with_prop`, `with_tool`, `tool_title` (the key of a tool class `[tool.<class>]`),
+  `Items.get_item`, `with_prop`, `with_tool` (the simplest tool of a class, of a power at least), `tool_title` (the key of a tool class `[tool.<class>]`),
   `is_station`, `most_storage`, `of_category`, `fuel_in`, `canon`; `Crafting.get_recipe`, `canon`, `outputs`
   (what the work number n gives: the product and the by-product by chance), `possible` (each class of the
   recipe's tools has an item in the world; otherwise the recipe is not learned and not shown); `Trees.first`,

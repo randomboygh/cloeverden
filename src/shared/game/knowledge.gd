@@ -11,6 +11,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Places := preload("res://src/shared/game/places.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 
 ## The ways an animal is met, in the order the book tells them: seen near, killed,
 ## it bit the character, it fled from them, tamed by their hand; "caught" is not noted but
@@ -20,12 +21,14 @@ const CREATURE_FACTS := ["seen", "killed", "bit", "fled", "tamed"]
 ## mown or felled).
 const PLANT_FACTS := ["seen", "gathered"]
 ## The events of a character's life that open the book's articles on how the world works
-## (the `opens` of the `guide` records); "start" is open from the first day.
+## (the `opens` of the `guide` records); "start" is open from the first day. Besides them a rare
+## phenomenon met is noted by its id (Phenomena), which opens the articles that name it.
 const EVENTS := ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow", "hurt", "tired",
 	"death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-	"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb"]
-## How many places one keeps at most.
+	"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb", "dawn"]
+## How many places one keeps at most, and how many lands a rare phenomenon comes to.
 const PLACES_MOST := 512
+const LANDS_MOST := 256
 ## The kinds of records the book calls plants.
 const PLANT_KINDS := ["trees", "bushes", "plants"]
 
@@ -50,11 +53,15 @@ var events := {}
 var records := {}
 ## The special places discovered (Places), in the order seen: [kind, x, z] each.
 var places: Array = []
+## The lands the character has been in of the biomes a rare phenomenon comes to (Phenomena.LANDS: the steppes), in the
+## order seen: [biome id, x, z] each. Not told and not shown by themselves: while such a phenomenon runs, its mark
+## stands on them on the maps, and its news are told to those who have one.
+var lands: Array = []
 
 ## Animal or plant `id` was met a new way: `kind` "creatures" or "plants", the fact; or
-## event `id` was lived through: `kind` "events", the fact "seen"; or a fish `id` heavier than
+## event `id` was lived through (or rare phenomenon `id` met): `kind` "events", the fact "seen"; or a fish `id` heavier than
 ## any before was caught: `kind` "records", the fact its grams; or place `id` (Places) was
-## discovered: `kind` "places", the fact its column "x,z".
+## discovered, or land of biome `id` come to: `kind` "places" or "lands", the fact its column "x,z".
 signal noted(kind: String, id: String, fact: String)
 
 
@@ -152,7 +159,7 @@ func note(kind: String, id: String, fact: String) -> bool:
 		noted.emit(kind, id, fact)
 		return true
 	if kind == "events":
-		if events.has(id) or not id in EVENTS:
+		if events.has(id) or not (id in EVENTS or Phenomena.BY_ID.has(id)):
 			return false
 		events[id] = true
 		noted.emit(kind, id, fact)
@@ -180,8 +187,28 @@ func find_place(kind: String, cell: Vector2i) -> bool:
 
 ## Whether a place of kind `kind` is known within `reach` cells of column `cell`.
 func place_near(kind: String, cell: Vector2i, reach: int) -> bool:
-	for p: Array in places:
-		if p[0] == kind and (Vector2i(p[1], p[2]) - cell).length_squared() <= reach * reach:
+	return _near(places, kind, cell, reach)
+
+
+## Notes the land of biome `biome` (its id, one of Phenomena.LANDS) the character came to at column `cell`, unless one
+## of the biome is known within Places.LAND_SAME of it; whether that was new.
+func find_land(biome: String, cell: Vector2i) -> bool:
+	if lands.size() >= LANDS_MOST or _near(lands, biome, cell, Places.LAND_SAME) or not Places.rare_land(biome):
+		return false
+	lands.append([biome, cell.x, cell.y])
+	noted.emit("lands", biome, "%d,%d" % [cell.x, cell.y])
+	return true
+
+
+## The lands known that rare phenomenon `r` (a record of Phenomena) comes to: [biome id, x, z] each.
+func lands_of(r: Dictionary) -> Array:
+	return lands.filter(func(l: Array) -> bool: return l[0] in r.get("biomes", []))
+
+
+## Whether `list` ([id, x, z] each) has one of `id` within `reach` cells of column `cell`.
+static func _near(list: Array, id: String, cell: Vector2i, reach: int) -> bool:
+	for p: Array in list:
+		if p[0] == id and (Vector2i(p[1], p[2]) - cell).length_squared() <= reach * reach:
 			return true
 	return false
 
@@ -235,15 +262,16 @@ func to_dict() -> Dictionary:
 	for id: String in plants:
 		p[id] = plants[id].keys()
 	return {"seen": seen.keys(), "known": _known.keys(), "creatures": c, "plants": p, "events": events.keys(), "records": records.duplicate(),
-		"places": places.map(func(p: Array) -> Array: return p.duplicate())}
+		"places": places.map(func(p: Array) -> Array: return p.duplicate()), "lands": lands.map(func(p: Array) -> Array: return p.duplicate())}
 
 
 ## The recipes the items seen would open but the skill's level not yet: recipe id ->
-## [skill role, level] (the knowledge book shows them with the level they want).
-func locked() -> Dictionary:
+## [skill role, level] (the knowledge book shows them with the level they want); of those made at
+## one of `stations` alone, when any are given (the craft tab opened at a station).
+func locked(stations := []) -> Dictionary:
 	var out := {}
 	for r in Crafting.RECIPES:
-		if not _known.has(r.id) and Crafting.is_known(r, seen) and not Crafting.level_reached(r, skills):
+		if (stations.is_empty() or r.at in stations) and not _known.has(r.id) and Crafting.is_known(r, seen) and not Crafting.level_reached(r, skills):
 			out[r.id] = [Crafting.skill_role(r), int(r.level)]
 	return out
 
@@ -251,6 +279,11 @@ func locked() -> Dictionary:
 ## Whether an article opened by event `opens` (a `guide` record's) is open.
 func opens(event: String) -> bool:
 	return event == "start" or events.has(event)
+
+
+## Whether article `r` (a `guide` record) is open: its event lived through, or one of its rare phenomena met.
+func reads(r: Dictionary) -> bool:
+	return opens(r.opens) or r.get("phenomena", []).any(func(id: String) -> bool: return events.has(id))
 
 
 ## Fills the knowledge from to_dict() data; unknown items are left out, and the
@@ -285,15 +318,20 @@ func from_dict(d: Dictionary) -> void:
 	var lived: Variant = d.get("events")
 	if lived is Array:
 		for e: Variant in lived:
-			if e is String and e in EVENTS:
-				events[e] = true
-	places = []
-	var found: Variant = d.get("places")
-	if found is Array:
-		for p: Variant in found:
-			if p is Array and p.size() == 3 and p[0] is String and Places.known(p[0]) and (p[1] is int or p[1] is float) \
-					and (p[2] is int or p[2] is float) and places.size() < PLACES_MOST:
-				places.append([p[0], int(p[1]), int(p[2])])
+			if e is String and (e in EVENTS or Phenomena.BY_ID.has(Content.canon("phenomena", e))):
+				events[e if e in EVENTS else Content.canon("phenomena", e)] = true
+	places = _spots_from(d.get("places"), Places.known, PLACES_MOST)
+	lands = _spots_from(d.get("lands"), Places.rare_land, LANDS_MOST)
+
+
+## The places or lands of saved or sent data `found` ([id, x, z] each) whose id `known` takes, at most `most`.
+static func _spots_from(found: Variant, known: Callable, most: int) -> Array:
+	var out := []
+	for p: Variant in (found if found is Array else []):
+		if p is Array and p.size() == 3 and p[0] is String and known.call(p[0]) and (p[1] is int or p[1] is float) \
+				and (p[2] is int or p[2] is float) and out.size() < most:
+			out.append([p[0], int(p[1]), int(p[2])])
+	return out
 
 
 ## {id -> [facts]} of saved or sent data, `facts` alone, as {id -> {fact -> true}}: each id

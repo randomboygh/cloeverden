@@ -6,18 +6,19 @@ const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
+const WoodShade := preload("res://src/client/world/wood_shade.gd")
 
 
 func run() -> void:
 	_test_mesher()
 	_test_cap()
-	_test_corner_contact()
 	_test_built()
 	_test_uncovered()
 	_test_bank_trunk()
 	_test_slope_by_trunk()
 	_test_diagonal_step()
 	_test_patch()
+	_test_patch_lying()
 	_test_patch_water()
 	_test_way_order()
 	_test_surf_out()
@@ -90,28 +91,6 @@ func _test_mesher() -> void:
 	_check(tops == (20 + 4) * 4, "open water in a row is drawn as one quad")
 
 
-## The level tops diagonal to a lone block carry its corner (CORNER_CONTACT), so the contact
-## shadow goes round it (the user's ask 2026-12-22); the tops along its sides and the rest do not.
-func _test_corner_contact() -> void:
-	var w := WorldData.new(4, Vector2i(8, 8))
-	for z in 8:
-		for x in 8:
-			w.set_cell(x, 0, z, Mat.STONE)
-	w.set_cell(4, 1, 4, Mat.STONE)
-	var arrays: Array = (ChunkMesher.build_chunk(w, 0, 0, 16)[0] as ArrayMesh).surface_get_arrays(0)
-	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-	var words: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
-	var found := {}
-	for v in range(0, verts.size(), 4):
-		var bits := (int(roundf(words[v].x)) / 16384) & 432
-		if normals[v].y > 0.9 and bits != 0:
-			var mid := (verts[v] + verts[v + 1] + verts[v + 2] + verts[v + 3]) / 4.0 / WorldData.CELL
-			found[Vector2i(floori(mid.x), floori(mid.z))] = bits
-	_check(found == {Vector2i(5, 5): 16, Vector2i(3, 5): 32, Vector2i(5, 3): 128, Vector2i(3, 3): 256},
-		"the tops diagonal to a block shade round its corner, no other (%s)" % [found])
-
-
 func _test_cap() -> void:
 	var w := WorldData.new(4, Vector2i(4, 4))
 	w.set_cell(1, 0, 1, Mat.STONE)
@@ -144,8 +123,14 @@ func _test_cap() -> void:
 	_check(absf(west - 4.0 * WorldData.CELL * WorldData.CELL) < 0.001, "cap closes whole tops at negative x as well")
 
 
+## Whether world.gdshader takes a face of vertex colour `color` for a built cell's: its blue counts up from
+## ChunkMesher.BUILT_BLUE, a natural one's down from 1 (MeshFaces.shaded).
+static func _marked(color: Color) -> bool:
+	return color.b < 0.3
+
+
 ## The build cut of the floors (ChunkStreamer.build_cut) leaves out only built cells: their
-## faces carry ChunkMesher.BUILT_BLUE, the generator's (WorldData.WILD) do not; plain tops
+## faces are marked in the blue of their colours, the generator's (WorldData.WILD) are not; plain tops
 ## of the two are never one quad; a cap of the cut closes only what was built.
 func _test_built() -> void:
 	var w := WorldData.new(4, Vector2i(8, 8))
@@ -158,7 +143,7 @@ func _test_built() -> void:
 	var marked := true
 	for v in verts.size():
 		var built := verts[v].x > 1.0 * WorldData.CELL * 3.0
-		marked = marked and (colors[v].b == ChunkMesher.BUILT_BLUE) == built and colors[v].r == 1.0
+		marked = marked and _marked(colors[v]) == built and colors[v].r == 1.0
 	_check(verts.size() == 48 and marked, "a built cell's faces are marked, a natural one's not")
 	# A floor of 8 × 8, its middle rows natural in the west half and built in the east one.
 	var f := WorldData.new(4, Vector2i(8, 8))
@@ -172,7 +157,7 @@ func _test_built() -> void:
 	for k in rows[Mesh.ARRAY_NORMAL].size():
 		if rows[Mesh.ARRAY_NORMAL][k].y > 0.9:
 			tops += 1
-			built_tops += int(rows[Mesh.ARRAY_COLOR][k].b == ChunkMesher.BUILT_BLUE)
+			built_tops += int(_marked(rows[Mesh.ARRAY_COLOR][k]))
 	# 28 tops on the rim, then each of the 6 rows inside in two quads: 3 natural, 3 built.
 	_check(tops == (28 + 6 * 2) * 4 and built_tops == (28 + 6) * 4,
 		"plain tops of built and natural cells are merged apart (%d tops, %d built)" % [tops, built_tops])
@@ -256,8 +241,10 @@ func _test_bank_trunk() -> void:
 	var arrays: Array = (ChunkMesher.build_chunk(w, 0, 0, 16)[0] as ArrayMesh).surface_get_arrays(0)
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 	var cut := false
 	var bank := false
+	var plain := true
 	var c := WorldData.CELL
 	for v in verts.size():
 		var p := verts[v] / c
@@ -265,8 +252,11 @@ func _test_bank_trunk() -> void:
 		var foot := p.y >= 1.0 and p.y < 1.75 and p.x >= 3.0 and p.x <= 4.0 and p.z >= 3.0 and p.z <= 4.0
 		cut = cut or foot and absf(n.x) > 0.3 and absf(n.z) > 0.3
 		bank = bank or n.x > 0.9 and absf(p.x - 3.0) < 0.001 and p.z >= 3.0 and p.z <= 4.0 and p.y >= 1.0
+		if absf(n.x) > 0.3 and absf(n.z) > 0.3:
+			plain = plain and _marked(colors[v]) and colors[v].b < 1.0 / 255.0
 	_check(cut, "a tree's foot against a bank is bark with cut corners, not a block of wood")
 	_check(bank, "the bank beside a tree's foot draws its face towards the trunk")
+	_check(plain, "the tone of the bark of a tree that grew is not taken for the code of a contact shadow")
 
 
 ## A tree beside a slope down to the west, in the slope's level: the slope's side towards the trunk is
@@ -411,6 +401,8 @@ func _patch_place(place: String) -> void:
 	var all_same := true
 	for trunk in trunks:
 		var logs := w.log_col(trunk.x, trunk.y)
+		# A log or a fallen trunk shades more ground than round its cell (the streamer asks its chunk's kept job).
+		var lay := WoodShade.lying_rect(w, trunk)
 		var gone: Array[Vector3i] = Felling.fell(w, Vector3i(trunk.x, WorldData.level_of(logs & -logs), trunk.y), Vector2(1, 0))
 		# The client hears of each column once, at its lowest cell (WorldActions.fell).
 		var lowest := {}
@@ -419,7 +411,7 @@ func _patch_place(place: String) -> void:
 				lowest[Vector2i(c.x, c.z)] = c
 		var cells: Array[Vector3i] = []
 		cells.assign(lowest.values())
-		var patched := _patch_matches(w, key, built, cells)
+		var patched := _patch_matches(w, key, built, cells, lay)
 		if patched.is_empty():
 			continue
 		all_same = all_same and patched[2] == ""
@@ -438,6 +430,43 @@ func _patch_place(place: String) -> void:
 		w.set_cell(dug.x, dug.y, dug.z, Mat.AIR)
 		var patched := _patch_matches(w, key, built, [dug] as Array[Vector3i])
 		_check(not patched.is_empty() and patched[2] == "", "%s: a dug top patched into the chunk: %s" % [place, patched[2] if not patched.is_empty() else "nothing to patch"])
+
+
+## A fallen trunk lying over the border of two chunks: laid by a storm, then chopped up, each time what is built again of
+## both (ChunkMesher.around, told of it by the job kept of its own chunk) is what building them whole makes.
+func _test_patch_lying() -> void:
+	var w := WorldData.new(24, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.GRASS)
+			w.set_natural(x, 0, z, true)
+	var kind := Trees.index("plants:oak")
+	var here := Vector2i(1, 1)
+	var beside := Vector2i(2, 1)
+	# A column by the border whose trunk lies out east over it.
+	var col := Vector2i.ZERO
+	for i in 32:
+		var at := Vector2i(28 + i % 4, 20 + i / 4)
+		if col == Vector2i.ZERO and Growth.piece_dir(at).x > 0.8:
+			col = at
+	_check(col != Vector2i.ZERO, "a trunk lies east over the border")
+	var built := {here: _built(w, here, Rect2i()), beside: _built(w, beside, Rect2i())}
+	for laid in 2:
+		var cell := Vector3i(col.x, 1, col.y)
+		if laid == 0:
+			Growth.place_piece(w, cell.x, cell.y, cell.z, kind, Growth.PIECE_FALLEN)
+		else:
+			Felling.fell(w, cell, Vector2(1, 0))
+		var around := ChunkMesher.around(w, cell, built[here][0])
+		var what := "chopped up" if laid == 1 else "laid there"
+		_check(around.encloses(Rect2i(26, col.y, 12, 1)), "%s, the ground along it is drawn again (%s)" % [what, around])
+		for key: Vector2i in built:
+			var rect := around.intersection(Rect2i(key * 16, Vector2i(16, 16)))
+			var patched := _rect_matches(w, key, built[key], rect, false)
+			_check(patched[2] == "", "a fallen trunk %s, chunk %s patched is what building it whole makes: %s" % [what, key, patched[2]])
+			built[key] = patched
+		_check(built[here][0].lying.has(col) == (laid == 0) and built[beside][0].lying.is_empty(),
+			"the job of its chunk alone keeps where it lies")
 
 
 ## The ground cell under the top of the first column of the chunk at x0, z0 (two cells in
@@ -574,15 +603,14 @@ func _built(w: WorldData, key: Vector2i, rect: Rect2i, wet := false) -> Array:
 	return [jm, jp]
 
 
-## Patches `built` for `cells` changed and compares it with the chunk built whole again:
+## Patches `built` for `cells` changed (and columns `more`) and compares it with the chunk built whole again:
 ## [mesh job, plant job, "" or what differs], [] if no cell is near the chunk.
-func _patch_matches(w: WorldData, key: Vector2i, built: Array, cells: Array[Vector3i]) -> Array:
+func _patch_matches(w: WorldData, key: Vector2i, built: Array, cells: Array[Vector3i], more := Rect2i()) -> Array:
 	var whole := Rect2i(key * 16, Vector2i(16, 16))
-	var rect := Rect2i()
+	var rect := more.intersection(whole)
 	var wet := false
 	for c in cells:
-		var reach := ChunkMesher.reach(w, c)
-		var r := Rect2i(c.x - reach, c.z - reach, 2 * reach + 1, 2 * reach + 1).intersection(whole)
+		var r := ChunkMesher.around(w, c).intersection(whole)
 		if r.has_area():
 			rect = r if not rect.has_area() else rect.merge(r)
 			# A block where water may have been (ChunkStreamer._remesh_around).

@@ -40,6 +40,15 @@ func give_tools() -> void:
 	game.net.request(Protocol.KIT, [])
 
 
+## Puts every collectible card in each of its grades into the album (Protocol.ALBUM_KIT), where the playtest switches may
+## be used (may_cheat).
+func give_cards() -> void:
+	if game.net == null or not may_cheat():
+		game.character.say("[cheats_you_may_not]")
+		return
+	game.net.request(Protocol.ALBUM_KIT, [])
+
+
 ## Opens the page of the playtest server on GitHub (Playtest.open_page): «Run workflow»
 ## there starts the test world with bots for two hours.
 func start_test_server() -> void:
@@ -130,9 +139,11 @@ func reset_test_world(options := {}, seed_value := WorldStore.TEST_SEED) -> void
 
 ## Forgets everything the game keeps on this device (the worlds with their maps and
 ## markers, the settings) and starts again as on the first start, from the main menu,
-## without saving the world being played first.
+## without saving the world being played first: the saves under way end before their folders go, and none comes after.
 func wipe_all() -> void:
+	game.save.settle()
 	game.save.active = false
+	game.map_keeper.stop()
 	wipe_data()
 	game.restart(false)
 

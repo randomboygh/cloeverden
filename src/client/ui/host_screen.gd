@@ -13,8 +13,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## («PvP»: выключен, по правам территорий, везде) and the fights' numbers, the land's
 ## numbers and its decay, «По умолчанию» (two taps); all from the server's settings file
 ## (LocalHost.server_settings), which the server writes back. «Сервер», the last: the
-## server's name, a password and «Доступ из интернета» (a Cloudflare quick tunnel, Tunnel;
-## needs cloudflared), and under it «Запустить сервер» (on this tab only), which starts the game again with the server made and joined (ServerLink.host_server),
+## server's name, a password, its message of the day (MotdField) and «Доступ из интернета» (a Cloudflare quick
+## tunnel, Tunnel; needs cloudflared), and under it «Запустить сервер» (on this tab only), which starts the game again with the server made and joined (ServerLink.host_server),
 ## «Назад» (or Escape) says `cancelled`. While it runs: the port and the players, the
 ## addresses for friends in the home network (one is copied by «Скопировать адрес»), the
 ## address from the internet once the tunnel gives it («Скопировать ссылку»: the game's
@@ -22,7 +22,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## players with «Выгнать» and «В бан» (two taps), the server's last lines and a field for
 ## the host's commands (Server.command: give, tp, ban, whitelist…) on the tab «Сервер»;
 ## on the tab «Настройки» the same rows as before it runs, each change made at once
-## (ServerMain.apply_settings; the port faded, it holds until the server starts again);
+## (ServerMain.apply_settings; the port faded, it holds until the server starts again), the message of the day among
+## them;
 ## the sections of «Настройки» parted by strips with an icon (Kit.section);
 ## on the tab «Доступ» «Только по списку», the list with «Убрать» and «Добавить», the
 ## blocked with «Разбанить» and «Заблокировать» (the same commands); «Играть» says `play` (into its world),
@@ -41,12 +42,14 @@ const ServerList := preload("res://src/client/net/server_list.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const DeathScreen := preload("res://src/client/ui/death_screen.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 const WorldSetup := preload("res://src/client/ui/world_setup.gd")
 const CharacterPage := preload("res://src/client/ui/character_page.gd")
+const MotdField := preload("res://src/client/ui/motd_field.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 
@@ -113,6 +116,8 @@ var game
 ## Holds the window's rows: it scrolls when they are taller than the screen (a landscape
 ## phone, a large interface).
 var _scroll: ScrollContainer
+## Which of the marked rows the player saw (_paint_news).
+var _sight: ListSight
 ## Between the scroll and the rows: room for its bar while it scrolls.
 var _room: MarginContainer
 var _box: VBoxContainer
@@ -144,6 +149,7 @@ var _death_about: Label
 var _cheaters: VBoxContainer
 var _shown_cheats := []
 var _title: LineEdit
+var _motd: MotdField
 var _port: LineEdit
 var _password: LineEdit
 var _tunnel: Switch
@@ -188,6 +194,7 @@ func _ready() -> void:
 	_room = MarginContainer.new()
 	_room.add_child(_box)
 	_scroll = Kit.scroll(_room, false)
+	_sight = ListSight.new(_scroll)
 	# The rows keep the settings' insets (the kit's rule), the bar's room beside them.
 	UiStyle.inset_room(_room)
 	if running():
@@ -202,7 +209,12 @@ func _ready() -> void:
 
 
 func back() -> void:
+	NewsMarks.saw(_sight)
 	cancelled.emit()
+
+
+func _exit_tree() -> void:
+	NewsMarks.saw(_sight)
 
 
 ## The server made here is running.
@@ -333,12 +345,13 @@ func new_world_made(fresh: bool) -> void:
 	show_tab(1)
 
 
-## «Сервер»: the name, the password and the access from the internet.
+## «Сервер»: the name, the password, the message of the day and the access from the internet.
 func _build_making(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_title = _field(page, rows, "[title]", str(_set.title))
 	_title.max_length = 32
 	_password = _field(page, rows, "[password]", str(_set.password))
 	_password.placeholder_text = "[no_password]"
+	_build_motd(page)
 	# A phone runs no cloudflared (Tunnel needs OS.execute_with_pipe): the home network only.
 	var phone := not OS.has_feature("pc")
 	_tunnel = Kit.check("[access_from_the_internet]", bool(_set.tunnel) and not phone, WIDTH, ROW_H)
@@ -358,6 +371,8 @@ func _build_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_port.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
 	_pick(page, rows, "[players_max]", "max_players", PLAYER_COUNTS, _count)
 	_pick(page, rows, "[save_every]", "autosave", SAVE_SECONDS, _seconds)
+	if running():
+		_build_motd(page)
 	_build_cheats(page, rows)
 	page.add_child(_strip("sun_cloud", "[world_n3]"))
 	_pick(page, rows, "[day_length]", "day_minutes", DAY_MINUTES, _minutes)
@@ -461,6 +476,22 @@ func _show_cheats() -> void:
 	fit.call_deferred()
 
 
+## The server's message of the day (MotdField): before it starts on «Сервер», kept with the rest by settings();
+## while it runs on «Настройки», told to those who play once the host is done writing.
+func _build_motd(page: VBoxContainer) -> void:
+	_motd = MotdField.new(str(_set.motd), WIDTH)
+	_motd.told.connect(_put_motd)
+	page.add_child(_motd)
+
+
+## The host wrote the message `text`. It alone goes to the server that runs (the other settings keep what the
+## command `motd` may have written since: _live).
+func _put_motd(text: String) -> void:
+	_set.motd = text
+	if running():
+		game.link.apply_host_settings({"motd": text})
+
+
 ## A section strip of «Настройки» (Kit.section), as wide as the rows.
 func _strip(icon: String, title: String) -> HBoxContainer:
 	var strip := Kit.section(icon, title, title)
@@ -496,6 +527,7 @@ func _put(key: String, v: Variant) -> void:
 func _live() -> void:
 	if running():
 		var values := _set.duplicate()
+		values.erase("motd")
 		values.rules = _rules_shown()
 		game.link.apply_host_settings(values)
 
@@ -537,7 +569,7 @@ func _check(page: VBoxContainer, caption: String, key: String, tip: String) -> v
 
 
 ## «По умолчанию» (second tap): the settings of the tab back to the server's defaults;
-## the world, the name, the password and the tunnel stay.
+## the world, the name, the password, the message of the day and the tunnel stay.
 func _defaults() -> void:
 	var d: Dictionary = game.LocalHost.server_settings(false)
 	for k in ["max_players", "autosave", "day_minutes", "season_days", "real_time", "real_season", "real_weather"]:
@@ -573,6 +605,7 @@ func _make_tabs(names: Array) -> void:
 ## Shows tab `i` (before it runs: 0 «Персонаж», 1 «Мир», 2 «Настройки», 3 «Сервер»; while it runs: 0 «Сервер»,
 ## 1 «Настройки», 2 «Доступ»), its tab lit, its rows from the top.
 func show_tab(i: int) -> void:
+	NewsMarks.saw(_sight)
 	_tab = i
 	if _start_button != null:
 		_start_button.visible = i == SETUP_SERVER
@@ -586,16 +619,13 @@ func show_tab(i: int) -> void:
 	fit.call_deferred()
 
 
-## The novelty marks (NewsMarks) of «Настройки»: a dot on its tab, its marked rows lit; once it is
-## shown they are seen, their light staying while it shows.
+## The novelty marks (NewsMarks) of «Настройки»: a dot on its tab, its marked rows lit while it shows. Those the
+## player saw go out once it is left (another tab, the window closed: NewsMarks.saw).
 func _paint_news() -> void:
 	var at := 1 if running() else SETUP_SETTINGS
 	NewsMarks.paint(_tabs.get_child(at), "host/settings", "dot")
-	for r: Dictionary in _rows[at].rows:
-		if r.row != null and r.row.has_meta("news_id"):
-			NewsMarks.paint(r.row, r.row.get_meta("news_id"), "fill")
 	if _tab == at:
-		NewsMarks.see("host/settings")
+		NewsMarks.paint_page(_rows[at].boxes(), "host/settings", _sight)
 
 
 static func _count(n: Variant) -> String:
@@ -658,7 +688,7 @@ func _world_title(w: Dictionary) -> String:
 		return Lang.f("[test_world_day]", [w.get("day", 1)])
 	if w.seed == WorldStore.DEMO_SEED:
 		return Lang.f("[demo_world_day]", [w.get("day", 1)])
-	var kind := WorldList._kind(w.settings)
+	var kind := WorldList.start_or_kind(w.settings)
 	if w.get("new", false):
 		return Lang.f("[seed_kind_new]", [w.seed, kind])
 	return Lang.f("[seed_kind_day]", [w.seed, kind, w.day])
@@ -679,7 +709,7 @@ func _world_tip(w: Dictionary) -> String:
 ## The settings as Config takes them, and the host's name; "" in "why" when they do.
 func settings() -> Dictionary:
 	var port := int(_port.text) if _port.text.is_valid_int() else 0
-	var out := {"title": _title.text.strip_edges(), "port": port, "max_players": int(_set.max_players),
+	var out := {"title": _title.text.strip_edges(), "motd": _motd.text(), "port": port, "max_players": int(_set.max_players),
 		"password": _password.text, "tunnel": _tunnel.button_pressed, "real_weather": bool(_set.real_weather),
 		"autosave": float(_set.autosave), "day_minutes": float(_set.day_minutes),
 		"season_days": float(_set.season_days), "real_time": bool(_set.real_time),
@@ -900,6 +930,8 @@ func _refresh() -> void:
 	var net = node.server
 	_state.text = Lang.f("[port_players_of]", [node.config.port, net.online(), node.config.max_players,
 		"[password_n2]" if node.config.password != "" else ""])
+	# The command `motd` writes it too.
+	_motd.show_text(node.config.motd)
 	if _tunnel_label != null:
 		var t = node.tunnel
 		var said: String = t.url if t.url != "" else ("[still_starting]" if t.failed == "" else t.failed)

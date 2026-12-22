@@ -226,7 +226,7 @@ func _button(parent: Node, text: String, action: Callable) -> Button:
 ## every frame once the world is built.
 func update() -> void:
 	var dead: bool = game.character.is_dead()
-	_hold(dead and game.host != null and game.link.join_url == "" and game.host.player_count() <= 1)
+	_hold(dead and game.link.alone())
 	var menu_open: bool = game.menu != null and game.menu.is_open
 	var want := dead and not menu_open
 	if want and not visible:

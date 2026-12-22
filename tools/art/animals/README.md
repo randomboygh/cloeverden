@@ -17,6 +17,7 @@ Run from this folder (`python3 -I -B`: the writers find their modules beside the
 | hare | `tools/art/rabbit_art.gd` | `python3 -I -B write_hare_art.py ../rabbit_art.gd` | `hare_b.py` |
 | black grouse | `tools/art/grouse_art.gd` | `python3 -I -B write_grouse_art.py ../grouse_art.gd` | `grouse_a.py` |
 | bear | `tools/art/bear_art.gd` | `python3 -I -B write_bear_art.py ../bear_art.gd` | `bear_x1.py` |
+| hen, rooster, chick | the sheets themselves, `content/animals/chicken/sprites/creatures/` | `python3 -I -B write_hens.py` | `hen.py`, `rooster.py`, `chick.py`, `breeds.py` (the inks of the five breeds) |
 | sparrow, crow, owl, duck, squirrel | `tools/art/<animal>_art.gd` | `python3 -I -B write_wild_art.py <sp, cr, ow, dk, sq> ../<animal>_art.gd` | `sp.py`, `cr.py`, `ow.py`, `dk.py`, `sq.py` (drawn by hand, no reference; `bird.py`, `eng.py` their parts) |
 
 Each writes its table again byte for byte from the modules as they are here (checked when they were moved here from

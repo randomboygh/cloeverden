@@ -195,9 +195,16 @@ func _build_thing(actions, who, t: Dictionary) -> Dictionary:
 	if got == 0:
 		return {}
 	drop_thing(t)
-	var done: Dictionary = actions.work(actions.skilled(who, "build", BUILD_SWING, 1.0), "reach",
-		Placed.center({"item": t.item, "cell": t.cell, "turn": t.turn}), -1)
+	return _built_swing(actions, who, placed.is_fresh(t.cell), Placed.center({"item": t.item, "cell": t.cell, "turn": t.turn}))
+
+
+## The swing of `seconds` by `who` that built one block, road, fence or thing of the blueprint at world point `at` (bits of
+## material `stuff` fly, -1 for none): the points of building it taught, none unless `fresh` (nothing a player built stood
+## there before), are told to its helpers too (`taught`, Crews.worked).
+static func _built_swing(actions, who, fresh: bool, at: Vector3, stuff := -1, seconds := BUILD_SWING) -> Dictionary:
+	var done: Dictionary = actions.work(actions.building(who, seconds, int(fresh)), "reach", at, stuff)
 	done.placed = 1
+	done.taught = actions.building_points(int(fresh))
 	return done
 
 

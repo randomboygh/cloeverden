@@ -15,6 +15,8 @@ const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
 
 func run() -> void:
 	_test_inventory()
+	_test_bag_orders()
+	_test_bag_going()
 	_test_wear()
 	_test_endless()
 	_test_snowshoes()
@@ -152,6 +154,47 @@ func _test_inventory() -> void:
 	var into := Inventory.new(4)
 	_check(spread.move_all(into, 1) == 6 and spread.slots[0] == ["resources:fiber", 3] and spread.slots[1] == null
 		and into.count("resources:fiber") == 4 and into.count("resources:stone") == 2, "«all into the chest» leaves the first slots be")
+
+
+## The orders a bag is sorted in (Inventory.SORTS): by kind, weight, quality, how many and how little is left of what
+## spoils or wears; one item's stacks stay together in the first, and an order asked for by a name there is none of is by kind.
+func _test_bag_orders() -> void:
+	var axe := "tools:iron_axe"
+	var berry := "plants:raspberry"
+	var stone := "resources:stone"
+	var fiber := "resources:fiber"
+	var heap := [[stone, 2], Inventory.stack(axe, 1, 0, null, 90), [fiber, 9], [berry, 4, 40], Inventory.stack(axe, 1, 30, null, 20), null]
+	var orders := {}
+	for by: String in Inventory.SORTS.keys() + ["nonsense"]:
+		var bag := Inventory.new(heap.size())
+		bag.slots = heap.duplicate(true)
+		bag.sort(by)
+		orders[by] = bag.slots.map(func(s: Variant) -> Variant: return null if s == null else [s[0].get_slice(":", 1), bag.quality(s)] if s[0] == axe else s[0].get_slice(":", 1))
+		_check(bag.slots[-1] == null and bag.count(axe) == 2 and bag.count(fiber) == 9, "sorted %s nothing is lost and the free slot is last" % by)
+	var whole := ["iron_axe", 90]
+	var worn := ["iron_axe", 20]
+	_check(orders.kind == [whole, worn, "fiber", "raspberry", "stone", null], "by kind, of one item the less worn first: %s" % [orders.kind])
+	_check(orders.nonsense == orders.kind, "an order there is none of is by kind")
+	_check(orders.weight.slice(0, 2) == ["stone", whole] or orders.weight.slice(0, 2) == [whole, worn], "by weight the heaviest stack first: %s" % [orders.weight])
+	_check(orders.quality[0] == whole and orders.quality[4] == worn, "by quality the best first: %s" % [orders.quality])
+	_check(orders.count.slice(0, 3) == ["fiber", "raspberry", "stone"], "by count the largest stack first: %s" % [orders.count])
+	_check([orders.life[0], orders.life[1]].has("raspberry") and [orders.life[0], orders.life[1]].has(worn) and orders.life[2] == whole,
+		"by what is left the berries going off and the worn axe first, then the whole one, then what lasts: %s" % [orders.life])
+
+
+## What the bag would put to its like (Inventory.going): not the slots before the one asked, the favourites, the tools but
+## with `tools`, nor a bag with things in it; and whether a chest has any of it.
+func _test_bag_going() -> void:
+	var bag := Inventory.new(6)
+	var full := Inventory.new(4)
+	full.add("resources:stone", 1)
+	bag.slots = [["resources:stone", 1], ["resources:fiber", 2], ["tools:stone_axe", 1], ["plants:raspberry", 3],
+		Inventory.stack("tools:wicker_bag", 1, 0, full.to_dict()), null]
+	_check(bag.going(1, ["plants:raspberry"]) == {"resources:fiber": true}, "of the slots past the first the fiber goes: %s" % [bag.going(1, ["plants:raspberry"])])
+	_check(bag.going(0, [], true).keys() == ["resources:stone", "resources:fiber", "tools:stone_axe", "plants:raspberry"],
+		"asked for all, with the tools, all but the bag with things in it: %s" % [bag.going(0, [], true).keys()])
+	_check(bag.going(99) == {} and bag.going(-5).size() == bag.going(0).size(), "a slot there is none of asks for none, one before the first for all")
+	_check(full.has_any({"resources:stone": true}) and not full.has_any({"resources:fiber": true}) and not full.has_any({}), "a chest has some of it or none")
 
 
 func _test_wear() -> void:
@@ -1288,7 +1331,7 @@ func _test_death_loss() -> void:
 	acts.pick_up_near(lost)
 	_check(lost.inventory.slots[0] == ["tools:grass_cape", 1], "a body slot taken already leaves the thing to the bag")
 	w.add_drop(Items.SACK, sack[1], 0.0, [["tools:grass_cape", 1]], 0.5, {"name": "", "worn": ["tools:grass_cape"], "by": 3, "safe": 0.1})
-	_check(acts.expire_sacks(1.0, [lost]) == [[sack[1], {"name": ""}]], "the cross is told neither whose the sack was nor what of it was worn")
+	_check(acts.expire_sacks(1.0, [lost]) == [[sack[1], {"name": ""}, 3]], "the cross says neither whose the sack was nor what of it was worn")
 
 
 ## Food spoils with game time, stacks of it join at their age together, cold and a roof

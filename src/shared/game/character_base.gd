@@ -13,6 +13,7 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const SkillSet := preload("res://src/shared/game/skill_set.gd")
 const Finds := preload("res://src/shared/game/finds.gd")
+const Album := preload("res://src/shared/game/album.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const Music := preload("res://src/shared/game/music.gd")
@@ -101,6 +102,8 @@ var skills := SkillSet.new()
 ## How much is left until each thing found now and then comes (Finds): kept in the player's record, apart from the
 ## state told the client.
 var finds := Finds.new()
+## The album of collectible cards (Album): the parts got for what the character does, the cards put together of them.
+var album := Album.new()
 ## Playtest multiplier of the pace of work («Скорость игрока», as Body.speed_scale is of
 ## walking): swings, crafts and the like take 1/haste of their time.
 var haste := 1.0
@@ -174,7 +177,7 @@ var draw_from := INF
 ## Whether the kite in the hand in use is launched (Kites; reeled in once it leaves the hand).
 var kite_up := false
 ## The player's melodies (Music, up to Melody.MOST_MELODIES, Melody.clean each): kept in
-## the account's record (ServerStore.record_of, apart from the state told the client), the
+## the player's record (Music.to_saved, apart from the state told the client), the
 ## bundles' presets (Music.presets) for a new character; `melodies_given` once it had them
 ## (a player who deleted them all keeps none).
 var melodies: Array = []

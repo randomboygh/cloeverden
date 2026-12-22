@@ -5,6 +5,8 @@ extends "res://src/client/ui/hud_parts.gd"
 ## mouse pointer.
 
 const Journal := preload("res://src/shared/log/journal.gd")
+const Cards := preload("res://src/shared/content/cards.gd")
+const CardMini := preload("res://src/client/common/card_mini.gd")
 
 ## The room round the buttons and panels on the screen, in UI pixels, where a tap
 ## that just misses one does not reach the world (see covers).
@@ -57,9 +59,14 @@ func _show_toasts_due() -> void:
 
 
 func _toast(text: String) -> Control:
+	return _show_toast(UiStyle.label(text))
+
+
+## `what` (a line, or a picture and a line beside it) in a panel at the end of the list of toasts.
+func _show_toast(what: Control) -> Control:
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(UiStyle.label(text))
+	p.add_child(what)
 	var holder := toasts.add(p)
 	_fit_toast(p)
 	var life := holder.create_tween()
@@ -82,6 +89,32 @@ func notice(title: String, sub: String) -> void:
 	var label := p.get_child(0) as Label
 	if label != null:
 		label.add_theme_color_override("font_color", UiStyle.ACCENT)
+
+
+## A part of collectible card `id` came for something done (Album.came), `parts` of it are there now: its sketch as far as
+## it is got by its name and the count, in the list of toasts. "": a part that fits any card.
+func card_note(id: String, parts: int) -> void:
+	var lines := ["[album_wild_came]", "[album_wild_fits]"]
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", SERVER_MARK_GAP)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mark := TextureRect.new()
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	if id == "":
+		mark.texture = UiStyle.icon("card_any")
+	else:
+		var ready := parts >= Cards.PARTS
+		lines = [Cards.get_record(id).title, "[album_can_make]" if ready else Lang.line("[album_part_came]", [str(parts), str(Cards.PARTS)])]
+		mark.texture = ImageTexture.create_from_image(CardMini.front(id, 0, clampi(parts, 1, Cards.PARTS)))
+	row.add_child(mark)
+	var label := UiStyle.label("\n".join(lines.map(func(l: String) -> String: return Lang.t(l))))
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(label)
+	Journal.debug("ui", "card: %s, %d parts" % [id, parts], true)
+	_show_toast(row)
 
 
 ## A notice of the server to its host (Protocol.NOTED: a player came or went, was not let
@@ -122,7 +155,7 @@ func _fit_toast(p: PanelContainer) -> void:
 	var l: Label = p.get_child(0) as Label
 	var frame := p.get_theme_stylebox("panel").get_minimum_size().x
 	if l == null:
-		# A server's notice: its mark before the line.
+		# A server's notice, a card's part: a mark before the line.
 		var row: Control = p.get_child(0)
 		l = row.get_child(1)
 		frame += (row.get_child(0) as Control).get_combined_minimum_size().x + SERVER_MARK_GAP
@@ -147,6 +180,11 @@ func show_action_tip(words: Dictionary) -> void:
 		action_tip.fit()
 	if action_tip.visible:
 		action_tip.position = Vector2(hotbar.position.x, hotbar.position.y - action_tip.size.y + 2)
+
+
+## The size of the figure a stroke of the build mode draws, over it (StrokeSize.tell).
+func show_stroke_size(low: Vector3i, high: Vector3i, sides: String, too_big := false, item := "", count := -1, short := false) -> void:
+	stroke_size.tell(low, high, sides, too_big, item, count, short)
 
 
 ## Hint next to the mouse pointer (`screen_pos` in screen pixels); empty text hides it.
