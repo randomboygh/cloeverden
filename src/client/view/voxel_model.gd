@@ -4,6 +4,7 @@ extends RefCounted
 
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
+const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 
 const RES := 16
 
@@ -21,6 +22,9 @@ var glass := {}
 ## Vector3i -> true for voxels whose top is a dark cap of the build mode's cut of the floors
 ## (cut_below): a cross-section, shaded as the walls' caps (ChunkMesher.CAP_SHADE).
 var capped := {}
+## Where the thing goes on past its cells, so has no end there and no contour (VoxelContour): bits 0 to 3 to the
+## north, east, south, west (a fence's rails), 4 down (a window over the wall it is set in).
+var goes_on := 0
 
 
 ## In a model's PNG a voxel tinted by the season has this alpha (opaque voxels 255).
@@ -181,8 +185,9 @@ func cut_below(rows: int):
 
 
 ## The mesh of the model, a quad a voxel's open face. `faces`, when given, gets each quad's voxel and side (the
-## ChunkMesher.DIRS index in w) in the mesh's order: quad k is vertices 4k to 4k + 3 (HullShade).
-func build_mesh(faces = null) -> ArrayMesh:
+## ChunkMesher.DIRS index in w) in the mesh's order: quad k is vertices 4k to 4k + 3 (HullShade). After them comes the
+## contour (VoxelContour), unless `contour` is off; `sunk` of the model's lowest rows stand in the water.
+func build_mesh(faces = null, contour := true, sunk := 0) -> ArrayMesh:
 	var table := ChunkMesher.face_table()
 	var buf := MeshBuffers.new()
 	var zero_uv := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
@@ -208,6 +213,8 @@ func build_mesh(faces = null) -> ArrayMesh:
 				col = Color(col.r * ChunkMesher.CAP_SHADE.r, col.g * ChunkMesher.CAP_SHADE.g, col.b * ChunkMesher.CAP_SHADE.b)
 			col.a = 0.5
 			buf.quad(pts, face.normal, zero_uv, col, Vector2(ChunkMesher.pack(ChunkMesher.NO_TILE, 0, flag), no_tiles))
+	if contour:
+		VoxelContour.add(voxels, buf, goes_on, sunk)
 	return buf.to_mesh()
 
 
@@ -218,7 +225,7 @@ func build_mesh(faces = null) -> ArrayMesh:
 ## every open face whatever its colour and flag: a caster for the sun's shadow (DRAW-6C),
 ## which draws no colour. The world shader's heat sway moves each corner by its own row, so
 ## in the heat Props draws the unmerged mesh (PropMeshes).
-func build_merged_mesh(shape_only := false) -> ArrayMesh:
+func build_merged_mesh(shape_only := false, contour := true) -> ArrayMesh:
 	var faces := ChunkMesher.face_table()
 	var buf := MeshBuffers.new()
 	var zero_uv := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
@@ -285,5 +292,7 @@ func build_merged_mesh(shape_only := false) -> ArrayMesh:
 				var flag := int(col.a)
 				col.a = 0.5
 				buf.quad(pts, face.normal, zero_uv, col, Vector2(ChunkMesher.pack(ChunkMesher.NO_TILE, 0, flag), no_tiles))
+	if contour and not shape_only:
+		VoxelContour.add(voxels, buf, goes_on)
 	return buf.to_mesh()
 

@@ -51,7 +51,7 @@ var top := 0.0
 ## do not count for `low`.
 func _init(model, waterline := 0.0) -> void:
 	var faces := []
-	mesh = model.build_mesh(faces)
+	mesh = model.build_mesh(faces, true, roundi(waterline))
 	arrays = mesh.surface_get_arrays(0)
 	_uv2 = arrays[Mesh.ARRAY_TEX_UV2]
 	for f: Vector4i in faces:

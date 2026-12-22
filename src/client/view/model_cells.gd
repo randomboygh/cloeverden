@@ -30,7 +30,7 @@ static func prepare() -> void:
 				continue
 			var model = VoxelModel.from_image(img, true)
 			if not model.voxels.is_empty():
-				meshes.append_array(ways(model.build_merged_mesh()))
+				meshes.append_array(ways(model.build_merged_mesh(false, false)))
 		if not meshes.is_empty():
 			table[m] = meshes
 	MeshFaces.model_cells = table

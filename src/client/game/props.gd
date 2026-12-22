@@ -12,6 +12,7 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
+const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const RoofMap := preload("res://src/client/world/roof_map.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
@@ -85,6 +86,8 @@ var game
 ## shown (their things in one mesh, and a death sack's glow) by chunk.
 var drop_meshes := {}
 var _drop_arrays := {}
+## Their UV2s for a thing lying turned, by "kind/eighths of a turn" (_turned_uv2s).
+var _drop_turned := {}
 var drop_nodes := {}
 ## The heaps of fertiliser on the fertilised beds by chunk (show_fed), one mesh a chunk.
 var _fed_nodes := {}
@@ -275,6 +278,7 @@ func remodel() -> void:
 	_standing = {}
 	drop_meshes = {}
 	_drop_arrays = {}
+	_drop_turned = {}
 	for list: Array in [game.placed.things, game.placed.lights]:
 		for e: Dictionary in list:
 			_on_removed(e)
@@ -361,6 +365,7 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 				for t in 4:
 					if join & (1 << t):
 						joined.set_voxel(Placed.turn_voxels([p], 8, t)[0], m.voxels[p], false)
+			joined.goes_on = join
 			m = joined
 		elif turn != 0 or open:
 			# Turned about the middle of its square (a door swung on its hinge first), as
@@ -372,6 +377,8 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 				q = Placed.turn_voxels([q], side, turn)[0]
 				turned.set_voxel(q, m.voxels[p], m.foliage.has(p), false, m.glass.has(p))
 			m = turned
+		if not open and Items.in_wall(Items.get_item(Items.with_prop(kind))):
+			m.goes_on = 1 << 4
 		_models[key] = m
 	return _models[key]
 
@@ -1442,8 +1449,9 @@ func show_drops(key: Vector2i, whole := false, came := false) -> void:
 		var turn := Basis(Vector3.UP, -snappedf(d[2], PI / 4.0))
 		parts[0].append_array(Transform3D(turn.scaled(Vector3.ONE / 16.0), d[1]) * (arrays[0] as PackedVector3Array))
 		parts[1].append_array(Transform3D(turn, Vector3.ZERO) * (arrays[1] as PackedVector3Array))
-		for i in range(2, 5):
-			parts[i].append_array(arrays[i])
+		parts[2].append_array(arrays[2])
+		parts[3].append_array(_turned_uv2s(d[0], posmod(roundi(d[2] / (PI / 4.0)), 8)))
+		parts[4].append_array(arrays[4])
 		if d[0] == Items.SACK:
 			span[3] = game.effects.sack_glow(d[1])
 			nodes.append(span[3])
@@ -1643,7 +1651,7 @@ func _fed_arrays() -> Array:
 		if model == null:
 			model = VoxelProps.drop(item)
 		if model != null:
-			var a: Array = (model.build_mesh() as ArrayMesh).surface_get_arrays(0)
+			var a: Array = (model.build_mesh(null, false) as ArrayMesh).surface_get_arrays(0)
 			var index: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 			for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
 				var from = a[k]
@@ -1805,6 +1813,14 @@ func _arrays_of(kind: String) -> Array:
 			arrays.append(to)
 	_drop_arrays[kind] = arrays
 	return arrays
+
+
+## The UV2s of `_arrays_of(kind)` for a thing lying turned `eighths` of a turn (VoxelContour.turned).
+func _turned_uv2s(kind: String, eighths: int) -> PackedVector2Array:
+	var key := "%s/%d" % [kind, eighths]
+	if not _drop_turned.has(key):
+		_drop_turned[key] = VoxelContour.turned(_arrays_of(kind)[3], eighths)
+	return _drop_turned[key]
 
 
 ## Culls `node` (a model of the things placed or lying) by the box of what it draws in

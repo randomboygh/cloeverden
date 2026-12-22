@@ -81,6 +81,8 @@ const GLASS_VOXEL := 32
 ## A voxel's face its own model keeps from the sun or the moon (HullShade: a boat's seats and sides over its floor):
 ## world.gdshader's light() takes it as in the sun's shadow; only with NO_TILE.
 const SHADED_VOXEL := 128
+## A strip of the contour round a model of voxels (VoxelContour); only with NO_TILE.
+const CONTOUR := 512
 ## The same bit on a textured face: it shows its material's sides' tile (see pack).
 const SIDE_TILE := 1
 const OPEN_TOP := 2

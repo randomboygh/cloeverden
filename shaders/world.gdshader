@@ -265,6 +265,12 @@ vec2 corner_out(int i) {
 	return CORNER_OUT[i];
 }
 
+// PROTOTYPE of the contour round the things of voxels (VoxelContour): x on, y how bright the line is against the
+// voxels it runs along, z the same where its edge is turned to the sun or the moon, w 1: a line of one colour.
+global uniform vec4 thing_contour;
+// UV2.x of a strip of the contour (material 63, flag 512); UV2.y: see VoxelContour.
+const float CONTOUR_WORD = 8388671.0;
+
 varying vec3 world_pos;
 varying vec3 world_normal;
 varying flat vec2 packed;
@@ -469,6 +475,39 @@ void vertex() {
 	}
 	VERTEX = shear(VERTEX);
 	light_xz = VERTEX.xz;
+	if (abs(UV2.x - CONTOUR_WORD) < 0.5) {
+		// A strip of a thing's contour (VoxelContour): its outer corners go a pixel out of the thing on the screen
+		// where the view sees the one face at its edge and not the other; else it keeps no width.
+		int word = int(UV2.y + 0.5);
+		float way = float(word & 7) * PI * 0.25;
+		vec3 seen = normalize(NORMAL);
+		vec3 unseen = normalize(mat3(MODEL_MATRIX) * ((word & 8) != 0 ? vec3(0.0, -1.0, 0.0) : vec3(sin(way), 0.0, -cos(way))));
+		vec2 right = vec2(-view_up.y, view_up.x);
+		vec3 to_eye = vec3(0.0, 1.0, 0.0) - vec3(view_up.x, 0.0, view_up.y) * (view_slope / view_squash);
+		// The edge on the picture, and the way out of the thing across it (x right, y up).
+		vec2 run = shear(cross(seen, unseen)).xz;
+		vec2 away = shear(unseen).xz;
+		away = vec2(dot(away, right), dot(away, view_up));
+		vec2 o = vec2(dot(run, view_up), -dot(run, right));
+		o *= dot(o, away) < 0.0 ? -1.0 : 1.0;
+		// A line a pixel wide of any slope goes a pixel aside, or up or down if it is flatter than steep.
+		bool level = abs(o.y) > abs(o.x) * 0.99;
+		bool behind = level && o.y > 0.0;
+		int from = behind ? 16 : (away.x > 0.0 ? 32 : 64);
+		bool shown = thing_contour.x > 0.5 && !IN_SHADOW_PASS && view_slope > 0.01 && (word & from) != 0
+			&& dot(seen, to_eye) > 0.02 && dot(unseen, to_eye) < 0.02;
+		float px = shown ? 1.0 / TEXELS : 0.0;
+		VERTEX.xz += (level ? view_up * sign(o.y) : right * sign(o.x)) * (UV.x * px);
+		// Behind it, over the wall it stands against; under it, on the ground before its foot; beside it, a little
+		// under its own height, so what stands flush with it covers the line.
+		VERTEX.y += (behind ? 0.5 / max(view_slope, 0.3) + 0.15 : ((word & 8) != 0 ? 0.25 : -0.25)) * px;
+		COLOR.rgb = thing_contour.w > 0.5 ? vec3(0.10, 0.07, 0.07)
+			: COLOR.rgb * (dot(unseen.xz, light_side) > 0.1 ? thing_contour.z : thing_contour.y);
+		// No top, so no snow, hoarfrost or fallen leaves lie on it; and it is cut away with the voxels it runs along,
+		// not with the cell past their edge.
+		world_normal = vec3(-view_up.x, 0.0, -view_up.y);
+		world_pos -= (seen + unseen) * 0.02;
+	}
 }
 
 vec3 tile_texel(int tile, ivec2 t) {
