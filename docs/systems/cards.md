@@ -101,4 +101,4 @@ picture shows a dusk. `mini` is the picture in 12×18 points and 16 colours for 
 
 **Tests.** `tests/unit/album_test.gd` (the rules, the deeds, the things, the records), `net_requests_test.gd`, `security_test.gd` and
 `request_fuzz_test.gd` (the requests), `save_test.gd`, `server_test.gd` (the album over a restart). Pictures:
-`tools/shot.gd` shots `cards-album`, `cards-page`, `cards-unknown`, `cards-viewer`, `cards-wall`, `cards-bag`, `cards-part`.
+`tools/shot.gd` shots `cards-album`, `cards-page`, `cards-unknown`, `cards-viewer`, `cards-making`, `cards-wall`, `cards-bag`, `cards-part`.

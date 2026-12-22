@@ -9,8 +9,8 @@ const Volumes := preload("res://src/client/common/volumes.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const TouchButton := preload("res://src/client/input/touch_button.gd")
 
-## How many sounds from the interface play at once.
-const UI_VOICES := 3
+## How many sounds from the interface play at once: a card put together (CardMaking) has as many ringing one over another.
+const UI_VOICES := 5
 ## Seconds within which the same sound is not started again.
 const MIN_GAP := 0.05
 ## How far a sound from the world is heard, in world units (the screen is about 40
