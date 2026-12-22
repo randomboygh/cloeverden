@@ -11,6 +11,7 @@ extends RefCounted
 ## light are worked out once a quantized way (key_of, way_of) and kept (CACHE ways).
 
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
+const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 
 ## The light's way is taken in this many steps round (azimuth) and up (elevation, from the horizon to straight up):
 ## a turn of the vessel or of the sun shades again only at a new step.
@@ -51,7 +52,7 @@ var top := 0.0
 ## do not count for `low`.
 func _init(model, waterline := 0.0) -> void:
 	var faces := []
-	mesh = model.build_mesh(faces, true, roundi(waterline))
+	mesh = model.build_mesh(faces, VoxelContour.LONG, roundi(waterline))
 	arrays = mesh.surface_get_arrays(0)
 	_uv2 = arrays[Mesh.ARRAY_TEX_UV2]
 	for f: Vector4i in faces:

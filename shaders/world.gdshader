@@ -274,11 +274,21 @@ vec2 corner_out(int i) {
 	return CORNER_OUT[i];
 }
 
-// PROTOTYPE of the contour round the things of voxels (VoxelContour): x on, y how bright the line is against the
-// voxels it runs along, z the same where its edge is turned to the sun or the moon, w 1: a line of one colour.
-global uniform vec4 thing_contour;
-// A strip of the contour (flag bit 512 on material 63, MeshFaces.CONTOUR); its UV2.y: see VoxelContour.
+// The contour round the things of voxels (VoxelContour): a strip along a sharp edge has flag bit CONTOUR
+// (MeshFaces.CONTOUR) on material 63; its UV2.y holds the way the unseen face looks, the views it is shown in from
+// bit CONTOUR_LOOKS up and bit CONTOUR_STEPPED (VoxelContour.DOWN, LOOKS, STEPPED).
 const int CONTOUR = 512;
+const int CONTOUR_DOWN = 8;
+const int CONTOUR_LOOKS = 16;
+const int CONTOUR_STEPPED = 512;
+// How bright the line is against the voxels it runs along, and where its edge is turned to the sun or the moon (the
+// user's pick, 2026-12-22).
+const float CONTOUR_DARK = 0.57;
+const float CONTOUR_LIT = 0.78;
+// Toward a torch, a fire or a lamp the line gleams in its light: the thing's own colour and this much more (linear),
+// so a dark thing shows its shape at night and a pale one hardly gets brighter.
+const float CONTOUR_OWN = 1.6;
+const float CONTOUR_GLEAM = 0.22;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -305,7 +315,8 @@ varying float glint;
 varying float snow_lit;
 // On a snowdrift: xz the way its facet leans (world, the length its steepness, see the
 // fragment's drifts), y 1; zero elsewhere. light() shades the side turned from a torch or
-// a fire by it (the mesh's normals point up).
+// a fire by it (the mesh's normals point up). On a strip of the contour: xz the way out of
+// the thing over its edge, y 2 along a side, 3 along a top; light() makes it gleam by it.
 varying vec3 drift_lean;
 
 // Whether the rock's section ends at the cell beside, `q` the same point of its face a
@@ -510,9 +521,10 @@ void vertex() {
 	light_xz = VERTEX.xz;
 	if (is_contour(UV2.x)) {
 		// A strip of a thing's contour (VoxelContour): its outer corners go a pixel out of the thing on the screen
-		// where the view sees the one face at its edge and not the other; else it keeps no width.
+		// where the view sees the one face at its edge and not the other; else it keeps no width. None on the
+		// always-on screen, which draws outlines of its own.
 		int word = int(UV2.y + 0.5);
-		bool foot = (word & 8) != 0;
+		bool foot = (word & CONTOUR_DOWN) != 0;
 		float way = float(word & 7) * PI * 0.25;
 		vec3 seen = normalize(NORMAL);
 		vec3 unseen = normalize(mat3(MODEL_MATRIX) * (foot ? vec3(0.0, -1.0, 0.0) : vec3(sin(way), 0.0, -cos(way))));
@@ -522,10 +534,10 @@ void vertex() {
 		bool top = seen.y > 0.5;
 		vec2 over = top ? unseen.xz : -seen.xz;
 		float look = clamp(round(atan(dot(over, right), dot(over, view_up)) / (PI * 0.25)), top ? -2.0 : -1.0, top ? 2.0 : 1.0);
-		bool shown = thing_contour.x > 0.5 && !IN_SHADOW_PASS && view_slope > 0.01 && (word & (16 << int(look + 2.5))) != 0
+		bool shown = !IN_SHADOW_PASS && view_slope > 0.01 && aod_flat <= 0.0 && (word & (CONTOUR_LOOKS << int(look + 2.5))) != 0
 			&& dot(seen, to_eye) > 0.02 && dot(unseen, to_eye) < 0.02;
 		// Of two strips a step apart (VoxelContour.STEPPED) one only at another tilt than the usual.
-		shown = shown && ((word & 512) == 0 || (foot ? view_slope < 1.01 : view_slope > 0.99));
+		shown = shown && ((word & CONTOUR_STEPPED) == 0 || (foot ? view_slope < 1.01 : view_slope > 0.99));
 		float px = shown ? 1.0 / TEXELS : 0.0;
 		vec3 along = cross(seen, unseen);
 		vec2 o = contour_way(along, unseen, right);
@@ -543,8 +555,10 @@ void vertex() {
 		VERTEX.y += (o.y > 0.5 ? 0.5 / max(view_slope, 0.3) + 0.15 : (foot ? 0.25 : -0.25)) * px;
 		// Softer on the side of the sun or the moon (sun_view, on the ground).
 		vec2 light_way = right * sun_view.x + view_up * sun_view.y;
-		COLOR.rgb = thing_contour.w > 0.5 ? vec3(0.10, 0.07, 0.07)
-			: COLOR.rgb * (dot(unseen.xz, light_way) > 0.1 * length(light_way) ? thing_contour.z : thing_contour.y);
+		COLOR.rgb *= mix(CONTOUR_DARK, CONTOUR_LIT, smoothstep(0.0, 0.2, dot(unseen.xz, light_way) / max(length(light_way), 0.001)));
+		// For the lamps' light (drift_lean).
+		UV = unseen.xz;
+		packed.y = top ? 3.0 : 2.0;
 		// No top, so no snow, hoarfrost or fallen leaves lie on it; and it is cut away with the voxels it runs along,
 		// not with the cell past their edge.
 		world_normal = vec3(-view_up.x, 0.0, -view_up.y);
@@ -1365,7 +1379,7 @@ void fragment() {
 	}
 	// Only a drift: the foot's shade below fell on every thing of voxels too (their UV is
 	// zero, far off a drift's middle), dithering a placed or held thing turquoise in sun.
-	drift_lean = vec3(0.0);
+	drift_lean = tile == NONE && (flag & CONTOUR) != 0 ? vec3(UV.x, packed.y, UV.y) : vec3(0.0);
 	if (is_drift(packed.x, UV)) {
 		// A snowdrift's relief is a soft shade baked into its vertex alpha, halved.
 		// In clear sun its shaded side goes turquoise blue like the snow's other shades.
@@ -1532,7 +1546,17 @@ void light() {
 				sun_att = 0.0;
 			}
 		}
-		vec3 lit = toon_light(NORMAL, to_light, LIGHT_COLOR, sun_att, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
+		// The contour takes a torch's or a fire's light as the better lit of the two faces at its edge; `gleam`: how far
+		// the unseen one is turned to it.
+		vec3 n = NORMAL;
+		float gleam = 0.0;
+		if (!LIGHT_IS_DIRECTIONAL && drift_lean.y > 1.5) {
+			vec3 back = (VIEW_MATRIX * vec4(drift_lean.x, 0.0, drift_lean.z, 0.0)).xyz;
+			n = drift_lean.y > 2.5 ? (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz : NORMAL;
+			gleam = dot(back, to_light);
+			n = gleam > dot(n, to_light) ? back : n;
+		}
+		vec3 lit = toon_light(n, to_light, LIGHT_COLOR, sun_att, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
 			light_stretch(INV_VIEW_MATRIX, LIGHT));
 		// Nor what a block stands between it and the light.
 		if (!LIGHT_IS_DIRECTIONAL && lit != vec3(0.0) && light_hidden(shear(world_pos),
@@ -1541,10 +1565,13 @@ void light() {
 		}
 		// A snowdrift's side turned from a torch or a fire in shade, the side toward it
 		// lit a little more (drift_lean; the user 2026-12-04).
-		if (!LIGHT_IS_DIRECTIONAL && drift_lean.y > 0.5 && lit != vec3(0.0)) {
+		if (!LIGHT_IS_DIRECTIONAL && drift_lean.y > 0.5 && drift_lean.y < 1.5 && lit != vec3(0.0)) {
 			vec2 way = (INV_VIEW_MATRIX * vec4(to_light, 0.0)).xz;
 			float toward = dot(drift_lean.xz, way / max(length(way), 0.001));
 			lit *= 1.0 + (toward > 0.0 ? DRIFT_LAMP_LIT * toward : DRIFT_LAMP_UNLIT * toward);
+		}
+		if (gleam > 0.0) {
+			lit *= mix(vec3(1.0), CONTOUR_OWN + CONTOUR_GLEAM / max(ALBEDO, vec3(0.002)), smoothstep(0.0, 0.5, gleam));
 		}
 		// Snow in clear sun: its shadows and the slopes turned from the sun get part of the
 		// way to the light of open flat ground (clouds' shadows still pass over it), the

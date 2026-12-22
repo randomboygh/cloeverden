@@ -1336,6 +1336,9 @@ func _graphics_rows() -> Array:
 		["[trees_detail]", ["[detailed_trees]", "[light_trees]"],
 			func() -> int: return int(s.values.light_trees),
 			func(i: int) -> void: s.set_value("light_trees", i == 1)],
+		["[contour_round_things]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.contour),
+			func(i: int) -> void: s.set_value("contour", i == 1)],
 		# The effects, from the weather everyone sees to the small touches (the user's
 		# ask 2026-11-15); each goes off on «низкое», some on «среднее» (Settings.QUALITIES).
 		_section("rain", "[effects]"),

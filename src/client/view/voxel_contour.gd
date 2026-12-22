@@ -15,8 +15,13 @@ extends RefCounted
 ## no line there) is looked up here once a model, along the lines of sight past the edge (_sight) of the eight views
 ## the camera rests at, at its usual tilt.
 
+const TableLock := preload("res://src/shared/content/table_lock.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
+
+## How a mesh takes the contour of its model: not at all, in strips as long as their edge goes, or in strips a voxel
+## long each (the heat's sway shifts a thing row by row, see PropMeshes).
+enum { NONE, LONG, EACH }
 
 ## The thing's own surface less than this many voxels lower behind an edge keeps the line off it.
 const STEP := 4
@@ -33,10 +38,12 @@ const LOOKS := 16
 ## tilt: shown neither where the view is steeper (a top's) nor where it is lower (a side's foot).
 const STEPPED := 512
 
-## Whether the models built from now on take a contour.
+## Whether the models built from now on take a contour (Settings `contour`; Props.recontour and Boats.recontour make
+## those there are anew). Without it a mesh is as if there were none: nothing of it is built or drawn.
 static var on := true
 ## The cells that must be free of the thing for a strip to be shown, from its voxel: by kind of the edge (`add`) and
-## look, [the look's bit, Array of Vector3i]; as steps in a grid by its strides (_steps).
+## look, [the look's bit, Array of Vector3i]; as steps in a grid by its strides (_steps). Filled under TableLock.memo:
+## PropMeshes' worker asks too.
 static var _cells := []
 static var _steps_by := {}
 
@@ -119,6 +126,7 @@ static func _all_cells() -> Array:
 ## `_all_cells` as steps in a grid whose next voxels along x, y and z are `strides` apart: by kind [the looks' bits,
 ## the steps by look].
 static func _steps(strides: Vector3i) -> Array:
+	TableLock.memo.lock()
 	if not _steps_by.has(strides):
 		var all := []
 		for looks: Array in _all_cells():
@@ -132,15 +140,18 @@ static func _steps(strides: Vector3i) -> Array:
 				lists.append(steps)
 			all.append([bits, lists])
 		_steps_by[strides] = all
-	return _steps_by[strides]
+	var found: Array = _steps_by[strides]
+	TableLock.memo.unlock()
+	return found
 
 
-## Adds the contour of `model` (VoxelModel) to `buf`; returns how many strips it took. It has none where the thing goes
-## on past its cells (VoxelModel.goes_on), and its strips carry the thing's own flags (VoxelModel.marks). `sunk`: how
-## many of its lowest rows stand in the water (a boat's): on the picture it ends at the water.
-static func add(model, buf: MeshBuffers, sunk := 0) -> int:
+## Adds the contour of `model` (VoxelModel) to `buf` in strips as `how` says (LONG, EACH); returns how many it took. It
+## has none where the thing goes on past its cells (VoxelModel.goes_on), and its strips carry the thing's own flags
+## (VoxelModel.marks). `sunk`: how many of its lowest rows stand in the water (a boat's): on the picture it ends at the
+## water. It writes nothing of its own but the table kept by _steps, so a worker thread may do it.
+static func add(model, buf: MeshBuffers, how := LONG, sunk := 0) -> int:
 	var voxels: Dictionary = model.voxels
-	if not on or voxels.is_empty():
+	if not on or how == NONE or voxels.is_empty():
 		return 0
 	var goes_on: int = model.goes_on
 	var lo := Vector3i(1 << 20, 1 << 20, 1 << 20)
@@ -157,9 +168,10 @@ static func add(model, buf: MeshBuffers, sunk := 0) -> int:
 		voxels = dry
 		if voxels.is_empty():
 			return 0
+	# The box in steps of 16 voxels, so that the models share a few tables of steps (_steps).
 	var size := hi - lo + Vector3i.ONE * (1 + 2 * PAD)
-	var sx := size.x
-	var sy := size.x * size.z
+	var sx := (size.x + 15) & ~15
+	var sy := sx * ((size.z + 15) & ~15)
 	var strides := Vector3i(1, sy, sx)
 	var solid := PackedByteArray()
 	solid.resize(sy * size.y)
@@ -243,12 +255,12 @@ static func add(model, buf: MeshBuffers, sunk := 0) -> int:
 		var corner := (Vector3(seen) + Vector3(unseen)).max(Vector3.ZERO) + Vector3(lo) - Vector3.ONE * PAD
 		for i in found:
 			var m := marks[i]
-			if marks[i - step] == m:
+			if how == LONG and marks[i - step] == m:
 				continue
 			var long := 0
 			var sum := Color(0.0, 0.0, 0.0, 0.0)
 			var j := i
-			while marks[j] == m:
+			while marks[j] == m and (long == 0 or how == LONG):
 				sum += cols[which[j]]
 				long += 1
 				j += step

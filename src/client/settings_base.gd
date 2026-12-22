@@ -122,6 +122,9 @@ const DEFAULTS := {
 	# «Деревья: лёгкие»: a tree in leaf draws its wood lighter and without its outline (TreeVolumes.set_light), on in
 	# every preset (user 2026-12-11: «высокое» too); «подробные» only by hand.
 	"light_trees": true,
+	# The contour round the things of voxels: a soft dark line a pixel wide (VoxelContour, the user's ask 2026-12-22).
+	# Off, their meshes have none of it and nothing is spent on it. Not in the presets.
+	"contour": true,
 	# Fog drawn on the ground, deep in the low places (Sky._update_fog); off, a plain haze.
 	"fog": true,
 	# A haze over the chunks on the screen not built yet and the edge of the ones built

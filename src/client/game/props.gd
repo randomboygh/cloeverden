@@ -310,6 +310,27 @@ func remodel() -> void:
 		show_drops(key, true)
 
 
+## The contour switched on or off (VoxelContour.on): what is drawn takes meshes with it or without, the things set down
+## (the nearest first) and the lights a few a frame (_follow_renewed).
+func recontour() -> void:
+	meshes.recontour()
+	_standing = {}
+	drop_meshes = {}
+	_drop_arrays = {}
+	_drop_turned = {}
+	var things: Array = [] + game.placed.things
+	var here: Vector3 = game.player.position / CELL
+	things.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return here.distance_squared_to(a.cell) < here.distance_squared_to(b.cell))
+	_renewed.append_array(things + game.placed.lights)
+	for rec: Dictionary in _fires.values():
+		game.effects.lay_logs(rec)
+	if _held_new != null and is_instance_valid(_held_new):
+		_held_new.set_meta("key", "")
+	for key: Vector2i in drop_nodes.keys():
+		show_drops(key, true)
+
+
 ## The player places item `id` from the bag (see Placed.put_from_bag) below the level
 ## cut, through the server; true if it was placed (over the loop the reply is in at once).
 func put_from_bag(id: String, slot := -1) -> bool:
@@ -443,6 +464,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 	node.set_meta("casts", _casts(e))
 	node.set_meta("thing", e.item)
 	node.set_meta("text", e.get("text", ""))
+	node.set_meta("contour", VoxelContour.on)
 	node.scale = Vector3.ONE / 16.0
 	node.position = _rest(e)
 	node.layers = PixelView.LAYER_THINGS
@@ -523,7 +545,7 @@ func _cut_model(node: MeshInstance3D, e: Dictionary, model) -> void:
 	node.set_meta("whole_shadow", casts)
 	node.set_meta("box", whole.get_aabb())
 	var cut = model.cut_below(rows)
-	node.mesh = cut.build_mesh() if meshes.hot else cut.build_merged_mesh()
+	node.mesh = cut.build_mesh(null, VoxelContour.EACH) if meshes.hot else cut.build_merged_mesh()
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if casts != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 		var shadow := MeshInstance3D.new()
@@ -621,7 +643,8 @@ func _renew(e: Dictionary, till: int) -> bool:
 			return true
 	if _has_model(e) if first else node.has_meta("cut_model"):
 		var model = _model_of(e, int(e.get("turn", 0)))
-		if not first and node.get_meta("cut_model") == model and node.get_meta("text", "") == e.get("text", ""):
+		if not first and node.get_meta("cut_model") == model and node.get_meta("text", "") == e.get("text", "") \
+				and node.get_meta("contour", VoxelContour.on) == VoxelContour.on:
 			if e.has("top"):
 				_add_top_lamps(e)
 			return true
@@ -1293,11 +1316,11 @@ static func _campfire(id: String) -> bool:
 
 
 ## The mesh of the model of thing `id` turned `turn`, shut (a ghost thing of the blueprint,
-## PlanThings); null for one with no model of its own (ghostly).
+## PlanThings, whose shader draws no contour); null for one with no model of its own (ghostly).
 func model_mesh(id: String, turn: int) -> Mesh:
 	if not ghostly(id):
 		return null
-	return _model(Items.get_item(id).prop, posmod(turn, 4)).build_mesh()
+	return _model(Items.get_item(id).prop, posmod(turn, 4)).build_mesh(null, VoxelContour.NONE)
 
 
 ## The mesh of ghost thing `id` of the blueprint turned `turn` at `cell` (PlanThings): a thing's model shut
@@ -1828,7 +1851,7 @@ func _fed_arrays(kind: String) -> Array:
 		if model == null:
 			model = VoxelProps.drop(item)
 		if model != null:
-			var a: Array = (model.build_mesh(null, false) as ArrayMesh).surface_get_arrays(0)
+			var a: Array = (model.build_mesh(null, VoxelContour.NONE) as ArrayMesh).surface_get_arrays(0)
 			var index: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 			for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
 				var from = a[k]

@@ -3,6 +3,7 @@ extends "res://src/client/settings_store.gd"
 ## modules (and the playtest switches to a server), and the changes that apply and save.
 
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
+const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Connection := preload("res://src/client/net/connection.gd")
@@ -185,6 +186,12 @@ func apply() -> void:
 		if TreeVolumes.set_light(values.light_trees):
 			game.chunks.refresh_trees()
 		game.chunks.set_shadows_all(shadows >= SHADOWS_HIGH, shadows >= SHADOWS_VERY_HIGH)
+	# The contour round the things: those drawn take their meshes anew (before the world is there, they are made so).
+	if VoxelContour.on != bool(values.contour):
+		VoxelContour.on = values.contour
+		if game.ready_to_play:
+			game.props.recontour()
+			game.boats.recontour()
 	if game.view != null and game.view.grade_mat != null:
 		Crt.apply(game.view.grade_mat, values.crt, values.palette, values.retro_pixel, game.view.image_texture())
 		Crt.set_chroma(game.view.grade_mat, values.chroma)
