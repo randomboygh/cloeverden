@@ -1,9 +1,9 @@
 extends "res://src/client/ui/kit/window.gd"
 ## «Книга знаний» (plan/design/ui.md, «Книга знаний»; decision 200): what the character knows, opened by its
 ## button at the top of the screen and its key (HudMenus.open_book). Tabs joined as one: «Вещи» (the things that
-## have been in the bag, those a known recipe makes, and those one thing short of a recipe,
-## Knowledge.almost: dark, the thing missing a «?»; a thing's card holds its recipes whole,
-## no tab of recipes apart, the user's pick 2026-12-03), «Станки» (the stations had or named
+## have been in the bag, those a known recipe makes, and those of a recipe nearly known,
+## Knowledge.almost: dark, each thing missing a «?» with the words of how to come by it (WayWords);
+## a thing's card holds its recipes whole, no tab of recipes apart, the user's pick 2026-12-03), «Станки» (the stations had or named
 ## by a recipe known), «Звери» (the animals met: seen, killed, bitten by, fled, caught, tamed,
 ## each way telling more of it: where it lives, what it leaves, that it bites or runs,
 ## what catches it, what it eats from a hand) and «Растения» (the trees, bushes and herbs
@@ -60,8 +60,6 @@ const AlbumGrid := preload("res://src/client/ui/album_grid.gd")
 const AlbumCard := preload("res://src/client/ui/album_card.gd")
 const Album := preload("res://src/shared/game/album.gd")
 const WayWords := preload("res://src/client/ui/way_words.gd")
-## TRIAL: which look the missing thing's words take ("a" a line under the chips, "b" a row in «Что нужно»).
-static var LOOK := "a"
 
 signal closed
 
@@ -126,7 +124,10 @@ const HEAD_PAD := 2
 ## The square of a tip's picture on its topic's card, and the room between the tips.
 const TIP_SLOT := 32
 const TIP_GAP := 12
-## A recipe one thing short: its product drawn as a dark shape.
+## The mark of a thing missing beside its words (_missing_line): how wide it stands, and the room between the two.
+const MARK := 20
+const MARK_GAP := 6
+## A recipe nearly known: its product drawn as a dark shape.
 const SILHOUETTE := Color(0.12, 0.09, 0.07, 1.0)
 ## A fish card's words for the parts of the day it bites in and its seasons (in a list).
 const BITE_PARTS := {"dawn": "[book_bites_dawn]", "day": "[book_bites_day]", "dusk": "[book_bites_dusk]",
@@ -586,7 +587,7 @@ func _show_first() -> void:
 
 # --- What the book holds -------------------------------------------------------
 
-## The recipes shown: the known ones, those one thing short and those a skill's level short.
+## The recipes shown: the known ones, those nearly known and those a skill's level short.
 func _recipe_ids() -> Array:
 	return _shown_recipes
 
@@ -618,7 +619,7 @@ func _item_ids() -> Array:
 	return out
 
 
-## The things of the «Вещи» tab: had, or made by a recipe shown (known or one thing short),
+## The things of the «Вещи» tab: had, or made by a recipe shown (known or nearly),
 ## each once.
 func _things() -> Array:
 	var have := {}
@@ -636,7 +637,7 @@ func _recipes_of(id: String) -> Array:
 	return _by_thing.get(_one(id), []).duplicate()
 
 
-## Thing `id` is only one thing short of a recipe: never had, no known recipe makes it.
+## Thing `id` is only nearly known: never had, no known recipe makes it.
 func _dim(id: String) -> bool:
 	if _knows.seen.has(id) or _knows.seen.has(_one(id)):
 		return false
@@ -818,7 +819,7 @@ func _gather_keys(k: String, id: String) -> PackedStringArray:
 	if CARD_OF[k] == "guide":
 		# A skill's row is no news: it is there from the start.
 		return [] if id.begins_with(SKILL_ROW) else ["g:" + id]
-	# A thing: had (a station: named by a recipe shown), and each recipe of it known or one thing short.
+	# A thing: had (a station: named by a recipe shown), and each recipe of it known or nearly.
 	var out: PackedStringArray = []
 	if _knows.seen.has(id) or k == "stations":
 		out.append("i:" + id)
@@ -1243,7 +1244,7 @@ func _pic_row(pic: Texture2D, title: String, action: Callable, dim := false) -> 
 			b.add_theme_color_override(state, SILHOUETTE)
 		for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(state, UiStyle.MUTED)
-		b.tooltip_text = "[one_thing_is_still_missing]"
+		b.tooltip_text = "[not_had_yet_see_card]"
 	return b
 
 
@@ -1594,8 +1595,8 @@ func _note(text: String, color := UiStyle.MUTED) -> void:
 	card_box.add_child(l)
 
 
-## A strip and a row for the product of each recipe of `ids` (known first, then those one
-## thing short, dark), each product once; a row opens the product's card.
+## A strip and a row for the product of each recipe of `ids` (known first, then those nearly
+## known, dark), each product once; a row opens the product's card.
 func _product_rows(title: String, ids: Array) -> void:
 	if ids.is_empty():
 		return
@@ -1621,7 +1622,7 @@ func _item_rows(title: String, ids: Array) -> void:
 
 
 ## Recipe `id` told whole in a thing's card, as the craft tab tells it: what it takes, where,
-## with what, how long, how many it makes and what else; the thing missing a «?».
+## with what, how long, how many it makes and what else; a thing missing is a «?», with a line on how to come by it.
 func _recipe_block(id: String) -> void:
 	var r := Crafting.get_recipe(id)
 	# Of what is still missing the book names only what a recipe known makes; the rest is a «?» with its way.
@@ -1660,55 +1661,25 @@ func _recipe_block(id: String) -> void:
 	_facts([["[materials]", needs], ["[where]", at], ["[with]", tools],
 		["[time]", time], ["[book_skill]", skill], ["[product]", made], ["[byproduct_n2]", also]])
 	for key: String in missing:
-		if LOOK == "a" or _named(key):
-			_missing_line(key)
+		_missing_line(key)
 	if _locked.has(id):
 		_note(Lang.f("[needs_skill]", [opener.title, int(r.level)]))
 
 
-## A line on thing `key`, never had, that a recipe takes: beside the mark its chip has, how to come by it.
+## A line on thing `key` (Crafting.takes), never had, under the recipe that takes it: beside the mark it has among the
+## recipe's materials, how to come by it.
 func _missing_line(key: String) -> void:
-	var line := Kit.row(6)
-	var well := FactChips.well([_need_icon(key), "", true, ""] if _named(key) else [null, "?", true, ""])
-	# As wide with a «?» as with a picture: the words of two lines stand under one another.
-	well.custom_minimum_size.x = 20
-	well.get_child(0).alignment = BoxContainer.ALIGNMENT_CENTER
-	well.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	line.add_child(well)
-	var label := Kit.note(_way_to(key), 0.0, UiStyle.INK)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	line.add_child(label)
-	card_box.add_child(line)
-
-
-## TRIAL: thing `key`, never had, as a row among what the recipe takes.
-func _unnamed_row(key: String) -> Control:
-	var b := _pic_row(null, "", Callable())
-	b.focus_mode = Control.FOCUS_NONE
-	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.disabled = true
-	var frame := UiStyle.theme().get_stylebox("normal", "Button")
-	var line := Kit.row(UiStyle.theme().get_constant("h_separation", "Button"))
-	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	line.offset_left = frame.content_margin_left
-	line.offset_right = -frame.content_margin_right
-	b.add_child(line)
-	var mark := UiStyle.label("?", UiStyle.DANGER)
-	mark.custom_minimum_size = Vector2(ICON, ICON)
-	mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	b.custom_minimum_size.y = ICON + frame.content_margin_top + frame.content_margin_bottom
-	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var line := Kit.row(MARK_GAP)
+	var mark := FactChips.well([_need_icon(key), "", true, ""] if _named(key) else [null, "?", true, ""])
+	# As wide with a «?» as with a picture: the words of several lines begin under one another.
+	mark.custom_minimum_size.x = MARK
+	mark.get_child(0).alignment = BoxContainer.ALIGNMENT_CENTER
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(mark)
-	var label := UiStyle.label(WayWords.hint(key, _knows), UiStyle.INK)
-	label.clip_text = true
-	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	line.add_child(label)
-	return b
+	var words := Kit.note(_way_to(key), _card_room() - MARK - MARK_GAP, UiStyle.INK)
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(words)
+	card_box.add_child(line)
 
 
 ## How thing `key` (Crafting.takes), never had, is come by: made first by a recipe known, or found in the world.
@@ -1728,31 +1699,17 @@ static func _need_icon(key: String) -> Texture2D:
 
 
 ## The things recipes `ids` take, each a row to its card: their stations and materials;
-## never thing `id` itself, nor one the book does not name (_named).
+## never thing `id` itself, nor a missing one the book does not name (_named).
 func _ingredient_rows(id: String, ids: Array) -> void:
 	var things := []
-	var unnamed := []
 	for rid: String in ids:
 		var r := Crafting.get_recipe(rid)
-		for key: String in _almost.get(rid, []):
-			if not _named(key) and not key in unnamed:
-				unnamed.append(key)
+		var missing: Array = _almost.get(rid, [])
 		for item: String in [r.at] + r.needs.keys():
 			if item != "" and Items.has(item) and not item in things and _one(item) != _one(id) \
-					and not (item in _almost.get(rid, []) and not _named(item)):
+					and (not item in missing or _named(item)):
 				things.append(item)
-	if LOOK == "b" and not unnamed.is_empty():
-		card_box.add_child(Kit.section("bag", "[book_things_in_it]", "[book_things_in_it]"))
-		for key: String in unnamed:
-			card_box.add_child(_unnamed_row(key))
-		for item: String in things:
-			card_box.add_child(_row(item, Lang.t(Items.title(item)), go_card.bind("item", item), _dim(item)))
-		return
-	if things.is_empty():
-		return
-	card_box.add_child(Kit.section("bag", "[book_things_in_it]", "[book_things_in_it]"))
-	for item: String in things:
-		card_box.add_child(_row(item, Lang.t(Items.title(item)), go_card.bind("item", item), _dim(item)))
+	_item_rows("[book_things_in_it]", things)
 
 
 func _item_card(id: String) -> void:
