@@ -91,6 +91,19 @@ func fill(looks: Array, image: Texture2D) -> void:
 	choose(chosen)
 
 
+## Its pictures `px` UI pixels a side from now on.
+func set_side(px: float) -> void:
+	if side == px:
+		return
+	side = px
+	custom_minimum_size.y = side + 4.0
+	for tile in _tiles:
+		tile.size = Vector2(side, side)
+		for part: Control in tile.get_children():
+			part.size = tile.size
+	_place()
+
+
 ## Frames picture `i` and scrolls it into sight.
 func choose(i: int) -> void:
 	chosen = i

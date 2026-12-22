@@ -3,8 +3,7 @@
 Part of [Interface and settings](../ui.md). The parts windows are assembled from.
 
 **The UI kit** (`src/client/ui/kit/`, decision 2026-11-11, option Б). Windows are assembled from ready parts,
-not drawn anew. A window's frame, place and size are `KitWindow`'s (`window.gd`); those that still draw their own
-are the map, the death screen and the photo mode (UI-12, moved one by one). A new
+not drawn anew. A window's frame, place and size are `KitWindow`'s (`window.gd`), without exceptions (UI-12). A new
 window is made from the kit too, and a new shared part is added to the kit and to the «Interface gallery».
 
 **Rows of buttons** (the owner's rule, 2026-12-20). In a window's row of buttons the main action — the amber
@@ -78,9 +77,10 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   the height of every window. `Kit.shrink(wide, room, up)` gives the scale: 1 where it fits; where a whole number
   of screen pixels per pixel (`Kit.up_of`) costs no more than `Kit.WHOLE_COST` of the size, it is taken, so the
   font's lines stay even (3 on that phone, as at the usual size). The bag (`InventoryWindow.fit_scale`), the
-  asks, the person's card, the messages, the clock, a mode's bar, the death's panels and the main
+  asks, the person's card, the messages, the clock, a mode's bar and the main
   menu's name and column use the same function. A container puts its children's `scale` back to 1: only a control
-  that stands in no container can be drawn so. The phone's keyboard makes no window smaller.
+  that stands in no container can be drawn so: `Kit.fit_panel(panel, room)` does it for a panel of its own (the windows
+  opened on the map). The phone's keyboard makes no window smaller.
   A `full` window (set before `show_fitted`) stands at one size whatever it shows: `Kit.window_tall` high and
   `Kit.window_width(screen, true)` wide, or the screen less the margins (`full_size`, `full_width`); its parts share
   that room. The content editor and its voxel editor are so (user 2026-12-05), and the knowledge book (user
@@ -98,7 +98,12 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   no container has laid out yet asks for a letter a line, so before a window is drawn smaller for want of room its
   containers are laid out at once and it is measured again (`_sort_now`), its `layout` too: a list given what the screen
   leaves under such a text got nothing (the report's window, 2026-12-22).
-  A window stands in the middle of the screen, or at its top where it is taller (`place(screen, s)`).
+  A window that `fills` (set before `build`) is as large as the screen but the margins, upright too: the whole map, whose
+  frame is `UiStyle.solid_panel`, as the whole interface is under it.
+  A window stands in the middle of the screen, or at its top where it is taller (`place(screen, s)`); the death screen
+  overrides `place`: its panels keep off the middle, where the place of death shows. A window with a second panel beside
+  its own or over it says in `layout` how much room that one takes (`beside`): both are drawn smaller where the screen has
+  no room for the two, and never lie on each other.
   `fit` covers the screen, sizes the panel (`shape`: `layout`, and how large it is drawn, `drawn`), puts it in its place
   (`stand`) and brings the window over the others; a part that asks for other room fits it where it is, under a window
   opened over it. The bag (`InventoryWindow`) is a window too, one the game goes on round: no shade, the mouse ignored
@@ -107,11 +112,10 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   the screen is its `panel`'s rect, never the window's own: that one is the whole screen.
 - `shade.gd` — the shade behind a window, the pause menu and the sleep screen: as large as its parent but drawn
   over the whole window (`window_rect`), so a phone's camera cutout and a browser's toolbars, outside the safe
-  rect the HUD is laid out in, are darkened too; the map and the death screen draw theirs with `window_rect`.
-  `light(at, r)` leaves an octagon of light in it (`Callouts`).
+  rect the HUD is laid out in, are darkened too. `light(at, r)` leaves an octagon of light in it (`Callouts`).
 - `screen.gd` — `KitScreen`, the interface's screen on a layer beside the HUD, for what shows while the HUD is hidden (the
-  main menu): it stands at the HUD's place and scale, with its theme and sharp pixels, and a `KitWindow` in it is laid
-  out anew as they change. A layer without it shows the engine's own font, smeared.
+  main menu, the death screen, the photo mode's buttons): it stands at the HUD's place and scale, with its theme and sharp
+  pixels, and a `KitWindow` in it is laid out anew as they change. A layer without it shows the engine's own font, smeared.
   The main menu is such a screen itself: its column of buttons and its loading card are no windows but share the screen with
   the game's name over the painted land (`menu_pages.gd`, `_fit`).
 - `two_tap.gd` — two-touch buttons: the first paints red, the second does; with `wait` the redness fades by

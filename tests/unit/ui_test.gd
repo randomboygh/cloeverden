@@ -2733,23 +2733,29 @@ func _map_columns(w: WorldData, key: Vector2i) -> Array:
 	return [leafy, bare]
 
 
-## The whole map fills a phone held upright, whatever size it was laid out at before,
-## and its hint, in the player's language, stays inside the panel.
-func _test_map_fit() -> void:
+## The whole map open on a touch screen `phone` UI pixels large.
+func _whole_map(phone: Vector2) -> MapView:
+	var screen := Control.new()
+	screen.size = phone
 	var map := MapView.new()
 	map.minimap = Minimap.new()
+	map.touch = true
+	screen.add_child(map)
 	map._ready()
-	var phone := Vector2(400, 820)
-	for before: Vector2 in [Vector2(90, 400), Vector2(820, 400), phone]:
-		map.fit(before, true)
-		map.fit(phone, true)
-		_check(map.well.size.y > phone.y * 0.7, "the map fills the screen after %s: %s" % [before, map.well])
-		var text := Lang.t(map._hint.text)
-		var widest := UiStyle.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE).x
-		var wraps: bool = map._hint.autowrap_mode != TextServer.AUTOWRAP_OFF
-		var inside: bool = map._hint.position.x >= MapView.MARGIN and map._hint.position.x \
-				+ (map._hint.size.x if wraps else widest) <= phone.x - MapView.MARGIN
-		_check(inside and map._hint.position.y > map.well.end.y, "the hint stays inside, under the map")
+	map.visible = true
+	map.fit()
+	# Out of the tree no container gives its parts their sizes.
+	map.well.size = phone - Vector2(80, 120)
+	return map
+
+
+## The whole map's window takes the screen, and its fingers: a pinch, a finger alone (what stands where in it:
+## save_test, _whole_map).
+func _test_map_fit() -> void:
+	var map := _whole_map(Vector2(400, 820))
+	var screen: Control = map.get_parent()
+	_check(map.panel.size == screen.size - 2 * Vector2(MapView.MARGIN, MapView.MARGIN) and map.drawn == 1.0,
+		"the map's window is as large as the screen: %s" % map.panel.size)
 	# A pinch, then the fingers lifted one after the other: the one left a moment
 	# longer does not drag the map.
 	var a := Vector2(150, 400)
@@ -2770,7 +2776,7 @@ func _test_map_fit() -> void:
 	_touch(map, 0, a + Vector2(40, 0), false)
 	_check(map.centre.x < held.x and is_equal_approx(map.centre.y, held.y), "one finger drags the map")
 	map.minimap.free()
-	map.free()
+	screen.free()
 	# A key is measured as its words in the player's language.
 	_check(UiStyle.text_width("[a_tap_places_a_marker]") == UiStyle.text_width(Lang.t("[a_tap_places_a_marker]")),
 		"a key measures as its words")
@@ -2780,17 +2786,13 @@ func _test_map_fit() -> void:
 ## not tapped), told to be kept in the settings, and the setting's value is read back without unknown ids; a new
 ## marker placed while the markers are off switches them on again.
 func _test_map_layers() -> void:
-	var map := MapView.new()
-	map.minimap = Minimap.new()
-	map._ready()
-	map.fit(Vector2(400, 820), true)
+	var map := _whole_map(Vector2(400, 820))
 	var mm: Minimap = map.minimap
 	_check(MapView.MapLayers.KINDS.all(func(k: Array) -> bool: return mm.shows(k[0])), "everything is shown at first")
 	var told := []
 	map.layers.changed.connect(func(off: Array) -> void: told.assign(off))
 	map.toggle_layers()
-	_check(map.layers.visible and map.layers.position.x + map.layers.size.x <= map._buttons.position.x,
-		"the window opens left of the buttons")
+	_check(map.layers.visible, "its button opens the window")
 	map.layers.set_shown("signs", false)
 	map.layers.set_shown("trail", false)
 	_check(told == ["signs", "trail"] and not mm.shows("signs") and not mm.shows("trail") and mm.shows("markers"),
@@ -2804,14 +2806,14 @@ func _test_map_layers() -> void:
 		and Minimap.kind_of_mark([Vector2i.ZERO, "core:campfire"]) == "things"
 		and Minimap.kind_of_mark([Vector2i.ZERO, "core:grave_headstone"]) == "graves", "each mark has its kind")
 	_check(MapView.MapLayers.parse("trail,,nothing,bells") == ["trail", "bells"], "the setting keeps only known kinds")
-	map.tap(map.well.position + Vector2(5, 5))
+	map.tap(Vector2(5, 5))
 	_check(not map.layers.visible, "a tap on the map closes the window")
 	map.markers = Markers.new()
 	map.layers.set_shown("markers", false)
-	map.tap(map.well.get_center())
+	map.tap(map.well.size * 0.5)
 	_check(mm.shows("markers"), "a new marker brings the markers back")
 	map.minimap.free()
-	map.free()
+	map.get_parent().free()
 
 
 ## Where each test finger is, so a drag carries its `relative` as the engine's do.
@@ -2829,23 +2831,24 @@ func _tap_name(label: Label, from: Vector2, to: Vector2) -> void:
 		label.gui_input.emit(e)
 
 
-func _touch(c: Control, index: int, at: Vector2, down: bool) -> void:
+## Finger `index` put on the whole map at `at` (its well's pixels) or lifted there.
+func _touch(map: MapView, index: int, at: Vector2, down: bool) -> void:
 	_at[index] = at
 	var e := InputEventScreenTouch.new()
 	e.index = index
 	e.position = at
 	e.pressed = down
-	c._input(e)
-	c._gui_input(e)
+	map._input(e)
+	map.well.gui_input.emit(e)
 
 
-func _drag(c: Control, index: int, at: Vector2) -> void:
+func _drag(map: MapView, index: int, at: Vector2) -> void:
 	var e := InputEventScreenDrag.new()
 	e.index = index
 	e.position = at
 	e.relative = at - (_at.get(index, at) as Vector2)
 	_at[index] = at
-	c._gui_input(e)
+	map.well.gui_input.emit(e)
 
 
 ## The glint over the menu's name keeps going on its own clock with no landscape behind

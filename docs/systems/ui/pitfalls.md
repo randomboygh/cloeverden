@@ -128,6 +128,9 @@ the `guide` records, `content/core/data/guide.yaml` (`MenuLoading.tips`; [hud.md
   before the touch, so the touch's release and drags then ask the removed control `can_process()` and the log gets
   `Condition "!is_inside_tree()" is true … can_process` at each such tap. `touch_guard.gd` (from `Main._input`,
   before the GUI) keeps those events from the GUI (v0.5.1005's log).
+- While a window's `visibility_changed` is told, `is_visible_in_tree()` of what stands in it still answers as before:
+  what covers the screen then is asked of the window itself (`HudLayout._cover`: `w.is_visible_in_tree() and
+  w.panel.visible`), never of its panel (the notices stayed aside after the bag was shut).
 - The system's file dialog goes through `system_file_dialog.gd`, never `DisplayServer.file_dialog_show` with a
   lambda: Android's display server keeps the last callback till it is freed after the scripts, and a lambda there
   crashed the game on quitting (`pthread_mutex_lock` under `GodotLib_step`, v0.5.1005).

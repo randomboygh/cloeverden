@@ -101,6 +101,11 @@ const TOASTS_Z := 1
 ## How wide a toast may be, in UI px: up to the buttons and the minimap on the right
 ## (see _place_top); a longer one wraps.
 var toast_room := 200.0
+## The toasts and the server's notices stand in the corner of the stick, not under the state: a window covers
+## that place (Hud._place_toasts). `_low_corner`: the end of their last line there, its left one, its right one where
+## the stick is on the right.
+var toasts_low := false
+var _low_corner := Vector2.ZERO
 var perf: PanelContainer
 var vitals: VitalsPanel
 ## The recipe pinned in the craft tab, under the state (PinnedRecipe).
@@ -263,11 +268,21 @@ func _init(g = null) -> void:
 
 
 ## Keeps the room under the state that list `list` (the toasts, the server's notices)
-## shows in as tall as the list.
+## shows in as tall as the list. In the corner of the stick (toasts_low) they take none there: the toasts
+## grow up from the corner, the server's notices over them.
 func _fit_area(list: Control) -> void:
 	list.reset_size()
-	(list.get_parent() as Control).custom_minimum_size = list.get_combined_minimum_size() * list.scale \
-		+ Vector2(0, list.position.y)
+	var area: Control = list.get_parent()
+	if not toasts_low:
+		area.custom_minimum_size = list.get_combined_minimum_size() * list.scale + Vector2(0, list.position.y)
+		return
+	area.custom_minimum_size = Vector2.ZERO
+	var end := _low_corner
+	for l: Control in [toasts, _server_notes]:
+		var room := l.get_combined_minimum_size() * l.scale
+		end.y -= room.y
+		var at := Vector2(end.x - room.x if touch and left_handed else end.x, end.y)
+		l.position = (at - _left.position - (l.get_parent() as Control).position).floor()
 
 
 func _panel(parent: Node) -> PanelContainer:
