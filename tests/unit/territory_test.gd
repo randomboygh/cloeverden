@@ -591,6 +591,21 @@ func _test_pvp() -> void:
 	_check(s.fights.protection_left(2) > 0.0, "a newcomer is protected at first")
 	var blow: Dictionary = s.actions.strike(a.who)
 	_check(not blow.get("hit", false) and b.who.vitals.health == b.who.vitals.MAX, "a newcomer under protection is not hurt")
+	# A boundary post of one's own does not end the protection (decision 243), also out of one's land; time does.
+	b.who.teleport(Vector3(36.5, 2.0, 36.5) * WorldData.CELL)
+	b.who.feet_cell = Territory._cell(b.who.position)
+	var post := Items.with_prop("post")
+	b.who.inventory.add(post, 1)
+	_check(s.placed.put_from_bag(b.who, post, -1, 40) and s.territory.used(2) == 1, "a newcomer sets down a boundary post")
+	face.call()
+	blow = s.actions.strike(a.who)
+	_check(s.fights.protection_left(2) > 0.0 and s.territory.claim_at(Territory._cell(b.who.position)).is_empty()
+		and not blow.get("hit", false) and b.who.vitals.health == b.who.vitals.MAX, "and is still protected, out of their land too")
+	s.fights.played[2] = rules.newcomer_minutes * 60.0 - 30.0
+	_check(s.fights.view(2)[1] == 1, "the last minute of the protection is told")
+	s.fights.played[2] = rules.newcomer_minutes * 60.0
+	_check(s.fights.protection_left(2) == 0.0, "it ends by the time played")
+	s.fights.played[2] = 0.0
 	rules.newcomer_minutes = 0
 	face.call()
 	blow = s.actions.strike(a.who)

@@ -41,6 +41,7 @@ const Crafting := preload("res://src/shared/content/crafting.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const CraftQueue := preload("res://src/shared/game/craft_queue.gd")
 const Knowledge := preload("res://src/shared/game/knowledge.gd")
+const Finds := preload("res://src/shared/game/finds.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 
 var checks := 0
@@ -193,6 +194,7 @@ class Survivor extends "res://src/shared/game/character.gd":
 class Who extends RefCounted:
 	var inventory := Inventory.new()
 	var vitals := Vitals.new()
+	var finds := Finds.new()
 	var position := Vector3.ZERO
 	## The fishing line's float and a bite at it (Fishing).
 	var line := Vector3.INF

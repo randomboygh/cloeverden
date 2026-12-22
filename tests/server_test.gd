@@ -571,6 +571,7 @@ func _run_goodbye() -> void:
 	server.command("say всем привет")
 	_check(await _until(func() -> bool: return back.of(Protocol.HEARD).any(func(e: Array) -> bool: return e[1].slice(0, 3) == [0, "[server_name]", "всем привет"])),
 		"say reaches the players' chat from the server")
+	server.session.players[0].finds.left = {"resources:flint": 1.25}
 	_check(server.command("kick Аня").contains("Аня"), "kick names the player")
 	_check(await _until(func() -> bool: return back.socket.ended) and back.socket.close_code == 4001
 		and back.of(Protocol.KICK).size() == 1 and server.session.players.is_empty(),
@@ -658,6 +659,7 @@ func _restart(w: Dictionary, ground: Vector3i, dug_at: int, things: int, dir: St
 	_check(who != null and who.inventory.count("resources:branch") >= 3 and anya.reply.value.get("at") == left_at,
 		"to her character as it was: the branches in the bag, the body where it was left (%s, %s)"
 		% [who.inventory.count("resources:branch") if who != null else -1, anya.reply.value.get("at")])
+	_check(who != null and who.finds.left == {"resources:flint": 1.25}, "with what was left until the next finds")
 	var newcomer := _bot("Новый")
 	_check(await _until(func() -> bool: return newcomer.reply.done) and newcomer.reply.value.get("id") == 4,
 		"a new player gets the next number, past every player saved even when the world lost it (%s)" % [newcomer.reply.value.get("id")])
