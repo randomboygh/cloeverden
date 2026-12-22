@@ -29,7 +29,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   other tool takes neither it nor the ground under it and is told the weakest that does (`Tools.lacking`, `least_of`).
   Broken off it gives its things (`_deposit_gives`, now and then one more by the digging skill) and the ground stays,
   its turf "" until spring (`WorldCells.spring_reset`), when it lies there again; levelled by a blueprint the two go
-  together. Grass round one is cut and the deposit stays (`can_mow`). Ground opened from above has none until spring (`_lay_bare`: a pit in basalt would turn up another every few
+  together. Grass round one is cut and the deposit stays (`can_mow`); the ground under one is not tilled, sown or planted (`can_till`, `bare_spot`, `can_root`) nor trodden into a path (`wear`). Ground opened from above has none until spring (`_lay_bare`: a pit in basalt would turn up another every few
   cells), a block somebody laid never. The action button goes for one in reach before the ground round it
   (`dig_targets` with `n`). The tools (the user's ask, 2026-12-22: high-level ones): basalt and sulphur an iron
   pickaxe, ash and pumice an iron shovel (ground of a shovel harder than `Tools.SOFT` comes to no hand and no pickaxe),

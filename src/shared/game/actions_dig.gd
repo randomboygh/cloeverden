@@ -694,7 +694,8 @@ func tread(who) -> void:
 ## `overgrow_days` of what it becomes (WorldData.wear); at half its `tread_steps` the
 ## grass is cut short (turf ""), at all of them the top becomes a trodden path (Mat.paces:
 ## quicker to walk), which remembers what it was. A path walked over again keeps fresh;
-## one nobody walks grows over (ActionsNature.regrow_row). What was sown is not trodden.
+## one nobody walks grows over (ActionsNature.regrow_row). What was sown is not trodden, nor
+## the ground under a deposit (deposit_at), which would go with the grass.
 func wear(cell: Vector3i) -> void:
 	if not clock is ClockScript:
 		return
@@ -714,7 +715,7 @@ func wear(cell: Vector3i) -> void:
 	if to < 0 or not world.is_natural(cell.x, cell.y, cell.z) or world.get_cell(cell.x, cell.y + 1, cell.z) != Mat.AIR:
 		return
 	var grown: Variant = world.turf_at(cell)
-	if grown != null and grown != "" or world.field_at(cell) != null:
+	if grown != null and grown != "" or world.field_at(cell) != null or deposit_at(cell) != "":
 		return
 	var steps: float = Mat.RECORDS[m].tread_steps
 	var days: float = Mat.RECORDS[to].overgrow_days

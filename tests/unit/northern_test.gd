@@ -1,11 +1,12 @@
 extends "res://tests/unit/test_case.gd"
 ## What the cold lands give (backlog 2х item 2): the tool each thing of them takes; the tusks, the soapstone and the
 ## golden root lying on their own lands alone (deposits, ActionsDig.deposit_at), left by the cutting of the grass round
-## them, the root gone for the winter; the cloudberries picked by hand; a tusk out of a glacier's ice (found_here). What is
-## made of them: tools with an ivory handle, the arch walked under (`arch`), the tea that drives sleep off (`wakes`), the
-## jam that eases a cold, the berries in ice that cool a hot body, the stove whose stone warms on after its fire
-## (`keeps_heat`) and the lamp that warms a little (`heats`). The stove told to the clients is in net_requests_test.gd, the
-## cloudberries in a bed are with the other crops in farming_test.gd.
+## them, the ground under them by the hoe, a sapling and the feet, the root gone for the winter; the cloudberries picked
+## by hand; a tusk out of a glacier's ice (found_here). What is made of them: tools with an ivory handle, the arch walked
+## under (`arch`), the tea that drives sleep off (`wakes`), the jam that eases a cold, the berries in ice that cool a hot
+## body, the stove whose stone warms on after its fire (`keeps_heat`) and the lamp that warms a little (`heats`). The
+## stove told to the clients is in net_requests_test.gd, the cloudberries in a bed are with the other crops in
+## farming_test.gd.
 
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
@@ -37,6 +38,7 @@ func run() -> void:
 	_test_lands()
 	_test_root()
 	_test_mown_round()
+	_test_ground_kept()
 	_test_berries()
 	_test_tusk_in_ice()
 	_test_ivory()
@@ -197,6 +199,28 @@ func _test_mown_round() -> void:
 		actions._deposits.clear()
 		_check(not actions.can_mow(cell, who.tool()) and cut > 0 and actions.deposit_at(cell) == SOAPSTONE,
 			"%s cuts the grass round the stone and leaves it: %d" % [tool_id if tool_id != "" else "a hand", cut])
+
+
+## The ground under a deposit is neither tilled nor planted nor trodden into a path, which would take the thing away
+## unseen; once it is broken off, the ground is like any other.
+func _test_ground_kept() -> void:
+	var w := _of("core:grass", "biomes:stony_tundra")
+	var clock := Clock.new()
+	clock.season = SUMMER
+	var actions := WorldActions.new(w, clock, Rules.new())
+	# On the trees' lattice (can_root).
+	var cell: Vector3i = _deposits(actions)[SOAPSTONE].filter(func(c: Vector3i) -> bool: return c.x & 1 == 1 and c.z & 1 == 1)[0]
+	for broken: bool in [false, true]:
+		if broken:
+			w.set_turf(cell, "")
+			actions._deposits.clear()
+		var state := "with the stone broken off" if broken else "under a stone"
+		_check(actions.can_till(cell) == broken and actions.can_root(cell) == broken,
+			"the ground %s: tilled %s, planted %s" % [state, actions.can_till(cell), actions.can_root(cell)])
+		for n in int(Mat.RECORDS[Mat.GRASS].tread_steps):
+			actions.wear(cell)
+		var now: String = Mat.IDS[w.get_cell(cell.x, cell.y, cell.z)]
+		_check((now != "core:grass") == broken, "the ground %s walked over: %s" % [state, now])
 
 
 ## Cloudberries are picked by hand off the tundra's grass, seeds with them now and then; none in winter, none on other
