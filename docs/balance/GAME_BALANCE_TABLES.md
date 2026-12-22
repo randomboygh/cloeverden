@@ -338,6 +338,132 @@ blows a thing of the recipe: durability / the number of things taken (how much w
 | Fishing rod | Branch ×2, Cord ×2, Flint ×1 | hands | 4 | 2 | 240 | 48 | Cord ×1 |
 | Winter rod | Branch ×1, Cord ×2, Flint ×1 | hands | 4 | 2 | 240 | 60 | Cord ×1 |
 
+## The price of a step
+
+Minutes of the work itself: from bare hands to a set of tools of each metal (axe, pickaxe, shovel, scythe, sword), step after step, and from
+the copper step to the ready blueprint «House with windows». Walking, searching, carrying, eating and resting are not counted, nor the
+stations' fuel; how it is worked out: `tools/balance_steps.gd`.
+
+- The recipes alone: what the things take, as if every recipe were open.
+- With the levels: the work for the levels the recipes ask for is done on the way too. A recipe repeated teaches less
+  (×0.85 each time, down to ×0.2) until other recipes come between: after every 10 of it here, or never («in a row»).
+- At a fire: beside a kiln, a forge or a bloomery. Raw things: all that is used up; a bag carries 40 kg. Tools worn out: in whole
+  tools; a worn one is made again, which is counted.
+
+| Step | Counted | Gathering | Crafting | At a fire | Building | In all, min | From the start | Raw things, kg (bags) | Tools worn out |
+|---|---|---|---|---|---|---|---|---|---|
+| Stone tools | the recipes alone | 0.7 | 0.8 | 0.0 | 0.0 | 1.6 | 1.6 | 13 (0.3) | shovels 0.1 |
+| Copper | the recipes alone | 0.9 | 1.0 | 2.5 | 0.0 | 4.4 | 6.0 | 162 (4.0) | pickaxes 0.1, shovels 0.1 |
+| Copper | with the levels, other work between | 13.9 | 1.1 | 23.8 | 0.0 | 38.8 | 40.3 | 1364 (34) | axes 2.3, pickaxes 0.7, shovels 0.1 |
+| Copper | with the levels, in a row | 20.9 | 1.2 | 59.7 | 0.0 | 81.7 | 83.3 | 3375 (84) | axes 2.3, pickaxes 1.6, shovels 0.1 |
+| Bronze | the recipes alone | 0.6 | 0.9 | 3.0 | 0.0 | 4.5 | 10.5 | 172 (4.3) | — |
+| Bronze | with the levels, other work between | 3.9 | 0.7 | 30.7 | 0.0 | 35.4 | 75.7 | 2067 (52) | pickaxes 0.4 |
+| Bronze | with the levels, in a row | 14.1 | 0.7 | 80.2 | 0.0 | 95.1 | 178.4 | 5352 (134) | axes 0.8, pickaxes 0.9 |
+| Iron | the recipes alone | 0.5 | 1.0 | 3.0 | 0.0 | 4.4 | 14.9 | 149 (3.7) | — |
+| Iron | with the levels, other work between | 6.8 | 0.7 | 49.0 | 0.0 | 56.5 | 132.2 | 2748 (69) | axes 0.2, pickaxes 0.3 |
+| Iron | with the levels, in a row | 14.9 | 0.7 | 128.6 | 0.0 | 144.3 | 322.6 | 7130 (178) | axes 0.5, pickaxes 0.6 |
+| Steel | the recipes alone | 0.2 | 0.6 | 4.0 | 0.0 | 4.8 | 19.7 | 106 (2.6) | — |
+| Steel | with the levels, other work between | 11.1 | 0.4 | 93.5 | 0.0 | 105.0 | 237.2 | 6220 (156) | axes 0.2, pickaxes 0.4 |
+| Steel | with the levels, in a row | 24.4 | 0.4 | 247.0 | 0.0 | 271.8 | 594.4 | 16454 (411) | axes 0.5, pickaxes 0.9 |
+| House with windows | the recipes alone | 2.3 | 5.4 | 6.8 | 0.9 | 15.4 | 21.4 | 637 (16) | axes 0.2, pickaxes 0.1, shovels 0.1 |
+| House with windows | with the levels, other work between | 12.6 | 5.2 | 5.1 | 19.8 | 42.7 | 83.1 | 7860 (197) | pickaxes 0.1, shovels 4.5 |
+| House with windows | with the levels, in a row | 12.5 | 5.3 | 5.2 | 19.8 | 42.8 | 126.1 | 7865 (197) | axes 0.1, pickaxes 0.1, shovels 4.2 |
+
+### What the levels ask for on the way
+
+The work done only to open a level, before the step can go on; what it gives is kept and used where it can be.
+
+| Step | Level | Repeated for it | Times, other work between | Times in a row |
+|---|---|---|---|---|
+| Copper | Chopping 3 | Blows of an axe at a tree | 900 | 900 |
+| Copper | Craftsmanship 2 | Charcoal | 71 | 174 |
+| Copper | Smithing 3 | Copper ingot | 171 | 439 |
+| Bronze | Smithing 5 | Copper ingot | 265 | 703 |
+| Iron | Smithing 6 | Bronze ingot | 87 | 232 |
+| Iron | Smithing 7 | Bloom | 205 | 540 |
+| Steel | Smithing 9 | Bloom | 725 | 1929 |
+| House with windows | Building 5 | New blocks by the blueprint | 4809 | 4809 |
+
+## Building: blocks to a level
+
+A new block or thing by the blueprint gives 0.3 points, a block laid by hand 0.1. The lower ready blueprints: the blocks and things of
+all those opened below the level, each built once. The recipes of the trade teach it by their time: making roof tiles once (4 s)
+is worth 13 blocks, less when repeated.
+
+| Level | Points in all | Blocks by the blueprint | Blocks by hand | In the lower ready blueprints | Opens |
+|---|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 0 | Wattle shelter, Woodshed, Stepping-stone ford, Wattle fence, Fenced garden |
+| 1 | 120 | 400 | 1200 | 163 | Dugout, Canopy, Footbridge, Path with a kerb, whitewashed stone, door 2×2, door 2×3, gate 3×3, hatch 2×2, deck boards |
+| 2 | 294 | 981 | 2941 | 440 | Log cabin, Shed, Well with a roof, Palisade, Flower bed with benches, setts, frame hive, roof tiles, green roof tiles |
+| 3 | 546 | 1821 | 5463 | 831 | Whitewashed hut, Cellar, Pier, Log gate, Steps up a slope, window, window 1×2, window 2×1, window 2×2, window 3×2 |
+| 4 | 912 | 3041 | 9122 | 1497 | Timber-framed house, Smithy, Boathouse, Watchtower, Market stalls |
+| 5 | 1443 | 4809 | 14426 | 2432 | House with windows, Bakery, Railed bridge, Bell tower, Gazebo |
+| 6 | 2212 | 7373 | 22118 | 3753 | Brick house, Glasshouse, Fisher's hut on piles, Stone wall with towers, Street with lanterns |
+| 7 | 3327 | 11091 | 33271 | 4674 | Inn, Barn, Stone arch bridge, Round tower |
+| 8 | 4944 | 16481 | 49443 | 6711 | Two-storey terem, Pottery, Covered bridge, Barracks, Church |
+| 9 | 7289 | 24298 | 72892 | 9315 | Shop, Lighthouse, Feasting hall |
+| 10 | 10689 | 35631 | 106893 | 11020 | Keep, Embankment, Town gate, Square with a well |
+
+## Ready blueprints: what a building takes
+
+All a blueprint is built of (walls, roof, doors, windows, hearth, lights; not the furniture), made from raw things with the stations
+standing, copper tools (a better one where copper does not take the ore) and no skill. The columns as in «The price of a step».
+
+| Blueprint | Level | Blocks and things | Raw things, kg (bags) | Gathering | Crafting | At a fire | Building | In all, min |
+|---|---|---|---|---|---|---|---|---|
+| Stepping-stone ford | 0 | 18 | 36 (0.9) | 0.1 | 0.0 | 0.0 | 0.1 | 0.2 |
+| Fenced garden | 0 | 18 | 11 (0.3) | 0.2 | 0.8 | 0.0 | 0.1 | 1.1 |
+| Wattle shelter | 0 | 30 | 36 (0.9) | 0.4 | 1.5 | 0.0 | 0.1 | 2.1 |
+| Wattle fence | 0 | 24 | 74 (1.9) | 0.4 | 0.6 | 0.0 | 0.1 | 1.1 |
+| Woodshed | 0 | 73 | 103 (2.6) | 1.2 | 3.5 | 0.0 | 0.4 | 5.0 |
+| Canopy | 1 | 58 | 215 (5.4) | 1.0 | 0.8 | 0.0 | 0.3 | 2.0 |
+| Dugout | 1 | 171 | 379 (9.5) | 1.5 | 3.0 | 0.0 | 0.9 | 5.4 |
+| Footbridge | 1 | 24 | 75 (1.9) | 0.3 | 0.5 | 0.0 | 0.1 | 0.9 |
+| Path with a kerb | 1 | 24 | 42 (1.1) | 0.1 | 0.0 | 0.0 | 0.1 | 0.2 |
+| Log cabin | 2 | 144 | 356 (8.9) | 1.5 | 5.9 | 0.2 | 0.7 | 8.3 |
+| Flower bed with benches | 2 | 27 | 103 (2.6) | 0.4 | 0.3 | 1.2 | 0.1 | 2.0 |
+| Palisade | 2 | 38 | 165 (4.1) | 0.7 | 1.4 | 0.0 | 0.2 | 2.3 |
+| Shed | 2 | 121 | 319 (8.0) | 1.4 | 4.6 | 0.0 | 0.6 | 6.6 |
+| Well with a roof | 2 | 61 | 255 (6.4) | 1.1 | 2.2 | 0.0 | 0.3 | 3.6 |
+| Cellar | 3 | 123 | 438 (11) | 1.7 | 6.7 | 0.2 | 0.6 | 9.1 |
+| Log gate | 3 | 131 | 385 (9.6) | 1.8 | 4.7 | 0.0 | 0.7 | 7.1 |
+| Whitewashed hut | 3 | 335 | 1076 (27) | 5.7 | 8.0 | 20.3 | 1.7 | 35.7 |
+| Pier | 3 | 37 | 146 (3.6) | 0.6 | 0.8 | 0.6 | 0.2 | 2.3 |
+| Steps up a slope | 3 | 40 | 160 (4.0) | 0.6 | 2.7 | 0.0 | 0.2 | 3.5 |
+| Boathouse | 4 | 180 | 448 (11) | 1.9 | 7.5 | 0.2 | 0.9 | 10.5 |
+| Smithy | 4 | 119 | 467 (12) | 1.8 | 7.4 | 2.5 | 0.6 | 12.2 |
+| Market stalls | 4 | 74 | 123 (3.1) | 0.3 | 0.3 | 4.1 | 0.4 | 5.1 |
+| Timber-framed house | 4 | 484 | 1568 (39) | 5.7 | 12.4 | 26.0 | 2.4 | 46.5 |
+| Watchtower | 4 | 78 | 261 (6.5) | 1.1 | 2.3 | 0.0 | 0.4 | 3.9 |
+| Bakery | 5 | 406 | 1558 (39) | 5.7 | 23.7 | 17.4 | 2.0 | 48.7 |
+| Bell tower | 5 | 578 | 2010 (50) | 11.2 | 37.5 | 1.6 | 2.9 | 53.1 |
+| Railed bridge | 5 | 57 | 124 (3.1) | 0.6 | 1.6 | 0.0 | 0.3 | 2.5 |
+| Gazebo | 5 | 76 | 184 (4.6) | 0.7 | 0.7 | 3.8 | 0.4 | 5.6 |
+| House with windows | 5 | 204 | 614 (15) | 2.3 | 5.7 | 7.0 | 1.0 | 16.0 |
+| Brick house | 6 | 470 | 1745 (44) | 6.3 | 23.9 | 19.2 | 2.3 | 51.7 |
+| Fisher's hut on piles | 6 | 211 | 535 (13) | 2.1 | 3.9 | 5.4 | 1.1 | 12.5 |
+| Glasshouse | 6 | 11 | 188 (4.7) | 0.7 | 1.6 | 3.6 | 0.1 | 6.0 |
+| Stone wall with towers | 6 | 176 | 704 (18) | 2.6 | 11.7 | 0.0 | 0.9 | 15.3 |
+| Street with lanterns | 6 | 53 | 242 (6.0) | 0.9 | 3.6 | 2.3 | 0.3 | 7.1 |
+| Barn | 7 | 632 | 1666 (42) | 6.8 | 30.3 | 4.8 | 3.2 | 45.0 |
+| Inn | 7 | 931 | 3503 (88) | 12.3 | 20.9 | 65.2 | 4.7 | 102.9 |
+| Round tower | 7 | 310 | 1178 (29) | 4.5 | 20.5 | 1.8 | 1.5 | 28.3 |
+| Stone arch bridge | 7 | 164 | 568 (14) | 2.1 | 10.6 | 0.0 | 0.8 | 13.6 |
+| Barracks | 8 | 819 | 2297 (57) | 9.1 | 41.1 | 11.6 | 4.1 | 66.0 |
+| Church | 8 | 1072 | 4971 (124) | 18.3 | 72.4 | 47.7 | 5.4 | 143.7 |
+| Covered bridge | 8 | 202 | 484 (12) | 2.0 | 8.1 | 0.0 | 1.0 | 11.2 |
+| Pottery | 8 | 172 | 335 (8.4) | 1.0 | 2.6 | 9.0 | 0.9 | 13.5 |
+| Two-storey terem | 8 | 339 | 952 (24) | 3.6 | 6.1 | 18.6 | 1.7 | 30.0 |
+| Feasting hall | 9 | 1022 | 3149 (79) | 10.2 | 19.7 | 68.6 | 5.1 | 103.7 |
+| Lighthouse | 9 | 343 | 1103 (28) | 11.2 | 19.1 | 6.8 | 1.7 | 38.8 |
+| Shop | 9 | 340 | 1361 (34) | 4.5 | 7.3 | 29.4 | 1.7 | 43.0 |
+| Embankment | 10 | 44 | 157 (3.9) | 0.7 | 2.7 | 1.2 | 0.2 | 4.8 |
+| Keep | 10 | 1203 | 5448 (136) | 20.6 | 68.0 | 29.4 | 6.0 | 124.0 |
+| Square with a well | 10 | 80 | 306 (7.7) | 1.2 | 4.3 | 2.3 | 0.4 | 8.3 |
+| Town gate | 10 | 1144 | 4294 (107) | 16.2 | 77.0 | 1.2 | 5.7 | 100.1 |
+
+Not counted, as no recipe and no gathering gives it: stairs ×4 (Timber-framed house), stairs ×12 (Bell tower), stairs ×4 (Brick house), stairs ×4 (Inn), fat ×2 (Church), stairs ×15 (Keep).
+
 ## Food against hunger
 
 Satiety goes down by 60 a game day (40 min of real time at the usual pace of the clock, 10 times slower than the 4-minute one),

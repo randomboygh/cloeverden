@@ -223,4 +223,5 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   `content-recipes.md`, what the checks found `content-checks.md` (`-- --check` — only check freshness, CI
   runs it so). `balance_report.gd` — the balance tables `docs/balance/GAME_BALANCE_TABLES.md` from the same
   data and the rules' formulas (tools, tree × axe × skill, cells, beasts, PvP, skills, stamina, price and
-  term, food; `-- --check` — freshness); run it after editing tools, trees, materials, creatures, skills.
+  term, the price of a step of progress — counted by `balance_steps.gd` —, ready blueprints, food; `-- --check` —
+  freshness); run it after editing tools, trees, materials, creatures, skills, recipes, ready blueprints.
