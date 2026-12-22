@@ -221,6 +221,10 @@ func _draw_finger(act: Array, i: int) -> void:
 	if i == int(act[0]):
 		_finger(true, at)
 	elif i >= int(act[1]):
+		var s: Dictionary = main.controls.stroke
+		if s.get("plan", "") == "copy" and not s.has("paste"):
+			# The box of what is copied stays through this frame, the copy's ghost comes with the finger of the next.
+			_before_draw(main.build.show_stroke.bind(s))
 		_finger(false, at)
 	else:
 		_finger_move(at)

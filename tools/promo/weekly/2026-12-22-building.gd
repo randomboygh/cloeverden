@@ -60,7 +60,7 @@ static var SHOTS := {
 		"set_in": [["tools:door", [-8, 0, 2]], ["tools:window_2x2", [-6, 1, 2]], ["tools:window_1x2", [-4, 1, 0]]],
 		"acts": [[0, 0, "copy"], [4, 24, "finger", [[4, -9.5, 0.0, 3.5], [22, -2.5, 0.0, -2.5], [24, -2.5, 0.0, -2.5]]],
 			[60, 60, "turn"], [68, 68, "turn"], [76, 76, "turn"], [88, 88, "mirror"],
-			[24, 100, "finger", [[24, -6.0, 0.0, 0.5], [30, -6.0, 0.0, 0.5], [54, 0.5, 0.0, -6.0], [100, 0.5, 0.0, -6.0]]],
+			[25, 100, "finger", [[25, -6.0, 0.0, 0.5], [30, -6.0, 0.0, 0.5], [54, 0.5, 0.0, -6.0], [100, 0.5, 0.0, -6.0]]],
 			[102, 142, "raise", 4], [92, 130, "go", [[92, 0, 0], [128, 1.6, -1.6], [130, 1.6, -1.6]]]],
 		"frames_every": 160}.merged(BUILD).merged(CLIP),
 	# The mirror (#1515): a new look a bar, seen from the front in the glass and from behind before it, then the
