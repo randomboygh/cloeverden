@@ -1,0 +1,227 @@
+extends "res://tests/unit/test_case.gd"
+## The collectible cards (Cards, Album, CardDeeds, CardThings): the parts a deed brings, how cards are put together and
+## kept, the deeds the session tells of, a card as a thing.
+
+const Cards := preload("res://src/shared/content/cards.gd")
+const Album := preload("res://src/shared/game/album.gd")
+const CardDeeds := preload("res://src/shared/game/card_deeds.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
+const CardMini := preload("res://src/client/common/card_mini.gd")
+
+const BEAR := "core:bear"
+
+
+func run() -> void:
+	_test_registry()
+	_test_pace()
+	_test_making()
+	_test_saving()
+	_test_deeds()
+	_test_together()
+	_test_ready_blueprint()
+	_test_thing()
+
+
+## Every shelf has its cards, every card a way somebody can go.
+func _test_registry() -> void:
+	_check(Cards.ALL.size() >= 100, "cards: more than a hundred of them: %d" % Cards.ALL.size())
+	for c: String in Cards.CATEGORIES:
+		_check(not Cards.SHELVES.get(c, []).is_empty(), "cards: shelf %s is not empty" % c)
+		_check(Cards.CATEGORY_NAMES.has(c), "cards: shelf %s has a name" % c)
+	_check(Cards.GRADE_NAMES.size() == Cards.GRADES.size(), "cards: each grade has a name")
+	_check(Cards.parts_of(0) == 4 and Cards.parts_of(4) == 324, "cards: four parts to a sketch, 324 to a gem")
+	_check(Cards.of("near", "animals:bear").any(func(c: Array) -> bool: return c[0].id == BEAR), "cards: a bear near is a deed of the bear's card")
+	_check(not Cards.of("harvest", "plants:carrot").is_empty(), "cards: a way with no subject takes any")
+	_check(Cards.of("near", "animals:none").is_empty(), "cards: nothing for what no card names")
+	_check(Cards.check().is_empty(), "cards: no problems: %s" % Cards.check())
+	var small := Cards.ALL.filter(func(c: Dictionary) -> bool: return not CardMini.valid(c.get("mini", ""))).map(
+		func(c: Dictionary) -> String: return c.id)
+	_check(small.is_empty(), "cards: each has its small picture (tools/art/cards/make_cards.py minis): %s" % [small])
+
+
+## The first deed of a day brings its parts, the next ones one each and not at once, no more than `most` a day; a rare
+## act brings all its parts each time.
+func _test_pace() -> void:
+	var a := Album.new()
+	var bear := Cards.get_record(BEAR)
+	_check(a.give(bear, 2, 3.0) == 2, "album: the first deed of a day brings both parts")
+	_check(a.give(bear, 2, 3.05) == 0, "album: the next one not at once")
+	_check(a.give(bear, 2, 3.0 + Album.PAUSE + 0.001) == 1, "album: later it brings one")
+	var came := 3
+	for i in 40:
+		came += a.give(bear, 2, 3.3 + i * 0.015)
+	_check(came == int(bear.most), "album: no more than %d a day: %d" % [bear.most, came])
+	_check(a.give(bear, 2, 4.0) == 2, "album: a new day begins anew")
+	var sail := Cards.get_record("core:shipwright")
+	_check(a.give(sail, 4, 5.0, true) == 4 and a.give(sail, 4, 5.01, true) == 4 and a.give(sail, 4, 5.02, true) == 0,
+		"album: a rare act brings all its parts each time, up to the day's most")
+	var rainbow := Cards.get_record("core:rainbow")
+	_check(a.give(rainbow, 4, 5.0) == 4 and a.give(rainbow, 4, 5.01) == 0, "album: a rainbow that stands is one deed")
+
+
+## Four parts make a sketch, three equal cards the next grade; all of a rung at once; nothing out of nothing.
+func _test_making() -> void:
+	var a := Album.new()
+	_check(a.make(BEAR, 0) == 0 and a.make("nobody:here", 0) == 0 and a.make(BEAR, 9) == 0 and a.make(BEAR, -1) == 0,
+		"album: nothing is made of nothing")
+	a.add_parts(BEAR, 14, 0)
+	_check(a.can_make(BEAR, 0) == 3 and a.make(BEAR, 0) == 3 and a.parts(BEAR) == 2, "album: 14 parts are three sketches and two parts")
+	_check(a.best(BEAR) == 0 and a.best_here(BEAR) == 0, "album: the sketch is the best yet")
+	_check(a.make(BEAR, 1) == 1 and a.count(BEAR, 0) == 0 and a.count(BEAR, 1) == 1, "album: three sketches are a copper card")
+	_check(a.make(BEAR, 2) == 0, "album: one copper card is no silver one")
+	a.add_parts(BEAR, 324 - 14, 0)
+	for g in Cards.GRADES.size():
+		a.make(BEAR, g)
+	# The copper card made before lies aside of the others: 324 parts in all make one gem card.
+	for g in Cards.GRADES.size():
+		a.make(BEAR, g)
+	_check(a.count(BEAR, 4) == 1 and a.parts(BEAR) == 0, "album: 324 parts are one gem card: %s" % [a.of(BEAR)])
+	_check(a.ready().is_empty() and a.opened(Cards.SHELVES.beast) == 1, "album: one card opened, none waits")
+	_check(not a.use_wild(BEAR, 1), "album: no special part to add")
+	a.add_wild()
+	_check(a.use_wild("core:wolf", 1) and a.parts("core:wolf") == 1 and a.wild == 0, "album: a special part goes to any card")
+	_check(not a.use_wild("nobody:here", 1), "album: but to one there is")
+
+
+## The album is saved whole and read back; a broken save gives what of it reads.
+func _test_saving() -> void:
+	var a := Album.new()
+	a.add_parts(BEAR, 9, 4)
+	a.make(BEAR, 0)
+	a.add_wild()
+	a.give(Cards.get_record("core:fox"), 2, 4.5)
+	a.works.append({"id": "core:hut", "lo": Vector3i(1, 2, 3), "hi": Vector3i(4, 5, 6), "all": 30, "left": 4, "stands": 26})
+	var b := Album.new()
+	b.from_dict(JSON.parse_string(JSON.stringify(a.to_dict())))
+	_check(b.of(BEAR) == a.of(BEAR) and b.wild == 1 and b.works == a.works, "album: read back as it was")
+	_check(b.give(Cards.get_record("core:fox"), 2, 4.52) == 0, "album: what came today is kept too")
+	b.from_dict({"cards": {"nobody:here": [1, 1, 1, 1, 1, 1, 1, 1], BEAR: [1, 2], "core:owl": ["x", -4, 2.0, 0, 0, 0, 9, 0]}, "wild": "many",
+		"today": 5, "works": [[1]]})
+	_check(b.have.keys() == ["core:owl"] and b.of("core:owl")[2] == 2 and b.of("core:owl")[Album.BEST] == Cards.GRADES.size() and b.wild == 0,
+		"album: a broken save: %s" % [b.have])
+
+
+## The deeds of a session: the land, the weather, a beast near, one killed, a crop, a trade, a duel.
+func _test_deeds() -> void:
+	var s = _session()
+	var who = _album_player(s, 1)
+	var got := {}
+	s.deeds.paid.connect(func(_p, id: String, n: int) -> void: got[id] = int(got.get(id, 0)) + n)
+	s.actions.did.emit(who, "harvest", "plants:carrot")
+	_check(got.get("core:vegetables", 0) == 2, "deeds: a harvest: %s" % [got])
+	s.actions.met.emit(who, "creatures", "animals:wolf", "killed")
+	_check(got.get("core:wolf", 0) == 2 and got.get("core:against_wolf", 0) == 4, "deeds: a wolf killed: %s" % [got])
+	s.actions.met.emit(who, "plants", "plants:apple", "gathered")
+	_check(got.get("core:orchard", 0) == 2, "deeds: fruit off a tree: %s" % [got])
+	var other = _album_player(s, 2)
+	s.trades.swapped.emit([1, 2])
+	_check(who.album.parts("core:barter") == 4 and other.album.parts("core:barter") == 4, "deeds: a trade is a deed of both")
+	s.duels.over.emit(1, "off")
+	_check(who.album.parts("core:duel") == 0, "deeds: a duel broken off is none")
+	s.duels.over.emit(1, "lost")
+	_check(who.album.parts("core:duel") == 4, "deeds: a duel lost is one")
+	s.deeds.met(who, "records", "animals:pike", "1")
+	_check(who.album.parts("core:pike") == 2, "deeds: a fish weighed")
+	s.workshops[0].made.emit({"makes": "plants:flatbread", "at": "tools:kiln"})
+	_check(who.album.parts("core:bread") == 2 and who.album.parts("core:potter") == 2, "deeds: a thing made, and the station it was made at")
+	s.workshops[0].made.emit({"makes": "resources:none", "at": ""})
+	s.close()
+	s.workshops.clear()
+
+
+## A ready blueprint laid out is a deed once none of its ghost cells is left and most of it stands; rubbed out it is not.
+func _test_ready_blueprint() -> void:
+	var s = _session()
+	var who = _album_player(s, 1)
+	var cells: Array[Vector3i] = []
+	for x in 10:
+		cells.append(Vector3i(x, 1, 0))
+		s.plans.cells[cells[-1]] = "materials:planks"
+	s.deeds.laid(who, "core:hut", cells)
+	_check(who.album.works.size() == 1, "deeds: the blueprint laid is remembered")
+	for c in cells:
+		s.world.set_cell(c.x, c.y, c.z, 1)
+		s.plans.cells.erase(c)
+		s.plans.changed.emit([c], "")
+	_check(who.album.works.is_empty() and who.album.parts("core:hut") == 4, "deeds: built whole it is a deed: %s" % [who.album.of("core:hut")])
+	for c in cells:
+		s.world.set_cell(c.x, c.y, c.z, 0)
+		s.plans.cells[c] = "materials:planks"
+	s.deeds.laid(who, "core:hut", cells)
+	s.plans.cells.clear()
+	s.plans.changed.emit(cells, "")
+	_check(who.album.works.is_empty() and who.album.parts("core:hut") == 4, "deeds: rubbed out it is none")
+	s.close()
+
+
+## A card out of the album is a thing that says which one it is, and goes into another's album.
+func _test_thing() -> void:
+	var s = _session()
+	var who = _album_player(s, 1)
+	var it := CardThings.item()
+	_check(it != "", "card: there is an item for it")
+	_check(CardThings.read("core:bear|2") == [BEAR, 2] and CardThings.read("core:bear|9").is_empty() and CardThings.read("x").is_empty()
+		and CardThings.clean_text("nobody:here|1") == "", "card: its text is read, a broken one is not")
+	_check(not CardThings.take_out(who, BEAR, 0), "card: none to take out")
+	who.album.put_in(BEAR, 2, 0)
+	_check(CardThings.take_out(who, BEAR, 2) and who.album.count(BEAR, 2) == 0 and who.album.best(BEAR) == 2, "card: out of the album, still opened there")
+	var at := -1
+	for i in who.inventory.slots.size():
+		if who.inventory.slots[i] != null and who.inventory.slots[i][0] == it:
+			at = i
+	_check(at >= 0 and Inventory.text_of(who.inventory.slots[at]) == "core:bear|2", "card: in the bag it says which it is")
+	_check(CardThings.put_in(who, at) and who.album.count(BEAR, 2) == 1 and who.inventory.count(it) == 0, "card: and back into the album")
+	who.inventory.add(it, 1)
+	_check(not CardThings.put_in(who, 0), "card: a blank one goes into no album")
+	_check(Placed.sign_text(it, "core:bear|3") == "core:bear|3" and Placed.sign_text(it, "core:bear|7") == "", "card: hung it keeps its text")
+	s.close()
+
+
+## A melody lasts, so the looks at it in a row are one deed; whoever of those near plays along counts, not the nearest alone.
+func _test_together() -> void:
+	var s = _session()
+	var who = _album_player(s, 1)
+	var listener = _album_player(s, 2)
+	var other = _album_player(s, 3)
+	s.music.playing[1] = {}
+	s.deeds._together(who, s, 5.0)
+	_check(who.album.parts("core:concert") == 0, "together: a melody alone is no concert")
+	s.music.playing[3] = {}
+	for i in 3:
+		for p in [who, listener, other]:
+			s.deeds._together(p, s, 5.0 + i * 0.001)
+	_check([who, listener, other].map(func(p) -> int: return p.album.parts("core:concert")) == [4, 0, 4],
+		"together: a melody of two, a listener between them: %s" % [who.album.have])
+	s.deeds._together(who, s, 5.0 + Album.PAUSE + 0.01)
+	_check(who.album.parts("core:concert") == 8, "together: another melody after a while")
+	s.music.playing.clear()
+	s.close()
+	s.workshops.clear()
+
+
+func _session():
+	return Session.new(_flat(), null, Clock.new(), Rules.new(), Placed.new())
+
+
+func _album_player(s, id: int):
+	var who := AlbumPlayer.new()
+	who.id = id
+	who.clock = s.clock
+	s.add_player(who, Workshop.new(who, s.placed, s.rules))
+	return who
+
+
+class AlbumPlayer extends Who:
+	const AlbumScript := preload("res://src/shared/game/album.gd")
+	var id := 0
+	var clock = null
+	var world = null
+	var placed = null
+	var wildfire = null
+	var album := AlbumScript.new()
+
+	func nag(_key: String, _text: String) -> void:
+		pass
+
+	func say(_text: String) -> void:
+		pass

@@ -49,6 +49,7 @@ const MARKS := {
 	"craft/batch": ["new", "2026-12-22"],
 	"team/server_rules": ["new", "2026-12-22"],
 	"hud/book": ["new", "2026-12-22"],
+	"book/album": ["new", "2026-12-22"],
 	"editors": ["new", "2026-12-22"],
 	"works": ["new", "2026-12-22"],
 	"bag/lock": ["changed", "2026-12-22"],

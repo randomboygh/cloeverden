@@ -46,6 +46,8 @@ const CHEST_REACH := Stock.REACH
 signal changed
 ## Recipe `recipe` was made and what it makes put into the bag (or a chest near, _receive).
 signal made(recipe: Dictionary)
+## Thing `id` came out beside what a recipe makes (its `also`): a pearl in a mussel.
+signal beside(id: String)
 
 var who
 ## The placed things (Placed), for the stations near.
@@ -516,6 +518,8 @@ func update(delta: float) -> void:
 			if id == r.makes and Items.holds(id) > 0:
 				worn = Items.holds(id) - Crafting.water_out(r, job.get("took", []))
 			_receive(id, got[id], worn, q, job.get("dye", "") if id == r.makes else "", Picture.made(id))
+			if id != r.makes:
+				beside.emit(id)
 		_wear_tools(r)
 		who.note("crafted", r.count)
 		if sk != null:

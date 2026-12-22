@@ -29,6 +29,8 @@ const TargetLook := preload("res://src/client/game/target_look.gd")
 const PaintingModel := preload("res://src/client/view/painting_model.gd")
 const InsectCase := preload("res://src/client/view/insect_case.gd")
 const TrophyBoard := preload("res://src/client/view/trophy_board.gd")
+const CardModel := preload("res://src/client/view/card_model.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
@@ -383,6 +385,9 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		if Items.get_item(item).get("trophy_board", false):
 			# A trophy board: its fish (its picture: the fish's id) mounted on it (one model a kind of fish).
 			m = TrophyBoard.mounted(m, picture)
+		if CardThings.is_card(item):
+			# A collectible card: its front in its grade (one model a card and a grade).
+			m = CardModel.hung(m, picture)
 		if picture != "" and Items.dyeable(item) and Items.is_dye(picture):
 			# Dyed (Placed.sign_text keeps a dyeable thing's dye as its text).
 			var rec := Items.get_item(item)
@@ -725,7 +730,7 @@ func _model_of(e: Dictionary, turn: int):
 		# Its gnomon stays to the north, its marks where the sun puts the shadow (GardenDecor).
 		turn = 0
 	return _model(Items.get_item(e.item).prop, turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
-		e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Items.dyeable(e.item) else str(Placed.trophy_of(e).get("fish", "")),
+		e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Items.dyeable(e.item) or Placed.is_card(e) else str(Placed.trophy_of(e).get("fish", "")),
 		e.get("stuck", []), e.get("books", []).map(func(t: String) -> String: return Books.read(t).cover), _held_look(e))
 
 

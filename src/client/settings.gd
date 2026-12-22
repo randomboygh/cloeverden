@@ -40,6 +40,15 @@ func give_tools() -> void:
 	game.net.request(Protocol.KIT, [])
 
 
+## Puts every collectible card in each of its grades into the album (Protocol.ALBUM_KIT), where the playtest switches may
+## be used (may_cheat).
+func give_cards() -> void:
+	if game.net == null or not may_cheat():
+		game.character.say("[cheats_you_may_not]")
+		return
+	game.net.request(Protocol.ALBUM_KIT, [])
+
+
 ## Opens the page of the playtest server on GitHub (Playtest.open_page): «Run workflow»
 ## there starts the test world with bots for two hours.
 func start_test_server() -> void:
