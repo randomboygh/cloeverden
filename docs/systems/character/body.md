@@ -90,10 +90,10 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
 - `src/client/view/player.gd` — the player on screen: moves the body (standing still on the ground with nothing pushing it, a whole step at most
   every `REST_MS` 200 ms: each step asks the ground round it again, several ms a frame on a phone), draws the sprite by the body's state;
   `player.work` begins a stroke (`work_n` counts them, `work_at` — where it is turned: the server tells the
-  other players about them).
+  other players about them), `player.throw` the swing of a thing thrown out of the bag ([figure.md](figure.md)).
 - `src/client/view/others.gd` — other players on screen (С3.3): a figure `player.gd` for each of the server's
   snapshots `people` (drawn `DELAY` 0.1 s behind them, between the two nearest), the hands through
-  `game.hands.look`, strokes by count, the name above the head in the interface's ordinary font (a Label in
+  `game.hands.look`, strokes by count (a `throw`: `Props.cast`, their bottle in the hand and flying to `work_at`), the name above the head in the interface's ordinary font (a Label in
   the HUD layer, set every frame at the screen's point above the head, `View.screen_of`, without smoothing)
   and above it a balloon with its chat line (6 s): light, with dark letters and a tail towards the name, so as
   not to confuse it with notices and signs (one's own line hangs so over one's own head, its tail to the head,

@@ -1212,6 +1212,13 @@ func _test_sea_post() -> void:
 					|= WorldData.SEA_WATER
 	for key: Vector2i in w.chunks:
 		w.chunks[key].final = true
+	var far := 64 + SeaPost.OUT
+	_check(SeaPost.lands(w, 30, 16) == null, "away from the sea a bottle has nowhere to land")
+	_check(SeaPost.lands(w, 62, 16) == Vector2i(far, 16), "thrown from the shore it lands out at sea")
+	for way: Vector2 in [Vector2.LEFT, Vector2.UP, Vector2.DOWN, Vector2.RIGHT]:
+		var c = SeaPost.lands(w, 64, 16, way)
+		_check(c.x >= far - 1 and w.sea(c.x, 2, c.y), "from the surf too, whichever way they face: never back onto the shore nor along it (%s: %s)" % [way, c])
+	_check(SeaPost.lands(w, 80, 16, Vector2(0.0, 1.0)) == Vector2i(80, 16 + SeaPost.OUT), "in the open sea the way they face")
 	var clock := Clock.new()
 	clock.world = w
 	var actions := WorldActions.new(w, clock, Rules.new())
