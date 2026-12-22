@@ -2,8 +2,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## «Отправить отчёт» (docs/systems/logs.md): after a crash from the main menu, after a long freeze from the pause. Why,
 ## where it goes and what of the player is not in it, the field «Что случилось?» and the whole report (RunReport), all
 ## before anything leaves the device. «Отправить» puts the report into the clipboard and opens a new issue on GitHub
-## with its short part in it; then the window tells the steps left there. «Скопировать» only copies. On a landscape
-## screen with room the report stands beside the words.
+## with its short part in it; then the window tells what became of both and the steps left there. «Скопировать» only
+## copies.
 
 const Lang := preload("res://src/shared/content/lang.gd")
 const RunReport := preload("res://src/client/ui/run_report.gd")
@@ -14,15 +14,24 @@ const GAP := 6
 const LEAST := 60.0
 ## The most letters of the player's own words.
 const WORDS := 200
+## Seconds between two looks whether the clipboard has the report (Clipboard.copied).
+const LOOK_EVERY := 0.2
+## A new page of the browser with an address, inside the tap's own handler, where `pressed` comes (no other may open
+## one); 1 when the browser let it.
+const NEW_PAGE := "(function () { 'use strict'; var w = window.open(%s, '_blank'); if (w) { w.opener = null; } return w ? 1 : 0; })()"
 
-## The window was closed; `sent`: GitHub was opened, the crash is told of.
-signal closed(sent: bool)
+## GitHub's page was opened with the report: the crash or the freeze is told of.
+signal told
+signal closed
 
 var report: RunReport
-var sent := false
 var words: LineEdit
 var copy: Button
 var send: Button
+## What became of the report sent, "" keys while it was not (_hand_over).
+var became: Label
+## The report as it is sent, "" before that.
+var _whole := ""
 var _said: VBoxContainer
 var _well: PanelContainer
 var _scroll: ScrollContainer
@@ -60,21 +69,11 @@ func _ready() -> void:
 	show_fitted()
 
 
-## After «Отправить»: what is left to do on GitHub's page, in place of everything else.
-func _tell_steps() -> void:
-	for c in _said.get_children():
-		_said.remove_child(c)
-		c.queue_free()
-	_say("[report_opened]", UiStyle.GOOD)
-	_say("[report_steps]", UiStyle.INK)
-	_fill_foot([Kit.button("[report_open_again]", _open), Kit.accent_button("[close]", back)])
-	fit()
-
-
-func _say(text: String, color: Color) -> void:
+func _say(text: String, color: Color) -> Label:
 	var l := Kit.note(text, 0.0, color)
 	Kit.text_room(l)
 	_said.add_child(l)
+	return l
 
 
 func _fill_foot(buttons: Array) -> void:
@@ -92,7 +91,7 @@ func _show_report(_words: String) -> void:
 
 ## The report's list as tall as its text, or as the screen leaves it after the words and the buttons.
 func layout(screen: Vector2) -> void:
-	if sent:
+	if _whole != "":
 		return
 	_scroll.custom_minimum_size.y = 0.0
 	var room := screen.y - 2 * MARGIN - panel.get_combined_minimum_size().y
@@ -103,22 +102,81 @@ func layout(screen: Vector2) -> void:
 
 
 func _copy_only() -> void:
-	Clipboard.copy(report.text(words.text))
+	_let_field_go()
+	if Clipboard.copy(report.text(words.text)):
+		_copied()
+	else:
+		copy.text = "[copy_tap_again]"
+		UiStyle.succeed(copy, false)
+		_look_copied()
+
+
+func _copied() -> void:
 	copy.text = "[copied]"
 	UiStyle.succeed(copy, true)
 
 
+## «Отправить»: the report leaves, and what is left to do on GitHub's page stands in place of everything else.
 func _send() -> void:
-	Clipboard.copy(report.text(words.text))
-	_open()
-	sent = true
-	_tell_steps()
+	_let_field_go()
+	_whole = report.text(words.text)
+	for c in _said.get_children():
+		_said.remove_child(c)
+		c.queue_free()
+	became = _say("", UiStyle.GOOD)
+	_say("[report_steps]", UiStyle.INK)
+	_fill_foot([Kit.button("[report_open_again]", _hand_over), Kit.accent_button("[close]", back)])
+	_hand_over()
 
 
-func _open() -> void:
-	OS.shell_open(report.link())
+## A phone's keyboard closed before the report is copied: under it a browser copies only later (Clipboard), and the page
+## opened takes the focus that needs.
+func _let_field_go() -> void:
+	if words.has_focus():
+		words.release_focus()
+
+
+## The whole report into the clipboard, then GitHub's page with its short part.
+func _hand_over() -> void:
+	var copied := Clipboard.copy(_whole)
+	var opened := _open()
+	if not opened:
+		_tell(Lang.f("[report_not_opened]", [RunReport.PAGE]), false)
+	elif copied:
+		_tell("[report_opened]", true)
+	else:
+		# Any tap on the game copies it now (Clipboard).
+		_tell("[report_not_copied]", false)
+		_look_copied()
+	if opened:
+		told.emit()
+
+
+func _tell(text: String, good: bool) -> void:
+	became.text = text
+	became.add_theme_color_override("font_color", UiStyle.GOOD if good else UiStyle.ACCENT)
+	fit()
+
+
+## Asks the clipboard every LOOK_EVERY whether a later tap copied the report.
+func _look_copied() -> void:
+	if not (copy.text == "[copy_tap_again]" if _whole == "" else became.text == "[report_not_copied]"):
+		return
+	if not Clipboard.copied():
+		get_tree().create_timer(LOOK_EVERY).timeout.connect(_look_copied)
+	elif _whole == "":
+		_copied()
+	else:
+		_tell("[report_opened]", true)
+
+
+## Opens the page of a new issue; whether it did.
+func _open() -> bool:
+	if OS.has_feature("web"):
+		return int(JavaScriptBridge.eval(NEW_PAGE % JSON.stringify(report.link()), true)) == 1
+	return OS.shell_open(report.link()) == OK
 
 
 func back() -> void:
-	closed.emit(sent)
+	closed.emit()
 	queue_free()

@@ -22,6 +22,7 @@ const JOIN_SCREEN := "res://src/client/ui/join_screen.gd"
 const HOST_SCREEN := "res://src/client/ui/host_screen.gd"
 const REPORT_WINDOW := "res://src/client/ui/report_window.gd"
 const RUN_REPORT := "res://src/client/ui/run_report.gd"
+const CONSENT_WINDOW := "res://src/client/ui/consent_window.gd"
 ## The page «Редакторы»: [the button, its name, the editor's script, what it is made with after the game].
 ## Each is a window with a signal `closed`, opened over the menu.
 const EDITORS := [
@@ -128,7 +129,7 @@ func fill_page(page: String) -> void:
 			else:
 				_add_button(_box, "quit", "[quit]", func() -> void:
 					game.save.flush()
-					# Quit, not crashed: the next start offers no «Журнал вылета».
+					# Quit, not crashed: the next start offers no report.
 					LastLog.running(false)
 					Journal.end()
 					get_tree().quit())
@@ -370,6 +371,7 @@ func open() -> void:
 	fill_page("top")
 	_fit()
 	opened.emit()
+	_ask_consent.call_deferred()
 
 
 func close() -> void:
@@ -582,11 +584,22 @@ func _open_changes() -> void:
 ## The report of the last run, which crashed (LastLog), over the menu; sent, its button is gone.
 func open_report() -> void:
 	_show_screen(REPORT_WINDOW, [load(RUN_REPORT).new(game)])
-	setup_screen.closed.connect(func(sent: bool) -> void:
-		close_setup()
-		if sent:
-			LastLog.crashed = false
-			fill_page("top"))
+	setup_screen.told.connect(func() -> void:
+		LastLog.crashed = false
+		fill_page("top"))
+	setup_screen.closed.connect(close_setup)
+
+
+## Over the menu standing by itself: a consent given to an older version of the policy is asked for anew, once
+## (Settings.asks_again).
+func _ask_consent() -> void:
+	var which: String = game.settings.asks_again
+	if which == "" or not is_open or not _column.visible:
+		return
+	_show_screen(CONSENT_WINDOW, [which, true])
+	setup_screen.answered.connect(func(yes: bool) -> void:
+		game.settings.set_consent(which, yes)
+		close_setup())
 
 
 ## The last benchmark's report over the menu, when it was started from it (Benchmark, back

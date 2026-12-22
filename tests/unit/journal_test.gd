@@ -150,7 +150,7 @@ func _test_trimmed() -> void:
 	var lines := LastLog._without_repeats(PackedStringArray(["fps 40 | a", "freeze 51 ms", "fps 41 | b", "WARNING: x", "fps 42 | c"]))
 	_check(lines == PackedStringArray(["freeze 51 ms", "WARNING: x", "fps 42 | c"]),
 		"the engine's log keeps the last fps line only: %s" % [lines])
-	var engine := DiagReport._not_in("godot.log:\nfreeze 51 ms: engine 37\nERROR: 46 resources still in use",
+	var engine := RunReport.not_in("godot.log:\nfreeze 51 ms: engine 37\nERROR: 46 resources still in use",
 		["  12.345 I perf: freeze 51 ms: engine 37"])
 	_check(engine == "godot.log:\nERROR: 46 resources still in use",
 		"the engine's lines the journal holds are not told again: %s" % engine)

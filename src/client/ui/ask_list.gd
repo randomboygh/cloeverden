@@ -11,7 +11,8 @@ extends Control
 ## quietly and buzzes. An ask whose card ran out of time but the server still holds waits in the
 ## tab «Команда» («Запросы», TeamPage) and lights a dot on the bag's button (`missed`) until the player
 ## has seen it there (`saw`); so does every ask while the player fights a duel, whose fight no card
-## covers. `game` is the Main node.
+## covers. The game's own offers stand among them too, quiet (`offer`: the report of a long freeze, HudMenus). `game`
+## is the Main node.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
@@ -47,7 +48,8 @@ signal resized_list
 
 var game
 var list: FadingList
-## key ("team:<id>", "trade:<id>", "duel:<id>") -> {"card": AskCard, "holder": Control or null, "until": msec}
+## key ("team:<id>", "trade:<id>", "duel:<id>", an `offer`'s) -> {"card": AskCard, "holder": Control or null, "until":
+## msec, "seconds", "offer": the game's own}
 var _asks := {}
 ## The keys in the order they came.
 var _order: Array[String] = []
@@ -175,13 +177,22 @@ func _on_trade() -> void:
 func _on_duel() -> void:
 	if _fighting():
 		for key: String in _asks.keys():
-			_missed[key] = true
+			if not _asks[key].offer:
+				_missed[key] = true
 			_drop(key)
 	_sync("duel", game.duel.asks, DUEL_TIME)
 
 
 func _fighting() -> bool:
 	return game.duel != null and game.duel.dueling()
+
+
+## An offer of the game itself: `card` with its answers, for `seconds`. It does not sound or buzz, and nothing is missed
+## when its time runs out or a duel begins; answered, it goes. One of the same `key` still there goes first.
+func offer(key: String, card: AskCard, seconds: float) -> void:
+	_drop(key)
+	card.answered.connect(_drop.bind(key).unbind(1))
+	_put_up(key, card, seconds, true)
 
 
 ## Shows the asks of `kind` that came (in a duel only notes them), takes away those gone (answered,
@@ -205,17 +216,22 @@ func _sync(kind: String, now: Array, seconds: float) -> void:
 
 
 func _come(key: String, card: AskCard, seconds: float) -> void:
-	_asks[key] = {"card": card, "holder": null, "until": Time.get_ticks_msec() + int(seconds * 1000.0), "seconds": seconds}
-	_order.append(key)
-	card.ran_out.connect(_ran_out.bind(key))
 	if game.sound != null:
 		game.sound.play("ask", Vector3.INF, 0.6, 1.0, "UI")
 	Vibration.play(game, "call")
+	_put_up(key, card, seconds, false)
+
+
+func _put_up(key: String, card: AskCard, seconds: float, own: bool) -> void:
+	_asks[key] = {"card": card, "holder": null, "until": Time.get_ticks_msec() + int(seconds * 1000.0), "seconds": seconds,
+		"offer": own}
+	_order.append(key)
+	card.ran_out.connect(_ran_out.bind(key))
 	_show()
 
 
 func _ran_out(key: String) -> void:
-	if _asks.has(key):
+	if _asks.has(key) and not _asks[key].offer:
 		_missed[key] = true
 	_drop(key)
 	changed.emit()
