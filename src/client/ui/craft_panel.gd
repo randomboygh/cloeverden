@@ -55,12 +55,14 @@ const COLUMNS := 8
 const GROW_MS := 6
 ## The rows of recipes shown whole before the list scrolls.
 const ROWS := 4
+## The queue's cells: their side (one with a long count is wider, HotbarSlot.width_for) and the gap between them.
 const JOB_SLOT := 24
+const JOB_GAP := 2
 ## The side of a dye's square in the «Краситель» row, in UI pixels: as a fact's chip (a tool, a station).
 const DYE_SIDE := 20
 ## What the queue's row keeps beside its cells, in UI pixels: the time and count over
 ## the progress, the pause and the two buttons to cancel.
-const QUEUE_INFO := 56
+const QUEUE_INFO := 76
 const QUEUE_BUTTONS := 94
 ## What «MAX» asks for: the whole queue, as far as the materials go.
 const MOST := CraftQueue.MAX_RUNS
@@ -149,8 +151,8 @@ var _last := []
 var _pin: Button
 ## The panel of the queue.
 var _queue_panel: Control
-## The cells of jobs that fit the queue's row (see fit_width).
-var _job_fit := 1
+## The room of the queue's cells in its row, in UI pixels (see fit_width).
+var _job_room := JOB_SLOT
 ## The time and count of the job chosen over the first job's progress.
 var _job_info: VBoxContainer
 var _queue_count: Label
@@ -428,7 +430,7 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 6)
 	queue.add_child(row)
 	_job_row = HBoxContainer.new()
-	_job_row.add_theme_constant_override("separation", 4)
+	_job_row.add_theme_constant_override("separation", JOB_GAP)
 	row.add_child(_job_row)
 	_job_more = UiStyle.label("", UiStyle.MUTED)
 	_job_more.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -495,9 +497,7 @@ func fit_width(w: int) -> void:
 	_fit_title()
 	# What «Сделать | ×5 | MAX» leaves of the line for the stations.
 	_stations_fit = maxi(1, (w - 2 * UiStyle.WELL_PAD - roundi(TabRow.WIDE * 4.0 / 3.0) - 8) / (IconTabs.SIDE + 2))
-	var room := w - 2 * UiStyle.WELL_PAD - QUEUE_INFO - QUEUE_BUTTONS - 3 * 6 - 16
-	_job_fit = maxi(1, room / (JOB_SLOT + 4))
-
+	_job_room = w - 2 * UiStyle.WELL_PAD - QUEUE_INFO - QUEUE_BUTTONS - 2 * 6
 
 
 ## Opened at placed thing `e` (a station), or {} for none.
@@ -1367,11 +1367,11 @@ func _show_queue() -> void:
 	# A cell for each job when they all fit, else one for each row «×N» (the jobs of one
 	# recipe side by side: CraftQueue.groups; the user's pick, 2026-12-20).
 	_rows = groups
-	if jobs.size() <= _job_fit:
-		_rows = []
-		for i in jobs.size():
-			_rows.append([i, 1])
-	var n := mini(_rows.size(), _job_fit)
+	if jobs.size() * JOB_SLOT <= _job_room:
+		var each := range(jobs.size()).map(func(i: int) -> Array: return [i, 1])
+		if cells_in(each.map(_row_width), _job_room) == jobs.size():
+			_rows = each
+	var n := cells_in(_rows.map(_row_width), _job_room)
 	var at := 0
 	for k in _rows.size():
 		if _job >= _rows[k][0] and _job < _rows[k][0] + _rows[k][1]:
@@ -1390,8 +1390,8 @@ func _show_queue() -> void:
 			var row: Array = _rows[i]
 			var r := Crafting.get_recipe(jobs[row[0]].recipe)
 			cell.texture = ItemIcons.of_item(r.get("makes", ""))
-			var made := int(r.get("count", 1)) * int(row[1])
-			cell.number = "×%d" % made if made > 1 else ""
+			cell.number = _row_count(row)
+			cell.custom_minimum_size.x = _row_width(row)
 			cell.selected = i == at
 	_job_more.visible = _rows.size() > n
 	_job_more.text = "+%d" % (_rows.size() - n)
@@ -1413,6 +1413,29 @@ func _show_queue() -> void:
 	for i in n:
 		_job_slots[i].tooltip_text = Crafting.get_recipe(jobs[_rows[i][0]].recipe).get("title", "")
 	_progress.value = shop.queue.progress()
+
+
+## How many things row `row` of the queue (_rows) makes, as its cell says it: «×200», nothing for one.
+func _row_count(row: Array) -> String:
+	var queue = game.workshop.queue
+	var made := int(Crafting.get_recipe(queue.jobs[row[0]].recipe).get("count", 1)) * int(row[1])
+	return "×%d" % made if made > 1 else ""
+
+
+func _row_width(row: Array) -> int:
+	return HotbarSlot.width_for(_row_count(row), JOB_SLOT)
+
+
+## How many of the queue's cells, `widths` UI pixels wide, stand in `room`, from the first one: all, or as many as
+## leave room for «+N» after them; one whatever the room.
+static func cells_in(widths: Array, room: int) -> int:
+	var n := 0
+	var x := 0
+	for i in widths.size():
+		x += int(widths[i]) + (JOB_GAP if i > 0 else 0)
+		if x + JOB_GAP + ceili(UiStyle.text_width("+%d" % (widths.size() - i - 1))) <= room:
+			n = i + 1
+	return widths.size() if x <= room else maxi(1, n)
 
 
 ## Cell `i` of the queue tapped: its job (the first of its row) chosen.

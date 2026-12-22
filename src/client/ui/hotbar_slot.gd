@@ -207,6 +207,18 @@ var _ink := RID()
 const INK_INDEX := 1 << 20
 
 
+## How far a number stands from the well's right side, and the width its cell needs besides the number's own: that,
+## and as much on the left, so its outline stays inside the frame.
+const NUMBER_INSET := 3.0
+const NUMBER_ROOM := 6
+
+
+## How wide a cell `side` high is with `number` in it: square, or wider where the number (three digits in the craft
+## queue's small cells) would reach over its frame.
+static func width_for(number: String, side: int) -> int:
+	return side if number == "" else maxi(side, ceili(UiStyle.text_width(number)) + NUMBER_ROOM)
+
+
 func _init(side := 40) -> void:
 	custom_minimum_size = Vector2(side, side)
 	size = custom_minimum_size
@@ -453,7 +465,7 @@ func _draw() -> void:
 		font.draw_string(on, Vector2(size.x - 3 - kw, 3 + font.get_ascent(fs)).round(), key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, KEY_COLOR * faded)
 	if number != "":
 		var w := UiStyle.text_width(number, fs, font)
-		_text(on, font, number, Vector2(size.x - 3 - w, size.y - 3 - font.get_descent(fs)), UiStyle.INK * faded)
+		_text(on, font, number, Vector2(size.x - NUMBER_INSET - w, size.y - 3 - font.get_descent(fs)), UiStyle.INK * faded)
 
 
 ## A small mark (CUP_PIXELS, SKIP_PIXELS, LIKED_PIXELS) in `color` with its top left at `at`, a dark pixel round it.

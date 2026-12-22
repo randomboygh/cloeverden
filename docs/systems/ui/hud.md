@@ -201,7 +201,10 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   `StationWork`, [workshop.md](../crafting/workshop.md), user 2026-12-22), on the left the stations in a row (hands, near
   ones, then far ones pale — as many as fit); at a dye vat «wash out | dye anew» (amber) in its place. In the recipe's head, before «?», a pin pins the recipe (lit while
   pinned) and, once something was asked for, «Repeat the last» (an arrow and the last thing's picture) chooses that
-  recipe and queues one more, letting a paused queue go (backlog 2е items 5–7, user's picks 2026-12-19). The recipe
+  recipe and queues one more, letting a paused queue go (backlog 2е items 5–7, user's picks 2026-12-19). The queue
+  under it (`CraftPanel._show_queue`) has a cell for each job while they all fit its row, else one for each run of a
+  recipe, «×N» what it makes, and «+N» for the cells left out (`cells_in`). A cell is 24 px, or as wide as its number
+  needs to stay inside the frame (`HotbarSlot.width_for`: «×200», the most a queue takes; user 2026-12-22). The recipe
   pinned stands in the left column under the state (`PinnedRecipe`, the toasts under it): its name with a cross, a
   line per material (have/need of the bag and the chests near), its station and tools, each turning green with a
   tick once there (the name too when all are); a tap opens the craft tab on it (`Hud.open_craft_at`); it is kept per

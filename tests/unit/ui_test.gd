@@ -86,6 +86,7 @@ func run() -> void:
 	_test_scroll_row()
 	_test_cell_strips()
 	_test_strip_blinks()
+	_test_queue_cells()
 	_test_vitals()
 	_test_quick_choice()
 	_test_hand_tools()
@@ -1245,6 +1246,28 @@ func _test_cell_strips() -> void:
 		_check(HotbarSlot.strip_color(k, 1.0) == c[0] and HotbarSlot.strip_color(k, 0.5) == c[1]
 			and HotbarSlot.strip_color(k, 0.0) == c[2], "kind %d runs from its full colour by the half's to the empty one" % k)
 	cell.free()
+
+
+## The craft queue's cells hold their counts, up to the 200 jobs a queue takes (user, 2026-12-22): a small cell is as
+## wide as its number needs, and as many cells stand in the row as leave room for «+N».
+func _test_queue_cells() -> void:
+	var side := CraftPanel.JOB_SLOT
+	var widths := ["", "×9", "×25", "×200", "×1600"].map(func(n: String) -> int: return HotbarSlot.width_for(n, side))
+	_check(widths[0] == side and widths[1] == side and widths[2] > side and widths[3] > widths[2] and widths[4] > widths[3],
+		"a small cell keeps its side for a digit and widens to a longer number: %s" % [widths])
+	for n: String in ["×25", "×200", "×1600"]:
+		# The number stands NUMBER_INSET from the right; its outline is a pixel wide, the frame two.
+		var left: float = HotbarSlot.width_for(n, side) - HotbarSlot.NUMBER_INSET - UiStyle.text_width(n)
+		_check(left >= 3.0, "%s stays inside the frame: %.0f px from its left side" % [n, left])
+	_check(HotbarSlot.width_for("×50", 40) == 40, "a cell of the bag stays square")
+	var cells := func(numbers: Array, room: int) -> int:
+		return CraftPanel.cells_in(numbers.map(func(n: String) -> int: return HotbarSlot.width_for(n, side)), room)
+	var gap := CraftPanel.JOB_GAP
+	var five := ["×2", "", "×3", "×4", "×9"]
+	_check(cells.call(five, 5 * side + 4 * gap) == 5, "cells that all fit need no room for «+N»")
+	_check(cells.call(five, 5 * side + 4 * gap - 1) == 4, "a pixel less and the last goes into «+1»")
+	_check(cells.call(["×100", "×120", "×3"], 3 * side + 2 * gap) == 1, "wide cells take the room of the ones after them")
+	_check(cells.call(["×1600", "×200"], 10) == 1, "one cell is shown whatever the room")
 
 
 ## A tool about to break blinks once at each stroke (HotbarSlot.blink), steadily at strokes faster than a blink;

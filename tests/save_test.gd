@@ -25,6 +25,8 @@ const Inventory := preload("res://src/shared/game/inventory.gd")
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
+const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
+const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const AutoTool := preload("res://src/client/input/auto_tool.gd")
@@ -2026,6 +2028,21 @@ func _craft_helpers(main: Node) -> void:
 		"«Повторить последнее» chooses the last recipe, queues one more and lets the queue go")
 	while not shop.queue.jobs.is_empty():
 		shop.queue.cancel(0)
+	# The most jobs a queue takes, of one recipe: their cell holds «×200» and the tab is no wider (user, 2026-12-22).
+	var wide: float = craft.size.x
+	main.net.request(Protocol.CRAFT_PAUSE, [true])
+	for i in CraftPanel.MOST:
+		shop.queue.jobs.append({"recipe": "materials:cord", "left": 2.0, "n": i, "took": []})
+	shop.queue.changed.emit()
+	# The queue comes with the server's tick.
+	await _wait_ms(300)
+	var cell: Control = craft._job_slots[0]
+	_check(cell.number == "×%d" % CraftPanel.MOST and cell.size.x == HotbarSlot.width_for(cell.number, CraftPanel.JOB_SLOT)
+		and cell.size.y == CraftPanel.JOB_SLOT and craft.size.x == wide,
+		"a full queue's cell is as wide as its count needs: %s in %s, the tab %.0f of %.0f" % [cell.number, cell.size, craft.size.x, wide])
+	shop.queue.jobs.clear()
+	shop.queue.changed.emit()
+	main.net.request(Protocol.CRAFT_PAUSE, [false])
 	hud.toggle_bag()
 	await _frames(2)
 
