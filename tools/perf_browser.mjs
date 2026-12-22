@@ -38,6 +38,9 @@ const LOOK_SECONDS = 1.5;
 const ASIDE_SECONDS = 2.5;
 const STOPPED_UNITS = 3;
 const LINE_UNITS = 4;
+// A walk goes a unit a second here (0.05 s of game a frame, some ten frames a second). Slower than this it was no walk:
+// a window over the game takes the keys, say, and the frames told would be of standing.
+const LEAST_UNITS_A_SECOND = 0.25;
 
 // Counts the draw calls and their vertices and asks the driver for none, but for the small plain ones (a rectangle: a
 // picture copied, which the game may read back, as the models made of a picture's pixels are).
@@ -229,6 +232,10 @@ say(`standing: ${told(stand)}`);
 let walked = 0;
 const going = await measure(async () => { walked = await walk(Number(walkSeconds)); });
 say(`walking: ${told(going)}, ${walked.toFixed(0)} units`);
+if (walked < LEAST_UNITS_A_SECOND * Number(walkSeconds)) {
+  console.log(`the player went ${walked.toFixed(0)} units in ${walkSeconds} s: that is no walk (a window over the game?)`);
+  await finish(1);
+}
 
 const time = (what) => Number((load.match(what) || [0, 0])[1]);
 const built = warm.match(/browser built (\d+) programs, ([\d.]+) s of it in WebGL/) || [];
