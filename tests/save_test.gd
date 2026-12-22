@@ -1733,12 +1733,23 @@ func _book_beside_bag(main: Node) -> void:
 	var book = hud.book_window
 	_check(book.tab == "items" and book._history.is_empty() and button.modulate == UiStyle.ACCENT and not bag.visible,
 		"on its first tab, the button lit")
+	_check(paused, "a lone player's world stands still under the book")
 	book.close()
 	_check(button.modulate == Color.WHITE and not paused, "closed, the button is lit no more and the game goes on")
+	# A server's world goes on under it; the pause menu's stop is the menu's to end.
+	main.link.join_url = "ws://127.0.0.1:1"
+	hud.open_book()
+	_check(hud.book_open() and not paused, "on a server the game goes on under the book")
+	hud.book_window.close()
+	main.link.join_url = ""
+	hud.toggle_menu()
+	hud.open_book().close()
+	_check(paused and hud.menu_panel.visible, "closed over the pause menu, the pause stays")
+	hud.toggle_menu()
 	hud.toggle_bag()
 	button.pressed.emit()
 	_check(hud.book_open() and bag.visible and bag.modulate.a == 0.0, "the bag stays open under the book and is not drawn")
-	book.close()
+	hud.book_window.close()
 	_check(bag.visible and bag.modulate.a == 1.0, "the book closed, the bag is there again")
 	hud.toggle_bag()
 	# A thing found is new in the book, the dot is of the articles alone.
@@ -1783,7 +1794,7 @@ func _book_beside_bag(main: Node) -> void:
 	await _key(KEY_C)
 	_check(hud.book_open() and not hud.map_view.visible and hud.gesture_wheel == null, "nor M the map, nor C the gestures under the book")
 	hud.close_windows()
-	_check(not hud.book_open(), "the book goes with the other windows")
+	_check(not hud.book_open() and not paused, "the book goes with the other windows")
 	hud.toggle_bag()
 	# Letters of a search are letters: they open no window and walk nobody.
 	var was_touch: bool = main.controls.touch

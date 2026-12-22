@@ -31,6 +31,8 @@ var draw_behind_menu := false
 var book_window: Control = null
 ## The benchmark's: false makes the book anew at every open, as before optimization row 18.
 var keep_book := true
+## The game stands still for the book (_show_book) till it closes.
+var _book_holds := false
 ## What the book's nearest steps are counted over (NearestSteps.prepare_part) is still to be made ahead (_process).
 var _book_waits := true
 ## The pause menu's steps of making ahead what its buttons open (_ahead) are all done.
@@ -627,6 +629,11 @@ func _other_window() -> bool:
 ## The book shown on the card of `start` ([] for none): the one kept from before (KnowledgeBook.reopen) while what
 ## it was built of holds, else a new one, kept hidden when it closes (optimization row 18, UIAUDIO-5A).
 func _show_book(start: Array) -> Control:
+	# A world of this device alone stands still meanwhile, as under the pause menu: nobody starves or is bitten over a
+	# page, and a weak phone does not draw the world under the lists (Main._still_behind_menu). A server's goes on.
+	if game.link.alone() and not get_tree().paused:
+		_book_holds = true
+		get_tree().paused = true
 	# The bag is not drawn under it, the book's panels being see-through; it stays open and is there again after
 	# (_book_closed). The book covers the screen, so nothing under it takes a tap.
 	bag.modulate.a = 0.0
@@ -646,6 +653,9 @@ func _show_book(start: Array) -> Control:
 
 
 func _book_closed() -> void:
+	if _book_holds:
+		_book_holds = false
+		get_tree().paused = false
 	bag.modulate.a = 1.0
 	book_button.modulate = Color.WHITE
 	paint_news()

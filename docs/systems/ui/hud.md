@@ -374,9 +374,12 @@ to tell the block is not there. Nothing is marked, counted or given for a step, 
 **The book's button** (decision 242, backlog 2ш item 2; user 2026-12-22): an open book in the top row, left of the bag's
 button (`Hud.book_button`), lit while the book is open, and the key K, which opens and closes the book (`Hud.toggle_book`:
 nothing over another window, the map, a sign's, a trade's or a system one, on the pause menu, in the photo mode, on the
-death screen). The pause menu has no such button, so the world does not stop under the book, as under the bag. A bag open
-under it stays open but is not drawn (`_show_book` turns its `modulate.a` to 0: the book's panels are see-through), and is
-there again once the book closes (`_book_closed`); the bag's key over the book puts the bag in its place (`Hud.bag_key`).
+death screen). The pause menu has no such button. A world of this device alone (`ServerLink.alone`) stands still while the
+book is open, as under the pause menu (`_show_book`, `_book_holds`), and is not drawn once the blur is whole
+(`Main._still_behind_menu`); on a server the game goes on. A bag open under it stays open but is not drawn (`_show_book` turns its
+`modulate.a` to 0: the book's panels are see-through), and is there again once the book closes (`_book_closed`); the bag's
+key over the book puts the bag in its place (`Hud._bag_for_book`: the HUD hears it, `Controls` gets no keys while the game
+stands), the map's, the gestures' and the chat's do nothing.
 The button's red dot (`Hud.mark_book`) tells of an article of «World» open and not read yet (`BookMarks.new_articles`; two
 dozen events in a character's life open one), and of nothing else: a thing, a recipe or an animal new in the book comes at
 nearly every step and has its dots in the book itself. It is counted as the knowledge comes, when one more event was lived
