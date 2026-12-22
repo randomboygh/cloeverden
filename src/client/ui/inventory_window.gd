@@ -532,6 +532,24 @@ func _build_actions(info: VBoxContainer) -> void:
 	_build_others()
 
 
+## The main button in a line of its own over the others (`on`), where all do not fit across.
+func _two_rows(on: bool) -> void:
+	var line: Control = _others.get_parent()
+	var info: Control = line.get_parent()
+	if on == (_use_side.get_parent() == info):
+		return
+	_use_side.get_parent().remove_child(_use_side)
+	if on:
+		info.add_child(_use_side)
+		info.move_child(_use_side, line.get_index())
+	else:
+		line.add_child(_use_side)
+	_use.size_flags_horizontal = Control.SIZE_EXPAND_FILL if on else Control.SIZE_FILL
+	_use.text = _use.tooltip_text if on else ""
+	_use.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if on else HORIZONTAL_ALIGNMENT_CENTER
+	_others.add_theme_constant_override("separation", 6 if on else 4)
+
+
 ## The wide amber button: take in hand, wear, eat, plant, build, set down...
 func _build_use() -> void:
 	_use = _button("", func() -> void:
@@ -988,7 +1006,7 @@ func fit(screen: Vector2) -> void:
 	# The rest of the craft tab (tabs, the station's line, the panels at the bottom or
 	# only the head beside them) takes about 250 or 90 UI pixels; _place takes more off
 	# the cells if the window still does not fit.
-	craft.list_height = clampi(int(minf(screen.y - _bar_room(screen), Kit.window_tall(screen) + 2 * EDGE)) - (90 if side else 266), slot, 300)
+	craft.list_height = clampi(int(minf(screen.y - _bar_room(screen), Kit.window_tall(screen) + 2 * EDGE)) - (90 if side else 266) - int(Engine.get_meta("ui_rest", 0)), slot, 300)
 	craft.refresh()
 	_place()
 
@@ -1076,6 +1094,7 @@ func _place() -> void:
 	if bottom:
 		high = minf(high, floorf(screen.y * LOW_SHARE))
 	_fit_head()
+	_two_rows(OS.get_environment("UI_ROWS") != "" and _others.get_child(0).custom_minimum_size.y > 30.0 and _bottom.get_parent() == _body and _body.vertical)
 	var full := list.get_combined_minimum_size()
 	var row := slot + 4
 	# Up to ROWS whole rows; the rest scrolls (its bar a gap right of the slots).
@@ -1723,6 +1742,8 @@ func _show_worn(inv) -> void:
 func _show_use(what: String) -> void:
 	_use.icon = UiStyle.centred(UiStyle.icon(USES[what][0]))
 	_use.tooltip_text = USES[what][1]
+	if _use.text != "":
+		_use.text = _use.tooltip_text
 
 
 ## The name wraps in what the sorting by it leaves.

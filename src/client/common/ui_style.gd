@@ -88,13 +88,42 @@ static func portrait(size: Vector2) -> bool:
 	return size.x < size.y
 
 
-static func font() -> FontFile:
+static var _fontv: Font
+
+static func font() -> Font:
 	if _font == null:
 		_font = load(FONT_PATH)
 		_font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 		_font.hinting = TextServer.HINTING_NONE
 		_font.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
 		_font.generate_mipmaps = false
+		var kind := OS.get_environment("UI_TEXT")
+		if kind != "":
+			_font.oversampling = 3.0
+			var v := FontVariation.new()
+			v.base_font = _font
+			match kind:
+				"tall":
+					v.variation_transform = Transform2D(Vector2(1, 0), Vector2(0, 4.0 / 3.0), Vector2.ZERO)
+					v.spacing_top = 3
+				"tall2":
+					v.variation_transform = Transform2D(Vector2(1, 0), Vector2(0, 5.0 / 3.0), Vector2.ZERO)
+					v.spacing_top = 5
+				"x125":
+					v.variation_transform = Transform2D(Vector2(1.25, 0), Vector2(0, 1.25), Vector2.ZERO)
+					v.spacing_top = 2
+					v.spacing_glyph = 2
+				"wide":
+					v.variation_transform = Transform2D(Vector2(4.0 / 3.0, 0), Vector2(0, 4.0 / 3.0), Vector2.ZERO)
+					v.spacing_top = 3
+					v.spacing_glyph = 3
+			_fontv = v
+	return _fontv if _fontv != null else _font
+
+
+## The game's font with its letters as drawn (titles: large already).
+static func font_plain() -> Font:
+	font()
 	return _font
 
 

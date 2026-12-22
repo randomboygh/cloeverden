@@ -106,6 +106,7 @@ static func window_screen(screen: Vector2, margin := 8.0) -> Vector2:
 static func title(text: String) -> Label:
 	var l := UiStyle.label(text, UiStyle.ACCENT)
 	l.add_theme_font_size_override("font_size", UiStyle.FONT_SIZE_BIG)
+	l.add_theme_font_override("font", UiStyle.font_plain())
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l
 

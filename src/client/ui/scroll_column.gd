@@ -111,7 +111,7 @@ func fit_height(h: float) -> void:
 func _show() -> void:
 	var wanted := _wanted()
 	if _room > 0.0:
-		var side: float = custom_minimum_size.x
+		var side: float = maxf(custom_minimum_size.x, float(Engine.get_meta("ui_tab", 0)))
 		var fits := floori((_room + 2.0) / (side + 2.0))
 		# The arrows, when they show, stand a little past the height.
 		shown = clampi(fits, 1, most)

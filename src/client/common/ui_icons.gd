@@ -1630,6 +1630,10 @@ const ICONS := {
 		"wwwwww..",
 	],
 	# The build mode's undo and redo of the blueprint: a hooked arrow back and forth.
+	"more": [
+		"ww..ww..ww",
+		"ww..ww..ww",
+	],
 	"undo": [
 		"..w.....",
 		".ww.....",
