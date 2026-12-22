@@ -4980,7 +4980,7 @@
 # src/shared/game/whetstone.gd
 "[nothing_to_sharpen]": "Точить нечего"
 "[a_whetstone_does_not_take_it]": "Точильный камень это не точит"
-"[still_keen]": "Ещё острый, точить рано"
+"[still_keen]": "Точить рано: инструмент ещё острый"
 "[sharpened]": "Наточено: %s"
 
 # src/shared/game/world_actions.gd
