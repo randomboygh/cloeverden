@@ -7,7 +7,8 @@ from a place or from the interface, loops (wind, rain) and sounds from places (f
 voices, steps, quiet music from notes.
 
 **Files**
-- `src/client/audio/sound.gd` — `play(id, pos)` (`pos` = INF — from nowhere), `play_later`, `stop(id)` (the
+- `src/client/audio/sound.gd` (its first part `sound_base.gd`: the records, one-off sounds and the buttons' clicks, all the main
+  menu's own scene has; the buses and their volumes: `volumes.gd`) — `play(id, pos)` (`pos` = INF — from nowhere), `play_later`, `stop(id)` (the
   voices of the world playing it: a blow held on struck cuts its rising `blow_charge`), `loop`
   (everywhere), `spot` (from a place), `work`, `resolve(id)`, `far(id, pos, reach)` (a sound heard beyond `HEAR_RANGE`, a
   bell: from `FAR_SPOT` units towards it, fading to nothing at `reach`); the world around the player is looked over once
@@ -123,7 +124,9 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   dropped). `PlayerLink._music_events` tells every player the
   melodies within `Music.HEARD` cells (`MUSIC` with the seconds since it began and whose melody it plays along with,
   `MUSIC_STOP`; also the server's second it began at, `since`), live keys held and let
-  go as `MUSIC_NOTE` [id, item, semitone, on] (the player's own sound at once on their device).
+  go as `MUSIC_NOTE` [id, item, semitone, on] (the player's own sound at once on their device). One who plays in the dark
+  unseen is heard all the same, but under a made-up number and from about there: `MUSIC_AT` [number, place] by steps of
+  3 units (`PlayerLink._place_heard`, `Instruments.take_place`; [network/server.md](network/server.md) «Strangers in the dark»).
 - In time on every device: the client reads the server's clock (`src/client/net/server_time.gd`, `Instruments.clock`:
   a `TIME` request every 1 s for the first 4 answers, then every 10 s; of the last 8 the quickest gives the offset,
   half its way there, half back) and starts a melody at `since` on its own clock, so every listener, and a player

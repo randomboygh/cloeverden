@@ -41,7 +41,7 @@ const Calendar := preload("res://src/shared/game/calendar.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Moving := preload("res://src/client/game/moving.gd")
 const Relocation := preload("res://src/shared/game/relocation.gd")
-const Sound := preload("res://src/client/audio/sound.gd")
+const Volumes := preload("res://src/client/common/volumes.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const Clipboard := preload("res://src/client/common/clipboard.gd")
 const Share := preload("res://src/client/common/share.gd")
@@ -560,6 +560,8 @@ func _add_rows(rows: Array) -> void:
 				b.clip_text = true
 				b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 				_actions[r.id] = b
+				# Its novelty mark's id (NewsMarks): "settings/<tab>/<id>".
+				b.set_meta("news_id", "%s/%s/%s" % [page, sections.get(page, ""), r.id])
 		else:
 			_add_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else "", r[5] if r.size() > 5 else Callable())
 
@@ -578,6 +580,8 @@ func _paint_news(which: String) -> void:
 		var row: Control = r.row
 		if row != null and row.has_meta("news_id"):
 			NewsMarks.paint(row, row.get_meta("news_id"), "fill")
+	for b: Button in _actions.values():
+		NewsMarks.paint(b, b.get_meta("news_id"))
 	NewsMarks.see(shown)
 
 
@@ -745,7 +749,7 @@ func _world_rows() -> Array:
 						return i + 1
 				return 0,
 			func(i: int) -> void: s.set_moon(-1.0 if i == 0 else MOONS[i - 1][1]), "", _may],
-		["[phenomenon]", ["[by_itself]"] + Phenomena.ALL.map(func(r: Dictionary) -> String: return r.title),
+		["[phenomenon]", ["[by_calendar]"] + Phenomena.ALL.map(func(r: Dictionary) -> String: return r.title),
 			func() -> int: return _phenomenon_held(clock.calendar),
 			func(i: int) -> void: s.set_phenomenon("" if i == 0 else Phenomena.ALL[i - 1].id), "", _may],
 		_section("rain", "[weather]"),
@@ -1175,7 +1179,11 @@ func _other_rows() -> Array:
 ## The `interface` tab: the sizes, the minimap and which buttons show.
 func _interface_rows() -> Array:
 	var s = game.settings
-	var rows := [
+	var rows := []
+	# The controls card again (ControlsCard, Hud.open_controls): it stands over the world, so only in one.
+	if game.ready_to_play and not (game.menu != null and game.menu.is_open):
+		rows.append({"action": "[controls_card]", "id": "controls_card", "do": func() -> void: game.hud.open_controls()})
+	rows += [
 		_section("cells", "[sizes]"),
 		["[interface_size]", SIZES,
 			func() -> int: return s.values.ui_size,
@@ -1688,12 +1696,12 @@ func _server_rows() -> Array:
 	return rows + _cheats_rows()
 
 
-## A row of the volume setting `key`, «выкл» to «100%» in Sound.STEPS steps.
+## A row of the volume setting `key`, «выкл» to «100%» in Volumes.STEPS steps.
 func _volume_row(name: String, key: String) -> Array:
 	var s = game.settings
 	var steps := ["[off]"]
-	for i in range(1, Sound.STEPS + 1):
-		steps.append("%d%%" % (100 * i / Sound.STEPS))
+	for i in range(1, Volumes.STEPS + 1):
+		steps.append("%d%%" % (100 * i / Volumes.STEPS))
 	return [name, steps,
 		func() -> int: return s.values[key],
 		func(i: int) -> void: s.set_value(key, i)]

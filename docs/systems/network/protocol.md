@@ -16,7 +16,8 @@ loop in one's own process (the server inside the game), over the network — thr
 from the terminal (`--server`, С3.1: login by name and key, the host's console; С3.2: the world comes from the
 server as ready chunks — `chunk`, `forget`, `cells`, `drops` with a list, `taken` — the client does not
 generate it (decision 153, 1А), joining by `--join ws://…`; С3.2; from the menu — the «Join» screen, С5.1);
-other players on screen (`people`, `person_gone` → `src/client/view/others.gd`) and the server's check of
+other players on screen (`person`, `people`, `person_gone` → `src/client/view/others.gd`), in the dark only those the
+player's eye makes out ([server.md](server.md) «Strangers in the dark»), and the server's check of
 movement (3А; С3.3); the client always plays through the protocol so that nothing works only through the loop
 and the price of the protocol is measured on a phone (the `Connection` counters). С6: things are handed over
 only where the player stands (a chest, a thing on a cell, a thing on the ground — within
@@ -42,7 +43,10 @@ shown to the team `marks_share` → `team_marks`: version 9; a piece of the expl
 `duel_ask`, `duel_answer`, `duel_yield` → `duel`, `duel_over`: version 14, [territory/respawn-pvp.md](../territory/respawn-pvp.md); whether the
 player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)); the rare phenomena that run,
 `phenomena` [[[id, the share of the season it began at], …]], to one who comes in and at each change: version 18,
-[phenomena.md](../phenomena.md)), a line to the team (`team_chat`) — to all its members in the
+[phenomena.md](../phenomena.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
+dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
+made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,
+[server.md](server.md) «Strangers in the dark»), a line to the team (`team_chat`) — to all its members in the
 world; in `heard` the fourth field is «said to the team», in `person` the fourth is «in my team». Land (Т2, Т3):
 the requests `land_paint`, `land_rights`, `land_color`, the events `claims`, `squares`, `land`. PvP (Т5): the
 request `fight_brave`, the event `fight`. AI debugging (decision 184): the request `ai_debug` [on] — only with
@@ -67,7 +71,7 @@ length up to `CHAT_MAX` 160.
   (`Seal`, protocol version 16, [identity.md](identity.md)); the first sealed one is `enter` ([the password's proof, the
   hash of the mods' files the game plays with — `Content.playing()`, the looks a new character takes — `Looks`; a
   character the world knows keeps its own, the keys servers gave before protocol 16, hidden — `OldKeys`]), the reply is
-  a welcome `{"ok": true, "id", "name", "seed", "settings", "mods", "materials", "spawn", "at"}` or a refusal `{"ok": false, "why": version |
+  a welcome `{"ok": true, "id", "name", "seed", "settings", "mods", "materials", "spawn", "at", "map"}` (`map`: what the game keeps the player's map of this world under, `WorldStore.map_name`, [saving.md](../saving.md); protocol version 21) or a refusal `{"ok": false, "why": version |
   password | full | name | banned | list | taken | wait}` (`taken` — the name is taken by another in the world
   or it is the server's name or a translation key — so a name the game gave when the player set none (`[host]`, `[player_n2]`) goes in words, a player's with four figures from the device's key, `ServerLink.sent_name`; `wait` — many wrong passwords or new players in a row), after which the server
   closes the link (the refusal `version` also carries the server's `build`, `merged` and `protocol`, by which the
@@ -86,7 +90,7 @@ length up to `CHAT_MAX` 160.
   (decision 153, 5А: the code must be the same; the data may differ since decision 189). The world through a socket: `chunk` [key, size, bytes] — a chunk's record `WorldGen.pack` in
   `var_to_bytes` and zstd (the same as in the save), `forget` [key], since protocol version 17 with each chunk what is
   in it and was not told before (the things in full, lights, blueprint, cargo, fires, holes in the ice,
-  [server.md](server.md) «The far land»), `cells` [[cell, material]…], `drops`
+  [server.md](server.md) «The far land») and after it all `seen` [key…], since version 21, `cells` [[cell, material]…], `drops`
   [key, list] (through the loop — only [key]: the world is one), `taken` [id, from where]. Other players:
   `person` [[number, name, what is worn, in the team, the looks (`Character.looks`), the dyes, why they do not look at
   the game and since when on the server's clock (`Presence`, protocol version 6)]…] — who they are, when

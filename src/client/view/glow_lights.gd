@@ -34,7 +34,7 @@ const PICK_EVERY := 0.4
 ## (about 1 ms a frame on a desktop, WA-034).
 const PICK_SOON := 0.15
 ## The cells that cast light: farther, brighter and further apart than the mushrooms.
-const LIT_REACH := 3.2
+const LIT_REACH := Mat.LIGHT_REACH
 const LIT_ENERGY := Vector2(0.6, 0.9)
 const LIT_APART := 3.0
 

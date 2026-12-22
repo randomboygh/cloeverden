@@ -37,6 +37,7 @@ const Mirror := preload("res://src/client/net/mirror.gd")
 const BodyScript := preload("res://src/shared/game/body.gd")
 const Lan := preload("res://src/shared/net/lan.gd")
 const LanBeacon := preload("res://src/server/lan_beacon.gd")
+const ServerLink := preload("res://src/client/net/server_link.gd")
 
 
 func run() -> void:
@@ -46,6 +47,7 @@ func run() -> void:
 	_test_faces()
 	_test_land_where_things_stand()
 	_test_land_of_new_things()
+	_test_eraser_far()
 	_test_body()
 	_test_shown_hands()
 	_test_unpaid_jump()
@@ -80,6 +82,7 @@ func run() -> void:
 	_test_dying_fills_no_chest()
 	_test_flood_bounded()
 	_test_lan()
+	_test_map_name()
 
 
 ## A flat world of 32 by 32 cells with a player over the socket (check_moves, paced) and
@@ -1991,10 +1994,11 @@ func _test_cheats_told() -> void:
 	req.day_speed = day
 	req.own_rules = cfg.rules
 	var switches := {"speed": 4.0, "noclip": true, "hunger": false, "skill": 10.0, "free_build": true, "tool_wear": true,
-		"boost": 10.0, "moon": 0.5, "air_temp": 30.0, "wind": 2.0, "wind_dir": 1.0, "weather": 4, "decay_days": 1.0}
+		"boost": 10.0, "moon": 0.5, "air_temp": 30.0, "wind": 2.0, "wind_dir": 1.0, "weather": 4, "decay_days": 1.0,
+		"phenomenon": "biomes:tulip_bloom"}
 	req.handle(["cheats", 1, [switches]])
 	_check(who.haste == 4.0 and who.body.noclip and not who.vitals.hunger and s.rules.free_build and s.rules.tool_wear
-		and is_equal_approx(s.clock.time_speed, day * 10.0), "their switches are taken")
+		and is_equal_approx(s.clock.time_speed, day * 10.0) and s.clock.calendar.pin == "biomes:tulip_bloom", "their switches are taken")
 	net.command("cheats host")
 	_check(told.call() == [[Protocol.CHEATS_MAY, [false, "host", day]], [Protocol.HEARD, "[you_may_no_longer_cheat]"]],
 		"taken away, they are told")
@@ -2006,6 +2010,7 @@ func _test_cheats_told() -> void:
 	var c: Clock = s.clock
 	_check(not s.rules.free_build and not s.rules.tool_wear and is_equal_approx(c.time_speed, day) and c.moon_pin == -1.0
 		and c.air_pin == Clock.FREE_AIR and c.wind_pin == -1.0 and c.wind_dir_pin == Clock.FREE_WIND_DIR and c.weather_auto
+		and c.calendar.pin == ""
 		and is_equal_approx(s.rules.building_decay_days, Rules.of(cfg.rules).building_decay_days),
 		"once nobody may, the world's are as the server has them, its own rules too")
 	# «По умолчанию» on a server: the same by one who may.
@@ -2014,7 +2019,7 @@ func _test_cheats_told() -> void:
 	_check(s.rules.free_build and c.moon_pin == 0.5, "«world_back» of another type is nothing")
 	req.handle(["cheats", 4, [{"world_back": true}]])
 	_check(not s.rules.free_build and not s.rules.tool_wear and is_equal_approx(c.time_speed, day) and c.moon_pin == -1.0
-		and who.haste == 4.0, "«world_back» puts the world's back, a player's own left to them")
+		and c.calendar.pin == "" and who.haste == 4.0, "«world_back» puts the world's back, a player's own left to them")
 
 
 ## The setting in the server's file and its arguments: a playtest server is everyone's unless told otherwise;
@@ -2419,8 +2424,9 @@ func _test_dye() -> void:
 	shop.update(0.1)
 	var at: int = a.inventory.slots.find(a.inventory.slots.filter(func(s) -> bool: return s != null and s[0] == "tools:fiber_tunic").front())
 	_check(at >= 0 and Inventory.dye_of(a.inventory.slots[at]) == dye, "the tunic made is dyed black")
-	# With its parts made first (the player's switch): a dye "" for none, the switch a bool.
-	_check(req.handle(Protocol.request(Protocol.CRAFT, 207, [r, 1, "", true]))[1] == null and req.handle(Protocol.request(Protocol.CRAFT, 208, [r, 1, "", 3]))[1] == null, "the parts' mode is a number of the three")
+	# With its parts made first (the player's switch) or as a batch: a dye "" for none, the way a number.
+	_check(req.handle(Protocol.request(Protocol.CRAFT, 207, [r, 1, "", true]))[1] == null and req.handle(Protocol.request(Protocol.CRAFT, 208, [r, 1, "", 4]))[1] == null
+		and req.handle(Protocol.request(Protocol.CRAFT, 209, [r, 1, "", -1]))[1] == null, "the way it is made is a number of the four")
 	_check(req.handle(Protocol.request(Protocol.CRAFT, 211, [r, 1, "nothing:at_all", 1]))[1] == null, "with the parts a dye there is not is refused too")
 	_check(req.handle(Protocol.request(Protocol.CRAFT, 212, [r, 1000000, "", 1]))[1] is int and shop.queue.jobs.size() <= CraftQueue.MAX_RUNS
 		and shop.queue.groups().size() <= CraftQueue.MAX_JOBS, "with the parts no more is queued than the queue holds")
@@ -2852,6 +2858,38 @@ func _test_land_of_new_things() -> void:
 		"a gate across the border is not set in, and the fence in its place stays")
 
 
+## The build mode's eraser on land nobody claimed: another player's things go into the bag only within the hand's reach,
+## one's own, the team's and nobody's as far as a plan reaches (queue 2э, 2026-12-22: a stroke emptied a
+## camp with no post from 32 m off).
+func _test_eraser_far() -> void:
+	var p := _by_a_border()
+	var s: Session = p[0]
+	var req = p[1]
+	var who = p[2]
+	var inv = who.inventory
+	var near := Vector3i(11, 2, 18)
+	var far := Vector3i(3, 2, 3)
+	_check(WorldActions.within_hand(who, s.placed.center({"item": "tools:chest", "cell": near, "turn": 0}))
+		and not WorldActions.within_hand(who, s.placed.center({"item": "tools:chest", "cell": far, "turn": 0})), "one near, one far")
+	var seq := 800
+	for on: Array in [[p[3], far, false, "a stranger's chest far off stays"], [p[3], near, true, "one within the hand's reach is taken"],
+			[who.id, far, true, "one's own is taken from afar"], [0, far, true, "nobody's too"]]:
+		var e: Dictionary = s.placed.put("tools:chest", on[1], {"by": on[0]})
+		e.items.add("resources:stone", 3)
+		seq += 1
+		var n: Variant = req.handle(Protocol.request(Protocol.PLAN, seq, ["plane", on[1], on[1] + Vector3i(1, 0, 1), 2, 1, true, 0]))[1]
+		_check(n == int(on[2]) and is_same(s.placed.at(on[1]), e) != on[2] and inv.count("tools:chest") == int(on[2]), "%s: %s" % [on[3], n])
+		if on[2]:
+			inv.slots[inv.slots.find_custom(func(x) -> bool: return x != null and x[0] == "tools:chest")] = null
+		else:
+			s.placed._remove(e)
+	# A teammate's is one's own.
+	s.teams.of = {who.id: 1, p[3]: 1}
+	var theirs: Dictionary = s.placed.put("tools:chest", far, {"by": p[3]})
+	_check(req.handle(Protocol.request(Protocol.PLAN, seq + 1, ["plane", far, far + Vector3i(1, 0, 1), 2, 1, true, 0]))[1] == 1
+		and not s.placed.things.has(theirs), "and a teammate's")
+
+
 ## A bottle is opened only from the bag's own slots: no slot out of the bag, no slot that
 ## holds nothing to open; a bottle opens into its note, map and empty bottle (Treasure).
 func _test_requests_open() -> void:
@@ -2952,3 +2990,39 @@ func _test_lan() -> void:
 		"name": "a\u202eb\nc" + "z".repeat(100)}).to_utf8_buffer(), "10.1.2.3")
 	_check(not odd.is_empty() and odd.title.length() <= Lan.TITLE_MOST and not "\n" in odd.title and not "\u202e" in odd.title
 		and odd.password == false and odd.url == "ws://10.1.2.3:7777", "a card's name is made safe, only true asks a password: %s" % [odd])
+
+
+## What a server tells the game to keep its map under (the welcome's `map`) names a folder on the player's device: only a
+## hash is taken, so no server has the game write outside the folder of the maps (MapKeeper; decision 245). The number it
+## is made of is told to nobody, and each player is told another, so neither a server nor a player can name a world that is
+## not theirs.
+func _test_map_name() -> void:
+	var link := ServerLink.new(null)
+	for bad: Variant in [null, 5, true, "", ".", "..", "../saves/1-11111", "../" + "a".repeat(29), "a/" + "b".repeat(30), "a".repeat(31), "a".repeat(33),
+			"g".repeat(32), "user://" + "a".repeat(25), ["a".repeat(32)], {"a": 1}]:
+		link.welcome = {"ok": true, "map": bad}
+		_check(link.map_name() == "", "no name for a map: %s" % [bad])
+	link.welcome = {"ok": true}
+	_check(link.map_name() == "", "a server may tell none")
+	link.welcome = {"ok": true, "map": "0123456789abcdef".repeat(2)}
+	_check(link.map_name() == "0123456789abcdef".repeat(2), "a name of the kind is taken")
+	var store := WorldStore.new("user://test_saves/none")
+	var cfg := Config.new()
+	cfg.max_players = 4
+	for saved: bool in [true, false]:
+		var server := Server.new(null, cfg, {"mods": []})
+		if saved:
+			server.store = ServerStore.new(store, null, {}, {WorldStore.ID: "0123456789abcdef0123456789abcdef"})
+		var names := {}
+		for i in 3:
+			var key := Server.KEPT + Seal.name_of(PackedByteArray([i]))
+			names[server.map_name(key)] = true
+			_check(server.map_name(key) == server.map_name(key) and not server.map_name(key).contains(key.trim_prefix(Server.KEPT)), "a player's name for the world stays")
+			link.welcome = {"ok": true, "map": server.map_name(key)}
+			_check(link.map_name() == server.map_name(key), "and is one the game takes")
+		_check(names.size() == 3, "each player is told their own")
+		if saved:
+			_check(not names.keys().any(func(n: String) -> bool: return n.contains(server.store.world_id())), "the world's number is not among them")
+		else:
+			var other := Server.new(null, cfg, {"mods": []})
+			_check(other.map_name(Server.KEPT + "x") != server.map_name(Server.KEPT + "x"), "a world not saved has a number of this run alone")

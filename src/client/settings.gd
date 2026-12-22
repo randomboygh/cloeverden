@@ -130,9 +130,11 @@ func reset_test_world(options := {}, seed_value := WorldStore.TEST_SEED) -> void
 
 ## Forgets everything the game keeps on this device (the worlds with their maps and
 ## markers, the settings) and starts again as on the first start, from the main menu,
-## without saving the world being played first.
+## without saving the world being played first: the saves under way end before their folders go, and none comes after.
 func wipe_all() -> void:
+	game.save.settle()
 	game.save.active = false
+	game.map_keeper.stop()
 	wipe_data()
 	game.restart(false)
 

@@ -818,6 +818,24 @@ static func fuel_share(e: Dictionary) -> float:
 	return 1.0 if most <= 0.0 else clampf(float(e.get("fuel", 0.0)) / most, 0.0, 1.0)
 
 
+## The liveliness of a fire about to go out (fire_strength), and how far a fire's light reaches at a strength of 0 and
+## of 1 (fire_light), world units.
+const FIRE_LOW := 0.2
+const FIRE_LIGHT := Vector2(3.6, 8.8)
+
+
+## How strongly a fire burns with `share` of its fuel left (fuel_share), FIRE_LOW..1. It grows fast with the first fuel
+## (the root of the share): one just lit or fed a little is already lively, and only the last minutes are dim.
+static func fire_strength(share: float) -> float:
+	return lerpf(FIRE_LOW, 1.0, sqrt(clampf(share, 0.0, 1.0)))
+
+
+## How far (world units) the light of a fire with `share` of its fuel left reaches: so it is drawn (Effects.fire_strength),
+## and so it shows who stands by it at night (Sight).
+static func fire_light(share: float) -> float:
+	return lerpf(FIRE_LIGHT.x, FIRE_LIGHT.y, fire_strength(share))
+
+
 ## True for item `id` that is set down as a light on a cell of its own: it gives light
 ## (`light`), or is an empty one refilled into one (`refills_to`: an empty lantern stands
 ## where its full one burned down), and is no thing placed on cells (`prop`).

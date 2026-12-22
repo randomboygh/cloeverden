@@ -21,6 +21,8 @@ const Bot := preload("res://src/client/input/bot.gd")
 const BuildMode := preload("res://src/client/input/build_mode.gd")
 const FarmMode := preload("res://src/client/input/farm_mode.gd")
 const CameraRig := preload("res://src/client/view/camera_rig.gd")
+const UiFit := preload("res://src/client/common/ui_fit.gd")
+const Keys := preload("res://src/client/input/keys.gd")
 const Props := preload("res://src/client/game/props.gd")
 const CharacterScript := preload("res://src/client/game/character.gd")
 const Trip := preload("res://src/client/game/trip.gd")
@@ -83,12 +85,14 @@ const DeathScreen := preload("res://src/client/ui/death_screen.gd")
 const DeathFx := preload("res://src/client/view/death_fx.gd")
 const ButtonTips := preload("res://src/client/ui/button_tips.gd")
 const SaveGame := preload("res://src/client/save_game.gd")
+const MapKeeper := preload("res://src/client/map_keeper.gd")
 const OldSaves := preload("res://src/client/old_saves.gd")
 const Away := preload("res://src/client/away.gd")
 const PresenceWatch := preload("res://src/client/presence_watch.gd")
 const SoundScript := preload("res://src/client/audio/sound.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Trail := preload("res://src/client/game/trail.gd")
+const Seen := preload("res://src/client/game/seen.gd")
 const Team := preload("res://src/client/game/team.gd")
 const Crew := preload("res://src/client/game/crew.gd")
 const Trade := preload("res://src/client/game/trade.gd")
@@ -108,6 +112,7 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const FreezeLog := preload("res://src/client/ui/freeze_log.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
+const Leftovers := preload("res://src/client/ui/leftovers.gd")
 const TouchGuard := preload("res://src/client/ui/touch_guard.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Numbering := preload("res://src/shared/world/numbering.gd")
@@ -175,6 +180,8 @@ var gathering: Gathering
 var markers: Markers
 ## The way the player walked lately, drawn on the maps.
 var trail: Trail
+## What the player saw of others on earlier visits of a server's world, for the maps.
+var seen: Seen
 ## The player's team and the invitations to one, as the server tells them.
 var team: Team
 ## Work in a group: what the player may join and whom they help, as the server tells it.
@@ -234,6 +241,8 @@ var sound: SoundScript
 ## The players' music heard (decision 210): melodies, live notes, the player's own melodies.
 var instruments: InstrumentsScript
 var save: SaveGame
+## The player's map kept on their device: with the save, or for a server's world by itself.
+var map_keeper: MapKeeper
 ## The game in the background: muted, a game here paused.
 var away: Away
 ## Tells the server whether the player looks at the game (Presence).
