@@ -117,7 +117,7 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   the client draws its flight to the angler (`shot`); one not pulled out eats the bait and flees from the
   float. The line is reeled in by itself if the angler moved away (`WANDER`), put the rod away, fell asleep,
   died or the water froze over its float. A rod's `lure` (items, 1 by default) multiplies the chance of a fish
-  coming (`Line.lure`; the winter rod of the bundle `tools/ice_fishing` has 2). A fish comes only in its hours (`bites`, the parts of the day of `Clock.day_part`: dawn and dusk `DAWN_DUSK` of sun time each side of sunrise and sunset; out of them its `off_hours`, 0.2 by default: `Fishing.hours_chance`, the nearest one in its hours comes); a fish trap lures the same way, and far from every player it catches only kinds in their `seasons`. The knowledge book's fish card tells the hours and seasons once the fish is caught and marks the fish biting now in the list (`Fishing.bites_now`); the article `animals:fish_hours` opens with the first catch (the event `fish`, `AiRules.CATCHES`). A fish pulled out weighs what `Fishing.roll_weight` gives (its item's `catch_weight` [lightest, heaviest] kg at a roll raised to `WEIGHT_POW` 3, the power lowered by up to `SKILL_LIFT` of it by the fishing skill's share); the weight is said to the angler, and one of its item's `trophy` kg or more (about the heaviest tenth) comes out apart as a trophy: its slot's text is `Fishing.trophy_text` ("<grams>|<angler>", the player's name), so it stacks only with itself; the angler's heaviest of each kind goes to `Knowledge.records` (the `met` fact `records`, shown on the book's fish card). Trophies hang on a trophy board (`Placed.tap_trophy`, [crafting/placed.md](../crafting/placed.md)); in the bag they weigh what they were caught at (`Inventory.stack_weight`, `Inventory.is_trophy`) and their cells show a small gold cup (`HotbarSlot.star`; backlog 2г item 16, the user's picks 2026-12-17). The server tells the client about its line by
+  coming (`Line.lure`; the winter rod of the bundle `tools/ice_fishing` has 2), as do fish that are `eager` (those of a run, below). A fish comes only in its hours (`bites`, the parts of the day of `Clock.day_part`: dawn and dusk `DAWN_DUSK` of sun time each side of sunrise and sunset; out of them its `off_hours`, 0.2 by default: `Fishing.hours_chance`, the nearest one in its hours comes); a fish trap lures the same way, and far from every player it catches only kinds in their `seasons`. The knowledge book's fish card tells the hours and seasons once the fish is caught and marks the fish biting now in the list (`Fishing.bites_now`); the article `animals:fish_hours` opens with the first catch (the event `fish`, `AiRules.CATCHES`). A fish pulled out weighs what `Fishing.roll_weight` gives (its item's `catch_weight` [lightest, heaviest] kg at a roll raised to `WEIGHT_POW` 3, the power lowered by up to `SKILL_LIFT` of it by the fishing skill's share); the weight is said to the angler, and one of its item's `trophy` kg or more (about the heaviest tenth) comes out apart as a trophy: its slot's text is `Fishing.trophy_text` ("<grams>|<angler>", the player's name), so it stacks only with itself; the angler's heaviest of each kind goes to `Knowledge.records` (the `met` fact `records`, shown on the book's fish card). Trophies hang on a trophy board (`Placed.tap_trophy`, [crafting/placed.md](../crafting/placed.md)); in the bag they weigh what they were caught at (`Inventory.stack_weight`, `Inventory.is_trophy`) and their cells show a small gold cup (`HotbarSlot.star`; backlog 2г item 16, the user's picks 2026-12-17). The server tells the client about its line by
   the event `LINE`, the others — in `PEOPLE`; the action button stays pressed («Reel in», at a bite «Hook»),
   the figure holds the rod stretched out (the blow frame `slash`), `src/client/view/fishing_line.gd` draws the
   line (white, with a one-sided translucent dark edge so it shows over any water) from the rod's tip (`SpriteSheet.tips`) and the float, diving at a bite
@@ -234,3 +234,52 @@ chunks). Only districts short of full (`herds`) or frightened (`fear`) are kept;
   `HUNGRY_LEAVE` 0.1 a day; fear fades by `FEAR_FADE` 0.23 a day (half in three days).
 - Saved with the world as `herds` in world.json (`herds_to_dict`, `herds_from_dict`: a row not of its shape is left out).
   Tests: `tests/unit/wildlife_herds_test.gd`.
+
+## Runs up a river
+
+`wildlife_run.gd` (a part of the chain between the spawning and the moving): the animals a rare phenomenon brings up the
+rivers, now the salmon run ([phenomena.md](../phenomena.md), its record's `runs`, `run_most`, `shoal`, `biomes`). One of a run is
+an ordinary `Animal` with `run` (the phenomenon's id); it is beside the numbers by districts, so `take` of it takes nothing off them
+and `_thin` lets it be. `Wildlife.currents` (Session) gives the rivers' currents; without them (a unit test's world) no run comes.
+- **The way** (`Way`, one for each player): points on the river's middle every `RUN_STRIDE` 8 cells, `RUN_REACH` 80 cells each way,
+  each with the way up, against `Currents.at`. It is found once, a point a tick (`_find_ways`): a point is dear on a phone and a
+  far one waits for the end of its river to be looked for (`Currents.waits`); walking `RUN_AGAIN` cells on adds and drops only
+  its ends; `top` and `mouth` say where the river ends. The middle is `Currents.middle`'s, the zero line of the river's own noise,
+  told also in wide bends and where rivers meet, whose water stands (no current, no `probe`): there and through a lake the way
+  goes on along the line. Where it stands by the player themselves the way up is told a little farther along it, by a current or by
+  higher water (`_way_up`), else by where the sea is (`Currents.rises`). Where the player's own place tells of no river (past
+  where it begins), one is asked for round them (`RUN_ROUND`). Without these no run came to 11 banks of rivers in a hundred, now to one
+  in 400 (world 20261018).
+- **Shoals** (`_bring`, once a `RUN_LOOK`): while fewer than `run_most` × the phenomenon's wave are within `RUN_KEEP` of a player,
+  a shoal comes at a point of the way out of everyone's sight (`_on_screen`), down the river of the player if there is one. Of the
+  run's kinds it is of those that live in the land by the river there (`_runs_there`: the land of the record's `biomes` nearest
+  the river in rings of `RUN_SHORE`, the kinds whose own `biomes` name it), by a land of none of them of those of the way's
+  nearest point that has some (`_runs_by`). The sockeye, the Atlantic and the pink salmon have about a quarter of the rivers each, by the
+  last quarter no run comes.
+- **Going up**: `_aim` turns it along the way, back to the middle from `RUN_WIDE` cells off it; `RUN_BANKS` 0.35 of them keep to the
+  shallows by one bank or the other (`Animal.bank`, water `BANK_DEEP` 2–3 cells deep), the rest to deep water. Under water
+  higher by `LEAP_STEP` or more it gathers (`Animal.under`, `LEAP_GATHER`) and leaps (`_spring`, `Animal.hop`, `lift`): a rapid is
+  got over with `RAPID_LUCK`, a fall with `FALL_LUCK`, never one higher than `LEAP_MOST`; one that fails falls back into the
+  water it left. On flat water it leaps for play (`LEAP_PLAY`). Where the river begins it stays `TOP_STAY`, then goes down the
+  river, its water carrying it over the falls, till no one sees it.
+- **Caught**: `eager` (creatures) multiplies the chance of a float and of a fish trap near; it bites at any hour. A trap far from everyone
+  asks `run_kinds(cell)`. `speared`: how surely a leister takes it, 0.75 (an ordinary fish 0.4): see below.
+- Test `tests/unit/wildlife_run_test.gd`: a river of its own in a taiga, its currents given (`River`), standing water of it, and the
+  middle of rivers of the real land.
+
+## A leister
+
+`actions_leister.gd` (a part of the actions between the net's and the pond's), a tool of class `leister` (`content/tools/leister`): the action
+button, or a tap on the water, thrusts it at a fish in water no deeper than `Fishing.LEISTER_DEEP` 3 cells or up in a leap
+(`Fishing.leister_takes`), within the tool's `reach`: the one nearest the spot tapped, else the nearest ahead
+(`Fishing.leister_fish`; the client asks the same of its copy and outlines that one, `src/client/input/fish_aim.gd`).
+- **The strike** (`thrust`): whether it hits is rolled at once, `Fishing.leister_chance`: the kind's `speared`, the misses made fewer by
+  the skill of Fishing (its `aim`, `SkillSet.aim`). The points are in the water `LEISTER_LANDS` 0.5 of the swing later (`step_thrusts`, each
+  tick: `Session.step_wildlife`), and only then is the fish out of the water and in the bag, as one off a rod (`Fishing.land`, `_landed`:
+  the weight, the trophy, the practice). One that hit takes `LEISTER_OFF` 0.7 s more, to take the fish off.
+- **Fright**: the fish within `LEISTER_SCARES` of the points flee for `LEISTER_FRIGHT` s, hit or miss, so an ordinary fish is
+  stalked and struck once, while the salmon of a run keep coming.
+- A thrust costs a swing's stamina; one at a fish wears the tool and teaches Fishing, one at water with none does neither. The server checks
+  the reach before it looks at the water there (`_thrust_water`, `security_test.gd`).
+- The request is the action button's own (`DIG` at a spot, `FRONT` ahead), its reply says `at` (where the points come down), `fish` and
+  `caught`, and the client splashes by them ([client.md](client.md)). Test `tests/unit/leister_test.gd`.

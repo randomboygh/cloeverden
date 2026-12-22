@@ -7,6 +7,7 @@ const Album := preload("res://src/shared/game/album.gd")
 const CardDeeds := preload("res://src/shared/game/card_deeds.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
 const CardMini := preload("res://src/client/common/card_mini.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 
 const BEAR := "core:bear"
 
@@ -17,6 +18,7 @@ func run() -> void:
 	_test_making()
 	_test_saving()
 	_test_deeds()
+	_test_run_of_fish()
 	_test_together()
 	_test_ready_blueprint()
 	_test_thing()
@@ -125,6 +127,29 @@ func _test_deeds() -> void:
 	s.workshops[0].made.emit({"makes": "plants:flatbread", "at": "tools:kiln"})
 	_check(who.album.parts("core:bread") == 2 and who.album.parts("core:potter") == 2, "deeds: a thing made, and the station it was made at")
 	s.workshops[0].made.emit({"makes": "resources:none", "at": ""})
+	s.close()
+	s.workshops.clear()
+
+
+## A fish of a run (Phenomena.RUNS, the salmon going to spawn) counts for the card of its kind whatever it is caught as, and
+## the run itself is met by seeing one of them near, not by standing in its woods.
+func _test_run_of_fish() -> void:
+	var run := "animals:salmon_run"
+	var s = _session()
+	var who = _album_player(s, 1)
+	for kind: String in Phenomena.get_record(run).runs:
+		var catch: String = AiRules.SPECIES[kind].catch
+		_check(Cards.of("fished", catch).any(func(c: Array) -> bool: return c[0].id == "core:salmon"),
+			"cards: %s caught is a deed of the salmon's card" % catch)
+	s.clock.calendar.pin = run
+	s.clock.calendar.step(s.clock, 1)
+	var land: int = Phenomena.lands_of(Phenomena.get_record(run)).keys()[0]
+	s.deeds._sky(who, s.clock, s.world, land, 0.0, Vector3i.ZERO, {})
+	_check(who.album.parts("core:salmon") == 0, "deeds: a run is not met by standing in its woods")
+	var fish := {"gone": false, "near": true, "owner": -1, "state": "run", "kind": Phenomena.get_record(run).runs[0],
+		"pos": who.position}
+	s.deeds._beasts(who, {"animals": [fish]}, 0.0)
+	_check(who.album.parts("core:salmon") == 4, "deeds: one of its fish near is the run met: %d" % who.album.parts("core:salmon"))
 	s.close()
 	s.workshops.clear()
 

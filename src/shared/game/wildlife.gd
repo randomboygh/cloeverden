@@ -58,6 +58,7 @@ func update(delta: float) -> void:
 		respawn_timer = 0.0
 		_plan_refill()
 	_refill_some(REFILL_MOST)
+	step_runs(delta)
 	_settle_timer += delta
 	if _settle_timer > SETTLE_EVERY:
 		_settle_timer = 0.0
@@ -145,6 +146,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		a.state = "rest"
 		a.cause = "yard"
 		a.target = a.pos
+		return
+	if a.run != "" and a.hurt <= 0.0 and _run_on(a):
 		return
 	var sight: float = spec.sight
 	var threat_pos: Variant = null

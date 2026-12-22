@@ -84,11 +84,44 @@ func run() -> void:
 	_test_revive_where_fell()
 	_test_dead_do_nothing()
 	_test_dying_fills_no_chest()
+	_test_leister()
 	_test_flood_bounded()
 	_test_lan()
 	_test_about()
 	_test_motd()
 	_test_map_name()
+
+
+## A leister takes no fish out of its reach, whatever cell the request names, and the next thrust waits for the last (it is
+## paced as the hands' other work): the fish is the server's own choice, never the client's.
+func _test_leister() -> void:
+	var p := _socket_player()
+	var s: Session = p[0]
+	var a = p[2]
+	var req = p[1].link.requests
+	for z in range(8, 24):
+		for x in range(12, 32):
+			s.world.set_cell(x, 1, z, Mat.WATER)
+	s.world.sea_level = 0
+	var life := Wildlife.new()
+	life.world = s.world
+	s.actions.wildlife = life
+	a.teleport(Vector3(11.5, 2.0, 16.5) * WorldData.CELL)
+	a.give("tools:bone_leister", 1)
+	a.hands = ["tools:bone_leister", ""]
+	var cells := {}
+	for x: float in [14.5, 24.5]:
+		var fish = life._add("animals:roach", Vector3(x, 1.6, 16.5) * WorldData.CELL)
+		fish.vel = Vector2.ZERO
+		cells[fish] = Vector3i(floori(x), 1, 16)
+	var near = life.animals[0]
+	var far = life.animals[1]
+	for cell: Vector3i in [cells[far], Vector3i(1 << 30, 1, -(1 << 30)), Vector3i(-2147483648, -2147483648, 2147483647)]:
+		var done: Variant = req._rule(Protocol.DIG, [cell, Vector3i.UP])
+		_check(done is Dictionary and not done.has("fish") and not done.has("work") and s.actions._thrusts.is_empty(), "no thrust at %s, out of reach: %s" % [cell, done])
+	var hit: Variant = req._rule(Protocol.DIG, [cells[near], Vector3i.UP])
+	_check(hit is Dictionary and hit.get("fish", 0) == near.id and s.actions._thrusts.size() == 1, "one in reach is thrust at: %s" % [hit])
+	_check(Protocol.DIG in req.PACED and Protocol.FRONT in req.PACED, "both ways to thrust take the hands' time")
 
 
 ## A flat world of 32 by 32 cells with a player over the socket (check_moves, paced) and
