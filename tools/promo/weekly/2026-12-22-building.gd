@@ -82,14 +82,14 @@ static var SHOTS := {
 		"frames_every": 160}.merged(CLIP),
 	# A bridge of the ready blueprints stretched across a river (#1623): held over the water its two ends do not reach
 	# the banks, its middle repeated they do; then it is built ahead of the player who walks over it.
-	"building-bridge": {"time": 0.40, "at": [-51, 7], "turn": 0,
+	"building-bridge": {"time": 0.40, "at": [-53, 6], "turn": 0,
 		"looks": {"build": "normal", "figure": "straight", "skin": 3, "hair": "long", "hair_colour": 8, "eyes": 4, "face": "long_beard"},
 		"wear": [["tools:hood", "plants:dye_red"], ["tools:linen_shirt", "plants:dye_white"], "tools:leather_trousers", "tools:high_boots",
 			"tools:canvas_backpack"],
-		"clear_trees": [-9, -6, 9, 40], "mow": [-3, -4, 4, 3], "cam_hold": [0, 5.8],
-		"acts": [[0, 0, "ready", "core:bridge"], [0, 0, "turn"], [24, 24, "repeats", 2],
-			[2, 48, "finger", [[2, 0.5, -1.0, 5.5], [20, 0.5, -1.0, 9.5], [48, 0.5, -1.0, 9.5]]],
-			[50, 130, "raise", 2], [60, 150, "go", [[60, 0, 0], [148, 0, 16.0], [150, 0, 16.0]]]],
+		"clear_trees": [-9, -6, 9, 40], "mow": [-3, -4, 4, 3], "cam_hold": [0, 7.0],
+		"acts": [[0, 0, "ready", "core:bridge"], [0, 0, "turn"], [24, 24, "repeats", 2], [36, 36, "repeats", 3],
+			[2, 48, "finger", [[2, 0.5, -1.0, 6.5], [20, 0.5, -1.0, 10.5], [48, 0.5, -1.0, 10.5]]],
+			[50, 130, "raise", 2], [60, 150, "go", [[60, 0, 0], [148, 0, 17.5], [150, 0, 17.5]]]],
 		"frames_every": 160}.merged(BUILD).merged(CLIP),
 	# Lights hung on walls and from ceilings (#1544) on a winter night: a torch on the wall, two lanterns under the
 	# ceiling, a bar each; then the player sits down at the table.

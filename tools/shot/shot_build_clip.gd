@@ -57,6 +57,7 @@ func _build_act(act: Array, i: int) -> bool:
 				var thing: Dictionary = main.placed.at(clip_feet + Vector3i(act[3][0], act[3][1], act[3][2]))
 				if thing.is_empty() or not main.gathering.gather({"prop": thing}):
 					print("nothing tapped: ", act)
+				_before_draw(_hold_view)
 			"leave":
 				b.leave()
 			_:
@@ -240,6 +241,16 @@ func _finish_ghosts() -> void:
 	main.plan_view.finish_blueprint()
 	if main.controls.stroke.get("paste", false):
 		main.build.show_stroke(main.controls.stroke)
+
+
+## The camera at the point it holds (shot key `cam_hold`): one who sits down takes it along at once.
+func _hold_view() -> void:
+	if main.view.free_at.is_finite():
+		main.view.cam_target = PixelView.screen_plane(main.view.free_at)
+		main.view.update(0.0)
+		# What moves this late is told to the renderer in the next frame else.
+		main.view.camera.force_update_transform()
+		main.player.sprite.force_update_transform()
 
 
 ## Calls `what` once right before this frame is drawn, all that moves in it having moved.
