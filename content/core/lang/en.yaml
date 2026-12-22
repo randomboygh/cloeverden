@@ -4330,6 +4330,7 @@
 "[small_cells_narrow_digits]": "Small slots, as in the crafting queue: the count in narrow digits"
 "[a_strip_of_cells_between]": "A strip of cells between arrows, like the hotbar and the build and farming palettes"
 "[strip_light_burning_food_fresh]": "Strips: a tool, food, a bag, water, a light burning"
+"[gallery_card_grades]": "A collectible card by its grade: sketch, copper, silver, gold, gem"
 "[quality_poor_plain_normal_good]": "Quality: poor, plain, normal, good, excellent"
 "[faded_the_thing_cant_be]": "Faded: the thing can't be used (nothing to shoot)"
 "[what_it_is_chips_of]": "What it is: chips of the chosen slot"

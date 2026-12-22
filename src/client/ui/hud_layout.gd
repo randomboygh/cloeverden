@@ -10,7 +10,6 @@ const Duel := preload("res://src/client/game/duel.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const Choices := preload("res://src/client/common/choices.gd")
 const UiFit := preload("res://src/client/common/ui_fit.gd")
-const Quality := preload("res://src/shared/game/quality.gd")
 ## The interface size setting, «очень мелкий» to «крупный»: on a phone the share of the
 ## scale picked from the screen, on a computer steps along UiFit.PC_SCALES around the one
 ## picked. Only whole numbers, so every UI pixel takes as many screen pixels
@@ -536,7 +535,7 @@ func refresh_counts() -> void:
 		hotbar_slots[i].texture = ItemIcons.of_stack(s)
 		hotbar_slots[i].number = "×%d" % s[1] if s != null and s[1] > 1 else ""
 		hotbar_slots[i].strip_of(own, i)
-		hotbar_slots[i].grade = Quality.grade(own.quality_at(i)) if s != null else -1
+		hotbar_slots[i].grade = ItemIcons.glow_of(s)
 		hotbar_slots[i].star = ItemIcons.Inventory.is_trophy(s)
 		hotbar_slots[i].liked = s != null and game.settings.favourite(s[0])
 		# A weapon with nothing in the bag to shoot shows inactive.
@@ -580,7 +579,7 @@ func _show_duel_things() -> void:
 			cell.strip_of(own, at)
 		else:
 			cell.fill = -1.0
-		cell.grade = Quality.grade(own.quality_at(at)) if at >= 0 else -1
+		cell.grade = ItemIcons.glow_of(slots[at]) if at >= 0 else -1
 		cell.star = false
 		cell.liked = id != "" and game.settings.favourite(id)
 		cell.inactive = id != "" and FactChips.unarmed(own, id)

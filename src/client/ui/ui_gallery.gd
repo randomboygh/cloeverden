@@ -37,6 +37,7 @@ const PersonPanel := preload("res://src/client/ui/person_panel.gd")
 const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
 const ScrollColumn := preload("res://src/client/ui/scroll_column.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
@@ -429,8 +430,13 @@ func _slots_page() -> void:
 			s.strip = kind
 	_caption("[quality_poor_plain_normal_good]")
 	row = _flow()
-	for g in HotbarSlot.GRADE_TINTS.size():
+	for g in HotbarSlot.CARD_TINTS:
 		var s := _slot(row, things[0] if not things.is_empty() else "")
+		s.grade = g
+	_caption("[gallery_card_grades]")
+	row = _flow()
+	for g in range(HotbarSlot.CARD_TINTS, HotbarSlot.GRADE_TINTS.size()):
+		var s := _slot(row, CardThings.item())
 		s.grade = g
 	_caption("[character_slots_what_goes_there]")
 	row = _flow()
