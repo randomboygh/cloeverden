@@ -230,7 +230,7 @@ func toggle_painting(on: bool) -> void:
 	painting_toggled.emit(on)
 
 
-## The player's own number (0 in a game of one's own).
+## The player's own number (0 before the server told it).
 func me() -> int:
 	return game.link.my_id(0)
 
@@ -246,12 +246,20 @@ func set_rights(team: int, others: int) -> void:
 	game.net.request(Protocol.LAND_RIGHTS, [team, others])
 
 
+## Whether the player may do `action` (Territory.ACTIONS) in claim `claim`, as the server answers (Territory.allowed): the
+## copy knows no teams, the player's own is told apart from it (Team).
+func allowed(claim: Dictionary, action: String) -> bool:
+	if own(claim) and claim.by != me():
+		return int(copy.rights_of(claim.by)[0]) & (1 << Territory.ACTIONS.find(action)) != 0
+	return copy.allowed(claim, me(), action)
+
+
 ## The words of what the player may do in claim `claim` of another (Territory.TITLES,
 ## from a small letter), [] for nothing.
 func may_here(claim: Dictionary) -> Array:
 	var out := []
 	for a: String in Territory.ACTIONS:
-		if copy.allowed(claim, me(), a):
+		if allowed(claim, a):
 			out.append(Territory.TITLES[a].to_lower())
 	return out
 
@@ -263,7 +271,7 @@ func may_build_on(cell: Vector3i) -> bool:
 	if everyones(e):
 		return false
 	var on: Vector3i = copy.cell_of(game.placed.stands_on(e), e.get("by", 0)) if not e.is_empty() else cell
-	return copy.allowed(copy.claim_at(on), me(), "build")
+	return allowed(copy.claim_at(on), "build")
 
 
 ## Whether placed thing `e` is another player's on land nobody claimed, which the eraser takes only within the hand's

@@ -216,7 +216,7 @@ the dark»).
 |---|---|
 | The ground, trees, what lies on it, cracks | the chunks of the player's zone, `Session.reach_for` their screen |
 | What a chest holds, whether a fire burns, a door is open, what lies on a table or is written in a note, book or picture, who made it | with the thing's chunk |
-| Where a thing stands, its turn, a sign's words | the player's own, their team's and the camp of the start everywhere; a stranger's with its chunk, and the map keeps it as it was seen last, from visit to visit (`Seen`) |
+| Where a thing stands, its turn, a sign's words | the player's own (the host's from the time they played alone too, they have one number), their team's and the camp of the start everywhere; a stranger's with its chunk, and the map keeps it as it was seen last, from visit to visit (`Seen`) |
 | That somebody is about at a stranger's base: a thing set down or taken away, a chest opened, a book taken | with the thing's chunk |
 | The land claimed and whose it is | the player's own and their team's everywhere; a stranger's with its chunk, kept as it was seen last |
 | Lights set down, the blueprint, a forest fire, holes in the ice | with their chunk |

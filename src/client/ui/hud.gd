@@ -735,14 +735,13 @@ func _update_marks() -> void:
 		if map_view.visible:
 			map_view.redraw()
 	var sacks: Array[Vector3] = game.character.sacks
-	# The rafts and boats on the water, but the one the player sits in; a stranger's is not kept at the edge (one rowed
-	# last in single player, by number 0, is).
+	# The rafts and boats on the water, but the one the player sits in; a stranger's is not kept at the edge.
 	var vessels := []
 	if game.boats != null:
 		for id: int in game.boats.vessels:
 			if id != game.character.vessel:
 				var v: Dictionary = game.boats.vessels[id]
-				vessels.append([v.item, v.at, game.host != null or v.by in [Vessels.NOBODY, 0] or game.land.mine(v.by)])
+				vessels.append([v.item, v.at, v.by == Vessels.NOBODY or game.land.mine(v.by)])
 		if minimap.seen != null:
 			for b: Array in minimap.seen.boats_left(game.boats.vessels):
 				vessels.append([b[0], b[1], false])

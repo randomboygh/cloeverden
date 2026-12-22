@@ -567,8 +567,8 @@ func _open_screens(shot: Dictionary) -> void:
 				await process_frame
 		if shot.get("rights", false):
 			# Others may also gather the harvest here; the land in blue.
-			main.session.territory.set_rights(0, 255 & ~8, 1 | 16)
-			main.session.territory.set_color(0, 1)
+			main.session.territory.set_rights(_number(0), 255 & ~8, 1 | 16)
+			main.session.territory.set_color(_number(0), 1)
 			for i in 6:
 				await process_frame
 			main.hud.toggle_bag()

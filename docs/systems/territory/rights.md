@@ -24,7 +24,8 @@ Part of [Teams and territory](../territory.md). Rights, protection, the post, co
   claim's western or northern border has its corner in the neighbour's land (`Placed.lets(who, e, action)`, `stands_on`,
   `Territory.cell_of`: the first of those cells in another's claim). Setting one down or moving it takes the right at each
   cell it will fill and at its corner (`_may_stand`), so nothing of it hangs over a border. For a ghost thing of a
-  blueprint the same is `Plans.lets_thing`; the client asks `Land.may_build_on`.
+  blueprint the same is `Plans.lets_thing`; the client asks `Land.may_build_on` (by `Land.allowed`, which counts the claims
+  of the player's team as the team's: the client's copy of the land knows no teams).
 - On a server the land by the start is built on and dug by nobody and its camp taken by nobody, whoever holds a claim
   there (`Territory.may`, `Placed.lets`; the owners' rights alone are `Territory.owner_lets`):
   [respawn-pvp.md](respawn-pvp.md), the peaceful circle.

@@ -62,6 +62,16 @@ static func make(item: String, by: int, author: String, body: String) -> String:
 	return SEP.join(PackedStringArray([str(maxi(by, 0)), Protocol.clean_text(author, AUTHOR_MOST), clean(item, body)]))
 
 
+## Note text `text` written by player `to` where one of the numbers `from` wrote it, else as it is (one player's under
+## another number, OwnPlayer).
+static func signed_anew(text: String, from: Array, to: int) -> String:
+	var f := text.split(SEP)
+	if f.size() != 3 or not f[0].is_valid_int() or not int(f[0]) in from:
+		return text
+	f[0] = str(to)
+	return SEP.join(f)
+
+
 ## Text `text` as a note of item `item` keeps it: a note's text (read) made anew (a broken one has no words, "").
 static func clean_text(item: String, text: String) -> String:
 	var n := read(text)

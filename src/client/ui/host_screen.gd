@@ -51,6 +51,10 @@ const WorldList := preload("res://src/client/ui/world_list.gd")
 const WorldSetup := preload("res://src/client/ui/world_setup.gd")
 const CharacterPage := preload("res://src/client/ui/character_page.gd")
 const MotdField := preload("res://src/client/ui/motd_field.gd")
+const SavedCharacter := preload("res://src/client/ui/saved_character.gd")
+const ContinueAs := preload("res://src/client/ui/continue_as.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
+const PlayerKey := preload("res://src/client/net/player_key.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 
@@ -136,8 +140,9 @@ var _box: VBoxContainer
 var worlds: Array = []
 var world := 0
 var _world_list: VBoxContainer
-## «Новый мир…» open over this window (hidden meanwhile), or null.
+## «Новый мир…» and «Кем продолжать?» open over this window (hidden meanwhile), or null.
 var new_world_entry: Control = null
+var who_entry: Control = null
 ## The rows of the tab shown (up and down, left and right go through them).
 var _choices := ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)
 ## The tabs, their pages and their rows; the tab shown.
@@ -265,6 +270,7 @@ func _build_setup() -> void:
 	_character.vertical = true
 	_pages[0].add_child(_character)
 	_build_worlds(_pages[1])
+	_show_character()
 	_build_settings(_pages[SETUP_SETTINGS], _rows[SETUP_SETTINGS])
 	_build_making(_pages[SETUP_SERVER], _rows[SETUP_SERVER])
 	_error = Kit.note(game.link.host_error, 0.0, UiStyle.DANGER)
@@ -306,6 +312,28 @@ func choose_world(i: int) -> void:
 		return
 	world = i
 	_fill_worlds()
+	_show_character()
+
+
+## The characters the chosen world keeps for the player (OwnPlayer.look), with the world's time (`now`).
+func _own_characters() -> Dictionary:
+	var w: Dictionary = worlds[world]
+	var two := OwnPlayer.look(str(w.dir), game.link.own_keys()) if str(w.dir) != "" and not w.get("new", false) else {}
+	# The day alone is told by the list of worlds: its end, so none lived is fewer than there were.
+	two.now = float(w.get("day", 1)) + 0.999
+	return two
+
+
+## «Персонаж»: the character the chosen world keeps for the player, or the looks of a new one.
+func _show_character() -> void:
+	var two := _own_characters()
+	var which := "server" if two.get("single", {}).is_empty() else "single"
+	if two.get("ask", false):
+		which = "server" if two.played.server > two.played.single else "single"
+		_character.show_saved(two[which], [], "[two_characters_asked_later]")
+		return
+	var record: Dictionary = two.get(which, {})
+	_character.show_saved(record, SavedCharacter.facts(record, two.now), "[you_go_on_as_this_one]")
 
 
 ## A world not saved yet, of the seed, settings and mods «Новый мир» has now; `fresh`:
@@ -324,15 +352,24 @@ func open_new_world() -> void:
 	new_world_entry.with_character = false
 	new_world_entry.done.connect(new_world_made)
 	new_world_entry.cancelled.connect(_close_new_world)
-	visible = false
-	set_process_unhandled_input(false)
-	get_parent().add_child(new_world_entry)
+	_cover(new_world_entry)
 
 
 func _close_new_world() -> void:
 	if new_world_entry != null:
-		new_world_entry.queue_free()
+		_uncover(new_world_entry)
 		new_world_entry = null
+
+
+## Opens `window` over this one, which hides until it is left (_uncover).
+func _cover(window: Control) -> void:
+	visible = false
+	set_process_unhandled_input(false)
+	get_parent().add_child(window)
+
+
+func _uncover(window: Control) -> void:
+	window.queue_free()
 	visible = true
 	set_process_unhandled_input(true)
 	fit.call_deferred()
@@ -348,6 +385,7 @@ func new_world_made(fresh: bool) -> void:
 	worlds.push_front(w)
 	world = 0
 	_fill_worlds()
+	_show_character()
 	_close_new_world()
 	show_tab(1)
 
@@ -773,6 +811,32 @@ func _start() -> void:
 		fit.call_deferred()
 		return
 	s.erase("why")
+	var two := _own_characters()
+	# The answer is kept by the device's key, made now if it has none yet.
+	if two.get("ask", false) and PlayerKey.mine() != null:
+		_ask_who(two, s)
+	else:
+		_make(s)
+
+
+## «Кем продолжать?» over this window: the world chosen holds two characters of the player's (`two`, _own_characters).
+## The one chosen goes into the server of settings `s`; «Назад» is back here, with nothing changed.
+func _ask_who(two: Dictionary, s: Dictionary) -> void:
+	who_entry = ContinueAs.new(two)
+	who_entry.cancelled.connect(func() -> void:
+		_uncover(who_entry)
+		who_entry = null)
+	who_entry.chosen.connect(func(which: String) -> void:
+		# This scene is left: what it plays is written now, and nothing of it after the choice.
+		game.save.flush()
+		game.save.active = false
+		OwnPlayer.choose(s.world, game.link.own_keys(), which)
+		_make(s))
+	_cover(who_entry)
+
+
+## Has the server of settings `s` made and joined, by the scene started again.
+func _make(s: Dictionary) -> void:
 	if not worlds.is_empty() and worlds[world].get("fresh", false):
 		# Set up anew over a save of its seed: that save goes (its hosts and bans stay).
 		game.save.replace_world(s.seed_value, s.settings)

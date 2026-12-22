@@ -13,6 +13,7 @@ const PlayerKey := preload("res://src/client/net/player_key.gd")
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 
 ## Where the maps of the servers' worlds and the worlds of this device are here, and the device's key.
 const MAPS := "user://test_maps"
@@ -421,7 +422,7 @@ func _test_made_here() -> void:
 	var store := WorldStore.new(SAVES + "/made")
 	var first := Game.new()
 	first.markers.add(Vector2i(8, 9), 2, "home", "Old")
-	store.write_json(MapKeeper.PLAYER, {"format": WorldStore.FORMAT, "markers": first.markers.to_dict()})
+	store.write_json(OwnPlayer.FILE, {"format": WorldStore.FORMAT, "markers": first.markers.to_dict()})
 	first.drop()
 	var a := Game.new(_name("made"))
 	a.link.hosted = Made.new()
@@ -435,7 +436,7 @@ func _test_made_here() -> void:
 		"the map goes into the world's folder: %s" % [_files(store.dir)])
 	a.drop()
 	var b := Game.new()
-	b.keeper.open(store, store.read_player(MapKeeper.PLAYER))
+	b.keeper.open(store, store.read_player(OwnPlayer.FILE))
 	_check(b.hud.minimap.regions.size() == 1 and b.markers.count() == 1 and b.seen.pack().is_empty(),
 		"single player has it, without what is told there anyway")
 	b.explore(Vector2i(1, 1), Color.RED)
