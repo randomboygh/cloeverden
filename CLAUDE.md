@@ -116,7 +116,7 @@ locally unless the PR touches content or crafting, and leave `frame_test` to CI 
 | UI only | `run_tests`, screenshots |
 | shaders, scripts that make them | `run_all.sh shaders_android shaders_gl` (each drawn once on Android's renderer and on the browser's), screenshots |
 | content data, recipes, stations, tools, materials, hands | + `validate`, `report`, `balance` (regenerate with `tools/content_report.gd`, `tools/balance_report.gd`, no `--check`), `progress_hunting`, `progress_metal`, `progress_other` |
-| world, generator, chunks, meshes, every frame | `run_tests -- generation mesher chunk_job shapes store`, `frame_test` and `frame_browser` (the same without worker threads, as in the browser; CI) |
+| world, generator, chunks, meshes, every frame | `run_tests -- generation mesher contact_shadow chunk_job shapes store`, `frame_test` and `frame_browser` (the same without worker threads, as in the browser; CI) |
 | saves | `save_test` |
 | network, server, protocol, land rights | `run_tests -- net net_requests session security request_fuzz`, `server_test` |
 

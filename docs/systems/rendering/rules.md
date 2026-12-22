@@ -17,12 +17,21 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   vertical squares look into the camera through `face_view` (sprites and plants also through `stand_tall`);
   the open edges of cells are a light rim towards the sun or moon and an outline away from it (`light_side`);
   the texels on screen are counted through `screen_plane`.
-- Ambient occlusion is baked into the chunk mesh as the edge code `CONTACT` (`MeshFaces`, 2 bits an edge in
-  `UV2.x`), never a screen pass (Compatibility and Mobile have no SSAO) nor a texture (`world.gdshader` is at 12 of
-  13 samplers): `edge_tone` darkens AO in five texel steps from such an edge, and the colour itself in seven (`CONTACT_DARK`, so a corner reads in full sun too; the user's picks 2026-12-22). `ChunkMesher` sets it on a top at a
-  wall's foot, on a wall's foot over level ground, round the outer corner of a wall on the level top diagonal to it (`_top_corners`, flag bits `CORNER_CONTACT`), on an inner vertical corner, on a wall's top under an overhang,
-  and at the foot of straight diagonal walls; rounded diagonals (soil, sand) and the sides of curved slopes get
-  none, nor does a top beside a curved slope rising (the user's pick 2026-12-18; shots in the library's `cloeverden-builds/light/ambient-occlusion/`).
+- Ambient occlusion (the contact shadow) is baked into the chunk mesh, never a screen pass (Compatibility and Mobile
+  have no SSAO) nor a texture (`world.gdshader` is at 12 of 13 samplers). A face carries it in two places: the edge code
+  `CONTACT` (`MeshFaces`, 2 bits an edge in `UV2.x`) along its straight creases, and a code of 6 bits in the blue of its
+  vertex colour (`MeshFaces.shaded`, laid out at `SHADE_SHAPE`; counted down from 255 on natural faces, up from 0 on built
+  ones, none on bark and on the dark caps) for what an edge does not tell: a corner that is filled, cut back, stands there
+  alone or runs out beside a slope; of a wall, a foot going up along a slope or a ramp, or over a ledge.
+  `contact_shadow` in the shader turns both into texels to the nearest crease and a tone in seven steps: less of the
+  sky's light, and the colour itself darker, so a corner reads in full sun too (`CONTACT_DARK`; the user's picks
+  2026-12-22). The shadows of two walls multiply; round a filled corner there is but one. An outline runs on through it no
+  darker than it is itself.
+- `ChunkMesher` sets it on level tops (`_top_edges`, `_top_corners`, `_ramp_sides`; under cut corners `_exposed_tops`,
+  `_fill_faces`), on walls (`_column`; across cut corners `_foot`, `_ledge`) and on sloping tops by a wall (`_slope_shade`).
+  Of a cliff on the diagonal only the lowest level has a foot. A curved slope rising beside a level top casts none on it
+  (the user's pick 2026-12-18), nor do a voxel model in its cell (a crystal) and an upturned ramp (`Job.lean`). Shots in
+  the library's `cloeverden-builds/light/ambient-occlusion/`; `contact_shadow_test` reads the codes back from meshes.
 - The texture maps over the world (the roof, heat, biomes) wrap every `RoofMap.WRAP` cells (`wrap_size`). A chunk
   `RoofMap.SLOTS` chunks away fills the same texels, and a chunk the player changed is kept in memory, not made
   again on the way back: the roof map remembers whose each slot is (`RoofMap.owns`), the streamer fills a chunk anew
@@ -81,8 +90,9 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   ground: the slice removes nothing from the surface).
 - The build cut of the floors (build mode, `ChunkStreamer.build_cut`, the global `build_cut`, 1000 for none):
   only what is built is left out above it, at once, with no ghost: the faces of a cell the generator did not leave
-  in place (not `WorldData.WILD`) carry `ChunkMesher.BUILT_BLUE` in the vertex colour's blue (the shader takes
-  the red for it; plain tops of built and natural cells are never one quad, `PLAIN_BUILT`), and `world.gdshader`
+  in place (not `WorldData.WILD`) have the blue of their vertex colour near `ChunkMesher.BUILT_BLUE`, natural ones near 1
+  (it holds the contact shadow's code; the shader draws the green for it; plain tops of built and natural cells are never
+  one quad, `PLAIN_BUILT`), and `world.gdshader`
   discards them and the things of voxels above `build_cut` (`above_build_cut`; snow drifts stay); the plan
   shaders too. Natural ground, trees, grass, water and sprites are not cut; the cut that follows the player and the
   layers look only at natural ground meanwhile, and are off while another floor is looked at. Its caps close only
@@ -145,4 +155,4 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
 
 ## A number held by GDScript and a shader
 
-A constant written on both sides (the atlas size, the surf's reach, the prints' map, the wood's row of the tree ramp, the fire light's falloff, the flags of a voxel's face) is checked by `tests/unit/shader_pairs_test.gd`, which reads the shader as text. A new pair of this kind goes into that test.
+A constant written on both sides (the atlas size, the surf's reach, the prints' map, the wood's row of the tree ramp, the fire light's falloff, the flags of a voxel's face, the contact shadow's code) is checked by `tests/unit/shader_pairs_test.gd`, which reads the shader as text. A new pair of this kind goes into that test.

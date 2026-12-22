@@ -37,6 +37,7 @@ func run() -> void:
 	_pair(land, "SHADED_VOXEL", ChunkMesher.SHADED_VOXEL, "the flag of a voxel its model shades")
 	_pair(land, "ROOM_VOXEL", ChunkMesher.ROOM_VOXEL, "the flag of a thing in a room")
 	_pair(land, "LIGHT_VOXEL", ChunkMesher.LIGHT_VOXEL, "the flag of a light set down or hung")
+	_pair(land, "SHADE_SHAPE", ChunkMesher.SHADE_SHAPE, "the bits of a contact shadow's shape")
 
 
 ## `const <type> NAME = <number>;` of shader `code`: the number, or NAN when it is not there.

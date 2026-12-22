@@ -102,13 +102,31 @@ func shape(base: Vector3, s: Array, color: Color, packed: Vector2) -> void:
 
 ## Adds all of `more` (made at the origin) at `base`: the same vertices as made there.
 func append(base: Vector3, more) -> void:
+	uv2s.append_array(more.uv2s)
+	colors.append_array(more.colors)
+	_append_shape(base, more)
+
+
+## Adds the vertices and the triangles of `more` (made at the origin) at `base`, all of them with `packed` and `color`.
+func append_as(base: Vector3, more, packed: Vector2, color: Color) -> void:
+	var count: int = more.verts.size()
+	var words := PackedVector2Array()
+	words.resize(count)
+	words.fill(packed)
+	uv2s.append_array(words)
+	var tints := PackedColorArray()
+	tints.resize(count)
+	tints.fill(color)
+	colors.append_array(tints)
+	_append_shape(base, more)
+
+
+func _append_shape(base: Vector3, more) -> void:
 	var start := verts.size()
 	var more_verts: PackedVector3Array = more.verts
 	verts.append_array(Transform3D(Basis.IDENTITY, base) * more_verts)
 	normals.append_array(more.normals)
 	uvs.append_array(more.uvs)
-	uv2s.append_array(more.uv2s)
-	colors.append_array(more.colors)
 	var at := indices.size()
 	var add: PackedInt32Array = more.indices
 	indices.resize(at + add.size())
@@ -116,12 +134,13 @@ func append(base: Vector3, more) -> void:
 		indices[at + k] = add[k] + start
 
 
-## Sets the blue of the colours from vertex `from` on to `blue` and their alpha to `alpha` (the faces of a built cell,
-## ChunkMesher.mark_built).
-func set_blue(from: int, blue: float, alpha := 1.0) -> void:
+## Marks the colours from vertex `from` on as a built cell's faces': their blue, the contact shadow's code, counted up from
+## 0 instead of down from 255 (MeshFaces.shaded; not `coded`: a bark's tone, no code), their alpha `alpha`
+## (ChunkMesher.mark_built).
+func mark_built(from: int, alpha := 1.0, coded := true) -> void:
 	for k in range(from, colors.size()):
 		var c := colors[k]
-		c.b = blue
+		c.b = (1.0 - c.b if coded else 0.0) + 0.5 / 255.0
 		c.a = alpha
 		colors[k] = c
 
