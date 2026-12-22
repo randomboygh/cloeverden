@@ -2094,7 +2094,8 @@ func _test_bench_world() -> void:
 				corals += int(_bench_wet(w, x, z) and Grass.sea_floor_under(w, x, _bench_top(w, x, z), z) >= 0)
 		var dry := not _bench_wet(w, p.x, p.y)
 		var ok: bool = dry and (name != "forest" or crowns > n * 0.8) and (name != "meadow" or crowns < n * 0.3) \
-			and (not name in ["water", "sea", "reef"] or water > n * 0.2) and (name in ["water", "sea", "reef"] or water == 0) \
+			and (not name in ["water", "sea", "reef", "river"] or water > n * 0.2) \
+			and (name in ["water", "sea", "reef", "river"] or water == 0) \
 			and (name != "field" or ears > n * 0.4) and (name != "reef" or corals > n * 0.1) \
 			and (name != "steppe" or (crowns == 0 and w.biome_at(p.x, p.y) == Biomes.index("biomes:steppe")))
 		if not ok:

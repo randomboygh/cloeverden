@@ -70,6 +70,7 @@ content/tools/
   boats/                        a raft (by hand from logs and rope) and a boat with oars (at the workbench): `vessel`, `oars`
   trap/                         a live trap (by hand from branches and rope): the bait in it calls an animal (`trap`), the caught one is a live item (`alive`)
   fish_trap/                    a fish trap (by hand from branches and rope, fishing 2): set on the bottom of water a cell deep (`in_water`), it calls fish (`fish_trap`), more often with bait (`fish_bait`), holds three fresh (`fish_holds`, `keeps`)
+  leister/                      a fish spear (by hand from branches, bone and cord): thrust at a fish in the shallows or up in a leap (tool class `leister`, `reach`, a creature's `speared`), docs/systems/wildlife/rules.md «A leister»
   crayfish_trap/                a crayfish trap (by hand from branches and rope, fishing 3): set on the bottom of fresh water a cell deep, crayfish crawl in at night (`night_catch`), more with bait (`night_bait`); boiled crayfish and crayfish soup in a pot on a campfire
   snare/                        a bird snare (by hand from branches and rope, hunting 2): a picky trap (`trap_picky`) that calls only the birds whose `trap_in` names it, with their `trap_bait` (berries for the black grouse, grain or flatbread for the duck); the caught bird dies in the noose and lies in it as a hunt's body
   stairs/ door/ window/ hatch/ ladder/ fence/   building: a staircase, doors 1×2, 2×2, 2×3, 3×3, windows 1×1, 1×2, 2×1, 2×2, 3×2,
@@ -132,7 +133,7 @@ all of them; a hand-drawn model is overwritten, so name what to redo).
 
 ## How it works
 
-- The engine knows the work in the world of ten `tool` classes (axe, pickaxe, shovel, sword, scythe, hoe, sickle, can — a watering can, rod — a fishing rod, ice — an ice pick or auger that cuts holes in frozen water for winter fishing, its own `lure` making a winter rod bite better: what is
+- The engine knows the work in the world of thirteen `tool` classes (axe, pickaxe, shovel, sword, scythe, hoe, sickle, can — a watering can, rod — a fishing rod, leister — a fish spear, net — an insect net, pan — a gold pan, ice — an ice pick or auger that cuts holes in frozen water for winter fishing, its own `lure` making a winter rod bite better: what is
   dug, chopped and fished with what is in `src/shared/content/tools.gd`); any other class (hammer) is for recipes and stations, in the world
   it is like hands. A knife (knife) in the world is also like hands, but, like a sword, it first strikes the animal in front of one (`Tools.hunts`; other hands only an animal at point-blank range),
   and in the bag it butchers carcasses (the "Butcher a carcass" recipe of the "Animals" mod asks for the class knife). A needle (needle) in the world

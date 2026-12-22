@@ -635,6 +635,9 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 			# Their hands at a tree's trunk: it sways and drops what it had (backlog 2г.2).
 			if str(e[9]) == "reach" and e[12] is Vector3 and game.effects != null and game.effects.trees != null:
 				game.effects.tree_shaken(e[12], float(e[10]) * TreeHits.STRIKE, at)
+			# Their leister coming down on the water.
+			if str(e[9]) == "thrust" and e[12] is Vector3 and game.effects != null:
+				game.effects.thrust(e[12], float(e[10]) * TreeHits.STRIKE)
 			# Their blow at an animal: it flinches as the weapon meets it.
 			if e[12] is Vector3 and game.creatures != null:
 				game.creatures.struck_at(e[12], float(e[10]) * TreeHits.STRIKE, at)
