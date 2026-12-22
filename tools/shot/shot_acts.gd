@@ -153,7 +153,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 	if shot.has("pan_wash"):
 		await _pan_wash(float(shot.get("slow", 1.0)))
 	if shot.has("cast"):
-		await _cast(shot.cast == "bite")
+		await _cast(shot.cast == "bite", str(shot.get("hands", {}).get("facing", "")))
 	if shot.has("pit"):
 		places.pit_round(main.world, Vector3i((main.player.position / CELL).floor()), int(shot.pit))
 		for i in 30:

@@ -425,14 +425,6 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 					if main.world.get_cell(x, y, z) == Mat.GRASS:
 						main.world.set_cell(x, y - 6, z, ore)
 						main.actions.cell_changed.emit(Vector3i(x, y - 6, z))
-	if shot.has("bushes"):
-		# Bushes grown on the ground found: [species, cells east, cells south] of the player.
-		var at := Vector3i((main.player.position / CELL).floor())
-		for b: Array in shot.bushes:
-			var x: int = at.x + int(b[1])
-			var z: int = at.z + int(b[2])
-			Growth.place_bush(main.world, x, main.world.surface_y(x, z), z, Bushes.index(b[0]))
-			main.chunks.on_cell_changed(Vector3i(x, main.world.surface_y(x, z), z))
 	if shot.has("blocks"):
 		# Stone columns on the ground: [cells east, cells south, cells high] of the player (taken away after).
 		var at := Vector3i((main.player.position / CELL).floor())
@@ -499,6 +491,15 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 			for dz in range(-8, 9, 8):
 				for dx in range(-8, 9, 8):
 					main.chunks.on_cell_changed(Vector3i(x + dx, h, z + dz))
+	if shot.has("bushes"):
+		# Bushes grown on the ground found: [species, cells east, cells south] of the player.
+		var at := Vector3i((main.player.position / CELL).floor())
+		for b: Array in shot.bushes:
+			var x: int = at.x + int(b[1])
+			var z: int = at.z + int(b[2])
+			Growth.place_bush(main.world, x, main.world.surface_y(x, z), z, Bushes.index(b[0]))
+			# As a bush planted by hand (ActionsBuild): a changed cell in its place would take it away again.
+			main.session.actions.looks_changed.emit(WorldData.chunk_key(x, z))
 	if shot.has("felled"):
 		# Stumps of felled trees (`felled` [[x, z], ...]) cells off the player, of `stump_of` (an oak), the plants round them grown
 		# again (honey fungus comes up by thick stumps in autumn).
@@ -686,6 +687,8 @@ func _settle(shot: Dictionary) -> void:
 		added_fires.append_array(_place_ice_holes())
 	if shot.get("by_hole", false):
 		_by_open_hole()
+	if shot.has("on_ice"):
+		_on_ice(shot.on_ice)
 	if shot.has("thin_ice"):
 		_to_thin_ice(shot.thin_ice == "broken", int(shot.get("ice_deep", 0)))
 		if shot.get("ice_from") is Array:
@@ -1051,6 +1054,7 @@ func _clear_trees(box: Array) -> void:
 		if d.x >= int(box[0]) and d.x <= int(box[2]) and d.y >= int(box[1]) and d.y <= int(box[3]):
 			w.remove_bush(c)
 			main.chunks.on_cell_changed(c)
+	_uncover(box)
 	Journal.info("shot", "cleared " + str(gone.size()) + " trees")
 
 
@@ -1059,12 +1063,16 @@ func _clear_trees(box: Array) -> void:
 func _mow(box: Array) -> void:
 	var w = main.world
 	var at := Vector3i((main.player.position / CELL).floor())
+	var cut := {}
 	for z in range(at.z + int(box[1]), at.z + int(box[3]) + 1):
 		for x in range(at.x + int(box[0]), at.x + int(box[2]) + 1):
 			var top: int = w.surface_y(x, z) - 1
 			if Grass.has_tall(w, Vector3i(x, top, z)):
 				w.set_turf(Vector3i(x, top, z), "")
-				main.chunks.on_cell_changed(Vector3i(x, top, z))
+				cut[WorldData.chunk_key(x, z)] = true
+	# As the sickle does it, no cell changed: a bush over a changed one goes (ActionsBase.bushes_lose_ground).
+	for key: Vector2i in cut:
+		main.session.actions.looks_changed.emit(key)
 
 
 ## A path trodden by the game's rule (WorldActions.wear) across the view (shot key `trodden` [half length, sway,
@@ -1274,8 +1282,9 @@ func _garden(g: Dictionary) -> void:
 	if not g.has("fence"):
 		return
 	var f: Array = g.fence
-	# Nothing standing up out of the ground inside the fence (a rock's pillar would rise among the beds).
-	for x in range(c.x + int(f[0]), c.x + int(f[2]) + 1):
+	# Nothing standing up out of the ground inside the fence (a rock's pillar would rise among the beds), but round a
+	# house (`yard`): its walls and roof stay.
+	for x in range(c.x + int(f[0]), c.x + int(f[2]) + 1) if not g.get("yard", false) else []:
 		for z in range(c.z + int(f[1]), c.z + int(f[3]) + 1):
 			for y in range(c.y, mini(c.y + 10, w.size_y)):
 				if w.get_cell(x, y, z) != Mat.AIR:
@@ -1312,4 +1321,18 @@ func _clear_leaves(box: Array) -> void:
 	for z in range(at.z + int(box[1]) - 8, at.z + int(box[3]) + 9, 8):
 		for x in range(at.x + int(box[0]) - 8, at.x + int(box[2]) + 9, 8):
 			main.chunks.on_cell_changed(Vector3i(x, at.y, z))
+	_uncover(box)
 	Journal.info("shot", "cleared " + str(n) + " cells of leaves")
+
+
+## The crowns' cover (RoofMap) taken anew in the chunks within a crown of a box of cells off the player: it hears of
+## changed cells one by one, and the ground of a glade cleared by a shot kept the fallen leaves of the trees gone.
+func _uncover(box: Array) -> void:
+	const CROWN := 8
+	var at := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+	var from := WorldData.chunk_key(at.x + int(box[0]) - CROWN, at.y + int(box[1]) - CROWN)
+	var to := WorldData.chunk_key(at.x + int(box[2]) + CROWN, at.y + int(box[3]) + CROWN)
+	for z in range(from.y, to.y + 1):
+		for x in range(from.x, to.x + 1):
+			if main.roof.owns(Vector2i(x, z)):
+				main.roof.fill_chunk(main.world, Vector2i(x, z))
