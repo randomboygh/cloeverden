@@ -152,7 +152,8 @@ the frames in windows of 5 s and moves the graphics settings a step down or up,
 [systems/rendering.md](systems/rendering.md)). The time of each step is noted by `perf.note` / `perf.add`
 (the F3 panel). The menu's pause
 stops Main and the session's steps but not the node: the world keeps being finished
-(`_build_while_paused`).
+(`_build_while_paused`) and the F3 panel goes on: each frame is counted as the next one begins
+(`_count_frame`), both by the tree's `process_frame`, which comes while paused too.
 
 ## How the rules talk to the picture
 
