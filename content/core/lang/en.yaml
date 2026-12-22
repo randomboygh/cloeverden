@@ -3252,6 +3252,9 @@
 "[fights]": "Fights"
 "[fight_damage]": "Fight damage"
 "[newcomer_shield]": "Newcomer shield"
+"[peace_circle]": "Peaceful circle"
+"[revive_shield]": "After death"
+"[peace_circle_about]": "The peaceful circle is round the start: nobody fights or claims land there. After death: how long nobody can hit a player who has just come back to life."
 "[fight_lasts]": "Fight lasts"
 "[land]": "Land"
 "[starting_land]": "Starting land"
@@ -3354,6 +3357,13 @@
 "[knowledge_book]": "Knowledge book"
 "[knowledge_book_key]": "Knowledge book (%s)"
 "[season]": "Season"
+"[peace_circle_in]": "Peaceful circle: nobody fights or claims land here"
+"[peace_circle_out]": "You left the peaceful circle: players may attack you"
+"[peace_circle_out_newcomer]": "You left the peaceful circle. A newcomer is safe for %d min more"
+"[peace_circle_in_calm]": "The peaceful circle round the start: nobody claims land here"
+"[peace_circle_out_shield]": "You left the peaceful circle. Nobody can hit you for %d s more"
+"[nobody_hits_you_for]": "Nobody can hit you for %d s, unless you attack"
+"[protection_after_death_over]": "The protection after death is over"
 
 # src/client/ui/hud_parts.gd
 "[bag_of_slots_taken_of]": "Bag: %d of %d slots taken, %.1f of %d kg"
@@ -4766,6 +4776,9 @@
 "[you_were_hit]": "You were hit"
 "[fight_for_s_you_cant]": "Fight: for %d s you can't go onto land where there is no fighting"
 "[fight_for_s_more_you]": "Fight for %d s more: you can't go onto “%s” land now"
+"[no_hitting_in_the_peace_circle]": "The peaceful circle round the start: nobody fights here"
+"[the_player_just_came_back]": "The player has just come back to life: safe for %d s more"
+"[fight_for_s_no_circle]": "The fight goes on for %d s: the peaceful circle is closed to you"
 
 # src/shared/game/gestures.gd
 "[wave]": "Wave"
@@ -4812,6 +4825,9 @@
 "[empty_hand_or_vessel_for_rain_water]": "Drink with an empty hand or fill an empty vessel"
 "[a_bucket_in_the_bag_is_needed_to_draw_water]": "You need a bucket in the bag to draw water"
 "[not_thirsty_and_every_vessel_is_full]": "Not thirsty, and every vessel is full"
+
+# src/shared/game/placed_store.gd
+"[the_start_camp_is_everyones]": "The start's campfire and chest are everyone's: they cannot be taken"
 
 # src/shared/game/plan_history.gd
 "[come_closer_to_undo_that]": "Come closer to undo that"
@@ -4861,6 +4877,9 @@
 "[this_is_someone_elses_territory]": "This is someone else's territory"
 "[no_plots_left_of]": "No plots left: %d of %d"
 "[the_territory_is_protected_again]": "The territory is protected again"
+"[start_land_is_kept]": "Nobody builds or digs within %d m of the start's campfire"
+"[no_claims_in_the_peace_circle_go]": "Nobody claims land in the peaceful circle: go %d m %s"
+"[no_claims_in_the_peace_circle]": "Nobody claims land in the peaceful circle"
 
 # src/shared/game/wildlife_fight.gd
 "[is_threatening_step_back]": "%s is threatening: step back"
@@ -5826,6 +5845,9 @@
 "[if_you_strike_nobody]": "As long as you strike nobody yourself"
 "[you_may_be_struck_at_once]": "You may be struck at once"
 "[your_safety_is_over]": "Your own protection is over"
+"[peaceful_circle_rule]": "Peaceful circle at the start, %s"
+"[no_fights_nor_claims_there]": "Nobody fights or claims land there"
+"[no_claims_there]": "Nobody claims land there"
 "[boundary_post_rule]": "The boundary post"
 "[the_post_keeps_strangers_out]": "Closes home and chests to strangers"
 "[sack_after_death]": "The sack left by your death"

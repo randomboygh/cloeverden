@@ -44,6 +44,7 @@ const TabRow := preload("res://src/client/ui/tab_row.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 const WorldSetup := preload("res://src/client/ui/world_setup.gd")
 const CharacterPage := preload("res://src/client/ui/character_page.gd")
@@ -85,6 +86,9 @@ const SEASON_DAYS := [3.0, 7.0, 14.0, 21.0, 28.0]
 const PVP_DAMAGE := [1, 2, 4, 6, 8]
 const NEWCOMER_MINUTES := [0, 30, 60, 120, 240, 480]
 const FIGHT_SECONDS := [15.0, 30.0, 45.0, 60.0, 90.0, 120.0]
+## The peaceful circle's radius (cells, shown in metres) and the seconds of protection after coming back to life.
+const PEACE_RADIUS := [0, 16, 24, 32, 48, 64]
+const REVIVE_SECONDS := [0.0, 15.0, 30.0, 60.0, 120.0]
 const TERRITORY_START := [16, 32, 64, 128, 256]
 const TERRITORY_PER_LEVEL := [0, 4, 8, 16]
 const TERRITORY_RADIUS := [8, 12, 16, 24, 32, 48]
@@ -98,7 +102,7 @@ const DECAY_TITLES := ["[rights]", "[radius]", "[rights_and_radius]"]
 const DAY_LENGTH := Clock.DAY_LENGTH
 ## The rules (Rules.to_dict keys) the tab «Настройки» sets.
 const WINDOW_RULES := ["animal_attacks", "tool_wear", "pvp", "pvp_damage", "newcomer_minutes", "fight_tag",
-	"duels", "territory_start", "territory_per_level", "territory_radius", "territory_levels",
+	"peace_radius", "revive_shield", "duels", "territory_start", "territory_per_level", "territory_radius", "territory_levels",
 	"territory_abandon_hours", "territory_decay_hours", "territory_decay", "building_decay", "building_decay_days"]
 
 ## The tabs before it runs: «Персонаж», «Мир», then «Настройки» and «Сервер» with
@@ -379,6 +383,9 @@ func _build_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_pick(page, rows, "[fight_damage]", "pvp_damage", PVP_DAMAGE, _count)
 	_pick(page, rows, "[newcomer_shield]", "newcomer_minutes", NEWCOMER_MINUTES, _minutes)
 	_pick(page, rows, "[fight_lasts]", "fight_tag", FIGHT_SECONDS, _seconds)
+	_pick(page, rows, "[peace_circle]", "peace_radius", PEACE_RADIUS, _metres)
+	_pick(page, rows, "[revive_shield]", "revive_shield", REVIVE_SECONDS, _seconds)
+	page.add_child(Kit.note("[peace_circle_about]"))
 	_check(page, "[duels]", "duels", "[duels_by_consent_to_the]")
 	page.add_child(_strip("flag", "[land]"))
 	_pick(page, rows, "[starting_land]", "territory_start", TERRITORY_START, _count)
@@ -602,8 +609,15 @@ static func _count(n: Variant) -> String:
 	return str(int(n))
 
 
+## `n` cells in metres, «нет» for none.
+static func _metres(n: Variant) -> String:
+	return Lang.f("[m]", [roundi(int(n) * WorldData.CELL)]) if int(n) > 0 else "[no_n2]"
+
+
 static func _seconds(n: Variant) -> String:
 	var s := int(n)
+	if s == 0:
+		return "[no_n2]"
 	return Lang.f("[min]", [s / 60]) if s >= 60 and s % 60 == 0 else Lang.f("[s]", [s])
 
 

@@ -11,9 +11,6 @@ const IDLE_SWING := 0.3
 ## The animals (Wildlife) blows land on; null where there are none (a client's copy of
 ## the rules), and then no blow lands.
 var wildlife
-## Players fighting players (Fights), for blows and shots at the players in the world
-## (`people`, ActionsBase); none in a copy.
-var fights
 ## The things placed (Placed), for the training things a blow or a shot meets; null in a copy.
 var placed
 
@@ -346,6 +343,8 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	if not who.act("swing", "hunt"):
 		return {}
 	attacked.emit(who)
+	if fights != null:
+		fights.drop_shield(who)
 	var at: Vector3 = who.position
 	var from := at + Vector3(0.0, 0.6, 0.0)
 	var s: Vector2i = who.facing_step()

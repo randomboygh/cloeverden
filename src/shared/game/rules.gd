@@ -30,6 +30,10 @@ var pvp := "land"
 var pvp_damage := 4
 var newcomer_minutes := 120
 var fight_tag := 45.0
+## The peaceful circle round the start (Peace, decision 243): its radius in cells, 0 for none, and the seconds
+## nobody may hit a player just come back to life (Fights.shield_left), 0 for none.
+var peace_radius := 32
+var revive_shield := 60.0
 ## Players may challenge each other to a duel by consent (Duels, queue 2ж item 8): it works
 ## whatever `pvp` says.
 var duels := true
@@ -65,6 +69,7 @@ func to_dict() -> Dictionary:
 		"territory_start": territory_start, "territory_per_level": territory_per_level,
 		"territory_radius": territory_radius, "territory_levels": territory_levels,
 		"pvp": pvp, "pvp_damage": pvp_damage, "newcomer_minutes": newcomer_minutes, "fight_tag": fight_tag,
+		"peace_radius": peace_radius, "revive_shield": revive_shield,
 		"duels": duels,
 		"territory_abandon_hours": territory_abandon_hours, "territory_decay_hours": territory_decay_hours,
 		"territory_decay": territory_decay, "animal_attacks": animal_attacks,
@@ -87,6 +92,8 @@ func from_dict(d: Dictionary) -> void:
 	pvp_damage = int(d.get("pvp_damage", pvp_damage))
 	newcomer_minutes = int(d.get("newcomer_minutes", newcomer_minutes))
 	fight_tag = float(d.get("fight_tag", fight_tag))
+	peace_radius = int(d.get("peace_radius", peace_radius))
+	revive_shield = float(d.get("revive_shield", revive_shield))
 	duels = bool(d.get("duels", duels))
 	territory_abandon_hours = float(d.get("territory_abandon_hours", territory_abandon_hours))
 	territory_decay_hours = float(d.get("territory_decay_hours", territory_decay_hours))
