@@ -687,6 +687,8 @@
       icon: hand
     - description: "[core.tips.spread]"
       icon: spread
+    - description: "[core.tips.chest_pins]"
+      item: tools:chest
     - description: "[core.tips.search]"
       icon: next_down
     - description: "[core.tips.no_pickup]"

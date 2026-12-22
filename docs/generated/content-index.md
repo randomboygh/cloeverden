@@ -256,7 +256,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:wooden_bow` | Wooden bow | Tools | Shoots arrows farthest of all. | `tools/bow` | 1. Primitive tools | 2 / 5 | ok |
 | `tools:arrow` | Arrow | Materials | A shaft with a flint head. After a shot it can be picked up. | `tools/bow` | 1. Primitive tools | 0 / 6 | ok |
 | `tools:cellar_bin` | Cellar bin | Furniture | A plank bin plastered with clay that holds the cold. Food in it keeps longer than in a chest, longest at the bottom of a deep cellar. | `tools/cellar_bin` | 1. Primitive tools | 0 / 2 | ok |
-| `tools:chest` | Chest | Furniture |  | `tools/chest` | 1. Primitive tools | 0 / 3 | ok |
+| `tools:chest` | Chest | Furniture |  | `tools/chest` | 1. Primitive tools | 0 / 4 | ok |
 | `tools:travel_box` | Box for travellers | Furniture |  | `tools/chest` | 1. Primitive tools | 0 / 2 | ok |
 | `tools:bandana` | Bandana | Clothes and bags | A kerchief tied over the head. | `tools/cloth_clothes` | 2. Wood, bone and leather | 1 / 1 | ok |
 | `tools:hood` | Hood | Clothes and bags | A cloth hood that covers the head and the neck from wind. | `tools/cloth_clothes` | 2. Wood, bone and leather | 1 / 1 | ok |
@@ -1683,7 +1683,7 @@ What you never want, earth and stone from a pit, for one, mark in the bag: choos
 | `core:tips_home` | Home and rest |  |  | `core` | 11 / 0 | ok |
 | `core:tips_travel` | Travel and the map |  |  | `core` | 8 / 0 | ok |
 | `core:tips_together` | Together |  |  | `core` | 3 / 0 | ok |
-| `core:tips_controls` | Controls and settings |  |  | `core` | 0 / 0 | ok |
+| `core:tips_controls` | Controls and settings |  |  | `core` | 1 / 0 | ok |
 | `biomes:steppe_bloom` | The steppe in bloom |  | Once a year the steppe is covered in flowers for a few days, and each year in other ones: tulips, poppies with flax, or feather grass with sage and adonis. The day is never the same: tulips open in the middle of spring, feather grass towards its end, poppies early in summer. Whoever has been in a steppe hears of it at once, and while it blooms a flower stands over it on their map. | `biomes/steppe` | 4 / 0 | ok |
 | `materials:ore_flowers` | Flowers over ore |  | Some plants grow only where a vein of ore lies close under the grass. Copperwort, a low tuft of blue-green leaves with small violet flowers, grows over copper; rustwort, rust-red stems with small yellow heads, over iron; tinwort, slender grey-blue blades with white stars, over tin; silverweed, a low rosette of silver leaves, over silver; goldbloom, a bush of deep gold flowers, over gold. Where you see a patch of them, dig down through the earth: the ore lies in the stone a few cells under it. Their seeds grow anywhere, so only a wild patch tells of ore. Each of them boils into its own dye: blue-green, rust, slate, silver and gold. | `materials/copper` | 1 / 0 | ok |
 | `plants:crossing` | Crossing flowers |  | Wild flowers give seeds of yellow flowers, of white ones on mountain meadows, in birch groves and on river floodplains, of red ones in the steppe. Sow two colours side by side on beds: in bloom, watered or rained on, now and then they give a sprout of a new shade on a free bed next to them. Red and yellow give orange, red and white pink, pink and orange violet, violet and white the rarest, blue. | `plants/grass` | 1 / 0 | ok |

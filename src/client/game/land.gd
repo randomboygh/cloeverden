@@ -264,6 +264,11 @@ func may_here(claim: Dictionary) -> Array:
 	return out
 
 
+## Whether the land lets the player into chest `e` (Territory "chests"): asked as the server asks it (Placed.lets).
+func may_open(e: Dictionary) -> bool:
+	return copy.squares.is_empty() or allowed(copy.claim_at(copy.cell_of(game.placed.stands_on(e), e.get("by", 0))), "chests")
+
+
 ## Whether the land lets the player build where the thing set down at `cell` (its north-west cell) stands, so write
 ## on it, paint it, take its books: asked as the server asks it (Placed.lets).
 func may_build_on(cell: Vector3i) -> bool:

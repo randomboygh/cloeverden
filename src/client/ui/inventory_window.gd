@@ -895,6 +895,12 @@ func _glide_to_chest() -> void:
 		_glide_chest = {}
 
 
+## The storage lit among those shown, the one the buttons put things into; {} with one shown alone or while they put
+## each thing to its like.
+func lit_chest() -> Dictionary:
+	return chest_entry if chests.size() > 1 and switches.state("put") != BagSwitches.PUT_SPREAD else {}
+
+
 ## The storage the buttons put things into is `e` now, chosen by the player (`by_hand`) or the nearest.
 func _show_chest(e: Dictionary, by_hand := true) -> void:
 	chest_entry = e
@@ -1673,7 +1679,7 @@ func _show_bag(inv) -> void:
 		if _show_part(g.line, g.grid, e.items, _fold_key(e)):
 			_show_slots(e.items, g.cells)
 		g.grid.tooltip_text = Lang.f("[kg_n2]", [Lang.t(Items.title(e.item)), e.items.weight()])
-		g.line.light(chests.size() > 1 and e == chest_entry and switches.state("put") != BagSwitches.PUT_SPREAD)
+		g.line.light(e == lit_chest())
 		var empty: bool = e.items.is_empty()
 		g.out.disabled = not StationSlots.has_ready(e)
 		if g.sort == null:
@@ -2047,10 +2053,10 @@ func refresh_state() -> void:
 	for e: Dictionary in game.placed.things:
 		if e.items != null:
 			var d: float = game.placed.center(e).distance_to(here)
-			if d <= game.gathering.REACH + 1.0:
+			if d <= game.gathering.STORES_REACH:
 				found.append([d, e])
 	# The cargo of the rafts and boats within reach, and of the one sat in.
-	found.append_array(game.boats.stores_near(here, game.gathering.REACH + 1.0, game.character.vessel))
+	found.append_array(game.boats.stores_near(here, game.gathering.STORES_REACH, game.character.vessel))
 	# The nearest storage first (the order is part of `seen`, so walking re-lays the list).
 	found.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
 	var near := found.map(func(f: Array) -> Dictionary: return f[1])

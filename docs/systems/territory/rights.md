@@ -14,7 +14,7 @@ Part of [Teams and territory](../territory.md). Rights, protection, the post, co
   (`place_at`), planting (`plant_at`) — «build»; chopping a tree (`chop`), gathering from a tree and a shrub
   (`gather`), mowing (`mow`) — «harvest»; a blow and a shot at a beast (`_wound`) — «hit beasts». `Placed`:
   placing and taking a thing, placing a light — «build»; `Requests`: taking a campfire apart — «build»,
-  opening a chest (`_bag`, `Placed.may_open`) — «chests», but a thing whose item is `open_to_all` (the box for travellers, `tools:travel_box`, queue 2о item 1) anyone opens and crafts from (`Placed.chests_near`), whatever the owner allows; a station in a claim crafts only for those with «chests»
+  opening a chest (`_bag`, `Placed.may_open`; the client asks `Land.may_open`) — «chests», but a thing whose item is `open_to_all` (the box for travellers, `tools:travel_box`, queue 2о item 1) anyone opens and crafts from (`Placed.chests_near`), whatever the owner allows; a station in a claim crafts only for those with «chests»
   (`Placed.stations_near` with `who`, `Workshop.stations`; the owner's pick, audit GAME-114); a door opened by a
   tap (`Placed.swing`) or by walking into it (`Placed.walk_open`) — «doors»; the sleep button, a bed and a seat
   put a body only where it may open the doors and no wall stands between (`Placed.reaches`). Walking: `Territory.step_walk` from `Session.step_players` returns the
