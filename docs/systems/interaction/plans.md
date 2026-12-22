@@ -69,7 +69,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   under it along an edge alone, and so do eaves the wall's top; by hand, `place_at`, only a face counts); a floor replaces soft earth and gives it
   to the bag; with no blocks — waits), `to_list` / `from_list` (saved with the world, `"plans"`; JSON keeps a cell as `"(x, y, z)"` and a form as a
   float, `cell_of` reads them back), `take` /
-  `take_all` (the client's copy, `Protocol.PLANS`, `PLAN_CELLS`; a blueprint read anew, `from_list`, goes whole as `PLANS` from `PlayerLink._on_plan`, since single player's link joins before the save is put in). It is held by the session (`session.plans`),
+  `take_all` (the client's copy, `Protocol.PLANS`, `PLAN_CELLS`; a blueprint read anew, `from_list`, goes whole as `PLANS` from `PlayerLink._on_plan`, since single player's link joins before the save is put in; over a socket a client holds only what lies in its chunks: `in_chunk` tells it with each chunk, `forget_chunk` lets it go, `more_out_of_sight` says that there is more, [server.md](../network/server.md) «The far land»). It is held by the session (`session.plans`),
   the hands' rules ask it through `actions.plans`; `WorldActions` is passed to `draw` / `build` as a
   parameter, with no reference cycle. `turn_form` turns the ghost of a lone slope or stairs a quarter: the
   whole column of ghost cells with forms over and under the cell (`column_of`, `formed_at`), within

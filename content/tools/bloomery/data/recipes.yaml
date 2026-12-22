@@ -1,9 +1,10 @@
 # Recipe of the "Bloomery" bundle: the furnace itself at the workbench from "Resources" clay and stone and "Materials"
-# brick.
+# brick; smithing opens it at the level of its first recipe, the iron bloom ("Materials", decision 247).
 - id: bloomery
   title: "[tools.recipes.bloomery]"
   makes: bloomery
-  level: 3
+  skill: smith
+  level: 6
   needs: {resources:clay: 8, resources:stone: 10, materials:brick: 6}
   at: workbench
   time: 14

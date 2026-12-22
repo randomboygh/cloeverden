@@ -298,7 +298,8 @@ for z in range(1,4): b.set(0,5,z,'earth ramp e'); b.set(4,5,z,'earth ramp w')
 b.set(0,5,0,'earth hip e'); b.set(4,5,0,'earth hip s'); b.set(4,5,4,'earth hip w'); b.set(0,5,4,'earth hip n')
 b.set(2,5,4,'.'); b.set(2,5,3,'earth ramp n')
 b.thing('tools:hatch',2,4,4,0)
-for y in (1,2,3): b.thing('tools:ladder',2,y,4,0)
+# Its back to the earth, not to the room: at the foot the stick into the room walks in, not up.
+for y in (1,2,3): b.thing('tools:ladder',2,y,4,2)
 b.thing('tools:cellar_bin',1,1,1,0,True); b.thing('tools:barrel',3,1,1,0,True)
 b.light('tools:oil_lamp',2,3,1,1)
 
@@ -711,7 +712,8 @@ for x0 in (0,6):
     for x in range(x0, x0+3):
         for z in range(3):
             if (x in (x0, x0+2) or z in (0,2)) and (x + z) % 2 == 0: b.set(x,6,z,'wall')
-    for y in range(1,5): b.thing('tools:ladder',x0+1,y,1,0)
+    # Leaning to the passage: up it the stick leads onto the floor over the gates, not out between the teeth.
+    for y in range(1,5): b.thing('tools:ladder',x0+1,y,1,1 if x0 == 0 else 3)
     b.set(x0+1,5,1,'.')
     b.thing('tools:hatch',x0+1,5,1,0)
 for x in range(3,6):

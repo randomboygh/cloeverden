@@ -58,6 +58,10 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			var caption: Variant = shot.get("caption", main.menu.WARM_CAPTION)
 			main.menu._phase_shown = Lang.line(caption[0], caption.slice(1)) if caption is Array else caption
 			main.menu._update_strip(0.0)
+			if shot.get("anew", false):
+				# The line for a start that builds the shaders anew, in place of the tips.
+				main.menu._say_anew()
+				main.menu._tip_clock = INF
 			for i in 3:
 				await process_frame
 		if shot.main_menu == "setup":
@@ -135,8 +139,7 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 					"password": "", "world": "", "seed_value": main.world_seed, "settings": main.world_options}, root)
 				for i in 3:
 					await process_frame
-				for line: String in shot.get("host_commands", []):
-					main.link.hosted.command(line)
+				_people_of_host(shot)
 			main.menu.fill_page("multi")
 			main.menu.open_host()
 			if shot.has("host_tab"):

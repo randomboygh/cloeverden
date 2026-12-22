@@ -116,6 +116,9 @@ var markers: Markers
 ## What the player knows (Knowledge, set by Hud), or null: the places discovered are drawn
 ## (draw_places) but those `markers` hides.
 var knowledge
+## The rare phenomena that run (Calendar, set by Hud), or null: their marks are drawn on the lands known
+## (PlaceMarks.running) with the places.
+var calendar
 ## The way the player walked lately (Trail, set by Hud), or null: a fading line on both maps (draw_trail).
 var trail
 ## The player's team (Team, set by Hud), or null: its other members drawn wherever they
@@ -138,7 +141,7 @@ const WALK_DOTS := 3
 var marks: Array = []
 var _mark_colors := {}
 ## The banners placed (an item's `banner`, backlog 2г item 26), their cells: on land claimed each is drawn as a
-## little flag in the colour of the land's owner (draw_banners), for every player.
+## little flag in the colour of the land's owner (draw_banners), a stranger's for whoever saw it.
 var banners: Array[Vector3i] = []
 ## The signs written (Placed.is_sign), as [column of their mark, their text] each, for the
 ## whole map (draw_signs).
@@ -487,8 +490,9 @@ func flush() -> bool:
 
 ## Marks the things placed (Props.placed: "item", "cell" the north-west of its two
 ## by two cells), the rafts and boats on the water (`vessels`: [item, where in world
-## units]…) and the sacks at `sacks` (world units) when they changed. Vessels and sacks
-## are kept at the edge when beyond it (a third entry `true`), to be found again.
+## units, whether it is kept at the edge]…) and the sacks at `sacks` (world units) when
+## they changed. The player's own boats and sacks are kept at the edge when beyond it (a
+## third entry `true`), to be found again; others' boats are not (`false`).
 ## The player's own things among them (their `by` is the player or a teammate, Land.mine)
 ## of a kind of HOME_KINDS are kept for a compass (homes).
 func set_marks(placed: Array, sacks: Array[Vector3] = [], vessels: Array = []) -> void:
@@ -517,7 +521,7 @@ func set_marks(placed: Array, sacks: Array[Vector3] = [], vessels: Array = []) -
 		signs = written
 		painted.emit()
 	for v: Array in vessels:
-		now.append([Vector2i(floori(v[1].x / WorldData.CELL), floori(v[1].z / WorldData.CELL)), v[0], true])
+		now.append([Vector2i(floori(v[1].x / WorldData.CELL), floori(v[1].z / WorldData.CELL)), v[0], v[2]])
 	for p in sacks:
 		now.append([Vector2i(floori(p.x / WorldData.CELL), floori(p.z / WorldData.CELL)), Items.SACK, true])
 	if now != marks:
@@ -1017,7 +1021,7 @@ func draw_marks(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, p
 		var box := Rect2(p - Vector2(2, 2), Vector2(5, 5))
 		if pictures:
 			box = Rect2(p - (tex.get_size() * 0.5).floor() - Vector2(1, 1), tex.get_size() + Vector2(2, 2))
-		if m.size() > 2 and not rect.encloses(box):
+		if m.size() > 2 and m[2] and not rect.encloses(box):
 			box.position = box.position.clamp(rect.position, rect.end - box.size)
 		if not rect.encloses(box):
 			continue
@@ -1116,7 +1120,8 @@ func draw_markers(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float,
 
 ## The places discovered (PlaceMarks.shown) inside `rect`: as pins with their names under them
 ## from zoom `names` when `pins` (the whole map; place `lit` [kind, x, z] outlined in the
-## accent, its name always), else as their pictures (the minimap).
+## accent, its name always), else as their pictures (the minimap); over them the marks of the rare phenomena
+## that run (PlaceMarks.running).
 func draw_places(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, pins := false, lit: Array = [],
 		turn := 0.0, names := INF, taken: Array = []) -> void:
 	if not shows("places"):
@@ -1135,6 +1140,16 @@ func draw_places(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, 
 		if pins and (zoom >= names or is_lit):
 			_draw_name(canvas, rect, place_name(pl), Vector2(p.x, p.y + 2 + UiStyle.FONT_SIZE), UiStyle.INK,
 				taken, is_lit)
+	for m: Array in PlaceMarks.running(knowledge, calendar):
+		var p := to_screen(Vector2(m[1], m[2]), rect, centre, zoom, turn)
+		var tex := PlaceMarks.live_image(m[0].mark, pins)
+		var size := tex.get_size()
+		var box := Rect2(p - (Vector2(floorf(size.x * 0.5), size.y - 1.0) if pins else (size * 0.5).floor()), size)
+		if not rect.encloses(box):
+			continue
+		canvas.draw_texture(tex, box.position)
+		if pins and zoom >= names:
+			_draw_name(canvas, rect, Lang.t(m[0].title), Vector2(p.x, p.y + 2 + UiStyle.FONT_SIZE), UiStyle.INK, taken)
 
 
 ## The name of place `pl` ([kind, x, z]): the one the player gave it, else its own.

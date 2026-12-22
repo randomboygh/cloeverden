@@ -1641,7 +1641,7 @@ func _show_info(inv) -> void:
 		_use.disabled = not mine
 	elif refuel:
 		_show_use("refuel")
-		_use.disabled = not mine or Items.lamp_oil_in(inv) == ""
+		_use.disabled = not mine or Items.lamp_oil_in(inv, s[0]) == ""
 	elif s != null and SeaPost.casts(s[0]):
 		# A bottle of one's own goes into the sea, only by it (SeaPost): looked for as a raft's water is.
 		_show_use("cast")

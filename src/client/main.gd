@@ -80,6 +80,8 @@ func _begin_logs() -> void:
 	LoadTrace.read_previous()
 	var info := Protocol.build_info()
 	Journal.begin("client", "%s %s · %s" % [Protocol.game_name(), info.get("version", "dev"), info.get("commit", "?")])
+	# Before anything in 3D is drawn: a PC's engine then builds only the programs it draws with.
+	ShaderEntries.lay()
 
 
 ## The links (the server's, the team's, the land's), input, the build and farm modes and the
@@ -258,13 +260,14 @@ func _process(delta: float) -> void:
 			ready_to_play = true
 			Journal.trace("ready: start the shader warm-up")
 			shaders = ShaderWarmup.new(self)
-			shaders.start(GlWatch.software())
+			# Without a menu (tests, tools) there is no loading screen to build the night's shaders behind too.
+			shaders.start(GlWatch.software(), menu != null and StartTimes.shaders_anew())
 			warmup = shaders
 			_reach(Phase.PLAY)
 			StartTimes.chunks_ms = world_maker.gen_us / 1000
 			StartTimes.mesh_ms = chunks.mesh_us / 1000
 			StartTimes.mark("world")
-			StartTimes.keep()
+			StartTimes.keep_world("benchmark's world" if world_seed == WorldStore.BENCH_SEED else "world")
 			Journal.info("start", StartTimes.line())
 			Journal.info("start", "near chunks generated in %d ms, meshed in %d ms" % [world_maker.gen_us / 1000, chunks.mesh_us / 1000])
 			Journal.info("start", "world ready in %d ms" % (Time.get_ticks_msec() - start_ms))
@@ -387,7 +390,8 @@ func _process(delta: float) -> void:
 		if warmup.step():
 			warmup = null
 			perf.warmed_up()
-			StartTimes.add_to_kept(ShaderWarmup.short)
+			StartTimes.add_to_kept("warm-up", ShaderWarmup.short)
+			StartTimes.keep_shaders()
 			hud.set_loading("")
 		elif menu == null:
 			# Only without a menu (tests, tools): the loading screen says it itself.

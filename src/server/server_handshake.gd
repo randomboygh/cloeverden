@@ -1,17 +1,73 @@
 extends "res://src/server/server_commands.gd"
-## The server over the network, part 6 (see server.gd): a connection's messages, the hello and
-## why one is refused.
+## The server over the network, part 6 (see server.gd): a connection's messages, the hello, letting
+## a player in and why one is refused.
 
+
+## Message `bytes` as it came over `peer`, its tag taken off: the hello is in plain, every other one
+## sealed (Seal). Each is opened as it comes, for its place among all that came is in its tag,
+## though it may wait to be done (_take_in_turn). Empty when there is nothing to do with it; a
+## wrong tag ends the connection.
+func _opened(peer: Peer, bytes: PackedByteArray) -> PackedByteArray:
+	if peer.seal == null:
+		return bytes
+	if peer.close_code == CLOSE_SEAL:
+		return PackedByteArray()
+	var t := Time.get_ticks_usec()
+	bytes = peer.seal.open(bytes)
+	_count_work(peer, (Time.get_ticks_usec() - t) / 1000000.0)
+	if bytes.is_empty() and peer.close_code == 0:
+		# Changed or added on the way, or the hello named a key its sender has not.
+		flag(peer.account, "seal", "a message without the right tag from %s: closed" % peer.address, 1 if peer.account == null else 2)
+		peer.close_now(CLOSE_SEAL, "[connection_to_the_server_lost]")
+	return bytes
+
+## Takes message `bytes` of `peer` now, or keeps it for its turn: until the server has time for
+## this connection's requests again (WORK_SHARE). An INPUT (`input`) is taken at once always.
+func _take_in_turn(peer: Peer, bytes: PackedByteArray, now: float, input: bool) -> void:
+	if input:
+		_take(peer, bytes)
+	elif peer.waiting.is_empty() and _has_time(peer, now):
+		_take_counted(peer, bytes)
+	else:
+		_keep_waiting(peer, bytes)
+
+## Takes the messages of `peer` that wait for their turn, as many as the server has time for;
+## each finds in the hands what they held when it came.
+func _take_waiting(peer: Peer, now: float) -> void:
+	while not peer.waiting.is_empty() and _has_time(peer, now):
+		var kept: Array = peer.waiting.pop_front()
+		peer.waiting_bytes -= kept[0].size()
+		var who = peer.account.link.who if peer.account != null else null
+		if who == null:
+			_take_counted(peer, kept[0])
+			continue
+		var told: Array = who.grip()
+		who.take_grip(kept[1])
+		_take_counted(peer, kept[0])
+		who.take_grip(told)
+
+## Takes message `bytes` of `peer` and counts the work it was; a player let in by it is not
+## counted the work of joining (REJOIN_GAP limits that).
+func _take_counted(peer: Peer, bytes: PackedByteArray) -> void:
+	var was := peer.account
+	var t := Time.get_ticks_usec()
+	_take(peer, bytes)
+	if was != null or peer.account == null:
+		_count_work(peer, (Time.get_ticks_usec() - t) / 1000000.0)
 
 func _take(peer: Peer, bytes: PackedByteArray) -> void:
 	var open := peer.ws.get_ready_state() == WebSocketPeer.STATE_OPEN
+	var msg := Protocol.decode(bytes)
 	if peer.account == null:
 		# One refused, kicked or gone elsewhere says nothing more.
-		if open and peer.close_code == 0 and not (peer.fetching and _mods_asked(peer, Protocol.decode(bytes))):
-			_hello(peer, bytes)
+		if not open or peer.close_code != 0:
+			return
+		if peer.seal == null:
+			_hello(peer, msg, bytes)
+		elif not (peer.fetching and _mods_asked(peer, msg)):
+			_enter(peer, msg)
 		return
 	var link: PlayerLink = peer.account.link
-	var msg := Protocol.decode(bytes)
 	if msg.is_empty() or not msg[0] is String:
 		flag(peer.account, "malformed", "not a message (%d bytes)" % bytes.size(), 1)
 		return
@@ -25,13 +81,14 @@ func _take(peer: Peer, bytes: PackedByteArray) -> void:
 		if open:
 			peer.close_after(1000, "[bye]")
 		return
-	# What the animals have in mind only a host may see (Protocol.AI_DEBUG), anyone on a
-	# playtest server; the playtest switches (Protocol.CHEATS) the same: a role taken away
-	# stops them.
-	link.requests.may_debug = is_host(peer.account.key) or config.playtest
-	link.requests.may_cheat = config.playtest or is_host(peer.account.key)
+	# The playtest switches (Protocol.CHEATS) and what the animals have in mind (AI_DEBUG) by
+	# the server's one setting (may_cheat), looked at with each message: taken away, it
+	# stops them at once.
+	link.requests.may_cheat = may_cheat(peer.account.key)
+	link.requests.may_debug = link.requests.may_cheat
 	link.requests.log_cheats = not config.playtest
 	link.requests.day_speed = config.day_speed()
+	link.requests.own_rules = config.rules
 	link.requests.ai_debug = link.requests.ai_debug and link.requests.may_debug
 	link.requests.may_author = may_author(peer.account.key)
 	var reply: Variant = link.handle_msg(msg)
@@ -43,50 +100,82 @@ func _take(peer: Peer, bytes: PackedByteArray) -> void:
 				return
 		_put(peer, reply)
 
-## The first message must be a HELLO request; the player is let in or refused.
-func _hello(peer: Peer, bytes: PackedByteArray) -> void:
-	var msg := Protocol.decode(bytes)
+## The first message must be a HELLO request, `msg` made of `bytes`: the connection is sealed to
+## the key it names (Seal), so only the device that key is of can go on.
+func _hello(peer: Peer, msg: Array, bytes: PackedByteArray) -> void:
 	if msg.size() != 3 or not msg[0] is String or msg[0] != Protocol.HELLO or not msg[1] is int or not msg[2] is Array:
+		peer.ws.close(CLOSE_REFUSED, "hello first")
+		return
+	var args: Array = msg[2]
+	if args.size() > 2 and args[2] is String:
+		peer.name = Protocol.clean_text(args[2], NAME_MAX)
+	if not _speaks(args):
+		_refuse(peer, msg[1], Protocol.WHY_VERSION)
+		return
+	var secret := Seal.random(Seal.SECRET)
+	if _put(peer, Protocol.encode(Protocol.reply(msg[1], {"ok": true, "secret": Seal.hide(args[3], secret)}))):
+		peer.seal = Seal.new(secret, bytes, true)
+		peer.key = KEPT + Seal.name_of(args[3])
+
+## Whether `args` are a HELLO of this version of the game.
+static func _speaks(args: Array) -> bool:
+	return args.size() == 5 and args[0] is int and args[0] == Protocol.VERSION and args[1] is String \
+		and args[1] == Protocol.code_version() and args[2] is String and Seal.is_public(args[3]) \
+		and args[4] is PackedByteArray and args[4].size() == Seal.SALT
+
+## Tells `peer`, whose request `seq` was a HELLO or an ENTER, that it is not let in, and closes.
+func _refuse(peer: Peer, seq: int, why: String) -> void:
+	_say("%s: refused (%s) from %s" % [peer.name, why, peer.address])
+	if why != Protocol.WHY_WAIT:
+		_note(0, "[not_let_in_s_s]", [peer.name, WHY_NOTES.get(why, "[the_server_did_not_let]")])
+	if why in [Protocol.WHY_PASSWORD, Protocol.WHY_WAIT, Protocol.WHY_BANNED, Protocol.WHY_LIST]:
+		flag(null, "login", "%s: refused (%s) from %s" % [peer.name, why, peer.address], 1)
+	var refusal := {"ok": false, "why": why}
+	if why == Protocol.WHY_VERSION:
+		# Which of the two is older, for the player to know who updates (decision 227).
+		refusal.merge({"build": Protocol.build_version(), "merged": Protocol.build_merged(), "protocol": Protocol.VERSION})
+	_put(peer, Protocol.encode(Protocol.reply(seq, refusal)))
+	peer.close_after(CLOSE_REFUSED, why)
+
+## The first sealed message must be an ENTER request: the player is let in or refused.
+func _enter(peer: Peer, msg: Array) -> void:
+	if msg.size() != 3 or not msg[0] is String or msg[0] != Protocol.ENTER or not msg[1] is int or not msg[2] is Array:
 		peer.ws.close(CLOSE_REFUSED, "hello first")
 		return
 	var seq: int = msg[1]
 	var args: Array = msg[2]
-	var why := _refusal(args, peer.address)
+	if args.size() != 4 or not args[0] is PackedByteArray or not args[1] is String or not args[2] is Dictionary \
+			or not OldKeys.is_hidden(args[3]):
+		_refuse(peer, seq, Protocol.WHY_VERSION)
+		return
+	var right: bool = config.password == "" or _same(args[0].hex_encode(), peer.seal.proof(config.password).hex_encode())
+	if right:
+		_come_over(peer, args[3])
+	var why := _refusal(peer.key, peer.name, right, peer.address)
 	if why != "":
-		var who_said := Protocol.clean_text(str(args[2]), NAME_MAX) if args.size() > 2 else "?"
-		_say("%s: refused (%s) from %s" % [who_said, why, peer.address])
-		if why != Protocol.WHY_WAIT:
-			_note(0, "[not_let_in_s_s]", [who_said, WHY_NOTES.get(why, "[the_server_did_not_let]")])
-		if why in [Protocol.WHY_PASSWORD, Protocol.WHY_WAIT, Protocol.WHY_BANNED, Protocol.WHY_LIST]:
-			flag(null, "login", "%s: refused (%s) from %s" % [who_said, why, peer.address], 1)
-		var refusal := {"ok": false, "why": why}
-		if why == Protocol.WHY_VERSION:
-			# Which of the two is older, for the player to know who updates (decision 227).
-			refusal.merge({"build": Protocol.build_version(), "merged": Protocol.build_merged(), "protocol": Protocol.VERSION})
-		peer.ws.put_packet(Protocol.encode(Protocol.reply(seq, refusal)))
-		peer.close_after(CLOSE_REFUSED, why)
+		_refuse(peer, seq, why)
 		return
 	content.ready()
-	if args[5] != content.digest:
+	if args[1] != content.digest:
 		# Welcome but for the mods' files: the game takes the server's over this connection
-		# and says hello again (on this one, or on another after it started again).
+		# and asks to be let in again (on this one, or on another after it started again).
 		if not peer.fetching:
 			if _fetching() >= FETCHING_MAX or not _local(peer.address) and _fetching(peer.address) >= FETCHING_PER_ADDRESS:
-				peer.ws.put_packet(Protocol.encode(Protocol.reply(seq, {"ok": false, "why": Protocol.WHY_WAIT})))
+				_put(peer, Protocol.encode(Protocol.reply(seq, {"ok": false, "why": Protocol.WHY_WAIT})))
 				peer.close_after(CLOSE_REFUSED, Protocol.WHY_WAIT)
 				return
 			_say("%s: plays with other mod files, is offered the server's (%d KB) from %s"
-				% [Protocol.clean_text(args[2], NAME_MAX), content.size >> 10, peer.address])
+				% [peer.name, content.size >> 10, peer.address])
 			peer.fetching = true
 			peer.since = _now()
-			# Only a piece asked for or sent keeps it from FETCH_IDLE after this, not a hello
+			# Only a piece asked for or sent keeps it from FETCH_IDLE after this, not an ENTER
 			# said again (2026-12-03 audit NET-104).
 			peer.fetched_at = _now()
-		peer.ws.put_packet(Protocol.encode(Protocol.reply(seq, {"ok": false, "why": Protocol.WHY_MODS,
+		_put(peer, Protocol.encode(Protocol.reply(seq, {"ok": false, "why": Protocol.WHY_MODS,
 			"mods": content.bundles, "content": content.digest, "size": content.size})))
 		return
-	var name := Protocol.clean_text(args[2], NAME_MAX)
-	var key: String = args[3]
+	var name := peer.name
+	var key := peer.key
 	var a: Account = accounts.get(key)
 	if a != null:
 		if a.peer != null:
@@ -96,24 +185,24 @@ func _hello(peer: Peer, bytes: PackedByteArray) -> void:
 		a.name = name
 		a.link.who.player_name = name
 		a.link.rejoin()
+		# The game begins with its own switches as they come and is told anew whether it may
+		# cheat: what the character kept of them while it waited goes.
+		Cheats.put_back(a.link.who)
+		a.cheats_told = []
 		_say("%s (%d): back online from %s" % [a.name, a.id, peer.address])
 		_note(a.id, "[s_is_back_on_the]", [a.name])
 	else:
 		# One who was here before (the character left the world, or the server was
 		# restarted) comes back to it by the key.
-		var record: Dictionary = store.read_player(key) if store != null and key != "" else {}
+		var record: Dictionary = store.read_player(key) if store != null else {}
 		a = Account.new()
+		a.key = key
 		if record.is_empty():
 			a.id = next_id
-			# A key of the server's shape is taken as it comes: one given by another world
-			# of this server (/test world, new) brings its player back to their roles here,
-			# and to their character there on the way back (2026-12-03 audit NET-105).
-			a.key = key if _key_shaped(key) else Crypto.new().generate_random_bytes(16).hex_encode()
-			if not moved_keys.has(kept(key)):
+			if not moved_keys.has(key):
 				_new_at.get_or_add(_where(peer.address), []).append(_now())
 		else:
 			a.id = int(record.id)
-			a.key = key
 		next_id = maxi(next_id, a.id + 1)
 		a.name = name
 		a.link = PlayerLink.new(session)
@@ -138,8 +227,10 @@ func _hello(peer: Peer, bytes: PackedByteArray) -> void:
 		# The looks the player comes with go to a new character (or one saved before
 		# there were looks); one met again keeps its own.
 		if a.link.who.looks.is_empty():
-			a.link.who.looks = Looks.picked(args[6] if args.size() == 7 else {})
+			a.link.who.looks = Looks.picked(args[2])
 		a.link.who.find_home(session.placed)
+		if role_of(a.key) == ROLE_OWNER:
+			session.own(a.id)
 		session.teams.seen(a.id, a.name)
 		accounts[a.key] = a
 		if not wild:
@@ -156,9 +247,9 @@ func _hello(peer: Peer, bytes: PackedByteArray) -> void:
 	peer.account = a
 	if access.listed.has(name.to_lower()) and not access.listed_keys.has(name.to_lower()):
 		# A name on the list is the first key's that comes with it.
-		access.listed_keys[name.to_lower()] = kept(a.key)
+		access.listed_keys[name.to_lower()] = a.key
 		_save_access()
-	var welcome := {"ok": true, "id": a.id, "key": a.key, "name": a.name, "at": a.link.who.position,
+	var welcome := {"ok": true, "id": a.id, "name": a.name, "at": a.link.who.position,
 		"title": config.title, "playtest": config.playtest, "host": is_host(a.key)}
 	welcome.merge(world_info)
 	if session != null and session.rules != null:
@@ -170,27 +261,47 @@ func _hello(peer: Peer, bytes: PackedByteArray) -> void:
 		if not _put(peer, b):
 			return
 
-## Why the HELLO with `args` from `address` is refused, "" when it is not.
-func _refusal(args: Array, address := "") -> String:
-	if not args.size() in [6, 7] or not args[0] is int or not args[1] is String or not args[2] is String \
-			or not args[3] is String or not args[4] is String or args[3].length() > 64 or not args[5] is String \
-			or args.size() == 7 and not args[6] is Dictionary:
-		return Protocol.WHY_VERSION
-	if args[0] != Protocol.VERSION or args[1] != Protocol.code_version():
-		return Protocol.WHY_VERSION
-	# A bot's key is no one's (BOT_KEY): one who came with it would play the bot, its moves
-	# unchecked, and go by a key the server knows past the limits below.
-	if args[3].begins_with(BOT_KEY):
-		return Protocol.WHY_VERSION
-	var name := Protocol.clean_text(args[2], NAME_MAX)
+## A player who was here before the devices' keys comes in with one for the first time: their
+## character, and what `access` says of them, go over to it from the old keys they show (`hidden`,
+## OldKeys; looked through once a connection).
+func _come_over(peer: Peer, hidden: PackedByteArray) -> void:
+	if store == null or hidden.is_empty() or peer.old_seen or accounts.has(peer.key) or store.has_player(peer.key):
+		return
+	peer.old_seen = true
+	var names := {}
+	for name: String in store.player_names():
+		names[name] = true
+	for k: String in BY_KEY:
+		for key: String in access[k]:
+			names[ServerStore.player_name(key)] = true
+	for key: String in access.listed_keys.values():
+		names[ServerStore.player_name(key)] = true
+	var old: Array = OldKeys.find(peer.seal, hidden, names.keys()).map(kept)
+	if old.is_empty():
+		return
+	# The lists first: cut off between the two, the next time finds the character still.
+	for k: String in BY_KEY:
+		for key: String in old:
+			if access[k].has(key):
+				access[k][peer.key] = access[k][key]
+				access[k].erase(key)
+	for name in access.listed_keys:
+		if access.listed_keys[name] in old:
+			access.listed_keys[name] = peer.key
+	_save_access()
+	if store.come_over(old, peer.key):
+		_say("%s: the character goes over from an old key to the device's" % peer.name)
+
+## Why the player of `key` who goes by `name` is not let in from `address`, the password they gave
+## `right` or not; "" when they are.
+func _refusal(key: String, name: String, right: bool, address := "") -> String:
 	if name == "":
 		return Protocol.WHY_NAME
 	var now := _now()
-	# A player the server knows (by the key it gave) is never held up by others' tries:
-	# behind a tunnel everyone comes from this machine.
-	var known: bool = accounts.has(args[3]) or store != null and args[3] != "" and not store.read_player(args[3]).is_empty() \
-		or args[3] != "" and moved_keys.has(kept(args[3]))
-	var was: Account = accounts.get(args[3])
+	# A player the server knows is never held up by others' tries: behind a tunnel
+	# everyone comes from this machine.
+	var known: bool = accounts.has(key) or moved_keys.has(key) or store != null and store.has_player(key)
+	var was: Account = accounts.get(key)
 	if was != null and was.rejoins_now(now) < 1.0:
 		return Protocol.WHY_WAIT
 	_prune(now)
@@ -203,24 +314,24 @@ func _refusal(args: Array, address := "") -> String:
 	var named := _recent(_wrong, where + "|" + low, now, PASSWORD_WINDOW) if local else wrong
 	if not known and (named.size() >= PASSWORD_TRIES or local and wrong.size() >= PASSWORD_TRIES_LOCAL):
 		return Protocol.WHY_WAIT
-	if config.password != "" and not _same(args[4], config.password):
+	if not right:
 		_wrong.get_or_add(where, []).append(now)
 		if local:
 			_wrong.get_or_add(where + "|" + low, []).append(now)
 		return Protocol.WHY_PASSWORD
-	if access.banned_keys.has(kept(args[3])) or access.banned_names.has(low):
+	if access.banned_keys.has(key) or access.banned_names.has(low):
 		return Protocol.WHY_BANNED
 	if access.listed_only and (not access.listed.has(low)
-			or access.listed_keys.has(low) and access.listed_keys[low] != kept(args[3])):
+			or access.listed_keys.has(low) and access.listed_keys[low] != key):
 		return Protocol.WHY_LIST
 	# A name that is a key (`[bag_is_full]`) would be put into words where it is shown, as
 	# if the game said it.
 	if low in RESERVED_NAMES or Lang.is_key(name):
 		return Protocol.WHY_TAKEN
-	for key in accounts:
-		if key != args[3] and accounts[key].name.to_lower() == low:
+	for other in accounts:
+		if other != key and accounts[other].name.to_lower() == low:
 			return Protocol.WHY_TAKEN
-	if not accounts.has(args[3]) and accounts.size() >= config.max_players:
+	if not accounts.has(key) and accounts.size() >= config.max_players:
 		return Protocol.WHY_FULL
 	if not known and _recent(_new_at, where, now, NEW_WINDOW).size() >= (NEW_PLAYERS_LOCAL if local else NEW_PLAYERS):
 		return Protocol.WHY_WAIT
@@ -235,12 +346,3 @@ static func _recent(d: Dictionary, k: String, now: float, window: float) -> Arra
 		return times
 	d[k] = times
 	return times
-
-## Whether `key` has the shape of the keys the server gives (32 hex digits).
-static func _key_shaped(key: String) -> bool:
-	if key.length() != 32:
-		return false
-	for c in key:
-		if not c in "0123456789abcdef":
-			return false
-	return true

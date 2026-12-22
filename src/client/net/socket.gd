@@ -2,16 +2,19 @@ extends RefCounted
 ## The client's connection to a server over the network (plan/architecture/server.md,
 ## С3): a WebSocket the Connection's bytes go through (its transport), polled each frame
 ## for what came in (Connection.receive). Opened with the server's address, it says
-## hello once the socket is open (hello: the first request, Protocol.HELLO; what is
-## sent before waits in a queue) and tells how the connection stands: `opened`, then
+## hello once the socket is open (`hello`: Protocol.HELLO, in plain), seals the connection
+## with the server's answer (Seal) and asks to be let in (Protocol.ENTER); what else is
+## sent before that waits in a queue. It tells how the connection stands: `opened`, then
 ## `closed` with the code and the words the server closed with (Server's codes; -1 and
 ## "" when the connection was lost or the server is not there). A client over a socket
 ## gets a request's reply later, through `Reply.then`. Once `watching` (the welcome
 ## came), it says PING when it has sent nothing for Protocol.PING_EVERY seconds, and takes
 ## the connection for lost when it hears nothing for Protocol.DEAD_AFTER (2026-11-27 audit
-## NET-14).
+## NET-14). A message without the seal's right tag is not the server's: lost too.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const Seal := preload("res://src/shared/net/seal.gd")
+const OldKeys := preload("res://src/shared/net/old_keys.gd")
 const Connection := preload("res://src/client/net/connection.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
@@ -33,6 +36,14 @@ var url := ""
 var ended := false
 var close_code := -1
 var close_reason := ""
+## The connection's seal, null until the server answered the hello.
+var seal: Seal
+## The HELLO as it goes over the wire (the seal is made of it too), the device's key that
+## says it, what ENTER takes to it, and the reply `hello` gave out.
+var _hello := PackedByteArray()
+var _key: CryptoKey
+var _entering: Array = []
+var _entered: Connection.Reply
 var _queue: Array[PackedByteArray] = []
 var _open := false
 ## Polls left before the close asked by leave (the goodbye goes first: a close frame
@@ -63,31 +74,76 @@ func open(address: String) -> Error:
 	return ws.connect_to_url(address)
 
 
-## The first request: who the player is (Protocol.HELLO); the welcome or the refusal
-## comes as the reply. `mods` names the mods' files the game plays with (its own or a
-## server's, Content.playing, when not given); `looks` the looks a new character takes
-## (Looks).
-func hello(name: String, key := "", password := "", mods := "", looks := {}):
-	return net.request(Protocol.HELLO, [Protocol.VERSION, Protocol.code_version(), name, key, password,
-		mods if mods != "" else Content.playing(), looks])
+## Who the player is: `name`, on the device with key pair `key` (Protocol.HELLO), then, the
+## connection sealed, what `enter` takes. The welcome or the refusal comes as the reply.
+func hello(key: CryptoKey, name: String, password := "", mods := "", looks := {}, old: Array[String] = []) -> Connection.Reply:
+	_key = key
+	_entering = [password, mods, looks, old]
+	_entered = Connection.Reply.new()
+	say_hello([Protocol.VERSION, Protocol.code_version(), name, Seal.public_of(key), Seal.random(Seal.SALT)])
+	return _entered
+
+
+## The first message, in plain: HELLO with `args`.
+func say_hello(args: Array) -> void:
+	_hello = Protocol.encode(Protocol.request(Protocol.HELLO, 0, args))
+	_sent_at = Time.get_ticks_msec()
+	if _open:
+		ws.put_packet(_hello)
+
+
+## Asks to be let in (Protocol.ENTER) over the sealed connection: `mods` names the mods' files
+## the game plays with (its own or a server's, Content.playing, when not given), `looks` the looks a new
+## character takes (Looks), `old` the keys servers gave the player before (OldKeys).
+func enter(password := "", mods := "", looks := {}, old: Array[String] = []) -> Connection.Reply:
+	return net.request(Protocol.ENTER, [seal.proof(password), mods if mods != "" else Content.playing(), looks,
+		OldKeys.hide(seal, old)])
+
+
+## The server's answer to the hello, the one message it says in plain: the connection is
+## sealed and the player asks to be let in, or the refusal is the reply `hello` gave out.
+func _answered(msg: Array) -> void:
+	if msg.size() != 2 or not msg[0] is int or msg[0] != 0 or _entered == null:
+		return
+	var v: Variant = msg[1]
+	if not v is Dictionary or v.get("ok") != true or not v.get("secret") is PackedByteArray:
+		_entered.resolve(v)
+		return
+	seal = Seal.new(Seal.found(_key, v.secret), _hello, false)
+	var waited := _queue
+	_queue = []
+	enter.callv(_entering).then(_entered.resolve)
+	for b in waited:
+		seal.put(ws, b)
 
 
 ## Takes what came in and sends what waited; call every frame.
 func poll() -> void:
 	ws.poll()
+	if ended:
+		# Closed, or given up (_lost): what still comes is nobody's.
+		return
 	var state := ws.get_ready_state()
 	if state == WebSocketPeer.STATE_OPEN and not _open:
 		_open = true
-		for b in _queue:
-			ws.put_packet(b)
-		_queue.clear()
+		if not _hello.is_empty():
+			ws.put_packet(_hello)
 		opened.emit()
 	var now := Time.get_ticks_msec()
 	# What came before a close (a refusal's reply) is still read after it.
 	while ws.get_available_packet_count() > 0:
 		_heard_at = now
-		net.receive(ws.get_packet())
-	if watching and _open and _close_in < 0 and not ended:
+		if seal == null:
+			_answered(Protocol.decode(ws.get_packet()))
+			continue
+		var bytes := seal.open(ws.get_packet())
+		if bytes.is_empty():
+			Journal.warn("net", "a message came that is not the server's: the connection is taken for lost")
+			ws.close()
+			_lost()
+			return
+		net.receive(bytes)
+	if watching and _open and _close_in < 0:
 		if now - _heard_at > dead_after * 1000.0:
 			# The server is not there any more (or this side was away): lost, as a
 			# connection the browser saw drop.
@@ -103,11 +159,10 @@ func poll() -> void:
 			ws.close(1000, "bye")
 	if state == WebSocketPeer.STATE_CLOSED:
 		_open = false
-		if not ended:
-			ended = true
-			close_code = ws.get_close_code()
-			close_reason = ws.get_close_reason()
-			closed.emit(close_code, close_reason)
+		ended = true
+		close_code = ws.get_close_code()
+		close_reason = ws.get_close_reason()
+		closed.emit(close_code, close_reason)
 
 
 ## The connection is given up without waiting for the socket to close: `closed` with -1.
@@ -135,8 +190,8 @@ func leave() -> void:
 
 func _transport(bytes: PackedByteArray) -> Variant:
 	_sent_at = Time.get_ticks_msec()
-	if _open:
-		ws.put_packet(bytes)
-	else:
+	if seal == null:
 		_queue.append(bytes)
+	elif ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		seal.put(ws, bytes)
 	return null

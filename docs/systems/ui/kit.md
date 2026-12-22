@@ -65,7 +65,9 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   whether the bar shows or not (with no bar the rows fill that room). Every text put straight into the column
   gets the rows' room from the sides (`Kit.text_room`, `UiStyle.BAR_GAP`), so no words touch the frame; a text in
   a list that is not inset gets it by `Kit.text_room` too. When a part asks for other room after the window is
-  laid out (a wrapped text measured anew at its width, a note shown), the window fits itself again.
+  laid out (a wrapped text measured anew at its width, a note shown), the window fits itself again. A wrapped text
+  no container has laid out yet asks for a letter a line, so before a window is drawn smaller for want of room its
+  containers are laid out at once and it is measured again (`_sort_now`).
 - `shade.gd` — the shade behind a window, the pause menu and the sleep screen: as large as its parent but drawn
   over the whole window (`window_rect`), so a phone's camera cutout and a browser's toolbars, outside the safe
   rect the HUD is laid out in, are darkened too; the map and the death screen draw theirs with `window_rect`.
@@ -140,13 +142,18 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   fixed or made faster lately is lit in its kind's colour (the colours of «What's new»'s icons; "changed" lilac):
   a button, a tab or a cell gets a frame inside its own (`paint(c, id)` / `watch(b, id)`, seen when pressed), a row
   of a list a shade and a line along its bottom reaching a little past its ends (`paint(row, id, "fill")`, drawn by
-  the row's box behind its parts). The way to a hidden one (the menu button, «Settings», the tab) carries a dot of
-  that colour (`paint(c, path, "dot")`, `under(path)`): a light or a dot, never both (user 2026-12-21).
+  the row's box behind its parts). The way to a hidden one (the menu button, the pause's «Settings» and «Knowledge
+  book», the tab) carries a dot of that colour (`paint(c, path, "dot")`, `under(path)`): a light or a dot, never both
+  (user 2026-12-21).
 - `NewsMarks.MARKS` is the one table, `id: [kind, date]`: **a PR that adds or changes a part of the interface adds
   its line** (the date the PR is made, UTC). An id is a path: `settings/<tab>/<row's key>` for a settings row
   (`settings_menu.gd` gives each row its id and lights the tab shown, `_paint_news`), `changes/<tab>` for a tab of
-  «What's new», `person/<what>` for a button of a tapped player's card (`PersonCard`). A mark shows while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that
-  ran a build from before it (`Updates.before`; a fresh install starts with nothing marked). A row is seen when its
-  tab is shown (its light stays while the tab stays open). Kept in `user://news.cfg`.
+  «What's new», `host/settings/<row's key>` for a row of the server's window (`HostScreen._paint_news`; the row has it as the
+  meta `news_id`), `person/<what>` for a button of a tapped player's card (`PersonCard`), `book/<tab>` for a tab of the
+  knowledge book and `book/<tab>/<what>` for a part of its list (`KnowledgeBook._paint_news`). A way to several parts names
+  their paths with `|` between (the menu button: `settings|book`, and `host` while a server made here runs). A mark shows
+  while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that ran a build from before it
+  (`Updates.before`; a fresh install starts with nothing marked). A row is seen when its tab is shown (its light stays
+  while the tab stays open). Kept in `user://news.cfg`.
 - The setting «What's new marks» (`news_marks`): «all» (default), «unread» (only the red dots), «off» (no dots).
   Shots: `ui-news-pause`, `ui-news-interface`, `ui-news-kinds` (shot keys `news_all`, `news_table`).

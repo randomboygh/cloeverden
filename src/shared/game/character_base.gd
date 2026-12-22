@@ -343,12 +343,13 @@ func _now() -> float:
 
 ## Lays a thing of `kind` (an item or a sack, see WorldData.drops; `data` how many, a
 ## sack's stacks, or {"n", "worn", "q"} for a worn tool or things of a quality, see
-## Inventory.drop_data) at the feet; returns where.
+## Inventory.drop_data) at the feet, on the floor under them (in a house or a cave, not on
+## what is over the head); returns where.
 ## A sack lies until `until` (game days, Clock.now; below 0: for ever) and knows who died
-## there (`grave`, see grave_of).
+## there (`grave`, see grave_of); one nobody gets to there is taken on by Sacks.
 func lay(kind: String, data: Variant, until := -1.0, grave := {}) -> Vector3:
 	var p := position
-	var h: float = world.ground_height(p.x / CELL, p.z / CELL)
+	var h: float = world.ground_height(p.x / CELL, p.z / CELL, floori(p.y / CELL + 0.01))
 	var at := Vector3(p.x, h * CELL if h >= 0.0 else p.y, p.z)
 	world.add_drop(kind, at, Dice.angle(), data, until, grave)
 	return at

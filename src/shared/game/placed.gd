@@ -66,7 +66,7 @@ const GRAVE_REACH := 3
 func swing(who, e: Dictionary) -> bool:
 	if is_door(e) and e.get("wreath", "") == "" and who != null and Items.get_item(who.held()).get("wreath", false):
 		return hang_wreath(who, e)
-	if not is_door(e) or territory != null and not territory.may(who, e.cell, "doors"):
+	if not is_door(e) or not lets(who, e, "doors"):
 		return false
 	var closing: bool = e.open
 	_unblock(e)
@@ -88,7 +88,7 @@ func swing(who, e: Dictionary) -> bool:
 ## `open_to_all`: a box «для путников», backlog 2о item 1) or one where the land gives
 ## them its chests (Territory "chests"); false with a word to them.
 func may_open(who, e: Dictionary) -> bool:
-	return Items.get_item(e.item).open_to_all or territory == null or territory.may(who, e.cell, "chests")
+	return Items.get_item(e.item).open_to_all or lets(who, e, "chests")
 
 
 ## Seconds a bell sounds after a stroke: a touch while it still does is not a new one (ring).
@@ -99,7 +99,7 @@ const BELL_GAP := 2.0
 ## (Territory "doors"); not again while it still sounds from the last stroke (BELL_GAP, the
 ## time kept on the thing, not saved). True if it rang (`rang`).
 func ring(who, e: Dictionary, now: float) -> bool:
-	if not is_bell(e) or who == null or territory != null and not territory.may(who, e.cell, "doors"):
+	if not is_bell(e) or who == null or not lets(who, e, "doors"):
 		return false
 	if now - float(e.get("rung", -BELL_GAP)) < BELL_GAP:
 		return false
@@ -135,7 +135,7 @@ func walk_open(who) -> bool:
 				var e := _shut_door_on(c)
 				if e.is_empty():
 					continue
-				if territory != null and not territory.may(who, e.cell, "doors"):
+				if not lets(who, e, "doors"):
 					return false
 				_unblock(e)
 				e.open = true
@@ -159,7 +159,7 @@ func _shut_door_on(c: Vector3i) -> Dictionary:
 ## land lets them build: a door holds one, drawn on its front and swinging with it (Props),
 ## given back with the door when it is taken up. True if it was hung.
 func hang_wreath(who, e: Dictionary) -> bool:
-	if not is_door(e) or e.get("wreath", "") != "" or territory != null and not territory.may(who, e.cell, "build"):
+	if not is_door(e) or e.get("wreath", "") != "" or not lets(who, e, "build"):
 		return false
 	var held: String = who.held()
 	if held == "" or not Items.get_item(held).get("wreath", false) or who.inventory.remove(held, 1) < 1:
@@ -271,7 +271,7 @@ static func pin_action(e: Dictionary, held: String) -> String:
 ## its first empty place, else the last one pinned goes back into the bag. The case is set down anew with it, so
 ## every copy hears of it (removed, added). True if anything changed.
 func tap_pin(who, e: Dictionary) -> bool:
-	if not is_case(e) or territory != null and not territory.may(who, e.cell, "build"):
+	if not is_case(e) or not lets(who, e, "build"):
 		return false
 	var held: String = who.held() if who != null else ""
 	var most := int(Items.get_item(e.item).get("pins", 0))
@@ -306,7 +306,7 @@ func tap_pin(who, e: Dictionary) -> bool:
 ## trophy of the fish in the hand in use is hung on it, the one there going back into the bag; an empty hand takes
 ## the one there back. The board is set down anew with it, so every copy hears of it. True if anything changed.
 func tap_trophy(who, e: Dictionary) -> bool:
-	if not is_trophy_board(e) or territory != null and not territory.may(who, e.cell, "build"):
+	if not is_trophy_board(e) or not lets(who, e, "build"):
 		return false
 	var held: String = who.held()
 	var on := trophy_of(e)
@@ -365,7 +365,7 @@ func at_mirror(who, e: Dictionary, wanted: Variant) -> bool:
 ## one with `top_light` is lit or put out, another goes back into the bag. The table is set down anew with it,
 ## so every copy hears of it (removed, added). True if anything changed.
 func tap_top(who, e: Dictionary, c: Vector3i) -> bool:
-	if top_slot_at(e, c) < 0 or territory != null and not territory.may(who, e.cell, "build"):
+	if top_slot_at(e, c) < 0 or not lets(who, e, "build"):
 		return false
 	var top: Array = e.get("top", []).duplicate()
 	var since: Array = e.get("top_since", []).duplicate()
@@ -412,7 +412,7 @@ func tap_top(who, e: Dictionary, c: Vector3i) -> bool:
 ## first free spot. The bookcase is set down anew with it, so every copy hears of it (removed, added). True if
 ## it stands there.
 func shelve(who, e: Dictionary, i: int) -> bool:
-	if not is_bookcase(e) or territory != null and not territory.may(who, e.cell, "build"):
+	if not is_bookcase(e) or not lets(who, e, "build"):
 		return false
 	var inv = who.get("inventory")
 	if inv == null or i < 0 or i >= inv.slots.size() or inv.slots[i] == null or not Books.is_book(inv.slots[i][0]):
@@ -432,7 +432,7 @@ func shelve(who, e: Dictionary, i: int) -> bool:
 ## `who` takes book `k` (its place in the bookcase's `books`) off bookcase `e` into their bag, where the land
 ## lets them build. True if it was taken.
 func unshelve(who, e: Dictionary, k: int) -> bool:
-	if not is_bookcase(e) or territory != null and not territory.may(who, e.cell, "build"):
+	if not is_bookcase(e) or not lets(who, e, "build"):
 		return false
 	var books: Array = e.get("books", []).duplicate()
 	if k < 0 or k >= books.size():
@@ -465,7 +465,7 @@ static func is_guest_book(e: Dictionary, k: int) -> bool:
 ## `who` makes book `k` of bookcase `e` a guest book (`on`) or not, where the land lets them build. True if it
 ## is so.
 func guest_book(who, e: Dictionary, k: int, on: bool) -> bool:
-	if not is_bookcase(e) or territory != null and not territory.may(who, e.cell, "build"):
+	if not is_bookcase(e) or not lets(who, e, "build"):
 		return false
 	if k < 0 or k >= e.get("books", []).size():
 		return false
@@ -486,7 +486,7 @@ func sign_book(who, e: Dictionary, k: int, body: String, drop: Array = []) -> bo
 	if k >= books.size():
 		return false
 	var old := Books.read(books[k])
-	var may_drop: bool = territory == null or territory.may(who, e.cell, "build")
+	var may_drop := not drop.is_empty() and lets(who, e, "build")
 	var parts: Variant = Books.with_part(who, old, body, drop.filter(func(by) -> bool: return by != old.by) if may_drop else [])
 	if parts == null:
 		return false
@@ -579,9 +579,9 @@ func wilt(now: float) -> Array:
 ## lay at `at` (world units), saying who died there (`grave`, Character.grave_of): in the
 ## sack's cell, or the nearest free one within GRAVE_REACH (at its level, one up, one
 ## down) that is air on solid ground, no other thing or light there and none of the bodies
-## of `people` in it; nowhere when there is none. Returns the grave, or {}. The ones
-## already standing keep their look.
-func put_grave(at: Vector3, grave: Dictionary, people: Array = []) -> Dictionary:
+## of `people` in it; nowhere when there is none. It is player `by`'s, who died there: marked on
+## their map wherever they are. Returns the grave, or {}. The ones already standing keep their look.
+func put_grave(at: Vector3, grave: Dictionary, people: Array = [], by := 0) -> Dictionary:
 	var kinds := Items.graves()
 	if kinds.is_empty():
 		return {}
@@ -595,7 +595,7 @@ func put_grave(at: Vector3, grave: Dictionary, people: Array = []) -> Dictionary
 						continue
 					var c := home + Vector3i(dx, dy, dz)
 					if _grave_fits(c, people):
-						var e := put(item, c, {"grave": grave})
+						var e := put(item, c, {"grave": grave, "by": by})
 						world.note_edit(c.x, c.z)
 						return e
 	return {}
@@ -605,7 +605,7 @@ func put_grave(at: Vector3, grave: Dictionary, people: Array = []) -> Dictionary
 ## lets them build: the sign is set down anew with it, so every copy hears of it as of a
 ## thing placed (removed, added). True if it was written.
 func write(who, e: Dictionary, text: String) -> bool:
-	if not is_sign(e) or territory != null and not territory.may(who, e.cell, "build"):
+	if not is_sign(e) or not lets(who, e, "build"):
 		return false
 	var clean := sign_text(e.item, text)
 	if clean == e.get("text", ""):
@@ -620,7 +620,7 @@ func write(who, e: Dictionary, text: String) -> bool:
 ## only the new colours are paid). Nothing changes when a dye is missing: they are told which.
 ## True if the canvas holds the picture.
 func paint(who, e: Dictionary, text: String) -> bool:
-	if not is_canvas(e) or territory != null and not territory.may(who, e.cell, "build"):
+	if not is_canvas(e) or not lets(who, e, "build"):
 		return false
 	var clean := sign_text(e.item, text)
 	var old: String = e.get("text", "")
@@ -647,7 +647,7 @@ func paint(who, e: Dictionary, text: String) -> bool:
 ## (Workshop.redye_placed). True if it changed.
 func dye(who, e: Dictionary, dye: String) -> bool:
 	if is_light(e) or not Items.dyeable(e.item) or dye != "" and not Items.is_dye(dye) \
-			or territory != null and not territory.may(who, e.cell, "build") or e.get("text", "") == dye:
+			or not lets(who, e, "build") or e.get("text", "") == dye:
 		return false
 	_renew(e, e.turn, dye)
 	return true
@@ -657,8 +657,7 @@ func dye(who, e: Dictionary, dye: String) -> bool:
 ## another way), where the land lets them build; one hung on a wall is not turned. True
 ## if it turned.
 func turn_sign(who, e: Dictionary) -> bool:
-	if not is_sign(e) or Items.get_item(e.item).get("wall", false) \
-			or territory != null and not territory.may(who, e.cell, "build"):
+	if not is_sign(e) or Items.get_item(e.item).get("wall", false) or not lets(who, e, "build"):
 		return false
 	_renew(e, e.turn + 1, e.get("text", ""))
 	return true
@@ -712,10 +711,8 @@ func nearest_bed(p: Vector3, reach: float, who = null) -> Dictionary:
 ## the bed or the seat would carry the body through walls into a shut house
 ## (2026-12-03 audit GAME-102).
 func reaches(who, from: Vector3, e: Dictionary, to: Vector3) -> bool:
-	if territory != null:
-		var id: Variant = who.get("id")
-		if not territory.allowed(territory.claim_at(e.cell), id if id is int else 0, "doors"):
-			return false
+	if not lets(who, e, "doors", true):
+		return false
 	if world == null:
 		return true
 	var a := from / CELL

@@ -416,7 +416,7 @@ func _explode() -> void:
 	Journal.info("ui", "easter egg: the sparrow blew up")
 	if not game.settings.testing_unlocked:
 		game.settings.set_testing(true)
-		game.hud.unlock_testing()
+		game.hud.show_testing()
 	var r := _bird_rect()
 	var at := _title.position + r.get_center() * _title.scale
 	_bird_do = "gone"

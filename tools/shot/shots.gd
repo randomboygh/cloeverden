@@ -106,6 +106,29 @@ const SHOTS := {
 	# The burn ageing (ActionsNature._scorch_back): morels on the old burn, then fireweed and saplings.
 	"wildfire-burn-3": {"time": 0.45, "season": 1, "weather": "clear", "forest": true, "warm": true, "wildfire": [400.0, 2, 3], "burn_days": 3},
 	"wildfire-burn-10": {"time": 0.45, "season": 1, "weather": "clear", "forest": true, "warm": true, "wildfire": [400.0, 2, 3], "burn_days": 10},
+	# The steppe in bloom (decision 239): its three blooms at their height, the line told to one who has been in a
+	# steppe, the marks on the maps, the knowledge book's article and the playtest page's row.
+	"steppe-tulips": {"time": 0.42, "season": 0, "weather": "clear", "place": "steppe", "phenomenon": "biomes:tulip_bloom", "hud": false},
+	"steppe-poppies": {"time": 0.42, "season": 1, "weather": "clear", "place": "steppe", "phenomenon": "biomes:poppy_bloom", "hud": false},
+	"steppe-feather": {"time": 0.42, "season": 0, "weather": "clear", "place": "steppe", "phenomenon": "biomes:feather_bloom", "hud": false},
+	"steppe-news": {"time": 0.42, "season": 0, "weather": "clear", "place": "steppe", "phenomenon": "biomes:tulip_bloom", "touch": true,
+		"news": true},
+	"steppe-map": {"time": 0.42, "season": 0, "weather": "clear", "phenomenon": "biomes:tulip_bloom", "touch": true, "map": true, "map_zoom": 4,
+		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND, "found_lands": [[-28, -18, "biomes:steppe"], [100, 120, "biomes:steppe"]]},
+	"steppe-minimap": {"time": 0.42, "season": 0, "weather": "clear", "phenomenon": "biomes:tulip_bloom", "touch": true,
+		"found_lands": [[-18, -12, "biomes:steppe"]], "news": true},
+	"steppe-article": {"time": 0.42, "season": 0, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch",
+		"resources:stone"], "events": ["biomes:poppy_bloom"], "tab": "world", "card": ["guide", "biomes:steppe_bloom"]}},
+	# What it gives: the dry bouquet on a table beside a vase of fresh flowers, the things lying on the ground, the
+	# garden tulips' four stages in their four colours.
+	"steppe-gifts": {"time": 0.42, "season": 0, "weather": "clear", "find": "meadow", "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4},
+		"put": [["tools:table", [-3.0, -3.0], {"top": ["biomes:dry_bouquet", "tools:table_cups", "tools:table_bread", ""]}],
+			["tools:stone_table", [1.5, -3.0], {"top": ["tools:table_vase", "biomes:dry_bouquet", "", "tools:table_jug"]}]],
+		"drops": ["biomes:feather_grass", "biomes:dry_bouquet", "biomes:tulip_bulb_red", "biomes:tulip_bulb_yellow", "biomes:tulip_bulb_white",
+			"biomes:tulip_bulb_pink", "biomes:poppy_seeds", "plants:poppy_bun"]},
+	"steppe-garden": {"time": 0.42, "season": 0, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
+		"sown_beds": ["biomes:sown_tulip_red", "biomes:sown_tulip_yellow", "biomes:sown_tulip_white", "biomes:sown_tulip_pink"]},
+	"steppe-test-page": {"time": 0.42, "season": 0, "touch": true, "phenomenon": "biomes:feather_bloom", "test": true, "section": "world"},
 	"wash-up-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "wash_up": 1.0, "hide": ["chunks: grass"]},
 	"wash-up-beach-turn": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "turn": 2, "wash_up": 1.0, "hide": ["chunks: grass"]},
 	"wash-up-things": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "drops": ["resources:driftwood", "resources:seaweed", "materials:seashell", "materials:amber"], "hide": ["chunks: grass"]},
@@ -2889,6 +2912,11 @@ const SHOTS := {
 	"ui-touch": {"time": 0.45, "season": 1, "touch": true, "toast": true},
 	# «Книга знаний» (decision 200): an early character's list, a recipe one thing short, a tool's card.
 	"ui-book": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"]}},
+	# The nearest steps over the things (decision 237): a forge and a copper bar had, the smith's level short; the first
+	# minutes; beside the first step's card.
+	"ui-book-steps": {"time": 0.45, "season": 1, "touch": true, "skills": {"gather": 3, "chop": 3, "craft": 3, "dig": 2, "smith": 1}, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "core:campfire", "tools:workbench", "tools:stone_axe", "plants:raspberry", "tools:stone_pickaxe", "tools:flint_knife", "materials:planks", "resources:clay", "resources:dirt", "resources:sand", "animals:raw_meat", "animals:hide", "animals:bone", "animals:fat", "tools:kiln", "materials:brick", "materials:charcoal", "tools:chest", "tools:drying_rack", "materials:leather", "tools:bone_needle", "materials:copper_ore", "tools:forge", "materials:copper_bar"], "known": []}},
+	"ui-book-steps-first": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone"], "known": []}},
+	"ui-book-steps-pc": {"time": 0.45, "season": 1, "skills": {"gather": 3, "chop": 3, "craft": 3, "dig": 2, "smith": 1}, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "core:campfire", "tools:workbench", "tools:stone_axe", "plants:raspberry", "tools:stone_pickaxe", "tools:flint_knife", "materials:planks", "resources:clay", "resources:dirt", "resources:sand", "animals:raw_meat", "animals:hide", "animals:bone", "animals:fat", "tools:kiln", "materials:brick", "materials:charcoal", "tools:chest", "tools:drying_rack", "materials:leather", "tools:bone_needle", "materials:copper_ore", "tools:forge", "materials:copper_bar"], "known": []}},
 	# The «Вещи» tab's column of kinds: all, one kind chosen.
 	"ui-book-kinds": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "tools:fish_trap", "tools:snare", "materials:charcoal", "materials:cloth", "materials:copper_ore", "materials:brick", "materials:planks", "plants:blueberry_bush", "plants:cattail_seeds", "plants:blueberry", "plants:cranberry", "materials:coral_beads", "tools:fiber_hat", "tools:straw_hat", "plants:bandage", "plants:poultice", "tools:fence", "tools:gate", "tools:fishing_rod", "tools:wooden_bow", "tools:torch", "tools:tallow_candle", "tools:chest", "tools:big_chest", "tools:drum", "tools:gusli"]}},
 	"ui-book-kind-tools": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "tools:fish_trap", "tools:snare", "materials:charcoal", "materials:cloth", "materials:copper_ore", "materials:brick", "materials:planks", "plants:blueberry_bush", "plants:cattail_seeds", "plants:blueberry", "plants:cranberry", "materials:coral_beads", "tools:fiber_hat", "tools:straw_hat", "plants:bandage", "plants:poultice", "tools:fence", "tools:gate", "tools:fishing_rod", "tools:wooden_bow", "tools:torch", "tools:tallow_candle", "tools:chest", "tools:big_chest", "tools:drum", "tools:gusli"], "kind": "tools"}},
@@ -2929,6 +2957,10 @@ const SHOTS := {
 	"ui-book-axe-skill": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe"], "tab": "items", "card": ["item", "tools:stone_axe"]}},
 	"ui-book-world": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "campfire"], "events": ["night", "hungry", "cold", "wet", "rain", "hurt", "campfire", "station"], "tab": "world"}},
 	"ui-book-night": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "campfire"], "events": ["night", "hungry", "cold", "wet", "rain", "hurt", "campfire", "station"], "tab": "world", "card": ["guide", "core:night"]}},
+	# The loading screen's tips by topics, and the tips of one.
+	"ui-book-tips": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "campfire"], "tab": "tips"}},
+	"ui-book-tips-topic": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "campfire"], "tab": "tips", "card": ["guide", "core:tips_travel"]}},
+	"ui-book-tips-pc": {"time": 0.45, "season": 1, "menu": true, "book": {"seen": ["resources:fiber", "campfire"], "tab": "tips"}},
 	# Herbal tea: the cards of the two teas (what they do, how they are brewed) and of thyme.
 	"ui-book-thyme-tea": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "campfire", "tools:pot", "tools:drying_rack", "tools:waterskin", "tools:waterskin_full", "plants:thyme", "plants:mint", "plants:dried_thyme", "plants:dried_mint", "plants:thyme_tea", "plants:mint_tea"], "tab": "items", "card": ["item", "plants:thyme_tea"]}},
 	"ui-book-mint-tea": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "campfire", "tools:pot", "tools:drying_rack", "tools:waterskin", "tools:waterskin_full", "plants:thyme", "plants:mint", "plants:dried_thyme", "plants:dried_mint", "plants:thyme_tea", "plants:mint_tea"], "tab": "items", "card": ["item", "plants:mint_tea"]}},
@@ -3028,6 +3060,7 @@ const SHOTS := {
 			"settings/other/language": ["changed", "2026-12-20"]}},
 	"ui-news-changes": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "changes_tab": "all",
 		"news_all": true},
+	"ui-news-host": {"time": 0.42, "season": 1, "touch": true, "main_menu": "host", "host_tab": 2, "news_all": true},
 	"ui-test": {"time": 0.45, "season": 1, "touch": true, "test": true},
 	# «Настройки → Игра», «Автоматические действия» under «Упрощённый режим», in Russian: as they come, all on.
 	"ui-settings-auto": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "game",
@@ -3081,6 +3114,20 @@ const SHOTS := {
 		"menu_end": true, "press": ["_keep"]},
 	"ui-test-debug": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug"},
 	"ui-test-server": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "server"},
+	# «Тестирование» on a server (`on_server`, Config.cheats): its host's «Сервер» with the setting for chosen players;
+	# what a guest it lets cheat has (the button and the line in the chat, the pause menu, the three tabs), and one in the
+	# developer mode it does not.
+	"cheats-host": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "server",
+		"on_server": "host", "host_players": ["Лиса", "Миша", "Оля"], "host_away": ["Гоша"],
+		"host_commands": ["cheats listed", "cheats add Лиса"], "menu_end": true},
+	"cheats-let-hud": {"time": 0.45, "season": 1, "touch": true, "on_server": "let"},
+	"cheats-let-pause": {"time": 0.45, "season": 1, "touch": true, "menu": true, "on_server": "let"},
+	"cheats-let-world": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "world",
+		"on_server": "let"},
+	"cheats-let-player": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "player",
+		"on_server": "let"},
+	"cheats-refused": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "world",
+		"on_server": "refused"},
 	# The same on a server for checking, its end: the test mod (decision 189). The last shot of a run: the game stays «joined».
 	"ui-test-server-mod": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "server",
 		"playtest": true, "menu_end": true},
@@ -3323,6 +3370,8 @@ const SHOTS := {
 	"ui-main-menu-sky": {"time": 0.42, "season": 1, "touch": true, "main_menu": "sky", "menu_hour": 12.0},
 	"ui-main-menu-loading": {"time": 0.42, "season": 1, "touch": true, "main_menu": "loading", "menu_hour": 20.5},
 	"ui-main-menu-loading-pc": {"time": 0.42, "season": 1, "main_menu": "loading"},
+	"ui-main-menu-loading-anew": {"time": 0.42, "season": 1, "touch": true, "main_menu": "loading", "menu_hour": 20.5, "anew": true},
+	"ui-main-menu-loading-anew-pc": {"time": 0.42, "season": 1, "main_menu": "loading", "anew": true},
 	# Joining a server with other mods' files: the loading screen says how much of them came
 	# (decision 189); and where they are cleared, the settings' «Другое» tab.
 	"ui-mods-loading": {"time": 0.42, "season": 1, "touch": true, "main_menu": "loading", "menu_hour": 20.5, "progress": 0.08,
@@ -3400,6 +3449,10 @@ const SHOTS := {
 	"ui-main-menu-host-running-settings": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 1},
 	"ui-main-menu-host-access": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 2,
 		"host_commands": ["whitelist on", "whitelist add Лиса", "whitelist add Grisha", "ban Вредина"]},
+	# «Читы» of «Настройки» (Config.cheats): for nobody before the server starts, for chosen players as it runs.
+	"host-cheats-nobody": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 2},
+	"host-cheats-chosen": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 1,
+		"host_players": ["Лиса", "Миша", "Оля"], "host_away": ["Гоша"], "host_commands": ["cheats listed", "cheats add Лиса"]},
 	# The largest interface on a landscape screen: the first page and «Создать сервер»
 	# still fit (the column and the window scroll when they cannot).
 	"ui-main-menu-big": {"time": 0.42, "season": 1, "touch": true, "main_menu": "resume", "ui_size": 4},

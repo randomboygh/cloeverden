@@ -10,16 +10,20 @@ extends RefCounted
 
 const Content := preload("res://src/shared/content/content.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 
 ## The last starts kept, the newest first, a line each.
 const FILE := "user://starts.txt"
 const KEEP := 6
-## How long each part of the last loading took (msec, see keep_parts), and the shares of
-## the loading screen's strip the parts take before any loading was kept.
+## How long each part of the last loading took (msec, see keep_parts; the last one that built its shaders anew apart),
+## the shaders kept built since (keep_shaders), and the shares of the loading screen's strip the parts take before any
+## loading was kept.
 const PARTS_FILE := "user://load_parts.cfg"
+const SHADERS := "res://shaders"
 ## Scripts compiled slower than this on a computer's browser: its code runs uncompiled.
 const SLOW_SCRIPTS_MS := 10000.0
 const DEFAULT_SHARES := {"setup": 0.08, "build": 0.6, "warm": 0.12, "settle": 0.2}
+const ANEW_SHARES := {"setup": 0.04, "build": 0.22, "warm": 0.7, "settle": 0.04}
 
 ## The steps of this scene's start: name → Time.get_ticks_msec when it ended.
 static var marks := {}
@@ -36,8 +40,10 @@ static var spawn_ms := 0
 ## The world's chunks near the player: generated and meshed (msec).
 static var chunks_ms := 0
 static var mesh_ms := 0
-## The line of this start was kept in FILE.
-static var _kept := false
+## What the line of this start kept in FILE holds already (keep, add_to_kept): "start", then what was added.
+static var _kept := {}
+## Whether this start builds the shaders anew (shaders_anew), not asked yet at first.
+static var _anew: Variant = null
 
 
 ## A new scene starts: its steps are marked anew.
@@ -203,39 +209,50 @@ static func _on_page(ms: float) -> float:
 	return ms + (float(p.engine) if p.has("engine") and not again else 0.0)
 
 
-## The world is built: this start is kept as a short line in FILE, the newest first.
+## The main menu shows: this start is kept as a short line in FILE, the newest first. Its world may come only in a scene
+## started again (another world, the benchmark begun from the menu), or never: what comes later is added to the line.
 static func keep() -> void:
-	if _kept or again or not marks.has("world"):
+	if again or _kept.has("start"):
 		return
-	_kept = true
-	var short := Lang.f("%s: to menu %s s (%s), world %s s", [Time.get_datetime_string_from_system().replace("T", " ").left(16),
-		_s(_on_page(marks.get("menu", marks.world))), ", ".join(_steps(false)),
-		_s(marks.world - marks.get("load", marks.get("modules", marks.scene)))])
+	_kept.start = true
+	var short := Lang.f("%s: to menu %s s (%s)", [Time.get_datetime_string_from_system().replace("T", " ").left(16),
+		_s(_on_page(marks.get("menu", marks.get("world", marks.get("scene", 0))))), ", ".join(_steps(false))])
 	var lines := past()
 	lines.push_front(short)
-	var f := FileAccess.open(FILE, FileAccess.WRITE)
-	if f != null:
-		f.store_string("\n".join(lines.slice(0, KEEP)))
+	_write(lines)
 
 
-## Adds `more` (", warm-up 31.2 s") to this start's line kept in FILE, if it was kept.
-static func add_to_kept(more: String) -> void:
-	if not _kept:
+## A world is built, `what` it is ("world", the benchmark's told apart): the first one's time goes to this start's line.
+static func keep_world(what := "world") -> void:
+	# Straight into a world (a server's link), no menu before it.
+	keep()
+	add_to_kept(what, ", %s %s s" % [what,
+		_s(marks.world - marks.get("load", marks.get("modules", marks.scene)))])
+
+
+## Adds `more` (", warm-up 31.2 s") to this start's line kept in FILE, once for each `what`.
+static func add_to_kept(what: String, more: String) -> void:
+	if not _kept.has("start") or _kept.has(what):
 		return
 	var lines := past()
 	if lines.is_empty():
 		return
+	_kept[what] = true
 	lines[0] = str(lines[0]) + more
+	_write(lines)
+
+
+static func _write(lines: Array) -> void:
 	var f := FileAccess.open(FILE, FileAccess.WRITE)
 	if f != null:
 		f.store_string("\n".join(lines.slice(0, KEEP)))
 
 
-## The starts kept before this one, the newest first (past without this one's line, which
-## «Система» tells already as the loading's).
+## The starts kept before this one, the newest first: without this one's line while «System» tells it as the loading's;
+## in a scene started again (the benchmark's report) that tells the scene alone, so the line stays.
 static func before() -> Array:
 	var all := past()
-	return all.slice(1) if _kept else all
+	return all.slice(1) if _kept.has("start") and not again else all
 
 
 ## The starts kept before, the newest first (this one too once kept).
@@ -245,20 +262,58 @@ static func past() -> Array:
 	return Array(FileAccess.get_file_as_string(FILE).split("\n", false))
 
 
+## Whether the device has the game's shaders still to build: it keeps them built, but from other ones or for another
+## graphics driver (the first start, the first after an update of either), and none was warmed up since. Never in the
+## browser, which keeps none: there every start builds them.
+static func shaders_anew() -> bool:
+	if _anew == null:
+		var cfg := ConfigFile.new()
+		cfg.load(PARTS_FILE)
+		_anew = not OS.has_feature("web") and cfg.get_value("shaders", "key", "") != _shaders_key()
+	return _anew
+
+
+## The shaders are built and kept on the device (the warm-up is over).
+static func keep_shaders() -> void:
+	if OS.has_feature("web"):
+		return
+	_anew = false
+	var cfg := ConfigFile.new()
+	cfg.load(PARTS_FILE)
+	cfg.set_value("shaders", "key", _shaders_key())
+	cfg.save(PARTS_FILE)
+
+
+## What the shaders kept built are built from: their code (the engine's own names for it where the build has them), the
+## engine and the graphics driver.
+static func _shaders_key() -> String:
+	var code := ""
+	if FileAccess.file_exists(ShaderEntries.NAMES):
+		code = FileAccess.get_md5(ShaderEntries.NAMES)
+	else:
+		for file in DirAccess.get_files_at(SHADERS):
+			code += FileAccess.get_md5(SHADERS.path_join(file))
+	return " · ".join([code.md5_text(), Engine.get_version_info().string, RenderingServer.get_video_adapter_name(),
+		RenderingServer.get_video_adapter_api_version()])
+
+
 ## The share of the loading screen's strip each of `parts` takes: what it took of the
-## time the last loading (keep_parts), else DEFAULT_SHARES; a part never under 3 %.
-static func part_shares(parts: Array) -> Dictionary:
+## time the last loading (keep_parts), else DEFAULT_SHARES; a part never under 3 %. With `anew` by the last loading
+## that built the shaders anew, else ANEW_SHARES.
+static func part_shares(parts: Array, anew := false) -> Dictionary:
+	var section := "ms_anew" if anew else "ms"
+	var usual := ANEW_SHARES if anew else DEFAULT_SHARES
 	var cfg := ConfigFile.new()
 	var ms := {}
 	var total := 0.0
 	if cfg.load(PARTS_FILE) == OK:
 		for p: String in parts:
-			ms[p] = maxf(float(cfg.get_value("ms", p, 0.0)), 0.0)
+			ms[p] = maxf(float(cfg.get_value(section, p, 0.0)), 0.0)
 			total += ms[p]
 	var shares := {}
 	var sum := 0.0
 	for p: String in parts:
-		shares[p] = maxf(ms[p] / total if total > 0.0 else float(DEFAULT_SHARES.get(p, 0.1)), 0.03)
+		shares[p] = maxf(ms[p] / total if total > 0.0 else float(usual.get(p, 0.1)), 0.03)
 		sum += shares[p]
 	for p: String in parts:
 		shares[p] /= sum
@@ -274,9 +329,14 @@ static func last_part_ms(part: String, fallback: float) -> float:
 	return v if v > 0.0 else fallback
 
 
-## Keeps how long each part of this loading took (msec by part), for the next one.
-static func keep_parts(times: Dictionary) -> void:
+## Keeps how long each part of this loading took (msec by part), for the next one (`anew`: the next that builds the
+## shaders anew).
+static func keep_parts(times: Dictionary, anew := false) -> void:
+	var section := "ms_anew" if anew else "ms"
 	var cfg := ConfigFile.new()
+	cfg.load(PARTS_FILE)
+	if cfg.has_section(section):
+		cfg.erase_section(section)
 	for p: String in times:
-		cfg.set_value("ms", p, int(times[p]))
+		cfg.set_value(section, p, int(times[p]))
 	cfg.save(PARTS_FILE)

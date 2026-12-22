@@ -39,7 +39,23 @@ const LIT_ENERGY := Vector2(0.6, 0.9)
 const LIT_APART := 3.0
 
 ## True for the set of the cells that cast light (lit always, in Mat.lights colours).
-var lit := false
+var lit := false:
+	set(value):
+		lit = value
+		if lit:
+			reach = LIT_REACH
+			energy = LIT_ENERGY
+			apart = LIT_APART
+			breath.y = 1.7
+			under_snow = false
+## How a set shines, the mushrooms' as it is: how far round a spot and how bright (REACH, ENERGY), how near each other
+## spots share a light, how much and how fast it comes and goes, and whether snow covers it. The cells that cast light
+## have theirs by `lit`, the fires round a crater by CraterFires.
+var reach := REACH
+var energy := ENERGY
+var apart := APART
+var breath := Vector2(0.1, 1.1)
+var under_snow := true
 ## The height of the sea's surface (world units): mushrooms below it glow by day too.
 var sea_top := INF
 ## Where the spots of each shown chunk stand, by its key, and for `lit` the material of
@@ -70,6 +86,12 @@ func _ready() -> void:
 		places.append(Vector3.INF)
 
 
+## All its lights shine in colour `c` from now on.
+func tint(c: Color) -> void:
+	for light in lights:
+		light.light_color = c
+
+
 ## Notes the spots of chunk `key` (none when it goes) and, for `lit`, their materials.
 func set_spots(key: Vector2i, at: PackedVector3Array, of := PackedByteArray()) -> void:
 	if at.is_empty():
@@ -92,7 +114,7 @@ func set_spots(key: Vector2i, at: PackedVector3Array, of := PackedByteArray()) -
 ## makes it and as the snow of `clock` (Clock) leaves them.
 func update(delta: float, view: Vector2, sky, clock) -> void:
 	var night := 1.0 if lit else smoothstep(0.6, 0.15, sky.daylight)
-	var snow := 1.0 if lit else 1.0 - smoothstep(0.25, 0.4, clock.snow)
+	var snow := 1.0 - smoothstep(0.25, 0.4, clock.snow) if under_snow else 1.0
 	if spots.is_empty() or (night <= 0.0 and sea_top == INF) or snow <= 0.0:
 		for light in lights:
 			light.visible = false
@@ -112,9 +134,9 @@ func update(delta: float, view: Vector2, sky, clock) -> void:
 		# Placed where the view draws it now (a turn of the view moves it), breathing
 		# slowly as the caps do (lava a little quicker).
 		light.position = PixelView.shear(p + Vector3(0.0, LIFT, 0.0))
-		PixelView.set_light_range(light, PixelView.light_range(LIT_REACH if lit else REACH))
+		PixelView.set_light_range(light, PixelView.light_range(reach))
 		var shown := maxf(night, _deep(p)) * snow
-		light.light_energy = brightness(p, lit) * shown * (0.9 + 0.1 * sin(_clock * (1.7 if lit else 1.1) + float(i) * 1.7))
+		light.light_energy = brightness(p, energy) * shown * (1.0 - breath.x + breath.x * sin(_clock * breath.y + float(i) * 1.7))
 
 
 ## How much the dark of the depths lights a mushroom at `p`: none above the sea's
@@ -125,11 +147,10 @@ func _deep(p: Vector3) -> float:
 	return clampf((sea_top - p.y) / (WorldData.CELL * 4.0), 0.0, 1.0)
 
 
-## How bright the light of the spot at `p` is: the same each time, but not the same as
+## How bright the light of the spot at `p` is, between `e`: the same each time, but not the same as
 ## the next spot's.
-static func brightness(p: Vector3, of_lit := false) -> float:
+static func brightness(p: Vector3, e: Vector2) -> float:
 	var k := fposmod(sin(p.x * 12.9898 + p.z * 78.233) * 43758.5453, 1.0)
-	var e := LIT_ENERGY if of_lit else ENERGY
 	return lerpf(e.x, e.y, k)
 
 
@@ -153,7 +174,6 @@ func _pick(view: Vector2, night: float) -> void:
 			if d < NEAR * NEAR:
 				near.append([d, p, of[j] if j < of.size() else -1])
 	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	var apart := LIT_APART if lit else APART
 	var chosen: Array[Vector3] = []
 	for e: Array in near:
 		if chosen.size() >= most:

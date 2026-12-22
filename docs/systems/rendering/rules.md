@@ -23,6 +23,11 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   wall's foot, on a wall's foot over level ground, round the outer corner of a wall on the level top diagonal to it (`_top_corners`, flag bits `CORNER_CONTACT`), on an inner vertical corner, on a wall's top under an overhang,
   and at the foot of straight diagonal walls; rounded diagonals (soil, sand) and the sides of curved slopes get
   none, nor does a top beside a curved slope rising (the user's pick 2026-12-18; shots in the library's `cloeverden-builds/light/ambient-occlusion/`).
+  Wood that draws a body of its own in its cells of log (a grown tree, a stump, a broken trunk, a young tree, a log or a
+  fallen trunk lying in the woods) is no wall there, as its bark stands well inside the cell or far out of it: the tops
+  round it carry where the bark is, over their `UV`, and the shader counts the texels from the bark itself
+  (`src/client/world/wood_shade.gd`, `wood_gap`); so does the ground under a player's pillar of logs, a texel narrower
+  than its cell. Only a top may be marked so, never a face with material 63 or a trunk's cut, which read their `UV`.
 - The texture maps over the world (the roof, heat, biomes) wrap every `RoofMap.WRAP` cells (`wrap_size`). A chunk
   `RoofMap.SLOTS` chunks away fills the same texels, and a chunk the player changed is kept in memory, not made
   again on the way back: the roof map remembers whose each slot is (`RoofMap.owns`), the streamer fills a chunk anew
@@ -69,7 +74,7 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   (2) round it: a room or a cave, not a porch's eaves over the sunlit yard (a lantern by the door lit it yellow
   at noon). A torch and a placed fire dim as they burn
   down (`Sky.charge_gain`, to the end `BURNT_GAIN`; a cold light, an item's `cold_light`, shines steady in its colour,
-  `Player.light_of`), a campfire — by the remaining fuel (`Effects`
+  a flame with a `flame_tint`, burning sulphur's blue, in its own: `Items.light_tint`, `Player.light_of`), a campfire — by the remaining fuel (`Effects`
   `fire.base`). With no light held, a thing worn that glows (an item's `worn_light` with its `cold_light`: a
   crystal pendant, `Character.light_worn`, `Items.worn_glow`) widens the player's faint glow to its reach in its
   colour at `Sky.WORN_ENERGY`, steady and with no shadow; the others' glow the same (`Others._light_hands`).

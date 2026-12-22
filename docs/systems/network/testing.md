@@ -26,8 +26,8 @@ one who entered a host). In the game «Testing» → the tab «Server» is divid
 (`SettingsMenu._server_rows`): «Test server (GitHub)» — start and connect, and on it itself — extend by an
 hour and stop; «This server» (on a server) — add and remove a bot, the test or a new world on the server, for a
 server made here — a move into this device's worlds, for someone else's — their list into the chat, stop the
-server, «Cheats on the server»; for a player with no role on an ordinary server — only a line that the host
-manages this. In single player on a computer — «Make the world a server and call a bot»
+server; for a player with no role on an ordinary server — only a line that the host manages this; and under
+the strip «Cheats» who may cheat here (below). In single player on a computer — «Make the world a server and call a bot»
 (`Settings.host_with_bot`: the world is saved and started as a server, as in «Create a server», with `bots` =
 1), in the browser — a line that one's own server and bots are in the PC version (`Settings.test_server` sends
 «/test …», the reply is in the chat). **The test mod** (`src/server/test_mod.gd`, `TestMod`, decision 189) is how
@@ -40,20 +40,42 @@ pitch and number: a reload the games in the world take), «/test mod off» takes
 the bags). Only a server that is its own process (not one made in a game: that one reads what the game reads); a
 build without raw pictures (a phone's) paints no animals. On the page it is the section «Test mod»: the switch
 «With the test mod» (`Settings.test_mod`: the mod's icon `ModFiles.TEST_MARK` is among the server's files the
-game plays with) and «Change the mod and reload». The page's switches take effect one way only: they go to the
+game plays with) and «Change the mod and reload».
+
+**Who may cheat on a server** is one setting of the server (the user's ask of 2026-12-22), `Config.cheats`
+(`Config.CHEATS`): `off` — nobody, as a server comes; `host` — its owner and hosts; `listed` — they and the
+players the owner chose (`access.cheaters`, kept with the world by the hash of their key); `all` — everyone.
+`Server.may_cheat(key)` decides, asked anew for every message (`Requests.may_cheat`, and `may_debug` with it: AI
+debugging); a server for checking is `all` unless `--cheats` says otherwise. It is set before the start and while
+the server runs: the section «Cheats» of the «Settings» of its window (`HostScreen._build_cheats`; with «chosen
+players» a switch for each player here and for the ones chosen who are away, `ServerLink.cheat_players`), the
+same rows on «Testing» → «Server» for its owner (`SettingsMenu._cheats_rows`), `server.cfg`, `--cheats` and the
+owner's command `cheats off|host|listed|all|add <who>|remove <name>`, which writes the file too (`Config.keep`).
+Each player's game is told by the event `cheats_may` whether it may, the setting and the clock's own pace, after
+the welcome and whenever that changes (`Server._tell_cheats`, with a line in the chat when it is let or no more).
+There is no switch of the game's own: where the server lets the player cheat, «Testing» simply works
+(`Settings.may_cheat`), and opens without the developer mode (`Settings.testing_here`: the flask button and the
+pause menu's row, `Hud.show_testing`) with the tabs `SettingsMenu.CHEAT_TABS` («World», «Player», «Markers») and no
+«Save». Taken away, it puts the player's own switches back (`Cheats.put_back`); the world's stay for the others who
+may and go once nobody may (`Cheats.put_world_back`: the rules, pace, air, wind, moon and weather as the server has
+them; «Defaults» on a server asks for the same by `world_back`). Several who may cheat do not undo each other: a game
+sends only what differs from what the server has (`Settings.send_cheats`, `_cheats_known`), and the switches that are
+everyone's (`Settings.SHARED`) are taken from the server's rules and clock as they come (`take_shared`), so the page
+shows them as they are. Tests: `security_test` `_test_cheats_setting`, `_test_cheats_told`, `_test_cheats_kept`,
+`server_test` `_run_game_cheats`. Shots `host-cheats-*`, `cheats-*` (shot key `on_server`).
+
+The page's switches take effect one way only: they go to the
 world's server as `Protocol.CHEATS` (`Settings.send_cheats` on every `apply` and once the season, weather, moon,
 hour), in a world of this device too (its `LocalHost` sets `Requests.may_cheat`, and `LocalHost.set_world` gives
 the game's own day speed and real weather as a server's `Config`); one table `Settings.CHEAT_SWITCHES` names each
 switch's field and key on the wire, and «off» sends `cheats_of(_test_defaults)`, every key as the game comes
-(`security_test` `_test_cheats_off`). Over a socket the switch «Cheats on the server» sends them — on a
-server for checking and from the host of any server `src/server/cheats.gd` takes them: speed
+(`security_test` `_test_cheats_off`). `src/server/cheats.gd` takes them from one who may cheat: speed
 and pace of work, jumps in the air (`Player.cheat_air`), walking through everything (`Body.noclip`, «Noclip» on
 «Player»; the benchmark's walks turn it on), skills' growth, overload, endless resources («Endless resources»,
 `Inventory.endless`: what is eaten, drunk, built, crafted, burnt, shot or worn down stays in the bag; `remove`,
 `use_slot`, `wear_tool` and `set_water` take nothing, moving and throwing away take as ever), hunger, thirst, tiredness,
-cold — one's own; building, wear, making, free items, animals' attacks, the clock — the whole world's
-(`Requests.may_cheat` = `Config.playtest` or a host; on a server for checking AI debugging is for everyone
-too); once, `at` puts the body at a point (`Player.teleport`): the «Go» of the «Markers» tab
+cold — one's own (`Cheats.OWN`); building, wear, making, free items, animals' attacks, the clock — the whole
+world's; once, `at` puts the body at a point (`Player.teleport`): the «Go» of the «Markers» tab
 (`Character.go_to_column`, again when it lands) and «To the place of death»; once, `slow_death` («Gentle death» on
 «Player», `Settings.slow_death`); once, the benchmark's (`src/client/ui/benchmark.gd`) `weather_now` (the weather as strong
 as it gets at once, `Clock.settle_weather`) and `weather_state` (the weather's strengths and what it left on the ground
@@ -62,11 +84,11 @@ put back, `Clock.set_state`: the fields of `Clock.STATE_MOST`, each a number cla
 false puts every fire out with nothing burnt, `Wildfire.put_out`); a season picked begins by `Clock.set_season` (a spring has the leaves back, the
 change is told); free building turned on gives the one asking a block of each kind their bag lacks: `Vitals.slow_death` leaves health 1 and food,
 water, warmth, energy and stamina at their least, dead in a few seconds, and every window closes
-(`Hud.close_windows`). With the switch off (or refused by the
-server, which turns it off) the tabs «World», «Player» and «Markers» show their switches and «Go» faded with a line
-saying why (`Settings.may_cheat`, `SettingsMenu._cheats_note`); «Give tools» and «Clear territory» are requests of their own
+(`Hud.close_windows`). In the developer mode on a server
+that does not let the player cheat the tabs «World», «Player» and «Markers» show their switches and «Go» faded with a
+line saying why (`Settings.may_cheat`, `SettingsMenu._cheats_note`), where it does a line says which are everyone's; «Give tools» and «Clear territory» are requests of their own
 with the same right (`Protocol.KIT` → `Cheats.give_kit`, `Protocol.CLEAR_LAND` → `Territory.clear_painted`,
-answered with how many squares went; a host's go to the log as `cheats`), so they work in a world of this device and
+answered with how many squares went; off a server for checking they go to its log as `cheats`), so they work in a world of this device and
 wherever the switches are taken (audit NET-11). The link is the status `playtest-link` of the launch's commit. Where no process of the game can be started (a server made on a phone, `TestCommands.can_start_bots`), a bot is played by
 the server itself: `Server.add_bot` makes an account with no connection (`Account.bot`: it never lingers and goes, it
 is not saved, its events are dropped), `src/server/server_bot.gd` (`ServerBot`, stepped by `TestCommands._process`)
@@ -76,8 +98,8 @@ game's bot (both extend `src/shared/game/bot_brain.gd`: the pace, `TASKS`, `LINE
 few seconds takes a task (`TASKS`): walks near the spawn point, writes in the chat, a gesture, drops a thing,
 puts a sign with an inscription and a campfire, chops a tree nearby, hunts an animal with `health` nearby (the
 animals answer by their own rules); takes things `CRAFT_FREE` by recipe, a dead one revives itself; enters with
-no key (each time as a new player: the bots of one machine would otherwise share a key and knock each other
-out) and goes with `Engine.max_fps = Bot.FPS`, so as not to take the processor from the server. Once per
+a key pair made for the run (each time as a new player: the bots of one machine would otherwise share the device's and
+knock each other out) and goes with `Engine.max_fps = Bot.FPS`, so as not to take the processor from the server. Once per
 `LOAD_EVERY` when there are players the server writes frames per second and the longest frame into the log.
 «Testing» → «Start the test server» opens the workflow's page, «Join the test server» finds the address
 through GitHub's open API (`src/client/net/playtest.gd`: a running launch → the status of its commit) and
@@ -85,26 +107,30 @@ enters under the name from `ServerList`.
 
 **Tests.** `tests/unit/mod_files_test.gd` (the mods' files: the list of a set and its hash, the server's side
 and the game's over a wire inside the test, the game playing with the files taken, the cache). `tests/server_test.gd`
-(`_mods`: the refusal `mods`, the list and files over a socket, `hello` again on the same link, a reload told to
+(`_mods`: the refusal `mods`, the list and files over a socket, `enter` again on the same link, a reload told to
 the players; `_reload_reaches`: a game in the world takes a reload; `_game_takes_mods`: the game joins a server
 with other files, takes them, restarts its scene and plays with them; and the server's scene in the test's process, bots through `socket.gd`: the entry
 and the welcome with the world, the entry events — `you`, `clock`, `props`, `teleport`, each animal once;
 refusals — version, password, a full server, a word before `hello`; the body from `input`, digging and the
 queue's pause through a socket with events before the reply, the animals' and clock's snapshots go, the chunks
-around the body come as the world's records; a broken link — the character waits, a return by the key as the
-same one with the same bag, the request numbers anew; then the game itself (`scenes/main.tscn` with
+around the body come as the world's records; a broken link — the character waits, a return by the device's key as the
+same one with the same bag; `_restart`, `_copied` — the same character at another port, in a copy of the world's folder
+and by a key a server gave before protocol 16, the request numbers anew; then the game itself (`scenes/main.tscn` with
 `join_url`) enters the server: the world from the sent chunks, the body where the server put it, the copies of
 things, animals and the clock are full, another player's digging and one's own change the copy's cells, what
 was dug lies on the ground as a list; `bye` and a short wait; `who`, `say`, `kick` with code 4001, `stop` — the
 port is closed, nobody enters; one's own server from the menu `LocalHost.host` and the host's commands give /
 tp / ban / unban / whitelist with refusals by key and name; the С7 tunnel with a fake cloudflared — a script
 that prints an address: the address, the link in the log, the process killed on `stop`; `url_in`,
-`--tunnel`). `tests/unit/net_test.gd` (messages there and back), `net_requests_test.gd` (through the loop: entry with `clock` and
+`--tunnel`). `tests/unit/seal_test.gd` and `security_test.gd` `_test_identity` — [identity.md](identity.md). `tests/unit/net_test.gd` (messages there and back), `net_requests_test.gd` (through the loop: entry with `clock` and
 `props`, `input`, digging, crafting and a tick with the events `you`/`shop`/`made` before the reply, `vitals`
 only on a change, a chest by a cell and its `chest`, a thing by a cell into the copy and out of it, a campfire
 put out, an animal born / running / pushed / left in the copy (`snap` only when it moved), a drop and `drops`,
 death and `revive` with `teleport`, `say` once; a clock snapshot of another shape is refused; a request that
-does not fit; a repeat and a stale number; leaving — and nothing more about the world); `_test_layers` in
+does not fit; a repeat and a stale number; leaving — and nothing more about the world), `far_world_test.gd` (a player over a
+socket far from a base: nothing they are told names what it holds; near it all of it is told once, walked off the lights,
+blueprint and beasts go, back again it is as it is by then; the feed goes through `Mirror` into the client's own copies;
+a big store in parts; the team's things; a rejoin; the loop tells all); `_test_layers` in
 `content_test.gd` (`net/` loads only `content/`, `src/server/` does not load `src/client/`, the client loads
 `src/server/` only from `local_host.gd`); `save_test` (death through the server, a dead world, the server node
 under the root and goes away with the scene), `progress_test`, `frame_test` play through the loop.

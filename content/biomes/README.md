@@ -61,7 +61,9 @@ content/biomes/
   birch_grove/, pine_wood/, "Birch grove", "Pine wood", "Steppe": biomes added by whole bundles — a climate
   steppe/                  window inside meadow, taiga and desert, species and bushes of other bundles
     data/creatures.yaml    of "Plants" (birch, pine, rowan, dog rose, currant) and patches to the beasts
-                           of "Animals" that live here (biomes+)
+                           of "Animals" that live here (biomes+); the steppe has its blooms besides: rare
+                           phenomena (data/phenomena.yaml), their flowers and what they give (feather grass and
+                           the dry bouquet, tulip bulbs and garden tulips, poppy seeds), the book's article
 ```
 
 ## How it works
