@@ -23,6 +23,7 @@ nearest script loading it that a test does name, or «no test reaches it».
 | Integration | saving and loading the game, the server and clients over the network | `tests/save_test.gd`, `tests/server_test.gd` |
 | System | the path from an empty bag to every recipe by the game's calls; frames in the game's scenarios | `tests/progress_test.gd`, `tests/frame_test.gd` |
 | End-to-end | the web build in Chrome as PC, phone, upright phone | `tests/browser_smoke.mjs` (CI) |
+| A long game | half an hour of walking in Chrome: the memory, the objects, the frames | `tools/long_session.mjs` (every night, `nightly.yml`) |
 
 ## Systems, tests and goals
 
@@ -56,7 +57,7 @@ The numbers in brackets are the `_test_*` functions in the file (`grep -c "^func
 | What | Why not automatically | How to check |
 |---|---|---|
 | How the picture looks (shaders, light, the cave slice) | CI has no GPU, the software render does not show the flicker of phone GPUs | screenshots `tools/shot.gd` under xvfb, a check on the user's phone |
-| FPS and freezes on a phone | CI is 10× faster than a phone in GDScript, draws in software. Seen without a phone: work the size of a chunk in a frame, also without worker threads, as in the browser (`frame_test`, `frame_browser`), and what a PR adds to the start and to a frame's code in a browser slowed down fourfold (the CI job `phone`) | the stats panel F3 and the «Freeze log» on the phone, the benchmark on the devices below |
+| FPS and freezes on a phone | CI is 10× faster than a phone in GDScript, draws in software. Seen without a phone: work the size of a chunk in a frame, also without worker threads, as in the browser (`frame_test`, `frame_browser`), and what a PR adds to the start and to a frame's code in a browser slowed down fourfold (the CI job `phone`), and whether the memory or the frames get worse over half an hour of the game (the nightly run, `tools/long_session.mjs`) | the stats panel F3 and the «Freeze log» on the phone, the benchmark on the devices below |
 | Sound by ear | no ears | the demo in the library `sound/` |
 | Touches on a real phone | the emulation in the smoke test is only DPR and touch events | the user |
 

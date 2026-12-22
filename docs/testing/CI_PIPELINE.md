@@ -1,6 +1,7 @@
 # CI: how the pipeline is built
 
-Status: ACTIVE. The file: `.github/workflows/build.yml`, the Godot setup — `.github/actions/godot/`. How to
+Status: ACTIVE. The files: `.github/workflows/build.yml` and, once a night, `nightly.yml`
+([The nightly run](#the-nightly-run)); the Godot setup — `.github/actions/godot/`. How to
 run the same locally — [TESTING_GUIDE.md](TESTING_GUIDE.md). A Russian copy:
 [CI_PIPELINE_RU.md](CI_PIPELINE_RU.md).
 
@@ -12,6 +13,7 @@ run the same locally — [TESTING_GUIDE.md](TESTING_GUIDE.md). A Russian copy:
 | A push to `main` (a PR's merge) | everything, always: `main` is the safety net for what a PR skipped and for two PRs green apart that break together (#513 + #514); if all jobs succeed — publishing. The one exception: when every file changed since the release marked Latest is docs (`docs/`, a Markdown file at the root, the PR template: none goes into a build, `tools/docs_only.py`), the job `changes` says `build=false` and only `lint` runs — no tests, builds, release or deploy (the PR's run checked the docs; #949 alone took 13 minutes and made a 169 MB release) |
 | By hand: Actions → Test and build → Run workflow | everything, as in `main`, with no publishing (it is only for `main`) |
 | By hand: Actions → Playtest server → Run workflow | not a check: `.github/workflows/playtest.yml` runs the game's server from `main` behind a Cloudflare tunnel for the given minutes (up to 300) with bots (`--join … --bot`, `src/client/input/bot.gd`; by default the test world, 3 bots, 120 minutes, free items), the link for a phone is in the step «Link for the phone: open this step» and in the status `playtest-link`, the game finds it itself («Testing» → «Join the test server»); the world is not saved |
+| Every night at 03:43 in Moscow; by hand: Actions → Nightly → Run workflow (any branch's newest web build, for as many minutes as asked) | `.github/workflows/nightly.yml`: half an hour of the game in a browser, for what grows with the time played ([The nightly run](#the-nightly-run)). A PR that changes the check itself (the workflow, `tools/long_session.mjs`, `tools/browser_game.mjs`) plays it too, on its own newest web build (not a required check) |
 
 A new push to the same PR cancels its previous run. On `main` runs are not cancelled, and each push has a
 concurrency group of its own (one group keeps only one pending run, so a third merge in a burst cancelled the
@@ -47,6 +49,39 @@ only on green CI. So that GitHub itself does not let a red PR be merged, in the 
 Require status checks to pass; there is no classic branch rule) mark the jobs `lint`, `checks`, `tests`,
 `progress (hunting)`, `progress (metal)`, `progress (other)`, `frames`, `export`, `pc`, `android`. `smoke (…)` is not put there: on a PR with
 no client changes it is skipped; nor are `perf` and `phone`, which measure (`phone` till it has proved itself).
+
+## The nightly run
+
+What only a long game shows: the memory and the frames that get worse with the time played (the user's pick 2026-12-22,
+decision 241). The job `browser` of `.github/workflows/nightly.yml` takes the web build of main's newest run that has one
+(the artifact `cloeverden-web`; none in the last 7 days: nothing new to play, green) and plays it for 32 minutes in
+headless Chrome (`tools/long_session.mjs`):
+
+- **How.** Laps of four minutes, each a whole game day, all the same: round a square of land in two and a half minutes,
+  a stop on its last side, and the last minute standing at the start. The land on the way is made and built anew every
+  lap. At the end of each the place, the hour and the land kept round it are the same, so what the game holds is the
+  same too, but for what it never let go of. (With another way every lap the memory grew by 20 to 40 MB an hour, no
+  leak: land met for the first time brings its plants, its beasts and its piece of the map.)
+- **What.** Every minute: the engine's memory in use, counted block by block in its heap (the heap's length says little:
+  a hundred megabytes lie free in it), in all and in the blocks under a megabyte (a large table that has filled up is
+  laid out anew twice as long, megabytes at a stroke, and is no leak); the page's own memory after its garbage is
+  collected, the video memory, the objects and nodes, the GL objects, the frames and the freezes (a frame whose code
+  took over 100 ms).
+- **Red** when from the middle one of laps 3–5 to the middle one of laps 6–8 something grew by more an hour than its
+  limit (`MEASURES` in the script); also on a script error, a crash of the page, a game that has not answered for three
+  minutes, a walk that does not go or come home, a number the game no longer tells. The build before #1683, whose engine
+  and page both leaked, grew by 77 MB an hour in the engine's blocks under a megabyte, 129 in all, and by 21 in the
+  page: well over the limits of 20, 60 and 15.
+- **Where to look.** The run's summary: what grew, the table of the measures with a curve, the sizes of the engine's
+  blocks that grew the most, every minute's row. The artifact `long-session` (30 days): the rows with every size of
+  block, the game's console, a picture of the end. What to do with a red one: [TESTING_GUIDE.md](TESTING_GUIDE.md),
+  «Diagnostics».
+- **What it does not see.** What grows only with new land, in windows, in crafting and building, with other players: it
+  walks one way. What a video card holds beyond the engine's own count: nothing is drawn.
+- **Who sees red.** GitHub writes to the one who last changed the schedule (their account's notification settings), and
+  the weekly performance check reads the week's runs. It blocks nothing.
+- GitHub starts a schedule late when it is busy, most of all at the full hours, and turns it off after 60 days without a
+  commit.
 
 ## Releases
 
@@ -98,7 +133,7 @@ Every build of `main` that passed every job is a release on GitHub (Releases), m
 ## Security
 
 - The token's default rights are read only (`contents: read`); `changes`, `export`, `pc` also read the PR
-  (`pull-requests: read`), `phone` takes main's web build out of its run (`actions: read`), `release` writes a release
+  (`pull-requests: read`), `phone` and the nightly run take main's web build out of its run (`actions: read`), `release` writes a release
   and its tag (`contents: write`), `deploy` — Pages (`pages: write`, `id-token: write`). A PR's code gets no write rights.
 - The secrets: the built-in `GITHUB_TOKEN` and the Android signing key `ANDROID_KEYSTORE`,
   `ANDROID_KEYSTORE_PASSWORD` (only the `android` job reads them, and only in a build of `main`: a PR's APK is
@@ -117,7 +152,7 @@ Every build of `main` that passed every job is a release on GitHub (Releases), m
   from `.github/actions/godot/SHA512-SUMS`; for a new Godot version two lines from the `SHA512-SUMS.txt` of
   its release are added there, otherwise the job fails with a clear error. The cache is keyed by the version
   and these sums.
-- `playwright-core` for the smoke test and `phone` is pinned by version (`1.64.1`), with no lock file.
+- `playwright-core` for the smoke test, `phone` and the nightly run is pinned by version (`1.64.1`), with no lock file.
 - Every test writes to its own `user://` (`XDG_DATA_HOME`), the developer's saves are not touched; the tests
   call no external services (the server test listens on localhost:7791).
 - Checking the code and publishing are separated: only `release` and `deploy` publish, only into `main`, only
