@@ -3229,6 +3229,9 @@ func _station_recipes(main: Node) -> void:
 	await _frames(4)
 	var open_at := func(e: Dictionary) -> void:
 		hud.open_prop(main.placed.at(e.cell))
+	# What the hammer on the strip of a station's slots does.
+	var recipes_of := func(e: Dictionary) -> void:
+		hud.bag.show_station(main.placed.at(e.cell))
 	var screen: Vector2i = root.size
 	root.size = Vector2i(360, 800)
 	await _frames(4)
@@ -3261,6 +3264,10 @@ func _station_recipes(main: Node) -> void:
 	_news({})
 	open_at.call(set_down[3])
 	await _frames(4)
+	_check(hud.bag._tab == "bag" and hud.bag._station().get("cell") == set_down[3].cell and not craft.is_visible_in_tree(),
+		"a drying rack one can make something at opens its slots over the bag's: %s" % [hud.bag._tab])
+	recipes_of.call(set_down[3])
+	await _frames(4)
 	var shown: Array = craft._cells.keys().filter(func(id: String) -> bool: return craft._cells[id].visible)
 	_check(main.workshop.knowledge.locked(["tools:drying_rack"]).has("plants:dried_berries") and craft.closed_here.is_empty()
 		and shown == ["animals:jerky"] and craft._make.visible, "a drying rack with jerky open keeps the dried berries' level to itself: %s" % [shown])
@@ -3276,6 +3283,9 @@ func _station_recipes(main: Node) -> void:
 		and craft._empty.text == "[station_opens_with_materials]",
 		"a loom before any thread was had says what opens its recipes: «%s», «%s»" % [craft._chosen, craft._empty.text])
 	open_at.call(set_down[4])
+	await _frames(4)
+	_check(hud.bag._tab == "bag" and hud.bag._station().get("cell") == set_down[4].cell, "a kiln with bricks in it opens its slots, whatever one can make at it")
+	recipes_of.call(set_down[4])
 	await _frames(4)
 	_check(craft._tabs.chosen == "@tools:kiln" and craft._empty.is_visible_in_tree() and craft._work.is_visible_in_tree()
 		and craft._work._lines[0].cells[0].slot.number == "3", "a kiln before any clay was had says so too, and shows the bricks another left in it")
@@ -3941,6 +3951,72 @@ func _yard_by_tap(main: Node) -> void:
 	bag.from_dict(kept)
 	bag.changed.emit()
 	await _frames(2)
+
+
+## A kiln tapped opens its slots over the bag's (decision 268): clay chosen in the bag goes into it by the main button with
+## the picture of the brick it turns into, may be made tiles instead, comes back whole while it is not ready, and the
+## bricks ready are taken out.
+func _kiln_by_hand(main: Node) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var placed = main.session.placed
+	var inv = main.host.player.inventory
+	var kept := _bags_emptied(main)
+	for e: Dictionary in placed.stores_near(main.host.player.position, 10.0):
+		placed.take_away(e)
+	var feet := _bare_ground(main)
+	var was := root.size
+	root.size = Vector2i(400, 870)
+	for skills in [main.host.player.skills, main.character.skills]:
+		skills.gain("craft", 100000.0)
+		skills.gain("build", 100000.0)
+	var clay := "resources:clay"
+	var kiln: Dictionary = placed.put("tools:kiln", feet + Vector3i(3, 0, -1), {"fuel": 3000.0})
+	var row: int = inv.HOTBAR
+	await _in_bag(main, {row: [clay, 12], row + 1: ["resources:stone", 5]})
+	hud.open_prop(main.placed.at(kiln.cell))
+	await _frames(4)
+	_check(bag._tab == "bag" and bag.chests.size() == 1 and bag._station().get("cell") == kiln.cell
+		and bag.chest_grids[0].grid.global_position.y < bag._grid.global_position.y, "a kiln tapped opens its slots over the bag's")
+	bag.tap_slot(row + 1)
+	await _frames(2)
+	_check(bag._use.tooltip_text != "[lay_into_the_station]" and bag.slots[row + 1].fade < 1.0 and bag.slots[row].fade == 1.0,
+		"a stone has nothing to do there and is dim: %s" % bag._use.tooltip_text)
+	bag.tap_slot(row)
+	await _frames(2)
+	_check(bag._use.tooltip_text == "[lay_into_the_station]" and not bag._use.disabled, "clay chosen goes into the kiln by the main button: %s" % bag._use.tooltip_text)
+	await _tap(bag._use)
+	await _until(func() -> bool: return main.placed.at(kiln.cell).items.works.has(0))
+	_check(inv.count(clay) == 0 and kiln.items.slots[0] != null and kiln.items.slots[0][0] == clay and kiln.items.made_of(0) == ["materials:brick", 12],
+		"twelve clay lie in it to be bricks: %s" % [kiln.items.slots[0]])
+	await _frames(2)
+	_check(bag._info.text.contains(Lang.t(Items.title("materials:brick"))) and bag._use.tooltip_text == "[take_back_unfinished]"
+		and bag._others.is_visible_in_tree() and bag._others.get_child_count() > 1, "it stays chosen there and says what it turns into: %s, %s" % [bag._info.text, bag._use.tooltip_text])
+	_check(bag.chest_grids[0].cells[0].into != null, "its cell shows the brick in its corner")
+	main.net.request(Protocol.WORK_TURN, [kiln.cell, 0, "materials:roof_tiles"])
+	await _until(func() -> bool: return main.placed.at(kiln.cell).items.made_of(0)[0] == "materials:roof_tiles")
+	_check(kiln.items.made_of(0) == ["materials:roof_tiles", 12] and kiln.items.slots[0][1] == 12, "made tiles instead")
+	await _frames(2)
+	await _tap(bag._use)
+	await _until(func() -> bool: return main.character.inventory.count(clay) == 12)
+	_check(inv.count(clay) == 12 and kiln.items.is_empty(), "taken back unfinished, the clay is whole: %d, %s, %s" % [inv.count(clay), kiln.items.slots[0], bag._use.tooltip_text])
+	bag.tap_slot(main.character.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == clay))
+	await _frames(2)
+	await _tap(bag._use)
+	await _until(func() -> bool: return main.placed.at(kiln.cell).items.works.has(0))
+	placed.spoil(1.0, false)
+	await _until(func() -> bool: return main.placed.at(kiln.cell).items.works.is_empty())
+	var made: String = Crafting.get_recipe(kiln.items.last_made[clay]).makes
+	_check(kiln.items.count(made) == 12, "laid in again it is made what it was made last: %s" % made)
+	await _tap(bag._all_out)
+	await _until(func() -> bool: return main.character.inventory.count(made) == 12)
+	_check(kiln.items.is_empty() and inv.count(made) == 12, "and what is ready is taken out by one button: %d, %s" % [inv.count(made), kiln.items.slots[0]])
+	hud.toggle_bag()
+	root.size = was
+	placed.take_away(kiln)
+	for held in kept:
+		held.from_dict(kept[held])
+	await _frames(3)
 
 
 ## The batch's button «×N» of the craft tab (decision 237): at a kiln it stands in the place of «×5» with a full stack
@@ -5342,6 +5418,7 @@ func _run_clear_data() -> void:
 	await _bag_panel(main)
 	await _yard_by_tap(main)
 	await _batch_by_button(main)
+	await _kiln_by_hand(main)
 	_playtest_keys(main)
 	_day_length(main)
 	main.queue_free()

@@ -1345,6 +1345,8 @@ func _put_chosen(e: Dictionary) -> void:
 			if land >= 0:
 				taken_from = chest
 				_at = land
+				# A tap on it there is no second one of the tap that chose it in the bag.
+				_picked_ms = -100000
 		refresh())
 
 
