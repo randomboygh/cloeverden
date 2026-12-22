@@ -766,7 +766,7 @@ func _place_top() -> void:
 			below = maxf(below, lv.position.y + lv.size.y)
 		c.position = Vector2(cx, below + 6)
 	photo_side.position = Vector2(right - photo_side.size.x, camera_fold.position.y)
-	_top_room = minf(top_row.position.x, minimap.position.x - level) - 6 - MARGIN
+	_top_room = maxf(minf(top_row.position.x, minimap.position.x - level) - 6 - MARGIN, 0.0)
 	_fit_state()
 	if asks == null:
 		_set_toast_room(_top_room)
