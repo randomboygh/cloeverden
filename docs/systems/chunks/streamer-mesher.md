@@ -188,7 +188,9 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   `form_mesher.gd` (built blocks that are not a cube — `WorldData.forms`: a bevel from below, a bevel from
   above, steps, the notch under a step of a band of stairs, a hipped roof's corner (two slopes meeting on the diagonal); a shape is described as rising to the north and turned; a face on a cell's side is not drawn
   at a covering neighbour; a cube next to a shape draws a face towards it if that side of the shape is not
-  whole, `covers_side`; the cells at the shapes are candidates, `_take_forms`), and the cells of a material with
+  whole, `covers_side`; the cells at the shapes are candidates, `_take_forms`; `Job.levels` leaves the cells of some
+  levels only as neighbours, so a copy held in the build mode is meshed in two parts that meet as one,
+  `src/client/view/copy_ghost.gd`), and the cells of a material with
   `models` (a rock crystal's druses): `_model_cell` draws one of its voxel models in place of the cube, picked and
   turned by the cell, standing on a floor or hanging under a roof with no floor, and, the cell covering its neighbours
   as a cube does, their faces toward it; the models' merged meshes in cell units, eight ways each, are made on the

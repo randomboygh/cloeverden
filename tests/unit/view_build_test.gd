@@ -5,6 +5,8 @@ const PlanGhost := preload("res://src/client/view/plan_ghost.gd")
 const CursorScript := preload("res://src/client/input/cursor.gd")
 const BuildModeScript := preload("res://src/client/input/build_mode.gd")
 const PlansScript := preload("res://src/shared/game/plans.gd")
+const CopyGhost := preload("res://src/client/view/copy_ghost.gd")
+const Blueprints := preload("res://src/shared/content/blueprints.gd")
 
 
 func run() -> void:
@@ -13,6 +15,7 @@ func run() -> void:
 	_test_blueprint_need()
 	_test_palette_tabs()
 	_test_things_tab()
+	_test_copy_ghost()
 
 
 ## The palette's tabs (BuildMode.tab_of, passes; queue 2з item 2): blocks, furniture with the
@@ -142,3 +145,55 @@ static func _bits(v: int) -> int:
 		n += v & 1
 		v >>= 1
 	return n
+
+
+## What CopyGhost asks of the Main node.
+class Stage extends RefCounted:
+	var world: WorldData
+	var placed
+	var world_mat := ShaderMaterial.new()
+
+
+## A copy held under the finger (CopyGhost), a ready blueprint on a foundation: its doors and windows show at once, its
+## blocks once meshed; the finger going on over uneven ground, where its piles are others, takes nothing of it off the
+## screen, and one that stays has nothing meshed again (2026-12-22: it was begun anew each frame and never showed).
+func _test_copy_ghost() -> void:
+	var game := Stage.new()
+	game.world = _flat(16)
+	game.placed = _placed(game.world)
+	var ghost := CopyGhost.new(game)
+	var copy := PlansScript.ready_copy(Blueprints.get_record("core:house"), 1, {}, false, game.placed)
+	ghost.prepare(copy)
+	_check(not ghost.visible and not ghost.shown(), "a copy only chosen does not show")
+	ghost.show_copy(copy, Vector3i(10, 5, 10))
+	_check(ghost.visible and not ghost.shown() and ghost._things.mesh != null, "held, its doors and windows show at once")
+	ghost.finish()
+	var body: Mesh = ghost.mesh
+	var foot: Mesh = ghost._foot.mesh
+	_check(ghost.shown() and body != null and foot != null, "then its blocks")
+	# A cell on, a ditch three deep under its west side.
+	var piles: Array = []
+	for e: Array in copy.down:
+		if e[0].x < 2:
+			for d in range(1, 4):
+				piles.append([e[0] - Vector3i(0, d, 0), e[1], 0])
+	ghost.show_copy(copy, Vector3i(11, 5, 10), piles)
+	_check(ghost.visible and ghost.shown() and ghost.mesh == body and ghost._foot.mesh == foot and ghost.position.x == 11 * WorldData.CELL,
+		"a cell on, it all shows on while its foot is meshed for the piles there")
+	var frames := 0
+	while ghost._foot_due and frames < 2000:
+		ghost._process(0.016)
+		frames += 1
+	_check(ghost.mesh == body and ghost._foot.mesh != foot and ghost.shown(), "then the foot stands on its piles, the body as it was")
+	_check(is_equal_approx(ghost._foot.mesh.get_aabb().position.y, foot.get_aabb().position.y - 3 * WorldData.CELL),
+		"three levels deeper: %s, %s" % [ghost._foot.mesh.get_aabb(), foot.get_aabb()])
+	foot = ghost._foot.mesh
+	ghost.show_copy(copy, Vector3i(11, 5, 10), piles.duplicate())
+	_check(not ghost._foot_due and not ghost._body_due, "held where it was, nothing is meshed again")
+	ghost.show_copy(copy, Vector3i(12, 5, 10))
+	ghost.finish()
+	_check(is_equal_approx(ghost._foot.mesh.get_aabb().position.y, foot.get_aabb().position.y + 3 * WorldData.CELL),
+		"back on flat ground the piles are gone")
+	ghost.show_copy({}, null)
+	_check(not ghost.visible and not ghost.held, "let go, it goes")
+	ghost.free()

@@ -15,6 +15,7 @@ const PlanBlocks := preload("res://src/client/view/plan_blocks.gd")
 const Props := preload("res://src/client/game/props.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
+const BarkHang := preload("res://src/client/view/bark_hang.gd")
 
 const CELL := WorldData.CELL
 ## Ghost things are drawn denser and lit more than the ghost blocks (PlanBlocks.ALPHA, GLOW),
@@ -50,6 +51,7 @@ func _init(g) -> void:
 func _ready() -> void:
 	game.plans.thing_changed.connect(_on_thing)
 	game.plans.changed.connect(_on_changed)
+	visibility_changed.connect(_seat_hung)
 	_reset()
 
 
@@ -129,6 +131,18 @@ func _add(t: Dictionary) -> void:
 	_fit(node)
 
 
+## Shown again (the build mode begun): the ghost things to hang on trunks go where the bark is now (BarkHang: their trees
+## may have come, grown or fallen since).
+func _seat_hung() -> void:
+	if not visible:
+		return
+	for t: Dictionary in game.plans.things:
+		var node: MeshInstance3D = _nodes.get(t.cell)
+		if node != null and BarkHang.side_of(t.item, int(t.turn), int(t.get("hang", Placed.HANG_NONE))) >= 0:
+			node.position = _rest(t)
+			_fit(node)
+
+
 func _drop(cell: Vector3i) -> void:
 	var node: Node3D = _nodes.get(cell)
 	if node != null:
@@ -137,11 +151,12 @@ func _drop(cell: Vector3i) -> void:
 
 
 ## Where ghost thing `t` is drawn: its north-west cell (in the wall it is to be cut into too); a ghost light in the
-## middle of its cell, as a light set down stands (Props._lamp_rest).
+## middle of its cell, as a light set down stands (Props._lamp_rest); one to hang on a trunk out of its bark (BarkHang).
 func _rest(t: Dictionary) -> Vector3:
+	var off := BarkHang.off_of(game.placed, t)
 	if Placed.is_light_item(t.item):
-		return (Vector3(t.cell) + Vector3(0.5, 0.0, 0.5)) * CELL
-	return Vector3(t.cell) * CELL
+		return (Vector3(t.cell) + Vector3(0.5, 0.0, 0.5)) * CELL + off
+	return Vector3(t.cell) * CELL + off
 
 
 ## Holds the model of ghost thing `t` up over north-west cell `corner` turned `turn`, while
@@ -151,7 +166,8 @@ func hold(t: Dictionary, corner: Vector3i, turn: int) -> void:
 	if node == null or not is_instance_valid(node):
 		return
 	_turn(node, t, turn)
-	node.position = Vector3(corner) * CELL + Vector3(0.0, Props.LIFT * CELL, 0.0)
+	node.position = Vector3(corner) * CELL + Vector3(0.0, Props.LIFT * CELL, 0.0) \
+		+ BarkHang.off(game.placed, t.item, corner, turn, int(t.get("hang", Placed.HANG_NONE)))
 	_fit(node)
 
 

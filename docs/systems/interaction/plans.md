@@ -131,8 +131,13 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   cells off the lowest corner, its stretched middle laid `repeats` times (0..`MOST_REPEATS`; each repeat `rise` higher
   on the near side, stairs), `swaps` (part → block of its `swap` list) taken, its furniture (`extras`) only when asked;
   `ready_copy` makes it a copy (`capture`'s shape, its lamps and lanterns as ghost lights: a thing's 5th field `hang`,
-  `Placed.HANG_*`, turned and mirrored with it; a record's layer `ground` is the ground's top, so it sinks `ground + 1`) with its «down» blocks listed, which
-  `turned` / `mirrored` carry and `founded` runs down through air and water to the ground (`DOWN_MOST`) where it is laid.
+  `Placed.HANG_*`, turned and mirrored with it; a record's layer `ground` is the ground's top, so it sinks `ground + 1`) with its «down» blocks listed
+  (`down`: offset, item, the levels free under it), which `turned` / `mirrored` carry and `founded` runs down through air
+  and water to the ground (`piles`, `DOWN_MOST`) where it is laid; a copy that needs no piles comes back the same
+  dictionary. `unfit` tells the build mode the cells a copy cannot go on as `paste` would find them (`plans_test`
+  `_test_held_copy`): it is asked at each cell the finger goes to, and a big blueprint has a thousand blocks, so the
+  land (`Territory.any_claimed`) and the reach are asked of the whole first, and a cell in the open air is told by its
+  column's mask.
   `PLAN_BLUEPRINT` [cell, id, turns, mirrored, repeats, swaps, furniture, level] names only the record: `lay_ready`
   builds it from the server's own content, refuses one not loaded (`Blueprints.possible`), a swap its list lacks or a
   player whose building skill is under its `level` (`[this_blueprint_is_not_open_yet]`), mirrors then turns it as the

@@ -62,9 +62,12 @@ func _left() -> void:
 ## Runs the auto build for a frame; called while playing.
 func update(delta: float) -> void:
 	_show_dim()
-	if game.plan_view.copy_shown() and not game.controls.dragging().has("paste"):
+	if game.plan_view.copy_held() and not game.controls.holding_copy():
 		# The copy held goes with the finger that held it.
 		game.plan_view.show_copy({}, null)
+	if copying():
+		# Meshed from the moment it is chosen or turned, so that it shows as the finger comes down.
+		game.plan_view.prepare_copy(copy_turned())
 	if not _tap_wait.is_empty() and Time.get_ticks_msec() - int(_tap_wait.ms) > DOUBLE_TAP_MS:
 		_take_waiting()
 	for id: String in kept_turns.keys():
@@ -206,7 +209,7 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 		# A light (the «Свет» tab) is carried and set down as a thing is (build_carry).
 		if item.get("prop", "none") == "none" and not Placed.is_light_item(chosen()):
 			return {}
-		var aimed := _aimed(pos, _by_blueprint(chosen()))
+		var aimed := _aimed(pos, _by_blueprint(chosen()), chosen())
 		if aimed.is_empty():
 			return {}
 		# A light: on a wall or under the ceiling as aimed (light_aim); any other thing as _aim.

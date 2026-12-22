@@ -47,6 +47,12 @@ func _test_raycast() -> void:
 	_check(not hit.is_empty() and hit.cell == Vector3i(4, 0, 4), "cells above the cut are ignored")
 	hit = VoxelRaycast.cast(w, Vector3(4.5, 7.5, 4.5), Vector3.UP, 20.0, 7)
 	_check(hit.is_empty(), "ray into the sky hits nothing")
+	w.set_cell(2, 1, 2, Mat.WATER)
+	w.set_cell(2, 2, 2, Mat.WATER)
+	hit = VoxelRaycast.cast(w, Vector3(2.5, 7.5, 2.5), Vector3.DOWN, 20.0, 7)
+	_check(not hit.is_empty() and hit.cell == Vector3i(2, 0, 2), "a ray goes through water to its bed")
+	hit = VoxelRaycast.cast(w, Vector3(2.5, 7.5, 2.5), Vector3.DOWN, 20.0, 7, Callable(), true)
+	_check(not hit.is_empty() and hit.cell == Vector3i(2, 2, 2) and hit.normal == Vector3i.UP, "or stops at its surface when asked to")
 
 
 func _test_walking_rules() -> void:
