@@ -8,21 +8,17 @@ const Crt := preload("res://src/client/view/crt.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
-const LandLayout := preload("res://src/shared/world/land_layout.gd")
+const WorldOptions := preload("res://src/shared/world/world_options.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const Sound := preload("res://src/client/audio/sound.gd")
-const Hud := preload("res://src/client/ui/hud.gd")
-const Minimap := preload("res://src/client/ui/minimap.gd")
-const Music := preload("res://src/client/audio/music.gd")
+const Volumes := preload("res://src/client/audio/volumes.gd")
+const Choices := preload("res://src/client/common/choices.gd")
 const CaveLayers := preload("res://src/client/view/cave_layers.gd")
-const WorldActions := preload("res://src/shared/game/world_actions.gd")
-const Inventory := preload("res://src/shared/game/inventory.gd")
-const Clock := preload("res://src/shared/game/clock.gd")
+const RuleChoices := preload("res://src/shared/game/choices.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const Playtest := preload("res://src/client/net/playtest.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
@@ -286,7 +282,7 @@ const DEFAULTS := {
 	# (BuildMode.make_lacking: into the craft queue at once, the work waits for it; backlog 2з
 	# item 5, off by default).
 	"build_make_lacking": false,
-	# Volumes in steps of Sound.STEPS (0 is off): the music, all the sounds, nature
+	# Volumes in steps of Volumes.STEPS (0 is off): the music, all the sounds, nature
 	# (wind, rain, water, birds) and the interface among them.
 	"music_volume": 3,
 	"sound_volume": 4,
@@ -368,10 +364,10 @@ const DEFAULTS := {
 ## with more steps, or written by hand, falls back to the default instead of stopping
 ## apply() on an index out of range.
 static func _index_limits() -> Dictionary:
-	var volumes := Sound.STEPS + 1
+	var volumes := Volumes.STEPS + 1
 	return {"time_speed": TIME_SPEEDS.size(), "season_days": SEASON_DAYS.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(), "vsync": VSYNC_MODES.size(),
-		"ui_size": Hud.UI_SIZES.size(), "control_size": Hud.CONTROL_SIZES.size(), "minimap_size": Minimap.SIDES.size(), "camera_cross": 2, "window_mode": 3,
-		"music_often": Music.GAPS.size(), "pickup": WorldActions.PICKUP_NONE + 1, "vibration": 4, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
+		"ui_size": Choices.UI_SIZES.size(), "control_size": Choices.CONTROL_SIZES.size(), "minimap_size": Choices.MAP_SIDES.size(), "camera_cross": 2, "window_mode": 3,
+		"music_often": Choices.MUSIC_GAPS.size(), "pickup": RuleChoices.PICKUP_NONE + 1, "vibration": 4, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
 		"soft_glow": Crt.SOFT_GLOWS.size(),
 		"palette": Crt.PALETTES.size(), "retro_pixel": Crt.PIXELS.size(),
 		"layer_front_from": CaveLayers.FIRSTS.size(), "layer_front_stretch": CaveLayers.STRETCHES.size(),
@@ -402,13 +398,13 @@ const FAST_FORWARD := 100.0
 ## Playtest: the game days a stage of building decay takes (Rules.building_decay_days),
 ## 0 the world's or the server's own.
 const DECAY_DAYS := [0.0, 1.0, 0.1]
-const AIR_TEMPS := [Clock.FREE_AIR, -30.0, -15.0, 0.0, 5.0, 15.0, 25.0, 30.0, 35.0, 45.0]
+const AIR_TEMPS := [RuleChoices.FREE_AIR, -30.0, -15.0, 0.0, 5.0, 15.0, 25.0, 30.0, 35.0, 45.0]
 ## Playtest wind (Clock.wind_pin): the first, by itself, is the weather's own; then calm, a
 ## breeze, a fresh wind, a gale and a blizzard's (the scale of Clock.WEATHERS' "wind").
 const WIND_STRENGTHS := [-1.0, 0.0, 0.3, 0.8, 1.5, 2.5]
 ## Playtest wind direction (Clock.wind_dir_pin, where it blows to: 0 east, PI / 2 south): by
 ## itself, then the eight sides, clockwise from the north.
-const WIND_DIRS := [Clock.FREE_WIND_DIR, -PI / 2, -PI / 4, 0.0, PI / 4, PI / 2, 3 * PI / 4, PI, -3 * PI / 4]
+const WIND_DIRS := [RuleChoices.FREE_WIND_DIR, -PI / 2, -PI / 4, 0.0, PI / 4, PI / 2, 3 * PI / 4, PI, -3 * PI / 4]
 ## The playtest switches that go to the world's server (Protocol.CHEATS, src/server/cheats.gd),
 ## in a world of this device as on a server: the key on the wire, this page's field and
 ## how its value goes: as it is, `true` the opposite (a «no_…» switch), an Array the value
@@ -684,7 +680,7 @@ func world_mods() -> Array:
 ## swamps, drylands, springs.
 func world_options() -> Dictionary:
 	var out := {}
-	for k in LandLayout.SETTING_KEYS:
+	for k in WorldOptions.SETTING_KEYS:
 		out[k] = values["world_" + k]
 	return out
 

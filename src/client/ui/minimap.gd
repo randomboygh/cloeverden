@@ -33,24 +33,22 @@ const PlaceMarks := preload("res://src/client/game/place_marks.gd")
 const Places := preload("res://src/shared/game/places.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
-const GROUND_SHADER := preload("res://shaders/map_ground.gdshader")
+const MapFrame := preload("res://src/client/ui/map_frame.gd")
 const CaveMap := preload("res://src/client/ui/cave_map.gd")
+const Choices := preload("res://src/client/common/choices.gd")
 
 ## The sides of the map on screen by the minimap size setting, in UI pixels: with the
 ## frame as wide and tall as one, two or three buttons of the HUD side by side. Then
 ## the cells per pixel.
-const SIDES := [30, 76, 122]
+const SIDES := Choices.MAP_SIDES
 const STEP := 2
 ## The kinds of the player's own things a compass keeps at the edge, the nearest of each
 ## (see home_kind).
 const HOME_KINDS := ["bed", "fire", "chest", "station"]
 ## Every kind a compass may keep (an item's `compass_keeps`): HOME_KINDS and the player's own land.
 const COMPASS_KINDS := ["bed", "fire", "chest", "station", "land"]
-## The panel's frame round the map: its outline and highlight (UiStyle.panel, 4 px, its glint on
-## them), then a sunken edge of one pixel.
-const FRAME := 5
-## The radius of the map's rounded corners, in UI pixels.
-const CORNER := 4
+const FRAME := MapFrame.FRAME
+const CORNER := MapFrame.CORNER
 ## Chunks along a side of a region, and its pixels.
 const REGION := 32
 const REGION_SHIFT := 5
@@ -72,7 +70,7 @@ var colors: Dictionary = {}
 const LEAVES := Color(0.18, 0.38, 0.16)
 const SHALLOW := Color(0.36, 0.6, 0.68)
 const DEEP := Color(0.12, 0.24, 0.42)
-const UNSEEN := Color(0.1, 0.1, 0.12)
+const UNSEEN := MapFrame.UNSEEN
 ## The trail's line (draw_trail): its colour, the steps it fades in and how bright its oldest end stays.
 const TRAIL := Color("#f4e6b8")
 const TRAIL_BANDS := 4
@@ -173,9 +171,9 @@ var top := 0
 var side: int = SIDES[1]
 var _frame := UiStyle.wood_of(UiStyle.panel())
 ## The ground in the sunken map, through the shader, and the marks and the player over it.
-var _ground: Layer
-var _land: Layer
-var _top: Layer
+var _ground: MapFrame.Layer
+var _land: MapFrame.Layer
+var _top: MapFrame.Layer
 ## A press began on the minimap and has not come up yet.
 var _held := false
 ## Asks for the whole map (see Hud).
@@ -185,43 +183,10 @@ signal open_map
 signal painted
 
 
-## A child Control that `paint` draws (given the layer); the ground's carries its shader.
-class Layer extends Control:
-	var paint: Callable
-
-	func _init(p: Callable) -> void:
-		paint = p
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		paint.call(self)
-
-
-## A layer for the ground of the map, its shader clipping to its own rectangle with
-## corners of `radius` (see place_ground); `plain` for one whose colours are drawn as
-## they are (the land claimed).
-static func ground_layer(p: Callable, radius: int, plain := false) -> Layer:
-	var l := Layer.new(p)
-	var m := ShaderMaterial.new()
-	m.shader = GROUND_SHADER
-	m.set_shader_parameter("radius", float(radius))
-	m.set_shader_parameter("plain", plain)
-	l.material = m
-	return l
-
-
-## Puts a ground layer at `rect` of its parent.
-static func place_ground(l: Layer, rect: Rect2) -> void:
-	l.position = rect.position
-	l.size = rect.size
-	(l.material as ShaderMaterial).set_shader_parameter("clip", Vector4(0, 0, rect.size.x, rect.size.y))
-	l.queue_redraw()
-
-
 ## Puts a layer of the turning minimap round `rect` of its parent: a square as wide as
 ## its diagonal, so that turned any way it covers it, turned `turn` round its middle and
 ## clipped to `rect` upright.
-static func place_turning(l: Layer, rect: Rect2, turn: float) -> void:
+static func place_turning(l: MapFrame.Layer, rect: Rect2, turn: float) -> void:
 	var wide := ceili(rect.size.x * sqrt(2.0)) + 2
 	wide += (wide - int(rect.size.x)) % 2
 	var off := (wide - rect.size.x) * 0.5
@@ -235,35 +200,20 @@ static func place_turning(l: Layer, rect: Rect2, turn: float) -> void:
 	m.set_shader_parameter("turn", turn)
 
 
-## Fills `rect` with `color`, its corners rounded by `radius` pixels as the shader
-## rounds them (a pixel goes when its middle is outside the circle in the corner).
-static func round_rect(canvas: CanvasItem, rect: Rect2, color: Color, radius: int) -> void:
-	for y in radius:
-		var cut := 0
-		while cut < radius and Vector2(radius - cut - 0.5, radius - y - 0.5).length_squared() > radius * radius:
-			cut += 1
-		var row := Rect2(rect.position.x + cut, 0, rect.size.x - 2 * cut, 1)
-		row.position.y = rect.position.y + y
-		canvas.draw_rect(row, color)
-		row.position.y = rect.end.y - 1 - y
-		canvas.draw_rect(row, color)
-	canvas.draw_rect(Rect2(rect.position.x, rect.position.y + radius, rect.size.x, rect.size.y - 2 * radius), color)
-
-
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	caves.color_of = ground_color
 	# Asleep until a bell's waves run (call_at, _process).
 	set_process(false)
 	Keys.tip(self, "[map_key]", "map")
-	_ground = ground_layer(func(l: Control) -> void:
+	_ground = MapFrame.ground_layer(func(l: Control) -> void:
 		draw_ground(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0), CORNER)
 	add_child(_ground)
-	_land = ground_layer(func(l: Control) -> void:
+	_land = MapFrame.ground_layer(func(l: Control) -> void:
 		draw_land(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0)
 		draw_trail(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0), CORNER, true)
 	add_child(_land)
-	_top = Layer.new(_draw_top)
+	_top = MapFrame.Layer.new(_draw_top)
 	_top.position = Vector2(FRAME, FRAME)
 	# The wind rose's picture drawn pixel for pixel.
 	_top.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -300,7 +250,7 @@ func set_side(px: int) -> void:
 
 ## Turns the ground and the land claimed so that the way the camera looks is up (turn).
 func _place_layers() -> void:
-	for l: Layer in [_ground, _land]:
+	for l: MapFrame.Layer in [_ground, _land]:
 		place_turning(l, Rect2(FRAME, FRAME, side, side), turn())
 		l.queue_redraw()
 
@@ -857,7 +807,7 @@ func set_view_up(up: Vector2) -> void:
 		view_up = up
 		# The ground round the player is drawn as wide as the map's diagonal: turned, it
 		# needs no new drawing, only the marks over it.
-		for l: Layer in [_ground, _land]:
+		for l: MapFrame.Layer in [_ground, _land]:
 			place_turning(l, Rect2(FRAME, FRAME, side, side), turn())
 		_top.queue_redraw()
 
@@ -1321,8 +1271,8 @@ func set_glass(on: bool) -> void:
 func _draw() -> void:
 	draw_style_box(_frame, Rect2(Vector2.ZERO, size))
 	var inner := Rect2(FRAME, FRAME, side, side)
-	round_rect(self, inner.grow(1), UiStyle.EDGE, CORNER + 1)
-	round_rect(self, inner, UNSEEN, CORNER)
+	MapFrame.round_rect(self, inner.grow(1), UiStyle.EDGE, CORNER + 1)
+	MapFrame.round_rect(self, inner, UNSEEN, CORNER)
 
 
 ## Over the ground: the marks, the markers, the teammates, the bells rung, the shade of the slot's top and left, and

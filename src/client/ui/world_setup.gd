@@ -21,6 +21,7 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const WorldKinds := preload("res://src/client/ui/world_kinds.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
@@ -41,16 +42,8 @@ const MAP_STEP := 32
 const LEVELS := ["[few]", "[medium_amount]", "[many]"]
 ## The land's amounts are scales: they stop at their ends, the arrow there off.
 const STOP := {"stop": true}
-## Kinds of world and the settings each picks: size, water, mountains, rivers, biomes
-## (caves are set apart from the kind).
-const KINDS := [
-	["[standard]", [1, 1, 1, 1, 1]],
-	["[continent]", [2, 1, 1, 1, 1]],
-	["[islands]", [0, 2, 1, 0, 1]],
-	["[mountains]", [1, 1, 2, 1, 1]],
-	["[plains]", [2, 0, 0, 2, 2]],
-]
-const OPTIONS := ["size", "water", "mountains", "rivers", "biomes"]
+const KINDS := WorldKinds.KINDS
+const OPTIONS := WorldKinds.OPTIONS
 
 ## `fresh`: a world of this seed and these settings was saved, and the player chose to
 ## make it anew (with the mods chosen now) in its place.

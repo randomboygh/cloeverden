@@ -22,7 +22,9 @@ const PARTS_FILE := "user://load_parts.cfg"
 const SHADERS := "res://shaders"
 ## Scripts compiled slower than this on a computer's browser: its code runs uncompiled.
 const SLOW_SCRIPTS_MS := 10000.0
-const DEFAULT_SHARES := {"setup": 0.08, "build": 0.6, "warm": 0.12, "settle": 0.2}
+## `rest` is the share of the rest of the game's scripts, loaded behind the menu's own scene (Rest), where it is part of
+## the loading.
+const DEFAULT_SHARES := {"rest": 0.3, "setup": 0.08, "build": 0.6, "warm": 0.12, "settle": 0.2}
 const ANEW_SHARES := {"setup": 0.04, "build": 0.22, "warm": 0.7, "settle": 0.04}
 
 ## The steps of this scene's start: name → Time.get_ticks_msec when it ended.
@@ -30,6 +32,10 @@ static var marks := {}
 ## When main.gd was compiled with every script it loads (msec): set by main.gd's own
 ## static var, which the engine fills right after compiling it.
 static var compiled_ms := -1
+## How long the rest of the game's scripts took, asked for in the menu's own scene (start.gd), 0 where all came at once.
+static var rest_ms := 0
+## The menu's own scene hands over to Main: the start goes on, its steps are kept (begin).
+static var goes_on := false
 ## The scene was started again (another world, a server): the page's part is not new.
 static var again := false
 ## The page's timings, read once (page): {} off the web.
@@ -46,8 +52,14 @@ static var _kept := {}
 static var _anew: Variant = null
 
 
-## A new scene starts: its steps are marked anew.
-static func begin() -> void:
+## A new scene starts, its script compiled at `compiled` (msec): its steps are marked anew; Main after the menu's own scene
+## goes on with that one's (goes_on).
+static func begin(compiled: int) -> void:
+	if goes_on:
+		goes_on = false
+		return
+	compiled_ms = compiled
+	rest_ms = 0
 	again = marks.has("scene")
 	marks = {"scene": Time.get_ticks_msec()}
 	spawn_ms = 0
@@ -192,7 +204,8 @@ static func line() -> String:
 	if marks.has("world"):
 		# From the moment the world was asked for (the menu's choice), not the scene's start.
 		var from: float = marks.get("load", marks.get("modules", marks.scene))
-		var w := Lang.f("world %s (spawn %s, chunks %s, meshes %s", [_s(marks.world - from), _s(spawn_ms), _s(chunks_ms), _s(mesh_ms)])
+		var w := Lang.f("world %s (%sspawn %s, chunks %s, meshes %s", [_s(marks.world - from),
+			"rest of the scripts %s, " % _s(rest_ms) if rest_ms > 0 else "", _s(spawn_ms), _s(chunks_ms), _s(mesh_ms)])
 		if marks.has("ready"):
 			# The shaders built ahead and the first frames, until the world showed.
 			w += Lang.f(", first frames %s", [_s(maxf(0.0, marks.ready - marks.world))])
@@ -304,16 +317,23 @@ static func part_shares(parts: Array, anew := false) -> Dictionary:
 	var section := "ms_anew" if anew else "ms"
 	var usual := ANEW_SHARES if anew else DEFAULT_SHARES
 	var cfg := ConfigFile.new()
+	var kept := cfg.load(PARTS_FILE) == OK
 	var ms := {}
 	var total := 0.0
-	if cfg.load(PARTS_FILE) == OK:
-		for p: String in parts:
-			ms[p] = maxf(float(cfg.get_value(section, p, 0.0)), 0.0)
-			total += ms[p]
+	# A part with no time kept (the first loading; one that loads what others did not) takes its usual share.
+	var usually := 0.0
+	for p: String in parts:
+		ms[p] = maxf(float(cfg.get_value(section, p, 0.0)), 0.0) if kept else 0.0
+		total += ms[p]
+		if ms[p] == 0.0:
+			usually += float(usual.get(p, 0.1))
 	var shares := {}
 	var sum := 0.0
 	for p: String in parts:
-		shares[p] = maxf(ms[p] / total if total > 0.0 else float(usual.get(p, 0.1)), 0.03)
+		var share := float(usual.get(p, 0.1))
+		if ms[p] > 0.0:
+			share = ms[p] / total * maxf(1.0 - usually, 0.1)
+		shares[p] = maxf(share, 0.03)
 		sum += shares[p]
 	for p: String in parts:
 		shares[p] /= sum
@@ -335,8 +355,10 @@ static func keep_parts(times: Dictionary, anew := false) -> void:
 	var section := "ms_anew" if anew else "ms"
 	var cfg := ConfigFile.new()
 	cfg.load(PARTS_FILE)
+	# The rest of the scripts loads once a start: a world loaded later keeps its time.
+	var rest: Variant = cfg.get_value(section, "rest", 0)
 	if cfg.has_section(section):
 		cfg.erase_section(section)
-	for p: String in times:
-		cfg.set_value(section, p, int(times[p]))
+	for p: String in {"rest": rest}.merged(times, true):
+		cfg.set_value(section, p, int(times.get(p, rest)))
 	cfg.save(PARTS_FILE)

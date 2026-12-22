@@ -335,6 +335,9 @@ func _build_menu() -> void:
 	if play_at_once:
 		play_at_once = false
 		menu.play(MainMenu.back_to)
+	elif not MainMenu.asked.is_empty():
+		# A button of the menu's own scene that needed the rest of the game (start.gd).
+		menu.press_asked()
 	elif ServerLink.show_host:
 		# The server was made (or not) by the restart: its window.
 		ServerLink.show_host = false

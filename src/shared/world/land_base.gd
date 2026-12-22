@@ -7,6 +7,7 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Terrain := preload("res://src/shared/content/terrain.gd")
+const WorldOptions := preload("res://src/shared/world/world_options.gd")
 const CHUNK := WorldData.CHUNK
 ## Columns around a chunk the terrain stage lays out too, so banks, caves and trees
 ## can look at their neighbours.
@@ -75,12 +76,8 @@ const CANYON := 4
 ## banks, swamps, drylands and springs 0, what worlds
 ## made before those settings have;
 ## «Новый мир» makes caves 0, the others 1.
-const DEFAULT_SETTINGS := {"size": 1, "water": 1, "mountains": 1, "rivers": 1, "biomes": 1, "caves": 1, "relief": 0,
-	"climate": 0, "cave_shape": 0, "landscape": 0, "slopes": 0, "shores": 0,
-	"hillsides": 0, "edges": 0, "grounds": 0, "islands": 0, "banks": 0, "swamps": 0, "drylands": 0, "springs": 0}
-## Every world setting, in the order the saves and the menus list them.
-const SETTING_KEYS := ["size", "water", "mountains", "rivers", "biomes", "caves", "relief", "climate", "cave_shape",
-	"landscape", "slopes", "shores", "hillsides", "edges", "grounds", "islands", "banks", "swamps", "drylands", "springs"]
+const DEFAULT_SETTINGS := WorldOptions.DEFAULT_SETTINGS
+const SETTING_KEYS := WorldOptions.SETTING_KEYS
 var size_scale: Array
 var water_share: Array
 ## Where the mountain noise starts and ends raising mountains.

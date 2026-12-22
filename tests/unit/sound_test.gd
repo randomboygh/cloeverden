@@ -2,6 +2,7 @@ extends "res://tests/unit/test_case.gd"
 ## Sound and music on the client.
 
 const SoundScript := preload("res://src/client/audio/sound.gd")
+const Volumes := preload("res://src/client/audio/volumes.gd")
 const Music := preload("res://src/client/audio/music.gd")
 const Score := preload("res://src/client/audio/music_score.gd")
 
@@ -11,7 +12,7 @@ func run() -> void:
 
 
 func _test_sound() -> void:
-	for b: Array in SoundScript.BUSES:
+	for b: Array in Volumes.BUSES:
 		var i := AudioServer.get_bus_index(b[0])
 		_check(i >= 0 and AudioServer.get_bus_send(i) == b[1],
 			"bus %s is in default_bus_layout.tres, sending to %s (buses added later are silent in the browser)" % b)

@@ -41,7 +41,7 @@ const Calendar := preload("res://src/shared/game/calendar.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Moving := preload("res://src/client/game/moving.gd")
 const Relocation := preload("res://src/shared/game/relocation.gd")
-const Sound := preload("res://src/client/audio/sound.gd")
+const Volumes := preload("res://src/client/audio/volumes.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const Clipboard := preload("res://src/client/common/clipboard.gd")
 const Share := preload("res://src/client/common/share.gd")
@@ -1688,12 +1688,12 @@ func _server_rows() -> Array:
 	return rows + _cheats_rows()
 
 
-## A row of the volume setting `key`, «выкл» to «100%» in Sound.STEPS steps.
+## A row of the volume setting `key`, «выкл» to «100%» in Volumes.STEPS steps.
 func _volume_row(name: String, key: String) -> Array:
 	var s = game.settings
 	var steps := ["[off]"]
-	for i in range(1, Sound.STEPS + 1):
-		steps.append("%d%%" % (100 * i / Sound.STEPS))
+	for i in range(1, Volumes.STEPS + 1):
+		steps.append("%d%%" % (100 * i / Volumes.STEPS))
 	return [name, steps,
 		func() -> int: return s.values[key],
 		func(i: int) -> void: s.set_value(key, i)]

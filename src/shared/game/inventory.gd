@@ -13,6 +13,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
+const Choices := preload("res://src/shared/game/choices.gd")
 
 ## Slots of a bag without a backpack, and the weight carried at full pace (kg) with no
 ## strength (Character sets weight_limit from SkillSet.carry_bonus).
@@ -548,8 +549,7 @@ func move_all_to(bags: Array, from := 0, keep := -1) -> int:
 
 ## Ways to sort a bag (see sort), with their names for the window.
 const SORTS := {"kind": "[by_kind]", "weight": "[by_weight]"}
-## How many favourite ids a sort takes (the player's «Избранное», a list kept on their device).
-const FAVOURITES_MAX := 64
+const FAVOURITES_MAX := Choices.FAVOURITES_MAX
 
 
 ## Puts the stacks of slots `from` on in order `by` (a key of SORTS): by kind (see

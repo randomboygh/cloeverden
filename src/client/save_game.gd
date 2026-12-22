@@ -1,6 +1,6 @@
-extends RefCounted
-## Saving the game on this device (see WorldStore for the files). Picks the world the
-## game starts with: the one played last, else the one the settings ask for; when it
+extends "res://src/client/save_choice.gd"
+## Saving the game on this device (see WorldStore for the files). The world the
+## game starts with is picked by its first part (save_choice.gd); when it
 ## was saved, the chunks the player changed come back from the save as the generator
 ## reaches them, and the player, the clock and the props are put back. Once the
 ## player has entered the world, the changed chunks and the player are saved every
@@ -16,15 +16,11 @@ extends RefCounted
 ## (Numbering.of_world, Mods.of_world), the same way for the server. Off for tests
 ## and tools (`enabled`). `game` is the Main node.
 
-const Journal := preload("res://src/shared/log/journal.gd")
-const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldText := preload("res://src/shared/world/world_text.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const Mods := preload("res://src/shared/content/mods.gd")
 const Session := preload("res://src/shared/game/session.gd")
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 
-const PLAYER := "players/local.json"
 ## Seconds between saves while playing.
 const INTERVAL := 30.0
 ## The regions of the map (Minimap) go with one save of this many while playing (every 2 minutes) and with every save
@@ -60,25 +56,6 @@ const PAGE := """
 ## Writes the files to the browser's store now (tools/web_patch.py adds the function).
 const STORE_NOW := "if (window.cloeverden_fs_sync) { window.cloeverden_fs_sync(); }"
 
-var game
-var enabled := true
-## The next world chosen is the benchmark's (Benchmark.start): made anew and never saved,
-## the world to start next time (current.json) left as it was; once.
-static var bench_next := false
-var store: WorldStore
-## The world has a save (read at the start or written since): its world.json and
-## the player's record.
-var has_save := false
-var meta := {}
-## The mods and bundles the save was made with that are not here (Mods.missing): the
-## world is not opened (main.begin_world, the menu says why) and nothing is written to
-## its save.
-var missing: Array = []
-## Why the save of the world cannot be opened (neither world.json nor world.json.bak can
-## be read, WorldStore.read_world), "" when it can: it is not opened and nothing is
-## written into its folder, the same as missing bundles (audit DATA-4).
-var broken := ""
-var player_record := {}
 ## No camp of the start in a new world: a move to another world brings the player's own (Moving).
 var no_camp := false
 ## The player was put back where the save had them (else they start at the spawn).
@@ -90,8 +67,6 @@ var active := false:
 		if not value:
 			settle()
 		active = value
-## Seconds played in this world, over all runs.
-var played := 0.0
 ## Objects that keep a part of the player (to_dict, from_dict), by section name.
 var sections := {}
 ## The save under way (SaveWriter): its files written by a worker thread on a PC and in the Android app, else a
@@ -122,7 +97,7 @@ var _on_hidden = null
 
 
 func _init(g) -> void:
-	game = g
+	super(g)
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval(PAGE, true)
 		_on_hidden = JavaScriptBridge.create_callback(_page_hidden)
@@ -136,58 +111,6 @@ func _page_hidden(_args: Array) -> void:
 		return
 	flush()
 	JavaScriptBridge.eval(STORE_NOW, true)
-
-
-## Sets the seed, settings and bundles of the world to start (game.world_seed,
-## world_options, world_mods) and reads its save if it has one. A saved world keeps the
-## bundles it was made with, and those new to it that only add things to make join it;
-## a new one takes the set chosen on «Новый мир». A save whose bundles are not all here
-## is not opened (`missing`).
-func choose_world() -> void:
-	if bench_next:
-		bench_next = false
-		enabled = false
-		# Every bundle here, whatever «Новый мир» switched off: the same land on every device.
-		game.world_mods = Mods.resolve(Mods.all()).order
-		game.world_seed = WorldStore.BENCH_SEED
-		game.world_options = {}
-		return
-	var current := WorldStore.read_current() if enabled else {}
-	game.world_mods = game.settings.world_mods()
-	if current.is_empty():
-		game.world_seed = game.settings.value("world_seed")
-		game.world_options = game.settings.world_options()
-	else:
-		game.world_seed = int(current.seed)
-		game.world_options = WorldStore.settings_of(current)
-	if not enabled:
-		return
-	store = WorldStore.new(WorldStore.world_dir(game.world_seed, game.world_options))
-	if not store.exists():
-		return
-	var opened := store.open_world()
-	if opened.error != "":
-		broken = opened.error
-		Journal.error("save", "cannot read the save %s; it is not opened and its folder is left as it is" % broken, true)
-		return
-	meta = opened.meta
-	if opened.backup:
-		Journal.warn("save", "world.json of %s cannot be read: opened world.json.bak, the save before" % store.dir, true)
-	missing = Mods.missing(meta)
-	if not missing.is_empty():
-		push_warning("save %s needs bundles that are not here: %s; it is not opened" % [store.dir, ", ".join(missing)])
-		meta = {}
-		return
-	has_save = true
-	# What a save cut off left beside its files is not the save.
-	WorldStore.remove_beside(store.dir)
-	# The bundles it was saved with, the mods split out of the base game since and the
-	# bundles new to it that only add things to make (Mods.of_world); its items and cells
-	# are renamed as they load (Items.canon, Mat.remap: the records' `was`).
-	game.world_mods = Mods.of_world(meta)
-	player_record = store.read_player(PLAYER)
-	played = meta.get("played", 0.0)
-	Journal.info("save", "save %s: %d chunks, %.0f s played" % [store.dir, store.chunk_count(), played], true)
 
 
 ## Makes `seed_value` and `options` the world to start next time; the world being
@@ -262,12 +185,6 @@ func track(name: String, obj) -> void:
 	sections[name] = obj
 	if player_record.get(name) is Dictionary:
 		obj.from_dict(player_record[name])
-
-
-## Whether the world chosen cannot be opened: bundles missing or its save unreadable
-## (the menu says why, main.begin_world does not start it).
-func refused() -> bool:
-	return not missing.is_empty() or broken != ""
 
 
 ## The player has entered the world: saving starts.
@@ -482,17 +399,7 @@ func _bench_frame(from: int) -> void:
 
 # --- What the other modules ask of the save (UI-4) -----------------------------------------
 
-## The folder of the world saved, "" with none.
-func world_dir() -> String:
-	return store.dir if store != null else ""
-
-
 ## Erases the world saved (its folder).
 func erase_world() -> void:
 	if store != null:
 		store.erase()
-
-
-## What the world's save said of `key` (its meta: "sky", ...), null for nothing.
-func meta_of(key: String) -> Variant:
-	return meta.get(key)

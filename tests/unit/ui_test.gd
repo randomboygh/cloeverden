@@ -26,6 +26,7 @@ const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
 const PatchBox := preload("res://src/client/common/patch_box.gd")
 const AskList := preload("res://src/client/ui/ask_list.gd")
 const Hud := preload("res://src/client/ui/hud.gd")
+const UiFit := preload("res://src/client/common/ui_fit.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
 const CaveMap := preload("res://src/client/ui/cave_map.gd")
@@ -121,6 +122,7 @@ func run() -> void:
 	_test_typed_coords()
 	_test_last_log_errors()
 	_test_start_kept()
+	_test_start_alone()
 	_test_touch_guard()
 	_test_field_on_lift()
 	_test_slot_drag()
@@ -138,15 +140,54 @@ func run() -> void:
 	_test_bench_freezes()
 
 
+## The most lines the menu's own scene may compile (some 24 600 of the game's 170 000): each thousand is 0.05 s of a
+## computer's start and several times that of a phone's.
+const START_LINES := 27000
+
+
+## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
+## window or a rule it needs only later comes by path; and it stands in for Main with every field its scripts name.
+func _test_start_alone() -> void:
+	var loaded := {}
+	var ways := ["res://src/client/start.gd"]
+	var links := RegEx.create_from_string("(?m)^[^#\\n]*?(?:preload\\(|^extends )\"(res://[^\"]+\\.gd)\"")
+	var lines := 0
+	while not ways.is_empty():
+		var path: String = ways.pop_back()
+		if loaded.has(path):
+			continue
+		loaded[path] = FileAccess.get_file_as_string(path)
+		lines += loaded[path].count("\n")
+		for m in links.search_all(loaded[path]):
+			ways.append(m.get_string(1))
+	_check(loaded.size() > 60 and lines < START_LINES, "the menu's own scene compiles %d scripts, %d lines: under %d" % [
+		loaded.size(), lines, START_LINES])
+	for heavy: String in ["client/main_base", "client/ui/hud", "client/ui/settings_menu", "shared/game/session",
+			"shared/world/world_gen", "server/server"]:
+		_check(FileAccess.file_exists("res://src/%s.gd" % heavy) and not loaded.has("res://src/%s.gd" % heavy),
+			"the menu's own scene does without %s.gd" % heavy)
+	var start: Node = load("res://src/client/start.gd").new()
+	var named := RegEx.create_from_string("(?m)^[^#\\n]*?\\bgame\\.([a-z_]+)")
+	var missing := {}
+	for path: String in loaded:
+		if path.begins_with("res://src/client/"):
+			for line: String in loaded[path].split("\n"):
+				for m in named.search_all(line):
+					var field := m.get_string(1)
+					if not field in start and not start.has_method(field):
+						missing["%s: game.%s" % [path.get_file(), field]] = true
+	_check(missing.is_empty(), "the menu's own scene has every field of Main its scripts name: %s" % [missing.keys()])
+	start.free()
+
+
 ## A start is kept once the menu shows (StartTimes.keep), so a benchmark begun from the menu, whose world comes in a
 ## second scene, tells it in its report; what comes later is added to its line once.
 func _test_start_kept() -> void:
 	var file := FileAccess.get_file_as_string(StartTimes.FILE) if FileAccess.file_exists(StartTimes.FILE) else ""
 	var was := [StartTimes.marks, StartTimes.compiled_ms, StartTimes.again, StartTimes._kept]
 	StartTimes._kept = {}
-	StartTimes.compiled_ms = -1
 	StartTimes.marks = {}
-	StartTimes.begin()
+	StartTimes.begin(-1)
 	StartTimes.marks = {"scene": 1000, "modules": 1500, "menu": 2000}
 	var before := StartTimes.past().size()
 	StartTimes.keep()
@@ -155,7 +196,7 @@ func _test_start_kept() -> void:
 	_check(StartTimes.past().size() == mini(before + 1, StartTimes.KEEP) and "to menu 2.0 s (" in at_menu,
 		"a start is kept once, when the menu shows: %s" % at_menu)
 	_check(not at_menu in StartTimes.before(), "its own scene tells it as its loading, not among the earlier ones")
-	StartTimes.begin()
+	StartTimes.begin(-1)
 	StartTimes.marks = {"scene": 5000, "load": 6000, "world": 9000}
 	StartTimes.keep_world("benchmark's world")
 	StartTimes.add_to_kept("warm-up", ", warm-up 4.0 s")
@@ -1618,24 +1659,24 @@ func _test_chat_lines() -> void:
 	chat.free()
 
 
-## The interface's scale on a computer (Hud.pc_scale): smaller than on a phone, ×1 on a
+## The interface's scale on a computer (UiFit.pc_scale): smaller than on a phone, ×1 on a
 ## 1080 px screen, only whole numbers, and each size from «обычный» up larger than the
 ## one before, the smaller ones too where the screen has room for them.
 func _test_pc_scales() -> void:
-	_check(Hud.pc_scale(1080, 2) == 1.0, "a 1080 px screen gets x1 at the normal size")
-	_check(Hud.pc_scale(1080, 3) == 2.0 and Hud.pc_scale(1080, 4) == 3.0, "x2 and x3 above it")
-	_check(Hud.pc_scale(2160, 2) == 2.0 and Hud.pc_scale(2160, 0) == 1.0, "a 2160 px screen gets x2, x1 at the smallest")
-	_check(Hud.pc_scale(768, 2) == 1.0, "a 768 px laptop gets x1")
+	_check(UiFit.pc_scale(1080, 2) == 1.0, "a 1080 px screen gets x1 at the normal size")
+	_check(UiFit.pc_scale(1080, 3) == 2.0 and UiFit.pc_scale(1080, 4) == 3.0, "x2 and x3 above it")
+	_check(UiFit.pc_scale(2160, 2) == 2.0 and UiFit.pc_scale(2160, 0) == 1.0, "a 2160 px screen gets x2, x1 at the smallest")
+	_check(UiFit.pc_scale(768, 2) == 1.0, "a 768 px laptop gets x1")
 	for side in [720, 1080, 1440, 2160]:
-		var last := Hud.pc_scale(side, 2)
+		var last := UiFit.pc_scale(side, 2)
 		for size in [3, 4]:
-			var s := Hud.pc_scale(side, size)
+			var s := UiFit.pc_scale(side, size)
 			_check(s > last and s == roundf(s), "size %d is larger than the one before on %d px" % [size, side])
 			last = s
 	for size in 5:
-		var big := Hud.pc_scale(4320, size)
-		_check(size == 0 or big > Hud.pc_scale(4320, size - 1), "every size differs on a large screen")
-	_check(Hud.pc_scale(300, 0) == 1.0, "never under a screen pixel per UI pixel")
+		var big := UiFit.pc_scale(4320, size)
+		_check(size == 0 or big > UiFit.pc_scale(4320, size - 1), "every size differs on a large screen")
+	_check(UiFit.pc_scale(300, 0) == 1.0, "never under a screen pixel per UI pixel")
 
 
 ## The HUD made for a new scene (the main menu after a world, or the game's start)

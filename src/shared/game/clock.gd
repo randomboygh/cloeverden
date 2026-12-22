@@ -11,6 +11,7 @@ const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Calendar := preload("res://src/shared/game/calendar.gd")
+const Choices := preload("res://src/shared/game/choices.gd")
 
 const DAY_LENGTH := 240.0
 ## Seconds in a day of the real world, the day's length when the clock follows it.
@@ -29,8 +30,7 @@ const SNOW_LAYS := 6.7
 ## inwards, not in seconds of real time (2026-12-03 audit SIM-108).
 const SNOW_MELT := 1.0
 const SEASONS := ["[spring]", "[summer]", "[autumn]", "[winter]"]
-## The seasons in plain English, for logs and «Data for the test» (internal texts are not translated).
-const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
+const SEASON_IDS := Choices.SEASON_IDS
 const SPRING := 0
 const AUTUMN := 2
 const WINTER := 3
@@ -76,8 +76,8 @@ const WEATHERS := [
 	# it strikes may set the woods alight (Wildfire).
 	{"id": "dry_storm", "warn": true, "name": "[dry_thunderstorm]", "icon": "storm", "clouds": 0.8, "rain": 0.04, "wind": 1.3, "haze": 0.15, "lightning": 1.0, "chance": [0.15, 0.6, 0.2, 0], "desert": "sandstorm"},
 ]
-const CLEAR := 0
-const RAIN := 4
+const CLEAR := Choices.CLEAR
+const RAIN := Choices.RAIN
 const SANDSTORM := 10
 ## Mornings of each kind of fog, by the season (spring, summer, autumn, winter): shares
 ## of none, a light one in the low places and over water, a thick one (up to the middle
@@ -156,10 +156,8 @@ var real_time := false
 ## The season follows the calendar of the device (a setting): spring from March, summer
 ## from June, autumn from September, winter from December.
 var real_season := false
-## air_pin when the air is not pinned: colder than any air can be.
-const FREE_AIR := -1000.0
-## wind_dir_pin when the wind's direction is not pinned: no angle can be this.
-const FREE_WIND_DIR := -1000.0
+const FREE_AIR := Choices.FREE_AIR
+const FREE_WIND_DIR := Choices.FREE_WIND_DIR
 const Dice := preload("res://src/shared/game/dice.gd")
 
 var season := 1

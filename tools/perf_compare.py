@@ -35,7 +35,7 @@ TIMEOUT = 1200
 START_FAIL = 0.20
 BROWSER_LIMITS = {
     "pack, MB": (START_FAIL, 0.5), "pack gzipped, MB": (START_FAIL, 0.5), "engine gzipped, MB": (START_FAIL, 0.5),
-    "to the menu, s": (START_FAIL, 2.0), "to the world, s": (START_FAIL, 5.0),
+    "to the menu, s": (START_FAIL, 2.0), "to the world in all, s": (START_FAIL, 5.0),
     "programs of the warm-up": (START_FAIL, 10.0), "warm-up in WebGL, s": (START_FAIL, 2.0),
     "standing, ms a frame": (FAIL, 4.0), "walking, ms a frame": (FAIL, 4.0), "script errors": (FAIL, 0.5)}
 # Told and never judged: quicker frames walk farther (the player steps 0.05 s a frame at most).

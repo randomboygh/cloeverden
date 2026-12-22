@@ -1,0 +1,11 @@
+extends RefCounted
+## A world's settings, asked on «Новый мир» and kept in its save: what each does and the values a world without it has
+## are told at LandBase.DEFAULT_SETTINGS. Apart from the generator, so that the main menu, which names the world played
+## last, does not load it (src/client/start.gd).
+
+const DEFAULT_SETTINGS := {"size": 1, "water": 1, "mountains": 1, "rivers": 1, "biomes": 1, "caves": 1, "relief": 0,
+	"climate": 0, "cave_shape": 0, "landscape": 0, "slopes": 0, "shores": 0,
+	"hillsides": 0, "edges": 0, "grounds": 0, "islands": 0, "banks": 0, "swamps": 0, "drylands": 0, "springs": 0}
+## Every world setting, in the order the saves and the menus list them.
+const SETTING_KEYS := ["size", "water", "mountains", "rivers", "biomes", "caves", "relief", "climate", "cave_shape",
+	"landscape", "slopes", "shores", "hillsides", "edges", "grounds", "islands", "banks", "swamps", "drylands", "springs"]
