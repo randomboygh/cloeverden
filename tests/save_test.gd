@@ -1874,62 +1874,6 @@ func _mode_bar(main: Node) -> void:
 	await _frames(3)
 
 
-## The notices keep off the windows: on a phone on its side the bag leaves them no room under the state, and they stand in the
-## corner of the stick, on the right with the controls mirrored; beside a narrow window they wrap short of it, and with
-## none open they are back under the state (they lay on the bag's tabs and first cells, 2026-12-22).
-func _notices_aside(main: Node) -> void:
-	var hud = main.hud
-	var was: Vector2i = root.size
-	var turns: bool = main.view.turning
-	var touch: bool = main.controls.touch
-	var left: bool = hud.left_handed
-	var say := func() -> void:
-		hud.toasts.clear()
-		for i in 3:
-			hud.toast("[wheres_the_campfire]")
-	var stands := func() -> Rect2: return Rect2(hud.toasts.global_position, hud.toasts.get_combined_minimum_size() * hud.toasts.get_global_transform().get_scale())
-	main.view.turning = true
-	main.controls.set_touch(true)
-	root.size = Vector2i(2608, 1200)
-	for mirrored: bool in [false, true]:
-		hud.set_left_handed(mirrored)
-		await _frames(3)
-		hud.toggle_bag()
-		for tab: String in ["bag", "craft", "person"]:
-			hud.bag.show_tab(tab)
-			await _frames(2)
-			say.call()
-			await _wait_ms(450)
-			var at: Rect2 = stands.call()
-			var side := "for the left hand" if mirrored else "for the right hand"
-			_check(hud.toasts_low and at.get_center().x > root.size.x * 0.5 == mirrored and at.end.y <= root.size.y,
-				"the notices over the stick with the tab %s open, %s: %s" % [tab, side, at])
-			_check(not at.intersects(hud.bag._tabs_row.get_global_rect()) and not at.intersects(hud.hotbar.get_global_rect()),
-				"off its tabs and the hotbar, %s, %s" % [tab, side])
-			_check(tab == "person" or not at.grow(-1.0).intersects(hud.bag.panel.get_global_rect()), "and off the window, %s, %s: %s, %s" % [tab, side, at, hud.bag.panel.get_global_rect()])
-		hud.toggle_bag()
-		await _frames(2)
-		_check(not hud.toasts_low and stands.call().end.y < root.size.y * 0.5 and stands.call().position.x < root.size.x * 0.1, "the bag shut, they are back under the state: %s" % stands.call())
-	hud.set_left_handed(left)
-	# A window of one part leaves them a column on its left.
-	var window := KitWindow.new()
-	hud.add_child(window)
-	window.build("[map_n2]", 6, Kit.WIDTH).add_child(Kit.column(0))
-	window.box.get_child(-1).custom_minimum_size.y = 240.0
-	window.show_fitted()
-	await _frames(3)
-	say.call()
-	await _wait_ms(450)
-	_check(not hud.toasts_low and not stands.call().intersects(window.panel.get_global_rect()), "the notices beside a narrow window: %s, %s" % [stands.call(), window.panel.get_global_rect()])
-	window.queue_free()
-	await _frames(2)
-	hud.toasts.clear()
-	main.controls.set_touch(touch)
-	main.view.turning = turns
-	root.size = was
-	await _frames(3)
-
-
 ## The column in the top left corner begins as far from the screen's edges as the buttons in the right one (the owner's
 ## ask, 2026-12-22). While the state is not shown, whatever comes there stands on the buttons' level: a notice, the
 ## server's one, a newcomer's step, an ask on the left; the empty place of the state held them 6 pixels lower, the server's
@@ -1963,8 +1907,7 @@ func _left_corner(main: Node) -> void:
 	hud._server_notes.clear()
 	hud.toast("[wheres_the_campfire]")
 	hud.server_note("[wheres_the_campfire]")
-	await _lines_open(hud.toasts)
-	await _lines_open(hud._server_notes)
+	await _notices_come(hud)
 	var note: Control = hud._server_notes.get_child(0).get_child(0)
 	level.call("a notice", hud.toasts.get_child(0).get_child(0))
 	_check(note.get_global_rect().position.y > hud.toasts.get_global_rect().end.y, "the server's notice under it")
@@ -1982,7 +1925,7 @@ func _left_corner(main: Node) -> void:
 	show.call(false, false)
 	main.settings.values.asks_place = 1
 	main.team.take_invites([[4, "Боря"]], [])
-	await _lines_open(hud.asks.list)
+	await _until(func() -> bool: return hud.asks.list.get_child_count() == 1 and hud.asks.list.get_child(0).get_meta("open") == 1.0)
 	var card: Control = hud.asks.list.get_child(0).get_child(0)
 	level.call("an ask on the left", card)
 	show.call(true, false)
@@ -1999,6 +1942,72 @@ func _left_corner(main: Node) -> void:
 	main.view.turning = turns
 	root.size = was
 	await _frames(3)
+
+
+## The notices keep off the windows: on a phone on its side the bag leaves them no room under the state, and they stand in the
+## corner of the stick, on the right with the controls mirrored; beside a narrow window they wrap short of it, and with
+## none open they are back under the state (they lay on the bag's tabs and first cells, 2026-12-22).
+func _notices_aside(main: Node) -> void:
+	var hud = main.hud
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var touch: bool = main.controls.touch
+	var left: bool = hud.left_handed
+	var say := func() -> void:
+		hud.toasts.clear()
+		for i in 3:
+			hud.toast("[wheres_the_campfire]")
+	var stands := func() -> Rect2: return Rect2(hud.toasts.global_position, hud.toasts.get_combined_minimum_size() * hud.toasts.get_global_transform().get_scale())
+	main.view.turning = true
+	main.controls.set_touch(true)
+	root.size = Vector2i(2608, 1200)
+	for mirrored: bool in [false, true]:
+		hud.set_left_handed(mirrored)
+		await _frames(3)
+		hud.toggle_bag()
+		for tab: String in ["bag", "craft", "person"]:
+			hud.bag.show_tab(tab)
+			await _frames(2)
+			say.call()
+			await _notices_come(hud)
+			var at: Rect2 = stands.call()
+			var side := "for the left hand" if mirrored else "for the right hand"
+			_check(hud.toasts_low and at.get_center().x > root.size.x * 0.5 == mirrored and at.end.y <= root.size.y,
+				"the notices over the stick with the tab %s open, %s: %s" % [tab, side, at])
+			_check(not at.intersects(hud.bag._tabs_row.get_global_rect()) and not at.intersects(hud.hotbar.get_global_rect()),
+				"off its tabs and the hotbar, %s, %s" % [tab, side])
+			_check(tab == "person" or not at.grow(-1.0).intersects(hud.bag.panel.get_global_rect()), "and off the window, %s, %s: %s, %s" % [tab, side, at, hud.bag.panel.get_global_rect()])
+		hud.toggle_bag()
+		await _frames(2)
+		# (Where they begin: the newcomer's line, NextStep, stands between the state and them while it has something to say.)
+		var back: Vector2 = stands.call().position
+		_check(not hud.toasts_low and back.y < root.size.y * 0.5 and back.x < root.size.x * 0.1, "the bag shut, they are back under the state: %s" % back)
+	hud.set_left_handed(left)
+	# A window of one part leaves them a column on its left.
+	var window := KitWindow.new()
+	hud.add_child(window)
+	window.build("[map_n2]", 6, Kit.WIDTH).add_child(Kit.column(0))
+	window.box.get_child(-1).custom_minimum_size.y = 240.0
+	window.show_fitted()
+	await _frames(3)
+	say.call()
+	await _notices_come(hud)
+	_check(not hud.toasts_low and not stands.call().intersects(window.panel.get_global_rect()), "the notices beside a narrow window: %s, %s" % [stands.call(), window.panel.get_global_rect()])
+	window.queue_free()
+	await _frames(2)
+	hud.toasts.clear()
+	main.controls.set_touch(touch)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## Waits until the notices just said (Hud.toast puts them into the list at the frame's end) have wholly come and none is
+## going: the list opens and closes with the game's frames, so on a slow machine it is half open when the clock says it is not.
+func _notices_come(hud) -> void:
+	await _until(func() -> bool:
+		var lines: Array = hud.toasts.get_children()
+		return not lines.is_empty() and lines.all(func(h: Control) -> bool: return h.get_meta("open") == 1.0 and not h.has_meta("leaving")))
 
 
 ## The whole map (MapView, a window of the kit) on a phone upright and on its side, at the usual and the largest interface, and
@@ -4258,15 +4267,6 @@ func _until(done: Callable, ms := 3000) -> void:
 		await process_frame
 
 
-## Waits until the lines of `list` (FadingList) stand open, in their places. The clock does not tell it: a long frame moves
-## a line on by 133 ms at the most.
-func _lines_open(list: Control) -> void:
-	await _until(func() -> bool:
-		var lines: Array = list.shown()
-		return not lines.is_empty() and lines.all(func(h: Control) -> bool: return h.get_meta("open") == 1.0))
-	await _frames(2)
-
-
 ## The yard by a finger: a tap on one's own hen opens its card (AnimalCard), whose buttons stroke it, call it and take
 ## it into the bag; a nest and a feeder are drawn with what is put into them.
 func _yard_by_tap(main: Node) -> void:
@@ -5417,7 +5417,7 @@ func _line_aside() -> void:
 	await _frames(3)
 	hud.toasts.clear()
 	main.perf.stalled.emit(6)
-	await _wait_ms(450)
+	await _notices_come(hud)
 	var alone: Rect2 = line.call()
 	hud.open_report()
 	await _frames(3)
