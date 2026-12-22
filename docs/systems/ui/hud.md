@@ -62,7 +62,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   screen, the item panel, hands ← `hud_menus.gd` — the bag, statistics, the pause menu, land and team,
   settings ← `hud.gd` — assembly, frame, input; the interface's scale, `Hud.fit`: on a phone or a tablet a fraction of the screen's shorter side / 400 times «Interface size», on a computer a whole step of `Hud.PC_SCALES` (×1, ×2, ×3, ×4…) nearest to the shorter side / 1080, moved by the size and never under ×1: a 1080 px screen gets ×1 at «Normal», ×2 and ×3 above it, the two smaller sizes are ×1 there too and get smaller only on larger screens; the world's «Scale» in «Graphics» moves its whole scale by whole steps too, `PixelView.pc_step`, ×1 to ×5 on 1080 px), `button_tips.gd` (hints of buttons with a mouse: the
   `tooltip_text` of the control under the cursor after 0.45 s beside the cursor, in the same panel and scale as
-  the hint over the ground, above all windows and the main menu; Godot's own hints are switched off by
+  the hint over the ground, above all windows and the main menu; a click, or the key the hint names, hides it till the
+  cursor goes to another control, `_its_key`: what the key opened may stand over the button; Godot's own hints are switched off by
   `gui/timers/tooltip_delay_sec` in `project.godot`; for a button whose label says the same, nothing; on a touch
   screen (queue 2м item 6) a finger held still 0.5 s on a control with a hint shows it centred over the control
   (below it at the top edge, wrapped by words when wider than the screen, a key's name dropped) while the finger
@@ -118,7 +119,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   parts (`Kit.WIDTH_DOUBLE`, `_side_width`, `CRAFT_SIDE` at least), `_body`, and
   «Land» and «Team» fill the width), a head still too wide brings the tabs' text closer
   to their frames (`_fit_head`, `TabRow.set_pad`); at a campfire «put out / light» and «add fuel» are one joined
-  double button (`CraftPanel._fire_pair`). All rows of tabs (window, settings, «Testing») are one
+  double button (`CraftPanel._fire_pair`); at the head's right end, on every tab, stand the knowledge book's button
+  (`book_button`, «The book from the bag» below) and the cross. All rows of tabs (window, settings, «Testing») are one
   joined group one window button tall (`TabRow.tabs`, the chosen one amber, `light`); new tabs are made the
   same way. The scrolled rows of a window keep off the edges and the bar by `UiStyle.BAR_GAP` (`UiStyle.inset`:
   settings, «Testing», «Land», «Team»). The kit's rule: with no scroll the room on the right is the same as
@@ -296,7 +298,8 @@ hides and shows the buttons (H). Escape, the phone's back, P or the cross leave.
 `photo-screen`, `photo-screen-tape`, `photo-shoot` (shot key `photo`).
 
 **«Knowledge book»** (decision 200, `plan/design/ui.md` «Книга знаний»): `knowledge_book.gd`, a kit window
-opened by «Knowledge book» in the pause menu right after «Editor» (`Hud.open_book`), by «?» in the head of
+opened by «Knowledge book» in the pause menu right after «Editor» (`Hud.open_book`), by its button in the bag's window
+and the key K (`Hud.open_book_here`, «The book from the bag» below), by «?» in the head of
 the crafting tab's recipe and by a second tap within `InventoryWindow.DOUBLE_TAP_MS` on a thing in the
 bag or a chest that the first tap picked (`InventoryWindow.tap_slot`; not a held finger, which takes the stack up while
 sorting by hand; both through `Hud.open_book_at`, over the bag). Closed, it is kept hidden
@@ -347,7 +350,7 @@ game draws it with, cut from the plants' texture, `plant_drawn`). Upright the ca
 `go_tab`/`go_card`, the user 2026-12-05) — and close the book from the first one. Nothing the character has not met is shown. A quiet dot
 (`Kit.dot`) on the menu button, a tab and a row marks what is new (an animal or a plant: each fact known of it);
 opening a card reads it, and closing the book reads everything:
-`book_marks.gd`, kept on the device in `user://book.cfg`, a section per world and character; a world the book
+`book_marks.gd`, kept on the device in `user://book.cfg` (`BookMarks.path`), a section per world and character; a world the book
 was never opened in starts with nothing new. The craft tab shares the marks (decision 202): a new recipe's cell
 and the tab «Craft» carry a dot until it is chosen or the tab is hidden while its cell was in sight
 (`CraftPanel._on_visibility_changed`, `any_new`; `BookMarks.start` makes everything known at the first look old, only once the
@@ -369,6 +372,19 @@ beside the list as the book opens (`_show_first`). Only with every kind shown an
 to tell the block is not there. Nothing is marked, counted or given for a step, and nothing shows outside the book
 (decision 92: the game sets no goals). Tested in `steps_test.gd` and `save_test.gd` (`_book_steps`); review shots
 `ui-book-steps`, `ui-book-steps-first`, `ui-book-steps-pc`.
+
+**The book from the bag** (decision 242, backlog 2ш item 2): the button with an open book left of the cross in the head of
+the bag's window, on every tab (`InventoryWindow.book_button`), and the key K, which opens and closes the book
+(`Hud.toggle_book`: on the pause menu as that menu's button does; nothing over another window, the map, a sign's, a
+trade's or a system one, in the photo mode, on the death screen). The world does not stop under it, as under the bag. The bag stays open under the book but is not
+drawn (`_show_book` turns its `modulate.a` to 0: the book's panels are see-through), and is there again once the book
+closes (`_book_closed`); the bag's key over the book puts the bag in its place (`Hud.bag_key`). The button's red dot
+(`Hud.mark_book`) tells of an article of «World» open and not read yet (`BookMarks.new_articles`; two dozen events in a
+character's life open one), and of nothing else: a thing, a recipe or an animal new in the book comes at nearly every step
+and is told of by the dot on the pause menu's button. It is counted as the bag opens, as the book closes and, the bag
+open, when one more event was lived through (`_on_lived`), never each frame. While it is lit, the button and the key open
+that article (of the event lived through last, then in the book's order), else the first tab: closing the book reads all
+of it, so an article not shown would be lost. Tested in `save_test.gd` (`_book_beside_bag`).
 
 - The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `UiStyle.ACTION_LOOKS`): gold as usual, blue in the build mode, rust in the farming mode (green melted into the grass, the user's pick of 2026-12-10), burgundy with gold letters in a duel (`UiStyle.DUEL_LOOK`; then the hotbar's own bottom edge is burgundy too, `_draw_bar_edge`, and the hotbar shows both hands and the bag's weapons and medicine: `set_dueling`, [territory/respawn-pvp.md](../territory/respawn-pvp.md)). The build and farming modes' palette (`build_bar.gd` `_draw_frame`) has its bottom edge only in the same colour, solid, with no frame round it (the user's pick of 2026-12-21; edged all round until then, dotted with a thing chosen and the other kind's cells faded until the palette's tabs took the setting «Blocks and things apart» over, 2026-12-20).
 

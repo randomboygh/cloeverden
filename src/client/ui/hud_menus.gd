@@ -625,7 +625,8 @@ func open_book_here() -> Control:
 
 
 ## The book's key: opens it (open_book_here), on the pause menu as that menu's button does, and closes it when shown.
-## Not over the other system windows, the main menu, the death screen or the photo mode.
+## Over the bag alone: not over another window of the game or the system's, the main menu, the death screen or the
+## photo mode.
 func toggle_book() -> void:
 	if book_open():
 		book_window.close()
@@ -634,10 +635,17 @@ func toggle_book() -> void:
 		open_book()
 		return
 	var death = game.get("death_screen")
-	if system_menu_open() or settings_open() or photo_on() or (death != null and death.visible) \
+	if system_menu_open() or settings_open() or _other_window() or photo_on() or (death != null and death.visible) \
 			or game.character.is_dead() or not game.ready_to_play:
 		return
 	open_book_here()
+
+
+## Whether a window of the game but the bag is open: the map, a sign's or a written book's, a trade's, an instrument's,
+## the wheel of gestures.
+func _other_window() -> bool:
+	return map_view != null and map_view.visible or sign_window != null or trade_window != null \
+		or music_window != null or gesture_wheel != null
 
 
 ## The book shown on the card of `start` ([] for none): the one kept from before (KnowledgeBook.reopen) while what

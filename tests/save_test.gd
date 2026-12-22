@@ -19,7 +19,6 @@ const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
@@ -1649,6 +1648,29 @@ func _tip_by_hold(main: Node) -> void:
 	main.hud.touch = false
 
 
+## A mouse's hint naming a key goes when that key is pressed, as on a click: what the key opened may stand over the
+## button, the pointer not having moved (K over the bag: the knowledge book).
+func _tip_by_key(main: Node) -> void:
+	var hud = main.hud
+	root.size = Vector2i(1280, 720)
+	if not hud.bag.visible:
+		hud.toggle_bag()
+	await _frames(3)
+	var tips: Control = main.find_child("ButtonTips", true, false)
+	var m := InputEventMouseMotion.new()
+	m.position = hud.bag.book_button.get_global_rect().get_center()
+	m.global_position = m.position
+	Input.parse_input_event(m)
+	await _wait_ms(700)
+	_check(tips._panel.visible and tips._label.text == Lang.f("[knowledge_book_key]", ["K"]),
+		"the pointer resting on the book's button shows its hint with the key: «%s»" % tips._label.text)
+	await _key(KEY_K)
+	_check(hud.book_open() and not tips._panel.visible, "the key opens the book and hides the hint")
+	hud.book_window.close()
+	hud.toggle_bag()
+	await _frames(2)
+
+
 ## The marks of what is new (BookMarks): the craft tab starts them only once the world's knowledge has come, and
 ## closing the book reads every row it shows, those a skill's level short too (a player 2026-12-18: the whole craft came
 ## new, rows of the book stayed new for good).
@@ -1667,6 +1689,127 @@ func _book_marks(main: Node) -> void:
 			if marks.any_new(book.keys_of(k, id)):
 				left.append("%s %s" % [k, id])
 	_check(left.is_empty(), "closing the book reads every row it shows: still new %s" % [left])
+	await _frames(2)
+
+
+## Letter key `code` pressed and let go, as the keyboard gives it.
+func _key(code: int) -> void:
+	for down: bool in [true, false]:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = code
+		ev.keycode = code
+		ev.unicode = code + 32 if down else 0
+		ev.pressed = down
+		Input.parse_input_event(ev)
+		await _frames(1)
+	await _frames(1)
+
+
+## «Книга знаний» from the bag's window (decision 242): its button by the cross on every tab and the key K. The bag
+## stays open under the book, not drawn, and is there again after it. The button's dot tells of an article not read
+## yet, not of a thing found, and the button opens that article; the pause menu's key opens the book as its button does.
+func _book_beside_bag(main: Node) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var knows = main.workshop.knowledge
+	var kept: Dictionary = knows.to_dict()
+	var lit := func() -> bool:
+		var dot: Control = bag.book_button.get_node_or_null("Dot")
+		return dot != null and dot.visible
+	var lived := func(event: String) -> void:
+		var d: Dictionary = knows.to_dict()
+		d.events = d.events + [event]
+		main.workshop.take_knowledge(d)
+	# Nothing of the book is new, and two events are still ahead.
+	var d: Dictionary = kept.duplicate()
+	d.events = kept.events.filter(func(e: String) -> bool: return not e in ["rain", "snow"])
+	main.workshop.take_knowledge(d)
+	hud.open_book().close()
+	if bag.visible:
+		hud.toggle_bag()
+	hud.toggle_bag()
+	for tab: String in ["person", "craft", "bag"]:
+		bag.show_tab(tab)
+		await _frames(1)
+		_check(bag.book_button.is_visible_in_tree(), "the book's button stands in the head of the tab %s" % tab)
+	_check(not lit.call(), "all of the book read, its button carries no dot")
+	bag.book_button.pressed.emit()
+	await _frames(1)
+	var book = hud.book_window
+	_check(hud.book_open() and book.tab == "items" and book._history.is_empty(), "the button opens the book on its first tab")
+	_check(bag.visible and bag.modulate.a == 0.0, "the bag stays open under the book and is not drawn")
+	book.close()
+	_check(bag.visible and bag.modulate.a == 1.0 and not paused, "the book closed, the bag is there again")
+	# A thing found is new in the book, the dot is of the articles alone.
+	d = knows.to_dict()
+	var found: Array = Array(Items.IDS).filter(func(id: String) -> bool: return not id in d.seen)
+	d.seen = d.seen + [found[0]]
+	main.workshop.take_knowledge(d)
+	_check(not lit.call() and BookMarks.new(main).any_new(["i:" + found[0]]), "a thing found lights no dot on the button")
+	lived.call("rain")
+	_check(lit.call(), "the first rain lights it while the bag is open")
+	hud.toggle_bag()
+	lived.call("snow")
+	hud.toggle_bag()
+	_check(lit.call(), "and it is lit as the bag opens")
+	await _key(KEY_K)
+	book = hud.book_window
+	_check(hud.book_open() and book.tab == "world" and book.card == ["guide", "core:snow"],
+		"K opens the article of what was lived through last: %s" % [book.card])
+	await _key(KEY_K)
+	_check(not hud.book_open() and bag.visible and not lit.call(), "K again closes the book, the dot is out")
+	# The bag's key over the book puts the bag in its place; with the bag closed too.
+	await _key(KEY_K)
+	await _key(KEY_I)
+	_check(not hud.book_open() and bag.visible, "the bag's key over the book closes it, the bag stays")
+	await _key(KEY_I)
+	_check(not bag.visible, "and the next one closes the bag")
+	await _key(KEY_K)
+	_check(hud.book_open() and not bag.visible, "K opens the book over the game")
+	await _key(KEY_I)
+	_check(not hud.book_open() and bag.visible and bag.modulate.a == 1.0, "the bag's key takes the book's place")
+	hud.toggle_bag()
+	hud.map_view.open()
+	await _key(KEY_K)
+	_check(not hud.book_open() and hud.map_view.visible, "K does not put the book over the map")
+	hud.map_view.close()
+	hud.toggle_bag()
+	# Letters of a search are letters: they open no window and walk nobody.
+	var was_touch: bool = main.controls.touch
+	main.controls.set_touch(false)
+	bag.show_tab("craft")
+	await _frames(3)
+	var search: LineEdit = bag.craft.search
+	search.reveal()
+	await _frames(2)
+	search.grab_focus()
+	search.edit()
+	await _key(KEY_K)
+	_check(search.text == "k" and not hud.book_open(), "K in a search is a letter: «%s»" % search.text)
+	var w := InputEventKey.new()
+	w.physical_keycode = KEY_W
+	w.pressed = true
+	Input.parse_input_event(w)
+	await _frames(1)
+	_check(main.controls.read_move() == Vector2.ZERO, "W typed in a search does not walk")
+	search.release_focus()
+	_check(main.controls.read_move() != Vector2.ZERO, "W walks again out of it")
+	w = w.duplicate()
+	w.pressed = false
+	Input.parse_input_event(w)
+	search.put_away()
+	main.controls.set_touch(was_touch)
+	hud.toggle_bag()
+	# On the pause menu, as its button: the menu is back after the book.
+	hud.toggle_menu()
+	await _key(KEY_K)
+	_check(hud.book_open() and not hud.menu_panel.visible, "K on the pause menu opens the book from it")
+	await _key(KEY_I)
+	_check(hud.book_open() and not hud.bag.visible, "under the pause the bag's key does nothing")
+	await _key(KEY_K)
+	_check(not hud.book_open() and hud.menu_panel.visible, "and closing it brings the menu back")
+	hud.toggle_menu()
+	main.workshop.take_knowledge(kept)
 	await _frames(2)
 
 
@@ -2915,7 +3058,9 @@ func _run_clear_data() -> void:
 	await _chest_by_touch(main)
 	await _book_by_double_tap(main)
 	await _tip_by_hold(main)
+	await _tip_by_key(main)
 	await _book_marks(main)
+	await _book_beside_bag(main)
 	await _book_steps(main)
 	await _scroll_memory(main)
 	await _bag_cells(main)

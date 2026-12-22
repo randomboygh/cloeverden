@@ -151,7 +151,8 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   tests give up by themselves 30 s after a script error with no new check).
 - `--check-only --script res://x.gd` only parses the script.
 - `tools/shot.gd` and `tools/profile.gd` write `user://settings.cfg`; the scene tests read their own
-  `user://test_settings.cfg` (`Settings.path`, deleted at the start of a test), `server_test` —
+  `user://test_settings.cfg` (`Settings.path`, deleted at the start of a test) and the knowledge book's marks
+  `user://test_book.cfg` (`BookMarks.path`, deleted too), `server_test` —
   `user://test_server.cfg` (`Config.file`), so the tools no longer change what the tests play.
 - A runtime error of a script cuts off only its own function, and the test goes on without the checks after
   it: `run_tests.gd` and the scene tests count each such error as a failure (the `Logger` of

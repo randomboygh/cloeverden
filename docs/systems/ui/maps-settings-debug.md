@@ -93,7 +93,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
 - Keys (audit UI-10): `src/client/input/keys.gd` is the one table of the game's keys (`Keys.ACTIONS`: action, group,
   name, default keys, physical keycodes). Every game key handler asks it (`Keys.action_of`, `hit`, `held`, `slot_of`)
   instead of naming a keycode: `controls.gd` (walking, a slow quiet walk while `sneak` is held, the hands, the camera, the build mode, the playtest keys),
-  `hud.gd` (statistics, AI debug, gestures, chat), `map_view.gd` (map), `gesture_wheel.gd` (the hotbar keys pick a
+  `hud.gd` (statistics, AI debug, gestures, chat, the knowledge book), `map_view.gd` (map), `gesture_wheel.gd` (the hotbar keys pick a
   gesture). Fixed, never in the table: Esc, Ctrl+Z / Ctrl+Y in the build mode, the mouse, and the arrows, Enter and
   Space in the menus' lists. A key does one action: `Keys.bind` takes it from another that had it. The player's own
   bindings (only those that differ) live in section `keys` of `settings.cfg` (`Keys.load_from`, `save_to`, called by
@@ -103,7 +103,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   The page «Interface» → «Keyboard» → «Keys» (on a computer; `keys_page.gd`, the sub-page `keys` of
   `settings_menu.gd`): a strip a group, a row an action with two key buttons; a tap waits for the next key (lit),
   Backspace / Delete empties the place, Esc gives up, «Defaults» puts every key back; the testing group only in
-  developer mode. Shots `ui-keys-pc`, `ui-keys-wait-pc`, `ui-keys-taken-pc`; test `ui_test._test_keys`. A gamepad
+  developer mode. While a text field has the keys (the chat, a sign, a search over a list), they do not walk, jump or work
+  (`Controls._typing`). Shots `ui-keys-pc`, `ui-keys-wait-pc`, `ui-keys-taken-pc`; test `ui_test._test_keys`. A gamepad
   later adds its own column to the same table.
 - Playtest keys (`Controls._playtest_keys`, in the table's group `test`): Z — the next season, X — rain on/off, T —
   the clock ×100; only in developer mode (`Settings.testing_unlocked`) where the switches work (`Settings.may_cheat`),
