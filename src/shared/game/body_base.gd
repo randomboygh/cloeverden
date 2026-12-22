@@ -69,6 +69,11 @@ const SLOPE_MOST := 1.5
 ## hole cuts or by the top of a wall, where a step (STEP_UP) takes it off.
 const CLIMB_SPEED := 4.0
 const CLIMB_OVER := 0.6
+## On the ground over a ladder's top by less than this (cells) the body may go down it: the floor a hatch's hole cuts
+## is a cell thick.
+const FLOOR_OVER := 1.1
+## A push across a ladder up to this many times the push along it (about 50 degrees off it) still climbs.
+const CLIMB_SLANT := 1.2
 ## A jump off a ladder lets go of ladders for this long, in seconds.
 const LET_GO := 0.4
 ## A swimmer floats with the feet this deep under the surface, so water up to one
@@ -218,6 +223,10 @@ var climb := NAN
 var climbing := false
 ## Seconds left the body lets go of ladders after a jump off one.
 var _let_go := 0.0
+## The column of the ladder the body last climbed up, until it climbs down or its middle leaves the column (NO_COLUMN):
+## at the top the stick away from the ladder then takes it off onto the floor there, not back down.
+var _risen := NO_COLUMN
+const NO_COLUMN := Vector2i(1 << 30, 0)
 ## Whether the last step started a jump.
 var jumped := false
 ## Whether jump was held in the last step: an air jump needs a fresh press.

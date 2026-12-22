@@ -35,7 +35,7 @@ const PATH := "user://settings.cfg"
 ## "test" of the same file: loaded with the settings, they are used only in the developer
 ## mode (testing_unlocked, set_testing), so a start begins with them once it is on;
 ## «По умолчанию» there puts them back as they come and forgets them (reset_test). The
-## rest (the clock, the weather, «Читы на сервере») is the world's or the moment's.
+## rest (the clock, the weather) is the world's or the moment's.
 const TEST_SAVED := ["player_speed", "skill_rate", "air_jumps", "noclip", "revive_at_death", "free_build", "tool_wear",
 	"no_overload", "endless_resources", "instant_craft", "free_items", "no_hunger", "no_thirst", "no_illness", "no_fatigue", "no_cold",
 	"no_fall_damage", "invulnerable", "animal_attacks", "time_boost", "shadow_map", "debug_tips", "keys_log",
@@ -425,6 +425,10 @@ const CHEAT_SWITCHES := [["speed", "player_speed"], ["air", "air_jumps"], ["nocl
 	["instant_craft", "instant_craft"], ["free_items", "free_items"], ["animal_attacks", "animal_attacks"],
 	["boost", "time_boost"], ["decay_days", "decay_days", DECAY_DAYS], ["air_temp", "air_temp", AIR_TEMPS],
 	["wind", "wind_strength", WIND_STRENGTHS], ["wind_dir", "wind_dir", WIND_DIRS]]
+## Those of the fields above that everyone on a server shares (its rules and its clock), the
+## others being the player's own: on a server the page shows them as it has them (take_shared).
+const SHARED := ["free_build", "tool_wear", "instant_craft", "free_items", "animal_attacks", "time_boost",
+	"decay_days", "air_temp", "wind_strength", "wind_dir"]
 ## Playtest multipliers of the player's walking speed, for looking around the map.
 const PLAYER_SPEEDS := [1.0, 2.0, 4.0, 8.0]
 ## Playtest multipliers of how fast the skills grow.
@@ -523,9 +527,6 @@ var no_cold := false
 var no_fall_damage := false
 ## Playtest switch: health never goes down (Vitals.harm off). Not saved.
 var invulnerable := false
-## Playtest switch: on a playtest server the switches of this page go to the server
-## (send_cheats, src/server/cheats.gd), as they work in one's own world. Not saved.
-var cheats := false
 ## The test mod asked of the server and not come yet: 1 on, 0 off, -1 nothing asked; when.
 const TEST_MOD_WAIT := 10.0
 var _test_mod_asked := -1

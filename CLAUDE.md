@@ -114,13 +114,14 @@ locally unless the PR touches content or crafting, and leave `frame_test` to CI 
 | The change | Run |
 |---|---|
 | UI only | `run_tests`, screenshots |
+| shaders, scripts that make them | `run_all.sh shaders_android shaders_gl` (each drawn once on Android's renderer and on the browser's), screenshots |
 | content data, recipes, stations, tools, materials, hands | + `validate`, `report`, `balance` (regenerate with `tools/content_report.gd`, `tools/balance_report.gd`, no `--check`), `progress_hunting`, `progress_metal`, `progress_other` |
-| world, generator, chunks, meshes, every frame | `run_tests -- generation mesher chunk_job shapes store`, `frame_test` (CI) |
+| world, generator, chunks, meshes, every frame | `run_tests -- generation mesher chunk_job shapes store`, `frame_test` and `frame_browser` (the same without worker threads, as in the browser; CI) |
 | saves | `save_test` |
-| network, server, protocol | `run_tests -- net net_requests session`, `server_test` |
+| network, server, protocol, land rights | `run_tests -- net net_requests far_world session security request_fuzz`, `server_test` |
 
 `tests/run_all.sh [parse validate report balance run_tests save_test progress_hunting progress_metal
-progress_other server_test frame_test]` runs the Godot checks side by side (`GODOT=path`). Outside GitHub Actions it is quiet:
+progress_other server_test frame_test frame_browser shaders_android shaders_gl]` runs the Godot checks side by side (`GODOT=path`). Outside GitHub Actions it is quiet:
 one line per check, failures with context, full logs in `logs/` (`LOGS=dir`; `VERBOSE=1` prints them whole). One
 by hand: `timeout 300 godot --headless --path . --script res://tests/save_test.gd 2>&1 | tail -30` (always
 `timeout`: a runtime error in an awaiting script leaves Godot running; `progress_test -- --part hunting|metal|other`
@@ -133,8 +134,10 @@ A feature that draws something or runs every frame (a thing set down, an effect,
 puts its thing into the benchmark's novelties (`content/core/bench_world.yaml` `novelties`; a case in
 `BenchPlans.NOVELTIES`/`NOVELTIES_NIGHT` where neither their day nor their night shows it; `docs/systems/logs.md`
 «Benchmark»). Locally `godot --headless --path . --script res://tools/perf_probe.gd` gives the numbers the PR's `perf`
-job sets against main (`python3 tools/perf_compare.py <godot> . <main tree>`); a red `perf` (over 25 % slower) is
-found out and fixed or explained in the PR before the merge. FPS on the phone only from the run «Новинки».
+job sets against main (`python3 tools/perf_compare.py <godot> . <main tree>`); the job `phone` plays the web build in a
+browser slowed down fourfold (the start, the shaders' warm-up, the code a frame standing and walking). A red `perf` or
+`phone` (over 25 % slower) is found out and fixed or explained in the PR before the merge. FPS on the phone only from
+the run «Новинки».
 
 ## Gotchas
 
@@ -151,7 +154,7 @@ One line each; the full list is in `docs/CONTRIBUTOR_RULES.md`, the rendering on
 - A player's text is a key `"[bag_is_full]"` with English and Russian in `lang/en.yaml`, `ru.yaml`
   (`python3 tools/lang_check.py --write en|ru`); logs and debug texts are plain English; never `template % values`
   (`docs/systems/lang.md`).
-- A mod's file is read only through `Content`, never `FileAccess` at `Content.ROOT`; `hello` carries the mods' hash.
+- A mod's file is read only through `Content`, never `FileAccess` at `Content.ROOT`; `enter` carries the mods' hash.
 - Art: the source of a drawing (frames as letters, its generator) lives in `tools/art/<topic>/`, never only in the
   library; a picture or sound finished by hand is named in its bundle's `hand` list, which the generators skip.
 - Never use -1 as "none" for world coordinates. Tests of time wait by `Time.get_ticks_msec`, not frames.

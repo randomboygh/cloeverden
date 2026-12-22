@@ -23,13 +23,14 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
 - `src/client/net/server_time.gd` — the server's clock as the client reads it (`Protocol.TIME` timed; the quickest of
   the last 8 answers gives the offset); `Instruments.clock` starts the melodies heard by it ([audio.md](../audio.md)).
 - `src/client/net/socket.gd` — the client's socket to a server over the network: `WebSocketPeer` as the
-  `Connection`'s transport (`net`; the replies come later, through `Reply.then`), `open(ws://…)`, `hello(name,
-  key, password)` — the first request (what is sent before opening waits in a queue), `poll()` every frame
+  `Connection`'s transport (`net`; the replies come later, through `Reply.then`), `open(ws://…)`, `hello(key, name,
+  password…)` — the first request, the seal by the server's answer and `enter` ([identity.md](identity.md); what else is
+  sent before the seal waits in a queue), `poll()` every frame
   (`opened`, incoming into `net.receive`, `closed(code, reason)` and `ended` / `close_code` / `close_reason`:
   −1 and "" — the link is lost or there is no server), `leave()` — `bye` and closing. Once `watch()`ed (the welcome
   came, `ServerLink._on_welcome`) it sends `ping` after `Protocol.PING_EVERY` 5 s of its own silence and takes the
   link for lost (`closed(-1)`) after `DEAD_AFTER` 20 s of the server's. A link lost while playing (`ServerLink.lost`:
-  no code, 1006, the server's 4004 silent or 4005 too slow) is joined again by itself with the key for `REJOIN_LOST`
+  no code, 1006, the server's 4004 silent, 4005 too slow or 4006 a wrong tag) is joined again by itself for `REJOIN_LOST`
   30 s under «Связь потеряна, подключаемся снова…», the way a server's world move (`CLOSE_RENEW`) is (2026-11-27
   audit NET-14). The game itself plays through it (`game.link.join_url`) and the `server_test` bots enter by it.
 - `src/client/net/updates.gd` — a newer build for «What's new»: a build of main (not `dev`, not a PR's `+pr`)
@@ -71,7 +72,15 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   `things`, `chest_items`, the signals `added` / `removed` / `lit_changed`; takes the cells of things
   (`world.blockers`, in the loop — the same as the server's) and changes nothing in the world (`_forget`, not
   `_remove`: with no `note_edit`); the copy's chest is an `Inventory` that `chest` fills by `from_dict` (the bag
-  window listens to its `changed`). `remote_clock.gd` (extends `clock.gd`) — the clock's copy: `from_snapshot`
+  window listens to its `changed`). Over a socket a thing out of the client's chunks is known from afar
+  (`Placed.far_record`: a chest is empty, a fire out, a door shut), and told in full after its chunk: `_take` finds it by
+  its cell and item (`_known`) and fills it in place (`_fill`: the same record, the same `Inventory`), then the signal
+  `renewed` once when anything differs: `Props._follow_renewed` draws it as it is, `REDRESS_US` 2 ms a frame, the model and
+  meshes one a frame (behind the loading screen all at once; ghost things the same way, `PlanThings._waiting`),
+  `SignLabels`, `FireShadows` and the HUD's marks look at it again; `still` says that what comes now came with its land, so it does not drop, sound or land (`Props._arrive`). On
+  `forget` the lights of the chunk go (`forget_chunk`), its blueprint (`Plans.forget_chunk`; `more_out_of_sight` keeps
+  «The blueprint is built» from being said while the rest of it is only out of sight) and its forest fire
+  (`Effects.forget_fire`); the things stay for the map as they were last seen. `remote_clock.gd` (extends `clock.gd`) — the clock's copy: `from_snapshot`
   once per 0.25 s, between snapshots `advance(delta)` runs the time of day itself (the sun moves every frame),
   `step` is empty; the season, the weather and its strengths — only from snapshots. `remote_wildlife.gd` — the
   animals' copy: its own `Animal` (number, kind, place, `lift`, `facing`, `flying`, `perched`, `moving`, `hop`,
@@ -104,9 +113,10 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   (`join_server`, a scene restart) or `--join <url>` with `--name`, `--password` at the first start; a test
   sets `join_url` itself; `leave_server` clears `join`, and the next start is one's own world; on the web
   `?server=` only opens «Join» with the address, `ServerLink.offered`; with `--bot` the game plays itself —
-  `src/client/input/bot.gd`, below): `open` from `Main._ready` — the socket, `hello` with the key of this server
-  (`src/client/net/server_list.gd`: `user://servers.cfg` — keys by address, recent servers with the title from
-  the welcome (`title`), the player's name; `normalize` — an address typed by hand: with no scheme — `ws://` for
+  `src/client/input/bot.gd`, below): `open` from `Main._ready` — the socket, `hello` with this device's key
+  (`src/client/net/player_key.gd`, [identity.md](identity.md); a browser makes the first one in the background, `wait_welcome` asks
+  again meanwhile), `src/client/net/server_list.gd` (`user://servers.cfg` — recent servers with the title from
+  the welcome (`title`), the player's name, the keys servers gave before protocol 16; `normalize` — an address typed by hand: with no scheme — `ws://` for
   numbers and `localhost`, otherwise `wss://`, `ws://` with no port — `Protocol.PORT`; `problem` — `ws://`
   from a page over https the browser will not allow), `mirror.watch(net)` at once (events before the world is
   built are piled up by `Mirror._pending`, `replay` after); `start_world` → `_join_world` → `wait_welcome`: waits for the

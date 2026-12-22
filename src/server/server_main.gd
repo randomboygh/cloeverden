@@ -129,7 +129,7 @@ var _refusal := ""
 ## and its save's folder ("" for the world of the seed).
 var _renew_seed: Variant = null
 var _renew_folder := ""
-## The keys (kept) of the players here when the world changes (Server.moved_keys).
+## The keys of the players here when the world changes (Server.moved_keys).
 var _moved_keys := {}
 
 
@@ -275,6 +275,7 @@ func _unmark_run() -> void:
 func _make_server() -> void:
 	server = Server.new(session, config, {"seed": seed_value, "settings": settings, "mods": mods,
 		"materials": Array(Mat.IDS), "spawn": spawn})
+	server.keep_setting = config.keep
 
 
 ## Plays the world of `new_seed` in place of this one, or the one saved in `folder` (a
@@ -303,7 +304,7 @@ func renew(new_seed: int, folder := "") -> bool:
 	_moved_keys = server.moved_keys.duplicate()
 	for key: String in server.accounts:
 		if not server.accounts[key].bot:
-			_moved_keys[Server.kept(key)] = true
+			_moved_keys[key] = true
 	server.stop("[the_server_moves_to_another_world]", Protocol.CLOSE_RENEW)
 	return true
 
@@ -333,7 +334,7 @@ func _swap_world() -> void:
 	_moved_keys = {}
 	_open_saves()
 	# The hosts and the blocked stay the server's, whichever world it plays.
-	for k in ["banned_keys", "hosts", "owners", "listed_keys", "authors"]:
+	for k: String in Server.BY_KEY + ["listed_keys"]:
 		server.access[k].merge(access[k])
 	for k in ["banned_names", "listed"]:
 		for v in access[k]:

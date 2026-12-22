@@ -4,7 +4,7 @@ extends RefCounted
 ## on cells, the clock and the animals, fed by the server's events (Protocol.YOU, VITALS, EFFECTS,
 ## KNOWLEDGE, SKILLS, SHOP, SAY, MADE, DROPS, TELEPORT, KNOCK, PUSH; PROPS, PROP, PROP_GONE,
 ## PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG (Main.bell_rang); MELODIES, MUSIC, MUSIC_STOP, MUSIC_NOTE (Main.instruments); PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE (`game.plans`); PLAN_HISTORY (`game.build`); CLOCK; ANIMAL, ANIMAL_GONE, SNAP, STEP; PEOPLE, PERSON_GONE (the other
-## players, `game.others`); TEAM, INVITES, MATES (`game.team`); CLAIMS, SQUARES, LAND (`game.land`); FIGHT (`game.team`); HEARD (the chat, `game.hud.chat`, and the line over the
+## players, `game.others`); TEAM, INVITES, MATES (`game.team`); CLAIMS, SQUARES, LAND (`game.land`); FIGHT (`game.team`); CHEATS_MAY (`game.link`); HEARD (the chat, `game.hud.chat`, and the line over the
 ## speaker's head); NOTED (the server's notices to its host, `game.hud.server_note`); over a socket the world too:
 ## CHUNK, FORGET, CELLS, CRACKS, DROPS with the list, TAKEN, into `game.world_maker` (RemoteGen),
 ## the world and `game.actions`' signals), and the client's own event each frame: where
@@ -183,6 +183,11 @@ func _on_event(kind: String, args: Variant) -> void:
 					if k is String and (v is bool or v is int or v is float or v is String and v.length() < 32):
 						d[k] = v
 				game.rules.from_dict(d)
+				game.settings.take_shared()
+		Protocol.CHEATS_MAY:
+			if args is Array and args.size() == 3 and args[0] is bool and args[1] is String and _finite(args[2]) \
+					and game.host == null:
+				game.link.take_cheats(args[0], args[1], float(args[2]))
 		Protocol.SAY:
 			if args is Array and args.size() == 1:
 				who.say(str(args[0]))
@@ -211,6 +216,7 @@ func _on_event(kind: String, args: Variant) -> void:
 				# Whole and of no known day until its cracks come after it (Protocol.CRACKS).
 				game.world.forget_cracks(args[0])
 				game.world_maker.take_chunk(args[0], args[1], args[2])
+				game.plans.chunk_came(args[0])
 		Protocol.CRUMBLED:
 			if args is Array and args.size() == 2 and args[0] is Array and args[1] is PackedInt32Array \
 					and args[0].size() == args[1].size() and args[0].size() <= 4096 and game.props != null:
@@ -225,6 +231,11 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 1 and args[0] is Vector2i and game.host == null:
 				game.world_maker.forget(args[0])
 				game.chunks.unload_chunk(args[0])
+				# What the server tells only with its chunk goes with it: the lights, the blueprint, a fire there.
+				game.placed.forget_chunk(args[0])
+				game.plans.forget_chunk(args[0])
+				if game.effects != null:
+					game.effects.forget_fire(args[0])
 		Protocol.CELLS:
 			if args is Array and game.host == null:
 				# A felled tree comes as all its cells: each column is drawn again once,
@@ -354,6 +365,8 @@ func _on_event(kind: String, args: Variant) -> void:
 		Protocol.CLOCK:
 			if args is Array and args.size() == 1 and args[0] is Array:
 				game.clock.from_snapshot(args[0])
+				if game.host == null:
+					game.settings.take_shared()
 		Protocol.VESSELS:
 			if args is Array and args.size() == 1 and args[0] is Array:
 				game.boats.take_all(args[0])

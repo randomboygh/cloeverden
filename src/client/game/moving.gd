@@ -65,7 +65,7 @@ func start() -> String:
 	if game.host == null or game.link.join_url != "" or game.session == null or not game.ready_to_play:
 		return "[moving_only_in_single_player]"
 	if not game.settings.may_cheat():
-		return "[turn_on_cheats_on_the]"
+		return "[cheats_you_may_not]"
 	var dest := {"fresh": to == 0}
 	if to == 0:
 		dest.seed = randi_range(1, 999999999)

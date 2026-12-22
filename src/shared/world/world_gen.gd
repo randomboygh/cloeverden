@@ -330,8 +330,7 @@ func _init(seed_value: int, sy := 48, options := {}, spawn := true) -> void:
 ## Whether this generator may make terrain in a worker thread: the build has threads (not
 ## the browser), the device a second core, and the world is laid out by the noises alone.
 func can_thread() -> bool:
-	return get_script().resource_path == "res://src/shared/world/world_gen.gd" \
-		and OS.has_feature("threads") and not OS.has_feature("web") and OS.get_processor_count() >= 2
+	return get_script().resource_path == "res://src/shared/world/world_gen.gd" and TableLock.threads()
 
 
 ## The worker's generator: this one's world again (seed, settings, the terrain numbers and

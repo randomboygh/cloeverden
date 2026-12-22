@@ -1453,15 +1453,22 @@ const SCHEMAS := {
 	# character's life that opens it (Knowledge.EVENTS: "start" open from the first day), the
 	# picture: an interface icon by name (`icon`, UiStyle, or a picture of the body's state,
 	# ItemIcons.UI: heart, food, water…) or a thing's (`item`), and the strip of the «Мир» tab it
-	# stands under (`section`: the body's state, the skills or the world).
+	# stands under (`section`: the body's state, the skills or the world; `tips`: a topic of the
+	# «Советы» tab). `tips` are short tips, one sentence or two each (`description`), with a picture
+	# of their own: the loading screen shows them in turn, the book under their article. A tip whose
+	# thing is not loaded (its bundle is off) is left out.
 	"guide": {
 		"order": {"type": "int", "min": 0, "default": 0},
-		"section": {"type": "enum", "values": ["world", "body", "skills"], "default": "world"},
+		"section": {"type": "enum", "values": ["world", "body", "skills", "tips"], "default": "world"},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
 			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
 			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb"]},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
+		"tips": {"type": "entries", "default": [], "fields": {
+			"description": {"type": "string"},
+			"icon": {"type": "string", "default": ""},
+			"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"}}},
 	},
 	"skills": {
 		# The picture of its card in the knowledge book (a thing's icon), and how it grows, in

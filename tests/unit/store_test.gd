@@ -623,7 +623,8 @@ func _test_saves_file() -> void:
 		a.path_join("saves/2-11111/world.json"): JSON.stringify({"format": WorldStore.FORMAT, "seed": 2, "saved": "2026-12-05T10:00:00"}),
 		a.path_join("saves/current.json"): "{\"seed\": 1}",
 		a.path_join("settings.cfg"): "a settings",
-		a.path_join("servers.cfg"): "a keys",
+		a.path_join("servers.cfg"): "a servers",
+		a.path_join("player.key"): "a key",
 		a.path_join("logs/godot.log"): "a log",
 		a.path_join("shader_cache/x.bin"): "cache",
 		a_mods.path_join("mine/mod.yaml"): "id: mine",
@@ -644,8 +645,8 @@ func _test_saves_file() -> void:
 	while not packing.step(0):
 		steps += 1
 	_check(steps > 1 and packing.percent() == 100, "packed a file a step at the least: %d steps" % steps)
-	# Two worlds' four files, current.json, two settings' files, two of the mod's.
-	_check(packing.out.files == 9 and packing.out.worlds == 2, "what is packed: %s" % packing.out)
+	# Two worlds' four files, current.json, three settings' files, two of the mod's.
+	_check(packing.out.files == 10 and packing.out.worlds == 2, "what is packed: %s" % packing.out)
 	var listed := SavesFile.listed(a, a_mods).map(func(f: Array) -> String: return f[0])
 	_check(not listed.any(func(n: String) -> bool: return n.contains("log") or n.contains("cache") or n.ends_with(".tmp") or n.ends_with(".exe")),
 		"no logs, caches, half-written files or files no mod has: %s" % [listed])
@@ -660,17 +661,19 @@ func _test_saves_file() -> void:
 	_check(FileAccess.file_exists(b.path_join("saves/3-11111/world.json")), "a world only here stays")
 	_check(FileAccess.get_file_as_string(b.path_join("saves/current.json")) == "{\"seed\": 1}", "the world to start with came")
 	_check(FileAccess.get_file_as_string(b.path_join("settings.cfg")) == "a settings", "the settings came in place of these")
-	_check(FileAccess.get_file_as_string(b.path_join("servers.cfg")) == "a keys", "the keys to servers came")
+	_check(FileAccess.get_file_as_string(b.path_join("servers.cfg")) == "a servers" and FileAccess.get_file_as_string(b.path_join("player.key")) == "a key",
+		"the servers joined came, and the key they know the player by to a device that had none")
 	_check(FileAccess.get_file_as_string(b_mods.path_join("mine/data/items.yaml")) == "items: []", "one's own mod came")
 	_check(not DirAccess.dir_exists_absolute(b.path_join("logs")) and not DirAccess.dir_exists_absolute(b.path_join("shader_cache")),
 		"no logs or caches came")
 	var got := taking.out
-	_check(got.worlds == 1 and got.kept == 1 and got.mods == 2 and got.settings == 2 and got.files == 8,
+	_check(got.worlds == 1 and got.kept == 1 and got.mods == 2 and got.settings == 3 and got.files == 9,
 		"what was taken: %s" % got)
 	# The same world saved later in the file takes the place of the one here, whole.
 	FileAccess.open(a.path_join("saves/2-11111/world.json"), FileAccess.WRITE).store_string(
 		JSON.stringify({"format": WorldStore.FORMAT, "seed": 2, "saved": "2026-12-10T10:00:00"}))
 	FileAccess.open(b.path_join("saves/2-11111/extra.json"), FileAccess.WRITE).store_string("{}")
+	FileAccess.open(a.path_join("player.key"), FileAccess.WRITE).store_string("another's key")
 	packing = SavesFile.new()
 	packing.pack(zip, a, a_mods)
 	while not packing.step(1000):
@@ -681,6 +684,8 @@ func _test_saves_file() -> void:
 		pass
 	_check(JSON.parse_string(FileAccess.get_file_as_string(b.path_join("saves/2-11111/world.json"))).saved == "2026-12-10T10:00:00"
 		and not FileAccess.file_exists(b.path_join("saves/2-11111/extra.json")), "a world saved later in the file comes whole")
+	_check(FileAccess.get_file_as_string(b.path_join("player.key")) == "a key" and taking.out.skipped == 0,
+		"a device that has a key of its own keeps it: nobody turns into another player")
 	# A zip that is no file of saves, and the paths a file of saves may not write.
 	var other := ZIPPacker.new()
 	other.open(zip)

@@ -6,6 +6,8 @@ extends RefCounted
 
 const Lang := preload("res://src/shared/content/lang.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const Seal := preload("res://src/shared/net/seal.gd")
+const OldKeys := preload("res://src/shared/net/old_keys.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
@@ -25,18 +27,18 @@ const OwnMods := preload("res://src/shared/content/own_mods.gd")
 const LINGER := 30.0
 ## How far a line of chat is heard, in world units (sixty cells: about a screen and a half).
 const CHAT_RANGE := 30.0
-## Seconds a connection has to say hello, and to finish the WebSocket handshake before it.
+## Seconds a connection has to say who it is (HELLO, ENTER), and to finish the WebSocket handshake before it.
 const HELLO_WAIT := 10.0
 const HANDSHAKE_WAIT := 3.0
 ## Seconds one told its mods' files are not the server's (Protocol.WHY_MODS) has to take
-## the server's and say hello again, seconds it may ask for nothing meanwhile, and such
+## the server's and ask to be let in again, seconds it may ask for nothing meanwhile, and such
 ## connections at most (they are not counted with those that have not said hello: a
 ## tunnel's all come from one address).
 const FETCH_WAIT := 900.0
 const FETCH_IDLE := 30.0
 ## A connection takes the mods' files for at most FETCH_LIFE seconds and the time their
 ## size takes at FETCH_SLOWEST bytes a second (never past FETCH_WAIT); only a piece asked
-## for or sent keeps it from FETCH_IDLE, not a list asked again nor a hello said again:
+## for or sent keeps it from FETCH_IDLE, not a list asked again nor an ENTER said again:
 ## behind a tunnel one person cannot hold the FETCHING_MAX places for long
 ## (2026-12-03 audit NET-104).
 const FETCH_LIFE := 60.0
@@ -92,9 +94,22 @@ const FLOOD_FADE := 0.25
 const INPUT_RATE := 120.0
 const INPUT_BURST := 240.0
 const INPUT_REFUSED := 0.25
+## The server's own time the messages of one connection may take: WORK_SHARE of it, WORK_BURST
+## seconds at once. A request past that is not refused, it waits for its turn (_take_in_turn),
+## all of them in their order: one who undoes a whole blueprint over and over (up to 60 ms each,
+## five times that on a phone) slows their own requests, not everyone's game. Where the body is
+## (INPUT) never waits: told late, an honest walk looks like a leap. WORK_MOST is the most ever
+## counted, so nobody waits over 2 s for the next one; once more than WAITING_MOST of them, or
+## WAITING_BYTES, wait, it is a flood; WAITING_NOTED go into the security log.
+const WORK_SHARE := 0.25
+const WORK_BURST := 0.25
+const WORK_MOST := 0.75
+const WAITING_MOST := 600
+const WAITING_BYTES := 1 << 20
+const WAITING_NOTED := 60
 ## Wrong passwords from one address in PASSWORD_WINDOW seconds before a new player from
-## it waits that long (one with a key the server knows comes in all the same); new
-## players (no key the server knows) in NEW_WINDOW seconds at most.
+## it waits that long (one the server knows comes in all the same); new players in
+## NEW_WINDOW seconds at most.
 const PASSWORD_TRIES := 8
 const PASSWORD_WINDOW := 60.0
 ## Behind a tunnel everyone comes from this machine: wrong passwords there count by the
@@ -107,18 +122,19 @@ const NEW_PLAYERS_LOCAL := 30
 const PRUNE_EVERY := 60.0
 const NEW_PLAYERS := 10
 const NEW_WINDOW := 60.0
-## Hellos of one key let in: REJOIN_BURST in a row, then one each REJOIN_GAP seconds.
-## Each brings the whole join again (the things, the zone's chunks), so a key saying
-## hello every frame would slow the server for everyone (2026-12-03 audit NET-102); a
+## Times one player is let in: REJOIN_BURST in a row, then one each REJOIN_GAP seconds.
+## Each brings the whole join again (the things, the zone's chunks), so one coming in
+## every frame would slow the server for everyone (2026-12-03 audit NET-102); a
 ## few quick ones (a page reloaded, a link lost twice) pass.
 const REJOIN_GAP := 2.0
 const REJOIN_BURST := 4.0
 ## Names only the server goes by (lower case): a player may not take them.
 const RESERVED_NAMES := ["сервер", "server", "admin", "админ", "система", "system"]
-## How the keys of the server's own bots begin (add_bot): made of their numbers, not
-## secrets, so a hello may not come with one.
+## How the keys of the server's own bots begin (add_bot); a player's begins with KEPT, so none
+## can come as a bot.
 const BOT_KEY := "bot:"
-## What begins a key kept as its hash in `access` (kept).
+## What begins a player's key (Account.key): the hash of their device's public key follows it (Seal.name_of),
+## or in the lists of `access` the hash of a key servers gave before there were such (kept, OldKeys).
 const KEPT := "h:"
 ## Why one was not let in (Protocol.WHY_*), as the hosts are told it (_note).
 const WHY_NOTES := {Protocol.WHY_VERSION: "[another_version_of_the_game]", Protocol.WHY_PASSWORD: "[wrong_password]",
@@ -135,11 +151,15 @@ const COMMANDS := {"who": ROLE_HOST, "say": ROLE_HOST, "kick": ROLE_HOST, "give"
 	"op": ROLE_OWNER, "deop": ROLE_OWNER, "stop": ROLE_OWNER,
 	# Who may put their own mods on the server from the editor (may_author).
 	"author": ROLE_OWNER, "unauthor": ROLE_OWNER, "authors": ROLE_HOST,
+	# Who may use the switches of «Тестирование» (may_cheat).
+	"cheats": ROLE_OWNER,
 	# Any player on a playtest server (Config.playtest), a host elsewhere (TestCommands).
 	"test": ROLE_PLAYER}
 ## Who may give «test» and its words off a playtest server (any player may on one):
 ## a host, the owner for those that change the server under everyone (refusal).
 const TEST_ROLES := {"world": ROLE_OWNER, "new": ROLE_OWNER, "mod": ROLE_OWNER, "stop": ROLE_OWNER}
+## The lists of `access` that go by a player's key (key → name); `listed_keys` is name → key.
+const BY_KEY := ["banned_keys", "hosts", "owners", "authors", "cheaters"]
 ## Lines the security log keeps (security), and seconds between two lines of one kind
 ## about one player (the others are counted into the next).
 const SECURITY_KEPT := 500
@@ -158,6 +178,7 @@ const CLOSE_ELSEWHERE := 4002
 const CLOSE_FLOOD := 4003
 const CLOSE_SILENT := Protocol.CLOSE_SILENT
 const CLOSE_SLOW := Protocol.CLOSE_SLOW
+const CLOSE_SEAL := Protocol.CLOSE_SEAL
 
 ## Polls a close waits after the last message sent, so the message goes first: a close
 ## frame goes before the data queued (wslay sends control frames first).
@@ -169,6 +190,13 @@ class Peer extends RefCounted:
 	var ws: WebSocketPeer
 	var since: float
 	var address := ""
+	## Its seal, null before the hello; who the hello says it is (Account.key, true once a sealed
+	## message came) and the name said there.
+	var seal: Seal
+	var key := ""
+	var name := "?"
+	## The old keys it showed were looked through (_come_over).
+	var old_seen := false
 	var account: Account
 	## A close asked for (see close_after), in this many polls.
 	var close_code := 0
@@ -181,8 +209,14 @@ class Peer extends RefCounted:
 	var refused := 0.0
 	## INPUT messages it may still send now (INPUT_RATE).
 	var inputs := INPUT_BURST
-	## Its HELLO was right but for the mods' files (Protocol.WHY_MODS): it may ask for them
-	## before it says hello again.
+	## Seconds of the server's work its messages took lately (WORK_SHARE), when that was
+	## counted, and those waiting for their turn ([bytes, Player.grip]), with their bytes in all.
+	var worked := 0.0
+	var worked_at := -1.0
+	var waiting: Array[Array] = []
+	var waiting_bytes := 0
+	## Its ENTER was right but for the mods' files (Protocol.WHY_MODS): it may ask for them
+	## before it says ENTER again.
 	var fetching := false
 	## When it last asked for some, or was sent some.
 	var fetched_at := 0.0
@@ -213,7 +247,8 @@ class Peer extends RefCounted:
 
 
 ## A player known to the server: their key, their character (the link) and the
-## connection they are on, if any.
+## connection they are on, if any. The key is no secret: KEPT and the hash of their device's
+## public key (Seal.name_of), the same on every server; a bot's is BOT_KEY and its number.
 class Account extends RefCounted:
 	var id := 0
 	var name := ""
@@ -228,11 +263,13 @@ class Account extends RefCounted:
 	var bot := false
 	## When a player new to the world came (-1: one the world knew before): see keeps.
 	var came_at := -1.0
-	## Hellos it may still be let in with now (REJOIN_BURST), when that was counted.
+	## Times it may still be let in now (REJOIN_BURST), when that was counted.
 	var rejoins := REJOIN_BURST
 	var rejoins_at := -INF
+	## What its game was last told of the cheats (Protocol.CHEATS_MAY); [] nothing yet.
+	var cheats_told: Array = []
 
-	## The hellos it may be let in with at `now` (REJOIN_GAP).
+	## The times it may be let in at `now` (REJOIN_GAP).
 	func rejoins_now(now: float) -> float:
 		return minf(REJOIN_BURST, rejoins + (now - rejoins_at) / REJOIN_GAP)
 
@@ -263,27 +300,31 @@ var lines: Array[String] = []
 ## commands in the chat) with the name each had.
 ## The owners (keys → names) may also op and deop and stop the server (COMMANDS); the
 ## names on the list come in with the key they first came with (`listed_keys`, name →
-## key), so nobody else gets in by typing a name on it. A key is kept as its hash
-## (kept), never itself: whoever reads the world's folder learns nobody's key.
+## key), so nobody else gets in by typing a name on it. The keys are Account.key: whoever
+## reads the world's folder learns nothing to come in as somebody with.
 ## The authors (keys → names, `author` of the owner) may put their own mods on the server
-## from the content editor (may_author), with no command of a host.
+## from the content editor (may_author), with no command of a host. The cheaters (keys →
+## names, `cheats add` of the owner) may cheat while Config.cheats is "listed" (may_cheat).
 var access := {"banned_keys": {}, "banned_names": [], "listed_only": false, "listed": [], "hosts": {},
-	"owners": {}, "listed_keys": {}, "authors": {}}
+	"owners": {}, "listed_keys": {}, "authors": {}, "cheaters": {}}
 ## What looked wrong, newest last ({"at", "id", "name", "what", "detail", "level"}), and
 ## when each kind about each player was last written (SECURITY_EVERY) with how many since.
 var security_log: Array = []
 ## Does «/test <rest>» for one of a role (TestCommands.command), its answer.
 var test_command: Callable
+## Keeps a setting a command changed in the settings file: (key) -> bool (Config.keep, the
+## server's scene; none in tests).
+var keep_setting: Callable
+## Who might cheat at the last flush (Config.cheats).
+var _cheats_was := ""
 var _flag_at := {}
-## The kept keys of the players here, by key (_kept_of).
-var _hashes := {}
 ## Wrong passwords by address (this machine's as "local", and by "local|name" too):
 ## the times of the last ones; the times new players came, the same way (_where).
 var _wrong := {}
 ## When _flag_at and _wrong were last rid of what is past their windows (_prune).
 var _pruned_at := -INF
 var _new_at := {}
-## The keys (kept) of those who were here when the server went over from another world
+## The keys of those who were here when the server went over from another world
 ## (ServerMain.renew): they come back as known, past NEW_PLAYERS (2026-12-03 audit NET-105).
 var moved_keys := {}
 ## The rules of play the players were last told (flush).
@@ -382,12 +423,17 @@ func _fetch_life() -> float:
 static func _local(address: String) -> bool:
 	return address in ["127.0.0.1", "::1", "::ffff:127.0.0.1", "localhost"]
 
+## The player here called `what`: by their number (as «who» lists it), else by their name: a number is
+## never another who took it for a name.
 func _find(what: String) -> Account:
+	var named: Account = null
 	for key in accounts:
 		var a: Account = accounts[key]
-		if a.name == what or str(a.id) == what:
+		if str(a.id) == what:
 			return a
-	return null
+		if a.name == what:
+			named = a
+	return named
 
 func _say(text: String) -> void:
 	lines.append(text)

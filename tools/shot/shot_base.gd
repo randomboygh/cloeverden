@@ -751,3 +751,46 @@ func _place_birds() -> void:
 		i += 1
 	main.creatures._process(0.0)
 	main.creatures.set_process(false)
+
+
+## On the server a shot started: `host_players` come in (accounts with no game behind them), the ones of
+## `host_away` were let cheat and are gone; then the commands of its host, `host_commands`.
+func _people_of_host(shot: Dictionary) -> void:
+	var net = main.link.hosted.server
+	for n: String in shot.get("host_players", []):
+		var a = net.add_bot(n)
+		a.bot = false
+		# Never taken for one whose connection was lost (Server.tick).
+		a.left_at = INF
+	for n: String in shot.get("host_away", []):
+		net.access.cheaters["h:" + n] = n
+	for line: String in shot.get("host_commands", []):
+		main.link.hosted.command(line)
+
+
+## As if on a server (shot key `on_server`): "host" of one made here for real (its players and commands as
+## `_people_of_host` has them), in the developer mode; "let" a guest it lets cheat, "refused" one in the
+## developer mode it does not.
+func _as_on_server(shot: Dictionary) -> void:
+	main.link.join_url = "ws://shot"
+	main.settings.testing_unlocked = shot.on_server != "let"
+	if shot.on_server == "host":
+		main.link.hosted = main.LocalHost.host({"title": "Дача", "port": 7799, "max_players": 8,
+			"password": "", "world": "", "seed_value": main.world_seed, "settings": main.world_options}, root)
+		for i in 3:
+			await process_frame
+		_people_of_host(shot)
+	main.link.may_cheat = shot.on_server != "refused"
+	main.hud.show_testing()
+	if shot.on_server == "let" and not shot.get("menu", false):
+		# The server's word comes up in the chat.
+		main.hud.hear(0, "", "[you_may_cheat_here]", false)
+		await create_timer(1.0).timeout
+
+
+## The server of a shot stopped (`main_menu` "host-running", `on_server` "host").
+func _stop_host() -> void:
+	if main.link.hosted != null:
+		main.link.hosted.command("stop")
+		main.link.hosted.queue_free()
+		main.link.hosted = null

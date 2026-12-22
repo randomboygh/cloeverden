@@ -2223,17 +2223,6 @@ const ICONS := {
 		"....w....",
 		"..wwwww..",
 	],
-	# Where beasts hunt people (the biomes of «Start»): a paw.
-	"paw": [
-		"..ww.ww..",
-		"..ww.ww..",
-		"ww.....ww",
-		"ww.www.ww",
-		"..wwwww..",
-		".wwwwwww.",
-		".wwwwwww.",
-		"..ww.ww..",
-	],
 	"warning": [
 		"....a....",
 		"...aaa...",
@@ -2354,6 +2343,33 @@ const ICONS := {
 		"........",
 		"...ww...",
 		"...ww...",
+	],
+	# The tabs of the knowledge book: «Звери» a paw's print (on a biome of «Старт» too, where beasts hunt
+	# people), «Советы» a bulb lit, its cap under it.
+	"paw": [
+		"...ww.ww...",
+		"...ww.ww...",
+		"ww.ww.ww.ww",
+		"ww.......ww",
+		"ww..www..ww",
+		"...wwwww...",
+		"..wwwwwww..",
+		".wwwwwwwww.",
+		".wwwwwwwww.",
+		"..www.www..",
+	],
+	"tip": [
+		"...aaaaa...",
+		"..ayyyaaa..",
+		".ayyaaaaaa.",
+		".ayaaaaaaa.",
+		".aaaaaaaaa.",
+		".aaaaaaaaa.",
+		"..aaaaaaa..",
+		"...aaaaa...",
+		"...wwwww...",
+		"...mmmmm...",
+		"....www....",
 	],
 	"vibration": [
 		"...wwwww...",

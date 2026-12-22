@@ -152,6 +152,7 @@ func fill_page(page: String) -> void:
 				buttons.host.add_theme_color_override("font_color", Color(UiStyle.MUTED, 0.6))
 				buttons.host.add_theme_color_override("font_hover_color", Color(UiStyle.MUTED, 0.8))
 			_add_button(_box, "back", "[back]", fill_page.bind("top"))
+			_paint_news()
 			lit = "server" if on_server else ("host" if hosting else "join")
 	UiStyle.accent(buttons[lit])
 	buttons[lit].add_theme_color_override("font_focus_color", UiStyle.DARK_INK)
@@ -272,12 +273,16 @@ func _update_dot() -> void:
 		Kit.dot(b, true)
 
 
-## The novelty marks' dots on «Что нового», «Настройки» and the way to «Новая игра» (NewsMarks).
+## The novelty marks' dots on «Что нового», «Настройки», the way to «Новая игра» and, where a server can be
+## made, on the way to its window (NewsMarks).
 func _paint_news() -> void:
-	for e: Array in [["changes", "changes"], ["settings", "settings"], ["single", "new"], ["new", "new"]]:
-		var b: Button = buttons.get(e[0])
+	var ways := {"changes": "changes", "settings": "settings", "single": "new", "new": "new"}
+	if host_here:
+		ways.merge({"multi": "host", "host": "host"})
+	for k: String in ways:
+		var b: Button = buttons.get(k)
 		if b != null and is_instance_valid(b):
-			NewsMarks.paint(b, e[1], "dot")
+			NewsMarks.paint(b, ways[k], "dot")
 
 
 ## Shows the menu over the game and hides the game's interface.
@@ -317,6 +322,8 @@ func close() -> void:
 	if _settings != null:
 		_settings.visible = false
 	game.hud.visible = true
+	# What was seen in the menu has no dot on the way to it any more.
+	game.hud.paint_news()
 	visible = _backdrop.visible
 	closed.emit()
 
@@ -360,7 +367,8 @@ func _show_loading(on: bool) -> void:
 	if on and not loading:
 		_load_at = Time.get_ticks_msec()
 		_part_at.clear()
-		_shares = StartTimes.part_shares(PARTS)
+		_anew = StartTimes.shaders_anew()
+		_shares = StartTimes.part_shares(PARTS, _anew)
 		_progress = 0.0
 		_phase_shown = ""
 		_tip_clock = 0.0

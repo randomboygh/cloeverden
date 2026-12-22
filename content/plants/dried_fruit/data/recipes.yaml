@@ -26,6 +26,7 @@
   title: "[plants.recipes.pastila]"
   makes: pastila
   level: 2
+  skill: cook
   count: 2
   needs: {apple: 3}
   at: tools:drying_rack
@@ -35,6 +36,7 @@
   title: "[plants.recipes.pastila_from_berries]"
   makes: pastila
   level: 2
+  skill: cook
   count: 2
   needs: {apple: 2}
   any: {berries: 4}
