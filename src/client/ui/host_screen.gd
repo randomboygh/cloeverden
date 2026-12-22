@@ -42,6 +42,8 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
+const Rules := preload("res://src/shared/game/rules.gd")
+const DeathScreen := preload("res://src/client/ui/death_screen.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 const WorldSetup := preload("res://src/client/ui/world_setup.gd")
 const CharacterPage := preload("res://src/client/ui/character_page.gd")
@@ -96,7 +98,8 @@ const DAY_LENGTH := Clock.DAY_LENGTH
 ## The rules (Rules.to_dict keys) the tab «Настройки» sets.
 const WINDOW_RULES := ["animal_attacks", "tool_wear", "pvp", "pvp_damage", "newcomer_minutes", "fight_tag",
 	"duels", "territory_start", "territory_per_level", "territory_radius", "territory_levels",
-	"territory_abandon_hours", "territory_decay_hours", "territory_decay", "building_decay", "building_decay_days"]
+	"territory_abandon_hours", "territory_decay_hours", "territory_decay", "building_decay", "building_decay_days",
+	"death_loss"]
 
 ## The tabs before it runs: «Персонаж», «Мир», then «Настройки» and «Сервер» with
 ## «Запустить сервер» (user 2026-12-01: the server's tab last).
@@ -137,6 +140,7 @@ var _checks := {}
 ## «Читы» of «Настройки»: what the choice means, the players of «выбранным» and what of both is
 ## shown now (_show_cheats).
 var _cheats_about: Label
+var _death_about: Label
 var _cheaters: VBoxContainer
 var _shown_cheats := []
 var _title: LineEdit
@@ -217,6 +221,8 @@ func _build_setup() -> void:
 		_set.day_minutes = roundf(DAY_LENGTH / game.settings.time_speed() / 60.0)
 	if not cfg.has_section_key("server", "season_days"):
 		_set.season_days = game.settings.season_days()
+	if not cfg.has_section_key("rules", "death_loss"):
+		_set.rules.death_loss = game.settings.death_loss()
 	worlds = WorldStore.list_worlds()
 	if not worlds.any(func(w: Dictionary) -> bool: return w.seed != WorldStore.TEST_SEED and w.seed != WorldStore.DEMO_SEED):
 		# No world of its own saved yet: the one the first screen sets up, new.
@@ -361,6 +367,7 @@ func _build_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_check(page, "[real_weather]", "real_weather", "[the_weather_in_the_world]")
 	_check(page, "[animals_attack]", "animal_attacks", "[predators_guard_their_ground_and]")
 	_check(page, "[tool_wear]", "tool_wear", "[tools_wear_out_from_work]")
+	_build_death(page, rows)
 	page.add_child(_strip("shield", "[fights]"))
 	_pick(page, rows, "PvP", "pvp", PVP_MODES, func(m: String) -> String: return PVP_TITLES[PVP_MODES.find(m)])
 	_pick(page, rows, "[fight_damage]", "pvp_damage", PVP_DAMAGE, _count)
@@ -382,6 +389,24 @@ func _build_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_resets.guard(defaults, _defaults)
 	page.add_child(defaults)
 	rows.refresh()
+
+
+## «Смерть»: what a death takes here (Rules.death_loss) and what that means.
+func _build_death(page: VBoxContainer, rows: ChoiceRows) -> void:
+	page.add_child(_strip("map_grave", "[death]"))
+	var row := rows.add(page, "[what_is_lost]", Rules.DEATH_LOSSES.map(func(k: String) -> String: return DeathScreen.LOSSES[k][0]),
+		func() -> int: return Rules.DEATH_LOSSES.find(_set.rules.death_loss),
+		func(i: int) -> void:
+			_put("death_loss", Rules.DEATH_LOSSES[i])
+			_show_death(), {"stop": true})
+	row.set_meta("news_id", "host/settings/what_is_lost")
+	_death_about = Kit.note("")
+	page.add_child(_death_about)
+	_show_death()
+
+
+func _show_death() -> void:
+	_death_about.text = DeathScreen.LOSSES[_set.rules.death_loss][1]
 
 
 ## «Читы»: the one setting of whom the server lets use «Тестирование» (Config.cheats,
@@ -522,6 +547,7 @@ func _defaults() -> void:
 		_port.text = str(d.port)
 	_live()
 	_set_cheats(d.cheats)
+	_show_death()
 	for k: String in _checks:
 		_checks[k].show_value(bool(_value(k)))
 	_rows[1 if running() else SETUP_SETTINGS].refresh()

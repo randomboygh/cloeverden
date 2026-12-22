@@ -48,6 +48,8 @@ const MARKS := {
 	"host/settings/cheats_allow": ["new", "2026-12-22"],
 	"book/tips": ["new", "2026-12-22"],
 	"book/items/steps": ["new", "2026-12-22"],
+	"host/settings/what_is_lost": ["new", "2026-12-22"],
+	"settings/game/what_is_lost": ["new", "2026-12-22"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).
