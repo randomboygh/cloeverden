@@ -21,6 +21,9 @@ const RING := 7.0
 const MOST := 28
 const SPECKS := 44
 const LIFE := 0.55
+## How many times a second the specks move: a crater in full flame has a thousand of them, and at 60 frames a second this
+## halves their cost, while a speck goes less than a pixel a step.
+const STEPS := 30
 ## How wide a flame's foot is (world units, half of it), and the points it is made of: as many as it is big.
 const FOOT := 0.17
 const POINTS := Vector2i(5, 8)
@@ -66,6 +69,7 @@ func setup(fx) -> void:
 	flames.initial_velocity_min = 0.5
 	flames.initial_velocity_max = 1.5
 	flames.gravity = Vector3(0.0, 0.4, 0.0)
+	flames.fixed_fps = STEPS
 	fx._fogged(flames)
 	glow = GlowLights.new()
 	glow.reach = LIGHT_REACH

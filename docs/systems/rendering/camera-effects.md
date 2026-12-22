@@ -368,7 +368,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   colour), open to the sky with nothing on it. A square of `GRID` cells has one fire at most, on `SHARE` of the squares,
   its place by the square's hash: the same every night and for everyone. The ground is looked over `SQUARES` squares a
   frame, all of it anew every `LOOK_EVERY` s. At most `MOST` (28) burn, all the points of one emitter (a flame 5–8
-  points, `SPECKS`), with a `GlowLights` set of their own, faint (`LIGHT_ENERGY`), as the few lights move from fire to
+  points, `SPECKS`; moved `STEPS` (30) times a second, else they cost twice what the rain does), with a `GlowLights` set of their own, faint (`LIGHT_ENERGY`), as the few lights move from fire to
   fire with the view. `Effects.hold_crater` holds one on any ground for the benchmark.
 - `src/client/view/window_glow.gd` (held by `Effects.windows`) — windows lit from inside: `Props` hands over each
   window placed (an item with `window`) with its voxel model; every `PICK_EVERY` s the lit fires and lights set

@@ -558,12 +558,13 @@ func _follow(delta: float) -> void:
 
 
 ## Whether a tap of hand `hand` at far cell `cell` is walked to for the work there, not only to stand on it: a tree
-## (chopped, branches broken off), a plant picked, grass mowed with a scythe. Digging is not: a tap on far ground walks.
+## (chopped, branches broken off), a deposit (obsidian on basalt), a plant picked, grass mowed with a scythe. Digging is
+## not: a tap on far ground walks.
 func _far_work(hand: int, cell: Vector3i) -> bool:
 	if not words.cell_word_anywhere(hand, cell)[1]:
 		return false
 	var t := tool_record()
-	if game.actions.tree_of(cell) != null:
+	if game.actions.tree_of(cell) != null or game.actions.deposit_at(cell) != "":
 		return true
 	return Tools.mows(t) and game.actions.can_mow(cell, t) and (t.tool == "scythe" or game.actions.picking(cell) != "")
 
