@@ -1,5 +1,5 @@
 extends RefCounted
-## What is laid into a station that works by itself (Items.batch: a kiln, a forge, a drying rack) and what comes of it,
+## What is laid into a station that works by itself (Items.alone: a kiln, a forge, a drying rack) and what comes of it,
 ## as juice laid into a barrel does (docs/systems/crafting/station-loads.md). The thing laid into a slot is what a recipe
 ## of the station is made of above all (Crafting.main_need), as much of it as goes into so many times of the recipe; what
 ## the recipe takes besides (charcoal, a dye, honey) comes from the bag and the chests near at once and is kept with the
@@ -26,7 +26,7 @@ const LEAST_FULL := 4
 
 ## Whether thing `e` set down is a station things are laid into to be worked on by themselves.
 static func takes(e: Dictionary) -> bool:
-	return e.get("items") != null and Items.batch(e.get("item", "")) > 0.0
+	return e.get("items") != null and Items.alone(e.get("item", "")) > 0.0
 
 
 # --- Which recipe ------------------------------------------------------------------

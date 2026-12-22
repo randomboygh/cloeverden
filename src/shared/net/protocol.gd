@@ -329,8 +329,7 @@ const PROP_DESTROY := "prop_destroy"
 ## Starts a recipe some times at the workshop: [recipe id, n] or [recipe id, n, dye id]
 ## for what it makes dyed, or [recipe id, n, dye id or "", parts] to make the parts it
 ## lacks first (Workshop.PARTS_WITH: the player's switch «Делать вместе с заготовками») or
-## only them (PARTS_ONLY: the craft tab's «>|»; Workshop.start), or to leave it at its station
-## as a batch that goes on by itself (AS_BATCH: a kiln, a forge, a bloomery).
+## only them (PARTS_ONLY: the craft tab's «>|»; Workshop.start).
 const CRAFT := "craft"
 ## Gives what a recipe makes for nothing, while the rules allow it (playtest
 ## «Бесплатные предметы»): [recipe id] (Workshop.give_free).

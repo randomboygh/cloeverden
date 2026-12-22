@@ -249,7 +249,7 @@ func _station(where: Variant) -> Dictionary:
 ## down, and the player is told so.
 func _packed_station(where: Variant) -> bool:
 	var s = who.inventory.slots[where] if where is int and _slot(who.inventory, where) else null
-	if s == null or Items.batch(s[0]) <= 0.0:
+	if s == null or Items.alone(s[0]) <= 0.0:
 		return false
 	who.nag("packed", Lang.line("[set_it_down_first]", [Items.title(s[0])]))
 	return true

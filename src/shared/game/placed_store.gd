@@ -710,10 +710,10 @@ func named(item: String, cell: Vector3i) -> Dictionary:
 
 
 ## Whether thing `e` set down is worked at as a station where it stands: it stores nothing, or only what is
-## left there to be made by itself (Items.batch), or what a recipe lays into it (Crafting.put_store); a
+## laid in to be made by itself (Items.alone), or what a recipe lays into it (Crafting.put_store); a
 ## fire only while it burns.
 static func works_at(e: Dictionary) -> bool:
-	return e.lit and (e.items == null or Items.batch(e.item) > 0.0 or Crafting.put_store(e.item))
+	return e.lit and (e.items == null or Items.alone(e.item) > 0.0 or Crafting.put_store(e.item))
 
 
 ## The stations (works_at) within `reach` world units of world point `p`, and those they
@@ -734,12 +734,12 @@ func stations_near(p: Vector3, reach: float, who = null) -> Dictionary:
 	return out
 
 
-## The stations work is left at to go on by itself (Items.batch) and the stores a recipe lays things into
+## The stations that work by themselves (Items.alone) and the stores a recipe lays things into
 ## (Crafting.put_store) within `reach` world units of world point `p` that `who` may use, working what
 ## station `id` works (`id` or one serving it), nearest first; a fire cold or burning.
 func left_at(p: Vector3, reach: float, id: String, who = null) -> Array:
 	return stores_near(p, reach, who).filter(func(e: Dictionary) -> bool:
-		return (Items.batch(e.item) > 0.0 or Crafting.put_store(e.item)) and (e.item == id or id in Items.get_item(e.item).serves))
+		return (Items.alone(e.item) > 0.0 or Crafting.put_store(e.item)) and (e.item == id or id in Items.get_item(e.item).serves))
 
 
 ## The one of them (left_at) that work is left at now: with a slot free, at work (a fire burning) before

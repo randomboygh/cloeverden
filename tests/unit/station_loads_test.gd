@@ -30,6 +30,8 @@ func run() -> void:
 	_test_done()
 	_test_closed()
 	_test_saved()
+	_test_parts()
+	_test_deep_parts()
 
 
 ## A world with station `item` at its middle (burning, when it is a fire) and `who` standing by it: [placed, the station,
@@ -330,3 +332,81 @@ func _test_saved() -> void:
 		"finished": [[1, 2, 3], "x", [1, "tools:brick", 1e18]], "last_made": {"nothing:here": "x", CLAY: 5}})
 	_check(junk.works.is_empty() and junk.finished.size() == 1 and junk.finished[0][2] == 1000 and junk.last_made.is_empty(),
 		"nonsense in a save is left out: %s %s" % [junk.works, junk.finished])
+
+
+## One by a burning kiln, a burning forge and a workbench who knows every recipe: [placed, the kiln, the forge, the workshop].
+func _smithy(who) -> Array:
+	var by := _by("tools:kiln", who)
+	var placed: Placed = by[0]
+	var forge := placed.put("tools:forge", Vector3i(23, 1, 20), {"fuel": 3000.0})
+	placed.put("tools:workbench", Vector3i(20, 1, 23))
+	who.position = Vector3(22.0, 1.0, 22.5) * WorldData.CELL
+	for id: String in Items.IDS:
+		by[2].knowledge.seen[id] = true
+	by[2].knowledge.learn(false)
+	return [placed, by[1], forge, by[2]]
+
+
+## The parts of a thing that a station makes by itself (Workshop.start with PARTS_WITH, PARTS_ONLY; decision 268) are laid
+## into it; the thing waits till they are ready there, and nothing is laid in twice.
+func _test_parts() -> void:
+	var who := Who.new()
+	var smithy := _smithy(who)
+	var placed: Placed = smithy[0]
+	var forge: Dictionary = smithy[2]
+	var shop: Workshop = smithy[3]
+	var pick := Crafting.get_recipe("tools:copper_pickaxe")
+	var bar := Crafting.get_recipe("tools:copper_bar")
+	var bars: int = pick.needs[bar.makes]
+	for id: String in pick.needs:
+		if id != bar.makes:
+			who.inventory.add(id, pick.needs[id] * 2)
+	who.inventory.add("materials:copper_ore", bar.needs["materials:copper_ore"] * bars * 2)
+	who.inventory.add("materials:charcoal", bars * 2)
+	var chain := shop.parts_plan(pick)
+	_check(chain.size() == bars + 1 and chain[0].id == bar.id and chain[-1].id == pick.id and not shop.parts_coming(chain),
+		"a copper pickaxe is planned with its bars out of the forge: %s" % [chain.map(func(k: Dictionary) -> String: return k.id)])
+	_check(shop.start(pick, 1) == 0, "asked for by itself, it lacks them")
+	_check(shop.start(pick, 1, "", Workshop.PARTS_ONLY) == bars and shop.queue.jobs.is_empty() and shop.getting_ready() == {bar.makes: bars},
+		"only its parts: the ore goes into the forge, nothing is queued: %s" % [shop.getting_ready()])
+	_check(shop.parts_coming(shop.parts_plan(pick)) and shop.lacking_jobs({pick.makes: 1}).is_empty(), "its bars on their way, it is not asked for again")
+	placed.spoil(1.0, false)
+	_check(shop.why_not(pick) == "" and shop.lacking_jobs({pick.makes: 1}) == [[pick.id, 1]] and shop.start(pick, 1, "", Workshop.PARTS_WITH) == 1
+		and shop.queue.jobs.size() == 1 and forge.items.count(bar.makes) == 0, "the bars ready, the pickaxe is made straight of what lies in the forge")
+	placed.put_out(forge)
+	shop.cancel_all()
+	who.inventory.remove(bar.makes, who.inventory.count(bar.makes))
+	_check(shop.parts_plan(pick).is_empty(), "no bars are planned out of a forge gone cold")
+
+
+## Parts two stations deep are laid in one after another; beside a part made by hand, that one is queued at once.
+func _test_deep_parts() -> void:
+	var who := Who.new()
+	var smithy := _smithy(who)
+	var placed: Placed = smithy[0]
+	var forge: Dictionary = smithy[2]
+	var shop: Workshop = smithy[3]
+	var bar := Crafting.get_recipe("tools:copper_bar")
+	who.inventory.add("materials:copper_ore", 8)
+	who.inventory.add("resources:log", 4)
+	_check(shop.start(bar, 2, "", Workshop.PARTS_WITH) > 0 and shop.getting_ready().keys() == ["materials:charcoal"] and shop.queue.jobs.is_empty()
+		and forge.items.works.is_empty(), "bars with no charcoal: the logs go into the kiln, the ore waits: %s" % [shop.getting_ready()])
+	_check(shop.lacking_jobs({bar.makes: 2}).is_empty(), "asked for again, nothing more is laid in")
+	placed.spoil(1.0, false)
+	_check(shop.lacking_jobs({bar.makes: 2}) == [[bar.id, 2]] and shop.start(bar, 2, "", Workshop.PARTS_WITH) == 2 and shop.getting_ready() == {bar.makes: 2},
+		"the charcoal burnt, the ore is laid in with it: %s" % [shop.getting_ready()])
+	var window := Crafting.get_recipe("tools:window")
+	who.inventory.add("resources:sand", 20)
+	who.inventory.add("materials:charcoal", 10)
+	who.inventory.add("resources:log", 8)
+	who.inventory.add("tools:stone_axe", 1)
+	var n := shop.start(window, 1, "", Workshop.PARTS_WITH)
+	var queued := shop.queue.jobs.map(func(j: Dictionary) -> String: return Crafting.get_recipe(j.recipe).makes)
+	_check(n > 0 and shop.getting_ready().get("materials:glass", 0) == int(window.needs["materials:glass"]) and queued == ["materials:planks"],
+		"a window's glass is laid into the forge, its plank queued, the window waits for both: %s, %s" % [shop.getting_ready(), queued])
+	_check(shop.lacking_jobs({window.makes: 1}).is_empty() and shop.parts_coming(shop.parts_plan(window)), "and is not asked for before they are there")
+	placed.spoil(1.0, false)
+	for i in 40:
+		shop.update(1.0)
+	_check(shop.start(window, 1, "", Workshop.PARTS_WITH) == 1 and shop.queue.jobs.size() == 1 and shop.queue.jobs[0].recipe == window.id,
+		"then it is made: %s" % [who.said.slice(-2)])

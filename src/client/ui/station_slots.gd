@@ -27,7 +27,7 @@ static func is_station(e: Dictionary) -> bool:
 
 ## Whether storage `e` of the window is a station lying in the bag: what is in it only comes out, nothing goes on in it.
 static func is_packed(e: Dictionary) -> bool:
-	return e.has("packed") and Items.batch(e.item) > 0.0
+	return e.has("packed") and Items.alone(e.item) > 0.0
 
 
 ## Whether anything in storage `e` can be taken out as it is: a stack no work is under way on.

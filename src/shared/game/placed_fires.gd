@@ -356,7 +356,7 @@ func _spoil_since(e: Dictionary, step: float, rate: float) -> void:
 
 ## What chest `e` holds spoils `days` of game time at the season's pace `rate`
 ## (Inventory.spoil_rate), slower under a roof and deeper under the ground (keep_rate).
-## The work laid into a station to go on by itself (Items.batch: a smokehouse, a kiln) goes on the
+## The work laid into a station to go on by itself (Items.alone: a smokehouse, a kiln) goes on the
 ## same days whatever the season (as what ferments does), a fire's only while it burns, faster with
 ## bellows blowing into it (Inventory.work); what it makes that no slot is free for lies beside it.
 func _spoil_chest(e: Dictionary, days: float, rate: float) -> void:

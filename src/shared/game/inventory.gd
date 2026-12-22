@@ -96,7 +96,7 @@ var brews := false
 ## that turned in the last of it (they start fresh: spoil passes them over once).
 var _brew_carry := 0.0
 var _turned := {}
-## What is made in this store by a station that works by itself (Items.batch, StationLoads): slot -> its work. Such a
+## What is made in this store by a station that works by itself (Items.alone, StationLoads): slot -> its work. Such a
 ## slot holds what was laid in, its age counting the way to what comes of it as fermenting does (work); it is not
 ## taken, moved, joined, sorted, counted or spoiled as other stacks are: it is taken back whole (take_work), or turns
 ## into what the work makes, a stack like any other. A work is a dictionary:
