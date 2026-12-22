@@ -1113,27 +1113,30 @@ func _test_cell_strips() -> void:
 	cell.free()
 
 
-## A tool about to break blinks as it is used (HotbarSlot.blink): a few times once the work begins, no more while it
-## goes on, and anew after a rest; put away or mended, it stops at once. Which tool that is: Hud._blink_worn (save_test).
+## A tool about to break blinks once at each stroke (HotbarSlot.blink), steadily at strokes faster than a blink;
+## mended or gone from the cell, it stops at once. Which tool that is: Hud._blink_worn (save_test).
 func _test_strip_blinks() -> void:
 	var cell := HotbarSlot.new()
-	cell.texture = ItemIcons.of_item("tools:stone_axe")
 	cell.fill = 0.08
-	var few := [HotbarSlot.BLINKS, roundi(HotbarSlot.BLINKS * HotbarSlot.BLINK * 8.0)]
-	var seen := _blinks(cell, 20.0, 0.5)
-	_check(seen[0] == few[0] and absi(seen[1] - few[1]) <= few[0],
-		"a stroke every half a second for 20 s: %d blinks, red for half of each (%s, wanted %s)" % [few[0], seen, few])
-	seen = _blinks(cell, HotbarSlot.REST + 0.5, INF)
-	_check(seen == [0, 0] and not cell.is_processing(), "none in the rest after it, and the cell takes no step a frame: %s" % [seen])
-	seen = _blinks(cell, HotbarSlot.REST + 0.5, HotbarSlot.REST * 2.0)
-	_check(seen[0] == few[0] and not cell.is_processing(), "one stroke after the rest: as many again: %s" % [seen])
-	seen = _blinks(cell, 0.2, 1.0)
-	cell.fill = 0.5
-	_check(seen[0] == 1 and not cell._lit and not cell.is_processing(), "mended as it blinks, it stops")
-	cell.fill = 0.08
-	seen = _blinks(cell, 0.2, 1.0)
-	cell.texture = ItemIcons.of_item("tools:stone_pickaxe")
-	_check(seen[0] == 1 and not cell._lit and not cell.is_processing(), "nor does it go on over another thing in the cell")
+	var seen := _blinks(cell, 10.0, 0.5)
+	var red := HotbarSlot.BLINK * 16.0
+	_check(seen[0] == 20 and seen[1] >= 20 * int(red) and seen[1] <= 20 * ceili(red),
+		"a stroke every half a second for 10 s: a blink at each, red for %.1f s (%s)" % [HotbarSlot.BLINK, seen])
+	seen = _blinks(cell, 5.0, INF)
+	_check(seen == [0, 0] and not cell.is_processing(), "none once the work stops, and the cell takes no step a frame: %s" % [seen])
+	seen = _blinks(cell, 6.0, 0.125)
+	_check(seen[0] >= 14 and seen[0] <= 18, "eight strokes a second for 6 s: not one glow, up to three blinks a second: %s" % [seen])
+	seen = _blinks(cell, 5.0, INF)
+	_check(seen[0] <= 1 and not cell.is_processing(), "the last of them blinks yet, and that is all: %s" % [seen])
+	cell.blink(0.25)
+	seen = [_blinks(cell, 0.1875, INF), _blinks(cell, 1.0, INF)]
+	_check(seen[0][0] == 0 and seen[1][0] == 1, "a blow that lands in a quarter of a second blinks then: %s" % [seen])
+	for other: float in [0.5, -1.0]:
+		cell.fill = 0.08
+		seen = _blinks(cell, 0.125, 1.0)
+		_check(seen[0] == 1 and cell._lit, "red just after a stroke")
+		cell.fill = other
+		_check(not cell._lit and not cell.is_processing(), "with %.1f of a tool in the cell it stops at once" % other)
 	_check(Items.breaks("tools:stone_axe") and not Items.breaks("tools:watering_can_full") and not Items.breaks("resources:stone"),
 		"an axe breaks in the end, a watering can only empties")
 	cell.free()

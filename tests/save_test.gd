@@ -1763,7 +1763,7 @@ func _bag_cells(main: Node) -> void:
 	await _frames(2)
 
 
-## A tool about to break blinks as it is used (Hud._blink_worn): in the hand and in its cell of the hotbar. One that
+## A tool about to break blinks at each stroke (Hud._blink_worn): in the hand and in its cell of the hotbar. One that
 ## only lies there does not, whatever is left of it, nor do the cells of the bag's window, nor a watering can.
 func _worn_blinks(main: Node) -> void:
 	var hud = main.hud
@@ -1792,18 +1792,19 @@ func _worn_blinks(main: Node) -> void:
 	inv.wear_tool(can, Items.get_item(can).durability)
 	await _frames(3)
 	_check(blinking.call().is_empty(), "nor does a watering can with a tenth of its water left: %s" % [blinking.call()])
-	inv.wear_tool(axe, lasts)
-	await _frames(2)
-	_check(blinking.call() == [0, 2], "a stroke with the axe: the hand's cell and the hotbar's first, no other: %s" % [blinking.call()])
-	var red := [0, 0]
-	var since := Time.get_ticks_msec()
-	while hud._hand_left.is_processing() and Time.get_ticks_msec() - since < 20000:
-		var was := [cells[0]._lit, cells[2]._lit]
-		await process_frame
-		for i in 2:
-			red[i] += int(cells[i * 2]._lit and not was[i])
-	_check(red[0] >= 1 and red[0] <= 3 and red[1] == red[0] and blinking.call().is_empty(),
-		"both turn red together a few times, then rest: %s" % [red])
+	for stroke in 2:
+		inv.wear_tool(axe, lasts)
+		# How many times each cell turned red, by its number; red lasts a frame at the least, however slow.
+		var red := {}
+		var was := {}
+		var since := Time.get_ticks_msec()
+		while (red.is_empty() or not blinking.call().is_empty()) and Time.get_ticks_msec() - since < 20000:
+			await process_frame
+			for i in cells.size():
+				if cells[i]._lit and not was.get(i, false):
+					red[i] = red.get(i, 0) + 1
+				was[i] = cells[i]._lit
+		_check(red == {0: 1, 2: 1}, "a stroke with the axe: the hand's cell and the hotbar's first blink once, no other: %s" % [red])
 	hud.toggle_bag()
 	inv.slots = slots
 	inv.changed.emit()

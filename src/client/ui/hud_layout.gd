@@ -875,23 +875,20 @@ func _update_hands(name_now := true) -> void:
 
 
 ## Hand `h` shows `n` of thing `id` with the share `left` of the tool left. When that is less than it showed last, a
-## stroke wore the tool: about to break, it blinks (HotbarSlot.blink) in the hand and in its cell of the hotbar, but
-## never where it only lies (the user's pick 2026-12-22). A watering can has less water in it, that is all.
+## stroke wore the tool: about to break, it blinks once (HotbarSlot.blink) in the hand and in its cell of the hotbar, as
+## the blow lands (Controls.STRIKE), with its sound and its bits. One that only lies in the bag never does (the user's
+## picks 2026-12-22); a watering can has less water, that is all.
 func _blink_worn(h: int, id: String, n: int, left: float) -> void:
 	var was: Array = _hands_shown[h]
 	_hands_shown[h] = [id, n, left]
-	var cell = _hand_left if h == 0 else _hand_right
-	if id != was[0] or n != was[1]:
-		# Another tool now, or the last one broke and the next came in its place.
-		cell.stop_blink()
+	if id != was[0] or n != was[1] or left < 0.0 or left >= was[2] or left > HotbarSlot.LOW or not Items.breaks(id):
 		return
-	if left < 0.0 or left >= was[2] or left > HotbarSlot.LOW or not Items.breaks(id):
-		return
-	cell.blink()
+	var after: float = game.controls.cooldown * game.controls.STRIKE
+	(_hand_left if h == 0 else _hand_right).blink(after)
 	var own = game.character.inventory
 	var at: int = duel_items.find(id) if dueling else own.wears_next(id)
 	if at >= 0 and at < hotbar_slots.size():
-		hotbar_slots[at].blink()
+		hotbar_slots[at].blink(after)
 
 
 ## The action button's colour by the mode: gold as usual, another in the build mode and

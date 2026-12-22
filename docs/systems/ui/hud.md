@@ -165,11 +165,12 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   three colours, full, half and empty (`HotbarSlot.STRIPS`, `strip_color`; user's pick 2026-12-15): a tool green →
   amber → red, food golden → ochre → brown, a bag (by how full) teal → violet → lilac, water pale blue → blue →
   deep blue, a light pale yellow → orange → red. The strip of a tool with a tenth of it left or less (`HotbarSlot.LOW`)
-  blinks as the tool is used, in the hand and in its cell of the hotbar (`Hud._blink_worn` sees a stroke by what is
-  left of the tool in the hand; decision 235, the user's picks 2026-12-22: the strip alone, no word, no sound, and
-  nothing blinks that only lies in the bag): three times from the first stroke on, red along its whole length with what
-  is left pale on it, then no more till there was no stroke for five seconds (`HotbarSlot.blink`, `BLINKS`, `REST`; the
-  cell's `_process` runs only then). A watering can does not blink: its `durability` is the water in it (`Items.breaks`).
+  blinks once at each stroke with the tool, in the hand and in its cell of the hotbar (`Hud._blink_worn` sees a stroke
+  by what is left of the tool in the hand; decision 235, the user's picks 2026-12-22: the strip alone, no word, no
+  sound, and nothing blinks that only lies in the bag): red along its whole length for a moment as the blow lands, with
+  what is left pale on it (`HotbarSlot.blink`, `BLINK`; the cell's `_process` runs only then), at most three times a
+  second, however fast the strokes come (`BLINK_NEXT`). A watering can does not blink: its `durability` is the water in
+  it (`Items.breaks`).
   A recipe in
   crafting is the same: the groups «Materials», «Not consumed», «At», «With» (tools), «Time», «Product»,
   «Byproduct» in a row; the recipe's name takes a line with no picture of its own and no «get» gift (the test's

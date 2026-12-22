@@ -3,8 +3,8 @@ extends Control
 ## the top left corner (which hand holds it: Л, П or Л+П), its key in the top right and
 ## a number (how many) in the bottom right, and a strip along the bottom for how much
 ## is left of a worn tool, of food going off, of water in a vessel or of a light held
-## burning, or how full a bag is, its colour running by how much (strip_color), a tool's about
-## to break blinking as it is used (blink);
+## burning, or how full a bag is, its colour running by how much (strip_color), that of a tool
+## about to break blinking at each stroke with it (blink);
 ## the well faintly tinted by the grade of the thing's quality, stronger toward its edges
 ## the better the thing (Quality);
 ## the picture faint when the thing cannot be used now (`inactive`).
@@ -27,8 +27,6 @@ var texture: Texture2D:
 	set(v):
 		if v != texture:
 			texture = v
-			# Another thing lies here now.
-			stop_blink()
 			queue_redraw()
 ## Size the icon is drawn at; a whole multiple of the texture keeps its pixels square.
 var icon_size := Vector2(24, 24)
@@ -59,9 +57,8 @@ var fill := -1.0:
 	set(v):
 		if v != fill:
 			fill = v
-			# Mended, or another one of the same tool lies here now.
 			if v < 0.0 or v > LOW:
-				stop_blink()
+				_stop_blink()
 			queue_redraw()
 ## What the strip shows, which picks its colours (STRIPS): what is left of a worn tool, how
 ## fresh food is, how full a bag or chest is, the water in a vessel, the fire of a light.
@@ -88,20 +85,20 @@ const STRIPS := [
 	# What ferments in a barrel: amber filling up as it gets ready.
 	[Color("#f0b040"), Color("#c88a3a"), Color("#a06a3a")],
 ]
-## A tool with this share of it left or less is about to break, and its strip blinks as it is used, in the hand and
-## on the hotbar (Hud._blink_worn): BLINKS times at the first stroke, then no more till the work has stopped for REST
-## seconds and begins again. No word, no sound, and never in the bag (user's picks 2026-12-22, decision 235).
+## A tool with this share of it left or less is about to break, and its strip blinks once at each stroke with it, in
+## the hand and on the hotbar (Hud._blink_worn): no word, no sound, and never one that only lies in the bag (user's
+## picks 2026-12-22, decision 235).
 const LOW := 0.1
-const BLINKS := 3
-const REST := 5.0
-## Seconds from one blink to the next: for the first half of them the strip is red along its whole length (of a tool
-## so worn 1–3 pixels are left, too few to see them blink) and what is left is pale on it (BLINK_REST).
-const BLINK := 0.8
+## A blink: for BLINK seconds the strip is red along its whole length (of a tool so worn 1–3 pixels are left, too few
+## to see them blink) and what is left is pale on it (BLINK_REST). The next one begins BLINK_NEXT seconds after it or
+## later: the strokes of a shovel, five a second and more, blink three times a second and do not run into one glow.
+const BLINK := 0.2
+const BLINK_NEXT := 0.35
 const BLINK_REST := Color("#fff0c8")
-## Seconds since the blinks began and since the last stroke, by the frames' own time (a film taken at a steady pace
-## shows the blinks at theirs); INF: none.
+## Seconds since the last blink began, by the frames' own time (a film taken at a steady pace shows it at its own),
+## and till the one a stroke asked for (blink); INF: none.
 var _blink_at := INF
-var _stroke_at := INF
+var _blink_in := INF
 ## The strip drawn red now.
 var _lit := false
 ## The strip's colour when it is not its kind's (a bag over its load: UiStyle.DANGER);
@@ -226,37 +223,41 @@ func _init(side := 40) -> void:
 
 
 func _ready() -> void:
-	# A node whose script has a _process is processed from here on: a cell is only while its tool is at work (blink).
+	# A node whose script has a _process is processed from here on: a cell is only while it blinks (blink).
 	set_process(false)
 
 
-## The blinks of a tool about to break, from its first stroke on till the work is over (blink); a redraw at each turn.
+## The blink of the last stroke (blink), a redraw as it comes and as it goes.
 func _process(delta: float) -> void:
-	var lit := _blink_at < BLINKS * BLINK and fmod(_blink_at, BLINK) < BLINK * 0.5
-	if lit != _lit:
-		_lit = lit
-		queue_redraw()
 	_blink_at += delta
-	_stroke_at += delta
-	if _stroke_at >= REST:
-		stop_blink()
+	_blink_in -= delta
+	if _blink_at >= BLINK_NEXT:
+		if _blink_in <= 0.0:
+			_blink_at = 0.0
+			_blink_in = INF
+		elif is_inf(_blink_in):
+			set_process(false)
+	_light(_blink_at < BLINK)
 
 
-## A stroke wore the tool shown, about to break (LOW): its strip blinks if the work has just begun.
-func blink() -> void:
-	if _stroke_at >= REST:
-		_blink_at = 0.0
-	_stroke_at = 0.0
+## A stroke wore the tool shown, about to break (LOW): its strip blinks once as the blow lands, `after` seconds from
+## now, or as soon as the blink before is over.
+func blink(after := 0.0) -> void:
+	_blink_in = minf(_blink_in, after)
 	set_process(true)
 
 
-## No blinks now, and the next stroke begins them anew: the tool was put away or its work is over.
-func stop_blink() -> void:
+## No blink now, nor one to come: another thing lies here, or the tool was mended.
+func _stop_blink() -> void:
 	_blink_at = INF
-	_stroke_at = INF
+	_blink_in = INF
 	set_process(false)
-	if _lit:
-		_lit = false
+	_light(false)
+
+
+func _light(on: bool) -> void:
+	if on != _lit:
+		_lit = on
 		queue_redraw()
 
 
