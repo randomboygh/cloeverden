@@ -109,7 +109,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   plain data off its lowest corner (`size`; `sunk`
   when its lowest level lay in the ground beside the generator's: laid a level lower, in place of the top ground
   cell); at most `COPY_BLOCKS` blocks, `COPY_SIDE` columns across and `COPY_HIGH` levels high, else `{"big"}`. `turned` turns it a quarter at a
-  time (offsets, a form's side, a hip's two, a thing's turn and its north-west cell by `Placed.cells_of`);
+  time (offsets, a form's side, a hip's two, a thing's turn and its north-west cell by `Placed.cells_of`), `mirrored`
+  lays it east for west (a thing whose own cells differ from both sides, a coop with its ladder at one end, keeps its own);
   `copy_to_plain` / `copy_from_plain` keep it in the player's save. `PLAN_COPY` [cell, items, blocks as five numbers
   each, things, level, sunk] (`pack`) is read by `read_copy` (every item a block the blueprint draws with, not a road,
   or a thing set down or a light hung as it may hang; offsets within `COPY_SIDE` × `COPY_HIGH`, forms a world's, counts

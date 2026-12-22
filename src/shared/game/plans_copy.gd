@@ -167,7 +167,8 @@ static func turned(copy: Dictionary, turns: int, placed) -> Dictionary:
 
 ## Copy `copy` (capture) mirrored east for west (x across), still off its lowest corner: a block's form faces the
 ## side mirrored (a hip's two sides swap, so its side is the mirror of the next one), a thing is set at its cells
-## mirrored, turned east for west (its model is not mirrored: a chair faces the other way, as a mirror shows it).
+## mirrored, turned east for west (its model is not mirrored: a chair faces the other way, as a mirror shows it; one
+## whose own cells are not the same from both sides, a coop with its ladder at one end, stands in its own).
 static func mirrored(copy: Dictionary, placed) -> Dictionary:
 	if not copy.has("blocks"):
 		return copy
@@ -195,7 +196,12 @@ static func mirrored(copy: Dictionary, placed) -> Dictionary:
 		var hang: int = t[4] if t.size() > 4 else 0
 		if hang >= 1 and hang <= 4:
 			hang = MIRROR_SIDE[hang - 1] + 1
-		out.things.append([t[0], low - _probe_low(placed, t[0], turn), turn, offs, hang])
+		var at: Vector3i = low - _probe_low(placed, t[0], turn)
+		if placed != null and offs.size() > 1 and not is_fence(t[0]) and not Placed.is_light_item(t[0]):
+			var own: Array = placed.cells_of({"item": t[0], "cell": at, "turn": turn})
+			if own.any(func(c: Vector3i) -> bool: return not c in offs):
+				offs = own
+		out.things.append([t[0], at, turn, offs, hang])
 	return out
 
 
