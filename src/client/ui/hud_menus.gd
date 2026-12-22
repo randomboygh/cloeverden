@@ -925,11 +925,11 @@ func _build_menu() -> void:
 
 ## The game stood still for `seconds` (PerfPanel.stalled): the pause offers its report until it is sent, and the player is
 ## told of it. By a card with the button the first time; once a card was closed or left alone (`freeze_quiet`), by a line;
-## by a card again after a report sent (the user's pick 2026-12-23). A world still loading, a benchmark or a browser
-## drawing without the graphics card stands still by itself: nothing is told.
+## by a card again after a report sent (the user's pick 2026-12-23). A world still loading (its first frames too, behind
+## the menu's landscape), a benchmark or a browser drawing without the graphics card stands still by itself: nothing is told.
 func offer_report(seconds: int) -> void:
-	if not game.ready_to_play or game.warmup != null or game.benchmark != null and game.benchmark.running \
-			or GlWatch.software():
+	var coming: bool = not game.ready_to_play or game.warmup != null or game.menu != null and game.menu.is_open
+	if coming or game.benchmark != null and game.benchmark.running or GlWatch.software():
 		return
 	froze = maxi(froze, seconds)
 	_update_menu()

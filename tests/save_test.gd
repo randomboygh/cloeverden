@@ -4967,7 +4967,10 @@ func _run_freeze() -> void:
 	main.benchmark.running = true
 	main.perf.stalled.emit(30)
 	main.benchmark.running = false
-	_check(hud.froze == 0, "a benchmark run stands still by itself: nothing is told")
+	main.menu.is_open = true
+	main.perf.stalled.emit(30)
+	main.menu.is_open = false
+	_check(hud.froze == 0, "a benchmark run and the world's first frames behind the menu stand still by themselves: nothing is told")
 	# Under the pause the card waits.
 	hud.toggle_menu()
 	main.perf.stalled.emit(7)
