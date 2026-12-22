@@ -13,6 +13,8 @@ const KNOWLEDGE_BOOK := "res://src/client/ui/knowledge_book.gd"
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const PhotoMode := preload("res://src/client/ui/photo_mode.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
+const ContentWays := preload("res://src/shared/content/content_ways.gd")
+const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const TradeWindow := preload("res://src/client/ui/trade_window.gd")
 ## The group of the system windows (the pause menu, the settings and «Тестирование», the
@@ -34,6 +36,9 @@ var _book_from_menu := false
 var keep_book := true
 ## The book's script, compiled ahead while the pause menu is open (_ahead).
 var _book_script: GDScript = null
+## What else the book opens on, made ahead a frame each (_ahead): the ways things come about, then what counts its
+## nearest steps over them (~50 and ~30 ms on a PC).
+var _book_tables: Array[Callable] = [ContentWays.shared, NearestSteps.prepare]
 ## The pause menu's steps of making ahead what its buttons open (_ahead) are all done.
 var _ahead_done := false
 ## keep_system_on_top is already asked for this frame.
@@ -392,7 +397,7 @@ func _process(delta: float) -> void:
 
 ## While the pause menu stands alone over a covered world (its blur whole, the world not drawn: world_covered), what
 ## its buttons open is made ahead, a step a frame: the settings' window (its script compiled: ~100 ms on a PC), the
-## sections of «Настройки» (SettingsMenu.build_ahead), the book's script; a first tap then builds nothing
+## sections of «Настройки» (SettingsMenu.build_ahead), the book's script and tables; a first tap then builds nothing
 ## (optimization row 18, UIAUDIO-4B). Once a session.
 func _ahead() -> void:
 	if _ahead_done or not menu_panel.visible or not world_covered():
@@ -403,6 +408,8 @@ func _ahead() -> void:
 		pass
 	elif _book_script == null:
 		_book_script = load(KNOWLEDGE_BOOK)
+	elif not _book_tables.is_empty():
+		_book_tables.pop_front().call()
 	else:
 		_ahead_done = true
 
@@ -587,10 +594,17 @@ func _book_closed() -> void:
 		_update_menu()
 
 
-## The «Тестирование» buttons come out: the easter egg of the main menu found them.
-func unlock_testing() -> void:
-	_test_button.visible = true
+## The «Тестирование» buttons come out or go: the easter egg of the main menu found them, or the
+## server lets the player cheat or no more (Settings.testing_here); its window follows.
+func show_testing() -> void:
+	_test_button.visible = game.settings.testing_here()
 	_place()
+	_update_menu()
+	if settings_window != null and settings_window.visible and settings_window.page == "test":
+		if game.settings.testing_here():
+			settings_window.refresh()
+		else:
+			settings_window.close()
 
 
 ## The flask button: the playtest page over the running game, without the pause.
@@ -724,8 +738,8 @@ func _update_menu() -> void:
 		return
 	# Tests and tools play without the main menu.
 	_menu_buttons["main"].visible = game.menu != null
-	# Found by the easter egg of the main menu (Settings.testing_unlocked, not saved).
-	_menu_buttons["test"].visible = game.settings.testing_unlocked
+	# In the developer mode, or on a server that lets the player cheat.
+	_menu_buttons["test"].visible = game.settings.testing_here()
 	# The window of the server made here (ServerLink.hosted), the world going on meanwhile.
 	_menu_buttons["server"].visible = game.menu != null and game.link.hosted != null
 	# A dot while the book holds something not seen there yet.
@@ -737,13 +751,14 @@ func _update_menu() -> void:
 
 
 ## The novelty marks' dots on the way to the marked parts (NewsMarks): the menu button and the
-## pause's «Настройки» and «Книга знаний».
+## pause's «Настройки», «Книга знаний» and «Сервер» (the window of the server made here).
 func paint_news() -> void:
 	if menu_button != null:
-		NewsMarks.paint(menu_button, "settings|book", "dot")
-	for k: String in ["settings", "book"]:
+		NewsMarks.paint(menu_button, "settings|book" + ("|host" if game.link.hosted != null else ""), "dot")
+	var ways := {"settings": "settings", "book": "book", "server": "host"}
+	for k: String in ways:
 		if _menu_buttons.has(k):
-			NewsMarks.paint(_menu_buttons[k], k, "dot")
+			NewsMarks.paint(_menu_buttons[k], ways[k], "dot")
 
 
 ## Whether a tap at `screen_pos` (screen pixels) is on or within SAFE_ZONE of the

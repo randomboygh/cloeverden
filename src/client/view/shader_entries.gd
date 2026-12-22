@@ -11,8 +11,8 @@ extends RefCounted
 ## writes them all into the file itself. So before anything is drawn the game lays such an entry, 28 bytes, for each of
 ## its shaders the engine has no file of (lay). A file's name is a hash of the GLSL the engine makes of the shader, which
 ## a script cannot ask for: tools/shader_names.gd draws the game's shaders once when the PC builds are made and writes
-## the names down (NAMES). A name that fits nothing (another engine's, a shader changed since) costs nothing: the
-## engine then builds as it always did.
+## the names down (NAMES). A name that fits nothing (another engine's, a shader changed since, a PC without OpenGL that
+## draws through ANGLE) costs nothing: the engine then builds as it always did.
 
 const Journal := preload("res://src/shared/log/journal.gd")
 

@@ -72,6 +72,10 @@ const CHECK_TEXT := {
 		"a role in a biome or an item with `place`"],
 	"long_chain": ["Long chain", "the thing is farther from the start than its era expects (the era's `depth`): a long chain for an early step",
 		"a shorter chain, a later `era` for the thing or a larger `depth` for the era"],
+	"early_station": ["Station before its recipes", "the station can be made at its skill level, and none of the recipes at it is open then: whoever builds it can do nothing there",
+		"the station's `skill` and `level` as those of its first recipe, or that recipe open earlier"],
+	"early_recipe": ["Recipe before its station", "the recipe opens at a lower level of the same skill than the station it is made at",
+		"the recipe's `level` no lower than its station's, or another station"],
 }
 
 ## The graph of the full set, and the problems of the loader and the registries in it.
@@ -790,6 +794,8 @@ func _finding(f: Dictionary) -> String:
 		"long_chain":
 			var n: int = graph.era[f.keys[0]]
 			return "%s: depth %d, era «%s» expects up to %d" % [names, f.of, Eras.ERAS[n].title, Eras.ERAS[n].depth]
+		"early_station", "early_recipe":
+			return "%s: %s" % [names, _cell(f.text)]
 	if ContentGraph.CHECKS[f.check]:
 		return "%s: %s" % [names, _cell(f.text)]
 	return names

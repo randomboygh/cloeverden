@@ -18,7 +18,9 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   world with a stand-in for Main (edit during a stream, unload during a job, lag then plants) and checks that
   invariant at every step.
 - `src/client/world/chunk_workers.gd` — **worker threads** (optimization row 12a, WORLD-1A): on a PC and in the
-  Android app (`ChunkWorkers.available()`: the engine has threads, not the browser's build, two cores or more) the
+  Android app (`ChunkWorkers.available()`: `TableLock.threads`, which everything working in threads asks: the engine
+  has them, not the browser's build, two cores or more, and no `--no-threads` after `--`, the switch that plays the
+  browser's way on a computer: `frame_test`'s run `frame_browser`) the
   columns of every chunk streamed in, built to keep or building its plants (never an edit's: those stay in steps on
   the main thread, on the real world, with the edit budget) are built by tasks of the engine's `WorkerThreadPool`,
   at most `SLOTS` (2) at once: a chunk's mesh and its plants side by side (`ChunkStreamer._build_away`; a chunk new

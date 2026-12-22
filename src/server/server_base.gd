@@ -148,6 +148,8 @@ const COMMANDS := {"who": ROLE_HOST, "say": ROLE_HOST, "kick": ROLE_HOST, "give"
 	"op": ROLE_OWNER, "deop": ROLE_OWNER, "stop": ROLE_OWNER,
 	# Who may put their own mods on the server from the editor (may_author).
 	"author": ROLE_OWNER, "unauthor": ROLE_OWNER, "authors": ROLE_HOST,
+	# Who may use the switches of «Тестирование» (may_cheat).
+	"cheats": ROLE_OWNER,
 	# Any player on a playtest server (Config.playtest), a host elsewhere (TestCommands).
 	"test": ROLE_PLAYER}
 ## Who may give «test» and its words off a playtest server (any player may on one):
@@ -250,6 +252,8 @@ class Account extends RefCounted:
 	## Hellos it may still be let in with now (REJOIN_BURST), when that was counted.
 	var rejoins := REJOIN_BURST
 	var rejoins_at := -INF
+	## What its game was last told of the cheats (Protocol.CHEATS_MAY); [] nothing yet.
+	var cheats_told: Array = []
 
 	## The hellos it may be let in with at `now` (REJOIN_GAP).
 	func rejoins_now(now: float) -> float:
@@ -285,14 +289,20 @@ var lines: Array[String] = []
 ## key), so nobody else gets in by typing a name on it. A key is kept as its hash
 ## (kept), never itself: whoever reads the world's folder learns nobody's key.
 ## The authors (keys → names, `author` of the owner) may put their own mods on the server
-## from the content editor (may_author), with no command of a host.
+## from the content editor (may_author), with no command of a host. The cheaters (keys →
+## names, `cheats add` of the owner) may cheat while Config.cheats is "listed" (may_cheat).
 var access := {"banned_keys": {}, "banned_names": [], "listed_only": false, "listed": [], "hosts": {},
-	"owners": {}, "listed_keys": {}, "authors": {}}
+	"owners": {}, "listed_keys": {}, "authors": {}, "cheaters": {}}
 ## What looked wrong, newest last ({"at", "id", "name", "what", "detail", "level"}), and
 ## when each kind about each player was last written (SECURITY_EVERY) with how many since.
 var security_log: Array = []
 ## Does «/test <rest>» for one of a role (TestCommands.command), its answer.
 var test_command: Callable
+## Keeps a setting a command changed in the settings file: (key) -> bool (Config.keep, the
+## server's scene; none in tests).
+var keep_setting: Callable
+## Who might cheat at the last flush (Config.cheats).
+var _cheats_was := ""
 var _flag_at := {}
 ## The kept keys of the players here, by key (_kept_of).
 var _hashes := {}
@@ -401,12 +411,17 @@ func _fetch_life() -> float:
 static func _local(address: String) -> bool:
 	return address in ["127.0.0.1", "::1", "::ffff:127.0.0.1", "localhost"]
 
+## The player here called `what`: by their number (as «who» lists it), else by their name: a number is
+## never another who took it for a name.
 func _find(what: String) -> Account:
+	var named: Account = null
 	for key in accounts:
 		var a: Account = accounts[key]
-		if a.name == what or str(a.id) == what:
+		if str(a.id) == what:
 			return a
-	return null
+		if a.name == what:
+			named = a
+	return named
 
 func _say(text: String) -> void:
 	lines.append(text)

@@ -49,9 +49,9 @@ content/animals/
                                   `burrows_by`; src/shared/game/shellfish.gd): dug with a shovel it gives 2–3 of its shellfish with the sand;
                                   baked on a campfire, a chowder in a pot (cooking level 2), bait for the rod from a mussel; now and
                                   then a mussel holds a pearl (`also`): a pearl necklace (crafting 3), a pearl ring at the anvil (8)
-  smoking/                        the "Smoking" bundle: a smokehouse (a board hut on a stone firebox, made at the workbench, crafting level 2)
+  smoking/                        the "Smoking" bundle: a smokehouse (a board hut on a stone firebox, made at the workbench, cooking level 3)
                                   burns any fuel like a kiln; while it burns two pieces of raw meat or two fish of a kind are smoked in it
-                                  (cooking level 4); smoked meat and fish never spoil and feed more than jerky; smoke out of its ridge (`smoke`)
+                                  (the same level opens it); smoked meat and fish never spoil and feed more than jerky; smoke out of its ridge (`smoke`)
 ```
 
 ## How it works

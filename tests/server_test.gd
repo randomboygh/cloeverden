@@ -149,6 +149,7 @@ func _run() -> void:
 	await _run_rejoin_copy()
 	await _run_slow_and_silent()
 	await _run_game_joins()
+	await _run_game_cheats()
 	await _run_game_leaves()
 	await _run_goodbye()
 	# The parts' state let go, as a local would be (lambdas on signals hold this file).
@@ -297,6 +298,8 @@ func _run_rejoin() -> void:
 	_check(who.contains("Аня (1)") and who.contains("Боря (2)") and who.contains("2 of 2"), "who lists the players: %s" % who)
 	var on_server = server.session.players[0]
 	on_server.inventory.add("resources:branch", 3)
+	# A switch of «Тестирование» the character kept.
+	on_server.haste = 4.0
 	anya.socket.ws.close()
 	_check(await _until(func() -> bool: return net.online() == 1), "the server sees the connection lost")
 	_check(server.session.players.size() == 2 and net.accounts.has(w.key), "the character waits in the world")
@@ -308,12 +311,14 @@ func _run_rejoin() -> void:
 		and back.of(Protocol.YOU)[0][1].inventory.slots.any(func(s: Variant) -> bool: return s is Array and s[0] == "resources:branch"),
 		"with the character as it was, the branches in the bag")
 	_check(server.session.players.size() == 2 and net.online() == 2, "and nobody new in the world")
+	_check(on_server.haste == 1.0, "and none of its switches of «Тестирование»: the game sends its own")
 
 
 func _run_rejoin_copy() -> void:
 	# Its world copy starts empty: a rejoin is told all a join is (2026-11-27 audit NET-5).
 	var join_kinds := [Protocol.YOU, Protocol.TEAM, Protocol.INVITES, Protocol.CLAIMS, Protocol.SQUARES, Protocol.KNOWLEDGE,
-		Protocol.SKILLS, Protocol.SHOP, Protocol.CLOCK, Protocol.PROPS, Protocol.PLANS, Protocol.VESSELS, Protocol.ICE_HOLES]
+		Protocol.SKILLS, Protocol.SHOP, Protocol.CLOCK, Protocol.PROPS, Protocol.PLANS, Protocol.VESSELS, Protocol.ICE_HOLES,
+		Protocol.CHEATS_MAY]
 	_check(await _until(func() -> bool: return join_kinds.all(func(k: String) -> bool: return back.kinds().has(k))),
 		"and is told all a new player is, the holes in the ice too: %s" % [join_kinds.filter(func(k: String) -> bool: return not back.kinds().has(k))])
 	var again = back.socket.net.request(Protocol.CRAFT_PAUSE, [false])
@@ -546,6 +551,92 @@ func _run_game_joins() -> void:
 		await _reload_reaches(main)
 
 
+## The server's setting «Читы» (Config.cheats) in the game that joined: «Тестирование» comes and goes with
+## the leave, out of the developer mode; what is switched there reaches the server, what another
+## switched for everyone shows on the page and is not undone; its owner's page of the same setting
+## names the players.
+func _run_game_cheats() -> void:
+	if not main.ready_to_play:
+		return
+	var s = main.settings
+	var hud = main.hud
+	var link = main.link
+	var ses = server.session
+	var me = net.accounts[link.welcome.key].link.who
+	var pace: float = ses.clock.time_speed
+	_check(not s.may_cheat() and not s.testing_here() and not hud._test_button.visible and link.cheats == "off",
+		"as a server comes a player has no «Тестирование» on it")
+	var refused = main.net.request(Protocol.CHEATS, [{"speed": 4.0, "free_build": true}])
+	_check(await _until(func() -> bool: return refused.done) and refused.value == false and me.haste == 1.0
+		and not ses.rules.free_build, "and a switch sent all the same is refused")
+	server.command("cheats listed")
+	server.command("cheats add Клиент")
+	_check(await _until(func() -> bool: return s.may_cheat()) and s.testing_here() and hud._test_button.visible,
+		"named by the owner, they have it at once, out of the developer mode")
+	hud.toggle_test()
+	await _frames(2)
+	var menu = hud.settings_window
+	_check(menu.visible and menu.tab_buttons.keys() == menu.CHEAT_TABS and not menu._keep.visible,
+		"with the tabs of the switches alone, nothing to save: %s" % [menu.tab_buttons.keys()])
+	for tab: String in menu.CHEAT_TABS:
+		menu.show_section(tab)
+		await _frames(1)
+		_check(Lang.keys_shown(menu).is_empty(), "its tab %s: no key left untranslated: %s" % [tab, Lang.keys_shown(menu)])
+	s.set_player_speed(4.0)
+	s.set_free_build(true)
+	s.set_time_boost(10.0)
+	_check(await _until(func() -> bool: return me.haste == 4.0 and ses.rules.free_build and is_equal_approx(ses.clock.time_speed, pace * 10.0)),
+		"what is switched there takes effect on the server: %s %s %s" % [me.haste, ses.rules.free_build, ses.clock.time_speed])
+	# Another one who may cheat (here on the server itself) changes what is everyone's.
+	ses.rules.instant_craft = true
+	ses.clock.air_pin = s.AIR_TEMPS[2]
+	_check(await _until(func() -> bool: return s.instant_craft and s.air_temp == 2), "what another switched for everyone shows on the page")
+	s.set_skill_rate(10.0)
+	_check(await _until(func() -> bool: return me.skills.rate == 10.0) and ses.rules.instant_craft and ses.rules.free_build
+		and ses.clock.air_pin == s.AIR_TEMPS[2] and is_equal_approx(ses.clock.time_speed, pace * 10.0), "and the next switch undoes none of it")
+	# The owner's page, as if this game had made the server: the setting, a switch for each player.
+	link.hosted = server
+	s.testing_unlocked = true
+	hud.open_settings("test")
+	menu.show_section("server")
+	await _frames(1)
+	var players: Array = link.cheat_players()
+	_check(players.any(func(p: Array) -> bool: return p[0] == "Клиент" and p[2] and p[3])
+		and players.any(func(p: Array) -> bool: return p[0] == "Боря" and not p[2]), "the owner sees who is here and who may: %s" % [players])
+	var named: Array = menu._cheats_rows().filter(func(r: Variant) -> bool: return r is Dictionary and r.has("player"))
+	_check(named.size() == players.size() and Lang.keys_shown(menu).is_empty(), "each with a switch: %s" % [Lang.keys_shown(menu)])
+	for r: Dictionary in named:
+		if r.player == "Боря":
+			r.turns.call(1)
+			_check(r.shows.call() == 1 and net.may_cheat(net.accounts.values().filter(func(a) -> bool: return a.name == "Боря")[0].key),
+				"a switch turned on lets that player")
+			r.turns.call(0)
+	link.hosted = null
+	s.testing_unlocked = false
+	hud.show_testing()
+	hud.open_settings("test")
+	await _frames(1)
+	# Taken away: the window goes, their own switches with it; the world's once nobody may.
+	server.command("cheats remove Клиент")
+	_check(await _until(func() -> bool: return not s.may_cheat()) and not hud._test_button.visible and not menu.visible
+		and me.haste == 1.0 and me.skills.rate == 1.0, "taken away, the window closes and their own switches go")
+	_check(ses.rules.free_build, "the world's stay while others may")
+	server.command("cheats off")
+	_check(await _until(func() -> bool: return not main.rules.free_build and not main.rules.instant_craft) and is_equal_approx(ses.clock.time_speed, pace)
+		and ses.clock.air_pin == ses.clock.FREE_AIR, "once nobody may, the world is as the server has it")
+	# Permitted again: the page keeps this game's own switches and shows the server's of the world.
+	server.command("cheats all")
+	_check(await _until(func() -> bool: return me.haste == 4.0 and me.skills.rate == 10.0), "permitted again, their own switches work at once")
+	await _wait(0.5)
+	_check(await _until(func() -> bool: return not s.free_build and s.time_boost == 1.0) and not ses.rules.free_build
+		and is_equal_approx(ses.clock.time_speed, pace), "the world's wait for a tap: %s %s, %s %s"
+		% [s.free_build, s.time_boost, ses.rules.free_build, ses.clock.time_speed / pace])
+	s.reset_test()
+	_check(await _until(func() -> bool: return me.haste == 1.0) and s.player_speed == 1.0, "«По умолчанию» puts them back")
+	server.command("cheats off")
+	await _until(func() -> bool: return not s.may_cheat())
+
+
 func _run_game_leaves() -> void:
 	# The game leaves as the menu's exit does: a goodbye, then the scene goes.
 	main.link.socket.leave()
@@ -720,6 +811,10 @@ func _hosted() -> void:
 		"settings changed while it runs take effect at once")
 	_check(cfg.load(Config.file) == OK and cfg.get_value("server", "players") == 16 and cfg.get_value("rules", "pvp") == "all",
 		"and go into its settings file")
+	_check(node.config.cheats == "off" and node.command("cheats all").begins_with("cheats: all")
+		and cfg.load(Config.file) == OK and cfg.get_value("server", "cheats") == "all" and cfg.get_value("server", "players") == 16
+		and LocalHost.server_settings().cheats == "all", "who may cheat too, by the command; the window reads it there")
+	node.command("cheats off")
 	if fake != "":
 		_check(await _until(func() -> bool: return node.tunnel != null and node.tunnel.url != "")
 			and node.tunnel.url == "wss://quiet-river-test.trycloudflare.com"

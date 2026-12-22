@@ -93,7 +93,7 @@ static func server_settings(saved := true) -> Dictionary:
 ## The same of the settings `c` (Config) of a server that runs.
 static func settings_of(c) -> Dictionary:
 	return {"title": c.title, "port": c.port, "max_players": c.max_players, "password": c.password,
-		"autosave": c.autosave, "tunnel": c.tunnel, "real_weather": c.real_weather,
+		"autosave": c.autosave, "tunnel": c.tunnel, "cheats": c.cheats, "real_weather": c.real_weather,
 		"real_time": c.real_time, "real_season": c.real_season,
 		"day_minutes": c.day_minutes, "season_days": c.season_days, "rules": Rules.of(c.rules).to_dict()}
 
@@ -130,6 +130,8 @@ func join() -> Connection:
 ## the days of a season `season_days`, the real world's time, season and weather.
 func set_world(day_speed: float, season_days: float, real_time: bool, real_season: bool, real_weather_on: bool) -> void:
 	if link != null:
+		# The clock that runs takes it at once, as many times quicker as the playtest has it.
+		session.clock.time_speed *= day_speed / link.requests.day_speed
 		link.requests.day_speed = day_speed
 	session.clock.season_days = season_days
 	session.clock.real_time = real_time
