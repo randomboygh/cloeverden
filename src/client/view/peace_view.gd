@@ -1,28 +1,37 @@
 extends Node3D
-## The peaceful circle round the start (Land.peace, queue 2щ item 3) as the ground shows it: its border while the
-## player is near it, from inside and from outside alike, fading away from them; in the build mode the start's own
-## land too, where nothing is built nor dug (Peace.keeps). Both are laid over the ground a little a frame, the border
-## an arc at a time and the nearest to the player first, and again where the ground under them changes
-## (on_cell_changed) or comes (on_painted). `game` is the Main node.
+## The peaceful circle round the start (Land.peace, queue 2щ item 3) as the ground shows it: pale stones along its
+## border, each with the blue line round it that a player nobody may hit has (the user's picks, 2026-12-22), and in the
+## build mode the start's own land, where nothing is built nor dug (Peace.keeps), lit red. Both are laid a little a frame:
+## a stone where its chunk is drawn (on_painted), so the nearest to the player first, and again where the ground under it
+## changes (on_cell_changed) or a thing is set down there or taken away (on_thing). Tall grass is low round the stones
+## (WorldData.low_grass). `game` is the Main node.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const PeaceShader := preload("res://shaders/peace.gdshader")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
 const PlanGhost := preload("res://src/client/view/plan_ghost.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 
 const CELL := WorldData.CELL
-## How high over the ground the border's line runs and half its width with its dark edges, in cells.
-const LIFT := 0.06
-const HALF := 0.255
-## The border goes in arcs of ARC straight pieces, each about PIECE cells long.
-const PIECE := 0.5
-const ARC := 12
-## How near the border the player must be for it to show, and how far from them it is still whole (cells).
-const SEEN := 16.0
-const WHOLE := 7.0
-## How far from a changed cell the ground's slopes may change with it, in cells.
-const TOUCHED := 2.0
-## No ground there yet (_on_ground).
+## About how far apart the stones lie, in cells, and how long a frame may lay them, in microseconds (one at least).
+const APART := 3.4
+const LAY_US := 200
+## The stones' shapes, taken in turn: half their length (east to west: they lie across the picture in the view the camera
+## begins at) and half their width at the foot, their height, and how far a voxel up leans to the east, in voxels; and
+## their shades from the foot up, a voxel in four a shade off.
+const SHAPES := [[5.4, 2.4, 4, 0.35], [4.2, 2.1, 3, -0.3], [6.2, 2.7, 4, -0.45]]
+const SHADES := [Color("#767062"), Color("#8a8375"), Color("#a0998a"), Color("#b2ab9c"), Color("#beb7a8")]
+const VOXEL := 1.0 / 16.0
+## Where a stone may lie, the first that is level and free: on the border, a step out of it or into it, a step along it.
+const BESIDE := [Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2(0.0, 1.0), Vector2(0.0, -1.0)]
+## How far from its middle a stone reaches over the ground, how much the ground under it may rise for the place to be
+## level, and how deep its foot is in the water, in cells.
+const HALF := 0.35
+const LEVEL := 0.3
+const DEEP := 0.25
+## How far round a stone's place the tall grass is drawn low, in cells (to the middle of a column).
+const MOWN := 1.2
+## No place for a stone (_place).
 const NONE := Vector3.INF
 ## The start's own land in the build mode: its light, how many cells of it are lit a frame, and how near the start
 ## the player must be for it to show (cells).
@@ -30,26 +39,16 @@ const KEPT_TINT := Color(1.0, 0.22, 0.18, 0.26)
 const KEPT_A_FRAME := 24
 const KEPT_SEEN := 64.0
 
-## The look being shown (the draft's variants): "line", "dash", "stones".
-static var look := "line"
-
 var game
-var _line := MeshInstance3D.new()
-var _mesh := ArrayMesh.new()
-var _material := ShaderMaterial.new()
-var _stones: MultiMeshInstance3D
-## The circle the arcs are of (its middle's x and z, its radius, in cells), how many arcs go round it and how many of
-## them to each side of the player's own may be near them.
+## The stones of each shape, made with the first circle, and the box round those laid.
+var _stones: Array[MultiMeshInstance3D] = []
+var _boxes: Array[AABB] = []
+## The circle they lie round (its middle's x and z, its radius, in cells), their places on its border (cells), those in
+## each chunk, and those to be laid.
 var _circle := Vector3.ZERO
-var _count := 0
-var _reach := 0
-## The arcs laid over the ground near the player (number, clockwise from the east -> the points of its strip), those
-## to be laid again, the player's own arc as last looked at, and whether every arc near is laid.
-var _arcs := {}
-var _stale := {}
-var _here := 0
-var _settled := false
-var _uvs := PackedVector2Array()
+var _places := PackedVector2Array()
+var _in_chunk := {}
+var _left: Array[int] = []
 ## The start's own land: its cells, those not lit yet, the sheets of those that are; whether it must be looked at anew.
 var _kept := MeshInstance3D.new()
 var _kept_material := PlanGhost.stroke_material()
@@ -61,164 +60,231 @@ var _kept_stale := true
 
 func _init(g) -> void:
 	game = g
-	_material.shader = PeaceShader
-	_line.mesh = _mesh
-	_line.material_override = _material
-	for i in ARC:
-		for corner: Vector2i in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(-1, 0), Vector2i(1, 1), Vector2i(-1, 1)]:
-			_uvs.append(Vector2(corner.x, float(i + corner.y) / ARC))
-	for m: MeshInstance3D in [_line, _kept]:
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		m.extra_cull_margin = 16.0
-		m.visible = false
-		add_child(m)
+	_kept.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_kept.extra_cull_margin = 16.0
+	_kept.visible = false
+	add_child(_kept)
 
 
 func _process(_delta: float) -> void:
+	look()
+	if not _left.is_empty():
+		_lay_some()
+	_step_kept(game.land.peace, game.player.position)
+
+
+## Takes the circle as the land has it now; called before the first chunk is built too, for its grass.
+func look() -> void:
 	var peace = game.land.peace
-	var p: Vector3 = game.player.position
-	_step_kept(peace, p)
-	var near: bool = peace.on() and absf(peace.depth(p)) < SEEN
-	_line.visible = near and look != "stones"
-	if _stones != null:
-		_stones.visible = peace.on() and look == "stones"
-	if not near:
-		return
-	_material.set_shader_parameter("seen_from", Vector2(p.x, p.z))
-	_material.set_shader_parameter("dashed", look == "dash")
-	var circle := Vector3(peace.spots[0].x, peace.spots[0].y, peace.radius())
+	var circle := Vector3(peace.spots[0].x, peace.spots[0].y, peace.radius()) if peace.on() else Vector3.ZERO
 	if circle != _circle:
 		_set_circle(circle)
-	_step_arcs(Vector2(p.x, p.z) / CELL)
 
 
 ## A cell of the ground changed (ChunkStreamer.cell_changed): what lies over it is laid again.
 func on_cell_changed(cell: Vector3i) -> void:
-	var peace = game.land.peace
-	if peace.keeps_any(cell - Vector3i.ONE, cell + Vector3i.ONE):
+	if game.land.peace.keeps_any(cell - Vector3i.ONE, cell + Vector3i.ONE):
 		_kept_stale = true
-	var from := Vector2(cell.x + 0.5 - _circle.x, cell.z + 0.5 - _circle.y)
-	if _count == 0 or absf(from.length() - _circle.z) > TOUCHED:
-		return
-	var at := from.angle() / TAU * _count
-	var side := TOUCHED / (PIECE * ARC)
-	for n in range(floori(at - side), floori(at + side) + 1):
-		_stale[posmod(n, _count)] = true
-	_settled = false
+	_look_again(Vector2(cell.x + 0.5, cell.z + 0.5))
+
+
+## Thing `e` was set down or taken away (Placed): a stone gives way to it, or lies there again.
+func on_thing(e: Dictionary) -> void:
+	_look_again(Vector2(e.cell.x + 1.0, e.cell.z + 1.0))
 
 
 ## Chunk `key` came or its ground was made anew (ChunkStreamer.painted; `leaves_only`: only its crowns).
 func on_painted(_w, key: Vector2i, leaves_only: bool) -> void:
 	if leaves_only:
 		return
-	var peace = game.land.peace
 	var low := key * WorldData.CHUNK
-	if peace.keeps_any(Vector3i(low.x, 0, low.y), Vector3i(low.x + WorldData.MASK, 0, low.y + WorldData.MASK)):
+	if game.land.peace.keeps_any(Vector3i(low.x, 0, low.y), Vector3i(low.x + WorldData.MASK, 0, low.y + WorldData.MASK)):
 		_kept_stale = true
-	var area := Rect2(low, Vector2.ONE * WorldData.CHUNK).grow(PIECE * ARC)
-	for n: int in _arcs:
-		if area.has_point(Vector2(_circle.x, _circle.y) + Vector2.from_angle(TAU * (n + 0.5) / _count) * _circle.z):
-			_stale[n] = true
-			_settled = false
+	for i: int in _in_chunk.get(key, []):
+		if not _left.has(i):
+			_left.append(i)
 
 
-## Takes `circle` for the one whose border is shown: none of its arcs is laid yet.
+## Chunk `key` is drawn no more (ChunkStreamer.chunk_freed), nor are the stones on it.
+func on_freed(key: Vector2i) -> void:
+	for i: int in _in_chunk.get(key, []):
+		_left.erase(i)
+		_put(i, NONE)
+
+
+## The camera turns or tilts (ChunkStreamer.boxes_refit): the stones are culled as the view shows them.
+func refit() -> void:
+	for shape in _stones.size():
+		_fit(shape)
+
+
+## Takes `circle` for the one whose border is shown: its stones are laid on the chunks drawn, the rest with theirs.
 func _set_circle(circle: Vector3) -> void:
 	_circle = circle
-	_count = maxi(4, roundi(TAU * circle.z / (PIECE * ARC)))
-	_reach = mini(_count / 2, ceili(asin(minf(1.0, SEEN / circle.z)) / TAU * _count))
-	_arcs.clear()
-	_stale.clear()
-	_settled = false
-	if look == "stones":
-		_set_stones()
+	_places.clear()
+	_in_chunk.clear()
+	_left.clear()
+	var count := maxi(SHAPES.size(), roundi(TAU * circle.z / APART)) if circle.z > 0.0 else 0
+	if _stones.is_empty() and count > 0:
+		_make_stones()
+	for shape in _stones.size():
+		var mm := _stones[shape].multimesh
+		mm.instance_count = 0
+		mm.instance_count = (count + SHAPES.size() - 1 - shape) / SHAPES.size()
+		_stones[shape].visible = count > 0
+		_boxes[shape] = AABB()
+	for i in count:
+		var at := Vector2(circle.x, circle.y) + _way(i, count) * circle.z
+		_places.append(at)
+		var key := WorldData.chunk_key(floori(at.x), floori(at.y))
+		if not _in_chunk.has(key):
+			_in_chunk[key] = []
+		_in_chunk[key].append(i)
+		_put(i, NONE)
+		_left.append(i)
+	_lower_grass()
 
 
-## Lays one arc of the border over the ground: of those near the player (at `p`, cells) not laid yet or over changed
-## ground the nearest; those left behind are let go.
-func _step_arcs(p: Vector2) -> void:
-	var here := floori((p - Vector2(_circle.x, _circle.y)).angle() / TAU * _count)
-	if _settled and here == _here:
-		return
-	_here = here
-	_settled = true
-	var changed := false
-	for n: int in _arcs.keys():
-		if absi(posmod(n - here + _count / 2, _count) - _count / 2) > _reach:
-			_arcs.erase(n)
-			changed = true
-	for i in 2 * _reach + 1:
-		var n := posmod(here + ((i + 1) / 2 if i % 2 == 1 else -i / 2), _count)
-		if _arcs.has(n) and not _stale.has(n):
-			continue
-		_settled = false
-		var strip := _strip(n)
-		if not strip.is_empty():
-			_arcs[n] = strip
-			_stale.erase(n)
-			changed = true
+## Has the tall grass drawn low round the stones' places, and the chunks drawn already drawn anew where that changes.
+func _lower_grass() -> void:
+	var low := {}
+	for at in _places:
+		for z in range(floori(at.y - MOWN), floori(at.y + MOWN) + 1):
+			for x in range(floori(at.x - MOWN), floori(at.x + MOWN) + 1):
+				if at.distance_to(Vector2(x + 0.5, z + 0.5)) < MOWN:
+					low[Vector2i(x, z)] = true
+	var was: Dictionary = game.world.low_grass
+	game.world.low_grass = low
+	var keys := {}
+	for cols: Dictionary in [was, low]:
+		for col: Vector2i in cols:
+			keys[WorldData.chunk_key(col.x, col.y)] = true
+	for key: Vector2i in keys:
+		game.chunks.remesh_chunk(key)
+
+
+## The way out over the border at stone `i` of `count`.
+static func _way(i: int, count: int) -> Vector2:
+	return Vector2.from_angle(TAU * i / count)
+
+
+## Lays the stones to be laid for LAY_US microseconds.
+func _lay_some() -> void:
+	var till := Time.get_ticks_usec() + LAY_US
+	var grew := {}
+	while not _left.is_empty():
+		var i: int = _left.pop_front()
+		if _put(i, _place(i)):
+			grew[i % SHAPES.size()] = true
+		if Time.get_ticks_usec() > till:
 			break
-	if changed:
-		_show_arcs()
+	for shape: int in grew:
+		_fit(shape)
 
 
-## The points of arc `n`'s strip over the ground, two triangles a piece; none while some of its ground is yet to come.
-func _strip(n: int) -> PackedVector3Array:
-	var out := PackedVector3Array()
-	var inner := NONE
-	var outer := NONE
-	for i in ARC + 1:
-		var way := Vector2.from_angle(TAU * (n * ARC + i) / (_count * ARC))
-		var a := _on_ground(way * (_circle.z - HALF))
-		var b := _on_ground(way * (_circle.z + HALF))
-		if a == NONE or b == NONE:
-			return PackedVector3Array()
-		if i > 0:
-			out.append_array(PackedVector3Array([inner, outer, b, inner, b, a]))
-		inner = a
-		outer = b
-	return out
-
-
-## The point of the ground, or of the water over it, at `from` the circle's middle (cells), in world units; NONE while
-## there is no ground yet.
-func _on_ground(from: Vector2) -> Vector3:
-	var p := from + Vector2(_circle.x, _circle.y)
-	var x := floori(p.x)
-	var z := floori(p.y)
-	var chunk = game.world.chunk_at(x, z)
-	if chunk == null or not chunk.final:
-		return NONE
-	var y: float = game.world.ground_height(p.x, p.y)
-	if y < 0.0:
-		y = _water_top(x, z)
-	return Vector3(p.x, y + LIFT, p.y) * CELL
-
-
-## How high the open water of column (x, z) stands, or of the one beside it where the shore's corner is cut.
-func _water_top(x: int, z: int) -> float:
-	for o: Vector2i in [Vector2i.ZERO, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-		var y := WorldData.top_level(game.world.water_col(x + o.x, z + o.y))
-		if y >= 0:
-			return y + game.world.water_top(y)
-	return 0.0
-
-
-## Shows the arcs laid as one mesh.
-func _show_arcs() -> void:
-	_mesh.clear_surfaces()
-	if _arcs.is_empty():
+## Whether anything within a stone's reach of the border changed at column point `at` (cells): the stones by it are laid
+## again.
+func _look_again(at: Vector2) -> void:
+	var from := at - Vector2(_circle.x, _circle.y)
+	if _places.is_empty() or absf(from.length() - _circle.z) > APART:
 		return
-	var points := PackedVector3Array()
-	var uvs := PackedVector2Array()
-	for n: int in _arcs:
-		points.append_array(_arcs[n])
-		uvs.append_array(_uvs)
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var here := roundi(from.angle() / TAU * _places.size())
+	for k in range(-1, 2):
+		var i := posmod(here + k, _places.size())
+		if not _left.has(i):
+			_left.append(i)
+
+
+## Where stone `i` lies (world units, its middle at the foot): at its place on the border or, where that is taken or steep,
+## beside it (BESIDE); on open water at its face. NONE where there is no room for it or no ground yet.
+func _place(i: int) -> Vector3:
+	var out := _way(i, _places.size())
+	var steep := NONE
+	for step: Vector2 in BESIDE:
+		var p := _places[i] + out * step.x + out.orthogonal() * step.y
+		var x := floori(p.x)
+		var z := floori(p.y)
+		var chunk = game.world.chunk_at(x, z)
+		if chunk == null or not chunk.final:
+			continue
+		var y: int = game.world.surface_y(x, z)
+		if y < 0:
+			return _snap(Vector3(p.x, _water_top(x, z) - DEEP, p.y))
+		if game.world.drawn_wood(Vector2i(x, z)) or not game.world.is_natural(x, y - 1, z) or not game.placed.bare(Vector3i(x, y, z)):
+			continue
+		var low := INF
+		var high := -INF
+		for corner: Vector2 in [Vector2(-HALF, -HALF), Vector2(HALF, -HALF), Vector2(-HALF, HALF), Vector2(HALF, HALF)]:
+			var h: float = game.world.ground_height(p.x + corner.x, p.y + corner.y)
+			low = minf(low, h)
+			high = maxf(high, h)
+		if low >= 0.0 and high - low <= LEVEL:
+			return _snap(Vector3(p.x, low, p.y))
+		if steep == NONE:
+			var h: float = game.world.ground_height(p.x, p.y)
+			steep = _snap(Vector3(p.x, maxf(low, h - LEVEL), p.y))
+	return steep
+
+
+## Point `at` (cells) in world units, on the voxels' grid, so the stone is drawn a pixel a voxel as the things are.
+static func _snap(at: Vector3) -> Vector3:
+	return (at * CELL).snapped(Vector3.ONE * VOXEL)
+
+
+## How high the open water of column (x, z) stands.
+func _water_top(x: int, z: int) -> float:
+	var y := WorldData.top_level(game.world.water_col(x, z))
+	return y + game.world.water_top(y) if y >= 0 else 0.0
+
+
+## Lays stone `i` at `at` (NONE: nowhere), turned half round or not; whether the box round those of its shape grew.
+func _put(i: int, at: Vector3) -> bool:
+	var shape := i % SHAPES.size()
+	var mm := _stones[shape].multimesh
+	if at == NONE:
+		mm.set_instance_transform(i / SHAPES.size(), Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+		return false
+	mm.set_instance_transform(i / SHAPES.size(), Transform3D(Basis(Vector3.UP, (i / 2 % 2) * PI).scaled(Vector3.ONE * VOXEL), at))
+	var half: float = (SHAPES[shape][0] + 1.0) * VOXEL
+	var box := AABB(at - Vector3(half, 0.0, half), Vector3(2.0 * half, SHAPES[shape][2] * VOXEL, 2.0 * half))
+	var was := _boxes[shape]
+	_boxes[shape] = box if was.size == Vector3.ZERO else was.merge(box)
+	return _boxes[shape] != was
+
+
+func _fit(shape: int) -> void:
+	if _boxes[shape].size != Vector3.ZERO:
+		_stones[shape].custom_aabb = PixelView.sheared_box(_boxes[shape], 0.5)
+
+
+## Makes the stones of each shape (SHAPES), none laid yet.
+func _make_stones() -> void:
+	for shape: Array in SHAPES:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = stone(shape).build_mesh()
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = mm
+		node.material_override = game.world_mat
+		add_child(node)
+		_stones.append(node)
+		_boxes.append(AABB())
+
+
+## A low stone of shape `shape` (SHAPES) with the blue line round it (VoxelModel.line).
+static func stone(shape: Array) -> VoxelModel:
+	var model := VoxelModel.new()
+	model.line = UiStyle.COLD
+	for y: int in shape[2]:
+		var k := sqrt(1.0 - pow(float(y) / shape[2], 2.0) * 0.8)
+		for x in range(-8, 8):
+			for z in range(-8, 8):
+				if pow(absf(x + 0.5 - shape[3] * y) / (shape[0] * k), 2.6) + pow(absf(z + 0.5) / (shape[1] * k), 2.6) > 1.0:
+					continue
+				var off := posmod(hash(Vector3i(x, y, z)), 24)
+				var shade: int = y + SHADES.size() - 1 - shape[2] + (1 if off < 2 else (-1 if off < 6 else 0))
+				model.set_voxel(Vector3i(x, y, z), SHADES[clampi(shade, 0, SHADES.size() - 1)])
+	return model
 
 
 ## Lights the start's own land red while the build mode is on and the player (at `p`) by it, KEPT_A_FRAME cells of it a
@@ -251,35 +317,3 @@ func _find_kept(peace) -> void:
 					_kept_cells[c] = true
 	_kept_left.assign(_kept_cells.keys())
 	_kept_sheets = PlanGhost.sheet_arrays()
-
-
-## Low pale stones along the border, a couple of cells apart.
-func _set_stones() -> void:
-	if _stones != null:
-		_stones.queue_free()
-	var r := _circle.z
-	var model := VoxelModel.new()
-	var pale := [Color("#a8a294"), Color("#968f80"), Color("#bab3a4")]
-	for y in 5:
-		var half := Vector2(4.2, 3.2) - Vector2(0.35, 0.3) * y * y * 0.45
-		for x in range(-5, 6):
-			for z in range(-4, 5):
-				if pow((x + 0.2) / half.x, 2.0) + pow((z - 0.1) / half.y, 2.0) <= 1.0:
-					model.set_voxel(Vector3i(x, y, z), pale[posmod(x * 7 + y * 3 + z * 5, 3)].lightened(0.12 * float(y >= 3)))
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = model.build_mesh()
-	var n := roundi(TAU * r / 3.4)
-	mm.instance_count = n
-	for i in n:
-		var at := _on_ground(Vector2.from_angle(TAU * i / n) * r)
-		if at == NONE:
-			at = Vector3.DOWN * 100.0
-		at.y -= (LIFT + 0.08) * CELL
-		var turn := Basis(Vector3.UP, (i % 4) * PI * 0.5).scaled(Vector3.ONE / 16.0 * (0.85 + 0.3 * float((i * 7) % 5) / 4.0))
-		mm.set_instance_transform(i, Transform3D(turn, at))
-	_stones = MultiMeshInstance3D.new()
-	_stones.multimesh = mm
-	_stones.material_override = game.world_mat
-	_stones.extra_cull_margin = 16.0
-	add_child(_stones)

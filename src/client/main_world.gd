@@ -231,6 +231,7 @@ func _join_world() -> void:
 	mirror.replay()
 	gen.home = chunks._player_chunk()
 	mirror.send_input()
+	peace_view.look()
 	chunks.prepare(gen)
 	loading_stage = ""
 	_stages_done = _stages_count

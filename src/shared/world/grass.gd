@@ -1459,6 +1459,13 @@ static func turf_kinds(grown_kinds: Array[int], grown: String, rng: RandomNumber
 	return out
 
 
+## Makes the tall grass among `kinds` low, tuft for tuft (WorldData.low_grass).
+static func lower(kinds: Array[int]) -> void:
+	for i in kinds.size():
+		if kinds[i] >= TALL and kinds[i] < MOSS:
+			kinds[i] += LOW - TALL
+
+
 ## The id (see Plants) of plant kind `kind`, "" when no loaded plant is of that kind.
 static func plant_of(kind: int) -> String:
 	if kind >= CUSTOM:

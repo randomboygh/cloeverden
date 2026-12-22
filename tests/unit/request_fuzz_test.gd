@@ -262,10 +262,15 @@ func run() -> void:
 		_tell("%d requests of a hacked client change nothing they should not" % requests)
 	if not by_hand:
 		# The start of a server's world: what is closed there is closed by its rules too.
-		_try(START_CONTROLS.size() * 60, 1, START_CONTROLS, false, 0)
+		var seen := {}
+		for more in 4:
+			if seen.size() < START_CONTROLS.size():
+				_try(START_CONTROLS.size() * 80, 1 + more, START_CONTROLS, false, 0)
+				for what: String in found:
+					if what.contains(" changes the neighbour's start"):
+						seen[what.get_slice(" ", 0)] = true
 		for kind: String in START_CONTROLS:
-			_check(found.keys().any(func(what: String) -> bool: return what.begins_with(kind + " changes the neighbour's start")),
-				"%s changes the land by the start when none is kept" % kind)
+			_check(seen.has(kind), "%s changes the land by the start when none is kept" % kind)
 	if not by_hand or OS.has_environment("FUZZ_START"):
 		requests = requests if by_hand else START_REQUESTS
 		_try(requests, from, only if not only.is_empty() else kinds.keys(), false, 32)
@@ -451,7 +456,12 @@ func _mean(word: String, slot: int, before: Array) -> Variant:
 				_go_to("wall")
 				return _on_a_wall()
 			var up := rng.randi_range(0, 1) if word == "ground" else rng.randi_range(1, 2)
-			return Vector3i(a.feet_cell.x + rng.randi_range(-6, 6), GROUND + up, a.feet_cell.z + rng.randi_range(-6, 6))
+			var far := 6
+			if not s.peace.spots.is_empty():
+				# By the start, on its own land, most of them within the hand's reach.
+				_put_at(a, _one(BY_START))
+				far = 3
+			return Vector3i(a.feet_cell.x + rng.randi_range(-far, far), GROUND + up, a.feet_cell.z + rng.randi_range(-far, far))
 		"side":
 			return _one([Vector3i.UP, Vector3i.DOWN, Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK])
 		"near it":

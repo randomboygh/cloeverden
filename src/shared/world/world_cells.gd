@@ -185,6 +185,9 @@ var tree_cut := {}
 ## "" for grass cut short (its tall plants gone until spring, see Gathering.mow), or the
 ## id of the crop sown there (see Plants; Foliage draws it). Saved with the chunk.
 var turf := {}
+## The columns (Vector2i) whose tall grass is drawn low, though nobody cut it: round the stones of a server's peaceful
+## circle (PeaceView), so they are seen in a meadow. Replaced whole, never written to: a snapshot shares it.
+var low_grass := {}
 ## The beds (tilled ground, Mat.BED and Mat.BED_WET) by chunk (Vector2i) and then by
 ## the bed's cell: [crop, grown, wet_until]: the id of the crop growing on it (Plants of
 ## kind crop, "" for none), the days it has grown, and the time (Clock.now) until which

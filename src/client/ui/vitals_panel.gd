@@ -275,7 +275,7 @@ func _draw_state() -> void:
 ## A standing bar at `x` under picture `icon`, filled `share` from the bottom.
 func _column(x: int, icon: String, share: float, color: Color) -> void:
 	if icon == "shield":
-		_canvas.draw_texture(UiStyle.icon(icon), Vector2(x + 0, 1))
+		_canvas.draw_texture(UiStyle.icon(icon), Vector2(x, 1))
 	else:
 		_canvas.draw_texture(ItemIcons.picture(icon), Vector2(x, 0))
 	var top := 10
