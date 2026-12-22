@@ -74,7 +74,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   client sees»). Through a socket a client is told of what lies out of the chunks it holds (`_sent`) only where the
   things, vessels and land of its player and their team are; a stranger's come with their chunk, and once left behind stay
   in the client's copy, so on its map, as they were seen last (decision 244, the user's pick 1А). The camp of the start,
-  nobody's, where everybody comes back to life, is told of like one's own (`Placed.of_start_camp`). Whose they are is their
+  nobody's, where everybody comes back to life, is told of like one's own (`Placed.of_start_camp`). Once all that is in a
+  chunk is told, `seen` [key…] says so, a flush later (`_full_left` ends each chunk with its key, `_whole`; protocol version
+  21): what the player's map remembered there of earlier visits gives way (`Seen`, [client.md](client.md)). Whose they are is their
   `by`, looked up in `_whose` (`_look_whose`): the player's number and their team's, and 0, single player's, when one of them
   owns the server (`Session.owners`, `Server.make_host`), so the base the host built alone is on their map; `_tell_ours`
   tells what belongs to those new among them (a teammate, the owner known only after joining):

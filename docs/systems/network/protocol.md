@@ -71,7 +71,7 @@ length up to `CHAT_MAX` 160.
   (`Seal`, protocol version 16, [identity.md](identity.md)); the first sealed one is `enter` ([the password's proof, the
   hash of the mods' files the game plays with — `Content.playing()`, the looks a new character takes — `Looks`; a
   character the world knows keeps its own, the keys servers gave before protocol 16, hidden — `OldKeys`]), the reply is
-  a welcome `{"ok": true, "id", "name", "seed", "settings", "mods", "materials", "spawn", "at"}` or a refusal `{"ok": false, "why": version |
+  a welcome `{"ok": true, "id", "name", "seed", "settings", "mods", "materials", "spawn", "at", "map"}` (`map`: what the game keeps the player's map of this world under, `WorldStore.map_name`, [saving.md](../saving.md); protocol version 21) or a refusal `{"ok": false, "why": version |
   password | full | name | banned | list | taken | wait}` (`taken` — the name is taken by another in the world
   or it is the server's name or a translation key — so a name the game gave when the player set none (`[host]`, `[player_n2]`) goes in words, a player's with four figures from the device's key, `ServerLink.sent_name`; `wait` — many wrong passwords or new players in a row), after which the server
   closes the link (the refusal `version` also carries the server's `build`, `merged` and `protocol`, by which the
@@ -90,7 +90,7 @@ length up to `CHAT_MAX` 160.
   (decision 153, 5А: the code must be the same; the data may differ since decision 189). The world through a socket: `chunk` [key, size, bytes] — a chunk's record `WorldGen.pack` in
   `var_to_bytes` and zstd (the same as in the save), `forget` [key], since protocol version 17 with each chunk what is
   in it and was not told before (the things in full, lights, blueprint, cargo, fires, holes in the ice,
-  [server.md](server.md) «The far land»), `cells` [[cell, material]…], `drops`
+  [server.md](server.md) «The far land») and after it all `seen` [key…], since version 21, `cells` [[cell, material]…], `drops`
   [key, list] (through the loop — only [key]: the world is one), `taken` [id, from where]. Other players:
   `person` [[number, name, what is worn, in the team, the looks (`Character.looks`), the dyes, why they do not look at
   the game and since when on the server's clock (`Presence`, protocol version 6)]…] — who they are, when
@@ -103,7 +103,7 @@ length up to `CHAT_MAX` 160.
   `person_gone` [number] — left the zone or the world. The animals: `animal` [id, kind, tint, position], `snap`,
   `step`, `animal_gone` [id]; of a tame one within the zone also `tame` [id, its owner's number, their name, whether it
   stays, how it is kept (`Yard.shown`)], and the request `tend` [id, what] — it is stroked, told to stay or to follow, or
-  taken alive into the bag (PACED; [wildlife/yard.md](../wildlife/yard.md)): protocol version 21. The client's `input` carries both «on the ground» and
+  taken alive into the bag (PACED; [wildlife/yard.md](../wildlife/yard.md)): protocol version 23. The client's `input` carries both «on the ground» and
   the hands' work (kind, length, count — one more with each swing, where turned).
 - `src/server/requests.gd` — one player's requests on the server's side (a chain of parts: `requests_base` (fields,
   helpers `_fit`, `_bag`, `_near`) ← `requests_hands` ← `requests_things` ← `requests_plans` ← `requests_bags` ←

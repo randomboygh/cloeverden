@@ -7,7 +7,7 @@ extends RefCounted
 ## players, `game.others`); TEAM, INVITES, MATES (`game.team`); CLAIMS, SQUARES, LAND (`game.land`); FIGHT (`game.team`); CHEATS_MAY (`game.link`); HEARD (the chat, `game.hud.chat`, and the line over the
 ## speaker's head); NOTED (the server's notices to its host, `game.hud.server_note`); over a socket the world too:
 ## CHUNK, FORGET, CELLS, CRACKS, DROPS with the list, TAKEN, into `game.world_maker` (RemoteGen),
-## the world and `game.actions`' signals), and the client's own event each frame: where
+## the world and `game.actions`' signals, and SEEN (`game.seen`)), and the client's own event each frame: where
 ## its body is and what the hands do (INPUT), which the rules on the server act from.
 ## `game` is the Main node; the copies are `game.character`, `game.workshop`,
 ## `game.placed`, `game.clock` and `game.wildlife`.
@@ -254,6 +254,11 @@ func _on_event(kind: String, args: Variant) -> void:
 				game.plans.forget_chunk(args[0])
 				if game.effects != null:
 					game.effects.forget_fire(args[0])
+		Protocol.SEEN:
+			if args is Array and args.size() <= 4096 and game.host == null and game.get("seen") != null:
+				for key: Variant in args:
+					if key is Vector2i:
+						game.seen.take_told(key)
 		Protocol.CELLS:
 			if args is Array and game.host == null:
 				# A felled tree comes as all its cells: each column is drawn again once,

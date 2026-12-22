@@ -3,18 +3,19 @@
 Part of [Interface and settings](../ui.md). The maps, the settings, the performance panel and the shared drawing.
 
 - Maps: `minimap.gd` (framed by the panels' and buttons' frame, `UiStyle.panel` with its glint, its whole
-  4-px band left clear: the map's sunken dark edge lies inside it, `FRAME` 5 = frame + edge; the map is painted a chunk at a time into regions of 32 chunks, kept in the save: a chunk
+  4-px band left clear: the map's sunken dark edge lies inside it, `FRAME` 5 = frame + edge; the map is painted a chunk at a time into regions of 32 chunks, kept from visit
+  to visit in any world, one's own or a server's (`src/client/map_keeper.gd`, [saving.md](../saving.md)): a chunk
   with its trees once it is PLANTED, the crowns its neighbours plant later added, again once SHAPED; the queue
   nearest to the player first — `ChunkStreamer._on_generated`, `_next_paint`; marks
   of what was placed, of sacks and of rafts and boats on water, except the one one sits in — `set_marks`, from
   `hud.gd` (on a server a stranger's only where the player has been, as it was seen last: the server tells no more,
-  [server.md](../network/server.md) «The far land»); teammates — `draw_mates` by `Team.mates`, see [territory.md](../territory.md); with a compass in the
+  [server.md](../network/server.md) «The far land», and what earlier visits saw the game remembers itself, `seen`: `src/client/game/seen.gd`); teammates — `draw_mates` by `Team.mates`, see [territory.md](../territory.md); with a compass in the
   bag (an item's `compass`, `hud.gd` looks for one when the bag's stamp changes) the nearest of the player's own
   beds, fires, chests and stations (a thing's `by` is them or a teammate, `Land.mine`) and their own land stay at
   the edge while none of that kind is on the map, and a wind rose in the top right corner shows the north, its north ray red — `draw_homes`, `draw_rose`, `rose_image`;
   a compass may keep only some kinds (`compass_keeps` of `COMPASS_KINDS`, the water compass of the first era: bed and
   fire) and show no rose (`compass_rose`); the compasses in the bag add up (`set_compass`);
-  the way the player walked (`src/client/game/trail.gd`, kept in the player's save like the markers, walked by `hud.gd`
+  the way the player walked (`src/client/game/trail.gd`, kept with the map like the markers, walked by `hud.gd`
   every state update) is drawn in the map's own pixels (Bresenham per point, laid as the trail grows, `Trail.pixels`),
   fading with age: without a compass the last minute dotted 2 on 2 off (`TRAIL_BARE`, `Trail.dash`), with one as long
   as its `compass_trail` (10 min) whole; on the minimap's land layer (turned with it) and on its own clipped layer of

@@ -85,7 +85,8 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   (`PlanThings._waiting`). `still` says that what comes now came with its land, so it does not drop, sound or land (`Props._arrive`). On
   `forget` the lights of the chunk go (`forget_chunk`), its blueprint (`Plans.forget_chunk`; `more_out_of_sight` keeps
   «The blueprint is built» from being said while the rest of it is only out of sight) and its forest fire
-  (`Effects.forget_fire`); the things stay for the map as they were last seen. `remote_clock.gd` (extends `clock.gd`) — the clock's copy: `from_snapshot`
+  (`Effects.forget_fire`); the things stay for the map as they were last seen, till the connection ends: from visit to
+  visit `Seen` below remembers them. `remote_clock.gd` (extends `clock.gd`) — the clock's copy: `from_snapshot`
   once per 0.25 s, between snapshots `advance(delta)` runs the time of day itself (the sun moves every frame),
   `step` is empty; the season, the weather and its strengths — only from snapshots. `remote_wildlife.gd` — the
   animals' copy: its own `Animal` (number, kind, place, `lift`, `facing`, `flying`, `perched`, `moving`, `hop`,
@@ -95,6 +96,17 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   drawn to the snapshot's place over the time between the last two, `glide(delta)` each frame on the frames'
   own clock. `take_tame` keeps whose a tame one is and how it is kept. `remote_actions.gd` (extends
   `world_actions.gd`) — in another's world the rules that name what the action button would do, over these copies.
+- `src/client/game/seen.gd` (`Seen`) — what the player saw of strangers on earlier visits, for the maps alone (decision
+  245, queue 2ю item 3): the things with their signs' words, the squares of land with their owner's colour, the boats, each
+  by chunk. The server says nothing of a stranger's base when the player comes in far from it ([server.md](server.md) «The far
+  land»), so without this it would be gone from the map at every join. The maps draw it under what is told now
+  (`Minimap.seen`: `shown`, `boats_left`, `color_at`, `_draw_seen_land`); nothing of it stands in the world. Once the
+  server has told a chunk whole (`seen`, `Mirror` → `take_told`), what was remembered there goes: the copies know it as it
+  is, so what was taken away meanwhile leaves the map only when the player comes by. The chunks told whole are looked at
+  for the next visit, one a frame when something in them changed (`step`) and the rest when the map is written (`pack`).
+  The player's own things are left out, being told wherever they are, and a teammate's are kept but not drawn (`_ours`: the
+  team may part). At most 4096 things, 8192 squares and 256 boats; the places not come by for the longest go first. A file
+  is checked word by word (`take`). `MapKeeper` keeps it ([saving.md](../saving.md)).
 - `src/client/game/creatures.gd`, `props.gd`, `fire_shadows.gd`, `voices.gd`, `sky.gd`, the HUD, the sounds —
   read the copies as they read the rules; the save is put into the server's session by
   `save.restore_world()` (`Session.from_saved`, [saving.md](../saving.md)); the «Testing» page (`settings.gd`:

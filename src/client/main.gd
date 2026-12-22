@@ -127,6 +127,7 @@ func _open_world_or_server() -> void:
 	save.enabled = (not skip_setup or save_root != "") and link.join_url == ""
 	if save_root != "":
 		WorldStore.root = save_root
+		MapKeeper.root = save_root + "_maps"
 	moving = Moving.new(self)
 	if link.join_url == "":
 		save.choose_world()
@@ -176,18 +177,21 @@ func _make_game_modules() -> void:
 	save.track("build", build)
 	save.track("farm", farm)
 	markers = Markers.new()
-	save.track("markers", markers)
 	markers.changed.connect(team.markers_changed)
 	trail = Trail.new()
-	save.track("trail", trail)
+	seen = Seen.new(self)
+	map_keeper = MapKeeper.new(self)
+	map_keeper.enabled = (not skip_setup or save_root != "") and bot == null
 	view.build(self)
 	world_root = view.world_root
 	death_fx = DeathFx.new(self)
 	add_child(death_fx)
 
 
-## The server's loop is stopped with the scene.
+## The server's loop is stopped with the scene; the map of a server's world is written.
 func _exit_tree() -> void:
+	if map_keeper != null:
+		map_keeper.close()
 	Lang.drop()
 	# The things' meshes are held by a cycle (Props <-> main) that outlives the scene: freed by hand,
 	# else the renderer reports them leaked at exit.
@@ -346,6 +350,7 @@ func _process(delta: float) -> void:
 		_leave_footprints()
 		t = perf.note("wind and tracks", t)
 		save.update(delta)
+		map_keeper.update(delta)
 		t = perf.note("save", t)
 		# Apart from the saves: on a PC most of what was «save» (the optimization audit, CPU-1).
 		mod_reload.update()
@@ -415,7 +420,7 @@ func _process(delta: float) -> void:
 	perf.note("hud", t)
 
 
-## The game is saved when the window closes or loses focus (a phone app sent to the
+## The game (on a server the player's map) is saved when the window closes or loses focus (a phone app sent to the
 ## background, a hidden browser tab); sent to the background it is muted and paused (Away). Android's back button is the Escape key: it closes
 ## what is open or, given twice, opens the menu (Hud; application/config/quit_on_go_back
 ## is off, so it never quits the game by itself).
@@ -425,6 +430,8 @@ func _notification(what: int) -> void:
 	if save != null and what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT,
 			NOTIFICATION_APPLICATION_PAUSED]:
 		save.flush()
+		if map_keeper != null:
+			map_keeper.flush()
 	# Only coming back: the frames right after it carry the time away. Leaving is no gap (a PC
 	# window left for another goes on drawing), and the frame a freeze ended in, during which
 	# the player left the window (Windows: «not responding»), is still counted (29 s, 2026-12-11).

@@ -3,7 +3,7 @@ extends "res://tests/unit/test_case.gd"
 ## team's things, boats and land and of the camp of the start what the map shows, of a stranger's nothing at all, nor of
 ## the lights, the blueprint, the animals, the fires and the ice; all of it once the land comes near
 ## (PlayerLink._near_events, KnownLand, Placed.far_record, RemotePlaced._fill, Plans.forget_chunk), and then the map keeps
-## it as it was seen. The client here is the game's own mirror over the copies it feeds.
+## it as it was seen, over a new connection too (Seen). The client here is the game's own mirror over the copies it feeds.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
@@ -16,6 +16,7 @@ const Notes := preload("res://src/shared/game/notes.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
 const Vessels := preload("res://src/shared/game/vessels.gd")
+const Seen := preload("res://src/client/game/seen.gd")
 
 ## The land: a strip of stone, the player's first camp at its west end, the base of Mira (player 7) by CAMP and things of
 ## the player's own by OWN, both out of their sight; nobody's or Mira's is all that lies past BASE.
@@ -36,7 +37,7 @@ const WORLD: Array[String] = [Protocol.PROPS, Protocol.PROP, Protocol.PROP_GONE,
 	Protocol.PROP_FUEL, Protocol.PROP_WATER, Protocol.PROP_MELT, Protocol.CHEST, Protocol.PLANS, Protocol.PLAN_CELLS,
 	Protocol.GHOST_THING, Protocol.GHOST_THING_GONE, Protocol.VESSELS, Protocol.VESSEL, Protocol.VESSEL_GONE,
 	Protocol.VESSEL_CARGO, Protocol.ANIMAL, Protocol.ANIMAL_GONE, Protocol.SNAP, Protocol.FIRES, Protocol.ICE_HOLES,
-	Protocol.CHUNK, Protocol.FORGET, Protocol.CLAIMS, Protocol.SQUARES]
+	Protocol.CHUNK, Protocol.FORGET, Protocol.CLAIMS, Protocol.SQUARES, Protocol.SEEN]
 
 
 func run() -> void:
@@ -48,6 +49,9 @@ func run() -> void:
 	_test_boats()
 	_test_land()
 	_test_rejoin()
+	_test_told_whole()
+	_test_seen()
+	_test_seen_ours()
 	_test_many()
 	_test_mates()
 	_test_owner()
@@ -138,6 +142,8 @@ class Client extends RefCounted:
 	var boats = rest
 	var actions = rest
 	var effects = rest
+	var eyes: Eyes = null
+	var seen: Seen = null
 	var _host: LocalHost
 	var _net: Connection
 	var _mirror
@@ -158,6 +164,19 @@ class Client extends RefCounted:
 		if kind in WORLD:
 			# Made each time: kept, it and this client would hold each other for good.
 			Mirror.new(self)._on_event(kind, args)
+
+	## What this visit saw goes to the next one, and what the visits before did, from now on (Seen, as MapKeeper has it do).
+	func remember(kept := {}) -> void:
+		eyes = Eyes.new(self)
+		seen = Seen.new(eyes)
+		seen.take(bytes_to_var(var_to_bytes(kept)))
+		seen.watch()
+
+	## The items the map draws of what is remembered (Seen.shown), sorted.
+	func marks() -> Array:
+		var out: Array = seen.shown()[0].map(func(m: Array) -> String: return m[1])
+		out.sort()
+		return out
 
 	## The copies as a game just started holds them, and nothing told yet.
 	func forget() -> void:
@@ -216,6 +235,42 @@ class Client extends RefCounted:
 			return v.size() == 3 and v.all(func(n: Variant) -> bool: return n is int) and v[0] >= BASE \
 				or v.size() == 2 and v[0] is Vector2i and v[1] is int and _past_base(v[0], true) or v.any(_past_base)
 		return false
+
+
+## The game as Seen knows it, over the copies of client `c`.
+class Eyes extends RefCounted:
+	var placed
+	var land := Ground.new()
+	var team := Mates.new()
+	var link := {"hosted": null}
+	var boats := {"vessels": {}}
+
+	func _init(c: Client) -> void:
+		placed = c.placed
+		land.copy = c.land
+		land.id = c.who.id
+
+	## The boats as Boats has them of what client `c` was told.
+	func look_at_boats(c: Client) -> void:
+		boats.vessels.clear()
+		for r: Array in c.rest.vessels.values():
+			boats.vessels[r[0]] = {"item": r[1], "at": r[2], "by": r[4]}
+
+
+class Ground extends RefCounted:
+	var copy: Territory
+	var id := 0
+
+	func me() -> int:
+		return id
+
+
+class Mates extends RefCounted:
+	signal changed
+	var list: Array = []
+
+	func members() -> Array:
+		return list
 
 
 ## A session on LAND with Mira's base by CAMP holding every kind of thing there is; "e" are its things by name.
@@ -597,6 +652,229 @@ func _test_rejoin() -> void:
 		and c.world.ice_holes.keys() == s.world.ice_holes.keys() and c.wildlife.by_id(b.e.deer.id) != null
 		and c.rest.vessels.size() == 1 and c.land.squares == s.territory.squares and c.land.claims.size() == 1,
 		"come back over a new connection, the player is told all there is near again: %s" % [_differs(s, c)])
+
+
+## Once all that is in a chunk is told, the client is told so, once for each that came (Protocol.SEEN).
+func _test_told_whole() -> void:
+	var b := _base()
+	var s: Session = b.s
+	for i in 40:
+		s.placed.put("tools:chest", CAMP + Vector3i(-8 + i % 8 * 2, 3 + i / 8 * 2, 14), {"by": MIRA}).items.add("resources:branch", 1)
+	var c := Client.new(s, HERE, 1)
+	c.settle()
+	c.told.clear()
+	c.walk(NEAR)
+	var came: Array = c.of(Protocol.CHUNK).map(func(a: Array) -> Vector2i: return a[0])
+	var whole := []
+	for list: Array in c.of(Protocol.SEEN):
+		whole.append_array(list)
+	came.sort()
+	whole.sort()
+	_check(not came.is_empty() and whole == came, "each chunk that came is told to be whole once: %d of %d" % [whole.size(), came.size()])
+	# Nothing of a chunk comes after it: the things, the lights, the land, the boats, the blueprint.
+	var late := {}
+	var done := {}
+	for e: Array in c.told:
+		if e[0] == Protocol.SEEN:
+			for key: Vector2i in e[1]:
+				done[key] = true
+			continue
+		var cells := []
+		match e[0]:
+			Protocol.PROPS:
+				cells = e[1][0].map(func(d: Dictionary) -> Vector2i: return Vector2i(d.cell[0], d.cell[2]))
+			Protocol.PROP:
+				cells = [Vector2i(e[1][0].cell[0], e[1][0].cell[2])]
+			Protocol.SQUARES:
+				cells = e[1][0].map(func(q: Array) -> Vector2i: return q[0] * Territory.SQUARE)
+			Protocol.VESSEL:
+				cells = [Vector2i(floori(e[1][2].x / WorldData.CELL), floori(e[1][2].z / WorldData.CELL))]
+			Protocol.PLAN_CELLS:
+				cells = e[1][0].map(func(v: Vector3i) -> Vector2i: return Vector2i(v.x, v.z)) if e[1][0] is Array else []
+		for cell: Vector2i in cells:
+			if done.has(WorldData.chunk_key(cell.x, cell.y)):
+				late[e[0]] = cell
+	_check(late.is_empty(), "nothing that stands, floats or is claimed in a chunk is told after it: %s" % late)
+	c.walk(HERE)
+	c.told.clear()
+	c.walk(NEAR)
+	_check(WorldData.chunk_key(CAMP.x, CAMP.z) in c.of(Protocol.SEEN).reduce(func(all: Array, list: Array) -> Array: return all + list, []),
+		"a chunk let go and come again is told whole again")
+	# Said a flush after the last of it, so it may still be to say when the player joins anew: it is not said to a game
+	# that holds nothing yet.
+	c.walk(HERE)
+	c.who.teleport(NEAR * WorldData.CELL)
+	for i in 600:
+		c.flush()
+		if not c.link._whole.is_empty():
+			break
+	_check(not c.link._whole.is_empty(), "a chunk is told whole, and not said so yet")
+	c.link.rejoin()
+	c.forget()
+	c.flush()
+	_check(c.of(Protocol.SEEN).is_empty(), "what the game before was told is not said to the one that joined anew: %s" % [c.of(Protocol.SEEN)])
+	# Passing by: the chests are let go of before all of them were told.
+	var home := WorldData.chunk_key(CAMP.x + 6, CAMP.z + 14)
+	var by := Client.new(s, HERE, 3)
+	by.settle()
+	by.told.clear()
+	by.who.teleport(NEAR * WorldData.CELL)
+	for i in 600:
+		by.flush()
+		if by.link._sent.has(home) and home in by.link._full_left:
+			break
+	_check(by.link._sent.has(home) and by.link._full_left.find(home, by.link._full_next) >= 0, "the chests are still being told")
+	by.walk(HERE)
+	_check(not home in by.of(Protocol.SEEN).reduce(func(all: Array, list: Array) -> Array: return all + list, []),
+		"a chunk let go of before all in it was told is not told to be whole")
+	var here := Client.new(s, NEAR, 2, false)
+	here.settle()
+	_check(here.of(Protocol.SEEN).is_empty(), "over the loop, where all is told, it is not said")
+
+
+## What the player saw of a stranger's stays on their map over a new connection (Seen, queue 2ю item 3): on the next visit the
+## server says nothing of the base far off, the map has it as it was seen last; come near, it is as the server tells it.
+func _test_seen() -> void:
+	var b := _base()
+	var s: Session = b.s
+	s.placed.put("tools:chest", CAMP + Vector3i(16, 0, 0), {"by": 1})
+	s.placed.put("tools:chest", OWN, {"by": 1})
+	var c := Client.new(s, NEAR, 1)
+	c.remember()
+	c.settle()
+	c.eyes.look_at_boats(c)
+	var stood: Array = s.placed.things.filter(func(e: Dictionary) -> bool: return e.get("by") != 1).map(func(e: Dictionary) -> String: return e.item)
+	stood.sort()
+	_check(c.seen.shown()[0].is_empty(), "nothing is remembered of a place in sight: the server tells it")
+	# The next visit, far from the base, which has changed meanwhile.
+	var kept: Dictionary = c.seen.pack()
+	s.placed._forget(b.e.chest)
+	s.placed.put("tools:bookcase", CAMP + Vector3i(0, 3, 0), {"by": MIRA})
+	s.placed._forget(b.e.sign)
+	s.territory._assign([Vector2i(CAMP.x / 2 + 8, CAMP.z / 2)], 0)
+	c.who.teleport(HERE * WorldData.CELL)
+	c.link.rejoin()
+	c.forget()
+	c.remember(kept)
+	c.settle()
+	c.eyes.look_at_boats(c)
+	_check(c.heard(SECRETS).is_empty() and c.marks() == stood, "of the base only the map knows: %s for %s" % [c.marks(), stood])
+	_check(c.seen.shown()[1] == [[Vector2i(b.e.sign.cell.x + 1, b.e.sign.cell.z + 1), SIGN]], "with the words of its sign: %s" % [c.seen.shown()[1]])
+	_check(c.seen.claim_on(Vector2i(CAMP.x / 2 + 8, CAMP.z / 2)) == b.e.claim and c.seen.color_of(b.e.claim) == s.territory.color_of(MIRA)
+		and c.seen.color_at(b.e.post.cell) >= 0 and c.seen.color_at(b.e.post.cell + Vector3i(0, 20, 0)) == -1
+		and c.seen.color_at(OWN) == -1, "and whose land it was")
+	_check(c.seen.boats_left(c.eyes.boats.vessels) == [["tools:raft", b.e.raft.at]] and c.seen.boats_left({b.e.raft.id: {}}).is_empty(),
+		"and where the raft lay, till the server tells of it")
+	_check(c.placed.things.size() == 2 and c.land.squares.is_empty(), "in the client's world none of it stands")
+	_check(c.seen.pack() == kept, "a visit that comes nowhere near keeps it all for the next")
+	var home := WorldData.chunk_key(CAMP.x, CAMP.z)
+	for junk: Variant in [null, 5, "x", {home: true}, [null, 5, "x", Vector3i(home.x, home.y, 0), Vector2(home), [home]], Array(range(5000), TYPE_NIL, "", null) + [home]]:
+		c._on_event(Protocol.SEEN, junk)
+	_check(c.seen.pack() == kept, "nor does a word of the server's that is no list of chunks take any of it")
+	# Near, the server's word takes its place.
+	var told := []
+	c.seen.changed.connect(func() -> void: told.append(1))
+	c.walk(NEAR)
+	c.eyes.look_at_boats(c)
+	_check(not told.is_empty() and c.marks().is_empty() and c.seen.shown()[1].is_empty() and c.seen.land.is_empty()
+		and c.seen.boats_left({}).is_empty(), "near the base nothing of it is remembered any more")
+	var now: Dictionary = c.seen.pack()
+	var things := _cells(now)
+	_check(not things.has(b.e.chest.cell) and things.has(CAMP + Vector3i(0, 3, 0)) and things.size() == stood.size() - 1
+		and not things.has(CAMP + Vector3i(16, 0, 0)) and not things.has(b.e.torch.cell),
+		"and the next visit will have it as it stood by now, without the player's own and the lights: %d of %d" % [things.size(), stood.size()])
+	_check(now.claims.keys() == [b.e.claim] and now.land.values()[0].size() == 2 and now.boats.size() == 1, "its land and raft too")
+	# Seen from afar no more, what becomes of it is not known.
+	c.walk(HERE)
+	s.placed._forget(b.e.table)
+	c.settle()
+	_check(c.seen.pack() == now, "what was taken away out of sight stays as it was seen")
+	# In sight, each change is remembered; the player's own land and boat are not, being told wherever they are, nor a boat
+	# told of (a teammate's) where the player has not been.
+	c.walk(NEAR)
+	c.seen.pack()
+	s.placed.put("tools:chest", CAMP + Vector3i(4, 3, 0), {"by": MIRA})
+	s.placed._forget(s.placed.at(CAMP + Vector3i(0, 3, 0)))
+	s.territory._assign([Vector2i(CAMP.x / 2 + 7, CAMP.z / 2)], 0)
+	s.territory.set_color(MIRA, 5)
+	s.territory.add_claim(1, s.placed.put("tools:boundary_post", CAMP + Vector3i(20, 0, 0), {"by": 1}))
+	s.actions.vessels.launch("tools:raft", Vector3(CAMP + Vector3i(2, 0, 14)) * WorldData.CELL, 0.0, 1)
+	c.settle()
+	c.eyes.look_at_boats(c)
+	c.eyes.boats.vessels[99] = {"item": "tools:raft", "at": Vector3(130.0, 1.0, 24.0) * WorldData.CELL, "by": MIRA}
+	now = c.seen.pack()
+	things = _cells(now)
+	_check(things.has(CAMP + Vector3i(4, 3, 0)) and not things.has(CAMP + Vector3i(0, 3, 0)) and not things.has(b.e.table.cell)
+		and now.claims == {b.e.claim: [MIRA, 5, b.e.post.cell]} and now.land.values().map(func(sq: Dictionary) -> int: return sq.size()) == [1],
+		"what changed in sight is remembered as it came to be: %s, %s" % [now.claims, now.land])
+	_check(now.boats.values().map(func(d: Dictionary) -> Array: return d.keys()) == [[b.e.raft.id]] and now.boats.values()[0][b.e.raft.id][1] == b.e.raft.at,
+		"of the boats the stranger's seen alone: %s" % now.boats)
+	c.seen.take({"land": {Vector2i(50, 50): {Vector2i(400, 400): b.e.claim}}, "claims": {b.e.claim: [MIRA, 2, b.e.post.cell]}})
+	_check(c.seen.pack().claims[b.e.claim][1] == 5, "their land seen elsewhere long ago is in the colour they have now")
+
+
+## The things of `kept` (Seen.pack) by their cells.
+static func _cells(kept: Dictionary) -> Dictionary:
+	var out := {}
+	for list: Array in kept.things.values():
+		for t: Array in list:
+			out[t[1]] = t
+	return out
+
+
+## The things of a teammate are told wherever they are, and are not drawn twice; those that were left in the world by
+## number 0 are the host's own. What a file may hold is checked, and only so much is kept.
+func _test_seen_ours() -> void:
+	var b := _base()
+	var s: Session = b.s
+	s.placed.put("tools:big_chest", CAMP + Vector3i(16, 0, 0), {"by": 0})
+	var c := Client.new(s, NEAR, 1)
+	c.remember()
+	c.settle()
+	c.eyes.look_at_boats(c)
+	var kept: Dictionary = c.seen.pack()
+	# Whose a boat is, is told of the team's.
+	kept.boats.values()[0][b.e.raft.id][2] = MIRA
+	c.forget()
+	c.remember(kept)
+	var all: int = c.marks().size()
+	_check(c.seen.boats_left({}).size() == 1 and c.seen.color_of(b.e.claim) >= 0, "a stranger's boat and land are on the map")
+	c.eyes.team.list = [[1, "Tom"], [MIRA, "Mira"]]
+	c.eyes.team.changed.emit()
+	_check(c.marks().size() == all - 3 and c.seen.shown()[1].is_empty() and c.seen.color_of(b.e.claim) == -1
+		and c.seen.boats_left({}).is_empty(), "a teammate's things, land and boat are the server's to tell: %d of %d" % [c.marks().size(), all])
+	_check(c.seen.pack() == kept, "but they are kept: the team may part")
+	c.eyes.team.list = []
+	c.eyes.team.changed.emit()
+	_check(c.marks().size() == all, "and are drawn again when it does")
+	var host := Client.new(s, NEAR, 2)
+	host.eyes = Eyes.new(host)
+	host.eyes.link.hosted = s
+	host.seen = Seen.new(host.eyes)
+	host.seen.watch()
+	host.settle()
+	_check(host.seen.pack().things.values().all(func(l: Array) -> bool: return l.all(func(t: Array) -> bool: return t[2] != 0)),
+		"what single player left in the world is the host's own")
+	c.seen.take({"things": {Vector2i.ZERO: [["tools:chest", Vector3i.ONE, 7], ["no:such", Vector3i.ONE, 7], ["tools:chest", 5, 7], 3, []],
+		"x": [["tools:chest", Vector3i.ONE, 7]], Vector2i.ONE: 5}, "claims": {3: [7, 99, Vector3i.ONE], 4: [7], "5": [7, 1, Vector3i.ONE]},
+		"land": {Vector2i.ZERO: {Vector2i.ZERO: 3, Vector2i.ONE: 4, 5: 3}, 3: {}}, "boats": {Vector2i.ZERO: {1: ["tools:raft", Vector3(NAN, 0, 0), 7],
+		2: ["tools:raft", Vector3.ZERO, 7], "3": []}}})
+	_check(c.seen.things == {Vector2i.ZERO: [["tools:chest", Vector3i.ONE, 7]]} and c.seen.land == {Vector2i.ZERO: {Vector2i.ZERO: 3}}
+		and c.seen.claims == {3: [7, Territory.COLORS - 1, Vector3i.ONE]} and c.seen.boats == {Vector2i.ZERO: {2: ["tools:raft", Vector3.ZERO, 7]}},
+		"what is no memory of the kind is left: %s" % [[c.seen.things, c.seen.land, c.seen.claims, c.seen.boats]])
+	var many := {"things": {}}
+	for i in 100:
+		var list := []
+		for k in 50:
+			list.append(["tools:chest", Vector3i(i * WorldData.CHUNK, 1, k), 7])
+		many.things[Vector2i(i, 0)] = list
+	c.seen.take(many)
+	var left: Dictionary = c.seen.pack().things
+	var count := 0
+	for list: Array in left.values():
+		count += list.size()
+	_check(count <= Seen.THINGS_MOST and count > Seen.THINGS_MOST - 50 and left.has(Vector2i(99, 0)) and not left.has(Vector2i.ZERO),
+		"only so much is kept, what was seen last: %d" % count)
 
 
 ## A big store comes a part a flush, whole and in the state it is in when its turn comes.
