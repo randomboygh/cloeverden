@@ -72,8 +72,8 @@ static var SHOTS := {
 		"bag": true, "fill": DYE_BAG, "slot": -1, "film_lead": 60, "frames_every": 142}.merged(CLIP),
 	"if-clock": {"film": _clock, "settings": {"pixel_scale": 4, "fade_hud": 2},
 		"time": 0.70, "season": 1, "weather": "clear", "forest": true, "cabin": true, "cabin_front": -3, "house_beds": [6, -3],
-		"looks": {"build": "thin", "figure": "curvy", "skin": 2, "hair": "braids", "hair_colour": 6, "eyes": 4, "face": "freckles"},
-		"wear": [["tools:linen_shirt", "plants:dye_yellow"], ["tools:linen_trousers", "plants:dye_blue"], "tools:sandals"],
+		"looks": {"build": "stocky", "figure": "straight", "skin": 1, "hair": "short", "hair_colour": 1, "eyes": 2, "face": "moustache"},
+		"wear": [["tools:linen_shirt", "plants:dye_green"], ["tools:linen_trousers", "plants:dye_ochre"], "tools:moccasins"],
 		"bag": true, "close_bag": true, "fill": BAG,
 		"frames_every": 226}.merged(CLIP),
 }
@@ -134,10 +134,8 @@ static func _fog(f: Film, _i: int) -> void:
 	if f.first:
 		_stage(f)
 	f.stick(Vector2(0.2 * (1.0 - f.ease_in_out(70.0, 96.0)), 0.0))
-	var c = f.main.session.clock
 	var k := f.ease_in_out(4.0, 84.0)
-	c.fog = 0.86 * k
-	c.fog_depth = 3.0 * k
+	f.fog(0.86 * k, 3.0 * k)
 	f.main.view.grade_mat.set_shader_parameter("soft_glow", 0.6 * f.ease_in_out(50.0, 96.0))
 
 

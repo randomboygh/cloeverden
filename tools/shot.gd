@@ -163,6 +163,9 @@ func _run() -> void:
 		_go_to_place(shot)
 		await _lay_out_ground(shot, spawn)
 		_set_view(shot_name, shot)
+		# A clip played by `film` is set up without drawing (some 200 frames, half a second each without a GPU);
+		# the last ones before its first picture are drawn (_take_pictures).
+		RenderingServer.render_loop_enabled = keys_only or not shot.has("film")
 		await _settle(shot)
 		await _act(shot_name, shot)
 		await _show_overlays(shot)
@@ -194,8 +197,10 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			guard += 1
 			await process_frame
 		Journal.info("shot", "settled after " + str(guard) + " frames")
+		RenderingServer.render_loop_enabled = true
 		for i in 30:
 			await process_frame
+	RenderingServer.render_loop_enabled = true
 	if shot.get("warm", false):
 		# The shaders warmed first (their note covers the middle of the screen).
 		while main.warmup != null:

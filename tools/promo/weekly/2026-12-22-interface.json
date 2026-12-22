@@ -21,6 +21,7 @@
       "seconds": 6.5,
       "kind": "new",
       "title": "Tap it and walk there",
+      "caption_to": 3.4,
       "prs": [
         1551
       ]
@@ -40,6 +41,7 @@
       "seconds": 6.0,
       "kind": "new",
       "title": "Mouse hints on PC",
+      "caption_y": 0.69,
       "prs": [
         1440
       ]
@@ -68,6 +70,7 @@
       "seconds": 9.0,
       "kind": "new",
       "title": "Always-on clock screen",
+      "caption_y": 0.273,
       "prs": [
         1570
       ]

@@ -36,6 +36,9 @@ var _spark_from := -1000000
 var _spark_ms := 0
 ## The wipe of this frame ({} for none): the interface's other look and how far the line has gone.
 var _wipe := {}
+## The fog this clip holds (`fog`): how thick and how deep, how far its ring has closed in; below 0 for the weather's.
+var _fog := Vector2(-1.0, 0.0)
+var _ring := 0.0
 
 
 func _init(t: SceneTree, s: Dictionary) -> void:
@@ -45,6 +48,9 @@ func _init(t: SceneTree, s: Dictionary) -> void:
 	step = maxf(t.root.get_process_delta_time(), 0.001)
 	home = main.player.position
 	_spark_ms = UiLight.spark_ms
+	# The light, the grade and the fog worked out each frame, not ten times a second: a day in seconds goes smoothly.
+	main.sky.every_frame = true
+	RenderingServer.frame_pre_draw.connect(_before_draw)
 
 
 ## The frames before the kept ones, the first setting the stage.
@@ -95,6 +101,8 @@ func picture() -> Image:
 
 
 func end() -> void:
+	RenderingServer.frame_pre_draw.disconnect(_before_draw)
+	main.sky.every_frame = false
 	marks.get_parent().queue_free()
 	main.hud.stick._finger = main.hud.stick.NONE
 	main.hud.stick.value = Vector2.ZERO
@@ -227,6 +235,26 @@ func point(at: Vector2) -> void:
 ## The time of the day, 0..1.
 func day(t: float) -> void:
 	main.session.clock.time_of_day = fposmod(t, 1.0)
+
+
+## The fog `thick` (0..1) and `deep` (world units) on this frame, whatever the weather is on its way to.
+func fog(thick: float, deep: float) -> void:
+	_fog = Vector2(thick, deep)
+
+
+## The game's step has eased the fog towards its weather's: set as the clip has it before the frame is drawn, the
+## ring at the screen's edges closing at its own pace (Sky._update_fog), else both twitch.
+func _before_draw() -> void:
+	if _fog.x < 0.0:
+		return
+	var sky = main.sky
+	var clock = main.session.clock
+	clock.fog = _fog.x
+	clock.fog_depth = _fog.y
+	if Engine.time_scale > 0.0:
+		_ring = move_toward(_ring, smoothstep(sky.FOG_RING_FROM, sky.FOG_RING_FULL, _fog.x), step * sky.FOG_RING_EASE)
+	sky.fog_ring = _ring
+	sky.update(0.0)
 
 
 ## The game left alone: `stage` 1 the interface fades, 2 the screen with the clock comes (HudFade; the setting

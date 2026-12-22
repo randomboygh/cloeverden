@@ -82,7 +82,7 @@ python3 tools/promo/make_weekly.py music <date> <video.mp4> <out.mp4>    # the w
 
 A quick look at a scene before it is shot: `tools/shot.gd` with `--every 24` draws and keeps only each 24th frame of a
 clip, the game going on between them, and `--no-warm` (which `shoot` always gives) leaves out the building of the shaders
-ahead, a minute and more of every run without a GPU.
+ahead, a minute and more of every run without a GPU. A clip played by `film` is set up without drawing, two minutes less.
 
 The order of a week: `news` → pick 5-7 novelties that show well (new first, then improved and fixed) → write the
 pair of files → `shoot` → `board` and a draft `build` to the user (scenes reshot after their notes) → after their «ok», the
@@ -124,7 +124,7 @@ Shot keys the weekly shots added:
 | `mow` [x0, z0, x1, z1] | tall grass in that box of cells off the player cut short (no grass over the legs or over what is set down) |
 | `level` [x0, z0, x1, z1] | the ground of that box lowered to the player's feet where it stands higher (no step nor lone bump in a yard), before `garden` |
 | `plant_after`, `bushes_after` [[species, x, z], ...] | as `plant` and `bushes`, but after `step`, `clear_trees` and `mow`: a cleared glade gets just these |
-| `film` f | the clip played by a function of the shots' script, `f(film, frame)`, called before each frame (`tools/shot/film.gd`): the interface laid out as on a phone, finger taps and holds with their marks, the stick, a PC's pointer, clicks and keys, the day's time, the interface's sparks on the clip's clock, a moment in two looks with a line of light running between them, the screen with the clock |
+| `film` f | the clip played by a function of the shots' script, `f(film, frame)`, called before each frame (`tools/shot/film.gd`): the interface laid out as on a phone, finger taps and holds with their marks, the stick, a PC's pointer, clicks and keys, the day's time, the fog's thickness and depth, the interface's sparks on the clip's clock, a moment in two looks with a line of light running between them, the screen with the clock |
 | `film_lead` N | the frames `film` plays before the kept ones (24): the stage is set in the first |
 | `garden` {fence, wicket, open, cut} | a kitchen garden off the player: a fence round the box [x0, z0, x1, z1] with a wicket at [x, z] (left open with `open`), the tall grass and shrubby plants inside it and in the `cut` box mown |
 | `no_lights` | the lanterns round the player taken in (the cabin's by its door, by day) |

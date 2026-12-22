@@ -446,6 +446,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 				for z in range(int(r[2]), int(r[4]) + 1):
 					places._lay(main.world, c.x + x, c.z + z, Mat.index(r[0]))
 	if shot.has("level"):
+		if shot.has("clear_trees"):
+			# The trees that go anyway first: the mound one stands on is left as it is.
+			_clear_boxes(shot.clear_trees)
 		_level(shot.level)
 	if shot.has("garden"):
 		_garden(shot.garden)
@@ -459,9 +462,7 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 	if shot.get("gather", false):
 		_gather()
 	if shot.has("clear_trees"):
-		# One box, or several.
-		for box: Array in (shot.clear_trees if shot.clear_trees[0] is Array else [shot.clear_trees]):
-			_clear_trees(box)
+		_clear_boxes(shot.clear_trees)
 		if shot.get("clear_leaves", false):
 			_clear_leaves(shot.clear_leaves if shot.clear_leaves is Array else shot.clear_trees)
 	if shot.has("felled"):
@@ -1047,6 +1048,12 @@ func _plant_bushes(bushes: Array) -> void:
 		Growth.place_bush(main.world, x, y, z, Bushes.index(b[0]))
 		# The air over it: its own cell changed would take it away as filled (WorldActions.bushes_lose_ground).
 		main.chunks.on_cell_changed(Vector3i(x, y + 2, z))
+
+
+## `clear_trees`: one box, or several.
+func _clear_boxes(boxes: Array) -> void:
+	for box: Array in (boxes if boxes[0] is Array else [boxes]):
+		_clear_trees(box)
 
 
 func _clear_trees(box: Array) -> void:

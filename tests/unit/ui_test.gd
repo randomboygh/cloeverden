@@ -2986,9 +2986,14 @@ class _FadeView:
 		idle = 0.0
 
 
+class _FadeBody:
+	var visible := true
+	var sheet = null
+
+
 class _FadeGame:
 	var view := _FadeView.new()
-	var player = null
+	var player := _FadeBody.new()
 	var render_toggles = null
 
 
@@ -3056,9 +3061,13 @@ func _test_hud_fade() -> void:
 	_check(fade.idle() == 0.0, "with the bag open the game is not left alone")
 	hud.bag_shown = false
 	view.idle = HudFade.AOD_AFTER + 1.0
+	for i in 9:
+		fade._process(0.1)
+	_check(hud.game.player.visible and hud.minimap.modulate.a > 0.0, "going dark: nothing vanishes before the picture is black")
 	for i in 30:
 		fade._process(0.1)
 	_check(fade.dark == 1.0 and fade.on_display(), "left a minute: the always-on screen stands")
+	_check(not hud.game.player.visible, "the figure is gone, its outline stands for it")
 	_check(hud.minimap.modulate.a == 0.0 and hud.top_row.modulate.a == 0.0, "the minimap and the buttons are gone")
 	_check(fade._flat == 1.0, "the world is drawn in flat colours")
 	fade.wake()
@@ -3066,6 +3075,7 @@ func _test_hud_fade() -> void:
 	for i in 20:
 		fade._process(0.1)
 	_check(fade.dark == 0.0 and fade.shown == 1.0 and fade._flat == 0.0, "and it all comes back")
+	_check(hud.game.player.visible and hud.minimap.modulate.a == 1.0, "the figure and the minimap too")
 	fade.set_mode(1)
 	view.idle = HudFade.AOD_AFTER + 1.0
 	for i in 40:
