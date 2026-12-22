@@ -54,7 +54,10 @@ the `guide` records, `content/core/data/guide.yaml` (`MenuLoading.tips`; [hud.md
   the browser the page's focus is on the keyboard's hidden field, and without the window's focus `LineEdit`
   hides the caret); in the browser, when the tab is hidden or shown again, the field releases the keys and the
   keyboard closes, so that the next touch opens it anew (on Android after a tab switch letters did not reach
-  the field); in the APK the game put away and back does the same. The keyboard's height counts in the safe
+  the field); in the APK the game put away and back does the same. In a phone's browser the engine sets the field's
+  text whole as the keyboard writes and sends no `text_changed`; the field tells it itself, 4 times a second and as it
+  lets the keys go (`_tell_typed`, 2026-12-22: until then a list's search, a name and a seed typed there went unheard).
+  The keyboard's height counts in the safe
   rect only while a field has the keys (`CameraRig._typing`): the engine hears it only as it slides, and one hidden
   while the game was away kept its height; the safe rect is also followed while the pause stops `Main`'s frame
   (`HudMenus._process`), else a window over the pause did not shrink for the keyboard (2026-12-15). While the keyboard is up (the visible area is lower than the tallest at this width,
@@ -125,6 +128,9 @@ the `guide` records, `content/core/data/guide.yaml` (`MenuLoading.tips`; [hud.md
   before the touch, so the touch's release and drags then ask the removed control `can_process()` and the log gets
   `Condition "!is_inside_tree()" is true … can_process` at each such tap. `touch_guard.gd` (from `Main._input`,
   before the GUI) keeps those events from the GUI (v0.5.1005's log).
+- While a window's `visibility_changed` is told, `is_visible_in_tree()` of what stands in it still answers as before:
+  what covers the screen then is asked of the window itself (`HudLayout._cover`: `w.is_visible_in_tree() and
+  w.panel.visible`), never of its panel (the notices stayed aside after the bag was shut).
 - The system's file dialog goes through `system_file_dialog.gd`, never `DisplayServer.file_dialog_show` with a
   lambda: Android's display server keeps the last callback till it is freed after the scripts, and a lambda there
   crashed the game on quitting (`pthread_mutex_lock` under `GodotLib_step`, v0.5.1005).

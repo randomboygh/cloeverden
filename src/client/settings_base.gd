@@ -84,6 +84,8 @@ const DEFAULTS := {
 	# The weather is the real one where the device is: the server inside the game asks
 	# for it (LocalHost.real_weather); a server far away has its own setting.
 	"real_weather": false,
+	# What a death takes in a world of this device (an index into Rules.DEATH_LOSSES; a server has its own rule).
+	"death_loss": 1,
 	# The graphics settings are moved by the game itself to keep the frames between 30 and
 	# 60 a second (AutoQuality); any of them changed by hand turns it off (set_value).
 	"auto_quality": true,
@@ -156,6 +158,9 @@ const DEFAULTS := {
 	# The controls card (ControlsCard) still has to open by itself as the player enters a world: on from the game's
 	# first start of all (SettingsStore.load finds no settings) until it was read.
 	"controls_due": false,
+	# How the next long freeze is told of (HudMenus.offer_report): by a card with the report's button, or by a line, after
+	# a card the player closed or left alone; a report sent brings the card back (the user's pick 2026-12-23).
+	"freeze_quiet": false,
 	# The hint by the mouse pointer of what its buttons and the action key do, after a second in one frame
 	# (Controls.action_hints, PointerWords); off, only while the hint key (Alt) is held.
 	"action_hints": true,
@@ -388,7 +393,7 @@ const DEFAULTS := {
 ## apply() on an index out of range.
 static func _index_limits() -> Dictionary:
 	var volumes := Volumes.STEPS + 1
-	return {"time_speed": TIME_SPEEDS.size(), "season_days": SEASON_DAYS.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(), "vsync": VSYNC_MODES.size(),
+	return {"time_speed": TIME_SPEEDS.size(), "season_days": SEASON_DAYS.size(), "death_loss": Rules.DEATH_LOSSES.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(), "vsync": VSYNC_MODES.size(),
 		"ui_size": Choices.UI_SIZES.size(), "control_size": Choices.CONTROL_SIZES.size(), "minimap_size": Choices.MAP_SIDES.size(), "camera_cross": 2, "window_mode": 3,
 		"music_often": Choices.MUSIC_GAPS.size(), "pickup": RuleChoices.PICKUP_NONE + 1, "vibration": 4, "bag_lock": 4, "bag_sort": RuleChoices.SORTS.size(), "bag_put": 3, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
 		"soft_glow": Crt.SOFT_GLOWS.size(),
@@ -460,8 +465,8 @@ var values := {}
 ## restarts of the scene (another world, a server joined or made), so static.
 static var testing_unlocked := false
 ## The policy's version the consents were given to (docs/PRIVACY.md): a newer text of the
-## policy takes them back, the player is asked again.
-const PRIVACY_VERSION := 1
+## policy takes them back, the player is asked again (asks_again).
+const PRIVACY_VERSION := 2
 ## The player's consents of «Конфиденциальность» (the settings' «Другое», docs/PRIVACY.md):
 ## «Аналитика» shows the anonymous part of the journal (src/shared/log/journal.gd) in the
 ## settings' «Отладка», «Помощь в улучшении» (only with it) the details too. Saved apart from
@@ -471,6 +476,10 @@ var analytics := false
 var improve := false
 ## When and by whom each was given: {"analytics": "2026-11-30 01:23:45 by player", …}.
 var consent := {}
+## The consent given to an older version of the policy that the main menu asks for anew (MenuPages): "improve" (both),
+## "analytics" or "". Till it is answered nothing is allowed and the old record stays in the file.
+var asks_again := ""
+var _older_consent := {}
 ## Playtest switch: how many times faster the clock runs (0 stops it). Not saved.
 var time_boost := 1.0
 ## Playtest switch: the air everywhere, an index into AIR_TEMPS (0: the world's own).
@@ -617,6 +626,11 @@ func time_speed() -> float:
 ## Days a season lasts in a world of this device (SEASON_DAYS).
 func season_days() -> float:
 	return SEASON_DAYS[values.season_days]
+
+
+## What a death takes in a world of this device (Rules.death_loss).
+func death_loss() -> String:
+	return Rules.DEATH_LOSSES[values.death_loss]
 
 
 func pixel_size() -> float:

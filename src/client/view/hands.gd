@@ -27,10 +27,13 @@ func update() -> void:
 	var left: String = c.hands[0]
 	var right: String = c.hands[1]
 	var active := "left" if c.active == 0 else "right"
-	var bag = game.character.inventory
-	var gear: Dictionary = bag.gear
-	var dyes: Dictionary = bag.gear_dye
-	var looks: Dictionary = game.character.looks
+	var who = game.character
+	var bag = who.inventory
+	# The dead lie in what they fell in, though it is in their sack by now (Character.death, `worn`).
+	var fell_in: Dictionary = who.death.get("worn", {})
+	var gear: Dictionary = fell_in.get("gear", bag.gear)
+	var dyes: Dictionary = fell_in.get("dyes", bag.gear_dye)
+	var looks: Dictionary = who.looks
 	var key := "%s|%s|%s|%s|%s|%s" % [left, right, active, gear, looks, dyes]
 	if key == _shown:
 		return

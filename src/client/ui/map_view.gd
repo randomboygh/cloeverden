@@ -1,5 +1,5 @@
-extends Control
-## The whole map over the screen, in a panel like the game's other windows: the title,
+extends "res://src/client/ui/kit/window.gd"
+## The whole map: a window of the kit as large as the screen (KitWindow.fills): the title,
 ## where the player is and the clock along the top; everything explored so far sunk
 ## into it with rounded corners (the regions the minimap paints, see
 ## Minimap.draw_ground), the north and a scale bar on it; the buttons down the right
@@ -14,9 +14,6 @@ extends Control
 ## a marker's window without the pictures: rename it, recolour it or take it off the maps.
 
 const Keys := preload("res://src/client/input/keys.gd")
-const UiStyle := preload("res://src/client/common/ui_style.gd")
-const Kit := preload("res://src/client/ui/kit/kit.gd")
-const Shade := preload("res://src/client/ui/kit/shade.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
 const MapFrame := preload("res://src/client/ui/map_frame.gd")
 const Markers := preload("res://src/client/game/markers.gd")
@@ -32,14 +29,12 @@ const ZOOMS := [0.25, 0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 9.0, 12.0]
 ## The zoom the map opens at the first time.
 const FIRST_ZOOM := 3
 const BUTTON := 32
-const MARGIN := 8
-## Room between the panel's frame and what it holds, and between its parts.
-const PAD := 8
+## Room between the window's parts.
 const GAP := 6
+## Room between the map's edge and a window opened on it.
+const EDGE := 2
 ## The radius of the map's rounded corners.
 const CORNER := 5
-## The game behind the window, dimmed.
-const SHADE := Color(0, 0, 0, 0.55)
 ## Mouse events this soon after a touch come from the finger (see Controls.input).
 const TOUCH_MOUSE_MS := 1000
 ## A press that moves less than this (UI pixels) is a tap.
@@ -53,6 +48,8 @@ const HOLD_SHOW := 0.12
 ## SCALE_WIDTH.
 const SCALES := [4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
 const SCALE_WIDTH := 72
+## Room for the scale bar's number, right of it.
+const SCALE_WORDS := 48
 const SWATCH := 12
 ## The least zoom the markers' names show at (the open one's always), and the signs' lines.
 const NAME_ZOOM := 2.0
@@ -68,9 +65,8 @@ var game
 ## The column in the middle of the map, in cells.
 var centre := Vector2.ZERO
 var zoom_index := FIRST_ZOOM
-## The map's sunken rectangle, in this control's pixels, and where the scale bar is drawn.
-var well := Rect2()
-var _scale_at := Vector2.ZERO
+## A finger plays, not a mouse: the hint's words (HudLayout).
+var touch := false
 ## The marker whose window is open, -1 for a new one at _new_cell, -3 for a sign's text
 ## (_sign), -4 for a place discovered (_place), -2 when none is.
 var editing := -2
@@ -92,17 +88,25 @@ var _moved := false
 var _hold_from := -1
 var _held_done := false
 var _new_cell := Vector2i.ZERO
-var _panel := UiStyle.wood_of(UiStyle.panel())
-## The panel in the «Стекло» style, made the first time it is drawn so.
-var _glass_panel: StyleBox
 var _buttons: VBoxContainer
 ## The zoom buttons, dimmed at the largest and the smallest zoom.
 var plus: Button
 var minus: Button
+## The title and what is said beside it, or under it on a narrow screen.
+var _head: BoxContainer
 var _title: Label
 var _where: Label
 var _clock: Label
+## The scale bar and the hint: on one line, or the hint under the bar on a narrow screen.
+var _foot: BoxContainer
+var _foot_room: MarginContainer
+var _scale: MapFrame.Layer
 var _hint: Label
+## The map's sunken rectangle with its outline; it takes the presses, and every spot on the map
+## (`point_of`, `tap`) is in its pixels.
+var well: MapFrame.Layer
+## Over the whole window, in the well's pixels: the windows opened on the map.
+var _over: Control
 var _ground: MapFrame.Layer
 var _trail: MapFrame.Layer
 var _top: MapFrame.Layer
@@ -127,7 +131,6 @@ var _icon_grid: GridContainer
 var _walk: Button
 ## The colour a new marker gets when its picture or name is chosen first: the last picked.
 var _last_color := 0
-var _touch := false
 ## The window of what the maps show (MapLayers), opened by its button down the right.
 var layers: MapLayers
 var _layers_button: Button
@@ -135,41 +138,87 @@ var _layers_button: Button
 
 func _ready() -> void:
 	visible = false
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	_ground = MapFrame.ground_layer(func(l: Control) -> void:
-		minimap.draw_ground(l, Rect2(Vector2.ZERO, l.size), centre, zoom()), CORNER)
-	add_child(_ground)
-	# The trail (Trail) between the ground and the marks, clipped to the map's rounded rectangle as the ground is.
-	_trail = MapFrame.ground_layer(func(l: Control) -> void:
-		minimap.draw_trail(l, Rect2(Vector2.ZERO, l.size), centre, zoom()), CORNER, true)
-	add_child(_trail)
-	_top = MapFrame.Layer.new(_draw_top)
-	add_child(_top)
-	_buttons = VBoxContainer.new()
-	_buttons.add_theme_constant_override("separation", GAP)
-	add_child(_buttons)
+	fills = true
+	var row := Kit.row(GAP)
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	build().add_child(row)
+	var left := Kit.column(GAP)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(left)
+	_head = BoxContainer.new()
+	left.add_child(_head)
+	_title = Kit.title("[map_n2]")
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_head.add_child(_title)
+	var info := Kit.column(4)
+	_head.add_child(info)
+	_where = UiStyle.label("", UiStyle.INK)
+	info.add_child(_where)
+	_clock = UiStyle.label("", UiStyle.MUTED)
+	info.add_child(_clock)
+	_build_well(left)
+	_foot_room = MarginContainer.new()
+	left.add_child(_foot_room)
+	_foot = BoxContainer.new()
+	_foot.add_theme_constant_override("separation", GAP)
+	_foot_room.add_child(_foot)
+	_scale = MapFrame.Layer.new(_draw_scale)
+	_scale.custom_minimum_size = Vector2(SCALE_WIDTH + SCALE_WORDS, UiStyle.FONT_SIZE)
+	_foot.add_child(_scale)
+	_hint = UiStyle.label("", UiStyle.MUTED)
+	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_foot.add_child(_hint)
+	_buttons = Kit.column(GAP)
+	row.add_child(_buttons)
 	Keys.tip(_button("close", "[close_key]", close), "[close_key]", "map")
 	plus = _button("plus", "[larger]", func() -> void: zoom_by(1))
 	minus = _button("minus", "[smaller]", func() -> void: zoom_by(-1))
-	zoom_by(0)
 	_button("target", "[to_the_player]", func() -> void:
 		centre = Vector2(minimap.player_cell)
 		_hide_popup()
 		redraw())
 	_layers_button = _button("map_layers", "[show_on_the_map]", toggle_layers)
-	_title = Kit.title("[map_n2]")
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	add_child(_title)
-	_where = UiStyle.label("", UiStyle.INK)
-	add_child(_where)
-	_clock = UiStyle.label("", UiStyle.MUTED)
-	add_child(_clock)
-	_hint = UiStyle.label("", UiStyle.MUTED)
-	add_child(_hint)
+	_over = Control.new()
+	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_over)
 	_build_popup()
 	layers = MapLayers.new()
 	layers.changed.connect(_on_layers)
-	add_child(layers)
+	_over.add_child(layers)
+	zoom_by(0)
+
+
+## The sunken map in column `left`: its outline round it, the ground, the trail, then the marks.
+func _build_well(left: Control) -> void:
+	var rim := MarginContainer.new()
+	for side: String in ["left", "top", "right", "bottom"]:
+		rim.add_theme_constant_override("margin_" + side, 1)
+	rim.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left.add_child(rim)
+	well = MapFrame.Layer.new(func(l: Control) -> void:
+		MapFrame.round_rect(l, Rect2(Vector2.ZERO, l.size).grow(1), UiStyle.EDGE, CORNER + 1)
+		MapFrame.round_rect(l, Rect2(Vector2.ZERO, l.size), Minimap.UNSEEN, CORNER))
+	well.mouse_filter = Control.MOUSE_FILTER_STOP
+	well.gui_input.connect(_on_well)
+	well.resized.connect(_fill_well)
+	rim.add_child(well)
+	_ground = MapFrame.ground_layer(func(l: Control) -> void:
+		minimap.draw_ground(l, Rect2(Vector2.ZERO, l.size), centre, zoom()), CORNER)
+	well.add_child(_ground)
+	# The trail (Trail) between the ground and the marks, clipped to the map's rounded rectangle as the ground is.
+	_trail = MapFrame.ground_layer(func(l: Control) -> void:
+		minimap.draw_trail(l, Rect2(Vector2.ZERO, l.size), centre, zoom()), CORNER, true)
+	well.add_child(_trail)
+	_top = MapFrame.Layer.new(_draw_top)
+	well.add_child(_top)
+
+
+func _fill_well() -> void:
+	var all := Rect2(Vector2.ZERO, well.size)
+	MapFrame.place_ground(_ground, all)
+	MapFrame.place_ground(_trail, all)
+	_top.size = all.size
+	redraw()
 
 
 func _button(icon: String, tip: String, action: Callable) -> Button:
@@ -185,9 +234,8 @@ func _build_popup() -> void:
 	_popup = PanelContainer.new()
 	_popup.add_theme_stylebox_override("panel", UiStyle.panel(UiStyle.TIGHT))
 	_popup.visible = false
-	add_child(_popup)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
+	_over.add_child(_popup)
+	var box := Kit.column(4)
 	_popup.add_child(box)
 	_popup_info = UiStyle.label("", UiStyle.MUTED)
 	box.add_child(_popup_info)
@@ -258,68 +306,46 @@ static func _swatch_box(state: String, lit: bool) -> StyleBox:
 	return box
 
 
-## Covers a screen `screen` UI pixels large; `touch` picks the hint.
-func fit(screen: Vector2, touch: bool) -> void:
-	_touch = touch
-	position = Vector2.ZERO
-	size = screen
-	var inner := Rect2(Vector2(MARGIN, MARGIN), screen - 2 * Vector2(MARGIN, MARGIN)).grow(-PAD)
-	_buttons.reset_size()
-	_buttons.position = Vector2(inner.end.x - _buttons.size.x, inner.position.y)
-	_title.reset_size()
-	_title.position = inner.position
-	var right := _buttons.position.x - GAP
-	# Where the player is and the clock: two lines beside the title, or under it on a
-	# narrow screen.
+## Laid out only while it is open (`open`).
+func fit() -> void:
+	if not visible:
+		return
+	# Over the whole interface: nothing of it shows through this panel.
+	panel.add_theme_stylebox_override("panel", UiStyle.solid_panel())
+	super()
+	# A spot on the map is known at once, not only by the end of the frame.
+	_sort_now(panel)
+	_over.scale = panel.scale
+	_over.position = get_global_transform().affine_inverse() * well.global_position
+	# The window open on it stays: a phone's keyboard comes up under a marker being named.
+	if layers.visible:
+		_place_layers()
+	elif editing != -2:
+		_place_popup(_cell_edited())
+	redraw()
+
+
+## Where the player is and the clock beside the title, or under it on a narrow screen; the hint
+## right of the scale bar, no farther than the map, or on a line of its own under it.
+func layout(screen: Vector2) -> void:
+	var wide := screen.x - 2 * MARGIN - UiStyle.PAD.x - UiStyle.PAD.z
+	var left := wide - BUTTON - GAP
 	_update_info()
-	_where.reset_size()
-	_clock.reset_size()
-	# By the title's word, not the label's size: until it is drawn after a change of the language the label
-	# keeps the room of the old word.
-	var info_x := inner.position.x + UiStyle.text_width(_title.text, UiStyle.FONT_SIZE_BIG) + 12
-	var info_y := inner.position.y
-	if info_x + maxf(_where.size.x, _clock.size.x) + 40 > right:
-		info_x = inner.position.x
-		info_y = inner.position.y + _title.size.y + 2
-	_where.position = Vector2(info_x, info_y)
-	_clock.position = Vector2(info_x, info_y + UiStyle.FONT_SIZE + 4)
-	var top := maxf(inner.position.y + _title.size.y, _clock.position.y + UiStyle.FONT_SIZE) + GAP + 1
+	# By the words, not the labels' sizes: a label not drawn since the language changed keeps the room of its old ones.
+	var info := maxf(UiStyle.text_width(_where.text), UiStyle.text_width(_clock.text))
+	_head.vertical = UiStyle.text_width(_title.text, UiStyle.FONT_SIZE_BIG) + 12 + info + 40 > left
+	_head.add_theme_constant_override("separation", 2 if _head.vertical else 12)
 	# In a team a long press calls it (_hold_begin).
 	var in_team: bool = minimap != null and minimap.team != null and minimap.team.has_team()
 	if in_team:
 		_hint.text = "[a_tap_places_a_marker_a_hold_calls]" if touch else "[a_click_places_a_marker_a_hold_calls]"
 	else:
 		_hint.text = "[a_tap_places_a_marker]" if touch else "[a_click_places_a_marker]"
-	# The hint right of the scale bar, or on a line of its own under it on a narrow screen.
-	# Measured in the player's language from the font, never from the label's own size:
-	# a label keeps the height of its last wrapping until it is laid out again, and that
-	# height once squashed the map to a strip.
-	var natural := UiStyle.text_width(_hint.text)
-	var bottom := 0.0
-	if natural <= right - inner.position.x - SCALE_WIDTH - 48:
-		_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
-		_hint.position = Vector2(right - natural, inner.end.y - UiStyle.FONT_SIZE)
-		_hint.size = Vector2(natural, UiStyle.FONT_SIZE)
-		bottom = _hint.position.y - GAP - 1
-	else:
-		# Under the buttons' column too: they end high above it.
-		var width := inner.size.x
-		var lines := UiStyle.text_lines(_hint.text, width)
-		var height := lines * UiStyle.font().get_height(UiStyle.FONT_SIZE) + (lines - 1) * 4
-		_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_hint.position = Vector2(inner.position.x, inner.end.y - height)
-		_hint.size = Vector2(width, height)
-		bottom = _hint.position.y - GAP - UiStyle.FONT_SIZE - 4 - GAP - 1
-	well = Rect2(inner.position.x + 1, top, right - inner.position.x - 2, bottom - top)
-	_scale_at = Vector2(well.position.x, well.end.y + GAP + 1)
-	MapFrame.place_ground(_ground, well)
-	MapFrame.place_ground(_trail, well)
-	_top.position = well.position
-	_top.size = well.size
-	_hide_popup()
-	if layers != null:
-		layers.visible = false
-	redraw()
+	_foot.vertical = SCALE_WIDTH + SCALE_WORDS + UiStyle.text_width(_hint.text) > left
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if _foot.vertical else TextServer.AUTOWRAP_OFF
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if _foot.vertical else HORIZONTAL_ALIGNMENT_RIGHT
+	# Alone on its line it runs on under the buttons' column, which ends above it.
+	_foot_room.add_theme_constant_override("margin_right", -BUTTON - GAP if _foot.vertical else 0)
 
 
 ## Opens the window of what the maps show beside its button, or closes it.
@@ -329,13 +355,35 @@ func toggle_layers() -> void:
 		return
 	_hide_popup()
 	layers.show_hidden(minimap.hidden_kinds.keys())
-	layers.reset_size()
-	# By its place in the column, not its position: the column may not be laid out yet.
-	var at := _buttons.position + Vector2(0.0, _layers_button.get_index() * (BUTTON + GAP))
-	layers.position = Vector2(at.x - GAP - layers.size.x, at.y).clamp(Vector2(MARGIN, MARGIN),
-		size - layers.size - Vector2(MARGIN, MARGIN))
 	layers.visible = true
-	layers.move_to_front()
+	_place_layers()
+
+
+## Left of its button, as high as the button or as the window has room.
+func _place_layers() -> void:
+	var room := _room()
+	layers.fit_in(room.y)
+	var s := Kit.fit_panel(layers, room)
+	var by := well.get_global_transform().affine_inverse() * _layers_button.global_position
+	layers.position = _kept(Vector2(well.size.x + 1 - s.x, by.y), s)
+
+
+## The most room a window opened on the map takes: the map's width and the screen's height, which a phone's
+## keyboard takes nothing from (as KitWindow.fit: the letters stay as large).
+func _room() -> Vector2:
+	var tall := panel.size.y
+	if is_inside_tree():
+		tall = maxf(tall, get_viewport_rect().size.y / Kit.up_of(well) - 2 * MARGIN)
+	return Vector2(well.size.x, tall) - 2 * Vector2(EDGE, EDGE)
+
+
+## The place a window `s` large takes near `at` (the well's pixels): on the map while it is lower than it, else
+## over the window's other parts too, its top always in sight.
+func _kept(at: Vector2, s: Vector2) -> Vector2:
+	var all := well.get_global_transform().affine_inverse() * (panel.get_global_transform() * Rect2(Vector2.ZERO, panel.size))
+	var low := well.size.y if s.y <= well.size.y - 2 * EDGE else all.end.y
+	at.y = maxf(minf(maxf(at.y, EDGE), low - EDGE - s.y), all.position.y + EDGE)
+	return Vector2(clampf(at.x, EDGE, maxf(EDGE, well.size.x - EDGE - s.x)), at.y).floor()
 
 
 ## The kinds the player switched off (MapLayers): taken off both maps and kept in the settings.
@@ -346,12 +394,10 @@ func _on_layers(hidden: Array) -> void:
 	redraw()
 
 
-## Redraws the panel, the ground and what is drawn over it.
+## Redraws the ground, what is drawn over it and the scale.
 func redraw() -> void:
-	queue_redraw()
-	_ground.queue_redraw()
-	_trail.queue_redraw()
-	_top.queue_redraw()
+	for l: Control in [_ground, _trail, _top, _scale]:
+		l.queue_redraw()
 
 
 ## The trail changed (Trail.changed): only its layer is drawn again, and only while the map is open.
@@ -361,17 +407,11 @@ func redraw_trail() -> void:
 
 
 func open() -> void:
-	if size != Vector2.ZERO:
-		# The hint says what a long press does in a team.
-		fit(size, _touch)
 	centre = Vector2(minimap.player_cell)
 	_fingers.clear()
 	_pinched = false
-	_hide_popup()
 	visible = true
-	move_to_front()
-	_update_info()
-	redraw()
+	fit()
 
 
 func close() -> void:
@@ -383,7 +423,7 @@ func close() -> void:
 	layers.visible = false
 
 
-## Zooms in (`d` 1) or out (-1); with `at` (a point of this control) the column under
+## Zooms in (`d` 1) or out (-1); with `at` (a point of the well) the column under
 ## it stays under it, as under the fingers of a pinch or the mouse wheel.
 func zoom_by(d: int, at: Variant = null) -> void:
 	var held: Vector2 = cell_at(at) if at is Vector2 else Vector2.ZERO
@@ -429,17 +469,18 @@ func _pan(screen_moved: Vector2) -> void:
 	redraw()
 
 
-## The column under point `p` of this control.
+## The column under point `p` of the well.
 func cell_at(p: Vector2) -> Vector2:
-	return Minimap.to_cell(p - well.position, Rect2(Vector2.ZERO, well.size), centre, zoom())
+	return Minimap.to_cell(p, Rect2(Vector2.ZERO, well.size), centre, zoom())
 
 
-## Where column `cell` is on this control.
+## Where column `cell` is on the well.
 func point_of(cell: Vector2) -> Vector2:
-	return well.position + Minimap.to_screen(cell, Rect2(Vector2.ZERO, well.size), centre, zoom())
+	return Minimap.to_screen(cell, Rect2(Vector2.ZERO, well.size), centre, zoom())
 
 
-func _gui_input(event: InputEvent) -> void:
+## A press, a drag or the wheel on the map, in the well's pixels.
+func _on_well(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		_last_touch = Time.get_ticks_msec()
 		if event.pressed:
@@ -470,7 +511,7 @@ func _gui_input(event: InputEvent) -> void:
 			_moved = true
 			_pinch = _spread()
 			_pinched = _pinched or _fingers.size() >= 2
-			accept_event()
+			well.accept_event()
 			return
 		var middle := _middle()
 		var was: Vector2 = _fingers[event.index]
@@ -520,7 +561,7 @@ func _gui_input(event: InputEvent) -> void:
 			_hide_popup()
 		if _moved:
 			_pan(event.relative)
-	accept_event()
+	well.accept_event()
 
 
 ## A finger lifted anywhere leaves the map's count, also when it was lifted over
@@ -551,12 +592,12 @@ func _spread() -> float:
 	return (p[0] as Vector2).distance_to(p[1])
 
 
-## A press began at _press_at: held still HOLD_CALL seconds over the map it calls the team
+## A press began at _press_at: held still HOLD_CALL seconds it calls the team
 ## there (_hold_step), only in a team and with no marker's window open.
 func _hold_begin() -> void:
 	_held_done = false
 	var in_team: bool = minimap.team != null and minimap.team.has_team()
-	_hold_from = Time.get_ticks_msec() if in_team and editing == -2 and well.has_point(_press_at) else -1
+	_hold_from = Time.get_ticks_msec() if in_team and editing == -2 else -1
 
 
 ## Each frame: a press held still long enough calls the team to the column under it.
@@ -583,7 +624,7 @@ func tap(p: Vector2) -> void:
 	if editing != -2:
 		_hide_popup()
 		return
-	if markers == null or not well.has_point(p):
+	if markers == null or not Rect2(Vector2.ZERO, well.size).has_point(p):
 		return
 	var hit := -1
 	for i in range(markers.list.size() - 1 if minimap.shows("markers") else -1, -1, -1):
@@ -594,11 +635,11 @@ func tap(p: Vector2) -> void:
 			hit = i
 			break
 	if hit < 0:
-		var pl := minimap.place_at(p - well.position, Rect2(Vector2.ZERO, well.size), centre, zoom())
+		var pl := minimap.place_at(p, Rect2(Vector2.ZERO, well.size), centre, zoom())
 		if not pl.is_empty():
 			_show_place(pl)
 			return
-		var s := minimap.sign_at(p - well.position, Rect2(Vector2.ZERO, well.size), centre, zoom())
+		var s := minimap.sign_at(p, Rect2(Vector2.ZERO, well.size), centre, zoom())
 		if not s.is_empty():
 			_show_sign(s)
 			return
@@ -676,26 +717,37 @@ func _place_popup(cell: Vector2i) -> void:
 	var away := Vector2(cell).distance_to(Vector2(minimap.player_cell))
 	_popup_info.text = Lang.f("[x_y_cells_from_you]", [cell.x, cell.y, roundi(away)])
 	_popup.visible = true
-	_popup.reset_size()
-	# Below and to the right of the spot, inside the map.
+	var s := Kit.fit_panel(_popup, _room())
+	# Below and to the right of the spot, or over it.
 	var at := point_of(Vector2(cell)) + Vector2(8, 6)
-	at.x = clampf(at.x, well.position.x + 2, well.end.x - _popup.size.x - 2)
-	if at.y + _popup.size.y > well.end.y - 2:
-		at.y = point_of(Vector2(cell)).y - 16 - _popup.size.y
-	at.y = clampf(at.y, well.position.y + 2, well.end.y - _popup.size.y - 2)
-	_popup.position = at.floor()
+	if at.y + s.y > well.size.y - EDGE:
+		at.y = point_of(Vector2(cell)).y - 16 - s.y
+	_popup.position = _kept(at, s)
 	_top.queue_redraw()
+
+
+## The column of the spot whose window is open.
+func _cell_edited() -> Vector2i:
+	match editing:
+		-1:
+			return _new_cell
+		-3:
+			return _sign[0]
+		-4:
+			return Vector2i(_place[1], _place[2])
+	return markers.list[editing].cell if editing < markers.list.size() else _new_cell
 
 
 ## The spot of the window open, what it is called and its pin, for «Идти сюда».
 func _spot() -> Array:
+	var cell := _cell_edited()
 	match editing:
 		-1:
-			return [_new_cell, "", Markers.pin_image("", Markers.COLORS[_last_color][1])]
+			return [cell, "", Markers.pin_image("", Markers.COLORS[_last_color][1])]
 		-3:
-			return [_sign[0] as Vector2i, (Lang.written(_sign[1]) as String).get_slice("\n", 0).left(Markers.NAME_MOST), null]
+			return [cell, (Lang.written(_sign[1]) as String).get_slice("\n", 0).left(Markers.NAME_MOST), null]
 		-4:
-			return [Vector2i(_place[1], _place[2]), minimap.place_name(_place), null]
+			return [cell, minimap.place_name(_place), null]
 	if editing >= 0 and editing < markers.list.size():
 		var m: Dictionary = markers.list[editing]
 		var color: Color = Markers.COLORS[m.color][1]
@@ -704,7 +756,7 @@ func _spot() -> Array:
 			for ic: Array in Markers.ICONS:
 				if ic[0] == m.icon:
 					name = ic[1]
-		return [m.cell as Vector2i, name, Markers.pin_image(m.icon, color)]
+		return [cell, name, Markers.pin_image(m.icon, color)]
 	return []
 
 
@@ -789,57 +841,39 @@ func _remove_marker() -> void:
 	_hide_popup()
 
 
+## Its key opens and closes it; Escape closes the window open on it first (`back`).
 func _unhandled_input(event: InputEvent) -> void:
-	if not (event is InputEventKey and event.pressed and not event.echo):
-		return
-	if Keys.hit(event, "map") and not get_tree().paused and not game.hud.book_open():
+	if event is InputEventKey and event.pressed and not event.echo and Keys.hit(event, "map") \
+			and not get_tree().paused and not game.hud.book_open():
 		if visible:
 			close()
 		else:
 			open()
 		get_viewport().set_input_as_handled()
-	elif event.physical_keycode == KEY_ESCAPE and visible:
-		if layers.visible:
-			layers.visible = false
-		elif editing != -2:
-			_hide_popup()
-		else:
-			close()
-		get_viewport().set_input_as_handled()
+		return
+	super(event)
 
 
-## The game dimmed behind (the whole window, the camera cutout too), the panel, and the
-## map's sunken rectangle with its outline; the scale bar under it.
-func _draw() -> void:
-	var frame := Rect2(Vector2(MARGIN, MARGIN), size - 2 * Vector2(MARGIN, MARGIN))
-	if UiStyle.glass:
-		# In the «Стекло» style a sheet of glass over the world (drawn behind this control's own
-		# drawing, so no shade over it: the sheet darkens the world itself).
-		if not _glass_panel is UiStyle.GlassBox:
-			_glass_panel = UiStyle.panel()
-		draw_style_box(_glass_panel, frame)
+func back() -> void:
+	if layers.visible:
+		layers.visible = false
+	elif editing != -2:
+		_hide_popup()
 	else:
-		draw_rect(Shade.window_rect(self), SHADE)
-		# The panel's fill is see-through; the corner of the game would show through it.
-		draw_rect(frame.grow(-2), Color(UiStyle.PANEL, 1.0))
-		draw_style_box(_panel, frame)
-	MapFrame.round_rect(self, well.grow(1), UiStyle.EDGE, CORNER + 1)
-	MapFrame.round_rect(self, well, Minimap.UNSEEN, CORNER)
-	_draw_scale(_scale_at)
+		close()
 
 
 ## A bar as long as a round number of cells, with the number beside it.
-func _draw_scale(at: Vector2) -> void:
+func _draw_scale(l: Control) -> void:
 	var cells: int = SCALES[0]
 	for s: int in SCALES:
 		if s / float(Minimap.STEP) * zoom() <= SCALE_WIDTH:
 			cells = s
 	var w := roundf(cells / float(Minimap.STEP) * zoom())
-	var y := at.y + 3
-	draw_rect(Rect2(at.x, y, w + 2, 4), UiStyle.EDGE)
-	draw_rect(Rect2(at.x + 1, y + 1, w, 2), UiStyle.INK)
-	draw_rect(Rect2(at.x + 1, y + 1, floorf(w * 0.5), 2), UiStyle.MUTED)
-	draw_string(UiStyle.font(), Vector2(at.x + w + 8, at.y + UiStyle.FONT_SIZE), Lang.f("[cells]", [cells]),
+	l.draw_rect(Rect2(1, 3, w + 2, 4), UiStyle.EDGE)
+	l.draw_rect(Rect2(2, 4, w, 2), UiStyle.INK)
+	l.draw_rect(Rect2(2, 4, floorf(w * 0.5), 2), UiStyle.MUTED)
+	l.draw_string(UiStyle.font(), Vector2(w + 9, UiStyle.FONT_SIZE), Lang.f("[cells]", [cells]),
 		HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE, UiStyle.MUTED)
 
 
@@ -870,9 +904,8 @@ func _draw_top(l: Control) -> void:
 		var held := (Time.get_ticks_msec() - _hold_from) / 1000.0
 		if held >= HOLD_SHOW:
 			var share := clampf((held - HOLD_SHOW) / (HOLD_CALL - HOLD_SHOW), 0.0, 1.0)
-			var at := _press_at - well.position
-			l.draw_arc(at, 15.0, 0.0, TAU, 32, Color(UiStyle.DARK_INK, 0.6), 5.0)
-			l.draw_arc(at, 15.0, -PI / 2.0, -PI / 2.0 + TAU * share, 32, UiStyle.TEAM, 3.0)
+			l.draw_arc(_press_at, 15.0, 0.0, TAU, 32, Color(UiStyle.DARK_INK, 0.6), 5.0)
+			l.draw_arc(_press_at, 15.0, -PI / 2.0, -PI / 2.0 + TAU * share, 32, UiStyle.TEAM, 3.0)
 	var r := 1.0 + clampi(zoom_index - 2, 0, 4)
 	minimap.draw_mates(l, rect, centre, zoom(), true, r)
 	minimap.draw_calls(l, rect, centre, zoom(), 2)

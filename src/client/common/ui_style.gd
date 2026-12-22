@@ -551,6 +551,11 @@ static func panel(pad := PAD) -> PatchBox:
 	return _glassed(_lit(_nine_patch(12, 4, "panel", PANEL, EDGE, pad)))
 
 
+## A panel nothing shows through, for a window over the whole interface (the map).
+static func solid_panel(pad := PAD) -> PatchBox:
+	return _glassed(_lit(_nine_patch(12, 4, "panel", Color(PANEL, 1.0), EDGE, pad)))
+
+
 ## A panel (`panel`) whose fill leans towards colour `tint` (a book's window in its cover's colour, user
 ## 2026-12-17): a quarter of the way, its darkness kept, so the window's text reads as on any panel.
 static func tinted_panel(tint: Color, pad := PAD) -> PatchBox:

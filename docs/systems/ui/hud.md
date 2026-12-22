@@ -112,7 +112,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   `craft_panel.gd` (the inventory window: character, bag, chest, station, crafting), `station_work.gd` (what lies in the
   furnaces and racks near, under the recipe), `pinned_recipe.gd` (the recipe
   pinned in the craft tab, in the top left corner under the state), `next_step.gd` (a newcomer's next step in the first
-  game day, in its place; see «The first day» below), `person_panel.gd` (the
+  game day, in its place; see «The first day» below), `book_hint.gd` (the quiet line on the hotbar's edge that leads to the
+  book's article needed now; see «The article needed now» below), `person_panel.gd` (the
   tab «Character» of the window: the figure drawn big in the middle, `figure_stage.gd` (`FigureStage`, the same frame,
   size and arrows as on the «Character» tab of a new game), `FigurePreview` on its stand in what it
   wears and its looks, `Figure.dressed`, with what its hands hold as in the world (`FigurePreview.hold`, the
@@ -298,6 +299,9 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   notices to its host (`Hud.server_note`, the event `noted`: who joined for the first time or came back, lost
   the connection, left, was disconnected or banned by a host, was not let in and why): cool-tinted panels with
   the server's mark, three at most, 6 s each. Both lists are drawn over the windows and their shade (`TOASTS_Z`), taps go through them.
+  Beside a window they wrap short of it; where it leaves them less than `TOAST_LEAST` under the state (the bag of a phone on
+  its side, its tabs lay under them), they stand in the corner of the stick, short of the hotbar (`Hud._place_toasts`,
+  `toasts_low`), on a computer over the chat's lines there.
   The asks of other players (`src/client/ui/ask_list.gd`, `Hud.asks`; the owner's picks 2026-12-22): an invitation
   into a team, an asking to trade and a challenge to a duel (`AskList.KINDS`), each a kit card (`AskCard`) with the
   player's figure 1 to 1 in its head when they stand near (a piece of the sheet their figure already has,
@@ -308,7 +312,9 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   upright screen, beside it on a wide one, the toasts wrapped short of them; at the top of the toasts'
   column, the toasts moved down under them; over the hotbar; `Hud.place_asks`). One
   run out of time while the server holds it waits in the tab «Команда» («Запросы») and puts a dot on the bag's
-  button and that tab till that tab is opened (`AskList.saw`); in a duel every ask waits so, no card over the fight. The card of a player tapped (`person_card.gd`) and of a tame animal
+  button and that tab till that tab is opened (`AskList.saw`); in a duel every ask waits so, no card over the fight. The
+  game's own offer stands among them (`AskList.offer`: the report of the first long freeze, [../logs.md](../logs.md)): no
+  sound, 20 s, gone for good when run out or in a duel. The card of a player tapped (`person_card.gd`) and of a tame animal
   (`animal_card.gd`, [the yard](../wildlife/yard.md)) is the same kit card, over the finger and
   kept off the controls at the bottom (`Hud.asks_bottom`), under the finger where it would cover those at the top
   (`Hud.cards_top`: the minimap, the buttons), closed as the bag, the book or the pause opens over it (`Hud.close_cards`);
@@ -356,8 +362,10 @@ pixels: polaroid with the season and day in its wide strip, film along the long 
 joined tabs (`TabRow`, a button tall, the choices shared evenly between the fewest rows, the chosen lit); the rest as
 strips of small pictures as big as the buttons (`photo_strip.gd`, `PhotoStrip`: dragged, flicked, wheeled, a tap picks),
 each under a section strip (`Kit.section`: icon and «title: the chosen one», `[photo_pick]`; the pictures carry no names,
-as icon tabs). The button of the open list is lit amber. The layer stands beside the HUD, not in it, so it sets the UI
-theme itself (`UiStyle.theme`: the pixel font, the kit's buttons; without it the engine's own font showed). Filters (`FILTERS`: 22 looks of the phones' photo apps — Instagram's set as CSSgram writes it,
+as icon tabs). The button of the open list is lit amber. The buttons stand in a `KitScreen` beside the hidden HUD (its place,
+scale and theme), whole on every screen: on a phone's side the open list has smaller pictures (`LOW_SIDE`), and where a large
+interface leaves less room than the buttons take, all of them are drawn smaller (`Kit.fit_panel`). Filters (`FILTERS`: 22
+looks of the phones' photo apps — Instagram's set as CSSgram writes it,
 Telegram's, HyperOS gallery's — made of `photo_look.gdshaderinc`'s `photo_*`: a colour matrix (sepia, hue), saturation,
 contrast, gamma, shadow and light tints, gain, matte, vignette; no LUT texture, the web's texture limit): each picture is
 the middle of the live world image through `photo_thumb.gdshader` (one tiny draw each). The sky (`_fill_sky`, five
@@ -471,21 +479,54 @@ article says where each raw thing comes from and that the words go in the line.
 - The article, the first of «World» (the strip «Where to start»): `first_day_rows.gd` (`FirstDayRows`): a strip with how
   many are done, a row a milestone with its tick; under one not done its things (have/need) and where to get them, the next
   one amber, in sight as the card opens (`_to_next_step`). It stays in the book after the first day too.
-- The line on the game's screen, the one hint of what to do outside the book: `next_step.gd` (`NextStep`), in the left column
+- The line on the game's screen, with the article needed now the one hint of what to do outside the book: `next_step.gd` (`NextStep`), in the left column
   under the state: «Step 2. A campfire» and under it «Fiber 2/5: pull up grass» or «All there: make it in the bag»; a
   milestone done shows its tick for 2.5 s, after the last «The first day is done» for 8 s. A tap opens the article, with
-  everything there the craft tab on the recipe. It lasts one game day played from the first look at a character just made,
+  everything there the craft tab on the recipe. It lasts one game day played from the first look at a character just made
+  (`Character.born`, set as they get the bag of the start, `start_bag`, so the client's first look finds it),
   counted by the game's clock and kept on the device in `user://first_day.cfg` (a section per world and character), so a death
   does not end it and the time away from a server does not count; a character older than that never sees it.
 - It gives way (`Hud._hints_wait`) to a recipe pinned, a duel, a card of the entry and the controls still to be told; the
-  test, demo and benchmark worlds have none. Its cross puts the newcomer's hints off on this device for good (the setting
-  «Interface» → «Newcomer's hints», `first_steps`, which brings them back).
+  test, demo and benchmark worlds have no hints at all (`Hud._hints_on`). Its cross puts the newcomer's hints off on this
+  device for good (the setting «Interface» → «Newcomer's hints», `first_steps`, which brings them back).
 - Its words wrap to the messages' room (`HudLayout._set_toast_room`, `NextStep.fit`): where the number and the name do not
   go in one line the number is left out, and with less than `LEAST_WIDTH` (a large interface on a phone held upright) it is
   drawn smaller. A new milestone: a step in `guide.yaml`, its keys, its raw things in `finds`.
 
 Tested in `first_day_test.gd` and `save_test.gd` (`_first_day`, `_large_interface`); review shots `first-day`,
 `first-day-ready`, `first-day-done`, `first-day-night`, `first-day-over`, `ui-book-first-day` (any other shot has the hints off).
+
+**The article needed now** (decision 242, backlog 2ш item 4; the look and the list are the user's picks of 2026-12-23): the
+first time in a character's life that a trouble comes over them, a quiet line on the hotbar's top edge, from its left end,
+says in two rows what it is and what to do about it at once, with the picture of the book: «Hunger», «Find mushrooms or
+berries». A tap opens the article about it in the book (`book_hint.gd`, `BookHint`). Eleven of them: the night, hunger,
+thirst, cold, an illness, wet clothes, rain, a wound, sleepiness, thin ice, a forest fire.
+- They are data: a `guide` record that has `hint_at` is needed at that event of a life (`Knowledge.EVENTS`; `opens`, when it
+  can be read, is another matter: the articles on the body are open from the first day), `hint` is the word for it and
+  `advice` what to do, its `icon` the picture. The advice is one the article gives too; a test holds that each goes beside the
+  weight's tab on a phone held upright (26 letters or so).
+- The server notes the events (`Notice`) and sends the knowledge whole; `Hud._on_lived` hands them on (`BookHint.lived`).
+  What a character had lived through when they came into the world is old and says nothing, so an old character is not met by
+  a dozen lines after an update; to one just made (`NEWBORN`: who has hardly walked in their life) everything is news; to
+  one from before the events were kept, who comes with none, those of the first look round are old too (`OLD_MS`).
+- One at a time, the latest trouble first, `REST_MS` between two. A line comes without a sound, stays `STAY_MS` and goes. It
+  waits (`Hud._hint_waits`) while anything is over the game (`EntryCards.free_now`), for the cards of the entry and another
+  player's ask; hidden before half its time was over it comes again. One that waited is told only while its trouble is on
+  (`Notice.states`, asked of the client's own copies): the rain that stopped behind an open window waits for the next rain.
+  What is no state (the ice cracked underfoot, a fire near) is told at the first moment free.
+- Its article is new in the book from the event on, read before or not (`BookMarks.renew`), so the red dot on the book's
+  button stays after the line is gone and the button opens that article first.
+- It takes a tap only once it is wholly in: a finger on its way to the world does not open the book. The chat stands over it
+  (`HudLayout._place_chat`), so does the hint of what the mouse buttons do; where it does not go beside the weight's tab it
+  stands over it, and with less room than its words take (a large interface) the advice goes into two lines
+  (`HudLayout._place_book_hint`, `BookHint.fit`).
+- The setting «Newcomer's hints» puts it off with the first day's line: nothing is told and no article made new. A new one:
+  `hint_at`, `hint` and `advice` of an article in `guide.yaml`, its two keys; an event it waits for as a state goes into
+  `Notice.states`.
+
+Tested in `book_hint_test.gd` and `save_test.gd` (`_book_hint`: from the server's hunger to the article; `_book_hint_room`:
+every size of the interface, upright, on its side and on a computer); review shots `book-hint`, `book-hint-thirst`,
+`book-hint-night`, `book-hint-wet` (any other shot has the hints off).
 
 **The book's button** (decision 242, backlog 2ш item 2; user 2026-12-22): an open book in the top row, left of the bag's
 button (`Hud.book_button`), lit while the book is open, and the key K, which opens and closes the book (`Hud.toggle_book`:
@@ -496,8 +537,8 @@ book is open, as under the pause menu (`_show_book`, `_book_holds`), and is not 
 `modulate.a` to 0: the book's panels are see-through), and is there again once the book closes (`_book_closed`); the bag's
 key over the book puts the bag in its place (`Hud._bag_for_book`: the HUD hears it, `Controls` gets no keys while the game
 stands), the map's, the gestures' and the chat's do nothing.
-The button's red dot (`Hud.mark_book`) tells of an article of «World» open and not read yet (`BookMarks.new_articles`; two
-dozen events in a character's life open one), and of nothing else: a thing, a recipe or an animal new in the book comes at
+The button's red dot (`Hud.mark_book`) tells of an article of «World» open and not read yet, or needed now
+(`BookMarks.new_articles`; two dozen events in a character's life open one), and of nothing else: a thing, a recipe or an animal new in the book comes at
 nearly every step and has its dots in the book itself. It is counted as the knowledge comes, when one more event was lived
 through (`_on_lived`), and as the book closes, never each frame. While it is lit, the button and the key open that
 article (of the event lived through last, then in the book's order), else the first tab. Tested in

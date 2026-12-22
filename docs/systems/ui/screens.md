@@ -44,7 +44,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   over a running world — from the pause or the death screen: closes the menu, lit first), «Single player»,
   «Multiplayer», «Editors», «What's new» (the list of the build's changes, `MainMenu._open_changes`; a red dot in its corner while a
   newer build is out whose changes were not looked at, `_update_dot`, `Updates.unseen`, shot `ui-main-menu-update`),
-  «Settings», «Exit» → «Single player» (Play/Continue, New game, Load a game, Back) and «Multiplayer» (Join,
+  after a crash «Send a report» ([../logs.md](../logs.md)), «Settings», «Exit» → «Single player» (Play/Continue, New game, Load a game, Back) and «Multiplayer» (Join,
   Create a server — PC only, on a phone a touch explains; on a server first «Back to the server»,
   «Disconnect»; while one's own server runs, «Single player», «Join» and «Disconnect» are closed: other
   bundles would load under the server), «Editors» (every editor of the game, below); the buttons that open a page have
@@ -65,7 +65,9 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   second tap) over the saved worlds, a button each; «Settings» —
   everything else the server takes (`Config` and its `rules`): the port, players, how often to save, «Cheats» — whom
   the server lets use «Testing» (nobody, the host, chosen players, everyone; `_build_cheats`, [../network/testing.md](../network/testing.md)), the length
-  of a day, «Real weather outside» (`Config.real_weather`), «Animals attack», «Tool wear», PvP, damage in
+  of a day, «Real weather outside» (`Config.real_weather`), «Animals attack», «Tool wear», «Death» — what is lost: nothing, the bag or
+  everything, with a line on what that means (`_build_death`, its words `ServerWords.LOSSES`; until a server was first set up the host's own
+  setting), PvP, damage in
   combat, the newcomer's shield, the peaceful circle, the protection after a death, how long combat lasts, land (lands first, per level, reach, levels, when
   abandoned, the step and kind of decay), «Defaults» (two touches); the values from `user://server.cfg`
   (`LocalHost.server_settings`), a file value not in the list is put into the list; «Server», the last tab — a name, a

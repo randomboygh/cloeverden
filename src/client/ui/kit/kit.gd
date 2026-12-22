@@ -95,6 +95,15 @@ static func window_shrink(column: float, across: float, up := 1.0, margin := 8.0
 	return shrink(column + UiStyle.PAD.x + UiStyle.PAD.z + 2 * margin, across, up)
 
 
+## Panel `p`, in no container, as small as its parts, and drawn smaller where only `room` UI pixels are
+## for it (`shrink`); how large it then stands.
+static func fit_panel(p: Control, room: Vector2) -> Vector2:
+	p.reset_size()
+	var up := up_of(p.get_parent() as CanvasItem)
+	p.scale = Vector2.ONE * minf(shrink(p.size.x, room.x, up), shrink(p.size.y, room.y, up))
+	return p.size * p.scale
+
+
 ## How many screen pixels a UI pixel of `c` takes (its own scale and its parents').
 static func up_of(c: CanvasItem) -> float:
 	return c.get_global_transform().get_scale().x if c != null else 1.0

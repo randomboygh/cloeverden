@@ -96,7 +96,8 @@ func apply(data: Dictionary) -> bool:
 	clock.set_real_weather(int(now.weather_code), float(now.get("wind_speed_10m", 0.0)),
 		float(now.get("wind_direction_10m", 0.0)))
 	status = "%s, %s" % [place if place != "" else "nearby", clock.WEATHERS[clock.weather].id]
-	_say("real weather: %s (code %d)" % [status, int(now.weather_code)])
+	# The town tells where the player is.
+	_say("real weather: %s (code %d)" % [status, int(now.weather_code)], true)
 	return true
 
 
@@ -108,8 +109,8 @@ func _failed() -> void:
 	status = "no connection"
 
 
-func _say(line: String) -> void:
+func _say(line: String, detail := false) -> void:
 	if report.is_valid():
 		report.call(line)
 	else:
-		Journal.info("server", line)
+		Journal.info("server", line, detail)

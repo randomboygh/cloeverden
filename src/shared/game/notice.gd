@@ -135,30 +135,38 @@ func _animals(who, knows, wildlife) -> void:
 			knows.note("creatures", a.kind, "fled")
 
 
-## The events of `who`'s life now (see the top), each noted once.
-func _events(who, knows, clock) -> void:
+## The events that pass and come again, the needs of the body, the night and the weather: event -> whether it is on now
+## with `who`. The client asks them of its own copies too (BookHint: a line about the rain waits for the rain).
+static func states(who, clock) -> Dictionary:
 	var v = who.vitals
-	var ev := {
+	var on := {
 		"hungry": v.hunger and v.satiety < Vitals.HUNGRY,
 		"thirsty": v.thirst and v.water < Vitals.THIRSTY,
 		"cold": v.cold and v.warmth < Vitals.COLD,
 		"wet": v.wet >= WET,
 		"hurt": v.health < v.most * HURT,
 		"tired": v.fatigue and v.energy < Vitals.SLEEPY,
-		"death": who.deaths > 0,
-		"skill": who.get("skills") != null and who.skills.total() > 0,
 		"ill": v.ill(),
 	}
 	if clock != null:
 		var weather: Dictionary = clock.felt_at(clock.world, who.position)
-		ev["night"] = clock.daylight() < NIGHT
+		on["night"] = clock.daylight() < NIGHT
+		on["rain"] = float(weather.get("rain", 0.0)) > 0.0
+		on["snow"] = float(weather.get("snow", 0.0)) > 0.0
+		on["storm"] = clock.storm_wind >= STORM
+	return on
+
+
+## The events of `who`'s life now (see the top), each noted once.
+func _events(who, knows, clock) -> void:
+	var ev := states(who, clock)
+	ev["death"] = who.deaths > 0
+	ev["skill"] = who.get("skills") != null and who.skills.total() > 0
+	if clock != null:
 		# The day after a night lived through (the milestone of «Первый день»).
 		ev["dawn"] = not ev.night and knows.events.has("night")
-		ev["rain"] = float(weather.get("rain", 0.0)) > 0.0
-		ev["snow"] = float(weather.get("snow", 0.0)) > 0.0
 		ev["autumn"] = clock.season == clock.AUTUMN
 		ev["winter"] = clock.season == clock.WINTER
-		ev["storm"] = clock.storm_wind >= STORM
 		# The signs of rain to come (Clock.rain_coming: smoke lying low, birds flying low).
 		ev["weather_signs"] = clock.rain_coming()
 	for e: String in ev:

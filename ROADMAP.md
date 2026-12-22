@@ -13,20 +13,18 @@ Updated on December 22, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
   by one.
 - 🌋 **A reason to go far.** Finds of their own for the jungle and the gem caves. And rare sights once a year in the
   game: salmon going up the rivers, flocks overhead, a meteorite.
-- 🌱 **An easy first day.** The book tells where to find what you lack, and a quiet line points to its right page the
-  first time you are hungry, thirsty or cold.
+- 🌱 **An easy first day.** The book tells where to find what you lack.
 - 🎒 **Less housekeeping.** A chest shows a picture of what is inside, and a search lights up the right one.
 - 🪓 **Less grind.** Tools can be whetted on the way, and crafting goes on while you are away.
 - 🕯️ **A gentler death.** You are shown the way back to your sack, and a server chooses how much a death costs.
 - 🕊️ **Fair play on servers.** A way to hide a player who bothers you.
 - 🏕️ **One world with friends.** The host plays as themselves, your character moves with you to another device, and a
   world can be handed over to a friend.
-- ⚡ **Smoother everywhere.** Fewer stutters on weak phones and computers, and an easy way to tell us about a crash.
+- ⚡ **Smoother everywhere.** Fewer stutters on weak phones and computers.
 
 ## Next
 
 - 🔨 **Mastery.** The more things of a kind you have made, the better the next one.
-- 🔎 **Easy to read, easy to tap.** Bigger buttons and letters in the windows on a phone.
 - ❄️ **More winter.** Snow drifting along the ground in the wind, snowballs, short days and long nights.
 - 🔥 **A warm home.** A closed room with a fireplace keeps its warmth, and an open door lets it out.
 - 🌐 **Steadier servers.** Backups of the world, friends over the internet without setting anything up by hand, and
@@ -38,6 +36,7 @@ Updated on December 22, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 - 🤝 Alliances between teams.
 - 🛡️ A shield for the second hand.
 - 🤿 Diving.
+- 🔎 A layout of its own for the larger sizes of the interface, with everything in the windows larger too.
 
 ## On pause
 

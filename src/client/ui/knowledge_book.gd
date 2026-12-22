@@ -500,7 +500,7 @@ func close() -> void:
 ## language, the pictures (ItemIcons.made: the mods read anew) and the world.
 func _built_of() -> Array:
 	return [_list_keys(game), _knows.locked(), Skills.ALL.map(func(sk: Dictionary) -> int: return _knows.skills.best_level(sk.id)),
-		Lang.code, ItemIcons.made, BookMarks.section_of(game)]
+		Lang.code, ItemIcons.made, BookMarks.section_of(game), marks.turns()]
 
 
 ## A kept book opened again (optimization row 18, UIAUDIO-5A: made anew it took ~75 ms on a PC, ~1 s in the phone's
@@ -1507,7 +1507,9 @@ func _mark_new() -> void:
 			if marks.any_new(keys_of(k, id)):
 				fresh[id] = true
 				if k == "items":
+					# «Все» ("") leads to every kind.
 					_new_kinds[group_of(k, id)] = true
+					_new_kinds[""] = true
 		_fresh[k] = fresh
 		Kit.dot(_tabs.get_child(i), not fresh.is_empty())
 		var rows: Dictionary = _rows_of.get(k, {})

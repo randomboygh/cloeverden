@@ -10,8 +10,12 @@ const SHADER := "res://shaders/card.gdshader"
 const FRAME := "res://assets/ui/card_frame_%d.png"
 const PALETTE := "res://assets/ui/card_palette.png"
 
-## The canvas in the card's own pixels: the card is 192 x 272 of it, the rest what sticks out of its frame.
-const CANVAS := Vector2(224, 312)
+## The canvas in the card's own pixels: the card is 192 x 272 in the middle of it, the rest what sticks out of its frame.
+## BODY is the canvas without the room at its sides, which only the tips of the gem's crystals reach into.
+const CANVAS := Vector2(248, 312)
+const BODY := Vector2(224, 312)
+## How far past its body a card reaches as it turns, leans and comes near (CardStage).
+const AROUND := 40.0
 ## The part of the canvas a picture covers (tools/art/cards/pictures.py).
 const AREA := Vector2i(184, 220)
 ## How each grade is built: each window is deeper than the last, each scene stands out more and is richer in colour;
@@ -53,6 +57,8 @@ var shown := 1.0:
 		_tell("shown", v)
 var card := {}
 var grade := 0
+## A card that moves (CardStage): the control holds its BODY and it is drawn past that by AROUND, never cut by its own rect.
+var moving := false
 
 
 func _init() -> void:
@@ -66,7 +72,7 @@ func _draw() -> void:
 		return
 	_tell("middle", size * 0.5)
 	_tell("zoom", maxf(zoom(), 0.01))
-	draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE)
+	draw_rect(Rect2(Vector2.ZERO, size).grow(AROUND * zoom() if moving else 0.0), Color.WHITE)
 
 
 ## Shows card `c` (a record) in grade `g` (0..4); `names` holds its name in row `row`. Of a sketch not whole yet only
@@ -106,7 +112,8 @@ static func _no_picture() -> Texture2D:
 
 ## How many of the control's pixels a pixel of the card takes.
 func zoom() -> float:
-	return minf(size.x / CANVAS.x, size.y / CANVAS.y)
+	var held := BODY if moving else CANVAS
+	return minf(size.x / held.x, size.y / held.y)
 
 
 ## How many points of a pixel are looked at: 1 is enough on a screen of small pixels.
