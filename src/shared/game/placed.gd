@@ -534,7 +534,7 @@ func pluck(who, e: Dictionary) -> bool:
 ## Sets thing `e` down anew where it stands as its record says (a save's: what it holds, says and burns, who made it),
 ## but for what `changed` says otherwise (see put). The thing as it stands now.
 func _renew(e: Dictionary, changed := {}) -> Dictionary:
-	var more := more_of(record(e))
+	var more := more_of(saved(e))
 	more.merge(changed, true)
 	_forget(e)
 	var now := put(e.item, e.cell, more)

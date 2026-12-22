@@ -1114,12 +1114,40 @@ func _restart(ground: Vector3i, dug_at: int, things: int, dir: String) -> void:
 	_check(server.session.owners.is_empty(), "nobody made this server in the game")
 	net.make_host(1)
 	_check(server.session.owners.has(1), "whoever did has what single player left there on their map")
+	await _crafts_away(again, who)
 	await _map_back()
 	server.command("stop")
 	await _until(func() -> bool: return net.done())
 	root.remove_child(server)
 	server.free()
 	await _copied(dir)
+
+
+## The craft queue goes on without its player (AwayWork, decision 245): `b` leaves with cords begun, the server runs on
+## for a minute, and they are made when the player is back, told in one line. `who` is their character.
+func _crafts_away(b: Bot, who) -> void:
+	var net = server.server
+	var cord := "materials:cord"
+	var had: int = who.inventory.count(cord)
+	who.inventory.add("resources:fiber", 9)
+	var asked = b.socket.net.request(Protocol.CRAFT, [cord, 3])
+	_check(await _until(func() -> bool: return asked.done) and asked.value == 3, "three cords are queued: %s" % [asked.value])
+	b.socket.leave()
+	var account = net.accounts[b.key]
+	_check(await _until(func() -> bool: return account.peer == null), "their player leaves")
+	account.left_at -= net.LINGER
+	_check(await _until(func() -> bool: return not server.session.players.has(who)), "and is out of the world")
+	var clock = server.session.clock
+	var kept: Dictionary = server.saves.read_player(b.key).get("crafting", {})
+	_check(not kept.get("jobs", []).is_empty() and absf(kept.get("up_to", -1.0) - clock.ran) < 1.0,
+		"the queue is kept with the second it was worked on: %s, the world's %.2f" % [kept.get("up_to"), clock.ran])
+	clock.ran += 60.0
+	var back := _bot("Аня", b.device, PASSWORD, MOVED)
+	_check(await _until(func() -> bool: return back.of(Protocol.SAY).any(func(e: Array) -> bool: return e[1][0].contains("[made_while_away]"))),
+		"back, they are told what was made: %s" % [back.of(Protocol.SAY).map(func(e: Array) -> String: return Lang.t(e[1][0]))])
+	var again = server.session.players.filter(func(p) -> bool: return p.id == 1)
+	_check(again.size() == 1 and again[0].inventory.count(cord) == had + 3 and back.of(Protocol.SHOP)[-1][1].queue.jobs.is_empty()
+		and back.of(Protocol.MADE).is_empty(), "and have it in the bag, the queue done, with no sound of each: %s" % [back.of(Protocol.MADE)])
 
 
 func _copy_dir(from: String, to: String) -> void:
