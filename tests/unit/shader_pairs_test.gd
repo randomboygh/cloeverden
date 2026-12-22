@@ -10,6 +10,7 @@ const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const FireShadows := preload("res://src/client/view/fire_shadows.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
+const WoodShade := preload("res://src/client/world/wood_shade.gd")
 
 const COMMON := "res://shaders/common.gdshaderinc"
 const GROUND := "res://shaders/ground.gdshaderinc"
@@ -31,6 +32,8 @@ func run() -> void:
 	_pair(ground, "PRINT_SHORT", Tracks.SHORT, "the b of a print on a house's floor")
 	_pair(ground, "PRINT_SHORT_LIFE", Tracks.SHORT_LIFE, "the life of a print on a house's floor")
 	_pair(tree, "WOOD_AT", TreeVolumes.WOOD_AT, "the wood's row in a tree's ramp")
+	_pair(land, "WOOD_REACH", WoodShade.REACH, "the columns a trunk's shadow reaches")
+	_pair(land, "WOOD_LONG", WoodShade.LONG, "the first code of a lying log's mark")
 	var life := _list(ground, "PRINT_LIFE")
 	_check(life.size() == Tracks.LIFE.size() and _same_list(life, Tracks.LIFE), "the prints' lifetimes: %s" % [life])
 	_pair(common, "LIGHT_FALLOFF", FireShadows.FALLOFF, "the fire light's falloff")
