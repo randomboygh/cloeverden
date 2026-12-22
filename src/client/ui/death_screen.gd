@@ -3,7 +3,7 @@ extends Control
 ## the character lies dead (Character.death), and again whenever the player comes back
 ## into a world they left dead. It says how the character died and when, what was lost
 ## (the bag's things, in a sack where they fell, and how far it is from where they
-## come back) and what stays, and offers to come back at a respawn point
+## come back; both as the world's rule takes it, Rules.death_loss) and what stays, and offers to come back at a respawn point
 ## (Character.respawn_points), to go to the main menu or to start a new world. A
 ## second panel tells what that life did (Character.life: how long it lasted, how far
 ## the character walked, what they dug, built, felled, gathered, ate and made) and how
@@ -33,10 +33,12 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 
-const WIDTH := 252
 const BUTTON_H := 30
 const SLOT := 32
 const COLUMNS := 8
+## The panel's inside: a full row of the things lost and its bar's room (Kit.scroll), so the panel is as wide
+## whatever was lost, and its words are measured at the width they get.
+const WIDTH := COLUMNS * SLOT + (COLUMNS - 1) * 2 + 12
 const MARGIN := 16
 ## The least room round a panel, for one as large as the screen (_fit_panel).
 const EDGE := 8
@@ -58,6 +60,8 @@ const SHADE := Color(0.10, 0.02, 0.02, 0.4)
 ## The causes of death (Vitals.hurt_by) as a cross names them (grave_text).
 const GRAVE_CAUSES := {"hunger": "[hunger_n2]", "thirst": "[thirst_n2]", "cold": "[cold]", "fire": "[fire]",
 	"water": "[water_n2]", "fall": "[a_fall_from_a_height]"}
+## What stays with the fallen player, by what a death takes (Rules.death_loss).
+const STAYS := {"nothing": "[stays_everything]", "bag": "[stays_what_you_wear]", "all": "[stays_what_you_know]"}
 ## Farther than this (world units) from where the character fell the sack does not wait there: it was
 ## taken on to dry ground (Sacks), and the words say so.
 const SACK_BESIDE := 2.0
@@ -70,11 +74,15 @@ var _panel: PanelContainer
 var _title: Label
 var _cause: Label
 var _when: Label
+## What was lost: hidden where a death takes nothing (Rules.death_loss).
+var _loss: VBoxContainer
 var _lost: GridContainer
 var _lost_scroll: ScrollContainer
 var _sack: Label
 var _sack_row: HBoxContainer
 var _note: Label
+## What stays with the player.
+var _stays: Label
 ## Where the sack lay when its words were written (_fill_sack).
 var _sack_at: Variant = null
 var respawn: VBoxContainer
@@ -115,7 +123,10 @@ func _ready() -> void:
 	_cause.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_when = _text(box, UiStyle.MUTED)
 	_when.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_heading(box, "[lost]")
+	_loss = VBoxContainer.new()
+	_loss.add_theme_constant_override("separation", 6)
+	box.add_child(_loss)
+	_heading(_loss, "[lost]")
 	_lost = GridContainer.new()
 	_lost.columns = COLUMNS
 	_lost.add_theme_constant_override("h_separation", 2)
@@ -124,10 +135,10 @@ func _ready() -> void:
 	# A full bag is more rows than the screen has room for: the things scroll (Kit.scroll).
 	_lost_scroll = Kit.scroll(_lost, false)
 	_lost.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(_lost_scroll)
+	_loss.add_child(_lost_scroll)
 	_sack_row = HBoxContainer.new()
 	_sack_row.add_theme_constant_override("separation", 6)
-	box.add_child(_sack_row)
+	_loss.add_child(_sack_row)
 	var icon := TextureRect.new()
 	icon.texture = UiStyle.icon("bag")
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
@@ -138,9 +149,9 @@ func _ready() -> void:
 	_sack.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sack.custom_minimum_size = Vector2(WIDTH - 16, 0)
 	_sack_row.add_child(_sack)
-	_note = _text(box, UiStyle.MUTED)
+	_note = _text(_loss, UiStyle.MUTED)
 	_heading(box, "[stays_with_you]")
-	_text(box, UiStyle.INK).text = "[learned_recipes]"
+	_stays = _text(box, UiStyle.INK)
 	_gap(box)
 	respawn = VBoxContainer.new()
 	respawn.add_theme_constant_override("separation", 6)
@@ -327,6 +338,10 @@ func fill() -> void:
 	_lost_scroll.scroll_vertical = 0
 	_sack_row.visible = not lost.is_empty()
 	_fill_sack()
+	# A death saved before there was the rule took the bag.
+	var loss := str(death.get("loss", "bag"))
+	_loss.visible = loss != "nothing"
+	_stays.text = STAYS.get(loss, STAYS.bag)
 	var points: Array = character.respawn_points()
 	Kit.clear(respawn)
 	var choices := points.duplicate()

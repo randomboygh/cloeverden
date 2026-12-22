@@ -42,6 +42,7 @@ func run() -> void:
 	_test_table()
 	_test_changes()
 	_test_death()
+	_test_death_loss()
 	_test_fall()
 	_test_sack_ends()
 	_test_graves()
@@ -1287,6 +1288,92 @@ func _test_death() -> void:
 	acts.pick_up_near(ch, WorldActions.PICKUP_ALL)
 	_check(ch.inventory.count("core:stick") == 2 and ch.inventory.count("resources:branch") == 5,
 		"pickup «всё» takes the rest")
+
+
+## What a death takes is the world's rule (Rules.death_loss, backlog 2р item 4): the bag, nothing at all, or what
+## is worn too, which goes back onto its owner as they take their sack.
+func _test_death_loss() -> void:
+	_check(Rules.new().to_dict().death_loss == "bag" and Rules.of({"death_loss": "all"}).death_loss == "all"
+		and Rules.of({"death_loss": "life"}).death_loss == "bag" and Rules.of({"death_loss": 7}).death_loss == "bag",
+		"a death takes the bag unless the rule says otherwise; an unknown word changes nothing")
+	var w := WorldData.new(8, Vector2i(16, 16))
+	for z in 16:
+		for x in 16:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var key := WorldData.chunk_key(5, 5)
+	var fallen := func(loss: String) -> Survivor:
+		var one := Survivor.new()
+		one.world = w
+		one.clock = Clock.new()
+		one.body = Body.new()
+		one.placed = Placed.new()
+		one.placed.world = w
+		one.placed.read_footprints()
+		one.rules = Rules.of({"death_loss": loss})
+		one.at = Vector3(5.5, 1.0, 5.5) * WorldData.CELL
+		one.inventory.put_on(["tools:canvas_backpack", 1])
+		one.inventory.put_on(["tools:grass_cape", 1, 0, null, 70])
+		for i in 3:
+			one.inventory.slots[i * 12] = ["resources:stone", 20]
+		var shop := Workshop.new(one, one.placed, Rules.new())
+		one.set_meta("shop", shop)
+		one.inventory.add("resources:fiber", 3)
+		shop.queue.add(Crafting.get_recipe("materials:cord"), one.inventory)
+		one.vitals.satiety = 0.0
+		one.vitals.health = 0.0
+		one.update(0.1)
+		return one
+	# Nothing: the bag, what is worn and the queue stay, a cross stands at once.
+	var kept: Survivor = fallen.call("nothing")
+	_check(kept.is_dead() and kept.inventory.count("resources:stone") == 60 and kept.inventory.gear.size() == 2
+		and not kept.get_meta("shop").queue.jobs.is_empty() and w.drops.get(key, []).is_empty() and kept.sacks.is_empty()
+		and kept.death.lost.is_empty() and kept.death.loss == "nothing" and kept.death.sack == null,
+		"a death that takes nothing leaves the bag, what is worn and the craft queue, and no sack")
+	_check(kept.placed.things.any(func(t: Dictionary) -> bool: return Placed.is_grave(t)), "a cross stands there at once")
+	# The bag: what is worn stays on, the queue's things are in the sack.
+	var bare: Survivor = fallen.call("bag")
+	var sack: Array = w.drops[key][0]
+	_check(bare.death.loss == "bag" and bare.inventory.is_empty() and bare.inventory.gear.size() == 2 and sack[3].size() == 4
+		and bare.get_meta("shop").queue.jobs.is_empty() and not bare.death.has("worn") and not sack[5].has("worn"),
+		"by default the bag and the queue go into the sack, what is worn stays on")
+	w.take_drop(key, 0)
+	# All: what is worn lies first in the sack, the dead are seen in it still.
+	var lost: Survivor = fallen.call("all")
+	sack = w.drops[key][0]
+	_check(lost.death.loss == "all" and lost.inventory.gear.is_empty() and lost.inventory.slots.size() == Inventory.SLOTS
+		and sack[3].size() == 6 and sack[3][0] == ["tools:grass_cape", 1, 0, null, 70] and sack[3][1] == ["tools:canvas_backpack", 1]
+		and lost.death.lost.slice(0, 2) == [["tools:grass_cape", 1], ["tools:canvas_backpack", 1]]
+		and lost.death.worn.gear == {"back": "tools:canvas_backpack", "body": "tools:grass_cape"},
+		"a death that takes all puts what is worn into the sack first (%s)" % [sack[3]])
+	var again := Survivor.new()
+	again.from_dict(JSON.parse_string(JSON.stringify(lost.to_dict())))
+	_check(again.death.worn == lost.death.worn and again.death.loss == "all", "what they fell in is kept in the save")
+	again.from_dict({"death": {"cause": "cold", "worn": {"gear": 5}}})
+	_check(again.is_dead() and not again.death.has("worn"), "and a broken record of it is left out")
+	# Another takes them into the bag; their owner is dressed, the backpack first, so all of it fits.
+	var acts := WorldActions.new(w, lost.clock, Rules.new())
+	var spare: Array = sack.duplicate(true)
+	spare[5].by = 7
+	var other := Survivor.new()
+	other.at = sack[1]
+	acts._take(other, spare)
+	_check(other.inventory.gear.is_empty() and other.inventory.count("tools:canvas_backpack") == 1, "another's things go into the bag, not on")
+	lost.revive(sack[1])
+	lost.at = sack[1]
+	for i in Inventory.SLOTS:
+		lost.inventory.slots[i] = ["resources:branch", 20]
+	acts.pick_up_near(lost)
+	_check(lost.inventory.gear.get("back") == "tools:canvas_backpack" and lost.inventory.gear_quality().get("body") == 70
+		and lost.inventory.count("resources:stone") == 60 and lost.inventory.count("resources:fiber") == 3
+		and w.drops.get(key, []).is_empty() and lost.sacks.is_empty(),
+		"their owner takes them back onto the body, and with the backpack on again the rest fits a full bag")
+	# Put into another's clothes meanwhile, theirs go into the bag; the cross keeps none of it.
+	w.add_drop(Items.SACK, sack[1], 0.0, [["tools:grass_cape", 1]], 0.5, {"name": "", "worn": ["tools:grass_cape"], "by": 0})
+	lost.inventory.slots[0] = null
+	acts.pick_up_near(lost)
+	_check(lost.inventory.slots[0] == ["tools:grass_cape", 1], "a body slot taken already leaves the thing to the bag")
+	w.add_drop(Items.SACK, sack[1], 0.0, [["tools:grass_cape", 1]], 0.5, {"name": "", "worn": ["tools:grass_cape"], "by": 3, "safe": 0.1})
+	_check(acts.expire_sacks(1.0, [lost]) == [[sack[1], {"name": ""}, 3]], "the cross says neither whose the sack was nor what of it was worn")
 
 
 ## Food spoils with game time, stacks of it join at their age together, cold and a roof
