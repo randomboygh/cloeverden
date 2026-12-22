@@ -4,7 +4,7 @@ extends RefCounted
 ## world saved in the game opens on the server and the other way round. A save is one
 ## snapshot, all in one frame (no tick between: an item moved from a chest into a bag
 ## is in one of them): the chunks the players changed (WorldData.unsaved), the record
-## of each player in the world, players/<hash of their key>.json (number, name, where
+## of each player in the world, players/<half of the hash in their key>.json (number, name, where
 ## the body is, the bag, the body's state, the character, what they know, their queue)
 ## and world.json (seed, settings, bundles, materials, the clock, the things placed
 ## with what chests hold, the teams, the land claimed, the next player's number) are
@@ -30,10 +30,11 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldText := preload("res://src/shared/world/world_text.gd")
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const Music := preload("res://src/shared/game/music.gd")
+const OldKeys := preload("res://src/shared/net/old_keys.gd")
 
 const PLAYERS := WorldStore.PLAYERS
 ## The parts of a player's record, as the game's save names them (save_game.gd).
-const SECTIONS := ["inventory", "vitals", "character", "knowledge", "crafting", "skills"]
+const SECTIONS := ["inventory", "vitals", "character", "knowledge", "crafting", "skills", "finds"]
 
 var store: WorldStore
 var session
@@ -79,9 +80,26 @@ func _init(s: WorldStore, sess, world_info: Dictionary, old_meta := {}) -> void:
 	played = float(meta.get("played", 0.0))
 
 
-## The file of the player with `key`: a hash of it, so the folder does not hold the keys.
+## What the player of `key` (Server's Account.key) is named by in the folder: the first half of the
+## hash in it.
+static func player_name(key: String) -> String:
+	return key.get_slice(":", 1).left(OldKeys.NAMED)
+
+
+## The file of the player of `key`.
 static func player_file(key: String) -> String:
-	return "%s/%s.json" % [PLAYERS, key.sha256_text().left(32)]
+	return "%s/%s.json" % [PLAYERS, player_name(key)]
+
+
+## What the players with a record are named by (player_name; single player's own is "local").
+func player_names() -> Array[String]:
+	var out: Array[String] = []
+	var dir := store.dir + "/" + PLAYERS
+	if DirAccess.dir_exists_absolute(dir):
+		for f: String in DirAccess.get_files_at(dir):
+			if f.ends_with(".json"):
+				out.append(f.get_basename())
+	return out
 
 
 ## The number the next new player gets: the saved one, but past every number the
@@ -99,13 +117,10 @@ func next_player() -> int:
 ## set the land claimed and whose days are counted.
 func known_players() -> Array:
 	var ids := {}
-	var dir := store.dir + "/" + PLAYERS
-	if DirAccess.dir_exists_absolute(dir):
-		for f: String in DirAccess.get_files_at(dir):
-			if f.ends_with(".json"):
-				var d := store.read_json(PLAYERS + "/" + f)
-				if d.get("id") is float:
-					ids[int(d.id)] = true
+	for name in player_names():
+		var d := store.read_json("%s/%s.json" % [PLAYERS, name])
+		if d.get("id") is float:
+			ids[int(d.id)] = true
 	for d: Dictionary in _leaving.values():
 		ids[int(d.id)] = true
 	for id in session.teams.names:
@@ -117,7 +132,13 @@ func known_players() -> Array:
 	return ids.keys()
 
 
-## The record of the player with `key`, {} for one who never came: as they left when
+## Whether the player of `key` has a record.
+func has_player(key: String) -> bool:
+	var file := player_file(key)
+	return _leaving.has(file) or FileAccess.file_exists(store.dir + "/" + file)
+
+
+## The record of the player of `key`, {} for one who never came: as they left when
 ## that is not saved yet, else from the save.
 func read_player(key: String) -> Dictionary:
 	var file := player_file(key)
@@ -126,6 +147,24 @@ func read_player(key: String) -> Dictionary:
 		return JSON.parse_string(JSON.stringify(_leaving[file]))
 	var d := store.read_player(file)
 	return d if d.get("id") is float else {}
+
+
+## The character of one of the `old` keys (the one saved last, when several have one) is the player's
+## of `key` from now on: their record takes the name of theirs. Whether there was one.
+func come_over(old: Array, key: String) -> bool:
+	var from := ""
+	var saved := ""
+	for k: String in old:
+		var d := read_player(k)
+		if not d.is_empty() and (from == "" or str(d.get("saved", "")) > saved):
+			from = player_file(k)
+			saved = str(d.get("saved", ""))
+	if from == "":
+		return false
+	var err := DirAccess.rename_absolute(store.dir + "/" + from, store.dir + "/" + player_file(key))
+	if err != OK:
+		Journal.error("save", "%s could not become %s: %s" % [from, player_file(key), error_string(err)])
+	return err == OK
 
 
 ## Removes what a save cut off left beside its files; how many.
@@ -251,7 +290,7 @@ static func record_of(a) -> Dictionary:
 	return {"format": WorldStore.FORMAT, "id": a.id, "name": a.name, "position": [p.x, p.y, p.z],
 		"inventory": who.inventory.to_dict(), "vitals": who.vitals.to_dict(), "character": who.to_dict(),
 		"knowledge": a.link.workshop.knowledge.to_dict(), "crafting": a.link.workshop.queue.to_dict(),
-		"skills": who.skills.to_dict(), "melodies": Music.mine(who).duplicate(true),
+		"skills": who.skills.to_dict(), "finds": who.finds.to_dict(), "melodies": Music.mine(who).duplicate(true),
 		"saved": Time.get_datetime_string_from_system()}
 
 
@@ -260,7 +299,8 @@ static func record_of(a) -> Dictionary:
 static func restore(link, record: Dictionary) -> void:
 	var who = link.who
 	var parts := {"inventory": who.inventory, "vitals": who.vitals, "character": who,
-		"knowledge": link.workshop.knowledge, "crafting": link.workshop.queue, "skills": who.skills}
+		"knowledge": link.workshop.knowledge, "crafting": link.workshop.queue, "skills": who.skills,
+		"finds": who.finds}
 	for name: String in SECTIONS:
 		if record.get(name) is Dictionary:
 			parts[name].from_dict(record[name])

@@ -20,8 +20,30 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   (`_forget_old_sacks`, `forget_sack`). A sack taken not whole keeps its day. The death screen writes how long
   it will lie (`death.sack_days`); its things scroll there past two rows (`LOST_ROWS`). The player does not see
   their own sack while dead (`Props.own_death_changed`, user's pick 2026-11-30), others see it at once. A cross at the sack's place: the sixth field of the sack's record is who
-  died (`grave_of`: the player's name, the cause, the day, how long they lived, the `life` counters above 0).
+  died (`grave_of`: the player's name, the cause, the day, how long they lived, the `life` counters above 0); the sack's copy adds whose it is (`by`, the player's number) and till when it is kept
+  (`safe`, `Clock.now` + `SACK_SAFE` = 300 real seconds), both left off the cross. Who may take a sack
+  (`WorldActions.may_take_sack`, asked by `pick_up_near` and `pick_up`; backlog 2р item 2): its owner and their team
+  always; the others not while kept, then never in land of the owner or their team, in another's land by its
+  «chests» right (`Territory.allowed`), anywhere out of every claim; a tap on a sack kept says
+  `[this_sack_is_kept_for_its]`. A sack of an old save (no `by`) is anyone's. Everyone sees it.
+  A sack, like all that is thrown away, lies on the floor under the feet (`lay`: `WorldData.ground_height` from the
+  feet's level), in a house or a cave not on the roof or the hill over it. Where nobody gets to it `sacks.gd` takes it on (below).
   `going` — where the character is about to go (`Session.zones` makes the world there; request `prepare`).
+- `src/shared/game/sacks.gd` — a death's sack where nobody gets to it (backlog 2р item 3, decision 228): in water deeper
+  than a man is tall (`DEEP`; in shallower it lies on the bottom) or under the ice, on ground that burns (lava), in a cell a
+  body does not fit in (built over, a thing set down there), goes on to the nearest dry cell a body stands on that a
+  way leads to: `_go` takes the columns ring by ring from the sack, over water, lava and the ground by a level up or down
+  a step, through no wall and no thing higher than a jump (a shut door, a fence). Where the way ends at walls all round (a
+  well, a crater, a lake under cliffs) it is the natural land over the lowest and nearest of them (`_edge`, a level up counts
+  for `UP_COST` 4 cells). Not taken: a cell with a thing, a bush or another sack in it (`Placed.bare`), a slope the water beside is drawn
+  over (`_awash`), land whose trees are not there yet. With no dry ground within `FAR` (64) cells it floats where the bag was lost (`Search.floats`),
+  and is looked for again after `LATER_MS` (5 min; `AGAIN_MS` 10 s where land was not made yet). When: at once on a death (`fell`,
+  `FELL_US` 4 ms of that tick), so mostly before the death screen is up, and every sack in the chunks held each
+  `Session.SACK_CHECK` s (`look_round`), so one left on the ice goes ashore at the thaw and one of an older save too. A search takes
+  `STEP_US` 0.5 ms a frame (`HELD_US` 2 ms while the world stands; `Runner` calls `step`): the whole circle, 12 900 columns, is ~50 ms on a PC.
+  The owner's marks and the death screen follow (`Character.sack_lies`, known by `by` and the sack's day; also when
+  it went while they were away), a teammate's list too; the screen says «waits on the nearest dry ground» once it lies farther than
+  `DeathScreen.SACK_BESIDE` from where they fell. Nobody dies on land not made yet (`update`): the sack would be lost there.
 - `src/client/view/death_fx.gd` — a death's look behind the death screen (user's picks 2026-11-23): the body
   falls (`Player.DEATHS`, one at random, user's pick 2026-11-30: sat down, lay down and died; fell on the back;
   fell face down; the feet keep their place and the body goes over to the side; in water it lies as asleep;

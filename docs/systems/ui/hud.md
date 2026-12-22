@@ -301,12 +301,13 @@ the crafting tab's recipe and by a second tap within `InventoryWindow.DOUBLE_TAP
 bag or a chest that the first tap picked (`InventoryWindow.tap_slot`; not a held finger, which takes the stack up while
 sorting by hand; both through `Hud.open_book_at`, over the bag). Closed, it is kept hidden
 (`Hud.book_window`, `kept`) and shown again by `KnowledgeBook.reopen` (its first tab, no search, nothing to go back to)
-while what it was built of holds (`_built_of`: every mark's key, the recipes closed, the language, `ItemIcons.made`, the
-world); else a new one is made (optimization row 18: ~75 ms on a PC made anew). A tab's list makes its rows only as they come within a screen of the view and hides the rest (`_show_rows`; the search lays out the rows it leaves, `_filter`): «Things» of ~600 rows took ~0.8 s on a PC to open and ~0.4 s to show again when every row was built and laid out. A kit window hears no keys while hidden. It puts no shade
-of its own (`backdrop` none): a system window with a head (the title «Knowledge book» in the middle, a cross in the corner that closes the book from any screen; «Back» goes one screen back), the world behind blurs and darkens as behind the pause. Five joined tabs
+while what it was built of holds (`_built_of`: every mark's key, the recipes closed, the skills' levels, the language,
+`ItemIcons.made`, the world); else a new one is made (optimization row 18: ~75 ms on a PC made anew). A tab's list makes its rows only as they come within a screen of the view and hides the rest (`_show_rows`; the search lays out the rows it leaves, `_filter`): «Things» of ~600 rows took ~0.8 s on a PC to open and ~0.4 s to show again when every row was built and laid out. A kit window hears no keys while hidden. It puts no shade
+of its own (`backdrop` none): a system window with a head (the title «Knowledge book» in the middle, a cross in the corner that closes the book from any screen; «Back» goes one screen back), the world behind blurs and darkens as behind the pause. Six joined tabs,
+pictures all but the one shown, which has its name too (`_light_tabs`)
 (no tab of recipes apart: a thing's card holds its recipes whole, the user's pick 2026-12-03):
 «Things» (what has been in the bag, what a known recipe makes, and what a recipe one thing short makes,
-`Knowledge.almost`: a dark silhouette, the missing thing a red «?» in its recipe), «Stations» (had, or named by a recipe shown),
+`Knowledge.almost`: a dark silhouette, the missing thing a red «?» in its recipe; over them the nearest steps, see below), «Stations» (had, or named by a recipe shown),
 «Animals» (beasts, birds and insects, fish met: `Knowledge.creatures`, `creature_facts`) «Plants» (trees,
 bushes, herbs seen or gathered: `Knowledge.plants`) and «World» (short articles on how the world works: the
 `guide` records of the mods' data, `content/core/data/guide.yaml`, each open once the character lived through its
@@ -316,7 +317,10 @@ clothes, rain, snow, a wound, tiredness, a death, a campfire or a station had, a
 with the numbers of `vitals.gd`, «Skills», its articles and then a row for each skill (`@<skill id>`) whose card is built from
 the skill's record: its `grows` text, the character's level and what it does now
 (`skill_effects.gd`, shared with the character window's tooltips), how it fades, and what each level opens
-(`KnowledgeBook.skill_opens`: by name the recipes of the things seen, a count of the rest); «World», the rest); the server notes them (`src/shared/game/notice.gd`: once a
+(`KnowledgeBook.skill_opens`: by name the recipes of the things seen, a count of the rest); «World», the rest) and
+«Tips» (the loading screen's tips by topics, open from the start: a topic is a `guide` record of the section `tips`, its card a
+row for each of its `tips`, a picture and a sentence or two; the search looks through their words. A new tip is a line in
+`guide.yaml` and a key `core.tips.<name>`: it is then on the loading screen and in the book); the server notes them (`src/shared/game/notice.gd`: once a
 second the animals within `Notice.SEE` of a player are seen, those fleeing from a person fled, the trees and
 bushes within `TREES_NEAR` cells and the herbs within `HERBS_NEAR` seen; `WorldActions.met` for killed, tamed and
 gathered, `Wildlife.bit` for bit; «caught» comes from the bag: the animal's `catch` or `trapped` thing had).
@@ -353,6 +357,18 @@ by an older version of the marks (`BookMarks.VERSION`) is started anew. Tested i
 `content_test.gd` (`almost`); review shots `ui-book`, `ui-book-almost`, `ui-book-axe`, `ui-book-pc`, `ui-book-animals`, `ui-book-boar`,
 `ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`, `ui-book-world`, `ui-book-night`, `ui-book-locked`, `ui-book-skills`,
 `ui-book-axe-skill`, `ui-book-skill`, `ui-book-smithing`, `craft-new`.
+
+**The book's nearest steps** (decision 237, backlog 2ф item 2; the look and what counts as a step are the user's picks of
+2026-12-22): over the list of «Things» up to three things never had that are one link short, those that open the most
+first (`NearestSteps.of`, the rule in [crafting/workshop.md](../crafting/workshop.md)). A block of their own at the top of
+the list, which scrolls with it (`_build_steps`: the strip «Nearest steps» and a row of the list each, `_step_row`): the
+thing (a dark picture while no recipe known makes it) and under its name what is left (`_step_left`): «All that's left is
+to make it» green, «First: Cord» when a recipe known makes the one thing missing, else «One more thing is needed» (what,
+the book does not tell), «Smithing: level 1 of 3» amber. A tap opens the thing's card; wide, the first step's card stands
+beside the list as the book opens (`_show_first`). Only with every kind shown and no search (`_steps_shown`); with no step
+to tell the block is not there. Nothing is marked, counted or given for a step, and nothing shows outside the book
+(decision 92: the game sets no goals). Tested in `steps_test.gd` and `save_test.gd` (`_book_steps`); review shots
+`ui-book-steps`, `ui-book-steps-first`, `ui-book-steps-pc`.
 
 - The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `UiStyle.ACTION_LOOKS`): gold as usual, blue in the build mode, rust in the farming mode (green melted into the grass, the user's pick of 2026-12-10), burgundy with gold letters in a duel (`UiStyle.DUEL_LOOK`; then the hotbar's own bottom edge is burgundy too, `_draw_bar_edge`, and the hotbar shows both hands and the bag's weapons and medicine: `set_dueling`, [territory/respawn-pvp.md](../territory/respawn-pvp.md)). The build and farming modes' palette (`build_bar.gd` `_draw_frame`) has its bottom edge only in the same colour, solid, with no frame round it (the user's pick of 2026-12-21; edged all round until then, dotted with a thing chosen and the other kind's cells faded until the palette's tabs took the setting «Blocks and things apart» over, 2026-12-20).
 

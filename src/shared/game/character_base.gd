@@ -12,6 +12,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const SkillSet := preload("res://src/shared/game/skill_set.gd")
+const Finds := preload("res://src/shared/game/finds.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const Music := preload("res://src/shared/game/music.gd")
@@ -94,6 +95,9 @@ var inventory := Inventory.new()
 var vitals := Vitals.new()
 ## What the character has learned by doing (SkillSet), kept with the player.
 var skills := SkillSet.new()
+## How much is left until each thing found now and then comes (Finds): kept in the player's record, apart from the
+## state told the client.
+var finds := Finds.new()
 ## Playtest multiplier of the pace of work («Скорость игрока», as Body.speed_scale is of
 ## walking): swings, crafts and the like take 1/haste of their time.
 var haste := 1.0
@@ -248,6 +252,9 @@ const FIRESIDE_GOLD := 1.0 / 6.0
 ## Game days a death's sack lies before it is gone with what it holds (plan/design/
 ## character.md «Смерть»: 5 days, about 3 h 20 min at the default 40-minute day; backlog 2р item 1).
 const SACK_DAYS := 5.0
+## Real seconds a death's sack is kept for its owner and their team alone (backlog 2р item 2):
+## then the land's rights say who else may take it (WorldActions.may_take_sack).
+const SACK_SAFE := 300.0
 const Dice := preload("res://src/shared/game/dice.gd")
 ## When each of `sacks` is gone, in game days (Clock.now), in the same order; INF for a
 ## sack of an old save (it stays).
@@ -336,12 +343,13 @@ func _now() -> float:
 
 ## Lays a thing of `kind` (an item or a sack, see WorldData.drops; `data` how many, a
 ## sack's stacks, or {"n", "worn", "q"} for a worn tool or things of a quality, see
-## Inventory.drop_data) at the feet; returns where.
+## Inventory.drop_data) at the feet, on the floor under them (in a house or a cave, not on
+## what is over the head); returns where.
 ## A sack lies until `until` (game days, Clock.now; below 0: for ever) and knows who died
-## there (`grave`, see grave_of).
+## there (`grave`, see grave_of); one nobody gets to there is taken on by Sacks.
 func lay(kind: String, data: Variant, until := -1.0, grave := {}) -> Vector3:
 	var p := position
-	var h: float = world.ground_height(p.x / CELL, p.z / CELL)
+	var h: float = world.ground_height(p.x / CELL, p.z / CELL, floori(p.y / CELL + 0.01))
 	var at := Vector3(p.x, h * CELL if h >= 0.0 else p.y, p.z)
 	world.add_drop(kind, at, Dice.angle(), data, until, grave)
 	return at

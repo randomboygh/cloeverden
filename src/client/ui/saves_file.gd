@@ -13,7 +13,9 @@ extends RefCounted
 ## taking is an object of this script that does a few files a `step`, so the menu shows how
 ## far it is and the frame never stops long. Taking in: a world of here stays when it was saved
 ## later than the file's (else the file's takes its folder whole); the mods' and the settings'
-## files of the zip take the place of those here, the settings last; nothing else is written
+## files of the zip take the place of those here, the settings last; the device's key by which
+## servers know the player (PlayerKey) comes only to a device that has none, so nobody turns into
+## another player by taking a file in; nothing else is written
 ## (the paths of KEPT, the mods' valid paths), and each file's size is read from the zip's
 ## own list before it is unpacked (ModZip.sizes_at). The caller then starts the game again
 ## from the menu (Main.restart), which reads them all anew.
@@ -30,10 +32,12 @@ const PicturePick := preload("res://src/client/ui/editor/picture_pick.gd")
 
 ## The folder of the worlds under user:// (WorldStore.root's name).
 const WORLDS := "saves"
-## What of user:// the zip holds: the worlds and the settings' files (Settings, ServerList's
-## keys to servers, the server's config, BookMarks, Updates). A file the game keeps for the
+## The file of the device's key pair (PlayerKey.path's name).
+const KEY := "player.key"
+## What of user:// the zip holds: the worlds and the settings' files (Settings, ServerList,
+## the player's key, the server's config, BookMarks, Updates). A file the game keeps for the
 ## player from now on goes here too; caches, logs and the journal stay out.
-const KEPT := [WORLDS, "settings.cfg", "servers.cfg", "server.cfg", "book.cfg", "versions.cfg"]
+const KEPT := [WORLDS, "settings.cfg", "servers.cfg", KEY, "server.cfg", "book.cfg", "versions.cfg"]
 ## The zip's own note, what it says it is, and the way its files are laid out.
 const MANIFEST := "saves.json"
 const KIND := "saves"
@@ -189,6 +193,8 @@ func take(zip: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
 		if path == "" or size < 0 or size > FILE_MAX or total + size > ALL_MAX \
 				or (name.begins_with("content/") and size > ModFiles.FILE_MAX):
 			out.skipped += 1
+			continue
+		if name == "user/" + KEY and FileAccess.file_exists(path):
 			continue
 		var parts := name.split("/")
 		if parts[0] == "user" and parts[1] == WORLDS and parts.size() > 3:

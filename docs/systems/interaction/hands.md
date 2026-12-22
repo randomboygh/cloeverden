@@ -7,6 +7,18 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   fruit it still had (`FRUIT_FALLS`). A piece of wood lying in the woods
   (`Growth.piece_look`) is chopped up in half its species' blows: its log cell goes, the logs and twigs its kind
   gives (TreeLooks `pieces`: `logs`, `twigs`) lie along it (`Felling.cut_piece`).
+- `src/shared/game/finds.gd` — what is found now and then, without the long unlucky runs (decision 240): for each such
+  thing the character remembers how much is left until the next one, in averages (`Character.finds`, `Finds.left`). A
+  try takes its chance off the number; at zero the thing is found and a new number from 0 to `MOST` (2) is drawn. So the
+  average is what the chance says, and no wait is longer than two averages: flint in dirt (0.15) by the 14th cell,
+  lodestone (0.01) by the 200th. It decides a material's `bonus` and `finds` (`dig`), the `finds` of wild plants
+  (`mow`, `Plants.harvest`'s `found`), the seeds under a felled tree (`seed_chance`, `Felling.fell`'s `found`) and what a
+  pan washes out (`pan_wash`; one the bag has no room for comes with the next wash, `lost`). The number goes with the
+  item, whatever it is looked for in; a try where it cannot come (`found_here`, a stretch of river that gave its gold)
+  does not count, and a chance raised by a skill just counts for more. A new thing of this kind is rolled by
+  `who.finds.found(id, chance)`, never by `Dice.unit()`. Rolled as ever: bites and hunting, treasure, illnesses, the
+  insect net, a skill's extra piece, a plant's own `gives`, a tree a storm blew over. Saved in the player's record as
+  `finds`, not told the client; a record without a number draws it at the first try.
 - `src/shared/game/world_actions.gd` — the rules of the hands: `dig` / `dig_at`, `place_at` / `can_place`,
   `chop`, `fell`, `mow` / `mow_swing`, `act_in_front`, `place_in_front`, `swing_air`, gathering from bushes
   and trees (bare hands shake a tree, backlog 2г.2: its species' `shake` [least, most] things fall off the
@@ -195,7 +207,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   currents, answer 5А: `_feel_flow` in `step_boats` gives a body in water or on a vessel the river's current
   there (the water looked up where the player is, `Body.depth_at`: the host's own body is never stepped on the server; `Character.flow`, `Body.flow`, `currents` — the session's `Currents`; to the client by the event
   `flow`); `step_drift` once per `DRIFT_EVERY`, within `DRIFT_CHUNKS` chunks of the players, sinks what lies over
-  open water to the bottom (left on the ice before the thaw, a sack too) and carries piles on a river's bed
+  open water to the bottom (left on the ice before the thaw; a death's sack goes ashore, `sacks.gd`) and carries piles on a river's bed
   while the water ahead is of the same level, ice holds; cargo, backlog 2к item 3: a vessel of `cargo` slots (raft 2,
   boat 6) holds an `Inventory` in its record (`Vessels._hold`, saved with it in `to_list` when laden, told to every
   client as `vessel_cargo` by `Vessels.loaded`, spoiling as in the open by `Vessels.spoil`, a step of the session);

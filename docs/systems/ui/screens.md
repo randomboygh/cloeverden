@@ -10,7 +10,8 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   the menu is not built: `Main.begin_world` starts loading only when the player has chosen a world —
   «Play/Continue», a world from «Worlds» or «New world»; another world — a restart of the scene, which at once
   opens the loading screen. The loading screen in place of the menu: a map around the start with the seed,
-  under it a tip (the height by the longest, the text centred), below a bar in two lines — what is being done,
+  under it a tip (the height by the longest, the text centred; those of the knowledge book, `MenuLoading.tips`, in a
+  shuffled order, a new one every 6 s, a long one a little longer), below a bar in two lines — what is being done,
   seconds and percent — and a cross to cancel: `Main.cancel_loading` restarts the scene with no world, the menu
   opens on the page it came from (`MainMenu.back_to`). Only the first cancel counts (`Main.cancelled`) and the
   scene restarts once (`Main.restarting`): taps queued behind a long loading frame come together (save_test `_cancel_twice`). The bar goes evenly: the parts of loading (the steps of
@@ -31,7 +32,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   a move to another world, to a server and on creating a server; before that they are not there, and it is not
   saved: after the game restarts they are gone again; the switches kept by «Save» of «Testing» are used
   only in this mode: loaded but not applied before it, applied at once when the egg turns it on,
-  `Settings.set_testing`), the logo's shudder and a scatter of feathers that then,
+  `Settings.set_testing`; a server that lets the player cheat shows the buttons without it, `Settings.testing_here`), the logo's shudder and a scatter of feathers that then,
   swaying and turning, sink down among the fluff (`MainMenu._explode`); each touch is a light vibration, the
   burst a strong one (by the setting «Vibration»); after 12 s the sparrow flies back. In this developer mode
   the build number is written small under the logo, at the right edge (`MainMenu.version_text`, from
@@ -53,7 +54,8 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   `world_setup.gd` over it without «Character» (`with_character` false, titled «New world»), its button «Choose this world»; the world set up comes first in
   the list and the server makes it with its mods on start, over a save of its seed only after the setup's
   second tap) over the saved worlds, a button each; «Settings» —
-  everything else the server takes (`Config` and its `rules`): the port, players, how often to save, the length
+  everything else the server takes (`Config` and its `rules`): the port, players, how often to save, «Cheats» — whom
+  the server lets use «Testing» (nobody, the host, chosen players, everyone; `_build_cheats`, [../network/testing.md](../network/testing.md)), the length
   of a day, «Real weather outside» (`Config.real_weather`), «Animals attack», «Tool wear», PvP, damage in
   combat, the newcomer's shield, how long combat lasts, land (lands first, per level, reach, levels, when
   abandoned, the step and kind of decay), «Defaults» (two touches); the values from `user://server.cfg`
@@ -63,7 +65,8 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   «Server», «Settings» and «Access»; «Server»: «Copy the address», «From the internet:» (the tunnel's address, «still
   starting…» or why not) and «Copy the link», players with «Kick» and «Ban» (two touches), the log (12 lines) and the
   command field; «Settings»: the same rows as before it starts, each change made at once
-  (`ServerMain.apply_settings`, the port faded until a restart), the sections parted by `Kit.section`; «Access»: «Whitelist only», the list with «Remove» and the field «Add», the banned with
+  (`ServerMain.apply_settings`, the port faded until a restart; «Cheats» by the command `cheats`, with a switch for each player while
+  it is «chosen players»), the sections parted by `Kit.section`; «Access»: «Whitelist only», the list with «Remove» and the field «Add», the banned with
   «Unban» and the field «Ban» (the same commands `whitelist`, `ban`, `unban`, `Server.access`); under all
   «Play», «Stop the server» (two touches), «Back»; the same window is the «Server» item in the pause menu;
   taller than the screen — it scrolls, the bar does not cover the rows, `UiStyle.bar_room`; the rows inset as the settings', `UiStyle.inset_room`), `world_setup.gd`

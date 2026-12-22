@@ -10,7 +10,9 @@ extends RefCounted
 ## player's own, the things placed, the clock, the animals). The bytes
 ## are var_to_bytes of the Array: Vector3i, Dictionary and String go through as they are.
 ## Over a socket (С3) each message is one binary WebSocket frame; the first request on
-## it is HELLO, and nothing else is read until the server has welcomed the player.
+## it is HELLO, said in plain; from the server's answer on every message is sealed (Seal: a tag
+## at its end), the first of them ENTER, and nothing else is read until the server has
+## welcomed the player.
 
 ## The protocol's version: a client and a server of different versions do not play.
 ## 3: the client says PING when it has said nothing for a while (2026-11-27 audit NET-14).
@@ -29,7 +31,9 @@ extends RefCounted
 ## 12: a weapon drawn before the shot (DRAW, SHOOT; flag DRAWING in PEOPLE).
 ## 13: a crack's step and the build days of a chunk's cells in CRACKS.
 ## 14: duels by consent (DUEL_ASK, DUEL_ANSWER, DUEL_YIELD, DUEL, DUEL_OVER).
-const VERSION := 14
+## 15: whether the player may cheat on the server (CHEATS_MAY), and CHEATS with only what changed.
+## 16: a player is known by the key pair of their device (HELLO, ENTER, Seal), not by a key the server gave.
+const VERSION := 16
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -44,6 +48,9 @@ const CLOSE_RENEW := 4010
 ## game joins again by itself, as after a connection lost.
 const CLOSE_SILENT := 4004
 const CLOSE_SLOW := 4005
+## The close code of a connection a message came over without the seal's right tag (Seal):
+## changed or added on the way, or its sender has not the key they named. The game joins again.
+const CLOSE_SEAL := 4006
 ## Seconds of silence after which either side takes a connection for dead (a phone gone
 ## off the network, a page hidden), and seconds a client says nothing before it says
 ## PING: the server sends its clock four times a second, so it is never this quiet.
@@ -52,19 +59,23 @@ const PING_EVERY := 5.0
 ## The file CI writes the build's version into (tools/build_info.py); "dev" without it.
 const BUILD_INFO := "res://build_info.json"
 
-## The first request over a socket: [VERSION, the version of the code a client and a
-## server share (code_version), the
-## player's name, the key the server gave the player before ("" the first time), the
-## server's password ("" when it asks none), the hash that names the mods' files the game
-## plays with (Content.playing), the looks a new character takes (Looks; one the server
-## knows keeps its own; may be left out)]. The reply is the welcome: {"ok": true,
-## "id", "key" (keep it for this server), "name" (as the server took it), "title" (the
-## server's name), "seed",
+## The first request over a socket, said in plain: [VERSION, the version of the code a client
+## and a server share (code_version), the player's name, the public half of their device's key
+## (Seal.PUBLIC bytes: who they are), Seal.SALT random bytes]. The first two keep their places from
+## version to version, so a game and a server of different ones tell each other so. The reply is
+## {"ok": true, "secret": the connection's secret hidden in that public half}, and from it on both
+## seal every message; or the refusal WHY_VERSION (below), after which the server closes.
+const HELLO := "hello"
+## The first request sealed, right after: [what shows that the player knows the server's password
+## (Seal.proof), the hash that names the mods' files the game plays with (Content.playing), the
+## looks a new character takes (Looks; one the server knows keeps its own), the keys servers gave
+## this player before protocol 16 (OldKeys.hide)]. The reply is the welcome: {"ok": true, "id",
+## "name" (as the server took it), "title" (the server's name), "seed",
 ## "settings", "mods" (the bundles of the world, in order), "materials" (the ids in the
 ## order the cells are numbered), "spawn", "at" (where the character is)}; or the
 ## refusal {"ok": false, "why": one of the reasons below}, after which the server closes.
-const HELLO := "hello"
-## Why a server refuses a player (HELLO): the protocol or the shared code is another (the
+const ENTER := "enter"
+## Why a server refuses a player (HELLO, ENTER): the protocol or the shared code is another (the
 ## refusal also has the server's "build" (build_version), "merged" (build_merged) and
 ## "protocol" (VERSION), so the game tells who of the two is to update), the
 ## password is wrong, the server is full, the name is empty.
@@ -82,7 +93,7 @@ const WHY_WAIT := "wait"
 ## The game plays with other mods' files than the server (decision 189): the refusal also
 ## has "mods" (the server's bundles, in order), "content" (the hash that names its files,
 ## ModFiles.digest) and "size" (their bytes), and the server does not close: the game asks
-## for the files it lacks (MOD_LIST, MOD_FILES) and says hello again with them.
+## for the files it lacks (MOD_LIST, MOD_FILES) and asks to be let in again with them.
 const WHY_MODS := "mods"
 
 ## The requests, each with its args. The rules they reach are in src/shared/game/; what
@@ -400,13 +411,14 @@ const LAND_COLOR := "land_color"
 ## they had it.
 const FIGHT_BRAVE := "fight_brave"
 ## Shows the player what the animals near have in mind, or stops (the AI's debug,
-## decision 184): [on]; true when it is on now. Only in a single game and for a host of a
-## server (Requests.may_debug), never for a player.
+## decision 184): [on]; true when it is on now. Only in a single game and for one who may
+## cheat on the server (Requests.may_debug).
 const AI_DEBUG := "ai_debug"
-## The playtest page's switches, on a playtest server only (src/server/cheats.gd,
-## Requests.may_cheat): [{speed, air, skill, heavy, endless, hunger, thirst, fatigue, cold,
+## The playtest page's switches that changed, from one who may cheat here (src/server/cheats.gd,
+## Requests.may_cheat, CHEATS_MAY): [{speed, air, skill, heavy, endless, hunger, thirst, fatigue, cold,
 ## free_build, tool_wear, instant_craft, free_items, animal_attacks, boost, and once:
-## season, weather, moon, hour, at (a teleport: Vector3)}]; true when taken.
+## season, weather, moon, hour, at (a teleport: Vector3), world_back (the world's switches as the
+## server has them)}]; true when taken.
 const CHEATS := "cheats"
 ## The playtest kit put into the bag (Cheats.give_kit, «Выдать инструменты»), with the
 ## playtest switches' right (Requests.may_cheat) []; true when given.
@@ -695,6 +707,11 @@ const MODS := "mods"
 ## whenever they change (a playtest switch, the host's window). A game joined over a
 ## socket shows by them what may be done (the craft tab's «get», free building).
 const RULES := "rules"
+## Whether the player may use the playtest switches here (CHEATS, KIT, CLEAR_LAND, AI_DEBUG), by the
+## server's one setting (Config.cheats, Server.may_cheat): [may, the setting ("off", "host",
+## "listed", "all"), the clock's own pace (Config.day_speed), which CHEATS' «boost» multiplies];
+## after the welcome and whenever it changes.
+const CHEATS_MAY := "cheats_may"
 ## The client leaves on purpose: [] (the server lets the character linger a while less).
 const BYE := "bye"
 ## The client is still there: [], when it has sent nothing for PING_EVERY seconds.
@@ -767,7 +784,7 @@ static func build_version() -> String:
 ## The version of the code a client and a server must share to play together: the hash of
 ## src/shared/ and src/server/ CI writes (tools/build_info.py "code"; decision 227), so
 ## builds that differ only in the client (interface, drawing, sound) play together; the
-## mods are matched apart (HELLO's hash, WHY_MODS). "dev" from the editor or a test; a
+## mods are matched apart (ENTER's hash, WHY_MODS). "dev" from the editor or a test; a
 ## build_info.json of before the hash gives its build's version, as then.
 static func code_version() -> String:
 	var data := build_info()
@@ -798,9 +815,14 @@ static var _build_info: Variant = null
 
 
 ## Whether message `bytes` is an INPUT event (Server counts them apart), told by its
-## first bytes without decoding it: an array of two whose first is the word INPUT.
+## first bytes without decoding it: an array of two whose first is the word INPUT; one of
+## more than INPUT_BYTES is none (reading it would be work nobody counts).
 static func is_input(bytes: PackedByteArray) -> bool:
-	return bytes.size() > _INPUT_HEAD.size() and bytes.slice(0, _INPUT_HEAD.size()) == _INPUT_HEAD
+	return bytes.size() > _INPUT_HEAD.size() and bytes.size() <= INPUT_BYTES and bytes.slice(0, _INPUT_HEAD.size()) == _INPUT_HEAD
+
+
+## Bytes an INPUT has at most (about 400 with the ids of two things in the hands).
+const INPUT_BYTES := 1024
 
 
 ## The first bytes of every INPUT event (see is_input).

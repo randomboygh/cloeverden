@@ -73,7 +73,9 @@ func _init(t: Callable) -> void:
 
 ## Asks the server for `kind` with `args` (Protocol); the Reply.
 func request(kind: String, args: Array) -> Reply:
-	sending.emit()
+	if kind != Protocol.ENTER:
+		# To be let in is asked first of all: the player has no body on the server before it.
+		sending.emit()
 	_seq += 1
 	requests += 1
 	var reply := Reply.new()

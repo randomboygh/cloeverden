@@ -73,7 +73,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
 - `src/server/server.gd` — the server over the network, a chain of parts (`server_base.gd` the limits, `Peer`,
   `Account` and the fields ← `server_access.gd` access lists, roles, the security log ← `server_accounts.gd` kick,
   stop, a lost connection and lingering ← `server_mods.gd` mod reloads and files ← `server_commands.gd` the host's
-  commands, chat, bots ← `server_handshake.gd` messages, the hello, refusals ← `server.gd`; callers preload
+  commands, chat, bots ← `server_handshake.gd` messages, the hello and the ask to be let in, refusals ← `server.gd`; callers preload
   `server.gd`): `listen()` on the config's port (`TCPServer`), `poll()`
   accepts links every frame (`WebSocketPeer.accept_stream`, the outgoing buffer `BUFFER` 4 MB for С3.2's
   chunks, the incoming `INBOUND` 256 KB; with no greeting no more than `PENDING_MAX` 16 links (the oldest silent one is
@@ -81,20 +81,20 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   all come from it); the WebSocket handshake within `HANDSHAKE_WAIT` 3 s; messages no more often than `MSG_RATE` 300 a second, the extra are not read, a flood
   `FLOOD_KICK` 3 s — disconnection with code 4003; `input` is counted apart, `INPUT_RATE` 120 a second, the extra
   let go unread and counted a quarter towards the flood, so a fast screen's moves never take a request's room,
-  `Protocol.is_input` by the first bytes, audit 2026-12-03 NET-103), before the welcome it reads only `hello` (anything else, or
-  after `HELLO_WAIT` 10 s — closes with code 4000), checks the version, the name (up to `NAME_MAX` 24 characters,
+  `Protocol.is_input` by the first bytes, audit 2026-12-03 NET-103; the requests of one connection take at most
+  `WORK_SHARE` ¼ of the server's time, past that they wait for their turn, `_take_in_turn`, `_take_waiting`), before the welcome it reads only `hello` and, sealed, `enter` (anything else, or
+  after `HELLO_WAIT` 10 s — closes with code 4000; a message without its seal's tag — with `CLOSE_SEAL` 4006, [identity.md](identity.md)), checks the version, the name (up to `NAME_MAX` 24 characters,
   `Protocol.clean_text`; not from `RESERVED_NAMES` and not taken by another key in the world), the password
-  (in constant time; after `PASSWORD_TRIES` 8 wrong in a minute from an address, new players from there wait, a
-  player with a known key gets in; this machine's — a tunnel's — count by the name tried, all of them up to
+  (its proof, in constant time; after `PASSWORD_TRIES` 8 wrong in a minute from an address, new players from there wait, a
+  player the world knows gets in; this machine's — a tunnel's — count by the name tried, all of them up to
   `PASSWORD_TRIES_LOCAL` 40), no more than `NEW_PLAYERS` 10 new per minute from an address (this machine's
-  `NEW_PLAYERS_LOCAL` 30), a key let in says hello again `REJOIN_BURST` 4 times, then once a `REJOIN_GAP` 2 s (each rejoin brings the whole
-  join, NET-102), and the room (`_refusal`); a key of the server's shape (32 hex digits) the world does not
-  know is taken as it comes, and the keys of those here when the server went over to another world
-  (`moved_keys`, `ServerMain.renew`) count as known, so roles and characters follow the players between the
+  `NEW_PLAYERS_LOCAL` 30), a player is let in again `REJOIN_BURST` 4 times, then once a `REJOIN_GAP` 2 s (each rejoin brings the whole
+  join, NET-102), and the room (`_refusal`); those here when the server went over to another world
+  (`moved_keys`, `ServerMain.renew`) count as known, so roles follow the players between the
   server's worlds (NET-105),
-  makes an `Account` (number, name, key — 16 random bytes in hex, a `PlayerLink` with the start bag, the body at
-  the start point `teleport` → the event `teleport`, home) or finds it by the key (the same link from another
-  device — the old one is closed with code 4002); the reply to `hello` goes **before** the entry events (the
+  makes an `Account` (number, name, key — the hash of the device's public key, a `PlayerLink` with the start bag, the body at
+  the start point `teleport` → the event `teleport`, home) or finds it by the key (the same player from another
+  tab — the old link is closed with code 4002); the reply to `enter` goes **before** the entry events (the
   client learns who it is before the copies fill), to any other request the events go before the reply, as
   through the loop (`link.flush(0)`: what the request changed, without the world's stream and without searching the
   zone for chunks to send or forget, which only the frame's flush does, audit NET-3); `input` and requests — to the
@@ -122,29 +122,32 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   are closed), `help`; С5.3 (can be with `/`): `give <who> <item> [how many]` (the item by id, the end of the
   id or the title, `Character.give`), `tp <who> <x> <y> <z>` (cells) or `tp <who> <to whom>` (`teleport` →
   `teleport` to the client), `ban <who or name>` (the key and name, the player is put out), `unban <name>`,
-  `bans`, `whitelist on|off|add <name>|remove <name>` (switching on puts those on the server into the list);
+  `bans`, `whitelist on|off|add <name>|remove <name>` (switching on puts those on the server into the list),
+  `cheats off|host|listed|all|add <who>|remove <name>` — who may use «Testing» here (`may_cheat`, `Config.cheats`,
+  [testing.md](testing.md)); a player named by a number is the one of that number, never one who took it for a
+  name (`_find`);
   С6: `op <who>`, `deop <name>`, `hosts` — who may give commands in the chat; `security [kind or name]` — the
   security log (`flag`, `security_log`, [../security/ANTI_CHEAT.md](../../security/ANTI_CHEAT.md)); `reload` —
   reread the mods' data from disk (`reload_mods`, hot reload, decision 184: `Mods.rescan(true)` and
   `Session.reread`, to the players the line «The server reread the mods' data»; `mods_reread` reads the list
   of the files again and, when they changed, sends every player's game the event `mods`, decision 189). The rights are one table
   `COMMANDS` with roles (`role_of` by the key: a host by `op`, the owner — who made the server in the game, the
-  terminal): `op`, `deop`, `stop` — to the owner and the terminal
+  terminal): `op`, `deop`, `cheats`, `stop` — to the owner and the terminal
   ([../security/COMMAND_PERMISSIONS.md](../../security/COMMAND_PERMISSIONS.md)). Who may enter — `access`
   (`banned_keys` key → name, `banned_names`, `listed_only`, `listed`, `listed_keys` name → the key with which
-  the listed name came first, `hosts`, `owners` and `authors` key → name; names in lower case), kept in the world's save
+  the listed name came first, `hosts`, `owners`, `authors` and `cheaters` key → name; names in lower case), kept in the world's save
   `access.json` (`ServerStore.read_access`/`write_access`, read at start by `load_access`; moving to another
   world, `ServerMain._swap_world` carries every list over and writes them into the new world's `access.json`); the refusal of
-  `hello` — `banned` or `list` (the words on the client: «The server's host has blocked you», «The server lets
+  `enter` — `banned` or `list` (the words on the client: «The server's host has blocked you», «The server lets
   in only its own…»). In the «Create a server» window the same commands are a field under the log. The log is
   the lines `lines`, the scene prints them with the time.
 - `src/server/content_host.gd` — what the server gives of its mods' files (decision 189, `Server.content`):
   the list of the files its world plays with (`ModFiles.of_set`: every YAML under `content/`, the pictures and
   sounds of the world's bundles and of their mods), the hash that names them (`digest`), the list packed for
   the wire (`packed`), read at `listen()` and again by `read()` (the host's `reload`, `Server.mods_reread`). At
-  `hello` the server compares the game's hash with its own: another one — the refusal `mods`, the link stays
-  open without a character (`Peer.fetching`, up to `FETCH_LIFE` 60 s plus the files' size at `FETCH_SLOWEST` 16 KB/s and never past `FETCH_WAIT` 900 s, `FETCH_IDLE` 30 s asking for no piece — the list asked again and a hello said again do not count, NET-104 — `FETCHING_MAX` 32 such links, `FETCHING_PER_ADDRESS` 4 from one address but this machine's) and takes only `mod_list`, `mod_files`
-  and another `hello` (`Server._mods_asked`; the same two events are taken from a player in the world after a
+  `enter` the server compares the game's hash with its own: another one — the refusal `mods`, the link stays
+  open without a character (`Peer.fetching`, up to `FETCH_LIFE` 60 s plus the files' size at `FETCH_SLOWEST` 16 KB/s and never past `FETCH_WAIT` 900 s, `FETCH_IDLE` 30 s asking for no piece — the list asked again and an `enter` said again do not count, NET-104 — `FETCHING_MAX` 32 such links, `FETCHING_PER_ADDRESS` 4 from one address but this machine's) and takes only `mod_list`, `mod_files`
+  and another `enter` (`Server._mods_asked`; the same two events are taken from a player in the world after a
   reload). Files go by pieces of `PIECE` 96 KB (several small files in one message, YAML packed with zstd), to
   each link no faster than `RATE` 2 MB a second and not while it has `BUFFERED_MAX` 512 KB waiting
   (`pieces`, called from `Server.poll`; `Feed` — one link's queue); a link gets the list `LISTS_MAX` 8 times at
@@ -191,7 +194,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   save; audit NET-4, DATA-103), the records of the players that changed since the save
   before (online and those who left) — `world.json` (the seed,
   settings, bundles, materials, the clock, things with the chests' contents, `next_player`) and the record of
-  each player in the world `players/<sha256 of the key, 32 characters>.json` (number, name, the body's place,
+  each player in the world `players/<the first 32 characters of the hash in their key>.json` (number, name, the body's place,
   bag, strength, character, knowledge, the queue — the sections as in `save_game.gd`), everything first
   beside (`.tmp`), then, only when every write went well, moved into place together (`SaveWriter`,
   `WorldStore.move_all`), `world.json` last and the one before it kept as
@@ -218,7 +221,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   (`Clock.real_time`, `Clock.real_season`; the switches «Real time», «Real season» of «Create a server»); `day_minutes` — `--day-minutes N`: the length of a day in minutes, 40 as
   in the game by default (`Config.day_speed` → `Clock.time_speed` when the world opens; «Create a server» takes
   it from the «Settings» tab, and while a server has never been created — the host's «Length of a day»; the
-  cheats' «Time speed» is a multiplier on it); `season_days` — `--season-days N`: the days of a season, 1..91, 14
+  cheats' «Time speed» is a multiplier on it); `cheats` — `--cheats off|host|listed|all`: who may use «Testing» here
+  ([testing.md](testing.md)), nobody by default, everyone with `--playtest`; `keep(key)` writes one setting a command
+  changed into the file read, without this run's arguments; `season_days` — `--season-days N`: the days of a season, 1..91, 14
   by default (`Clock.season_days`, the host's «Season length» likewise) of the command line (`take_args`; `--config` is read first);
   `world_path()` — the save's folder: a name under `WorldStore.root`, a path or the folder of a seed and
   settings (`WorldStore.world_dir`). The «Create a server» window (С5) writes the same file.

@@ -39,12 +39,13 @@ shown to the team `marks_share` → `team_marks`: version 9; a piece of the expl
 → the event `map_piece` to that teammate: version 10; trading `trade_ask`, `trade_answer`, `trade_put`,
 `trade_ready`, `trade_cancel` → `trade`: version 11; a weapon drawn `draw` [bool] (SPARING) and shot `shoot`
 [point aimed at] (PACED), the time between them the draw the server counts: version 12, [territory/teams-land.md](../territory/teams-land.md); duels
-`duel_ask`, `duel_answer`, `duel_yield` → `duel`, `duel_over`: version 14, [territory/respawn-pvp.md](../territory/respawn-pvp.md)), a line to the team (`team_chat`) — to all its members in the
+`duel_ask`, `duel_answer`, `duel_yield` → `duel`, `duel_over`: version 14, [territory/respawn-pvp.md](../territory/respawn-pvp.md); whether the
+player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)), a line to the team (`team_chat`) — to all its members in the
 world; in `heard` the fourth field is «said to the team», in `person` the fourth is «in my team». Land (Т2, Т3):
 the requests `land_paint`, `land_rights`, `land_color`, the events `claims`, `squares`, `land`. PvP (Т5): the
 request `fight_brave`, the event `fight`. AI debugging (decision 184): the request `ai_debug` [on] — only with
-`Requests.may_debug` (single player — `LocalHost.join`; on a server the host, `Server` sets it before every
-message by `is_host`, a host who is removed loses even a switched-on debug), the event `minds`
+`Requests.may_debug` (single player — `LocalHost.join`; on a server one who may cheat there, `Server` sets it before
+every message by `may_cheat`: taken away, even a switched-on debug goes), the event `minds`
 (`Wildlife.mind`) once per 0.25 s. An author's own mod (stage 2 item 3, step 7): the request `mod_put` [mod,
 piece, pieces, bytes] — only with `Requests.may_author` (the owner or an author named by `author`, `Server.may_author`, set
 like `may_debug`; others are answered `{error: [editor_server_authors_only]}`), the editor's zip in
@@ -59,16 +60,18 @@ length up to `CHAT_MAX` 160.
   Loads only `content/`. Through a socket each message is one binary frame; the first request on it is
   `hello` ([protocol version, the version of the shared code `code_version()` — the hash of `src/shared/` and
   `src/server/` that `tools/build_info.py` writes into `build_info.json`, «dev» without it, so builds that differ
-  only in the client play together (decision 227); a name, the key from last time or "", a password, the hash of the mods' files the game plays with —
-  `Content.playing()`, the looks a new character takes — `Looks`, may be left out; a character the world
-  knows keeps its own]), the reply is a welcome `{"ok": true, "id", "key",
-  "name", "seed", "settings", "mods", "materials", "spawn", "at"}` or a refusal `{"ok": false, "why": version |
+  only in the client play together (decision 227); a name, the public half of the device's key, random bytes]), the
+  reply `{"ok": true, "secret"}` or the refusal `version`. From it on every message, both ways, ends with a tag
+  (`Seal`, protocol version 16, [identity.md](identity.md)); the first sealed one is `enter` ([the password's proof, the
+  hash of the mods' files the game plays with — `Content.playing()`, the looks a new character takes — `Looks`; a
+  character the world knows keeps its own, the keys servers gave before protocol 16, hidden — `OldKeys`]), the reply is
+  a welcome `{"ok": true, "id", "name", "seed", "settings", "mods", "materials", "spawn", "at"}` or a refusal `{"ok": false, "why": version |
   password | full | name | banned | list | taken | wait}` (`taken` — the name is taken by another in the world
-  or it is the server's name or a translation key — so a name the game gave when the player set none (`[host]`, `[player_n2]`) goes in words, a player's with four figures from the key, `ServerLink.sent_name`; `wait` — many wrong passwords or new players in a row), after which the server
+  or it is the server's name or a translation key — so a name the game gave when the player set none (`[host]`, `[player_n2]`) goes in words, a player's with four figures from the device's key, `ServerLink.sent_name`; `wait` — many wrong passwords or new players in a row), after which the server
   closes the link (the refusal `version` also carries the server's `build`, `merged` and `protocol`, by which the
   game says who is to update, `ServerLink.version_note`); the refusal `mods` (decision 189: the game's mod files are not the server's) also carries
   `mods` (the server's bundles), `content` (the hash of its files) and `size`, and does not close the link: the
-  game takes the files it lacks and says `hello` again (the events `mod_list` [] → [size, bytes], `mod_files`
+  game takes the files it lacks and says `enter` again (the events `mod_list` [] → [size, bytes], `mod_files`
   [[hash…]] → `mod_data` [[hash, offset, the file's size, the piece's size before packing, the piece]…]; `mods`
   [hash, size, bundles] — the server's files changed, to a game in the world; `rules` [Rules.to_dict] — the
   rules of play the server runs, after the welcome and whenever they change: a game joined over a socket shows
@@ -77,7 +80,7 @@ length up to `CHAT_MAX` 160.
   the request `time` [] — the server's clock in seconds, answered at once (protocol version 5: the client times
   melodies by it, `ServerTime`, [audio.md](../audio.md)),
   `kick` [why] — the server put it out. Close codes the game joins again after: `CLOSE_SILENT` 4004 (nothing heard
-  for `DEAD_AFTER` 20 s), `CLOSE_SLOW` 4005 (a frame the link could not take), `CLOSE_RENEW` 4010. Builds of different versions do not play together
+  for `DEAD_AFTER` 20 s), `CLOSE_SLOW` 4005 (a frame the link could not take), `CLOSE_SEAL` 4006 (a message without the right tag), `CLOSE_RENEW` 4010. Builds of different versions do not play together
   (decision 153, 5А: the code must be the same; the data may differ since decision 189). The world through a socket: `chunk` [key, size, bytes] — a chunk's record `WorldGen.pack` in
   `var_to_bytes` and zstd (the same as in the save), `forget` [key], `cells` [[cell, material]…], `drops`
   [key, list] (through the loop — only [key]: the world is one), `taken` [id, from where]. Other players:
