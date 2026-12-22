@@ -8,6 +8,7 @@ extends VBoxContainer
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const Covered := preload("res://src/client/common/covered.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
 
 ## How many buttons show at once, unless the owner gives a height (fit_height).
 const SHOWN := 6
@@ -133,6 +134,9 @@ func _show() -> void:
 	_down.visible = paged
 	_up.disabled = _first <= 0
 	_down.disabled = _first >= wanted.size() - shown
+	# A button with a dot out of sight: the arrow towards it is the way there.
+	Dot.gather(_up, wanted.slice(0, _first) if paged else [])
+	Dot.gather(_down, wanted.slice(_first + shown) if paged else [])
 
 
 ## A finger dragged along the column moves it a button for each button it passes.

@@ -171,28 +171,79 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
 
 ## Dots and novelty marks
 
-- `Kit.dot(c, on)` — the red dot of something unread in the top right corner of a button, a tab or a row (a newer
-  build behind «What's new», a fresh entry of the knowledge book, a new recipe). `Kit.dots_on` false (the setting
-  «Interface» → «What's new marks» set to «off») hides every one.
-- `src/client/ui/news_marks.gd` — `NewsMarks`, the novelty marks: a part of the interface new, improved, changed,
-  fixed or made faster lately is lit in its kind's colour (the colours of «What's new»'s icons; "changed" lilac):
-  a button, a tab or a cell gets a frame inside its own (`paint(c, id)` / `watch(b, id)`, seen when pressed), a row
-  of a list a shade and a line along its bottom reaching a little past its ends (`paint(row, id, "fill")`, drawn by
-  the row's box behind its parts). The way to a hidden one (the menu button, the pause's «Settings», the knowledge
-  book's button, the tab) carries a dot of that colour (`paint(c, path, "dot")`, `under(path)`): a light or a dot, never both
-  (user 2026-12-21).
+**One rule for every dot** (the owner's picks, 2026-12-22). A dot says: behind this closed door — a button, a tab, a
+kind, a row, a cell — there is something you have not seen yet. Shown alive in the gallery's «Dots».
+
+1. **Every reason has its dot, the dots lie in one stack.** A control shows all there is behind it, one dot of each
+   colour, laid one on another, the more important above: the red one on top, then the kinds of novelties in the order
+   of `Dot.KINDS`. Each next one looks out from under it 4 pixels further to the left, along the control's edge, clear
+   of its name and picture (closer where the control is too narrow). Nothing hides anything; the light of a part itself
+   new (a frame, not a dot) stays beside its dots.
+2. **A colour has one meaning.** Red (that of the berries in the bag): something of the game is not seen — an entry of
+   the knowledge book, a recipe, an ask missed, a newer build. The others: a novelty of the interface, in the colour of
+   its kind, that of «What's new»'s icons and of the light at the end of the way: new green, improved blue, changed
+   lilac, fixed grey, optimized yellow.
+3. **One look, one place.** A round thing in the style of the items' pictures, 8 pixels across: lit from the upper left
+   with a few pixels of shine, in shade at the lower right, in an outline of the darkest tone of its own colour (five
+   tones a colour, `Dot.TONES`; the pixels, `Dot.BEAD`). The top one lies in the very top right corner of the control, 2
+   pixels off its edges, so it ends above the letters of a name. It does not blink, holds no number, takes no room and
+   moves nothing as it comes and goes.
+4. **It leads to the place, on every door of the way:** the button, the tab, the kind, the row or cell; in a column of
+   kinds that scrolls, the arrow towards the one out of sight. An open door has none (the tab shown, the button whose
+   window is on the screen): what is new stands inside with dots of its own. A dot that leads to nothing is a bug.
+5. **It goes out once the thing was seen,** not once it was opened: a row or a cell that stood in its list's view is
+   seen, and its dot goes out as the list is left (another tab, kind or words, the window closed), never under the
+   player's eyes; one whose card was opened is seen at once. What was not scrolled to keeps its dot, and the way to it
+   keeps its own.
+6. **The game's screen stays quiet.** Its buttons light a dot only for what is rare: an ask missed, a new article of the
+   knowledge book, a novelty of the interface. New things and recipes, which come all the time, light theirs inside the
+   windows.
+7. **Nothing is new to begin with:** a fresh install, a new world and a character of an old save start without a dot.
+8. **One setting for all,** «Interface» → «What's new marks» (`news_marks`): «all» (default), «unread» (the red dots
+   alone), «off» (no dot at all).
+
+How it is made; nothing else draws a dot:
+
+- `dot.gd` — `Dot`, the one mark of a control: its child «Dot», made with its first reason, which draws the stack and
+  the light. `Kit.dot(c, on)` (`Dot.mark`) puts the red one, `NewsMarks.paint(c, path, "dot")` (`Dot.lead`) those of the
+  novelties, `NewsMarks.paint(c, id)` the light (`Dot.light`) with the dots of what is behind it; `Dot.gather(c, parts)`
+  gives a way the dots of all its parts (`ScrollColumn`'s arrows). `Dot.opened(button, on)` says whether the button's
+  window is on the screen (`TabRow.light` says it of a tab); `Dot.show_all` is the setting (`Settings.use_marks`, called
+  by the main menu's own scene too); `Dot.shown(c)` tells the tests the stack from the top down, `Dot.lit_in(c)` the
+  light.
+- `list_sight.gd` — `ListSight.new(list)`, what the player saw of a scrolled list: `watch(parts)` is given the marked rows or
+  cells by key, a look every 0.2 s notes those whose middle stands in the list's view (what flies past in a fling does
+  not), `take()` gives them back as the list is left. A list whose rows can be new has one, and the window marks what
+  it took as seen (`KnowledgeBook._saw_rows`, `CraftPanel._saw_cells`, `NewsMarks.saw`).
+- What was seen is kept on the device: `BookMarks` (the knowledge book and the craft tab, a section per world and
+  character), `NewsMarks` (the interface), `Updates.seen` (the newest build whose changes were looked at); the asks
+  only while they wait (`AskList.saw`). `Caches.forget_marks` reads them anew with every scene.
+
+**The novelty marks** (the owner's picks, 2026-12-21).
+
+- `src/client/ui/news_marks.gd` — `NewsMarks`: a part of the interface new, improved, changed, fixed or made faster
+  lately is lit in its kind's colour (the colours of «What's new»'s icons; "changed" lilac): a button, a tab or a cell
+  gets a frame inside its own (`paint(c, id)` / `watch(b, id)`, seen when pressed), a row of a list a shade and a line
+  along its bottom reaching a little past its ends (`paint(row, id, "fill")`, drawn by the row's box behind its
+  parts). The way to a hidden one (the menu button, the pause's «Settings», the knowledge book's button, the tab) carries
+  a dot in the same colour, one for each kind behind it (`paint(c, path, "dot")`, `under(path)`).
 - `NewsMarks.MARKS` is the one table, `id: [kind, date]`: **a PR that adds or changes a part of the interface adds its
   line** (the date the PR is made, UTC). An id is a path: `settings/<tab>/<row's key>` for a settings row
   (`settings_menu.gd` gives each row its id and lights the tab shown, `_paint_news`), `changes/<tab>` for a tab of
   «What's new», `host/settings/<row's key>` for a row of the server's window (`HostScreen._paint_news`; the row has it
   as the meta `news_id`), `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
   of the main menu, `MenuPages._paint_news`), `person/<what>` for a button of a tapped player's card (`PersonCard`),
-  `hud/<what>` for a button of the game's screen (`HudMenus.paint_news`), `craft/<what>` for one of the craft tab
+  `hud/<what>` for a button of the game's screen (`HudMenus.paint_news`), `craft/<what>` for a part of the craft tab
   (`CraftPanel`), `book/<tab>` for a tab of the knowledge book and `book/<tab>/<what>` for a part of its list
   (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
-  `settings`, and `host` while a server made here runs). A mark shows while it is not seen, at most `AGE_DAYS` (14)
-  after its date, and only to a device that ran a build from before it
-  (`Updates.before`; a fresh install starts with nothing marked). A row is seen when its tab is shown (its light stays
-  while the tab stays open). Kept in `user://news.cfg`.
-- The setting «What's new marks» (`news_marks`): «all» (default), «unread» (only the red dots), «off» (no dots).
-  Shots: `ui-news-pause`, `ui-news-interface`, `ui-news-kinds` (shot keys `news_all`, `news_table`).
+  `settings`, and `host` while a server made here runs). A part met only at
+  times (a button of a tapped player's card, a furnace's «×N» in the craft tab) is lit where it stands and has no dots
+  on the way, which would lead to nothing; one that shows only in a world (the settings' «Controls card») has the third
+  word `WORLD`, and no dot leads to it from the main menu. A mark shows while it is not seen, at most `AGE_DAYS` (14) after
+  its date, and only to a device that ran a build from before it (`Updates.before`; a fresh install starts with nothing
+  marked).
+  A page lights its rows and buttons with `paint_page(parts, page, sight)` and calls `saw(sight)` as it is left; a mark
+  there whose part this device does not show is seen at once. Kept in `user://news.cfg`.
+- `save_test` (`_dots_lead`) walks the dots to their places and checks that every mark of the settings names a row or a
+  button on its tab. Shots: `ui-gallery-dots`, `ui-news-pause`, `ui-news-interface`, `ui-news-kinds` (shot keys `news_all`,
+  `news_table`).

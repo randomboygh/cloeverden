@@ -17,6 +17,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const TextField := preload("res://src/client/ui/text_field.gd")
 const Switch := preload("res://src/client/ui/kit/switch.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
 const PatchBox := preload("res://src/client/common/patch_box.gd")
 
 ## The height of a window's buttons and tabs, in UI pixels.
@@ -413,39 +414,10 @@ static func _section_bar() -> ColorRect:
 	return bar
 
 
-## The red dots are shown (the setting «Новинки» not «выкл», SettingsApply).
-static var dots_on := true
-
-
-## A small round dot in the top right corner of `c` (a button, a tab, a row): there is
-## something new behind it (a newer build behind «Что нового», a fresh entry of the
-## knowledge book). A round of pixels, DANGER in an EDGE rim; `c` keeps it as its child
-## "Dot", shown or hidden by `on`.
+## The red dot of `c` (a button, a tab, a row, a cell): something of the game behind it is not seen yet (an entry of
+## the knowledge book, a recipe, an ask missed, a newer build). Every rule of the dots is Dot's (dot.gd).
 static func dot(c: Control, on: bool) -> void:
-	on = on and dots_on
-	var d: Control = c.get_node_or_null("Dot")
-	if d == null and on:
-		d = Control.new()
-		d.name = "Dot"
-		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		d.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		d.offset_left = -4 - 8
-		d.offset_right = -4
-		d.offset_top = 4
-		d.offset_bottom = 4 + 8
-		d.draw.connect(_draw_dot.bind(d))
-		c.add_child(d)
-	if d != null:
-		d.visible = on
-
-
-static func _draw_dot(d: Control) -> void:
-	for y in 8:
-		var w: int = [4, 6, 8, 8, 8, 8, 6, 4][y]
-		d.draw_rect(Rect2((8 - w) * 0.5, y, w, 1), UiStyle.EDGE)
-		var f: int = [0, 4, 6, 6, 6, 6, 4, 0][y]
-		if f > 0:
-			d.draw_rect(Rect2((8 - f) * 0.5, y, f, 1), UiStyle.DANGER)
+	Dot.mark(c, on)
 
 
 ## Empty room `height` tall in a column.
