@@ -304,7 +304,7 @@ func _ready() -> void:
 	var buttons := Kit.row(6)
 	box.add_child(buttons)
 	_back = _bottom(buttons, "[back]", go_back)
-	_changes = _bottom(buttons, "[whats_new]", open.bind("changes", "test"))
+	_changes = Kit.leads(_bottom(buttons, "[whats_new]", open.bind("changes", "test")))
 	copy = _bottom(buttons, "[copy]", _copy_shown)
 	_share = _bottom(buttons, "[share]", _share_shown)
 	clear = _bottom(buttons, "[clear_the_tab]", Callable())
@@ -555,6 +555,8 @@ func _add_rows(rows: Array) -> void:
 			var b := _add_action(r.action, r.do, r.get("confirm", false))
 			b.disabled = not r.get("works", true)
 			b.modulate.a = 0.4 if b.disabled else 1.0
+			if r.get("leads", false):
+				Kit.leads(b)
 			if r.has("id"):
 				# What it says of its work never widens the window.
 				b.clip_text = true
@@ -677,7 +679,8 @@ func _skip_rows() -> Array:
 ## a Callable telling whether the row works now] for a row that is dimmed and does
 ## nothing while another setting overrides it; null is a
 ## gap; {"action": text, "do": Callable} a button that does something once (with
-## "confirm": true only on a second tap, see _add_action);
+## "confirm": true only on a second tap, see _add_action; with "leads": true it opens
+## a page of this window, SUB_PAGES, and has the arrow «>», Kit.leads);
 ## {..., "id": name} keeps the button in _actions (a note in _noted);
 ## {"marker": index} a marker with its button that takes the player there; {"place":
 ## name, "cell", "color", "tip"} the same for another place; {"note": text} a line of text;
@@ -943,10 +946,10 @@ func diag_rows() -> Array:
 		return []
 	var rows := [
 		_section("chart", "[debug]"),
-		{"action": "[analytics]", "do": func() -> void: open("analytics", "settings")},
+		{"action": "[analytics]", "leads": true, "do": func() -> void: open("analytics", "settings")},
 	]
 	if s.improve:
-		rows.append({"action": "[detailed_data]", "do": func() -> void: open("details", "settings")})
+		rows.append({"action": "[detailed_data]", "leads": true, "do": func() -> void: open("details", "settings")})
 	rows.append({"note": "[logs_stay_here]"})
 	return rows
 
@@ -1012,8 +1015,8 @@ func _debug_rows() -> Array:
 			if get_tree().paused:
 				game.hud.toggle_menu()
 			game.draw_census.start()},
-		{"action": "[what_is_drawn]", "do": func() -> void: open("parts")},
-		{"action": "[shader_probe]", "do": _run_probe},
+		{"action": "[what_is_drawn]", "leads": true, "do": func() -> void: open("parts")},
+		{"action": "[shader_probe]", "leads": true, "do": _run_probe},
 		{"action": "[ui_gallery]", "do": func() -> void: open_gallery()},
 		{"action": "[screen_effects]", "do": func() -> void: open_screen_effects()},
 		{"action": "[reload_mod_data]", "do": func() -> void: s.reload_mods()},
@@ -1164,7 +1167,7 @@ func _other_rows() -> Array:
 		["[help_improve]", ["[off]", "[on]"],
 			func() -> int: return int(s.improve),
 			func(i: int) -> void: _ask_consent("improve", i == 1)],
-		{"action": "[privacy_policy]", "do": func() -> void: open("privacy", "settings")},
+		{"action": "[privacy_policy]", "leads": true, "do": func() -> void: open("privacy", "settings")},
 	] + diag_rows() + _bench_rows() + [
 		# The mods' files taken from servers (decision 189, ModCache): how much is
 		# kept, and a button that empties it (but for the server played on now).
@@ -1273,7 +1276,7 @@ func _interface_rows() -> Array:
 			["[action_hints]", ["[off]", "[on]"],
 				func() -> int: return int(s.values.action_hints),
 				func(i: int) -> void: s.set_value("action_hints", i == 1)],
-			{"action": "[keys_title]", "do": func() -> void: open("keys", "settings")},
+			{"action": "[keys_title]", "leads": true, "do": func() -> void: open("keys", "settings")},
 		])
 	return rows
 
