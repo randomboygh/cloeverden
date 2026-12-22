@@ -107,8 +107,9 @@ func _build_left() -> void:
 	row.add_child(_wind)
 	_clock = UiStyle.label()
 	row.add_child(_clock)
-	var state := HBoxContainer.new()
-	state.add_theme_constant_override("separation", 4)
+	# The quick needs beside the state, or under it where the top row leaves them no room (_fit_state).
+	var state := BoxContainer.new()
+	state.add_theme_constant_override("separation", STATE_GAP)
 	state.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_left.add_child(state)
 	vitals = VitalsPanel.new()
@@ -117,7 +118,12 @@ func _build_left() -> void:
 	vitals.gui_input.connect(_on_vitals_input)
 	quick = QuickNeeds.new(game)
 	quick.host = self
+	quick.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	state.add_child(quick)
+	# What they show changes with the body's needs, and so do their widths.
+	for part: Control in [vitals, quick]:
+		part.minimum_size_changed.connect(_fit_state)
+		part.visibility_changed.connect(_fit_state)
 	walk_panel = WalkPanel.new(game)
 	_left.add_child(walk_panel)
 	pinned = PinnedRecipe.new(game)
@@ -148,8 +154,7 @@ func _build_left() -> void:
 
 ## The buttons along the top: statistics, testing, chat, gestures, the bag and the menu.
 func _build_top() -> void:
-	top_row = HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", 6)
+	top_row = ButtonLines.new()
 	add_child(top_row)
 	stats_button = _icon_button(top_row, "chart", "[statistics]", toggle_stats)
 	stats_button.visible = game.settings.value("stats_button")

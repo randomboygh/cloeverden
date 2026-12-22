@@ -45,6 +45,18 @@ hotbar and its tab of the load (`bar_top`), or at the bottom over the hotbar too
 comes within `FIGURE_ROOM` of the middle, where the character stands, the view glides them up to `LIFT_AT` of the way
 down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps the middle.
 
+A large interface on a phone (2026-12-22): the two larger sizes leave 300 and 240 UI pixels on the short side. What
+is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen with less room»), the rest gives way:
+- the bag's window is drawn as large as at the usual size: upright by its width, on its side by the height it takes
+  there in one part or in two (`InventoryWindow.fit_scale`, `ONE_TALL`, `TWO_TALL`; a computer's low window too);
+  `fit` and `_place` count in its own pixels;
+- the buttons at the top (`button_lines.gd`) stand in two lines where they leave the state less than `STATE_ROOM`,
+  the bag and the menu in the first, a server's chat and gestures under them;
+- the quick needs get narrower down to `QuickNeeds.WIDTH_LEAST`, and go under the state when even so they do not
+  fit beside it (`Hud._fit_state`);
+- the messages are never wrapped to less than `TOAST_LEAST`: narrower, their words broke in the middle;
+- the open chat stays under the state: its phrases take more columns, fewer recent lines show (`ChatBox.place`).
+
 - The game: `hud.gd` (the main screen; parts by topic, decision 168: `hud_parts.gd` — nodes and state, small
   details ← `hud_messages.gd` — the loading line, messages, the hint ← `hud_layout.gd` — the layout over the
   screen, the item panel, hands ← `hud_menus.gd` — the bag, statistics, the pause menu, land and team,

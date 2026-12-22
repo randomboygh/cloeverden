@@ -246,7 +246,7 @@ func back() -> void:
 ## The list no taller than MOST_SHARE of the screen, less the window's other rows.
 func layout(_screen: Vector2) -> void:
 	var rows := _list.get_combined_minimum_size().y
-	var most := floorf(get_parent().size.y * MOST_SHARE) - 2 * Kit.BUTTON_H - 40
+	var most := floorf(get_parent().size.y / drawn * MOST_SHARE) - 2 * Kit.BUTTON_H - 40
 	_scroll.custom_minimum_size.y = clampf(rows, 80.0, maxf(80.0, most))
 
 

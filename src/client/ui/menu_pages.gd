@@ -58,6 +58,8 @@ var _entered := false
 var _fading := false
 var _shown := false
 var _fit_for := Rect2()
+## The column's least width it was laid out with (_refit).
+var _fit_wide := 0.0
 var _column: VBoxContainer
 ## Holds the panel's buttons: it scrolls when the page is taller than the room for it.
 var _scroll: ScrollContainer
@@ -528,6 +530,13 @@ func settings_menu() -> Control:
 	return _settings
 
 
+## Lays the menu out again when the column takes another width after _fit: its list counts the room of
+## its bar a frame after a page is filled (Kit.scroll).
+func _refit() -> void:
+	if _fit_for.size != Vector2.ZERO and _column.get_combined_minimum_size().x != _fit_wide:
+		_fit()
+
+
 ## The menu's column in the middle of the screen, a little below the centre on a tall
 ## one; the loading card in the middle, its map as large as fits (none on a very short
 ## screen).
@@ -553,8 +562,13 @@ func _fit() -> void:
 	_scroll.custom_minimum_size.y = 0.0
 	var box_h := _box.get_combined_minimum_size().y
 	_column.reset_size()
-	var c := _column.size
-	var t := _title.size
+	# The name and the column drawn smaller where the screen is narrower than they are (a large
+	# interface on a phone held upright). The name as wide as the screen: a pixel of its large
+	# letters takes many of the screen's, a whole number of them or not (Kit.shrink).
+	_title.scale = Vector2.ONE * minf(1.0, (size.x - 2 * EDGE) / maxf(_title.size.x, 1.0))
+	_column.scale = Vector2.ONE * Kit.shrink(_column.size.x, size.x - 2 * EDGE, Kit.up_of(_screen))
+	var c := _column.size * _column.scale
+	var t := _title.size * _title.scale
 	var least := _title_least_top()
 	var top := maxf(least, size.y * TITLE_AT) + t.y + GAP
 	# The most the column may take in height; less than it needs: the buttons scroll.
@@ -577,14 +591,15 @@ func _fit() -> void:
 		high = minf(c.y, size.y - MARGIN - top)
 	if high < c.y:
 		_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-		_scroll.custom_minimum_size.y = maxf(box_h - (c.y - high), 40.0)
+		_scroll.custom_minimum_size.y = maxf(box_h - (c.y - high) / _column.scale.y, 40.0)
 		UiStyle.bar_room(_room, true, _scroll)
 		_column.reset_size()
 		if not beside:
-			_column.position.x = (size.x - _column.size.x) * 0.5
+			_column.position.x = (size.x - _column.size.x * _column.scale.x) * 0.5
 	_title_at = _title_at.floor()
 	_title.position = _title_at
 	_column.position = _column.position.floor()
+	_fit_wide = _column.get_combined_minimum_size().x
 	if loading:
 		for side: int in MAP_SIZES:
 			_set_map_side(side)

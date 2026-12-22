@@ -1132,7 +1132,65 @@ func _every_window(main: Node) -> void:
 	main.menu.get_parent().queue_free()
 	main.menu = null
 	main.settings.testing_unlocked = false
+	# The main menu hides the HUD; without this the next sizes had no window of the game to look at.
+	hud.visible = true
 	await _frames(2)
+
+
+## The two larger sizes of the interface on a phone, held upright and lying down: the bag on every tab, what
+## stands along the screen's edges, the settings, a window of the kit, the chat and its phrases all keep
+## inside the screen (the bag lost two columns of cells and its buttons past the right edge, 2026-12-22).
+func _large_interface(main: Node) -> void:
+	var hud = main.hud
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	main.view.turning = true
+	for size: int in [3, 4]:
+		main.settings.set_value("ui_size", size)
+		for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200)]:
+			root.size = px
+			await _frames(3)
+			var at := "size %d at %s" % [size, px]
+			_check(hud.is_visible_in_tree() and minf(hud.size.x, hud.size.y) < 320.0, "a large interface: %s UI px, %s" % [hud.size, at])
+			hud.toggle_bag()
+			for tab: String in ["person", "bag", "craft", "team", "land"]:
+				hud.bag.show_tab(tab)
+				hud.update_state(true)
+				await _frames(3)
+				_inside("the bag's tab %s, %s" % [tab, at], [hud.bag, hud.top_row, hud.vitals, hud.quick, hud.minimap,
+					hud.hotbar, hud.clock_panel, hud._bag_meter])
+				_check(hud.quick.visible and not hud.quick.get_global_rect().intersects(hud.top_row.get_global_rect()),
+					"the quick needs clear of the buttons, %s: %s %s, %s" % [at, hud.quick.visible, hud.quick.get_global_rect(), hud.top_row.get_global_rect()])
+			hud.toggle_bag()
+			hud.toast("[wheres_the_campfire]")
+			hud.chat.open(false)
+			hud.chat.toggle_phrases()
+			await _frames(3)
+			_inside("the chat, %s" % at, [hud.chat, hud.chat._row, hud.chat._phrases, hud.toasts])
+			hud.chat.close()
+			hud.toggle_menu()
+			hud.open_settings("settings")
+			await _frames(3)
+			_inside("the settings, %s" % at, [hud.settings_menu()])
+			hud.settings_menu().close()
+			var book: Control = hud.open_book()
+			await _frames(3)
+			_inside("the book, %s" % at, [book.panel])
+			book.close()
+			await _frames(1)
+			if hud.menu_panel.visible:
+				hud.toggle_menu()
+	main.settings.set_value("ui_size", 2)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## Controls `parts` shown now stand whole on the screen.
+func _inside(what: String, parts: Array) -> void:
+	var screen := Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1.0)
+	for c: Control in parts:
+		_check(not c.is_visible_in_tree() or screen.encloses(c.get_global_rect()), "%s: %s keeps inside the screen: %s" % [what, c.name, c.get_global_rect()])
 
 
 ## A storage tapped in the world with a finger opens as the finger lifts, not as it lands (the
@@ -2427,6 +2485,7 @@ func _run_clear_data() -> void:
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(360, 800), Vector2i(800, 360)]:
 		root.size = size
 		await _every_window(main)
+	await _large_interface(main)
 	await _photo_mode(main)
 	await _held_props(main)
 	await _body_by_button(main)

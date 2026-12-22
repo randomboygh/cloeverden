@@ -31,6 +31,9 @@ var full := false
 ## The panel and the column of the window's parts in it.
 var panel: PanelContainer
 var box: VBoxContainer
+## The scale the panel is drawn at: under 1 where the screen has less room than the window takes
+## (`fit`). Set before `layout`, which gets the screen as much larger.
+var drawn := 1.0
 ## The panel's least size when it was last fitted: a part that asks for more or less
 ## room after it (a wrapped text measured anew at its width, a row added) fits it again.
 var _fitted := Vector2(-1, -1)
@@ -90,28 +93,42 @@ func _refit() -> void:
 		fit()
 
 
-## Covers the screen, lets the window lay its parts out (`layout`) and places the panel.
+## Covers the screen, lets the window lay its parts out (`layout`) and places the panel. A screen with
+## less room than the window takes (a large interface on a phone: 300 or 240 UI pixels on its short side)
+## is laid out for as if it were larger, and the panel drawn as much smaller (Kit.shrink): its rows keep
+## the kit's widths (Kit.WIDTH) and nothing of it is past the screen's edges. The phone's keyboard takes
+## room from `layout` alone: the letters stay as large.
 func fit() -> void:
 	var screen: Vector2 = get_parent().size
 	position = Vector2.ZERO
 	size = screen
-	# Laid out for a screen no taller than the windows' common height (Kit.window_tall).
-	var room := Kit.window_screen(screen, MARGIN)
+	var up := Kit.up_of(self)
+	var tall := maxf(screen.y, get_viewport_rect().size.y / up) if is_inside_tree() else INF
+	# The width the window is known to take, then what its parts laid out ask for.
+	drawn = Kit.window_shrink(Kit.WIDTH if full else box.custom_minimum_size.x, screen.x, up, MARGIN)
+	for i in 3:
+		_lay_out(screen / drawn)
+		var k := minf(Kit.shrink(panel.size.x + 2 * MARGIN, screen.x, up), Kit.shrink(panel.size.y + 2 * MARGIN, tall, up))
+		if k >= drawn:
+			break
+		drawn = k
+	_fitted = panel.size
+	panel.scale = Vector2.ONE * drawn
+	var s := panel.size * drawn
+	var margin := floorf(MARGIN * drawn)
+	panel.position = Vector2(floorf((screen.x - s.x) * 0.5),
+		floorf((screen.y - s.y) * 0.5) if s.y + 2 * margin <= screen.y else margin)
+	move_to_front()
+
+
+## Lays the window out for a screen `at` large, no taller than the windows' common height
+## (Kit.window_tall).
+func _lay_out(at: Vector2) -> void:
+	var room := Kit.window_screen(at, MARGIN)
 	if full:
 		panel.custom_minimum_size = full_size(room)
 	layout(room)
 	panel.reset_size()
-	var s := panel.size
-	_fitted = s
-	# A screen narrower than a window (a small phone with a large interface, under 367 UI
-	# px across): the window is drawn a little smaller rather than past the screen's edges,
-	# its rows keeping the kit's widths (Kit.WIDTH).
-	var most := screen.x - 2 * MARGIN
-	panel.scale = Vector2.ONE * (minf(1.0, most / s.x) if s.x > 0.0 else 1.0)
-	s *= panel.scale
-	panel.position = Vector2(floorf((screen.x - s.x) * 0.5),
-		floorf((screen.y - s.y) * 0.5) if s.y + 2 * MARGIN <= screen.y else float(MARGIN))
-	move_to_front()
 
 
 ## Sizes the window's parts for a screen `screen` UI pixels large (a list's height); the
