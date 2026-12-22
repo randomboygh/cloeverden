@@ -11,7 +11,6 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const CursorShader := preload("res://shaders/cursor.gdshader")
 const PlanGhost := preload("res://src/client/view/plan_ghost.gd")
-const ThroughShader := preload("res://shaders/plan_through.gdshader")
 
 const CELL := WorldData.CELL
 ## Lines run half a pixel inside the cell's edges, through the middle of its border
@@ -34,9 +33,7 @@ var _ok := true
 ## frame (its parent's child, so hiding the frame leaves them).
 var _bodies := MeshInstance3D.new()
 var _boxes_shown: Array = []
-## A stroke's cells that fit: white, less see-through than the blueprint (user 2026-11-23).
-const FIT_TINT := Color(1.0, 1.0, 1.0, 0.55)
-const BAD_TINT := Color(1.0, 0.22, 0.18, 0.5)
+## The box round what a stroke takes off (the cells that fit and those that do not: PlanGhost.FIT, BAD).
 const BOX_TINT := Color(1.0, 0.3, 0.25, 0.22)
 
 
@@ -151,11 +148,7 @@ func show_boxes(good: Array, bad: Array, box: Array = []) -> void:
 	if _boxes_shown == key:
 		return
 	_boxes_shown = key
-	var material := ShaderMaterial.new()
-	material.shader = ThroughShader
-	material.set_shader_parameter("cut", false)
-	material.render_priority = 1
-	_bodies.mesh = PlanGhost.bodies([[box, BOX_TINT], [bad, BAD_TINT], [good, FIT_TINT]], material)
+	_bodies.mesh = PlanGhost.bodies([[box, BOX_TINT], [bad, PlanGhost.BAD], [good, PlanGhost.FIT]], PlanGhost.stroke_material())
 	_bodies.visible = _bodies.mesh != null
 
 
@@ -167,9 +160,5 @@ func show_sheets(good: Array, bad: Array) -> void:
 	if _boxes_shown == key:
 		return
 	_boxes_shown = key
-	var material := ShaderMaterial.new()
-	material.shader = ThroughShader
-	material.set_shader_parameter("cut", false)
-	material.render_priority = 1
-	_bodies.mesh = PlanGhost.sheets([[bad, BAD_TINT], [good, FIT_TINT]], material, world)
+	_bodies.mesh = PlanGhost.sheets([[bad, PlanGhost.BAD], [good, PlanGhost.FIT]], PlanGhost.stroke_material(), world)
 	_bodies.visible = _bodies.mesh != null

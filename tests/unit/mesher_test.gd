@@ -21,6 +21,7 @@ func run() -> void:
 	_test_patch_water()
 	_test_way_order()
 	_test_surf_out()
+	_test_parts()
 
 
 func _test_mesher() -> void:
@@ -705,3 +706,66 @@ func _test_surf_out() -> void:
 	_check(near > 0 and off.is_empty(), "the sea's top near the surf carries its distance out (%d, %s)" % [near, off])
 	_check(row_ends > 0 and inside == 0,
 		"the sea farther out lies in plain rows (%d row ends, %d corners inside them)" % [row_ends, inside])
+
+
+## A rectangle meshed in two parts of its levels (Job.levels: the body and the foot of a copy held, CopyGhost) has the
+## very triangles of one meshed at once, the ones where the parts meet too; and the forms of one more than two chunks
+## wide are all drawn, those in its middle chunks as well.
+func _test_parts() -> void:
+	var w := WorldData.new(12, Vector2i(48, 16))
+	var planks := Mat.index("materials:planks")
+	# A long house on posts: a floor at level 4, walls with a door's gap, eaves of slopes along both sides.
+	for x in range(2, 40):
+		for z in range(2, 9):
+			w.set_cell(x, 4, z, Mat.STONE)
+			if x in [2, 39] or z in [2, 8] and x != 20:
+				for y in [5, 6]:
+					w.set_cell(x, y, z, planks)
+			if z in [2, 8]:
+				w.set_cell(x, 7, z, planks)
+				w.set_form(x, 7, z, WorldData.FORM_RAMP | (0 if z == 8 else 2) << 2)
+			else:
+				w.set_cell(x, 7, z, planks)
+			if x % 6 == 2 and z in [2, 8]:
+				for y in range(1, 4):
+					w.set_cell(x, y, z, Mat.STONE)
+	var whole := _triangles(_part(w, -1))
+	var foot := (1 << 5) - 1
+	var parts := _triangles(_part(w, foot))
+	var high := _triangles(_part(w, ~foot))
+	_check(not parts.is_empty() and not high.is_empty(), "both parts have faces")
+	for t: String in high:
+		parts[t] = int(parts.get(t, 0)) + high[t]
+	_check(parts == whole, "the two parts have the triangles of the whole: %d and %d" % [parts.size(), whole.size()])
+	# The slopes' tops chunk by chunk: 0–15, 16–31, 32–47.
+	var slopes := [0, 0, 0]
+	var mesh := _part(w, -1)
+	var arrays := mesh.surface_get_arrays(0)
+	for i in arrays[Mesh.ARRAY_VERTEX].size():
+		var n: Vector3 = arrays[Mesh.ARRAY_NORMAL][i]
+		if n.y > 0.1 and n.y < 0.95:
+			slopes[mini(int(arrays[Mesh.ARRAY_VERTEX][i].x / WorldData.CELL) / WorldData.CHUNK, 2)] += 1
+	_check(slopes[0] > 0 and slopes[1] >= slopes[0] and slopes[2] > 0, "the slopes of every chunk are drawn: %s" % [slopes])
+
+
+## The solid mesh of the first 41 × 11 cells of `w`, its cells of `levels` only.
+func _part(w: WorldData, levels: int) -> ArrayMesh:
+	var job := ChunkMesher.start_rect(w, 0, 0, 41, 11)
+	job.levels = levels
+	while not ChunkMesher.step(job, 1 << 20):
+		pass
+	return ChunkMesher.finish(job)[0]
+
+
+## How many times each triangle is in `mesh`, by all its corners hold.
+func _triangles(mesh: ArrayMesh) -> Dictionary:
+	var out := {}
+	var a := mesh.surface_get_arrays(0)
+	var corners: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	for t in range(0, corners.size(), 3):
+		var key := ""
+		for i in corners.slice(t, t + 3):
+			key += "%s %s %s %s %s;" % [a[Mesh.ARRAY_VERTEX][i], a[Mesh.ARRAY_NORMAL][i], a[Mesh.ARRAY_TEX_UV][i],
+				a[Mesh.ARRAY_TEX_UV2][i], a[Mesh.ARRAY_COLOR][i]]
+		out[key] = int(out.get(key, 0)) + 1
+	return out

@@ -12,6 +12,7 @@ extends RefCounted
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Forms := preload("res://src/client/world/form_mesher.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
+const ThroughShader := preload("res://shaders/plan_through.gdshader")
 
 const CELL := WorldData.CELL
 const DIRS := Forms.DIRS
@@ -20,6 +21,10 @@ const BUILD := Color(0.45, 0.72, 1.0, 0.5)
 const CUT := Color(1.0, 0.2, 0.16, 0.32)
 ## A road's sheet (_road): bluer and denser than a block's, as it is a sheet, not a body.
 const ROAD := Color(0.45, 0.72, 1.0, 0.6)
+## The build mode's strokes (stroke_material): the cells that fit white, less see-through than the blueprint (user
+## 2026-11-23), those that do not red.
+const FIT := Color(1.0, 1.0, 1.0, 0.55)
+const BAD := Color(1.0, 0.22, 0.18, 0.5)
 ## How finely a road's sheet follows the ground (quads a side) and how far over it it lies, in cells.
 const ROAD_STEPS := 4
 const ROAD_LIFT := 1.0 / 32.0
@@ -40,6 +45,13 @@ const CUBE := [
 	[Vector3(0, 0, 1), Vector3(1, 0, 1), Vector3(1, 1, 1), Vector3(0, 1, 1)],
 	[Vector3(0, 0, 0), Vector3(0, 1, 0), Vector3(1, 1, 0), Vector3(1, 0, 0)],
 ]
+## What `bodies` appends for a face, made once: its six vertices in the cell at 0, 0, 0 and their places on the face by
+## its side (DIRS), their marks by its open edges (_rims).
+static var _quads := _made_quads()
+static var _quad_uvs := _made_uvs()
+static var _quad_marks := _made_marks()
+## The way from a cell to the one across edge k of its face on side d (DIRS): 4 * d + k.
+static var _across := _made_across()
 
 
 ## The ghost of the blueprint cells `cells` (cell -> item, Plans.cells) that `pick` lets
@@ -82,10 +94,21 @@ static func build(cells: Dictionary, forms: Dictionary, world, pick: Callable, b
 	return mesh
 
 
+## The look of the build mode's strokes (bodies, sheets): over everything, whole over the level cut and the build cut
+## (user 2026-12-07).
+static func stroke_material() -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = ThroughShader
+	material.set_shader_parameter("cut", false)
+	material.render_priority = 1
+	return material
+
+
 ## The plain bodies of cubes `parts` ([cells, tint] each, a body per part) in material
 ## `mat`, a light rim along the edges of each body (user 2026-11-23: as the ground's
 ## edges are lit), none where two of its cells' faces meet flat; null when there are no
-## cells.
+## cells. A stroke goes on to another cell at every few pixels of the finger, so its faces
+## are appended ready made.
 static func bodies(parts: Array, mat: Material) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var colors := PackedColorArray()
@@ -95,10 +118,20 @@ static func bodies(parts: Array, mat: Material) -> ArrayMesh:
 		var cells := {}
 		for c: Vector3i in part[0]:
 			cells[c] = true
+		var tints: Array[PackedColorArray] = []
+		for d in 6:
+			var tint := PackedColorArray()
+			tint.resize(6)
+			tint.fill(_lit(part[1], SHADE[d]))
+			tints.append(tint)
 		for c: Vector3i in cells:
+			var place := Transform3D(Basis.IDENTITY, Vector3(c) * CELL)
 			for d in 6:
 				if not cells.has(c + DIRS[d]):
-					_face(verts, colors, c, CUBE[d], DIRS[d], part[1], d, uvs, marks, _rims(cells, c, d))
+					verts.append_array(place * _quads[d])
+					colors.append_array(tints[d])
+					uvs.append_array(_quad_uvs[d])
+					marks.append_array(_quad_marks[_rims(cells, c, d)])
 	if verts.is_empty():
 		return null
 	var arrays := []
@@ -111,6 +144,44 @@ static func bodies(parts: Array, mat: Material) -> ArrayMesh:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.surface_set_material(0, mat)
 	return mesh
+
+
+static func _made_quads() -> Array[PackedVector3Array]:
+	var out: Array[PackedVector3Array] = []
+	for d in 6:
+		var verts := PackedVector3Array()
+		_face(verts, PackedColorArray(), Vector3i.ZERO, CUBE[d], DIRS[d], FIT, d)
+		out.append(verts)
+	return out
+
+
+static func _made_uvs() -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	for d in 6:
+		var uvs := PackedVector2Array()
+		_face(PackedVector3Array(), PackedColorArray(), Vector3i.ZERO, CUBE[d], DIRS[d], FIT, d, uvs, PackedVector2Array(), 0)
+		out.append(uvs)
+	return out
+
+
+static func _made_marks() -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	for rims in 16:
+		var marks := PackedVector2Array()
+		marks.resize(6)
+		marks.fill(Vector2(rims, 0))
+		out.append(marks)
+	return out
+
+
+static func _made_across() -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	for d in 6:
+		var pts: Array = CUBE[d]
+		for k in 4:
+			var way: Vector3 = pts[k] + pts[(k + 1) % 4] - pts[0] - pts[2]
+			out.append(Vector3i(way.round()))
+	return out
 
 
 ## Flat sheets on the tops of ground cells `parts` ([cells, tint] each, a sheet per part)
@@ -166,15 +237,11 @@ static func sheets(parts: Array, mat: Material, world) -> ArrayMesh:
 ## body (bit k: from corner k to the next): the face goes on flat into the cell beside
 ## across it only when that cell is there and open on side `d` too.
 static func _rims(cells: Dictionary, c: Vector3i, d: int) -> int:
-	var pts: Array = CUBE[d]
-	var mid := Vector3.ZERO
-	for p: Vector3 in pts:
-		mid += p / 4.0
+	var out: Vector3i = DIRS[d]
 	var rims := 0
 	for k in 4:
-		var e: Vector3 = (pts[k] + pts[(k + 1) % 4]) / 2.0 - mid
-		var across := c + Vector3i(roundi(e.x * 2.0), roundi(e.y * 2.0), roundi(e.z * 2.0))
-		if not cells.has(across) or cells.has(across + DIRS[d]):
+		var across := c + _across[4 * d + k]
+		if not cells.has(across) or cells.has(across + out):
 			rims |= 1 << k
 	return rims
 
@@ -302,7 +369,7 @@ static func _face(verts: PackedVector3Array, colors: PackedColorArray, c: Vector
 		# A slope or a step inside the cell: lit as a top the more it faces up.
 		var u := n.normalized()
 		shade = lerpf(0.85, 1.0, maxf(u.y, 0.0)) if u.y >= 0.0 else 0.6
-	var col := Color(tint.r * shade, tint.g * shade, tint.b * shade, tint.a)
+	var col := _lit(tint, shade)
 	# Godot's front faces wind clockwise as seen from the front.
 	var flip: bool = cross.dot(n) > 0.0
 	var base := Vector3(c)
@@ -314,3 +381,8 @@ static func _face(verts: PackedVector3Array, colors: PackedColorArray, c: Vector
 			if rims >= 0:
 				uvs.append(QUAD_UV[k])
 				marks.append(Vector2(rims, 0))
+
+
+## Tint `tint` in light `shade`, as see-through as it was.
+static func _lit(tint: Color, shade: float) -> Color:
+	return Color(tint.r * shade, tint.g * shade, tint.b * shade, tint.a)

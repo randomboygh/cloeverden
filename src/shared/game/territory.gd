@@ -103,6 +103,20 @@ func claim_at(c: Vector3i) -> Dictionary:
 	return claim
 
 
+## Whether any claim holds a square of the columns from cell `a` to cell `b` (its lowest corner and its highest), at
+## any level: a building laid where none does needs no asking cell by cell (may).
+func any_claimed(a: Vector3i, b: Vector3i) -> bool:
+	if squares.is_empty():
+		return false
+	var lo := square_of(a)
+	var hi := square_of(b)
+	for x in range(lo.x, hi.x + 1):
+		for z in range(lo.y, hi.y + 1):
+			if squares.get(Vector2i(x, z), 0) != 0:
+				return true
+	return false
+
+
 ## True when player `id` is with the one who set claim `claim` (themselves or their team).
 func with(claim: Dictionary, id: int) -> bool:
 	if claim.is_empty():
