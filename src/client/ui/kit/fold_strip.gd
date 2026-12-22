@@ -7,7 +7,6 @@ extends Button
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
-const PatchBox := preload("res://src/client/common/patch_box.gd")
 
 ## The strip was tapped: the part is to be open (`on`) or folded.
 signal turned(on: bool)
@@ -34,7 +33,6 @@ func _init(icon: Variant, text: String, tip := "") -> void:
 	custom_minimum_size.y = TALL
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tooltip_text = tip
-	set_meta(PatchBox.STREAK_BREAK, true)
 	for state in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	_row = HBoxContainer.new()
