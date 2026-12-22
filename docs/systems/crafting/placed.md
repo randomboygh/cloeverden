@@ -6,7 +6,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `placed_kinds.gd` (constants, signals, what a kind is: `is_fire`, `is_door`, `is_opening`…, the models'
   shapes, the saved record: `record`, `SAVED_NUMBERS`) ← `placed_store.gd` (the things and lights set down and the
   cells they block; `put(item, cell, more)` takes the rest by the record's own field names, and `more_of` turns a
-  saved record into that `more`, audit GAME-9;
+  saved record into that `more`, audit GAME-9; `set_day` is the game day it was set down on, today's where `more` does not
+  say, −1 for none known (an old save): what sets a thing down anew where it stands or moves it must hand it on, or it grows
+  young again;
   the index, saving, the start's camp, free ground) ← `placed_spots.gd` (where a thing fits: `put_spot`,
   walls, ghosts of the blueprint, a light's cell) ← `placed_build.gd` (set down, take up, move, openings cut
   into walls) ← `placed_fires.gd` (fires and fuel, rain, rain catchers, melting, spoiling, `step`) ←
@@ -71,8 +73,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   The button «Give tools» («Testing») gives `Items.best_kit`: the best tool of each class, light and the
   biggest bag for the back, put on at once. The signals `added`, `removed`, `lit_changed`, `fuel_changed`,
   `cell_changed`; on a client's copy also `renewed` (a thing known from afar told in full, or found to be of the player's
-  team). `record` is all of a thing (the save, a client that holds its chunk), `far_record` what the map shows of it (a
-  client that does not, [client.md](../network/client.md)); `in_chunk` the things and lights of a chunk (`_chunks`,
+  team). `record` is all of a thing (the save, a client that holds its chunk), `far_record` what the map shows of it and its
+  `set_day` (a client that does not, [client.md](../network/client.md)); `in_chunk` the things and lights of a chunk (`_chunks`,
   `_light_chunks`). Light (an item with `light` without `prop`: a torch, a candle, an oil lamp, a lantern) is placed on one
   cell before oneself (`lights`, `put_light_from_bag`, `light_spot`, `take_light`; the
   request `light_put` [id, top]), or in the build mode's tab «Light» where it is carried, within reach (`put_light_at`,

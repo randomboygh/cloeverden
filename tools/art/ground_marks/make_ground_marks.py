@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Draws the marks of natural ground, content/core/textures/ground_marks.png: the stones, cracks, roots and lichens
-strewn over its tops and walls and the layers in its walls (README.md here). Run from the repo:
+"""Draws the marks that keep the world's tiles from repeating, content/core/textures/ground_marks.png: the stones, cracks,
+roots and lichens strewn over natural ground and the layers in its walls, the ores' faces, the marks on winter's snow, on
+beds and on the boards of things, what each land strews over its turf (README.md here). Run from the repo:
 
     python3 tools/art/ground_marks/make_ground_marks.py
     python3 tools/art/ground_marks/make_ground_marks.py --sheet <out.png> [kind ...]   # the marks on their tiles, x4
 
 The picture is 256 texels wide: LAYER_ROWS rows of the walls' layers, one a kind in the order of Mat.MARKS, then
-KIND_ROWS rows a kind (not for `none`): four large tops and four large walls 32 texels square, under them eight small
-tops and eight small walls 16 square. PixelTextures lays it under the tiles of the terrain atlas, world.gdshader
-(`ground_marks`, `wall_layer`) takes it from there.
+KIND_ROWS rows a kind of ground (not for `none`): four large tops and four large walls 32 texels square, under them eight
+small tops and eight small walls 16 square. Then the ores, ores.TALL rows each: a piece for tops, beside it one for walls.
+Then the kinds of tops only, KIND_ROWS rows each with eight large pictures and sixteen small: the season's snow, the beds;
+LAYER_ROWS rows of the boards' marks; and, as those of tops only, each land's. PixelTextures lays it all under the tiles of
+the terrain atlas, world.gdshader (`ground_marks`, `wall_layer`, `ore_texel`, `board_look`) takes it from there.
 """
 import os
 import random

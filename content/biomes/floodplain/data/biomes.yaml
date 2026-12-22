@@ -10,7 +10,9 @@
 # a campfire), hot, frost; picture — the bundle's picture of its land for that page (tools/art/biomes); sandstorms — instead of rain
 # sandstorms. zone — the climate zone (polar, north, temperate, steppe, hot, tropic, mountain), a label
 # for the map and reports. color — the colour on the map. tints — the biome's ground and water colours instead of their own (by
-# the names of the top field and water: {sand: "#e6dcbe", water: "#4cc6bc"}). References to species and bushes are soft: without their bundle the share is empty.
+# the names of the top field and water: {sand: "#e6dcbe", water: "#4cc6bc"}). marks — what lies over its grass
+# and moss, so that they do not repeat: needles (with roots), leaves, dry (tussocks, bare crust), lichen (with stones); no field — none.
+# References to species and bushes are soft: without their bundle the share is empty.
 # Floodplain: the wettest window of the temperate zone — low banks of rivers and lakes, where moisture is highest. Willows,
 # poplars and bird cherry in groves, currant; clay shows through the turf. Species and bushes are bundles
 # of "Plants", references are soft.

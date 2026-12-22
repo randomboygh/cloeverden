@@ -14,8 +14,9 @@ const TILE := 16
 ## common.gdshaderinc), three tiles a material.
 const TILES := 16
 const ROWS := 12
-## Under the tiles the marks of natural ground (MARKS_PICTURE, drawn by tools/art/ground_marks), in the order of
-## Mat.MARKS: a row of texels a kind for the layers of its walls, then 48 a kind for its pictures (MARKS_* in
+## Under the tiles the marks that keep them from repeating (MARKS_PICTURE, drawn by tools/art/ground_marks), in the order of
+## Mat.MARKS: a row of texels a kind for the layers of its walls, then the grounds' pictures, 48 rows a kind; the ores' faces;
+## the season's snow and the beds, tops only; the boards of things; what the lands strew (MARKS_* and BOARD_* in
 ## world.gdshader). MARKS_ROWS rows of TILE px (ATLAS_MARKS in common.gdshaderinc).
 const MARKS_PICTURE := "res://content/core/textures/ground_marks.png"
 const MARKS_ROWS := 89
@@ -210,7 +211,8 @@ static func tint(m: int) -> Color:
 ## 14..17 and tall grass 18..21 (both masks like the tufts), cushions of moss 22..23,
 ## groups of mushrooms 24..25 and of glowing mushrooms 26..27, a spore 28 (see Grass).
 ## A row of texels under each row of them (PLANT_H) tells grass.gdshader how each column of a custom plant
-## that `looks` some other way at times changes, or comes up only after rain (see looks_texel).
+## that `looks` some other way at times changes, or comes up only after rain (see looks_texel), how it sways
+## (sway_texel), whether it floats, is never mirrored or is a crop, and how a crop's plants differ (crop_texel).
 static func build_plants() -> ImageTexture:
 	var all := PLANTS + Plants.custom_frames() + SEASON_FLOWERS
 	var img := Image.create_empty(PLANT_W * mini(all, PLANT_ROW), plant_at(all - 1).y + PLANT_H + 1, false, Image.FORMAT_RGBA8)

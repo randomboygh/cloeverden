@@ -22,7 +22,8 @@
 # how many a just-placed one has, 0 — burns forever; under the open sky rain puts it out),
 # repairs — tools are repaired at it (a workbench), serves — stations
 # it replaces (their recipes are made at it too), place_tool — the class of tool that must
-# be in the bag to place it.
+# be in the bag to place it. weathers — what of a placed thing shows its age: [wood, iron] (no field — both): the browns of its
+# model are boards that go grey with the days, its bluish greys rust; [] — stone, clay, hide, straw, bone, bronze.
 # In hand: sprite — the sheet of frames of the tool in hand, sprites/held/<sprite>.png of this mod
 # (layout in sprites/player.yaml); no field — in hand is its icon, shrunk, and the game
 # turns it along with the hand. anim — the character's work (works in sprites/player.yaml)

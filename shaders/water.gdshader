@@ -16,7 +16,9 @@
 // lying over the slope of a shore, how far under the surface the ground is there in
 // cells (foam where it comes up to it), 1 elsewhere; COLOR.b: 0.5 and over for water
 // over a shore (ice does not lift it), plus how murky the water is times 0.45 (0 clear,
-// 0.5 a swamp's, 1 a bog's), blended across the cells (ChunkMesher._kind).
+// 0.5 a swamp's, 1 a bog's), blended across the cells (ChunkMesher._kind); its first
+// STILL_SHARE says only how still the water is (WaterMesher.STILL: a lake, a pond, a pool;
+// 0 the sea and the rivers), as duckweed lies on still water alone.
 // Waterfalls (WaterMesher.fall_faces): vertex alpha FALL_SHEET marks the sheet of water
 // falling over a step of a river, whose UV2 is then the levels of its lip and its foot;
 // FALL_FOAM the foam on the water where it lands (UV: cells along the fall from its step
@@ -47,6 +49,10 @@ uniform vec3 swamp_shallow SRGB = vec3(0.37, 0.43, 0.25);
 uniform vec3 swamp_deep SRGB = vec3(0.2, 0.26, 0.16);
 uniform vec3 bog_color SRGB = vec3(0.33, 0.31, 0.19);
 uniform vec3 swamp_foam SRGB = vec3(0.62, 0.65, 0.5);
+// The leaves of the duckweed, a tone each.
+uniform vec3 weed_dark SRGB = vec3(0.29, 0.38, 0.19);
+uniform vec3 weed_green SRGB = vec3(0.41, 0.5, 0.24);
+uniform vec3 weed_light SRGB = vec3(0.5, 0.58, 0.31);
 // How bright the foam is without clear sun (overcast, rain, dusk, night), of its colour in it.
 const float FOAM_DULL = 0.72;
 // 0 by day, up to 1 on the rare warm nights it glows (sky.gd glowing_night): how much the
@@ -309,9 +315,6 @@ vec3 murky_color(vec2 tex, float depth, float murk) {
 // it comes with the trees' leaves in spring and thins out in autumn. A raft lies a texel to and fro, each at its own
 // time, as the water lilies do, and parts before a swimmer or a boat (Trample.part). 0 no leaf at world texel `tex`,
 // else its tone, 1 dark to 3 light.
-uniform vec3 weed_dark SRGB = vec3(0.29, 0.38, 0.19);
-uniform vec3 weed_green SRGB = vec3(0.41, 0.5, 0.24);
-uniform vec3 weed_light SRGB = vec3(0.5, 0.58, 0.31);
 const float WEED_WINTER = 0.55;
 int duckweed(vec2 tex, float still, float murk, float cells_deep, float y) {
 	float season = clamp((leaf_amount - WEED_WINTER) / (1.0 - WEED_WINTER), 0.0, 1.0);

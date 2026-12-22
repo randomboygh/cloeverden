@@ -239,6 +239,9 @@ void vertex() {
 		// The quad is as tall as the tall grass; the other plants fill two thirds of it, so
 		// their tips bend as far as tall tips do.
 		plant_column = float(int(custom.x + 0.5));
+		// A crop sown (its fourth texel, PixelTextures.crop_texel: red how tall its picture is, 0 for no crop, green 1 for
+		// grown straw, blue 1 for a growing stage) and the wild ears: each stands a texel or a few lower than the tallest,
+		// lower together on the poorer patches of a field; here and there one is a stage behind the rest.
 		vec4 sown = kind == CUSTOM ? texelFetch(plant_texture, plant_at(int(custom.x + 0.5)) + ivec2(3, 24), 0)
 			: (kind == EAR ? vec4(0.7, 1.0, 0.0, 1.0) : vec4(0.0));
 		vec2 laid = vec2(0.0);

@@ -1,6 +1,6 @@
 """The marks on the boards of things set down (chests, tables, fences): knots, cracks, scratches, nails. A strip of
 pictures BOARD_WIDE texels along the grain by BOARD_TALL across it, lettered by hand; the shader (world.gdshader,
-`board_marks`) lays them on a board of the thing from the board's own first row, so none runs over to the next board."""
+`board_look`) lays them on a board of the thing from the board's own first row, so none runs over to the next board."""
 import numpy as np
 
 from art import FLAT, NEUTRAL

@@ -51,8 +51,9 @@ const MOLTEN := 1 << 22
 const WEAR_SHIFT := 23
 const WEAR_HIGH := 28
 const WEARS := ["none", "wood", "tile", "stone", "lime", "metal"]
-## The kind of marks strewn over natural ground (`marks`), so that its tiles do not repeat, bits 25..28. MARKS is the order
-## of their rows in PixelTextures.MARKS_PICTURE (tools/art/ground_marks reads it here).
+## The kind of marks strewn over natural ground (`marks`), so that its tiles do not repeat, bits 25..29. MARKS is the order
+## of their rows in PixelTextures.MARKS_PICTURE (tools/art/ground_marks reads it here): the grounds, the ores, whose face they
+## draw whole, and a tilled bed. The last number five bits hold, 31, is no kind here: the shader's for the season's snow.
 const MARKS_SHIFT := 25
 const MARKS := ["none", "soil", "turf", "moss", "sand", "clay", "rock", "basalt", "ice", "snow", "salt", "peat", "ash", "scree", "mycelium", "reef",
 	"copper", "tin", "iron", "silver", "gold", "platinum", "bed"]

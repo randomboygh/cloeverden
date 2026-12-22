@@ -20,7 +20,8 @@
 # branches all year round, no leaves and no shade.
 # girth — [min, max] trunk thickness at the ground in pixels (a cell is 8, up to 24 — three cells), each tree has its own;
 # taper — by how many pixels the trunk gets thinner with each cell upward; crook — by how many
-# pixels the trunk can bend sideways; roots — [min, max] roots at the base.
+# pixels the trunk can bend sideways; roots — [min, max] roots at the base. bark_marks — what lives on its bark, each 0 to 1:
+# [how high moss climbs from its foot, lichen, resin, how many thick trunks have a hollow]; no field — nothing.
 # stump_sprouts — how many warm years (spring to autumn) after felling a stump left in the ground grows into
 # a young tree of its species; no field or 0 — it never does (conifers, palms).
 - id: oak
