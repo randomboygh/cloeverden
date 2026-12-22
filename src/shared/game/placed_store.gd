@@ -11,6 +11,8 @@ const Crafting := preload("res://src/shared/content/crafting.gd")
 ## How far (cells) from its own spot a thing of the start's camp is set down when that
 ## spot is taken, and how many levels above or below the spawn it may stand (see camp_spot).
 const CAMP_REACH := 12
+## How far (cells, east or south) from its campfire a thing may be of the start's camp (of_start_camp).
+const CAMP_ACROSS := 32
 const CAMP_RISE := 3
 ## How many levels over the camp's spot must be open (_open_above).
 const CAMP_SKY := 24
@@ -521,7 +523,7 @@ func put_plan(t: Array) -> void:
 		return
 	var turn: int = t[2] if t.size() > 2 else 0
 	if Items.get_item(t[0]).get("wall", false):
-		turn = wall_turn(t[1], turn)
+		turn = wall_turn(t[0], t[1], turn)
 	var more: Dictionary = t[4] if t.size() > 4 and t[4] is Dictionary else {}
 	# A canvas or a woven rug comes painted as the workbench makes it (Picture.made).
 	var text := str(more.get("text", ""))
@@ -611,6 +613,14 @@ func start_camp(at: Vector3) -> void:
 		var spot := camp_spot(home, Vector2i(home.x + int(e.at[0]), home.z + int(e.at[1])))
 		if spot.y >= 0:
 			put(e.item, spot)
+
+
+## Whether thing `e` is of the camp of the start (start_camp), which nobody set down, by `home` (world units): where
+## every player comes back to beside its campfire (Character.find_home).
+static func of_start_camp(e: Dictionary, home: Vector3) -> bool:
+	return not e.has("by") and home.is_finite() \
+		and maxf(absf(e.cell.x - home.x / CELL), absf(e.cell.z - home.z / CELL)) <= CAMP_ACROSS \
+		and Starts.START.camp.any(func(c: Dictionary) -> bool: return c.item == e.item)
 
 
 ## The north-west cell of the free level two by two cells nearest to column `want`
@@ -778,16 +788,29 @@ func chests_near(p: Vector3, reach: float, who = null) -> Array:
 	return stores_near(p, reach, who).map(func(e: Dictionary) -> Variant: return e.items)
 
 
-## The turn of a thing hung on a wall at `cell` (ON_WALL): `turn` (facing who set it down)
-## when the cell behind it is solid, else the first turn with a solid cell behind (SIDES,
-## the back of turn `t` toward SIDES[t]: its front faces away from the wall).
-func wall_turn(cell: Vector3i, turn: int) -> int:
+## The turn of thing `id` hung on a wall with its north-west cell at `cell` (ON_WALL): `turn`
+## (facing who set it down) when a cell behind it is solid, else the first turn with a solid
+## cell behind (SIDES, the back of turn `t` toward SIDES[t]: its front faces away from the
+## wall).
+func wall_turn(id: String, cell: Vector3i, turn: int) -> int:
 	for k in 4:
-		var t := (turn + k) % 4
-		var back: Vector3i = cell + SIDES[t]
-		if world.is_solid(back.x, back.y, back.z):
+		var t := posmod(turn + k, 4)
+		if _behind(id, cell, t).any(func(c: Vector3i) -> bool: return world.is_solid(c.x, c.y, c.z)):
 			return t
 	return turn
+
+
+## The cells right behind the back of thing `id` turned `turn` with its north-west cell at
+## `cell`: behind the cells it fills, as one wider than deep turned east or south stands
+## along the far side of its square, off `cell` (a painting in a corner went over to the
+## wall behind `cell`).
+func _behind(id: String, cell: Vector3i, turn: int) -> Array[Vector3i]:
+	var own := cells_of({"item": id, "cell": cell, "turn": turn})
+	var out: Array[Vector3i] = []
+	for c in own:
+		if not own.has(c + SIDES[turn]):
+			out.append(c + SIDES[turn])
+	return out
 
 
 ## Thing `e` falls apart of neglect (building decay, Decay): gone, nothing left of it.

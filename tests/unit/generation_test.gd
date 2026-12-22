@@ -2119,6 +2119,13 @@ func _test_demo_world() -> void:
 						if built.has(w.get_cell(x + d.x, y + d.y, z + d.z)):
 							grown[box.get_center()] = true
 	_check(grown.is_empty(), "no tree grows into the demo world's buildings, walls and towers: %s" % [grown.keys()])
+	var steps := {}
+	for e: Dictionary in placed.things:
+		if e.item == str(plan.stairs):
+			steps[e.cell] = int(e.turn)
+	var barred := _unclimbed(w, steps)
+	_check(steps.size() > 100 and barred.is_empty(),
+		"the stairs of its buildings (%d steps) are walked up past what hangs and stands there: %s" % [steps.size(), barred])
 
 
 ## Notes in `wrong` when light `e` of the demo world hangs on no wall or under no ceiling.

@@ -353,7 +353,7 @@ func _launch(who, item: String, at: Vector3, dir: Vector2) -> bool:
 	var taken = inv.take_slot(k, 1) if k >= 0 else null
 	if taken == null:
 		return false
-	var v: Dictionary = vessels.launch(item, at, atan2(dir.x, dir.y))
+	var v: Dictionary = vessels.launch(item, at, atan2(dir.x, dir.y), _number(who))
 	if v.items != null and Inventory.held(taken) is Dictionary:
 		v.items.from_dict(Inventory.held(taken))
 	_sit(who, v, 0)
@@ -370,9 +370,21 @@ func _sit(who, v: Dictionary, seat: int) -> void:
 	who.riding = v.item
 	who.vessel = v.id
 	who.seat = seat
+	if seat == 0:
+		_row(who, v)
 	who.move_to(seat_at(v, seat))
 	_set_off(who, v)
 	_told(who)
+
+
+## `who` rows vessel `v` now: it is theirs, on their map wherever it is (Vessels.take_oars).
+func _row(who, v: Dictionary) -> void:
+	vessels.take_oars(v, _number(who))
+
+
+## The number of `who` for whose a vessel is; a figure without one rows nobody's.
+static func _number(who) -> int:
+	return who.get("id") if who.get("id") is int else VesselsScript.NOBODY
 
 
 ## The body of `who` sits still in vessel `v`, pointing its way (Body.heading).
@@ -412,6 +424,7 @@ func leave_boat(who, at: Vector3) -> void:
 	if rowed and not v.is_empty():
 		for p in riders(id):
 			p.seat = 0
+			_row(p, v)
 			_set_off(p, v)
 			_told(p)
 			p.say("[now_you_are_rowing]")
@@ -507,6 +520,7 @@ func step_boats(seconds: float, players: Array) -> void:
 			for p in riders(id):
 				p.seat = 0
 				if not vessels.of(id).is_empty():
+					_row(p, vessels.of(id))
 					_set_off(p, vessels.of(id))
 				_told(p)
 				break

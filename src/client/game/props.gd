@@ -105,9 +105,13 @@ var _models := {}
 var meshes = PropMeshes.new()
 ## The things drawn anew for the heat coming or going (_follow_heat): their entries, a few a frame.
 var _redress_queue: Array[Dictionary] = []
-## The things told in full since they were known from afar (RemotePlaced.renewed), to be drawn as they are: in the
-## order they came, the nearest chunks first (_follow_renewed).
+## The things come with their land while playing (RemotePlaced.still) or told in full since they were known from afar
+## (RemotePlaced.renewed), to be drawn as they are: in the order they came, the nearest chunks first (_follow_renewed).
+## Of them those not drawn at all yet: [cell, item] -> true.
 var _renewed: Array[Dictionary] = []
+var _undrawn := {}
+## How much longer than REDRESS_US a frame the last of them took, in usec: made up for by the frames after it.
+var _overtime := 0
 ## The things drawn unmerged as in the heat whatever the weather (the benchmark's «things unmerged»: as before
 ## optimization row 16).
 var unmerged := false
@@ -399,6 +403,10 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 
 
 func _on_added(e: Dictionary, still := false) -> void:
+	if not still and game.ready_to_play and game.placed.still and not Placed.is_light(e):
+		_undrawn[[e.cell, e.item]] = true
+		_renewed.append(e)
+		return
 	_note_hung(e)
 	if Placed.is_light(e):
 		_add_lamp(e)
@@ -410,7 +418,8 @@ func _on_added(e: Dictionary, still := false) -> void:
 			game.effects.put_out(_fires[e.cell])
 		_heat_later()
 		if not Placed.is_hearth(e):
-			_arrive(e, null)
+			if not still:
+				_arrive(e, null)
 			return
 	if Items.get_item(e.item).get("picture", "") != "":
 		_add_sprite(e, still)
@@ -419,15 +428,10 @@ func _on_added(e: Dictionary, still := false) -> void:
 		_add_rope(e, still)
 		return
 	var node := MeshInstance3D.new()
-	var kind: String = Items.get_item(e.item).prop
 	var model = _model_of(e, e.get("turn", 0))
 	node.mesh = meshes.of(model)
 	node.material_override = _material_of(e.item)
-	# A pole two voxels thin is under a texel of the sun's shadow map: its shadow came out a
-	# wide dark slab with a square flag, so it casts none. Glass neither: the sun, the moon
-	# and the fires shine through a window into the room.
-	# A sundial neither: its own shadow is drawn on its plate (GardenDecor).
-	node.set_meta("casts", not (kind in THIN_PROPS or Placed.lets_light(e) or Placed.is_sundial(e)))
+	node.set_meta("casts", _casts(e))
 	node.set_meta("thing", e.item)
 	node.set_meta("text", e.get("text", ""))
 	node.scale = Vector3.ONE / 16.0
@@ -451,6 +455,13 @@ func _on_added(e: Dictionary, still := false) -> void:
 	_cut_model(node, e, model)
 	if not still:
 		_arrive(e, node)
+
+
+## Whether thing `e` casts a shadow of the sun. A pole two voxels thin is under a texel of its map: its shadow came
+## out a wide dark slab with a square flag, so it casts none. Glass neither: the sun, the moon and the fires shine
+## through a window into the room. A sundial neither: its own shadow is drawn on its plate (GardenDecor).
+static func _casts(e: Dictionary) -> bool:
+	return not (Items.get_item(e.item).prop in THIN_PROPS or Placed.lets_light(e) or Placed.is_sundial(e))
 
 
 ## Rope `e` left hanging (Ropes) drawn down its cliff's face from the hook (RopeModel); thrown while playing, its
@@ -568,51 +579,59 @@ func _on_renewed(e: Dictionary, _whose: bool) -> void:
 	_renewed.append(e)
 
 
-## Draws the things told in full as they are, REDRESS_US a frame: they stand some forty metres off, and a base coming
-## near all at once would stop the frame. On the loading screen all at once.
+## Draws the things come with their land and those told in full as they are, REDRESS_US a frame: they stand some forty
+## metres off, and a base coming near all at once would stop the frame. On the loading screen all at once.
 func _follow_renewed() -> void:
-	if _renewed.is_empty():
+	_overtime = maxi(0, _overtime - REDRESS_US)
+	if _renewed.is_empty() or game.ready_to_play and _overtime > 0:
 		return
-	var till := Time.get_ticks_usec() + REDRESS_US if game.ready_to_play else -1
+	var began := Time.get_ticks_usec()
+	var till := began + REDRESS_US if game.ready_to_play else -1
 	var done := 0
 	while done < _renewed.size() and _renew(_renewed[done], till):
 		done += 1
 	_renewed = _renewed.slice(done)
+	_overtime = Time.get_ticks_usec() - began
 
 
 ## Draws thing `e` as it is now; false when the frame's time (`till`, usec, -1 no end) was over before it was done:
-## what a new look needs (its model, its mesh, its shadow's) is made one a frame and kept, the rest next time.
+## what a new look needs (its model, its meshes, PropMeshes.ready) is made a part a frame and kept, the rest next time.
 func _renew(e: Dictionary, till: int) -> bool:
 	if not game.placed.stands(e):
 		return true
-	if _fires.has(e.cell):
-		if (_fires[e.cell].fire != null) != e.lit:
-			_on_lit_changed(e)
-		_on_fuel_changed(e)
-	var node: Node = _nodes.get(e.cell)
-	# Two things may share a north-west cell (a mat by a door): only its own node.
-	if node == null or node.get_meta("thing", e.item) != e.item:
-		return true
-	if node.has_meta("cut_model"):
+	var first := _undrawn.has([e.cell, e.item])
+	var node: Node = null
+	if not first:
+		if _fires.has(e.cell):
+			if (_fires[e.cell].fire != null) != e.lit:
+				_on_lit_changed(e)
+			_on_fuel_changed(e)
+		node = _nodes.get(e.cell)
+		# Two things may share a north-west cell (a mat by a door): only its own node.
+		if node == null or node.get_meta("thing", e.item) != e.item:
+			return true
+	if _has_model(e) if first else node.has_meta("cut_model"):
 		var model = _model_of(e, int(e.get("turn", 0)))
-		if node.get_meta("cut_model") == model and node.get_meta("text", "") == e.get("text", ""):
+		if not first and node.get_meta("cut_model") == model and node.get_meta("text", "") == e.get("text", ""):
 			if e.has("top"):
 				_add_top_lamps(e)
 			return true
-		for part: Callable in [meshes.of, meshes.caster] if node.get_meta("casts", true) else [meshes.of]:
-			if _late(till):
-				return false
-			part.call(model)
-	if _late(till):
+		if not meshes.ready(model, _casts(e), till):
+			return false
+	if till >= 0 and Time.get_ticks_usec() > till:
 		return false
-	_on_removed(e)
-	_gone.erase(e.cell)
+	if first:
+		_undrawn.erase([e.cell, e.item])
+	else:
+		_on_removed(e)
+		_gone.erase(e.cell)
 	_on_added(e, true)
 	return true
 
 
-static func _late(till: int) -> bool:
-	return till >= 0 and Time.get_ticks_usec() > till
+## Whether thing `e` is drawn as a model of its own: not a campfire (Effects) nor a flat picture (_add_sprite).
+static func _has_model(e: Dictionary) -> bool:
+	return (not Placed.is_fire(e) or Placed.is_hearth(e)) and Items.get_item(e.item).get("picture", "") == ""
 
 
 ## Whether things are still being drawn anew for the heat coming or going (_follow_heat).
@@ -960,6 +979,8 @@ static func _with_water(m, step: int):
 
 ## Door `e` swung, or fence `e` joins its neighbours anew: drawn anew.
 func _on_opened(e: Dictionary) -> void:
+	if _undrawn.has([e.cell, e.item]):
+		return
 	if _nodes.has(e.cell):
 		_nodes[e.cell].queue_free()
 		_nodes.erase(e.cell)
@@ -967,6 +988,8 @@ func _on_opened(e: Dictionary) -> void:
 
 
 func _on_removed(e: Dictionary) -> void:
+	if _undrawn.erase([e.cell, e.item]):
+		return
 	_sprite_things.erase(e.cell)
 	_vanes.erase(e.cell)
 	bees.remove(e.cell)
@@ -1215,7 +1238,7 @@ func hold_at(e: Dictionary, corner: Vector3i, turn := -1) -> bool:
 	turn = int(e.get("turn", 0)) if turn < 0 else turn
 	if Placed.rest_of(e.item) == Placed.ON_WALL:
 		# Its back to the wall there, as the server will hang it (Placed.move).
-		turn = game.placed.wall_turn(corner, turn)
+		turn = game.placed.wall_turn(e.item, corner, turn)
 	if light:
 		_turn_light(node, e, turn)
 	else:
@@ -1451,6 +1474,8 @@ func _low(cell: Vector3i) -> bool:
 
 
 func _on_lit_changed(e: Dictionary) -> void:
+	if _undrawn.has([e.cell, e.item]):
+		return
 	if e.lit:
 		game.effects.remove_campfire(_fires[e.cell])
 		_add_fire(e)

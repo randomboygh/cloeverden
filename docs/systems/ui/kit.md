@@ -67,7 +67,9 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   whether the bar shows or not (with no bar the rows fill that room). Every text put straight into the column
   gets the rows' room from the sides (`Kit.text_room`, `UiStyle.BAR_GAP`), so no words touch the frame; a text in
   a list that is not inset gets it by `Kit.text_room` too. When a part asks for other room after the window is
-  laid out (a wrapped text measured anew at its width, a note shown), the window fits itself again.
+  laid out (a wrapped text measured anew at its width, a note shown), the window fits itself again. A wrapped text
+  no container has laid out yet asks for a letter a line, so before a window is drawn smaller for want of room its
+  containers are laid out at once and it is measured again (`_sort_now`).
 - `shade.gd` — the shade behind a window, the pause menu and the sleep screen: as large as its parent but drawn
   over the whole window (`window_rect`), so a phone's camera cutout and a browser's toolbars, outside the safe
   rect the HUD is laid out in, are darkened too; the map and the death screen draw theirs with `window_rect`.

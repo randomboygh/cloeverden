@@ -231,6 +231,8 @@ func _enter(peer: Peer, msg: Array) -> void:
 		if a.link.who.looks.is_empty():
 			a.link.who.looks = Looks.picked(args[2])
 		a.link.who.find_home(session.placed)
+		if role_of(a.key) == ROLE_OWNER:
+			session.own(a.id)
 		session.teams.seen(a.id, a.name)
 		accounts[a.key] = a
 		if not wild:

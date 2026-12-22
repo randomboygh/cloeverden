@@ -7,6 +7,8 @@ extends "res://tests/unit/test_case.gd"
 ## - nothing of the neighbour's and their teammate's changed (_theirs), but what is open to all by design (OPEN);
 ## - there are no more things in the world (_census), but for the requests that make some (MAKES);
 ## - the requests of the playtest and of the server's owner (FORBIDDEN) did nothing.
+## And a stranger to them all who stands far off (`away`), so holds none of the land here, is told of no place here
+## (docs/security/NETWORK_SECURITY.md, «What the client sees»).
 ## The seeds are fixed, so a run is the same each time. By hand, a longer run, other seeds or a few kinds:
 ##   FUZZ=20000 FUZZ_SEED=7 FUZZ_ONLY=dig,prop_put godot --headless --path . --script res://tests/run_tests.gd -- request_fuzz
 ## which also prints how often each kind did something: one that never does wants its line in MEANT. With FUZZ_OPEN=1 the
@@ -46,6 +48,9 @@ const THIEF := 1
 const OWNER := 2
 const FRIEND := 3
 const MATE := 4
+const AWAY := 5
+## Where the stranger far off stands.
+const FAR := Vector3i(6000, FEET, 6000)
 const TYPES := {"TYPE_BOOL": TYPE_BOOL, "TYPE_INT": TYPE_INT, "TYPE_FLOAT": TYPE_FLOAT, "TYPE_STRING": TYPE_STRING,
 	"TYPE_VECTOR2I": TYPE_VECTOR2I, "TYPE_VECTOR3": TYPE_VECTOR3, "TYPE_VECTOR3I": TYPE_VECTOR3I,
 	"TYPE_DICTIONARY": TYPE_DICTIONARY, "TYPE_ARRAY": TYPE_ARRAY, "TYPE_PACKED_BYTE_ARRAY": TYPE_PACKED_BYTE_ARRAY,
@@ -186,6 +191,7 @@ var thief: PlayerLink
 var owner: PlayerLink
 var friend: PlayerLink
 var mate: PlayerLink
+var away: PlayerLink
 var links: Array[PlayerLink] = []
 ## The thief and the owner as the rules see them.
 var a
@@ -656,7 +662,8 @@ static func _mid(c: Vector3i) -> Vector3:
 
 
 ## A new world: the neighbour's land and the thief's with things of all kinds, beds, trees, boats, and four players with
-## bags full of all kinds of things; the thief's friend is in their team, the neighbour's mate in the neighbour's.
+## bags full of all kinds of things; the thief's friend is in their team, the neighbour's mate in the neighbour's. A fifth,
+## a stranger to them all, is far off (`away`).
 func _yard() -> void:
 	w = WorldData.new(HIGH, Vector2i(SIZE, SIZE))
 	for z in SIZE:
@@ -693,8 +700,8 @@ func _yard() -> void:
 			for y in range(FEET, FEET + 4):
 				w.set_cell(x, y, z, Mat.STONE)
 	for item: String in _items_with("vessel").slice(0, 2):
-		for x: float in [2.5, 13.0]:
-			var boat: Dictionary = s.actions.vessels.launch(item, Vector3(x, 2.0, 14.0), 0.0)
+		for by: int in [THIEF, OWNER]:
+			var boat: Dictionary = s.actions.vessels.launch(item, Vector3(2.5 if by == THIEF else 13.0, 2.0, 14.0), 0.0, by)
 			if boat.get("items") != null:
 				boat.items.add("materials:copper_bar", 3)
 	for skill: Dictionary in Skills.ALL:
@@ -706,6 +713,12 @@ func _yard() -> void:
 	b.hands = [_items_with("place")[0], ""]
 	b.give(b.hands[0], 1)
 	s.plans.draw(s.actions, b, "line", Vector3i(BORDER, FEET, 23), Vector3i(BORDER + 4, FEET, 23), 2)
+	away = PlayerLink.new(s)
+	away.send_world = true
+	away.who.id = AWAY
+	away.who.player_name = "Away"
+	away.who.teleport(_mid(FAR))
+	links.append(away)
 
 
 ## Player `id` of the claim with its post at `post`, over all cells from column `from` to `to`, and `with` in their team.
@@ -865,8 +878,11 @@ func _life() -> void:
 	s.tick(0.05)
 	for l in links:
 		for bytes: PackedByteArray in l.flush():
-			if Protocol.decode(bytes).is_empty():
+			var e := Protocol.decode(bytes)
+			if e.is_empty():
 				_note("the server says what cannot be read", "")
+			elif l == away and e[0] != Protocol.YOU and _place_in(e[1]):
+				_note("%s tells a stranger far off of a place here" % e[0], str(e).left(400))
 
 
 func _leave() -> void:
@@ -883,6 +899,18 @@ func _leave() -> void:
 	owner = null
 	friend = null
 	mate = null
+	away = null
+
+
+## Whether `v`, an event's arguments, names a place here: anything but the player's far off own.
+static func _place_in(v: Variant) -> bool:
+	if v is Vector3i or v is Vector2i:
+		return v.x < FAR.x / 2
+	if v is Vector3:
+		return v.x < FAR.x / 2 * WorldData.CELL
+	if v is Dictionary:
+		return v.keys().any(_place_in) or v.values().any(_place_in)
+	return v is Array and v.any(_place_in)
 
 
 # --- What must not change -----------------------------------------------------------

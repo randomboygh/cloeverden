@@ -131,8 +131,9 @@ func _hung_turn(id: String, spot: Variant, turn: int) -> int:
 	if spot == null or rest_of(id) != ON_WALL:
 		return turn
 	for k in 4:
-		if _solid(spot + SIDES[posmod(turn + k, 4)]):
-			return posmod(turn + k, 4)
+		var t := posmod(turn + k, 4)
+		if _behind(id, spot, t).any(_solid):
+			return t
 	return turn
 
 

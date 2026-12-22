@@ -99,9 +99,9 @@ func forget_chunk(key: Vector2i) -> void:
 	still = false
 
 
-## The thing with its north-west cell at `cell` left the world.
-func take_gone(cell: Vector3i) -> void:
-	var e := at(cell)
+## The thing of item `item` with its north-west cell at `cell` left the world.
+func take_gone(cell: Vector3i, item: String) -> void:
+	var e := named(item, cell)
 	if not e.is_empty():
 		_forget(e)
 

@@ -605,7 +605,7 @@
   # Землянка
   kind: home
   level: 1
-  size: [7, 8, 9]
+  size: [7, 8, 10]
   ground: 2
   parts: {wall: materials:log_wall, floor: materials:planks, earth: resources:dirt}
   swap:
@@ -624,14 +624,14 @@
     K: "wall"
     L: "wall stairs s"
   layers:
-    - ["       ", " KKKKK ", " KJJJK ", " KJJJK ", " KJJJK ", " KJJJK ", " KKKKK ", "       ", "       "]
-    - ["       ", " KKKKK ", " K...K ", " K...K ", " K...K ", " K...K ", " KK.KK ", "   L   ", "       "]
-    - ["       ", " KKKKK ", " K...K ", " K...K ", " K...K ", " K...K ", " KK.KK ", "   .   ", "   L   "]
-    - ["       ", " KKKKK ", " K...K ", " K...K ", " K...K ", " K...K ", " KKKKK ", "       ", "   .   "]
-    - ["       ", " KKKKK ", " KKKKK ", " KKKKK ", " KKKKK ", " KKKKK ", " KKKKK ", "       ", "       "]
-    - ["BHHHHHD", "F     I", "F     I", "F     I", "F     I", "F     I", "F     I", "CGGGGGE", "       "]
-    - ["       ", " BHHHD ", " F   I ", " F   I ", " F   I ", " F   I ", " CGGGE ", "       ", "       "]
-    - ["       ", "       ", "  BHD  ", "  FAI  ", "  FAI  ", "  CGE  ", "       ", "       ", "       "]
+    - ["       ", " KKKKK ", " KJJJK ", " KJJJK ", " KJJJK ", " KJJJK ", " KKKKK ", "   K   ", "       ", "       "]
+    - ["       ", " KKKKK ", " K...K ", " K...K ", " K...K ", " K...K ", " KK.KK ", "   .   ", "   L   ", "       "]
+    - ["       ", " KKKKK ", " K...K ", " K...K ", " K...K ", " K...K ", " KK.KK ", "   .   ", "   .   ", "   L   "]
+    - ["       ", " KKKKK ", " K...K ", " K...K ", " K...K ", " K...K ", " KKKKK ", "       ", "       ", "   .   "]
+    - ["       ", " KKKKK ", " KKKKK ", " KKKKK ", " KKKKK ", " KKKKK ", " KKKKK ", "       ", "       ", "       "]
+    - ["BHHHHHD", "F     I", "F     I", "F     I", "F     I", "F     I", "F     I", "CGGGGGE", "       ", "       "]
+    - ["       ", " BHHHD ", " F   I ", " F   I ", " F   I ", " F   I ", " CGGGE ", "       ", "       ", "       "]
+    - ["       ", "       ", "  BHD  ", "  FAI  ", "  FAI  ", "  CGE  ", "       ", "       ", "       ", "       "]
   things:
     - {item: tools:door, at: [3, 1, 6], turn: 0}
   extras:
@@ -694,7 +694,7 @@
   kind: home
   level: 4
   size: [12, 14, 9]
-  parts: {roof: materials:roof_tiles, frame: materials:log_wall, stone: materials:cut_stone, wattle: materials:wattle, brick: materials:brick, floor: materials:planks}
+  parts: {roof: materials:roof_tiles, frame: materials:log_wall, stone: materials:cut_stone, wattle: materials:wattle, brick: materials:brick, floor: materials:planks, steps: materials:log_wall}
   swap:
     roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
     frame: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
@@ -708,19 +708,20 @@
     F: "roof"
     G: "roof ramp n"
     H: "roof ramp s"
-    I: "stone"
-    J: "wattle"
+    I: "steps stairs n"
+    J: "stone"
+    K: "wattle"
   layers:
     - ["            ", " EEEEEEEEEE ", " ECCCCCCCCE ", " ECCCCCCCCE ", " ECCCCCCCCE ", " ECCCCCCCCE ", " ECCCCCCCCE ", " EEEEEEEEEE ", "            "]
-    - ["............", ".DIIDIIDIID.", ".I........I.", ".I........I.", ".D........A.", ".I........I.", ".I........I.", ".DIID..DIID.", "............"]
-    - ["............", ".D..DIID..D.", ".I........I.", ".I........I.", ".D........A.", "............", "............", ".D..D..D..D.", "............"]
-    - ["............", ".D..DIID..D.", ".I........I.", ".I........I.", ".D........A.", "............", "............", ".D..D..D..D.", "............"]
-    - ["............", ".DDDDDDDDDD.", ".DBBBBBBBBD.", ".D.BBBBBBBD.", ".D.BBBBBBBA.", ".D.BBBBBBBD.", ".D.BBBBBBBD.", ".DDDDDDDDDD.", "............"]
-    - ["............", ".DJJDJJDJJD.", ".J........J.", ".J........J.", ".D........A.", ".J........J.", ".J........J.", ".DJJDJJDJJD.", "............"]
-    - ["............", ".DJJD..DJJD.", "............", "............", ".D........A.", ".J........J.", ".J........J.", ".DJJD..DJJD.", "............"]
-    - ["............", ".DJJD..DJJD.", "............", "............", ".D........A.", ".J........J.", ".J........J.", ".DJJD..DJJD.", "............"]
-    - ["HHHHHHHHHHHH", ".FFFFFFFFFF.", ".J........J.", ".J........J.", ".J........A.", ".J........J.", ".J........J.", ".FFFFFFFFFF.", "GGGGGGGGGGGG"]
-    - ["            ", "HHHHHHHHHHHH", ".FFFFFFFFFF.", ".J........J.", ".J........A.", ".J........J.", ".FFFFFFFFFF.", "GGGGGGGGGGGG", "            "]
+    - ["............", ".DJJDJJDJJD.", ".J........J.", ".J........J.", ".D........A.", ".J........J.", ".JI.......J.", ".DJJD..DJJD.", "............"]
+    - ["............", ".D..DJJD..D.", ".J........J.", ".J........J.", ".D........A.", "..I.........", "............", ".D..D..D..D.", "............"]
+    - ["............", ".D..DJJD..D.", ".J........J.", ".J........J.", ".DI.......A.", "............", "............", ".D..D..D..D.", "............"]
+    - ["............", ".DDDDDDDDDD.", ".DBBBBBBBBD.", ".DIBBBBBBBD.", ".D.BBBBBBBA.", ".D.BBBBBBBD.", ".D.BBBBBBBD.", ".DDDDDDDDDD.", "............"]
+    - ["............", ".DKKDKKDKKD.", ".K........K.", ".K........K.", ".D........A.", ".K........K.", ".K........K.", ".DKKDKKDKKD.", "............"]
+    - ["............", ".DKKD..DKKD.", "............", "............", ".D........A.", ".K........K.", ".K........K.", ".DKKD..DKKD.", "............"]
+    - ["............", ".DKKD..DKKD.", "............", "............", ".D........A.", ".K........K.", ".K........K.", ".DKKD..DKKD.", "............"]
+    - ["HHHHHHHHHHHH", ".FFFFFFFFFF.", ".K........K.", ".K........K.", ".K........A.", ".K........K.", ".K........K.", ".FFFFFFFFFF.", "GGGGGGGGGGGG"]
+    - ["            ", "HHHHHHHHHHHH", ".FFFFFFFFFF.", ".K........K.", ".K........A.", ".K........K.", ".FFFFFFFFFF.", "GGGGGGGGGGGG", "            "]
     - ["            ", "            ", "HHHHHHHHHHHH", ".FFFFFFFFFF.", ".FFFFFFFFFA.", ".FFFFFFFFFF.", "GGGGGGGGGGGG", "            ", "            "]
     - ["            ", "            ", "            ", "HHHHHHHHHHHH", "FFFFFFFFFFAF", "GGGGGGGGGGGG", "            ", "            ", "            "]
     - ["            ", "            ", "            ", "            ", "          A ", "            ", "            ", "            ", "            "]
@@ -737,13 +738,9 @@
     - {item: tools:window_2x2, at: [5, 6, 0], turn: 2}
     - {item: tools:window_2x2, at: [10, 2, 5], turn: 3}
     - {item: tools:window_2x2, at: [10, 6, 2], turn: 3}
-    - {item: tools:stairs, at: [2, 1, 6], turn: 0}
-    - {item: tools:stairs, at: [2, 2, 5], turn: 0}
-    - {item: tools:stairs, at: [2, 3, 4], turn: 0}
-    - {item: tools:stairs, at: [2, 4, 3], turn: 0}
     - {item: tools:fireplace, at: [8, 1, 4], turn: 1}
     - {item: tools:lantern, at: [4, 3, 5], turn: 2, hang: 5}
-    - {item: tools:oil_lamp, at: [2, 6, 6], turn: 2, hang: 4}
+    - {item: tools:oil_lamp, at: [2, 6, 4], turn: 2, hang: 4}
   extras:
     - {item: tools:table, at: [4, 1, 3], turn: 0}
     - {item: tools:stool, at: [3, 1, 3], turn: 0}
@@ -757,7 +754,7 @@
     - {item: tools:cupboard, at: [6, 5, 2], turn: 0}
     - {item: tools:chest, at: [8, 5, 5], turn: 2}
     - {item: tools:rug, at: [5, 5, 4], turn: 0}
-    - {item: tools:canvas_small, at: [2, 5, 4], turn: 3}
+    - {item: tools:canvas_small, at: [2, 5, 2], turn: 0}
     - {item: tools:mirror_bronze, at: [8, 5, 3], turn: 1}
 - id: brick_house
   title: "[core.blueprints.brick_house]"
@@ -765,7 +762,7 @@
   kind: home
   level: 6
   size: [12, 14, 9]
-  parts: {roof: materials:roof_slate, stone: materials:cut_stone, brick: materials:brick, floor: materials:planks}
+  parts: {roof: materials:roof_slate, stone: materials:cut_stone, brick: materials:brick, floor: materials:planks, steps: materials:log_wall}
   swap:
     roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
     brick: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
@@ -783,17 +780,18 @@
     K: "roof ramp n"
     L: "roof ramp s"
     M: "roof ramp w"
-    N: "stone"
-    O: "stone down"
+    N: "steps stairs n"
+    O: "stone"
+    P: "stone down"
   layers:
-    - ["            ", " OOOOOOOOOO ", " ODDDDDDDDO ", " ODDDDDDDDO ", " ODDDDDDDDO ", " ODDDDDDDDO ", " ODDDDDDDDO ", " OOOOOOOOOO ", "            "]
-    - ["............", ".NAANAANAAN.", ".A........A.", ".A........A.", ".N........A.", ".A........A.", ".A........A.", ".NAAN..NAAN.", "............"]
-    - ["............", ".N..NAAN..N.", ".A........A.", ".A........A.", ".N........A.", "............", "............", ".N..N..N..N.", "............"]
-    - ["............", ".N..NAAN..N.", ".A........A.", ".A........A.", ".N........A.", "............", "............", ".N..N..N..N.", "............"]
-    - ["............", ".NNNNNNNNNN.", ".NCCCCCCCCN.", ".N.CCCCCCCN.", ".N.CCCCCCCA.", ".N.CCCCCCCN.", ".N.CCCCCCCN.", ".NNNNNNNNNN.", "............"]
-    - ["............", ".NAANAANAAN.", ".A........A.", ".A........A.", ".N........A.", ".A........A.", ".A........A.", ".NAANAANAAN.", "............"]
-    - ["............", ".NAAN..NAAN.", "............", "............", ".N........A.", ".A........A.", ".A........A.", ".NAAN..NAAN.", "............"]
-    - ["............", ".NAAN..NAAN.", "............", "............", ".N........A.", ".A........A.", ".A........A.", ".NAAN..NAAN.", "............"]
+    - ["            ", " PPPPPPPPPP ", " PDDDDDDDDP ", " PDDDDDDDDP ", " PDDDDDDDDP ", " PDDDDDDDDP ", " PDDDDDDDDP ", " PPPPPPPPPP ", "            "]
+    - ["............", ".OAAOAAOAAO.", ".A........A.", ".A........A.", ".O........A.", ".A........A.", ".AN.......A.", ".OAAO..OAAO.", "............"]
+    - ["............", ".O..OAAO..O.", ".A........A.", ".A........A.", ".O........A.", "..N.........", "............", ".O..O..O..O.", "............"]
+    - ["............", ".O..OAAO..O.", ".A........A.", ".A........A.", ".ON.......A.", "............", "............", ".O..O..O..O.", "............"]
+    - ["............", ".OOOOOOOOOO.", ".OCCCCCCCCO.", ".ONCCCCCCCO.", ".O.CCCCCCCA.", ".O.CCCCCCCO.", ".O.CCCCCCCO.", ".OOOOOOOOOO.", "............"]
+    - ["............", ".OAAOAAOAAO.", ".A........A.", ".A........A.", ".O........A.", ".A........A.", ".A........A.", ".OAAOAAOAAO.", "............"]
+    - ["............", ".OAAO..OAAO.", "............", "............", ".O........A.", ".A........A.", ".A........A.", ".OAAO..OAAO.", "............"]
+    - ["............", ".OAAO..OAAO.", "............", "............", ".O........A.", ".A........A.", ".A........A.", ".OAAO..OAAO.", "............"]
     - ["FLLLLLLLLLLH", "JEEEEEEEEEEM", "JE........EM", "JE........EM", "JE........AM", "JE........EM", "JE........EM", "JEEEEEEEEEEM", "GKKKKKKKKKKI"]
     - ["            ", " FLLLLLLLLH ", " JEEEEEEEEM ", " JE......EM ", " JE......EB ", " JE......EM ", " JEEEEEEEEM ", " GKKKKKKKKI ", "            "]
     - ["            ", "            ", "  FLLLLLLH  ", "  JEEEEEEM  ", "  JEEEEEEMA ", "  JEEEEEEM  ", "  GKKKKKKI  ", "            ", "            "]
@@ -812,13 +810,9 @@
     - {item: tools:window_2x2, at: [5, 6, 0], turn: 2}
     - {item: tools:window_2x2, at: [10, 2, 5], turn: 3}
     - {item: tools:window_2x2, at: [10, 6, 2], turn: 3}
-    - {item: tools:stairs, at: [2, 1, 6], turn: 0}
-    - {item: tools:stairs, at: [2, 2, 5], turn: 0}
-    - {item: tools:stairs, at: [2, 3, 4], turn: 0}
-    - {item: tools:stairs, at: [2, 4, 3], turn: 0}
     - {item: tools:fireplace, at: [8, 1, 4], turn: 1}
     - {item: tools:lantern, at: [4, 3, 5], turn: 2, hang: 5}
-    - {item: tools:oil_lamp, at: [2, 6, 6], turn: 2, hang: 4}
+    - {item: tools:oil_lamp, at: [2, 6, 4], turn: 2, hang: 4}
   extras:
     - {item: tools:table, at: [4, 1, 3], turn: 0}
     - {item: tools:stool, at: [3, 1, 3], turn: 0}
@@ -832,7 +826,7 @@
     - {item: tools:cupboard, at: [6, 5, 2], turn: 0}
     - {item: tools:chest, at: [8, 5, 5], turn: 2}
     - {item: tools:rug, at: [5, 5, 4], turn: 0}
-    - {item: tools:canvas_small, at: [2, 5, 4], turn: 3}
+    - {item: tools:canvas_small, at: [2, 5, 2], turn: 0}
     - {item: tools:mirror_bronze, at: [8, 5, 3], turn: 1}
 - id: inn
   title: "[core.blueprints.inn]"
@@ -840,7 +834,7 @@
   kind: home
   level: 7
   size: [15, 17, 15]
-  parts: {roof: materials:roof_tiles, frame: materials:log_wall, stone: materials:cut_stone, wattle: materials:wattle, brick: materials:brick, floor: materials:planks}
+  parts: {roof: materials:roof_tiles, frame: materials:log_wall, stone: materials:cut_stone, wattle: materials:wattle, brick: materials:brick, floor: materials:planks, steps: materials:log_wall}
   swap:
     roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
     frame: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
@@ -861,15 +855,16 @@
     M: "roof ramp n"
     N: "roof ramp s"
     O: "roof ramp w"
-    P: "stone"
-    Q: "wattle"
+    P: "steps stairs n"
+    Q: "stone"
+    R: "wattle"
   layers:
     - ["               ", " FFFFFFFFFFFFF ", " FDDDDDDDDDDDF ", " FDDDDDDDDDDDF ", " FDDDDDDDDDDDF ", " FDDDDDDDDDDDF ", " FDDDDDDDDDDDF ", " FDDDDDDDDDDDF ", " FDDDDDDDDDDDF ", " FDDDDDDDDDDDF ", " FDDDDDDDDDDDF ", " FDDDDDDDDDDDF ", " FDDDDDDDDDDDF ", " FFFFFFFFFFFFF ", "               "]
-    - ["...............", ".EPPEPPAPPEPPE.", ".P...........P.", ".P...........P.", ".E...........E.", ".P...........P.", ".P...........P.", ".E...........E.", ".P...........P.", ".P...........P.", ".E...........E.", ".P...........P.", ".P...........P.", ".EPPEPPE..EPPE.", "..............."]
-    - ["...............", ".E..E..A..E..E.", "...............", "...............", ".E...........E.", "...............", "...............", ".E...........E.", "...............", "...............", ".E...........E.", "...............", "...............", ".E..E..E..E..E.", "..............."]
-    - ["...............", ".E..E..A..E..E.", "...............", "...............", ".E...........E.", "...............", "...............", ".E...........E.", "...............", "...............", ".E...........E.", "...............", "...............", ".E..E..E..E..E.", "..............."]
-    - ["...............", ".EEEEEEAEEEEEE.", ".ECCCCCCCCCCCE.", ".ECCCCCCCCCCCE.", ".ECCCCCCCCCCCE.", ".ECCCCCCCCCCCE.", ".ECCCCCCCCCCCE.", ".ECCCCCCCCCCCE.", ".ECCCCCCCCCCCE.", ".E.CCCCCCCCCCE.", ".E.CCCCCCCCCCE.", ".E.CCCCCCCCCCE.", ".E.CCCCCCCCCCE.", ".EEEEEEEEEEEEE.", "..............."]
-    - ["...............", ".EQQEQQAQQEQQE.", ".Q...........Q.", ".Q...........Q.", ".E...........E.", ".Q...........Q.", ".Q...........Q.", ".E...........E.", ".Q...........Q.", ".Q...........Q.", ".E...........E.", ".Q...........Q.", ".Q...........Q.", ".EQQEQQEQQEQQE.", "..............."]
+    - ["...............", ".EQQEQQAQQEQQE.", ".Q...........Q.", ".Q...........Q.", ".E...........E.", ".Q...........Q.", ".Q...........Q.", ".E...........E.", ".Q...........Q.", ".Q...........Q.", ".E...........E.", ".Q...........Q.", ".QP..........Q.", ".EQQEQQE..EQQE.", "..............."]
+    - ["...............", ".E..E..A..E..E.", "...............", "...............", ".E...........E.", "...............", "...............", ".E...........E.", "...............", "...............", ".E...........E.", "..P............", "...............", ".E..E..E..E..E.", "..............."]
+    - ["...............", ".E..E..A..E..E.", "...............", "...............", ".E...........E.", "...............", "...............", ".E...........E.", "...............", "...............", ".EP..........E.", "...............", "...............", ".E..E..E..E..E.", "..............."]
+    - ["...............", ".EEEEEEAEEEEEE.", ".ECCCCCCCCCCCE.", ".ECCCCCCCCCCCE.", ".ECCCCCCCCCCCE.", ".ECCCCCCCCCCCE.", ".ECCCCCCCCCCCE.", ".ECCCCCCCCCCCE.", ".ECCCCCCCCCCCE.", ".EPCCCCCCCCCCE.", ".E.CCCCCCCCCCE.", ".E.CCCCCCCCCCE.", ".E.CCCCCCCCCCE.", ".EEEEEEEEEEEEE.", "..............."]
+    - ["...............", ".ERRERRARRERRE.", ".R...........R.", ".R...........R.", ".E...........E.", ".R...........R.", ".R...........R.", ".E...........E.", ".R...........R.", ".R...........R.", ".E...........E.", ".R...........R.", ".R...........R.", ".ERRERRERRERRE.", "..............."]
     - ["...............", ".E..E..A..E..E.", "...............", "...............", ".E...........E.", "...............", "...............", ".E...........E.", "...............", "...............", ".E...........E.", "...............", "...............", ".E..E..E..E..E.", "..............."]
     - ["...............", ".E..E..A..E..E.", "...............", "...............", ".E...........E.", "...............", "...............", ".E...........E.", "...............", "...............", ".E...........E.", "...............", "...............", ".E..E..E..E..E.", "..............."]
     - ["HNNNNNNNNNNNNNJ", "LGGGGGGAGGGGGGO", "LG...........GO", "LG...........GO", "LG...........GO", "LG...........GO", "LG...........GO", "LG...........GO", "LG...........GO", "LG...........GO", "LG...........GO", "LG...........GO", "LG...........GO", "LGGGGGGGGGGGGGO", "IMMMMMMMMMMMMMK"]
@@ -914,10 +909,6 @@
     - {item: tools:window_2x2, at: [8, 6, 0], turn: 2}
     - {item: tools:window_2x2, at: [5, 6, 0], turn: 2}
     - {item: tools:window_2x2, at: [2, 6, 0], turn: 2}
-    - {item: tools:stairs, at: [2, 1, 12], turn: 0}
-    - {item: tools:stairs, at: [2, 2, 11], turn: 0}
-    - {item: tools:stairs, at: [2, 3, 10], turn: 0}
-    - {item: tools:stairs, at: [2, 4, 9], turn: 0}
     - {item: tools:fireplace, at: [7, 1, 2], turn: 0}
     - {item: tools:oil_lamp, at: [2, 2, 7], turn: 1, hang: 4}
   extras:
@@ -967,30 +958,32 @@
   kind: home
   level: 10
   size: [13, 17, 14]
-  parts: {stone: materials:cut_stone, floor: materials:planks}
+  parts: {stone: materials:cut_stone, floor: materials:planks, steps: materials:cut_stone}
   legend:
     A: "floor"
     B: "floor down"
-    C: "stone"
-    D: "stone down"
+    C: "steps stairs n"
+    D: "steps stairs s"
+    E: "stone"
+    F: "stone down"
   layers:
-    - ["DDDDDDDDDDDDD", "DBBBBBBBBBBBD", "DBBBBBBBBBBBD", "DBBBBBBBBBBBD", "DBBBBBBBBBBBD", "DBBBBBBBBBBBD", "DBBBBBBBBBBBD", "DBBBBBBBBBBBD", "DBBBBBBBBBBBD", "DBBBBBBBBBBBD", "DBBBBBBBBBBBD", "DBBBBBBBBBBBD", "DDDDDDDDDDDDD", "    DDD      "]
-    - ["CCCCCCCCCCCCC", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "CCCC..CCCCCCC", "             "]
-    - ["C..CCCC..CCCC", "C...........C", "C...........C", "C...........C", ".............", ".............", "C...........C", "C...........C", "C...........C", "C...........C", ".............", ".............", "C..C..C..CCCC", "             "]
-    - ["C..CCCC..CCCC", "C...........C", "C...........C", "C...........C", ".............", ".............", "C...........C", "C...........C", "C...........C", "C...........C", ".............", ".............", "C..C..C..CCCC", "             "]
-    - ["CCCCCCCCCCCCC", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "CCCCCCCCCCCCC", "             "]
-    - ["CCCCCCCCCCCCC", "CAAAAAAAAAAAC", "CAAAAAAAAAAAC", "CAAAAAAAAAAAC", "CAAAAAAAAAAAC", "CAAAAAAAAAAAC", "CAAAAAAAAAAAC", "C.AAAAAAAAAAC", "C.AAAAAAAAAAC", "C.AAAAAAAAAAC", "C.AAAAAAAAAAC", "C.AAAAAAAAAAC", "CCCCCCCCCCCCC", "             "]
-    - ["CCCCCCCCCCCCC", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "CCCCCCCCCCCCC", "             "]
-    - ["CCCC..CCCC..C", ".............", ".............", "C...........C", "C...........C", "C...........C", "C...........C", ".............", ".............", "C...........C", "C...........C", "C...........C", "CCCC..CCCC..C", "             "]
-    - ["CCCC..CCCC..C", ".............", ".............", "C...........C", "C...........C", "C...........C", "C...........C", ".............", ".............", "C...........C", "C...........C", "C...........C", "CCCC..CCCC..C", "             "]
-    - ["CCCCCCCCCCCCC", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "CCCCCCCCCCCCC", "             "]
-    - ["CCCCCCCCCCCCC", "CAAAAAAAAAAAC", "CAAAAAAAAAAAC", "CAAAAAAAAAAAC", "CAAAAAAAAAAAC", "CAAAAAAAAAAAC", "CA.AAAAAAAAAC", "CA.AAAAAAAAAC", "CA.AAAAAAAAAC", "CA.AAAAAAAAAC", "CA.AAAAAAAAAC", "CAAAAAAAAAAAC", "CCCCCCCCCCCCC", "             "]
-    - ["CCCCCCCCCCCCC", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C ..........C", "C ..........C", "C ..........C", "C ..........C", "C ..........C", "CCCCCCCCCCCCC", "             "]
-    - ["C..CCCC..CCCC", "C...........C", "C...........C", "C...........C", ".............", ".............", "C...........C", "C ..........C", "C ..........C", "C ..........C", ". ...........", ". ...........", "C..CCCC..CCCC", "             "]
-    - ["C..CCCC..CCCC", "C...........C", "C...........C", "C...........C", ".............", ".............", "C...........C", "C ..........C", "C ..........C", "C ..........C", ". ...........", ". ...........", "C..CCCC..CCCC", "             "]
-    - ["CCCCCCCCCCCCC", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C...........C", "C ..........C", "C ..........C", "C ..........C", "C ..........C", "C ..........C", "CCCCCCCCCCCCC", "             "]
-    - ["CCCCCCCCCCCCC", "CCCCCCCCCCCCC", "CCCCCCCCCCCCC", "CCCCCCCCCCCCC", "CCCCCCCCCCCCC", "CCCCCCCCCCCCC", "CCCCCCCCCCCCC", "C CCCCCCCCCCC", "C CCCCCCCCCCC", "C CCCCCCCCCCC", "C CCCCCCCCCCC", "C CCCCCCCCCCC", "CCCCCCCCCCCCC", "             "]
-    - ["C C C C C C C", "             ", "C           C", "             ", "C           C", "             ", "C           C", "             ", "C           C", "             ", "C           C", "             ", "C C C C C C C", "             "]
+    - ["FFFFFFFFFFFFF", "FBBBBBBBBBBBF", "FBBBBBBBBBBBF", "FBBBBBBBBBBBF", "FBBBBBBBBBBBF", "FBBBBBBBBBBBF", "FBBBBBBBBBBBF", "FBBBBBBBBBBBF", "FBBBBBBBBBBBF", "FBBBBBBBBBBBF", "FBBBBBBBBBBBF", "FBBBBBBBBBBBF", "FFFFFFFFFFFFF", "    FFF      "]
+    - ["EEEEEEEEEEEEE", "E...........E", "E...........E", "E...........E", "E...........E", "E...........E", "E...........E", "E...........E", "E...........E", "E...........E", "E...........E", "EC..........E", "EEEE..EEEEEEE", "             "]
+    - ["E..EEEE..EEEE", "E...........E", "E...........E", "E...........E", ".............", ".............", "E...........E", "E...........E", "E...........E", "E...........E", ".C...........", ".............", "E..E..E..EEEE", "             "]
+    - ["E..EEEE..EEEE", "E...........E", "E...........E", "E...........E", ".............", ".............", "E...........E", "E...........E", "E...........E", "EC..........E", ".............", ".............", "E..E..E..EEEE", "             "]
+    - ["EEEEEEEEEEEEE", "E...........E", "E...........E", "E...........E", "E...........E", "E...........E", "E...........E", "E...........E", "EC..........E", "E...........E", "E...........E", "E...........E", "EEEEEEEEEEEEE", "             "]
+    - ["EEEEEEEEEEEEE", "EAAAAAAAAAAAE", "EAAAAAAAAAAAE", "EAAAAAAAAAAAE", "EAAAAAAAAAAAE", "EAAAAAAAAAAAE", "EAAAAAAAAAAAE", "ECAAAAAAAAAAE", "E.AAAAAAAAAAE", "E.AAAAAAAAAAE", "E.AAAAAAAAAAE", "E.AAAAAAAAAAE", "EEEEEEEEEEEEE", "             "]
+    - ["EEEEEEEEEEEEE", "E...........E", "E...........E", "E...........E", "E...........E", "E...........E", "E.D.........E", "E...........E", "E...........E", "E...........E", "E...........E", "E...........E", "EEEEEEEEEEEEE", "             "]
+    - ["EEEE..EEEE..E", ".............", ".............", "E...........E", "E...........E", "E...........E", "E...........E", "..D..........", ".............", "E...........E", "E...........E", "E...........E", "EEEE..EEEE..E", "             "]
+    - ["EEEE..EEEE..E", ".............", ".............", "E...........E", "E...........E", "E...........E", "E...........E", ".............", "..D..........", "E...........E", "E...........E", "E...........E", "EEEE..EEEE..E", "             "]
+    - ["EEEEEEEEEEEEE", "E...........E", "E...........E", "E...........E", "E...........E", "E...........E", "E...........E", "E...........E", "E...........E", "E.D.........E", "E...........E", "E...........E", "EEEEEEEEEEEEE", "             "]
+    - ["EEEEEEEEEEEEE", "EAAAAAAAAAAAE", "EAAAAAAAAAAAE", "EAAAAAAAAAAAE", "EAAAAAAAAAAAE", "EAAAAAAAAAAAE", "EA.AAAAAAAAAE", "EA.AAAAAAAAAE", "EA.AAAAAAAAAE", "EA.AAAAAAAAAE", "EADAAAAAAAAAE", "EAAAAAAAAAAAE", "EEEEEEEEEEEEE", "             "]
+    - ["EEEEEEEEEEEEE", "E...........E", "E...........E", "E...........E", "E...........E", "E...........E", "E...........E", "E ..........E", "E ..........E", "E ..........E", "E ..........E", "EC..........E", "EEEEEEEEEEEEE", "             "]
+    - ["E..EEEE..EEEE", "E...........E", "E...........E", "E...........E", ".............", ".............", "E...........E", "E ..........E", "E ..........E", "E ..........E", ".C...........", ". ...........", "E..EEEE..EEEE", "             "]
+    - ["E..EEEE..EEEE", "E...........E", "E...........E", "E...........E", ".............", ".............", "E...........E", "E ..........E", "E ..........E", "EC..........E", ". ...........", ". ...........", "E..EEEE..EEEE", "             "]
+    - ["EEEEEEEEEEEEE", "E...........E", "E...........E", "E...........E", "E...........E", "E...........E", "E...........E", "E ..........E", "EC..........E", "E ..........E", "E ..........E", "E ..........E", "EEEEEEEEEEEEE", "             "]
+    - ["EEEEEEEEEEEEE", "EEEEEEEEEEEEE", "EEEEEEEEEEEEE", "EEEEEEEEEEEEE", "EEEEEEEEEEEEE", "EEEEEEEEEEEEE", "EEEEEEEEEEEEE", "ECEEEEEEEEEEE", "E EEEEEEEEEEE", "E EEEEEEEEEEE", "E EEEEEEEEEEE", "E EEEEEEEEEEE", "EEEEEEEEEEEEE", "             "]
+    - ["E E E E E E E", "             ", "E           E", "             ", "E           E", "             ", "E           E", "             ", "E           E", "             ", "E           E", "             ", "E E E E E E E", "             "]
   things:
     - {item: tools:window_2x2, at: [0, 2, 10], turn: 3}
     - {item: tools:window_2x2, at: [0, 2, 4], turn: 3}
@@ -1017,21 +1010,6 @@
     - {item: tools:window_2x2, at: [10, 7, 12], turn: 0}
     - {item: tools:window_2x2, at: [1, 12, 12], turn: 0}
     - {item: tools:window_2x2, at: [7, 12, 12], turn: 0}
-    - {item: tools:stairs, at: [1, 1, 11], turn: 0}
-    - {item: tools:stairs, at: [1, 2, 10], turn: 0}
-    - {item: tools:stairs, at: [1, 3, 9], turn: 0}
-    - {item: tools:stairs, at: [1, 4, 8], turn: 0}
-    - {item: tools:stairs, at: [1, 5, 7], turn: 0}
-    - {item: tools:stairs, at: [2, 6, 6], turn: 2}
-    - {item: tools:stairs, at: [2, 7, 7], turn: 2}
-    - {item: tools:stairs, at: [2, 8, 8], turn: 2}
-    - {item: tools:stairs, at: [2, 9, 9], turn: 2}
-    - {item: tools:stairs, at: [2, 10, 10], turn: 2}
-    - {item: tools:stairs, at: [1, 11, 11], turn: 0}
-    - {item: tools:stairs, at: [1, 12, 10], turn: 0}
-    - {item: tools:stairs, at: [1, 13, 9], turn: 0}
-    - {item: tools:stairs, at: [1, 14, 8], turn: 0}
-    - {item: tools:stairs, at: [1, 15, 7], turn: 0}
     - {item: tools:lantern, at: [6, 4, 8], turn: 3, hang: 5}
   extras:
     - {item: tools:table, at: [6, 1, 5], turn: 0}
@@ -1508,7 +1486,7 @@
   kind: guard
   level: 5
   size: [9, 20, 9]
-  parts: {roof: materials:roof_slate, stone: materials:cut_stone, wall: materials:whitewash, floor: materials:planks}
+  parts: {roof: materials:roof_slate, stone: materials:cut_stone, wall: materials:whitewash, floor: materials:planks, steps: materials:cut_stone}
   swap:
     roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
     wall: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
@@ -1524,44 +1502,34 @@
     I: "roof ramp n"
     J: "roof ramp s"
     K: "roof ramp w"
-    L: "stone"
-    M: "stone down"
-    N: "wall"
+    L: "steps stairs n"
+    M: "steps stairs s"
+    N: "stone"
+    O: "stone down"
+    P: "wall"
   layers:
-    - ["         ", " MMMMMMM ", " MBBBBBM ", " MBBBBBM ", " MBBBBBM ", " MBBBBBM ", " MBBBBBM ", " MMMMMMM ", "         "]
-    - [".........", ".LNNLNNL.", ".N.....N.", ".N.....N.", ".L.....L.", ".N.....N.", ".N.....N.", ".L..LNNL.", "........."]
-    - [".........", ".LNNLNNL.", ".N.....N.", ".N.....N.", ".L.....L.", ".N.....N.", ".N.....N.", ".L..LNNL.", "........."]
-    - [".........", ".LNNLNNL.", ".N.....N.", ".N.....N.", ".L.....L.", ".N.....N.", ".N.....N.", ".L..LNNL.", "........."]
-    - [".........", ".LLLLLLL.", ".LAAAAAL.", ".LAAAA.L.", ".LAAAA.L.", ".LAAAA.L.", ".LAAAA.L.", ".LLLLLLL.", "........."]
-    - [".........", ".LNNLNNL.", ".N.....N.", ".N.....N.", ".L.....L.", ".N.....N.", ".N.....N.", ".LNNLNNL.", "........."]
-    - [".........", ".LNNLNNL.", ".N.....N.", ".N.....N.", ".L.....L.", ".N.....N.", ".N.....N.", ".LNNLNNL.", "........."]
-    - [".........", ".LNNLNNL.", ".N.....N.", ".N.....N.", ".L.....L.", ".N.....N.", ".N.....N.", ".LNNLNNL.", "........."]
-    - [".........", ".LLLLLLL.", ".LAAA.AL.", ".LAAA.AL.", ".LAAA.AL.", ".LAAA.AL.", ".LAAAAAL.", ".LLLLLLL.", "........."]
-    - [".........", ".LNNLNNL.", ".N.....N.", ".N.....N.", ".L.....L.", ".N.....N.", ".N.....N.", ".LNNLNNL.", "........."]
-    - [".........", ".LNNLNNL.", ".N.....N.", ".N.....N.", ".L.....L.", ".N.....N.", ".N.....N.", ".LNNLNNL.", "........."]
-    - [".........", ".LNNLNNL.", ".N.....N.", ".N.....N.", ".L.....L.", ".N.....N.", ".N.....N.", ".LNNLNNL.", "........."]
-    - [".........", ".LLLLLLL.", ".LAAAAAL.", ".LAAAA.L.", ".LAAAA.L.", ".LAAAA.L.", ".LAAAA.L.", ".LLLLLLL.", "........."]
-    - [".........", ".L..L..L.", ".........", ".........", ".L.....L.", ".........", ".........", ".L..L..L.", "........."]
-    - [".........", ".L..L..L.", ".........", ".........", ".L.....L.", ".........", ".........", ".L..L..L.", "........."]
-    - [".........", ".LNNLNNL.", ".N.....N.", ".N.....N.", ".L.....L.", ".N.....N.", ".N.....N.", ".LNNLNNL.", "........."]
+    - ["         ", " OOOOOOO ", " OBBBBBO ", " OBBBBBO ", " OBBBBBO ", " OBBBBBO ", " OBBBBBO ", " OOOOOOO ", "         "]
+    - [".........", ".NPPNPPN.", ".P.....P.", ".P.....P.", ".N.....N.", ".P.....P.", ".P....LP.", ".N..NPPN.", "........."]
+    - [".........", ".NPPNPPN.", ".P.....P.", ".P.....P.", ".N.....N.", ".P....LP.", ".P.....P.", ".N..NPPN.", "........."]
+    - [".........", ".NPPNPPN.", ".P.....P.", ".P.....P.", ".N....LN.", ".P.....P.", ".P.....P.", ".N..NPPN.", "........."]
+    - [".........", ".NNNNNNN.", ".NAAAAAN.", ".NAAAALN.", ".NAAAA.N.", ".NAAAA.N.", ".NAAAA.N.", ".NNNNNNN.", "........."]
+    - [".........", ".NPPNPPN.", ".P...M.P.", ".P.....P.", ".N.....N.", ".P.....P.", ".P.....P.", ".NPPNPPN.", "........."]
+    - [".........", ".NPPNPPN.", ".P.....P.", ".P...M.P.", ".N.....N.", ".P.....P.", ".P.....P.", ".NPPNPPN.", "........."]
+    - [".........", ".NPPNPPN.", ".P.....P.", ".P.....P.", ".N...M.N.", ".P.....P.", ".P.....P.", ".NPPNPPN.", "........."]
+    - [".........", ".NNNNNNN.", ".NAAA.AN.", ".NAAA.AN.", ".NAAA.AN.", ".NAAAMAN.", ".NAAAAAN.", ".NNNNNNN.", "........."]
+    - [".........", ".NPPNPPN.", ".P.....P.", ".P.....P.", ".N.....N.", ".P.....P.", ".P....LP.", ".NPPNPPN.", "........."]
+    - [".........", ".NPPNPPN.", ".P.....P.", ".P.....P.", ".N.....N.", ".P....LP.", ".P.....P.", ".NPPNPPN.", "........."]
+    - [".........", ".NPPNPPN.", ".P.....P.", ".P.....P.", ".N....LN.", ".P.....P.", ".P.....P.", ".NPPNPPN.", "........."]
+    - [".........", ".NNNNNNN.", ".NAAAAAN.", ".NAAAALN.", ".NAAAA.N.", ".NAAAA.N.", ".NAAAA.N.", ".NNNNNNN.", "........."]
+    - [".........", ".N..N..N.", ".........", ".........", ".N.....N.", ".........", ".........", ".N..N..N.", "........."]
+    - [".........", ".N..N..N.", ".........", ".........", ".N.....N.", ".........", ".........", ".N..N..N.", "........."]
+    - [".........", ".NPPNPPN.", ".P.....P.", ".P.....P.", ".N.....N.", ".P.....P.", ".P.....P.", ".NPPNPPN.", "........."]
     - ["DJJJJJJJF", "HCCCCCCCK", "HC.....CK", "HC.....CK", "HC.....CK", "HC.....CK", "HC.....CK", "HCCCCCCCK", "EIIIIIIIG"]
     - ["         ", " DJJJJJF ", " HCCCCCK ", " HC...CK ", " HC...CK ", " HC...CK ", " HCCCCCK ", " EIIIIIG ", "         "]
     - ["         ", "         ", "  DJJJF  ", "  HCCCK  ", "  HCCCK  ", "  HCCCK  ", "  EIIIG  ", "         ", "         "]
     - ["         ", "         ", "         ", "   DJF   ", "   HCK   ", "   EIG   ", "         ", "         ", "         "]
   things:
     - {item: tools:door_2x3, at: [2, 1, 7], turn: 0}
-    - {item: tools:stairs, at: [6, 1, 6], turn: 0}
-    - {item: tools:stairs, at: [6, 2, 5], turn: 0}
-    - {item: tools:stairs, at: [6, 3, 4], turn: 0}
-    - {item: tools:stairs, at: [6, 4, 3], turn: 0}
-    - {item: tools:stairs, at: [5, 5, 2], turn: 2}
-    - {item: tools:stairs, at: [5, 6, 3], turn: 2}
-    - {item: tools:stairs, at: [5, 7, 4], turn: 2}
-    - {item: tools:stairs, at: [5, 8, 5], turn: 2}
-    - {item: tools:stairs, at: [6, 9, 6], turn: 0}
-    - {item: tools:stairs, at: [6, 10, 5], turn: 0}
-    - {item: tools:stairs, at: [6, 11, 4], turn: 0}
-    - {item: tools:stairs, at: [6, 12, 3], turn: 0}
     - {item: tools:bell, at: [3, 13, 3], turn: 0}
 - id: round_tower
   title: "[core.blueprints.round_tower]"
