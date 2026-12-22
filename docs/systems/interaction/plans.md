@@ -41,16 +41,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   block already are in none, which lower ones
   hang over a void — uneven ground, told and drawn red but still drawn; none for a figure laid on a structure,
   `_on_structure`, as a ceiling over walls, whose middle the walls hold — the user's picks of 2026-11-27, 1А 2А;
-  the client shows the same), `earthwork` (with `level`, the setting
-  «Ground under a figure» = «level it», `build_level` 0, the default; item 11, the user's picks of 2026-11-26: a
-  figure of blocks on uneven ground levels it as «flatten» at its level — under its footprint, a line's columns
-  or the whole rectangle of a plane, a square or a cube, natural ground from its lowest level up to its top
-  (the user's pick 2Б: the ground over the top stays) is a `CUT` ghost, the figure's own cells in it stay its blocks and `build` digs them first when no block takes
-  their place at once (`_buried`, stone), dips under it are filled with soil when solid ground is at most
-  `FLAT_DOWN` levels down (a deeper one is left and the figure hangs there), but not under a figure laid on a structure (`_on_structure`: under it a block players built or a ghost block, not of loose ground, that does not stand on the ground — a ceiling over walls, an upper floor, a roof; a paved path or a floor on the ground, or a dip filled before, is none), whose room stays open; a flight of slopes or stairs only
-  has its dips filled, a fence takes the ground as it lies; `sort` takes it so the cells in the ground fit and
-  those over soil do not hang), `draw` (draws or, with `erase`, erases the ghost in the whole box of the figure,
-  `erase_box`; with `level` the box reaches `FLAT_DOWN` under the figure but takes only the earth's ghost there, `is_earth`;
+  the client shows the same), `earthwork` (with `level`; uneven ground, see «On a slope» below), `draw` (draws or, with
+  `erase`, erases the ghost in the whole box of the figure,
+  `erase_box`, and the legs under its lowest level, `legs_under`; with `level` the box reaches `FLAT_DOWN` under the figure but takes only the earth's ghost there, `is_earth`;
   in the figure's box the blocks players built with no ghost on them are marked `CUT`, `takes_down` (not natural
   ground, not a thing's cell), and `build` digs them out from the top into the bag, `WorldActions.dig` `to_bag`
   (2026-11-30: the eraser takes off the blueprint and what is built alike; erased again, the mark goes; the action
@@ -110,7 +103,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   sets down, `prop` none: a drum lying in the demo world), as plain data off its lowest corner (`size`; `sunk` when its
   lowest level lay in the ground, most of the cells along that level's edge beside the generator's: laid a level lower,
   in place of the top ground cell); at most `COPY_BLOCKS` blocks, `COPY_SIDE` columns across and `COPY_HIGH` levels high, else `{"big"}`. `turned` turns it a quarter at a
-  time (offsets, a form's side, a hip's two, a thing's turn and its north-west cell by `Placed.cells_of`);
+  time (offsets, a form's side, a hip's two, a thing's turn and its north-west cell by `Placed.cells_of`), `mirrored`
+  lays it east for west (a thing whose own cells differ from both sides, a coop with its ladder at one end, keeps its own);
   `copy_to_plain` / `copy_from_plain` keep it in the player's save. `PLAN_COPY` [cell, items, blocks as five numbers
   each, things, level, sunk] (`pack`) is read by `read_copy` (every item a block the blueprint draws with, not a road,
   or a thing set down or a light hung as it may hang; offsets within `COPY_SIDE` × `COPY_HIGH`, forms a world's, counts
@@ -120,9 +114,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   its north-west cell lies outside the copy, at -1 to -3. Then
   `paste` lays it with its lowest corner at the cell: each block where one could go (`fits`, its `sunk` lowest levels in
   place of soft ground, as a floor), with `level` the ground under its rectangle levelled (`_level_copy`: dug out and
-  filled as under a figure, `_level_columns`, but into the ground only under the copy's own cells, so the lawn round a
+  filled with soil, `_level_columns` with no legs, but into the ground only under the copy's own cells, so the lawn round a
   tower's legs and under eaves stays; a bump reaching over the copy goes whole when it is at most `FLAT_UP` levels high, a
-  higher hill stays over it, 2Б), then each
+  higher hill stays over it, `_cut_to`), then each
   thing where its cells are clear or to be dug out, as a room in the ground (`_set_copied`: an opening takes ghost
   blocks into its wall); within `PLAN_REACH`, `MAX_CELLS`, `MAX_THINGS`; one step of undo (`Requests.RECORDED`). The client takes and keeps the copy; the server
   trusts only what `read_copy` lets through, and a blueprint is only an intention, built by the rules as any ghost.
@@ -178,6 +172,30 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   with a reason releases the button. The blueprint (`near`, `build`, `clear`, erasing by a box) does not
   touch the marking, and vice versa. Requests: `FARM` [work, from, to, square, erase], `FARM_WORK` (in
   `PACED`), `FARM_CLEAR`.
+- On a slope (`Plans.earthwork`; the setting «Ground under a figure» = «cut and legs», `build_level` 0, the default; the
+  user's item 11 of 2026-11-26 and picks of 2026-12-22, decision 238) a figure of blocks is fitted to uneven ground:
+  - Into a slope the ground is cut: under its footprint (a line's columns, the whole rectangle of a plane, a square or a
+    cube) the natural ground from its lowest level up is a `CUT` ghost, whole, to the open sky, where it stands at most
+    `FLAT_UP` levels over the figure's level, only to the figure's top under a higher hill (`_cut_to`) and for a line,
+    which cuts only its own cells. The figure's own cells in the ground stay its blocks, and `build` digs them first
+    when no block takes their place at once (`_buried`, stone).
+  - Out from a slope it stands on legs of its own block down to the ground, through water too, at most `DOWN_MOST`
+    levels (a deeper drop is left and the figure hangs there). `_footing` names their columns: all of a wall's (a line, a
+    square), the rim of a room and of a flight across a rectangle, posts under the edges of a floor (at its corners and
+    at most `POST_STEP` cells apart), whose rim between them closes only a gap one level high. None where the figure's
+    cell is built already or, walls apart, joins a structure beside it (`_joined`), nor under a figure laid on a
+    structure (`_on_structure`: under it a block players built or a ghost block, not of loose ground, that does not stand
+    on the ground: a ceiling over walls, an upper floor, a roof; a paved path or a floor on the ground, or a dip filled
+    before, is none), whose room stays open.
+  - A leg is a ghost cell with the bit `LEG` in its `forms`: `form_at` reads the form without it (what is drawn and
+    built), `form_kept` keeps it in a save and at the clients; the eraser and a replacing stroke take the legs with the
+    lowest level of their figure (`legs_under`, `with_legs`).
+  - A figure of loose ground (`Mat.can_slope`: earth, sand) lies on a heap of soil instead, at most `FLAT_DOWN` levels
+    high, as a copy does (`_level_copy`); a flight of slopes or stairs has only its legs, under the columns that reach
+    down to its level (a band's underside and an upturned slope stay open), and the hill it goes up stays; a fence takes
+    the ground as it lies.
+  - `sort` takes the earthwork: the cells in the ground fit, those over legs or soil do not hang, and no leg stands under
+    a cell that does not go on.
 - Ghost lights (2026-12-22): a light in a copy or a ready blueprint is a ghost thing with `hang` (0 standing, 1..4 on
   the wall N/E/S/W, 5 under the ceiling); it fills only its own cell, is never moved by `move_thing`, and is built
   (`_build_light`) only where `Placed.light_put_spot` puts it on that very cell with that hang, so a lantern waits for
@@ -187,8 +205,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   ripe one (a giant's once, on its root bed), so the garden shows where to water and where to reap (queue 2и
   item 7). A bed is dry by its material (`Mat.BED`: the server sends the cell, not the record, when a bed is
   watered or dries); a wild crop by its record's `wet_until`, sent again (`looks_changed`) when it is watered
-  (`ActionsFarm.wet`) or rain or a ditch wets it. One MultiMesh of the particle shader (`shape` of two frames),
-  drawn `NEAR` units nearer the camera than the crop; test `farming_test.gd` `_test_bed_marks`, shot
+  (`ActionsFarm.wet`) or rain or a ditch wets it. Drawn by `src/client/game/pixel_marks.gd` (`PixelMarks`, the yard's marks
+  over the animals too): one MultiMesh of the particle shader, its `shape` the pictures side by side,
+  `NEAR` units nearer the camera than the crop; test `farming_test.gd` `_test_bed_marks`, shot
   `ground-farm-marks`.
 - `src/shared/content/tools.gd` — what a tool can do: a material says what digs it (`dig`), how hard it is
   (`hardness`: a gate — a pickaxe or axe needs strength not less) and how tough (`toughness`, with no field —

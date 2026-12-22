@@ -3,7 +3,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## each working when tapped (the user's ask 2026-11-11), so a change to a shared piece
 ## (the UI kit in src/client/ui/kit/, UiStyle, TabRow, HotbarSlot, FactChips, IconTabs,
 ## ScrollColumn, the dots) is seen at once in all its looks, on a phone too. It is made of the kit
-## itself: a KitWindow, Kit's buttons and fields, TwoTap, ChoiceRows, SlotStrip, FadingList, HoldList. Opened from «Тестирование» →
+## itself: a KitWindow, Kit's buttons and fields, TwoTap, ChoiceRows, SlotStrip, FadingList, HoldList, HoldButton,
+## StateButton, FoldStrip, NotchPanel. Opened from «Тестирование» →
 ## «Отладка» (SettingsMenu), over a shade of the screen; «Закрыть» or Escape closes it.
 ## The line under the tabs' page tells what the last tap did. Nothing here changes the
 ## game: the rows' values, the weight and the slots' choice live in the window only.
@@ -15,6 +16,10 @@ const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
+const HoldButton := preload("res://src/client/ui/kit/hold_button.gd")
+const StateButton := preload("res://src/client/ui/kit/state_button.gd")
+const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
+const NotchPanel := preload("res://src/client/ui/kit/notch_panel.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
 const Callouts := preload("res://src/client/ui/kit/callouts.gd")
@@ -29,6 +34,7 @@ const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const PersonEffects := preload("res://src/client/ui/person_effects.gd")
 const BodyState := preload("res://src/client/ui/body_state.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
+const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
 const ScrollColumn := preload("res://src/client/ui/scroll_column.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -404,6 +410,13 @@ func _slots_page() -> void:
 				s.tag = "[l]"
 			3:
 				s.key = "3"
+	_caption("[small_cells_narrow_digits]")
+	row = _flow()
+	for count: String in ["×7", "×25", "×200", "×1600"]:
+		var s := _slot(row, things[0] if not things.is_empty() else "")
+		s.custom_minimum_size = Vector2.ONE * CraftPanel.JOB_SLOT
+		s.narrow = true
+		s.number = count
 	_caption("[a_strip_of_cells_between]")
 	_add_strip(things)
 	_caption("[strip_light_burning_food_fresh]")
@@ -515,6 +528,8 @@ func _fields_page() -> void:
 	var line := Kit.field("[ws_address_port]")
 	row.add_child(line)
 	row.add_child(Kit.button("[enter]", func() -> void: say(line.text if line.text != "" else "[enter]")))
+	_caption("[a_field_of_several_lines]")
+	_list.add_child(Kit.text_box(Lang.t("[write_here_several_lines]"), 0.0, 60.0))
 
 
 func _lists_page() -> void:
@@ -585,6 +600,37 @@ func _lists_page() -> void:
 	held.light_row(0)
 	held.picked.connect(_held_picked)
 	_list.add_child(held)
+	# A button that does its thing by a tap and lists its other ways by a hold (HoldButton), and those of several
+	# states (StateButton): lit but for the first state, or never lit.
+	_caption("[buttons_of_several_states]")
+	var holds := _flow()
+	var drop := HoldButton.new(UiStyle.icon("drop_all"), "[drop_all]")
+	drop.layer = self
+	drop.rows = func() -> Array: return [[UiStyle.icon("drop_one"), "[drop_one]"], [UiStyle.icon("drop_all"), "[drop_all]"]]
+	drop.tapped.connect(say.bind("[drop_all]"))
+	drop.chosen.connect(func(i: int) -> void: say(["[drop_one]", "[drop_all]"][i]))
+	holds.add_child(drop)
+	for sample: Array in [[[["lock_off", "[lock_off]"], ["lock_row", "[lock_the_first_row]"], ["lock_liked", "[lock_the_favourites]"]], 0],
+			[[["sort_kind", "[sort_by_kind]"], ["sort_weight", "[sort_by_weight]"], ["sort_quality", "[sort_by_quality]"]], -1]]:
+		var states: Array = sample[0].map(func(s: Array) -> Array: return [s[0], s[1], s[1]])
+		var b := StateButton.new(states, sample[1])
+		b.layer = self
+		b.turned.connect(func(k: int) -> void:
+			b.show_state(k)
+			say(states[k][1]))
+		holds.add_child(b)
+	# A strip that folds what is under it (FoldStrip), its buttons at its end.
+	_caption("[a_strip_that_folds]")
+	var strip := FoldStrip.new("chest", Items.title("tools:chest"))
+	strip.tell("3/24")
+	strip.add_button("to_chest_all", "[move_everything_to_the_chest]", say.bind("[move_everything_to_the_chest]"))
+	strip.add_button("from_chest_all", "[take_everything_from_the_chest]", say.bind("[take_everything_from_the_chest]"))
+	_list.add_child(strip)
+	var under := UiStyle.label("[what_the_strip_folds]", UiStyle.MUTED)
+	_list.add_child(under)
+	strip.turned.connect(func(on: bool) -> void:
+		strip.show_open(on)
+		under.visible = on)
 
 
 func _held_picked(id: String) -> void:
@@ -596,6 +642,8 @@ func _windows_page() -> void:
 	_list.add_child(Kit.button("[open_a_window]", open_sample.bind(false), ROW_WIDTH, ARROW))
 	_caption("[a_full_window_one_size]")
 	_list.add_child(Kit.button("[open_a_full_window]", open_sample.bind(true), ROW_WIDTH, ARROW))
+	_caption("[one_streak_to_a_line]")
+	_list.add_child(Kit.button("[open_a_window_in_the_light]", open_light, ROW_WIDTH, ARROW))
 	_caption("[this_window_is_full_too]")
 	# Words at the controls themselves (Callouts), here at the gallery's own.
 	_caption("[words_at_the_controls]")
@@ -643,6 +691,17 @@ func open_callouts() -> Control:
 	return c
 
 
+## Opens the sample window of the streaks of light (LightWindow) over the gallery.
+func open_light() -> Control:
+	var w := LightWindow.new()
+	w.add_to_group("system_menu")
+	_samples.append(w)
+	w.closed.connect(say.bind("[close]"))
+	get_parent().add_child(w)
+	say("[open_a_window_in_the_light]")
+	return w
+
+
 func _look_page() -> void:
 	_caption("[text_colours]")
 	var row := _flow()
@@ -666,6 +725,16 @@ func _look_page() -> void:
 			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		p.add_child(l)
 		row.add_child(p)
+	# Buttons of the window itself in the corner of a panel, which goes round them (NotchPanel).
+	_caption("[a_panel_with_a_cut]")
+	var corner := HBoxContainer.new()
+	corner.add_theme_constant_override("separation", -2)
+	for icon: String in ["lock_row", "sort_kind"]:
+		corner.add_child(TabRow.icon_button(UiStyle.icon(icon), icon, say.bind(icon)))
+	var cut := NotchPanel.new(corner)
+	cut.head.add_child(UiStyle.label("[heading]"))
+	cut.rows.add_child(UiStyle.label("[what_the_panel_shows]", UiStyle.MUTED))
+	_list.add_child(cut)
 	_caption("[speech_balloon]")
 	row = _flow()
 	row.add_child(Kit.balloon(["[hello]"]))
@@ -678,6 +747,11 @@ func _look_page() -> void:
 	row.add_child(Kit.paper([Kit.key_cap(Keys.names("act")), "[controls_card_front]"], 2))
 	row.add_child(Kit.paper(["[left_hand]", Kit.picture("mouse_big_left")], 2))
 	row.add_child(Kit.paper([Kit.picture("mouse_big_right"), "[right_hand]"], 2))
+	# A page of words on the same paper (Kit.sheet).
+	var page := Kit.column(5)
+	page.add_child(UiStyle.label("[heading]", UiStyle.DARK_INK))
+	page.add_child(UiStyle.label("[controls_card_hold]", UiStyle.PAPER_FADED))
+	row.add_child(Kit.sheet(page))
 	# Keys as the player has them bound (Kit.key_cap): alone, of one width in a row, flat in a thin line.
 	_caption("[key_caps]")
 	row = _flow()
@@ -1119,3 +1193,83 @@ class DotsWay extends VBoxContainer:
 			kinds[_fresh[id]] = true
 		_kinds.mark(kinds)
 		Dot.mark(_tabs.get_child(1), not _fresh.is_empty())
+
+
+## The sample window of the rule «one streak to a line» (GlintLines, docs/systems/ui/kit.md): frames of every kind
+## level with one another and under one another. The sun's streak runs through the upper row and through the side
+## the light is on, whatever stands there; the time of day («Тестирование» → «Мир») moves it.
+class LightWindow extends "res://src/client/ui/kit/window.gd":
+	signal closed
+
+	func _ready() -> void:
+		build("[light_on_the_frames]", 6, Kit.WIDTH)
+		box.add_child(Kit.caption("[light_across]"))
+		var row := _row()
+		var tabs := TabRow.tabs([[UiStyle.icon("person"), "", _nothing], [UiStyle.icon("backpack"), "", _nothing],
+			[UiStyle.icon("hammer"), "", _nothing]], BUTTON_H)
+		TabRow.light(tabs.get_child(1), true)
+		TabRow.dark_icon(tabs.get_child(1), true)
+		_add(row, tabs)
+		_add(row, Kit.button("[plain_n2]"))
+		row.add_child(_card("[panel]"))
+		row.add_child(_octagon("up", UiStyle.BUTTON, UiStyle.BUTTON_SHADE, UiStyle.INK))
+		_add(row, Kit.framed_button("backpack", ""))
+		box.add_child(Kit.caption("[light_down]"))
+		row = _row()
+		row.add_child(Kit.icon_button("dice", ""))
+		var main := Kit.accent_button("[main]")
+		main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(main)
+		var bin := Kit.icon_button("trash", "")
+		UiStyle.arm(bin, true)
+		row.add_child(bin)
+		row = _row()
+		row.add_child(_card("[light_card_left]"))
+		row.add_child(_card("[light_card_right]"))
+		row = _row()
+		var main_n2 := _octagon("hammer", UiStyle.ACCENT, UiStyle.ACCENT_DARK, UiStyle.DARK_INK)
+		TabRow.dark_icon(main_n2, true)
+		row.add_child(main_n2)
+		var note := Kit.note("[light_note]")
+		note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(note)
+		row.add_child(_octagon("up", UiStyle.BUTTON, UiStyle.BUTTON_SHADE, UiStyle.INK))
+		box.add_child(Kit.button("[close]", back))
+		show_fitted()
+
+	func _row() -> HBoxContainer:
+		var row := Kit.row(4)
+		box.add_child(row)
+		return row
+
+	## Puts `c` into `row` as tall as it is, its top level with the others'.
+	func _add(row: HBoxContainer, c: Control) -> void:
+		c.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		row.add_child(c)
+
+	## A panel of `words`, as wide as there is room for.
+	func _card(words: String) -> PanelContainer:
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", UiStyle.panel(UiStyle.TIGHT))
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var l := UiStyle.label(words, UiStyle.MUTED)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		p.add_child(l)
+		return p
+
+	func _octagon(icon: String, fill: Color, shade: Color, ink: Color) -> Button:
+		var b := Kit.button("", Callable(), 48, 48)
+		b.icon = UiStyle.icon(icon)
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		Kit.octagon_look(b, fill, shade, ink)
+		return b
+
+	static func _nothing() -> void:
+		pass
+
+	func back() -> void:
+		closed.emit()
+		queue_free()

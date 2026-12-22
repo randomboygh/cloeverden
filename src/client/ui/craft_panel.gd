@@ -13,6 +13,8 @@ extends VBoxContainer
 ## over the first job's progress, the pause and «отменить | отменить все». Opened at a
 ## station, buttons in the window's head (by the cross, see station_buttons) take it
 ## back into the bag; at a campfire, put it out or light it again for a branch, feed it one piece of fuel (its charge drawn on that button) and destroy it once it is out. Works through Workshop.
+## Its tab there shows the recipes made at it; while none of them is open yet, those only a skill's level keeps closed:
+## pale, a star with the level, the skill named where «сделать» is.
 ## Opened at a dye vat (an item with `washes`), the cells are the things of the bag that
 ## can be dyed, and the panel under them dyes the one chosen anew («Перекрасить» with the
 ## dye picked in its «Краситель» row) or washes its dye out («Отмыть», with ash).
@@ -29,6 +31,7 @@ const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Skills := preload("res://src/shared/content/skills.gd")
 const ContentWays := preload("res://src/shared/content/content_ways.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
@@ -127,6 +130,9 @@ var _wash: Button
 ## The width the recipe's name may take beside its picture (see fit_width).
 var _title_room := 100
 var _make: HBoxContainer
+## In place of _make for a recipe a skill's level keeps closed: a star and «Нужен навык: Готовка, уровень 3».
+var closed_line: HBoxContainer
+var closed_label: Label
 ## «сделать», «×5» and «MAX».
 var _make_one: Button
 ## «>|» before «сделать»: only the parts a thing lacks, queued at once (the switch
@@ -202,6 +208,14 @@ var _refreshed_at := -1
 ## a phone).
 var _known: Array = []
 var _growing := false
+## While no recipe of the station the tab was opened at is known (the user's pick, 2026-12-22): those of them that only a
+## skill's level keeps closed (Knowledge.locked), id -> [skill role, level]. Their cells stand on the station's tab, the
+## lowest level first.
+var closed_here := {}
+## The recipes with cells, in their order: _known, then closed_here.
+var _listed: Array = []
+## The stations whose recipes the station's tab shows: its own and those it `serves` for (a fireplace for a campfire).
+var _made_here := []
 ## The recipes the words searched for find (search_hits), and what they were found of: the
 ## words, the game's language and the recipes known.
 var _hits := {}
@@ -406,6 +420,18 @@ func _ready() -> void:
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_make.add_child(gap)
 	_make.add_child(make)
+	# In place of all that for a recipe a level keeps closed: the skill and the level it opens at.
+	closed_line = HBoxContainer.new()
+	closed_line.custom_minimum_size.y = 30
+	closed_line.add_theme_constant_override("separation", 6)
+	closed_line.visible = false
+	var star := _picture(UiStyle.icon("star"), 11)
+	star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	closed_line.add_child(star)
+	closed_label = Kit.note("", 0.0, UiStyle.ACCENT)
+	closed_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	closed_line.add_child(closed_label)
+	box.add_child(closed_line)
 	# At a dye vat, in place of «сделать»: «Отмыть» (the vat's `washes`) joined to
 	# «Перекрасить» (amber, the dye picked) on its right, the main one.
 	_vat_line = TabRow.split([
@@ -494,11 +520,12 @@ func _fit_title() -> void:
 		- (6 + int(_again.custom_minimum_size.x) if _again.visible else 0)
 
 
-## The tab is `w` UI pixels wide: the recipe's name is measured at its panel's width
-## (a wrapping label is laid out at its least width).
+## The tab is `w` UI pixels wide: the recipe's name and the words of a closed one are measured
+## at their panel's width (a wrapping label is laid out at its least width).
 func fit_width(w: int) -> void:
 	_title_room = w - 2 * UiStyle.WELL_PAD - 30
 	_fit_title()
+	closed_label.custom_minimum_size.x = w - 2 * UiStyle.WELL_PAD - 17
 	# What «Сделать | ×5 | MAX» leaves of the line for the stations.
 	_stations_fit = maxi(1, (w - 2 * UiStyle.WELL_PAD - roundi(TabRow.WIDE * 4.0 / 3.0) - 8) / (IconTabs.SIDE + 2))
 	var room := w - 2 * UiStyle.WELL_PAD - QUEUE_INFO - QUEUE_BUTTONS - 3 * 6 - 16
@@ -509,25 +536,27 @@ func fit_width(w: int) -> void:
 ## Opened at placed thing `e` (a station), or {} for none.
 func at_station(e: Dictionary) -> void:
 	_station = e
+	_made_here = [] if e.is_empty() else [e.item] + Items.get_item(e.item).serves
 	# Opened at a station: its own recipes first (its tab, first in the column).
-	var at := station_tab(_known if not _known.is_empty() else game.workshop.recipes())
+	var at := station_tab()
 	if at != "":
 		search.put_away(true)
 		_tabs.select(at)
 	elif _tabs.chosen.begins_with("@"):
 		_tabs.select("")
+	# What a closed recipe waits for is lit as new till it was shown (_show_details).
+	NewsMarks.paint(closed_line, "craft/closed", "fill")
 	refresh_now()
 
 
-## The key of the tab of the station the tab was opened at ("@" + its item), when some
-## recipe of `known` is made at it; else "".
-func station_tab(known: Array) -> String:
+## The key of the tab of the station the tab was opened at ("@" + its item), when anything is
+## made at it, known or not; else "".
+func station_tab() -> String:
 	if _station.is_empty():
 		return ""
-	var item: String = _station.item
-	for r: Dictionary in known:
-		if r.at == item:
-			return "@" + item
+	for r: Dictionary in Crafting.ALL:
+		if r.at in _made_here and Crafting.possible(r):
+			return "@" + _station.item
 	return ""
 
 
@@ -566,6 +595,7 @@ func refresh_now() -> void:
 	_tabs.visible = not vat
 	_wear_tabs.visible = vat
 	_make.visible = not vat
+	closed_line.visible = false
 	_vat_line.visible = vat
 	for cell in _vat_cells:
 		cell.visible = false
@@ -588,19 +618,27 @@ func refresh_now() -> void:
 		if not Crafting.puts(r):
 			have[Items.category(r.makes)] = true
 	var kinds := IconTabs.kinds(have)
-	var at := station_tab(known)
+	var at := station_tab()
+	var knows = shop.knowledge
+	var opened := at == "" or known.any(func(r: Dictionary) -> bool: return r.at in _made_here)
+	closed_here = {} if opened else knows.locked(_made_here)
+	_listed = known
+	if not closed_here.is_empty():
+		var closed: Array = closed_here.keys().map(func(id: String) -> Dictionary: return Crafting.get_recipe(id))
+		closed.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.level < b.level)
+		_listed = known + closed
 	if at != "":
 		kinds[0].insert(0, at)
 		kinds[1][at] = ItemIcons.of_item(at.substr(1))
 		kinds[2][at] = Lang.f("[made_at_s]", [Lang.t(Items.title(at.substr(1)))])
 	_tabs.set_tabs(kinds[0], kinds[1], kinds[2])
-	_empty.visible = known.is_empty()
-	_scroll.visible = not known.is_empty()
+	_empty.visible = _listed.is_empty()
+	_scroll.visible = not _listed.is_empty()
 	var shown := []
 	_known = known
 	var start := Time.get_ticks_msec()
-	for i in known.size():
-		var r: Dictionary = known[i]
+	for i in _listed.size():
+		var r: Dictionary = _listed[i]
 		if not _cells.has(r.id):
 			# Many recipes learnt at once (a cord makes a dozen known): their cells come
 			# a few a frame (_grow), as each reads its picture from the disk.
@@ -610,10 +648,10 @@ func refresh_now() -> void:
 			_make_cell(r)
 		if _place_cell(_cells[r.id], r, i, inv, stations):
 			shown.append(r.id)
-	# Cells of recipes no longer listed (the playtest's free items turned off) hide.
-	if _cells.size() > known.size():
+	# Cells of recipes no longer listed (the playtest's free items turned off, a station's closed ones) hide.
+	if _cells.size() > _listed.size():
 		var listed := {}
-		for r: Dictionary in known:
+		for r: Dictionary in _listed:
 			listed[r.id] = true
 		for id: String in _cells:
 			if not listed.has(id):
@@ -621,15 +659,21 @@ func refresh_now() -> void:
 	# Nothing of the words searched for: said under the field, in the cells' room (the
 	# window keeps its height as the words change).
 	var none := shown.is_empty() and search.words() != ""
-	_empty.custom_minimum_size.y = _scroll.custom_minimum_size.y if none else 0.0
+	# Nothing at this station yet, open or a level short of it: said there too.
+	var unknown := shown.is_empty() and not none and at != "" and _tabs.chosen == at and not _growing
+	_empty.custom_minimum_size.y = _scroll.custom_minimum_size.y if none or unknown else 0.0
 	if none:
 		_empty.text = "[nothing_found_see_book]" if search_any_item(search.words()) else "[nothing_found]"
 		_empty.visible = true
 		_scroll.visible = false
+	elif unknown:
+		_empty.text = "[station_opens_with_materials]"
+		_empty.visible = true
+		_scroll.visible = false
 	if not shown.has(_chosen):
 		_chosen = shown[0] if not shown.is_empty() else ""
-	# The recipe shown in the details is seen: its dot goes (decision 202).
-	if _chosen != "" and not _free():
+	# The recipe shown in the details is seen: its dot goes (decision 202); a closed one is new once it opens.
+	if _chosen != "" and not _free() and not closed_here.has(_chosen):
 		_marks.read("r:" + _chosen)
 	for id in _cells:
 		_cells[id].selected = id == _chosen
@@ -839,7 +883,8 @@ func _mark_new() -> void:
 	for r: Dictionary in _known if not _free() else []:
 		if _marks.is_new("r:" + r.id):
 			fresh[r.id] = true
-			kinds["@" + str(r.at)] = true
+			# The station the tab was opened at shows those of the stations it serves for too (_made_here).
+			kinds["@" + (_station.item if not _station.is_empty() and r.at in _made_here else str(r.at))] = true
 			if not Crafting.puts(r):
 				kinds[Items.category(r.makes)] = true
 	var cells := {}
@@ -880,7 +925,7 @@ func _choose(id: String) -> void:
 ## Shows recipe `id` chosen, whatever kind or words were picked (the recipe pinned tapped).
 func choose_recipe(id: String) -> void:
 	search.put_away(true)
-	if _tabs.chosen != "" and not (_tabs.chosen.begins_with("@") and Crafting.get_recipe(id).get("at", "") == _tabs.chosen.substr(1)):
+	if _tabs.chosen != "" and not (_tabs.chosen.begins_with("@") and Crafting.get_recipe(id).get("at", "") in _made_here):
 		_tabs.select("")
 	_choose(id)
 
@@ -1181,8 +1226,11 @@ func _show_head() -> void:
 		var room: bool = Items.get_item(_station.item).fuel_max - float(_station.get("fuel", 0.0)) >= Placed.FUEL_ROOM
 		var has := Items.fuel_in(game.workshop.stock(), _station.item) != ""
 		_feed.disabled = not _station.lit or not room or not has
-		_feed.tooltip_text = (Lang.f("[add_fuel_burns_for_more]", [left / 60, left % 60]) if _station.lit else "[the_fire_is_out]") \
-			+ ("" if room or not _station.lit else Lang.t("[full]")) + ("" if has or not _station.lit else Lang.t("[no_fuel_in_the_bag]"))
+		# The seconds the stone of a stove gone out warms on (Placed.stone_warmth).
+		var stone := 0 if _station.lit else roundi(float(_station.get("warm", 0.0)))
+		_feed.tooltip_text = (Lang.f("[add_fuel_burns_for_more]", [left / 60, left % 60]) if _station.lit else Lang.t("[the_fire_is_out]")) \
+			+ ("" if room or not _station.lit else Lang.t("[full]")) + ("" if has or not _station.lit else Lang.t("[no_fuel_in_the_bag]")) \
+			+ (Lang.f("[the_stone_still_warms]", [stone / 60, stone % 60]) if stone > 0 else "")
 		_fuel_bar.queue_redraw()
 	if fire:
 		_fire.icon = UiStyle.icon("put_out" if _station.lit else "light")
@@ -1190,13 +1238,14 @@ func _show_head() -> void:
 			if Items.get_item(_station.item).get("hot_fuel", false) else "[light_it_a_branch_or]")
 
 
-## The fire's charge along the bottom of the feed button.
+## The fire's charge along the bottom of the feed button; the fire out, what warmth its stone still holds
+## (Placed.stone_warmth), dim.
 func _draw_fuel() -> void:
 	if _station.is_empty() or not Placed.is_fire(_station):
 		return
-	var share := Placed.fuel_share(_station) if _station.lit else 0.0
+	var share := Placed.fuel_share(_station) if _station.lit else Placed.stone_warmth(_station)
 	var r := Rect2(5, _fuel_bar.size.y - 6, _fuel_bar.size.x - 10, 3)
-	UiStyle.draw_bar(_fuel_bar, r, share, UiStyle.DANGER if share < 0.2 else UiStyle.ACCENT)
+	UiStyle.draw_bar(_fuel_bar, r, share, UiStyle.MUTED if not _station.lit else (UiStyle.DANGER if share < 0.2 else UiStyle.ACCENT))
 
 
 ## A campfire burned down, was fed or went out: the one the tab is open at shows it, and the line
@@ -1243,14 +1292,19 @@ func _show_details(near: Dictionary) -> void:
 	var r := Crafting.get_recipe(_chosen)
 	_details.visible = not r.is_empty()
 	if r.is_empty():
-		_work_panel.visible = false
+		# No recipe to show its slots under: what others left in the station it is opened at is there to take all the same.
+		var left: Array = []
+		if not _station.is_empty() and Items.batch(_station.item) > 0.0:
+			left = game.workshop.alone_stations({"at": _station.item}).filter(func(e: Dictionary) -> bool: return not e.items.is_empty())
+		_work_panel.visible = not left.is_empty()
+		_work.show_stations(left, 0.0)
 		return
 	var inv = game.workshop.stock()
 	_icon.texture = ItemIcons.of_item(Crafting.shows(r))
 	_title.text = Lang.f("[s_times_d]", [r.title, r.count]) if r.count > 1 else Lang.t(r.title)
 	_get.visible = _free()
 	_ask.visible = true
-	_pin.visible = true
+	_pin.visible = not closed_here.has(r.id)
 	_light_pin()
 	_show_again()
 	_fit_title()
@@ -1320,8 +1374,21 @@ func _show_details(near: Dictionary) -> void:
 			can = times > 0
 		else:
 			parts_only = true
-	_facts.show_groups([["[materials]", needs], ["[parts_first]", parts], ["[where]", at],
-		["[with]", tools], ["[time]", time], [_batch.text, batch], ["[product]", made], ["[byproduct_n2]", also]])
+	# Closed by a level (opened at its station): the skill it needs and has, and in words instead of «сделать».
+	var skill := []
+	var short: bool = closed_here.has(r.id)
+	_make.visible = not short
+	closed_line.visible = short
+	if short:
+		var role: String = closed_here[r.id][0]
+		var title: String = Skills.of_role(role).title
+		var skills = game.character.skills
+		skill.append([UiStyle.icon("star"), "%d/%d" % [r.level, skills.best_level_of(role)], true, Lang.t(title)])
+		closed_label.text = Lang.f("[needs_skill]", [title, int(r.level)])
+		if NewsMarks.kind("craft/closed") != "":
+			NewsMarks.see("craft/closed")
+	_facts.show_groups([["[book_skill]", skill], ["[materials]", needs], ["[parts_first]", parts], ["[where]", at],
+		["[with]", tools], ["[time]", time], [_batch.text, [] if short else batch], ["[product]", made], ["[byproduct_n2]", also]])
 	_make_one.disabled = not can
 	_make_five.visible = times >= 5 and not _batch.visible
 	_make_most.visible = times > 1
@@ -1404,6 +1471,7 @@ func _show_queue() -> void:
 			_job = _rows[k][0]
 	while _job_slots.size() < n:
 		var cell = HotbarSlot.new(JOB_SLOT)
+		cell.narrow = true
 		cell.pressed.connect(_choose_job.bind(_job_slots.size()))
 		_job_row.add_child(cell)
 		_job_row.move_child(cell, _job_slots.size())
@@ -1493,7 +1561,6 @@ func _fit_list() -> bool:
 func _make_cell(r: Dictionary) -> void:
 	var cell = HotbarSlot.new(slot)
 	cell.texture = ItemIcons.of_item(Crafting.shows(r))
-	cell.number = "×%d" % r.count if r.count > 1 else ""
 	cell.tooltip_text = Lang.t(r.title)
 	# Picked as the finger lifts: a finger dragged over the cells scrolls them.
 	cell.on_release = true
@@ -1515,10 +1582,17 @@ func _place_cell(cell: Control, r: Dictionary, i: int, inv, stations: Dictionary
 	# Words searched for look through every kind (the user's pick, 2026-12-03).
 	# A recipe laying a thing into a store (Crafting.puts) shows on «all» and its store's tab, not
 	# on the tab of its thing's kind.
-	cell.visible = _found().has(r.id) if search.words() != "" \
-		else _tabs.chosen == "" or (r.at == _tabs.chosen.substr(1) if _tabs.chosen.begins_with("@") \
-			else not Crafting.puts(r) and Items.category(r.makes) == _tabs.chosen)
-	cell.fade = 1.0 if Crafting.can_make(r, inv, stations, game.workshop.season()) else 0.45
+	# One a level keeps closed shows on its station's tab alone.
+	var short: bool = closed_here.has(r.id)
+	if short:
+		cell.visible = search.words() == "" and _tabs.chosen.begins_with("@")
+	else:
+		cell.visible = _found().has(r.id) if search.words() != "" \
+			else _tabs.chosen == "" or (r.at in _made_here if _tabs.chosen.begins_with("@") \
+				else not Crafting.puts(r) and Items.category(r.makes) == _tabs.chosen)
+	cell.closed = int(r.level) if short else 0
+	cell.number = "×%d" % r.count if r.count > 1 and not short else ""
+	cell.fade = 1.0 if not short and Crafting.can_make(r, inv, stations, game.workshop.season()) else 0.45
 	return cell.visible
 
 
@@ -1529,8 +1603,8 @@ func _grow() -> void:
 	var start := Time.get_ticks_msec()
 	var inv = game.workshop.stock()
 	var stations: Dictionary = game.workshop.stations()
-	for i in _known.size():
-		var r: Dictionary = _known[i]
+	for i in _listed.size():
+		var r: Dictionary = _listed[i]
 		if _cells.has(r.id):
 			continue
 		if Time.get_ticks_msec() - start >= GROW_MS:

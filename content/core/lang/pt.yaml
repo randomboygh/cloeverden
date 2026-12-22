@@ -982,8 +982,6 @@
 "[craft]": "Fabricar"
 "[team_n3]": "Equipe"
 "[take_the_chest_into_the]": "Pôr o baú na bolsa"
-"[sort_by_hand_a_tap]": "Organizar à mão: tocar num segundo espaço move o item"
-"[sort_except_the_first_row]": "Organizar %s (exceto a primeira fileira)"
 "[place_in_front]": "Colocar à frente"
 "[move_to_the_chest]": "Passar para o baú"
 "[take_everything_from_the_chest]": "Pegar tudo do baú"
@@ -998,11 +996,7 @@
 "[destroyed]": "Destruído: %s ×%d"
 "[take_from_the_chest]": "Pegar do baú"
 "[move_everything_to_the_chest]": "Passar tudo para o baú"
-"[except_the_first_row_locked]": " (exceto a primeira fileira: travada)"
-"[first_row_lock_sorting_and]": "Trava da primeira fileira: organizar e “tudo para o baú” não mexem nela"
-"[lock_off_the_first_row]": "Trava removida: a primeira fileira também é organizada, “tudo para o baú” passa tudo que couber"
 "[kg_n2]": "%s · %.1f kg"
-"[pick_a_slot_then_where]": "Escolha um espaço, depois para onde"
 "[pick_a_slot]": "Escolha um espaço"
 "[empty_pick_up_branches_and]": "Vazia: pegue galhos e bagas"
 "[with_things]": " · com coisas"
@@ -1408,7 +1402,7 @@
 "[by_blueprint]": "por planta"
 "[at_once]": "de uma vez"
 "[ground_under_a_figure]": "Chão sob uma figura"
-"[level_it]": "nivelar"
+"[cut_and_legs]": "cortar e escorar"
 "[as_it_lies]": "como está"
 "[server_data]": "Dados de servidores"
 "[mod_files_from_servers_s]": "Arquivos de mods guardados de servidores: %s MB"
@@ -1499,6 +1493,7 @@
 "[the_week_in_brief_appears]": "O resumo da semana aparece numa versão do site."
 "[older_week]": "Semana anterior"
 "[newer_week]": "Semana seguinte"
+"[ideas_and_feedback]": "Ideias e opiniões"
 "[update_to]": "Atualizar %s"
 "[new_since]": "Novidades desde %s"
 "[new_since_last_run]": "Novidades desde a sua última execução"
@@ -2971,8 +2966,6 @@
 "[the_ice_lies_on_the_bottom]": "Aqui o gelo vai até o fundo: não há peixes"
 
 # src/shared/game/inventory.gd
-"[by_kind]": "por tipo"
-"[by_weight]": "por peso"
 
 # src/shared/game/placed_build.gd
 "[to_place_it_you_need]": "Para colocar é preciso uma ferramenta: %s"

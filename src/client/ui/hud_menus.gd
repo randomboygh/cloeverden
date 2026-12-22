@@ -17,6 +17,10 @@ const Dot := preload("res://src/client/ui/kit/dot.gd")
 const TradeWindow := preload("res://src/client/ui/trade_window.gd")
 const EntryCards := preload("res://src/client/ui/entry_cards.gd")
 const ControlsCard := preload("res://src/client/ui/controls_card.gd")
+const ServerCard := preload("res://src/client/ui/server_card.gd")
+const ServerWords := preload("res://src/client/ui/server_words.gd")
+const ServerList := preload("res://src/client/net/server_list.gd")
+const Motd := preload("res://src/shared/net/motd.gd")
 ## The group of the system windows (the pause menu, the settings and «Тестирование», «Книга
 ## знаний», the interface gallery): while one is shown the world behind is blurred and
 ## darkened (system_menu_open). The game's own windows (the bag, a chest, the map) are not in it.
@@ -50,6 +54,12 @@ var _shown_count := 0
 var photo: Control = null
 ## The cards over the game that open one at a time when the screen is free: the controls card, a server's rules.
 var cards: EntryCards
+## The server joined has greeted the player (greet).
+var _greeted := false
+## The server's card was asked for by the player: it comes whole (open_server_card).
+var _server_card_whole := false
+## What the server's card said as it was made (ServerCard.stamp).
+var _server_card_said := ""
 
 
 ## A trade started: its window opens (the bag closes); one ended: the window goes.
@@ -171,6 +181,75 @@ func open_note(s: Array) -> void:
 	sign_window = TuneWindow.new(game, s) if Treasure.is_tune(s[0]) else NoteWindow.new(game, s)
 	sign_window.closed.connect(func() -> void: sign_window = null)
 	add_child(sign_window)
+
+
+## Play begins on a server the player joined (entered_world): its card is asked for when it has something new to say to
+## them (ServerCard.news), after the controls card (EntryCards), else the server's message of the day goes to the chat,
+## a line that fades. Once a game. The host is not told their own words; a game that joined again by itself, its
+## connection lost, hears only what is new.
+func greet() -> void:
+	var link = game.link
+	if _greeted or link.join_url == "" or not link.welcomed() or link.hosted != null or game.bot != null:
+		return
+	_greeted = true
+	var now := _server_says()
+	if true in ServerCard.news(ServerList.seen(link.join_url, now), now):
+		cards.ask("server_rules", EntryCards.SERVER, _server_card, _server_card_read)
+		return
+	ServerList.set_seen(link.join_url, now)
+	if link.motd != "" and not link.returned:
+		chat.hear(0, "[server_name]", Motd.one_line(link.motd))
+
+
+## The host changed how players fight while the player is here (Team.fights_changed): a line of the chat.
+func _on_fights_changed(pvp: String) -> void:
+	chat.hear(0, "[server_name]", Lang.line("[server_rules_changed]", [ServerWords.heading(pvp)]))
+
+
+## Opens the whole card of the server the player is on for one who asks for it: the tab «Команда».
+func open_server_card() -> void:
+	_server_card_whole = true
+	close_windows()
+	cards.ask("server_rules", EntryCards.SERVER, _server_card, _server_card_read, true)
+	# Seen with this very press (NewsMarks.watch): nothing leads to its button any more.
+	paint_news.call_deferred()
+
+
+## What the card of the server says as things stand (ServerCard.stamp).
+func _server_says() -> String:
+	return ServerCard.stamp(game.link.server_title(), game.rules.pvp, game.rules.newcomer_minutes, game.link.motd)
+
+
+## The card of the server the player is on, made as its turn comes: with what is new to them alone, or whole the first
+## time and when they asked for it.
+func _server_card() -> Control:
+	var link = game.link
+	_server_card_said = _server_says()
+	var seen := ServerList.seen(link.join_url, _server_card_said)
+	var news := ServerCard.news(seen, _server_card_said)
+	var card := ServerCard.new(self)
+	card.title = link.server_title()
+	if card.title == "":
+		card.title = Lang.t("[server_name]")
+	card.motd = link.motd
+	card.pvp = game.rules.pvp
+	card.newcomer = game.rules.newcomer_minutes
+	card.mine = game.team.protected > 0
+	card.rules = _server_card_whole or news[0] or not news[1]
+	card.fresh = news[1] and seen != ""
+	return card
+
+
+## The player closed the server's card: it comes by itself again only when it would say something else, and the first
+## time a toast says where it is.
+func _server_card_read() -> void:
+	_server_card_whole = false
+	var url: String = game.link.join_url
+	if url == "":
+		return
+	if ServerList.seen(url, _server_card_said) == "":
+		toast("[server_rules_again]")
+	ServerList.set_seen(url, _server_card_said)
 
 
 ## Opens the music window of instrument `item` in the hand (decision 210): its keys and
@@ -322,6 +401,9 @@ func _on_bag_shown() -> void:
 	# was laid out).
 	if bag.visible:
 		bag.fit(size)
+		close_cards()
+	else:
+		paint_news()
 	_place_keys()
 
 
@@ -453,6 +535,7 @@ func toggle_menu() -> void:
 	menu_panel.move_to_front()
 	if menu_panel.visible:
 		raise_system(menu_panel)
+		close_cards()
 	# A game on this device stops while the menu is open (a server game will not),
 	# and is saved.
 	get_tree().paused = menu_panel.visible
@@ -481,10 +564,12 @@ func photo_on() -> bool:
 	return photo != null and photo.on
 
 
-## The player enters the world (the main menu closed): one who never ran the game is shown the controls, once.
+## The player enters the world (the main menu closed): one who never ran the game is shown the controls, once; a server
+## joined greets them.
 func entered_world() -> void:
 	if game.bot == null and game.settings.value("controls_due"):
 		cards.ask("controls", EntryCards.CONTROLS, ControlsCard.new.bind(self), _controls_read)
+	greet()
 
 
 ## Opens the controls card (ControlsCard) for the player who asked for it: «Настройки → Интерфейс», its key.
@@ -552,15 +637,21 @@ func _on_land_entered(claim: Dictionary, own: bool) -> void:
 
 ## Opens the inventory window on the tab «Команда» (on a server).
 func open_team() -> void:
-	person.close()
+	close_cards()
 	if not bag.visible:
 		toggle_bag()
 	bag.show_tab("team")
 
 
-## Opens the settings or the playtest page in place of the pause menu.
+## Closes the cards a tap in the world opened (a person's, an animal's): a window opens over them.
+func close_cards() -> void:
+	if person != null:
+		person.close()
+		animal.close()
+
+
 ## Closes every window over the game: the bag, the knowledge book, the pause menu, the settings and the main
-## menu, the sign, the wheel of gestures, the chat and the person's card.
+## menu, the sign, the wheel of gestures, the chat and the cards of a person and an animal.
 func close_windows() -> void:
 	# The pause first: the settings, closing over it, would bring the pause menu back.
 	get_tree().paused = false
@@ -576,8 +667,7 @@ func close_windows() -> void:
 		sign_window.close()
 	if gesture_wheel != null:
 		gesture_wheel.close()
-	if person != null:
-		person.close()
+	close_cards()
 	if chat != null:
 		chat.close()
 	if cards != null:
@@ -587,6 +677,7 @@ func close_windows() -> void:
 		menu.close()
 
 
+## Opens the settings or the playtest page in place of the pause menu.
 func open_settings(page: String) -> void:
 	menu_panel.visible = false
 	settings_menu().move_to_front()
@@ -646,6 +737,7 @@ func _show_book(start: Array) -> Control:
 	# The bag is not drawn under it, the book's panels being see-through; it stays open and is there again after
 	# (_book_closed). The book covers the screen, so nothing under it takes a tap.
 	bag.modulate.a = 0.0
+	close_cards()
 	book_button.modulate = UiStyle.ACCENT
 	var made := book_window != null and is_instance_valid(book_window)
 	if not (made and keep_book and book_window.reopen(start)):
@@ -826,9 +918,10 @@ func _update_menu() -> void:
 
 ## The novelty marks' dots on the way to the marked parts (NewsMarks): the menu button and the
 ## pause's «Настройки» and «Сервер» (the window of the server made here); the button of «Книга знаний», lit while it is
-## new itself.
+## new itself; the bag's, for its switches and the tab «Команда», which is there on a server alone.
 func paint_news() -> void:
 	if menu_button != null:
+		NewsMarks.paint(_bag_button, "bag" + ("|team" if game.link.welcomed() else ""), "dot")
 		NewsMarks.paint(menu_button, "settings" + ("|host" if game.link.hosted != null else ""), "dot")
 		NewsMarks.paint(book_button, "hud/book")
 		NewsMarks.paint(book_button, "book", "dot")

@@ -900,7 +900,9 @@ var _light_view := Vector3(-0.4, 0.6, 0.7)
 
 ## Tells the interface where the light is (UiLight; it changes only by whole steps).
 func _aim_ui() -> void:
-	UiLight.aim(_light_view, to_sun.y, _ui_glow.x, _ui_glow.y > 0.5, _ui_glow.z > 0.5)
+	var over := Vector2(to_sun.x, to_sun.z)
+	UiLight.aim(Vector2(over.dot(PixelView.right), -over.dot(PixelView.up)), to_sun.y, _ui_glow.x, _ui_glow.y > 0.5,
+		_ui_glow.z > 0.5)
 
 
 ## Points the sun (or the moon) from `azimuth` degrees (0 = south, negative = east)

@@ -197,6 +197,8 @@ var _changes_group := ""
 var _changes_group_strips := false
 ## «Обновить» beside «Назад» on the changes page while a newer build is out (Updates.update).
 var _update: Button
+## «Идеи и отзывы» on the changes page: the players' talk on GitHub (Updates.open_feedback).
+var _feedback: Button
 var scroll: ScrollContainer
 ## Which of the marked rows the player saw, and the tab they stand on ("settings/interface") (_paint_news).
 var _sight: ListSight
@@ -312,6 +314,7 @@ func _ready() -> void:
 	box.add_child(buttons)
 	_back = _bottom(buttons, "[back]", go_back)
 	_changes = Kit.leads(_bottom(buttons, "[whats_new]", open.bind("changes", "test")))
+	_feedback = _bottom(buttons, "[ideas_and_feedback]", Updates.open_feedback)
 	copy = _bottom(buttons, "[copy]", _copy_shown)
 	_share = _bottom(buttons, "[share]", _share_shown)
 	clear = _bottom(buttons, "[clear_the_tab]", Callable())
@@ -434,6 +437,7 @@ func _fill() -> void:
 	_version.text = Lang.f("[version]", [info.version, info.commit, info.date])
 	_version.visible = which != "settings" and which != "keys"
 	_changes.visible = which == "test"
+	_feedback.visible = which == "changes"
 	clear.visible = which in SHARED_TABS and sections[which] in DiagReport.CLEARS
 	_update.visible = which == "changes" and Updates.newer()
 	_update.disabled = false
@@ -1098,9 +1102,9 @@ func _game_rows() -> Array:
 		["[things_from_the_bag]", ["[by_blueprint]", "[at_once]"],
 			func() -> int: return int(s.values.build_things),
 			func(i: int) -> void: s.set_value("build_things", i)],
-		# A figure drawn on uneven ground levels it, as «выровнять», or takes it as it lies
-		# (the user's picks, 2026-11-26).
-		["[ground_under_a_figure]", ["[level_it]", "[as_it_lies]"],
+		# A figure drawn on uneven ground cuts into a slope and stands on legs out of it (Plans.earthwork), or takes the
+		# ground as it lies (the user's picks, 2026-11-26 and 2026-12-22).
+		["[ground_under_a_figure]", ["[cut_and_legs]", "[as_it_lies]"],
 			func() -> int: return int(s.values.build_level),
 			func(i: int) -> void: s.set_value("build_level", i)],
 	]
@@ -1234,6 +1238,10 @@ func _interface_rows() -> Array:
 		func(i: int) -> void:
 			s.set_value("news_marks", i)
 			_paint_news(page)])
+	# The line «next step» of a newcomer's first day (NextStep).
+	rows.append(["[newcomer_hints]", ["[off]", "[on]"],
+		func() -> int: return int(s.values.first_steps),
+		func(i: int) -> void: s.set_value("first_steps", i == 1)])
 	rows.append_array([
 		["[minimap]", MAP_SIZES,
 			func() -> int: return s.values.minimap_size,

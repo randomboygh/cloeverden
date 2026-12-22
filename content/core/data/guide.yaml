@@ -1,13 +1,62 @@
 # Articles of the knowledge book on how the world works (decision 200, stage 3): each opens when the
 # character first lives through its event (opens, Knowledge.EVENTS; start: open from the first day).
 # order — its place in its section; section — the strip of the «Мир» tab it stands under: body (the body's
-# state, the bars by the heart), skills (before a row for each skill), world (default); tips — a topic of the
-# «Советы» tab;
+# state, the bars by the heart), skills (before a row for each skill), world (default), start (the first
+# of all); tips — a topic of the «Советы» tab;
 # icon — an interface icon by name or a picture of the body's state (heart, food, water…), or item — a thing whose icon it shows;
 # the text is the description, 2–4 lines.
 # tips — the loading screen's tips on the topic, in the order the book lists them: each a description (a key
 # core.tips.<name>, a sentence or two, at most eight lines of the loading card) with its own icon or item. A tip whose
 # thing is not loaded is left out. Tips that the game has outgrown are put right here, in the texts.
+# steps — a newcomer's milestones (FirstDay: the card's rows and the line «next step» on the screen in the first game
+# day): title, description — where to get what it takes, item or icon — its picture, done — what tells it is done (had — the
+# thing was in the bag; bed; land; dawn), when — always, server (only there) or dusk (first of all from the dusk on),
+# line — the line's words when nothing is made for it; finds — where the raw things come from, for the line.
+- id: first_day
+  title: "[core.guide.first_day]"
+  description: "[core.guide.first_day.about]"
+  order: 0
+  opens: start
+  icon: flag
+  section: start
+  steps:
+    - title: "[core.first_day.branches]"
+      description: "[core.first_day.branches.about]"
+      item: resources:branch
+    - title: "[core.first_day.campfire]"
+      description: "[core.first_day.campfire.about]"
+      item: campfire
+    - title: "[core.first_day.workbench]"
+      description: "[core.first_day.workbench.about]"
+      item: tools:workbench
+    - title: "[core.first_day.axe]"
+      description: "[core.first_day.axe.about]"
+      item: tools:stone_axe
+    - title: "[core.first_day.post]"
+      description: "[core.first_day.post.about]"
+      item: tools:boundary_post
+      done: land
+      when: server
+    - title: "[core.first_day.bed]"
+      description: "[core.first_day.bed.about]"
+      item: tools:grass_mat
+      done: bed
+    - title: "[core.first_day.night]"
+      description: "[core.first_day.night.about]"
+      item: campfire
+      icon: moon
+      line: "[core.first_day.night.line]"
+      done: dawn
+      when: dusk
+  finds:
+    - item: resources:branch
+      title: "[core.first_day.find_branch]"
+    - item: resources:fiber
+      title: "[core.first_day.find_fiber]"
+    - item: resources:flint
+      title: "[core.first_day.find_flint]"
+    - item: resources:log
+      title: "[core.first_day.find_log]"
 - id: book
   title: "[core.guide.book]"
   description: "[core.guide.book.about]"
@@ -443,6 +492,8 @@
       item: tools:snare
     - description: "[core.tips.tame]"
       item: plants:carrot
+    - description: "[core.tips.hens]"
+      item: animals:egg
     - description: "[core.tips.target]"
       item: tools:straw_target
     - description: "[core.tips.insects]"
@@ -586,6 +637,10 @@
       icon: bag
     - description: "[core.tips.sort]"
       icon: favourite
+    - description: "[core.tips.drag]"
+      icon: hand
+    - description: "[core.tips.spread]"
+      icon: spread
     - description: "[core.tips.search]"
       icon: next_down
     - description: "[core.tips.no_pickup]"

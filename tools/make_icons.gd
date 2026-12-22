@@ -10,6 +10,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const IconArt := preload("res://tools/art/icon_art.gd")
 const HandArt := preload("res://tools/hand_art.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
+const AiRules := preload("res://src/shared/content/ai_rules.gd")
 
 
 func _init() -> void:
@@ -33,6 +34,13 @@ func _init() -> void:
 				dyes[item.icon] = Items.dye_shades(id)
 	for name in ItemIcons.UI:
 		paths[ItemIcons.ui_path(name)] = name
+	# A live animal's picture for each breed that is drawn (ItemIcons.of_breed); the first breed, the wild one, is the
+	# item's own.
+	for id in AiRules.SPECIES:
+		var item := Items.get_item(AiRules.SPECIES[id].get("trapped", ""))
+		for breed: String in AiRules.SPECIES[id].get("breeds", []):
+			if item.get("icon", "") != "" and IconArt.picture("%s_%s" % [item.icon, breed]) != null:
+				paths[ItemIcons.breed_path(item, breed)] = "%s_%s" % [item.icon, breed]
 	for path in paths:
 		var name: String = paths[path]
 		if not only.is_empty() and not name in only:

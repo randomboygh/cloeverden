@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/yard/bundle.yaml
+"[animals.yard.bundle]": "Yard"
+
+# content/animals/yard/data/items.yaml
+"[animals.items.feeder]": "Feeder"
+"[animals.items.feeder.about]": "Put feed into it, and the tame animals told to stay nearby eat from it by themselves."
+"[animals.items.waterer]": "Waterer"
+"[animals.items.waterer.about]": "A hollowed log your animals drink from. It fills with rain, and you can pour water into it from a bucket or a waterskin."
+
+# content/animals/yard/data/recipes.yaml
+"[animals.recipes.feeder]": "Feeder"
+"[animals.recipes.waterer]": "Waterer"

@@ -1,7 +1,7 @@
-"""Writes the index docs/ keeps of what the code holds, and checks the docs against the
-repository:
+"""Writes the index docs/ keeps of what the code holds and the README's news, and checks the docs
+against the repository:
 
-    python3 tools/doc_index.py            writes docs/generated/code-index.md
+    python3 tools/doc_index.py            writes docs/generated/code-index.md, the news of README.md, README_RU.md
     python3 tools/doc_index.py --check    fails when it is stale or a doc names a missing file
     python3 tools/doc_index.py uses PATH  prints what loads the script PATH and what it loads
     python3 tools/doc_index.py untested [N]  the scripts of src/ over N lines (300) no test names
@@ -11,11 +11,13 @@ description (the first `##` block of a .gd, the first comment of a shader, the d
 a .py), by folder, and which folders of src/ load which. It keeps no line counts or numbers
 of users, so a change has to add, move or describe a file to make it stale. The register of
 the content's records (docs/generated/content-index.md) is written by tools/content_report.gd,
-which loads the data as the game does. The check also reads CLAUDE.md, README.md, docs/ and
+which loads the data as the game does. The README's news are the weeks of docs/WEEKLY_NEWS.md
+(tools/readme_news.py). The check also reads the Markdown pages of the root (ROOT_DOCS), docs/ and
 the mods' READMEs for paths of the repository (a file or a folder/ under src/, content/...
 and markdown links) and fails on one that does not exist; the audit reports under
 docs/audit/ and docs/reports/ name the paths of before on purpose and are left out. CI runs --check; run the
-script without arguments after adding, moving or describing a file. Run from the repo root.
+script without arguments after adding, moving or describing a file and after a change of
+docs/WEEKLY_NEWS.md. Run from the repo root.
 """
 
 import os
@@ -23,7 +25,10 @@ import re
 import subprocess
 import sys
 
+import readme_news
+
 CODE_INDEX = "docs/generated/code-index.md"
+ROOT_DOCS = ("CLAUDE.md", "README.md", "README_RU.md", "ROADMAP.md", "ROADMAP_RU.md")
 CODE_DIRS = ("src/", "tests/", "tools/", "shaders/")
 CODE_EXT = (".gd", ".gdshader", ".gdshaderinc", ".py", ".mjs", ".sh")
 # Paths the docs name on purpose that do not exist (none now; folders a plan promises).
@@ -147,7 +152,7 @@ def code_index(files: list) -> str:
 
 def docs(files: list) -> list:
     return [f for f in files if f.endswith(".md") and not f.startswith(("docs/audit/", "docs/reports/", "docs/generated/"))
-            and (f in ("CLAUDE.md", "README.md") or f.startswith("docs/") or re.match(r"content/.*README\.md$", f))]
+            and (f in ROOT_DOCS or f.startswith("docs/") or re.match(r"content/.*README\.md$", f))]
 
 
 def broken_paths(files: list) -> list:
@@ -228,20 +233,24 @@ def main() -> None:
     if len(sys.argv) > 1 and sys.argv[1] == "untested":
         untested(files, int(sys.argv[2]) if len(sys.argv) > 2 else 300)
         return
-    wanted = {CODE_INDEX: code_index(files)}
+    wanted = {CODE_INDEX: code_index(files), **readme_news.wanted()}
+    stale = [p for p, text in wanted.items() if not os.path.exists(p) or read(p) != text]
     if len(sys.argv) > 1 and sys.argv[1] == "--check":
-        problems = ["%s is stale: run python3 tools/doc_index.py" % p for p, text in wanted.items()
-                    if not os.path.exists(p) or read(p) != text]
+        problems = ["%s is stale: run python3 tools/doc_index.py" % p for p in stale]
+        problems += ["%s: no week of the README shows it: delete it and its line in docs/WEEKLY_NEWS.md" % p
+                     for p in readme_news.left_over()]
         problems += broken_paths(files)
         for p in problems:
             print(p)
         print("docs: %d problems" % len(problems) if problems else "docs OK")
         sys.exit(1 if problems else 0)
-    os.makedirs(os.path.dirname(CODE_INDEX), exist_ok=True)
-    for p, text in wanted.items():
+    for p in stale:
+        os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
         with open(p, "w", encoding="utf-8") as f:
-            f.write(text)
+            f.write(wanted[p])
         print("wrote " + p)
+    if not stale:
+        print("nothing to write: all is fresh")
 
 
 if __name__ == "__main__":

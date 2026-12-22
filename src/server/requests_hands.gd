@@ -25,6 +25,9 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 			# The aim only gives the way (and the height of a straw target's middle): the shot's reach is the weapon's.
 			if _fit(args, [TYPE_VECTOR3]) and args[0].is_finite():
 				return actions.shoot(who, args[0])
+		Protocol.TEND:
+			if _fit(args, [TYPE_INT, TYPE_STRING]):
+				return actions.ask(who, args[0], args[1])
 		Protocol.GATHER:
 			if _fit(args, [TYPE_DICTIONARY]):
 				return actions.gather(who, args[0])

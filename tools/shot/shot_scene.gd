@@ -534,6 +534,8 @@ func _set_view(shot_name: String, shot: Dictionary) -> void:
 	var news = load("res://src/client/ui/news_marks.gd")
 	news.all_shown = shot.get("news_all", false)
 	news.marks = shot.get("news_table", news.MARKS)
+	# The newcomer's line (NextStep) only in a shot that asks for it (`first_day`, shot_screens.gd), not saved.
+	main.settings.values.first_steps = shot.has("first_day")
 	main.settings.values.camera_turn = shot.get("turn", 0)
 	main.settings.values.camera_tilt = shot.get("tilt", 0)
 	main.view.look_at_player()
@@ -752,6 +754,9 @@ func _settle(shot: Dictionary) -> void:
 			if Placed.is_door(e) and Vector3(e.cell).distance_to(main.player.position / main.CELL) < 12.0:
 				e.wreath = shot.wreath
 				main.session.placed._renew(e, e.turn, "")
+	# A fenced yard round the player on level ground: [west, north, east, south, the wicket's column] cells off them.
+	if shot.has("yard"):
+		places.yard(main.world, main.player.position, shot.yard, int(shot.yard[4]))
 	# Things set down round the player: [item, offset in cells].
 	for put: Array in shot.get("put", []):
 		var more: Dictionary = put[2] if put.size() > 2 and put[2] is Dictionary else {}
@@ -800,6 +805,9 @@ func _settle(shot: Dictionary) -> void:
 			if more.has("water") and Placed.is_catcher(e):
 				e.water = float(more.water) * Items.get_item(put[0]).get("rain_water", 0.0)
 				main.session.placed.water_changed.emit(e)
+			# {store: [[item, count]…]}: what a store holds (grain in a feeder, eggs in a nest).
+			for held: Array in more.get("store", []):
+				e.items.add(held[0], held[1])
 			added_fires.append(e)
 			# [item, offset, melt]: a thing of snow shown that far melted (Placed.melt_stage).
 			if put.size() > 2 and not put[2] is Dictionary and e.has("melt"):

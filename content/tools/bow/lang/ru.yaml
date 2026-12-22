@@ -13,4 +13,5 @@
 # content/tools/bow/data/recipes.yaml
 "[tools.recipes.wooden_bow]": "Деревянный лук"
 "[tools.recipes.arrow]": "Стрелы"
+"[tools.recipes.arrow_from_feather]": "Стрелы с оперением"
 "[tools.sounds.bow_loose]": "Тетива"
