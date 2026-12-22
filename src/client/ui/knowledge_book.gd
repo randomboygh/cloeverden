@@ -59,6 +59,9 @@ const Cards := preload("res://src/shared/content/cards.gd")
 const AlbumGrid := preload("res://src/client/ui/album_grid.gd")
 const AlbumCard := preload("res://src/client/ui/album_card.gd")
 const Album := preload("res://src/shared/game/album.gd")
+const WayWords := preload("res://src/client/ui/way_words.gd")
+## TRIAL: which look the missing thing's words take ("a" a line under the chips, "b" a row in «Что нужно»).
+static var LOOK := "a"
 
 signal closed
 
@@ -136,17 +139,6 @@ const SOURCES := {"materials": ["item", "bonus", "finds", "mow", "mow_gives"],
 	"trees": ["seed", "log", "twig", "fruit"], "bushes": ["fruit", "twig", "item"],
 	"plants": ["gives", "finds", "root", "breaks_to"]}
 
-## How each way to an item (ContentWays, its `via`) is told on its card, with the names of where it comes
-## from: a thing of the bag is a row of its own (a tap opens its card), the world's records one line.
-const WAY_TEXTS := {"dig": "[way_dig_s]", "mow": "[way_mow_s]", "fell": "[way_fell_s]", "gather": "[way_gather_s]",
-	"dig_out": "[way_dig_out_s]", "hunt": "[way_hunt_s]", "fish": "[way_fish_s]", "shear": "[way_shear_s]", "lay": "[way_lay_s]", "shed": "[way_shed_s]",
-	"leave": "[way_leave_s]",
-	"trap": "[way_trap_s]", "net": "[way_net_s]", "eat": "[way_eat_s]", "spoil": "[way_spoil_s]",
-	"ferment": "[way_ferment_s]", "hive": "[way_hive_s]", "empty": "[way_empty_s]", "fill": "[way_fill_s]",
-	"write": "[way_write_s]", "open": "[way_open_s]", "cast": "[way_cast_s]", "treasure": "[way_treasure_s]",
-	"melt": "[way_melt_s]", "burn": "[way_burn_s]", "also": "[way_also_s]"}
-## The ways told in a line of their own: where they come from tells nothing more (a storm's sand, a river's:
-## not in WAY_TEXTS), or the way names nothing (an insect swept out of the grass).
 ## How each way from an item to another is told on its card (ContentWays.item_leads), with the name of what
 ## it becomes: a row of its own each.
 const LEAD_TEXTS := {"ferment": "[into_ferment_s]", "fill": "[into_fill_s]", "empty": "[into_empty_s]",
@@ -156,7 +148,6 @@ const LEAD_TEXTS := {"ferment": "[into_ferment_s]", "fill": "[into_fill_s]", "em
 ## The most things a way shows as rows of their own, and the most names in its line (then «…»).
 const WAY_ROWS := 4
 const WAY_NAMES := 6
-const WAY_ALONE := {"wash": "[washed_up_by_storms]", "pan": "[way_pan]", "net": "[way_net]"}
 
 ## What a tool of a class the engine knows does in the world (Tools.WORLD_KINDS).
 const TOOL_DOES := {"axe": "[book_tool_axe]", "pickaxe": "[book_tool_pickaxe]", "shovel": "[book_tool_shovel]",
@@ -1102,23 +1093,29 @@ func _step_row(s: Dictionary) -> Button:
 	lines.offset_bottom = -frame.content_margin_bottom
 	b.add_child(lines)
 	for l: Array in [[Items.title(s.item), UiStyle.MUTED if dim else UiStyle.INK], _step_left(s)]:
+		var line := Kit.row(4)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if l.size() > 2:
+			line.add_child(UiStyle.label(l[2], UiStyle.DANGER))
 		var label := UiStyle.label(l[0], l[1])
 		label.clip_text = true
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lines.add_child(label)
+		line.add_child(label)
+		lines.add_child(line)
 	return b
 
 
 ## What is left of step `s`, a line and its colour: only the making, the level still to reach, or the one thing
-## missing, named when a recipe known makes it (else the book does not tell what it is).
+## missing, named when a recipe known makes it; else a «?» (the third) and how that thing is come by.
 func _step_left(s: Dictionary) -> Array:
 	if not s.skill.is_empty():
 		return [Lang.line("[step_skill]", [Skills.of_role(s.skill[0]).title, str(_knows.skills.best_level_of(s.skill[0])),
 			str(s.skill[1])]), UiStyle.ACCENT]
 	if s.missing == "":
 		return ["[step_ready]", UiStyle.GOOD]
-	return [Lang.line("[step_first]", [Crafting.need_title(s.missing)]) if s.named else "[step_missing]", UiStyle.MUTED]
+	return [_way_to(s.missing), UiStyle.MUTED] if s.named else [WayWords.hint(s.missing, _knows), UiStyle.MUTED, "?"]
 
 
 ## Shows the rows of the tab shown within a screen of the view (made the first time), hides the
@@ -1626,19 +1623,15 @@ func _item_rows(title: String, ids: Array) -> void:
 ## with what, how long, how many it makes and what else; the thing missing a «?».
 func _recipe_block(id: String) -> void:
 	var r := Crafting.get_recipe(id)
-	var missing: String = _almost.get(id, "")
+	# Of what is still missing the book names only what a recipe known makes; the rest is a «?» with its way.
+	var missing: Array = _almost.get(id, [])
 	var needs := []
-	for item: String in r.needs:
-		if item == missing:
-			needs.append([null, "?", true, "[one_thing_is_still_missing]"])
+	for key: String in Crafting.takes(r):
+		var n: int = r.needs.get(key, r.get("any", {}).get(key.trim_prefix(Crafting.GROUP), 0))
+		if key in missing and not _named(key):
+			needs.append([null, "?", true, _way_to(key)])
 		else:
-			needs.append([ItemIcons.of_item(item), "%d" % r.needs[item], false, Lang.t(Items.title(item))])
-	var any: Dictionary = r.get("any", {})
-	for g: String in any:
-		if Crafting.GROUP + g == missing:
-			needs.append([null, "?", true, "[one_thing_is_still_missing]"])
-		else:
-			needs.append([ItemIcons.of_group(g), "%d" % any[g], false, Lang.t(Items.group_title(g))])
+			needs.append([_need_icon(key), "%d" % n, key in missing, Lang.t(Crafting.need_title(key))])
 	var at := []
 	if r.at != "":
 		at.append([ItemIcons.of_item(r.at), "", false, Lang.t(Items.title(r.at))])
@@ -1665,24 +1658,100 @@ func _recipe_block(id: String) -> void:
 		skill.append([UiStyle.icon("star"), "%d" % r.level, _locked.has(id), Lang.t(opener.title)])
 	_facts([["[materials]", needs], ["[where]", at], ["[with]", tools],
 		["[time]", time], ["[book_skill]", skill], ["[product]", made], ["[byproduct_n2]", also]])
-	if missing != "":
-		_note("[one_thing_is_still_missing]")
+	for key: String in missing:
+		if LOOK == "a" or _named(key):
+			_missing_line(key)
 	if _locked.has(id):
 		_note(Lang.f("[needs_skill]", [opener.title, int(r.level)]))
 
 
+## A line on thing `key`, never had, that a recipe takes: beside the mark its chip has, how to come by it.
+func _missing_line(key: String) -> void:
+	var line := Kit.row(6)
+	var well := FactChips.well([_need_icon(key), "", true, ""] if _named(key) else [null, "?", true, ""])
+	# As wide with a «?» as with a picture: the words of two lines stand under one another.
+	well.custom_minimum_size.x = 20
+	well.get_child(0).alignment = BoxContainer.ALIGNMENT_CENTER
+	well.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(well)
+	var label := Kit.note(_way_to(key), 0.0, UiStyle.INK)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(label)
+	card_box.add_child(line)
+
+
+## TRIAL: thing `key`, never had, as a row among what the recipe takes.
+func _unnamed_row(key: String) -> Control:
+	var b := _pic_row(null, "", Callable())
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.disabled = true
+	var frame := UiStyle.theme().get_stylebox("normal", "Button")
+	var line := Kit.row(UiStyle.theme().get_constant("h_separation", "Button"))
+	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	line.offset_left = frame.content_margin_left
+	line.offset_right = -frame.content_margin_right
+	b.add_child(line)
+	var mark := UiStyle.label("?", UiStyle.DANGER)
+	mark.custom_minimum_size = Vector2(ICON, ICON)
+	mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	b.custom_minimum_size.y = ICON + frame.content_margin_top + frame.content_margin_bottom
+	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(mark)
+	var label := UiStyle.label(WayWords.hint(key, _knows), UiStyle.INK)
+	label.clip_text = true
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(label)
+	return b
+
+
+## How thing `key` (Crafting.takes), never had, is come by: made first by a recipe known, or found in the world.
+func _way_to(key: String) -> String:
+	if _named(key):
+		return Lang.f("[step_first]", [Lang.t(Crafting.need_title(key))])
+	return WayWords.hint(key, _knows)
+
+
+## Whether the book names thing `key` (Crafting.takes) though it was never had: a recipe known makes it.
+func _named(key: String) -> bool:
+	return Crafting.items_for(key).any(func(item: String) -> bool: return not _dim(item))
+
+
+static func _need_icon(key: String) -> Texture2D:
+	return ItemIcons.of_group(key.trim_prefix(Crafting.GROUP)) if key.begins_with(Crafting.GROUP) else ItemIcons.of_item(key)
+
+
 ## The things recipes `ids` take, each a row to its card: their stations and materials;
-## never thing `id` itself, nor a thing missing.
+## never thing `id` itself, nor one the book does not name (_named).
 func _ingredient_rows(id: String, ids: Array) -> void:
 	var things := []
+	var unnamed := []
 	for rid: String in ids:
 		var r := Crafting.get_recipe(rid)
-		var missing: String = _almost.get(rid, "")
+		for key: String in _almost.get(rid, []):
+			if not _named(key) and not key in unnamed:
+				unnamed.append(key)
 		for item: String in [r.at] + r.needs.keys():
-			if item != "" and item != missing and Items.has(item) and not item in things \
-					and _one(item) != _one(id):
+			if item != "" and Items.has(item) and not item in things and _one(item) != _one(id) \
+					and not (item in _almost.get(rid, []) and not _named(item)):
 				things.append(item)
-	_item_rows("[book_things_in_it]", things)
+	if LOOK == "b" and not unnamed.is_empty():
+		card_box.add_child(Kit.section("bag", "[book_things_in_it]", "[book_things_in_it]"))
+		for key: String in unnamed:
+			card_box.add_child(_unnamed_row(key))
+		for item: String in things:
+			card_box.add_child(_row(item, Lang.t(Items.title(item)), go_card.bind("item", item), _dim(item)))
+		return
+	if things.is_empty():
+		return
+	card_box.add_child(Kit.section("bag", "[book_things_in_it]", "[book_things_in_it]"))
+	for item: String in things:
+		card_box.add_child(_row(item, Lang.t(Items.title(item)), go_card.bind("item", item), _dim(item)))
 
 
 func _item_card(id: String) -> void:
@@ -1709,6 +1778,8 @@ func _item_card(id: String) -> void:
 	if not makes.is_empty():
 		card_box.add_child(Kit.section("hammer", "[how_it_is_made]", "[how_it_is_made]"))
 		for rid: String in makes:
+			if rid != makes[0]:
+				card_box.add_child(Kit.gap(4))
 			_recipe_block(rid)
 		_ingredient_rows(id, makes)
 	var uses := []
@@ -1720,12 +1791,12 @@ func _item_card(id: String) -> void:
 		if r.at != "" and _one(r.at) == _one(id):
 			here.append(rid)
 		elif r.needs.has(id) or (kind != "none" and kind in r.tools):
-			if _almost.get(rid, "") != id:
+			if not id in _almost.get(rid, []):
 				uses.append(rid)
 		else:
 			# Taken as one of a group (any fish): unless that group is the thing still missing.
 			for g: String in r.get("any", {}):
-				if Items.in_group(g).has(_one(id)) and _almost.get(rid, "") != Crafting.GROUP + g:
+				if Items.in_group(g).has(_one(id)) and not Crafting.GROUP + g in _almost.get(rid, []):
 					uses.append(rid)
 					break
 	_lead_rows(id)
@@ -1741,7 +1812,7 @@ func _ways_rows(id: String) -> void:
 	var by := {}
 	var order := []
 	for w: Dictionary in ways.to_item(id):
-		if not WAY_TEXTS.has(w.via) and not WAY_ALONE.has(w.via):
+		if not WayWords.TEXTS.has(w.via) and not WayWords.ALONE.has(w.via):
 			continue
 		if not by.has(w.via):
 			by[w.via] = []
@@ -1753,18 +1824,18 @@ func _ways_rows(id: String) -> void:
 	card_box.add_child(Kit.section("take", "[where_to_get]", "[where_to_get]"))
 	var shown := []
 	for via: String in order:
-		if not WAY_TEXTS.has(via):
-			_note(Lang.t(WAY_ALONE[via]))
+		if not WayWords.TEXTS.has(via):
+			_note(Lang.t(WayWords.ALONE[via]))
 			continue
 		var names := []
 		var rows := 0
 		# Past WAY_ROWS things (every food rots into rot) they are named in a line, as the world's records are.
-		var as_rows: bool = by[via].filter(func(f: String) -> bool: return _thing_of(f) != "").size() <= WAY_ROWS
+		var as_rows: bool = by[via].filter(func(f: String) -> bool: return WayWords.thing_of(f) != "").size() <= WAY_ROWS
 		for from: String in by[via]:
-			var thing := _thing_of(from)
+			var thing := WayWords.thing_of(from)
 			if thing != "" and as_rows:
 				# Two things of one name (two bottles with a note) are one row.
-				var text := Lang.f(WAY_TEXTS[via], [Lang.t(Items.title(thing))])
+				var text := Lang.f(WayWords.TEXTS[via], [Lang.t(Items.title(thing))])
 				if not text in shown:
 					shown.append(text)
 					card_box.add_child(_row(thing, text, go_card.bind("item", thing), _dim(thing)))
@@ -1776,9 +1847,9 @@ func _ways_rows(id: String) -> void:
 		if names.size() > WAY_NAMES:
 			names = names.slice(0, WAY_NAMES) + ["…"]
 		if not names.is_empty():
-			_note(Lang.f(WAY_TEXTS[via], [", ".join(names)]))
-		elif rows == 0 and WAY_ALONE.has(via):
-			_note(Lang.t(WAY_ALONE[via]))
+			_note(Lang.f(WayWords.TEXTS[via], [", ".join(names)]))
+		elif rows == 0 and WayWords.ALONE.has(via):
+			_note(Lang.t(WayWords.ALONE[via]))
 
 
 ## The strip «Во что превращается» and a row for each thing item `id` turns into or gives by a way of its own
@@ -1786,7 +1857,7 @@ func _ways_rows(id: String) -> void:
 func _lead_rows(id: String) -> void:
 	var rows := []
 	for w: Dictionary in ContentWays.shared().item_leads(id):
-		var thing := _thing_of(w.to)
+		var thing := WayWords.thing_of(w.to)
 		if thing != "" and LEAD_TEXTS.has(w.via) and not [w.via, thing] in rows:
 			rows.append([w.via, thing])
 	if rows.is_empty():
@@ -1795,15 +1866,6 @@ func _lead_rows(id: String) -> void:
 	for r: Array in rows:
 		card_box.add_child(_row(r[1], Lang.f(LEAD_TEXTS[r[0]], [Lang.t(Items.title(r[1]))]),
 			go_card.bind("item", r[1]), _dim(r[1])))
-
-
-## The item a way's key `key` is a thing of the bag of ("items/…", a thing set down "placed/…"), "" for
-## another record (a cell, a plant, a beast, a recipe).
-static func _thing_of(key: String) -> String:
-	for head: String in ["items/", "placed/"]:
-		if key.begins_with(head) and Items.has(key.substr(head.length())):
-			return key.substr(head.length())
-	return ""
 
 
 ## The titles of biomes `ids` there are, in one line.

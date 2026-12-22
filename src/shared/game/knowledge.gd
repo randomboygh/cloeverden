@@ -9,6 +9,7 @@ extends RefCounted
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Content := preload("res://src/shared/content/content.gd")
+const ContentWays := preload("res://src/shared/content/content_ways.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Places := preload("res://src/shared/game/places.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
@@ -109,40 +110,32 @@ func recipes() -> Array:
 	return Crafting.ALL.filter(knows)
 
 
-## The recipes one thing short of known, the knowledge book's «почти известные»
-## (decision 200): possible, not known, using up two things or more, all of them had
-## but one: recipe id -> the item never had (Crafting.GROUP + the word of a group none of whose items was). A recipe of one thing is left out, so the
-## book never shows what an item not yet found makes; so is one whose missing thing is
-## made only by recipes not known (an iron bar before the bloomery), so it never looks
-## more than a step ahead. A thing no recipe makes (found in the world) is a step.
+## The recipes nearly known, the knowledge book's «почти известные» (decision 200; backlog 2ш item 3): possible, not known,
+## using up two things or more, at least half of them had: recipe id -> the things never had, in the recipe's order
+## (item ids, Crafting.GROUP + the word of a group none of whose items was). A recipe of one thing is left out, so the
+## book never shows what an item not yet found makes; so is one with a missing thing made only by recipes not known (an
+## iron bar before the bloomery), so it never looks more than a step ahead. What the world gives (ContentWays.given: fiber
+## off the grass, though weeds are made into it too) and what no recipe makes are steps.
 func almost() -> Dictionary:
+	if seen.is_empty():
+		return {}
 	var made := {}
 	var near := {}
 	for r in Crafting.RECIPES:
 		made[r.makes] = true
 		if _known.has(r.id):
 			near[r.makes] = true
+	var ways := ContentWays.shared()
+	var step := func(id: String) -> bool: return near.has(id) or not made.has(id) or ways.given(id)
+	var had := func(id: String) -> bool: return seen.has(id)
 	var out := {}
 	for r in Crafting.RECIPES:
-		var any: Dictionary = r.get("any", {})
-		if _known.has(r.id) or r.needs.size() + any.size() < 2 or not Crafting.possible(r):
+		var takes := Crafting.takes(r)
+		if _known.has(r.id) or takes.size() < 2 or not Crafting.possible(r):
 			continue
-		var missing := ""
-		var short := 0
-		for id in r.needs:
-			if not seen.has(id):
-				short += 1
-				missing = id
-		# A group none of whose items was seen is one thing missing (Crafting.GROUP + its word): a step when
-		# some item of it is near or made by no recipe.
-		var step := true
-		for g: String in any:
-			var items := Items.in_group(g)
-			if not items.any(func(id: String) -> bool: return seen.has(id)):
-				short += 1
-				missing = Crafting.GROUP + g
-				step = items.any(func(id: String) -> bool: return near.has(id) or not made.has(id))
-		if short == 1 and (step if missing.begins_with(Crafting.GROUP) else near.has(missing) or not made.has(missing)):
+		var missing := takes.filter(func(key: String) -> bool: return not Crafting.items_for(key).any(had))
+		if not missing.is_empty() and missing.size() * 2 <= takes.size() \
+				and missing.all(func(key: String) -> bool: return Crafting.items_for(key).any(step)):
 			out[r.id] = missing
 	return out
 
