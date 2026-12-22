@@ -23,7 +23,7 @@ const PLANT_FACTS := ["seen", "gathered"]
 ## (the `opens` of the `guide` records); "start" is open from the first day.
 const EVENTS := ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow", "hurt", "tired",
 	"death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-	"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb"]
+	"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb", "dawn"]
 ## How many places one keeps at most.
 const PLACES_MOST := 512
 ## The kinds of records the book calls plants.

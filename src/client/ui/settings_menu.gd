@@ -1188,6 +1188,10 @@ func _interface_rows() -> Array:
 	rows.append(["[news_marks]", ["[all_n2]", "[unread_only]", "[off]"],
 		func() -> int: return clampi(int(s.values.news_marks), 0, 2),
 		func(i: int) -> void: s.set_value("news_marks", i)])
+	# The line «next step» of a newcomer's first day (NextStep).
+	rows.append(["[newcomer_hints]", ["[off]", "[on]"],
+		func() -> int: return int(s.values.first_steps),
+		func(i: int) -> void: s.set_value("first_steps", i == 1)])
 	rows.append_array([
 		["[minimap]", MAP_SIZES,
 			func() -> int: return s.values.minimap_size,

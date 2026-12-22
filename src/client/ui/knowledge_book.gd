@@ -49,6 +49,7 @@ const Plants := preload("res://src/shared/content/plants.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const FirstDayRows := preload("res://src/client/ui/first_day_rows.gd")
 
 signal closed
 
@@ -68,13 +69,14 @@ const CARD_OF := {"items": "item", "stations": "item", "creatures": "creature", 
 ## The «Мир» tab's strips are the articles' sections (guide `section`): the body's state,
 ## the skills (their articles, then a row for each skill, SKILL_ROW), the world.
 const GROUPS := {"creatures": ["beasts", "flyers", "swimmers"], "plants": ["trees", "bushes", "plants"],
-	"world": ["body", "skills", "world"]}
+	"world": ["start", "body", "skills", "world"]}
 const GROUP_TITLES := {"beasts": "[book_beasts]", "flyers": "[book_flyers]", "swimmers": "[book_swimmers]",
 	"trees": "[book_trees]", "bushes": "[book_bushes]", "plants": "[book_herbs]",
-	"body": "[book_body]", "skills": "[book_skills]", "world": "[book_world]"}
+	"start": "[book_start]", "body": "[book_body]", "skills": "[book_skills]", "world": "[book_world]"}
 ## (An animal group's strip shows its first animal, small.)
 const GROUP_ICONS := {"beasts": "feed", "flyers": "feed", "swimmers": "feed", "trees": "act_plant",
-	"bushes": "filter_bushes", "plants": "farm_reap", "body": "person", "skills": "star", "world": "sun"}
+	"bushes": "filter_bushes", "plants": "farm_reap", "start": "flag", "body": "person", "skills": "star",
+	"world": "sun"}
 ## The id of a skill's row on the «Мир» tab (its card is the skill's): this before the skill's id.
 const SKILL_ROW := "@"
 ## The columns of the engine's own plants in the plants' texture (PixelTextures.build_plants)
@@ -1109,7 +1111,11 @@ static func article_picture(id: String) -> Texture2D:
 static func record_picture(rec: Dictionary, none := "") -> Texture2D:
 	if Items.has(str(rec.get("item", ""))):
 		return big_icon(rec.item)
-	var name := str(rec.get("icon", none))
+	return ui_picture(str(rec.get("icon", none)))
+
+
+## Interface icon or picture of the body's state `name` at twice its size, kept.
+static func ui_picture(name: String) -> Texture2D:
 	if name in ItemIcons.UI and not UiStyle.ICONS.has(name):
 		var key_ui := "@ui:" + name
 		if not _pictures.has(key_ui):
@@ -1260,6 +1266,22 @@ func open_card(what: String, id: String) -> void:
 	_show_sides()
 	if is_inside_tree():
 		fit.call_deferred()
+		if what == "guide":
+			_to_next_step()
+
+
+## The first day's card opens with its next milestone in sight (FirstDayRows.NEXT): scrolled to where it ends below
+## the view.
+func _to_next_step() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var next := card_box.find_child(FirstDayRows.NEXT, true, false) as Control
+	if next == null:
+		return
+	var top := next.global_position.y - card_box.global_position.y
+	var k := card_box.get_global_transform().get_scale().y
+	if top / k + next.size.y > _card_scroll.size.y:
+		_card_scroll.scroll_vertical = floori(top / k)
 
 
 ## The card of `what` `id` was opened: what it holds is no longer new; its row's dot and,
@@ -1674,6 +1696,8 @@ func _article_card(id: String) -> void:
 	_head_pic(article_picture(id), Lang.t(rec.get("title", "")))
 	if str(rec.get("description", "")) != "":
 		_note(str(rec.description), UiStyle.INK)
+	if not rec.get("steps", []).is_empty():
+		card_box.add_child(FirstDayRows.build(self, _side))
 	if rec.get("opens", "") == "insect":
 		_insect_rows()
 	var tips: Array = rec.get("tips", [])
