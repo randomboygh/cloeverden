@@ -26,7 +26,6 @@ var _weather := -1
 var _ground := true
 var _swimming := false
 var _view := Vector2i.ZERO
-var _paused := false
 var _scene_at := 0
 
 
@@ -91,10 +90,6 @@ func update() -> void:
 	if view != _view:
 		_mark("turn")
 	_view = view
-	var paused := get_tree().paused
-	if paused != _paused:
-		_mark("pause")
-	_paused = paused
 	var now := Time.get_ticks_msec()
 	if now - _scene_at >= SCENE_EVERY:
 		_scene_at = now
