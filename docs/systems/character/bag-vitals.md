@@ -5,11 +5,11 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
 - `src/shared/game/inventory.gd` — the bag: `SLOTS` 16 (`base`), the first `HOTBAR` 8 — the bar below;
   stacks, weight (40 kg with no slowing, more with strength), sorting (`sort(by, from, first)`: the stacks of the
   ids in `first` go before the rest — the player's «Избранное», a list kept on the device (`Settings.favourites`, at
-  most `FAVOURITES_MAX`), marked by the star button of the bag's item menu, or by a hold on the build mode's palette, where they go first
-  ([../interaction/build-mode.md](../interaction/build-mode.md)), and drawn as a gold star on the cell,
-  `HotbarSlot.liked`; the `SORT` request carries it), moving into a chest, wear (`wear_tool`, `mend`;
-  `durability_left(i)` — what is left of a used tool, the strip on its cell; `durability_left_of(id)` — of the one
-  that wears next, the hand's strip); spending (`remove`, `use_slot` for a slot eaten, drunk, thrown or put down,
+  most `FAVOURITES_MAX`), marked by the bag's switch of marks (`BagSwitches`) and nowhere else, drawn as a gold star on
+  the cell (`HotbarSlot.liked`), first in the palettes of the build and the farming modes too
+  ([../interaction/build-mode.md](../interaction/build-mode.md)); the `SORT` request carries it), moving into a chest,
+  wear (`wear_tool`, `mend`; `durability_left(i)` — what is left of a used tool, the strip on its cell;
+  `durability_left_of(id)` — of the one that wears next, the hand's strip); spending (`remove`, `use_slot` for a slot eaten, drunk, thrown or put down,
   `take_slot` for one moved or thrown away; with `endless`, the playtest «Endless resources», what is spent stays); the signal
   `changed`. A rule giving something it must not lose (a craft's result, a door's wreath, dug ground, bait, a catch,
   an emptied vessel) calls `Inventory.give_or_lay(who, …)`: what does not fit is laid at the feet; berries, fruit,

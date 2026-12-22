@@ -638,15 +638,6 @@ func refresh_counts() -> void:
 	_bag_meter.queue_redraw()
 
 
-## Marks things of `id` a favourite («Избранное», Settings.set_favourite), or takes the mark off, and says so, with
-## the words `marked` for one marked: a cell held on the build mode's palette (in the bag: BagSwitches, its mark).
-func toggle_favourite(id: String, marked := "[added_to_favourites]") -> void:
-	var on: bool = not game.settings.favourite(id)
-	game.settings.set_favourite(id, on)
-	toast(Lang.line(marked if on else "[removed_from_favourites]", [Items.title(id)]))
-	refresh_counts()
-
-
 ## A duel's hotbar: its things anew (Duel.things), each cell the first stack of its thing in the
 ## bag with how many there are in all; laid out again when their number changed.
 func _show_duel_things() -> void:
