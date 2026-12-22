@@ -4591,6 +4591,7 @@
 "[left_to_work]": "Left to make itself: %s, ready in about %d h"
 "[station_full]": "No room: %s. Take out what is ready"
 "[nothing_comes_of_it]": "Nothing is made of this here: %s"
+"[set_it_down_first]": "Set it down first: %s"
 "[put_s_into_s]": "%s → %s"
 "[put_into_s]": "Laid in: %s ×%d → %s"
 "[its_recipes]": "What to put in or make here"

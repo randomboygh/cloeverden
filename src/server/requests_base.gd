@@ -244,6 +244,16 @@ func _station(where: Variant) -> Dictionary:
 	return e if StationLoads.takes(e) else {}
 
 
+## Whether the bag named `where` (_bag) is of a station lying in the player's bag: nothing is laid into it till it is set
+## down, and the player is told so.
+func _packed_station(where: Variant) -> bool:
+	var s = who.inventory.slots[where] if where is int and _slot(who.inventory, where) else null
+	if s == null or Items.batch(s[0]) <= 0.0:
+		return false
+	who.nag("packed", Lang.line("[set_it_down_first]", [Items.title(s[0])]))
+	return true
+
+
 ## The thing placed at `cell` when it is within the hand's reach, else {}.
 func _near(cell: Vector3i) -> Dictionary:
 	var e: Dictionary = session.placed.at(cell)

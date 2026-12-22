@@ -1256,10 +1256,12 @@ func _drop_on_bar(from, at: int, cell: Control) -> void:
 	if from == inv:
 		game.controls.put_in_hand(id, hand)
 		return
-	# From a chest: into the bag, then into the hand.
+	# From a chest: into the bag, then into the hand. Of work taken back unfinished the server says itself (StationLoads).
+	var work: bool = from.works.has(at)
 	game.net.request(Protocol.BAG_MOVE, [_where(from), at, null]).then(func(v: Variant) -> void:
 		if v is int and v == 0:
-			game.character.nag("chest", "[no_room_in_the_bag]")
+			if not work:
+				game.character.nag("chest", "[no_room_in_the_bag]")
 		else:
 			game.controls.put_in_hand(id, hand)
 		refresh())
@@ -1394,10 +1396,10 @@ func _tell(keys: Array, things: Array) -> void:
 	game.hud.toast(Lang.line(keys[mini(things.size(), 3) - 1], said))
 
 
-## The storages «забрать всё из хранилищ» empties: the ordinary chests shown that hold something, nearest first; with
-## none shown, the storage the buttons work with.
+## The storages «забрать всё из хранилищ» empties: the station opened, of what is ready in it, else the ordinary chests
+## shown that hold something, nearest first; with none shown, the storage the buttons work with.
 func _to_empty() -> Array:
-	var plain := _plain_chests()
+	var plain := _plain_chests() if _station().is_empty() else []
 	return (plain if not plain.is_empty() or chest_entry.is_empty() else [chest_entry]).filter(StationSlots.has_ready)
 
 
@@ -2122,7 +2124,7 @@ func _chest_line(e: Dictionary) -> Dictionary:
 	# to lay in it).
 	if station or e.has("cell") and not e.has("vessel") and Crafting.put_store(e.item):
 		line.add_button("hammer", "[its_recipes]", show_station.bind(e))
-	if not station:
+	if not station and not StationSlots.is_packed(e):
 		g.sort = line.add_button("sort_kind", "[sort_the_storage]", sort_storage.bind(e))
 		g.put = line.add_button("to_chest", "", put_in.bind(e))
 	g.out = line.add_button("from_chest_all", "[take_what_is_ready]" if station else "[take_everything_from_the_chest]",

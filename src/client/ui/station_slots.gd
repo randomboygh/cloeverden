@@ -25,6 +25,11 @@ static func is_station(e: Dictionary) -> bool:
 	return not e.is_empty() and not e.has("packed") and not e.has("vessel") and StationLoads.takes(e)
 
 
+## Whether storage `e` of the window is a station lying in the bag: what is in it only comes out, nothing goes on in it.
+static func is_packed(e: Dictionary) -> bool:
+	return e.has("packed") and Items.batch(e.item) > 0.0
+
+
 ## Whether anything in storage `e` can be taken out as it is: a stack no work is under way on.
 static func has_ready(e: Dictionary) -> bool:
 	for i in e.items.slots.size():
@@ -88,13 +93,12 @@ static func _last(game, e: Dictionary) -> float:
 
 # --- What lies there --------------------------------------------------------------------
 
-## «Clay ×20 → Brick ×20» for the work in slot `i` of station `e`; one of an older save, which holds what it makes
-## already, only that.
+## «Clay → Brick ×20» for the work in slot `i` of station `e` (how much lies there its cell says); one of an older save,
+## which holds what it makes already, only that.
 static func title(e: Dictionary, i: int) -> String:
-	var s: Array = e.items.slots[i]
 	var made: Array = e.items.made_of(i)
 	var into := _counted(made[0], made[1])
-	return Lang.f("[thing_becomes]", [_counted(s[0], s[1]), into]) if e.items.works[i].has("recipe") else into
+	return Lang.f("[thing_becomes]", [Lang.t(Items.title(e.items.slots[i][0])), into]) if e.items.works[i].has("recipe") else into
 
 
 static func _counted(id: String, n: int) -> String:
@@ -102,11 +106,13 @@ static func _counted(id: String, n: int) -> String:
 
 
 ## The facts of the work in slot `i` of station `e` (FactChips.show_groups): the hours till it is ready, that its fire is
-## out, what went in besides, and how good what it makes will be.
+## out, what went in besides, and how good what it makes will be. In a station lying in the bag nothing goes on.
 static func work_groups(game, e: Dictionary, i: int) -> Array:
 	var w: Dictionary = e.items.works[i]
-	var wait := [[UiStyle.icon("clock"), StationWork.hours(e.items.work_left(i) / game.placed.blown(e)), false, "[game_hours_till_ready]"]]
-	if Placed.is_fire(e) and not e.lit:
+	var there := is_station(e)
+	var pace: float = game.placed.blown(e) if there else 1.0
+	var wait := [[UiStyle.icon("clock"), StationWork.hours(e.items.work_left(i) / pace), false, "[game_hours_till_ready]"]]
+	if there and Placed.is_fire(e) and not e.lit:
 		wait.append([UiStyle.icon("light"), Lang.t("[fire_is_out]"), true, "[the_batch_waits_for_the_fire]"])
 	var groups := [["[ready_in]", wait]]
 	groups.append(["[went_in_besides]", w.get("with", []).map(func(t: Array) -> Array:
@@ -122,7 +128,7 @@ static func work_groups(game, e: Dictionary, i: int) -> Array:
 static func show_others(game, row: HBoxContainer, e: Dictionary, i: int) -> void:
 	var now: String = e.items.works[i].get("recipe", "")
 	var shown := {}
-	if now != "":
+	if now != "" and is_station(e):
 		for r: Dictionary in StationLoads.made_of(game.workshop, e, e.items.slots[i][0]):
 			if not shown.has(r.makes) or r.id == now:
 				shown[r.makes] = r

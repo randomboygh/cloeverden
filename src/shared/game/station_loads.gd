@@ -317,17 +317,17 @@ static func _source(shop, first: Array):
 
 # --- Taking back, another thing of the same -----------------------------------------
 
-## Takes the work in slot `i` of station `e` back unfinished into bag `to`, what lies in the slot into its slot `j` when
-## it is free (-1: wherever it goes): all that went in, or nothing when there is no room for all. Returns how many of what
-## lay in the slot came back.
-static func take_back(shop, e: Dictionary, i: int, to, j := -1) -> int:
-	var stacks: Array = e.items.work_stacks(i)
+## Takes the work in slot `i` of `from`, the slots of a station (one lying in the bag too), back unfinished into bag `to`,
+## what lies in the slot into its slot `j` when it is free (-1: wherever it goes): all that went in, or nothing when there
+## is no room for all. Returns how many of what lay in the slot came back.
+static func take_back(shop, from, i: int, to, j := -1) -> int:
+	var stacks: Array = from.work_stacks(i)
 	if stacks.is_empty():
 		return 0
 	if not to.takes_all(stacks):
 		_say_no(shop, "[no_room_in_the_bag]")
 		return 0
-	e.items.take_work(i)
+	from.take_work(i)
 	var s: Array = stacks[0]
 	var n: int = s[1]
 	if j >= 0 and j < to.slots.size() and to.slots[j] == null:

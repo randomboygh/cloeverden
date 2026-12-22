@@ -132,7 +132,7 @@ func _test_forge() -> void:
 		"a slot takes the ore of a whole stack of bars")
 	forge.items.work(0.01)
 	var had: int = who.inventory.slots.count(null)
-	_check(StationLoads.take_back(shop, forge, 0, who.inventory) == 40 and who.inventory.count(ore) == 40 and who.inventory.count(coal) == 20
+	_check(StationLoads.take_back(shop, forge.items, 0, who.inventory) == 40 and who.inventory.count(ore) == 40 and who.inventory.count(coal) == 20
 		and forge.items.slots[0] == null and forge.items.works.is_empty() and who.inventory.slots.count(null) == had - 3,
 		"taken back unfinished, all the ore and the charcoal are in the bag")
 	# No room for all: nothing is taken.
@@ -140,7 +140,7 @@ func _test_forge() -> void:
 	while who.inventory.slots.has(null):
 		who.inventory.slots[who.inventory.slots.find(null)] = ["resources:stone", 20]
 	who.said.clear()
-	_check(StationLoads.take_back(shop, forge, 0, who.inventory) == 0 and forge.items.works.size() == 1 and who.said.size() == 1,
+	_check(StationLoads.take_back(shop, forge.items, 0, who.inventory) == 0 and forge.items.works.size() == 1 and who.said.size() == 1,
 		"with no room in the bag it stays in the forge: %s" % [who.said])
 	# Bellows make it go faster.
 	placed.put("tools:bellows", Vector3i(22, 1, 20))
