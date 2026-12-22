@@ -1,14 +1,17 @@
 extends Control
 ## One collectible card alive: it rocks by itself as its grade does (paper flutters, metal is slow and heavy, the gem
 ## floats), turns after the finger, springing back when let go, and after the phone itself in the Android app
-## (gravity), and flips over into another grade with a sweep of light and sparks. The knowledge book's page of a card
-## (AlbumCard) and the card on the whole screen (CardViewer) hold one.
+## (gravity), flips over into another grade with a sweep of light, and comes out of the light it was put together in
+## (CardMaking). The knowledge book's page of a card (AlbumCard) and the card on the whole screen (CardViewer) hold one.
 
 const CardFace := preload("res://src/client/ui/card_face.gd")
 const CardNames := preload("res://src/client/ui/card_names.gd")
 
 ## The card was tapped, not turned.
 signal tapped
+## Coming out of the light (come_out) it has turned over once more; it is all there.
+signal turned
+signal rested
 
 ## How each grade rocks: [how far (rad), how fast] nodding, aside and in its plane, [how far, how fast] up and down in
 ## the card's pixels, and the paper's quick flutter.
@@ -19,9 +22,6 @@ const SWAY := [
 	{"x": Vector2(0.11, 0.70), "y": Vector2(0.23, 0.54), "z": Vector2(0.016, 0.45), "up": Vector2(3.0, 0.65), "quick": 0.0},
 	{"x": Vector2(0.13, 0.80), "y": Vector2(0.26, 0.62), "z": Vector2(0.026, 0.5), "up": Vector2(5.0, 0.8), "quick": 0.0},
 ]
-## The sparks a card of each grade flies apart in when it is made; the gem's are of every colour.
-const SPARKS := [[Color("e6d3a5"), Color("c4a872")], [Color("df8c50"), Color("57a48d")], [Color("e6eef5"), Color("9be8ff")],
-	[Color("f6cd52"), Color("fffce4")], []]
 ## How far a finger at the card's edge turns it (rad): nodding, aside.
 const REACH := Vector2(0.55, 0.68)
 ## The spring that turns it: how strongly it pulls and how much it is held back, held by a finger and let go.
@@ -31,6 +31,11 @@ const FREE := Vector2(74.0, 6.2)
 const FLIP := 0.74
 const EDGE_ON := 0.42
 const NEARER := 60.0
+## How far away the card begins that comes out of the light, how near one that only springs up does.
+const AFAR := -1100.0
+const SPRUNG := 150.0
+## How far aside a card that turns over is ever seen (rad).
+const EDGE := 1.49
 ## Seconds between the sweeps of light over a card of metal, and how fast one goes.
 const GLINT_EVERY := 5.5
 const GLINT_PACE := 2.6
@@ -43,7 +48,6 @@ const LEAN_REST := 4.0
 
 var face := CardFace.new()
 var _names := CardNames.new()
-var _air := Control.new()
 var _tilt := Vector2.ZERO
 var _pace := Vector2.ZERO
 var _want := Vector2.ZERO
@@ -55,8 +59,12 @@ var _flip := 1.0
 ## another goes on from there.
 var _from := Vector2.ZERO
 var _next: Array = []
+## Coming out of the light (come_out): how far it is, in how many seconds, turning over how many times, out of what light.
+var _out := 1.0
+var _out_time := 1.0
+var _overs := 0
+var _light := Color.WHITE
 var _glint_at := 2.5
-var _sparks: Array = []
 ## The way the phone was held when the card came, slowly following how it is held now; INF before it is known.
 var _rest := Vector3.INF
 var _lean := Vector2.ZERO
@@ -68,17 +76,13 @@ func _init() -> void:
 	face.set_anchors_preset(Control.PRESET_FULL_RECT)
 	face.moving = true
 	add_child(face)
-	_air.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_air.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_air.draw.connect(_draw_sparks)
-	add_child(_air)
 
 
 ## Shows card `card` (a record) in grade `grade`, `parts` of it when it is a sketch not whole yet. `flip`: it turns over
-## into it; `made`: with sparks, as put together just now.
-func show_card(card: Dictionary, grade: int, parts := 4, flip := false, made := false) -> void:
+## into it.
+func show_card(card: Dictionary, grade: int, parts := 4, flip := false) -> void:
 	if flip and not face.card.is_empty() and not _unseen():
-		_next = [card, grade, parts, made]
+		_next = [card, grade, parts]
 		# Before it stands edge on the card has yet to change: into this one then. Later it turns away once more.
 		if _flip >= EDGE_ON:
 			_from = _flipped()
@@ -87,6 +91,28 @@ func show_card(card: Dictionary, grade: int, parts := 4, flip := false, made := 
 	_next = []
 	_flip = 1.0
 	_put(card, grade, parts)
+
+
+## The card shown comes out of light `light` in `seconds`, turning over `overs` times ever slower (CardMaking); at none it
+## springs up where it is.
+func come_out(seconds: float, overs: int, light: Color) -> void:
+	_out = 0.0
+	_out_time = maxf(seconds, 0.01)
+	_overs = overs
+	_light = light
+	_flip = 1.0
+	_next = []
+
+
+## Is it still on its way out of the light?
+func coming() -> bool:
+	return _out < 1.0
+
+
+## It is all there at once.
+func arrive() -> void:
+	if _out < 1.0:
+		_out = 1.0 - 1e-4
 
 
 func _put(card: Dictionary, grade: int, parts: int) -> void:
@@ -156,8 +182,6 @@ func _process(delta: float) -> void:
 		_flip = minf(1.0, _flip + dt / FLIP)
 		if was < EDGE_ON and _flip >= EDGE_ON and not _next.is_empty():
 			_put(_next[0], _next[1], _next[2])
-			if _next[3]:
-				_burst(_next[1])
 			_next = []
 		var at := _flipped()
 		over = at.x
@@ -169,14 +193,29 @@ func _process(delta: float) -> void:
 		shine = -1.0 + (_time - _glint_at) * GLINT_PACE
 		if shine > 2.4:
 			_glint_at = _time + GLINT_EVERY
+	if _out < 1.0:
+		var turns := _overs_left()
+		_out = minf(1.0, _out + dt / _out_time)
+		var left := _overs_left()
+		over += left * PI
+		near += _nearness()
+		face.lit = Color(_light, smoothstep(0.5, 0.16, _out))
+		shine = -1.0 + 3.4 * clampf((_out - 0.62) / 0.38, 0.0, 1.0)
+		_glint_at = _time + 3.0
+		if floorf(turns + 0.5) != floorf(left + 0.5):
+			turned.emit()
+		if _out >= 1.0:
+			# What is left of the turning goes into the spring.
+			_pace.y -= 1.6
+			face.lit = Color(_light, 0.0)
+			rested.emit()
 	var s: Dictionary = SWAY[face.grade]
 	var k := 0.25 if _held else 1.0
 	face.turn = Vector3(_wave(s.x, 1.3) * k + s.quick * sin(_time * 9.1) * sin(_time * 1.7) * k + _tilt.x,
-		_wave(s.y, 0.0) * k + _tilt.y + over, _wave(s.z, 0.7) * k)
+		two_faced(_wave(s.y, 0.0) * k + _tilt.y + over), _wave(s.z, 0.7) * k)
 	face.lift = Vector3(0.0, _wave(s.up, 2.0) * k, near)
 	face.moment = _time
 	face.shine = shine
-	_fly(dt)
 
 
 ## How far the flip turns the card aside now (rad) and how near it brings it.
@@ -189,6 +228,24 @@ func _flipped() -> Vector2:
 		return Vector2(lerpf(_from.x, 1.5, out * out), near + _from.y * (1.0 - out))
 	var o := (_flip - EDGE_ON) / (1.0 - EDGE_ON)
 	return Vector2(-1.5 * pow(1.0 - o, 3.0) * cos(o * 4.2), near)
+
+
+## Turn `a` aside of a card that has two faces, both of them this one: turning on past its edge it shows itself again.
+## Never quite edge on, which is nothing to see.
+static func two_faced(a: float) -> float:
+	return clampf(wrapf(a, -PI * 0.5, PI * 0.5), -EDGE, EDGE)
+
+
+## How many times it has yet to turn over, coming out of the light: many at first, the last one slow.
+func _overs_left() -> float:
+	return _overs * pow(1.0 - _out, 2.4)
+
+
+## How near the card is as it comes out of the light: from afar, past its place and back.
+func _nearness() -> float:
+	var x := minf(_out / 0.7, 1.0) - 1.0
+	var far := -(2.70158 * x * x * x + 1.70158 * x * x)
+	return (AFAR if _overs > 0 else SPRUNG) * far
 
 
 func _wave(a: Vector2, at: float) -> float:
@@ -209,30 +266,3 @@ func _follow_phone(dt: float) -> void:
 	_rest = _rest.lerp(g, minf(1.0, dt / LEAN_REST))
 	# The nod is the turn from the rest about the screen's level line: held upright the pull's own height hardly changes.
 	_lean = Vector2(_rest.y * g.z - _rest.z * g.y, g.x - _rest.x).clampf(-LEAN_MOST, LEAN_MOST) * LEAN
-
-
-func _burst(grade: int) -> void:
-	var middle := size * 0.5
-	for i in 26 + grade * 14:
-		var a := randf() * TAU
-		var way := Vector2.from_angle(a)
-		var c: Color = Color.from_hsv(randf(), 0.45, 1.0) if grade >= SPARKS.size() - 1 else SPARKS[grade][i % 2]
-		_sparks.append([middle + way * Vector2(34.0, 52.0), way * (40.0 + randf() * (90.0 + grade * 34.0)) - Vector2(0.0, 30.0),
-			0.5 + randf() * 0.7, c])
-
-
-func _fly(dt: float) -> void:
-	if _sparks.is_empty():
-		return
-	for s: Array in _sparks:
-		s[0] += s[1] * dt
-		s[1] = Vector2(s[1].x * 0.985, s[1].y + 90.0 * dt)
-		s[2] -= dt
-	_sparks = _sparks.filter(func(s: Array) -> bool: return s[2] > 0.0)
-	_air.queue_redraw()
-
-
-func _draw_sparks() -> void:
-	for s: Array in _sparks:
-		var side := 3.0 if s[2] > 0.4 else 2.0 if s[2] > 0.2 else 1.0
-		_air.draw_rect(Rect2((s[0] as Vector2).floor(), Vector2(side, side)), s[3])

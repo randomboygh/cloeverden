@@ -11,6 +11,7 @@ const Shade := preload("res://src/client/ui/kit/shade.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
 const CardFace := preload("res://src/client/ui/card_face.gd")
+const CardMaking := preload("res://src/client/ui/card_making.gd")
 const CardStage := preload("res://src/client/ui/card_stage.gd")
 
 signal closed
@@ -32,16 +33,26 @@ const SAID := 300.0
 var stage := CardStage.new()
 var _card := {}
 var _grade := 0
+## How many of it were put together just now (none: it is only looked at), and how that is shown.
+var _made := 0
+var _making: CardMaking
+var _game
+var _glow: TextureRect
 var _said: PanelContainer
 var _about: Label
 var _age := 0.0
+## When the card put together came to rest.
+var _rested_at := 0.0
 var _gone := false
 
 
-## Card `id` in grade `grade`.
-func _init(id: String, grade: int) -> void:
+## Card `id` in grade `grade`; `made`: how many of it were put together just now, which is shown first (`game`: whose
+## sounds and buzzes it has).
+func _init(id: String, grade: int, made := 0, game = null) -> void:
 	_card = Cards.get_record(id)
 	_grade = clampi(grade, 0, Cards.GRADES.size() - 1)
+	_made = made
+	_game = game
 
 
 func _ready() -> void:
@@ -67,15 +78,23 @@ func _ready() -> void:
 	glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	glow.name = "Glow"
-	add_child(glow)
-	add_child(stage)
+	_glow = glow
+	if _made > 0:
+		_making = CardMaking.new(_game, stage, _card, _grade)
+		_making.add_child(glow)
+		_making.move_child(glow, 1)
+		add_child(_making)
+	else:
+		add_child(glow)
+		add_child(stage)
 	_said = PanelContainer.new()
 	_said.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var lines := Kit.column(6)
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_said.add_child(lines)
 	var line := UiStyle.label(Lang.line("[card_and_grade]", [_card.get("title", ""), Cards.GRADE_NAMES[_grade]]), UiStyle.ACCENT)
+	if _made > 1:
+		line.text = Lang.t(line.text) + " ×%d" % _made
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lines.add_child(line)
 	_about = Kit.note(_card.get("description", ""), SAID, UiStyle.INK)
@@ -84,7 +103,12 @@ func _ready() -> void:
 	add_child(_said)
 	resized.connect(_lay)
 	_lay()
-	stage.show_card(_card, _grade)
+	if _made > 0:
+		_said.modulate.a = 0.0
+		_rested_at = INF
+		_making.rested.connect(func() -> void: _rested_at = _age)
+	else:
+		stage.show_card(_card, _grade)
 
 
 func _lay() -> void:
@@ -95,15 +119,17 @@ func _lay() -> void:
 	var zoom := minf(size.x * SHARE.x / CardFace.CANVAS.x, (size.y - under) * SHARE.y / CardFace.CANVAS.y)
 	stage.size = (CardFace.BODY * zoom).floor()
 	stage.position = Vector2((size.x - stage.size.x) * 0.5, (size.y - under - stage.size.y) * 0.5).floor()
-	var glow: TextureRect = get_node("Glow")
-	glow.size = Vector2.ONE * stage.size.y * 1.5
-	glow.position = stage.position + stage.size * 0.5 - glow.size * 0.5
+	_glow.size = Vector2.ONE * stage.size.y * 1.5
+	_glow.position = stage.position + stage.size * 0.5 - _glow.size * 0.5
 	_said.position = Vector2((size.x - _said.size.x) * 0.5, minf(stage.position.y + stage.size.y + 2.0, size.y - under)).floor()
 
 
 func _process(delta: float) -> void:
 	_age += delta
 	modulate.a = minf(1.0, _age / FADE_IN)
+	if _made > 0:
+		_said.modulate.a = clampf((_age - _rested_at) / FADE_IN, 0.0, 1.0)
+		_glow.modulate.a = _making.light()
 
 
 ## Puts the card away.
@@ -119,7 +145,10 @@ func close() -> void:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
-		if not event.pressed and _age >= GRACE:
+		if _made > 0 and _making.going():
+			if event.pressed:
+				_making.hurry()
+		elif not event.pressed and _age >= GRACE and _age >= _rested_at + GRACE:
 			close()
 
 
