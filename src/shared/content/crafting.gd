@@ -37,6 +37,8 @@ static var ALL: Array = []
 static var PUT_STORES := {}
 ## Each recipe made by put_ins: its id -> its store.
 static var BY_PUT := {}
+## The recipes of each station asked for (made_at).
+static var _made_at := {}
 
 
 static func _static_init() -> void:
@@ -45,6 +47,7 @@ static func _static_init() -> void:
 
 static func refresh() -> void:
 	RECIPES = Content.records("recipes")
+	_made_at = {}
 	BY_ID = {}
 	for r in RECIPES:
 		BY_ID[r.id] = r
@@ -149,9 +152,11 @@ static func is_made_at(r: Dictionary, id: String) -> bool:
 	return r.get("at", "") != "" and (r.at == id or r.at in Items.get_item(id).get("serves", []))
 
 
-## The recipes made at station item `id` (is_made_at), in the order of the data files, without PUTS.
+## The recipes made at station item `id` (is_made_at), in the order of the data files, without PUTS. Not to be changed.
 static func made_at(id: String) -> Array:
-	return RECIPES.filter(func(r: Dictionary) -> bool: return is_made_at(r, id))
+	if not _made_at.has(id):
+		_made_at[id] = RECIPES.filter(func(r: Dictionary) -> bool: return is_made_at(r, id))
+	return _made_at[id]
 
 
 ## What recipe `r` is made of above all: the first thing it uses up (an item id, or GROUP + the word of a group for one

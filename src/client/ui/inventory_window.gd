@@ -67,6 +67,8 @@ const BuildMode := preload("res://src/client/input/build_mode.gd")
 const FarmMode := preload("res://src/client/input/farm_mode.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Keys := preload("res://src/client/input/keys.gd")
+const StationSlots := preload("res://src/client/ui/station_slots.gd")
+const StationLoads := preload("res://src/shared/game/station_loads.gd")
 
 ## Room kept between the window and the edges of the screen, in UI pixels.
 const EDGE := 4
@@ -123,6 +125,7 @@ const USES := {
 	"write_book": ["act_read", "[write_in_the_book]"], "write_note": ["act_read", "[write_the_note]"],
 	"hang_note": ["act_place", "[hang_the_note]"],
 	"cast": ["act_cast", "[throw_into_the_sea]"], "out": ["from_chest", "[take_from_the_chest]"],
+	"back": ["from_chest", "[take_back_unfinished]"], "lay": ["to_chest", "[lay_into_the_station]"],
 }
 ## The tips of «в хранилище» by what the lock keeps in the bag (BagSwitches): putting everything, and each to its like.
 const PUT_ALL_TIPS := ["[move_everything_to_the_chest]", "[move_all_but_the_first_row]", "[move_all_but_the_favourites]",
@@ -179,7 +182,8 @@ var list: VBoxContainer
 ## The strip over the bag's own slots, shown with a storage under them.
 var _own_line: FoldStrip
 ## For each storage within reach, in the order of chests: its grid and cells, the strip over them and the strip's
-## buttons «sort», «put», «out» and «lift» (null for one that is not taken up).
+## buttons «sort», «put» (null for a station), «out» and «lift» (null for one that is not taken up), and a station's fire
+## (StationSlots.fit_strip).
 var chest_grids := []
 ## The ids «каждое к своему» may take out of the bag (Inventory.going), while the switch says so.
 var _going := {}
@@ -217,6 +221,13 @@ var _repair: Button
 var _set_down: Button
 ## The panel's line of buttons (_build_actions), and the main one with repair and «поставить» joined to it.
 var _use_side: HBoxContainer
+## The other things that can be made of what lies in the station's slot chosen (StationSlots.show_others).
+var _others: HBoxContainer
+## The station opened by a tap on it, {} for none: its slots stand first in the list, right over the bag's, till the
+## window is closed.
+var _ahead := {}
+## Whether the main button lays the chosen thing of the bag into the station opened (_station).
+var _lays_in := false
 var _destroy: Button
 ## Throws the chosen stack away; held, one of it or half.
 var _drop: HoldButton
@@ -317,6 +328,8 @@ func _ready() -> void:
 	_build_bag()
 	_build_details()
 	game.character.state_changed.connect(_refresh_later)
+	game.placed.lit_changed.connect(_on_fire)
+	game.placed.fuel_changed.connect(_on_fire)
 	show_tab("bag")
 
 
@@ -517,6 +530,12 @@ func _build_actions(info: VBoxContainer) -> void:
 	_set_down.tooltip_text = USES.build[1]
 	_use_side.add_child(_set_down)
 	_build_use()
+	# What else can be made of what lies in a station's slot, joined, beside the main button.
+	_others = HBoxContainer.new()
+	_others.add_theme_constant_override("separation", -2)
+	_others.visible = false
+	line.add_child(_others)
+	line.move_child(_others, _use_side.get_index())
 
 
 ## The wide amber button: take in hand, wear, eat, plant, build, set down...
@@ -528,6 +547,8 @@ func _build_use() -> void:
 		var id: String = taken_from.slots[_at][0]
 		if _takes_out:
 			_take_out()
+		elif _lays_in:
+			_put_chosen(_station())
 		elif Books.any_book(id):
 			game.hud.open_written(_at)
 		elif Notes.any_note(id):
@@ -819,6 +840,7 @@ func close() -> void:
 	slot_drag.cancel()
 	chest_entry = {}
 	_chest_chosen = false
+	_ahead = {}
 	_search.put_away(true)
 	craft.search.put_away(true)
 	craft.at_station({})
@@ -829,6 +851,7 @@ func close() -> void:
 func show_chest(e: Dictionary) -> void:
 	_chests_seen = "-"
 	_folded.erase(_fold_key(e))
+	_ahead = e if StationSlots.is_station(e) else {}
 	_show_chest(e)
 	show_tab("bag")
 	_glide_chest = e
@@ -859,7 +882,7 @@ func _glide_to_chest() -> void:
 		# A strip just made sits at the top of the list, already of its size, till the list
 		# sorts it under the bag's slots (the frame can come first: the tap that opened the
 		# chest came before it, 2026-11-27); the bar's range follows the list's height.
-		if not line.is_visible_in_tree() or line.position.y <= 0.0 or list.size.y < line.position.y \
+		if not line.is_visible_in_tree() or line.position.y <= 0.0 and not is_same(e, _ahead) or list.size.y < line.position.y \
 				or bar.max_value < list.get_combined_minimum_size().y - 0.5:
 			continue
 		var to := clampf(line.position.y, 0.0, maxf(bar.max_value - bar.page, 0.0))
@@ -1245,8 +1268,10 @@ func _drop_on_bar(from, at: int, cell: Control) -> void:
 ## The stack at slot `at` of `from` to slot `i` of `to` (moved, swapped or topped up), then
 ## nothing chosen.
 func _put(from, at: int, to, i: int) -> void:
+	# A station says itself why it takes nothing (StationLoads).
+	var says: bool = from.works.has(at) or chests.any(func(c: Dictionary) -> bool: return is_same(c.items, to) and StationSlots.is_station(c))
 	var r = game.net.request(Protocol.BAG_PUT, [_where(from), at, _where(to), i])
-	if r.done and not (r.value is bool and r.value):
+	if r.done and not (r.value is bool and r.value) and not says:
 		game.character.nag("nest", "[a_chest_with_things_cant_n2]")
 	let_go()
 	refresh()
@@ -1256,9 +1281,11 @@ func _put(from, at: int, to, i: int) -> void:
 func _take_out() -> void:
 	if taken_from == null or taken_from.slots[_at] == null:
 		return
+	var work: bool = taken_from.works.has(_at)
 	game.net.request(Protocol.BAG_MOVE, [_where(taken_from), _at, null]).then(func(v: Variant) -> void:
 		if v is int and v == 0:
-			game.character.nag("chest", "[no_room_in_the_bag]")
+			if not work:
+				game.character.nag("chest", "[no_room_in_the_bag]")
 		else:
 			let_go()
 		refresh())
@@ -1292,8 +1319,9 @@ func _put_chosen(e: Dictionary) -> void:
 	var before: Array = chest.slots.duplicate(true)
 	game.net.request(Protocol.BAG_MOVE, [_where(from), at, e.cell]).then(func(v: Variant) -> void:
 		if v is int and v == 0:
-			game.character.nag("chest", "[a_chest_with_things_cant_n3]" if from.contents(at) != null else "[the_chest_is_full]")
-		elif from.slots[at] == null:
+			if not StationSlots.is_station(e):
+				game.character.nag("chest", "[a_chest_with_things_cant_n3]" if from.contents(at) != null else "[the_chest_is_full]")
+		elif from.slots[at] == null or StationSlots.is_station(e):
 			# Chosen where the stack went: the first slot of it that changed.
 			var land := -1
 			for i in chest.slots.size():
@@ -1370,8 +1398,7 @@ func _tell(keys: Array, things: Array) -> void:
 ## none shown, the storage the buttons work with.
 func _to_empty() -> Array:
 	var plain := _plain_chests()
-	return (plain if not plain.is_empty() or chest_entry.is_empty() else [chest_entry]).filter(
-		func(e: Dictionary) -> bool: return not e.items.is_empty())
+	return (plain if not plain.is_empty() or chest_entry.is_empty() else [chest_entry]).filter(StationSlots.has_ready)
 
 
 ## «Забрать всё из хранилищ»: out of several it asks first, as a tap too many would pile them all up in the bag.
@@ -1456,6 +1483,17 @@ func _where(inv) -> Variant:
 
 func _bag_changed() -> void:
 	_packed_dirty = true
+
+
+## The fire of a station shown was lit, fed, went out or burned down some.
+func _on_fire(e: Dictionary) -> void:
+	if visible and _bag_page.visible and chests.any(func(c: Dictionary) -> bool: return is_same(c, e)):
+		_refresh_later()
+
+
+## The station the player opened (a tap on it, or on its slots), {} for none: the bag shows what goes into it.
+func _station() -> Dictionary:
+	return chest_entry if _chest_chosen and StationSlots.is_station(chest_entry) else {}
 
 
 ## Reads the pictures of the bag's things not read yet, WARM_USEC a frame (at least one
@@ -1555,6 +1593,8 @@ func _refresh_now() -> void:
 	for b: Control in [_destroy, _drop, _put_in, _all_out]:
 		if b.visible:
 			room -= 30 + 4
+	if _others.visible:
+		room -= int(_others.get_combined_minimum_size().x) + 4
 	var wide := clampf(room, 56, USE_WIDTH)
 	if _repair.visible:
 		wide = maxf(wide - _repair.custom_minimum_size.x + 2, 40)
@@ -1583,7 +1623,8 @@ func _show_bag(inv) -> void:
 		have[Items.category(id)] = true
 	var kinds := IconTabs.kinds(have)
 	_kinds.set_tabs(kinds[0], kinds[1], kinds[2])
-	_show_slots(inv, slots)
+	var station := _station()
+	_show_slots(inv, slots, false, StationSlots.idle(game, station, inv) if not station.is_empty() else {})
 	# The first row is the hotbar: its slots carry their numbers (the others never have one).
 	for i in mini(inv.HOTBAR, slots.size()):
 		slots[i].key = Keys.names("slot_%d" % (i + 1))
@@ -1595,13 +1636,15 @@ func _show_bag(inv) -> void:
 		var g: Dictionary = chest_grids[i]
 		var e: Dictionary = chests[i]
 		if _show_part(g.line, g.grid, e.items, _fold_key(e)):
-			_show_slots(e.items, g.cells)
+			_show_slots(e.items, g.cells, not e.get("lit", true))
 		g.grid.tooltip_text = Lang.f("[kg_n2]", [Lang.t(Items.title(e.item)), e.items.weight()])
 		g.line.light(chests.size() > 1 and e == chest_entry and switches.state("put") != BagSwitches.PUT_SPREAD)
-		var empty: bool = e.items.is_empty()
-		g.sort.disabled = empty
+		g.out.disabled = not StationSlots.has_ready(e)
+		if g.sort == null:
+			StationSlots.show_strip(game, g.fire, e)
+			continue
+		g.sort.disabled = e.items.is_empty()
 		g.sort.icon = UiStyle.centred(UiStyle.icon("sort_" + switches.by()))
-		g.out.disabled = empty
 		_show_put(g.put, e, any)
 
 
@@ -1654,10 +1697,12 @@ func _show_put(b: Button, e: Dictionary, any: bool) -> void:
 
 
 ## The stacks of bag `bag` in cells `cells`, the chosen one lit and, with a kind of item
-## chosen, the other cells dimmed. A cell whose stack, choice, dimming and pictures are as when it was last shown
+## chosen, the other cells dimmed, as are the things of `idle` (item id -> true: what the station opened makes nothing
+## of). What lies unfinished in a station shows with the small picture of what it becomes, faint while its fire is out
+## (`cold`). A cell whose stack, choice, dimming and pictures are as when it was last shown
 ## (HotbarSlot.seen) is left as it is: a bag grown to one of every thing (~350 cells) took ~6 ms a change on a PC,
 ## ~60 ms in the phone's browser (optimization row 18, UIAUDIO-3A).
-func _show_slots(bag, cells: Array) -> void:
+func _show_slots(bag, cells: Array, cold := false, idle := {}) -> void:
 	var words := _search.words()
 	if whole:
 		for cell in cells:
@@ -1680,7 +1725,9 @@ func _show_slots(bag, cells: Array) -> void:
 		# Everything else the cell shows comes of its stack (count, wear, freshness, quality, dye, contents, water).
 		var skipped: bool = s != null and game.settings.skips(s[0])
 		var liked: bool = s != null and game.settings.favourite(s[0])
-		var seen := [s, chosen, shown, unarmed, ItemIcons.made, skipped, liked, out]
+		var made: Array = bag.made_of(i)
+		shown = shown and (s == null or not idle.has(s[0]))
+		var seen := [s, chosen, shown, unarmed, ItemIcons.made, skipped, liked, out, made, cold and not made.is_empty()]
 		if cell.seen == seen:
 			continue
 		seen[0] = s.duplicate(true) if s != null else null
@@ -1689,8 +1736,10 @@ func _show_slots(bag, cells: Array) -> void:
 		cell.tag = ""
 		cell.number = "×%d" % s[1] if s != null and s[1] > 1 else ""
 		cell.strip_of(bag, i)
-		# Work not yet ready in a station that works by itself (Inventory.works) shows faint too.
-		cell.inactive = unarmed or bag.works.has(i)
+		# Work of an older save holds what it makes already, faint till it is ready.
+		var old: bool = not made.is_empty() and made[0] == s[0]
+		cell.into = ItemIcons.of_item(made[0]) if not made.is_empty() and not old else null
+		cell.inactive = unarmed or old or seen[-1]
 		cell.selected = chosen
 		cell.fade = 0.3 if out or not shown else 1.0
 		cell.star = Inventory.is_trophy(s)
@@ -1708,8 +1757,9 @@ func _show_line(inv) -> void:
 	_facts.visible = s != null or not bag
 	_state_words.visible = not _facts.visible
 	if _state_words.visible:
-		_state_words.text = "\n".join(switches.words().map(func(w: String) -> String: return Lang.t(w)))
-	_destroy.disabled = s == null
+		_state_words.text = StationSlots.hint(_station()) if not _station().is_empty() \
+			else "\n".join(switches.words().map(func(w: String) -> String: return Lang.t(w)))
+	_destroy.disabled = s == null or taken_from.works.has(_at)
 	_destroy.tooltip_text = "[press_again_to_destroy_it]" if _asks.armed == _destroy else "[destroy]"
 	_drop.disabled = s == null or taken_from != inv
 	_put_in.visible = bag
@@ -1724,10 +1774,14 @@ func _show_line(inv) -> void:
 ## buttons for what can be done with it.
 func _show_info(inv) -> void:
 	_takes_out = false
+	_lays_in = false
+	_others.visible = false
 	if _worn != "":
 		_show_worn(inv)
 		return
 	var s = taken_from.slots[_at] if taken_from != null else null
+	if s != null and taken_from.works.has(_at) and _show_work():
+		return
 	var mine: bool = s != null and taken_from == inv
 	if s == null:
 		_info.text = "[pick_an_item]" if not inv.is_empty() else "[empty_pick_up_branches_and]"
@@ -1755,7 +1809,9 @@ func _show_info(inv) -> void:
 			# A note by who signed it (Notes).
 			_info.text = Lang.f("[note_named]", [Lang.t(Items.title(id)), Notes.read(Inventory.text_of(s)).author])
 		var shoots: String = Items.get_item(id).get("ammo", "")
-		_facts.show_groups(FactChips.item_groups(id, s[1], taken_from.worn(_at), Inventory.stack_weight(s),
+		var station := _station()
+		_facts.show_groups((StationSlots.becomes_groups(game, station, s) if not station.is_empty() and taken_from != station.items else [])
+			+ FactChips.item_groups(id, s[1], taken_from.worn(_at), Inventory.stack_weight(s),
 			game.character.burn_left(id) if mine else 1.0, taken_from.freshness(_at), inv.count(shoots) if shoots != "" else -1,
 			taken_from.quality_at(_at), Inventory.maker_of(s)))
 	_info.add_theme_color_override("font_color", UiStyle.INK if s != null else UiStyle.MUTED)
@@ -1806,11 +1862,41 @@ func _show_info(inv) -> void:
 		_use.disabled = true
 	if s == null:
 		return
+	# With a station opened what it makes something of goes into it.
+	var into := _station()
+	_lays_in = not into.is_empty() and taken_from != into.items and taken_from.contents(_at) == null \
+		and StationLoads.fits(game.workshop, into, s[0])
+	if _lays_in:
+		_show_use("lay")
+		_use.disabled = false
+		return
 	# A thing in a chest that only the bag's own could be used for: the main button takes it out.
 	_takes_out = not mine and _use.disabled
 	if _takes_out:
 		_show_use("out")
 		_use.disabled = false
+
+
+## The panel at the bottom with what lies unfinished in a station chosen: what it becomes and in how many hours, the
+## other things to make of it, and the main button takes it back. Whether the station is one of those shown.
+func _show_work() -> bool:
+	var k := chests.find_custom(func(c: Dictionary) -> bool: return is_same(c.items, taken_from))
+	if k < 0:
+		return false
+	var e: Dictionary = chests[k]
+	_info.text = StationSlots.title(e, _at)
+	_info.add_theme_color_override("font_color", UiStyle.INK)
+	_facts.show_groups(StationSlots.work_groups(game, e, _at))
+	_icon.texture = ItemIcons.of_stack(taken_from.slots[_at])
+	_icon.visible = _icon.texture != null
+	_repair.visible = false
+	_set_down.visible = false
+	StationSlots.show_others(game, _others, e, _at)
+	_launch_look = -1
+	_takes_out = true
+	_show_use("back")
+	_use.disabled = not taken_from.works[_at].has("recipe")
+	return true
 
 
 ## The panel at the bottom with a slot of the figure chosen: what is worn or held
@@ -1972,7 +2058,7 @@ func refresh_state() -> void:
 
 
 ## A strip and a grid under the bag for each storage within reach and each bag or chest lying in the
-## bag, as many slots as it holds.
+## bag, as many slots as it holds; over the bag for the station opened (_ahead).
 func _make_chest_grids() -> void:
 	for g: Dictionary in chest_grids:
 		for n: Control in [g.line, g.grid]:
@@ -1986,6 +2072,9 @@ func _make_chest_grids() -> void:
 		g.grid = _slot_grid(list, chests[i].items.slots.size(), cells, tap_slot.bind(i))
 		g.cells = cells
 		chest_grids.append(g)
+		if is_same(chests[i], _ahead):
+			for n: Control in [g.line, g.grid]:
+				list.move_child(n, _own_line.get_index())
 
 
 ## The strip over storage `e` (FoldStrip) and its buttons, as chest_grids keeps them: a schematic
@@ -2028,14 +2117,17 @@ func _chest_line(e: Dictionary) -> Dictionary:
 				n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			tag.add_child(n)
 		line.add_tag(tag)
-	var g := {"line": line, "lift": null}
-	# A station that works by itself or takes a batch, or a store a recipe lays things into, set down: a button
-	# opens its recipes (what to leave or lay in it), as a tap on it empty does.
-	if e.has("cell") and not e.has("vessel") and (Items.batch(e.item) > 0.0 or Crafting.put_store(e.item)):
+	var station := StationSlots.is_station(e)
+	var g := {"line": line, "lift": null, "sort": null, "put": null, "fire": StationSlots.fit_strip(game, line, e) if station else {}}
+	# A station that works by itself, or a store a recipe lays things into, set down: a button opens its recipes (what
+	# to lay in it).
+	if station or e.has("cell") and not e.has("vessel") and Crafting.put_store(e.item):
 		line.add_button("hammer", "[its_recipes]", show_station.bind(e))
-	g.sort = line.add_button("sort_kind", "[sort_the_storage]", sort_storage.bind(e))
-	g.put = line.add_button("to_chest", "", put_in.bind(e))
-	g.out = line.add_button("from_chest_all", "[take_everything_from_the_chest]", func() -> void: take_all([e]))
+	if not station:
+		g.sort = line.add_button("sort_kind", "[sort_the_storage]", sort_storage.bind(e))
+		g.put = line.add_button("to_chest", "", put_in.bind(e))
+	g.out = line.add_button("from_chest_all", "[take_what_is_ready]" if station else "[take_everything_from_the_chest]",
+		func() -> void: take_all([e]))
 	# A chest set down is taken up; one in the bag is there already, and the boat sat in stays.
 	if not e.has("packed") and (not e.has("vessel") or e.vessel != game.character.vessel):
 		g.lift = line.add_button("take", "[take_the_vessel_into_the_bag]" if e.has("vessel") else "[take_the_chest_into_the]", _take_up.bind(e))

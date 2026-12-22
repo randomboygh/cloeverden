@@ -7,7 +7,8 @@ extends Control
 ## about to break blinking at each stroke with it (blink);
 ## the well faintly tinted by the grade of the thing's quality, stronger toward its edges
 ## the better the thing (Quality);
-## the picture faint when the thing cannot be used now (`inactive`).
+## the picture faint when the thing cannot be used now (`inactive`); in the top right corner the small picture of what the
+## thing is becoming in a station (`into`).
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -145,6 +146,15 @@ var liked := false:
 		if v != liked:
 			liked = v
 			queue_redraw()
+## What the thing in the cell is becoming (work under way in a station, Inventory.works): its picture small in the well's
+## top right corner, null for none.
+var into: Texture2D:
+	set(v):
+		if v != into:
+			into = v
+			queue_redraw()
+## The side of that picture, one pixel of it to a pixel of the interface.
+const INTO := 12
 const LIKED_PIXELS := ["..#..", ".###.", "#####", ".###.", ".#.#."]
 const SKIP_PIXELS := ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"]
 const SKIP_RED := Color(1.0, 0.28, 0.22)
@@ -444,6 +454,11 @@ func _draw() -> void:
 	if texture != null:
 		draw_texture_rect(texture, Rect2(((size - icon_size) * 0.5).floor(), icon_size), false,
 			CLOSED if closed > 0 else (INACTIVE if inactive else Color.WHITE) * faded)
+	if into != null:
+		var r := Rect2(size.x - INTO - 4.0, 4.0, INTO, INTO)
+		for d: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			draw_texture_rect(into, Rect2(r.position + d, r.size), false, Color(0, 0, 0, fade))
+		draw_texture_rect(into, r, false, faded)
 	if star:
 		_draw_pixels(CUP_PIXELS, CUP_GOLD, Vector2(_marks_from(), 4.0), faded)
 	var mark_x := _marks_from() + (7.0 if star else 0.0)

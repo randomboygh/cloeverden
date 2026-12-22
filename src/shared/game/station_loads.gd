@@ -31,19 +31,23 @@ static func takes(e: Dictionary) -> bool:
 
 # --- Which recipe ------------------------------------------------------------------
 
-## The recipes made of item `id` above all in station `e` that the character's skills open and the season allows, the
-## likeliest first: one whose other things and tools are at hand, then the one made here last of the same thing
-## (Inventory.last_made), then the plainest: of fewer things, of a lower level, of the station's own bundle, first in the
-## data files.
+## The recipes made of item `id` above all in station `e` that the character's skills open and the season allows, in the
+## order of the data files.
+static func made_of(shop, e: Dictionary, id: String) -> Array:
+	return Crafting.made_at(e.item).filter(func(r: Dictionary) -> bool: return Crafting.is_main(r, id) and _open(shop, r))
+
+
+## The same (made_of), the likeliest first: one whose other things and tools are at hand, then the one made here last of
+## the same thing (Inventory.last_made), then the plainest: of fewer things, of a lower level, of the station's own
+## bundle, first in the data files.
 static func picks(shop, e: Dictionary, id: String) -> Array:
 	var from = shop.stock()
 	var last: String = e.items.last_made.get(id, "")
 	var bundle: String = Items.get_item(e.item).get("bundle", "")
 	var found := []
-	for r: Dictionary in Crafting.made_at(e.item):
-		if Crafting.is_main(r, id) and _open(shop, r):
-			found.append([[int(not _others_at_hand(shop, r, from)), int(r.id != last), r.needs.size() + r.get("any", {}).size(),
-				int(r.get("level", 0)), int(r.get("bundle", "") != bundle), found.size()], r])
+	for r: Dictionary in made_of(shop, e, id):
+		found.append([[int(not others_at_hand(shop, r, from)), int(r.id != last), r.needs.size() + r.get("any", {}).size(),
+			int(r.get("level", 0)), int(r.get("bundle", "") != bundle), found.size()], r])
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return found.map(func(f: Array) -> Dictionary: return f[1])
 
@@ -92,12 +96,17 @@ static func why_short(shop, r: Dictionary, from = null) -> String:
 	return Lang.line("[missing]", [Crafting.amounts_text(short)]) if not short.is_empty() else ""
 
 
+## Whether any recipe of station `e` is open to the character: whether there is anything to lay into it for.
+static func any_open(shop, e: Dictionary) -> bool:
+	return Crafting.made_at(e.item).any(func(r: Dictionary) -> bool: return _open(shop, r))
+
+
 static func _open(shop, r: Dictionary) -> bool:
 	return Crafting.possible(r) and Crafting.level_reached(r, shop.knowledge.skills) and Crafting.in_season(r, shop.season())
 
 
-## Whether what recipe `r` takes besides what it is made of above all is in `from` (a Stock), its tools in the bag.
-static func _others_at_hand(shop, r: Dictionary, from) -> bool:
+## Whether what recipe `r` takes besides what it is made of above all is in `from` (a Stock), and its tools in the bag.
+static func others_at_hand(shop, r: Dictionary, from) -> bool:
 	var short := Crafting.missing(r, from)
 	short.erase(Crafting.main_need(r))
 	return short.is_empty() and Crafting.lacks_tool(r, shop.who.inventory) == ""
@@ -161,7 +170,7 @@ static func lay_all(shop, e: Dictionary, from, first := 0, stay := []) -> int:
 		if s == null or s[0] in stay or from.works.has(i) or Inventory.held(s) != null:
 			continue
 		var made := picks(shop, e, s[0])
-		if not made.is_empty() and int(s[1]) >= Crafting.uses(made[0], s[0]) and _others_at_hand(shop, made[0], shop.stock()) \
+		if not made.is_empty() and int(s[1]) >= Crafting.uses(made[0], s[0]) and others_at_hand(shop, made[0], shop.stock()) \
 				and has_room(shop, e, made[0], s[0]):
 			n += lay(shop, e, from, i)
 	return n

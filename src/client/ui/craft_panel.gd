@@ -1342,7 +1342,7 @@ func _show_details(near: Dictionary) -> void:
 				Lang.f("[turns_into_s_in_d_days]", [Lang.t(Items.title(r.makes)), days, Lang.t(Items.title(into))])]]
 	elif game.workshop.works_alone(r):
 		# Left at a station that works by itself: game hours, and the character is free meanwhile.
-		time = [[UiStyle.icon("clock"), Lang.f("[game_h]", [maxi(1, ceili(game.workshop.alone_days(r) * 24.0))]), false,
+		time = [[UiStyle.icon("clock"), Lang.f("[game_h]", [maxi(1, ceili(game.workshop.left_days(r, {}, 1) * 24.0))]), false,
 			tr("[makes_itself_hint]")]]
 	var also := []
 	for e: Dictionary in r.also:
@@ -1420,9 +1420,10 @@ func _show_batch(r: Dictionary, times: int) -> Array:
 		return []
 	NewsMarks.watch(_batch, "craft/batch")
 	var stack := Workshop.times_a_slot(r)
-	_batch.text = "×%d" % ((mini(times, stack) if times > 0 else stack) * int(r.count))
+	var n := mini(times, stack) if times > 0 else stack
+	_batch.text = "×%d" % (n * int(r.count))
 	_batch.disabled = shop.why_not(r, true) != ""
-	var hours := maxi(1, ceili(shop.left_days(r) * 24.0))
+	var hours := maxi(1, ceili(shop.left_days(r, {}, n) * 24.0))
 	_batch.tooltip_text = Lang.f("[leave_a_batch]", [hours])
 	return [[UiStyle.icon("clock"), Lang.f("[game_h]", [hours]), false, Lang.t("[a_batch_makes_itself]")]]
 
