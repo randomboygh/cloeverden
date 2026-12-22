@@ -22,6 +22,7 @@ const WorldText := preload("res://src/shared/world/world_text.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Session := preload("res://src/shared/game/session.gd")
+const Music := preload("res://src/shared/game/music.gd")
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 
 const PLAYER := "players/local.json"
@@ -113,8 +114,9 @@ var no_thread := false
 ## when not timed.
 var _bench = null
 var _clock := 0.0
-## world.json's parts as text, kept from save to save.
+## The parts of world.json and of the player's record as text, kept from save to save.
 var _text := WorldText.new()
+var _player_text := WorldText.new()
 
 
 ## The page's call when it is hidden (PAGE), kept while this save is.
@@ -358,7 +360,7 @@ func _begin(maps: bool, whole: bool) -> void:
 	player_record = now.player
 	_world_parts = now.parts
 	_with_world = whole or not has_save or _text.due(_world_parts)
-	w.json(PLAYER, player_record, true)
+	w.text(PLAYER, WorldText.joined(_player_text.parts_of(player_record)))
 	if _with_world:
 		w.world(_world_parts, meta)
 	_writer = w
@@ -410,10 +412,11 @@ func _world_record() -> Dictionary:
 	return {"meta": m, "parts": _text.texts_of(m, game.session.placed), "player": player_parts()}
 
 
-## The player's record as it is now: the place and every part kept (track).
+## The player's record as it is now: the place, every part kept (track) and the melodies, a list, not a
+## dictionary, as a server keeps them (ServerStore.record_of).
 func player_parts() -> Dictionary:
 	var p: Vector3 = game.player.position
-	var record := {"format": WorldStore.FORMAT, "position": [p.x, p.y, p.z]}
+	var record := {"format": WorldStore.FORMAT, "position": [p.x, p.y, p.z], "melodies": Music.to_saved(game.host.player)}
 	for name: String in sections:
 		record[name] = sections[name].to_dict()
 	return record

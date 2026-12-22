@@ -201,6 +201,16 @@ static func picture(path: String) -> Image:
 	return tex.get_image() if tex != null else null
 
 
+## Picture `path` (an `asset`) to be shown as it is, null when there is none: the import itself where the file is
+## the game's own (nothing decoded, nothing read back from the GPU, see `picture`), else made of its image.
+static func texture(path: String) -> Texture2D:
+	var at := real(path)
+	if not live and at.begins_with("res://") and ResourceLoader.exists(at):
+		return load(at)
+	var img := picture(path)
+	return ImageTexture.create_from_image(img) if img != null else null
+
+
 ## The sound of file `path` (an `asset`, `.wav`), null when there is none: read from the
 ## file itself as a picture is (see picture), else from its import.
 static func sound(path: String) -> AudioStream:

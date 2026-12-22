@@ -338,12 +338,36 @@ ring of it at a time, `find_on_ring(what, near, r, stride)`, for a search spread
 `column_color(lay, j)` (maps), `start(key, stage)` / `step(job, n)`, `stage_of(key)`, `missing(key, reach,
 stage)`, `needed(key)` (what else is needed for a chunk to be built: the terrain within 2, trees within 1,
 SHAPED itself), the signal `made(key, stage)` (a job finished), `forget(key)`, `generate_area(from, to)`
-(tests, tools), `WorldGen.find_spawn(world, around)`. The spawn guess (`spawn_guess`) is the first good column of rings 16 cells apart out to `SPAWN_RINGS` (a biome a player may start in, any when no climate biome is loaded, a few levels over the sea, out of woods, rivers and rough land), found in `_init` or, with `spawn` false, a little at a time by `seek_spawn(budget_us)` (the map of «New world», the
-loading of a new world: `SPAWN_BUDGET_US` a frame). The rings are laid out a part of a side at a time (`SEEK_PART`
-columns, `lay_out_apart`: the same spawn as a window a column, two or three times faster); a spawn found is kept for the
-run by what it depends on (`_found_spawns`: generator, seed, settings, terrain numbers, biomes), so the world made from
-the map of «New world» starts without looking again. A save that keeps the player's place, and a server's world joined
-(`RemoteGen`), look for none. The biomes decide only where the start is, never the relief: switching a biome bundle off moves the start to the nearest meadow left, the land stays.
+(tests, tools), `WorldGen.find_spawn(world, around)`, `seek_spawn(budget_us)` and `look_round(budget_us)` (below).
+
+**The start of a world** is the cell `spawn_guess`, found in `_init` or, with `spawn` false, a little at a time by
+`seek_spawn` (the map of «New world», the loading of a new world: `SPAWN_BUDGET_US` a frame).
+
+- Without a choice (the setting `start` 0) it is the first good column of rings 16 cells apart out to `SPAWN_RINGS`: of a
+  biome a player may start in (the biomes' `spawn`, the meadow; any when no climate biome is loaded), 3 to 8 levels over
+  the sea, out of woods, rivers and rough land; else the first land met. The rings are laid out a part of a side at a time
+  (`SEEK_PART` columns, `lay_out_apart`), and only the parts whose climate may hold such a biome: `start_sieve.gd`
+  (`StartSieve`) tells it from the slow noises alone, as nearly every column on the way to a meadow is of another biome.
+  The start is the very one a window a column finds (`generation_test` `_test_spawn_search`), three to seven times sooner.
+- With `start` a biome its host chose («Start» of «New world», `[world] start` of `server.cfg`): the number of the biome
+  made of its id (`Biomes.start_number`, `start_of`), so it means the same whatever mods are loaded. Which biomes may be
+  chosen, and how hard each is on a newcomer (`Biomes.STARTS`: mild, cold, hot, frost), is their field `start`: a mod's biome with it
+  joins the page. `start_finder.gd` (`StartFinder`) goes in rings 64 cells apart out to `seek_reach`, reads the climate first,
+  picks by each column of the biome the calm dry spot with the most of the biome round it (less than `near_share` waits
+  until a few such are met) and takes the first that has fresh water within `near_water` cells on foot and `near_trees`
+  trees and `near_food` plants with food within 128 cells (all fields of the start's record, `content/core/data/starts.yaml`;
+  the usual start is not judged by them). No such place: `start_missed`, the usual start. The setting changes no land. The
+  body then stands on natural ground of the biome (`find_spawn(world, around, true)`), not only on grass.
+- `start_look.gd` (`StartLook`, `look_round` → `start_look`) reads from the layout alone what lies near a start: the ways on foot
+  to fresh water, clay, woods and food, the trees and the plants with food. The finder judges by it, «New world» shows it
+  under its map, and `tools/start_check.gd` measures by it the starts of many seeds, kinds of world and biomes (a table;
+  run it after a change of the biomes, the climate or the start's numbers).
+- A start found is kept for the run by what it depends on (`_found_spawns`: generator, seed, settings, the numbers of the terrain and
+  the start, biomes), so the world made from the map of «New world» starts without looking again. A world keeps its start in
+  `world.json` (`spawn`: `start_to_saved`, `take_start`; since 2026-12-22), so a later build's numbers do not move where
+  newcomers to a server come. A save that keeps the player's place, and a server's world joined (`RemoteGen`), look for
+  none. The biomes decide only where the start is, never the relief: switching a biome bundle off moves the start to the
+  nearest meadow left, the land stays.
 
 **Who uses it.** `session.gd` (orders the stages around the players within a budget, forgets the far ones —
 [session.md](session.md)), `chunk_streamer.gd` (`needed`, `made`), the maps (`minimap.gd`, `map_view.gd`,

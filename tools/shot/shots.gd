@@ -2599,7 +2599,7 @@ const SHOTS := {
 	# column), a recipe pinned (the pin by «?» lit) with «Повторить последнее» beside «сделать», and the recipe
 	# pinned in the corner under the state with the window closed: some things short, then all there.
 	"craft-station-tab": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "know_all": true},
-	"craft-pin-again": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "craft_tab": "", "pin": "tools:bloomery", "again": ["materials:cord", 1]},
+	"craft-pin-again": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "craft_tab": "", "pin": "tools:bloomery", "again": "materials:cord"},
 	"pinned-short": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "pin": "tools:bloomery", "closed": true},
 	"pinned-ready": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "pin": "tools:stone_axe", "recipe": "tools:stone_axe", "closed": true},
 	"craft-idle": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true},
@@ -2781,6 +2781,17 @@ const SHOTS := {
 			"animals:cod", "animals:salted_fish", "animals:roasted_fish"]},
 	"craft-salting": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "animals:salted_meat"},
 	"craft-dry-alone": {"time": 0.42, "season": 1, "touch": true, "craft": true, "dry": true, "recipe": "materials:leather", "alone_open": true, "skills": {"craft": 2}},
+	# Batches in a furnace (decision 237, backlog 2ф item 1): the craft tab at a kiln and at a forge with bellows,
+	# «×N» of a full stack in the place of «×5», one slot ready and two at work; a kiln whose fire goes out before.
+	"batch-kiln": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4},
+		"put": [["tools:kiln", [-2.0, -3.0], {"fuel": 1300.0}], ["tools:chest", [3.0, -1.0]], ["tools:workbench", [2.0, 2.0]]],
+		"batch": ["tools:kiln", "tools:brick"]},
+	"batch-kiln-short": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4},
+		"put": [["tools:kiln", [-2.0, -3.0], {"fuel": 130.0}], ["tools:chest", [3.0, -1.0]], ["tools:workbench", [2.0, 2.0]]],
+		"batch": ["tools:kiln", "tools:brick"]},
+	"batch-forge": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "smith": 3},
+		"put": [["tools:forge", [-2.0, -3.0], {"fuel": 1500.0}], ["tools:bellows", [0.0, -3.0]], ["tools:chest", [3.0, -1.0]], ["tools:workbench", [2.0, 2.0]]],
+		"batch": ["tools:forge", "tools:copper_bar"]},
 	# Laying things into a store by its recipes (decision 230, backlog 2с item 2): the craft tab at the fermenting
 	# barrel with «apple juice → barrel» chosen, and the barrel opened after juice and kvass wort were laid in.
 	"craft-put-barrel": {"time": 0.42, "season": 1, "touch": true, "craft": true, "barrel": true, "recipe": "plants:put_apple_juice"},
@@ -3265,6 +3276,8 @@ const SHOTS := {
 	"ui-setup-looks": {"time": 0.45, "season": 1, "touch": true, "setup": "character",
 		"looks": {"build": "thin", "figure": "curvy", "skin": 6, "hair": "braids", "hair_colour": 5, "eyes": 3, "face": "freckles", "on_face": "earrings"}},
 	"ui-setup": {"time": 0.45, "season": 1, "touch": true, "setup": true},
+	"ui-setup-start": {"time": 0.45, "season": 1, "touch": true, "setup": true, "start": "biomes:taiga"},
+	"ui-setup-starts": {"time": 0.45, "season": 1, "touch": true, "setup": "start", "start": "biomes:taiga"},
 	"ui-setup-moved": {"time": 0.45, "season": 1, "touch": true, "setup": true, "map_moves": [[1, 0], [0, 1]]},
 	"ui-setup-mods": {"time": 0.45, "season": 1, "touch": true, "setup": "mods"},
 	# The page of one mod: a row per bundle (its animals), each switched on its own.
