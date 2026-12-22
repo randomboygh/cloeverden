@@ -44,6 +44,7 @@ func run() -> void:
 	_test_wild()
 	_test_far_beds()
 	_test_fertilise()
+	_test_manure()
 	_test_peas_feed()
 	_test_ash_lasts()
 	_test_pumice()
@@ -968,6 +969,32 @@ func _test_fertilise() -> void:
 	who.item = ""
 	_check(actions.ripe_at(bed) and actions.dig_at(who, bed, Vector3i.UP).has("swing") and not actions.fed_at(bed)
 		and actions.crop_on(bed) == "", "reaping the crop uses the fertiliser up")
+
+
+## The droppings of a yard are the weaker fertiliser: compost goes over them on the same bed, they over nothing; one that
+## lasts several harvests (ash) is not spoiled by a stronger one that goes with the crop.
+func _test_manure() -> void:
+	const MANURE := "animals:manure"
+	const COMPOST := "plants:compost"
+	var setup := _world()
+	var w: WorldData = setup[0]
+	var actions: WorldActions = setup[2]
+	var who: Who = setup[3]
+	var weak: float = Items.get_item(MANURE).fertilises
+	var strong: float = Items.get_item(COMPOST).fertilises
+	_check(weak > 1.0 and strong > weak, "droppings feed a bed less than compost: %.2f, %.2f" % [weak, strong])
+	var bed := Vector3i(10, 1, 8)
+	who.item = "tools:stone_hoe"
+	actions.dig_at(who, bed, Vector3i.UP)
+	who.inventory.add(MANURE, 3)
+	who.inventory.add(COMPOST, 3)
+	_check(actions.plant_at(who, MANURE, bed) and WorldActions.fed_of(w.field_at(bed)) == weak and not actions.plant_at(who, MANURE, bed)
+		and who.inventory.count(MANURE) == 2, "put on a bed as compost is, once")
+	_check(actions.plant_at(who, COMPOST, bed) and WorldActions.fed_of(w.field_at(bed)) == strong, "compost goes over them")
+	_check(not actions.plantable(MANURE, bed) and not actions.plant_at(who, MANURE, bed) and WorldActions.fed_of(w.field_at(bed)) == strong
+		and who.inventory.count(MANURE) == 2, "they do not go over compost")
+	w.set_field(bed, ["", 0.0, 0.0, "", Quality.NORMAL, weak, 0, 0.0, 0.0, 2])
+	_check(WorldActions.lasts_of(w.field_at(bed)) == 2 and not actions.plantable(COMPOST, bed), "a lasting fertiliser is not spoiled by a stronger one")
 
 
 ## Peas (`leaves_fed`) leave the bed they are reaped from fertilised for the next sowing, grain does not.

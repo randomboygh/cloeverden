@@ -591,8 +591,11 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	f.riding = str(e[16]) if e.size() > 16 and e[16] is String else ""
 	f.rowing = f.riding != "" and game.boats.rower_at(at)
 	f.row_phase = game.boats.phase_at(at) if f.rowing else 0.0
-	# The gesture they make, its icon over them.
-	f.set_gesture(str(e[17]) if e.size() > 17 and e[17] is String else "")
+	# The gesture they make, its icon over them, heard as it begins (a whistle).
+	var made: String = e[17] if e.size() > 17 and e[17] is String else ""
+	if made != f.gesture and game.sound != null:
+		game.sound.gesture(made, at)
+	f.set_gesture(made)
 	# Afloat they sit on the bench of their vessel (Player.sit_high).
 	f.sit_high = game.boats.bench_high(f.riding, 0 if f.rowing else 1) if f.riding != "" else 0.0
 	if e[11] != one.work_n:

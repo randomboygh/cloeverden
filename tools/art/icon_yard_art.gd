@@ -1,6 +1,6 @@
 extends RefCounted
 ## The pictures of the farm animals' yard (backlog 2x item 10): the birds carried alive, eggs and what is cooked of them,
-## the feeder, the waterer, the nest and the coops. A part of IconArt (PARTS), its format there.
+## the feeder, the waterer, the nest and the coops, the droppings. A part of IconArt (PARTS), its format there.
 
 const ART := {
 	"egg": [["bone"], [
@@ -197,6 +197,20 @@ const ART := {
 		"..eghfeeee..",
 		"...gg....e..",
 		"..hg........",
+		"............",
+	]],
+	"manure": [["dung", "straw"], [
+		"............",
+		"............",
+		".....cc.....",
+		"...cddcbb...",
+		"..cddhccbba.",
+		"..cccgcbbba.",
+		".bccccbbgba.",
+		".cchhgbbgba.",
+		"bcbbcccbbbba",
+		"bghbbchhgbaa",
+		".abgbbbaaba.",
 		"............",
 	]],
 }

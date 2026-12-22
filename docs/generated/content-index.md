@@ -14,7 +14,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 ## Mods and bundles
 
 - `core` Core
-- `animals` Animals: `animals/bear` Bear, `animals/boar` Boar, `animals/butterfly` Butterfly, `animals/cat` Wild cat, `animals/chicken` Hens, `animals/crow` Crow, `animals/deer` Deer, `animals/duck` Duck, `animals/fish` Fish, `animals/fox` Fox, `animals/frog` Frog, `animals/game` Game animals, `animals/grouse` Black grouse, `animals/hedgehog` Hedgehog, `animals/insects` Insects, `animals/owl` Owl, `animals/perch` Perch, `animals/rabbit` Hare, `animals/salting` Salting, `animals/shellfish` Shellfish and pearls, `animals/smoking` Smoking, `animals/sparrow` Sparrow, `animals/squirrel` Squirrel, `animals/stew` Meat stew and fish soup, `animals/wolf` Wolf, `animals/wool` Fluff, `animals/yard` Yard
+- `animals` Animals: `animals/bear` Bear, `animals/boar` Boar, `animals/butterfly` Butterfly, `animals/cat` Wild cat, `animals/chicken` Hens, `animals/crow` Crow, `animals/deer` Deer, `animals/duck` Duck, `animals/fish` Fish, `animals/fox` Fox, `animals/frog` Frog, `animals/game` Game animals, `animals/grouse` Black grouse, `animals/hedgehog` Hedgehog, `animals/insects` Insects, `animals/manure` Manure, `animals/owl` Owl, `animals/perch` Perch, `animals/rabbit` Hare, `animals/salting` Salting, `animals/shellfish` Shellfish and pearls, `animals/smoking` Smoking, `animals/sparrow` Sparrow, `animals/squirrel` Squirrel, `animals/stew` Meat stew and fish soup, `animals/wolf` Wolf, `animals/wool` Fluff, `animals/yard` Yard
 - `biomes` Biomes: `biomes/alpine_meadow` Alpine meadow, `biomes/beach` Shore, `biomes/birch_grove` Birch grove, `biomes/cave` Cave, `biomes/crystal_cave` Crystal cave, `biomes/deep_cave` Deep cave, `biomes/desert` Desert, `biomes/flooded_cave` Flooded cave, `biomes/floodplain` Floodplain, `biomes/forest` Forest, `biomes/forest_steppe` Forest steppe, `biomes/glacier` Glacier, `biomes/ice_waste` Ice waste, `biomes/island` Far islands, `biomes/jungle` Jungle, `biomes/lava_cave` Lava cave, `biomes/mangrove` Mangroves, `biomes/maple_wood` Maple wood, `biomes/meadow` Meadow, `biomes/mushroom_cave` Mushroom cave, `biomes/oasis` Oasis, `biomes/peat_bog` Peat bog, `biomes/pine_wood` Pine forest, `biomes/plateau` Plateau, `biomes/red_rocks` Red rocks, `biomes/rock` Rocks, `biomes/rocky_desert` Rocky desert, `biomes/salt_flat` Salt flat, `biomes/savanna` Savanna, `biomes/sea` Sea, `biomes/steppe` Steppe, `biomes/stony_tundra` Stony tundra, `biomes/swamp` Swamp, `biomes/taiga` Taiga, `biomes/tropical_beach` Tropical shore, `biomes/tropical_sea` Tropical sea, `biomes/tundra` Tundra, `biomes/volcanic` Volcanic land
 - `materials` Materials: `materials/bone_glue` Bone glue, `materials/brick` Brick, `materials/bronze` Bronze, `materials/charcoal` Charcoal, `materials/cloth` Cloth, `materials/copper` Copper, `materials/coral` Corals, `materials/cord` Cord, `materials/cut_basalt` Cut basalt, `materials/cut_stone` Cut stone, `materials/finds` Finds, `materials/glass` Glass, `materials/gold` Gold, `materials/iron` Iron, `materials/leather` Leather, `materials/log_wall` Log wall, `materials/paper` Paper, `materials/planks` Planks, `materials/platinum` Platinum, `materials/roof_tiles` Roof tiles, `materials/silver` Silver, `materials/steel` Steel, `materials/tar` Tar, `materials/tin` Tin, `materials/wattle` Wattle
 - `music` Music
@@ -23,7 +23,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 - `sounds` Sounds: `sounds/nature` Nature, `sounds/player` Player, `sounds/ui` Interface
 - `tools` Tools and crafting: `tools/anvil` Anvil, `tools/axe` Axe, `tools/banner` Team banner, `tools/bedding` Bedding, `tools/bell` Bell, `tools/bellows` Bellows, `tools/big_chest` Big chest, `tools/bloomery` Bloomery, `tools/boats` Raft and boat, `tools/boiled_water` Boiled water, `tools/books` Books, `tools/boundary_post` Boundary post, `tools/bow` Bow, `tools/candle` Tallow candle, `tools/canvas_backpack` Canvas backpack, `tools/cellar_bin` Cellar bin, `tools/chest` Chest, `tools/cloth_clothes` Cloth clothes, `tools/compass` Compass, `tools/composite_bow` Composite bow, `tools/crayfish_trap` Crayfish trap, `tools/door` Door, `tools/drip_barrel` Drip barrel, `tools/drying_rack` Drying rack, `tools/fence` Fence, `tools/fiber_clothes` Fiber clothes, `tools/figurines` Carved figurines, `tools/firefly_jar` Fireflies in a jar, `tools/fireplace` Fireplace, `tools/fish_trap` Fish trap, `tools/fishing_rod` Fishing rod, `tools/floating_lantern` Floating lantern, `tools/forge` Forge, `tools/furniture` Furniture, `tools/glow_lamp` Mushroom lamp, `tools/gold_pan` Gold panning, `tools/grapple` Rope with a grappling hook, `tools/greenhouse` Greenhouse, `tools/hatch` Hatch, `tools/hide_clothes` Hide clothes, `tools/hoe` Hoe, `tools/ice_carving` Ice carving, `tools/ice_fishing` Ice fishing, `tools/instruments` Musical instruments, `tools/ivory` Mammoth ivory, `tools/jewellery` Jewellery, `tools/kiln` Kiln, `tools/kite` Kite, `tools/knife` Knife, `tools/ladder` Ladder, `tools/lantern` Lantern, `tools/leather_bag` Leather bag, `tools/leather_sling` Leather sling, `tools/loom` Loom, `tools/mirrors` Mirrors, `tools/needle` Needle, `tools/notes` Notes, `tools/obsidian` Things of obsidian, `tools/oil_lamp` Oil lamp, `tools/paintings` Paintings, `tools/pickaxe` Pickaxe, `tools/potters_wheel` Potter's wheel, `tools/precious` Treasures, `tools/rain_barrel` Rain barrel, `tools/rain_catcher` Rain catcher, `tools/scarecrow` Scarecrow, `tools/scythe` Scythe, `tools/shovel` Shovel, `tools/sickle` Sickle, `tools/signs` Signs, `tools/skates` Skates, `tools/sling` Sling, `tools/snare` Bird snare, `tools/snow_water` Melted snow, `tools/snowshoes` Snowshoes, `tools/soapstone` Soapstone, `tools/spear` Spear, `tools/stairs` Stairs, `tools/sulfur_light` Sulphur lights, `tools/sundial` Sundial, `tools/sword` Sword, `tools/tableware` Tableware, `tools/tar_torch` Tar torch, `tools/tarred_cloak` Tarred cloak, `tools/tent` Tent, `tools/torch` Torch, `tools/training` Training, `tools/trap` Live trap, `tools/watering_can` Watering can, `tools/waterskin` Waterskin, `tools/weather_vane` Weather vane, `tools/well` Well, `tools/wicker_bag` Woven pouch, `tools/wind_chime` Wind chime, `tools/window` Window, `tools/workbench` Workbench, `tools/woven_rugs` Woven rugs
 
-## Items (`items`, 688)
+## Items (`items`, 689)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -119,7 +119,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:woad_leaves` | Woad leaves | Materials |  | `plants/woad` | 0. Survival without tools | 1 / 3 | ok |
 | `plants:woad_seeds` | Woad seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/woad` | 0. Survival without tools | 1 / 2 | ok |
 | `resources:crystal` | Rock crystal | Blocks |  | `resources/caves` | 1. Primitive tools | 1 / 5 | ok |
-| `resources:fiber` | Fiber | Materials |  | `resources/fiber` | 0. Survival without tools | 0 / 58 | ok |
+| `resources:fiber` | Fiber | Materials |  | `resources/fiber` | 0. Survival without tools | 0 / 59 | ok |
 | `materials:cord` | Cord | Materials |  | `materials/cord` | 1. Primitive tools | 1 / 126 | ok |
 | `materials:coral` | Piece of coral | Materials | A branch of coral broken off a reef round a far island. Strung into beads or set on a table. | `materials/coral` | 0. Survival without tools | 0 / 5 | ok |
 | `materials:coral_beads` | Coral beads | Clothes and bags | Six pieces of coral on a cord. Worn for their looks. | `materials/coral` | 1. Primitive tools | 0 / 1 | warnings: 1 |
@@ -305,8 +305,9 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:driftwood` | Driftwood | Materials | A bough the sea brought ashore, bleached grey by salt and sun. Dry: it burns longer than a branch, and an axe splits a plank out of it. | `resources/flotsam` | 0. Survival without tools | 0 / 4 | ok |
 | `resources:seaweed` | Seaweed | Food | A wet tangle the storm threw out. Salty, but it can be eaten; it spoils fast, dried on the rack it keeps. | `resources/flotsam` | 0. Survival without tools | 1 / 3 | ok |
 | `resources:dried_seaweed` | Dried seaweed | Food | Crisp dark sheets dried on the rack. They keep long and fill more than fresh. | `resources/flotsam` | 2. Wood, bone and leather | 0 / 1 | ok |
-| `plants:compost_bin` | Compost bin | Stations | A box of planks with gaps for the air: rot, seaweed and cut grass thrown into it rot down into compost by themselves: come back for it later. | `plants/compost` | 1. Primitive tools | 0 / 5 | ok |
-| `plants:compost` | Compost | Materials | Dark, crumbly fertiliser. Put on a bed, it makes the crop grow half as fast again until it is reaped. | `plants/compost` | 1. Primitive tools | 0 / 5 | ok |
+| `plants:compost_bin` | Compost bin | Stations | A box of planks with gaps for the air: rot, seaweed and cut grass thrown into it rot down into compost by themselves: come back for it later. | `plants/compost` | 1. Primitive tools | 0 / 6 | ok |
+| `plants:compost` | Compost | Materials | Dark, crumbly fertiliser. Put on a bed, it makes the crop grow half as fast again until it is reaped. | `plants/compost` | 1. Primitive tools | 0 / 6 | ok |
+| `animals:manure` | Manure | Materials | Piles up at night beside the coop where hens sleep. Put on a bed, it makes the crop grow a quarter faster until it is reaped. The compost bin turns it into compost, which does more. | `animals/manure` | 0. Survival without tools | 0 / 4 | ok |
 | `plants:weeds` | Weeds | Materials | Weeds pulled from a bed, roots and all. They rot down into compost in the compost bin or can be twisted into fibre. | `plants/weeds` | 0. Survival without tools | 1 / 5 | ok |
 | `tools:grass_mat` | Grass bedding | Furniture | An armful of dry grass tied with cord. Sleeping on it is better than on bare ground. | `tools/bedding` | 1. Primitive tools | 0 / 2 | ok |
 | `tools:fur_bedroll` | Fur sleeping bag | Furniture | Hides sewn into a bag. You sleep twice as fast in it. | `tools/bedding` | 2. Wood, bone and leather | 1 / 1 | ok |
@@ -716,7 +717,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:rug_runner` | Runner rug | Decor | A long narrow rug for a passage, four cells by one. Lay it on the floor and tap it to weave in your own pattern of 32 by 8 points with dyes. Tap the side of a wall with it in the build mode to hang it there. | `tools/woven_rugs` | 2. Wood, bone and leather | 2 / 2 | ok |
 | `tools:rug_runner_hung` | Runner rug | Decor | A long narrow rug for a passage, four cells by one. Lay it on the floor and tap it to weave in your own pattern of 32 by 8 points with dyes. Tap the side of a wall with it in the build mode to hang it there. | `tools/woven_rugs` | 2. Wood, bone and leather | 2 / 1 | ok |
 
-## Recipes (`recipes`, 450)
+## Recipes (`recipes`, 451)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -817,6 +818,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:compost_from_rot` | Compost from rot | Materials |  | `plants/compost` | 1. Primitive tools | 3 / 0 | ok |
 | `plants:compost_from_seaweed` | Compost from seaweed | Materials |  | `plants/compost` | 1. Primitive tools | 3 / 0 | ok |
 | `plants:compost_from_fiber` | Compost from grass | Materials |  | `plants/compost` | 1. Primitive tools | 3 / 0 | ok |
+| `animals:compost_from_manure` | Compost from manure | Materials |  | `animals/manure` | 1. Primitive tools | 4 / 0 | ok |
 | `plants:compost_from_weeds` | Compost from weeds | Materials |  | `plants/weeds` | 1. Primitive tools | 3 / 0 | ok |
 | `plants:fiber_from_weeds` | Fibre from weeds | Materials |  | `plants/weeds` | 0. Survival without tools | 2 / 0 | ok |
 | `tools:grass_mat` | Grass bedding | Furniture |  | `tools/bedding` | 1. Primitive tools | 3 / 0 | ok |
@@ -1432,8 +1434,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:catfish` | Catfish |  |  | `animals/fish` | 15 / 0 | ok |
 | `animals:burbot` | Burbot |  |  | `animals/fish` | 9 / 0 | ok |
 | `animals:tench` | Tench |  |  | `animals/fish` | 9 / 0 | ok |
-| `animals:hen` | Hen |  |  | `animals/chicken` | 10 / 2 | ok |
-| `animals:rooster` | Rooster |  |  | `animals/chicken` | 7 / 2 | ok |
+| `animals:hen` | Hen |  |  | `animals/chicken` | 11 / 2 | ok |
+| `animals:rooster` | Rooster |  |  | `animals/chicken` | 8 / 2 | ok |
 | `animals:chick` | Chick |  |  | `animals/chicken` | 6 / 1 | ok |
 
 ## Biomes (`biomes`, 40)
@@ -1499,7 +1501,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `core:iron` | Iron | order 5 | Iron ore, bloomery and bloom, iron ingots, anvil and iron tools. | `core` | 0 / 6 | ok |
 | `core:steel` | Steel | order 6 | Steel from iron and charcoal in a crucible, and steel tools. | `core` | 0 / 2 | ok |
 
-## Sounds (`sounds`, 104)
+## Sounds (`sounds`, 105)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1560,6 +1562,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `sounds:pickup` | Pickup |  |  | `sounds/player` | 0 / 0 | ok |
 | `sounds:craft` | Done |  |  | `sounds/player` | 0 / 0 | ok |
 | `sounds:eat` | Food |  |  | `sounds/player` | 0 / 0 | ok |
+| `sounds:whistle` | Whistle |  |  | `sounds/player` | 0 / 0 | ok |
 | `sounds:ignite` | Fire lit |  |  | `sounds/player` | 0 / 0 | ok |
 | `sounds:death` | Death |  |  | `sounds/player` | 0 / 0 | ok |
 | `sounds:death_light` | A light rising |  |  | `sounds/player` | 0 / 0 | ok |
@@ -1608,7 +1611,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:bees` | Bees humming |  |  | `plants/beekeeping` | 0 / 0 | ok |
 | `tools:wind_chime` | Wind chime |  |  | `tools/wind_chime` | 0 / 0 | ok |
 
-## Knowledge book articles (`guide`, 65)
+## Knowledge book articles (`guide`, 67)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1686,10 +1689,12 @@ Turn it off in «Settings → Game → Resow when harvesting». | `plants/turnip
 | `plants:winter_berries` | Berries after the frost |  | Rowan, guelder rose and rose hips keep some of their berries on the bare twigs through the winter, and cranberries wait under the snow by the water. Once the mornings turn frosty they grow sweeter: picked then, they are more filling and keep longer, and they serve wherever the autumn ones do. Where the winter stays warm they never sweeten. | `plants/viburnum` | 1 / 0 | ok |
 | `materials:far_islands` | Far islands |  | Far out in the open sea, out of sight of the coast, small islands lie by ones, twos and threes. On a warm sea palms grow there and a reef of corals lies round them; in the cold they are bare and rocky. In the rock in the middle of an island gold, silver and platinum are found more often. Corals are broken off by hand from a boat or swimming over them. | `materials/coral` | 1 / 0 | ok |
 | `materials:fossils` | Fossils |  | Long before people, other beasts and other forests lived here. Their shells, bones and leaves sank into the mud, and the mud turned to stone. Dig deep in rock, in a cave or into a hillside, and now and then one comes out. Set it on a shelf or a table to look at. | `materials/finds` | 1 / 0 | ok |
+| `animals:whistle` | The whistle |  | Whistle, and your animals within forty cells get up and come to you, wherever you told them to wait. With all of them at hand, a second whistle tells them to wait here: so a flock is led from place to place. The whistle is on the wheel of gestures and on an animal's card, and on a computer it has a key of its own too. A hen on her eggs and those asleep in a coop do not get up, and other people's animals do not heed you. | `animals/yard` | 0 / 0 | ok |
 | `animals:fish_hours` | Fish bite in their hours |  | Each fish bites in its own hours: some at dawn and at dusk, some by day, the catfish and the burbot at night. Out of its hours a fish bites five times more seldom. Some are about only in their season: the salmon in summer and autumn, the tench in summer, the burbot in autumn and winter. A fish's card in the book tells its hours and season once you have caught it. | `animals/fish` | 1 / 0 | ok |
 | `animals:fish_pond` | A fish pond |  | Dig a closed pit and fill it with water from a full bucket: a level of the pit fills at once when as many buckets are poured as it has cells. Soon after the catch, while the fish is still alive (about a minute), hold it in your hand and let it out over the water with the action button: it swims there as yours and bites at any hour; a net scoops it out. River and lake fish go into fresh water, sea fish only into the sea; a trophy is not let go. In spring and summer a pair of one kind has young every three days while there is room: one fish to four cells of water. Dig the pond two cells deep: in water frozen shallower the fish die in winter. | `animals/fish` | 1 / 0 | ok |
 | `animals:insects` | Insects |  | A net catches a butterfly with a swing at it. Swept over tall grass, flowers or water it now and then finds a beetle, a grasshopper or a dragonfly: each lives in its own place and season, some only by day. Hold an insect and press the action button to let it go. Pin insects in a case or a frame on a wall: tap it with the insect in hand. | `animals/insects` | 1 / 0 | ok |
 | `resources:storm` | Storms |  | A strong wind breaks branches off the trees and now and then fells an old one: after a storm the forest has firewood lying about. On the sea it washes things up on the sandy shore: driftwood, seaweed, shells, now and then a piece of amber. Go down to the beach while they lie there: in a few days the sea takes them back. | `resources/flotsam` | 1 / 0 | ok |
+| `animals:manure` | Manure |  | Well kept hens leave droppings at night: they pile up beside the coop, never among the eggs. Put them on a bed, and the crop grows a quarter faster until it is reaped. Better still, put them with cut grass into the compost bin: compost makes a crop grow half as fast again, and it may go on a bed over manure. Left lying, manure is gone in eight days. | `animals/manure` | 1 / 0 | ok |
 | `plants:weeds` | Weeds |  | In spring, summer and autumn weeds come up on the beds by themselves, sown or not, about once in three days. Grown, they halve a crop's pace. Weed a bed by hand or with a hoe (a ripe crop is reaped first): the grown weeds give pulled weeds for the compost bin or for fibre. Winter takes them; under a greenhouse they come up half as often. | `plants/weeds` | 1 / 0 | ok |
 | `resources:message_bottle` | Message in a bottle |  | Now and then a storm brings a corked bottle to the sandy shore of the sea. Inside is a note from a traveller who walked this land long ago, and a piece of a map. Sometimes instead of the note there is a sheet of notes: read it in the bag to hear the tune and save it to your melodies. Open the bottle in the bag: while the map is in your bag, its red cross shows on the minimap and the map. Dig at the cross with a shovel to find the traveller's little chest. Only you see the cross, but the chest is anyone's who digs there first. Make a bottle of your own from an empty bottle and a branch for a cork: put your note and one small thing into it and throw it into the sea. In a storm a few days later it washes up near another player. | `resources/bottle` | 1 / 0 | ok |
 | `tools:fireflies` | Fireflies |  | On calm spring and summer nights fireflies glow over grass, bushes and under the trees, thickest by the water. Swing an empty glass jar among them to catch some: they light it softly for two or three nights, then fly away. | `tools/firefly_jar` | 1 / 0 | ok |

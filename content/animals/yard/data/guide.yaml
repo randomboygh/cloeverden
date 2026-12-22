@@ -1,0 +1,8 @@
+# The knowledge book's article on the whistle, which calls all of one's own animals at once (fields as for the core's
+# guide.yaml). It opens with the first station set down, as the article on hens does.
+- id: whistle
+  title: "[animals.guide.whistle]"
+  description: "[animals.guide.whistle.about]"
+  order: 44
+  opens: station
+  icon: g_whistle

@@ -180,7 +180,7 @@ func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
 	if item == null:
 		return
 	var on := GlintLines.meet(item, rect, Vector2(maxf(inner, corner_cut), vy))
-	for piece in on.lit:
+	for piece in on.lit():
 		_add(to_canvas_item, piece, rid, white, c)
 	if on.tip.is_finite() and UiLight.sparking():
 		_draw_spark(to_canvas_item, on.tip.x, on.tip.y, full, rid, white)

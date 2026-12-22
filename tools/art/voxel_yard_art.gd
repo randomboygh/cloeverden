@@ -1,6 +1,6 @@
 extends RefCounted
 ## Voxel models of the yard for farm animals (backlog 2х item 10): the feeder, the waterer, the nest and the hens' coops,
-## and of what lies on the ground (drop): eggs, what is cooked of them, a bird carried alive and let fall.
+## and of what lies on the ground (drop): eggs, what is cooked of them, a bird carried alive and let fall, the droppings.
 ## Called by `VoxelArt.prop` and `VoxelArt.drop`; one cell is 8 voxels, the front to the south (z grows to the viewer), y up.
 
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
@@ -28,6 +28,11 @@ const WHITE := Color(0.98, 0.96, 0.9)
 const YOLK := Color(0.97, 0.7, 0.2)
 const COMB := Color(0.82, 0.18, 0.16)
 const BEAK := Color(0.95, 0.72, 0.26)
+const DUNG := Color(0.42, 0.3, 0.17)
+const DUNG_LIGHT := Color(0.52, 0.38, 0.22)
+const DUNG_DARK := Color(0.33, 0.23, 0.13)
+const DUNG_STRAW := Color(0.78, 0.65, 0.36)
+const DUNG_STRAW_DIM := Color(0.62, 0.5, 0.26)
 
 
 static func prop(model: String):
@@ -74,6 +79,14 @@ static func drop(model: String):
 			return bird(ROOSTER)
 		"live_chick":
 			return chick()
+		"manure":
+			return manure(1)
+		"manure_2":
+			return manure(2)
+		"manure_3":
+			return manure(3)
+		"manure_bed":
+			return manure_crumbs()
 	return null
 
 
@@ -479,3 +492,77 @@ static func coop_house() -> VoxelModel:
 		for z in [7, 8]:
 			m.set_voxel(Vector3i(x, y1 + rise, z), PLANK_MID if x % 5 > 0 else PLANK_DARK)
 	return m
+
+
+## Droppings with straw, a heap that grows (an item's `heap_models`): `size` 1 a clod, 2 a heap, 3 a big one. Of round
+## lumps, so it reads from any side: a thing lying is turned as it falls.
+static func manure(size: int) -> VoxelModel:
+	var m := VoxelModel.new()
+	match size:
+		1:
+			_lump(m, Vector2(0.0, 0.0), 2.6, 2.0, DUNG)
+			_specks(m, 3, 0.4)
+			_lay_straws(m, [[-2, 1, true, 2]], [[1, -2, false, 2]])
+		2:
+			_lump(m, Vector2(0.0, 0.0), 4.6, 2.6, DUNG)
+			_lump(m, Vector2(-2.8, 1.8), 2.4, 1.6, DUNG_DARK)
+			_lump(m, Vector2(3.0, -0.8), 2.6, 2.0, DUNG_DARK)
+			_lump(m, Vector2(0.2, -0.6), 2.6, 1.4, DUNG, 2)
+			_specks(m, 5, 0.26)
+			_lay_straws(m, [[-4, 3, true, 3], [0, 2, true, 3], [-2, -1, false, 2]], [[3, 1, false, 3], [4, -3, true, 2], [-5, -1, false, 2]])
+		_:
+			_lump(m, Vector2(0.0, 0.0), 6.4, 3.2, DUNG)
+			_lump(m, Vector2(-4.4, 1.0), 3.0, 2.2, DUNG_DARK)
+			_lump(m, Vector2(4.4, 0.4), 3.0, 2.2, DUNG_DARK)
+			_lump(m, Vector2(0.8, -4.2), 3.2, 2.4, DUNG_DARK)
+			_lump(m, Vector2(-0.4, 4.4), 3.0, 1.8, DUNG_DARK)
+			_lump(m, Vector2(-1.4, -0.6), 3.4, 1.8, DUNG, 2)
+			_lump(m, Vector2(2.2, 0.6), 2.6, 1.4, DUNG, 2)
+			_lump(m, Vector2(-1.0, -0.8), 1.8, 1.0, DUNG_LIGHT, 4)
+			_specks(m, 7, 0.22)
+			_lay_straws(m, [[-6, 3, true, 3], [-1, 5, true, 4], [6, 0, false, 3], [-3, 1, true, 3], [2, 2, false, 2], [-4, -4, true, 2]],
+				[[4, 4, true, 2], [1, -2, true, 3], [-7, -1, false, 3], [4, -4, false, 2]])
+	return m
+
+
+## Droppings put on a bed (Props.show_fed), as the compost's crumbs (VoxelFurnitureArt.compost_crumbs): light brown
+## clods and much straw between the crop's two rows, where compost is near-black.
+static func manure_crumbs() -> VoxelModel:
+	var m := VoxelModel.new()
+	for p: Vector3i in [Vector3i(-4, 0, -4), Vector3i(-3, 0, -4), Vector3i(-3, 0, -3), Vector3i(0, 0, -4), Vector3i(1, 0, -4), Vector3i(1, 0, -3),
+			Vector3i(-4, 0, 0), Vector3i(-4, 0, 1), Vector3i(-1, 0, -1), Vector3i(0, 0, -1), Vector3i(-1, 0, 0), Vector3i(0, 0, 0), Vector3i(0, 1, 0),
+			Vector3i(3, 0, 0), Vector3i(3, 0, 1), Vector3i(-3, 0, 3), Vector3i(-1, 0, 3), Vector3i(2, 0, 3), Vector3i(3, 0, 3)]:
+		m.set_voxel(p, DUNG_LIGHT if posmod(p.x * 3 + p.z, 4) != 0 else DUNG)
+	for p: Vector3i in [Vector3i(-2, 0, 0), Vector3i(-2, 0, 1), Vector3i(3, 0, -4), Vector3i(3, 0, -3), Vector3i(0, 0, 3), Vector3i(1, 0, 3), Vector3i(1, 0, 1)]:
+		m.set_voxel(p, DUNG_STRAW)
+	return m
+
+
+## A round lump of a heap with its middle over `at`, `r` voxels wide each way and `high`, standing at height `y0`.
+static func _lump(m: VoxelModel, at: Vector2, r: float, high: float, base: Color, y0 := 0) -> void:
+	for y in ceili(high):
+		var here := r * sqrt(maxf(0.0, 1.0 - pow((y + 0.35) / high, 2.0)))
+		for x in range(floori(at.x - r) - 1, ceili(at.x + r) + 1):
+			for z in range(floori(at.y - r) - 1, ceili(at.y + r) + 1):
+				if Vector2(x + 0.5 - at.x, z + 0.5 - at.y).length() <= here:
+					m.set_voxel(Vector3i(x, y + y0, z), base)
+
+
+## Turns the share `share` of the droppings' voxels a tone lighter or darker, by a noise of its own for each `seed`.
+static func _specks(m: VoxelModel, seed: int, share: float) -> void:
+	for p: Vector3i in m.voxels.keys():
+		var n := posmod(hash(Vector4i(p.x, p.y, p.z, seed)), 100) / 100.0
+		if n < share:
+			m.set_voxel(p, DUNG_LIGHT if n < share * 0.5 else DUNG_DARK)
+
+
+## Straws lying on the droppings and by them, bright ones and `dim` ones: each [x, z, along x (else z), voxels long].
+static func _lay_straws(m: VoxelModel, bright: Array, dim: Array) -> void:
+	for straw: Array in bright + dim:
+		for i: int in straw[3]:
+			var x: int = straw[0] + (i if straw[2] else 0)
+			var z: int = straw[1] + (0 if straw[2] else i)
+			var y := 12
+			while y > 0 and not m.voxels.has(Vector3i(x, y, z)):
+				y -= 1
+			m.set_voxel(Vector3i(x, y, z), DUNG_STRAW if straw in bright else DUNG_STRAW_DIM)

@@ -390,6 +390,8 @@ func toggle_gestures() -> void:
 ## through the server (Protocol.GESTURE). «Указать» chosen in the wheel in a team makes the next
 ## tap on the world a call «Сюда» there (Controls.pointing).
 func make_gesture(name: String) -> void:
+	if name != game.player.gesture and not game.player.asleep:
+		game.sound.gesture(name, game.player.position)
 	game.player.set_gesture(name)
 	game.net.request(Protocol.GESTURE, [name])
 
