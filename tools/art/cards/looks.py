@@ -1,7 +1,8 @@
 """What each card's picture is cut from: the shot (shots.gd), the spot of it that comes to the middle of the window, how many
 of the card's pixels a pixel of the shot takes (1, or 2 for what is small), what stands out of the scene ('back': the shot was
 taken once more without it) and what is laid over it (pictures.py): `over` the weather, `fish` the drawing of a fish swimming
-there, `find` the icon of a thing lying there (or several: [icon, x, y, how large, how high]), `light` how much lighter a dim scene is made."""
+there, `find` the icon of a thing lying there (or several: [icon, x, y, how large, how high]), `light` how much lighter a dim scene is made,
+`colours` how many colours it takes, where the usual 80 lose one (the grey of a wolf's back among the browns of furs)."""
 
 
 def look(shot, x, y, k=1, how=None, **more):
@@ -94,7 +95,7 @@ LOOKS = {
     'shipwright': look('boatwright', 246, 210, 2, HERO),
     # Fights.
     'against_bear': look('against_bear', 262, 208, 2, HERO),
-    'against_wolf': look('against_wolf', 262, 208, 2, HERO),
+    'against_wolf': look('against_wolf', 262, 208, 2, HERO, colours=140),
     'against_boar': look('against_boar', 262, 208, 2, HERO),
     'archer': look('archer', 262, 208, 2, HERO),
     'spearman': look('spearman', 262, 208, 2, HERO),
