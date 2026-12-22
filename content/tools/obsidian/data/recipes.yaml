@@ -1,0 +1,23 @@
+# Recipes of the "Obsidian" bundle: a volcano's glass ("Resources") chipped into blades and set in wood, or ground flat
+# with sand and polished, at the workbench. All the recipe fields are in docs/DATA_MODEL.md.
+- id: obsidian_knife
+  title: "[tools.recipes.obsidian_knife]"
+  makes: obsidian_knife
+  level: 4
+  needs: {resources:obsidian: 1, resources:branch: 1, materials:cord: 1}
+  at: workbench
+  time: 5
+- id: obsidian_sword
+  title: "[tools.recipes.obsidian_sword]"
+  makes: obsidian_sword
+  level: 4
+  needs: {resources:obsidian: 4, materials:planks: 1, materials:cord: 1}
+  at: workbench
+  time: 6
+- id: mirror_obsidian
+  title: "[tools.recipes.mirror_obsidian]"
+  makes: mirror_obsidian
+  level: 4
+  needs: {resources:obsidian: 4, resources:sand: 2}
+  at: workbench
+  time: 6

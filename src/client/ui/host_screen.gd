@@ -8,8 +8,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## saved worlds, a button each (the one played last first; the test world always among
 ## them, a new one of the last seed when none of the player's own is saved), the chosen
 ## one lit; up and down choose too. «Настройки»: everything else a server takes (Config and its rules, Rules): the port,
-## how many players, how often the world is saved, how long a day lasts, «Погода с
-## улицы» (RealWeather), animal attacks, tool wear, where players may fight players
+## how many players, how often the world is saved, whom it lets cheat («Читы», _build_cheats),
+## how long a day lasts, «Погода с улицы» (RealWeather), animal attacks, tool wear, where players may fight players
 ## («PvP»: выключен, по правам территорий, везде) and the fights' numbers, the land's
 ## numbers and its decay, «По умолчанию» (two taps); all from the server's settings file
 ## (LocalHost.server_settings), which the server writes back. «Сервер», the last: the
@@ -40,6 +40,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 const WorldSetup := preload("res://src/client/ui/world_setup.gd")
@@ -133,6 +134,11 @@ var _character: CharacterPage = null
 ## Rules.to_dict), the switches of «Настройки» by their keys.
 var _set := {}
 var _checks := {}
+## «Читы» of «Настройки»: what the choice means, the players of «выбранным» and what of both is
+## shown now (_show_cheats).
+var _cheats_about: Label
+var _cheaters: VBoxContainer
+var _shown_cheats := []
 var _title: LineEdit
 var _port: LineEdit
 var _password: LineEdit
@@ -346,6 +352,7 @@ func _build_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_port.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
 	_pick(page, rows, "[players_max]", "max_players", PLAYER_COUNTS, _count)
 	_pick(page, rows, "[save_every]", "autosave", SAVE_SECONDS, _seconds)
+	_build_cheats(page, rows)
 	page.add_child(_strip("sun_cloud", "[world_n3]"))
 	_pick(page, rows, "[day_length]", "day_minutes", DAY_MINUTES, _minutes)
 	_pick(page, rows, "[season_length]", "season_days", SEASON_DAYS, _days)
@@ -375,6 +382,58 @@ func _build_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_resets.guard(defaults, _defaults)
 	page.add_child(defaults)
 	rows.refresh()
+
+
+## «Читы»: the one setting of whom the server lets use «Тестирование» (Config.cheats,
+## ServerLink.CHEATS), what it means and, while the server runs with «выбранным», a switch for
+## each player (kept with the world by the command «cheats»).
+func _build_cheats(page: VBoxContainer, rows: ChoiceRows) -> void:
+	page.add_child(_strip("star", "[cheats]"))
+	var words: Dictionary = game.link.CHEATS
+	var whom: Array = words.keys()
+	var row := rows.add(page, "[cheats_allow]", whom.map(func(k: String) -> String: return words[k][0]),
+		func() -> int: return whom.find(_cheats_now()), func(i: int) -> void: _set_cheats(whom[i]), {"stop": true})
+	row.set_meta("news_id", "host/settings/cheats_allow")
+	_cheats_about = Kit.note("")
+	page.add_child(_cheats_about)
+	_cheaters = Kit.column(4)
+	page.add_child(_cheaters)
+	_show_cheats()
+
+
+## Whom the server lets cheat: as it runs now, or as it is to start.
+func _cheats_now() -> String:
+	return game.link.host_cheats() if running() else str(_set.cheats)
+
+
+func _set_cheats(whom: String) -> void:
+	_set.cheats = whom
+	if running():
+		_run("cheats " + whom)
+	_show_cheats()
+
+
+## What «Читы» means now and, for «выбранным», the players to switch it on for: those on the
+## server, then the ones let who are away; made anew only as they change.
+func _show_cheats() -> void:
+	var now := _cheats_now()
+	var players: Array = game.link.cheat_players() if now == "listed" else []
+	if _shown_cheats == [now, players]:
+		return
+	_shown_cheats = [now, players]
+	_cheats_about.text = game.link.CHEATS[now][1]
+	for c in _cheaters.get_children():
+		_cheaters.remove_child(c)
+		c.queue_free()
+	_cheaters.visible = now == "listed"
+	if players.is_empty():
+		_cheaters.add_child(Kit.note("[players_come_here_as_they_join]", WIDTH))
+	for p: Array in players:
+		var c := Kit.check(p[0] if p[3] else "%s · %s" % [p[0], Lang.t("[not_in_the_game]")], p[2], WIDTH, ROW_H)
+		c.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		c.toggled.connect(func(on: bool) -> void: _run("cheats %s %s" % ["add" if on else "remove", p[1]]))
+		_cheaters.add_child(c)
+	fit.call_deferred()
 
 
 ## A section strip of «Настройки» (Kit.section), as wide as the rows.
@@ -407,7 +466,8 @@ func _put(key: String, v: Variant) -> void:
 	_live()
 
 
-## While the server runs, what «Настройки» changed takes effect at once (ServerMain.apply_settings).
+## While the server runs, what «Настройки» changed takes effect at once (ServerMain.apply_settings;
+## «Читы» by the command of its own, _set_cheats).
 func _live() -> void:
 	if running():
 		var values := _set.duplicate()
@@ -461,6 +521,7 @@ func _defaults() -> void:
 	if not running():
 		_port.text = str(d.port)
 	_live()
+	_set_cheats(d.cheats)
 	for k: String in _checks:
 		_checks[k].show_value(bool(_value(k)))
 	_rows[1 if running() else SETUP_SETTINGS].refresh()
@@ -495,7 +556,20 @@ func show_tab(i: int) -> void:
 	_choices = _rows[i]
 	_choices.scroll = _scroll
 	_scroll.scroll_vertical = 0
+	_paint_news()
 	fit.call_deferred()
+
+
+## The novelty marks (NewsMarks) of «Настройки»: a dot on its tab, its marked rows lit; once it is
+## shown they are seen, their light staying while it shows.
+func _paint_news() -> void:
+	var at := 1 if running() else SETUP_SETTINGS
+	NewsMarks.paint(_tabs.get_child(at), "host/settings", "dot")
+	for r: Dictionary in _rows[at].rows:
+		if r.row != null and r.row.has_meta("news_id"):
+			NewsMarks.paint(r.row, r.row.get_meta("news_id"), "fill")
+	if _tab == at:
+		NewsMarks.see("host/settings")
 
 
 static func _count(n: Variant) -> String:
@@ -558,7 +632,7 @@ func _world_title(w: Dictionary) -> String:
 		return Lang.f("[test_world_day]", [w.get("day", 1)])
 	if w.seed == WorldStore.DEMO_SEED:
 		return Lang.f("[demo_world_day]", [w.get("day", 1)])
-	var kind := WorldList._kind(w.settings)
+	var kind := WorldList.start_or_kind(w.settings)
 	if w.get("new", false):
 		return Lang.f("[seed_kind_new]", [w.seed, kind])
 	return Lang.f("[seed_kind_day]", [w.seed, kind, w.day])
@@ -583,7 +657,7 @@ func settings() -> Dictionary:
 		"password": _password.text, "tunnel": _tunnel.button_pressed, "real_weather": bool(_set.real_weather),
 		"autosave": float(_set.autosave), "day_minutes": float(_set.day_minutes),
 		"season_days": float(_set.season_days), "real_time": bool(_set.real_time),
-		"real_season": bool(_set.real_season), "rules": _rules_shown(),
+		"real_season": bool(_set.real_season), "cheats": str(_set.cheats), "rules": _rules_shown(),
 		"player": ServerList.player_name() if ServerList.player_name() != "" else "[host]"}
 	if worlds.is_empty():
 		out.world = ""
@@ -735,12 +809,7 @@ func _name_field(hint: String, text: String, action: Callable) -> HBoxContainer:
 ## Runs the host's command `line` as the field under the log does: it and its answer
 ## go into the log, and the window shows what it changed at once.
 func _run(line: String) -> void:
-	var node: Node = game.link.hosted
-	if node == null:
-		return
-	node.say("> " + line)
-	for out in node.command(line).split("\n", false):
-		node.say(out)
+	game.link.host_command(line)
 	_clock = 0.0
 	_refresh()
 
@@ -850,6 +919,9 @@ func _refresh() -> void:
 		_fill_names(_listed, acc.listed, "[take_off_list]", func(n: String) -> void: _run("whitelist remove " + n))
 		_fill_names(_banned, blocked, "[unban]", func(n: String) -> void: _run("unban " + n))
 		fit.call_deferred()
+	# Changed by a command or in «Тестирование» too.
+	_show_cheats()
+	_rows[1].refresh()
 	var lines: Array = node.log_lines.slice(-LOG_SHOWN)
 	var text := "\n".join(lines.map(func(t: String) -> String: return t.get_slice("] ", 1)))
 	if text != _log.text:

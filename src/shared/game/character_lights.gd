@@ -24,6 +24,23 @@ func light_worn() -> String:
 	return Items.worn_glow(inventory.gear)
 
 
+## Two torches, one in each hand, light this much farther than one; a swimmer holds a flame low over the water: its light
+## reaches this share as far.
+const TWO_TORCHES := 1.4
+const SWIMMING_TORCH := 0.5
+
+
+## How far (world units) the light this one carries reaches round them: that held whose light reaches farthest
+## (light_held), else the glow of a thing worn (light_worn); 0 for none. So the picture draws it (Sky, Others), and so it
+## shows who is beside them at night (Sight).
+func light_reach() -> float:
+	var held := light_held()
+	if held == "":
+		return Items.worn_light(light_worn())
+	return Items.get_item(held).light * (TWO_TORCHES if lights_held().size() > 1 else 1.0) \
+			* (SWIMMING_TORCH if Items.flame(held) and body.swimming else 1.0)
+
+
 ## The things held that give light, one for each hand that holds one (as many as the
 ## bag has); a swimmer holds them over the water (sky.gd draws their light shorter).
 func lights_held() -> Array:

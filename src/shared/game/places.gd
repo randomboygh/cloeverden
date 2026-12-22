@@ -5,9 +5,11 @@ extends RefCounted
 ## glacier, a salt flat, red rocks, a crystal, lava, mushroom or flooded cave). Looked at by Notice once a second round each
 ## player (look): the biomes of a few columns round them, the cave kind of the hall they
 ## stand in, the grotto and sinkhole of the squares near them; a place seen is noted in
-## their Knowledge (Knowledge.find_place) and drawn on their map (the client's Minimap).
+## their Knowledge (Knowledge.find_place) and drawn on their map (the client's Minimap). The lands of the biomes
+## a rare phenomenon comes to (Phenomena.LANDS: the steppes) are noted beside them, untold (Knowledge.find_land).
 
 const Biomes := preload("res://src/shared/content/biomes.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 const CELL := WorldData.CELL
@@ -45,6 +47,11 @@ static func known(kind: String) -> bool:
 	return FEATURES.has(kind) or landmark(kind) != ""
 
 
+## Whether `biome` (an id) is one a rare phenomenon comes to (Phenomena.LANDS).
+static func rare_land(biome: String) -> bool:
+	return Phenomena.LANDS.has(Biomes.index(biome))
+
+
 ## The name of place kind `kind` (a key).
 static func title(kind: String) -> String:
 	if FEATURES.has(kind):
@@ -67,7 +74,7 @@ static func landmark(kind: String) -> String:
 static func look(who, knows, world, gen) -> void:
 	var p: Vector3 = who.position / CELL
 	var cell := Vector2i(floori(p.x), floori(p.z))
-	var under := _roofed(world, Vector3i(floori(p.x), floori(p.y), floori(p.z)))
+	var under := roofed(world, Vector3i(floori(p.x), floori(p.y), floori(p.z)))
 	if not under:
 		_biomes(cell, knows, world)
 	if gen == null:
@@ -79,8 +86,8 @@ static func look(who, knows, world, gen) -> void:
 	_features(cell, knows, gen)
 
 
-## The biomes with a landmark among the columns within SEE of `cell`, each at the middle of
-## those of it seen.
+## The biomes with a landmark, or that a rare phenomenon comes to, among the columns within SEE of `cell`, each at the
+## middle of those of it seen.
 static func _biomes(cell: Vector2i, knows, world) -> void:
 	var sums := {}
 	for dz in range(-SEE, SEE + 1, STEP):
@@ -88,13 +95,16 @@ static func _biomes(cell: Vector2i, knows, world) -> void:
 			if dx * dx + dz * dz > SEE * SEE:
 				continue
 			var b: int = world.biome_at(cell.x + dx, cell.y + dz)
-			if b == WorldData.NO_BIOME or b >= Biomes.RECORDS.size() or str(Biomes.of(b).get("landmark", "")) == "":
+			if b == WorldData.NO_BIOME or b >= Biomes.RECORDS.size() \
+					or (str(Biomes.of(b).get("landmark", "")) == "" and not Phenomena.LANDS.has(b)):
 				continue
 			var s: Array = sums.get(b, [Vector2i.ZERO, 0])
 			sums[b] = [s[0] + Vector2i(dx, dz), s[1] + 1]
 	for b: int in sums:
 		var s: Array = sums[b]
-		knows.find_place(Biomes.IDS[b], cell + (s[0] as Vector2i) / int(s[1]))
+		var at := cell + (s[0] as Vector2i) / int(s[1])
+		knows.find_place(Biomes.IDS[b], at)
+		knows.find_land(Biomes.IDS[b], at)
 
 
 ## The grottos' mouths, the sinkholes' and the springs' middles within SEE of `cell`.
@@ -141,7 +151,7 @@ static func _springs(cell: Vector2i, knows, gen, left: int) -> int:
 
 ## Whether the ground the generator left stands over `at` (the player's feet; not a roof, a
 ## crown or water): under it the surface is not seen, a cave hall may be.
-static func _roofed(world, at: Vector3i) -> bool:
+static func roofed(world, at: Vector3i) -> bool:
 	return world.earth_above(at.x, at.z, at.y + 1, SEE) >= ROOF
 
 

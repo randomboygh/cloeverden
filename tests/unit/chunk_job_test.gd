@@ -170,13 +170,16 @@ func run() -> void:
 	_test_edit_while_streaming()
 	_test_edit_of_streamed()
 	_test_edit_beside_streamed()
+	_test_trunk_beside()
 	_test_keep_job()
+	_test_grow_again()
 	_test_unload_during_job()
 	_test_drifts_later()
 	_test_pick_order()
 	_test_stream_slack()
 	_test_plants_parked()
 	_test_phone()
+	_test_phone_turned()
 	_test_threads()
 	_check(_broken.is_empty(), "the job and the target agree after every step: %s" % [_broken.slice(0, 5)])
 	game.free_nodes()
@@ -263,6 +266,10 @@ func _test_plants_parked() -> void:
 		"far from the screen a chunk shows its ground and its plants wait (parked %s, bare %s)" % [s.parked.keys(), s.bare.keys()])
 	_check(far.all(func(k: Vector2i) -> bool: return s.bare.has(k) and s.plants_wait.has(k) and not s.pending_chunks.has(k)),
 		"a parked chunk is bare and not pending")
+	# All near chunks are built before play on a PC, 3 × 3 of them made here: nobody sees the plants that wait.
+	var side: int = 2 * ChunkStreamer.NEAR_CHUNKS + 1
+	_check(s.near_left() == side * side - made.size(), "and play does not wait for its plants (%d of %d near chunks left, %d stand)" % [
+		s.near_left(), side * side, made.size()])
 	s.set_focus(Vector3.INF)
 	_check(_steps_until(_all_built, CHUNK_STEPS * 12) and s.parked.is_empty(),
 		"the screen near again, the parked chunks get their plants (parked %s)" % [s.parked.keys()])
@@ -292,6 +299,47 @@ func _test_phone() -> void:
 		"a phone builds a reach of %d, as before %d (%d, %d)" % [ChunkStreamer.PHONE_REACH, ChunkStreamer.LOAD_RANGE, phone_reach, before_reach])
 	# The stand-in's screen is 6 units square: with SEEN_MARGIN the 3 × 3 round the player.
 	_check(phone_near == 9, "before play a phone builds only the chunks on its screen (%d)" % phone_near)
+
+
+## A phone held the other way (or its view turned) while its world loads: play waits for the chunks on the screen as it
+## is then, no matter what it showed as the loading began or as each chunk was built (a count of those never ended).
+func _test_phone_turned() -> void:
+	var s = ChunkStreamer.new(game)
+	s.threads = false
+	s.phone = true
+	s.load_steps = true
+	game.ready_to_play = false
+	# Two units west of the chunk's middle: the wide screen reaches the chunks east of it, the narrow one does not.
+	game.player.position.x -= 2.0
+	s.prepare(gen)
+	var wide: Vector2 = game.view.image_size
+	var build := func(left: int) -> int:
+		for i in CHUNK_STEPS * 12:
+			if s.near_left() <= left:
+				break
+			s.run_jobs(ONE_STEP)
+		return s.near_left()
+	var some: int = build.call(5)
+	game.view.image_size = Vector2(0.1, 1.0)
+	var shown := made.filter(func(k: Vector2i) -> bool: return s._is_near(k, home))
+	var none: int = build.call(0)
+	_check(s.near_total == 9 and some == 5 and shown.size() == 6 and none == 0 and shown.all(_stands.bind(s)),
+		"a phone turned while its world loads waits for the %d chunks it shows now (%d of %d were left, %d are)" % [
+			shown.size(), some, s.near_total, none])
+	game.view.image_size = wide
+	var more: int = s.near_left()
+	none = build.call(0)
+	_check(more > 0 and none == 0 and made.all(_stands.bind(s)), "and turned back for the rest (%d, %d left)" % [more, none])
+	game.player.position.x += 2.0
+	game.ready_to_play = true
+	gen.made.disconnect(s._on_generated)
+	for key: Vector2i in s.chunk_nodes.keys():
+		s.unload_chunk(key)
+
+
+## Whether `s` built chunk `key` whole, its plants with it.
+func _stands(key: Vector2i, s) -> bool:
+	return s.chunk_nodes.has(key) and not s.bare.has(key)
 
 
 ## The chunk on the screen comes first, its ground shown before its plants are built;
@@ -399,6 +447,69 @@ func _test_edit_beside_streamed() -> void:
 	_check(_steps_until(_all_built, CHUNK_STEPS * 4, 0), "and it is built after")
 
 
+## A fallen trunk whose shadow lies over the border of its chunk (WoodShade): the ground beside is built again with it once
+## it is laid there, once it comes with its chunk sent again (a storm's, over a socket), and once it is chopped up.
+func _test_trunk_beside() -> void:
+	var w: WorldData = gen.world
+	# What is chopped up here leaves nothing on the ground for the tests after.
+	var drops: Dictionary = w.drops.duplicate(true)
+	var beside := home + Vector2i(1, 0)
+	var kind := Trees.index("plants:oak")
+	var bare := _mesh_hash(_whole(beside))
+	var cell := Vector3i.ZERO
+	for i in 64:
+		var at := (home + Vector2i(1, 0)) * WorldData.CHUNK + Vector2i(-1 - i % 4, i / 4)
+		if w.trees.has(at) or Growth.piece_dir(at).x < 0.8:
+			continue
+		cell = Vector3i(at.x, w.surface_y(at.x, at.y), at.y)
+		Growth.place_piece(w, cell.x, cell.y, cell.z, kind, Growth.PIECE_FALLEN)
+		if _mesh_hash(_whole(beside)) != bare:
+			break
+		Felling.fell(w, cell, Vector2(1, 0))
+		cell = Vector3i.ZERO
+	_check(cell != Vector3i.ZERO, "a trunk by the border shades the ground of the chunk beside")
+	if cell == Vector3i.ZERO:
+		return
+	streamer.on_cell_changed(cell)
+	_check(streamer.dirty_chunks.has(beside) and _steps_until(_all_built, CHUNK_STEPS * 4, 0) and _as_whole(),
+		"laid there, both chunks are built again with its shadow")
+	Felling.fell(w, cell, Vector2(1, 0))
+	streamer.on_cell_changed(cell)
+	_check(streamer.dirty_chunks.has(beside) and _steps_until(_all_built, CHUNK_STEPS * 4, 0) and _as_whole(),
+		"chopped up, its shadow goes from both")
+	_check(_mesh_hash(streamer.kept[beside][0]) == bare, "the ground beside is as before it")
+	# Over a socket the cell comes first, the record of what lies there with the chunk.
+	w.set_cell(cell.x, cell.y, cell.z, Mat.LOG)
+	streamer.on_cell_changed(cell)
+	_steps_until(_all_built, CHUNK_STEPS * 4, 0)
+	Growth.place_piece(w, cell.x, cell.y, cell.z, kind, Growth.PIECE_FALLEN)
+	streamer.remesh_chunk(home)
+	_check(streamer.dirty_chunks.has(beside) and _steps_until(_all_built, CHUNK_STEPS * 4, 0) and _as_whole(),
+		"come with its chunk sent again, it shades the chunk beside")
+	streamer.remesh_chunk(home)
+	_check(not streamer.dirty_chunks.has(beside), "known already, it does not have it built again")
+	Felling.fell(w, cell, Vector2(1, 0))
+	streamer.on_cell_changed(cell)
+	_steps_until(_all_built, CHUNK_STEPS * 4, 0)
+	w.drops = drops
+
+
+## The mesh job of chunk `key` built whole now.
+func _whole(key: Vector2i) -> ChunkMesher.Job:
+	var job := ChunkMesher.start(gen.world, key.x * WorldData.CHUNK, key.y * WorldData.CHUNK, WorldData.CHUNK)
+	while not ChunkMesher.step(job, 1 << 30):
+		pass
+	return job
+
+
+## Whether the kept meshes of the player's chunk and the one east of it are what building them whole now makes.
+func _as_whole() -> bool:
+	for key: Vector2i in [home, home + Vector2i(1, 0)]:
+		if _mesh_hash(streamer.kept[key][0]) != _mesh_hash(_whole(key)):
+			return false
+	return true
+
+
 ## A chunk near the player shown without its jobs kept is built again in idle frames to
 ## keep them (ChunkJob.keep, no target); an edit sets it aside like a streamed one, and it
 ## is taken up again still to keep, not to stream.
@@ -422,6 +533,46 @@ func _test_keep_job() -> void:
 		"it is taken up again after the edit")
 	_check(streamer.job != null and streamer.job.keep and not streamer.has_target, "still to keep its jobs")
 	_check(_steps_until(_all_built, CHUNK_STEPS * 4, 0) and streamer.kept.has(near), "and its jobs are kept")
+
+
+## A rare phenomenon began (the steppe in bloom): the chunks with its biome get their plants built again, their ground
+## left as it is, a chunk at a time after everything else to build; an edit meanwhile goes first; when it ends the
+## plants are as they were.
+func _test_grow_again() -> void:
+	var s = streamer
+	var key := made[4]
+	var other := made[0]
+	var steppe := Biomes.index("biomes:steppe")
+	var c: WorldData.Chunk = gen.world.chunks[key]
+	var was := c.biome.duplicate()
+	c.biome.fill(steppe)
+	_check(_steps_until(func() -> bool: return _all_built() and s.pending_chunks.is_empty(), CHUNK_STEPS * 4, 0), "all is built before")
+	s.regrow[key] = true
+	_check(_steps_until(func() -> bool: return s.regrow.is_empty() and s.job == null, CHUNK_STEPS * 2, 0), "a chunk's plants are built again")
+	var grass: int = s.PARTS.find("grass")
+	var plain: int = s.chunk_nodes[key][grass].multimesh.instance_count
+	var ground: Mesh = s.chunk_nodes[key][0].mesh
+	var beside: MultiMesh = s.chunk_nodes[other][grass].multimesh
+	gen.world.phenomena = PackedInt32Array([0])
+	s.grow_again({steppe: true})
+	_check(s.regrow.keys() == [key] and s.left_to_build() >= 1, "only the chunk with the steppe is to grow again: %s" % [s.regrow.keys()])
+	_check(_steps_until(func() -> bool: return s.job != null and s.job.again, 50) and s.job.key == key and not s.has_target,
+		"its plants are built with nothing else to do")
+	_step()
+	s.on_cell_changed(Vector3i(other.x * WorldData.CHUNK + 8, game.player.at_level, other.y * WorldData.CHUNK + 8))
+	_step()
+	_check(s.stashed != null and s.stashed.again and s.job != null and s.job.edit, "an edit sets it aside")
+	_check(_steps_until(func() -> bool: return s.regrow.is_empty() and s.job == null and s.stashed == null, CHUNK_STEPS * 4, 0), "and it is built after")
+	var bloom: int = s.chunk_nodes[key][grass].multimesh.instance_count
+	_check(bloom > plain and s.chunk_nodes[key][0].mesh == ground, "the steppe is thick with flowers on the same ground: %d cards, %d before" % [bloom, plain])
+	_check(s.chunk_nodes[other][grass].multimesh != null and beside != null, "the chunk beside keeps its plants")
+	gen.world.phenomena = PackedInt32Array()
+	s.grow_again({steppe: true})
+	_check(_steps_until(func() -> bool: return s.regrow.is_empty() and s.job == null, CHUNK_STEPS * 2, 0)
+		and s.chunk_nodes[key][grass].multimesh.instance_count == plain, "after it the plants are as they were")
+	c.biome = was
+	s.grow_again({was[0]: true})
+	_check(_steps_until(func() -> bool: return s.regrow.is_empty() and s.job == null, CHUNK_STEPS * 20, 0), "and the land is itself again")
 
 
 ## A chunk the server forgets while it is built: its job goes, it is not built again
@@ -570,10 +721,13 @@ func _test_stream_slack() -> void:
 
 ## What a kept mesh job and plant job hold, hashed.
 func _kept_hash(key: Vector2i) -> int:
-	var jm: ChunkMesher.Job = streamer.kept[key][0]
 	var jp: Foliage.Job = streamer.kept[key][1]
+	return hash([_mesh_hash(streamer.kept[key][0]), jp.grass, jp.clumps, jp.shadows, jp.ends])
+
+
+func _mesh_hash(jm: ChunkMesher.Job) -> int:
 	return hash([jm.solid.verts, jm.solid.normals, jm.solid.uvs, jm.solid.uv2s, jm.solid.colors, jm.solid.indices,
-		jm.water.verts, jm.water.indices, jm.water.colors, jm.ends, jp.grass, jp.clumps, jp.shadows, jp.ends])
+		jm.water.verts, jm.water.indices, jm.water.colors, jm.ends])
 
 
 ## Runs frames (run_jobs with nothing spent) until `done` holds or `ms` pass: a thread's work

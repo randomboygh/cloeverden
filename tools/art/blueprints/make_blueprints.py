@@ -298,7 +298,8 @@ for z in range(1,4): b.set(0,5,z,'earth ramp e'); b.set(4,5,z,'earth ramp w')
 b.set(0,5,0,'earth hip e'); b.set(4,5,0,'earth hip s'); b.set(4,5,4,'earth hip w'); b.set(0,5,4,'earth hip n')
 b.set(2,5,4,'.'); b.set(2,5,3,'earth ramp n')
 b.thing('tools:hatch',2,4,4,0)
-for y in (1,2,3): b.thing('tools:ladder',2,y,4,0)
+# Its back to the earth, not to the room: at the foot the stick into the room walks in, not up.
+for y in (1,2,3): b.thing('tools:ladder',2,y,4,2)
 b.thing('tools:cellar_bin',1,1,1,0,True); b.thing('tools:barrel',3,1,1,0,True)
 b.light('tools:oil_lamp',2,3,1,1)
 
@@ -501,8 +502,8 @@ PART_OF = {'materials:cut_stone': 'stone', 'materials:wattle': 'wattle', 'materi
 FORM_OF = {1: 'ramp', 2: 'upper', 3: 'stairs', 16: 'notch', 17: 'hip'}
 # The lights: built with it as ghost lights, standing or hung as they hang in the demo world.
 LIGHTS = ('tools:lantern', 'tools:oil_lamp', 'tools:tallow_candle', 'tools:torch')
-# What a blueprint builds with its walls (doors, windows, stairs, the hearth); the rest is furniture (extras).
-BUILT_IN = ('tools:door', 'tools:window', 'tools:stairs', 'tools:fireplace', 'tools:brick_stove', 'tools:forge',
+# What a blueprint builds with its walls (doors, windows, the hearth); the rest is furniture (extras).
+BUILT_IN = ('tools:door', 'tools:window', 'tools:fireplace', 'tools:brick_stove', 'tools:forge',
             'tools:hatch', 'tools:ladder', 'tools:bell', 'tools:gate')
 # What only lies about in the demo world: no one can set it down (an item with no `prop`), so no blueprint has it.
 LOOSE = ('tools:drum', 'tools:gusli')
@@ -523,25 +524,29 @@ def joined(cells):
     return [c for c in cells if tuple(c[:3]) in keep]
 def from_demo(id, kind, level, name, turns, keep=None, things_keep=None, z_from=None, drop=None):
     """Blueprint `id` from demo building `name`: its blocks (joined, but those `drop`(x, y, z, block) names) with their
-    forms (a part per material), the cells inside
-    it under its top marked empty, its doors and windows, its furniture; turned `turns` quarters so its door faces south."""
+    forms (a part per material, one of its own for the steps of its stairs, so a swap of the walls leaves them alone),
+    the cells inside it under its top marked empty, its doors and windows, its furniture; turned `turns` quarters so its
+    door faces south."""
     d = DEMO[name]
     cells = joined([c for c in d['cells'] if (keep is None or c[3] in keep) and (z_from is None or c[2] >= z_from)
                     and (drop is None or not drop(*c[:4]))])
+    steps = [c for c in cells if FORM_OF.get(c[4] & 3 | c[4] & 16) == 'stairs']
     parts = {}
     for c in cells:
-        parts.setdefault(PART_OF[c[3]], c[3])
+        if c not in steps: parts.setdefault(PART_OF[c[3]], c[3])
     # two materials of one part (two roofs): the second its own part
     names = {}
     for c in cells:
+        if c in steps: continue
         p = PART_OF[c[3]]
         if parts[p] != c[3]:
             p = p + '2'; parts[p] = c[3]
         names[c[3]] = p
+    for c in steps: parts['steps'] = c[3]
     b = BP(id, kind, level, parts)
     tops = {}
     for x, y, z, m, f in cells:
-        tok = names[m]
+        tok = 'steps' if [x, y, z, m, f] in steps else names[m]
         k = f & 3 | f & 16
         if k in FORM_OF:
             tok += ' %s %s' % (FORM_OF[k], LET[(f >> 2) & 3])
@@ -572,17 +577,16 @@ b.ring(0,4,1,3,0,5,'wall','.')
 b.box(0,4,4,4,0,5,'wall')
 b.roof(-1,5,-1,6,5,'hip',0,'earth')
 for y in (1,2): b.set(2,y,5,'.')
-b.set(2,1,6,'wall stairs s'); b.set(2,2,6,'.'); b.set(2,2,7,'wall stairs s'); b.set(2,3,7,'.')
+# The cell before the door is flat: a body on a step there has its head in the lintel. Its block has it dug out.
+b.set(2,0,6,'wall'); b.box(2,2,1,2,6,6,'.'); b.set(2,1,7,'wall stairs s'); b.set(2,2,7,'.'); b.set(2,2,8,'wall stairs s'); b.set(2,3,8,'.')
 b.thing('tools:door',2,1,5,0)
 b.thing('tools:wooden_bed',1,1,1,0,True); b.thing('tools:cupboard',3,1,1,0,True)
 B.append(from_demo('mud_hut', 'home', 3, 'white', 2)); B[-1].title = 'Мазанка'
-# (the demo world hangs a painting where the lamp is, and a mirror where the keep's stairs go up)
 B.append(from_demo('timber_house', 'home', 4, 'timber', 2)); B[-1].title = 'Фахверковый дом'
-B[-1].move('tools:oil_lamp', (2, 6, 4), (2, 6, 6))
 B.append(from_demo('brick_house', 'home', 6, 'brick_hip', 2)); B[-1].title = 'Кирпичный дом'
-B[-1].move('tools:oil_lamp', (2, 6, 4), (2, 6, 6))
 B.append(from_demo('inn', 'home', 7, 'inn', 1, things_keep=None)); B[-1].title = 'Трактир'
 B.append(from_demo('keep', 'home', 10, 'keep', 3)); B[-1].title = 'Донжон'
+# (the demo world hangs a mirror where the keep's stairs go up)
 B[-1].move('tools:mirror_silver', (1, 11, 7), (1, 11, 2))
 
 # Work
@@ -711,7 +715,8 @@ for x0 in (0,6):
     for x in range(x0, x0+3):
         for z in range(3):
             if (x in (x0, x0+2) or z in (0,2)) and (x + z) % 2 == 0: b.set(x,6,z,'wall')
-    for y in range(1,5): b.thing('tools:ladder',x0+1,y,1,0)
+    # Leaning to the passage: up it the stick leads onto the floor over the gates, not out between the teeth.
+    for y in range(1,5): b.thing('tools:ladder',x0+1,y,1,1 if x0 == 0 else 3)
     b.set(x0+1,5,1,'.')
     b.thing('tools:hatch',x0+1,5,1,0)
 for x in range(3,6):

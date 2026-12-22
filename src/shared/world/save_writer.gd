@@ -11,6 +11,7 @@ extends RefCounted
 ## world.json) is set on the main thread once it is done (WorldStore.landed). One writer a store at a time: the
 ## owner `finish`es it before it starts another or reads the folder anew.
 
+const TableLock := preload("res://src/shared/content/table_lock.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldText := preload("res://src/shared/world/world_text.gd")
 
@@ -53,7 +54,7 @@ func _init(store) -> void:
 ## Whether saves here may be written by a worker thread: the build has threads (not the browser), the device a
 ## second core.
 static func can_thread() -> bool:
-	return not threads_off and OS.has_feature("threads") and not OS.has_feature("web") and OS.get_processor_count() >= 2
+	return not threads_off and TableLock.threads()
 
 
 ## Chunk `key`'s record (WorldGen.pack), turned into bytes now: the task never reads the world.
@@ -72,9 +73,19 @@ func cave(key: Vector3i, data: PackedByteArray) -> void:
 	_ops.append([MAP, WorldStore.cave_path_at(dir, key), data, key])
 
 
+## The file `name` of the world's folder, packed: `data` a Variant's bytes (var_to_bytes; WorldStore.read_var reads it).
+func bytes(name: String, data: PackedByteArray) -> void:
+	_ops.append([CHUNK, dir + "/" + name, data])
+
+
 ## The JSON file `name` (a player's record, the summary), as text now.
-func json(name: String, d: Dictionary, pretty := false) -> void:
-	_ops.append([TEXT, dir + "/" + name, JSON.stringify(d, "\t" if pretty else "")])
+func json(name: String, d: Dictionary) -> void:
+	text(name, JSON.stringify(d))
+
+
+## The file `name` of the text `made`.
+func text(name: String, made: String) -> void:
+	_ops.append([TEXT, dir + "/" + name, made])
 
 
 ## world.json from its parts' texts (WorldText.texts_of), joined by the task, and the summary of `meta` after it.

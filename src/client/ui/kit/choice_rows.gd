@@ -11,9 +11,10 @@ extends RefCounted
 ## "show" — a text standing in for the value; "direct" — the arrows go straight to the
 ## first and the last value; "stop" — the arrows stop at the ends, not going round;
 ## "skip" — a value the arrows pass over; "open" — what an
-## extra button after the arrows does (its icon "open_icon", tooltip "open_tip"); "name_width";
-## "wrap" — the name wraps (else it is cut with an ellipsis); "switch" — false keeps
-## the arrows on a row of «выкл | вкл».
+## extra button after the arrows does (its icon "open_icon", «>» unless given: it leads to a page; tooltip
+## "open_tip"); "name_width";
+## "wrap" — the name wraps (else it is cut with an ellipsis); "as_is" — the name is a
+## player's own words, not translated; "switch" — false keeps the arrows on a row of «выкл | вкл».
 ## A row whose values are only off and on (SWITCHES) is a switch (switch.gd) in place of
 ## the arrows and the value: a tap on it or on its name turns it, left turns it off and
 ## right on.
@@ -85,7 +86,7 @@ func add(parent: Node, name: String, values: Array, getter: Callable, setter: Ca
 		label.mouse_filter = Control.MOUSE_FILTER_PASS
 		label.gui_input.connect(_name_tapped.bind(label, sw))
 		if opts.has("open"):
-			row.add_child(Kit.icon_button(opts.get("open_icon", "menu"), opts.get("open_tip", "[whats_included]"), opts.open, arrow))
+			row.add_child(Kit.icon_button(opts.get("open_icon", "next"), opts.get("open_tip", "[whats_included]"), opts.open, arrow))
 		var r := {"name": label, "values": values, "get": getter, "set": setter, "label": null, "left": null,
 			"right": null, "row": row, "switch": sw, "on": on}
 		r.merge(opts)
@@ -102,7 +103,7 @@ func add(parent: Node, name: String, values: Array, getter: Callable, setter: Ca
 	row.add_child(value)
 	var right := _arrow(row, "next", index, 1)
 	if opts.has("open"):
-		row.add_child(Kit.icon_button(opts.get("open_icon", "menu"), opts.get("open_tip", "[whats_included]"), opts.open, arrow))
+		row.add_child(Kit.icon_button(opts.get("open_icon", "next"), opts.get("open_tip", "[whats_included]"), opts.open, arrow))
 	var r := {"name": label, "values": values, "get": getter, "set": setter, "label": value, "left": left,
 		"right": right, "row": row}
 	r.merge(opts)
@@ -254,20 +255,29 @@ func set_focus(i: int) -> void:
 
 ## Up and down move the focus, left and right step its row; whether `event` was one.
 func key(event: InputEvent) -> bool:
-	if rows.is_empty() or not (event is InputEventKey and event.pressed):
+	var to := way(event)
+	if rows.is_empty() or to == Vector2i.ZERO:
 		return false
-	match event.physical_keycode:
-		KEY_UP, KEY_W:
-			set_focus(focus - 1)
-		KEY_DOWN, KEY_S:
-			set_focus(focus + 1)
-		KEY_LEFT, KEY_A:
-			step(focus, -1)
-		KEY_RIGHT, KEY_D:
-			step(focus, 1)
-		_:
-			return false
+	if to.y != 0:
+		set_focus(focus + to.y)
+	else:
+		step(focus, to.x)
 	return true
+
+
+## The way a key pressed points on a list or a page: x right, y down, zero for any other key.
+static func way(event: InputEvent) -> Vector2i:
+	if event is InputEventKey and event.pressed:
+		match event.physical_keycode:
+			KEY_UP, KEY_W:
+				return Vector2i.UP
+			KEY_DOWN, KEY_S:
+				return Vector2i.DOWN
+			KEY_LEFT, KEY_A:
+				return Vector2i.LEFT
+			KEY_RIGHT, KEY_D:
+				return Vector2i.RIGHT
+	return Vector2i.ZERO
 
 
 func _name(name: String, opts: Dictionary) -> Label:
@@ -275,6 +285,8 @@ func _name(name: String, opts: Dictionary) -> Label:
 	label.custom_minimum_size = Vector2(opts.get("name_width", name_width), 0)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if opts.get("as_is", false):
+		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	if opts.get("wrap", false):
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	else:

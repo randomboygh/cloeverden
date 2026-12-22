@@ -5,7 +5,7 @@ extends RefCounted
 ## out by core's record (DEFAULT) as the loaded bundles patch it; a generator copies the
 ## numbers into its fields when it is made (LandBase._terrain), so a hot reload changes only
 ## the worlds made after it. Shared: the server and the client lay the land out alike (the
-## mods' hash of `hello` makes sure they read the same).
+## mods' hash a game joins with makes sure they read the same).
 
 const Content := preload("res://src/shared/content/content.gd")
 

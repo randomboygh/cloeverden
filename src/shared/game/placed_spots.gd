@@ -27,10 +27,16 @@ var _ghosts = null
 var _ghost_self := {}
 
 
+## Whether cell `c` is air on solid ground with nothing standing in it: no thing, ladder or light, nor
+## the way of a door standing open (a cross; a death's sack, Sacks).
+func bare(c: Vector3i) -> bool:
+	return world.get_cell(c.x, c.y, c.z) == Mat.AIR and world.is_solid(c.x, c.y - 1, c.z) \
+			and not world.blockers.has(c) and not world.ladders.has(c) and light_at(c).is_empty() and not _in_open_door(c)
+
+
 ## Whether a cross can stand in cell `c` (see put_grave).
 func _grave_fits(c: Vector3i, people: Array) -> bool:
-	if world.get_cell(c.x, c.y, c.z) != Mat.AIR or not world.is_solid(c.x, c.y - 1, c.z) \
-			or world.blockers.has(c) or world.ladders.has(c) or not light_at(c).is_empty() or _in_open_door(c):
+	if not bare(c):
 		return false
 	for who in people:
 		if who.overlaps_cell(c):
@@ -125,8 +131,9 @@ func _hung_turn(id: String, spot: Variant, turn: int) -> int:
 	if spot == null or rest_of(id) != ON_WALL:
 		return turn
 	for k in 4:
-		if _solid(spot + SIDES[posmod(turn + k, 4)]):
-			return posmod(turn + k, 4)
+		var t := posmod(turn + k, 4)
+		if _behind(id, spot, t).any(_solid):
+			return t
 	return turn
 
 

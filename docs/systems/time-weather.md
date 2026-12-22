@@ -15,7 +15,9 @@ device's time, the season by the calendar and real weather.
   cloudy sky, a sand storm for a downpour, thunderstorm, hail or blizzard; `dry_in`, `dry_sand`, `dry_wind`: the
   server's rules where it matters, the walk's pace, getting wet and chilled, rain into the bag, fires and rain
   catchers, the events noticed), `daylight()`, `day_share()`,
-  `sun_time()`, `sunrise()` / `sunset()`, `moon_phase_light`, `wind_dir()`, `set_weather`, `settle_weather`,
+  `sun_time()`, `sunrise()` / `sunset()`, `moon_phase_light`, `moon()`, `overcast()`, `moonlight(of)`, `sky_light(of)` (how
+  bright the open sky is, 0 on a night with no moon: `Sky` draws by it, and by it the server knows who is seen in the dark,
+  `sight.gd`), `wind_dir()`, `set_weather`, `settle_weather`,
   `set_real_weather`, `ground_fog`, `ice`; snow on the ground (`snow`) grows only while snow falls harder than
   `SNOW_FALLS`, by `SNOW_LAYS` × snowfall² a day (a snowfall whitens the ground in a quarter of a day, a blizzard
   in about a tenth), stays in winter between snowfalls and melts out of winter by `SNOW_MELT` a game day (a full cover in a day, the ice
@@ -37,6 +39,9 @@ device's time, the season by the calendar and real weather.
   back: `unpack_chunk` by the chunk's saved `spring`, `put_light` by the light layer's; audit DATA-101, SIM-104); `warm_days` — how many days of non-winter have begun (nature grows by them,
   `WorldActions.step_nature`); `soak` and `shrooms` — rain soaks the ground for `SOAK_DAYS`, once it stops the plants with `after_rain` (a puffball) grow on it in `SHROOM_GROW` days and wither `SHROOM_FADE` days after it dries (at once in the frost); `shroom_size(shrooms, x, z)` — how grown they are on a column, each column sooner or later (`grass.gdshader` sums the same); `autumn_wave(season, part)` — autumn's wave of the plants with `autumn` (honey fungus, porcini, chanterelles, fly agaric): it rises over the first `AUTUMN_UP` of autumn and goes over its last `AUTUMN_DOWN`, read by `shroom_size` as `shrooms` is (`Sky` sets the global `autumn_shrooms`); `to_dict` / `from_dict` (saving: the time, the season and also the weather by its id, `weather_left`, its strengths now, the clouds and what lies on the ground — `snow`, `wet`, `puddles`; a pin of the playtest page or the real weather is not kept), `snapshot` / `from_snapshot` (everything the
   clock shows, the fields `SNAPSHOT`, for the client's copy).
+- `calendar` (`src/shared/game/calendar.gd`) — the rare phenomena that run now, the steppe in bloom: looked at with each
+  step of the clock (`look_at_calendar`), by the world's seed and the year (`springs`), saved by nothing; `bloom_size`,
+  `bloom_place` — how grown their plants are on a column. All of it in [phenomena.md](phenomena.md).
 - Weather to come (ideas queue 2в, item 5): the weathers after this one are rolled `FORECAST_DAYS` ahead
   (`ahead`: [index, days] each, by the season they will come in, `_season_in`; `_fill_ahead`, `_roll`) and the next
   weather is the first of them (`_next_weather`; a season set by hand rolls them again); the save keeps them

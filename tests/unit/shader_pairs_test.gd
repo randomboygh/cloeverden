@@ -10,11 +10,13 @@ const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const FireShadows := preload("res://src/client/view/fire_shadows.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
+const WoodShade := preload("res://src/client/world/wood_shade.gd")
 
 const COMMON := "res://shaders/common.gdshaderinc"
 const GROUND := "res://shaders/ground.gdshaderinc"
 const TREE := "res://shaders/tree_volume.gdshader"
 const WORLD := "res://shaders/world.gdshader"
+const GRASS := "res://shaders/grass.gdshader"
 
 
 func run() -> void:
@@ -30,6 +32,8 @@ func run() -> void:
 	_pair(ground, "PRINT_SHORT", Tracks.SHORT, "the b of a print on a house's floor")
 	_pair(ground, "PRINT_SHORT_LIFE", Tracks.SHORT_LIFE, "the life of a print on a house's floor")
 	_pair(tree, "WOOD_AT", TreeVolumes.WOOD_AT, "the wood's row in a tree's ramp")
+	_pair(land, "WOOD_REACH", WoodShade.REACH, "the columns a trunk's shadow reaches")
+	_pair(land, "WOOD_LONG", WoodShade.LONG, "the first code of a lying log's mark")
 	var life := _list(ground, "PRINT_LIFE")
 	_check(life.size() == Tracks.LIFE.size() and _same_list(life, Tracks.LIFE), "the prints' lifetimes: %s" % [life])
 	_pair(common, "LIGHT_FALLOFF", FireShadows.FALLOFF, "the fire light's falloff")
@@ -37,6 +41,28 @@ func run() -> void:
 	_pair(land, "SHADED_VOXEL", ChunkMesher.SHADED_VOXEL, "the flag of a voxel its model shades")
 	_pair(land, "ROOM_VOXEL", ChunkMesher.ROOM_VOXEL, "the flag of a thing in a room")
 	_pair(land, "LIGHT_VOXEL", ChunkMesher.LIGHT_VOXEL, "the flag of a light set down or hung")
+	_pair(land, "SHADE_SHAPE", ChunkMesher.SHADE_SHAPE, "the bits of a contact shadow's shape")
+	var grass := FileAccess.get_file_as_string(GRASS)
+	_pair(grass, "PLANT_ROW", PixelTextures.PLANT_ROW, "the plants in a row of their texture")
+	# The turn of a column in a rare phenomenon's bloom (Clock.bloom_place): the numbers of the shader's hash are those
+	# of the clock's, or the flowers drawn are not the ones that can be picked.
+	var shown := _numbers(_body(grass, "float bloom_place("))
+	var ruled := _numbers(_body(FileAccess.get_file_as_string("res://src/shared/game/clock.gd"), "static func bloom_place("))
+	_check(shown.size() == 7 and shown.all(func(n: String) -> bool: return n in ruled), "the bloom's hash: the shader's %s, the clock's %s" % [shown, ruled])
+
+
+## The text of the function of `code` whose head begins with `head`, up to its first empty line.
+func _body(code: String, head: String) -> String:
+	var from := code.find(head)
+	var to := code.find("\n\n", from)
+	return code.substr(code.find("\n", from), to - code.find("\n", from)) if from >= 0 else ""
+
+
+## The whole numbers in `code`, as texts, without a shader's `u`.
+func _numbers(code: String) -> Array:
+	var re := RegEx.new()
+	re.compile("\\b(\\d+)u?\\b(?!\\.)")
+	return re.search_all(code).map(func(m: RegExMatch) -> String: return m.get_string(1))
 
 
 ## `const <type> NAME = <number>;` of shader `code`: the number, or NAN when it is not there.

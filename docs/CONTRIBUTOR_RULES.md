@@ -101,7 +101,7 @@ Each in one line; the system's context doc has the detail.
   `template % values` or glued pieces (`docs/systems/lang.md`).
 - A mod's file is read only through `Content` (`real`, `text`, `file_exists`, `files_at`, `picture`, `sound`), never
   by `FileAccess` at `Content.ROOT`: on a server with other mods the file is one taken from it (decision 189,
-  `Content.serve`). `hello` names the hash of the mods' files: a test's hello has six args.
+  `Content.serve`). `enter` (`Socket.hello`'s `mods`) names the hash of the mods' files.
 - Art: the source of a drawing (the frames as rows of letters, the generator that turns them into a table or a
   picture) lives in `tools/art/<topic>/` with a README of its commands, never only in the library, which keeps the
   references and the reviews. A picture or sound made or finished by hand is named in its bundle's `hand` list
@@ -116,6 +116,11 @@ Each in one line; the system's context doc has the detail.
   `Mat.remap`.
 - Audio buses live in `default_bus_layout.tres` (a bus added later is silent on the web);
   `tools/web_patch.py` patches the web audio loop and the garbage the engine makes each frame (time, names): re-check it on an engine upgrade.
+- The engine's own physics is off (`physics/2d/physics_engine`, `physics/3d/physics_engine` = `Dummy` in
+  `project.godot`): its bodies, areas, shapes and rays do nothing. The game walks its own bodies
+  (`src/shared/game/body.gd`), and in a build without worker threads, the browser's, the engine never frees the group
+  tasks it starts, four at every step of its physics: some 65 MB more an hour (2026-12-22). For the same reason the
+  browser culls in one piece (`threaded_cull_minimum_instances.web`).
 - A JS snippet run from GDScript must be strict and must not touch `arguments` in a wrapper with named
   params: that makes an object per call.
 - Web touch also arrives as mouse motion: `controls.input` treats it as a mouse only with no finger

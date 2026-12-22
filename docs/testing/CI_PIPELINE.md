@@ -8,7 +8,7 @@ run the same locally — [TESTING_GUIDE.md](TESTING_GUIDE.md). A Russian copy:
 
 | Event | What goes |
 |---|---|
-| A PR (opened, a new push, reopened, a label set) | everything except, by the job `changes`: the check in a browser, if the PR does not touch what the browser shows differently (the label `smoke` turns it on); the way to every recipe (`progress`), if the PR touches neither the content nor crafting: the mods' `data/`, `bundle.yaml`, `mod.yaml`, `src/shared/content/`, the hands' `actions_*.gd`, `world_actions`, `workshop`, `placed` and its parts `placed_*`, `craft_queue`, `inventory`, `felling`, `fishing`, `quality`, `storms` (the wash-up's items), `vitals`, `character_needs` (audit TEST-106), the test itself, `run_all.sh`, `.github/` (the jobs `progress (…)` then pass at once with their steps skipped; a rule elsewhere that cuts the way shows in `main`'s run, and the first red run names the merge); the Windows, Linux and Android packages (`pc`, `android`), which nothing on a PR uses, if the PR does not touch their export: `export_presets.cfg`, `project.godot`, `icon.png`, `tools/build_info.py`, `tools/content_cache.gd`, `.github/` (the jobs are skipped, which a required check counts as passed). The label `full` turns everything on |
+| A PR (opened, a new push, reopened, a label set) | everything except, by the job `changes`: the check in a browser, if the PR does not touch what the browser shows differently (the label `smoke` turns it on); the way to every recipe (`progress`), if the PR touches neither the content nor crafting: the mods' `data/`, `bundle.yaml`, `mod.yaml`, `src/shared/content/`, the hands' `actions_*.gd`, `world_actions`, `workshop`, `placed` and its parts `placed_*`, `craft_queue`, `inventory`, `felling`, `fishing`, `quality`, `storms` (the wash-up's items), `vitals`, `character_needs` (audit TEST-106), the test itself, `run_all.sh`, `.github/` (the jobs `progress (…)` then pass at once with their steps skipped; a rule elsewhere that cuts the way shows in `main`'s run, and the first red run names the merge); the Windows, Linux and Android packages (`pc`, `android`), which nothing on a PR uses, if the PR does not touch their export: `export_presets.cfg`, `project.godot`, `icon.png`, `tools/build_info.py`, `tools/content_cache.gd`, `tools/shader_names.gd`, `src/client/view/shader_entries.gd`, `.github/` (the jobs are skipped, which a required check counts as passed). The label `full` turns everything on |
 | A push to `main` (a PR's merge) | everything, always: `main` is the safety net for what a PR skipped and for two PRs green apart that break together (#513 + #514); if all jobs succeed — publishing. The one exception: when every file changed since the release marked Latest is docs (`docs/`, a Markdown file at the root, the PR template: none goes into a build, `tools/docs_only.py`), the job `changes` says `build=false` and only `lint` runs — no tests, builds, release or deploy (the PR's run checked the docs; #949 alone took 13 minutes and made a 169 MB release) |
 | By hand: Actions → Test and build → Run workflow | everything, as in `main`, with no publishing (it is only for `main`) |
 | By hand: Actions → Playtest server → Run workflow | not a check: `.github/workflows/playtest.yml` runs the game's server from `main` behind a Cloudflare tunnel for the given minutes (up to 300) with bots (`--join … --bot`, `src/client/input/bot.gd`; by default the test world, 3 bots, 120 minutes, free items), the link for a phone is in the step «Link for the phone: open this step» and in the status `playtest-link`, the game finds it itself («Testing» → «Join the test server»); the world is not saved |
@@ -22,19 +22,20 @@ to the end, and a breakage does not hide behind the next merge (before, the run 
 
 ## Jobs
 
-All jobs go in parallel, each on its own machine (except `smoke`, which waits for the web build, and
+All jobs go in parallel, each on its own machine (except `smoke` and `phone`, which wait for the web build, and
 publishing, which waits for everything). The fast ones fail first.
 
 | Job | What it does | Time | Blocks |
 |---|---|---|---|
 | `lint` | `tools/lint.py` (rules of scripts and texts, Python, shell, JS, JSON, workflow, the files `hand` lists exist), `tools/doc_index.py --check` (paths in documents, freshness of the code index) `tools/lang_check.py --strict en,ru` (every key exists in English and Russian, there is no Russian text in the code) and `tests/run_server_script_test.sh` (the release's server start script `assets/pc/run-server.sh` with a stand-in game: restarts after a crash, stops, logs); without Godot | ~10 s | yes |
-| `checks` | `parse` (every script compiles, `tools/parse_check.gd`), `validate` (the mods' data and each bundle separately), `report` (freshness of `docs/generated/content-*.md`), `balance` (freshness of `docs/balance/GAME_BALANCE_TABLES.md`, `tools/balance_report.gd --check`) | ~1 min | yes |
-| `tests` | `run_tests` (unit tests) and `server_test` side by side, then `save_test` by itself (it plays frame by frame and failed under load); `run_tests` is killed at 600 s (4–6 min on the slower runner) | ~4–7 min | yes |
-| `progress (hunting)`, `progress (metal)`, `progress (other)` | three parts of `progress_test` on three machines: recipes that need something got from an animal (a carcass, a fish), those that need ore, and the rest; chosen by measured time (below) | ~4.5, ~8, ~12.5 min | yes |
-| `frames` | `frame_test` alone on a machine (it measures frames) | ~1.5 min | yes |
-| `perf` | only on a PR: `tools/perf_compare.py` runs `tools/perf_probe.gd` by turns in the PR's tree and in main's (the PR's base, checked out beside it), three times each, and sets the least of each number against main's on the same runner: the mods' data loaded, a chunk made by stage, its meshes and plants, the start to the world ready, a frame among the benchmark's novelties by day and at night and in the forest (mean, 95th percentile). A table in the run's summary; over 10 % slower is a warning, over 25 % (and over a floor of ms) fails it. Not a required check: a red `perf` is looked into by the feature's thread before the merge (the user's picks 2026-12-17; CLAUDE.md «Performance of a feature») | ~6 min | no |
+| `checks` | `parse` (every script compiles, `tools/parse_check.gd`), `validate` (the mods' data and each bundle separately), `report` (freshness of `docs/generated/content-*.md`), `balance` (freshness of `docs/balance/GAME_BALANCE_TABLES.md`, `tools/balance_report.gd --check`). Then every shader drawn once (`tools/shader_check.gd`), on Mesa's drivers that draw on the processor: `shaders_android` on Android's renderer (Vulkan), `shaders_gl` on the browser's and the PC's; on a PR only when it touches what the check in a browser looks at (`changes`, `smoke`) | ~1 min, ~2 with the shaders | yes |
+| `tests` | `run_tests` (the unit tests in two parts, `run_tests_world` and `run_tests_game`, each in a copy of the tree) and `server_test` side by side, then `save_test` by itself (it plays frame by frame and failed under load); a part is killed at 600 s ([Time](#time)) | ~5–8 min | yes |
+| `progress (hunting)`, `progress (metal)`, `progress (other)` | three parts of `progress_test` on three machines: recipes that need something got from an animal (a carcass, a fish), those that need ore, and the rest; chosen by measured time (below) | ~2.5, ~2, ~4 min | yes |
+| `frames` | `frame_test` alone on a machine (it measures frames), then once more without worker threads (`frame_browser`: `-- --no-threads`, `TableLock.threads`), as in the browser, whose build has none: the land, the meshes, the saves and the log are then all made in the frames | ~3 min | yes |
+| `perf` | only on a PR: `tools/perf_compare.py` runs `tools/perf_probe.gd` by turns in the PR's tree and in main's (the PR's base, checked out beside it), three times each, and sets the least of each number against main's on the same runner: the mods' data loaded, a chunk made by stage, its meshes and plants, every script of the game compiled, the start from the scene made to the world ready, a frame among the benchmark's novelties by day and at night and in the forest (the middle one, 95th percentile), a frame of a walk through new land without worker threads (the average, 95th percentile). A table in the run's summary; over 10 % slower is a warning, over 25 % (and over a floor of ms) fails it. Not a required check: a red `perf` is looked into by the feature's thread before the merge (the user's picks 2026-12-17; CLAUDE.md «Performance of a feature») | ~7 min | no |
+| `phone` | only on a PR, after `export`: the PR's web build and main's newest one (the artifact of the commit the PR is set on, else the newest) side by side in headless Chrome as a weak phone: its processor slowed down fourfold, a phone's window, an Android browser's name (`tools/perf_browser.mjs`, `tools/perf_compare.py --browser`). Told against main's: the build's size (the pack as it is and gzipped, the engine gzipped, and under the table the kinds of files that grew in the pack), the seconds to the menu and to the world in all (both from the page opened, the wait in the menu left out), the programs of the warm-up and their time in WebGL calls, the game's code a frame standing (the middle one) and over two minutes of walking (the average), the draw calls and vertices asked for. Nothing is drawn (Chrome there draws on the processor), so no frames a second: what the GPU takes, only a phone tells. Over 10 % more is a warning; over 20 % for the size and the start (the menu, the world, the warm-up), over 25 % for a frame (and over a floor) fails it. One build against itself in CI, four runs: within 10 %, the warm-up's time in WebGL calls within 15 %; a change that small tells nothing. Not a required check, as `perf` (the user's picks 2026-12-22, decision 241) | 4.5–6 min | no |
 | `export` | the version and «What's new» (`build_info.py`), web export, the patches `web_patch.py` and `web_cache.py`; the artifact `cloeverden-web` | ~1 min | yes (for the deploy) |
-| `pc` | the Windows and Linux export; the artifacts `cloeverden-windows`, `cloeverden-linux` | ~1 min | yes (for publishing) |
+| `pc` | the Windows and Linux export, before it the names the engine's shader cache gives the 3D shaders (`tools/shader_names.gd` draws each once with Mesa under `xvfb`, [pitfalls.md](../systems/rendering/pitfalls.md)): without them the builds only start slower the first time, so on `main` its failure is a warning, on a PR it is red; the artifacts `cloeverden-windows`, `cloeverden-linux` | ~3 min | yes (for publishing) |
 | `android` | the Android APK (arm64), signed by the key from the secrets ([../systems/android.md](../systems/android.md)); the artifact `cloeverden-android` | ~2 min | yes (for publishing) |
 | `smoke (desktop / phone / upright)` | the web build in headless Chrome (`tests/browser_smoke.mjs`); the phones draw the lightest preset (`?quality=0`, `Settings.use_page_quality`), the desktop the default picture | 1–4 min | yes, when it runs |
 | `release` | only `main`: the GitHub release `v<stage>.<PR>` with the notes of `tools/release_notes.py` (the «What's new» lines since the last release) and the APK and PC builds; no release for docs only; deletes all but the 50 newest and each stage's last ([Releases](#releases)) | seconds | — |
@@ -45,7 +46,7 @@ only on green CI. So that GitHub itself does not let a red PR be merged, in the 
 (Settings → Rules → Rulesets → «main protection», https://github.com/randomboygh/cloeverden/settings/rules/27271944 →
 Require status checks to pass; there is no classic branch rule) mark the jobs `lint`, `checks`, `tests`,
 `progress (hunting)`, `progress (metal)`, `progress (other)`, `frames`, `export`, `pc`, `android`. `smoke (…)` is not put there: on a PR with
-no client changes it is skipped.
+no client changes it is skipped; nor are `perf` and `phone`, which measure (`phone` till it has proved itself).
 
 ## Releases
 
@@ -97,8 +98,8 @@ Every build of `main` that passed every job is a release on GitHub (Releases), m
 ## Security
 
 - The token's default rights are read only (`contents: read`); `changes`, `export`, `pc` also read the PR
-  (`pull-requests: read`), `release` writes a release and its tag (`contents: write`), `deploy` — Pages (`pages: write`,
-  `id-token: write`). A PR's code gets no write rights.
+  (`pull-requests: read`), `phone` takes main's web build out of its run (`actions: read`), `release` writes a release
+  and its tag (`contents: write`), `deploy` — Pages (`pages: write`, `id-token: write`). A PR's code gets no write rights.
 - The secrets: the built-in `GITHUB_TOKEN` and the Android signing key `ANDROID_KEYSTORE`,
   `ANDROID_KEYSTORE_PASSWORD` (only the `android` job reads them, and only in a build of `main`: a PR's APK is
   signed by a key made for its run; the keystore file is deleted after the export); none is printed. A PR runs
@@ -116,7 +117,7 @@ Every build of `main` that passed every job is a release on GitHub (Releases), m
   from `.github/actions/godot/SHA512-SUMS`; for a new Godot version two lines from the `SHA512-SUMS.txt` of
   its release are added there, otherwise the job fails with a clear error. The cache is keyed by the version
   and these sums.
-- `playwright-core` for the smoke test is pinned by version (`1.64.1`), with no lock file.
+- `playwright-core` for the smoke test and `phone` is pinned by version (`1.64.1`), with no lock file.
 - Every test writes to its own `user://` (`XDG_DATA_HOME`), the developer's saves are not touched; the tests
   call no external services (the server test listens on localhost:7791).
 - Checking the code and publishing are separated: only `release` and `deploy` publish, only into `main`, only
@@ -125,8 +126,8 @@ Every build of `main` that passed every job is a release on GitHub (Releases), m
 ## Time
 
 Measurements before and after — [../audit/TESTING_CI_REPORT.md](../audit/TESTING_CI_REPORT.md). The longest
-is the path to every recipe (`progress_test`); it is divided into three parts that go on three machines
-(`--part`, see `_part` in the test). Each job is limited by `timeout-minutes`, each check — by its own limit in
+are the path to every recipe (`progress_test`), divided into three parts that go on three machines
+(`--part`, see `_part` in the test), and the unit tests, in two parts on one. Each job is limited by `timeout-minutes`, each check — by its own limit in
 `tests/run_all.sh`, which warns of a check that passed past 3/4 of its limit (`::warning` on the run).
 
 How the parts were chosen (audit TEST-1, 2026-11-27). Two halves, «needs a beast» and the rest, were far from
@@ -149,6 +150,43 @@ by side on 4 cores) and on #954's PR run, each on a machine of its own:
 A part ends by naming its slowest recipes (`slowest: …`): when one passes ~1100 s (3/4 of the limit), split
 it by them again. Moving a station that only one part's recipes use into that part (the bloomery into `metal`)
 saved nothing: the first brick station a part makes pays for the clay and stone trips, whichever it is.
+
+The trips made few (2026-12-22). `other` had grown to 288 recipes and 88 trips out, and its job took 742–1370 s on
+main's last 14 runs, by the machine. Some 60 % of it was the trips. Digging never went back to where it had dug:
+each time it went on from the camp along the spiral of trips (46 of them for the sand of the glass), and at each
+place it waited until the client had built the meshes of all 121 chunks round it, though a search looks at 9 to 25.
+Now a search starts where its thing was found last (`_back_to`), makes only the land it looks at (`_make_land`), the
+nearest first (`_steps`), and a tool is made for digging only when none in the bag digs (a stone pickaxe was made 21
+times beside the copper one in `metal`). The rest of the zone and its meshes still come in the frames meanwhile, as in
+the game. The same recipes are made, the same things set down and the same few things given, by the same calls:
+
+| part | recipes | trips | the test locally | the test on CI | CI job before (14 main runs) | CI job now (#1652) |
+|---|---|---|---|---|---|---|
+| `hunting` | 54 | 14 → 3 | 109 s | 95 s | 193–365 s | 151 s |
+| `metal` | 71 | 57 → 7 | 98 s | 64 s | 462–760 s | 116 s |
+| `other` | 288 | 88 → 4 | 297 s | 185 s | 742–1370 s | 238 s |
+
+A recipe that needs something new from far off adds about a trip; what is needed again costs no new one. If a part
+nears its limit again, look first at «N trips out» in its log and at what each trip was for (`trip …` lines).
+
+The unit tests in two parts (2026-12-22). `run_tests` had grown to 56 files and 326–521 s of its 600 s on main's last 15
+runs, by the machine: the longest check of the build, and close to failing it. Half of the time is three files,
+`generation` (71–124 s), `editor` (58–92 s) and `view_trees` (25–46 s), so the parts are cut by time along the topics
+(`--part`, `WORLD` in `tests/run_tests.gd`), and both go in the job `tests` as before, on one machine of 4 cores:
+
+| part | files | checks | CI, the slowest machines | locally, all 4 cores busy |
+|---|---|---|---|---|
+| before: all in one | 56 | 20509 | 516, 521 s | 636 s |
+| `world`: the land, its meshes, the bodies in it, the picture | 16 | 2527 | 310 s | 257 s |
+| `game`: the content, the rules, the network, the interface | 40 | 17982 | 307 s | 295 s |
+
+On such a machine the whole job takes 447 s instead of 646–654 s. The three processes slow each other there
+(`generation` 162 s instead of 124 s, `server_test` 152 s instead of 107–111 s), so a third part would save little.
+
+A new file is in `game` until it is named in `WORLD`. Each part has a copy of the tree (`copy_tree` in
+`tests/run_all.sh`, a second or two): the content tests write mods into `content/`, which `server_test` beside them
+would count among the server's files, and a run of unit tests removes those of another. If a part passes 3/4 of its
+limit, look at the seconds each file prints before moving files or making a third part.
 
 ## What to do when CI is red
 
@@ -184,4 +222,4 @@ Russian (`SettingsMenu.change_text`, the field `texts` of a change; `text` is th
 `Что нового [исправлено]: Костёр больше не гаснет под крышей.` with `What's new [fixed]: A campfire no longer
 goes out under a roof.` Old PRs have only the Russian line.
 
-A frame of software WebGL in CI takes a second and more and every input event waits for a frame: keep the events in the smoke test few. FPS in CI means nothing.
+A frame of software WebGL in CI takes a second and more (the desktop's 4 to 11 s, by the machine it got) and every input event waits for a frame: keep the events in the smoke test few, and reckon a wait in the frames it lasts. A newcomer's game opens the controls card a dozen frames after the menu has gone: the desktop does its steps before it comes, the phone closes it first. FPS in CI means nothing.

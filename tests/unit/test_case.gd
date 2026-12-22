@@ -41,6 +41,7 @@ const Crafting := preload("res://src/shared/content/crafting.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const CraftQueue := preload("res://src/shared/game/craft_queue.gd")
 const Knowledge := preload("res://src/shared/game/knowledge.gd")
+const Finds := preload("res://src/shared/game/finds.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 
 var checks := 0
@@ -193,6 +194,7 @@ class Survivor extends "res://src/shared/game/character.gd":
 class Who extends RefCounted:
 	var inventory := Inventory.new()
 	var vitals := Vitals.new()
+	var finds := Finds.new()
 	var position := Vector3.ZERO
 	## The fishing line's float and a bite at it (Fishing).
 	var line := Vector3.INF
@@ -294,6 +296,91 @@ func _placed(w: WorldData) -> Placed:
 	placed.read_footprints()
 	return placed
 
+
+## The land (Territory) where player `by` holds the cells from `lo` to `hi` (x and z, whole squares of two by two:
+## `lo` even, `hi` odd) round level 1; the others may only walk there.
+func _held(by: int, lo: Vector2i, hi: Vector2i):
+	var land = load("res://src/shared/game/territory.gd").new()
+	var id: int = land.add_claim(by, {"cell": Vector3i(lo.x, 1, lo.y)}, "Аня")
+	var all := []
+	for z in range(lo.y >> 1, (hi.y >> 1) + 1):
+		for x in range(lo.x >> 1, (hi.x >> 1) + 1):
+			all.append(Vector2i(x, z))
+	land._assign(all, id)
+	return land
+
+
+## Body `body` (its world set) from `at` with the stick at `stick` for `secs` seconds, or till `there` (called with
+## where its feet are) says it came: where its feet are then, in cells.
+func _push(body, at: Vector3, stick: Vector2, secs: float, there := Callable()) -> Vector3:
+	body.move_input = stick
+	for i in int(secs * 60.0):
+		at = body.step(at * WorldData.CELL, 1.0 / 60.0, false) / WorldData.CELL
+		if there.is_valid() and there.call(at):
+			break
+	return at
+
+
+## The ladders of world `w`, each [the cell of its foot, the level over its top link, the way to its back].
+func _ladders(w: WorldData) -> Array:
+	var out := []
+	for foot: Vector3i in w.ladders:
+		if w.ladders.has(foot + Vector3i.DOWN):
+			continue
+		var top := foot.y + 1
+		while w.ladders.has(Vector3i(foot.x, top, foot.z)):
+			top += 1
+		var side: Vector3i = Placed.SIDES[w.ladders[foot]]
+		out.append([foot, top, Vector2(side.x, side.z)])
+	return out
+
+
+## Up ladder `l` (_ladders) of world `w`: walked to from the cell before its foot, or from one beside it where there is
+## no way from there, then the stick held toward it for `secs` seconds or till `there` (_push): [the body, where its
+## feet are then].
+func _up_ladder(w: WorldData, l: Array, secs: float, there := Callable()) -> Array:
+	var body := Body.new()
+	body.world = w
+	body.on_ground = true
+	var foot := Vector3(l[0]) + Vector3(0.5, 0.0, 0.5)
+	for way: Vector2 in [l[2], l[2].orthogonal(), -l[2].orthogonal()]:
+		var from := foot - Vector3(way.x, 0.0, way.y)
+		if body.standing(from * WorldData.CELL) and not body._collides(from):
+			var at := _push(body, from, way, 0.5, func(p: Vector3) -> bool: return p.floor() == foot.floor())
+			return [body, _push(body, at, l[2], secs, there)]
+	return [body, foot]
+
+
+## The ladders of world `w` a body does not use by the stick alone, each told by its foot and where the body stopped on
+## each way tried: up it from its foot (_up_ladder), off it at the top onto a floor on some side, back to it and down to
+## the foot.
+func _ladders_barred(w: WorldData) -> Array:
+	var out := []
+	for l: Array in _ladders(w):
+		var foot: Vector3i = l[0]
+		var top: int = l[1]
+		var back: Vector2 = l[2]
+		var secs := (top - foot.y) / Body.CLIMB_SPEED + 1.0
+		var on_it := func(p: Vector3) -> bool: return floori(p.x) == foot.x and floori(p.z) == foot.z
+		var stopped := []
+		for way: Vector2 in [back, -back, back.orthogonal(), -back.orthogonal()]:
+			var up := _up_ladder(w, l, secs, func(p: Vector3) -> bool: return p.y >= top)
+			var body = up[0]
+			var at: Vector3 = up[1]
+			if at.y >= top:
+				var off := func(p: Vector3) -> bool: return body.on_ground and not body.climbing and not on_it.call(p)
+				at = _push(body, at, way, 0.6, off)
+				if at.y >= top and off.call(at):
+					at = _push(body, at, -way, 0.6, on_it)
+					at = _push(body, at, -back, secs, func(p: Vector3) -> bool: return p.y <= foot.y)
+					if at.y <= foot.y:
+						break
+			stopped.append(at)
+		if stopped.size() == 4:
+			out.append("%s of %d: %s" % [foot, top - foot.y, stopped])
+	return out
+
+
 ## Grows a tree of species record `s` with its trunk on cell x, y, z in the shape trees had
 ## before they were drawn as pictures (a trunk of its most logs under a ball of crown
 ## points) and gives the crown's points for Growth.fill: an old world's tree, for the
@@ -323,3 +410,54 @@ func _walks_north(w: WorldData, from: Vector3, past: float) -> bool:
 	for i in 120:
 		at = body.step(at, 1.0 / 60.0, false)
 	return at.z / WorldData.CELL < past
+
+
+## The flights of steps in world `w` that lead nowhere, each told by its first step: `steps` is the cell of a step -> the
+## side it rises to (Placed.SIDES). A body goes onto a flight from the cell before its first step, or jumps onto it from
+## beside it (one that begins at a wall), walks up and at the top off it, ahead or to a side, onto a floor.
+func _unclimbed(w: WorldData, steps: Dictionary) -> Array:
+	var out := []
+	for c: Vector3i in steps:
+		var ahead: Vector3i = Placed.SIDES[steps[c]]
+		if steps.get(c - ahead + Vector3i.DOWN, -1) == steps[c]:
+			continue
+		var n := 1
+		while steps.get(c + (ahead + Vector3i.UP) * n, -1) == steps[c]:
+			n += 1
+		var aside := Vector3i(ahead.z, 0, ahead.x)
+		if not [c - ahead, c + aside, c - aside].any(func(from: Vector3i) -> bool: return _climbs(w, c, ahead, n, from)):
+			out.append("%d steps up from %s toward %s" % [n, c, ahead])
+	return out
+
+
+## Whether a body gets from cell `from` up the flight of `n` steps that begins at cell `c` and rises toward `ahead`, and
+## off it (_unclimbed).
+func _climbs(w: WorldData, c: Vector3i, ahead: Vector3i, n: int, from: Vector3i) -> bool:
+	if w.is_solid(from.x, from.y, from.z) or w.blockers.has(from):
+		return false
+	var body := Body.new()
+	body.world = w
+	body.on_ground = true
+	var at := (Vector3(from) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL
+	var top := (c.y + n - 0.01) * WorldData.CELL
+	var beside := from != c - ahead
+	for i in 180:
+		# From beside it to its middle line first, then along that.
+		var off := Vector3(c) + Vector3(0.5, 0.0, 0.5) - at / WorldData.CELL
+		var across := Vector2(off.x * absf(ahead.z), off.z * absf(ahead.x))
+		beside = beside and across.length() > 0.06
+		body.move_input = across.normalized() if beside else (Vector2(ahead.x, ahead.z) + across).limit_length(1.0)
+		at = body.step(at, 1.0 / 60.0, beside)
+		if body.on_ground and at.y >= top:
+			break
+	return at.y >= top and [ahead, Vector3i(ahead.z, 0, ahead.x), -Vector3i(ahead.z, 0, ahead.x)].any(func(way: Vector3i) -> bool:
+		var off_it := Body.new()
+		off_it.world = w
+		off_it.on_ground = true
+		off_it.move_input = Vector2(way.x, way.z)
+		var p := at
+		for i in 40:
+			p = off_it.step(p, 1.0 / 60.0, false)
+			if off_it.on_ground and absf(p.y - at.y) < 0.6 * WorldData.CELL and (p - at).dot(Vector3(way)) > 0.9 * WorldData.CELL:
+				return true
+		return false)

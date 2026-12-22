@@ -34,6 +34,8 @@ func run() -> void:
 	_test_roofs_built()
 	_test_copy()
 	_test_copy_openings()
+	_test_copy_sunk()
+	_test_copy_of_demo()
 	_test_copy_reads_back()
 	_test_held_copy()
 	_test_copy_ground()
@@ -320,7 +322,7 @@ func _test_build_from_chests() -> void:
 			w.set_cell(x, 0, z, Mat.STONE)
 	var placed := Placed.new()
 	placed.world = w
-	placed.territory = ChestsKept.new()
+	placed.territory = _held(9, Vector2i(30, 0), Vector2i(47, 47))
 	var plans := Plans.new()
 	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
 	actions.plans = plans
@@ -1147,15 +1149,6 @@ func _test_undo() -> void:
 		"a step far off is not done; it waits, and the player is told")
 
 
-## Land whose chests in its claim (cells with x of 30 and more) are someone else's.
-class ChestsKept:
-	func claim_at(c: Vector3i) -> Dictionary:
-		return {"by": 9} if c.x >= 30 else {}
-
-	func allowed(claim: Dictionary, _id: int, action: String) -> bool:
-		return claim.is_empty() or action != "chests"
-
-
 ## A roof over a rectangle (Plans.roof, backlog 2з item 6): a shed, a gable, a hipped roof of
 ## ramps rising a level a cell, its gable ends walled in; drawn on walls and built.
 func _test_roofs() -> void:
@@ -1412,6 +1405,61 @@ func _test_copy_openings() -> void:
 	_check(wrong.is_empty(), "turned any way and mirrored it is laid whole and built: %s" % [wrong])
 
 
+## A copy of a floor that lies in the ground, in place of its top, goes into the ground again however big the floor is
+## (its inner cells have no ground beside them), of one on the ground onto it. What no one sets down (a drum lying in the
+## demo world) is left out, or the server would refuse the whole copy.
+func _test_copy_sunk() -> void:
+	for level in [SOIL, SOIL + 1]:
+		var w := _soil(24)
+		for x in range(6, 18):
+			for z in range(6, 14):
+				w.set_cell(x, level, z, Mat.index(PLANKS))
+		var placed := _placed(w)
+		placed.put("tools:drum", Vector3i(8, level + 1, 8))
+		placed.put("tools:chest", Vector3i(12, level + 1, 8))
+		var got := Plans.capture(w, placed, null, Vector3i(5, SOIL, 5), Vector3i(18, SOIL, 14))
+		var packed := Plans.pack(got)
+		_check(got.blocks.size() == 96 and got.sunk == SOIL + 1 - level and got.things.map(func(t: Array) -> String: return t[0]) == ["tools:chest"]
+			and not Plans.read_copy(packed[0], packed[1], packed[2], placed).is_empty(),
+			"a floor %s copied: %d levels in the ground, things %s" % ["in the ground" if level == SOIL else "on it", got.sunk, got.things])
+
+
+## Houses of the demo world copied as a player does, the box drawn round their eaves: each goes into the ground as it
+## stood and is built to its last block and thing, its stairs (a thing no one can make until 2026-12-22) blocks climbed.
+func _test_copy_of_demo() -> void:
+	var gen = load("res://src/shared/world/demo_world.gd").new(WorldStore.DEMO_SEED, 48, {})
+	var w: WorldData = gen.world
+	var things: Array = gen.plan_things()
+	var wrong: Array = []
+	for use: String in ["home", "inn", "bell_tower"]:
+		var h: Dictionary = gen.parts.filter(func(p: Dictionary) -> bool: return p.get("use", "") == use and p.storeys > 1)[0]
+		var box: Rect2i = h.box
+		gen.generate_area(WorldData.chunk_key(box.position.x, box.position.y), WorldData.chunk_key(box.end.x, box.end.y) + Vector2i.ONE)
+		var placed := _placed(w)
+		for t: Array in things:
+			if box.has_point(Vector2i(t[1].x, t[1].z)):
+				placed.put_plan(t)
+		var level: int = gen.ground_at(box.get_center().x, box.get_center().y)
+		var got := Plans.capture(w, placed, null, Vector3i(box.position.x, level, box.position.y),
+			Vector3i(box.end.x - 1, level, box.end.y - 1))
+		var packed := Plans.pack(got)
+		var copy := Plans.read_copy(packed[0], packed[1], packed[2], placed)
+		if copy.is_empty():
+			wrong.append("%s refused" % use)
+			continue
+		var laid := _setting(_soil(maxi(got.size.x, got.size.z) + 20))
+		laid.plans.paste(laid.actions, laid.who, Vector3i(10, SOIL + 1 - int(got.sunk), 10), copy, true, int(got.sunk))
+		var steps := {}
+		for c: Vector3i in laid.plans.cells:
+			if laid.plans.form_at(c) & 3 == WorldData.FORM_STAIRS:
+				steps[c] = laid.plans.form_at(c) >> 2 & 3
+		var left := _build_out(laid)
+		if got.sunk != 1 or not left.is_empty() or steps.is_empty() or not laid.who.said.is_empty():
+			wrong.append("%s: %d levels in the ground, %d steps, left %s, said %s" % [use, got.sunk, steps.size(), left, laid.who.said])
+		wrong.append_array(_unclimbed(laid.world, steps).map(func(f: String) -> String: return "%s: no way up its %s" % [use, f]))
+	_check(wrong.is_empty(), "houses copied from the demo world are laid as they stood and built to the end: %s" % [wrong])
+
+
 ## Whatever a copy takes the server reads back (Plans.read_copy): every thing that can be set down, by itself, set any
 ## way round, the copy turned any way and mirrored, its cells where the copy says.
 func _test_copy_reads_back() -> void:
@@ -1606,7 +1654,8 @@ func _test_copy_ground() -> void:
 
 
 ## Each of the ready blueprints, furnished, turned and mirrored one way or another, is laid whole on natural ground (the
-## water's over a stream) and built to its last block and thing, each where it was drawn.
+## water's over a stream) and built to its last block and thing, each where it was drawn; a body climbs its ladders and
+## walks up its stairs.
 func _test_ready_built() -> void:
 	var wrong: Array = []
 	for i in Blueprints.ALL.size():
@@ -1619,20 +1668,54 @@ func _test_ready_built() -> void:
 		var laid := _setting(w)
 		laid.who.skills = Levels.new()
 		laid.who.skills.at = 10
-		laid.plans.lay_ready(laid.actions, laid.who, Vector3i(4, SOIL + 1 - int(got.sunk), 4), r.id, i % 4, i % 3 == 0, 1, {}, true, true)
+		# The steps of the embankment go down into the stream, east of it.
+		var turn := 3 if r.id == "core:embankment" else i % 4
+		laid.plans.lay_ready(laid.actions, laid.who, Vector3i(4, SOIL + 1 - int(got.sunk), 4), r.id, turn, i % 3 == 0, 1, {}, true, true)
 		laid.who.skills = null
 		if not laid.who.said.is_empty() or laid.plans.things.size() < got.things.size():
 			wrong.append("%s: %d of %d things laid, %s" % [r.id, laid.plans.things.size(), got.things.size(), laid.who.said])
 		var drawn: Dictionary = laid.plans.cells.duplicate()
+		var forms := {}
+		var steps := {}
+		for c: Vector3i in drawn:
+			forms[c] = laid.plans.form_at(c)
+			if forms[c] & 3 == WorldData.FORM_STAIRS:
+				steps[c] = forms[c] >> 2 & 3
 		var left := _build_out(laid)
 		if not left.is_empty():
 			wrong.append("%s: %s left of %d cells" % [r.id, left, drawn.size()])
+		wrong.append_array(_ladders_wrong(laid).map(func(l: String) -> String: return "%s: ladder at %s" % [r.id, l]))
 		for c: Vector3i in drawn:
 			var block := Mat.index(Items.get_item(drawn[c]).get("place", "")) if drawn[c] != Plans.CUT else Mat.AIR
-			if block >= 0 and w.get_cell(c.x, c.y, c.z) != block:
-				wrong.append("%s: %s at %s" % [r.id, Mat.IDS[w.get_cell(c.x, c.y, c.z)], c])
+			if block >= 0 and (w.get_cell(c.x, c.y, c.z) != block or w.form_at(c.x, c.y, c.z) != forms[c]):
+				wrong.append("%s: %s of form %d at %s" % [r.id, Mat.IDS[w.get_cell(c.x, c.y, c.z)], w.form_at(c.x, c.y, c.z), c])
 				break
-	_check(wrong.is_empty(), "every ready blueprint is laid whole and built to its end: %s" % [wrong])
+		for e: Dictionary in laid.who.placed.things:
+			laid.who.placed.swing(laid.who, e)
+		wrong.append_array(_unclimbed(w, steps).map(func(f: String) -> String: return "%s: no way up its %s" % [r.id, f]))
+	_check(wrong.is_empty(), "every ready blueprint is laid whole and built to its end, its stairs and ladders climbed with the furniture in: %s" % [wrong])
+
+
+## The ladders of the building built from `laid` (_setting) that do not do, its doors and hatches open meanwhile: the
+## stick alone does not take a body up and down them (_ladders_barred), or held on a moment at the top it walks the
+## body off an edge.
+func _ladders_wrong(laid: Dictionary) -> Array:
+	var placed: Placed = laid.who.placed
+	if laid.world.ladders.is_empty():
+		return []
+	# Out of the doorways, or a door would not shut.
+	laid.who.position = Vector3(1.5, SOIL + 1.0, 1.5) * WorldData.CELL
+	var doors := placed.things.filter(func(e: Dictionary) -> bool: return Placed.is_door(e) and not e.open)
+	for e: Dictionary in doors:
+		placed.swing(laid.who, e)
+	var out := _ladders_barred(laid.world)
+	for l: Array in _ladders(laid.world):
+		var at: Vector3 = _up_ladder(laid.world, l, (l[1] - l[0].y) / Body.CLIMB_SPEED + 0.8)[1]
+		if at.y < l[1]:
+			out.append("%s: held on, the stick leads off an edge to %s" % [l[0], at])
+	for e: Dictionary in doors:
+		placed.swing(laid.who, e)
+	return out
 
 
 ## The top level of the natural ground of _soil.

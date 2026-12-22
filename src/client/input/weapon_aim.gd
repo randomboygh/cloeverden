@@ -390,6 +390,13 @@ func _near_point(point: Vector3) -> Dictionary:
 	return best
 
 
+## The player told of as number `was` till now, a shape in the dark, is player `id` (Others.known_as): the aim locked on
+## them stays so.
+func known_as(was: int, id: int) -> void:
+	if target.get("person", 0) == was:
+		target = {"person": id}
+
+
 ## Where the target locked on stands now (its body's middle), INF when it is gone or too far to keep.
 func _target_at() -> Vector3:
 	var at := Vector3.INF

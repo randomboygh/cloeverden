@@ -203,6 +203,21 @@ func may_here(claim: Dictionary) -> Array:
 	return out
 
 
+## Whether the land lets the player build where the thing set down at `cell` (its north-west cell) stands, so write
+## on it, paint it, take its books: asked as the server asks it (Placed.lets).
+func may_build_on(cell: Vector3i) -> bool:
+	var e: Dictionary = game.placed.at(cell)
+	var on: Vector3i = copy.cell_of(game.placed.stands_on(e), e.get("by", 0)) if not e.is_empty() else cell
+	return copy.allowed(copy.claim_at(on), me(), "build")
+
+
+## Whether placed thing `e` is another player's on land nobody claimed, which the eraser takes only within the hand's
+## reach: asked as the server asks it (Placed.strangers).
+func strangers(e: Dictionary) -> bool:
+	var by: int = int(e.get("by", 0))
+	return by != 0 and not mine(by) and copy.claim_at(copy.cell_of(game.placed.stands_on(e), by)).is_empty()
+
+
 ## The claim at square `sq` ({} for none).
 func claim_of(sq: Vector2i) -> Dictionary:
 	var id: int = copy.squares.get(sq, 0)

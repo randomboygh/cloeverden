@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/poppy_baking/bundle.yaml
+"[plants.poppy_baking.bundle]": "Poppy-seed baking"
+
+# content/plants/poppy_baking/data/items.yaml
+"[plants.items.poppy_bun]": "Poppy-seed roll"
+"[plants.items.poppy_bun.about]": "Baked in the oven from flour and the poppy seeds of the steppe in bloom. Filling."
+
+# content/plants/poppy_baking/data/recipes.yaml
+"[plants.recipes.poppy_bun]": "Poppy-seed roll"

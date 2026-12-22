@@ -56,6 +56,8 @@ const CHECK_TEXT := {
 		"put it in a biome (`trees`, `bushes`) or give an item that plants or sows it, and a way to that item"],
 	"no_food": ["No food", "nothing an animal eats (`likes`) grows in the world",
 		"give the plant a place in the world or fix `likes`"],
+	"unbuildable": ["Blueprint never finished", "a ready blueprint asks for a block or a thing no one can make or find (what only a special source gives counts as such): its ghost stays a ghost",
+		"another block or thing in the blueprint, or a recipe or a source in the world for what it asks for"],
 	"cycle": ["Closed circle", "each thing of the circle needs the next, and the circle cannot be entered from outside",
 		"a way to one thing of the circle without the others: another recipe, a source in the world, a tool earlier"],
 	"early_era": ["Era before its way", "the item's `era` is earlier than the one it can be had in: a recipe needs a thing of a later era, or only a tool of a later era gets it",
@@ -72,6 +74,10 @@ const CHECK_TEXT := {
 		"a role in a biome or an item with `place`"],
 	"long_chain": ["Long chain", "the thing is farther from the start than its era expects (the era's `depth`): a long chain for an early step",
 		"a shorter chain, a later `era` for the thing or a larger `depth` for the era"],
+	"early_station": ["Station before its recipes", "the station can be made at its skill level, and none of the recipes at it is open then: whoever builds it can do nothing there",
+		"the station's `skill` and `level` as those of its first recipe, or that recipe open earlier"],
+	"early_recipe": ["Recipe before its station", "the recipe opens at a lower level of the same skill than the station it is made at",
+		"the recipe's `level` no lower than its station's, or another station"],
 }
 
 ## The graph of the full set, and the problems of the loader and the registries in it.
@@ -790,6 +796,8 @@ func _finding(f: Dictionary) -> String:
 		"long_chain":
 			var n: int = graph.era[f.keys[0]]
 			return "%s: depth %d, era «%s» expects up to %d" % [names, f.of, Eras.ERAS[n].title, Eras.ERAS[n].depth]
+		"early_station", "early_recipe":
+			return "%s: %s" % [names, _cell(f.text)]
 	if ContentGraph.CHECKS[f.check]:
 		return "%s: %s" % [names, _cell(f.text)]
 	return names

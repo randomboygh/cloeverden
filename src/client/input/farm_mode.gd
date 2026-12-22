@@ -247,6 +247,8 @@ func update(delta: float) -> void:
 	if _check_clock <= 0.0:
 		_check_clock = CHECK_TIME
 		if marks() == 0:
+			if game.plans.more_out_of_sight():
+				return
 			auto = false
 			game.hud.toast("[all_marked_work_is_done]")
 			changed.emit()

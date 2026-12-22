@@ -50,8 +50,8 @@ const MELT_WARM := 10.0
 const SPOIL_NEAR := 48
 const SPOIL_FAR := 30.0
 const Sweep := preload("res://src/shared/game/sweep.gd")
-## The days of spoiling (at the season's pace, Inventory.spoil_rate) gone by in all,
-## and the count each chest's Inventory last spoiled at (Inventory -> it).
+## The game days gone by in all and in the last step, and the count each chest's Inventory
+## last spoiled at (Inventory -> it).
 var _spoil_days := 0.0
 var _spoil_step := 0.0
 var _spoiled := {}
@@ -86,7 +86,7 @@ func burning(p: Vector3) -> Dictionary:
 ## `who` puts out campfire `e`, where the land lets them build (feeding helps anyone's fire,
 ## putting one out in a claim is the builders'). True if it was put out.
 func douse(who, e: Dictionary) -> bool:
-	if not is_fire(e) or not e.lit or territory != null and not territory.may(who, e.cell, "build"):
+	if not is_fire(e) or not e.lit or not lets(who, e, "build"):
 		return false
 	put_out(e)
 	return true
@@ -159,7 +159,7 @@ func refuel_light(who, e: Dictionary) -> bool:
 	var full := Items.refills_to(e.get("item", ""))
 	if not is_light(e) or full == "":
 		return false
-	if territory != null and not territory.may(who, e.cell, "build"):
+	if not lets(who, e, "build"):
 		return false
 	var oil := Items.lamp_oil_in(who.inventory, e.item)
 	if oil == "" or who.inventory.remove(oil, 1) < 1:
@@ -280,16 +280,16 @@ func melt(days: float, clock) -> void:
 ## chest at once.
 func spoil(days: float, winter: bool) -> void:
 	for e: Dictionary in stores:
-		_spoil_chest(e, days * Inventory.spoil_rate(winter, false))
+		_spoil_chest(e, days, Inventory.spoil_rate(winter, false))
 
 
 ## The session's step of spoil over `seconds` of play, `days` of game time: the chests
 ## near `players` spoil now, the others a share at a time with the days gone by since
 ## their last time (SPOIL_FAR).
 func step_spoil(days: float, winter: bool, seconds: float, players: Array) -> void:
-	var step := days * Inventory.spoil_rate(winter, false)
-	_spoil_days += step
-	_spoil_step = step
+	var rate := Inventory.spoil_rate(winter, false)
+	_spoil_days += days
+	_spoil_step = days
 	var done := {}
 	for who in players:
 		var at := Vector3i((who.position / CELL).floor())
@@ -297,11 +297,11 @@ func step_spoil(days: float, winter: bool, seconds: float, players: Array) -> vo
 		for e: Dictionary in near(Vector2i(at.x, at.z) - reach, Vector2i(at.x, at.z) + reach):
 			if e.items != null and not done.has(e.items):
 				done[e.items] = true
-				_spoil_since(e, step)
+				_spoil_since(e, days, rate)
 	for e: Dictionary in _spoil_walk.take(_spoil_list, seconds):
 		if not done.has(e.items) and stands(e):
 			done[e.items] = true
-			_spoil_since(e, step)
+			_spoil_since(e, days, rate)
 
 
 ## The chests for a walk of the far ones (_spoil_walk): those that have not spoiled yet
@@ -316,21 +316,22 @@ func _spoil_list() -> Array:
 
 
 ## Chest `e` spoils the days gone by since its last time (`step`, one step's, for one that
-## has not spoiled yet).
-func _spoil_since(e: Dictionary, step: float) -> void:
+## has not spoiled yet) at the season's pace `rate`.
+func _spoil_since(e: Dictionary, step: float, rate: float) -> void:
 	var since: float = _spoiled.get(e.items, _spoil_days - step)
 	_spoiled[e.items] = _spoil_days
-	_spoil_chest(e, _spoil_days - since)
+	_spoil_chest(e, _spoil_days - since, rate)
 
 
-## What chest `e` holds spoils `days` at the full pace of the season (slower under a roof
-## and deeper under the ground, keep_rate).
-## The work left in a station that works by itself (Items.alone: a drying rack, a smokehouse,
-## a compost bin) goes on the same days, a fire's only while it burns (Inventory.work).
-func _spoil_chest(e: Dictionary, days: float) -> void:
+## What chest `e` holds spoils `days` of game time at the season's pace `rate`
+## (Inventory.spoil_rate), slower under a roof and deeper under the ground (keep_rate).
+## The work left at a station to go on by itself (Items.batch: a smokehouse, a batch in a kiln) goes
+## on the same days whatever the season (as what ferments does), a fire's only while it burns,
+## faster with bellows blowing into it (Inventory.work).
+func _spoil_chest(e: Dictionary, days: float, rate: float) -> void:
 	if not e.items.works.is_empty() and (e.lit or not is_fire(e)):
-		e.items.work(days)
-	e.items.spoil(days, keep_rate(e))
+		e.items.work(days * blown(e))
+	e.items.spoil(days, rate * keep_rate(e))
 
 
 ## The pace what chest `e` holds spoils at, as a share of the full pace of the season:
@@ -402,7 +403,7 @@ func draw_water(who, e: Dictionary) -> bool:
 	if not is_catcher(e) or not "vitals" in who:
 		return false
 	# Rain water caught in a claim is taken as from its chests.
-	if territory != null and not territory.may(who, e.cell, "chests"):
+	if not lets(who, e, "chests"):
 		return false
 	var held: String = who.held()
 	if e.water < 1.0 and not (is_drip(e) and pours_into(who, held)):
@@ -487,7 +488,7 @@ func _pour_in(who, e: Dictionary, held: String) -> bool:
 func draw_from_well(who, e: Dictionary) -> bool:
 	if not is_well(e) or not "vitals" in who:
 		return false
-	if territory != null and not territory.may(who, e.cell, "chests"):
+	if not lets(who, e, "chests"):
 		return false
 	var bucket: String = Items.get_item(e.item).draws_with
 	if who.inventory.count(bucket) <= 0 and who.inventory.count(Items.get_item(bucket).get("fills_to", "")) <= 0:
@@ -511,6 +512,19 @@ func draw_from_well(who, e: Dictionary) -> bool:
 	return done
 
 
+## How many seconds of its fuel fire `e` burns a second out of the wind: 1, less with bellows
+## beside it (a forge's), which make it last longer.
+func _fuel_rate(e: Dictionary) -> float:
+	var blower := blower_of(e)
+	return 1.0 if blower.is_empty() else float(blower.blow_fuel)
+
+
+## The seconds fire `e` burns on with the fuel it holds, out of the wind and the rain; INF for one that
+## burns for ever.
+func burns_on(e: Dictionary) -> float:
+	return e.fuel / _fuel_rate(e) if Items.get_item(e.item).fuel_max > 0.0 else INF
+
+
 func _burn_fire(e: Dictionary, delta: float, rain: float, wind := 0.0) -> void:
 	if Items.get_item(e.item).fuel_max <= 0.0:
 		return
@@ -518,10 +532,7 @@ func _burn_fire(e: Dictionary, delta: float, rain: float, wind := 0.0) -> void:
 	if fan > 0.0 and (is_hearth(e) or not _in_rain(e)):
 		fan = 0.0
 	var was: float = e.fuel
-	# Bellows beside it (a forge's) make its fuel last longer.
-	var blower := blower_of(e)
-	var rate: float = 1.0 if blower.is_empty() else float(blower.blow_fuel)
-	e.fuel = maxf(0.0, was - delta * rate * (1.0 + WIND_BURN * fan))
+	e.fuel = maxf(0.0, was - delta * _fuel_rate(e) * (1.0 + WIND_BURN * fan))
 	if rain >= RAIN_HEAVY and _in_rain(e):
 		e.wet += delta * (1.0 + WIND_WET * fan)
 	else:

@@ -35,14 +35,16 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   from the stream's room, the first one in the joining flush clearing the client's copy; a thing taken out before
   its piece is not told, one placed meanwhile goes as `prop`: a big base never makes a frame past `BUFFER`,
   audit 2026-12-03 NET-101), `vessels` (rafts and boats `Vessels.record`; then `vessel` on launching and moving,
-  `vessel_gone` when taken up, `vessel_cargo` for each laden one and at each change of what one carries) and `animal` for each animal, then the accumulated `say`, `made`, `drops` (a
-  chunk), `teleport`, `knock`, `prop` (a thing placed, the record as in `to_list`), `prop_gone` (a cell),
+  `vessel_gone` when taken up, `vessel_cargo` for each laden one and at each change of what one carries) and `animal` for each animal
+  (all this whole through the loop; through a socket far less, see «The far land» below), then the accumulated `say`, `made`, `drops` (a
+  chunk), `teleport`, `knock`, `prop` (a thing placed, the record as in `to_list`), `prop_gone` (a cell and the item),
   `prop_lit` (a cell, lit), `prop_fuel` (a cell, seconds of fuel), `chest` (a cell, `Inventory.to_dict` — the
   chest's signal `changed` is connected with the cell in `bind`, not with the record), `animal` (number, kind,
   tint, place), `animal_gone`, `step` (a paw's track); at the end `snap` — the animals that stepped since the
   last `flush` and stand not where they were named (`_snapped` by number; looks only at `Wildlife.moved` and
   those born since the last snapshot, after a full `flush` — at all), and `push` (what the animals pushed the
-  body with, `Session.push_on` is taken once), and `person` / `people` / `person_gone` — other players in the zone: who they
+  body with, `Session.push_on` is taken once), and `person` / `people` / `person_gone` — other players in the zone whom the player
+  sees («Strangers in the dark» below): who they
   are (`person`, `_persons`) when that changed or they came in, before how they move (`people`, a compact entry, `_people`)
   when that changed (a dead one — left), through a socket once per `people_every` 0.05 s. The
   host calls `flush` after every request (the events come before the reply) and after every tick. `snap_every`
@@ -50,12 +52,12 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `Server.SNAP_EVERY` 0.1); an animal more than `Session.reach_for(view_half) + 1` chunks from the player is
   left out of the snapshots and its paw prints (`_far`, `_far_ones`) and told once it comes nearer, even
   standing still; `rejoin()` — the player came back on a new link: the request numbers are from one
-  again, the next `flush` is full, as on entry (the holes in the ice too, `_holes`); while a full `flush` lies ahead, `born` is not piled up (the
+  again, the next `flush` is full, as on entry; while a full `flush` lies ahead, `born` is not piled up (the
   animals come with the first player, and each would be named twice). `send_world` (set by `Server`: through a
   socket) — the link keeps the copy of the client's world: `_sent` — the chunks the client has; in every
   `flush` (`_world_events`) — `cells` by edits (`actions.cell_changed`, `actions.cells_set` — all cells of a
   felled tree, `placed.cell_changed`) in the client's chunks, the chunks whose look changed (`looks_changed`:
-  berries, a bush — the chunk is sent anew whole, the record carries `turf`, bushes, trees), `grass` — grass cells cut short (`grass_changed`), `spores` where the client holds the world, `fires` — the forest fire's columns caught or gone out (`fire_changed`; all those burning on joining), `strike` — lightning within the screen's reach (`struck`; over the loop too: `rang` — a bell within its `bell_reach`, its
+  berries, a bush — the chunk is sent anew whole, the record carries `turf`, bushes, trees), `grass` — grass cells cut short (`grass_changed`), `spores` where the client holds the world, `fires` — the forest fire's columns caught or gone out (`fire_changed`), `strike` — lightning within the screen's reach (`struck`; over the loop too: `rang` — a bell within its `bell_reach`, its
   minimap time `bell_call` only for the ringer and their team, `Placed.rang`, `_on_rang`), then the
   missing chunks of the zone around the body by its screen (`Session.reach_for(who.view_half)`, not less than
   `Session.ZONE`; each ring walked by its border only, audit NET-3; once every chunk of the zone is sent the
@@ -64,16 +66,80 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   cells of a ready chunk are no longer changed by generation — the neighbours' trees have already grown into
   it), and `forget` for chunks farther than this zone + 4; `drops` — by `actions.drops_changed` and `who.laid`,
   through a socket with the list `world.drops[key]` and only for the chunks the client holds (a chunk sent
-  carries its drops); a placed thing's state (`prop_lit`, `prop_opened`, `prop_fuel`, `prop_water`,
-  `prop_melt`, `chest`) in a chunk the client does not hold is held (`_held`) and told as it is then after that
-  chunk (`_tell_held`, audit NET-106; `prop`/`prop_gone` still go everywhere: the map shows every thing);
-  `land` is looked at on a change of claims, squares, teams or skills, else every `LAND_EVERY` 1 s (NET-107); `taken` — only through a socket (through the loop the
+  carries its drops); `land` is looked at on a change of claims, squares, teams or skills, else every `LAND_EVERY` 1 s (NET-107); `taken` — only through a socket (through the loop the
   client listens to the rule itself); `ice_holes` — by `session.ice.changed` (and on entry), through a socket with the list
-  `Ice.to_list`, which the client checks (`Ice.take_list`), through the loop empty (the world is the same).
+  `Ice.to_list` of the holes in the client's chunks, when it differs from the last told (`_holes_told`; the client checks
+  it, `Ice.take_list`), through the loop empty (the world is the same).
+  **The far land** (protocol versions 17 and 19, the rule of [NETWORK_SECURITY.md](../../security/NETWORK_SECURITY.md) «What the
+  client sees»). Through a socket a client is told of what lies out of the chunks it holds (`_sent`) only where the
+  things, vessels and land of its player and their team are; a stranger's come with their chunk, and once left behind stay
+  in the client's copy, so on its map, as they were seen last (decision 244, the user's pick 1А). The camp of the start,
+  nobody's, where everybody comes back to life, is told of like one's own (`Placed.of_start_camp`). Once all that is in a
+  chunk is told, `seen` [key…] says so, a flush later (`_full_left` ends each chunk with its key, `_whole`; protocol version
+  21): what the player's map remembered there of earlier visits gives way (`Seen`, [client.md](client.md)). Whose they are is their
+  `by`, looked up in `_whose` (`_look_whose`): the player's number and their team's, and 0, single player's, when one of them
+  owns the server (`Session.owners`, `Server.make_host`), so the base the host built alone is on their map; `_tell_ours`
+  tells what belongs to those new among them (a teammate, the owner known only after joining):
+  - Things. On entry and when one is set down far off, the player's own and their team's (`_ours`): `Placed.far_record` —
+    the item, its cell and turn, a sign's words, a dye, `by` for the compass; a cross is its dead player's (`put_grave`). One
+    made anew there (`placed.removed`, then `placed.added`: a book taken off a shelf, a table laid) is told only if its far
+    record changed (`_far_was`, `_far_events` at the flush). After a chunk is sent (`_came`) `_near_events` tells what
+    stands in it in full (`Placed.record`, `props` with `first` false), at most `FULL_MOST` 32 a flush (some 3 ms of the
+    client's frame on a PC), one that stores, a light and a ghost thing counted as `FULL_HEAVY` 4 of them, `FULL_GHOSTS` 4
+    ghost cells as one (`FULL_JOINING` 512 till the first zone is whole), as each is when its turn comes, after all the
+    other events of the flush. `_known` holds by chunk what the client knows of, true for one told in full and not changed
+    since: it is not told again when the player comes back; a change of state (`prop_lit`, `prop_opened`, `prop_fuel`,
+    `prop_water`, `prop_melt`, `chest`) out of the client's chunks only makes it false (`_near_thing`, audit NET-106), and
+    one gone meanwhile is told as `prop_gone` when its chunk is sent again. On entry the things within the zone wait for
+    its chunks (`_props_zone`), so each is built once.
+  - The land claimed: `src/server/known_land.gd` (`KnownLand`) keeps the squares and the claims the client knows; a
+    stranger's square is told, taken or given up, only in the client's chunks. A square lost to a stranger far off is told
+    as nobody's.
+  - Rafts and boats: `_boats` keeps where each known one was told to be. One is told of wherever it goes when it is the
+    player's own or their team's (`by`, who launched it or rowed it last: `Vessels.launch`, `take_oars`; `NOBODY` in a world
+    saved before is told to all till somebody rows it) or they sit in it, else only in the client's chunks: one that sails out of them goes off the
+    map (`vessel_gone`), one left lying stays there till its chunk comes again (`_boat_events`).
+  - Lights: only with their chunk, every time it is sent.
+  - The blueprint: `plans` is empty, a chunk's ghosts go after it as `plan_cells` (`PLAN_PIECE` 64 cells at most) and
+    `ghost_thing` in the same queue (`Plans.in_chunk`, the index `_chunk_cells`; `_queue_plan`, `_plan_piece`).
+  - A vessel's cargo: once the vessel is in the client's chunks or the player sits in it (`_cargo`).
+  - Animals: `animal` before the first `snap` entry of one that came within the zone (`_beasts`), `animal_gone` when it is
+    `BEAST_LEFT` 2 chunks past it, so one standing on the edge does not come and go.
+  - A forest fire's columns and the holes in the ice: only those in the client's chunks.
+
+  **Strangers in the dark** (protocol version 20, decision 244, the user's picks 2026-12-22; the rule is `src/shared/game/sight.gd`,
+  `Session.sight`, the same for every device and on every server, with PvP off too). On a night with no moon one away from
+  any light is barely a shape on the screen, so the server tells of them only to those who could make them out.
+  `Sight.sees(who, other, was, now)` says what another player is to one: `HIDDEN`, `SHAPE` (no name) or `NAMED`.
+  - Named from any distance: one's own team, the two of a duel, and whoever stands in light or carries one: a fire, a lamp, a
+    candle on a table, a torch in somebody's hand, a forest fire, lava and crystals (`_in_light`: within the share
+    `FIRE_RING` or `LAMP_RING` of the light's reach in which one looks lit, with nothing solid but leaves in its way; looked
+    for every `LOOK_EVERY` 0.25 s, and only while the sky is dark).
+  - Out of the light: as far as the sky lets, `Clock.sky_light` (the sun, the moon by its phase and height, less under clouds:
+    the brightness `Sky` draws by, so the rule and the picture agree). From `BRIGHT` 0.1 on (dusk, a moon) everybody is seen
+    and named over the whole screen; below it both distances shrink evenly, to `DARK` 10 cells for a shape (`SNOW` 16 over
+    snow) and `NAME` 4 for a name on a night with no moon, and to `CAVE` 4 deep under the ground (`Clock.depth_light`).
+    Whoever is seen stays so for `KEEP` 2 cells more, so one on the edge does not flicker.
+  - Whoever struck a player or a beast, or shot, is a shape for all in the zone for `REVEAL` 2 s (`WorldActions.attacked`),
+    and one in a raft or a boat for as long as the vessel is told of: it would sail by itself otherwise.
+  - A shape's `person` has an empty name and a number made up for this player alone (`_number`, from `ALIAS` 2³⁰ on); it is
+    kept while the player sees or hears them, so `roster`, which has everybody's name and number, does not name them. What a
+    request asks of another comes back through `player_told` (`Requests._told`, `_faced`): trading and duels need one known
+    by name. Once named, `person` comes with their own number and the one they had, and the client's figure stays the same.
+  - Nor may a shape be known for one seen before: how many strokes they made starts anywhere each time (`_work_of`), since
+    when they do not look at the game is left out.
+  - The same goes for all else that could name them or their place: `music_at` (music from the dark is heard from about there,
+    by steps of `HEARD_STEP` 3 units), `crew` (only those seen), a stranger's vessel (`Vessels.ANOTHER` in place of whose),
+    and `roster`'s «may be invited» of one who takes invitations only from those near.
+  - What stands between the two the server does not ask: the view turns, so one behind a wall must be told of in time. Their
+    name is hidden there by the client ([character/body.md](../character/body.md)).
+  - Still told: the cells one hidden digs or lays and the things they set down (with `by`), as the land itself changes for
+    everybody; the sack and the cross of one who died, with their name; and what is said aloud: a chat line and a duel's
+    end carry the names.
 - `src/server/server.gd` — the server over the network, a chain of parts (`server_base.gd` the limits, `Peer`,
   `Account` and the fields ← `server_access.gd` access lists, roles, the security log ← `server_accounts.gd` kick,
   stop, a lost connection and lingering ← `server_mods.gd` mod reloads and files ← `server_commands.gd` the host's
-  commands, chat, bots ← `server_handshake.gd` messages, the hello, refusals ← `server.gd`; callers preload
+  commands, chat, bots ← `server_handshake.gd` messages, the hello and the ask to be let in, refusals ← `server.gd`; callers preload
   `server.gd`): `listen()` on the config's port (`TCPServer`), `poll()`
   accepts links every frame (`WebSocketPeer.accept_stream`, the outgoing buffer `BUFFER` 4 MB for С3.2's
   chunks, the incoming `INBOUND` 256 KB; with no greeting no more than `PENDING_MAX` 16 links (the oldest silent one is
@@ -81,20 +147,20 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   all come from it); the WebSocket handshake within `HANDSHAKE_WAIT` 3 s; messages no more often than `MSG_RATE` 300 a second, the extra are not read, a flood
   `FLOOD_KICK` 3 s — disconnection with code 4003; `input` is counted apart, `INPUT_RATE` 120 a second, the extra
   let go unread and counted a quarter towards the flood, so a fast screen's moves never take a request's room,
-  `Protocol.is_input` by the first bytes, audit 2026-12-03 NET-103), before the welcome it reads only `hello` (anything else, or
-  after `HELLO_WAIT` 10 s — closes with code 4000), checks the version, the name (up to `NAME_MAX` 24 characters,
+  `Protocol.is_input` by the first bytes, audit 2026-12-03 NET-103; the requests of one connection take at most
+  `WORK_SHARE` ¼ of the server's time, past that they wait for their turn, `_take_in_turn`, `_take_waiting`), before the welcome it reads only `hello` and, sealed, `enter` (anything else, or
+  after `HELLO_WAIT` 10 s — closes with code 4000; a message without its seal's tag — with `CLOSE_SEAL` 4006, [identity.md](identity.md)), checks the version, the name (up to `NAME_MAX` 24 characters,
   `Protocol.clean_text`; not from `RESERVED_NAMES` and not taken by another key in the world), the password
-  (in constant time; after `PASSWORD_TRIES` 8 wrong in a minute from an address, new players from there wait, a
-  player with a known key gets in; this machine's — a tunnel's — count by the name tried, all of them up to
+  (its proof, in constant time; after `PASSWORD_TRIES` 8 wrong in a minute from an address, new players from there wait, a
+  player the world knows gets in; this machine's — a tunnel's — count by the name tried, all of them up to
   `PASSWORD_TRIES_LOCAL` 40), no more than `NEW_PLAYERS` 10 new per minute from an address (this machine's
-  `NEW_PLAYERS_LOCAL` 30), a key let in says hello again `REJOIN_BURST` 4 times, then once a `REJOIN_GAP` 2 s (each rejoin brings the whole
-  join, NET-102), and the room (`_refusal`); a key of the server's shape (32 hex digits) the world does not
-  know is taken as it comes, and the keys of those here when the server went over to another world
-  (`moved_keys`, `ServerMain.renew`) count as known, so roles and characters follow the players between the
+  `NEW_PLAYERS_LOCAL` 30), a player is let in again `REJOIN_BURST` 4 times, then once a `REJOIN_GAP` 2 s (each rejoin brings the whole
+  join, NET-102), and the room (`_refusal`); those here when the server went over to another world
+  (`moved_keys`, `ServerMain.renew`) count as known, so roles follow the players between the
   server's worlds (NET-105),
-  makes an `Account` (number, name, key — 16 random bytes in hex, a `PlayerLink` with the start bag, the body at
-  the start point `teleport` → the event `teleport`, home) or finds it by the key (the same link from another
-  device — the old one is closed with code 4002); the reply to `hello` goes **before** the entry events (the
+  makes an `Account` (number, name, key — the hash of the device's public key, a `PlayerLink` with the start bag, the body at
+  the start point `teleport` → the event `teleport`, home) or finds it by the key (the same player from another
+  tab — the old link is closed with code 4002); the reply to `enter` goes **before** the entry events (the
   client learns who it is before the copies fill), to any other request the events go before the reply, as
   through the loop (`link.flush(0)`: what the request changed, without the world's stream and without searching the
   zone for chunks to send or forget, which only the frame's flush does, audit NET-3); `input` and requests — to the
@@ -122,29 +188,32 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   are closed), `help`; С5.3 (can be with `/`): `give <who> <item> [how many]` (the item by id, the end of the
   id or the title, `Character.give`), `tp <who> <x> <y> <z>` (cells) or `tp <who> <to whom>` (`teleport` →
   `teleport` to the client), `ban <who or name>` (the key and name, the player is put out), `unban <name>`,
-  `bans`, `whitelist on|off|add <name>|remove <name>` (switching on puts those on the server into the list);
+  `bans`, `whitelist on|off|add <name>|remove <name>` (switching on puts those on the server into the list),
+  `cheats off|host|listed|all|add <who>|remove <name>` — who may use «Testing» here (`may_cheat`, `Config.cheats`,
+  [testing.md](testing.md)); a player named by a number is the one of that number, never one who took it for a
+  name (`_find`);
   С6: `op <who>`, `deop <name>`, `hosts` — who may give commands in the chat; `security [kind or name]` — the
   security log (`flag`, `security_log`, [../security/ANTI_CHEAT.md](../../security/ANTI_CHEAT.md)); `reload` —
   reread the mods' data from disk (`reload_mods`, hot reload, decision 184: `Mods.rescan(true)` and
   `Session.reread`, to the players the line «The server reread the mods' data»; `mods_reread` reads the list
   of the files again and, when they changed, sends every player's game the event `mods`, decision 189). The rights are one table
   `COMMANDS` with roles (`role_of` by the key: a host by `op`, the owner — who made the server in the game, the
-  terminal): `op`, `deop`, `stop` — to the owner and the terminal
+  terminal): `op`, `deop`, `cheats`, `stop` — to the owner and the terminal
   ([../security/COMMAND_PERMISSIONS.md](../../security/COMMAND_PERMISSIONS.md)). Who may enter — `access`
   (`banned_keys` key → name, `banned_names`, `listed_only`, `listed`, `listed_keys` name → the key with which
-  the listed name came first, `hosts`, `owners` and `authors` key → name; names in lower case), kept in the world's save
+  the listed name came first, `hosts`, `owners`, `authors` and `cheaters` key → name; names in lower case), kept in the world's save
   `access.json` (`ServerStore.read_access`/`write_access`, read at start by `load_access`; moving to another
   world, `ServerMain._swap_world` carries every list over and writes them into the new world's `access.json`); the refusal of
-  `hello` — `banned` or `list` (the words on the client: «The server's host has blocked you», «The server lets
+  `enter` — `banned` or `list` (the words on the client: «The server's host has blocked you», «The server lets
   in only its own…»). In the «Create a server» window the same commands are a field under the log. The log is
   the lines `lines`, the scene prints them with the time.
 - `src/server/content_host.gd` — what the server gives of its mods' files (decision 189, `Server.content`):
   the list of the files its world plays with (`ModFiles.of_set`: every YAML under `content/`, the pictures and
   sounds of the world's bundles and of their mods), the hash that names them (`digest`), the list packed for
   the wire (`packed`), read at `listen()` and again by `read()` (the host's `reload`, `Server.mods_reread`). At
-  `hello` the server compares the game's hash with its own: another one — the refusal `mods`, the link stays
-  open without a character (`Peer.fetching`, up to `FETCH_LIFE` 60 s plus the files' size at `FETCH_SLOWEST` 16 KB/s and never past `FETCH_WAIT` 900 s, `FETCH_IDLE` 30 s asking for no piece — the list asked again and a hello said again do not count, NET-104 — `FETCHING_MAX` 32 such links, `FETCHING_PER_ADDRESS` 4 from one address but this machine's) and takes only `mod_list`, `mod_files`
-  and another `hello` (`Server._mods_asked`; the same two events are taken from a player in the world after a
+  `enter` the server compares the game's hash with its own: another one — the refusal `mods`, the link stays
+  open without a character (`Peer.fetching`, up to `FETCH_LIFE` 60 s plus the files' size at `FETCH_SLOWEST` 16 KB/s and never past `FETCH_WAIT` 900 s, `FETCH_IDLE` 30 s asking for no piece — the list asked again and an `enter` said again do not count, NET-104 — `FETCHING_MAX` 32 such links, `FETCHING_PER_ADDRESS` 4 from one address but this machine's) and takes only `mod_list`, `mod_files`
+  and another `enter` (`Server._mods_asked`; the same two events are taken from a player in the world after a
   reload). Files go by pieces of `PIECE` 96 KB (several small files in one message, YAML packed with zstd), to
   each link no faster than `RATE` 2 MB a second and not while it has `BUFFERED_MAX` 512 KB waiting
   (`pieces`, called from `Server.poll`; `Feed` — one link's queue); a link gets the list `LISTS_MAX` 8 times at
@@ -191,7 +260,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   save; audit NET-4, DATA-103), the records of the players that changed since the save
   before (online and those who left) — `world.json` (the seed,
   settings, bundles, materials, the clock, things with the chests' contents, `next_player`) and the record of
-  each player in the world `players/<sha256 of the key, 32 characters>.json` (number, name, the body's place,
+  each player in the world `players/<the first 32 characters of the hash in their key>.json` (number, name, the body's place,
   bag, strength, character, knowledge, the queue — the sections as in `save_game.gd`), everything first
   beside (`.tmp`), then, only when every write went well, moved into place together (`SaveWriter`,
   `WorldStore.move_all`), `world.json` last and the one before it kept as
@@ -207,7 +276,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   the script): the time since the last save is lost, the save itself is whole; the right way is `stop`.
 - `ServerMain.apply_settings(values)` — the settings changed while a server made in the game runs (its window's «Settings»): players, autosave, day length, real weather, the rules; at once and into `server.cfg`.
 - `src/server/config.gd` — the server's settings: `user://server.cfg` (the sections `server`: title, port 7777,
-  players 8, password, bind, autosave 10, save; `world`: folder, seed, WorldGen settings, mods; `rules`: the
+  players 8, password, bind, autosave 10, save; `world`: folder, seed, WorldGen settings (`start` — the biome everyone starts in — by its id, `"biomes:taiga"`, or its
+  number), mods; `rules`: the
   keys of `Rules.to_dict` over the defaults, `Rules.of(config.rules)`, for example `territory_decay`), over it —
   the arguments (`--autosave <seconds>`, `--no-save` — do not save the world; С7: `tunnel`, `cloudflared` —
   `--tunnel`, `--no-tunnel`, `--cloudflared <file>`; `lan` — `--no-lan`: not found by the games of the home network,
@@ -218,7 +288,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   (`Clock.real_time`, `Clock.real_season`; the switches «Real time», «Real season» of «Create a server»); `day_minutes` — `--day-minutes N`: the length of a day in minutes, 40 as
   in the game by default (`Config.day_speed` → `Clock.time_speed` when the world opens; «Create a server» takes
   it from the «Settings» tab, and while a server has never been created — the host's «Length of a day»; the
-  cheats' «Time speed» is a multiplier on it); `season_days` — `--season-days N`: the days of a season, 1..91, 14
+  cheats' «Time speed» is a multiplier on it); `cheats` — `--cheats off|host|listed|all`: who may use «Testing» here
+  ([testing.md](testing.md)), nobody by default, everyone with `--playtest`; `keep(key)` writes one setting a command
+  changed into the file read, without this run's arguments; `season_days` — `--season-days N`: the days of a season, 1..91, 14
   by default (`Clock.season_days`, the host's «Season length» likewise) of the command line (`take_args`; `--config` is read first);
   `world_path()` — the save's folder: a name under `WorldStore.root`, a path or the folder of a seed and
   settings (`WorldStore.world_dir`). The «Create a server» window (С5) writes the same file.
