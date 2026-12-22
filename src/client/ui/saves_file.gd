@@ -35,9 +35,9 @@ const WORLDS := "saves"
 ## The file of the device's key pair (PlayerKey.path's name).
 const KEY := "player.key"
 ## What of user:// the zip holds: the worlds and the settings' files (Settings, ServerList,
-## the player's key, the server's config, BookMarks, Updates). A file the game keeps for the
+## the player's key, the server's config, BookMarks, Updates, NewsMarks). A file the game keeps for the
 ## player from now on goes here too; caches, logs and the journal stay out.
-const KEPT := [WORLDS, "settings.cfg", "servers.cfg", KEY, "server.cfg", "book.cfg", "versions.cfg"]
+const KEPT := [WORLDS, "settings.cfg", "servers.cfg", KEY, "server.cfg", "book.cfg", "versions.cfg", "news.cfg"]
 ## The zip's own note, what it says it is, and the way its files are laid out.
 const MANIFEST := "saves.json"
 const KIND := "saves"

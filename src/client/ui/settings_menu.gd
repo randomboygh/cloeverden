@@ -198,8 +198,9 @@ var _changes_group_strips := false
 ## «Обновить» beside «Назад» on the changes page while a newer build is out (Updates.update).
 var _update: Button
 var scroll: ScrollContainer
-## Which of the marked rows the player saw (_paint_news).
+## Which of the marked rows the player saw, and the tab they stand on ("settings/interface") (_paint_news).
 var _sight: Sight
+var _news_of := ""
 var list: VBoxContainer
 ## How tall the list's window stands on a page with tabs: its longest section's
 ## (_page_height), so the tabs do not move. The window's height, not the rows': a tab
@@ -424,7 +425,6 @@ func _make_tabs(which: String) -> void:
 
 ## Builds the rows of the page (and section) shown and shows them.
 func _fill() -> void:
-	_saw_news()
 	for c in _plain.get_children():
 		_plain.remove_child(c)
 		c.queue_free()
@@ -574,11 +574,14 @@ func _add_rows(rows: Array) -> void:
 
 ## The novelty marks (NewsMarks) of page `which`: a dot on a tab with a marked row under it (a frame on a marked tab
 ## of «Что нового», seen as it shows), the marked rows of the tab shown lit. Those the player sees (_sight) go out
-## once the tab is left (_saw_news).
+## once the tab is left (NewsMarks.saw), not when it is filled anew where it stands.
 func _paint_news(which: String) -> void:
+	var shown := "%s/%s" % [which, sections.get(which, "")]
+	if shown != _news_of:
+		NewsMarks.saw(_sight)
+		_news_of = shown
 	if not (which in ["settings", "changes"]):
 		return
-	var shown := "%s/%s" % [which, sections.get(which, "")]
 	for k: String in tab_buttons:
 		var id := "%s/%s" % [which, k]
 		NewsMarks.paint(tab_buttons[k], id, "frame" if NewsMarks.marks.has(id) else "dot")
@@ -587,12 +590,6 @@ func _paint_news(which: String) -> void:
 	else:
 		NewsMarks.see(shown)
 		Updates.see()
-
-
-## The tab shown is left or the window closes: its marked rows that were on the screen are seen.
-func _saw_news() -> void:
-	NewsMarks.see_all(_sight.take())
-	_sight.watch({})
 
 
 ## A new kept section `key` of rows shaped `shape` (_kept): its column (hidden) and its rows become `list`,
@@ -1793,7 +1790,8 @@ func go_back() -> void:
 
 
 func close() -> void:
-	_saw_news()
+	NewsMarks.saw(_sight)
+	_news_of = ""
 	visible = false
 	page = ""
 	_scrolls.forget()

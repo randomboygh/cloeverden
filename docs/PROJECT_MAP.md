@@ -27,7 +27,7 @@ src/client/              the picture, input and sound of this device; main.gd, s
   audio/                 buses, the ear, nature, steps, voices, music
   ui/                    HUD, menus, the bag and crafting windows, settings, maps, death, the freeze log, the journal's windows and the consent, style;
                          editor/ — the content editor (stage 2)
-    kit/                 the UI kit: ready parts of windows (window, buttons, fields, «‹ ›» rows, two taps, the strip of cells, the list a hold opens)
+    kit/                 the UI kit: ready parts of windows (window, buttons, fields, «‹ ›» rows, two taps, the strip of cells, the list a hold opens, the dots of what is not seen)
 shaders/                 3D shaders (the shared common.gdshaderinc), colour correction, the map, the interface
 content/<mod>/           mods: mod.yaml, README, bundle folders with bundle.yaml, data/, sprites/, icons/, models/, textures/, sounds/, lang/ (translations); common/ shared assets
 assets/                  the font, the splash, interface icons (ui/), the web page's icons (web/, not imported), the server's start scripts the PC release carries (pc/: `run-server.sh`, `run-server.bat`, not imported), the apps' icons (app/: Android, Windows), `nes_lut.png` (the 8 bit screen effect's palette)

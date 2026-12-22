@@ -33,6 +33,7 @@ const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 const LandMap := preload("res://src/client/ui/land_map.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
+const Sight := preload("res://src/client/ui/kit/sight.gd")
 const StartLine := preload("res://src/client/ui/start_line.gd")
 const StartPage := preload("res://src/client/ui/start_page.gd")
 
@@ -45,8 +46,9 @@ const NAME_WIDTH := Kit.ROW - VALUE_WIDTH - 2 * ARROW - 3 * 2
 ## The map: cells per pixel of it (LandMap).
 const MAP_STEP := 32
 const LEVELS := ["[few]", "[medium_amount]", "[many]"]
-## The row «Старт» as a novelty mark (NewsMarks), its way the main menu's «Новая игра».
-const NEWS := "new/start"
+## The rows as novelty marks (NewsMarks), the way to them the main menu's «Новая игра» and the tab «Мир»; the row «Старт».
+const NEWS := "new"
+const NEWS_START := NEWS + "/start"
 ## The land's amounts are scales: they stop at their ends, the arrow there off.
 const STOP := {"stop": true}
 ## Kinds of world and the settings each picks: size, water, mountains, rivers, biomes
@@ -75,6 +77,8 @@ var _box: BoxContainer
 var _list: VBoxContainer
 ## The rows scroll when the panel is taller than the screen (a phone in landscape).
 var _scroll: ScrollContainer
+## Which of the marked rows the player saw (_paint_news).
+var _sight: Sight
 var _seed: LineEdit
 ## The map (LandMap) of the land round the middle of the world, the start a dot on it,
 ## in a frame as large as the figure's of «Персонаж» (layout), centred in its room.
@@ -139,6 +143,7 @@ func _ready() -> void:
 	_list = Kit.column(4)
 	# Inset as the settings' rows (the kit's rule): BAR_GAP from the frame's sides.
 	_scroll = Kit.scroll(_list)
+	_sight = Sight.new(_scroll)
 	_box.add_child(_scroll)
 	_choices.scroll = _scroll
 	_choices.stepped.connect(_on_stepped)
@@ -163,6 +168,7 @@ func _ready() -> void:
 
 ## Shows tab `i`: 0 «Персонаж», 1 «Мир» (the world's rows); its tab lit.
 func show_tab(i: int) -> void:
+	NewsMarks.saw(_sight)
 	tab = i if _tabs != null else 1
 	if _tabs != null:
 		_character.visible = tab == 0
@@ -171,8 +177,18 @@ func show_tab(i: int) -> void:
 	_box.visible = tab == 1
 	_saved_note.visible = tab == 1 and _saved
 	_missed_note.visible = tab == 1 and land.missed
+	_paint_news()
 	if is_inside_tree():
 		fit()
+
+
+## The novelty marks (NewsMarks): a dot on the tab «Мир» while a marked row there was not seen, the world's rows lit.
+## Those the player saw go out once the page is left (NewsMarks.saw).
+func _paint_news() -> void:
+	if _tabs != null:
+		NewsMarks.paint(_tabs.get_child(1), NEWS, "dot")
+	if _page == "world":
+		NewsMarks.paint_rows(_choices.rows, NEWS, _sight)
 
 
 ## Fills the list with the rows of `_page`: the seed, the kind of world and the land's
@@ -283,10 +299,12 @@ func _why_line(chain: Array) -> void:
 
 ## Shows page `page` (see _page) and fits the panel to its rows.
 func _show_page(page: String) -> void:
+	NewsMarks.saw(_sight)
 	_page = page
 	if page == "start":
-		NewsMarks.see(NEWS)
+		NewsMarks.see(NEWS_START)
 	_build_rows()
+	_paint_news()
 	_choices.set_focus(1 if _page == "world" else 0)
 	if is_inside_tree():
 		fit()
@@ -303,7 +321,12 @@ func back() -> void:
 	elif _page == "mods" or _page == "start":
 		_show_page("world")
 	else:
+		NewsMarks.saw(_sight)
 		cancelled.emit()
+
+
+func _exit_tree() -> void:
+	NewsMarks.saw(_sight)
 
 
 func _getter(option: String) -> Callable:
@@ -369,7 +392,7 @@ func _start_row() -> void:
 	value.max_lines_visible = 2
 	value.add_theme_stylebox_override("normal", ChoiceRows.value_shade())
 	row.add_child(value)
-	NewsMarks.paint(row, NEWS, "fill")
+	row.set_meta("news_id", NEWS_START)
 	var index := _choices.add_custom(label, _show_page.bind("start"))
 	row.add_child(Kit.icon_button("next", "[choose_the_start]", func() -> void:
 		_choices.set_focus(index)

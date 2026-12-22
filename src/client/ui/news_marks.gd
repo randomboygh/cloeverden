@@ -2,9 +2,8 @@ extends RefCounted
 ## The interface's novelty marks: a part of the interface new, improved, changed, fixed or made
 ## faster in a recent build is lit in its kind's colour (a frame round a button, a tab or a
 ## cell; a shade and a line under a row of a list), until the player has seen it. The way to a
-## hidden one (the menu button, «Настройки», the tab) carries a dot of that colour instead: a
-## light or a dot, never both (user 2026-12-21). Another thing than the red dot of Kit.dot
-## («something unread»: the book's entries, new recipes, a newer build).
+## hidden one (the menu button, «Настройки», the tab) carries the green dot instead: a light or
+## a dot, never both (user 2026-12-21). The rules all dots follow, the red ones too: dot.gd.
 ##
 ## MARKS is the one table: a change of the interface adds a line `id: [kind, date]`, the date
 ## the PR was made (UTC, "2026-12-21"). An id is a path, its parts the ways to it:
@@ -13,9 +12,9 @@ extends RefCounted
 ##
 ## A mark shows while it is not seen, at most AGE_DAYS after its date, and only to a device
 ## that ran a build older than it (Updates.before): a fresh install starts with nothing marked.
-## Seen: a button when pressed, a row when its tab was shown (its light stays while the tab
-## stays open). Kept on this device in user://news.cfg. The setting «Новинки» (`news_marks`):
-## «все» (by default), «непрочитанное» (only Kit.dot's red dots), «выкл» (no dots at all).
+## Seen: a button when pressed, a row once it was on the screen (its light stays until its tab is
+## left: `paint_rows`, `saw`). Kept on this device in user://news.cfg. The setting «Новинки»
+## (`news_marks`): «все» (by default), «непрочитанное» (the red dots alone), «выкл» (no dots at all).
 
 const Updates := preload("res://src/client/net/updates.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
@@ -40,7 +39,7 @@ const MARKS := {
 	"settings/interface/interface_style": ["new", "2026-12-21"],
 	"settings/interface/news_marks": ["new", "2026-12-21"],
 	"settings/interface/fade_when_idle": ["new", "2026-12-21"],
-	"settings/interface/walk_to_a_tap": ["new", "2026-12-21"],
+	"settings/game/walk_to_a_tap": ["new", "2026-12-21"],
 	"settings/interface/windows": ["new", "2026-12-20"],
 	"changes/week": ["new", "2026-12-21"],
 	"settings/interface/asks_place": ["new", "2026-12-22"],
@@ -84,7 +83,7 @@ static func _load() -> void:
 		cfg.save(path)
 
 
-## Forgets what was read (tests).
+## Forgets what was read of the file (Caches.forget_marks, tests).
 static func forget() -> void:
 	_loaded = false
 
@@ -109,19 +108,12 @@ static func kind(id: String) -> String:
 	return m[0]
 
 
-## The kind of the newest mark shown under path `prefix` (itself or a part below; a way to several
-## parts names their paths with "|" between), "" for none: the dot on the way to it.
-static func under(prefix: String) -> String:
-	var ways := prefix.split("|")
-	var best := ""
-	var best_date := ""
-	for id: String in marks:
-		if Array(ways).any(func(w: String) -> bool: return w == "" or id == w or id.begins_with(w + "/")):
-			var k := kind(id)
-			if k != "" and str(marks[id][1]) > best_date:
-				best = k
-				best_date = str(marks[id][1])
-	return best
+## Whether a mark shows under path `prefix` (itself or a part below; a way to several parts names their paths with "|"
+## between): the dot on the way to it.
+static func under(prefix: String) -> bool:
+	var ways := Array(prefix.split("|"))
+	return marks.keys().any(func(id: String) -> bool:
+		return kind(id) != "" and ways.any(func(w: String) -> bool: return w == "" or id == w or id.begins_with(w + "/")))
 
 
 ## Notes `id` (and every mark under it) as seen.
@@ -161,25 +153,34 @@ static func paint_rows(rows: Array, page: String, sight: Node) -> void:
 	sight.watch(lit)
 
 
+## The page `sight` watches is left (another tab picked, the window closed): its marked rows that were on the screen are
+## seen.
+static func saw(sight: Node) -> void:
+	see_all(sight.take())
+	sight.watch({})
+
+
 ## Marks `c` as mark `id` asks: `style` "frame" lights the part itself (a button, a tab, a cell: a frame in its kind's
 ## colour), "fill" a row (its box, a container: a shade and a line drawn behind its parts), "dot" the way to the marks
 ## under it (`id` taken as a path: the green dot, where a light would say the part itself is new). What a control
 ## shows of these and of the red dot is Dot's to pick (dot.gd). Call again to renew (after `see`, or the setting
 ## changed).
 static func paint(c: Control, id: String, style := "frame") -> void:
-	if style == "fill":
-		c.set_meta("news", kind(id))
-		if not c.draw.is_connected(_draw_fill.bind(c)):
-			c.draw.connect(_draw_fill.bind(c))
-		c.queue_redraw()
-		return
-	var k := kind(id) if style == "frame" else ""
-	var way := under(id) if style == "dot" else ""
-	var d := Dot.of(c, k != "" or way != "")
-	if d != null:
-		d.light = KINDS[k] if k != "" else Color.TRANSPARENT
-		d.news = way
-		Dot.renew(c)
+	match style:
+		"dot":
+			Dot.lead(c, under(id))
+		"frame":
+			Dot.light(c, KINDS.get(kind(id), Color.TRANSPARENT))
+		"fill":
+			light_row(c, kind(id))
+
+
+## Lights row `c` (its box) in the colour of kind `k` (of KINDS, "" for none), drawn behind its parts.
+static func light_row(c: Control, k: String) -> void:
+	c.set_meta("news", k)
+	if not c.draw.is_connected(_draw_fill.bind(c)):
+		c.draw.connect(_draw_fill.bind(c))
+	c.queue_redraw()
 
 
 ## Lights button `b` and notes it seen when pressed (the light stays until painted again).

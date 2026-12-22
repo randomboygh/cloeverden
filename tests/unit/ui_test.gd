@@ -796,7 +796,7 @@ func _test_tips() -> void:
 
 
 ## The dots (Dot, kit.md «Dots»): one mark at most on a control whatever lights it, red before the light of a new part
-## before green; none on the tab shown; «выкл» hides them all.
+## before green; none on an open door (the tab shown, a button whose window is on the screen); «выкл» hides them all.
 func _test_dots() -> void:
 	var marks_were := NewsMarks.marks
 	NewsMarks.marks = {"a/new": ["new", "2026-12-22"], "a/fix": ["fix", "2026-12-21"]}
@@ -813,13 +813,26 @@ func _test_dots() -> void:
 	NewsMarks.paint(b, "a/new", "frame")
 	_check(Dot.shown(b) == "unread", "the red dot goes before the light of a new part")
 	Kit.dot(b, false)
-	_check(Dot.shown(b) == "light" and b.get_node(Dot.NODE).visible, "the red one out, the light under it shows")
-	NewsMarks.paint(b, "a", "dot")
+	_check(Dot.shown(b) == "light" and b.get_node(Dot.NODE).visible, "the red one out, the light under it shows, not the green dot")
+	NewsMarks.paint(b, "none", "frame")
+	_check(Dot.shown(b) == "news", "no light, the green dot")
 	TabRow.light(b, true)
 	Kit.dot(b, true)
 	_check(Dot.shown(b) == "" and not b.get_node(Dot.NODE).visible, "the tab shown has no dot: what is new stands on it")
 	TabRow.light(b, false)
 	_check(Dot.shown(b) == "unread" and b.get_node(Dot.NODE).visible, "left with something not seen, it has it again")
+	Dot.opened(b, true)
+	_check(Dot.shown(b) == "" and Dot.is_unread(b), "nor has the button of a window on the screen")
+	Dot.opened(b, false)
+	_check(Dot.shown(b) == "unread", "closed, it has it again")
+	var plain := Button.new()
+	Dot.opened(plain, true)
+	_check(plain.get_child_count() == 0, "a button with nothing behind it gets no mark of its own for being open")
+	Kit.dot(plain, true)
+	_check(Dot.shown(plain) == "", "what comes while its window is on the screen lights no dot")
+	Dot.opened(plain, false)
+	_check(Dot.shown(plain) == "unread", "and does once it closes, not seen there")
+	plain.free()
 	Dot.enabled = false
 	Dot.renew(b)
 	_check(Dot.shown(b) == "" and not b.get_node(Dot.NODE).visible, "«выкл» hides the red dots too")
@@ -830,7 +843,7 @@ func _test_dots() -> void:
 
 
 ## The novelty marks (NewsMarks): shown to a device that ran an older build, until seen or
-## AGE_DAYS old; the way's dot takes the newest under its path; a light or a dot, never both;
+## AGE_DAYS old; the way to one has a dot; a light or a dot, never both;
 ## «Новинки» off hides them, and «выкл» the red dots too.
 func _test_news_marks() -> void:
 	var today := Time.get_date_string_from_system(true)
@@ -847,7 +860,7 @@ func _test_news_marks() -> void:
 	_check(NewsMarks.kind("a/b/new") == "new" and NewsMarks.kind("a/b/fix") == "fix", "marks since the build run before show")
 	_check(NewsMarks.kind("a/c/old") == "", "a mark older than AGE_DAYS does not")
 	_check(NewsMarks.kind("x") == "", "a part not in the table has none")
-	_check(NewsMarks.under("a") == "new" and NewsMarks.under("a/c") == "", "the way's dot takes the newest under it: %s" % NewsMarks.under("a"))
+	_check(NewsMarks.under("a") and not NewsMarks.under("a/c") and not NewsMarks.under("a/b/ne"), "the way has a dot while a mark shows under it")
 	var b := Button.new()
 	b.size = Vector2(60, 30)
 	NewsMarks.watch(b, "a/b/new")
@@ -860,10 +873,10 @@ func _test_news_marks() -> void:
 	_check(NewsMarks.kind("a/b/new") == "" and NewsMarks.kind("a/b/fix") == "fix", "pressed is seen, kept in the file; the rest stays")
 	NewsMarks.see("a")
 	NewsMarks.forget()
-	_check(NewsMarks.under("a") == "" and NewsMarks.under("") == "changed", "a tab seen sees all under it")
-	_check(NewsMarks.under("a|z") == "changed" and NewsMarks.under("a|b") == "", "a way to several parts takes the newest of them all")
+	_check(not NewsMarks.under("a") and NewsMarks.under(""), "a tab seen sees all under it")
+	_check(NewsMarks.under("a|z") and not NewsMarks.under("a|b"), "a way to several parts has a dot while a mark of any of them shows")
 	NewsMarks.enabled = false
-	_check(NewsMarks.kind("z/top") == "" and NewsMarks.under("") == "", "«Новинки» not «все»: no marks")
+	_check(NewsMarks.kind("z/top") == "" and not NewsMarks.under(""), "«Новинки» not «все»: no marks")
 	NewsMarks.enabled = true
 	# A fresh install: no build before, nothing marked.
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(NewsMarks.path))
@@ -1478,6 +1491,27 @@ func _test_gallery() -> void:
 		(row.get_child(3) as Button).pressed.emit()
 		_check((row.get_child(2) as Label).text != before, "the right arrow changes the value")
 		_check(gallery._said.text.contains((row.get_child(2) as Label).text), "and the line under the page tells it")
+	# The dots: a tap sees the one shown, the next one puts them back; the way leads by a tab and a kind to a cell.
+	gallery.show_section("dots")
+	var both: Button = gallery._list.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "[whats_new]")[0]
+	var shown := [Dot.shown(both)]
+	for i in 3:
+		both.pressed.emit()
+		shown.append(Dot.shown(both))
+	_check(shown == ["unread", "news", "", "unread"], "both dots at once: the red one, seen the green one, then none, then both again: %s" % [shown])
+	var way: Control = gallery._list.get_children().filter(func(c: Node) -> bool: return c is UiGallery.DotsWay)[0]
+	var tab: Control = way._tabs.get_child(1)
+	_check(Dot.shown(tab) == "unread" and not way._body.visible, "the sample's closed tab has a dot")
+	way.show_tab(1)
+	var kinds: Dictionary = way._kinds._buttons
+	var dotted := kinds.keys().filter(func(k: String) -> bool: return Dot.shown(kinds[k]) == "unread")
+	_check(Dot.shown(tab) == "" and dotted.size() == 2, "opened, its kinds have them: %s" % [dotted])
+	way._kinds.pick(dotted[1])
+	var cells: Array = way._cells.get_children().filter(func(c: Control) -> bool: return Dot.shown(c) == "unread")
+	_check(cells.size() == 1 and Dot.shown(kinds[dotted[1]]) == "", "a kind open, its cell not seen has one")
+	cells[0].pressed.emit()
+	way._kinds.pick(dotted[0])
+	_check(Dot.shown(cells[0]) == "" and Dot.shown(kinds[dotted[1]]) == "", "the cell tapped is seen, nothing leads to its kind")
 	# A slot tapped is chosen.
 	gallery.show_section("slots")
 	gallery._add_weight(100.0)
@@ -1594,6 +1628,14 @@ func _test_ask_list() -> void:
 	team.invites = []
 	team.changed.emit()
 	_check(not asks.missed(), "an ask the server let go is no longer missed")
+	team.invites = [[4, "Гена"]]
+	team.changed.emit()
+	asks._ran_out("team:4")
+	asks.saw()
+	team.changed.emit()
+	_check(not asks.missed() and asks.waiting().size() == 3, "seen on the tab «Команда», it waits on and lights no dot any more")
+	team.invites = []
+	team.changed.emit()
 	_check(asks.place_name() == "top", "the asks stand at the top by default")
 	asks.place(800.0, Vector2(300, 12), 380.0, Vector2(8, 8))
 	_check(asks.position == Vector2(300, 12), "at the top the asks stand where the HUD puts them")
@@ -2621,7 +2663,7 @@ func _test_fling() -> void:
 ## «Что нового»: the build run before this one is remembered, the changes since it are new, a
 ## build merged later is newer and brings the changes merged after this one.
 func _test_updates() -> void:
-	var keep := [Updates.path, Updates.latest, Updates.before, Updates.before_version]
+	var keep := [Updates.path, Updates.latest, Updates.before, Updates.before_version, Updates.seen]
 	Updates.path = "user://test_versions.cfg"
 	DirAccess.remove_absolute(Updates.path)
 	var c1 := {"pr": 1, "merged": "2026-11-01T10:00:00Z", "text": "a"}
@@ -2648,11 +2690,21 @@ func _test_updates() -> void:
 		and Updates.newer(), "a build merged later is an update")
 	var coming := Updates.coming(now)
 	_check(coming.size() == 1 and coming[0].pr == 3, "the update brings only the changes after this build")
+	_check(Updates.unseen(), "an update the player has not looked at has a dot on the way to it")
+	Updates.see()
+	_check(Updates.newer() and not Updates.unseen(), "«Что нового» opened, the update is still there and its dot is out")
+	Updates.seen = ""
+	Updates.forget()
+	Updates.note_run(now)
+	_check(not Updates.unseen(), "in the next run too")
+	Updates.take({"version": "0.3.4", "merged": "2026-11-04T10:00:00Z", "changes": [c3]}, now)
+	_check(Updates.unseen(), "a build newer yet lights it again")
 	DirAccess.remove_absolute(Updates.path)
 	Updates.path = keep[0]
 	Updates.latest = keep[1]
 	Updates.before = keep[2]
 	Updates.before_version = keep[3]
+	Updates.seen = keep[4]
 	Updates._noted = false
 
 

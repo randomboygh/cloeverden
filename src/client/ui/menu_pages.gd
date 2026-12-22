@@ -484,6 +484,7 @@ func close_setup() -> void:
 		setup_screen.queue_free()
 		setup_screen = null
 	_column.visible = not loading
+	_paint_news()
 	_fit()
 
 

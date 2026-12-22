@@ -97,6 +97,11 @@ static func note_run(info := mine()) -> void:
 	cfg.save(path)
 
 
+## Forgets what was read of the file (Caches.forget_marks); the newer build found stays.
+static func forget() -> void:
+	_noted = false
+
+
 ## Whether change `c` of this build came since the build run before it.
 static func is_new(c: Dictionary, info := mine()) -> bool:
 	var m := str(c.get("merged", ""))

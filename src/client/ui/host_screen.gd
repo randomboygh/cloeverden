@@ -202,12 +202,12 @@ func _ready() -> void:
 
 
 func back() -> void:
-	_saw_news()
+	NewsMarks.saw(_sight)
 	cancelled.emit()
 
 
 func _exit_tree() -> void:
-	_saw_news()
+	NewsMarks.saw(_sight)
 
 
 ## The server made here is running.
@@ -556,7 +556,7 @@ func _make_tabs(names: Array) -> void:
 ## Shows tab `i` (before it runs: 0 «Персонаж», 1 «Мир», 2 «Настройки», 3 «Сервер»; while it runs: 0 «Сервер»,
 ## 1 «Настройки», 2 «Доступ»), its tab lit, its rows from the top.
 func show_tab(i: int) -> void:
-	_saw_news()
+	NewsMarks.saw(_sight)
 	_tab = i
 	if _start_button != null:
 		_start_button.visible = i == SETUP_SERVER
@@ -571,17 +571,12 @@ func show_tab(i: int) -> void:
 
 
 ## The novelty marks (NewsMarks) of «Настройки»: a dot on its tab, its marked rows lit while it shows. Those the
-## player saw go out once it is left (another tab, the window closed: _saw_news).
+## player saw go out once it is left (another tab, the window closed: NewsMarks.saw).
 func _paint_news() -> void:
 	var at := 1 if running() else SETUP_SETTINGS
 	NewsMarks.paint(_tabs.get_child(at), "host/settings", "dot")
 	if _tab == at:
 		NewsMarks.paint_rows(_rows[at].rows, "host/settings", _sight)
-
-
-func _saw_news() -> void:
-	NewsMarks.see_all(_sight.take())
-	_sight.watch({})
 
 
 static func _count(n: Variant) -> String:

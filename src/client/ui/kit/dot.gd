@@ -1,9 +1,9 @@
 extends Control
 ## The dot: behind this closed door (a button, a tab, a kind, a row, a cell) there is something the player has
 ## not seen yet. One rule for all of them (the user 2026-12-22; in words docs/systems/ui/kit.md, «Dots»): one mark at
-## most on a control, one look, one place, one meaning of its colour. So nothing else draws a dot: Kit.dot puts
-## the red one, NewsMarks.paint the green one and the light of a new part, and this node, the control's one child
-## "Dot", made with its first reason, shows the more important of them:
+## most on a control, one look, one place, one meaning of its colour. So nothing else draws a dot: Kit.dot (`mark`)
+## puts the red one, NewsMarks.paint the green one (`lead`) and the light of a new part (`light`), and this node, the
+## control's one child "Dot", made with its first reason, shows the more important of them:
 ## - red, something of the game not seen (an entry of the book, a recipe, an ask missed, a newer build);
 ## - a light (a frame in its kind's colour), the control itself is a new part of the interface;
 ## - green, a new part of the interface is somewhere behind it.
@@ -21,21 +21,19 @@ const INSET := 2
 const NODE := "Dot"
 ## The meta of a control that stands open (TabRow.light gives it to the tab shown).
 const OPEN := "lit"
+## The two colours: something of the game not seen, something new in the interface.
+const UNREAD := UiStyle.DANGER
+const NEWS := UiStyle.GOOD
 
 ## Dots show at all (`show_all`).
 static var enabled := true
-## The two colours.
-static var unread_color := UiStyle.DANGER
-static var news_color := UiStyle.GOOD
-## PROTOTYPE: the kinds' own colours for the green dot.
-static var by_kind := {}
 
 ## Something of the game behind it is not seen.
 var unread := false
-## A new part of the interface is behind it: the kind of the newest (NewsMarks.KINDS), "" for none.
-var news := ""
+## A new part of the interface is behind it.
+var news := false
 ## The colour of the light round the control, itself new; clear for none.
-var light := Color.TRANSPARENT
+var lit := Color.TRANSPARENT
 
 
 ## The mark of `c`, made when it has none and `needed`; else null.
@@ -66,6 +64,22 @@ static func mark(c: Control, on: bool) -> void:
 	var d := of(c, on)
 	if d != null and d.unread != on:
 		d.unread = on
+		renew(c)
+
+
+## A new part of the interface is somewhere behind `c` (`on`) or none is (the green dot, NewsMarks.paint).
+static func lead(c: Control, on: bool) -> void:
+	var d := of(c, on)
+	if d != null and d.news != on:
+		d.news = on
+		renew(c)
+
+
+## `c` is itself a new part of the interface, lit in colour `col`; clear: no more.
+static func light(c: Control, col: Color) -> void:
+	var d := of(c, col.a > 0.0)
+	if d != null and d.lit != col:
+		d.lit = col
 		renew(c)
 
 
@@ -105,19 +119,19 @@ func what() -> String:
 	var open: bool = get_parent() != null and get_parent().get_meta(OPEN, false)
 	if unread and not open:
 		return "unread"
-	if light.a > 0.0:
+	if lit.a > 0.0:
 		return "light"
-	return "news" if news != "" and not open else ""
+	return "news" if news and not open else ""
 
 
 func _draw() -> void:
 	match what():
 		"unread":
-			round_at(self, Vector2(size.x - INSET - SIDE, INSET), unread_color)
+			round_at(self, Vector2(size.x - INSET - SIDE, INSET), UNREAD)
 		"news":
-			round_at(self, Vector2(size.x - INSET - SIDE, INSET), by_kind.get(news, news_color))
+			round_at(self, Vector2(size.x - INSET - SIDE, INSET), NEWS)
 		"light":
-			draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)).abs(), light, false, 1.0)
+			draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)).abs(), lit, false, 1.0)
 
 
 ## The dot itself in colour `col`, its top left at `at`.

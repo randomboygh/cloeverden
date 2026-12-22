@@ -39,6 +39,11 @@ func _init(game) -> void:
 			_data.read[k] = true
 
 
+## Forgets what was read of the file (Caches.forget_marks).
+static func forget() -> void:
+	_kept = {}
+
+
 static func section_of(game) -> String:
 	if game.link.join_url != "":
 		return "server %s %s" % [game.link.join_url, game.link.player_name]

@@ -138,6 +138,7 @@ func _open_world_or_server() -> void:
 	# What the last scene worked out of its materials goes with them: this world's bundles
 	# may number them otherwise.
 	Caches.forget_materials()
+	Caches.forget_marks()
 	if link.join_url != "":
 		link.open()
 
