@@ -64,15 +64,16 @@ headless Chrome (`tools/long_session.mjs`):
   for what it never let go of. (With another way every lap the memory grew by 20 to 40 MB an hour, no leak: land met for
   the first time brings its plants, its beasts and its piece of the map.)
 - **What.** Every minute: the engine's memory in use, counted block by block in its heap (the heap's length says little:
-  a hundred megabytes lie free in it), in all and in the blocks under a megabyte (a large table that has filled up is
-  laid out anew twice as long, megabytes at a stroke, and is no leak); the page's own memory after its garbage is
-  collected, the video memory, the objects and nodes, the GL objects, the frames and the freezes (a frame whose code
-  took over 100 ms).
+  a hundred megabytes lie free in it), in all and in its small records alone: the arrays, the land's most of all, whose
+  room is a power of two, and the tables of a megabyte and more waver by megabytes from lap to lap; the page's own
+  memory after its garbage is collected, the video memory, the objects and nodes, the GL objects, the frames and the
+  freezes (a frame whose code took over 100 ms).
 - **Red** when from the middle one of laps 3–5 to the middle one of laps 6–8 something grew by more an hour than its
   limit (`MEASURES` in the script); also on a script error, a crash of the page, a game that has not answered for three
   minutes, a walk that does not go or come home, a number the game no longer tells. The build before #1683, whose engine
-  and page both leaked, grew by 77 MB an hour in the engine's blocks under a megabyte, 129 in all, and by 21 in the
-  page: well over the limits of 20, 60 and 15.
+  and page both leaked, grew by 66 MB an hour in the engine's small records, 129 in all, and by 21 in the page; without
+  the leaks it is 1 to 4, 6 to 15 and 1 to 2 (three sessions, 2026-12-22). The limits are 15, 40 and 8; the others too
+  are over twice what the game without leaks showed.
 - **Where to look.** The run's summary: what grew, the table of the measures with a curve, the sizes of the engine's
   blocks that grew the most, every minute's row. The artifact `long-session` (30 days): the rows with every size of
   block, the game's console, a picture of the end. What to do with a red one: [TESTING_GUIDE.md](TESTING_GUIDE.md),

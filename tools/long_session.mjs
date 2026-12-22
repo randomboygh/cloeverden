@@ -102,20 +102,24 @@ const TABLE = [
   ['freezes', (row) => row.freezes],
 ];
 
-// The engine's memory in blocks smaller than this is judged by itself: a table that has filled up is laid out anew twice as
-// long, megabytes at a stroke and once in a long while, and would hide a leak of the same size or look like one.
+// The engine's memory is judged in all and once more without what wavers by megabytes from lap to lap and would hide a leak
+// or look like one: the arrays, those of the land's meshes and plants most of all (their room is a power of two, and 24
+// bytes stand before it), and the blocks from LARGE on (a table that has filled up is laid out anew twice as long).
 const LARGE = 1 << 20;
-const inSmall = ({ sizes }) => Object.entries(sizes).reduce((sum, [size, n]) => sum + (size < LARGE ? size * n : 0), 0) / 1e6;
+const isArray = (size) => size >= 512 + 24 && ((size - 24) & (size - 25)) === 0;
+const inRecords = ({ sizes }) => Object.entries(sizes).map(([size, n]) => [Number(size), n])
+  .reduce((sum, [size, n]) => sum + (size < LARGE && !isArray(size) ? size * n : 0), 0) / 1e6;
 
-// What is judged at the ends of the laps: [title, value, the growth an hour from which the session is red].
+// What is judged at the ends of the laps: [title, value, the growth an hour from which the session is red]. The limits are
+// over twice the most the game without leaks showed on 2026-12-22 (docs/testing/CI_PIPELINE.md, «The nightly run»).
 const MEASURES = [
-  ["the engine's memory in blocks under a megabyte, MB", inSmall, 20],
-  ["the engine's memory in all, MB", (lap) => lap.engine, 60],
-  ["the page's own memory, MB", (lap) => lap.page, 15],
-  ['the video memory, MB', (lap) => lap.video, 40],
+  ["the engine's small blocks, arrays left out, MB", inRecords, 15],
+  ["the engine's memory in all, MB", (lap) => lap.engine, 40],
+  ["the page's own memory, MB", (lap) => lap.page, 8],
+  ['the video memory, MB', (lap) => lap.video, 30],
   ['objects', (lap) => lap.objects, 2000],
   ['nodes', (lap) => lap.nodes, 1000],
-  ['GL objects', (lap) => lap.gl, 1000],
+  ['GL objects', (lap) => lap.gl, 2000],
   ["a standing frame's code, ms", (lap) => lap.frames.mean, 20],
   [`freezes a lap (frames over ${FREEZE} ms)`, (lap) => lap.lapFreezes, 50],
 ];
