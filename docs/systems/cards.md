@@ -21,7 +21,8 @@ card's sketch, three equal cards of a grade make one of the next, up to the fift
   hotbar, a chest or a trade it has the inner glow of its grade, as other things have that of their quality
   (`ItemIcons.glow_of`, `HotbarSlot.CARD_TINTS`): paper, copper, silver, gold, and a gem card's colours round the cell.
 - The client: `src/client/ui/album_grid.gd` (the book's tab), `album_card.gd` (a card's page), `card_viewer.gd` (a card on
-  the whole screen), `card_stage.gd` (the card alive: rocking, the finger, the phone's tilt, the flip into another grade),
+  the whole screen), `card_making.gd` (how it is put together, shown there first), `card_stage.gd` (the card alive:
+  rocking, the finger, the phone's tilt, the flip into another grade, its way out of the light),
   `card_face.gd` + `shaders/card.gdshader` (the drawing), `card_sheet.gd` (small cards drawn once), `card_names.gd` (the names
   on the plates), `card_ways.gd` (what the parts are got for, in words), `src/client/common/card_mini.gd` (a card in a few
   points: wall, bag, message), `src/client/view/card_model.gd` (a card on a wall).
@@ -57,6 +58,19 @@ marks are `k:<id>` (first got) and `k:<id>:<grade>` (can be put together in it),
 a dot. The page of a card and the viewer hold one `CardStage`; everything else is still pictures: `CardSheet` draws two small
 cards a frame by the same shader into one texture and draws each again only as it changes.
 
+**Putting together.** `AlbumCard.made` (id, grade, how many) opens the viewer with `CardMaking`: the four parts or the three
+equal cards fly in one by one, hang there, the cards go round one another ever faster, all of it turns into light and
+bursts, and the new card comes out of it turning over (`CardStage.come_out`), 2.7 s for a sketch, 4.6 for a gem. A tap brings it
+to the burst, the next one to the card at rest; its name comes only then. `SHOWS` has a row a grade: the richer, the longer
+and the more of everything.
+- What each step sounds and feels like is asked for there too: `card_lands` for each that comes (louder and stronger), a tick
+  `card_turn` as a card goes by before the eye or the new one turns over, `card_made_<1..5>` at the burst, `card_rest`, for gold
+  and gem `card_glitter`. A new buzz cuts the one before short, so a tick waits while a longer one goes on (`_feel`).
+- The light behind and what flies before the card are drawn in the interface's own pixels: `Layer`, a small picture shown one
+  to one, so a ray at any angle has steps, as all of the game's edges have. The setting «Screen shake» holds here as well.
+- A part of a sketch is the sketch's face with one part of it alone (`part_from`), a card turning into light its `lit`.
+- «Testing → Debug → Screen effects» plays it for each grade with any card, the album stays as it is.
+
 **The drawing.** `card.gdshader` is a canvas shader that walks a ray of the turned card, cell by cell of its 248×312 canvas,
 through the frame's heights (the frame, its bosses, the gem's facets) and past the window into the scene's own relief. The
 card is 192×272 in the middle of the canvas, the rest is for what sticks out of its frame, the last 12 at each side for the
@@ -69,8 +83,11 @@ screen»).
 - `CardStage` moves the card: its own rocking by grade, a spring after the finger, the phone's tilt from
   `Input.get_gravity()` in the APK alone (`project.godot` `sensors/enable_gravity.android`), taken from how the phone was held as the
   card was opened, with a slow drift back to the middle.
-- A card that moves (`CardFace.moving`) is drawn `AROUND` past its control on every side: only the screen cuts it as it turns,
-  leans or comes near. The shader lets the rays go that pass the card by. Nothing it stands in may clip (`clip_contents`).
+- A card that moves (`CardFace.moving`) is drawn past its control, as far as it reaches in its turn (`CardFace.reach`): only
+  the screen cuts it as it turns, leans or comes near. Nothing it stands in may clip (`clip_contents`).
+- The shader lets the rays go that pass the card by and begins the others where they come over it: under its grade's `high`
+  (`CardFace.LOOKS`; no point of the frame is higher, `album_test` measures the picture), and at its side when it stands
+  nearly edge on. Without that the steps ran out there and the card was gone for a few frames of every flip.
 - A flip asked for in the middle of another shows the last one asked for: before the card stands edge on it turns into that
   one at once, later it turns away once more from where it is.
 - `LIGHT` is a word of the shader language's own (the lamp is `LAMP`), `fragment()` of a canvas shader may not `return`, and a

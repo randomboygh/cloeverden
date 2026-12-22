@@ -108,9 +108,11 @@ var _t := 0.0
 var _go := 0.0
 var _burst_at := 0.0
 var _rest_at := 0.0
-var _passed := 0
 var _bits: Array = []
 var _due := 0.0
+## How many have gone by before the eye, and when the next beat of the flutter is felt.
+var _passed := 0
+var _beat_at := 0.0
 ## Till when the buzz asked for last goes on.
 var _buzzing := 0.0
 var _rest := false
@@ -215,6 +217,7 @@ func _process(delta: float) -> void:
 			_say("card_gather", 0, 0.45 if _grade == 0 else 0.8, 1.0, maxf(GATHER - _show.gather, 0.0))
 		if _t > _go:
 			_pull(dt)
+			_flutter()
 	elif was < _burst_at:
 		_burst()
 	_fly(dt)
@@ -326,17 +329,13 @@ func _sort() -> void:
 	for i in order.size():
 		if _faces[order[i]].get_index() != i:
 			_held.move_child(_faces[order[i]], i)
-	# Each that comes by before the eye is felt.
-	var passed := floori(gone / (TAU / 3.0))
-	if passed > _passed:
-		_passed = passed
-		_feel("card_turn", 0.5 + 1.4 * _gathered())
 
 
 ## One is in: it is heard, felt, and a little dust flies.
 func _landed(i: int) -> void:
-	_say("card_lands", 0 if _grade == 0 else _grade, 0.75, 1.0 + 0.06 * i)
-	_feel("card_lands", 0.7 + 0.25 * i)
+	_say("card_lands", _grade, 0.95, 1.0 + 0.06 * i)
+	# Each one stronger than the last, and the dearer it is the heavier.
+	_feel("card_lands", 0.6 + 0.2 * i + 0.1 * _grade)
 	var at := _middle()
 	if _grade == 0:
 		at += PARTS[i] * Vector2(50.0, 71.0) * _faces[i].zoom()
@@ -538,6 +537,23 @@ func _core(r: float, bright: float) -> void:
 
 
 # --- What is heard and felt ------------------------------------------------------------
+
+
+## The gathering as it is felt: a flutter ever quicker and stronger, in it a harder beat as each goes by before the eye,
+## and a breath of nothing before the burst.
+func _flutter() -> void:
+	var u := _gathered()
+	var soft := 0.6 if _grade == 0 else 1.0
+	var passed := floori(_gone() / (TAU / 3.0))
+	if _t > _burst_at - 0.07:
+		return
+	if passed > _passed:
+		_passed = passed
+		_beat_at = _t + 0.06
+		Vibration.buzz(_game, 18, 0.0, 0.45 + 0.5 * u)
+	elif _t >= _beat_at:
+		_beat_at = _t + lerpf(0.10, 0.045, u)
+		Vibration.buzz(_game, roundi(lerpf(8.0, 16.0, u)), 0.0, lerpf(0.12, 0.6, u * u) * soft)
 
 
 func _say(id: String, variant: int, volume := 1.0, pitch := 1.0, from := 0.0) -> void:

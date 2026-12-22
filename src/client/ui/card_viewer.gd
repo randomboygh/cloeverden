@@ -1,9 +1,9 @@
 extends Control
 ## A collectible card on the whole screen, alive (CardStage): from its page in the album, from a wall it hangs on, from
-## the bag. A shade over what is behind, a light of its shelf's colour round the card, its name, its grade and (upright,
-## where there is room) its description under it. A finger turns
-## it; a tap beside it, Esc or the phone's «back» put it away. It is a system window (Hud.SYSTEM_MENU): the world behind
-## is blurred, and one of this device alone stands still.
+## the bag; one just put together shows first how it came to be (CardMaking), a tap hurries that on. A shade over what is
+## behind, a light of its shelf's colour round the card, its name, its grade and (upright, where there is room) its
+## description under it. A finger turns it; a tap beside it, Esc or the phone's «back» put it away. It is a system window
+## (Hud.SYSTEM_MENU): the world behind is blurred, and one of this device alone stands still.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
@@ -156,4 +156,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo \
 			and event.physical_keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 		get_viewport().set_input_as_handled()
-		close()
+		if event.physical_keycode != KEY_ESCAPE and _made > 0 and _making.going():
+			_making.hurry()
+		else:
+			close()

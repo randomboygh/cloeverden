@@ -87,11 +87,11 @@ const PATTERNS := {
 	# Щ: a block set, by the blueprint or by the brush, a faint tick at each (Controls._did;
 	# «всё» only, the user's pick of 2026-11-27, 6В).
 	"block": [[8], 0.2, ALL],
-	# Э: a collectible card put together (CardMaking): a part or a card lands; one of the three goes by before the eye, or
-	# the new one turns over; the burst, by its grade: a page turned, then a blow and its echoes ever richer, a gem's
-	# with a beat before it; the card comes to rest; a gold and a gem card's glitter afterwards.
-	"card_lands": [[16], 0.45, USUAL],
-	"card_turn": [[11], 0.35, USUAL],
+	# Э: a collectible card put together (CardMaking; while they gather it flutters by itself): a part or a card lands,
+	# ringing a little; the new one turns over; the burst, by its grade: a page turned, then a blow and its echoes ever
+	# richer, a gem's with a beat before it; the card comes to rest; a gold and a gem card's glitter afterwards.
+	"card_lands": [[18, 34, 8], [0.5, 0.2], USUAL],
+	"card_turn": [[13], 0.4, USUAL],
 	"card_made_1": [[45, 50, 25], [0.7, 0.3], USUAL],
 	"card_made_2": [[75, 45, 40, 45, 20], [0.85, 0.45, 0.25], USUAL],
 	"card_made_3": [[90, 45, 50, 45, 35, 45, 20], [0.9, 0.55, 0.4, 0.25], USUAL],
