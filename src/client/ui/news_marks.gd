@@ -57,6 +57,7 @@ const MARKS := {
 	"bag/put": ["new", "2026-12-22"],
 	"bag/mark": ["changed", "2026-12-22"],
 	"settings/game/ground_under_a_figure": ["changed", "2026-12-22"],
+	"settings/interface/newcomer_hints": ["new", "2026-12-22"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).
