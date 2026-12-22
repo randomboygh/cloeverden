@@ -6,8 +6,6 @@ extends "res://src/client/ui/hud_layout.gd"
 ## The settings and the playtest page, compiled and made when first opened (settings_menu).
 
 const SETTINGS_MENU := "res://src/client/ui/settings_menu.gd"
-## The content editor, compiled and made when opened.
-const CONTENT_EDITOR := "res://src/client/ui/editor/content_editor.gd"
 ## «Книга знаний», compiled and made when opened.
 const KNOWLEDGE_BOOK := "res://src/client/ui/knowledge_book.gd"
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
@@ -18,8 +16,8 @@ const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const TradeWindow := preload("res://src/client/ui/trade_window.gd")
 const EntryCards := preload("res://src/client/ui/entry_cards.gd")
 const ControlsCard := preload("res://src/client/ui/controls_card.gd")
-## The group of the system windows (the pause menu, the settings and «Тестирование», the
-## editor, the interface gallery): while one is shown the world behind is blurred and
+## The group of the system windows (the pause menu, the settings and «Тестирование», «Книга
+## знаний», the interface gallery): while one is shown the world behind is blurred and
 ## darkened (system_menu_open). The game's own windows (the bag, a chest, the map) are not in it.
 const SYSTEM_MENU := "system_menu"
 ## Seconds between two looks for a system window while nothing is blurred.
@@ -176,16 +174,6 @@ func open_note(s: Array) -> void:
 	add_child(sign_window)
 
 
-## The pictures of the music window's tracks: each instrument's, the first item playing it.
-static func instrument_pictures() -> Dictionary:
-	var pics := {}
-	for id: String in Items.IDS:
-		var t: String = Items.get_item(id).get("instrument", "")
-		if t != "" and not pics.has(t):
-			pics[t] = ItemIcons.of_item(id)
-	return pics
-
-
 ## Opens the music window of instrument `item` in the hand (decision 210): its keys and
 ## melodies go to the server (Protocol.PLAY_*, MELODY_*), what is heard is Main.instruments'.
 func open_music(item: String) -> void:
@@ -197,7 +185,7 @@ func open_music(item: String) -> void:
 	_music_item = item
 	var mine: Array = game.instruments.mine
 	var it := Items.get_item(item)
-	music_window = MusicWindow.new(it.get("instrument", "pipe"), mine.duplicate(true), instrument_pictures())
+	music_window = MusicWindow.new(it.get("instrument", "pipe"), mine.duplicate(true), ItemIcons.of_instruments())
 	music_window.heading = Items.title(item)
 	music_window.lowest = int(it.get("note_lowest", music_window.lowest))
 	music_window.highest = int(it.get("note_highest", music_window.highest))
@@ -613,19 +601,6 @@ func open_settings(page: String) -> void:
 	settings_window.fit(size)
 
 
-## Opens the content editor in place of the pause menu; the menu comes back when it closes.
-func open_editor() -> Control:
-	menu_panel.visible = false
-	var editor: Control = load(CONTENT_EDITOR).new(game)
-	editor.add_to_group(SYSTEM_MENU)
-	editor.closed.connect(func() -> void:
-		if get_tree().paused:
-			menu_panel.visible = true
-			_update_menu())
-	add_child(editor)
-	return editor
-
-
 ## Whether «Книга знаний» is shown now.
 func book_open() -> bool:
 	return book_window != null and is_instance_valid(book_window) and book_window.visible
@@ -759,7 +734,6 @@ func _build_menu() -> void:
 	_menu_buttons["resume"] = _add_menu_button(box, "[continue]", toggle_menu)
 	_menu_buttons["settings"] = _add_menu_button(box, "[settings]", open_settings.bind("settings"))
 	_menu_buttons["test"] = _add_menu_button(box, "[testing]", open_settings.bind("test"))
-	_menu_buttons["editor"] = _add_menu_button(box, "[editor]", open_editor)
 	_menu_buttons["server"] = _add_menu_button(box, "[server_name]", _to_server)
 	_menu_buttons["main"] = _add_menu_button(box, "[main_menu]", _to_main_menu)
 
@@ -781,8 +755,8 @@ func _ask_system_on_top() -> void:
 	keep_system_on_top.call_deferred()
 
 
-## Puts the pause's tap-stopping shade, then the shown system windows (the pause menu and the
-## windows it opens: settings, editor, book, gallery) over every other window of the HUD
+## Puts the pause's tap-stopping shade, then the shown system windows (the pause menu, the
+## windows it opens: settings, gallery; the knowledge book) over every other window of the HUD
 ## (the bag, the music window, the map, the gestures, a sign): while the pause stands, nothing
 ## of the game is drawn over it or takes a tap.
 func keep_system_on_top() -> void:
@@ -795,7 +769,7 @@ func keep_system_on_top() -> void:
 	for c: Node in get_children():
 		if c is Control and c.is_in_group(SYSTEM_MENU):
 			here[c.get_instance_id()] = true
-			# One shown again in place (the pause back from «Настройки», the book or the editor)
+			# One shown again in place (the pause back from «Настройки»)
 			# moved nothing, and stood under the shade lifted while it was hidden: it took no tap.
 			if not c.visibility_changed.is_connected(_ask_system_on_top):
 				c.visibility_changed.connect(_ask_system_on_top)

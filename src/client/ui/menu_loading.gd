@@ -7,14 +7,14 @@ extends "res://src/client/ui/menu_backdrop.gd"
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
-const Minimap := preload("res://src/client/ui/minimap.gd")
+const MapFrame := preload("res://src/client/ui/map_frame.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WIDTH := 216
 const BUTTON_H := 30
 ## The loading screen's map: the sides tried in turn until the card fits the screen (as
 ## wide as the card, then smaller, then none: the tips and the strip alone), and UI px
 ## a map pixel.
-const MAP_SIZES := [WIDTH - 2 * Minimap.FRAME, 128, 96, 64, 0]
+const MAP_SIZES := [WIDTH - 2 * MapFrame.FRAME, 128, 96, 64, 0]
 const MAP_ZOOM := 2.0
 ## A new tip comes every TIP_TIME seconds, a long one stays TIP_LETTER a letter. Their well is as
 ## tall as the tallest of the TIPS_MEASURED longest; none is written longer than TIP_LINES (ui_test).
@@ -35,9 +35,10 @@ const STRIP_PAD := 5
 const CALM_FRAME := 0.05
 const CALM_FRAMES := 12
 const SETTLE_MAX := 5.0
-## The parts of the loading in order (Main.loading_part, then the first frames) and the
+## The parts of the loading in order (the rest of the game's scripts, asked for in the menu's own scene, start.gd;
+## Main.loading_part; then the first frames) and the
 ## captions of the last two.
-const PARTS := ["setup", "build", "warm", "settle"]
+const PARTS := ["rest", "setup", "build", "warm", "settle"]
 const WARM_CAPTION := "[warming_up_shaders]"
 const SETTLE_CAPTION := "[first_frames_of_the_world]"
 ## In place of the tips while the shaders are built anew (StartTimes.shaders_anew), so the strip standing still for a
@@ -56,8 +57,8 @@ var _strip_right := ""
 var _cancel: Button
 ## The loading card: the map, the tip and the strip (see MAP_SIZES).
 var _loading: PanelContainer
-var _map_ground: Minimap.Layer
-var _map_top: Minimap.Layer
+var _map_ground: MapFrame.Layer
+var _map_top: MapFrame.Layer
 var _tip: Label
 ## The caption shown on the strip and for how long.
 var _phase_shown := ""
@@ -79,6 +80,9 @@ var _shares := {}
 var _anew := false
 ## The progress shown: it only goes forward, easing to the measured one.
 var _progress := 0.0
+## The loading screen of the menu's own scene (start.gd) for Main's to go on from (hand_over), {} for none: the parts
+## of the loading so far, its progress and the tips.
+static var handed := {}
 ## A shot holds the strip at this progress (0..1), -1 for the loading's own.
 var shown_progress := -1.0
 ## The tips not shown yet, in the order they come (see _next_tip).
@@ -102,15 +106,15 @@ func _build_loading() -> void:
 	_map_well.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map_well.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_map_well.draw.connect(func() -> void:
-		var inner := Rect2(Minimap.FRAME, Minimap.FRAME, _map_side, _map_side)
-		Minimap.round_rect(_map_well, inner.grow(1), UiStyle.EDGE, Minimap.CORNER + 1)
-		Minimap.round_rect(_map_well, inner, Minimap.UNSEEN, Minimap.CORNER))
+		var inner := Rect2(MapFrame.FRAME, MapFrame.FRAME, _map_side, _map_side)
+		MapFrame.round_rect(_map_well, inner.grow(1), UiStyle.EDGE, MapFrame.CORNER + 1)
+		MapFrame.round_rect(_map_well, inner, MapFrame.UNSEEN, MapFrame.CORNER))
 	box.add_child(_map_well)
-	_map_ground = Minimap.ground_layer(_draw_map, Minimap.CORNER)
+	_map_ground = MapFrame.ground_layer(_draw_map, MapFrame.CORNER)
 	_map_well.add_child(_map_ground)
-	_map_top = Minimap.Layer.new(_draw_map_top)
+	_map_top = MapFrame.Layer.new(_draw_map_top)
 	_map_well.add_child(_map_top)
-	_map_top.position = Vector2(Minimap.FRAME, Minimap.FRAME)
+	_map_top.position = Vector2(MapFrame.FRAME, MapFrame.FRAME)
 	_map_seed = UiStyle.label("", UiStyle.INK)
 	_map_seed.add_theme_color_override("font_outline_color", UiStyle.EDGE)
 	_map_seed.add_theme_constant_override("outline_size", 4)
@@ -118,7 +122,7 @@ func _build_loading() -> void:
 	# A server's address may be longer than the map is wide (a tunnel's name): it wraps,
 	# breaking the name where it must.
 	_map_seed.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_map_seed.position = Vector2(0, Minimap.FRAME + 5)
+	_map_seed.position = Vector2(0, MapFrame.FRAME + 5)
 	_map_well.add_child(_map_seed)
 	_set_map_side(MAP_SIZES[0])
 	var well := PanelContainer.new()
@@ -162,10 +166,10 @@ func _build_loading() -> void:
 func _set_map_side(side: int) -> void:
 	_map_side = side
 	_map_well.visible = side > 0
-	_map_well.custom_minimum_size = Vector2.ONE * (side + 2 * Minimap.FRAME)
-	Minimap.place_ground(_map_ground, Rect2(Minimap.FRAME, Minimap.FRAME, side, side))
+	_map_well.custom_minimum_size = Vector2.ONE * (side + 2 * MapFrame.FRAME)
+	MapFrame.place_ground(_map_ground, Rect2(MapFrame.FRAME, MapFrame.FRAME, side, side))
 	_map_top.size = Vector2(side, side)
-	_map_seed.size = Vector2(side + 2 * Minimap.FRAME, 0)
+	_map_seed.size = Vector2(side + 2 * MapFrame.FRAME, 0)
 	_map_well.queue_redraw()
 
 
@@ -193,7 +197,7 @@ func _build_strip(row: Control) -> void:
 			_strip_words(_strip, UiStyle.INK)
 			return
 		_strip.draw_rect(r, UiStyle.EDGE)
-		_strip.draw_rect(r.grow(-1), Minimap.UNSEEN)
+		_strip.draw_rect(r.grow(-1), MapFrame.UNSEEN)
 		_strip.draw_rect(Rect2(1, 1, _strip.size.x - 2, 1), UiStyle.WELL_SHADE)
 		_strip_words(_strip, UiStyle.INK))
 	row.add_child(_strip)
@@ -282,7 +286,7 @@ func _update_strip(delta: float) -> void:
 			phase = WARM_CAPTION
 		"settle":
 			phase = SETTLE_CAPTION
-		"setup", "build":
+		"rest", "setup", "build":
 			phase = game.loading_phase()
 	if phase != _phase_shown and (_phase_clock >= PHASE_HOLD or _phase_shown == "" or settled):
 		_phase_shown = phase
@@ -317,8 +321,8 @@ func _draw_map_top(l: Control) -> void:
 	if game.player != null:
 		l.draw_rect(Rect2(p - Vector2(3, 3), Vector2(7, 7)), UiStyle.DARK_INK)
 		l.draw_rect(Rect2(p - Vector2(2, 2), Vector2(5, 5)), UiStyle.ACCENT)
-	l.draw_rect(Rect2(Minimap.CORNER, 0, l.size.x - 2 * Minimap.CORNER, 1), UiStyle.WELL_SHADE)
-	l.draw_rect(Rect2(0, Minimap.CORNER, 1, l.size.y - 2 * Minimap.CORNER), UiStyle.WELL_SHADE)
+	l.draw_rect(Rect2(MapFrame.CORNER, 0, l.size.x - 2 * MapFrame.CORNER, 1), UiStyle.WELL_SHADE)
+	l.draw_rect(Rect2(0, MapFrame.CORNER, 1, l.size.y - 2 * MapFrame.CORNER), UiStyle.WELL_SHADE)
 
 
 ## While the loading screen is up: the map drawn again as the minimap paints chunks
@@ -381,6 +385,31 @@ func cancel_loading() -> void:
 		return
 	Journal.info("start", "loading cancelled")
 	game.cancel_loading()
+
+
+## Main's menu takes this loading screen over as it is (`handed`, _take_over).
+func hand_over() -> void:
+	handed = {"load_at": _load_at, "parts": _part_at, "shares": _shares, "progress": _progress, "phase": _phase_shown,
+		"phase_clock": _phase_clock, "tip": _tip.text, "tips": _tips_left, "tip_clock": _tip_clock,
+		"time": _time, "flock": _flock_from}
+
+
+## Goes on with the loading screen handed over, if one was.
+func _take_over() -> void:
+	if handed.is_empty():
+		return
+	_load_at = handed.load_at
+	_part_at = handed.parts
+	_shares = handed.shares
+	_progress = handed.progress
+	_phase_shown = handed.phase
+	_phase_clock = handed.phase_clock
+	_tip.text = handed.tip
+	_tips_left = handed.tips
+	_tip_clock = handed.tip_clock
+	_time = handed.time
+	_flock_from = handed.flock
+	handed = {}
 
 
 ## Counts the calm frames once the world is ready (see CALM_FRAMES).

@@ -285,3 +285,15 @@ static func _first(id: String) -> String:
 static func tip(c: Control, template: String, id: String) -> void:
 	c.tooltip_text = template
 	c.set_meta(TIP, id)
+
+
+## The system's back gesture or button is Escape, marked `back`: in the world with nothing open the menu waits for a
+## second one (Hud), an edge swipe of a thumb on the stick is no ask for it (2026-11-20).
+static func press_back() -> void:
+	for down in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = KEY_ESCAPE
+		key.physical_keycode = KEY_ESCAPE
+		key.pressed = down
+		key.set_meta("back", true)
+		Input.parse_input_event(key)

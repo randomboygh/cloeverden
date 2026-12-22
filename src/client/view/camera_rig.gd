@@ -9,6 +9,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const GradeShader := preload("res://shaders/grade.gdshader")
 const Crt := preload("res://src/client/view/crt.gd")
 const Body := preload("res://src/shared/game/body.gd")
+const UiFit := preload("res://src/client/common/ui_fit.gd")
 
 const CELL := WorldData.CELL
 const CAMERA_HEIGHT := PixelView.CAMERA_HEIGHT
@@ -116,7 +117,7 @@ var view_scale := 1.0
 var safe_rect := Rect2()
 ## A phone or a tablet: the view and the interface scale by fractions (see turns);
 ## tools and tests set it to lay a computer's window out as a phone.
-var turning := turns()
+var turning := UiFit.turns()
 var safe_clock := 0.0
 ## Asked once: every frame asks the page otherwise.
 var _web := OS.has_feature("web")
@@ -952,61 +953,12 @@ func on_screen_resized() -> void:
 	container.position = (-Vector2.ONE * PixelView.MARGIN * scale).round()
 	if camera != null:
 		camera.size = PixelView.camera_size(image_size.y)
-	layout_ui(_safe_rect())
-
-
-## A screen held either way (a phone or a tablet): the world is as large in both.
-static func turns() -> bool:
-	return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+	layout_ui(UiFit.safe_rect(game.get_viewport()))
 
 
 func layout_ui(rect: Rect2) -> void:
 	safe_rect = rect
 	game.hud.fit(rect, turning, game.get_viewport().get_visible_rect().size)
-
-
-## The part of the screen the player can see. Mobile browsers can lay the page out
-## under their toolbars, so on the web this is the canvas clipped to the browser's
-## visual viewport (which the phone's keyboard shortens); in a phone's app the screen
-## without its camera cutout and above the keyboard, as the browser does it (the app's
-## window keeps its size under the keyboard); elsewhere the whole window.
-func _safe_rect() -> Rect2:
-	var full: Rect2 = Rect2(Vector2.ZERO, game.get_viewport().get_visible_rect().size)
-	if not _web:
-		if not OS.has_feature("mobile"):
-			return full
-		var cut := full.intersection(Rect2(DisplayServer.get_display_safe_area()))
-		if cut.size.x <= 100.0 or cut.size.y <= 100.0:
-			cut = full
-		var keys := float(DisplayServer.virtual_keyboard_get_height())
-		# Only while a text field has the keys: the engine hears the keyboard's height only as
-		# it slides, so one put away by the phone while the game was away kept its height.
-		if keys > 0.0 and _typing():
-			cut.size.y = minf(cut.size.y, full.size.y - keys - cut.position.y)
-		return cut if cut.size.y > 100.0 else full
-	var js: Variant = JavaScriptBridge.eval("""(function () {
-		var c = document.querySelector('canvas'), v = window.visualViewport;
-		if (!c || !v) return '';
-		var b = c.getBoundingClientRect();
-		if (b.width <= 0 || b.height <= 0) return '';
-		var k = c.width / b.width;
-		var x0 = Math.max(b.left, v.offsetLeft), y0 = Math.max(b.top, v.offsetTop);
-		var x1 = Math.min(b.right, v.offsetLeft + v.width), y1 = Math.min(b.bottom, v.offsetTop + v.height);
-		return [(x0 - b.left) * k, (y0 - b.top) * k, (x1 - x0) * k, (y1 - y0) * k].join(',');
-	})()""", true)
-	if typeof(js) != TYPE_STRING or js == "":
-		return full
-	var v: PackedFloat64Array = String(js).split_floats(",")
-	if v.size() != 4:
-		return full
-	var r := full.intersection(Rect2(v[0], v[1], v[2], v[3]))
-	return r if r.size.x > 100.0 and r.size.y > 100.0 else full
-
-
-## Whether a text field has the keys (the phone's keyboard may be up for it).
-func _typing() -> bool:
-	var f: Control = game.get_viewport().gui_get_focus_owner()
-	return f is LineEdit or f is TextEdit
 
 
 ## Browsers do not always report toolbars appearing or hiding, so the visible part
@@ -1019,7 +971,7 @@ func poll_safe_rect(delta: float) -> void:
 	if safe_clock < (0.5 if _web else 0.1):
 		return
 	safe_clock = 0.0
-	var r := _safe_rect()
+	var r := UiFit.safe_rect(game.get_viewport())
 	if not r.is_equal_approx(safe_rect):
 		layout_ui(r)
 

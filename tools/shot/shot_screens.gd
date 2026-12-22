@@ -20,7 +20,7 @@ func _open_screens(shot: Dictionary) -> void:
 				c.free()
 		# Its tracks' pictures and its title as the HUD gives them (HudMenus.open_music).
 		var instrument: String = music.get("instrument", "pipe")
-		var win = script.new(instrument, load("res://src/shared/game/music.gd").presets(), main.hud.instrument_pictures())
+		var win = script.new(instrument, load("res://src/shared/game/music.gd").presets(), load("res://src/client/ui/item_icons.gd").of_instruments())
 		var items: Script = load("res://src/shared/content/items.gd")
 		for id: String in items.IDS:
 			if items.get_item(id).get("instrument", "") == instrument:
@@ -108,67 +108,6 @@ func _open_screens(shot: Dictionary) -> void:
 			book.open_card(b.card[0], id)
 	if shot.get("menu", false):
 		main.hud.toggle_menu()
-		# The content editor on kind `editor`, record `record` open when given.
-		# `editor_mod`: an own mod made in a folder of the shots (nothing of the player's).
-		if shot.has("editor"):
-			if shot.has("editor_mod"):
-				ModFiles.extra_dir = "user://shot_content"
-				_remove_dir(ModFiles.extra_dir.path_join(shot.editor_mod))
-				OwnMods.make(shot.editor_mod)
-			var editor: Control = main.hud.open_editor()
-			await process_frame
-			editor._set_kind(editor.KINDS.map(func(k: Array) -> String: return k[0]).find(shot.editor))
-			# `zips`: «Export zip» and «Import zip» shown, as where the system has a file dialog.
-			if shot.get("zips", false):
-				for b: Control in editor._export.get_parent().get_children():
-					b.visible = true
-			if shot.has("record"):
-				editor.open(shot.record)
-			# `copy`: the id typed into «Copy»'s row; `copy_make`: the copy made (and opened).
-			if shot.has("copy"):
-				editor._toggle_copy()
-				editor._copy_field.text = shot.copy
-				if shot.get("copy_make", false):
-					editor.copy_record()
-			# `texts`: the title or description typed in the game's language.
-			for field: String in shot.get("texts", {}):
-				(editor.form.texts[field][1] as LineEdit).text = shot.texts[field]
-				(editor.form.texts[field][1] as LineEdit).text_changed.emit(shot.texts[field])
-			# `edit`: field -> text typed into the form.
-			for field: String in shot.get("edit", {}):
-				var f: Array = editor.form.fields[field]
-				(f[2] as LineEdit).text = shot.edit[field]
-				editor.form._mark(field)
-			if shot.get("edit_check", false):
-				editor.save()
-			# `picture`: [field, a PNG of the game] taken in as if picked on the device.
-			if shot.has("picture"):
-				editor.set_picture(FileAccess.get_file_as_bytes(shot.picture[1]), shot.picture[1].get_file(), shot.picture[0])
-			# `voxel`: the voxel editor opened on that model field, on level `voxel_level`,
-			# with `voxel_paint` ([x, z] each) painted there in amber, turned `voxel_turn`.
-			if shot.has("voxel"):
-				await process_frame
-				var v: Control = editor.edit_model(shot.voxel)
-				await process_frame
-				v._set_level(shot.get("voxel_level", 0))
-				v.set_colour(Color("#e9b44c"))
-				for at: Array in shot.get("voxel_paint", []):
-					v.grid.use(Vector2i(at[0], at[1]), at == shot.voxel_paint[0])
-				v._changed()
-				v.preview.turn_to(shot.get("voxel_turn", 0.6))
-				v.preview._rest = 1000.0
-				# `voxel_save`: «Save» tapped (the model written into the shots' own mod).
-				if shot.get("voxel_save", false):
-					v.save()
-			# `close_ask`: the cross tapped once (with a change not saved it asks a second tap).
-			if shot.get("close_ask", false):
-				editor._close_asked()
-			# `scroll_to`: the form scrolled to that field.
-			if shot.has("scroll_to"):
-				await process_frame
-				await process_frame
-				editor._scroll.ensure_control_visible(editor.form.fields[shot.scroll_to][2])
-			await process_frame
 		if shot.has("page"):
 			# A consent asked by an earlier shot is not answered: it goes.
 			for c in main.hud.get_children():

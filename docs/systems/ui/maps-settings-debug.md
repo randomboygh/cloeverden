@@ -120,11 +120,11 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   browser draws without a video card: a fresh WebGL2 context with `failIfMajorPerformanceCaveat` is refused or
   the renderer is software — SwiftShader, WARP, llvmpipe; then under the buttons of the menu's first page — how
   to switch on graphics acceleration, decision 186, and in «Analytics» → «System» — the line `Browser: … draws with`;
-  `StartTimes.slow_code()` — the computer's browser runs code without compiling (scripts were built for more
-  than 10 s: Edge with «Enhanced Security on the Web» does so, 27 s instead of 1.3 and a world in 387 s,
-  2026-11-11), then under the buttons — how to switch this mode off; the «menu» mark in «Loading» is set only
-  while a world is not requested, otherwise a menu opened from the game after the scene restarted counted as a
-  step of loading; the freeze log: the game's parts, the engine — everything outside the measured parts, so
+  `StartTimes.slow_code()` — the computer's browser runs code without compiling (the scripts of the
+  menu's own scene took over 6 s, all of the game's over 40: Edge with «Enhanced Security on the Web» does so, 27 s
+  instead of 1.3 and a world in 387 s, 2026-11-11), then under the buttons — how to switch this mode off; the «menu»
+  mark in «Loading» is set only while a world is not requested, otherwise a menu opened from the game after the scene
+  restarted counted as a step of loading; the freeze log: the game's parts, the engine — everything outside the measured parts, so
   every node with noticeable work in `_process` measures itself with `perf.note`: «rays», «sound», «fire
   shadows», «animals»; world generation by the server is the part «world», `Runner.took_us`, drawing, the
   browser's page and garbage collection, compiled shaders, data in the GPU; a line also tells in brackets what
