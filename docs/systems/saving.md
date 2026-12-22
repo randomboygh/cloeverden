@@ -60,7 +60,7 @@ convert the saves of old versions.
 - `src/shared/world/save_writer.gd` — the files of one save (`SaveWriter`, optimization row 17, audit CPU-4 C,
   NETSAVE-3 B / 4 C), for single player and the server alike: the frame gives it the snapshot (`chunk`: the record
   turned into bytes with `var_to_bytes`, written by `WorldStore.write_bytes_beside` as the very file `store_var` wrote;
-  `map`; `json`; `world`: the parts, joined by the writer, and the summary), `start` writes them all beside their
+  `map`; `json`; `text`, made already; `world`: the parts, joined by the writer, and the summary), `start` writes them all beside their
   places and moves them in (`WorldStore.move_all`, world.json last, then the summary), or drops them after a failed
   write (a region of the map that failed drops only itself: `maps_failed`). In a task of the engine's
   `WorkerThreadPool` on a PC, in the Android app and on a server (`can_thread`: threads, not the browser, two cores);
@@ -92,7 +92,9 @@ convert the saves of old versions.
   over the one read, so what a server keeps there (`teams`, `fights`, `next_player`) stays; what to write is given by the shared systems (`to_dict` / `to_list`: the
   clock, things, the character, the bag, skills, plots, blueprints); the modules register the player's parts
   by `save.track(name, object)` (a part the server decides is tracked in `Main.start_world` and named in
-  `ServerStore.SECTIONS`, `record_of` and `restore` as well: the two saves keep the same).
+  `ServerStore.SECTIONS`, `record_of` and `restore` as well: the two saves keep the same; the melodies, a list and not a
+  dictionary, are put in by `player_parts`). The record's text is kept part by part as `world.json`'s
+  (`WorldText.parts_of`): the melodies are most of it (12 of 15 KB with the bundles' ten) and seldom change.
   Choosing a world (`choose_world`, `switch_world`; `replace_world` — «New world»
   over a saved one: its save deleted, even the one played, so it is made anew with the mods chosen; a server's
   `access.json` stays, its players' records go, and the warning says so), restoring

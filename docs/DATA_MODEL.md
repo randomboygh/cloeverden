@@ -178,8 +178,8 @@ numbered kinds), `tame` (the tamed animals), `herds` (wildlife numbers by distri
 `teams`, `fights` and `next_player`. A chunk's record keeps its `spring` (`WorldData.spring`, from the clock's
 `springs`): read a spring later, its records of what was gathered are cleared.
 `players/<name>.json`: `position` and the parts of modules (`inventory`, `vitals`, `character`,
-`knowledge`, `crafting`, `skills`, `finds` (how much is left until each thing found now and then, `Finds`), `hands`,
-`markers`). Chunks are `chunks/<cx>_<cz>.bin`, the map is
+`knowledge`, `crafting`, `skills`, `finds` (how much is left until each thing found now and then, `Finds`), `melodies`
+(the player's own list, `Music.to_saved`), `hands`, `markers`). Chunks are `chunks/<cx>_<cz>.bin`, the map is
 `map/<rx>_<rz>.bin`, the map of the caves in `map/cave_<rx>_<band>_<rz>.bin`. `summary.json` (`WorldStore.summary_of`: seed, settings, mods, day, saved, played) is written
 with `world.json` and moved after it, so the list of worlds does not parse every whole `world.json`; one older than
 its `world.json` is not believed (audit DATA-106). `world.json.bak` is the `world.json` before the last save, opened when `world.json`
