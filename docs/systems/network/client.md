@@ -72,12 +72,15 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   `things`, `chest_items`, the signals `added` / `removed` / `lit_changed`; takes the cells of things
   (`world.blockers`, in the loop — the same as the server's) and changes nothing in the world (`_forget`, not
   `_remove`: with no `note_edit`); the copy's chest is an `Inventory` that `chest` fills by `from_dict` (the bag
-  window listens to its `changed`). Over a socket a thing out of the client's chunks is known from afar
-  (`Placed.far_record`: a chest is empty, a fire out, a door shut), and told in full after its chunk: `_take` finds it by
-  its cell and item (`_known`) and fills it in place (`_fill`: the same record, the same `Inventory`), then the signal
-  `renewed` once when anything differs: `Props._follow_renewed` draws it as it is, `REDRESS_US` 2 ms a frame, the model and
-  meshes one a frame (behind the loading screen all at once; ghost things the same way, `PlanThings._waiting`),
-  `SignLabels`, `FireShadows` and the HUD's marks look at it again; `still` says that what comes now came with its land, so it does not drop, sound or land (`Props._arrive`). On
+  window listens to its `changed`). Over a socket a thing of the player's own or their team's out of the client's chunks is
+  known from afar (`Placed.far_record`: a chest is empty, a fire out, a door shut), and told in full after its chunk:
+  `_take` finds it by its cell and item (`_known`) and fills it in place (`_fill`: the same record, the same `Inventory`),
+  then the signal `renewed` once when anything differs: `SignLabels`, `FireShadows` and the HUD's marks look at it again.
+  A stranger's comes with its chunk. Either waits in `Props._renewed` to be drawn (`_follow_renewed`, `REDRESS_US` 2 ms a
+  frame, a longer one made up for by the frames after it; a base of a hundred kinds of things would stop the game
+  otherwise): its model, then its meshes, their faces laid out in a worker thread where the game has them
+  (`PropMeshes.ready`), one a frame in the browser; behind the loading screen all at once, ghost things the same way
+  (`PlanThings._waiting`). `still` says that what comes now came with its land, so it does not drop, sound or land (`Props._arrive`). On
   `forget` the lights of the chunk go (`forget_chunk`), its blueprint (`Plans.forget_chunk`; `more_out_of_sight` keeps
   «The blueprint is built» from being said while the rest of it is only out of sight) and its forest fire
   (`Effects.forget_fire`); the things stay for the map as they were last seen. `remote_clock.gd` (extends `clock.gd`) — the clock's copy: `from_snapshot`

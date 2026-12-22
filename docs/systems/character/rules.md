@@ -71,7 +71,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   buttons go this way (the button shows «Getting the place ready… N%»; the first point is built behind the
   screen already), and so do the test page's «Go» to a place (`Character.travel_to_column`) and «To the
   place of the last death» (`Settings.go_to_death`): the player goes on meanwhile.
-  When the sack vanishes, `expire_sacks` returns where it lay and who died, and the session puts a cross there
+  When the sack vanishes, `expire_sacks` returns where it lay, who died and whose number it was (the cross's `by`: on a
+  server it is on their own map wherever they are, on another's once seen), and the session puts a cross there
   (`Placed.put_grave`: one of the items with `grave` by chance, at the base the wooden cross `core:grave`,
 the stone cross, the headstone and the cairn, set at turn 0 (facing the camera's first turn); one already
 standing keeps its look; in the sack's cell or the nearest
