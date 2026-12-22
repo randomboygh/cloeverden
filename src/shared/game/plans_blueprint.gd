@@ -364,9 +364,9 @@ func earthwork(actions, who, kind: String, a: Vector3i, b: Vector3i, all: Array[
 ## stays over it.
 func _cut_to(actions, col: Vector2i, ground: int, top: int) -> int:
 	var bump := top
-	while bump < ground + FLAT_UP and _natural_ground(actions, Vector3i(col.x, bump, col.y)):
+	while bump <= ground + FLAT_UP and _natural_ground(actions, Vector3i(col.x, bump, col.y)):
 		bump += 1
-	return maxi(top, bump - 1) if bump < ground + FLAT_UP else top
+	return maxi(top, bump - 1) if bump <= ground + FLAT_UP else top
 
 
 ## What stands on legs of a figure (_footing): a wall, a post of a floor, or the floor's rim between two posts, which
