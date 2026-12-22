@@ -1995,45 +1995,36 @@ func _cast_off(from: Vector3, kind: String, to: Vector3) -> void:
 
 
 ## A leister thrust (lunge): the shares of the work between which it is out of the hand (the third of its frames, player.yaml
-## `thrust`; the picture in the hand shows none in it, tool_art.gd THRUST), seconds it shoots out and is drawn back in, how far
-## before the feet and over them the hand is and how deep its points go in (world units), and how far off they may come down
-## (another player's game says where).
+## `thrust`; the picture in the hand shows none in it, tool_art.gd THRUST), the seconds it shoots out and is drawn back in, the
+## share of its way it is shown at as it leaves the hand and comes back.
 const LUNGE_OUT := 0.5
 const LUNGE_IN := 0.75
 const LUNGE_SHOOTS := 0.05
 const LUNGE_DRAWN := 0.08
+const LUNGE_SHORT := 0.4
+## How far before the feet and over them the hand is, how deep the points go in, and how far off they may come down (another
+## player's game says where), world units.
 const LUNGE_HAND := Vector2(0.3, 0.45)
 const LUNGE_DEEP := 0.12
 const LUNGE_FAR := 4.0
-## The share of its way it is drawn at as it leaves the hand and comes back.
-const LUNGE_SHORT := 0.4
 
 
 ## `figure` (Player: the player's own, or another's, Others), just set to the work `thrust` for `seconds`, thrusts leister
-## `kind` at the point it works at: the model shoots out of the hand, points first and as long as the way there is, stays
-## while the third frame of the work lasts and goes back into the hand.
+## `kind` at the point it works at: the model shoots out of the hand, points first and as long as the way there is (lunged),
+## stays while the third frame of the work lasts and goes back into the hand.
 func lunge(figure, kind: String, seconds: float) -> void:
 	var feet: Vector3 = figure.position
 	var to: Vector3 = figure.work_at
-	var flat := Vector3(to.x - feet.x, 0.0, to.z - feet.z)
-	if not to.is_finite() or flat.length() > LUNGE_FAR or Items.get_item(kind).get("model", "") == "":
-		return
-	var from := feet + flat.normalized() * minf(LUNGE_HAND.x, flat.length() * 0.5) + Vector3(0.0, LUNGE_HAND.y, 0.0)
-	var way := to - Vector3(0.0, LUNGE_DEEP, 0.0) - from
-	var along := way.normalized()
-	var side := along.cross(Vector3.UP).normalized()
-	if side == Vector3.ZERO:
+	if not to.is_finite() or feet.distance_to(to) > LUNGE_FAR or Items.get_item(kind).get("model", "") == "":
 		return
 	var node := MeshInstance3D.new()
 	node.mesh = _drop_mesh(kind)
 	node.material_override = game.world_mat
 	node.visible = false
 	var own := node.mesh.get_aabb()
-	var box := PixelView.sheared_box(AABB(from, Vector3.ZERO).expand(from + way).grow(0.25), FIT_MARGIN)
-	# The model lies along x, its points at the far end: from the hand to share `k` of the way.
+	var box := PixelView.sheared_box(AABB(feet, Vector3.ZERO).expand(to).grow(0.5), FIT_MARGIN)
 	var reach := func(k: float) -> void:
-		var turn := Basis(along * way.length() * k / own.size.x, side.cross(along) / 16.0, side / 16.0)
-		node.transform = Transform3D(turn, from - turn * Vector3(own.position.x, own.get_center().y, own.get_center().z))
+		node.transform = lunged(own, feet, to, k)
 		node.custom_aabb = node.transform.affine_inverse() * box
 	reach.call(LUNGE_SHORT)
 	game.world_root.add_child(node)
@@ -2044,6 +2035,20 @@ func lunge(figure, kind: String, seconds: float) -> void:
 	tween.tween_interval(maxf(0.02, seconds * (LUNGE_IN - LUNGE_OUT) - LUNGE_SHOOTS - LUNGE_DRAWN))
 	tween.tween_method(reach, 1.0, LUNGE_SHORT, LUNGE_DRAWN)
 	tween.tween_callback(node.queue_free)
+
+
+## Where the model of a leister is, `own` its box (voxels: it lies along x, its points at the far end), thrust out of the hand
+## of a figure whose feet are at `feet` over share `k` of the way to world point `to`: its butt in the hand, as long as that
+## share, its points side by side over the ground.
+static func lunged(own: AABB, feet: Vector3, to: Vector3, k: float) -> Transform3D:
+	var flat := Vector3(to.x - feet.x, 0.0, to.z - feet.z)
+	var from := feet + flat.normalized() * minf(LUNGE_HAND.x, flat.length() * 0.5) + Vector3(0.0, LUNGE_HAND.y, 0.0)
+	var way := to - Vector3(0.0, LUNGE_DEEP, 0.0) - from
+	var along := way.normalized() if way.length() > 0.01 else Vector3.DOWN
+	var side := along.cross(Vector3.UP)
+	side = side.normalized() if side.length() > 0.001 else Vector3.BACK
+	var turn := Basis(along * maxf(way.length(), 0.01) * k / own.size.x, side.cross(along) / 16.0, side / 16.0)
+	return Transform3D(turn, from - turn * Vector3(own.position.x, own.get_center().y, own.get_center().z))
 
 
 ## Frees what was drawn lying in chunk `key`, as its chunk goes from the screen.

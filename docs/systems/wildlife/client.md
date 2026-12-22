@@ -38,5 +38,8 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
 - The fish on the water (`src/client/view/fish_splashes.gd`, held by `WaterEffects`; [camera-effects.md](../rendering/camera-effects.md)): a leap's
   crown and the plunge back, a small dip where a common fish jumps (`leaps(a)`: one with no `leap` of its own), where one flees
   (`state` `flee`) and where a leister's points go in, and rings at the tail (`Creatures.tail`) of one swimming no deeper than `STIR_DEEP`.
+- A leister thrust (the work `thrust`, `Props.lunge`, one's own and another player's): for the third frame of the work the hand is empty
+  in the sheet (`tool_art.gd` `THRUST`) and the tool's model shoots out of it to the point struck, stretched along its length to
+  reach it (`Props.lunged`), and goes back. So a leister's model (a mod's too) lies along x, its points at the far end.
 - `src/client/audio/voices.gd` — the voices (`calls`) and the cry of fright (`alarm`);
   `src/client/world/tracks.gd` — tracks.

@@ -1,11 +1,13 @@
 extends "res://tests/unit/test_case.gd"
 ## The splashes the fish make on the water (FishSplashes): the sheet they are drawn from, a splash's frames from first to
 ## last, where there is none, how many at once; the fish by the surface that stir it and dive away from someone; which splash
-## goes with a leap, a fall back in and a leister's strike (WaterEffects).
+## goes with a leap, a fall back in and a leister's strike (WaterEffects), and the leister reaching out to it (Props.lunge).
 
 const FishSplashes := preload("res://src/client/view/fish_splashes.gd")
 const WaterEffects := preload("res://src/client/view/water_effects.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
+const Props := preload("res://src/client/game/props.gd")
+const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const FRAME := 1.0 / FishSplashes.FPS
 
 
@@ -51,6 +53,12 @@ class Game:
 	var world = null
 
 
+## One thrusting: where the feet are and where the work is done.
+class Thruster:
+	var position := Vector3(4.0, 5.0, 4.0)
+	var work_at := Vector3.INF
+
+
 ## The view, its middle on the world's.
 class View:
 	var cam_target := Vector2.ZERO
@@ -63,6 +71,7 @@ func run() -> void:
 	_test_many()
 	_test_fish()
 	_test_which()
+	_test_lunge()
 
 
 ## The number of splashes of `kind` going on in `s`, of any with -1.
@@ -218,3 +227,47 @@ func _test_which() -> void:
 	_check(_count(s) == 0, "the water's effects off, none")
 	s.free()
 	water.free()
+
+
+## The leister thrust: every leister's model lies along x with its points at the far end; whichever way the thrust goes, its butt
+## stays in the hand and its points come down at the spot struck, side by side; nothing is drawn without a spot, or too far off.
+func _test_lunge() -> void:
+	var kinds := 0
+	for id: String in Items.IDS:
+		if not Tools.spears_fish(Tools.of(id)):
+			continue
+		kinds += 1
+		var model = VoxelProps.drop(Items.get_item(id))
+		var wide := [0, 0]
+		var box := AABB(Vector3(model.voxels.keys()[0]), Vector3.ZERO)
+		for v: Vector3i in model.voxels:
+			box = box.expand(Vector3(v))
+		for v: Vector3i in model.voxels:
+			var half := 0 if v.x < box.get_center().x else 1
+			wide[half] = maxi(wide[half], absi(v.z - roundi(box.get_center().z)))
+		_check(box.size.x > box.size.z and wide[1] > wide[0], "%s lies along x, its points at the far end %s %s" % [id, box, wide])
+	_check(kinds > 0, "there is a leister")
+	var own := AABB(Vector3(-10.0, 0.0, -2.0), Vector3(21.0, 1.0, 5.0))
+	var middle := own.get_center()
+	var who := Thruster.new()
+	for to: Vector3 in [Vector3(6.2, 4.6, 4.0), Vector3(3.0, 4.9, 2.4), Vector3(4.0, 3.0, 4.0), Vector3(4.1, 4.4, 4.0)]:
+		var whole := Props.lunged(own, who.position, to, 1.0)
+		var tip := whole * Vector3(own.end.x, middle.y, middle.z)
+		_check(tip.distance_to(to - Vector3(0.0, Props.LUNGE_DEEP, 0.0)) < 0.001, "the points come down at %s (%s)" % [to, tip])
+		var butt := whole * Vector3(own.position.x, middle.y, middle.z)
+		var short := Props.lunged(own, who.position, to, Props.LUNGE_SHORT)
+		_check(butt.distance_to(short * Vector3(own.position.x, middle.y, middle.z)) < 0.001
+			and absf(butt.y - who.position.y - Props.LUNGE_HAND.y) < 0.001, "the butt stays in the hand, %s" % butt)
+		_check(whole.basis.determinant() > 0.0 and absf(whole.basis.z.y) < 0.001 and is_equal_approx(whole.basis.z.length(), 1.0 / 16.0),
+			"the points are side by side, no wider for the length")
+	var root := Node3D.new()
+	var props = Props.new({"world_root": root, "world_mat": null})
+	var kind := "tools:bone_leister"
+	props.lunge(who, kind, 0.8)
+	who.work_at = who.position + Vector3(Props.LUNGE_FAR + 1.0, 0.0, 0.0)
+	props.lunge(who, kind, 0.8)
+	_check(root.get_child_count() == 0, "no spot or one too far: nothing is drawn")
+	who.work_at = who.position + Vector3(1.5, -0.4, 0.5)
+	props.lunge(who, "none", 0.8)
+	_check(root.get_child_count() == 0, "nor for a thing with no model")
+	root.free()
