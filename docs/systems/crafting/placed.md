@@ -231,6 +231,20 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   keeps its text (`Placed.sign_text` → `Notes.clean_text`), is read at a tap (`Placed.is_note`) and taken down by
   «Снять» by whoever may build there and by its writer even on another's land (`Placed.take_up`). It lies rolled up
   (`model`) and hangs flat (`placed_model`: `VoxelProps.prop` and the boxes read that model). Shots `notes-*`.
+- On a tree's trunk (`src/client/view/bark_hang.gd`): what hangs on a wall (`wall`, a light hung on one) hangs on a trunk
+  too, its record in the cell beside the trunk's, while the bark is drawn up to 17 pixels from the trunk's middle and
+  hid it (the cell's face is 4 from it). So the client draws it `BarkHang.off` from its cell: its back out of the
+  farthest ring of the bark at its levels (`WorldData.bark_at`: the look's rings as the tree stands,
+  `Growth.rings_at`, its stump's, a broken trunk's, or the box of a trunk drawn by its cells), moved along with the
+  lean of a palm; on a trunk thinner than its cell it stays in it (nearer, a low crown would hide it), and a thing with
+  a wall behind it as well only comes out of the bark. Nothing of it is in the record, on the server or in a save: it
+  follows the bark as drawn now. `Props` keeps the offset of each thing (`off_of`; the models, the light and its flame,
+  the dust, the model held up in the build mode) and seats what hangs in a chunk anew once its trees are drawn
+  (`seat_hung` by `ChunkStreamer.trees_drawn`: the thing came before the tree, the tree grew or was felled), told by
+  `rehung` to `sign_labels.gd` and `wall_mirrors.gd`; the ghosts of the blueprint ask it themselves (`PlanThings`,
+  seated as the build mode begins). Taps look for the thing there: `Gathering.target_at`, `Controls.placed_at`,
+  `ghost_thing_at`. Tests: `view_trees_test` `_test_hung_on_trunks`, `save_test` `_hung_on_trunk`, `plans_test`
+  `_test_ghost_hung`; shots `notes-trees*` (shot key `hung_trees`, `places.hung_trees`).
 - `src/client/game/props.gd`, `src/client/view/voxel_props.gd` — the models of things and fire on screen; a
   placed light is a model standing (`VoxelProps.standing`: a lying torch is put on its long side) and a little
   flame with light (`Effects.add_lamp`; a cold light, `cold_light`: no flame, a steady light of its colour; a candle,

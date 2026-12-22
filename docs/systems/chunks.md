@@ -18,7 +18,7 @@ only the page the change reaches.
 `take_work()`, `set_focus(at)` (the chunks are built round `at`: where the player comes back behind the death
 screen, or where `Trip` goes; the chunks on its screen at the lag budget, `focus_built()` — their share built), `update_cut(delta)`, `update_caps()`, `refit_boxes(gradual)`, `on_cell_changed(cell)`,
 `remesh_chunk(key)`, `set_holes(cells)`; the streamer reaches into no other module: it tells them by signals
-(`counted`, `painted`, `touched`, `glows_found`, `lights_found`, `tree_felled`, `cell_changed`, `chunk_freed`,
+(`counted`, `painted`, `touched`, `glows_found`, `lights_found`, `tree_felled`, `trees_drawn`, `cell_changed`, `chunk_freed`,
 `boxes_refit`), connected in `Main._connect_chunks` (`main_scene.gd`); `ChunkMesher.start` / `start_rect` / `step` / `finish` / `patch` / `reach`,
 `Foliage.start` / `start_part` / `part_columns` / `step` / `finish` / `patch`.
 

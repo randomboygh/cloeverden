@@ -9,6 +9,7 @@ const TreeFit := preload("res://tools/tree_fit.gd")
 const Trunks := preload("res://src/client/world/trunk_mesher.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const CrownSnow := preload("res://src/client/view/crown_snow.gd")
+const BarkHang := preload("res://src/client/view/bark_hang.gd")
 
 
 func run() -> void:
@@ -25,6 +26,7 @@ func run() -> void:
 	_test_tree_fit()
 	_test_crown_snow()
 	_test_crowns_ordered()
+	_test_hung_on_trunks()
 
 
 ## The trees drawn in 3D (TreeVolumes): their files are read when the materials are given; a
@@ -1426,4 +1428,117 @@ static func _leaves_box(img: Image, at: Vector2i) -> Rect2i:
 			var c := at + Vector2i(x, y)
 			if c.x < img.get_width() and c.y < img.get_height() and int(round(img.get_pixelv(c).a * 255.0)) & 48 != 0:
 				out = Rect2i(c - at, Vector2i.ONE) if not out.has_area() else out.expand(c - at).expand(c - at + Vector2i.ONE)
+	return out
+
+
+## What hangs on a trunk is drawn against its bark, not in it (BarkHang.off, WorldData.bark_at): each species' thin and
+## thick trunks, whichever way they stand turned, on their four sides at three levels; the stump a tree leaves; a trunk
+## drawn by its cells (TrunkMesher). A light hung there as a note does. A young tree's stem, a wall and a trunk gone move
+## nothing.
+func _test_hung_on_trunks() -> void:
+	var wrong: Array[String] = []
+	var farthest := 0.0
+	var kept := 0
+	for kind in Trees.SPECIES.size():
+		if Trees.SPECIES[kind].pictures.is_empty():
+			continue
+		for i in 4:
+			var w := _flat(32)
+			var placed := _placed(w)
+			var col := _sized(kind, i / 2 * 2, 9 + i % 2 * 6)
+			Growth.place(w, col.x, 1, col.y, kind, 1.0)
+			var foot := [0]
+			var rings := Growth.rings_at(w.trunk_look(col, foot), col, foot[0])
+			for side in 4:
+				for y in [1, 2, 3]:
+					if w.get_cell(col.x, y, col.y) == Mat.LOG:
+						var out := _hung_out(placed, col, y, side, rings, "%s %d" % [Trees.SPECIES[kind].id, i], wrong)
+						farthest = maxf(farthest, out)
+						kept += 1 if out == 0.0 else 0
+	_check(wrong.is_empty(), "a note on a trunk is drawn against its bark: %d not, %s" % [wrong.size(), wrong.slice(0, 4)])
+	_check(farthest > 1.0 and kept > 100, "the thickest trunk holds it over a cell farther out than its cell, the thin ones"
+		+ " where its cell is: %.2f, %d" % [farthest, kept])
+	# The thickest oak: a lantern, a wide canvas half on a wall beside the trunk, its stump, no trunk.
+	var oak := Trees.index("plants:oak")
+	var w := _flat(48)
+	var placed := _placed(w)
+	var col := _sized(oak, 2, 21)
+	Growth.place(w, col.x, 1, col.y, oak, 1.0)
+	var south := Vector3i(col.x, 1, col.y + 1)
+	var out := BarkHang.off(placed, "tools:note", south, 0)
+	placed.put_light("tools:lantern", south, 0.0, 0, 1)
+	var lamp: Dictionary = placed.light_at(south)
+	_check(out.z > WorldData.CELL * 0.5 and not lamp.is_empty() and BarkHang.off_of(placed, lamp).is_equal_approx(out),
+		"a lantern hung on the trunk is drawn as far out as a note: %s" % out)
+	_check(BarkHang.off(placed, "tools:lantern", south, 0, Placed.HANG_NONE) == Vector3.ZERO,
+		"a lantern standing by the trunk stays in its cell")
+	w.set_cell(col.x + 1, 1, col.y, Mat.STONE)
+	var wide := BarkHang.off(placed, "tools:canvas_wide", south, 0)
+	_check(is_equal_approx(wide.z, out.z) and wide.x == 0.0, "a wide canvas on it and a wall beside it only comes out: %s" % wide)
+	w.set_cell(col.x + 1, 1, col.y, Mat.AIR)
+	Felling.clear(w, Vector3i(col.x, 2, col.y))
+	var wrong_stump: Array[String] = []
+	var foot := [0]
+	var stump := w.trunk_look(col, foot)
+	var cut := _hung_out(placed, col, 1, 2, Growth.rings_at(stump, col, foot[0]), "stump", wrong_stump)
+	_check(Growth.stump_look(w, col) >= 0 and wrong_stump.is_empty() and cut > 0.0, "on its stump a note is drawn against"
+		+ " the stump's bark: %s" % [wrong_stump])
+	w.set_cell(col.x, 1, col.y, Mat.AIR)
+	w.remove_tree(col.x, col.y)
+	_check(BarkHang.off(placed, "tools:note", south, 0) == Vector3.ZERO, "the trunk gone, the note is in its cell")
+	# A trunk drawn by its cells: its box, wider at the foot.
+	for y in range(1, 5):
+		w.set_cell(col.x, y, col.y, Mat.LOG)
+	w.add_tree(col.x, col.y, oak)
+	var by_cells: Array[String] = []
+	for y in [1, 2]:
+		var box := Growth.trunk_box(oak, col, y - 1)
+		var flare := Growth.FOOT_FLARE if y == 1 else 0
+		var off := BarkHang.off(placed, "tools:note", Vector3i(col.x, y, col.y + 1), 0) / WorldData.CELL
+		if absf(off.z - maxf(0.0, (box.end.y + flare - 8 + BarkHang.GAP) / 8.0)) > 0.001:
+			by_cells.append("%d: %s" % [y, off])
+	_check(w.trunk_look(col).is_empty() and by_cells.is_empty(), "on a trunk drawn by its cells it is drawn against its box: %s"
+		% [by_cells])
+	# A young tree's stem is thinner than its cell; a stone wall is no trunk.
+	var young := _flat(32)
+	young.set_field(Vector3i(9, 0, 9), ["plants:oak_sapling", 0.0, 1.0, "plants:oak"])
+	Growth.place_young(young, 9, 1, 9, oak)
+	young.set_cell(15, 1, 9, Mat.STONE)
+	var by := _placed(young)
+	_check(young.get_cell(9, 1, 9) == Mat.LOG and BarkHang.off(by, "tools:note", Vector3i(9, 1, 10), 0) == Vector3.ZERO
+		and BarkHang.off(by, "tools:note", Vector3i(15, 1, 10), 0) == Vector3.ZERO,
+		"by a young tree's stem and on a stone wall a note is where its cell is")
+
+
+## The first column from `from` on (both ways, on the trees' lattice) where species `kind` grows to look size `size` (0
+## thin .. 2 thick).
+func _sized(kind: int, size: int, from: int) -> Vector2i:
+	var s: Dictionary = Trees.SPECIES[kind]
+	for i in 64:
+		var c := Vector2i(from + 2 * (i % 4), from + 2 * (i / 4))
+		if Growth.look_index(s, c, 1.0) / int(s.pictures.get("variants", TreeLooks.VARIANTS)) == size:
+			return c
+	return Vector2i(from, from)
+
+
+## How far out of its cell (cells) a note on side `side` (Placed.SIDES) of the trunk in column `col` of `placed`'s world
+## at level `y` is drawn; into `wrong`, named `what`, one whose back is in the bark `rings` (Growth.rings_at) at its
+## level, or farther off it than BarkHang.GAP and its cell's face both, or beside the trunk's axis at its middle.
+func _hung_out(placed: Placed, col: Vector2i, y: int, side: int, rings: PackedFloat32Array, what: String,
+		wrong: Array[String]) -> float:
+	var way := Vector2(Placed.SIDES[side].x, Placed.SIDES[side].z)
+	var cell := Vector3i(col.x, y, col.y) + Placed.SIDES[side]
+	var off := BarkHang.off(placed, "tools:note", cell, (side + 2) % 4) / WorldData.CELL
+	var out := Vector2(off.x, off.z).dot(way)
+	var aside := Vector2(off.x, off.z).dot(way.orthogonal())
+	var mid := Vector2(col.x + 0.5, col.y + 0.5)
+	var bark := -INF
+	for i in 41:
+		var ring := TreeLooks.ring_at(rings, y + i / 40.0)
+		bark = maxf(bark, ring.z + (Vector2(ring.x, ring.y) - mid).dot(way))
+	var axis := TreeLooks.ring_at(rings, y + 0.5)
+	var lean := (Vector2(axis.x, axis.y) - mid).dot(way.orthogonal())
+	if 0.5 + out < bark or 0.5 + out > maxf(bark + BarkHang.GAP / TreeLooks.TEXELS_CELL, 0.5) + 0.02 \
+			or absf(aside - lean) > 0.001 or off.y != 0.0:
+		wrong.append("%s, side %d, level %d: its back at %.3f, the bark at %.3f" % [what, side, y, 0.5 + out, bark])
 	return out
