@@ -1899,7 +1899,7 @@ func _notices_aside(main: Node) -> void:
 			hud.bag.show_tab(tab)
 			await _frames(2)
 			say.call()
-			await _wait_ms(450)
+			await _notices_come(hud)
 			var at: Rect2 = stands.call()
 			var side := "for the left hand" if mirrored else "for the right hand"
 			_check(hud.toasts_low and at.get_center().x > root.size.x * 0.5 == mirrored and at.end.y <= root.size.y,
@@ -1909,7 +1909,9 @@ func _notices_aside(main: Node) -> void:
 			_check(tab == "person" or not at.grow(-1.0).intersects(hud.bag.panel.get_global_rect()), "and off the window, %s, %s: %s, %s" % [tab, side, at, hud.bag.panel.get_global_rect()])
 		hud.toggle_bag()
 		await _frames(2)
-		_check(not hud.toasts_low and stands.call().end.y < root.size.y * 0.5 and stands.call().position.x < root.size.x * 0.1, "the bag shut, they are back under the state: %s" % stands.call())
+		# (Where they begin: the newcomer's line, NextStep, stands between the state and them while it has something to say.)
+		var back: Vector2 = stands.call().position
+		_check(not hud.toasts_low and back.y < root.size.y * 0.5 and back.x < root.size.x * 0.1, "the bag shut, they are back under the state: %s" % back)
 	hud.set_left_handed(left)
 	# A window of one part leaves them a column on its left.
 	var window := KitWindow.new()
@@ -1919,7 +1921,7 @@ func _notices_aside(main: Node) -> void:
 	window.show_fitted()
 	await _frames(3)
 	say.call()
-	await _wait_ms(450)
+	await _notices_come(hud)
 	_check(not hud.toasts_low and not stands.call().intersects(window.panel.get_global_rect()), "the notices beside a narrow window: %s, %s" % [stands.call(), window.panel.get_global_rect()])
 	window.queue_free()
 	await _frames(2)
@@ -1928,6 +1930,14 @@ func _notices_aside(main: Node) -> void:
 	main.view.turning = turns
 	root.size = was
 	await _frames(3)
+
+
+## Waits until the notices just said (Hud.toast puts them into the list at the frame's end) have wholly come and none is
+## going: the list opens and closes with the game's frames, so on a slow machine it is half open when the clock says it is not.
+func _notices_come(hud) -> void:
+	await _until(func() -> bool:
+		var lines: Array = hud.toasts.get_children()
+		return not lines.is_empty() and lines.all(func(h: Control) -> bool: return h.get_meta("open") == 1.0 and not h.has_meta("leaving")))
 
 
 ## The whole map (MapView, a window of the kit) on a phone upright and on its side, at the usual and the largest interface, and
@@ -5374,7 +5384,7 @@ func _line_aside() -> void:
 	await _frames(3)
 	hud.toasts.clear()
 	main.perf.stalled.emit(6)
-	await _wait_ms(450)
+	await _notices_come(hud)
 	var alone: Rect2 = line.call()
 	hud.open_report()
 	await _frames(3)
