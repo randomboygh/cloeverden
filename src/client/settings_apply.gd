@@ -2,7 +2,8 @@ extends "res://src/client/settings_store.gd"
 ## Game settings, part 3 (see settings.gd): apply, which pushes every setting into the
 ## modules (and the playtest switches to a server), and the changes that apply and save.
 
-const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
+## Loaded when a world is there: the main menu's scene reads the settings without the trees (src/client/start.gd).
+const TREE_VOLUMES := "res://src/client/world/tree_volumes.gd"
 const Dot := preload("res://src/client/ui/kit/dot.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Connection := preload("res://src/client/net/connection.gd")
@@ -158,6 +159,13 @@ func cheats_of(fields := {}) -> Dictionary:
 	return d
 
 
+## The dots as the setting «Новинки» (`news_marks`) has them: all, the red ones alone or none; of the main menu's own
+## scene too (start.gd), before the settings are applied.
+func use_marks() -> void:
+	NewsMarks.enabled = int(values.news_marks) == 0
+	Dot.show_all(int(values.news_marks) < 2)
+
+
 ## Pushes every setting into the modules. Safe to call before the world is built: what
 ## is not there yet is set when it appears (the clock reads the speed every frame).
 func apply() -> void:
@@ -182,7 +190,7 @@ func apply() -> void:
 	if game.chunks != null:
 		game.chunks.set_haze(values.edge_mist and not first_person and perspective == 0)
 		# The light trees: the trees shown drawn again, a chunk a frame.
-		if TreeVolumes.set_light(values.light_trees):
+		if load(TREE_VOLUMES).set_light(values.light_trees):
 			game.chunks.refresh_trees()
 		game.chunks.set_shadows_all(shadows >= SHADOWS_HIGH, shadows >= SHADOWS_VERY_HIGH)
 	if game.view != null and game.view.grade_mat != null:
@@ -240,10 +248,10 @@ func apply() -> void:
 		who.vitals.fatigue = not in_effect("no_fatigue")
 		who.skills.rate = in_effect("skill_rate")
 		who.haste = in_effect("player_speed")
-	Sound.set_volume("Music", values.music_volume)
-	Sound.set_volume("Sounds", values.sound_volume)
-	Sound.set_volume("Nature", values.nature_volume)
-	Sound.set_volume("UI", values.ui_volume)
+	Volumes.set_volume("Music", values.music_volume)
+	Volumes.set_volume("Sounds", values.sound_volume)
+	Volumes.set_volume("Nature", values.nature_volume)
+	Volumes.set_volume("UI", values.ui_volume)
 	_apply_pace()
 	set_window_mode(values.window_mode)
 	if sky != null:
@@ -259,8 +267,7 @@ func apply() -> void:
 		view.target_height = PixelView.TARGET_HEIGHT / view_pixel()
 		view.on_screen_resized()
 	var hud = game.hud
-	NewsMarks.enabled = int(values.news_marks) == 0
-	Dot.show_all(int(values.news_marks) < 2)
+	use_marks()
 	if hud != null:
 		hud.paint_news()
 		if size_hud(hud, values) and view != null:
@@ -379,23 +386,23 @@ func favourite_list() -> Array:
 
 
 ## Marks things of `id` a favourite (`on`) or takes the mark off, and saves; the list stays within what a sort
-## takes (Inventory.FAVOURITES_MAX).
+## takes (RuleChoices.FAVOURITES_MAX).
 func set_favourite(id: String, on: bool) -> void:
 	var ids: Array = (values.favourites as Array).duplicate()
 	ids.erase(id)
 	if on:
 		ids.append(id)
-	set_value("favourites", ids.slice(maxi(0, ids.size() - Inventory.FAVOURITES_MAX)))
+	set_value("favourites", ids.slice(maxi(0, ids.size() - RuleChoices.FAVOURITES_MAX)))
 
 
 ## Marks things of `id` «Не подбирать» (`on`) or takes the mark off, and saves; the list stays within what
-## the server takes (WorldActions.PICKUP_SKIP_MAX).
+## the server takes (RuleChoices.PICKUP_SKIP_MAX).
 func set_skip(id: String, on: bool) -> void:
 	var ids: Array = (values.pickup_skip as Array).duplicate()
 	ids.erase(id)
 	if on:
 		ids.append(id)
-	set_value("pickup_skip", ids.slice(maxi(0, ids.size() - WorldActions.PICKUP_SKIP_MAX)))
+	set_value("pickup_skip", ids.slice(maxi(0, ids.size() - RuleChoices.PICKUP_SKIP_MAX)))
 
 
 ## «Кнопки камеры»: 0 hidden, 1 the cross folded into one button, 2 open (Hud.set_cross).

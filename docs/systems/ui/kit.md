@@ -192,8 +192,9 @@ How it is made; nothing else draws a dot:
   the light. `Kit.dot(c, on)` (`Dot.mark`) puts the red one, `NewsMarks.paint(c, path, "dot")` (`Dot.lead`) those of the
   novelties, `NewsMarks.paint(c, id)` the light (`Dot.light`) with the dots of what is behind it; `Dot.gather(c, parts)`
   gives a way the dots of all its parts (`ScrollColumn`'s arrows). `Dot.opened(button, on)` says whether the button's
-  window is on the screen (`TabRow.light` says it of a tab); `Dot.show_all` is the setting; `Dot.shown(c)` tells the
-  tests the stack from the top down, `Dot.lit_in(c)` the light.
+  window is on the screen (`TabRow.light` says it of a tab); `Dot.show_all` is the setting (`Settings.use_marks`, called
+  by the main menu's own scene too); `Dot.shown(c)` tells the tests the stack from the top down, `Dot.lit_in(c)` the
+  light.
 - `list_sight.gd` — `ListSight.new(list)`, what the player saw of a scrolled list: `watch(parts)` is given the marked rows or
   cells by key, a look every 0.2 s notes those whose middle stands in the list's view (what flies past in a fling does
   not), `take()` gives them back as the list is left. A list whose rows can be new has one, and the window marks what

@@ -5181,3 +5181,5 @@
 "[duel_victory]": "Victory!"
 "[duel_defeat]": "Defeat"
 "[duel_draw]": "Draw"
+# src/client/start.gd
+"[loading_the_game]": "Loading the game"
