@@ -171,7 +171,7 @@ The interface's pictures are `assets/ui/`. The assets are drawn by `tools/make_*
 `world.json`: `format` (2; older ones are migrated as read, `SaveMigrations`), `id` (the world's own number, `WorldStore.id_of`), `seed`, `settings` (the generator), `spawn` (the cell the world starts at, [x, y, z]), `mods` (the world's bundles), `known` (all
 the bundles there were at saving: a supplementing bundle the world did not know enters it,
 `Mods.of_world`), `content` (the mark of the content's version, now 9), `materials` (ids in the order of
-numbers), `levels`, `created`, `saved`, `played`, `sky` (the clock), `placed` (things on cells),
+numbers), `levels`, `created`, `saved`, `played`, `sky` (the clock; its `ran` is the seconds of play the world has run), `placed` (things on cells),
 `territory` (plots), `plans` (blueprints), `decay` (building decay: the switch, the tended chunks, the
 cracks), `nature` (nature's light layer, `WorldData.lights_to_list`: by chunk nobody changed, the things
 lying their time and what was gathered from its trees and bushes this spring), `numberings` (the id tables of
@@ -180,7 +180,7 @@ numbered kinds), `tame` (the tamed animals), `herds` (wildlife numbers by distri
 `teams`, `fights`, `start` (the column newcomers come in at, [x, z]) and `next_player`. A chunk's record keeps its `spring` (`WorldData.spring`, from the clock's
 `springs`): read a spring later, its records of what was gathered are cleared.
 `players/<name>.json`: `position` and the parts of modules (`inventory`, `vitals`, `character`,
-`knowledge`, `crafting`, `skills`, `finds` (how much is left until each thing found now and then, `Finds`), `melodies`
+`knowledge`, `crafting` (the queue: `jobs`, `serial`, `paused`, `up_to` — the second of `ran` it was last worked on, `AwayWork`), `skills`, `finds` (how much is left until each thing found now and then, `Finds`), `melodies`
 (the player's own list, `Music.to_saved`), `hands`). Chunks are `chunks/<cx>_<cz>.bin`, the map is
 `map/<rx>_<rz>.bin`, the map of the caves in `map/cave_<rx>_<band>_<rz>.bin`, the markers and the way walked in `map/marks.json`, what teammates were passed
 of the map in `map/passed.bin`; the map of a server's world lies the same way in `user://maps/<name>/`, with what was seen of strangers in `map/seen.bin`

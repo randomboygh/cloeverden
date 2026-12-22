@@ -1563,9 +1563,11 @@ func _album_event() -> PackedByteArray:
 	return event
 
 
-## A thing was made, or its materials laid into a station to be made there: the client's sound of it.
+## A thing was made, or its materials laid into a station to be made there: the client's sound of it. What the queue made
+## while they were away is told in a line, all at once (AwayWork).
 func _on_made(r: Dictionary) -> void:
-	_push(Protocol.MADE, [r.id])
+	if not workshop.catching_up():
+		_push(Protocol.MADE, [r.id])
 
 
 func _on_said(text: String) -> void:

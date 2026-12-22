@@ -7,6 +7,7 @@ extends "res://src/client/ui/hud_parts.gd"
 const Journal := preload("res://src/shared/log/journal.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
 const CardMini := preload("res://src/client/common/card_mini.gd")
+const LateNotices := preload("res://src/client/ui/late_notices.gd")
 
 ## The room round the buttons and panels on the screen, in UI pixels, where a tap
 ## that just misses one does not reach the world (see covers).
@@ -24,6 +25,8 @@ const SERVER_MARK_GAP := 4
 
 ## The toasts said this frame, not shown yet (see toast).
 var _toasts_due: Array[String] = []
+## What is told while the loading screen still covers the game: it waits there to be seen.
+var late: LateNotices
 
 
 func set_loading(text: String) -> void:
@@ -39,7 +42,8 @@ func set_loading(text: String) -> void:
 ## would make the list too long, the oldest fades up and away and the rest move up.
 ## The toasts said in a frame are shown at its end, only the last MAX_TOASTS of them:
 ## a pickup of ten things said ten, and seven came only to fade out at once (each a
-## panel laid out and a fade, some 4 ms a pickup on a PC, 2026-11-15).
+## panel laid out and a fade, some 4 ms a pickup on a PC, 2026-11-15). Said behind the loading screen (what the
+## queue made while the player was away, AwayWork) they all wait for the game to be seen (LateNotices).
 func toast(text: String) -> void:
 	Lang.seen(text)
 	_toasts_due.append(text)
@@ -52,14 +56,20 @@ func _show_toasts_due() -> void:
 	var told := _toasts_due.slice(0, TOLD_MOST)
 	Journal.debug("ui", "message: %s%s" % [" | ".join(told), " | and %d more" % (_toasts_due.size() - told.size())
 		if _toasts_due.size() > told.size() else ""], true)
-	var due := _toasts_due.slice(-MAX_TOASTS)
+	var due := _toasts_due.duplicate() if late.loading() else _toasts_due.slice(-MAX_TOASTS)
 	_toasts_due.clear()
 	for text: String in due:
-		_toast(text)
+		late.tell(_toast.bind(text), true)
 
 
 func _toast(text: String) -> Control:
 	return _show_toast(UiStyle.label(text))
+
+
+## Calls `put`, which puts a notice into the list of toasts (notice, card_note): now, or once the game is seen, after the
+## lines told meanwhile (LateNotices).
+func when_seen(put: Callable) -> void:
+	late.tell(put)
 
 
 ## `what` (a line, or a picture and a line beside it) in a panel at the end of the list of toasts.

@@ -8,7 +8,8 @@ extends RefCounted
 ## a chest near, and only with no room there on the ground (_receive). Also tool wear, by
 ## swings in the world and by the `wear` of a recipe made
 ## (on only with the playtest switch until the difficulty presets come: decision 105),
-## and repair at a station that `repairs` (a workbench). `who` is the character (see
+## and repair at a station that `repairs` (a workbench). A queue goes on while its character is out
+## of the world: what it would have made is made up for when they come back (AwayWork). `who` is the character (see
 ## WorldActions); on the client the window is the craft tab of the bag (InventoryWindow).
 
 const Crafting := preload("res://src/shared/content/crafting.gd")
@@ -28,6 +29,7 @@ const Marks := preload("res://src/shared/game/marks.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const StationLoads := preload("res://src/shared/game/station_loads.gd")
+const AwayWork := preload("res://src/shared/game/away_work.gd")
 
 ## What start does about the parts a recipe lacks: nothing; queue them before it (the
 ## switch «Делать вместе с заготовками»); queue only them (the craft tab's «>|»).
@@ -42,8 +44,8 @@ const REACH := 4.0
 const CHEST_REACH := Stock.REACH
 
 signal changed
-## Recipe `recipe` was made and what it makes put into the bag (or a chest near, _receive), or lies ready in the station it
-## was laid into (StationLoads.reward: once for each slot done).
+## Recipe `recipe` was made and what it makes put into the bag (or a chest near, _receive), while the character was out of the
+## world too (catching_up), or lies ready in the station it was laid into (StationLoads.reward: once for each slot done).
 signal made(recipe: Dictionary)
 ## The materials of recipe `recipe` were laid into a station, to turn there into what it makes (StationLoads).
 signal left(recipe: Dictionary)
@@ -68,6 +70,11 @@ var paused := false:
 	set(v):
 		paused = v
 		changed.emit()
+## The second the world had run (Clock.ran) when the queue was last worked on, saved with it: how long the
+## character was out of the world is told by it. -1 when not known: a save of before, a queue of another world.
+var up_to := -1.0
+## The queue catching up with the world its character comes back to; null when it has.
+var _away: AwayWork = null
 
 
 func _init(by, things, with_rules) -> void:
@@ -139,10 +146,38 @@ func _on_queue_changed() -> void:
 
 
 ## Notes what the bag holds now and what the skills open (after a save is loaded: its skills come after its knowledge,
-## and their levels may cost less than when it was saved) without announcing it.
+## and their levels may cost less than when it was saved) without announcing it, and whether the world ran on while the
+## character was out of it: the queue then catches up (update).
 func settle() -> void:
 	knowledge.look_at(who.inventory, false)
 	knowledge.learn(false)
+	var clock = who.get("clock")
+	if clock != null and up_to >= 0.0 and clock.ran - up_to >= AwayWork.LEAST and not paused and not queue.jobs.is_empty():
+		_away = AwayWork.new(queue.serial)
+
+
+## The queue as the save keeps it: its jobs (CraftQueue.to_dict), "paused" when it is, and with jobs in it "up_to".
+func to_dict() -> Dictionary:
+	var d := queue.to_dict()
+	if paused:
+		d.paused = true
+	if up_to >= 0.0 and not queue.jobs.is_empty():
+		d.up_to = snappedf(up_to, 0.01)
+	return d
+
+
+## Puts back the queue of a save (to_dict).
+func from_dict(d: Dictionary) -> void:
+	queue.from_dict(d)
+	paused = d.get("paused") is bool and d.paused and not queue.jobs.is_empty()
+	var was: Variant = d.get("up_to")
+	up_to = float(was) if (was is float or was is int) and is_finite(float(was)) else -1.0
+
+
+## Whether the queue is catching up with the world its character came back to (AwayWork): what it makes now, it made
+## while they were away.
+func catching_up() -> bool:
+	return _away != null
 
 
 ## The stations near the character that it may use (a claim's: with its rights): item id -> true.
@@ -514,63 +549,84 @@ func cancel_all() -> void:
 
 
 ## Works on the queue for `delta` seconds; the materials of jobs whose recipe is gone
-## come back first (CraftQueue.lost).
+## come back first (CraftQueue.lost), then one whose character was out of the world catches up with it (AwayWork).
 func update(delta: float) -> void:
 	if not queue.lost.is_empty():
 		for st: Array in queue.lost:
 			_receive(st[0], st[1], Inventory.worn_of(st), Inventory.took_quality(st))
 		queue.lost.clear()
+	if _away != null:
+		if not _away.step(self):
+			return
+		_away = null
+	var clock = who.get("clock")
+	if clock != null:
+		up_to = clock.ran
 	if paused:
 		return
-	# A job queued after its parts takes its materials as it comes first; when they are
-	# gone (spent meanwhile) it is cancelled.
 	if not queue.jobs.is_empty() and queue.jobs[0].get("wait", false):
 		var first := Crafting.get_recipe(queue.jobs[0].recipe)
-		if not first.is_empty() and _can_work(first) and not queue.claim(stock()):
-			who.nag("craft", Lang.line("[parts_ran_short]", [first.title]))
-			cancel(0)
+		if not first.is_empty() and _can_work(first) and not claim_first():
 			return
 	# A job a frame when crafting is instant; the skill of its work makes it faster.
 	var work := 1e9 if rules.instant_craft else delta / _pace()
 	for job: Dictionary in queue.step(work, _can_work):
-		var r: Dictionary = job.recipe
-		var got := Crafting.outputs(r, job.n)
-		var sk = who.get("skills")
-		if sk != null:
-			# A skilled hand makes one more now and then (cooking, butchering).
-			var more := yield_role(r)
-			if more != "" and sk.extra(more):
-				got[r.makes] = got.get(r.makes, 0) + 1
-		# What is made is as good as its materials, no better than the hand, the station
-		# and the recipe allow.
-		var q := Quality.made(r, job.took, quality_cap(r))
-		for id: String in got:
-			# A vessel of water holds what the vessels taken held, less what boiled off.
-			var worn := 0
-			if id == r.makes and Items.holds(id) > 0:
-				worn = Items.holds(id) - Crafting.water_out(r, job.get("took", []))
-			_receive(id, got[id], worn, q, job.get("dye", "") if id == r.makes else "", Picture.made(id))
-			if id != r.makes:
-				beside.emit(id)
-		wear_tools(r)
-		who.note("crafted", r.count)
-		if sk != null:
-			sk.gain_recipe(role_of(r), r.id, points_of(r))
+		finish(job, quality_cap(job.recipe))
+
+
+## A job queued after its parts takes its materials as it comes first (CraftQueue.claim); when they are gone (spent
+## meanwhile) it is cancelled, and false.
+func claim_first() -> bool:
+	if queue.claim(stock()):
+		return true
+	who.nag("craft", Lang.line("[parts_ran_short]", [Crafting.get_recipe(queue.jobs[0].recipe).title]))
+	cancel(0)
+	return false
+
+
+## Gives what `job` done (one of CraftQueue.step) made: as good as its materials, no better than the hand, the
+## station and the recipe allow (`cap`, quality_cap); its tools wear, the skill of its work grows. One done while
+## the character was out of the world (`away`, AwayWork) is told by that, with the others.
+func finish(job: Dictionary, cap: int, away: AwayWork = null) -> void:
+	var r: Dictionary = job.recipe
+	var got := Crafting.outputs(r, job.n)
+	var sk = who.get("skills")
+	if sk != null:
+		# A skilled hand makes one more now and then (cooking, butchering).
+		var more := yield_role(r)
+		if more != "" and sk.extra(more):
+			got[r.makes] = got.get(r.makes, 0) + 1
+	var q := Quality.made(r, job.took, cap)
+	for id: String in got:
+		# A vessel of water holds what the vessels taken held, less what boiled off.
+		var worn := 0
+		if id == r.makes and Items.holds(id) > 0:
+			worn = Items.holds(id) - Crafting.water_out(r, job.get("took", []))
+		_receive(id, got[id], worn, q, job.get("dye", "") if id == r.makes else "", Picture.made(id), away)
+		if id != r.makes:
+			beside.emit(id)
+	wear_tools(r)
+	who.note("crafted", r.count)
+	if sk != null:
+		sk.gain_recipe(role_of(r), r.id, points_of(r))
+	if away != null:
+		away.note_made(r.makes, got[r.makes])
+	else:
 		who.say(Lang.line("[done]", [r.title]))
-		made.emit(r)
+	made.emit(r)
 
 
 ## The most what recipe `r` makes can be at the skill of its work (Quality.skill_cap)
 ## and at the best station near that makes it (its `quality_cap`: a campfire cooks
-## plainer than a fireplace).
-func quality_cap(r: Dictionary) -> int:
+## plainer than a fireplace), of `near` (as stations; by default those near now).
+func quality_cap(r: Dictionary, near: Variant = null) -> int:
 	var cap := Quality.MAX
 	var sk = who.get("skills")
 	if sk != null:
 		cap = Quality.skill_cap(sk.share_of(role_of(r)), sk.quality_most(role_of(r)))
 	if r.get("at", "") != "":
 		var best := 0
-		for id: String in stations():
+		for id: String in (near if near != null else stations()):
 			var it := Items.get_item(id)
 			if id == r.at or r.at in it.get("serves", []):
 				best = maxi(best, int(it.get("quality_cap", Quality.MAX)))
@@ -624,8 +680,14 @@ func _pace() -> float:
 	if queue.jobs.is_empty():
 		return 1.0 / _haste()
 	var r := Crafting.get_recipe(queue.jobs[0].recipe)
+	return pace_of(r, blow_of(r))
+
+
+## The seconds a second of the work of recipe `r` takes at the skill of its work, `blow` times faster with
+## bellows blowing into its station (blow_of).
+func pace_of(r: Dictionary, blow: float) -> float:
 	var sk = who.get("skills")
-	return (1.0 if sk == null else maxf(0.05, sk.pace(role_of(r)))) / _haste() / blow_of(r)
+	return (1.0 if sk == null else maxf(0.05, sk.pace(role_of(r)))) / _haste() / blow
 
 
 ## The playtest multiplier of the pace of work of `who` (Character.haste), 1 for none,
@@ -659,24 +721,28 @@ func waiting() -> bool:
 ## Puts `n` of item `id` worn by `worn` of quality `q` (dyed with `dye`, "" none; a canvas
 ## painted with `picture`, Picture.made) into the bag, signed with the maker's name where it
 ## carries one (Marks); what does not fit goes into the chests near (_into_chests), and only
-## with no room there on the ground at the feet, the bag full.
-func _receive(id: String, n: int, worn := 0, q := Quality.NORMAL, dye := "", picture := "") -> void:
+## with no room there on the ground at the feet, the bag full. Made while the character was out of the world
+## (`away`, AwayWork), it is told, and laid at the feet, by that with the rest.
+func _receive(id: String, n: int, worn := 0, q := Quality.NORMAL, dye := "", picture := "", away: AwayWork = null) -> void:
 	var text := Marks.join(id, dye if dye != "" else picture, Marks.name_of(who))
 	var left := n
 	if who.inventory.room_for(id) > 0:
-		left -= who.give(id, n, worn, q, text)
+		left -= who.give(id, n, worn, q, text, away != null)
 	if left > 0 and not _dying:
-		left -= _into_chests(id, left, worn, q, text)
+		left -= _into_chests(id, left, worn, q, text, away)
 	if left > 0:
 		who.nag("full", "[the_bag_is_full]")
+		if away != null:
+			away.note_left(id, left, worn, q, text)
+			return
 		who.lay(id, Inventory.drop_data(Inventory.stack(id, left, worn, null, q, text)))
 
 
 ## Puts up to `n` of item `id` (see _receive; `text` its slot's) into the ordinary chests within
 ## the hand's reach that the character may open (Placed.stores_near): the nearest where such a
-## thing lies first, then the nearest with room, and tells which. Returns how many went in
-## (decision 236).
-func _into_chests(id: String, n: int, worn: int, q: int, text: String) -> int:
+## thing lies first, then the nearest with room, and tells which (or has `away` tell it, see _receive). Returns how
+## many went in (decision 236).
+func _into_chests(id: String, n: int, worn: int, q: int, text: String, away: AwayWork = null) -> int:
 	var near: Array = placed.stores_near(who.position + Vector3(0.0, 0.5, 0.0), CHEST_REACH, who, true)
 	var alike := near.filter(func(e: Dictionary) -> bool: return e.items.count(id) > 0)
 	var left := n
@@ -684,7 +750,10 @@ func _into_chests(id: String, n: int, worn: int, q: int, text: String) -> int:
 		var k: int = e.items.add(id, left, worn, null, q, text) if left > 0 else 0
 		if k > 0:
 			left -= k
-			who.say(Lang.line("[put_into_s]", [Items.title(id), k, Items.title(e.item)]))
+			if away != null:
+				away.note_chest(id, k, e.item)
+			else:
+				who.say(Lang.line("[put_into_s]", [Items.title(id), k, Items.title(e.item)]))
 	if left < n:
 		who.note("got", n - left)
 		knowledge.had(id)

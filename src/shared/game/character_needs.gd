@@ -145,12 +145,13 @@ func act(action: String, role := "") -> bool:
 
 
 ## Puts `n` of item `id` (a tool worn by `worn` swings) of quality `q` into the bag and
-## says what came in; returns how many fit.
-func give(id: String, n: int, worn := 0, q := Inventory.NORMAL, text := "") -> int:
+## says what came in (not when `quiet`: the caller tells); returns how many fit.
+func give(id: String, n: int, worn := 0, q := Inventory.NORMAL, text := "", quiet := false) -> int:
 	var got := inventory.add(id, n, worn, null, q, text)
 	note("got", got)
 	if got > 0:
-		say(Lang.line("+%d %s", [got, Items.title(id)]))
+		if not quiet:
+			say(Lang.line("+%d %s", [got, Items.title(id)]))
 		if inventory.overloaded():
 			nag("heavy", Lang.line("[overload_of_kg]", [inventory.weight(), inventory.weight_limit]))
 	if got < n:

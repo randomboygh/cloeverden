@@ -449,9 +449,13 @@ func mark_book() -> void:
 	Kit.dot(book_button, not BookMarks.new(game).new_articles(knows).is_empty())
 
 
+func _on_card_part(id: String, n: int) -> void:
+	when_seen(_tell_card_part.bind(id, n))
+
+
 ## A deed brought a part of collectible card `id` ("" one that fits any card): told when it is the card's first of the
 ## day or the last one the card needed, with a quiet sound for a card never met before and for one that can be put together.
-func _on_card_part(id: String, n: int) -> void:
+func _tell_card_part(id: String, n: int) -> void:
 	if id == "":
 		card_note("", 0)
 		return

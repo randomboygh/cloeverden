@@ -70,6 +70,8 @@ func _test_session() -> void:
 	var s := Session.new(w, null, clock, Rules.of({"instant_craft": true}), placed)
 	_check(placed.world == w and clock.world == w and s.actions.world == w and s.wildlife.clock == clock,
 		"the session fits the clock, the things, the actions and the animals to the world")
+	s.step_players(0.5)
+	_check(clock.ran == 0.5, "the seconds the world has run are counted with nobody in it (Clock.ran): %.2f" % clock.ran)
 	var a := Survivor.new()
 	a.body = Body.new()
 	a.at = Vector3(20.5, 6.0, 20.5) * WorldData.CELL
@@ -131,9 +133,10 @@ func _test_session() -> void:
 	_check(long_frame > 0.0 and absf(long_frame - short_frames) < 1e-6,
 		"a frame of 0.5 s starves as ten of 0.05 s (%.6f vs %.6f)" % [long_frame, short_frames])
 	fed = b.vitals.satiety
+	var ran := clock.ran
 	s.step_players(30.0)
-	_check(absf((fed - b.vitals.satiety) - long_frame * Session.CATCH_UP / 0.5) < 1e-6,
-		"a pause of 30 s counts as CATCH_UP")
+	_check(absf((fed - b.vitals.satiety) - long_frame * Session.CATCH_UP / 0.5) < 1e-6 and is_equal_approx(clock.ran - ran, Session.CATCH_UP),
+		"a pause of 30 s counts as CATCH_UP, for the seconds the world has run too")
 	# The spring reset is the session's: the server's clock turning to spring clears what
 	# was picked, a few chunks a step (audit SIM-104); a clock restored in spring (from_dict)
 	# does not.
