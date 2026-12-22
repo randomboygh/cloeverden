@@ -36,6 +36,8 @@ server reads the port and the world of the last run and the greeting is not answ
 | heavy requests one after another | `_overload`, `_test_share_of_time`: they wait for their turn |
 | another's things by a border | `_test_land_where_things_stand`, `_test_land_of_new_things`, `request_fuzz_test` |
 | big messages | `INBOUND`; a long key and line (`_test_door`, `_test_text`) |
+| a flood of questions what the server is, junk for an answer | `_test_about`, `server_test` `_about` |
+| the host's message with links, keys, control characters | `_test_motd` |
 | incorrect data | a word before `hello`, an `input` of another form (`server_test`, `net_requests_test`) |
 | a disconnection during an operation | `_trades`: a cut in the middle of a transfer |
 | reconnection | a return by key with the same bag (`server_test`) |

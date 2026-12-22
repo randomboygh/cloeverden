@@ -47,6 +47,7 @@ const MARKS := {
 	"settings/interface/interface_size": ["fix", "2026-12-22"],
 	"host/settings/cheats_allow": ["new", "2026-12-22"],
 	"book/tips": ["new", "2026-12-22"],
+	"team/server_rules": ["new", "2026-12-22"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).

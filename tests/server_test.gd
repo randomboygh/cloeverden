@@ -33,6 +33,9 @@ const ModCache := preload("res://src/client/net/mod_cache.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const MainScript := preload("res://src/client/main.gd")
 const ServerLink := preload("res://src/client/net/server_link.gd")
+const ServerAsker := preload("res://src/client/net/server_asker.gd")
+const ServerCard := preload("res://src/client/ui/server_card.gd")
+const ServerWords := preload("res://src/client/ui/server_words.gd")
 const OwnMods := preload("res://src/shared/content/own_mods.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 
@@ -382,6 +385,7 @@ func _run_slow_and_silent() -> void:
 func _run_game_joins() -> void:
 	# The game itself joins: the world comes from the server.
 	server.config.max_players = 3
+	server.config.motd = "Добро пожаловать\nСклад у моста"
 	main = load("res://scenes/main.tscn").instantiate()
 	main.skip_setup = true
 	main.link.join_url = "ws://127.0.0.1:%d" % PORT
@@ -397,6 +401,7 @@ func _run_game_joins() -> void:
 		_check(not recent.is_empty() and recent[0].url == main.link.join_url and recent[0].title == server.config.title
 			and main.link.ServerList.key(main.link.join_url) == main.link.welcome.key,
 			"the server joined goes first in the recent ones, under its name, its key kept: %s" % [recent])
+		_check(main.link.motd == server.config.motd, "the game is told the server's message of the day: %s" % main.link.motd)
 		var at: Vector3 = main.link.welcome.at
 		var spawn_key := WorldData.chunk_key(floori(at.x / WorldData.CELL), floori(at.z / WorldData.CELL))
 		_check(main.player.position.distance_to(at) < WorldData.CELL and main.world.has_chunk(spawn_key) and main.chunks.chunk_nodes.has(spawn_key)
@@ -548,6 +553,7 @@ func _run_game_joins() -> void:
 			"a walk at the body's pace is taken as told (%s vs %s)" % [server.session.players[1].position, walked])
 		_check(fixes.count(Protocol.TELEPORT) == 0, "the game's own body is not put back")
 	if main.ready_to_play:
+		await _greeted()
 		await _reload_reaches(main)
 
 
@@ -635,6 +641,61 @@ func _run_game_cheats() -> void:
 	_check(await _until(func() -> bool: return me.haste == 1.0) and s.player_speed == 1.0, "«По умолчанию» puts them back")
 	server.command("cheats off")
 	await _until(func() -> bool: return not s.may_cheat())
+
+
+## Play begins on the server joined (Hud.greet; save_test sees the main menu's closing call it, there is no menu
+## here): its card comes by itself with its message and its rules, then only when one of them changed; else the message
+## is a line of the chat. A change made while the player is here is told in the chat at once.
+func _greeted() -> void:
+	var hud = main.hud
+	var list = main.link.ServerList
+	var url: String = main.link.join_url
+	# A run of before may have left this address seen.
+	list.set_seen(url, "")
+	var heard := func(part: String) -> int:
+		return hud.chat.lines.filter(func(l: Dictionary) -> bool: return l.text.contains(part)).size()
+	# As if the loading had just gone once more.
+	var again := func() -> void:
+		hud._greeted = false
+		hud.greet()
+	_check(await _until(func() -> bool: return main.team.protected > 0), "the player is told how long they are safe as a newcomer")
+	hud.greet()
+	var card = hud.sign_window
+	_check(card is ServerCard and card.title == server.config.title and card.motd == server.config.motd and card.rules and not card.fresh
+		and card.pvp == server.session.rules.pvp and card.newcomer == server.session.rules.newcomer_minutes and card.mine,
+		"the first time its card comes: the name, the message and the rules")
+	_check(list.seen(url) == "", "which is not seen until the player closes it")
+	card.back()
+	_check(hud.sign_window == null and list.seen(url) == ServerCard.stamp(card.pvp, card.newcomer, card.motd), "closed, it is kept as seen")
+	hud.greet()
+	_check(hud.sign_window == null and heard.call("Склад у моста") == 0, "it greets once a game")
+	again.call()
+	_check(hud.sign_window == null and heard.call("Добро пожаловать Склад у моста") == 1, "come back with nothing new, the player has the message in the chat")
+	main.link.returned = true
+	again.call()
+	_check(heard.call("Добро пожаловать Склад у моста") == 1, "but not when the connection was only lost for a while")
+	main.link.returned = false
+	server.config.motd = "Склад переехал"
+	_check(await _until(func() -> bool: return heard.call("Склад переехал") == 1), "a message changed meanwhile is told in the chat")
+	again.call()
+	card = hud.sign_window
+	_check(card is ServerCard and not card.rules and card.fresh and card.motd == "Склад переехал", "and comes on the card next time, without the rules")
+	card.close()
+	var was: String = server.session.rules.pvp
+	server.session.rules.pvp = "all" if was != "all" else "land"
+	var line := Lang.f("[server_rules_changed]", [Lang.t(ServerWords.heading(server.session.rules.pvp))])
+	_check(await _until(func() -> bool: return heard.call(line) == 1 and main.rules.pvp == server.session.rules.pvp), "other rules of the fights are told in the chat")
+	again.call()
+	card = hud.sign_window
+	_check(card is ServerCard and card.rules and not card.fresh and card.pvp == server.session.rules.pvp, "and come on the card next time")
+	card.close()
+	server.session.rules.pvp = was
+	server.config.motd = "Добро пожаловать\nСклад у моста"
+	await _until(func() -> bool: return main.rules.pvp == was and main.link.motd == server.config.motd)
+	hud.open_server_card()
+	_check(hud.sign_window is ServerCard and hud.sign_window.rules, "the button of the tab «Команда» opens it whole")
+	hud.close_windows()
+	_check(hud.sign_window == null, "and it closes with the other windows")
 
 
 func _run_game_leaves() -> void:
@@ -833,6 +894,7 @@ func _hosted() -> void:
 		and host.reply.value.get("title") == "Дача", "a player comes in, told the server's name")
 	var pair: Array = await _commands(node, host)
 	await _chat(node, pair[0], pair[1])
+	await _about(node, pair[0], pair[1])
 	await _trades(node, pair[0], pair[1])
 	await _security(node)
 	await _mod_put(node)
@@ -1231,6 +1293,63 @@ func _chat(node: Node, a: Bot, b: Bot) -> void:
 	node.command("deop Чужой")
 	_check(not server.is_host(b.reply.value.key), "deop takes it back")
 	_check(not (await _said(b, "")) and not (await _said(b, "   ")), "an empty line is not said")
+
+
+## What the server tells of itself to one who has not joined (Protocol.ABOUT): its name, players and fights as they
+## are now, to no more questions than it should. Its message of the day: told with the welcome and when the host
+## changes it (the window, `/motd` in the chat), the settings file keeps it; a player may not write it.
+func _about(node: Node, a: Bot, b: Bot) -> void:
+	var server = node.server
+	var url := "ws://127.0.0.1:%d" % (PORT + 1)
+	var asker := ServerAsker.new()
+	asker.ask(url, 0.0)
+	var heard := func() -> bool:
+		asker.poll(1.0)
+		return asker.state(url) != ServerAsker.ASKING
+	_check(await _until(heard) and asker.state(url) == ServerAsker.TOLD, "a running server tells what it is before the hello")
+	var f := asker.facts(url)
+	_check(f.get("title") == "Дача" and f.get("online") == server.online() and f.get("most") == 16 and f.get("password") == false
+		and f.get("pvp") == "all" and f.get("newcomer") == node.session.rules.newcomer_minutes, "as it runs now, the window's changes too: %s" % [f])
+	var flood := {}
+	for i in server.ABOUT_ASKS_LOCAL + 6:
+		var ws := WebSocketPeer.new()
+		ws.connect_to_url(url)
+		flood[ws] = [false, null]
+		# A few at a time: no more than PENDING_MAX may wait for their turn.
+		await _until(func() -> bool:
+			ws.poll()
+			if ws.get_ready_state() == WebSocketPeer.STATE_OPEN and not flood[ws][0]:
+				flood[ws][0] = true
+				ws.put_packet(Protocol.encode(Protocol.request(Protocol.ABOUT, 1, [])))
+			if ws.get_available_packet_count() > 0:
+				flood[ws][1] = Protocol.decode(ws.get_packet())
+			return ws.get_ready_state() == WebSocketPeer.STATE_CLOSED)
+	var told: int = flood.values().filter(func(v: Array) -> bool: return v[1] != null).size()
+	_check(told < flood.size() and told >= server.ABOUT_ASKS_LOCAL - 1 and node.log_lines.any(func(l: String) -> bool: return l.contains("security") and l.contains("too often")),
+		"a flood of questions is not answered past the limit (%d of %d), and noted" % [told, flood.size()])
+	server._asked.clear()
+	_check(a.of(Protocol.MOTD).map(func(e: Array) -> Variant: return e[1]) == [[""]], "a player is told the message of the day with the welcome, none here")
+	node.apply_settings({"motd": "Не бить новичков\nhttp://evil.example"})
+	_check(await _until(func() -> bool: return [a, b].all(func(x: Bot) -> bool: return x.of(Protocol.MOTD).back()[1] == ["Не бить новичков\n…"])),
+		"written in the host's window it is told to those here, its link cut")
+	var cfg := ConfigFile.new()
+	_check(cfg.load(Config.file) == OK and cfg.get_value("server", "motd") == "Не бить новичков\n…", "and kept in the settings file")
+	var text := "Правила: " + "не бить новичков, ".repeat(14).strip_edges()
+	node.server._find("Чужой").link.requests._chat_times.clear()
+	var no = b.socket.net.request(Protocol.CHAT, ["/motd взлом"])
+	_check(await _until(func() -> bool: return no.done) and node.config.motd == "Не бить новичков\n…", "a player's command does not write it")
+	node.command("op Чужой")
+	var yes = b.socket.net.request(Protocol.CHAT, ["/motd " + text])
+	_check(await _until(func() -> bool: return yes.done and a.of(Protocol.MOTD).back()[1] == [text]) and text.length() > 160,
+		"a host's does, longer than a line of chat (%d letters)" % text.length())
+	node.command("deop Чужой")
+	var late := _bot("Поздний", "", "", PORT + 1)
+	_check(await _until(func() -> bool: return late.reply.done and not late.of(Protocol.MOTD).is_empty()) and late.of(Protocol.MOTD)[0][1] == [text]
+		and not late.reply.value.has("motd"), "one who comes later is told it with the welcome")
+	node.command("motd -")
+	_check(await _until(func() -> bool: return late.of(Protocol.MOTD).back()[1] == [""]), "taken away, those here are told too")
+	node.command("kick Поздний")
+	await _until(func() -> bool: return late.socket.ended)
 
 
 func _said(b: Bot, text: String) -> bool:

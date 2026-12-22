@@ -15,6 +15,10 @@ const PhotoMode := preload("res://src/client/ui/photo_mode.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const TradeWindow := preload("res://src/client/ui/trade_window.gd")
+const ServerCard := preload("res://src/client/ui/server_card.gd")
+const ServerWords := preload("res://src/client/ui/server_words.gd")
+const ServerList := preload("res://src/client/net/server_list.gd")
+const Motd := preload("res://src/shared/net/motd.gd")
 ## The group of the system windows (the pause menu, the settings and «Тестирование», the
 ## editor, the interface gallery): while one is shown the world behind is blurred and
 ## darkened (system_menu_open). The game's own windows (the bag, a chest, the map) are not in it.
@@ -44,6 +48,8 @@ var _shown_at := {}
 var _shown_count := 0
 ## The photo mode (PhotoMode), made at its first use beside the HUD; null before.
 var photo: Control = null
+## The server joined has greeted the player (greet).
+var _greeted := false
 
 
 ## A trade started: its window opens (the bag closes); one ended: the window goes.
@@ -163,6 +169,54 @@ func open_note(s: Array) -> void:
 	sign_window = TuneWindow.new(game, s) if Treasure.is_tune(s[0]) else NoteWindow.new(game, s)
 	sign_window.closed.connect(func() -> void: sign_window = null)
 	add_child(sign_window)
+
+
+## Play begins on a server the player joined (MainMenu.closed, the loading screen goes): its card comes by itself when
+## it has something new to say to them (ServerCard.news; the first time all of it, a new message alone without the
+## rules), else its message of the day goes to the chat, a line that fades. Once a game. The host is not told their own
+## words; a game that joined again by itself, its connection lost, hears only what is new.
+func greet() -> void:
+	var link = game.link
+	if _greeted or link.join_url == "" or not link.welcomed() or link.hosted != null or game.bot != null:
+		return
+	_greeted = true
+	var url: String = link.join_url
+	var now := ServerCard.stamp(game.rules.pvp, game.rules.newcomer_minutes, link.motd)
+	var seen := ServerList.seen(url)
+	var news := ServerCard.news(seen, now)
+	if news[0] or news[1]:
+		open_server_card(news[0], news[1] and seen != "").closed.connect(ServerList.set_seen.bind(url, now))
+		return
+	if seen != now:
+		ServerList.set_seen(url, now)
+	if link.motd != "" and not link.returned:
+		chat.hear(0, "[server_name]", Motd.one_line(link.motd))
+
+
+## The host changed how players fight while the player is here (Team.fights_changed): a line of the chat.
+func _on_fights_changed(pvp: String) -> void:
+	chat.hear(0, "[server_name]", Lang.line("[server_rules_changed]", [ServerWords.heading(pvp)]))
+
+
+## Opens the card of the server the player is on (ServerCard), over the bag when it is open: its `rules`, and its
+## message, said to be new when it is `fresh`. Returns the card.
+func open_server_card(rules := true, fresh := false) -> Control:
+	if sign_window != null:
+		sign_window.close()
+	var card := ServerCard.new()
+	card.title = game.link.server_title()
+	if card.title == "":
+		card.title = Lang.t("[server_name]")
+	card.motd = game.link.motd
+	card.pvp = game.rules.pvp
+	card.newcomer = game.rules.newcomer_minutes
+	card.mine = game.team.protected > 0
+	card.rules = rules
+	card.fresh = fresh
+	sign_window = card
+	card.closed.connect(func() -> void: sign_window = null)
+	add_child(card)
+	return card
 
 
 ## The pictures of the music window's tracks: each instrument's, the first item playing it.

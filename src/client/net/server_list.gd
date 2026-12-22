@@ -2,10 +2,12 @@ extends RefCounted
 ## What this device keeps of the servers it joined (plan/architecture/server.md, «Меню и
 ## экраны»), in `user://servers.cfg`: the key each server gave the player (by address,
 ## sent back in HELLO so the server knows them again), the servers joined lately with
-## their names (the «Присоединиться» screen lists them) and the name the player goes by.
+## their names (the «Присоединиться» screen lists them), what each last told of itself (facts) and what
+## its card last showed the player (seen), and the name the player goes by.
 ## Also how an address typed by hand is read: `normalize` and `problem`.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 
 ## The file; a test points it elsewhere.
 static var path := "user://servers.cfg"
@@ -35,6 +37,8 @@ static func remember(url: String, given_key: String, title: String) -> void:
 	var all := recent_of(cfg)
 	for r: Dictionary in all.slice(RECENT):
 		cfg.erase_section_key("recent", r.url)
+		if cfg.has_section_key("facts", r.url):
+			cfg.erase_section_key("facts", r.url)
 	cfg.save(path)
 
 
@@ -60,7 +64,39 @@ static func forget(url: String) -> void:
 	var cfg := _read()
 	if cfg.has_section_key("recent", url):
 		cfg.erase_section_key("recent", url)
+		if cfg.has_section_key("facts", url):
+			cfg.erase_section_key("facts", url)
 		cfg.save(path)
+
+
+## What the server of `url` last told of its fights: {pvp (ServerFacts.MODES), newcomer (minutes)}, {} when it
+## never did (or a version of before kept none). Shown for a recent server till it answers anew.
+static func facts(url: String) -> Dictionary:
+	var v: Variant = _read().get_value("facts", url, [])
+	if not v is Array or v.size() != 2 or not v[0] is String or not v[0] in ServerFacts.MODES or not v[1] is int:
+		return {}
+	return {"pvp": v[0], "newcomer": v[1]}
+
+
+## Keeps what the server of `url` told of its fights, for one of the recent ones.
+static func set_facts(url: String, pvp: String, newcomer: int) -> void:
+	var cfg := _read()
+	if not cfg.has_section_key("recent", url) or not pvp in ServerFacts.MODES or facts(url) == {"pvp": pvp, "newcomer": newcomer}:
+		return
+	cfg.set_value("facts", url, [pvp, newcomer])
+	cfg.save(path)
+
+
+## What the card of the server of `url` last showed the player (its hash, ServerCard), "" when it never did: the
+## card comes again once it would say something else. Kept with the key, longer than the recent ones.
+static func seen(url: String) -> String:
+	return str(_read().get_value("seen", url, ""))
+
+
+static func set_seen(url: String, what: String) -> void:
+	var cfg := _read()
+	cfg.set_value("seen", url, what)
+	cfg.save(path)
 
 
 ## The name the player went by last time, "" before the first.

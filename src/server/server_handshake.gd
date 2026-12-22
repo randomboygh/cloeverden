@@ -78,11 +78,15 @@ func _take(peer: Peer, bytes: PackedByteArray) -> void:
 				return
 		_put(peer, reply)
 
-## The first message must be a HELLO request; the player is let in or refused.
+## The first message must be a HELLO request (the player is let in or refused) or the question what the
+## server is.
 func _hello(peer: Peer, bytes: PackedByteArray) -> void:
 	var msg := Protocol.decode(bytes)
+	if msg.size() == 3 and msg[0] is String and msg[0] == Protocol.ABOUT and msg[1] is int:
+		_tell_about(peer, msg[1])
+		return
 	if msg.size() != 3 or not msg[0] is String or msg[0] != Protocol.HELLO or not msg[1] is int or not msg[2] is Array:
-		peer.ws.close(CLOSE_REFUSED, "hello first")
+		peer.ws.close(CLOSE_REFUSED, Protocol.HELLO_FIRST)
 		return
 	var seq: int = msg[1]
 	var args: Array = msg[2]
@@ -202,12 +206,31 @@ func _hello(peer: Peer, bytes: PackedByteArray) -> void:
 	welcome.merge(world_info)
 	if session != null and session.rules != null:
 		a.link.rules(session.rules.to_dict())
+	a.link.motd(config.motd)
 	peer.heard_at = _now()
 	if not _put(peer, Protocol.encode(Protocol.reply(seq, welcome))):
 		return
 	for b in a.link.flush(stream_room):
 		if not _put(peer, b):
 			return
+
+## Answers request `seq` of one who has not joined, what the server is (Protocol.ABOUT), and closes.
+func _tell_about(peer: Peer, seq: int) -> void:
+	if not _may_tell(peer.address, _now()):
+		flag(null, "about", "asked what the server is too often from " + peer.address, 1)
+		peer.ws.close(CLOSE_REFUSED, Protocol.WHY_WAIT)
+		return
+	peer.ws.put_packet(Protocol.encode(Protocol.reply(seq, facts())))
+	peer.close_after(1000, "[bye]")
+
+## Whether `address` is told what the server is: ABOUT_ASKS times in ABOUT_WINDOW seconds at most.
+func _may_tell(address: String, now: float) -> bool:
+	_prune(now)
+	var where := _where(address)
+	if _recent(_asked, where, now, ABOUT_WINDOW).size() >= (ABOUT_ASKS if where == address else ABOUT_ASKS_LOCAL):
+		return false
+	_asked.get_or_add(where, []).append(now)
+	return true
 
 ## Why the HELLO with `args` from `address` is refused, "" when it is not.
 func _refusal(args: Array, address := "") -> String:

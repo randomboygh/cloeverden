@@ -8,6 +8,8 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
+const ServerFacts := preload("res://src/shared/net/server_facts.gd")
+const Motd := preload("res://src/shared/net/motd.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
 const Config := preload("res://src/server/config.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -120,6 +122,11 @@ const NEW_PLAYERS_LOCAL := 30
 const PRUNE_EVERY := 60.0
 const NEW_PLAYERS := 10
 const NEW_WINDOW := 60.0
+## Questions of what the server is (Protocol.ABOUT) answered to one address in ABOUT_WINDOW seconds, and to all of
+## a tunnel's players together (they come from this machine): «Присоединиться» asks each server once when it opens.
+const ABOUT_ASKS := 12
+const ABOUT_ASKS_LOCAL := 60
+const ABOUT_WINDOW := 10.0
 ## Hellos of one key let in: REJOIN_BURST in a row, then one each REJOIN_GAP seconds.
 ## Each brings the whole join again (the things, the zone's chunks), so a key saying
 ## hello every frame would slow the server for everyone (2026-12-03 audit NET-102); a
@@ -142,7 +149,7 @@ const WHY_NOTES := {Protocol.WHY_VERSION: "[another_version_of_the_game]", Proto
 ## server in the game) and the terminal or the host's window, each able to do all the
 ## one before can; and the commands each needs (COMMANDS, the one place they are named).
 enum { ROLE_PLAYER, ROLE_HOST, ROLE_OWNER, ROLE_CONSOLE }
-const COMMANDS := {"who": ROLE_HOST, "say": ROLE_HOST, "kick": ROLE_HOST, "give": ROLE_HOST,
+const COMMANDS := {"who": ROLE_HOST, "say": ROLE_HOST, "motd": ROLE_HOST, "kick": ROLE_HOST, "give": ROLE_HOST,
 	"tp": ROLE_HOST, "ban": ROLE_HOST, "unban": ROLE_HOST, "bans": ROLE_HOST, "whitelist": ROLE_HOST,
 	"hosts": ROLE_HOST, "help": ROLE_HOST, "?": ROLE_HOST, "security": ROLE_HOST, "reload": ROLE_HOST,
 	"op": ROLE_OWNER, "deop": ROLE_OWNER, "stop": ROLE_OWNER,
@@ -312,11 +319,15 @@ var _wrong := {}
 ## When _flag_at and _wrong were last rid of what is past their windows (_prune).
 var _pruned_at := -INF
 var _new_at := {}
+## The times ABOUT was answered, by address (_where).
+var _asked := {}
 ## The keys (kept) of those who were here when the server went over from another world
 ## (ServerMain.renew): they come back as known, past NEW_PLAYERS (2026-12-03 audit NET-105).
 var moved_keys := {}
 ## The rules of play the players were last told (flush).
 var _rules_sent := {}
+## The message of the day they were last told (flush).
+var _motd_sent := ""
 ## Seconds of silence a player's connection is taken for dead after, and the bytes
 ## waiting above which the world is not streamed (Protocol.DEAD_AFTER, STREAM_ROOM; a
 ## test makes them small).
@@ -331,6 +342,7 @@ func _init(s, cfg: Config, info: Dictionary) -> void:
 	config = cfg
 	world_info = info
 	content = ContentHost.new(Content.ROOT, info.get("mods", []))
+	_motd_sent = cfg.motd
 
 ## The players in the world: their accounts, by id.
 func players() -> Array:
@@ -345,6 +357,13 @@ func online() -> int:
 		if accounts[key].peer != null:
 			n += 1
 	return n
+
+## What the server tells of itself to a game that has not joined it (ServerFacts): in the home network and in answer
+## to Protocol.ABOUT.
+func facts() -> Dictionary:
+	var minutes: int = session.rules.newcomer_minutes if session != null else 0
+	return ServerFacts.of(config.title, online(), config.max_players, config.password != "",
+		session.rules.pvp if session != null else config.pvp, minutes)
 
 ## The item meant by `what`: its id, the part after the colon, or its name.
 static func _item(what: String) -> String:

@@ -21,6 +21,8 @@ const Content := preload("res://src/shared/content/content.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Motd := preload("res://src/shared/net/motd.gd")
+const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 
 const MODS_TRIES := 3
@@ -87,6 +89,11 @@ var player_name := "[player_n2]"
 var join_password := ""
 var welcome := {}
 var join_error := ""
+## The server's message of the day ("" none), and whether it was told since the welcome (take_motd).
+var motd := ""
+var _motd_told := false
+## This welcome is of a game joined again by itself (`rejoin_until`), not by the player.
+var returned := false
 ## The server's mods' files being taken before the game is let in (_take_mods), null
 ## when none are.
 var mod_fetch: ModFetch
@@ -303,6 +310,7 @@ func _on_welcome(v: Variant) -> void:
 		join_error = "[the_server_answered_in_an]"
 		return
 	welcome = v
+	returned = Time.get_ticks_msec() < rejoin_until
 	rejoin_until = 0
 	socket.watch()
 	mods_tries = 0
@@ -311,6 +319,21 @@ func _on_welcome(v: Variant) -> void:
 	# The player who made the server here is its host: commands in the chat are theirs.
 	if hosted != null and hosted.server != null:
 		hosted.server.make_host(str(v.get("key", "")))
+
+
+## The server's message of the day is `text` (Protocol.MOTD): made safe here too, the server is someone else's.
+## The first one comes with the welcome; one the host changed while the player is here is said in the chat.
+func take_motd(text: String) -> void:
+	var was := motd
+	motd = Motd.clean(text)
+	if _motd_told and motd != was and motd != "" and game.hud != null:
+		game.hud.hear(0, "[server_name]", Motd.one_line(motd))
+	_motd_told = true
+
+
+## The name of the server joined, as its welcome told it ("" none).
+func server_title() -> String:
+	return Protocol.clean_text(str(welcome.get("title", "")), ServerFacts.TITLE_MOST)
 
 
 ## Why a server of another version did not let this game in (the refusal `v`), and who of

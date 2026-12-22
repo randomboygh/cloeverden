@@ -26,10 +26,13 @@ const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
+const Motd := preload("res://src/shared/net/motd.gd")
+const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -398,6 +401,42 @@ func _press_on_field(main: Node) -> void:
 	main.controls.set_active(0)
 	main.controls.set_touch(was_touch)
 	field.queue_free()
+	await _frames(2)
+
+
+## A field with the keys stays in sight in a list the phone's keyboard makes shorter (TextField): one of a line and
+## a box of several, each at the list's bottom.
+func _field_over_keyboard(main: Node) -> void:
+	for box: bool in [false, true]:
+		var rows := Kit.column(4)
+		for i in 20:
+			rows.add_child(Kit.caption(str(i)))
+		var field: Control = Kit.text_box("", 200.0, 60.0) if box else Kit.field("", 200)
+		rows.add_child(field)
+		var list := Kit.scroll(rows)
+		main.hud.add_child(list)
+		list.size = Vector2(240, 300)
+		await _frames(2)
+		list.scroll_vertical = 1000
+		await _frames(1)
+		field.grab_focus()
+		list.size.y = 100
+		await _frames(3)
+		_check(list.size.y < 110.0 and list.get_global_rect().grow(1.0).encloses(field.get_global_rect()),
+			"a field written in is not hidden as the keyboard comes up: %s in %s" % [field.get_global_rect(), list.get_global_rect()])
+		if box:
+			# A phone on its side leaves the list less than the box takes: the line written stays in sight.
+			list.size.y = 36
+			await _frames(3)
+			for text: String in ["", "а\nб\nв\nг\nд\nе"]:
+				field.select_all()
+				field.insert_text_at_caret(text)
+				await _frames(3)
+				var line: float = field.global_position.y - list.global_position.y + field.get_caret_draw_pos().y
+				_check(list.size.y < field.size.y and line > 0.0 and line < list.size.y,
+					"the line written in a box taller than its list is in sight: at %.0f of %.0f" % [line, list.size.y])
+		field.release_focus()
+		list.queue_free()
 	await _frames(2)
 
 
@@ -1140,6 +1179,12 @@ func _every_window(main: Node) -> void:
 	await _sweep("the chat")
 	_check(hud.chat.lines[-1].text == "Bot1: Где костёр?", "a bot's line in the chat in Russian: %s" % hud.chat.lines[-1].text)
 	hud.chat.close()
+	_long_message(main)
+	await _sweep("a server's card")
+	var card = hud.sign_window
+	var under: float = card._scroll.size.y - card._list.get_combined_minimum_size().y
+	_check(card._scroll.get_v_scroll_bar().visible or absf(under) < 1.0, "a server's card is as tall as its rows, no empty room under them: %s" % under)
+	card.close()
 	hud.toggle_menu()
 	await _sweep("the pause")
 	# Behind the pause menu, its blur whole, the world is not drawn, and drawn again once the game goes on
@@ -1298,6 +1343,7 @@ func _every_window(main: Node) -> void:
 		hud.toggle_menu()
 	main._build_menu()
 	var mm = main.menu
+	_check(mm.closed.is_connected(hud.greet), "the main menu closing, play beginning, is when a server greets its player")
 	# A novelty mark (NewsMarks) in the server's window: dots on the way to it, its row lit there.
 	NewsMarks.marks = {"host/settings/cheats_allow": ["new", "2026-12-22"]}
 	NewsMarks.all_shown = true
@@ -1345,8 +1391,7 @@ func _every_window(main: Node) -> void:
 	host.choose_world(host.worlds.size() - 1)
 	_check(not host.settings().has("mods"), "a saved world keeps its own mods")
 	main.settings.values.world_seed = seed_before
-	mm.open_join("")
-	await _sweep("joining a server")
+	await _joining(main)
 	mm.show_world_setup()
 	await _sweep("a new world")
 	mm.close_setup()
@@ -1361,6 +1406,42 @@ func _every_window(main: Node) -> void:
 	# The main menu hides the HUD; without this the next sizes had no window of the game to look at.
 	hud.visible = true
 	await _frames(2)
+
+
+## «Присоединиться» at the size of the interface now and at the two larger ones, over servers joined lately: one that
+## told how players fight there, one that tells nothing.
+func _joining(main: Node) -> void:
+	var list = main.link.ServerList
+	var path_was: String = list.path
+	list.path = "user://test_servers.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
+	list.set_player_name("Аня")
+	# Nobody listens at these ports: the rows show what the list keeps, then that nobody answers.
+	list.remember("ws://127.0.0.1:9", "key", "Старый сервер с именем в сорок букв, не короче")
+	list.remember("ws://127.0.0.1:10", "key", "Дача")
+	list.set_facts("ws://127.0.0.1:10", "land", 120)
+	var size_was: Variant = main.settings.values.ui_size
+	for size: Variant in [size_was, 3, 4]:
+		main.settings.set_value("ui_size", size)
+		await _frames(2)
+		main.menu.open_join("")
+		var join = main.menu.setup_screen
+		join._about.tell(ServerFacts.read(ServerFacts.of("Дача", 12, 100, true, "land", 90)))
+		await _sweep("joining a server, size %s" % size)
+		_check(join._asked_rows.size() == 2 and join._recent_rows.get_child_count() == 2, "a row for each server joined lately")
+		main.menu.close_setup()
+	main.settings.set_value("ui_size", size_was)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
+	list.path = path_was
+	await _frames(2)
+
+
+## The card of a server with the longest message a host may leave (Motd) and every rule.
+func _long_message(main: Node) -> void:
+	main.link.motd = Motd.clean("\n".join(["Добро пожаловать!", "Склад у моста, брать всё, кроме инструментов.".repeat(9)]))
+	_check(main.link.motd.length() == Motd.MOST, "the longest message: %d letters" % main.link.motd.length())
+	main.hud.open_server_card()
+	main.link.motd = ""
 
 
 ## The two larger sizes of the interface on a phone, held upright and lying down: the bag on every tab, what
@@ -1394,6 +1475,10 @@ func _large_interface(main: Node) -> void:
 			await _frames(3)
 			_inside("the chat, %s" % at, [hud.chat, hud.chat._row, hud.chat._phrases, hud.toasts])
 			hud.chat.close()
+			_long_message(main)
+			await _frames(3)
+			_inside("a server's card, %s" % at, [hud.sign_window.panel])
+			hud.sign_window.close()
 			hud.toggle_menu()
 			hud.open_settings("settings")
 			await _frames(3)
@@ -2840,6 +2925,7 @@ func _run_clear_data() -> void:
 	await _hung_on_trunk(main)
 	await _body_by_button(main)
 	await _press_on_field(main)
+	await _field_over_keyboard(main)
 	await _feed_from_chest(main)
 	_playtest_keys(main)
 	_day_length(main)
