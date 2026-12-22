@@ -196,7 +196,9 @@ NET-17).
 
 A changed client reads everything the server sends, so the server sends no more than an honest screen shows (decision
 244): what the player's own map and view do not show is not told at all. The other way round holds too: an honest player
-loses nothing by it, on any device, and how far players see one another does not change.
+loses nothing by it, on any device: in the light players see one another as far as before, and in the dark one is told
+of as near as the eye makes them out on a screen of any kind ([server.md](../systems/network/server.md) «Strangers in
+the dark»).
 
 | What | When it is told (`PlayerLink`, [server.md](../systems/network/server.md) «The far land») |
 |---|---|
@@ -208,12 +210,19 @@ loses nothing by it, on any device, and how far players see one another does not
 | Lights set down, the blueprint, a forest fire, holes in the ice | with their chunk |
 | A raft's or boat's place / its cargo | the player's own and their team's everywhere (whoever rowed it last), a stranger's with its chunk, kept as it was seen last / with the chunk it is in |
 | Animals | within the zone and one chunk more |
-| Other players | within `Session.ZONE`, the same for every screen; the team's places on the map |
+| Other players | within `Session.ZONE`, the same for every screen; out of the light only as near as the sky's light lets see them (`Sight`: 10 cells on a night with no moon), and their name and number only when they would be known (4 cells there, else `PlayerLink._number` makes up a number); the team everywhere on the map |
+| Who hides behind a wall or a crown | told, as the view turns; only the game itself hides their name |
+| Whose a stranger's raft or boat is, where music in the dark is played | not told: `Vessels.ANOTHER`; about, by steps of `HEARD_STEP` (`music_at`) |
 
 The test is `tests/unit/far_world_test.gd`: a base full of secrets, a player far from it, and none of the secrets' names in
 anything the server sent. In `request_fuzz_test.gd` a stranger far off listens while thousands of requests are played: no
 event may name a place there. A new kind of thing in the world goes into the first one's `_base` and `SECRETS`; a new event
 that names a place asks `PlayerLink._sent` first.
+
+For those in the dark they are `tests/unit/sight_test.gd` (the rule, what each event says of a shape) and, in
+`request_fuzz_test.gd`, a listener near by on nights with no moon: no event may hold the number of a player they do not
+know by name. A new event that names a player says `PlayerLink._number(p)`, never `p.id`, and a request that names one
+finds them by `Requests._told`.
 
 The engine's errors and the internal reasons do not go to the client: a refusal is `null`, `false` or `{}`, a
 refusal of the greeting — one of `WHY_*`, a disconnection — a short phrase and a code. The security log is

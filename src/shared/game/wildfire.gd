@@ -23,6 +23,8 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
 
 const CELL := WorldData.CELL
+## How far (world units) the light of one burning column reaches.
+const LIGHT := 7.0
 ## What burns in a column: a standing tree or the grass on the ground.
 const TREE := 0
 const GRASS := 1
