@@ -68,7 +68,7 @@ paths in the editor settings (`export/android/android_sdk_path`, `java_sdk_path`
 (`src/client/ui/last_log.gd`), after the errors logged before it (`LastLog.errors`, at most `ERRORS`: a driver
 refusing a shader logs it as the world loads, long before the end), under the game's own journal of that run
 ([logs.md](logs.md)); a run that ended with no close, pause or «Quit» (the file `user://running` left) is a crash,
-and the main menu then offers «Crash log» (with the player's consent to analytics) on that tab; «Testing» → «Debug» has
+and the main menu then offers «Send a report» ([logs.md](logs.md) «The report after a crash»); «Testing» → «Debug» has
 «Shader check» (`src/client/view/shader_probe.gd`: each 3D
 shader drawn alone, with and without lights; a step the app crashed on is marked so at the next run; its results
 are in «Analytics» → «System»); the shader warm-up tells each mix it draws.

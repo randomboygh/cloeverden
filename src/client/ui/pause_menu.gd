@@ -20,6 +20,8 @@ func _ready() -> void:
 	backdrop = Color.TRANSPARENT
 	build("[pause]")
 	_add("resume", "[continue]", back)
+	# Only after a long freeze (HudMenus.offer_report).
+	_add("report", "[send_report]", hud.open_report)
 	_add("settings", "[settings]", hud.open_settings.bind("settings"))
 	_add("test", "[testing]", hud.open_settings.bind("test"))
 	_add("server", "[server_name]", hud._to_server)

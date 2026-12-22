@@ -300,7 +300,7 @@ func _draw_dark() -> void:
 	var r := Cards.get_record(id)
 	if r.is_empty():
 		return
-	var zoom := minf(_dark.size.x / CardFace.CANVAS.x, _dark.size.y / CardFace.CANVAS.y)
+	var zoom := minf(_dark.size.x / CardFace.BODY.x, _dark.size.y / CardFace.BODY.y)
 	var card := Rect2(_dark.size * 0.5 - AlbumGrid.CARD.size * zoom * 0.5, AlbumGrid.CARD.size * zoom)
 	card = Rect2(card.position.floor(), card.size.floor())
 	_dark.draw_rect(card, UiStyle.EDGE)

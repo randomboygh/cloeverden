@@ -12,8 +12,10 @@ are filmed by the game itself.
 
 After the pictures: `godot --headless --path . --import`.
 
-- `kit.py` — the canvas of 224×312 (the card is 192×272 of it), the materials' tones of each shelf of the album, the shapes and
-  the emblems the frames are put together of. A frame is a heightfield: each pixel has its normal, tone, material, foil and height.
+- `kit.py` — the canvas of 224×312 (the card is 192×272 of it) and `ROOM`, 12 more at its left and right for the tips of the
+  gem's crystals (what reaches the picture's edge would be cut off there: `album_test` looks for it), the materials' tones of
+  each shelf of the album, the shapes and the emblems the frames are put together of. A frame is a heightfield: each pixel has
+  its normal, tone, material, foil and height.
 - `frames.py` — sketch, copper, silver, gold; `gem.py` — the gem. Each draws itself for a shelf; what differs between the shelves
   must lie in the box of its sign (`SIGNS_AT`), so a grade's frame is one picture for all ten.
 - `shots.gd` — the scenes, in the keys of `tools/shot.gd` (`docs/systems/testing.md`), with `hero`: what is taken away for a second

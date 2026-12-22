@@ -1,0 +1,26 @@
+# The page «Отправить отчёт» of the game opens (src/client/ui/run_report.gd `link`): the title and the field `short` come
+# in the link, the whole report is in the player's clipboard. The ids of the fields are the names in the link.
+name: Report from the game
+description: Opened by the game's «Send a report» after a crash or a long freeze. Отчёт игры после вылета или зависания.
+labels: ["crash"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! The game has copied the whole report: paste it into «Report» and press «Create». Everyone can see what you post here.
+
+        Спасибо! Игра уже скопировала весь отчёт: вставьте его в поле «Report» и нажмите «Create». Опубликованное здесь увидят все.
+  - type: textarea
+    id: short
+    attributes:
+      label: Short part
+      description: Filled in by the game. Заполнено игрой.
+      render: text
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: |
+        Paste the whole report here: it is in the clipboard.
+        Вставьте сюда весь отчёт: он в буфере обмена.
+      render: text

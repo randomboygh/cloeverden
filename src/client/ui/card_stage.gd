@@ -51,6 +51,9 @@ var _held := false
 var _pressed_at := Vector2.INF
 var _time := 0.0
 var _flip := 1.0
+## How far the card was turned aside and how near it was when the flip under way began: one asked for in the middle of
+## another goes on from there.
+var _from := Vector2.ZERO
 var _next: Array = []
 var _glint_at := 2.5
 var _sparks: Array = []
@@ -63,6 +66,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_names)
 	face.set_anchors_preset(Control.PRESET_FULL_RECT)
+	face.moving = true
 	add_child(face)
 	_air.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_air.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -73,9 +77,11 @@ func _init() -> void:
 ## Shows card `card` (a record) in grade `grade`, `parts` of it when it is a sketch not whole yet. `flip`: it turns over
 ## into it; `made`: with sparks, as put together just now.
 func show_card(card: Dictionary, grade: int, parts := 4, flip := false, made := false) -> void:
-	if flip and not face.card.is_empty() and is_visible_in_tree():
+	if flip and not face.card.is_empty() and not _unseen():
 		_next = [card, grade, parts, made]
-		if _flip >= 1.0:
+		# Before it stands edge on the card has yet to change: into this one then. Later it turns away once more.
+		if _flip >= EDGE_ON:
+			_from = _flipped()
 			_flip = 0.0
 		return
 	_next = []
@@ -118,6 +124,10 @@ func _notification(what: int) -> void:
 		_rest = Vector3.INF
 
 
+func _unseen() -> bool:
+	return is_inside_tree() and not is_visible_in_tree()
+
+
 func _let_go() -> void:
 	_held = false
 	_want = Vector2.ZERO
@@ -130,7 +140,7 @@ func _aim(at: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
-	if not is_visible_in_tree() or face.card.is_empty():
+	if _unseen() or face.card.is_empty():
 		return
 	var dt := minf(delta, 0.05)
 	_time += dt
@@ -149,11 +159,11 @@ func _process(delta: float) -> void:
 			if _next[3]:
 				_burst(_next[1])
 			_next = []
-		var o := (_flip - EDGE_ON) / (1.0 - EDGE_ON)
-		over = pow(_flip / EDGE_ON, 2.0) * 1.5 if _flip < EDGE_ON else -1.5 * pow(1.0 - o, 3.0) * cos(o * 4.2)
-		near = sin(_flip * PI) * NEARER
+		var at := _flipped()
+		over = at.x
+		near = at.y
 		if _flip >= EDGE_ON:
-			shine = -1.0 + 3.2 * o
+			shine = -1.0 + 3.2 * (_flip - EDGE_ON) / (1.0 - EDGE_ON)
 		_glint_at = _time + 4.0
 	elif face.grade > 0 and _time > _glint_at:
 		shine = -1.0 + (_time - _glint_at) * GLINT_PACE
@@ -167,6 +177,18 @@ func _process(delta: float) -> void:
 	face.moment = _time
 	face.shine = shine
 	_fly(dt)
+
+
+## How far the flip turns the card aside now (rad) and how near it brings it.
+func _flipped() -> Vector2:
+	if _flip >= 1.0:
+		return Vector2.ZERO
+	var near := sin(_flip * PI) * NEARER
+	if _flip < EDGE_ON:
+		var out := _flip / EDGE_ON
+		return Vector2(lerpf(_from.x, 1.5, out * out), near + _from.y * (1.0 - out))
+	var o := (_flip - EDGE_ON) / (1.0 - EDGE_ON)
+	return Vector2(-1.5 * pow(1.0 - o, 3.0) * cos(o * 4.2), near)
 
 
 func _wave(a: Vector2, at: float) -> float:

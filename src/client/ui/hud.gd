@@ -151,6 +151,7 @@ func _build_left() -> void:
 	perf.visible = false
 	add_child(perf)
 	perf.resized.connect(_place_top)
+	perf.stalled.connect(offer_report)
 	# The toasts in a list of their own over the room it keeps under the state (the list
 	# closes up as the oldest fades away), and the server's notices to its host under them.
 	for list: FadingList in [FadingList.new(), FadingList.new()]:

@@ -164,7 +164,7 @@ func come_over(old: Array, key: String) -> bool:
 		return false
 	var err := DirAccess.rename_absolute(store.dir + "/" + from, store.dir + "/" + player_file(key))
 	if err != OK:
-		Journal.error("save", "%s could not become %s: %s" % [from, player_file(key), error_string(err)])
+		Journal.error("save", "a player's record could not take the name of their new key: %s" % error_string(err))
 	return err == OK
 
 
