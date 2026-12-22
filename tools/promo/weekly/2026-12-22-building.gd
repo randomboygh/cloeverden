@@ -54,7 +54,7 @@ static var SHOTS := {
 	"building-copy": {"time": 0.62, "at": [745, -470], "beasts": [],
 		"looks": {"build": "normal", "figure": "straight", "skin": 6, "hair": "curls", "hair_colour": 0, "eyes": 1, "face": "beard"},
 		"wear": [["tools:linen_shirt", "plants:dye_yellow"], "tools:apron", ["tools:linen_trousers", "plants:dye_blue"], "tools:sandals"],
-		"cam_hold": [-4.5, -4.5],
+		"cam_hold": [-4.2, -4.8],
 		"flights": walls(-9, -2, 6, 5, "materials:brick")
 			+ [[2, "roof", Vector3i(-9, 3, -2), Vector3i(-4, 3, 2), 1, "materials:roof_slate"]],
 		"set_in": [["tools:door", [-8, 0, 2]], ["tools:window_2x2", [-6, 1, 2]], ["tools:window_1x2", [-4, 1, 0]]],
