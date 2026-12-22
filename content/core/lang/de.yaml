@@ -574,7 +574,7 @@
 "[add_fuel_burns_for_more]": "Brennstoff nachlegen (brennt noch %d:%02d)"
 "[the_fire_is_out]": "Das Feuer ist aus"
 "[full]": ": voll"
-"[no_fuel_in_the_bag]": ": kein Brennstoff in der Tasche"
+"[no_fuel_in_the_bag]": ": kein Brennstoff in der Tasche oder in den Truhen in der Nähe"
 "[put_out_the_fire]": "Feuer löschen"
 "[light_it_charcoal]": "Anzünden (Holzkohle)"
 "[light_it_a_branch_or]": "Anzünden (ein Ast oder anderer Brennstoff)"

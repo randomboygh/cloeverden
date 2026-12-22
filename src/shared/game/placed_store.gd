@@ -714,11 +714,12 @@ func blow_pace(p: Vector3, reach: float, id: String, who = null) -> float:
 	return best
 
 
-## What the things that store (chests, baskets) within `reach` world units of world point
-## `p` hold, nearest first (their Inventory each). With `who`, only those it may open: a
-## claim's with the right to its chests (Territory "chests", as Requests open one) or one
-## anyone may open (its item's `open_to_all`, see Placed.may_open).
-func chests_near(p: Vector3, reach: float, who = null) -> Array:
+## The things that store (chests, baskets) within `reach` world units of world point `p`,
+## nearest first. With `who`, only those it may open: a claim's with the right to its chests
+## (Territory "chests", as Requests open one) or one anyone may open (its item's
+## `open_to_all`, see Placed.may_open). With `plain` only the ordinary chests among them
+## (Items.is_chest).
+func stores_near(p: Vector3, reach: float, who = null, plain := false) -> Array:
 	var c := p / CELL
 	var r := reach / CELL
 	var lo := Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1)
@@ -727,14 +728,19 @@ func chests_near(p: Vector3, reach: float, who = null) -> Array:
 	var id: Variant = who.get("id") if who != null else 0
 	var found := []
 	for e: Dictionary in near(lo, hi):
-		if e.items == null:
+		if e.items == null or plain and not Items.is_chest(e.item):
 			continue
 		var d := center(e).distance_to(p)
 		if d <= reach and (land == null or Items.get_item(e.item).open_to_all
 				or land.allowed(land.claim_at(e.cell), id if id is int else 0, "chests")):
-			found.append([d, e.items])
+			found.append([d, e])
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	return found.map(func(f: Array) -> Variant: return f[1])
+	return found.map(func(f: Array) -> Dictionary: return f[1])
+
+
+## What the things that store near hold (stores_near), nearest first (their Inventory each).
+func chests_near(p: Vector3, reach: float, who = null) -> Array:
+	return stores_near(p, reach, who).map(func(e: Dictionary) -> Variant: return e.items)
 
 
 ## The turn of a thing hung on a wall at `cell` (ON_WALL): `turn` (facing who set it down)

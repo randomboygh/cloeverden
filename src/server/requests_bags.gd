@@ -69,14 +69,19 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 				if from != null and to != null and _slot(from, args[1]):
 					if from == who.inventory and _opened.has(args[1]):
 						return 0
-					return from.move_slot_to(args[1], [to] + _chests_beyond(args[2], from))
+					var n := 0
+					for bags: Array in _turns(args[2], to, from):
+						n += from.move_slot_to(args[1], bags)
+					return n
 		Protocol.BAG_ALL:
 			if args.size() == 3 and args[2] is int:
 				var from = _bag(args[0])
 				var to = _bag(args[1])
 				if from != null and to != null and from != to:
-					return from.move_all_to([to] + _chests_beyond(args[1], from), args[2],
-						args[1] if from == who.inventory and args[1] is int else -1)
+					var n := 0
+					for bags: Array in _turns(args[1], to, from):
+						n += from.move_all_to(bags, args[2], args[1] if from == who.inventory and args[1] is int else -1)
+					return n
 		Protocol.SORT:
 			if (args.size() == 3 or args.size() == 4 and args[3] is Array) and args[1] is String and args[2] is int:
 				var where = _bag(args[0])
@@ -94,7 +99,20 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 	return null
 
 
-## What does not fit into the chest at `where` goes on into the other things that store
+## The bags what the player puts into bag `to`, named `where`, goes into, in turns (each the
+## bags of an Inventory.move_slot_to). A chest shares it with the ordinary chests near
+## (_chests_beyond), its stacks and theirs topped up first. A store of another kind (a trap, a
+## fermenting barrel, a box for travellers) was chosen for what it does: it takes all it has
+## room for, and only the rest goes on into the chests.
+func _turns(where: Variant, to, from) -> Array:
+	var beyond := _chests_beyond(where, from)
+	if beyond.is_empty() or Items.is_chest(session.placed.at(where).get("item", "")):
+		return [[to] + beyond]
+	return [[to], beyond]
+
+
+## What does not fit into the store at `where` goes on into the other ordinary chests
+## (Items.is_chest: never into a drying rack, a trap or a box for travellers, decision 236)
 ## within the hand's reach that `who` may open (Territory "chests"), nearest first, but
 ## bag `from` (user 2026-12-07: «сундук полон» only when every chest near is full). None
 ## for a bag that is not a placed chest.
@@ -103,6 +121,6 @@ func _chests_beyond(where: Variant, from) -> Array:
 		return []
 	var at: Dictionary = session.placed.at(where)
 	var skip = at.get("items") if not at.is_empty() else null
-	var near: Array = session.placed.chests_near(who.position + Vector3(0.0, 0.5, 0.0),
-		WorldActions.HAND_REACH + WorldActions.REACH_SLACK, who)
-	return near.filter(func(c) -> bool: return c != from and c != skip)
+	var near: Array = session.placed.stores_near(who.position + Vector3(0.0, 0.5, 0.0),
+		WorldActions.HAND_REACH + WorldActions.REACH_SLACK, who, true)
+	return near.map(func(e: Dictionary) -> Variant: return e.items).filter(func(c) -> bool: return c != from and c != skip)

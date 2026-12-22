@@ -1112,7 +1112,7 @@ func _show_head() -> void:
 	if burns:
 		var left := roundi(float(_station.get("fuel", 0.0))) if _station.lit else 0
 		var room: bool = Items.get_item(_station.item).fuel_max - float(_station.get("fuel", 0.0)) >= Placed.FUEL_ROOM
-		var has := Items.fuel_in(game.character.inventory, _station.item) != ""
+		var has := Items.fuel_in(game.workshop.stock(), _station.item) != ""
 		_feed.disabled = not _station.lit or not room or not has
 		_feed.tooltip_text = (Lang.f("[add_fuel_burns_for_more]", [left / 60, left % 60]) if _station.lit else "[the_fire_is_out]") \
 			+ ("" if room or not _station.lit else "[full]") + ("" if has or not _station.lit else "[no_fuel_in_the_bag]")
