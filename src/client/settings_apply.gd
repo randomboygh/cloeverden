@@ -2,9 +2,11 @@ extends "res://src/client/settings_store.gd"
 ## Game settings, part 3 (see settings.gd): apply, which pushes every setting into the
 ## modules (and the playtest switches to a server), and the changes that apply and save.
 
-## Loaded when a world is there: the main menu's scene reads the settings without the trees (src/client/start.gd).
+## Loaded when a world is there: the main menu's scene reads the settings without the trees and the things' meshes
+## (src/client/start.gd).
 const TREE_VOLUMES := "res://src/client/world/tree_volumes.gd"
 const Dot := preload("res://src/client/ui/kit/dot.gd")
+const VOXEL_CONTOUR := "res://src/client/view/voxel_contour.gd"
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Connection := preload("res://src/client/net/connection.gd")
 
@@ -193,6 +195,10 @@ func apply() -> void:
 		if load(TREE_VOLUMES).set_light(values.light_trees):
 			game.chunks.refresh_trees()
 		game.chunks.set_shadows_all(shadows >= SHADOWS_HIGH, shadows >= SHADOWS_VERY_HIGH)
+		# The contour round the things: those drawn take their meshes anew (before the world is there, they are made so).
+		if load(VOXEL_CONTOUR).set_on(values.contour) and game.ready_to_play:
+			game.props.recontour()
+			game.boats.recontour()
 	if game.view != null and game.view.grade_mat != null:
 		Crt.apply(game.view.grade_mat, values.crt, values.palette, values.retro_pixel, game.view.image_texture())
 		Crt.set_chroma(game.view.grade_mat, values.chroma)

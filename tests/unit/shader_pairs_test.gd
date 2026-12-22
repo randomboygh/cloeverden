@@ -11,6 +11,7 @@ const FireShadows := preload("res://src/client/view/fire_shadows.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const WoodShade := preload("res://src/client/world/wood_shade.gd")
+const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 
 const COMMON := "res://shaders/common.gdshaderinc"
 const GROUND := "res://shaders/ground.gdshaderinc"
@@ -41,6 +42,10 @@ func run() -> void:
 	_pair(land, "SHADED_VOXEL", ChunkMesher.SHADED_VOXEL, "the flag of a voxel its model shades")
 	_pair(land, "ROOM_VOXEL", ChunkMesher.ROOM_VOXEL, "the flag of a thing in a room")
 	_pair(land, "LIGHT_VOXEL", ChunkMesher.LIGHT_VOXEL, "the flag of a light set down or hung")
+	_pair(land, "CONTOUR", ChunkMesher.CONTOUR, "the flag of a strip of a thing's contour")
+	_pair(land, "CONTOUR_DOWN", VoxelContour.DOWN, "a strip's way down")
+	_pair(land, "CONTOUR_LOOKS", VoxelContour.LOOKS, "the first bit of the views a strip is shown in")
+	_pair(land, "CONTOUR_STEPPED", VoxelContour.STEPPED, "a strip over another a step out")
 	_pair(land, "SHADE_SHAPE", ChunkMesher.SHADE_SHAPE, "the bits of a contact shadow's shape")
 	var grass := FileAccess.get_file_as_string(GRASS)
 	_pair(grass, "PLANT_ROW", PixelTextures.PLANT_ROW, "the plants in a row of their texture")
