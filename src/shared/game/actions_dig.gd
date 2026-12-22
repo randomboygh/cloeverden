@@ -282,7 +282,8 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 		# A skilled digger now and then gets one more piece of ore from a vein the world grew
 		# (decision 202: the digging skill's `yield`).
 		var more := "" if rubble or not grown or rec.get("role", "none") != "ore" or not _extra(who, "dig") else Items.dug[was]
-		for id in ["" if rubble else Items.dug[was], rec.bonus if Dice.unit() < rec.bonus_chance else "", more]:
+		var bonus: String = rec.bonus if who.finds.found(rec.bonus, rec.bonus_chance) else ""
+		for id in ["" if rubble else Items.dug[was], bonus, more]:
 			if id != "" and to_bag:
 				Inventory.give_or_lay(who, id, 1, 0, Inventory.NORMAL, "", true)
 			elif id != "":
@@ -294,7 +295,7 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 		# A find with `found_in` comes out only in those biomes (chalk on the shore).
 		var finds: Dictionary = rec.get("finds", {}) if grown and wild else {}
 		for id: String in finds:
-			if Dice.unit() < finds[id] and found_here(id, c):
+			if found_here(id, c) and who.finds.found(id, finds[id]):
 				world.heap_drop(Items.get_item(id).get("id", id), at, 1, Dice.angle(), q)
 				keys[WorldData.chunk_key(c.x, c.z)] = true
 		if shell != "":
@@ -498,23 +499,21 @@ func mow(who, cells: Array[Vector3i], knock: Array[Vector3i] = []) -> bool:
 		var gives := {}
 		for id: String in tall:
 			met.emit(who, "plants", id, "gathered")
-		# Seeds are found more often by a herbalist (SkillSet.seed_luck).
+		# Seeds are found more often by a herbalist (SkillSet.seed_luck); a find with `found_in` comes only in those
+		# biomes (white and red flowers' seeds).
 		var luck: float = who.skills.seed_luck() if who.get("skills") != null else 1.0
+		var found := func(id: String, p: float) -> bool: return found_here(id, c) and who.finds.found(id, p)
 		if not tall.is_empty():
-			gives = Plants.harvest(tall, rng, luck)
+			gives = Plants.harvest(tall, rng, luck, found)
 			_pull_plants(c, tall)
 		else:
-			gives = Plants.harvest(plants, rng, luck)
+			gives = Plants.harvest(plants, rng, luck, found)
 			var own: Dictionary = Mat.RECORDS[m].mow_gives
 			for id in own:
 				gives[id] = gives.get(id, 0) + own[id]
 			world.set_turf(c, null)
 			world.set_material(c.x, c.y, c.z, to)
 			_changed(c)
-		# A find of the plants with `found_in` comes only in those biomes (white and red flowers' seeds).
-		for id: String in gives.keys():
-			if not Items.get_item(id).get("found_in", []).is_empty() and not found_here(id, c):
-				gives.erase(id)
 		if not gives.is_empty() and _extra(who, "gather"):
 			var first: String = gives.keys()[0]
 			gives[first] += 1

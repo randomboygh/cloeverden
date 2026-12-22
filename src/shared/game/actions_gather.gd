@@ -167,7 +167,7 @@ func fell(who, cell: Vector3i) -> bool:
 	var young := young_tree(cell)
 	var q := _got(who, "chop")
 	var fruit := tree_fruits_left(Vector2i(cell.x, cell.z), Trees.SPECIES[tree]) if tree >= 0 and not young else 0
-	var gone: Array[Vector3i] = Felling.fell(world, cell, away, young, q, fruit, _seed_luck(who))
+	var gone: Array[Vector3i] = Felling.fell(world, cell, away, young, q, fruit, _seed_luck(who), who.finds.found)
 	if gone.is_empty():
 		return false
 	who.note("trees")
