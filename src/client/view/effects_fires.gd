@@ -140,12 +140,7 @@ func torch_flame() -> CPUParticles3D:
 	torch_flame.gravity = Vector3(0.0, 0.4, 0.0)
 	torch_flame.color_ramp = _ramp(FLAME_RAMP)
 	_fogged(torch_flame)
-	# Under a roof too (an emitter's default is the weather's, sky only): a candle on a table in a house, a torch
-	# held indoors.
-	var mat := (torch_flame.mesh as QuadMesh).material as ShaderMaterial
-	mat.set_shader_parameter("sky_only", 0.0)
-	# The cut takes it whole by its foot (particle.gdshader `foot_cut`).
-	mat.set_shader_parameter("foot_cut", 1.0)
+	_indoors(torch_flame)
 	return torch_flame
 
 
@@ -354,6 +349,8 @@ func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF, li
 	_fogged(flames)
 	_fogged(sparks)
 	_fogged(smoke, 1.0)
+	_indoors(flames)
+	_indoors(sparks)
 	if model == null:
 		flames.lifetime = 0.35
 		smoke.emitting = smoke_at.is_finite()

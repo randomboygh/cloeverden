@@ -264,8 +264,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   flame with light (`Effects.add_lamp`, `flame_style`; a cold light, `cold_light`: no flame, a steady light of its
   colour; one with `flame_tint`, a torch or a lantern of volcanic sulphur: a flame and a light of that colour,
   `Effects.flame_ramp`; a candle,
-  `candle_flame`, on the ground, on a table or in a hand: a still teardrop of `CANDLE_FLAME` pictures that flickers; flames burn under a roof too, and the cut takes a flame
-  whole by its foot, `particle.gdshader` `foot_cut`; one
+  `candle_flame`, on the ground, on a table or in a hand: a still teardrop of `CANDLE_FLAME` pictures that flickers; flames and sparks,
+  a hearth's and a campfire's too, burn under a roof (`Effects._indoors`), and the cut takes a flame whole by its foot,
+  `particle.gdshader` `foot_cut`; one
   `glow_inside` (a lantern, a pumpkin lantern) burns low in its middle, seen through its glowing voxels: a light set down
   does not light its own model, so its glass must shine by itself; one that floats stands on the water's top and
   bobs, `GardenDecor._bob`; real light only at the `LAMP_LIGHTS` 6 nearest to the view, picked in
