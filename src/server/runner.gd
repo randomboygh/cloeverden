@@ -97,6 +97,8 @@ func _process(delta: float) -> void:
 	Journal.trace("server: make chunks")
 	session.make_chunks(near_us, far_us, session.reach() + (Session.PAUSE_ZONE - Session.ZONE if paused else 0))
 	session.forget_far()
+	# Also while the death screen stands: the sack may need another place by then (Sacks).
+	session.sacks.step(Session.Sacks.HELD_US if paused else Session.Sacks.STEP_US)
 	spent_us += Time.get_ticks_usec() - t0
 	took_us["world"] = Time.get_ticks_usec() - t0
 

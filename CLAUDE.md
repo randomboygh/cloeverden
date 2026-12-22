@@ -114,13 +114,14 @@ locally unless the PR touches content or crafting, and leave `frame_test` to CI 
 | The change | Run |
 |---|---|
 | UI only | `run_tests`, screenshots |
+| shaders, scripts that make them | `run_all.sh shaders_android shaders_gl` (each drawn once on Android's renderer and on the browser's), screenshots |
 | content data, recipes, stations, tools, materials, hands | + `validate`, `report`, `balance` (regenerate with `tools/content_report.gd`, `tools/balance_report.gd`, no `--check`), `progress_hunting`, `progress_metal`, `progress_other` |
 | world, generator, chunks, meshes, every frame | `run_tests -- generation mesher chunk_job shapes store`, `frame_test` and `frame_browser` (the same without worker threads, as in the browser; CI) |
 | saves | `save_test` |
 | network, server, protocol, land rights | `run_tests -- net net_requests session security request_fuzz`, `server_test` |
 
 `tests/run_all.sh [parse validate report balance run_tests save_test progress_hunting progress_metal
-progress_other server_test frame_test frame_browser]` runs the Godot checks side by side (`GODOT=path`). Outside GitHub Actions it is quiet:
+progress_other server_test frame_test frame_browser shaders_android shaders_gl]` runs the Godot checks side by side (`GODOT=path`). Outside GitHub Actions it is quiet:
 one line per check, failures with context, full logs in `logs/` (`LOGS=dir`; `VERBOSE=1` prints them whole). One
 by hand: `timeout 300 godot --headless --path . --script res://tests/save_test.gd 2>&1 | tail -30` (always
 `timeout`: a runtime error in an awaiting script leaves Godot running; `progress_test -- --part hunting|metal|other`
