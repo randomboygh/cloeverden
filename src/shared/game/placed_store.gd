@@ -436,7 +436,8 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	if not rec.get("book_spots", []).is_empty():
 		e.books = _book_list(more.get("books", []), book_room(item))
 		e.guest = int(more.get("guest", 0)) & ((1 << e.books.size()) - 1)
-	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) or rec.get("note", false):
+	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) \
+			or rec.get("note", false) or rec.get("card", false):
 		e.text = sign_text(item, str(more.get("text", "")))
 	var mark := Marks.maker(Marks.join(item, "", str(more.get("mark", ""))))
 	if mark != "":

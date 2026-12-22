@@ -316,14 +316,14 @@ func _place() -> void:
 	chat.place(Vector2(MARGIN, chat_bottom), w - 2 * MARGIN, _left.position.y + vitals.size.y + 4)
 	_loading.reset_size()
 	_loading.position = ((size - _loading.size) * 0.5).floor()
-	menu_panel.reset_size()
-	menu_panel.position = ((size - menu_panel.size) * 0.5).floor()
+	if menu_panel.visible:
+		menu_panel.fit()
 	if settings_window != null:
-		settings_window.fit(size)
+		settings_window.fit()
 	# A window over the hotbar (OVER_BAR) stands over the tab of the bag's load on it too.
 	bag.bar_top = _bag_meter.position.y if _bag_meter.visible else size.y - InventoryWindow.HOTBAR
 	bag.bar_low = low
-	bag.fit(size)
+	bag.fit()
 	map_view.fit(size, touch)
 	place_asks()
 	refresh_counts()
@@ -463,7 +463,7 @@ func set_low_windows(where: int) -> void:
 		return
 	bag.low = where
 	if size != Vector2.ZERO:
-		bag.fit(size)
+		bag.fit()
 	lift_view()
 
 
@@ -476,7 +476,7 @@ func lift_view() -> void:
 	var px := 0.0
 	if bag.visible and bag.low != InventoryWindow.MIDDLE and size.y > size.x:
 		var k := get_global_transform_with_canvas().get_scale().y
-		var top := bag.get_global_transform_with_canvas().origin.y
+		var top := bag.panel.get_global_transform_with_canvas().origin.y
 		var mid := size.y * k * 0.5
 		if top < mid + FIGURE_ROOM * k:
 			px = mid - top * LIFT_AT
@@ -737,9 +737,10 @@ var _top_room := 200.0
 const TOAST_LEAST := 140.0
 
 
-## Lets the toasts be `room` wide, those shown wrapped anew; where that is less than TOAST_LEAST (a large
-## interface on a phone held upright), they are drawn smaller (Kit.shrink).
+## Lets the toasts be `room` wide, those shown wrapped anew, and the newcomer's line over them (NextStep.fit); where
+## that is less than TOAST_LEAST (a large interface on a phone held upright), they are drawn smaller (Kit.shrink).
 func _set_toast_room(room: float) -> void:
+	next_step.fit(room)
 	var k := Kit.shrink(TOAST_LEAST, room, Kit.up_of(self))
 	if room / k == toast_room and is_equal_approx(toasts.scale.x, k):
 		return

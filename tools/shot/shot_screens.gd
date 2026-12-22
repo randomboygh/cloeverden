@@ -3,6 +3,35 @@ extends "res://tools/shot/shot_acts.gd"
 ## A part of tools/shot.gd (its chain of parts is told there).
 
 
+## `first_day`: the newcomer's line (NextStep) over the game: `seen` the things had, `bag` what the bag holds now, `bed`
+## true: their own bed set down; `done`: this milestone (its title's key) just done, with its tick; `over` true: the last
+## word after them all.
+func _first_day(d: Dictionary) -> void:
+	var line: Control = main.hud.next_step
+	main.settings.values.controls_due = false
+	for knows in [main.host.workshop.knowledge, main.workshop.knowledge]:
+		knows.from_dict({"seen": d.get("seen", []), "events": []})
+	var bag = main.host.player.inventory
+	bag.slots.fill(null)
+	for id: String in d.get("bag", {}):
+		bag.add(id, d.bag[id])
+	bag.changed.emit()
+	for i in 12:
+		await process_frame
+	main.character.respawns = [["[at_your_bed]", main.player.position]] if d.get("bed", false) else []
+	line._left = 1.0
+	line._hold_until = 0
+	line.step = {}
+	line.look_again()
+	for s: Dictionary in load("res://src/client/game/first_day.gd").steps(main):
+		if s.title == d.get("done", ""):
+			line._say_done(s)
+	if d.get("over", false):
+		line._say_over()
+	if d.has("done") or d.has("over"):
+		line._hold_until = Time.get_ticks_msec() + 3600000
+
+
 ## The menus, the body's needs and moods, teams and land.
 func _open_screens(shot: Dictionary) -> void:
 	# `pickup_skip`: the ids marked «Не подбирать» (Settings.pickup_skip), not saved.
@@ -70,9 +99,13 @@ func _open_screens(shot: Dictionary) -> void:
 			main.host.player.skills.gain(role, lerpf(reg.need(sk, shot.skills[role]), reg.need(sk, shot.skills[role] + 1), 0.4))
 		for i in 8:
 			await process_frame
+	if shot.has("first_day"):
+		await _first_day(shot.first_day)
 	# `book`: «Книга знаний» open; its `seen` the things had (the knowledge taken anew),
 	# `creatures`/`plants` the animals and plants met, `events` the events lived through,
 	# `tab` the tab shown, `kind` its kind of things, `card` [what, id] the card open, `search` words in its search field.
+	# `album`: the collectible cards had ({id: what is kept of it, Album.PARTS and on}), `wild` the parts that fit any,
+	# `shelf` the shelf shown, `viewer` [id, grade] a card on the whole screen.
 	if shot.has("book"):
 		var b: Dictionary = shot.book
 		# The server's knowledge too, so its next word does not bring the old back.
@@ -85,6 +118,9 @@ func _open_screens(shot: Dictionary) -> void:
 			known["known"] = b.known
 		main.host.workshop.knowledge.from_dict(known)
 		main.workshop.knowledge.from_dict(known)
+		if b.has("album"):
+			for who in [main.host.player, main.character]:
+				who.album.from_dict({"cards": b.album, "wild": b.get("wild", 0)})
 		# A book left open by the shot before.
 		for c: Node in main.hud.get_children():
 			if c.has_method("open_card"):
@@ -106,6 +142,10 @@ func _open_screens(shot: Dictionary) -> void:
 			var almost: Dictionary = main.workshop.knowledge.almost()
 			var id: String = b.card[1] if b.card[1] != "?" or almost.is_empty() else almost.keys()[0]
 			book.open_card(b.card[0], id)
+		if b.has("shelf"):
+			book._album.open(b.shelf)
+		if b.has("viewer"):
+			main.hud.show_card(b.viewer[0], b.viewer[1])
 	if shot.get("menu", false):
 		main.hud.toggle_menu()
 		if shot.has("page"):

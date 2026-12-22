@@ -237,9 +237,7 @@ func shade_colour(by: float) -> void:
 
 ## The palette's squares: the model's own colours first, then the game's not among them.
 func _fill_palette() -> void:
-	for c in _palette.get_children():
-		_palette.remove_child(c)
-		c.queue_free()
+	Kit.clear(_palette)
 	var shown: Array[Color] = []
 	for c in sheet.colours().slice(0, OWN_COLOURS):
 		shown.append(c)

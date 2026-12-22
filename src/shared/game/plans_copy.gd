@@ -4,7 +4,7 @@ extends "res://src/shared/game/plans_farm.gd"
 ## their forms, the fences, the things set down and the ghost things) as plain data off its lowest corner; the
 ## copy turns a quarter at a time (turned) and is laid into the blueprint as a ghost elsewhere (paste,
 ## Protocol.PLAN_COPY), built as any ghost is. A light is taken as a ghost light (how it hangs fifth in its entry);
-## a grave, a fire but a hearth or what no one sets down (`prop`: a drum lying in the demo world) is not. The client takes
+## a grave, a collectible card, a fire but a hearth or what no one sets down (`prop`: a drum lying in the demo world) is not. The client takes
 ## and keeps the copy (its world's copy has what the server's has); the server trusts nothing of it but what read_copy lets
 ## through.
 ##
@@ -27,7 +27,7 @@ const MIRROR_SIDE: Array[int] = [0, 3, 2, 1]
 ## of the two up COPY_UP levels: in `world` the cells players built (not the generator's ground, water, a tree;
 ## not a road in the ground nor soil a dip was filled with), over them the ghost blocks of blueprint `ghosts`
 ## (not the farm's marks, ground to dig, the earth's soil), the fences, things and ghost things of `placed` and
-## `ghosts` whose cells all lie in the box (not a grave, a fire but a hearth, what no one sets down). {} when nothing is there,
+## `ghosts` whose cells all lie in the box (not a grave, a card, a fire but a hearth, what no one sets down). {} when nothing is there,
 ## {"big": true} when the box is wider than COPY_SIDE, what stands in it higher than COPY_HIGH or more than COPY_BLOCKS
 ## blocks: whatever is taken the server reads back (read_copy).
 static func capture(world, placed, ghosts, a: Vector3i, b: Vector3i) -> Dictionary:
@@ -64,7 +64,7 @@ static func capture(world, placed, ghosts, a: Vector3i, b: Vector3i) -> Dictiona
 		return not cs.is_empty()
 	if placed != null:
 		for e: Dictionary in placed.near(Vector2i(lo.x, lo.z), Vector2i(hi.x, hi.z)):
-			if Placed.is_light(e) or Placed.is_grave(e) or Placed.is_fire(e) and not Placed.is_hearth(e) \
+			if Placed.is_light(e) or Placed.is_grave(e) or Placed.is_card(e) or Placed.is_fire(e) and not Placed.is_hearth(e) \
 					or Items.get_item(e.item).get("prop", "none") == "none":
 				continue
 			# A door standing open is solid nowhere: it is taken by the cells it fills shut.

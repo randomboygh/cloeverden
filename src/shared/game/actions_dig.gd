@@ -375,13 +375,16 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 			if found_here(id, c, used) and who.finds.found(id, finds[id]):
 				world.heap_drop(Items.get_item(id).get("id", id), at, 1, Dice.angle(), q)
 				keys[WorldData.chunk_key(c.x, c.z)] = true
+				did.emit(who, "found", Items.get_item(id).get("id", id))
 		if shell != "":
 			var n: Array = Items.get_item(shell).get("burrows_count", [1, 1])
 			world.heap_drop(shell, at, int(n[0]) + Dice.below(int(n[1]) - int(n[0]) + 1), Dice.angle(), q)
 			keys[WorldData.chunk_key(c.x, c.z)] = true
 		# Where a piece of a map in the bag marks the spot, the traveller's chest comes up (Treasure).
-		if Treasure.dug(who, c, world, at) != "":
+		var chest := Treasure.dug(who, c, world, at)
+		if chest != "":
 			keys[WorldData.chunk_key(c.x, c.z)] = true
+			did.emit(who, "found", chest)
 	_flood(cells)
 	for key in keys:
 		drops_changed.emit(key)

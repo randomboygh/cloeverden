@@ -234,8 +234,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		main.player.position = (Vector3(places.forest_edge(main.world, main.player.position)) + Vector3(0.5, 0.0, 2.5)) * CELL
 		main.chunks.build_around()
 	if shot.get("gallery", false):
-		# A room of paintings (places.gallery): the four canvases painted on its north wall.
-		main.player.position = places.gallery(main.world, main.player.position)
+		# A room of paintings (places.gallery): the four canvases painted on its north wall, or the things named ([item,
+		# text] each).
+		main.player.position = places.gallery(main.world, main.player.position, shot.gallery if shot.gallery is Array else [])
 	if shot.get("rug_room", false):
 		# A room of woven rugs (places.rug_room): the four rugs on its floor.
 		main.player.position = places.rug_room(main.world, main.player.position)
@@ -424,30 +425,6 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 					if main.world.get_cell(x, y, z) == Mat.GRASS:
 						main.world.set_cell(x, y - 6, z, ore)
 						main.actions.cell_changed.emit(Vector3i(x, y - 6, z))
-	if shot.has("plant"):
-		# Trees grown where they stand on the ground found: [species, cells east, cells south]
-		# of the player (natural ground, unlike a `clearing`).
-		var at := Vector3i((main.player.position / CELL).floor())
-		for t: Array in shot.plant:
-			var x: int = (at.x + int(t[1])) | 1
-			var z: int = (at.z + int(t[2])) | 1
-			if main.world.trees.has(Vector2i(x, z)):
-				# Planted by a shot before in this run: grown again from the ground, not on top
-				# of its trunk (surface_y counts a trunk as ground).
-				var kept: Array[Vector2i] = []
-				for c: Vector2i in main.world.trees.keys():
-					if c != Vector2i(x, z) and c.distance_squared_to(Vector2i(x, z)) <= 24 * 24:
-						kept.append(c)
-				_remove_tree(Vector2i(x, z), kept)
-			var h: int = main.world.surface_y(x, z)
-			var kind: int = Trees.index(t[0])
-			for c: Vector3i in main.world.bushes.keys():
-				if absi(c.x - x) <= 2 and absi(c.z - z) <= 2:
-					main.world.remove_bush(c)
-			Growth.place(main.world, x, h, z, kind, minf(1.0, Growth.fit(kind, main.world.size_y - h)))
-			for dz in range(-8, 9, 8):
-				for dx in range(-8, 9, 8):
-					main.chunks.on_cell_changed(Vector3i(x + dx, h, z + dz))
 	if shot.has("bushes"):
 		# Bushes grown on the ground found: [species, cells east, cells south] of the player.
 		var at := Vector3i((main.player.position / CELL).floor())
@@ -498,6 +475,30 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		_clear_trees(shot.clear_trees)
 		if shot.get("clear_leaves", false):
 			_clear_leaves(shot.clear_leaves if shot.clear_leaves is Array else shot.clear_trees)
+	if shot.has("plant"):
+		# Trees grown where they stand on the ground found: [species, cells east, cells south]
+		# of the player (natural ground, unlike a `clearing`).
+		var at := Vector3i((main.player.position / CELL).floor())
+		for t: Array in shot.plant:
+			var x: int = (at.x + int(t[1])) | 1
+			var z: int = (at.z + int(t[2])) | 1
+			if main.world.trees.has(Vector2i(x, z)):
+				# Planted by a shot before in this run: grown again from the ground, not on top
+				# of its trunk (surface_y counts a trunk as ground).
+				var kept: Array[Vector2i] = []
+				for c: Vector2i in main.world.trees.keys():
+					if c != Vector2i(x, z) and c.distance_squared_to(Vector2i(x, z)) <= 24 * 24:
+						kept.append(c)
+				_remove_tree(Vector2i(x, z), kept)
+			var h: int = main.world.surface_y(x, z)
+			var kind: int = Trees.index(t[0])
+			for c: Vector3i in main.world.bushes.keys():
+				if absi(c.x - x) <= 2 and absi(c.z - z) <= 2:
+					main.world.remove_bush(c)
+			Growth.place(main.world, x, h, z, kind, minf(1.0, Growth.fit(kind, main.world.size_y - h)))
+			for dz in range(-8, 9, 8):
+				for dx in range(-8, 9, 8):
+					main.chunks.on_cell_changed(Vector3i(x + dx, h, z + dz))
 	if shot.has("felled"):
 		# Stumps of felled trees (`felled` [[x, z], ...]) cells off the player, of `stump_of` (an oak), the plants round them grown
 		# again (honey fungus comes up by thick stumps in autumn).
@@ -534,6 +535,8 @@ func _set_view(shot_name: String, shot: Dictionary) -> void:
 	var news = load("res://src/client/ui/news_marks.gd")
 	news.all_shown = shot.get("news_all", false)
 	news.marks = shot.get("news_table", news.MARKS)
+	# The newcomer's line (NextStep) only in a shot that asks for it (`first_day`, shot_screens.gd), not saved.
+	main.settings.values.first_steps = shot.has("first_day")
 	main.settings.values.camera_turn = shot.get("turn", 0)
 	main.settings.values.camera_tilt = shot.get("tilt", 0)
 	main.view.look_at_player()
@@ -960,6 +963,9 @@ func _settle(shot: Dictionary) -> void:
 	# `carry`: an item put in the bag without opening it (a compass).
 	if shot.has("carry"):
 		main.host.player.give(shot.carry, 1)
+	# Collectible cards in the bag ([card, grade] each).
+	for c: Array in shot.get("bag_cards", []):
+		main.host.player.give(CardThings.item(), 1, 0, Inventory.NORMAL, CardThings.text_of(c[0], c[1]))
 	# The way walked lately (shot key `trail`: [east, south] cells off the player, oldest first, ending where they
 	# stand): walked through cell by cell over the trail's half hour, as Hud.update_state walks it (Trail.walk).
 	# `trail_dashes`: [pixels drawn, left out] of the dotted trail without a compass (Trail.dash).

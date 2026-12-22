@@ -39,6 +39,11 @@ window/handheld/orientation=6
 
 timers/tooltip_delay_sec=100000.0
 
+[input_devices]
+
+; A collectible card tilts with the phone in the hand (src/client/ui/card_stage.gd).
+sensors/enable_gravity.android=true
+
 [physics]
 
 2d/physics_engine="Dummy"

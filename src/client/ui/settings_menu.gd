@@ -1,5 +1,5 @@
-extends PanelContainer
-## The settings window and the playtest window, opened from the pause menu. Both are
+extends "res://src/client/ui/kit/window.gd"
+## The settings window and the playtest window, a window of the kit opened from the pause menu. Both are
 ## lists of rows "name ‹ value ›": a tap or a click on an arrow picks the next value,
 ## which suits a thumb as well as a mouse; the keyboard moves between rows with the
 ## arrows and changes a value with Left / Right or Enter. Values come from and go to
@@ -23,11 +23,9 @@ extends PanelContainer
 ## (pictures, the one shown named) and texts from DiagReport (docs/systems/logs.md), a tab
 ## or the whole copied, the whole shared; and «Бенчмарк» (_bench_rows), its report a tab of
 ## «Аналитика».
-## All the pages are as wide: one or two columns of rows (see fit) and room for the bar.
+## All the pages are as wide: one or two columns of rows (see layout) and room for the bar.
 
 const Keys := preload("res://src/client/input/keys.gd")
-const UiStyle := preload("res://src/client/common/ui_style.gd")
-const Kit := preload("res://src/client/ui/kit/kit.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const MapLayers := preload("res://src/client/ui/map_layers.gd")
@@ -89,7 +87,7 @@ const CHANGE_KINDS := {
 ## How many changes the changes page makes at once: the first ones when it opens, the
 ## next when it is scrolled near their end (the build holds 500, tools/build_info.py).
 const CHANGES_STEP := 40
-## A row across, and the room between two columns of rows (see fit).
+## A row across, and the room between two columns of rows (see layout).
 const ROW_WIDTH := Kit.ROW
 const COLUMN_GAP := Kit.COLUMN_GAP
 ## Room kept for the scroll bar on every page, so all of them are as wide: the bar and
@@ -250,8 +248,7 @@ var defaults_button: Button
 ## (Settings.save_test), lit green while they are as kept.
 var _keep: Button
 var _kept_lit := false
-var _screen := Vector2.ZERO
-## Rows side by side: 2 on a wide screen too low for them in one column (see fit).
+## Rows side by side: 2 on a wide screen too low for them in one column (see layout).
 var _columns := 1
 
 
@@ -263,11 +260,10 @@ func _init(g) -> void:
 
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
-	add_child(box)
+	# The world behind is blurred and darkened already (Hud.system_menu_open).
+	backdrop = Color.TRANSPARENT
+	build("", 6, Kit.WIDTH)
 	_title = Kit.title("")
 	box.add_child(_title)
 	_version = UiStyle.label("", UiStyle.MUTED)
@@ -322,6 +318,7 @@ func _ready() -> void:
 	_update = _bottom(buttons, "[update]", _update_game)
 	UiStyle.accent(_update)
 	_setup_choices(choices)
+	show_fitted()
 
 
 ## Rows `c` of a page: kept in sight as the focus moves, the window fitted to their values as they step.
@@ -330,10 +327,9 @@ func _setup_choices(c: ChoiceRows) -> void:
 	c.stepped.connect(_stepped)
 
 
-## A row was stepped: the window fits its values again («Сохранить» is lit as they are).
+## A row was stepped: «Сохранить» is lit as the values are.
 func _stepped(_index: int) -> void:
 	_light_keep()
-	reset_size()
 
 
 ## A button of the bottom row, sharing its width with the others.
@@ -405,9 +401,7 @@ func _make_tabs(which: String) -> void:
 	if _tabs_page == which + str(tabs.size()):
 		return
 	_tabs_page = which + str(tabs.size())
-	for b in _tabs.get_children():
-		_tabs.remove_child(b)
-		b.queue_free()
+	Kit.clear(_tabs)
 	tab_buttons.clear()
 	for sec in tabs:
 		var key: String = sec[0]
@@ -428,9 +422,7 @@ func _make_tabs(which: String) -> void:
 
 ## Builds the rows of the page (and section) shown and shows them.
 func _fill() -> void:
-	for c in _plain.get_children():
-		_plain.remove_child(c)
-		c.queue_free()
+	Kit.clear(_plain)
 	_asks.disarm()
 	var which := page
 	var info := build_info()
@@ -520,7 +512,7 @@ func _fill() -> void:
 		_title.text = "[settings]" if which == "settings" else "[testing]"
 		for k in tab_buttons:
 			TabRow.light(tab_buttons[k], k == sections[which])
-		# Its grids in as many columns as the window has now (fit may have changed them meanwhile).
+		# Its grids in as many columns as the window has now (layout may have changed them meanwhile).
 		for c in list.get_children():
 			if c is GridContainer:
 				c.columns = _columns
@@ -535,8 +527,7 @@ func _fill() -> void:
 	refresh()
 	choices.set_focus(0)
 	scroll.scroll_vertical = 0
-	if _screen != Vector2.ZERO:
-		fit(_screen)
+	fit()
 
 
 ## Adds rows `rows` (section_rows) to the column shown (`list`) and its rows (`choices`).
@@ -892,6 +883,7 @@ func _player_rows() -> Array:
 		_section("go", "[actions]"),
 		# Tools and the land's marks are given and cleared by requests, as the other actions.
 		{"action": "[give_tools]", "do": func() -> void: s.give_tools(), "works": s.may_cheat()},
+		{"action": "[give_cards]", "do": func() -> void: s.give_cards(), "works": s.may_cheat()},
 		{"action": "[gentle_death]", "do": func() -> void: s.slow_death(), "works": s.may_cheat()},
 		{"action": "[to_the_place_of_the]", "do": func() -> void: s.go_to_death(), "works": s.may_cheat()},
 		{"action": "[clear_territory]", "do": func() -> void: s.clear_land(), "confirm": true,
@@ -1238,6 +1230,10 @@ func _interface_rows() -> Array:
 		func(i: int) -> void:
 			s.set_value("news_marks", i)
 			_paint_news(page)])
+	# The line «next step» of a newcomer's first day (NextStep).
+	rows.append(["[newcomer_hints]", ["[off]", "[on]"],
+		func() -> int: return int(s.values.first_steps),
+		func(i: int) -> void: s.set_value("first_steps", i == 1)])
 	rows.append_array([
 		["[minimap]", MAP_SIZES,
 			func() -> int: return s.values.minimap_size,
@@ -1814,15 +1810,13 @@ func close() -> void:
 
 
 ## Updates every value label from the game state (values change by hotkeys too, and the
-## clock runs while the playtest page is open); the window is laid out again only when
-## a label changed.
+## clock runs while the playtest page is open).
 func refresh() -> void:
 	if page == "test" and _cheats_shown != _cheats_now():
 		_refill()
 		return
 	_light_keep()
-	if choices.refresh():
-		reset_size()
+	choices.refresh()
 
 
 ## Seconds between the updates of the shown values while the window is open.
@@ -1839,24 +1833,25 @@ func _process(delta: float) -> void:
 		refresh()
 
 
-## Sizes the window for a screen `screen` UI pixels large and centres it. The settings
-## page puts its rows in two columns on a wide screen too low for them in one; the
+## Hidden, the window is laid out as it opens (_fill).
+func fit() -> void:
+	if visible:
+		super()
+
+
+## The settings page puts its rows in two columns on a wide screen too low for them in one; the
 ## playtest and changes pages are no taller than the settings and scroll, a bar at the
 ## side.
-func fit(screen: Vector2) -> void:
-	_screen = screen
-	# A screen narrower than the window (a large interface on a phone held upright): it is drawn
-	# smaller, laid out here in its own pixels for a screen as much larger (Kit.shrink).
-	scale = Vector2.ONE * Kit.window_shrink(Kit.WIDTH, screen.x, Kit.up_of(get_parent() as CanvasItem))
-	screen /= scale.x
+func layout(screen: Vector2) -> void:
+	# The most the window may stand (Kit.window_tall).
+	var most := screen.y - 2 * MARGIN
 	var rest := _title.size.y + _back.size.y + 2 * 6 + 2 * 6
 	if defaults_button.visible:
 		rest += defaults_button.size.y + 6
 	if copy_row.visible:
 		rest += _back.size.y + 6
 	# As on the settings page, whose tabs the changes page has not.
-	# No taller than every other window (Kit.window_tall).
-	var room := Kit.window_screen(screen, 8).y - 2 * 8 - rest - TAB_HEIGHT - 6
+	var room := most - rest - TAB_HEIGHT - 6
 	# Every page takes the columns the settings need, so all are as wide.
 	var n := 2 if _page_height("settings", 1) > room and Kit.double_fits(screen) else 1
 	if n != _columns and page in SUB_PAGES:
@@ -1890,11 +1885,9 @@ func fit(screen: Vector2) -> void:
 	# the panel is measured too: a list cut by the common height makes up the difference,
 	# and every such page («Настройки», «Что нового», «Аналитика», «Подробные данные»…)
 	# stands exactly Kit.window_tall high (user 2026-12-01).
-	var over := get_combined_minimum_size().y - (Kit.window_screen(screen, 8).y - 2 * 8)
+	var over := panel.get_combined_minimum_size().y - most
 	if over > 0.0 or (over < 0.0 and tall > high):
 		scroll.custom_minimum_size.y = clampf(high - over, minf(60.0, high), maxf(tall, high))
-	reset_size()
-	position = ((screen - size) * 0.5 * scale.x).floor()
 
 
 ## How wide the rows of every page stand: one or two columns.
@@ -2516,7 +2509,7 @@ func _pad_grids() -> void:
 			c.add_child(pad)
 
 
-## The grid the next row goes into (see fit): the last one, or a new one after a gap.
+## The grid the next row goes into (see layout): the last one, or a new one after a gap.
 func _grid() -> GridContainer:
 	var last: Node = list.get_child(list.get_child_count() - 1) if list.get_child_count() > 0 else null
 	if last is GridContainer:

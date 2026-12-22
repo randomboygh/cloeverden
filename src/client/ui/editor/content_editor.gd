@@ -45,7 +45,7 @@ const KINDS := [["items", "[editor_items]"], ["materials", "[editor_materials]"]
 	["bushes", "[editor_bushes]"], ["plants", "[editor_plants]"], ["biomes", "[editor_biomes]"],
 	["skills", "[editor_skills]"], ["eras", "[editor_eras]"], ["starts", "[editor_starts]"], ["terrain", "[editor_terrain]"],
 	["sounds", "[editor_sounds]"], ["guide", "[editor_guide]"], ["illnesses", "[editor_illnesses]"],
-	["phenomena", "[editor_phenomena]"]]
+	["phenomena", "[editor_phenomena]"], ["cards", "[editor_cards]"]]
 ## The most records listed at once: a search narrows the rest.
 const MOST_LISTED := 120
 const NAME_WIDTH := 112
@@ -574,9 +574,7 @@ func _update_actions() -> void:
 
 
 func _clear() -> void:
-	for c in _list.get_children():
-		_list.remove_child(c)
-		c.queue_free()
+	Kit.clear(_list)
 
 
 func layout(screen: Vector2) -> void:

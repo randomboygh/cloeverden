@@ -1,4 +1,4 @@
-extends PanelContainer
+extends "res://src/client/ui/kit/window.gd"
 ## The inventory window (plan/design/ui.md, section 5): the tabs «Персонаж» (PersonPanel:
 ## the character drawn big, what is worn and held round it, the skills), «Сумка»,
 ## «Крафт», «Земля» (LandPage, only on land claimed) and «Команда» (TeamPage, only on
@@ -23,8 +23,6 @@ extends PanelContainer
 ## tab (CraftPanel) has its own cells and panels; opened at a station it starts there.
 ## Opens over the running world, which goes on; taps inside it do not reach the world.
 
-const UiStyle := preload("res://src/client/common/ui_style.gd")
-const Kit := preload("res://src/client/ui/kit/kit.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
@@ -41,6 +39,7 @@ const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
@@ -122,13 +121,16 @@ const USES := {
 	"open": ["act_open", "[open_it]"], "read": ["act_read", "[read_it]"],
 	"write_book": ["act_read", "[write_in_the_book]"], "write_note": ["act_read", "[write_the_note]"],
 	"hang_note": ["act_place", "[hang_the_note]"],
+	"album": ["cards", "[album_put]"],
 	"cast": ["act_cast", "[throw_into_the_sea]"], "out": ["from_chest", "[take_from_the_chest]"],
 }
-## The tips of «в хранилище» by what the lock keeps in the bag (BagSwitches): putting everything, and each to its like.
+## The tips of «в хранилище» by what the lock keeps in the bag (BagSwitches): putting everything, and each to its like;
+## on a storage's strip the latter puts there only what lies there already (the lock off, on).
 const PUT_ALL_TIPS := ["[move_everything_to_the_chest]", "[move_all_but_the_first_row]", "[move_all_but_the_favourites]",
 	"[move_all_but_the_first_row_and]"]
 const SPREAD_TIPS := ["[spread_everything]", "[spread_all_but_the_first_row]", "[spread_all_but_the_favourites]",
 	"[spread_all_but_the_first_row_and]"]
+const PUT_ALIKE_TIPS := ["[put_in_what_lies_here]", "[put_in_what_lies_here_but]"]
 ## The key of the bag's own strip among the folded ones (_folded).
 const OWN := "bag"
 
@@ -262,10 +264,6 @@ var chest_entry := {}
 ## The player chose chest_entry (a tap in it or on it in the world); else it is the nearest chest.
 var _chest_chosen := false
 var _chests_seen := ""
-## A _place waits for the end of the frame.
-var _place_queued := false
-## The window's column, held at one width on every tab (see fit).
-var _box: VBoxContainer
 ## The head (tabs, the chest's or station's buttons, the cross) and its row of tabs,
 ## whose text takes less room when the head would be wider than the window (_fit_head).
 var _head: HBoxContainer
@@ -280,24 +278,19 @@ func _init(g) -> void:
 
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
+	# The game goes on round it: nothing is darkened, and the world, the stick and the hotbar take their presses.
+	backdrop = Color.TRANSPARENT
+	build()
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# A frame round slots and buttons, not text: kept thin for the phone's width.
-	add_theme_stylebox_override("panel", UiStyle.panel(UiStyle.TIGHT))
-	# Containers learn their least size late (and a wrapping label its height only once
-	# laid out at its width): size the window again once that settles, or it would keep
-	# the height of what it showed before.
-	minimum_size_changed.connect(_place_later)
-	# That signal does not come when what is shown now ends as tall as what was shown before, though the window was
-	# sized between the two: its children are laid out again all the same.
-	sort_children.connect(func() -> void:
-		if not size.is_equal_approx(get_combined_minimum_size()):
-			_place_later())
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
-	add_child(box)
-	_box = box
-	var head := _build_head(box)
+	panel.add_theme_stylebox_override("panel", UiStyle.panel(UiStyle.TIGHT))
+	# A part's new size fits the window again (KitWindow), but not when what is shown now ends as tall as what was shown
+	# before, though the window was sized between the two: its children are laid out again all the same.
+	panel.sort_children.connect(func() -> void:
+		if not panel.size.is_equal_approx(panel.get_combined_minimum_size()):
+			_ask_refit())
+	var head := _build_head()
 	var tabs := VBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 6)
 	box.add_child(tabs)
@@ -322,7 +315,7 @@ func _ready() -> void:
 
 ## The head: the tabs joined, what can be done with the chest shown; the station's and
 ## the land's buttons and the cross are added once the pages are made.
-func _build_head(box: VBoxContainer) -> HBoxContainer:
+func _build_head() -> HBoxContainer:
 	var head := HBoxContainer.new()
 	box.add_child(head)
 	# The tabs joined as one, a button tall, the one shown lit amber (TabRow.tabs).
@@ -505,8 +498,9 @@ func _build_actions(info: VBoxContainer) -> void:
 	# user's ask, 2026-12-20).
 	_set_down = _button("", func() -> void:
 		var id: String = taken_from.slots[_at][0]
-		# A written note is hung on the wall (or the trunk) in front, as a picture is set down (backlog 2о item 4).
-		if Notes.is_note(id):
+		# A written note, a collectible card is hung on the wall (or the trunk) in front, as a picture is set down
+		# (backlog 2о item 4).
+		if Notes.is_note(id) or CardThings.is_card(id):
 			if game.props.put_from_bag(id, _at):
 				close()
 			return
@@ -528,6 +522,8 @@ func _build_use() -> void:
 		var id: String = taken_from.slots[_at][0]
 		if _takes_out:
 			_take_out()
+		elif CardThings.is_card(id):
+			game.net.request(Protocol.ALBUM_PUT, [_at])
 		elif Books.any_book(id):
 			game.hud.open_written(_at)
 		elif Notes.any_note(id):
@@ -798,6 +794,11 @@ func _show_team_tab() -> void:
 		_label_tabs()
 
 
+## What Escape does (KitWindow).
+func back() -> void:
+	close()
+
+
 func open() -> void:
 	_show_team_tab()
 	if _tab == "team" and not _team_tab.visible:
@@ -903,14 +904,19 @@ var bar_top := -1.0
 var bar_low := true
 
 
+## Fitted hidden too, and under a window opened over it: it keeps its place among them (`open` brings it to the front).
+func fit() -> void:
+	_lay()
+
+
 ## Lays the window out for a screen `screen` UI pixels large: eight slots across with
 ## a column of tabs on each side, the slots smaller when the larger do not fit; the
 ## window keeps one width on every tab (the craft tab's, wider on a wide screen). Where
 ## that is larger than the screen the whole window is drawn smaller (`fit_scale`), laid
-## out for a screen as much larger: here and in _place all is in the window's own pixels.
-func fit(screen: Vector2) -> void:
-	scale = Vector2.ONE * fit_scale(screen, Kit.up_of(get_parent() as CanvasItem))
-	screen /= scale.x
+## out for a screen as much larger: from here on all is in the window's own pixels.
+func shape(screen: Vector2) -> void:
+	drawn = fit_scale(screen, Kit.up_of(self))
+	screen /= drawn
 	var room := screen.x - 2 * EDGE - 2 * FRAME
 	slot = SLOT if room >= _width(SLOT) else SLOT_SMALL
 	for s in slots + _chest_cells():
@@ -933,7 +939,7 @@ func fit(screen: Vector2) -> void:
 	craft.custom_minimum_size.x = _width(slot) + (6 + side_w if side else 0)
 	# The window is as wide on every tab: the column is held at the craft tab's width,
 	# and every page fills it.
-	_box.custom_minimum_size.x = craft.custom_minimum_size.x
+	box.custom_minimum_size.x = craft.custom_minimum_size.x
 	land_page.custom_minimum_size.x = craft.custom_minimum_size.x
 	team_page.custom_minimum_size.x = craft.custom_minimum_size.x
 	_body.vertical = not side
@@ -946,11 +952,11 @@ func fit(screen: Vector2) -> void:
 	_fit_name()
 	craft.set_side(side, side_w if side else _width(slot))
 	# The rest of the craft tab (tabs, the station's line, the panels at the bottom or
-	# only the head beside them) takes about 250 or 90 UI pixels; _place takes more off
+	# only the head beside them) takes about 250 or 90 UI pixels; `layout` takes more off
 	# the cells if the window still does not fit.
 	craft.list_height = clampi(int(minf(screen.y - _bar_room(screen), Kit.window_tall(screen) + 2 * EDGE)) - (90 if side else 266), slot, 300)
 	craft.refresh()
-	_place()
+	layout(screen)
 
 
 ## The tabs' names, and pictures when more than three show («Земля», «Команда»): then the
@@ -978,7 +984,7 @@ func _fit_head() -> void:
 		return
 	var pad: int = shown[0].get_meta("pad", TabRow.PAD)
 	# The head's width with the tabs at their usual room, and what is over the column.
-	var over := _head.get_combined_minimum_size().x + 2 * (TabRow.PAD - pad) * shown.size() - _box.custom_minimum_size.x
+	var over := _head.get_combined_minimum_size().x + 2 * (TabRow.PAD - pad) * shown.size() - box.custom_minimum_size.x
 	var less := clampi(ceili(over / (2.0 * shown.size())), 0, TabRow.PAD - 2) if over > 0.0 else 0
 	for b: Button in _tabs_row.get_children():
 		TabRow.set_pad(b, TabRow.PAD - less)
@@ -1004,7 +1010,7 @@ static func fit_scale(screen: Vector2, up := 1.0) -> float:
 
 ## The room kept at the bottom of a screen `screen` of the window's own pixels for the hotbar.
 func _bar_room(screen: Vector2) -> float:
-	return HOTBAR / scale.x if bar_low or screen.y > screen.x else 0.0
+	return HOTBAR / drawn if bar_low or screen.y > screen.x else 0.0
 
 
 ## The width inside the window's frame with slots `side` across.
@@ -1018,29 +1024,49 @@ static func _side_width(side: int) -> int:
 	return maxi(CRAFT_SIDE, Kit.WIDTH_DOUBLE - 6 - _width(side))
 
 
-## Sizes the window (_place) once the changes of this frame have settled.
-func _place_later() -> void:
-	if not _place_queued:
-		_place_queued = true
-		_place.call_deferred()
+## Whether the window stands at the bottom of a screen `screen` (`low`: an upright one).
+func _at_bottom(screen: Vector2) -> bool:
+	return low != MIDDLE and screen.y > screen.x
 
 
-## Sizes the window round what it shows, shortens the craft tab's cells or the bag's
-## (they scroll then) when the window is taller than the room above the hotbar, and
-## centres it there.
+## The height of a screen `screen` of the window's own pixels the window stands in: down to the hotbar, over it too at
+## TO_BOTTOM, LOW_GAP over it at OVER_BAR.
+func _room_tall(screen: Vector2) -> float:
+	var tall := screen.y - (0.0 if _at_bottom(screen) and low == TO_BOTTOM else _bar_room(screen))
+	if _at_bottom(screen) and low == OVER_BAR:
+		return (bar_top / drawn if bar_top > 0.0 else tall) - LOW_GAP
+	return tall
+
+
+## What is shown asks for other room, the screen as it was: the lists and pages are cut to it, the cells stay (`shape`).
+func _refit() -> void:
+	_refit_asked = false
+	_place()
+
+
+## Sizes the window round what it shows now and puts it in its place.
 func _place() -> void:
-	_place_queued = false
-	# In the window's own pixels, as in fit.
-	var screen := get_parent_area_size() / scale.x
-	var bottom := low != MIDDLE and screen.y > screen.x
-	# Over the hotbar too at TO_BOTTOM; LOW_GAP over it at OVER_BAR.
-	var room := Vector2(screen.x, screen.y - (0.0 if bottom and low == TO_BOTTOM else _bar_room(screen)))
-	if bottom and low == OVER_BAR:
-		room.y = (bar_top / scale.x if bar_top > 0.0 else room.y) - LOW_GAP
+	layout(get_parent_area_size() / drawn)
+	stand()
+
+
+## In the middle of the room above the hotbar, or at the foot of it (`low`).
+func place(screen: Vector2, _s: Vector2) -> Vector2:
+	screen /= drawn
+	var tall := _room_tall(screen)
+	var at := ((Vector2(screen.x, tall) - panel.size) * 0.5).floor().max(Vector2(EDGE, EDGE))
+	if _at_bottom(screen):
+		at.y = maxf(EDGE, tall - panel.size.y - EDGE)
+	return (at * drawn).floor()
+
+
+## Sizes the panel round what it shows, on a screen `screen` of its own pixels: the craft tab's cells or the bag's are
+## shortened (they scroll then) when it is taller than the room above the hotbar.
+func layout(screen: Vector2) -> void:
 	# The most the window stands: the room above the hotbar, no more than every other
 	# window (Kit.window_tall), at the bottom no more than LOW_SHARE of the screen.
-	var high := minf(room.y - 2 * EDGE, Kit.window_tall(screen))
-	if bottom:
+	var high := minf(_room_tall(screen) - 2 * EDGE, Kit.window_tall(screen))
+	if _at_bottom(screen):
 		high = minf(high, floorf(screen.y * LOW_SHARE))
 	_fit_head()
 	# Beside the page there is room for the third line some things have (a cooked dish), so the window keeps its height.
@@ -1048,11 +1074,11 @@ func _place() -> void:
 	var row := slot + 4
 	# As wide with every part of it folded.
 	list.custom_minimum_size.x = COLUMNS * row - 4
-	var full := list.get_combined_minimum_size()
+	var all := list.get_combined_minimum_size()
 	# Up to ROWS whole rows; the rest scrolls (its bar a gap right of the slots).
 	var most := ROWS * row - 4
 	# As tall with a part of the list folded: the strips stay under the finger.
-	scroll.custom_minimum_size = Vector2(full.x + GAP + UiStyle.SCROLL_BAR, minf(full.y, most) if _folded.is_empty() else float(most))
+	scroll.custom_minimum_size = Vector2(all.x + GAP + UiStyle.SCROLL_BAR, minf(all.y, most) if _folded.is_empty() else float(most))
 	# As many kinds on the left as fit beside ROWS rows of slots (they scroll past that).
 	_kinds.fit_height(most)
 	var page: ScrollContainer = land_page if land_page.visible else (team_page if team_page.visible else null)
@@ -1063,53 +1089,52 @@ func _place() -> void:
 		# cut below to the room there is (they scroll; the figure stands still).
 		person.side_height(person.side_full())
 		_person_scroll.custom_minimum_size.y = person.get_combined_minimum_size().y
-	reset_size()
-	var over := size.y - high
+	panel.reset_size()
+	var over := panel.size.y - high
 	if _bottom.visible and over > 0.0:
 		# The slots are worth more than the room for a second line of facts.
 		_keep_lines(1)
-		reset_size()
-		over = size.y - high
+		panel.reset_size()
+		over = panel.size.y - high
 	if page != null and over > 0.0:
 		# It scrolls in the room there is.
 		page.custom_minimum_size.y = maxf(90.0, page.full_height() - over)
-		reset_size()
+		panel.reset_size()
 	elif craft.visible and over > 0.0:
 		craft.shrink_list(over)
-		reset_size()
+		panel.reset_size()
 	elif _person_scroll.visible and over > 0.0:
 		# The figure a step smaller while it is what makes the tab tall (fit draws it at its
 		# size again); past that the tab scrolls in the room there is. On a wide screen the
 		# column beside the figure gives its room first.
 		person.side_height(person.side_full() - over)
 		_person_scroll.custom_minimum_size.y = person.get_combined_minimum_size().y
-		reset_size()
-		over = size.y - high
+		panel.reset_size()
+		over = panel.size.y - high
 		while over > 0.0 and person.shrink():
 			_person_scroll.custom_minimum_size.y = person.get_combined_minimum_size().y
-			reset_size()
-			over = size.y - high
+			panel.reset_size()
+			over = panel.size.y - high
 		if over > 0.0:
 			_person_scroll.custom_minimum_size.y = maxf(slot, person.get_combined_minimum_size().y - over)
-			reset_size()
+			panel.reset_size()
 	elif _bag_page.visible and over > 0.0:
 		# Less room on the screen: fewer rows, whole ones.
 		var rows := clampi(floori((scroll.custom_minimum_size.y + 4 - over) / row), 1, ROWS)
 		scroll.custom_minimum_size.y = rows * row - 4
-		reset_size()
-	var at := ((room - size) * 0.5).floor().max(Vector2(EDGE, EDGE))
-	if bottom:
-		at.y = maxf(EDGE, room.y - size.y - EDGE)
-	position = (at * scale.x).floor()
+		panel.reset_size()
 
 
 ## A double tap on slot `i` of the bag (`chest` -1) or of a chest: the card of the thing
-## there in «Книга знаний».
+## there in «Книга знаний», a collectible card itself on the whole screen.
 func _book(i: int, chest: int) -> void:
 	if chest >= chests.size():
 		return
 	var inv = game.character.inventory if chest < 0 else chests[chest].get("items")
 	if inv == null or i >= inv.slots.size() or inv.slots[i] == null:
+		return
+	if CardThings.is_card(inv.slots[i][0]):
+		game.hud.show_card_of(Inventory.text_of(inv.slots[i]))
 		return
 	game.hud.open_book_at("item", inv.slots[i][0])
 
@@ -1187,8 +1212,8 @@ func _bar_cells() -> Array:
 	var out := []
 	if game.hud == null or not game.hud.has_method("drop_cells"):
 		return out
-	var xf := get_global_transform_with_canvas()
-	var mine := Rect2(xf.origin, size * xf.get_scale())
+	var xf := panel.get_global_transform_with_canvas()
+	var mine := Rect2(xf.origin, panel.size * xf.get_scale())
 	for c: Control in game.hud.drop_cells():
 		var cxf := c.get_global_transform_with_canvas()
 		if not mine.intersects(Rect2(cxf.origin, c.size * cxf.get_scale())):
@@ -1264,8 +1289,8 @@ func _take_out() -> void:
 		refresh())
 
 
-## «В хранилище», into storage `e` ({}: those near), what the panel's switch says: the chosen stack, all of the bag,
-## or what lies there already; in the last two but what the lock keeps.
+## «В хранилище», into storage `e` ({}: those near), what the panel's switch says: the chosen stack, all of the bag, or
+## each thing to its like (spread_out); in the last two but what the lock keeps.
 func put_in(e: Dictionary) -> void:
 	match switches.state("put"):
 		BagSwitches.PUT_ONE:
@@ -1336,9 +1361,9 @@ func _plain_chests() -> Array:
 			or land.copy.allowed(land.copy.claim_at(e.cell), land.me(), "chests")))
 
 
-## «Разложить по сундукам» (decision 236): each stack into the nearest ordinary chest near where the same thing lies
-## already (Inventory.spread_to), or into storage `e` alone, but what the lock keeps, and with it on the tools; what
-## lies in none stays. A message tells what went, another what found no room.
+## «Разложить по сундукам» (decision 236): the bag over the ordinary chests near, each thing to its like, what has none
+## to things of its kind or into the nearest with room (Inventory.spread_to), or into storage `e` alone what lies there
+## already; but what the lock keeps, and with it on the tools. A message tells what went, another what found no room.
 func spread_out(e := {}) -> void:
 	let_go()
 	var asked := [switches.first(), switches.kept(), switches.state("lock") == 0]
@@ -1647,9 +1672,12 @@ func _show_put(b: Button, e: Dictionary, any: bool) -> void:
 			b.tooltip_text = PUT_ALL_TIPS[lock]
 			b.disabled = to == null or not any
 		BagSwitches.PUT_SPREAD:
-			var there := [e] if to != null else _plain_chests()
-			b.disabled = not there.any(func(c: Dictionary) -> bool: return c.items.has_any(_going))
-			b.tooltip_text = "[spread_none_alike_near]" if b.disabled else SPREAD_TIPS[lock]
+			if to != null:
+				b.disabled = not to.has_any(_going)
+				b.tooltip_text = "[nothing_like_it_lies_here]" if b.disabled else PUT_ALIKE_TIPS[mini(lock, 1)]
+			else:
+				b.disabled = _going.is_empty() or _plain_chests().is_empty()
+				b.tooltip_text = SPREAD_TIPS[lock]
 	b.icon = UiStyle.centred(UiStyle.icon(picture))
 
 
@@ -1754,6 +1782,9 @@ func _show_info(inv) -> void:
 		elif Notes.is_note(id) and Notes.read(Inventory.text_of(s)).author != "":
 			# A note by who signed it (Notes).
 			_info.text = Lang.f("[note_named]", [Lang.t(Items.title(id)), Notes.read(Inventory.text_of(s)).author])
+		elif CardThings.is_card(id) and CardThings.title(Inventory.text_of(s)) != "":
+			# A collectible card by its name and its grade.
+			_info.text = Lang.t(CardThings.title(Inventory.text_of(s)))
 		var shoots: String = Items.get_item(id).get("ammo", "")
 		_facts.show_groups(FactChips.item_groups(id, s[1], taken_from.worn(_at), Inventory.stack_weight(s),
 			game.character.burn_left(id) if mine else 1.0, taken_from.freshness(_at), inv.count(shoots) if shoots != "" else -1,
@@ -1762,10 +1793,11 @@ func _show_info(inv) -> void:
 	_icon.texture = ItemIcons.of_stack(s)
 	_icon.visible = _icon.texture != null
 	_repair.visible = mine and inv.worn(_at) > 0
-	_set_down.visible = mine and (Placed.is_light_item(s[0]) or Notes.is_note(s[0]))
-	var hangs: bool = s != null and Notes.is_note(s[0])
-	_set_down.icon = UiStyle.centred(UiStyle.icon(USES.hang_note[0] if hangs else USES.build[0]))
-	_set_down.tooltip_text = USES.hang_note[1] if hangs else USES.build[1]
+	var card: bool = s != null and CardThings.is_card(s[0])
+	_set_down.visible = mine and (Placed.is_light_item(s[0]) or Notes.is_note(s[0]) or card)
+	var down := "hang_note" if card or s != null and Notes.is_note(s[0]) else "build"
+	_set_down.icon = UiStyle.centred(UiStyle.icon(USES[down][0]))
+	_set_down.tooltip_text = USES[down][1]
 	var heals: bool = s != null and Items.heal(s[0]) > 0.0 and Items.food(s[0]) <= 0.0
 	var drinks: bool = s != null and Items.drink(s[0]) > 0.0 and Items.food(s[0]) <= 0.0
 	var food: bool = s != null and Items.food(s[0]) > 0.0 or heals or drinks
@@ -1776,7 +1808,10 @@ func _show_info(inv) -> void:
 	var wear: bool = s != null and Items.wear_on(s[0]) != ""
 	var vessel: bool = s != null and _launchable(s[0])
 	var refuel: bool = s != null and Items.refills_to(s[0]) != ""
-	if s != null and Books.any_book(s[0]):
+	if card:
+		_show_use("album")
+		_use.disabled = not mine or CardThings.read(Inventory.text_of(s)).is_empty()
+	elif s != null and Books.any_book(s[0]):
 		# A book is written in its window (BookWindow) by whoever holds it (Books.may_write).
 		_show_use("write_book")
 		_use.disabled = not mine

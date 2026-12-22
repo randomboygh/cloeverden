@@ -45,9 +45,7 @@ func _init(title: String, where: String, wide: float, action: Callable) -> void:
 ## Shows what the server told of itself, `facts` (ServerFacts.read; {} nothing yet, {pvp, newcomer} what was kept of
 ## it), or that it does not answer (`silent`).
 func tell(facts: Dictionary, silent := false) -> void:
-	for c in _lines.get_children():
-		_lines.remove_child(c)
-		c.queue_free()
+	Kit.clear(_lines)
 	var first := Words.row(0)
 	var name := Words.own_word(_title)
 	var place := Words.own_word(_where, UiStyle.MUTED)

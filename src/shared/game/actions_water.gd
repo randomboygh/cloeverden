@@ -500,6 +500,7 @@ func pan_wash(who) -> Dictionary:
 			who.nag("bag_full", "[the_bag_is_full]")
 			break
 		found.append(id)
+		did.emit(who, "found", Items.get_item(id).get("id", id))
 		if id == pan.get("pan_lode", ""):
 			var s := pan_stretch(water)
 			_pan_found[s] = int(_pan_found.get(s, 0)) + 1

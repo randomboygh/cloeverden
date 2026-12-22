@@ -69,17 +69,18 @@ A large interface on a phone (2026-12-22): the two larger sizes leave 300 and 24
 is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen with less room»), the rest gives way:
 - the bag's window is drawn as large as at the usual size: upright by its width, on its side by the height it takes
   there in one part or in two (`InventoryWindow.fit_scale`, `ONE_TALL`, `TWO_TALL`; a computer's low window too);
-  `fit` and `_place` count in its own pixels;
+  `shape`, `layout` and `place` count in its own pixels;
 - the buttons at the top (`button_lines.gd`) stand in two lines where they leave the state less than `STATE_ROOM`,
   the bag and the menu in the first, the book, a server's chat and gestures under them;
 - the quick needs get narrower down to `QuickNeeds.WIDTH_LEAST`, and go under the state when even so they do not
   fit beside it (`Hud._fit_state`);
-- the messages are never wrapped to less than `TOAST_LEAST`: narrower, their words broke in the middle;
+- the messages are never wrapped to less than `TOAST_LEAST`: narrower, their words broke in the middle; the newcomer's
+  line over them no less than `NextStep.LEAST_WIDTH`, its step's number left out first;
 - the open chat stays under the state: its phrases take more columns, fewer recent lines show (`ChatBox.place`).
 
 - The game: `hud.gd` (the main screen; parts by topic, decision 168: `hud_parts.gd` — nodes and state, small
   details ← `hud_messages.gd` — the loading line, messages, the hint ← `hud_layout.gd` — the layout over the
-  screen, the item panel, hands ← `hud_menus.gd` — the bag, statistics, the pause menu, land and team,
+  screen, the item panel, hands ← `hud_menus.gd` — the bag, statistics, the pause menu (`pause_menu.gd`), land and team,
   settings ← `hud.gd` — assembly, frame, input; the interface's scale, `Hud.fit`: on a phone or a tablet a fraction of the screen's shorter side / 400 times «Interface size», on a computer a whole step of `Hud.PC_SCALES` (×1, ×2, ×3, ×4…) nearest to the shorter side / 1080, moved by the size and never under ×1: a 1080 px screen gets ×1 at «Normal», ×2 and ×3 above it, the two smaller sizes are ×1 there too and get smaller only on larger screens; the world's «Scale» in «Graphics» moves its whole scale by whole steps too, `PixelView.pc_step`, ×1 to ×5 on 1080 px), `button_tips.gd` (hints of buttons with a mouse: the
   `tooltip_text` of the control under the cursor after 0.45 s beside the cursor, in the same panel and scale as
   the hint over the ground, above all windows and the main menu; a click, or the key the hint names, hides it till the
@@ -110,7 +111,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   cursor, keys do not move the character; in detail — [crafting.md](../crafting.md)), `music_window.gd` (the window «Играть» of an instrument in the hand, decision 210, opened by `Hud.open_music`: opens folded into a strip of keys two hotbars high over the hotbar, the world seen and played round it (▲ opens it whole, ✕ closes it); whole, its head holds its title (the instrument), ▼ (fold into the strip), ✕ and the tabs, it stands one size on every tab (`KitWindow.full`, user 2026-12-15), and the line of what plays stands under it in a frame of its own, as if another window (the window's own frame taken off, `_split`); tabs «Вживую» (`piano_keys.gd`: two rows of piano keys, the upper on top, the black ones playing sharps, a C with its octave; each row scrolls a white key at a time over the instrument's keys (`note_lowest`..`note_highest`) by its arrows (the hotbar's) or by a finger slid onto its edge key or past it and kept there (as a window's scroll goes on with the finger outside), which plays a scale; a key sounds while held, up to 10 fingers, a finger slid along strikes each; dim and silent while the player plays along with another's melody; keys 1–8 the lower row's and with Shift the upper's on a PC, taken in `_input` before the hotbar's), «Мелодии» (the player's melodies, up to `Melody.MOST_MELODIES`: a ▶ two buttons wide before the name, turned into a joined ⏸ | ■ while the melody plays and ▶ | ■ while it is paused (■ stops it back to the start), ✎ change, 🗑 delete on a second tap; «+ Новая мелодия» and «Вставить» under them), «Редактор» (the same ▶ before the name, heard from the page shown, the grid back on the first page once it has played to its end; after the name a new melody, ↶ | ↷ and clear (every note); the tune's and each instrument's track, then a square button of the sign the notes written get (♮, ♯, ♭ in turn, lit while ♯ or ♭; user 2026-12-15); `note_grid.gd`: the grid fills its room, square cells 10–24 px, as many rows of white keys out of C3–C7 as fit (at least 8), a press anywhere beside the table (the notes' names, the margins) or the wheel scrolls the rows, a mark at the names' top or bottom for notes beyond; a finger led along a row draws one long note, up or down a column a note of each row, from a note it erases the same way (a tap on a note of another sign gives it the button's sign instead); a sharp or a flat drawn on the note's head; the note under the finger heard while held; pages of 16 steps; undo and redo (Ctrl+Z, Ctrl+Y; up to 100 changes of the notes, the pace and the length, forgotten when another melody opens); the pages, the length and the pace as steppers on one line, each value over a shade (one under another across the narrow side by the grid when wide); then copy | paste joined and share (`share.gd`) of the melody as ABC notation (`melody_abc.gd`; a pasted tune opens as a new melody, the clipboard read by `clipboard.gd`'s `ask_paste`, else a field the text is pasted into; what did not fit told on the line of what plays) before «Сохранить», which turns green once the server's melodies (Protocol.MELODIES, `Instruments.mine_changed`) hold the one saved and amber again at the next change; clear, and a new or pasted melody over unsaved changes, ask a second tap); the line of what plays with the same play box before the name: the melody played or paused here last, one heard but begun elsewhere (played along with) only stopped, else «Ничего не играет» with its ▶ off; it also tells what the copying or pasting did; while the player's own melody plays the action button reads «Закончить» (`Instruments.mine_playing`); [audio.md](../audio.md)), `inventory_window.gd` and
   `craft_panel.gd` (the inventory window: character, bag, chest, station, crafting), `station_work.gd` (what lies in the
   furnaces and racks near, under the recipe), `pinned_recipe.gd` (the recipe
-  pinned in the craft tab, in the top left corner under the state), `person_panel.gd` (the
+  pinned in the craft tab, in the top left corner under the state), `next_step.gd` (a newcomer's next step in the first
+  game day, in its place; see «The first day» below), `person_panel.gd` (the
   tab «Character» of the window: the figure drawn big in the middle, `figure_stage.gd` (`FigureStage`, the same frame,
   size and arrows as on the «Character» tab of a new game), `FigurePreview` on its stand in what it
   wears and its looks, `Figure.dressed`, with what its hands hold as in the world (`FigurePreview.hold`, the
@@ -183,16 +185,18 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
     slot move it (`tap_slot`), and the bag is never sorted by itself; **the order** it is sorted in (`Inventory.SORTS`:
     by kind, weight, quality, how many, how little is left of what spoils or wears; off while by hand); **into
     storage**: the chosen stack, everything (what finds no room goes on into the chests near), or each thing to its like
-    (decision 236, `spread_out`, `Protocol.BAG_SPREAD`: into the nearest ordinary chest that holds the same, but the
-    tools unless the lock is off; messages name what went and what found no room); **the mark** of the chosen thing: none,
-    a favourite, not picked up. The first four are the device's settings (`bag_lock`, `bag_manual`, `bag_sort`, `bag_put`;
-    `Settings.bag_switch`), the mark is in the lists of the favourites and of what is not picked up.
+    (decision 236, `spread_out`, `Protocol.BAG_SPREAD`: into the nearest ordinary chest that holds the same, what has no
+    like near to things of its kind, else into the nearest with room; but the tools unless the lock is off; messages name
+    what went and what found no room; the button of a storage's own strip puts there only what lies in it already);
+    **the mark** of the chosen thing: none, a favourite, not picked up. The first four are the device's settings
+    (`bag_lock`, `bag_manual`, `bag_sort`, `bag_put`; `Settings.bag_switch`), the mark is in the lists of the favourites
+    and of what is not picked up.
   - The bag **sorts itself** as the window opens (the owner's pick: not at each thing picked up, never under the finger),
     as the order or «by hand» is turned and as a storage is emptied into it (`sort_bag`): the favourites first, the
     locked first row left alone; never while by hand is on or a trade's offers name its slots.
   - The buttons (`_build_actions`; each stands where it stood whatever is chosen, pale while there is nothing for it):
     on the left destroy (asks for a second tap, `TwoTap`), throw away (all of the stack; held, a list: one, half, all,
-    `HoldButton`), into storage as the switch says (pale with a tip while no chest near holds the like, `_show_put`),
+    `HoldButton`), into storage as the switch says (pale while there is nothing to put or nowhere, `_show_put`),
     everything out of the storages near (asks first when several hold something); on the right (the kit's rule) a wide
     yellow button with an action icon (`InventoryWindow.USES`: take, eat, place, plant, put on, bandage, take off; «open»
     for a message bottle, `Protocol.OPEN`, «read» for a traveller's note or a piece of a map, which opens `NoteWindow`,
@@ -384,7 +388,7 @@ while what it was built of holds (`_built_of`: every mark's key, the recipes clo
 `ItemIcons.made`, the world); else a new one is made (optimization row 18: ~75 ms on a PC made anew). A tab's list makes its rows only as they come within a screen of the view and hides the rest (`_show_rows`; the search lays out the rows it leaves, `_filter`): «Things» of ~600 rows took ~0.8 s on a PC to open and ~0.4 s to show again when every row was built and laid out. A kit window hears no keys while hidden. It puts no shade
 of its own (`backdrop` none): a system window with a head (the title «Knowledge book» in the middle, a cross in the corner that closes the book from any screen; «Back» goes one screen back), the world behind blurs and darkens as behind the pause. It is a `full` window of the kit ([kit.md](kit.md)): one size on every tab
 and card, that of the settings, its lists taking the room its head, tabs and «Back» leave (the user, 2026-12-22;
-`save_test.gd` `_book_one_size`). Six joined tabs,
+`save_test.gd` `_book_one_size`). Seven joined tabs,
 pictures all but the one shown, which has its name too (`_light_tabs`)
 (no tab of recipes apart: a thing's card holds its recipes whole, the user's pick 2026-12-03):
 «Things» (what has been in the bag, what a known recipe makes, and what a recipe one thing short makes,
@@ -394,14 +398,15 @@ bushes, herbs seen or gathered: `Knowledge.plants`) and «World» (short article
 `guide` records of the mods' data, `content/core/data/guide.yaml`, each open once the character lived through its
 event, `Knowledge.events`/`opens`; `Notice._events` notes them once a second (the things had are looked at only as they come into
 `Knowledge.seen`, `_looked`, audit GAME-110): night, hunger, thirst, cold, wet
-clothes, rain, snow, a wound, tiredness, a death, a campfire or a station had, autumn, winter, a fossil had, a skill's first level; "start" open at once; under strips by the record's `section`: «Body», the bars by the heart, open at once,
+clothes, rain, snow, a wound, tiredness, a death, a campfire or a station had, autumn, winter, a fossil had, a skill's first level, the morning after the first night; "start" open at once; under strips by the record's `section`: «Where to start», a newcomer's first day (below), «Body», the bars by the heart, open at once,
 with the numbers of `vitals.gd`, «Skills», its articles and then a row for each skill (`@<skill id>`) whose card is built from
 the skill's record: its `grows` text, the character's level and what it does now
 (`skill_effects.gd`, shared with the character window's tooltips), how it fades, and what each level opens
 (`KnowledgeBook.skill_opens`: by name the recipes of the things seen, a count of the rest); «World», the rest) and
 «Tips» (the loading screen's tips by topics, open from the start: a topic is a `guide` record of the section `tips`, its card a
 row for each of its `tips`, a picture and a sentence or two; the search looks through their words. A new tip is a line in
-`guide.yaml` and a key `core.tips.<name>`: it is then on the loading screen and in the book); the server notes them (`src/shared/game/notice.gd`: once a
+`guide.yaml` and a key `core.tips.<name>`: it is then on the loading screen and in the book), and «Cards», the album of
+collectible cards ([cards.md](../cards.md)), not a list but pages of pictures (`AlbumGrid`, `AlbumCard`), with no search; the server notes them (`src/shared/game/notice.gd`: once a
 second the animals within `Notice.SEE` of a player are seen, those fleeing from a person fled, the trees and
 bushes within `TREES_NEAR` cells and the herbs within `HERBS_NEAR` seen; `WorldActions.met` for killed, tamed and
 gathered, `Wildlife.bit` for bit; «caught» comes from the bag: the animal's `catch` or `trapped` thing had).
@@ -447,9 +452,39 @@ thing (a dark picture while no recipe known makes it) and under its name what is
 to make it» green, «First: Cord» when a recipe known makes the one thing missing, else «One more thing is needed» (what,
 the book does not tell), «Smithing: level 1 of 3» amber. A tap opens the thing's card; wide, the first step's card stands
 beside the list as the book opens (`_show_first`). Only with every kind shown and no search (`_steps_shown`); with no step
-to tell the block is not there. Nothing is marked, counted or given for a step, and nothing shows outside the book
+to tell the block is not there. Nothing is marked, counted or given for a step, and nothing of them shows outside the book
 (decision 92: the game sets no goals). Tested in `steps_test.gd` and `save_test.gd` (`_book_steps`); review shots
 `ui-book-steps`, `ui-book-steps-first`, `ui-book-steps-pc`.
+
+**The first day** (decision 242, backlog 2ш item 1; the user's picks of 2026-12-22): the milestones of a newcomer's first day,
+told in two places. They are data, the `steps` of the `guide` record `core:first_day` (branches, a campfire, a workbench, a
+stone axe, on a server a boundary post, a bed, the night by the fire): each a title, the words where to get what it takes,
+its thing (`item`), what tells it is done (`done`: the thing was in the bag, `had`; the character's own bed, a mat is
+enough; land of one's own or the team's; the morning after the first night, the event `dawn`) and when it is told (`when`:
+always, only on a server, from the dusk on before the others); `finds` says in a few words where each raw thing comes from.
+The rules are `src/client/game/first_day.gd` (`FirstDay`): `next`, the first milestone not done (one that has a better
+tool of the same class has the axe too), and `left`, what is left of it: the recipe taken apart into what the world gives
+(`FIND`), a part to make (`PART`), the station to stand by or set down, the thing itself to make or set down, else the
+milestone's own words. Nothing is given for a milestone and none has to be done (decision 92); a test holds that the
+article says where each raw thing comes from and that the words go in the line.
+- The article, the first of «World» (the strip «Where to start»): `first_day_rows.gd` (`FirstDayRows`): a strip with how
+  many are done, a row a milestone with its tick; under one not done its things (have/need) and where to get them, the next
+  one amber, in sight as the card opens (`_to_next_step`). It stays in the book after the first day too.
+- The line on the game's screen, the one hint of what to do outside the book: `next_step.gd` (`NextStep`), in the left column
+  under the state: «Step 2. A campfire» and under it «Fiber 2/5: pull up grass» or «All there: make it in the bag»; a
+  milestone done shows its tick for 2.5 s, after the last «The first day is done» for 8 s. A tap opens the article, with
+  everything there the craft tab on the recipe. It lasts one game day played from the first look at a character just made,
+  counted by the game's clock and kept on the device in `user://first_day.cfg` (a section per world and character), so a death
+  does not end it and the time away from a server does not count; a character older than that never sees it.
+- It gives way (`Hud._hints_wait`) to a recipe pinned, a duel, a card of the entry and the controls still to be told; the
+  test, demo and benchmark worlds have none. Its cross puts the newcomer's hints off on this device for good (the setting
+  «Interface» → «Newcomer's hints», `first_steps`, which brings them back).
+- Its words wrap to the messages' room (`HudLayout._set_toast_room`, `NextStep.fit`): where the number and the name do not
+  go in one line the number is left out, and with less than `LEAST_WIDTH` (a large interface on a phone held upright) it is
+  drawn smaller. A new milestone: a step in `guide.yaml`, its keys, its raw things in `finds`.
+
+Tested in `first_day_test.gd` and `save_test.gd` (`_first_day`, `_large_interface`); review shots `first-day`,
+`first-day-ready`, `first-day-done`, `first-day-night`, `first-day-over`, `ui-book-first-day` (any other shot has the hints off).
 
 **The book's button** (decision 242, backlog 2ш item 2; user 2026-12-22): an open book in the top row, left of the bag's
 button (`Hud.book_button`), lit while the book is open, and the key K, which opens and closes the book (`Hud.toggle_book`:

@@ -61,9 +61,7 @@ func full_height() -> float:
 func refresh() -> void:
 	if not is_visible_in_tree():
 		return
-	for c in _box.get_children():
-		_box.remove_child(c)
-		c.queue_free()
+	Kit.clear(_box)
 	var team = game.team
 	var me: int = game.link.my_id(-1)
 	# The asks waiting for an answer (invitations, askings to trade, challenges), as the cards over the game

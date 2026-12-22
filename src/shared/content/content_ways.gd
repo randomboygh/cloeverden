@@ -47,8 +47,12 @@ const LINKS := {
 	"plants.crosses.makes": "grows", "plants.crosses.with": "use",
 	"phenomena.biomes": "lives", "phenomena.drifts.plant": "grows", "phenomena.drifts.mixed": "grows",
 	"items.era": "era",
-	# A book article and its tips only show the thing's icon: no way of the graph.
-	"guide.item": "picture", "guide.tips.item": "picture", "guide.phenomena": "use",
+	# A book article, its tips and its milestones only show the thing's icon: no way of the graph.
+	"guide.item": "picture", "guide.tips.item": "picture", "guide.steps.item": "picture", "guide.finds.item": "picture",
+	"guide.phenomena": "use",
+	# A collectible card is a picture of what earns it: nothing comes of it.
+	"cards.ways.biome": "picture", "cards.ways.creature": "picture", "cards.ways.item": "picture",
+	"cards.ways.tree": "picture", "cards.ways.plant": "picture", "cards.ways.phenomenon": "picture", "cards.ways.blueprint": "picture",
 	"skills.item": "picture",
 }
 ## The links by which a record uses an item (see uses).
