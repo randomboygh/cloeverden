@@ -7,6 +7,7 @@ extends RefCounted
 ## held. `game` is the Main node.
 
 const Mat := preload("res://src/shared/content/materials.gd")
+const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -61,6 +62,10 @@ func hand_word(hand: int, pos: Vector2) -> Array:
 
 func _word(pos: Vector2) -> Array:
 	var c = game.controls
+	var tended: Variant = c.tended_at(pos)
+	if tended != null:
+		var spec: Dictionary = AiRules.SPECIES[tended.kind]
+		return ["[feed]" if c.held() in spec.tame_food else "[shear]", true, spec.title]
 	if c.shot_at(pos) != null:
 		return ["[shoot]", true, ""]
 	var target: Dictionary = game.gathering.target_at(pos)

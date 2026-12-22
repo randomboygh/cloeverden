@@ -422,6 +422,10 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		# Before the post: a hen in its square is the smaller thing under the finger.
 		game.hud.show_animal(tame, pos)
 		return
+	var tended: Variant = tended_at(pos)
+	if tended != null:
+		_tend_with(hand, tended, pos, button)
+		return
 	if game.land.has_own() and _on_post_square(pos, pick(pos)):
 		# One's own post or anything in its first square starts painting.
 		game.land.toggle_painting(true)
@@ -1188,12 +1192,15 @@ func _on_plane(screen_pos: Vector2, ref: Vector3i, normal: Vector3i) -> Variant:
 
 
 ## A stroke of the hand with mouse `button` from screen point `pos`: digging (and all a tap
-## on a cell does, `dig`) or placing; a digging one keeps to cell `at` when given (a bush).
+## on a cell does, `dig`) or placing; a digging one keeps to cell `at` when given (a bush), or is done once to animal
+## `at` where it stands (_tend_with).
 func _start_stroke(button: int, pos: Vector2, dig: bool, at: Variant = null) -> void:
 	stroke = {"button": button, "dig": dig, "pos": pos, "held": true, "pending": true, "normal": null,
 		"first": Vector3i.ZERO, "last": Vector3i.ZERO, "axis": -1}
 	if at is Vector3i:
 		stroke.at = at
+	elif at != null:
+		stroke.beast = at
 	if cooldown <= 0.0:
 		_run_stroke()
 
@@ -1243,16 +1250,16 @@ func _run_stroke() -> void:
 				game.land.paint(sq, stroke.paint)
 		return
 	if stroke.dig:
-		# A rod casts or pulls once a tap, however long it is held.
+		# A rod casts or pulls once a tap, however long it is held, and an animal is tended once.
 		if stroke.get("once", false):
 			return
 		var hit := {"cell": stroke.at, "normal": Vector3i.UP} if stroke.has("at") else pick(stroke.pos)
-		var beast: Variant = shot_at(stroke.pos)
+		var beast: Variant = Vector3i((stroke.beast.pos / CELL).floor()) if stroke.has("beast") else shot_at(stroke.pos)
 		if beast != null:
 			hit = {"cell": beast, "normal": Vector3i.UP}
 		if not hit.is_empty():
 			dig_at(hit.cell, hit.normal)
-			stroke.once = Tools.can_fish(tool_record())
+			stroke.once = stroke.has("beast") or Tools.can_fish(tool_record())
 		return
 	if stroke.normal == null:
 		var hit := pick(stroke.pos)
@@ -1614,39 +1621,91 @@ func animal_at(pos: Vector2):
 	return best
 
 
-## How near the point on the screen (pixels of the world image) a tame animal's middle must be drawn for a tap
-## to open its card, by a finger or a pointer: nearer than for a shot, so the ground of a yard full of hens is
-## still tapped.
-const CARD_FINGER := 12.0
-const CARD_POINTER := 8.0
+## How near the point on the screen (pixels of the world image) an animal's middle must be drawn for a tap to be a tap
+## on it (tame_at, tended_at), by a finger or a pointer: nearer than for a shot, so the ground of a yard full of hens
+## is still tapped. The middle of a small one is a point BEAST_MIDDLE (world units) over its feet, of a bigger one as
+## much of its body as is farther than that from its edges.
+const BEAST_FINGER := 12.0
+const BEAST_POINTER := 8.0
+const BEAST_MIDDLE := 0.3
 
 
-## The tame animal drawn nearest screen point `pos` whose card a tap there opens (AnimalCard), null for none. Not
-## with its food in the hand, shears for its grown wool or a weapon: those act on it (WorldActions.dig_at). And not
-## where a thing to take or open is drawn nearer the point.
-func tame_at(pos: Vector2):
-	if game.wildlife == null or game.player == null or not Tools.weapon(held()).is_empty():
+## The animal tapped at screen point `pos`, of those `may` (a call of one) lets through: the one whose middle is drawn
+## nearest, null for none and where a thing to take or open is drawn nearer the point.
+func _beast_at(pos: Vector2, may: Callable):
+	if game.wildlife == null or game.player == null:
 		return null
 	var view = game.view
 	var vp_pos: Vector2 = (pos - view.container.global_position) / view.view_scale
 	var best: Variant = null
-	var best_d: float = CARD_FINGER if touch else CARD_POINTER
+	var best_d: float = BEAST_FINGER if touch else BEAST_POINTER
 	for a in game.wildlife.animals:
-		if a.owner < 0 or a.gone:
+		if a.gone or a.flying or not may.call(a):
 			continue
-		var d: float = view.image_of(a.pos + Vector3(0.0, a.lift + 0.3, 0.0)).distance_to(vp_pos)
+		var body: Vector2 = game.creatures.looks[a.kind].body
+		var low: Vector2 = view.image_of(a.pos + Vector3(0.0, a.lift + BEAST_MIDDLE, 0.0))
+		var top: Vector2 = view.image_of(a.pos + Vector3(0.0, a.lift + maxf(BEAST_MIDDLE, body.y - BEAST_MIDDLE), 0.0))
+		var half := maxf(0.0, body.x * 0.5 - BEAST_MIDDLE) * PixelView.PIXELS_PER_UNIT
+		# Of two bodies under the finger the one whose middle is nearer.
+		var d := vp_pos.distance_to(Vector2(clampf(vp_pos.x, low.x - half, low.x + half), clampf(vp_pos.y, top.y, low.y))) \
+				+ 0.01 * vp_pos.distance_to((low + top) * 0.5)
 		if d < best_d:
 			best_d = d
 			best = a
 	if best == null:
 		return null
-	var spec: Dictionary = AiRules.SPECIES[best.kind]
-	if held() in spec.tame_food or (spec.wool != "" and best.gives >= 10 and Tools.shears(Items.get_item(held()))):
-		return null
 	var thing: Dictionary = game.gathering.target_at(pos)
 	if thing.has("at") and view.image_of(thing.at).distance_to(vp_pos) < best_d:
 		return null
 	return best
+
+
+## The tame animal under screen point `pos` whose card a tap there opens (AnimalCard), null for none. Not with a
+## weapon in the hand or what acts on the animal (tended_at).
+func tame_at(pos: Vector2):
+	if not Tools.weapon(held()).is_empty():
+		return null
+	var a: Variant = _beast_at(pos, func(b) -> bool: return b.owner >= 0)
+	return a if a != null and not _acts_on(a) else null
+
+
+## The animal under screen point `pos` a tap there tends with what the hand in use holds (WorldActions.tend), null
+## for none: its food, or shears for its grown wool. A wild one only within the hand's reach: walked up to, it runs.
+func tended_at(pos: Vector2):
+	return _beast_at(pos, func(b) -> bool: return _acts_on(b) and (b.owner >= 0 or _within_tending(b)))
+
+
+## Whether what the hand in use holds is food for animal `a`, or shears for the wool it has grown.
+func _acts_on(a) -> bool:
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	return held() in spec.tame_food or (a.owner >= 0 and spec.wool != "" and a.gives >= 10 and Tools.shears(Items.get_item(held())))
+
+
+## How near its middle the hand reaches animal `a`, world units over the ground (WorldActions.tended).
+func _tend_reach(a) -> float:
+	return WorldActions.TEND_REACH + a.radius
+
+
+func _within_tending(a) -> bool:
+	return Vector2(a.pos.x - game.player.position.x, a.pos.z - game.player.position.z).length() <= _tend_reach(a)
+
+
+## Tends animal `a`, tapped at `pos` with hand `hand`, with what it holds, once a tap (tended_at): beyond its reach
+## the body walks up to it first (TapWalk).
+func _tend_with(hand: int, a, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
+	if not _within_tending(a) and tap_walk.worth(a.pos, _tend_reach(a)):
+		tap_walk.start(a.pos, _tend_reach(a), Vector3i((a.pos / CELL).floor()), _tend_again.bind(hand, a.id))
+		return
+	_start_stroke(button, pos, true, a)
+
+
+func _tend_again(hand: int, id: int) -> void:
+	var a = game.wildlife.by_id(id)
+	if a == null or a.gone:
+		return
+	if hand != active:
+		set_active(hand)
+	_start_stroke(MOUSE_BUTTON_LEFT, game.view.screen_of(a.pos), true, a)
 
 
 ## Asks `what` (WorldActions.ASKS) of tame animal `a`: a hand wanted (stroked, taken up) beyond its reach, the
