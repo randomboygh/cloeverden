@@ -552,6 +552,10 @@
       item: tools:kite
     - description: "[core.tips.photo]"
       icon: photo
+    - description: "[core.tips.cards]"
+      icon: cards
+    - description: "[core.tips.card_wall]"
+      item: card
 - id: tips_travel
   title: "[core.guide.tips_travel]"
   order: 11

@@ -883,6 +883,7 @@ func _player_rows() -> Array:
 		_section("go", "[actions]"),
 		# Tools and the land's marks are given and cleared by requests, as the other actions.
 		{"action": "[give_tools]", "do": func() -> void: s.give_tools(), "works": s.may_cheat()},
+		{"action": "[give_cards]", "do": func() -> void: s.give_cards(), "works": s.may_cheat()},
 		{"action": "[gentle_death]", "do": func() -> void: s.slow_death(), "works": s.may_cheat()},
 		{"action": "[to_the_place_of_the]", "do": func() -> void: s.go_to_death(), "works": s.may_cheat()},
 		{"action": "[clear_territory]", "do": func() -> void: s.clear_land(), "confirm": true,

@@ -761,7 +761,7 @@ func _look_page() -> void:
 	row = _flow()
 	row.add_theme_constant_override("h_separation", 2)
 	row.add_theme_constant_override("v_separation", 2)
-	for n: String in UiStyle.ICONS:
+	for n: String in UiStyle.ICONS.keys() + load(UiStyle.LATER).ICONS.keys():
 		row.add_child(TabRow.icon_button(UiStyle.icon(n), n, say.bind(n)))
 
 

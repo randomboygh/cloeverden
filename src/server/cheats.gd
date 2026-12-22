@@ -40,6 +40,7 @@ const FIRE_TREES := 10
 const FIRE_REACH := 16
 const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Cards := preload("res://src/shared/content/cards.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 
@@ -193,6 +194,15 @@ static func give_kit(who) -> void:
 				if inv.slots[i] != null and inv.slots[i][0] == id:
 					who.wear(i)
 					break
+
+
+## Puts every collectible card (Cards) into the album of `who` in each grade it lacks, sketches enough for the next one,
+## to look at them all and try putting one together (Protocol.ALBUM_KIT, «Выдать все карточки»).
+static func give_cards(who) -> void:
+	for r: Dictionary in Cards.ALL:
+		for g in Cards.GRADES.size():
+			for i in (Cards.SAME if g == 0 else 1) - who.album.count(r.id, g):
+				who.album.put_in(r.id, g, int(who.clock.now()))
 
 
 static func _give_blocks(who) -> void:

@@ -38,6 +38,8 @@ const Works := preload("res://src/client/ui/editor/works.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
+const Cards := preload("res://src/shared/content/cards.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
@@ -1386,7 +1388,9 @@ func _every_window(main: Node) -> void:
 		for id in book.ids_of(t):
 			book.open_card(book.CARD_OF[t], str(id))
 			cards += 1
-			if book.card_box.get_child_count() == 0 or book.card.is_empty():
+			# A collectible card has a page of its own (AlbumCard) in the place of the box the others are laid in.
+			var page: Control = book.card_page if t == "album" else book.card_box
+			if not page.is_visible_in_tree() or page.get_child_count() == 0 or book.card.is_empty():
 				empty.append(str(id))
 			if cards % 25 == 0:
 				var raw := Lang.keys_shown(book)
@@ -2414,6 +2418,52 @@ func _book_by_double_tap(main: Node) -> void:
 	books = hud.get_children().filter(func(c: Node) -> bool: return c.has_method("open_card") and c.visible)
 	_check(books.is_empty() and hud.bag.taken_from == null, "two slow taps choose and let go, no card")
 	hud.toggle_bag()
+	await _frames(2)
+
+
+## The album of collectible cards by hand (KnowledgeBook's tab «Карточки», AlbumCard, CardViewer): a card put together by
+## its button, looked at on the whole screen, taken out into the bag and put into the album again from there.
+func _album_by_hand(main: Node) -> void:
+	var hud = main.hud
+	var mine = main.host.player.album
+	var id: String = Cards.ALL[0].id
+	mine.add_parts(id, Cards.PARTS - mine.parts(id), 1)
+	await _wait_ms(300)
+	var book: Control = hud.open_book()
+	book.show_tab("album")
+	book.open_card("card", id)
+	await _frames(2)
+	var page: Control = book.card_page
+	page._make.pressed.emit()
+	await _frames(2)
+	_check(mine.count(id, 0) == 1 and mine.parts(id) == 0 and main.character.album.count(id, 0) == 1 and page.grade == 0,
+		"the button of a card's page puts its parts together and shows the card: %s" % [main.character.album.of(id)])
+	page.looked.emit(id, 0)
+	await _frames(2)
+	var whole: Control = hud.card_window
+	_check(whole != null and whole.visible and whole.stage.size.y > root.size.y / root.content_scale_factor * 0.4,
+		"a tap on it shows it on the whole screen")
+	if whole != null:
+		whole.close()
+	page._take.pressed.emit()
+	await _frames(2)
+	book.close()
+	await _wait_ms(300)
+	var bag = main.character.inventory
+	var at: int = bag.slots.find_custom(func(s: Variant) -> bool: return s != null and CardThings.is_card(s[0]))
+	_check(hud.card_window == null and at >= 0 and CardThings.read(Inventory.text_of(bag.slots[at])) == [id, 0]
+		and mine.count(id, 0) == 0, "taken out of the album it is a thing in the bag: %s" % [bag.slots[at] if at >= 0 else null])
+	if not hud.bag.visible:
+		hud.toggle_bag()
+	hud.bag.show_tab("bag")
+	await _frames(3)
+	hud.bag.let_go()
+	hud.bag.tap_slot(at)
+	hud.bag._use.pressed.emit()
+	await _wait_ms(300)
+	_check(mine.count(id, 0) == 1 and bag.count(CardThings.item()) == 0, "and the bag's button puts it into the album again")
+	hud.toggle_bag()
+	mine.from_dict({})
 	await _frames(2)
 
 
@@ -4875,6 +4925,10 @@ func _run_save() -> void:
 	main.session.plans.changed.emit(ghost, "materials:planks")
 	# How much is left until the next finds (Finds, decision 240).
 	main.host.player.finds.left = {"resources:flint": 1.25, "materials:chalk": 0.5}
+	# Their album of cards (Album): parts, a card put together, a part that fits any card.
+	main.host.player.album.add_parts("core:bear", 6, 2)
+	main.host.player.album.make("core:bear", 0)
+	main.host.player.album.add_wild()
 	# Their melodies: the first of the bundles' deleted, one of their own written past the last.
 	var presets := Music.mine(main.host.player).size()
 	_check(main.session.music.delete(main.host.player, 0) and main.session.music.save(main.host.player, presets - 1,
@@ -5009,6 +5063,9 @@ func _run_server_store() -> void:
 	_check(main.host.player.inventory.count("resources:branch") == 7, "the character's bag comes back")
 	_check(main.host.player.finds.left == {"resources:flint": 1.25, "materials:chalk": 0.5},
 		"how much is left until the next finds comes back (%s)" % [main.host.player.finds.left])
+	_check(main.host.player.album.of("core:bear") == [2, 1, 0, 0, 0, 0, 1, 2] and main.host.player.album.wild == 1
+		and main.character.album.of("core:bear") == main.host.player.album.of("core:bear") and main.character.album.wild == 1,
+		"the album of cards comes back, in the player's own game too: %s, %s" % [main.host.player.album.of("core:bear"), main.character.album.have])
 	_check(melodies.size() > 1 and melodies[-1].title == "Своя" and Music.mine(main.host.player) == melodies
 		and main.instruments.mine == melodies, "the melodies come back, in the music window's list too: %d, %d in the list, of %d" % [
 		Music.mine(main.host.player).size(), main.instruments.mine.size(), melodies.size()])
@@ -5239,6 +5296,7 @@ func _run_clear_data() -> void:
 	_sleep_under_buttons(main)
 	await _chest_by_touch(main)
 	await _book_by_double_tap(main)
+	await _album_by_hand(main)
 	await _tip_by_hold(main)
 	await _tip_by_key(main)
 	await _book_marks(main)
