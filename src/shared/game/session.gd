@@ -283,7 +283,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 ## WorldGen "settings" and bundles "mods"; `created` as the save read had it, "" for now;
 ## seconds `played` over all runs), the bundles known, the numberings of its chunks, the
 ## clock, the things placed, the land, the plans, the tamed animals, the boats, the holes
-## in the ice, the decay and nature's light layer (WorldData.lights_to_list); on a server (`server`) also SERVER_PARTS. A caller adds only
+## in the ice, the decay, nature's light layer (WorldData.lights_to_list) and the start (WorldGen.take_start); on a server (`server`) also SERVER_PARTS. A caller adds only
 ## its own keys (the server's next player's number). Without `with_placed` the things
 ## placed are left out, for a caller that writes them itself (ServerStore keeps the text
 ## of each thing unchanged since its last save, audit NET-4).
@@ -314,6 +314,9 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool, wi
 		"decay": decay.to_dict(),
 		"nature": world.lights_to_list(clock.now()),
 	}
+	var start: Array = gen.start_to_saved()
+	if not start.is_empty():
+		out.spawn = start
 	if with_placed:
 		out.placed = placed.to_list()
 	if server:

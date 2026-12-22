@@ -25,7 +25,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `put_from_bag`, `take_up`, `put_out`, `light`, `feed`, `destroy`, `stations_near` (with `who`: only the
   stations whose claim gives it «chests»), `stores_near` (the things that store within a reach, nearest first, with
   `who` only those it may open, with `plain` only the ordinary chests: `Items.is_chest`, a chest, a cupboard, a barrel, a
-  safe, but no rack, compost bin, fermenting barrel, hive, trap or box for travellers, whose item has a field of
+  safe, but no rack, furnace, compost bin, fermenting barrel, hive, trap or box for travellers, whose item has a field of
   `Items.MORE_THAN_CHEST`; a new field that makes a store more than a chest goes into that list) and `chests_near` (what
   they hold, all of them): crafting, building and fires take from everything that stores (`Stock.of`), but where the
   player did not name the store things go only into an ordinary chest (`Requests._chests_beyond`, `Workshop._receive`;
@@ -54,7 +54,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   below (`CraftPanel._draw_fuel`; unavailable at a burnt-out one, a full one or with no fuel in the bag or the chests near, in
   the hint — how much longer to burn). The furnaces (kiln, forge, bloomery) are such fires in a hearth of their
   own (`is_hearth`), set down cold (`fuel_start` 0): only while one burns is anything made at it
-  (`stations_near` asks `lit`); its flames and light are at its item's `flame` (voxels of its model, turned with it;
+  (`works_at`, which `stations_near` asks, wants it `lit`), standing by it or left there as a batch (`left_at`, [workshop.md](workshop.md)); its flames and light are at its item's `flame` (voxels of its model, turned with it;
   the light `light_lift` over them, `Props._add_fire`), and its model's voxels marked glowing (`GLOW_ALPHA` in the
   PNG, `VoxelModel.glowing`) are cold soot while it is out (`VoxelModel.cold`, `Props._model_of`); solid through `WorldData.blockers`; a new world starts with the start
   camp at the spawn (`start_camp` by `Starts.START.camp`: a campfire, a chest — the patch of the chest's
@@ -105,7 +105,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   quarter turn; a board on a wall is not turned) — by the right «build», the requests `sign_write`,
   `sign_turn`; a changed sign is placed anew (`_renew`: `removed`, `added`), so the copies and the save get it
   as an ordinary thing. A board (`wall`) is placed only at a wall (`ON_WALL`: a solid cell next to it at the
-  same level) with its back to it (`wall_turn`). A taken sign carries the inscription away: `Placed.take_up`
+  same level) with its back to it (`wall_turn`: the wall behind the cells it fills, not behind its north-west cell,
+  so in a corner a wide one keeps to the wall it is put to). A taken sign carries the inscription away: `Placed.take_up`
   puts it into a bag cell as the sixth field (`Inventory.text_of`, `[id, n, worn, null, q, text]`), such a
   stack combines only with the same inscription, is not mixed in sorting, is saved, lies on the ground
   (`drop_data` with `text`) and in a chest; `_set_down` places the sign with this inscription. In the bag

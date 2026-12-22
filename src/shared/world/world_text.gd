@@ -6,7 +6,8 @@ extends RefCounted
 ## not stringify every chest each time. `due` says whether world.json needs writing at all:
 ## when a part but the clock (CLOCK_PARTS) changed since it was last written (`written`),
 ## else at the latest WORLD_EVERY seconds after that (a crash loses at most that much of
-## the clock).
+## the clock). Single player's record of the player is made so too (`parts_of`, `joined`):
+## the melodies, most of its text, seldom change.
 
 ## world.json is written again at the latest this many seconds after the last time when
 ## only the clock moved (CLOCK_PARTS).
@@ -18,7 +19,7 @@ const CLOCK_PARTS := ["sky", "played", "saved"]
 var since := 0.0
 ## The parts of world.json last written but CLOCK_PARTS, as JSON text by name.
 var _written := {}
-## The JSON text of each part of world.json as last made, by name: [hash of its data, text].
+## The JSON text of each part as last made (parts_of), by name: [hash of its data, text].
 var _part_texts := {}
 ## The JSON text of each thing placed as last made, by _thing_key: [cell, item, text].
 var _thing_texts := {}
@@ -30,20 +31,27 @@ func tick(delta: float) -> void:
 
 
 ## The JSON text of each part of world.json (`d`, without "placed", and the things of
-## Placed `placed`), by name: the text made before when the part's data hashes the same.
+## Placed `placed`), by name (parts_of).
 func texts_of(d: Dictionary, placed) -> Dictionary:
+	var rest := d.duplicate()
+	rest.erase("placed")
+	var out := parts_of(rest)
+	out.placed = _placed_text(placed)
+	return out
+
+
+## The JSON text of each part of `d`, by name: the text made before when the part's data
+## hashes the same.
+func parts_of(d: Dictionary) -> Dictionary:
 	var out := {}
 	var kept := {}
 	for name: String in d:
-		if name == "placed":
-			continue
 		var h := hash(d[name])
 		var was: Array = _part_texts.get(name, [])
 		var text: String = was[1] if not was.is_empty() and was[0] == h else JSON.stringify(d[name])
 		kept[name] = [h, text]
 		out[name] = text
 	_part_texts = kept
-	out.placed = _placed_text(placed)
 	return out
 
 
@@ -59,7 +67,7 @@ func written(parts: Dictionary) -> void:
 	since = 0.0
 
 
-## world.json's text from its parts' JSON texts (texts_of), the names in order.
+## The JSON text of the whole from its parts' texts (texts_of, parts_of), the names in order.
 static func joined(parts: Dictionary) -> String:
 	var names := parts.keys()
 	names.sort()

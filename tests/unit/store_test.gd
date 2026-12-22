@@ -6,6 +6,7 @@ const OldSaves := preload("res://src/client/old_saves.gd")
 const SavesFile := preload("res://src/client/ui/saves_file.gd")
 const AndroidFiles := preload("res://src/client/ui/android_files.gd")
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
+const WorldText := preload("res://src/shared/world/world_text.gd")
 
 
 ## What ServerStore.save asks of the server: nobody in the world.
@@ -25,6 +26,7 @@ func run() -> void:
 	_test_backup()
 	_test_commit()
 	_test_writer()
+	_test_parts()
 	_test_server_parts()
 	_test_migrations()
 	_test_old_saves()
@@ -180,6 +182,8 @@ func _test_save() -> void:
 	_check(WorldStore.world_dir(42, {"caves": 0, "swamps": 1}) == WorldStore.root + "/42-111110w1", "and its swamps")
 	_check(WorldStore.world_dir(42, {"caves": 0, "drylands": 1}) == WorldStore.root + "/42-111110d1", "and its dry lands")
 	_check(WorldStore.world_dir(42, {"caves": 0, "springs": 1}) == WorldStore.root + "/42-111110f1", "and its springs")
+	_check(WorldStore.world_dir(42, {"caves": 0, "start": 77}) == WorldStore.root + "/42-111110p77", "and the biome it starts in")
+	_check(WorldStore.world_dir(42, {"caves": 0, "start": 0}) == WorldStore.root + "/42-111110", "but not the usual start")
 	_check(WorldStore.world_dir(42, {"caves": 0, "relief": 1, "climate": 1}) == WorldStore.root + "/42-111110r1c1", "and its climate")
 	store.erase()
 	_check(not DirAccess.dir_exists_absolute("user://test_saves/save"), "a save is erased")
@@ -432,7 +436,7 @@ func _test_writer() -> void:
 		var w := SaveWriter.new(store)
 		w.chunk(key, d)
 		w.map(Vector2i(1, 2), PackedByteArray([1, 2, 3]))
-		w.json("players/a.json", {"id": 2.0}, true)
+		w.json("players/a.json", {"id": 2.0})
 		w.world({"seed": "42", "format": str(WorldStore.FORMAT)}, {"seed": 42})
 		w.start(thread)
 		_check(w.threaded == (thread and SaveWriter.can_thread()), "a worker thread writes it only where there are threads")
@@ -469,6 +473,22 @@ func _test_writer() -> void:
 	_check(files[true] == files[false] and files[true] == "{\"format\":%d,\"seed\":42}" % WorldStore.FORMAT,
 		"both write the same world.json: %s" % files[true])
 	DirAccess.remove_absolute(old_path)
+
+
+## The text of a record made part by part (WorldText.parts_of, joined: world.json's, single player's record of the
+## player) is the text of the whole, whatever changed since the last time; a part's is made again only when it changed.
+func _test_parts() -> void:
+	var text := WorldText.new()
+	var d := {"position": [1.5, 0.0, -2.0], "melodies": [{"title": "a \"b\"", "steps": 8}], "bag": {"z": 1, "a": null}}
+	_check(WorldText.joined(text.parts_of(d)) == JSON.stringify(d), "the parts' texts joined are the whole's")
+	d.position[0] = 2.5
+	d.melodies.append({"title": "c", "steps": 16})
+	_check(WorldText.joined(text.parts_of(d)) == JSON.stringify(d), "parts changed since are made again")
+	text._part_texts.melodies[1] = "[]"
+	d.position[0] = 3.5
+	_check(text.parts_of(d).melodies == "[]" and text.parts_of(d).position == "[3.5,0.0,-2.0]", "the others are not")
+	d.erase("melodies")
+	_check(WorldText.joined(text.parts_of(d)) == JSON.stringify(d), "a part gone leaves none of its text")
 
 
 ## The server's save writes world.json only when a part of it but the clock changed (or

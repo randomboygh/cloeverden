@@ -2419,8 +2419,9 @@ func _test_dye() -> void:
 	shop.update(0.1)
 	var at: int = a.inventory.slots.find(a.inventory.slots.filter(func(s) -> bool: return s != null and s[0] == "tools:fiber_tunic").front())
 	_check(at >= 0 and Inventory.dye_of(a.inventory.slots[at]) == dye, "the tunic made is dyed black")
-	# With its parts made first (the player's switch): a dye "" for none, the switch a bool.
-	_check(req.handle(Protocol.request(Protocol.CRAFT, 207, [r, 1, "", true]))[1] == null and req.handle(Protocol.request(Protocol.CRAFT, 208, [r, 1, "", 3]))[1] == null, "the parts' mode is a number of the three")
+	# With its parts made first (the player's switch) or as a batch: a dye "" for none, the way a number.
+	_check(req.handle(Protocol.request(Protocol.CRAFT, 207, [r, 1, "", true]))[1] == null and req.handle(Protocol.request(Protocol.CRAFT, 208, [r, 1, "", 4]))[1] == null
+		and req.handle(Protocol.request(Protocol.CRAFT, 209, [r, 1, "", -1]))[1] == null, "the way it is made is a number of the four")
 	_check(req.handle(Protocol.request(Protocol.CRAFT, 211, [r, 1, "nothing:at_all", 1]))[1] == null, "with the parts a dye there is not is refused too")
 	_check(req.handle(Protocol.request(Protocol.CRAFT, 212, [r, 1000000, "", 1]))[1] is int and shop.queue.jobs.size() <= CraftQueue.MAX_RUNS
 		and shop.queue.groups().size() <= CraftQueue.MAX_JOBS, "with the parts no more is queued than the queue holds")
@@ -2690,6 +2691,20 @@ func _test_server_args() -> void:
 	cfg = Config.new()
 	cfg.take_args(PackedStringArray(["--password"]))
 	_check(cfg.password == "" and before == Config.PORT, "a --password with nothing after it leaves the server open, as without it")
+	# The biome a new world starts in, by its id in the file or by its number, as the game's window writes it.
+	var path := "user://test_start_server.cfg"
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string("[world]\nstart=\"biomes:taiga\"\n")
+	file.close()
+	cfg = Config.new()
+	cfg.read(path)
+	var taiga: int = Biomes.number_of("biomes:taiga")
+	cfg.write(path)
+	var again := Config.new()
+	again.read(path)
+	DirAccess.remove_absolute(path)
+	_check(cfg.settings.start == taiga and again.settings.start == taiga and Config.new().settings.start == 0,
+		"server.cfg names the biome the world starts in")
 
 
 ## Every kind of request the server answers, sent with junk arguments as a hostile socket
