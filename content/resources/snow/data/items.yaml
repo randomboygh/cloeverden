@@ -8,9 +8,58 @@
   place: snow
   drink: 4
   chills: 4
-# Ice in the bag: placed as an ice cell.
+# Ice in the bag: placed as an ice cell; carved with a knife ("Tools", the "Ice carving" bundle).
 - id: ice
   title: "[resources.items.ice]"
+  description: "[resources.items.ice.about]"
   weight: 1.0
   stack: 20
   place: ice
+# What the cold lands give (backlog 2х item 2): lies on the tundras and the ice waste as deposits and a berry
+# (data/plants.yaml) and is made into things by "Tools" (the "Mammoth ivory", "Ice carving" and "Soapstone" bundles) and
+# "Plants" ("Northern fare"). Mammoth ivory: a find in the walls of a glacier too (`finds` of the ice,
+# data/materials.yaml), only under a steel pickaxe there (found_power).
+- id: mammoth_tusk
+  title: "[resources.items.mammoth_tusk]"
+  description: "[resources.items.mammoth_tusk.about]"
+  weight: 4.0
+  stack: 4
+  model: mammoth_tusk
+  icon: mammoth_tusk
+  found_in: [biomes:glacier]
+  found_power: 6
+- id: soapstone
+  title: "[resources.items.soapstone]"
+  description: "[resources.items.soapstone.about]"
+  weight: 1.0
+  stack: 20
+  model: soapstone
+  icon: soapstone
+- id: golden_root
+  title: "[resources.items.golden_root]"
+  description: "[resources.items.golden_root.about]"
+  weight: 0.1
+  stack: 20
+  model: golden_root
+  icon: golden_root
+# Cloudberries keep fresh longer than any other berry (spoils: 30 days).
+- id: cloudberry
+  title: "[resources.items.cloudberry]"
+  description: "[resources.items.cloudberry.about]"
+  groups: [berries]
+  weight: 0.05
+  stack: 50
+  food: 3
+  spoils: 30
+  rots_to: core:rot
+  model: cloudberry
+  icon: cloudberry
+  anim: eat
+- id: cloudberry_seeds
+  title: "[resources.items.cloudberry_seeds]"
+  description: "[resources.items.cloudberry_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: cloudberry_seeds
+  icon: cloudberry_seeds
+  crop: sown_cloudberry

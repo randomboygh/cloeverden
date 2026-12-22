@@ -106,7 +106,8 @@ func _report() -> String:
 	return "\n".join(out) + "\n"
 
 
-## The tool items of class `kind`, weakest first (by power, then by swing the slower first).
+## The tool items of class `kind`, weakest first (by power, then by swing the slower first, then the one that
+## wears out sooner).
 func _of_class(kind: String) -> Array:
 	var out: Array = []
 	for id in Items.IDS:
@@ -116,7 +117,19 @@ func _of_class(kind: String) -> Array:
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if a.power != b.power:
 			return a.power < b.power
-		return a.swing > b.swing)
+		if a.swing != b.swing:
+			return a.swing > b.swing
+		return a.durability < b.durability)
+	return out
+
+
+## The tools of class `kind`, one for each strength and pace of its blow: one that only lasts longer than the tool
+## before it (an ivory handle) would say the same numbers again.
+func _paces(kind: String) -> Array:
+	var out: Array = []
+	for it: Dictionary in _of_class(kind):
+		if out.is_empty() or out[-1].power != it.power or out[-1].swing != it.swing:
+			out.append(it)
 	return out
 
 
@@ -168,7 +181,7 @@ func _chopping() -> Array:
 		"Blows = ⌈the tree's toughness / the axe's power⌉; time = blows × the axe's blow × the skill's pace (S10 twice as fast);",
 		"stamina = blows × the swing's cost (%d) × the skill's share (S10 %d%% cheaper). The felling skill does not change the blows:" % [roundi(Vitals.COSTS.chop), roundi(Skills.of_role("chop").effort * 100.0)],
 		"the axes differ the same at any level, and the levels the same with any axe.", ""]
-	var axes := _of_class("axe")
+	var axes := _paces("axe")
 	var s0 := _at(0)
 	var s10 := _at(Skills.of_role("chop").levels)
 	var head := "| Tree | Toughness |"
@@ -222,7 +235,7 @@ func _digging() -> Array:
 		"Seconds a cell = blow × max(1, toughness / power) × the skill's pace; «—» the tool does not take it (hardness above",
 		"the power, or not the class). Hands dig soft ground %s times slower than their swing." % _f(Tools.HAND.slow, 1), ""]
 	for kind in ["pickaxe", "shovel"]:
-		var tools: Array = _of_class(kind)
+		var tools: Array = _paces(kind)
 		if kind == "shovel":
 			tools.push_front(Tools.HAND)
 		var s0 := _at(0)
@@ -261,7 +274,7 @@ func _hunting() -> Array:
 		"in a row × swing × pace (no chase: a wounded beast flees %s s). Beasts do not hit the player: a fight with them is time and a chase." % _f(8.0, 0), ""]
 	var weapons: Array = []
 	for kind in ["sword", "knife", "spear", "sling", "bow"]:
-		weapons.append_array(_of_class(kind))
+		weapons.append_array(_paces(kind))
 	weapons.push_front(Tools.HAND)
 	var s0 := _at(0)
 	var s10 := _at(hunt.levels)
@@ -300,7 +313,7 @@ func _pvp() -> Array:
 	out.append("|---|---|---|---|---|")
 	var weapons: Array = [Tools.HAND]
 	for kind in ["sword", "knife", "spear", "sling", "bow"]:
-		weapons.append_array(_of_class(kind))
+		weapons.append_array(_paces(kind))
 	for w: Dictionary in weapons:
 		var dmg := maxi(1, w.power) * rules.pvp_damage
 		var hits := ceili(Vitals.MAX / dmg)
@@ -350,7 +363,7 @@ func _stamina() -> Array:
 	out.append("|---|---|---|---|---|---|")
 	for action: String in WORK_OF:
 		var role: String = WORK_OF[action][0]
-		var tools: Array = _of_class(WORK_OF[action][1])
+		var tools: Array = _paces(WORK_OF[action][1])
 		if action != "chop":
 			tools.push_front(Tools.HAND)
 		var s0 := _at(0)
@@ -587,7 +600,8 @@ func _food() -> Array:
 		var it := Items.get_item(id)
 		if it.food > 0.0:
 			foods.append(it)
-	foods.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.food > b.food)
+	# Of one satiety by name: the sort keeps no order of its own, and a new food would shuffle them all.
+	foods.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.food > b.food or (a.food == b.food and a.id < b.id))
 	for it: Dictionary in foods:
 		var spoils: float = it.get("spoils", 0.0)
 		out.append("| %s | %d | %d | %d | %s | %s | %s | %d |" % [Lang.t(it.title), roundi(it.food), roundi(it.heal), roundi(it.get("drink", 0.0)),

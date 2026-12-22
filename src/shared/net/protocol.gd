@@ -543,7 +543,8 @@ const PROP_GONE := "prop_gone"
 const PROP_LIT := "prop_lit"
 ## A door was opened or shut: [cell, open] (Placed.opened).
 const PROP_OPENED := "prop_opened"
-## What a campfire has left to burn: [cell, seconds] (Placed.fuel_changed).
+## What a campfire has left to burn: [cell, seconds], and for a stove whose stone takes the heat in how many seconds
+## it would warm on with no fire: [cell, seconds, seconds] (Placed.fuel_changed, stone_warmth).
 const PROP_FUEL := "prop_fuel"
 ## What a rain catcher holds: [cell, water] (Placed.water_changed).
 const PROP_WATER := "prop_water"

@@ -10,6 +10,7 @@ const SeasonalArt := preload("res://tools/art/voxel_seasonal_art.gd")
 const InsectArt := preload("res://tools/art/voxel_insect_art.gd")
 const TrainingArt := preload("res://tools/art/voxel_training_art.gd")
 const FigurineArt := preload("res://tools/art/voxel_figurine_art.gd")
+const NorthArt := preload("res://tools/art/voxel_north_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxel_scarecrow_art.gd")
 const BottleArt := preload("res://tools/art/voxel_bottle_art.gd")
 const NoteArt := preload("res://tools/art/voxel_note_art.gd")
@@ -128,6 +129,12 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return SeasonalArt.spruce_garland()
 		"figurine_shelf":
 			return FigurineArt.shelf()
+		"tusk_arch":
+			return NorthArt.arch()
+		"ice_swan", "ice_mammoth", "ice_deer":
+			return NorthArt.sculpture(kind)
+		"soapstone_stove":
+			return NorthArt.stove()
 		"scarecrow":
 			return ScarecrowArt.scarecrow()
 		"pumpkin_scarecrow":
@@ -243,6 +250,26 @@ static func drop(model: String) -> VoxelModel:
 		"figurine_hare", "figurine_duck", "figurine_horse", "figurine_person", "figurine_fox", "figurine_deer", \
 				"figurine_bear":
 			return FigurineArt.figurine(model)
+		"mammoth_tusk":
+			return NorthArt.tusk()
+		"ivory_axe", "ivory_pickaxe", "ivory_shovel", "ivory_knife", "ivory_sword":
+			return NorthArt.with_ivory(drop(model.replace("ivory_", "steel_")))
+		"ivory_mammoth", "ivory_seal", "ivory_owl":
+			return NorthArt.figurine(model)
+		"ice_lantern", "ice_lantern_empty":
+			return NorthArt.lantern(model == "ice_lantern_empty")
+		"soapstone_lamp", "soapstone_lamp_empty":
+			return NorthArt.lamp(model == "soapstone_lamp_empty")
+		"soapstone":
+			return NorthArt.soapstone()
+		"berry_ice":
+			return NorthArt.berry_ice()
+		"cloudberry":
+			return NorthArt.cloudberries()
+		"golden_root":
+			return NorthArt.golden_root()
+		"golden_root_tea":
+			return _mug(Color(0.88, 0.62, 0.2), false)
 		"log":
 			return _log()
 		"branch":
@@ -359,7 +386,7 @@ static func drop(model: String) -> VoxelModel:
 		"smoker":
 			return _smoker()
 		"blueberry_jam", "raspberry_jam", "currant_jam", "cranberry_jam", "rosehip_jam", "rowan_jam", "cherry_jam", "apple_jam", \
-				"pear_jam", "plum_jam":
+				"pear_jam", "plum_jam", "cloudberry_jam":
 			return _jam(JAMS[model])
 		"mead_wort":
 			return _jug(Color(0.9, 0.68, 0.28))
@@ -3738,11 +3765,11 @@ static func _lantern(empty := false, sulfur := false) -> VoxelModel:
 	return m
 
 
-## The jams of the "Beekeeping" bundle: the colour of each, as its berry's.
+## The jams of the "Beekeeping" and the "Northern fare" bundles: the colour of each, as its berry's.
 const JAMS := {"blueberry_jam": Color(0.24, 0.26, 0.5), "raspberry_jam": Color(0.72, 0.18, 0.3),
 	"currant_jam": Color(0.22, 0.12, 0.24), "cranberry_jam": Color(0.7, 0.16, 0.16), "rosehip_jam": Color(0.76, 0.3, 0.16),
 	"rowan_jam": Color(0.86, 0.42, 0.14), "cherry_jam": Color(0.5, 0.1, 0.14), "apple_jam": Color(0.86, 0.7, 0.3),
-	"pear_jam": Color(0.78, 0.52, 0.2), "plum_jam": Color(0.36, 0.14, 0.34)}
+	"pear_jam": Color(0.78, 0.52, 0.2), "plum_jam": Color(0.36, 0.14, 0.34), "cloudberry_jam": Color(0.94, 0.58, 0.16)}
 
 
 ## A swarm of bees, a clump hanging together: dark bodies with yellow bands.
