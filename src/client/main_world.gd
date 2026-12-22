@@ -139,7 +139,7 @@ func start_world() -> void:
 	save.track("vitals", host.player.vitals)
 	save.track("character", host.player)
 	save.track("knowledge", host.workshop.knowledge)
-	save.track("crafting", host.workshop.queue)
+	save.track("crafting", host.workshop)
 	save.track("skills", host.player.skills)
 	save.track("finds", host.player.finds)
 	save.track("album", host.player.album)

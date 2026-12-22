@@ -95,7 +95,7 @@ func _placed_text(placed) -> String:
 			var key := _thing_key(e)
 			var was: Variant = _thing_texts.get(key)
 			if was == null or was[0] != e.cell or was[1] != e.item:
-				was = [e.cell, e.item, JSON.stringify(placed.record(e))]
+				was = [e.cell, e.item, JSON.stringify(placed.saved(e))]
 			kept[key] = was
 			texts.append(was[2])
 	_thing_texts = kept

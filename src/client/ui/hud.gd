@@ -80,6 +80,8 @@ func _ready() -> void:
 	add_child(glass)
 	cards = EntryCards.new(self)
 	add_child(cards)
+	late = LateNotices.new(self)
+	add_child(late)
 	GlintLines.set_screen([_left] + fader.parts(), fader.others())
 
 
