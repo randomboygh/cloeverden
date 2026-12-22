@@ -257,7 +257,8 @@ func _init(g) -> void:
 
 func _ready() -> void:
 	marks = BookMarks.new(game)
-	marks.start(all_keys(game))
+	if not marks.opened:
+		marks.start(all_keys(game))
 	_knows = game.workshop.knowledge
 	_built = _built_of()
 	_known = {}

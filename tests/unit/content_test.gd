@@ -846,18 +846,28 @@ func _test_crafting() -> void:
 	var copy := Knowledge.new()
 	copy.from_dict(JSON.parse_string(JSON.stringify(knows.to_dict())))
 	_check(copy.knows(cord) and copy.seen.has("resources:fiber"), "knowledge survives a save")
-	# «Почти известные» of the knowledge book (decision 200): one thing short, a step ahead at most.
+	# «Почти известные» of the knowledge book (decision 200; backlog 2ш item 3): half of the things had at least, a step
+	# ahead at most.
 	var early := Knowledge.new()
 	early.from_dict({"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint",
 		"resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay"]})
 	var almost := early.almost()
-	_check(almost.get("plants:bandage", "") == "plants:moss", "a recipe one thing short of known, the thing found in the world, is almost known")
-	_check(almost.get("tools:big_chest", "") == "materials:planks", "one short of a thing a known recipe makes is almost known")
+	_check(almost.get("plants:bandage") == ["plants:moss"], "a recipe one thing short of known, the thing found in the world, is almost known")
+	_check(almost.get("tools:big_chest") == ["materials:planks"], "one short of a thing a known recipe makes is almost known")
 	_check(not almost.has("tools:iron_sickle"), "one short of a thing no known recipe makes (an iron bar) is not")
 	_check(not almost.has("tools:stone_axe") and not almost.has("tools:brick"), "a known recipe is not almost known")
-	_check(almost.keys().all(func(id: String) -> bool:
-			return Crafting.get_recipe(id).needs.size() + Crafting.get_recipe(id).any.size() >= 2),
+	_check(almost.keys().all(func(id: String) -> bool: return Crafting.takes(Crafting.get_recipe(id)).size() >= 2),
 		"a recipe of one thing is never almost known")
+	early.from_dict({"seen": ["resources:branch"], "known": []})
+	_check(early.almost().get("resources:campfire") == ["resources:fiber"] and early.almost().get("tools:torch") == ["resources:fiber"],
+		"with only branches had a campfire and a torch are: the grass gives fibre, though weeds are made into it too")
+	early.from_dict({"seen": ["animals:raw_meat", "tools:waterskin_full"], "known": []})
+	_check(early.almost().get("animals:meat_stew") == ["plants:turnip", "plants:carrot"], "of four things two may be missing, told in the recipe's order: %s"
+		% [early.almost().get("animals:meat_stew")])
+	early.from_dict({"seen": ["animals:raw_meat"], "known": []})
+	_check(not early.almost().has("animals:meat_stew"), "three of four missing is too far")
+	early.from_dict({"seen": [], "known": []})
+	_check(early.almost().is_empty(), "with nothing had nothing is almost known")
 	# The animals and plants met (decision 200, stage 2): each way once, any way means seen.
 	var met := Knowledge.new()
 	var noted := []
@@ -987,8 +997,8 @@ func _test_recipe_groups() -> void:
 		and not Crafting.is_known(salted, {"resources:salt": true}), "known once salt and some fish have been had")
 	var early := Knowledge.new()
 	early.from_dict({"seen": ["resources:salt"]})
-	_check(early.almost().get("animals:salted_fish", "") == "group/fish", "a group never had is the thing missing: %s"
-		% [early.almost().get("animals:salted_fish", "")])
+	_check(early.almost().get("animals:salted_fish") == ["group/fish"], "a group never had is the thing missing: %s"
+		% [early.almost().get("animals:salted_fish")])
 	var q := CraftQueue.new()
 	q.from_dict({"serial": 3, "jobs": [{"recipe": "animals:smoked_fish_from_cod", "left": 4.0, "n": 2,
 		"took": [["animals:cod", 2, 0, 50]]}]})

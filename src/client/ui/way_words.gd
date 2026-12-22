@@ -33,7 +33,7 @@ const EVERYWHERE := 1000
 
 
 ## The line on where thing `key` comes from (an item's id, or Crafting.GROUP and a group's word) for a character who knows
-## `k` (Knowledge) and never had it, in the player's language; "" when nothing tells it.
+## `k` (Knowledge) and never had it, in the player's language.
 static func hint(key: String, k) -> String:
 	var ids := Crafting.items_for(key)
 	for id: String in ids:
@@ -52,7 +52,7 @@ static func hint(key: String, k) -> String:
 				least = rank
 			elif rank == least and w.via == best[0].via:
 				best.append(w)
-	return _line(best, ids, k) if not best.is_empty() else ""
+	return _line(best, ids, k) if not best.is_empty() else Lang.t("[step_missing]")
 
 
 ## The ways to item `id` as the hint tells them, of ContentWays.to_item: only from what is in the world by itself or is

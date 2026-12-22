@@ -126,16 +126,24 @@ func almost() -> Dictionary:
 		if _known.has(r.id):
 			near[r.makes] = true
 	var ways := ContentWays.shared()
-	var step := func(id: String) -> bool: return near.has(id) or not made.has(id) or ways.given(id)
 	var had := func(id: String) -> bool: return seen.has(id)
+	var step := func(id: String) -> bool: return near.has(id) or not made.has(id) or ways.given(id)
 	var out := {}
 	for r in Crafting.RECIPES:
-		var takes := Crafting.takes(r)
-		if _known.has(r.id) or takes.size() < 2 or not Crafting.possible(r):
+		var any: Dictionary = r.get("any", {})
+		var all: int = r.needs.size() + any.size()
+		if _known.has(r.id) or all < 2:
 			continue
-		var missing := takes.filter(func(key: String) -> bool: return not Crafting.items_for(key).any(had))
-		if not missing.is_empty() and missing.size() * 2 <= takes.size() \
-				and missing.all(func(key: String) -> bool: return Crafting.items_for(key).any(step)):
+		var missing := []
+		for id: String in r.needs:
+			if not seen.has(id):
+				missing.append(id)
+		for g: String in any:
+			if not Items.in_group(g).any(had):
+				missing.append(Crafting.GROUP + g)
+		if missing.is_empty() or missing.size() * 2 > all or not Crafting.possible(r):
+			continue
+		if missing.all(func(key: String) -> bool: return Crafting.items_for(key).any(step)):
 			out[r.id] = missing
 	return out
 
