@@ -66,7 +66,7 @@ func _rule_plans(kind: String, args: Array) -> Variant:
 		Protocol.PLAN_COPY:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_PACKED_STRING_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_ARRAY, TYPE_BOOL,
 					TYPE_BOOL]):
-				var copy := Plans.read_copy(args[1], args[2], args[3])
+				var copy := Plans.read_copy(args[1], args[2], args[3], session.placed)
 				if not copy.is_empty():
 					return session.plans.paste(actions, who, args[0], copy, args[4], args[5])
 		Protocol.PLAN_BLUEPRINT:
