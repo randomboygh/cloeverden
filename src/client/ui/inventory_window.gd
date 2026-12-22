@@ -41,6 +41,7 @@ const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
@@ -122,6 +123,7 @@ const USES := {
 	"open": ["act_open", "[open_it]"], "read": ["act_read", "[read_it]"],
 	"write_book": ["act_read", "[write_in_the_book]"], "write_note": ["act_read", "[write_the_note]"],
 	"hang_note": ["act_place", "[hang_the_note]"],
+	"album": ["cards", "[album_put]"],
 	"cast": ["act_cast", "[throw_into_the_sea]"], "out": ["from_chest", "[take_from_the_chest]"],
 }
 ## The tips of «в хранилище» by what the lock keeps in the bag (BagSwitches): putting everything, and each to its like.
@@ -505,8 +507,9 @@ func _build_actions(info: VBoxContainer) -> void:
 	# user's ask, 2026-12-20).
 	_set_down = _button("", func() -> void:
 		var id: String = taken_from.slots[_at][0]
-		# A written note is hung on the wall (or the trunk) in front, as a picture is set down (backlog 2о item 4).
-		if Notes.is_note(id):
+		# A written note, a collectible card is hung on the wall (or the trunk) in front, as a picture is set down
+		# (backlog 2о item 4).
+		if Notes.is_note(id) or CardThings.is_card(id):
 			if game.props.put_from_bag(id, _at):
 				close()
 			return
@@ -528,6 +531,8 @@ func _build_use() -> void:
 		var id: String = taken_from.slots[_at][0]
 		if _takes_out:
 			_take_out()
+		elif CardThings.is_card(id):
+			game.net.request(Protocol.ALBUM_PUT, [_at])
 		elif Books.any_book(id):
 			game.hud.open_written(_at)
 		elif Notes.any_note(id):
@@ -1104,12 +1109,15 @@ func _place() -> void:
 
 
 ## A double tap on slot `i` of the bag (`chest` -1) or of a chest: the card of the thing
-## there in «Книга знаний».
+## there in «Книга знаний», a collectible card itself on the whole screen.
 func _book(i: int, chest: int) -> void:
 	if chest >= chests.size():
 		return
 	var inv = game.character.inventory if chest < 0 else chests[chest].get("items")
 	if inv == null or i >= inv.slots.size() or inv.slots[i] == null:
+		return
+	if CardThings.is_card(inv.slots[i][0]):
+		game.hud.show_card_of(Inventory.text_of(inv.slots[i]))
 		return
 	game.hud.open_book_at("item", inv.slots[i][0])
 
@@ -1754,6 +1762,9 @@ func _show_info(inv) -> void:
 		elif Notes.is_note(id) and Notes.read(Inventory.text_of(s)).author != "":
 			# A note by who signed it (Notes).
 			_info.text = Lang.f("[note_named]", [Lang.t(Items.title(id)), Notes.read(Inventory.text_of(s)).author])
+		elif CardThings.is_card(id) and CardThings.title(Inventory.text_of(s)) != "":
+			# A collectible card by its name and its grade.
+			_info.text = Lang.t(CardThings.title(Inventory.text_of(s)))
 		var shoots: String = Items.get_item(id).get("ammo", "")
 		_facts.show_groups(FactChips.item_groups(id, s[1], taken_from.worn(_at), Inventory.stack_weight(s),
 			game.character.burn_left(id) if mine else 1.0, taken_from.freshness(_at), inv.count(shoots) if shoots != "" else -1,
@@ -1762,10 +1773,11 @@ func _show_info(inv) -> void:
 	_icon.texture = ItemIcons.of_stack(s)
 	_icon.visible = _icon.texture != null
 	_repair.visible = mine and inv.worn(_at) > 0
-	_set_down.visible = mine and (Placed.is_light_item(s[0]) or Notes.is_note(s[0]))
-	var hangs: bool = s != null and Notes.is_note(s[0])
-	_set_down.icon = UiStyle.centred(UiStyle.icon(USES.hang_note[0] if hangs else USES.build[0]))
-	_set_down.tooltip_text = USES.hang_note[1] if hangs else USES.build[1]
+	var card: bool = s != null and CardThings.is_card(s[0])
+	_set_down.visible = mine and (Placed.is_light_item(s[0]) or Notes.is_note(s[0]) or card)
+	var down := "hang_note" if card or s != null and Notes.is_note(s[0]) else "build"
+	_set_down.icon = UiStyle.centred(UiStyle.icon(USES[down][0]))
+	_set_down.tooltip_text = USES[down][1]
 	var heals: bool = s != null and Items.heal(s[0]) > 0.0 and Items.food(s[0]) <= 0.0
 	var drinks: bool = s != null and Items.drink(s[0]) > 0.0 and Items.food(s[0]) <= 0.0
 	var food: bool = s != null and Items.food(s[0]) > 0.0 or heals or drinks
@@ -1776,7 +1788,10 @@ func _show_info(inv) -> void:
 	var wear: bool = s != null and Items.wear_on(s[0]) != ""
 	var vessel: bool = s != null and _launchable(s[0])
 	var refuel: bool = s != null and Items.refills_to(s[0]) != ""
-	if s != null and Books.any_book(s[0]):
+	if card:
+		_show_use("album")
+		_use.disabled = not mine or CardThings.read(Inventory.text_of(s)).is_empty()
+	elif s != null and Books.any_book(s[0]):
 		# A book is written in its window (BookWindow) by whoever holds it (Books.may_write).
 		_show_use("write_book")
 		_use.disabled = not mine

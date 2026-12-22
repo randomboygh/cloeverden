@@ -22,6 +22,7 @@ const Gestures := preload("res://src/shared/game/gestures.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 const Music := preload("res://src/shared/game/music.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
@@ -63,7 +64,7 @@ const TYPES := {"TYPE_BOOL": TYPE_BOOL, "TYPE_INT": TYPE_INT, "TYPE_FLOAT": TYPE
 	"TYPE_PACKED_STRING_ARRAY": TYPE_PACKED_STRING_ARRAY, "TYPE_PACKED_INT32_ARRAY": TYPE_PACKED_INT32_ARRAY}
 
 ## What the players carry and what stands in the yards: items with these fields (_items_with).
-const CARRIED := "place place crop crop tree plant sow fertilises light light food food wear_on wear_on vessel book book " \
+const CARRIED := "card card place place crop crop tree plant sow fertilises light light food food wear_on wear_on vessel book book " \
 	+ "writes_to note_to note dye dye fuel fuel lamp_oil insect pins trophy trophy_board bag_slots instrument kite_line rope " \
 	+ "bell_reach on_table on_table ladder fence wreath canvas_width door window hatch sign_lines fills_to empties_to casts_to " \
 	+ "sea_post opens_to treasure_map loot storage tabletop book_spots mirror durability durability tool tool tool ammo claims " \
@@ -138,6 +139,10 @@ const MEANT := {
 	Protocol.REDYE_THING: ["dye", "far thing:dyeable", "id"],
 	Protocol.FARM: ["", "work", "ground", "near it", "yes", "yes"],
 	Protocol.GESTURE: ["", "gesture"],
+	Protocol.ALBUM_MAKE: ["", "of the album", "-1..5"],
+	Protocol.ALBUM_WILD: ["", "of the album"],
+	Protocol.ALBUM_TAKE: ["", "of the album", "-1..5"],
+	Protocol.ALBUM_PUT: ["card", "slot"],
 	Protocol.PRESENCE: ["", "state", "TYPE_FLOAT"],
 	Protocol.LAND_PAINT: ["", "square", "yes"],
 	Protocol.MAP_PIECE: ["", "who", "TYPE_VECTOR2I", "TYPE_PACKED_BYTE_ARRAY"],
@@ -192,6 +197,8 @@ const MAKES := {
 	# written or copied.
 	Protocol.OPEN: "", Protocol.PROP_DRINK: "", Protocol.REFUEL: "light", Protocol.EAT: "", Protocol.BOOK_WRITE: "book",
 	Protocol.BOOK_COPY: "book", Protocol.BOOK_COPY_SHELF: "book", Protocol.NOTE_WRITE: "note",
+	# A collectible card out of the album.
+	Protocol.ALBUM_TAKE: "card",
 }
 
 var s: Session
@@ -239,8 +246,12 @@ func run() -> void:
 	# With the neighbour's land open to everyone the same requests do change it: what is closed below is closed by the
 	# rights, and this test does see it.
 	_try(CONTROLS.size() * 60, 1, CONTROLS, true)
+	var seen := found.keys()
+	# BAG_ALL has no MEANT, so it was one in thirty-five of those, and one in seventeen of it moves something: by itself too.
+	_try(150, 1, [Protocol.BAG_ALL], true)
+	seen.append_array(found.keys())
 	for kind: String in CONTROLS:
-		_check(found.keys().any(func(what: String) -> bool: return what.begins_with(kind + " changes")),
+		_check(seen.any(func(what: String) -> bool: return what.begins_with(kind + " changes")),
 			"%s changes the neighbour's land when it is open to all" % kind)
 	var by_hand := OS.has_environment("FUZZ")
 	var requests := int(OS.get_environment("FUZZ")) if by_hand else REQUESTS
@@ -434,6 +445,8 @@ func _mean(word: String, slot: int, before: Array) -> Variant:
 			return _on_a_wall()
 		"gesture":
 			return _one(Gestures.LIST).name
+		"of the album":
+			return _one(a.album.have.keys() + ["core:owl", "core:none"])
 		"state":
 			return _one(Presence.STATES)
 		"work":
@@ -827,8 +840,10 @@ func _plants(x: int, side: int) -> void:
 	w.crack(Vector3i(x + 5 * side, FEET, 24), block)
 
 
-## A book or a note by player `by` ("" for another item).
+## A book or a note by player `by`, a collectible card of some grade ("" for another item).
 func _text_of(id: String, by: int) -> String:
+	if CardThings.is_card(id):
+		return CardThings.text_of(_one(["core:bear", "core:oasis"]), rng.randi_range(0, 4))
 	if Books.is_book(id):
 		return Books.make(id, "", by, "Author", "Book", "Words", "")
 	return Notes.make(id, by, "Author", "Words") if Notes.is_note(id) else ""
@@ -864,6 +879,8 @@ func _life() -> void:
 	if a.is_dead():
 		a.revive(_mid(Vector3i(14, FEET, 16)))
 	a.sleep(false)
+	a.album.add_parts(_one(["core:bear", "core:oasis"]), 5, 0)
+	a.album.add_wild()
 	a.vitals.health = 100.0
 	a.vitals.stamina = 100.0
 	var at: Vector3i = _one([Vector3i(14, FEET, 16), Vector3i(14, FEET, 7), Vector3i(20, FEET, 12), Vector3i(15, FEET, 24), Vector3i(18, FEET, 27),

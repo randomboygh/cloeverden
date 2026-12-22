@@ -43,7 +43,7 @@ graph TD
 - The folders of `src/client/` load in one order: `common` ← `world` ← `view` ← `net` ← `game` ← `input` ←
   `audio` ← `ui` ← the root (`main.gd`, `settings.gd`); a folder loads only from itself and the folders before
   it. `common/` holds the helpers every folder takes: the UI style and the icons' drawings (`ui_style.gd`,
-  `ui_icons.gd`), the phone's buzz (`vibration.gd`, `thunder_shape.gd`), the marks of sounds' directions
+  `ui_icons.gd`, `ui_icons_later.gd`), the phone's buzz (`vibration.gd`, `thunder_shape.gd`), the marks of sounds' directions
   (`sound_marks.gd`); it loads nothing else from the client. The back edges left when the order was set
   (`world/` taking `view/pixel_view.gd`, `pixel_textures.gd`, `cave_layers.gd`, and a few more) are listed in
   `CLIENT_BACK_EDGES` of `tests/unit/content_test.gd`: a new one fails the test, a removed one leaves the list.

@@ -452,7 +452,7 @@ checks that they are fresh, like `code-index.md`:
 ## 14. Old worlds and supplementing bundles (stage 7а, decision 4А, done)
 
 A supplementing bundle is one that has only items, recipes, eras, the start and sounds, music, skills, articles,
-melodies, illnesses, blueprints and rare phenomena (`Mods.ADDITIVE`; no cells, trees,
+melodies, illnesses, blueprints, rare phenomena and collectible cards (`Mods.ADDITIVE`; no cells, trees,
 bushes, plants, biomes; `Mods.additive`, by its records and by its patches), and animals only when its
 `bundle.yaml` says `joins: true` (the yard's hens: a new kind comes to the lands of its biomes, for a district
 with no number of it saved is full, and no chunk names it). It enters an old world by
@@ -482,6 +482,7 @@ that one, down to the switched-off one).
 | a plant, bush, tree, animal with ready roles | a bundle with data and pictures | no |
 | an era | an `eras` record, `era` on the things that open it | no |
 | a rare phenomenon (a land in bloom) | a `phenomena` record beside what it concerns, `phenomenon` on the plants it brings ([systems/phenomena.md](../systems/phenomena.md)) | no; one that brings something other than plants (fish, beasts, a stone from the sky) — a rule that asks the calendar |
+| a collectible card | a `cards` record: its shelf, a picture (a plain PNG of 184×220 will do), its `ways` ([systems/cards.md](../systems/cards.md)) | no; a new kind of deed — a word in the schema and `CardDeeds.deed` where it happens |
 | the start and the hands' abilities | a patch of the record `core:default`: `bag+`, `camp+`, `hand_*` | no |
 | a new action in the world (butchering, ploughing, shooting, putting on) | a rule + a schema field | yes, with the mechanics |
 | a new cell (ore, gravel) | a `materials` record with a texture; ore — `role: ore` and the share of veins `veins` | no (the atlas holds 63, 38 used) |
