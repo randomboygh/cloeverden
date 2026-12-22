@@ -3,9 +3,10 @@ extends "res://tools/shot/shot_menus.gd"
 ## browser. Needs a display (not --headless), for example:
 ## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
 ##     --resolution 1280x720 --script res://tools/shot.gd -- /tmp/shots [--phone] [--old-slopes] [--magenta]
-##     [--map 512] [name ...]
+##     [--map 512] [--keep 12] [name ...]
 ## `--phone` lays the window out as a phone's screen (fractional scales, CameraRig.turning) and
 ## draws the sun's shadows on a phone browser's map (Settings.default_shadow_map).
+## `--keep N`: of a clip (`frames_every`) only every N-th frame is drawn and saved, for a quick look at it.
 ## `--keys` saves no pictures (it runs headless too): each shot's screen is searched for
 ## a key left untranslated (Lang.keys_shown), each one printed as `KEYS <shot>: <node>: <text>`.
 ## Each shot sets the time of day, season, weather and an offset of the player from
@@ -24,6 +25,8 @@ var _walk_way := Vector2.RIGHT
 var extra := {}
 ## The side of the sun's shadow map `--map` asks for (0: the device's).
 var map_side := 0
+## Of a clip's frames only every so many is saved (`--keep`).
+var keep_every := 1
 ## The frames of the run-up the walker walks before the first frame (see _take_pictures).
 const WALK_LEAD := 20
 
@@ -40,6 +43,11 @@ func _initialize() -> void:
 		map_side = int(args[map_at + 1])
 		args.remove_at(map_at + 1)
 		args.remove_at(map_at)
+	var keep_at := args.find("--keep")
+	if keep_at >= 0 and keep_at + 1 < args.size():
+		keep_every = maxi(1, int(args[keep_at + 1]))
+		args.remove_at(keep_at + 1)
+		args.remove_at(keep_at)
 	keys_only = "--keys" in args
 	args.erase("--keys")
 	# `--old-slopes` is taken and ignored: every world has those slopes now.
@@ -106,6 +114,12 @@ func _run() -> void:
 		await process_frame
 	# Shots put the body anywhere at once (LocalHost.trust_client).
 	main.host.trust_client()
+	if keep_every > 1:
+		# A quick look (`--keep`): no shaders built ahead, and nothing drawn but round the frames saved.
+		if main.warmup != null:
+			main.warmup.ahead = main.warmup.ahead.slice(0, 1)
+			main.warmup.shown = main.warmup.copies.size()
+		RenderingServer.render_loop_enabled = false
 	if phone:
 		main.view.turning = true
 		main.view.on_screen_resized()
@@ -257,7 +271,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		main.view.shake(float(shot.quake), 0.9)
 		Engine.time_scale = 0.25
 	var walker: Walker = null
-	if shot.has("walk") and not keys_only:
+	if (shot.has("walk") or shot.has("route")) and not keys_only:
 		# The player walks through the frames (Main takes a bot's way as the body's input):
 		# `walk` of the walking pace.
 		walker = Walker.new(main)
@@ -271,17 +285,29 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		main.character.inventory.heavy = false
 		main.host.player.inventory.heavy = false
 	var moves := shot.has("pan") or shot.has("track") or shot.has("drift")
-	if (moves or walker != null) and shot.has("frames_every") and not keys_only:
+	# A clip on ways told frame by frame (_film_frame): the player's (`route`), the camera's (`camera`), other players' (`mates`).
+	var film: bool = (shot.has("route") or shot.has("camera") or shot.has("mates")) and not keys_only
+	if (moves or film or walker != null) and shot.has("frames_every") and not keys_only:
 		# A run-up before the first frame: the camera already where it starts, the shadows and the land round the
 		# view caught up (the first frames showed the player without a shadow as the camera jumped to its start),
 		# and the walker in its stride for its last WALK_LEAD frames (a short way: what stands ahead is where it
 		# was put for the first frame).
 		var run_up := int(shot.get("run_up", 45))
 		for k in run_up:
-			if walker != null and k == maxi(0, run_up - WALK_LEAD):
+			if film:
+				_film_frame(shot, k - run_up)
+				for act: Array in shot.get("acts", []):
+					# What is done before the first frame (the frames of `acts` below 0).
+					if k - run_up >= int(act[0]) and k - run_up <= int(act[1]):
+						_clip_act(act, k - run_up == int(act[0]), shot.get("hud", true))
+			if walker != null and shot.has("route"):
+				walker.way = _route_push(shot.route, k - run_up)
+			elif walker != null and k == maxi(0, run_up - WALK_LEAD):
 				walker.way = _walk_way * float(shot.walk)
 			if moves:
 				_aim_pan(shot, 0)
+			# (Of a quick look only the run-up's last frames are drawn, and round each frame saved.)
+			RenderingServer.render_loop_enabled = keep_every == 1 or run_up - k <= 3
 			await process_frame
 	elif walker != null:
 		walker.way = _walk_way * float(shot.walk)
@@ -343,6 +369,10 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			main.view._hold = 0
 		if moves:
 			_aim_pan(shot, i)
+		if film:
+			_film_frame(shot, i)
+		if walker != null and shot.has("route"):
+			walker.way = _route_push(shot.route, i)
 		if walker != null and shot.has("walk_clock"):
 			# The legs on the teaser's clock (`walk_clock`, its seconds at the first frame), at the walking pace's
 			# share: the steps of one scene go on in the next across the crossfade, the player standing on the
@@ -400,16 +430,18 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			# A lightning flash and bolt at this frame (Sky._update_lightning strikes at random).
 			main.sky.flash = 1.0
 			main.effects.strike(main.view.cam_target, main.player.position.y, 1.0)
+		RenderingServer.render_loop_enabled = i % keep_every == 0 or (i + 1) % keep_every == 0
 		await process_frame
 		while Time.get_ticks_msec() < next:
 			await process_frame
-		var frame := root.get_texture().get_image()
-		if shot.get("frames_crop") is Array:
+		var frame: Image = root.get_texture().get_image() if i % keep_every == 0 else null
+		if frame != null and shot.get("frames_crop") is Array:
 			# Only this part of each frame [x, y, w, h] (a long clip of the interface).
 			var c: Array = shot.frames_crop
 			frame = frame.get_region(Rect2i(int(c[0]), int(c[1]), int(c[2]), int(c[3])))
 		taken.append(frame)
 		print("frame b%02d at %d ms" % [i + 1, Time.get_ticks_msec()])
+	RenderingServer.render_loop_enabled = keep_every == 1
 	main.hud.visible = true
 	# (`xray` false holds for the frames too: a turn round a tree kept the window open in its crown.)
 	if RenderingServer.frame_pre_draw.is_connected(no_xray):
@@ -418,15 +450,17 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		main.view.player_pos_sent = Vector3.INF
 	if walker != null:
 		print("player end at ", main.player.position)
-	if shot.has("walk"):
+	if shot.has("walk") or shot.has("route"):
 		main.bot = null
+	_film_end()
 	if shot.has("quake"):
 		Engine.time_scale = 1.0
 	if shot.has("press"):
 		_hold(shot.press, false)
 		Engine.time_scale = 1.0
 	for i in taken.size():
-		taken[i].save_png(out_dir.path_join("%s-b%02d.png" % [shot_name, i + 1]))
+		if taken[i] != null:
+			taken[i].save_png(out_dir.path_join("%s-b%02d.png" % [shot_name, i + 1]))
 	if shot.has("stalk"):
 		main.hud.stick.value = Vector2.ZERO
 	if shot.has("stick_touch"):
@@ -639,6 +673,9 @@ func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 				main.host.player.vitals.health = 0.0
 			# The death window kept off a clip without the interface (the world's own dimming stays).
 			main.death_screen.modulate.a = 1.0 if shot_hud else 0.0
+		_:
+			# The garden's: "work", "hold", "face", "gesture", "farm", "grow", "weeds", "giant" (shot_build.gd).
+			_garden_act(act, first)
 
 
 func _aim_pan(shot: Dictionary, i: int) -> void:
