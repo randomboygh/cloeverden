@@ -2653,7 +2653,7 @@ func _run_save() -> void:
 	# How much is left until the next finds (Finds, decision 240).
 	main.host.player.finds.left = {"resources:flint": 1.25, "materials:chalk": 0.5}
 	# A raft left moored far off (user 2026-12-11: gone from the screen once the game started again).
-	main.session.actions.vessels.launch("tools:raft", main.player.position + Vector3(40.0, 0.0, 0.0), 0.0)
+	main.session.actions.vessels.launch("tools:raft", main.player.position + Vector3(40.0, 0.0, 0.0), 0.0, 0)
 	# A save while playing: taken in a frame, its files written by a worker thread where there are threads (optimization
 	# row 17), else a step a frame (the browser; row 9): the chunks, the player, world.json joined, written, all moved.
 	for inline: bool in [false, true]:

@@ -298,7 +298,7 @@ func _test_requests_chest_moved() -> void:
 	_check(net.request(Protocol.PROP_MOVE, [cell, moved_to, 0]).value == true and placed.at(cell).is_empty()
 		and placed.at(moved_to).items.count("resources:stone") == 1, "a chest is moved, partly onto its own cells, with what it holds")
 	host.flush(net)
-	_check(events.has([Protocol.PROP_GONE, [cell]]) and copy.at(cell).is_empty() and copy.at(moved_to).items.count("resources:stone") == 1
+	_check(events.has([Protocol.PROP_GONE, [cell, "tools:chest"]]) and copy.at(cell).is_empty() and copy.at(moved_to).items.count("resources:stone") == 1
 		and not w.blockers.has(cell) and w.blockers.has(moved_to + Vector3i(1, 0, 1)), "and the copy has it there, its cells with it")
 	_check(net.request(Protocol.PROP_MOVE, [moved_to, cell, 1]).value == true and placed.at(cell).turn == 1
 		and placed.at(cell).items.count("resources:stone") == 1, "moved back, turned a quarter")
@@ -466,7 +466,7 @@ func _test_requests_chat() -> void:
 		"a chest is not lit or destroyed")
 	_check(net.request(Protocol.PROP_TAKE, [cell]).value == true and placed.things.is_empty()
 		and a.inventory.count("tools:chest") == 1, "a thing placed is taken up by its cell")
-	_check(events.has([Protocol.PROP_GONE, [cell]]) and copy.things.is_empty() and copy.chest_items == null
+	_check(events.has([Protocol.PROP_GONE, [cell, "tools:chest"]]) and copy.things.is_empty() and copy.chest_items == null
 		and not w.blockers.has(cell), "and leaves the copy")
 
 
@@ -813,7 +813,7 @@ func _feed(kind: String, args: Variant, copy: RemotePlaced, clock: RemoteClock, 
 		Protocol.PROP:
 			copy.take_prop(args[0])
 		Protocol.PROP_GONE:
-			copy.take_gone(args[0])
+			copy.take_gone(args[0], args[1])
 		Protocol.PROP_LIT:
 			copy.take_lit(args[0], args[1])
 		Protocol.PROP_OPENED:
