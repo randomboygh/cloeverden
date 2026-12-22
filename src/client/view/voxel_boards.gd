@@ -47,56 +47,85 @@ static func colours(m, weathers: Array) -> Dictionary:
 ## alpha of those of wood and iron.
 static func of(cells: Dictionary, stuff: Dictionary) -> Dictionary:
 	var out := {}
-	# The faces of wood: how bright each is.
-	var wood := {}
+	# The faces of wood and how bright each is.
+	var wood: Array[Vector2i] = []
+	var lit := PackedFloat32Array()
+	var lo := Vector2i(1 << 20, 1 << 20)
+	var hi := -lo
 	for at: Vector2i in cells:
 		var c: Color = cells[at]
-		match stuff.get(Color(c.r, c.g, c.b), 0):
-			WOOD:
-				wood[at] = c.v
-			IRON:
-				out[at] = IRON
+		var of_it: int = stuff.get(Color(c.r, c.g, c.b), 0)
+		if of_it == WOOD:
+			wood.append(at)
+			lit.append(c.v)
+			lo = lo.min(at)
+			hi = hi.max(at)
+		elif of_it == IRON:
+			out[at] = IRON
 	if wood.is_empty():
 		return out
-	# By the way of the grain, along u and along v: [the first of a board's faces, how many it is long, how many the piece of
-	# wood it is of].
-	var runs := [{}, {}]
-	for way in 2:
-		var step := Vector2i(1, 0) if way == 0 else Vector2i(0, 1)
-		for at: Vector2i in wood:
-			if _joins(wood, at - step, at, NEAR):
-				continue
-			var strip: Array[Vector2i] = [at]
-			while _joins(wood, strip[-1], strip[-1] + step, NEAR):
-				strip.append(strip[-1] + step)
-			var from := 0
-			for i in range(1, strip.size() + 1):
-				if i == strip.size() or not _joins(wood, strip[i - 1], strip[i], SAME):
-					var run := [strip[from], i - from, strip.size()]
-					for k in range(from, i):
-						runs[way][strip[k]] = run
-					from = i
-	for at: Vector2i in wood:
-		var u: Array = runs[0][at]
-		var v: Array = runs[1][at]
-		var along_u: bool = u[1] * 2 + u[2] >= v[1] * 2 + v[2]
-		var long: Array = u if along_u else v
-		var across: Array = v if along_u else u
-		var first: int = across[0].y if along_u else across[0].x
-		if across[1] >= WIDE:
+	# They as a sheet of rows with a bare edge round it, so that a look at the faces beside one is a step of its index.
+	var row := hi.x - lo.x + 3
+	var sheet := PackedFloat32Array()
+	sheet.resize(row * (hi.y - lo.y + 3))
+	sheet.fill(-1.0)
+	var places := PackedInt32Array()
+	for i in wood.size():
+		var place := (wood[i].y - lo.y + 1) * row + wood[i].x - lo.x + 1
+		places.append(place)
+		sheet[place] = lit[i]
+	var u := _runs(sheet, places, 1)
+	var v := _runs(sheet, places, row)
+	for i in wood.size():
+		var place := places[i] * 3
+		var along_u := u[place + 1] * 2 + u[place + 2] >= v[place + 1] * 2 + v[place + 2]
+		var long := u if along_u else v
+		var across := v if along_u else u
+		var wide := across[place + 1]
+		var first := across[place] / row + lo.y - 1 if along_u else across[place] % row + lo.x - 1
+		if wide >= WIDE:
 			# A plain side: boards of its own, alike in width.
-			var row: int = (at.y if along_u else at.x) - first
-			var boards := roundi(across[1] / (WIDE * 0.5 + 0.5))
-			first += floori(floorf(float(row * boards) / across[1]) * across[1] / boards)
-		var way := SMALL if across[1] < 2 or long[2] < 4 else (ALONG_U if along_u else ALONG_V)
-		out[at] = way * 64 + 1 + posmod(first, FIRST_ROWS)
+			var at := (wood[i].y if along_u else wood[i].x) - first
+			var boards := roundi(wide / (WIDE * 0.5 + 0.5))
+			first += at * boards / wide * wide / boards
+		var way := SMALL if wide < 2 or long[place + 2] < 4 else (ALONG_U if along_u else ALONG_V)
+		out[wood[i]] = way * 64 + 1 + posmod(first, FIRST_ROWS)
+	return out
+
+
+## The runs of wood along one way of the grain, `step` the way on `sheet`: for each of `places` on it, from three times the
+## place on, [the first place of the board there, how many faces it is long, how many the piece of wood it is of].
+static func _runs(sheet: PackedFloat32Array, places: PackedInt32Array, step: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(sheet.size() * 3)
+	for start in places:
+		var lit := sheet[start]
+		var before := sheet[start - step]
+		if before >= 0.0 and absf(before - lit) <= NEAR:
+			continue
+		# The piece of wood from here on, board by board.
+		var from := start
+		var place := start
+		while true:
+			var next := place + step
+			var then := sheet[next]
+			var on := then >= 0.0 and absf(then - lit) <= NEAR
+			if not on or absf(then - lit) > SAME:
+				var long := (next - from) / step
+				for k in range(from, next, step):
+					out[k * 3] = from
+					out[k * 3 + 1] = long
+				from = next
+			if not on:
+				break
+			place = next
+			lit = then
+		var all := (from - start) / step
+		for k in range(start, from, step):
+			out[k * 3 + 2] = all
 	return out
 
 
 ## The alpha of a face on board `board` (of), 0 for neither wood nor iron.
 static func alpha(board: int) -> float:
 	return (board + 0.5) / 255.0 if board > 0 else 0.5
-
-
-static func _joins(wood: Dictionary, a: Vector2i, b: Vector2i, by: float) -> bool:
-	return wood.has(a) and wood.has(b) and absf(wood[a] - wood[b]) <= by
