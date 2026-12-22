@@ -39,7 +39,7 @@ const LOOKS := 16
 const STEPPED := 512
 
 ## Whether the models built from now on take a contour (set_on). Without it a mesh is as if there were none: nothing of
-## it is built or drawn, but for a model with a line of its own (VoxelModel.line).
+## it is built or drawn.
 static var on := true
 ## The cells that must be free of the thing for a strip to be shown, from its voxel: by kind of the edge (`add`) and
 ## look, [the look's bit, Array of Vector3i]; as steps in a grid by its strides (_steps). Filled under TableLock.memo:
@@ -160,9 +160,7 @@ static func _steps(strides: Vector3i) -> Array:
 ## water. It writes nothing of its own but the table kept by _steps, so a worker thread may do it.
 static func add(model, buf: MeshBuffers, how := LONG, sunk := 0) -> int:
 	var voxels: Dictionary = model.voxels
-	var line: Color = model.line
-	var shines := line.a > 0.0
-	if not (on or shines) or how == NONE or voxels.is_empty():
+	if not on or how == NONE or voxels.is_empty():
 		return 0
 	var goes_on: int = model.goes_on
 	var lo := Vector3i(1 << 20, 1 << 20, 1 << 20)
@@ -226,8 +224,7 @@ static func add(model, buf: MeshBuffers, how := LONG, sunk := 0) -> int:
 			faces[4].append(i)
 	var marks := PackedInt32Array()
 	marks.resize(solid.size())
-	var word := float(ChunkMesher.pack(ChunkMesher.NO_TILE, 0,
-		ChunkMesher.CONTOUR | model.marks | (ChunkMesher.GLOW_VOXEL if shines else 0)))
+	var word := float(ChunkMesher.pack(ChunkMesher.NO_TILE, 0, ChunkMesher.CONTOUR | model.marks))
 	var sights := _steps(strides)
 	var count := 0
 	for kind in 16:
@@ -276,7 +273,7 @@ static func add(model, buf: MeshBuffers, how := LONG, sunk := 0) -> int:
 				sum += cols[which[j]]
 				long += 1
 				j += step
-			var col := line if shines else sum / float(long)
+			var col := sum / float(long)
 			col.a = 0.5
 			var p := Vector3(i % sx, i / sy, (i % sy) / sx) + corner
 			var q := p + along * long

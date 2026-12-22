@@ -26,9 +26,6 @@ var capped := {}
 ## whole (ChunkMesher.ROOM_VOXEL, LIGHT_VOXEL), 0 for a part of a building or of the rock. Set on a model of one's own
 ## (`marked`): those VoxelProps reads are shared by the things standing, lying and held.
 var marks := 0
-## The colour of a contour of its own (VoxelContour): one that shines, the same day and night, whatever the setting says
-## of the soft dark one all things have. See-through: that one.
-var line := Color.TRANSPARENT
 ## Where the thing goes on past its cells, so has no end there and no contour (VoxelContour): bits 0 to 3 to the
 ## north, east, south, west (a fence's rails), 4 down (a window over the wall it is set in). Set, as `marks`, on a
 ## model of one's own.

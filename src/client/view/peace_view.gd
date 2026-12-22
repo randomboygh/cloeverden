@@ -1,7 +1,7 @@
 extends Node3D
 ## The peaceful circle round the start (Land.peace, queue 2щ item 3) as the ground shows it: pale stones along its
-## border, each with the blue line round it that a player nobody may hit has (the user's picks, 2026-12-22), and in the
-## build mode the start's own land, where nothing is built nor dug (Peace.keeps), lit red. Both are laid a little a frame:
+## border (the user's pick, 2026-12-22; a blue line round each was tried and taken off), and in the build mode the
+## start's own land, where nothing is built nor dug (Peace.keeps), lit red. Both are laid a little a frame:
 ## the stones of a chunk once it is drawn (on_painted), so the nearest to the player first, and again where the ground
 ## under one changes (on_cell_changed) or a thing is set down there or taken away (on_thing). Tall grass is drawn low
 ## round the stones (WorldData.low_grass). `game` is the Main node.
@@ -12,7 +12,6 @@ const PlanGhost := preload("res://src/client/view/plan_ghost.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
-const UiStyle := preload("res://src/client/common/ui_style.gd")
 
 const CELL := WorldData.CELL
 ## About how far apart the stones lie, in cells, and how long a frame may lay them, in microseconds (one chunk's at least).
@@ -286,26 +285,25 @@ static func _fit(node: MeshInstance3D) -> void:
 	node.custom_aabb = AABB(box.position - node.position, box.size)
 
 
-## Makes the faces of the stones (_faces).
+## Makes the faces of the stones (_faces), with none of the contour the things set down have: they are of the ground.
 func _make_faces() -> void:
 	for shape: Array in SHAPES:
-		var faces: MeshBuffers = stone(shape).merged_faces()
+		var faces: MeshBuffers = stone(shape).merged_faces(false, VoxelContour.NONE)
 		for turn in 2:
 			var way := Basis(Vector3.UP, turn * PI)
 			var turned := MeshBuffers.new()
 			turned.verts = Transform3D(way.scaled(Vector3.ONE * VOXEL), Vector3.ZERO) * faces.verts
 			turned.normals = Transform3D(way, Vector3.ZERO) * faces.normals
 			turned.uvs = faces.uvs
-			turned.uv2s = VoxelContour.turned(faces.uv2s, turn * 4)
+			turned.uv2s = faces.uv2s
 			turned.colors = faces.colors
 			turned.indices = faces.indices
 			_faces.append(turned)
 
 
-## A low stone of shape `shape` (SHAPES) with the blue line round it (VoxelModel.line).
+## A low stone of shape `shape` (SHAPES).
 static func stone(shape: Array) -> VoxelModel:
 	var model := VoxelModel.new()
-	model.line = UiStyle.COLD
 	for y: int in shape[2]:
 		var k := sqrt(1.0 - pow(float(y) / shape[2], 2.0) * 0.8)
 		for x in range(-8, 8):

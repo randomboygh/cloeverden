@@ -118,9 +118,7 @@ const int SIDE_FRAY_SHIFT = 11;
 // that is at full glow.
 const int GLOW_SHIFT = 14;
 const float GLOW_GAIN = 1.3;
-// A voxel of a model that shines by itself (flag bit 16 on material 63, MeshFaces.GLOW_VOXEL), and how much light it
-// gives.
-const int GLOW_VOXEL = 16;
+// How much light a voxel of a model that shines by itself gives (flag bit 16 on material 63).
 const float VOXEL_GLOW = 0.8;
 // Rock crystal now and then glints (ModelCells' druses): a little four-pointed star, a voxel and its arms
 // of SPARKLE_ARM voxels along the face, flashing up and fading. Only glowing voxels of the crystal's pale
@@ -299,8 +297,7 @@ vec2 corner_out(int i) {
 
 // The contour round the things of voxels (VoxelContour): a strip along a sharp edge has flag bit CONTOUR
 // (MeshFaces.CONTOUR) on material 63; its UV2.y holds the way the unseen face looks, the views it is shown in from
-// bit CONTOUR_LOOKS up and bit CONTOUR_STEPPED (VoxelContour.DOWN, LOOKS, STEPPED). One of the thing's own colour
-// (VoxelModel.line) has GLOW_VOXEL too and shines.
+// bit CONTOUR_LOOKS up and bit CONTOUR_STEPPED (VoxelContour.DOWN, LOOKS, STEPPED).
 const int CONTOUR = 512;
 const int CONTOUR_DOWN = 8;
 const int CONTOUR_LOOKS = 16;
@@ -572,11 +569,9 @@ void vertex() {
 		// Behind it, over the wall it stands against; under it, on the ground before its foot; beside it, a little
 		// under its own height, so what stands flush with it covers the line.
 		VERTEX.y += (o.y > 0.5 ? 0.5 / max(view_slope, 0.3) + 0.15 : (foot ? 0.25 : -0.25)) * px;
-		// Softer on the side of the sun or the moon (sun_view, on the ground); one that shines keeps its own colour.
-		if (((int(round(UV2.x)) / 16384) & GLOW_VOXEL) == 0) {
-			vec2 light_way = right * sun_view.x + view_up * sun_view.y;
-			COLOR.rgb *= mix(CONTOUR_DARK, CONTOUR_LIT, smoothstep(0.0, 0.2, dot(unseen.xz, light_way) / max(length(light_way), 0.001)));
-		}
+		// Softer on the side of the sun or the moon (sun_view, on the ground).
+		vec2 light_way = right * sun_view.x + view_up * sun_view.y;
+		COLOR.rgb *= mix(CONTOUR_DARK, CONTOUR_LIT, smoothstep(0.0, 0.2, dot(unseen.xz, light_way) / max(length(light_way), 0.001)));
 		// No top, so no snow, hoarfrost or fallen leaves lie on it; and it is cut away with the voxels it runs along,
 		// not with the cell past their edge.
 		world_normal = vec3(-view_up.x, 0.0, -view_up.y);
@@ -1730,11 +1725,7 @@ void fragment() {
 	if (tile != NONE) {
 		float glow = float((material_bits[tile / 3] >> GLOW_SHIFT) & 15) / 15.0;
 		EMISSION += lit_col * glow * GLOW_GAIN;
-	} else if ((flag & (GLOW_VOXEL | CONTOUR)) == (GLOW_VOXEL | CONTOUR)) {
-		// A contour that shines (VoxelModel.line): of its own colour, the same in the sun and in the dark, wet and dry.
-		ALBEDO = vec3(0.0);
-		EMISSION += COLOR.rgb * (1.0 - veiled.a);
-	} else if ((flag & GLOW_VOXEL) != 0) {
+	} else if ((flag & 16) != 0) {
 		// A voxel of a model that shines by itself (VoxelModel.glowing): a forge's coals, glowing mushrooms in a jar.
 		EMISSION += lit_col * VOXEL_GLOW;
 		if (crystal_voxel(col)) {
