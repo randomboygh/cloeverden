@@ -77,9 +77,12 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   chunks, 64×64 pixels, zstd): `map_piece` [teammate, piece, bytes] → `Teams.pass_map` (one team, `MAP_PIECE_MOST`
   20 KB, a budget of `MAP_RATE` 48 KB/s up to `MAP_BURST`; the server checks the distance) → `map_passed` →
   `PlayerLink._on_map_passed` → the event `map_piece` [passer, piece, bytes] to that teammate only; the server only
-  passes the bytes on. The pieces nearest to the player go first (`MapShare.order`, made again every 5 s), at most
-  `SEND_BYTES` a step of 0.25 s; a piece goes to the same teammate again only once painted since
-  (`Minimap.stamps`, `bump`); a refused one is passed again; a teammate who left the world is passed it all again.
+  passes the bytes on. The pieces nearest to the player go first (`MapShare.order`, looked at every 5 s, made again when the player stands in
+  another piece or a region was added), at most `SEND_BYTES` a step of 0.25 s; a piece goes to the same teammate again only
+  once painted since (`Minimap.stamps`, `bump`); a refused one is passed again. Every player's game keeps its map
+  (`MapKeeper`, [../saving.md](../saving.md)), so what a teammate was passed is remembered from visit to visit with the
+  player's own (`MapShare.to_dict`, `MATES_MOST` 32 teammates) and does not go anew at each; all of it goes once more after
+  `REMEMBER` 7 days, in case the teammate's game lost its map.
   A piece that comes (`MapShare.take`, sizes checked, the decompressed size fixed) is laid under the player's own
   map: only what they had not seen shows, marked with alpha `Minimap.PALE` and drawn paler, darker and blurred by
   `shaders/map_ground.gdshader` (`PALE_WASH`; a tent blur of `BLUR` 2 over squares of `BLOCK` 2 map pixels, 25 reads
@@ -136,7 +139,8 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   post's plot stays.
 - The protocol: the request `land_paint` [plot, paint?]; the events `claims` [[[number, centre, who, name]…]]
   (the name — of the team, otherwise of the placer), `squares` [[[plot, claim (0 — nobody's)]…], all?] and
-  `land` [taken, can] (`PlayerLink` sends at login and on a change).
+  `land` [taken, can] (`PlayerLink` sends at login and on a change; over a socket a stranger's land only with its chunk,
+  `src/server/known_land.gd`).
 - The client: `src/client/game/land.gd` (`game.land`: a copy of `Territory`, the count, the marking mode
   `painting`, the signal `entered` on moving into another claim). `src/client/view/land_view.gd` with
   `shaders/land.gdshader` draws the border lines along the plots' edges around the player (one's own land —

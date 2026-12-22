@@ -45,6 +45,7 @@ const ACTIONS := [
 	["slot_7", "hands", "[key_slot_7]", [KEY_7]],
 	["slot_8", "hands", "[key_slot_8]", [KEY_8]],
 	["bag", "windows", "[key_bag]", [KEY_I, KEY_TAB]],
+	["book", "windows", "[knowledge_book]", [KEY_K]],
 	["map", "windows", "[key_map]", [KEY_M]],
 	["chat", "windows", "[key_chat]", [KEY_ENTER, KEY_KP_ENTER]],
 	["gestures", "windows", "[key_gestures]", [KEY_C]],
@@ -263,6 +264,7 @@ static func help() -> String:
 		Lang.f("[key_help_tool]", [_first("tool")]),
 		Lang.f("[key_help_slots]", [_first("slot_1") + "–" + _first("slot_8")]),
 		Lang.f("[key_help_bag]", [_first("bag")]),
+		Lang.f("[key_help_book]", [_first("book")]),
 		Lang.f("[key_help_cut]", [_first("cut_down"), _first("cut_up"), _first("cut_reset")]),
 		Lang.f("[key_help_camera]", [_first("turn_left"), _first("turn_right"), _first("tilt_down"),
 			_first("tilt_up"), _first("turn_reset")]),
@@ -283,3 +285,15 @@ static func _first(id: String) -> String:
 static func tip(c: Control, template: String, id: String) -> void:
 	c.tooltip_text = template
 	c.set_meta(TIP, id)
+
+
+## The system's back gesture or button is Escape, marked `back`: in the world with nothing open the menu waits for a
+## second one (Hud), an edge swipe of a thumb on the stick is no ask for it (2026-11-20).
+static func press_back() -> void:
+	for down in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = KEY_ESCAPE
+		key.physical_keycode = KEY_ESCAPE
+		key.pressed = down
+		key.set_meta("back", true)
+		Input.parse_input_event(key)

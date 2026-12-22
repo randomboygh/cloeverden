@@ -11,7 +11,8 @@ extends PanelContainer
 ## Отладка, with buttons for what is done once (into the test world, the tools into the
 ## bag, to a marker set on the map: Маркеры lists them with their colour and column;
 ## Сервер: the playtest server on GitHub apart from the server played on or made here,
-## see _server_rows). The playtest page also
+## see _server_rows). On a server that lets the player cheat it opens without the developer
+## mode too, with its CHEAT_TABS alone. The playtest page also
 ## shows the version of the build and opens the list of recent changes ("changes" page,
 ## its legend of kinds above the buttons; the main menu opens it too), no taller than the
 ## settings and scrolling, made CHANGES_STEP changes at a time as it is scrolled down; its tab
@@ -35,10 +36,12 @@ const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Settings := preload("res://src/client/settings.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
+const Calendar := preload("res://src/shared/game/calendar.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Moving := preload("res://src/client/game/moving.gd")
 const Relocation := preload("res://src/shared/game/relocation.gd")
-const Sound := preload("res://src/client/audio/sound.gd")
+const Volumes := preload("res://src/client/common/volumes.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const Clipboard := preload("res://src/client/common/clipboard.gd")
 const Share := preload("res://src/client/common/share.gd")
@@ -108,6 +111,9 @@ const PAGES := {
 	"analytics": DiagReport.TABS["analytics"],
 	"details": DiagReport.TABS["details"],
 }
+## The tabs of «Тестирование» of a player who may cheat on a server without the developer mode
+## (Settings.testing_here): those of the cheats.
+const CHEAT_TABS := ["world", "player", "marks"]
 ## The tabs of «Что нового»: the week in brief (build_info "weeks") and every change, one by one.
 const CHANGE_TABS := [["week", "[week_in_brief]"], ["all", "[all_changes]"]]
 ## Sections with nothing to set yet: their tabs are dimmed, «скоро».
@@ -172,6 +178,8 @@ var tab_text := ""
 var _back_to := "test"
 ## Where the pages left for their own (SUB_PAGES) were scrolled, for «Назад».
 var _scrolls := ScrollKeep.new()
+## What «Тестирование» shows of who may cheat (_cheats_now), as its page was last made.
+var _cheats_shown := []
 ## What the journal's windows show (made when first opened).
 var diag: DiagReport = null
 ## «Сообщить о проблеме» on «Отметки»: the player's words and the button.
@@ -298,7 +306,7 @@ func _ready() -> void:
 	var buttons := Kit.row(6)
 	box.add_child(buttons)
 	_back = _bottom(buttons, "[back]", go_back)
-	_changes = _bottom(buttons, "[whats_new]", open.bind("changes", "test"))
+	_changes = Kit.leads(_bottom(buttons, "[whats_new]", open.bind("changes", "test")))
 	_feedback = _bottom(buttons, "[ideas_and_feedback]", Updates.open_feedback)
 	copy = _bottom(buttons, "[copy]", _copy_shown)
 	_share = _bottom(buttons, "[share]", _share_shown)
@@ -437,7 +445,9 @@ func _fill() -> void:
 	# The phone's sharing: the browser's, or the Android app's own chooser.
 	_share.visible = which in SHARED_TABS and Share.available()
 	defaults_button.visible = which in ["settings", "test", "keys"]
-	_keep.visible = which == "test"
+	# Kept switches begin the developer mode's games, not a server's (SettingsBase.TEST_SAVED).
+	_keep.visible = which == "test" and game.settings.testing_unlocked
+	_cheats_shown = _cheats_now() if which == "test" else []
 	_kept_lit = which == "test" and game.settings.test_kept()
 	UiStyle.succeed(_keep, _kept_lit)
 	_tabs.visible = PAGES.has(which) or which == "changes"
@@ -538,6 +548,8 @@ func _add_rows(rows: Array) -> void:
 			_add_move_coords()
 		elif r is Dictionary and r.has("section"):
 			list.add_child(Kit.section(r.section, r.title, r.title))
+		elif r is Dictionary and r.has("player"):
+			choices.add(_grid(), r.player, ["[off]", "[on]"], r.shows, r.turns, {"as_is": true})
 		elif r is Dictionary and r.has("note"):
 			var l := _note(r.note)
 			_grid().add_child(l)
@@ -547,11 +559,15 @@ func _add_rows(rows: Array) -> void:
 			var b := _add_action(r.action, r.do, r.get("confirm", false))
 			b.disabled = not r.get("works", true)
 			b.modulate.a = 0.4 if b.disabled else 1.0
+			if r.get("leads", false):
+				Kit.leads(b)
 			if r.has("id"):
 				# What it says of its work never widens the window.
 				b.clip_text = true
 				b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 				_actions[r.id] = b
+				# Its novelty mark's id (NewsMarks): "settings/<tab>/<id>".
+				b.set_meta("news_id", "%s/%s/%s" % [page, sections.get(page, ""), r.id])
 		else:
 			_add_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else "", r[5] if r.size() > 5 else Callable())
 
@@ -570,6 +586,8 @@ func _paint_news(which: String) -> void:
 		var row: Control = r.row
 		if row != null and row.has_meta("news_id"):
 			NewsMarks.paint(row, row.get_meta("news_id"), "fill")
+	for b: Button in _actions.values():
+		NewsMarks.paint(b, b.get_meta("news_id"))
 	NewsMarks.see(shown)
 
 
@@ -665,10 +683,12 @@ func _skip_rows() -> Array:
 ## a Callable telling whether the row works now] for a row that is dimmed and does
 ## nothing while another setting overrides it; null is a
 ## gap; {"action": text, "do": Callable} a button that does something once (with
-## "confirm": true only on a second tap, see _add_action);
+## "confirm": true only on a second tap, see _add_action; with "leads": true it opens
+## a page of this window, SUB_PAGES, and has the arrow «>», Kit.leads);
 ## {..., "id": name} keeps the button in _actions (a note in _noted);
 ## {"marker": index} a marker with its button that takes the player there; {"place":
-## name, "cell", "color", "tip"} the same for another place; {"note": text} a line of text.
+## name, "cell", "color", "tip"} the same for another place; {"note": text} a line of text;
+## {"player": name, "who", "shows", "turns"} a switch with a player's name.
 func section_rows(key: String) -> Array:
 	match key:
 		"world":
@@ -696,12 +716,20 @@ func section_rows(key: String) -> Array:
 	return []
 
 
+## Which phenomenon the server holds (Calendar.PINNED), counted from 1 in the order of Phenomena.ALL, 0 for none.
+static func _phenomenon_held(calendar) -> int:
+	for p: Array in calendar.running:
+		if p[1] == Calendar.PINNED:
+			return Phenomena.index(p[0]) + 1
+	return 0
+
+
 ## The `world` tab, in three sections (playtest switches, faded where they do not work now):
-## time (season, hour, flow, moon), weather (weather, air, wind) and buildings (decay step).
+## time (season, hour, flow, moon, rare phenomenon), weather (weather, air, wind) and buildings (decay step).
 func _world_rows() -> Array:
 	var s = game.settings
 	var clock = game.clock
-	return _cheats_note() + [
+	return _cheats_note("[changes_here_are_for_all]") + [
 		_section("clock", "[time]"),
 		["[season]", clock.SEASONS,
 			func() -> int: return clock.season,
@@ -728,6 +756,9 @@ func _world_rows() -> Array:
 						return i + 1
 				return 0,
 			func(i: int) -> void: s.set_moon(-1.0 if i == 0 else MOONS[i - 1][1]), "", _may],
+		["[phenomenon]", ["[by_calendar]"] + Phenomena.ALL.map(func(r: Dictionary) -> String: return r.title),
+			func() -> int: return _phenomenon_held(clock.calendar),
+			func(i: int) -> void: s.set_phenomenon("" if i == 0 else Phenomena.ALL[i - 1].id), "", _may],
 		_section("rain", "[weather]"),
 		["[weather]", ["[by_itself]"] + clock.WEATHERS.map(func(w: Dictionary) -> String: return w.name.to_lower()),
 			func() -> int: return 0 if clock.weather_auto else clock.weather + 1,
@@ -745,7 +776,7 @@ func _world_rows() -> Array:
 		["[building_decay_stage]", Settings.DECAY_DAYS.map(func(v: float) -> String: return "[normal_ui]" if v == 0.0 else Lang.f("[n_days]", [str(int(v)) if v == floorf(v) else str(v)])),
 			func() -> int: return s.decay_days,
 			func(i: int) -> void: s.set_decay_days(i), "", _may],
-	] + _moving_rows()
+	] + (_moving_rows() if s.testing_unlocked else [])
 
 
 ## The section «Переезд» of the `world` tab (Moving, single player): where to (a new world, a saved one), the columns
@@ -784,7 +815,7 @@ func _moving_rows() -> Array:
 ## actions (tools given, the place of death, the territory cleared).
 func _player_rows() -> Array:
 	var s = game.settings
-	return _cheats_note() + [
+	return _cheats_note("[some_changes_are_for_all]") + [
 		_section("person", "[movement]"),
 		["[player_speed]", Settings.PLAYER_SPEEDS.map(func(v: float) -> String: return "×%d" % int(v)),
 			func() -> int: return Settings.PLAYER_SPEEDS.find(s.player_speed),
@@ -800,7 +831,7 @@ func _player_rows() -> Array:
 			func(i: int) -> void: s.set_noclip(i == 1), "", _may],
 		["[respawn_n2]", ["[at_the_campfire]", "[and_where_you_fell]"],
 			func() -> int: return int(s.revive_at_death),
-			func(i: int) -> void: s.revive_at_death = i == 1],
+			func(i: int) -> void: s.revive_at_death = i == 1, "", _may],
 		_section("hammer", "[work_and_things]"),
 		["[building]", ["[from_the_bag]", "[free]"],
 			func() -> int: return int(s.free_build),
@@ -919,10 +950,10 @@ func diag_rows() -> Array:
 		return []
 	var rows := [
 		_section("chart", "[debug]"),
-		{"action": "[analytics]", "do": func() -> void: open("analytics", "settings")},
+		{"action": "[analytics]", "leads": true, "do": func() -> void: open("analytics", "settings")},
 	]
 	if s.improve:
-		rows.append({"action": "[detailed_data]", "do": func() -> void: open("details", "settings")})
+		rows.append({"action": "[detailed_data]", "leads": true, "do": func() -> void: open("details", "settings")})
 	rows.append({"note": "[logs_stay_here]"})
 	return rows
 
@@ -988,8 +1019,8 @@ func _debug_rows() -> Array:
 			if get_tree().paused:
 				game.hud.toggle_menu()
 			game.draw_census.start()},
-		{"action": "[what_is_drawn]", "do": func() -> void: open("parts")},
-		{"action": "[shader_probe]", "do": _run_probe},
+		{"action": "[what_is_drawn]", "leads": true, "do": func() -> void: open("parts")},
+		{"action": "[shader_probe]", "leads": true, "do": _run_probe},
 		{"action": "[ui_gallery]", "do": func() -> void: open_gallery()},
 		{"action": "[screen_effects]", "do": func() -> void: open_screen_effects()},
 		{"action": "[reload_mod_data]", "do": func() -> void: s.reload_mods()},
@@ -1140,7 +1171,7 @@ func _other_rows() -> Array:
 		["[help_improve]", ["[off]", "[on]"],
 			func() -> int: return int(s.improve),
 			func(i: int) -> void: _ask_consent("improve", i == 1)],
-		{"action": "[privacy_policy]", "do": func() -> void: open("privacy", "settings")},
+		{"action": "[privacy_policy]", "leads": true, "do": func() -> void: open("privacy", "settings")},
 	] + diag_rows() + _bench_rows() + [
 		# The mods' files taken from servers (decision 189, ModCache): how much is
 		# kept, and a button that empties it (but for the server played on now).
@@ -1155,7 +1186,11 @@ func _other_rows() -> Array:
 ## The `interface` tab: the sizes, the minimap and which buttons show.
 func _interface_rows() -> Array:
 	var s = game.settings
-	var rows := [
+	var rows := []
+	# The controls card again (ControlsCard, Hud.open_controls): it stands over the world, so only in one.
+	if game.ready_to_play and not (game.menu != null and game.menu.is_open):
+		rows.append({"action": "[controls_card]", "id": "controls_card", "do": func() -> void: game.hud.open_controls()})
+	rows += [
 		_section("cells", "[sizes]"),
 		["[interface_size]", SIZES,
 			func() -> int: return s.values.ui_size,
@@ -1245,7 +1280,7 @@ func _interface_rows() -> Array:
 			["[action_hints]", ["[off]", "[on]"],
 				func() -> int: return int(s.values.action_hints),
 				func(i: int) -> void: s.set_value("action_hints", i == 1)],
-			{"action": "[keys_title]", "do": func() -> void: open("keys", "settings")},
+			{"action": "[keys_title]", "leads": true, "do": func() -> void: open("keys", "settings")},
 		])
 	return rows
 
@@ -1316,6 +1351,9 @@ func _graphics_rows() -> Array:
 		["[trees_detail]", ["[detailed_trees]", "[light_trees]"],
 			func() -> int: return int(s.values.light_trees),
 			func(i: int) -> void: s.set_value("light_trees", i == 1)],
+		["[contour_round_things]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.contour),
+			func(i: int) -> void: s.set_value("contour", i == 1)],
 		# The effects, from the weather everyone sees to the small touches (the user's
 		# ask 2026-11-15); each goes off on «низкое», some on «среднее» (Settings.QUALITIES).
 		_section("rain", "[effects]"),
@@ -1384,7 +1422,7 @@ func _solo_season() -> bool:
 	return _solo() and not game.settings.value("real_season")
 
 
-## Whether the playtest switches work: on a server only with «Читы на сервере» on
+## Whether the playtest switches work: on a server only while it lets the player cheat
 ## (Settings.may_cheat).
 func _may() -> bool:
 	return game.settings.may_cheat()
@@ -1396,10 +1434,6 @@ func _may_time() -> bool:
 	return _may() and not game.settings.value("real_time")
 
 
-## A row of the volume setting `key`, «выкл» to «100%» in Sound.STEPS steps.
-## The «Сервер» tab: the playtest server on GitHub (started, joined, given an hour more,
-## stopped) apart from the server this game is on or makes of its world (bots, its
-## world, the switches as cheats), each under its own heading.
 ## «Сохранения» (SavesFile): how many worlds are saved here, «Выгрузить в файл» (the worlds,
 ## the settings and one's own mods packed into a zip kept where the player says, on a phone in
 ## the folder the note names) and «Загрузить из файла» (asked first: a zip of saves taken in,
@@ -1558,14 +1592,59 @@ func _imported(got: Dictionary) -> void:
 	_fill.call_deferred()
 
 
-## Over a server with «Читы на сервере» off: a line saying the playtest switches below
-## are off until they are turned on (Settings.may_cheat); else nothing.
-func _cheats_note() -> Array:
-	if game.settings.may_cheat():
+## On a server, over the switches of a tab: that it does not let the player cheat and who lets
+## (Settings.may_cheat), else `shared`, which of them change the world for everyone there.
+func _cheats_note(shared := "") -> Array:
+	if game.link.join_url == "":
 		return []
-	return [{"note": "[turn_on_cheats_on_the]"}]
+	if not game.settings.may_cheat():
+		return [{"note": "[cheats_are_off_here]" if game.link.hosted != null else "[cheats_you_may_not]"}]
+	return [{"note": shared}] if shared != "" else []
 
 
+## «Читы» of the «Сервер» tab: the one setting of the server made here, as its window has it
+## (HostScreen), whom it lets cheat, with a switch for each player of «выбранным»; of another
+## server, whether it lets this player.
+func _cheats_rows() -> Array:
+	var link = game.link
+	var rows := [_section("star", "[cheats]")]
+	if link.hosted == null:
+		rows.append({"note": "[cheats_you_may]" if game.settings.may_cheat() else "[cheats_you_may_not]"})
+		return rows
+	var whom: Array = link.CHEATS.keys()
+	rows += [["[cheats_allow]", whom.map(func(k: String) -> String: return link.CHEATS[k][0]),
+			func() -> int: return whom.find(link.host_cheats()),
+			func(i: int) -> void:
+				link.host_command("cheats " + whom[i])
+				_refill.call_deferred()],
+		{"note": link.CHEATS[link.host_cheats()][1]}]
+	if link.host_cheats() != "listed":
+		return rows
+	var players: Array = link.cheat_players()
+	for p: Array in players:
+		rows.append({"player": p[0] if p[3] else "%s · %s" % [p[0], Lang.t("[not_in_the_game]")], "who": p[1],
+			"shows": func() -> int: return int(link.cheat_players().any(func(o: Array) -> bool: return o[1] == p[1] and o[2])),
+			"turns": func(i: int) -> void: link.host_command("cheats %s %s" % ["add" if i == 1 else "remove", p[1]])})
+	if players.is_empty():
+		rows.append({"note": "[players_come_here_as_they_join]"})
+	return rows
+
+
+## What the page tells of who may cheat: it is made anew once this changed (refresh).
+func _cheats_now() -> Array:
+	return [game.settings.may_cheat(), game.link.host_cheats(), game.link.cheat_players()]
+
+
+## The page made anew where it stands scrolled.
+func _refill() -> void:
+	var at := scroll.scroll_vertical
+	_fill()
+	ScrollKeep.put(scroll, at)
+
+
+## The «Сервер» tab: the playtest server on GitHub (started, joined, given an hour more,
+## stopped) apart from the server this game is on or makes of its world (bots, its
+## world, who may cheat there), each under its own heading.
 func _server_rows() -> Array:
 	var s = game.settings
 	var joined: bool = game.link.join_url != ""
@@ -1592,7 +1671,7 @@ func _server_rows() -> Array:
 		return rows
 	if not playtest and not host:
 		rows.append({"note": "[the_bots_and_the_world]"})
-		return rows
+		return rows + _cheats_rows()
 	rows += [
 		{"action": "[add_a_bot]", "do": func() -> void: s.test_server("bot+")},
 		{"action": "[remove_a_bot]", "do": func() -> void: s.test_server("bot-")},
@@ -1624,19 +1703,15 @@ func _server_rows() -> Array:
 				func(i: int) -> void: s.set_test_mod(i == 1)],
 			{"action": "[change_the_mod_and_reload]", "do": func() -> void: s.test_server("mod next")},
 		]
-	rows += [_section("star", "[cheats]"),
-		["[cheats_on_the_server]", ["[off]", "[on]"],
-			func() -> int: return int(s.cheats),
-			func(i: int) -> void: s.set_cheats(i == 1)],
-	]
-	return rows
+	return rows + _cheats_rows()
 
 
+## A row of the volume setting `key`, «выкл» to «100%» in Volumes.STEPS steps.
 func _volume_row(name: String, key: String) -> Array:
 	var s = game.settings
 	var steps := ["[off]"]
-	for i in range(1, Sound.STEPS + 1):
-		steps.append("%d%%" % (100 * i / Sound.STEPS))
+	for i in range(1, Volumes.STEPS + 1):
+		steps.append("%d%%" % (100 * i / Volumes.STEPS))
 	return [name, steps,
 		func() -> int: return s.values[key],
 		func(i: int) -> void: s.set_value(key, i)]
@@ -1729,6 +1804,9 @@ func close() -> void:
 ## clock runs while the playtest page is open); the window is laid out again only when
 ## a label changed.
 func refresh() -> void:
+	if page == "test" and _cheats_shown != _cheats_now():
+		_refill()
+		return
 	_light_keep()
 	if choices.refresh():
 		reset_size()
@@ -1825,6 +1903,8 @@ func _set_columns(n: int) -> void:
 
 ## The tabs of page `which` (PAGES).
 func tabs_of(which: String) -> Array:
+	if which == "test" and not game.settings.testing_unlocked:
+		return PAGES.test.filter(func(t: Array) -> bool: return t[0] in CHEAT_TABS)
 	if which in SHARED_TABS:
 		if diag == null:
 			diag = DiagReport.new(game)

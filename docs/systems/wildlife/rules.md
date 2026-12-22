@@ -13,7 +13,10 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   rolled; a fish (`under_ice_swimmer`) is not thinned by `DENSITY` (only by `density` as a share of it) and its `count`
   lives on `FISH_WATER_CHUNKS` 16 chunks' worth of water two cells deep (`_water_share`, every second column;
   the sea's water counts `FISH_SEA` 0.2, a chunk with a pond or a river in it at least `FISH_WATER_LEAST`, a whole
-  chunk), so every pond, lake and river has its schools whatever land lies round it; in packs; no nearer than `START_AWAY` 8 units to people. While a chunk's ground is kept, its beasts
+  chunk), so every pond, lake and river has its schools whatever land lies round it. A swimmer's biomes are its water's
+  (`water_biome`): the sea's own, a lake's or a river's those of the nearest land (rings `SHORE_RINGS` over the kept
+  chunks), since the layout names all open water the sea and its banks the beach: so a river through the taiga has salmon and no cod;
+  in packs; no nearer than `START_AWAY` 8 units to people. While a chunk's ground is kept, its beasts
   live; with forgotten ground (`Session.DROP`) those that nobody sees leave too (`_leave`), and a chunk made
   again gets them again. The eaten, once per `RESPAWN_EVERY` 15 s, are refilled (`_plan_refill` notes each kind round each player, `_refill_some` does
   `REFILL_MOST` 2 of them a frame; `_refill` does all at once, for the tests): if a kind is
@@ -188,8 +191,8 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   (`Fishing._holds`) see water. In a frozen world a rod is cast into the open hole nearest the tap or the body within
   `HOLE_REACH` cells (`_fish_hole`), the float in the middle of the hole. A hole skins over `SKIN_DAYS` after it
   was cut, one blow breaks the crust; the water thawed, the holes are gone; at most `MOST`, the oldest crusts go
-  first. The server sends them by the event `ICE_HOLES` (`Ice.to_list`/`take_list`, checked; nothing over the
-  loop, where the world is shared); `src/client/view/ice_view.gd` (`IceView`) gives the 12 nearest holes and the 4
+  first. The server sends them by the event `ICE_HOLES` (`Ice.to_list`/`take_list`, checked, those in the client's chunks;
+  nothing over the loop, where the world is shared); `src/client/view/ice_view.gd` (`IceView`) gives the 12 nearest holes and the 4
   nearest burning fires to `water.gdshader` and the fish (`shaders/ice.gdshaderinc`): the ice is drawn with clear
   patches a little darker than the rest (`ice_clear`, a fifth or so), clear round a fire (`THAW_REACH`), an open hole as water with a rim
   of broken ice, a crust grey; a hole with another beside it (`IceView._beside`: thin ice given way, `Ice.break_at`)

@@ -76,7 +76,7 @@ static func ids(field: String) -> Array:
 
 
 ## `v` as a look a player picked (clean): what the life lived makes (the tan) starts bare,
-## whatever a hello sends.
+## whatever a newcomer sends.
 static func picked(v: Variant) -> Dictionary:
 	var out := clean(v)
 	out[TAN] = 0

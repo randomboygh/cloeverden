@@ -80,8 +80,9 @@ var props
 var _chimes := {}
 ## The sundials set down, by cell: {pivot, mesh}.
 var _dials := {}
-## The banners set down, by cell: {pivot, frames (BannerModel's meshes [strength][phase]), shown (the mesh shown),
-## way (the angle it blows to now), phase, out (the angle straight out of the wall a flag on a wall is on, else NAN)}.
+## The banners set down, by cell: {pivot, item, text (its cloth's picture), frames (Vector2i(strength, phase) → its mesh,
+## those shown by now, _cloth), shown (the mesh shown), way (the angle it blows to now), phase, out (the angle straight
+## out of the wall a flag on a wall is on, else NAN)}.
 var _banners := {}
 ## The lights floating on water, by cell: {node, rest (where it stands still), off (its last bob and drift aside).}
 var _floats := {}
@@ -186,8 +187,7 @@ func update() -> void:
 		_bob(f, cell, now, clock)
 
 
-## Hangs banner `e`'s cloth (BannerModel: every strength and phase, one shown at a time) from the top of its pole
-## `node`.
+## Hangs banner `e`'s cloth from the top of its pole `node`: its frames are made as they are first shown (_cloth).
 func _add_banner(e: Dictionary, node: MeshInstance3D) -> void:
 	var item := Items.get_item(e.item)
 	var h: Array = item.get("banner_hoist", [4.0, 30.0, 4.0])
@@ -200,26 +200,28 @@ func _add_banner(e: Dictionary, node: MeshInstance3D) -> void:
 		out = Vector2(-out.y, out.x)
 	var pivot := Node3D.new()
 	pivot.position = at
-	var frames := []
-	for row: Array in BannerModel.frames(e.item, e.get("text", "")):
-		var meshes := []
-		for m in row:
-			var mesh := MeshInstance3D.new()
-			mesh.mesh = props.meshes.of(m)
-			mesh.material_override = game.world_mat
-			mesh.layers = PixelView.LAYER_THINGS
-			mesh.position = CLOTH_SHIFT
-			mesh.custom_aabb = PART_BOX
-			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mesh.visible = false
-			pivot.add_child(mesh)
-			meshes.append(mesh)
-		frames.append(meshes)
 	node.add_child(pivot)
 	var clock = game.clock
 	var way: float = clock.wind_angle if clock != null else 0.0
-	_banners[e.cell] = {"pivot": pivot, "frames": frames, "shown": null, "way": way,
+	_banners[e.cell] = {"pivot": pivot, "item": e.item, "text": e.get("text", ""), "frames": {}, "shown": null, "way": way,
 		"phase": randf() * BannerModel.FRAMES, "out": out.angle() if item.get("wall", false) else NAN}
+
+
+## Banner `b`'s cloth (BannerModel) at wave strength `s` and phase `f`, made the first time.
+func _cloth(b: Dictionary, s: int, f: int) -> MeshInstance3D:
+	var key := Vector2i(s, f)
+	if not b.frames.has(key):
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = props.meshes.of(BannerModel.frame(b.item, b.text, s, f))
+		mesh.material_override = game.world_mat
+		mesh.layers = PixelView.LAYER_THINGS
+		mesh.position = CLOTH_SHIFT
+		mesh.custom_aabb = PART_BOX
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mesh.visible = false
+		b.pivot.add_child(mesh)
+		b.frames[key] = mesh
+	return b.frames[key]
 
 
 ## Blows banner `b` at `cell` out with the wind felt there (KiteView.air_at: none under a roof): swung round to where
@@ -236,7 +238,7 @@ func _wave(b: Dictionary, cell: Vector3i, t: float, delta: float, clock) -> void
 	pivot.basis = Basis(Vector3.UP, -b.way)
 	b.phase = fposmod(b.phase + delta * (WAVE_STILL + WAVE_WIND * minf(air, 2.0)), BannerModel.FRAMES)
 	var s := 2 if air >= GALE else 1 if air >= BREEZE else 0
-	var shown: MeshInstance3D = b.frames[s][int(b.phase) % BannerModel.FRAMES]
+	var shown := _cloth(b, s, int(b.phase) % BannerModel.FRAMES)
 	if shown != b.shown:
 		if b.shown != null and is_instance_valid(b.shown):
 			b.shown.visible = false

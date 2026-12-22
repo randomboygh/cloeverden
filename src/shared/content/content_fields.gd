@@ -7,8 +7,9 @@ extends "res://src/shared/content/content_schema.gd"
 const Yaml := preload("res://src/shared/content/yaml.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
 ## The mods' YAML files parsed when the game was built (tools/content_cache.gd, run by CI
-## before an export; not in git): md5 of a file's text → its value. A file whose text is
-## not in it (edited since, or no cache at all, as in the editor) is parsed as before.
+## before an export; not in git): md5 of a file's text → its value, packed in groups
+## (pack_parsed). A file whose text is not in it (edited since, or no cache at all, as in
+## the editor) is parsed as before.
 const PARSED := "res://content_cache.bin"
 
 ## The mods built into the game.
@@ -147,8 +148,11 @@ static var strict := false
 
 ## Problems found by the last load, "file: id.field: what".
 static var problems: PackedStringArray = []
-## PARSED, read on the first file (null until then, {} without one) and let go by release_parsed.
+## The values of PARSED unpacked so far, md5 → value, and its PATHS: read on the first file (null until then, {} without
+## one) and let go by release_parsed.
 static var _parsed: Variant = null
+## The groups of PARSED not unpacked yet (pack_parsed): name → [bytes it unpacks to, the packed bytes].
+static var _shut := {}
 ## How many times PARSED was read from disk (_read), for the report and the tests.
 static var parsed_reads := 0
 ## Whether PARSED is kept once read: so through the start, until release_parsed; after it a read (a hot reload,
@@ -166,21 +170,20 @@ static var cached_files := 0
 static var parsed_files := 0
 
 
-## Checks the fields of `rec` against `schema`, converting values to their engine
-## types (Color, Vector3, qualified ids) and filling in defaults.
-static func _check_fields(rec: Dictionary, schema: Dictionary, mod: String, file: String, id: String) -> void:
-	for key in rec:
-		if key != "id" and key != "title" and key != "mod" and key != "bundle" and not schema.has(key):
-			problems.append("%s: %s.%s: unknown field" % [file, id, key])
-	for key in schema:
-		var spec: Dictionary = schema[key]
-		if not rec.has(key) or rec[key] == null:
-			if not spec.has("default"):
-				problems.append("%s: %s.%s: missing" % [file, id, key])
-				rec[key] = _zero(spec)
-			else:
-				rec[key] = spec.default
+## Checks the fields `rec` writes against `schema`, converting values to their engine
+## types (Color, Vector3, qualified ids), and fills in the others from `unwritten`
+## (unwritten_in of the schema): a kind has some 130 fields and a record writes a dozen,
+## so the defaults are laid in at once, not looked up field by field.
+static func _check_fields(rec: Dictionary, schema: Dictionary, unwritten: Array, mod: String, file: String, id: String) -> void:
+	for key in rec.keys():
+		if not schema.has(key):
+			if key != "id" and key != "title" and key != "mod" and key != "bundle":
+				problems.append("%s: %s.%s: unknown field" % [file, id, key])
 			continue
+		if rec[key] == null:
+			rec.erase(key)
+			continue
+		var spec: Dictionary = schema[key]
 		var out := [null]
 		var what := _convert(rec[key], spec, mod, out)
 		if what != "":
@@ -188,6 +191,11 @@ static func _check_fields(rec: Dictionary, schema: Dictionary, mod: String, file
 			rec[key] = spec.default if spec.has("default") else _zero(spec)
 		else:
 			rec[key] = out[0]
+	for key: String in unwritten[1]:
+		if not rec.has(key):
+			problems.append("%s: %s.%s: missing" % [file, id, key])
+			rec[key] = _zero(schema[key])
+	rec.merge(unwritten[0])
 
 
 ## Converts `v` by `spec` into out[0]; returns what is wrong, or "".
@@ -423,27 +431,34 @@ static func parsed(path: String) -> Variant:
 	return _read(path)
 
 
-## Whether an exported game's pack leaves built-in file `at` out (the web's volume.yaml, export_presets.cfg's
-## exclude_filter) but PARSED holds its value by its path: it is there as far as a read goes.
+## Whether an exported game's pack leaves built-in file `at` out (the web's volume.yaml and languages,
+## export_presets.cfg's exclude_filter) but PARSED holds its value by its path: it is there as far as a read goes.
 static func built_has(at: String) -> bool:
 	if not built_parsed or not at.begins_with(BUILT_IN + "/"):
 		return false
 	_load_parsed()
-	var known: String = _parsed.get(PATHS, {}).get(at, "")
-	return known != "" and _parsed.has(known)
+	return _parsed.get(PATHS, {}).has(at)
 
 
 static func _load_parsed() -> void:
 	if _parsed != null:
 		return
-	_parsed = {}
 	var c := FileAccess.open(PARSED, FileAccess.READ)
 	parsed_reads += 1
 	if not _keep_parsed:
 		_release_later()
-	var got: Variant = c.get_var() if c != null else null
-	if got is Dictionary:
-		_parsed = got
+	_take_parsed(c.get_var() if c != null else null)
+
+
+## Takes `packed` (pack_parsed) as PARSED's; without it, or with what is no such thing, every file is parsed now.
+static func _take_parsed(packed: Variant) -> void:
+	_parsed = {}
+	_shut = {}
+	var paths: Variant = _unpacked(packed.get(PATHS)) if packed is Dictionary else null
+	if paths is Dictionary:
+		_parsed[PATHS] = paths
+		_shut = packed
+		_shut.erase(PATHS)
 
 
 static func _read(path: String) -> Variant:
@@ -451,7 +466,7 @@ static func _read(path: String) -> Variant:
 	_load_parsed()
 	if built_parsed and at.begins_with(BUILT_IN + "/"):
 		var known: String = _parsed.get(PATHS, {}).get(at, "")
-		if known != "" and _parsed.has(known):
+		if known != "" and _in_parsed(known, at):
 			return _cached(known)
 	var f := FileAccess.open(at, FileAccess.READ) if at != "" else null
 	if f == null:
@@ -460,19 +475,19 @@ static func _read(path: String) -> Variant:
 	var text := f.get_as_text()
 	if not _parsed.is_empty():
 		var key := text.md5_text()
-		if _parsed.has(key):
+		if _in_parsed(key, at):
 			return _cached(key)
 	parsed_files += 1
 	return parse_text(text, path.trim_prefix(ROOT + "/"))
 
 
-## Lets PARSED go: some 55 MB of memory held for nothing once the start has read the records, the phrases and the
-## 3D trees' volumes (TreeVolumes, a server of its own once its world is open). A later read (a hot reload, another
-## language) reads it from disk again, about 0.1 s on a desktop (a second on a phone), and lets it go at the end of
-## that frame.
+## Lets PARSED go: memory held for nothing once the start has read the records, the phrases and the 3D trees' volumes
+## (TreeVolumes, a server of its own once its world is open). A later read (a hot reload, another language) reads it
+## from disk again and lets it go at the end of that frame.
 static func release_parsed() -> void:
 	_keep_parsed = false
 	_parsed = null
+	_shut = {}
 
 
 static func _release_later() -> void:
@@ -481,11 +496,63 @@ static func _release_later() -> void:
 		tree.process_frame.connect(release_parsed, CONNECT_ONE_SHOT)
 
 
-## The value PARSED holds under `key`: a copy, as its records are changed by who reads them (ids qualified...).
+## Whether PARSED holds a value under `key`, the md5 of file `at`'s text; unpacks the group that `at` is in.
+static func _in_parsed(key: String, at: String) -> bool:
+	var group := _group_of(at)
+	if _shut.has(group):
+		var values: Variant = _unpacked(_shut[group])
+		_shut.erase(group)
+		if values is Dictionary:
+			_parsed.merge(values)
+	return _parsed.has(key) or _shut.has(key)
+
+
+## The value PARSED holds under `key`: a copy, as its records are changed by who reads them (ids qualified...). One that
+## lies alone (a 3D tree's volume, megabytes read once) is unpacked for the reader and not kept.
 static func _cached(key: String) -> Variant:
 	cached_files += 1
+	if _shut.has(key):
+		return _unpacked(_shut[key])
 	var v: Variant = _parsed[key]
 	return v.duplicate(true) if v is Dictionary or v is Array else v
+
+
+## The group of PARSED that file `path` lies in: its language's for a file of phrases, else "rest".
+static func _group_of(path: String) -> String:
+	return "lang/" + path.get_file().get_basename() if path.get_base_dir().get_file() == "lang" else "rest"
+
+
+## `parsed` (parsed_cache) as PARSED is written: PATHS, a group of values for each language and one for the rest
+## (_group_of), and the values of `alone` by their own md5, each packed. A start unpacks what it reads: the records and
+## two languages of ten, and one 3D tree's volume at a time.
+static func pack_parsed(parsed: Dictionary, alone: Array) -> Dictionary:
+	var groups := {}
+	for path: String in parsed[PATHS]:
+		var key: String = parsed[PATHS][path]
+		if key in alone:
+			continue
+		var group := _group_of(path)
+		if not groups.has(group):
+			groups[group] = {}
+		groups[group][key] = parsed[key]
+	var out := {PATHS: _packed(parsed[PATHS])}
+	for group: String in groups:
+		out[group] = _packed(groups[group])
+	for key: String in alone:
+		out[key] = _packed(parsed[key])
+	return out
+
+
+## `value` packed: [the bytes it unpacks to, the packed bytes].
+static func _packed(value: Variant) -> Array:
+	var bytes := var_to_bytes(value)
+	return [bytes.size(), bytes.compress(FileAccess.COMPRESSION_ZSTD)]
+
+
+static func _unpacked(packed: Variant) -> Variant:
+	if not packed is Array:
+		return null
+	return bytes_to_var((packed[1] as PackedByteArray).decompress(packed[0], FileAccess.COMPRESSION_ZSTD))
 
 
 ## Every YAML file under content/ parsed, for PARSED: md5 of its text → its value, and under PATHS each file's path

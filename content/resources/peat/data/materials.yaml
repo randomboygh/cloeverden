@@ -11,6 +11,7 @@
   priority: 2
   side_fray: 2
   ground: soil
+  marks: peat
   item: peat
   dig: shovel
   toughness: 2

@@ -283,11 +283,15 @@ func _plan(ids: Array) -> void:
 
 
 ## The recipe of the road that gives skill `role` the most points each time it is made: one open now whose thing the
-## road uses up (so not a tool or a station made for nothing); {} for none.
+## road uses up (so not a tool or a station made for nothing), and not at a station that waits for more of the same
+## skill (a kiln the craft's second level opens teaches nothing before it); {} for none.
 func _lesson(role: String) -> Dictionary:
 	var best := {}
 	for r: Dictionary in _road:
 		if Workshop.role_of(r) != role or not _parts.has(r.makes) or not Crafting.level_reached(r, skills):
+			continue
+		var station := recipe_of(r.at) if r.at != "" else {}
+		if not station.is_empty() and Crafting.skill_role(station) == role and not Crafting.level_reached(station, skills):
 			continue
 		if best.is_empty() or Workshop.points_of(r) > Workshop.points_of(best):
 			best = r

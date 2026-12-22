@@ -3,17 +3,19 @@
 Part of [Interface and settings](../ui.md). The maps, the settings, the performance panel and the shared drawing.
 
 - Maps: `minimap.gd` (framed by the panels' and buttons' frame, `UiStyle.panel` with its glint, its whole
-  4-px band left clear: the map's sunken dark edge lies inside it, `FRAME` 5 = frame + edge; the map is painted a chunk at a time into regions of 32 chunks, kept in the save: a chunk
+  4-px band left clear: the map's sunken dark edge lies inside it, `FRAME` 5 = frame + edge; the map is painted a chunk at a time into regions of 32 chunks, kept from visit
+  to visit in any world, one's own or a server's (`src/client/map_keeper.gd`, [saving.md](../saving.md)): a chunk
   with its trees once it is PLANTED, the crowns its neighbours plant later added, again once SHAPED; the queue
   nearest to the player first — `ChunkStreamer._on_generated`, `_next_paint`; marks
   of what was placed, of sacks and of rafts and boats on water, except the one one sits in — `set_marks`, from
-  `hud.gd`; teammates — `draw_mates` by `Team.mates`, see [territory.md](../territory.md); with a compass in the
+  `hud.gd` (on a server a stranger's only where the player has been, as it was seen last: the server tells no more,
+  [server.md](../network/server.md) «The far land», and what earlier visits saw the game remembers itself, `seen`: `src/client/game/seen.gd`); teammates — `draw_mates` by `Team.mates`, see [territory.md](../territory.md); with a compass in the
   bag (an item's `compass`, `hud.gd` looks for one when the bag's stamp changes) the nearest of the player's own
   beds, fires, chests and stations (a thing's `by` is them or a teammate, `Land.mine`) and their own land stay at
   the edge while none of that kind is on the map, and a wind rose in the top right corner shows the north, its north ray red — `draw_homes`, `draw_rose`, `rose_image`;
   a compass may keep only some kinds (`compass_keeps` of `COMPASS_KINDS`, the water compass of the first era: bed and
   fire) and show no rose (`compass_rose`); the compasses in the bag add up (`set_compass`);
-  the way the player walked (`src/client/game/trail.gd`, kept in the player's save like the markers, walked by `hud.gd`
+  the way the player walked (`src/client/game/trail.gd`, kept with the map like the markers, walked by `hud.gd`
   every state update) is drawn in the map's own pixels (Bresenham per point, laid as the trail grows, `Trail.pixels`),
   fading with age: without a compass the last minute dotted 2 on 2 off (`TRAIL_BARE`, `Trail.dash`), with one as long
   as its `compass_trail` (10 min) whole; on the minimap's land layer (turned with it) and on its own clipped layer of
@@ -48,7 +50,9 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   `Hud._on_places` tells each new one in a toast with the quiet sound `discovery`; a tap on one's pin opens the
   marker's window without the pictures: a name and a colour of `Markers.COLORS` given (`Markers.place_edits`) and the
   bin, «Hide the place», which takes it off the maps for good (`Markers.hidden`), all saved with the markers. Names and lines that would cover one already
-  drawn are left out (`taken`).
+  drawn are left out (`taken`). While a rare phenomenon runs, its mark (`PlaceMarks.running`, a pink pin, on the minimap the flower
+  alone) stands on the lands it comes to that the player has been in (`Knowledge.lands`), and `Hud._tell_phenomena` tells its news
+  once ([phenomena.md](../phenomena.md)).
   Under the ground both maps show the caves (backlog 2к item 9, `src/client/ui/cave_map.gd`): while the first roof
   over the player's head is natural ground (`CaveMap.in_cave`, asked by `Minimap.set_level` from `hud.gd` each state
   update) the ground layer draws, over the land dimmed (`LAND_UNDER`), the passages seen at the player's level. Each
@@ -75,7 +79,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   switches) ← `settings` (the developer's actions); callers preload `settings.gd` (the saved settings and the switches of «Testing»: each module reads its
   values there; «Save» on «Testing» keeps the switches of `TEST_SAVED` in section `test` of `settings.cfg`, loaded
   at the next start, «Defaults» there puts them back and forgets them; «All survival» turns the `SURVIVAL` ones
-  at once), `settings_menu.gd` (pages of rows «name ‹ value ›», sections parted by strips `{"section": icon, "title"}` → `Kit.section`; the settings' tabs «Game», «Interface», «Graphics» (its «Screen» strip starts with «Screen mode» on a computer: window, borderless window over the whole screen or full screen, Settings `window_mode`, saved; in a browser «Full screen» on or off, not saved), «Sound» (the music's and the sounds' volumes, each under its strip) and «Other» («Saves» on top: «Export to a file» and «Import from a file», which say on themselves how their work goes, `SavesFile` ([../saving.md](../saving.md)); the mods' files kept from servers and «Clear server data», where one's own mods go); «Game» has, under «Time and weather», the section «Automatic actions» (the user's ask 2026-12-20): «Simple mode» on top turns every automation on or off at once (`Settings.set_simple_mode`: the switches of `Settings.AUTOMATIONS` and the pickup «everything» / «nothing»), lit only while all of them are on (`simple_mode`), then «Auto pickup», «Over the load», «Not picked up», «Take the right tool», «Resow when reaping», «Eat and drink by itself», «Walk to a tap», «Make with parts» (`craft_parts`), «Door in a room» and «Make missing blocks» (`build_make_lacking`); «Game» ends with the section «Building»: «Things from the bag» — by blueprint (a door, a window or furniture is drawn into the blueprint) or at once (`build_things`), and «Ground under a figure» — level it (a figure drawn on uneven ground digs out
+  at once; on a server they work where it lets the player cheat, [../network/testing.md](../network/testing.md)), `settings_menu.gd` (pages of rows «name ‹ value ›», sections parted by strips `{"section": icon, "title"}` → `Kit.section`; the settings' tabs «Game», «Interface», «Graphics» (its «Screen» strip starts with «Screen mode» on a computer: window, borderless window over the whole screen or full screen, Settings `window_mode`, saved; in a browser «Full screen» on or off, not saved), «Sound» (the music's and the sounds' volumes, each under its strip) and «Other» («Saves» on top: «Export to a file» and «Import from a file», which say on themselves how their work goes, `SavesFile` ([../saving.md](../saving.md)); the mods' files kept from servers and «Clear server data», where one's own mods go); «Game» has, under «Time and weather», the section «Automatic actions» (the user's ask 2026-12-20): «Simple mode» on top turns every automation on or off at once (`Settings.set_simple_mode`: the switches of `Settings.AUTOMATIONS` and the pickup «everything» / «nothing»), lit only while all of them are on (`simple_mode`), then «Auto pickup», «Over the load», «Not picked up», «Take the right tool», «Resow when reaping», «Eat and drink by itself», «Walk to a tap», «Make with parts» (`craft_parts`), «Door in a room» and «Make missing blocks» (`build_make_lacking`); «Game» ends with the section «Building»: «Things from the bag» — by blueprint (a door, a window or furniture is drawn into the blueprint) or at once (`build_things`), and «Ground under a figure» — level it (a figure drawn on uneven ground digs out
   the bumps and fills the dips under it) or as it lies (`build_level`, [../interaction.md](../interaction.md)) (the setting «Blocks and things apart» went on 2026-12-20: the build mode's tab says it, `BuildMode.only`); «Make with parts» is off by default (`craft_parts`, decision 217; the craft tab queues the parts a thing lacks before it, [../crafting/workshop.md](../crafting/workshop.md)); a tabbed page keeps one height on every tab, its longest section's (the window's, never its rows': a tab whose rows fit shows no scroll bar), and a taller tab scrolls in it; on a server the rows of day length, time of day, season and weather are faded with a note, the server's host sets them in its window; the version and «What's new» from
   `build_info.json`: also opened from the main menu, «Back» goes there; the changes are built by
   `CHANGES_STEP` while scrolling). With a newer build out (`src/client/net/updates.gd`) the page starts with its
@@ -89,12 +93,12 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   work as built (`_renew_kept`); built anew when it changed (a consent, the cheats, a marker). The pages made each time
   (changes, journal tabs, keys…) go into `_plain`. While the pause menu stands alone over a covered world
   (`Hud.world_covered`), `Hud._ahead` makes the settings' window, then a section of «Settings» a frame
-  (`build_ahead`), then compiles the book's script, once a session (optimization row 18: the window's script alone took
-  ~110 ms to compile on a PC at the first tap).
+  (`build_ahead`), once a session (optimization row 18: the window's script alone took ~110 ms to compile on a PC at the
+  first tap).
 - Keys (audit UI-10): `src/client/input/keys.gd` is the one table of the game's keys (`Keys.ACTIONS`: action, group,
   name, default keys, physical keycodes). Every game key handler asks it (`Keys.action_of`, `hit`, `held`, `slot_of`)
   instead of naming a keycode: `controls.gd` (walking, a slow quiet walk while `sneak` is held, the hands, the camera, the build mode, the playtest keys),
-  `hud.gd` (statistics, AI debug, gestures, chat), `map_view.gd` (map), `gesture_wheel.gd` (the hotbar keys pick a
+  `hud.gd` (statistics, AI debug, gestures, chat, the knowledge book), `map_view.gd` (map), `gesture_wheel.gd` (the hotbar keys pick a
   gesture). Fixed, never in the table: Esc, Ctrl+Z / Ctrl+Y in the build mode, the mouse, and the arrows, Enter and
   Space in the menus' lists. A key does one action: `Keys.bind` takes it from another that had it. The player's own
   bindings (only those that differ) live in section `keys` of `settings.cfg` (`Keys.load_from`, `save_to`, called by
@@ -104,7 +108,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   The page «Interface» → «Keyboard» → «Keys» (on a computer; `keys_page.gd`, the sub-page `keys` of
   `settings_menu.gd`): a strip a group, a row an action with two key buttons; a tap waits for the next key (lit),
   Backspace / Delete empties the place, Esc gives up, «Defaults» puts every key back; the testing group only in
-  developer mode. Shots `ui-keys-pc`, `ui-keys-wait-pc`, `ui-keys-taken-pc`; test `ui_test._test_keys`. A gamepad
+  developer mode. While a text field has the keys (the chat, a sign, a search over a list), they do not walk, jump or work
+  (`Controls._typing`). Shots `ui-keys-pc`, `ui-keys-wait-pc`, `ui-keys-taken-pc`; test `ui_test._test_keys`. A gamepad
   later adds its own column to the same table.
 - Playtest keys (`Controls._playtest_keys`, in the table's group `test`): Z — the next season, X — rain on/off, T —
   the clock ×100; only in developer mode (`Settings.testing_unlocked`) where the switches work (`Settings.may_cheat`),
@@ -116,11 +121,11 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   browser draws without a video card: a fresh WebGL2 context with `failIfMajorPerformanceCaveat` is refused or
   the renderer is software — SwiftShader, WARP, llvmpipe; then under the buttons of the menu's first page — how
   to switch on graphics acceleration, decision 186, and in «Analytics» → «System» — the line `Browser: … draws with`;
-  `StartTimes.slow_code()` — the computer's browser runs code without compiling (scripts were built for more
-  than 10 s: Edge with «Enhanced Security on the Web» does so, 27 s instead of 1.3 and a world in 387 s,
-  2026-11-11), then under the buttons — how to switch this mode off; the «menu» mark in «Loading» is set only
-  while a world is not requested, otherwise a menu opened from the game after the scene restarted counted as a
-  step of loading; the freeze log: the game's parts, the engine — everything outside the measured parts, so
+  `StartTimes.slow_code()` — the computer's browser runs code without compiling (the scripts of the
+  menu's own scene took over 6 s, all of the game's over 40: Edge with «Enhanced Security on the Web» does so, 27 s
+  instead of 1.3 and a world in 387 s, 2026-11-11), then under the buttons — how to switch this mode off; the «menu»
+  mark in «Loading» is set only while a world is not requested, otherwise a menu opened from the game after the scene
+  restarted counted as a step of loading; the freeze log: the game's parts, the engine — everything outside the measured parts, so
   every node with noticeable work in `_process` measures itself with `perf.note`: «rays», «sound», «fire
   shadows», «animals»; world generation by the server is the part «world», `Runner.took_us`, drawing, the
   browser's page and garbage collection, compiled shaders, data in the GPU; a line also tells in brackets what
@@ -144,7 +149,9 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   `main.gd`, the mods' data inside it — read by the static init of `materials.gd`, `Content.read_ms`,
   `load_ms`, the scene, the modules' `_ready`, the menu, the world from the choice in the menu — place, chunks,
   meshes and the first frames (the shader warm-up and calm frames); everything before the menu from opening
-  the page), «Earlier starts» (the last ones in `user://starts.txt`); «Server» — requests to the rules through the
+  the page), «Earlier starts» (the last ones in `user://starts.txt`: a start's line is kept at the menu, `keep`, and
+  gets the first world's time, the benchmark's told apart, `keep_world`, and the warm-up's, `add_to_kept`, whatever
+  scene they come in, so a benchmark begun from the main menu tells its start too); «Server» — requests to the rules through the
   protocol and their bytes, the encoding time (`Connection`, [network.md](../network.md)).
   «Testing» → «Debug» holds the developer's tools: «What is drawn», the draw calls, «Shader probe» (`shader_probe.gd`,
   its page goes back to «Testing»), and under «Danger» the probe from its start and «Clear all data».
@@ -159,12 +166,13 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   switches, actions, section strips (with a name, a picture alone), explanations, places; cells with a number, a
   hand, a key, a bar, quality, the character's slots (PersonPanel's looks), pale, the chosen thing's chips, the
   «State» chips (`PersonEffects.show_list` with a sample list), the weight gauge; input fields; scrolled lists;
-  a sample window and a sample `full` window opened over the gallery; text colours, the large font, frames
-  (panel, well, field, slot, stage, frame), the speech balloon and all `UiStyle.ICONS` icons. «Vibration» has a button for every pattern of `Vibration.PATTERNS` (named in
+  a sample window and a sample `full` window opened over the gallery, the words at the controls themselves (`Callouts`,
+  here at the gallery's own tabs and button); text colours, the large font, frames
+  (panel, well, field, slot, stage, frame), the speech balloon, the paper tags, the keys' caps and all `UiStyle.ICONS` icons. «Vibration» has a button for every pattern of `Vibration.PATTERNS` (named in
   `UiGallery.VIBRATIONS`, under the step of the setting it needs) and hurts and a strike's tick; a tap buzzes it
   whatever the setting (`Vibration.feel`, `feel_pulse`), with no click buzz over it (`Sound.OWN_BUZZ`). Everything is
   pressable, the line under the page says what was pressed; the gallery does not change the game. A new shared
-  element is added here too. The shots `ui-gallery-<tab>`, `ui-gallery-full` (the sample full window) and
+  element is added here too. The shots `ui-gallery-<tab>`, `ui-gallery-full` (the sample full window), `ui-gallery-callouts` and
   `ui-gallery-slots-end`, `ui-gallery-vibration-end` (`gallery_scroll`) in `tools/shot/shots.gd`.
   «Screen effects» (`screen_effects.gd`, «Testing» → «Debug» → «Tools», loaded only on opening) lists every effect
   laid over the whole screen, by group (`ScreenEffects.GROUPS`): death (the twelve looks of `DeathFx.LOOKS`, shown

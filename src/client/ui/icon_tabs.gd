@@ -32,9 +32,10 @@ func _init() -> void:
 
 
 ## Shows as many tabs as fit `h` UI pixels of height beside the cells (`most` at the most),
-## the rest scrolling (ScrollColumn.fit_height).
-func fit_height(h: float, most := ScrollColumn.SHOWN) -> void:
+## the rest scrolling (ScrollColumn.fit_height), its arrows past that height or `within` it.
+func fit_height(h: float, most := ScrollColumn.SHOWN, within := false) -> void:
 	_column.most = most
+	_column.within = within
 	_column.fit_height(h)
 
 

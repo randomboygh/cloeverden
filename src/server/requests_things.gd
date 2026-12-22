@@ -150,5 +150,5 @@ func _rule_things(kind: String, args: Array) -> Variant:
 		Protocol.PROP_DESTROY:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])
-				return not e.is_empty() and session.territory.may(who, e.cell, "build") and placed.destroy(e)
+				return not e.is_empty() and placed.lets(who, e, "build") and placed.destroy(e)
 	return null

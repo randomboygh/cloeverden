@@ -4,12 +4,12 @@ Part of [Interface and settings](../ui.md). The HUD and the windows opened in th
 
 The pause stands over every window of the game: while it is open, its shade (taking every tap outside the menu)
 and the shown system windows (`Hud.SYSTEM_MENU`: the pause menu and what it opens — settings, «Testing», the
-editor, the book, the gallery) are the HUD's last children, put back on top whenever another window lifts itself
+gallery — and the knowledge book) are the HUD's last children, put back on top whenever another window lifts itself
 (`move_to_front` on opening or a refit: the bag, the music window, the map; `Hud.keep_system_on_top`, on the HUD's
 `child_order_changed`); among the system windows the one opened last stands on top (`raise_system`: the pause, the
 settings; one only shown again, like the settings after the gallery, keeps its place), so a window opened before the
 pause and refitting after it (back from the background) stays under it. A system window shown again in place (the pause back from
-«Settings», the book, the editor) is lifted too (`visibility_changed`): it stood under the shade and took no tap
+«Settings») is lifted too (`visibility_changed`): it stood under the shade and took no tap
 (save_test `_walk_windows` taps every window the pause opens, down to the gallery's samples, and back). Under it the keys of the gestures and the chat open nothing (the statistics' F3 still works), and Esc closes the pause first, not the bag under it.
 
 The camera cross (queue 2м item 2, user 2026-12-19) stands under the minimap, its right edge on the map's (`Hud._place_top`):
@@ -37,6 +37,25 @@ whole on the screen; let go, it goes back to its place (`floating_stick`, `Hud.s
 other control, so the hotbar, the chat and the buttons over it keep their touches; it hands its finger's events to
 the stick (`TouchStick.take`), which takes none of its own while floating.
 
+The controls card (queue 2ш item 5, the owner's picks 2026-12-22): the words at the buttons themselves (`ControlsCard`,
+`src/client/ui/controls_card.gd`, a card of the kit's `Callouts`, [kit.md](kit.md)). On a touch screen: the stick, the
+action, the jump, the knowledge book and the bag (one tag for the two while they stand side by side), the level, the camera, a
+balloon over the character in a light («Tap a tree, a bush, the ground…»), a finger held on a button, «Got it». With a keyboard: the walking keys round the character, a hand on each
+button of the mouse, the jump and the action before the character, the parts of the screen with their keys, all as bound
+now (`Keys`). It teaches only what the player has: a hidden button gets no words, two fingers are told of where they turn
+the camera, the balloon says «close by» where a tap does not walk (`tap_walk`). It opens by itself once, as a player who
+never ran the game enters their first world (`controls_due`: on from a start that finds no settings,
+`SettingsStore.load`; who played before is not shown it), and again from «Interface → Controls card» or by the key H
+(`Hud.open_controls`). The key first puts away the list of keys in the corner while that shows (`Hud.toggle_help`): a
+newcomer has the list off (`show_help`), who played before the card came keeps it as it was. The game goes on under
+the card; any key of the game closes it and does its work.
+
+The cards over the game wait for their moment in a line, one at a time (`EntryCards`, `src/client/ui/entry_cards.gd`,
+`Hud.cards`): `ask(id, order, make, read)`, the lower order first (`CONTROLS` 0, `SERVER` 10). One opens once the player is
+in the world, the main menu's picture gone, with no window, pause, sleep, death, duel, photo mode or benchmark over the
+game for 0.4 s; what comes over the one shown puts it away and it opens again later; closed by the player, `read` is
+called and the next one comes. A new card of the entry (a server's rules) goes there.
+
 The windows at the bottom (queue 2м item 5): «Interface → Windows» puts the bag's window (the bag, the craft, a chest
 and its other tabs) of a phone held upright in the middle (as before, the default), at the bottom `LOW_GAP` over the
 hotbar and its tab of the load (`bar_top`), or at the bottom over the hotbar too (`low_windows`,
@@ -51,7 +70,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   there in one part or in two (`InventoryWindow.fit_scale`, `ONE_TALL`, `TWO_TALL`; a computer's low window too);
   `fit` and `_place` count in its own pixels;
 - the buttons at the top (`button_lines.gd`) stand in two lines where they leave the state less than `STATE_ROOM`,
-  the bag and the menu in the first, a server's chat and gestures under them;
+  the bag and the menu in the first, the book, a server's chat and gestures under them;
 - the quick needs get narrower down to `QuickNeeds.WIDTH_LEAST`, and go under the state when even so they do not
   fit beside it (`Hud._fit_state`);
 - the messages are never wrapped to less than `TOAST_LEAST`: narrower, their words broke in the middle;
@@ -62,7 +81,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   screen, the item panel, hands ← `hud_menus.gd` — the bag, statistics, the pause menu, land and team,
   settings ← `hud.gd` — assembly, frame, input; the interface's scale, `Hud.fit`: on a phone or a tablet a fraction of the screen's shorter side / 400 times «Interface size», on a computer a whole step of `Hud.PC_SCALES` (×1, ×2, ×3, ×4…) nearest to the shorter side / 1080, moved by the size and never under ×1: a 1080 px screen gets ×1 at «Normal», ×2 and ×3 above it, the two smaller sizes are ×1 there too and get smaller only on larger screens; the world's «Scale» in «Graphics» moves its whole scale by whole steps too, `PixelView.pc_step`, ×1 to ×5 on 1080 px), `button_tips.gd` (hints of buttons with a mouse: the
   `tooltip_text` of the control under the cursor after 0.45 s beside the cursor, in the same panel and scale as
-  the hint over the ground, above all windows and the main menu; Godot's own hints are switched off by
+  the hint over the ground, above all windows and the main menu; a click, or the key the hint names, hides it till the
+  cursor goes to another control, `_its_key`: what the key opened may stand over the button; Godot's own hints are switched off by
   `gui/timers/tooltip_delay_sec` in `project.godot`; for a button whose label says the same, nothing; on a touch
   screen (queue 2м item 6) a finger held still 0.5 s on a control with a hint shows it centred over the control
   (below it at the top edge, wrapped by words when wider than the screen, a key's name dropped) while the finger
@@ -87,7 +107,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   icons are a fill with a dark one-pixel outline on all sides; [character.md](../character.md)), `sign_window.gd`
   (the sign's window on a touch, decision 183: line fields, «Save», «Turn», «Close»; while a field has the
   cursor, keys do not move the character; in detail — [crafting.md](../crafting.md)), `music_window.gd` (the window «Играть» of an instrument in the hand, decision 210, opened by `Hud.open_music`: opens folded into a strip of keys two hotbars high over the hotbar, the world seen and played round it (▲ opens it whole, ✕ closes it); whole, its head holds its title (the instrument), ▼ (fold into the strip), ✕ and the tabs, it stands one size on every tab (`KitWindow.full`, user 2026-12-15), and the line of what plays stands under it in a frame of its own, as if another window (the window's own frame taken off, `_split`); tabs «Вживую» (`piano_keys.gd`: two rows of piano keys, the upper on top, the black ones playing sharps, a C with its octave; each row scrolls a white key at a time over the instrument's keys (`note_lowest`..`note_highest`) by its arrows (the hotbar's) or by a finger slid onto its edge key or past it and kept there (as a window's scroll goes on with the finger outside), which plays a scale; a key sounds while held, up to 10 fingers, a finger slid along strikes each; dim and silent while the player plays along with another's melody; keys 1–8 the lower row's and with Shift the upper's on a PC, taken in `_input` before the hotbar's), «Мелодии» (the player's melodies, up to `Melody.MOST_MELODIES`: a ▶ two buttons wide before the name, turned into a joined ⏸ | ■ while the melody plays and ▶ | ■ while it is paused (■ stops it back to the start), ✎ change, 🗑 delete on a second tap; «+ Новая мелодия» and «Вставить» under them), «Редактор» (the same ▶ before the name, heard from the page shown, the grid back on the first page once it has played to its end; after the name a new melody, ↶ | ↷ and clear (every note); the tune's and each instrument's track, then a square button of the sign the notes written get (♮, ♯, ♭ in turn, lit while ♯ or ♭; user 2026-12-15); `note_grid.gd`: the grid fills its room, square cells 10–24 px, as many rows of white keys out of C3–C7 as fit (at least 8), a press anywhere beside the table (the notes' names, the margins) or the wheel scrolls the rows, a mark at the names' top or bottom for notes beyond; a finger led along a row draws one long note, up or down a column a note of each row, from a note it erases the same way (a tap on a note of another sign gives it the button's sign instead); a sharp or a flat drawn on the note's head; the note under the finger heard while held; pages of 16 steps; undo and redo (Ctrl+Z, Ctrl+Y; up to 100 changes of the notes, the pace and the length, forgotten when another melody opens); the pages, the length and the pace as steppers on one line, each value over a shade (one under another across the narrow side by the grid when wide); then copy | paste joined and share (`share.gd`) of the melody as ABC notation (`melody_abc.gd`; a pasted tune opens as a new melody, the clipboard read by `clipboard.gd`'s `ask_paste`, else a field the text is pasted into; what did not fit told on the line of what plays) before «Сохранить», which turns green once the server's melodies (Protocol.MELODIES, `Instruments.mine_changed`) hold the one saved and amber again at the next change; clear, and a new or pasted melody over unsaved changes, ask a second tap); the line of what plays with the same play box before the name: the melody played or paused here last, one heard but begun elsewhere (played along with) only stopped, else «Ничего не играет» with its ▶ off; it also tells what the copying or pasting did; while the player's own melody plays the action button reads «Закончить» (`Instruments.mine_playing`); [audio.md](../audio.md)), `inventory_window.gd` and
-  `craft_panel.gd` (the inventory window: character, bag, chest, station, crafting), `pinned_recipe.gd` (the recipe
+  `craft_panel.gd` (the inventory window: character, bag, chest, station, crafting), `station_work.gd` (what lies in the
+  furnaces and racks near, under the recipe), `pinned_recipe.gd` (the recipe
   pinned in the craft tab, in the top left corner under the state), `person_panel.gd` (the
   tab «Character» of the window: the figure drawn big in the middle, `figure_stage.gd` (`FigureStage`, the same frame,
   size and arrows as on the «Character» tab of a new game), `FigurePreview` on its stand in what it
@@ -164,12 +185,21 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   (`freshness`); a hand's light, how long it burns yet (`burn_left`). Its colour runs with the share by the kind's
   three colours, full, half and empty (`HotbarSlot.STRIPS`, `strip_color`; user's pick 2026-12-15): a tool green →
   amber → red, food golden → ochre → brown, a bag (by how full) teal → violet → lilac, water pale blue → blue →
-  deep blue, a light pale yellow → orange → red. A recipe in
+  deep blue, a light pale yellow → orange → red. The strip of a tool with a tenth of it left or less (`HotbarSlot.LOW`)
+  blinks once at each stroke with the tool, in the hand and in its cell of the hotbar (`Hud._blink_worn` sees a stroke
+  by what is left of the tool in the hand; decision 235, the user's picks 2026-12-22: the strip alone, no word, no
+  sound, and nothing blinks that only lies in the bag): red along its whole length for a moment as the blow lands, with
+  what is left pale on it (`HotbarSlot.blink`, `BLINK`; the cell's `_process` runs only then), at most three times a
+  second, however fast the strokes come (`BLINK_NEXT`). A watering can does not blink: its `durability` is the water in
+  it (`empties_to`).
+  A recipe in
   crafting is the same: the groups «Materials», «Not consumed», «At», «With» (tools), «Time», «Product»,
   «Byproduct» in a row; the recipe's name takes a line with no picture of its own and no «get» gift (the test's
   free things), otherwise the crafting window is wider than the bag; then one line: on the right a yellow «make»
   as wide as the bag's action button (`TabRow.WIDE`); if more than one can be made — «MAX» before it, from five
-  — and «×5» (then «make» is 2/3 of the width, they 1/3 each), on the left the stations in a row (hands, near
+  — and «×5» (then «make» is 2/3 of the width, they 1/3 each; for what a kiln, a forge or a bloomery makes «×N»
+  stands in the place of «×5», N a full stack, and under the panel a line for each such station near with its slots,
+  `StationWork`, [workshop.md](../crafting/workshop.md), user 2026-12-22), on the left the stations in a row (hands, near
   ones, then far ones pale — as many as fit); at a dye vat «wash out | dye anew» (amber) in its place. In the recipe's head, before «?», a pin pins the recipe (lit while
   pinned) and, once something was asked for, «Repeat the last» (an arrow and the last thing's picture) chooses that
   recipe and queues one more, letting a paused queue go (backlog 2е items 5–7, user's picks 2026-12-19). The recipe
@@ -296,17 +326,20 @@ hides and shows the buttons (H). Escape, the phone's back, P or the cross leave.
 `photo-screen`, `photo-screen-tape`, `photo-shoot` (shot key `photo`).
 
 **«Knowledge book»** (decision 200, `plan/design/ui.md` «Книга знаний»): `knowledge_book.gd`, a kit window
-opened by «Knowledge book» in the pause menu right after «Editor» (`Hud.open_book`), by «?» in the head of
+opened by its button at the top of the screen and the key K (`Hud.open_book`, «The book's button» below), by «?» in the head of
 the crafting tab's recipe and by a second tap within `InventoryWindow.DOUBLE_TAP_MS` on a thing in the
 bag or a chest that the first tap picked (`InventoryWindow.tap_slot`; not a held finger, which takes the stack up while
 sorting by hand; both through `Hud.open_book_at`, over the bag). Closed, it is kept hidden
 (`Hud.book_window`, `kept`) and shown again by `KnowledgeBook.reopen` (its first tab, no search, nothing to go back to)
-while what it was built of holds (`_built_of`: every mark's key, the recipes closed, the language, `ItemIcons.made`, the
-world); else a new one is made (optimization row 18: ~75 ms on a PC made anew). A tab's list makes its rows only as they come within a screen of the view and hides the rest (`_show_rows`; the search lays out the rows it leaves, `_filter`): «Things» of ~600 rows took ~0.8 s on a PC to open and ~0.4 s to show again when every row was built and laid out. A kit window hears no keys while hidden. It puts no shade
-of its own (`backdrop` none): a system window with a head (the title «Knowledge book» in the middle, a cross in the corner that closes the book from any screen; «Back» goes one screen back), the world behind blurs and darkens as behind the pause. Five joined tabs
+while what it was built of holds (`_built_of`: every mark's key, the recipes closed, the skills' levels, the language,
+`ItemIcons.made`, the world); else a new one is made (optimization row 18: ~75 ms on a PC made anew). A tab's list makes its rows only as they come within a screen of the view and hides the rest (`_show_rows`; the search lays out the rows it leaves, `_filter`): «Things» of ~600 rows took ~0.8 s on a PC to open and ~0.4 s to show again when every row was built and laid out. A kit window hears no keys while hidden. It puts no shade
+of its own (`backdrop` none): a system window with a head (the title «Knowledge book» in the middle, a cross in the corner that closes the book from any screen; «Back» goes one screen back), the world behind blurs and darkens as behind the pause. It is a `full` window of the kit ([kit.md](kit.md)): one size on every tab
+and card, that of the settings, its lists taking the room its head, tabs and «Back» leave (the user, 2026-12-22;
+`save_test.gd` `_book_one_size`). Six joined tabs,
+pictures all but the one shown, which has its name too (`_light_tabs`)
 (no tab of recipes apart: a thing's card holds its recipes whole, the user's pick 2026-12-03):
 «Things» (what has been in the bag, what a known recipe makes, and what a recipe one thing short makes,
-`Knowledge.almost`: a dark silhouette, the missing thing a red «?» in its recipe), «Stations» (had, or named by a recipe shown),
+`Knowledge.almost`: a dark silhouette, the missing thing a red «?» in its recipe; over them the nearest steps, see below), «Stations» (had, or named by a recipe shown),
 «Animals» (beasts, birds and insects, fish met: `Knowledge.creatures`, `creature_facts`) «Plants» (trees,
 bushes, herbs seen or gathered: `Knowledge.plants`) and «World» (short articles on how the world works: the
 `guide` records of the mods' data, `content/core/data/guide.yaml`, each open once the character lived through its
@@ -316,7 +349,10 @@ clothes, rain, snow, a wound, tiredness, a death, a campfire or a station had, a
 with the numbers of `vitals.gd`, «Skills», its articles and then a row for each skill (`@<skill id>`) whose card is built from
 the skill's record: its `grows` text, the character's level and what it does now
 (`skill_effects.gd`, shared with the character window's tooltips), how it fades, and what each level opens
-(`KnowledgeBook.skill_opens`: by name the recipes of the things seen, a count of the rest); «World», the rest); the server notes them (`src/shared/game/notice.gd`: once a
+(`KnowledgeBook.skill_opens`: by name the recipes of the things seen, a count of the rest); «World», the rest) and
+«Tips» (the loading screen's tips by topics, open from the start: a topic is a `guide` record of the section `tips`, its card a
+row for each of its `tips`, a picture and a sentence or two; the search looks through their words. A new tip is a line in
+`guide.yaml` and a key `core.tips.<name>`: it is then on the loading screen and in the book); the server notes them (`src/shared/game/notice.gd`: once a
 second the animals within `Notice.SEE` of a player are seen, those fleeing from a person fled, the trees and
 bushes within `TREES_NEAR` cells and the herbs within `HERBS_NEAR` seen; `WorldActions.met` for killed, tamed and
 gathered, `Wildlife.bit` for bit; «caught» comes from the bag: the animal's `catch` or `trapped` thing had).
@@ -343,7 +379,7 @@ game draws it with, cut from the plants' texture, `plant_drawn`). Upright the ca
 `go_tab`/`go_card`, the user 2026-12-05) — and close the book from the first one. Nothing the character has not met is shown. A quiet dot
 (`Kit.dot`) on the menu button, a tab and a row marks what is new (an animal or a plant: each fact known of it);
 opening a card reads it, and closing the book reads everything:
-`book_marks.gd`, kept on the device in `user://book.cfg`, a section per world and character; a world the book
+`book_marks.gd`, kept on the device in `user://book.cfg` (`BookMarks.path`), a section per world and character; a world the book
 was never opened in starts with nothing new. The craft tab shares the marks (decision 202): a new recipe's cell
 and the tab «Craft» carry a dot until it is chosen or the tab is hidden while its cell was in sight
 (`CraftPanel._on_visibility_changed`, `any_new`; `BookMarks.start` makes everything known at the first look old, only once the
@@ -353,6 +389,39 @@ by an older version of the marks (`BookMarks.VERSION`) is started anew. Tested i
 `content_test.gd` (`almost`); review shots `ui-book`, `ui-book-almost`, `ui-book-axe`, `ui-book-pc`, `ui-book-animals`, `ui-book-boar`,
 `ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`, `ui-book-world`, `ui-book-night`, `ui-book-locked`, `ui-book-skills`,
 `ui-book-axe-skill`, `ui-book-skill`, `ui-book-smithing`, `craft-new`.
+
+**The book's nearest steps** (decision 237, backlog 2ф item 2; the look and what counts as a step are the user's picks of
+2026-12-22): over the list of «Things» up to three things never had that are one link short, those that open the most
+first (`NearestSteps.of`, the rule in [crafting/workshop.md](../crafting/workshop.md)). A block of their own at the top of
+the list, which scrolls with it (`_build_steps`: the strip «Nearest steps» and a row of the list each, `_step_row`): the
+thing (a dark picture while no recipe known makes it) and under its name what is left (`_step_left`): «All that's left is
+to make it» green, «First: Cord» when a recipe known makes the one thing missing, else «One more thing is needed» (what,
+the book does not tell), «Smithing: level 1 of 3» amber. A tap opens the thing's card; wide, the first step's card stands
+beside the list as the book opens (`_show_first`). Only with every kind shown and no search (`_steps_shown`); with no step
+to tell the block is not there. Nothing is marked, counted or given for a step, and nothing shows outside the book
+(decision 92: the game sets no goals). Tested in `steps_test.gd` and `save_test.gd` (`_book_steps`); review shots
+`ui-book-steps`, `ui-book-steps-first`, `ui-book-steps-pc`.
+
+**The book's button** (decision 242, backlog 2ш item 2; user 2026-12-22): an open book in the top row, left of the bag's
+button (`Hud.book_button`), lit while the book is open, and the key K, which opens and closes the book (`Hud.toggle_book`:
+nothing over another window, the map, a sign's, a trade's or a system one, on the pause menu, in the photo mode, on the
+death screen). The pause menu has no such button. A world of this device alone (`ServerLink.alone`) stands still while the
+book is open, as under the pause menu (`_show_book`, `_book_holds`), and is not drawn once the blur is whole
+(`Main._still_behind_menu`); on a server the game goes on. A bag open under it stays open but is not drawn (`_show_book` turns its
+`modulate.a` to 0: the book's panels are see-through), and is there again once the book closes (`_book_closed`); the bag's
+key over the book puts the bag in its place (`Hud._bag_for_book`: the HUD hears it, `Controls` gets no keys while the game
+stands), the map's, the gestures' and the chat's do nothing.
+The button's red dot (`Hud.mark_book`) tells of an article of «World» open and not read yet (`BookMarks.new_articles`; two
+dozen events in a character's life open one), and of nothing else: a thing, a recipe or an animal new in the book comes at
+nearly every step and has its dots in the book itself. It is counted as the knowledge comes, when one more event was lived
+through (`_on_lived`), and as the book opens and closes, never each frame. While it is lit, the button and the key open that
+article (of the event lived through last, then in the book's order), else the first tab: closing the book reads all it held,
+so an article not shown would be lost (one that came while it was open is not read, `KnowledgeBook.close`). Tested in
+`save_test.gd` (`_book_beside_bag`).
+
+What the nearest steps are counted over (`NearestSteps.prepare_part`: the ways of `ContentWays`, then their tables; ~100 ms on
+a PC, a second or two in a phone's browser) is made ahead a part a frame once the game begins (`HudMenus._process`,
+`_book_waits`), so the book's first opening costs what every later one that builds it does.
 
 - The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `UiStyle.ACTION_LOOKS`): gold as usual, blue in the build mode, rust in the farming mode (green melted into the grass, the user's pick of 2026-12-10), burgundy with gold letters in a duel (`UiStyle.DUEL_LOOK`; then the hotbar's own bottom edge is burgundy too, `_draw_bar_edge`, and the hotbar shows both hands and the bag's weapons and medicine: `set_dueling`, [territory/respawn-pvp.md](../territory/respawn-pvp.md)). The build and farming modes' palette (`build_bar.gd` `_draw_frame`) has its bottom edge only in the same colour, solid, with no frame round it (the user's pick of 2026-12-21; edged all round until then, dotted with a thing chosen and the other kind's cells faded until the palette's tabs took the setting «Blocks and things apart» over, 2026-12-20).
 

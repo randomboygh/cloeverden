@@ -143,10 +143,12 @@ func _cell_word(cell: Vector3i) -> Array:
 		if t.tool == "hand" and picked != "":
 			return [Lang.f("[gather_n2]", [Lang.t(picked).to_lower()]), true]
 		return ["[mow_n2]" if t.tool == "scythe" else ("[cut_grass]" if t.tool == "sword" else "[pull_grass]"), true]
-	if Tools.can_dig(t, m):
+	if actions.works(t, cell):
+		if actions.deposit_at(cell) != "":
+			return ["[mine_n2]", true]
 		var slow: bool = t.tool == "hand" and Mat.RECORDS[m].dig == "shovel"
 		return [slow_dig_word() if slow else Lang.f("[dig_n2]", [""]), true]
-	return [_why_not(t, m), false]
+	return [_why_not(t, actions.dug_record(cell)), false]
 
 
 ## The word of bare hands digging soft ground, slowly (AutoTool takes a shovel for them).
@@ -154,16 +156,16 @@ static func slow_dig_word() -> String:
 	return Lang.f("[dig_n2]", ["[slowly_by_hand]"])
 
 
-## Why tool `t` digs no cell of material `m`, in a few words (Tools.why_not names the material and every tool: too
-## long for the hotbar's line, the user's ask 2026-12-17).
-static func _why_not(t: Dictionary, m: int) -> String:
-	match Mat.RECORDS[m].dig:
+## Why tool `t` does not take what `rec` is the record of (WorldActions.dug_record), in a few words (Tools.lacking names
+## it and the tool: too long for the hotbar's line, the user's ask 2026-12-17).
+static func _why_not(t: Dictionary, rec: Dictionary) -> String:
+	match rec.dig:
 		"pickaxe":
 			return "[too_hard_n2]" if t.tool == "pickaxe" else "[needs_a_pickaxe_n2]"
 		"axe":
 			return "[needs_an_axe_n2]"
 		"shovel":
-			return "[needs_a_shovel_n2]"
+			return "[needs_a_better_shovel_n2]" if t.tool == "shovel" else "[needs_a_shovel_n2]"
 	return "[cant_dig_n2]"
 
 

@@ -218,11 +218,11 @@ static func group_title(g: String) -> String:
 
 
 ## Whether item `id` is a station: set down in the world (a `prop`), storing nothing (but
-## what a station that works by itself makes, `alone`), claiming no land, no bed
+## what is left there to be made by itself, `batch`), claiming no land, no bed
 ## (`bedding`, slept in), no stairs (`steps`), door, window, fence or ladder.
 static func is_station(id: String) -> bool:
 	var item := get_item(id)
-	return item.get("prop", "none") != "none" and (item.get("storage", 0) == 0 or alone(id) > 0.0) \
+	return item.get("prop", "none") != "none" and (item.get("storage", 0) == 0 or batch(id) > 0.0) \
 		and not item.get("claims", false) \
 		and item.get("bedding", 1.0) <= 1.0 and not item.get("steps", false) \
 		and not item.get("door", false) and not item.get("window", false) and not item.get("furniture", false) \
@@ -230,15 +230,27 @@ static func is_station(id: String) -> bool:
 
 
 ## How many times its recipe's time the work left at station `id` takes in game time
-## (`alone`: a drying rack, a smokehouse, a compost bin work by themselves), 0 for a station
-## that works only while the one making stands by it.
+## (`alone`: a drying rack, a smokehouse, a compost bin work only by themselves), 0 for a station
+## worked at by the one making, standing by it (it may take a batch too, see batch).
 static func alone(id: String) -> float:
 	return float(get_item(id).get("alone", 0.0)) if int(get_item(id).get("storage", 0)) > 0 else 0.0
 
 
+## The same for work left at station `id` at all: always (alone), or a batch when the player asks for it
+## (the item's `batch`: a kiln, a forge, a bloomery); 0 for a station nothing is left at.
+static func batch(id: String) -> float:
+	return maxf(alone(id), float(get_item(id).get("batch", 0.0)) if int(get_item(id).get("storage", 0)) > 0 else 0.0)
+
+
+## Whether station `id` is worked at standing by it but takes a batch too (`batch`).
+static func takes_batch(id: String) -> bool:
+	return batch(id) > 0.0 and alone(id) <= 0.0
+
+
 ## The fields of an item that make a thing that stores more than a chest: a station that works by itself
-## (`alone`), a barrel that ferments, a hive, a trap or a snare, a trap in the water, a box anyone opens.
-const MORE_THAN_CHEST := ["alone", "brews", "hive", "trap", "fish_trap", "night_catch", "open_to_all"]
+## (`alone`) or takes a batch, a barrel that ferments, a hive, a trap or a snare, a trap in the water, a box
+## anyone opens.
+const MORE_THAN_CHEST := ["alone", "batch", "brews", "hive", "trap", "fish_trap", "night_catch", "open_to_all"]
 
 
 ## Whether item `id` is an ordinary chest: set down in the world, it stores things and does nothing
@@ -444,6 +456,18 @@ static func cold_light(id: String) -> Variant:
 	return get_item(id).get("cold_light")
 
 
+## The colour the flame of light `id` burns in (its `flame_tint`: burning sulphur's blue), null for a common warm flame.
+static func flame_tint(id: String) -> Variant:
+	return get_item(id).get("flame_tint")
+
+
+## The colour light `id` shines in where it is not a common flame's: a cold light's (cold_light) or its flame's
+## (flame_tint); null for a common flame's.
+static func light_tint(id: String) -> Variant:
+	var cold: Variant = cold_light(id)
+	return cold if cold != null else flame_tint(id)
+
+
 ## True for candle `id` (its `candle_flame`): its flame a still flickering teardrop, not a torch's sparks.
 static func candle_flame(id: String) -> bool:
 	return id != "" and bool(get_item(id).get("candle_flame", false))
@@ -614,7 +638,7 @@ static func prop_category(item: Dictionary) -> String:
 	for flag: String in ["door", "window", "fence", "hatch", "ladder", "steps", "claims"]:
 		if item.get(flag, false):
 			return "building"
-	if float(item.get("alone", 0.0)) > 0.0:
+	if float(item.get("alone", 0.0)) > 0.0 or float(item.get("batch", 0.0)) > 0.0:
 		return "stations"
 	if item.get("storage", 0) > 0 or item.get("bedding", 1.0) > 1.0 or item.get("seat", 1.0) > 1.0 \
 			or item.get("tabletop", 0) > 0:
@@ -635,7 +659,7 @@ static func check() -> PackedStringArray:
 		if place != "" and Mat.index(place) >= 0 and placed_by[Mat.index(place)] != id:
 			out.append("items: `%s` and `%s` both place `%s`" % [placed_by[Mat.index(place)], id, place])
 		if item.prop == "none":
-			for flag: String in ["storage", "alone", "fire", "repairs", "serves", "place_tool", "claims", "fuel_max", "fuel_start", "hot_fuel", "flame", "smoke"]:
+			for flag: String in ["storage", "alone", "batch", "fire", "repairs", "serves", "place_tool", "claims", "fuel_max", "fuel_start", "hot_fuel", "flame", "smoke"]:
 				# A bottle sent by sea holds its note and thing in the bag alone (SeaPost).
 				if flag == "storage" and item.casts_to != "":
 					continue
@@ -648,8 +672,11 @@ static func check() -> PackedStringArray:
 			out.append("items: `%s`.bag_slots: only a bag worn on the back (`wear_on: back`) has slots" % id)
 		if item.warmth > 0.0 and not item.wear_on in ["head", "body", "legs", "feet"]:
 			out.append("items: `%s`.warmth: only clothes (`wear_on` head, body, legs, feet) warm" % id)
-		if item.alone > 0.0 and item.storage <= 0:
-			out.append("items: `%s`.alone: a station that works by itself keeps what it makes in its `storage`" % id)
+		for flag: String in ["alone", "batch"]:
+			if item[flag] > 0.0 and item.storage <= 0:
+				out.append("items: `%s`.%s: a station that works by itself keeps what it makes in its `storage`" % [id, flag])
+		if item.alone > 0.0 and item.batch > 0.0:
+			out.append("items: `%s`.batch: a station with `alone` always works by itself" % id)
 		if item.hot_fuel and not item.fire:
 			out.append("items: `%s`.hot_fuel: only a fire (`fire`) burns fuel" % id)
 		if item.hot and not item.fuel:
@@ -658,6 +685,8 @@ static func check() -> PackedStringArray:
 			out.append("items: `%s`.fuel_start: a fire holds no more than `fuel_max`" % id)
 		if item.light > 0.0 and item.durability > 0:
 			out.append("items: `%s`: a light burns down (`burns`, seconds), it does not wear (`durability`)" % id)
+		if item.flame_tint != null and not flame(id):
+			out.append("items: `%s`.flame_tint: only a light that burns with a flame (`light`, no `cold_light`) has one" % id)
 		if item.burns > 0.0 and item.light <= 0.0:
 			out.append("items: `%s`.burns: only a light (`light`) burns down" % id)
 		if item.burns_to != "" and item.burns <= 0.0:

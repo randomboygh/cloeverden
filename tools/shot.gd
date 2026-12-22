@@ -157,6 +157,7 @@ func _run() -> void:
 		await _gesture_and_death(shot)
 		await _open_setup_and_menus(shot)
 		await _hold_tip(shot)
+		await _controls_card(shot)
 		await _take_pictures(shot_name, shot)
 		_clear_after(shot)
 	quit()
@@ -444,10 +445,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		setup.queue_free()
 		main.settings.values.world_mods_off = mods_off
 	if shot.has("main_menu"):
-		if main.link.hosted != null:
-			main.link.hosted.command("stop")
-			main.link.hosted.queue_free()
-			main.link.hosted = null
+		_stop_host()
 		main.menu.get_parent().queue_free()
 		main.menu = null
 		main.hud.visible = true
@@ -474,6 +472,8 @@ func _clear_after(shot: Dictionary) -> void:
 	if shot.get("no_leaves", false):
 		for p: CPUParticles3D in [main.effects.leaves, main.effects.torn]:
 			p.visible = true
+	if shot.get("controls_card", false):
+		main.hud.cards.close()
 	# The texts in another language than English (`lang`, a code of Lang.LANGS), back to English after.
 	Lang.use(shot.get("lang", "en"))
 	main.settings.set_value("ui_size", shot.get("ui_size", 2))
@@ -481,13 +481,19 @@ func _clear_after(shot: Dictionary) -> void:
 	# «Витрина интерфейса» goes with its shot (it would cover the next one), before
 	# the window under it closes (it shows that one again).
 	for c in main.hud.get_children():
-		if c.get_script() != null and ((c.get_script() as Script).resource_path.ends_with("ui_gallery.gd")
-				or (c.get_script() as Script).resource_path.ends_with("content_editor.gd")):
+		if c.get_script() != null and (c.get_script() as Script).resource_path.ends_with("ui_gallery.gd"):
 			c.close()
 	if shot.get("menu", false):
 		main.hud.toggle_menu()
 	if shot.get("test", false):
 		main.hud.toggle_test()
+	if shot.has("on_server"):
+		# Alone in the world again.
+		_stop_host()
+		main.link.join_url = ""
+		main.link.may_cheat = false
+		main.settings.testing_unlocked = false
+		main.hud.show_testing()
 	if shot.get("bag", false) or shot.get("chest", false) or shot.get("chests", false) or shot.get("campfire", false) \
 			or (shot.get("craft", false) and not shot.get("closed", false)) or shot.get("rights", false) \
 			or shot.get("team_panel", false):

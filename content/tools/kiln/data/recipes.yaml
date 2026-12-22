@@ -1,10 +1,11 @@
 # Recipes of the "Kiln" bundle: at - the station where it is made (a reference to an item: the workbench bundle
 # is needed by whoever has recipes made at it), tools - the tool classes in the bag; branch, log,
-# flint, stone and clay are "Resources", rope, planks and brick are "Materials". All the recipe fields are in
-# docs/DATA_MODEL.md.
+# flint, stone and clay are "Resources", rope, planks and brick are "Materials". The kiln opens at the level of the
+# first things fired in it, the brick and the pot (decision 247). All the recipe fields are in docs/DATA_MODEL.md.
 - id: kiln
   title: "[tools.recipes.kiln]"
   makes: kiln
+  level: 2
   needs: {resources:stone: 8, resources:clay: 4}
   at: workbench
   time: 10

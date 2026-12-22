@@ -195,6 +195,7 @@ Every change, day by day, is under «What's new» in the game's main menu and in
 | F | action |
 | 1–8, V, C | hotbar slot, next tool, brush |
 | I or Tab | bag |
+| K | knowledge book |
 | Q / E, R | look inside: slice the levels, reset |
 | `[` `]`, `-` `=` | turn and tilt the camera |
 | Enter, H, F3, Esc | chat on a server, hints, stats, menu |
@@ -218,6 +219,8 @@ that screen with the address filled in.
   `cloudflared.exe` or `cloudflared`), turn on «Access from the internet» and send a friend the link from
   «Copy the link». The address is new at every start; the computer must not sleep.
 - **Only people you know:** set a password or turn on `whitelist on`.
+- **Cheats:** nobody has them on your server until you allow them in its settings, «Cheats»: to yourself, to the
+  players you choose or to everyone. They get the «Testing» window (the flask button): time, weather, free building.
 - **Real weather:** «Real weather outside» makes the world's weather the weather right now where the
   server's computer is.
 - **From a terminal:** `run-server.bat` on Windows, `./run-server.sh` on Linux (both come with the game):

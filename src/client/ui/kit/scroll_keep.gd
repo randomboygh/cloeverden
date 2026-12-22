@@ -55,6 +55,16 @@ static func put(list: ScrollContainer, y: int) -> void:
 		_again(list, y, AGAIN)
 
 
+## Scrolls `list` so that its row `row` is in sight, now and again over the next AGAIN frames: rows made
+## anew are not laid out yet (see `put`).
+static func see(list: ScrollContainer, row: Control, left := AGAIN) -> void:
+	if not is_instance_valid(list) or not is_instance_valid(row) or not list.is_inside_tree() or not list.is_ancestor_of(row):
+		return
+	list.ensure_control_visible(row)
+	if left > 0:
+		list.get_tree().process_frame.connect(see.bind(list, row, left - 1), CONNECT_ONE_SHOT)
+
+
 ## One frame later `list` is put at `y` again, `left` times at most.
 static func _again(list: ScrollContainer, y: int, left: int) -> void:
 	list.get_tree().process_frame.connect(func() -> void:

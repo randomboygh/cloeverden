@@ -102,7 +102,9 @@ func _step_cells(at: Vector3, p: Vector3, delta: float, jump: bool) -> Vector3:
 	if afloat:
 		return _sail(p, delta) * CELL
 	_let_go = maxf(0.0, _let_go - delta)
-	var rung := ladder_turn(at) if _let_go <= 0.0 else -1
+	if _risen != NO_COLUMN and _risen != Vector2i(floori(p.x), floori(p.z)):
+		_risen = NO_COLUMN
+	var rung := ladder_turn(at, FLOOR_OVER if on_ground else CLIMB_OVER) if _let_go <= 0.0 else -1
 	climbing = false
 	_in_plant = Vector3.INF
 	if not Plants.SOLID.is_empty():

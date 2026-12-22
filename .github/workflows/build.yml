@@ -3,9 +3,12 @@ name: Test and build
 # Every job runs side by side on a machine of its own, fastest first to fail: `lint` (no
 # Godot, seconds), `checks` (every script compiles, the mods' data, the content reports),
 # `tests` (unit tests, save, server), `progress` (the way to every recipe, in three parts on
-# three machines), `frames` (alone, it measures frame times), the web export and the Windows
+# three machines), `frames` (alone, it measures frame times, with worker threads and then as in
+# the browser, without), the web export and the Windows
 # and Linux exports, then the browser smoke test as a desktop, as a phone and as a phone
-# held upright. On a pull request the smoke test runs only when the PR touches what the
+# held upright. A pull request's cost is set against main's by `perf` and, in the browser with a
+# processor slowed down to a weak phone's, by `phone`: neither is a required check.
+# On a pull request the smoke test runs only when the PR touches what the
 # browser shows differently or carries the label `smoke`, and the way to every recipe only
 # when the PR touches the content or crafting (see `changes`; the label `full` runs
 # everything); on main and on a
@@ -74,7 +77,7 @@ jobs:
           # (main runs everything and is never cancelled, so the first red run names the merge).
           # The Windows, Linux and Android packages: nothing on a PR uses them, so only when it
           # touches how they are made (audit TEST-12); main always builds them for the release.
-          packages_re='^(export_presets\.cfg|project\.godot|icon\.png|assets/pc/|tools/build_info\.py|tools/content_cache\.gd|\.github/)'
+          packages_re='^(export_presets\.cfg|project\.godot|icon\.png|assets/pc/|tools/build_info\.py|tools/content_cache\.gd|tools/shader_names\.gd|src/client/view/shader_entries\.gd|\.github/)'
           recipes='^(content/[^/]+/([^/]+/)?(data/|(bundle|mod)\.yaml$)|src/shared/content/|src/shared/game/(actions_[a-z_]+|world_actions|workshop|placed(_[a-z_]+)?|craft_queue|inventory|felling|fishing|quality|storms|vitals|character_needs)\.gd$|tests/progress_test\.gd$|tests/run_all\.sh$|\.github/)'
           if [ -z "$PR" ] || [ "$FULL" = true ]; then
             smoke=true
@@ -124,6 +127,10 @@ jobs:
   # A minute: every script compiles (tools/parse_check.gd), the mods' data with every
   # bundle by itself (tools/validate.gd), the content reports in docs/generated and the
   # balance tables in docs/balance are fresh (tools/content_report.gd, balance_report.gd --check).
+  # Then, a minute more, every shader is drawn once on Android's renderer and on the browser's and the PC's
+  # (tools/shader_check.gd): a run without a screen builds none, and one that only Android's refused left its players
+  # without a single particle (#1643). On a pull request only when the browser's smoke test is wanted too: the client,
+  # its shaders, CI.
   checks:
     needs: changes
     # A failed `changes` still runs it (a skipped required check would pass).
@@ -137,6 +144,17 @@ jobs:
           templates: false
       - name: Scripts, content and its reports
         run: GODOT=~/godot/godot LOGS=logs tests/run_all.sh parse validate report balance
+      - name: Drivers that draw on the processor
+        if: ${{ !cancelled() && needs.changes.outputs.smoke != 'false' }}
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends \
+              xvfb libvulkan1 mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 && break
+            sleep 10
+          done
+      - name: Every shader on Android's renderer and on the browser's
+        if: ${{ !cancelled() && needs.changes.outputs.smoke != 'false' }}
+        run: GODOT=~/godot/godot LOGS=logs tests/run_all.sh shaders_android shaders_gl
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -223,6 +241,10 @@ jobs:
           templates: false
       - name: Play without a screen and check frame times
         run: GODOT=~/godot/godot LOGS=logs tests/run_all.sh frame_test
+      # The browser's build has no worker threads: the land and the meshes a PC's threads make are made in the frames.
+      - name: The same as in the browser, without worker threads
+        if: ${{ !cancelled() }}
+        run: GODOT=~/godot/godot LOGS=logs tests/run_all.sh frame_browser
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -351,6 +373,21 @@ jobs:
 
       - name: The mods' YAML parsed for the game's start (tools/content_cache.gd)
         run: ~/godot/godot --headless --path . --script res://tools/content_cache.gd
+
+      # The names the engine's shader cache gives the 3D shaders (shader_names.txt), taken by drawing each once with
+      # Mesa on the processor: with them a PC's first start after an update builds only the programs the game draws
+      # with (src/client/view/shader_entries.gd). Without them the builds only start slower that once, so a build of
+      # main goes on with a warning; a pull request's run fails.
+      - name: The 3D shaders' names for a PC's first start (tools/shader_names.gd)
+        run: |
+          if sudo apt-get update -qq \
+              && sudo apt-get install -y -qq --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 \
+              && timeout 300 xvfb-run -a ~/godot/godot --path . --rendering-driver opengl3 --script res://tools/shader_names.gd; then
+            exit 0
+          fi
+          rm -f shader_names.txt
+          echo "::warning title=No list of the 3D shaders::A PC's first start after this update builds four needless programs of every shader"
+          [ "$GITHUB_EVENT_NAME" != pull_request ]
 
       - name: Export the Windows and Linux builds
         run: |
@@ -502,6 +539,46 @@ jobs:
           # The runner's Chrome is not pinned: its version in the log tells a browser update from a regression.
           "${CHROME_PATH:-/usr/bin/google-chrome}" --version
           node tests/browser_smoke.mjs ${{ matrix.device }}
+
+  # The web build of a pull request against main's newest one as a weak phone plays them, side by side on the same
+  # runner: headless Chrome slowed down fourfold goes to the menu, into the world and two minutes on foot
+  # (tools/perf_browser.mjs, tools/perf_compare.py --browser; the user's pick 2026-12-22, decision 241). Not a
+  # required check, as `perf`: a red one is explained or fixed before the merge.
+  phone:
+    needs: [changes, export]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.build != 'false' && needs.export.result == 'success' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    # Main's web build is an artifact of its own run (kept 7 days).
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cloeverden-web
+          path: build/web
+      - name: Main's web build
+        # The one of the commit the PR is set on, else the newest: main moves on while its run goes. None: the PR's
+        # numbers are told alone.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=cloeverden-web&per_page=100" > builds.json
+          read -r id sha < <(jq -r --arg base "$BASE" '[.artifacts[] | select(.workflow_run.head_branch == "main" and (.expired | not))]
+            | sort_by(.workflow_run.head_sha == $base, .created_at) | last | select(. != null) | "\(.id) \(.workflow_run.head_sha)"' builds.json) || true
+          if [ -n "${id:-}" ]; then
+            echo "main's web build: $sha (the PR is set on $BASE)"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > main-web.zip
+            unzip -q main-web.zip -d build/main-web
+          fi
+      - name: Start and walk in a browser as slow as a weak phone's
+        run: |
+          for i in 1 2 3; do npm install --no-save --no-package-lock --silent playwright-core@1.64.1 && break; sleep 10; done
+          "${CHROME_PATH:-/usr/bin/google-chrome}" --version
+          python3 tools/perf_compare.py --browser build/web build/main-web
 
   # Every build of main that passed every job is a GitHub release: the tag v<stage>.<PR> (the version
   # the game shows) on the merged commit, the notes the «What's new» lines of the PRs merged since the

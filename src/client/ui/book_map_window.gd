@@ -26,6 +26,7 @@ func _init(g, book_item: String, picture: String, dye: String) -> void:
 	was = picture
 	cover = dye
 	was_cover = dye
+	takes_works = false
 
 
 func _ready() -> void:
