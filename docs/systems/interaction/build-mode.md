@@ -148,7 +148,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   a thing (everything that is placed: `Items.is_interior`) from the bag shows at once as the finger or the
   mouse presses over a surface (2026-11-26), hanging in the air (`Props.hold_new`, `_drag_new`) over the place
   aimed at (`Placed.put_spot`, as the server will look for it, turned best: a door or window in the plane of
-  its wall by the face pressed, `face_of`, furniture with its back to a wall; a door or a window aimed over a
+  its wall by the face pressed, `face_of`, furniture with its back to a wall, what hangs on a wall with its back to
+  the wall it comes to, `_hung_turn`, a ghost wall too; the latter is aimed past the cells of the crowns at the trunk
+  seen under them, `_aimed`, `Controls.pick`; a door or a window aimed over a
   wall's top, before its face or by it sticks to the nearest wall cell, `Placed._wall_near`, `WALL_SNAP` cells
   round, a floor's cell `FLOOR_FAR` farther (a door over a floor by a wall goes into the wall), a door down to
   the floor, and of the spots there with every column in the wall or in a gap (`_wall_cells`: never on the
@@ -187,7 +189,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   top or behind it), and once held `HOLD_MS` (or moved `_slop`, a
   `DRAG_SHARE` of the screen) a short buzz tells it is taken up (`Vibration` «lift»); a touch of a placed thing (found by
   the cells it fills under the finger, `Controls.placed_at`, not by a finger's radius on the screen as
-  gathering finds it: a tap beside a door does not take the door, 2026-11-26)
+  gathering finds it: a tap beside a door does not take the door, 2026-11-26; one hung on a tree's trunk by where it is
+  drawn, `Props.off_of`, and through the crown's cells, which hang lower than its leaves are drawn)
   takes it back after `DOUBLE_TAP_MS` (`_tap_wait`; a second tap within that time turns it a quarter where it stands; only in this mode); a thing that moves (`Placed.movable`: a station, a chest,
   furniture, a sign, a fireplace) held the same way hangs in the air (a stroke with `prop`: `drag` each frame
   — the model is held up `Props.LIFT` over the free place nearest the place under the finger, with the «lift»

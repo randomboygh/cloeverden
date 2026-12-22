@@ -18,6 +18,8 @@ const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const ChatBox := preload("res://src/client/ui/chat_box.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
 const QuickNeeds := preload("res://src/client/ui/quick_needs.gd")
+const ButtonLines := preload("res://src/client/ui/button_lines.gd")
+const InventoryWindow := preload("res://src/client/ui/inventory_window.gd")
 const HandTools := preload("res://src/client/ui/hand_tools.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
@@ -57,6 +59,7 @@ const TouchStick := preload("res://src/client/input/touch_stick.gd")
 const StickZone := preload("res://src/client/input/stick_zone.gd")
 const HudFade := preload("res://src/client/ui/hud_fade.gd")
 const HudGlass := preload("res://src/client/ui/hud_glass.gd")
+const Duel := preload("res://src/client/game/duel.gd")
 
 
 func run() -> void:
@@ -68,6 +71,8 @@ func run() -> void:
 	_test_week_groups()
 	_test_choice_rows()
 	_test_window()
+	_test_large_interface()
+	_test_button_lines()
 	_test_scroll_keep()
 	_test_strip()
 	_test_scroll_row()
@@ -79,6 +84,7 @@ func run() -> void:
 	_test_ask_card()
 	_test_one_streak()
 	_test_ask_list()
+	_test_duel_things()
 	_test_gallery()
 	_test_screen_effects()
 	_test_fading_list()
@@ -954,6 +960,68 @@ func _test_window() -> void:
 	screen.free()
 
 
+## A phone with a large interface has fewer UI pixels across than a window takes (300 and 240 of 383 on
+## 1200 px): what does not fit is drawn smaller, by whole screen pixels where that costs little.
+func _test_large_interface() -> void:
+	_check(Kit.shrink(383.0, 383.0) == 1.0, "what fits is drawn as it is")
+	_check(is_equal_approx(Kit.shrink(383.0, 300.0, 2.0), 300.0 / 383.0), "whole pixels not taken where they cost too much")
+	for size in [2, 3, 4]:
+		var up: float = 3.0 * Hud.UI_SIZES[size]
+		for px: Vector2 in [Vector2(1200, 2608), Vector2(2608, 1200)]:
+			var screen := (px / up).floor()
+			var k := InventoryWindow.fit_scale(screen, up)
+			_check(is_equal_approx(k * up, 3.0), "the bag is drawn as large as at the usual size on %s: %.2f" % [screen, k * up])
+	_check(InventoryWindow.fit_scale(Vector2(640, 360), 3.0) == 1.0, "a computer's screen holds the bag as it is")
+	# Its lower windows (a browser's on 1080 px, a small laptop's): two screen pixels of three.
+	for screen: Vector2 in [Vector2(640, 313), Vector2(455, 256), Vector2(426, 240)]:
+		_check(is_equal_approx(InventoryWindow.fit_scale(screen, 3.0) * 3.0, 2.0),
+			"the bag drawn in whole pixels on a low window %s: %.2f" % [screen, InventoryWindow.fit_scale(screen, 3.0) * 3.0])
+	# A window of the kit: laid out for a screen as much larger, inside the real one.
+	for full in [false, true]:
+		var host := Control.new()
+		host.size = Vector2(239, 520)
+		var w := Control.new()
+		w.set_script(KitWindow)
+		w.full = full
+		host.add_child(w)
+		w.build("Окно", 6, 0.0 if full else float(Kit.WIDTH))
+		w.fit()
+		var ends: float = w.panel.position.x + w.panel.size.x * w.panel.scale.x
+		_check(w.drawn < 1.0 and is_equal_approx(w.panel.scale.x, w.drawn) and w.panel.size.x >= Kit.WIDTH and w.panel.position.x >= 0.0 and ends <= 239.0,
+			"a window keeps its width and stays on a narrow screen: ends at %.1f, drawn %.2f" % [ends, w.drawn])
+		_check(not full or absf(w.panel.size.y * w.drawn - 520.0 * Kit.WINDOW_SHARE) < 2.0,
+			"a whole window takes its share of the screen's height: %.0f" % (w.panel.size.y * w.drawn))
+		host.size = Vector2(400, 869)
+		w.fit()
+		_check(w.drawn == 1.0 and w.panel.scale == Vector2.ONE, "as large as the kit draws it on a wider one")
+		host.free()
+
+
+## The buttons along the top: in one line, or in two with the bag and the menu in the first.
+func _test_button_lines() -> void:
+	var row := ButtonLines.new()
+	var buttons: Array[Control] = []
+	for i in 6:
+		var b := Control.new()
+		b.custom_minimum_size = Vector2(36, 36)
+		b.visible = i > 1
+		row.add(b)
+		buttons.append(b)
+	var lines := func() -> Array:
+		return buttons.map(func(b: Control) -> int: return b.get_parent().get_index())
+	row.fit(200.0)
+	_check(lines.call() == [0, 0, 0, 0, 0, 0], "one line where it has the room")
+	row.fit(110.0)
+	_check(lines.call().slice(2) == [1, 1, 0, 0], "the chat's buttons under the bag and the menu: %s" % [lines.call()])
+	for i in 2:
+		buttons[2 + i].visible = false
+	row.fit(110.0)
+	_check(lines.call().slice(4) == [0, 0] and not row.get_child(1).visible, "no empty line left")
+	row.fit(400.0)
+	_check(buttons.map(func(b: Control) -> int: return b.get_index()) == [0, 1, 2, 3, 4, 5], "one line again, in their order")
+	row.free()
+
+
 func _test_strip() -> void:
 	var strip := SlotStrip.new()
 	var moved := [0]
@@ -1149,6 +1217,11 @@ func _test_vitals() -> void:
 	panel.pinned = true
 	panel.update(thirsty, 0.1, false)
 	_check(quick.shown.size() == 3 and panel.columns == ["warmth"], "the bag open: every quick button, the warmth's bar")
+	var wide := func() -> float: return quick._buttons.water.custom_minimum_size.x
+	_check(quick.fit(98.0) and wide.call() == QuickNeeds.WIDTH and quick.fit(86.0) and wide.call() == 30.0,
+		"the quick buttons a little narrower where the room beside the state is: %.0f" % wide.call())
+	_check(not quick.fit(60.0) and wide.call() == QuickNeeds.WIDTH_LEAST and quick.fit(200.0) and wide.call() == QuickNeeds.WIDTH,
+		"no narrower than their pictures: then they go under it")
 	quick.free()
 	panel.pinned = false
 	var hardy := Vitals.new()
@@ -1290,8 +1363,8 @@ func _test_fading_list() -> void:
 	list.free()
 
 
-## The card of an ask (AskCard): its answers (the main one on the right, amber, or green for the
-## team), its actions, and its line of time left turning red towards its end.
+## The card of an ask (AskCard): its answers (the main one on the right, amber, green for the team or
+## burgundy with gold letters for a duel), its actions, and its line of time left turning red towards its end.
 func _test_ask_card() -> void:
 	var card := AskCard.new("swap", "Боря", "9")
 	var row := card.answers()
@@ -1310,11 +1383,18 @@ func _test_ask_card() -> void:
 	_check(AskCard.bar_color(1.0) == UiStyle.ACCENT and AskCard.bar_color(0.0) == UiStyle.DANGER
 		and AskCard.bar_color(0.5) == UiStyle.ACCENT, "the line of time left turns red only at its end")
 	var team := AskCard.new("team", "Гена")
-	var trow := team.answers("[decline]", "[accept]", true)
+	var trow := team.answers("[decline]", "[accept]", "team")
 	_check((trow.get_child(1) as Button).get_theme_stylebox("normal") != (row.get_child(1) as Button).get_theme_stylebox("normal"),
 		"an answer that changes the team is in the team's colour, not amber")
+	var duel := AskCard.new("duel", "Вова")
+	var yes: Button = duel.answers("[decline]", "[accept]", "duel").get_child(1)
+	_check(not [row, trow].any(func(r: Node) -> bool:
+			return (r.get_child(1) as Button).get_theme_stylebox("normal") == yes.get_theme_stylebox("normal"))
+		and yes.get_theme_color("font_color") == UiStyle.DUEL_GOLD,
+		"the answer that begins a duel is in a duel's burgundy with gold letters")
 	card.free()
 	team.free()
+	duel.free()
 
 
 ## The sun's streak in a list marked by Kit.one_streak: only on the first buttons in use of each section,
@@ -1340,13 +1420,14 @@ func _test_one_streak() -> void:
 	list.free()
 
 
-## The asks over the game (AskList): an invitation and an asking to trade come as cards, the newest
-## on top, MOST at most and «ещё N» for the rest; an answer goes to the server's copy and takes the
-## card away; one run out of time waits as missed while the server holds it.
+## The asks over the game (AskList): an invitation, an asking to trade and a challenge to a duel come as
+## cards, the newest on top, MOST at most and «ещё N» for the rest; an answer goes to the server's copy and
+## takes the card away; one run out of time waits as missed while the server holds it.
 func _test_ask_list() -> void:
 	var team := _AskTeam.new()
 	var trade := _AskTrade.new()
-	var game := {"team": team, "trade": trade, "settings": null, "sound": null}
+	var duel := _AskDuel.new()
+	var game := {"team": team, "trade": trade, "duel": duel, "settings": null, "sound": null}
 	var asks := AskList.new(game)
 	asks._ready()
 	team.invites = [[4, "Гена"]]
@@ -1376,7 +1457,44 @@ func _test_ask_list() -> void:
 	trade.asks = []
 	trade.changed.emit()
 	_check(not asks.at_top(), "the toasts have their room back once no ask waits")
+	duel.asks = [[7, "Рома"]]
+	duel.changed.emit()
+	var challenge: AskCard = asks.list.get_child(0).get_child(0)
+	_check(challenge.head().text == Lang.f("[challenges_you_to_a_duel]", ["Рома"]) and asks.waiting() == [["duel", 7, "Рома"]],
+		"a challenge to a duel is an ask too")
+	_check(challenge.find_children("*", "Label", true, false).any(func(l: Label) -> bool:
+			return Lang.t(l.text).contains(Lang.t("[duel_rules_short]"))), "a challenge says a duel's rules")
+	challenge.answered.emit(true)
+	_check(duel.said == [[7, true]] and asks._asks.is_empty(), "the answer to a challenge goes to the duels")
+	trade.asks = [[2, "Боря"]]
+	trade.changed.emit()
+	duel.asks = []
+	duel.on = true
+	duel.changed.emit()
+	team.invites = [[4, "Гена"]]
+	team.changed.emit()
+	_check(asks._asks.is_empty() and asks.list.shown().is_empty() and asks.missed() and asks.waiting().size() == 2,
+		"in a duel no card stands over the fight: the asks wait in the tab")
+	duel.on = false
+	duel.changed.emit()
+	team.invites = [[4, "Гена"], [5, "Даша"]]
+	team.changed.emit()
+	_check(asks._asks.keys() == ["team:5"], "after it a new ask is a card again")
 	asks.free()
+
+
+## What a duel's hotbar shows of the bag (Duel.things): its weapons, then its medicine, each once, no more
+## than the hotbar's cells, the medicine kept before the last weapons.
+func _test_duel_things() -> void:
+	var bag := [["resources:branch", 5], null, ["plants:bandage", 2], ["tools:wooden_sword", 1], ["plants:apple", 3],
+		["tools:wooden_sword", 1]]
+	_check(Duel.things(bag, 8) == ["tools:wooden_sword", "plants:bandage"],
+		"a duel's hotbar shows the bag's weapons, then its medicine: %s" % [Duel.things(bag, 8)])
+	var arms := Array(Items.IDS).filter(func(id: String) -> bool: return not Tools.weapon(id).is_empty())
+	var full := arms.map(func(id: String) -> Array: return [id, 1]) + [["plants:bandage", 1]]
+	var shown := Duel.things(full, 8)
+	_check(arms.size() > 8 and shown.size() == 8 and shown.back() == "plants:bandage",
+		"no more than its cells, the medicine among them: %s of %d" % [shown, arms.size()])
 
 
 class _AskTeam:
@@ -1401,6 +1519,13 @@ class _AskTrade:
 
 	func answer(id: int, yes: bool) -> void:
 		said.append([id, yes])
+
+
+class _AskDuel extends _AskTrade:
+	var on := false
+
+	func dueling() -> bool:
+		return on
 
 
 ## The chat's lines in its list: the last SHOWN heard show, the newest at the bottom.
@@ -2876,6 +3001,15 @@ func _test_chat_phrases() -> void:
 		"a phrase said closes the field and its phrases, what was typed stays")
 	for key: String in ChatBox.PHRASES:
 		_check(Lang.is_key(key) and Lang.english().text_of(key) != key, "phrase %s has words" % key)
+	# Under the state: more columns where the room over the field is low (a large interface on a phone).
+	var columns := []
+	for low: float in [400.0, 220.0, 130.0]:
+		chat.place(Vector2(8, 480), 384, 480 - low)
+		var rows := ceili(ChatBox.PHRASES.size() / float(chat._phrases.columns))
+		var tall: float = rows * (chat._phrases.get_child(0).custom_minimum_size.y + ChatBox.PHRASE_GAP) - ChatBox.PHRASE_GAP
+		_check(tall <= chat._open_room(), "the phrases stand in %.0f UI px: %.0f of %.0f" % [low, tall, chat._open_room()])
+		columns.append(chat._phrases.columns)
+	_check(columns[0] == 1 and columns[1] > 1 and columns[2] > columns[1], "one column where it has the room: %s" % [columns])
 	chat.free()
 
 

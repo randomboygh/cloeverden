@@ -45,6 +45,18 @@ hotbar and its tab of the load (`bar_top`), or at the bottom over the hotbar too
 comes within `FIGURE_ROOM` of the middle, where the character stands, the view glides them up to `LIFT_AT` of the way
 down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps the middle.
 
+A large interface on a phone (2026-12-22): the two larger sizes leave 300 and 240 UI pixels on the short side. What
+is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen with less room»), the rest gives way:
+- the bag's window is drawn as large as at the usual size: upright by its width, on its side by the height it takes
+  there in one part or in two (`InventoryWindow.fit_scale`, `ONE_TALL`, `TWO_TALL`; a computer's low window too);
+  `fit` and `_place` count in its own pixels;
+- the buttons at the top (`button_lines.gd`) stand in two lines where they leave the state less than `STATE_ROOM`,
+  the bag and the menu in the first, a server's chat and gestures under them;
+- the quick needs get narrower down to `QuickNeeds.WIDTH_LEAST`, and go under the state when even so they do not
+  fit beside it (`Hud._fit_state`);
+- the messages are never wrapped to less than `TOAST_LEAST`: narrower, their words broke in the middle;
+- the open chat stays under the state: its phrases take more columns, fewer recent lines show (`ChatBox.place`).
+
 - The game: `hud.gd` (the main screen; parts by topic, decision 168: `hud_parts.gd` — nodes and state, small
   details ← `hud_messages.gd` — the loading line, messages, the hint ← `hud_layout.gd` — the layout over the
   screen, the item panel, hands ← `hud_menus.gd` — the bag, statistics, the pause menu, land and team,
@@ -207,17 +219,18 @@ down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps
   the connection, left, was disconnected or banned by a host, was not let in and why): cool-tinted panels with
   the server's mark, three at most, 6 s each. Both lists are drawn over the windows and their shade (`TOASTS_Z`), taps go through them.
   The asks of other players (`src/client/ui/ask_list.gd`, `Hud.asks`; the owner's picks 2026-12-22): an invitation
-  into a team and an asking to trade, each a kit card (`AskCard`) with the player's figure 1 to 1 in its head when
-  they stand near (a piece of the sheet their figure already has, `AskList.face_of`; else the kind's icon),
-  «Отказаться | Принять» (green for the team) and a line of time left that turns red at its end; the newest on top,
+  into a team, an asking to trade and a challenge to a duel (`AskList.KINDS`), each a kit card (`AskCard`) with the
+  player's figure 1 to 1 in its head when they stand near (a piece of the sheet their figure already has,
+  `AskList.face_of`; else the kind's icon), «Отказаться | Принять» (green for the team, a duel's burgundy with gold
+  letters for a challenge) and a line of time left that turns red at its end; the newest on top,
   three at most, «ещё N» for the rest; a quiet `ask` sound and the `call` buzz as one comes. Where they stand is the
   setting «Запросы» (`asks_place`: at the top in the middle, by default: under the minimap's column on an
   upright screen, beside it on a wide one, the toasts wrapped short of them; at the top of the toasts'
   column, the toasts moved down under them; over the hotbar; `Hud.place_asks`). One
   run out of time while the server holds it waits in the tab «Команда» («Запросы») and puts a dot on the bag's
-  button and that tab. The card of a player tapped (`person_card.gd`) is the same kit card, over the finger and
+  button and that tab; in a duel every ask waits so, no card over the fight. The card of a player tapped (`person_card.gd`) is the same kit card, over the finger and
   kept off the controls at the bottom (`Hud.asks_bottom`). Shots `asks-top`, `asks-left`, `asks-bottom`,
-  `team-person`. `vitals_panel.gd` (the state in the
+  `duel-ask`, `team-person`. `vitals_panel.gd` (the state in the
   top left corner: a big heart and health as a row of rounded cells, `Vitals.CELL` = 10 health each, as many
   as `Vitals.most` holds (more with Hardiness), then golden ones for `Vitals.extra` (the row grows), with
   a thinner stamina bar under it, then standing bars: warmth while too cold or hot (and while the bag is
@@ -341,7 +354,7 @@ by an older version of the marks (`BookMarks.VERSION`) is started anew. Tested i
 `ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`, `ui-book-world`, `ui-book-night`, `ui-book-locked`, `ui-book-skills`,
 `ui-book-axe-skill`, `ui-book-skill`, `ui-book-smithing`, `craft-new`.
 
-- The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `UiStyle.ACTION_LOOKS`): gold as usual, blue in the build mode, rust in the farming mode (green melted into the grass, the user's pick of 2026-12-10). The build and farming modes' palette (`build_bar.gd` `_draw_frame`) has its bottom edge only in the same colour, solid, with no frame round it (the user's pick of 2026-12-21; edged all round until then, dotted with a thing chosen and the other kind's cells faded until the palette's tabs took the setting «Blocks and things apart» over, 2026-12-20).
+- The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `UiStyle.ACTION_LOOKS`): gold as usual, blue in the build mode, rust in the farming mode (green melted into the grass, the user's pick of 2026-12-10), burgundy with gold letters in a duel (`UiStyle.DUEL_LOOK`; then the hotbar's own bottom edge is burgundy too, `_draw_bar_edge`, and the hotbar shows both hands and the bag's weapons and medicine: `set_dueling`, [territory/respawn-pvp.md](../territory/respawn-pvp.md)). The build and farming modes' palette (`build_bar.gd` `_draw_frame`) has its bottom edge only in the same colour, solid, with no frame round it (the user's pick of 2026-12-21; edged all round until then, dotted with a thing chosen and the other kind's cells faded until the palette's tabs took the setting «Blocks and things apart» over, 2026-12-20).
 
 **Left alone: the fading HUD and the always-on screen** (backlog 2м item 8, the setting «Interface → Left alone»
 `fade_hud`: off by default, «Fade», «Fade, then clock»). `src/client/ui/hud_fade.gd` (`HudFade`, the HUD's `fader`)

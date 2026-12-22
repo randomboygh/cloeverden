@@ -210,7 +210,7 @@ draws them the old way to time it on the device. A torch, a lantern or a fire
   spheroid, never smaller), while
   a leaf keeps its pixels; `crown_rings` gives the sun's shafts the look's rings grown as much. The crown's cells
   and the trunk's rings the server grows and holds a body off by are the 3D look's (look.yaml, fitted by
-  `tools/tree_fit.gd`) grown as much (`Growth._offsets`, `Body.trunk_of`), its stump's too. The shots that set the 3D trees against their mockups (`young-`,
+  `tools/tree_fit.gd`) grown as much (`Growth._offsets`, `rings_at`), its stump's too. The shots that set the 3D trees against their mockups (`young-`,
   `young-…-p<stage>` for the saplings, `pics-`, `wood-…-x`) leave the own heights out (`TreeVolumes.own_heights`).
   The 3D trees go through the year as their pictures (`shaders/tree_seasons.gdshaderinc`, approved by the
   user 2026-11-29; the library's `plan/design/trees-requirements.md`, «Сезоны»): a tree does what the pictures'

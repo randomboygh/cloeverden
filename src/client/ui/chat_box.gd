@@ -33,6 +33,9 @@ const SHOWN := 5
 const OPEN_SHOWN := 10
 const FADE := 12.0
 const WIDTH := 220
+## The field's width in the row, and the least it takes where the row has less room (_fit_row).
+const FIELD_WIDTH := WIDTH - 40
+const FIELD_LEAST := 60
 ## Letters a line may have (Requests.CHAT_MAX on the server cuts it there too).
 const MAX := 160
 ## Seconds after a line of another player is felt (Vibration "call") till the next is.
@@ -43,9 +46,15 @@ const PHRASES: Array[String] = [
 	"[phrase_come_here]", "[phrase_coming]", "[phrase_wait]", "[phrase_help]",
 	"[phrase_by_the_fire]", "[phrase_lets_go]", "[phrase_careful]",
 ]
-## The phrase buttons' height and the gap between them.
+## The phrase buttons' height, the least they take where there is less room (_fit_phrases), the gap
+## between them, and the most columns they stand in.
 const PHRASE_H := 24
+const PHRASE_LEAST := 18
 const PHRASE_GAP := 3
+const PHRASE_COLUMNS := 6
+## The room between the list, the phrases and the field, and a line of the font with its spacing.
+const GAP := 2
+const LINE_H := 12
 
 var game
 ## The lines heard: {"text", "color", "at" (seconds), "n" (its number)}, the newest last.
@@ -53,11 +62,15 @@ var lines: Array[Dictionary] = []
 var _list: FadingList
 ## The holders of the lines shown (FadingList.add), by the line's number.
 var _shown := {}
-## Where the box's bottom stays (place): the list grows up from it.
+## Where the box's bottom stays (place): the list grows up from it; the room across for the box; and
+## how high the open box may reach.
 var _bottom := 0.0
+var _room := INF
+var _top := -INF
 var _row: PanelContainer
-## The column of quick phrases over the field (shown by its button) and that button.
-var _phrases: VBoxContainer
+## The quick phrases over the field (shown by its button), in one column where it has the height,
+## and that button.
+var _phrases: GridContainer
 var _phrase_button: Button
 var field: LineEdit
 ## Whom a line goes to: those near, or the team (shown only to one in a team).
@@ -80,15 +93,17 @@ func _ready() -> void:
 	# Runs only while lines show with the field closed (hear and close start it, _refresh
 	# stops it).
 	set_process(false)
-	add_theme_constant_override("separation", 2)
-	_list = FadingList.new(2)
+	add_theme_constant_override("separation", GAP)
+	_list = FadingList.new(GAP)
 	add_child(_list)
 	minimum_size_changed.connect(_keep_bottom)
 	_row = PanelContainer.new()
 	_row.add_theme_stylebox_override("panel", UiStyle.panel(Vector4(4, 3, 4, 3)))
 	_row.mouse_filter = Control.MOUSE_FILTER_STOP
 	_row.visible = false
-	_phrases = Kit.column(PHRASE_GAP)
+	_phrases = GridContainer.new()
+	for side in ["h_separation", "v_separation"]:
+		_phrases.add_theme_constant_override(side, PHRASE_GAP)
 	_phrases.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_phrases.visible = false
 	for key: String in PHRASES:
@@ -102,7 +117,7 @@ func _ready() -> void:
 	h.add_child(_whom)
 	_phrase_button = Kit.icon_button("phrases", "[quick_phrases]", toggle_phrases, Kit.FIELD_H)
 	h.add_child(_phrase_button)
-	field = Kit.field("[say_to_those_nearby]", WIDTH - 40, MAX)
+	field = Kit.field("[say_to_those_nearby]", FIELD_WIDTH, MAX)
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	field.text_submitted.connect(func(_t: String) -> void: submit())
 	h.add_child(field)
@@ -207,6 +222,16 @@ func _show_whom() -> void:
 	_whom.text = "[to_team]" if _to_team else "[nearby]"
 	_whom.add_theme_color_override("font_color", UiStyle.TEAM if _to_team else UiStyle.INK)
 	field.placeholder_text = "[say_to_the_team]" if _to_team else "[say_to_those_nearby]"
+	_fit_row()
+
+
+## The row with the field no wider than the room (`place`): the field gives way to its buttons (a
+## large interface on a phone held upright), so none of them is past the screen's edge.
+func _fit_row() -> void:
+	field.custom_minimum_size.x = FIELD_WIDTH
+	var over := _row.get_combined_minimum_size().x - _room
+	if over > 0.0:
+		field.custom_minimum_size.x = maxf(FIELD_WIDTH - over, FIELD_LEAST)
 
 
 ## A line heard: said by player `id` named `who` (0 the server, "" for its answer; -1
@@ -234,14 +259,44 @@ func hear(id: int, who: String, text: String, team := false) -> void:
 	_refresh()
 
 
-## Puts the box's bottom left corner at `corner` (HUD units), `room` wide at most.
-func place(corner: Vector2, room: float) -> void:
+## Puts the box's bottom left corner at `corner` (HUD units), `room` wide at most; open, it reaches no
+## higher than `top`: the phrases take more columns, fewer of the recent lines show.
+func place(corner: Vector2, room: float, top := -INF) -> void:
 	custom_minimum_size.x = minf(WIDTH, room)
 	for h: Control in _list.get_children():
 		(h.get_child(0) as Control).custom_minimum_size.x = custom_minimum_size.x
-	position.x = floorf(corner.x)
+	_room = room
+	_top = top
 	_bottom = floorf(corner.y)
+	_fit_row()
+	_fit_phrases()
+	position.x = floorf(corner.x)
+	if is_open():
+		_refresh()
 	_keep_bottom()
+
+
+## The quick phrases in as few columns as stand under `_top`, the field below them, and fit across; lower
+## buttons where even so they do not (a phone on its side, a large interface).
+func _fit_phrases() -> void:
+	var room := _open_room()
+	var rows := PHRASES.size()
+	for n in range(1, PHRASE_COLUMNS + 1):
+		_phrases.columns = n
+		if n > 1 and _phrases.get_combined_minimum_size().x > _room:
+			_phrases.columns = n - 1
+			break
+		rows = ceili(PHRASES.size() / float(n))
+		if rows * (PHRASE_H + PHRASE_GAP) - PHRASE_GAP <= room:
+			break
+	var tall := clampf(floorf((room + PHRASE_GAP) / rows) - PHRASE_GAP, PHRASE_LEAST, PHRASE_H)
+	for b: Button in _phrases.get_children():
+		b.custom_minimum_size.y = tall
+
+
+## The height over the field for the phrases and the lines of the open box.
+func _open_room() -> float:
+	return _bottom - _top - _row.get_combined_minimum_size().y - GAP
 
 
 ## The box as tall as what it shows, its bottom where it was put (place): the lines
@@ -261,10 +316,16 @@ func _refresh() -> void:
 	var now := _now()
 	var open := _row.visible
 	var shown: Array[Dictionary] = []
+	var room := _open_room() - (_phrases.get_combined_minimum_size().y + GAP if _phrases.visible else 0.0)
 	for i in range(lines.size() - 1, -1, -1):
 		var l: Dictionary = lines[i]
 		if shown.size() >= (OPEN_SHOWN if open else SHOWN) or (not open and now - _since(l) > FADE):
 			break
+		if open:
+			# No more of them than stand under `_top`.
+			room -= UiStyle.text_lines(l.text, custom_minimum_size.x) * LINE_H - (LINE_H - UiStyle.FONT_SIZE) + GAP
+			if room < 0.0:
+				break
 		shown.push_front(l)
 	var keep := {}
 	for l: Dictionary in shown:

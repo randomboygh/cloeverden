@@ -44,9 +44,18 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   the knowledge book's list and card, the bag's page and its side panel, the content and voxel editors, the music
   window) takes `Kit.WIDTH_DOUBLE` (695: two rows, `Kit.COLUMN_GAP` and a list's room) on a landscape screen with
   room for it (`Kit.double_fits`, `Kit.window_width`). Rows of a window are `Kit.ROW` wide (less a list's
-  insets where it adds more). On a screen narrower than a window (a small phone with a large interface) `fit` draws
-  the panel a little smaller (`panel.scale`) rather than past the edges. The pause menu and the main menu stay narrow columns of buttons; the HUD's panels
+  insets where it adds more). The pause menu and the main menu stay narrow columns of buttons; the HUD's panels
   (chat, perf) are not windows.
+  **A screen with less room than a window takes** (2026-12-22): at 1200 px a phone's short side is 400 UI
+  pixels at the usual size of the interface, 300 and 240 at the two larger ones, and a window with its margins
+  takes 383. Nothing is cut or drawn past the edges: the window is laid out for a screen as much larger and
+  drawn as much smaller (`KitWindow.drawn`, `Kit.window_shrink`), so its rows keep the kit's widths and its lists
+  the height of every window. `Kit.shrink(wide, room, up)` gives the scale: 1 where it fits; where a whole number
+  of screen pixels per pixel (`Kit.up_of`) costs no more than `Kit.WHOLE_COST` of the size, it is taken, so the
+  font's lines stay even (3 on that phone, as at the usual size). The bag (`InventoryWindow.fit_scale`), the
+  settings, the asks, the person's card, the messages, the clock, a mode's bar, the death's panels and the main
+  menu's name and column use the same function. A container puts its children's `scale` back to 1: only a control
+  that stands in no container can be drawn so. The phone's keyboard makes no window smaller.
   A `full` window (set before `show_fitted`) stands at one size whatever it shows: `Kit.window_tall` high and
   `Kit.window_width(screen, true)` wide, or the screen less the margins (`full_size`, `full_width`); its parts share
   that room. The content editor and its voxel editor are so (user 2026-12-05). The gallery is `full` in height
@@ -114,10 +123,11 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   ask 2026-12-22: one look for every such card): the panel's frame with a window's pads and gaps (`UiStyle.PAD`, 6
   between parts and buttons, its texts `BAR_GAP` further in, one `Kit.ROW` wide inside), a head of a picture (an icon, or a player's own
   figure cut 1 to 1 from their sheet) and a wrapped line, a paler line under it (a player's stats), then `answers`
-  (the helper left, the main one right: amber, or the team's green, `Kit.team_button`, when the answer changes the
-  team) or a column of `action` buttons, all `Kit.BUTTON_H` tall; `timed(seconds, share)` draws a line of time left
+  (the helper left, the main one right: amber, or in the colour of the ask's kind: the team's green,
+  `Kit.team_button`, when the answer changes the team, a duel's burgundy with gold letters, `Kit.duel_button`, when
+  it begins one) or a column of `action` buttons, all `Kit.BUTTON_H` tall; `timed(seconds, share)` draws a line of time left
   along its bottom that wanes and turns red over its last 40 % (`bar_color`), then sends `ran_out`; it runs while the
-  game is paused. The asks of other players (`AskList`: an invitation, an asking to trade; a duel next), the card
+  game is paused. The asks of other players (`AskList`: an invitation, an asking to trade, a challenge to a duel), the card
   of a player tapped (`PersonCard`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
 - The gesture wheel is a round menu of its own kind, its buttons stay its own.
 
@@ -135,7 +145,7 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
 - `NewsMarks.MARKS` is the one table, `id: [kind, date]`: **a PR that adds or changes a part of the interface adds
   its line** (the date the PR is made, UTC). An id is a path: `settings/<tab>/<row's key>` for a settings row
   (`settings_menu.gd` gives each row its id and lights the tab shown, `_paint_news`), `changes/<tab>` for a tab of
-  «What's new». A mark shows while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that
+  «What's new», `person/<what>` for a button of a tapped player's card (`PersonCard`). A mark shows while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that
   ran a build from before it (`Updates.before`; a fresh install starts with nothing marked). A row is seen when its
   tab is shown (its light stays while the tab stays open). Kept in `user://news.cfg`.
 - The setting «What's new marks» (`news_marks`): «all» (default), «unread» (only the red dots), «off» (no dots).

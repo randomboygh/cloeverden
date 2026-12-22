@@ -59,6 +59,36 @@ static func window_width(screen: Vector2, double := false, margin := 8.0) -> flo
 	return minf(w, screen.x - 2 * margin - UiStyle.PAD.x - UiStyle.PAD.z)
 
 
+## The share of its size a window drawn smaller gives up, at most, to keep whole pixels (`shrink`).
+const WHOLE_COST := 0.15
+
+
+## The scale something `wide` UI pixels wide is drawn at where only `room` are for it: 1 where it
+## fits; smaller where it does not, so its rows and cells keep the kit's widths and nothing stands
+## past the screen's edges (a phone held upright with a large interface has fewer UI pixels across
+## than a window takes: 300 and 240 of 367). `up` is how many screen pixels a UI pixel of its parent
+## takes (`up_of`): where a whole number of them for a pixel of what is drawn costs no more than
+## WHOLE_COST of its size, it is taken, so no line of a letter is thicker than the next.
+static func shrink(wide: float, room: float, up := 1.0) -> float:
+	if wide <= room or wide <= 0.0:
+		return 1.0
+	var k := maxf(room, 1.0) / wide
+	# As good as whole counts as whole: 2.99 for 3.
+	var whole := floorf(k * up + 0.02) / up
+	return whole if whole >= k * (1.0 - WHOLE_COST) else k
+
+
+## The scale a window whose column is `column` wide is drawn at on a screen `across` UI pixels wide, its
+## frame's padding and `margin` on each side counted (`shrink`).
+static func window_shrink(column: float, across: float, up := 1.0, margin := 8.0) -> float:
+	return shrink(column + UiStyle.PAD.x + UiStyle.PAD.z + 2 * margin, across, up)
+
+
+## How many screen pixels a UI pixel of `c` takes (its own scale and its parents').
+static func up_of(c: CanvasItem) -> float:
+	return c.get_global_transform().get_scale().x if c != null else 1.0
+
+
 ## The tallest any window's panel stands on a screen `screen` UI pixels large (the room
 ## kept round it aside).
 static func window_tall(screen: Vector2) -> float:
@@ -120,6 +150,14 @@ static func accent_button(text: String, action := Callable(), width := 0.0, heig
 static func team_button(text: String, action := Callable(), width := 0.0, height := BUTTON_H) -> Button:
 	var b := button(text, action, width, height)
 	UiStyle.team(b)
+	return b
+
+
+## The button to press when it begins a duel («Принять» a challenge): as `accent_button`, in a duel's
+## burgundy with gold letters (UiStyle.duel).
+static func duel_button(text: String, action := Callable(), width := 0.0, height := BUTTON_H) -> Button:
+	var b := button(text, action, width, height)
+	UiStyle.duel(b)
 	return b
 
 
@@ -354,13 +392,14 @@ static func see_through(b: Button) -> void:
 
 ## A light button over the world (the chat's quick phrases): white and see-through, a
 ## frame a little denser than its fill (UiStyle.glass_button), white letters edged dark,
-## as wide as its text.
-static func glass_button(text: String, action := Callable(), height := 24.0) -> Button:
+## as wide as its text. `tint` and `ink` colour the glass and the letters (a duel's «Сдаться»).
+static func glass_button(text: String, action := Callable(), height := 24.0, tint := Color.WHITE,
+		ink := Color.WHITE) -> Button:
 	var b := button(text, action, 0, height)
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		b.add_theme_stylebox_override(state, UiStyle.glass_button(state))
+		b.add_theme_stylebox_override(state, UiStyle.glass_button(state, tint))
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(c, Color.WHITE)
+		b.add_theme_color_override(c, ink)
 	b.add_theme_color_override("font_outline_color", UiStyle.EDGE)
 	b.add_theme_constant_override("outline_size", 4)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

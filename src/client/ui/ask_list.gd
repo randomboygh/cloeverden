@@ -1,15 +1,16 @@
 extends Control
 ## The asks of other players over the game (the owner's picks 2026-12-22, thread «Сделать
-## всплывающие окна в UI-kit»): an invitation into a team (Team.invites) and an asking to trade
-## (Trade.asks), each a card of the UI kit (AskCard) with its two answers, the player's own figure
-## in its head when they stand near (else the kind's icon), and the line of time left. They stand
-## in a list of their own (FadingList), the newest on top, at most MOST at once; the rest wait,
-## told by a line «ещё N». Where the list stands is the setting «Запросы» («Интерфейс»,
-## `asks_place`, PLACES): at the top in the middle (default; under the minimap's column on an
-## upright screen, beside it on a wide one), with the toasts on the left, or at the bottom over the hotbar; the HUD
-## lays it out (place). A new ask sounds quietly and buzzes. An ask whose card ran out of time but
-## the server still holds waits in the tab «Команда» («Запросы», TeamPage) and lights a dot on the
-## bag's button (`missed`). A duel will be one more kind. `game` is the Main node.
+## всплывающие окна в UI-kit»): an invitation into a team (Team.invites), an asking to trade
+## (Trade.asks) and a challenge to a duel (Duel.asks), each a card of the UI kit (AskCard) with
+## its two answers, the player's own figure in its head when they stand near (else the kind's
+## icon), and the line of time left. They stand in a list of their own (FadingList), the newest
+## on top, at most MOST at once; the rest wait, told by a line «ещё N». Where the list stands is
+## the setting «Запросы» («Интерфейс», `asks_place`, PLACES): at the top in the middle (default;
+## under the minimap's column on an upright screen, beside it on a wide one), with the toasts on
+## the left, or at the bottom over the hotbar; the HUD lays it out (place). A new ask sounds
+## quietly and buzzes. An ask whose card ran out of time but the server still holds waits in the
+## tab «Команда» («Запросы», TeamPage) and lights a dot on the bag's button (`missed`); so does every
+## ask while the player fights a duel, whose fight no card covers. `game` is the Main node.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
@@ -25,9 +26,16 @@ const PLACES := ["top", "left", "bottom"]
 ## The most cards shown at once.
 const MOST := 3
 ## Seconds a card waits for an answer: an invitation (the server keeps it longer), an asking to
-## trade (Trades.ASK_TIME).
+## trade (Trades.ASK_TIME), a challenge to a duel (Duels.ASK_TIME).
 const INVITE_TIME := 30.0
 const TRADE_TIME := 30.0
+const DUEL_TIME := 30.0
+## The kinds of asks: [the card's line, its icon when the asker is not near].
+const KINDS := {
+	"team": ["[invites_you_to_their_team]", "team"],
+	"trade": ["[offers_you_a_trade]", "swap"],
+	"duel": ["[challenges_you_to_a_duel]", "duel"],
+}
 ## The part of a figure's frame drawn in a card's head, 1 to 1 (FigureStage.CROP less the sides).
 const FACE := Rect2i(6, 12, 20, 20)
 
@@ -38,11 +46,11 @@ signal resized_list
 
 var game
 var list: FadingList
-## key ("team:<id>", "trade:<id>") -> {"card": AskCard, "holder": Control or null, "until": msec}
+## key ("team:<id>", "trade:<id>", "duel:<id>") -> {"card": AskCard, "holder": Control or null, "until": msec}
 var _asks := {}
 ## The keys in the order they came.
 var _order: Array[String] = []
-## The asks whose card ran out of time while the server still holds them.
+## The asks the server still holds with no card: it ran out of time, or a duel goes on.
 var _missed := {}
 var _more: Label
 var _more_holder: Control
@@ -61,6 +69,8 @@ func _ready() -> void:
 		game.team.changed.connect(_on_team)
 	if game.trade != null:
 		game.trade.changed.connect(_on_trade)
+	if game.duel != null:
+		game.duel.changed.connect(_on_duel)
 
 
 ## Where the setting puts the list (one of PLACES).
@@ -91,17 +101,22 @@ func waiting() -> Array:
 	if game.trade != null:
 		for e: Array in game.trade.asks:
 			out.append(["trade", e[0], str(e[1])])
+	if game.duel != null:
+		for e: Array in game.duel.asks:
+			out.append(["duel", e[0], str(e[1])])
 	return out
 
 
-## A card for ask `kind` ("team", "trade") from player `id` named `who`, with its answers.
+## A card for ask `kind` (one of KINDS) from player `id` named `who`, with its answers; a challenge to a
+## duel says its rules in a line under the player's stats.
 func card_for(kind: String, id: int, who: String) -> AskCard:
 	var st: Array = game.team.stats_of(id) if game.team != null else []
 	var sub := Lang.f("[player_stats]", [st[0], st[1], st[2]]) if st.size() >= 3 else ""
-	var text := Lang.f("[invites_you_to_their_team]", [who]) if kind == "team" else Lang.f("[offers_you_a_trade]", [who])
+	if kind == "duel":
+		sub += ("\n" if sub != "" else "") + Lang.t("[duel_rules_short]")
 	var face: Variant = face_of(id)
-	var card := AskCard.new(face if face != null else ("team" if kind == "team" else "swap"), text, sub)
-	card.answers("[decline]", "[accept]", kind == "team")
+	var card := AskCard.new(face if face != null else KINDS[kind][1], Lang.f(KINDS[kind][0], [who]), sub)
+	card.answers("[decline]", "[accept]", kind)
 	card.answered.connect(answer.bind(kind, id))
 	return card
 
@@ -133,6 +148,8 @@ func answer(yes: bool, kind: String, id: int) -> void:
 				game.team.decline(id)
 		"trade":
 			game.trade.answer(id, yes)
+		"duel":
+			game.duel.answer(id, yes)
 	_drop(kind + ":" + str(id))
 
 
@@ -144,13 +161,31 @@ func _on_trade() -> void:
 	_sync("trade", game.trade.asks, TRADE_TIME)
 
 
-## Shows the asks of `kind` that came, takes away those gone (answered, given up, run out).
+## A duel begun has the whole screen: the cards over it step aside, the asks wait in the tab.
+func _on_duel() -> void:
+	if _fighting():
+		for key: String in _asks.keys():
+			_missed[key] = true
+			_drop(key)
+	_sync("duel", game.duel.asks, DUEL_TIME)
+
+
+func _fighting() -> bool:
+	return game.duel != null and game.duel.dueling()
+
+
+## Shows the asks of `kind` that came (in a duel only notes them), takes away those gone (answered,
+## given up, run out).
 func _sync(kind: String, now: Array, seconds: float) -> void:
 	var here := {}
 	for e: Array in now:
 		var key := kind + ":" + str(e[0])
 		here[key] = true
-		if not _asks.has(key) and not _missed.has(key):
+		if _asks.has(key) or _missed.has(key):
+			continue
+		if _fighting():
+			_missed[key] = true
+		else:
 			_come(key, card_for(kind, e[0], str(e[1])), seconds)
 	for key: String in _asks.keys() + _missed.keys():
 		if key.begins_with(kind + ":") and not here.has(key):
@@ -229,6 +264,13 @@ func place(w: float, top: Vector2, bottom: float, left: Vector2) -> void:
 	_put()
 
 
+## How wide a card is drawn on a screen `across` HUD pixels wide less its margins: smaller where it
+## has less room than a card takes (Kit.shrink).
+func fit_across(across: float) -> float:
+	scale = Vector2.ONE * Kit.shrink(WIDTH, across, Kit.up_of(get_parent() as CanvasItem))
+	return WIDTH * scale.x
+
+
 ## The room given by place, and the list put into it again as its size changes.
 var _room := []
 
@@ -241,7 +283,7 @@ func _put() -> void:
 		"top":
 			position = _room[1]
 		"bottom":
-			position = Vector2(floorf((w - size.x) * 0.5), _room[2] - size.y)
+			position = Vector2(floorf((w - size.x * scale.x) * 0.5), _room[2] - size.y * scale.y)
 		"left":
 			position = _room[3]
 
@@ -253,4 +295,4 @@ func at_top() -> bool:
 
 ## The room the list takes under the toasts' column's top (the place «left»), 0 elsewhere.
 func room_on_left() -> float:
-	return size.y + 4.0 if place_name() == "left" and not _order.is_empty() else 0.0
+	return size.y * scale.y + 4.0 if place_name() == "left" and not _order.is_empty() else 0.0

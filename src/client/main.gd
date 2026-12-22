@@ -90,6 +90,7 @@ func _make_input_and_settings() -> void:
 	team = Team.new(self)
 	crew = Crew.new(self)
 	trade = Trade.new(self)
+	duel = Duel.new(self)
 	land = Land.new(self)
 	team.changed.connect(land._changed)
 	link.start_hosting()
@@ -313,7 +314,7 @@ func _process(delta: float) -> void:
 		player.line_bite = character.bite
 		player.kite_up = character.kite_up
 		player.kite_dye = hands.held_dye()
-		player.feel_wind(clock, world, sky.sky_light)
+		player.feel_wind(clock, world, sky.sky_light, sky.sun_light)
 		if character.vessel != 0 and character.seat == 1 and boats.vessels.has(character.vessel):
 			# Carried in someone's vessel: the body sits where its seat is.
 			player.body.move_input = Vector2.ZERO

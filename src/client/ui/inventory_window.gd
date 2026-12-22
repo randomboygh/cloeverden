@@ -82,6 +82,11 @@ const LOW_GAP := 6
 const LOW_SHARE := 0.5
 ## The room inside the window's frame (UiStyle.TIGHT).
 const FRAME := 6
+## The least height of a wide screen, in UI pixels, on which the window stands in one part
+## where its two do not fit across; on a lower one (a large interface on a phone) it is drawn
+## smaller (`fit_scale`), laid out as on a screen that high or, in its two parts, TWO_TALL high.
+const ONE_TALL := 350
+const TWO_TALL := 400
 ## The gap between the columns of tabs and the slots.
 const GAP := 4
 ## Slots across; and the side of a slot, the larger when the window fits the screen.
@@ -932,12 +937,20 @@ var low := MIDDLE
 ## The top of the hotbar and its tab of the bag's load, in UI pixels from the screen's top
 ## (the HUD sets it; negative: HOTBAR off the bottom).
 var bar_top := -1.0
+## Whether the hotbar stands at the very bottom of the screen (the HUD sets it). Not on a wide
+## phone with a large interface: there it is over the stick, in the middle of the screen, where
+## the window lies over it whatever, so the window takes the whole height.
+var bar_low := true
 
 
 ## Lays the window out for a screen `screen` UI pixels large: eight slots across with
 ## a column of tabs on each side, the slots smaller when the larger do not fit; the
-## window keeps one width on every tab (the craft tab's, wider on a wide screen).
+## window keeps one width on every tab (the craft tab's, wider on a wide screen). Where
+## that is larger than the screen the whole window is drawn smaller (`fit_scale`), laid
+## out for a screen as much larger: here and in _place all is in the window's own pixels.
 func fit(screen: Vector2) -> void:
+	scale = Vector2.ONE * fit_scale(screen, Kit.up_of(get_parent() as CanvasItem))
+	screen /= scale.x
 	var room := screen.x - 2 * EDGE - 2 * FRAME
 	slot = SLOT if room >= _width(SLOT) else SLOT_SMALL
 	for s in slots + _chest_cells():
@@ -954,9 +967,9 @@ func fit(screen: Vector2) -> void:
 	# On a wide screen the craft tab's recipe and queue go right of the cells, so the
 	# window is not too tall for it, and the bag's and the character's panel of the chosen
 	# thing right of their pages the same way.
-	var whole := screen.x - 2 * EDGE - 2 * FRAME
 	var side_w := _side_width(slot)
-	var side := screen.x > screen.y and whole >= _width(slot) + 6 + side_w
+	# (Less a pixel's fraction the scale leaves of a window as wide as the screen.)
+	var side := screen.x > screen.y and room > _width(slot) + 6 + side_w - 1.0
 	craft.custom_minimum_size.x = _width(slot) + (6 + side_w if side else 0)
 	# The window is as wide on every tab: the column is held at the craft tab's width,
 	# and every page fills it.
@@ -975,7 +988,7 @@ func fit(screen: Vector2) -> void:
 	# The rest of the craft tab (tabs, the station's line, the panels at the bottom or
 	# only the head beside them) takes about 250 or 90 UI pixels; _place takes more off
 	# the cells if the window still does not fit.
-	craft.list_height = clampi(int(minf(screen.y - HOTBAR, Kit.window_tall(screen) + 2 * EDGE)) - (90 if side else 266), slot, 300)
+	craft.list_height = clampi(int(minf(screen.y - _bar_room(screen), Kit.window_tall(screen) + 2 * EDGE)) - (90 if side else 266), slot, 300)
 	craft.refresh()
 	_place()
 
@@ -1011,6 +1024,29 @@ func _fit_head() -> void:
 		TabRow.set_pad(b, TabRow.PAD - less)
 
 
+## The scale the window is drawn at on a screen `screen` UI pixels large, each `up` screen pixels
+## (Kit.shrink): 1 where it fits. Upright, the smaller slots across the screen. On a wide screen too
+## low for the window in one part, the one part as high as it is, or the two side by side as wide and
+## as high as they are at the usual size of the interface: the way drawn in whole pixels, of two alike
+## the larger. From the screen alone, so every tab is drawn alike.
+static func fit_scale(screen: Vector2, up := 1.0) -> float:
+	var edges := 2 * (FRAME + EDGE)
+	var one := Kit.shrink(_width(SLOT_SMALL) + edges, screen.x, up)
+	if screen.x <= screen.y or screen.y >= ONE_TALL:
+		return one
+	one = minf(one, Kit.shrink(ONE_TALL, screen.y, up))
+	var two := minf(Kit.shrink(_width(SLOT) + 6 + _side_width(SLOT) + edges, screen.x, up), Kit.shrink(TWO_TALL, screen.y, up))
+	var one_whole := is_equal_approx(one * up, roundf(one * up))
+	if one_whole != is_equal_approx(two * up, roundf(two * up)):
+		return one if one_whole else two
+	return maxf(one, two)
+
+
+## The room kept at the bottom of a screen `screen` of the window's own pixels for the hotbar.
+func _bar_room(screen: Vector2) -> float:
+	return HOTBAR / scale.x if bar_low or screen.y > screen.x else 0.0
+
+
 ## The width inside the window's frame with slots `side` across.
 static func _width(side: int) -> int:
 	return IconTabs.SIDE + 2 * GAP + COLUMNS * (side + 4) - 4 + UiStyle.SCROLL_BAR
@@ -1027,12 +1063,13 @@ static func _side_width(side: int) -> int:
 ## centres it there.
 func _place() -> void:
 	_place_queued = false
-	var screen := get_parent_area_size()
+	# In the window's own pixels, as in fit.
+	var screen := get_parent_area_size() / scale.x
 	var bottom := low != MIDDLE and screen.y > screen.x
 	# Over the hotbar too at TO_BOTTOM; LOW_GAP over it at OVER_BAR.
-	var room := Vector2(screen.x, screen.y - (0 if bottom and low == TO_BOTTOM else HOTBAR))
+	var room := Vector2(screen.x, screen.y - (0.0 if bottom and low == TO_BOTTOM else _bar_room(screen)))
 	if bottom and low == OVER_BAR:
-		room.y = (bar_top if bar_top > 0.0 else room.y) - LOW_GAP
+		room.y = (bar_top / scale.x if bar_top > 0.0 else room.y) - LOW_GAP
 	# The most the window stands: the room above the hotbar, no more than every other
 	# window (Kit.window_tall), at the bottom no more than LOW_SHARE of the screen.
 	var high := minf(room.y - 2 * EDGE, Kit.window_tall(screen))
@@ -1083,9 +1120,10 @@ func _place() -> void:
 		var rows := clampi(floori((scroll.custom_minimum_size.y + 4 - over) / row), 1, ROWS)
 		scroll.custom_minimum_size.y = rows * row - 4
 		reset_size()
-	position = ((room - size) * 0.5).floor().max(Vector2(EDGE, EDGE))
+	var at := ((room - size) * 0.5).floor().max(Vector2(EDGE, EDGE))
 	if bottom:
-		position.y = maxf(EDGE, room.y - size.y - EDGE)
+		at.y = maxf(EDGE, room.y - size.y - EDGE)
+	position = (at * scale.x).floor()
 
 
 ## A tap on slot `i` of the bag (`chest` -1) or of chest `chest` of chests: picks it,

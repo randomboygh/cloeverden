@@ -421,6 +421,9 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			# A thing done through the frames [first, last, what, ...]: the player's own hands at their pace.
 			if i >= int(act[0]) and i <= int(act[1]):
 				_clip_act(act, i == int(act[0]), shot.get("hud", true))
+		if shot.has("duel_film"):
+			# A duel on its own clock, a step a frame, the world standing still (`duel_film`: frames a second).
+			_duel_film(main, i, float(shot.duel_film), int(shot.frames_every), shot.get("duel_end", "won"))
 		if i in shot.get("strikes", []):
 			# A lightning flash and bolt at this frame (Sky._update_lightning strikes at random).
 			main.sky.flash = 1.0
@@ -434,10 +437,12 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		if i % every != 0:
 			taken.append(null)
 			continue
-		if film != null:
-			taken.append(await film.picture())
-		else:
-			taken.append(root.get_texture().get_image())
+		var frame: Image = await film.picture() if film != null else root.get_texture().get_image()
+		if shot.get("frames_crop") is Array:
+			# Only this part of each frame [x, y, w, h] (a long clip of the interface).
+			var c: Array = shot.frames_crop
+			frame = frame.get_region(Rect2i(int(c[0]), int(c[1]), int(c[2]), int(c[3])))
+		taken.append(frame)
 		print("frame b%02d at %d ms" % [i + 1, Time.get_ticks_msec()])
 	RenderingServer.render_loop_enabled = true
 	if film != null:

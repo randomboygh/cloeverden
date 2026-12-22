@@ -536,6 +536,17 @@ func _test_requests_blueprint() -> void:
 	_check(events.any(func(e: Array) -> bool: return e[0] == Protocol.PLAN_CELLS and e[1][0].size() == 2),
 		"and its ghost is told to the client")
 	_check(net.request(Protocol.PLAN_UNDO, []).value == 2 and s.plans.cells.is_empty(), "and undone in one step")
+	_check(net.request(Protocol.PLAN_COPY, [g0 + Vector3i.DOWN, packed[0], packed[1], packed[2], false, true]).value == 2
+		and s.plans.cells.has(g0 + Vector3i.DOWN) and net.request(Protocol.PLAN_UNDO, []).value == 2,
+		"one with its floor in the ground is laid a level lower")
+	# A double window on the west edge of a copy, set from the west: its north-west cell lies west of the copy.
+	var window := Plans.pack({"blocks": [], "things": [["tools:window_2x2", Vector3i(-1, 0, 0), 1, []]]})
+	_check(net.request(Protocol.PLAN_COPY, [g0, window[0], window[1], window[2], false, false]).value == 1
+		and s.plans.thing_at(g0).get("item") == "tools:window_2x2" and s.plans.thing_at(g0 + Vector3i(0, 1, 1)).get("turn") == 1,
+		"a copy whose window fills its west edge is laid through the server")
+	host.flush(net)
+	_check(net.request(Protocol.PLAN_UNDO, []).value == 1 and s.plans.things.is_empty(), "and undone")
+	host.flush(net)
 	# A thing set down by the blueprint (the user's picks, 2026-11-26): its ghost is told, turned, taken off.
 	a.inventory.add("tools:stool", 1)
 	events.clear()

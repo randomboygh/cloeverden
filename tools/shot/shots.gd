@@ -1307,6 +1307,17 @@ const SHOTS := {
 		"lay": [["tools:note", [3, 1]]]},
 	"notes-tree": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "hud": false, "settings": {"pixel_scale": 4},
 		"hide": ["chunks: grass"], "note_on_tree": [7, "Мира", "Медведь у реки"]},
+	# Things hung on tree trunks, drawn out of their bark (BarkHang): notes on thick trunks, on the stump of one; the
+	# camera turned, a board, notes, a wreath and lanterns round the trunks.
+	"notes-trees": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4}, "hide": ["chunks: grass", "player"],
+		"hung_trees": [["plants:oak", "thick", [["tools:note", 2, 0, "7\u001eМира\u001eМедведь у реки"]]],
+			["plants:birch", "thick", [["tools:note", 2, 0, "7\u001eМира\u001eМедведь у реки"]]],
+			["plants:palm", "thick", [["tools:note", 2, 0, "7\u001eМира\u001eМедведь у реки"], ["tools:note", 2, 3, "7\u001eМира\u001eСкоро вернусь"]]],
+			["plants:oak", "stump", [["tools:note", 2, 0, "7\u001eМира\u001eМедведь у реки"]]]]},
+	"notes-trees-turn": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4}, "hide": ["chunks: grass", "player"], "turn": 1,
+		"trees_apart": 10, "hung_trees": [["plants:oak", "thick", [["tools:note", 1, 0, "7\u001eМира\u001eМедведь у реки"], ["tools:notice_board", 2, 0]]],
+			["plants:pine", "thick", [["tools:lantern", 1, 1], ["plants:spruce_wreath", 2, 0]]],
+			["plants:maple", "thick", [["tools:note", 1, 0, "7\u001eМира\u001eМедведь у реки"], ["tools:lantern", 2, 0]]]]},
 	"notes-bag": {"time": 0.42, "season": 1, "bag": true, "fill": [["tools:note", 1, "7\u001eМира\u001eВода за холмом, чистая."],
 		["tools:blank_note", 6], ["materials:paper", 3], ["materials:charcoal", 2]], "slot": 0},
 	"notes-write": {"time": 0.42, "season": 1, "find": "meadow", "note_window": {"mode": "write",
@@ -1601,6 +1612,7 @@ const SHOTS := {
 	# A jump in a puddle after rain: drops thrown out low to the sides, the game at half its pace.
 	"puddle-jump": {"time": 0.42, "season": 1, "weather": "clear", "puddles": 1.0, "after_rain": 1.0, "puddle": true, "press": [KEY_SPACE], "slow": 0.25, "frames_every": 24, "frames_ms": 100, "hide": ["chunks: grass"]},
 	# A boat and a raft carrying things (backlog 2к item 3): a sack at the bow; the bag open with the cargo beside it.
+	# Shoot them with `--phone` at 2608x1200 too: its picture shows less than the lake's height, where the sack was culled.
 	"boat-cargo": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:boat", "cargo": [["materials:planks", 10], ["resources:stone", 20], ["plants:flatbread", 3]], "hide": ["chunks: grass"]},
 	"raft-cargo": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:raft", "cargo": [["resources:log", 4]], "hide": ["chunks: grass"]},
 	"boat-cargo-bag": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:boat", "touch": true, "bag": true, "cargo": [["materials:planks", 10], ["resources:stone", 20], ["plants:flatbread", 3]]},
@@ -2143,6 +2155,13 @@ const SHOTS := {
 		"settings": {"pixel_scale": 4}, "wind": -PI / 4, "gust": 1.0, "hands": {"tool": "tools:kite", "facing": "s"}},
 	"kite-strong": {"time": 0.42, "season": 1, "weather": "cloudy", "find": "meadow", "warm": true, "hud": true,
 		"settings": {"pixel_scale": 4}, "wind": -PI / 4, "gust": 1.5, "hands": {"tool": "tools:kite", "facing": "n", "launch": true}},
+	# The kite's shadow on the ground under it. One kite shot a run: the launch is a toggle, the next would put it away.
+	"kite-shadow-bare": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "warm": true, "hud": false, "hide": ["chunks: grass"],
+		"settings": {"pixel_scale": 2}, "wind": -PI / 4, "gust": 1.5, "hands": {"tool": "tools:kite", "facing": "n", "launch": true}},
+	"kite-shadow": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "warm": true, "hud": false,
+		"settings": {"pixel_scale": 2}, "wind": -PI / 4, "gust": 1.5, "hands": {"tool": "tools:kite", "facing": "n", "launch": true}},
+	"kite-shadow-breeze": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "warm": true, "hud": false,
+		"settings": {"pixel_scale": 2}, "wind": -PI / 4, "gust": 0.6, "hands": {"tool": "tools:kite", "facing": "n", "launch": true}},
 	# The evening before a storm: a red sunset; beside it an ordinary one.
 	"sunset-red": {"warm": true, "time": 0.73, "season": 1, "weather": "partly_cloudy", "clearing": true, "ahead": [["storm", 0.3]], "weather_left": 0.2},
 	"sunset-plain": {"warm": true, "time": 0.73, "season": 1, "weather": "partly_cloudy", "clearing": true},
@@ -2947,6 +2966,15 @@ const SHOTS := {
 	"asks-left": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "chat", "toast": true, "chat_lines": true, "asks": 1},
 	"asks-bottom": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "chat", "toast": true, "chat_lines": true, "asks": 2},
 	"team-asks": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "panel", "team_panel": true, "asks": 0},
+	"duel-ask": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "duel_ask"},
+	"duel-count": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "duel_count"},
+	"duel-fight": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "duel_fight"},
+	"duel-hurry": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "duel_hurry"},
+	"duel-film": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "duel_film", "duel_film": 20,
+		"frames_every": 210, "frames_ms": 0},
+	"duel-film-lost": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "duel_film", "duel_film": 20,
+		"duel_end": "lost", "frames_every": 210, "frames_ms": 0},
+	"duel-host-settings": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 2, "host_scroll": 300},
 	"team-invite": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "invite"},
 	"team-panel": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "panel", "team_panel": true},
 	# Teammates on the map: Боря near, Гена far to the north-east beyond the minimap's edge.

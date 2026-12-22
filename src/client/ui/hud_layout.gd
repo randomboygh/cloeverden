@@ -2,10 +2,11 @@ extends "res://src/client/ui/hud_messages.gd"
 ## The game screen's interface, part three (hud.gd): where everything goes for the
 ## shape and the size of the screen (fit, _place, _place_top), the hotbar's pages and
 ## scrolling, the bag's tab, the clock, the key hints, and the hotbar shown anew: the bag's
-## first row, the hands and the action button.
+## first row, the hands and the action button; a duel's hotbar (set_dueling).
 
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Duel := preload("res://src/client/game/duel.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 ## UI height the scale aims for on the shorter side of the screen: on a phone exactly,
@@ -39,6 +40,13 @@ const CROSS_OPEN := 4.0
 const LEVEL_WIDTH := 40
 const LEVEL_ARROW := 24
 const LEVEL_MIDDLE := 34
+## The room the top row's buttons leave the state on their left (its usual width); the room between
+## the state and the quick needs.
+const STATE_ROOM := 108.0
+const STATE_GAP := 4
+## The clock's usual width: it is drawn smaller where that does not fit across the screen, whatever
+## its text now, so it does not change its size with the hour or the temperature.
+const CLOCK_WIDTH := 250.0
 var _action_mode := 0
 
 
@@ -158,9 +166,9 @@ func open_level() -> void:
 
 ## Shows the level column or its folded button, or neither («Level and cut» off).
 func _show_level() -> void:
-	var open := level_buttons and (not level_folds or _level_left > 0.0)
+	var open := level_buttons and (not level_folds or _level_left > 0.0) and not dueling
 	level_box.visible = open
-	level_fold.visible = level_buttons and not open
+	level_fold.visible = level_buttons and not open and not dueling
 
 
 ## The level column or its folded button, whichever shows (null: neither).
@@ -204,12 +212,12 @@ func _fold_cross(delta: float) -> void:
 
 ## Shows the cross or its folded button, or neither («Кнопки камеры» off).
 func _show_cross() -> void:
-	var open := camera_buttons and (not cross_folds or _cross_left > 0.0)
+	var open := camera_buttons and (not cross_folds or _cross_left > 0.0) and not dueling
 	camera_box.visible = open
-	camera_fold.visible = camera_buttons and not open
+	camera_fold.visible = camera_buttons and not open and not dueling
 	photo_cross.modulate.a = 1.0 if photo_buttons else 0.0
 	photo_cross.mouse_filter = Control.MOUSE_FILTER_STOP if photo_buttons else Control.MOUSE_FILTER_IGNORE
-	photo_side.visible = photo_buttons and not open
+	photo_side.visible = photo_buttons and not open and not dueling
 
 
 ## The cross or its folded button, whichever shows (null: neither).
@@ -271,8 +279,10 @@ func _place() -> void:
 	var hands := 1 if one_hand else 2
 	var fixed := hands * SLOT + 12 + (hands + 1) * GAP + 8
 	var room := w - 2 * MARGIN - fixed
-	var most := (6 - hands) if portrait else hotbar_slots.size()
-	hotbar_strip.set_counts(hotbar_slots.size(), SlotStrip.fitting(room, hotbar_slots.size(), most))
+	var count := _strip_count()
+	var most := (6 - hands) if portrait else count
+	hotbar_strip.set_counts(count, SlotStrip.fitting(room, count, most))
+	_bar_sep.visible = count > 0
 	_show_page()
 	# The build or the farming mode's bar in the hotbar's place: as wide as the room for it.
 	var bar: Control = _shown_bar()
@@ -290,12 +300,13 @@ func _place() -> void:
 				across = minf(across, _right_column() - 8 - MARGIN)
 		mode_bar.fit(across, portrait)
 	bar.reset_size()
-	var bw := bar.size.x
-	var bh := bar.size.y
+	var bw := bar.size.x * bar.scale.x
+	var bh := bar.size.y * bar.scale.y
 	var x := floorf((w - bw) * 0.5)
 	var y := bottom - bh
+	var low := not touch or gap.y - gap.x >= bw
 	if touch:
-		if gap.y - gap.x >= bw:
+		if low:
 			x = clampf(x, gap.x, gap.y - bw)
 		else:
 			y = minf(stick_home.y, _jump.position.y) - 8 - bh
@@ -303,8 +314,8 @@ func _place() -> void:
 				x = maxf(MARGIN, minf(x, _right_column() - 8 - bw))
 	# The clock under the hotbar's right end, overlapping its outline.
 	clock_panel.reset_size()
-	var clock_room := clock_panel.size.y - 2
-	y -= clock_room
+	_fit_clock()
+	y -= _clock_height() - 2
 	bar.position = Vector2(x, y)
 	clock_panel.position.y = y + bh - 2
 	_align_clock()
@@ -322,7 +333,8 @@ func _place() -> void:
 		chat_bottom = (minf(action_button.position.y, _jump.position.y) if left_handed else stick_home.y) - 6
 	if x < MARGIN + ChatBox.WIDTH + 8:
 		chat_bottom = minf(chat_bottom, _bag_meter.position.y - 4)
-	chat.place(Vector2(MARGIN, chat_bottom), w - 2 * MARGIN)
+	# Open, it stays under the state in the top corner.
+	chat.place(Vector2(MARGIN, chat_bottom), w - 2 * MARGIN, _left.position.y + vitals.size.y + 4)
 	_loading.reset_size()
 	_loading.position = ((size - _loading.size) * 0.5).floor()
 	menu_panel.reset_size()
@@ -331,6 +343,7 @@ func _place() -> void:
 		settings_window.fit(size)
 	# A window over the hotbar (OVER_BAR) stands over the tab of the bag's load on it too.
 	bag.bar_top = _bag_meter.position.y if _bag_meter.visible else size.y - InventoryWindow.HOTBAR
+	bag.bar_low = low
 	bag.fit(size)
 	map_view.fit(size, touch)
 	place_asks()
@@ -362,10 +375,11 @@ func place_asks() -> void:
 		if c != null and c.visible:
 			below = maxf(below, c.position.y + c.size.y)
 	var area: Control = toasts.get_parent()
-	var at := Vector2(floorf((size.x - AskList.WIDTH) * 0.5), below + 6)
+	var wide := asks.fit_across(size.x - 2 * MARGIN)
+	var at := Vector2(floorf((size.x - wide) * 0.5), below + 6)
 	# A wide screen has room for them beside the column: at the very top, as near the middle as they go, under
 	# the state where they reach over it (under the column they would hide the player and the hotbar).
-	var beside := minf(at.x, _right_column() - 8 - AskList.WIDTH)
+	var beside := minf(at.x, _right_column() - 8 - wide)
 	var by_column := beside >= MARGIN + ASKS_TOASTS
 	if by_column:
 		var state: Control = quick.get_parent()
@@ -402,9 +416,9 @@ func _place_keys() -> void:
 
 
 ## Whether the hotbar shows the left hand only: a touch screen held upright with the
-## setting «Вторая рука» off (Settings `second_hand`).
+## setting «Вторая рука» off (Settings `second_hand`), out of a duel (both hands show in one).
 func one_hand() -> bool:
-	return touch and portrait and not second_hand
+	return touch and portrait and not second_hand and not dueling
 
 
 ## The floating stick's part of the screen (StickZone): the strip under the hotbar `bar_y`
@@ -419,7 +433,7 @@ func _place_stick_zone(bar_y: float) -> void:
 		return
 	var gap := _controls_gap()
 	var middle := floorf((gap.x + gap.y) * 0.5)
-	var top := minf(bar_y + _shown_bar().size.y + clock_panel.size.y - 2, stick_home.y)
+	var top := minf(bar_y + _bar_height() + _clock_height() - 2, stick_home.y)
 	if left_handed:
 		stick_zone.position = Vector2(middle, top)
 		stick_zone.size = Vector2(size.x - middle, size.y - top)
@@ -486,8 +500,14 @@ func show_second_hand(on: bool) -> void:
 
 
 func _show_page() -> void:
+	var count := _strip_count()
 	for i in hotbar_slots.size():
-		hotbar_slots[i].visible = hotbar_strip.is_shown(i)
+		hotbar_slots[i].visible = i < count and hotbar_strip.is_shown(i)
+
+
+## How many things the hotbar's strip holds: the bag's first row, or a duel's things.
+func _strip_count() -> int:
+	return duel_items.size() if dueling else hotbar_slots.size()
 
 
 # --- Per-frame state -------------------------------------------------------------
@@ -514,7 +534,11 @@ func refresh_counts() -> void:
 	_counts_due = false
 	var slots: Array = game.character.slots()
 	var own = game.character.inventory
+	if dueling:
+		_show_duel_things()
 	for i in hotbar_slots.size():
+		if dueling:
+			break
 		var s = slots[i]
 		hotbar_slots[i].texture = ItemIcons.of_stack(s)
 		hotbar_slots[i].number = "×%d" % s[1] if s != null and s[1] > 1 else ""
@@ -529,6 +553,75 @@ func refresh_counts() -> void:
 	_update_hands(false)
 	_fit_bag_meter()
 	_bag_meter.queue_redraw()
+
+
+## A duel's hotbar: its things anew (Duel.things), each cell the first stack of its thing in the
+## bag with how many there are in all; laid out again when their number changed.
+func _show_duel_things() -> void:
+	var slots: Array = game.character.slots()
+	var things := Duel.things(slots, hotbar_slots.size())
+	var was := duel_items.size()
+	duel_items = things
+	var own = game.character.inventory
+	for i in hotbar_slots.size():
+		var cell = hotbar_slots[i]
+		var id: String = things[i] if i < things.size() else ""
+		var at := -1
+		for j in slots.size():
+			if id != "" and slots[j] != null and slots[j][0] == id:
+				at = j
+				break
+		var n: int = game.character.count(id) if id != "" else 0
+		cell.texture = ItemIcons.of_item(id) if id != "" else null
+		cell.number = "×%d" % n if n > 1 else ""
+		if at >= 0:
+			cell.strip_of(own, at)
+		else:
+			cell.fill = -1.0
+		cell.grade = Quality.grade(own.quality_at(at)) if at >= 0 else -1
+		cell.star = false
+		cell.liked = id != "" and game.settings.favourite(id)
+		cell.inactive = id != "" and FactChips.unarmed(own, id)
+		cell.key = Keys.names("slot_%d" % (i + 1))
+	if things.size() != was and size != Vector2.ZERO:
+		_place()
+
+
+## A duel's band came or went (DuelBar, `on`): the hotbar shows both hands and the bag's weapons and
+## medicine underlined in the duel's colour, the action button takes the duel's look; the state, the
+## minimap and the buttons round it (levels, camera, photo) are hidden (the user's ask, 2026-12-22);
+## the build and farming modes are left, the card of a player closes. The top row stays (the bag, the
+## chat, the menu).
+func set_dueling(on: bool) -> void:
+	if on == dueling:
+		_place_top()
+		return
+	dueling = on
+	if on:
+		for mode in [game.build, game.farm]:
+			mode.leave()
+		if person != null:
+			person.close()
+	else:
+		duel_items = []
+	vitals.get_parent().visible = not on
+	minimap.visible = not on
+	# The bar between the hands and the things in the duel's colour.
+	(_bar_sep.get_child(0) as ColorRect).color = UiStyle.DUEL if on else UiStyle.HIGHLIGHT
+	_show_level()
+	_show_cross()
+	refresh_counts()
+	hotbar.queue_redraw()
+	_place()
+
+
+## The hotbar's bottom edge in a duel, in the duel's colour (UiStyle.DUEL_LOOK), as thick as the
+## panel's dark edge: as the build and farming bars mark their modes (BuildBar._draw_frame).
+func _draw_bar_edge() -> void:
+	if not dueling:
+		return
+	var colour: Color = UiStyle.ACTION_LOOKS[UiStyle.DUEL_LOOK][0]
+	hotbar.draw_rect(Rect2(0.0, hotbar.size.y - BuildBar.EDGE_WIDTH, hotbar.size.x, BuildBar.EDGE_WIDTH), colour)
 
 
 ## Makes the bag's tab as wide as its divisions, a division of BAG_DIVISION pixels and
@@ -552,7 +645,8 @@ func _fit_bag_meter() -> void:
 ## kept on the screen). The statistics take the room
 ## left of the buttons when PerfPanel.WIDTH fits there (a wide screen); else they go
 ## across the whole top and everything moves down under them (a phone held upright).
-## Their width stays as it is while their numbers change.
+## Their width stays as it is while their numbers change. A duel's band (DuelBar) goes across the
+## top while it shows, everything else under it.
 ## The left edge of the column of the minimap, its level buttons and the camera cross.
 func _right_column() -> float:
 	var x: float = minimap.position.x
@@ -567,6 +661,7 @@ func _right_column() -> float:
 
 func _place_top() -> void:
 	var w := size.x
+	top_row.fit(w - 2 * MARGIN - 6 - STATE_ROOM)
 	top_row.reset_size()
 	var column := top_row.size.x
 	level_box.reset_size()
@@ -584,6 +679,13 @@ func _place_top() -> void:
 		left += perf.size.y + 6
 		if perf.width > beside:
 			top = left
+	# A duel's band (DuelBar) across the top: everything else moves down under it.
+	if duel_bar != null:
+		duel_bar.top = top if not perf.visible else left
+		var band: float = duel_bar.band_height()
+		if band > 0.0:
+			top = duel_bar.top + band + 6
+			left = maxf(left, top)
 	_left.position = Vector2(MARGIN, left)
 	top_row.position = Vector2(w - MARGIN - top_row.size.x, top)
 	minimap.position = Vector2(w - MARGIN - minimap.size.x, top_row.position.y + top_row.size.y + 6)
@@ -604,33 +706,68 @@ func _place_top() -> void:
 		c.position = Vector2(cx, below + 6)
 	photo_side.position = Vector2(right - photo_side.size.x, camera_fold.position.y)
 	_top_room = minf(top_row.position.x, minimap.position.x - level) - 6 - MARGIN
+	_fit_state()
 	if asks == null:
 		_set_toast_room(_top_room)
+
+
+## The quick needs beside the state where they fit between it and the top row, a little narrower at
+## need; else in a row under it (the chat's buttons or a large interface on a phone held upright).
+func _fit_state() -> void:
+	if quick == null or top_row == null or size == Vector2.ZERO:
+		return
+	var state := quick.get_parent() as BoxContainer
+	var room: float = size.x - MARGIN - top_row.first_width() - 6 - _left.position.x
+	if vitals.visible:
+		room -= vitals.get_combined_minimum_size().x + STATE_GAP
+	state.vertical = not quick.fit(room)
+	if state.vertical:
+		quick.fit(_top_room)
+	_left.reset_size()
 
 
 ## The room of the toasts beside the column on the right, before the asks take of it (place_asks).
 var _top_room := 200.0
 
 
-## Lets the toasts be `room` wide, those shown wrapped anew.
+## The least width a toast is wrapped to, in its own pixels: narrower, its words break in the middle.
+const TOAST_LEAST := 140.0
+
+
+## Lets the toasts be `room` wide, those shown wrapped anew; where that is less than TOAST_LEAST (a large
+## interface on a phone held upright), they are drawn smaller (Kit.shrink).
 func _set_toast_room(room: float) -> void:
-	if room == toast_room:
+	var k := Kit.shrink(TOAST_LEAST, room, Kit.up_of(self))
+	if room / k == toast_room and is_equal_approx(toasts.scale.x, k):
 		return
-	toast_room = room
+	toast_room = room / k
 	for list: Control in [toasts, _server_notes]:
+		list.scale = Vector2.ONE * k
 		for h: Control in list.get_children():
 			_fit_toast(h.get_child(0))
+		_fit_area(list)
 
 
 ## Keeps the clock's right edge on the hotbar's as its text and icons change width.
 func _align_clock() -> void:
-	var wide := clock_panel.get_combined_minimum_size().x
-	if not is_equal_approx(clock_panel.size.x, wide):
-		clock_panel.size.x = wide
+	_fit_clock()
 	var bar: Control = _shown_bar()
 	# A mode's bar: under its palette's right end, where the hotbar's would be.
 	var right: float = bar.size.x if bar == hotbar else (bar as BuildBar).right_edge()
-	clock_panel.position.x = bar.position.x + right - wide
+	clock_panel.position.x = maxf(MARGIN, bar.position.x + right - clock_panel.size.x * clock_panel.scale.x)
+
+
+## The clock as wide as what it shows; drawn smaller where the screen is too narrow for it (Kit.shrink).
+func _fit_clock() -> void:
+	var wide := clock_panel.get_combined_minimum_size().x
+	if not is_equal_approx(clock_panel.size.x, wide):
+		clock_panel.size.x = wide
+	clock_panel.scale = Vector2.ONE * Kit.shrink(maxf(wide, CLOCK_WIDTH), size.x - 2 * MARGIN, Kit.up_of(self))
+
+
+## How tall the clock stands on the screen, in the HUD's pixels.
+func _clock_height() -> float:
+	return clock_panel.size.y * clock_panel.scale.y
 
 
 ## The room of the bar at the bottom (the hotbar, or a mode's bar), in the HUD's pixels: its
@@ -641,11 +778,11 @@ func bottom_bar_rect() -> Rect2:
 	var bar := _shown_bar()
 	var left := float(MARGIN)
 	var right := size.x - MARGIN
-	if touch and bar.position.y + bar.size.y > minf(stick_home.y, _jump.position.y):
+	if touch and bar.position.y + _bar_height() > minf(stick_home.y, _jump.position.y):
 		var gap := _controls_gap()
 		left = gap.x
 		right = gap.y
-	return Rect2(left, bar.position.y, right - left, bar.size.y)
+	return Rect2(left, bar.position.y, right - left, _bar_height())
 
 
 ## The free span between the touch controls of the two corners, in the HUD's pixels: x its
@@ -664,6 +801,12 @@ func _shown_bar() -> Control:
 	if farm_bar != null and farm_bar.visible:
 		return farm_bar
 	return hotbar
+
+
+## How tall the bar shown at the bottom stands on the screen, in the HUD's pixels.
+func _bar_height() -> float:
+	var bar := _shown_bar()
+	return bar.size.y * bar.scale.y
 
 
 ## The build mode came or went: its bar in the hotbar's place, or the hotbar back.
@@ -713,6 +856,8 @@ func _update_hands(name_now := true) -> void:
 	var slots: Array = game.character.slots()
 	for i in hotbar_slots.size():
 		var item: String = slots[i][0] if slots[i] != null else ""
+		if dueling:
+			item = duel_items[i] if i < duel_items.size() else ""
 		hotbar_slots[i].selected = item != "" and c.held() == item
 		hotbar_slots[i].tag = "" if item == "" else ("[l]" if c.hands[0] == item else ("[r]" if c.hands[1] == item else ""))
 	_name_action(name_now)
@@ -729,14 +874,15 @@ func _update_hands(name_now := true) -> void:
 
 
 ## The action button's colour by the mode: gold as usual, another in the build mode and
-## in the farming mode, lilac while it joins the work near (UiStyle.ACTION_LOOKS).
+## in the farming mode, burgundy in a duel, lilac while it joins the work near (UiStyle.ACTION_LOOKS).
 func _tint_action() -> void:
-	var mode := 1 if game.build.on else (2 if game.farm.on else (3 if game.crew != null and game.crew.offered() else 0))
+	var mode := 1 if game.build.on else (2 if game.farm.on else (UiStyle.DUEL_LOOK if dueling else \
+			(3 if game.crew != null and game.crew.offered() else 0)))
 	if mode == _action_mode:
 		return
 	_action_mode = mode
 	var look: Array = UiStyle.ACTION_LOOKS[mode]
-	Kit.octagon_look(action_button, look[0], look[1], UiStyle.DARK_INK)
+	Kit.octagon_look(action_button, look[0], look[1], look[2] if look.size() > 2 else UiStyle.DARK_INK)
 	for state in ["normal", "hover", "disabled", "pressed", "hover_pressed"]:
 		var box: StyleBox = action_button.get_theme_stylebox(state)
 		box.content_margin_left = 4
@@ -807,7 +953,7 @@ func drop_cells() -> Array:
 	var out := []
 	if hotbar == null or not hotbar.is_visible_in_tree():
 		return out
-	for c in [_hand_left, _hand_right] + hotbar_slots:
+	for c in [_hand_left, _hand_right] + ([] if dueling else hotbar_slots):
 		if c.is_visible_in_tree():
 			out.append(c)
 	return out
@@ -818,9 +964,9 @@ func hand_of(cell: Control) -> int:
 	return 0 if cell == _hand_left else (1 if cell == _hand_right else -1)
 
 
-## Which slot of the hotbar (of the bag's first row) cell `cell` is, -1 none.
+## Which slot of the hotbar (of the bag's first row) cell `cell` is, -1 none (a duel's things).
 func slot_of(cell: Control) -> int:
-	return hotbar_slots.find(cell)
+	return -1 if dueling else hotbar_slots.find(cell)
 
 
 ## The keys were bound anew («Клавиши», Keys): the help and the hotbar's keys follow.

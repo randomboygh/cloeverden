@@ -206,7 +206,7 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 		# A light (the «Свет» tab) is carried and set down as a thing is (build_carry).
 		if item.get("prop", "none") == "none" and not Placed.is_light_item(chosen()):
 			return {}
-		var aimed := _aimed(pos, _by_blueprint(chosen()))
+		var aimed := _aimed(pos, _by_blueprint(chosen()), chosen())
 		if aimed.is_empty():
 			return {}
 		# A light: on a wall or under the ceiling as aimed (light_aim); any other thing as _aim.
