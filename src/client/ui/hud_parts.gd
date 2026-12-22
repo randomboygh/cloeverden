@@ -48,6 +48,8 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const GestureWheel := preload("res://src/client/ui/gesture_wheel.gd")
 const PersonCard := preload("res://src/client/ui/person_card.gd")
 const AnimalCard := preload("res://src/client/ui/animal_card.gd")
+const SackCard := preload("res://src/client/ui/sack_card.gd")
+const SackWay := preload("res://src/client/ui/sack_way.gd")
 const AskList := preload("res://src/client/ui/ask_list.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
 const ButtonLines := preload("res://src/client/ui/button_lines.gd")
@@ -149,6 +151,9 @@ var _own_animal := false
 ## The card of another player tapped, and of a tame animal.
 var person: PersonCard
 var animal: AnimalCard
+## The card of one's own sack, opened by a tap on its mark, and what it and the marks know of the sacks.
+var sack: SackCard
+var sack_way: SackWay
 ## The asks of other players waiting for an answer (AskList: an invitation, an asking to
 ## trade, a challenge to a duel).
 var asks: AskList
