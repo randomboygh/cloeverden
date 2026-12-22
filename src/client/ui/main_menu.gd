@@ -37,7 +37,6 @@ extends "res://src/client/ui/menu_pages.gd"
 ## number is written small under the name, by its right edge. `game` is the Main node.
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
-const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
 ## Seconds the painted landscape takes to fade once the world's first frames are calm.
 const FADE := 1.2
 ## The sparrow on the name is the creature marked `menu` in the content (the animals mod's

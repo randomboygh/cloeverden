@@ -10,6 +10,7 @@ extends "res://src/client/ui/kit/callouts.gd"
 ## `controls_due`), and again from «Настройки → Интерфейс» or by the key H (Hud.open_controls, toggle_help).
 
 const Journal := preload("res://src/shared/log/journal.gd")
+const UiFit := preload("res://src/client/common/ui_fit.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -100,7 +101,7 @@ func explain() -> void:
 ## stands round the character is twice as large as the tags where it fits.
 func attempts() -> Array:
 	var up := Kit.up_of(self)
-	var usual: float = hud.touch_px(1.0) if hud.touch else hud.pc_scale(minf(size.x, size.y) * up, 2)
+	var usual: float = hud.touch_px(1.0) if hud.touch else UiFit.pc_scale(minf(size.x, size.y) * up, 2)
 	var good := [1.0]
 	var small := []
 	# Whole screen pixels to a pixel, so no line of a letter is thicker than the next.

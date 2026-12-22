@@ -2679,6 +2679,7 @@ var melodies: Array
 
 func _run() -> void:
 	await _cancel_twice()
+	await _start_alone()
 	await _run_start()
 	_run_craft()
 	await _run_away()
@@ -2742,6 +2743,71 @@ func _cancel_twice() -> void:
 	fresh.queue_free()
 	await _frames(2)
 	WorldStore.new(ROOT).erase()
+
+
+## The menu's own scene (start.gd), up before the rest of the game: the pages turn there; a window asked for opens in
+## Main's menu once the rest is loaded; a world asked for and left gives the page back, asked again it goes on in Main's
+## loading screen, the strip where it was.
+func _start_alone() -> void:
+	WorldStore.new(ROOT).erase()
+	var start := await _start_scene()
+	var menu = start.menu
+	_check(menu.is_open and menu.page_now == "top" and not menu.loading and start.hud.size.x > 0.0, "the menu is up on its own")
+	menu.buttons.single.pressed.emit()
+	_check(menu.page_now == "single" and menu.buttons.play.text.contains(str(start.world_seed)) and start._wait < 0,
+		"a page turns without the rest of the game")
+	menu.buttons.play.pressed.emit()
+	await _frames(1)
+	_check(menu.loading and menu._part() == "rest" and start._wait >= 0, "a world asked for shows the loading screen")
+	menu.cancel_loading()
+	await _frames(2)
+	_check(current_scene == start and not menu.loading and menu._column.visible and menu.page_now == "single"
+		and start._wait < 0, "the loading left, its page is back")
+	menu.buttons.worlds.pressed.emit()
+	await _frames(1)
+	_check(menu.loading and not menu._map_well.visible, "a window's loading has no map")
+	var main := await _main_after(start)
+	_check(main != null and main.menu.page_now == "single" and main.menu.setup_screen != null and not main.menu.loading
+		and not main.world_started, "the window asked for is open in Main's menu, no world asked for")
+	await _leave(main)
+	start = await _start_scene()
+	start.menu.fill_page("single")
+	start.menu.buttons.play.pressed.emit()
+	main = await _main_after(start)
+	_check(main != null and main.world_started and main.menu.loading and main.menu._part_at.has("rest")
+		and main.menu._progress > 0.0, "the world asked for goes on loading in Main, the strip where it was")
+	await _leave(main)
+	await _leave(await _start_scene())
+	_check(Lang._table == null, "the scene left takes its translation along: the engine crashes at its end on one left behind")
+	WorldStore.new(ROOT).erase()
+
+
+## The menu's own scene, up over the test's saves.
+func _start_scene() -> Node:
+	var start: Node = load("res://scenes/start.tscn").instantiate()
+	start.save_root = ROOT
+	root.add_child(start)
+	current_scene = start
+	await _frames(5)
+	return start
+
+
+## Main once it took the place of `start`, null if it never came.
+func _main_after(start: Node) -> Node:
+	for i in 120:
+		await process_frame
+		if current_scene != null and current_scene != start:
+			await _frames(4)
+			return current_scene
+	return null
+
+
+func _leave(scene: Node) -> void:
+	if scene == null:
+		return
+	current_scene = null
+	scene.queue_free()
+	await _frames(2)
 
 
 ## «Бросить в море» in the bag, once the server took the bottle (InventoryWindow._threw, Props.cast, Player.throw): the
