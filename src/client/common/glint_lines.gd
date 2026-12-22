@@ -29,16 +29,17 @@ const JOINED := 4.0
 const THIN := 20.0
 ## Frames between two looks at whether something has moved.
 const LOOK_EVERY := 8
-## The streak `==== ==`: its length as a share of the line's, the least and the most of it, the gap and the tail.
-const LONG := 0.16
-const LONG_LEAST := 4.0
-const LONG_MOST := 14.0
+## The streak `======== ==`: its length as a share of the line's, the least and the most of it (long enough to lie on two
+## or three buttons at once: the owner's pick, 2026-12-22), the gap and the tail.
+const LONG := 0.24
+const LONG_LEAST := 6.0
+const LONG_MOST := 60.0
 const GAP := 2.0
 const TAIL := 2.0
 ## The upright one.
-const TALL := 0.18
-const TALL_LEAST := 3.0
-const TALL_MOST := 10.0
+const TALL := 0.27
+const TALL_LEAST := 5.0
+const TALL_MOST := 43.0
 ## The band the streaks lie on: pixels in from the frame's edge, and its width (PatchBox draws the frame's own light there).
 const BAND_IN := 2.0
 const BAND := 2.0
@@ -111,11 +112,6 @@ static var _place := -1.0
 static var _rise := -1.0
 static var _right := false
 static var _far := false
-
-## Experiments (previews only).
-static var ground_streak := false
-static var through := false
-static var long_most := LONG_MOST
 
 
 ## The frame `item` draws now at `rect` (in its own pixels), its corners taking `ends` of its edges; what of the
@@ -200,8 +196,6 @@ static func _lay() -> void:
 				for f: Frame in row:
 					if held.has(f):
 						inside.append_array(held[f])
-						if ground_streak:
-							_part([f] as Array[Frame])
 					else:
 						inside.append(f)
 				_part(inside)
@@ -371,12 +365,8 @@ static func _put() -> void:
 
 
 static func _put_across(l: Line) -> void:
-	var streak := clampf(roundf(l.long * LONG), LONG_LEAST, long_most)
+	var streak := clampf(roundf(l.long * LONG), LONG_LEAST, LONG_MOST)
 	var run := streak + GAP + TAIL
-	if through:
-		for i in l.frames.size():
-			_light(l.frames[i], 0.0, l.lengths[i], l.lengths[i], false)
-		return
 	if run > l.long:
 		return
 	var at := roundf((l.long - run) * UiLight.place)
@@ -396,11 +386,7 @@ static func _put_across(l: Line) -> void:
 
 
 static func _put_upright(l: Line) -> void:
-	var tall := clampf(roundf(l.long * TALL), TALL_LEAST, TALL_MOST * long_most / LONG_MOST)
-	if through:
-		for i in l.frames.size():
-			_light(l.frames[i], 0.0, l.lengths[i], l.lengths[i], true)
-		return
+	var tall := clampf(roundf(l.long * TALL), TALL_LEAST, TALL_MOST)
 	if tall > l.long:
 		return
 	var at := roundf((l.long - tall) * (1.0 - UiLight.rise))
