@@ -37,6 +37,9 @@ func _set_sky(shot: Dictionary) -> void:
 	# The air pinned at `air` degrees everywhere (the moths' warm night).
 	main.session.clock.air_pin = float(shot.get("air", main.session.clock.FREE_AIR))
 	main.sky.moon_override = shot.get("moon", -1.0)
+	# `phenomenon`: a rare phenomenon (its id, Phenomena) held at its height (the steppe in bloom).
+	main.session.clock.calendar.pin = shot.get("phenomenon", "")
+	main.session.clock.look_at_calendar()
 	# `keep_moon`: the moon keeps its shadow beside a fire's real one, as before (Sky.keep_moon_shadow).
 	if "keep_moon_shadow" in main.sky:
 		main.sky.keep_moon_shadow = shot.get("keep_moon", false)

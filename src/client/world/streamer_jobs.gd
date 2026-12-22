@@ -102,6 +102,11 @@ var plants_all_round := false
 ## and the player's chunk they were listed around.
 var kept := {}
 var keep_queue: Array[Vector2i] = []
+## The chunks whose plants are to be built again though nothing was dug there (key -> true; grow_again), the nearest
+## first, once nothing else is to be built, at the far chunks' budget.
+var regrow := {}
+## The one of them to build next (_next_regrow).
+var _regrow_next := Vector2i.ZERO
 ## The kept chunks found far when the player came to another chunk, to let go of a few
 ## a frame (FORGETS_PER_FRAME).
 var forget_queue: Array[Vector2i] = []
@@ -211,6 +216,9 @@ func build_around() -> void:
 	_unpark()
 	while not pending_chunks.is_empty():
 		build_chunk(next_chunk())
+	while _next_regrow():
+		regrow.erase(_regrow_next)
+		build_chunk(_regrow_next)
 	map_done = true
 	while not unload_queue.is_empty():
 		_unload_some()
@@ -328,7 +336,13 @@ func _finish_part() -> bool:
 			j.plants.drifts = drifts_on
 		Foliage.finish_part(j.plants, i - plants_from, j.plant_parts)
 	else:
-		_keep(j.key, j.mesh, j.plants)
+		if j.again:
+			# The chunk's mesh stays; an edit patches the new plants from now on.
+			if kept.has(j.key):
+				kept[j.key][1] = j.plants
+			regrow.erase(j.key)
+		else:
+			_keep(j.key, j.mesh, j.plants)
 		if j.ground:
 			_apply_plants(j.key, j.plant_parts)
 		else:
@@ -444,6 +458,46 @@ func _keep(key: Vector2i, jm: ChunkMesher.Job, jp: Foliage.Job) -> void:
 	ChunkMesher.keep(jm)
 	kept[key] = [jm, jp]
 	keep_queue.erase(key)
+
+
+## The chunks of columns in `lands` (biome index -> true) get their plants built again, a chunk at a time while there is
+## nothing else to build: what grows there changed with no cell changed (a rare phenomenon began or ended). One being
+## built now took the world as it was: it is among them.
+func grow_again(lands: Dictionary) -> void:
+	if job != null and job.again:
+		_drop_job()
+	if stashed != null and stashed.again:
+		_unstash(stashed.key)
+	var keys := chunk_nodes.keys()
+	for j: ChunkJob in [job, stashed]:
+		if j != null and not chunk_nodes.has(j.key):
+			keys.append(j.key)
+	for key: Vector2i in keys:
+		var c: WorldData.Chunk = world.chunks.get(key)
+		if c == null:
+			continue
+		for b: int in lands:
+			if c.biome.has(b):
+				regrow[key] = true
+				break
+
+
+## Whether a chunk is to have its plants built again (regrow): the nearest to the player is `_regrow_next` then. Those
+## gone, or whose plants are not built yet (they will be the new ones), are left out.
+func _next_regrow() -> bool:
+	if regrow.is_empty():
+		return false
+	var home := _player_chunk() if game.player != null else kept_home
+	var best := 1 << 30
+	for key: Vector2i in regrow.keys():
+		if not chunk_nodes.has(key) or bare.has(key):
+			regrow.erase(key)
+			continue
+		var d := (key - home).length_squared()
+		if d < best:
+			best = d
+			_regrow_next = key
+	return best < 1 << 30
 
 
 ## Once the player is in another chunk: forgets the kept jobs of the chunks now far, and
@@ -594,6 +648,13 @@ func run_jobs(spent := 0) -> void:
 						break
 					waiting[key] = true
 					continue
+			elif game.ready_to_play and _next_regrow():
+				# Behind a menu that stops the game (and before the benchmark times a case) on the loading budget, as the
+				# chunks not built yet are.
+				key = _regrow_next
+				keep = true
+				job_budget = load_budget if paused else stream_budget()
+				far = not paused
 			elif game.ready_to_play and not paused and not keep_queue.is_empty():
 				# Nothing else to build: a chunk near the player built before it came,
 				# again, to keep its jobs, at the stream budget.
@@ -618,6 +679,11 @@ func run_jobs(spent := 0) -> void:
 				job.old_plants = kept[key][1]
 				job.mesh = ChunkMesher.start_rect(world, rect.position.x, rect.position.y, rect.end.x, rect.end.y, true)
 				job.plants = Foliage.start_part(world, x, z, CHUNK, Foliage.part_columns(world, x, z, CHUNK, rect, wet or plants_all_round))
+			elif keep and regrow.has(key):
+				job.again = true
+				job.plants = Foliage.start(world, x, z, CHUNK)
+				job.ground = true
+				job.part = ChunkJob.PLANTS_ONLY
 			elif not edit and not keep and plants_wait.has(key) and bare.has(key) and not _plants_near(key):
 				# Its ground is shown and the screen has gone away from it: its plants wait
 				# again (see parked).
@@ -734,7 +800,7 @@ func run_jobs(spent := 0) -> void:
 func left_to_build() -> int:
 	var home := _load_chunk()
 	var far := reach()
-	var left := dirty_chunks.size()
+	var left := dirty_chunks.size() + regrow.size()
 	for k in pending_chunks:
 		if maxi(absi(k.x - home.x), absi(k.y - home.y)) <= far:
 			left += 1

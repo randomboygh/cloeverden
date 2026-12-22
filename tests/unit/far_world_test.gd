@@ -44,6 +44,9 @@ func run() -> void:
 
 ## A generator whose chunks are all made: the record of one is its key alone.
 class Made extends RefCounted:
+	## The rare phenomena are worked out from it (Clock.look_at_calendar).
+	var world_seed := 0
+
 	func stage_of(_key: Vector2i) -> int:
 		return WorldGen.SHAPED
 

@@ -6,3 +6,43 @@
 
 # content/biomes/steppe/data/biomes.yaml
 "[biomes.biomes.steppe]": "Steppe"
+
+# content/biomes/steppe/data/plants.yaml
+"[biomes.plants.tulip_red]": "Red tulip"
+"[biomes.plants.tulip_yellow]": "Yellow tulip"
+"[biomes.plants.tulip_white]": "White tulip"
+"[biomes.plants.tulip_pink]": "Pink tulip"
+"[biomes.plants.poppy]": "Poppy"
+"[biomes.plants.steppe_flax]": "Steppe flax"
+"[biomes.plants.daisy]": "Daisy"
+"[biomes.plants.feather_grass]": "Feather grass"
+"[biomes.plants.steppe_sage]": "Steppe sage"
+"[biomes.plants.adonis]": "Adonis"
+
+# content/biomes/steppe/data/phenomena.yaml
+"[biomes.phenomena.tulip_bloom]": "Tulips in the steppe"
+"[biomes.phenomena.tulip_bloom.news]": "The steppe has come into bloom: wild tulips"
+"[biomes.phenomena.poppy_bloom]": "Poppies in the steppe"
+"[biomes.phenomena.poppy_bloom.news]": "The steppe has come into bloom: poppies and flax"
+"[biomes.phenomena.feather_bloom]": "Feather grass in the steppe"
+"[biomes.phenomena.feather_bloom.news]": "The steppe has come into bloom: feather grass, sage and adonis"
+
+# content/biomes/steppe/data/guide.yaml
+"[biomes.guide.steppe_bloom]": "The steppe in bloom"
+"[biomes.guide.steppe_bloom.about]": "Once a year the steppe is covered in flowers for a few days, and each year in other ones: tulips, poppies with flax, or feather grass with sage and adonis. The day is never the same: tulips open in the middle of spring, feather grass towards its end, poppies early in summer. Whoever has been in a steppe hears of it at once, and while it blooms a flower stands over it on their map."
+
+# content/biomes/steppe/data/items.yaml
+"[biomes.items.feather_grass]": "Feather grass"
+"[biomes.items.feather_grass.about]": "Its silky plumes wave over the steppe only in the years when it blooms. Tie them into a dry bouquet."
+"[biomes.items.dry_bouquet]": "Dry bouquet"
+"[biomes.items.dry_bouquet.about]": "Feather grass tied with its own stalks. Put it on a table: it never wilts."
+"[biomes.items.tulip_bulb_red]": "Red tulip bulb"
+"[biomes.items.tulip_bulb_yellow]": "Yellow tulip bulb"
+"[biomes.items.tulip_bulb_white]": "White tulip bulb"
+"[biomes.items.tulip_bulb_pink]": "Pink tulip bulb"
+"[biomes.items.tulip_bulb.about]": "Pulled up with a wild tulip of the steppe in bloom. Plant it on a bed or right on the grass: each tulip gives new bulbs."
+"[biomes.items.poppy_seeds]": "Poppy seeds"
+"[biomes.items.poppy_seeds.about]": "Shaken out of the dry heads of the steppe's poppies. They go into baking."
+
+# content/biomes/steppe/data/recipes.yaml
+"[biomes.recipes.dry_bouquet]": "Dry bouquet"
