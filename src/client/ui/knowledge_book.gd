@@ -552,7 +552,7 @@ func _paint_news(hidden := false) -> void:
 	if hidden:
 		return
 	if _steps_shown():
-		NewsMarks.paint(_steps_box.get_child(0), "book/items/steps", "fill")
+		NewsMarks.paint(_steps_box.get_child(0), "book/items/where_from", "fill")
 	NewsMarks.see("book/" + tab)
 
 

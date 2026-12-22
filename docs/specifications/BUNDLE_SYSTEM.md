@@ -372,7 +372,9 @@ every broadleaf tree, `source: special`; `from` is `"<kind>.<field>:<value>"` or
 graph: `ContentWays.shared()` keeps one for the set loaded now (~50 ms on a PC to build, a part at a time by `begun().step()`), `to_item(id)` — the ways to
 an item but its recipes (the knowledge book's «Where to get it»), `item_leads`/`from_item` — what an item turns into
 («What it turns into», the craft window's search), `takes`/`can_do`/`by_hand` — what a way takes and which tool does its
-action, for the book's nearest steps (`NearestSteps`). `progress_test` gives what such a way alone brings and its run
+action, for the book's nearest steps (`NearestSteps`), `given`/`in_world`/`lands` — whether the world gives a thing of
+itself and in which biomes, for the recipes nearly known (`Knowledge.almost`) and the words on what they lack (`WayWords`).
+`progress_test` gives what such a way alone brings and its run
 does not play out. A new way of the world is a `LINKS` line or a field's `way`, and the graph, the book, the search
 and the progress test all see it.
 

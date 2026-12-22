@@ -44,7 +44,6 @@ const MARKS := {
 	"new/start": ["new", "2026-12-22"],
 	"host/settings/cheats_allow": ["new", "2026-12-22"],
 	"book/tips": ["new", "2026-12-22"],
-	"book/items/steps": ["new", "2026-12-22"],
 	"craft/closed": ["new", "2026-12-22"],
 	"craft/batch": ["new", "2026-12-22"],
 	"team/server_rules": ["new", "2026-12-22"],
@@ -61,6 +60,7 @@ const MARKS := {
 	"settings/interface/newcomer_hints": ["new", "2026-12-22"],
 	"host/settings/what_is_lost": ["new", "2026-12-22"],
 	"settings/game/what_is_lost": ["new", "2026-12-22"],
+	"book/items/where_from": ["better", "2026-12-23"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).
