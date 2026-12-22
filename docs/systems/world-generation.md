@@ -401,7 +401,8 @@ record's warmth window. A column's moisture is never below 0.2 (`m` in `_cover_r
 0.4–1.0, nearness of water takes it down to 0.2), so windows drier than 0.2 are empty; the shares of biomes
 on the world's map — by a script over `gen.lay_out` with a step (like `tools/map.gd`). With `climate` 1 the
 mountain zone is relief biomes: the rocks of mountains in the warmth window of the biome `glacier` — a glacier
-(snow on slopes, ice in walls), open slopes up to `ALPINE_BELOW` levels under the line of rocks without a
+(snow on slopes, ice in walls, a mammoth's tusk in it now and then; what the tundras and the ice waste give:
+[interaction/hands.md](interaction/hands.md) «Deposits»), open slopes up to `ALPINE_BELOW` levels under the line of rocks without a
 forest in the window `alpine` — an alpine meadow; a dry channel in a land under snow (an icy waste) — snow,
 not sand. A relief record (`beach`, `swamp`…) with its own warmth or moisture window is its variant
 (`Biomes.VARIANTS`, `Biomes.relief`): with `climate` 1 a shore and a swamp in this window take it (a tropical

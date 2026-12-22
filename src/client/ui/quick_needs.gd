@@ -273,13 +273,13 @@ static func _food(id: String) -> bool:
 
 
 ## Whether stack `s` is drunk for the water: a vessel holding some (Items.holds), or a drink
-## that quenches more than it feeds, not strong, not a medicine.
+## that quenches more than it feeds, not strong, not a medicine, nor one kept for tiredness (Items.wakes).
 static func _drink(s: Array) -> bool:
 	var id: String = s[0]
 	if Items.holds(id) > 0:
 		return Items.drink(id) > 0.0 and Inventory.water_left(s) > 0 and Items.calm(id) <= 0.0 and Items.fortify(id) <= 0.0
 	return Items.drink(id) > 0.0 and Items.drink(id) > Items.food(id) and Items.strong(id) <= 0.0 \
-		and Items.cures(id) <= 0.0 and Items.heal(id) <= 0.0
+		and Items.cures(id) <= 0.0 and Items.heal(id) <= 0.0 and Items.wakes(id) <= 0.0
 
 
 ## The bag's slot to eat from at a tap: the plain food that spoils soonest (Inventory.freshness;

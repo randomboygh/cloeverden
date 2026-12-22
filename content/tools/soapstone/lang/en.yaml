@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/soapstone/bundle.yaml
+"[tools.soapstone.bundle]": "Soapstone"
+
+# content/tools/soapstone/data/items.yaml
+"[tools.items.soapstone_stove]": "Soapstone stove"
+"[tools.items.soapstone_stove.about]": "Holds twice as much wood as a Dutch stove, and once it has burnt down the stone goes on warming the room. The longer it burned, the longer it warms."
+"[tools.items.soapstone_lamp]": "Soapstone lamp"
+"[tools.items.soapstone_lamp.about]": "Fat burns in it on a wick of moss. Set down, it warms a little right beside it: enough for a tent."
+"[tools.items.soapstone_lamp_empty]": "Empty soapstone lamp"
+"[tools.items.soapstone_lamp_empty.about]": "The fat in it has burnt out. Fill it with fat and it burns again."
+
+# content/tools/soapstone/data/recipes.yaml
+"[tools.recipes.soapstone_lamp]": "Soapstone lamp"
+"[tools.recipes.soapstone_stove]": "Soapstone stove"

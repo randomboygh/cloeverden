@@ -169,7 +169,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   height with a thing chosen and without: a picture and the name (the amount only if more than one), at the
   top right the lock of the first row (on: sorting and «all into the chest» do not touch the hotbar; off —
   everything that fits is sorted and moved), sorting (by hand and «by kind | by weight» together; by hand, a stack is moved by two taps), and always (by hand switched on or not, user 2026-12-21) a stack is carried by a finger or the mouse: a press held still for `SlotDrag.LIFT_MS` on a full cell lifts it (a short buzz; the list's `DragScroll.drop_finger`), a copy rides a little above a finger with the cell under it framed, the lift drops it there as the taps would, and held at the list's top or foot the list glides that way, faster the deeper, `slot_drag.gd`; a finger that moves at once scrolls the list as before; let go on the HUD's hotbar under the window, `SlotDrag.far` = `InventoryWindow._bar_cells` from `Hud.drop_cells`, cells under the window left out, a slot of it gets the stack in that slot of the bag's first row, a hand takes it, `Controls.put_in_hand`, from a chest moved into the bag first), groups with
-  captions in a row (`FactChips.item_groups`: weight, food, bag, tool, weapon charges, light, resource), then
+  captions in a row (`FactChips.item_groups`: weight, food, bag, tool, weapon charges, light, a hearth's burning time, resource), then
   one line of buttons (the main one on the right, the kit's rule): on the right a wide yellow button with an action icon (`InventoryWindow.USES`: take, eat,
   place, plant, put on, bandage, take off; «open» for a message bottle, `Protocol.OPEN`, «read» for a traveller's note or a
   piece of a map, which opens `NoteWindow`, `src/client/ui/note_window.gd`, in the sign window's place: the note's words, or how far and
@@ -203,7 +203,11 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   `StationWork`, [workshop.md](../crafting/workshop.md), user 2026-12-22), on the left the stations in a row (hands, near
   ones, then far ones pale — as many as fit); at a dye vat «wash out | dye anew» (amber) in its place. In the recipe's head, before «?», a pin pins the recipe (lit while
   pinned) and, once something was asked for, «Repeat the last» (an arrow and the last thing's picture) chooses that
-  recipe and queues one more, letting a paused queue go (backlog 2е items 5–7, user's picks 2026-12-19). The recipe
+  recipe and queues one more, letting a paused queue go (backlog 2е items 5–7, user's picks 2026-12-19). The queue's
+  row (`CraftPanel._show_queue`) has a cell for each job while they all fit, else one for each run of a recipe, «×N»
+  what it makes, and «+N» for the cells left out. The most it takes, «×200», is wider than such a cell (24 px) in the
+  font's digits, so its counts are in digits half as wide (`HotbarSlot.narrow`, `src/client/common/narrow_digits.gd`,
+  user's pick 2026-12-22); one too wide even so goes without its «×» («1600» sling stones). The recipe
   pinned stands in the left column under the state (`PinnedRecipe`, the toasts under it): its name with a cross, a
   line per material (have/need of the bag and the chests near), its station and tools, each turning green with a
   tick once there (the name too when all are); a tap opens the craft tab on it (`Hud.open_craft_at`); it is kept per

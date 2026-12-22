@@ -1896,7 +1896,7 @@ func _on_plan_thing(t: Dictionary, came: bool) -> void:
 
 func _on_fuel(e: Dictionary) -> void:
 	if _near_thing(e):
-		_push(Protocol.PROP_FUEL, [e.cell, e.fuel])
+		_push(Protocol.PROP_FUEL, [e.cell, e.fuel, e.warm] if e.has("warm") else [e.cell, e.fuel])
 
 
 func _on_water(e: Dictionary) -> void:

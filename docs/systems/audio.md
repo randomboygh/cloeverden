@@ -191,7 +191,8 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   A change of `sea_tune.gd` changes the tunes of sheets already found (the melodies saved stay). Hear tunes with
   `tools/music_preview.gd -- --tune <number> <out.wav>`; shots `bottle-tune`, `bottle-tune-kept`.
 - The samples are made by `tools/make_sounds.gd` (`pipe_note` recorded at C5, `gusli_note` at C4, `drum_boom`,
-  `drum_tap`); the previews and the presets' source are in the library's `cloeverden-builds/sound/instruments/`.
+  `drum_tap`; `ivory_note` at C5, the soft breathy voice of the ivory flute, `content/tools/ivory/`, an `instrument` that plays
+  the pipe's part); the previews and the presets' source are in the library's `cloeverden-builds/sound/instruments/`.
 
 **Tests.** `tests/unit/sound_test.gd`, `music_test.gd` (instruments), `security_test.gd` (`_test_requests_music`), `save_test.gd` (`_run_away`), `tools/validate.gd` (every sound has files for all variants).
 

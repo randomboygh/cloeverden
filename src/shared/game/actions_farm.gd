@@ -271,7 +271,8 @@ static func row_cells(who, cell: Vector3i, n: int) -> Array[Vector3i]:
 
 
 ## Whether `cell` can be tilled: grass or bare ground with air over it and nothing
-## standing there (a bush, a thing set down), when a mod gives beds.
+## standing there (a bush, a thing set down, a tusk or a stone to be broken off with
+## its tool first: deposit_at), when a mod gives beds.
 func can_till(cell: Vector3i) -> bool:
 	if Mat.BED < 0 or not world.in_bounds(cell.x, cell.y, cell.z):
 		return false
@@ -279,7 +280,8 @@ func can_till(cell: Vector3i) -> bool:
 	var up := cell + Vector3i.UP
 	return (m == Mat.GRASS or m == Mat.DIRT) and world.get_cell(up.x, up.y, up.z) == Mat.AIR \
 		and not world.bushes.has(up) and world.blocker_top(up.x, up.y, up.z) <= 0.0 \
-		and world.blocker_top(cell.x, cell.y, cell.z) <= 0.0 and tree_of(cell) == null and world.field_at(cell) == null
+		and world.blocker_top(cell.x, cell.y, cell.z) <= 0.0 and tree_of(cell) == null and world.field_at(cell) == null \
+		and deposit_at(cell) == ""
 
 
 ## Tills `cells` into beds in one swing of the hoe in hand (or hoe item `tool` of the
@@ -388,7 +390,7 @@ func float_spot(cell: Vector3i, depth: int) -> bool:
 
 
 ## Whether `cell` is open ground other than grass and a bed (sand, stone, bare earth) with
-## air over it and nothing on it: where a crop that grows `bare` is sown.
+## air over it and nothing on it (nor a deposit): where a crop that grows `bare` is sown.
 func bare_spot(cell: Vector3i) -> bool:
 	if not world.in_bounds(cell.x, cell.y + 1, cell.z):
 		return false
@@ -396,7 +398,8 @@ func bare_spot(cell: Vector3i) -> bool:
 	var up := cell + Vector3i.UP
 	return _bare_ground(m) and world.get_cell(up.x, up.y, up.z) == Mat.AIR \
 		and not world.bushes.has(up) and world.blocker_top(up.x, up.y, up.z) <= 0.0 \
-		and world.blocker_top(cell.x, cell.y, cell.z) <= 0.0 and tree_of(cell) == null and world.field_at(cell) == null
+		and world.blocker_top(cell.x, cell.y, cell.z) <= 0.0 and tree_of(cell) == null and world.field_at(cell) == null \
+		and deposit_at(cell) == ""
 
 
 ## Whether material `m` is bare ground a `bare` crop grows on (bare_spot).
@@ -681,8 +684,8 @@ static func _seed_tree(item: Dictionary) -> int:
 
 
 ## Whether a sapling can take root on ground cell `cell`: on the trees' lattice, grass,
-## bare ground or an empty bed with air over it, no bush or thing set down, and no tree
-## or sapling near. `species` (Trees) adds the grounds its `roots_on` names (a palm on sand).
+## bare ground or an empty bed with air over it, no bush, thing set down or deposit, and no
+## tree or sapling near. `species` (Trees) adds the grounds its `roots_on` names (a palm on sand).
 func can_root(cell: Vector3i, species := -1) -> bool:
 	if cell.x & 1 == 0 or cell.z & 1 == 0 or not world.in_bounds(cell.x, cell.y + 1, cell.z):
 		return false
@@ -690,7 +693,8 @@ func can_root(cell: Vector3i, species := -1) -> bool:
 	# A thing set down there stands in an air cell (2026-12-03 audit SIM-105: a tree grew
 	# through a chest).
 	if not _ground_roots(world.get_cell(cell.x, cell.y, cell.z), species) or world.get_cell(up.x, up.y, up.z) != Mat.AIR \
-			or world.blocker_top(up.x, up.y, up.z) > 0.0 or world.bushes.has(up) or crop_on(cell) != "":
+			or world.blocker_top(up.x, up.y, up.z) > 0.0 or world.bushes.has(up) or crop_on(cell) != "" \
+			or deposit_at(cell) != "":
 		return false
 	for dz in range(-SAPLING_GAP, SAPLING_GAP + 1):
 		for dx in range(-SAPLING_GAP, SAPLING_GAP + 1):

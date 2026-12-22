@@ -18,17 +18,20 @@ the power lasts toughness/power times longer. Era: the step of progress by the c
 | Axes | Bronze axe | 4 | 0.45 | 1 | 3 | 1500 | 4 | 1.9 |
 | Axes | Iron axe | 5 | 0.40 | 1 | 3 | 2400 | 5 | 2.1 |
 | Axes | Steel axe | 6 | 0.36 | 1 | 3 | 3600 | 6 | 2.1 |
+| Axes | Ivory-handled axe | 6 | 0.36 | 1 | 3 | 7200 | 6 | 2.1 |
 | Pickaxes | Wooden pickaxe | 2 | 0.80 | 1 | 10 | 90 | 1 | 1.2 |
 | Pickaxes | Stone pickaxe | 2 | 0.55 | 1 | 10 | 450 | 1 | 2.0 |
 | Pickaxes | Copper pickaxe | 3 | 0.45 | 1 | 10 | 1050 | 3 | 2.4 |
 | Pickaxes | Bronze pickaxe | 4 | 0.40 | 1 | 10 | 1650 | 4 | 2.5 |
 | Pickaxes | Iron pickaxe | 5 | 0.36 | 1 | 10 | 2400 | 5 | 2.7 |
 | Pickaxes | Steel pickaxe | 6 | 0.32 | 1 | 10 | 3600 | 6 | 2.7 |
+| Pickaxes | Ivory-handled pickaxe | 6 | 0.32 | 1 | 10 | 7200 | 6 | 2.7 |
 | Shovels | Wooden shovel | 1 | 0.25 | 1 | 10 | 300 | 1 | 1.2 |
 | Shovels | Copper shovel | 2 | 0.20 | 1 | 10 | 900 | 3 | 1.6 |
 | Shovels | Bronze shovel | 2 | 0.17 | 1 | 10 | 1500 | 4 | 1.7 |
 | Shovels | Iron shovel | 3 | 0.14 | 1 | 10 | 2400 | 5 | 1.9 |
 | Shovels | Steel shovel | 4 | 0.12 | 1 | 10 | 3600 | 6 | 1.9 |
+| Shovels | Ivory-handled shovel | 4 | 0.12 | 1 | 10 | 7200 | 6 | 1.9 |
 | Scythes | Wooden scythe | 1 | 0.60 | 2 | 8 | 120 | 1 | 1.0 |
 | Scythes | Stone scythe | 1 | 0.50 | 3 | 8 | 450 | 1 | 1.5 |
 | Scythes | Copper scythe | 2 | 0.40 | 4 | 8 | 900 | 3 | 1.8 |
@@ -47,12 +50,14 @@ the power lasts toughness/power times longer. Era: the step of progress by the c
 | Swords | Bronze sword | 4 | 0.30 | 1 | 8 | 1500 | 4 | 1.7 |
 | Swords | Iron sword | 5 | 0.28 | 1 | 8 | 2400 | 5 | 1.9 |
 | Swords | Steel sword | 6 | 0.26 | 1 | 8 | 3600 | 6 | 1.9 |
+| Swords | Ivory-handled sword | 6 | 0.26 | 1 | 8 | 7200 | 6 | 1.9 |
 | Swords | Obsidian sword | 8 | 0.26 | 1 | 8 | 240 | 6 | 1.4 |
 | Knives | Flint knife | 1 | 0.30 | 1 | 4 | 360 | 1 | 0.3 |
 | Knives | Copper knife | 2 | 0.30 | 1 | 4 | 750 | 3 | 0.3 |
 | Knives | Bronze knife | 3 | 0.30 | 1 | 4 | 1200 | 4 | 0.3 |
 | Knives | Iron knife | 4 | 0.30 | 1 | 4 | 2400 | 5 | 0.3 |
 | Knives | Steel knife | 5 | 0.30 | 1 | 4 | 3600 | 6 | 0.3 |
+| Knives | Ivory-handled knife | 5 | 0.30 | 1 | 4 | 7200 | 6 | 0.3 |
 | Knives | Obsidian knife | 7 | 0.30 | 1 | 4 | 240 | 6 | 0.3 |
 | Spears | Flint spear | 4 | 0.70 | 1 | 4 (throw 14) | 120 | 1 | 1.5 |
 | Spears | Bronze spear | 6 | 0.70 | 1 | 4 (throw 14) | 360 | 4 | 1.5 |
@@ -302,17 +307,20 @@ blows a thing of the recipe: durability / the number of things taken (how much w
 | Bronze axe | Bronze ingot ×2, Planks ×1 | Workbench | 6 | 10 | 1500 | 500 | Bronze ingot ×1 |
 | Iron axe | Iron ingot ×2, Planks ×1 | Anvil | 6 | 14 | 2400 | 800 | Iron ingot ×1 |
 | Steel axe | Steel ingot ×2, Planks ×1 | Anvil | 6 | 14 | 3600 | 1200 | Steel ingot ×1 |
+| Ivory-handled axe | Steel ingot ×2, Mammoth tusk ×1 | Anvil | 6 | 15 | 7200 | 2400 | Steel ingot ×1 |
 | Wooden pickaxe | Branch ×3, Cord ×1 | hands | 4 | 2 | 90 | 22 | Branch ×1 |
 | Stone pickaxe | Flint ×2, Branch ×2, Cord ×1 | Workbench | 6 | 3 | 450 | 90 | Flint ×1, Cord ×1 |
 | Copper pickaxe | Copper ingot ×3, Planks ×1 | Workbench | 7 | 7 | 1050 | 262 | Copper ingot ×1 |
 | Bronze pickaxe | Bronze ingot ×3, Planks ×1 | Workbench | 7 | 10 | 1650 | 412 | Bronze ingot ×1 |
 | Iron pickaxe | Iron ingot ×3, Planks ×1 | Anvil | 7 | 14 | 2400 | 600 | Iron ingot ×1 |
 | Steel pickaxe | Steel ingot ×3, Planks ×1 | Anvil | 7 | 14 | 3600 | 900 | Steel ingot ×1 |
+| Ivory-handled pickaxe | Steel ingot ×3, Mammoth tusk ×1 | Anvil | 7 | 15 | 7200 | 1800 | Steel ingot ×1 |
 | Wooden shovel | Planks ×2, Branch ×1 | Workbench | 5 | 5 | 300 | 100 | Planks ×1 |
 | Copper shovel | Copper ingot ×2, Planks ×1 | Workbench | 6 | 7 | 900 | 300 | Copper ingot ×1 |
 | Bronze shovel | Bronze ingot ×2, Planks ×1 | Workbench | 6 | 10 | 1500 | 500 | Bronze ingot ×1 |
 | Iron shovel | Iron ingot ×2, Planks ×1 | Anvil | 6 | 14 | 2400 | 800 | Iron ingot ×1 |
 | Steel shovel | Steel ingot ×2, Planks ×1 | Anvil | 6 | 14 | 3600 | 1200 | Steel ingot ×1 |
+| Ivory-handled shovel | Steel ingot ×2, Mammoth tusk ×1 | Anvil | 6 | 15 | 7200 | 2400 | Steel ingot ×1 |
 | Wooden scythe | Branch ×3, Cord ×2 | hands | 4 | 2 | 120 | 24 | Branch ×1 |
 | Stone scythe | Flint ×2, Branch ×2, Cord ×2 | Workbench | 6 | 3 | 450 | 75 | Flint ×1, Cord ×1 |
 | Copper scythe | Copper ingot ×2, Planks ×2 | Workbench | 7 | 7 | 900 | 225 | Copper ingot ×1 |
@@ -331,12 +339,14 @@ blows a thing of the recipe: durability / the number of things taken (how much w
 | Bronze sword | Bronze ingot ×2, Planks ×1 | Workbench | 6 | 10 | 1500 | 500 | Bronze ingot ×1 |
 | Iron sword | Iron ingot ×2, Planks ×1 | Anvil | 6 | 14 | 2400 | 800 | Iron ingot ×1 |
 | Steel sword | Steel ingot ×2, Planks ×1 | Anvil | 6 | 14 | 3600 | 1200 | Steel ingot ×1 |
+| Ivory-handled sword | Steel ingot ×2, Mammoth tusk ×1 | Anvil | 6 | 15 | 7200 | 2400 | Steel ingot ×1 |
 | Obsidian sword | Obsidian ×4, Planks ×1, Cord ×1 | Workbench | 6 | 15 | 240 | 40 | Obsidian ×2 |
 | Flint knife | Flint ×1, Branch ×1, Cord ×1 | hands | 4 | 2 | 360 | 120 | Flint ×1 |
 | Copper knife | Copper ingot ×1, Planks ×1 | Workbench | 5 | 7 | 750 | 375 | Copper ingot ×1 |
 | Bronze knife | Bronze ingot ×1, Planks ×1 | Workbench | 5 | 10 | 1200 | 600 | Bronze ingot ×1 |
 | Iron knife | Iron ingot ×1, Planks ×1 | Anvil | 5 | 14 | 2400 | 1200 | Iron ingot ×1 |
 | Steel knife | Steel ingot ×1, Planks ×1 | Anvil | 5 | 14 | 3600 | 1800 | Steel ingot ×1 |
+| Ivory-handled knife | Steel ingot ×1, Mammoth tusk ×1 | Anvil | 5 | 15 | 7200 | 3600 | Steel ingot ×1 |
 | Obsidian knife | Obsidian ×1, Branch ×1, Cord ×1 | Workbench | 5 | 15 | 240 | 80 | Obsidian ×1 |
 | Flint spear | Branch ×2, Flint ×1, Cord ×1 | hands | 5 | 2 | 120 | 30 | Flint ×1 |
 | Bronze spear | Bronze ingot ×1, Planks ×1 | Workbench | 5 | 10 | 360 | 180 | Bronze ingot ×1 |
@@ -485,105 +495,108 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 | Meat stew | 42 | 6 | 10 | 0.50 | 2.0 | 1.4 | 84 |
 | Fried eggs | 32 | 3 | 0 | 0.20 | 2.0 | 1.9 | 160 |
 | Roast meat | 30 | 5 | 5 | 0.25 | 4.0 | 2.0 | 120 |
-| Smoked meat | 26 | 4 | 0 | 0.15 | never | 2.3 | 173 |
 | Shellfish chowder | 26 | 4 | 10 | 0.40 | 2.0 | 2.3 | 65 |
+| Smoked meat | 26 | 4 | 0 | 0.15 | never | 2.3 | 173 |
 | Flatbread | 25 | 3 | 2 | 0.20 | never | 2.4 | 125 |
 | Fish soup | 24 | 3 | 10 | 0.40 | 2.0 | 2.5 | 60 |
-| Puffball | 22 | 0 | 0 | 0.40 | 2.0 | 2.7 | 55 |
 | Poppy-seed roll | 22 | 2 | 0 | 0.15 | 12.0 | 2.7 | 147 |
+| Puffball | 22 | 0 | 0 | 0.40 | 2.0 | 2.7 | 55 |
 | Crayfish soup | 22 | 3 | 10 | 0.40 | 2.0 | 2.7 | 55 |
-| Borscht | 20 | 3 | 8 | 0.40 | 2.0 | 3.0 | 50 |
 | Salted meat | 20 | 3 | 0 | 0.30 | 60.0 | 3.0 | 67 |
+| Borscht | 20 | 3 | 8 | 0.40 | 2.0 | 3.0 | 50 |
 | Jerky | 18 | 3 | 0 | 0.12 | never | 3.3 | 150 |
 | Roast fish | 18 | 4 | 5 | 0.30 | 3.0 | 3.3 | 60 |
-| Mushroom stew | 18 | 2 | 8 | 0.40 | 2.0 | 3.3 | 45 |
 | Roast mushrooms | 18 | 3 | 4 | 0.15 | 3.0 | 3.3 | 120 |
 | Honey gingerbread | 18 | 2 | 0 | 0.10 | 20.0 | 3.3 | 180 |
+| Mushroom stew | 18 | 2 | 8 | 0.40 | 2.0 | 3.3 | 45 |
 | Shchi | 17 | 2 | 10 | 0.40 | 2.0 | 3.5 | 43 |
 | Smoked fish | 16 | 3 | 0 | 0.15 | never | 3.8 | 107 |
-| Vegetable stew | 16 | 2 | 8 | 0.40 | 2.0 | 3.8 | 40 |
-| Pear jam | 16 | 1 | 0 | 0.30 | never | 3.8 | 53 |
 | Cherry jam | 16 | 2 | 0 | 0.30 | never | 3.8 | 53 |
-| Raspberry jam | 15 | 2 | 0 | 0.30 | never | 4.0 | 50 |
+| Pear jam | 16 | 1 | 0 | 0.30 | never | 3.8 | 53 |
+| Vegetable stew | 16 | 2 | 8 | 0.40 | 2.0 | 3.8 | 40 |
 | Apple jam | 15 | 1 | 0 | 0.30 | never | 4.0 | 50 |
+| Raspberry jam | 15 | 2 | 0 | 0.30 | never | 4.0 | 50 |
 | Roasted acorns | 15 | 2 | 2 | 0.10 | never | 4.0 | 150 |
 | Blueberry jam | 14 | 2 | 0 | 0.30 | never | 4.3 | 47 |
 | Plum jam | 14 | 2 | 0 | 0.35 | never | 4.3 | 40 |
 | Currant jam | 13 | 3 | 0 | 0.30 | never | 4.6 | 43 |
-| Dried mushrooms | 12 | 0 | 0 | 0.03 | never | 5.0 | 400 |
-| Pumpkin | 12 | 0 | 3 | 2.00 | 60.0 | 5.0 | 6 |
-| Sour turnip | 12 | 1 | 0 | 0.20 | 120.0 | 5.0 | 60 |
-| Salted fish | 12 | 2 | 0 | 0.30 | 40.0 | 5.0 | 40 |
-| Roasted seeds | 12 | 1 | 0 | 0.10 | never | 5.0 | 120 |
-| Boiled egg | 12 | 1 | 0 | 0.06 | 6.0 | 5.0 | 200 |
-| Cabbage | 12 | 0 | 2 | 0.80 | 30.0 | 5.0 | 15 |
 | Baked shellfish | 12 | 2 | 2 | 0.20 | 2.0 | 5.0 | 60 |
-| Rose hip jam | 12 | 4 | 0 | 0.30 | never | 5.0 | 40 |
+| Boiled egg | 12 | 1 | 0 | 0.06 | 6.0 | 5.0 | 200 |
+| Salted fish | 12 | 2 | 0 | 0.30 | 40.0 | 5.0 | 40 |
+| Cabbage | 12 | 0 | 2 | 0.80 | 30.0 | 5.0 | 15 |
+| Cloudberry jam | 12 | 2 | 0 | 0.30 | never | 5.0 | 40 |
 | Cranberry jam | 12 | 3 | 0 | 0.30 | never | 5.0 | 40 |
+| Dried mushrooms | 12 | 0 | 0 | 0.03 | never | 5.0 | 400 |
 | Honey | 12 | 2 | 0 | 0.30 | never | 5.0 | 40 |
-| Sour beet | 11 | 1 | 0 | 0.20 | 120.0 | 5.5 | 55 |
+| Pumpkin | 12 | 0 | 3 | 2.00 | 60.0 | 5.0 | 6 |
+| Roasted seeds | 12 | 1 | 0 | 0.10 | never | 5.0 | 120 |
+| Rose hip jam | 12 | 4 | 0 | 0.30 | never | 5.0 | 40 |
+| Sour turnip | 12 | 1 | 0 | 0.20 | 120.0 | 5.0 | 60 |
 | Rowan jam | 11 | 3 | 0 | 0.30 | never | 5.5 | 37 |
-| Turnip | 10 | 0 | 0 | 0.20 | 24.0 | 6.0 | 50 |
-| Sour carrot | 10 | 1 | 0 | 0.20 | 120.0 | 6.0 | 50 |
-| Pickled mushrooms | 10 | 0 | 0 | 0.20 | 60.0 | 6.0 | 50 |
+| Sour beet | 11 | 1 | 0 | 0.20 | 120.0 | 5.5 | 55 |
 | Baked potato | 10 | 0 | 0 | 0.15 | 3.0 | 6.0 | 67 |
 | Baked pumpkin | 10 | 1 | 0 | 0.30 | 3.0 | 6.0 | 33 |
-| Porcini | 9 | 0 | 0 | 0.08 | 3.0 | 6.7 | 113 |
+| Pickled mushrooms | 10 | 0 | 0 | 0.20 | 60.0 | 6.0 | 50 |
+| Sour carrot | 10 | 1 | 0 | 0.20 | 120.0 | 6.0 | 50 |
+| Turnip | 10 | 0 | 0 | 0.20 | 24.0 | 6.0 | 50 |
 | Pastila | 9 | 1 | 0 | 0.05 | never | 6.7 | 180 |
+| Porcini | 9 | 0 | 0 | 0.08 | 3.0 | 6.7 | 113 |
 | Sauerkraut | 9 | 1 | 3 | 0.20 | 120.0 | 6.7 | 45 |
+| Catfish | 8 | 0 | 0 | 1.60 | 1.5 | 7.5 | 5 |
+| Beet | 8 | 0 | 1 | 0.20 | 40.0 | 7.5 | 40 |
+| Dried pears | 8 | 0 | 0 | 0.04 | never | 7.5 | 200 |
 | Honeycomb | 8 | 1 | 0 | 0.30 | never | 7.5 | 27 |
 | Mead | 8 | 0 | 12 | 0.40 | 60.0 | 7.5 | 20 |
-| Dried pears | 8 | 0 | 0 | 0.04 | never | 7.5 | 200 |
-| Beet | 8 | 0 | 1 | 0.20 | 40.0 | 7.5 | 40 |
-| Catfish | 8 | 0 | 0 | 1.60 | 1.5 | 7.5 | 5 |
-| Pear | 7 | 0 | 0 | 0.18 | 6.0 | 8.6 | 39 |
-| Morels | 7 | 0 | 0 | 0.05 | 2.0 | 8.6 | 140 |
-| Dried seaweed | 7 | 0 | 0 | 0.05 | never | 8.6 | 140 |
+| Berry ice | 8 | 0 | 10 | 0.40 | never | 7.5 | 20 |
 | Salmon | 7 | 0 | 0 | 1.00 | 1.5 | 8.6 | 7 |
-| Carrot | 6 | 0 | 1 | 0.10 | 16.0 | 10.0 | 60 |
-| Beer | 6 | 0 | 12 | 0.40 | 30.0 | 10.0 | 15 |
-| Chanterelles | 6 | 0 | 0 | 0.04 | 3.0 | 10.0 | 150 |
-| Apple | 6 | 0 | 0 | 0.15 | 8.0 | 10.0 | 40 |
-| Coconut | 6 | 0 | 0 | 0.60 | never | 10.0 | 10 |
-| Pike | 6 | 0 | 0 | 1.20 | 1.5 | 10.0 | 5 |
-| Cod | 6 | 0 | 0 | 0.90 | 1.5 | 10.0 | 7 |
+| Morels | 7 | 0 | 0 | 0.05 | 2.0 | 8.6 | 140 |
+| Pear | 7 | 0 | 0 | 0.18 | 6.0 | 8.6 | 39 |
+| Dried seaweed | 7 | 0 | 0 | 0.05 | never | 8.6 | 140 |
 | Burbot | 6 | 0 | 0 | 1.00 | 1.5 | 10.0 | 6 |
-| Dried berries | 6 | 0 | 0 | 0.03 | never | 10.0 | 200 |
+| Cod | 6 | 0 | 0 | 0.90 | 1.5 | 10.0 | 7 |
+| Pike | 6 | 0 | 0 | 1.20 | 1.5 | 10.0 | 5 |
 | Raw meat | 6 | 0 | 0 | 0.30 | 2.0 | 10.0 | 20 |
+| Apple | 6 | 0 | 0 | 0.15 | 8.0 | 10.0 | 40 |
+| Beer | 6 | 0 | 12 | 0.40 | 30.0 | 10.0 | 15 |
+| Carrot | 6 | 0 | 1 | 0.10 | 16.0 | 10.0 | 60 |
+| Chanterelles | 6 | 0 | 0 | 0.04 | 3.0 | 10.0 | 150 |
+| Coconut | 6 | 0 | 0 | 0.60 | never | 10.0 | 10 |
+| Dried berries | 6 | 0 | 0 | 0.03 | never | 10.0 | 200 |
 | Parrotfish | 5 | 0 | 0 | 0.70 | 1.5 | 12.0 | 7 |
-| Boiled crayfish | 5 | 1 | 1 | 0.10 | 2.0 | 12.0 | 50 |
-| Prunes | 5 | 1 | 0 | 0.03 | never | 12.0 | 167 |
-| Mushroom | 5 | 0 | 0 | 0.05 | 2.0 | 12.0 | 100 |
 | Tench | 5 | 0 | 0 | 0.60 | 1.5 | 12.0 | 8 |
 | Banana | 5 | 0 | 0 | 0.15 | 4.0 | 12.0 | 33 |
 | Honey fungus | 5 | 0 | 0 | 0.05 | 2.0 | 12.0 | 100 |
-| Blueberry | 4 | 0 | 0 | 0.10 | 3.0 | 15.0 | 40 |
-| Frosted cranberries | 4 | 0 | 0 | 0.05 | 12.0 | 15.0 | 80 |
-| Frosted rose hips | 4 | 0 | 0 | 0.05 | 10.0 | 15.0 | 80 |
-| Cider | 4 | 0 | 12 | 0.40 | 40.0 | 15.0 | 10 |
-| Potato | 4 | 0 | 0 | 0.15 | 60.0 | 15.0 | 27 |
+| Mushroom | 5 | 0 | 0 | 0.05 | 2.0 | 12.0 | 100 |
+| Prunes | 5 | 1 | 0 | 0.03 | never | 12.0 | 167 |
+| Boiled crayfish | 5 | 1 | 1 | 0.10 | 2.0 | 12.0 | 50 |
 | Egg | 4 | 0 | 0 | 0.06 | 30.0 | 15.0 | 67 |
-| Frosted rowan | 4 | 0 | 0 | 0.05 | 8.0 | 15.0 | 80 |
 | Perch | 4 | 0 | 0 | 0.50 | 1.5 | 15.0 | 8 |
-| Frosted guelder rose | 4 | 0 | 0 | 0.05 | 11.0 | 15.0 | 80 |
+| Blueberry | 4 | 0 | 0 | 0.10 | 3.0 | 15.0 | 40 |
+| Cider | 4 | 0 | 12 | 0.40 | 40.0 | 15.0 | 10 |
+| Frosted cranberries | 4 | 0 | 0 | 0.05 | 12.0 | 15.0 | 80 |
+| Potato | 4 | 0 | 0 | 0.15 | 60.0 | 15.0 | 27 |
 | Raspberry | 4 | 0 | 0 | 0.10 | 2.0 | 15.0 | 40 |
+| Frosted rose hips | 4 | 0 | 0 | 0.05 | 10.0 | 15.0 | 80 |
+| Frosted rowan | 4 | 0 | 0 | 0.05 | 8.0 | 15.0 | 80 |
+| Frosted guelder rose | 4 | 0 | 0 | 0.05 | 11.0 | 15.0 | 80 |
 | Clam | 3 | 0 | 0 | 0.12 | 1.5 | 20.0 | 25 |
-| Prickly pear fruit | 3 | 0 | 0 | 0.10 | 6.0 | 20.0 | 30 |
 | Pearl mussel | 3 | 0 | 0 | 0.15 | 1.5 | 20.0 | 20 |
-| Plums | 3 | 0 | 0 | 0.06 | 5.0 | 20.0 | 50 |
 | Roach | 3 | 0 | 0 | 0.30 | 1.5 | 20.0 | 10 |
-| Seaweed | 3 | 0 | 0 | 0.15 | 2.0 | 20.0 | 20 |
+| Prickly pear fruit | 3 | 0 | 0 | 0.10 | 6.0 | 20.0 | 30 |
 | Kvass | 3 | 0 | 15 | 0.40 | 6.0 | 20.0 | 8 |
 | Onion | 3 | 0 | 1 | 0.10 | 60.0 | 20.0 | 30 |
-| Rowan | 2 | 0 | 0 | 0.05 | 4.0 | 30.0 | 40 |
-| Glowing mushroom | 2 | 0 | 0 | 0.05 | 2.0 | 30.0 | 40 |
-| Cherries | 2 | 0 | 0 | 0.10 | 4.0 | 30.0 | 20 |
-| Rose hip | 2 | 0 | 0 | 0.05 | 5.0 | 30.0 | 40 |
-| Currant | 2 | 0 | 0 | 0.10 | 5.0 | 30.0 | 20 |
+| Plums | 3 | 0 | 0 | 0.06 | 5.0 | 20.0 | 50 |
+| Cloudberry | 3 | 0 | 0 | 0.05 | 30.0 | 20.0 | 60 |
+| Seaweed | 3 | 0 | 0 | 0.15 | 2.0 | 20.0 | 20 |
 | Apple juice | 2 | 0 | 10 | 0.40 | 2.0 | 30.0 | 5 |
+| Cherries | 2 | 0 | 0 | 0.10 | 4.0 | 30.0 | 20 |
 | Cranberry | 2 | 0 | 0 | 0.05 | 6.0 | 30.0 | 40 |
+| Currant | 2 | 0 | 0 | 0.10 | 5.0 | 30.0 | 20 |
+| Glowing mushroom | 2 | 0 | 0 | 0.05 | 2.0 | 30.0 | 40 |
 | Peas | 2 | 0 | 0 | 0.02 | never | 30.0 | 100 |
-| Guelder rose berries | 1 | 0 | 0 | 0.05 | 6.0 | 60.0 | 20 |
-| Sunflower seeds | 1 | 0 | 0 | 0.01 | never | 60.0 | 100 |
+| Rose hip | 2 | 0 | 0 | 0.05 | 5.0 | 30.0 | 40 |
+| Rowan | 2 | 0 | 0 | 0.05 | 4.0 | 30.0 | 40 |
 | Fly agaric | 1 | 0 | 0 | 0.06 | 2.0 | 60.0 | 17 |
+| Sunflower seeds | 1 | 0 | 0 | 0.01 | never | 60.0 | 100 |
+| Guelder rose berries | 1 | 0 | 0 | 0.05 | 6.0 | 60.0 | 20 |
 
