@@ -116,14 +116,15 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
 **How it is built (Т2: land)**
 - Land is taken only by a thing with the flag `claims` (the boundary post, `content/tools/boundary_post/`,
   `prop: post`); campfires and stations — no. `Placed.put_from_bag` asks `Territory.can_claim` (not on
-  another's land, there is a free plot) and after placing — `add_claim`. Such a thing is not a station
+  another's land, not in a server's peaceful circle round the start, [respawn-pvp.md](respawn-pvp.md), there is a free
+  plot) and after placing — `add_claim`. Such a thing is not a station
   (`Items.is_station`). A thin post casts no shadow from the sun (`Props.THIN_PROPS`): it is thinner than a
   texel of the shadow map, it gave a wide slab.
 - `src/shared/game/territory.gd` (`Session.territory`) — claims (`claims`: the centre — the post's cell, who
   placed it, the name) and plots of 2×2 cells (`SQUARE`, `squares`: plot → claim). A claim's plot holds all
   the levels within `territory_levels` (8) of the centre (`claim_at`). A player or their team paints plots by
   hand (`paint`): next to a plot of the claim that is already theirs, no farther than `territory_radius` (24)
-  plots from the centre, not on another's, while the budget suffices; one can erase one's plot, except the
+  plots from the centre, not on another's nor in the peaceful circle, while the budget suffices; one can erase one's plot, except the
   central one, if the rest stay connected with the centre. The budget (`budget`): `territory_start` (64) +
   `territory_per_level` (8) for each level of all the player's skills (decision 39; `skilled` —
   `SkillSet.total`, updated by `step` from `Session.step_things`; the days lived `played` are only counted);

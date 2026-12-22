@@ -57,7 +57,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   everything else the server takes (`Config` and its `rules`): the port, players, how often to save, «Cheats» — whom
   the server lets use «Testing» (nobody, the host, chosen players, everyone; `_build_cheats`, [../network/testing.md](../network/testing.md)), the length
   of a day, «Real weather outside» (`Config.real_weather`), «Animals attack», «Tool wear», PvP, damage in
-  combat, the newcomer's shield, how long combat lasts, land (lands first, per level, reach, levels, when
+  combat, the newcomer's shield, the peaceful circle, the protection after a death, how long combat lasts, land (lands first, per level, reach, levels, when
   abandoned, the step and kind of decay), «Defaults» (two touches); the values from `user://server.cfg`
   (`LocalHost.server_settings`), a file value not in the list is put into the list; «Server», the last tab — a name, a
   password, «Access from the internet» (С7, the cloudflared tunnel) and «Start the server» (on this tab only) →
