@@ -470,8 +470,8 @@ func seen_through() -> Callable:
 
 ## True when a drawn solid cell stands between world point `at` and the eye (a roof
 ## over a fire, the wall in front of it), with the cut of the view and the layers as
-## they are drawn. The cell `at` is in is not counted. Top-down view only.
-func covered(at: Vector3) -> bool:
+## they are drawn; not the leaves of a crown when not `leaves`. The cell `at` is in is not counted. Top-down view only.
+func covered(at: Vector3, leaves := true) -> bool:
 	if world == null:
 		return false
 	var from := at / CELL
@@ -479,6 +479,9 @@ func covered(at: Vector3) -> bool:
 	var run: Vector2 = PixelView.up * PixelView.slope / PixelView.squash
 	var to_eye := -Vector3(run.x, -1.0, run.y).normalized()
 	var skip := seen_through()
-	var through := func(c: Vector3i) -> bool: return c == own or skip.is_valid() and skip.call(c)
-	var reach := float(world.size_y) * 2.0
-	return not VoxelRaycast.cast(world, from, to_eye, reach, mini(cut_level, world.size_y - 1), through).is_empty()
+	var w = world
+	var through := func(c: Vector3i) -> bool:
+		return c == own or skip.is_valid() and skip.call(c) or not leaves and w.get_cell(c.x, c.y, c.z) == Mat.LEAVES
+	# Out of the highest level drawn nothing more can stand in the way.
+	var top := mini(cut_level, world.size_y - 1)
+	return not VoxelRaycast.cast(world, from, to_eye, (top + 1 - from.y) / to_eye.y, top, through).is_empty()

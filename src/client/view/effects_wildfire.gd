@@ -18,6 +18,8 @@ extends "res://src/client/view/effects_sparks.gd"
 ## has its points out of sight so the rest keep their density, and the whole fire has one
 ## light, which casts no shadow.
 
+const Wildfire := preload("res://src/shared/game/wildfire.gd")
+
 ## How many burning trees nearest the view draw their flames; how many cells of grass one
 ## set of grass emitters draws (a whole square at least: GRASS_JOIN * GRASS_JOIN) and how
 ## many such sets there are; how often they are looked for again (s).
@@ -53,7 +55,7 @@ const CAMP_SPARKS := 8
 const CAMP_SMOKE := 14
 const CAMP_SMOKE_BOX := Vector3(1.0, 1.0, 1.0)
 ## How strongly (fire_strength's k) a cell of grass burns: as a campfire just lit burns
-## (its item's fuel_start, a quarter of its fuel_max: k = lerp(FIRE_LOW, 1, sqrt(0.25)), the
+## (its item's fuel_start, a quarter of its fuel_max: Placed.fire_strength(0.25), the
 ## campfire one mostly sees); a tree as one fed in full.
 const GRASS_STRENGTH := 0.6
 const TREE_STRENGTH := 1.0
@@ -71,7 +73,7 @@ const FLAME_LIFT := 0.15
 ## bigger fire); it flickers as a campfire's (Effects.update: a new brightness every
 ## FLICKER_EVERY seconds).
 const WILDFIRE_ENERGY := 2.4
-const WILDFIRE_REACH := 7.0
+const WILDFIRE_REACH := Wildfire.LIGHT
 const FLICKER_EVERY := 0.09
 
 ## The burning columns: Vector2i(x, z) -> {kind, at (world point of the flames' foot: the

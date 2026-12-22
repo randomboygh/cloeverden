@@ -468,6 +468,35 @@ func now() -> float:
 	return day + time_of_day
 
 
+## How bright the moon itself is now, 0..1: its phase (moon_phase_light), or as it is pinned (moon_pin).
+func moon() -> float:
+	return moon_pin if moon_pin >= 0.0 else moon_phase_light(now())
+
+
+## How much of the sky the clouds cover, 0 (few or none) to 1 (all of it).
+func overcast() -> float:
+	return clampf((clouds - 0.3) / 0.6, 0.0, 1.0)
+
+
+## The light a moon as bright as `of` (moon) gives the ground: clouds hide it, snow on the ground gives it back.
+func moonlight(of: float) -> float:
+	return of * (1.0 - 0.75 * overcast()) * (1.0 + 0.5 * snow)
+
+
+## How bright the open sky is under a moon as bright as `of`, 0 (a night with no moon) to 1 (a clear day): the picture
+## (Sky) is as light as this, and by it the server knows who is seen in the dark (Sight).
+func sky_light(of: float) -> float:
+	var by_day := daylight()
+	return clampf(by_day + 0.45 * moonlight(of) * (1.0 - by_day), 0.0, 1.0) * (1.0 - 0.35 * overcast())
+
+
+## How much of the sky's light comes down to height `y` (world units), 0..1: less by `step` each level under the surface
+## of a sea at `sea_level`, as the shaders darken what lies there (sea_bright in common.gdshaderinc).
+static func depth_light(y: float, sea_level: int, step: float) -> float:
+	var below := floorf(((sea_level + 1) * WorldData.CELL - y) / WorldData.CELL + 0.01)
+	return 1.0 - clampf(below * step, 0.0, 1.0)
+
+
 ## Where the wind blows to, as a unit vector (x east, y south).
 func wind_dir() -> Vector2:
 	return Vector2(cos(wind_angle), sin(wind_angle))

@@ -7,6 +7,7 @@ extends "res://src/client/view/effects_weather.gd"
 const Body := preload("res://src/shared/game/body.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const VoxelRaycast := preload("res://src/shared/world/voxel_raycast.gd")
+const Placed := preload("res://src/shared/game/placed_kinds.gd")
 const ShadowRefresh := preload("res://src/client/view/shadow_refresh.gd")
 
 ## World units around a fire where snow melts and the ground stays dry.
@@ -140,12 +141,7 @@ func torch_flame() -> CPUParticles3D:
 	torch_flame.gravity = Vector3(0.0, 0.4, 0.0)
 	torch_flame.color_ramp = _ramp(FLAME_RAMP)
 	_fogged(torch_flame)
-	# Under a roof too (an emitter's default is the weather's, sky only): a candle on a table in a house, a torch
-	# held indoors.
-	var mat := (torch_flame.mesh as QuadMesh).material as ShaderMaterial
-	mat.set_shader_parameter("sky_only", 0.0)
-	# The cut takes it whole by its foot (particle.gdshader `foot_cut`).
-	mat.set_shader_parameter("foot_cut", 1.0)
+	_indoors(torch_flame)
 	return torch_flame
 
 
@@ -277,10 +273,8 @@ func _candle_look(flame: CPUParticles3D, candle: bool, hand: bool) -> void:
 const COLD_MOTES := 0.22
 
 
-## The light of a campfire burning in full, and how strongly one about to go out burns
-## (see fire_strength).
+## The light of a campfire burning in full (see fire_strength).
 const FIRE_ENERGY := 2.1
-const FIRE_LOW := 0.2
 
 ## The radius the sparks of a campfire start in, world units: about the fire's own.
 const SPARK_START := 0.4
@@ -354,6 +348,8 @@ func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF, li
 	_fogged(flames)
 	_fogged(sparks)
 	_fogged(smoke, 1.0)
+	_indoors(flames)
+	_indoors(sparks)
 	if model == null:
 		flames.lifetime = 0.35
 		smoke.emitting = smoke_at.is_finite()
@@ -471,12 +467,11 @@ func _low_smoke_ramp() -> Gradient:
 ## How strongly campfire `rec` (see add_campfire) burns, from what it has left to burn
 ## (`share` 0..1, Placed.fuel_share): a full one burns wide, high and bright with sparks
 ## flying and lights far; one running low is a few low dim flames, no sparks, a short
-## light. The flames grow fast with the first fuel (the root of the share), so a fire
-## just lit or fed a little is already lively, and only the last minutes are dim.
+## light (Placed.fire_strength, fire_light).
 func fire_strength(rec: Dictionary, share: float) -> void:
 	if rec.fire == null:
 		return
-	var k := lerpf(FIRE_LOW, 1.0, sqrt(clampf(share, 0.0, 1.0)))
+	var k := Placed.fire_strength(share)
 	var flames: CPUParticles3D = rec.flames
 	flames.emission_sphere_radius = lerpf(0.05, 0.2, k)
 	# A hearth's flames rise half as fast, staying under its mantel.
@@ -493,7 +488,7 @@ func fire_strength(rec: Dictionary, share: float) -> void:
 	(rec.smoke as CPUParticles3D).scale_amount_max = k
 	var light: OmniLight3D = rec.fire.light
 	# Through the anchor, so a turn or tilt of the view keeps the short light short.
-	set_reach(light, 8.0 * lerpf(0.45, 1.1, k))
+	set_reach(light, Placed.fire_light(share))
 	rec.fire.base = FIRE_ENERGY * lerpf(0.35, 1.0, k)
 	# What it has left to burn, as it is: the air over it trembles by it (AirEffects).
 	rec.fire.fuel = clampf(share, 0.0, 1.0)

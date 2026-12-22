@@ -101,10 +101,10 @@ var hives: Array = []
 var tables: Array = []
 ## The ropes left hanging (Ropes), whose hooks may lose their edge.
 var ropes: Array = []
-## The same chunks as `_chunks` for the fires, beds, seats and traps alone: role -> chunk
+## The same chunks as `_chunks` for the fires, beds, seats, traps, greenhouses and tables alone: role -> chunk
 ## -> its things of that role, so the per-frame looks round a body (bed_under, seat_near,
 ## burning) go over the few near it and not over every one of the world (audit GAME-103).
-var _role_chunks := {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}}
+var _role_chunks := {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}}
 ## The widest square (cells a side, see sizes) a kind of thing takes: how far west and north
 ## of a cell the north-west cell of a thing filling it may lie (near).
 static var widest := 2
@@ -355,6 +355,18 @@ func lets(who, e: Dictionary, action: String, silent := false) -> bool:
 		return territory.may(who, cell, action)
 	var id: Variant = who.get("id")
 	return territory.allowed(territory.claim_at(cell), id if id is int else 0, action)
+
+
+## Whether thing `e` is another's (`by`, neither `who` nor their team) on land nobody claimed: whoever comes up to it
+## may take it, the eraser from afar may not (Requests._take_things_in).
+func strangers(who, e: Dictionary) -> bool:
+	var by: int = int(e.get("by", 0))
+	var id: Variant = who.get("id")
+	if territory == null or by == 0 or not id is int or by == id:
+		return false
+	if territory.teams != null and territory.teams.together(by, id):
+		return false
+	return territory.claim_at(territory.cell_of(stands_on(e), by)).is_empty()
 
 
 ## Where a body stands beside thing `e` (world units): the first cell of `beside` with air
@@ -971,7 +983,7 @@ func near(lo: Vector2i, hi: Vector2i) -> Array:
 	return out
 
 
-## The things of `role` ("fires", "beds", "seated", "traps") whose north-west cell lies
+## The things of `role` ("fires", "beds", "seated", "traps", "greenhouses", "tables") whose north-west cell lies
 ## from `widest` cells west and north of `lo` to `hi` (as near, by the role's own chunks).
 func near_role(role: String, lo: Vector2i, hi: Vector2i) -> Array:
 	var chunks: Dictionary = _role_chunks[role]
@@ -995,6 +1007,19 @@ func near_role(role: String, lo: Vector2i, hi: Vector2i) -> Array:
 func role_round(role: String, c: Vector3, reach: float) -> Array:
 	return near_role(role, Vector2i(floori(c.x - reach) - 1, floori(c.z - reach) - 1),
 		Vector2i(ceili(c.x + reach), ceili(c.z + reach)))
+
+
+## The lights set down in the chunks of the index that reach within `reach` cells of cell point `c`, each way.
+func lights_round(c: Vector3, reach: float) -> Array:
+	var out := []
+	if _light_chunks.is_empty():
+		return out
+	var lo := _chunk_of(floori(c.x - reach), floori(c.z - reach))
+	var hi := _chunk_of(floori(c.x + reach), floori(c.z + reach))
+	for cz in range(lo.y, hi.y + 1):
+		for cx in range(lo.x, hi.x + 1):
+			out.append_array(_light_chunks.get(Vector2i(cx, cz), []))
+	return out
 
 
 ## The things and the lights whose north-west cell lies in chunk `key` of the world (WorldData.chunk_key): told to a
@@ -1046,6 +1071,7 @@ func _index(e: Dictionary) -> void:
 		catchers.append(e)
 	if e.has("top"):
 		tables.append(e)
+		_add_to(_role_chunks.tables, chunk, e)
 	if e.has("melt"):
 		snows.append(e)
 	if e.has("rope"):
@@ -1085,7 +1111,7 @@ func _reindex() -> void:
 	hives = []
 	tables = []
 	ropes = []
-	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}}
+	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}}
 	for e: Dictionary in things + lights:
 		_index(e)
 

@@ -39,7 +39,10 @@ extends RefCounted
 ## 18: the rare phenomena that run (PHENOMENA).
 ## 19: the things, the boats and the land of strangers come only with their chunk; the item in PROP_GONE, whose a vessel is
 ## in VESSEL.
-const VERSION := 19
+## 20: who is not seen in the dark is not told of (Sight): a shape has no name and a number made up for the player told
+## (PERSON's last field says whose it was once they are known), and music from the dark has a place of its own (MUSIC_AT).
+## 21: what the player's game keeps its map of the world under (the welcome's `map`), and the chunks told whole (SEEN).
+const VERSION := 21
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -78,7 +81,8 @@ const HELLO := "hello"
 ## this player before protocol 16 (OldKeys.hide)]. The reply is the welcome: {"ok": true, "id",
 ## "name" (as the server took it), "title" (the server's name), "seed",
 ## "settings", "mods" (the bundles of the world, in order), "materials" (the ids in the
-## order the cells are numbered), "spawn", "at" (where the character is)}; or the
+## order the cells are numbered), "spawn", "at" (where the character is), "map" (WorldStore.map_name: what
+## the player's game keeps its map of this world under, on their device)}; or the
 ## refusal {"ok": false, "why": one of the reasons below}, after which the server closes.
 const ENTER := "enter"
 ## Why a server refuses a player (HELLO, ENTER): the protocol or the shared code is another (the
@@ -559,8 +563,8 @@ const CLOCK := "clock"
 const PHENOMENA := "phenomena"
 ## The rafts and boats on the water, on joining: [[[id, item, position, turn, whose]…]]
 ## (Vessels.record); one launched, moved or rowed by another: [id, item, position, turn, whose]; one taken up: [id].
-## Over a socket the player's own and their team's wherever they are, a stranger's in the chunks the client holds:
-## VESSEL_GONE also tells of one that sailed out of them.
+## Over a socket the player's own and their team's wherever they are, a stranger's (Vessels.ANOTHER, not whose) in the
+## chunks the client holds: VESSEL_GONE also tells of one that sailed out of them.
 const VESSELS := "vessels"
 const VESSEL := "vessel"
 const VESSEL_GONE := "vessel_gone"
@@ -580,11 +584,13 @@ const SNAP := "snap"
 const MINDS := "minds"
 ## A paw of an animal came down: [id, at, dir, left, size] (Wildlife.stepped).
 const STEP := "step"
-## Who the other players in the zone are, when that changed or they came into it (before
+## Who the other players in the zone are whom the player sees (Sight), when that changed or they came into sight (before
 ## their PEOPLE): [[id, name, what is worn (Inventory.gear), in the player's team, their
 ## looks (Character.looks: {} the default's, Looks), the dyes of what is worn
 ## (Inventory.gear_dye: {slot: dye id}), why they do not look at the game ("" they do,
-## Presence.STATES), since when (the server's seconds, TIME)], …].
+## Presence.STATES), since when (the server's seconds, TIME), the number they were told under till now (0: this one)], …].
+## One who is only a shape in the dark has no name ("") and, never known by it since they came into sight, a number made
+## up for this player (PlayerLink._number) in place of their id, here and wherever else they are named.
 const PERSON := "person"
 ## How the other players in the zone move, those that changed since last told (С3.3; 20 a
 ## second over a socket): [[id, position, facing step, hands, active hand, flags (MOVING,
@@ -601,7 +607,7 @@ const ON_GROUND := 4
 const KITE_UP := 8
 const HELPING := 16
 const DRAWING := 32
-## Another player went out of the zone or the world: [id].
+## Another player went out of the zone, out of the world or into the dark: [id].
 const PERSON_GONE := "person_gone"
 ## Who sleeps, told to a player while they sleep and once when they wake ([] then):
 ## [[asleep, all living players, [names of those awake]]] (Session.sleepers).
@@ -670,6 +676,9 @@ const CHUNK := "chunk"
 ## The client may drop a chunk far from its body: [key], with the lights, the blueprint and the fires
 ## there (told again with the chunk); the things there stay for the map, as they were last told.
 const FORGET := "forget"
+## All that stands, floats and is claimed in these chunks is told by now: [key…], over a socket, once
+## for each chunk that came. What the player's map remembered there of earlier visits gives way (Seen).
+const SEEN := "seen"
 ## Cells of the world changed (dug, built, cut): [[cell, material | form << 8], …] (the
 ## form of a built slope or stairs, WorldData.forms).
 const CELLS := "cells"
@@ -694,10 +703,12 @@ const MELODIES := "melodies"
 ## seconds since it started, whose melody they play along with (0 their own), the server's
 ## second it started at (Music `since`, on the clock of TIME)]; it stopped: [id] (MUSIC_STOP); a live key held or let go:
 ## [id, item, semitone, on]
-## (MUSIC_NOTE). The player's own too, so their window shows what plays.
+## (MUSIC_NOTE). The player's own too, so their window shows what plays. One heard but not seen in the dark (no PERSON of
+## them) plays about where MUSIC_AT says: [id, at].
 const MUSIC := "music"
 const MUSIC_STOP := "music_stop"
 const MUSIC_NOTE := "music_note"
+const MUSIC_AT := "music_at"
 ## Work in a group (Crews): what the player may join and does, when it changed: [the works
 ## near they may join, [[lead id, kind, at], …] nearest first (Crews.joinable), whom they
 ## help (0 nobody), how many times faster the job at their station goes (Crews.pace_of), how

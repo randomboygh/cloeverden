@@ -58,7 +58,7 @@ There is no switch of the game's own: where the server lets the player cheat, «
 pause menu's row, `Hud.show_testing`) with the tabs `SettingsMenu.CHEAT_TABS` («World», «Player», «Markers») and no
 «Save». Taken away, it puts the player's own switches back (`Cheats.put_back`); the world's stay for the others who
 may and go once nobody may (`Cheats.put_world_back`: the rules, pace, air, wind, moon and weather as the server has
-them; «Defaults» on a server asks for the same by `world_back`). Several who may cheat do not undo each other: a game
+them, no rare phenomenon held; «Defaults» on a server asks for the same by `world_back`). Several who may cheat do not undo each other: a game
 sends only what differs from what the server has (`Settings.send_cheats`, `_cheats_known`), and the switches that are
 everyone's (`Settings.SHARED`) are taken from the server's rules and clock as they come (`take_shared`), so the page
 shows them as they are. Tests: `security_test` `_test_cheats_setting`, `_test_cheats_told`, `_test_cheats_kept`,
@@ -130,7 +130,10 @@ death and `revive` with `teleport`, `say` once; a clock snapshot of another shap
 does not fit; a repeat and a stale number; leaving — and nothing more about the world), `far_world_test.gd` (a player over a
 socket far from a base: nothing they are told names what it holds; near it all of it is told once, walked off the lights,
 blueprint and beasts go, back again it is as it is by then; the feed goes through `Mirror` into the client's own copies;
-a big store in parts; the team's things; a rejoin; the loop tells all); `_test_layers` in
+a big store in parts; the team's things; a rejoin; the loop tells all), `sight_test.gd` (who is seen in the dark, by the
+moon, clouds, snow, fires, lamps, torches and what stands between; what the events say of a shape and how its made-up number
+comes back in a request; group work, music, boats, the roster), and in `server_test` `_run_dark` the same in the game itself
+at night: a bot out of the light is no figure, comes near as one without a name, is named nearer; `_test_layers` in
 `content_test.gd` (`net/` loads only `content/`, `src/server/` does not load `src/client/`, the client loads
 `src/server/` only from `local_host.gd`); `save_test` (death through the server, a dead world, the server node
 under the root and goes away with the scene), `progress_test`, `frame_test` play through the loop.

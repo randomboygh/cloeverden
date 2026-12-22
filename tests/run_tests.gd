@@ -4,7 +4,7 @@ extends SceneTree
 ## Names as arguments run only those files, e.g. `-- body shapes`; `-- --part world` and
 ## `-- --part game` run the two parts of the whole that tests/run_all.sh plays side by side.
 
-const FILES := ["generation", "decay", "mesher", "wood_shade", "body", "shapes", "view", "view_trees", "view_build", "view_sprites", "view_camera", "view_effects", "view_creatures", "sound", "actions", "actions_water", "actions_placed", "actions_doors", "clock", "wildlife", "wildlife_feed", "wildlife_herds", "store", "content", "graph", "bundle_system", "character", "session", "net", "net_requests", "far_world", "seal", "security", "territory", "plans", "skills", "steps", "quality", "farming", "boat", "properties", "balance", "fences", "signs", "marks", "placed_index", "shader_pairs", "chunk_job", "contact_shadow", "lang", "mod_files", "ui", "editor", "journal", "music", "hives", "wasps", "relocation", "ropes", "finds", "volcanic", "request_fuzz", "sacks", "phenomena"]
+const FILES := ["generation", "decay", "mesher", "wood_shade", "body", "shapes", "view", "view_trees", "view_build", "view_sprites", "view_camera", "view_effects", "view_creatures", "sound", "actions", "actions_water", "actions_placed", "actions_doors", "clock", "wildlife", "wildlife_feed", "wildlife_herds", "store", "content", "graph", "bundle_system", "character", "session", "net", "net_requests", "far_world", "map_keeper", "seal", "security", "territory", "plans", "skills", "steps", "quality", "farming", "boat", "properties", "balance", "fences", "signs", "marks", "placed_index", "shader_pairs", "chunk_job", "contact_shadow", "lang", "mod_files", "ui", "editor", "journal", "music", "hives", "wasps", "relocation", "ropes", "finds", "volcanic", "request_fuzz", "sacks", "phenomena", "sight", "cards"]
 
 ## The files of the part `world`: the land, its meshes, the bodies and trees in it, the picture and
 ## its sounds. The part `game` is every other file, so a new one is in it until named here. The two
@@ -32,6 +32,8 @@ const KEPT := {
 	"res://src/client/view/pixel_view.gd": ["up", "right", "squash", "slope", "box_views"],
 	"res://src/shared/log/journal.gd": ["path", "_role", "_scrub"],
 	"res://src/client/net/player_key.gd": ["path"],
+	"res://src/client/map_keeper.gd": ["root"],
+	"res://src/shared/world/world_store.gd": ["root"],
 }
 ## Where the unit tests write their temporary mods: folders starting with `_`.
 const TEMP_MODS := "res://content"
