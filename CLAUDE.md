@@ -118,7 +118,7 @@ locally unless the PR touches content or crafting, and leave `frame_test` to CI 
 | content data, recipes, stations, tools, materials, hands | + `validate`, `report`, `balance` (regenerate with `tools/content_report.gd`, `tools/balance_report.gd`, no `--check`), `progress_hunting`, `progress_metal`, `progress_other` |
 | world, generator, chunks, meshes, every frame | `run_tests -- generation mesher chunk_job shapes store`, `frame_test` and `frame_browser` (the same without worker threads, as in the browser; CI) |
 | saves | `save_test` |
-| network, server, protocol, land rights | `run_tests -- net net_requests session security request_fuzz`, `server_test` |
+| network, server, protocol, land rights | `run_tests -- net net_requests far_world session security request_fuzz`, `server_test` |
 
 `tests/run_all.sh [parse validate report balance run_tests save_test progress_hunting progress_metal
 progress_other server_test frame_test frame_browser shaders_android shaders_gl]` runs the Godot checks side by side (`GODOT=path`). Outside GitHub Actions it is quiet:
@@ -154,7 +154,7 @@ One line each; the full list is in `docs/CONTRIBUTOR_RULES.md`, the rendering on
 - A player's text is a key `"[bag_is_full]"` with English and Russian in `lang/en.yaml`, `ru.yaml`
   (`python3 tools/lang_check.py --write en|ru`); logs and debug texts are plain English; never `template % values`
   (`docs/systems/lang.md`).
-- A mod's file is read only through `Content`, never `FileAccess` at `Content.ROOT`; `hello` carries the mods' hash.
+- A mod's file is read only through `Content`, never `FileAccess` at `Content.ROOT`; `enter` carries the mods' hash.
 - Art: the source of a drawing (frames as letters, its generator) lives in `tools/art/<topic>/`, never only in the
   library; a picture or sound finished by hand is named in its bundle's `hand` list, which the generators skip.
 - Never use -1 as "none" for world coordinates. Tests of time wait by `Time.get_ticks_msec`, not frames.

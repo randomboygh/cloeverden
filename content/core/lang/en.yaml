@@ -3166,6 +3166,8 @@
 "[core.tips.saves]": "Worlds and settings can be saved to a file: «Settings» → «Other» → «Saves»."
 
 # src/client/ui/menu_loading.gd
+"[first_start_shaders]": "First start: the shaders are built once, which takes longer than usual. The picture may freeze for a second or two, the game has not hung."
+"[first_start_after_an_update]": "First start after an update: the shaders are built anew, which takes longer than usual. The picture may freeze for a second or two, the game has not hung."
 "[cancel_loading_esc]": "Cancel loading (Esc)"
 "[the_world_is_ready]": "The world is ready"
 
@@ -3644,7 +3646,7 @@
 "[enter_the_coordinates]": "Type X and Y, two numbers"
 "[saves]": "Saves"
 "[worlds_saved_here_d]": "Worlds saved on this device: %d"
-"[saves_file_about]": "The file holds the worlds, the settings and your own mods. Importing replaces the settings, keeps the later of two copies of a world and starts the game again."
+"[saves_file_about]": "The file holds the worlds, the settings, your own mods and the key servers know you by: do not give it to others. Importing replaces the settings, keeps the later of two copies of a world and starts the game again."
 "[packing_saves_d]": "Packing… %d%%"
 "[taking_saves_d]": "Importing… %d%%"
 "[saves_exported_d_s]": "Exported: %d worlds, %s MB"
@@ -3652,7 +3654,7 @@
 "[saves_imported_d_kept_d]": "Imported worlds: %d (%d newer here)"
 "[the_worlds_here_are_newer]": "The worlds here are newer than the file's"
 "[no_saves_in_the_file]": "No saves in the file"
-"[saves_file_about_phone_s]": "The file holds the worlds, the settings and your own mods; it goes to the folder %s of the phone's storage, import it from there. Importing replaces the settings, keeps the later of two copies of a world and starts the game again."
+"[saves_file_about_phone_s]": "The file holds the worlds, the settings, your own mods and the key servers know you by: do not give it to others. It goes to the folder %s of the phone's storage, import it from there. Importing replaces the settings, keeps the later of two copies of a world and starts the game again."
 "[saves_put_in_s_d]": "In %s: %d worlds"
 "[pick_the_file_in_s]": "Pick the file in %s"
 

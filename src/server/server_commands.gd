@@ -58,7 +58,7 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 			var a := _find(rest)
 			if a == null:
 				return "op <who> gives commands in the chat; no such player: " + rest
-			access.hosts[kept(a.key)] = a.name
+			access.hosts[a.key] = a.name
 			_save_access()
 			flag(a, "role", "made a host (op)", 1)
 			a.link.hear(0, "", "[you_are_a_server_host]")
@@ -66,17 +66,17 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 		"deop":
 			var low := rest.to_lower()
 			for key in access.hosts.keys():
-				if str(access.hosts[key]).to_lower() == low or str(key) == kept(rest):
+				if str(access.hosts[key]).to_lower() == low or str(key) == rest:
 					access.hosts.erase(key)
 					_save_access()
-					flag(_kept_account(key), "role", "no longer a host (deop): " + rest, 1)
+					flag(accounts.get(key), "role", "no longer a host (deop): " + rest, 1)
 					return "no longer a host: " + rest
 			return "not a host: " + rest
 		"author":
 			var who := _find(rest)
 			if who == null:
 				return "author <who> lets a player put their own mods on the server from the editor; no such player: " + rest
-			access.authors[kept(who.key)] = who.name
+			access.authors[who.key] = who.name
 			_save_access()
 			flag(who, "role", "made an author (author)", 1)
 			who.link.hear(0, "", "[you_may_put_your_mods]")
@@ -84,10 +84,10 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 		"unauthor":
 			var low_name := rest.to_lower()
 			for key in access.authors.keys():
-				if str(access.authors[key]).to_lower() == low_name or str(key) == kept(rest):
+				if str(access.authors[key]).to_lower() == low_name or str(key) == rest:
 					access.authors.erase(key)
 					_save_access()
-					var gone := _kept_account(key)
+					var gone: Account = accounts.get(key)
 					flag(gone, "role", "no longer an author (unauthor): " + rest, 1)
 					if gone != null:
 						gone.link.hear(0, "", "[you_may_no_longer_put]")
@@ -217,7 +217,7 @@ func _ban(rest: String) -> String:
 	if not access.banned_names.has(name.to_lower()):
 		access.banned_names.append(name.to_lower())
 	if a != null:
-		access.banned_keys[kept(a.key)] = a.name
+		access.banned_keys[a.key] = a.name
 		kick(a, "[the_host_banned_you]", CLOSE_KICKED, "[the_host_banned_s]")
 	_save_access()
 	_say("%s banned" % name)
@@ -257,7 +257,7 @@ func _whitelist(rest: String) -> String:
 			for a: Account in players():
 				if not access.listed.has(a.name.to_lower()):
 					access.listed.append(a.name.to_lower())
-				access.listed_keys[a.name.to_lower()] = kept(a.key)
+				access.listed_keys[a.name.to_lower()] = a.key
 		"off":
 			access.listed_only = false
 		"add":
@@ -292,18 +292,18 @@ func _cheats(rest: String) -> String:
 		var a := _find(name)
 		if a == null or a.bot:
 			return "cheats add <who> lets a player here cheat while cheats are «listed»; no such player: " + name
-		access.cheaters[kept(a.key)] = a.name
+		access.cheaters[a.key] = a.name
 		_save_access()
 		flag(a, "role", "may cheat (cheats add)", 1)
 	elif what == "remove":
 		# One here (their name or number), else those who had the name.
 		var here := _find(name)
-		var gone: Array = [kept(here.key)] if here != null and access.cheaters.has(kept(here.key)) \
+		var gone: Array = [here.key] if here != null and access.cheaters.has(here.key) \
 			else access.cheaters.keys().filter(func(h) -> bool: return str(access.cheaters[h]).to_lower() == name.to_lower())
 		if gone.is_empty():
 			return "not among those who may cheat: " + name
 		for h: String in gone:
-			flag(_kept_account(h), "role", "may no longer cheat (cheats remove): %s" % access.cheaters[h], 1)
+			flag(accounts.get(h), "role", "may no longer cheat (cheats remove): %s" % access.cheaters[h], 1)
 			access.cheaters.erase(h)
 		_save_access()
 	elif what != "":

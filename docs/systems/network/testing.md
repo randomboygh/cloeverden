@@ -98,8 +98,8 @@ game's bot (both extend `src/shared/game/bot_brain.gd`: the pace, `TASKS`, `LINE
 few seconds takes a task (`TASKS`): walks near the spawn point, writes in the chat, a gesture, drops a thing,
 puts a sign with an inscription and a campfire, chops a tree nearby, hunts an animal with `health` nearby (the
 animals answer by their own rules); takes things `CRAFT_FREE` by recipe, a dead one revives itself; enters with
-no key (each time as a new player: the bots of one machine would otherwise share a key and knock each other
-out) and goes with `Engine.max_fps = Bot.FPS`, so as not to take the processor from the server. Once per
+a key pair made for the run (each time as a new player: the bots of one machine would otherwise share the device's and
+knock each other out) and goes with `Engine.max_fps = Bot.FPS`, so as not to take the processor from the server. Once per
 `LOAD_EVERY` when there are players the server writes frames per second and the longest frame into the log.
 «Testing» → «Start the test server» opens the workflow's page, «Join the test server» finds the address
 through GitHub's open API (`src/client/net/playtest.gd`: a running launch → the status of its commit) and
@@ -107,26 +107,30 @@ enters under the name from `ServerList`.
 
 **Tests.** `tests/unit/mod_files_test.gd` (the mods' files: the list of a set and its hash, the server's side
 and the game's over a wire inside the test, the game playing with the files taken, the cache). `tests/server_test.gd`
-(`_mods`: the refusal `mods`, the list and files over a socket, `hello` again on the same link, a reload told to
+(`_mods`: the refusal `mods`, the list and files over a socket, `enter` again on the same link, a reload told to
 the players; `_reload_reaches`: a game in the world takes a reload; `_game_takes_mods`: the game joins a server
 with other files, takes them, restarts its scene and plays with them; and the server's scene in the test's process, bots through `socket.gd`: the entry
 and the welcome with the world, the entry events — `you`, `clock`, `props`, `teleport`, each animal once;
 refusals — version, password, a full server, a word before `hello`; the body from `input`, digging and the
 queue's pause through a socket with events before the reply, the animals' and clock's snapshots go, the chunks
-around the body come as the world's records; a broken link — the character waits, a return by the key as the
-same one with the same bag, the request numbers anew; then the game itself (`scenes/main.tscn` with
+around the body come as the world's records; a broken link — the character waits, a return by the device's key as the
+same one with the same bag; `_restart`, `_copied` — the same character at another port, in a copy of the world's folder
+and by a key a server gave before protocol 16, the request numbers anew; then the game itself (`scenes/main.tscn` with
 `join_url`) enters the server: the world from the sent chunks, the body where the server put it, the copies of
 things, animals and the clock are full, another player's digging and one's own change the copy's cells, what
 was dug lies on the ground as a list; `bye` and a short wait; `who`, `say`, `kick` with code 4001, `stop` — the
 port is closed, nobody enters; one's own server from the menu `LocalHost.host` and the host's commands give /
 tp / ban / unban / whitelist with refusals by key and name; the С7 tunnel with a fake cloudflared — a script
 that prints an address: the address, the link in the log, the process killed on `stop`; `url_in`,
-`--tunnel`). `tests/unit/net_test.gd` (messages there and back), `net_requests_test.gd` (through the loop: entry with `clock` and
+`--tunnel`). `tests/unit/seal_test.gd` and `security_test.gd` `_test_identity` — [identity.md](identity.md). `tests/unit/net_test.gd` (messages there and back), `net_requests_test.gd` (through the loop: entry with `clock` and
 `props`, `input`, digging, crafting and a tick with the events `you`/`shop`/`made` before the reply, `vitals`
 only on a change, a chest by a cell and its `chest`, a thing by a cell into the copy and out of it, a campfire
 put out, an animal born / running / pushed / left in the copy (`snap` only when it moved), a drop and `drops`,
 death and `revive` with `teleport`, `say` once; a clock snapshot of another shape is refused; a request that
-does not fit; a repeat and a stale number; leaving — and nothing more about the world); `_test_layers` in
+does not fit; a repeat and a stale number; leaving — and nothing more about the world), `far_world_test.gd` (a player over a
+socket far from a base: nothing they are told names what it holds; near it all of it is told once, walked off the lights,
+blueprint and beasts go, back again it is as it is by then; the feed goes through `Mirror` into the client's own copies;
+a big store in parts; the team's things; a rejoin; the loop tells all); `_test_layers` in
 `content_test.gd` (`net/` loads only `content/`, `src/server/` does not load `src/client/`, the client loads
 `src/server/` only from `local_host.gd`); `save_test` (death through the server, a dead world, the server node
 under the root and goes away with the scene), `progress_test`, `frame_test` play through the loop.

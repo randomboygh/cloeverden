@@ -17,29 +17,41 @@ Russian copy: [NETWORK_SECURITY_RU.md](NETWORK_SECURITY_RU.md).
 | Messages per second | `MSG_RATE` 300, in a burst up to `MSG_BURST` 600 | the extra ones are not read and counted (the count fades `FLOOD_FADE` ¼ of `MSG_RATE` a second, so a steady excess past about 375 a second is put out); at `FLOOD_KICK` 3 s worth of `MSG_RATE` counted (900) — disconnection, code 4003 (audit 2026-12-03 NET-109) |
 | The body's place (`input`) | `INPUT_RATE` 120, in a burst up to `INPUT_BURST` 240, apart from `MSG_RATE` | the extra ones are let go (a newer one follows), each counting `INPUT_REFUSED` ¼ towards `FLOOD_KICK`; never a request's room (the client sends at most one a 16 ms, audit 2026-12-03 NET-103); one longer than `INPUT_BYTES` 1 KB is counted as any message |
 | Work for one connection | `WORK_SHARE` ¼ of the server's time, `WORK_BURST` 0.25 s at once (`Server._take_in_turn`) | nothing is refused: its messages wait, in their order, and each is done with the hands as they were when it came (`Player.grip`); an `input` never waits (a place told late looks like a leap). At `WAITING_NOTED` 60 waiting an entry `load`; past `WAITING_MOST` 600 of them or `WAITING_BYTES` 1 MB it is a flood. What the others are told of such work is not limited by it: someone undoing and redoing whole blueprints within their share still sends each other player about 0.4 MB a second |
-| A wrong password | `PASSWORD_TRIES` 8 per `PASSWORD_WINDOW` 60 s from an address; this machine's (a tunnel's) by the name tried, and `PASSWORD_TRIES_LOCAL` 40 of all names | new players from the address (the name) — a refusal `wait`; a player with a known key gets in; the addresses past the window are dropped once a `PRUNE_EVERY` 60 s (`_prune`, with the security log's old kinds) |
-| New players | `NEW_PLAYERS` 10 per `NEW_WINDOW` 60 s from an address, `NEW_PLAYERS_LOCAL` 30 from this machine (a tunnel's all come from it) | a refusal `wait` (players' files do not pile up without limit); the keys of those here when the server went over to another world count as known (`moved_keys`, NET-105) |
-| A key saying hello again | `REJOIN_BURST` 4 in a row, then one a `REJOIN_GAP` 2 s | a refusal `wait`: each rejoin brings the whole join again (audit 2026-12-03 NET-102) |
+| A wrong password | `PASSWORD_TRIES` 8 per `PASSWORD_WINDOW` 60 s from an address; this machine's (a tunnel's) by the name tried, and `PASSWORD_TRIES_LOCAL` 40 of all names | new players from the address (the name) — a refusal `wait`; a player the world knows gets in; the addresses past the window are dropped once a `PRUNE_EVERY` 60 s (`_prune`, with the security log's old kinds) |
+| New players | `NEW_PLAYERS` 10 per `NEW_WINDOW` 60 s from an address, `NEW_PLAYERS_LOCAL` 30 from this machine (a tunnel's all come from it) | a refusal `wait` (players' files do not pile up without limit); those here when the server went over to another world count as known (`moved_keys`, NET-105) |
+| A message without the right tag (`Seal`) | none | closing with code 4006, nothing of it done, the game joins again; an entry `seal` |
+| A player coming in again | `REJOIN_BURST` 4 in a row, then one a `REJOIN_GAP` 2 s | a refusal `wait`: each rejoin brings the whole join again (audit 2026-12-03 NET-102) |
 
 `bytes_to_var` parses a frame without objects (`allow_objects` is off): no engine object is created from the
 network. A message that is not an array, a kind that is not a string — an entry `malformed` in the log, the
 message is skipped. The comparisons of a message's kind go after the check of the type, so garbage does not
 crash a server function. Behind a Cloudflare tunnel all connections come from this same machine: the limits
-by address are shared for them, so a player with a key does not suffer from another's password guessing.
+by address are shared for them, so a player the world knows does not suffer from another's password guessing.
 
-## The greeting (`Server._refusal`)
+After the greeting every message, both ways, ends with a tag made of a secret only the server and the player's device
+have (`Seal`, protocol version 16): one who stands between them can pass the messages on but change, add, hold back or
+repeat none ([../systems/network/identity.md](../systems/network/identity.md)). The number in the tag counts what came:
+a message not read for its pace moves it on (`Seal.skip`), one that waits for its turn is opened as it comes (`_opened`). The tags hide nothing: over `ws://` the messages are read on
+the way.
 
-- The versions of the protocol and the shared code (`Protocol.code_version`) match (`WHY_VERSION`), the key is a string of no more than 64
-  characters and not a key of the server's own bots (`BOT_KEY`: those are made of the bot's number).
+## The greeting (`Server._hello`, `_enter`, `_refusal`)
+
+- `hello` in plain: the versions of the protocol and the shared code (`Protocol.code_version`) match, the public half of
+  the device's key is one (`Seal.is_public`: 256 bytes, the top bit and the lowest set), the salt has its size
+  (`_speaks`, else `WHY_VERSION`). Who the hello says it is counts only once `enter` came with the right tag: the secret
+  it is made of is read by that device alone.
+- `enter`: the proof of the password, the hash of the mods' files, the looks (`Looks.clean`), the old keys
+  (`OldKeys.is_hidden`: at most 64), each of its type. The old keys are looked through once a connection, only with
+  the right password, only for a device with no character here (`_come_over`).
 - The name is cleaned by `Protocol.clean_text` (control characters, line breaks, direction marks and
   invisible characters), not empty (`WHY_NAME`), not from `RESERVED_NAMES`, not a phrase key (`[bag_is_full]`,
-  which would be put into words where the name is shown) and not taken by another key in the world (`WHY_TAKEN`).
-- The password is compared by hash in constant time (`_same`).
+  which would be put into words where the name is shown) and not taken by another player in the world (`WHY_TAKEN`).
+- The password never goes over the wire: its proof (`Seal.proof`) is compared in constant time (`_same`).
 - A ban by key and by name (`WHY_BANNED`); the whitelist — a name bound to the key it came with first
-  (`access.listed_keys`, `WHY_LIST`).
-- The key is 16 random bytes from `Crypto`; in the player's file on disk — only the first 32 characters of
-  its SHA-256; in `access.json` (hosts, owners, bans, the whitelist) — only `h:` + its SHA-256
-  (`Server.kept`; an older file is hashed on loading), so the world's folder gives nobody the owner's key.
+  (`access.listed_keys`, `WHY_LIST`). A ban by an old key goes over to the device that shows it.
+- The key of a player (`Account.key`) is `h:` + the SHA-256 of their device's public key: no secret, so neither
+  `access.json` nor the names of the players' files give anybody a way in. A key a server gave before protocol 16 is
+  kept as `h:` + its SHA-256 (`Server.kept`; an older file is hashed on loading).
 - The bots a server starts take its password from the environment (`Protocol.PASSWORD_ENV`), not the command
   line other users of the machine can read. `server.cfg` keeps the password itself (the host's window shows
   it): it is a secret file.
@@ -109,7 +121,7 @@ The server, to a link that takes files:
 
 | What | Value | What happens beyond it |
 |---|---|---|
-| Time to take the files and greet again, and to ask for nothing | `FETCH_LIFE` 60 s + the files' size at `FETCH_SLOWEST` 16 KB/s, never past `FETCH_WAIT` 900 s; `FETCH_IDLE` 30 s without a piece asked for or sent (the list again or a hello again do not count, NET-104) | closing with code 4000 |
+| Time to take the files and greet again, and to ask for nothing | `FETCH_LIFE` 60 s + the files' size at `FETCH_SLOWEST` 16 KB/s, never past `FETCH_WAIT` 900 s; `FETCH_IDLE` 30 s without a piece asked for or sent (the list again or an `enter` again do not count, NET-104) | closing with code 4000 |
 | Links taking files at once, and from one address (not this machine's: a tunnel's) | `FETCHING_MAX` 32, `FETCHING_PER_ADDRESS` 4 | a refusal `wait` |
 | Hashes in one `mod_files`, and waiting in all | `ASK_MAX` 256, `QUEUE_MAX` 4096 | the message is not taken (`malformed`) |
 | Lists sent to one link | `LISTS_MAX` 8 | no answer |
@@ -181,6 +193,25 @@ only after `NEWCOMER_KEPT` 120 s in the world, or once they are in a team or cla
 NET-17).
 
 ## What the client sees
+
+A changed client reads everything the server sends, so the server sends no more than an honest screen shows (decision
+244): what the player's own map and view do not show is not told at all. The other way round holds too: an honest player
+loses nothing by it, on any device, and how far players see one another does not change.
+
+| What | When it is told (`PlayerLink`, [server.md](../systems/network/server.md) «The far land») |
+|---|---|
+| The ground, trees, what lies on it, cracks | the chunks of the player's zone, `Session.reach_for` their screen |
+| What a chest holds, whether a fire burns, a door is open, what lies on a table or is written in a note, book or picture, who made it | with the thing's chunk |
+| Where a thing stands, its turn, a sign's words | everywhere: the map marks it; whose it is — the player's own and their team's, a stranger's with its chunk |
+| That somebody is about at a base: a chest opened, a book taken, a table laid | with the thing's chunk; from afar only what changes the map's marks: a thing set down or taken away, a sign written anew |
+| Lights set down, the blueprint, a forest fire, holes in the ice | with their chunk |
+| A raft's or boat's place / its cargo | everywhere, the map marks it / with the chunk it is in |
+| Animals | within the zone and one chunk more |
+| Other players | within `Session.ZONE`, the same for every screen; the team's places on the map |
+
+The test is `tests/unit/far_world_test.gd`: a base full of secrets, a player far from it, and none of the secrets' names in
+anything the server sent. A new kind of thing in the world goes into its `_base` and `SECRETS`; a new event that names a
+place asks `PlayerLink._sent` first.
 
 The engine's errors and the internal reasons do not go to the client: a refusal is `null`, `false` or `{}`, a
 refusal of the greeting — one of `WHY_*`, a disconnection — a short phrase and a code. The security log is
