@@ -31,6 +31,9 @@ const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const Works := preload("res://src/client/ui/editor/works.gd")
+const Picture := preload("res://src/shared/game/picture.gd")
+const Books := preload("res://src/shared/game/books.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
@@ -943,7 +946,7 @@ func _walk_windows(main: Node) -> void:
 	await _frames(2)
 	_check(hud.pause_open(), "walk: the pause is open")
 	# Each button of the pause, opened and closed by its own way back, then the pause takes a tap.
-	for way: Array in [["settings", "[back]"], ["test", "[back]"], ["book", "[back]"], ["editor", "[close]"]]:
+	for way: Array in [["settings", "[back]"], ["test", "[back]"], ["book", "[back]"]]:
 		_check(await _tap(hud._menu_buttons[way[0]]), "walk: the pause takes a tap on %s" % way[0])
 		await _frames(2)
 		var top := _top_system(hud)
@@ -1648,14 +1651,249 @@ func _whole_music(main: Node) -> void:
 				hud.music_window.show_tab(tab)
 				await _frames(2)
 				var at := "%s, tab %d at %s" % [item, tab, px]
-				# (Upright the editor's English rows are a little wider than the screen: 0.98.)
-				_check(hud.music_window.drawn > 0.95, "the music window stands at its full scale, %s: %s" % [at, hud.music_window.drawn])
+				_check(hud.music_window.drawn == 1.0, "the music window stands at its full scale, %s: %s" % [at, hud.music_window.drawn])
 				_inside("the music window, %s" % at, [hud.music_window.panel])
 			hud.music_window.back()
 			await _frames(2)
 	main.view.turning = turns
 	root.size = was
 	await _frames(3)
+
+
+## «Редакторы» of the main menu (MenuPages.EDITORS), the menu open over a running world as from the pause, which has
+## no editor any more: every editor opens over the page whole and at its full scale, on a phone upright and on its
+## side and on a computer, its texts in words, and gives the page back; what is made there is kept on the device
+## (Works), and what is not saved is not lost at one tap of the cross.
+func _editors_page(main: Node) -> void:
+	var hud = main.hud
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	_check(not hud._menu_buttons.has("editor"), "the pause has no editor")
+	Works.path = ROOT.get_base_dir().path_join("works.json")
+	DirAccess.remove_absolute(Works.path)
+	main._build_menu()
+	var mm = main.menu
+	for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200), Vector2i(1920, 1080)]:
+		main.view.turning = px.x != 1920
+		root.size = px
+		await _frames(3)
+		mm.fill_page("top")
+		mm.buttons.editors.pressed.emit()
+		await _sweep("the main menu's page of the editors")
+		_check(mm.page_now == "editors" and mm.EDITORS.all(func(e: Array) -> bool: return mm.buttons.has(e[0])),
+			"«Редакторы» has a button for every editor: %s" % [mm.buttons.keys()])
+		for e: Array in mm.EDITORS:
+			mm.buttons[e[0]].pressed.emit()
+			await _frames(2)
+			var w: Control = _over_menu(mm)
+			await _sweep("the editor «%s»" % e[0])
+			_check(w.get_script().resource_path == e[2] and not mm._column.visible and w.drawn == 1.0,
+				"the editor «%s» stands over the menu at its full scale at %s: %s" % [e[0], px, w.drawn])
+			w.back()
+			await _frames(2)
+			_check(mm._column.visible and mm.page_now == "editors", "the editor «%s» gives the page back" % e[0])
+	main.view.turning = true
+	root.size = Vector2i(1200, 2608)
+	await _frames(3)
+	# A picture: on bare canvas, every dye at hand.
+	var list: Control = mm.open_editor("pictures")
+	await _frames(2)
+	var had: int = Works.list(Works.PICTURES).size()
+	list.begin(CANVAS)
+	await _frames(2)
+	var desk: Control = _over_menu(mm)
+	await _sweep("the painter of the main menu")
+	_check(not list.visible and desk.grid.ink > 0 and desk._has(Picture.palette()[-1]) and not desk.changed(), "the painter has every dye with no bag")
+	desk.put_picture(_dotted(2))
+	desk.back()
+	await _frames(1)
+	_check(is_instance_valid(desk) and desk.visible, "over a picture not saved the cross asks a second tap")
+	desk.save()
+	_check(Works.list(Works.PICTURES).size() == had + 1 and not desk.changed(), "a picture painted there is kept on the device")
+	desk.put_picture(_dotted(3))
+	desk.save()
+	_check(Works.list(Works.PICTURES).size() == had + 1 and Works.list(Works.PICTURES)[had].text == Picture.clean(CANVAS, _dotted(3)),
+		"painted on and saved again it is the same work")
+	desk.back()
+	await _frames(2)
+	_check(list.visible and list.picked == had, "and the list shows it picked")
+	list.double()
+	_check(Works.list(Works.PICTURES).size() == had + 2 and list.picked == had + 1, "a copy of it is a work of its own")
+	list.delete()
+	_check(Works.list(Works.PICTURES).size() == had + 1 and list.picked == -1, "and is taken away")
+	list.show_group("rug")
+	await _sweep("the rugs of the main menu")
+	_check(not list._tiles.has(had) and list._tiles.size() > 0, "a painting is not among the rugs")
+	list.back()
+	await _frames(1)
+	# A book: its title and text, its cover.
+	list = mm.open_editor("books")
+	await _frames(2)
+	had = Works.list(Works.BOOKS).size()
+	list._begin_book()
+	await _frames(2)
+	desk = _over_menu(mm)
+	desk.show_tab(1)
+	desk._title.text = "Pie"
+	desk._body.text = "Two fish"
+	desk._changed()
+	await _sweep("a book of the main menu")
+	desk.back()
+	await _frames(1)
+	_check(is_instance_valid(desk) and not desk.is_queued_for_deletion() and desk._told.visible, "over a text not saved the cross asks a second tap")
+	desk.save()
+	desk.draw_map()
+	await _frames(2)
+	await _sweep("a book's cover of the main menu")
+	_check(desk._map.free_dyes and not desk._map.changed(), "the cover's painter has every dye")
+	desk._map.back()
+	await _frames(1)
+	_check(not desk.changed() and Works.list(Works.BOOKS).size() == had + 1 and Works.list(Works.BOOKS)[had] == {"cover": "", "title": "Pie", "body": "Two fish", "picture": ""},
+		"a book written there is kept on the device: %s" % [Works.list(Works.BOOKS)[-1]])
+	desk.back()
+	await _frames(1)
+	list.back()
+	await _frames(1)
+	# A melody.
+	had = Works.list(Works.MELODIES).size()
+	var music: Control = mm.open_editor("music")
+	await _frames(2)
+	_check(music.whole and not music.compact and music.melodies.size() == had, "the music editor stands whole over the melodies of the device")
+	music.edit(had)
+	music.show_tab(2)
+	music._grid.press(0, 4)
+	music._grid.release()
+	_check(music.changed(), "a note is written")
+	music._save()
+	await _frames(1)
+	_check(Works.list(Works.MELODIES).size() == had + 1 and Works.list(Works.MELODIES)[had].tracks.main == [[0, 4, 1]] and not music.changed(),
+		"a melody written there is kept on the device")
+	main.sound.music.start(main.sound.music.themes().keys()[0])
+	music.play.emit(had, 0)
+	await _frames(2)
+	_check(music._ins.playing() and main.sound.music._notes.is_empty(), "the game's own music gives way to a melody heard over a running world")
+	music.back()
+	await _frames(2)
+	# The models: only what has one, each into the voxel editor and back.
+	var models: Control = mm.open_editor("models")
+	await _frames(2)
+	_check(not models.records().is_empty() and models.records().all(func(r: Array) -> bool: return str(Items.get_item(r[1]).get("model", "")) != ""),
+		"the models' editor lists the things with a model")
+	models.back()
+	await _frames(1)
+	mm.get_parent().queue_free()
+	main.menu = null
+	hud.visible = true
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## The canvas the works are tested on, and a picture on it: a dot of every one of `n` dyes.
+const CANVAS := "tools:canvas_small"
+
+
+func _dotted(n: int) -> String:
+	var size := Picture.size_of(CANVAS)
+	var points := PackedByteArray()
+	points.resize(size.x * size.y)
+	for i in n:
+		points[i] = 1 + i * 3
+	return Picture.write(Picture.palette().slice(0, n), points)
+
+
+## The window opened last over the main menu.
+func _over_menu(mm: Node) -> Control:
+	return mm._screen.get_child(-1)
+
+
+## The works kept on the device taken into a world (`_editors_page` made them): onto a canvas, where they are paid for
+## as if painted by hand, into a book in the bag and among the player's melodies; and those of the world kept there.
+func _works_in_the_world(main: Node) -> void:
+	var hud = main.hud
+	var inv = main.host.player.inventory
+	var feet := Vector3i((main.player.position / main.CELL).round())
+	var placed = main.session.placed
+	var canvas: Dictionary = placed.put(CANVAS, feet + Vector3i(1, 0, 0))
+	await _frames(3)
+	var bare: String = str(canvas.get("text", ""))
+	hud.open_sign(main.placed.at(canvas.cell))
+	await _frames(2)
+	var painter: Control = hud.sign_window
+	painter.open_works()
+	var works: Control = painter.get_child(-1)
+	await _sweep("the works of the device over the painter")
+	_check(not painter.panel.visible and works._tiles.size() > 0 and works._tiles.keys().all(func(i: int) -> bool:
+		return Picture.size_of(Works.list(Works.PICTURES)[i].item) == Picture.size_of(CANVAS)), "only the pictures of the canvas's size are offered")
+	works.keep_current()
+	_check(works.picked == -1 and works._said.visible, "bare linen is no work to keep")
+	works.pick(Works.list(Works.PICTURES).size() - 1)
+	works.open_picked()
+	await _frames(2)
+	_check(painter.panel.visible and Picture.clean(CANVAS, painter.picture_text()) == Picture.clean(CANVAS, _dotted(3)), "the work taken stands on the grid")
+	var needs: Array = painter.due()
+	_check(needs.size() == 3 and painter.cost_text() == Lang.f("[paint_missing]", [", ".join(needs.map(func(d: String) -> String: return Lang.t(Items.title(d))))]),
+		"what the bag lacks for it is told: %s" % painter.cost_text())
+	painter.save()
+	await _wait_ms(400)
+	_check(str(placed.at(canvas.cell).get("text", "")) == bare, "with no dyes the canvas stays as it was")
+	for dye: String in needs:
+		inv.add(dye, 1)
+	await _frames(2)
+	painter.save()
+	await _wait_ms(400)
+	_check(Picture.clean(CANVAS, placed.at(canvas.cell).get("text", "")) == Picture.clean(CANVAS, _dotted(3))
+		and needs.all(func(d: String) -> bool: return inv.count(d) == 0), "with them it is painted, a portion of each dye taken")
+	var had: int = Works.list(Works.PICTURES).size()
+	painter.open_works()
+	works = painter.get_child(-1)
+	works.keep_current()
+	_check(Works.list(Works.PICTURES).size() == had + 1 and works.picked == had, "a picture of the world is kept on the device")
+	works.back()
+	painter.close()
+	await _frames(2)
+	# A book in the bag.
+	inv.add("tools:book", 1, 0, null, Inventory.NORMAL, Books.make("tools:book", "", 0, "Randomboy", "Old", "Words", ""))
+	await _frames(2)
+	var slot: int = main.character.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null and Books.is_book(s[0]))
+	hud.open_written(slot)
+	await _frames(2)
+	var window: Control = hud.sign_window
+	window.open_works()
+	works = window.get_child(-1)
+	await _sweep("the works of the device over a book")
+	works.keep_current()
+	_check(Works.list(Works.BOOKS)[-1].title == "Old", "a book of the world is kept on the device")
+	works.pick(Works.list(Works.BOOKS).size() - 2)
+	works.open_picked()
+	await _wait_ms(400)
+	var now := Books.read(Inventory.text_of(inv.slots[slot]))
+	_check(now.title == "Pie" and Books.text_of(now) == "Two fish" and window._title.text == "Pie", "a book of the device is written into one of the bag: %s" % [now])
+	window.close()
+	await _frames(2)
+	inv.slots[slot] = null
+	# The melodies.
+	hud.open_music("tools:pipe")
+	hud.music_window.set_compact(false)
+	hud.music_window.show_tab(1)
+	await _frames(2)
+	var mine: int = hud.music_window.melodies.size()
+	hud.music_window.open_works()
+	works = hud.music_window.get_child(-1)
+	await _sweep("the works of the device over the melodies")
+	works.pick(Works.list(Works.MELODIES).size() - 1)
+	works.open_picked()
+	await _frames(2)
+	_check(hud.music_window.slot == mine and hud.music_window.changed() and hud.music_window.draft.tracks.main == [[0, 4, 1]],
+		"a melody of the device opens in the editor as a new one of the player's")
+	hud.music_window._save()
+	await _wait_ms(400)
+	_check(main.host.player.melodies.size() == mine + 1 and main.host.player.melodies[-1].tracks.main == [[0, 4, 1]], "and is saved among them")
+	hud.music_window.back()
+	await _frames(2)
+	placed.take_away(placed.at(canvas.cell))
+	DirAccess.remove_absolute(Works.path)
+	Works.path = Works.PATH
 
 
 ## Controls `parts` shown now stand whole on the screen.
@@ -1766,8 +2004,9 @@ func _scroll_memory(main: Node) -> void:
 	_check(menu.scroll.scroll_vertical == 0, "opened anew, it starts from its top (%d)" % menu.scroll.scroll_vertical)
 	menu.close()
 	await _frames(1)
-	# The editor: a record opened from the list, then «Назад».
-	var editor: Control = hud.open_editor()
+	# The content editor: a record opened from the list, then «Назад».
+	var editor: Control = load("res://src/client/ui/editor/content_editor.gd").new(main)
+	hud.add_child(editor)
 	await _frames(3)
 	at = _scrolled_down(editor._scroll)
 	var ids: Array = editor.records().map(func(r: Array) -> String: return r[1])
@@ -2830,9 +3069,37 @@ func _start_alone() -> void:
 	_check(main != null and main.world_started and main.menu.loading and main.menu._part_at.has("rest")
 		and main.menu._progress > 0.0, "the world asked for goes on loading in Main, the strip where it was")
 	await _leave(main)
+	await _editors_alone(await _start_scene())
 	await _leave(await _start_scene())
 	_check(Lang._table == null, "the scene left takes its translation along: the engine crashes at its end on one left behind")
 	WorldStore.new(ROOT).erase()
+
+
+## The page «Редакторы» turns in the menu's own scene; an editor asked for there opens in Main's menu, where no world was
+## ever made, and so does every other one of the page.
+func _editors_alone(start: Node) -> void:
+	Works.path = ROOT.get_base_dir().path_join("works.json")
+	start.menu.buttons.editors.pressed.emit()
+	_check(start.menu.page_now == "editors" and start._wait < 0, "the page of the editors turns without the rest of the game")
+	start.menu.buttons.pictures.pressed.emit()
+	var main := await _main_after(start)
+	_check(main != null and main.menu.page_now == "editors" and not main.menu.loading and not main.world_started,
+		"an editor asked for there loads the rest of the game and no world")
+	var mm = main.menu
+	_check(_over_menu(mm).get_script().resource_path == "res://src/client/ui/editor/works_window.gd" and not mm._column.visible,
+		"and is open over Main's menu")
+	_over_menu(mm).back()
+	await _frames(2)
+	for e: Array in mm.EDITORS:
+		mm.buttons[e[0]].pressed.emit()
+		await _frames(2)
+		_check(_over_menu(mm).get_script().resource_path == e[2] and not mm._column.visible, "the editor «%s» opens with no world" % e[0])
+		_over_menu(mm).back()
+		await _frames(2)
+		_check(mm._column.visible and mm.page_now == "editors", "and gives the page back")
+	await _leave(main)
+	DirAccess.remove_absolute(Works.path)
+	Works.path = Works.PATH
 
 
 ## The menu's own scene, up over the test's saves.
@@ -3469,6 +3736,8 @@ func _run_clear_data() -> void:
 		await _every_window(main)
 	await _large_interface(main)
 	await _whole_music(main)
+	await _editors_page(main)
+	await _works_in_the_world(main)
 	await _controls_card(main)
 	await _photo_mode(main)
 	await _held_props(main)
