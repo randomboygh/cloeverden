@@ -1,0 +1,566 @@
+extends "res://tests/unit/test_case.gd"
+## The peaceful circle round the start of a server's world (Peace, decision 243) and the protection of one just back to
+## life (Fights.shield): how far the circle and the start's kept land go; that nobody hits, claims land, builds or digs
+## there, and a fight is not carried in; that the start's camp stays everyone's; what ends the protection; where one
+## comes back once the start's fire is gone; what a game is told of it all and what its ground shows. What a hacked
+## client asks for there is tried by request_fuzz_test too.
+
+const Peace := preload("res://src/shared/game/peace.gd")
+const Territory := preload("res://src/shared/game/territory.gd")
+const PlayerLink := preload("res://src/server/player_link.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
+const Land := preload("res://src/client/game/land.gd")
+const Team := preload("res://src/client/game/team.gd")
+const PeaceView := preload("res://src/client/view/peace_view.gd")
+
+## The flat world of the tests: SIZE by SIZE cells, feet on FEET, newcomers coming in at START; the circle RADIUS wide.
+const SIZE := 64
+const FEET := 2
+const START := Vector3i(32, FEET, 32)
+const RADIUS := 14
+## A cell in the circle but off the start's kept land, and one out of the circle.
+const INSIDE := Vector3i(40, FEET, 24)
+const OUTSIDE := Vector3i(56, FEET, 32)
+
+var s: Session
+var w: WorldData
+var rules: Rules
+var a: PlayerLink
+var b: PlayerLink
+var _seq := 0
+
+
+func run() -> void:
+	_test_circle()
+	_test_claims()
+	_test_kept_land()
+	_test_camp()
+	_test_fights()
+	_test_shield()
+	_test_shield_thefts()
+	_test_home()
+	_test_told()
+	_test_drawn()
+
+
+static func _at(c: Vector3i) -> Vector3:
+	return (Vector3(c) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL
+
+
+## A new world of a server (or of single player) with its camp, and two players in it.
+func _begin(server := true) -> void:
+	w = WorldData.new(8, Vector2i(SIZE, SIZE))
+	for z in SIZE:
+		for x in SIZE:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.DIRT)
+			w.set_natural(x, 1, z, true)
+	rules = Rules.new()
+	rules.peace_radius = RADIUS
+	rules.newcomer_minutes = 0
+	s = Session.new(w, null, Clock.new(), rules, Placed.new())
+	s.placed.read_footprints()
+	s.from_saved({}, _at(START), server)
+	a = _player(1, "Аня")
+	b = _player(2, "Боря")
+
+
+func _player(id: int, called: String) -> PlayerLink:
+	var link := PlayerLink.new(s)
+	link.who.id = id
+	link.who.player_name = called
+	link.requests.paced = false
+	link.requests.may_cheat = false
+	_stand(link, OUTSIDE)
+	return link
+
+
+func _end() -> void:
+	a.leave()
+	b.leave()
+	s.close()
+
+
+## Puts `link`'s player on cell `c`, as their client would tell it.
+func _stand(link: PlayerLink, c: Vector3i) -> void:
+	link.who.teleport(_at(c))
+	link.who.feet_cell = c
+
+
+func _ask(link: PlayerLink, kind: String, args: Array) -> Variant:
+	_seq += 1
+	return link.requests.handle(Protocol.request(kind, _seq, args))[1]
+
+
+## The players live `seconds`, a second a step (Session.CATCH_UP is the longest one).
+func _live(seconds: int) -> void:
+	for i in seconds:
+		s.step_players(1.0)
+
+
+## Аня strikes Боря, she on cell `from` and he `on` cells away: whether it hit.
+func _strikes(from: Vector3i, on := Vector3i(1, 0, 0)) -> bool:
+	_stand(a, from)
+	a.who.facing = Vector2i(on.x, on.z)
+	_stand(b, from + on)
+	a.who.vitals.stamina = a.who.vitals.MAX
+	b.who.vitals.health = b.who.vitals.MAX
+	return s.actions.strike(a.who).get("hit", false)
+
+
+## Аня shoots a bow at Боря, `on` cells away: whether it hit.
+func _shoots(from: Vector3i, on: Vector3i) -> bool:
+	_stand(a, from)
+	_stand(b, from + on)
+	a.who.hands = ["tools:wooden_bow", ""]
+	a.who.inventory.add("tools:wooden_bow", 1)
+	a.who.inventory.add(Tools.weapon("tools:wooden_bow").ammo, 1)
+	a.who.vitals.stamina = a.who.vitals.MAX
+	b.who.vitals.health = b.who.vitals.MAX
+	var done := s.actions.shoot(a.who, b.who.position, 1.0)
+	a.who.hands = ["", ""]
+	return done.get("hit", false)
+
+
+func _test_circle() -> void:
+	var p := Peace.new()
+	_check(not p.on() and not p.holds(_at(START)) and not p.keeps(START) and p.lets_build(START), "a world with no start has no circle")
+	p.rules = Rules.new()
+	_check(not p.on(), "nor has the server's rules alone")
+	p.spots = [Vector2(START.x + 0.5, START.z + 0.5), Vector2(START.x - 3.0, START.z + 5.0)]
+	_check(p.on() and p.radius() == 32.0, "a server's world has one of 32 cells unless its owner says otherwise")
+	p.rules.peace_radius = RADIUS
+	_check(p.holds(_at(START + Vector3i(RADIUS - 1, 0, 0))) and not p.holds(_at(START + Vector3i(RADIUS, 0, 0)))
+		and p.holds(_at(START + Vector3i(0, 40, 0))), "it goes as far as the rule says, up and down as well")
+	_check(p.holds(_at(START + Vector3i(9, 0, 9))) and not p.holds(_at(START + Vector3i(11, 0, 11))), "and it is round")
+	_check(p.keeps(START + Vector3i(5, 0, 0)) and not p.keeps(START + Vector3i(6, 0, 0))
+		and p.keeps(START + Vector3i(-3, 0, 10)) and not p.keeps(START + Vector3i(3, 0, 10)),
+		"the land is kept within 6 cells of the start and of each thing of its camp")
+	_check(p.keeps_any(START + Vector3i(5, 0, -20), START + Vector3i(20, 0, 20)) and not p.keeps_any(START + Vector3i(9, 0, 0), START + Vector3i(20, 0, 20)),
+		"a building is asked whole whether it comes near it")
+	_check(p.way_out(START + Vector3i(0, 0, 4)) == [5, "[to_the_south]"] and p.way_out(START + Vector3i(9, 0, -9)) == [1, "[to_the_north_east]"]
+		and p.way_out(START + Vector3i(-13, 0, 0)) == [1, "[to_the_west]"], "the way out is the shortest one: %s" % [p.way_out(START + Vector3i(0, 0, 4))])
+	p.rules.peace_radius = 0
+	_check(not p.on() and not p.holds(_at(START)) and not p.keeps(START), "a circle of no radius is none")
+
+
+## Nobody claims land in the circle, by a post or by paint, whatever the server's mode; what was claimed there before
+## stays its owner's, and grows no more.
+func _test_claims() -> void:
+	_begin()
+	var post := Items.with_prop("post")
+	a.who.inventory.add(post, 2)
+	for mode: String in ["land", "all", "off"]:
+		rules.pvp = mode
+		_stand(a, INSIDE)
+		_check(_ask(a, Protocol.PROP_PUT_AT, [post, INSIDE + Vector3i(1, 0, 0), 0, true]) != true and s.territory.claims.is_empty(),
+			"no post is set down in the circle (%s)" % mode)
+	_stand(a, OUTSIDE)
+	_check(_ask(a, Protocol.PROP_PUT_AT, [post, OUTSIDE + Vector3i(-2, 0, 0), 0, true]) == true and s.territory.used(1) == 1, "out of it one is")
+	var sq: Vector2i = s.territory.claims.values()[0].sq
+	_check(_ask(a, Protocol.LAND_PAINT, [sq + Vector2i(1, 0), true]) == true, "and the land is painted on, away from the circle")
+	while sq.x > 0 and _ask(a, Protocol.LAND_PAINT, [sq + Vector2i(-1, 0), true]) == true:
+		sq.x -= 1
+	_check(sq.x * 2 == START.x + RADIUS, "toward it as far as its border: %s" % sq)
+	var old := s.territory.add_claim(2, {"cell": INSIDE}, "Боря")
+	for way: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		_check(_ask(b, Protocol.LAND_PAINT, [s.territory.claims[old].sq + way, true]) != true, "a claim from before the circle does not grow")
+	_stand(b, INSIDE + Vector3i(2, 0, 0))
+	_stand(a, INSIDE + Vector3i(2, 0, 0))
+	_check(s.territory.claims.has(old) and not s.actions.dig(b.who, [INSIDE + Vector3i.DOWN] as Array[Vector3i], 0.5).is_empty()
+		and s.actions.dig(a.who, [INSIDE + Vector3i(1, -1, 0)] as Array[Vector3i], 0.5).is_empty(), "and is its owner's as it was")
+	_end()
+
+
+## By the start the ground stays as it was: nothing is set down, laid, planted nor dug there, so nobody is walled in
+## or falls into a pit; what players had built there may be taken down.
+func _test_kept_land() -> void:
+	_begin()
+	var near := START + Vector3i(3, 0, 0)
+	var block: String = Array(Items.IDS).filter(func(id: String) -> bool: return Items.get_item(id).get("place", "") != "")[0]
+	for id: String in [block, "tools:workbench"]:
+		a.who.inventory.add(id, 4)
+	_stand(a, START + Vector3i(1, 0, 1))
+	_check(s.actions.dig(a.who, [near + Vector3i.DOWN] as Array[Vector3i], 0.5).is_empty() and w.get_cell(near.x, 1, near.z) == Mat.DIRT,
+		"the ground by the start is not dug")
+	a.who.hands = [block, ""]
+	_ask(a, Protocol.PLACE, [near + Vector3i.DOWN, Vector3i.UP])
+	_check(w.get_cell(near.x, FEET, near.z) == Mat.AIR and a.who.inventory.count(block) == 4, "nor is a block laid there")
+	_ask(a, Protocol.PLAN, [block, "line", near, near + Vector3i(2, 0, 0), 2, 1, true, 0])
+	_check(s.plans.cells.is_empty(), "nor even a ghost of one")
+	_check(_ask(a, Protocol.PROP_PUT_AT, ["tools:workbench", near, 0, true]) != true and _ask(a, Protocol.PROP_PUT, ["tools:workbench", -1, FEET, 0]) != true
+		and s.placed.things.size() == 2, "nor a thing set down")
+	w.set_cell(near.x, FEET, near.z, Mat.DIRT)
+	var wall := s.actions.dig(a.who, [near] as Array[Vector3i], 0.5)
+	_check(not wall.is_empty() and w.get_cell(near.x, FEET, near.z) == Mat.AIR, "a wall some player had built there is taken down")
+	var bench: Dictionary = s.placed.put("tools:workbench", near, {"by": 2})
+	_check(_ask(a, Protocol.PROP_MOVE, [bench.cell, near + Vector3i(0, 0, 2), 0]) != true and is_same(s.placed.at(near), bench),
+		"a thing that stood there before is not moved about there")
+	_check(_ask(a, Protocol.PROP_TAKE, [near]) == true and s.placed.at(near).is_empty(), "but taken away it is")
+	_stand(a, INSIDE)
+	_check(_ask(a, Protocol.PROP_PUT_AT, ["tools:workbench", INSIDE + Vector3i(2, 0, 0), 0, true]) == true
+		and not s.actions.dig(a.who, [INSIDE + Vector3i(-1, -1, 0)] as Array[Vector3i], 0.5).is_empty(),
+		"the rest of the circle is built on and dug as any land")
+	rules.peace_radius = 0
+	_stand(a, START + Vector3i(1, 0, 1))
+	_check(not s.actions.dig(a.who, [near + Vector3i.DOWN] as Array[Vector3i], 0.5).is_empty(), "with no circle so is the start")
+	_end()
+
+
+## The campfire and the chest of the start are everyone's: used by all, taken, moved, put out or taken apart by nobody,
+## also on a server with no circle. In single player they are the player's own.
+func _test_camp() -> void:
+	_begin()
+	var fire: Dictionary = s.placed.things.filter(func(e: Dictionary) -> bool: return e.item == Placed.CAMPFIRE)[0]
+	var chest: Dictionary = s.placed.things.filter(func(e: Dictionary) -> bool: return e.items != null)[0]
+	_check(s.peace.spots.size() == 3 and s.peace.is_camp(fire) and s.peace.is_camp(chest), "the start knows its campfire and its chest")
+	for radius: int in [RADIUS, 0]:
+		rules.peace_radius = radius
+		for e: Dictionary in [fire, chest]:
+			_stand(a, e.cell + Vector3i(2, 0, 0))
+			_check(_ask(a, Protocol.PROP_TAKE, [e.cell]) != true and _ask(a, Protocol.PROP_MOVE, [e.cell, e.cell + Vector3i(0, 0, 3), 1]) != true
+				and _ask(a, Protocol.PROP_MOVE, [e.cell, e.cell, 1]) != true and is_same(s.placed.at(e.cell), e),
+				"nobody takes or moves the start's %s (the circle %d wide)" % [e.item, radius])
+		_stand(a, fire.cell + Vector3i(2, 0, 0))
+		_check(_ask(a, Protocol.PROP_FIRE, [fire.cell, false]) != true and fire.lit, "nor puts its fire out")
+	fire.lit = false
+	_check(_ask(a, Protocol.PROP_DESTROY, [fire.cell]) != true and is_same(s.placed.at(fire.cell), fire), "nor takes it apart once it went out")
+	a.who.inventory.add("resources:branch", 3)
+	_check(_ask(a, Protocol.PROP_FIRE, [fire.cell, true]) == true and fire.lit and a.who.inventory.count("resources:branch") == 2, "anyone lights it")
+	_stand(a, chest.cell + Vector3i(2, 0, 0))
+	_check(_ask(a, Protocol.BAG_ALL, [null, chest.cell, 0]) > 0 and chest.items.count("resources:branch") == 2, "puts into the chest")
+	_stand(b, chest.cell + Vector3i(2, 0, 0))
+	_check(_ask(b, Protocol.BAG_ALL, [chest.cell, null, 0]) > 0 and b.who.inventory.count("resources:branch") == 2, "and another takes out of it")
+	var own: Dictionary = s.placed.put(Placed.CAMPFIRE, OUTSIDE, {"by": 1})
+	_stand(b, OUTSIDE + Vector3i(2, 0, 0))
+	_check(_ask(b, Protocol.PROP_FIRE, [own.cell, false]) == true and _ask(b, Protocol.PROP_DESTROY, [own.cell]) == true and s.placed.at(OUTSIDE).is_empty(),
+		"a player's own fire on nobody's land is put out and taken apart as ever")
+	_end()
+	_begin(false)
+	fire = s.placed.things.filter(func(e: Dictionary) -> bool: return e.item == Placed.CAMPFIRE)[0]
+	_stand(a, fire.cell + Vector3i(2, 0, 0))
+	_check(s.peace.spots.is_empty() and _ask(a, Protocol.PROP_FIRE, [fire.cell, false]) == true and _ask(a, Protocol.PROP_DESTROY, [fire.cell]) == true,
+		"in single player the camp is the player's own")
+	_end()
+
+
+## Nobody is hit in the circle, nor out of it, nor into it; one in a fight does not run into it. A duel is fought there.
+func _test_fights() -> void:
+	_begin()
+	var edge := START + Vector3i(RADIUS, 0, 0)
+	for mode: String in ["land", "all"]:
+		rules.pvp = mode
+		_check(_strikes(OUTSIDE), "out of the circle a blow meets (%s)" % mode)
+		s.fights.tags.clear()
+		_check(not _strikes(INSIDE) and s.fights.why_not(a.who, b.who).why == "[no_hitting_in_the_peace_circle]", "in it none does (%s)" % mode)
+		_check(not _strikes(edge + Vector3i(-1, 0, 0)) and s.peace.holds(a.who.position) and not s.peace.holds(b.who.position), "nor out of it")
+		_check(not _strikes(edge, Vector3i(-1, 0, 0)) and not s.peace.holds(a.who.position) and s.peace.holds(b.who.position), "nor into it")
+		_check(s.fights.tags.is_empty(), "and nobody is in a fight for it")
+	_check(_shoots(OUTSIDE, Vector3i(-6, 0, 0)), "an arrow meets one out of the circle")
+	s.fights.tags.clear()
+	_check(not _shoots(edge + Vector3i(4, 0, 0), Vector3i(-6, 0, 0)) and b.who.vitals.health == b.who.vitals.MAX, "over the border it does not")
+	for mode: String in ["land", "all"]:
+		rules.pvp = mode
+		_strikes(OUTSIDE)
+		s.step_players(0.1)
+		var stood := b.who.position
+		_stand(b, INSIDE)
+		s.step_players(0.1)
+		_check(s.fights.tag_left(2) > 0.0 and b.who.position.distance_to(stood) < 1.0, "one in a fight is put back out of the circle (%s)" % mode)
+		s.fights.tags.clear()
+		_stand(b, INSIDE)
+		s.step_players(0.1)
+		_check(s.peace.holds(b.who.position), "the fight over, they walk in")
+	_strikes(INSIDE)
+	var now := Time.get_ticks_msec() / 1000.0
+	_check(s.duels.ask(a.who, b.who, now) and s.duels.answer(b.who, a.who, 1, true, now), "two agree to a duel in the circle")
+	s.duels.duels[1].start = now - 1.0
+	_check(s.actions.strike(a.who).get("hit", false), "and fight it there")
+	s.duels.give_up(a.who, s.players)
+	rules.peace_radius = 0
+	_check(_strikes(INSIDE), "with no circle the start is as any land")
+	_end()
+
+
+## One just back to life is hit by nobody for `revive_shield` seconds; their own blow or shot ends it, also at nobody;
+## time and another death do. None in single player, nor where nobody fights.
+func _test_shield() -> void:
+	_begin()
+	var dies := func() -> void:
+		b.who.vitals.health = b.who.vitals.MAX
+		b.who.die()
+		_check(_ask(b, Protocol.REVIVE, [b.who.position]) == true, "one comes back to life")
+	dies.call()
+	_check(s.fights.shield_left(2) == 60.0 and s.fights.view(2)[3] == 60 and s.fights.safe(2) and not s.fights.safe(1), "and is protected for a minute")
+	_check(not _strikes(OUTSIDE) and str(s.fights.why_not(a.who, b.who).why).contains("the_player_just_came_back"), "nobody hits them, out of the circle too")
+	_live(20)
+	_stand(b, OUTSIDE + Vector3i(0, 0, 9))
+	_live(20)
+	_check(is_equal_approx(s.fights.shield_left(2), 20.0) and s.fights.view(2)[3] == 20, "walking about does not end it, the time goes on")
+	_live(21)
+	_check(s.fights.shield_left(2) == 0.0 and _strikes(OUTSIDE), "the minute over, they are hit as anyone")
+	s.fights.tags.clear()
+	dies.call()
+	_strikes(OUTSIDE)
+	b.who.facing = Vector2i(-1, 0)
+	b.who.vitals.stamina = b.who.vitals.MAX
+	_check(s.actions.strike(b.who).get("hit", false) and s.fights.shield_left(2) == 0.0 and _strikes(OUTSIDE), "their own blow at a player ends it")
+	s.fights.tags.clear()
+	dies.call()
+	_stand(b, OUTSIDE)
+	b.who.hands = ["tools:wooden_bow", ""]
+	b.who.inventory.add("tools:wooden_bow", 1)
+	b.who.inventory.add(Tools.weapon("tools:wooden_bow").ammo, 1)
+	b.who.vitals.stamina = b.who.vitals.MAX
+	_check(not s.actions.shoot(b.who, b.who.position + Vector3(0.0, 0.0, 5.0), 1.0).is_empty() and s.fights.shield_left(2) == 0.0,
+		"so does a shot, whoever it was meant for")
+	b.who.hands = ["", ""]
+	dies.call()
+	s.fights.shields[2] = 5.0
+	b.who.die()
+	s.step_players(0.1)
+	_check(s.fights.shield_left(2) == 0.0, "and dying again")
+	rules.pvp = "off"
+	_ask(b, Protocol.REVIVE, [b.who.position])
+	_check(s.fights.shield_left(2) == 0.0 and not s.fights.safe(2), "where nobody fights there is none")
+	rules.pvp = "land"
+	rules.revive_shield = 0
+	dies.call()
+	_check(s.fights.shield_left(2) == 0.0, "nor where the server's owner turned it off")
+	_end()
+	_begin(false)
+	dies.call()
+	_check(s.fights.shield_left(2) == 0.0, "nor in single player")
+	_end()
+
+
+## Taking what is another's ends that protection: out of a chest, a thing or the sack of one of no team of theirs; one's
+## own, a teammate's, what is nobody's or open to all does not, nor putting something in.
+func _test_shield_thefts() -> void:
+	_begin()
+	var item := "resources:branch"
+	var protect := func() -> void:
+		s.fights.shield(2)
+		b.who.inventory.take_all()
+	var chest_of := func(by: int, id := "tools:chest") -> Dictionary:
+		var e: Dictionary = s.placed.put(id, OUTSIDE + Vector3i(2, 0, 0), {"by": by} if by >= 0 else {})
+		e.items.add(item, 3)
+		_stand(b, OUTSIDE)
+		protect.call()
+		return e
+	var gone := func(e: Dictionary) -> void:
+		s.placed.take_away(e)
+	var takes := {
+		"by one slot": func(e: Dictionary) -> Variant: return _ask(b, Protocol.BAG_PUT, [e.cell, 0, null, 0]),
+		"by a tap on it": func(e: Dictionary) -> Variant: return _ask(b, Protocol.BAG_MOVE, [e.cell, 0, null]),
+		"all at once": func(e: Dictionary) -> Variant: return _ask(b, Protocol.BAG_ALL, [e.cell, null, 0]),
+		"to throw it away": func(e: Dictionary) -> Variant: return _ask(b, Protocol.BAG_DESTROY, [e.cell, 0]),
+	}
+	for how: String in takes:
+		for by: int in [1, 2, -1]:
+			var e: Dictionary = chest_of.call(by)
+			takes[how].call(e)
+			_check(e.items.count(item) < 3 and (s.fights.shield_left(2) == 0.0) == (by == 1),
+				"what is taken %s out of the chest of player %d (their own number is 2) %s it" % [how, by, "ends" if by == 1 else "does not end"])
+			gone.call(e)
+	var open: Array = Array(Items.IDS).filter(func(id: String) -> bool: return Items.get_item(id).get("open_to_all", false))
+	_check(not open.is_empty(), "there is a box open to all")
+	var box: Dictionary = chest_of.call(1, open[0])
+	_check(_ask(b, Protocol.BAG_ALL, [box.cell, null, 0]) > 0 and s.fights.shield_left(2) > 0.0, "taking out of a box open to all does not end it")
+	gone.call(box)
+	var theirs: Dictionary = chest_of.call(1)
+	b.who.inventory.add(item, 2)
+	_check(_ask(b, Protocol.BAG_ALL, [null, theirs.cell, 0]) > 0 and s.fights.shield_left(2) > 0.0, "nor putting something into a stranger's chest")
+	theirs.items.take_all()
+	_check(_ask(b, Protocol.BAG_ALL, [theirs.cell, null, 0]) == 0 and s.fights.shield_left(2) > 0.0, "nor looking into an empty one")
+	_check(_ask(b, Protocol.PROP_TAKE, [theirs.cell]) == true and s.fights.shield_left(2) == 0.0, "taking the thing itself does")
+	s.teams.invite(1, "Аня", 2, 0.0)
+	s.teams.accept(2, "Боря", 1, 0.0)
+	theirs = chest_of.call(1)
+	_check(_ask(b, Protocol.BAG_ALL, [theirs.cell, null, 0]) > 0 and s.fights.shield_left(2) > 0.0, "a teammate's chest is as one's own")
+	s.teams.leave(2)
+	protect.call()
+	_stand(a, OUTSIDE)
+	a.who.inventory.add(item, 5)
+	a.who.die()
+	s.clock.day += ceili(s.clock.days(a.who.SACK_SAFE)) + 1
+	_stand(b, OUTSIDE)
+	protect.call()
+	s.actions.pick_up_near(b.who, s.actions.PICKUP_ALL)
+	_check(b.who.inventory.count(item) >= 5 and s.fights.shield_left(2) == 0.0, "a stranger's sack taken ends it")
+	b.who.inventory.take_all()
+	_stand(b, OUTSIDE + Vector3i(0, 0, 6))
+	b.who.inventory.add(item, 5)
+	b.who.die()
+	_ask(b, Protocol.REVIVE, [b.who.position])
+	_stand(b, OUTSIDE + Vector3i(0, 0, 6))
+	s.actions.pick_up_near(b.who, s.actions.PICKUP_ALL)
+	_check(b.who.inventory.count(item) >= 5 and s.fights.shield_left(2) > 0.0, "one's own sack does not")
+	_end()
+
+
+## Where one comes back with no fire of their own: by the start's campfire; once it is gone, at the start itself, never
+## at the first campfire some player set down (everyone came back at a stranger's, decision 243).
+func _test_home() -> void:
+	_begin()
+	var start := _at(START)
+	var fire: Dictionary = s.placed.things.filter(func(e: Dictionary) -> bool: return e.item == Placed.CAMPFIRE)[0]
+	a.who.find_home(s.placed, start)
+	var by_fire := a.who.home
+	_check(by_fire.distance_to(_at(fire.cell)) < 2.0, "one comes back by the start's campfire")
+	s.placed.take_away(fire)
+	var other: Dictionary = s.placed.put(Placed.CAMPFIRE, OUTSIDE, {"by": 2})
+	a.who.find_home(s.placed, start)
+	_check(a.who.home == start, "a world whose start lost its fire brings one back to the start, not to a stranger's fire")
+	s.placed.put(Placed.CAMPFIRE, fire.cell)
+	a.who.find_home(s.placed, start)
+	_check(s.placed.things.find(other) < s.placed.things.size() - 1 and a.who.home == by_fire, "with its fire there again, by it, whatever fire is older")
+	a.who.find_home(s.placed)
+	_check(a.who.home.distance_to(_at(OUTSIDE)) < 2.0, "in single player by the first campfire there is, as ever")
+	_end()
+
+
+## What a game is told: where the start is (the welcome), so the client's copy of the circle and of the camp is the
+## server's; the protection's seconds, begun and over; and who may not be hit now.
+func _test_told() -> void:
+	_begin()
+	var land := Land.new()
+	land.game = _Game.new()
+	land.game.rules = rules
+	land.game.world = w
+	land.game.placed = s.placed
+	land.take_start(null)
+	_check(not land.peace.on(), "a server that tells no start has no circle")
+	land.take_start(bytes_to_var(var_to_bytes(s.peace.spots)))
+	_check(land.peace.spots == s.peace.spots and land.peace.on() and land.peace.radius() == RADIUS, "the start told over a socket makes the same circle")
+	land.take_start([Vector2(1.0, 2.0), "north", null, Vector2(INF, 0.0), 7])
+	_check(land.peace.spots == ([Vector2(1.0, 2.0)] as Array[Vector2]), "and nonsense in it is left out")
+	land.take_start(s.peace.spots)
+	var chest: Dictionary = s.placed.things.filter(func(e: Dictionary) -> bool: return e.items != null)[0]
+	_check(land.everyones(chest) and not land.may_build_on(chest.cell) and not land.everyones({}), "the start's chest is known for everyone's")
+	var crossed: Array = []
+	land.peace_crossed.connect(func(inside: bool) -> void: crossed.append(inside))
+	for c: Vector3i in [INSIDE, START + Vector3i(RADIUS, 0, 0), INSIDE, OUTSIDE, OUTSIDE + Vector3i(1, 0, 0), INSIDE]:
+		land._step_peace(_at(c))
+	_check(crossed == [true, false, true], "going out of the circle and back in is told, walking along its border is not: %s" % [crossed])
+	var team := Team.new()
+	var shown: Array = []
+	team.shield_changed.connect(func(on: bool) -> void: shown.append([on, team.shield]))
+	for left: float in [0.0, 60.0, 59.0, 0.0]:
+		s.fights.shields[1] = left
+		team.take_fight(s.fights.view(1))
+	_check(shown == [[true, 60], [false, 0]] and team.pvp == "land", "the protection after a death is told as it begins and as it is over: %s" % [shown])
+	s.fights.shields.clear()
+	_stand(a, OUTSIDE)
+	_stand(b, OUTSIDE + Vector3i(2, 0, 0))
+	var safe := func() -> Array:
+		var out := []
+		for bytes: PackedByteArray in a.flush():
+			var e: Array = Protocol.decode(bytes)
+			if e[0] == Protocol.PEOPLE:
+				out.append_array(e[1].map(func(m: Array) -> bool: return m[5] & Protocol.SAFE != 0))
+		return out
+	_check(safe.call() == [false], "one who may be hit is told without a mark")
+	s.fights.shield(2)
+	_check(safe.call() == [true], "one just back to life with it")
+	s.fights.drop_shield(b.who)
+	_check(safe.call() == [false], "till it is over")
+	rules.newcomer_minutes = 60
+	_check(safe.call() == [true], "a newcomer has it too")
+	_end()
+
+
+## What the ground shows (PeaceView): the border an arc a frame, the nearest to the player first and only those near
+## them, over water on its surface, laid again where the ground changed; in the build mode the start's own land.
+func _test_drawn() -> void:
+	_begin()
+	var game := _Game.new()
+	game.rules = rules
+	game.world = w
+	game.placed = s.placed
+	game.land = Land.new()
+	game.land.game = game
+	game.land.take_start(s.peace.spots)
+	var view := PeaceView.new(game)
+	var middle: Vector2 = s.peace.spots[0]
+	var level := func(at: Vector2) -> float:
+		var best := Vector3.INF
+		for n: int in view._arcs:
+			for q: Vector3 in view._arcs[n]:
+				if Vector2(q.x, q.z).distance_to(at * WorldData.CELL) < Vector2(best.x, best.z).distance_to(at * WorldData.CELL):
+					best = q
+		return best.y / WorldData.CELL - PeaceView.LIFT
+	var frames := func(n: int) -> void:
+		for i in n:
+			view._process(0.02)
+	game.player.position = _at(START)
+	frames.call(3)
+	_check(view._line.visible and view._arcs.is_empty(), "nothing is laid over land not made yet")
+	for key: Vector2i in w.chunks:
+		w.chunks[key].final = true
+	var east := middle + Vector2(RADIUS, 0.0)
+	game.player.position = Vector3(east.x - 1.0, FEET, east.y + 1.0) * WorldData.CELL
+	frames.call(1)
+	_check(view._arcs.keys() == [0], "the arc nearest to the player is laid first, one a frame: %s" % [view._arcs.keys()])
+	frames.call(20)
+	_check(view._settled and view._arcs.size() == 2 * view._reach + 1 and view._arcs.size() < view._count,
+		"then the others near them, not the whole border: %d of %d" % [view._arcs.size(), view._count])
+	_check(is_equal_approx(level.call(east), FEET), "it lies on the ground: %s" % level.call(east))
+	var pond := Vector3i(floori(east.x), 1, floori(east.y) + 2)
+	for z in range(-1, 2):
+		for x in range(-2, 3):
+			w.set_cell(pond.x + x, 1, pond.z + z, Mat.WATER)
+			view.on_cell_changed(pond + Vector3i(x, 0, z))
+	_check(not view._stale.is_empty() and view._stale.size() <= 3, "a change of the ground touches the arcs over it alone: %s" % [view._stale.keys()])
+	var over := middle + Vector2.from_angle(asin((pond.z + 0.5 - middle.y) / RADIUS)) * RADIUS
+	frames.call(4)
+	_check(view._stale.is_empty() and is_equal_approx(level.call(over), 1.0 + w.water_top(1)), "over water it lies on the water: %s" % level.call(over))
+	view.on_cell_changed(START)
+	_check(view._stale.is_empty(), "a change far from the border does not touch it")
+	game.player.position = Vector3(middle.x - RADIUS, FEET, middle.y) * WorldData.CELL
+	frames.call(20)
+	_check(not view._arcs.has(0) and view._arcs.has(view._count / 2), "on the other side of the circle the arcs there are laid and those left behind let go: %s" % [view._arcs.keys()])
+	game.build.on = true
+	frames.call(1)
+	_check(view._kept.visible and view._kept.mesh == null, "the start's own land is not lit in one frame")
+	frames.call(30)
+	var kept := 0
+	for z in SIZE:
+		for x in SIZE:
+			kept += int(s.peace.keeps(Vector3i(x, 0, z)))
+	_check(view._kept.mesh != null and view._kept_cells.size() == kept, "but whole in a few: %d cells of %d" % [view._kept_cells.size(), kept])
+	w.set_cell(START.x, FEET, START.z, Mat.STONE)
+	view.on_cell_changed(START)
+	frames.call(30)
+	_check(view._kept_cells.has(START) and not view._kept_cells.has(START + Vector3i.DOWN), "and anew where a cell was set there")
+	game.build.on = false
+	rules.peace_radius = 0
+	frames.call(1)
+	_check(not view._line.visible and not view._kept.visible, "nothing shows with no circle")
+	view.free()
+	_end()
+
+
+class _Game:
+	var link := _Link.new()
+	var team = null
+	var placed = null
+	var rules = null
+	var world = null
+	var player := _Body.new()
+	var land = null
+	var build := _Build.new()
+
+
+class _Body:
+	var position := Vector3.ZERO
+
+
+class _Build:
+	var on := false
+
+
+## The server link's own number alone (ServerLink.my_id).
+class _Link:
+	func my_id(_none := -1) -> int:
+		return 1

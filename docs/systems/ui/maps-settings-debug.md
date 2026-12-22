@@ -9,7 +9,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   nearest to the player first — `ChunkStreamer._on_generated`, `_next_paint`; marks
   of what was placed, of sacks and of rafts and boats on water, except the one one sits in — `set_marks`, from
   `hud.gd` (on a server a stranger's only where the player has been, as it was seen last: the server tells no more,
-  [server.md](../network/server.md) «The far land», and what earlier visits saw the game remembers itself, `seen`: `src/client/game/seen.gd`); teammates — `draw_mates` by `Team.mates`, see [territory.md](../territory.md); with a compass in the
+  [server.md](../network/server.md) «The far land», and what earlier visits saw the game remembers itself, `seen`: `src/client/game/seen.gd`); teammates — `draw_mates` by `Team.mates`, see [territory.md](../territory.md); the peaceful circle round a server's start —
+  `draw_peace`, on the whole map too ([respawn-pvp.md](../territory/respawn-pvp.md)); with a compass in the
   bag (an item's `compass`, `hud.gd` looks for one when the bag's stamp changes) the nearest of the player's own
   beds, fires, chests and stations (a thing's `by` is them or a teammate, `Land.mine`) and their own land stay at
   the edge while none of that kind is on the map, and a wind rose in the top right corner shows the north, its north ray red — `draw_homes`, `draw_rose`, `rose_image`;

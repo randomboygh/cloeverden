@@ -61,7 +61,16 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 					# A bag opened from the player's bag does not itself move.
 					if from == who.inventory and _opened.has(args[1]) or to == who.inventory and _opened.has(args[3]):
 						return false
-					return from.put_into(args[1], to, args[3])
+					var moved: bool = from.slots[args[1]] != null
+					var there: Variant = to.slots[args[3]]
+					if not from.put_into(args[1], to, args[3]):
+						return false
+					if moved:
+						_took_out(args[0])
+						# The two stacks swapped: what lay there came out for it.
+						if there != null and is_same(from.slots[args[1]], there):
+							_took_out(args[2])
+					return true
 		Protocol.BAG_MOVE:
 			if args.size() == 3 and args[1] is int:
 				var from = _bag(args[0])
@@ -72,6 +81,8 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 					var n := 0
 					for bags: Array in _turns(args[2], to, from):
 						n += from.move_slot_to(args[1], bags)
+					if n > 0:
+						_took_out(args[0])
 					return n
 		Protocol.BAG_ALL:
 			if args.size() == 3 and args[2] is int:
@@ -81,6 +92,8 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 					var n := 0
 					for bags: Array in _turns(args[1], to, from):
 						n += from.move_all_to(bags, args[2], args[1] if from == who.inventory and args[1] is int else -1)
+					if n > 0:
+						_took_out(args[0])
 					return n
 		Protocol.SORT:
 			if (args.size() == 3 or args.size() == 4 and args[3] is Array) and args[1] is String and args[2] is int:
@@ -95,8 +108,15 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 			if args.size() == 2 and args[1] is int:
 				var where = _bag(args[0])
 				if where != null and _slot(where, args[1]):
+					_took_out(args[0])
 					return where.take_slot(args[1], 1 << 20)
 	return null
+
+
+## Something went out of the bag named `where` (_bag): out of a stranger's chest it is a theft (_took).
+func _took_out(where: Variant) -> void:
+	if where is Vector3i:
+		_took(session.placed.at(where))
 
 
 ## The bags what the player puts into bag `to`, named `where`, goes into, in turns (each the

@@ -225,6 +225,7 @@ func _join_world() -> void:
 	freeze_log.watch()
 	_build_scene()
 	player.position = welcome.at
+	land.take_start(welcome.get("start"))
 	save.player_placed = true
 	settings.apply()
 	mirror.replay()

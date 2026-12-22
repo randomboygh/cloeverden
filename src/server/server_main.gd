@@ -274,7 +274,7 @@ func _unmark_run() -> void:
 
 func _make_server() -> void:
 	server = Server.new(session, config, {"seed": seed_value, "settings": settings, "mods": mods,
-		"materials": Array(Mat.IDS), "spawn": spawn})
+		"materials": Array(Mat.IDS), "spawn": spawn, "start": session.peace.spots})
 	server.keep_setting = config.keep
 
 
@@ -450,8 +450,12 @@ func _open_world() -> bool:
 	var placed := Placed.new()
 	placed.read_footprints()
 	session = Session.new(gen.world, gen, clock, Rules.of(config.rules), placed)
-	# The ground round the spawn, so the players start on it and the camp has a place.
+	# The ground round the spawn, so the players start on it and the camp has a place. A world played before is
+	# started at the point its save keeps (Session.start_kept), not where the ground is free by now.
 	var guess: Vector3i = gen.spawn_guess
+	var kept: Variant = Session.start_kept(meta if had_save else {})
+	if kept is Vector2:
+		guess = Vector3i(floori(kept.x), guess.y, floori(kept.y))
 	var key := WorldData.chunk_key(guess.x, guess.z)
 	for dz in range(-SPAWN_REACH, SPAWN_REACH + 1):
 		for dx in range(-SPAWN_REACH, SPAWN_REACH + 1):

@@ -46,7 +46,9 @@ player may cheat on the server, `cheats_may` [may, the setting, the clock's own 
 [phenomena.md](../phenomena.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
 made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,
-[server.md](server.md) «Strangers in the dark»), a line to the team (`team_chat`) — to all its members in the
+[server.md](server.md) «Strangers in the dark»; the start of the world in the welcome (`start`), the seconds of the
+protection after a death in `fight` and the flag `SAFE` of `people`, told of those with a name only: version 22,
+[territory/respawn-pvp.md](../territory/respawn-pvp.md)), a line to the team (`team_chat`) — to all its members in the
 world; in `heard` the fourth field is «said to the team», in `person` the fourth is «in my team». Land (Т2, Т3):
 the requests `land_paint`, `land_rights`, `land_color`, the events `claims`, `squares`, `land`. PvP (Т5): the
 request `fight_brave`, the event `fight`. AI debugging (decision 184): the request `ai_debug` [on] — only with
@@ -96,9 +98,10 @@ length up to `CHAT_MAX` 160.
   the game and since when on the server's clock (`Presence`, protocol version 6)]…] — who they are, when
   that changed or they came into the zone, before their `people` [[number, place, gaze step, hands, the hand at work,
   flags (`MOVING` 1, `SWIMMING` 2, `ON_GROUND` 4, `DRAWING` 32 a weapon drawn or a blow held on, protocol version
-  12), work: kind, length, count, where to, the line's float, the raft or
+  12, `SAFE` 64 nobody may hit them now, version 16), work: kind, length, count, where to, the line's float, the raft or
   boat under them, the gesture]…] (protocol version 4, audit NET-12; `Mirror` puts the two together into the
-  26-field entry `Others.take_people` reads, the 26th whether it is drawn: the figure holds its work's pose) —
+  27-field entry `Others.take_people` reads, the 26th whether it is drawn: the figure holds its work's pose; the 27th
+  whether nobody may hit them) —
   those who changed since last time, in the zone of `Session.ZONE` chunks, through a socket 20 times a second;
   `person_gone` [number] — left the zone or the world. The client's `input` carries both «on the ground» and
   the hands' work (kind, length, count — one more with each swing, where turned).

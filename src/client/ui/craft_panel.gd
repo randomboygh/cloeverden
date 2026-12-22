@@ -1169,11 +1169,13 @@ func _show_head() -> void:
 	var fire: bool = game.placed.is_fire(_station)
 	# A fireplace put out is taken up whole; a campfire put out is only taken apart.
 	var hearth := Placed.is_hearth(_station)
-	_take_up.visible = not fire or hearth and not _station.lit
+	# The start's own campfire is everyone's: lit and fed by all, put out or taken apart by nobody.
+	var shared: bool = game.land.everyones(_station)
+	_take_up.visible = (not fire or hearth and not _station.lit) and not shared
 	_take_up.tooltip_text = Lang.f("[take_into_the_bag_n2]", [Lang.t(Items.title(_station.item))])
 	_fire.visible = fire
 	_fire_pair.visible = fire
-	_destroy.visible = fire and not _station.lit and not hearth
+	_destroy.visible = fire and not _station.lit and not hearth and not shared
 	var burns: bool = fire and Items.get_item(_station.item).fuel_max > 0.0
 	_feed.visible = burns
 	if burns:
@@ -1185,6 +1187,7 @@ func _show_head() -> void:
 			+ ("" if room or not _station.lit else Lang.t("[full]")) + ("" if has or not _station.lit else Lang.t("[no_fuel_in_the_bag]"))
 		_fuel_bar.queue_redraw()
 	if fire:
+		_fire.disabled = shared and _station.lit
 		_fire.icon = UiStyle.icon("put_out" if _station.lit else "light")
 		_fire.tooltip_text = "[put_out_the_fire]" if _station.lit else ("[light_it_charcoal]"
 			if Items.get_item(_station.item).get("hot_fuel", false) else "[light_it_a_branch_or]")

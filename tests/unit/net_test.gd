@@ -195,7 +195,7 @@ func _test_people_split() -> void:
 	var m := Mirror.new(null)
 	_check(m.take_moves(moves[0][1]).is_empty(), "a move of one not known yet waits for who they are")
 	var whole: Array = m.take_persons(persons[0][1])
-	_check(whole.size() == 1 and whole[0].size() == 26 and not whole[0][24] and not whole[0][25] and whole[0][1] == "Боря" and whole[0][2] == moves[0][1][0][1]
+	_check(whole.size() == 1 and whole[0].size() == 27 and not whole[0][24] and not whole[0][25] and whole[0][26] and whole[0][1] == "Боря" and whole[0][2] == moves[0][1][0][1]
 		and whole[0][8] == (moves[0][1][0][5] & Protocol.ON_GROUND != 0), "the game puts who and how together: %s" % [whole])
 	# A helper of another one's felling is told as one (HELPING): their blows leave the way the tree falls
 	# to the lead's (TreeHits.hit `leads`).

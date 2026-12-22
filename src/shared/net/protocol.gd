@@ -42,7 +42,8 @@ extends RefCounted
 ## 20: who is not seen in the dark is not told of (Sight): a shape has no name and a number made up for the player told
 ## (PERSON's last field says whose it was once they are known), and music from the dark has a place of its own (MUSIC_AT).
 ## 21: what the player's game keeps its map of the world under (the welcome's `map`), and the chunks told whole (SEEN).
-const VERSION := 21
+## 22: the peaceful circle: the welcome's `start`, the protection after a death in FIGHT, flag SAFE in PEOPLE.
+const VERSION := 22
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -81,7 +82,8 @@ const HELLO := "hello"
 ## this player before protocol 16 (OldKeys.hide)]. The reply is the welcome: {"ok": true, "id",
 ## "name" (as the server took it), "title" (the server's name), "seed",
 ## "settings", "mods" (the bundles of the world, in order), "materials" (the ids in the
-## order the cells are numbered), "spawn", "at" (where the character is), "map" (WorldStore.map_name: what
+## order the cells are numbered), "spawn", "start" (the columns the peaceful circle and its kept land go round,
+## Peace.spots; none in a world without one), "at" (where the character is), "map" (WorldStore.map_name: what
 ## the player's game keeps its map of this world under, on their device)}; or the
 ## refusal {"ok": false, "why": one of the reasons below}, after which the server closes.
 const ENTER := "enter"
@@ -599,7 +601,7 @@ const PERSON := "person"
 ## make ("" none, Gestures), the dye of their kite (Kites.dye_of, "" its own colours) while it
 ## is up (flag KITE_UP); flag HELPING: they help another one's work (Crews), so their axe's
 ## blows do not decide the way a tree falls (TreeHits.fall), the lead's do; flag DRAWING: they draw the weapon
-## that shoots in their hand (ActionsFight.draw)], …].
+## that shoots in their hand (ActionsFight.draw); flag SAFE: nobody may hit them now (Fights.safe)], …].
 const PEOPLE := "people"
 const MOVING := 1
 const SWIMMING := 2
@@ -607,6 +609,7 @@ const ON_GROUND := 4
 const KITE_UP := 8
 const HELPING := 16
 const DRAWING := 32
+const SAFE := 64
 ## Another player went out of the zone, out of the world or into the dark: [id].
 const PERSON_GONE := "person_gone"
 ## Who sleeps, told to a player while they sleep and once when they wake ([] then):
@@ -667,7 +670,8 @@ const SQUARES := "squares"
 ## The squares the player and their team hold and may hold: [used, budget]; when changed.
 const LAND := "land"
 ## Fighting (Fights.view): [the server's mode "off" | "land" | "all", whole minutes of the
-## player's protection as a newcomer left, whole seconds of their fight left]; when changed.
+## player's protection as a newcomer left, whole seconds of their fight left, whole seconds of
+## their protection after a death left]; when changed.
 const FIGHT := "fight"
 ## A chunk of the world made, for the client's copy (С3.2; over a socket): [key, size,
 ## bytes], the record WorldGen.pack gives as var_to_bytes, zstd (`size` its length

@@ -355,7 +355,7 @@ func add_bot(name: String) -> Account:
 	a.link.who.looks = Looks.random(RandomNumberGenerator.new())
 	a.link.who.start_bag()
 	a.link.who.teleport(world_info.spawn)
-	a.link.who.find_home(session.placed)
+	a.link.who.find_home(session.placed, world_info.spawn)
 	session.teams.seen(a.id, a.name)
 	accounts[a.key] = a
 	if not wild:

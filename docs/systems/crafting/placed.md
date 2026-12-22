@@ -62,7 +62,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `CAMP_REACH` cells, `camp_spot`: first at the spawn's level, then within `CAMP_RISE` levels, then at any;
   first only under the open sky, nothing `CAMP_SKY` levels over it or along the view's line south of it,
   `_open_above`, so no crown hides it; none in the benchmark's world, `BenchLand.starts_camp`); nobody set it
-  down (no `by`), so a server tells every player of it wherever they are (`of_start_camp`).
+  down (no `by`), so a server tells every player of it wherever they are (`of_start_camp`), and there that camp is
+  everyone's and nobody takes it away (`camp_things`, [respawn-pvp.md](../territory/respawn-pvp.md)).
   The button «Give tools» («Testing») gives `Items.best_kit`: the best tool of each class, light and the
   biggest bag for the back, put on at once. The signals `added`, `removed`, `lit_changed`, `fuel_changed`,
   `cell_changed`; on a client's copy also `renewed` (a thing known from afar told in full, or found to be of the player's

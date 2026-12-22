@@ -451,6 +451,8 @@ func _run_game_joins() -> void:
 		_check(main.world.get_cell(floori(at.x / WorldData.CELL), floori(at.y / WorldData.CELL) - 1, floori(at.z / WorldData.CELL))
 			== server.session.world.get_cell(floori(at.x / WorldData.CELL), floori(at.y / WorldData.CELL) - 1, floori(at.z / WorldData.CELL)),
 			"the cells are the server's")
+		_check(main.land.peace.on() and main.land.peace.spots == server.session.peace.spots,
+			"the peaceful circle of the game goes round the server's start and its camp: %s" % [main.land.peace.spots])
 		# The ring at LOAD_RANGE never comes (the server sends its zone): waited for, the
 		# best of it on the screen kept every other chunk from being built (2026-11-10, a
 		# phone held upright stood at half the loading).
@@ -940,6 +942,9 @@ func _restart(ground: Vector3i, dug_at: int, things: int, dir: String) -> void:
 		"and this run's mark takes its place")
 	_check(server.session.world.get_cell(ground.x, ground.y, ground.z) == dug_at and server.session.placed.things.size() == things,
 		"the cell dug and the things placed are as they were (%d things)" % server.session.placed.things.size())
+	var start: Vector2 = server.session.peace.spots[0]
+	_check(meta.get("start") == [start.x, start.y] and Vector2(server.spawn.x, server.spawn.z).distance_to(start * WorldData.CELL) < 1.0
+		and server.session.peace.spots.size() == 3, "the world starts where it did, its campfire and chest known for the start's: %s" % [meta.get("start")])
 	var p: Array = WorldStore.read_json_at(dir + "/" + ServerStore.player_file(anya.key)).get("position", [0, 0, 0])
 	var left_at := Vector3(p[0], p[1], p[2])
 	var again := _bot("Аня", anya.device, PASSWORD, MOVED)

@@ -226,6 +226,22 @@ func room_door() -> bool:
 ## The cells of stroke `s` sorted (Plans.sort) with its earthwork (Plans.earthwork):
 ## {"fit", "blocked", "hanging", "fill" (the soil under it)}.
 func _sorted(s: Dictionary, cells: Array[Vector3i]) -> Dictionary:
+	return _off_start(_sort_stroke(s, cells))
+
+
+## `out` (Plans.sort) with the cells on the start's own land (Peace.keeps), where nothing is built, blocked.
+func _off_start(out: Dictionary) -> Dictionary:
+	var peace = game.land.peace if game.land != null else null
+	if peace == null or not peace.on():
+		return out
+	var kept: Array = out.fit.filter(func(c: Vector3i) -> bool: return peace.keeps(c))
+	if not kept.is_empty():
+		out.fit = out.fit.filter(func(c: Vector3i) -> bool: return not peace.keeps(c))
+		out.blocked = out.blocked + kept
+	return out
+
+
+func _sort_stroke(s: Dictionary, cells: Array[Vector3i]) -> Dictionary:
 	if Plans.is_road(chosen()):
 		var p: Vector3 = game.player.position
 		return game.plans.road_cells(game.actions, game.character, s.plan, s.first, s.last, thick, Vector2(p.x, p.z))

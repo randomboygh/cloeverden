@@ -6,6 +6,7 @@ extends "res://src/shared/game/placed_kinds.gd"
 
 const Content := preload("res://src/shared/content/content.gd")
 const Starts := preload("res://src/shared/content/starts.gd")
+const Peace := preload("res://src/shared/game/peace.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 ## How far (cells) from its own spot a thing of the start's camp is set down when that
@@ -346,13 +347,20 @@ func stands_on(e: Dictionary) -> Array[Vector3i]:
 
 
 ## Whether the land lets `who` do `action` (Territory.ACTIONS) with thing `e`: every rule of a thing set down asks
-## it here. A word to them if not, none when `silent`.
+## it here. A word to them if not, none when `silent`. The camp of a server's start is everyone's, so nobody takes it
+## away, moves it or puts its fire out (Peace.is_camp); what a player set down by it before is still theirs to take.
 func lets(who, e: Dictionary, action: String, silent := false) -> bool:
-	if territory == null or territory.squares.is_empty():
+	if territory == null:
+		return true
+	if action == "build" and territory.peace != null and territory.peace.is_camp(e):
+		if not silent:
+			who.nag("claim", "[the_start_camp_is_everyones]")
+		return false
+	if territory.squares.is_empty():
 		return true
 	var cell: Vector3i = territory.cell_of(stands_on(e), e.get("by", 0))
 	if not silent:
-		return territory.may(who, cell, action)
+		return territory.owner_lets(who, cell, action)
 	var id: Variant = who.get("id")
 	return territory.allowed(territory.claim_at(cell), id if id is int else 0, action)
 
@@ -628,11 +636,24 @@ func start_camp(at: Vector3) -> void:
 
 
 ## Whether thing `e` is of the camp of the start (start_camp), which nobody set down, by `home` (world units): where
-## every player comes back to beside its campfire (Character.find_home).
-static func of_start_camp(e: Dictionary, home: Vector3) -> bool:
+## every player comes back to beside its campfire (Character.find_home), at most `across` cells east or south of it.
+static func of_start_camp(e: Dictionary, home: Vector3, across := CAMP_ACROSS) -> bool:
 	return not e.has("by") and home.is_finite() \
-		and maxf(absf(e.cell.x - home.x / CELL), absf(e.cell.z - home.z / CELL)) <= CAMP_ACROSS \
+		and maxf(absf(e.cell.x - home.x / CELL), absf(e.cell.z - home.z / CELL)) <= across \
 		and Starts.START.camp.any(func(c: Dictionary) -> bool: return c.item == e.item)
+
+
+## The things of the camp of the start still standing round column `at` (cells), where newcomers come in: no farther than
+## start_camp puts them, so another fire nobody set down (a travellers' camp) is none of it.
+func camp_things(at: Vector2) -> Array[Dictionary]:
+	var far := 0
+	for c: Dictionary in Starts.START.camp:
+		far = maxi(far, maxi(absi(int(c.at[0])), absi(int(c.at[1]))))
+	var out: Array[Dictionary] = []
+	for e: Dictionary in things:
+		if of_start_camp(e, Vector3(at.x, 0.0, at.y) * CELL, far + CAMP_REACH + 1):
+			out.append(e)
+	return out
 
 
 ## The north-west cell of the free level two by two cells nearest to column `want`
