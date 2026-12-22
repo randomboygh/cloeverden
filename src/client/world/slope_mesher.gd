@@ -207,18 +207,52 @@ static func crease_flip(p: PackedFloat32Array) -> bool:
 	return p.size() > WorldData.PATCH_DIAG and int(p[WorldData.PATCH_DIAG]) & 1 == 0
 
 
+## A slope's surface made once at the origin by its patch and its cuts, for every cell of that shape: its vertices, and
+## which of them belong to the walls across its cut corners and to the level part in the bed's material.
+class Surface extends RefCounted:
+	var mesh := MeshBuffers.new()
+	var walls := PackedInt32Array()
+	var bed := PackedInt32Array()
+
+
+## What tells those vertices while the surface is made, in place of a material's UV2.
+const TOP_MARK := Vector2(0, 0)
+const WALL_MARK := Vector2(1, 0)
+const BED_MARK := Vector2(2, 0)
+
+
+## The surface of patch `p` with corners `cuts` cut, its grid `hs`, `ns` of `steps` (patch_grid); `on_bed`: with a level
+## part in the bed's material.
+static func _make_surface(p: PackedFloat32Array, hs: PackedFloat32Array, ns: PackedVector3Array, steps: Vector2i, cuts: int,
+		on_bed: bool) -> Surface:
+	var out := Surface.new()
+	var level := _level_points(p, steps) if on_bed else PackedByteArray()
+	if cuts == 0:
+		_surface(out.mesh, Vector3.ZERO, hs, ns, steps, TOP_MARK, crease_flip(p), level, BED_MARK)
+	else:
+		_cut_surface(out.mesh, Vector3.ZERO, hs, ns, cuts, TOP_MARK, WALL_MARK, crease_flip(p), level, BED_MARK)
+	var marks := out.mesh.uv2s
+	for k in marks.size():
+		if marks[k] == WALL_MARK:
+			out.walls.append(k)
+		elif marks[k] == BED_MARK:
+			out.bed.append(k)
+	return out
+
+
 ## A cell with a sloping top: the smooth surface of its patch, cut where its corners
 ## are cut (with a wall up to the surface there), side walls up to the surface where
 ## nothing covers them (a trunk beside, `trunks` (1 << d), does not: it is thinner than
 ## its cell), and the bottom if open. The grids of the patches met before in the same
 ## job are taken from `grids` (steps -> {patch: grid}), which keeps the new ones: the
 ## same slope comes back many times along a hillside (optimization row 10, WORLD-5A). So do
-## the surfaces themselves, made once at the origin and copied (`grids` &"surfaces",
-## [patch, cuts, materials] -> MeshBuffers; row 11, WORLD-5C): a cut surface costs some 30
-## triangles clipped one by one.
+## the surfaces themselves, made once at the origin by their shape and copied (`grids` &"surfaces",
+## [patch, cuts, on a bed] -> Surface; row 11, WORLD-5C): a cut surface costs some 30
+## triangles clipped one by one; the material, what lies round it and its contact shadow are set on the copy.
+## `edges` and `shade`: the contact shadow of the walls that rise beside the top (ChunkMesher._slope_shade).
 static func slope_faces(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: PackedByteArray, nb: PackedByteArray,
 		side_offsets: PackedInt32Array, i: int, dy: int, base: Vector3, m: int, around: float, cuts: int,
-		trunks := 0, grids := {}) -> void:
+		trunks := 0, grids := {}, edges := 0, shade := 0) -> void:
 	var p := patch(c, sh, i, dy, side_offsets[4])
 	var steps := _patch_steps(p, cuts)
 	var known: Variant = grids.get(steps)
@@ -230,27 +264,28 @@ static func slope_faces(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: 
 		grid = patch_grid(p, 0.0, steps)
 		known[p] = grid
 	var hs: PackedFloat32Array = grid[0]
-	var ns: PackedVector3Array = grid[1]
 	var white := Color(1, 1, 1)
-	var top := Vector2(pack(m * 3, 0, SLOPE), around)
 	# The level part of an outer corner on the diagonal in the bed's material (see
 	# level_bed_material), on its own copies of the grid's points.
 	var bed := level_bed_material(c, i, dy, side_offsets[4], p)
-	var level := _level_points(p, steps) if bed >= 0 else PackedByteArray()
-	var bed_packed := Vector2(pack(bed * 3, 0, SLOPE), float(NO_TILES)) if bed >= 0 else Vector2.ZERO
-	# The surface as made before in the job at the same patch, cuts and materials, moved to `base` (WORLD-5C).
+	# The surface as made before in the job at the same patch and cuts, moved to `base` in its own material (WORLD-5C).
 	var made: Dictionary = grids.get_or_add(&"surfaces", {})
-	var key := [p, cuts, top, bed_packed]
-	var surface: MeshBuffers = made.get(key)
+	var key := [p, cuts, bed >= 0]
+	var surface: Surface = made.get(key)
 	if surface == null:
-		surface = MeshBuffers.new()
-		if cuts == 0:
-			_surface(surface, Vector3.ZERO, hs, ns, steps, top, crease_flip(p), level, bed_packed)
-		else:
-			_cut_surface(surface, Vector3.ZERO, hs, ns, cuts, top, Vector2(pack(m * 3 + 1, 0, SLOPE), float(NO_TILES)),
-				crease_flip(p), level, bed_packed)
+		surface = _make_surface(p, hs, grid[1], steps, cuts, bed >= 0)
 		made[key] = surface
-	buf.append(base, surface)
+	var start := buf.uv2s.size()
+	buf.append_as(base, surface.mesh, Vector2(pack(m * 3, edges, SLOPE), around), shaded(white, shade))
+	if not surface.walls.is_empty():
+		var wall := Vector2(pack(m * 3 + 1, 0, SLOPE), float(NO_TILES))
+		for k in surface.walls:
+			buf.uv2s[start + k] = wall
+			buf.colors[start + k] = white
+	if bed >= 0:
+		var packed := Vector2(pack(bed * 3, edges, SLOPE), float(NO_TILES))
+		for k in surface.bed:
+			buf.uv2s[start + k] = packed
 	var own := _corner_heights(sh, i, dy)
 	for d in [0, 1, 3, 4, 5]:
 		var nm := nb[d]

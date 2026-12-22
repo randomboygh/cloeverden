@@ -6,12 +6,13 @@
 # z south of the spawn, in cells; turn 0..3 as Placed.put. tests/unit/content_test.gd checks every id here is
 # a record of some mod (an item, a tree, a bush, a plant or a creature).
 
-# What the code puts by a role of its own: the house's windows and stairs, the manor's fence, gate, stairs and
+# What the code puts by a role of its own: the house's windows, the manor's fence, gate and
 # signpost, the notice board and signposts of the paths, the door of the furniture, the wreathed doors, the logs
-# of the woodpile, the cacti of the oasis, the squirrel that gets a tree to climb.
+# of the woodpile, the cacti of the oasis, the squirrel that gets a tree to climb. `old_stairs`: what the stairs of
+# the two houses were before they were blocks (2026-12-22), which a world saved then has.
 things:
   window: tools:window
-  stairs: tools:stairs
+  old_stairs: tools:stairs
   fence: tools:fence
   gate: tools:gate
   signpost: tools:signpost

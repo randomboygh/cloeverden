@@ -212,7 +212,11 @@ by the `content` mark (below), the numbers in chunks by `numberings`.
   the first tree species or bush type, or no biome. The old ids of items, recipes and materials are the
   records' field `was` (`Content.canon`, read by `Items.canon`, `Crafting.canon`, `Mat.remap`); there are no
   rename tables in code (audit DATA-11). `was_count` counts only an old id of another name: a thing moved to
-  another mod (`tools:planks` → `materials:planks`) is one for one.
+  another mod (`tools:planks` → `materials:planks`) is one for one;
+- the stairs of the demo and test worlds' houses, things (`tools:stairs`) in a world saved before 2026-12-22 and blocks
+  of steps in the ground the generator makes now, are left out as the things are read (`Session.still_set`: those on
+  the plan's `old_stairs` columns). One a player set down (`by`) stays, and so do those in a chunk the save keeps, whose
+  cells are the old ones (`session_test` `_test_old_stairs`).
 
 **Limits.** A world's set of bundles changes only by the arrival of supplementing bundles; a bundle with
 cells or beasts an old world will not see. A renamed record lists the old ids in its field `was` (no code

@@ -1281,19 +1281,32 @@ func _test_ground_sites(gen) -> void:
 		"the house of the test world has walls, two floors, a door, windows, a stair hole and a roof")
 	var things: Array = gen.plan_things().filter(func(t: Array) -> bool:
 		return h.grow(1).has_point(Vector2i(t[1].x, t[1].z))).map(func(t: Array) -> String: return t[0])
-	_check(things.count("tools:window") == TestGround.HOUSE_WINDOWS.size() and things.count("tools:stairs") == storey
+	_check(things.count("tools:window") == TestGround.HOUSE_WINDOWS.size()
 		and things.has("tools:door") and things.has("tools:door_2x3") and things.count("tools:window_1x2") == 2
 		and things.has("tools:window_3x2") and things.has("tools:fireplace") and things.has("tools:wide_cupboard")
 		and things.has("tools:wooden_bed") and things.count("tools:lantern") == 4,
-		"the house of the test world has its windows and doors of every size, stairs, a fireplace, furniture and lanterns")
+		"the house of the test world has its windows and doors of every size, a fireplace, furniture and lanterns")
 	# The manor: its rooms dressed, its stores filled, its gate and its signpost.
 	var manor: Array = gen.plan_things().filter(func(t: Array) -> bool:
 		return TestGround.MANOR.has_point(Vector2i(t[1].x, t[1].z)))
 	var held := manor.filter(func(t: Array) -> bool: return t.size() > 4 and t[4] is Dictionary and not t[4].get("items", []).is_empty())
 	var kinds: Array = manor.map(func(t: Array) -> String: return t[0])
-	_check(kinds.has("tools:iron_bed") and kinds.has("tools:gate") and kinds.count("tools:stairs") == TestGround.MANOR_STOREY
-		and kinds.has("tools:brick_stove") and held.size() >= 10,
+	_check(kinds.has("tools:iron_bed") and kinds.has("tools:gate") and kinds.has("tools:brick_stove") and held.size() >= 10,
 		"the manor of the test world has its rooms dressed (%d things), its stores filled (%d)" % [manor.size(), held.size()])
+	# The stairs of both houses are blocks, walked up past what stands and hangs there.
+	var yard: Rect2i = TestGround.MANOR
+	gen.generate_area(WorldData.chunk_key(yard.position.x, yard.position.y), WorldData.chunk_key(yard.end.x, yard.end.y) + Vector2i.ONE)
+	var placed := _placed(w)
+	for t: Array in gen.plan_things():
+		if h.has_point(Vector2i(t[1].x, t[1].z)) or yard.has_point(Vector2i(t[1].x, t[1].z)):
+			placed.put_plan(t)
+	var steps := {}
+	for c: Vector3i in w.forms:
+		if WorldData.form_kind(w.forms[c]) == WorldData.FORM_STAIRS and (h.has_point(Vector2i(c.x, c.z)) or yard.has_point(Vector2i(c.x, c.z))):
+			steps[c] = w.forms[c] >> 2 & 3
+	var barred := _unclimbed(w, steps)
+	_check(steps.size() == storey + TestGround.MANOR_STOREY and barred.is_empty(),
+		"the stairs of the test world's house and manor (%d steps) are walked up: %s" % [steps.size(), barred])
 	# The straight descent: the entrance on the meadow's level, ten high, under its
 	# mound; a level lower each five cells; the bottom level at its end.
 	var d: Vector2 = TestGround.DESCENT
