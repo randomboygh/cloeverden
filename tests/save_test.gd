@@ -4926,6 +4926,7 @@ func _run_start() -> void:
 	main = await _start()
 	_check(not main.save.has_save, "a new world has no save")
 	# The newcomer's lines know one just made: the client is told when their life began.
+	main.hud.next_step.look_again()
 	_check(main.character.born >= 0.0 and main.hud.next_step._left > 0.9,
 		"a newcomer's first day is counted from their first look at the world: born %s, %s of it left" % [main.character.born, main.hud.next_step._left])
 	_check(main.hud.book_hint._newborn(), "and all that comes over them is news")

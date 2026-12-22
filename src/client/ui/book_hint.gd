@@ -244,7 +244,8 @@ func _wake() -> void:
 
 ## Whether the character has just been made.
 func _newborn() -> bool:
-	return game.character.deaths == 0 and float(game.character.life.get("walked", 0.0)) < NEWBORN
+	var c = game.character
+	return c.deaths == 0 and float(c.life.get("walked", 0.0)) < NEWBORN
 
 
 func _set_in(to: float) -> void:
