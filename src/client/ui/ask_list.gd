@@ -128,7 +128,7 @@ func face_of(id: int) -> Variant:
 	if others == null or not others.people.has(id):
 		return null
 	var f = others.people[id].figure
-	var sheet = f.get("sheet") if f != null else null
+	var sheet = f.get("whole") if f != null else null
 	if sheet == null or sheet.texture == null:
 		return null
 	var at: Vector3i = sheet.frame_at("s", "idle", 0.0) if sheet.animations.has("idle") else Vector3i.ZERO

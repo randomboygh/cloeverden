@@ -29,7 +29,10 @@ var animations: Dictionary
 var outline: bool
 var soles: Dictionary
 var texture: ImageTexture
+## The columns the texture has, from column `first` on: all of them, or a few (Figure.only). Every other column's
+## number (an animation's frames, spots, tips, shifts) counts from the whole sheet's first.
 var columns := 1
+var first := 0
 ## Where the lights held burn in each frame they show in: {Vector2i(column, row): their
 ## pixels in the frame, one a hand, as Vector3i(x, y, 1 when the hand holds it behind
 ## the body else 0)} (see Figure).
@@ -91,9 +94,10 @@ func frame_uv(dir: String, anim: String, t: float) -> Vector4:
 	var f := frame_at(dir, anim, t)
 	var w := 1.0 / columns
 	var h := 1.0 / directions.size()
+	var x := f.x - first
 	if f.z == 1:
-		return Vector4((f.x + 1) * w, f.y * h, -w, h)
-	return Vector4(f.x * w, f.y * h, w, h)
+		return Vector4((x + 1) * w, f.y * h, -w, h)
+	return Vector4(x * w, f.y * h, w, h)
 
 
 ## The frame to show (see frame_uv): its column, its row and 1 when it is shown

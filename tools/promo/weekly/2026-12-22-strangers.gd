@@ -17,9 +17,9 @@ static var SHOTS := {
 		"looks": {"build": "thin", "figure": "curvy", "skin": 1, "hair": "long", "hair_colour": 6, "eyes": 3, "face": "freckles"},
 		"wear": ["tools:fiber_hat", "tools:linen_shirt", "tools:kilt", "tools:sandals", "tools:shell_beads"],
 		"wear_dyes": {"body": "plants:dye_red", "legs": "plants:dye_blue"},
-		"bag": true, "sea_bottle": "Hello from the far shore!", "sea_cast": true, "run_up": 75,
-		"walks": [[-72, -28, [-8, -1]], [-12, 50, [0, 0]]],
-		"does": [[-20, "hold", "resources:post_bottle"], [60, "throw"], [92, "gesture", "wave", 48]],
+		"bag": true, "sea_bottle": "Hello from the far shore!", "sea_cast": true, "cast_frame": 51, "run_up": 75,
+		"walks": [[-72, -28, [-8, -1]], [-12, 48, [0, 0]]],
+		"does": [[-20, "hold", "resources:post_bottle"], [92, "gesture", "wave", 48]],
 		"eye": {"at": [-2.5, -1], "walks": [[0, 74, [3.5, -1]]]}, "frames_every": 150}),
 	# A bottle the sea brought, a sheet of notes in it (#1524): its tune heard, then played on a pipe.
 	"strangers-tune": CLIP.merged({"time": 0.36, "season": 1, "weather": "clear", "place": "sea_palms",

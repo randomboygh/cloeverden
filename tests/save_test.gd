@@ -25,6 +25,7 @@ const Crafting := preload("res://src/shared/content/crafting.gd")
 const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
+const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
@@ -184,6 +185,103 @@ func _held_props(main: Node) -> void:
 	_cut_cells(main)
 	main.build.leave()
 	await _frames(2)
+
+
+## A ready blueprint held in the build mode shows as its ghost (CopyGhost) from the press to the release, under a real
+## finger and under the mouse's button, also while it is taken from cell to cell (2026-12-22: one on a foundation did
+## not show under a finger at all, 35 of 50 did not, and with a mouse any copy showed one frame in seven).
+func _held_blueprint(main: Node) -> void:
+	var was_touch: bool = main.controls.touch
+	var was_size := root.size
+	root.size = Vector2i(1280, 720)
+	await _frames(3)
+	main.build.enter("materials:planks")
+	main.build.set_copying(true)
+	main.build.set_copy_tab("home")
+	main.build.choose_ready("core:house")
+	_check(not main.build.copy_turned().get("down", []).is_empty(), "the house has a foundation")
+	for touch in [true, false]:
+		main.controls.set_touch(touch)
+		var how := "under a finger" if touch else "with the mouse"
+		var pos := Vector2(500, 250)
+		var press := _touch if touch else _mouse
+		press.call(pos, true)
+		# A finger waits a moment for a second one (CameraGestures), then the ghost is meshed.
+		var until := Time.get_ticks_msec() + 10000
+		while not main.plan_view.copy_shown() and Time.get_ticks_msec() < until:
+			await process_frame
+		_check(main.plan_view.copy_shown(), "a blueprint held %s shows" % how)
+		var shown := 0
+		var over := {}
+		for i in 90:
+			pos += Vector2(2.0, 0.8)
+			if touch:
+				var drag := InputEventScreenDrag.new()
+				drag.position = pos
+				drag.relative = Vector2(2.0, 0.8)
+				Input.parse_input_event(drag)
+			else:
+				_mouse_to(pos)
+			await process_frame
+			shown += int(main.plan_view.copy_shown() and main.plan_view.is_visible_in_tree())
+			over[main.build.paste_at(pos)] = true
+		_check(shown == 90 and over.size() > 3, "and on every frame while it goes over %d cells: %d of 90" % [over.size(), shown])
+		main.controls.cancel_stroke()
+		press.call(pos, false)
+		await _frames(3)
+		_check(not main.plan_view.copy_held(), "let go %s, it is gone" % how)
+	_check(main.plans.cells.is_empty(), "a stroke called off lays nothing")
+	# Over a pond two deep it lies on the water, its foundation going down through it, one with none on the bed: a bridge
+	# held over the middle of its river went to the bottom, most of it red (2026-12-22).
+	var me := Vector3i((main.player.position / WorldData.CELL).floor())
+	var pond := Vector3i.MAX
+	var over := Vector2.ZERO
+	for i in 17 * 13:
+		# The first ground seen from here with nothing before it: no crown, no wall.
+		var c := me + Vector3i(i % 17 - 8, 0, i / 17 - 14)
+		c.y = main.world.surface_y(c.x, c.z) - 1
+		over = main.view.screen_of((Vector3(c) + Vector3(0.5, 1.0, 0.5)) * WorldData.CELL)
+		if main.controls.pick(over).get("cell") == c:
+			pond = c
+			break
+	_check(pond != Vector3i.MAX, "some ground is seen from here")
+	var was := {}
+	for x in range(-3, 4):
+		for z in range(-3, 4):
+			for y in range(-2, 4):
+				var c := pond + Vector3i(x, y, z)
+				was[c] = main.world.get_cell(c.x, c.y, c.z)
+				main.world.set_cell(c.x, c.y, c.z, Mat.STONE if y == -2 else Mat.WATER if y < 1 else Mat.AIR)
+	var levels := []
+	for id: String in ["core:house", "core:street"]:
+		main.build.set_copy_tab(Blueprints.get_record(id).kind)
+		main.build.choose_ready(id)
+		levels.append((main.build.paste_at(over) as Vector3i).y + int(main.build.copy_turned().sunk) - 1)
+	_check(levels == [pond.y, pond.y - 2], "over water a house stands on its surface, a street goes to the bed: %s, the water %d" % [levels, pond.y])
+	for c: Vector3i in was:
+		main.world.set_cell(c.x, c.y, c.z, was[c])
+	main.build.set_copying(false)
+	main.build.leave()
+	main.controls.set_touch(was_touch)
+	root.size = was_size
+	await _frames(3)
+
+
+func _mouse(pos: Vector2, down: bool) -> void:
+	_mouse_to(pos)
+	var b := InputEventMouseButton.new()
+	b.button_index = MOUSE_BUTTON_LEFT
+	b.position = pos
+	b.global_position = pos
+	b.pressed = down
+	Input.parse_input_event(b)
+
+
+func _mouse_to(pos: Vector2) -> void:
+	var m := InputEventMouseMotion.new()
+	m.position = pos
+	m.global_position = pos
+	Input.parse_input_event(m)
 
 
 ## A note hung on the trunk of a thick oak is drawn out of its bark (BarkHang) and found by a tap there, not in its cell;
@@ -2086,6 +2184,76 @@ func _cancel_twice() -> void:
 	WorldStore.new(ROOT).erase()
 
 
+## «Бросить в море» in the bag, once the server took the bottle (InventoryWindow._threw, Props.cast, Player.throw): the
+## player turns to the sea and swings the arm, the bottle in the hand in place of what it holds until the strike; then
+## the bottle flies and the sheet of what the hands hold shows again, in the figure's reflection too. A swing cut short
+## lets the bottle go at once; one the server did not take is not thrown. The reflection follows what is held as well.
+func _run_throw() -> void:
+	var p = main.player
+	var bottle := "resources:sealed_bottle"
+	var to: Vector3 = p.position + Vector3(4.0 * WorldData.CELL, 0.0, 0.0)
+	main.hud.bag._threw(false, to, bottle)
+	_check(p.work_kind == "" and p._loosed.is_null(), "a bottle the server did not take is not thrown")
+	# The player's picture in the water, as WaterEffects keeps one (none is there: no water is near).
+	var water = main.effects.water
+	var level: int = water.level
+	var mirror := MeshInstance3D.new()
+	mirror.material_override = ShaderMaterial.new()
+	mirror.set_meta("level", p.position.y)
+	water.add_child(mirror)
+	water.level = 2
+	water._look = INF
+	water._mirrors[p.sprite] = mirror
+	var mirrored := func() -> bool: return mirror.material_override.get_shader_parameter("sprite_texture") == p.sheet.texture
+	var facing: String = p.facing
+	p.facing = "n"
+	main.hud.bag._threw(true, to, bottle)
+	_check(p.work_kind == p.THROW and p.facing == "e" and main.controls.cooldown > 0.0 and not p._loosed.is_null(),
+		"thrown, the player turns to the sea, the hands are busy and the bottle has not left them yet")
+	var in_hand := false
+	var in_water := false
+	var gone_at := -1.0
+	var flew := []
+	var from := Time.get_ticks_msec()
+	while p.work_kind == p.THROW and Time.get_ticks_msec() - from < 20000:
+		await process_frame
+		if p.sheet != p.whole:
+			in_hand = in_hand or p.anim == p.THROW and p.sheet.first == p.Figure.data().works[p.THROW].columns[0]
+			in_water = in_water or mirrored.call()
+		if gone_at < 0.0 and p._loosed.is_null():
+			gone_at = p._work_time / p.work_length
+			flew = main.props._flying.filter(func(f: Array) -> bool: return f[0] == bottle)
+	_check(in_hand and in_water, "the bottle shows in the hand as the arm swings (%s), and in the water (%s)" % [in_hand, in_water])
+	_check(gone_at >= 0.5 and gone_at < 0.95, "it leaves the hand at the strike, half the swing on (%.2f)" % gone_at)
+	_check(flew.size() == 1 and Vector2(flew[0][1].x - to.x, flew[0][1].z - to.z).length() < 0.01, "and flies where the sea is: %s" % [flew])
+	await _frames(2)
+	_check(p.sheet == p.whole and p.sheet.first == 0 and mirrored.call(), "then the hands' own sheet shows again, in the water too")
+	main.hud.bag._threw(true, to, bottle)
+	from = Time.get_ticks_msec()
+	while p.sheet == p.whole and Time.get_ticks_msec() - from < 20000:
+		await process_frame
+	_check(p.sheet != p.whole and not p._loosed.is_null() and not p.throw({}, 0.7, to, Callable()), "a second bottle waits while one is in the hand")
+	p.work_kind = ""
+	_check(p._loosed.is_null() and p.sheet == p.whole and main.props._flying.any(func(f: Array) -> bool: return f[0] == bottle and not flew.has(f)),
+		"a swing cut short lets the bottle go at once")
+	var was = p.whole
+	var held: Dictionary = p.held
+	p.hold({}, main.hands.look("tools:stone_axe"), "right")
+	from = Time.get_ticks_msec()
+	while p.whole == was and Time.get_ticks_msec() - from < 20000:
+		await process_frame
+	await _frames(2)
+	_check(p.sheet != was and mirrored.call(), "a thing taken in the hand shows in the water too")
+	p.hold(held.left, held.right, held.active)
+	p.facing = facing
+	main.controls.cooldown = 0.0
+	water._mirrors.erase(p.sprite)
+	water._look = 0.0
+	water.level = level
+	mirror.queue_free()
+	await _frames(2)
+
+
 func _run_start() -> void:
 	WorldStore.new(ROOT).erase()
 	main = await _start()
@@ -2552,6 +2720,7 @@ func _run_clear_data() -> void:
 		"wiping all data leaves nothing but the logs")
 	WorldStore.erase_dir(wipe)
 	await _pointer_hint(main)
+	await _run_throw()
 	await _auto_tool(main)
 	await _tap_walk(main)
 	await _marker_walk(main)
@@ -2575,6 +2744,7 @@ func _run_clear_data() -> void:
 	await _large_interface(main)
 	await _photo_mode(main)
 	await _held_props(main)
+	await _held_blueprint(main)
 	await _hung_on_trunk(main)
 	await _body_by_button(main)
 	await _press_on_field(main)

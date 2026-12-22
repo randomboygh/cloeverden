@@ -260,7 +260,7 @@ func _keep_clocks(i: int) -> void:
 ## What the player does, or is done with the interface, from frame `i` (`does`): [frame, what, ...], what being "hold"
 ## item (in the right hand; "" nothing), "wear" slot, item and dye, "reach" [x, z], "gesture" name and frames, "say"
 ## words and frames, as the company's; "lay" item [x, z] (it lies there, as dropped), "take" (what lies by them is picked up from here on,
-## nothing before); "throw" (the bottle of `sea_cast` into the sea); "note" (the hung note nearest opens), "tune"
+## nothing before); "note" (the hung note nearest opens), "tune"
 ## number (a sheet of notes opens), "shut" (that window closes); "tap" text and frames (a finger on the button that
 ## shows it, a `[key]` or a tooltip's, let go after them); "ask" name (that one of the company asks to trade);
 ## "trade" [name, mine, theirs, i agree, they agree] (the trade as the server tells it, things as [item, count], mine
@@ -300,9 +300,6 @@ func _player_does(i: int, d: Array) -> void:
 			main.session.actions.drops_changed.emit(WorldData.chunk_key(c.x, c.z))
 		"take":
 			main.settings.set_value("pickup", WorldActions.PICKUP_ALL)
-		"throw":
-			main.hud.bag._cast(cast_slot)
-			cast_slot = -1
 		"note":
 			var near := Vector3i.ZERO
 			var best := INF

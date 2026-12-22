@@ -30,6 +30,7 @@ const TrophyBoard := preload("res://src/client/view/trophy_board.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
+const SeaPost := preload("res://src/shared/game/sea_post.gd")
 const Bees := preload("res://src/client/game/bees.gd")
 const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
 const DropGlints := preload("res://src/client/game/drop_glints.gd")
@@ -1810,6 +1811,37 @@ func fly_shot(shot: Array, later := 0.0) -> void:
 	# Into the water: a splash and rings where it lands.
 	if game.effects != null and game.effects.water != null:
 		tween.tween_callback(game.effects.ring.bind(to + Vector3(0.0, 1.0, 0.0), true))
+
+
+## A bottle thrown into the sea (SeaPost): seconds of the arm's swing, seconds it flies, how high over the straight way
+## to the water it goes (cells), and how far from the thrower it may come down (world units over the ground: another
+## player's game says where).
+const CAST_SWING := 0.7
+const CAST_TIME := 0.9
+const CAST_ARC := 2.5
+const CAST_FAR := 8.0
+
+
+## `figure` (Player: the player's own, or another's, Others) throws bottle `kind` ("": the one the sea carries, as
+## another player's game does not name it) into the sea over ground point `to` (world units): it turns to the water and
+## swings its arm, the bottle in its hand until the strike (Player.throw), then the bottle flies there (fly_shot).
+func cast(figure, to: Vector3, kind := "") -> void:
+	if kind == "":
+		for id: String in Items.IDS:
+			if SeaPost.sealed(id):
+				kind = id
+				break
+	if kind == "" or Vector2(to.x - figure.position.x, to.z - figure.position.z).length() > CAST_FAR:
+		return
+	to.y = (game.world.sea_level + 1.1) * CELL
+	figure.throw(game.hands.look(kind), CAST_SWING, to, _cast_off.bind(kind, to))
+
+
+## The bottle leaves the hand at `from`.
+func _cast_off(from: Vector3, kind: String, to: Vector3) -> void:
+	if game.sound != null:
+		game.sound.play("swish", from)
+	fly_shot([kind, from, to, CAST_TIME, CAST_ARC * CELL])
 
 
 ## Frees what was drawn lying in chunk `key`, as its chunk goes from the screen.

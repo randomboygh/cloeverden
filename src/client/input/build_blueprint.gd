@@ -3,6 +3,9 @@ extends "res://src/client/input/build_need.gd"
 ## line, a plane, a square or a cube takes and shows, a stroke replacing the material, and
 ## the double tap that turns the ghost of a slope or stairs.
 
+## What the copy held finds under it (_found_at) is looked for again this often at the most, in ms, while it stays.
+const HELD_AGAIN_MS := 1000
+
 ## A stroke of replacing (`replacing`) pressed at `pos`: it begins at the block (or the
 ## ghost block, when nearer) under the finger and takes the box of the shape drawn from
 ## there (a plane for «выровнять»); none without a block in hand.
@@ -252,44 +255,24 @@ func _copy_stroke(button: int, pos: Vector2) -> Dictionary:
 
 ## The cell the lowest corner of the copy goes to laid at screen point `pos`: its middle over the cell the finger
 ## is on (on the surface; its lowest level in place of the top ground cell when it lay so, `sunk`); null for none.
+## One with «down» blocks lies on water as on the ground, and they run down to the bed: a bridge held over the middle
+## of its river went to the bottom (2026-12-22).
 func paste_at(pos: Vector2) -> Variant:
 	var copy := copy_turned()
-	var hit: Dictionary = game.controls.pick(pos)
+	var hit: Dictionary = game.controls.pick(pos, false, not copy.get("down", []).is_empty())
 	if hit.is_empty() or not copy.has("size"):
 		return null
 	var size: Vector3i = copy.size
 	var c: Vector3i = hit.cell + (hit.normal if hit.normal != Vector3i.ZERO else Vector3i.UP)
 	return c - Vector3i(size.x / 2, int(copy.sunk), size.z / 2)
 
-## The copy laid at `at`: {"fit": the cells its blocks go on, "blocked": those they cannot, "things": its things' cells},
-## as Plans.paste finds them (without the earthwork).
-func copy_cells(at: Vector3i) -> Dictionary:
-	var copy := laid_at(at)
-	var out := {"fit": [], "blocked": [], "things": []}
-	var sunk: bool = int(copy.get("sunk", 0)) == 1
-	var p: Vector3 = game.player.position / Plans.CELL
-	for e: Array in copy.get("blocks", []):
-		var c: Vector3i = at + e[0]
-		var block := Mat.index(Items.get_item(e[1]).get("place", ""))
-		var ok: bool = game.plans.fits(game.actions, c, block, sunk and c.y == at.y) \
-			and game.actions.territory_allows(game.character, c, "build") \
-			and Vector2(c.x + 0.5 - p.x, c.z + 0.5 - p.z).length() <= Plans.PLAN_REACH
-		if ok or game.world.get_cell(c.x, c.y, c.z) == block:
-			out.fit.append(c)
-		else:
-			out.blocked.append(c)
-	for t: Array in copy.get("things", []):
-		for c: Vector3i in ([at + t[1]] if Placed.is_light_item(t[0]) else game.placed.volume_of(t[0], at + t[1], t[2])):
-			out.things.append(c)
-	return out
-
 ## The copy chosen turned (copy_turned) laid at `at`: a ready blueprint's «down» blocks run down to the ground
 ## (Plans.founded), as the server lays it.
 func laid_at(at: Vector3i) -> Dictionary:
 	return Plans.founded(game.world, copy_turned(), at)
 
-## Shows what stroke `s` of the shape «copy» does: the box taken, its ground lit; the copy laid, its cells light
-## and those it cannot go on red.
+## Shows what stroke `s` of the shape «copy» does: the box taken, its ground lit; the copy laid as its ghost,
+## the cells it cannot go on red.
 func _show_copy(s: Dictionary) -> void:
 	if not s.has("paste"):
 		var cols: Array[Vector3i] = []
@@ -302,13 +285,30 @@ func _show_copy(s: Dictionary) -> void:
 			game.cursor.show_sheets([], [s.first, s.last])
 		return
 	var at: Variant = paste_at(s.pos)
-	game.plan_view.show_copy(laid_at(at) if at != null else copy_turned(), at)
 	if at == null:
+		game.plan_view.show_copy({}, null)
 		game.cursor.show_boxes([], [])
 		return
-	# The blocks drawn as their ghost (CopyGhost); the things and the cells it cannot go on as boxes.
-	var cells := copy_cells(at)
-	game.cursor.show_boxes(cells.things, cells.blocked)
+	# Drawn as its ghost (CopyGhost), the cells it cannot go on as boxes.
+	var found := _found_at(s, at)
+	game.plan_view.show_copy(found.copy, at, found.piles)
+	game.cursor.show_boxes([], found.blocked)
+
+## What stroke `s` holding the copy finds at `at`: {"copy": the copy turned (copy_turned), "piles": the blocks its
+## «down» blocks run down by there (Plans.piles), "blocked": the cells it cannot go on (Plans.unfit)}. Kept in the
+## stroke while the copy, its cell and the player's are the same, and looked for again every HELD_AGAIN_MS at the most
+## (someone may dig or build there): a big one takes too long to go through each frame.
+func _found_at(s: Dictionary, at: Vector3i) -> Dictionary:
+	var copy := copy_turned()
+	var me := Vector3i((game.player.position / Plans.CELL).floor())
+	var now := Time.get_ticks_msec()
+	var found: Dictionary = s.get("found", {})
+	if found.is_empty() or not is_same(found.copy, copy) or found.at != at or found.me != me or now - found.ms > HELD_AGAIN_MS:
+		var laid := laid_at(at)
+		found = {"copy": copy, "at": at, "me": me, "ms": now, "piles": laid.blocks.slice(copy.blocks.size()),
+			"blocked": game.plans.unfit(game.actions, game.character, at, laid)}
+		s.found = found
+	return found
 
 ## Stroke `s` of the shape «copy» ended: the copy taken (said by a toast), or the copy laid into the blueprint.
 func _end_copy(s: Dictionary) -> void:
@@ -330,7 +330,7 @@ func _end_copy(s: Dictionary) -> void:
 	if at == null:
 		return
 	var copy := copy_turned()
-	if not copy_cells(at).blocked.is_empty():
+	if not _found_at(s, at).blocked.is_empty():
 		game.hud.toast("[part_of_the_copy_does_not_fit]")
 	if ready_tab():
 		# A ready blueprint: the server builds it from its own record (Plans.lay_ready).

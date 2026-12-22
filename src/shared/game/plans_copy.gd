@@ -147,7 +147,7 @@ static func turned(copy: Dictionary, turns: int, placed) -> Dictionary:
 			f = (f & ~12) | (((f >> 2 & 3) + turns) % 4) << 2
 		out.blocks.append([turn_offset(e[0], size, turns), e[1], f])
 	if copy.has("down"):
-		out.down = copy.down.map(func(o: Vector3i) -> Vector3i: return turn_offset(o, size, turns))
+		out.down = copy.down.map(func(e: Array) -> Array: return [turn_offset(e[0], size, turns), e[1], e[2]])
 	for t: Array in copy.things:
 		var offs: Array = []
 		var low := Vector3i(COPY_SIDE * 4, COPY_HIGH * 4, COPY_SIDE * 4)
@@ -183,7 +183,7 @@ static func mirrored(copy: Dictionary, placed) -> Dictionary:
 		var o: Vector3i = e[0]
 		out.blocks.append([Vector3i(size.x - 1 - o.x, o.y, o.z), e[1], f])
 	if copy.has("down"):
-		out.down = copy.down.map(func(d: Vector3i) -> Vector3i: return Vector3i(size.x - 1 - d.x, d.y, d.z))
+		out.down = copy.down.map(func(e: Array) -> Array: return [Vector3i(size.x - 1 - e[0].x, e[0].y, e[0].z), e[1], e[2]])
 	for t: Array in copy.things:
 		var offs: Array = []
 		var low := Vector3i(COPY_SIDE * 4, COPY_HIGH * 4, COPY_SIDE * 4)
@@ -418,6 +418,51 @@ func paste(actions, who, at: Vector3i, copy: Dictionary, level := false, sunk :=
 	if blocked > 0:
 		who.nag("plan_copy", "[part_of_the_copy_does_not_fit]")
 	return count
+
+
+## The cells the blocks of copy `copy` cannot go on for `who` laid with its lowest corner at `at`, as paste finds them
+## without its earthwork: no room there (fits; the same block there already is no bar), someone's land, past PLAN_REACH.
+## The build mode asks at every cell the finger goes to, and a big copy has a thousand blocks: the land and the reach
+## are asked of the whole of it first, and the cells in the open air (any block fits there) told by their columns' masks.
+func unfit(actions, who, at: Vector3i, copy: Dictionary) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	var world: WorldData = actions.world
+	var size: Vector3i = copy.size
+	var end := at + size - Vector3i.ONE
+	var claimed: bool = actions.territory != null and actions.territory.any_claimed(at, end)
+	var p: Vector3 = who.position / CELL
+	var far := Vector2(maxf(absf(at.x - p.x), absf(end.x + 1 - p.x)), maxf(absf(at.z - p.z), absf(end.z + 1 - p.z)))
+	var near := far.length() <= PLAN_REACH
+	var air := PackedInt64Array()
+	air.resize(size.x * size.z)
+	for z in size.z:
+		for x in size.x:
+			var chunk := world.chunk_at(at.x + x, at.z + z)
+			if chunk != null:
+				air[z * size.x + x] = chunk.air[WorldData.col_of(at.x + x, at.z + z)] & ~1
+	var blockers := world.blockers
+	var ladders := world.ladders
+	var high := world.size_y
+	# Its `sunk` lowest levels take the place of soft ground.
+	var ground := at.y + int(copy.get("sunk", 0))
+	var block_of := {}
+	for e: Array in copy.blocks:
+		var o: Vector3i = e[0]
+		var c := at + o
+		var ok: bool = c.y >= 0 and c.y < high and air[o.z * size.x + o.x] >> c.y & 1 \
+			and not _thing_cells.has(c) and not blockers.has(c) and not ladders.has(c)
+		if not ok:
+			var block: int = block_of.get(e[1], -2)
+			if block == -2:
+				block = Mat.index(Items.get_item(e[1]).get("place", ""))
+				block_of[e[1]] = block
+			if world.get_cell(c.x, c.y, c.z) == block:
+				continue
+			ok = fits(actions, c, block, c.y < ground)
+		if not ok or claimed and not actions.territory_allows(who, c, "build") \
+				or not near and Vector2(c.x + 0.5 - p.x, c.z + 0.5 - p.z).length() > PLAN_REACH:
+			out.append(c)
+	return out
 
 
 ## The earthwork (see it) under a copy of `size` laid with its lowest corner at `at`, its blocks' cells `all`, those its
