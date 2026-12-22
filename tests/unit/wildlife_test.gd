@@ -133,6 +133,7 @@ func _test_wildlife() -> void:
 	_test_hunting(w)
 	_test_fire(w)
 	_test_taming(w)
+	_test_whistle(w)
 	_test_trap(w)
 	_test_snare(w)
 	_test_net(w)
@@ -1569,6 +1570,69 @@ func _test_taming(w: WorldData) -> void:
 	# The tame ones do not go with the wild when their land is forgotten or the kind thinned.
 	life._thin(kind, 100, hare.pos)
 	_check(not hare.gone, "a tame hare is not thinned out")
+
+
+## A whistle (ActionsTame.whistle, the gesture that `calls`): one's own animals that hear it and wait get up and come; not one
+## out of its species' `whistle_reach`, on her eggs, shut in, a teammate's or a wild one. Another, once none waits, leaves
+## those at hand here; one within the whistle going on does nothing.
+func _test_whistle(w: WorldData) -> void:
+	var life := Wildlife.new()
+	life.world = w
+	_alone(life)
+	life.clock = Clock.new()
+	life.clock.time_of_day = 0.5
+	var who := Owner.new()
+	who.position = Vector3(60.0, 6.0, 60.0) * WorldData.CELL
+	who.position.y = life.ground(who.position.x, who.position.z)
+	life.people = [who]
+	var actions := WorldActions.new(w, life.clock, Rules.new())
+	actions.wildlife = life
+	var kind := "animals:rabbit"
+	var reach: float = AiRules.SPECIES[kind].whistle_reach * WorldData.CELL
+	_check(reach > 12.0, "a whistle is heard farther than a word (%.0f units)" % reach)
+	actions.whistle(who, 1.0)
+	_check(who.said.is_empty(), "one with no animals whistles to no one")
+	var tame := func(off: float, owner := 5) -> Wildlife.Animal:
+		var a := _animal(life, kind, who.position + Vector3(off, 0.0, 0.0))
+		a.owner = owner
+		a.stay = a.pos if owner >= 0 else Vector3.INF
+		return a
+	var near: Wildlife.Animal = tame.call(reach - 1.0)
+	var far: Wildlife.Animal = tame.call(reach + 1.0)
+	var sits: Wildlife.Animal = tame.call(2.0)
+	sits.brood = Vector3i(1, 2, 3)
+	var theirs: Wildlife.Animal = tame.call(3.0, 6)
+	var wild: Wildlife.Animal = tame.call(4.0, -1)
+	var shut: Wildlife.Animal = tame.call(5.0)
+	life.house(shut, Vector3i(70, 6, 60))
+	actions.whistle(who, 2.0)
+	_check(near.stay == near.pos and who.said.is_empty(), "a whistle within the one going on is none")
+	who.vitals.asleep = true
+	actions.whistle(who, 5.0)
+	who.vitals.asleep = false
+	_check(near.stay == near.pos and who.said.is_empty(), "nor does one asleep whistle")
+	actions.whistle(who, 10.0)
+	_check(not near.stay.is_finite() and far.stay == far.pos and sits.stay == sits.pos and sits.brood != null and theirs.stay == theirs.pos
+		and wild.owner == -1 and shut.stay.is_finite() and shut in life.housed, "one's own that hears it comes, no other")
+	_check(who.said == [Lang.f("[come_to_the_whistle]", [1])], "and it is said how many: %s" % [who.said])
+	actions.whistle(who, 20.0)
+	_check(not near.stay.is_finite() and who.said[-1] == Lang.f("[come_to_the_whistle]", [1]), "one still on its way is called again, not left there")
+	near.pos = who.position + Vector3(1.5, 0.0, 0.0)
+	actions.whistle(who, 30.0)
+	_check(near.stay == near.pos and far.stay == far.pos and who.said[-1] == Lang.f("[wait_here_n]", [1]), "with all of them here a whistle leaves them here")
+	actions.whistle(who, 40.0)
+	_check(not near.stay.is_finite(), "and the next calls them again")
+	near.pos = far.pos
+	near.stay = near.pos
+	actions.whistle(who, 50.0)
+	_check(near.stay == near.pos and who.said[-1] == Lang.t("[none_hears_the_whistle]"), "too far for any of them, it is said that none hears")
+	var hears: Dictionary = AiRules.SPECIES[kind]
+	AiRules.SPECIES[kind] = hears.merged({"whistle_reach": 0}, true)
+	near.pos = who.position + Vector3(1.0, 0.0, 0.0)
+	near.stay = near.pos
+	actions.whistle(who, 60.0)
+	_check(near.stay == near.pos, "a species that heeds no whistle stays where it was told")
+	AiRules.SPECIES[kind] = hears
 
 
 ## A trap far from every player (ActionsTame.step_far_traps): with no animal about, its

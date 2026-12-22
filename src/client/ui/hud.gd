@@ -629,6 +629,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _gesture_button.visible and not bag.visible and not _shade.visible and not book_open():
 				toggle_gestures()
 				get_viewport().set_input_as_handled()
+		"whistle":
+			if not bag.visible and not _shade.visible and not book_open() and not game.player.dead and not game.player.asleep:
+				make_gesture("whistle")
+				get_viewport().set_input_as_handled()
 		"chat":
 			if _chat_button.visible and not bag.visible and not _shade.visible and not book_open():
 				chat.open()

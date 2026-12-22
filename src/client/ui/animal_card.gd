@@ -3,7 +3,8 @@ extends "res://src/client/ui/tap_card.gd"
 ## its picture and name, under it its breed, whose it is and whether it stays or follows; for one kept in a yard
 ## bars of its food, its water and what it is busy with (its next egg, the eggs it sits on, its growth, its wool)
 ## and a line on what it wants or in how many days it dies of hunger; then what the player may ask of it
-## (WorldActions.ASKS): stroke it, leave it here or call it, take it into the bag. It is drawn anew as the animal is
+## (WorldActions.ASKS): stroke it, leave it here or call it, take it into the bag; and, with more of the player's
+## animals about, one button for them all: the whistle (ActionsTame.whistle). It is drawn anew as the animal is
 ## told otherwise (RemoteWildlife.tended), and closes by itself after SHOW_TIME seconds, by its buttons, by the next
 ## tap on the world, or when the animal is gone.
 
@@ -78,6 +79,11 @@ func _fill() -> void:
 		card.box.add_child(row)
 	else:
 		row.free()
+	var all_word := whistled(a)
+	if all_word != "":
+		var all := Kit.button(all_word, _whistle)
+		all.icon = UiStyle.icon("g_whistle")
+		card.box.add_child(all)
 
 
 ## The picture of animal `a`: its breed's, as it is carried in the bag (its species' `trapped` item); "" none.
@@ -151,6 +157,27 @@ func asks(a) -> Array:
 		if Items.has(AiRules.SPECIES[a.kind].trapped):
 			out.append(["take", "[take_into_the_bag]", true])
 	return out
+
+
+## The word of the button that whistles to the player's own animals round `a`, what a whistle would do now
+## (ActionsTame.whistle): call those that wait or leave them all here; "" where fewer than two would hear it.
+func whistled(a) -> String:
+	if a.owner != game.land.me():
+		return ""
+	var hear := 0
+	var wait := false
+	var me: Vector3 = game.player.position
+	for o in game.wildlife.animals:
+		if o.owner == a.owner and not o.gone and o.broods < 0 and Vector2(o.pos.x - me.x, o.pos.z - me.z).length() \
+				<= AiRules.SPECIES[o.kind].whistle_reach * WorldData.CELL:
+			hear += 1
+			wait = wait or o.waits
+	return "" if hear < 2 else ("[call_them_all]" if wait else "[all_wait_here]")
+
+
+func _whistle() -> void:
+	close()
+	game.hud.make_gesture("whistle")
 
 
 ## Whether the owner of animal `a` lets the player look after it: on their land, by its rights.

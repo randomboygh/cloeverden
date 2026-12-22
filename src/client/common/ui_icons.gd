@@ -329,6 +329,21 @@ const ICONS := {
 		"kaaaaaaaaak",
 		"kkkkkkkkkkk",
 	],
+	# A whistle (Gestures, the call of one's own animals): a head from the side, a note at its lips.
+	"g_whistle": [
+		".kkkkkk.....",
+		"koooooak....",
+		"kooooaaakkkk",
+		"koooakaakyyk",
+		"kooaaaaakykk",
+		"kaaaaaakkyk.",
+		"kaaaaakkkyk.",
+		"kaaaaaakyyk.",
+		"kaaaaakkyyk.",
+		"kaaaaak.kkk.",
+		".kaaak......",
+		"..kkk.......",
+	],
 	# A sneeze (a cold's, Gestures.SNEEZE, over the head): a puff of breath with drops flying off.
 	"g_sneeze": [
 		"..kkkk.....",

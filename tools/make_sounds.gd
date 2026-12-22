@@ -73,6 +73,7 @@ const SOUNDS := {
 	"pickup": ["sounds/player", 2, false],
 	"craft": ["sounds/player", 1, false],
 	"eat": ["sounds/player", 2, false],
+	"whistle": ["sounds/player", 3, false],
 	"ignite": ["sounds/player", 1, false],
 	# A death (DeathFx): its moment, and each look's own sound.
 	"death": ["sounds/player", 1, false],
@@ -780,6 +781,32 @@ func _eat(_v: int) -> PackedFloat32Array:
 	for bite in rng.randi_range(2, 3):
 		var crunch := Synth.env(Synth.grains(0.12, 400.0, 0.006, rng.randf_range(1200.0, 2000.0), 1.0, rng, 1.5), 0.005, 0.03)
 		b = _add(b, crunch, 1.0, bite * rng.randf_range(0.14, 0.2))
+	return Synth.normalize(b, 0.5)
+
+
+## A whistle with the lips that calls one's animals (the gesture «Whistle»), three turns of it: notes that slide, nearly
+## pure, a little breath round them.
+func _whistle(v: int) -> PackedFloat32Array:
+	# A note: [seconds, its pitch at the start, two fifths in and at the end (Hz), level].
+	var notes: Array = [
+		[[0.15, 1450.0, 1900.0, 2350.0, 0.8], [0.15, 1450.0, 1900.0, 2350.0, 0.85], [0.46, 1600.0, 2480.0, 1980.0, 1.0]],
+		[[0.32, 2300.0, 1950.0, 1620.0, 0.85], [0.44, 1700.0, 2250.0, 2620.0, 1.0]],
+		[[0.1, 1950.0, 2200.0, 2300.0, 0.75], [0.1, 1950.0, 2200.0, 2300.0, 0.8], [0.1, 1950.0, 2200.0, 2300.0, 0.85], [0.5, 2150.0, 2560.0, 1750.0, 1.0]],
+	][v]
+	var b := Synth.silence(0.1)
+	var t := 0.0
+	for n: Array in notes:
+		var d: float = n[0] * rng.randf_range(0.96, 1.05)
+		var hz := func(x: float) -> float:
+			var at := x / d
+			var f: float = lerpf(n[1], n[2], smoothstep(0.0, 0.4, at)) if at < 0.4 else lerpf(n[2], n[3], smoothstep(0.4, 1.0, at))
+			return f * (1.0 + 0.006 * sin(TAU * 7.0 * x))
+		var tone := Synth.tone(d, hz, [[1.0, 1.0, 0.0], [2.0, 0.07, 0.0], [3.0, 0.02, 0.0]])
+		var breath := Synth.normalize(Synth.bandpass(Synth.white(d, rng), hz, 6.0), 0.12)
+		var note := Synth.shape(Synth.mix(tone, breath), func(x: float, l: float) -> float:
+			return smoothstep(0.0, 0.025, x) * smoothstep(l, l - 0.06, x) * (0.92 + 0.08 * sin(TAU * 7.0 * x + 1.0)))
+		b = _add(b, note, n[4], t)
+		t += d + 0.045
 	return Synth.normalize(b, 0.5)
 
 

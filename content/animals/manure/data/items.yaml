@@ -1,0 +1,15 @@
+# Items of the "Manure" bundle of the "Animals" mod: the droppings of the animals kept in a yard, one thing for all of
+# them. Which animals leave it and how often is in their own data (a creature's `dung`, `dung_days`); by night it piles up
+# where they sleep, beside the coop for hens (docs/systems/wildlife/yard.md), and lies `lies_days`. A heap of 4 and more,
+# of 12 and more has a model of its own (`heap_models`: manure_2, manure_3). Fresh it is a weak fertiliser (`fertilises`);
+# the compost bin makes compost of it, the strong one. Fields are as for the core items (content/core/data/items.yaml).
+- id: manure
+  title: "[animals.items.manure]"
+  description: "[animals.items.manure.about]"
+  weight: 0.3
+  stack: 30
+  icon: manure
+  model: manure
+  heap_models: [4, 12]
+  lies_days: 8
+  fertilises: 1.25

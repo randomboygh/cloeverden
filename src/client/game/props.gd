@@ -1744,10 +1744,11 @@ func show_drops(key: Vector2i, whole := false, came := false) -> void:
 	var parts := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(),
 		PackedVector2Array(), PackedColorArray()]
 	for d: Array in game.world.drops_at(key):
-		var arrays := _arrays_of(d[0])
+		var look := heap_look(d)
+		var arrays := _arrays_of(look)
 		if arrays.is_empty() or Creatures.is_body(d) or _hidden(d) or _dropping_now(key, d) or _flying_to(d):
 			continue
-		var span := [d[0], parts[0].size(), (arrays[0] as PackedVector3Array).size(), null]
+		var span := [look, parts[0].size(), (arrays[0] as PackedVector3Array).size(), null]
 		if not spans.has(d[1]):
 			spans[d[1]] = []
 		spans[d[1]].append(span)
@@ -1756,7 +1757,7 @@ func show_drops(key: Vector2i, whole := false, came := false) -> void:
 		parts[0].append_array(Transform3D(turn.scaled(Vector3.ONE / 16.0), d[1]) * (arrays[0] as PackedVector3Array))
 		parts[1].append_array(Transform3D(turn, Vector3.ZERO) * (arrays[1] as PackedVector3Array))
 		parts[2].append_array(arrays[2])
-		parts[3].append_array(_turned_uv2s(d[0], posmod(roundi(d[2] / (PI / 4.0)), 8)))
+		parts[3].append_array(_turned_uv2s(look, posmod(roundi(d[2] / (PI / 4.0)), 8)))
 		parts[4].append_array(arrays[4])
 		if d[0] == Items.SACK:
 			span[3] = game.effects.sack_glow(d[1])
@@ -1938,32 +1939,46 @@ func hide_fed(key: Vector2i) -> void:
 		_fed_nodes.erase(key)
 
 
-## The crumbs the bed of record `f` shows, each as arrays of a mesh (_fed_arrays): its fertiliser's (compost, or ash that
-## lasts several harvests: WorldActions.lasts_of), and the pumice in it (keeps_of).
+## The crumbs the bed of record `f` shows, each as arrays of a mesh (_fed_arrays): its fertiliser's (compost, manure, or
+## ash that lasts several harvests: WorldActions.lasts_of), and the pumice in it (keeps_of).
 func _crumbs_of(f: Array) -> Array:
 	var out := []
 	if WorldActions.fed_of(f) > 1.0:
-		out.append(_fed_arrays(FED if WorldActions.lasts_of(f) == 0 else FED_LASTING))
+		out.append(_fed_arrays(FED if WorldActions.lasts_of(f) == 0 else FED_LASTING, WorldActions.fed_of(f)))
 	if WorldActions.keeps_of(f) > 1.0:
-		out.append(_fed_arrays(FED_WET))
+		out.append(_fed_arrays(FED_WET, WorldActions.keeps_of(f)))
 	return out.filter(func(one: Array) -> bool: return not one.is_empty())
 
 
-## The crumbs of kind `kind` (FED and on) as arrays of a mesh (see _arrays_of): the model `<model>_bed` of the first item
-## put in a bed for it, else its own model; [] for none.
-func _fed_arrays(kind: String) -> Array:
-	if _drop_arrays.has(kind):
-		return _drop_arrays[kind]
-	var arrays := []
+## The item whose crumbs of kind `kind` (FED and on) lie in a bed that grows or stays wet `times` times: the bed's record
+## has the number alone, so it is the one that gives it, or the nearest to it; {} for none.
+static func fed_item(kind: String, times: float) -> Dictionary:
+	var best := {}
+	var best_off := INF
 	for id: String in Items.IDS:
 		var item := Items.get_item(id)
 		var of := ""
-		if item.get("fertilises", 0.0) > 0.0:
+		var gives: float = item.get("fertilises", 0.0)
+		if gives > 0.0:
 			of = FED if item.feeds_for <= 1 else FED_LASTING
 		elif item.get("keeps_wet", 0.0) > 1.0:
 			of = FED_WET
-		if of != kind:
-			continue
+			gives = item.keeps_wet
+		if of == kind and absf(gives - times) < best_off - 0.001:
+			best = item
+			best_off = absf(gives - times)
+	return best
+
+
+## The crumbs of kind `kind` (FED and on) of the item that does `times` (fed_item) as arrays of a mesh (see _arrays_of):
+## its model `<model>_bed`, else its own model; [] for none.
+func _fed_arrays(kind: String, times: float) -> Array:
+	var key := "%s|%.2f" % [kind, times]
+	if _drop_arrays.has(key):
+		return _drop_arrays[key]
+	var arrays := []
+	var item := fed_item(kind, times)
+	if not item.is_empty():
 		var model = VoxelProps.of_item(item, true, "_bed")
 		if model == null:
 			model = VoxelProps.drop(item)
@@ -1977,8 +1992,7 @@ func _fed_arrays(kind: String) -> Array:
 				for i in index.size():
 					to[i] = from[index[i]]
 				arrays.append(to)
-		break
-	_drop_arrays[kind] = arrays
+	_drop_arrays[key] = arrays
 	return arrays
 
 
@@ -1994,12 +2008,13 @@ func _fold_taken(key: Vector2i) -> bool:
 	for at: Vector3 in spans:
 		left[at] = (spans[at] as Array).duplicate()
 	for d: Array in game.world.drops_at(key):
-		if _arrays_of(d[0]).is_empty() or Creatures.is_body(d) or _hidden(d):
+		var look := heap_look(d)
+		if _arrays_of(look).is_empty() or Creatures.is_body(d) or _hidden(d):
 			continue
 		var here: Array = left.get(d[1], [])
 		var found := -1
 		for i in here.size():
-			if here[i][0] == d[0]:
+			if here[i][0] == look:
 				found = i
 				break
 		if found < 0:
@@ -2142,7 +2157,17 @@ func _rebuilding_near(key: Vector2i) -> bool:
 	return false
 
 
-## The vertices of the model of a thing of `kind` on the ground, one triangle after
+## What thing `d` lying on the ground (WorldData.drops) is drawn as: its kind, and past a `#` the number of the bigger
+## model a heap of so many has (its item's `heap_models`), none for the least.
+static func heap_look(d: Array) -> String:
+	var form := 1
+	for n: int in Items.get_item(d[0]).get("heap_models", []):
+		if WorldActions.count(d) >= n:
+			form += 1
+	return d[0] if form == 1 else "%s#%d" % [d[0], form]
+
+
+## The vertices of the model of a thing of `kind` (or of a heap of it, heap_look) on the ground, one triangle after
 ## another, or none for a thing with no model.
 func _arrays_of(kind: String) -> Array:
 	if _drop_arrays.has(kind):
@@ -2200,8 +2225,12 @@ func refit_boxes() -> void:
 ## The mesh of a thing of `kind` lying on the ground (see WorldData.drops): its item's
 ## model, a clod of the block's colour for a block, else a bundle.
 func _drop_mesh(kind: String) -> Mesh:
+	var heap := kind.get_slice("#", 1) if kind.contains("#") else ""
+	kind = kind.get_slice("#", 0)
 	var item := Items.get_item(kind)
 	var name: String = "sack" if kind == Items.SACK else item.get("model", "")
+	if heap != "":
+		name += "_" + heap
 	var m := Mat.index(item.get("place", "")) if name == "" else -1
 	if m >= 0:
 		name = "block:%d" % m
@@ -2210,7 +2239,8 @@ func _drop_mesh(kind: String) -> Mesh:
 	elif kind != Items.SACK:
 		name = VoxelProps.model_path(item, name)
 	if not drop_meshes.has(name):
-		var model = VoxelProps.block(_tile_colour(m)) if m >= 0 else (VoxelProps.sack() if name == "sack" else (VoxelProps.bundle() if name == "bundle" else VoxelProps.drop(item)))
+		var model = VoxelProps.block(_tile_colour(m)) if m >= 0 else (VoxelProps.sack() if name == "sack" else (VoxelProps.bundle() if name == "bundle" \
+				else VoxelProps.of_item(item, true, "_" + heap if heap != "" else "")))
 		if model == null:
 			model = VoxelProps.bundle()
 		drop_meshes[name] = model.build_mesh()
