@@ -157,6 +157,7 @@ func _run() -> void:
 		await _gesture_and_death(shot)
 		await _open_setup_and_menus(shot)
 		await _hold_tip(shot)
+		await _controls_card(shot)
 		await _take_pictures(shot_name, shot)
 		_clear_after(shot)
 	quit()
@@ -471,6 +472,8 @@ func _clear_after(shot: Dictionary) -> void:
 	if shot.get("no_leaves", false):
 		for p: CPUParticles3D in [main.effects.leaves, main.effects.torn]:
 			p.visible = true
+	if shot.get("controls_card", false):
+		main.hud.cards.close()
 	# The texts in another language than English (`lang`, a code of Lang.LANGS), back to English after.
 	Lang.use(shot.get("lang", "en"))
 	main.settings.set_value("ui_size", shot.get("ui_size", 2))

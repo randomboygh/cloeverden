@@ -2042,6 +2042,14 @@ const SHOTS := {
 	"hold-tip-level": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hold_tip": "hud:_level_label"},
 	"hold-tip-build": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false, "touch": true,
 		"hold_tip": "build:_height"},
+	# The controls card (ControlsCard, queue 2ш item 5): on a phone, for the left hand, at the two larger sizes of the
+	# interface, with two fingers turning the camera, and with a keyboard.
+	"controls-card": {"time": 0.45, "season": 1, "touch": true, "controls_card": true},
+	"controls-card-left": {"time": 0.45, "season": 1, "touch": true, "controls_card": true, "settings": {"left_handed": true}},
+	"controls-card-size-3": {"time": 0.45, "season": 1, "touch": true, "controls_card": true, "ui_size": 3},
+	"controls-card-size-4": {"time": 0.45, "season": 1, "touch": true, "controls_card": true, "ui_size": 4},
+	"controls-card-fingers": {"time": 0.45, "season": 1, "touch": true, "controls_card": true, "settings": {"camera_gestures": true}},
+	"controls-card-pc": {"time": 0.45, "season": 1, "controls_card": true},
 	# Hardiness at level 6 (three more cells), a little hurt, with golden health after them.
 	"vitals-hardy": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "skills": {"endure": 6}, "gold": [20.0, 117.0]},
 	# The same with nothing hindering the body: the panel ends at the moon.
@@ -2591,7 +2599,7 @@ const SHOTS := {
 	# column), a recipe pinned (the pin by «?» lit) with «Повторить последнее» beside «сделать», and the recipe
 	# pinned in the corner under the state with the window closed: some things short, then all there.
 	"craft-station-tab": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "know_all": true},
-	"craft-pin-again": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "craft_tab": "", "pin": "tools:bloomery", "again": ["materials:cord", 1]},
+	"craft-pin-again": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "craft_tab": "", "pin": "tools:bloomery", "again": "materials:cord"},
 	"pinned-short": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "pin": "tools:bloomery", "closed": true},
 	"pinned-ready": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "pin": "tools:stone_axe", "recipe": "tools:stone_axe", "closed": true},
 	"craft-idle": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true},
@@ -2773,6 +2781,17 @@ const SHOTS := {
 			"animals:cod", "animals:salted_fish", "animals:roasted_fish"]},
 	"craft-salting": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "animals:salted_meat"},
 	"craft-dry-alone": {"time": 0.42, "season": 1, "touch": true, "craft": true, "dry": true, "recipe": "materials:leather", "alone_open": true, "skills": {"craft": 2}},
+	# Batches in a furnace (decision 237, backlog 2ф item 1): the craft tab at a kiln and at a forge with bellows,
+	# «×N» of a full stack in the place of «×5», one slot ready and two at work; a kiln whose fire goes out before.
+	"batch-kiln": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4},
+		"put": [["tools:kiln", [-2.0, -3.0], {"fuel": 1300.0}], ["tools:chest", [3.0, -1.0]], ["tools:workbench", [2.0, 2.0]]],
+		"batch": ["tools:kiln", "tools:brick"]},
+	"batch-kiln-short": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4},
+		"put": [["tools:kiln", [-2.0, -3.0], {"fuel": 130.0}], ["tools:chest", [3.0, -1.0]], ["tools:workbench", [2.0, 2.0]]],
+		"batch": ["tools:kiln", "tools:brick"]},
+	"batch-forge": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "smith": 3},
+		"put": [["tools:forge", [-2.0, -3.0], {"fuel": 1500.0}], ["tools:bellows", [0.0, -3.0]], ["tools:chest", [3.0, -1.0]], ["tools:workbench", [2.0, 2.0]]],
+		"batch": ["tools:forge", "tools:copper_bar"]},
 	# Laying things into a store by its recipes (decision 230, backlog 2с item 2): the craft tab at the fermenting
 	# barrel with «apple juice → barrel» chosen, and the barrel opened after juice and kvass wort were laid in.
 	"craft-put-barrel": {"time": 0.42, "season": 1, "touch": true, "craft": true, "barrel": true, "recipe": "plants:put_apple_juice"},
@@ -3183,6 +3202,9 @@ const SHOTS := {
 		"gallery_scroll": 9999},
 	"ui-gallery-full": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows",
 		"sample": true},
+	# The words at the gallery's own tabs and button (Callouts).
+	"ui-gallery-callouts": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows",
+		"callouts": true},
 	"ui-gallery-rows": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "rows"},
 	"ui-gallery-slots": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "slots"},
 	"ui-gallery-slots-end": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "slots",

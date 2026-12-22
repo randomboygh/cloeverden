@@ -71,6 +71,7 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
 - `shade.gd` — the shade behind a window, the pause menu and the sleep screen: as large as its parent but drawn
   over the whole window (`window_rect`), so a phone's camera cutout and a browser's toolbars, outside the safe
   rect the HUD is laid out in, are darkened too; the map and the death screen draw theirs with `window_rect`.
+  `light(at, r)` leaves an octagon of light in it (`Callouts`).
 - `two_tap.gd` — two-touch buttons: the first paints red, the second does; with `wait` the redness fades by
   itself; `paint` — its own look of waiting (the build and farm palettes light like tabs, «Stop the server»
   changes its label).
@@ -133,6 +134,24 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   along its bottom that wanes and turns red over its last 40 % (`bar_color`), then sends `ran_out`; it runs while the
   game is paused. The asks of other players (`AskList`: an invitation, an asking to trade, a challenge to a duel), the card
   of a player tapped (`PersonCard`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
+- `Kit.paper(parts, lines)` — a paper tag that says what a part of the screen does: a cream scrap in a dark edge (the
+  speech balloon's frame), its parts side by side: texts, broken into lines as even as their words allow
+  (`UiStyle.text_balanced`), and what stands among them: a key's cap `Kit.key_cap(name)` (cream in both styles of the
+  interface; a row of equal ones by `side`; `flat`, as tall as the letters, for a thin line: `ActionTip`) or a picture
+  `Kit.picture(icon)` (the icons `finger`, `mouse_big_left`, `mouse_big_right` are drawn for the paper, in a dark edge
+  of their own). `Kit.balloon(parts, lines)` is a paper with a tail; a balloon moved aside keeps pointing at the same
+  (`Kit.point_tail`). Shown in the gallery's «Look».
+- `callouts.gd` — `Callouts`, words at the controls themselves (the owner's pick 2026-12-22): a shade over the screen,
+  the controls explained bright above it (`light`), each with a paper tag beside it and a line from the tag to it, a
+  light left in the shade (`Shade.light`, an octagon with two paler steps) for something of the world, with a balloon
+  over it. A card extends it and says in `explain` what it holds: `say(id, make, near, sides, how)`, `near` a control, a
+  rect or something said before; the card finds the room itself (`spot`: on the first side with any, by the middle or
+  as little off it as need be, over nothing bright or said before, in one line of words, two or three), draws all smaller
+  where not all fits (`attempts`) and lays itself out anew when what it stands by moves (a phone turned, another size
+  of the interface). A tap anywhere closes it on its lift, but not in its first 0.6 s (a finger may still be going through a
+  menu), by the clock: the engine tells a frame of seconds as 0.13 s; a press on a bright control closes it and is that
+  control's own; `key_does` says what a key does. `closed` tells it was read, `put_away` takes it off unread. In use: the
+  controls card ([hud.md](hud.md)). Shown in the gallery's «Windows».
 - The gesture wheel is a round menu of its own kind, its buttons stay its own.
 
 ## Dots and novelty marks
@@ -153,11 +172,11 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   «What's new», `host/settings/<row's key>` for a row of the server's window (`HostScreen._paint_news`; the row has it
   as the meta `news_id`), `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
   of the main menu, `MenuPages._paint_news`), `person/<what>` for a button of a tapped player's card (`PersonCard`),
-  `book/<tab>` for a tab of the knowledge book and `book/<tab>/<what>` for a part of its list
-  (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
-  `settings|book`, and `host` while a server made here runs). A mark shows while it is not seen, at most `AGE_DAYS`
-  (14) after its date, and only to a device that ran a build from before it (`Updates.before`; a fresh install starts
-  with nothing marked). A row is seen when its tab is shown (its light stays while the tab stays open). Kept in
-  `user://news.cfg`.
+  `craft/<what>` for one of the craft tab (`CraftPanel`), `book/<tab>` for a tab of the knowledge book and
+  `book/<tab>/<what>` for a part of its list (`KnowledgeBook._paint_news`). A way to several parts names their paths
+  with `|` between (the menu button: `settings|book`, and `host` while a server made here runs). A mark shows while it
+  is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that ran a build from before it
+  (`Updates.before`; a fresh install starts with nothing marked). A row is seen when its tab is shown (its light stays
+  while the tab stays open). Kept in `user://news.cfg`.
 - The setting «What's new marks» (`news_marks`): «all» (default), «unread» (only the red dots), «off» (no dots).
   Shots: `ui-news-pause`, `ui-news-interface`, `ui-news-kinds` (shot keys `news_all`, `news_table`).

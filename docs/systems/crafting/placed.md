@@ -25,7 +25,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `put_from_bag`, `take_up`, `put_out`, `light`, `feed`, `destroy`, `stations_near` (with `who`: only the
   stations whose claim gives it «chests»), `stores_near` (the things that store within a reach, nearest first, with
   `who` only those it may open, with `plain` only the ordinary chests: `Items.is_chest`, a chest, a cupboard, a barrel, a
-  safe, but no rack, compost bin, fermenting barrel, hive, trap or box for travellers, whose item has a field of
+  safe, but no rack, furnace, compost bin, fermenting barrel, hive, trap or box for travellers, whose item has a field of
   `Items.MORE_THAN_CHEST`; a new field that makes a store more than a chest goes into that list) and `chests_near` (what
   they hold, all of them): crafting, building and fires take from everything that stores (`Stock.of`), but where the
   player did not name the store things go only into an ordinary chest (`Requests._chests_beyond`, `Workshop._receive`;
@@ -54,7 +54,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   below (`CraftPanel._draw_fuel`; unavailable at a burnt-out one, a full one or with no fuel in the bag or the chests near, in
   the hint — how much longer to burn). The furnaces (kiln, forge, bloomery) are such fires in a hearth of their
   own (`is_hearth`), set down cold (`fuel_start` 0): only while one burns is anything made at it
-  (`stations_near` asks `lit`); its flames and light are at its item's `flame` (voxels of its model, turned with it;
+  (`works_at`, which `stations_near` asks, wants it `lit`), standing by it or left there as a batch (`left_at`, [workshop.md](workshop.md)); its flames and light are at its item's `flame` (voxels of its model, turned with it;
   the light `light_lift` over them, `Props._add_fire`), and its model's voxels marked glowing (`GLOW_ALPHA` in the
   PNG, `VoxelModel.glowing`) are cold soot while it is out (`VoxelModel.cold`, `Props._model_of`); solid through `WorldData.blockers`; a new world starts with the start
   camp at the spawn (`start_camp` by `Starts.START.camp`: a campfire, a chest — the patch of the chest's
@@ -265,8 +265,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   flame with light (`Effects.add_lamp`, `flame_style`; a cold light, `cold_light`: no flame, a steady light of its
   colour; one with `flame_tint`, a torch or a lantern of volcanic sulphur: a flame and a light of that colour,
   `Effects.flame_ramp`; a candle,
-  `candle_flame`, on the ground, on a table or in a hand: a still teardrop of `CANDLE_FLAME` pictures that flickers; flames burn under a roof too, and the cut takes a flame
-  whole by its foot, `particle.gdshader` `foot_cut`; one
+  `candle_flame`, on the ground, on a table or in a hand: a still teardrop of `CANDLE_FLAME` pictures that flickers; flames and sparks,
+  a hearth's and a campfire's too, burn under a roof (`Effects._indoors`), and the cut takes a flame whole by its foot,
+  `particle.gdshader` `foot_cut`; one
   `glow_inside` (a lantern, a pumpkin lantern) burns low in its middle, seen through its glowing voxels: a light set down
   does not light its own model, so its glass must shine by itself; one that floats stands on the water's top and
   bobs, `GardenDecor._bob`; real light only at the `LAMP_LIGHTS` 6 nearest to the view, picked in

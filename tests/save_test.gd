@@ -39,6 +39,7 @@ const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
 const Music := preload("res://src/shared/game/music.gd")
+const MapKeeper := preload("res://src/client/map_keeper.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -974,6 +975,18 @@ func _walk_windows(main: Node) -> void:
 		_check(close != null and await _tap(close), "walk: the sample's «Закрыть» takes a tap")
 		await _frames(3)
 		_check(_top_system(hud) == gallery, "walk: the gallery is on top again after %s" % key)
+	# The words at the gallery's own controls (Callouts): over it, gone by a tap on their button.
+	var show := _button_in(gallery, "[show_the_words]")
+	_check(show != null and await _tap(show), "walk: the gallery's [show_the_words] takes a tap")
+	await _frames(2)
+	var words := _top_system(hud)
+	_check(words != null and words != gallery and words.has_method("takes"), "walk: the words stand over the gallery")
+	if words != null and words.has_method("takes"):
+		await _card_takes(words)
+		var got_it := _button_in(words, "[got_it]")
+		_check(got_it != null and await _tap(got_it), "walk: their «Понятно» takes a tap")
+		await _frames(3)
+		_check(_top_system(hud) == gallery, "walk: the gallery is on top again after the words")
 	var close_gallery := _button_in(gallery, "[close]")
 	_check(close_gallery != null and await _tap(close_gallery), "walk: the gallery's «Закрыть» takes a tap")
 	await _frames(3)
@@ -1476,6 +1489,148 @@ func _large_interface(main: Node) -> void:
 	main.view.turning = turns
 	root.size = was
 	await _frames(3)
+
+
+## The controls card (ControlsCard, EntryCards): it opens by itself once the main menu has gone, for a newcomer alone; in its
+## first moments no tap closes it, then one does and reaches nothing under it, and it is not shown again. Opened from the
+## settings or by its key, a press on a control kept bright closes it and is that control's own. On a phone at every size of
+## the interface, upright and lying down, and on a computer all it says has room: on the screen, over nothing bright.
+func _controls_card(main: Node) -> void:
+	var hud = main.hud
+	var s = main.settings
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var touch: bool = main.controls.touch
+	main.view.turning = true
+	root.size = Vector2i(1200, 2608)
+	main.controls.set_touch(true)
+	s.values.controls_due = true
+	main._build_menu()
+	await _wait_ms(900)
+	_check(hud.cards.card == null, "no controls card under the main menu")
+	main.menu.close()
+	await _card_open(hud)
+	var card: Control = hud.cards.card
+	_check(card != null and hud.cards.shown == "controls", "a newcomer who enters the world is shown the controls")
+	if card == null:
+		return
+	# The middle of the screen's left edge: the world, with nothing said there.
+	var free := Vector2(30.0, root.size.y * 0.4)
+	_touch(free, true)
+	await _frames(1)
+	_touch(free, false)
+	await _frames(2)
+	_check(is_instance_valid(card) and hud.cards.card == card, "a tap in its first moments does not close it")
+	await _card_takes(card)
+	_touch(free, true)
+	await _frames(2)
+	_check(hud.cards.card == card, "nor does it go as a finger lands")
+	_touch(free, false)
+	await _frames(3)
+	_check(hud.cards.card == null and not s.values.controls_due, "a tap closes it, and it was read")
+	_check(not main.controls.tap_walk.walking() and main.controls.stroke.is_empty(), "the tap that closed it does nothing in the world")
+	hud.entered_world()
+	await _wait_ms(900)
+	_check(hud.cards.card == null, "it is not shown to one who has read it")
+	main.menu.get_parent().queue_free()
+	main.menu = null
+	await _frames(2)
+	# From the settings, over the world: the pause and the settings go.
+	hud.toggle_menu()
+	hud.open_settings("settings")
+	hud.settings_menu().show_section("interface")
+	await _frames(2)
+	var row := _button_in(hud.settings_menu(), "[controls_card]")
+	_check(row != null, "the settings' «Интерфейс» has the controls card")
+	if row != null:
+		row.pressed.emit()
+	await _card_open(hud)
+	card = hud.cards.card
+	_check(card != null and not main.get_tree().paused and not hud.window_open(), "it opens it over the world, the pause and the settings gone")
+	if card != null:
+		await _card_takes(card)
+		# A press on the bag's button, bright: the card goes, the bag opens.
+		var bag: Vector2 = hud._bag_button.get_global_rect().get_center()
+		_touch(bag, true)
+		await _frames(2)
+		_touch(bag, false)
+		await _frames(3)
+		_check(hud.cards.card == null and hud.bag.visible, "a press on a button it keeps bright is that button's own")
+		if hud.bag.visible:
+			hud.toggle_bag()
+	# A window that comes over it puts it away unread; it comes back after.
+	hud.open_controls()
+	await _card_open(hud)
+	hud.toggle_bag()
+	await _frames(2)
+	_check(hud.cards.card == null and hud.cards.waits("controls"), "the bag opened puts it away")
+	hud.toggle_bag()
+	await _card_open(hud)
+	_check(hud.cards.card != null, "the bag closed, it is back")
+	hud.cards.close()
+	# Its key: while the list of keys shows in the corner it puts that away, else it opens the card.
+	main.controls.set_touch(false)
+	s.set_value("show_help", true)
+	hud.toggle_help()
+	await _wait_ms(200)
+	_check(hud.cards.card == null and not s.values.show_help, "the key puts the list of keys away while it shows")
+	hud.toggle_help()
+	await _card_open(hud)
+	_check(hud.cards.card != null, "else it opens the card")
+	hud.cards.close()
+	await _frames(2)
+	# Room for all it says, by the size of the interface and the screen.
+	for on: bool in [true, false]:
+		main.controls.set_touch(on)
+		main.view.turning = on
+		for px: Vector2i in ([Vector2i(1200, 2608), Vector2i(2608, 1200), Vector2i(720, 1280)] if on else [Vector2i(1280, 720), Vector2i(1920, 1080)]):
+			root.size = px
+			for size: int in ([0, 2, 3, 4] if on else [2, 3]):
+				s.set_value("ui_size", size)
+				await _frames(3)
+				hud.open_controls()
+				await _card_open(hud)
+				_card_fits(hud, "size %d at %s" % [size, px])
+				hud.cards.close()
+				await _frames(1)
+	s.set_value("ui_size", 2)
+	main.controls.set_touch(touch)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## Waits till a card stands over the game, some seconds at the most.
+func _card_open(hud: Node) -> void:
+	var until := Time.get_ticks_msec() + 6000
+	while hud.cards.card == null and Time.get_ticks_msec() < until:
+		await process_frame
+
+
+## Waits till card `card` takes taps.
+func _card_takes(card: Control) -> void:
+	var until := Time.get_ticks_msec() + 6000
+	while is_instance_valid(card) and not card.takes() and Time.get_ticks_msec() < until:
+		await process_frame
+
+
+## All that the card open says has its place on the screen, over no control kept bright and nothing said before.
+func _card_fits(hud: Node, at: String) -> void:
+	var card: Control = hud.cards.card
+	if card == null:
+		_check(false, "the controls card opens, %s" % at)
+		return
+	var lost: Array = card._said.filter(func(a: Dictionary) -> bool: return not card._rects.has(a.id)).map(
+		func(a: Dictionary) -> String: return a.id)
+	_check(lost.is_empty() and card._said.size() >= 7, "the card has room for all of its %d words, %s: %s" % [card._said.size(), at, lost])
+	var screen := Rect2(Vector2.ZERO, card.size)
+	var ids: Array = card._rects.keys()
+	for i in ids.size():
+		var r: Rect2 = card._rects[ids[i]]
+		var over: Array = card._lit.keys().filter(func(c: Control) -> bool: return c.is_visible_in_tree() and r.intersects(card.rect_of(c)))
+		var on: Array = ids.slice(0, i).filter(func(id: String) -> bool: return r.intersects(card._rects[id]))
+		_check(screen.encloses(r) and over.is_empty() and on.is_empty(),
+			"%s of the card keeps to its place, %s: %s over %s %s" % [ids[i], at, r, over, on])
 
 
 ## A window whose wrapped texts no container has laid out yet is not taken for too large for the screen
@@ -2157,6 +2312,82 @@ func _feed_from_chest(main: Node) -> void:
 	hud.toggle_bag()
 	placed.take_away(fire)
 	placed.take_away(chest)
+	for bag in kept:
+		bag.from_dict(kept[bag])
+	await _frames(3)
+
+
+## The batch's button «×N» of the craft tab (decision 237): at a kiln it stands in the place of «×5» with a full stack
+## of what is made, a tap leaves that many in the kiln with nothing queued, the line of the kiln under the recipe shows them on the
+## way and takes them once ready, «Повторить последнее» leaves one more. At a dye vat the line is put away.
+func _batch_by_button(main: Node) -> void:
+	var hud = main.hud
+	var world: WorldData = main.world
+	var placed = main.session.placed
+	var inv = main.host.player.inventory
+	var kept := {}
+	for bag in [inv] + placed.chests_near(main.host.player.position, 10.0):
+		kept[bag] = bag.to_dict()
+		bag.slots.fill(null)
+		bag.changed.emit()
+	if hud.bag.visible:
+		hud.toggle_bag()
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	for z in range(feet.z - 3, feet.z + 4):
+		for x in range(feet.x - 6, feet.x + 7):
+			world.remove_tree(x, z)
+			for y in range(feet.y - 1, feet.y + 5):
+				world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	var kiln: Dictionary = placed.put("tools:kiln", feet + Vector3i(3, 0, -1), {"fuel": 3000.0})
+	var vat: Dictionary = placed.put("plants:dye_vat", feet + Vector3i(-5, 0, -1))
+	var brick := Crafting.get_recipe("tools:brick")
+	for shop in [main.host.workshop, main.workshop]:
+		shop.knowledge._known[brick.id] = true
+	var stack := Items.stack_size(brick.makes)
+	inv.add(brick.needs.keys()[0], int(brick.needs.values()[0]) * (stack + 6))
+	await _frames(4)
+	hud.open_prop(main.placed.at(kiln.cell))
+	await _frames(4)
+	var craft = hud.bag.craft
+	craft.choose_recipe(brick.id)
+	await _frames(2)
+	_check(craft._batch.is_visible_in_tree() and not craft._batch.disabled and craft._batch.text == "×%d" % stack
+		and not craft._make_five.visible and craft._make_most.visible, "a kiln's recipe has a batch of a full stack in the place of «×5»: %s" % craft._batch.text)
+	_check(craft._work.is_visible_in_tree() and craft._work._lines.size() == 1 and craft._work._lines[0].take.disabled, "and a line for the kiln, empty yet")
+	craft._batch.pressed.emit()
+	await _frames(4)
+	_check(kiln.items.works.size() == 1 and kiln.items.slots[0][1] == stack and main.host.workshop.queue.jobs.is_empty(),
+		"a tap leaves it in the kiln, nothing is queued: %s" % [kiln.items.slots[0]])
+	var line: Dictionary = craft._work._lines[0]
+	_check(line.cells[0].slot.number == str(stack) and line.cells[0].slot.inactive and line.cells[0].share >= 0.0 and line.left.visible and line.take.disabled,
+		"the line shows it on its way: %s" % line.cells[0].slot.number)
+	_check(craft._batch.text == "×6", "with less to make it of the next one is less: %s" % craft._batch.text)
+	# Fed, the line's flame tells more hours at once (CraftPanel._on_fire).
+	var hours: String = line.fire.get_child(1).text
+	inv.add("materials:charcoal", 1)
+	await _frames(2)
+	craft._feed.pressed.emit()
+	await _frames(4)
+	_check(line.fire.is_visible_in_tree() and kiln.fuel > 3000.0 and line.fire.get_child(1).text != hours,
+		"fed, its fire burns on longer and the line says so: %s, then %s" % [hours, line.fire.get_child(1).text])
+	craft._repeat()
+	await _frames(4)
+	_check(kiln.items.works.size() == 2 and kiln.items.slots[1][1] == 6, "«Повторить последнее» leaves one more batch")
+	placed.spoil(main.host.workshop.alone_days(brick) * 1.01, false)
+	# The line is drawn anew with the next look at the stations (CraftPanel.STATIONS_EVERY).
+	var until := Time.get_ticks_msec() + 3000
+	while line.take.disabled and Time.get_ticks_msec() < until:
+		await process_frame
+	_check(not line.take.disabled and not line.cells[0].slot.inactive and not line.left.visible, "their time gone by, they are ready")
+	line.take.pressed.emit()
+	await _frames(4)
+	_check(kiln.items.is_empty() and inv.count(brick.makes) == stack + 6 and line.take.disabled, "and go into the bag by the line's button: %d" % inv.count(brick.makes))
+	hud.open_prop(main.placed.at(vat.cell))
+	await _frames(4)
+	_check(craft.is_visible_in_tree() and not craft._work.is_visible_in_tree(), "at a dye vat no kiln's line is left standing")
+	hud.toggle_bag()
+	placed.take_away(kiln)
+	placed.take_away(vat)
 	for bag in kept:
 		bag.from_dict(kept[bag])
 	await _frames(3)
@@ -3016,6 +3247,13 @@ func _run_save() -> void:
 	_check(not maps.is_empty() and main.hud.minimap.unsaved.is_empty()
 		and maps.values().all(func(d: PackedByteArray) -> bool: return d.size() == region_px * region_px * 4),
 		"the map's regions are saved with the world and read back (FastLZ, read as zstd was)")
+	var marks: Dictionary = main.save.store.read_json(MapKeeper.MARKS)
+	var record: Dictionary = main.save.store.read_json(MapKeeper.PLAYER)
+	_check(marks.markers.list.size() == 1 and not marks.trail.points.is_empty() and not record.is_empty() and not record.has("markers")
+		and not record.has("trail"), "the markers and the way walked are saved with the map, not in the player's record")
+	_check(not DirAccess.dir_exists_absolute(MapKeeper.root), "a world of this device keeps no other map")
+	var number: Variant = main.save.store.read_json(WorldStore.WORLD).get(WorldStore.ID)
+	_check(WorldStore.is_number(number) and WorldStore.id_of(main.save.meta) == number, "the world has a number of its own: %s" % [number])
 	_check(FileAccess.file_exists(dir + "/" + WorldStore.BACKUP) and WorldStore.remove_beside(dir) == 0
 		and main.world.unsaved.is_empty(), "a save keeps the world.json before it and leaves nothing beside its files")
 	var listed := WorldStore.list_worlds()
@@ -3049,6 +3287,14 @@ func _run_old_world() -> void:
 	old_meta.content = 8
 	old_meta.erase("known")
 	old_meta.mods = Array(old_meta.mods).filter(func(b: String) -> bool: return not b in ["tools/torch", "tools/sword"])
+	# And from before worlds had numbers and the map kept the markers: they were in the player's record.
+	old_meta.erase(WorldStore.ID)
+	var marks: Dictionary = store.read_json(MapKeeper.MARKS)
+	var record: Dictionary = store.read_json(MapKeeper.PLAYER)
+	record.markers = marks.markers
+	record.trail = marks.trail
+	store.write_json(MapKeeper.PLAYER, record)
+	DirAccess.remove_absolute(store.dir + "/" + MapKeeper.MARKS)
 
 
 func _run_server_store() -> void:
@@ -3093,6 +3339,9 @@ func _run_server_store() -> void:
 	var kept: Dictionary = store.read_json(WorldStore.WORLD)
 	_check(kept.has("sky") and hosted.keys().all(func(k: String) -> bool: return str(kept.get(k)) == str(JSON.parse_string(JSON.stringify(hosted[k])))),
 		"single player's save keeps what a server saved in the world: teams, fights, the next number (%s)" % [kept.keys()])
+	_check(WorldStore.is_number(kept.get(WorldStore.ID)), "a world without a number gets one with its next save: %s" % [kept.get(WorldStore.ID)])
+	_check(not main.trail.cells.is_empty() and store.read_json(MapKeeper.MARKS).get("markers", {}).get("list", []).size() == 1
+		and not store.read_json(MapKeeper.PLAYER).has("markers"), "the markers and the way walked go over from the player's record to the map")
 	_check(main.host.player.inventory.count("resources:branch") == 7, "the character's bag comes back")
 	_check(main.host.player.finds.left == {"resources:flint": 1.25, "materials:chalk": 0.5},
 		"how much is left until the next finds comes back (%s)" % [main.host.player.finds.left])
@@ -3341,6 +3590,7 @@ func _run_clear_data() -> void:
 	await _whole_music(main)
 	await _editors_page(main)
 	await _works_in_the_world(main)
+	await _controls_card(main)
 	await _photo_mode(main)
 	await _held_props(main)
 	await _held_blueprint(main)
@@ -3348,6 +3598,7 @@ func _run_clear_data() -> void:
 	await _body_by_button(main)
 	await _press_on_field(main)
 	await _feed_from_chest(main)
+	await _batch_by_button(main)
 	_playtest_keys(main)
 	_day_length(main)
 	main.queue_free()

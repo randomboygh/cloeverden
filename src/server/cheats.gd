@@ -71,7 +71,7 @@ static func put_back(who) -> void:
 
 
 ## The world's switches back as the server has them: its rules (`own_rules`, Config.rules), the pace
-## of its clock and its own air, wind, moon and weather (the real one stays, Clock.real_wind).
+## of its clock and its own air, wind, moon and weather (the real one stays, Clock.real_wind), no rare phenomenon held.
 static func put_world_back(session, own_rules: Dictionary, day_speed: float) -> void:
 	var own = Rules.of(own_rules)
 	for k: String in RULES + ["building_decay_days"]:
@@ -82,6 +82,7 @@ static func put_world_back(session, own_rules: Dictionary, day_speed: float) -> 
 	clock.air_pin = clock.FREE_AIR
 	clock.wind_pin = -1.0
 	clock.wind_dir_pin = clock.FREE_WIND_DIR
+	clock.calendar.pin = ""
 	if clock.real_wind < 0.0:
 		clock.weather_auto = true
 

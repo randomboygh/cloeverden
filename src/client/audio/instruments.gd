@@ -53,6 +53,10 @@ var mine: Array = []
 var shows := {}
 ## With no world: the notes sound from no place (see the head of this script).
 var flat := false
+## Where those heard but not seen in the dark play (world units), by player id (Protocol.MUSIC_AT), the one told of last
+## the last; at most PLACES of them.
+var _places := {}
+const PLACES := 32
 ## AudioStreamPlayer3D each, or AudioStreamPlayer (`flat`).
 var _voices: Array[Node] = []
 ## [voice, the time it is let go, its volume] of the held notes sounding.
@@ -123,6 +127,30 @@ func heard(id: int, item: String, melody: Variant, part: String, elapsed: float,
 func stopped(id: int) -> void:
 	if shows.erase(id):
 		changed.emit()
+
+
+## Player `id`, heard from the dark where nobody is seen, plays about at `at` (Protocol.MUSIC_AT).
+func take_place(id: int, at: Vector3) -> void:
+	_places.erase(id)
+	if _places.size() >= PLACES:
+		_places.erase(_places.keys()[0])
+	_places[id] = at
+
+
+## The one heard under number `was` is player `id` (Protocol.PERSON's last field): their melody and the keys they hold
+## sound on as that player's.
+func known_as(was: int, id: int) -> void:
+	_places.erase(was)
+	if shows.has(was):
+		shows[id] = shows[was]
+		shows.erase(was)
+	for s: Dictionary in shows.values():
+		if s.lead == was:
+			s.lead = id
+	for k: String in _keys.keys():
+		if k.begins_with(str(was) + ":"):
+			_keys[_key(id, int(k.get_slice(":", 1)))] = _keys[k]
+			_keys.erase(k)
 
 
 ## Plays `melody` from step `from` here only, on instrument `item`, track `part` (the
@@ -414,11 +442,13 @@ func _rise(id: int) -> void:
 		f.tune_up()
 
 
-## Where player `id` stands (world units): the player themself, another, INF unknown.
+## Where player `id` stands (world units): the player themself, another, about there for one not seen in the dark
+## (take_place), INF unknown.
 ## The own id is my_id(0): single player has no welcome and its server player is id 0.
 func _where(id: int) -> Vector3:
 	if flat:
 		return Vector3.ZERO
 	if id <= LISTEN or id == game.link.my_id(0):
 		return game.player.global_position if game.player != null and game.player.is_inside_tree() else Vector3.INF
-	return game.others.position_of(id) if game.others != null else Vector3.INF
+	var at: Vector3 = game.others.position_of(id) if game.others != null else Vector3.INF
+	return at if at.is_finite() else _places.get(id, Vector3.INF)
