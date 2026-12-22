@@ -7,6 +7,7 @@ const Calendar := preload("res://src/shared/game/calendar.gd")
 const Notice := preload("res://src/shared/game/notice.gd")
 const Places := preload("res://src/shared/game/places.gd")
 const Cheats := preload("res://src/server/cheats.gd")
+const Hives := preload("res://src/shared/game/hives.gd")
 
 const BLOOMS := ["biomes:tulip_bloom", "biomes:poppy_bloom", "biomes:feather_bloom"]
 
@@ -19,6 +20,7 @@ func run() -> void:
 	_test_calendar()
 	_test_take()
 	_test_plants()
+	_test_hive()
 	_test_place_by_place()
 	_test_lands()
 	_test_notice()
@@ -240,6 +242,21 @@ func _test_plants() -> void:
 	_check(Grass.plants_on(w, 5, 1, 5) == plain[Vector2i(5, 5)], "a phenomenon the mods no longer have brings nothing")
 	w.phenomena = PackedInt32Array()
 	_check(Grass.plants_on(w, 7, 1, 9) == plain[Vector2i(7, 9)], "after it the steppe is as it was")
+
+
+## A hive by a steppe in bloom has more flowers round it than any other time of the year, so it fills quicker (Hives).
+func _test_hive() -> void:
+	var w := _steppe()
+	var hives := Hives.new()
+	hives.world = w
+	hives.placed = _placed(w)
+	hives.clock = Clock.new()
+	var e: Dictionary = hives.placed.put("plants:log_hive", Vector3i(24, 2, 24))
+	var plain: float = hives.measure(e)
+	for id: String in BLOOMS:
+		w.phenomena = PackedInt32Array([Phenomena.index(id)])
+		var now: float = hives.measure(e)
+		_check(now > plain * 1.5 and now > 0.6, "%s feeds the bees near it: a bloom of %.2f, %.2f without it" % [id, now, plain])
 
 
 ## They come up and go place by place (Clock.bloom_size), and only one that has come up can be picked: the same on the
