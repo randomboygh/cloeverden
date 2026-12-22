@@ -38,7 +38,8 @@ an entry is `[ms from the start, level, category, text, detail]`.
 - A line: `   12.345 W* net: text` (seconds, level, `*` for detail, category). The file starts with
   `# <role> · <build> · started <time> · <OS>`.
 - A load of a world in the browser leaves its steps where a hung page keeps them (`LoadTrace`,
-  `src/client/common/load_trace.gd`): from `start_world` until the main menu closes, every step about to begin
+  `src/client/common/load_trace.gd`): from `start_world` until the main menu closes, and in the menu's own scene
+  (`start.gd`) from the rest of the scripts asked for until the world or the window they are for, every step about to begin
   that the code tells through `Journal.trace` (the server's steps, each chunk made or restored row by row, each
   chunk meshed and its parts finished, the frame's parts by `PerfPanel.note`, the moment the world is ready,
   the warm-up's steps) goes at once into `localStorage` (`cloeverden_load_trace`, the last 40). A load that ends

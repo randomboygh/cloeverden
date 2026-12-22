@@ -25,7 +25,8 @@ caught up by the weekly thread. Code, comments, commits and PRs are in English.
   screenshots in `cloeverden-builds/`. A `plan/` doc marked PROPOSED or DRAFT describes intent, not code.
 
 ```
-scenes/main.tscn   the one scene (Main, src/client/main.gd builds the modules and runs the frame)
+scenes/start.tscn  the main menu alone (src/client/start.gd: up before the rest of the scripts compile), then main.tscn (Main,
+                   src/client/main.gd builds the modules and runs the frame)
 src/shared/        content/ (mods), world/, game/ (rules, session), net/ (protocol): what the server runs
 src/server/        the server: tick node, player, requests, sockets, saving, tunnel
 src/client/        world/ view/ input/ game/ audio/ ui/ net/: drawing, input, sound, UI, copies of server state

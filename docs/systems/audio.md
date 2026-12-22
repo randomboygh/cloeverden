@@ -7,7 +7,8 @@ from a place or from the interface, loops (wind, rain) and sounds from places (f
 voices, steps, quiet music from notes.
 
 **Files**
-- `src/client/audio/sound.gd` — `play(id, pos)` (`pos` = INF — from nowhere), `play_later`, `stop(id)` (the
+- `src/client/audio/sound.gd` (its first part `sound_base.gd`: the records, one-off sounds and the buttons' clicks, all the main
+  menu's own scene has; the buses and their volumes: `volumes.gd`) — `play(id, pos)` (`pos` = INF — from nowhere), `play_later`, `stop(id)` (the
   voices of the world playing it: a blow held on struck cuts its rising `blow_charge`), `loop`
   (everywhere), `spot` (from a place), `work`, `resolve(id)`, `far(id, pos, reach)` (a sound heard beyond `HEAR_RANGE`, a
   bell: from `FAR_SPOT` units towards it, fading to nothing at `reach`); the world around the player is looked over once
@@ -163,7 +164,8 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   note's pitch (`Melody.semi`), its loudness times the sample's volume (`note_octave`, `note_bend`, `note_high` for a drum's rim), 3D from the musician, on the Sounds bus;
   a `note_hold` note (the pipe) is cut at 92% of its length with an 80 ms fade, the others ring out. While any is
   heard the game's own music keeps quiet (`Music.think` lets go). The editor's ▶ and the grid's cells held play only
-  here. A live key sounds while held (`hold`, `release`: an 80 ms fade; at most `MOST_HOLD` seconds when a let-go is lost).
+  here. The main menu's music editor has an `Instruments` of its own, `flat`: with no world and no ear its notes come
+  from no place (`AudioStreamPlayer`), a melody as a band plays it (`listen_band`). A live key sounds while held (`hold`, `release`: an 80 ms fade; at most `MOST_HOLD` seconds when a let-go is lost).
 - The figure plays its item's `play_anim` (player.yaml `play_pipe`, `play_drum`, `play_gusli`, `PlayArt`) as a gesture
   while standing (`Gestures.of` knows the `play_` names); the instrument is drawn in the frame, not held.
 - Little notes rise over a musician, seen by everyone near (`player.gd` `tunes`, `tune_up`, `_show_tunes`): one at each
