@@ -246,8 +246,10 @@ kind, a row, a cell — there is something you have not seen yet. Shown alive in
    pixels off its edges, so it ends above the letters of a name. It does not blink, holds no number, takes no room and
    moves nothing as it comes and goes.
 4. **It leads to the place, on every door of the way:** the button, the tab, the kind, the row or cell; in a column of
-   kinds that scrolls, the arrow towards the one out of sight. An open door has none (the tab shown, the button whose
-   window is on the screen): what is new stands inside with dots of its own. A dot that leads to nothing is a bug.
+   kinds that scrolls, the arrow towards the one out of sight. No filter of a column is left out: «All» has a dot too
+   while another kind is open (in the craft tab it alone leads to a recipe of no kind, `Crafting.puts`), and so have
+   the shelves of the cards' album. An open door has none (the tab or the kind shown, the button whose window is on the
+   screen): what is new stands inside with dots of its own. A dot that leads to nothing is a bug.
 5. **It goes out once the thing was seen,** not once it was opened: a row or a cell that stood in its list's view is
    seen, and its dot goes out as the list is left (another tab, kind or words, the window closed), never under the
    player's eyes; one whose card was opened is seen at once. What was not scrolled to keeps its dot, and the way to it

@@ -2607,9 +2607,19 @@ func _album_by_hand(main: Node) -> void:
 	var mine = main.host.player.album
 	var id: String = Cards.ALL[0].id
 	mine.add_parts(id, Cards.PARTS - mine.parts(id), 1)
+	var other: String = Cards.CATEGORIES[1]
+	mine.add_parts(Cards.SHELVES[other][0].id, 1, 1)
 	await _wait_ms(300)
 	var book: Control = hud.open_book()
 	book.show_tab("album")
+	await _wait_ms(400)
+	var shelves = book._album._shelves
+	var dotted := func() -> Array: return shelves._buttons.keys().filter(func(k: String) -> bool: return not Dot.shown(shelves._buttons[k]).is_empty())
+	_check(dotted.call() == [other], "a new card on another shelf: its shelf has a dot: %s" % [dotted.call()])
+	shelves.pick(other)
+	await _wait_ms(400)
+	shelves.pick(Cards.get_record(id).category)
+	_check(dotted.call().is_empty(), "both new cards were in sight, no shelf has a dot: %s" % [dotted.call()])
 	book.open_card("card", id)
 	await _frames(2)
 	var page: Control = book.card_page
@@ -2751,8 +2761,10 @@ func _book_marks(main: Node) -> void:
 	var is_new := func(id: String) -> bool: return marks.any_new(book.keys_of("items", id))
 	var tab: Control = book._tabs.get_child(0)
 	_check(Dot.is_unread(tab) and Dot.shown(tab).is_empty(), "the tab shown has something new and no dot, being open")
+	_check(Dot.shown(book._kinds._buttons[""]).is_empty(), "nor has «Все», the kind open")
 	book._kinds.pick("materials")
 	await _frames(2)
+	_check(Dot.shown(book._kinds._buttons[""]) == ["unread"], "another kind picked, «Все» leads to what is new as the kinds do")
 	var rows: Array = book._laid_of["items"].map(func(e: Array) -> String: return e[1])
 	var first: Control = book._rows_of["items"][rows[0]]
 	_check(is_new.call(rows[0]) and Dot.shown(first) == ["unread"] and Dot.shown(book._kinds._buttons["materials"]).is_empty() and Dot.shown(book._kinds._buttons["tools"]) == ["unread"],
@@ -2778,6 +2790,10 @@ func _book_marks(main: Node) -> void:
 	_check(is_same(hud.open_book(), book), "opened again")
 	await _frames(2)
 	_check(Dot.shown(book._kinds._buttons["materials"]).is_empty() and Dot.shown(book._kinds._buttons["tools"]) == ["unread"], "only a kind with something not seen has a dot then")
+	marks.read_all(book.all_keys(main))
+	book._mark_new()
+	book._kinds.pick("materials")
+	_check(book._kinds._buttons.values().all(func(b: Button) -> bool: return Dot.shown(b).is_empty()), "all seen, no kind has a dot, nor «Все»")
 	book.close()
 	knows.from_dict(kept)
 	root.size = was
@@ -3155,8 +3171,8 @@ func _dots_lead(main: Node) -> void:
 	await _frames(3)
 	var kind := func(k: String) -> Array: return Dot.shown(craft._tabs._buttons[k])
 	_check(Dot.shown(craft.tab_button).is_empty() and kind.call(near_kind) == ["unread"] and kind.call(far_kind) == ["unread"]
-		and kind.call(other_kind).is_empty(),
-		"the tab open, the dots stand on the recipes' kinds")
+		and kind.call("") == ["unread"] and kind.call(other_kind).is_empty(),
+		"the tab open, the dots stand on the recipes' kinds and on «Все»")
 	craft._tabs.pick("")
 	while craft._growing:
 		await process_frame
@@ -3170,6 +3186,16 @@ func _dots_lead(main: Node) -> void:
 	_check(not craft.any_new(), "a recipe chosen is seen at once")
 	hud.bag.show_tab("bag")
 	_check(Dot.shown(craft.tab_button).is_empty(), "nothing leads there any more")
+	# One that only lays a thing into a store shows under no kind.
+	var stored: Dictionary = main.workshop.recipes().filter(Crafting.puts)[0]
+	marks._data.read.erase("r:" + stored.id)
+	hud.bag.show_tab("craft")
+	craft._tabs.pick(other_kind)
+	await _frames(3)
+	var led: Array = craft._tabs._buttons.keys().filter(func(k: String) -> bool: return not kind.call(k).is_empty())
+	_check(led == [""], "a recipe of no kind: «Все» alone leads to it: %s" % [led])
+	marks.read("r:" + stored.id)
+	hud.bag.show_tab("bag")
 	knows.from_dict(kept)
 	hud.toggle_bag()
 	hud.toggle_bag()
