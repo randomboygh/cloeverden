@@ -139,7 +139,7 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 	["places", "Places", "The forest at night, in the morning and in the evening, set against its day; a torch in hand there at night, away from fires, against the night there; the lake's day, the town's (96 things in rows) and the campfires' nights against the forest's day, the lake's night against its day."],
 	["weather", "Weather", "One weather each, {at}, by day. The forest fire there: the trees and the grass nearest the player alight, as many as burn at once (a fire at its most), held as they burn (nothing spreads or burns out while timed)."],
 	["graphics", "Graphics", "One change from the player's settings each, {at}, by day."],
-	["menu", "Menu open", "The pause menu open over the paused game, {at}, by day: the world behind not drawn once its blur is whole, as played, and drawn behind it all the same, as before (optimization row 8). The game paused, only the frame's whole time is known (all of it «rest») and the drawing's own time by viewport."],
+	["menu", "Menu open", "The pause menu open over the paused game, {at}, by day: the world behind not drawn once its blur is whole, as played, and drawn behind it all the same, as before (optimization row 8)."],
 	["windows", "Windows", "{at}, by day, a step every half a second: the bag opened (grown to one of every thing where the playtest switches are allowed), a thing given into it, closed, the settings opened, each of their sections, closed, the knowledge book opened, its animals' tab, closed; the windows kept as built and shown again in part, as played, then built whole each time, as before optimization row 18. With what each step cost."],
 	["camera", "Camera", "{at}, by day, a step every quarter of a second, as the buttons are tapped: the world turned a step one way (pressed, let go), back, the other way, back, and the camera put back as it was. With what each step cost (a phone's browser stood 50-90 ms after the turn buttons let go, 2026-12-15)."],
 	["hidden", "Hidden parts", "One part of the picture hidden each (the small ones together), {at}, by day."],
@@ -270,9 +270,6 @@ var _turn_at := 0
 var _turn_last := 0
 ## The viewports whose drawing is timed on the CPU and the GPU while a run is under way (_measure_drawing).
 var _drawn: Array = []
-## When the last frame of a case timed over the paused game began (µs, Time.get_ticks_usec), 0 when none: the
-## statistics (PerfPanel.add_frame, from Main._process) see no paused frame, so the menu's cases time their own.
-var _paused_at := 0
 
 
 func _init(g) -> void:
@@ -287,16 +284,6 @@ func _process(_delta: float) -> void:
 		game.view.wake()
 	if _walker != null:
 		_walker.step()
-	if _collect and get_tree().paused:
-		var now := Time.get_ticks_usec()
-		if _paused_at > 0:
-			# The frame's time alone, all of it «rest»: its parts are not known here; the drawing's own time on the
-			# CPU and the GPU is still taken by viewport (_on_frame).
-			var ms := (now - _paused_at) / 1000.0
-			_on_frame(ms, PackedFloat32Array([0.0, 0.0, 0.0, 0.0, ms, 0.0]), {})
-		_paused_at = now
-	else:
-		_paused_at = 0
 	if _queued and _in_world():
 		_queued = false
 		if in_bench_world():
@@ -1276,7 +1263,7 @@ func _window_step() -> bool:
 			hud.settings_window.close()
 		10:
 			hud.open_book()
-			# Timed over the running game, as the other windows: a frame of a game that stands tells no parts of its cost.
+			# Timed over the running game, as the other windows.
 			get_tree().paused = false
 		11:
 			hud.book_window.go_tab("creatures")
@@ -1543,7 +1530,7 @@ func _on_frame(ms: float, parts: PackedFloat32Array, work: Dictionary) -> void:
 		cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid)
 		gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
 	# A frame over FREEZE_MS PerfPanel has just kept (add_frame, before on_frame): its biggest part and its marks.
-	var f: Array = game.perf.last_freeze if ms > FREEZE_MS and not get_tree().paused else []
+	var f: Array = game.perf.last_freeze if ms > FREEZE_MS else []
 	_rows.append([ms, parts.duplicate(), work.duplicate(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),

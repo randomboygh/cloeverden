@@ -51,6 +51,7 @@ const Motd := preload("res://src/shared/net/motd.gd")
 const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 const ServerCard := preload("res://src/client/ui/server_card.gd")
 const Music := preload("res://src/shared/game/music.gd")
+const AwayWork := preload("res://src/shared/game/away_work.gd")
 const MapKeeper := preload("res://src/client/map_keeper.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
 const FirstDayRows := preload("res://src/client/ui/first_day_rows.gd")
@@ -1531,6 +1532,7 @@ func _every_window(main: Node) -> void:
 	_check(mm.closed.is_connected(hud.entered_world), "the main menu closing, play beginning, is when a server greets its player")
 	main.perf.stalled.emit(30)
 	_check(mm.is_open and hud.froze == 0, "the world's first frames behind the menu stand still by themselves: no report is offered")
+	await _behind_loading(main)
 	# A novelty mark (NewsMarks) in the server's window: dots on the way to it, its row lit there.
 	NewsMarks.marks = {"host/settings/cheats_allow": ["new", "2026-12-22"]}
 	NewsMarks.all_shown = true
@@ -1969,7 +1971,7 @@ func _notices_aside(main: Node) -> void:
 			hud.bag.show_tab(tab)
 			await _frames(2)
 			say.call()
-			await _wait_ms(450)
+			await _notices_come(hud)
 			var at: Rect2 = stands.call()
 			var side := "for the left hand" if mirrored else "for the right hand"
 			_check(hud.toasts_low and at.get_center().x > root.size.x * 0.5 == mirrored and at.end.y <= root.size.y,
@@ -1979,7 +1981,9 @@ func _notices_aside(main: Node) -> void:
 			_check(tab == "person" or not at.grow(-1.0).intersects(hud.bag.panel.get_global_rect()), "and off the window, %s, %s: %s, %s" % [tab, side, at, hud.bag.panel.get_global_rect()])
 		hud.toggle_bag()
 		await _frames(2)
-		_check(not hud.toasts_low and stands.call().end.y < root.size.y * 0.5 and stands.call().position.x < root.size.x * 0.1, "the bag shut, they are back under the state: %s" % stands.call())
+		# (Where they begin: the newcomer's line, NextStep, stands between the state and them while it has something to say.)
+		var back: Vector2 = stands.call().position
+		_check(not hud.toasts_low and back.y < root.size.y * 0.5 and back.x < root.size.x * 0.1, "the bag shut, they are back under the state: %s" % back)
 	hud.set_left_handed(left)
 	# A window of one part leaves them a column on its left.
 	var window := KitWindow.new()
@@ -1989,7 +1993,7 @@ func _notices_aside(main: Node) -> void:
 	window.show_fitted()
 	await _frames(3)
 	say.call()
-	await _wait_ms(450)
+	await _notices_come(hud)
 	_check(not hud.toasts_low and not stands.call().intersects(window.panel.get_global_rect()), "the notices beside a narrow window: %s, %s" % [stands.call(), window.panel.get_global_rect()])
 	window.queue_free()
 	await _frames(2)
@@ -1998,6 +2002,14 @@ func _notices_aside(main: Node) -> void:
 	main.view.turning = turns
 	root.size = was
 	await _frames(3)
+
+
+## Waits until the notices just said (Hud.toast puts them into the list at the frame's end) have wholly come and none is
+## going: the list opens and closes with the game's frames, so on a slow machine it is half open when the clock says it is not.
+func _notices_come(hud) -> void:
+	await _until(func() -> bool:
+		var lines: Array = hud.toasts.get_children()
+		return not lines.is_empty() and lines.all(func(h: Control) -> bool: return h.get_meta("open") == 1.0 and not h.has_meta("leaving")))
 
 
 ## The whole map (MapView, a window of the kit) on a phone upright and on its side, at the usual and the largest interface, and
@@ -4969,6 +4981,7 @@ func _run() -> void:
 	await _start_alone()
 	await _run_start()
 	_run_craft()
+	await _run_stats_paused()
 	await _run_away()
 	await _run_freeze()
 	await _run_duel_hud()
@@ -4995,6 +5008,55 @@ func _run() -> void:
 	store = null
 	gen = null
 	ch = null
+
+
+## What the game tells while the loading screen (the menu's painted land) covers it waits for that to fade and for the card
+## of the entry to be read (LateNotices): what the craft queue made while the player was away is told as the world loads
+## (AwayWork). Then no more comes at once than the list holds, the lines before the notices.
+func _behind_loading(main: Node) -> void:
+	var hud = main.hud
+	# The words of each notice shown: a line, or those beside a picture.
+	var told := func() -> Array:
+		return hud.toasts.shown().map(func(h: Control) -> String:
+			var what: Node = h.get_child(0).get_child(0)
+			return Lang.t((what as Label if what is Label else what.get_child(1) as Label).text))
+	var card: Dictionary = Cards.ALL[0]
+	hud._cards_told.erase(card.id)
+	# The land and the weather of the test's world would bring their own parts of cards meanwhile.
+	var deeds = main.host.session.deeds
+	deeds._wait = 1e6
+	# Those of the screen size before are the same.
+	hud.toasts.clear()
+	main.character.album.came.emit(card.id, 1)
+	main.character.skills.leveled.emit(Skills.of_role("craft").id, 2)
+	hud.toast("[the_bag_is_full]")
+	await _frames(2)
+	for n: int in [11, 12, 13]:
+		hud.toast(AwayWork.line_of({"materials:cord": n}))
+	await _frames(2)
+	_check(hud.late.loading() and told.call().is_empty(), "what is told behind the loading screen waits: %s" % [told.call()])
+	hud.cards.ask("test", hud.EntryCards.SERVER, func() -> Control: return null)
+	main.menu._fading = true
+	await _frames(4)
+	_check(told.call().is_empty(), "nor does it come before the card of the entry is read: %s" % [told.call()])
+	hud.cards._line.clear()
+	await _frames(4)
+	var seen: Array = told.call()
+	_check(seen.size() == hud.MAX_TOASTS and seen[0] == Lang.t("[the_bag_is_full]") and "×11" in seen[1] and "×12" in seen[2],
+		"then the lines come first, as many as the list holds: %s" % [seen])
+	hud.toasts.clear()
+	await _frames(4)
+	seen = told.call()
+	_check(seen.size() == hud.MAX_TOASTS and "×13" in seen[0] and seen[1].begins_with(Lang.t(card.title)) and "★" in seen[2],
+		"the rest as those go, the notices last: %s" % [seen])
+	hud.toasts.clear()
+	await _frames(4)
+	hud.toast("[the_bag_is_full]")
+	_check(not hud.late.is_processing(), "nothing waits any more")
+	await _frames(1)
+	_check(Lang.t("[the_bag_is_full]") in told.call(), "and what is told now is shown at once: %s" % [told.call()])
+	deeds._wait = 0.0
+	main.menu._fading = false
 
 
 ## The loading's cancel tapped twice while a heavy part holds the frames: both taps come in
@@ -5274,6 +5336,38 @@ func _run_start() -> void:
 	main.host.player.vitals.satiety = 42.0
 
 
+## The statistics go on while the game is paused (the user's ask, 2026-12-22): under the pause menu every
+## frame is counted, the numbers are drawn anew and a long frame is a freeze told with the pause; the average
+## rate and the ordinary frame stay the game's own.
+func _run_stats_paused() -> void:
+	var hud = main.hud
+	var perf = main.perf
+	hud.toggle_stats()
+	hud.toggle_menu()
+	# The frame the menu opened in was still the game's.
+	await _frames(2)
+	var played: int = perf._total_frames
+	var usual: PackedFloat32Array = perf.usual.duplicate()
+	perf._frames.fill(0.0)
+	perf.text_label.text = ""
+	await _wait_ms(int(perf.REFRESH * 1000.0) + 200)
+	await _frames(2)
+	_check(main.get_tree().paused and perf.visible and perf._recent().size() > 1 and perf.text_label.text != "",
+		"under the pause menu the statistics count the frames and draw the numbers anew: %d frames, \"%s\"" % [
+			perf._recent().size(), perf.text_label.text])
+	OS.delay_msec(int(perf.BIG_FREEZE_MS))
+	await process_frame
+	_check(not perf.last_freeze.is_empty() and perf.last_freeze[0] >= perf.BIG_FREEZE_MS and perf.PAUSE in perf.last_freeze[2],
+		"a long frame there is a freeze told with the pause: %s" % [perf.last_freeze])
+	_check(perf._total_frames == played and perf.usual == usual,
+		"the average rate and the ordinary frame stay the game's: %d frames of %d, %s of %s" % [
+			perf._total_frames, played, perf.usual, usual])
+	hud.toggle_menu()
+	await _frames(3)
+	_check(perf._total_frames > played, "the menu closed, the game's own frames are averaged again")
+	hud.toggle_stats()
+
+
 ## The game sent to the background (a hidden tab, an app behind another) is muted and
 ## stops under its pause menu, which stays when it comes back; over a menu already open
 ## nothing more opens.
@@ -5285,14 +5379,18 @@ func _run_away() -> void:
 	_check(AudioServer.is_bus_mute(0), "in the background the game is muted")
 	_check(main.get_tree().paused and hud.menu_panel.visible, "in the background a game here stops under its pause menu")
 	# Seconds away: the first frame back under the pause menu does not build the world
-	# over them (an Android app stayed black a second, 2026-12-07).
+	# over them (an Android app stayed black a second, 2026-12-07), nor is it a freeze of
+	# the statistics, which go on under that menu.
 	main.chunks._jobs_end = Time.get_ticks_usec() - 3000000
+	main.perf._frame_at = Time.get_ticks_usec() - 3000000
+	var freezes: int = main.perf._freezes
 	away.set_away(false)
 	_check(not AudioServer.is_bus_mute(0), "back from the background the sound comes back")
 	_check(main.get_tree().paused and hud.menu_panel.visible, "and the pause menu waits for the player")
 	await main.get_tree().process_frame
 	_check(main.chunks.load_budget < main.chunks.LOAD_MAX_US / 2,
 		"the first frame back does not build the world over the time away")
+	_check(main.perf._freezes == freezes, "nor is the time away a freeze: %s" % [main.perf.last_freeze])
 	away.set_away(true)
 	_check(hud.menu_panel.visible, "going away again over the open menu leaves it open")
 	away.set_away(false)
@@ -5409,7 +5507,7 @@ func _line_aside() -> void:
 	await _frames(3)
 	hud.toasts.clear()
 	main.perf.stalled.emit(6)
-	await _wait_ms(450)
+	await _notices_come(hud)
 	var alone: Rect2 = line.call()
 	hud.open_report()
 	await _frames(3)
@@ -5617,6 +5715,11 @@ func _run_old_world() -> void:
 	store = main.save.store
 	var runner: Node = main.host.runner
 	_check(runner.get_parent() == root and runner.is_processing(), "the server's loop runs under the tree's root while the game is played")
+	# The queue is saved with the second it was worked on, by the world's own count of them: a game closed is no absence
+	# to be made up for (AwayWork).
+	var queue: Dictionary = store.read_json("players/local.json").get("crafting", {})
+	var gap: float = store.read_json(WorldStore.WORLD).sky.ran - queue.get("up_to", -1.0)
+	_check(queue.get("up_to", -1.0) > 0.0 and gap < AwayWork.LEAST, "the queue is saved with its second, the world's no further: %.2f s" % gap)
 	var held := [weakref(main.session), weakref(main.host.player), weakref(main.session.wildfire)]
 	main.queue_free()
 	await process_frame

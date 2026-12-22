@@ -149,6 +149,10 @@ var gen
 var time_of_day := 0.3
 var day := 1
 var time_speed := 1.0
+## The seconds of play the world has run in all, whoever was in it (Session.step_players counts them, a long frame as
+## little as the hands do): not the game's days, which go at any pace. By it a queue left with its character knows how
+## long it was away (AwayWork), and a fire when it was lit and when it went out (Placed.burned).
+var ran := 0.0
 ## The time of day follows the local time of the device (a setting): a day lasts a real
 ## day, and days, seasons, the moon and the weather pass at that pace, a new day at
 ## midnight.
@@ -811,7 +815,7 @@ static func bloom_place(x: int, z: int) -> float:
 ## what it left on the ground, so a reload does not melt the snow or clear the sky (2026-11-27
 ## audit GAME-12); a pin of the playtest page or the real weather is not kept.
 func to_dict() -> Dictionary:
-	return {"day": day, "time": time_of_day, "season": season, "season_clock": season_clock, "leaf_fall": leaf_fall,
+	return {"ran": snappedf(ran, 0.01), "day": day, "time": time_of_day, "season": season, "season_clock": season_clock, "leaf_fall": leaf_fall,
 		"warm_days": warm_days, "springs": springs, "soak": soak, "shrooms": shrooms, "weather": WEATHERS[weather].id,
 		"weather_left": weather_left, "rain": rain, "snowing": snowing, "hail": hail, "sand": sand, "fog": fog,
 		"clouds": clouds, "snow": snow, "wet": wet, "puddles": puddles,
@@ -820,6 +824,9 @@ func to_dict() -> Dictionary:
 
 ## Puts back the time of a save (see to_dict).
 func from_dict(d: Dictionary) -> void:
+	# A save of before it was counted begins at none.
+	var had: Variant = d.get("ran")
+	ran = maxf(0.0, float(had)) if (had is float or had is int) and is_finite(float(had)) else 0.0
 	day = int(d.get("day", day))
 	time_of_day = fposmod(d.get("time", time_of_day), 1.0)
 	season = posmod(int(d.get("season", season)), 4)

@@ -57,16 +57,22 @@ marks are `k:<id>` (first got) and `k:<id>:<grade>` (can be put together in it),
 a dot. The page of a card and the viewer hold one `CardStage`; everything else is still pictures: `CardSheet` draws two small
 cards a frame by the same shader into one texture and draws each again only as it changes.
 
-**The drawing.** `card.gdshader` is a canvas shader that walks a ray of the turned card, cell by cell of its 224×312 canvas,
-through the frame's heights (the frame, its bosses, the gem's facets) and past the window into the scene's own relief. A
-grade's frame is `assets/ui/card_frame_*.png` (normal, tone, material, foil, phase, height, kind, glow, packed), the
-tones of its materials a shelf's rows of `card_palette.png`. The look at rest is lit from the upper left; the foil's
-colours go by the turn, so a still card shows its foil too. Four textures. The preview page
-with the same shader, one card alive on the whole screen, ran at 90 fps on the owner's phone (2608×1200); in the game the
-benchmark's run «Новинки» times it (case «a gem card on the screen»).
+**The drawing.** `card.gdshader` is a canvas shader that walks a ray of the turned card, cell by cell of its 248×312 canvas,
+through the frame's heights (the frame, its bosses, the gem's facets) and past the window into the scene's own relief. The
+card is 192×272 in the middle of the canvas, the rest is for what sticks out of its frame, the last 12 at each side for the
+tips of the gem's crystals alone (`CardFace.BODY` is the canvas without them). A grade's frame is
+`assets/ui/card_frame_*.png` (normal, tone, material, foil, phase, height, kind, glow, packed), the tones of its materials a
+shelf's rows of `card_palette.png`. The look at rest is lit from the upper left; the foil's colours go by the turn, so a
+still card shows its foil too. Four textures. The preview page with the same shader, one card alive on the whole screen, ran
+at 90 fps on the owner's phone (2608×1200); in the game the benchmark's run «Новинки» times it (case «a gem card on the
+screen»).
 - `CardStage` moves the card: its own rocking by grade, a spring after the finger, the phone's tilt from
   `Input.get_gravity()` in the APK alone (`project.godot` `sensors/enable_gravity.android`), taken from how the phone was held as the
   card was opened, with a slow drift back to the middle.
+- A card that moves (`CardFace.moving`) is drawn `AROUND` past its control on every side: only the screen cuts it as it turns,
+  leans or comes near. The shader lets the rays go that pass the card by. Nothing it stands in may clip (`clip_contents`).
+- A flip asked for in the middle of another shows the last one asked for: before the card stands edge on it turns into that
+  one at once, later it turns away once more from where it is.
 - `LIGHT` is a word of the shader language's own (the lamp is `LAMP`), `fragment()` of a canvas shader may not `return`, and a
   layer beside the HUD sets its theme and NEAREST itself.
 

@@ -26,17 +26,17 @@ def sketch(cat):
     f.z[sheet] = 0.0
     # The torn rim shows the paler fibre inside the sheet.
     rim = sheet & (edt(sheet) <= 1.6 + noise(6, 41) * 1.9)
-    f.put(rim, 0.0, 'fibre', None, (grain(6) - .5) * .3 - .12, n=(np.zeros((H, W)), np.zeros((H, W))))
+    f.put(rim, 0.0, 'fibre', None, (grain(6) - .5) * .3 - .12, n=(np.zeros(SIZE), np.zeros(SIZE)))
     # The window: a hole torn in the upper sheet, the drawing on the lower one.
     d = np.minimum.reduce([xx - 33, yy - 42, 190 - xx, 234 - yy]).astype(float)
     hole = d >= n(12, 21, 7) + n(4, 22, 3.6) + (grain(23) - .5) * 1.2
     hole = largest(hole)
     lip = grow(hole, 1.8) & ~hole
     lip |= (ndi.distance_transform_edt(~hole) <= 1.2 + noise(5, 42) * 2.6) & ~hole
-    f.put(lip & sheet, 0.0, 'fibre', None, (grain(24) - .5) * .3 + .02, n=(np.zeros((H, W)), np.zeros((H, W))))
+    f.put(lip & sheet, 0.0, 'fibre', None, (grain(24) - .5) * .3 + .02, n=(np.zeros(SIZE), np.zeros(SIZE)))
     f.cut_window(hole)
     # Four parts glued: the torn joins run in from the edges to the window, bridged by strips of paper.
-    joins = np.zeros((H, W), bool)
+    joins = np.zeros(SIZE, bool)
     r = np.random.default_rng(5)
     for way in range(4):
         w = np.cumsum(r.normal(0, .55, 80))
@@ -50,7 +50,7 @@ def sketch(cat):
             else:
                 p = (X1 - 1 - i, int(round(150 + w[i])))
             if 0 <= p[0] < W and 0 <= p[1] < H:
-                joins[p[1], p[0]] = True
+                joins[p[1], p[0] + ROOM] = True
     joins &= f.solid()
     f.shade(np.roll(joins, 1, 1) & f.solid(), .16)
     f.put(joins, 0.0, 'paper', None, -.62)
@@ -179,7 +179,7 @@ def silver(cat):
     a = angle(112, 120)
     wave = din + 2.2 * np.sin(a * 2 * math.pi * 26)
     cutw = (wave % 5.0) < 1.15
-    hh = np.zeros((H, W))
+    hh = np.zeros(SIZE)
     f.put(body, 0.0, 'silver', hh, np.where(cutw, -.36, np.where((wave % 5.0) < 2.2, .10, -.10)), np.where(cutw, .25, .95), (a * 2 + din / 80.0))
     f.z[body] = 0.0
     # The rim: a rounded moulding, a groove, a thin raised line.
@@ -261,7 +261,7 @@ def gold(cat):
     f.put(groove, -2.0, 'dark', None, -.3)
     # Pearls: walked along the line 10 px inside the edge.
     ring = full & (np.abs(out - 10.0) <= .71)
-    pts = np.argwhere(ring)
+    pts = np.argwhere(ring) - (0, ROOM)
     if len(pts):
         ang = np.arctan2(pts[:, 0] - 156, pts[:, 1] - 112)
         order = np.argsort(ang)
@@ -315,7 +315,7 @@ def gold(cat):
         u = (xx + .5 - 112) * sx
         tail = (u > 84) & (u < 110) & (yb > 249) & (yb < 270) & ~((u > 100) & (np.abs(yb - 259.5) < (u - 100) * .95))
         f.under(tail, 2.5, .3)
-        f.put(tail, 1.0, 'gold', None, -.26, n=(np.full((H, W), sx * -.35), np.full((H, W), .1)))
+        f.put(tail, 1.0, 'gold', None, -.26, n=(np.full(SIZE, sx * -.35), np.full(SIZE, .1)))
         fold = (u > 84) & (u < 95) & (yb > 263) & (yb < 270) & (u + (yb - 263) * 1.4 < 95)
         f.put(fold, 1.0, 'gold', None, -.62)
     rib = (np.abs(xx + .5 - 112) < 95) & (yb > 242) & (yb < 264)
@@ -323,7 +323,7 @@ def gold(cat):
     u = (xx + .5 - 112) / 95.0
     f.put(rib, 9.0, 'gold', dome(rib, 2.0, 1.6), .0, .1, u, n=None)
     inn = shrink(rib, 2.6)
-    f.put(inn, 9.0, 'enamel', None, -.42, .30, u * 2 + yb / 40.0, n=(u * .35, np.zeros((H, W))))
+    f.put(inn, 9.0, 'enamel', None, -.42, .30, u * 2 + yb / 40.0, n=(u * .35, np.zeros(SIZE)))
     f.shade(inn & ~np.roll(inn, 1, 0), -.2)
     pips(f, 4, 112, 283, 'gold', base=2.5)
     # The crest: a shell of rays round the category's medal.

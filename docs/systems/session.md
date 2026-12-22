@@ -21,7 +21,9 @@ that the rules read as is.
   cycle that kept the whole world in memory after every exit or return to the menu; `start_wildlife(seed)`; `tick(delta)` = `step_clock` (time and the world's one weather; a desert
   feels its own, `Clock.felt`) → `step_players` (each character and its workshop, a
   frame up to `CATCH_UP` 1 s is counted whole, the body — in steps of 0.05 s; longer — the rest is lost; the sack of one who
-  died in it is looked after at once, `Sacks.fell`) →
+  died in it is looked after at once, `Sacks.fell`; the same seconds are added to `Clock.ran`, the seconds of play the
+  world has run in all, with nobody in it too, saved in `sky`: the craft queues of those away and the fires are told
+  the time by it, `AwayWork`) →
   `step_things` (a placed light burns down, the fires, rain catchers and things of snow from their own lists,
   `Placed.step`, `melt`; the beds and the chests near the players every time, the far ones a share at a time
   with catch-up, `sweep.gd`, GAME-10; every `SACK_CHECK` 2 s `look_at_sacks`: the deaths' sacks whose day is up are gone, those
