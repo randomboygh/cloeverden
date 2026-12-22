@@ -177,13 +177,14 @@ static func becomes_groups(game, e: Dictionary, s: Array) -> Array:
 		return []
 	var times := maxi(1, int(s[1]) / Crafting.uses(r, s[0]))
 	var hours := StationWork.hours(StationLoads.days_of(shop, r, mini(times, shop.times_a_slot(r))) / game.placed.blown(e))
-	var wells := [[ItemIcons.of_item(r.makes), "×%d" % (times * int(r.count)), false, Items.title(r.makes)],
+	var makes := [[ItemIcons.of_item(r.makes), "×%d" % (times * int(r.count)), false, Items.title(r.makes)],
 		[UiStyle.icon("clock"), hours, false, "[game_hours_till_ready]"]]
 	var from = shop.stock()
+	var takes := []
 	for id: String in r.needs:
 		if id != s[0]:
 			var n: int = times * int(r.needs[id])
-			wells.append([ItemIcons.of_item(id), "×%d" % n, from.count(id) < n, Items.title(id)])
+			takes.append([ItemIcons.of_item(id), "×%d" % n, from.count(id) < n, Items.title(id)])
 	for kind: String in r.tools:
-		wells.append([ItemIcons.of_tool(kind), "", not Crafting.lacks_tool(r, game.character.inventory) == "", Items.tool_title(kind)])
-	return [["[becomes_here]", wells]]
+		takes.append([ItemIcons.of_tool(kind), "", not Crafting.lacks_tool(r, game.character.inventory) == "", Items.tool_title(kind)])
+	return [["[becomes_here]", makes], ["[takes_besides]", takes]]

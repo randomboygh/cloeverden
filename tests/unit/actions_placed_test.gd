@@ -823,7 +823,7 @@ func _test_winter_work() -> void:
 		var chest := placed.put("tools:chest", Vector3i(20, 1, 24))
 		var who := Who.new()
 		who.position = Placed.center(smoke)
-		smoke.items.add_work("animals:smoked_meat", 1, 2.0)
+		smoke.items.lay_work(smoke.items.slots.find(null), ["animals:smoked_meat", 1], {"days": 2.0})
 		barrel.items.add("plants:apple_juice", 1)
 		chest.items.add(food, 1)
 		var near: Array = [who] if by else []
@@ -1191,8 +1191,8 @@ func _test_alone_station() -> void:
 		"what is not ready is not taken out")
 	rack.items.add("animals:jerky", 2)
 	_check(rack.items.slots[at][1] == 3 and rack.items.count("animals:jerky") == 2, "a jerky put in by hand does not join the work")
-	var days := shop.alone_days(jerky)
-	_check(days > 0.05 and days < 1.0, "the work takes some game hours: %.2f days" % days)
+	var days := shop.left_days(jerky, {}, 3)
+	_check(days > 0.05 and days < shop.alone_days(jerky), "the work takes some game hours, less than a full slot's: %.2f days" % days)
 	# The character walks far away: the work goes on.
 	who.position = Vector3(5.5, 2.0, 5.5) * WorldData.CELL
 	placed.spoil(days * 0.5, false)
@@ -1208,11 +1208,11 @@ func _test_alone_station() -> void:
 	who.position = Vector3(20.5, 2.0, 20.5) * WorldData.CELL
 	for i in rack.items.slots.size():
 		if rack.items.slots[i] == null:
-			rack.items.add_work("animals:raw_meat", 1, 1.0)
+			rack.items.lay_work(i, ["animals:raw_meat", 1], {"days": 1.0})
 	_check(shop.why_not(jerky) != "" and shop.start(jerky) == 0, "a rack with no slot free takes no work: %s" % Lang.t(shop.why_not(jerky)))
 	# A smokehouse smokes only while it burns.
 	var smoke := placed.put("animals:smokehouse", Vector3i(22, 2, 19))
-	smoke.items.add_work("animals:smoked_meat", 2, 0.1)
+	smoke.items.lay_work(0, ["animals:smoked_meat", 2], {"days": 0.1})
 	smoke.lit = false
 	placed.spoil(0.2, false)
 	_check(smoke.items.works.size() == 1 and smoke.items.count("animals:smoked_meat") == 0, "a cold smokehouse smokes nothing")
@@ -1257,7 +1257,7 @@ func _test_batch() -> void:
 		and shop.stock().count(brick.makes) == who.inventory.count(brick.makes), "they lie in the kiln's slots, not ready, not counted")
 	var days := shop.alone_days(brick)
 	_check(is_equal_approx(days, float(brick.time) * Items.batch("tools:kiln") / Clock.DAY_LENGTH) and is_equal_approx(shop.left_days(brick), days),
-		"however many, a batch takes the recipe's time so many times over: %.3f days" % days)
+		"a full slot takes the recipe's time so many times over: %.3f days" % days)
 	who.position = Vector3(2.5, 1.0, 2.5) * WorldData.CELL
 	placed.spoil(days * 0.5, true)
 	_check(kiln.items.works.size() > 0 and absf(kiln.items.brewing(0) - 0.5) < 0.05, "with nobody by, in winter too, half the time on it is half done: %.2f" % kiln.items.brewing(0))
@@ -1295,10 +1295,11 @@ func _test_batch() -> void:
 	for id: String in bar.needs:
 		who.inventory.add(id, bar.needs[id])
 	_check(shop.start(bar, 1, "", Workshop.AS_BATCH) == 1, "a copper bar is left in the forge")
-	placed.spoil(plain / pace * 0.5, false)
-	_check(absf(forge.items.brewing(0) - 0.5) < 0.06, "and half that time on it is half smelted: %.2f" % forge.items.brewing(0))
+	var one := shop.left_days(bar, {}, 1)
+	placed.spoil(one * 0.5, false)
+	_check(one < plain / pace and absf(forge.items.brewing(0) - 0.5) < 0.06, "and half its time on it is half smelted, one bar sooner than a full slot: %.2f" % forge.items.brewing(0))
 	# A kiln of a world saved before it had slots gets them; a batch keeps through a save.
-	placed.spoil(plain / pace * 0.1, false)
+	placed.spoil(one * 0.1, false)
 	var rec: Dictionary = JSON.parse_string(JSON.stringify(Placed.record(forge)))
 	_check(rec.items.has("works"), "a save keeps the batch: %s" % [rec.items.keys()])
 

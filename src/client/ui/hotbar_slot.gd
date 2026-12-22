@@ -489,11 +489,13 @@ func _draw() -> void:
 		# The slot's number is a quiet mark: dim and without the outline.
 		var kw := UiStyle.text_width(key, fs, font)
 		font.draw_string(on, Vector2(size.x - 3 - kw, 3 + font.get_ascent(fs)).round(), key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, KEY_COLOR * faded)
+	# Over the strip of what is becoming another thing, not across it: how far it has gone is what is looked for there.
+	var foot := 8.0 if into != null and fill >= 0.0 else 3.0
 	if number != "" and narrow:
-		NarrowDigits.draw(on, NarrowDigits.fitted(number, size.x - NUMBER_ROOM), size - Vector2(3, 3), faded)
+		NarrowDigits.draw(on, NarrowDigits.fitted(number, size.x - NUMBER_ROOM), size - Vector2(3, foot), faded)
 	elif number != "":
 		var w := UiStyle.text_width(number, fs, font)
-		_text(on, font, number, Vector2(size.x - 3 - w, size.y - 3 - font.get_descent(fs)), UiStyle.INK * faded)
+		_text(on, font, number, Vector2(size.x - 3 - w, size.y - foot - font.get_descent(fs)), UiStyle.INK * faded)
 	if closed > 0:
 		var level := str(closed)
 		var w := UiStyle.text_width(level, fs, font)

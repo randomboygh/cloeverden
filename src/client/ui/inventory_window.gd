@@ -1624,7 +1624,7 @@ func _show_bag(inv) -> void:
 	var kinds := IconTabs.kinds(have)
 	_kinds.set_tabs(kinds[0], kinds[1], kinds[2])
 	var station := _station()
-	_show_slots(inv, slots, false, StationSlots.idle(game, station, inv) if not station.is_empty() else {})
+	_show_slots(inv, slots, StationSlots.idle(game, station, inv) if not station.is_empty() else {})
 	# The first row is the hotbar: its slots carry their numbers (the others never have one).
 	for i in mini(inv.HOTBAR, slots.size()):
 		slots[i].key = Keys.names("slot_%d" % (i + 1))
@@ -1636,7 +1636,7 @@ func _show_bag(inv) -> void:
 		var g: Dictionary = chest_grids[i]
 		var e: Dictionary = chests[i]
 		if _show_part(g.line, g.grid, e.items, _fold_key(e)):
-			_show_slots(e.items, g.cells, not e.get("lit", true))
+			_show_slots(e.items, g.cells)
 		g.grid.tooltip_text = Lang.f("[kg_n2]", [Lang.t(Items.title(e.item)), e.items.weight()])
 		g.line.light(chests.size() > 1 and e == chest_entry and switches.state("put") != BagSwitches.PUT_SPREAD)
 		g.out.disabled = not StationSlots.has_ready(e)
@@ -1698,11 +1698,10 @@ func _show_put(b: Button, e: Dictionary, any: bool) -> void:
 
 ## The stacks of bag `bag` in cells `cells`, the chosen one lit and, with a kind of item
 ## chosen, the other cells dimmed, as are the things of `idle` (item id -> true: what the station opened makes nothing
-## of). What lies unfinished in a station shows with the small picture of what it becomes, faint while its fire is out
-## (`cold`). A cell whose stack, choice, dimming and pictures are as when it was last shown
+## of). What lies unfinished in a station shows with the small picture of what it becomes. A cell whose stack, choice, dimming and pictures are as when it was last shown
 ## (HotbarSlot.seen) is left as it is: a bag grown to one of every thing (~350 cells) took ~6 ms a change on a PC,
 ## ~60 ms in the phone's browser (optimization row 18, UIAUDIO-3A).
-func _show_slots(bag, cells: Array, cold := false, idle := {}) -> void:
+func _show_slots(bag, cells: Array, idle := {}) -> void:
 	var words := _search.words()
 	if whole:
 		for cell in cells:
@@ -1727,7 +1726,7 @@ func _show_slots(bag, cells: Array, cold := false, idle := {}) -> void:
 		var liked: bool = s != null and game.settings.favourite(s[0])
 		var made: Array = bag.made_of(i)
 		shown = shown and (s == null or not idle.has(s[0]))
-		var seen := [s, chosen, shown, unarmed, ItemIcons.made, skipped, liked, out, made, cold and not made.is_empty()]
+		var seen := [s, chosen, shown, unarmed, ItemIcons.made, skipped, liked, out, made]
 		if cell.seen == seen:
 			continue
 		seen[0] = s.duplicate(true) if s != null else null
@@ -1739,7 +1738,7 @@ func _show_slots(bag, cells: Array, cold := false, idle := {}) -> void:
 		# Work of an older save holds what it makes already, faint till it is ready.
 		var old: bool = not made.is_empty() and made[0] == s[0]
 		cell.into = ItemIcons.of_item(made[0]) if not made.is_empty() and not old else null
-		cell.inactive = unarmed or old or seen[-1]
+		cell.inactive = unarmed or old
 		cell.selected = chosen
 		cell.fade = 0.3 if out or not shown else 1.0
 		cell.star = Inventory.is_trophy(s)
