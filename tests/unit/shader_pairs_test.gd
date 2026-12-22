@@ -13,12 +13,16 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const WoodShade := preload("res://src/client/world/wood_shade.gd")
 const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
+const VoxelBoards := preload("res://src/client/view/voxel_boards.gd")
+const Props := preload("res://src/client/game/props.gd")
+const SkyView := preload("res://src/client/view/sky.gd")
 
 const COMMON := "res://shaders/common.gdshaderinc"
 const GROUND := "res://shaders/ground.gdshaderinc"
 const TREE := "res://shaders/tree_volume.gdshader"
 const WORLD := "res://shaders/world.gdshader"
 const GRASS := "res://shaders/grass.gdshader"
+const WATER := "res://shaders/water.gdshader"
 
 
 func run() -> void:
@@ -49,6 +53,9 @@ func run() -> void:
 	_pair(land, "CONTOUR_LOOKS", VoxelContour.LOOKS, "the first bit of the views a strip is shown in")
 	_pair(land, "CONTOUR_STEPPED", VoxelContour.STEPPED, "a strip over another a step out")
 	_pair(land, "SHADE_SHAPE", ChunkMesher.SHADE_SHAPE, "the bits of a contact shadow's shape")
+	var water := FileAccess.get_file_as_string(WATER)
+	_pair(water, "STILL_SHARE", WaterMesher.STILL, "the murk that tells still water")
+	_pair(water, "WEED_WINTER", SkyView.LEAF_AMOUNT[Clock.WINTER], "the trees' leaves with no duckweed left")
 	var grass := FileAccess.get_file_as_string(GRASS)
 	_pair(grass, "PLANT_ROW", PixelTextures.PLANT_ROW, "the plants in a row of their texture")
 	# The turn of a column in a rare phenomenon's bloom (Clock.bloom_place): the numbers of the shader's hash are those
@@ -58,22 +65,40 @@ func run() -> void:
 	_check(shown.size() == 7 and shown.all(func(n: String) -> bool: return n in ruled), "the bloom's hash: the shader's %s, the clock's %s" % [shown, ruled])
 
 
-## The marks of natural ground: the kinds by name in the data, by number in the shader, by rows in their picture.
+## The marks of the ground, of ores, beds, winter's snow, lands and a thing's boards, and those of wear on what is laid: the
+## kinds by name in the data, by number in the shader, by rows in their picture.
 func _marks(common: String, land: String) -> void:
 	_pair(common, "ATLAS_MARKS", PixelTextures.MARKS_ROWS, "the rows of the marks under the atlas's tiles")
 	_pair(land, "MARKS_SHIFT", Mat.MARKS_SHIFT, "the bits of a material's kind of marks")
-	for kind: String in ["turf", "moss", "basalt"]:
+	for kind: String in ["soil", "turf", "moss", "basalt", "bed"]:
 		_pair(land, "MARKS_" + kind.to_upper(), Mat.MARKS.find(kind), "the marks of %s" % kind)
+	_pair(land, "MARKS_ORES", Mat.MARKS.find("copper"), "the first kind of ore")
+	_pair(land, "ORES", Mat.MARKS.find("bed") - Mat.MARKS.find("copper"), "the kinds of ore")
 	var capped := 0
 	for kind: String in ["soil", "turf", "moss", "snow", "salt", "mycelium"]:
 		capped |= 1 << Mat.MARKS.find(kind)
 	_pair(land, "MARKS_CAPPED", capped, "the kinds whose sides keep the top's colour along their upper edge")
-	_check(ContentSchema.SCHEMAS.materials.marks.values == Mat.MARKS and Mat.MARKS.size() <= 16, "the kinds of marks a material may name")
+	_check(ContentSchema.SCHEMAS.materials.marks.values == Mat.MARKS and Mat.MARKS.size() <= roundi(_number(land, "MARKS_SNOWFALL")),
+		"the kinds of marks a material may name")
+	_check(ContentSchema.SCHEMAS.biomes.marks.values == Biomes.MARKS, "the kinds of marks a land may strew")
+	# The picture: the walls' layers, the kinds of ground, the ores, the snowfall and the beds, the boards, the lands.
 	var tall := roundi(_number(land, "MARKS_TALL"))
-	var drawn := Vector2i(PixelTextures.TILE * PixelTextures.TILES, 16 + tall * (Mat.MARKS.size() - 1))
+	var ores := Mat.MARKS.find("copper")
+	var drawn := Vector2i(PixelTextures.TILE * PixelTextures.TILES, 16 + tall * (ores - 1)
+		+ roundi(_number(land, "ORES") * _number(land, "ORE_TALL")) + tall * 2 + 16 + tall * (Biomes.MARKS.size() - 1))
 	var picture := Content.picture(PixelTextures.MARKS_PICTURE)
 	_check(picture != null and picture.get_size() == drawn and drawn.y == PixelTextures.TILE * PixelTextures.MARKS_ROWS,
 		"the picture of the marks has rows for every kind: %s" % drawn)
+	_check(ContentSchema.SCHEMAS.materials.wear.values == Mat.WEARS, "the kinds of wear a material may name")
+	_pair(land, "WEAR_SHIFT", Mat.WEAR_SHIFT, "the bits of a material's kind of wear")
+	_pair(land, "WEAR_HIGH", Mat.WEAR_HIGH, "the third bit of its kind of wear")
+	for kind in range(1, Mat.WEARS.size()):
+		_pair(land, "WEAR_" + Mat.WEARS[kind].to_upper(), kind, "the wear of %s" % Mat.WEARS[kind])
+		_check((Mat._wear_bits(kind) >> Mat.WEAR_SHIFT & 3 | Mat._wear_bits(kind) >> Mat.WEAR_HIGH & 4) == kind
+			and Mat._wear_bits(kind) & (31 << Mat.MARKS_SHIFT) == 0, "the wear of %s is read as it was put, beside the marks" % Mat.WEARS[kind])
+	_pair(land, "BOARD_ROWS", VoxelBoards.FIRST_ROWS, "the rows a board is told by")
+	_pair(land, "THING_NUMBER", 1.0 / Props.WEAR_SCALE, "how a thing's age is told by its scale")
+	_pair(land, "WEAR_STEPS", WorldData.WEAR_STEPS, "the steps a thing wears in")
 
 
 ## The text of the function of `code` whose head begins with `head`, up to its first empty line.

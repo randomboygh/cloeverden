@@ -297,7 +297,7 @@ func tap_pin(who, e: Dictionary) -> bool:
 		_:
 			return false
 	_forget(e)
-	put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": e.turn, "top": top})
+	put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": e.turn, "top": top, "set_day": e.get("set_day", -1)})
 	world.note_edit(e.cell.x, e.cell.z)
 	return true
 
@@ -395,7 +395,7 @@ func tap_top(who, e: Dictionary, c: Vector3i) -> bool:
 			lit &= ~(1 << slot)
 	_forget(e)
 	put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": e.turn, "top": top, "top_lit": lit,
-		"top_since": since})
+		"top_since": since, "set_day": e.get("set_day", -1)})
 	world.note_edit(e.cell.x, e.cell.z)
 	return true
 
@@ -569,7 +569,7 @@ func wilt(now: float) -> Array:
 		if turned:
 			_forget(e)
 			changed.append(put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": e.turn,
-				"top": top, "top_lit": e.get("top_lit", 0), "top_since": since}))
+				"top": top, "top_lit": e.get("top_lit", 0), "top_since": since, "set_day": e.get("set_day", -1)}))
 			world.note_edit(e.cell.x, e.cell.z)
 	return changed
 
@@ -669,7 +669,7 @@ func _renew(e: Dictionary, turn: int, text: String) -> void:
 	put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn, "open": e.get("open", false),
 		"text": text, "mark": e.get("mark", ""), "wreath": e.get("wreath", ""), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
 		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "books": e.get("books", []),
-		"guest": e.get("guest", 0)})
+		"guest": e.get("guest", 0), "set_day": e.get("set_day", -1)})
 	world.note_edit(e.cell.x, e.cell.z)
 
 

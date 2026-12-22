@@ -13,6 +13,7 @@
   icon: kiln
   model: kiln
   prop: kiln
+  weathers: []
   # It fires on any fuel like a campfire: set down cold, lit and fed, and only while it burns is
   # anything fired in it (fire, fuel_max, fuel_start 0); a hearth of its own (model), so its fire
   # burns nobody and once put out it is taken up whole.

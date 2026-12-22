@@ -246,6 +246,10 @@ const SCHEMAS := {
 		# recipes are made at it, tools mended if they mend them), `place_tool` the class of
 		# tool it is set down with (one in the bag), `claims` it is a territory's centre.
 		"prop": {"type": "word", "default": "none"},
+		# What a thing set down (`prop`) is made of that shows its age: wood, the browns of its model (each board has a tone,
+		# knots and scratches of its own, and all go grey by the game day), iron, its bluish greys (they rust); [] for stone,
+		# clay, hide, straw, bone and bronze, whose colours are the like of these (VoxelBoards.colours).
+		"weathers": {"type": "list", "of": "enum", "values": ["wood", "iron"], "default": ["wood", "iron"]},
 		# A thing placed (`prop`) drawn as a picture instead of a model: sprites/things/<picture>.png
 		# of its bundle, a row a view (front, back, facing left, facing right), a column a stage
 		# of melting (`melts`); it stands on one cell (Props._add_sprite).

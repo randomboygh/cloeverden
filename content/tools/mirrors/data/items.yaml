@@ -12,6 +12,7 @@
   icon: mirror_bronze
   model: mirror_bronze
   prop: mirror_bronze
+  weathers: []
   furniture: true
   wall: true
   category: decor
@@ -27,6 +28,7 @@
   icon: mirror_silver
   model: mirror_silver
   prop: mirror_silver
+  weathers: []
   furniture: true
   wall: true
   category: decor

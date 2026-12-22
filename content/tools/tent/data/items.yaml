@@ -12,6 +12,7 @@
   icon: hide_tent
   model: hide_tent
   prop: hide_tent
+  weathers: []
   bedding: 1.5
   shelter: true
 - id: tent
@@ -23,5 +24,6 @@
   icon: tent
   model: tent
   prop: tent
+  weathers: []
   bedding: 1.5
   shelter: true

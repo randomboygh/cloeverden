@@ -12,6 +12,7 @@
   icon: soapstone_stove
   model: soapstone_stove
   prop: soapstone_stove
+  weathers: []
   fire: true
   scares: 3.0
   fuel_max: 7200

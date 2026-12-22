@@ -34,6 +34,8 @@
 //          1 on a stone top whose moss was picked, 16ths naming which tops beside,
 //          bits N, S, W, E, were picked too; on a tree's trunk which cell of it this
 //          is, in eighths (1 the foot, 2 the next, up to 5)
+//          On a voxel (tile 63) COLOR.rgb is its colour and COLOR.a a half, but on the wood and the iron of a thing set
+//          down: there its byte says which board the face lies on (VoxelBoards, board_look)
 //   A snowdrift has tile 63 and UV = 4 + the vertex's place on the mound's round
 //          base, -0.5..0.5 (see drifts.gd)
 shader_type spatial;
@@ -145,8 +147,8 @@ float relief_deep(int m) {
 	return n == 0 ? 0.0 : 0.2 + 0.02 * float(n);
 }
 const float WAVY_REACH = 14.0;
-// A laid pattern (Mat.WEAR_SHIFT, `wear`: boards, roof tiles, setts, bricks) keeps its tiles
-// unmirrored, so its courses run on unbroken, and marks of wear lie over them (wear_mark).
+// A laid pattern (Mat.WEAR_SHIFT, `wear`: boards, roof tiles, setts, bricks, whitewash, metal) keeps its tiles
+// unmirrored, so its courses run on unbroken, and marks of wear lie over them (wear_mark). Its kind is in bits 23, 24 and 30.
 const int WEAR_SHIFT = 23;
 const int WEAR_HIGH = 28;
 const int WEAR_WOOD = 1;
@@ -154,7 +156,7 @@ const int WEAR_TILE = 2;
 const int WEAR_STONE = 3;
 const int WEAR_LIME = 4;
 const int WEAR_METAL = 5;
-// Bits 25..28: the kind of marks strewn over natural ground so that its tiles do not repeat (Mat.MARKS, ground_marks).
+// Bits 25..29: the kind of marks strewn over natural ground so that its tiles do not repeat (Mat.MARKS, ground_marks).
 // They lie in the terrain atlas under the tiles, in texels: from row MARKS_LAYERS a row of 256 heights a kind, the
 // layers of its walls; from row MARKS_PICTURES MARKS_TALL rows a kind, four pictures of 32 texels for tops and four for
 // walls, under them eight of 16 for tops and eight for walls (tools/art/ground_marks).
@@ -168,42 +170,46 @@ const int MARKS_TALL = 48;
 const vec3 MARKS_LARGE = vec3(47.0, 0.3, 0.56);
 const vec3 MARKS_SMALL = vec3(23.0, 0.26, 0.52);
 const float MARKS_STRETCH = 141.0;
+const int MARKS_SOIL = 1;
 const int MARKS_TURF = 2;
 const int MARKS_MOSS = 3;
 const int MARKS_BASALT = 7;
 // The kinds, a bit each, whose tile of the sides has the colour of the top along a cell's upper edge, where it stays:
 // soil (a path and a burn), turf, moss, snow, salt and mycelium.
 const int MARKS_CAPPED = 17934;
-const int MARKS_ROCK = 6;
 // From this kind on an ore: rock, its cracks and layers the same as the stone's round it, and over it the metal
 // (tools/art/ground_marks/ores.py): a piece ORE_WIDE by ORE_TALL texels that goes on into itself, under the pictures, one
 // for tops and beside it one for walls. A texel's alpha says how rich the ore must be there to show it (ore_texel).
 const int MARKS_ORES = 16;
-const int MARKS_METAL = MARKS_PICTURES + 15 * MARKS_TALL;
+const int ORES = 6;
+const int MARKS_METAL = MARKS_PICTURES + (MARKS_ORES - 1) * MARKS_TALL;
 const int ORE_WIDE = 128;
 const int ORE_TALL = 64;
 // How far, in texels, the ore of a deposit reaches into the rock beside, poorer and poorer.
 const int ORE_REACH = 6;
-// The kind of the marks on winter's snow, whatever ground it lies on: under the ores, tops only, twice as many pictures.
+// Under the ores the kinds of tops only, twice as many pictures each: the marks on winter's snow, whatever ground it lies on
+// (no material's), and those of beds, dug earth in furrows, whose sides are the soil's.
+const int MARKS_LATER = MARKS_METAL + ORES * ORE_TALL;
 const int MARKS_SNOWFALL = 31;
-const int MARKS_LATER = MARKS_METAL + 6 * ORE_TALL;
-// Beds, dug earth in furrows: tops only too, under the snowfall's; their sides are the soil's.
-const int MARKS_SOIL = 1;
 const int MARKS_BED = 22;
 // How many texels wide a furrow is, and how long the stretches are that lie a texel off its line.
 const float FURROW = 4.0;
 const float FURROW_BEND = 19.0;
-// The boards of a wooden thing set down, each of a tone of its own and here and there with a knot, a crack or a scratch, so
-// that two chests side by side are not alike to a pixel (board_look). A voxel's alpha says which board of its thing its
-// face lies on (VoxelBoards); the marks lie under all others, BOARD_WIDE texels along the grain by BOARD_TALL across it.
+// Under those the marks on the boards of a wooden thing set down, BOARD_WIDE texels along the grain by BOARD_TALL across it
+// (board_look). A voxel's alpha says which board of its thing its face lies on, by BOARD_ROWS (VoxelBoards).
 const int MARKS_BOARDS = MARKS_LATER + 2 * MARKS_TALL;
 const int BOARD_WIDE = 8;
 const int BOARD_TALL = 4;
 const int BOARD_ROWS = 62;
 // The share of a board's stretches of BOARD_WIDE texels with a mark on them, on the plainest thing and on the most marked.
 const vec2 BOARD_MARKS = vec2(0.06, 0.42);
-// What a land strews over its turf and moss (a biome's `marks`: the alpha of biome_tints at grass, Biomes.MARKS), under the
-// boards' marks: this share of the marks there are its own.
+// Two numbers of the thing come in the scale of its node, over a sixteenth by so many parts in THING_NUMBER (Props.WEAR_SCALE):
+// up, how old it is, 1 for one as new and 1 more for every step of wear, WEAR_STEPS in all (0: no thing set down, drawn as its
+// model is); along z the level it stands at, which its place does not tell while it drops down or hops.
+const float THING_NUMBER = 8192.0;
+const float WEAR_STEPS = 8.0;
+// Last what a land strews over its turf and moss (a biome's `marks`, Biomes.MARKS: the alpha of biome_tints at grass), as
+// many pictures as a kind of tops only has; this share of the marks there are its own.
 const int MARKS_LANDS = MARKS_BOARDS + 16;
 const float LAND_SHARE = 0.75;
 const float WAVY_SCALE = 5.0;
@@ -582,10 +588,6 @@ vec3 wear_mark(int kind, vec2 f, float salt, bool wall, bool joint, bool below_j
 	return k;
 }
 
-int along_of(ivec3 v, vec3 an) {
-	return an.x > 0.5 ? v.z : v.x;
-}
-
 // The colour `col` of a wooden thing's voxel on board `board` of it (its colour's alpha in bytes, VoxelBoards), `m` its place
 // on the model in voxels, `n` its face's way out, `own` a number of the thing's own from 0 to 1, by the place it stands at,
 // `worn` how old it is (0 new, 1 fully worn), `open` whether it stands under the open sky.
@@ -613,7 +615,7 @@ vec3 board_look(vec3 col, int board, vec3 m, vec3 n, float own, float worn, bool
 	col = mix(col, vec3(dot(col, vec3(0.36, 0.4, 0.24))), grey) * (1.0 - 0.08 * worn);
 	if (open && m.y < 3.0 && an.y < 0.5) {
 		// Damp by the ground, the more the older.
-		float damp = hash12(vec2(float(along_of(v, an)), own * 57.0));
+		float damp = hash12(vec2(float(an.x > 0.5 ? v.z : v.x), own * 57.0));
 		k *= m.y < 1.0 + 2.0 * damp && damp < worn * 1.2 ? vec3(0.8, 0.88, 0.74) : vec3(1.0);
 	}
 	// The board's.
@@ -885,7 +887,7 @@ vec3 ground_marks(vec3 c, int kind, bool wall, vec2 w, vec3 p, vec3 n, out bool 
 // The kind of ore material `m` is, from 1, or 0 for none.
 int ore_kind(int m) {
 	int k = ((material_bits[m] >> MARKS_SHIFT) & 31) - MARKS_ORES;
-	return k >= 0 && k < 6 ? k + 1 : 0;
+	return k >= 0 && k < ORES ? k + 1 : 0;
 }
 
 // Colour `c` of a texel of rock with the metal of ore `kind` over it. `w` is the texel's place on its face in texels, `deep`
@@ -1334,10 +1336,10 @@ void fragment() {
 	int board = tile == NONE && built ? int(COLOR.a * 255.0 + 0.5) : 0;
 	if (board == 1 || board > 64 && board != 127 && board != 128) {
 		vec3 foot = MODEL_MATRIX[3].xyz;
-		float step = (length(MODEL_MATRIX[1].xyz) * TEXELS - 1.0) * 8192.0 - 1.0;
-		if (step > -0.5) {
-			col = board_look(col, board, (world_pos - foot) * TEXELS, normalize(world_normal), hash13(floor(foot * 8.0 + 0.5) + 17.0),
-				clamp(step / 8.0, 0.0, 1.0), !roofed(world_pos.xz, ceil(world_pos.y / CELL - 0.01) * CELL));
+		vec2 number = floor((vec2(length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz)) * TEXELS - 1.0) * THING_NUMBER + 0.5);
+		if (number.x > 0.5) {
+			col = board_look(col, board, (world_pos - foot) * TEXELS, normalize(world_normal), hash13(vec3(floor(foot.xz * 8.0 + 0.5), number.y) + 17.0),
+				min((number.x - 1.0) / WEAR_STEPS, 1.0), !roofed(world_pos.xz, ceil(world_pos.y / CELL - 0.01) * CELL));
 		}
 	}
 	// The steep middle of a curved slope still counts as its top.

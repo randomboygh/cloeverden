@@ -23,6 +23,7 @@ func run() -> void:
 	_test_patch_water()
 	_test_way_order()
 	_test_surf_out()
+	_test_still_water()
 	_test_parts()
 	_test_form_sides()
 
@@ -736,6 +737,41 @@ func _test_surf_out() -> void:
 	_check(near > 0 and off.is_empty(), "the sea's top near the surf carries its distance out (%d, %s)" % [near, off])
 	_check(row_ends > 0 and inside == 0,
 		"the sea farther out lies in plain rows (%d row ends, %d corners inside them)" % [row_ends, inside])
+
+
+## Water the land keeps still (WorldData.still: a lake, a swamp, a bog) is told from the sea's, a river's and what was
+## poured by the least of the murk in its vertices (WaterMesher.STILL), out in the open and by a bank alike: duckweed
+## grows on it alone.
+func _test_still_water() -> void:
+	var kinds := [WorldData.WILD, WorldData.WILD | WorldData.SEA_WATER, WorldData.WILD | WorldData.RIVER_WATER,
+		WorldData.WILD | WorldData.SWAMP, WorldData.WILD | WorldData.BOG, 0]
+	var murks := [Water.STILL, 0.0, 0.0, Water.STILL + (1.0 - Water.STILL) * 0.5, 1.0, 0.0]
+	var still := []
+	var wrong := []
+	for k in kinds.size():
+		var w := WorldData.new(8, Vector2i(16, 16))
+		for z in 16:
+			for x in 16:
+				w.set_cell(x, 1, z, Mat.STONE)
+				w.set_cell(x, 2, z, Mat.WATER if x >= 4 else Mat.STONE)
+				w.chunk_at(x, z).natural[(2 << 8) | (z << WorldData.SHIFT) | x] = kinds[k]
+		still.append(w.still(8, 2, 8))
+		var arrays: Array = (ChunkMesher.build_chunk(w, 0, 0, 16)[1] as ArrayMesh).surface_get_arrays(0)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		var tops := 0
+		for i in verts.size():
+			# (Alpha near 0: it falls over the world's edge.)
+			if normals[i].y < 0.9 or verts[i].y / WorldData.CELL < 2.3 or colors[i].a < 0.5:
+				continue
+			tops += 1
+			if absf(colors[i].b - murks[k] * Water.MURK) > 0.003:
+				wrong.append([k, verts[i], colors[i].b])
+		if tops < 8:
+			wrong.append([k, "tops", tops])
+	_check(still == [true, false, false, true, true, false], "a lake, a swamp and a bog are still, the sea, a river and water poured are not: %s" % [still])
+	_check(wrong.is_empty(), "each water carries its own murk, in the open and by the bank: %s" % [wrong.slice(0, 6)])
 
 
 ## A rectangle meshed in two parts of its levels (Job.levels: the body and the foot of a copy held, CopyGhost) has the
