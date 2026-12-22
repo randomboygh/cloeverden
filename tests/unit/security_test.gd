@@ -498,6 +498,11 @@ func _test_requests_far_plan() -> void:
 		"and one of more blocks than a copy holds")
 	_check(req._rule(Protocol.PLAN_COPY, [Vector3i.ZERO, items, one,
 		[["tools:chest", Vector3i(0, 0, 0), 7]], false, false]) == null, "and one with a thing turned out of bounds")
+	# A thing whose cells begin outside the copy, however far (its north-west cell alone may: plans_test, _test_copy_reads_back).
+	for off: Vector3i in [Vector3i(-1, 0, 0), Vector3i(0, -1, 0), Vector3i(0, 0, Plans.COPY_SIDE), Vector3i(0, Plans.COPY_HIGH, 0),
+			Vector3i(2147483647, 0, 2147483647), Vector3i(-2147483648, 0, -2147483648)]:
+		_check(req._rule(Protocol.PLAN_COPY, [Vector3i.ZERO, items, one, [["tools:chest", off, 1]], false, false]) == null,
+			"and one with a thing outside it: %s" % off)
 	# A ready blueprint laid (Protocol.PLAN_BLUEPRINT, decision 231): the server builds it from its own record by id.
 	var near := Vector3i((a.position / WorldData.CELL).floor()) + Vector3i(3, 0, 3)
 	_check(req._rule(Protocol.PLAN_BLUEPRINT, [near, "core:hut", 4, false, 1, {}, false, false]) == null,
