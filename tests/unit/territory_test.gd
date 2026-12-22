@@ -543,10 +543,11 @@ func _test_rights_on_server() -> void:
 	b.who.inventory.add("resources:stone", 2)
 	_check(_ask(b, 2, Protocol.BAG_SPREAD, [0, [], false]) == [{}, []] and chest.items.count("resources:stone") == 1,
 		"nor puts anything into it, their bag spread over the chests near")
+	_check(_ask(b, 3, Protocol.BAG_SPREAD, [0, [], false, chest.cell]) == null and chest.items.count("resources:stone") == 1, "nor by naming it")
 	_check(not s.placed.take_up(b.who, chest), "nor takes up a thing")
 	s.territory.set_rights(1, Territory.TEAM_DEFAULT, Territory.TEAM_DEFAULT)
 	_check(s.actions.dig(b.who, [Vector3i(13, 1, 12)] as Array[Vector3i], 0.5).size() > 0, "allowed, they dig")
-	_check(_ask(b, 3, Protocol.BAG_SPREAD, [0, [], false]) == [{"resources:stone": 2}, []] and chest.items.count("resources:stone") == 3,
+	_check(_ask(b, 4, Protocol.BAG_SPREAD, [0, [], false]) == [{"resources:stone": 2}, []] and chest.items.count("resources:stone") == 3,
 		"and their stones go to the chest's")
 	_check(_ask(a, 2, Protocol.LAND_COLOR, [2]) == true and s.territory.color_of(1) == 2 and _ask(a, 3, Protocol.LAND_COLOR, ["red"]) != true,
 		"one picks the colour of one's land by a request")

@@ -104,17 +104,23 @@ func draw_tinted(to_canvas_item: RID, rect: Rect2, tint: Color) -> void:
 		_draw_glint(to_canvas_item, rect, tint.a * modulate_color.a)
 
 
-## The frame with its corner cut out (`notch`): the parts of the picture laid along the cut's edges too, its outline
-## turning round the cut's inner corner. No two of them lie over each other, as the fill may be see-through.
+## The frame with its corner cut out (`notch`), part by part.
 func _draw_notched(to_canvas_item: RID, rect: Rect2, src: Rect2, rid: RID, color: Color) -> void:
+	for p: Array in notch_parts(rect.size, src.size):
+		RenderingServer.canvas_item_add_texture_rect_region(to_canvas_item, Rect2(rect.position + p[0].position, p[0].size), rid,
+			Rect2(src.position + p[1].position, p[1].size), color, false, true)
+
+
+## The parts a frame `end` large with its corner cut out is drawn of, [where in the frame, where in its picture `n`
+## large] each: those of the picture's nine laid along the cut's edges too, the outline turning round the cut's inner
+## corner. No two of them lie over each other, as the fill may be see-through.
+func notch_parts(end: Vector2, n: Vector2) -> Array:
 	var lt := Vector2(texture_margin_left, texture_margin_top)
 	var rb := Vector2(texture_margin_right, texture_margin_bottom)
-	var n := src.size
-	var end := rect.size
 	# The cut's inner corner, and the same less the frame's right side.
 	var cut := Vector2(end.x - notch.x, notch.y)
 	var tab := cut.x - rb.x
-	# Where each part lies in the frame and in the picture, each from its corner to the one across.
+	# Each from its corner to the one across, in the frame and in the picture.
 	var parts := [
 		[Vector2.ZERO, lt, Vector2.ZERO, lt],
 		[Vector2(lt.x, 0.0), Vector2(tab, lt.y), Vector2(lt.x, 0.0), Vector2(n.x - rb.x, lt.y)],
@@ -132,11 +138,8 @@ func _draw_notched(to_canvas_item: RID, rect: Rect2, src: Rect2, rid: RID, color
 		[Vector2(lt.x, end.y - rb.y), Vector2(end.x - rb.x, end.y), Vector2(lt.x, n.y - rb.y), Vector2(n.x - rb.x, n.y)],
 		[end - rb, end, n - rb, n],
 	]
-	for p: Array in parts:
-		var d := Rect2(rect.position + p[0], p[1] - p[0])
-		if d.size.x > 0.0 and d.size.y > 0.0:
-			RenderingServer.canvas_item_add_texture_rect_region(to_canvas_item, d, rid, Rect2(src.position + p[2], p[3] - p[2]), color,
-				false, true)
+	return parts.map(func(p: Array) -> Array: return [Rect2(p[0], p[1] - p[0]), Rect2(p[2], p[3] - p[2])]).filter(
+		func(p: Array) -> bool: return p[0].size.x > 0.0 and p[0].size.y > 0.0)
 
 
 ## The glint: the edges facing the light glow faintly (the top band, and the band on the

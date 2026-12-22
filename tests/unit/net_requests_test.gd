@@ -520,6 +520,24 @@ func _test_requests_spread() -> void:
 		and inv.count(basket) == 1 and inv.count(stone) == 0, "all into the chest leaves the favourites in the bag: %s" % [inv.slots])
 	_check(net.request(Protocol.BAG_ALL, [null, second_cell, 0, []]).value == 1 and inv.count("tools:stone_axe") == 0,
 		"with no favourites told it takes them as any other")
+	# A store named (the button of its strip in the bag window) gets its like alone, a nearer chest or not; a bag lying in
+	# the bag is one too, named by its slot.
+	for c in [one, two]:
+		c.slots.fill(null)
+		c.add(fiber, 1)
+	inv.slots.fill(null)
+	inv.slots[row] = [fiber, 4]
+	_check(net.request(Protocol.BAG_SPREAD, [row, [], false, near[1].cell]).value == [{fiber: 4}, []] and two.count(fiber) == 5 and one.count(fiber) == 1,
+		"into the store named alone: %s, %s" % [one.slots, two.slots])
+	var packed := Inventory.new(4)
+	packed.add(fiber, 1)
+	inv.slots[0] = Inventory.stack(basket, 1, 0, packed.to_dict())
+	inv.slots[row] = [fiber, 2]
+	inv.slots[row + 1] = [stone, 2]
+	_check(net.request(Protocol.BAG_SPREAD, [row, [], true, 0]).value == [{fiber: 2}, []] and inv.open(0).count(fiber) == 3
+		and inv.slots[row] == null and inv.slots[row + 1] == [stone, 2] and one.count(fiber) == 1,
+		"and into a bag lying in the bag: %s" % [inv.slots])
+	_check(net.request(Protocol.BAG_SPREAD, [row, [], true, far_cell]).value == null and inv.slots[row + 1] == [stone, 2], "one out of reach is none")
 	inv.from_dict(kept)
 	for c in [one, two]:
 		c.slots.fill(null)

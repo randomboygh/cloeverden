@@ -159,39 +159,50 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   scrolls away with the rows; with words it stays pinned at the list's top, a cross at its end empties it (the user
   2026-12-05); the window closed, it is emptied. Chests in reach, and after them bags and chests lying in the bag (`_packed`,
   open ones `Inventory.open`, the icon — a sack or a chest) — in the same list under the bag, each with its own
-  grid after a pale strip (the colour of the death screen's headings) with a schematic picture of
-  the storage (`_chest_line`, insets `CHEST_GAP`): the `UiStyle.ICONS` entry named by its `prop` (a cupboard, a hive,
+  grid under a strip (`FoldStrip`, [kit.md](kit.md); `_chest_line`, insets `CHEST_GAP`) with a schematic picture of
+  the storage: the `UiStyle.ICONS` entry named by its `prop` (a cupboard, a hive,
   a trap, the travellers' box), for a bag in the bag by its `icon` (a basket, a backpack), else a chest's (a sack's for a bag);
-  a new storage prop draws its silhouette there; a bag or chest in a cell has a strip of
+  a new storage prop draws its silhouette there. A tap on the strip folds that part or opens it (`_folded`, while the
+  game runs; the bag's own slots have such a strip too once a storage is under them; a search looks into the folded
+  parts, and the storage tapped in the world opens its own). At its end stand that storage's own buttons (the owner's
+  ask, 2026-12-22): its recipes (a station that works by itself), sort it, put into it what the switch «into storage»
+  below says, take everything out of it, take it into the bag. A bag or chest in a cell has a strip of
   how full it is (`Inventory.fullness`); what is worn has left the bag for the «Персонаж» tab's slots (its quality grade shown there); the chest's buttons (take, move) work with
   the one where a thing is chosen, otherwise with the nearest. A tap on a storage in the world (`HudMenus.open_prop` → `show_chest`, as the finger lifts: `Controls.prop_press`) opens the bag as before and glides the list down until that storage's strip is at the top, as far as the list scrolls (`_glide_to_chest`, `DragScroll.glide_to`: it waits till the strip is laid out under the bag's slots, not at the top where a strip just made sits, and the bar's range has caught up, then keeps the list there for `GLIDE_WAIT` ms, gliding again whenever it is not; a finger or the wheel on the list stops it, `DragScroll.touched`). Under them the panel of the chosen thing, of one
-  height with a thing chosen and without (room for two lines of facts, `_keep_lines`; one on the «Персонаж» tab and where
-  the window would lose rows of slots by it): a picture and the name (the amount only if more than one), groups with
-  captions in a row (`FactChips.item_groups`: weight, food, bag, tool, weapon charges, light, resource), then one line of
-  buttons, the main one on the right (the kit's rule), of two faces (`_show_line`, the owner's picks 2026-12-22, instead of
-  two lines of up to fourteen):
-  - nothing chosen, the bag's own: the lock on what «all into the chest» and «spread over the chests» leave in the bag
-    (`InventoryWindow.LOCKS`: a tap takes it round nothing, the first row, the favourites, both; the setting `bag_lock`,
-    both as the game comes; sorting leaves the first row alone while it is locked, and puts the favourites first in any
-    state), said in words over the line (`_lock_words`); sorting «by kind | by weight»; by a storage «all into the chest»
-    and, while it holds something, «take all»; on the right, by an ordinary chest, the amber «spread over the chests»
-    (decision 236, `spread_out`: each stack goes into the nearest chest that holds its like, `Protocol.BAG_SPREAD`; what
-    the lock keeps, the tools unless it is off and what has no like in a chest stay, and messages name what went and what
-    found no room; pale while the chests shown hold nothing alike, its tip saying so, `_show_spread`);
-  - a thing chosen, its own: on the left the list «…» of what is rarer (`MoreButton`, [kit.md](kit.md): «destroy», asked
-    twice, «don't pick up», «drop one»), the favourite's star, «drop all» and, if a chest is near, «into the chest» (the
-    choice stays on the thing where it went); on the right a wide yellow button with an action icon
-    (`InventoryWindow.USES`: take, eat, place, plant, put on, bandage, take off; «open» for a message bottle,
-    `Protocol.OPEN`, «read» for a traveller's note or a piece of a map, which opens `NoteWindow`,
+  height with a thing chosen and without (room for two lines of facts, three beside the page on a wide screen,
+  `_keep_lines`; one on the «Персонаж» tab and where the window would lose rows of slots by it): a picture and the name
+  (the amount only if more than one), groups with captions in a row (`FactChips.item_groups`: weight, food, bag, tool,
+  weapon charges, light, resource) or, with nothing chosen, what the switches are at in words, then one line of buttons.
+  **The owner's layout (2026-12-22): on top the switches, which say how the bag works, under them buttons that do one
+  thing each.**
+  - The switches (`BagSwitches`, `bag_switches.gd`: joined `StateButton`s, a tap turns one on, a hold lists its states
+    by name) stand in a cut of the panel's top right corner, on the window itself, as they are the bag's and not the
+    chosen thing's (`NotchPanel`): **the lock**, what putting everything away leaves in the bag, and sorting in its
+    place: nothing, the first row, the favourites, both (as the game comes); **by hand**: a tap on a stack and one on a
+    slot move it (`tap_slot`), and the bag is never sorted by itself; **the order** it is sorted in (`Inventory.SORTS`:
+    by kind, weight, quality, how many, how little is left of what spoils or wears; off while by hand); **into
+    storage**: the chosen stack, everything (what finds no room goes on into the chests near), or each thing to its like
+    (decision 236, `spread_out`, `Protocol.BAG_SPREAD`: into the nearest ordinary chest that holds the same, but the
+    tools unless the lock is off; messages name what went and what found no room); **the mark** of the chosen thing: none,
+    a favourite, not picked up. The first four are the device's settings (`bag_lock`, `bag_manual`, `bag_sort`, `bag_put`;
+    `Settings.bag_switch`), the mark is in the lists of the favourites and of what is not picked up.
+  - The bag **sorts itself** as the window opens (the owner's pick: not at each thing picked up, never under the finger),
+    as the order or «by hand» is turned and as a storage is emptied into it (`sort_bag`): the favourites first, the
+    locked first row left alone; never while by hand is on or a trade's offers name its slots.
+  - The buttons (`_build_actions`; each stands where it stood whatever is chosen, pale while there is nothing for it):
+    on the left destroy (asks for a second tap, `TwoTap`), throw away (all of the stack; held, a list: one, half, all,
+    `HoldButton`), into storage as the switch says (pale with a tip while no chest near holds the like, `_show_put`),
+    everything out of the storages near (asks first when several hold something); on the right (the kit's rule) a wide
+    yellow button with an action icon (`InventoryWindow.USES`: take, eat, place, plant, put on, bandage, take off; «open»
+    for a message bottle, `Protocol.OPEN`, «read» for a traveller's note or a piece of a map, which opens `NoteWindow`,
     `src/client/ui/note_window.gd`, in the sign window's place: the note's words, or how far and which way the map's cross
     lies, `Treasure`; a sheet of notes opens `TuneWindow` instead, [audio.md](../audio.md)), joined to it a wrench
     «Repair» for a worn tool (at a repair station, for materials) and for a light «place» (1/3 plain and 2/3 yellow). A
     thing in a chest is taken into the bag by it (`_takes_out`), but one with a use where it lies (a note to read) by the
-    button on the left. For a slot of the figure the yellow button alone.
+    button «into storage», whose picture turns round. On the character's tab only destroy and throw away stand by the
+    yellow button, and the panel is whole.
 
-  Once the line changed by itself (the last berry eaten, a stack thrown away or moved) its buttons do nothing until the
-  taps stop for `STILL_MS` (`_still`): a finger tapping on must not press what came under it; the player's own pick ends
-  that at once. Of several storages shown the strip of the one the chest's buttons work with is amber (`_light_strip`). A
+  Of several storages shown the strip of the one «into storage» works with is amber. A
   stack is carried by a finger or the mouse (user 2026-12-21): a press held still for `SlotDrag.LIFT_MS` on a full cell
   lifts it (a short buzz; the list's `DragScroll.drop_finger`), a copy rides a little above a finger with the cell under
   it framed, the lift drops it there, and held at the list's top or foot the list glides that way, faster the deeper,

@@ -4,7 +4,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## (the UI kit in src/client/ui/kit/, UiStyle, TabRow, HotbarSlot, FactChips, IconTabs,
 ## ScrollColumn) is seen at once in all its looks, on a phone too. It is made of the kit
 ## itself: a KitWindow, Kit's buttons and fields, TwoTap, ChoiceRows, SlotStrip, FadingList, HoldList, HoldButton,
-## StateButton, FoldStrip. Opened from «Тестирование» →
+## StateButton, FoldStrip, NotchPanel. Opened from «Тестирование» →
 ## «Отладка» (SettingsMenu), over a shade of the screen; «Закрыть» or Escape closes it.
 ## The line under the tabs' page tells what the last tap did. Nothing here changes the
 ## game: the rows' values, the weight and the slots' choice live in the window only.
@@ -19,6 +19,7 @@ const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 const HoldButton := preload("res://src/client/ui/kit/hold_button.gd")
 const StateButton := preload("res://src/client/ui/kit/state_button.gd")
 const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
+const NotchPanel := preload("res://src/client/ui/kit/notch_panel.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
 const Callouts := preload("res://src/client/ui/kit/callouts.gd")
@@ -648,6 +649,16 @@ func _look_page() -> void:
 			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		p.add_child(l)
 		row.add_child(p)
+	# Buttons of the window itself in the corner of a panel, which goes round them (NotchPanel).
+	_caption("[a_panel_with_a_cut]")
+	var corner := HBoxContainer.new()
+	corner.add_theme_constant_override("separation", -2)
+	for icon: String in ["lock_row", "sort_kind"]:
+		corner.add_child(TabRow.icon_button(UiStyle.icon(icon), icon, say.bind(icon)))
+	var cut := NotchPanel.new(corner)
+	cut.head.add_child(UiStyle.label("[heading]"))
+	cut.rows.add_child(UiStyle.label("[what_the_panel_shows]", UiStyle.MUTED))
+	_list.add_child(cut)
 	_caption("[speech_balloon]")
 	row = _flow()
 	row.add_child(Kit.balloon(["[hello]"]))

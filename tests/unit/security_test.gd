@@ -603,6 +603,9 @@ func _test_requests_spread() -> void:
 		refused = refused and req._rule(Protocol.BAG_ALL, args) == null
 	_check(refused and chest.count(stone) == 1, "a spread of the bag whose parts are not a slot, a list and a bool is refused, and so is "
 		+ "«all into the chest» with favourites that are no list")
+	for store: Variant in [null, 1.5, true, {}, [], "resources:stone", "-1", 99, -1, Vector3i(90, 2, 90), Vector3i(10, 3, 10), Vector3(10, 2, 10)]:
+		refused = refused and req._rule(Protocol.BAG_SPREAD, [0, [], false, store]) == null
+	_check(refused and a.inventory.count(stone) == 5 and chest.count(stone) == 1, "and so is one into a store there is none of, or out of reach")
 	_check(req._rule(Protocol.BAG_SPREAD, [1 << 62, [], true]) == [{}, []] and a.inventory.count(stone) == 5,
 		"from a slot past the bag's last it puts nothing away")
 	var junk := []
