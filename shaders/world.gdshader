@@ -179,7 +179,7 @@ const int MARKS_BASALT = 7;
 const int MARKS_CAPPED = 17934;
 // From this kind on an ore: rock, its cracks and layers the same as the stone's round it, and over it the metal
 // (tools/art/ground_marks/ores.py): a piece ORE_WIDE by ORE_TALL texels that goes on into itself, under the pictures, one
-// for tops and beside it one for walls. A texel's alpha says how rich the ore must be there to show it (ore_texel).
+// for tops and beside it one for walls. A texel's alpha says how rich the ore must be there to show it (ore_over).
 const int MARKS_ORES = 16;
 const int ORES = 6;
 const int MARKS_METAL = MARKS_PICTURES + (MARKS_ORES - 1) * MARKS_TALL;
@@ -798,56 +798,17 @@ vec3 mark_near(vec2 w, vec3 grid, float size, float salt) {
 	return vec3(sq * grid.x + floor((grid.x - size + 1.0) * vec2(fract(h * 37.0), fract(h * 91.0))) + size * 0.5, h);
 }
 
-// Whether mark `m` (mark_near) of turf or moss is one of the land's own, by the biome at its middle: then `at` is the first
-// texel of the land's pictures and `many` how many large ones it has.
-void land_marks(vec3 m, inout ivec2 at, inout int many) {
-	if (fract(m.z * 57.0) > LAND_SHARE) {
-		return;
-	}
-	int b = int(texture(biome_map, (floor(m.xy / CELL_TEXELS) + 0.5) * CELL / wrap_size).r * 255.0 + 0.5);
-	int land = int(texelFetch(biome_tints, ivec2(GRASS, b), 0).a * 255.0 + 0.5);
-	if (land > 0) {
-		at.y = MARKS_LANDS + (land - 1) * MARKS_TALL;
-		many = 8;
-	}
-}
-
-// Colour `c` of a texel of natural ground with a mark over it: `mark` is where it is (mark_near), `s` the texel's place
-// from its middle, `at` the first texel of the row of `many` pictures of `size` texels it is one of.
-vec3 marked(vec3 c, vec3 mark, vec2 s, bool wall, ivec2 at, int many, int size, inout bool own) {
-	at.x += int(fract(mark.z * 7.0) * float(many)) * size;
-	// What is lit from above (its first texel says so) stands upright on the screen whichever way the camera looks.
-	if (!wall && texelFetch(terrain_atlas, at, 0).a < 0.45) {
-		s = vec2(dot(s, vec2(-rest_view.y, rest_view.x)), -dot(s, rest_view.xy));
-	}
-	ivec2 q = ivec2(floor(s + 1.0 / 64.0)) + size / 2;
-	if (q.x < 0 || q.y < 0 || q.x >= size || q.y >= size) {
-		return c;
-	}
-	// One in two is mirrored. (Never by a ?: inside the fetch: tools/lint.py shader_branches.)
-	q.x = fract(mark.z * 513.0) < 0.5 ? size - 1 - q.x : q.x;
-	vec4 m = texelFetch(terrain_atlas, at + q, 0);
-	// A colour of its own (a stone, a root), or a factor of the ground's (a crack, a stain).
-	if (m.a > 0.75) {
-		own = true;
-		return m.rgb;
-	}
-	return c * m.rgb * (255.0 / 128.0);
-}
-
-// Colour `c` of a texel of natural ground of `kind` with the marks strewn over it, small ones between the large; `own`:
-// a mark has a colour of its own here. `w` is the texel's place on its face in texels, `p` in the world, `n` its normal.
-vec3 ground_marks(vec3 c, int kind, bool wall, vec2 w, vec3 p, vec3 n, out bool own) {
-	own = false;
+// The mark of natural ground of `kind` over the texel at `w` (its place on its face in texels), a small one only where no
+// large one lies: where its alpha is 1 it has a colour of its own (a stone, a root), else it is a factor of the ground's (a
+// crack, a stain). `p` is the texel's place in the world, `n` its normal. (One loop and one look for the mark's own texel:
+// this is where the shader holds the most at once, tools/art/ground_marks/README.md.)
+vec4 ground_marks(int kind, bool wall, vec2 w, vec3 p, vec3 n) {
 	// Each plane of walls, each level of ground and the slopes of each way have marks of their own: none goes on over a
 	// corner, a step or a crease, where it would break.
 	float salt = float(kind) * 3.0;
-	mat2 lean = mat2(1.0);
-	bool later = kind >= MARKS_BED;
-	ivec2 at = ivec2(0, later ? MARKS_LATER + (kind == MARKS_BED ? MARKS_TALL : 0) : MARKS_PICTURES + (kind - 1) * MARKS_TALL);
-	int many = later ? 8 : 4;
+	// What the ground falls over a step to the east and to the south.
+	vec2 fall = vec2(0.0);
 	if (wall) {
-		at.x = 128;
 		vec3 an = abs(n);
 		salt += 1.37 * floor(0.5 + (max(an.x, an.z) > 0.9 ? dot(p, sign(n) * step(0.9, an)) / CELL
 				: dot(p.xz, normalize(n.xz)) / (CELL * 0.7071)));
@@ -856,38 +817,57 @@ vec3 ground_marks(vec3 c, int kind, bool wall, vec2 w, vec3 p, vec3 n, out bool 
 		vec3 sn = normalize(n);
 		vec2 way = floor(sn.xz * 2.0 + 0.5);
 		salt += way == vec2(0.0) ? 1.37 * ceil(p.y / CELL - 0.02) : dot(way, vec2(31.7, 57.3));
-		// On a slope the pictures keep their size on the screen (in the view the camera rests at): what the ground falls
-		// over a step aside is as much farther down the picture.
-		vec2 fall = -sn.xz / max(sn.y, 0.2);
-		vec2 up = rest_view.xy * rest_view.z;
-		lean = mat2(vec2(1.0 + up.x * fall.x, up.y * fall.x), vec2(up.x * fall.y, 1.0 + up.y * fall.y));
+		fall = -sn.xz / max(sn.y, 0.2);
 	}
-	vec3 large = mark_near(w, MARKS_LARGE, 32.0, salt + 57.0);
 	// A bed's pictures lie with their middle on a ridge, as they are drawn.
 	float row = kind == MARKS_BED ? FURROW : 1.0;
-	large.y = floor(large.y / row) * row;
-	bool strewn = !wall && (kind == MARKS_TURF || kind == MARKS_MOSS);
-	if (large.z >= 0.0) {
-		ivec2 from = at;
-		int of = many;
-		if (strewn) {
-			land_marks(large, from, of);
+	for (int size = 32; size > 8; size /= 2) {
+		vec3 m = mark_near(w, size == 32 ? MARKS_LARGE : MARKS_SMALL, float(size), size == 32 ? salt + 57.0 : salt);
+		m.y = floor(m.y / row) * row;
+		if (m.z < 0.0) {
+			continue;
 		}
-		c = marked(c, large, lean * (w - large.xy), wall, from, of, 32, own);
-	}
-	vec3 small = mark_near(w, MARKS_SMALL, 16.0, salt);
-	small.y = floor(small.y / row) * row;
-	if (small.z >= 0.0) {
-		large = mark_near(small.xy, MARKS_LARGE, 32.0, salt + 57.0);
-		vec2 off = abs(large.xy - small.xy);
-		if (large.z < 0.0 || max(off.x, off.y) > 20.0) {
-			if (strewn) {
-				land_marks(small, at, many);
+		if (size < 32) {
+			vec3 large = mark_near(m.xy, MARKS_LARGE, 32.0, salt + 57.0);
+			vec2 off = abs(large.xy - m.xy);
+			if (large.z >= 0.0 && max(off.x, off.y) <= 20.0) {
+				continue;
 			}
-			c = marked(c, small, lean * (w - small.xy), wall, at + ivec2(0, 32), many * 2, 16, own);
+		}
+		// The first texel of the row of its pictures, and how many large ones are in it.
+		ivec2 at = ivec2(wall ? 128 : 0, MARKS_PICTURES + (kind - 1) * MARKS_TALL);
+		int many = 4;
+		if (kind >= MARKS_BED) {
+			at.y = MARKS_LATER + (kind == MARKS_BED ? MARKS_TALL : 0);
+			many = 8;
+		} else if (!wall && (kind == MARKS_TURF || kind == MARKS_MOSS) && fract(m.z * 57.0) <= LAND_SHARE) {
+			// One of the land's own, by the biome at its middle, if that has any.
+			int b = int(texture(biome_map, (floor(m.xy / CELL_TEXELS) + 0.5) * CELL / wrap_size).r * 255.0 + 0.5);
+			int land = int(texelFetch(biome_tints, ivec2(GRASS, b), 0).a * 255.0 + 0.5);
+			if (land > 0) {
+				at.y = MARKS_LANDS + (land - 1) * MARKS_TALL;
+				many = 8;
+			}
+		}
+		at.y += size < 32 ? 32 : 0;
+		at.x += int(fract(m.z * 7.0) * float(size < 32 ? many * 2 : many)) * size;
+		// The texel's place from the mark's middle. On a slope the pictures keep their size on the screen (in the view the
+		// camera rests at): what the ground falls over a step aside is as much farther down the picture.
+		vec2 s = w - m.xy;
+		s += rest_view.xy * (rest_view.z * dot(fall, s));
+		// What is lit from above (its first texel says so) stands upright on the screen whichever way the camera looks.
+		if (!wall && texelFetch(terrain_atlas, at, 0).a < 0.45) {
+			s = vec2(dot(s, vec2(-rest_view.y, rest_view.x)), -dot(s, rest_view.xy));
+		}
+		ivec2 q = ivec2(floor(s + 1.0 / 64.0)) + size / 2;
+		if (min(q.x, q.y) >= 0 && max(q.x, q.y) < size) {
+			// One in two is mirrored. (Never by a ?: inside the fetch: tools/lint.py shader_branches.)
+			q.x = fract(m.z * 513.0) < 0.5 ? size - 1 - q.x : q.x;
+			vec4 c = texelFetch(terrain_atlas, at + q, 0);
+			return c.a > 0.75 ? vec4(c.rgb, 1.0) : vec4(c.rgb * (255.0 / 128.0), 0.0);
 		}
 	}
-	return c;
+	return vec4(1.0, 1.0, 1.0, 0.0);
 }
 
 // The kind of ore material `m` is, from 1, or 0 for none.
@@ -896,25 +876,22 @@ int ore_kind(int m) {
 	return k >= 0 && k < ORES ? k + 1 : 0;
 }
 
-// Colour `c` of a texel of rock with the metal of ore `kind` over it. `w` is the texel's place on its face in texels, `deep`
-// how many texels in from the edge of its deposit it is (below 0 in the rock beside), `place` where it is on the land: some
-// deposits are richer than others. `shown`: 1 the rock is stained by the ore, 2 the metal's own colour, no tint is for it.
-vec3 ore_texel(vec3 c, int kind, bool wall, vec2 w, float deep, vec2 place, inout int shown) {
-	ivec2 at = ivec2(int(w.x) & (ORE_WIDE - 1), int(w.y) & (ORE_TALL - 1));
-	vec4 m = texelFetch(terrain_atlas, at + ivec2(wall ? ORE_WIDE : 0, MARKS_METAL + (kind - 1) * ORE_TALL), 0);
+// The metal of ore `kind` over the mark `c` of the rock (ground_marks). Its alpha is then ORE_METAL where the metal's own
+// colour shows, which no tint is for; where the ore only stains the rock 2 over a colour of its own, -1 over a factor. `w` is
+// the texel's place on its face in texels, `deep` how many texels in from the edge of its deposit it is (below 0 in the rock
+// beside), `place` where it is on the land: some deposits are richer than others.
+const float ORE_METAL = 3.0;
+vec4 ore_over(vec4 c, int kind, bool wall, vec2 w, float deep, vec2 place) {
+	ivec2 at = ivec2(floor(w)) & ivec2(ORE_WIDE - 1, ORE_TALL - 1);
+	at += ivec2(wall ? ORE_WIDE : 0, MARKS_METAL + (kind - 1) * ORE_TALL);
+	vec4 m = texelFetch(terrain_atlas, at, 0);
 	float a = floor(m.a * 255.0 + 0.5);
 	float rich = min(0.5 + (deep < 0.0 ? 0.08 : 0.1) * deep, 1.0);
 	rich *= mix(0.6, 1.1, smoothstep(0.35, 0.65, ground_patch(place * 0.7, 61.0)));
 	if (a >= 128.0) {
-		if ((a - 128.0) / 127.0 < rich) {
-			shown = 2;
-			return m.rgb;
-		}
-	} else if (a > 0.0 && (a - 1.0) / 119.0 < rich) {
-		shown = 1;
-		return c * m.rgb * (255.0 / 128.0);
+		return (a - 128.0) / 127.0 < rich ? vec4(m.rgb, ORE_METAL) : c;
 	}
-	return c;
+	return a > 0.0 && (a - 1.0) / 119.0 < rich ? vec4(c.rgb * m.rgb * (255.0 / 128.0), c.a > 0.5 ? 2.0 : -1.0) : c;
 }
 
 // Snow is not flat white: drifts in three soft tones, none of them pure white so the
@@ -1394,7 +1371,7 @@ void fragment() {
 					continue;
 				}
 				int dist = edge_distance(t, e);
-				// An ore thins out toward the edge of its deposit and past it into the rock beside (ore_texel).
+				// An ore thins out toward the edge of its deposit and past it into the rock beside (ore_over).
 				int near_ore = ore_kind(nc);
 				if (ore != 0 && ore_deep >= 0.0 && near_ore != ore) {
 					ore_deep = min(ore_deep, float(dist));
@@ -1564,7 +1541,24 @@ void fragment() {
 		// Natural ground: layers on its walls, marks on walls and tops.
 		bool wall = pick % 3 == 1 && !top;
 		marks = wall && marks == MARKS_BED ? MARKS_SOIL : marks;
-		vec3 layer = marks != 0 && wall ? wall_layer(marks, tp, face, tm) : vec3(1.0);
+		// What lies over the ground's own texel (ground_marks, ore_over), looked up before it: a colour or a factor.
+		vec4 over = vec4(1.0, 1.0, 1.0, 0.0);
+		bool strewn = marks != 0 && (wall || (top && pick % 3 == 0));
+		if (strewn || ore != 0) {
+			// The place they lie by, in texels: on the face of a wall, on a top on the level under it (a slope's patterns go by
+			// its bands), a bed's with its furrows.
+			vec2 w = !top || marks == MARKS_BED ? face + 0.5 : (slanted ? world_pos.xz + 1.0 / (32.0 * TEXELS) : tp.xz) * TEXELS;
+			if (strewn) {
+				over = ground_marks(marks, wall, w, world_pos, world_normal);
+			}
+			if (ore != 0 && pick % 3 != 2) {
+				over = ore_over(over, ore, !top, w, ore_deep, world_pos.xz);
+			}
+		}
+		if (strewn && wall) {
+			vec3 layer = wall_layer(marks, tp, face, tm);
+			over.rgb *= over.a > 0.5 ? vec3(1.0) : layer;
+		}
 		vec3 texel_col = tile_texel(pick, tm);
 		tex_lum = dot(texel_col, vec3(1.0 / 3.0));
 		// (Also for hoarfrost on bare ground: it whitens the texels lighter than the one behind, a bed's ridges.)
@@ -1575,18 +1569,13 @@ void fragment() {
 			// (In place of its texture and all that lies on other ground.)
 			col = (cracked ? vec3(1.0) : COLOR.rgg) * molten_color(floor(across * TEXELS) / TEXELS, game_time, !top);
 		} else {
-			bool own_color = false;
-			// The place the marks and the metal lie by, in texels: on the face of a wall, on a top on the level under it (a
-			// slope's patterns go by its bands), a bed's with its furrows.
-			vec2 w = !top || marks == MARKS_BED ? face + 0.5 : (slanted ? world_pos.xz + 1.0 / (32.0 * TEXELS) : tp.xz) * TEXELS;
 			// (Nothing over the turf hanging down a wall.)
-			if (marks != 0 && (wall ? (marks != MARKS_TURF && marks != MARKS_MOSS) || texel_col.g < texel_col.r : top && pick % 3 == 0)) {
-				texel_col = ground_marks(texel_col * layer, marks, wall, w, world_pos, world_normal, own_color);
+			if (wall && (marks == MARKS_TURF || marks == MARKS_MOSS) && texel_col.g >= texel_col.r) {
+				over = vec4(1.0, 1.0, 1.0, 0.0);
 			}
-			int metal = 0;
-			if (ore != 0 && pick % 3 != 2) {
-				texel_col = ore_texel(texel_col, ore, !top, w, ore_deep, world_pos.xz, metal);
-			}
+			bool own_color = over.a > 0.5;
+			bool metal = over.a > ORE_METAL - 0.5;
+			texel_col = own_color ? over.rgb : texel_col * over.rgb;
 			col = (cracked ? vec3(1.0) : (bark ? COLOR.rgb : COLOR.rgg)) * texel_col;
 			if (built && (material_bits[pick / 3] & TRUNK) != 0) {
 				// Each log its own tone: a round of rings, a stretch of bark two cells wide.
@@ -1621,18 +1610,18 @@ void fragment() {
 			// The biome's colour of the ground (see biome_tint); the sides of turf are mostly
 			// the soil under it and keep their colour, and so does a stone lying on turf.
 			bool turf = pick == GRASS * 3;
-			if ((pick % 3 == 0 || pick / 3 != GRASS) && !(turf && own_color) && metal != 2) {
+			if ((pick % 3 == 0 || pick / 3 != GRASS) && !(turf && own_color) && !metal) {
 				col *= biome_tint(pick / 3, gp.xz);
 			}
 			if (turf) {
 				if (!own_color) {
 					col = wither(col * grass_tint * grass_variation(gp.xz));
 				}
-			} else if (top && pick % 3 == 0 && !cap && metal != 2) {
+			} else if (top && pick % 3 == 0 && !cap && !metal) {
 				col *= ground_variety(pick / 3, gp.xz, wt);
 			}
-			// (No moss grows on the metal.)
-			pick = metal != 0 ? tile : pick;
+			// (No moss grows on an ore.)
+			pick = over.a < -0.5 || over.a > 1.5 ? tile : pick;
 		}
 	} else if ((flag & 1) != 0) {
 		col *= foliage_tint;
@@ -1872,20 +1861,17 @@ void fragment() {
 		}
 	}
 	// What lies on the snow of open ground or shows through it: the wind's ripples, hollows, tips of grass.
-	bool snow_own = false;
-	vec3 snow_mark = vec3(1.0);
+	vec4 snow_mark = vec4(1.0, 1.0, 1.0, 0.0);
 	if (snow > 0.0 && top && tile != NONE && !built && !cap) {
-		snow_mark = ground_marks(vec3(1.0), MARKS_SNOWFALL, false, (slanted ? world_pos.xz + 1.0 / (32.0 * TEXELS) : tp.xz) * TEXELS, world_pos, world_normal, snow_own);
-		if (!snow_own) {
-			snow_mark *= snow_ridges(wt);
-		}
+		snow_mark = ground_marks(MARKS_SNOWFALL, false, (slanted ? world_pos.xz + 1.0 / (32.0 * TEXELS) : tp.xz) * TEXELS, world_pos, world_normal);
+		snow_mark.rgb *= snow_mark.a > 0.5 ? 1.0 : snow_ridges(wt);
 	}
 	glint = 0.0;
-	snow_lit = snow_own ? 0.0 : snow * snow_sun;
-	if (snow_own) {
-		col = snow_mark;
+	snow_lit = snow_mark.a > 0.5 ? 0.0 : snow * snow_sun;
+	if (snow_mark.a > 0.5) {
+		col = snow_mark.rgb;
 	} else if (snow > 0.0) {
-		col = mix(col, snow_color(gp.xz, wt) * sm + sa, snow) * (snow_mark.g < 1.0 ? snow_shade(snow_mark.g, snow_sun) : snow_mark);
+		col = mix(col, snow_color(gp.xz, wt) * sm + sa, snow) * (snow_mark.g < 1.0 ? snow_shade(snow_mark.g, snow_sun) : snow_mark.rgb);
 		float deep_line = top && pick != NONE && pick % 3 == 0 ? relief_deep(pick / 3) : 0.0;
 		if (tex_lum < deep_line || tex_up < deep_line) {
 			// Deep snow (a patch) fills a line in long gaps, single texels drop out too;
