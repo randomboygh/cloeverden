@@ -211,6 +211,8 @@ func open_server_card() -> void:
 	_server_card_whole = true
 	close_windows()
 	cards.ask("server_rules", EntryCards.SERVER, _server_card, _server_card_read, true)
+	# Seen with this very press (NewsMarks.watch): nothing leads to its button any more.
+	paint_news.call_deferred()
 
 
 ## What the card of the server says as things stand (ServerCard.stamp).
@@ -905,9 +907,10 @@ func _update_menu() -> void:
 
 ## The novelty marks' dots on the way to the marked parts (NewsMarks): the menu button and the
 ## pause's «Настройки» and «Сервер» (the window of the server made here); the button of «Книга знаний», lit while it is
-## new itself.
+## new itself; the bag's, for the tab «Команда», which is there on a server alone.
 func paint_news() -> void:
 	if menu_button != null:
+		Dot.lead(_bag_button, NewsMarks.under("team") if game.link.welcomed() else [])
 		NewsMarks.paint(menu_button, "settings" + ("|host" if game.link.hosted != null else ""), "dot")
 		NewsMarks.paint(book_button, "hud/book")
 		NewsMarks.paint(book_button, "book", "dot")

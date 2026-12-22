@@ -809,7 +809,6 @@ func show_tab(tab: String) -> void:
 	TabRow.light(_craft_tab, tab == "craft")
 	TabRow.light(_land_tab, tab == "land")
 	TabRow.light(_team_tab, tab == "team")
-	NewsMarks.paint(_team_tab, "team", "dot")
 	_label_tabs()
 	land_page.refresh()
 	refresh_team()
@@ -826,6 +825,8 @@ func refresh_team() -> void:
 		asks.saw()
 	Kit.dot(_team_tab, asks != null and asks.missed())
 	team_page.refresh()
+	# And the dots of what is new on it.
+	NewsMarks.paint(_team_tab, "team", "dot")
 
 
 ## The tab «Земля» shows while the player stands on land claimed; leaving it, the window

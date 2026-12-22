@@ -41,6 +41,8 @@ const ServerLink := preload("res://src/client/net/server_link.gd")
 const ServerAsker := preload("res://src/client/net/server_asker.gd")
 const ServerCard := preload("res://src/client/ui/server_card.gd")
 const ServerWords := preload("res://src/client/ui/server_words.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
 const OwnMods := preload("res://src/shared/content/own_mods.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const MapKeeper := preload("res://src/client/map_keeper.gd")
@@ -849,11 +851,31 @@ func _greeted() -> void:
 	server.session.rules.pvp = was
 	server.config.motd = "Добро пожаловать\nСклад у моста"
 	await _until(func() -> bool: return main.rules.pvp == was and main.link.motd == server.config.motd)
+	# The button that opens it by hand, on every door of the way to it a dot while it is new (kit.md, «Dots»).
+	NewsMarks.path = "user://test_news.cfg"
+	NewsMarks.marks = {"team/server_rules": ["new", Time.get_date_string_from_system(true)]}
+	var file := ConfigFile.new()
+	file.set_value("news", "start", "2026-01-01")
+	file.save(NewsMarks.path)
+	NewsMarks.forget()
+	hud.paint_news()
+	_check(Dot.shown(hud._bag_button) == ["new"], "what is new on the tab «Команда»: a dot on the bag's button")
+	hud.bag.show_tab("bag")
 	hud.toggle_bag()
-	hud.open_server_card()
+	_check(Dot.shown(hud._bag_button).is_empty() and Dot.shown(hud.bag._team_tab) == ["new"], "the bag open, it stands on the tab")
+	hud.bag.show_tab("team")
+	var button: Button = hud.bag.team_page.find_children("*", "Button", true, false).filter(
+		func(b: Button) -> bool: return b.text == "[server_rules_and_message]")[0]
+	_check(Dot.shown(hud.bag._team_tab).is_empty() and Dot.lit_in(button) == "new", "the tab open, the button itself is lit")
+	button.pressed.emit()
 	card = await shown.call()
 	_check(card is ServerCard and card.rules and not hud.bag.visible, "the button of the tab «Команда» opens it whole, the bag gone")
+	_check(Dot.shown(hud._bag_button).is_empty(), "pressed, nothing leads to it any more")
 	hud.cards.close()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(NewsMarks.path))
+	NewsMarks.path = NewsMarks.PATH
+	NewsMarks.marks = NewsMarks.MARKS
+	NewsMarks.forget()
 
 
 ## The map of a server's world is kept on the player's device (MapKeeper; decision 245): on this first visit it is
