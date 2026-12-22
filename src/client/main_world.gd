@@ -310,6 +310,7 @@ func _build_menu() -> void:
 	layer.add_child(menu)
 	menu.opened.connect(save.flush)
 	menu.closed.connect(save.begin)
+	menu.closed.connect(hud.entered_world)
 	menu.open()
 	if play_at_once:
 		play_at_once = false

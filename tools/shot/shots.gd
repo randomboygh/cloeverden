@@ -2019,6 +2019,14 @@ const SHOTS := {
 	"hold-tip-level": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hold_tip": "hud:_level_label"},
 	"hold-tip-build": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false, "touch": true,
 		"hold_tip": "build:_height"},
+	# The controls card (ControlsCard, queue 2ш item 5): on a phone, for the left hand, at the two larger sizes of the
+	# interface, with two fingers turning the camera, and with a keyboard.
+	"controls-card": {"time": 0.45, "season": 1, "touch": true, "controls_card": true},
+	"controls-card-left": {"time": 0.45, "season": 1, "touch": true, "controls_card": true, "settings": {"left_handed": true}},
+	"controls-card-size-3": {"time": 0.45, "season": 1, "touch": true, "controls_card": true, "ui_size": 3},
+	"controls-card-size-4": {"time": 0.45, "season": 1, "touch": true, "controls_card": true, "ui_size": 4},
+	"controls-card-fingers": {"time": 0.45, "season": 1, "touch": true, "controls_card": true, "settings": {"camera_gestures": true}},
+	"controls-card-pc": {"time": 0.45, "season": 1, "controls_card": true},
 	# Hardiness at level 6 (three more cells), a little hurt, with golden health after them.
 	"vitals-hardy": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "skills": {"endure": 6}, "gold": [20.0, 117.0]},
 	# The same with nothing hindering the body: the panel ends at the moon.
@@ -3140,6 +3148,9 @@ const SHOTS := {
 		"gallery_scroll": 9999},
 	"ui-gallery-full": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows",
 		"sample": true},
+	# The words at the gallery's own tabs and button (Callouts).
+	"ui-gallery-callouts": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows",
+		"callouts": true},
 	"ui-gallery-rows": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "rows"},
 	"ui-gallery-slots": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "slots"},
 	"ui-gallery-slots-end": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "slots",

@@ -73,6 +73,8 @@ func _ready() -> void:
 	add_child(fader)
 	glass = HudGlass.new(self)
 	add_child(glass)
+	cards = EntryCards.new(self)
+	add_child(cards)
 
 
 ## Who sleeps on the server (Protocol.SLEEPERS), for the sleeper's screen.

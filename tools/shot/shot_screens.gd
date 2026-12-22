@@ -249,6 +249,11 @@ func _open_screens(shot: Dictionary) -> void:
 				if shot.has("sample"):
 					gallery.open_sample(shot.sample)
 					await process_frame
+				# The words at the gallery's own controls (Callouts), come in whole.
+				if shot.get("callouts", false):
+					var words: Control = gallery.open_callouts()
+					while words.modulate.a < 1.0:
+						await process_frame
 			# Buttons of the window tapped once, by their vars (a two-tap one turns red).
 			for b: String in shot.get("press", []):
 				(main.hud.settings_menu().get(b) as Button).pressed.emit()

@@ -69,6 +69,7 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
 - `shade.gd` — the shade behind a window, the pause menu and the sleep screen: as large as its parent but drawn
   over the whole window (`window_rect`), so a phone's camera cutout and a browser's toolbars, outside the safe
   rect the HUD is laid out in, are darkened too; the map and the death screen draw theirs with `window_rect`.
+  `light(at, r)` leaves an octagon of light in it (`Callouts`).
 - `two_tap.gd` — two-touch buttons: the first paints red, the second does; with `wait` the redness fades by
   itself; `paint` — its own look of waiting (the build and farm palettes light like tabs, «Stop the server»
   changes its label).
@@ -129,6 +130,24 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   along its bottom that wanes and turns red over its last 40 % (`bar_color`), then sends `ran_out`; it runs while the
   game is paused. The asks of other players (`AskList`: an invitation, an asking to trade, a challenge to a duel), the card
   of a player tapped (`PersonCard`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
+- `Kit.paper(parts, lines)` — a paper tag that says what a part of the screen does: a cream scrap in a dark edge (the
+  speech balloon's frame), its parts side by side: texts, broken into lines as even as their words allow
+  (`UiStyle.text_balanced`), and what stands among them: a key's cap `Kit.key_cap(name)` (cream in both styles of the
+  interface; a row of equal ones by `side`; `flat`, as tall as the letters, for a thin line: `ActionTip`) or a picture
+  `Kit.picture(icon)` (the icons `finger`, `mouse_big_left`, `mouse_big_right` are drawn for the paper, in a dark edge
+  of their own). `Kit.balloon(parts, lines)` is a paper with a tail; a balloon moved aside keeps pointing at the same
+  (`Kit.point_tail`). Shown in the gallery's «Look».
+- `callouts.gd` — `Callouts`, words at the controls themselves (the owner's pick 2026-12-22): a shade over the screen,
+  the controls explained bright above it (`light`), each with a paper tag beside it and a line from the tag to it, a
+  light left in the shade (`Shade.light`, an octagon with two paler steps) for something of the world, with a balloon
+  over it. A card extends it and says in `explain` what it holds: `say(id, make, near, sides, how)`, `near` a control, a
+  rect or something said before; the card finds the room itself (`spot`: on the first side with any, by the middle or
+  as little off it as need be, over nothing bright or said before, in one line of words, two or three), draws all smaller
+  where not all fits (`attempts`) and lays itself out anew when what it stands by moves (a phone turned, another size
+  of the interface). A tap anywhere closes it on its lift, but not in its first 0.6 s (a finger may still be going through a
+  menu); a press on a bright control closes it and is that control's own; `key_does` says what a key does. `closed`
+  tells it was read, `put_away` takes it off unread. In use: the controls card ([hud.md](hud.md)). Shown in the gallery's
+  «Windows».
 - The gesture wheel is a round menu of its own kind, its buttons stay its own.
 
 ## Dots and novelty marks

@@ -150,7 +150,12 @@ const DEFAULTS := {
 	# Hud.UI_SIZES, Hud.CONTROL_SIZES).
 	"ui_size": 2,
 	"control_size": 2,
-	"show_help": true,
+	# The list of the keys in the corner of a computer's screen (Hud._place_keys), off by default: a newcomer has the
+	# controls card instead; who played before it came keeps the list, saved as shown (the user's pick 2026-12-22).
+	"show_help": false,
+	# The controls card (ControlsCard) still has to open by itself as the player enters a world: on from the game's
+	# first start of all (SettingsStore.load finds no settings) until it was read.
+	"controls_due": false,
 	# The hint by the mouse pointer of what its buttons and the action key do, after a second in one frame
 	# (Controls.action_hints, PointerWords); off, only while the hint key (Alt) is held.
 	"action_hints": true,

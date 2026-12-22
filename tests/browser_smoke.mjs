@@ -124,6 +124,14 @@ async function open(name, options, init, tapDpr, url = URL) {
     const settled = Date.now() + 120000;
     while (!closed() && Date.now() < settled) await page.waitForTimeout(1000);
     if (!closed()) errors.push(`${name}: the main menu did not go into the world`);
+    // The first entry of a player who never ran the game shows the controls card (ControlsCard): closed as a player
+    // does it, on a phone by a tap on «Got it», on a computer by Enter.
+    const card = closed() && await waitFor('controls card takes taps', 'the controls card on the first entry');
+    if (card) {
+      if (tapDpr) await tap(card);
+      else await page.keyboard.press('Enter');
+      await waitFor('controls card closed', 'the game after the controls card was read');
+    }
   }
   return { context, page, log };
 }
