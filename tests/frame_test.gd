@@ -713,7 +713,9 @@ func _run_crafting() -> void:
 	# Out of the pit the action button dug, the player turns until there is room.
 	main.player.position = start + Vector3(1.5, 0.0, 1.5)
 	main.host.place(main.player.position)
-	await _scenario("stepping out of the pit", 100000, func(_i: int) -> bool: return main.player.body.on_ground and clock >= 0.5)
+	# Other stations and chests are near there: the open tab is made anew for them (~4 ms of a PC), and the player looks
+	# round at a new place (Notice). On a slow machine each may take a frame past the limit, so one more is allowed.
+	await _scenario("stepping out of the pit", 100000, func(_i: int) -> bool: return main.player.body.on_ground and clock >= 0.5, 1)
 	var put := false
 	for facing in ["s", "e", "n", "w", "se", "sw", "ne", "nw"]:
 		main.player.facing = facing

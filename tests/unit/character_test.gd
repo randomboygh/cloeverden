@@ -17,6 +17,7 @@ func run() -> void:
 	_test_inventory()
 	_test_bag_orders()
 	_test_bag_going()
+	_test_bag_spread()
 	_test_wear()
 	_test_endless()
 	_test_snowshoes()
@@ -195,6 +196,45 @@ func _test_bag_going() -> void:
 		"asked for all, with the tools, all but the bag with things in it: %s" % [bag.going(0, [], true).keys()])
 	_check(bag.going(99) == {} and bag.going(-5).size() == bag.going(0).size(), "a slot there is none of asks for none, one before the first for all")
 	_check(full.has_any({"resources:stone": true}) and not full.has_any({"resources:fiber": true}) and not full.has_any({}), "a chest has some of it or none")
+
+
+## Where the bag's things go, spread over the chests near (Inventory.spread_to): to their like, else to things of their
+## kind, the chest most given over to it first, else into the nearest with room; what finds none in any is told and stays.
+func _test_bag_spread() -> void:
+	var potato := "plants:potato"
+	var berry := "plants:raspberry"
+	var stone := "resources:stone"
+	var torch := "tools:torch"
+	var holds := func(ids: Array, most := 9) -> Inventory:
+		var b := Inventory.new(most)
+		for id: String in ids:
+			b.add(id, 1)
+		return b
+	# Nearest first: one berry alone, a heap of all sorts with four foods, a larder of three, an empty one.
+	var chests := [holds.call([berry]), holds.call(["plants:carrot", "plants:beet", "plants:cabbage", berry, stone, "resources:fiber",
+		"resources:clay", "materials:cord"]), holds.call(["plants:blueberry", "plants:currant", "plants:cranberry"]), holds.call([])]
+	var lying := chests.map(Inventory._lying)
+	var way := func(id: String) -> Array: return Inventory._way(id, chests, lying).map(func(b) -> int: return chests.find(b))
+	_check(way.call(berry) == [0, 1, 2, 3], "a berry goes to the nearest berries, then to the farther, then to food: %s" % [way.call(berry)])
+	_check(way.call(potato) == [2, 1, 0, 3], "a potato, with none near, into the larder, then the heap, then to the one berry: %s" % [way.call(potato)])
+	_check(way.call(torch) == [0, 1, 2, 3] and way.call(stone) == [1, 0, 2, 3], "a torch, with nothing of its kind near, into the nearest")
+	var bag := Inventory.new(6)
+	bag.slots = [[torch, 1], [potato, 3], [stone, 5], [torch, 2], ["tools:stone_axe", 1], null]
+	_check(bag.spread_to(chests, 1) == [{potato: 3, stone: 5, torch: 2}, []] and chests[2].count(potato) == 3 and chests[1].count(stone) == 6
+		and chests[0].count(torch) == 2 and bag.slots == [[torch, 1], null, null, null, ["tools:stone_axe", 1], null],
+		"all of it goes, but the first slot and the tool: %s" % [bag.slots])
+	# With no room by its like a thing goes on to its kind and then anywhere; with no room at all it stays.
+	var size: int = Items.stack_size(stone)
+	var full := [holds.call([torch], 2), holds.call([stone], 1), holds.call(["resources:clay"], 2)]
+	bag.slots = [[stone, size], [stone, size], [stone, size], [potato, 1], null, null]
+	var told := bag.spread_to(full)
+	_check(told == [{stone: 3 * size - 1}, [stone, potato]] and full.map(func(b) -> int: return b.count(stone)) == [size, size, size] and bag.count(stone) == 1
+		and bag.count(potato) == 1, "what its like has no room for goes on, what no chest has room for stays and is told: %s" % [told])
+	bag.slots = [[stone, 1], [potato, 2], [berry, 1], null, null, null]
+	var one: Inventory = holds.call([berry])
+	_check(bag.spread_to([one], 0, [], false, true) == [{berry: 1}, []] and one.count(berry) == 2 and bag.count(stone) == 1 and bag.count(potato) == 2,
+		"into one chest named goes only what lies there already")
+	_check(bag.spread_to([]) == [{}, []] and bag.count(stone) == 1, "with no chest near nothing goes, and nothing is told")
 
 
 func _test_wear() -> void:
