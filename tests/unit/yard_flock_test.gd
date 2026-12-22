@@ -58,6 +58,7 @@ func run() -> void:
 	_test_goes_to_nest()
 	_test_grows()
 	_test_broods()
+	_test_broods_in_coop()
 	_test_breeds()
 	_test_coop()
 	_test_roof()
@@ -331,6 +332,42 @@ func _test_broods() -> void:
 	_check(rooster.brood == null and not rooster.gone, "a rooster never")
 
 
+## In a coop she sits on the eggs in it, out of sight by day too; one shut in for the night sits on none outside.
+func _test_broods_in_coop() -> void:
+	_yard(Clock.SPRING)
+	var coop: Dictionary = placed.put(COOP, Vector3i(52, 2, 48))
+	var nest: Dictionary = placed.put(NEST, Vector3i(44, 2, 48))
+	var hen := _bird(HEN)
+	var rooster := _bird(ROOSTER, 50.5, 50.5)
+	yard.step(Yard.EVERY)
+	_go(0.4)
+	nest.items.add(EGG, 3)
+	_check(hen.coop == coop.cell and rooster.coop == coop.cell, "both in the coop at night")
+	_go(0.3)
+	_check(hen.brood == null, "with a clutch in the nest outside she sleeps on")
+	nest.items.take_all()
+	coop.items.take_all()
+	hen.good = 0.0
+	coop.items.add(EGG, 3)
+	var days := 0.0
+	while hen.brood == null and days < 5.0:
+		_go(0.05)
+		days += 0.05
+	while clock.time_of_day < 0.4 or clock.time_of_day > 0.6:
+		_go(0.05)
+	_check(hen.brood == coop.cell and hen.coop == coop.cell and hen.gone and rooster.coop == null and not rooster.gone,
+		"on a clutch in the coop she is in it by day too, the rooster out (%.2f days)" % days)
+	while life.count(CHICK) == 0 and days < 9.0:
+		_go(0.05)
+		days += 0.05
+	_go(0.05)
+	# They come out of it one a look.
+	while clock.time_of_day < 0.55 or clock.time_of_day > 0.65:
+		_go(0.05)
+	_check(life.count(CHICK) == 3 and hen.brood == null and hen.coop == null and not hen.gone and coop.items.count(EGG) < 3,
+		"hatched, they and she are out by day (%.2f days)" % days)
+
+
 ## The young are of their parents' breeds, now and then of another.
 func _test_breeds() -> void:
 	_yard(Clock.SPRING)
@@ -426,7 +463,7 @@ func _test_beast() -> void:
 	var hen := _bird(HEN)
 	var other := _bird(HEN, 50.5, 48.5)
 	var who := Keeper.new()
-	who.position = Vector3(48.5, 2.0, 80.5) * CELL
+	who.position = Vector3(48.5, 2.0, 88.5) * CELL
 	life.people = [who]
 	yard.step(Yard.EVERY)
 	_go(0.45)
@@ -462,14 +499,20 @@ func _test_beast() -> void:
 	yard._quiet = -5
 	hen.still = true
 	other.still = true
-	var fox: Wildlife.Animal = yard.call_beast(hen)
-	_check(fox != null and fox.kind == FOX and fox.raid == hen and yard._out.has(OWNER), "a fox comes out")
+	var fox: Wildlife.Animal = null
+	for i in 20:
+		# This world is small: most places out of sight are past its edge.
+		if fox == null:
+			fox = yard.call_beast(hen)
+	_check(fox != null and fox.kind == FOX and fox.raid == hen and yard._out.has(OWNER)
+		and fox.pos.distance_to(who.position) >= Wildlife.NEAR, "a fox comes out, out of sight")
 	fox.pos = hen.pos + Vector3(5.0, 0.0, 0.0)
-	# A fence round the hen: it goes through.
-	for z in range(44, 54):
-		placed.put("tools:fence", Vector3i(53, 2, z))
-	var fear: Dictionary = AiRules.SPECIES[FOX]
-	_check(fear.human_wariness >= 0.5, "which fears people")
+	# A pen round the two: it goes in and out through the fence.
+	for i in range(42, 55):
+		for cell: Vector3i in [Vector3i(i, 2, 42), Vector3i(i, 2, 54), Vector3i(42, 2, i), Vector3i(54, 2, i)]:
+			if placed.at(cell).is_empty():
+				placed.put("tools:fence", cell)
+	_check(life._floor(AiRules.SPECIES[FOX], 54.5 * CELL, 48.5 * CELL) > 2.0, "a fence stops the others")
 	var steps := 0
 	life.rng.seed = 3
 	while not hen.gone and steps < 600:
@@ -480,6 +523,11 @@ func _test_beast() -> void:
 	for i in 40:
 		life.update(0.05)
 	_check(fox.state == "flee" and not other.gone, "and runs off with it")
+	yard._step_beasts(0.0)
+	_check(yard._out[OWNER].home and is_equal_approx(yard._out[OWNER].left, Yard.RAID_LEAVES), "home")
+	for i in 100:
+		life.update(0.05)
+	_check(not Rect2(42.0 * CELL, 42.0 * CELL, 13.0 * CELL, 13.0 * CELL).has_point(Vector2(fox.pos.x, fox.pos.z)), "out of the pen")
 	fox.near = false
 	yard._raided[OWNER] = yard._night()
 	for i in 60:
@@ -505,9 +553,11 @@ func _test_frightened() -> void:
 		life.update(0.05)
 	yard._step_beasts(0.001)
 	_check(not hen.gone and fox.raid == null, "someone by the bird frightens it off")
+	yard._step_beasts(0.0)
+	_check(yard._out[OWNER].home and fox.over_fences, "it goes home, over any fence")
 	for i in 20:
 		yard._step_beasts(0.0)
-	_check(yard._out.is_empty() and not fox.gone, "a wild one of the land stays in it")
+	_check(yard._out.is_empty() and not fox.gone and not fox.over_fences, "a wild one of the land stays in it")
 	who.position.z += 30.0
 	life._remove(fox)
 	fox = life._add(FOX, hen.pos + Vector3(3.0, 0.0, 0.0))

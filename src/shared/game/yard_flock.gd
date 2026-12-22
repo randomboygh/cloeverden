@@ -201,6 +201,9 @@ func get_up(a) -> void:
 func _clutch_for(a, spec: Dictionary) -> Dictionary:
 	var ours := []
 	for e: Dictionary in nests_of(a):
+		if a.coop != null and e.cell != a.coop:
+			# Shut in for the night: the nests outside wait for the morning.
+			continue
 		if e.items.count(spec.lays) < int(spec.clutch) or not _warm(e) or (is_coop(e) and a.coop == null and not has_room(e, a)):
 			continue
 		if ours.is_empty():

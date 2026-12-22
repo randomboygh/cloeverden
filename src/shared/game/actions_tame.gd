@@ -263,13 +263,13 @@ func _tell_to(who, a, what: String) -> void:
 
 ## The text live animal `a` keeps as an item in the bag (Inventory.text_of): its breed (of its species'
 ## `breeds`, "" for none; the item's picture is drawn by it as a cloth's by its dye) and, past Marks.MARK, the
-## days of food and of water it carries (Yard).
+## days of food and of water it carries and the days it was well kept (Yard: a chick grows on where it was).
 static func carried(a) -> String:
 	var breeds: Array = AiRules.SPECIES[a.kind].get("breeds", [])
 	var breed: String = breeds[a.tint] if a.tint < breeds.size() else ""
 	if not Yard.kept(a):
 		return breed
-	return "%s%s%.2f %.2f" % [breed, Marks.MARK, a.food, a.drink]
+	return "%s%s%.2f %.2f %.2f" % [breed, Marks.MARK, a.food, a.drink, a.good]
 
 
 ## The breed a live animal of `kind` has whose item's text is `text` (carried), as its number (Animal.tint); -1
@@ -278,12 +278,14 @@ static func breed_carried(kind: String, text: String) -> int:
 	return AiRules.SPECIES[kind].get("breeds", []).find(Marks.own(text)) if text != "" else -1
 
 
-## Animal `a` let out of the bag carries the food and the water its item's text `text` says (carried).
+## Animal `a` let out of the bag is as its item's text `text` says (carried).
 static func _as_carried(a, text: String) -> void:
-	var left := Marks.maker(text).split(" ")
-	if left.size() == 2 and left[0].is_valid_float() and left[1].is_valid_float() and Yard.kept(a):
-		a.food = clampf(left[0].to_float(), 0.0, Yard.full(AiRules.SPECIES[a.kind]))
-		a.drink = clampf(left[1].to_float(), 0.0, Yard.CARRIES)
+	var was := Marks.maker(text).split(" ")
+	if was.size() != 3 or not Yard.kept(a) or not (was[0].is_valid_float() and was[1].is_valid_float() and was[2].is_valid_float()):
+		return
+	a.food = clampf(was[0].to_float(), 0.0, Yard.full(AiRules.SPECIES[a.kind]))
+	a.drink = clampf(was[1].to_float(), 0.0, Yard.CARRIES)
+	a.good = maxf(0.0, was[2].to_float())
 
 
 ## The herds over `seconds` of play, looked at every HERD_EVERY (see the top): a pair of

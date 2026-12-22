@@ -774,6 +774,7 @@ func _test_requests_tend() -> void:
 	hare.owner = -1
 	_check(net.request(Protocol.TEND, [hare.id, "take"]).value == {} and not hare.gone, "nor does a wild one")
 	hare.owner = a.id
+	hare.good = 2.5
 	_check(net.request(Protocol.TEND, [hare.id, "eat"]).value == {} and net.request(Protocol.TEND, [999999, "take"]).value == {},
 		"asked something unknown or of none there is, nothing is done")
 	_check(net.request(Protocol.TEND, [str(hare.id), "take"]).value == null, "nor by a request of another shape")
@@ -783,7 +784,7 @@ func _test_requests_tend() -> void:
 	a.active = 0
 	_check(net.request(Protocol.FRONT, [40]).value.has("swing") and a.inventory.count("tools:live_rabbit") == 0, "and let out of it")
 	var out = s.wildlife.animals[-1]
-	_check(out.owner == a.id and is_equal_approx(out.food, 0.4), "as hungry as it went in (%.2f)" % out.food)
+	_check(out.owner == a.id and is_equal_approx(out.food, 0.4) and is_equal_approx(out.good, 2.5), "as hungry as it went in, as far as it had grown (%.2f, %.2f)" % [out.food, out.good])
 	a.hands = hands
 	s.wildlife._remove(out)
 	host.flush(net)

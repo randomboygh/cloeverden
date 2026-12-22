@@ -24,19 +24,18 @@ extends "res://src/shared/game/yard_flock.gd"
 
 ## Of the days of darkness, how many go by on average between two visits of a beast.
 const RAID_DAYS := 1.0
-## How near a player (awake) must be to a bird for one to come, how far from the bird it comes from and how far
-## from the players at least (world units).
+## How near a player (awake) must be to a bird for one to come, and how far from the bird it comes from at most
+## (world units; it is Wildlife.NEAR from the players at least, as all that come later).
 const RAID_NEAR := 24.0
 const RAID_FROM := 32.0
-const RAID_AWAY := 20.0
 ## Seconds it has to get at the bird, and to be gone out of sight after.
 const RAID_TIME := 45.0
 const RAID_LEAVES := 30.0
 ## How many of what the bird sheds it leaves.
 const RAID_SHEDS := 3
 
-## The beasts out now, by the owner of the bird each came for: {"beast", "bird", "left": seconds, "made": it was not
-## about before}; the night (_night) the last came to each owner's.
+## The beasts out now, by the owner of the bird each came for: {"beast", "left": seconds, "home": it is on its way
+## back, "made": it was not about before}; the night (_night) the last came to each owner's.
 var _out := {}
 var _raided := {}
 ## The night the world was opened in.
@@ -238,12 +237,13 @@ func call_beast(bird) -> Variant:
 			break
 	var made := beast == null
 	while beast == null and not kinds.is_empty():
-		beast = wildlife.come(kinds.pop_at(_rng.randi() % kinds.size()), bird.pos, RAID_FROM, RAID_AWAY)
+		beast = wildlife.come(kinds.pop_at(_rng.randi() % kinds.size()), bird.pos, RAID_FROM, Wildlife.NEAR)
 	if beast == null:
 		return null
 	beast.raid = bird
+	beast.over_fences = true
 	beast.think = 0.0
-	_out[bird.owner] = {"beast": beast, "bird": bird, "left": RAID_TIME, "made": made}
+	_out[bird.owner] = {"beast": beast, "left": RAID_TIME, "home": false, "made": made}
 	return beast
 
 
@@ -253,8 +253,8 @@ func comes_for(kind: String, bird: String) -> bool:
 	return AiRules.SPECIES[kind].raids and AiRules.is_food(kind, bird) and AiRules.is_active(kind, clock.daylight())
 
 
-## The beast out for the birds of `owner` over a look: too slow, or its bird up and away, it goes home, as one
-## frightened off does (Wildlife._decide); one made for the visit is gone once no one sees it.
+## The beast out for the birds of `owner` over a look: too slow, or its bird up and away, it goes home, as one with
+## its bird or frightened off does (Wildlife); one made for the visit is gone once no one sees it.
 func _beast_goes(owner: int) -> void:
 	var r: Dictionary = _out[owner]
 	var beast = r.beast
@@ -264,9 +264,14 @@ func _beast_goes(owner: int) -> void:
 		return
 	if beast.raid != null and (r.left <= 0.0 or not exposed(beast.raid)):
 		beast.raid = null
+	if beast.raid != null:
+		return
+	if not r.home:
+		r.home = true
 		r.left = RAID_LEAVES
-	if beast.raid == null and (not r.made or r.left <= 0.0 or not beast.near):
+	if r.left <= 0.0 or not beast.near:
 		_out.erase(owner)
+		beast.over_fences = false
 		if r.made and not beast.near:
 			wildlife.send_off(beast)
 
@@ -278,5 +283,3 @@ func lost(beast, bird) -> void:
 	if spec.sheds != "" and Items.has(spec.sheds):
 		_leave(bird.pos, spec.sheds, RAID_SHEDS)
 	_tell_owner(bird, Lang.line("[carried_off_by_night]", [AiRules.SPECIES[beast.kind].title, spec.title]))
-	if _out.has(bird.owner):
-		_out[bird.owner].left = RAID_LEAVES

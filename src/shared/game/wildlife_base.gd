@@ -315,8 +315,9 @@ class Animal:
 	var brooded := 0.0
 	var coop: Variant = null
 	## A beast that came by night for a bird asleep in the open (Yard): that bird, null for none; no
-	## fence stops it.
+	## fence stops it on the way there and back.
 	var raid: Animal = null
+	var over_fences := false
 	## Attacks (see _fights): the one of the people it goes for (null: none), whether it
 	## hunts them (else it defends itself or its ground), the seconds its fury lasts yet,
 	## the seconds it leaves the people be after a fight, the seconds of its warning left,
@@ -762,8 +763,7 @@ static func _wester(a: Animal, b: Animal) -> bool:
 ## Looks up the floor of animal `a` at `at` (world units, its height unused) and keeps
 ## it: the level, whether it is water to swim in, and where an ashore swimmer last swam.
 func _look_floor(a: Animal, spec: Dictionary, at: Vector3) -> float:
-	# A beast of the night gets through any fence (Animal.raid).
-	var y := _floor(spec, at.x, at.z) if a.raid == null else ground(at.x, at.z)
+	var y := ground(at.x, at.z) if a.over_fences else _floor(spec, at.x, at.z)
 	a.looked = at
 	a.floor_y = y
 	a.floor_wet = spec.swims and (not spec.ashore or water_top(at.x, at.z) > -INF)
