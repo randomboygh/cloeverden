@@ -40,6 +40,10 @@ const SETTLE_MAX := 5.0
 const PARTS := ["setup", "build", "warm", "settle"]
 const WARM_CAPTION := "[warming_up_shaders]"
 const SETTLE_CAPTION := "[first_frames_of_the_world]"
+## In place of the tips while the shaders are built anew (StartTimes.shaders_anew), so the strip standing still for a
+## second or two is not taken for a game that hung: on the first start of all, and on the first after an update.
+const ANEW_FIRST := "[first_start_shaders]"
+const ANEW_UPDATED := "[first_start_after_an_update]"
 ## The seed written over the map.
 var _map_seed: Label
 var _strip: Control
@@ -71,6 +75,8 @@ var _ready_at := -1
 var _load_at := -1
 var _part_at := {}
 var _shares := {}
+## This loading builds the shaders anew.
+var _anew := false
 ## The progress shown: it only goes forward, easing to the measured one.
 var _progress := 0.0
 ## A shot holds the strip at this progress (0..1), -1 for the loading's own.
@@ -137,7 +143,7 @@ func _build_loading() -> void:
 		letters[tip] = Lang.t(tip).length()
 	var longest: Array = letters.keys()
 	longest.sort_custom(func(a: String, b: String) -> bool: return letters[a] > letters[b])
-	for tip: String in longest.slice(0, TIPS_MEASURED):
+	for tip: String in longest.slice(0, TIPS_MEASURED) + [ANEW_FIRST, ANEW_UPDATED]:
 		probe.text = tip
 		tall = maxi(tall, ceili(probe.get_minimum_size().y))
 	probe.free()
@@ -325,10 +331,21 @@ func _update_loading(delta: float) -> void:
 		map.painted.connect(_on_painted)
 		_on_painted()
 	_update_strip(delta)
+	if _anew and _part() == "warm":
+		_say_anew()
+		return
 	_tip_clock -= delta
 	if _tip_clock <= 0.0:
 		_next_tip()
 		_tip_clock = maxf(TIP_TIME, TIP_LETTER * Lang.t(_tip.text).length())
+
+
+func _say_anew() -> void:
+	var line := ANEW_FIRST if StartTimes.before().is_empty() else ANEW_UPDATED
+	if _tip.text != line:
+		_tip.text = line
+		Lang.seen(line)
+		_tip_clock = 0.0
 
 
 func _on_painted() -> void:
@@ -401,4 +418,4 @@ func _keep_part_times() -> void:
 				end = _part_at[PARTS[q]]
 				break
 		times[p] = end - _part_at[p]
-	StartTimes.keep_parts(times)
+	StartTimes.keep_parts(times, _anew)

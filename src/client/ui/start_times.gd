@@ -10,16 +10,20 @@ extends RefCounted
 
 const Content := preload("res://src/shared/content/content.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 
 ## The last starts kept, the newest first, a line each.
 const FILE := "user://starts.txt"
 const KEEP := 6
-## How long each part of the last loading took (msec, see keep_parts), and the shares of
-## the loading screen's strip the parts take before any loading was kept.
+## How long each part of the last loading took (msec, see keep_parts; the last one that built its shaders anew apart),
+## the shaders kept built since (keep_shaders), and the shares of the loading screen's strip the parts take before any
+## loading was kept.
 const PARTS_FILE := "user://load_parts.cfg"
+const SHADERS := "res://shaders"
 ## Scripts compiled slower than this on a computer's browser: its code runs uncompiled.
 const SLOW_SCRIPTS_MS := 10000.0
 const DEFAULT_SHARES := {"setup": 0.08, "build": 0.6, "warm": 0.12, "settle": 0.2}
+const ANEW_SHARES := {"setup": 0.04, "build": 0.22, "warm": 0.7, "settle": 0.04}
 
 ## The steps of this scene's start: name → Time.get_ticks_msec when it ended.
 static var marks := {}
@@ -38,6 +42,8 @@ static var chunks_ms := 0
 static var mesh_ms := 0
 ## The line of this start was kept in FILE.
 static var _kept := false
+## Whether this start builds the shaders anew (shaders_anew), not asked yet at first.
+static var _anew: Variant = null
 
 
 ## A new scene starts: its steps are marked anew.
@@ -245,20 +251,58 @@ static func past() -> Array:
 	return Array(FileAccess.get_file_as_string(FILE).split("\n", false))
 
 
+## Whether the device has the game's shaders still to build: it keeps them built, but from other ones or for another
+## graphics driver (the first start, the first after an update of either), and none was warmed up since. Never in the
+## browser, which keeps none: there every start builds them.
+static func shaders_anew() -> bool:
+	if _anew == null:
+		var cfg := ConfigFile.new()
+		cfg.load(PARTS_FILE)
+		_anew = not OS.has_feature("web") and cfg.get_value("shaders", "key", "") != _shaders_key()
+	return _anew
+
+
+## The shaders are built and kept on the device (the warm-up is over).
+static func keep_shaders() -> void:
+	if OS.has_feature("web"):
+		return
+	_anew = false
+	var cfg := ConfigFile.new()
+	cfg.load(PARTS_FILE)
+	cfg.set_value("shaders", "key", _shaders_key())
+	cfg.save(PARTS_FILE)
+
+
+## What the shaders kept built are built from: their code (the engine's own names for it where the build has them), the
+## engine and the graphics driver.
+static func _shaders_key() -> String:
+	var code := ""
+	if FileAccess.file_exists(ShaderEntries.NAMES):
+		code = FileAccess.get_md5(ShaderEntries.NAMES)
+	else:
+		for file in DirAccess.get_files_at(SHADERS):
+			code += FileAccess.get_md5(SHADERS.path_join(file))
+	return " · ".join([code.md5_text(), Engine.get_version_info().string, RenderingServer.get_video_adapter_name(),
+		RenderingServer.get_video_adapter_api_version()])
+
+
 ## The share of the loading screen's strip each of `parts` takes: what it took of the
-## time the last loading (keep_parts), else DEFAULT_SHARES; a part never under 3 %.
-static func part_shares(parts: Array) -> Dictionary:
+## time the last loading (keep_parts), else DEFAULT_SHARES; a part never under 3 %. With `anew` by the last loading
+## that built the shaders anew, else ANEW_SHARES.
+static func part_shares(parts: Array, anew := false) -> Dictionary:
+	var section := "ms_anew" if anew else "ms"
+	var usual := ANEW_SHARES if anew else DEFAULT_SHARES
 	var cfg := ConfigFile.new()
 	var ms := {}
 	var total := 0.0
 	if cfg.load(PARTS_FILE) == OK:
 		for p: String in parts:
-			ms[p] = maxf(float(cfg.get_value("ms", p, 0.0)), 0.0)
+			ms[p] = maxf(float(cfg.get_value(section, p, 0.0)), 0.0)
 			total += ms[p]
 	var shares := {}
 	var sum := 0.0
 	for p: String in parts:
-		shares[p] = maxf(ms[p] / total if total > 0.0 else float(DEFAULT_SHARES.get(p, 0.1)), 0.03)
+		shares[p] = maxf(ms[p] / total if total > 0.0 else float(usual.get(p, 0.1)), 0.03)
 		sum += shares[p]
 	for p: String in parts:
 		shares[p] /= sum
@@ -274,9 +318,14 @@ static func last_part_ms(part: String, fallback: float) -> float:
 	return v if v > 0.0 else fallback
 
 
-## Keeps how long each part of this loading took (msec by part), for the next one.
-static func keep_parts(times: Dictionary) -> void:
+## Keeps how long each part of this loading took (msec by part), for the next one (`anew`: the next that builds the
+## shaders anew).
+static func keep_parts(times: Dictionary, anew := false) -> void:
+	var section := "ms_anew" if anew else "ms"
 	var cfg := ConfigFile.new()
+	cfg.load(PARTS_FILE)
+	if cfg.has_section(section):
+		cfg.erase_section(section)
 	for p: String in times:
-		cfg.set_value("ms", p, int(times[p]))
+		cfg.set_value(section, p, int(times[p]))
 	cfg.save(PARTS_FILE)

@@ -334,8 +334,9 @@ static func _fill_frames(t: Theme) -> void:
 		fill.border_color = ACCENT.lightened(0.45)
 		t.set_stylebox("fill", "ProgressBar", fill)
 	else:
-		t.clear_stylebox("background", "ProgressBar")
-		t.clear_stylebox("fill", "ProgressBar")
+		for box in ["background", "fill"]:
+			if t.has_stylebox(box, "ProgressBar"):  # clearing one the theme hasn't got is an error in the log
+				t.clear_stylebox(box, "ProgressBar")
 
 
 ## The glass of a strip as tall as a button (the loading's): a sunken capsule, or `lit` an amber one.

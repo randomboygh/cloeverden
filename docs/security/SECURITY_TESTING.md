@@ -8,7 +8,8 @@ players' saves are not touched. A Russian copy: [SECURITY_TESTING_RU.md](SECURIT
 
 | Test | How to run | What it checks |
 |---|---|---|
-| `tests/unit/security_test.gd` | `godot --headless --path . --script res://tests/run_tests.gd -- security` | the rules without a socket: the hands only from the bag, the feet and gaze from the body, frequent «jumps» of the place do not carry the body away, a place inside the ground is not taken, the pace of work, a huge and far blueprint, sorting and «all into the chest» from a cell «from the end», cells outside the bag, a craft's cancel returns the worn and is stored in the save, `clean_text`, the server's names, phrase keys and taken ones, a bot's key, the whitelist by key, password guessing and entering by key, the commands' roles |
+| `tests/unit/security_test.gd` | `godot --headless --path . --script res://tests/run_tests.gd -- security` | the rules without a socket: the hands only from the bag, the feet and gaze from the body, frequent «jumps» of the place do not carry the body away, a place inside the ground is not taken, the pace of work, a huge and far blueprint, sorting and «all into the chest» from a cell «from the end», cells outside the bag, a craft's cancel returns the worn and is stored in the save, `clean_text`, the server's names, phrase keys and taken ones, the whitelist by key, password guessing, the commands' roles; over a socket (`_test_identity`): one who stands between a game and a server, one who says another's public key or an old hello, characters of before protocol 16 going over |
+| `tests/unit/seal_test.gd` | `run_tests -- seal` | the seal's tags, the password's proof, the old keys hidden, the device's key file |
 | `tests/unit/request_fuzz_test.gd` | `run_tests -- request_fuzz` | the next hole, not a found one: thousands of requests of a hacked client standing by the neighbour's land, sensible ones and nonsense, of every kind the server's code knows; after each one no rule broke off half way, nothing of the neighbour's changed but what is open to all by design (`OPEN`), no thing came of nothing (`MAKES`), nothing was done that takes a right the player has not (`FORBIDDEN`) |
 | `tests/server_test.gd` `_security` | `timeout 900 godot --headless --path . --script res://tests/server_test.gd` | by the socket: a taken name and the name «server», a flood of messages — disconnection 4003 and an entry in the log, a host by `op` cannot `stop`, a chat line without a line break and hidden characters; `_overload`: one bot's heavy requests wait for their turn while another is answered |
 | `tests/server_test.gd` (older) | the same | refusals of the greeting (version, password, a full server, a word before `hello`), a repeat of a request's number, two players take one stack, a cut link in the middle of a transfer, a chest out of reach, a body's jump far away is returned, a body's move at pace is taken, a ban by key and name, the whitelist, commands only for the host |
@@ -35,10 +36,12 @@ server reads the port and the world of the last run and the greeting is not answ
 | exceeding the frequency | `_security` (a flood), `_test_requests` (pace) |
 | heavy requests one after another | `_overload`, `_test_share_of_time`: they wait for their turn |
 | another's things by a border | `_test_land_where_things_stand`, `_test_land_of_new_things`, `request_fuzz_test` |
-| big messages | `INBOUND`; a long key and line (`_test_door`, `_test_text`) |
-| incorrect data | a word before `hello`, an `input` of another form (`server_test`, `net_requests_test`) |
+| big messages | `INBOUND`; a long line (`_test_text`) |
+| incorrect data | a word before `hello`, an `input` of another form (`server_test`, `net_requests_test`); a `hello` and an `enter` of another form (`_test_hello_shapes`) |
+| a message changed, added, held back or repeated on the way | `_test_between`, `seal_test` |
+| a server that calls itself another's world | it gets the public half and proofs only (`_test_between`, `_test_claimed`) |
 | a disconnection during an operation | `_trades`: a cut in the middle of a transfer |
-| reconnection | a return by key with the same bag (`server_test`) |
+| reconnection | a return by the device's key with the same bag (`server_test`) |
 
 ## The hacked client (`request_fuzz_test.gd`)
 
@@ -66,5 +69,5 @@ were not asked (45 kinds on 2026-12-22). A short run like that is part of the te
 ## How to add a check
 
 A rule without the network is a function in `security_test.gd` (a player «by socket» — `_socket_player`). A
-scenario through a socket goes in `_security` of `server_test.gd`, the bots `_bot(name, key, password,
-port)`. Every found vulnerability gets its own regression check.
+scenario through a socket goes in `_security` of `server_test.gd`, the bots `_bot(name, device, password,
+port)` (`device` the key pair of a player met before), or, without a world, in `_test_identity` (`Between` changes what passes). Every found vulnerability gets its own regression check.

@@ -37,7 +37,7 @@ ordinary. The goal is what must be covered automatically.
 | The bag, wear, spoiling | К | `character_test` (25), `properties_test` (random additions, takings, moves, sorts, saves) | the count of things and stacks — invariants; there |
 | Saving and loading | К | `store_test`, `save_test` (132 checks: digging, things, the clock, the map, old saves; the loading cancelled twice in one frame, `_cancel_twice`) | a new field of a save — a check in `save_test`; there |
 | World generation | К | `generation_test` (32), `shapes_test` | determinism by seed, the world by parts equals the world at once; there |
-| Protocol and server | К | `net_test`, `net_requests_test`, `security_test`, `request_fuzz_test`, `session_test`, `server_test` (213 checks), the layers in `content_test` | login, refusals, a cut, the check of movement, the host; there |
+| Protocol and server | К | `net_test`, `net_requests_test`, `seal_test`, `security_test`, `request_fuzz_test`, `session_test`, `server_test` (253 checks), the layers in `content_test` | login, refusals, a cut, the check of movement, the host; there |
 | Hands and the world | В | `actions_test`, `actions_water_test`, `actions_placed_test`, `actions_doors_test`, `plans_test`, `farming_test`, `progress_test`, `save_test` (a chest tapped by a finger opens as it lifts, `_chest_by_touch`) | every action of the hands — a check; there |
 | The character, strengths, skills, body | В | `character_test`, `body_test` (25), `skills_test` (10) | there |
 | Balance: tools × durability × skills, beasts, PvP, stamina, the experience curve, the price of a step, food | В | `balance_test` (10; limits with reasons, `docs/balance/GAME_BALANCE_DESIGN.md`), the tables of `tools/balance_report.gd` | there |

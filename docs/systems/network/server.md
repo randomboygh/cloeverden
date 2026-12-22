@@ -73,7 +73,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
 - `src/server/server.gd` — the server over the network, a chain of parts (`server_base.gd` the limits, `Peer`,
   `Account` and the fields ← `server_access.gd` access lists, roles, the security log ← `server_accounts.gd` kick,
   stop, a lost connection and lingering ← `server_mods.gd` mod reloads and files ← `server_commands.gd` the host's
-  commands, chat, bots ← `server_handshake.gd` messages, the hello, refusals ← `server.gd`; callers preload
+  commands, chat, bots ← `server_handshake.gd` messages, the hello and the ask to be let in, refusals ← `server.gd`; callers preload
   `server.gd`): `listen()` on the config's port (`TCPServer`), `poll()`
   accepts links every frame (`WebSocketPeer.accept_stream`, the outgoing buffer `BUFFER` 4 MB for С3.2's
   chunks, the incoming `INBOUND` 256 KB; with no greeting no more than `PENDING_MAX` 16 links (the oldest silent one is
@@ -82,20 +82,19 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `FLOOD_KICK` 3 s — disconnection with code 4003; `input` is counted apart, `INPUT_RATE` 120 a second, the extra
   let go unread and counted a quarter towards the flood, so a fast screen's moves never take a request's room,
   `Protocol.is_input` by the first bytes, audit 2026-12-03 NET-103; the requests of one connection take at most
-  `WORK_SHARE` ¼ of the server's time, past that they wait for their turn, `_take_in_turn`, `_take_waiting`), before the welcome it reads only `hello` (anything else, or
-  after `HELLO_WAIT` 10 s — closes with code 4000), checks the version, the name (up to `NAME_MAX` 24 characters,
+  `WORK_SHARE` ¼ of the server's time, past that they wait for their turn, `_take_in_turn`, `_take_waiting`), before the welcome it reads only `hello` and, sealed, `enter` (anything else, or
+  after `HELLO_WAIT` 10 s — closes with code 4000; a message without its seal's tag — with `CLOSE_SEAL` 4006, [identity.md](identity.md)), checks the version, the name (up to `NAME_MAX` 24 characters,
   `Protocol.clean_text`; not from `RESERVED_NAMES` and not taken by another key in the world), the password
-  (in constant time; after `PASSWORD_TRIES` 8 wrong in a minute from an address, new players from there wait, a
-  player with a known key gets in; this machine's — a tunnel's — count by the name tried, all of them up to
+  (its proof, in constant time; after `PASSWORD_TRIES` 8 wrong in a minute from an address, new players from there wait, a
+  player the world knows gets in; this machine's — a tunnel's — count by the name tried, all of them up to
   `PASSWORD_TRIES_LOCAL` 40), no more than `NEW_PLAYERS` 10 new per minute from an address (this machine's
-  `NEW_PLAYERS_LOCAL` 30), a key let in says hello again `REJOIN_BURST` 4 times, then once a `REJOIN_GAP` 2 s (each rejoin brings the whole
-  join, NET-102), and the room (`_refusal`); a key of the server's shape (32 hex digits) the world does not
-  know is taken as it comes, and the keys of those here when the server went over to another world
-  (`moved_keys`, `ServerMain.renew`) count as known, so roles and characters follow the players between the
+  `NEW_PLAYERS_LOCAL` 30), a player is let in again `REJOIN_BURST` 4 times, then once a `REJOIN_GAP` 2 s (each rejoin brings the whole
+  join, NET-102), and the room (`_refusal`); those here when the server went over to another world
+  (`moved_keys`, `ServerMain.renew`) count as known, so roles follow the players between the
   server's worlds (NET-105),
-  makes an `Account` (number, name, key — 16 random bytes in hex, a `PlayerLink` with the start bag, the body at
-  the start point `teleport` → the event `teleport`, home) or finds it by the key (the same link from another
-  device — the old one is closed with code 4002); the reply to `hello` goes **before** the entry events (the
+  makes an `Account` (number, name, key — the hash of the device's public key, a `PlayerLink` with the start bag, the body at
+  the start point `teleport` → the event `teleport`, home) or finds it by the key (the same player from another
+  tab — the old link is closed with code 4002); the reply to `enter` goes **before** the entry events (the
   client learns who it is before the copies fill), to any other request the events go before the reply, as
   through the loop (`link.flush(0)`: what the request changed, without the world's stream and without searching the
   zone for chunks to send or forget, which only the frame's flush does, audit NET-3); `input` and requests — to the
@@ -139,16 +138,16 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   the listed name came first, `hosts`, `owners`, `authors` and `cheaters` key → name; names in lower case), kept in the world's save
   `access.json` (`ServerStore.read_access`/`write_access`, read at start by `load_access`; moving to another
   world, `ServerMain._swap_world` carries every list over and writes them into the new world's `access.json`); the refusal of
-  `hello` — `banned` or `list` (the words on the client: «The server's host has blocked you», «The server lets
+  `enter` — `banned` or `list` (the words on the client: «The server's host has blocked you», «The server lets
   in only its own…»). In the «Create a server» window the same commands are a field under the log. The log is
   the lines `lines`, the scene prints them with the time.
 - `src/server/content_host.gd` — what the server gives of its mods' files (decision 189, `Server.content`):
   the list of the files its world plays with (`ModFiles.of_set`: every YAML under `content/`, the pictures and
   sounds of the world's bundles and of their mods), the hash that names them (`digest`), the list packed for
   the wire (`packed`), read at `listen()` and again by `read()` (the host's `reload`, `Server.mods_reread`). At
-  `hello` the server compares the game's hash with its own: another one — the refusal `mods`, the link stays
-  open without a character (`Peer.fetching`, up to `FETCH_LIFE` 60 s plus the files' size at `FETCH_SLOWEST` 16 KB/s and never past `FETCH_WAIT` 900 s, `FETCH_IDLE` 30 s asking for no piece — the list asked again and a hello said again do not count, NET-104 — `FETCHING_MAX` 32 such links, `FETCHING_PER_ADDRESS` 4 from one address but this machine's) and takes only `mod_list`, `mod_files`
-  and another `hello` (`Server._mods_asked`; the same two events are taken from a player in the world after a
+  `enter` the server compares the game's hash with its own: another one — the refusal `mods`, the link stays
+  open without a character (`Peer.fetching`, up to `FETCH_LIFE` 60 s plus the files' size at `FETCH_SLOWEST` 16 KB/s and never past `FETCH_WAIT` 900 s, `FETCH_IDLE` 30 s asking for no piece — the list asked again and an `enter` said again do not count, NET-104 — `FETCHING_MAX` 32 such links, `FETCHING_PER_ADDRESS` 4 from one address but this machine's) and takes only `mod_list`, `mod_files`
+  and another `enter` (`Server._mods_asked`; the same two events are taken from a player in the world after a
   reload). Files go by pieces of `PIECE` 96 KB (several small files in one message, YAML packed with zstd), to
   each link no faster than `RATE` 2 MB a second and not while it has `BUFFERED_MAX` 512 KB waiting
   (`pieces`, called from `Server.poll`; `Feed` — one link's queue); a link gets the list `LISTS_MAX` 8 times at
@@ -195,7 +194,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   save; audit NET-4, DATA-103), the records of the players that changed since the save
   before (online and those who left) — `world.json` (the seed,
   settings, bundles, materials, the clock, things with the chests' contents, `next_player`) and the record of
-  each player in the world `players/<sha256 of the key, 32 characters>.json` (number, name, the body's place,
+  each player in the world `players/<the first 32 characters of the hash in their key>.json` (number, name, the body's place,
   bag, strength, character, knowledge, the queue — the sections as in `save_game.gd`), everything first
   beside (`.tmp`), then, only when every write went well, moved into place together (`SaveWriter`,
   `WorldStore.move_all`), `world.json` last and the one before it kept as

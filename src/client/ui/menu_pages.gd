@@ -366,7 +366,8 @@ func _show_loading(on: bool) -> void:
 	if on and not loading:
 		_load_at = Time.get_ticks_msec()
 		_part_at.clear()
-		_shares = StartTimes.part_shares(PARTS)
+		_anew = StartTimes.shaders_anew()
+		_shares = StartTimes.part_shares(PARTS, _anew)
 		_progress = 0.0
 		_phase_shown = ""
 		_tip_clock = 0.0
