@@ -64,7 +64,8 @@ convert the saves of old versions.
   `map`; `json`; `world`: the parts, joined by the writer, and the summary), `start` writes them all beside their
   places and moves them in (`WorldStore.move_all`, world.json last, then the summary), or drops them after a failed
   write (a region of the map that failed drops only itself: `maps_failed`). In a task of the engine's
-  `WorkerThreadPool` on a PC, in the Android app and on a server (`can_thread`: threads, not the browser, two cores);
+  `WorkerThreadPool` on a PC, in the Android app and on a server (`can_thread`, by `TableLock.threads`: threads, not
+  the browser, two cores);
   in the browser and with `threads_off` a step a call (`step`), all at once with `run`. The task reads no world and
   touches no member of the store: the owner hands what it did to `WorldStore.landed` on the main thread. One writer
   a store at a time; a writer let go while its task runs waits for it.

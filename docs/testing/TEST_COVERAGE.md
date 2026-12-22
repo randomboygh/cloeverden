@@ -56,11 +56,23 @@ The numbers in brackets are the `_test_*` functions in the file (`grep -c "^func
 | What | Why not automatically | How to check |
 |---|---|---|
 | How the picture looks (shaders, light, the cave slice) | CI has no GPU, the software render does not show the flicker of phone GPUs | screenshots `tools/shot.gd` under xvfb, a check on the user's phone |
-| FPS and freezes on a phone | CI is 10× faster than a phone in GDScript, draws in software | the stats panel F3 and the «Freeze log» on the phone |
+| FPS and freezes on a phone | CI is 10× faster than a phone in GDScript, draws in software. Seen without a phone: work the size of a chunk in a frame, also without worker threads, as in the browser (`frame_test`, `frame_browser`), and what a PR adds to the start and to a frame's code in a browser slowed down fourfold (the CI job `phone`) | the stats panel F3 and the «Freeze log» on the phone, the benchmark on the devices below |
 | Sound by ear | no ears | the demo in the library `sound/` |
 | Touches on a real phone | the emulation in the smoke test is only DPR and touch events | the user |
 
 The list «Check on a phone» is in the library, `plan/backlog.md`.
+
+### The devices the game is checked on
+
+The owner's; what they showed is in the library, `plan/device-runs.md`. What a change costs is judged by the weakest one
+it reaches.
+
+| Device | How it plays | What it stands for |
+|---|---|---|
+| Huawei EVR, Mali-G76 | the APK (Vulkan) | **the lowest point**: some 23 frames a second in the forest by day (2026-12-13), the GPU's work most of a frame |
+| Xiaomi, Adreno 840 | the browser (WebGL 2), also the APK (Vulkan) | a phone's browser: no worker threads, the shaders built at the first start |
+| A PC, GTX 1650 | OpenGL, a screen of 60 Hz | a middling desktop at «High» |
+| No device: CI's processor slowed down fourfold | headless Chrome (the job `phone` of every PR) | the code on a weak phone, and only the code: no GPU is timed there |
 
 ## Flaky checks
 
@@ -80,7 +92,7 @@ table and only when the message shows a failure of the machine.
 | `run_tests` wildlife: «the fish is pulled out of the hole into the bag» | #666's PR run, main after #673 (2026-11-15); 1 run in 12 locally | no bite came in the 60 s waited: a bare hook lures a fish 4% a second (`Fishing.LURE_BARE`), so 0.96^60 ≈ 9% of runs had no luck while the fish wandered | the line in the test lures ten times as well (`lure = 10`): the test checks the hole, not the luck; 16 runs of 16 pass |
 | `run_tests` wildlife: «the fish of the pond swims to the float and bites» and the two checks after it | #919's PR run (2026-11-26): «13.5 s, 2.68 away»; 0 of 160 local runs, 2 of 4000 seeds of the scenario | the fishing test's `Wildlife` drew from an unseeded generator at the usual density, and now and then a flock of perches came round the angler into the pond: one ate the test's roach (perches hunt roach) and another bit at the float (seed 3738), or nothing was left to bite in 30 s (seed 3448) | no animals come round the angler there (`life.density = 0.0`): only the test's fish swim in the pond; 4000 seeds of 4000 pass, 3738 and 3448 among them |
 | `run_tests` wildlife: «but hunts a wounded one in winter» | #920's PR run, main after #927 (2026-11-27), both after #921; 1 run in 12 locally, seeds 2, 29 and 33 of the attacks' `Wildlife` every time | the animals by kind (`Wildlife._kin`) are made anew only when the count of `animals` changes, and the test puts its animals in itself (`_animal` appends, the test clears): made last for three animals, the lists stayed those three when three wolves took their place, and `_strong_enough` did not count the pack. #921 drops the lists in `_add` and `_remove`, which the test does not go through | `_animal` drops them too (`_kin_of = -1`): 0 of 40 seeds fail |
-| `frame_test`: «mowing: no frame takes a chunk past the budgets» | #1122's PR run (2026-12-03), passed on the one rerun: frame 0 took 21.3 ms at the limit 19.7 (a chunk 19.7 ms, a fast runner) | the parts of that frame: controls 9.45, chunks 6.09, camera 3.17, world 3.14 ms: the first swing builds the held thing's controls and sheet in one frame (the row «action button»/«mowing» of 2026-12-01); the scene tests' dice are seeded since #1122, so the same world and cell on every run, and the spike did not repeat on the rerun | not fixed at the cause yet: the first frame's controls build (`controls`) is the part to make lazy if it recurs; the seed can be changed with `TEST_SEED` to tell a world's luck from the machine's |
+| `frame_test`: «mowing: no frame takes a chunk past the budgets» | #1122's PR run (2026-12-03, 21.3 ms at the limit 19.7), main after #1556 (2026-12-21, 30.0 of 24.6) and #1647's PR run (2026-12-22, 24.3 of 23.1); the reruns passed, the changes had nothing to do with mowing | the check judges one frame, and that frame is dear by itself: by the logs of 31 runs a swing of the scythe (`controls`: the server's mowing, 8–15 ms) or taking up what it cut (`gathering`, 7–15 ms) is 13–20 ms against a chunk of 21–27, so a stall of the machine of some 10 ms in it was enough | the scythe's frames may take a chunk and a half (`MOWING_ROOM`): a stall fits, the work of a chunk slipping in does not. A cheaper swing is still to be made: a phone pays ten times as much for it |
 | `run_tests` wildlife: «a duck paddles … flies seldom (19 of 2400 aloft)» | #1104's PR run (2026-12-02) | a statistic over 2400 steps of one seed: any change of the draw order before it (the idle code) moves it | the shore test seeds the dice by its own name at its start (`TestCase.reseed`, audit TEST-108), so a change in another function no longer moves it; a change of the duck's own code may still need another seed. The boar's bites wait a count of steps, not 20 s of the wall clock |
 | `run_tests` content: «the graph knows every reference field: [guide.item]» | #1105's PR run (2026-12-02) | a new reference field (`guide.item`) the graph did not list yet | the graph lists it (#1105); a new reference field needs a line in `content_graph.gd` |
 | `progress_test`: «Сундук cannot be set down at the camp» | 1 failure | the wait for rest is 4 s by the clock; on a busy machine a frame lasts seconds, and 4 s is a couple of frames | waits for both 4 s and 30 frames |

@@ -15,6 +15,7 @@ extends RefCounted
 ## (single player) writing into the same one.
 
 const JournalLogger := preload("res://src/shared/log/journal_logger.gd")
+const TableLock := preload("res://src/shared/content/table_lock.gd")
 const DIR := "user://journal"
 ## The runs whose files are kept for each role (this one and the ones before it).
 const RUNS := 3
@@ -249,7 +250,7 @@ static func flush(now := false) -> void:
 
 ## Whether the file may be written by a task: the build has threads (not the browser), the device a second core.
 static func can_thread() -> bool:
-	return not threads_off and OS.has_feature("threads") and not OS.has_feature("web") and OS.get_processor_count() >= 2
+	return not threads_off and TableLock.threads()
 
 
 ## Appends `lines` to the file (flush, on its task or the main thread), timing it (writes, slowest_write_us).
