@@ -47,8 +47,11 @@ const BarkHang := preload("res://src/client/view/bark_hang.gd")
 signal rehung(e: Dictionary)
 
 const CELL := WorldData.CELL
-## The key of a fertilised bed's crumbs among the drops' arrays (_fed_arrays).
+## The keys of the crumbs in the beds among the drops' arrays (_fed_arrays): a fertiliser's that goes with the crop, one's
+## that lasts, and of what keeps the bed wet.
 const FED := "|fed"
+const FED_LASTING := "|fed lasting"
+const FED_WET := "|fed wet"
 ## World units the bounding box of a thing flying to the player grows by, so the shear
 ## of the 3/4 view (which draws a thing `y` units north of its place) does not cull it.
 ## The models are scaled down to 1/16 and the margin grows the box before that, so they
@@ -728,7 +731,7 @@ func _add_top_lamps(e: Dictionary) -> void:
 			for p: Vector3i in w.voxels:
 				top = maxi(top, p.y + 1)
 		var at := Placed.top_point(e, slot) + Vector3(0.0, top / 16.0 + 0.03, 0.0)
-		recs.append(game.effects.add_lamp(at, float(item.get("top_light", 0.0)), {}, null, false, Items.candle_flame(Placed.top_thing(e, slot))))
+		recs.append(game.effects.add_lamp(at, float(item.get("top_light", 0.0)), {}, Placed.top_thing(e, slot)))
 	if not recs.is_empty():
 		_top_lamps[e.cell] = recs
 
@@ -1407,8 +1410,7 @@ func _add_lamp(e: Dictionary) -> void:
 	if not hung.is_empty():
 		# One hung burns where its light hangs, not over the top of its chain or bracket.
 		lift = (hung.mid if cold is Color else (hung.low if item.get("glow_inside", false) else hung.top)) / 16.0 + Vector3(0.0, 0.03, 0.0)
-	_lamps[e.cell] = game.effects.add_lamp(node.position + lift, float(item.get("light", 0.0)), e, cold, Items.blinks(e.item),
-		Items.candle_flame(e.item))
+	_lamps[e.cell] = game.effects.add_lamp(node.position + lift, float(item.get("light", 0.0)), e)
 
 
 ## Light `id` hung as `hang` says (Placed.hang_of: on the wall of side SIDES[hang - 1], or from the ceiling turned
@@ -1707,9 +1709,8 @@ func _dropping_now(key: Vector2i, d: Array) -> bool:
 	return false
 
 
-## Shows a little heap of the fertiliser's model (the first item with `fertilises`, compost) on
-## each fertilised bed of chunk `key` (WorldActions.fed_of), all in one mesh; called when
-## the chunk's plants are drawn anew (ChunkStreamer), as a bed's record changes with them.
+## Shows the crumbs of what was put in each bed of chunk `key` (_crumbs_of: compost, volcanic ash, pumice), all in
+## one mesh; called when the chunk's plants are drawn anew (ChunkStreamer), as a bed's record changes with them.
 func show_fed(key: Vector2i) -> void:
 	hide_fed(key)
 	var beds: Dictionary = game.world.fields_in(key)
@@ -1717,23 +1718,19 @@ func show_fed(key: Vector2i) -> void:
 		return
 	var arrays := []
 	for cell: Vector3i in beds:
-		if WorldActions.fed_of(beds[cell]) <= 1.0:
-			continue
-		var one := _fed_arrays()
-		if one.is_empty():
-			return
-		if arrays.is_empty():
-			for a in one:
-				var none = a.duplicate()
-				none.clear()
-				arrays.append(none)
-		# Turned a quarter or not, which keeps the crumbs between the crop's rows.
-		var turn := Basis(Vector3.UP, -PI / 2.0 * float(hash(cell) & 3))
-		var at := Vector3(cell.x + 0.5, cell.y + 1.0, cell.z + 0.5) * CELL
-		arrays[0].append_array(Transform3D(turn.scaled(Vector3.ONE / 16.0), at) * (one[0] as PackedVector3Array))
-		arrays[1].append_array(Transform3D(turn, Vector3.ZERO) * (one[1] as PackedVector3Array))
-		for i in range(2, 5):
-			arrays[i].append_array(one[i])
+		for one: Array in _crumbs_of(beds[cell]):
+			if arrays.is_empty():
+				for a in one:
+					var none = a.duplicate()
+					none.clear()
+					arrays.append(none)
+			# Turned a quarter or not, which keeps the crumbs between the crop's rows.
+			var turn := Basis(Vector3.UP, -PI / 2.0 * float(hash(cell) & 3))
+			var at := Vector3(cell.x + 0.5, cell.y + 1.0, cell.z + 0.5) * CELL
+			arrays[0].append_array(Transform3D(turn.scaled(Vector3.ONE / 16.0), at) * (one[0] as PackedVector3Array))
+			arrays[1].append_array(Transform3D(turn, Vector3.ZERO) * (one[1] as PackedVector3Array))
+			for i in range(2, 5):
+				arrays[i].append_array(one[i])
 	if arrays.is_empty():
 		return
 	var surface := []
@@ -1766,15 +1763,31 @@ func hide_fed(key: Vector2i) -> void:
 		_fed_nodes.erase(key)
 
 
-## The crumbs a fertilised bed shows as arrays of a mesh (see _arrays_of): the model
-## `<model>_bed` of the first item with `fertilises` (compost), else its own model; [] for none.
-func _fed_arrays() -> Array:
-	if _drop_arrays.has(FED):
-		return _drop_arrays[FED]
+## The crumbs the bed of record `f` shows, each as arrays of a mesh (_fed_arrays): its fertiliser's (compost, or ash that
+## lasts several harvests: WorldActions.lasts_of), and the pumice in it (keeps_of).
+func _crumbs_of(f: Array) -> Array:
+	var out := []
+	if WorldActions.fed_of(f) > 1.0:
+		out.append(_fed_arrays(FED if WorldActions.lasts_of(f) == 0 else FED_LASTING))
+	if WorldActions.keeps_of(f) > 1.0:
+		out.append(_fed_arrays(FED_WET))
+	return out.filter(func(one: Array) -> bool: return not one.is_empty())
+
+
+## The crumbs of kind `kind` (FED and on) as arrays of a mesh (see _arrays_of): the model `<model>_bed` of the first item
+## put in a bed for it, else its own model; [] for none.
+func _fed_arrays(kind: String) -> Array:
+	if _drop_arrays.has(kind):
+		return _drop_arrays[kind]
 	var arrays := []
 	for id: String in Items.IDS:
 		var item := Items.get_item(id)
-		if item.get("fertilises", 0.0) <= 0.0:
+		var of := ""
+		if item.get("fertilises", 0.0) > 0.0:
+			of = FED if item.feeds_for <= 1 else FED_LASTING
+		elif item.get("keeps_wet", 0.0) > 1.0:
+			of = FED_WET
+		if of != kind:
 			continue
 		var model = VoxelProps.of_item(item, true, "_bed")
 		if model == null:
@@ -1790,7 +1803,7 @@ func _fed_arrays() -> Array:
 					to[i] = from[index[i]]
 				arrays.append(to)
 		break
-	_drop_arrays[FED] = arrays
+	_drop_arrays[kind] = arrays
 	return arrays
 
 

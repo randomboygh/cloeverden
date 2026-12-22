@@ -58,8 +58,8 @@ func _init() -> void:
 			var part := VoxelProps.model_path(item, name + suffix)
 			if not HandArt.kept(part) and VoxelArt.drop(name + suffix) != null:
 				_save(VoxelArt.drop(name + suffix), part, true)
-		# A fertiliser's crumbs on a bed (Props.show_fed): `<model>_bed`.
-		if item.get("fertilises", 0.0) > 0.0:
+		# A fertiliser's crumbs on a bed, the pumice in it (Props.show_fed): `<model>_bed`.
+		if item.get("fertilises", 0.0) > 0.0 or item.get("keeps_wet", 0.0) > 0.0:
 			var bed := VoxelProps.model_path(item, name + "_bed")
 			if not HandArt.kept(bed) and VoxelArt.drop(name + "_bed") != null:
 				_save(VoxelArt.drop(name + "_bed"), bed, true)

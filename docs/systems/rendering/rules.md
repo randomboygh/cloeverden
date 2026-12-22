@@ -69,7 +69,7 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   (2) round it: a room or a cave, not a porch's eaves over the sunlit yard (a lantern by the door lit it yellow
   at noon). A torch and a placed fire dim as they burn
   down (`Sky.charge_gain`, to the end `BURNT_GAIN`; a cold light, an item's `cold_light`, shines steady in its colour,
-  `Player.light_of`), a campfire — by the remaining fuel (`Effects`
+  a flame with a `flame_tint`, burning sulphur's blue, in its own: `Items.light_tint`, `Player.light_of`), a campfire — by the remaining fuel (`Effects`
   `fire.base`). With no light held, a thing worn that glows (an item's `worn_light` with its `cold_light`: a
   crystal pendant, `Character.light_worn`, `Items.worn_glow`) widens the player's faint glow to its reach in its
   colour at `Sky.WORN_ENERGY`, steady and with no shadow; the others' glow the same (`Others._light_hands`).
