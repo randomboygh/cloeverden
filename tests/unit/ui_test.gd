@@ -871,7 +871,7 @@ func _test_dots() -> void:
 		rising.sort()
 		_check(tones.size() == Dot.TONE_LETTERS.length() and tones == rising, "the tones of %s from the outline to the shine: %s" % [reason, tones])
 		var img := UiStyle.UiAtlas.image_of(Dot.bead(reason))
-		_check(img.get_size() == Vector2i(Dot.SIDE, Dot.SIDE) and img.get_pixel(0, 0).a == 0.0 and img.get_pixel(5, 5).is_equal_approx(Color(Dot.TONES[reason][2])),
+		_check(img.get_size() == Vector2i(Dot.SIDE, Dot.SIDE) and img.get_pixel(0, 0).a == 0.0 and img.get_pixel(4, 4).is_equal_approx(Color(Dot.TONES[reason][2])),
 			"the dot of %s is round and in its colour" % reason)
 	NewsMarks.all_shown = false
 	NewsMarks.marks = marks_were

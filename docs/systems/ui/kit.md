@@ -142,17 +142,17 @@ kind, a row, a cell — there is something you have not seen yet. Shown alive in
 
 1. **Every reason has its dot, the dots lie in one stack.** A control shows all there is behind it, one dot of each
    colour, laid one on another, the more important above: the red one on top, then the kinds of novelties in the order
-   of `Dot.KINDS`. Each next one looks out from under it 5 pixels further to the left, along the control's edge, clear
+   of `Dot.KINDS`. Each next one looks out from under it 4 pixels further to the left, along the control's edge, clear
    of its name and picture (closer where the control is too narrow). Nothing hides anything; the light of a part itself
    new (a frame, not a dot) stays beside its dots.
 2. **A colour has one meaning.** Red (that of the berries in the bag): something of the game is not seen — an entry of
-   the knowledge book, a recipe, an ask missed, a newer build. The others: a novelty of the interface, in the colour of its kind, that
-   of «What's new»'s icons and of the light at the end of the way: new green, improved blue, changed lilac, fixed grey,
-   optimized yellow.
-3. **One look, one place.** A round thing in the style of the items' pictures, 10 pixels across: lit from the upper left
+   the knowledge book, a recipe, an ask missed, a newer build. The others: a novelty of the interface, in the colour of
+   its kind, that of «What's new»'s icons and of the light at the end of the way: new green, improved blue, changed
+   lilac, fixed grey, optimized yellow.
+3. **One look, one place.** A round thing in the style of the items' pictures, 8 pixels across: lit from the upper left
    with a few pixels of shine, in shade at the lower right, in an outline of the darkest tone of its own colour (five
-   tones a colour, `Dot.TONES`; the pixels, `Dot.BEAD`). The top one lies in the very top right corner of the control, 1
-   pixel off its edges, so it ends above the letters of a name. It does not blink, holds no number, takes no room and
+   tones a colour, `Dot.TONES`; the pixels, `Dot.BEAD`). The top one lies in the very top right corner of the control, 2
+   pixels off its edges, so it ends above the letters of a name. It does not blink, holds no number, takes no room and
    moves nothing as it comes and goes.
 4. **It leads to the place, on every door of the way:** the button, the tab, the kind, the row or cell; in a column of
    kinds that scrolls, the arrow towards the one out of sight. An open door has none (the tab shown, the button whose

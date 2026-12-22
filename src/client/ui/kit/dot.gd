@@ -17,24 +17,22 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 ## from the upper left with a few pixels of shine, the shade at the lower right, an outline in the darkest tone of its
 ## own colour). A letter is a pixel, its place in TONE_LETTERS the tone of the colour (TONES), "." nothing.
 const BEAD: Array[String] = [
-	"...####...",
-	"..#cccb#..",
-	".#cdccbb#.",
-	"#cddccbbb#",
-	"#cdccbbbb#",
-	"#cccbbbba#",
-	"#ccbbbbaa#",
-	".#bbbbaa#.",
-	"..#baaa#..",
-	"...####...",
+	"..####..",
+	".#cccb#.",
+	"#cddcbb#",
+	"#cdcbbb#",
+	"#ccbbba#",
+	"#cbbbaa#",
+	".#baaa#.",
+	"..####..",
 ]
 const TONE_LETTERS := "#abcd"
-const SIDE := 10
+const SIDE := 8
 ## How far the top one stands off the control's top and right edges: in the very corner, over the frame, so that a
 ## dot ends above the letters of a name.
-const INSET := 1
+const INSET := 2
 ## How far each dot of a stack looks out from under the one above it, at the most (`step_of`).
-const STEP := 5
+const STEP := 4
 const NODE := "Dot"
 ## The meta of a control that stands open (TabRow.light gives it to the tab shown).
 const OPEN := "lit"
