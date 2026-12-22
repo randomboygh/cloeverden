@@ -919,7 +919,7 @@ func _bag_grabs(hud: Node) -> bool:
 ## Every window the pause opens, by real taps (pressed and lifted at the button's middle, as a
 ## finger): from the pause down to the deepest window and back by each window's own «Назад»,
 ## «Закрыть» or cross, and after each way back the pause answers a tap again (user 2026-12-15:
-## back from «Настройки», «Тестирование» or the book the pause took no tap).
+## back from «Настройки» or «Тестирование» the pause took no tap). Then the knowledge book by its button over the game.
 func _walk_windows(main: Node) -> void:
 	var hud = main.hud
 	var settings_script = main.settings.get_script()
@@ -937,7 +937,7 @@ func _walk_windows(main: Node) -> void:
 	await _frames(2)
 	_check(hud.pause_open(), "walk: the pause is open")
 	# Each button of the pause, opened and closed by its own way back, then the pause takes a tap.
-	for way: Array in [["settings", "[back]"], ["test", "[back]"], ["book", "[back]"], ["editor", "[close]"]]:
+	for way: Array in [["settings", "[back]"], ["test", "[back]"], ["editor", "[close]"]]:
 		_check(await _tap(hud._menu_buttons[way[0]]), "walk: the pause takes a tap on %s" % way[0])
 		await _frames(2)
 		var top := _top_system(hud)
@@ -976,6 +976,13 @@ func _walk_windows(main: Node) -> void:
 	_check(await _tap(hud._menu_buttons["resume"]), "walk: «Продолжить» takes a tap")
 	await _frames(2)
 	_check(not hud.pause_open() and not main.get_tree().paused, "walk: the game goes on")
+	_check(await _tap(hud.book_button), "walk: the game takes a tap on the book's button")
+	await _frames(2)
+	_check(hud.book_open() and _top_system(hud) == hud.book_window, "walk: the book stands over the game")
+	var out := _button_in(hud.book_window, "[back]")
+	_check(out != null and await _tap(out), "walk: the book's «Назад» takes a tap")
+	await _frames(3)
+	_check(_top_system(hud) == null and not main.get_tree().paused, "walk: the game goes on after the book")
 	settings_script.testing_unlocked = was
 	root.size = was_size
 	await _frames(2)
