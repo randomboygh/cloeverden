@@ -27,6 +27,7 @@ const PlayerScript := preload("res://src/client/view/player.gd")
 const Figure := preload("res://src/client/view/figure.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
+const SpriteOutline := preload("res://src/client/view/sprite_outline.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
@@ -108,7 +109,8 @@ var perf
 ## "born": the second they came into sight, "gone": the second they went out of it (INF: they are in it), by which the
 ## figure shows (_shown),
 ## "told": why they do not look at the game and since when, as last told,
-## "mate": of the player's own team, "safe": nobody may hit them now (Protocol.SAFE), told by "shield" before the name,
+## "mate": of the player's own team, "safe": nobody may hit them now (Protocol.SAFE), told by "shield" before the name and
+## by "contour", the blue line round the figure (null while there is none),
 ## "known": the player knows their name now (not a shape in the dark),
 ## "behind": how many looks in a row found something hiding them, "look_at": the second of the next one,
 ## "name": how much of the name shows, 0..1}
@@ -346,7 +348,7 @@ func _make(at: Vector3) -> Dictionary:
 		"snaps": [], "work_n": -1, "hands": "", "gear": "", "light": "", "worn": "", "two": false,
 		"flames": [], "flicker": 1.0, "print_at": at, "left": false,
 		"col": Vector2i(floori(at.x / CELL), floori(at.z / CELL)), "born": -INF, "gone": INF, "told": ["", 0.0],
-		"mate": false, "safe": false, "known": false, "behind": 0, "look_at": -INF, "name": 0.0})
+		"mate": false, "safe": false, "contour": null, "known": false, "behind": 0, "look_at": -INF, "name": 0.0})
 	return out
 
 
@@ -624,9 +626,22 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 		f.facing = SpriteSheet.direction_of(Vector2(e[3]))
 	f.animate(dir.limit_length(1.0), dir.length(), delta)
 	f.place_sprite()
+	_draw_contour(one, now)
 	if one.gone == INF:
 		_leave_prints(one, at, f.body.on_ground and not f.body.swimming and f.riding == "")
 	one.head = at + Vector3(0.0, Body.HEIGHT * CELL + NAME_OVER, 0.0)
+
+
+## Keeps the blue line round the figure of `one` while nobody may hit them.
+func _draw_contour(one: Dictionary, now: float) -> void:
+	if one.safe:
+		if one.contour == null:
+			one.contour = SpriteOutline.new()
+			one.figure.add_child(one.contour)
+		one.contour.follow(one.figure.sprite, Color(UiStyle.COLD, _shown(one, now)))
+	elif one.contour != null:
+		one.contour.queue_free()
+		one.contour = null
 
 
 ## Where `one`, gone out of sight at `at`, has walked on to `past` seconds after their last snapshot: straight on as fast as

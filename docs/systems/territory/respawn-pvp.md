@@ -86,8 +86,9 @@ start, the decay of abandoned land.
   draws none. Walking in and out of the circle is said (`Land.peace_crossed`, `LEFT_BY` 2 cells of slack).
 - What is left of the protection is a bar in the state panel (`VitalsPanel.shield`), its beginning and end are said
   (`Team.shield_changed`). Whom nobody may hit now, newcomers too (`Fights.safe`, the flag `SAFE` of `people`, never with
-  one told as a shape in the dark), has a shield by the name (`Others.safe`; a teammate has none) and is passed by when a
-  weapon locks on (`WeaponAim._spared`).
+  one told as a shape in the dark), has a shield by the name (`Others.safe`) and a blue line round the figure
+  (`Others._draw_contour`, `SpriteOutline`, the user's pick; not one's own figure nor a teammate's), and is passed by when
+  a weapon locks on (`WeaponAim._spared`).
 - The rules are rows of the server's window, section «Fights» (`HostScreen`): «Peaceful circle», «After death». The
   server's card tells of the circle before the first fight ([server-facts.md](../network/server-facts.md)).
 
