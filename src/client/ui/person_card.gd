@@ -90,10 +90,13 @@ func _fit() -> void:
 		return
 	card.reset_size()
 	var hud: Control = get_parent()
-	var at := Vector2(_finger.x - floorf(card.size.x * 0.5), _finger.y - OVER - card.size.y)
+	# Drawn smaller where the screen is narrower than it (a large interface on a phone held upright).
+	card.scale = Vector2.ONE * Kit.shrink(card.size.x, hud.size.x - 4.0, Kit.up_of(hud))
+	var drawn: Vector2 = card.size * card.scale
+	var at := Vector2(_finger.x - floorf(drawn.x * 0.5), _finger.y - OVER - drawn.y)
 	var bottom: float = hud.asks_bottom() if hud.has_method("asks_bottom") else hud.size.y
-	at.x = clampf(at.x, 2.0, hud.size.x - card.size.x - 2.0)
-	at.y = clampf(at.y, 2.0, maxf(2.0, bottom - card.size.y - 4.0))
+	at.x = clampf(at.x, 2.0, hud.size.x - drawn.x - 2.0)
+	at.y = clampf(at.y, 2.0, maxf(2.0, bottom - drawn.y - 4.0))
 	position = at
 
 
