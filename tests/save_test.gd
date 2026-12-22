@@ -2122,7 +2122,6 @@ func _run() -> void:
 	await _run_start()
 	_run_craft()
 	await _run_away()
-	await _run_throw()
 	await _run_duel_hud()
 	_run_marker()
 	await _run_pit()
@@ -2206,6 +2205,7 @@ func _run_throw() -> void:
 	water._look = INF
 	water._mirrors[p.sprite] = mirror
 	var mirrored := func() -> bool: return mirror.material_override.get_shader_parameter("sprite_texture") == p.sheet.texture
+	var facing: String = p.facing
 	p.facing = "n"
 	main.hud.bag._threw(true, to, bottle)
 	_check(p.work_kind == p.THROW and p.facing == "e" and main.controls.cooldown > 0.0 and not p._loosed.is_null(),
@@ -2245,6 +2245,7 @@ func _run_throw() -> void:
 	await _frames(2)
 	_check(p.sheet != was and mirrored.call(), "a thing taken in the hand shows in the water too")
 	p.hold(held.left, held.right, held.active)
+	p.facing = facing
 	main.controls.cooldown = 0.0
 	water._mirrors.erase(p.sprite)
 	water._look = 0.0
@@ -2719,6 +2720,7 @@ func _run_clear_data() -> void:
 		"wiping all data leaves nothing but the logs")
 	WorldStore.erase_dir(wipe)
 	await _pointer_hint(main)
+	await _run_throw()
 	await _auto_tool(main)
 	await _tap_walk(main)
 	await _marker_walk(main)
