@@ -145,8 +145,10 @@ static func build_chunk(w: WorldData, x0: int, z0: int, size: int) -> Array:
 ## times the streamer's budget, so it goes half a step.
 const PREP_STEPS := Water.SWASH_STEPS + 5
 ## Added to a plain water cell's depth in its key (the depth is 8 at most) on the sea's
-## water (WorldData.SEA_WATER), so the rows of the sea and of other water stay apart.
+## water (WorldData.SEA_WATER), so the rows of the sea and of other water stay apart; STILL_TILE on still water
+## (WorldData.still), where duckweed grows.
 const SEA_TILE := 16
+const STILL_TILE := 32
 
 
 ## Begins building the meshes of a chunk; `step` then copies its cells and builds a
@@ -453,7 +455,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			for k in 4:
 				if fills & (1 << k):
 					foam |= _diag_shape(c, sh, cov, i, dz, k, _fill_shape(c, cov, i, dy, k)) << (16 + 2 * k)
-			var murk: int = w.murk(x, y, z) if nb[2] == AIR else 0
+			var murk := Water.murk_at(w, x, y, z) if nb[2] == AIR else 0.0
 			var sea: bool = nb[2] == AIR and w.sea(x, y, z)
 			# Open water has no land beside it, so no foam.
 			if cov[nb[0]] or cov[nb[1]] or cov[nb[4]] or cov[nb[5]]:
@@ -474,16 +476,18 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			# in over it); empty farther out.
 			var out := Water.surf_corners(job.swash, x1 - x0 + 2, x - x0 + 1, z - z0 + 1) if surf \
 				else PackedFloat32Array()
-			var plain_top := foam == 0 and level and murk == 0 and nb[0] != AIR and nb[1] != AIR and nb[4] != AIR \
+			var plain_top := foam == 0 and level and murk <= Water.STILL and nb[0] != AIR and nb[1] != AIR and nb[4] != AIR \
 				and nb[5] != AIR
 			if plain_top and not out.is_empty():
 				Water.surf_top(water, base, depth, out)
 			elif plain_top:
-				# The sea's plain water is told by SEA_TILE over its depth (see _plain_rows).
-				job.water_plain.append(((y * 64 + depth + (SEA_TILE if sea else 0)) * 64 + z - z0) * 64 + x - x0)
+				# The sea's plain water is told by SEA_TILE over its depth, still water by STILL_TILE (see _plain_rows).
+				job.water_plain.append(((y * 64 + depth + (SEA_TILE if sea else (STILL_TILE if murk > 0.0 else 0))) * 64 + z - z0) * 64
+					+ x - x0)
 			else:
 				var corners := PackedColorArray()
-				var murks := Water.murk_corners(w, c, i, dz, base) if murk > 0 else PackedFloat32Array([0, 0, 0, 0])
+				var murks := Water.murk_corners(w, c, i, dz, base) if murk > Water.STILL \
+					else PackedFloat32Array([murk, murk, murk, murk])
 				if level or nb[2] != AIR:
 					for k in 4:
 						corners.append(Water.water_color(depth - 1.0 + water_top(y), 1.0, Water.kind(false, murks[k]), sea,
@@ -1132,11 +1136,12 @@ static func _plain_rows(buf: MeshBuffers, keys: PackedInt32Array, x0: int, z0: i
 		var length := end - j
 		var lx := first & 63
 		var lz := first >> 6 & 63
-		# The top's material, or the water's depth (plus SEA_TILE on the sea).
+		# The top's material, or the water's depth (plus SEA_TILE on the sea, STILL_TILE on still water).
 		var tile := first >> 12 & 63
-		var sea := water and tile >= SEA_TILE
-		if sea:
-			tile -= SEA_TILE
+		var murk := Water.STILL if water and tile >= STILL_TILE else 0.0
+		var sea := water and murk == 0.0 and tile >= SEA_TILE
+		if water:
+			tile &= SEA_TILE - 1
 		var y := first >> 18 & PLAIN_LEVELS
 		var height := water_top(y) if water else 1.0
 		var base := Vector3(x0 + lx, y, z0 + lz)
@@ -1146,7 +1151,7 @@ static func _plain_rows(buf: MeshBuffers, keys: PackedInt32Array, x0: int, z0: i
 			pts.append(base + Vector3(v.x * length, v.y * height, v.z))
 			uvs.append(Vector2(v.x * length, v.z))
 		var built := Color(BUILT_WHITE, wear_alpha(first >> PLAIN_WEAR_SHIFT & 15)) if first & PLAIN_BUILT else white
-		buf.quad(pts, Vector3.UP, uvs, Water.water_color(tile - 1.0 + height, 1.0, 0.0, sea) if water
+		buf.quad(pts, Vector3.UP, uvs, Water.water_color(tile - 1.0 + height, 1.0, Water.kind(false, murk), sea) if water
 			else built,
 			Vector2(0.0, tile) if water else Vector2(pack(tile * 3, 0, 0), no_tiles))
 		j = end

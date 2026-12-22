@@ -36,6 +36,7 @@ render_mode world_vertex_coords, blend_mix, cull_back, depth_draw_opaque;
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/ground.gdshaderinc"
 #include "res://shaders/ice.gdshaderinc"
+#include "res://shaders/trample.gdshaderinc"
 
 uniform float ice_amount : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 shallow SRGB = vec3(0.36, 0.62, 0.6);
@@ -108,6 +109,9 @@ int bayer16(int i) {
 	return BAYER[i];
 }
 
+// The share of the murk (COLOR.b) that tells still water from the sea's and a river's (WaterMesher.STILL): clear still
+// water lies at it, a swamp's murk above.
+const float STILL_SHARE = 0.1;
 varying vec3 world_pos;
 varying vec3 world_normal;
 // Phone GPUs have few varyings (MAX_VARYINGS in tools/lint.py: the water stayed grey on
@@ -297,6 +301,44 @@ vec3 murky_color(vec2 tex, float depth, float murk) {
 		c = mix(c, m, b);
 	}
 	return c;
+}
+
+// Duckweed (part `still` of the water's murk, WaterMesher.STILL): pale round leaves a texel each, lying together in
+// rafts with ragged edges and single ones strewn round them, on still water alone: a swamp's and a bog's pools, and the
+// shallows by the banks of a lake or a pond. How much of it grows is by chance for each stretch of water (none on many),
+// it comes with the trees' leaves in spring and thins out in autumn. A raft lies a texel to and fro, each at its own
+// time, as the water lilies do, and parts before a swimmer or a boat (Trample.part). 0 no leaf at world texel `tex`,
+// else its tone, 1 dark to 3 light.
+uniform vec3 weed_dark SRGB = vec3(0.29, 0.38, 0.19);
+uniform vec3 weed_green SRGB = vec3(0.41, 0.5, 0.24);
+uniform vec3 weed_light SRGB = vec3(0.5, 0.58, 0.31);
+const float WEED_WINTER = 0.55;
+int duckweed(vec2 tex, float still, float murk, float cells_deep, float y) {
+	float season = clamp((leaf_amount - WEED_WINTER) / (1.0 - WEED_WINTER), 0.0, 1.0);
+	float much = smoothstep(0.42, 0.72, ground_patch(tex / TEXELS / 2.2, 61.0));
+	// By the banks of clear water, all over a swamp's pools, thinner on a bog.
+	float here = murk > 0.0 ? mix(1.0, 0.6, clamp(murk * 2.0 - 1.0, 0.0, 1.0)) : 0.85 * (1.0 - smoothstep(0.6, 2.2, cells_deep));
+	float grown = season * still * here * much;
+	if (grown <= 0.02) {
+		return 0;
+	}
+	vec2 at = tex;
+	float own = floor(texture(cloud_noise, tex / TEXELS / 13.0 + 0.43).r * 5.0) / 5.0;
+	at.x += round(sin(game_time * 0.35 + own * 31.4) * 0.7);
+	at.y += round(sin(game_time * 0.23 + own * 57.1) * 0.6);
+	float big = texture(cloud_noise, at / TEXELS / 5.3 + 0.21).r;
+	float fine = texture(cloud_noise, at / TEXELS / 1.4 + 0.67).r;
+	float own_leaf = hash12(at + 7.0);
+	float over = big * 0.7 + fine * 0.3 + (own_leaf - 0.5) * 0.05 - mix(0.74, 0.46, grown);
+	// Pushed apart, the raft opens over the path, its rim ragged, and closes as the stamps age.
+	over -= length(trodden(vec3(tex.x + 0.5, y * TEXELS, tex.y + 0.5) / TEXELS, true)) * 0.6;
+	if (over < 0.0) {
+		// Single leaves off the raft's edge.
+		return over > -0.08 && own_leaf > 0.94 ? 2 : 0;
+	}
+	// Darker along its rim, light leaves here and there.
+	float tone = hash12(at + 29.0);
+	return over < 0.022 || tone < 0.16 ? 1 : (tone > 0.8 ? 3 : 2);
 }
 
 // The wind on open water at world texel `tex`, `rough` 0..1 (wind_rough), `sea` true on
@@ -607,8 +649,10 @@ void fragment() {
 	// Murky water: the murk blended over the cells, broken up by a still patch noise
 	// between its levels (clear, swamp, bog) and dithered in steps, so a swamp runs
 	// into a bog (or clear water) unevenly.
-	float between = abs(murk_here * 2.0 - round(murk_here * 2.0)) * 2.0;
-	float murk = murk_here + (ground_patch(tex / TEXELS, 31.0) - 0.5) * between;
+	float still = clamp(murk_here / STILL_SHARE, 0.0, 1.0);
+	float murk = max(murk_here - STILL_SHARE, 0.0) / (1.0 - STILL_SHARE);
+	float between = abs(murk * 2.0 - round(murk * 2.0)) * 2.0;
+	murk += (ground_patch(tex / TEXELS, 31.0) - 0.5) * between;
 	murk = clamp(floor(murk * 4.0 + bayer) / 4.0, 0.0, 1.0);
 	if (murk > 0.0) {
 		vec3 m = murky_color(tex, depth, max(murk, 0.5));
@@ -997,6 +1041,14 @@ void fragment() {
 			float r = length(floor(fract(world_pos.xz) * TEXELS) + 0.5 - c);
 			float ring = step(abs(r - phase * 3.0), 0.5) * step(phase, 0.7) * step(hash12(cell + floor(game_time * 0.8 + hash12(cell) * 7.0)), wetness * 0.45);
 			col = mix(col, col * 1.4 + 0.08, ring);
+		}
+		if (still > 0.0 && ice <= 0.0) {
+			int leaf = duckweed(tex, still, murk, depth_here, world_pos.y);
+			if (leaf > 0) {
+				col = leaf == 1 ? weed_dark : (leaf == 2 ? weed_green : weed_light);
+				alpha = 1.0;
+				shine = vec3(0.0);
+			}
 		}
 	}
 	float plankton = 0.0;
