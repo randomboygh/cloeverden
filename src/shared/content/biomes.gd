@@ -435,6 +435,12 @@ static func start_of(number: int) -> int:
 	return -1
 
 
+## Whether a biome of bundles `bundles`, loaded or not, gives start number `number`.
+static func may_start(number: int, bundles: Array) -> bool:
+	return Content.records_of("biomes", bundles).any(func(r: Dictionary) -> bool:
+		return r.start != "" and (0 if r.spawn else number_of(r.id)) == number)
+
+
 ## The title of biome `b` for the player, "" for NONE.
 static func title(b: int) -> String:
 	return of(b).get("title", "")

@@ -5,6 +5,7 @@ extends RefCounted
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Crt := preload("res://src/client/view/crt.gd")
+const Biomes := preload("res://src/shared/content/biomes.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
@@ -687,6 +688,9 @@ func world_options() -> Dictionary:
 	var out := {}
 	for k in LandLayout.SETTING_KEYS:
 		out[k] = values["world_" + k]
+	# The start chosen was in a biome of a mod switched off since: the usual one while it is off.
+	if int(out.start) != 0 and not Biomes.may_start(int(out.start), world_mods()):
+		out.start = 0
 	return out
 
 

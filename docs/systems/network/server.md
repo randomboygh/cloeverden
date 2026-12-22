@@ -207,7 +207,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   the script): the time since the last save is lost, the save itself is whole; the right way is `stop`.
 - `ServerMain.apply_settings(values)` — the settings changed while a server made in the game runs (its window's «Settings»): players, autosave, day length, real weather, the rules; at once and into `server.cfg`.
 - `src/server/config.gd` — the server's settings: `user://server.cfg` (the sections `server`: title, port 7777,
-  players 8, password, bind, autosave 10, save; `world`: folder, seed, WorldGen settings, mods; `rules`: the
+  players 8, password, bind, autosave 10, save; `world`: folder, seed, WorldGen settings (`start` — the biome everyone starts in — by its id, `"biomes:taiga"`, or its
+  number), mods; `rules`: the
   keys of `Rules.to_dict` over the defaults, `Rules.of(config.rules)`, for example `territory_decay`), over it —
   the arguments (`--autosave <seconds>`, `--no-save` — do not save the world; С7: `tunnel`, `cloudflared` —
   `--tunnel`, `--no-tunnel`, `--cloudflared <file>`; `lan` — `--no-lan`: not found by the games of the home network,

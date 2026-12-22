@@ -43,6 +43,7 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const TableLock := preload("res://src/shared/content/table_lock.gd")
 const StartFinder := preload("res://src/shared/world/start_finder.gd")
 const StartLook := preload("res://src/shared/world/start_look.gd")
+const StartSieve := preload("res://src/shared/world/start_sieve.gd")
 ## How far a tree reaches from its trunk, so a chunk made again knows which trees of
 ## its neighbours to grow again (see Growth.place).
 const TREE_REACH := 10
@@ -143,6 +144,10 @@ var start_look: StartLook = null
 const SPAWN_RINGS := 160
 ## Columns of a ring laid out at once by the spawn's search (see _seek_column).
 const SEEK_PART := 16
+## The highest over the sea the spawn may lie.
+const SPAWN_HIGH := 8
+## Which of those parts may have a biome a player may start in.
+var _sieve: StartSieve = null
 ## Where chunks the player changed are kept between runs: has_chunk(key) and
 ## read_chunk(key) -> Dictionary (see WorldStore); null makes every chunk anew.
 var saved
@@ -1604,10 +1609,11 @@ func _seek_start() -> void:
 	start_missed = false
 	start_look = null
 	_finder = null
+	_sieve = null
 	_seek = Vector3i.ZERO
 	_seek_land = false
 	_seek_parts.clear()
-	_seek_key = _spawn_key()
+	_seek_key = _spawn_key(settings.start)
 	spawn_guess = Vector3i(0, size_y - 1, 0)
 
 
@@ -1621,70 +1627,89 @@ func _seek_start() -> void:
 func seek_spawn(budget_us: int) -> bool:
 	if not seeking:
 		return true
+	if settings.start != 0 and not start_missed and _found_spawns.get(_seek_key) == []:
+		_miss_start()
 	# Found already since the game started (the map of «New world», this world before)?
-	var known: Variant = _found_spawns.get(_seek_key)
-	if known is Array:
-		start_missed = known[1]
-		start_look = known[2]
+	var known: Array = _found_spawns.get(_seek_key, [])
+	if not known.is_empty():
+		start_look = known[1]
 		_seek_done(known[0])
 		return true
-	var t0 := Time.get_ticks_usec()
 	if settings.start != 0 and not start_missed:
-		if not _seek_in_biome(budget_us):
-			return false
-		if not start_missed:
-			return true
+		_seek_in_biome(budget_us)
+		if not start_missed or budget_us >= 0:
+			return not seeking
+		# (Looked for to the end: the usual start may be known.)
+		return seek_spawn(budget_us)
+	var t0 := Time.get_ticks_usec()
 	var forest_t := _byte(0.3)
 	var any_biome := Biomes.CLIMATE.is_empty()
+	if _sieve == null and not any_biome:
+		_sieve = StartSieve.new(self, Biomes.spawn_ok, SPAWN_HIGH)
 	while _seek.x < SPAWN_RINGS:
 		var x := _seek.z * 16
 		var z := _seek.y * 16
 		var lay := _seek_column(x, z)
 		var j: int = lay.at
-		_seek_next()
-		var h: int = lay.heights[j]
-		if lay.water[j] < 0 and not lay.flags[j] & SHEER_TOP:
-			if not _seek_land:
-				_seek_land = true
-				spawn_guess = Vector3i(x, h + 1, z)
-			var grids: Array = lay.grids
-			var forest: PackedByteArray = grids[8]
-			if (any_biome or Biomes.spawn_ok(lay.biome[j])) and h >= sea + 3 and h <= sea + 8 and forest[j] <= forest_t \
-					and lay.river[j] > 12.0 and _calm_around(x, z):
-				_seek_done(Vector3i(x, h + 1, z))
-				return true
+		if lay.has("none"):
+			# No meadow in the part: along the ring's top and bottom it is passed over at once.
+			_seek.z += lay.w - 1 - j if lay.w > 1 else 0
+			_seek_next()
+		else:
+			_seek_next()
+			var h: int = lay.heights[j]
+			if lay.water[j] < 0 and not lay.flags[j] & SHEER_TOP:
+				if not _seek_land:
+					_seek_land = true
+					spawn_guess = Vector3i(x, h + 1, z)
+				var grids: Array = lay.grids
+				var forest: PackedByteArray = grids[8]
+				if (any_biome or Biomes.spawn_ok(lay.biome[j])) and h >= sea + 3 and h <= sea + SPAWN_HIGH and forest[j] <= forest_t \
+						and lay.river[j] > 12.0 and _calm_around(x, z):
+					_seek_done(Vector3i(x, h + 1, z))
+					return true
 		if budget_us >= 0 and Time.get_ticks_usec() - t0 >= budget_us:
 			return false
 	_seek_done(spawn_guess)
 	return true
 
 
-## Goes on looking for a start in the biome of the setting `start`: true once it is found (the
-## spawn is there) or there is none (`start_missed`).
-func _seek_in_biome(budget_us: int) -> bool:
+## Goes on looking for a start in the biome of the setting `start`, till it is found (the spawn is
+## there) or there is none (`start_missed`).
+func _seek_in_biome(budget_us: int) -> void:
 	if _finder == null:
 		var b := Biomes.start_of(settings.start)
 		if b < 0:
-			start_missed = true
-			return true
+			_miss_start()
+			return
 		_finder = StartFinder.new(b)
 	if not _finder.step(self, budget_us):
-		return false
+		return
 	if _finder.found:
 		start_look = _finder.look
 		_seek_done(_finder.at)
 	else:
-		start_missed = true
+		_miss_start()
 	_finder = null
-	return true
+
+
+## The biome chosen has no place fit for a start: the usual one is looked for.
+func _miss_start() -> void:
+	start_missed = true
+	_found_spawns[_seek_key] = []
+	_seek_key = _spawn_key(0)
 
 
 func _seek_done(at: Vector3i) -> void:
+	_know_spawn(at)
+	_found_spawns[_seek_key] = [at, start_look]
+
+
+func _know_spawn(at: Vector3i) -> void:
 	spawn_guess = at
 	spawn_known = true
 	seeking = false
 	_seek_parts.clear()
-	_found_spawns[_seek_key] = [at, start_missed, start_look]
 
 
 ## Goes on reading what lies near the spawn found for `budget_us` microseconds (-1: to the end); true
@@ -1696,7 +1721,7 @@ func look_round(budget_us: int) -> bool:
 	while not start_look.step(self):
 		if budget_us >= 0 and Time.get_ticks_usec() - t0 >= budget_us:
 			return false
-	_found_spawns[_seek_key] = [spawn_guess, start_missed, start_look]
+	_found_spawns[_seek_key] = [spawn_guess, start_look]
 	return true
 
 
@@ -1712,22 +1737,26 @@ func take_start(meta: Dictionary) -> bool:
 	var at: Variant = meta.get("spawn")
 	if not at is Array or at.size() != 3 or not at.all(func(v: Variant) -> bool: return v is int or v is float):
 		return false
-	_seek_done(Vector3i(int(at[0]), clampi(int(at[1]), 0, size_y - 1), int(at[2])))
+	_know_spawn(Vector3i(int(at[0]), clampi(int(at[1]), 0, size_y - 1), int(at[2])))
 	return true
 
 
-## What the spawn of this world depends on: the generator, the seed, the settings, the
-## terrain's and the start's numbers and the biomes in use (those of the bundles the map of
+## What the spawn of this world, its setting `start` being `start`, depends on: the generator, the seed, the
+## settings, the terrain's and the start's numbers and the biomes in use (those of the bundles the map of
 ## «New world» shows, see Biomes.use).
-func _spawn_key() -> String:
-	return "%s %d %s %d %d %d" % [get_script().resource_path, world_seed, settings, hash(Terrain.TERRAIN), hash(StartFinder.Starts.START),
+func _spawn_key(start: int) -> String:
+	var of := settings.duplicate()
+	of.start = start
+	return "%s %d %s %d %d %d" % [get_script().resource_path, world_seed, of, hash(Terrain.TERRAIN), hash(StartFinder.Starts.START),
 		hash(Biomes.tables())]
 
 
 ## The layout of column x, z of the rings (a window, its `at` the column's index in it):
 ## laid out with the columns after it on its side of the ring (along the ring's top or
 ## bottom row, or down its west or east end), SEEK_PART at most, by lay_out_apart, the
-## same as a window of the column alone at a third of the time (2026-12-10).
+## same as a window of the column alone at a third of the time (2026-12-10). A part whose climate
+## has no biome a player may start in is not laid out (`none`: nearly every one on the way to a
+## meadow, StartSieve), once the first land is met.
 func _seek_column(x: int, z: int) -> Dictionary:
 	for part: Dictionary in _seek_parts:
 		var x0: int = part.x0
@@ -1736,11 +1765,11 @@ func _seek_column(x: int, z: int) -> Dictionary:
 			part.at = (z - z0) / 16 * part.w + (x - x0) / 16
 			return part
 	var a := maxi(absi(x), absi(z))
-	var lay: Dictionary
-	if absi(z) == a:
-		lay = lay_out_apart(x, z, mini(SEEK_PART, (a - x) / 16 + 1), 1, 16)
-	else:
-		lay = lay_out_apart(x, z, 1, mini(SEEK_PART, (a - 16 - z) / 16 + 1), 16)
+	var w := mini(SEEK_PART, (a - x) / 16 + 1) if absi(z) == a else 1
+	var h := 1 if absi(z) == a else mini(SEEK_PART, (a - 16 - z) / 16 + 1)
+	var lay := {"x0": x, "z0": z, "w": w, "h": h, "none": true}
+	if not _seek_land or _sieve == null or _sieve.may(self, x, z, w, h, 16):
+		lay = lay_out_apart(x, z, w, h, 16)
 	if _seek_parts.size() >= 3:
 		_seek_parts.pop_front()
 	_seek_parts.append(lay)

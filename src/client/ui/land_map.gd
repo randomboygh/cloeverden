@@ -20,7 +20,8 @@ const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const StartLook := preload("res://src/shared/world/start_look.gd")
 
-## The start is looked for, was found, or what lies near it was read (`marked`, `near`, `missed`).
+## The start is looked for, was found, or what lies near it was read (`marked`, `near`), or the biome chosen turned out
+## to have no place for one (`missed`).
 signal start_changed
 
 ## Screen pixels a pixel of the map where its frame is wide enough (WIDE_FROM), else one.
@@ -34,7 +35,7 @@ const MOVE := 2.0 / 3.0
 const BLANK := Color(0.1, 0.1, 0.12)
 ## Time the map may take a frame, in microseconds.
 const MAP_BUDGET_US := 4000
-## Time the search for a start in a chosen biome may take a frame: nothing else moves meanwhile.
+## Time the search for the start may take a frame while nothing is drawn: nothing else moves meanwhile.
 const SEEK_BUDGET_US := 9000
 
 ## Cells of the world a pixel of the map.
@@ -52,7 +53,7 @@ var middle := Vector2i.ZERO
 var marked_at := Vector2i.ZERO
 var marked := false
 ## What lies near the start, once read (with `seek`), and whether the biome chosen has no place
-## fit for one (the start marked is a meadow's then).
+## fit for one (the start is a meadow's then).
 var near: StartLook = null
 var missed := false
 
@@ -259,9 +260,15 @@ func _process(_delta: float) -> void:
 			_gen.seeking = false
 		if not _start_first:
 			_todo = [Rect2i(Vector2i.ZERO, map_size)]
-	if _start_first and _gen.seeking:
+	if _start_first:
 		if _gen.seek_spawn(SEEK_BUDGET_US):
 			_start_found()
+		elif _gen.start_missed:
+			# No place for a start in the biome chosen: the map as without a choice.
+			_start_first = false
+			missed = true
+			_todo = [Rect2i(Vector2i.ZERO, map_size)]
+			start_changed.emit()
 	var top_left := corner()
 	var drew := false
 	while not _todo.is_empty() and Time.get_ticks_usec() - t0 < MAP_BUDGET_US:
@@ -281,7 +288,7 @@ func _process(_delta: float) -> void:
 			_todo.pop_front()
 	if drew:
 		_texture.update(_image)
-	var left := maxi(MAP_BUDGET_US - (Time.get_ticks_usec() - t0), 0)
+	var left := maxi((MAP_BUDGET_US if drew else SEEK_BUDGET_US) - (Time.get_ticks_usec() - t0), 0)
 	if seek and _todo.is_empty() and not _start_first:
 		if _gen.seeking:
 			if _gen.seek_spawn(left):

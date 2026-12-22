@@ -127,6 +127,7 @@ func fill_page(page: String) -> void:
 			_add_button(_box, "new", "[new_game]", show_world_setup)
 			_add_button(_box, "worlds", "[load_game]", open_worlds)
 			_add_button(_box, "back", "[back]", fill_page.bind("top"))
+			_paint_news()
 			lit = "worlds" if refused else "play"
 		"multi":
 			_caption("[multiplayer]")
@@ -271,12 +272,12 @@ func _update_dot() -> void:
 		Kit.dot(b, true)
 
 
-## The novelty marks' dots on «Что нового» and «Настройки» (NewsMarks).
+## The novelty marks' dots on «Что нового», «Настройки» and the way to «Новая игра» (NewsMarks).
 func _paint_news() -> void:
-	for k: String in ["changes", "settings"]:
-		var b: Button = buttons.get(k)
+	for e: Array in [["changes", "changes"], ["settings", "settings"], ["single", "new"], ["new", "new"]]:
+		var b: Button = buttons.get(e[0])
 		if b != null and is_instance_valid(b):
-			NewsMarks.paint(b, k, "dot")
+			NewsMarks.paint(b, e[1], "dot")
 
 
 ## Shows the menu over the game and hides the game's interface.

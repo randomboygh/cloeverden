@@ -28,6 +28,7 @@ const CharacterPage := preload("res://src/client/ui/character_page.gd")
 const FigureStage := preload("res://src/client/ui/figure_stage.gd")
 const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 const LandMap := preload("res://src/client/ui/land_map.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 const StartLine := preload("res://src/client/ui/start_line.gd")
 const StartPage := preload("res://src/client/ui/start_page.gd")
@@ -41,6 +42,8 @@ const NAME_WIDTH := Kit.ROW - VALUE_WIDTH - 2 * ARROW - 3 * 2
 ## The map: cells per pixel of it (LandMap).
 const MAP_STEP := 32
 const LEVELS := ["[few]", "[medium_amount]", "[many]"]
+## The row «Старт» as a novelty mark (NewsMarks), its way the main menu's «Новая игра».
+const NEWS := "new/start"
 ## The land's amounts are scales: they stop at their ends, the arrow there off.
 const STOP := {"stop": true}
 ## Kinds of world and the settings each picks: size, water, mountains, rivers, biomes
@@ -79,6 +82,8 @@ var _near: StartLine
 var _missed_note: Label
 ## The biomes of the page «Старт» while it is shown.
 var _starts: StartPage = null
+## The starts «Случайный биом» has had since it was pressed, until one with a place fit for a start came up.
+var _rolled: Array[int] = []
 var _start_button: Button
 ## Asks a second tap of «Создать мир» when it would make a saved world anew.
 var _replace := TwoTap.new()
@@ -178,8 +183,13 @@ func _build_rows() -> void:
 	var s = game.settings
 	if _page == "start":
 		_starts = StartPage.new()
-		_starts.fill(StartPage.biomes_of(s.world_mods()), int(s.values.world_start))
-		_starts.picked.connect(_pick_start)
+		_starts.fill(StartPage.biomes_of(s.world_mods()), int(s.value("world_start")))
+		_starts.picked.connect(func(number: int) -> void:
+			_rolled.clear()
+			_pick_start(number))
+		_starts.rolled.connect(func() -> void:
+			_rolled.assign([int(s.value("world_start"))])
+			_roll_start())
 		_list.add_child(_starts)
 		return
 	if _page != "world":
@@ -271,12 +281,13 @@ func _why_line(chain: Array) -> void:
 ## Shows page `page` (see _page) and fits the panel to its rows.
 func _show_page(page: String) -> void:
 	_page = page
+	if page == "start":
+		NewsMarks.see(NEWS)
 	_build_rows()
 	_choices.set_focus(1 if _page == "world" else 0)
 	if is_inside_tree():
 		fit()
-	if _starts != null and _starts.lit() != null:
-		ScrollKeep.see(_scroll, _starts.lit())
+	_see_start()
 
 
 ## "Назад": a mod's page goes back to the mods, the mods page to the world's rows, the
@@ -355,6 +366,7 @@ func _start_row() -> void:
 	value.max_lines_visible = 2
 	value.add_theme_stylebox_override("normal", ChoiceRows.value_shade())
 	row.add_child(value)
+	NewsMarks.paint(row, NEWS, "fill")
 	var index := _choices.add_custom(label, _show_page.bind("start"))
 	row.add_child(Kit.icon_button("next", "[choose_the_start]", func() -> void:
 		_choices.set_focus(index)
@@ -371,8 +383,35 @@ func _pick_start(number: int) -> void:
 	_restart_map(true)
 
 
+## «Случайный биом»: one of the starts it has not had yet, any of them as likely.
+func _roll_start() -> void:
+	var numbers := StartPage.biomes_of(game.settings.world_mods()).map(func(e: Array) -> int: return e[1])
+	var left := numbers.filter(func(n: int) -> bool: return not n in _rolled)
+	if left.is_empty():
+		_rolled.clear()
+		_show_near()
+		return
+	_rolled.append(left.pick_random())
+	_pick_start(_rolled[-1])
+	if _starts != null:
+		_starts.light(_rolled[-1])
+		_see_start()
+
+
+## Scrolls the page «Старт» to the biome chosen.
+func _see_start() -> void:
+	if _starts != null and _starts.lit() != null:
+		ScrollKeep.see(_scroll, _starts.lit())
+
+
 ## What lies near the start under the map, or that it is looked for; the note when the biome chosen has no place for one.
 func _show_near() -> void:
+	if land.missed and not _rolled.is_empty():
+		# «Случайный биом» met one without a place: another, once the map is out of its frame's work.
+		_roll_start.call_deferred()
+		return
+	if land.marked:
+		_rolled.clear()
 	var biome := _start_biome()
 	_near.show_look(land.near, [] if land.missed else biome)
 	var note := land.missed and not biome.is_empty()
@@ -564,6 +603,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			if not event.echo:
 				back()
 		_:
-			if not (_character.key(event) if tab == 0 else _choices.key(event)):
+			if tab == 1 and _starts != null:
+				if not _starts.step(ChoiceRows.way(event)):
+					return
+				_see_start()
+			elif not (_character.key(event) if tab == 0 else _choices.key(event)):
 				return
 	get_viewport().set_input_as_handled()

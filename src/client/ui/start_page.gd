@@ -10,10 +10,13 @@ const Items := preload("res://src/shared/content/items.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Mods := preload("res://src/shared/content/mods.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 
 ## The player picked the biome of start number `number` (Biomes.start_number; 0 the usual start).
 signal picked(number: int)
+## The player asked for one at random (WorldSetup picks it: one without a place fit for a start is passed over).
+signal rolled
 
 const ACROSS := 3
 const GAP := 4
@@ -34,9 +37,8 @@ var chosen := 0
 
 ## Shows the biomes of records `biomes`, [record, start number, hunters' names] each, `number` lit.
 func fill(biomes: Array, number: int) -> void:
-	chosen = number
 	add_theme_constant_override("separation", GAP)
-	var any := Kit.button("[start_random]", _roll, 0, Kit.BUTTON_H)
+	var any := Kit.button("[start_random]", rolled.emit, 0, Kit.BUTTON_H)
 	any.icon = UiStyle.icon("dice")
 	any.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(any)
@@ -55,13 +57,12 @@ func fill(biomes: Array, number: int) -> void:
 			tile.pressed.connect(pick.bind(e[1]))
 			grid.add_child(tile)
 			tiles.append([tile, e[1]])
-	_light()
+	light(number)
 
 
 ## Picks the biome of start number `number`: its tile is lit, `picked` tells it.
 func pick(number: int) -> void:
-	chosen = number
-	_light()
+	light(number)
 	picked.emit(number)
 
 
@@ -97,13 +98,9 @@ func lit() -> Button:
 	return null
 
 
-func _roll() -> void:
-	var others := tiles.filter(func(t: Array) -> bool: return t[1] != chosen)
-	if not others.is_empty():
-		pick(others[randi() % others.size()][1])
-
-
-func _light() -> void:
+## Lights the tile of start number `number`.
+func light(number: int) -> void:
+	chosen = number
 	for t in tiles:
 		var on: bool = t[1] == chosen
 		if on:
@@ -180,6 +177,16 @@ static func title_of(e: Array) -> String:
 	return e[0].title if not e.is_empty() else "[start_usual]"
 
 
+## The name of the biome of start number `number` in any mod here, "" for the usual start or none (a world saved with
+## a mod that is not here).
+static func title_for(number: int) -> String:
+	if number != 0:
+		for r: Dictionary in Content.records_of("biomes", Mods.all()):
+			if r.start != "" and Biomes.number_of(r.id) == number:
+				return r.title
+	return ""
+
+
 ## The names of the beasts of bundles `bundles` that live in biome `id` and hunt people: meat eaters that bite.
 static func hunters_of(id: String, bundles: Array) -> PackedStringArray:
 	var out: PackedStringArray = []
@@ -207,11 +214,12 @@ static func hardships(e: Array) -> Array:
 
 ## The picture of biome `rec`'s land, or a plain one of its colour.
 static func land(rec: Dictionary) -> Texture2D:
-	var img: Image = Content.picture(Content.asset(rec, rec.picture)) if rec.picture != "" else null
-	if img == null:
-		img = Image.create_empty(PICTURE.x, PICTURE.y, false, Image.FORMAT_RGB8)
-		img.fill(rec.color)
-	return ImageTexture.create_from_image(img)
+	var out: Texture2D = Content.texture(Content.asset(rec, rec.picture)) if rec.picture != "" else null
+	if out != null:
+		return out
+	var plain := Image.create_empty(PICTURE.x, PICTURE.y, false, Image.FORMAT_RGB8)
+	plain.fill(rec.color)
+	return ImageTexture.create_from_image(plain)
 
 
 ## The picture `name` of the interface: of UiStyle.ICONS, else one of its files.
