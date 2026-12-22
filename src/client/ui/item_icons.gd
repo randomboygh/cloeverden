@@ -11,6 +11,8 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Books := preload("res://src/shared/game/books.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
+const CardMini := preload("res://src/client/common/card_mini.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
@@ -69,6 +71,7 @@ static func forget() -> void:
 	_paths = {}
 	_images = {}
 	_blocks = {}
+	CardMini.forget()
 	UiStyle.forget()
 
 
@@ -77,7 +80,7 @@ static func picture(name: String) -> Texture2D:
 	return _read(ui_path(name))
 
 
-## The picture of the first loaded item used as a tool of `kind` (an axe, a pickaxe),
+## The picture of the simplest item used as a tool of `kind` (an axe, a pickaxe: Items.with_tool),
 ## null when no mod has one.
 static func of_tool(kind: String) -> Texture2D:
 	return of_item(Items.with_tool(kind))
@@ -146,12 +149,49 @@ static func of_item(id: String) -> Texture2D:
 
 
 ## The picture of stack `s` (a bag slot's array, Inventory.slots; null: none): its item's,
-## in the colours of its dye when it is dyed (dyed; a written book's cover, Books.cover_of).
+## in the colours of its dye when it is dyed (dyed; a written book's cover, Books.cover_of), of its breed for a live
+## animal (of_breed), a collectible card's own (of_card).
 static func of_stack(s) -> Texture2D:
 	if s == null:
 		return null
+	if CardThings.is_card(s[0]):
+		return of_card(s[0], Inventory.text_of(s))
+	var breed := Inventory.breed_of(s)
+	if breed != "":
+		return of_breed(s[0], breed)
 	var dye := Books.cover_of(s) if Books.is_book(s[0]) else Inventory.dye_of(s)
 	return dyed(s[0], dye) if dye != "" else of_item(s[0])
+
+
+## The picture of live animal `id` of breed `breed` (its species' `breeds`): the one drawn for it, `<icon>_<breed>`, else
+## the item's own (the first breed's, the wild one's; a chick is yellow whatever it grows into).
+static func of_breed(id: String, breed: String) -> Texture2D:
+	var key := "breed:%s:%s" % [id, breed]
+	if not _cache.has(key):
+		var item := Items.get_item(id)
+		var path := breed_path(item, breed) if item.get("icon", "") != "" else ""
+		_cache[key] = _read(path) if path != "" and Content.exists(path) else of_item(id)
+	return _cache[key]
+
+
+## Where live animal `item` keeps the picture of its breed `breed`, `<icon>_<breed>`.
+static func breed_path(item: Dictionary, breed: String) -> String:
+	return icon_path({"bundle": item.get("bundle", ""), "mod": item.get("mod", ""), "icon": "%s_%s" % [item.icon, breed]})
+
+
+## The collectible card that text `text` of item `item` tells of, in its grade (CardThings, CardMini), made once.
+static func of_card(item: String, text: String) -> Texture2D:
+	var key := "card:" + text
+	if _cache.has(key):
+		return _cache[key]
+	var c := CardThings.read(text)
+	if c.is_empty():
+		return of_item(item)
+	var img := CardMini.icon(c[0], c[1])
+	var tex := UiStyle.UiAtlas.add(img, key)
+	UiStyle.remember(tex, img)
+	_cache[key] = tex
+	return tex
 
 
 ## The picture of item `id` dyed with dye `dye` (Items.cloth, Items.dye_shades): the

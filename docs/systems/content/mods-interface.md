@@ -49,7 +49,7 @@ Part of [Mods, bundles and registries (code)](../content.md). The set of bundles
   opened, [saving.md](../saving.md)); `Mods.additive(b)` — a bundle has only records of the kinds `Mods.ADDITIVE` (items, recipes, eras, the start,
   sounds, articles, rare phenomena…); `Mods.why(b, dropped)` — what a bundle lacks and what the one before it, switched off, lacks.
 - The registries: `Mat.GRASS` and others (only the core), `Mat.of_role`, `Mat.index`, `Mat.remap`;
-  `Items.get_item`, `with_prop`, `with_tool`, `tool_title` (the key of a tool class `[tool.<class>]`),
+  `Items.get_item`, `with_prop`, `with_tool` (the simplest tool of a class, of a power at least), `tool_title` (the key of a tool class `[tool.<class>]`),
   `is_station`, `most_storage`, `of_category`, `fuel_in`, `canon`; `Crafting.get_recipe`, `canon`, `outputs`
   (what the work number n gives: the product and the by-product by chance), `possible` (each class of the
   recipe's tools has an item in the world; otherwise the recipe is not learned and not shown); `Trees.first`,

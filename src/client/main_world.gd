@@ -142,6 +142,7 @@ func start_world() -> void:
 	save.track("crafting", host.workshop.queue)
 	save.track("skills", host.player.skills)
 	save.track("finds", host.player.finds)
+	save.track("album", host.player.album)
 	Music.from_saved(host.player, save.player_record.get("melodies"))
 	host.workshop.settle()
 	actions = session.actions
@@ -218,8 +219,10 @@ func _join_world() -> void:
 	clock.world = world
 	# The rules are asked only what they read of the world (the cursor's preview, what
 	# a bush gives); what they would change comes from the server as events.
-	actions = WorldActions.new(world, clock, rules)
+	actions = RemoteActions.new(world, clock, rules)
 	actions.plans = plans
+	actions.wildlife = wildlife
+	actions.land = land
 	_watch_actions()
 	gen.changed.connect(chunks.remesh_chunk)
 	freeze_log.watch()

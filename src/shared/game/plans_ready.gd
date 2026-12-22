@@ -8,8 +8,8 @@ extends "res://src/shared/game/plans_copy.gd"
 
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 
-## How far a «down» block runs down to the ground (a deeper drop is left: the ghost hangs there).
-const DOWN_MOST := 8
+## `who` laid ready blueprint `id` out: its blocks are ghosts in cells `laid` now.
+signal ready_laid(who, id: String, laid: Array)
 
 
 ## Ready blueprint `r` (Blueprints) as a copy (capture's shape) with its «down» blocks in "down" ([[offset, item, how
@@ -101,4 +101,8 @@ func lay_ready(actions, who, at: Vector3i, id: String, turns: int, mirror: bool,
 	copy = founded(actions.world if actions != null else null, copy, at)
 	# A floor in place of the top ground cell goes in as a figure's does (sunk); deeper, the pit is dug (levelled).
 	var sunk := int(copy.sunk)
-	return paste(actions, who, at, laid_copy(copy), (level or sunk > 1) and r.kind != "water", sunk)
+	var count := paste(actions, who, at, laid_copy(copy), (level or sunk > 1) and r.kind != "water", sunk)
+	if count > 0:
+		var laid: Array = copy.blocks.map(func(e: Array) -> Vector3i: return at + e[0])
+		ready_laid.emit(who, r.id, laid.filter(func(c: Vector3i) -> bool: return cells.has(c)))
+	return count

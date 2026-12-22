@@ -47,7 +47,9 @@ Part of [Teams and territory](../territory.md). Respawn at the team's campfires,
 - Saved in the server's `world.json` (`fights`: how much each played and who took off protection), the tags —
   not. The mode is `[rules] pvp` in `server.cfg` (`Config.rules`, `Config.pvp`), `--pvp off|land|all` from a
   terminal, the row «PvP» in the «Create a server» window. The event `fight` [mode, minutes of protection,
-  seconds of the tag] → `game.team` (`take_fight`); the «Team» tab writes the server's mode and protection.
+  seconds of the tag] → `game.team` (`take_fight`); the «Team» tab writes the server's mode and protection. A player
+  sees both before joining, on a card at the first entry and when the host changes them
+  ([server-facts.md](../network/server-facts.md)).
 
 **How it is built (duels by consent, queue 2ж item 8, decision 218)**
 - `src/shared/game/duels.gd` (`Session.duels`): «Вызвать на дуэль» on the card of another player

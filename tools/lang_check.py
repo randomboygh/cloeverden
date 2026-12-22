@@ -136,7 +136,8 @@ def russian_in_code():
 
 TOOL_FIELD = re.compile(r"(?:^|[{,\s])tool:\s*([a-z_]+)")
 GROUPS_FIELD = re.compile(r"^\s+groups:\s*\[([^\]]*)\]")
-YAML_FIELD = re.compile(r"^\s*(?:-\s+)?(title|description):\s*(.+?)\s*$")
+BREEDS_FIELD = re.compile(r"^\s+breeds:\s*\[([^\]]*)\]")
+YAML_FIELD = re.compile(r"^\s*(?:-\s+)?(title|description|line):\s*(.+?)\s*$")
 
 
 def yaml_scalar(v):
@@ -213,6 +214,12 @@ def content_phrases():
                     g = GROUPS_FIELD.search(raw) if f == "items.yaml" else None
                     for word in (g.group(1).split(",") if g else []):
                         key = "[group.%s]" % word.strip()
+                        if word.strip() and not any(key in o for o in out.values()):
+                            out.setdefault("core", {})[key] = "%s:%d" % (os.path.relpath(path, ROOT), n)
+                    # An animal's breed is named by the key [breed.<word>] (AiRules.breed_title), core's or the mod's own.
+                    b = BREEDS_FIELD.search(raw) if f == "creatures.yaml" else None
+                    for word in (b.group(1).split(",") if b else []):
+                        key = "[breed.%s]" % word.strip()
                         if word.strip() and not any(key in o for o in out.values()):
                             out.setdefault("core", {})[key] = "%s:%d" % (os.path.relpath(path, ROOT), n)
                     m = YAML_FIELD.match(raw)

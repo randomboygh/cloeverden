@@ -13,6 +13,7 @@
   priority: 4
   side_fray: 2
   ground: soil
+  marks: mycelium
   item: dirt
   dig: shovel
   # Cut by hand its mushrooms and moss are picked first, then it turns into earth, as moss ground does.
@@ -44,6 +45,7 @@
   priority: 1
   side_fray: 3
   ground: rock
+  marks: rock
   item: stone
   hardness: 2
   toughness: 4

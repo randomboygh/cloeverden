@@ -25,6 +25,9 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 			# The aim only gives the way (and the height of a straw target's middle): the shot's reach is the weapon's.
 			if _fit(args, [TYPE_VECTOR3]) and args[0].is_finite():
 				return actions.shoot(who, args[0])
+		Protocol.TEND:
+			if _fit(args, [TYPE_INT, TYPE_STRING]):
+				return actions.ask(who, args[0], args[1])
 		Protocol.GATHER:
 			if _fit(args, [TYPE_DICTIONARY]):
 				return actions.gather(who, args[0])
@@ -58,8 +61,13 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
 				return who.refuel(args[0])
 		Protocol.OPEN:
-			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
-				return Treasure.open(who, args[0], session.world, session.territory, session.gen)
+			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]) and who.inventory.slots[args[0]] != null:
+				var what: String = who.inventory.slots[args[0]][0]
+				if not Treasure.open(who, args[0], session.world, session.territory, session.gen):
+					return false
+				# A bottle opened is a find of its own (the card of messages in bottles).
+				session.deeds.deed(who, "found", what)
+				return true
 		Protocol.SEA_CAST:
 			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
 				return SeaPost.cast(who, args[0], session.world, session.clock)

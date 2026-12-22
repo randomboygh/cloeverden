@@ -57,13 +57,19 @@ ill from stale or raw food and raw water (`SkillSet.guard`, `Illnesses.from_food
 tea) heals as it is drunk, over its `heal_time` when it has one (rosehip tea). What the
 character has learned is `SkillSet` (`src/shared/game/skill_set.gd`, `Character.skills`): points by the
 skill's id, 10 levels, the first for `first` (120) points, each next `growth` (1.45) times dearer (the tenth —
-about three hours of pure work). The points are seconds of useful work: a rule gives a stroke that did
-something (`WorldActions.skilled`: digging, chopping, mowing and gathering, building, a blow at a beast), a
-recipe by its time, at least its skill's `each` (`Workshop.points_of`: a dish teaches cooking 12), `gain_recipe`:
+about three hours of pure work); Smithing's `first` is 30, a quarter (decision 255: what a smith smelts is dug and
+felled first, which takes far longer). The points are seconds of useful work: a rule gives a stroke that did
+something (`WorldActions.skilled`: digging, chopping, mowing and gathering, a blow at a beast), a
+recipe by its time, at least its skill's `each` (`Workshop.points_of`: a dish teaches cooking 12, a smelt Smithing 12), `gain_recipe`:
 a recipe made again gives less and less, `REPEAT_FADE`, while it is among the last `REPEAT_MEMORY` (4) recipes made,
 so two made in turn fade too), swimming by the time on the way (`Character.update`), a whole thing by `each` (a
 hunted beast, a caught fish), fishing also by the time a line was in the water (`Fishing.CAST_POINTS` a second, at
 most `CAST_MOST` seconds a cast, paid as the line comes out, `Fishing._end`).
+Building grows by the piece, not by the swing (decision 255): its `each` (1) for every new block, road, fence, thing
+and light, by the blueprint and by hand alike (`WorldActions.building`: `place_at`, `Plans._built_swing`; a thing or a light
+set down by hand, `Placed._by_hand`); the swings last as they did. Nothing is new where one was taken up in this run of
+the server: a block or a road dug out (`_undone`), a thing or a light taken (`Placed.is_fresh`); a thing moved teaches
+nothing either. The recipes of the trade (big doors, paving, windows) teach it by their time.
 Physique (role `endure`) grows by `each` (4) points for every health lost (`Vitals.suffered`, golden too) and
 `Character.ENDURE_HARDSHIP` a second hungry, thirsty, cold or hot (`Character._endure`); its `health` (50) adds
 a cell of `Vitals.CELL` to the most health every second level (`SkillSet.health_bonus`).
@@ -118,30 +124,32 @@ multiplies all points (`SkillSet.rate`).
 `process`) is the level of that skill it opens at; the levels spread over all ten (the user's picks 2026-12-16).
 Smithing: 0 the copper bar, 1 tin and glass, 2 gold and silver bars (gold from six panned grains too), the copper gold pan, 3 the copper tools, 4 platinum and the bellows,
 5 the crucible, bronze and its tools, 6 the bloomery and the iron bloom, 7 iron, its tools, iron skates and the anvil, 8 rings (the pearl ring too), the crystal pendant, the gold and
-silver blocks, the iron bed and chair, the compass, 9 steel, 10 the goblets, the circlet, the platinum block and the
-safe. Crafting: 1 the loom, the straw target and dummy, the pumpkin lantern (autumn), the wind chime of shells, the insect net, the carved hare and the figurine shelf, the gold pan (carved or of planks), leather, cloth and their clothes, the log hive, the smoker, the wax candle, 2 floating lanterns (summer), the sulphur torch, the copper wind chime, the kite, the cellar bin, the kiln and the potter's wheel, their pottery and bricks, the forge, the straw hat, the insect frame, bone skates, the carved duck, 3
-the insect case, dyes, the carved horse, the fireplace, the tarred cloak, the pearl necklace, 4 the lantern, the sulphur lantern, glow lamps, the obsidian knife, sword and mirror, the laid table, the carved figure, 5 the
-large canvas, the gusli and the carved fox, 6 the copper ring and the carved deer, 7 the boat and the carved bear, 8 the composite bow and the bone glue for it, 9 the brick stove, 10 the bell.
-Herbalism: 0 the bandage, 1 the poultice and the dried herbs, 2 the four teas, 3 rosehip tea, 4 puffball powder, 6
-nettle salve, 8 the herbal blend, 10 the healing balm. Cooking: 0 jerky, 1 salting, drying (seaweed too), brining, honey from combs, baked pumpkin, roasted seeds, boiled crayfish, 2 stews and chowders, flatbread, pastila, sunflower oil, 3 the smokehouse and smoking, the marinade and crayfish soup, 4 beer wort,
+silver blocks, the iron bed and chair, the compass, 9 steel and its tools, with an ivory handle too, 10 the goblets, the circlet, the platinum block and the
+safe. Crafting: 1 the loom, the straw target and dummy, the pumpkin lantern (autumn), the wind chime of shells, the insect net, the carved hare and the figurine shelf, the gold pan (carved or of planks), leather, cloth and their clothes, the log hive, the smoker, the wax candle, 2 floating lanterns (summer), the sulphur torch, the copper wind chime, the kite, the cellar bin, the kiln and the potter's wheel, their pottery and bricks, the forge, the straw hat, the insect frame, bone skates, the carved duck, the soapstone lamp, 3
+the insect case, dyes, the carved horse, the fireplace, the tarred cloak, the pearl necklace, the ice lantern and swan, 4 the lantern, the sulphur lantern, glow lamps, the obsidian knife, sword and mirror, the ivory flute, the arch of tusks, the laid table, the carved figure, 5 the
+large canvas, the gusli, the carved fox, the ivory seal, the ice deer and the soapstone stove, 6 the copper ring, the carved deer and the ivory owl, 7 the boat, the carved bear, the ivory mammoth and the ice one, 8 the composite bow and the bone glue for it, 9 the brick stove, 10 the bell.
+Herbalism: 0 the bandage, 1 the poultice and the dried herbs, 2 the four teas, 3 rosehip tea and the tea of golden root, 4 puffball powder, 6
+nettle salve, 8 the herbal blend, 10 the healing balm. Cooking: 0 jerky, 1 salting, drying (seaweed too), brining, honey from combs, baked pumpkin, roasted seeds, boiled crayfish, berries in ice, 2 stews and chowders, flatbread, pastila, sunflower oil, 3 the smokehouse and smoking, the marinade and crayfish soup, 4 beer wort,
 apple juice, pickled mushrooms, 5 jams and mead wort, 6 honey gingerbread. Building: 1 boardwalk, big doors, the big hatch, 2 paving, roof tiles, the frame hive, 3 windows. Gathering: 1 the door wreath and
 the spruce wreath (winter), 2 the spruce garland (winter).
 Gathering: 0 the bouquet and the wreath of wild flowers, 1 the wicker bag, bracelet, door wreath, the vase with a bouquet, 2 the grass cape and
 bast shoes, 3 the vase and flower frame.
-Chopping: 1 the log wall and raft, 3 charcoal and tar. Digging: 1 cut stone, cut basalt and slate, 2 the well, 3 stone furniture, 4 the sundial.
+Chopping: 1 the log wall, the raft and charcoal, 3 tar. Digging: 1 cut stone, cut basalt and slate, 2 the well, 3 stone furniture, 4 the sundial.
 Fishing 2 the trap, winter rod and ice auger, 3 the crayfish trap; Hunting 2 the snare; Farming 2 compost and the scarecrows, 4 the greenhouse.
 A station opens together with its first recipe, so that whoever builds it can use it at once (decision 247): a new
 station gets the skill and the level of that recipe (as the loom, the kiln, the potter's wheel, the smokehouse, the
 bloomery and the anvil have), and a recipe never a lower level of the same skill than its station. The content graph
 warns of both (`early_station`, `early_recipe`: `ContentGraph._levels`). It compares the levels written in the recipes
-alone, so it does not see that the forge (Crafting 2) waits for charcoal (Chopping 3) and the fermenting barrel
-(Crafting 2, a store and no station) for the brines (Cooking 1).
+alone, so it sees neither the forge (Crafting 2) and the charcoal it burns, of another skill (Chopping 1; it waited for
+Chopping 3 until decision 255), nor the fermenting barrel (Crafting 2, a store and no station) and the brines (Cooking 1).
 What these levels add to the road to each metal and to a house is counted in `docs/balance/GAME_BALANCE_TABLES.md`
 («The price of a step»): look there before a recipe gets a level or a skill other points. The character tab's hint names
 what the next level opens (`PersonPanel._next_opens`: up to 4 recipes the things seen would open, `Knowledge.locked`,
-and how many more): see
+and how many more), and the craft tab at a station with no recipe open yet shows those that wait for a level, pale, with
+the level and the skill (`CraftPanel`, `docs/systems/ui/hud.md`): see
 `docs/systems/crafting/workshop.md` (Knowledge). The best points ever (`SkillSet.best`, saved) decide it, so a
-recipe once open stays open. A skill not grown for its `fade_after` (3) game days loses its `fade` (1%) share of
+recipe once open stays open; a character loaded knows at once, with nothing said, what its levels open (`Workshop.settle`):
+a save from when the levels cost more comes back with higher ones. A skill not grown for its `fade_after` (3) game days loses its `fade` (1%) share of
 points each game day, never below `fade_floor` (half) of its best (`SkillSet.rest`, called by `Character.update`
 with the warmth's step, only while the character is in the world; `idle` saved; a level lost says `fell`); the
 strip's hint says «Fading unused» or «Faded unused, best level N». Other effects of decision 202: digging gets one

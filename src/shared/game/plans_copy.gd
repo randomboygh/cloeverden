@@ -4,7 +4,7 @@ extends "res://src/shared/game/plans_farm.gd"
 ## their forms, the fences, the things set down and the ghost things) as plain data off its lowest corner; the
 ## copy turns a quarter at a time (turned) and is laid into the blueprint as a ghost elsewhere (paste,
 ## Protocol.PLAN_COPY), built as any ghost is. A light is taken as a ghost light (how it hangs fifth in its entry);
-## a grave, a fire but a hearth or what no one sets down (`prop`: a drum lying in the demo world) is not. The client takes
+## a grave, a collectible card, a fire but a hearth or what no one sets down (`prop`: a drum lying in the demo world) is not. The client takes
 ## and keeps the copy (its world's copy has what the server's has); the server trusts nothing of it but what read_copy lets
 ## through.
 ##
@@ -27,7 +27,7 @@ const MIRROR_SIDE: Array[int] = [0, 3, 2, 1]
 ## of the two up COPY_UP levels: in `world` the cells players built (not the generator's ground, water, a tree;
 ## not a road in the ground nor soil a dip was filled with), over them the ghost blocks of blueprint `ghosts`
 ## (not the farm's marks, ground to dig, the earth's soil), the fences, things and ghost things of `placed` and
-## `ghosts` whose cells all lie in the box (not a grave, a fire but a hearth, what no one sets down). {} when nothing is there,
+## `ghosts` whose cells all lie in the box (not a grave, a card, a fire but a hearth, what no one sets down). {} when nothing is there,
 ## {"big": true} when the box is wider than COPY_SIDE, what stands in it higher than COPY_HIGH or more than COPY_BLOCKS
 ## blocks: whatever is taken the server reads back (read_copy).
 static func capture(world, placed, ghosts, a: Vector3i, b: Vector3i) -> Dictionary:
@@ -45,7 +45,7 @@ static func capture(world, placed, ghosts, a: Vector3i, b: Vector3i) -> Dictiona
 				var c := Vector3i(x, y, z)
 				var v: String = ghosts.cells.get(c, "") if ghosts != null else ""
 				if v != "" and v != CUT and not is_mark(v) and not is_earth(v) and drawn_with(v) and not is_road(v):
-					blocks[c] = [v, int(ghosts.forms.get(c, 0))]
+					blocks[c] = [v, ghosts.form_at(c)]
 					continue
 				var m: int = world.get_cell(x, y, z)
 				if m <= Mat.AIR or m == Mat.WATER or m == soil or Mat.is_laid(m) or world.is_natural(x, y, z) \
@@ -64,7 +64,7 @@ static func capture(world, placed, ghosts, a: Vector3i, b: Vector3i) -> Dictiona
 		return not cs.is_empty()
 	if placed != null:
 		for e: Dictionary in placed.near(Vector2i(lo.x, lo.z), Vector2i(hi.x, hi.z)):
-			if Placed.is_light(e) or Placed.is_grave(e) or Placed.is_fire(e) and not Placed.is_hearth(e) \
+			if Placed.is_light(e) or Placed.is_grave(e) or Placed.is_card(e) or Placed.is_fire(e) and not Placed.is_hearth(e) \
 					or Items.get_item(e.item).get("prop", "none") == "none":
 				continue
 			# A door standing open is solid nowhere: it is taken by the cells it fills shut.
@@ -168,7 +168,8 @@ static func turned(copy: Dictionary, turns: int, placed) -> Dictionary:
 
 ## Copy `copy` (capture) mirrored east for west (x across), still off its lowest corner: a block's form faces the
 ## side mirrored (a hip's two sides swap, so its side is the mirror of the next one), a thing is set at its cells
-## mirrored, turned east for west (its model is not mirrored: a chair faces the other way, as a mirror shows it).
+## mirrored, turned east for west (its model is not mirrored: a chair faces the other way, as a mirror shows it; one
+## whose own cells are not the same from both sides, a coop with its ladder at one end, stands in its own).
 static func mirrored(copy: Dictionary, placed) -> Dictionary:
 	if not copy.has("blocks"):
 		return copy
@@ -196,7 +197,12 @@ static func mirrored(copy: Dictionary, placed) -> Dictionary:
 		var hang: int = t[4] if t.size() > 4 else 0
 		if hang >= 1 and hang <= 4:
 			hang = MIRROR_SIDE[hang - 1] + 1
-		out.things.append([t[0], low - _probe_low(placed, t[0], turn), turn, offs, hang])
+		var at: Vector3i = low - _probe_low(placed, t[0], turn)
+		if placed != null and offs.size() > 1 and not is_fence(t[0]) and not Placed.is_light_item(t[0]):
+			var own: Array = placed.cells_of({"item": t[0], "cell": at, "turn": turn})
+			if own.any(func(c: Vector3i) -> bool: return not c in offs):
+				offs = own
+		out.things.append([t[0], at, turn, offs, hang])
 	return out
 
 

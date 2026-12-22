@@ -1,6 +1,7 @@
 # Roadmap
 
 Status: ACTIVE. The stages and tasks are not duplicated here. A Russian copy: [ROADMAP_RU.md](ROADMAP_RU.md).
+What is planned as players are told it: [`../ROADMAP.md`](../ROADMAP.md).
 
 ## Approved plans (the library)
 

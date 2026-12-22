@@ -43,7 +43,7 @@ graph TD
 - The folders of `src/client/` load in one order: `common` ← `world` ← `view` ← `net` ← `game` ← `input` ←
   `audio` ← `ui` ← the root (`main.gd`, `settings.gd`); a folder loads only from itself and the folders before
   it. `common/` holds the helpers every folder takes: the UI style and the icons' drawings (`ui_style.gd`,
-  `ui_icons.gd`), the phone's buzz (`vibration.gd`, `thunder_shape.gd`), the marks of sounds' directions
+  `ui_icons.gd`, `ui_icons_later.gd`), the phone's buzz (`vibration.gd`, `thunder_shape.gd`), the marks of sounds' directions
   (`sound_marks.gd`); it loads nothing else from the client. The back edges left when the order was set
   (`world/` taking `view/pixel_view.gd`, `pixel_textures.gd`, `cave_layers.gd`, and a few more) are listed in
   `CLIENT_BACK_EDGES` of `tests/unit/content_test.gd`: a new one fails the test, a removed one leaves the list.
@@ -71,6 +71,7 @@ The graph by folders from the code: [DEPENDENCIES.md](DEPENDENCIES.md).
 | `godot … --script res://tools/<name>.gd` | tools: the validator, screenshots, the map, benches, asset makers |
 | `python3 tools/<name>.py` | the build's version, the patch of the web build, Pillow drawing tools, the document index |
 | `.github/workflows/build.yml` | CI: lint, checks, tests, the freeze test, web, PC and Android export, the check in Chrome, publishing to Pages and to a GitHub release per merge ([testing/CI_PIPELINE.md](testing/CI_PIPELINE.md)) |
+| `.github/workflows/nightly.yml` | once a night, half an hour of main's web build in Chrome, for what grows with the time played (`tools/long_session.mjs`) |
 
 The tests and tools start the game's scene: they create `main.tscn`, set `main.skip_setup = true` (no «New
 world» menu) and, when needed, `save_root` (their own saves).

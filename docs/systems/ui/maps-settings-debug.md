@@ -79,13 +79,14 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   switches) ← `settings` (the developer's actions); callers preload `settings.gd` (the saved settings and the switches of «Testing»: each module reads its
   values there; «Save» on «Testing» keeps the switches of `TEST_SAVED` in section `test` of `settings.cfg`, loaded
   at the next start, «Defaults» there puts them back and forgets them; «All survival» turns the `SURVIVAL` ones
-  at once; on a server they work where it lets the player cheat, [../network/testing.md](../network/testing.md)), `settings_menu.gd` (pages of rows «name ‹ value ›», sections parted by strips `{"section": icon, "title"}` → `Kit.section`; the settings' tabs «Game», «Interface», «Graphics» (its «Screen» strip starts with «Screen mode» on a computer: window, borderless window over the whole screen or full screen, Settings `window_mode`, saved; in a browser «Full screen» on or off, not saved), «Sound» (the music's and the sounds' volumes, each under its strip) and «Other» («Saves» on top: «Export to a file» and «Import from a file», which say on themselves how their work goes, `SavesFile` ([../saving.md](../saving.md)); the mods' files kept from servers and «Clear server data», where one's own mods go); «Game» has, under «Time and weather», the section «Automatic actions» (the user's ask 2026-12-20): «Simple mode» on top turns every automation on or off at once (`Settings.set_simple_mode`: the switches of `Settings.AUTOMATIONS` and the pickup «everything» / «nothing»), lit only while all of them are on (`simple_mode`), then «Auto pickup», «Over the load», «Not picked up», «Take the right tool», «Resow when reaping», «Eat and drink by itself», «Walk to a tap», «Make with parts» (`craft_parts`), «Door in a room» and «Make missing blocks» (`build_make_lacking`); «Game» ends with the section «Building»: «Things from the bag» — by blueprint (a door, a window or furniture is drawn into the blueprint) or at once (`build_things`), and «Ground under a figure» — level it (a figure drawn on uneven ground digs out
-  the bumps and fills the dips under it) or as it lies (`build_level`, [../interaction.md](../interaction.md)) (the setting «Blocks and things apart» went on 2026-12-20: the build mode's tab says it, `BuildMode.only`); «Make with parts» is off by default (`craft_parts`, decision 217; the craft tab queues the parts a thing lacks before it, [../crafting/workshop.md](../crafting/workshop.md)); a tabbed page keeps one height on every tab, its longest section's (the window's, never its rows': a tab whose rows fit shows no scroll bar), and a taller tab scrolls in it; on a server the rows of day length, time of day, season and weather are faded with a note, the server's host sets them in its window; the version and «What's new» from
+  at once; on a server they work where it lets the player cheat, [../network/testing.md](../network/testing.md)), `settings_menu.gd` (pages of rows «name ‹ value ›», sections parted by strips `{"section": icon, "title"}` → `Kit.section`; the settings' tabs «Game», «Interface», «Graphics» (its «Screen» strip starts with «Screen mode» on a computer: window, borderless window over the whole screen or full screen, Settings `window_mode`, saved; in a browser «Full screen» on or off, not saved), «Sound» (the music's and the sounds' volumes, each under its strip) and «Other» («Saves» on top: «Export to a file» and «Import from a file», which say on themselves how their work goes, `SavesFile` ([../saving.md](../saving.md)); the mods' files kept from servers and «Clear server data», where one's own mods go); «Game» has, under «Time and weather», the section «Automatic actions» (the user's ask 2026-12-20): «Simple mode» on top turns every automation on or off at once (`Settings.set_simple_mode`: the switches of `Settings.AUTOMATIONS` and the pickup «everything» / «nothing»), lit only while all of them are on (`simple_mode`), then «Auto pickup», «Over the load», «Not picked up», «Take the right tool», «Resow when reaping», «Eat and drink by itself», «Walk to a tap», «Make with parts» (`craft_parts`), «Door in a room» and «Make missing blocks» (`build_make_lacking`); «Game» ends with the section «Building»: «Things from the bag» — by blueprint (a door, a window or furniture is drawn into the blueprint) or at once (`build_things`), and «Ground under a figure» — cut and legs (a figure drawn on uneven ground cuts
+  into a slope and stands on legs out of it) or as it lies (`build_level`, [../interaction/plans.md](../interaction/plans.md), «On a slope») (the setting «Blocks and things apart» went on 2026-12-20: the build mode's tab says it, `BuildMode.only`); «Make with parts» is off by default (`craft_parts`, decision 217; the craft tab queues the parts a thing lacks before it, [../crafting/workshop.md](../crafting/workshop.md)); a tabbed page keeps one height on every tab, its longest section's (the window's, never its rows': a tab whose rows fit shows no scroll bar), and a taller tab scrolls in it; on a server the rows of day length, time of day, season and weather are faded with a note, the server's host sets them in its window; the version and «What's new» from
   `build_info.json`: also opened from the main menu, «Back» goes there; the changes are built by
   `CHANGES_STEP` while scrolling). With a newer build out (`src/client/net/updates.gd`) the page starts with its
   changes under the strip «Update <version>», then the ones that came since the build run before on this device
-  under «New since <version>» (`user://versions.cfg`), then the rest, dimmed, under «Earlier»; the page has two tabs: «Week in brief» (opened first, `SettingsMenu._add_weeks`: one week's short story for players from [../../WEEKLY_NEWS.md](../../WEEKLY_NEWS.md) at a time, its days between arrows to the older and the newer week (`week_at`, the newest again each time the page opens), and under them the strip of its group as in «All changes» (`week_groups`: a week only the newer build's latest.json has comes with the update, a week ending after the build run before is new since it, the rest «Earlier», dimmed), parts under strips with their icons; written each Sunday by a scheduled thread) and «All changes» (the list above, its legend of kinds); «Update» beside
-  «Back» reloads the web page or downloads the latest release's APK or PC archive (shot `ui-main-menu-changes-update`).
+  under «New since <version>» (`user://versions.cfg`), then the rest, dimmed, under «Earlier»; the page has two tabs: «Week in brief» (opened first, `SettingsMenu._add_weeks`: one week's short story for players from [../../WEEKLY_NEWS.md](../../WEEKLY_NEWS.md) at a time, its days between arrows to the older and the newer week (`week_at`, the newest again each time the page opens), and under them the strip of its group as in «All changes» (`week_groups`: a week only the newer build's latest.json has comes with the update, a week ending after the build run before is new since it, the rest «Earlier», dimmed), parts under strips with their icons; written each Sunday by a scheduled thread, with the week's videos the README shows, which the game leaves out) and «All changes» (the list above, its legend of kinds); beside «Back» are
+  «Ideas and feedback», which opens the players' talk, the repository's Discussions (`Updates.open_feedback`), and
+  «Update», which reloads the web page or downloads the latest release's APK or PC archive (shot `ui-main-menu-changes-update`).
 - The sections of «Settings» and «Testing» are built once and kept (`SettingsMenu._kept`, a column and its
   `ChoiceRows` each, the others hidden in `_holder`): shown again while their rows' shape holds (`_shape`: the rows less
   their Callables, a marker as it is now, and the language), their values refreshed and the buttons that tell their
@@ -115,7 +116,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   else nothing.
 - Debugging: `perf_panel.gd` (F3; the graph button in the top row only with the setting «Interface» →
   «Statistics button», hidden by default, decision 186, `Hud.show_stats_button`; the panel is opened by F3 and
-  by «Testing» → «Debug» → «Statistics»), `freeze_log.gd` and `gl_watch.gd` (in the browser only: it wraps WebGL's calls; the page answers a JS
+  by «Testing» → «Debug» → «Statistics»; F3 also prints `Main.print_debug`, the line `debug: …` with the view, the
+  player's place and what the engine holds, `PerfPanel.held`: the browser's scripts read it, `tools/browser_game.mjs`), `freeze_log.gd` and `gl_watch.gd` (in the browser only: it wraps WebGL's calls; the page answers a JS
   boolean to `JavaScriptBridge.eval` as 0/1, so ask for a string; `GlWatch.software()` — the
   browser draws without a video card: a fresh WebGL2 context with `failIfMajorPerformanceCaveat` is refused or
   the renderer is software — SwiftShader, WARP, llvmpipe; then under the buttons of the menu's first page — how
@@ -157,21 +159,24 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   The «Interface gallery» (`ui_gallery.gd`, «Testing» → «Debug», loaded only on opening; the settings window
   hides for that time so that its rows do not scroll under a finger), a `full` KitWindow (its tabs never move its
   frame) with icon tabs (more than three: the one shown with its picture and name, `UiGallery.icon_tab`): all kinds
-  of window elements on the tabs «Buttons», «Tabs», «Rows», «Cells», «Fields», «Lists», «Windows», «Look», «Vibration» — window
+  of window elements on the tabs «Buttons», «Tabs», «Rows», «Cells», «Dots», «Fields», «Lists», «Windows», «Look», «Vibration» — window
   buttons (plain, amber, unavailable, two-touch, green), small ones and with an icon, joined ones, action pairs edge
-  to edge (a fire's «put out | add fuel», the bag's «eat | place in front»), the «something new» dot (`Kit.dot`), a
+  to edge (a fire's «put out | add fuel», the bag's «eat | place in front»), a
   block in the corner, ground colours, the screen's octagonal and framed buttons; joined tabs, icon tabs, icon tabs
   with counts («Analytics»), tabs short of room (`TabRow.set_pad`), the column of kinds of things; settings rows,
   switches, actions, section strips (with a name, a picture alone), explanations, places; cells with a number, a
   hand, a key, a bar, quality, the character's slots (PersonPanel's looks), pale, the chosen thing's chips, the
-  «State» chips (`PersonEffects.show_list` with a sample list), the weight gauge; input fields; scrolled lists;
-  a sample window and a sample `full` window opened over the gallery, the words at the controls themselves (`Callouts`,
-  here at the gallery's own tabs and button); text colours, the large font, frames
+  «State» chips (`PersonEffects.show_list` with a sample list), the weight gauge; the dots by their rule ([kit.md](kit.md)
+  «Dots»): their colours, a stack of them, a small way of a tab, kinds and cells that goes out as the game's do
+  (`DotsWay`), the light of a new part; input fields; scrolled lists;
+  a sample window and a sample `full` window opened over the gallery, the test window of the streaks of light
+  (`LightWindow`, [kit.md](kit.md) «One streak to a line»), the words at the controls themselves (`Callouts`, here at the
+  gallery's own tabs and button); text colours, the large font, frames
   (panel, well, field, slot, stage, frame), the speech balloon, the paper tags, the keys' caps and all `UiStyle.ICONS` icons. «Vibration» has a button for every pattern of `Vibration.PATTERNS` (named in
   `UiGallery.VIBRATIONS`, under the step of the setting it needs) and hurts and a strike's tick; a tap buzzes it
   whatever the setting (`Vibration.feel`, `feel_pulse`), with no click buzz over it (`Sound.OWN_BUZZ`). Everything is
   pressable, the line under the page says what was pressed; the gallery does not change the game. A new shared
-  element is added here too. The shots `ui-gallery-<tab>`, `ui-gallery-full` (the sample full window), `ui-gallery-callouts` and
+  element is added here too. The shots `ui-gallery-<tab>`, `ui-gallery-full` (the sample full window), `ui-gallery-light` (the streaks' test window), `ui-gallery-callouts` and
   `ui-gallery-slots-end`, `ui-gallery-vibration-end` (`gallery_scroll`) in `tools/shot/shots.gd`.
   «Screen effects» (`screen_effects.gd`, «Testing» → «Debug» → «Tools», loaded only on opening) lists every effect
   laid over the whole screen, by group (`ScreenEffects.GROUPS`): death (the twelve looks of `DeathFx.LOOKS`, shown
@@ -189,30 +194,38 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   draw call and starts a new one at every change of texture, of kind (a nine-patch, a polygon) or of a control's
   `modulate`. So the interface's small pictures share one texture, `common/ui_atlas.gd` (`UiAtlas.add(img)` gives
   an AtlasTexture of its page; the nine-patches of `UiStyle`, its icons, `outlined`/`centred`, the item pictures of
-  `ItemIcons`, the slots' quality glows, `UiAtlas.white()` for plain rects), and the frames are drawn as nine rects
-  of it by `common/patch_box.gd` (`PatchBox`, what `UiStyle.panel/button/slot/...` return; StyleBoxTexture's
+  `ItemIcons`, the slots' quality glows, `NarrowDigits`, `UiAtlas.white()` for plain rects), and the frames are drawn
+  as nine rects of it by `common/patch_box.gd` (`PatchBox`, what `UiStyle.panel/button/slot/...` return; StyleBoxTexture's
   nine-patch would cost a call per frame). A slot (`hotbar_slot.gd`) draws its words on a canvas item of its own
   after all the cells beside it (`_ink`), and is faded by `fade`, never `modulate`; the touch stick sends its
   shapes as one triangle list. Phone layout, xvfb: the HUD 73 → 29 calls, the bag 213 → 86, the craft tab 154 → 74.
   A Sprite3D draws a whole texture: give it `UiStyle.icon_alone(name)`, not an atlas region.
-- The sun's glint (2026-12-21, user picks: lit edge + shade, one streak per row): panels and buttons (`PatchBox.glint`,
-  set by `UiStyle.panel/tinted_panel/stage` and a button's normal/hover states) glow faintly on the lighter band
-  facing the sun or the moon, with a short streak (`==== ==`) slid along the top towards the light's side of the
-  screen and an upright one on the lit side; the bottom and far side lie in a faint shade. Whole-pixel colours only:
+- The sun's glint (2026-12-21, user picks: lit edge + shade; 2026-12-22: one streak to a line): panels and buttons
+  (`PatchBox.glint`, set by `UiStyle.panel/tinted_panel/stage` and a button's normal/hover states) glow faintly on the
+  lighter band facing the sun or the moon; the bottom and far side lie in a faint shade. Whole-pixel colours only:
   warm white by day, orange at a low sun, pale blue by the moon; dimmer under clouds, none on a moonless night. A window's
   frame catches it fully; a button inside a panel the less the lower it stands in it, hardly at all at its bottom
   (`PatchBox._nearness`, 0.95 at the top to 0.5 at the bottom, in four steps). The octagonal touch buttons catch it on
-  their straight edges (`PatchBox.corner_cut`), the stick on its ring's (`TouchStick._glint`). Of
-  buttons side by side (in a BoxContainer by its shown children's order, else a row by their global rects,
-  `_streak_here`) only one gets the streaks, the one as far along
-  the row as the light is across the screen (in a column the top one); in a list marked by `Kit.one_streak` words and
-  cards between buttons do not part them, only a section strip does (`PatchBox.first_in_list`). When the time of day turns (the light's kind
-  changes: sunrise, sunset, moonrise) a spark flares at each streak's lit end, one after another from the light's side
-  (`UiLight.spark_arm`, ~1.3 s; the interface is redrawn at each 75 ms step of theirs, `SPARK_TICK`, not every frame;
-  only as the day turns by itself, when the low sun comes or goes: a jump of the clock sparks nothing). Where the light is: `common/ui_light.gd`
-  (`UiLight`, aimed by `Sky._aim_ui` from `sun_view`; it changes in whole steps and bumps `version`; shared with the
-  glass HUD). `Hud.catch_light` redraws the shown parts of the game's layers when `version` changes (~50 controls,
-  ~0.15 ms on a PC, a few times a game hour and at a camera turn) and a few frames after a HUD part is shown or hidden.
+  their straight edges (`PatchBox.corner_cut`), the stick on its ring's (`TouchStick._glint`).
+  The streaks (`======== ==`) lie one to a line of frames ([kit.md](kit.md) «One streak to a line»): `common/glint_lines.gd`
+  (`GlintLines`). A frame tells of itself as it is drawn (`meet`) and draws the pieces of the streaks that fall on it
+  (`Frame.lit`). The lines are laid (`_lay`) when something shown has moved, come or gone (looked for every `LOOK_EVERY`
+  frames): the frames in one window (`Place.ground`, the outermost lit frame that holds them), those of the game's screen
+  (`set_screen`, told by the Hud) along its top and along its bottom, the cards of a list together, windows lying over one
+  another apart (`_layers`). Tops up to `LEVEL` 12 px apart are one row, sides up to `PLUMB` 32 px one column. The messages
+  and the chat have lit edges only, or each would move the streaks, and so have strips lower than `THIN` 20 px
+  (the bag's meter, the clock). Then only the pieces move, a pixel at a time, and only the frames they left or came to are
+  drawn anew: ~0.3 ms to lay a window of 16 frames, ~0.05 ms to move its pieces (a cloud machine).
+  When the time of day turns (the light's kind changes: sunrise, sunset, moonrise) a spark flares at each streak's lit end
+  (`Frame.tip`), one after another from the light's side (`UiLight.spark_arm`, ~1.3 s; the interface is redrawn at each
+  75 ms step of theirs, `SPARK_TICK`, not every frame; only as the day turns by itself, when the low sun comes or goes: a
+  jump of the clock sparks nothing).
+  Where the light is: `common/ui_light.gd` (`UiLight`, aimed by `Sky._aim_ui` by the light's bearing on the screen, so a
+  turn of the camera moves it). It goes evenly from the right edge at sunrise over the middle at noon to the left edge at
+  sunset, the moon the same by night: `place` and `rise` (its height) to the pixel for the streaks, `side` in whole steps
+  for the lit edges, which bump `version`. `Hud.catch_light` redraws the shown parts of the game's layers when `version`
+  changes (~50 controls, ~0.15 ms on a PC, a few times a game hour and at a camera turn) and a few frames after a HUD part
+  is shown or hidden.
 - Shared: `src/client/common/ui_style.gd` (it extends `common/ui_icons.gd`, the drawings of the icons, `ICONS`; panels, frames, buttons, the font; `accent(b)` — the amber «press» button, `arm` /
   `succeed` — red and green, `well()` — the shared sunken frame of text), `item_icons.gd` (item pictures
   `icons/<icon>.png` 12×12 and the icons of `assets/ui/`, among them the bare hands, `hand` (the right one) and

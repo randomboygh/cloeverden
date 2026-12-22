@@ -3,7 +3,7 @@ extends RefCounted
 ## game is built from, so a new window is put together, not drawn anew. All static.
 ## Pieces: a window's title, a caption, a note; a window's button (plain, accent), a
 ## square button with an icon, a framed one of the game's screen, a switch (switch.gd); a text
-## field; a column and a row; a list that scrolls (by finger too) with the settings'
+## field and a box of several lines; a column and a row; a list that scrolls (by finger too) with the settings'
 ## insets; the big touch buttons' looks and a colour swatch; a paper tag, a balloon, a key's
 ## cap and a picture among words. With them: KitWindow (window.gd, a window over a shade of
 ## the screen), TwoTap (two_tap.gd, a button that asks first), ChoiceRows (choice_rows.gd,
@@ -17,7 +17,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const TextField := preload("res://src/client/ui/text_field.gd")
 const Switch := preload("res://src/client/ui/kit/switch.gd")
-const PatchBox := preload("res://src/client/common/patch_box.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
 
 ## The height of a window's buttons and tabs, in UI pixels.
 const BUTTON_H := 30
@@ -26,6 +26,8 @@ const FIELD_H := 26
 ## The room in a paper tag round its words (`paper`), and between its parts.
 const PAPER_PAD := Vector4(7, 5, 7, 6)
 const PAPER_GAP := 6
+## The room round a page of words (`sheet`).
+const SHEET_PAD := Vector4(12, 11, 12, 12)
 ## The least from a balloon's end to the middle of its tail (`point_tail`).
 const TAIL_ROOM := 12
 ## The least a key's cap is wide and tall (`key_cap`).
@@ -249,6 +251,21 @@ static func field(hint := "", width := 0.0, most := 0, height := FIELD_H) -> Lin
 	return f
 
 
+## A field of several lines, `width` × `height`, for words of the player's own (never read as a key): framed as `field`
+## is, its lines wrapped, `hint` (in words) while empty. It stands in a list: TextField.fit_box.
+static func text_box(hint: String, width: float, height: float) -> TextEdit:
+	var b := TextEdit.new()
+	b.placeholder_text = hint
+	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	b.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	b.custom_minimum_size = Vector2(width, height)
+	for state in ["normal", "focus", "read_only"]:
+		b.add_theme_stylebox_override(state, UiStyle.field(state == "focus"))
+	b.add_theme_color_override("font_color", UiStyle.INK)
+	b.add_theme_color_override("font_placeholder_color", Color(UiStyle.MUTED, 0.6))
+	return TextField.fit_box(b)
+
+
 ## Gives text `l` the room a list's rows keep from their sides (UiStyle.BAR_GAP), so
 ## words never stand closer to a window's frame than a row's name does. A window of the
 ## kit (window.gd) gives it to every text put straight into its column; a text inside
@@ -287,8 +304,6 @@ const SECTION_H := 14
 ## It parts the bag from a chest in the inventory and the sections of the settings.
 static func section(icon: Variant, tip := "", text := "") -> HBoxContainer:
 	var row := HBoxContainer.new()
-	# The buttons under it are a run of their own for the sun's streak (one_streak).
-	row.set_meta(PatchBox.STREAK_BREAK, true)
 	row.add_theme_constant_override("separation", 6)
 	row.custom_minimum_size.y = SECTION_H
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -350,12 +365,7 @@ static func key_cap(text: String, side := 0.0, flat := false) -> PanelContainer:
 ## key's cap, a `picture`) or a text, broken into at most `lines` lines as even as its words allow. It says what
 ## a thing of the screen does (Callouts).
 static func paper(parts: Array, lines := 1) -> PanelContainer:
-	var p := PanelContainer.new()
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_theme_stylebox_override("panel", UiStyle.balloon(UiStyle.INK, UiStyle.EDGE, PAPER_PAD))
 	var r := row(PAPER_GAP)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(r)
 	for part: Variant in parts:
 		if part is Control:
 			r.add_child(part)
@@ -364,6 +374,17 @@ static func paper(parts: Array, lines := 1) -> PanelContainer:
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.add_theme_constant_override("line_spacing", 3)
 		r.add_child(l)
+	return sheet(r, PAPER_PAD)
+
+
+## A sheet of the same paper with `content` on it, `pad` round it: a page of words (a server's rules, ServerCard). Its
+## letters are DARK_INK, the faded ones PAPER_FADED.
+static func sheet(content: Control, pad := SHEET_PAD) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override("panel", UiStyle.balloon(UiStyle.INK, UiStyle.EDGE, pad))
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(content)
 	return p
 
 
@@ -396,13 +417,6 @@ static func point_tail(b: VBoxContainer, off: int) -> void:
 	b.get_child(1).add_theme_constant_override("margin_right", maxi(0, -2 * off))
 
 
-## Marks `list`, a column of rows with words between their buttons or of cards with buttons in them, so
-## the sun's streak (PatchBox) never lies on buttons one after another, across or down: only the first
-## row of buttons of each section (Kit.section) has one (the user 2026-12-22; the tab «Команда»).
-static func one_streak(list: Control) -> void:
-	list.set_meta(PatchBox.STREAK_LIST, true)
-
-
 static func _section_bar() -> ColorRect:
 	var bar := ColorRect.new()
 	bar.color = UiStyle.HIGHLIGHT
@@ -413,39 +427,10 @@ static func _section_bar() -> ColorRect:
 	return bar
 
 
-## The red dots are shown (the setting «Новинки» not «выкл», SettingsApply).
-static var dots_on := true
-
-
-## A small round dot in the top right corner of `c` (a button, a tab, a row): there is
-## something new behind it (a newer build behind «Что нового», a fresh entry of the
-## knowledge book). A round of pixels, DANGER in an EDGE rim; `c` keeps it as its child
-## "Dot", shown or hidden by `on`.
+## The red dot of `c` (a button, a tab, a row, a cell): something of the game behind it is not seen yet (an entry of
+## the knowledge book, a recipe, an ask missed, a newer build). Every rule of the dots is Dot's (dot.gd).
 static func dot(c: Control, on: bool) -> void:
-	on = on and dots_on
-	var d: Control = c.get_node_or_null("Dot")
-	if d == null and on:
-		d = Control.new()
-		d.name = "Dot"
-		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		d.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		d.offset_left = -4 - 8
-		d.offset_right = -4
-		d.offset_top = 4
-		d.offset_bottom = 4 + 8
-		d.draw.connect(_draw_dot.bind(d))
-		c.add_child(d)
-	if d != null:
-		d.visible = on
-
-
-static func _draw_dot(d: Control) -> void:
-	for y in 8:
-		var w: int = [4, 6, 8, 8, 8, 8, 6, 4][y]
-		d.draw_rect(Rect2((8 - w) * 0.5, y, w, 1), UiStyle.EDGE)
-		var f: int = [0, 4, 6, 6, 6, 6, 4, 0][y]
-		if f > 0:
-			d.draw_rect(Rect2((8 - f) * 0.5, y, f, 1), UiStyle.DANGER)
+	Dot.mark(c, on)
 
 
 ## Empty room `height` tall in a column.

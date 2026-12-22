@@ -274,7 +274,9 @@ func fit(screen: Vector2, touch: bool) -> void:
 	_update_info()
 	_where.reset_size()
 	_clock.reset_size()
-	var info_x := inner.position.x + _title.size.x + 12
+	# By the title's word, not the label's size: until it is drawn after a change of the language the label
+	# keeps the room of the old word.
+	var info_x := inner.position.x + UiStyle.text_width(_title.text, UiStyle.FONT_SIZE_BIG) + 12
 	var info_y := inner.position.y
 	if info_x + maxf(_where.size.x, _clock.size.x) + 40 > right:
 		info_x = inner.position.x

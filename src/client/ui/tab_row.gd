@@ -4,6 +4,7 @@ extends RefCounted
 ## and lighting one amber (`light`). All static; the kinds row itself is IconTabs.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
 
 
 ## A small square button with a picture (`texture`, an icon) and a tooltip.
@@ -76,6 +77,8 @@ static func light(b: Button, on: bool, danger := false) -> void:
 		b.add_theme_stylebox_override(state, _box(state, on, danger, pad))
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(c, UiStyle.DARK_INK if on else UiStyle.INK)
+	# The tab shown has no dot: what is new stands on its page.
+	Dot.renew(b)
 
 
 ## The picture of lit button `b` (an icon of the interface, UiStyle.ICONS, ink and amber)
@@ -95,10 +98,16 @@ static func small_button(text: String, action: Callable) -> Button:
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(0, 24)
-	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		b.add_theme_stylebox_override(state, _box(state, false))
+	frame(b)
 	b.pressed.connect(action)
 	return b
+
+
+## Gives button `b` the small buttons' frames in all its states: turned off it keeps the same room round its picture,
+## so nothing beside it moves.
+static func frame(b: Button) -> void:
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		b.add_theme_stylebox_override(state, _box(state, false))
 
 
 ## The room left and right of a small button's text, in UI pixels.

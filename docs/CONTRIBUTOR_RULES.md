@@ -121,6 +121,9 @@ Each in one line; the system's context doc has the detail.
   (`src/shared/game/body.gd`), and in a build without worker threads, the browser's, the engine never frees the group
   tasks it starts, four at every step of its physics: some 65 MB more an hour (2026-12-22). For the same reason the
   browser culls in one piece (`threaded_cull_minimum_instances.web`).
+- A cache filled as new land, kinds or pictures are met has a limit (`LandBase.MESA_TIERS_KEPT`): a browser's tab gives
+  no memory back while it lives. What grows with the time played is watched every night
+  ([The nightly run](testing/CI_PIPELINE.md#the-nightly-run)).
 - A JS snippet run from GDScript must be strict and must not touch `arguments` in a wrapper with named
   params: that makes an object per call.
 - Web touch also arrives as mouse motion: `controls.input` treats it as a mouse only with no finger

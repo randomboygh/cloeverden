@@ -113,3 +113,21 @@
   furniture: true
   grave: true
   source: special
+# A collectible card taken out of the album (CardThings, data/cards.yaml): its slot's text says which one it is and in
+# which grade, its picture in the bag and on the wall is that card's (the client's CardModel); this icon and these models are a
+# blank one's. A tap opens it up close; it goes back into the album from the bag.
+- id: card
+  title: "[core.items.card]"
+  description: "[core.items.card.about]"
+  weight: 0.02
+  stack: 1
+  icon: card
+  model: card
+  placed_model: card_hung
+  prop: card
+  furniture: true
+  wall: true
+  category: decor
+  card: true
+  glint: 3
+  source: special

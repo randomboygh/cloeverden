@@ -46,6 +46,8 @@ const CHEST_REACH := Stock.REACH
 signal changed
 ## Recipe `recipe` was made and what it makes put into the bag (or a chest near, _receive).
 signal made(recipe: Dictionary)
+## Thing `id` came out beside what a recipe makes (its `also`): a pearl in a mussel.
+signal beside(id: String)
 
 var who
 ## The placed things (Placed), for the stations near.
@@ -135,9 +137,11 @@ func _on_queue_changed() -> void:
 	changed.emit()
 
 
-## Notes what the bag holds now (after a save is loaded) without announcing it.
+## Notes what the bag holds now and what the skills open (after a save is loaded: its skills come after its knowledge,
+## and their levels may cost less than when it was saved) without announcing it.
 func settle() -> void:
 	knowledge.look_at(who.inventory, false)
+	knowledge.learn(false)
 
 
 ## The stations near the character that it may use (a claim's: with its rights): item id -> true.
@@ -514,6 +518,8 @@ func update(delta: float) -> void:
 			if id == r.makes and Items.holds(id) > 0:
 				worn = Items.holds(id) - Crafting.water_out(r, job.get("took", []))
 			_receive(id, got[id], worn, q, job.get("dye", "") if id == r.makes else "", Picture.made(id))
+			if id != r.makes:
+				beside.emit(id)
 		_wear_tools(r)
 		who.note("crafted", r.count)
 		if sk != null:

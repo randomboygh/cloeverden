@@ -121,7 +121,13 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	# The HUD's «Стекло» style (HudGlass): its frames read the world's picture through a lens every frame.
 	["novelties, day: glass HUD", {"values": {"glass_hud": true}}],
 	# «Хроматические аберрации» and «Мягкое свечение» strong: 2 + 8 more taps of the picture in the grade, every pixel.
-	["novelties, day: aberration and soft glow", {"values": {"chroma": true, "soft_glow": 2}}]]
+	["novelties, day: aberration and soft glow", {"values": {"chroma": true, "soft_glow": 2}}],
+	# A yard of hens (BenchFlock): the animals drawn, their marks, the yard's rules.
+	["novelties, day: a yard of 24 hens", {"flock": 24}],
+	# The contour round the things (VoxelContour): their meshes made without its strips.
+	["novelties, day: things without their contour", {"values": {"contour": false}}],
+	# A gem card alive over the whole screen (CardViewer): its shader walks a ray through the relief at every pixel.
+	["novelties, day: a gem card on the screen", {"card": true}]]
 ## How far round the player the novelties left out are looked for (world units): the clearing and a little more.
 const NOVELTIES_REACH := 24.0
 const NOVELTIES_NIGHT := [["novelties, night: northern lights held", {"hour": 0.0, "held": {"aurora": 1.0}}],

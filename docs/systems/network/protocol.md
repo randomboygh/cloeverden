@@ -43,7 +43,8 @@ shown to the team `marks_share` → `team_marks`: version 9; a piece of the expl
 `duel_ask`, `duel_answer`, `duel_yield` → `duel`, `duel_over`: version 14, [territory/respawn-pvp.md](../territory/respawn-pvp.md); whether the
 player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)); the rare phenomena that run,
 `phenomena` [[[id, the share of the season it began at], …]], to one who comes in and at each change: version 18,
-[phenomena.md](../phenomena.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
+[phenomena.md](../phenomena.md); the album of collectible cards, `album_make`, `album_wild`, `album_take`, `album_put` → `album`: version 25,
+[cards.md](../cards.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
 made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,
 [server.md](server.md) «Strangers in the dark»), a line to the team (`team_chat`) — to all its members in the
@@ -79,7 +80,8 @@ length up to `CHAT_MAX` 160.
   `mods` (the server's bundles), `content` (the hash of its files) and `size`, and does not close the link: the
   game takes the files it lacks and says `enter` again (the events `mod_list` [] → [size, bytes], `mod_files`
   [[hash…]] → `mod_data` [[hash, offset, the file's size, the piece's size before packing, the piece]…]; `mods`
-  [hash, size, bundles] — the server's files changed, to a game in the world; `rules` [Rules.to_dict] — the
+  [hash, size, bundles] — the server's files changed, to a game in the world; `motd` [text] — the
+  server's message of the day, after the welcome and whenever it changes; `rules` [Rules.to_dict] — the
   rules of play the server runs, after the welcome and whenever they change: a game joined over a socket shows
   by them the craft tab's «get» and free building, never by its own «Testing» switches). The event `bye` — the client
   leaves on its own, `ping` [] — it is still there (after `PING_EVERY` 5 s of its silence; protocol version 3),
@@ -100,7 +102,10 @@ length up to `CHAT_MAX` 160.
   boat under them, the gesture]…] (protocol version 4, audit NET-12; `Mirror` puts the two together into the
   26-field entry `Others.take_people` reads, the 26th whether it is drawn: the figure holds its work's pose) —
   those who changed since last time, in the zone of `Session.ZONE` chunks, through a socket 20 times a second;
-  `person_gone` [number] — left the zone or the world. The client's `input` carries both «on the ground» and
+  `person_gone` [number] — left the zone or the world. The animals: `animal` [id, kind, tint, position], `snap`,
+  `step`, `animal_gone` [id]; of a tame one within the zone also `tame` [id, its owner's number, their name, whether it
+  stays, how it is kept (`Yard.shown`)], and the request `tend` [id, what] — it is stroked, told to stay or to follow, or
+  taken alive into the bag (PACED; [wildlife/yard.md](../wildlife/yard.md)): protocol version 23. The client's `input` carries both «on the ground» and
   the hands' work (kind, length, count — one more with each swing, where turned).
 - `src/server/requests.gd` — one player's requests on the server's side (a chain of parts: `requests_base` (fields,
   helpers `_fit`, `_bag`, `_near`) ← `requests_hands` ← `requests_things` ← `requests_plans` ← `requests_bags` ←
@@ -124,4 +129,11 @@ length up to `CHAT_MAX` 160.
   their stacks of the same thing first (`_chests_beyond`, `Inventory.move_slot_to`): 0 things moved (the
   window's «The chest is full») only when every chest near is full. A store of another kind that the player chose (a bait
   into a trap, juice into a fermenting barrel) takes all it has room for first, only the rest goes on into the chests
-  (`_turns`). Loads only `src/shared/`.
+  (`_turns`). `bag_spread` puts each stack from the slot asked on into the nearest of those ordinary chests
+  (`_plain_chests`) that holds its like, onto its stacks, then into its free slots, the rest into the next that has it;
+  what has no like near, or no room by it, goes to things of its kind (`Items.category`), the chest most given over to
+  the kind first (its stacks there by their share of the chest), and then into the nearest with room
+  (`Inventory.spread_to`, the order in `_way`). A store named (a strip's own button in the bag window) gets only what lies
+  in it already. The favourites it brings, a bag with things in it and, unless it asks for them too, the tools stay;
+  the reply is [item id → how many went, the ids of which some found no room]. `bag_all` may bring favourites that stay as
+  well (the bag window's lock). Loads only `src/shared/`.

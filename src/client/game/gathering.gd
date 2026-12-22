@@ -15,6 +15,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
@@ -179,6 +180,9 @@ func act_of(target: Dictionary) -> Array:
 			return [title, "", true]
 		if Placed.is_sign(e) or Placed.is_note(e):
 			return [title, "[read_n2]", true]
+		if Placed.is_card(e):
+			var named := CardThings.title(e.get("text", ""))
+			return [Lang.t(named) if named != "" else title, "[look_at_the_card]", named != ""]
 		if Placed.is_canvas(e):
 			return [title, "[paint_n2]", true]
 		if Placed.is_bookcase(e):
@@ -242,7 +246,7 @@ func act_of(target: Dictionary) -> Array:
 			var held: String = game.character.held()
 			var bag = game.character.inventory
 			var word := "[drink_n2]"
-			if Placed.is_drip(e) and Placed.pours_into(game.character, held):
+			if Placed.takes_water(e) and Placed.pours_into(game.character, held):
 				word = "[pour_in_n2]"
 			elif held != "" and not bag.vessel_for(held, true).is_empty():
 				word = "[fill_n2]"
@@ -295,6 +299,9 @@ func gather(target: Dictionary) -> bool:
 	if target.has("prop") and Placed.is_note(target.prop):
 		game.hud.open_own_note(target.prop.cell)
 		return true
+	if target.has("prop") and Placed.is_card(target.prop):
+		# A collectible card hung: looked at on the whole screen.
+		return game.hud.show_card_of(target.prop.get("text", ""))
 	if target.has("drop") and _note_drop(target.drop):
 		game.hud.open_own_note(target.drop.duplicate())
 		return true

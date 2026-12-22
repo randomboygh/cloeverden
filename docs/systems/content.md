@@ -35,7 +35,7 @@ the fields is a comment at the start of each YAML and the schema in `content.gd`
   say «no source».
 - A bundle with ready roles is only data and assets, no code is needed (an example: `content/animals/sparrow/`).
 - A bundle with only items, recipes, eras, the start and sounds will enter old worlds with its mod by itself
-  (`Mods.of_world`); a new bundle that becomes supplementing is not appended to `OLD_ADDITIVE`: this list is
+  (`Mods.of_world`), and one with creatures when its `bundle.yaml` says `joins: true`; a new bundle that becomes supplementing is not appended to `OLD_ADDITIVE`: this list is
   what the worlds saved before the list `known` knew.
 
 **What it costs.** The mods' data is read at the game's start, before the menu: parsing YAML (`read_ms`) and

@@ -39,10 +39,17 @@ func _ready() -> void:
 	var group := _group()
 	_fill(group, ["[weight]", [[null, "0", false, ""]]])
 	add_child(group)
-	_line_height = group.get_combined_minimum_size().y
-	custom_minimum_size.y = LINES * _line_height + (LINES - 1) * GAP
+	# The caption's height and a well's by themselves: a flow container knows its own only once laid out.
+	_line_height = group.get_child(0).get_combined_minimum_size().y + group.get_theme_constant("separation") \
+		+ group.get_child(1).get_child(0).get_combined_minimum_size().y
+	keep_lines(LINES)
 	remove_child(group)
 	group.free()
+
+
+## Keeps room for `n` lines of groups, shown or not.
+func keep_lines(n: int) -> void:
+	custom_minimum_size.y = n * _line_height + (n - 1) * GAP
 
 
 ## Shows `groups`: [caption, wells] each, a well being [picture, letters, short, tooltip];
@@ -149,13 +156,13 @@ const NEW := -(1 << 30)
 ## and how long one burns (`burn_left` of it when one of them is lit, a share 0..1);
 ## how long food keeps and how fresh a stack is (`fresh` 0..1, below 0 for one made new).
 ## What a weapon shoots, with `ammo` of it in the bag (-1: not counted, a recipe).
-## The stack's quality `q` (below 0 for a recipe: not shown) and what it does to food,
-## warmth, a tool's swing and its swings (Quality); beside it who made it, `maker` ("" none, Marks).
+## The stack's quality `q` (below 0 for a recipe: not shown; a collectible card has its grade instead) and what it does
+## to food, warmth, a tool's swing and its swings (Quality); beside it who made it, `maker` ("" none, Marks).
 static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, burn_left := 1.0, fresh := -1.0, ammo := -1, q := -1, maker := "") -> Array:
 	var it := Items.get_item(id)
 	var k := Quality.lasts(q) if q >= 0 else 1.0
 	var groups := [["[weight]", [[ItemIcons.picture("weight"), Lang.f("[kg]", [(weight if weight >= 0.0 else Items.weight(id) * count)]), false, "[weight]"]]]]
-	if q >= 0:
+	if q >= 0 and not it.get("card", false):
 		groups.append(["[quality]", [[UiStyle.icon("star"), "%d" % q, q < Quality.GRADES[0][0],
 			Lang.f("[quality_of_affects_a_tools]", [Quality.grade_name(q), q, Quality.MAX])]]])
 	if maker != "":
@@ -177,6 +184,9 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		if Items.warms(id) > 0.0:
 			food.append([ItemIcons.picture("thermo"), "+%d°" % roundi(Items.warms(id) * k), false,
 				Lang.f("[feels_warmer_for_min]", [roundi(Items.warms_time(id) / 60.0)])])
+		# A jam that eases an illness (Vitals.cure), as the teas below.
+		if Items.cures(id) > 0.0 and Items.drink(id) <= 0.0:
+			food.append([ItemIcons.picture("sick"), "-%d%%" % roundi(Items.cures(id) * 100.0), false, "[eases_an_illness]"])
 		# A dish counts for a varied table (Vitals.eat_dish).
 		if Items.dish(id):
 			food.append([ItemIcons.picture("hearty"), "", false, Lang.f("[a_dish_for_a_hearty_table]", [Vitals.TABLE_DISHES])])
@@ -193,6 +203,9 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		if Items.vigor(id) > 0.0:
 			drink.append([ItemIcons.picture("bolt"), "-%d%%" % roundi(Items.vigor(id) * 100.0), false,
 				Lang.f("[work_tires_less_for_min]", [roundi(Items.vigor_time(id) * k / 60.0)])])
+		# A tea that drives sleep off: the energy it gives back (Vitals.wake_up).
+		if Items.wakes(id) > 0.0:
+			drink.append([ItemIcons.picture("sleep"), "+%d" % roundi(Items.wakes(id) * k), false, "[energy_at_once]"])
 		# A herbal tea that eases an illness (Vitals.cure).
 		if Items.cures(id) > 0.0:
 			drink.append([ItemIcons.picture("sick"), "-%d%%" % roundi(Items.cures(id) * 100.0), false, "[eases_an_illness]"])
@@ -251,7 +264,16 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 			if burn_left < 1.0:
 				text = "%s/%s" % [_minutes(burns * burn_left), text]
 			light.append([UiStyle.icon("light"), text, burn_left < 0.25, "[one_burns_for_min_s]"])
+		# A lamp that warms a little (Warmth.lamp_heat).
+		if it.get("heats", 0.0) > 0.0:
+			light.append([ItemIcons.picture("thermo"), "+%d°" % roundi(it.heats), false, "[warms_beside_it]"])
 		groups.append(["[light]", light])
+	# A hearth (a fireplace, a stove): how long it burns full, and how long its stone warms on after that (Placed.stone_warmth).
+	if it.get("fire", false) and it.get("model", "") != "" and it.get("fuel_max", 0.0) > 0.0:
+		var hearth := [[UiStyle.icon("light"), _minutes(it.fuel_max), false, "[full_it_burns_for_min_s]"]]
+		if it.get("keeps_heat", 0.0) > 0.0:
+			hearth.append([ItemIcons.picture("thermo"), _minutes(it.keeps_heat), false, "[its_stone_warms_on_for_min_s]"])
+		groups.append(["[hearth_group]", hearth])
 	# A crystal pendant: a faint glow round the one wearing it (Character.light_worn).
 	if it.get("worn_light", 0.0) > 0.0:
 		groups.append(["[light]", [[UiStyle.icon("sun"), str(snappedf(it.worn_light, 0.1)), false, "[glows_worn_cells]"]]])

@@ -95,7 +95,6 @@ func _ready() -> void:
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		box.add_child(_tabs)
 	_list = Kit.column(TILE_GAP)
-	Kit.one_streak(_list)
 	_scroll = Kit.scroll(_list)
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(_scroll)

@@ -188,13 +188,15 @@ func dig_at(who, cell: Vector3i, normal: Vector3i) -> Dictionary:
 	return crewed(dig(who, dig_targets(who, Tools.area_cells(cell, normal), t), cell_swing(t, cell)), "dig")
 
 
-## The deposit lying on cell `cell` (a plant with `breaks_to`: obsidian on basalt, sulphur by a hot spring), "" for none.
-## A tool strong enough breaks it off (dig) and leaves the ground under it, where it grows again in spring
-## (WorldCells.spring_reset); any other leaves both be. Kept DEPOSIT_KEPT_MS a cell, as _mow_rank keeps its: the action
-## button looks over the ground round the body several times a second.
+## The deposit lying on cell `cell` (a plant with `breaks_to`: obsidian on basalt, sulphur by a hot spring), "" for none
+## (nor for one gone for the winter, in_season: a golden root). A tool strong enough breaks it off (dig) and leaves the
+## ground under it, where it grows again in spring (WorldCells.spring_reset); any other leaves both be, and so does the
+## cutting of the grass round it (can_mow). Kept DEPOSIT_KEPT_MS a cell, as _mow_rank keeps its: the action button looks
+## over the ground round the body several times a second.
 func deposit_at(cell: Vector3i) -> String:
 	var m: int = world.get_cell(cell.x, cell.y, cell.z)
-	if not Grass.deposit_ground(m) or world.get_cell(cell.x, cell.y + 1, cell.z) != Mat.AIR or world.turf_at(cell) != null:
+	if not Grass.deposit_ground(m, world.biome_at(cell.x, cell.z)) or world.get_cell(cell.x, cell.y + 1, cell.z) != Mat.AIR \
+			or world.turf_at(cell) != null:
 		return ""
 	var now := Time.get_ticks_msec()
 	var kept: Array = _deposits.get(cell, [])
@@ -202,7 +204,7 @@ func deposit_at(cell: Vector3i) -> String:
 		return kept[2]
 	var found := ""
 	for id: String in Grass.plants_on(world, cell.x, cell.y, cell.z):
-		if is_deposit(id):
+		if is_deposit(id) and not in_season([id], cell).is_empty():
 			found = id
 			break
 	if _deposits.size() >= DEPOSITS_KEPT:
@@ -248,7 +250,7 @@ func dig_targets(who, order: Array[Vector3i], t: Dictionary, n := -1) -> Array[V
 		if full and n < 0:
 			break
 		var m: int = world.get_cell(c.x, c.y, c.z)
-		if c.y <= 0 or m == Mat.AIR or full and not Grass.deposit_ground(m):
+		if c.y <= 0 or m == Mat.AIR or full and not Grass.deposit_ground(m, world.biome_at(c.x, c.z)):
 			continue
 		var deposit := deposit_at(c)
 		if full and deposit == "":
@@ -373,13 +375,16 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 			if found_here(id, c, used) and who.finds.found(id, finds[id]):
 				world.heap_drop(Items.get_item(id).get("id", id), at, 1, Dice.angle(), q)
 				keys[WorldData.chunk_key(c.x, c.z)] = true
+				did.emit(who, "found", Items.get_item(id).get("id", id))
 		if shell != "":
 			var n: Array = Items.get_item(shell).get("burrows_count", [1, 1])
 			world.heap_drop(shell, at, int(n[0]) + Dice.below(int(n[1]) - int(n[0]) + 1), Dice.angle(), q)
 			keys[WorldData.chunk_key(c.x, c.z)] = true
 		# Where a piece of a map in the bag marks the spot, the traveller's chest comes up (Treasure).
-		if Treasure.dug(who, c, world, at) != "":
+		var chest := Treasure.dug(who, c, world, at)
+		if chest != "":
 			keys[WorldData.chunk_key(c.x, c.z)] = true
+			did.emit(who, "found", chest)
 	_flood(cells)
 	for key in keys:
 		drops_changed.emit(key)
@@ -409,8 +414,8 @@ func _deposit_gives(who, t: Dictionary, cell: Vector3i) -> Dictionary:
 ## Ground `cell` the world grew was opened from above: a deposit there (deposit_at) comes only in spring, or a pit dug
 ## in basalt would turn up another every few cells.
 func _lay_bare(cell: Vector3i) -> void:
-	if Grass.deposit_ground(world.get_cell(cell.x, cell.y, cell.z)) and world.is_natural(cell.x, cell.y, cell.z) \
-			and world.turf_at(cell) == null:
+	if Grass.deposit_ground(world.get_cell(cell.x, cell.y, cell.z), world.biome_at(cell.x, cell.z)) \
+			and world.is_natural(cell.x, cell.y, cell.z) and world.turf_at(cell) == null:
 		world.set_turf(cell, "")
 		grass_changed.emit(cell)
 
@@ -474,7 +479,8 @@ func can_mow(cell: Vector3i, t := {}) -> bool:
 	if Tools.mown(m) < 0 and not Grass.stone_moss(world, cell.x, cell.y, cell.z) or world.get_cell(up.x, up.y, up.z) != Mat.AIR \
 			or world.bushes.has(up) or world.blocker_top(up.x, up.y, up.z) > 0.0:
 		return false
-	return t.is_empty() or Tools.mows_low(t) or Grass.has_tall(world, cell)
+	# A deposit in the grass is broken off with its tool (deposit_at), not cut down with it.
+	return (t.is_empty() or Tools.mows_low(t) or Grass.has_tall(world, cell)) and deposit_at(cell) == ""
 
 
 ## The item bare hands (tool `t`, any when not given) gather off the top of `cell`
@@ -691,7 +697,8 @@ func tread(who) -> void:
 ## `overgrow_days` of what it becomes (WorldData.wear); at half its `tread_steps` the
 ## grass is cut short (turf ""), at all of them the top becomes a trodden path (Mat.paces:
 ## quicker to walk), which remembers what it was. A path walked over again keeps fresh;
-## one nobody walks grows over (ActionsNature.regrow_row). What was sown is not trodden.
+## one nobody walks grows over (ActionsNature.regrow_row). What was sown is not trodden, nor
+## the ground under a deposit (deposit_at), which would go with the grass.
 func wear(cell: Vector3i) -> void:
 	if not clock is ClockScript:
 		return
@@ -711,7 +718,7 @@ func wear(cell: Vector3i) -> void:
 	if to < 0 or not world.is_natural(cell.x, cell.y, cell.z) or world.get_cell(cell.x, cell.y + 1, cell.z) != Mat.AIR:
 		return
 	var grown: Variant = world.turf_at(cell)
-	if grown != null and grown != "" or world.field_at(cell) != null:
+	if grown != null and grown != "" or world.field_at(cell) != null or deposit_at(cell) != "":
 		return
 	var steps: float = Mat.RECORDS[m].tread_steps
 	var days: float = Mat.RECORDS[to].overgrow_days

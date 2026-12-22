@@ -118,7 +118,6 @@ func fill_page(page: String) -> void:
 			Kit.leads(_add_button(_box, "multi", "[multiplayer]", fill_page.bind("multi")))
 			Kit.leads(_add_button(_box, "editors", "[editors]", fill_page.bind("editors")))
 			_add_button(_box, "changes", "[whats_new]", _open_changes)
-			_update_dot()
 			if LastLog.crashed:
 				_add_button(_box, "report", "[send_report]", open_report, "[after_a_crash]")
 			_add_button(_box, "settings", "[settings]", open_settings)
@@ -204,7 +203,6 @@ func _describe_world(b: Button) -> void:
 	var called: String = "[test_world]" if test else ("[demo_world]" if demo else Lang.f("[seed]", [game.world_seed]))
 	b.text = Lang.f("%s\n%s · %s", [b.text, called, kind])
 	b.custom_minimum_size.y = PLAY_H
-	b.add_theme_constant_override("line_spacing", 4)
 	var day := -1
 	var sky: Variant = game.save.meta_of("sky")
 	if game.clock.gen != null:
@@ -286,7 +284,6 @@ func _add_button(parent: Node, key: String, text: String, action: Callable, tag 
 		# No room for both on a line: the tag under the name, as «Продолжить» tells its world.
 		b.text = Lang.f("%s\n%s", [text, tag])
 		b.custom_minimum_size.y = PLAY_H
-		b.add_theme_constant_override("line_spacing", 4)
 	elif tag != "":
 		# What the button waits for or does, at its right edge.
 		var l := UiStyle.label(tag, Color(UiStyle.MUTED, 0.6))
@@ -301,17 +298,17 @@ func _add_button(parent: Node, key: String, text: String, action: Callable, tag 
 	return b
 
 
-## The dot in the top right corner of «Что нового» while a newer build is out (Updates): a round
-## of pixels, DANGER in an EDGE rim.
+## The red dot of «Что нового» while a newer build is out that the player has not looked at (Updates.unseen).
 func _update_dot() -> void:
 	var b: Button = buttons.get("changes")
-	if b != null and Updates.newer():
-		Kit.dot(b, true)
+	if b != null and is_instance_valid(b):
+		Kit.dot(b, Updates.unseen())
 
 
-## The novelty marks (NewsMarks): dots on «Что нового», «Настройки», the way to «Новая игра» and, where a server
-## can be made, on the way to its window; «Редакторы» lit itself.
+## The dots of the page's buttons: the newer build's on «Что нового» and the novelty marks' on it, on «Настройки», on
+## the way to «Новая игра» and, where a server can be made, on the way to its window (NewsMarks); «Редакторы» lit itself.
 func _paint_news() -> void:
+	_update_dot()
 	var ways := {"changes": "changes", "settings": "settings", "single": "new", "new": "new"}
 	if host_here:
 		ways.merge({"multi": "host", "host": "host"})
@@ -321,6 +318,10 @@ func _paint_news() -> void:
 			NewsMarks.paint(b, ways[k], "dot")
 	if buttons.has("editors") and is_instance_valid(buttons.editors):
 		NewsMarks.watch(buttons.editors, "editors")
+
+
+func _exit_tree() -> void:
+	NewsMarks.in_world = true
 
 
 ## The button `key` of this page needs more than the menu's own scene has: the rest of the game is loaded behind the
@@ -354,6 +355,7 @@ func back_from_loading() -> void:
 ## Shows the menu over the game and hides the game's interface.
 func open() -> void:
 	is_open = true
+	NewsMarks.in_world = false
 	visible = true
 	_screen.visible = true
 	_want_play = false
@@ -377,6 +379,7 @@ func close() -> void:
 		LoadTrace.finish()
 		StartTimes.mark("play")
 	is_open = false
+	NewsMarks.in_world = true
 	_want_play = false
 	_entered = true
 	back_to = ""
@@ -559,6 +562,7 @@ func close_setup() -> void:
 		setup_screen.queue_free()
 		setup_screen = null
 	_column.visible = not loading
+	_paint_news()
 	_fit()
 
 

@@ -45,6 +45,9 @@ var things: Array = []
 ## it burns (its `scares`; Wildlife._find_fires) and the scarecrows (`scares_birds`), kept
 ## as they come and go, so the animals' look for fires does not go over every thing set down.
 var scarers: Array = []
+## The lights of `lights` that warm a little (their item's `heats`: Warmth.lamp_heat), kept the same way: a body's
+## warmth is asked several times a second, and a home has a hundred lights.
+var heaters: Array = []
 ## What the chest by the spawn holds (the first thing that stores placed).
 var chest_items = null
 ## The solid boxes of a thing of a prop kind, not turned, in each of its cells (see
@@ -97,6 +100,10 @@ var snows: Array = []
 var traps: Array = []
 ## The beehives set down (an item's `hive`, Hives), which the hives' step goes over.
 var hives: Array = []
+## The feeders of the yards (an item's `feeder`), out of which the kept animals eat (Yard).
+var feeders: Array = []
+## The nests and the coops of the yards (an item's `nest` or `coop`), in which the kept animals lay (Yard).
+var nests: Array = []
 ## The tables that bear things (an item's `tabletop`), which Placed.wilt goes over.
 var tables: Array = []
 ## The ropes left hanging (Ropes), whose hooks may lose their edge.
@@ -120,6 +127,7 @@ const SHELTER_FLOOR := 3
 ## eaves, not its roof over the beds, so bodies walk in at its doorway and farm inside. Only
 ## the voxels over the ground's of the same column count: the lintel over the doorway, standing
 ## on nothing, filled the doorway's cells as a wall from the ground (a cell's box starts there).
+## An arch (an item's `arch`: two tusks tied over a way) is walked under the same way.
 const GREENHOUSE_SOLID := 16
 const SPRITE_BOX := AABB(Vector3(0.125, 0.0, 0.125), Vector3(0.75, 2.0, 0.75))
 const CRATE_BOX := AABB(Vector3(0.125, 0.0, 0.125), Vector3(0.75, 1.0, 0.75))
@@ -143,8 +151,9 @@ const FIRE_BOXES := [
 ## of the game until the items are read anew (the client's copy and the server's each
 ## worked them out, 0.3 s in a browser each at 0 % of the loading, 2026-12-10).
 func read_footprints(anew := false) -> void:
-	# The items read anew may scare otherwise.
+	# The items read anew may scare or warm otherwise.
 	scarers = []
+	heaters = []
 	for e: Dictionary in things + lights:
 		_note_scarer(e)
 	if not anew and not _shapes.is_empty() and is_same(_shapes_of, Items.BY_ID):
@@ -192,7 +201,7 @@ func read_footprints(anew := false) -> void:
 					if v.y < SHELTER_FLOOR:
 						floor_only.append(v)
 				voxels = floor_only
-			elif rec.get("greenhouse", 0.0) > 0.0:
+			elif rec.get("greenhouse", 0.0) > 0.0 or rec.get("arch", false):
 				var grounded := {}
 				for v: Vector3i in voxels:
 					if v.y == 0:
@@ -427,7 +436,8 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	if not rec.get("book_spots", []).is_empty():
 		e.books = _book_list(more.get("books", []), book_room(item))
 		e.guest = int(more.get("guest", 0)) & ((1 << e.books.size()) - 1)
-	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) or rec.get("note", false):
+	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) \
+			or rec.get("note", false) or rec.get("card", false):
 		e.text = sign_text(item, str(more.get("text", "")))
 	var mark := Marks.maker(Marks.join(item, "", str(more.get("mark", ""))))
 	if mark != "":
@@ -464,6 +474,9 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		# One with nothing to burn (a fireplace set down, its `fuel_start` 0) stands cold.
 		if e.fuel <= 0.0 and rec.fuel_max > 0.0:
 			e.lit = false
+		if rec.get("keeps_heat", 0.0) > 0.0:
+			# The seconds its stone would warm on with no fire (stone_warmth).
+			e.warm = clampf(float(more.get("warm", 0.0)), 0.0, rec.keeps_heat)
 	if rec.storage > 0:
 		e.items = Inventory.new(rec.storage)
 		e.items.nests = false
@@ -851,6 +864,7 @@ func _remove(e: Dictionary) -> void:
 ## Lets go of thing `e`: its cells are free again, it is told gone (removed).
 func _forget(e: Dictionary) -> void:
 	scarers.erase(e)
+	heaters.erase(e)
 	_unindex(e)
 	if is_light(e):
 		lights.erase(e)
@@ -958,6 +972,8 @@ func _note_scarer(e: Dictionary) -> void:
 	var item := Items.get_item(e.item)
 	if item.get("scares", 0.0) > 0.0 or item.get("scares_birds", 0.0) > 0.0:
 		scarers.append(e)
+	if item.get("heats", 0.0) > 0.0 and is_light(e):
+		heaters.append(e)
 
 
 ## The light standing in `cell`, {} for none.
@@ -1067,6 +1083,10 @@ func _index(e: Dictionary) -> void:
 		stores.append(e)
 		if float(Items.get_item(e.item).get("hive", 0.0)) > 0.0:
 			hives.append(e)
+		if rec.get("feeder", false):
+			feeders.append(e)
+		if rec.get("nest", false) or int(rec.get("coop", 0)) > 0:
+			nests.append(e)
 	if is_catcher(e):
 		catchers.append(e)
 	if e.has("top"):
@@ -1087,7 +1107,7 @@ func _unindex(e: Dictionary) -> void:
 	_take_from(_at, e.cell, e)
 	var chunk := _chunk_of(e.cell.x, e.cell.z)
 	_take_from(_chunks, chunk, e)
-	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, tables, ropes]:
+	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, feeders, nests, tables, ropes]:
 		_drop(list, e)
 	for role: String in _role_chunks:
 		if _role_chunks[role].has(chunk):
@@ -1109,6 +1129,8 @@ func _reindex() -> void:
 	snows = []
 	traps = []
 	hives = []
+	feeders = []
+	nests = []
 	tables = []
 	ropes = []
 	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}}

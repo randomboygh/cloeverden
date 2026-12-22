@@ -57,11 +57,14 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const BenchShaders := preload("res://src/client/ui/bench_shaders.gd")
 const BenchWalker := preload("res://src/client/ui/bench_walker.gd")
+const BenchFlock := preload("res://src/client/ui/bench_flock.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const PhotoMode := preload("res://src/client/ui/photo_mode.gd")
+const Cards := preload("res://src/shared/content/cards.gd")
+const CardViewer := preload("res://src/client/ui/card_viewer.gd")
 
 ## How long a case settles before it is timed (a new hour: the sun's rays laid out again),
 ## and how long it is timed (ms of the clock).
@@ -236,10 +239,14 @@ var _noise := 0.0
 var _recoded := {}
 ## Vsync as it was before a case turned it off (DisplayServer.VSyncMode), -1 when none did.
 var _vsync := -1
+## The collectible card a case holds on the screen (`card`).
+var _card: CardViewer
 ## A case set the forest fire burning round the player (Cheats «wildfire»): put out after it.
 var _fire_lit := false
 ## The figure a case has walking round the player (BenchWalker, `walker`), null when none.
 var _walker: RefCounted = null
+## The birds of the yard a case has round the player (BenchFlock, `flock`), null when none.
+var _flock: RefCounted = null
 ## Frames timed with a chunk on the screen not built yet (ChunkStreamer.lagging).
 var _holes := 0
 ## The walk's look for being stopped (_steer): [when it looked last, where the player was then, till when it steps
@@ -829,6 +836,8 @@ func _apply(c: Dictionary) -> bool:
 		game.props.unmerged = true
 	if c.get("walker", false):
 		_walker = BenchWalker.make(game)
+	if c.has("flock"):
+		_flock = BenchFlock.make(game, c.flock)
 	if c.get("moving_lit", false):
 		PixelView.moving_lit = true
 		_relight()
@@ -863,10 +872,14 @@ func _apply(c: Dictionary) -> bool:
 				u["photo_on"] = true
 				for k: String in u:
 					game.view.set_grade(k, u[k])
+	if c.has("card") and not Cards.ALL.is_empty():
+		# A collectible card of the richest grade alive over the whole screen (CardViewer).
+		_card = CardViewer.new(Cards.ALL[0].id, Cards.GRADES.size() - 1)
+		game.hud.add_child(_card)
 	if c.has("leave_out"):
 		# The novelties of the case taken out of the drawing as if gone (Props.leave_out), the world keeping them.
 		game.props.leave_out(game.placed, c.leave_out, game.player.position, NOVELTIES_REACH, true)
-	# The things drawn anew a few a frame (Props._follow_heat), whole before the case is timed.
+	# The things drawn anew a few a frame (Props.redressing), whole before the case is timed.
 	var from := Time.get_ticks_msec()
 	await get_tree().process_frame
 	while game.props.redressing() and Time.get_ticks_msec() - from < GIVEN_MOST_MS and _in_world():
@@ -1006,6 +1019,9 @@ func _undo(c: Dictionary) -> void:
 	if _walker != null:
 		_walker.drop()
 		_walker = null
+	if _flock != null:
+		_flock.drop()
+		_flock = null
 	if PixelView.moving_lit:
 		PixelView.moving_lit = false
 		_relight()
@@ -1029,6 +1045,9 @@ func _undo(c: Dictionary) -> void:
 		game.sky.slow_now = true
 	if c.has("photo_filter"):
 		game.view.set_grade("photo_on", false)
+	if _card != null:
+		_card.close()
+		_card = null
 	if c.has("leave_out"):
 		game.props.leave_out(game.placed, c.leave_out, game.player.position, NOVELTIES_REACH, false)
 	if _vsync >= 0:

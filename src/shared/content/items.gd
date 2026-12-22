@@ -194,9 +194,20 @@ static func after_fire() -> Dictionary:
 	return out
 
 
-## The id of the first item used as a `tool` of `kind` (an axe, a pickaxe), "" for none.
-static func with_tool(kind: String) -> String:
-	return _first("tool", kind)
+## The id of the simplest item used as a `tool` of `kind` (an axe, a pickaxe) with a power of `power` at least: the
+## weakest, of equals the one worn out soonest (steel before steel with an ivory handle), then the first loaded; "" for none.
+static func with_tool(kind: String, power := 0) -> String:
+	var out := ""
+	var least := Vector2i.ZERO
+	for id: String in IDS:
+		var item: Dictionary = BY_ID[id]
+		if item.get("tool", "none") != kind or int(item.get("power", 0)) < power:
+			continue
+		var strong := Vector2i(int(item.get("power", 0)), int(item.get("durability", 0)))
+		if out == "" or strong < least:
+			out = id
+			least = strong
+	return out
 
 
 ## The name of tool class `kind` for a hint («Needs a tool: axe»): the phrase
@@ -249,8 +260,9 @@ static func takes_batch(id: String) -> bool:
 
 ## The fields of an item that make a thing that stores more than a chest: a station that works by itself
 ## (`alone`) or takes a batch, a barrel that ferments, a hive, a trap or a snare, a trap in the water, a box
-## anyone opens.
-const MORE_THAN_CHEST := ["alone", "batch", "brews", "hive", "trap", "fish_trap", "night_catch", "open_to_all"]
+## anyone opens, a feeder, a nest or a coop of the yard.
+const MORE_THAN_CHEST := ["alone", "batch", "brews", "hive", "trap", "fish_trap", "night_catch", "open_to_all", "feeder", "nest",
+	"coop"]
 
 
 ## Whether item `id` is an ordinary chest: set down in the world, it stores things and does nothing
@@ -569,6 +581,11 @@ static func warms_time(id: String) -> float:
 ## How much the body's warmth drops when it is eaten or drunk (a handful of snow), 0 none.
 static func chills(id: String) -> float:
 	return get_item(id).get("chills", 0.0)
+
+
+## The energy one drunk gives back at once (a tea that drives sleep off), 0 none.
+static func wakes(id: String) -> float:
+	return get_item(id).get("wakes", 0.0)
 
 
 ## The share of stamina work costs less after one is drunk (a tea), and for how many seconds.

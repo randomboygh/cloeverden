@@ -24,6 +24,7 @@ const Cheats := preload("res://src/server/cheats.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
 
 ## The longest text a sign is sent to be written (Placed.sign_text cuts it to the sign's).
@@ -39,8 +40,10 @@ const BOOK_BODY_MAX := Books.BODY_MOST * 2
 const NOTE_MAX := 1200
 ## A cover's dye named in BOOK_WRITE: an item id, so long at most.
 const BOOK_DYE_MAX := 64
-## Letters a line of chat keeps at most; lines in a while at most.
+## Letters a line of chat keeps at most, and a host's command (it begins with «/», and `motd` carries a
+## message of its own, Motd.MOST); lines in a while at most.
 const CHAT_MAX := 160
+const COMMAND_MAX := 400
 const CHAT_LINES := 5
 const CHAT_WINDOW := 8.0
 
@@ -51,7 +54,7 @@ const TEAM_REACH := 30.0
 const REVIVE_NEAR := 1.0
 ## The requests whose work takes the hands' time (see `paced`), and the seconds of it a
 ## player may be ahead of the clock (a quick finger along a stroke, a reply late).
-const PACED := [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.GATHER, Protocol.PLANT,
+const PACED := [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.TEND, Protocol.GATHER, Protocol.PLANT,
 	Protocol.PLANT_AT, Protocol.PROP_PUT, Protocol.PROP_PUT_AT, Protocol.PROP_MOVE, Protocol.LIGHT_PUT, Protocol.BUILD,
 	Protocol.FARM_WORK, Protocol.VESSEL_LAUNCH, Protocol.SIGN_WRITE, Protocol.SIGN_TURN, Protocol.PAINT, Protocol.PROP_DRINK, Protocol.MEND, Protocol.TOP_TAP, Protocol.PIN_TAP, Protocol.MIRROR_LOOKS,
 	Protocol.PROP_PLUCK, Protocol.BOOK_WRITE, Protocol.BOOK_SHELVE, Protocol.BOOK_TAKE,

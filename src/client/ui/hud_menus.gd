@@ -8,14 +8,22 @@ extends "res://src/client/ui/hud_layout.gd"
 const SETTINGS_MENU := "res://src/client/ui/settings_menu.gd"
 ## «Книга знаний», compiled and made when opened.
 const KNOWLEDGE_BOOK := "res://src/client/ui/knowledge_book.gd"
+const CARD_VIEWER := "res://src/client/ui/card_viewer.gd"
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const PhotoMode := preload("res://src/client/ui/photo_mode.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
 const TradeWindow := preload("res://src/client/ui/trade_window.gd")
 const EntryCards := preload("res://src/client/ui/entry_cards.gd")
 const ControlsCard := preload("res://src/client/ui/controls_card.gd")
+const ServerCard := preload("res://src/client/ui/server_card.gd")
+const ServerWords := preload("res://src/client/ui/server_words.gd")
+const ServerList := preload("res://src/client/net/server_list.gd")
+const Motd := preload("res://src/shared/net/motd.gd")
+const Album := preload("res://src/shared/game/album.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 ## The group of the system windows (the pause menu, the settings and «Тестирование», «Книга
 ## знаний», the interface gallery): while one is shown the world behind is blurred and
 ## darkened (system_menu_open). The game's own windows (the bag, a chest, the map) are not in it.
@@ -37,14 +45,17 @@ var book_window: Control = null
 var keep_book := true
 ## The game stands still for the book (_show_book) till it closes.
 var _book_holds := false
+## A collectible card on the whole screen (show_card), and whether it holds a world of this device alone still.
+var card_window: Control = null
+var _card_holds := false
 ## What the book's nearest steps are counted over (NearestSteps.prepare_part) is still to be made ahead (_process).
 var _book_waits := true
 ## The pause menu's steps of making ahead what its buttons open (_ahead) are all done.
 var _ahead_done := false
-## What the dot on the book's button is counted of (mark_book): the marks, read anew once the book closed
-## (null) or while the world's are not started, and how many events the character had lived through at the last count.
-var _book_marks: BookMarks = null
+## How many events the character had lived through when the dot on the book's button was last counted (mark_book).
 var _book_events := -1
+## The day the last part of each collectible card was told of (_on_card_part), by card id.
+var _cards_told := {}
 ## keep_system_on_top is already asked for this frame.
 var _on_top_asked := false
 ## When each shown system window was first seen shown (keep_system_on_top), by instance id: the
@@ -55,6 +66,12 @@ var _shown_count := 0
 var photo: Control = null
 ## The cards over the game that open one at a time when the screen is free: the controls card, a server's rules.
 var cards: EntryCards
+## The server joined has greeted the player (greet).
+var _greeted := false
+## The server's card was asked for by the player: it comes whole (open_server_card).
+var _server_card_whole := false
+## What the server's card said as it was made (ServerCard.stamp).
+var _server_card_said := ""
 
 
 ## A trade started: its window opens (the bag closes); one ended: the window goes.
@@ -176,6 +193,75 @@ func open_note(s: Array) -> void:
 	sign_window = TuneWindow.new(game, s) if Treasure.is_tune(s[0]) else NoteWindow.new(game, s)
 	sign_window.closed.connect(func() -> void: sign_window = null)
 	add_child(sign_window)
+
+
+## Play begins on a server the player joined (entered_world): its card is asked for when it has something new to say to
+## them (ServerCard.news), after the controls card (EntryCards), else the server's message of the day goes to the chat,
+## a line that fades. Once a game. The host is not told their own words; a game that joined again by itself, its
+## connection lost, hears only what is new.
+func greet() -> void:
+	var link = game.link
+	if _greeted or link.join_url == "" or not link.welcomed() or link.hosted != null or game.bot != null:
+		return
+	_greeted = true
+	var now := _server_says()
+	if true in ServerCard.news(ServerList.seen(link.join_url, now), now):
+		cards.ask("server_rules", EntryCards.SERVER, _server_card, _server_card_read)
+		return
+	ServerList.set_seen(link.join_url, now)
+	if link.motd != "" and not link.returned:
+		chat.hear(0, "[server_name]", Motd.one_line(link.motd))
+
+
+## The host changed how players fight while the player is here (Team.fights_changed): a line of the chat.
+func _on_fights_changed(pvp: String) -> void:
+	chat.hear(0, "[server_name]", Lang.line("[server_rules_changed]", [ServerWords.heading(pvp)]))
+
+
+## Opens the whole card of the server the player is on for one who asks for it: the tab «Команда».
+func open_server_card() -> void:
+	_server_card_whole = true
+	close_windows()
+	cards.ask("server_rules", EntryCards.SERVER, _server_card, _server_card_read, true)
+	# Seen with this very press (NewsMarks.watch): nothing leads to its button any more.
+	paint_news.call_deferred()
+
+
+## What the card of the server says as things stand (ServerCard.stamp).
+func _server_says() -> String:
+	return ServerCard.stamp(game.link.server_title(), game.rules.pvp, game.rules.newcomer_minutes, game.link.motd)
+
+
+## The card of the server the player is on, made as its turn comes: with what is new to them alone, or whole the first
+## time and when they asked for it.
+func _server_card() -> Control:
+	var link = game.link
+	_server_card_said = _server_says()
+	var seen := ServerList.seen(link.join_url, _server_card_said)
+	var news := ServerCard.news(seen, _server_card_said)
+	var card := ServerCard.new(self)
+	card.title = link.server_title()
+	if card.title == "":
+		card.title = Lang.t("[server_name]")
+	card.motd = link.motd
+	card.pvp = game.rules.pvp
+	card.newcomer = game.rules.newcomer_minutes
+	card.mine = game.team.protected > 0
+	card.rules = _server_card_whole or news[0] or not news[1]
+	card.fresh = news[1] and seen != ""
+	return card
+
+
+## The player closed the server's card: it comes by itself again only when it would say something else, and the first
+## time a toast says where it is.
+func _server_card_read() -> void:
+	_server_card_whole = false
+	var url: String = game.link.join_url
+	if url == "":
+		return
+	if ServerList.seen(url, _server_card_said) == "":
+		toast("[server_rules_again]")
+	ServerList.set_seen(url, _server_card_said)
 
 
 ## Opens the music window of instrument `item` in the hand (decision 210): its keys and
@@ -322,27 +408,43 @@ func toggle_bag() -> void:
 ## and the hints of the keys shown or hidden.
 func _on_bag_shown() -> void:
 	_bag_button.modulate = UiStyle.ACCENT if bag.visible else Color.WHITE
+	Dot.opened(_bag_button, bag.visible)
 	# Only the bag and the hints of the keys change (2026-11-14 audit WA-063: the whole HUD
 	# was laid out).
 	if bag.visible:
 		bag.fit(size)
+		close_cards()
+	else:
+		paint_news()
 	_place_keys()
 
 
 ## The red dot on the button of «Книга знаний»: an article of the book is open and not read yet
 ## (BookMarks.new_articles). What else is new in the book, a thing, a recipe or an animal met, has its dots in the
 ## book itself: here they would be lit nearly always. Counted as the knowledge comes, as an event is lived through
-## (_on_lived), and as the book opens (none over it) and closes.
+## (_on_lived), and as the book closes.
 func mark_book() -> void:
 	var knows = game.workshop.knowledge
 	_book_events = knows.events.size()
-	Kit.dot(book_button, not book_open() and not _marks_of_book().new_articles(knows).is_empty())
+	Kit.dot(book_button, not BookMarks.new(game).new_articles(knows).is_empty())
 
 
-func _marks_of_book() -> BookMarks:
-	if _book_marks == null or not _book_marks.opened:
-		_book_marks = BookMarks.new(game)
-	return _book_marks
+## A deed brought a part of collectible card `id` ("" one that fits any card): told when it is the card's first of the
+## day or the last one the card needed, with a quiet sound for a card never met before and for one that can be put together.
+func _on_card_part(id: String, n: int) -> void:
+	if id == "":
+		card_note("", 0)
+		return
+	var album: Album = game.character.album
+	var parts := album.parts(id)
+	var day: int = game.clock.day
+	var ready := parts >= Cards.PARTS and parts - n < Cards.PARTS
+	if _cards_told.get(id, -1) == day and not ready:
+		return
+	_cards_told[id] = day
+	card_note(id, parts)
+	if ready or album.best(id) < 0 and parts == n:
+		game.sound.play("discovery", Vector3.INF, 0.5, 1.2, "UI")
 
 
 ## The workshop's copy changed (at every thing taken or made): the dot is counted anew only for an event more.
@@ -463,6 +565,7 @@ func toggle_menu() -> void:
 	menu_panel.move_to_front()
 	if menu_panel.visible:
 		raise_system(menu_panel)
+		close_cards()
 	# A game on this device stops while the menu is open (a server game will not),
 	# and is saved.
 	get_tree().paused = menu_panel.visible
@@ -491,10 +594,12 @@ func photo_on() -> bool:
 	return photo != null and photo.on
 
 
-## The player enters the world (the main menu closed): one who never ran the game is shown the controls, once.
+## The player enters the world (the main menu closed): one who never ran the game is shown the controls, once; a server
+## joined greets them.
 func entered_world() -> void:
 	if game.bot == null and game.settings.value("controls_due"):
 		cards.ask("controls", EntryCards.CONTROLS, ControlsCard.new.bind(self), _controls_read)
+	greet()
 
 
 ## Opens the controls card (ControlsCard) for the player who asked for it: «Настройки → Интерфейс», its key.
@@ -562,15 +667,21 @@ func _on_land_entered(claim: Dictionary, own: bool) -> void:
 
 ## Opens the inventory window on the tab «Команда» (on a server).
 func open_team() -> void:
-	person.close()
+	close_cards()
 	if not bag.visible:
 		toggle_bag()
 	bag.show_tab("team")
 
 
-## Opens the settings or the playtest page in place of the pause menu.
+## Closes the cards a tap in the world opened (a person's, an animal's): a window opens over them.
+func close_cards() -> void:
+	if person != null:
+		person.close()
+		animal.close()
+
+
 ## Closes every window over the game: the bag, the knowledge book, the pause menu, the settings and the main
-## menu, the sign, the wheel of gestures, the chat and the person's card.
+## menu, the sign, the wheel of gestures, the chat and the cards of a person and an animal.
 func close_windows() -> void:
 	# The pause first: the settings, closing over it, would bring the pause menu back.
 	get_tree().paused = false
@@ -578,6 +689,8 @@ func close_windows() -> void:
 	_shade.visible = false
 	if settings_window != null and settings_window.visible:
 		settings_window.close()
+	if card_window != null:
+		card_window.close()
 	if book_open():
 		book_window.close()
 	if bag.visible:
@@ -586,8 +699,7 @@ func close_windows() -> void:
 		sign_window.close()
 	if gesture_wheel != null:
 		gesture_wheel.close()
-	if person != null:
-		person.close()
+	close_cards()
 	if chat != null:
 		chat.close()
 	if cards != null:
@@ -597,6 +709,7 @@ func close_windows() -> void:
 		menu.close()
 
 
+## Opens the settings or the playtest page in place of the pause menu.
 func open_settings(page: String) -> void:
 	menu_panel.visible = false
 	settings_menu().move_to_front()
@@ -617,12 +730,42 @@ func open_book_at(what: String, id: String) -> Control:
 
 
 ## Opens «Книга знаний» over the running game, and over the bag, which is there again once it closes: the button by the
-## bag's and the key. On the article that came last when one is not read yet (the button's dot, mark_book: closing the
-## book marks all of it read), else on its first tab.
+## bag's and the key. On the article that came last when one is not read yet (the button's dot, mark_book), else on its
+## first tab.
 func open_book() -> Control:
 	NewsMarks.see("hud/book")
-	var fresh := _marks_of_book().new_articles(game.workshop.knowledge)
+	var fresh := BookMarks.new(game).new_articles(game.workshop.knowledge)
 	return _show_book(["guide", fresh[0]] if not fresh.is_empty() else [])
+
+
+## Shows collectible card `id` in grade `grade` on the whole screen, alive (CardViewer): from its page in the album, from
+## a wall, from the bag. A system window, as the book: a world of this device alone stands still under it.
+func show_card(id: String, grade: int) -> Control:
+	if card_window != null and is_instance_valid(card_window):
+		card_window.close()
+	if game.link.alone() and not get_tree().paused:
+		_card_holds = true
+		get_tree().paused = true
+	card_window = load(CARD_VIEWER).new(id, grade)
+	card_window.add_to_group(SYSTEM_MENU)
+	card_window.closed.connect(_card_closed)
+	add_child(card_window)
+	return card_window
+
+
+## The same for the card that text `text` of a thing tells of (CardThings); whether it tells of one.
+func show_card_of(text: String) -> bool:
+	var c := CardThings.read(text)
+	if not c.is_empty():
+		show_card(c[0], c[1])
+	return not c.is_empty()
+
+
+func _card_closed() -> void:
+	card_window = null
+	if _card_holds:
+		_card_holds = false
+		get_tree().paused = false
 
 
 ## The book's key: opens it (open_book) and closes it when shown. Over the bag alone: not over another window of the
@@ -656,6 +799,7 @@ func _show_book(start: Array) -> Control:
 	# The bag is not drawn under it, the book's panels being see-through; it stays open and is there again after
 	# (_book_closed). The book covers the screen, so nothing under it takes a tap.
 	bag.modulate.a = 0.0
+	close_cards()
 	book_button.modulate = UiStyle.ACCENT
 	var made := book_window != null and is_instance_valid(book_window)
 	if not (made and keep_book and book_window.reopen(start)):
@@ -667,7 +811,7 @@ func _show_book(start: Array) -> Control:
 		book_window.add_to_group(SYSTEM_MENU)
 		book_window.closed.connect(_book_closed)
 		add_child(book_window)
-	mark_book()
+	Dot.opened(book_button, true)
 	return book_window
 
 
@@ -677,9 +821,8 @@ func _book_closed() -> void:
 		get_tree().paused = false
 	bag.modulate.a = 1.0
 	book_button.modulate = Color.WHITE
+	Dot.opened(book_button, false)
 	paint_news()
-	# It marked all it holds read.
-	_book_marks = null
 	mark_book()
 
 
@@ -813,6 +956,7 @@ func keep_system_on_top() -> void:
 	# background) does not climb over the pause opened after it (user 2026-12-15).
 	shown.sort_custom(func(a: Control, b: Control) -> bool:
 		return _shown_at[a.get_instance_id()] < _shown_at[b.get_instance_id()])
+	Dot.opened(menu_button, not shown.is_empty())
 	if _shade.visible:
 		lift.append(_shade)
 	lift.append_array(shown)
@@ -861,12 +1005,13 @@ func _update_menu() -> void:
 
 ## The novelty marks' dots on the way to the marked parts (NewsMarks): the menu button and the
 ## pause's «Настройки» and «Сервер» (the window of the server made here); the button of «Книга знаний», lit while it is
-## new itself.
+## new itself; the bag's, for its switches and the tab «Команда», which is there on a server alone.
 func paint_news() -> void:
 	if menu_button != null:
+		NewsMarks.paint(_bag_button, "bag" + ("|team" if game.link.welcomed() else ""), "dot")
 		NewsMarks.paint(menu_button, "settings" + ("|host" if game.link.hosted != null else ""), "dot")
-		var lit := NewsMarks.kind("hud/book") != ""
-		NewsMarks.paint(book_button, "hud/book" if lit else "book", "frame" if lit else "dot")
+		NewsMarks.paint(book_button, "hud/book")
+		NewsMarks.paint(book_button, "book", "dot")
 	var ways := {"settings": "settings", "server": "host"}
 	for k: String in ways:
 		if _menu_buttons.has(k):

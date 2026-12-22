@@ -1352,6 +1352,30 @@ const SHOTS := {
 	"notes-hung": {"time": 0.42, "season": 1, "weather": "clear", "forest": true, "cabin": true,
 		"hang_near": [["tools:note", 2, -3, [7, "Мира", "Ушла к морю на три дня. Сундук у костра открыт."]]],
 		"note_window": {"mode": "hung"}},
+	# Collectible cards (decision 253, docs/systems/cards.md): the album in the knowledge book, a card's page, one not found,
+	# one on the whole screen; cards of the five grades on a cabin's wall and in the bag; the message of a part.
+	"cards-album": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber"], "tab": "album", "wild": 2, "shelf": "beast",
+		"album": {"core:deer": [1, 1, 3, 0, 0, 0, 2, 1], "core:bear": [2, 0, 1, 0, 1, 0, 4, 1], "core:fox": [3, 0, 0, 0, 0, 0, 0, 2],
+			"core:wolf": [5, 1, 0, 0, 0, 0, 1, 2], "core:hare": [0, 2, 1, 2, 0, 0, 3, 2], "core:cat": [2, 0, 0, 0, 0, 1, 5, 2],
+			"core:owl": [1, 0, 0, 0, 0, 0, 0, 2], "core:squirrel": [0, 1, 0, 0, 0, 0, 1, 2]}}},
+	"cards-page": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber"], "tab": "album", "wild": 2, "card": ["card", "core:deer"],
+		"album": {"core:deer": [1, 1, 3, 0, 0, 0, 2, 1], "core:bear": [2, 0, 1, 0, 1, 0, 4, 1], "core:fox": [3, 0, 0, 0, 0, 0, 0, 2],
+			"core:wolf": [5, 1, 0, 0, 0, 0, 1, 2], "core:hare": [0, 2, 1, 2, 0, 0, 3, 2], "core:cat": [2, 0, 0, 0, 0, 1, 5, 2],
+			"core:owl": [1, 0, 0, 0, 0, 0, 0, 2], "core:squirrel": [0, 1, 0, 0, 0, 0, 1, 2]}}},
+	"cards-unknown": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber"], "tab": "album", "card": ["card", "core:duck"],
+		"album": {"core:deer": [1, 1, 3, 0, 0, 0, 2, 1], "core:bear": [2, 0, 1, 0, 1, 0, 4, 1], "core:fox": [3, 0, 0, 0, 0, 0, 0, 2],
+			"core:wolf": [5, 1, 0, 0, 0, 0, 1, 2], "core:hare": [0, 2, 1, 2, 0, 0, 3, 2], "core:cat": [2, 0, 0, 0, 0, 1, 5, 2],
+			"core:owl": [1, 0, 0, 0, 0, 0, 0, 2], "core:squirrel": [0, 1, 0, 0, 0, 0, 1, 2]}}},
+	"cards-viewer": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber"], "tab": "album", "card": ["card", "core:deer"],
+		"viewer": ["core:deer", 4], "album": {"core:deer": [1, 1, 3, 0, 0, 0, 2, 1], "core:bear": [2, 0, 1, 0, 1, 0, 4, 1], "core:fox": [3, 0, 0, 0, 0, 0, 0, 2],
+			"core:wolf": [5, 1, 0, 0, 0, 0, 1, 2], "core:hare": [0, 2, 1, 2, 0, 0, 3, 2], "core:cat": [2, 0, 0, 0, 0, 1, 5, 2],
+			"core:owl": [1, 0, 0, 0, 0, 0, 0, 2], "core:squirrel": [0, 1, 0, 0, 0, 0, 1, 2]}}},
+	"cards-wall": {"time": 0.42, "season": 1, "weather": "clear", "settle": true, "hud": false, "settings": {"pixel_scale": 4},
+		"gallery": [["core:card", "core:bear|0"], ["core:card", "core:oasis|1"], ["core:card", "core:maple_wood|2"],
+			["core:card", "core:deer|3"], ["core:card", "core:hut|4"]]},
+	"cards-bag": {"time": 0.45, "season": 1, "touch": true, "bag": true, "slot": 0, "bag_cards": [["core:deer", 4], ["core:bear", 0],
+		["core:oasis", 1], ["core:maple_wood", 2], ["core:hut", 3]]},
+	"cards-part": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "deeds": [["near", "animals:deer"], ["found", "materials:amber"]]},
 	# A bottle of one's own sent by sea (backlog 2о item 7): chosen in the bag by the sea with a note and a pearl in it,
 	# «Бросить в море» lit; thrown, it flies to the water and splashes in; grass hidden.
 	"seapost-bag": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "shore": true, "hide": ["chunks: grass"], "warm": true,
@@ -2531,6 +2555,9 @@ const SHOTS := {
 	"chests-take": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "take_all": true},
 	"chests-take-worn": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "take_all": true,
 		"wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes", "tools:wicker_bag"]},
+	# «Каждое к своему» (decision 236): the button «в хранилище» lit, and pressed, its message shown.
+	"chests-spread": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "spread": "lit"},
+	"chests-spread-done": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "spread": "done"},
 	# A bag and a chest with things in the bag: each a grid under it, after the chest set down.
 	"chests-packed": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "packed": true, "scroll": 330},
 	"chests-big": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "box": "tools:big_chest"},
@@ -2541,6 +2568,9 @@ const SHOTS := {
 	# More jobs than the queue's cells: rows «×N» (the user's pick, 2026-12-20).
 	"craft-queue-rows": {"time": 0.42, "season": 1, "touch": true, "craft": true,
 		"queue_more": [[["resources:log", 30], ["tools:stone_axe", 1], ["resources:fiber", 40]], [["tools:planks", 25], ["materials:cord", 6], ["tools:planks", 3]]]},
+	# The most jobs a queue takes: «×200» in its cell, in narrow digits (the user's pick, 2026-12-22).
+	"craft-queue-full": {"time": 0.42, "season": 1, "touch": true, "craft": true,
+		"queue_more": [[["resources:fiber", 600]], [["materials:cord", 200]]]},
 	# «Поиск» over the craft tab's cells pulled down (every recipe known): empty, with words, none found.
 	"craft-search": {"time": 0.42, "season": 1, "touch": true, "craft": true, "know_all": true, "search": ""},
 	"craft-search-words": {"time": 0.42, "season": 1, "touch": true, "craft": true, "know_all": true, "search": "топор"},
@@ -2599,9 +2629,21 @@ const SHOTS := {
 	# column), a recipe pinned (the pin by «?» lit) with «Повторить последнее» beside «сделать», and the recipe
 	# pinned in the corner under the state with the window closed: some things short, then all there.
 	"craft-station-tab": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "know_all": true},
+	# A station with no recipe open yet (decision 247) shows those a skill's level keeps closed: pale, the level in their
+	# corner, the skill named where «сделать» is; and one whose materials were never had.
+	"craft-closed": {"time": 0.42, "season": 1, "touch": true, "tap_station": {"item": "animals:smokehouse", "bag": [["animals:raw_meat", 4], ["animals:roach", 2]]}},
+	"craft-closed-news": {"time": 0.42, "season": 1, "touch": true, "news_all": true, "tap_station": {"item": "animals:smokehouse", "bag": [["animals:raw_meat", 4], ["animals:roach", 2]]}},
+	"craft-closed-none": {"time": 0.42, "season": 1, "touch": true, "tap_station": {"item": "tools:bloomery"}},
 	"craft-pin-again": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "craft_tab": "", "pin": "tools:bloomery", "again": "materials:cord"},
 	"pinned-short": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "pin": "tools:bloomery", "closed": true},
 	"pinned-ready": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "pin": "tools:stone_axe", "recipe": "tools:stone_axe", "closed": true},
+	# A newcomer's first day (decision 242): the next step under the state, short of a thing; with everything there; done; the
+	# evening's; the last word; beside the article in the book, `ui-book-first-day`.
+	"first-day": {"time": 0.42, "season": 0, "touch": true, "first_day": {"seen": ["resources:branch", "resources:fiber"], "bag": {"resources:branch": 5, "resources:fiber": 2}}},
+	"first-day-ready": {"time": 0.42, "season": 0, "touch": true, "first_day": {"seen": ["resources:branch", "resources:fiber"], "bag": {"resources:branch": 5, "resources:fiber": 5}}},
+	"first-day-done": {"time": 0.42, "season": 0, "touch": true, "first_day": {"seen": ["resources:branch", "resources:fiber", "core:campfire"], "done": "[core.first_day.campfire]"}},
+	"first-day-night": {"time": 0.745, "season": 0, "touch": true, "first_day": {"seen": ["resources:branch", "resources:fiber", "core:campfire"], "bag": {"resources:branch": 6}}},
+	"first-day-over": {"time": 0.42, "season": 0, "touch": true, "first_day": {"over": true}},
 	"craft-idle": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true},
 	# The spawn campfire at night full of fuel, and nearly burned down: its flames and light
 	# follow what it has left.
@@ -2936,6 +2978,8 @@ const SHOTS := {
 	"ui-book-steps": {"time": 0.45, "season": 1, "touch": true, "skills": {"gather": 3, "chop": 3, "craft": 3, "dig": 2, "smith": 1}, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "core:campfire", "tools:workbench", "tools:stone_axe", "plants:raspberry", "tools:stone_pickaxe", "tools:flint_knife", "materials:planks", "resources:clay", "resources:dirt", "resources:sand", "animals:raw_meat", "animals:hide", "animals:bone", "animals:fat", "tools:kiln", "materials:brick", "materials:charcoal", "tools:chest", "tools:drying_rack", "materials:leather", "tools:bone_needle", "materials:copper_ore", "tools:forge", "materials:copper_bar"], "known": []}},
 	"ui-book-steps-first": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone"], "known": []}},
 	"ui-book-steps-pc": {"time": 0.45, "season": 1, "skills": {"gather": 3, "chop": 3, "craft": 3, "dig": 2, "smith": 1}, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "core:campfire", "tools:workbench", "tools:stone_axe", "plants:raspberry", "tools:stone_pickaxe", "tools:flint_knife", "materials:planks", "resources:clay", "resources:dirt", "resources:sand", "animals:raw_meat", "animals:hide", "animals:bone", "animals:fat", "tools:kiln", "materials:brick", "materials:charcoal", "tools:chest", "tools:drying_rack", "materials:leather", "tools:bone_needle", "materials:copper_ore", "tools:forge", "materials:copper_bar"], "known": []}},
+	# The newcomer's first day (decision 242): the first article of «Мир», three of its milestones done, the next one lit.
+	"ui-book-first-day": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "core:campfire", "materials:cord", "tools:workbench"], "known": [], "tab": "world", "card": ["guide", "core:first_day"]}},
 	# The «Вещи» tab's column of kinds: all, one kind chosen.
 	"ui-book-kinds": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "tools:fish_trap", "tools:snare", "materials:charcoal", "materials:cloth", "materials:copper_ore", "materials:brick", "materials:planks", "plants:blueberry_bush", "plants:cattail_seeds", "plants:blueberry", "plants:cranberry", "materials:coral_beads", "tools:fiber_hat", "tools:straw_hat", "plants:bandage", "plants:poultice", "tools:fence", "tools:gate", "tools:fishing_rod", "tools:wooden_bow", "tools:torch", "tools:tallow_candle", "tools:chest", "tools:big_chest", "tools:drum", "tools:gusli"]}},
 	"ui-book-kind-tools": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "tools:fish_trap", "tools:snare", "materials:charcoal", "materials:cloth", "materials:copper_ore", "materials:brick", "materials:planks", "plants:blueberry_bush", "plants:cattail_seeds", "plants:blueberry", "plants:cranberry", "materials:coral_beads", "tools:fiber_hat", "tools:straw_hat", "plants:bandage", "plants:poultice", "tools:fence", "tools:gate", "tools:fishing_rod", "tools:wooden_bow", "tools:torch", "tools:tallow_candle", "tools:chest", "tools:big_chest", "tools:drum", "tools:gusli"], "kind": "tools"}},
@@ -3202,6 +3246,9 @@ const SHOTS := {
 		"gallery_scroll": 9999},
 	"ui-gallery-full": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows",
 		"sample": true},
+	# The test window of the rule «one streak to a line» (GlintLines), the sun low on the right.
+	"ui-gallery-light": {"time": 0.36, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows",
+		"light_window": true},
 	# The words at the gallery's own tabs and button (Callouts).
 	"ui-gallery-callouts": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows",
 		"callouts": true},
@@ -3209,6 +3256,7 @@ const SHOTS := {
 	"ui-gallery-slots": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "slots"},
 	"ui-gallery-slots-end": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "slots",
 		"gallery_scroll": 9999},
+	"ui-gallery-dots": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "dots"},
 	"ui-gallery-fields": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "fields"},
 	"screen-fx": {"time": 0.45, "season": 1, "touch": true, "screen_fx": {}},
 	"screen-fx-weather": {"time": 0.45, "season": 1, "touch": true, "screen_fx": {"scroll": 300, "wait": 3.0,
@@ -3474,11 +3522,20 @@ const SHOTS := {
 	"ui-main-menu-single": {"time": 0.42, "season": 1, "touch": true, "main_menu": "single"},
 	"ui-main-menu-multi": {"time": 0.42, "season": 1, "touch": true, "main_menu": "multi", "press_host": true},
 	"ui-main-menu-join": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join"},
-	"ui-main-menu-join-lan": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join", "join_lan": [
-		{"url": "ws://192.168.1.34:7777", "title": "Дача", "online": 2, "most": 8, "password": false, "same": true},
-		{"url": "ws://192.168.1.50:7777", "title": "Сервер Бори", "online": 0, "most": 4, "password": true, "same": true},
-		{"url": "ws://192.168.1.71:7780", "title": "Старый мир", "online": 1, "most": 8, "password": false, "same": false}]},
+	"ui-main-menu-join-lan": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join", "join_silent": [1], "join_lan": [
+		{"url": "ws://192.168.1.34:7777", "title": "Дача", "online": 2, "most": 8, "password": false, "same": true,
+			"pvp": "land", "newcomer": 120},
+		{"url": "ws://192.168.1.50:7777", "title": "Сервер Бори", "online": 0, "most": 4, "password": true, "same": true,
+			"pvp": "all", "newcomer": 60},
+		{"url": "ws://192.168.1.71:7780", "title": "Старый мир", "online": 1, "most": 8, "password": false, "same": false,
+			"pvp": "", "newcomer": 0}]},
 	"ui-main-menu-join-character": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join", "join_tab": 0},
+	# The card of a server at the first entry, where all is allowed and nobody is safe, and with a new message only.
+	"server-card": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"title": "Дача", "pvp": "land", "newcomer": 120,
+		"mine": true, "motd": "Добро пожаловать! Склад у моста общий: берите что нужно, инструменты возвращайте.\nПо субботам в восемь строим мельницу."}},
+	"server-card-all": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"title": "Cloeverden", "pvp": "all", "newcomer": 0}},
+	"server-card-message": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"title": "Дача", "pvp": "land",
+		"newcomer": 120, "rules": false, "fresh": true, "motd": "Склад переехал: теперь он за мельницей, у трёх дубов."}},
 	# «Создать сервер» on a computer, before and while it runs.
 	"ui-main-menu-host": {"time": 0.42, "season": 1, "main_menu": "host"},
 	"ui-main-menu-host-world": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 1},

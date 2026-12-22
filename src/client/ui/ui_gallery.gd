@@ -2,8 +2,9 @@ extends "res://src/client/ui/kit/window.gd"
 ## «Витрина интерфейса»: every kind of element the game's windows are made of, on tabs,
 ## each working when tapped (the user's ask 2026-11-11), so a change to a shared piece
 ## (the UI kit in src/client/ui/kit/, UiStyle, TabRow, HotbarSlot, FactChips, IconTabs,
-## ScrollColumn) is seen at once in all its looks, on a phone too. It is made of the kit
-## itself: a KitWindow, Kit's buttons and fields, TwoTap, ChoiceRows, SlotStrip, FadingList, HoldList. Opened from «Тестирование» →
+## ScrollColumn, the dots) is seen at once in all its looks, on a phone too. It is made of the kit
+## itself: a KitWindow, Kit's buttons and fields, TwoTap, ChoiceRows, SlotStrip, FadingList, HoldList, HoldButton,
+## StateButton, FoldStrip, NotchPanel. Opened from «Тестирование» →
 ## «Отладка» (SettingsMenu), over a shade of the screen; «Закрыть» or Escape closes it.
 ## The line under the tabs' page tells what the last tap did. Nothing here changes the
 ## game: the rows' values, the weight and the slots' choice live in the window only.
@@ -15,9 +16,16 @@ const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
+const HoldButton := preload("res://src/client/ui/kit/hold_button.gd")
+const StateButton := preload("res://src/client/ui/kit/state_button.gd")
+const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
+const NotchPanel := preload("res://src/client/ui/kit/notch_panel.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
 const Callouts := preload("res://src/client/ui/kit/callouts.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
+const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
@@ -26,6 +34,7 @@ const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const PersonEffects := preload("res://src/client/ui/person_effects.gd")
 const BodyState := preload("res://src/client/ui/body_state.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
+const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
 const ScrollColumn := preload("res://src/client/ui/scroll_column.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -36,7 +45,7 @@ const Sound := preload("res://src/client/audio/sound.gd")
 ## The tabs: key, name and picture (UiStyle.ICONS). More than three, so they are icon tabs
 ## as every such row: the one shown with its picture and name, the others their picture.
 const SECTIONS := [["buttons", "[buttons]", "go"], ["tabs", "[tabs]", "menu"], ["rows", "[rows]", "sliders"],
-	["slots", "[slots]", "cells"], ["fields", "[fields]", "keyboard"], ["lists", "[lists]", "log"],
+	["slots", "[slots]", "cells"], ["dots", "[dots]", "dots"], ["fields", "[fields]", "keyboard"], ["lists", "[lists]", "log"],
 	["windows", "[windows]", "device"], ["look", "[look]", "star"], ["vibration", "[vibration]", "vibration"]]
 ## The sample tabs of the «Вкладки» page: key, name, picture.
 const SAMPLE_TABS := [["person", "[character]", "person"], ["bag", "[bag]", "backpack"], ["craft", "[craft]", "hammer"],
@@ -53,6 +62,8 @@ const CONFIRM_WAIT := 4.0
 const GREEN_TIME := 1.5
 ## The bag's limit the weight meter shows, in kg.
 const LIMIT := 40
+## What a part of the interface is lit for (NewsMarks.KINDS), by name.
+const NEWS := {"new": "[new_n2]", "better": "[improved]", "changed": "[changed]", "fix": "[fixed]", "fast": "[optimized]"}
 
 ## The «Вибрация» tab: each pattern of Vibration.PATTERNS by its name, under the step of the
 ## setting «Вибрация» it needs (a new pattern gets a name here; ui_test checks it).
@@ -150,6 +161,8 @@ func show_section(key: String) -> void:
 			_rows_page()
 		"slots":
 			_slots_page()
+		"dots":
+			_dots_page()
 		"fields":
 			_fields_page()
 		"lists":
@@ -262,15 +275,6 @@ func _buttons_page() -> void:
 	use.add_child(down)
 	use.move_child(down, 0)
 	row.add_child(use)
-	_caption("[something_new_behind_it_a]")
-	row = _flow()
-	var news := Kit.button("[whats_new]")
-	news.pressed.connect(func() -> void:
-		var d: Control = news.get_node_or_null("Dot")
-		Kit.dot(news, d == null or not d.visible)
-		say("[whats_new]"))
-	Kit.dot(news, true)
-	row.add_child(news)
 	_caption("[corner_block_a_row_and]")
 	row = _flow()
 	var top := TabRow.split([["MAX", "", say.bind("MAX")], ["×5", "", say.bind("×5")]])
@@ -406,6 +410,13 @@ func _slots_page() -> void:
 				s.tag = "[l]"
 			3:
 				s.key = "3"
+	_caption("[small_cells_narrow_digits]")
+	row = _flow()
+	for count: String in ["×7", "×25", "×200", "×1600"]:
+		var s := _slot(row, things[0] if not things.is_empty() else "")
+		s.custom_minimum_size = Vector2.ONE * CraftPanel.JOB_SLOT
+		s.narrow = true
+		s.number = count
 	_caption("[a_strip_of_cells_between]")
 	_add_strip(things)
 	_caption("[strip_light_burning_food_fresh]")
@@ -450,6 +461,55 @@ func _slots_page() -> void:
 	row.add_child(TabRow.split([["-5", "", _add_weight.bind(-5.0)], ["+5", "", _add_weight.bind(5.0)]]))
 
 
+## The dots by their one rule (kit.md, «Dots»): the colours, several reasons at once, the way a dot leads (DotsWay) and
+## the light of a part itself new.
+func _dots_page() -> void:
+	_caption("[dots_colours]")
+	var row := _flow()
+	row.add_child(_dotted("[knowledge_book]", true, []))
+	for k: String in NEWS:
+		row.add_child(_dotted(NEWS[k], false, [k]))
+	_caption("[dots_in_a_stack]")
+	row = _flow()
+	row.add_child(_dotted("[craft]", true, ["new"]))
+	row.add_child(_dotted("[whats_new]", true, NEWS.keys()))
+	_caption("[dots_lead_to_the_place]")
+	var way := DotsWay.new()
+	way.told.connect(say)
+	_list.add_child(way)
+	_caption("[dots_new_part_is_lit]")
+	_choice_row("[size]", ["[small_ui]", "[normal_ui]", "[large_ui]"], 1)
+	_choices.refresh()
+	NewsMarks.light_row(_choices.rows[0].row, "new")
+	row = _flow()
+	for k: String in NEWS:
+		var b := Kit.button(NEWS[k], say.bind(NEWS[k]))
+		Dot.light(b, k)
+		row.add_child(b)
+
+
+## A button with something behind it: not seen in the game (`unread`), novelties of the interface of kinds `news`. A tap
+## sees one, that of the top dot; with none left it puts them back.
+func _dotted(title: String, unread: bool, news: Array) -> Button:
+	var b := Kit.button(title)
+	Dot.mark(b, unread)
+	Dot.lead(b, news)
+	b.pressed.connect(_see_dot.bind(b, title, unread, news))
+	return b
+
+
+func _see_dot(b: Button, title: String, unread: bool, news: Array) -> void:
+	var shown := Dot.shown(b)
+	if shown.is_empty():
+		Dot.mark(b, unread)
+		Dot.lead(b, news)
+	elif shown[0] == "unread":
+		Dot.mark(b, false)
+	else:
+		Dot.lead(b, shown.slice(1))
+	say(title)
+
+
 func _fields_page() -> void:
 	_caption("[text_field_what_you_type]")
 	var who := _field("[name]", 24)
@@ -468,6 +528,8 @@ func _fields_page() -> void:
 	var line := Kit.field("[ws_address_port]")
 	row.add_child(line)
 	row.add_child(Kit.button("[enter]", func() -> void: say(line.text if line.text != "" else "[enter]")))
+	_caption("[a_field_of_several_lines]")
+	_list.add_child(Kit.text_box(Lang.t("[write_here_several_lines]"), 0.0, 60.0))
 
 
 func _lists_page() -> void:
@@ -538,6 +600,37 @@ func _lists_page() -> void:
 	held.light_row(0)
 	held.picked.connect(_held_picked)
 	_list.add_child(held)
+	# A button that does its thing by a tap and lists its other ways by a hold (HoldButton), and those of several
+	# states (StateButton): lit but for the first state, or never lit.
+	_caption("[buttons_of_several_states]")
+	var holds := _flow()
+	var drop := HoldButton.new(UiStyle.icon("drop_all"), "[drop_all]")
+	drop.layer = self
+	drop.rows = func() -> Array: return [[UiStyle.icon("drop_one"), "[drop_one]"], [UiStyle.icon("drop_all"), "[drop_all]"]]
+	drop.tapped.connect(say.bind("[drop_all]"))
+	drop.chosen.connect(func(i: int) -> void: say(["[drop_one]", "[drop_all]"][i]))
+	holds.add_child(drop)
+	for sample: Array in [[[["lock_off", "[lock_off]"], ["lock_row", "[lock_the_first_row]"], ["lock_liked", "[lock_the_favourites]"]], 0],
+			[[["sort_kind", "[sort_by_kind]"], ["sort_weight", "[sort_by_weight]"], ["sort_quality", "[sort_by_quality]"]], -1]]:
+		var states: Array = sample[0].map(func(s: Array) -> Array: return [s[0], s[1], s[1]])
+		var b := StateButton.new(states, sample[1])
+		b.layer = self
+		b.turned.connect(func(k: int) -> void:
+			b.show_state(k)
+			say(states[k][1]))
+		holds.add_child(b)
+	# A strip that folds what is under it (FoldStrip), its buttons at its end.
+	_caption("[a_strip_that_folds]")
+	var strip := FoldStrip.new("chest", Items.title("tools:chest"))
+	strip.tell("3/24")
+	strip.add_button("to_chest_all", "[move_everything_to_the_chest]", say.bind("[move_everything_to_the_chest]"))
+	strip.add_button("from_chest_all", "[take_everything_from_the_chest]", say.bind("[take_everything_from_the_chest]"))
+	_list.add_child(strip)
+	var under := UiStyle.label("[what_the_strip_folds]", UiStyle.MUTED)
+	_list.add_child(under)
+	strip.turned.connect(func(on: bool) -> void:
+		strip.show_open(on)
+		under.visible = on)
 
 
 func _held_picked(id: String) -> void:
@@ -549,6 +642,8 @@ func _windows_page() -> void:
 	_list.add_child(Kit.button("[open_a_window]", open_sample.bind(false), ROW_WIDTH, ARROW))
 	_caption("[a_full_window_one_size]")
 	_list.add_child(Kit.button("[open_a_full_window]", open_sample.bind(true), ROW_WIDTH, ARROW))
+	_caption("[one_streak_to_a_line]")
+	_list.add_child(Kit.button("[open_a_window_in_the_light]", open_light, ROW_WIDTH, ARROW))
 	_caption("[this_window_is_full_too]")
 	# Words at the controls themselves (Callouts), here at the gallery's own.
 	_caption("[words_at_the_controls]")
@@ -596,6 +691,17 @@ func open_callouts() -> Control:
 	return c
 
 
+## Opens the sample window of the streaks of light (LightWindow) over the gallery.
+func open_light() -> Control:
+	var w := LightWindow.new()
+	w.add_to_group("system_menu")
+	_samples.append(w)
+	w.closed.connect(say.bind("[close]"))
+	get_parent().add_child(w)
+	say("[open_a_window_in_the_light]")
+	return w
+
+
 func _look_page() -> void:
 	_caption("[text_colours]")
 	var row := _flow()
@@ -619,6 +725,16 @@ func _look_page() -> void:
 			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		p.add_child(l)
 		row.add_child(p)
+	# Buttons of the window itself in the corner of a panel, which goes round them (NotchPanel).
+	_caption("[a_panel_with_a_cut]")
+	var corner := HBoxContainer.new()
+	corner.add_theme_constant_override("separation", -2)
+	for icon: String in ["lock_row", "sort_kind"]:
+		corner.add_child(TabRow.icon_button(UiStyle.icon(icon), icon, say.bind(icon)))
+	var cut := NotchPanel.new(corner)
+	cut.head.add_child(UiStyle.label("[heading]"))
+	cut.rows.add_child(UiStyle.label("[what_the_panel_shows]", UiStyle.MUTED))
+	_list.add_child(cut)
 	_caption("[speech_balloon]")
 	row = _flow()
 	row.add_child(Kit.balloon(["[hello]"]))
@@ -631,6 +747,11 @@ func _look_page() -> void:
 	row.add_child(Kit.paper([Kit.key_cap(Keys.names("act")), "[controls_card_front]"], 2))
 	row.add_child(Kit.paper(["[left_hand]", Kit.picture("mouse_big_left")], 2))
 	row.add_child(Kit.paper([Kit.picture("mouse_big_right"), "[right_hand]"], 2))
+	# A page of words on the same paper (Kit.sheet).
+	var page := Kit.column(5)
+	page.add_child(UiStyle.label("[heading]", UiStyle.DARK_INK))
+	page.add_child(UiStyle.label("[controls_card_hold]", UiStyle.PAPER_FADED))
+	row.add_child(Kit.sheet(page))
 	# Keys as the player has them bound (Kit.key_cap): alone, of one width in a row, flat in a thin line.
 	_caption("[key_caps]")
 	row = _flow()
@@ -642,7 +763,7 @@ func _look_page() -> void:
 	row = _flow()
 	row.add_theme_constant_override("h_separation", 2)
 	row.add_theme_constant_override("v_separation", 2)
-	for n: String in UiStyle.ICONS:
+	for n: String in UiStyle.ICONS.keys() + load(UiStyle.LATER).ICONS.keys():
 		row.add_child(TabRow.icon_button(UiStyle.icon(n), n, say.bind(n)))
 
 
@@ -960,6 +1081,194 @@ class SampleWindow extends "res://src/client/ui/kit/window.gd":
 		if _whole:
 			panel.custom_minimum_size.x = 0.0
 			box.custom_minimum_size.x = ROW_WIDTH + 2 * UiStyle.BAR_GAP + UiStyle.SCROLL_BAR
+
+	func back() -> void:
+		closed.emit()
+		queue_free()
+
+
+## The way a dot leads, alive as in the bag and the craft tab: a tab, a kind of things, a cell. The door open has none;
+## a cell tapped is seen at once, one that was on the screen once the kind or the tab is left.
+class DotsWay extends VBoxContainer:
+	## A cell was tapped: its thing's name.
+	signal told(title: String)
+
+	## The kinds shown, the most things of each, and how tall the list stands: two rows of cells.
+	const KINDS := 4
+	const MOST := 18
+	const CELL := 40
+	const TALL := 2 * CELL + 4
+
+	var _tabs: HBoxContainer
+	var _body: HBoxContainer
+	var _nothing: Label
+	var _kinds := IconTabs.new()
+	var _cells := HFlowContainer.new()
+	var _list: ScrollContainer
+	var _sight: ListSight
+	## The things by kind, and the ones not seen yet (id -> its kind).
+	var _things := {}
+	var _fresh := {}
+
+	func _init() -> void:
+		add_theme_constant_override("separation", 6)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_tabs = TabRow.tabs([["[bag]", "", show_tab.bind(0)], ["[craft]", "", show_tab.bind(1)]], BUTTON_H)
+		add_child(_tabs)
+		var room := Control.new()
+		room.custom_minimum_size.y = KINDS * (IconTabs.SIDE - 2) + (KINDS - 1) * 2
+		add_child(room)
+		_nothing = Kit.note("[dots_nothing_new_here]", ROW_WIDTH)
+		room.add_child(_nothing)
+		_body = Kit.row(6)
+		_body.set_anchors_preset(Control.PRESET_FULL_RECT)
+		room.add_child(_body)
+		_body.add_child(_kinds)
+		_cells.add_theme_constant_override("h_separation", 4)
+		_cells.add_theme_constant_override("v_separation", 4)
+		_list = Kit.scroll(_cells, false)
+		_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_list.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_list.custom_minimum_size.y = TALL
+		_body.add_child(_list)
+		_sight = ListSight.new(_list)
+		for id: String in Items.IDS:
+			var same: Array = _things.get_or_add(Items.category(id), [])
+			if same.size() < MOST:
+				same.append(id)
+		var kinds := IconTabs.kinds(_things)
+		var keys: Array = kinds[0].slice(1).filter(func(k: String) -> bool: return _things[k].size() > 4).slice(0, KINDS)
+		_kinds.set_tabs(keys, kinds[1], kinds[2])
+		_kinds.picked.connect(_pick)
+		# Not seen: one at the head of a list and one at its end, out of sight, and one of another kind.
+		for at: Array in [[1, 1], [1, -1], [2, 2]]:
+			if keys.size() > at[0]:
+				_fresh[_things[keys[at[0]]][at[1]]] = keys[at[0]]
+		show_tab(0)
+
+	func show_tab(i: int) -> void:
+		_saw()
+		for j in _tabs.get_child_count():
+			TabRow.light(_tabs.get_child(j), j == i)
+		_nothing.visible = i == 0
+		_body.visible = i == 1
+		_fill()
+
+	func _pick(_kind: String) -> void:
+		_saw()
+		_fill()
+		_list.scroll_vertical = 0
+
+	## The list goes: what was on the screen of it is seen.
+	func _saw() -> void:
+		for id: String in _sight.take():
+			_fresh.erase(id)
+
+	func _fill() -> void:
+		for c in _cells.get_children():
+			_cells.remove_child(c)
+			c.queue_free()
+		var watched := {}
+		for id: String in _things.get(_kinds.chosen, []):
+			var cell := HotbarSlot.new(CELL)
+			cell.on_release = true
+			cell.texture = ItemIcons.of_item(id)
+			cell.pressed.connect(_tapped.bind(cell, id))
+			_cells.add_child(cell)
+			Dot.mark(cell, _fresh.has(id))
+			if _fresh.has(id):
+				watched[id] = cell
+		_sight.watch(watched)
+		_mark()
+
+	func _tapped(cell: HotbarSlot, id: String) -> void:
+		_fresh.erase(id)
+		Dot.mark(cell, false)
+		_mark()
+		told.emit(Items.title(id))
+
+	func _mark() -> void:
+		var kinds := {}
+		for id: String in _fresh:
+			kinds[_fresh[id]] = true
+		_kinds.mark(kinds)
+		Dot.mark(_tabs.get_child(1), not _fresh.is_empty())
+
+
+## The sample window of the rule «one streak to a line» (GlintLines, docs/systems/ui/kit.md): frames of every kind
+## level with one another and under one another. The sun's streak runs through the upper row and through the side
+## the light is on, whatever stands there; the time of day («Тестирование» → «Мир») moves it.
+class LightWindow extends "res://src/client/ui/kit/window.gd":
+	signal closed
+
+	func _ready() -> void:
+		build("[light_on_the_frames]", 6, Kit.WIDTH)
+		box.add_child(Kit.caption("[light_across]"))
+		var row := _row()
+		var tabs := TabRow.tabs([[UiStyle.icon("person"), "", _nothing], [UiStyle.icon("backpack"), "", _nothing],
+			[UiStyle.icon("hammer"), "", _nothing]], BUTTON_H)
+		TabRow.light(tabs.get_child(1), true)
+		TabRow.dark_icon(tabs.get_child(1), true)
+		_add(row, tabs)
+		_add(row, Kit.button("[plain_n2]"))
+		row.add_child(_card("[panel]"))
+		row.add_child(_octagon("up", UiStyle.BUTTON, UiStyle.BUTTON_SHADE, UiStyle.INK))
+		_add(row, Kit.framed_button("backpack", ""))
+		box.add_child(Kit.caption("[light_down]"))
+		row = _row()
+		row.add_child(Kit.icon_button("dice", ""))
+		var main := Kit.accent_button("[main]")
+		main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(main)
+		var bin := Kit.icon_button("trash", "")
+		UiStyle.arm(bin, true)
+		row.add_child(bin)
+		row = _row()
+		row.add_child(_card("[light_card_left]"))
+		row.add_child(_card("[light_card_right]"))
+		row = _row()
+		var main_n2 := _octagon("hammer", UiStyle.ACCENT, UiStyle.ACCENT_DARK, UiStyle.DARK_INK)
+		TabRow.dark_icon(main_n2, true)
+		row.add_child(main_n2)
+		var note := Kit.note("[light_note]")
+		note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(note)
+		row.add_child(_octagon("up", UiStyle.BUTTON, UiStyle.BUTTON_SHADE, UiStyle.INK))
+		box.add_child(Kit.button("[close]", back))
+		show_fitted()
+
+	func _row() -> HBoxContainer:
+		var row := Kit.row(4)
+		box.add_child(row)
+		return row
+
+	## Puts `c` into `row` as tall as it is, its top level with the others'.
+	func _add(row: HBoxContainer, c: Control) -> void:
+		c.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		row.add_child(c)
+
+	## A panel of `words`, as wide as there is room for.
+	func _card(words: String) -> PanelContainer:
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", UiStyle.panel(UiStyle.TIGHT))
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var l := UiStyle.label(words, UiStyle.MUTED)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		p.add_child(l)
+		return p
+
+	func _octagon(icon: String, fill: Color, shade: Color, ink: Color) -> Button:
+		var b := Kit.button("", Callable(), 48, 48)
+		b.icon = UiStyle.icon(icon)
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		Kit.octagon_look(b, fill, shade, ink)
+		return b
+
+	static func _nothing() -> void:
+		pass
 
 	func back() -> void:
 		closed.emit()
