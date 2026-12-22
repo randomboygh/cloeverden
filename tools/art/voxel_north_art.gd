@@ -382,28 +382,35 @@ static func stove() -> VoxelModel:
 	return m
 
 
-## The soapstone lamp of the north (a qulliq): a wide shallow half-moon of a bowl, fat in it, a row of small flames along
-## its straight edge. `empty`: no flames, the wick black.
+## The soapstone lamp of the north (a qulliq): a wide shallow half-moon of a bowl on four low feet, its back higher, fat in
+## it, a row of small flames along its straight edge, in the middle of its cell, where the flame of a light set down
+## burns. `empty`: no flames, the wick black. Half as high as it is wide: a flatter light would be stood up on its end
+## like a torch (VoxelProps.standing).
 static func lamp(empty := false) -> VoxelModel:
 	var m := VoxelModel.new()
+	var fat := Color(0.92, 0.84, 0.62)
 	var rows := ["..bbbb..", ".bffffb.", "bffffffb", "bwwwwwwb"]
 	for z in rows.size():
 		for x in 8:
 			var ch: String = rows[z][x]
 			if ch == ".":
 				continue
-			var at := Vector3i(x - 4, 0, z - 2)
+			var at := Vector3i(x - 4, 1, z - 3)
 			m.set_voxel(at, SOAP_DARK)
 			match ch:
 				"b":
-					m.set_voxel(at + Vector3i(0, 1, 0), SOAP_LIGHT if x < 4 else SOAP)
+					for y in range(1, 3 if z == 0 else 2):
+						m.set_voxel(at + Vector3i(0, y, 0), SOAP_LIGHT if x < 4 else SOAP)
 				"f":
-					m.set_voxel(at, Color(0.92, 0.84, 0.62))
+					m.set_voxel(at, fat)
 				"w":
-					m.set_voxel(at, Color(0.92, 0.84, 0.62))
+					m.set_voxel(at, fat)
 					m.set_voxel(at + Vector3i(0, 1, 0), Color(0.2, 0.15, 0.12) if empty else Color(1.0, 0.72, 0.24), false, not empty)
 					if not empty and x % 2 == 1:
 						m.set_voxel(at + Vector3i(0, 2, 0), Color(1.0, 0.92, 0.56), false, true)
+	for x: int in [-3, 2]:
+		for z: int in [-2, 0]:
+			m.set_voxel(Vector3i(x, 0, z), SOAP_DARK)
 	return m
 
 

@@ -12,6 +12,7 @@ const Gestures := preload("res://src/shared/game/gestures.gd")
 const PointerWords := preload("res://src/client/input/pointer_words.gd")
 const QuickNeeds := preload("res://src/client/ui/quick_needs.gd")
 const DigActions := preload("res://src/shared/game/actions_dig.gd")
+const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 
 const TUSK := "resources:mammoth_tusk"
 const SOAPSTONE := "resources:soapstone"
@@ -403,6 +404,9 @@ func _test_stove() -> void:
 ## The soapstone lamp warms a little beside it, less than a fire; a body in the cold cools slower by it; it is no fireside
 ## to rest by; empty it warms nothing, and only fat fills it.
 func _test_lamp() -> void:
+	for id: String in [LAMP, Items.burns_to(LAMP), "tools:ice_lantern", "tools:ice_lantern_empty"]:
+		var item := Items.get_item(id)
+		_check(VoxelProps.standing(item) == VoxelProps.of_item(item, true), "%s stands as it lies, not on its end like a torch" % id)
 	var w := _of("core:grass", "biomes:tundra", 24)
 	var camp := _placed(w)
 	var cell := Vector3i(8, 3, 8)
