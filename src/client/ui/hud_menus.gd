@@ -588,6 +588,7 @@ func _show_book(start: Array) -> Control:
 
 ## The book closed: the pause menu comes back when it was opened from it.
 func _book_closed() -> void:
+	paint_news()
 	if _book_from_menu and get_tree().paused:
 		menu_panel.visible = true
 		_update_menu()
@@ -742,14 +743,14 @@ func _update_menu() -> void:
 	menu_panel.position = ((size - menu_panel.size) * 0.5).floor()
 
 
-## The novelty marks' dots on the way to the marked parts (NewsMarks): the pause's «Настройки» and
-## «Книга знаний», and the menu button for either.
+## The novelty marks' dots on the way to the marked parts (NewsMarks): the menu button and the
+## pause's «Настройки» and «Книга знаний».
 func paint_news() -> void:
-	for way: String in ["settings", "book"]:
-		if _menu_buttons.has(way):
-			NewsMarks.paint(_menu_buttons[way], way, "dot")
 	if menu_button != null:
-		NewsMarks.paint(menu_button, "settings" if NewsMarks.under("settings") != "" else "book", "dot")
+		NewsMarks.paint(menu_button, "settings|book", "dot")
+	for k: String in ["settings", "book"]:
+		if _menu_buttons.has(k):
+			NewsMarks.paint(_menu_buttons[k], k, "dot")
 
 
 ## Whether a tap at `screen_pos` (screen pixels) is on or within SAFE_ZONE of the

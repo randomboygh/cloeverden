@@ -1640,12 +1640,12 @@ func _book_steps(main: Node) -> void:
 	var kept: Dictionary = knows.to_dict()
 	var learned: Dictionary = knows.skills.to_dict()
 	var was: Vector2i = root.size
-	root.size = Vector2i(1304, 600)
+	root.size = Vector2i(600, 1304)
 	await _frames(2)
 	knows.from_dict({"seen": ["resources:fiber", "resources:branch", "resources:stone"], "known": []})
 	# A novelty to a device whose build is of yesterday.
 	NewsMarks.path = "user://test_news.cfg"
-	NewsMarks.marks = {"book/steps": ["new", Time.get_date_string_from_system(true)]}
+	NewsMarks.marks = {"book/items/steps": ["new", Time.get_date_string_from_system(true)]}
 	var news := ConfigFile.new()
 	news.set_value("news", "start", Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400))
 	news.save(NewsMarks.path)
@@ -1653,7 +1653,13 @@ func _book_steps(main: Node) -> void:
 	hud.paint_news()
 	var way: Array = [hud.menu_button, hud._menu_buttons["book"]]
 	_check(way.all(func(b: Control) -> bool: return b.get_meta("news") == ["new", "dot"]), "the way to the new block of the book carries a dot")
-	var book = hud.open_book()
+	var book = hud.open_book_at("item", "resources:fiber")
+	await _frames(1)
+	book.close()
+	_check(NewsMarks.under("book") == "new", "opened on a card upright, its list hidden, the book has not shown it yet")
+	root.size = Vector2i(1304, 600)
+	await _frames(2)
+	hud.open_book()
 	await _frames(2)
 	var strip: Control = book._steps_box.get_child(0)
 	_check(strip.get_meta("news") == ["new", "fill"], "and its strip is lit the first time it shows")
