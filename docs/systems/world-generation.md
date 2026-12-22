@@ -263,8 +263,8 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   tree record, saved with the chunk); `Growth.piece_look` tells it (a stump's look is none there).
 - `src/shared/world/test_ground.gd` — the test world, two of them (the world setting `slopes` 0 and 1, folders `test` and `test-o1`), listed last on «Load a world» in the developer mode (`WorldList.test_worlds`): sites of relief,
   biomes, plants (a garden — pens of trees of 15 cells, east of it fields of ears), «Camp», «Star cave»
-  (`TestGround.STAR_*`), a two-storey brick «House» (`HOUSE_*`: walls and floors — cells from `extras`, the
-  door, windows, the ladder, furniture and lanterns — `plan_things`, put by `Placed.put_plan` only in a new
+  (`TestGround.STAR_*`), a two-storey brick «House» (`HOUSE_*`: walls, floors and the stairs of block steps — cells from `extras`, the
+  door, windows, furniture and lanterns — `plan_things`, put by `Placed.put_plan` only in a new
   test world), «Descent» and «Descent at 45°» (`DESCENT*`: steps 5×1 to the world's bottom, an entrance
   10×10×10) and «Beach» (`BEACH*`: gentle sand into a sea as deep as the bottom); it replaces `WorldGen` at
   `TestGround.SEED`.
@@ -287,7 +287,7 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
 - `content/core/test_world.yaml` — the test world's plan (audit DATA-10): what stands, lies, grows and lives on
   the grounds (the houses' furniture, doors and windows, the camp's drops and things, the curiosities, the
   workshop row, the zoo's pens, the manor's rooms, tables, stores, yard, crops, flowers and trees), the ids the
-  code puts by a role of its own (`things`: fence, gate, signpost, stairs…) and the cells of the buildings
+  code puts by a role of its own (`things`: fence, gate, signpost…) and the cells of the buildings
   (`blocks`). It is a file of the core mod, not a kind of record: `TestGround.plan()` reads it once through
   `Content.parsed`, whatever bundles the world has (an old test world too), and `listed(key)`, `thing(role)`,
   `block_or_none(name)` ask it; a thing of a bundle the world is without is left out where it would stand. The
@@ -308,8 +308,9 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   `towers` with merlons or a slate cone, `gates`) and the `buildings` as `extras` rows: each its `use` (`uses`:
   storeys, roof gable, pyramid or flat, a door and windows by bays, `windows` 2 in every other, a chimney, a
   belfry, stalls on posts) in its `style` (`styles`: the blocks of the walls, the frame, the roof, the floors),
-  stairs up the storeys. `DemoWorld` sets down what stands in them (`plan_things`, put by `Placed.put_plan` in a
-  new world): the doors and windows, the stairs, the hearth before the chimney (cold but where the use is `lit`:
+  stairs up the storeys, blocks of steps of the use's `steps` (logs in the houses, cut stone in the towers). `DemoWorld`
+  sets down what stands in them (`plan_things`, put by `Placed.put_plan` in a
+  new world): the doors and windows, the hearth before the chimney (cold but where the use is `lit`:
   every fire burning is a light the phone pays for), the furniture by the `furnish` list of the use, its depth
   and storeys (`furnish_key`; the other way round, left for right, in a building whose stairs go up on the right,
   `stairs_right`), the `things` of the streets and yards, `graves`, `fences`, and the tamed
@@ -317,7 +318,10 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   client of a server's demo world lays the land out from the plan's seed and settings (`main_world._join_world`).
   `content_test` `_test_demo_world_plan` checks the ids; `generation_test` `_test_demo_world` builds the town
   and checks where each thing and animal stands, that no tree grows into a building, a wall or a tower and that a
-  body gets up all the stairs past the furniture.
+  body gets up all the stairs past the furniture; `graph_test` `_test_full_set` that neither this world nor the test
+  world sets down a thing no one can make or find, `plans_test` `_test_copy_of_demo` that its houses copied are built to
+  the end. Till 2026-12-22 the stairs of both worlds were things (`tools:stairs`, the plans' `old_stairs`): a world
+  saved then loses them (`Session.still_set`, [saving.md](saving.md) «Conversions of old saves»).
 - `src/shared/world/bench_land.gd` — the benchmark's world (seed `WorldStore.BENCH_SEED` -3, folder `bench`, never
   listed nor saved: `SaveGame.bench_next`, see [logs.md](logs.md) «Benchmark»): `BenchLand` extends `WorldGen` with
   the `seed` and `settings` of `content/core/bench_world.yaml` (the new world's defaults pinned) and leaves the land

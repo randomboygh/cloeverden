@@ -98,7 +98,8 @@ server also `SERVER_PARTS`: teams and fights); a caller adds only its own keys (
 `read_clock(clock, meta)` puts the clock back before the session is made (the first chunks show the saved
 season); `from_saved(meta, camp_at, server)` puts back the rest in the order the parts need (teams and land
 before things: a thing taken away tells the land), the old-save shim (`props`: the chest and campfire of a
-save from before placing) and the start camp of a new world. A new saved part of the session is added here
+save from before placing), the old stairs of the demo and test worlds left out (`still_set`, [saving.md](saving.md)
+«Conversions of old saves») and the start camp of a new world. A new saved part of the session is added here
 only.
 
 **Limits.** The player's body is moved by the client (`player.gd`), not the session: by decision 153 the
@@ -117,7 +118,8 @@ neither forgotten nor started twice, the zone made, the world the same to the bi
 stale after the tables changed, the generator let go with a task away; `making`: the player's zone, a step on a tiny budget and the job between calls, the stages
 around a zone in the order «its own chunk first», the accounting of work, a chunk whole, forgetting farther
 than `DROP` after leaving, no players — nothing to do; `saved`: a session saved comes back whole into a fresh
-one, the teams only on a server, a pre-placing save gets its chest back on both, a new world its camp);
+one, the teams only on a server, a pre-placing save gets its chest back on both, a new world its camp; `old_stairs`:
+the old stairs of a demo or test world left out, a player's own and those of a changed chunk kept);
 `tests/save_test.gd` (the server node under the root
 and leaves with the scene); `tests/unit/body_test.gd` (the things' shapes read by the session from models
 match the models); `tests/unit/net_requests_test.gd` (copies through the loop).

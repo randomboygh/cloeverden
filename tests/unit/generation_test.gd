@@ -2145,7 +2145,8 @@ func _bench_wet(w: WorldData, x: int, z: int) -> bool:
 ## The demo world (content/core/demo_world.yaml, DemoLand and its parts) built whole over the
 ## plan's bounds: the start on dry land, every thing the plan sets down on free cells (an
 ## opening in its wall) over firm ground and on no other's cells, the animals on the ground,
-## no tree grown into a building, a wall or a tower, and a town that never decays.
+## no tree grown into a building, a wall or a tower, a town that never decays, and stairs of
+## blocks that a body walks up.
 func _test_demo_world() -> void:
 	var DemoWorld: GDScript = load("res://src/shared/world/demo_world.gd")
 	var gen = DemoWorld.new(WorldStore.DEMO_SEED, 48, {})
@@ -2175,7 +2176,7 @@ func _test_demo_world() -> void:
 				wrong.append("%s on %s at %s" % [id, taken[c], c])
 			taken[c] = id
 			if not opening:
-				_demo_stands(w, id, c, Items.get_item(id).get("wall", false) or id == str(plan.stairs), wrong)
+				_demo_stands(w, id, c, Items.get_item(id).get("wall", false), wrong)
 	for e: Dictionary in placed.lights:
 		_demo_stands(w, e.item, e.cell, Placed.hang_of(e) != Placed.HANG_NONE, wrong)
 		_demo_hung(w, e, wrong)
@@ -2206,12 +2207,12 @@ func _test_demo_world() -> void:
 							grown[box.get_center()] = true
 	_check(grown.is_empty(), "no tree grows into the demo world's buildings, walls and towers: %s" % [grown.keys()])
 	var steps := {}
-	for e: Dictionary in placed.things:
-		if e.item == str(plan.stairs):
-			steps[e.cell] = int(e.turn)
+	for c: Vector3i in w.forms:
+		if WorldData.form_kind(w.forms[c]) == WorldData.FORM_STAIRS:
+			steps[c] = w.forms[c] >> 2 & 3
 	var barred := _unclimbed(w, steps)
-	_check(steps.size() > 100 and barred.is_empty(),
-		"the stairs of its buildings (%d steps) are walked up past what hangs and stands there: %s" % [steps.size(), barred])
+	_check(steps.size() > 100 and barred.is_empty() and not things.any(func(t: Array) -> bool: return t[0] == gen.old_stairs()[0]),
+		"the stairs of its buildings (%d steps) are blocks, walked up past what hangs and stands there: %s" % [steps.size(), barred])
 
 
 ## Notes in `wrong` when light `e` of the demo world hangs on no wall or under no ceiling.
@@ -2225,7 +2226,7 @@ func _demo_hung(w: WorldData, e: Dictionary, wrong: Array) -> void:
 
 
 ## Notes in `wrong` when thing `id` of the demo world stands at cell `c` in a block, or over
-## nothing (but one `hung`: on a wall, a step of the stairs).
+## nothing (but one `hung` on a wall).
 func _demo_stands(w: WorldData, id: String, c: Vector3i, hung: bool, wrong: Array) -> void:
 	if w.get_cell(c.x, c.y, c.z) != Mat.AIR:
 		wrong.append("%s in %s at %s" % [id, Mat.IDS[w.get_cell(c.x, c.y, c.z)], c])
