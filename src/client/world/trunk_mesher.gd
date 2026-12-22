@@ -89,10 +89,10 @@ static func trunk_faces(buf: MeshBuffers, w: WorldData, x: int, y: int, z: int, 
 	if k > 0 or species < 0 or young:
 		_bark(buf, base, box, up, 0, 8, top, bottom, m, color, shade)
 		return
-	# The foot flares out two texels each way, then the roots.
-	_bark(buf, base, box.grow(2), box, 0, 4, CAP_NONE, bottom, m, color)
+	# The foot flares out, then the roots.
+	_bark(buf, base, box.grow(Growth.FOOT_FLARE), box, 0, 4, CAP_NONE, bottom, m, color)
 	_bark(buf, base, box, up, 4, 8, top, false, m, color, shade)
-	var foot := box.grow(2)
+	var foot := box.grow(Growth.FOOT_FLARE)
 	var s: Dictionary = Trees.SPECIES[species]
 	var roots: int = s.roots[0] + posmod(hash(col * 3 + Vector2i(1, 2)), s.roots[1] - s.roots[0] + 1)
 	var first := posmod(hash(col * 5 + Vector2i(7, 3)), 4)

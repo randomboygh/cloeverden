@@ -26,6 +26,8 @@ const PIECE_BROKEN := 2
 const PIECE_BLOCK := 8
 ## How thick the stem of a young tree (place_young) is, in texels.
 const YOUNG_GIRTH := 2
+## How far each way the foot of a trunk drawn by its cells flares out, in texels (TrunkMesher).
+const FOOT_FLARE := 2
 
 
 ## The species (Trees) sapling record `f` (WorldData.fields) grows into: its fourth field (a
@@ -188,6 +190,26 @@ static func own_scale(col: Vector2i) -> float:
 ## How much larger than its look a tree of own height step `step` grows (own_step; OWN_LOOK: its look's size).
 static func own_of(step: int) -> float:
 	return 1.0 - OWN_SPREAD + step * (2.0 * OWN_SPREAD / OWN_STEPS)
+
+
+## The rings of the bark of trunk look `look` (WorldData.trunk_look: a tree's, a stump's or a broken trunk's) standing in
+## column `col` with its foot at level `y0`, in the world (TreeLooks.rings_of's four a ring: the height, the middle x, z,
+## the radius; cells): the look's own, turned as the tree stands (turn_of) and grown its own height (own_scale) when it
+## grows so.
+static func rings_at(look: Dictionary, col: Vector2i, y0: float) -> PackedFloat32Array:
+	var grown := own_scale(col) if look.get("grows", false) else 1.0
+	var mid := Vector2(col.x + 0.5, col.y + 0.5)
+	var turn := turn_of(col)
+	var own: PackedFloat32Array = look.rings
+	var out := PackedFloat32Array()
+	out.resize(own.size())
+	for i in range(0, own.size(), 4):
+		var at := mid + TreeLooks.to_world(Vector2(own[i + 1], own[i + 2]), turn) * grown
+		out[i] = y0 + own[i] * grown
+		out[i + 1] = at.x
+		out[i + 2] = at.y
+		out[i + 3] = own[i + 3] * grown
+	return out
 
 
 ## The look a standing tree in column `col` has, -1 for none: a species with looks

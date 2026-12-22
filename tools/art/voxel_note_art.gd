@@ -9,6 +9,8 @@ const PAPER := Color(0.92, 0.88, 0.76)
 const SHADE := Color(0.74, 0.69, 0.56)
 const INK := Color(0.2, 0.18, 0.2)
 const CORD := Color(0.72, 0.2, 0.18)
+## A hung note's lower and right edges against its paper (the user's pick Б, 2026-12-22).
+const EDGE := Color(0.62, 0.53, 0.43)
 
 
 ## A written note lying rolled up along x and tied in the middle with a red cord: 7 voxels long,
@@ -46,15 +48,16 @@ static func blank_note() -> VoxelModel:
 
 
 ## A note hung on a wall or a trunk: a sheet a voxel thick against the back (north) of its cell,
-## five voxels wide and six high from the middle of the cell's height, lines of charcoal on it, a
-## signature's stroke at the bottom right, its lower corner curling off, a red pin at its top.
+## five voxels wide and six high from the middle of the cell's height, its lower and right edges dark,
+## lines of charcoal on it, a signature's stroke at the bottom right, its lower corner curling off, a red pin at its top.
 static func note_hung() -> VoxelModel:
 	var m := VoxelModel.new()
 	for y in range(2, 8):
 		for x in range(2, 7):
 			var c := PAPER * (0.95 if (x + y) % 3 == 0 else 1.0)
-			if y == 2:
-				c = PAPER * 0.88
+			# Its lower and right edges are darker: on the white bark of a birch the sheet stood out by its writing only.
+			if y == 2 or x == 6:
+				c = PAPER * EDGE
 			m.set_voxel(Vector3i(x, y, 0), c)
 	# The lines: thin grey strokes of charcoal with gaps, the signature's short stroke at the bottom right.
 	for p: Vector2i in [Vector2i(3, 6), Vector2i(4, 6), Vector2i(5, 6), Vector2i(3, 5), Vector2i(5, 5),
