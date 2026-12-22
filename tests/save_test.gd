@@ -1272,6 +1272,7 @@ func _every_window(main: Node) -> void:
 	for page: String in ["changes", "privacy"]:
 		menu.open(page)
 		await _sweep(page)
+		_check(menu._feedback.visible == (page == "changes"), "«Идеи и отзывы» stands under «Что нового» alone (%s)" % page)
 	menu.close()
 	if hud.menu_panel.visible:
 		hud.toggle_menu()
