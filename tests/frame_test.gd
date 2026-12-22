@@ -153,7 +153,7 @@ var across: bool
 
 func _run() -> void:
 	await _run_loading()
-	_run_chunk_cost()
+	await _run_chunk_cost()
 	await _run_streaming()
 	await _run_paused()
 	await _run_standing()
@@ -245,6 +245,7 @@ func _run_chunk_cost() -> void:
 		worst_step = mini(worst_step, worst)
 	print("longest step of a job %.2f ms" % (worst_step / 1000.0))
 	_check(worst_step / 1000.0 < chunk_ms / 4.0, "a step of a job is under a quarter of a chunk")
+	await _settle()
 
 
 func _run_streaming() -> void:
@@ -1441,7 +1442,8 @@ func _on_dug(_cell: Vector3i) -> void:
 
 ## A few frames let pass unjudged after _chunk_cost: it holds the game for half a second
 ## or more, and the frames after it catch up (the server's tick, the animals, the player's
-## body: 10-14 ms past the budgets in the night scenario's first frames, 2026-11-13).
+## body: 10-14 ms past the budgets in the night scenario's first frames, 2026-11-13;
+## the walk's first frame was over its limit in 90 passes of 90 until 2026-12-22).
 func _settle() -> void:
 	var from := Time.get_ticks_msec()
 	var frames := 0
