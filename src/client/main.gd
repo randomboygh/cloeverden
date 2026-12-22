@@ -149,6 +149,8 @@ func _make_game_modules() -> void:
 	rules = Rules.new()
 	view = CameraRig.new(self)
 	chunks = ChunkStreamer.new(self)
+	# In this order: what a paused frame builds is noted once the frame before it is counted.
+	get_tree().process_frame.connect(_count_frame)
 	get_tree().process_frame.connect(_build_while_paused)
 	sky = SkyScript.new(self)
 	clock = RemoteClock.new()
@@ -205,8 +207,6 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	# The frame before is over: the statistics take its time and what its parts took.
-	perf.add_frame(delta)
 	# Taken before the poll, so the part «сеть» holds what the copies took of it.
 	var t := Time.get_ticks_usec()
 	if link.socket != null:

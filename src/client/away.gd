@@ -82,6 +82,11 @@ func set_away(on: bool) -> void:
 	var chunks = game.get("chunks")
 	if chunks != null:
 		chunks.forget_gap()
+	# Nor is that frame a freeze: the statistics count the frames under the pause menu too, and a browser tells of
+	# coming back here alone (Main's notifications do elsewhere).
+	var perf = game.get("perf")
+	if not on and perf != null:
+		perf.away()
 	Journal.info("app", "sent to the background: muted" if on else "back from the background: sound on")
 	# The others see it before a hidden page stops drawing frames (PresenceWatch).
 	var presence = game.get("presence")

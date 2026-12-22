@@ -1,5 +1,5 @@
 extends "res://src/client/main_world.gd"
-## The game's scene, part 5 (see main.gd): the frame's helpers: the world made while
+## The game's scene, part 5 (see main.gd): the frame's helpers: the frames counted, the world made while
 ## paused and the server's budget, the body set off in a vessel, footprints, frame statistics.
 
 
@@ -35,6 +35,20 @@ var _measured: Array[RID] = []
 var _still_size := Vector2i.ZERO
 
 
+## The frame before is over: the statistics take its time and what its parts took. By the tree's signal, first of all in
+## every frame, not from Main's own one (_process), which the game's pause stops: the statistics go on under its menu.
+func _count_frame() -> void:
+	# The tree's signal, so it also comes in the frame a restart takes this scene out.
+	if not is_inside_tree():
+		return
+	if host != null:
+		# What the server's loop spent making the world in a paused frame, which Main's own one has not taken (_world_made).
+		perf.add("world", host.runner.spent_us)
+	perf.add_frame(get_process_delta_time())
+	if get_tree().paused:
+		perf.mark(PerfPanel.PAUSE)
+
+
 ## While the game is paused (its menu open) the world goes on being made and built
 ## around the player, so less is left to build when the game goes on (see
 ## ChunkStreamer.paused, Runner).
@@ -47,15 +61,21 @@ func _build_while_paused() -> void:
 		presence.step()
 	if team != null:
 		team.step()
-	if get_tree().paused and link.socket != null:
+	if not get_tree().paused:
+		return
+	# Noted by part, as Main's own frame notes its work: a freeze under the menu tells what took it too.
+	var t := Time.get_ticks_usec()
+	if link.socket != null:
 		# The server goes on: what it sends is taken while the game here is paused.
 		link.socket.poll()
-	if not get_tree().paused or not ready_to_play or world == null:
+		t = perf.note("net", t)
+	if not ready_to_play or world == null:
 		return
 	chunks.paused = true
 	chunks.run_jobs(_world_made())
 	chunks.update_caps()
 	_budget_server()
+	perf.note("chunks", t)
 
 
 ## Behind a system window over the paused game on this device (a server's world goes on) the 3D view is not drawn
