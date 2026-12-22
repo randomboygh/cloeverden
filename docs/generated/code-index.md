@@ -811,6 +811,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/bench_gen.gd`: Times generating a world: finding the spawn, then each stage of the chunks around it, then a square of `size` chunks at once. godot --headless --path . --script res://tools/bench_gen.gd [size]
 - `tools/bench_mesh.gd`: Times building the meshes and plants of 16 by 16 chunks around the spawn: godot --headless --path . --script res://tools/bench_mesh.gd
 - `tools/bench_turn.gd`: Times what a turn of the camera costs at once: fitting the culling boxes of every chunk shown to the views on the way (CameraRig._aim), and the frames of the glide. godot --headless --path . --script…
+- `tools/browser_game.mjs`: The exported web build in headless Chrome, played by the keyboard: what tools/perf_browser.mjs (the CI job `phone`) and tools/long_session.mjs (the nightly long session) share.
 - `tools/build_info.py`: Writes build_info.json for the client: version, commit, date and the recent changes.
 - `tools/cave_map.gd`: Draws the caves of a patch of land to judge their shape: godot --headless --path . --script res://tools/cave_map.gd -- <file.png> [cells] [seed] [place] [settings] Left: from above, each column…
 - `tools/content_cache.gd`: Parses every mod's YAML file under content/ and writes them to Content.PARSED (md5 of a file's text → its value, each file's path → that md5: an exported game looks its built-in files up by their…
@@ -824,6 +825,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/lang_check.py`: The phrases of the game and what each language lacks (decisions 183, 186, src/shared/content/lang.gd).
 - `tools/library_check.py`: Report on the order of the Claude project's library (never deletes or moves anything).
 - `tools/lint.py`: Fast checks of the repository that need no Godot, a second or two (CI's `lint` job):
+- `tools/long_session.mjs`: A long game in the browser, for what grows with the time played: the exported web build walks for half an hour in headless Chrome (.github/workflows/nightly.yml, every night on main's newest build).
 - `tools/make_cat.py`: Draws the wild cat's sheet, content/animals/cat/sprites/creatures/cat.png.
 - `tools/make_creatures.py`: Draws the animals' pictures: content/animals/<bundle>/sprites/creatures/<sprite>.png.
 - `tools/make_curio_art.py`: Draws the pictures of the curiosities: the ground plants mimosa (open, and folded as someone passes), giant puffball, sundew (its dew glints: texels of alpha DEW, see grass.gdshader) and evening…
