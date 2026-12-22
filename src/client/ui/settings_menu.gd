@@ -2016,7 +2016,7 @@ func _add_weeks(weeks: Array) -> void:
 			var cut := line.find(" ")
 			var icon := line.substr(1, cut - 1) if cut > 0 else line.substr(1)
 			var title := line.substr(cut + 1).strip_edges() if cut > 0 else ""
-			list.add_child(Kit.section(icon if UiStyle.ICONS.has(icon) else "star", title, title))
+			list.add_child(Kit.section(icon if UiStyle.has_icon(icon) else "star", title, title))
 		elif first or not line.begins_with("- "):
 			list.add_child(_paragraph(line, ink))
 		else:

@@ -567,7 +567,7 @@ func _lists_page() -> void:
 	_caption("[button_column_with_arrows]")
 	var column := ScrollColumn.new(28)
 	var buttons := []
-	var names: Array = UiStyle.ICONS.keys().slice(0, 12)
+	var names: Array = load(UiStyle.LATER).ICONS.keys().slice(0, 12)
 	for n: String in names:
 		var b := TabRow.icon_button(UiStyle.icon(n), n, say.bind(n))
 		b.custom_minimum_size = Vector2(28, 26)

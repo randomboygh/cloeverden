@@ -2034,12 +2034,12 @@ func _make_chest_grids() -> void:
 func _chest_line(e: Dictionary) -> Dictionary:
 	var rec: Dictionary = Items.get_item(e.item)
 	var kind: String = rec.get("prop", "none")
-	if not UiStyle.ICONS.has(kind):
+	if not UiStyle.has_icon(kind):
 		kind = rec.get("icon", "none")
 	# A raft's or boat's cargo (or one in the bag): a boat under sail.
 	if e.has("vessel") or int(rec.get("cargo", 0)) > 0:
 		kind = "boat"
-	if not UiStyle.ICONS.has(kind):
+	if not UiStyle.has_icon(kind):
 		kind = "chest" if Items.bag_slots(e.item) <= 0 else "sack"
 	# A chest made by hand names its maker (Marks).
 	var title := Lang.t(Items.title(e.item))

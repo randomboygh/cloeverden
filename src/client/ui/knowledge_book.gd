@@ -1309,7 +1309,7 @@ static func record_picture(rec: Dictionary, none := "") -> Texture2D:
 
 ## Interface icon or picture of the body's state `name` at twice its size, kept.
 static func ui_picture(name: String) -> Texture2D:
-	if name in ItemIcons.UI and not UiStyle.ICONS.has(name):
+	if name in ItemIcons.UI and not UiStyle.has_icon(name):
 		var key_ui := "@ui:" + name
 		if not _pictures.has(key_ui):
 			var pic: Image = load(ItemIcons.ui_path(name)).get_image().duplicate()
@@ -1317,7 +1317,7 @@ static func ui_picture(name: String) -> Texture2D:
 			pic.resize(pic.get_width() * 2, pic.get_height() * 2, Image.INTERPOLATE_NEAREST)
 			_pictures[key_ui] = UiAtlas.add(pic, "book:" + key_ui)
 		return _pictures[key_ui]
-	if not UiStyle.ICONS.has(name):
+	if not UiStyle.has_icon(name):
 		name = "ask"
 	var key := "@" + name
 	if not _pictures.has(key):
