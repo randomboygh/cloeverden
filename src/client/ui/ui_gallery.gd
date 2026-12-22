@@ -3,7 +3,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## each working when tapped (the user's ask 2026-11-11), so a change to a shared piece
 ## (the UI kit in src/client/ui/kit/, UiStyle, TabRow, HotbarSlot, FactChips, IconTabs,
 ## ScrollColumn, the dots) is seen at once in all its looks, on a phone too. It is made of the kit
-## itself: a KitWindow, Kit's buttons and fields, TwoTap, ChoiceRows, SlotStrip, FadingList, HoldList. Opened from «Тестирование» →
+## itself: a KitWindow, Kit's buttons and fields, TwoTap, ChoiceRows, SlotStrip, FadingList, HoldList, HoldButton,
+## StateButton, FoldStrip, NotchPanel. Opened from «Тестирование» →
 ## «Отладка» (SettingsMenu), over a shade of the screen; «Закрыть» or Escape closes it.
 ## The line under the tabs' page tells what the last tap did. Nothing here changes the
 ## game: the rows' values, the weight and the slots' choice live in the window only.
@@ -15,6 +16,10 @@ const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
+const HoldButton := preload("res://src/client/ui/kit/hold_button.gd")
+const StateButton := preload("res://src/client/ui/kit/state_button.gd")
+const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
+const NotchPanel := preload("res://src/client/ui/kit/notch_panel.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
 const Callouts := preload("res://src/client/ui/kit/callouts.gd")
@@ -595,6 +600,37 @@ func _lists_page() -> void:
 	held.light_row(0)
 	held.picked.connect(_held_picked)
 	_list.add_child(held)
+	# A button that does its thing by a tap and lists its other ways by a hold (HoldButton), and those of several
+	# states (StateButton): lit but for the first state, or never lit.
+	_caption("[buttons_of_several_states]")
+	var holds := _flow()
+	var drop := HoldButton.new(UiStyle.icon("drop_all"), "[drop_all]")
+	drop.layer = self
+	drop.rows = func() -> Array: return [[UiStyle.icon("drop_one"), "[drop_one]"], [UiStyle.icon("drop_all"), "[drop_all]"]]
+	drop.tapped.connect(say.bind("[drop_all]"))
+	drop.chosen.connect(func(i: int) -> void: say(["[drop_one]", "[drop_all]"][i]))
+	holds.add_child(drop)
+	for sample: Array in [[[["lock_off", "[lock_off]"], ["lock_row", "[lock_the_first_row]"], ["lock_liked", "[lock_the_favourites]"]], 0],
+			[[["sort_kind", "[sort_by_kind]"], ["sort_weight", "[sort_by_weight]"], ["sort_quality", "[sort_by_quality]"]], -1]]:
+		var states: Array = sample[0].map(func(s: Array) -> Array: return [s[0], s[1], s[1]])
+		var b := StateButton.new(states, sample[1])
+		b.layer = self
+		b.turned.connect(func(k: int) -> void:
+			b.show_state(k)
+			say(states[k][1]))
+		holds.add_child(b)
+	# A strip that folds what is under it (FoldStrip), its buttons at its end.
+	_caption("[a_strip_that_folds]")
+	var strip := FoldStrip.new("chest", Items.title("tools:chest"))
+	strip.tell("3/24")
+	strip.add_button("to_chest_all", "[move_everything_to_the_chest]", say.bind("[move_everything_to_the_chest]"))
+	strip.add_button("from_chest_all", "[take_everything_from_the_chest]", say.bind("[take_everything_from_the_chest]"))
+	_list.add_child(strip)
+	var under := UiStyle.label("[what_the_strip_folds]", UiStyle.MUTED)
+	_list.add_child(under)
+	strip.turned.connect(func(on: bool) -> void:
+		strip.show_open(on)
+		under.visible = on)
 
 
 func _held_picked(id: String) -> void:
@@ -676,6 +712,16 @@ func _look_page() -> void:
 			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		p.add_child(l)
 		row.add_child(p)
+	# Buttons of the window itself in the corner of a panel, which goes round them (NotchPanel).
+	_caption("[a_panel_with_a_cut]")
+	var corner := HBoxContainer.new()
+	corner.add_theme_constant_override("separation", -2)
+	for icon: String in ["lock_row", "sort_kind"]:
+		corner.add_child(TabRow.icon_button(UiStyle.icon(icon), icon, say.bind(icon)))
+	var cut := NotchPanel.new(corner)
+	cut.head.add_child(UiStyle.label("[heading]"))
+	cut.rows.add_child(UiStyle.label("[what_the_panel_shows]", UiStyle.MUTED))
+	_list.add_child(cut)
 	_caption("[speech_balloon]")
 	row = _flow()
 	row.add_child(Kit.balloon(["[hello]"]))

@@ -47,7 +47,7 @@ player may cheat on the server, `cheats_may` [may, the setting, the clock's own 
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
 made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,
 [server.md](server.md) «Strangers in the dark»; the start of the world in the welcome (`start`), the seconds of the
-protection after a death in `fight` and the flag `SAFE` of `people`, told of those with a name only: version 24,
+protection after a death in `fight` and the flag `SAFE` of `people`, told of those with a name only: version 25,
 [territory/respawn-pvp.md](../territory/respawn-pvp.md)), a line to the team (`team_chat`) — to all its members in the
 world; in `heard` the fourth field is «said to the team», in `person` the fourth is «in my team». Land (Т2, Т3):
 the requests `land_paint`, `land_rights`, `land_color`, the events `claims`, `squares`, `land`. PvP (Т5): the
@@ -131,4 +131,9 @@ length up to `CHAT_MAX` 160.
   their stacks of the same thing first (`_chests_beyond`, `Inventory.move_slot_to`): 0 things moved (the
   window's «The chest is full») only when every chest near is full. A store of another kind that the player chose (a bait
   into a trap, juice into a fermenting barrel) takes all it has room for first, only the rest goes on into the chests
-  (`_turns`). Loads only `src/shared/`.
+  (`_turns`). `bag_spread` puts each stack from the slot asked on into the nearest of those ordinary chests
+  (`_plain_chests`) that holds its like, onto its stacks, then into its free slots, the rest into the next that has it
+  (`Inventory.spread_to`), or, a store named (a strip's own button in the bag window), into that one alone; the favourites
+  it brings, a bag with things in it and, unless it asks for them too, the tools (the bag's kind, `Items.category`) stay;
+  the reply is [item id → how many went, the ids of which some found no room]. `bag_all` may bring favourites that stay as
+  well (the bag window's lock). Loads only `src/shared/`.

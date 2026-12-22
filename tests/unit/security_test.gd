@@ -475,6 +475,7 @@ var far_ghost: Vector3i
 func _test_requests() -> void:
 	_test_requests_paced()
 	_test_requests_far_plan()
+	_test_requests_spread()
 	_test_requests_free_items()
 	_test_requests_far_raft()
 	_test_requests_signs()
@@ -588,6 +589,41 @@ func _test_requests_far_plan() -> void:
 		"nor one the player has not opened (the building skill under its level)")
 	_check(req._rule(Protocol.PLAN_BLUEPRINT, [Vector3i(-1000000000, 2, -1000000000), "core:hut", 0, false, 1, {}, false,
 		false]) == 0, "nor one far away")
+
+
+func _test_requests_spread() -> void:
+	# The bag spread over the chests near (Protocol.BAG_SPREAD, decision 236): its favourites are a list anyone may send.
+	var stone := "resources:stone"
+	var chest = p[0].placed.put("tools:chest", Vector3i(10, 2, 10)).items
+	chest.add(stone, 1)
+	var kept: Dictionary = a.inventory.to_dict()
+	a.inventory.slots.fill(null)
+	a.inventory.slots[0] = [stone, 5]
+	var refused := true
+	for args: Array in [[], [0], [0, []], ["0", [], false], [0.0, [], false], [0, "resources:stone", false], [0, {}, false],
+			[0, null, false], [0, [], 1], [0, [], null], [0, [], false, 1]]:
+		refused = refused and req._rule(Protocol.BAG_SPREAD, args) == null
+	for args: Array in [[null, Vector3i(10, 2, 10), 0, "resources:stone"], [null, Vector3i(10, 2, 10), 0, {}],
+			[null, Vector3i(10, 2, 10), 0, null], [null, Vector3i(10, 2, 10), 0, [], 1]]:
+		refused = refused and req._rule(Protocol.BAG_ALL, args) == null
+	_check(refused and chest.count(stone) == 1, "a spread of the bag whose parts are not a slot, a list and a bool is refused, and so is "
+		+ "«all into the chest» with favourites that are no list")
+	for store: Variant in [null, 1.5, true, {}, [], "resources:stone", "-1", 99, -1, Vector3i(90, 2, 90), Vector3i(10, 3, 10), Vector3(10, 2, 10)]:
+		refused = refused and req._rule(Protocol.BAG_SPREAD, [0, [], false, store]) == null
+	_check(refused and a.inventory.count(stone) == 5 and chest.count(stone) == 1, "and so is one into a store there is none of, or out of reach")
+	_check(req._rule(Protocol.BAG_SPREAD, [1 << 62, [], true]) == [{}, []] and a.inventory.count(stone) == 5,
+		"from a slot past the bag's last it puts nothing away")
+	var junk := []
+	for i in 10000:
+		junk.append([i, null, {"x": i}, "x%d" % i][i % 4])
+	junk.append(stone)
+	_check(req._rule(Protocol.BAG_SPREAD, [-(1 << 62), junk, false]) == [{stone: 5}, []] and chest.count(stone) == 6 and a.inventory.count(stone) == 0,
+		"its favourites are cut to a few ids, and a slot counted from the end is the first: each stack goes once")
+	a.inventory.slots[0] = [stone, 5]
+	_check(req._rule(Protocol.BAG_ALL, [null, Vector3i(10, 2, 10), -(1 << 62), junk]) == 5 and chest.count(stone) == 11,
+		"and so are those of «all into the chest»")
+	a.inventory.from_dict(kept)
+	p[0].placed._remove(p[0].placed.at(Vector3i(10, 2, 10)))
 
 
 func _test_requests_free_items() -> void:

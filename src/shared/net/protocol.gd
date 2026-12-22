@@ -44,8 +44,9 @@ extends RefCounted
 ## 21: what the player's game keeps its map of the world under (the welcome's `map`), and the chunks told whole (SEEN).
 ## 22: what a server tells of itself before the hello (ABOUT) and its message of the day (MOTD).
 ## 23: whose a tame animal is and how it is kept (TAME), and what is asked of it (TEND).
-## 24: the peaceful circle: the welcome's `start`, the protection after a death in FIGHT, flag SAFE in PEOPLE.
-const VERSION := 24
+## 24: the bag spread over the chests near (BAG_SPREAD), and the ids BAG_ALL leaves in the bag.
+## 25: the peaceful circle: the welcome's `start`, the protection after a death in FIGHT, flag SAFE in PEOPLE.
+const VERSION := 25
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -351,8 +352,13 @@ const REDYE_THING := "redye_thing"
 const BAG_PUT := "bag_put"
 ## Moves a stack from a bag or a chest into another: [from, i, to] (Inventory.move_slot).
 const BAG_MOVE := "bag_move"
-## Moves every stack from a slot on into another bag or chest: [from, to, first] (Inventory.move_all).
+## Moves every stack from a slot on into another bag or chest: [from, to, first, favourites?] (Inventory.move_all_to;
+## favourites: the item ids which stay, at most Inventory.FAVOURITES_MAX taken).
 const BAG_ALL := "bag_all"
+## Spreads the player's bag from a slot on over the ordinary chests near where the same things lie already, or over the
+## one store named alone: [first, favourites, whether the tools go too, store?] (Inventory.spread_to; favourites as for
+## BAG_ALL); what went (item id -> how many) and the ids of which some found no room there.
+const BAG_SPREAD := "bag_spread"
 ## Sorts a bag or a chest from a slot on: [where, by, first, favourites?] (Inventory.sort; favourites: the item
 ## ids whose stacks go first, at most Inventory.FAVOURITES_MAX taken).
 const SORT := "sort"
