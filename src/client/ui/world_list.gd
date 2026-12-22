@@ -125,9 +125,7 @@ func layout(screen: Vector2) -> void:
 ## then the rest, each part the one saved last first, then the demo world.
 func _fill() -> void:
 	var was: Dictionary = worlds[picked] if picked >= 0 and picked < worlds.size() else {}
-	for c in _rows.get_children():
-		c.queue_free()
-		_rows.remove_child(c)
+	Kit.clear(_rows)
 	_bins.disarm()
 	_picks.clear()
 	var stars: Array = game.settings.favorite_worlds()

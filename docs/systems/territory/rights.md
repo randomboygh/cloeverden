@@ -25,6 +25,9 @@ Part of [Teams and territory](../territory.md). Rights, protection, the post, co
   `Territory.cell_of`: the first of those cells in another's claim). Setting one down or moving it takes the right at each
   cell it will fill and at its corner (`_may_stand`), so nothing of it hangs over a border. For a ghost thing of a
   blueprint the same is `Plans.lets_thing`; the client asks `Land.may_build_on`.
+- On a server the land by the start is built on and dug by nobody and its camp taken by nobody, whoever holds a claim
+  there (`Territory.may`, `Placed.lets`; the owners' rights alone are `Territory.owner_lets`):
+  [respawn-pvp.md](respawn-pvp.md), the peaceful circle.
 - The request `land_rights` [the team's mask, the others' mask]. The caption on entering another's land lists
   what may be done there (`Land.may_here`).
 

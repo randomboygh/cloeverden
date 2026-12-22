@@ -228,11 +228,13 @@ func _join_world() -> void:
 	freeze_log.watch()
 	_build_scene()
 	player.position = welcome.at
+	land.take_start(welcome.get("start"))
 	save.player_placed = true
 	settings.apply()
 	mirror.replay()
 	gen.home = chunks._player_chunk()
 	mirror.send_input()
+	peace_view.look()
 	chunks.prepare(gen)
 	loading_stage = ""
 	_stages_done = _stages_count

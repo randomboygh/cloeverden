@@ -225,7 +225,7 @@ func open_server_card() -> void:
 
 ## What the card of the server says as things stand (ServerCard.stamp).
 func _server_says() -> String:
-	return ServerCard.stamp(game.link.server_title(), game.rules.pvp, game.rules.newcomer_minutes, game.link.motd)
+	return ServerCard.stamp(game.link.server_title(), game.rules.pvp, game.rules.newcomer_minutes, game.link.motd, game.rules.peace_radius)
 
 
 ## The card of the server the player is on, made as its turn comes: with what is new to them alone, or whole the first
@@ -242,6 +242,7 @@ func _server_card() -> Control:
 	card.motd = link.motd
 	card.pvp = game.rules.pvp
 	card.newcomer = game.rules.newcomer_minutes
+	card.circle = game.rules.peace_radius
 	card.mine = game.team.protected > 0
 	card.rules = _server_card_whole or news[0] or not news[1]
 	card.fresh = news[1] and seen != ""
@@ -408,7 +409,7 @@ func _on_bag_shown() -> void:
 	# Only the bag and the hints of the keys change (2026-11-14 audit WA-063: the whole HUD
 	# was laid out).
 	if bag.visible:
-		bag.fit(size)
+		bag.fit()
 		close_cards()
 	else:
 		paint_news()
@@ -663,6 +664,33 @@ func _on_land_entered(claim: Dictionary, own: bool) -> void:
 			[claim.get("name", ""), rights]))
 
 
+## The player walked into the peaceful circle round the start (`inside`) or out of it: what holds there, and how
+## long a newcomer or one just back to life is still safe outside. On a server with no fights only the land in it
+## is told of.
+func _on_peace_crossed(inside: bool) -> void:
+	var team = game.team
+	if team.pvp == "off":
+		if inside:
+			toast("[peace_circle_in_calm]")
+	elif inside:
+		toast("[peace_circle_in]")
+	elif team.protected > 0:
+		toast(Lang.line("[peace_circle_out_newcomer]", [team.protected]))
+	elif team.shield > 0:
+		toast(Lang.line("[peace_circle_out_shield]", [team.shield]))
+	else:
+		toast("[peace_circle_out]")
+
+
+## The protection after coming back to life began (`on`) or is over: run out, or given up by the player's own blow,
+## shot or theft (Fights.drop_shield). Dying again ends it too, with nothing to tell.
+func _on_shield_changed(on: bool) -> void:
+	if on:
+		toast(Lang.line("[nobody_hits_you_for]", [game.team.shield]))
+	elif not game.character.is_dead():
+		toast("[protection_after_death_over]")
+
+
 ## Opens the inventory window on the tab «Команда» (on a server).
 func open_team() -> void:
 	close_cards()
@@ -713,7 +741,6 @@ func open_settings(page: String) -> void:
 	settings_menu().move_to_front()
 	raise_system(settings_window)
 	settings_window.open(page)
-	settings_window.fit(size)
 
 
 ## Whether «Книга знаний» is shown now.
@@ -866,21 +893,13 @@ func _build_menu() -> void:
 	_shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_shade.visible = false
 	add_child(_shade)
-	menu_panel = _panel(self)
+	menu_panel = PauseMenu.new(self)
 	menu_panel.visible = false
 	menu_panel.add_to_group(SYSTEM_MENU)
+	add_child(menu_panel)
 	# A game window lifts itself when it opens or refits (KitWindow.fit, the music window's
 	# dock): the pause and what it opens are lifted back over it (keep_system_on_top).
 	child_order_changed.connect(_ask_system_on_top)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
-	menu_panel.add_child(box)
-	box.add_child(Kit.title("[pause]"))
-	_menu_buttons["resume"] = _add_menu_button(box, "[continue]", toggle_menu)
-	_menu_buttons["settings"] = _add_menu_button(box, "[settings]", open_settings.bind("settings"))
-	_menu_buttons["test"] = _add_menu_button(box, "[testing]", open_settings.bind("test"))
-	_menu_buttons["server"] = _add_menu_button(box, "[server_name]", _to_server)
-	_menu_buttons["main"] = _add_menu_button(box, "[main_menu]", _to_main_menu)
 
 
 ## System window `c` was opened now (the pause, the settings): it stands over the others shown
@@ -966,14 +985,13 @@ func _update_menu() -> void:
 	if not menu_panel.visible:
 		return
 	# Tests and tools play without the main menu.
-	_menu_buttons["main"].visible = game.menu != null
+	menu_panel.buttons.main.visible = game.menu != null
 	# In the developer mode, or on a server that lets the player cheat.
-	_menu_buttons["test"].visible = game.settings.testing_here()
+	menu_panel.buttons.test.visible = game.settings.testing_here()
 	# The window of the server made here (ServerLink.hosted), the world going on meanwhile.
-	_menu_buttons["server"].visible = game.menu != null and game.link.hosted != null
+	menu_panel.buttons.server.visible = game.menu != null and game.link.hosted != null
 	paint_news()
-	menu_panel.reset_size()
-	menu_panel.position = ((size - menu_panel.size) * 0.5).floor()
+	menu_panel.fit()
 
 
 ## The novelty marks' dots on the way to the marked parts (NewsMarks): the menu button and the
@@ -986,9 +1004,9 @@ func paint_news() -> void:
 		NewsMarks.paint(book_button, "hud/book")
 		NewsMarks.paint(book_button, "book", "dot")
 	var ways := {"settings": "settings", "server": "host"}
-	for k: String in ways:
-		if _menu_buttons.has(k):
-			NewsMarks.paint(_menu_buttons[k], ways[k], "dot")
+	if menu_panel != null:
+		for k: String in ways:
+			NewsMarks.paint(menu_panel.buttons[k], ways[k], "dot")
 
 
 ## Whether a tap at `screen_pos` (screen pixels) is on or within SAFE_ZONE of the

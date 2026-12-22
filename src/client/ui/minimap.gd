@@ -214,6 +214,7 @@ func _init() -> void:
 	add_child(_ground)
 	_land = MapFrame.ground_layer(func(l: Control) -> void:
 		draw_land(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0)
+		draw_peace(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0)
 		draw_trail(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0), CORNER, true)
 	add_child(_land)
 	_top = MapFrame.Layer.new(_draw_top)
@@ -904,6 +905,21 @@ func draw_banners(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float,
 		canvas.draw_rect(Rect2(foot + Vector2(0, -5) * k, Vector2(1, 6) * k), UiStyle.DARK_INK.lightened(0.25))
 		canvas.draw_rect(Rect2(foot + Vector2(1, -5) * k, Vector2(4, 2) * k),
 			land.color(claim) if was < 0 else UiStyle.LAND_COLORS[was])
+
+
+## Draws the border of the peaceful circle round the start (Land.peace) over a map drawn as draw_ground does: a
+## thin light ring.
+func draw_peace(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) -> void:
+	if land == null or not land.peace.on() or not shows("land"):
+		return
+	var r: float = land.peace.radius()
+	var was := Vector2.INF
+	var points := maxi(16, ceili(TAU * r / STEP * zoom * 1.2))
+	for i in points:
+		var p := to_screen(land.peace.spots[0] + Vector2.from_angle(TAU * i / points) * r, rect, centre, zoom)
+		if p != was and rect.has_point(p):
+			canvas.draw_rect(Rect2(p, Vector2.ONE), Color(UiStyle.INK, 0.9))
+		was = p
 
 
 ## Draws the land claimed over a map drawn as draw_ground does: each square of the

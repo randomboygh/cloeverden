@@ -306,6 +306,10 @@ const int CONTOUR_STEPPED = 512;
 // user's pick, 2026-12-22).
 const float CONTOUR_DARK = 0.57;
 const float CONTOUR_LIT = 0.78;
+// Toward a torch, a fire or a lamp the line gleams in its light: the thing's own colour and this much more (linear),
+// so a dark thing shows its shape at night and a pale one hardly gets brighter.
+const float CONTOUR_OWN = 1.6;
+const float CONTOUR_GLEAM = 0.22;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -332,7 +336,8 @@ varying float glint;
 varying float snow_lit;
 // On a snowdrift: xz the way its facet leans (world, the length its steepness, see the
 // fragment's drifts), y 1; zero elsewhere. light() shades the side turned from a torch or
-// a fire by it (the mesh's normals point up).
+// a fire by it (the mesh's normals point up). On a strip of the contour: xz the way out of
+// the thing over its edge, y 2 along a side, 3 along a top; light() makes it gleam by it.
 varying vec3 drift_lean;
 
 // Whether the rock's section ends at the cell beside, `q` the same point of its face a
@@ -572,6 +577,9 @@ void vertex() {
 		// Softer on the side of the sun or the moon (sun_view, on the ground).
 		vec2 light_way = right * sun_view.x + view_up * sun_view.y;
 		COLOR.rgb *= mix(CONTOUR_DARK, CONTOUR_LIT, smoothstep(0.0, 0.2, dot(unseen.xz, light_way) / max(length(light_way), 0.001)));
+		// For the lamps' light (drift_lean).
+		UV = unseen.xz;
+		packed.y = top ? 3.0 : 2.0;
 		// No top, so no snow, hoarfrost or fallen leaves lie on it; and it is cut away with the voxels it runs along,
 		// not with the cell past their edge.
 		world_normal = vec3(-view_up.x, 0.0, -view_up.y);
@@ -1630,7 +1638,7 @@ void fragment() {
 	}
 	// Only a drift: the foot's shade below fell on every thing of voxels too (their UV is
 	// zero, far off a drift's middle), dithering a placed or held thing turquoise in sun.
-	drift_lean = vec3(0.0);
+	drift_lean = tile == NONE && (flag & CONTOUR) != 0 ? vec3(UV.x, packed.y, UV.y) : vec3(0.0);
 	if (is_drift(packed.x, UV)) {
 		// A snowdrift's relief is a soft shade baked into its vertex alpha, halved.
 		// In clear sun its shaded side goes turquoise blue like the snow's other shades.
@@ -1797,7 +1805,17 @@ void light() {
 				sun_att = 0.0;
 			}
 		}
-		vec3 lit = toon_light(NORMAL, to_light, LIGHT_COLOR, sun_att, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
+		// The contour takes a torch's or a fire's light as the better lit of the two faces at its edge; `gleam`: how far
+		// the unseen one is turned to it.
+		vec3 n = NORMAL;
+		float gleam = 0.0;
+		if (!LIGHT_IS_DIRECTIONAL && drift_lean.y > 1.5) {
+			vec3 back = (VIEW_MATRIX * vec4(drift_lean.x, 0.0, drift_lean.z, 0.0)).xyz;
+			n = drift_lean.y > 2.5 ? (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz : NORMAL;
+			gleam = dot(back, to_light);
+			n = gleam > dot(n, to_light) ? back : n;
+		}
+		vec3 lit = toon_light(n, to_light, LIGHT_COLOR, sun_att, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
 			light_stretch(INV_VIEW_MATRIX, LIGHT));
 		// Nor what a block stands between it and the light.
 		if (!LIGHT_IS_DIRECTIONAL && lit != vec3(0.0) && light_hidden(shear(world_pos),
@@ -1806,10 +1824,13 @@ void light() {
 		}
 		// A snowdrift's side turned from a torch or a fire in shade, the side toward it
 		// lit a little more (drift_lean; the user 2026-12-04).
-		if (!LIGHT_IS_DIRECTIONAL && drift_lean.y > 0.5 && lit != vec3(0.0)) {
+		if (!LIGHT_IS_DIRECTIONAL && drift_lean.y > 0.5 && drift_lean.y < 1.5 && lit != vec3(0.0)) {
 			vec2 way = (INV_VIEW_MATRIX * vec4(to_light, 0.0)).xz;
 			float toward = dot(drift_lean.xz, way / max(length(way), 0.001));
 			lit *= 1.0 + (toward > 0.0 ? DRIFT_LAMP_LIT * toward : DRIFT_LAMP_UNLIT * toward);
+		}
+		if (gleam > 0.0) {
+			lit *= mix(vec3(1.0), CONTOUR_OWN + CONTOUR_GLEAM / max(ALBEDO, vec3(0.002)), smoothstep(0.0, 0.5, gleam));
 		}
 		// Snow in clear sun: its shadows and the slopes turned from the sun get part of the
 		// way to the light of open flat ground (clouds' shadows still pass over it), the
