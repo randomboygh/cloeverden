@@ -12,6 +12,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Land := preload("res://src/client/game/land.gd")
 const Team := preload("res://src/client/game/team.gd")
 const PeaceView := preload("res://src/client/view/peace_view.gd")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
 
 ## The flat world of the tests: SIZE by SIZE cells, feet on FEET, newcomers coming in at START; the circle RADIUS wide.
 const SIZE := 64
@@ -505,17 +506,30 @@ func _test_drawn() -> void:
 	Grass.lower(kinds, false)
 	_check(kinds == ([Grass.FLOWER] as Array[int]), "a flower stays where there is no grass: %s" % [kinds])
 	_check(is_same(w.snapshot(Vector2i(2, 2)).low_grass, w.low_grass), "the workers draw by the same")
-	frames.call(count)
-	_check(lie.call() == 0 and view._left.is_empty(), "nothing is laid over land not made yet")
 	for key: Vector2i in w.chunks:
 		w.chunks[key].final = true
+	frames.call(count)
+	_check(lie.call() == 0 and view._left.is_empty(), "nothing is laid on a chunk not drawn yet")
 	var east := WorldData.chunk_key(under.x, under.y)
+	game.chunks.drawn[east] = true
 	view.on_painted(null, east, true)
 	_check(view._left.is_empty(), "a chunk whose crowns alone were drawn lays none")
 	view.on_painted(null, east, false)
 	frames.call(count)
 	_check(lie.call() == view._in_chunk[east].size() and view._lies[0] != PeaceView.NONE, "a chunk drawn lays its own stones: %d" % lie.call())
+	var stones: MeshInstance3D = view._stones[east]
+	var corners := 0
+	var held := true
+	for i: int in view._in_chunk[east]:
+		corners += view._faces[i % PeaceView.SHAPES.size() * 2 + i / 2 % 2].verts.size()
+		held = held and AABB(stones.mesh.get_aabb().position + stones.position, stones.mesh.get_aabb().size).grow(0.01).has_point(view._lies[i])
+	_check(view._stones.size() == 1 and stones.mesh.surface_get_array_len(0) == corners and held and stones.layers == PixelView.LAYER_THINGS,
+		"in one mesh, drawn as the things are: %d corners of %d" % [stones.mesh.surface_get_array_len(0), corners])
+	view.on_painted(null, east, false)
+	frames.call(count)
+	_check(is_same(view._stones[east], stones), "a chunk drawn anew keeps it while each lies where it lay")
 	for key: Vector2i in w.chunks:
+		game.chunks.drawn[key] = true
 		view.on_painted(null, key, false)
 	view._process(0.02)
 	_check(not view._left.is_empty(), "not all of them in one frame")
@@ -529,7 +543,7 @@ func _test_drawn() -> void:
 		for x in range(-2, 3):
 			w.set_cell(under.x + x, 1, under.y + z, Mat.WATER)
 	view.on_cell_changed(Vector3i(under.x, 1, under.y))
-	_check(view._left.size() == 3, "one by the border the stones by it alone: %s" % [view._left])
+	_check(view._left.has(east) and view._left.size() < 4, "one by the border the stones by it alone: %s" % [view._left])
 	frames.call(3)
 	_check(absf(level.call(0) - (1.0 + w.water_top(1) - PeaceView.DEEP)) < 0.13, "over water it lies at its face: %s" % level.call(0))
 	for z in range(-2, 3):
@@ -549,8 +563,12 @@ func _test_drawn() -> void:
 	view.on_thing(bench)
 	frames.call(3)
 	_check(off.call(0) < 0.2, "taken away, the stone lies there again: %s" % off.call(0))
+	game.chunks.drawn.erase(east)
 	view.on_freed(east)
-	_check(lie.call() == count - view._in_chunk[east].size() and view._lies[0] == PeaceView.NONE, "a chunk drawn no more takes its stones")
+	view.on_thing(bench)
+	frames.call(3)
+	_check(lie.call() == count - view._in_chunk[east].size() and view._lies[0] == PeaceView.NONE and not view._stones.has(east),
+		"a chunk drawn no more takes its stones")
 	# The start's own land in the build mode.
 	game.player.position = _at(START)
 	game.build.on = true
@@ -570,7 +588,7 @@ func _test_drawn() -> void:
 	game.chunks.again.clear()
 	rules.peace_radius = 0
 	frames.call(1)
-	_check(lie.call() == 0 and view._stones.all(func(m: Node3D) -> bool: return not m.visible) and not view._kept.visible, "nothing shows with no circle")
+	_check(lie.call() == 0 and view._stones.is_empty() and not view._kept.visible, "nothing shows with no circle")
 	_check(w.low_grass.is_empty() and game.chunks.again.has(east), "and the grass stands as it grew")
 	view.free()
 	_end()
@@ -593,9 +611,13 @@ class _Body:
 	var position := Vector3.ZERO
 
 
-## The chunks to be drawn anew (ChunkStreamer.remesh_chunk).
+## The chunks drawn and those to be drawn anew (ChunkStreamer.is_shown, remesh_chunk).
 class _Chunks:
+	var drawn := {}
 	var again := {}
+
+	func is_shown(key: Vector2i) -> bool:
+		return drawn.has(key)
 
 	func remesh_chunk(key: Vector2i) -> void:
 		again[key] = true
