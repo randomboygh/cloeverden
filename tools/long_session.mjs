@@ -12,7 +12,8 @@
 //   meanwhile): the middle one of the later half against the middle one of the earlier, as growth an hour (MEASURES);
 // - the engine's memory is counted block by block (WATCH_MEMORY): by the length of its heap a leak would show only once
 //   the hundred megabytes that lie free inside it are used up. The sizes of the blocks that grew name the leak: the
-//   engine's physics, two hundred and forty never freed records a second, were found by them (2026-12-22);
+//   engine's physics, two hundred and forty never freed records a second, were found by them (2026-12-22). The video
+//   card's buffers are told by their sizes too: a storm's fifty branches lying round the start were found so;
 // - the developer mode is on, for its switches (SETTINGS): a day of four minutes, no hunger, cold or beasts, and nothing
 //   in the way of the walk;
 // - nothing is drawn (NULL_DRAW): what a video card holds beyond the engine's own count, only a device tells.
@@ -95,6 +96,7 @@ const TABLE = [
   ['its heap, MB', (row) => row.length.toFixed(0)],
   ['page, MB', (row) => row.page.toFixed(1)],
   ['video, MB', (row) => row.video.toFixed(1)],
+  ['its textures, MB', (row) => row.textures.toFixed(1)],
   ['objects', (row) => row.objects],
   ['nodes', (row) => row.nodes],
   ['GL objects', (row) => row.gl],
@@ -166,6 +168,24 @@ const WATCH_MEMORY = () => {
     gl[`create${kind}`] = function (...args) { alive[kind] += 1; return make.apply(this, args); };
     gl[`delete${kind}`] = function (it) { if (it) alive[kind] -= 1; return drop.call(this, it); };
   }
+  // What each buffer holds, in bytes. `glBuffers`: how many of them there are of each size.
+  const held = new Map();
+  const bound = {};
+  for (const [name, at] of [['bindBuffer', 0], ['bindBufferBase', 1], ['bindBufferRange', 1]]) {
+    const real = gl[name];
+    gl[name] = function (to, ...rest) { bound[to] = rest[at]; return real.call(this, to, ...rest); };
+  }
+  const { bufferData, deleteBuffer } = gl;
+  gl.bufferData = function (to, what, ...rest) {
+    held.set(bound[to], typeof what === 'number' ? what : rest[2] || what.byteLength);
+    return bufferData.call(this, to, what, ...rest);
+  };
+  gl.deleteBuffer = function (it) { held.delete(it); return deleteBuffer.call(this, it); };
+  window.glBuffers = () => {
+    const sizes = {};
+    for (const bytes of held.values()) sizes[bytes] = (sizes[bytes] || 0) + 1;
+    return sizes;
+  };
 };
 
 fs.mkdirSync(out, { recursive: true });
@@ -220,12 +240,14 @@ async function writeRow(minute) {
   await devtools.send('Runtime.discardConsoleEntries');
   await devtools.send('HeapProfiler.collectGarbage');
   const heap = await devtools.send('Runtime.getHeapUsage');
-  const { engine, gl } = await page.evaluate(() => ({ engine: window.engineMemory(), gl: window.glObjects }));
+  const { engine, gl, buffers } = await page.evaluate(() => (
+    { engine: window.engineMemory(), gl: window.glObjects, buffers: window.glBuffers() }));
   const row = {
     minute, off: Math.hypot(x - home[0], z - home[1]), x, z,
     engine: engine.used / 1e6, length: engine.length / 1e6, page: (heap.usedSize + heap.embedderHeapUsedSize + heap.backingStorageSize) / 1e6,
-    video: held(/video ([\d.]+) MB/), objects: held(/objects (\d+)/), nodes: held(/nodes (\d+)/), chunks: held(/chunks (\d+)/),
-    gl: Object.values(gl).reduce((sum, n) => sum + n, 0), frames, freezes: frames.over(FREEZE), kinds: gl, blocks: engine.blocks, sizes: engine.sizes,
+    video: held(/video ([\d.]+) MB/), textures: held(/textures ([\d.]+)/), objects: held(/objects (\d+)/),
+    nodes: held(/nodes (\d+)/), chunks: held(/chunks (\d+)/), gl: Object.values(gl).reduce((sum, n) => sum + n, 0),
+    frames, freezes: frames.over(FREEZE), kinds: gl, blocks: engine.blocks, sizes: engine.sizes, buffers,
   };
   rows.push(row);
   fs.appendFileSync(path.join(out, 'rows.jsonl'), `${JSON.stringify(row)}\n`);
@@ -273,13 +295,14 @@ function curve(values, least) {
   return values.map((value) => '▁▂▃▄▅▆▇█'[Math.round((value - low) / (high - low) * 7)]).join('');
 }
 
-// The sizes of the engine's blocks that hold more in the `later` laps than in the `earlier` ones, the most first.
-function blocksGrown(earlier, later) {
-  const count = (half, size) => middle(half.map((lap) => lap.sizes[size] || 0));
-  const sizes = new Set([...earlier, ...later].flatMap((lap) => Object.keys(lap.sizes)));
-  return [...sizes].map((size) => [size, count(later, size) - count(earlier, size)])
+// The sizes that `kind` of a row (how many there are of each size) holds more of in the `later` laps than in the
+// `earlier` ones, the most first.
+function grown(kind, earlier, later) {
+  const count = (half, size) => middle(half.map((lap) => lap[kind][size] || 0));
+  const sizes = new Set([...earlier, ...later].flatMap((lap) => Object.keys(lap[kind])));
+  return [...sizes].map((size) => [size, count(later, size) - count(earlier, size)]).filter(([, more]) => more > 0)
     .sort(([a, m], [b, n]) => b * n - a * m).slice(0, 8)
-    .map(([size, more]) => `${size} bytes ×${more.toFixed(0)} (${(size * more / 1e6).toFixed(2)} MB)`).join(', ');
+    .map(([size, more]) => `${size} bytes ×${more.toFixed(0)} (${(size * more / 1e6).toFixed(2)} MB)`).join(', ') || 'none';
 }
 
 // The session told in Markdown; what grew over its limit goes to what is `wrong`.
@@ -305,7 +328,8 @@ function report() {
       if (over) wrong.push(Number.isNaN(growth) ? `${title}: the game did not tell` : `${title}: ${told} an hour`);
       table.push(`| ${title} | ${before.toFixed(1)} | ${after.toFixed(1)} | ${over ? `**${told}**` : told} | ${most} | ${curve(laps.map(of), most * hours)} |`);
     }
-    table.push('', `The sizes of the engine's blocks that grew the most: ${blocksGrown(earlier, later)}.`);
+    table.push('', `The sizes of the engine's blocks that grew the most: ${grown('sizes', earlier, later)}.`,
+      '', `The sizes of the video card's buffers that grew the most: ${grown('buffers', earlier, later)}.`);
   } else table.push(`Too short to say what grows: that takes two laps after the first ${SETTLE_MINUTES} minutes.`);
   const every = [TABLE.map(([title]) => title), TABLE.map(() => '--:'), ...rows.map((row) => TABLE.map(([, of]) => of(row)))];
   return [

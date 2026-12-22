@@ -78,9 +78,9 @@ headless Chrome (`tools/long_session.mjs`):
   2026-12-22). The limits are 15, 40, 8 and 30; the others too are about twice what the game without leaks showed, or
   more.
 - **Where to look.** The run's summary: what grew, the table of the measures with a curve, the sizes of the engine's
-  blocks that grew the most, every minute's row. The artifact `long-session` (30 days): the rows with every size of
-  block, the game's console, a picture of the end. What to do with a red one: [TESTING_GUIDE.md](TESTING_GUIDE.md),
-  «Diagnostics».
+  blocks and of the video card's buffers that grew the most, every minute's row. The artifact `long-session` (30 days):
+  the rows with every size of block, the game's console, a picture of the end. What to do with a red one:
+  [TESTING_GUIDE.md](TESTING_GUIDE.md), «Diagnostics».
 - **What it does not see.** What grows only with new land, in windows, in crafting and building, in a storm's wind, with
   other players: it walks one way. What a video card holds beyond the engine's own count: nothing is drawn.
 - **Who sees red.** GitHub writes to the one who last changed the schedule (their account's notification settings), and
