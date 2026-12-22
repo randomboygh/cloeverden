@@ -42,6 +42,8 @@ server reads the port and the world of the last run and the greeting is not answ
 | incorrect data | a word before `hello`, an `input` of another form (`server_test`, `net_requests_test`); a `hello` and an `enter` of another form (`_test_hello_shapes`) |
 | a message changed, added, held back or repeated on the way | `_test_between`, `seal_test` |
 | a server that calls itself another's world | it gets the public half and proofs only (`_test_between`, `_test_claimed`) |
+| a flood of questions what the server is, junk for an answer | `_test_about`, `server_test` `_about` |
+| the host's message with links, keys, control characters | `_test_motd` |
 | a disconnection during an operation | `_trades`: a cut in the middle of a transfer |
 | reconnection | a return by the device's key with the same bag (`server_test`) |
 | reading what the screen does not show | the words of a far base in the bytes sent (`far_world_test`), a place in any event told far off (`request_fuzz_test`) |

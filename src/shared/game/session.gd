@@ -31,6 +31,7 @@ const Crews := preload("res://src/shared/game/crews.gd")
 const Trades := preload("res://src/shared/game/trades.gd")
 const Duels := preload("res://src/shared/game/duels.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
+const Yard := preload("res://src/shared/game/yard.gd")
 const Wasps := preload("res://src/shared/game/wasps.gd")
 const Sacks := preload("res://src/shared/game/sacks.gd")
 const Sight := preload("res://src/shared/game/sight.gd")
@@ -134,6 +135,8 @@ var trades := Trades.new()
 var duels := Duels.new()
 ## The beehives: swarms settling, combs filling, the bees stinging (Hives).
 var hives := Hives.new()
+## The tame animals kept in the yards: their food, their water, what they give (Yard).
+var yard := Yard.new()
 ## The wasps of the nests shaken off trees: flying at those near, stinging (Wasps).
 var wasps := Wasps.new()
 ## The sacks of deaths lying where nobody gets to them, taken on to dry ground (Sacks).
@@ -271,6 +274,15 @@ func _init(w, g, c: Clock, r, p) -> void:
 	hives.clock = clock
 	# The bees pollinate the beds and fruit trees round their hives (ActionsGather.pollen_at).
 	actions.hives = hives
+	yard.world = world
+	yard.placed = placed
+	yard.clock = clock
+	yard.wildlife = wildlife
+	yard.actions = actions
+	yard.drunk.connect(placed.water_changed.emit)
+	yard.dropped.connect(actions.drops_changed.emit)
+	wildlife.carried_off.connect(yard.lost)
+	actions.yard = yard
 	actions.shaken_off.connect(wasps.stir)
 	sacks.world = world
 	sacks.placed = placed
@@ -550,7 +562,7 @@ func step_players(delta: float) -> void:
 ## back once a year, a row of a chunk at a time (WorldActions.step_nature), and spring's
 ## reset clears a few chunks a step (WorldActions.step_spring); the tame
 ## herds have their young (WorldActions.step_herds), so do the fish of the ponds (step_ponds), and the baited traps catch
-## (WorldActions.step_traps), the hives fill with honey (Hives.step), the wasps of a nest shaken off a tree chase and sting (Wasps.step); a rider whose vessel no longer
+## (WorldActions.step_traps), the hives fill with honey (Hives.step), the kept animals eat, drink, give, brood and sleep (Yard.step), the wasps of a nest shaken off a tree chase and sting (Wasps.step); a rider whose vessel no longer
 ## floats is put ashore and the rivers carry the bodies and the things in them
 ## (WorldActions.step_boats, Currents);
 ## the fishing lines in the water (Fishing.step), the holes in the ice and the thin ice under the players (Ice.step, step_thin); the sacks of deaths are gone after
@@ -568,6 +580,7 @@ func step_things(delta: float) -> void:
 	actions.step_traps(d)
 	actions.step_nets(d)
 	hives.step(d)
+	yard.step(d)
 	wasps.step(d, players)
 	actions.step_boats(d, players)
 	fishing.step(d)

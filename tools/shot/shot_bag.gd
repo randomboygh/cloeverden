@@ -151,8 +151,8 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			await process_frame
 			await process_frame
 			if shot.has("bag_sort"):
-				# The bag sorted (past the hotbar row) as the window's button does, the favourites first.
-				main.hud.bag.sort(shot.bag_sort)
+				# The bag sorted in this order (past the hotbar row) as the panel's switch does, the favourites first.
+				main.hud.bag.switches.buttons.sort.turned.emit(Inventory.SORTS.keys().find(shot.bag_sort))
 				for i in 4:
 					await process_frame
 		if shot.has("give"):
@@ -273,6 +273,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 		if shot.has("kind"):
 			main.hud.bag._kinds.pick(shot.kind)
 		if shot.get("destroy", false):
+			# «Уничтожить» waiting for its second tap.
 			main.hud.bag._destroy.pressed.emit()
 		if shot.has("effects"):
 			# What acts on the body (the person tab's state): {"eat": [ids eaten or drunk by the
@@ -427,20 +428,40 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 				await process_frame
 			print("bag before: ", main.host.player.inventory.slots)
 			if shot.has("wear"):
-				main.hud.bag._lock = false
-				main.hud.bag.put_all_in_chest()
+				# Its lock off and «в хранилище» at everything, so all of it goes.
+				var lock: int = main.settings.bag_switch("lock")
+				main.settings.set_bag_switch("lock", 0)
+				main.settings.set_bag_switch("put", main.hud.bag.BagSwitches.PUT_ALL)
+				main.hud.bag.put_in(main.hud.bag.chest_entry)
 				for i in 4:
 					await process_frame
 				print("bag put: ", main.host.player.inventory.slots)
-				main.hud.bag.sort("kind")
-				for i in 4:
-					await process_frame
-				print("bag sorted: ", main.host.player.inventory.slots)
-			main.hud.bag._take_all_from_chest()
+				main.settings.set_bag_switch("lock", lock)
+				main.settings.set_bag_switch("put", main.hud.bag.BagSwitches.PUT_ONE)
+			main.hud.bag.take_all([main.hud.bag.chest_entry])
 			for i in 4:
 				await process_frame
 			print("bag after: ", main.host.player.inventory.slots)
 			print("client bag after: ", main.character.inventory.slots)
+		if shot.has("spread"):
+			# Past the hotbar row things whose like lies in the chest, and planks with none, «в хранилище» at each to its
+			# like (decision 236): the button lit; `spread` "done" presses it.
+			var held = main.host.player.inventory
+			var things := [["resources:stone", 14], ["plants:raspberry", 9], ["resources:fiber", 8], ["materials:planks", 6]]
+			for i in things.size():
+				held.slots[Inventory.HOTBAR + i] = things[i].duplicate()
+			held.changed.emit()
+			main.session.placed.chest_items.add("resources:stone", 5)
+			main.session.placed.chest_items.add("resources:fiber", 3)
+			for i in 4:
+				await process_frame
+			main.settings.set_bag_switch("put", main.hud.bag.BagSwitches.PUT_SPREAD)
+			main.hud.bag.let_go()
+			main.hud.bag.refresh()
+			if shot.spread == "done":
+				main.hud.bag.put_in({})
+				for i in 4:
+					await process_frame
 	if shot.get("packed", false):
 		# A bag and a chest with things lying in the bag: their grids under it, scrolled to.
 		var inv = main.host.player.inventory
@@ -494,6 +515,17 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			if main.placed.is_fire(e):
 				main.hud.open_prop(e)
 				break
+	if shot.has("tap_station"):
+		# Station `item` set down by the player and tapped, the things of `bag` [[item, count], ...] had before.
+		for st: Array in shot.tap_station.get("bag", []):
+			main.host.player.inventory.add(st[0], st[1])
+		var pl = main.session.placed
+		var put: Dictionary = pl.put(shot.tap_station.item, pl.spot_near(main.player.position + Vector3(1.5, 0.0, -1.0)), {"fuel": 600.0})
+		for i in 10:
+			await process_frame
+		main.hud.open_prop(main.placed.at(put.cell))
+		for i in 30:
+			await process_frame
 	if shot.has("batch"):
 		await _batch(shot.batch[0], shot.batch[1])
 	if shot.get("vat", false):
@@ -674,7 +706,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			var list: Array = main.workshop.recipes()
 			craft._marks.read_all(PackedStringArray(list.map(func(r: Dictionary) -> String: return "r:" + r.id)))
 			for i in mini(int(shot.new_recipes), list.size() - 1):
-				craft._marks._read.erase("r:" + list[list.size() - 1 - i].id)
+				craft._marks._data.read.erase("r:" + list[list.size() - 1 - i].id)
 			craft.refresh_now()
 			main.hud.bag.refresh()
 			for i in 10:

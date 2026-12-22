@@ -982,8 +982,6 @@
 "[craft]": "Fabricar"
 "[team_n3]": "Equipo"
 "[take_the_chest_into_the]": "Llevar el cofre a la bolsa"
-"[sort_by_hand_a_tap]": "Ordenar a mano: tocar una segunda casilla mueve el objeto"
-"[sort_except_the_first_row]": "Ordenar %s (salvo la primera fila)"
 "[place_in_front]": "Colocar delante"
 "[move_to_the_chest]": "Pasar al cofre"
 "[take_everything_from_the_chest]": "Tomar todo del cofre"
@@ -998,11 +996,7 @@
 "[destroyed]": "Destruido: %s ×%d"
 "[take_from_the_chest]": "Tomar del cofre"
 "[move_everything_to_the_chest]": "Pasar todo al cofre"
-"[except_the_first_row_locked]": " (salvo la primera fila: bloqueada)"
-"[first_row_lock_sorting_and]": "Bloqueo de la primera fila: ordenar y «todo al cofre» no la tocan"
-"[lock_off_the_first_row]": "Bloqueo quitado: la primera fila también se ordena, «todo al cofre» pasa todo lo que quepa"
 "[kg_n2]": "%s · %.1f kg"
-"[pick_a_slot_then_where]": "Elige una casilla, luego adónde"
 "[pick_a_slot]": "Elige una casilla"
 "[empty_pick_up_branches_and]": "Vacía: recoge ramas y bayas"
 "[with_things]": " · con cosas"
@@ -1408,7 +1402,7 @@
 "[by_blueprint]": "según plano"
 "[at_once]": "de una vez"
 "[ground_under_a_figure]": "Suelo bajo una figura"
-"[level_it]": "nivelarlo"
+"[cut_and_legs]": "cortar y apuntalar"
 "[as_it_lies]": "tal como está"
 "[server_data]": "Datos de servidores"
 "[mod_files_from_servers_s]": "Archivos de mods guardados de servidores: %s MB"
@@ -2971,8 +2965,6 @@
 "[the_ice_lies_on_the_bottom]": "Aquí el hielo llega al fondo: no hay peces debajo"
 
 # src/shared/game/inventory.gd
-"[by_kind]": "por tipo"
-"[by_weight]": "por peso"
 
 # src/shared/game/placed_build.gd
 "[to_place_it_you_need]": "Para colocarlo hace falta una herramienta: %s"

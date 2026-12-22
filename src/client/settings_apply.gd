@@ -5,8 +5,8 @@ extends "res://src/client/settings_store.gd"
 ## Loaded when a world is there: the main menu's scene reads the settings without the trees and the things' meshes
 ## (src/client/start.gd).
 const TREE_VOLUMES := "res://src/client/world/tree_volumes.gd"
+const Dot := preload("res://src/client/ui/kit/dot.gd")
 const VOXEL_CONTOUR := "res://src/client/view/voxel_contour.gd"
-const Kit := preload("res://src/client/ui/kit/kit.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Connection := preload("res://src/client/net/connection.gd")
 
@@ -161,6 +161,13 @@ func cheats_of(fields := {}) -> Dictionary:
 	return d
 
 
+## The dots as the setting «Новинки» (`news_marks`) has them: all, the red ones alone or none; of the main menu's own
+## scene too (start.gd), before the settings are applied.
+func use_marks() -> void:
+	NewsMarks.enabled = int(values.news_marks) == 0
+	Dot.show_all(int(values.news_marks) < 2)
+
+
 ## Pushes every setting into the modules. Safe to call before the world is built: what
 ## is not there yet is set when it appears (the clock reads the speed every frame).
 func apply() -> void:
@@ -266,8 +273,7 @@ func apply() -> void:
 		view.target_height = PixelView.TARGET_HEIGHT / view_pixel()
 		view.on_screen_resized()
 	var hud = game.hud
-	NewsMarks.enabled = int(values.news_marks) == 0
-	Kit.dots_on = int(values.news_marks) < 2
+	use_marks()
 	if hud != null:
 		hud.paint_news()
 		if size_hud(hud, values) and view != null:
@@ -393,6 +399,18 @@ func set_favourite(id: String, on: bool) -> void:
 	if on:
 		ids.append(id)
 	set_value("favourites", ids.slice(maxi(0, ids.size() - RuleChoices.FAVOURITES_MAX)))
+
+
+## The switches of the bag's panel (BagSwitches): `what` "lock", "manual", "sort" or "put", its state as a number.
+func bag_switch(what: String) -> int:
+	return int(values["bag_" + what])
+
+
+## Turns switch `what` of the bag's panel to state `k` and saves: nothing of the game asks for it but the window, so
+## nothing is applied.
+func set_bag_switch(what: String, k: int) -> void:
+	values["bag_" + what] = k > 0 if what == "manual" else k
+	save()
 
 
 ## Marks things of `id` «Не подбирать» (`on`) or takes the mark off, and saves; the list stays within what

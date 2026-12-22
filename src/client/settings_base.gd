@@ -260,6 +260,15 @@ const DEFAULTS := {
 	# The ids of the player's favourite things («Избранное», marked in the bag's item menu): a heart on their
 	# slots, their stacks first when the bag is sorted. One list for every world; never changed in place.
 	"favourites": [],
+	# The switches of the bag's panel (BagSwitches, the owner's layout 2026-12-22). What its lock keeps in the bag:
+	# nothing, the first row, the favourites, or both.
+	"bag_lock": 3,
+	# The player arranges the bag by hand: a tap on a second cell moves the chosen stack there, and nothing sorts it.
+	"bag_manual": false,
+	# The order the bag is sorted in (an index of Inventory.SORTS).
+	"bag_sort": 0,
+	# What «в хранилище» puts there: the chosen stack, all the bag from the nearest chest on, or each to its like.
+	"bag_put": 0,
 	# The craft tab queues the parts a thing lacks before it, made from what is there
 	# (Workshop.parts_plan; decision 217, the user's pick 2026-12-19: off by default).
 	"craft_parts": false,
@@ -280,9 +289,9 @@ const DEFAULTS := {
 	# the user's picks of 2026-11-26, 2А): 0 sets its ghost into the blueprint, built after
 	# its blocks; 1 sets it down at once.
 	"build_things": 0,
-	# Whether a figure drawn in the build mode levels the uneven ground under it (BuildMode
-	# levels, Plans.earthwork; the user's picks of 2026-11-26): 0 levels it, 1 takes it as
-	# it lies.
+	# Whether a figure drawn in the build mode is fitted to uneven ground (BuildMode.levels, Plans.earthwork; the
+	# user's picks of 2026-11-26 and 2026-12-22): 0 cuts into a slope and sets legs out of it, 1 takes the ground as it
+	# lies.
 	"build_level": 0,
 	# Whether a room drawn in the build mode gets the ghost of a door of the bag in its wall on
 	# the player's side (BuildBlueprint.room_door, Plans.room_door; backlog 2з item 3).
@@ -378,7 +387,7 @@ static func _index_limits() -> Dictionary:
 	var volumes := Volumes.STEPS + 1
 	return {"time_speed": TIME_SPEEDS.size(), "season_days": SEASON_DAYS.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(), "vsync": VSYNC_MODES.size(),
 		"ui_size": Choices.UI_SIZES.size(), "control_size": Choices.CONTROL_SIZES.size(), "minimap_size": Choices.MAP_SIDES.size(), "camera_cross": 2, "window_mode": 3,
-		"music_often": Choices.MUSIC_GAPS.size(), "pickup": RuleChoices.PICKUP_NONE + 1, "vibration": 4, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
+		"music_often": Choices.MUSIC_GAPS.size(), "pickup": RuleChoices.PICKUP_NONE + 1, "vibration": 4, "bag_lock": 4, "bag_sort": RuleChoices.SORTS.size(), "bag_put": 3, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
 		"soft_glow": Crt.SOFT_GLOWS.size(),
 		"palette": Crt.PALETTES.size(), "retro_pixel": Crt.PIXELS.size(),
 		"layer_front_from": CaveLayers.FIRSTS.size(), "layer_front_stretch": CaveLayers.STRETCHES.size(),

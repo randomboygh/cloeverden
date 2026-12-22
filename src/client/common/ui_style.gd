@@ -36,6 +36,11 @@ const BUTTON := Color("#3a2c20")
 const BUTTON_HOVER := Color("#4a3828")
 const BUTTON_SHADE := Color("#2a1f16")
 const DARK_INK := Color("#1c140d")
+## Words on paper (Kit.paper, Kit.sheet: INK is its fill, DARK_INK its letters): faded ones, those of what is good (what
+## is dangerous is in DANGER_DARK), and a darker band of the paper under some of them.
+const PAPER_FADED := Color("#6e5535")
+const PAPER_GOOD := Color("#37702a")
+const PAPER_BAND := Color("#e0cea4")
 ## A duel's colours (the user's pick 2026-12-22): burgundy, its shade, gold letters; on the action
 ## button, the hotbar's underline and a duel's lesser parts (the time's plate, the names, «Сдаться», the
 ## challenge's buttons; `duel`).
@@ -604,13 +609,18 @@ static func stage() -> PatchBox:
 ## once and shared: no caller changes it.
 static func well() -> StyleBox:
 	if _well_box == null:
-		_well_box = slot()
-		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-			_well_box.set_content_margin(side, WELL_PAD)
+		_well_box = notched_well(Vector2.ZERO)
 	return _well_box
 
 
 static var _well_box: PatchBox
+
+
+## A well with `cut` UI pixels cut out of its top right corner (kit NotchPanel), none when zero; made anew.
+static func notched_well(cut: Vector2) -> PatchBox:
+	var box := _nine_patch(12, 4, "slot", WELL, EDGE, Vector4.ONE * WELL_PAD)
+	box.notch = cut
+	return _glassed(box)
 
 
 ## A button's frame; `accent` lights it amber, `danger` red (a second tap destroys),
@@ -837,6 +847,7 @@ static func glass_of(box: StyleBox, inside := false) -> StyleBox:
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		g.set_content_margin(side, box.get_content_margin(side))
 	g.modulate_color = (box as PatchBox).modulate_color
+	g.notch = (box as PatchBox).notch
 	g.inside = inside
 	g.wood = box
 	var amber := fill.is_equal_approx(ACCENT) or fill.is_equal_approx(ACCENT_DARK)

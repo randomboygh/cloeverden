@@ -36,7 +36,7 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
 - `src/client/net/updates.gd` — a newer build for «What's new»: a build of main (not `dev`, not a PR's `+pr`)
   asks for `latest.json` beside the web build (`tools/build_info.py --latest`) `WAIT` 3 s after the menu shows,
   once a run, quietly offline; a build whose PR merged later than this one's is newer (`latest`, signal `found`:
-  the menu's dot). `note_run` keeps this and the build run before in `user://versions.cfg` (`before`,
+  the menu's dot, until «What's new» is opened: `unseen`, `see`). `note_run` keeps this and the build run before in `user://versions.cfg` (`before`,
   `is_new`); `coming` — the changes the newer build brings; `update` reloads the web page past the browser's
   cache, else opens the latest release's APK, Windows or Linux file.
 - `src/client/net/mod_fetch.gd` — the game's side of the mods' files (decision 189): `begin(connection, hash,
@@ -94,7 +94,8 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   `fresh` is set by `snap`, `creatures.gd` takes it off when it has set the picture. With `smooth` (always now:
   over a socket ~10 snapshots a second, from the server inside the game 20) an animal glides from where it is
   drawn to the snapshot's place over the time between the last two, `glide(delta)` each frame on the frames'
-  own clock.
+  own clock. `take_tame` keeps whose a tame one is and how it is kept. `remote_actions.gd` (extends
+  `world_actions.gd`) — in another's world the rules that name what the action button would do, over these copies.
 - `src/client/game/seen.gd` (`Seen`) — what the player saw of strangers on earlier visits, for the maps alone (decision
   245, queue 2ю item 3): the things with their signs' words, the squares of land with their owner's colour, the boats, each
   by chunk. The server says nothing of a stranger's base when the player comes in far from it ([server.md](server.md) «The far
@@ -133,7 +134,8 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   `src/client/input/bot.gd`, below): `open` from `Main._ready` — the socket, `hello` with this device's key
   (`src/client/net/player_key.gd`, [identity.md](identity.md); a browser makes the first one in the background, `wait_welcome` asks
   again meanwhile), `src/client/net/server_list.gd` (`user://servers.cfg` — recent servers with the title from
-  the welcome (`title`), the player's name, the keys servers gave before protocol 16; `normalize` — an address typed by hand: with no scheme — `ws://` for
+  the welcome (`title`), what each last told of its fights and what its card last showed
+  ([server-facts.md](server-facts.md)), the player's name, the keys servers gave before protocol 16; `normalize` — an address typed by hand: with no scheme — `ws://` for
   numbers and `localhost`, otherwise `wss://`, `ws://` with no port — `Protocol.PORT`; `problem` — `ws://`
   from a page over https the browser will not allow), `mirror.watch(net)` at once (events before the world is
   built are piled up by `Mirror._pending`, `replay` after); `start_world` → `_join_world` → `wait_welcome`: waits for the

@@ -8,7 +8,24 @@
 "[resources.items.snow]": "Snow"
 "[resources.items.snow.about]": "A handful quenches a little but chills you. Melt it in a clay pot on a campfire to fill a waterskin."
 "[resources.items.ice]": "Ice"
+"[resources.items.ice.about]": "Blue ice of a glacier. A knife cuts a lantern and sculptures out of it, and berries are frozen in it. In the bag and set down it does not melt."
+"[resources.items.mammoth_tusk]": "Mammoth tusk"
+"[resources.items.mammoth_tusk.about]": "It lay in the frozen ground for thousands of years. Makes handles for steel tools, a flute, figurines and an arch. An iron pickaxe frees it from the ground of the tundra and the ice waste, a steel one from the ice of a glacier."
+"[resources.items.soapstone]": "Soapstone"
+"[resources.items.soapstone.about]": "A soft greenish stone, smooth to the touch, that takes the heat in and is slow to give it back: good for a stove and a lamp. Lies in the stony tundra; an iron pickaxe or a better one breaks it."
+"[resources.items.golden_root]": "Golden root"
+"[resources.items.golden_root.about]": "Its tea drives sleep off. Grows in the stony tundra from spring to autumn; dug out with an iron shovel or a better one. It does not take at home."
+"[resources.items.cloudberry]": "Cloudberry"
+"[resources.items.cloudberry.about]": "Keeps fresh for thirty days, longer than any other berry: good for a long way."
+"[resources.items.cloudberry_seeds]": "Cloudberry seeds"
+"[resources.items.cloudberry_seeds.about]": "Small seeds. Sow them on a bed or right on the grass in spring."
 
 # content/resources/snow/data/materials.yaml
 "[resources.materials.snow]": "Snow"
 "[resources.materials.ice]": "Ice"
+
+# content/resources/snow/data/plants.yaml
+"[resources.plants.mammoth_tusk]": "Mammoth tusks"
+"[resources.plants.soapstone]": "Soapstone lumps"
+"[resources.plants.golden_root]": "Golden root"
+"[resources.plants.cloudberry]": "Cloudberry"

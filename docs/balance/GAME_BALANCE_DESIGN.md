@@ -104,12 +104,14 @@ hunger».
 | 1 stone/wood | axe 2, pickaxe 2, sword 2, spear 4, bow 5 | stone, copper ore (durability 3–4), trees 6–16 blows | a wolf 11 blows with a sword, 6 with a spear, 5 with a bow |
 | 3 copper | 3 | tin (hardness 3) | an oak 8 blows |
 | 4 bronze | 4 | iron, gold, silver, platinum (hardness 4) | an oak 6 blows, a wolf 6 |
-| 5 iron | 5 | the same faster (0.36 s a blow, 0.58 on iron ore); volcanic land: basalt, sulphur, ash, pumice | an oak 5 |
-| 6 steel | 6 | the same faster (0.32; 0.43); obsidian | an oak 4, a wolf 4, a bear 9 |
+| 5 iron | 5 | the same faster (0.36 s a blow, 0.58 on iron ore); volcanic land: basalt, sulphur, ash, pumice; the cold lands: a mammoth's tusks, soapstone, golden root | an oak 5 |
+| 6 steel | 6 | the same faster (0.32; 0.43); obsidian, a tusk in a glacier's ice | an oak 4, a wolf 4, a bear 9 |
 
 Outside the eras: blades of obsidian (a knife 7, a sword 8) are stronger than steel and wear out fifteen times sooner
 (240 blows against 3600), so they are no step every player must take (the user's pick 2026-12-22, decision 239: a far
 land gives something special, never what progress needs; `balance_test.gd` `OFF_TIERS`).
+A steel tool or sword with a handle of a mammoth's ivory (the tusk in the place of the plank, the same steel, anvil and
+level) works as the steel one does and serves twice as long, 7200 blows (the user's pick 1А of the same day).
 
 Each step is noticeably faster than the previous on everything it took, and brings new kinds of cells; the old
 tools are not wholly devalued: a stone axe at the tenth level (3.6 s an oak) is faster than a steel one with no

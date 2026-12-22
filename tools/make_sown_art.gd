@@ -60,6 +60,7 @@ const SOWN := {
 	"materials:tinwort": ["tin", "tin", -1, false],
 	"materials:silverweed": ["silver", "silver", -1, false],
 	"materials:goldbloom": ["gold", "gold", -1, false],
+	"resources:cloudberry": ["snow", "cloudberry", -1, false],
 }
 ## The sown flowers' other colours (backlog 2г item 32, crossed on the beds): colour -> [the head's base, light
 ## and dark (for the yellow flower's three), the ramp of its seeds (IconArt.RAMPS)]; each is the yellow

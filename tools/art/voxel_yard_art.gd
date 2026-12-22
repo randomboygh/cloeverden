@@ -1,0 +1,481 @@
+extends RefCounted
+## Voxel models of the yard for farm animals (backlog 2х item 10): the feeder, the waterer, the nest and the hens' coops,
+## and of what lies on the ground (drop): eggs, what is cooked of them, a bird carried alive and let fall.
+## Called by `VoxelArt.prop` and `VoxelArt.drop`; one cell is 8 voxels, the front to the south (z grows to the viewer), y up.
+
+const VoxelModel := preload("res://src/client/view/voxel_model.gd")
+
+const PLANK := Color(0.72, 0.53, 0.33)
+const PLANK_MID := Color(0.61, 0.43, 0.26)
+const PLANK_DARK := Color(0.44, 0.3, 0.18)
+const POST := Color(0.34, 0.23, 0.14)
+const BARK := Color(0.42, 0.3, 0.2)
+const BARK_DARK := Color(0.3, 0.21, 0.14)
+const CUT := Color(0.8, 0.63, 0.42)
+const CUT_RING := Color(0.64, 0.46, 0.28)
+const STRAW := Color(0.86, 0.73, 0.4)
+const STRAW_MID := Color(0.74, 0.6, 0.3)
+const STRAW_DARK := Color(0.56, 0.43, 0.21)
+const GRAIN := Color(0.93, 0.74, 0.32)
+const GRAIN_DARK := Color(0.76, 0.55, 0.2)
+const HAY := Color(0.72, 0.7, 0.34)
+const HAY_DARK := Color(0.52, 0.52, 0.24)
+const WATER := Color(0.3, 0.5, 0.66)
+const EGG := Color(0.97, 0.91, 0.8)
+const EGG_BROWN := Color(0.87, 0.67, 0.48)
+const HOLE := Color(0.1, 0.07, 0.05)
+const WHITE := Color(0.98, 0.96, 0.9)
+const YOLK := Color(0.97, 0.7, 0.2)
+const COMB := Color(0.82, 0.18, 0.16)
+const BEAK := Color(0.95, 0.72, 0.26)
+
+
+static func prop(model: String):
+	match model:
+		"feeder":
+			return feeder()
+		"feeder_grain":
+			return feeder("grain")
+		"feeder_hay":
+			return feeder("hay")
+		"waterer":
+			return waterer()
+		"waterer_full":
+			return waterer(true)
+		"nest":
+			return nest(0)
+		"nest_1":
+			return nest(1)
+		"nest_2":
+			return nest(2)
+		"nest_3":
+			return nest(3)
+		"coop_hut":
+			return coop_hut()
+		"coop_house":
+			return coop_house()
+	return null
+
+
+## A thing lying on the ground by model name, centred on the origin; null for a name not drawn here.
+static func drop(model: String):
+	match model:
+		"egg":
+			return egg()
+		"boiled_egg":
+			return boiled_egg()
+		"fried_eggs":
+			return fried_eggs()
+		"omelette":
+			return omelette()
+		"live_hen":
+			return bird(HEN)
+		"live_rooster":
+			return bird(ROOSTER)
+		"live_chick":
+			return chick()
+	return null
+
+
+## An egg lying on its side.
+static func egg() -> VoxelModel:
+	var m := VoxelModel.new()
+	for x in range(-1, 2):
+		for z in 2:
+			for y in 2:
+				if x == 1 and y == 1 and z == 0:
+					continue
+				m.set_voxel(Vector3i(x, y, z), EGG * (1.0 if y == 1 else 0.9))
+	return m
+
+
+## A boiled egg cut in half: the white round the yolk, twice.
+static func boiled_egg() -> VoxelModel:
+	var m := VoxelModel.new()
+	for at: Vector2i in [Vector2i(-3, -1), Vector2i(1, 0)]:
+		for x in 3:
+			for z in 3:
+				var middle: bool = x == 1 and z == 1
+				if not middle and x != 1 and z != 1:
+					m.set_voxel(Vector3i(at.x + x, 0, at.y + z), WHITE * 0.92)
+					continue
+				m.set_voxel(Vector3i(at.x + x, 0, at.y + z), WHITE * 0.9)
+				m.set_voxel(Vector3i(at.x + x, 1, at.y + z), YOLK if middle else WHITE)
+	return m
+
+
+## Two eggs fried: a flat ragged white with two yolks up on it.
+static func fried_eggs() -> VoxelModel:
+	var m := VoxelModel.new()
+	for x in range(-4, 4):
+		for z in range(-2, 3):
+			if (x in [-4, 3] and z in [-2, 2]) or (x == 0 and z == 2) or (x == -1 and z == -2):
+				continue
+			m.set_voxel(Vector3i(x, 0, z), WHITE * (0.93 if x in [-4, 3] or z in [-2, 2] else 1.0))
+	for at: Vector2i in [Vector2i(-3, -1), Vector2i(1, 0)]:
+		for x in 2:
+			for z in 2:
+				m.set_voxel(Vector3i(at.x + x, 1, at.y + z), YOLK * (1.12 if x == 0 and z == 0 else 1.0))
+	return m
+
+
+## An omelette folded over: gold, browned at its edge, bits of mushroom and green in it.
+static func omelette() -> VoxelModel:
+	var m := VoxelModel.new()
+	var gold := Color(0.95, 0.77, 0.34)
+	for x in range(-4, 4):
+		for z in range(-2, 3):
+			if x in [-4, 3] and z in [-2, 2]:
+				continue
+			m.set_voxel(Vector3i(x, 0, z), gold * 0.82)
+			if x > -4 and x < 3:
+				var bit := (x * 5 + z * 7) % 11
+				var c := Color(0.36, 0.58, 0.24) if bit == 3 else (Color(0.6, 0.38, 0.22) if bit == 6 else gold)
+				m.set_voxel(Vector3i(x, 1, z), c * (0.86 if z == 2 else 1.0))
+	return m
+
+
+## The colours of a wild bird carried alive, as its picture's: body, its shade, breast, tail, legs' and beak's yellow.
+const HEN := {"body": Color(0.49, 0.35, 0.22), "shade": Color(0.36, 0.25, 0.16), "breast": Color(0.79, 0.63, 0.29),
+	"tail": Color(0.18, 0.13, 0.09), "tail_high": 1}
+const ROOSTER := {"body": Color(0.85, 0.47, 0.17), "shade": Color(0.54, 0.23, 0.11), "breast": Color(0.37, 0.16, 0.08),
+	"tail": Color(0.18, 0.35, 0.28), "tail_high": 3}
+
+
+## A hen or a rooster crouching, its head to the south.
+static func bird(look: Dictionary) -> VoxelModel:
+	var m := VoxelModel.new()
+	for y in 4:
+		for z in range(-3, 3):
+			for x in range(-2, 2):
+				var edge: bool = x in [-2, 1]
+				if edge and (y in [0, 3] or z in [-3, 2]):
+					continue
+				var c: Color = look.breast if z >= 1 and y < 3 else (look.shade if edge or y == 0 else look.body)
+				m.set_voxel(Vector3i(x, y, z), c)
+	# The tail up behind.
+	for y in range(3, 4 + int(look.tail_high)):
+		for x in range(-1, 1):
+			m.set_voxel(Vector3i(x, y, -4 if y < 5 else -5), look.tail)
+			m.set_voxel(Vector3i(x, y, -3), look.tail)
+	# The neck, the head, the comb, the eyes, the beak and the wattles.
+	for y in range(3, 6):
+		for z in range(1, 3):
+			for x in range(-1, 1):
+				m.set_voxel(Vector3i(x, y, z), look.breast if y == 3 else look.body)
+	for z in range(0, 3) if look.tail_high > 1 else range(1, 3):
+		m.set_voxel(Vector3i(-1, 6, z), COMB)
+		m.set_voxel(Vector3i(0, 6, z), COMB * 0.9)
+	m.set_voxel(Vector3i(-1, 5, 2), HOLE)
+	m.set_voxel(Vector3i(0, 5, 2), HOLE)
+	m.set_voxel(Vector3i(-1, 4, 3), BEAK)
+	m.set_voxel(Vector3i(0, 4, 3), BEAK * 0.92)
+	m.set_voxel(Vector3i(-1, 3, 3), COMB)
+	m.set_voxel(Vector3i(0, 3, 3), COMB * 0.9)
+	return m
+
+
+## A chick: a ball of yellow down.
+static func chick() -> VoxelModel:
+	var m := VoxelModel.new()
+	var down := Color(0.97, 0.79, 0.3)
+	for y in 2:
+		for z in range(-2, 1):
+			for x in range(-1, 1):
+				m.set_voxel(Vector3i(x, y, z), down * (0.86 if y == 0 else 1.0))
+	for y in range(1, 3):
+		for x in range(-1, 1):
+			m.set_voxel(Vector3i(x, y, 1), down * 1.04)
+	m.set_voxel(Vector3i(-1, 2, 0), down)
+	m.set_voxel(Vector3i(0, 2, 0), down)
+	m.set_voxel(Vector3i(-1, 2, 1), HOLE)
+	m.set_voxel(Vector3i(0, 2, 1), HOLE)
+	m.set_voxel(Vector3i(-1, 1, 2), BEAK)
+	return m
+
+
+static func _box(m: VoxelModel, a: Vector3i, b: Vector3i, c: Color) -> void:
+	for y in range(a.y, b.y):
+		for z in range(a.z, b.z):
+			for x in range(a.x, b.x):
+				m.set_voxel(Vector3i(x, y, z), c)
+
+
+## A feeder two cells long: a trough of planks on two end boards, open at the top, its long sides leaning out;
+## `feed` in it: "" nothing, "grain", "hay" (heaped over the rim).
+static func feeder(feed := "") -> VoxelModel:
+	var m := VoxelModel.new()
+	# The end boards, down to the ground.
+	for x in [0, 15]:
+		for y in range(0, 6):
+			var lo := 2 if y < 3 else 1
+			for z in range(lo, 8 - lo):
+				m.set_voxel(Vector3i(x, y, z), PLANK_DARK if y < 5 else PLANK_MID)
+		for y in range(0, 1):
+			for z in [1, 6]:
+				m.set_voxel(Vector3i(x, y, z), POST)
+	# The floor and the two long sides, a seam at every fifth voxel of the front board.
+	for x in range(1, 15):
+		for z in range(2, 6):
+			m.set_voxel(Vector3i(x, 2, z), PLANK_DARK)
+		for y in [3, 4]:
+			m.set_voxel(Vector3i(x, y, 1), PLANK_MID if y == 3 else PLANK)
+			m.set_voxel(Vector3i(x, y, 6), PLANK_MID if y == 3 else PLANK)
+	for y in [3, 4]:
+		for x in [5, 10]:
+			m.set_voxel(Vector3i(x, y, 6), PLANK_MID if y == 4 else PLANK_DARK)
+	if feed == "grain":
+		for x in range(1, 15):
+			for z in range(2, 6):
+				m.set_voxel(Vector3i(x, 3, z), GRAIN_DARK)
+				var c := GRAIN if (x * 3 + z * 5) % 7 > 1 else GRAIN_DARK
+				if x > 1 and x < 14 and (z in [3, 4] or (x + z) % 3 > 0):
+					m.set_voxel(Vector3i(x, 4, z), c)
+	elif feed == "hay":
+		for x in range(1, 15):
+			for z in range(2, 6):
+				m.set_voxel(Vector3i(x, 3, z), HAY_DARK)
+				m.set_voxel(Vector3i(x, 4, z), HAY if (x + z * 2) % 3 > 0 else HAY_DARK)
+				if x > 1 and x < 14 and (x * 5 + z * 3) % 7 > 2:
+					m.set_voxel(Vector3i(x, 5, z), HAY if (x * 2 + z) % 5 > 1 else HAY_DARK)
+		for x in [3, 8, 12]:
+			m.set_voxel(Vector3i(x, 4, 7), HAY)
+			m.set_voxel(Vector3i(x + 1, 3, 7), HAY_DARK)
+	return m
+
+
+## A waterer two cells long: a log hollowed out, its cut ends showing their rings, on two short sleepers;
+## `full` with water standing under its rim.
+static func waterer(full := false) -> VoxelModel:
+	var m := VoxelModel.new()
+	for x in [2, 3, 12, 13]:
+		for z in range(0, 8):
+			m.set_voxel(Vector3i(x, 0, z), POST)
+	for x in 16:
+		for y in range(1, 6):
+			for z in 8:
+				var d := Vector2(y + 0.5 - 4.6, z + 0.5 - 4.0).length()
+				if d > 3.9:
+					continue
+				var hollow: bool = x > 1 and x < 14 and y > 2 and z > 1 and z < 6
+				if hollow:
+					continue
+				var c := BARK if (x * 3 + y * 5) % 7 > 1 else BARK_DARK
+				if x == 0 or x == 15:
+					c = CUT if d > 1.6 and d < 3.0 else CUT_RING
+					if d >= 3.0:
+						c = BARK
+				elif y == 5:
+					# The rim, cut flat: pale wood.
+					c = CUT if (x + z) % 5 > 0 else CUT_RING
+				elif y == 2 and z > 1 and z < 6:
+					c = PLANK_DARK
+				m.set_voxel(Vector3i(x, y, z), c)
+	if full:
+		for x in range(2, 14):
+			for z in range(2, 6):
+				for y in [3, 4]:
+					m.set_voxel(Vector3i(x, y, z), WATER * (1.25 if (x == 4 or x == 5) and z == 2 or x == 10 and z == 3 else 1.0))
+	return m
+
+
+## A nest on one cell: a low box of boards full of straw, a hollow in its middle, `eggs` in it (up to three).
+static func nest(eggs := 0) -> VoxelModel:
+	var m := VoxelModel.new()
+	for y in 3:
+		for z in range(1, 8):
+			for x in 8:
+				var rim: bool = x == 0 or x == 7 or z == 1 or z == 7
+				if rim:
+					var c := PLANK if y == 2 else (PLANK_MID if y == 1 else PLANK_DARK)
+					if y == 2 and (x == 0 or x == 7) and (z == 1 or z == 7):
+						c = PLANK_DARK
+					m.set_voxel(Vector3i(x, y, z), c)
+				elif y == 0:
+					m.set_voxel(Vector3i(x, y, z), STRAW_DARK)
+				elif y == 1:
+					m.set_voxel(Vector3i(x, y, z), STRAW_MID if (x * 3 + z * 5) % 7 > 2 else STRAW_DARK)
+				elif x == 1 or x == 6 or z == 2 or z == 6:
+					# The straw heaped up round the hollow.
+					if (x * 5 + z * 3) % 7 > 0:
+						m.set_voxel(Vector3i(x, y, z), STRAW if (x + z) % 3 > 0 else STRAW_MID)
+	for p: Vector3i in [Vector3i(2, 1, 8), Vector3i(5, 2, 8), Vector3i(0, 3, 3), Vector3i(7, 3, 5)]:
+		if p.z < 8:
+			m.set_voxel(p, STRAW)
+	# The eggs stand in the hollow, two voxels wide and high, the third in front of the two.
+	var spots := [Vector2i(3, 4), Vector2i(1, 4), Vector2i(5, 4)] if eggs < 3 else [Vector2i(3, 5), Vector2i(1, 3), Vector2i(5, 3)]
+	if eggs == 2:
+		spots = [Vector2i(2, 5), Vector2i(4, 4)]
+	for i in mini(eggs, 3):
+		var c := EGG_BROWN if i == 1 else EGG
+		for dx in 2:
+			for y in [2, 3]:
+				m.set_voxel(Vector3i(spots[i].x + dx, y, spots[i].y), c * (1.0 if y == 3 else 0.95))
+	return m
+
+
+## The first coop, a hut on two by two cells: walls of withes woven round stakes, a low doorway to the south, straw on
+## its floor and a thatched roof, its ridge west to east.
+static func coop_hut() -> VoxelModel:
+	var m := VoxelModel.new()
+	var withe := Color(0.66, 0.49, 0.3)
+	var withe_dark := Color(0.47, 0.33, 0.2)
+	var stake := Color(0.34, 0.23, 0.14)
+	var n := 16
+	var wall := 9
+	# The straw floor.
+	for z in range(2, 15):
+		for x in range(2, 14):
+			m.set_voxel(Vector3i(x, 0, z), STRAW_MID if (x * 3 + z) % 5 > 0 else STRAW_DARK)
+	# The walls: withes in and out round stakes at every third voxel.
+	for y in range(0, wall):
+		for i in range(1, n - 1):
+			for side in 4:
+				var p := [Vector3i(i, y, 1), Vector3i(i, y, n - 2), Vector3i(1, y, i), Vector3i(n - 2, y, i)][side] as Vector3i
+				if side == 1 and i >= 5 and i <= 10 and y < 7:
+					continue
+				var c := withe if (i / 2 + y) % 2 == 0 else withe_dark
+				if i % 4 == 1 and (i / 2 + y) % 2 == 1:
+					c = stake
+				m.set_voxel(p, c)
+	# The doorway: its posts and lintel, the dark inside behind it.
+	for y in range(0, 8):
+		m.set_voxel(Vector3i(4, y, n - 2), stake)
+		m.set_voxel(Vector3i(11, y, n - 2), stake)
+	for x in range(4, 12):
+		m.set_voxel(Vector3i(x, 7, n - 2), PLANK_MID)
+	for x in range(5, 11):
+		for y in range(1, 7):
+			m.set_voxel(Vector3i(x, y, n - 5), HOLE)
+	# The gables of withes under the roof.
+	for z in range(1, n - 1):
+		for y in range(wall, _slope_y(mini(z, n - 1 - z), wall - 1, 5, n / 2)):
+			for x in [1, n - 2]:
+				m.set_voxel(Vector3i(x, y, z), withe_dark if (z + y) % 2 == 0 else withe)
+	_thatch(m, n, n, wall - 1, 5)
+	return m
+
+
+## The height of a roof's sheet `i` voxels in from its eaves (of `half` to the ridge), from `low`, rising `rise` in all.
+static func _slope_y(i: int, low: int, rise: int, half: int) -> int:
+	return low + roundi(float(i) * rise / (half - 1))
+
+
+## A thatched roof over `w` by `d` voxels, its eaves at height `low`, its ridge west to east `rise` higher: courses of
+## straw, each with a dark ragged edge, the ridge bound with a roll held by crossed sticks.
+static func _thatch(m: VoxelModel, w: int, d: int, low: int, rise: int) -> void:
+	var half := d / 2
+	for z in d:
+		var i := mini(z, d - 1 - z)
+		var y := _slope_y(i, low, rise, half)
+		for x in w:
+			var c := STRAW
+			var ragged := (x * 5 + i * 3) % 7
+			if i % 4 == 0:
+				c = STRAW_DARK if ragged > 1 else STRAW_MID
+			elif i % 4 == 1:
+				c = STRAW_MID if ragged > 3 else STRAW
+			elif (x * 3 + i * 5) % 11 == 0:
+				c = STRAW_MID
+			m.set_voxel(Vector3i(x, y, z), c)
+			m.set_voxel(Vector3i(x, y - 1, z), STRAW_DARK if i == 0 else c)
+			if i == 0 and ragged in [0, 3, 5]:
+				m.set_voxel(Vector3i(x, y - 2, z), STRAW_MID)
+	var top := low + rise + 1
+	for x in w:
+		for z in [half - 1, half]:
+			m.set_voxel(Vector3i(x, top, z), STRAW if x % 5 != 2 else STRAW_DARK)
+	for x in [3, w - 5]:
+		for k in 2:
+			m.set_voxel(Vector3i(x + k, top + 1, half - 1 + k), POST)
+			m.set_voxel(Vector3i(x + 1 - k, top + 1, half - 1 + k), POST)
+		m.set_voxel(Vector3i(x - 1, top, half + 1), POST)
+		m.set_voxel(Vector3i(x + 2, top, half + 1), POST)
+
+
+## The bigger coop on three by three cells: a house of planks on four legs, a doorway to the south with a ramp of slats
+## down to the ground, a small window, a nesting box with a lid on its east side, a roof of shingles, its ridge west to east.
+static func coop_house() -> VoxelModel:
+	var m := VoxelModel.new()
+	var wall := Color(0.72, 0.5, 0.31)
+	var wall_dark := Color(0.6, 0.4, 0.24)
+	var trim := Color(0.9, 0.78, 0.56)
+	var roof := Color(0.5, 0.3, 0.23)
+	var roof_lit := Color(0.62, 0.38, 0.28)
+	var roof_dark := Color(0.36, 0.21, 0.17)
+	var x0 := 1
+	var x1 := 19
+	var z0 := 1
+	var z1 := 15
+	var y0 := 3
+	var y1 := 14
+	var rise := 5
+	# The legs and the floor.
+	for y in range(0, y0):
+		for x in [x0, x0 + 1, x1 - 2, x1 - 1]:
+			for z in [z0, z0 + 1, z1 - 2, z1 - 1]:
+				m.set_voxel(Vector3i(x, y, z), POST if x in [x0, x1 - 1] else PLANK_DARK)
+	_box(m, Vector3i(x0, y0, z0), Vector3i(x1, y0 + 1, z1), PLANK_DARK)
+	# The walls: upright planks, pale posts at the corners.
+	for y in range(y0 + 1, y1):
+		for x in range(x0, x1):
+			for z in [z0, z1 - 1]:
+				var c := wall_dark if x % 3 == 0 else wall
+				if x == x0 or x == x1 - 1:
+					c = trim
+				m.set_voxel(Vector3i(x, y, z), c)
+		for z in range(z0 + 1, z1 - 1):
+			for x in [x0, x1 - 1]:
+				m.set_voxel(Vector3i(x, y, z), wall_dark if z % 3 == 0 else wall)
+	# The gables under the roof.
+	for z in range(z0, z1):
+		for y in range(y1, _slope_y(mini(z, 15 - z), y1 - 1, rise, 8)):
+			for x in [x0, x1 - 1]:
+				m.set_voxel(Vector3i(x, y, z), wall_dark if z % 3 == 0 else wall)
+	# The doorway in its pale frame, dark inside, straw on the sill.
+	for x in range(3, 11):
+		for y in range(y0 + 1, y1 - 2):
+			if x == 3 or x == 10 or y == y1 - 3:
+				m.set_voxel(Vector3i(x, y, z1 - 1), trim)
+			else:
+				m.voxels.erase(Vector3i(x, y, z1 - 1))
+				m.set_voxel(Vector3i(x, y, z1 - 4), HOLE)
+	for x in range(4, 10):
+		for z in range(z1 - 2, z1):
+			m.set_voxel(Vector3i(x, y0 + 1, z), STRAW if (x + z) % 3 > 0 else STRAW_MID)
+	# The window: two dark panes in a pale frame.
+	for x in range(12, 17):
+		for y in range(6, 11):
+			var frame: bool = x == 12 or x == 16 or y == 6 or y == 10 or x == 14
+			m.set_voxel(Vector3i(x, y, z1 - 1), trim if frame else HOLE)
+	# The ramp down to the ground, a slat across it at every other voxel.
+	for i in range(0, 8):
+		var y := y0 - (i + 1) / 2
+		for x in range(4, 10):
+			m.set_voxel(Vector3i(x, maxi(y, 0), z1 + i), PLANK if i % 2 == 0 else PLANK_DARK)
+	# The nesting box on the east side under its slanting lid.
+	for y in range(y0 + 2, y0 + 7):
+		for z in range(4, 13):
+			for x in range(x1, x1 + 4):
+				if x == x1 + 3 or z == 4 or z == 12 or y == y0 + 2:
+					m.set_voxel(Vector3i(x, y, z), wall_dark if (z + x) % 3 == 0 else wall)
+	for z in range(3, 14):
+		for i in 5:
+			m.set_voxel(Vector3i(x1 + i, y0 + 8 - (i + 1) / 2, z), roof_dark if z == 3 or z == 13 or i == 4 else (roof_lit if z % 3 > 0 else roof))
+	# The roof: rows of shingles two voxels deep, the lower edge of each dark, a pale ridge.
+	for z in range(0, 16):
+		var i := mini(z, 15 - z)
+		var y := _slope_y(i, y1 - 1, rise, 8)
+		for x in range(0, x1 + 1):
+			var joint := (x + (i / 2) * 2) % 4 == 0
+			var c := roof_dark if i % 2 == 0 else roof_lit
+			if joint:
+				c = roof if i % 2 == 0 else roof_dark
+			elif i % 2 == 1 and (x * 5 + i * 7) % 9 == 0:
+				c = roof
+			m.set_voxel(Vector3i(x, y, z), c)
+			m.set_voxel(Vector3i(x, y - 1, z), c)
+	for x in range(0, x1 + 1):
+		for z in [7, 8]:
+			m.set_voxel(Vector3i(x, y1 + rise, z), PLANK_MID if x % 5 > 0 else PLANK_DARK)
+	return m

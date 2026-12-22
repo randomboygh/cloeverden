@@ -1,0 +1,40 @@
+# Recipes of the "Ice carving" bundle: a glacier's blue ice ("Resources", the "Snow" bundle) cut by hand with a knife
+# (class knife) in the bag into a lantern round a tallow candle and into sculptures, and berries (any three of the
+# group) frozen into a piece of it. The recipe fields are in docs/DATA_MODEL.md.
+- id: ice_lantern
+  title: "[tools.recipes.ice_lantern]"
+  makes: ice_lantern
+  level: 3
+  needs: {resources:ice: 2, tallow_candle: 1}
+  tools: [knife]
+  time: 5
+- id: ice_swan
+  title: "[tools.recipes.ice_swan]"
+  makes: ice_swan
+  level: 3
+  needs: {resources:ice: 6}
+  tools: [knife]
+  time: 10
+- id: ice_deer
+  title: "[tools.recipes.ice_deer]"
+  makes: ice_deer
+  level: 5
+  needs: {resources:ice: 6}
+  tools: [knife]
+  time: 12
+- id: ice_mammoth
+  title: "[tools.recipes.ice_mammoth]"
+  makes: ice_mammoth
+  level: 7
+  needs: {resources:ice: 6}
+  tools: [knife]
+  time: 14
+- id: berry_ice
+  title: "[tools.recipes.berry_ice]"
+  makes: berry_ice
+  skill: cook
+  level: 1
+  needs: {resources:ice: 1}
+  any: {berries: 3}
+  process: refine
+  time: 3

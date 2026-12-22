@@ -54,7 +54,8 @@ The cards over the game wait for their moment in a line, one at a time (`EntryCa
 `Hud.cards`): `ask(id, order, make, read)`, the lower order first (`CONTROLS` 0, `SERVER` 10). One opens once the player is
 in the world, the main menu's picture gone, with no window, pause, sleep, death, duel, photo mode or benchmark over the
 game for 0.4 s; what comes over the one shown puts it away and it opens again later; closed by the player, `read` is
-called and the next one comes. A new card of the entry (a server's rules) goes there.
+called and the next one comes. A server's card (`ServerCard`, `Hud.greet`; what it says and when:
+[server-facts.md](../network/server-facts.md)) comes there after the controls. A new card of the entry goes there too.
 
 The windows at the bottom (queue 2м item 5): «Interface → Windows» puts the bag's window (the bag, the craft, a chest
 and its other tabs) of a phone held upright in the middle (as before, the default), at the bottom `LOW_GAP` over the
@@ -159,24 +160,57 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   scrolls away with the rows; with words it stays pinned at the list's top, a cross at its end empties it (the user
   2026-12-05); the window closed, it is emptied. Chests in reach, and after them bags and chests lying in the bag (`_packed`,
   open ones `Inventory.open`, the icon — a sack or a chest) — in the same list under the bag, each with its own
-  grid after a pale strip (the colour of the death screen's headings) with a schematic picture of
-  the storage (`_chest_line`, insets `CHEST_GAP`): the `UiStyle.ICONS` entry named by its `prop` (a cupboard, a hive,
+  grid under a strip (`FoldStrip`, [kit.md](kit.md); `_chest_line`, insets `CHEST_GAP`) with a schematic picture of
+  the storage: the `UiStyle.ICONS` entry named by its `prop` (a cupboard, a hive,
   a trap, the travellers' box), for a bag in the bag by its `icon` (a basket, a backpack), else a chest's (a sack's for a bag);
-  a new storage prop draws its silhouette there; a bag or chest in a cell has a strip of
+  a new storage prop draws its silhouette there. A tap on the strip folds that part or opens it (`_folded`, while the
+  game runs; the bag's own slots have such a strip too once a storage is under them; a search looks into the folded
+  parts, and the storage tapped in the world opens its own). At its end stand that storage's own buttons (the owner's
+  ask, 2026-12-22): its recipes (a station that works by itself), sort it, put into it what the switch «into storage»
+  below says, take everything out of it, take it into the bag. A bag or chest in a cell has a strip of
   how full it is (`Inventory.fullness`); what is worn has left the bag for the «Персонаж» tab's slots (its quality grade shown there); the chest's buttons (take, move) work with
   the one where a thing is chosen, otherwise with the nearest. A tap on a storage in the world (`HudMenus.open_prop` → `show_chest`, as the finger lifts: `Controls.prop_press`) opens the bag as before and glides the list down until that storage's strip is at the top, as far as the list scrolls (`_glide_to_chest`, `DragScroll.glide_to`: it waits till the strip is laid out under the bag's slots, not at the top where a strip just made sits, and the bar's range has caught up, then keeps the list there for `GLIDE_WAIT` ms, gliding again whenever it is not; a finger or the wheel on the list stops it, `DragScroll.touched`). Under them the panel of the chosen thing, of one
-  height with a thing chosen and without: a picture and the name (the amount only if more than one), at the
-  top right the lock of the first row (on: sorting and «all into the chest» do not touch the hotbar; off —
-  everything that fits is sorted and moved), sorting (by hand and «by kind | by weight» together; by hand, a stack is moved by two taps), and always (by hand switched on or not, user 2026-12-21) a stack is carried by a finger or the mouse: a press held still for `SlotDrag.LIFT_MS` on a full cell lifts it (a short buzz; the list's `DragScroll.drop_finger`), a copy rides a little above a finger with the cell under it framed, the lift drops it there as the taps would, and held at the list's top or foot the list glides that way, faster the deeper, `slot_drag.gd`; a finger that moves at once scrolls the list as before; let go on the HUD's hotbar under the window, `SlotDrag.far` = `InventoryWindow._bar_cells` from `Hud.drop_cells`, cells under the window left out, a slot of it gets the stack in that slot of the bag's first row, a hand takes it, `Controls.put_in_hand`, from a chest moved into the bag first), groups with
-  captions in a row (`FactChips.item_groups`: weight, food, bag, tool, weapon charges, light, resource), then
-  one line of buttons (the main one on the right, the kit's rule): on the right a wide yellow button with an action icon (`InventoryWindow.USES`: take, eat,
-  place, plant, put on, bandage, take off; «open» for a message bottle, `Protocol.OPEN`, «read» for a traveller's note or a
-  piece of a map, which opens `NoteWindow`, `src/client/ui/note_window.gd`, in the sign window's place: the note's words, or how far and
-  which way the map's cross lies, `Treasure`; a sheet of notes opens `TuneWindow` instead, [audio.md](../audio.md)), for a light — a joined «place | take» (1/3 plain and 2/3 yellow), on
-  the left, from the left edge: a trash can, «drop | drop all», «don't pick up», a wrench «Repair» for a worn tool
-  (at a repair station, for materials) and, if a chest is near, «into the chest» (for a thing in the chest — «take
-  from the chest»; the choice stays on the thing where it went), «all into the chest» and, if the chest holds
-  something, «take all» (mirrored so the trash is leftmost, the owner's ask 2026-12-21). A
+  height with a thing chosen and without (room for two lines of facts, three beside the page on a wide screen,
+  `_keep_lines`; one on the «Персонаж» tab and where the window would lose rows of slots by it): a picture and the name
+  (the amount only if more than one), groups with captions in a row (`FactChips.item_groups`: weight, food, bag, tool,
+  weapon charges, light, a hearth's burning time, resource) or, with nothing chosen, what the switches are at in words, then one line of buttons.
+  **The owner's layout (2026-12-22): on top the switches, which say how the bag works, under them buttons that do one
+  thing each.**
+  - The switches (`BagSwitches`, `bag_switches.gd`: joined `StateButton`s, a tap turns one on, a hold lists its states
+    by name) stand in a cut of the panel's top right corner, on the window itself, as they are the bag's and not the
+    chosen thing's (`NotchPanel`): **the lock**, what putting everything away leaves in the bag, and sorting in its
+    place: nothing, the first row, the favourites, both (as the game comes); **by hand**: a tap on a stack and one on a
+    slot move it (`tap_slot`), and the bag is never sorted by itself; **the order** it is sorted in (`Inventory.SORTS`:
+    by kind, weight, quality, how many, how little is left of what spoils or wears; off while by hand); **into
+    storage**: the chosen stack, everything (what finds no room goes on into the chests near), or each thing to its like
+    (decision 236, `spread_out`, `Protocol.BAG_SPREAD`: into the nearest ordinary chest that holds the same, but the
+    tools unless the lock is off; messages name what went and what found no room); **the mark** of the chosen thing: none,
+    a favourite, not picked up. The first four are the device's settings (`bag_lock`, `bag_manual`, `bag_sort`, `bag_put`;
+    `Settings.bag_switch`), the mark is in the lists of the favourites and of what is not picked up.
+  - The bag **sorts itself** as the window opens (the owner's pick: not at each thing picked up, never under the finger),
+    as the order or «by hand» is turned and as a storage is emptied into it (`sort_bag`): the favourites first, the
+    locked first row left alone; never while by hand is on or a trade's offers name its slots.
+  - The buttons (`_build_actions`; each stands where it stood whatever is chosen, pale while there is nothing for it):
+    on the left destroy (asks for a second tap, `TwoTap`), throw away (all of the stack; held, a list: one, half, all,
+    `HoldButton`), into storage as the switch says (pale with a tip while no chest near holds the like, `_show_put`),
+    everything out of the storages near (asks first when several hold something); on the right (the kit's rule) a wide
+    yellow button with an action icon (`InventoryWindow.USES`: take, eat, place, plant, put on, bandage, take off; «open»
+    for a message bottle, `Protocol.OPEN`, «read» for a traveller's note or a piece of a map, which opens `NoteWindow`,
+    `src/client/ui/note_window.gd`, in the sign window's place: the note's words, or how far and which way the map's cross
+    lies, `Treasure`; a sheet of notes opens `TuneWindow` instead, [audio.md](../audio.md)), joined to it a wrench
+    «Repair» for a worn tool (at a repair station, for materials) and for a light «place» (1/3 plain and 2/3 yellow). A
+    thing in a chest is taken into the bag by it (`_takes_out`), but one with a use where it lies (a note to read) by the
+    button «into storage», whose picture turns round. On the character's tab only destroy and throw away stand by the
+    yellow button, and the panel is whole.
+
+  Of several storages shown the strip of the one «into storage» works with is amber. A
+  stack is carried by a finger or the mouse (user 2026-12-21): a press held still for `SlotDrag.LIFT_MS` on a full cell
+  lifts it (a short buzz; the list's `DragScroll.drop_finger`), a copy rides a little above a finger with the cell under
+  it framed, the lift drops it there, and held at the list's top or foot the list glides that way, faster the deeper,
+  `slot_drag.gd`; a finger that moves at once scrolls the list as before; let go on the HUD's hotbar under the window,
+  `SlotDrag.far` = `InventoryWindow._bar_cells` from `Hud.drop_cells`, cells under the window left out, a slot of it gets
+  the stack in that slot of the bag's first row, a hand takes it, `Controls.put_in_hand`, from a chest moved into the bag
+  first. A
   weapon with nothing to shoot (`ammo` not in the bag, `FactChips.unarmed`) is pale in the cells of the bag,
   hotbar and hands (`HotbarSlot.inactive`), in the panel — in the group «Charges» a red «none». A cell of the bag,
   a chest or the hotbar has a thin strip at its foot (`HotbarSlot.strip_of`): the water in a vessel
@@ -202,13 +236,23 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   `StationWork`, [workshop.md](../crafting/workshop.md), user 2026-12-22), on the left the stations in a row (hands, near
   ones, then far ones pale — as many as fit); at a dye vat «wash out | dye anew» (amber) in its place. In the recipe's head, before «?», a pin pins the recipe (lit while
   pinned) and, once something was asked for, «Repeat the last» (an arrow and the last thing's picture) chooses that
-  recipe and queues one more, letting a paused queue go (backlog 2е items 5–7, user's picks 2026-12-19). The recipe
+  recipe and queues one more, letting a paused queue go (backlog 2е items 5–7, user's picks 2026-12-19). The queue's
+  row (`CraftPanel._show_queue`) has a cell for each job while they all fit, else one for each run of a recipe, «×N»
+  what it makes, and «+N» for the cells left out. The most it takes, «×200», is wider than such a cell (24 px) in the
+  font's digits, so its counts are in digits half as wide (`HotbarSlot.narrow`, `src/client/common/narrow_digits.gd`,
+  user's pick 2026-12-22); one too wide even so goes without its «×» («1600» sling stones). The recipe
   pinned stands in the left column under the state (`PinnedRecipe`, the toasts under it): its name with a cross, a
   line per material (have/need of the bag and the chests near), its station and tools, each turning green with a
   tick once there (the name too when all are); a tap opens the craft tab on it (`Hud.open_craft_at`); it is kept per
   world and character in `user://pinned.cfg` (`BookMarks.section_of`). Opened at a station (a tap on it,
   `InventoryWindow.show_station`), the kinds column gets that station's tab first (`@<item>`, its picture), chosen,
-  with only its recipes (`CraftPanel.station_tab`). The sorting by kind and the tabs go in the order of
+  with only its recipes and those of the stations it `serves` for (`CraftPanel.station_tab`; a fireplace, a
+  campfire's). While not one of them is known, it shows those that only a skill's level keeps closed
+  (`Knowledge.locked`, decision 247; beside open ones they are not shown, the user's pick 2026-12-22), the lowest level
+  first: a pale picture, a star with the level in the corner (`HotbarSlot.closed`), «Needs skill: …» where «make» is and
+  no pin; no other tab and no search shows them. With none of those either the tab says that the station's recipes open
+  once their materials have been in the bag, over the line of what others left in a kiln, a forge or a bloomery (shots
+  `craft-closed`, `craft-closed-none`). The sorting by kind and the tabs go in the order of
   `Items.CATEGORIES`, by how much they matter to play: tools, stations, materials, food, healing, light, gear,
   building, blocks, furniture, plants, decor (the things set down are split into stations, furniture, decor and
   building by `Items.prop_category`; a thing set on a table or hung on a door (`on_table`, `wreath`) is decor too; an item's `category` field overrides, `tab_icon` picks the tab's picture); the crafting
@@ -258,8 +302,11 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   upright screen, beside it on a wide one, the toasts wrapped short of them; at the top of the toasts'
   column, the toasts moved down under them; over the hotbar; `Hud.place_asks`). One
   run out of time while the server holds it waits in the tab «Команда» («Запросы») and puts a dot on the bag's
-  button and that tab; in a duel every ask waits so, no card over the fight. The card of a player tapped (`person_card.gd`) is the same kit card, over the finger and
-  kept off the controls at the bottom (`Hud.asks_bottom`). Shots `asks-top`, `asks-left`, `asks-bottom`,
+  button and that tab till that tab is opened (`AskList.saw`); in a duel every ask waits so, no card over the fight. The card of a player tapped (`person_card.gd`) and of a tame animal
+  (`animal_card.gd`, [the yard](../wildlife/yard.md)) is the same kit card, over the finger and
+  kept off the controls at the bottom (`Hud.asks_bottom`), under the finger where it would cover those at the top
+  (`Hud.cards_top`: the minimap, the buttons), closed as the bag, the book or the pause opens over it (`Hud.close_cards`);
+  their base is `tap_card.gd`, `TapCard`. Shots `asks-top`, `asks-left`, `asks-bottom`,
   `duel-ask`, `team-person`. `vitals_panel.gd` (the state in the
   top left corner: a big heart and health as a row of rounded cells, `Vitals.CELL` = 10 health each, as many
   as `Vitals.most` holds (more with Hardiness), then golden ones for `Vitals.extra` (the row grows), with
@@ -328,8 +375,8 @@ hides and shows the buttons (H). Escape, the phone's back, P or the cross leave.
 **«Knowledge book»** (decision 200, `plan/design/ui.md` «Книга знаний»): `knowledge_book.gd`, a kit window
 opened by its button at the top of the screen and the key K (`Hud.open_book`, «The book's button» below), by «?» in the head of
 the crafting tab's recipe and by a second tap within `InventoryWindow.DOUBLE_TAP_MS` on a thing in the
-bag or a chest that the first tap picked (`InventoryWindow.tap_slot`; not a held finger, which takes the stack up while
-sorting by hand; both through `Hud.open_book_at`, over the bag). Closed, it is kept hidden
+bag or a chest that the first tap picked (`InventoryWindow.tap_slot`; not a held finger, which takes the stack up;
+both through `Hud.open_book_at`, over the bag). Closed, it is kept hidden
 (`Hud.book_window`, `kept`) and shown again by `KnowledgeBook.reopen` (its first tab, no search, nothing to go back to)
 while what it was built of holds (`_built_of`: every mark's key, the recipes closed, the skills' levels, the language,
 `ItemIcons.made`, the world); else a new one is made (optimization row 18: ~75 ms on a PC made anew). A tab's list makes its rows only as they come within a screen of the view and hides the rest (`_show_rows`; the search lays out the rows it leaves, `_filter`): «Things» of ~600 rows took ~0.8 s on a PC to open and ~0.4 s to show again when every row was built and laid out. A kit window hears no keys while hidden. It puts no shade
@@ -376,16 +423,16 @@ scaled by whole steps; a tree's and a bush's card shows the plant itself, `book.
 record's `book` (shot in the game at its own camera by `tools/art/trees/book_pictures.py`), a herb's the frame the
 game draws it with, cut from the plants' texture, `plant_drawn`). Upright the card takes the list's place; wide (two columns fit) it stands beside the list.
 «Back» and Escape return to the screen before — the tab and card shown and their scrolls (`_history`, kept by
-`go_tab`/`go_card`, the user 2026-12-05) — and close the book from the first one. Nothing the character has not met is shown. A quiet dot
-(`Kit.dot`) on the menu button, a tab and a row marks what is new (an animal or a plant: each fact known of it);
-opening a card reads it, and closing the book reads everything:
-`book_marks.gd`, kept on the device in `user://book.cfg` (`BookMarks.path`), a section per world and character; a world the book
-was never opened in starts with nothing new. The craft tab shares the marks (decision 202): a new recipe's cell
-and the tab «Craft» carry a dot until it is chosen or the tab is hidden while its cell was in sight
-(`CraftPanel._on_visibility_changed`, `any_new`; `BookMarks.start` makes everything known at the first look old, only once the
+`go_tab`/`go_card`, the user 2026-12-05) — and close the book from the first one. Nothing the character has not met is shown. A quiet red dot
+(the kit's rule, [kit.md](kit.md) «Dots») on a tab, a kind and a row marks what was not seen (an animal or a
+plant: each fact known of it), an article's on the book's button too (below); a card opened reads it, a row that was on the screen is read as the list is left
+(`_saw_rows`): `book_marks.gd`, kept on the device in `user://book.cfg`, a section per world and character, one copy for all
+its windows; a world the book was never opened in starts with nothing new. The craft tab shares the marks (decision 202): a
+new recipe's cell, its kind and the tab «Craft» carry a dot until it is chosen or its cell was on the screen and the kind or
+the tab is left (`CraftPanel._saw_cells`, `any_new`; `BookMarks.start` makes everything known at the first look old, only once the
 world's knowledge has come, `RemoteWorkshop.knowledge_in`: the craft tab is built with the HUD, before it). `KnowledgeBook.all_keys`
-holds every key a row gives (`keys_of`), the recipes a skill's level short too, or a row stays new for good; a section kept
-by an older version of the marks (`BookMarks.VERSION`) is started anew. Tested in `save_test.gd` (`_every_window`, `_book_by_double_tap`, `_book_marks`) and
+holds every key a row gives (`keys_of`), the recipes a skill's level short too, or a row would be new from the start. A section kept by an older version of the marks (`BookMarks.VERSION`) is started anew. Tested in `save_test.gd`
+(`_every_window`, `_book_by_double_tap`, `_book_marks`, `_dots_lead`) and
 `content_test.gd` (`almost`); review shots `ui-book`, `ui-book-almost`, `ui-book-axe`, `ui-book-pc`, `ui-book-animals`, `ui-book-boar`,
 `ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`, `ui-book-world`, `ui-book-night`, `ui-book-locked`, `ui-book-skills`,
 `ui-book-axe-skill`, `ui-book-skill`, `ui-book-smithing`, `craft-new`.
@@ -414,9 +461,8 @@ stands), the map's, the gestures' and the chat's do nothing.
 The button's red dot (`Hud.mark_book`) tells of an article of «World» open and not read yet (`BookMarks.new_articles`; two
 dozen events in a character's life open one), and of nothing else: a thing, a recipe or an animal new in the book comes at
 nearly every step and has its dots in the book itself. It is counted as the knowledge comes, when one more event was lived
-through (`_on_lived`), and as the book opens and closes, never each frame. While it is lit, the button and the key open that
-article (of the event lived through last, then in the book's order), else the first tab: closing the book reads all it held,
-so an article not shown would be lost (one that came while it was open is not read, `KnowledgeBook.close`). Tested in
+through (`_on_lived`), and as the book closes, never each frame. While it is lit, the button and the key open that
+article (of the event lived through last, then in the book's order), else the first tab. Tested in
 `save_test.gd` (`_book_beside_bag`).
 
 What the nearest steps are counted over (`NearestSteps.prepare_part`: the ways of `ContentWays`, then their tables; ~100 ms on

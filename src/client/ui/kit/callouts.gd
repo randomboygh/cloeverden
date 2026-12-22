@@ -41,6 +41,8 @@ const TAG_CORNER := 5.0
 const LIT_CORNER := 4.0
 ## How many lines a tag's words may take.
 const LINES := [1, 2, 3]
+## The share of the usual size of a letter on this screen that what is said keeps at the least (`scales`).
+const LEAST_SHARE := 0.6
 ## Seconds between two looks whether what it stands by has moved.
 const LOOK_EVERY := 0.2
 
@@ -77,6 +79,21 @@ func explain() -> void:
 ## whether it all stays off the dark controls]. The last is taken with what has no room there left out.
 func attempts() -> Array:
 	return [[1.0, 1.0, true], [1.0, 1.0, false]]
+
+
+## How large what is said may be drawn on a screen whose usual interface takes `usual` screen pixels a pixel
+## (HudLayout.touch_px), the largest first: [as large as the interface is now, or less down to the usual size, smaller
+## still, down to LEAST_SHARE of it]. Whole screen pixels to a pixel, so no line of a letter is thicker than the next.
+func scales(usual: float) -> Array[Array]:
+	var up := Kit.up_of(self)
+	var good := [1.0]
+	var small := []
+	for px in range(ceili(up) - 1, 0, -1):
+		if px >= usual - 0.01:
+			good.append(px / up)
+		elif px >= usual * LEAST_SHARE:
+			small.append(px / up)
+	return [good, small]
 
 
 ## What key press `event` does: "close" closes the card and is taken by it, "pass" closes it and goes on to do its own

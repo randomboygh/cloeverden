@@ -982,8 +982,6 @@
 "[craft]": "Wytwarzanie"
 "[team_n3]": "Drużyna"
 "[take_the_chest_into_the]": "Weź skrzynię do torby"
-"[sort_by_hand_a_tap]": "Sortuj ręcznie: dotknięcie drugiego miejsca przekłada rzecz"
-"[sort_except_the_first_row]": "Sortuj %s (bez pierwszego rzędu)"
 "[place_in_front]": "Postaw przed sobą"
 "[move_to_the_chest]": "Przełóż do skrzyni"
 "[take_everything_from_the_chest]": "Weź wszystko ze skrzyni"
@@ -998,11 +996,7 @@
 "[destroyed]": "Zniszczono: %s ×%d"
 "[take_from_the_chest]": "Weź ze skrzyni"
 "[move_everything_to_the_chest]": "Przełóż wszystko do skrzyni"
-"[except_the_first_row_locked]": " (bez pierwszego rzędu: zablokowany)"
-"[first_row_lock_sorting_and]": "Blokada pierwszego rzędu: sortowanie i „wszystko do skrzyni” go nie ruszają"
-"[lock_off_the_first_row]": "Blokada zdjęta: pierwszy rząd też się sortuje, „wszystko do skrzyni” przekłada wszystko, co się zmieści"
 "[kg_n2]": "%s · %.1f kg"
-"[pick_a_slot_then_where]": "Wybierz miejsce, potem dokąd"
 "[pick_a_slot]": "Wybierz miejsce"
 "[empty_pick_up_branches_and]": "Pusto: zbieraj gałęzie i jagody"
 "[with_things]": " · z rzeczami"
@@ -1408,7 +1402,7 @@
 "[by_blueprint]": "według planu"
 "[at_once]": "od razu"
 "[ground_under_a_figure]": "Ziemia pod postacią"
-"[level_it]": "wyrównaj"
+"[cut_and_legs]": "wykop i podpory"
 "[as_it_lies]": "jak leży"
 "[server_data]": "Dane serwerów"
 "[mod_files_from_servers_s]": "Pliki modów z serwerów: %s MB"
@@ -2971,8 +2965,6 @@
 "[the_ice_lies_on_the_bottom]": "Tu lód sięga dna: nie ma pod nim ryb"
 
 # src/shared/game/inventory.gd
-"[by_kind]": "według rodzaju"
-"[by_weight]": "według wagi"
 
 # src/shared/game/placed_build.gd
 "[to_place_it_you_need]": "Aby postawić, potrzebne narzędzie: %s"

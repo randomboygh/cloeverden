@@ -234,18 +234,21 @@ func _raw() -> Dictionary:
 	for b: Dictionary in Biomes.RECORDS:
 		if str(b.get("crystals", "")) != "":
 			cave_grown[Mat.index(b.crystals)] = str(b.id)
-	# Volcanic land lies thousands of cells from the start, past the trips of this run: what its grounds give (basalt) is
-	# given too, unless the world gives it some other way (tests/unit/volcanic_test.gd digs them with the tools they take).
-	var volcanic := {}
+	# Volcanic land and the glaciers lie thousands of cells from the start, past the trips of this run: what their grounds
+	# give (basalt, blue ice) is given too, unless the world gives it some other way (tests/unit/volcanic_test.gd and
+	# northern_test.gd dig them with the tools they take).
+	var far := {}
 	for b: Dictionary in Biomes.RECORDS:
 		if str(b.where) == "volcanic":
 			for field in ["ground", "ground_below", "ground_above"]:
-				volcanic[Mat.index(str(b.get(field, "")))] = true
+				far[Mat.index(str(b.get(field, "")))] = "volcanic land"
+		elif str(b.where) == "glacier":
+			far[Mat.of_role("ice", -1)] = "the ice of a glacier"
 	for i in Mat.RECORDS.size():
 		var rec: Dictionary = Mat.RECORDS[i]
-		if cave_grown.has(i) or volcanic.has(i):
+		if cave_grown.has(i) or far.has(i):
 			if rec.item != "":
-				given[Items.get_item(rec.item).get("id", rec.item)] = "broken off in a cave (%s)" % cave_grown[i] if cave_grown.has(i) else "dug in volcanic land"
+				given[Items.get_item(rec.item).get("id", rec.item)] = "broken off in a cave (%s)" % cave_grown[i] if cave_grown.has(i) else "dug in %s" % far[i]
 			continue
 		for id in [rec.item, rec.bonus] + rec.mow_gives.keys():
 			if id != "":
@@ -257,11 +260,17 @@ func _raw() -> Dictionary:
 		# one) grows where a forest fire burnt, which a new world has not: clock_test grows a
 		# burn back with them. Given, unless the world gives it some other way too.
 		var grounds: Array = p.get("on", [])
+		# What grows in the polar lands only (cloudberries): they lie farther than the trips go too (_trip_to_place).
+		var lands: Array = p.get("biomes", [])
+		var polar := not lands.is_empty() and lands.all(func(b: String) -> bool:
+			return b in Biomes.IDS and str(Biomes.RECORDS[Biomes.IDS.find(b)].get("zone", "")) == "polar")
 		for id in p.gives:
 			# A giant (four beds of a crop grown together) grows only of its crop.
 			if p.kind == "weed":
 				# Weeds come up only on beds, after days (ActionsFarm.weed): the bot farms nothing.
 				given[Items.get_item(id).get("id", id)] = "weeded off a bed"
+			elif polar:
+				given[Items.get_item(id).get("id", id)] = "picked in the polar lands"
 			elif not p.kind in ["crop", "giant"] and grounds.is_empty():
 				have[Items.get_item(id).get("id", id)] = true
 			elif not grounds.is_empty():
@@ -1669,13 +1678,16 @@ func _digger(m: int) -> String:
 	return found
 
 
-## The item a recipe makes that digs one of `mats`, "" for none.
+## The weakest tool a recipe makes that digs one of `mats`, "" for none. The first of them by the recipes' order
+## would not do: that order asks no tool of the ore, so a steel pickaxe could be sent for to dig the iron it is made of.
 func _tool_recipe_for(mats: Array[int]) -> String:
+	var best := ""
 	for r: Dictionary in order:
 		var t := Tools.of(r.makes)
-		if t != Tools.HAND and t.tool != "axe" and mats.any(func(m: int) -> bool: return Tools.can_dig(t, m)):
-			return r.makes
-	return ""
+		if t != Tools.HAND and t.tool != "axe" and mats.any(func(m: int) -> bool: return Tools.can_dig(t, m)) \
+				and (best == "" or t.power < Tools.of(best).power):
+			best = r.makes
+	return best
 
 
 ## Takes up the wanted things lying within `radius` cells of `at` (world units), each

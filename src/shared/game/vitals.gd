@@ -549,6 +549,15 @@ func chill(amount: float) -> bool:
 	return true
 
 
+## A tea that drives sleep off gives `amount` of energy back at once; false when there is less than half a point of
+## room for it, the body rested.
+func wake_up(amount: float) -> bool:
+	if amount <= 0.0 or energy > MAX - 0.5:
+		return false
+	energy = minf(MAX, energy + amount)
+	return true
+
+
 ## A tea that gives strength: for `seconds` work, swimming and jumps cost `share` less
 ## stamina and being weak (_weak) does not lower its most; stamina fills to its most now.
 ## Another one does not add up; false when it changes nothing.

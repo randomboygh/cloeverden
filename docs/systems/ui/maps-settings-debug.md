@@ -79,8 +79,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   switches) ← `settings` (the developer's actions); callers preload `settings.gd` (the saved settings and the switches of «Testing»: each module reads its
   values there; «Save» on «Testing» keeps the switches of `TEST_SAVED` in section `test` of `settings.cfg`, loaded
   at the next start, «Defaults» there puts them back and forgets them; «All survival» turns the `SURVIVAL` ones
-  at once; on a server they work where it lets the player cheat, [../network/testing.md](../network/testing.md)), `settings_menu.gd` (pages of rows «name ‹ value ›», sections parted by strips `{"section": icon, "title"}` → `Kit.section`; the settings' tabs «Game», «Interface», «Graphics» (its «Screen» strip starts with «Screen mode» on a computer: window, borderless window over the whole screen or full screen, Settings `window_mode`, saved; in a browser «Full screen» on or off, not saved), «Sound» (the music's and the sounds' volumes, each under its strip) and «Other» («Saves» on top: «Export to a file» and «Import from a file», which say on themselves how their work goes, `SavesFile` ([../saving.md](../saving.md)); the mods' files kept from servers and «Clear server data», where one's own mods go); «Game» has, under «Time and weather», the section «Automatic actions» (the user's ask 2026-12-20): «Simple mode» on top turns every automation on or off at once (`Settings.set_simple_mode`: the switches of `Settings.AUTOMATIONS` and the pickup «everything» / «nothing»), lit only while all of them are on (`simple_mode`), then «Auto pickup», «Over the load», «Not picked up», «Take the right tool», «Resow when reaping», «Eat and drink by itself», «Walk to a tap», «Make with parts» (`craft_parts`), «Door in a room» and «Make missing blocks» (`build_make_lacking`); «Game» ends with the section «Building»: «Things from the bag» — by blueprint (a door, a window or furniture is drawn into the blueprint) or at once (`build_things`), and «Ground under a figure» — level it (a figure drawn on uneven ground digs out
-  the bumps and fills the dips under it) or as it lies (`build_level`, [../interaction.md](../interaction.md)) (the setting «Blocks and things apart» went on 2026-12-20: the build mode's tab says it, `BuildMode.only`); «Make with parts» is off by default (`craft_parts`, decision 217; the craft tab queues the parts a thing lacks before it, [../crafting/workshop.md](../crafting/workshop.md)); a tabbed page keeps one height on every tab, its longest section's (the window's, never its rows': a tab whose rows fit shows no scroll bar), and a taller tab scrolls in it; on a server the rows of day length, time of day, season and weather are faded with a note, the server's host sets them in its window; the version and «What's new» from
+  at once; on a server they work where it lets the player cheat, [../network/testing.md](../network/testing.md)), `settings_menu.gd` (pages of rows «name ‹ value ›», sections parted by strips `{"section": icon, "title"}` → `Kit.section`; the settings' tabs «Game», «Interface», «Graphics» (its «Screen» strip starts with «Screen mode» on a computer: window, borderless window over the whole screen or full screen, Settings `window_mode`, saved; in a browser «Full screen» on or off, not saved), «Sound» (the music's and the sounds' volumes, each under its strip) and «Other» («Saves» on top: «Export to a file» and «Import from a file», which say on themselves how their work goes, `SavesFile` ([../saving.md](../saving.md)); the mods' files kept from servers and «Clear server data», where one's own mods go); «Game» has, under «Time and weather», the section «Automatic actions» (the user's ask 2026-12-20): «Simple mode» on top turns every automation on or off at once (`Settings.set_simple_mode`: the switches of `Settings.AUTOMATIONS` and the pickup «everything» / «nothing»), lit only while all of them are on (`simple_mode`), then «Auto pickup», «Over the load», «Not picked up», «Take the right tool», «Resow when reaping», «Eat and drink by itself», «Walk to a tap», «Make with parts» (`craft_parts`), «Door in a room» and «Make missing blocks» (`build_make_lacking`); «Game» ends with the section «Building»: «Things from the bag» — by blueprint (a door, a window or furniture is drawn into the blueprint) or at once (`build_things`), and «Ground under a figure» — cut and legs (a figure drawn on uneven ground cuts
+  into a slope and stands on legs out of it) or as it lies (`build_level`, [../interaction/plans.md](../interaction/plans.md), «On a slope») (the setting «Blocks and things apart» went on 2026-12-20: the build mode's tab says it, `BuildMode.only`); «Make with parts» is off by default (`craft_parts`, decision 217; the craft tab queues the parts a thing lacks before it, [../crafting/workshop.md](../crafting/workshop.md)); a tabbed page keeps one height on every tab, its longest section's (the window's, never its rows': a tab whose rows fit shows no scroll bar), and a taller tab scrolls in it; on a server the rows of day length, time of day, season and weather are faded with a note, the server's host sets them in its window; the version and «What's new» from
   `build_info.json`: also opened from the main menu, «Back» goes there; the changes are built by
   `CHANGES_STEP` while scrolling). With a newer build out (`src/client/net/updates.gd`) the page starts with its
   changes under the strip «Update <version>», then the ones that came since the build run before on this device
@@ -115,7 +115,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   else nothing.
 - Debugging: `perf_panel.gd` (F3; the graph button in the top row only with the setting «Interface» →
   «Statistics button», hidden by default, decision 186, `Hud.show_stats_button`; the panel is opened by F3 and
-  by «Testing» → «Debug» → «Statistics»), `freeze_log.gd` and `gl_watch.gd` (in the browser only: it wraps WebGL's calls; the page answers a JS
+  by «Testing» → «Debug» → «Statistics»; F3 also prints `Main.print_debug`, the line `debug: …` with the view, the
+  player's place and what the engine holds, `PerfPanel.held`: the browser's scripts read it, `tools/browser_game.mjs`), `freeze_log.gd` and `gl_watch.gd` (in the browser only: it wraps WebGL's calls; the page answers a JS
   boolean to `JavaScriptBridge.eval` as 0/1, so ask for a string; `GlWatch.software()` — the
   browser draws without a video card: a fresh WebGL2 context with `failIfMajorPerformanceCaveat` is refused or
   the renderer is software — SwiftShader, WARP, llvmpipe; then under the buttons of the menu's first page — how
@@ -157,14 +158,16 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   The «Interface gallery» (`ui_gallery.gd`, «Testing» → «Debug», loaded only on opening; the settings window
   hides for that time so that its rows do not scroll under a finger), a `full` KitWindow (its tabs never move its
   frame) with icon tabs (more than three: the one shown with its picture and name, `UiGallery.icon_tab`): all kinds
-  of window elements on the tabs «Buttons», «Tabs», «Rows», «Cells», «Fields», «Lists», «Windows», «Look», «Vibration» — window
+  of window elements on the tabs «Buttons», «Tabs», «Rows», «Cells», «Dots», «Fields», «Lists», «Windows», «Look», «Vibration» — window
   buttons (plain, amber, unavailable, two-touch, green), small ones and with an icon, joined ones, action pairs edge
-  to edge (a fire's «put out | add fuel», the bag's «eat | place in front»), the «something new» dot (`Kit.dot`), a
+  to edge (a fire's «put out | add fuel», the bag's «eat | place in front»), a
   block in the corner, ground colours, the screen's octagonal and framed buttons; joined tabs, icon tabs, icon tabs
   with counts («Analytics»), tabs short of room (`TabRow.set_pad`), the column of kinds of things; settings rows,
   switches, actions, section strips (with a name, a picture alone), explanations, places; cells with a number, a
   hand, a key, a bar, quality, the character's slots (PersonPanel's looks), pale, the chosen thing's chips, the
-  «State» chips (`PersonEffects.show_list` with a sample list), the weight gauge; input fields; scrolled lists;
+  «State» chips (`PersonEffects.show_list` with a sample list), the weight gauge; the dots by their rule ([kit.md](kit.md)
+  «Dots»): their colours, a stack of them, a small way of a tab, kinds and cells that goes out as the game's do
+  (`DotsWay`), the light of a new part; input fields; scrolled lists;
   a sample window and a sample `full` window opened over the gallery, the words at the controls themselves (`Callouts`,
   here at the gallery's own tabs and button); text colours, the large font, frames
   (panel, well, field, slot, stage, frame), the speech balloon, the paper tags, the keys' caps and all `UiStyle.ICONS` icons. «Vibration» has a button for every pattern of `Vibration.PATTERNS` (named in
@@ -189,8 +192,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   draw call and starts a new one at every change of texture, of kind (a nine-patch, a polygon) or of a control's
   `modulate`. So the interface's small pictures share one texture, `common/ui_atlas.gd` (`UiAtlas.add(img)` gives
   an AtlasTexture of its page; the nine-patches of `UiStyle`, its icons, `outlined`/`centred`, the item pictures of
-  `ItemIcons`, the slots' quality glows, `UiAtlas.white()` for plain rects), and the frames are drawn as nine rects
-  of it by `common/patch_box.gd` (`PatchBox`, what `UiStyle.panel/button/slot/...` return; StyleBoxTexture's
+  `ItemIcons`, the slots' quality glows, `NarrowDigits`, `UiAtlas.white()` for plain rects), and the frames are drawn
+  as nine rects of it by `common/patch_box.gd` (`PatchBox`, what `UiStyle.panel/button/slot/...` return; StyleBoxTexture's
   nine-patch would cost a call per frame). A slot (`hotbar_slot.gd`) draws its words on a canvas item of its own
   after all the cells beside it (`_ink`), and is faded by `fade`, never `modulate`; the touch stick sends its
   shapes as one triangle list. Phone layout, xvfb: the HUD 73 → 29 calls, the bag 213 → 86, the craft tab 154 → 74.

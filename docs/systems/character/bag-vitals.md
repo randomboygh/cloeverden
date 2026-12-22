@@ -5,7 +5,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
 - `src/shared/game/inventory.gd` — the bag: `SLOTS` 16 (`base`), the first `HOTBAR` 8 — the bar below;
   stacks, weight (40 kg with no slowing, more with strength), sorting (`sort(by, from, first)`: the stacks of the
   ids in `first` go before the rest — the player's «Избранное», a list kept on the device (`Settings.favourites`, at
-  most `FAVOURITES_MAX`), marked by the star button of the bag's item menu and drawn as a gold star on the cell,
+  most `FAVOURITES_MAX`), marked by the star button of the bag's item menu, or by a hold on the build mode's palette, where they go first
+  ([../interaction/build-mode.md](../interaction/build-mode.md)), and drawn as a gold star on the cell,
   `HotbarSlot.liked`; the `SORT` request carries it), moving into a chest, wear (`wear_tool`, `mend`;
   `durability_left(i)` — what is left of a used tool, the strip on its cell; `durability_left_of(id)` — of the one
   that wears next, the hand's strip); spending (`remove`, `use_slot` for a slot eaten, drunk, thrown or put down,
@@ -97,7 +98,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   well, a spring (`spring_water`, `LandLayout.spring_at`), rain and boiled water are safe) may make one ill, less with herbalism (`SkillSet.guard`; `Character.fall_ill` → `Vitals.fall_ill`: `illness`,
   `sick` seconds, `sick_hunger`, `sick_effort`, in the save). Ill, satiety goes `sick_hunger` times faster and
   work, jumps and swimming cost `sick_effort` times more (`_effort`); health is never taken; it passes by itself,
-  ill again adds the time (up to `SICK_MOST`) and the stronger holds. A drink with `cures` (the herbal teas; the healing balm put on)
+  ill again adds the time (up to `SICK_MOST`) and the stronger holds. A drink with `cures` (the herbal teas; the healing balm put on;
+  a food with it, cloudberry jam of `plants/northern`, eaten by one ill though full)
   takes that share of the time off (`Vitals.cure`), drunk thirsty or not; death ends it; the test switch
   «Illness» (`illnesses`, cheat `illnesses`) keeps one well. A cold (`core:cold`, backlog 2н item 6): a body at least
   `damp_wet` wet in air that feels under `damp_below` degrees, not sat by a fire and not ill with it, takes a chill
@@ -127,10 +129,12 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `tea_heat_time` lasts, `warm` feels the air `tea_heat` degrees warmer, never past `COMFY_HIGH`; mint tea
   (`vigor`, `vigor_time`) → `Vitals.invigorate`: stamina fills to its most, and while `vigor_time` lasts work,
   jumps and swimming cost `vigor` less (`spend`, `can`, `step`) and `_weak` (hungry, thirsty, cold, sleepy)
-  neither slows stamina nor lowers its most. Neither adds up (a second cup tops up), both are in the save and
+  neither slows stamina nor lowers its most; a tea of golden root (`plants/northern`, `wakes`) → `Vitals.wake_up`: that much
+  energy at once, drunk by one tired thirsty or not. Thyme's and mint's do not add up (a second cup tops up), both are in the save and
   end with death; the item card shows them as chips (`FactChips.item_groups`). Something cold (`chills` of an item, a handful of
-  snow of `resources/snow`, `drink` 4) quenches as a drink does and, when it quenched, `Vitals.chill` takes that much
-  `warmth` at once (not with the cold switch off; `[the_cold_goes_through_you]`, a chip `[cools_the_body]`). Golden health (`fortify` and
+  snow of `resources/snow`, `drink` 4; berries in ice of `tools/ice_carving`, food too) quenches as a drink does and, when it quenched or fed or the
+  body is over `HOT` (then neither thirst nor hunger is asked), `Vitals.chill` takes that much
+  `warmth` at once (not with the cold switch off; `[the_cold_goes_through_you]`, hot `[the_heat_lets_go]`, a chip `[cools_the_body]`). Golden health (`fortify` and
   `fortify_time` of an item: roasted meat 20 for 10 min, roasted fish and primrose tea 10; asleep by a fire
   `Character.FIRE_SLEEP_GOLD` for `FIRE_SLEEP_TIME`; sitting by one it grows `FIRESIDE_GOLD` a second up to the same):
   `Vitals.fortify` tops `extra` up to the amount (at most
@@ -183,7 +187,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `DAY_SWING` degrees apart, less under clouds), rain/snow/wind without a
   roof; «Testing» → «World» → «Temperature» pins `Clock.air_pin` in place of the biome and season, the same
   everywhere, still cooled by night and weather, on the server's
-  clock: `Settings.AIR_TEMPS`, cheat `air_temp`; «Wind strength» and «Wind direction» next to it pin `Clock.wind_pin` and `Clock.wind_dir_pin` the same way, cheats `wind`, `wind_dir`), `fire_heat` (a burning campfire within `FIRE_REACH`, weaker as the fuel runs out), `clothes` (the sum
+  clock: `Settings.AIR_TEMPS`, cheat `air_temp`; «Wind strength» and «Wind direction» next to it pin `Clock.wind_pin` and `Clock.wind_dir_pin` the same way, cheats `wind`, `wind_dir`), `fire_heat` (a burning campfire within `FIRE_REACH`, weaker as the fuel runs out, `strength`; a stove whose stone took the heat in, `Placed.stone_warmth`, after its fire is out: `STONE_HEAT` of a fire's), `lamp_heat` (a lamp set down that warms a little, its item's `heats` degrees at the flame, nothing `LAMP_REACH` off: the greater of it and the fire's counts, but a lamp is no fireside), `clothes` (the sum
   of the `warmth` of what is worn), `feel` (fire, clothes — wet by half, a wet body −`WET_CHILL`, a roof
   +`ROOF`, in water colder than air). Counted by the character's step (`_warm`; rain and snow wet the body less by the best `rain_guard` worn, `Character.rain_guard`: a tarred cloak; under the open sky by day the best `sun_guard` worn takes that many degrees of heat off, less under clouds, never below `COMFY_HIGH`, `Warmth.sun_shade`: a straw hat); the strip with a thermometer
   and a drop in `vitals_panel.gd`.
