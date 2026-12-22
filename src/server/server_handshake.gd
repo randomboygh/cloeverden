@@ -230,7 +230,7 @@ func _enter(peer: Peer, msg: Array) -> void:
 		# there were looks); one met again keeps its own.
 		if a.link.who.looks.is_empty():
 			a.link.who.looks = Looks.picked(args[2])
-		a.link.who.find_home(session.placed)
+		a.link.who.find_home(session.placed, world_info.spawn)
 		if role_of(a.key) == ROLE_OWNER:
 			session.own(a.id)
 		session.teams.seen(a.id, a.name)

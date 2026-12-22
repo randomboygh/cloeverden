@@ -316,7 +316,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   `duel-ask`, `team-person`. `vitals_panel.gd` (the state in the
   top left corner: a big heart and health as a row of rounded cells, `Vitals.CELL` = 10 health each, as many
   as `Vitals.most` holds (more with Hardiness), then golden ones for `Vitals.extra` (the row grows), with
-  a thinner stamina bar under it, then standing bars: warmth while too cold or hot (and while the bag is
+  a thinner stamina bar under it, then standing bars: what is left of the protection after a death, a shield first of
+  them while it lasts (`VitalsPanel.shield`, [respawn-pvp.md](../territory/respawn-pvp.md)), warmth while too cold or hot (and while the bag is
   open), satiety, water and sleep from `SHOW_FROM` (40) down to `QUICK_UNDER` (10, `VitalsPanel.bar_shown`),
   and a column of what acts on the body — sitting by a fire, a rested morning and a hearty table first, then ill, wet, out of breath, overloaded, `VitalsPanel.debuffs_of`;
   the panel is as wide as what it shows), `hand_tools.gd` (the list of tools of a held hand, backlog 2м item 9,

@@ -56,6 +56,7 @@ func snapshot(key: Vector2i):
 	s.grows = grows
 	s.track_edits = false
 	s.build_day = build_day
+	s.low_grass = low_grass
 	s.phenomena = phenomena
 	s.water_frozen = water_frozen
 	s.ice_spread = ice_spread

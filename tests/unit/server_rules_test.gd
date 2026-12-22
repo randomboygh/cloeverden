@@ -68,24 +68,24 @@ func _test_words() -> void:
 		for minutes: int in [0, 120]:
 			var short := Words.about(pvp, minutes)
 			_check(short.size() == (2 if pvp == "off" else 3), "the block says the mode, what it means and, where they fight, the newcomer's safety")
-			for mine: bool in [false, true]:
-				var rules := Words.rules(pvp, minutes, mine, 300.0)
+			for told: Array in [[false, 0], [true, 32]]:
+				var rules := Words.rules(pvp, minutes, told[0], 300.0, told[1])
 				var icons := rules.map(func(t: Array) -> String: return t[0])
-				_check(icons == (["duel", "land", "sack"] if pvp == "off" else ["duel", "shield", "land", "sack"]),
-					"the card's rules of %s, %d min: %s" % [pvp, minutes, icons])
+				var due := ["duel"] + ([] if pvp == "off" else ["shield"]) + (["peace"] if told[1] > 0 else []) + ["land", "sack"]
+				_check(icons == due, "the card's rules of %s, %d min, a circle of %d: %s" % [pvp, minutes, told[1], icons])
 				_check(rules.all(func(t: Array) -> bool: return UiStyle.icon(t[0]) != null and not Lang.is_key(Lang.t(t[1])) and not Lang.is_key(Lang.t(t[2]))),
 					"each with its picture and words")
-	var safe: Array = Words.rules("land", 120, true, 300.0)[1]
-	var over: Array = Words.rules("land", 120, false, 300.0)[1]
+	var safe: Array = Words.rules("land", 120, true, 300.0, 32)[1]
+	var over: Array = Words.rules("land", 120, false, 300.0, 32)[1]
 	_check(safe[1] == Lang.f("[you_are_safe_for]", [Lang.f("[h]", [2])]) and over[1] == Lang.f("[newcomers_are_safe_for]", [Lang.f("[h]", [2])]),
 		"one no longer a newcomer is not told that nobody may touch them")
 	# A death takes the bag where nobody says otherwise; where it takes nothing there is no sack to speak of.
 	_check(Words.LOSSES.keys() == Rules.DEATH_LOSSES and Words.LOSSES_MEAN.keys() == Rules.DEATH_LOSSES, "each loss at a death has its words, in the rule's order")
 	var sacks := {}
 	for loss: String in Rules.DEATH_LOSSES:
-		sacks[loss] = Words.rules("land", 120, true, 300.0, loss).back()
+		sacks[loss] = Words.rules("land", 120, true, 300.0, 0, loss).back()
 		_check(sacks[loss][0] == "sack" and not Lang.is_key(Lang.t(sacks[loss][1])) and not Lang.is_key(Lang.t(sacks[loss][2])), "the card says a death takes: " + loss)
-	_check(sacks.bag == Words.rules("land", 120, true, 300.0).back() and sacks.all[1] != sacks.bag[1] and sacks.all[2] == sacks.bag[2]
+	_check(sacks.bag == Words.rules("land", 120, true, 300.0, 0).back() and sacks.all[1] != sacks.bag[1] and sacks.all[2] == sacks.bag[2]
 		and sacks.nothing[2] != sacks.bag[2], "how long the sack is its owner's is said where one is left: %s" % [sacks])
 	_check(Words.color("off") == UiStyle.GOOD and Words.color("all") == UiStyle.DANGER and Words.color("land", UiStyle.MUTED) == UiStyle.MUTED,
 		"green where nobody fights, red where everyone may")
@@ -122,9 +122,9 @@ func _test_words_fit() -> void:
 				if minutes > 480:
 					continue
 				for mine: bool in [false, true]:
-					var said_there: Array = Words.rules(pvp, minutes, mine, 300.0)
+					var said_there: Array = Words.rules(pvp, minutes, mine, 300.0, HostScreen.PEACE_RADIUS.max())
 					for loss: String in Rules.DEATH_LOSSES:
-						said_there.append(Words.rules(pvp, minutes, mine, 300.0, loss).back())
+						said_there.append(Words.rules(pvp, minutes, mine, 300.0, 0, loss).back())
 					for t: Array in said_there:
 						for said: String in [t[1], t[2]]:
 							if UiStyle.text_width(said) > ServerCard.COLUMN - ServerCard.ICON - ServerCard.ICON_GAP:
@@ -197,11 +197,12 @@ func _test_card() -> void:
 	card.motd = "Склад у моста\n[got_it]"
 	card.newcomer = 120
 	card.mine = true
+	card.circle = 32
 	card.loss = "all"
 	card._ready()
 	var said := _said(card)
 	var rules := []
-	for t: Array in Words.rules("land", 120, true, ServerCard.Character.SACK_SAFE, "all"):
+	for t: Array in Words.rules("land", 120, true, ServerCard.Character.SACK_SAFE, 32, "all"):
 		rules.append_array([Lang.t(t[1]), Lang.t(t[2])])
 	_check(said == [card.title, Lang.t("[the_hosts_message]"), card.motd] + rules, "the name, the host's words, the rules: %s" % [said])
 	var closed := [0]
@@ -229,12 +230,18 @@ func _test_card_news() -> void:
 	_check(ServerCard.news(first, ServerCard.stamp("Мельница", "land", 120, "Привет")) == [false, false], "nor is another name")
 	_check(ServerCard.news(first, ServerCard.stamp("Дача", "all", 120, "Привет")) == [true, false]
 		and ServerCard.news(first, ServerCard.stamp("Дача", "land", 0, "Привет")) == [true, false], "other rules of the fights do come")
+	var circle := ServerCard.stamp("Дача", "land", 120, "Привет", 32)
+	_check(ServerCard.news(first, circle) == [true, false] and ServerCard.news(circle, ServerCard.stamp("Дача", "land", 120, "Привет", 48)) == [true, false]
+		and ServerCard.news(circle, circle) == [false, false], "so do a peaceful circle and another size of it")
+	var before := first.rsplit(" ", true, 1)[0]
+	_check(ServerCard.news(before, circle) == [true, false] and ServerCard.news(before, first) == [false, false],
+		"a card of before the circle was told comes again only where there is one, its message no news")
 	# Cards seen before there was the choice are of servers where a death took the bag: nothing is new there.
-	var gentle := ServerCard.stamp("Дача", "land", 120, "Привет", "nothing")
-	_check(ServerCard.stamp("Дача", "land", 120, "Привет", "bag") == first and first.split(" ").size() == 4, "the bag taken at a death is not a word of its own: %s" % first)
+	var gentle := ServerCard.stamp("Дача", "land", 120, "Привет", 0, "nothing")
+	_check(ServerCard.stamp("Дача", "land", 120, "Привет", 0, "bag") == first and first.split(" ").size() == 5, "the bag taken at a death is not a word of its own: %s" % first)
 	_check(ServerCard.news(first, gentle) == [true, false] and ServerCard.news(gentle, first) == [true, false]
-		and ServerCard.news(gentle, ServerCard.stamp("Дача", "land", 120, "Привет", "all")) == [true, false]
-		and ServerCard.news(gentle, gentle) == [false, false], "another loss at a death comes too")
+		and ServerCard.news(gentle, ServerCard.stamp("Дача", "land", 120, "Привет", 0, "all")) == [true, false]
+		and ServerCard.news(gentle, gentle) == [false, false] and ServerCard.news(before, gentle) == [true, false], "another loss at a death comes too")
 	_check(not first.contains("Привет") and ServerCard.news("junk", first) == [true, true], "the words are not kept, junk counts as never")
 
 
@@ -339,11 +346,11 @@ func _test_fights_changed() -> void:
 	var team := Team.new(null)
 	var told := []
 	team.fights_changed.connect(func(mode: String) -> void: told.append(mode))
-	team.take_fight(["off", 120, 0])
-	team.take_fight(["off", 119, 0])
+	team.take_fight(["off", 120, 0, 0])
+	team.take_fight(["off", 119, 0, 0])
 	_check(told.is_empty(), "the rules a player comes in to are no change")
-	team.take_fight(["all", 119, 0])
-	team.take_fight(["all", 118, 0])
+	team.take_fight(["all", 119, 0, 0])
+	team.take_fight(["all", 118, 0, 0])
 	_check(told == ["all"], "the host's change is told once: %s" % [told])
 
 

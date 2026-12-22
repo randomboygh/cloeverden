@@ -58,6 +58,9 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
     thing sways row by row, its strips are a voxel long (`EACH`).
   - `tests/unit/voxel_contour_test.gd` reads the strips as the shader does and lays them on a picture of the model: the
     line is unbroken in the four straight views and all but unbroken in the four aslant (a pixel or two at a corner).
+- `src/client/view/sprite_outline.gd` (`shaders/sprite_outline.gdshader`) — the line round a figure: a twin of its sprite a
+  pixel wider, behind it, that follows its mesh, place, frame, depth and water (`follow`); round the one a weapon is aimed
+  at (`AimMarks`) and, in blue, round a player nobody may hit (`Others`).
 - `src/client/view/hull_shade.gd` — the shadows a vessel's model throws on itself in the sun or the moon (`Boats`): a
   face turned to the light is in shade where a ray from its middle toward the light meets a voxel of the model
   (`_blocked`, cell by cell), worked out once per quantized way of the light in the model's own space (`key_of`,

@@ -1468,6 +1468,17 @@ static func turf_kinds(grown_kinds: Array[int], grown: String, rng: RandomNumber
 	return out
 
 
+## Makes the tall grass among `kinds` low, tuft for tuft, or with `any` false leaves no grass (WorldData.low_grass); the
+## flowers, herbs and the like stay.
+static func lower(kinds: Array[int], any: bool) -> void:
+	for i in range(kinds.size() - 1, -1, -1):
+		var kind := kinds[i]
+		if not any and (kind < FLOWER or kind >= LOW and kind < MOSS):
+			kinds.remove_at(i)
+		elif kind >= TALL and kind < MOSS:
+			kinds[i] = LOW + kind - TALL
+
+
 ## The id (see Plants) of plant kind `kind`, "" when no loaded plant is of that kind.
 static func plant_of(kind: int) -> String:
 	if kind >= CUSTOM:

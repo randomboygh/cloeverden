@@ -43,7 +43,7 @@ ordinary. The goal is what must be covered automatically.
 | The character, strengths, skills, body | В | `character_test`, `body_test` (25), `skills_test` (10) | there |
 | Balance: tools × durability × skills, beasts, PvP, stamina, the experience curve, the price of a step, food | В | `balance_test` (10; limits with reasons, `docs/balance/GAME_BALANCE_DESIGN.md`), the tables of `tools/balance_report.gd` | there |
 | Beasts, fishing | В | `wildlife_test` (25), `wildlife_feed_test` (5), `wildlife_herds_test` (4), `progress_test` (hunting each beast with a carcass, each kind of fish) | there |
-| Territories, PvP | В | `territory_test` (12), `server_test` | there |
+| Territories, PvP | В | `territory_test` (12), `peace_test` (11), `server_test` | there |
 | Chunks on screen, frame budgets | В | `mesher_test`, `contact_shadow_test` (the codes of the contact shadow in the meshes), `chunk_job_test` (the scheduler's jobs: ground first, edits during a stream, unloading during a job), `frame_test` | nothing the size of a chunk in one frame; there |
 | Time, weather, ice, storms | О | `clock_test` (the seasons, ice and thin ice, the weather and a desert's own, storms felling trees and breaking branches, wind seeds, fallen fruit, mushrooms, the wash-up, trails), `wildlife_test` (ice holes saved) | there |
 | The picture, shaders | О | `view_test`, `view_*_test` (trees, build, sprites, camera, effects, creatures), `shader_check` (every shader builds on Android's renderer and on the browser's; what it draws nobody looks at), `lint` (the shaders' names, samplers, varyings), screenshots by hand | by hand: see below |

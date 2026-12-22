@@ -95,7 +95,7 @@ the server inside the game ([network.md](network.md)). The «Testing» page writ
 reads its own part of `world.json`, single player (`save_game.gd`) and the server (`server_store.gd`,
 `server_main.gd`) call it. `to_saved(info, created, played, server)` gives the whole file (the world's seed,
 settings, bundles, numberings, the clock, things, land, plans, tamed animals, boats, ice holes, decay; on a
-server also `SERVER_PARTS`: teams and fights); a caller adds only its own keys (the server's `next_player`).
+server also `SERVER_PARTS`: teams, fights and the start); a caller adds only its own keys (the server's `next_player`).
 `read_clock(clock, meta)` puts the clock back before the session is made (the first chunks show the saved
 season); `from_saved(meta, camp_at, server)` puts back the rest in the order the parts need (teams and land
 before things: a thing taken away tells the land), the old-save shim (`props`: the chest and campfire of a
