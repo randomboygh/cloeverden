@@ -1129,7 +1129,9 @@ const float FRUIT_LIT_SIDE = 1.2;
 // `shade` of the species' colours, a step darker on the crown's side turned from the sun (`facing` past BERRY_SIDE).
 vec3 fruit_colour(float k, int part, int shade, float ripe, float facing) {
 	float lit = part == 1 ? BERRY_LIT.x : (part == 3 ? BERRY_LIT.z : (part == 4 ? FRUIT_LIT_SIDE : BERRY_LIT.y));
-	vec4 c = texelFetch(codes, ivec2(shade == 0 ? FRUIT_AT : FRUIT_AT + 1 + shade, ramps_y + int(k)), 0);
+	// (Its column worked out before the fetch: tools/lint.py shader_branches.)
+	int column = shade == 0 ? FRUIT_AT : FRUIT_AT + 1 + shade;
+	vec4 c = texelFetch(codes, ivec2(column, ramps_y + int(k)), 0);
 	if (c.a < 0.5) {
 		c = texelFetch(codes, ivec2(FRUIT_AT, ramps_y + int(k)), 0);
 	}

@@ -191,7 +191,6 @@ vec3 print_tint(vec4 v, vec4 at) {
 	const vec3 PRINT_TINT[8] = vec3[](vec3(1.0), vec3(0.62, 0.68, 0.84), vec3(0.78, 0.86, 0.9),
 		vec3(0.72, 0.68, 0.58), vec3(0.6, 0.56, 0.5), vec3(0.7, 0.65, 0.58), vec3(0.58, 0.53, 0.48),
 		vec3(0.66, 0.64, 0.62));
-	const vec3 PRINT_RIM[2] = vec3[](vec3(0.74, 0.82, 0.96), vec3(1.14, 1.13, 1.1));
 	const float PRINT_LIFE[8] = float[](0.0, 120.0, 90.0, 20.0, 40.0, 45.0, 45.0, 60.0);
 	int kind = int(at.w);
 	if (kind == 0 || (v.b > 0.0 && v.b * 255.0 < 96.0)) {
@@ -208,7 +207,7 @@ vec3 print_tint(vec4 v, vec4 at) {
 	if (abs(at.z) > 0.6 || left <= 0.0 || bayer4(at.xy) > left) {
 		return vec3(1.0);
 	}
-	return v.b > 0.25 && !short_print && !washed ? PRINT_RIM[v.b > 0.75 ? 1 : 0] : PRINT_TINT[kind];
+	return v.b > 0.25 && !short_print && !washed ? (v.b > 0.75 ? vec3(1.14, 1.13, 1.1) : vec3(0.74, 0.82, 0.96)) : PRINT_TINT[kind];
 }
 
 // What a print at `p` on the ground multiplies the ground's colour by (print_tint).
