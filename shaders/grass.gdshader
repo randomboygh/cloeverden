@@ -412,11 +412,16 @@ void fragment() {
 	float dark_glow = max(night_glow, 1.0 - sea_bright(root.y));
 	// A row of the texture is a texel taller than the plants (the looks of the columns).
 	ivec2 corner = plant_at(int(plant_column + 0.5));
-	vec2 cell = vec2(corner);
-	vec2 sheet = vec2(textureSize(plant_texture, 0));
 	bool lying = kind == CUSTOM && texelFetch(plant_texture, corner + ivec2(2, 24), 0).r > 0.5;
 	vec2 at = lying ? vec2(UV.x * 8.0, 24.0 - FLAT_ROWS + UV.y * FLAT_ROWS) : UV * vec2(8.0, 24.0);
-	vec4 m = texture(plant_texture, (cell + at) / sheet);
+	// The texel is taken by its number and never outside the plant's own picture. A gust lays the tips over by a pixel
+	// and a half, so the top edge of a card often runs through the very middles of a row of pixels, where UV comes out
+	// a hair under 0: texture(), which repeats, took the last row of the texture there, the looks of other plants, and
+	// drew black and violet dots over the meadows (v0.6.1700). The 0.002 gives a point on the border of two texels to
+	// the same one always: by its rounding alone it went now to one, now to the other, and the grass shimmered as the
+	// camera moved.
+	ivec2 px = clamp(ivec2(floor(at + 0.002)), ivec2(0), ivec2(7, 23));
+	vec4 m = texelFetch(plant_texture, corner + px, 0);
 	// Plants are too small to show above the cut (in the open cave view, only in front
 	// of the player). (A halo is drawn without the texture.)
 	if ((m.a < 0.5 && kind != HALO) || gone_above(root)) {
@@ -541,10 +546,9 @@ void fragment() {
 	// top texel of each blade and leaf (one with nothing above it in the picture) white; none
 	// under a roof nor by a fire.
 	if (hoarfrost > 0.0 && sky > 0.5 && (kind < MUSHROOM || kind == CUSTOM || kind >= CARPET)) {
-		vec2 tx = floor(at);
-		float h = hash12(tx + root.xz * 37.0);
+		float h = hash12(vec2(px) + root.xz * 37.0);
 		float frost = hoarfrost * (1.0 - warm_spot(root, custom.z));
-		bool tip = !lying && (tx.y < 0.5 || texture(plant_texture, (cell + tx + vec2(0.5, -0.5)) / sheet).a < 0.5);
+		bool tip = !lying && (px.y < 1 || texelFetch(plant_texture, corner + px - ivec2(0, 1), 0).a < 0.5);
 		col = mix(col, HOAR_COLOR * (0.55 + 0.45 * dot(col, vec3(0.6))), frost * 0.45);
 		if (tip && h < frost * 1.3) {
 			col = mix(col, HOAR_COLOR * (0.94 + 0.12 * h), 0.9);

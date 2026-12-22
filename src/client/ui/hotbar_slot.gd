@@ -6,7 +6,7 @@ extends Control
 ## burning, or how full a bag is, its colour running by how much (strip_color), that of a tool
 ## about to break blinking at each stroke with it (blink);
 ## the well faintly tinted by the grade of the thing's quality, stronger toward its edges
-## the better the thing (Quality);
+## the better the thing (Quality), or by a collectible card's grade;
 ## the picture faint when the thing cannot be used now (`inactive`); in the top right corner the small picture of what the
 ## thing is becoming in a station (`into`).
 
@@ -120,7 +120,7 @@ var fill_color := Color(0, 0, 0, 0):
 		if v != fill_color:
 			fill_color = v
 			queue_redraw()
-## The grade of the quality of the thing in the slot (Quality.grade), a faint inner glow
+## The grade of the thing in the slot, of its quality or a collectible card's own (ItemIcons.glow_of), a faint inner glow
 ## of GRADE_TINTS from the well's sides toward its middle, under the icon; below 0 none.
 var grade := -1:
 	set(v):
@@ -165,7 +165,12 @@ const MARK_EDGE := Color(0.25, 0.15, 0.05)
 ## Poor, plain, normal, good, excellent: a colour and how much of it lies at the well's
 ## edges (the better, the more the edges glow).
 const GRADE_TINTS := [[Color(0.85, 0.35, 0.25), 0.10], [Color(0.6, 0.6, 0.6), 0.06],
-	[Color(1.0, 0.95, 0.8), 0.07], [Color(0.45, 0.85, 0.4), 0.20], [Color(0.95, 0.75, 0.3), 0.30]]
+	[Color(1.0, 0.95, 0.8), 0.07], [Color(0.45, 0.85, 0.4), 0.20], [Color(0.95, 0.75, 0.3), 0.30],
+	# From CARD_TINTS on the grades of a collectible card (Cards.GRADES, ItemIcons.glow_of) in the colours of their
+	# frames: paper, copper, silver, gold, and a gem card's many round the cell.
+	[Color("efe3c2"), 0.14], [Color("f07a3c"), 0.38], [Color("a4c8ff"), 0.40], [Color("ffc832"), 0.46],
+	[[Color("ff5fae"), Color("b77bff"), Color("4fc3ff"), Color("6fffc4"), Color("ffe070")], 0.62]]
+const CARD_TINTS := 5
 ## How deep the glow reaches from a side, as a share of half the well (it fades out smoothly).
 const GLOW_DEPTH := 0.7
 ## The glows' textures, made once (GLOW_SIDE pixels square).
@@ -409,12 +414,14 @@ static func _tint(g: int) -> Texture2D:
 	if _tints.is_empty():
 		var half := GLOW_SIDE * 0.5
 		for t: Array in GRADE_TINTS:
-			var c: Color = t[0]
+			var ring: Array = t[0] if t[0] is Array else [t[0]]
 			var img := Image.create(GLOW_SIDE, GLOW_SIDE, false, Image.FORMAT_RGBA8)
 			for y in GLOW_SIDE:
 				for x in GLOW_SIDE:
 					var side := minf(minf(x + 0.5, GLOW_SIDE - x - 0.5), minf(y + 0.5, GLOW_SIDE - y - 0.5))
 					var k := 1.0 - smoothstep(0.0, 1.0, side / (half * GLOW_DEPTH))
+					var turn := (atan2(y + 0.5 - half, x + 0.5 - half) / TAU + 0.5) * ring.size()
+					var c: Color = ring[int(turn) % ring.size()].lerp(ring[(int(turn) + 1) % ring.size()], fposmod(turn, 1.0))
 					img.set_pixel(x, y, Color(c, float(t[1]) * k * k))
 			_tints.append(UiAtlas.add(img))
 	return _tints[g]

@@ -203,8 +203,9 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   compiles every script (also those that no test loads) without creating objects. `hooks/pre-commit` —
   `lint.py` and `doc_index.py --check` before a commit, turned on by `git config core.hooksPath tools/hooks`.
 - `shader_check.gd` — draws every shader once and fails on any the renderer does not build, `shaders_android` on
-  Android's (Vulkan), `shaders_gl` on the browser's and the PC's (in CI too). Needs a screen and Mesa's drivers:
-  `apt-get install xvfb mesa-vulkan-drivers libgl1-mesa-dri` (a cloud session has them).
+  Android's (Vulkan), `shaders_gl` on the browser's and the PC's (in CI too). Then it looks at one picture: the
+  plants' cards with their edges in the middles of pixels, none of which may show a texel outside its own plant.
+  Needs a screen and Mesa's drivers: `apt-get install xvfb mesa-vulkan-drivers libgl1-mesa-dri` (a cloud session has them).
 
 - `validate.gd` — the check of all mods' data (in CI too): schemas, references, each bundle separately, the
   sounds' files, pictures, textures, models, the reachability of recipes, the place in the atlas; names

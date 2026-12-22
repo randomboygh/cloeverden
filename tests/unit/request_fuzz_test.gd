@@ -185,6 +185,8 @@ const FORBIDDEN := [Protocol.CHEATS, Protocol.KIT, Protocol.CLEAR_LAND, Protocol
 const NAMING := [Protocol.ROSTER, Protocol.CLAIMS, Protocol.PROPS, Protocol.PROP, Protocol.DROPS, Protocol.HEARD]
 ## Requests tried with the neighbour's land open to all too, to see that the test sees what they do.
 const CONTROLS := [Protocol.DIG, Protocol.PLACE, Protocol.GATHER, Protocol.PROP_TAKE, Protocol.PROP_PUT_AT, Protocol.PLAN, Protocol.BAG_ALL]
+## How many times at most those of them that changed nothing yet are tried (nearly always one or two, a third of a second each).
+const CONTROL_TURNS := 20
 ## And with no land kept by the start (its camp is everyone's all the same).
 const START_CONTROLS := [Protocol.DIG, Protocol.PROP_PUT_AT, Protocol.PLAN]
 ## What a stranger may change of the neighbour's: request -> what, as _changed names it (* is anything).
@@ -257,15 +259,18 @@ func run() -> void:
 	for kind: String in MEANT.keys() + WHERE.keys() + FORBIDDEN + OPEN.keys() + MAKES.keys():
 		_check(kinds.has(kind), "%s is a request still" % kind)
 	# With the neighbour's land open to everyone the same requests do change it: what is closed below is closed by the
-	# rights, and this test does see it.
-	_try(CONTROLS.size() * 60, 1, CONTROLS, true)
-	var seen := found.keys()
-	# BAG_ALL has no MEANT, so it was one in thirty-five of those, and one in seventeen of it moves something: by itself too.
-	_try(150, 1, [Protocol.BAG_ALL], true)
-	seen.append_array(found.keys())
+	# rights, and this test does see it. Of some kinds only one in thirty or forty does, so sixty of a kind can all miss, and
+	# every new item moves the draws: a kind not seen to change anything yet is tried again in another yard.
+	var unseen: Array = CONTROLS.duplicate()
+	for turn in CONTROL_TURNS:
+		_try(unseen.size() * 60, 1 + turn, unseen, true)
+		var seen := found.keys()
+		unseen = unseen.filter(func(kind: String) -> bool:
+			return not seen.any(func(what: String) -> bool: return what.begins_with(kind + " changes")))
+		if unseen.is_empty():
+			break
 	for kind: String in CONTROLS:
-		_check(seen.any(func(what: String) -> bool: return what.begins_with(kind + " changes")),
-			"%s changes the neighbour's land when it is open to all" % kind)
+		_check(not kind in unseen, "%s changes the neighbour's land when it is open to all" % kind)
 	var by_hand := OS.has_environment("FUZZ")
 	var requests := int(OS.get_environment("FUZZ")) if by_hand else REQUESTS
 	var from := int(OS.get_environment("FUZZ_SEED")) if OS.has_environment("FUZZ_SEED") else 1
@@ -276,7 +281,7 @@ func run() -> void:
 	if not by_hand:
 		# The start of a server's world: what is closed there is closed by its rules too.
 		var changed := {}
-		for more in 4:
+		for more in CONTROL_TURNS:
 			if changed.size() < START_CONTROLS.size():
 				_try(START_CONTROLS.size() * 80, 1 + more, START_CONTROLS, false, 0)
 				for what: String in found:

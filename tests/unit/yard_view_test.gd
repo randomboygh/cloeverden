@@ -1,6 +1,6 @@
 extends "res://tests/unit/test_case.gd"
 ## The yard as the player sees it: the card of a tame animal tapped (AnimalCard), the marks over one's own animals
-## near (YardMarks), the eggs in a nest and the feed in a feeder (Props).
+## near (YardMarks), the eggs in a nest and the feed in a feeder, the droppings in a heap and on a bed (Props).
 
 const AnimalCard := preload("res://src/client/ui/animal_card.gd")
 const YardMarks := preload("res://src/client/game/yard_marks.gd")
@@ -35,8 +35,13 @@ class _Land:
 		return right in lets and not claim.is_empty()
 
 
+class _Body:
+	var position := Vector3.ZERO
+
+
 class _Game:
 	var land := _Land.new()
+	var player := _Body.new()
 	var wildlife = null
 	var creatures = null
 
@@ -45,9 +50,12 @@ func run() -> void:
 	_test_card_words()
 	_test_card_bars()
 	_test_card_asks()
+	_test_card_whistle()
 	_test_marks()
 	_test_marks_told()
 	_test_held_looks()
+	_test_heap_looks()
+	_test_fed_looks()
 	_test_filled_models()
 	_test_on_the_nest()
 
@@ -138,6 +146,33 @@ func _test_card_asks() -> void:
 	game.land.by = 4
 	_check(card.asks(a).is_empty(), "not on somebody else's land")
 	game.land.copy = null
+
+
+## With two and more of the player's own animals about, their card has a button for them all, the whistle: it calls them
+## while one of them waits, else leaves them here.
+func _test_card_whistle() -> void:
+	var game := _Game.new()
+	var life := RemoteWildlife.new()
+	game.wildlife = life
+	var card := AnimalCard.new(game)
+	var a := _hen(1)
+	life.animals.append(a)
+	_check(card.whistled(a) == "", "one alone is asked by itself")
+	var team := _hen(2, 2)
+	var far := _hen(3, 1, 100.0)
+	var sits := _hen(4)
+	sits.broods = 3
+	life.animals.append_array([team, far, sits])
+	_check(card.whistled(a) == "", "a teammate's, one too far and one on her eggs would not come")
+	var other := _hen(5, 1, 2.0)
+	other.waits = false
+	life.animals.append(other)
+	_check(card.whistled(a) == "[call_them_all]", "with another of one's own they are called")
+	a.waits = false
+	_check(card.whistled(a) == "[all_wait_here]", "following all, they are left here")
+	_check(card.whistled(team) == "", "a teammate's hears its own owner")
+	other.gone = true
+	_check(card.whistled(a) == "", "one gone does not count")
 	card.free()
 
 
@@ -217,6 +252,15 @@ func _test_marks_told() -> void:
 	chick.gives = 0
 	life.tended.emit(chick)
 	_check(marks.says(chick) == "", "a chick grown is no egg laid")
+	a.waits = false
+	life.tended.emit(a)
+	_check(marks.says(a) == "note", "called, it answers with a note")
+	a.pos = Vector3(YardMarks.CALL_REACH - 0.5, 1.0, 0.0)
+	marks.look([a], Vector3.ZERO)
+	_check(marks.marks == [[a, YardMarks.KINDS.find("note")]], "seen as far as the screen shows")
+	marks._time += YardMarks.NOTE_TIME + 0.1
+	marks.look([a], Vector3.ZERO)
+	_check(marks.says(a) == "water" and marks.marks.is_empty(), "for a while; what it wants is seen only near")
 	a.stroked = false
 	life.tended.emit(a)
 	a.stroked = true
@@ -247,6 +291,37 @@ func _test_held_looks() -> void:
 	_check(Props._held_look(_store(feeder, [["resources:flint", 5], ["plants:sunflower_seeds", 3], [GRAIN, 30]]))
 		== [1, "plants:sunflower_seeds"], "the first food in it is the one seen")
 	_check(Props._held_look(_store("tools:chest", [[EGG, 5]])) == [], "an ordinary chest is shut")
+
+
+## A heap of many droppings has a bigger model (an item's `heap_models`), another for each number, the bigger the more
+## voxels; a thing without them lies as it is.
+func _test_heap_looks() -> void:
+	const DUNG := "animals:manure"
+	var at := Vector3.ZERO
+	var from: Array = Items.get_item(DUNG).heap_models
+	_check(from.size() == 2 and Props.heap_look([DUNG, at, 0.0, 1]) == DUNG and Props.heap_look([DUNG, at, 0.0, from[0] - 1, 9.0]) == DUNG,
+		"a few lie as one")
+	_check(Props.heap_look([DUNG, at, 0.0, from[0]]) == DUNG + "#2" and Props.heap_look([DUNG, at, 0.0, {"n": from[1], "q": 50}, 9.0]) == DUNG + "#3",
+		"more of them as a heap, many as a big one")
+	_check(Props.heap_look([EGG, at, 0.0, 30]) == EGG, "eggs lie as eggs however many")
+	var last := 0
+	for suffix: String in ["", "_2", "_3"]:
+		var m = VoxelProps.of_item(Items.get_item(DUNG), true, suffix)
+		_check(m != null and m.voxels.size() > last, "the heap's model «%s» is bigger than the one before" % suffix)
+		last = m.voxels.size() if m != null else last
+
+
+## A bed shows the crumbs of what feeds it by how much it does: droppings, compost (what peas leave too), ash that lasts,
+## pumice; each has a model of its own for it.
+func _test_fed_looks() -> void:
+	for one: Array in [[Props.FED, "animals:manure", "fertilises"], [Props.FED, "plants:compost", "fertilises"],
+			[Props.FED_LASTING, "resources:volcanic_ash", "fertilises"], [Props.FED_WET, "resources:pumice", "keeps_wet"]]:
+		var item := Items.get_item(one[1])
+		_check(Props.fed_item(one[0], item[one[2]]).get("id", "") == one[1], "a bed fed with %s shows it" % one[1])
+		_check(VoxelProps.of_item(item, true, "_bed") != null, "%s has crumbs of its own" % one[1])
+	_check(Props.fed_item(Props.FED, Plants.BY_ID["plants:peas"].leaves_fed).get("id", "") == "plants:compost", "peas leave a bed as compost does")
+	_check(Props.fed_item(Props.FED, 1.3).get("id", "") == "animals:manure" and Props.fed_item("|nothing", 1.0).is_empty(),
+		"a number no item has now is shown as the nearest")
 
 
 ## The models of what is held: more eggs, more voxels; the feed in the trough in the food's own colours.

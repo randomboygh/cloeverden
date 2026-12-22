@@ -1,0 +1,16 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/manure/bundle.yaml
+"[animals.manure.bundle]": "Manure"
+
+# content/animals/manure/data/guide.yaml
+"[animals.guide.manure]": "Manure"
+"[animals.guide.manure.about]": "Well kept hens leave droppings at night: they pile up beside the coop, never among the eggs. Put them on a bed, and the crop grows a quarter faster until it is reaped. Better still, put them with cut grass into the compost bin: compost makes a crop grow half as fast again, and it may go on a bed over manure. Left lying, manure is gone in eight days."
+
+# content/animals/manure/data/items.yaml
+"[animals.items.manure]": "Manure"
+"[animals.items.manure.about]": "Piles up at night beside the coop where hens sleep. Put on a bed, it makes the crop grow a quarter faster until it is reaped. The compost bin turns it into compost, which does more."
+
+# content/animals/manure/data/recipes.yaml
+"[animals.recipes.compost_from_manure]": "Compost from manure"
