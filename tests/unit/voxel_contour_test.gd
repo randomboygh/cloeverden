@@ -4,6 +4,7 @@ extends "res://tests/unit/test_case.gd"
 ## in the eight views the camera rests at.
 
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
+const PropMeshes := preload("res://src/client/game/prop_meshes.gd")
 const Settings := preload("res://src/client/settings.gd")
 const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
@@ -20,6 +21,7 @@ func run() -> void:
 	_test_switch()
 	_test_each()
 	_test_turned()
+	_test_lying()
 	_test_ends()
 
 
@@ -239,6 +241,42 @@ func _test_turned() -> void:
 		if _line(turned, turn) != _line(arrays, (turn + 2) % 8):
 			other.append(turn)
 	_check(other.is_empty(), "turned a quarter, its line turns with it: %s" % [other])
+
+
+## A thing lying on the ground is laid of the faces one set down has (PropMeshes.lying): merged, in the heat whole with
+## strips a voxel long; many in one mesh, four corners a face and the triangles by their numbers (mesh_of).
+func _test_lying() -> void:
+	var meshes = PropMeshes.new()
+	var apple = VoxelProps.drop(Items.get_item("plants:apple"))
+	var branch = VoxelProps.drop(Items.get_item("resources:branch"))
+	var alone := func(model) -> Array: return meshes.mesh_of(meshes.lying(model)).surface_get_arrays(0)
+	_check(alone.call(apple) == apple.build_merged_mesh().surface_get_arrays(0), "a thing lying has the faces of one set down")
+	var one: Array = meshes.lying(branch)
+	var heap := one.map(func(part: Variant) -> Variant: return part.duplicate())
+	while heap[0].size() < 20000:
+		for i in heap.size():
+			heap[i].append_array(one[i])
+	var mesh: ArrayMesh = meshes.mesh_of(heap)
+	var index: PackedInt32Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+	var wrong := 0
+	for face in heap[0].size() / 4:
+		for k in 6:
+			if index[face * 6 + k] != face * 4 + [0, 1, 2, 0, 2, 3][k]:
+				wrong += 1
+	_check(wrong == 0 and index.size() * 4 == heap[0].size() * 6 and heap[0].size() > one[0].size() * 9,
+		"a heap of them is one mesh, each face its two triangles: %d of %d wrong" % [wrong, index.size()])
+	_check(alone.call(branch) == branch.build_merged_mesh().surface_get_arrays(0), "one after a heap has no more than its own")
+	_check(meshes.of(branch).surface_get_arrays(0) == alone.call(branch) and meshes.lying_turned(branch, 3) == VoxelContour.turned(one[3], 3),
+		"taken up it flies as it lay, lying turned its strips' words are turned")
+	meshes.hot = true
+	_check(alone.call(branch) == branch.build_mesh(null, VoxelContour.EACH).surface_get_arrays(0)
+		and meshes.lying_turned(branch, 3) == VoxelContour.turned(meshes.lying(branch)[3], 3), "in the heat it is laid of whole faces")
+	meshes.hot = false
+	VoxelContour.on = false
+	meshes.recontour()
+	_check(alone.call(branch) == branch.build_merged_mesh(false, VoxelContour.NONE).surface_get_arrays(0)
+		and _strips(meshes.of(branch).surface_get_arrays(0)).is_empty(), "the contour switched off, it is laid without")
+	VoxelContour.on = true
 
 
 ## No line where the thing goes on past its cells (a fence's rails) nor under the water a vessel stands in; the strips

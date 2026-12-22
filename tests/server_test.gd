@@ -775,18 +775,35 @@ func _told_in_full() -> void:
 	_check(node.call(door) != was[0] and node.call(table) != was[1] and node.call(post) == was[2]
 		and [door, table, post].all(func(e: Dictionary) -> bool: return node.call(e).position.is_equal_approx(main.props._rest(e))),
 		"each at once in its place, the sign, which looked so before, is not drawn again")
-	# The contour switched off and on in the settings: things, lights and a fire's logs take meshes without it and with it.
+	# The contour switched off and on in the settings: things, lights, a fire's logs and what lies on the ground take meshes
+	# without it and with it.
+	var near: Vector3 = main.player.position + Vector3(1.0, 0.0, 1.0)
+	var key := WorldData.chunk_key(floori(near.x / WorldData.CELL), floori(near.z / WorldData.CELL))
+	var apple: Array = main.world.add_drop("plants:apple", near, PI / 4.0)
+	main.props.show_drops(key, true)
+	var lying := func() -> MeshInstance3D: return main.props.drop_nodes[key][-1]
 	var lines := func() -> Array:
-		return [node.call(door), node.call(table), node.call(torch), main.props._fires[fire.cell].model].map(func(n: MeshInstance3D) -> bool:
+		return [node.call(door), node.call(table), node.call(torch), main.props._fires[fire.cell].model, lying.call()].map(func(n: MeshInstance3D) -> bool:
 			return Array(n.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]).any(func(uv2: Vector2) -> bool:
 				return (int(uv2.x) / 16384) & MeshFaces.CONTOUR != 0))
 	var before: Array = lines.call()
 	main.settings.set_value("contour", false)
-	_check(await _until(func() -> bool: return not main.props.redressing(), 10.0) and before == [true, true, true, true]
-		and lines.call() == [false, false, false, false], "the contour switched off, what is drawn is drawn without it: %s" % [lines.call()])
+	_check(await _until(func() -> bool: return not main.props.redressing(), 10.0) and before == [true, true, true, true, true]
+		and lines.call() == [false, false, false, false, false], "the contour switched off, what is drawn is drawn without it: %s" % [lines.call()])
 	main.settings.set_value("contour", true)
 	_check(await _until(func() -> bool: return not main.props.redressing(), 10.0) and lines.call() == before and own[0].open and model.call(own[0]),
 		"and with it once it is on again")
+	# In the heat all of it is drawn of whole faces, then of merged ones again.
+	var corners := func() -> Array:
+		return [node.call(door), node.call(table), lying.call()].map(func(n: MeshInstance3D) -> int: return n.mesh.surface_get_array_len(0))
+	var merged: Array = corners.call()
+	main.props.unmerged = true
+	_check(await _until(func() -> bool: return not main.props.redressing(), 10.0)
+		and range(3).all(func(i: int) -> bool: return corners.call()[i] > merged[i]), "in the heat it is drawn unmerged: %s, %s" % [merged, corners.call()])
+	main.props.unmerged = false
+	_check(await _until(func() -> bool: return not main.props.redressing(), 10.0) and corners.call() == merged, "and merged once it is over")
+	main.world.drops_at(key).erase(apple)
+	main.props.show_drops(key, true)
 	for e: Dictionary in things + [torch]:
 		main.placed.take_gone(e.cell, e.item)
 	await _frames(2)
