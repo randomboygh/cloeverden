@@ -13,6 +13,7 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const SkillSet := preload("res://src/shared/game/skill_set.gd")
 const Finds := preload("res://src/shared/game/finds.gd")
+const Album := preload("res://src/shared/game/album.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const Music := preload("res://src/shared/game/music.gd")
@@ -98,6 +99,8 @@ var skills := SkillSet.new()
 ## How much is left until each thing found now and then comes (Finds): kept in the player's record, apart from the
 ## state told the client.
 var finds := Finds.new()
+## The album of collectible cards (Album): the parts got for what the character does, the cards put together of them.
+var album := Album.new()
 ## Playtest multiplier of the pace of work («Скорость игрока», as Body.speed_scale is of
 ## walking): swings, crafts and the like take 1/haste of their time.
 var haste := 1.0

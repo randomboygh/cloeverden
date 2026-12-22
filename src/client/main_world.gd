@@ -142,6 +142,7 @@ func start_world() -> void:
 	save.track("crafting", host.workshop.queue)
 	save.track("skills", host.player.skills)
 	save.track("finds", host.player.finds)
+	save.track("album", host.player.album)
 	Music.from_saved(host.player, save.player_record.get("melodies"))
 	host.workshop.settle()
 	actions = session.actions

@@ -35,6 +35,7 @@ const Hives := preload("res://src/shared/game/hives.gd")
 const Yard := preload("res://src/shared/game/yard.gd")
 const Wasps := preload("res://src/shared/game/wasps.gd")
 const Sacks := preload("res://src/shared/game/sacks.gd")
+const CardDeeds := preload("res://src/shared/game/card_deeds.gd")
 const Sight := preload("res://src/shared/game/sight.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
@@ -144,6 +145,8 @@ var yard := Yard.new()
 var wasps := Wasps.new()
 ## The sacks of deaths lying where nobody gets to them, taken on to dry ground (Sacks).
 var sacks := Sacks.new()
+## What the players do that gives them parts of collectible cards (CardDeeds).
+var deeds := CardDeeds.new()
 ## On a server: the numbers of the players who own it (own, Server.make_host). What single player left in the world, set
 ## down, claimed or rowed by number 0, is told of as theirs (PlayerLink).
 signal owned
@@ -306,6 +309,13 @@ func _init(w, g, c: Clock, r, p) -> void:
 	# The animals and plants met go into the knowledge of the one who met them.
 	actions.met.connect(_on_met)
 	wildlife.bit.connect(_on_bit)
+	# What the players do gives them parts of collectible cards.
+	actions.did.connect(_on_did)
+	trades.swapped.connect(_on_swapped)
+	duels.over.connect(_on_duel_over)
+	crews.helped.connect(_on_helped)
+	plans.ready_laid.connect(deeds.laid)
+	plans.changed.connect(_on_plans_changed)
 
 
 
@@ -456,6 +466,15 @@ func add_player(who, workshop) -> void:
 	who.wildfire = wildfire
 	players.append(who)
 	workshops.append(workshop)
+	deeds.join(who, workshop)
+
+
+## The player of number `id`, null for none here.
+func person(id: int):
+	for who in players:
+		if who.get("id") == id:
+			return who
+	return null
 
 
 func remove_player(who) -> void:
@@ -468,6 +487,7 @@ func remove_player(who) -> void:
 	trades.forget(who, players)
 	duels.forget(who, players)
 	sight.forget(who)
+	deeds.leave(who, workshops[i] if i >= 0 else null)
 	if i >= 0:
 		players.remove_at(i)
 		workshops.remove_at(i)
@@ -477,6 +497,8 @@ func remove_player(who) -> void:
 ## the players are let go. A character holds parts of the session (Wildfire, whose actions see
 ## the same players as people), a cycle of references nothing would free.
 func close() -> void:
+	for i in players.size():
+		deeds.leave(players[i], workshops[i])
 	players.clear()
 	workshops.clear()
 
@@ -523,11 +545,41 @@ func start_wildlife(seed_value: int) -> void:
 ## One of the people met an animal or a plant (WorldActions.met).
 func _on_met(who, kind: String, id: String, fact: String) -> void:
 	notice.met(self, who, kind, id, fact)
+	deeds.met(who, kind, id, fact)
 
 
 ## An animal bit one of the people (Wildlife.bit).
 func _on_bit(a, who) -> void:
 	notice.met(self, who, "creatures", a.kind, "bit")
+	deeds.met(who, "creatures", a.kind, "bit")
+
+
+## One of the people did a thing worth parts of a card (WorldActions.did).
+func _on_did(who, deed: String, id: String) -> void:
+	deeds.deed(who, deed, id)
+
+
+## Two players traded (Trades.swapped).
+func _on_swapped(ids: Array) -> void:
+	for id: int in ids:
+		deeds.deed(person(id), "trade")
+
+
+## A duel of player `id` ended (Duels.over): one fought to its end is a deed, won or lost.
+func _on_duel_over(id: int, outcome: String) -> void:
+	if outcome != "off":
+		deeds.deed(person(id), "duel")
+
+
+## Player `id` helped at another's work (Crews.helped).
+func _on_helped(id: int, _kind: String, _seconds: float, _at: Vector3) -> void:
+	deeds.deed(person(id), "crew")
+
+
+## Ghost cells `cells` changed (Plans.changed): with no item of theirs they were built or rubbed out.
+func _on_plans_changed(cells: Array, item: String) -> void:
+	if item == "":
+		deeds.built(cells, self)
 
 
 ## A body of a beast was left, gnawed or eaten (Wildlife.bodies_changed).
@@ -597,7 +649,7 @@ func step_players(delta: float) -> void:
 ## (WorldActions.step_boats, Currents);
 ## the fishing lines in the water (Fishing.step), the holes in the ice and the thin ice under the players (Ice.step, step_thin); the sacks of deaths are gone after
 ## Character.SACK_DAYS, those nobody gets to go to dry ground (look_at_sacks); the buildings nobody tends
-## decay (Decay.step).
+## decay (Decay.step); what is round the players is looked at for the cards it gives parts of (CardDeeds.step).
 func step_things(delta: float) -> void:
 	var d := minf(delta, CATCH_UP)
 	var rain: float = clock.WEATHERS[clock.weather].get("rain", 0.0)
@@ -627,6 +679,7 @@ func step_things(delta: float) -> void:
 		placed.wilt(clock.now())
 		_slow_wait = 0.0
 		_slow_days = 0.0
+	deeds.step(d, self)
 	_sack_wait -= d
 	if _sack_wait <= 0.0:
 		_sack_wait = SACK_CHECK

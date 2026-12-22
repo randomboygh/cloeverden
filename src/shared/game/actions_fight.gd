@@ -94,6 +94,7 @@ func _strike_dummy(who, way: Vector2, reach: float) -> Dictionary:
 		who.use_tool()
 	var sk = who.get("skills")
 	train(who, e, t.swing)
+	did.emit(who, "training", e.item)
 	var done := _work(t.swing * (sk.pace(role) if sk != null else 1.0), "", Placed.center(e))
 	done.hit = true
 	return done
@@ -413,6 +414,7 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	var struck: bool = foe != null and fights.strike(who, foe, power, at)
 	if not target.is_empty():
 		train(who, target, item.swing)
+		did.emit(who, "training", target.item)
 		# An arrow or a stone sticks in it (a thrown spear keeps its wear: it falls at its foot, as when it is full).
 		land = fall_through(_cell_at(end))
 	if target.is_empty() or ammo == item.id or not placed.stick(target, ammo):

@@ -1116,7 +1116,7 @@ func _test_aurora() -> void:
 	var air = AirEffects.new({"view": null}, null)
 	var night := 0
 	for n in range(1, 40):
-		if AirEffects._night_roll(n) > 0.0:
+		if Clock.northern_lights(n) > 0.0:
 			night = n
 			break
 	var sky := {"aurora_land": 1.0, "sun_light": 0.0, "moon": 0.0}
@@ -1146,7 +1146,7 @@ func _test_aurora() -> void:
 	_check(after.call({"moon": 1.0}) < after.call({}), "aurora: a full moon dims it")
 	var none := false
 	for n in range(1, 60):
-		none = none or AirEffects._night_roll(n) == 0.0
+		none = none or Clock.northern_lights(n) == 0.0
 	_check(none, "aurora: some nights have none")
 	air.free()
 

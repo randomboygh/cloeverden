@@ -127,7 +127,9 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	# A yard of hens (BenchFlock): the animals drawn, their marks, the yard's rules.
 	["novelties, day: a yard of 24 hens", {"flock": 24}],
 	# The contour round the things (VoxelContour): their meshes made without its strips.
-	["novelties, day: things without their contour", {"values": {"contour": false}}]]
+	["novelties, day: things without their contour", {"values": {"contour": false}}],
+	# A gem card alive over the whole screen (CardViewer): its shader walks a ray through the relief at every pixel.
+	["novelties, day: a gem card on the screen", {"card": true}]]
 ## How far round the player the novelties left out are looked for (world units): the clearing and a little more.
 const NOVELTIES_REACH := 24.0
 ## How far out of the peaceful circle laid for its case the player stands, in cells.

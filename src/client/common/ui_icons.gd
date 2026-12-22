@@ -1,7 +1,8 @@
 extends RefCounted
 ## The drawings of the interface's icons, the first part of UiStyle (ui_style.gd extends
 ## this and draws them: `UiStyle.icon(name)`, `UiStyle.ICONS`). Data only: a new icon is a
-## new entry here, in the colours of UiStyle.PALETTE.
+## new entry here, in the colours of UiStyle.PALETTE. The main menu compiles all of this file before it is up
+## (`START_LINES` in ui_test): what only the game's own windows draw goes into ui_icons_later.gd.
 
 ## The icons whose shape a doubled middle would break (slanted lines, a finger's edge): made even with a clear
 ## column or row instead (UiStyle._even), as the gestures' ("g_…").
@@ -2621,6 +2622,19 @@ const ICONS := {
 		"...wwwww...",
 		"...mmmmm...",
 		"....www....",
+	],
+	# Two cards one over the other: the album of collectible cards.
+	"cards": [
+		"wwwwww...",
+		"w....w...",
+		"w.wwwwwww",
+		"w.w.....w",
+		"w.w.....w",
+		"w.w.....w",
+		"www.....w",
+		"..w.....w",
+		"..w.....w",
+		"..wwwwwww",
 	],
 	"vibration": [
 		"...wwwww...",

@@ -38,6 +38,9 @@ signal cells_set(cells: Array[Vector3i])
 ## One of the people, `who`, met an animal or a plant (`kind` "creatures" or "plants", its
 ## id) by `fact` (Knowledge.CREATURE_FACTS, PLANT_FACTS): the session notes it (Notice.met).
 signal met(who, kind: String, id: String, fact: String)
+## One of the people, `who`, did `deed` with `id`: a word of the ways of collectible cards ("harvest", "giant",
+## "crossing", "found", "caught", "training"; Cards). The session gives the parts of its cards (CardDeeds).
+signal did(who, deed: String, id: String)
 var world
 ## The clock: `season` (0 spring .. 3 winter) and `day`.
 var clock

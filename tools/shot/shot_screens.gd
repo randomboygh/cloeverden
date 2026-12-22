@@ -104,6 +104,8 @@ func _open_screens(shot: Dictionary) -> void:
 	# `book`: «Книга знаний» open; its `seen` the things had (the knowledge taken anew),
 	# `creatures`/`plants` the animals and plants met, `events` the events lived through,
 	# `tab` the tab shown, `kind` its kind of things, `card` [what, id] the card open, `search` words in its search field.
+	# `album`: the collectible cards had ({id: what is kept of it, Album.PARTS and on}), `wild` the parts that fit any,
+	# `shelf` the shelf shown, `viewer` [id, grade] a card on the whole screen.
 	if shot.has("book"):
 		var b: Dictionary = shot.book
 		# The server's knowledge too, so its next word does not bring the old back.
@@ -116,6 +118,9 @@ func _open_screens(shot: Dictionary) -> void:
 			known["known"] = b.known
 		main.host.workshop.knowledge.from_dict(known)
 		main.workshop.knowledge.from_dict(known)
+		if b.has("album"):
+			for who in [main.host.player, main.character]:
+				who.album.from_dict({"cards": b.album, "wild": b.get("wild", 0)})
 		# A book left open by the shot before.
 		for c: Node in main.hud.get_children():
 			if c.has_method("open_card"):
@@ -137,6 +142,10 @@ func _open_screens(shot: Dictionary) -> void:
 			var almost: Dictionary = main.workshop.knowledge.almost()
 			var id: String = b.card[1] if b.card[1] != "?" or almost.is_empty() else almost.keys()[0]
 			book.open_card(b.card[0], id)
+		if b.has("shelf"):
+			book._album.open(b.shelf)
+		if b.has("viewer"):
+			main.hud.show_card(b.viewer[0], b.viewer[1])
 	if shot.get("menu", false):
 		main.hud.toggle_menu()
 		if shot.has("page"):

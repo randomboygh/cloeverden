@@ -215,6 +215,11 @@ var _shop := true
 var _knowledge := true
 ## The rare phenomena that run are to be told (Protocol.PHENOMENA).
 var _phenomena := true
+## The player's album since told (Protocol.ALBUM): whether all of it is due, the cards that changed ("" the parts that fit
+## any), what the deeds brought ({card: parts}).
+var _album_all := true
+var _album := {}
+var _album_came := {}
 ## The player's melodies changed since told (Protocol.MELODIES), and the melodies within
 ## Music.HEARD as last told: {player id: the session seconds it started}.
 var _melodies := true
@@ -282,6 +287,9 @@ func _init(s) -> void:
 	who.state_changed.connect(_mark_you)
 	workshop.knowledge.learned.connect(_on_learned)
 	workshop.knowledge.noted.connect(_on_noted)
+	who.album.changed.connect(_on_album)
+	who.album.reread.connect(_on_album_reread)
+	session.deeds.paid.connect(_on_card_paid)
 	who.skills.changed.connect(_on_skills)
 	who.skills.leveled.connect(_on_leveled)
 	workshop.changed.connect(_mark_shop)
@@ -359,6 +367,7 @@ func leave() -> void:
 	session.music.saved.disconnect(_on_melody_saved)
 	session.music.noted.disconnect(_on_music_note)
 	session.crews.helped.disconnect(_on_helped)
+	session.deeds.paid.disconnect(_on_card_paid)
 	placed.cell_changed.disconnect(_on_cell)
 	var actions = session.actions
 	actions.cell_changed.disconnect(_on_cell)
@@ -428,6 +437,7 @@ func rejoin() -> void:
 	_knowledge = true
 	_phenomena = true
 	_melodies = true
+	_album_all = true
 	_heard.clear()
 	_skills = true
 	_skills_now = true
@@ -626,6 +636,8 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if _knowledge:
 		_knowledge = false
 		out.append(_event(Protocol.KNOWLEDGE, [workshop.knowledge.to_dict()]))
+	if _album_all or not _album.is_empty():
+		out.append(_album_event())
 	if _melodies:
 		_melodies = false
 		out.append(_event(Protocol.MELODIES, [Music.mine(who)]))
@@ -1518,6 +1530,36 @@ func _on_learned(_id: String) -> void:
 
 func _on_noted(_kind: String, _id: String, _fact: String) -> void:
 	_knowledge = true
+
+
+func _on_album(id: String) -> void:
+	_album[id] = true
+
+
+func _on_album_reread() -> void:
+	_album_all = true
+
+
+## A deed brought `n` parts of card `id` to player `p` (CardDeeds.paid).
+func _on_card_paid(p, id: String, n: int) -> void:
+	if p == who:
+		_album_came[id] = int(_album_came.get(id, 0)) + n
+
+
+## What changed in the album since told (Protocol.ALBUM).
+func _album_event() -> PackedByteArray:
+	var told := {}
+	for id: String in who.album.have if _album_all else _album:
+		if id != "":
+			told[id] = who.album.of(id)
+	var came := []
+	for id: String in _album_came:
+		came.append([id, _album_came[id]])
+	var event := _event(Protocol.ALBUM, [_album_all, told, who.album.wild, came])
+	_album_all = false
+	_album.clear()
+	_album_came.clear()
+	return event
 
 
 func _on_made(r: Dictionary) -> void:

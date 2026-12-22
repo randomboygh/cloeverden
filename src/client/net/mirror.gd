@@ -303,6 +303,12 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 3 and args[0] is Vector3 and args[0].is_finite() and args[1] is float \
 					and args[1] >= 0.0 and args[1] <= 4096.0 and args[2] is float and args[2] >= 0.0 and args[2] <= 600.0:
 				game.bell_rang(args[0], args[1], args[2])
+		Protocol.ALBUM:
+			if args is Array and args.size() == 4 and args[0] is bool and args[1] is Dictionary and args[2] is int and args[3] is Array:
+				who.album.take(args[0], args[1], args[2])
+				for c: Variant in args[3]:
+					if c is Array and c.size() == 2 and c[0] is String and c[1] is int and c[1] > 0:
+						who.album.came.emit(c[0], c[1])
 		Protocol.MELODIES:
 			if args is Array and args.size() == 1 and args[0] is Array and game.instruments != null:
 				game.instruments.take_mine(args[0])

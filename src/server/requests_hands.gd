@@ -61,8 +61,13 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
 				return who.refuel(args[0])
 		Protocol.OPEN:
-			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
-				return Treasure.open(who, args[0], session.world, session.territory, session.gen)
+			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]) and who.inventory.slots[args[0]] != null:
+				var what: String = who.inventory.slots[args[0]][0]
+				if not Treasure.open(who, args[0], session.world, session.territory, session.gen):
+					return false
+				# A bottle opened is a find of its own (the card of messages in bottles).
+				session.deeds.deed(who, "found", what)
+				return true
 		Protocol.SEA_CAST:
 			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
 				return SeaPost.cast(who, args[0], session.world, session.clock)
