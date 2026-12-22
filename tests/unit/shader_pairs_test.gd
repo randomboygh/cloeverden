@@ -9,17 +9,20 @@ const Tracks := preload("res://src/client/world/tracks.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const FireShadows := preload("res://src/client/view/fire_shadows.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
+const WoodShade := preload("res://src/client/world/wood_shade.gd")
 
 const COMMON := "res://shaders/common.gdshaderinc"
 const GROUND := "res://shaders/ground.gdshaderinc"
 const TREE := "res://shaders/tree_volume.gdshader"
+const WORLD := "res://shaders/world.gdshader"
 
 
 func run() -> void:
 	var common := FileAccess.get_file_as_string(COMMON)
 	var ground := FileAccess.get_file_as_string(GROUND)
 	var tree := FileAccess.get_file_as_string(TREE)
-	_check(common != "" and ground != "" and tree != "", "the shader files are read")
+	var world := FileAccess.get_file_as_string(WORLD)
+	_check(common != "" and ground != "" and tree != "" and world != "", "the shader files are read")
 	_pair(common, "ATLAS_COLUMNS", PixelTextures.TILES, "the terrain atlas's columns")
 	_pair(common, "ATLAS_ROWS", PixelTextures.ROWS, "the terrain atlas's rows")
 	_pair(common, "SWASH_REACH", WaterMesher.SWASH_REACH, "the surf's reach")
@@ -27,6 +30,8 @@ func run() -> void:
 	_pair(ground, "PRINT_SHORT", Tracks.SHORT, "the b of a print on a house's floor")
 	_pair(ground, "PRINT_SHORT_LIFE", Tracks.SHORT_LIFE, "the life of a print on a house's floor")
 	_pair(tree, "WOOD_AT", TreeVolumes.WOOD_AT, "the wood's row in a tree's ramp")
+	_pair(world, "WOOD_REACH", WoodShade.REACH, "the columns a trunk's shadow reaches")
+	_pair(world, "WOOD_LONG", WoodShade.LONG, "the first code of a lying log's mark")
 	var life := _list(ground, "PRINT_LIFE")
 	_check(life.size() == Tracks.LIFE.size() and _same_list(life, Tracks.LIFE), "the prints' lifetimes: %s" % [life])
 	_pair(common, "LIGHT_FALLOFF", FireShadows.FALLOFF, "the fire light's falloff")
