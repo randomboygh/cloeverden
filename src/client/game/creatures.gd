@@ -88,6 +88,9 @@ const RUN_ROUND := 2.2
 ## that lies down is looked at again.
 const CRY_TIME := 1.4
 const SIT_AGAIN := 0.5
+## How far (world units) one on its eggs is drawn toward the camera from the middle of the nest: its body over the
+## straw before it, up to the rim.
+const NEST_FORWARD := 3.0 / 16.0
 ## Seconds each frame of its flinch at a blow shows, and each frame of its death (the
 ## last stays).
 const HURT_FRAME := 0.15
@@ -248,6 +251,8 @@ class Look:
 	## When its hurt frames began (-1: it is not hurt now, see _flinch_step), and its cry (-1: silent, see cry).
 	var hurt_at := -1.0
 	var cry_at := -1.0
+	## Whether it is drawn on its eggs (_put).
+	var on_eggs := false
 	## The body lying where it fell (show_bodies), waiting for it to go; null.
 	var body: Body = null
 
@@ -424,6 +429,8 @@ func _process(delta: float) -> void:
 		_views = PixelView.box_views
 		_fitted.clear()
 		for look in _shown:
+			if look.on_eggs:
+				_put(look.animal, look)
 			_fit(look.animal, look.sprite)
 		_turn_bodies(now)
 	for look in _shown:
@@ -431,7 +438,7 @@ func _process(delta: float) -> void:
 		if a.fresh:
 			a.fresh = false
 			var sprite := look.sprite
-			sprite.position = PixelView.snap(a.pos + Vector3(0.0, a.lift, 0.0))
+			_put(a, look)
 			if look.depth >= 0.0:
 				_sink(a, look)
 			if absf(_fitted.get(sprite, INF) - sprite.position.y) > FIT_SLACK:
@@ -458,6 +465,14 @@ func _process(delta: float) -> void:
 		_bodies_step(now)
 	if perf != null:
 		perf.note("animals", t)
+
+
+## Puts the picture of animal `a` where it is, on whole pixels.
+func _put(a, look: Look) -> void:
+	var at: Vector3 = a.pos + Vector3(0.0, a.lift, 0.0)
+	if look.on_eggs:
+		at -= Vector3(PixelView.up.x, 0.0, PixelView.up.y) * NEST_FORWARD
+	look.sprite.position = PixelView.snap(at)
 
 
 ## Turns animal `a` the way it moved since it was last drawn, and counts its walk.
@@ -509,7 +524,11 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 			return frames - hurt - k.death + at
 		look.hurt_at = -1.0
 		look.change_at = now + _rng.randf_range(IDLE_GAP.x, IDLE_GAP.y)
-	if k.sit > 0 and a.state == "rest" and not a.moving and not a.flying:
+	var lies: bool = k.sit > 0 and a.state == "rest" and not a.moving and not a.flying
+	if look.on_eggs != (lies and a.broods >= 0):
+		look.on_eggs = not look.on_eggs
+		_put(a, look)
+	if lies:
 		# Lying down: on its eggs, awake, in its first sitting frame, asleep in its last. Whether it sits on
 		# eggs may change as it lies there (RemoteWildlife.tended): looked at again in a while.
 		look.idle = 0

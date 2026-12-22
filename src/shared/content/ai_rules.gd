@@ -125,6 +125,16 @@ static func is_threat(self_kind: String, other: String) -> bool:
 	return is_food(other, self_kind) or is_pack_food(other, self_kind) or ("meat" in b.diet and b.mass >= a.mass * THREAT_RATIO and reaches(other, self_kind))
 
 
+## Whether a species lays item `id` (its `lays`): an egg.
+static func is_laid(id: String) -> bool:
+	return SPECIES.values().any(func(s: Dictionary) -> bool: return s.lays == id)
+
+
+## Whether an animal kept in a yard (its species `eats`) eats item `id` (its `tame_food`).
+static func is_feed(id: String) -> bool:
+	return SPECIES.values().any(func(s: Dictionary) -> bool: return float(s.eats) > 0.0 and id in s.tame_food)
+
+
 ## `daylight` is 0 at night and 1 at day.
 static func is_active(kind: String, daylight: float) -> bool:
 	match SPECIES[kind].active:

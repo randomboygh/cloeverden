@@ -191,7 +191,10 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return notice_board()
 		"grave", "grave_stone_cross", "grave_headstone", "grave_cairn":
 			return grave(model)
-	var yard = YardArt.prop(kind)
+	# By its model first: a nest has one for each number of eggs in it.
+	var yard = YardArt.prop(model)
+	if yard == null:
+		yard = YardArt.prop(kind)
 	if yard != null:
 		return yard
 	return FurnitureArt.prop(kind)

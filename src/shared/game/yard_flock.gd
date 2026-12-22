@@ -21,6 +21,8 @@ const Wildlife := preload("res://src/shared/game/wildlife.gd")
 const BROODY := 2.0
 ## How near (world units) its middle a burning fire keeps a nest warm enough out of spring.
 const HEARTH := 4.0
+## How high over its floor the straw of a nest is, on which an animal sits (world units).
+const NEST_HIGH := 3.0 / 16.0
 ## How often a young one is of neither parent's breed but of any.
 const NEW_BREED := 0.1
 
@@ -195,10 +197,15 @@ func _sits(a, e: Dictionary, walks: bool) -> bool:
 		a.still = true
 		a.going = Vector3.INF
 	# Pushed off it (someone walked by), it is back at the next look.
-	var c := PlacedScript.center(e)
-	a.pos = Vector3(c.x, e.cell.y * CELL, c.z)
+	a.pos = _on_nest(e)
 	a.target = a.pos
 	return true
+
+
+## Where an animal sits on nest `e`: on its straw, in its middle.
+static func _on_nest(e: Dictionary) -> Vector3:
+	var c := PlacedScript.center(e)
+	return Vector3(c.x, e.cell.y * CELL + NEST_HIGH, c.z)
 
 
 ## Animal `a` broods no more: the eggs hatched, or were taken, or it was called away.

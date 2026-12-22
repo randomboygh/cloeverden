@@ -220,7 +220,7 @@ func _under(e: Dictionary, a) -> Vector3:
 		var at := _beside(e, Vector3(c.x, y, c.z) + Vector3.RIGHT.rotated(Vector3.UP, (_rng.randi() % 8) * PI / 4.0), a.radius)
 		if roofed(at) and absf(wildlife.ground(at.x, at.z) - y) < 0.1:
 			return at
-	return Vector3(c.x, y, c.z)
+	return _on_nest(e)
 
 
 # --- The beast of the night -------------------------------------------------------------------

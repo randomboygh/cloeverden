@@ -602,6 +602,7 @@ func set_dueling(on: bool) -> void:
 			mode.leave()
 		if person != null:
 			person.close()
+			animal.close()
 	else:
 		duel_items = []
 	vitals.get_parent().visible = not on

@@ -246,6 +246,7 @@ func _process(delta: float) -> void:
 			Journal.trace("ready: place the things")
 			props.place()
 			creatures.watch(wildlife)
+			props.yard_marks.watch(wildlife)
 			if host != null:
 				Journal.trace("ready: the player into the server")
 				host.place(player.position)

@@ -308,6 +308,9 @@ const SCHEMAS := {
 		# The model it has set down (`models/<placed_model>.png`, its boxes too), when not its `model`: a note
 		# lies rolled up as a drop and in the hand but hangs flat on a wall.
 		"placed_model": {"type": "string", "default": ""},
+		# How many more models a nest has set down, for the eggs seen in it: `models/<model>_1.png` with one, `_2`
+		# with two, …, the last for more. What lies in a feeder needs none (Props._with_feed).
+		"fill_models": {"type": "int", "min": 0, "max": 8, "default": 0},
 		# A canvas (backlog 2в item 10): hung on a wall (`wall`) and painted at a tap with the dyes'
 		# shades, a point a voxel (Picture, Placed.paint): `canvas_width` × `canvas_height` points,
 		# its picture's bottom row at voxel level `canvas_at` of its model.

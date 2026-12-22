@@ -1,0 +1,181 @@
+extends RefCounted
+## Marks over the player's own animals of the yard (and their team's) seen near, the user's pick 2026-12-22
+## (decision 251, 8А): a small bubble with what one wants (RemoteWildlife.Animal.wants: a grain, a drop, a roof
+## over its head at night), an egg for a while after it laid one, a heart after it was stroked. Drawn all at once
+## (PixelMarks); the animals near are looked over every LOOK seconds, their marks go with them each frame.
+## Owned by Props.
+
+const PixelMarks := preload("res://src/client/game/pixel_marks.gd")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
+const AiRules := preload("res://src/shared/content/ai_rules.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
+
+const PX := PixelMarks.PX
+## How far from the player (world units over the ground) an animal is marked, and the most marks at once (the
+## nearest first).
+const REACH := 10.0 * WorldData.CELL
+const MOST := 32
+## Seconds between looks over the animals.
+const LOOK := 0.3
+## Seconds a heart shows after a stroke, and an egg after one was laid.
+const HEART_TIME := 3.0
+const EGG_TIME := 8.0
+## What an animal gives fell from this many tenths grown to no more than that many: it laid (Yard.shown).
+const RIPE := 7
+const BARE := 2
+## Pixels between the top of the body and the bubble's tail.
+const OVER := 1
+
+## The frames, by what they say (RemoteWildlife.Animal.wants, "egg", "heart").
+const KINDS := ["food", "water", "roof", "egg", "heart"]
+## What stands in the bubble, 5×5 (the look the user approved 2026-12-22).
+const SIGNS := {
+	"food": [
+		"..g..",
+		".gGg.",
+		"..g..",
+		".gGg.",
+		"..G..",
+	],
+	"water": [
+		"..b..",
+		".bbb.",
+		"bBbbb",
+		"bBbbb",
+		".bbb.",
+	],
+	"roof": [
+		"..G..",
+		".GgG.",
+		"GgggG",
+		".F.F.",
+		".F.F.",
+	],
+	"egg": [
+		"..E..",
+		".EEF.",
+		".EEF.",
+		".EEF.",
+		"..F..",
+	],
+	"heart": [
+		".r.r.",
+		"rRrrr",
+		"rrrrr",
+		".rrr.",
+		"..r..",
+	],
+}
+const INKS := {
+	"K": Color("#2a1c14"), "W": Color("#fbf3dc"), "g": Color("#e0a030"), "G": Color("#a86a1c"), "b": Color("#3f86c8"),
+	"B": Color("#8cc4ee"), "r": Color("#d63a3a"), "R": Color("#f58a7a"), "E": Color("#e9b98a"), "F": Color("#c98f60"),
+}
+
+var game
+## The animals marked now: [animal, the frame of its mark (KINDS)].
+var marks: Array = []
+## The marks shown for a while, by the animal's id: [kind, till when (_time)]; and how each animal was last told:
+## [what it gives, whether it was stroked].
+var _shown := {}
+var _was := {}
+var _look_at := 0.0
+var _time := 0.0
+var _drawn: PixelMarks
+static var _shape: ImageTexture
+
+
+func _init(g) -> void:
+	game = g
+
+
+## The animals of `wildlife` (RemoteWildlife) are watched for an egg laid and a stroke.
+func watch(wildlife) -> void:
+	for a in wildlife.animals:
+		_was[a.id] = [a.gives, a.stroked]
+	wildlife.tended.connect(_on_tended)
+	wildlife.gone.connect(_on_gone)
+
+
+## How animal `a` is kept was told anew: stroked just now, or its egg is laid.
+func _on_tended(a) -> void:
+	var was: Array = _was.get(a.id, [])
+	_was[a.id] = [a.gives, a.stroked]
+	if was.is_empty():
+		return
+	if a.stroked and not was[1]:
+		_shown[a.id] = ["heart", _time + HEART_TIME]
+		_look_at = 0.0
+	elif was[0] >= RIPE and a.gives >= 0 and a.gives <= BARE and AiRules.SPECIES[a.kind].lays != "":
+		_shown[a.id] = ["egg", _time + EGG_TIME]
+		_look_at = 0.0
+
+
+func _on_gone(a) -> void:
+	_shown.erase(a.id)
+	_was.erase(a.id)
+
+
+## Each frame: the animals near looked over now and then, the marks drawn over them where they are.
+func update(delta: float) -> void:
+	if game.wildlife == null or game.creatures == null or game.land == null:
+		return
+	_time += delta
+	if _time >= _look_at:
+		_look_at = _time + LOOK
+		look(game.wildlife.animals, game.player.position)
+	if marks.is_empty() and _drawn == null:
+		return
+	if _drawn == null:
+		_drawn = PixelMarks.new(game, shape(), KINDS.size())
+	var list := []
+	for m: Array in marks:
+		var a = m[0]
+		if a.gone:
+			continue
+		var up: float = a.lift + game.creatures.looks[a.kind].body.y + (OVER + _shape.get_height() * 0.5) * PX
+		up += PixelMarks.bob(_time, fposmod(a.id * 0.37, 1.0))
+		list.append([PixelView.snap(a.pos + Vector3(0.0, up, 0.0)), m[1], 1.0])
+	_drawn.draw(list)
+
+
+## The player's own of `animals` within REACH of world point `me` with something to say, the nearest first.
+func look(animals: Array, me: Vector3) -> void:
+	var found := []
+	for a in animals:
+		if a.owner < 0 or a.gone:
+			continue
+		var d := Vector2(a.pos.x - me.x, a.pos.z - me.z).length_squared()
+		if d > REACH * REACH or not game.land.mine(a.owner):
+			continue
+		var frame := KINDS.find(says(a))
+		if frame >= 0:
+			found.append([d, a, frame])
+	found.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	marks = found.slice(0, MOST).map(func(f: Array) -> Array: return [f[1], f[2]])
+
+
+## What the mark over animal `a` says now (one of KINDS): what just came about first, then what it wants; "" nothing.
+func says(a) -> String:
+	var now: Array = _shown.get(a.id, [])
+	if not now.is_empty():
+		if _time < now[1]:
+			return now[0]
+		_shown.erase(a.id)
+	return a.wants
+
+
+## The pictures of KINDS side by side, each sign in its bubble, made once.
+static func shape() -> ImageTexture:
+	if _shape == null:
+		_shape = PixelMarks.texture_of(KINDS.map(func(k: String) -> Array: return _bubble(SIGNS[k])), INKS)
+	return _shape
+
+
+## A bubble round `sign`, its tail down: 14×12 pixels, even so that its pixels fall on the screen's (PixelView.snap),
+## clear at its sides so that no other frame shows there.
+static func _bubble(sign: Array) -> Array:
+	var rows := ["..KKKKKKK..", ".KWWWWWWWK."]
+	for r: String in sign:
+		rows.append("KWW" + r.replace(".", "W") + "WWK")
+	rows += [".KWWWWWWWK.", "..KKKWKKK..", "....KWK....", ".....K.....", "..........."]
+	return rows.map(func(r: String) -> String: return "." + r + "..")

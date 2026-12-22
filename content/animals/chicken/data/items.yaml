@@ -92,6 +92,7 @@
   storage: 1
   category: stations
   nest: true
+  fill_models: 3
 - id: coop_hut
   title: "[animals.items.coop_hut]"
   description: "[animals.items.coop_hut.about]"

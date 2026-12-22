@@ -512,7 +512,7 @@ func open_team() -> void:
 
 ## Opens the settings or the playtest page in place of the pause menu.
 ## Closes every window over the game: the bag, the pause menu, the settings and the main
-## menu, the sign, the wheel of gestures, the chat and the person's card.
+## menu, the sign, the wheel of gestures, the chat and the cards of a person and an animal.
 func close_windows() -> void:
 	# The pause first: the settings, closing over it, would bring the pause menu back.
 	get_tree().paused = false
@@ -528,6 +528,7 @@ func close_windows() -> void:
 		gesture_wheel.close()
 	if person != null:
 		person.close()
+		animal.close()
 	if chat != null:
 		chat.close()
 	var menu = game.get("menu")

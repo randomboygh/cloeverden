@@ -1196,6 +1196,8 @@
 "[field.items.writes_to.about]": "A blank book: the item it becomes once written in"
 "[field.items.placed_model]": "Model when set down"
 "[field.items.placed_model.about]": "The model it has set down, when not its own (a note hangs flat but lies rolled up)"
+"[field.items.fill_models]": "Models with eggs"
+"[field.items.fill_models.about]": "How many more models a nest has, for the eggs seen in it: its model's name with _1 for one egg, _2 for two and so on, the last one for more"
 "[field.items.note_to]": "Written, becomes a note"
 "[field.items.note_to.about]": "A blank note: the note it becomes once written on"
 "[field.items.note]": "A player's note"
@@ -3317,6 +3319,20 @@
 
 # src/client/ui/minimap.gd
 "[map_key]": "Map (%s)"
+
+# src/client/ui/animal_card.gd
+"[breed_s]": "Breed: %s"
+"[owner_s]": "Owner: %s"
+"[animal_lives_here]": "Lives here"
+"[animal_follows_you]": "Follows you"
+"[animal_follows]": "Follows its owner"
+"[sits_on_eggs]": "Hatching"
+"[grows_up]": "Growing up"
+"[next_egg]": "Next egg"
+"[animal_dies_in]": "Long without food: it dies in %d days. Put food in a feeder near it or feed it by hand"
+"[animal_wants_food]": "Hungry: put food in a feeder near it or feed it by hand"
+"[animal_wants_water]": "Thirsty: it needs a waterer or open water near it"
+"[animal_wants_roof]": "Spent the night in the open: it needs a coop or a roof"
 
 # src/client/ui/person_card.gd
 "[remove_from_the_team]": "Remove from the team"
