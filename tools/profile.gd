@@ -528,6 +528,7 @@ func _windows() -> void:
 		await _spike("close the settings", func() -> void: hud.settings_window.close())
 	await _spike("open the playtest page", func() -> void: hud.open_settings("test"))
 	await _spike("close the playtest page", func() -> void: hud.settings_window.close())
+	await _spike("close the menu", func() -> void: hud.toggle_menu())
 	var book: Array = [null]
 	for i in 3:
 		await _spike("open the book", func() -> void: book[0] = hud.open_book())
