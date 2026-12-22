@@ -793,14 +793,15 @@ func open_book() -> Control:
 
 
 ## Shows collectible card `id` in grade `grade` on the whole screen, alive (CardViewer): from its page in the album, from
-## a wall, from the bag. A system window, as the book: a world of this device alone stands still under it.
-func show_card(id: String, grade: int) -> Control:
+## a wall, from the bag. A system window, as the book: a world of this device alone stands still under it. `made`: how
+## many of it were put together just now, which is shown first (CardMaking).
+func show_card(id: String, grade: int, made := 0) -> Control:
 	if card_window != null and is_instance_valid(card_window):
 		card_window.close()
 	if game.link.alone() and not get_tree().paused:
 		_card_holds = true
 		get_tree().paused = true
-	card_window = load(CARD_VIEWER).new(id, grade)
+	card_window = load(CARD_VIEWER).new(id, grade, made, game)
 	card_window.add_to_group(SYSTEM_MENU)
 	card_window.closed.connect(_card_closed)
 	add_child(card_window)
