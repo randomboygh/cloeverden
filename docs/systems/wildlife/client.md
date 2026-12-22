@@ -9,7 +9,11 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   the same signals. Over a socket (`smooth`) the snapshots come ~10 times a second and unevenly: a beast
   glides from the place where it is drawn to the new one in the time between two snapshots (`glide`, called by
   `Creatures` every frame; farther than `GLIDE_MOST` — at once); in one's own world a snapshot every frame is
-  taken as is.
+  taken as is. Whose a tame one is and how it is kept comes with `tame` ([yard.md](yard.md)): `owner`, `owner_name`,
+  `waits`, `food`, `water`, `wants`, `stroked`, `gives`, `broods`, and the signal `tended`.
+- `src/client/net/remote_actions.gd` (`RemoteActions`, extends `world_actions.gd`) — in another's world the rules the
+  action button is named by, over the client's copies: it changes nothing, and whose animal it is, the rights of the
+  land and the wool are read from what the server told (`Land`, `tame`). In one's own world the session's own rules answer.
 - `src/client/game/creatures.gd` — draws the copy's beasts (each species a `Kind`: its picture, how its frames
   fall, and a material for each tint, view and frame, made the first time that frame is shown, a fish's over the
   water all at once for `IceView`): frame 0 at rest, the steps' frames by steps, the

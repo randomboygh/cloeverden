@@ -1,0 +1,68 @@
+# The yard: kept animals
+
+Part of [Beasts](../wildlife.md). How the tame animals that are kept live (decision 239, backlog 2х.10).
+
+**Purpose.** A tame animal whose species `eats` is kept: it lives off what its owner sets down near the place where it
+was told to stay, gives something by itself for good keeping, has its young there and sleeps there. It never dies of
+hunger: badly kept it only gives nothing. The yard lives by the game's days gone by (`clock.now()`), not by the frames:
+one far from every player, on ground not in memory, goes on the same, so a feeder filled for a week feeds for a week.
+
+**Files.** `src/shared/game/yard.gd` is the last of a chain (callers preload it): `yard_base.gd` (whether one is kept or
+tended, food, water, the land round, the pace, what is told) ← `yard_flock.gd` (what it gives, its young) ← `yard.gd` (the
+step, the night, the beast of the night). The session makes it (`session.yard`), steps it in `step_things` and joins its
+signals: `changed` (an animal is to be told anew, `Protocol.TAME`), `drunk` (`Placed.water_changed`), `dropped`
+(`WorldActions.drops_changed`). The hands' side is `actions_tame.gd`; the animals walk where the yard sends them by
+`Wildlife` (`Animal.going`, `still`, `raid`). The things of the yard are found without a search: `Placed.feeders`,
+`catchers`, `nests` hold them as they are set down and taken up.
+
+**The step.** Every `EVERY` 2 s each kept animal lives the days gone by since the last look, a `SLICE` at a time
+(`live`), at most `DAYS_MOST` 30. One the players see (`near`) walks to what it wants first, one errand at a time
+(`_comes`: there, or after `COMES` 12 s where it stands, a fence being in the way); the others are served at once.
+
+- **Food.** `Animal.food` is the days it still has enough for: `eats` portions of its `tame_food` a day, less what it
+  finds itself (`grazes` × the share of grass round it, none in winter). At `PECKISH` half a day it goes to a feeder (an
+  item's `feeder`) within `REACH` 6 units of where it stays; a hand feeds it too.
+- **Water.** `drinks` a day, out of open fresh water near or a rain catcher (`rain_water`: a waterer, a barrel).
+- **The pace** (`pace_of`): 0 hungry or thirsty, 1 looked after, ×`STROKED_PACE` 1.2 for a day after it was stroked,
+  ×`ROUGH_PACE` 0.5 after a night in the open. By it the days of good keeping (`Animal.good`) and the wool grow.
+- **What it gives.** Its egg (`lays`) every `lays_days` of good keeping: into a nest or a coop near (an item's `nest`,
+  `coop`: a store), on the ground where none stands; with no room in any it waits (`due`) and the next does not grow. What
+  it `sheds` every `sheds_days`, where it goes. The things on the ground are taken as nature's (`lies_until`).
+- **Growing up.** A young one (`grows_to`) becomes one of those kinds after `grows_days` of good keeping, by chance: a
+  kind named twice is twice as likely. It is another animal then (`Wildlife.grow_up`), of the same breed and owner.
+- **Brooding.** With a `clutch` of its eggs left in a nest or a coop near and its `mate` in the family (`family`: the
+  kept ones of its owner and their team round there), in spring or with a fire burning within `HEARTH` 4 units of the nest,
+  one sits down on them (`BROODY` times a day on average), sits `broods_days` warm and fed days and lays nothing. Then
+  as many `young` hatch, each of her breed or the mate's, `NEW_BREED` a tenth of them of any. The eggs taken, the nest
+  gone, struck or called away, she gets up (`get_up`). None sits down where the family would grow past `herd`.
+- **The night** (a species whose `roost` is `coop`). Out of its waking hours one told to stay goes into the nearest coop
+  with room (`Wildlife.house`: out of `animals`, into `housed`; to the players it is gone, and comes back with the same
+  number in the morning, one a look: `let_out`); the young take no room. Else it sleeps by a nest under a roof, else
+  where it is. At midnight it is seen whether a roof is over it (`roofed`); if not it is `rough` till the next midnight:
+  half the pace, and it wants a roof (`needs`).
+- **The beast of the night.** While a player within `RAID_NEAR` 24 units is awake, a wild beast of a kind that `raids`
+  (the fox), hunts such prey and lives there comes for one asleep in the open: once in `RAID_DAYS` a day of darkness on
+  average, once a night at most to one owner, never in the night the world was opened in. One about unseen comes, else one
+  is called from out of sight (`Wildlife.come`). It passes any fence (`Animal.over_fences`), breaks into a run at
+  `RAID_RUSH`, and carries the bird off without a body (`Wildlife.carried_off`); feathers stay, the owner is told. A
+  person, a fire or a blow frightens it off for that night. No other beast hunts a kept animal.
+
+**Asking an animal.** The action button (`ActionsTame.tend_kind`, `tend`): a free hand strokes first, then tells it to
+stay or to follow; its food in the hand feeds it; a knife shears. The request `tend` [id, "stroke" / "stay" / "follow" /
+"take"] asks one by its number (`ActionsTame.ask`): `ASKS` are the reaches, a tame one obeys its owner and their team
+(`keeps`), a stranger may only stroke it on the owner's land with the right «animals». Taken alive (`trapped`) it keeps
+its breed, food, water and growth in the item's text (`carried`).
+
+**What the players see of it.** `Yard.shown` in `Protocol.TAME` (food, water, what it wants, stroked, how far what it
+gives has grown, how far its eggs are), told when it changes and once it comes near; the client's copy keeps it
+(`RemoteWildlife.take_tame`, the signal `tended`).
+
+**Saving.** With the tame ones in the world's `tame` (`Wildlife.tamed_list`, `add_tamed`): food, drink, stroked, land,
+good, due, rough, the nest it broods in with the days, the coop it is in. The state of a raid is not saved.
+
+**A new kept animal** is data: `eats` and what it gives in its `creatures.yaml`, a store with `feeder`, `nest` or `coop`
+for its things. In a bundle whose `bundle.yaml` says `joins: true` it comes into the worlds already begun.
+
+**Tests.** `tests/unit/yard_test.gd` (food, water, the hare), `tests/unit/yard_flock_test.gd` (eggs, growing up,
+brooding, breeds, the coop, the roof, the beast, saving; kinds of its own, so the game's numbers may change),
+`net_requests_test.gd` (`tame`, `tend`), `security_test.gd` (`requests_tend`).

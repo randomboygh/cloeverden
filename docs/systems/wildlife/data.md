@@ -6,8 +6,9 @@ Part of [Beasts](../wildlife.md). The kind `creatures` and its fields.
 `human_wariness`, `fire_wariness`, `active`, `count`, `brood` (young a year for each grown one: how fast a district hunted short fills again in spring; a rabbit 4, a bear 0.5, default 1), `sprite`, `frames`, `walk`, `hop`, `attack`, `run`, `hurt`,
 `death`, `idle_anim`, `views`,
 `flies`, `swims`, `ashore`, `hops`, `walks`, `after_rain`, `winter` (false: not about in winter, `wanted` 0 then, those about leave out of sight: butterflies, ducks), `seasons` (the seasons it is about in, none: all; out of them `wanted` 0 the same way: the salmon in summer and autumn, the burbot in autumn and winter, `Wildlife.in_season`), `bites` (a fish's parts of the day for biting, `Clock.day_part`: dawn, day, dusk, night; none: any) and `off_hours` (how often it comes out of them, 0.2 by default: a slack bite), `flight`, `tints`, `flock`, `roost`, `likes`, `loves` (of those, the ones it goes for first, oftener (`LOVE_CHANCE`) and farther (`LOVE_REACH`), standing on them `LOVE_LINGER` times longer: a rabbit on clover), `biomes`,
-`calls`, `alarm`, taming: `tame_food`, `tame_feeds`, `tend_swing`, `wool`, `wool_days`, `breed_days`, `herd`, `trapped` — a
-live item from a live trap) in the bundles `content/animals/<beast>/`; the picture is the bundle's
+`calls`, `alarm`, taming: `tame_food`, `tame_feeds`, `tend_swing`, `wool`, `wool_days`, `breed_days` (0: never by pairs), `herd`, `trapped` — a
+live item from a live trap; keeping it in a yard ([yard.md](yard.md)): `eats` (0: it needs no care), `grazes`, `drinks`, `lays`, `lays_days`, `sheds`, `sheds_days`, `clutch`, `broods_days`, `mate`,
+`young`, `grows_to`, `grows_days`, `breeds` (the looks of a kind that are told apart and inherited, the first the wild one's: the picture has the views' rows once for each, one under another), `roost: coop`; `raids` — comes by night for a tame bird asleep in the open: the fox) in the bundles `content/animals/<beast>/`; the picture is the bundle's
 `sprites/creatures/<sprite>.png`: a row per side (`views`: 1 — from the side; 3 — side, front, back), in a
 row `frames` frames — standing, `walk` frames of a step or wing strokes, the last `hop` of a flyer — hops on
 the ground (crouched, in the air; a flyer without `hop` is a butterfly, `Wildlife.sits_still` — does not walk

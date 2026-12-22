@@ -145,8 +145,8 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   of a place; without an owner it stays in the game. It is not led away by `_leave`, `_thin`, not counted by
   `_count_near`; on forgotten ground it waits. `tamed_list` / `add_tamed` — saving (the world's field «tame»,
   only numbers for JSON; before `start` they wait in `_kept_tame`), `breed` — a young one, `release` — a tame
-  one from a live trap, released from the hand. To clients a tame one is no different from a wild one (the
-  button's captions — only in single player).
+  one from a live trap, released from the hand. Whose a tame one is and how it is kept is told to the players near
+  (`Protocol.TAME`, [client.md](client.md)). One whose species `eats` is kept in a yard: [yard.md](yard.md).
 - Attacks (`_fights`, `_fight_step`, decision 178 item 3; the rules are shared, the kinds differ by
   properties): only a kind with `bite` (health per bite) goes at people — a boar, a bear, a wolf. One that
   does not fear people (`human_wariness` < 0.5) holds its place: to one who came nearer than `CLOSE` of its
