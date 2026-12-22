@@ -87,6 +87,8 @@ const SHADED_VOXEL := 128
 const ROOM_VOXEL := 64
 ## A voxel of a light set down or hung: the view in layers draws the whole light or none of it; only with NO_TILE.
 const LIGHT_VOXEL := 256
+## A strip of the contour round a model of voxels (VoxelContour); only with NO_TILE.
+const CONTOUR := 512
 ## The same bit on a textured face: it shows its material's sides' tile (see pack).
 const SIDE_TILE := 1
 const OPEN_TOP := 2

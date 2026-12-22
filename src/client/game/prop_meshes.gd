@@ -16,6 +16,7 @@ extends RefCounted
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
 const TableLock := preload("res://src/shared/content/table_lock.gd")
+const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 
 ## Model -> its merged mesh, its caster, its unmerged mesh.
 var _merged := {}
@@ -62,7 +63,7 @@ func caster(model) -> Mesh:
 
 func whole(model) -> Mesh:
 	if not _whole.has(model):
-		_whole[model] = model.build_mesh()
+		_whole[model] = model.build_mesh(null, VoxelContour.EACH)
 	return _whole[model]
 
 
@@ -99,9 +100,15 @@ func _take(model) -> bool:
 
 ## The models read anew (Props.remodel): every mesh made again when asked for.
 func clear() -> void:
+	recontour()
+	_casters = {}
+
+
+## The contour switched (VoxelContour.on, Props.recontour): the meshes drawn are made again when asked for; the casters
+## have none of it.
+func recontour() -> void:
 	for m: Making in _making.values():
 		WorkerThreadPool.wait_for_task_completion(m.id)
 	_making = {}
 	_merged = {}
-	_casters = {}
 	_whole = {}
