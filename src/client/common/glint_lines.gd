@@ -421,9 +421,3 @@ static func _light(f: Frame, from: float, long: float, whole: float, upright: bo
 		f.lit.append(Rect2(p + Vector2(x, start + a), Vector2(BAND, b - a)))
 	else:
 		f.lit.append(Rect2(p + Vector2(start + a, BAND_IN), Vector2(b - a, BAND)))
-
-
-## The frames shown with their windows (the previews' and the tests' look at them).
-static func told() -> Array:
-	return _shown.map(func(f: Frame) -> Array:
-		return [f.item, Rect2(f.at.position / f.up, f.at.size / f.up), f.place.ground.item if f.place.ground != null else null, f.lit])
