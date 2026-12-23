@@ -110,11 +110,12 @@ the levels. What was found, with an explanation and how to fix it — `docs/gene
 
 ## Diagnostics
 
-- `frame_test` failed on idle — the line prints the chunk's measure taken right before the measuring, the
-  frame's median and the parts of the game (`player`, `sky`, `animals` …): one sees which part grew. The
-  limit is the share of a chunk, but not less than `IDLE_FLOOR` / `NIGHT_FLOOR` ms (1.8 / 2.0) (on GitHub's fast
-  machines the share of a chunk is less than an idle frame). On a shared machine rerun it alone before
-  blaming the code.
+- `frame_test` failed on idle — the line prints the chunk's measure taken right before the measuring, the walk over
+  the memory (`_light_cost`) taken on both sides of it, the frame's median and the parts of the game (`player`,
+  `sky`, `animals` …): one sees which part grew. All of them alike is the machine, not the code. The limit is the
+  share of a chunk, but not less than `IDLE_FLOOR` / `NIGHT_FLOOR` ms (1.8 / 2.0) (on GitHub's fast machines the share
+  of a chunk is less than an idle frame), and more while the machine's memory is slow (`LIGHT_SHARE` of the walk). On
+  a shared machine rerun it alone before blaming the code.
 - `frame_browser` failed and `frame_test` did not — the frame does whole what a PC gives to a worker thread, so a
   phone's browser freezes there and a PC does not. The line names the frame and its parts (`world`: the land,
   `chunks`: meshes and plants, `save`): the step without a budget is in the one that grew.
@@ -253,7 +254,7 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   write the game's name from `project.godot`; `rename.py "Name"` — rename the game
   ([RENAMING.md](../RENAMING.md)), `make_creatures.py` with `creature_kit.py` (the beasts' sheets),
   `make_frog.py`, `make_fish.py`,
-  `make_wolf.py`, `make_cat.py`, `make_hedgehog.py`, `make_plant_art.py` (bark, plants, fruit of the new
+  `make_cat.py`, `make_hedgehog.py`, `make_plant_art.py` (bark, plants, fruit of the new
   plants). What is drawn can be corrected by hand.
 - `build_info.py` — the version and «What's new» for the build (CI); `web_patch.py` — the patch of the web
   build for sound, the phone's keyboard and its screen kept on (CI, after export); `web_cache.py` — after it: the

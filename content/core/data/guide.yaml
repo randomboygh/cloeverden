@@ -267,6 +267,13 @@
   opens: start
   icon: star
   section: skills
+- id: mastery
+  title: "[core.guide.mastery]"
+  description: "[core.guide.mastery.about]"
+  order: 1
+  opens: start
+  icon: hammer
+  section: skills
 - id: tips_first_steps
   title: "[core.guide.tips_first_steps]"
   order: 0

@@ -4,7 +4,8 @@ extends "res://src/client/ui/tap_card.gd"
 ## and their name (in the team's colour when in the player's team), what they did in the world
 ## (TeamPage.stats_text), then what can be done: call them into the team, put them out of it when
 ## the player leads (or that they are in it already), offer a trade, challenge them to a duel (Duels,
-## when the server allows duels). It closes by itself after SHOW_TIME seconds or by its buttons.
+## when the server allows duels), hide them (Hidden: their chat, gestures and asks) or show them again. It closes by
+## itself after SHOW_TIME seconds or by its buttons.
 ## The invitations, the askings to trade and the challenges are AskList's.
 
 const TeamPage := preload("res://src/client/ui/team_page.gd")
@@ -28,12 +29,13 @@ func show_person(id: int, name: String, screen_pos: Vector2) -> void:
 	if mine:
 		card.head().add_theme_color_override("font_color", UiStyle.TEAM)
 	add_child(card)
+	var off: bool = game.hidden.has(id)
+	if off:
+		_line("[you_hid_this_player]")
 	if mine and team.leads():
 		_button("[remove_from_the_team]", func() -> void: team.kick(id))
 	elif mine:
-		var l := UiStyle.label("[in_your_team]", UiStyle.MUTED)
-		Kit.text_room(l)
-		card.box.add_child(l)
+		_line("[in_your_team]")
 	else:
 		_button("[invite_to_the_team]", func() -> void:
 			team.invite(id)
@@ -49,4 +51,12 @@ func show_person(id: int, name: String, screen_pos: Vector2) -> void:
 			game.hud.toast(Lang.line("[duel_asked]", [name])))
 		UiStyle.duel(b)
 		NewsMarks.watch(b, "person/duel")
+	NewsMarks.watch(_button("[show_player_again]" if off else "[hide_player]", TeamPage.toggle_hidden.bind(game, id, name)), "person/hide")
 	_open(screen_pos, SHOW_TIME)
+
+
+## A pale line of the card.
+func _line(text: String) -> void:
+	var l := UiStyle.label(text, UiStyle.MUTED)
+	Kit.text_room(l)
+	card.box.add_child(l)

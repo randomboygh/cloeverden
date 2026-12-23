@@ -240,4 +240,5 @@ finds them by `Requests._told`.
 
 The engine's errors and the internal reasons do not go to the client: a refusal is `null`, `false` or `{}`, a
 refusal of the greeting — one of `WHY_*`, a disconnection — a short phrase and a code. The security log is
-only on the server ([ANTI_CHEAT.md](ANTI_CHEAT.md)).
+only on the server, and so are the journal of who killed whom and the players' numbers in fights
+([ANTI_CHEAT.md](ANTI_CHEAT.md)): no event carries them, the host reads them in the server's window or by a command.

@@ -4004,6 +4004,7 @@ class _FadeHud extends Control:
 	var _keys
 	var chat
 	var here_marks
+	var sack_marks
 	var book_hint
 	var toasts
 	var _server_notes

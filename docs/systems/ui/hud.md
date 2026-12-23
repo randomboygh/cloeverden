@@ -327,12 +327,22 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   run out of time while the server holds it waits in the tab «Команда» («Запросы») and puts a dot on the bag's
   button and that tab till that tab is opened (`AskList.saw`); in a duel every ask waits so, no card over the fight. The
   game's own offer stands among them (`AskList.offer`: the report of the first long freeze, [../logs.md](../logs.md)): no
-  sound, 20 s, gone for good when run out or in a duel. The card of a player tapped (`person_card.gd`) and of a tame animal
+  sound, 20 s, gone for good when run out or in a duel. The asks of a player hidden (`Hidden`,
+  [teams-land.md](../territory/teams-land.md)) have no card, no sound and no dot. The card of a player tapped (`person_card.gd`) and of a tame animal
   (`animal_card.gd`, [the yard](../wildlife/yard.md)) is the same kit card, over the finger and
   kept off the controls at the bottom (`Hud.asks_bottom`), under the finger where it would cover those at the top
   (`Hud.cards_top`: the minimap, the buttons), closed as the bag, the book or the pause opens over it (`Hud.close_cards`);
   their base is `tap_card.gd`, `TapCard`. Shots `asks-top`, `asks-left`, `asks-bottom`,
-  `duel-ask`, `team-person`. `vitals_panel.gd` (the state in the
+  `duel-ask`, `team-person`. The way back to one's own sack after a death (backlog 2р item 5) is the client's alone:
+  `sack_way.gd` (`SackWay`) knows each sack lying (`Character.sacks`, `sack_ends`) in words («103 м · 20 м ниже ·
+  пролежит ещё 4 дн 20 ч»). `sack_marks.gd` (`SackMarks`, under the rest of the HUD) draws the marks of the newest
+  `MOST` (3): an amber plate with the sack (`assets/ui/sack_mark.png`, 64 turns of its tip, drawn by
+  `tools/art/sack_mark.py`) with the metres under it. Off the screen it stands where the way to the sack leaves the
+  screen's free part, off its edge and off every part of the HUD that stands there (`free_way`, `Hud.standing_parts`: a
+  new part of the HUD goes into that list); on the screen it hangs over the sack; within `SackWay.FOUND` it is gone, the
+  sack's own words stand there (`SignLabels.near_sack`). For 10 s after a death it says «Ваш мешок». A tap on it opens
+  `sack_card.gd` (`SackCard`): «Идти к мешку» (`MarkerWalk`) or «Скрыть метку» (`Markers.put_sack_off`, saved with the
+  markers), brought back in the sack's window on the map. `vitals_panel.gd` (the state in the
   top left corner: a big heart and health as a row of rounded cells, `Vitals.CELL` = 10 health each, as many
   as `Vitals.most` holds (more with Hardiness), then golden ones for `Vitals.extra` (the row grows), with
   a thinner stamina bar under it, then standing bars: what is left of the protection after a death, a shield first of
@@ -413,8 +423,9 @@ and card, that of the settings, its lists taking the room its head, tabs and «B
 `save_test.gd` `_book_one_size`). Seven joined tabs,
 pictures all but the one shown, which has its name too (`_light_tabs`)
 (no tab of recipes apart: a thing's card holds its recipes whole, the user's pick 2026-12-03):
-«Things» (what has been in the bag, what a known recipe makes, and what a recipe one thing short makes,
-`Knowledge.almost`: a dark silhouette, the missing thing a red «?» in its recipe; over them the nearest steps, see below), «Stations» (had, or named by a recipe shown),
+«Things» (what has been in the bag, what a known recipe makes, and what a recipe nearly known makes,
+`Knowledge.almost`: a dark silhouette, a missing thing a red «?» in its recipe and under it how to come by it, see «Where a missing
+thing comes from»; over them the nearest steps, both below), «Stations» (had, or named by a recipe shown),
 «Animals» (beasts, birds and insects, fish met: `Knowledge.creatures`, `creature_facts`) «Plants» (trees,
 bushes, herbs seen or gathered: `Knowledge.plants`) and «World» (short articles on how the world works: the
 `guide` records of the mods' data, `content/core/data/guide.yaml`, each open once the character lived through its
@@ -444,7 +455,7 @@ words searched for look through every kind and light «All»), a tap opens the c
 ways (`ContentWays.to_item`, `_ways_rows`; a thing of the bag it comes from is a row of its own, «Ferments in a barrel from:
 juice», up to `WAY_ROWS`; the world's records one line, «Dug from: peat, sand», up to `WAY_NAMES` names), «How it is made»: each recipe as the crafting tab tells it, then the things they take, never
 the thing itself; a recipe with a skill `level` shows a chip «Skill ★N», red with the line «Needs skill: …» while
-the level is short (`Knowledge.locked`, such recipes listed dark like those one thing short); a tool's card says
+the level is short (`Knowledge.locked`, such recipes listed dark like those nearly known); a tool's card says
 which skill it trains; «What it turns into» (`ContentWays.item_leads`, `_lead_rows`: juice ferments into cider, a bottle filled; rotting
 left out); then the things made at it and of it, each a row to its own card; a recipe asked for, the
 craft tab's «?», opens its product's card; its head's picture stands in a slot's frame of 2×2 bag slots, `HEAD`,
@@ -471,12 +482,31 @@ holds every key a row gives (`keys_of`), the recipes a skill's level short too, 
 first (`NearestSteps.of`, the rule in [crafting/workshop.md](../crafting/workshop.md)). A block of their own at the top of
 the list, which scrolls with it (`_build_steps`: the strip «Nearest steps» and a row of the list each, `_step_row`): the
 thing (a dark picture while no recipe known makes it) and under its name what is left (`_step_left`): «All that's left is
-to make it» green, «First: Cord» when a recipe known makes the one thing missing, else «One more thing is needed» (what,
-the book does not tell), «Smithing: level 1 of 3» amber. A tap opens the thing's card; wide, the first step's card stands
+to make it» green, «First: Cord» when a recipe known makes the one thing missing, else a red «?» and how it is come by
+(below), «Smithing: level 1 of 3» amber. A tap opens the thing's card; wide, the first step's card stands
 beside the list as the book opens (`_show_first`). Only with every kind shown and no search (`_steps_shown`); with no step
 to tell the block is not there. Nothing is marked, counted or given for a step, and nothing of them shows outside the book
 (decision 92: the game sets no goals). Tested in `steps_test.gd` and `save_test.gd` (`_book_steps`); review shots
 `ui-book-steps`, `ui-book-steps-first`, `ui-book-steps-pc`.
+
+**Where a missing thing comes from** (decisions 242, 274, backlog 2ш item 3; the look is the user's pick of 2026-12-23): what a
+recipe nearly known lacks (up to half of its things, `Knowledge.almost`, [crafting/workshop.md](../crafting/workshop.md)) is told
+under the recipe, a line for each, beside the mark it has among the materials (`_missing_line`). One that a recipe known makes
+is named: its picture, «First: Planks», a row to its card (`_named`). Any other stays a red «?», its name not told, and the line
+says how to come by it: «Pull up grass», «Dug from: Stone (Plateau, Rocks, Shore)». The words are `WayWords.hint`
+(`src/client/ui/way_words.gd`):
+- the guide's own for the things of the first day (`FirstDay.where`), else one way of `ContentWays`, told with the same texts as
+  «Where to get it» (`WayWords.TEXTS`);
+- of the ways, what the world gives of itself, never a block set down by a player or a melt; first what this character can do now,
+  then what waits for a tool or a thing never had; a sure way before a chance find (`_rank`);
+- a crop is told by its seeds, a by-product by the hunt of the beast it comes off or by the thing it comes out of (`_ways_to`);
+- up to `NAMES` places, those met first, then the commonest; the lands beside them when they are no more than `LANDS`, or those
+  of a find that comes in some alone (the item's `found_in`).
+
+The row of a nearest step tells the same after its «?», as fully as it has room for (`_fit_way`: the lands go first, then the
+names past the first). A new way of the world needs its text in `WayWords.TEXTS` to be told here and on the cards. Tested in
+`book_missing_test.gd` (no thing a recipe may lack is left without words) and `save_test.gd` (`_book_missing`); review shots
+`ui-book-missing`, `ui-book-missing-two`.
 
 **The first day** (decision 242, backlog 2ш item 1; the user's picks of 2026-12-22): the milestones of a newcomer's first day,
 told in two places. They are data, the `steps` of the `guide` record `core:first_day` (branches, a campfire, a workbench, a

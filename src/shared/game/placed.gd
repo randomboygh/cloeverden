@@ -531,8 +531,8 @@ func pluck(who, e: Dictionary) -> bool:
 	return true
 
 
-## Sets thing `e` down anew where it stands as its record says (a save's: what it holds, says and burns, who made it),
-## but for what `changed` says otherwise (see put). The thing as it stands now.
+## Sets thing `e` down anew where it stands as its record says (a save's: what it holds, says and burns, who made it and
+## how good it is), but for what `changed` says otherwise (see put). The thing as it stands now.
 func _renew(e: Dictionary, changed := {}) -> Dictionary:
 	var more := more_of(saved(e))
 	more.merge(changed, true)

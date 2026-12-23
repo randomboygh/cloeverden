@@ -17,6 +17,8 @@ const Trees := preload("res://src/shared/content/trees.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Marks := preload("res://src/shared/game/marks.gd")
+const Hallmarks := preload("res://src/client/common/hallmarks.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
@@ -93,17 +95,29 @@ static func _fill(group: VBoxContainer, g: Array) -> void:
 	while row.get_child_count() < wells.size():
 		row.add_child(_well())
 	for j in row.get_child_count():
-		var well: PanelContainer = row.get_child(j)
-		well.visible = j < wells.size()
-		if well.visible:
-			var w: Array = wells[j]
-			var line := well.get_child(0)
-			line.get_child(0).texture = w[0]
-			var label: Label = line.get_child(1)
-			label.text = w[1]
-			label.visible = w[1] != ""
-			label.add_theme_color_override("font_color", UiStyle.DANGER if w[2] else UiStyle.INK)
-			well.tooltip_text = w[3]
+		row.get_child(j).visible = j < wells.size()
+		if j < wells.size():
+			_show(row.get_child(j), wells[j])
+
+
+## Well `well` (see _well) showing `w`: [picture, letters, short, tooltip].
+static func _show(well: PanelContainer, w: Array) -> void:
+	var line := well.get_child(0)
+	line.get_child(0).texture = w[0]
+	# A thing not known yet has no picture: its «?» stands alone.
+	line.get_child(0).visible = w[1] != "?"
+	var label: Label = line.get_child(1)
+	label.text = w[1]
+	label.visible = w[1] != ""
+	label.add_theme_color_override("font_color", UiStyle.DANGER if w[2] else UiStyle.INK)
+	well.tooltip_text = w[3]
+
+
+## One well by itself showing `w` (see show_groups): it stands beside words about it.
+static func well(w: Array) -> PanelContainer:
+	var out := _well()
+	_show(out, w)
+	return out
 
 
 ## A group: its caption over wells that wrap into lines.
@@ -164,10 +178,14 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 	var k := Quality.lasts(q) if q >= 0 else 1.0
 	var groups := [["[weight]", [[ItemIcons.picture("weight"), Lang.f("[kg]", [(weight if weight >= 0.0 else Items.weight(id) * count)]), false, "[weight]"]]]]
 	if q >= 0 and not it.get("card", false):
-		groups.append(["[quality]", [[UiStyle.icon("star"), "%d" % q, q < Quality.GRADES[0][0],
-			Lang.f("[quality_of_affects_a_tools]", [Quality.grade_name(q), q, Quality.MAX])]]])
+		groups.append(["[a_masterpiece]" if q > Quality.MAX else "[quality]", [[UiStyle.icon("star"), "%d" % q, q < Quality.GRADES[0][0],
+			Lang.f("[quality_of_affects_a_tools]", [Quality.grade_name(q), q, Quality.BEST if q > Quality.MAX else Quality.MAX])]]])
 	if maker != "":
-		groups.append(["[maker]", [[UiStyle.icon("hammer"), maker, false, Lang.f("[made_by_s]", [maker])]]])
+		# The maker's name beside the hallmark of their hand (Marks, Mastery).
+		var name := Marks.name_in(maker)
+		var hallmark := Marks.hallmark_in(maker)
+		groups.append(["[maker]", [[UiStyle.icon("hammer") if hallmark == 0 else Hallmarks.icon(hallmark), name, false,
+			Lang.f("[made_by_s]", [name]) if hallmark == 0 else Lang.f("[made_by_s_hallmark]", [name, Hallmarks.title(hallmark)])]]])
 	if Items.food(id) > 0.0:
 		var food := [[ItemIcons.picture("food"), "+%d" % roundi(Items.food(id) * k), false, "[satiety]"]]
 		var keeps := Items.spoils(id)

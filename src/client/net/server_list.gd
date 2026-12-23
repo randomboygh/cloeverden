@@ -2,7 +2,7 @@ extends RefCounted
 ## What this device keeps of the servers it joined (plan/architecture/server.md, «Меню и
 ## экраны»), in `user://servers.cfg`: the servers joined lately with their names (the
 ## «Присоединиться» screen lists them), what each last told of itself (facts) and what the cards of
-## servers last showed the player (seen), the name the player goes by and the keys servers gave the player,
+## servers last showed the player (seen), the players hidden in their worlds (hidden), the name the player goes by and the keys servers gave the player,
 ## by address, before a player was known by their device's key (PlayerKey, OldKeys).
 ## Also how an address typed by hand is read: `normalize` and `problem`.
 
@@ -16,6 +16,9 @@ static var path := "user://servers.cfg"
 const RECENT := 5
 ## Servers whose card is remembered as seen (`seen`), longer than the recent ones.
 const SEEN := 32
+## Players hidden in one world (Hidden), and worlds that have any, kept at most: those hidden last.
+const HIDDEN := 100
+const HIDDEN_WORLDS := 32
 ## Letters of a name at most (the server cuts it there too).
 const NAME_MAX := 24
 
@@ -127,6 +130,32 @@ static func set_seen(url: String, what: String) -> void:
 	var all := cfg.get_section_keys("seen") if cfg.has_section("seen") else PackedStringArray()
 	for i in all.size() - SEEN:
 		cfg.erase_section_key("seen", all[i])
+	cfg.save(path)
+
+
+## The players hidden in the world kept under `world` (Hidden): number → name, in the order they were hidden.
+static func hidden(world: String) -> Dictionary:
+	var v: Variant = _read().get_value("hidden", world, []) if world != "" else []
+	var out := {}
+	if v is Array:
+		for e: Variant in v:
+			if e is Array and e.size() == 2 and e[0] is int:
+				out[e[0]] = str(e[1])
+	return out
+
+
+## Keeps `names` (number → name) as the players hidden in world `world`, the last HIDDEN of them, as a list: a file sorts
+## the keys of a dictionary.
+static func set_hidden(world: String, names: Dictionary) -> void:
+	var cfg := _read()
+	if cfg.has_section_key("hidden", world):
+		# The last one written stands last.
+		cfg.erase_section_key("hidden", world)
+	if not names.is_empty():
+		cfg.set_value("hidden", world, names.keys().slice(-HIDDEN).map(func(id: int) -> Array: return [id, names[id]]))
+	var all := cfg.get_section_keys("hidden") if cfg.has_section("hidden") else PackedStringArray()
+	for i in all.size() - HIDDEN_WORLDS:
+		cfg.erase_section_key("hidden", all[i])
 	cfg.save(path)
 
 

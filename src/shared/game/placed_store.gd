@@ -479,6 +479,11 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var mark := Marks.maker(Marks.join(item, "", str(more.get("mark", ""))))
 	if mark != "":
 		e.mark = mark
+	if Marks.marked(item):
+		# What carries its maker's name keeps how good it came out as well (Mastery), a plain one says nothing.
+		var quality := clampi(int(more.get("quality", Inventory.NORMAL)), Inventory.MIN_QUALITY, Inventory.MAX_QUALITY)
+		if quality != Inventory.NORMAL:
+			e.quality = quality
 	if rec.get("grave", false):
 		e.grave = grave_record(more.get("grave") if more.get("grave") is Dictionary else {})
 	if rec.get("door", false):

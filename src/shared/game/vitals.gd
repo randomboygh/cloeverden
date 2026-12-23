@@ -244,6 +244,7 @@ var busy := 0.0
 ## Runs the body for `delta` real seconds in which `days` of game time passed.
 ## `swimming`: in deep water; `load_factor`: Inventory.load_share() (recovery halves
 ## past the limit); `toil` 0..1: how hard the weather makes the walking (see TOIL_COST).
+## Health a blow or a bite took to the last since the last step does not come back: the body dies (Character.update).
 func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil := 0.0) -> void:
 	if hunger:
 		satiety = maxf(0.0, satiety - HUNGER_PER_DAY * days * build_hunger * (sick_hunger if sick > 0.0 else 1.0))
@@ -257,7 +258,7 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 		_hurt(STARVE_PER_DAY * days, "hunger")
 	if water <= 0.0:
 		_hurt(DRY_PER_DAY * days, "thirst")
-	elif (satiety > WELL_FED and water >= THIRSTY and warmth >= COLD) or (fireside and satiety > 0.0):
+	elif not is_dead() and ((satiety > WELL_FED and water >= THIRSTY and warmth >= COLD) or (fireside and satiety > 0.0)):
 		health = minf(most, health + HEAL_PER_DAY * days * (2.0 if asleep else 1.0))
 	if visions > 0.0:
 		visions = maxf(0.0, visions - delta)
@@ -294,7 +295,7 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 		extra_time = maxf(0.0, extra_time - delta)
 		if extra_time <= 0.0:
 			extra = 0.0
-	if mending > 0.0:
+	if mending > 0.0 and not is_dead():
 		var got := minf(mending, mend_rate * delta)
 		mending -= got
 		health = minf(most, health + got)

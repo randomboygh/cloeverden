@@ -15,7 +15,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `take_slot` for one moved or thrown away; with `endless`, the playtest «Endless resources», what is spent stays); the signal
   `changed`. A rule giving something it must not lose (a craft's result, a door's wreath, dug ground, bait, a catch,
   an emptied vessel) calls `Inventory.give_or_lay(who, …)`: what does not fit is laid at the feet; berries, fruit,
-  seeds and twigs gathered go by `WorldActions._give_gathered` (none fitting — not gathered, a part — the rest laid). Quality (decision 181): a stack has a number 1–100 (`quality(s)`, `quality_at(i)`; `NORMAL` 50 —
+  seeds and twigs gathered go by `WorldActions._give_gathered` (none fitting — not gathered, a part — the rest laid). Quality (decision 181): a stack has a number 1–100, a masterpiece up to 120 (`quality(s)`, `quality_at(i)`; `NORMAL` 50 —
   what was before quality and at old saves), the cell's fifth field `[id, n, wear, things or null, quality]`
   only when it is not 50 (`stack` builds the cell, `held(s)` — the chest's things); stacks of one thing merge
   with the mean by number (`blend`, in `add`, `put_into`, `sort`), `remove` writes the quality of what was
@@ -93,7 +93,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   the «Plants» bundle `plants/moss`: moss and a bandage by a campfire): `Vitals.mend` returns its health
   little by little over `heal_time` seconds (`mending`, `mend_rate`, in the save) — to the hungry and the
   frozen too; a second is not laid while the first is healing (nettle salve, the healing balm alike). A bandage
-  (`heal` without `heal_time`; puffball powder) heals at once. Herbalism makes every medicine heal more and a cure
+  (`heal` without `heal_time`; puffball powder) heals at once. A body whose health a blow or a bite took to nothing heals no
+  more, neither by itself nor from a poultice (`Vitals.step`): the next `Character.update` is its death, however well fed. Herbalism makes every medicine heal more and a cure
   take more off (`SkillSet.mend_boost`, `cure_bonus`, `skills.md`). Illnesses (decision 210, kind `illnesses`, `content/core/data/illnesses.yaml`, `Illnesses`): food eaten
   past `stale_below` of its freshness (`Inventory.freshness`) or with `sickens` (raw), and a gulp of raw water by
   hand (`ActionsWater.drink`: a lake or a river `water_chance`, a swamp `marsh_chance`, `marsh_water`; a vessel, a

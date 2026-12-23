@@ -156,7 +156,7 @@ func _open_screens(shot: Dictionary) -> void:
 			book._search.text = b.search
 			book._search.changed.emit()
 		if b.has("card"):
-			# "?": the first recipe one thing short.
+			# "?": the first recipe nearly known.
 			var almost: Dictionary = main.workshop.knowledge.almost()
 			var id: String = b.card[1] if b.card[1] != "?" or almost.is_empty() else almost.keys()[0]
 			book.open_card(b.card[0], id)
@@ -506,6 +506,9 @@ func _open_screens(shot: Dictionary) -> void:
 		away_people = shot.get("away", [])
 		people_looks = shot.get("people_looks", [])
 		_fake_team(main, shot.team)
+		# The players hidden by this one (Hidden): [[number, name]…].
+		for h: Array in shot.get("hidden", []):
+			main.hidden.hide(h[0], h[1])
 		# The figures take a few frames to come in.
 		for i in 10:
 			await process_frame

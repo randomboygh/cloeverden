@@ -55,6 +55,7 @@ const SavedCharacter := preload("res://src/client/ui/saved_character.gd")
 const ContinueAs := preload("res://src/client/ui/continue_as.gd")
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
+const FightsPage := preload("res://src/client/ui/fights_page.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 
@@ -191,6 +192,8 @@ var _listed_only: Switch
 var _listed: VBoxContainer
 var _banned: VBoxContainer
 var _shown_access = null
+## «Бои»: the journal of the players' fights.
+var _fights: FightsPage
 var _bans := TwoTap.new(3.0)
 ## «По умолчанию» of «Настройки» asks first (apart from «Остановить сервер»).
 var _resets := TwoTap.new(4.0)
@@ -654,7 +657,7 @@ func _make_tabs(names: Array) -> void:
 
 
 ## Shows tab `i` (before it runs: 0 «Персонаж», 1 «Мир», 2 «Настройки», 3 «Сервер»; while it runs: 0 «Сервер»,
-## 1 «Настройки», 2 «Доступ»), its tab lit, its rows from the top.
+## 1 «Настройки», 2 «Доступ», 3 «Бои»), its tab lit, its rows from the top.
 func show_tab(i: int) -> void:
 	NewsMarks.saw(_sight)
 	_tab = i
@@ -851,8 +854,9 @@ func _make(s: Dictionary) -> void:
 
 func _build_running() -> void:
 	var node: Node = game.link.hosted
-	_make_tabs(["[server_name]", "[settings]", "[access]"])
-	_rows = [_choices, ChoiceRows.new(SET_NAME, SET_VALUE, ARROW), ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)]
+	_make_tabs(["[server_name]", "[settings]", "[access]", "[fights]"])
+	_rows = [_choices, ChoiceRows.new(SET_NAME, SET_VALUE, ARROW), ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW),
+		ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)]
 	_set = game.LocalHost.settings_of(node.config)
 	var p := _pages[0]
 	_into = p
@@ -906,6 +910,9 @@ func _build_running() -> void:
 	_port.editable = false
 	_port.tooltip_text = "[port_after_restart]"
 	_build_access(_pages[2])
+	_fights = FightsPage.new()
+	_pages[3].add_child(_fights)
+	NewsMarks.watch(_tabs.get_child(3), "running/fights")
 	box.add_child(_button("[play]", play.emit, true, false))
 	_stop = _button("[stop_the_server]", Callable(), false, false)
 	box.add_child(_stop)
@@ -1062,6 +1069,7 @@ func _refresh() -> void:
 		_fill_names(_listed, acc.listed, "[take_off_list]", func(n: String) -> void: _run("whitelist remove " + n))
 		_fill_names(_banned, blocked, "[unban]", func(n: String) -> void: _run("unban " + n))
 		fit.call_deferred()
+	_fights.show_log(node.session.fight_log, people.map(func(p: Array) -> int: return p[1]))
 	# Changed by a command or in «Тестирование» too.
 	_show_cheats()
 	_rows[1].refresh()

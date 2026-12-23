@@ -186,6 +186,11 @@ func play(id: String, pos := Vector3.INF, volume := 1.0, pitch := 1.0, bus := "S
 	return {"variant": variant, "pitch": p_scale, "from": from}
 
 
+## How many seconds sound `id` sounds as `play` just answered (`played`), 0 when it did not.
+func lasts(id: String, played: Dictionary) -> float:
+	return 0.0 if played.is_empty() else (streams(id)[played.variant].get_length() - played.from) / played.pitch
+
+
 ## A voice of `pool` that is not playing, or the one that has played longest.
 static func free_voice(pool: Array) -> Variant:
 	var best: Variant = pool[0]

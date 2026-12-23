@@ -3,18 +3,18 @@
 Part of [Beasts](../wildlife.md). The kind `creatures` and its fields.
 
 **Data.** The kind `creatures` (`health`, `carcass`, `bite`, `stamina` (seconds of a hard run before it tires, see the rules' page; a wolf 60, a fox 30), `mass`, `diet`, `speed`, `sight`,
-`human_wariness`, `fire_wariness`, `active`, `count`, `brood` (young a year for each grown one: how fast a district hunted short fills again in spring; a rabbit 4, a bear 0.5, default 1), `sprite`, `frames`, `walk`, `hop`, `attack`, `run`, `hurt`,
+`human_wariness`, `fire_wariness`, `active`, `count`, `brood` (young a year for each grown one: how fast a district hunted short fills again in spring; a rabbit 4, a bear 0.5, default 1), `sprite`, `frames`, `walk`, `hop`, `attack`, `call` (frames of its cry; with `call_aside` drawn from the side alone, it turns so to cry), `sit`, `run`, `hurt`,
 `death`, `idle_anim`, `views`,
 `flies`, `swims`, `ashore`, `hops`, `walks`, `after_rain`, `winter` (false: not about in winter, `wanted` 0 then, those about leave out of sight: butterflies, ducks), `seasons` (the seasons it is about in, none: all; out of them `wanted` 0 the same way: the salmon in summer and autumn, the burbot in autumn and winter, `Wildlife.in_season`), `bites` (a fish's parts of the day for biting, `Clock.day_part`: dawn, day, dusk, night; none: any) and `off_hours` (how often it comes out of them, 0.2 by default: a slack bite), `flight`, `tints`, `flock`, `roost`, `likes`, `loves` (of those, the ones it goes for first, oftener (`LOVE_CHANCE`) and farther (`LOVE_REACH`), standing on them `LOVE_LINGER` times longer: a rabbit on clover), `biomes`, `strays_to` (biomes a few of it live in too: the share `strays` of its `count`, 0.1 by default),
 `calls`, `alarm`, taming: `tame_food`, `tame_feeds`, `tend_swing`, `wool`, `wool_days`, `breed_days` (0: never by pairs), `herd`, `trapped` — a
 live item from a live trap; keeping it in a yard ([yard.md](yard.md)): `eats` (0: it needs no care), `grazes`, `drinks`, `starves_days` (0: it never dies of hunger), `lays`, `lays_days`, `sheds`, `sheds_days`, `dung`, `dung_days` (its droppings, a piece in so many days), `whistle_reach` (cells it hears its owner's whistle from, 40 by default), `clutch`, `broods_days`, `mate`,
-`young`, `grows_to`, `grows_days`, `breeds` (the looks of a kind that are told apart and inherited, the first the wild one's: the picture has the views' rows once for each, one under another), `roost: coop`; `raids` — comes by night for a tame bird asleep in the open: the fox) in the bundles `content/animals/<beast>/`; the picture is the bundle's
+`young`, `grows_to`, `grows_days`, `breeds` (the looks of a kind that are told apart and inherited, the first the wild one's: the picture has the views' rows once for each, one under another), `wild_breeds` (the wild ones of another breed: a list of `breed`, the `share` of them, 1 by default, and the `biome` it holds in, none: any; one roll goes through those that fit the land it comes to, `Wildlife._wild_look`: a wolf is white in the tundra, elsewhere one in ten black, one in ten brown, the others grey), `roost: coop`; `raids` — comes by night for a tame bird asleep in the open: the fox) in the bundles `content/animals/<beast>/`; the picture is the bundle's
 `sprites/creatures/<sprite>.png`: a row per side (`views`: 1 — from the side; 3 — side, front, back), in a
 row `frames` frames — standing, `walk` frames of a step or wing strokes, the last `hop` of a flyer — hops on
 the ground (crouched, in the air; a flyer without `hop` is a butterfly, `Wildlife.sits_still` — does not walk
 on the ground and is not pushed: it either flies or sits in place with folded wings and now and then, each at
 its own time, flaps them (`SIT_GAP`, `SIT_FLUTTER`, `SIT_FLAP_RATE`)), after them `attack` — an attack (a
-dash to a bite, the first — while the beast warns), then `run`, `hurt` and `death`, the others (after the step) — of
+dash to a bite, the first — while the beast warns), then `call`, `sit`, `run`, `hurt` and `death`, the others (after the step) — of
 rest (drawn by `tools/make_creatures.py`
 with `tools/creature_kit.py`, the frog — `tools/make_frog.py`, fish — `tools/make_fish.py`, the boar,
 the fox, the black grouse, the deer and the hare — `tools/make_sprites.gd` from `tools/art/boar_art.gd`, `tools/art/fox_art.gd`,
@@ -22,8 +22,8 @@ the fox, the black grouse, the deer and the hare — `tools/make_sprites.gd` fro
 the way the player is drawn), the sparrow, the crow, the owl, the duck and the squirrel — also `tools/make_sprites.gd`,
 from `tools/art/sparrow_art.gd`, `tools/art/crow_art.gd`, `tools/art/owl_art.gd`, `tools/art/duck_art.gd` and
 `tools/art/squirrel_art.gd` (drawn by hand in the same style), the bear — also `tools/make_sprites.gd`, from `tools/art/bear_art.gd`
-(the user's reference at x1), the wolf —
-`tools/make_wolf.py`, the wild cat — `tools/make_cat.py`, the hedgehog — `tools/make_hedgehog.py`).
+(the user's reference at x1), the wolf — `tools/art/animals/write_wolf.py` (drawn by hand, four coats), the hens —
+`tools/art/animals/write_hens.py`, the wild cat — `tools/make_cat.py`, the hedgehog — `tools/make_hedgehog.py`).
 `creatures.gd` chooses the side by the movement on screen (`TURN_BIAS`), a step — by the path walked (a
 flyer's hops — `HOP_STEP`; a flyer with `walks`, the black grouse, steps on the ground through its `hop` frames by the
 path walked as a walker does, with no sitting frame between), the frames of rest — now and then (`IDLE_GAP`, `IDLE_HOLD`, the last —

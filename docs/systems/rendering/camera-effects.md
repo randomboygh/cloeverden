@@ -175,7 +175,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   map, lights set down, the torches' flames, `pick_shadow_fires`, the moths of `step_moths`: on a calm summer
   night in air of `MOTH_AIR` or warmer, 2–3 pale moths with beating wings flit round each of the `MOTH_SPOTS` lights
   nearest the view that draw moths (about one light in `MOTH_SHARE`, by a hash of its cell, `moths_like`; a torch in a hand by the flame) (each a quad flown by code: sudden turns, darts at the light, its own orbit and wing pace), open-air campfires, lights set down and the torch in the hand) ← `effects_sparks.gd` (`burst`, `tufts`, `puff`,
-  `dust`, `sack_glow`, `level_sparks`, `glint`) ← `effects.gd` (`_ready`, `update`, the child modules). The light of a torch/lantern in the hand stands at `HAND_TOP`
+  `dust`, `sack_glow`, `lead`, `level_sparks`, `glint`) ← `effects.gd` (`_ready`, `update`, the child modules). The light of a torch/lantern in the hand stands at `HAND_TOP`
   0.75 units whatever is held (`Player.torch_height`): as high as it can be in a house two cells high and burn
   under the roof, not in it; at its flame a lantern's light hung at the knee, under the top of a step a level up,
   which it left dark to a straight edge (2026-12-05). It stands at the side of the hand that holds it
