@@ -72,6 +72,18 @@ func run() -> void:
 	_compare(copy, rng, "moved")
 	_check(copy.at(Vector3i(79, 1, 79)).is_empty() and copy.near(Vector2i(78, 78), Vector2i(79, 79)).is_empty(),
 		"nothing is found where nothing stands")
+	_shapes_by_parts()
+
+
+## The shapes of the things worked out a little at a time, behind the main menu, are those worked out at once.
+func _shapes_by_parts() -> void:
+	var known := func() -> Array: return [Placed._shapes, Placed.sizes, Placed.middles, Placed.seats, Placed.sit_spots, Placed.widest]
+	var at_once: Array = known.call()
+	Placed._shapes = []
+	var parts := 1
+	while not Placed.read_shapes(1):
+		parts += 1
+	_check(parts > 100 and known.call() == at_once and at_once[0][0].size() > 50, "in %d parts the shapes are the same" % parts)
 
 
 func _overlaps(taken: Dictionary, cell: Vector3i, n: int) -> bool:

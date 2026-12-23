@@ -60,6 +60,8 @@ const Minimap := preload("res://src/client/ui/minimap.gd")
 const FirstDayRows := preload("res://src/client/ui/first_day_rows.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const NextStep := preload("res://src/client/ui/next_step.gd")
+const Rest := preload("res://src/client/rest.gd")
+const ScriptOrder := preload("res://tools/script_order.gd")
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
@@ -5678,9 +5680,9 @@ func _cancel_twice() -> void:
 	WorldStore.new(ROOT).erase()
 
 
-## The menu's own scene (start.gd), up before the rest of the game: the pages turn there; a window asked for opens in
-## Main's menu once the rest is loaded; a world asked for and left gives the page back, asked again it goes on in Main's
-## loading screen, the strip where it was.
+## The menu's own scene (start.gd), up before the rest of the game: the pages turn there; a window asked for opens once the
+## rest is loaded and Main has the menu; a world asked for and left gives the page back, asked again it goes on loading in
+## Main, on the same loading screen.
 func _start_alone() -> void:
 	WorldStore.new(ROOT).erase()
 	NewsMarks.enabled = false
@@ -5704,8 +5706,8 @@ func _start_alone() -> void:
 	await _frames(1)
 	_check(menu.loading and not menu._map_well.visible, "a window's loading has no map")
 	var main := await _main_after(start)
-	_check(main != null and main.menu.page_now == "single" and main.menu.setup_screen != null and not main.menu.loading
-		and not main.world_started, "the window asked for is open in Main's menu, no world asked for")
+	_check(main != null and main.menu == menu and menu.page_now == "single" and menu.setup_screen != null and not menu.loading
+		and not main.world_started, "the window asked for is open once Main has the menu, no world asked for")
 	await _leave(main)
 	start = await _start_scene()
 	start.menu.fill_page("single")
@@ -5714,10 +5716,53 @@ func _start_alone() -> void:
 	_check(main != null and main.world_started and main.menu.loading and main.menu._part_at.has("rest")
 		and main.menu._progress > 0.0, "the world asked for goes on loading in Main, the strip where it was")
 	await _leave(main)
+	await _start_behind()
 	await _editors_alone(await _start_scene())
 	await _leave(await _start_scene())
 	_check(Lang._table == null, "the scene left takes its translation along: the engine crashes at its end on one left behind")
 	WorldStore.new(ROOT).erase()
+
+
+## An exported game, which has the list of its scripts (tools/script_order.gd), loads the rest of itself behind the menu
+## unasked (rest.gd): Main has the menu then as it stood, the scripts of its windows come next, and a window opens at once.
+## What the engine kept of the scripts goes as a world begins.
+func _start_behind() -> void:
+	var dir := ROOT.get_base_dir().path_join("rest")
+	DirAccess.make_dir_recursive_absolute(dir)
+	_check(ScriptOrder.write(dir) > 500, "the list of the scripts is written")
+	Rest.dir = dir
+	Rest._list.clear()
+	Rest._next = 0
+	var start := await _start_scene()
+	var menu = start.menu
+	menu.fill_page("multi")
+	await _frames(3)
+	var at: Array = [menu.position, menu.scale, menu.size, menu._column.position]
+	_check(Rest.by_one() and Rest._next > 0 and not Rest.done() and Rest._keeper != null, "the rest begins behind the menu")
+	var main := await _main_after(start, 6000)
+	_check(main != null and main.menu == menu and menu.get_parent().get_parent() == main and not is_instance_valid(start),
+		"Main has the menu once it is there, and the menu's own scene is gone")
+	_check(menu.is_open and menu.page_now == "multi" and not menu.loading and not main.world_started and not main.hud.visible
+		and at == [menu.position, menu.scale, menu.size, menu._column.position], "it stands as it stood: %s" % [at])
+	paused = true
+	_check(menu.can_process(), "it goes on over a paused game, as the menu Main makes itself")
+	paused = false
+	for i in 600:
+		if Rest.done():
+			break
+		await process_frame
+	_check(Rest.done(), "the scripts of the menu's windows follow")
+	menu.buttons.back.pressed.emit()
+	menu.buttons.settings.pressed.emit()
+	_check(menu._settings != null and menu._settings.visible and not menu.loading, "the settings open at once")
+	menu._settings.close()
+	menu.play()
+	await _frames(6)
+	_check(main.world_started and main.rest == null and Rest._keeper == null, "a world begun, nothing of the scripts is kept read")
+	await _leave(main)
+	Rest.dir = "res://"
+	Rest._list.clear()
+	WorldStore.erase_dir(dir)
 
 
 ## After a crash the menu's own scene offers its report, without the rest of the game, until it is sent; a consent given to
@@ -5789,7 +5834,7 @@ func _who_goes_on() -> void:
 	var main := await _main_after(start)
 	var menu = main.menu
 	var who = menu.setup_screen
-	_check(who is ContinueAs and not menu._column.visible and not menu.loading and menu.handed.is_empty()
+	_check(who is ContinueAs and not menu._column.visible and not menu.loading and not menu._loading.visible
 		and not main.world_started, "a world with two characters of the player's asks who goes on before it is loaded")
 	_check(who.picked == "single", "the one played last is lit")
 	await _on_screens(main, func(at: String) -> void:
@@ -5912,9 +5957,9 @@ func _start_scene() -> Node:
 	return start
 
 
-## Main once it took the place of `start`, null if it never came.
-func _main_after(start: Node) -> Node:
-	for i in 120:
+## Main once it took the place of `start`, null if it never came in `most` frames.
+func _main_after(start: Node, most := 120) -> Node:
+	for i in most:
 		await process_frame
 		if current_scene != null and current_scene != start:
 			await _frames(4)
@@ -6334,10 +6379,11 @@ func _run_save() -> void:
 	main.session.plans.changed.emit(ghost, "materials:planks")
 	# How much is left until the next finds (Finds, decision 240).
 	main.host.player.finds.left = {"resources:flint": 1.25, "materials:chalk": 0.5}
-	# Their album of cards (Album): parts, a card put together, a part that fits any card.
+	# Their album of cards (Album): parts, a card put together, parts that fit any card: many, as the deeds of the test
+	# itself (a morning's mist) bring one more now and then, by chance.
 	main.host.player.album.add_parts("core:bear", 6, 2)
 	main.host.player.album.make("core:bear", 0)
-	main.host.player.album.add_wild()
+	main.host.player.album.wild = 40
 	# Their melodies: the first of the bundles' deleted, one of their own written past the last.
 	var presets := Music.mine(main.host.player).size()
 	_check(main.session.music.delete(main.host.player, 0) and main.session.music.save(main.host.player, presets - 1,
@@ -6498,9 +6544,10 @@ func _run_server_store() -> void:
 	_check(main.host.player.inventory.count("resources:branch") == 7, "the character's bag comes back")
 	_check(main.host.player.finds.left == {"resources:flint": 1.25, "materials:chalk": 0.5},
 		"how much is left until the next finds comes back (%s)" % [main.host.player.finds.left])
-	_check(main.host.player.album.of("core:bear") == [2, 1, 0, 0, 0, 0, 1, 2] and main.host.player.album.wild == 1
-		and main.character.album.of("core:bear") == main.host.player.album.of("core:bear") and main.character.album.wild == 1,
-		"the album of cards comes back, in the player's own game too: %s, %s" % [main.host.player.album.of("core:bear"), main.character.album.have])
+	_check(main.host.player.album.of("core:bear") == [2, 1, 0, 0, 0, 0, 1, 2] and main.host.player.album.wild >= 40
+		and main.character.album.of("core:bear") == main.host.player.album.of("core:bear") and main.character.album.wild >= 40,
+		"the album of cards comes back, in the player's own game too: %s, %s, %d and %d that fit any card" % [
+		main.host.player.album.of("core:bear"), main.character.album.have, main.host.player.album.wild, main.character.album.wild])
 	_check(melodies.size() > 1 and melodies[-1].title == "Своя" and Music.mine(main.host.player) == melodies
 		and main.instruments.mine == melodies, "the melodies come back, in the music window's list too: %d, %d in the list, of %d" % [
 		Music.mine(main.host.player).size(), main.instruments.mine.size(), melodies.size()])

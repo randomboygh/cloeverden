@@ -79,9 +79,6 @@ var _shares := {}
 var _anew := false
 ## The progress shown: it only goes forward, easing to the measured one.
 var _progress := 0.0
-## The loading screen of the menu's own scene (start.gd) for Main's to go on from (hand_over), {} for none: the parts
-## of the loading so far, its progress and the tips.
-static var handed := {}
 ## A shot holds the strip at this progress (0..1), -1 for the loading's own.
 var shown_progress := -1.0
 ## The tips not shown yet, in the order they come (see _next_tip).
@@ -386,31 +383,6 @@ func cancel_loading() -> void:
 	game.cancel_loading()
 
 
-## Main's menu takes this loading screen over as it is (`handed`, _take_over).
-func hand_over() -> void:
-	handed = {"load_at": _load_at, "parts": _part_at, "shares": _shares, "progress": _progress, "phase": _phase_shown,
-		"phase_clock": _phase_clock, "tip": _tip.text, "tips": _tips_left, "tip_clock": _tip_clock,
-		"time": _time, "flock": _flock_from}
-
-
-## Goes on with the loading screen handed over, if one was.
-func _take_over() -> void:
-	if handed.is_empty():
-		return
-	_load_at = handed.load_at
-	_part_at = handed.parts
-	_shares = handed.shares
-	_progress = handed.progress
-	_phase_shown = handed.phase
-	_phase_clock = handed.phase_clock
-	_tip.text = handed.tip
-	_tips_left = handed.tips
-	_tip_clock = handed.tip_clock
-	_time = handed.time
-	_flock_from = handed.flock
-	handed = {}
-
-
 ## Counts the calm frames once the world is ready (see CALM_FRAMES).
 func _settle() -> void:
 	if settled or not game.ready_to_play or shown_progress >= 0.0:
@@ -446,4 +418,7 @@ func _keep_part_times() -> void:
 				end = _part_at[PARTS[q]]
 				break
 		times[p] = end - _part_at[p]
+	if times.has("rest"):
+		# Some of it was done behind the menu, before it was waited for.
+		times.rest = StartTimes.rest_ms
 	StartTimes.keep_parts(times, _anew)
