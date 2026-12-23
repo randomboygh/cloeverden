@@ -4869,6 +4869,9 @@ func _shear_by_button(main: Node) -> void:
 	_check(bag.count("animals:sheep_wool") == 4 and seen.wool == 2 and seen.gives == 0,
 		"four pieces of wool in the bag, and it stands there shorn (%d, look %d, %d grown)" % [bag.count("animals:sheep_wool"), seen.wool, seen.gives])
 	_check(c.action_name() != "[shear]", "shorn, there is nothing to shear: %s" % c.action_name())
+	c.put_in_hand("", 0, false)
+	_check(c.action_name() == "[stroke]", "with nothing in the hand the button strokes it, one's own: %s" % c.action_name())
+	c.put_in_hand("tools:iron_shears", 0, false)
 	var card = main.hud.animal
 	# Its back, well over the point a small one is tapped at.
 	var back: Vector2 = main.view.screen_of(seen.pos + Vector3(0.0, main.creatures.looks[ewe.kind].body.y, 0.0))
