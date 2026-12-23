@@ -133,12 +133,9 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   trees are counted anew; `remesh_chunk` builds the chunk whole. The result equals a full rebuild buffer to
   buffer (`mesher_test` `_test_patch`); farther than `reach() + UNLOAD_EXTRA` (3) the meshes are freed (the
   cells farther than `Session.drop()` are forgotten by the session). The session's generation goes before the
-  client's frame within the budgets given by `gen_budgets()` (loading and pause — `load_budget`: loading, 14 ms or as
-  long as the frame before took, up to `LOAD_MAX_US`; under the pause of a game being played `PAUSE_BUDGET_US`, 8 ms
-  whatever came before, else the frame after a window was made takes as long once more, 0.3–0.9 s in a phone's browser,
-  2026-12-23, `frame_test` `_run_paused`; otherwise `EDIT_BUDGET_US` near the player and `stream_budget()` farther), and
-  `run_jobs(spent)` subtracts what was spent from its budget (the frame's total price is the same) and counts it in
-  `budget_us`. The far chunks'
+  client's frame within the budgets given by `gen_budgets()` (loading and pause — `load_budget`, otherwise
+  `EDIT_BUDGET_US` near the player and `stream_budget()` farther), and `run_jobs(spent)` subtracts what was
+  spent from its budget (the frame's total price is the same) and counts it in `budget_us`. The far chunks'
   budget `stream_budget()` is `STREAM_BUDGET_US` (3 ms) headless; elsewhere `slack`
   (`stream_slack.gd`) raises it up to `MOST_US` (12 ms; on a phone or a tablet `PHONE_MOST_US` 8 ms, keeping
   `PHONE_KEEP_SHARE` 35 % of the frame free: a slow phone's frame is mostly the CPU waiting on the GPU,
@@ -159,7 +156,7 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   the map or let go of, `left_to_build()` tells how many chunks within reach are not built yet and
   `drop_beyond_reach()` lets go of a chunk being built past it (behind the menu the reach is farther), which would
   come in a step a case; `steady` (set for the whole run) keeps a pause from building past the reach of play
-  and has it build and paint (`paint_queue`: the maps, the trees in 3D) while the loading budget lasts, not one a frame (at
+  and has it paint (`paint_queue`: the maps, the trees in 3D) while the loading budget lasts, not one a frame (at
   3 frames a second the cloud's forest base was timed with 474 paints waiting, 2026-12-13);
   `build_chunk` /
   `build_around` call `session.make_chunk` whole (`_whole`: the maps are painted at once; `build_around`

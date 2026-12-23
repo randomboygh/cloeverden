@@ -15,12 +15,6 @@ seconds and each full collection stopped the phone for 45 ms (2026-10-24). An Au
 may feed any number of source nodes at once and is never written after it is filled, so
 the patch hands out the one buffer the sample was registered with.
 
-The engine's own mix goes to the page too, though none of the game's sounds is in it: the browser plays the samples
-itself, so what is mixed is silence. In a build without threads the worklet that plays it asked for more every 128
-frames, up to 375 times a second, and each answer was a view of the engine's buffer, sent with the whole of it: 16 KB
-copied for a kilobyte of silence (2026-12-23, seen in a trace of the page's thread between the game's frames). The
-patch has the worklet ask once half of its buffer is played and hands it a piece of its own, which is not copied.
-
 Nor did it loop a looping sound in Web Audio: it waited for the sound to end, and in the
 page's own time started it again from where it was first started. So a loop started in
 the middle (Sound._fade) played only its end over and over, and each time with a gap as
@@ -150,24 +144,6 @@ NEW = """		let report = false;
 			}
 		}""" % (REPORT, REPORT)
 
-
-# Where the worklet that plays the engine's own mix tells the page how much it has played, in a build without threads:
-# every 128 frames, and once half of what it holds is played (as the mix is asked for, so nothing is lost when a page
-# as slow as that lets it run dry).
-MIX_READ = """				if (!this.threads) {
-					this.port.postMessage({ 'cmd': 'read', 'data': chunk });
-				}"""
-MIX_READ_HALF = """				if (!this.threads) {
-					// Patched by tools/web_patch.py: told once half of the buffer is played, not every 128 frames.
-					this.untold = (this.untold || 0) + chunk;
-					if (this.untold * 2 >= this.output.buffer.length) {
-						this.port.postMessage({ 'cmd': 'read', 'data': this.untold });
-						this.untold = 0;
-					}
-				}"""
-# The page's answer: a view of the buffer, sent with the whole of it, and a piece of its own handed over.
-MIX_SENT = 'port.postMessage({cmd:"chunk",data:wbuf.subarray(0,tot_sent)});'
-MIX_HANDED = 'const sent=wbuf.slice(0,tot_sent);port.postMessage({cmd:"chunk",data:sent},[sent.buffer]);'
 
 # The sample's buffer handed to a new source node: a copy, and the one it has.
 COPY = "getAudioBuffer(){return this._duplicateAudioBuffer()}"
@@ -456,8 +432,6 @@ def patch(path: Path, old: str, new: str, what: str, count: int = 1) -> None:
 def main() -> None:
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "build/web")
     patch(out / "index.audio.position.worklet.js", OLD, NEW, "a position report every %d frames" % REPORT)
-    patch(out / "index.audio.worklet.js", MIX_READ, MIX_READ_HALF, "the engine's mix asked for half a buffer at a time")
-    patch(out / "index.js", MIX_SENT, MIX_HANDED, "the engine's mix sent without the rest of its buffer")
     patch(out / "index.js", COPY, SHARED, "a sample's buffer shared by its source nodes, not copied at every play")
     patch(out / "index.js", SOURCE, LOOPED, "looping sounds loop in Web Audio", 2)
     patch(out / "index.js", CLOCK, CLOCK_HALVES, "the time written without a BigInt")

@@ -138,11 +138,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   restarted counted as a step of loading; the freeze log: the game's parts, the engine — everything outside the measured parts, so
   every node with noticeable work in `_process` measures itself with `perf.note`: «rays», «sound», «fire
   shadows», «animals»; world generation by the server is the part «world», `Runner.took_us`, drawing, the
-  browser's page and garbage collection, compiled shaders (each by its own uniforms, so which `.gdshader` it is can
-  be looked up), data in the GPU; a wait of over 25 ms between two frames of the page has the mark
-  `between frames`: «the page busy 100 of 120 ms», its thread was at work outside the game's code, or «the page waited
-  112 of 120 ms, the GPU done after 95 ms», the browser asked for no frame, and when the GPU's process was done with
-  what it was sent (`PerfPanel._waited`; the watch's own timer, which a busy thread keeps waiting, and a fence); a line also tells in brackets what
+  browser's page and garbage collection, compiled shaders, data in the GPU; a line also tells in brackets what
   was around the player where that changed from the line below, `FreezeLog.scene`: daylight, weather, water,
   roof, cut view, fires, animals drawn, screen effects; the frames of the world's building and of the shader
   warm-up ahead stand behind the loading screen and are left out: `PerfPanel.reset` on both, the warm-up's slow

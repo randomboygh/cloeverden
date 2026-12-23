@@ -92,7 +92,7 @@ shaders' warm-up waiting for the game's frames, 2026-12-16; it leaves the time a
 `Away.time_away`); a server game only goes quiet. The browser plays its samples by itself, without the engine's frames, so without the mute the
 loops went on sounding from a hidden tab. A canvas blur in the browser (the address bar, the keyboard's input)
 is no leaving. Both ways it tells the chunk streamer (`forget_gap`) that the time since its last
-frame was spent away: the first frame back would otherwise build the world over all of it (the loading
+frame was spent away: the paused first frame back would otherwise build the world over all of it (the loading
 budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black that long.
 
 **Pitfalls**
@@ -112,9 +112,6 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   changes by more than `VOLUME_STEP_DB`. `tools/web_patch.py` also writes the engine's time without BigInt
   and finds the names of voices and of the browser's functions among those read earlier, making no new
   strings.
-- The engine's own mix is silence in a browser (the page plays the samples itself), yet it is sent to the page's
-  worklet all the same: every 128 frames of sound, some 300 messages a second, until `tools/web_patch.py` had it sent
-  half a buffer at a time (36 a second, 2026-12-23). A sound that needs the mix (a generator's) still comes through it.
 
 
 ## Players' instruments (decision 210)
