@@ -86,7 +86,7 @@ static var MYCELIUM := -1
 static var MOSS_GROUND := -1
 static var COUNT := 0
 ## How many of them have a place in the atlas of textures: those drawn as models of voxels (`models`: a crystal's druses)
-## have none and come after the rest.
+## have none and come after the rest (Content._put_models_last).
 static var TILED := 0
 ## What each material becomes mown (its `mow`, an index), -1 for none (Tools.mown).
 static var mow_to: PackedInt32Array = []
@@ -169,9 +169,9 @@ static func refresh() -> void:
 	if left_out > 0:
 		RECORDS = RECORDS.slice(0, MOST)
 	COUNT = RECORDS.size()
-	var modelled := RECORDS.filter(func(r: Dictionary) -> bool: return not r.models.is_empty())
-	RECORDS = RECORDS.filter(func(r: Dictionary) -> bool: return r.models.is_empty()) + modelled
-	TILED = COUNT - modelled.size()
+	TILED = RECORDS.find_custom(func(r: Dictionary) -> bool: return not r.models.is_empty())
+	if TILED < 0:
+		TILED = COUNT
 	IDS = []
 	NAMES = []
 	flags = []

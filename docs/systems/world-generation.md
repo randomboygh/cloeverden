@@ -64,7 +64,13 @@ mycelium, on which `Grass._cave_floor` grows moss and mushrooms, glowing ones to
 dips deepest (lava; the hall's size over `pools_from` of `HALL_MOST`), still water to `flood` (at most
 `FLOOD_HEADROOM` under the ceiling, its bits in `_hall_water`), blocks of `crystals` on the floor (never under the
 ceiling since 2026-12-20) by `crystal_chance`, and `cave_walls` (deep rock) `CAVE_WALL` levels round its halls and in a thinning shell
-beside them; with no cave bundle the caves are bare stone as before). Lava (`burns`) burns a body that stands
+beside them; with no cave bundle the caves are bare stone as before). A kind with `instead_of` (the caves of the coloured
+gems, in the crystal cave's bundle, which old worlds have) has no share of its tier: it takes the place of that kind in
+`cave_share` (0..1) of its regions, those where the land over the region's middle is one of its `under` (none: any), by a
+roll of its own (`Biomes.CAVES_INSTEAD`, `cave_instead`; the region's kind is remembered in the generator). So the kinds of
+all other regions stay as they were, and a world begun before gets such caves where no chunk is made yet: turquoise under
+deserts and savanna, emerald under jungle and hot shores, amethyst under taiga and tundra, topaz under steppe, ruby in the
+lower tier under any land (`tests/unit/gem_caves_test.gd`). Lava (`burns`) burns a body that stands
 on it or walks into it and throws it back (`Character._touch_hot`), and a thing dropped on it burns up
 (`WorldCells.add_drop`, a death's sack stays); lava and crystals (`light`) light the cave round them
 (`GlowLights`, `Effects.lit`). Water is still, so nothing yet turns lava under water to stone; with the
@@ -275,7 +281,7 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
 - `src/shared/world/test_showcase.gd` — a part of the test world: the grounds of what
   came with v0.3 and later — «Felling» (stumps and lying pieces: a plan tree's fifth field, `STUMP` or a
   `Growth.PIECE_*`), «Diagonal pond», «Lake by the sea», «Caves» (a hall per cave kind, dressed from its
-  record), «Volcano», «Oasis», «Meadow of curiosities», «Furniture» and «Workshop» (every `furniture` item,
+  record, the gems' east of the others), «Volcano», «Oasis», «Meadow of curiosities», «Furniture» and «Workshop» (every `furniture` item,
   the lights, the fires, the stations), «Ruins» (cracks laid in `_init`), «Zoo» (tamed animals of
   `plan_animals`, brought in by `Session.from_saved` in a new test world) — and the scree `PATHS` from the
   spawn to every ground, a board on a wall by the start camp and signposts (`BOARD`, `POSTS`: one key a line).

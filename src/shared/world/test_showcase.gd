@@ -12,8 +12,9 @@ extends "res://src/shared/world/test_ground.gd"
 ##                                      along the diagonals, the north banks a cell over the water
 ##   sealake    x -108..-77, z 96..129  a hollow down to the sea's level and a lake in it, its
 ##                                      water flush with the bank (water at the sea's level)
-##   caves      x -100..-55, z -92..-61  a stone hill for each kind of cave (biomes where: cave),
-##                                      a hall in it dressed as the generator dresses that kind
+##   caves      x -100..-7, z -92..-61  a stone hill for each kind of cave (biomes where: cave),
+##                                      a hall in it dressed as the generator dresses that kind; the
+##                                      gems' to the east of the others
 ##   volcano    x 177..233, z 36..92    a cone of basalt and ash with a crater of lava, hot
 ##                                      springs at its foot (water in volcanic land)
 ##   oasis      x 80..130,  z 96..136   desert sand round a pond, a ring of oasis grass and palms,
@@ -66,9 +67,10 @@ const SEALAKE := Rect2i(-108, 96, 32, 34)
 const SEALAKE_MID := Vector2i(-92, 113)
 const SEALAKE_REACH := 9.0
 ## The cave hills: CAVE_SIDE square, CAVE_HIGH over the meadow, at these north-west corners in
-## the order of the kinds.
+## the order of the kinds (cave_kinds).
 const CAVE_HILLS := [Vector2i(-100, -92), Vector2i(-84, -92), Vector2i(-68, -92),
-	Vector2i(-100, -74), Vector2i(-84, -74), Vector2i(-68, -74)]
+	Vector2i(-100, -74), Vector2i(-84, -74), Vector2i(-68, -74),
+	Vector2i(-52, -92), Vector2i(-36, -92), Vector2i(-20, -92), Vector2i(-52, -74), Vector2i(-36, -74)]
 const CAVE_SIDE := 14
 const CAVE_HIGH := 8
 const VOLCANO := Vector2i(205, 64)
@@ -99,7 +101,8 @@ const RUINS := Rect2i(100, -86, 37, 12)
 ## the plan keeps the hunters apart.
 const ZOO_PEN := 11
 
-## The cave kinds of the hills (biome records where: cave, in load order).
+## The cave kinds of the hills (biome records where: cave, in load order, those that take the place of another,
+## the gems', after the rest).
 var cave_kinds: Array = []
 var volcanic := Biomes.NONE
 var desert := Biomes.NONE
@@ -114,9 +117,10 @@ var brick := Mat.STONE
 
 func _init(_seed_value := SEED, sy := 48, _options := {}) -> void:
 	super(_seed_value, sy, _options)
-	for i in Biomes.RECORDS.size():
-		if Biomes.RECORDS[i].where == "cave" and cave_kinds.size() < CAVE_HILLS.size():
-			cave_kinds.append(Biomes.RECORDS[i])
+	var kinds := Biomes.RECORDS.filter(func(b: Dictionary) -> bool: return b.where == "cave")
+	cave_kinds = kinds.filter(func(b: Dictionary) -> bool: return b.instead_of == "")
+	cave_kinds.append_array(kinds.filter(func(b: Dictionary) -> bool: return b.instead_of != ""))
+	cave_kinds = cave_kinds.slice(0, CAVE_HILLS.size())
 	volcanic = Biomes.VOLCANIC
 	desert = Biomes.named("desert")
 	oasis = Biomes.named("oasis")

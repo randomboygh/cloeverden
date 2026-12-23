@@ -33,6 +33,11 @@ const CHESTS_FULL := [["tools:chest", [-6, -3], {"near": 2, "store": [["resource
 const CAMPFIRE_FOOD := [["animals:raw_meat", 5, "", 0.05, [["resources:branch", 5]]],
 	["animals:raw_meat", 4, "animals:meat_stew", 0.7, [["resources:branch", 5], ["plants:turnip", 5], ["plants:carrot", 5], ["tools:waterskin_full", 5], ["tools:pot", 1]]],
 	["animals:perch", 3, "", 1.0, [["resources:branch", 5]]]]
+## A new world where the caves of all five coloured gems lie within a kilometre of the middle.
+const GEM_WORLD := [160866, {"size": 1, "water": 1, "mountains": 1, "rivers": 1, "biomes": 1, "caves": 0, "relief": 1,
+	"climate": 1, "cave_shape": 2, "landscape": 1, "slopes": 1, "shores": 1, "hillsides": 1, "edges": 1, "grounds": 1,
+	"islands": 1, "banks": 1, "swamps": 1, "drylands": 1, "springs": 1, "start": 0}]
+
 const SHOTS := {
 	"day": {"time": 0.45, "season": 1},
 	# The photo mode (PhotoMode): its buttons, the lists of frames, filters and proportions, the
@@ -541,6 +546,12 @@ const SHOTS := {
 	"cave-flooded": {"time": 0.45, "season": 1, "cave_kind": "flooded_cave", "cave_mark": "water", "hands": {"tool": "tools:torch", "facing": "s", "stay": true}},
 	"cave-deep": {"time": 0.45, "season": 1, "cave_kind": "deep_cave", "cave_mark": "deepstone", "hands": {"tool": "tools:torch", "facing": "s", "stay": true}},
 	"cave-lava": {"time": 0.45, "season": 1, "cave_kind": "lava_cave", "cave_mark": "lava"},
+	# The caves of the coloured gems, their druses glowing.
+	"cave-turquoise": {"time": 0.45, "season": 1, "cave_kind": "turquoise_cave", "cave_mark": "turquoise", "world": GEM_WORLD},
+	"cave-emerald": {"time": 0.45, "season": 1, "cave_kind": "emerald_cave", "cave_mark": "emerald", "world": GEM_WORLD},
+	"cave-amethyst": {"time": 0.45, "season": 1, "cave_kind": "amethyst_cave", "cave_mark": "amethyst", "world": GEM_WORLD},
+	"cave-topaz": {"time": 0.45, "season": 1, "cave_kind": "topaz_cave", "cave_mark": "topaz", "world": GEM_WORLD},
+	"cave-ruby": {"time": 0.45, "season": 1, "cave_kind": "ruby_cave", "cave_mark": "ruby", "world": GEM_WORLD},
 	"underground-winter": {"time": 0.45, "season": 3, "rain": true, "underground": true},
 	# The deepest cave floor near the spawn of a world with many caves (world_caves 2 in
 	# settings.cfg) in the view in layers, dense, early, from the head.
@@ -3697,6 +3708,11 @@ const SHOTS := {
 	"ground-show-cave-3": {"time": 0.42, "season": 1, "at": [-97, -65], "y": 23},
 	"ground-show-cave-4": {"time": 0.42, "season": 1, "at": [-81, -65], "y": 23},
 	"ground-show-cave-5": {"time": 0.42, "season": 1, "at": [-65, -65], "y": 23},
+	"ground-show-cave-6": {"time": 0.42, "season": 1, "at": [-49, -83], "y": 23},
+	"ground-show-cave-7": {"time": 0.42, "season": 1, "at": [-33, -83], "y": 23},
+	"ground-show-cave-8": {"time": 0.42, "season": 1, "at": [-17, -83], "y": 23},
+	"ground-show-cave-9": {"time": 0.42, "season": 1, "at": [-49, -65], "y": 23},
+	"ground-show-cave-10": {"time": 0.42, "season": 1, "at": [-33, -65], "y": 23},
 	"ground-show-volcano": {"time": 0.42, "season": 1, "at": [205, 82]},
 	"ground-show-oasis": {"time": 0.42, "season": 1, "at": [105, 122]},
 	"ground-show-curios": {"time": 0.42, "season": 1, "at": [120, -34]},

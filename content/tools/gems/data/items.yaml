@@ -4,7 +4,7 @@
 - id: turquoise_beads
   title: "[tools.items.turquoise_beads]"
   description: "[tools.items.turquoise_beads.about]"
-  weight: 0.1
+  weight: 0.12
   stack: 1
   icon: turquoise_beads
   wear_on: neck
@@ -14,7 +14,7 @@
 - id: amethyst_pendant
   title: "[tools.items.amethyst_pendant]"
   description: "[tools.items.amethyst_pendant.about]"
-  weight: 0.1
+  weight: 0.09
   stack: 1
   icon: amethyst_pendant
   wear_on: neck
