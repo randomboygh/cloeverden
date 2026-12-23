@@ -6419,11 +6419,14 @@ func _run_save() -> void:
 		frames = 0
 		var threaded := false
 		await process_frame
-		while main.save.writing() and frames < 100:
+		# By time, not by frames: a frame takes some 7 ms here, and on a busy machine the thread's files took more than a
+		# hundred of them (2026-12-23), the next round then met the thread still at work.
+		var until := Time.get_ticks_msec() + 20000
+		while main.save.writing() and Time.get_ticks_msec() < until:
 			threaded = threaded or main.save.by_thread()
 			await process_frame
 			frames += 1
-		_check(frames < 100 and main.save.has_save and WorldStore.remove_beside(main.save.store.dir) == 0,
+		_check(not main.save.writing() and main.save.has_save and WorldStore.remove_beside(main.save.store.dir) == 0,
 			"the game saves while playing (%d frames, %s), nothing left beside" % [frames, "a step a frame" if inline else "thread"])
 		_check(threaded == (not inline and SaveWriter.can_thread()) and (not inline or frames >= 2),
 			"a worker thread writes it only where there are threads, else it goes over frames of its own (%d)" % frames)
