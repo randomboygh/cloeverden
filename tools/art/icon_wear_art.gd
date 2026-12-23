@@ -585,6 +585,7 @@ const ART := {
 }
 
 const VARIANTS := {
+	"rubber_boots": ["high_boots", {"boot": "rubberboot"}],
 	"iron_skates": ["skates", {"bone": "steel"}],
 	"leather_trousers": ["linen_trousers", {"linen": "tan"}],
 	"gold_ring": ["copper_ring", {"copper": "gold"}],

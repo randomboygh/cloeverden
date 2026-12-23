@@ -51,6 +51,7 @@ const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const SkillEffects := preload("res://src/client/ui/skill_effects.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
@@ -138,7 +139,7 @@ const SEASON_WORDS := {"spring": "[book_season_spring]", "summer": "[book_season
 ## Where a thing is found: the kinds of records and the fields that give it (as the
 ## content graph's `gives` links of the world; animals come with their own tab).
 const SOURCES := {"materials": ["item", "bonus", "finds", "mow", "mow_gives"],
-	"trees": ["seed", "log", "twig", "fruit"], "bushes": ["fruit", "twig", "item"],
+	"trees": ["seed", "log", "twig", "fruit", "sap"], "bushes": ["fruit", "twig", "item"],
 	"plants": ["gives", "finds", "root", "breaks_to"]}
 
 ## How each way from an item to another is told on its card (ContentWays.item_leads), with the name of what
@@ -153,7 +154,7 @@ const WAY_NAMES := 6
 
 ## What a tool of a class the engine knows does in the world (Tools.WORLD_KINDS).
 const TOOL_DOES := {"axe": "[book_tool_axe]", "pickaxe": "[book_tool_pickaxe]", "shovel": "[book_tool_shovel]",
-	"sword": "[book_tool_sword]", "scythe": "[book_tool_scythe]", "rod": "[book_tool_rod]", "hoe": "[book_tool_hoe]",
+	"sword": "[book_tool_sword]", "scythe": "[book_tool_scythe]", "rod": "[book_tool_rod]", "leister": "[book_tool_leister]", "hoe": "[book_tool_hoe]",
 	"sickle": "[book_tool_sickle]", "can": "[book_tool_can]", "ice": "[book_tool_ice]"}
 
 var game
@@ -1916,6 +1917,9 @@ func _fish_hours(id: String, spec: Dictionary, facts: Dictionary) -> void:
 	var seasons := []
 	for p: String in spec.get("seasons", []):
 		seasons.append(Lang.t(SEASON_WORDS.get(p, p)))
+	if Phenomena.RUNS.has(id):
+		# It is about only while the phenomenon that brings it runs.
+		seasons = [Lang.t(Phenomena.get_record(Phenomena.RUNS[id]).get("title", ""))]
 	_note(Lang.f("[book_season_s]", [", ".join(seasons)]) if not seasons.is_empty() else "[book_all_year]", UiStyle.INK)
 	if _bites_now(id):
 		_note("[book_bites_now]", UiStyle.GOOD)

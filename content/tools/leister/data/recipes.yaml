@@ -1,0 +1,7 @@
+# Recipe of the "Fish spear" bundle: by hand, "Animals" bone for the points, "Resources" branches for the shaft, "Materials"
+# rope to tie them. All the recipe fields are in docs/DATA_MODEL.md.
+- id: bone_leister
+  title: "[tools.recipes.bone_leister]"
+  makes: bone_leister
+  needs: {resources:branch: 2, animals:bone: 3, materials:cord: 2}
+  time: 6

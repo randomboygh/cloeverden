@@ -77,7 +77,7 @@ jobs:
           # (main runs everything and is never cancelled, so the first red run names the merge).
           # The Windows, Linux and Android packages: nothing on a PR uses them, so only when it
           # touches how they are made (audit TEST-12); main always builds them for the release.
-          packages_re='^(export_presets\.cfg|project\.godot|icon\.png|assets/pc/|tools/build_info\.py|tools/content_cache\.gd|tools/shader_names\.gd|src/client/view/shader_entries\.gd|\.github/)'
+          packages_re='^(export_presets\.cfg|project\.godot|icon\.png|assets/pc/|tools/build_info\.py|tools/content_cache\.gd|tools/script_order\.gd|tools/shader_names\.gd|src/client/view/shader_entries\.gd|\.github/)'
           recipes='^(content/[^/]+/([^/]+/)?(data/|(bundle|mod)\.yaml$)|src/shared/content/|src/shared/game/(actions_[a-z_]+|world_actions|workshop|placed(_[a-z_]+)?|craft_queue|inventory|felling|fishing|quality|storms|vitals|character_needs)\.gd$|tests/progress_test\.gd$|tests/run_all\.sh$|\.github/)'
           if [ -z "$PR" ] || [ "$FULL" = true ]; then
             smoke=true

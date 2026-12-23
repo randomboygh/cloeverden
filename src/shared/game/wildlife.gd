@@ -58,6 +58,7 @@ func update(delta: float) -> void:
 		respawn_timer = 0.0
 		_plan_refill()
 	_refill_some(REFILL_MOST)
+	step_runs(delta)
 	_settle_timer += delta
 	if _settle_timer > SETTLE_EVERY:
 		_settle_timer = 0.0
@@ -145,6 +146,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		a.state = "rest"
 		a.cause = "yard"
 		a.target = a.pos
+		return
+	if a.run != "" and a.hurt <= 0.0 and _run_on(a):
 		return
 	var sight: float = spec.sight
 	var threat_pos: Variant = null
@@ -401,16 +404,16 @@ func _raids(a: Animal) -> bool:
 
 
 ## How near person `who` comes before animal `a` that fears people, of `sight`, takes
-## fright: WARY of its sight, QUIET_NOTICE of that while they step quietly (Character.quiet:
-## stalking, the user's pick 2026-12-02), less by their skill of hunting (SkillSet.stealth,
-## up to 30 % at its last level); its whole sight once it flees. `who` without
-## `quiet` (a test's stand-in) is never quiet.
+## fright: WARY of its sight, QUIET_NOTICE (FISH_NOTICE a fish) of that while they step
+## quietly (Character.quiet: stalking, the user's pick 2026-12-02), less by their skill of
+## hunting (SkillSet.stealth, up to 30 % at its last level); its whole sight once it flees.
+## `who` without `quiet` (a test's stand-in) is never quiet.
 func notice(a: Animal, sight: float, who) -> float:
 	if a.state == "flee":
 		return sight
 	if who.has_method("quiet") and who.quiet():
 		var skill: float = who.skills.stealth("hunt") if "skills" in who else 1.0
-		return sight * WARY * QUIET_NOTICE * skill
+		return sight * WARY * (FISH_NOTICE if dives(AiRules.SPECIES[a.kind]) else QUIET_NOTICE) * skill
 	return sight * WARY
 
 

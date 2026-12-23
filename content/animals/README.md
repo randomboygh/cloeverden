@@ -39,7 +39,10 @@ content/animals/
                                   for the neck) and felt boots (separate, so that the beasts do not depend on the stations of "Tools")
   fish/                           the "Fish" bundle: roach, pike, salmon, cod, parrotfish, catfish — swim in the water of their biomes
                                   and are caught with the fishing rod of "Tools" (the catch field: which item the fish is in the bag), roast fish
-                                  (at a campfire); the perch of the perch bundle is caught too (its item is here)
+                                  (at a campfire); the perch of the perch bundle is caught too (its item is here); the salmon run: once a year
+                                  sockeye (the mountains), Atlantic (the taiga, the pines) and pink salmon (the tundra, the peat bogs, the birch groves), males in
+                                  their spawning dress and females full of roe, go up the northern rivers (`data/phenomena.yaml`,
+                                  docs/systems/phenomena.md), caught with a rod, a fish trap and a fish spear of "Tools", their red roe cut out with a knife
   yard/                           the "Yard" bundle: the feeder (`feeder`, a store the kept animals eat out of), the haystack (a big feeder
                                   for the winter) and the waterer (`rain_water`, `waterer`: it fills with rain or from a vessel);
                                   docs/systems/wildlife/yard.md
@@ -49,6 +52,8 @@ content/animals/
   sheep/                          the "Sheep" bundle: the ewe, the ram and the lamb of five breeds, wild flocks on alpine meadows and plateaus,
                                   now and then on a meadow; sheared with a knife or with the shears of "Tools" (`wool_most`), the picture has
                                   three looks of the fleece (`wool_looks`); lambs are born alive (`bears_days`); `joins: true`
+  roe/                            the "Red roe" bundle: the roe of the run's salmon salted (cooking level 1; it keeps forty days), spread on a
+                                  flatbread of "Plants" and made into bait for the rod of "Tools"
   salting/                        the "Salting" bundle: salted meat and salted fish, rubbed with the salt of "Resources" by hand (cooking
                                   level 1); they keep two months and forty days instead of a couple of days
   stew/                           the "Meat stew and fish soup" bundle: raw meat with a turnip (or an onion) and a carrot, or two fish with a carrot,
@@ -103,6 +108,7 @@ content/animals/
   its flinch at a blow and `death` frames: a beast with them, killed, lies where it fell on its last frame of death until
   its carcass is taken (5 frames: the wolf; 4: the bear, boar, deer, fox, rabbit and black grouse; 1: the crow, duck, owl, sparrow and
   squirrel); with one frame the beast is not animated.
+  A fish's `leap` frames, out of the water, are the last of all (the run's salmon, drawn by `tools/art/animals/salmon_run.py`).
   They can be redrawn in any editor; any size. The sparrow, the crow, the owl, the duck and the squirrel are drawn by hand by `tools/make_sprites.gd` (`tools/art/sparrow_art.gd`, `tools/art/crow_art.gd`, `tools/art/owl_art.gd`, `tools/art/duck_art.gd`, `tools/art/squirrel_art.gd`, in the style of the animals redrawn from the user's references),
   the frog by `tools/make_frog.py`, the fish by `tools/make_fish.py`
   (a dark outline around the whole beast), the boar, the fox, the black grouse, the deer, the hare (rabbit) and the bear by `tools/make_sprites.gd` (`tools/art/boar_art.gd`, `tools/art/fox_art.gd`, `tools/art/grouse_art.gd`, `tools/art/deer_art.gd`, `tools/art/rabbit_art.gd`, `tools/art/bear_art.gd`, their letters from the user's references), the wolf by `tools/art/animals/write_wolf.py`, the wildcat by `tools/make_cat.py`, the hedgehog by `tools/make_hedgehog.py`, the other beasts by

@@ -22,7 +22,8 @@
 # its points come from making medicines and a point for each health a medicine gives back); guard — the share taken
 # off the chance to fall ill from stale or raw food and raw water at the last level (herbalism: 0.5); seeds — how many
 # times more often seeds and spores are found on wild plants at the last level, on top of once (herbalism: 1.0).
-# aim — the share of a shot's misses taken off at the last level (hunting only: 0.8, ActionsFight.miss_chance).
+# aim — the share of the misses taken off at the last level (hunting 0.8, a shot's: ActionsFight.miss_chance; fishing 0.5, a
+# leister's: Fishing.leister_chance).
 # sense_from, sense_reach, sense_chance — the miner's sense (digging: 3, 3, 0.6): from level sense_from ore hidden behind the
 # stone struck now and then glints through it, up to sense_reach cells behind it at the last level (1 at sense_from), with
 # the chance sense_chance after a strike at the last level (half of it at sense_from; SkillSet.ore_sense, OreSense).
@@ -147,6 +148,7 @@
   yield: 0.5
   speed: 0.5
   effort: 0.0
+  aim: 0.5
 - id: swimming
   title: "[core.skills.swimming]"
   description: "[core.skills.swimming.about]"

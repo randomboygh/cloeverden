@@ -1,0 +1,24 @@
+# Red roe salted by hand (as fish is, the "Salting" bundle), spread on a flatbread ("Ears"), or cut up for bait for the
+# fishing rod ("Tools"), of which it makes twice what a mussel does.
+- id: salted_roe
+  title: "[animals.recipes.salted_roe]"
+  makes: salted_roe
+  count: 2
+  needs: {salmon_roe: 2, resources:salt: 1}
+  skill: cook
+  level: 1
+  process: refine
+  time: 3
+- id: roe_flatbread
+  title: "[animals.recipes.roe_flatbread]"
+  makes: roe_flatbread
+  needs: {plants:flatbread: 1, salted_roe: 1}
+  skill: cook
+  level: 1
+  time: 2
+- id: bait_from_salmon_roe
+  title: "[animals.recipes.bait_from_salmon_roe]"
+  makes: tools:bait
+  count: 8
+  needs: {salmon_roe: 1}
+  time: 2

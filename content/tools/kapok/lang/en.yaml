@@ -1,0 +1,16 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/kapok/bundle.yaml
+"[tools.kapok.bundle]": "Things of kapok"
+
+# content/tools/kapok/data/items.yaml
+"[tools.items.feather_bed]": "Feather bed"
+"[tools.items.feather_bed.about]": "A thick quilted mattress stuffed with kapok, laid on the floor. You sleep better on it than in a wooden bed. The dye vat can recolour it."
+"[tools.items.swim_vest]": "Swimming vest"
+"[tools.items.swim_vest.about]": "Stuffed with kapok, which floats. You ride higher in the water, hardly tire as you swim and do not drown when your strength runs out."
+
+# content/tools/kapok/data/recipes.yaml
+"[tools.recipes.feather_bed]": "Feather bed"
+"[tools.recipes.pillow_from_kapok]": "Kapok pillow"
+"[tools.recipes.swim_vest]": "Swimming vest"

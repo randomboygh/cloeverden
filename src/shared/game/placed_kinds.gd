@@ -32,13 +32,15 @@ const SIGN_KEY_MOST := 40
 ## blocks are laid (stairs); on the ground or on a ladder under it (a ladder); in a floor,
 ## a solid cell beside it (a hatch); against a wall, a solid cell beside it at its level
 ## (a sign hung on a wall, turned its back to it, see wall_turn); on the bottom of water a
-## cell deep, air over it (a fish trap, an item's `in_water`).
+## cell deep, air over it (a fish trap, an item's `in_water`); on the trunk of a grown tree that
+## gives sap, its back to it, a thing a tree (a cup, an item's `taps`; PlacedSpots.sap_beside, Taps).
 const ON_GROUND := 0
 const ANYWHERE := 1
 const ON_LADDER := 2
 const IN_FLOOR := 3
 const ON_WALL := 4
 const IN_WATER := 5
+const ON_TRUNK := 6
 ## How a light set down hangs (its record's `hang`, backlog 2з item 4): HANG_NONE stands on
 ## the ground; 1 to 4 hangs on the wall on side SIDES[hang - 1] of its cell (an iron bracket);
 ## HANG_CEILING hangs on a chain from the ceiling over its cell. Which an item may: its
@@ -78,6 +80,8 @@ signal opened(e: Dictionary)
 ## Bell `e` was rung by player `by` (their Player.id, 0 for none): the server tells the players
 ## within its `bell_reach` (PlayerLink._on_rang).
 signal rang(e: Dictionary, by: int)
+## Ball `e` was kicked where it is, at `at` (world units), and rolls at `way` (cells a second) (Balls).
+signal kicked(e: Dictionary, at: Vector3, way: Vector2)
 ## A cell under a thing was levelled or a bush there taken away: its chunks change.
 signal cell_changed(cell: Vector3i)
 ## Blocks cut out of a wall by a door or a window, or spare ones of an opening moved, were
@@ -160,7 +164,7 @@ static func ladder_cells(e: Dictionary) -> Array[Vector3i]:
 	return out
 
 
-## How item `id` rests when set down (ON_GROUND, ANYWHERE, ON_LADDER, IN_FLOOR, ON_WALL, IN_WATER).
+## How item `id` rests when set down (ON_GROUND, ANYWHERE, ON_LADDER, IN_FLOOR, ON_WALL, IN_WATER, ON_TRUNK).
 static func rest_of(id: String) -> int:
 	var item := Items.get_item(id)
 	if item.get("steps", false):
@@ -173,7 +177,20 @@ static func rest_of(id: String) -> int:
 		return ON_WALL
 	if item.get("in_water", false):
 		return IN_WATER
+	if int(item.get("taps", 0)) > 0:
+		return ON_TRUNK
 	return ON_GROUND
+
+
+## Whether thing `id` hangs with its back to what holds it: a wall (ON_WALL) or a trunk (ON_TRUNK).
+static func hangs_back(id: String) -> bool:
+	return rest_of(id) in [ON_WALL, ON_TRUNK]
+
+
+## Whether thing `item` (an item's record) takes its cell but stops no body: a cup on a trunk, a ball on the ground
+## (its cell holds no boxes, WorldData.blockers: nothing else is set down or built there).
+static func is_soft(item: Dictionary) -> bool:
+	return int(item.get("taps", 0)) > 0 or float(item.get("ball", 0.0)) > 0.0
 
 
 ## The voxel levels item `item` bears things at, lowest first: its `tabletop` and its `shelves`; [] for none.
@@ -416,12 +433,13 @@ static func beside(n: int) -> Array[Vector3i]:
 
 ## Thing `e` as plain data (a client is told it so, the save adds to it: saved): {"item", "cell": [x, y, z], "items" what it
 ## holds (Inventory.to_dict) if it stores, "out" true for a fire put out, "fuel" the
-## seconds a fire has left, "warm" those its stone warms on (stone_warmth), "water" a rain catcher holds, "honey" and "bloom" a beehive's (Hives), "melt" how far a thing of snow has melted (0..1), "by" who put it from their bag, "turn" when it is turned,
+## seconds a fire has left, "warm" those its stone warms on (stone_warmth), "water" a rain catcher holds, "sap" the portions run into a cup (Taps), "honey" and "bloom" a beehive's (Hives), "melt" how far a thing of snow has melted (0..1), "by" who put it from their bag, "turn" when it is turned,
 ## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "top_since" the game day each that wilts was set there (Placed.wilt), "stuck" what sticks in a target (Placed.stick), "books" the books on a bookcase (Placed.shelve), "guest" which of them are guest books (a bit each, Placed.guest_book), "text" for a sign written or a thing dyed, "mark" the signature of whoever made it (Marks), "quality" how good such a thing came out when not plain, "grave" for a cross,
 ## "cut" for an opening: the blocks it took out, see cut_from_list, "set_day" the game day it was set down on (Placed.put)}.
 ## The numbers of a thing's record a save keeps (record, more_of): field -> the step it is
 ## rounded to, 0 for a whole number. Each is kept when the thing has it, `turn` and `top_lit` when not 0.
-const SAVED_NUMBERS := {"fuel": 0.1, "water": 0.1, "melt": 0.001, "by": 0.0, "turn": 0.0, "top_lit": 0.0, "guest": 0.0, "honey": 0.01, "bloom": 0.01, "rope": 0.0, "warm": 1.0, "set_day": 0.0, "quality": 0.0}
+const SAVED_NUMBERS := {"fuel": 0.1, "water": 0.1, "melt": 0.001, "by": 0.0, "turn": 0.0, "top_lit": 0.0, "guest": 0.0, "honey": 0.01, "bloom": 0.01, "rope": 0.0, "warm": 1.0, "set_day": 0.0, "quality": 0.0,
+	"sap": 0.001}
 ## When a fire was last lit and when it went out, by the seconds its world has run (Placed.burned). Only the save keeps
 ## them (saved, more_of): they say nothing to a client nor in another world, so a thing's record is without them.
 const FIRE_TIMES := ["lit_at", "out_at"]
@@ -783,9 +801,9 @@ static func in_reach(who, aim: Vector3i) -> bool:
 ## True for a thing moved and turned where it stands in the build mode (move): a station,
 ## a chest, furniture, a sign, a fireplace, a light set down, and a door, a window or a
 ## hatch along its wall (is_opening); not stairs, a fence, a wicket, a gate, a ladder, a
-## campfire, a cross or a boundary post.
+## campfire, a cross, a ball or a boundary post.
 static func movable(e: Dictionary) -> bool:
-	if e.is_empty() or is_grave(e) or is_fire(e) and not is_hearth(e):
+	if e.is_empty() or is_grave(e) or is_ball(e) or is_fire(e) and not is_hearth(e):
 		return false
 	if is_light(e) or is_opening(e.item):
 		return true
@@ -956,6 +974,26 @@ static func is_target(e: Dictionary) -> bool:
 ## Whether `e` is a sundial (its item's `sundial`).
 static func is_sundial(e: Dictionary) -> bool:
 	return Items.get_item(e.item).get("sundial", false)
+
+
+## Whether `e` is a ball (its item's `ball`, Balls).
+static func is_ball(e: Dictionary) -> bool:
+	return Items.get_item(e.item).get("ball", 0.0) > 0.0
+
+
+## Whether `e` is a clock that strikes the hours (its item's `strikes`: heard within that many cells).
+static func is_clock(e: Dictionary) -> bool:
+	return Items.get_item(e.item).get("strikes", 0.0) > 0.0
+
+
+## Whether `e` is a cup for a tree's sap (its item's `taps`, Taps): it hangs on a trunk (ON_TRUNK).
+static func is_cup(e: Dictionary) -> bool:
+	return e.has("sap")
+
+
+## How many whole portions of sap cup `e` holds, 0 for any other thing.
+static func sap_in(e: Dictionary) -> int:
+	return floori(float(e.get("sap", 0.0)) + 0.001)
 
 
 ## Whether `e` is a well (its item's `draws_with`).

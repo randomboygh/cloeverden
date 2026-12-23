@@ -284,6 +284,9 @@ func eat(i: int) -> bool:
 	var fed_warm := Items.warms(s[0]) > 0.0 and vitals.tea_warm(Items.warms(s[0]) * k, Items.warms_time(s[0]))
 	if fed_warm:
 		say("[warmth_spreads_through_the_body]")
+	# Chocolate drives a little sleep off (Vitals.wake_up).
+	if vitals.wake_up(Items.wakes(s[0]) * k):
+		say("[a_little_less_sleepy]")
 	_gave(s[0], fed_gold, fed_warm, false, false, visions > 0.0)
 	# Different dishes within a game day make a hearty table (Vitals.eat_dish).
 	if Items.dish(s[0]) and clock != null and clock.days(1.0) > 0.0:

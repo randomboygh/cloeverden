@@ -609,29 +609,33 @@ func _test_swimmers(w: WorldData) -> void:
 		life.update(0.05)
 	_check(is_equal_approx(fish.pos.y, top - Wildlife.DIP * WorldData.CELL) and fish.pos.x < at.x + side * WorldData.CELL - 1.0,
 		"a perch comes up again under the surface (%v)" % fish.pos)
-	life.animals.clear()
 	life.people = [Who.new()]
 	# In the middle of the world, so all the square they come on is made.
 	life.people[0].position = Vector3(88.0, 6.0, 88.0) * WorldData.CELL
 	# The fish's count lives on the water (FISH_WATER_CHUNKS), not thinned by DENSITY: a
 	# pond of 40 × 40 units has some tens of them, every one in the water (the user's four
-	# waters had none, 2026-11-27, when the count of the square went to its land).
-	life._settled.clear()
+	# waters had none, 2026-11-27, when the count of the square went to its land). Drawn
+	# DRAWS times over: a kind that comes in schools may miss the pond in one draw (1 of 75
+	# such draws has less than half of the fish, whichever species there are).
+	const DRAWS := 5
 	life.density = Wildlife.DENSITY
-	life.start(5)
 	var fishes := 0
 	var wet := true
 	var want := 0.0
-	for key: Vector2i in life._settled:
-		for kind: String in life._settled[key]:
-			if Wildlife.under_ice_swimmer(AiRules.SPECIES[kind]):
-				want += life._settled[key][kind] * life.wanted(kind)
-	for a in life.animals:
-		if Wildlife.under_ice_swimmer(AiRules.SPECIES[a.kind]):
-			fishes += 1
-			wet = wet and w.get_cell(floori(a.pos.x / WorldData.CELL), 5, floori(a.pos.z / WorldData.CELL)) == Mat.WATER
-	_check(want > 30.0 and fishes > want * 0.5 and fishes < want * 1.6 and wet,
-		"fish come into the pond, as many as its water holds, all in it (%d of about %d)" % [fishes, roundi(want)])
+	for draw in DRAWS:
+		life.animals.clear()
+		life._settled.clear()
+		life.start(5 + draw)
+		for key: Vector2i in life._settled:
+			for kind: String in life._settled[key]:
+				if Wildlife.under_ice_swimmer(AiRules.SPECIES[kind]):
+					want += life._settled[key][kind] * life.wanted(kind)
+		for a in life.animals:
+			if Wildlife.under_ice_swimmer(AiRules.SPECIES[a.kind]):
+				fishes += 1
+				wet = wet and w.get_cell(floori(a.pos.x / WorldData.CELL), 5, floori(a.pos.z / WorldData.CELL)) == Mat.WATER
+	_check(want > 30.0 * DRAWS and fishes > want * 0.5 and fishes < want * 1.6 and wet,
+		"fish come into the pond, as many as its water holds, all in it (%d of about %d in %d draws)" % [fishes, roundi(want), DRAWS])
 	for z in range(pz, pz + side):
 		for x in range(px, px + side):
 			w.set_cell(x, 3, z, Mat.AIR)

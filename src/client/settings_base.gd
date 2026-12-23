@@ -263,11 +263,12 @@ const DEFAULTS := {
 	"pickup": 0,
 	# They do so past the bag's weight limit too.
 	"pickup_heavy": false,
-	# The ids of things the pickup leaves lying in every mode («Не подбирать», marked in the bag's item
-	# menu; backlog 2л.2): one list for every world. Never changed in place (DEFAULTS shares it): set anew.
+	# The ids of things the pickup leaves lying in every mode («Не подбирать», marked by the bag's switch of
+	# marks; backlog 2л.2): one list for every world. Never changed in place (DEFAULTS shares it): set anew.
 	"pickup_skip": [],
-	# The ids of the player's favourite things («Избранное», marked in the bag's item menu): a heart on their
-	# slots, their stacks first when the bag is sorted. One list for every world; never changed in place.
+	# The ids of the player's favourite things («Избранное», marked by the bag's switch of marks): a star on their
+	# slots, first when the bag is sorted and in the palettes of the build and the farming modes
+	# (WorkMode.liked_first). One list for every world; never changed in place.
 	"favourites": [],
 	# The switches of the bag's panel (BagSwitches, the owner's layout 2026-12-22). What its lock keeps in the bag:
 	# nothing, the first row, the favourites, or both.

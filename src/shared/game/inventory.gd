@@ -104,15 +104,18 @@ var _turned := {}
 ## into what the work makes, a stack like any other. A work is a dictionary:
 ##   days    the game days it takes in all
 ##   recipe  the id of its recipe, times: how many times it is made
-##   gives   what comes of it, [item id, how many each time, the chance of it] each, what the recipe makes first
+##   gives   what comes of it, [item id, how many each time, the chance of it] each, what the recipe makes first, a vessel
+##           with the water it lacks to be full as a fourth
 ##   with    what went in beside what lies in the slot, [id, count, worn, quality] stacks
 ##   was     the wear or the age what lies in the slot had, which it gets back taken out
 ##   q, text the quality and the slot text (its dye, its maker: Marks) of what it makes
 ##   by      the number of the player who laid it in
 ## One of an older save has its days alone: its slot holds what it makes already.
 var works := {}
-## Game days of work not yet put on the works (see work).
+## Game days of work not yet put on the works (see work): they go on once these are a WORK_PARTS-th of the quickest
+## one's time, or SPOIL_STEP.
 var _work_carry := 0.0
+const WORK_PARTS := 50.0
 ## The works done whose makers have not had their points yet, [player's number, recipe id, times] each
 ## (StationLoads.reward), and what came of them that found no slot free, stacks (take_spilt).
 var finished := []
@@ -1207,7 +1210,10 @@ func work(days: float) -> bool:
 	if works.is_empty():
 		return false
 	_work_carry += days
-	if _work_carry < SPOIL_STEP:
+	var least := SPOIL_STEP
+	for w: Dictionary in works.values():
+		least = minf(least, float(w.days) / WORK_PARTS)
+	if _work_carry < least:
 		return false
 	var step := _work_carry
 	_work_carry = 0.0
@@ -1250,19 +1256,22 @@ func _done(i: int) -> void:
 			times = range(times).reduce(func(n: int, _k: int) -> int: return n + int(Dice.unit() < float(g[2])), 0)
 		got[g[0]] = int(got.get(g[0], 0)) + int(g[1]) * times
 	slots[i] = null
+	# A vessel comes with the water it was left (StationLoads._gives).
+	var worn: int = gives[0][3] if gives[0].size() > 3 else 0
 	for id: String in got:
 		var text: String = w.get("text", "") if id == gives[0][0] else ""
 		# Better than the best of materials only the thing itself comes out of a master's hand (Mastery).
 		var q := int(w.q) if id == gives[0][0] else mini(int(w.q), Quality.MAX)
+		var less := worn if id == gives[0][0] else 0
 		var n: int = got[id]
 		if slots[i] == null and id == gives[0][0]:
 			var k := mini(n, Items.stack_size(id))
-			slots[i] = stack(id, k, 0, null, q, text)
+			slots[i] = stack(id, k, less, null, q, text)
 			n -= k
 		if n > 0:
-			var left := n - add(id, n, 0, null, q, text)
+			var left := n - add(id, n, less, null, q, text)
 			if left > 0:
-				_spilt.append(stack(id, left, 0, null, q, text))
+				_spilt.append(stack(id, left, less, null, q, text))
 	if w.get("recipe", "") != "":
 		_owe(int(w.get("by", 0)), w.recipe, int(w.times))
 
@@ -1594,8 +1603,10 @@ static func _work_in(w: Array) -> Dictionary:
 		return {}
 	var gives := []
 	for g: Variant in w[4]:
-		if g is Array and g.size() == 3 and g[0] is String and Items.has(Items.canon(g[0])) and _number(g[1]) and _number(g[2]):
+		if g is Array and g.size() in [3, 4] and g[0] is String and Items.has(Items.canon(g[0])) and g.slice(1).all(_number):
 			gives.append([Items.get_item(Items.canon(g[0])).id, clampi(int(g[1]), 1, 1000), clampf(float(g[2]), 0.0, 1.0)])
+			if g.size() == 4:
+				gives[-1].append(clampi(int(g[3]), 0, ROTTEN))
 	var with := []
 	for t: Variant in w[5]:
 		if t is Array and t.size() == 4 and t[0] is String and Items.has(Items.canon(t[0])) and t.slice(1).all(_number):

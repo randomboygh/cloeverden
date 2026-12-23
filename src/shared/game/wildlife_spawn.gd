@@ -242,11 +242,11 @@ func _refill_some(most: int) -> void:
 				break
 
 
-## The animals of `kind` within ROAM of `around` (on the ground: in cells, each way).
+## The animals of `kind` within ROAM of `around` (on the ground: in cells, each way), but those a run brought (step_runs).
 func _count_near(kind: String, around: Vector3) -> int:
 	var n := 0
 	for a in animals:
-		if a.kind == kind and a.owner < 0 and _within(a.pos, around, ROAM):
+		if a.kind == kind and a.owner < 0 and a.run == "" and _within(a.pos, around, ROAM):
 			n += 1
 	return n
 
@@ -260,12 +260,12 @@ func _leave() -> void:
 
 
 ## Takes up to `n` of `kind` within ROAM of `around` out of the world, those no one
-## looks at (they hid away).
+## looks at (they hid away); those of a run go by its own rule (_let_go).
 func _thin(kind: String, n: int, around: Vector3) -> void:
 	for a in animals.duplicate():
 		if n <= 0:
 			return
-		if a.kind == kind and not a.near and a.owner < 0 and _within(a.pos, around, ROAM):
+		if a.kind == kind and not a.near and a.owner < 0 and a.run == "" and _within(a.pos, around, ROAM):
 			_remove(a)
 			n -= 1
 

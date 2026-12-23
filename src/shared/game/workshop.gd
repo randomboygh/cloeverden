@@ -370,13 +370,15 @@ func leave(r: Dictionary, times := 1, dye := "", from = null) -> int:
 	var n := 0
 	if not e.is_empty() and _why_not(r, from) == "":
 		n = StationLoads.fill(self, e, r, times, from, StationLoads.main_of(r, from), dye)
+		StationLoads.hand_empties(self, r, n)
 	if n == 0:
 		var why := _why_not(r, from)
 		who.nag("craft", why if why != "" else Lang.line("[station_full]", [Items.title(r.at)]))
 		return 0
 	var count := n * int(r.count)
 	var what: String = Lang.line("[item_count]", [r.title, count]) if count > 1 else r.title
-	who.say(Lang.line("[left_to_work]", [what, maxi(1, ceili(left_days(r, e, n) * 24.0))]))
+	who.say(Lang.line("[left_to_cook]", [what]) if Items.quick(r.at) \
+		else Lang.line("[left_to_work]", [what, maxi(1, ceili(left_days(r, e, n) * 24.0))]))
 	return n
 
 
@@ -754,6 +756,11 @@ func _receive(id: String, n: int, worn := 0, q := Quality.NORMAL, text := "", aw
 			away.note_left(id, left, worn, q, text)
 			return
 		who.lay(id, Inventory.drop_data(Inventory.stack(id, left, worn, null, q, text)))
+
+
+## The character has `n` of item `id` back, the empty vessels of what was poured into a pot (StationLoads.poured).
+func hand_back(id: String, n: int) -> void:
+	_receive(id, n)
 
 
 ## Puts up to `n` of item `id` (see _receive; `text` its slot's) into the ordinary chests within

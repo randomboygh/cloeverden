@@ -53,6 +53,8 @@
   stack: 5
   icon: campfire
   prop: campfire
+  storage: 3
+  alone: 2
   fire: true
   scares: 5.0
   fuel_max: 2400

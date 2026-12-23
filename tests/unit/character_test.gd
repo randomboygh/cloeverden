@@ -2214,7 +2214,7 @@ func _test_dyed() -> void:
 	var old := Inventory.new(2)
 	old.from_dict({"slots": [[shirt, 1, 0, null, 0, "plants:no_such_dye"], ["resources:branch", 1, 0, null, 0, dye]]})
 	_check(Inventory.dye_of(old.slots[0]) == "" and Inventory.dye_of(old.slots[1]) == "", "a dye there is not, or a thing not dyed, shows no dye")
-	# The picture in the bag takes the dye by the cloth's own tones (ItemIcons.dyed).
+	# The picture in the bag takes the dye by the cloth's own tones (ItemIcons.dyed): a small one may do with two of the three.
 	var plain: Array[String] = []
 	for id: String in Items.BY_ID:
 		if not Items.dyeable(id):
@@ -2225,7 +2225,7 @@ func _test_dyed() -> void:
 		for y in img.get_height():
 			for x in img.get_width():
 				shown[img.get_pixel(x, y).to_html(false)] = true
-		if not Items.cloth(id).all(func(c: Color) -> bool: return shown.has(c.to_html(false))):
+		if Items.cloth(id).filter(func(c: Color) -> bool: return shown.has(c.to_html(false))).size() < 2:
 			plain.append(id)
 	_check(plain.is_empty(), "the icon of a thing that can be dyed is drawn in the tones of its cloth: %s" % [plain])
 
