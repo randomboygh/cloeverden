@@ -170,6 +170,7 @@ func run() -> void:
 	_test_names_hidden()
 	_test_global_textures()
 	_test_split_sun()
+	_test_shader_parts()
 	_test_ever_light()
 	_test_night_mixes_later()
 	_test_warmup_frames()
@@ -1528,3 +1529,15 @@ func _test_moon_casters() -> void:
 	_check(SkyScript.sun_casters(SkyScript.moon_energy(1.0, 0.25 * 0.25)) == SkyScript.SUN_CASTERS,
 		"a thin moon behind thick clouds still casts")
 	_check(SkyScript.sun_casters(0.85) == SkyScript.SUN_CASTERS, "the sun by day casts")
+
+
+## The world shader without its half for the land or for the things (Main.part_variant), which the Android app draws the
+## one and the other with (Main.divided).
+func _test_shader_parts() -> void:
+	var main: GDScript = load("res://src/client/main_scene.gd")
+	_check(main.divided("mobile") and not main.divided("gl_compatibility"), "a copy of the world shader each only in the APK")
+	var whole: Shader = load("res://shaders/world.gdshader")
+	for part: String in ["LAND", "THINGS"]:
+		var code: String = main.part_variant(whole, part).code
+		_check(code.count("const bool %s = false;" % part) == 1 and code.length() == whole.code.length() + 1,
+			"the world shader without its part %s" % part)

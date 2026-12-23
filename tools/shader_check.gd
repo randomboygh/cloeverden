@@ -142,6 +142,8 @@ func _all() -> Dictionary:
 func _made() -> Dictionary:
 	var trees: GDScript = load("res://src/client/world/tree_volumes.gd")
 	var tree: Shader = load("res://shaders/tree_volume.gdshader")
+	var main: GDScript = load("res://src/client/main_scene.gd")
+	var world: Shader = load("res://shaders/world.gdshader")
 	var label := Label.new()
 	var glint = load("res://src/client/ui/menu_glint.gd").new(label)
 	var out := {
@@ -149,7 +151,9 @@ func _made() -> Dictionary:
 		"tree_volume (TUBES, OUTLINE)": trees.variant(tree, ["TUBES", "OUTLINE"]),
 		"tree_volume (CASTER)": trees.caster(tree),
 		"world (ghost)": load("res://src/client/view/plan_blocks.gd").ghost_shader(),
-		"leaves (bush)": load("res://src/client/main_scene.gd").bush_variant(load("res://shaders/leaves.gdshader")),
+		"world (land)": main.part_variant(world, "THINGS"),
+		"world (things)": main.part_variant(world, "LAND"),
+		"leaves (bush)": main.bush_variant(load("res://shaders/leaves.gdshader")),
 		"menu_glint (name)": glint.name_material.shader,
 		"menu_glint (glow)": glint.material.shader,
 		"vitals_panel (grey)": _shader(load("res://src/client/ui/vitals_panel.gd").GREY_SHADER),

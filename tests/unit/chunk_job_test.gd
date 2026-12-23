@@ -39,6 +39,7 @@ class FakeMain extends RefCounted:
 	## Null: the drifts are built with each chunk (_test_drifts_later sets one).
 	var clock = null
 	var world_mat: Material = null
+	var land_mat: Material = null
 	var water_mat: Material = null
 	var grass_mat: Material = null
 	var leaves_mat: Material = null

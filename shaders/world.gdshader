@@ -91,6 +91,11 @@ const float GRASS_FRAY = 5.0;
 // in UV2, tile NONE.
 const int NO_MATERIAL = 63;
 const int NONE = -1;
+// What this copy of the shader draws: the land (the chunks, the caps of the cut) and the things (voxels and drifts, tile
+// NONE). The Android app has a copy for each (Main.part_variant, `divided`): what the other one needs falls out of its
+// program. The browser and the PC draw both with this one, for every copy is programs more to build as the page loads.
+const bool LAND = true;
+const bool THINGS = true;
 // A voxel's face its own model keeps from the sun or the moon (flag bit 128 on material 63, MeshFaces.SHADED_VOXEL,
 // HullShade: a boat's seats and sides over its floor): light() takes it as in the sun's shadow.
 const int SHADED_VOXEL = 128;
@@ -365,12 +370,12 @@ varying float clouds;
 varying vec3 lamp_gain;
 
 bool is_drift(float packed_tile, vec2 uv) {
-	return int(round(packed_tile)) % 64 == NO_MATERIAL && uv.x > 2.5;
+	return THINGS && int(round(packed_tile)) % 64 == NO_MATERIAL && uv.x > 2.5;
 }
 
 bool is_contour(float packed_tile) {
 	int word = int(round(packed_tile));
-	return word % 64 == NO_MATERIAL && ((word / 16384) & CONTOUR) != 0;
+	return THINGS && word % 64 == NO_MATERIAL && ((word / 16384) & CONTOUR) != 0;
 }
 
 // Where the point is in the picture, for the dither of the light rings (light_texel).
@@ -668,14 +673,14 @@ void vertex() {
 	// A thing of voxels (a placed thing, a dropped one: no material, not a drift) sways
 	// aside in the heat over sand and the sea, row by row of the picture, its foot most
 	// (heat_sway); the ground itself trembles by its texels (see fragment).
-	if (heat_ground > 0.0 && int(round(UV2.x)) % 64 == NO_MATERIAL && !is_drift(UV2.x, UV)) {
+	if (THINGS && heat_ground > 0.0 && int(round(UV2.x)) % 64 == NO_MATERIAL && !is_drift(UV2.x, UV)) {
 		vec3 foot = MODEL_MATRIX[3].xyz;
 		float s = heat_sway(VERTEX, foot, VERTEX.y - foot.y, game_time) / TEXELS;
 		VERTEX.xz += vec2(-view_up.y, view_up.x) * s;
 	}
 	// A light the view in layers does not keep (layer_keeps, by the cell it is in) loses its flag and is thinned out as
 	// the building is; one that keeps it is drawn whole.
-	if (layer_view.x > 0.5) {
+	if (THINGS && layer_view.x > 0.5) {
 		int word = int(round(UV2.x));
 		if (word % 64 == NO_MATERIAL && ((word / 16384) & LIGHT_VOXEL) != 0
 				&& !layer_keeps(MODEL_MATRIX[3].xyz + vec3(0.0, 0.5 * CELL, 0.0), true)) {
@@ -1247,7 +1252,8 @@ void fragment() {
 	int a = int(round(packed.x));
 	int code = a % 64;
 	int flag = a / 16384;
-	int tile = code == NO_MATERIAL ? NONE
+	bool thing = THINGS && (!LAND || code == NO_MATERIAL);
+	int tile = thing ? NONE
 		: code * 3 + ((flag & 1) != 0 ? 1 : (world_normal.y < -0.5 ? 2 : 0));
 	// Cut levels still cast their shadows, so caves and rooms stay in the dark.
 	// A face counts as the cell it closes (see layer_alpha): a hair inside it.
@@ -1256,14 +1262,14 @@ void fragment() {
 	bool cut = !IN_SHADOW_PASS && cut_hides(own, floor(grid_plane(world_pos) * TEXELS));
 	// What stands or hangs in the player's room is no part of what the layers open (layer_keeps); a light was asked
 	// for as a whole in vertex().
-	if (cut && layers && tile == NONE && (flag & (ROOM_VOXEL | LIGHT_VOXEL)) != 0) {
+	if (cut && layers && thing && (flag & (ROOM_VOXEL | LIGHT_VOXEL)) != 0) {
 		cut = (flag & LIGHT_VOXEL) == 0 && !layer_keeps(own, false);
 	}
 	// Where the layers leave out a face with rock behind it, the rock's section shows: the rock's own faces alone, a
 	// thing stands in an open cell (its texels left out were painted black over the wall kept behind it).
 	bool fill = false;
 	if (cut) {
-		fill = layers && tile != NONE && layer_fills(own, floor(grid_plane(world_pos) * TEXELS));
+		fill = layers && !thing && layer_fills(own, floor(grid_plane(world_pos) * TEXELS));
 		if (!fill) {
 			discard;
 		}
@@ -1278,13 +1284,13 @@ void fragment() {
 	// Glass (a voxel with flag 32, VoxelModel.glass: a greenhouse's panes) keeps only GLASS_SHOWN
 	// of its texels, in a fixed pattern of the picture's pixels, so every pane before and behind
 	// leaves out the same ones and what it covers shows through; the sun's light passes.
-	if (tile == NONE && (flag & 32) != 0 && (IN_SHADOW_PASS || bayer4(floor(grid_plane(world_pos) * TEXELS)) >= GLASS_SHOWN)) {
+	if (thing && (flag & 32) != 0 && (IN_SHADOW_PASS || bayer4(floor(grid_plane(world_pos) * TEXELS)) >= GLASS_SHOWN)) {
 		discard;
 	}
 	// A built cell's faces (ChunkMesher.BUILT_BLUE) and the things of voxels (placed, dropped)
 	// go above the build mode's cut of the floors; natural ground and snow drifts stay.
-	bool built = tile != NONE ? COLOR.b < 0.3 : !is_drift(packed.x, UV);
-	bool bark = tile != NONE && !built && (material_bits[tile / 3] & TRUNK) != 0;
+	bool built = !thing ? COLOR.b < 0.3 : !is_drift(packed.x, UV);
+	bool bark = !thing && !built && (material_bits[tile / 3] & TRUNK) != 0;
 	if (!IN_SHADOW_PASS && built && above_build_cut(own)) {
 		discard;
 	}
@@ -1293,7 +1299,7 @@ void fragment() {
 	// TRUNK_RISE cells above it clear more and more from the bottom up. The vertex
 	// alpha of a trunk's faces says which cell of it they are, in eighths (see
 	// TrunkMesher.trunk_faces): 1 the foot, 2 the next, up to 5.
-	if (!IN_SHADOW_PASS && tile != NONE && !built && COLOR.a < 0.9 && (material_bits[tile / 3] & TRUNK) != 0) {
+	if (!IN_SHADOW_PASS && !thing && !built && COLOR.a < 0.9 && (material_bits[tile / 3] & TRUNK) != 0) {
 		float level = floor(COLOR.a * 8.0 + 0.5) - 1.0;
 		float rise = clamp((level - 1.0 + fract(world_pos.y / CELL)) / TRUNK_RISE, 0.0, 1.0);
 		vec2 lt = light_texel(light_xz);
@@ -1303,19 +1309,19 @@ void fragment() {
 	}
 	int edges = (a / 64) % 256;
 	// A top by a trunk or a log carries where its bark is over its place on the cell (WoodShade).
-	bool by_wood = tile != NONE && UV.y > 3.0;
+	bool by_wood = !thing && UV.y > 3.0;
 	ivec2 wood = by_wood ? ivec2(floor(UV * 0.5)) : ivec2(0);
 	vec2 uv = by_wood ? UV - 2.0 * vec2(wood) - 0.5 : UV;
 	ivec2 t = clamp(ivec2(floor(uv * CELL_TEXELS)), ivec2(0), ivec2(int(CELL_TEXELS) - 1));
 	// A cracked built block (building decay, ChunkMesher.CRACKED: green at half on a tile
 	// face) keeps its tile's colours; its cracks are drawn over them (crack_mark).
-	bool cracked = tile != NONE && COLOR.r > 0.9 && COLOR.g > 0.2 && COLOR.g < 0.8;
-	vec3 col = tile == NONE ? COLOR.rgb : vec3(1.0);
+	bool cracked = !thing && COLOR.r > 0.9 && COLOR.g > 0.2 && COLOR.g < 0.8;
+	vec3 col = thing ? COLOR.rgb : vec3(1.0);
 	// The steep middle of a curved slope still counts as its top.
-	bool top = world_normal.y > 0.5 || (flag == 4 && tile != NONE && tile % 3 == 0);
+	bool top = world_normal.y > 0.5 || (flag == 4 && !thing && tile % 3 == 0);
 	// The dark caps of the cut (see ChunkMesher.build_cap) are cross-sections, not
 	// ground: nothing grows on them.
-	bool cap = tile != NONE && COLOR.r < 0.5;
+	bool cap = !thing && COLOR.r < 0.5;
 	// Texels are looked up a 32nd of a texel off the world position: on a diagonal wall
 	// the middles of the pixels fall right on the texels' edges, and the least rounding
 	// error (a phone's GPU) flips them from one texel to the next as the view moves.
@@ -1327,7 +1333,7 @@ void fragment() {
 	// where the shade at the foot of the level (below) hides the seam. "Up the picture"
 	// is that of the view the camera rests at nearest (rest_view): by the view shown the
 	// patterns crawled over the slope while the camera turned.
-	bool slanted = (flag & ~1) == 4 && tile != NONE;
+	bool slanted = (flag & ~1) == 4 && !thing;
 	float band = world_pos.y - floor(world_pos.y / CELL + 0.002) * CELL;
 	vec3 gp = world_pos;
 	if (slanted) {
@@ -1335,7 +1341,7 @@ void fragment() {
 	}
 	vec3 tp = gp + vec3(1.0 / (32.0 * TEXELS));
 	// Sand trembles in the heat (heat_wobble); what stands on it does not.
-	if (heat_ground > 0.0 && top && tile != NONE && ((material_bits[tile / 3] >> GROUND_SHIFT) & 3) == 2) {
+	if (heat_ground > 0.0 && top && !thing && ((material_bits[tile / 3] >> GROUND_SHIFT) & 3) == 2) {
 		tp.x += heat_wobble(floor(tp.xz * TEXELS), game_time) / TEXELS;
 	}
 	vec2 wt = floor(tp.xz * TEXELS);
@@ -1347,7 +1353,7 @@ void fragment() {
 	float tex_up = 1.0;
 	// A cracked block's cracks (crack_mark), drawn over its edges' lines as well.
 	float cracks = 1.0;
-	if (tile != NONE) {
+	if (!thing) {
 		// The ore here (ore_kind), and how far in from the edge of its deposit, in texels (below 0: that of the cell beside).
 		int ore = ore_kind(tile / 3);
 		float ore_deep = 9.0;
@@ -1691,7 +1697,7 @@ void fragment() {
 	// The contact shadow, by the code the face carries in its colour's blue (MeshFaces.shaded).
 	float ao = 1.0;
 	int walls = edges & (edges >> 1) & 0x55;
-	int shade = tile == NONE || bark || cap ? 0 : int((built ? COLOR.b : 1.0 - COLOR.b) * 255.0 + 0.5) & 63;
+	int shade = thing || bark || cap ? 0 : int((built ? COLOR.b : 1.0 - COLOR.b) * 255.0 + 0.5) & 63;
 	vec2 contact = vec2(1.0, NO_CREASE);
 	if (walls != 0 || shade != 0 || under >= 0) {
 		contact = contact_shadow(vec2(t) + 0.5, walls, shade, top, under);
@@ -1736,7 +1742,7 @@ void fragment() {
 	// it, thinning out over a few cells with a dithered edge (b of the biome map,
 	// RoofMap.HOT_REACH): a crater's lava above the snow line lies bare in a bare rim.
 	// Looked up only where snow or hoarfrost could lie at all.
-	bool hot = tile != NONE && ((material_bits[tile / 3] >> GLOW_SHIFT) & 15) != 0;
+	bool hot = !thing && ((material_bits[tile / 3] >> GLOW_SHIFT) & 15) != 0;
 	if (!hot && (peak > 0.0 || snow_amount > 0.0 || hoarfrost > 0.0)) {
 		float hot_near = texture(biome_map, (floor(world_pos.xz / CELL) + 0.5) * CELL / wrap_size).b;
 		hot = hot_near > 0.0 && hash12(floor(tp.xz * TEXELS) + 83.0) * 0.9 + 0.05 < hot_near;
@@ -1792,7 +1798,7 @@ void fragment() {
 	// 0 a column away: with some noise on it the leaves thin out to a ragged edge round
 	// the crown rather than fill the squares of the columns it covers. None lie under a
 	// roof, an overhang or a cave ceiling: not on the floor of a house under a tree.
-	if (top && !cap && !roof && tile != NONE && leaf_litter > 0.0) {
+	if (top && !cap && !roof && !thing && leaf_litter > 0.0) {
 		float l = hash12(texel.xz + 41.0);
 		float heap = ground_patch(gp.xz, 11.0);
 		float cover = texture(roof_map_soft, (texel.xz + 0.5) / TEXELS / wrap_size).g;
@@ -1809,9 +1815,9 @@ void fragment() {
 	if (hoarfrost > 0.0 && !crowned && !hot && melt < 0.5 && !thawed && !is_drift(packed.x, UV)) {
 		float hf = hash12(texel.xz * 1.37 + texel.y * 7.1 + 91.0);
 		float frost = 0.0;
-		if (roof && tile != NONE) {
+		if (roof && !thing) {
 			// Under a roof: none.
-		} else if (tile == NONE) {
+		} else if (thing) {
 			// A thing of voxels stands in its own cell on the roof map: it is roofed by what is over that cell.
 			frost = normalize(world_normal).y > 0.5 && !roofed(world_pos.xz, ceil(world_pos.y / CELL - 0.01) * CELL) ? 0.8 : 0.0;
 		} else if (top) {
@@ -1862,7 +1868,7 @@ void fragment() {
 	}
 	// What lies on the snow of open ground or shows through it: the wind's ripples, hollows, tips of grass.
 	vec4 snow_mark = vec4(1.0, 1.0, 1.0, 0.0);
-	if (snow > 0.0 && top && tile != NONE && !built && !cap) {
+	if (snow > 0.0 && top && !thing && !built && !cap) {
 		snow_mark = ground_marks(MARKS_SNOWFALL, false, (slanted ? world_pos.xz + 1.0 / (32.0 * TEXELS) : tp.xz) * TEXELS, world_pos, world_normal);
 		snow_mark.rgb *= snow_mark.a > 0.5 ? 1.0 : snow_ridges(wt);
 	}
@@ -1919,7 +1925,7 @@ void fragment() {
 	}
 	// Only a drift: the foot's shade below fell on every thing of voxels too (their UV is
 	// zero, far off a drift's middle), dithering a placed or held thing turquoise in sun.
-	drift_lean = tile == NONE && (flag & CONTOUR) != 0 ? vec3(UV.x, packed.y, UV.y) : vec3(0.0);
+	drift_lean = thing && (flag & CONTOUR) != 0 ? vec3(UV.x, packed.y, UV.y) : vec3(0.0);
 	if (is_drift(packed.x, UV)) {
 		// A snowdrift's relief is a soft shade baked into its vertex alpha, halved.
 		// In clear sun its shaded side goes turquoise blue like the snow's other shades.
@@ -1952,7 +1958,7 @@ void fragment() {
 	// Puddles after rain on level open ground, not on sand, not by a fire: in patches
 	// and in the low cells, shrinking from their edges as they dry, a damp rim round
 	// them, and rings of drops on them while it rains.
-	if (puddles.x > 0.0 && top && !cap && !roof && flag != 4 && world_normal.y > 0.95 && tile != NONE
+	if (puddles.x > 0.0 && top && !cap && !roof && flag != 4 && world_normal.y > 0.95 && !thing
 			&& (material_bits[tile / 3] & DRAINS) == 0 && snow <= 0.0 && warm < 0.5) {
 		vec2 at = world_pos.xz * 2.2;
 		float n = ground_patch(at, 17.0) + (h - 0.5) * 0.02;
@@ -2005,13 +2011,13 @@ void fragment() {
 	// y the things set down (voxel models: no tile, not a drift). Natural ground is never
 	// shaded: with a thing chosen the whole land went dark round its grass (2026-12-18).
 	if (built) {
-		ALBEDO *= tile == NONE ? build_dim.y : build_dim.x;
+		ALBEDO *= thing ? build_dim.y : build_dim.x;
 	}
 	lamp_gain = sea_undo(lit_col, sun_part);
 	EMISSION = veiled.rgb;
 	// A material that shines by itself (lava, crystals: Mat.GLOW_SHIFT) is lit however
 	// dark it is round it.
-	if (tile != NONE) {
+	if (!thing) {
 		float glow = float((material_bits[tile / 3] >> GLOW_SHIFT) & 15) / 15.0;
 		EMISSION += lit_col * glow * GLOW_GAIN;
 	} else if ((flag & 16) != 0) {
@@ -2043,8 +2049,8 @@ void fragment() {
 	// its way (aod_flat_look).
 	if (aod_flat > 0.0) {
 		ALBEDO = vec3(0.0);
-		bool wild = tile != NONE && !built;
-		float id = tile == NONE ? 100.0 + floor(dot(col, vec3(0.299, 0.587, 0.114)) * 3.0) : (wild ? 0.0 : float(tile / 3));
+		bool wild = !thing && !built;
+		float id = thing ? 100.0 + floor(dot(col, vec3(0.299, 0.587, 0.114)) * 3.0) : (wild ? 0.0 : float(tile / 3));
 		EMISSION = aod_flat_look(id, wild ? vec3(0.0, 1.0, 0.0) : world_normal);
 		clouds = 0.0;
 	}
@@ -2082,7 +2088,7 @@ void light() {
 		float sun_att = ATTENUATION;
 		if (LIGHT_IS_DIRECTIONAL) {
 			int pa = int(round(packed.x));
-			if (pa % 64 == NO_MATERIAL && ((pa / 16384) & SHADED_VOXEL) != 0) {
+			if (THINGS && pa % 64 == NO_MATERIAL && ((pa / 16384) & SHADED_VOXEL) != 0) {
 				sun_att = 0.0;
 			}
 		}

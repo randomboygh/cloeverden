@@ -426,7 +426,7 @@ func update_caps() -> void:
 			continue
 		if not cap_nodes.has(key):
 			var node := MeshInstance3D.new()
-			node.material_override = game.world_mat
+			node.material_override = game.land_mat
 			# The rock the cap closes casts its own shadow: a cap's, a hair off it,
 			# fell on the player jumping by the cut.
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

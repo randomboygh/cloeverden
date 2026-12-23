@@ -9,6 +9,10 @@ const TableLock := preload("res://src/shared/content/table_lock.gd")
 var world_root: Node3D
 var drifts_root: Node3D
 var atlas: Texture2D
+## The world shader for the land: the chunks and the caps of the cut. Where the renderer has a copy of the shader for each
+## (divided) it draws no things; else it is world_mat itself.
+var land_mat: ShaderMaterial
+## The world shader for the things of voxels: what is set down, dropped, held.
 var world_mat: ShaderMaterial
 ## The world shader marked low (2) in the stencil, for what stands in water or snow: the
 ## boats and their oars, a thing set down in water (a fish trap), the snowdrifts. The
@@ -77,7 +81,9 @@ func _build_materials() -> void:
 	PixelTextures.set_global("terrain_atlas", atlas)
 	hud.set_block_icons(atlas, PixelTextures.TILE, PixelTextures.TILES)
 	PixelTextures.set_global("cloud_noise", PixelTextures.build_cloud_noise())
-	world_mat = _material(WorldShader)
+	var apart := divided(RenderingServer.get_current_rendering_method())
+	world_mat = _material(part_variant(WorldShader, "LAND") if apart else WorldShader)
+	land_mat = _material(part_variant(WorldShader, "THINGS")) if apart else world_mat
 	var shapes := PackedInt32Array()
 	var bits := PackedInt32Array()
 	var most := PixelTextures.MOST_MATERIALS
@@ -93,11 +99,10 @@ func _build_materials() -> void:
 	for m in range(Mat.COUNT, mini(PixelTextures.material_count(), most)):
 		shapes[m] = Mat.corner_shape[Mat.LOG] if Mat.LOG >= 0 else 0
 		bits[m] = Mat.shader_bits[Mat.LOG] | Mat.TRUNK if Mat.LOG >= 0 else 0
-	world_mat.set_shader_parameter("corner_shapes", shapes)
-	world_mat.set_shader_parameter("material_bits", bits)
-	low_mat = _material(low_variant(WorldShader))
-	low_mat.set_shader_parameter("corner_shapes", shapes)
-	low_mat.set_shader_parameter("material_bits", bits)
+	low_mat = _material(low_variant(world_mat.shader))
+	for m: ShaderMaterial in [world_mat, land_mat, low_mat]:
+		m.set_shader_parameter("corner_shapes", shapes)
+		m.set_shader_parameter("material_bits", bits)
 	water_mat = _material(WaterShader)
 	grass_mat = _material(GrassShader)
 	grass_mat.set_shader_parameter("plant_texture", PixelTextures.build_plants())
@@ -141,6 +146,22 @@ func _build_materials() -> void:
 	TableLock.end_change()
 
 
+## Whether on the renderer `method` (RenderingServer.get_current_rendering_method) the land and the things are drawn by
+## a copy of the world shader each (part_variant): the Android app's. There one for both grew so long that the phone's
+## driver drew it wrong (Adreno 840, 2026-12-22: the ground flickered into shadow in dashes); its programs are kept
+## between starts, while the browser builds each anew as the page loads.
+static func divided(method: String) -> bool:
+	return method == "mobile"
+
+
+## A copy of the world shader without its part `without`, "LAND" or "THINGS" (the constants of world.gdshader).
+static func part_variant(shader: Shader, without: String) -> Shader:
+	var part := Shader.new()
+	part.code = shader.code.replace("const bool %s = true;" % without, "const bool %s = false;" % without)
+	part.resource_name = "%s no %s" % [shader.resource_path.get_file(), without.to_lower()]
+	return part
+
+
 ## A copy of `shader` (world or leaves, which mark what they draw as solid or as a
 ## crown in the stencil buffer) that marks it low (2), so the player's silhouette
 ## (sprite_xray) does not show behind it.
@@ -148,7 +169,7 @@ static func low_variant(shader: Shader) -> Shader:
 	var low := Shader.new()
 	low.code = shader.code.replace("stencil_mode write, compare_always, 1;", "stencil_mode write, compare_always, 2;") \
 		.replace("stencil_mode write, compare_always, 3;", "stencil_mode write, compare_always, 2;")
-	low.resource_name = shader.resource_path.get_file() + " low"
+	low.resource_name = (shader.resource_path.get_file() if shader.resource_path != "" else shader.resource_name) + " low"
 	return low
 
 

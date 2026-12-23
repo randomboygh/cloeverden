@@ -255,7 +255,7 @@ func _build() -> void:
 	# snowdrifts) is not on a face: the browser builds a Shader's programs apart, the same GLSL
 	# too, and these were some 11 of a phone's at every start (2026-12-15, the user's pick): they
 	# are built ahead where such a thing is around, else at its first drawing.
-	for m: Array in [[game.world_mat, PixelView.LAYER_GROUND], [game.world_mat, 1], [game.water_mat, 1],
+	for m: Array in [[game.land_mat, PixelView.LAYER_GROUND], [game.world_mat, 1], [game.water_mat, 1],
 			[game.world_mat, PixelView.LAYER_THINGS], [WindowGlow.shared_material(), PixelView.LAYER_THINGS]] \
 			+ ([[game.chunks.haze_material(), 1]] if game.chunks != null and game.chunks.haze_material() != null else []):
 		var face := MeshInstance3D.new()
