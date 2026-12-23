@@ -30,6 +30,7 @@ static func prepare() -> void:
 			if img == null:
 				continue
 			var model = VoxelModel.from_image(img, true)
+			model.glints = true
 			if not model.voxels.is_empty():
 				meshes.append_array(ways(model.build_merged_mesh(false, VoxelContour.NONE)))
 		if not meshes.is_empty():

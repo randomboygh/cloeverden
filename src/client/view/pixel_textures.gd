@@ -126,7 +126,7 @@ static func build_atlas() -> ImageTexture:
 	tints = []
 	tints.resize(Mat.COUNT)
 	for m in Mat.COUNT:
-		tints[m] = Color(0.55, 0.5, 0.45)
+		tints[m] = Color(0.55, 0.5, 0.45) if m < Mat.TILED else _model_tint(m)
 		var tex := texture_of(m)
 		if tex == null:
 			continue
@@ -140,7 +140,7 @@ static func build_atlas() -> ImageTexture:
 	# to the mesh and the shader.
 	bark_material = []
 	bark_material.resize(Trees.SPECIES.size())
-	var next := Mat.COUNT
+	var next := Mat.TILED
 	# Species sharing a bark (one picture in the mod's common/) share its tiles.
 	var by_path := {}
 	for i in Trees.SPECIES.size():
@@ -163,9 +163,24 @@ static func build_atlas() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
+## The mean colour of what shines in the first model of material `m`, one with no place in the atlas (Mat.TILED).
+static func _model_tint(m: int) -> Color:
+	var rec: Dictionary = Mat.RECORDS[m]
+	var img := Content.picture(Content.asset(rec, "models/%s.png" % rec.models[0]))
+	var sum := Color(0, 0, 0, 0)
+	if img != null:
+		img.convert(Image.FORMAT_RGBA8)
+		for y in img.get_height():
+			for x in img.get_width():
+				var c := img.get_pixel(x, y)
+				if c.a > 0.0 and c.a < 1.0:
+					sum += Color(c, 1.0)
+	return sum / sum.a if sum.a > 0.0 else Color(0.55, 0.5, 0.45)
+
+
 ## How many materials the atlas holds, the barks included (see bark_material).
 static func material_count() -> int:
-	var n := Mat.COUNT
+	var n := Mat.TILED
 	for b in bark_material:
 		n = maxi(n, b + 1)
 	return n
@@ -178,9 +193,9 @@ static func _blit_tiles(img: Image, tex: Image, m: int) -> void:
 
 
 ## The texture of material `m` as its mod gives it, null when it is missing or not
-## three tiles of TILE px in a row.
+## three tiles of TILE px in a row, and for one with no place in the atlas (Mat.TILED).
 static func texture_of(m: int) -> Image:
-	if m <= 0 or m >= Mat.COUNT:
+	if m <= 0 or m >= Mat.TILED:
 		return null
 	return _three_tiles(Mat.texture_path(m))
 

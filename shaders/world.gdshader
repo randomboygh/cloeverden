@@ -100,6 +100,9 @@ const int ROOM_VOXEL = 64;
 // A voxel of a light set down or hung (flag bit 256 on material 63, MeshFaces.LIGHT_VOXEL): the view in layers draws
 // the whole light or none of it (layer_keeps, asked once for the light in vertex()).
 const int LIGHT_VOXEL = 256;
+// A glowing voxel that glints like a gem now and then (MeshFaces.GLINT_VOXEL): the bits of a glowing one and of one tinted
+// by the season, which no voxel is at once.
+const int GLINT_VOXEL = 17;
 // The build mode's shade of the blocks (x) and the things (y) the hand leaves alone
 // (BuildMode._show_dim), 1 for none.
 global uniform vec2 build_dim;
@@ -123,8 +126,8 @@ const float GLOW_GAIN = 1.3;
 // How much light a voxel of a model that shines by itself gives (flag bit 16 on material 63).
 const float VOXEL_GLOW = 0.8;
 // Rock crystal now and then glints (ModelCells' druses): a little four-pointed star, a voxel and its arms
-// of SPARKLE_ARM voxels along the face, flashing up and fading. Only glowing voxels of the crystal's pale
-// blue-grey (crystal_voxel; a forge's coals, a jar's mushrooms are not); each voxel may be a star's middle
+// of SPARKLE_ARM voxels along the face, flashing up and fading. Only the glowing voxels of a druse
+// (GLINT_VOXEL; a forge's coals, a jar's mushrooms are not); each voxel may be a star's middle
 // once a SPARKLE_PERIOD seconds for SPARKLE_SHARE of it, and only SPARKLE_FEW of them ever are.
 const float SPARKLE_PERIOD = 5.0;
 const float SPARKLE_SHARE = 0.05;
@@ -1199,12 +1202,6 @@ float snow_glint(vec2 wt, vec3 cam) {
 	return h > 1.0 - GLINT_SHARE ? flare * (h > 1.0 - GLINT_SHARE * GLINT_STARS ? 2.0 : 1.0) : 0.0;
 }
 
-// Whether a glowing voxel's colour is the rock crystal's: pale to mid blue-grey, its blue the most.
-bool crystal_voxel(vec3 c) {
-	return c.b >= c.r && c.b >= c.g && c.b - min(c.r, c.g) < 0.2 && c.b > 0.25;
-}
-
-
 // How bright a crystal's glint is at `pos` (world units) on a face of normal `n` at `time`: the
 // stars whose middles lie on the voxel or along its arms on the face (see SPARKLE_*), 0 for none.
 float sparkle(vec3 pos, vec3 n, float time) {
@@ -1623,7 +1620,7 @@ void fragment() {
 			// (No moss grows on an ore.)
 			pick = over.a < -0.5 || over.a > 1.5 ? tile : pick;
 		}
-	} else if ((flag & 1) != 0) {
+	} else if ((flag & GLINT_VOXEL) == 1) {
 		col *= foliage_tint;
 	} else if (built) {
 		// A voxel of wood or iron of a thing set down (VoxelBoards): the half every other has is no board.
@@ -2017,7 +2014,7 @@ void fragment() {
 	} else if ((flag & 16) != 0) {
 		// A voxel of a model that shines by itself (VoxelModel.glowing): a forge's coals, glowing mushrooms in a jar.
 		EMISSION += lit_col * VOXEL_GLOW;
-		if (crystal_voxel(col)) {
+		if ((flag & GLINT_VOXEL) == GLINT_VOXEL) {
 			EMISSION += SPARKLE_COLOR * sparkle(world_pos, world_normal, game_time);
 		}
 	}

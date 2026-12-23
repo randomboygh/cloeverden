@@ -1,8 +1,8 @@
 # A kind of cave (where: cave) of the halls of new worlds: tier — upper, or lower (deeper); cave_share — how often
 # against the other kinds of its tier; cave_floor, cave_walls — the materials of the floor and of the rock round it;
 # flood — how high still water stands (0..1); pools, pools_from — a material in pools where the floor dips deepest
-# (the hall's size over that share); crystals, crystal_chance — blocks on the floor. color — on
-# the map. Without any cave bundle all caves are of bare stone.
+# (the hall's size over that share); crystals, crystal_chance — blocks on the floor; instead_of, under — the kind takes
+# the place of another in that share of its regions, under these lands. color — on the map. Without any cave bundle all caves are of bare stone.
 # A crystal cave: glowing druses of rock crystal on the floor (none under the ceiling since 2026-12-20, half as many). Very rare (share 0.1 against 3.0 + 1.5 + 1.2
 # of the other upper kinds, about 1.7% of the regions).
 - id: crystal_cave
@@ -14,3 +14,61 @@
   crystals: resources:crystal
   crystal_chance: 0.035
   color: "#9070c0"
+# The caves of the coloured gems: each under its own far land, in the place of a plain cave there, so that the caves of
+# worlds begun before them stay as they were. The ruby's lies deep, among the rock of the lower tier, under any land.
+- id: turquoise_cave
+  title: "[biomes.biomes.turquoise_cave]"
+  landmark: crystal
+  where: cave
+  tier: upper
+  instead_of: cave
+  cave_share: 0.3
+  under: [desert, rocky_desert, red_rocks, oasis, savanna]
+  crystals: resources:turquoise
+  crystal_chance: 0.035
+  color: "#3eb8c0"
+- id: emerald_cave
+  title: "[biomes.biomes.emerald_cave]"
+  landmark: crystal
+  where: cave
+  tier: upper
+  instead_of: cave
+  cave_share: 0.3
+  under: [jungle, mangrove, tropical_beach, tropical_island]
+  crystals: resources:emerald
+  crystal_chance: 0.035
+  color: "#3da17f"
+- id: amethyst_cave
+  title: "[biomes.biomes.amethyst_cave]"
+  landmark: crystal
+  where: cave
+  tier: upper
+  instead_of: cave
+  cave_share: 0.25
+  under: [taiga, peat_bog, tundra, stony_tundra, ice_waste]
+  crystals: resources:amethyst
+  crystal_chance: 0.035
+  color: "#9b5bc8"
+- id: topaz_cave
+  title: "[biomes.biomes.topaz_cave]"
+  landmark: crystal
+  where: cave
+  tier: upper
+  instead_of: cave
+  cave_share: 0.25
+  under: [steppe, forest_steppe, salt_flat]
+  crystals: resources:topaz
+  crystal_chance: 0.035
+  color: "#d5a753"
+- id: ruby_cave
+  title: "[biomes.biomes.ruby_cave]"
+  landmark: crystal
+  where: cave
+  tier: lower
+  instead_of: deep_cave
+  cave_share: 0.15
+  cave_floor: resources:deepstone
+  cave_walls: resources:deepstone
+  crystals: resources:ruby
+  crystal_chance: 0.035
+  color: "#ac2787"

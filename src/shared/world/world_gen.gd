@@ -1221,7 +1221,20 @@ func cave_kind(x: int, z: int, tier: int) -> int:
 	var wob := n_mid.get_noise_2d(z * 0.5 + 311.0, x * 0.5) * CAVE_WOBBLE
 	var rx := floori((x + wob) / CAVE_REGION)
 	var rz := floori((z - wob) / CAVE_REGION)
-	return Biomes.cave(tier, _chance(rx, rz, 41 + tier))
+	var region := Vector3i(rx, rz, tier)
+	if not _cave_kinds.has(region):
+		if _cave_kinds.size() > 4096:
+			_cave_kinds.clear()
+		var kind := Biomes.cave(tier, _chance(rx, rz, 41 + tier))
+		if Biomes.CAVES_INSTEAD.has(kind):
+			var land: int = lay_out(int((rx + 0.5) * CAVE_REGION), int((rz + 0.5) * CAVE_REGION), 1, 1).biome[0]
+			kind = Biomes.cave_instead(kind, land, _chance(rx, rz, 47 + tier))
+		_cave_kinds[region] = kind
+	return _cave_kinds[region]
+
+
+## cave_kind's memory: region (x, z, tier) -> its kind. Each generator's own (a twin keeps its own).
+var _cave_kinds := {}
 
 
 ## The kind of cave (cave_kind) of the tier of halls whose height holds level `y` at column

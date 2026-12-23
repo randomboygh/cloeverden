@@ -87,6 +87,25 @@ const CIRCLET_BACK := [
 	"..3........3..",
 ]
 
+## A diadem: the circlet's band raised in front round a large stone (DIADEM, from the side DIADEM_SIDE); from behind it is
+## the plain band (CIRCLET_BACK).
+const DIADEM := [
+	"..............",
+	"..............",
+	"......41......",
+	".....1451.....",
+	"..1141551142..",
+	"..3........3..",
+]
+const DIADEM_SIDE := [
+	"..............",
+	"..............",
+	"....41........",
+	"...1452.......",
+	"..1155411112..",
+	"..3........3..",
+]
+
 ## A feather stuck upright in the hair over the right ear, its quill in the hair: on the
 ## screen's right from behind (FEATHER), on its left from the front and the east side
 ## (FEATHER_SIDE). It is the same ear in every way, so the west ways have rows of their
@@ -121,6 +140,7 @@ const SHAPES := {
 	"dome_hat": {"s": DOME, "se": DOME, "e": DOME, "ne": DOME, "n": DOME},
 	"wreath": {"s": WREATH, "se": WREATH, "e": WREATH, "ne": WREATH, "n": WREATH},
 	"wild_wreath": {"s": WILD_WREATH, "se": WILD_WREATH, "e": WILD_WREATH, "ne": WILD_WREATH, "n": WILD_WREATH},
+	"diadem": {"s": DIADEM, "se": DIADEM_SIDE, "e": DIADEM_SIDE, "ne": CIRCLET_BACK, "n": CIRCLET_BACK},
 	"circlet": {"s": CIRCLET, "se": CIRCLET_SIDE, "e": CIRCLET_SIDE, "ne": CIRCLET_BACK, "n": CIRCLET_BACK},
 	# A kerchief over the top of the head, its hem on the forehead, knotted behind with the
 	# ends hanging.
