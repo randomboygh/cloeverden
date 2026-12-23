@@ -36,7 +36,8 @@ only while it burns; what lies in a cold one waits.
 `by` (the player's number). The slot itself holds the raw thing, how far it is in its wear (`brewing` 0..1, `work_left`
 days, `made_of`). Such a slot is not counted, crafted from, sorted, joined or spoilt. A save from before has only the
 days: the slot holds what is made already and is done as it would have been. The players near are told of the works,
-not whose they are (`Placed.told`, `Inventory.nameless`).
+not whose they are (`Placed.told`, `Inventory.nameless`): `by` is -1 in a client's copy, where any work of the same thing
+counts as the player's own for the room in it (`has_room`).
 
 **Time.** The stores' walk (`PlacedFires._spoil_chest`) works the slots on in game time with nobody near, at the plain
 pace in every season (winter slows only spoiling), faster with bellows. `Placed.worked` tells of a station with something
