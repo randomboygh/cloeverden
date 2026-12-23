@@ -33,7 +33,7 @@ var _clock_frame := 0
 var _work_from := Vector3i.ZERO
 ## The act "hold" let its button go as a beast came near (_clip_act).
 var _let_go := false
-## The hour the act "days" shows, in days of the world (_pass_days).
+## The hour the act "days" shows, in days of the world by the sun (_pass_days).
 var _hour_shown := 0.0
 ## The frames of the run-up the walker walks before the first frame (see _take_pictures).
 const WALK_LEAD := 20
@@ -42,6 +42,12 @@ const RUN_UP_DRAWN := 12
 ## The shares of the act "days" its pace rises and falls away over (_pass_days).
 const DAYS_UP := 0.07
 const DAYS_DOWN := 0.18
+## How slow the act "days" goes as the sun crosses the horizon and how quick at midnight against noon, how far from the
+## horizon it is slowed, in days (_day_pace), and the parts of a frame its hour is summed over.
+const DAYS_LINGER := 0.15
+const DAYS_NIGHT := 1.5
+const DAYS_NEAR := 0.08
+const DAYS_PARTS := 24
 ## How long a shot waits for the fish of a run (`comes`), in frames, and how near the player they count, in world units.
 const COME_FRAMES := 5400
 const COME_NEAR := 9.0
@@ -532,15 +538,32 @@ func _pass_days(act: Array, i: int) -> void:
 	# so the hour shown is this sum, laid over the client's clock as the photo mode's is till the shot ends, and the
 	# sky is worked out at every frame, not ten times a second (Sky.SLOW_STEP).
 	if i == int(act[0]):
-		_hour_shown = main.clock.day + main.clock.time_of_day
-	_hour_shown += float(act[3]) * pace / frames
-	main.clock.set_look({&"day": floori(_hour_shown), &"time_of_day": fposmod(_hour_shown, 1.0)})
+		_hour_shown = main.clock.day + main.clock.sun_time()
+	var part := float(act[3]) * pace / frames / DAYS_PARTS / _day_pace_mean()
+	for k in DAYS_PARTS:
+		_hour_shown += part * _day_pace(_hour_shown)
+	main.clock.set_look({&"day": floori(_hour_shown), &"time_of_day": main.clock.time_at_sun(fposmod(_hour_shown, 1.0))})
 	main.sky.every_frame = i < int(act[1])
 	var body = main.host.player.vitals
 	body.satiety = float(act[4])
 	body.water = body.MAX
 	body.energy = body.MAX
 	body.health = body.most
+
+
+## The pace of the act "days" at hour `t` (days by the sun, which rises at 0.25 and sets at 0.75): slow as the sun crosses
+## the horizon, so that the light falls and comes back through some frames of the clip, not in one, and quicker by night.
+static func _day_pace(t: float) -> float:
+	var from_noon := absf(fposmod(t, 1.0) - 0.5)
+	return lerpf(DAYS_LINGER, DAYS_NIGHT if from_noon > 0.25 else 1.0, smoothstep(0.0, DAYS_NEAR, absf(from_noon - 0.25)))
+
+
+## What _day_pace is divided by for a day to take as long as at an even pace: the pace that comes to over a whole day.
+static func _day_pace_mean() -> float:
+	var took := 0.0
+	for k in 200:
+		took += 1.0 / _day_pace((k + 0.5) / 200.0)
+	return 200.0 / took
 
 
 ## The value of `keys` [[frame, value], ...] at frame `i`, eased from each to the next.

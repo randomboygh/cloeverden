@@ -139,7 +139,7 @@ Shot keys the weekly shots added:
 | `crew` {..., "fell", "name", "dress"} | the crew's lead named and dressed ([gear, looks]) fells the tree after `fell` swings, away from him (the logs with it) |
 | `acts` "hold" [near], "work" [dx, dy, dz], "take" [item], "turn" [facing] | the action button held through those frames and let go after the last, or as a beast comes within `near` cells (a bow drawn and shot, a strong blow, a rod cast or pulled); a finger held on the cell that many off the player's first place (the right tool comes to the hand by itself); an item taken from the bag into the hand; the player turned to that side ("s" the viewer) |
 | `acts` "go" [kind, dx, dz], "provoke" [kind], "lure" [kind, dx, dz] | the beasts of that kind walk to the spot that many cells off the player, or go for them; a fish that many cells off the float comes to the bait (each cell of its way under water at least two deep) |
-| `acts` "days" [days, satiety] | that many days fly by through those frames, eased at both ends, the player kept that full |
+| `acts` "days" [days, satiety] | that many days fly by through those frames, eased at both ends and slower at each sunrise and sunset, the player kept that full; the nights are alike with `moon` |
 | `looks_life` {...} | how far the looks that follow the life lived have come (`LooksLife`: beardy, face_days, hair_days, face_seen, hair_seen): with "days" they change inside the clip |
 | `walk_pace` [[frame, share], ...] | the walker's pace, a share of `walk`, eased from each frame to the next: walk, stop, walk on |
 | `holes` [[x, z], ...] | open holes in the ice that many cells off the player, who is stood on the ice or its shore |

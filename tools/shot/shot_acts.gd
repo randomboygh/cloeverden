@@ -228,9 +228,9 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			turned.append(one)
 		for i in 10:
 			if i == 4:
-				# A beast is drawn turned the way it last went (Creatures._went): a hair's breadth toward the player.
+				# A beast is drawn turned the way it last went by a pixel or more (Creatures._went): that much toward the player.
 				for one in turned:
-					one.pos.x += 0.02 * one.facing
+					one.pos.x += 0.08 * one.facing
 			await process_frame
 	if shot.has("flock"):
 		await _place_flock(shot)
