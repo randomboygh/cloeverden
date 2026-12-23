@@ -62,6 +62,7 @@ const LastLog := preload("res://src/client/ui/last_log.gd")
 const NextStep := preload("res://src/client/ui/next_step.gd")
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
+const PlayerCode := preload("res://src/client/net/player_code.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
 const ServerLink := preload("res://src/client/net/server_link.gd")
 const ContinueAs := preload("res://src/client/ui/continue_as.gd")
@@ -87,8 +88,15 @@ var _order_checked := false
 func _initialize() -> void:
 	_test_settings()
 	PlayerKey.path = "user://test_player.key"
-	DirAccess.remove_absolute(PlayerKey.path)
+	_forget_player()
 	_run()
+
+
+## This device is a new one: it has neither a key pair nor a code.
+func _forget_player() -> void:
+	for file: String in [PlayerKey.path, PlayerCode.path()]:
+		DirAccess.remove_absolute(file)
+	PlayerCode.forget()
 
 
 func _start() -> Node:
@@ -5776,8 +5784,7 @@ func _who_goes_on() -> void:
 	await _leave(main)
 	WorldStore.new(ROOT).erase()
 	# The rest of the run starts with no key, as a new device.
-	DirAccess.remove_absolute(PlayerKey.path)
-	PlayerKey._made = null
+	_forget_player()
 
 
 ## The world of folder `dir` and world.json `saved` with two characters of this device's player: the one played alone, two

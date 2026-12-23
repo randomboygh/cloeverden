@@ -1055,6 +1055,7 @@
 "[save_your_code_about]": "If this device is lost, the code brings your character back to servers."
 "[open_the_code]": "Open the code"
 "[code_was_changed]": "The code of this character was changed. Enter the new one: “Character → Character code”."
+"[character_is_new_here]": "This character has not been here yet. If you played here on another device, come in from it once and the code will work. To start here anew, press “Connect” again."
 
 # src/client/ui/continue_as.gd
 "[continue_as]": "Who goes on?"
@@ -4713,6 +4714,7 @@
 "[on_the_ban_list]": "on the ban list"
 "[not_on_the_list_of]": "not on the list of players"
 "[the_name_is_taken]": "the name is taken"
+"[by_a_code_given_up]": "by a character code that was changed"
 
 # src/server/server_bot.gd
 "[accepted_im_with_you]": "Accepted, I'm with you!"

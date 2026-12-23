@@ -1,9 +1,10 @@
 extends RefCounted
 ## What this device keeps of the servers it joined (plan/architecture/server.md, «Меню и
 ## экраны»), in `user://servers.cfg`: the servers joined lately with their names (the
-## «Присоединиться» screen lists them), what each last told of itself (facts) and what the cards of
-## servers last showed the player (seen), the players hidden in their worlds (hidden), the name the player goes by and the keys servers gave the player,
-## by address, before a player was known by their device's key (PlayerKey, OldKeys).
+## «Присоединиться» screen lists them), what each last told of itself (facts), by which code each met the player (met),
+## what the cards of servers last showed the player (seen), the players hidden in their worlds (hidden), the name the
+## player goes by and the keys servers gave the player, by address, before a player was known by their device's key
+## (PlayerKey, OldKeys).
 ## Also how an address typed by hand is read: `normalize` and `problem`.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -55,12 +56,16 @@ static func old_keys(url: String) -> Array[String]:
 static func remember(url: String, title: String) -> void:
 	var cfg := _read()
 	cfg.set_value("recent", url, [title, int(Time.get_unix_time_from_system())])
-	var all := recent_of(cfg)
-	for r: Dictionary in all.slice(RECENT):
-		cfg.erase_section_key("recent", r.url)
-		if cfg.has_section_key("facts", r.url):
-			cfg.erase_section_key("facts", r.url)
+	for r: Dictionary in recent_of(cfg).slice(RECENT):
+		_drop(cfg, r.url)
 	cfg.save(path)
+
+
+## Takes the server of `url` out of the recent ones, with what is kept of it as one of them.
+static func _drop(cfg: ConfigFile, url: String) -> void:
+	for part: String in ["recent", "facts", "met"]:
+		if cfg.has_section_key(part, url):
+			cfg.erase_section_key(part, url)
 
 
 ## The recent servers, the newest first: {url, title, at (unix seconds)} each.
@@ -84,9 +89,7 @@ static func recent_of(cfg: ConfigFile) -> Array[Dictionary]:
 static func forget(url: String) -> void:
 	var cfg := _read()
 	if cfg.has_section_key("recent", url):
-		cfg.erase_section_key("recent", url)
-		if cfg.has_section_key("facts", url):
-			cfg.erase_section_key("facts", url)
+		_drop(cfg, url)
 		cfg.save(path)
 
 
@@ -115,11 +118,12 @@ static func not_met(name: String) -> Array[Dictionary]:
 	return recent_of(cfg).filter(func(r: Dictionary) -> bool: return str(cfg.get_value("met", r.url, "")) != name.left(MET))
 
 
-## Keeps that the server of `url` has met the player by the key named `name`.
+## Keeps that the server of `url`, one of the recent ones, has met the player by the key named `name`.
 static func set_met(url: String, name: String) -> void:
 	var cfg := _read()
-	cfg.set_value("met", url, name.left(MET))
-	cfg.save(path)
+	if cfg.has_section_key("recent", url) and cfg.get_value("met", url, "") != name.left(MET):
+		cfg.set_value("met", url, name.left(MET))
+		cfg.save(path)
 
 
 ## What the card of the server of `url` last showed the player (ServerCard.stamp), "" when it never did: the card comes

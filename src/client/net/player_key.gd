@@ -101,15 +101,17 @@ static func prepare() -> bool:
 	return WorkerThreadPool.is_task_completed(_task) and mine() != null
 
 
-## Puts the pair written in `text` (PEM) in the place of this device's; "" for none: a new one is made when it is wanted
-## (another character goes on here, PlayerCode).
-static func put(text: String) -> void:
+## Forgets the pair made while the game runs: its file was wiped (PlayerCode.forget).
+static func forget() -> void:
 	_made = null
+
+
+## Puts the pair written in `text` (PEM) in the place of this device's: the one a character set aside came with (PlayerCode).
+static func put(text: String) -> void:
 	var key := _of_text(text)
 	if key != null:
+		_made = key
 		_write(key)
-	elif FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
 
 
 static func _read() -> CryptoKey:

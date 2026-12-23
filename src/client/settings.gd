@@ -11,6 +11,8 @@ extends "res://src/client/settings_playtest.gd"
 ## «Тестирование»: tools, the test server, the test world, wiping); each part calls only
 ## itself and the parts before it, and callers preload this one.
 
+const PlayerCode := preload("res://src/client/net/player_code.gd")
+
 
 ## Reads the data of the world's mods again and puts it into the game (ModReload).
 func reload_mods() -> void:
@@ -138,13 +140,14 @@ func reset_test_world(options := {}, seed_value := WorldStore.TEST_SEED) -> void
 
 
 ## Forgets everything the game keeps on this device (the worlds with their maps and
-## markers, the settings) and starts again as on the first start, from the main menu,
+## markers, the settings, who the player is to servers) and starts again as on the first start, from the main menu,
 ## without saving the world being played first: the saves under way end before their folders go, and none comes after.
 func wipe_all() -> void:
 	game.save.settle()
 	game.save.active = false
 	game.map_keeper.stop()
 	wipe_data()
+	PlayerCode.forget()
 	game.restart(false)
 
 

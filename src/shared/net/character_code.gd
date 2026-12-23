@@ -2,8 +2,11 @@ extends RefCounted
 ## The code of a character (decision 281, docs/systems/network/identity.md): sixteen symbols, and whoever has them is that
 ## character on every server. The code is not looked up anywhere: a key pair on the curve P-256 is worked out of it
 ## (`key_of`), the same on every device, a server knows the character by the hash of the public half (`name_of`) and the
-## game proves by a signature that it holds the private one (`sign`, `signed`). So a code works on a new device with
+## game proves by a signature that it holds the private one (`show`, `holds`). So a code works on a new device with
 ## nothing kept for it on a server, and a server learns nothing it could come in with elsewhere.
+##
+## A code given up for another one signs that the other follows it (`moved`), so a server that knows the character by the
+## old one lets them go on by the new (`before`).
 ##
 ## Fifteen symbols are random (68 bits), the last one is their check: a wrong symbol, or two in each other's place, are told
 ## at once. Who knows a public half could try codes against it, so a code becomes a key only after STRETCH bytes of
@@ -27,6 +30,8 @@ const STRETCH := 1 << 20
 ## Bytes of the public half as a server is told it (a point of the curve: 4, x, y), and the most a signature takes.
 const PUBLIC := 65
 const SIGNATURE := 80
+## Codes given up that are told to a server, the last ones, at most.
+const MOVES := 16
 
 ## The bytes round the private and the public half in their files (DER): written here, not read from what a socket sent.
 static var _private_head := "30310201010420".hex_decode()
@@ -44,6 +49,22 @@ static func make() -> String:
 			# The bytes past the last whole number of alphabets would make its first symbols likelier.
 			if b < 256 - 256 % n and code.length() < LENGTH - 1:
 				code += SYMBOLS[b % n]
+	return code + _check(code)
+
+
+## The code of the character that servers know by the key pair of a device alone (Seal; games before protocol 31): worked
+## out of the pair, so the device's own file of saves gives the same one again wherever it is taken in. The signature of a
+## fixed text is the same each time (PKCS#1 v1.5), and only the private half makes it.
+static func of_device(pair: CryptoKey) -> String:
+	var n := SYMBOLS.length()
+	var secret := _crypto.sign(HashingContext.HASH_SHA256, _hash("the first code of a character".to_ascii_buffer()), pair)
+	var code := ""
+	var turn := 0
+	while code.length() < LENGTH - 1:
+		for b in _hash(secret + PackedByteArray([turn])):
+			if b < 256 - 256 % n and code.length() < LENGTH - 1:
+				code += SYMBOLS[b % n]
+		turn += 1
 	return code + _check(code)
 
 
@@ -82,6 +103,11 @@ static func read(text: String) -> String:
 	return code if _check(code) == code[LENGTH - 1] else ""
 
 
+## Whether `code` is one as `make` writes it.
+static func is_code(code: String) -> bool:
+	return code != "" and read(code) == code
+
+
 ## `code` as it is shown and copied: in groups.
 static func shown(code: String) -> String:
 	var groups := PackedStringArray()
@@ -92,7 +118,7 @@ static func shown(code: String) -> String:
 
 ## The key pair of `code`, null when it is none.
 static func key_of(code: String) -> CryptoKey:
-	if read(code) != code:
+	if not is_code(code):
 		return null
 	# The code over and over, STRETCH bytes of it: each block hashed goes on from the one before.
 	var many := code.to_ascii_buffer()
@@ -133,20 +159,78 @@ static func name_of(half: PackedByteArray) -> String:
 	return Seal.name_of(half)
 
 
+## What ENTER carries of the character: [the public half, its signature of this very connection, the codes given up for this
+## one (`moves`: [public half, signature of `moved`] each, the oldest first), whether the code was `entered` on this device,
+## so what a server knows the device by is another character's, whether a server that has not met the code is to say so
+## before it makes a new character (`asks`, Protocol.WHY_NEW)]. The connection is named by what only its two ends know
+## (Seal), so a server cannot show it to another as its own.
+static func show(seal: Seal, key: CryptoKey, moves: Array = [], entered := false, asks := false) -> Array:
+	var half := public_of(key)
+	return [half, sign_words(key, _coming(seal, half)), moves.slice(-MOVES), entered, asks]
+
+
+## Whether `v` has the shape `show` gives.
+static func is_shown(v: Variant) -> bool:
+	return v is Array and v.size() == 5 and is_public(v[0]) and _is_signature(v[1]) and v[2] is Array and v[2].size() <= MOVES \
+		and v[2].all(func(m: Variant) -> bool: return m is Array and m.size() == 2 and is_public(m[0]) and _is_signature(m[1])) \
+		and v[3] is bool and v[4] is bool
+
+
+## Whether who sent `shown` over the connection of `seal` holds the code it names.
+static func holds(seal: Seal, shown: Array) -> bool:
+	return signed(shown[0], _coming(seal, shown[0]), shown[1])
+
+
+## The names (name_of) of the codes given up for the one `shown` which `known` says the server has met, the last one first;
+## a chain is followed back as far as its signatures are right.
+static func before(shown: Array, known: Callable) -> Array[String]:
+	var moves: Array = shown[2]
+	var names := moves.map(func(m: Array) -> String: return name_of(m[0]))
+	var first := 0
+	while first < moves.size() and not known.call(names[first]):
+		first += 1
+	var out: Array[String] = []
+	var follows: PackedByteArray = shown[0]
+	for i in range(moves.size() - 1, first - 1, -1):
+		if not signed(moves[i][0], moved(moves[i][0], follows), moves[i][1]):
+			break
+		if known.call(names[i]):
+			out.append(names[i])
+		follows = moves[i][0]
+	return out
+
+
+## What the code of public half `half` signs to say that the one of `follows` comes after it.
+static func moved(half: PackedByteArray, follows: PackedByteArray) -> PackedByteArray:
+	return "moved".to_ascii_buffer() + half + follows
+
+
+## What the holder of the code of `half` signs to come in over the connection of `seal`.
+static func _coming(seal: Seal, half: PackedByteArray) -> PackedByteArray:
+	return "coming".to_ascii_buffer() + seal.mark("character", "") + half
+
+
 ## The signature of `words` by the owner of `key`.
-static func sign(key: CryptoKey, words: PackedByteArray) -> PackedByteArray:
+static func sign_words(key: CryptoKey, words: PackedByteArray) -> PackedByteArray:
 	return _crypto.sign(HashingContext.HASH_SHA256, _hash(words), key)
 
 
 ## Whether the owner of the public half signed `words` with `signature`.
 static func signed(half: Variant, words: PackedByteArray, signature: Variant) -> bool:
-	if not is_public(half) or not signature is PackedByteArray or signature.is_empty() or signature.size() > SIGNATURE:
+	if not is_public(half) or not _is_signature(signature):
 		return false
 	var key := CryptoKey.new()
-	if key.load_from_string("-----BEGIN PUBLIC KEY-----\n%s\n-----END PUBLIC KEY-----\n"
-			% Marshalls.raw_to_base64(_public_head + half), true) != OK:
-		return false
-	return _crypto.verify(HashingContext.HASH_SHA256, _hash(words), signature, key)
+	# Bytes that are no point of the curve are a stranger's doing, no error of the game's: the engine says nothing of them.
+	var loud := Engine.print_error_messages
+	Engine.print_error_messages = false
+	var err := key.load_from_string("-----BEGIN PUBLIC KEY-----\n%s\n-----END PUBLIC KEY-----\n"
+		% Marshalls.raw_to_base64(_public_head + half), true)
+	Engine.print_error_messages = loud
+	return err == OK and _crypto.verify(HashingContext.HASH_SHA256, _hash(words), signature, key)
+
+
+static func _is_signature(v: Variant) -> bool:
+	return v is PackedByteArray and not v.is_empty() and v.size() <= SIGNATURE
 
 
 static func _hash(bytes: PackedByteArray) -> PackedByteArray:
