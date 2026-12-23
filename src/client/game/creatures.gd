@@ -36,6 +36,8 @@ const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const PlayerScript := preload("res://src/client/view/player.gd")
 const SpriteShader := preload("res://shaders/sprite.gdshader")
+const SoftShader := preload("res://shaders/sprite_soft.gdshader")
+const FlockShades := preload("res://src/client/view/flock_shades.gd")
 const UnderwaterShader := preload("res://shaders/sprite_water.gdshader")
 const Wildlife := preload("res://src/shared/game/wildlife.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -142,6 +144,12 @@ const BLOW_HEIGHT := 0.3
 const WAVE := 0.9
 const GLIDE_ROUND := 5.0
 const OCTANT_KEEP := 0.62
+## Higher than SHARP_UNDER over the ground (world units) it goes out of focus, BLUR_RISE pixels a unit, BLUR_MOST at most.
+const SHARP_UNDER := 0.8
+const BLUR_RISE := 0.75
+const BLUR_MOST := 2.6
+## How fast the height over the ground it is drawn for follows its own (world units a second): over a tree or a wall it jumps.
+const OVER_EASE := 5.0
 ## Its feet touch the water every so many world units of its way while it brakes over it or runs on it to rise.
 const FEET_STEP := 0.4
 ## Half the width of the player's figure and its height (world units): one flying over it hides its silhouette.
@@ -278,6 +286,21 @@ class Wings:
 	## Half the height of a frame, in world units: the bird is in its middle.
 	var half := 0.0
 	var mats: Array = []
+	## The shadows of those high in the air.
+	var shades: FlockShades
+
+	## Frame `shown` in the picture: its place and size.
+	func uv(shown: int) -> Vector4:
+		var size := Vector2(1.0 / frames, 0.5 / WAYS)
+		return Vector4((shown % frames) * size.x, (shown / frames) * size.y, size.x, size.y)
+
+	## The picture of one bird out of focus (sprite_soft.gdshader): each has its own, as each is at a height of its own.
+	func soft() -> ShaderMaterial:
+		var m := PlayerScript.sprite_material(SoftShader, tex)
+		m.set_shader_parameter("depth_lift", half)
+		# Over the shadows and all that lies on the water.
+		m.render_priority = 3
+		return m
 
 	func material(shown: int) -> ShaderMaterial:
 		if mats[shown] == null:
@@ -302,6 +325,12 @@ class Look:
 	var octant := 0
 	## Where its feet touched the water last (world xz).
 	var feet := Vector2.INF
+	## How high over the ground it is drawn as (world units, under 0 not known yet), and its picture out of focus while it is
+	## drawn by it (Wings.soft, `blurred`), blurred by so many pixels.
+	var over := -1.0
+	var soft: ShaderMaterial = null
+	var blurred := false
+	var blur := 0.0
 	var sprite: MeshInstance3D
 	var view := SIDE
 	## 1 facing right on the screen, -1 left (the side view mirrored).
@@ -380,6 +409,11 @@ var perf
 var effects
 ## The player's figure (Player): a bird flying over it hides its silhouette (Player.flown_over).
 var player
+## The sky (Sky): the light the shadows of the birds high in the air fall by.
+var sky
+## The kinds with a picture of their flight (Wings), and whether their shadows were begun this frame.
+var _winged: Array[Wings] = []
+var _shading := false
 ## kind -> its Kind: the picture, frames and materials of each species.
 var looks := {}
 var _sprites := {}
@@ -453,6 +487,9 @@ func relook() -> void:
 
 func _build_looks() -> void:
 	looks = {}
+	for w in _winged:
+		w.shades.queue_free()
+	_winged.clear()
 	for kind in AiRules.SPECIES:
 		if kind == AiRules.HUMAN:
 			continue
@@ -488,6 +525,9 @@ func _build_looks() -> void:
 		k.idle_anim = spec.get("idle_anim", false) == true
 		if String(spec.get("aloft", "")) != "":
 			k.wings = _wings_of(spec)
+			if k.wings != null:
+				_winged.append(k.wings)
+				add_child(k.wings.shades)
 		for t in maxi(k.tints.size(), k.breeds):
 			var list := []
 			list.resize(k.wools * k.views * k.frames)
@@ -514,12 +554,13 @@ static func _wings_of(spec: Dictionary) -> Wings:
 	w.mesh = PixelView.sprite_mesh(w.tex.get_width() / w.frames, high)
 	w.half = high * 0.5 / PixelView.PIXELS_PER_UNIT
 	w.mats.resize(w.frames * Wings.WAYS)
+	w.shades = FlockShades.new(w.tex, w.frames, Wings.WAYS * 2)
 	return w
 
 
 ## Draws `a`, a bird of the flocks in the air, by its picture of the flight `w`: the way it goes on the screen, its wings
 ## beating a little after those of the bird ahead of it, still as it glides down, its feet out as it comes to the water.
-func _show_aloft(a, look: Look, w: Wings, now: float) -> void:
+func _show_aloft(a, look: Look, w: Wings, now: float, delta: float) -> void:
 	if not look.aloft:
 		look.aloft = true
 		look.sprite.mesh = w.mesh
@@ -548,9 +589,20 @@ func _show_aloft(a, look: Look, w: Wings, now: float) -> void:
 	var turned := look.octant in [3, 4, 5]
 	var row: int = [0, 1, 2, 1, 0, 3, 4, 3][look.octant]
 	var shown := row * w.frames + frame
+	_focus(a, look, w, delta)
 	if shown != a.frame:
 		a.frame = shown
-		look.sprite.material_override = w.material(shown)
+		if look.blurred:
+			look.soft.set_shader_parameter("frame_uv", w.uv(shown))
+			look.sprite.material_override = look.soft
+		else:
+			look.sprite.material_override = w.material(shown)
+	if look.blurred:
+		if not _shading:
+			_shading = true
+			for all in _winged:
+				all.shades.begin(sky, world)
+		w.shades.add(a.pos, look.over, frame, row + Wings.WAYS, turned)
 	var sx := -1.0 if turned else 1.0
 	if sx != look.flip:
 		look.flip = sx
@@ -560,9 +612,32 @@ func _show_aloft(a, look: Look, w: Wings, now: float) -> void:
 		_flown_over = absf(by.x) < w.half + FIGURE.x and by.y < w.half and by.y > -w.half - FIGURE.y
 
 
+## Bird `a` high over the ground is drawn out of focus, the more the higher, and casts no sharp shadow (FlockShades).
+func _focus(a, look: Look, w: Wings, delta: float) -> void:
+	if sky == null:
+		return
+	var high: float = a.pos.y - FlockShades.ground_at(world, a.pos.x, a.pos.z)
+	look.over = high if look.over < 0.0 else move_toward(look.over, high, OVER_EASE * delta)
+	var blur := clampf((look.over - SHARP_UNDER) * BLUR_RISE, 0.0, BLUR_MOST)
+	if (blur > 0.0) != look.blurred:
+		look.blurred = blur > 0.0
+		a.frame = -1
+		look.sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if look.blurred else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if look.blurred and look.soft == null:
+			look.soft = w.soft()
+		look.blur = -1.0
+	if look.blurred and absf(blur - look.blur) > 0.05:
+		look.blur = blur
+		look.soft.set_shader_parameter("blur", blur)
+
+
 ## `a` came down: drawn by its own picture again.
 func _landed(a, look: Look) -> void:
 	look.aloft = false
+	look.over = -1.0
+	if look.blurred:
+		look.blurred = false
+		look.sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	look.sprite.mesh = looks[a.kind].mesh
 	a.frame = -1
 	look.flip = 0.0
@@ -614,7 +689,7 @@ func _process(delta: float) -> void:
 			continue
 		var wings: Wings = looks[a.kind].wings
 		if wings != null and a.flying:
-			_show_aloft(a, look, wings, now)
+			_show_aloft(a, look, wings, now, delta)
 			continue
 		if look.aloft:
 			_landed(a, look)
@@ -629,6 +704,10 @@ func _process(delta: float) -> void:
 			look.sprite.scale.x = sx
 	if player != null:
 		player.flown_over = _flown_over
+	for w in _winged:
+		if _shading or w.shades.visible:
+			w.shades.finish()
+	_shading = false
 	if not _blows.is_empty() or not _flinching.is_empty():
 		_flinch_step(delta)
 	if not _dying.is_empty() or not _fallen.is_empty():

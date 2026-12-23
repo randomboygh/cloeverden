@@ -10,8 +10,8 @@
   mark: birds
   flocks: [goose, crane, swan]
   flies: north
-  flock_every: 170
-  flock_lands: 0.4
+  flocks_a_day: [0, 2]
+  flock_lands: 0.5
 - id: flight_south
   title: "[animals.phenomena.flight]"
   news: "[animals.phenomena.flight_south.news]"
@@ -23,5 +23,5 @@
   mark: birds
   flocks: [goose, crane, swan]
   flies: south
-  flock_every: 170
-  flock_lands: 0.4
+  flocks_a_day: [0, 2]
+  flock_lands: 0.5

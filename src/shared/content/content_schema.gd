@@ -1476,7 +1476,7 @@ const SCHEMAS := {
 		"shoal": {"type": "list", "of": "int", "len": 2, "min": 1, "default": [5, 8]},
 		"flocks": {"type": "list", "of": "ref:creatures", "soft": true, "default": [], "rel": "brings"},
 		"flies": {"type": "enum", "values": ["north", "south"], "default": "south"},
-		"flock_every": {"type": "float", "min": 5.0, "max": 3600.0, "default": 180.0},
+		"flocks_a_day": {"type": "list", "of": "int", "len": 2, "min": 0, "max": 24, "default": [0, 2]},
 		"flock_lands": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.4},
 		"cover": {"type": "list", "of": "float", "len": 2, "min": 0.0, "max": 1.0, "default": [0.1, 0.97]},
 		"twos": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.6},

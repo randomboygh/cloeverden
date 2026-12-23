@@ -1,8 +1,8 @@
 extends "res://src/shared/game/wildlife_run.gd"
 ## Wildlife, the flight of the flocks: the birds a rare phenomenon brings overhead (its record's `flocks`, Phenomena; geese,
-## cranes and swans going north in spring and south in autumn). While it runs, a wedge of them comes over each of the
-## people now and then from beyond their screen, goes over by a line that is no one's but its own and is gone. Some come
-## down: onto water near the way (a kind that swims) or onto open grass, rest there a while as any bird of their kind, and
+## cranes and swans going north in spring and south in autumn). While it runs, a wedge of them comes over the people nought
+## to two times a day (its `flocks_a_day`, the same times for everyone) from beyond their screens, goes over by a line that
+## is no one's but its own and is gone; of the kinds one of those whose land it is (a creature's `biomes`). Some come down: onto water near the way (a kind that swims) or onto open grass, rest there a while as any bird of their kind, and
 ## rise together, when they have rested or when one of them takes fright, to go on their way. They are beside the numbers
 ## of the land, as the fish of a run.
 
@@ -11,6 +11,18 @@ const FLOCK_LOOK := 1.0
 ## A wedge starts so far from the one it goes over (world units), its line passes them no farther than FLOCK_ASIDE, and it
 ## is gone past FLOCK_KEEP from everyone.
 const FLOCK_FROM := 46.0
+## The flocks of a day come between these shares of it: from the dawn till late in the evening, the last of them by the moon.
+const FLOCK_HOURS := Vector2(0.24, 0.96)
+## On the day the phenomenon begins one comes for certain, or on the next when less than this of the day is left.
+const FLOCK_FIRST := 0.2
+## A look so much later than the last one (days) finds them gone by: a night slept through.
+const FLOCK_MISSED := 0.02
+## People this near one another (world units) have one flock, not one each; one so far under the ground has none.
+const FLOCK_SHARED := 24.0
+const FLOCK_UNDER := 6.0
+## While the playtest page holds the phenomenon (Calendar.PINNED) one comes every so many seconds, the first of them so soon.
+const FLOCK_PINNED := 90.0
+const FLOCK_PINNED_FIRST := 3.0
 const FLOCK_ASIDE := 4.0
 const FLOCK_KEEP := 52.0
 ## The way it goes differs from straight north or south by so much at most (radians).
@@ -27,9 +39,9 @@ const FLOCK_RISE := 1.6
 ## A bird comes down over the last so many units of its way, slowing to this share of its speed; over the last BRAKE_LEN it
 ## brakes, its feet out, and over the last SKID_LEN they are on the ground or in the water and it all but stops. How far its
 ## place is from the one it had in the wedge, at most, so they come down in no order.
-const DOWN_LEN := 17.0
+const DOWN_LEN := 15.0
 const DOWN_SLOW := 0.5
-const DOWN_CURVE := 1.35
+const DOWN_CURVE := 1.1
 const BRAKE_LEN := 2.1
 const SKID_LEN := 1.1
 const SKID_SLOW := 0.16
@@ -82,8 +94,9 @@ class Flock:
 
 
 var flocks: Array = []
-## Seconds till the next flock over each of the people, by their instance.
-var _due := {}
+## By a phenomenon's id: when its flocks were looked at last (Clock.now), and the seconds till the next one of one held.
+var _flown := {}
+var _held := {}
 var _flock_wait := 0.0
 
 
@@ -105,22 +118,66 @@ func step_flocks(delta: float) -> void:
 				_remove(a)
 			flocks.erase(f)
 	if on.is_empty():
-		_due.clear()
+		_flown.clear()
+		_held.clear()
 		return
 	for p: Array in on:
-		var record := Phenomena.get_record(p[0])
-		for who in people:
-			var id: int = who.get_instance_id()
-			_due[id] = float(_due.get(id, rng.randf_range(0.1, 0.5) * record.flock_every)) - FLOCK_LOOK
-			if _due[id] <= 0.0:
-				_due[id] = record.flock_every * rng.randf_range(0.7, 1.3)
-				send_flock(record, who)
+		if _flock_due(Phenomena.get_record(p[0]), p[1]):
+			for who in _watchers():
+				send_flock(Phenomena.get_record(p[0]), who)
+
+
+## Whether a flock of `record`, begun at share `began` of the season, comes now: its time of the day passed since the last look.
+func _flock_due(record: Dictionary, began: float) -> bool:
+	if began == clock.calendar.PINNED:
+		_held[record.id] = float(_held.get(record.id, FLOCK_PINNED_FIRST)) - FLOCK_LOOK
+		if _held[record.id] > 0.0:
+			return false
+		_held[record.id] = FLOCK_PINNED
+		return true
+	var now: float = clock.now()
+	var last: float = _flown.get(record.id, now)
+	_flown[record.id] = now
+	if now <= last or now - last > FLOCK_MISSED:
+		return false
+	var start: float = now - (clock.season_part() - began) * clock.season_days
+	var day := floori(now)
+	var first := day == floori(start) and 1.0 - fposmod(start, 1.0) >= FLOCK_FIRST \
+		or day == floori(start) + 1 and 1.0 - fposmod(start, 1.0) < FLOCK_FIRST
+	for t: float in flights_of(record, gen.world_seed if gen != null else 0, day, 1 if first else 0, start - day):
+		if day + t > last and day + t <= now:
+			return true
+	return false
+
+
+## When the flocks of `record` come on day `day` in the world of `seed_value`, as shares of it: as many as its `flocks_a_day`
+## says and no fewer than `least`, none before `from_`, each in a part of the day of its own.
+static func flights_of(record: Dictionary, seed_value: int, day: int, least := 0, from_ := 0.0) -> PackedFloat32Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed_value, record.id, day])
+	var n := maxi(least, r.randi_range(record.flocks_a_day[0], record.flocks_a_day[1]))
+	var out := PackedFloat32Array()
+	for i in n:
+		out.append(lerpf(maxf(FLOCK_HOURS.x, from_), FLOCK_HOURS.y, (i + r.randf()) / n))
+	return out
+
+
+## Those of the people a flock comes over: one of each FLOCK_SHARED near one another, none deep under the ground.
+func _watchers() -> Array:
+	var out := []
+	for who in people:
+		var p := Vector2(who.position.x, who.position.z)
+		if who.position.y > ground(p.x, p.y) - FLOCK_UNDER \
+				and not out.any(func(o) -> bool: return Vector2(o.position.x, o.position.z).distance_to(p) < FLOCK_SHARED):
+			out.append(who)
+	return out
 
 
 ## Sends a flock of phenomenon `record` over `who`; `kind` and `n` are drawn when not given, and whether it comes down.
 func send_flock(record: Dictionary, who, kind := "", n := 0, lands := -1) -> Flock:
-	var kinds: Array = record.flocks.filter(func(k: String) -> bool: return AiRules.SPECIES.has(k))
-	if kinds.is_empty():
+	var land: int = world.biome_at(floori(who.position.x / CELL), floori(who.position.z / CELL))
+	var kinds: Array = record.flocks.filter(func(k: String) -> bool: return AiRules.SPECIES.has(k) and lives_in(AiRules.SPECIES[k], land) > 0.0)
+	if kinds.is_empty() and kind == "":
 		return null
 	var f := Flock.new()
 	f.run = record.id
@@ -250,8 +307,9 @@ func _can_rest(spec: Dictionary, p: Vector2) -> bool:
 		return false
 	if spec.swims:
 		return water_top(p.x, p.y) > -INF and water_room(p.x, p.y) >= CELL * 0.8
+	# The land as it grew: no roof, no floor.
 	var y: int = world.surface_y(x, z)
-	return y > 0 and world.leaf_col(x, z) >> y == 0
+	return y > 0 and world.leaf_col(x, z) >> y == 0 and world.wild_top(x, z) == y - 1
 
 
 ## Flock `f` breaks its wedge to come down: each bird is given a place of its own on the water round the flock's, nearer
