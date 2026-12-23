@@ -21,7 +21,7 @@ const Starts := preload("res://src/shared/content/starts.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
 ## The classes of tools whose work in the world the engine knows (see can_dig and the rest).
-const WORLD_KINDS := ["axe", "pickaxe", "shovel", "sword", "scythe", "rod", "hoe", "sickle", "can", "ice", "net", "pan"]
+const WORLD_KINDS := ["axe", "pickaxe", "shovel", "sword", "scythe", "rod", "leister", "hoe", "sickle", "can", "ice", "net", "pan"]
 ## The `hardness` of ground to dig with a shovel that bare hands and a pickaxe dig too; harder ground (volcanic ash)
 ## takes a shovel of that power.
 const SOFT := 1
@@ -203,6 +203,11 @@ static func can_fish(t: Dictionary) -> bool:
 	return t.get("tool", "") == "rod"
 
 
+## Whether tool `t` is thrust into shallow water at the fish there (WorldActions.thrust): a leister, a fish spear.
+static func spears_fish(t: Dictionary) -> bool:
+	return t.get("tool", "") == "leister"
+
+
 ## Whether tool `t` cuts holes in the ice of frozen water (Ice): an ice pick, an auger.
 static func cuts_ice(t: Dictionary) -> bool:
 	return t.get("tool", "") == "ice"
@@ -338,7 +343,7 @@ static func hits_to(toughness: float, power: int) -> int:
 ## interface, so what the skill does and what the player is told agree.
 const ROLE_OF := {
 	"hand": "", "axe": "chop", "pickaxe": "dig", "shovel": "dig", "scythe": "gather", "knife": "hunt",
-	"needle": "craft", "sword": "hunt", "spear": "hunt", "bow": "hunt", "sling": "hunt", "rod": "fish",
+	"needle": "craft", "sword": "hunt", "spear": "hunt", "bow": "hunt", "sling": "hunt", "rod": "fish", "leister": "fish",
 	"ice": "fish", "hoe": "farm", "sickle": "farm", "can": "farm", "pan": "dig",
 }
 

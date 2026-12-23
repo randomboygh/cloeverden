@@ -626,6 +626,13 @@
   mini: "#bfe2a87a787861a0889cc8997fab84cc9f6fbfddd9b277577cba9be1f0ed2f5a4e57adae4e765d3d929b2c8190605743:7777363000447777920300321111923330045996b2333004aabb24333004ddbb23333303edbd88333303edeedcfc3300eeda7755f400eedcf5554300dbbbb2ac4000dedbaaacac00eedd222c4330ddee88830330eedeb2833331eeed28833345eeddb243334aeeed22833330"
   ways:
     - {event: fished, item: animals:salmon}
+    - {event: fished, item: animals:spawning_sockeye}
+    - {event: fished, item: animals:spawning_atlantic}
+    - {event: fished, item: animals:spawning_pink}
+    - {event: fished, item: animals:roe_sockeye}
+    - {event: fished, item: animals:roe_atlantic}
+    - {event: fished, item: animals:roe_pink}
+    - {event: phenomenon, phenomenon: animals:salmon_run, parts: 4}
 - id: cod
   title: "[core.cards.cod]"
   description: "[core.cards.cod.about]"

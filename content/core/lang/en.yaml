@@ -341,7 +341,7 @@
 "[core.skills.hunting.about]": "Animals with weapons and bare hands. Strikes faster and harder, misses less, stalks closer to the wary; butchering sometimes gives more meat; opens the snare."
 "[core.skills.hunting.grows]": "From strikes at animals, each second of a blow a point, and 30 points for each beast killed."
 "[core.skills.fishing]": "Fishing"
-"[core.skills.fishing.about]": "Fish with a rod. Bites come sooner, sometimes pulls out two; opens the fish trap, the winter rod and the ice auger."
+"[core.skills.fishing.about]": "Fish with a rod and a fish spear. Bites come sooner, sometimes pulls out two, the fish spear misses less; opens the fish trap, the winter rod and the ice auger."
 "[core.skills.fishing.grows]": "From the line in the water, a quarter of a point a second (up to 40 seconds a cast), and 20 points for each fish caught."
 "[core.skills.swimming]": "Swim"
 "[core.skills.swimming.about]": "Grows while you swim or row. Swims faster and tires less in the water."
@@ -435,6 +435,9 @@
 # content/tools/fishing_rod/data/items.yaml
 "[tool.rod]": "fishing rod"
 
+# content/tools/leister/data/items.yaml
+"[tool.leister]": "fish spear"
+
 # content/animals/insects/data/items.yaml
 "[tool.net]": "insect net"
 "[tool.pan]": "gold pan"
@@ -483,6 +486,7 @@
 
 # content/animals/fish/data/items.yaml
 "[group.fish]": "Fish (any)"
+"[group.roe_fish]": "Salmon with roe (any)"
 
 # content/plants/blueberry/data/items.yaml
 "[group.berries]": "Berries (any)"
@@ -1437,6 +1441,8 @@
 "[field.items.tool.about]": "What work it does (axe, pickaxe…)"
 "[field.items.groups]": "Groups"
 "[field.items.groups.about]": "Groups it belongs to (fish, berries…): a recipe asking for any of a group takes it"
+"[field.items.kept_back]": "Taken last"
+"[field.items.kept_back.about]": "A recipe that takes any of its group takes this one only when the others run out"
 "[field.items.power]": "Power"
 "[field.items.power.about]": "The tool's strength against hardness"
 "[field.items.area]": "Area"
@@ -2055,6 +2061,8 @@
 "[field.creatures.hurt.about]": "Frames of its flinch at a blow"
 "[field.creatures.death]": "Death frames"
 "[field.creatures.death.about]": "Frames of its death; it lies on the last until its carcass is taken"
+"[field.creatures.leap]": "Leap frames"
+"[field.creatures.leap.about]": "Frames of its leap out of the water, of a fish on a run"
 "[field.creatures.idle_anim]": "Idle as one animation"
 "[field.creatures.idle_anim.about]": "Its idle frames play through in order now and then, not one at random"
 "[field.creatures.flies]": "Flies"
@@ -2079,6 +2087,10 @@
 "[field.creatures.bites.about]": "The parts of the day a fish bites in (none: any)"
 "[field.creatures.off_hours]": "Off hours"
 "[field.creatures.off_hours.about]": "How often it bites out of its hours"
+"[field.creatures.eager]": "Eager"
+"[field.creatures.eager.about]": "How many times oftener than other fish it comes to a float or a fish trap"
+"[field.creatures.speared]": "Fish spear hits"
+"[field.creatures.speared.about]": "The chance a fish spear takes this fish in shallow water or in its leap (more with the fishing skill)"
 "[field.creatures.flight]": "Flight"
 "[field.creatures.flight.about]": "Height a flyer keeps"
 "[field.creatures.coat]": "Coat"
@@ -2712,7 +2724,7 @@
 "[field.skills.carry]": "Carrying"
 "[field.skills.carry.about]": "Kilograms added to the carrying limit at the last level, an even share at each"
 "[field.skills.aim]": "Aim"
-"[field.skills.aim.about]": "Share of a shot's misses taken off at the last level"
+"[field.skills.aim.about]": "Share of the misses (a shot's, a fish spear's) taken off at the last level"
 "[field.skills.mend]": "Healing"
 "[field.skills.mend.about]": "Share by which medicines heal more at the last level"
 "[field.skills.cure]": "Curing"
@@ -3073,6 +3085,12 @@
 "[field.phenomena.news.about]": "The line told on its first day to those who have been in such a land (a key)"
 "[field.phenomena.mark]": "Mark"
 "[field.phenomena.mark.about]": "The picture on the maps over the known lands it runs in"
+"[field.phenomena.runs]": "Run"
+"[field.phenomena.runs.about]": "The fish that come up the rivers of its lands while it lasts, each up those of its own biomes"
+"[field.phenomena.run_most]": "Fish by a player"
+"[field.phenomena.run_most.about]": "How many of them are about by one player at its height"
+"[field.phenomena.shoal]": "Shoal"
+"[field.phenomena.shoal.about]": "How many of them come at once, from and to"
 "[field.phenomena.cover]": "Cover"
 "[field.phenomena.cover.about]": "The share of the grass cells with one of its plants: in the gaps, then in the thick"
 "[field.phenomena.twos]": "By twos"
@@ -4874,6 +4892,8 @@
 "[sea_water_is_salty_you]": "Sea water is salty: you can't drink it"
 "[not_thirsty]": "Not thirsty"
 "[a_rod_is_cast_into]": "A rod is cast into water: come closer to it"
+"[a_fish_spear_is_thrust]": "A fish spear strikes fish in shallow water: come right up to it or wade in"
+"[the_fish_dodged]": "The fish dodged"
 "[no_fish_to_be_seen]": "No fish to be seen near the float"
 "[without_bait_bites_are_rare]": "Without bait bites are rare: needs “%s”"
 "[cut_a_hole_in_the]": "Cut a hole in the ice nearby to fish"
@@ -5310,6 +5330,7 @@
 "[book_tool_sword]": "Strikes animals in front, knocks berries off bushes, cuts tall grass."
 "[book_tool_scythe]": "Mows grass, knocks berries off bushes, reaps grain and flax."
 "[book_tool_rod]": "Cast the line into water and wait for a bite."
+"[book_tool_leister]": "Strikes fish in shallow water and as they leap: stand by the water, and the one in reach is outlined."
 "[book_tool_hoe]": "Tills the ground into a bed for seeds."
 "[book_tool_sickle]": "Reaps any ripe crop."
 "[book_tool_can]": "Waters beds; fill it at water."
