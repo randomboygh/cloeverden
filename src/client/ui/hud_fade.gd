@@ -112,7 +112,7 @@ func parts() -> Array:
 ## What only the always-on screen hides: the toasts, the server's notices, the chat, the marks.
 func others() -> Array:
 	# (The toasts and the server's notices show in one room.)
-	var list := [hud.chat, hud.here_marks, hud.book_hint, hud.toasts.get_parent() if hud.toasts != null else null]
+	var list := [hud.chat, hud.here_marks, hud.sack_marks, hud.book_hint, hud.toasts.get_parent() if hud.toasts != null else null]
 	return list.filter(func(c) -> bool: return c != null)
 
 

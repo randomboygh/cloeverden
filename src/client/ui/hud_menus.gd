@@ -738,11 +738,12 @@ func open_team() -> void:
 	bag.show_tab("team")
 
 
-## Closes the cards a tap in the world opened (a person's, an animal's): a window opens over them.
+## Closes the cards a tap in the world opened (a person's, an animal's, a sack's): a window opens over them.
 func close_cards() -> void:
 	if person != null:
 		person.close()
 		animal.close()
+		sack.close()
 
 
 ## Closes every window over the game: the bag, the knowledge book, the pause menu, the settings and the main
