@@ -794,11 +794,11 @@ func wear_tools(r: Dictionary) -> void:
 				break
 
 
-## Why the tool in bag slot `i` cannot be repaired now; "" when it can.
+## Why the tool in bag slot `i` cannot be repaired now; "" when it can (worn, or ground down by a whetstone).
 func why_not_repair(i: int) -> String:
 	var inv = who.inventory
 	var s = inv.slots[i]
-	if s == null or inv.worn(i) == 0:
+	if s == null or inv.worn(i) == 0 and Inventory.ground_of(s) == 0:
 		return "[nothing_to_repair]"
 	var benches := Array(Items.IDS).filter(func(id: String) -> bool: return Items.get_item(id).repairs)
 	if benches.is_empty():

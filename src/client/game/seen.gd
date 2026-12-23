@@ -40,8 +40,7 @@ var _due := {}
 ## What the maps draw of `things`: all of it (shown, null when it is to be laid anew) and by chunk.
 var _shown: Variant = null
 var _drawn := {}
-## The numbers that are the player's own (0, what single player left in the world, is the host's: Session.owners), and
-## those with their team's.
+## The player's own number, and the numbers of their team with it.
 var _own := {}
 var _ours := {}
 
@@ -62,8 +61,6 @@ func watch() -> void:
 	copy.squares_changed.connect(_on_squares)
 	game.team.changed.connect(_on_team)
 	_own = {game.land.me(): true}
-	if game.link.hosted != null:
-		_own[0] = true
 	_on_team()
 
 

@@ -61,6 +61,9 @@ content/tools/
   tent/                         a hide tent and a canvas tent on 2×2 (`shelter`: a roof over the body in it, a bed on its hay, no respawn)
   waterskin/                    an empty, a full and a salty waterskin (`fills_to`, `drink`, `fills_salty_to`)
   hoe/ sickle/ watering_can/    farming: hoe, sickle, watering can
+  whetstone/                    a stone rubbed flat with sand by hand: kept in the bag, it makes worn blades and points keen
+                                again anywhere, twenty times (`sharpens` — the classes of tools it takes), grinding a fifth
+                                of what it gives back off them (`sharpen_loss`) till a workbench mends them whole; not glass (`brittle`)
   boiled_water/ rain_catcher/ rain_barrel/ well/   water: sea water boiled in a pot, rain catchers, a well and a bucket
   snow_water/                   snow (6) melted in a pot on a campfire into an empty waterskin
   drip_barrel/                  farming 3: a barrel on a stand that waters the sown beds within 2 cells once a day (`drips`, `drip_water`); rain or a bucket fills it
@@ -141,7 +144,8 @@ all of them; a hand-drawn model is overwritten, so name what to redo).
   is told by flags: `storage: 16` — stores things (a chest), `repairs: true` — things are repaired at it (the workbench), `fire: true` —
   burns (the campfire; `fuel_max` is how many seconds of fuel fit in it, `fuel_start` how many a new one has,
   without them it burns forever), `serves` — replaces the named stations, `place_tool` — is placed with a tool of this class
-  in the bag. A new station of another mod is data alone; with `serves: [tools:workbench]` everything that
+  in the bag. An item with `sharpens` (tool classes) is a whetstone: a worn tool of the bag made keen with it needs no
+  station. A new station of another mod is data alone; with `serves: [tools:workbench]` everything that
   is done at the workbench is done at it.
 - A recipe, besides what it spends (`needs`), can require tool classes (`tools: [axe]`, as with planks: one of each in
   the bag, not spent) with wear per product (`wear: 1`; a vessel such as the clay pot or the crucible is a tool of its

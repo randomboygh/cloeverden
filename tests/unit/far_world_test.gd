@@ -54,7 +54,7 @@ func run() -> void:
 	_test_seen_ours()
 	_test_many()
 	_test_mates()
-	_test_owner()
+	_test_nobodys()
 	_test_grave()
 	_test_start()
 	_test_loop()
@@ -242,7 +242,6 @@ class Eyes extends RefCounted:
 	var placed
 	var land := Ground.new()
 	var team := Mates.new()
-	var link := {"hosted": null}
 	var boats := {"vessels": {}}
 
 	func _init(c: Client) -> void:
@@ -822,12 +821,11 @@ static func _cells(kept: Dictionary) -> Dictionary:
 	return out
 
 
-## The things of a teammate are told wherever they are, and are not drawn twice; those that were left in the world by
-## number 0 are the host's own. What a file may hold is checked, and only so much is kept.
+## The things of a teammate are told wherever they are, and are not drawn twice. What a file may hold is checked, and only
+## so much is kept.
 func _test_seen_ours() -> void:
 	var b := _base()
 	var s: Session = b.s
-	s.placed.put("tools:big_chest", CAMP + Vector3i(16, 0, 0), {"by": 0})
 	var c := Client.new(s, NEAR, 1)
 	c.remember()
 	c.settle()
@@ -847,14 +845,6 @@ func _test_seen_ours() -> void:
 	c.eyes.team.list = []
 	c.eyes.team.changed.emit()
 	_check(c.marks().size() == all, "and are drawn again when it does")
-	var host := Client.new(s, NEAR, 2)
-	host.eyes = Eyes.new(host)
-	host.eyes.link.hosted = s
-	host.seen = Seen.new(host.eyes)
-	host.seen.watch()
-	host.settle()
-	_check(host.seen.pack().things.values().all(func(l: Array) -> bool: return l.all(func(t: Array) -> bool: return t[2] != 0)),
-		"what single player left in the world is the host's own")
 	c.seen.take({"things": {Vector2i.ZERO: [["tools:chest", Vector3i.ONE, 7], ["no:such", Vector3i.ONE, 7], ["tools:chest", 5, 7], 3, []],
 		"x": [["tools:chest", Vector3i.ONE, 7]], Vector2i.ONE: 5}, "claims": {3: [7, 99, Vector3i.ONE], 4: [7], "5": [7, 1, Vector3i.ONE]},
 		"land": {Vector2i.ZERO: {Vector2i.ZERO: 3, Vector2i.ONE: 4, 5: 3}, 3: {}}, "boats": {Vector2i.ZERO: {1: ["tools:raft", Vector3(NAN, 0, 0), 7],
@@ -946,37 +936,21 @@ func _test_mates() -> void:
 		and c.rest.vessels[b.e.raft.id][2] == b.e.raft.at, "come there, the player sees what became of it: %s" % [_differs(s, c)])
 
 
-## What single player left in a world opened as a server, number 0's, is told of wherever it is to the server's owner as
-## soon as it is known who that is, and to their team; to nobody else.
-func _test_owner() -> void:
+## What is of number 0 is nobody's (a world of before OwnPlayer that no game has settled yet, on a server that knows no
+## owner): a stranger's to everyone, not told of from afar.
+func _test_nobodys() -> void:
 	var b := _base()
 	var s: Session = b.s
 	s.placed.put("tools:chest", OWN, {"by": 0}).items.add("materials:gold_bar", 5)
-	var claim: int = s.territory.add_claim(0, s.placed.put("tools:boundary_post", OWN + Vector3i(4, 0, 0), {"by": 0}), "")
-	s.territory._assign([Vector2i(OWN.x / 2, OWN.z / 2)], claim)
-	var raft: Dictionary = s.actions.vessels.launch("tools:raft", Vector3(OWN + Vector3i(0, 0, 8)) * WorldData.CELL, 0.0, 0)
-	var knows := func(c: Client) -> bool:
-		return c.placed.things.size() == 2 and c.placed.at(OWN).items.is_empty() and c.land.claims.keys() == [claim] \
-			and c.rest.vessels.keys() == [raft.id] and c.heard(["materials:gold_bar", SIGN]).is_empty()
-	var nothing := func(c: Client) -> bool:
-		return c.placed.things.is_empty() and c.land.claims.is_empty() and c.rest.vessels.is_empty()
-	var host := Client.new(s, HERE, 1)
-	var guest := Client.new(s, HERE, 2)
-	host.settle()
-	guest.settle()
-	_check(nothing.call(host) and nothing.call(guest), "whose the things of single player are is not known yet")
-	s.own(1)
-	host.settle()
-	guest.settle()
-	_check(knows.call(host) and nothing.call(guest), "the server's owner has them on the map, nobody else")
-	host.link.rejoin()
-	host.forget()
-	host.settle()
-	_check(knows.call(host), "joined again, too")
+	s.territory.add_claim(0, s.placed.put("tools:boundary_post", OWN + Vector3i(4, 0, 0), {"by": 0}), "")
+	s.actions.vessels.launch("tools:raft", Vector3(OWN + Vector3i(0, 0, 8)) * WorldData.CELL, 0.0, 0)
 	s.teams.invite(1, "Host", 2, 0.0)
 	s.teams.accept(2, "Guest", 1, 0.0)
-	guest.settle()
-	_check(knows.call(guest), "the owner's team has them as well")
+	for id: int in [1, 2]:
+		var c := Client.new(s, HERE, id)
+		c.settle()
+		_check(c.placed.things.is_empty() and c.land.claims.is_empty() and c.rest.vessels.is_empty(),
+			"nobody's things, land and raft far off are told to no one (%d)" % id)
 
 
 ## The cross where a player died, set when their sack's days are over, is on their own map wherever they are.

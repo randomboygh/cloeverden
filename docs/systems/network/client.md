@@ -53,7 +53,7 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   `src/server/`; `LocalHost.new(session, get_tree().root)` puts the server node `src/server/runner.gd` under the
   tree's root and under it `real_weather` (`src/server/real_weather.gd` on the session's clock, switched on by
   `Settings.apply` by the setting «Weather»; without a root — tests — there are no nodes, the test steps the
-  session), `stop()` takes it off the tree and frees it (Main calls it in `_exit_tree`); `join()` makes a
+  session), `stop()` takes it off the tree and frees it (Main calls it in `_exit_tree`); `join(id)` makes a
   `PlayerLink` in the session and gives a `Connection`; `deliver(bytes)` passes a message through the link and
   returns the events and the reply; `flush(net)` after the tick; `player` and `workshop` — the server objects
   which, before С4/С5, saving and the «Testing» page go to directly. The server node — [session.md](../session.md).
@@ -117,8 +117,9 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   rules itself (the cursor preview, `useful`, `front_choice`). `src/client/net/remote_workshop.gd` — the
   workshop's copy: the queue and pause from `shop`, knowledge from `knowledge`, it learns and does nothing
   itself.
-- One's own server from the PC menu (С5.2): `LocalHost.host(values, root)` makes the same node as a server from
-  the terminal (`server_main.gd` with `hosted`: the settings are given, not read; `start()` at once — the
+- One's own server from the PC menu (С5.2): `LocalHost.host(values, root, own_keys)` makes the same node as a server from
+  the terminal (`server_main.gd` with `hosted`: the settings are given, not read, and who the player of this game is to a
+  server, `ServerLink.own_keys`, so that they come in to the world's own character, [identity.md](identity.md); `start()` at once — the
   world is open, the bundles on, the port listened to; the node under the tree's root survives scene restarts,
   `PROCESS_MODE_ALWAYS`, with no frame limit and no terminal, `log_lines` for the window, the signal
   `stopped`; `failed` — why it did not start, «Port N is busy»), writes the settings to `user://server.cfg`.

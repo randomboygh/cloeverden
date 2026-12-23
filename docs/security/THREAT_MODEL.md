@@ -15,7 +15,7 @@ run. The findings and fixes — [../audit/SECURITY_AUDIT.md](../audit/SECURITY_A
 | Crafting, skills, knowledge | `Workshop`, `CraftQueue`, `SkillSet` | things from nothing, levelling without playing |
 | Land, teams, PvP | `Territory`, `Teams`, `Fights` | bypassing the rights on others' land |
 | The host's rights | `Server.access` (`access.json` in the world's folder) | privilege escalation, bans, giving out things |
-| The player's key pair | the private half only on the device: `user://player.key` (and the saves' export); servers get the public half and keep its hash (`access.json`, the players' files) | it is the only «identity», the same on every server ([../systems/network/identity.md](../systems/network/identity.md)) |
+| The player's key pair | the private half only on the device: `user://player.key` (and the saves' export); servers get the public half and keep its hash (`access.json`, the players' files, `key` in the record of the one whose world it is) | it is the only «identity», the same on every server ([../systems/network/identity.md](../systems/network/identity.md)) |
 | The server's availability | the server process | one player must not hang or clog it |
 
 ## Who attacks

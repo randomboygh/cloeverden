@@ -164,7 +164,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   2026-12-05); the window closed, it is emptied. Chests in reach, and after them bags and chests lying in the bag (`_packed`,
   open ones `Inventory.open`, the icon — a sack or a chest) — in the same list under the bag, each with its own
   grid under a strip (`FoldStrip`, [kit.md](kit.md); `_chest_line`, insets `CHEST_GAP`) with a schematic picture of
-  the storage: the `UiStyle.ICONS` entry named by its `prop` (a cupboard, a hive,
+  the storage: the interface's icon (`UiStyle.has_icon`) named by its `prop` (a cupboard, a hive,
   a trap, the travellers' box), for a bag in the bag by its `icon` (a basket, a backpack), else a chest's (a sack's for a bag);
   a new storage prop draws its silhouette there. A tap on the strip folds that part or opens it (`_folded`, while the
   game runs; the bag's own slots have such a strip too once a storage is under them; a search looks into the folded
@@ -202,13 +202,18 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
     yellow button with an action icon (`InventoryWindow.USES`: take, eat, place, plant, put on, bandage, take off; «open»
     for a message bottle, `Protocol.OPEN`, «read» for a traveller's note or a piece of a map, which opens `NoteWindow`,
     `src/client/ui/note_window.gd`, in the sign window's place: the note's words, or how far and which way the map's cross
-    lies, `Treasure`; a sheet of notes opens `TuneWindow` instead, [audio.md](../audio.md)), joined to it a wrench
-    «Repair» for a worn tool (at a repair station, for materials) and for a light «place» (1/3 plain and 2/3 yellow). A
+    lies, `Treasure`; a sheet of notes opens `TuneWindow` instead, [audio.md](../audio.md); a whetstone sharpens the most
+    worn tool of the bag), joined to it one button that mends a worn tool (`_show_mend`) and for a light «place» (1/3
+    plain and 2/3 yellow). The mending one is a knife on a whetstone, «Sharpen with a whetstone» (`Protocol.SHARPEN`), while the bag
+    holds a stone that takes the tool and no station near can repair it now, else the wrench «Repair» (at a repair
+    station, for materials; a tool ground down by the stone and not worn too); it is looked at anew as the player walks
+    up to a workbench with the window open (`_mend_look`). A
     thing in a chest is taken into the bag by it (`_takes_out`), but one with a use where it lies (a note to read) by the
     button «into storage», whose picture turns round. On the character's tab only destroy and throw away stand by the
     yellow button, and the panel is whole.
 
-  Of several storages shown the strip of the one «into storage» works with is amber. A
+  Of several storages shown the strip of the one «into storage» works with is amber, and so is the pin over it in the
+  world (see «What a chest holds» below). A
   stack is carried by a finger or the mouse (user 2026-12-21): a press held still for `SlotDrag.LIFT_MS` on a full cell
   lifts it (a short buzz; the list's `DragScroll.drop_finger`), a copy rides a little above a finger with the cell under
   it framed, the lift drops it there, and held at the list's top or foot the list glides that way, faster the deeper,
@@ -220,7 +225,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   hotbar and hands (`HotbarSlot.inactive`), in the panel — in the group «Charges» a red «none». A cell of the bag,
   a chest or the hotbar has a thin strip at its foot (`HotbarSlot.strip_of`): the water in a vessel
   (`water_share`), what is left of a worn tool (`Inventory.durability_left`: only once it has been used; in a hand
-  the one that wears next, `durability_left_of`), how full a bag or chest is (`fullness`), how fresh food is
+  the one that wears next, `durability_left_of`; what a whetstone has ground off it for good is the strip's right end, grey:
+  `HotbarSlot.ground`, `Inventory.ground_share`, with the chip «−N» beside «Durability» in the panel), how full a bag or chest is (`fullness`), how fresh food is
   (`freshness`); a hand's light, how long it burns yet (`burn_left`). Its colour runs with the share by the kind's
   three colours, full, half and empty (`HotbarSlot.STRIPS`, `strip_color`; user's pick 2026-12-15): a tool green →
   amber → red, food golden → ochre → brown, a bag (by how full) teal → violet → lilac, water pale blue → blue →
@@ -534,6 +540,28 @@ thirst, cold, an illness, wet clothes, rain, a wound, sleepiness, thin ice, a fo
 Tested in `book_hint_test.gd` and `save_test.gd` (`_book_hint`: from the server's hunger to the article; `_book_hint_room`:
 every size of the interface, upright, on its side and on a computer); review shots `book-hint`, `book-hint-thirst`,
 `book-hint-night`, `book-hint-wet` (any other shot has the hints off).
+
+**What a chest holds** (decision 236, backlog 2у item 5; the look and when it shows are the user's picks of 2026-12-23):
+over an ordinary chest (`Items.is_chest`) a pin as those of the map, a round plate with the picture of what takes most of
+its slots (`most_in`: in as many slots, what there are more of) and a tip on the middle of its lid (`chest_marks.gd`,
+`ChestMarks`, the HUD's `chest_marks`: over the world, under the rest of the interface).
+- With the bag open every such chest on the screen has one, at once; that of the storage lit in the window
+  (`InventoryWindow.lit_chest`) is ringed amber. With it shut the chests whose things the bag would show from here
+  (`Gathering.STORES_REACH`, 12 cells) have theirs once the player has stood `STAND_MSEC` (2 s) within `NEAR` (5 cells) of
+  one of them, and `STAY_MSEC` (4 s) longer as they walk on: time to go to the one found.
+- They wait (`Hud._pins_wait`) under any window but the bag's; with the bag shut also while anything else is over the game,
+  in the build and the farming mode and while the interface, left alone, has faded.
+- None over an empty chest, one the land keeps from the player (`Land.may_open`), one out of sight
+  (`ChunkStreamer.covered`: under a roof, behind a hill; above the level cut), nor in the first-person view.
+- Drawn on the screen, so it stands upright at any turn of the camera, in whole screen pixels, as wide as a chest. A plate
+  that would cover another stands higher or aside on a longer stem (`_spread`, `PLACES`).
+- It asks nothing of the server: what the chests near hold is told already (the event `chest`), and the pin changes with
+  it. To spare a phone's frame the chests are looked for every `LOOK_MSEC`, `LOOKS` of those found are looked into a frame,
+  whether one is in sight (the dear part) is asked as the view turns or after `SIGHT_MSEC`, and nothing is drawn anew while
+  nothing moved.
+
+Tested in `chest_marks_test.gd` and `save_test.gd` (`_pin_over_chest`); review shots `chest-pins`, `chest-pins-bag`; the
+benchmark's case «novelties, day: pins over the chests» (`Hud.hold_pins`: a pin over every thing of the place).
 
 **The book's button** (decision 242, backlog 2ш item 2; user 2026-12-22): an open book in the top row, left of the bag's
 button (`Hud.book_button`), lit while the book is open, and the key K, which opens and closes the book (`Hud.toggle_book`:

@@ -1,6 +1,6 @@
 extends RefCounted
 ## The rest of the game behind the main menu, from its first frames on: the scripts its own scene (start.gd) does without,
-## some 170 000 lines to that scene's 27 000, then Main, made beside it unseen, a step a frame (Main.build_step), which has
+## some 170 000 lines to that scene's 25 000, then Main, made beside it unseen, a step a frame (Main.build_step), which has
 ## the menu from then on as it stands (Main.take_over), then what only the menu's windows and editors need. All on the main
 ## thread, a script or a step a frame (behind): a browser gives the game no threads, and elsewhere static variables read the
 ## mods' data as they are set, as the menu does. A world or a window asked for before it is all there waits for it behind

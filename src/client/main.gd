@@ -163,11 +163,16 @@ func _open_world_or_server() -> void:
 	moving = Moving.new(self)
 	if link.join_url == "":
 		save.choose_world()
-		# A move to this world from another (a playtest action) brings the player's parts.
-		moving.read()
 	else:
 		world_mods = link.world_mods()
 	link.use_mods()
+	if link.join_url == "":
+		save.read_player()
+		# A move to this world from another (a playtest action) brings the player's parts.
+		moving.read()
+	else:
+		# In a world of one's own hosted here the character has the hands and the bars it has alone.
+		save.player_record = link.own_record()
 	# What the last scene worked out of its materials goes with them: this world's bundles
 	# may number them otherwise.
 	Caches.forget_materials()
@@ -241,6 +246,9 @@ func _exit_tree() -> void:
 	if host != null and host.runner != null:
 		host.stop()
 	if link.socket != null:
+		var saves = link.own_saves()
+		if saves != null:
+			saves.take_own_parts()
 		link.socket.leave()
 		link.socket.poll()
 
@@ -297,7 +305,7 @@ func _process(delta: float) -> void:
 			if host != null:
 				Journal.trace("ready: the player into the server")
 				host.place(player.position)
-				if not save.has_save and not moving.arriving():
+				if OwnPlayer.is_new(save.player_record) and not moving.arriving():
 					host.player.start_bag()
 				host.player.find_home(session.placed)
 				Journal.trace("ready: start the wildlife")

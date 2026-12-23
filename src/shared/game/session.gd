@@ -148,10 +148,6 @@ var wasps := Wasps.new()
 var sacks := Sacks.new()
 ## What the players do that gives them parts of collectible cards (CardDeeds).
 var deeds := CardDeeds.new()
-## On a server: the numbers of the players who own it (own, Server.make_host). What single player left in the world, set
-## down, claimed or rowed by number 0, is told of as theirs (PlayerLink).
-signal owned
-var owners := {}
 ## Which of the others a player sees in the dark (Sight): PlayerLink tells of no more.
 var sight := Sight.new()
 ## The characters playing (Character) and the workshop of each (Workshop), in one
@@ -378,16 +374,19 @@ static func read_clock(c: Clock, meta: Dictionary) -> void:
 
 
 ## Puts back what world.json `meta` holds (to_saved; {} for a new world) but the clock
-## (read_clock), in the order the parts need: the teams and fights (on a server, `server`)
+## (read_clock), in the order the parts need: the teams, the fights (on a server, `server`)
 ## and the land before the things, since a thing taken away tells the land
 ## (placed.removed, _init); the decay needs the world (set by _init). A world with no
 ## things saved gets the camp of the start next to `camp_at` (Placed.start_camp, unless its
 ## maker says it starts none, BenchLand.starts_camp, or `camp_at` is INF: a move brings the player's own, Moving), and what its maker's plan sets down
 ## (the test world's camp, TestGround.plan_things). `meta` is of the format of now
 ## (SaveMigrations.world made an older one so). A new world whose maker says it does not
-## decay (DemoLand.decays) has the decay off.
-func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
-	if server and meta.get("teams") is Dictionary:
+## decay (DemoLand.decays) has the decay off. `own`: the number of the one whose world it is (OwnPlayer), whose the
+## animals of a maker's plan are.
+func from_saved(meta: Dictionary, camp_at: Vector3, server: bool, own := 0) -> void:
+	if meta.get("teams") is Dictionary:
+		# One going on alone in a world of a server's works on their team's land as there; what is saved of the
+		# teams is the server's to change (to_saved).
 		teams.from_dict(meta.teams)
 	if server and meta.get("fights") is Dictionary:
 		fights.from_dict(meta.fights)
@@ -421,7 +420,10 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
 			for t: Array in gen.plan_things():
 				placed.put_plan(t)
 		if gen != null and gen.has_method("plan_animals"):
-			wildlife.add_tamed(gen.plan_animals())
+			var beasts: Array = gen.plan_animals()
+			for a: Dictionary in beasts:
+				a.owner = own
+			wildlife.add_tamed(beasts)
 	if server and camp_at.is_finite():
 		var kept: Variant = start_kept(meta)
 		_set_start(kept if kept is Vector2 else Vector2(camp_at.x, camp_at.z) / WorldData.CELL)
@@ -673,7 +675,7 @@ func step_things(delta: float) -> void:
 	fishing.step(d)
 	ice.step(d)
 	ice.step_thin(d, players)
-	territory.step(clock.days(d), players, d)
+	territory.step(clock.days(d), players, d, placed)
 	decay.step(clock.days(d), players, d)
 	_slow_wait += d
 	_slow_days += clock.days(d)
@@ -702,13 +704,6 @@ func _pay_makers(e: Dictionary) -> void:
 		else:
 			owed.append(f)
 	e.items.paid(owed)
-
-
-## Player `id` owns the server this world is on.
-func own(id: int) -> void:
-	if not owners.has(id):
-		owners[id] = true
-		owned.emit()
 
 
 ## The sacks of deaths whose time is up are gone, a cross where each lay (Placed.put_grave); the others are

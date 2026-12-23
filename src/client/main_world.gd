@@ -135,7 +135,7 @@ func start_world() -> void:
 	world_maker = session
 	_attach_world()
 	host = LocalHost.new(session, get_tree().root)
-	net = host.join()
+	net = host.join(save.own_id)
 	mirror.watch(net)
 	# The player's save goes into the server's character (the saves move there at С4).
 	save.track("inventory", host.player.inventory)
