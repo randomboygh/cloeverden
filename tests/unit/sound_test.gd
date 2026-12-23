@@ -14,18 +14,25 @@ func run() -> void:
 
 
 ## What the voices ask of the game's sound and its drawing of the animals (_test_cry): what was heard, who
-## was seen crying.
+## was seen crying, and for how long the last of them.
 class Ears:
 	const HEAR_RANGE := SoundScript.HEAR_RANGE
+	const LASTS := 2.5
 	var marks = null
 	var heard := []
 	var seen := []
+	var seen_for := 0.0
 
-	func play(id: String, _at: Vector3, volume: float, _pitch: float, _bus: String) -> void:
+	func play(id: String, _at: Vector3, volume: float, _pitch: float, _bus: String) -> Dictionary:
 		heard.append([id, volume])
+		return {"variant": 0, "pitch": 1.0, "from": 0.0}
 
-	func cry(a) -> void:
+	func lasts(_id: String, _played: Dictionary) -> float:
+		return LASTS
+
+	func cry(a, lasts_for: float) -> void:
 		seen.append(a)
+		seen_for = lasts_for
 
 
 ## An animal as the voices see it.
@@ -35,6 +42,7 @@ class Beast:
 	var pos := Vector3.ZERO
 	var moving := false
 	var gone := false
+	var near := true
 
 	func _init(k: String, at: Vector3) -> void:
 		kind = k
@@ -42,8 +50,9 @@ class Beast:
 
 
 ## A rooster (`crows`) cries seldom by day, oftener as the day breaks, never at night, asleep or walking; far off too,
-## quieter; each cry is seen (Creatures.cry). A hen calls as any bird, near only. A sheep's bleats are seen as well (frames
-## of its cry: `call`), but it is no louder at daybreak, and a flock never bleats twice within BLEAT_GAP.
+## quieter; each cry is seen (Creatures.cry) while its voice lasts. A hen calls as any bird, near only. A sheep's bleats are
+## seen as well (frames of its cry: `call`), but it is no louder at daybreak, and a flock never bleats twice within BLEAT_GAP.
+## A wolf howls at night, from far off too, on the screen only as it stands in peace, and is seen howling.
 func _test_cry() -> void:
 	const Clock := preload("res://src/shared/game/clock.gd")
 	var clock := Clock.new()
@@ -68,8 +77,8 @@ func _test_cry() -> void:
 		if clock.daylight() > 0.5:
 			break
 	var noon: int = listen.call([rooster], 0.5)
-	_check(noon >= 1 and noon <= 8 and ears.seen.size() == noon and ears.seen[0] == rooster,
-		"by day a rooster cries now and then, and is seen crying (%d times in ten minutes)" % noon)
+	_check(noon >= 1 and noon <= 8 and ears.seen.size() == noon and ears.seen[0] == rooster and ears.seen_for == Ears.LASTS,
+		"by day a rooster cries now and then, and is seen crying as long as it is heard (%d times in ten minutes)" % noon)
 	var morning: int = listen.call([rooster], dawn)
 	_check(morning > noon * 2 and morning < 60, "as the day breaks it cries oftener (%d times)" % morning)
 	var five := []
@@ -104,6 +113,19 @@ func _test_cry() -> void:
 	_check(many - lambs <= 600.0 / Voices.BLEAT_GAP + 1.0 and many - lambs > 10 and lambs > 0, "a flock is not much louder (%d, its lamb %d)" % [many, lambs])
 	sheep.pos.x = 50.0
 	_check(listen.call([sheep], 0.5) == 0, "it is not heard from far off either")
+	var wolf := Beast.new("animals:wolf", Vector3(5.0, 0.0, 0.0))
+	var night: int = listen.call([wolf], 0.0)
+	_check(night >= 2 and night <= 15 and ears.seen.size() == night and ears.seen_for == Ears.LASTS and ears.heard[0][0] == "wolf_howl",
+		"a wolf howls now and then at night, and is seen howling as long as it is heard (%d times in ten minutes)" % night)
+	_check(listen.call([wolf], 0.5) == 0, "by day it is silent")
+	wolf.state = "eat"
+	_check(listen.call([wolf], 0.0) == 0, "nor does it howl over its meal")
+	wolf.state = "wander"
+	wolf.moving = true
+	_check(listen.call([wolf], 0.0) == 0, "nor on its way, seen on the screen")
+	wolf.near = false
+	wolf.pos.x = 50.0
+	_check(listen.call([wolf], 0.0) > 0 and ears.heard[0][1] < 0.6, "off the screen it is heard on its way too, from far off quieter")
 
 
 func _test_sound() -> void:
@@ -132,6 +154,9 @@ func _test_sound() -> void:
 	s.play("plants:chop", Vector3.ZERO)
 	_check(s._ui_voices.size() == SoundScript.UI_VOICES and s._ui_voices[0].stream != null,
 		"a button clicks before the world is built")
+	var howl: float = s.streams("animals:wolf_howl")[0].get_length()
+	_check(howl > 1.0 and is_equal_approx(s.lasts("animals:wolf_howl", {"variant": 0, "pitch": 0.5, "from": 1.0}), (howl - 1.0) * 2.0)
+		and s.lasts("animals:wolf_howl", {}) == 0.0, "how long a sound just started lasts, by its pitch and where it began")
 	s.unlocked = false
 	s.play_later(0.5, "plants:chop", Vector3.ZERO)
 	_check(s._later.is_empty(), "nothing waits to sound before the first tap")

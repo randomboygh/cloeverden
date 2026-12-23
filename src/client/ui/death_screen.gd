@@ -415,6 +415,16 @@ static func _days(d: float) -> String:
 	return Lang.f("[min]", [minutes])
 
 
+## `d` game days as this screen writes them, for others: «4 дн 20 ч», «3 ч 5 мин» (SackWay).
+static func lasts(d: float) -> String:
+	return _days(d)
+
+
+## `metres` as it does: «103 м», «1,2 км».
+static func distance(metres: float) -> String:
+	return _value("walked", metres, [])
+
+
 ## "в 40 м к северо-востоку от точки «У своего костра»", from respawn point `point` ([title,
 ## position]) to the sack at `sack` ([x, y, z] or null).
 static func _where(sack: Variant, point: Array) -> String:

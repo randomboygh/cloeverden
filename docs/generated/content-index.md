@@ -1451,7 +1451,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:lamb` | Lamb |  |  | `animals/sheep` | 7 / 1 | ok |
 | `animals:sparrow` | Sparrow |  |  | `animals/sparrow` | 1 / 1 | ok |
 | `animals:squirrel` | Squirrel |  |  | `animals/squirrel`; patches: `biomes/pine_wood` | 5 / 3 | ok |
-| `animals:wolf` | Wolf |  |  | `animals/wolf`; patches: `biomes/pine_wood` | 5 / 5 | ok |
+| `animals:wolf` | Wolf |  |  | `animals/wolf`; patches: `biomes/pine_wood` | 6 / 5 | ok |
 | `animals:roach` | Roach |  |  | `animals/fish` | 21 / 0 | ok |
 | `animals:pike` | Pike |  |  | `animals/fish` | 18 / 0 | ok |
 | `animals:salmon` | Salmon |  |  | `animals/fish` | 11 / 0 | ok |
@@ -1506,7 +1506,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `biomes:taiga` | Taiga | climate |  | `biomes/taiga` | 8 / 19 | ok |
 | `biomes:tropical_beach` | Tropical shore | beach |  | `biomes/tropical_beach` | 1 / 3 | ok |
 | `biomes:tropical_sea` | Tropical sea | sea |  | `biomes/tropical_sea` | 0 / 3 | ok |
-| `biomes:tundra` | Tundra | climate |  | `biomes/tundra` | 4 / 10 | ok |
+| `biomes:tundra` | Tundra | climate |  | `biomes/tundra` | 4 / 11 | ok |
 | `biomes:volcanic` | Volcanic land | volcanic |  | `biomes/volcanic` | 5 / 1 | ok |
 
 ## Start (`starts`, 1)
@@ -1674,7 +1674,7 @@ It is lost to hunger and thirst at zero, to freezing, to falls from more than 6 
 | `core:sleep` | Vigour and sleep |  | Vigour is the bar under the moon, 100 at most. Awake it drops by 45 a game day. Below 25 you are sleepy: stamina fills only to 60 and comes back half as fast.
 Sleep brings it back, 150 a game day, faster under a roof and on bedding, faster still after a calming tea. Asleep, stamina comes back and wounds heal twice as fast. You can lie down once vigour is below 90, and you wake by yourself when rested in daylight. A whole night (6 game hours or more) in a bed under a roof gives a rested morning: for half a game day work costs a quarter less stamina.
 When every player sleeps, the night passes faster. | `core` | 0 / 0 | ok |
-| `core:death` | Death and the sack |  | What your bag holds stays in a sack where you died, what you wear stays on you. The sack lies for five days of the game, then it is gone. You choose where to wake up: in your bed, at your campfire or at a teammate's. Your skills and the recipes you learned stay with you.
+| `core:death` | Death and the sack |  | What your bag holds stays in a sack where you died, what you wear stays on you. The sack lies for five days of the game, then it is gone. An amber mark at the edge of the screen leads to it: press the mark to see how long the sack will lie, or to walk there. You choose where to wake up: in your bed, at your campfire or at a teammate's. Your skills and the recipes you learned stay with you.
 You can play otherwise: lose everything, what you wear too, or nothing at all. For your own worlds this is chosen in «Settings → Game», on a server its host decides. | `core` | 0 / 0 | ok |
 | `core:stamina` | Stamina |  | Stamina is the thin bar under the health, 100 at most. Jumps cost 4, a swing of an axe 5, of a pickaxe or a shovel 3, gathering 1; swimming costs 5 a second, and walking against a blizzard eats it too. A skilled hand spends less per swing.
 At rest it comes back 12 a second: a little slower just after work, twice as fast asleep, half as fast overloaded. Hungry, thirsty, sleepy or cold, it fills only to 60 and comes back half as fast; hot, only to 75. Below 10 you walk slower.

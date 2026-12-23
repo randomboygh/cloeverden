@@ -294,6 +294,69 @@ func sack_glow(at: Vector3) -> Node3D:
 	return root
 
 
+## The sparks that lead one come back from a death to their sack (WayBack): LEAD_STARS stars as those over the sack
+## and LEAD_DOTS specks, drawn LEAD_PULL world units a second squared towards it. They stay in the world where they were
+## lit, not on the player (the user's word 2026-12-23): in a ring LEAD_RING wide round one who stands, LEAD_BACK behind
+## the back of one who walks (LEAD_WALK units a second and over), who leaves them behind as a tail, drawn on towards the
+## sack. The tail is longer than the ring: LEAD_STILL of the sparks are enough for one who stands, and a walker's are drawn
+## twice as hard, else it would be off the screen before one sees where it bends.
+const LEAD_STARS := 12
+const LEAD_DOTS := 48
+const LEAD_STILL := 0.5
+const LEAD_WALK := 3.0
+const LEAD_TIME := 2.4
+const LEAD_PULL := 0.8
+const LEAD_RING := 1.1
+const LEAD_BACK := 0.5
+var _lead: Array[CPUParticles3D] = []
+var _lead_from := Vector3.INF
+## Which way the player walks, 0 long for one who stands to 1 for one at LEAD_WALK, smoothed.
+var _lead_walk := Vector3.ZERO
+
+
+## Leads the player at `from` to `to` (world units, INF: nowhere, the last sparks fly out), `share` 0..1 of the sparks,
+## `delta` seconds after the last time.
+func lead(from: Vector3, to: Vector3, share: float, delta: float) -> void:
+	var on := enabled and to.is_finite() and share > 0.0
+	if _lead.is_empty():
+		if not on:
+			return
+		_lead = [_lead_made(LEAD_STARS, true), _lead_made(LEAD_DOTS, false)]
+	if delta > 0.0 and _lead_from.is_finite():
+		var walk := Vector3(from.x - _lead_from.x, 0.0, from.z - _lead_from.z) / (delta * LEAD_WALK)
+		_lead_walk = _lead_walk.lerp(walk.limit_length(1.0), 1.0 - exp(-8.0 * delta))
+	_lead_from = from
+	var way := Vector3(to.x - from.x, 0.0, to.z - from.z).normalized() if on else Vector3.ZERO
+	var walks := _lead_walk.length()
+	for p in _lead:
+		if p.emitting != on:
+			p.emitting = on
+		if on:
+			p.gravity = way * LEAD_PULL * (1.0 + walks) + Vector3(0.0, 0.04, 0.0)
+			p.color.a = share
+			p.emission_sphere_radius = lerpf(LEAD_RING, LEAD_BACK, walks)
+			p.position = from + Vector3(0.0, 0.7, 0.0) + way * 0.4 * (1.0 - walks) - _lead_walk * LEAD_BACK
+			_show_share(p, lerpf(LEAD_STILL, 1.0, walks))
+
+
+func _lead_made(count: int, star: bool) -> CPUParticles3D:
+	var p := _emitter(count, LEAD_TIME, (Vector2(STAR.size(), STAR.size()) if star else Vector2.ONE) * PX, 1.5)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.direction = Vector3.UP
+	p.spread = 180.0
+	p.initial_velocity_min = 0.1
+	p.initial_velocity_max = 0.3
+	p.color_ramp = _ramp([Color(1.0, 0.62, 0.2, 0.0), Color(1.0, 0.74, 0.3, 1.0), Color(1.0, 0.6, 0.2, 0.4),
+		Color(1.0, 0.7, 0.28, 1.0), Color(1.0, 0.5, 0.15, 0.0)])
+	# Lit quickly: a tail starts at the back.
+	p.color_ramp.offsets = PackedFloat32Array([0.0, 0.06, 0.45, 0.75, 1.0])
+	var mat: ShaderMaterial = (p.mesh as QuadMesh).material
+	mat.set_shader_parameter("sky_only", 0.0)
+	if star:
+		mat.set_shader_parameter("shape", _star())
+	return p
+
+
 ## Gold stars rising round the feet `at` (world units) of one whose skill rose to a new
 ## level (LevelUp): a burst of them, slow, gone in a couple of seconds.
 func level_sparks(at: Vector3) -> void:

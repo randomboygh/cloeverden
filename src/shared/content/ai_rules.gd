@@ -10,7 +10,7 @@ const HUMAN := "core:human"
 
 ## id -> record from `content/*/data/creatures.yaml` (see Content): title, mass,
 ## diet, speed, sight, human_wariness, active, count, sprite, frames, walk, hop, attack, call, sit, run,
-## hurt, death, idle_anim, views, breeds, flies, swims, flock, roost, likes, biomes.
+## hurt, death, idle_anim, views, breeds, wild_breeds, flies, swims, flock, roost, likes, biomes.
 static var SPECIES := {}
 ## The items some species leaves as its carcass when killed (id -> true): what cutting up
 ## a beast takes (Workshop.yield_role).
@@ -92,6 +92,9 @@ static func check() -> PackedStringArray:
 				% [id, tail, SPECIES[id].frames])
 		if SPECIES[id].flock[0] > SPECIES[id].flock[1]:
 			out.append("creatures: `%s`: flock [from, to] has from above to" % id)
+		for w: Dictionary in SPECIES[id].wild_breeds:
+			if not w.breed in SPECIES[id].breeds:
+				out.append("creatures: `%s`: wild_breeds names `%s`, none of its breeds" % [id, w.breed])
 	return out
 
 

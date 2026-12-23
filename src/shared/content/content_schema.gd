@@ -903,7 +903,8 @@ const SCHEMAS := {
 		# are idle ones played now and then as it stands (`idle_anim`: one animation played
 		# through, else a pose at random); the last `attack` ones (after the hop) its attack
 		# (shown as it leaps to bite, Wildlife._fight_step), kept out of the idles; after
-		# those `call` ones of its cry (a rooster's crow, a bleat; `calls` heard with it), `sit` ones of
+		# those `call` ones of its cry (a rooster's crow, a bleat, a wolf's howl, `calls` heard with it; with
+		# `call_aside` drawn from the side alone, it turns so to cry), `sit` ones of
 		# it lying down (on its eggs in the first, asleep in the last), `run` ones of its gallop
 		# (as it flees, hunts or charges), `hurt` ones of its
 		# flinch at a blow and `death` ones (the last kept on its carcass till it is taken,
@@ -915,6 +916,7 @@ const SCHEMAS := {
 		"hop": {"type": "int", "min": 0, "default": 0},
 		"attack": {"type": "int", "min": 0, "default": 0},
 		"call": {"type": "int", "min": 0, "default": 0},
+		"call_aside": {"type": "bool", "default": false},
 		"sit": {"type": "int", "min": 0, "default": 0},
 		"run": {"type": "int", "min": 0, "default": 0},
 		"hurt": {"type": "int", "min": 0, "default": 0},
@@ -947,6 +949,14 @@ const SCHEMAS := {
 		# another, and its live item (`trapped`) a picture for each, `<icon>_<breed>`. A tame one's young
 		# are of a parent's (Yard).
 		"breeds": {"type": "list", "of": "string", "default": []},
+		# The wild ones of another breed than the first (a wolf black now and then, white in the tundra): the
+		# `share` of them that is of `breed`, only on the land of `biome` where one is named. The shares add up;
+		# past the whole the first named count (Wildlife._wild_look).
+		"wild_breeds": {"type": "entries", "default": [], "fields": {
+			"breed": {"type": "word"},
+			"share": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
+			"biome": {"type": "ref:biomes", "soft": true, "default": "", "rel": "lives_in"},
+		}},
 		# What comes off it when struck (Effects.tufts, client only): tufts of fur, feathers, or
 		# nothing (a fish, a frog); coloured as its own picture.
 		"coat": {"type": "enum", "values": ["none", "fur", "feathers"], "default": "none"},

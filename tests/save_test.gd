@@ -921,6 +921,92 @@ func _sack_label(main: Node) -> void:
 	labels._look()
 
 
+## The way back to one's own sack (backlog 2р item 5; SackWay, SackMarks, SackCard): while it lies off the screen its
+## mark stands at the edge, whole and clear of the HUD's parts on every screen; it hangs over the sack once that is on
+## the screen and is gone beside it. A tap on it opens the sack's card, which puts the mark away; the sack's window on
+## the map brings it back and walks there.
+func _sack_way(main: Node) -> void:
+	var own = main.host.player
+	var hud = main.hud
+	var marks = hud.sack_marks
+	var had := [own.sacks.duplicate(), own.sack_ends.duplicate(), root.size]
+	var here: Vector3 = main.player.position
+	root.size = Vector2i(1280, 720)
+	own.sacks.assign([here + Vector3(61.0, 0.0, -47.0)])
+	own.sack_ends.assign([main.clock.now() + 4.5])
+	own.state_changed.emit()
+	await _frames(6)
+	_check(marks._marks.size() == 1 and hud.sack_way.marked() == [0], "one's own sack has its mark: %s" % [marks._marks.keys()])
+	await _on_screens(main, _sack_mark_here.bind(main))
+	own.sack_lies(0, here + Vector3(5.0, 0.0, 1.0))
+	await _settled(marks)
+	var mark = marks._marks.values()[0]
+	_check(mark.hangs and mark.over and mark.turn == marks.TURNS / 2 and mark.words == [hud.sack_way.far(0)],
+		"on the screen it hangs over the sack, its tip down: %s" % [[mark.hangs, mark.turn, mark.words]])
+	own.sack_lies(0, here + Vector3(1.0, 0.0, 1.0))
+	await _wait_ms(500)
+	_check(marks._marks.is_empty(), "beside the sack there is no mark")
+	own.sack_lies(0, here + Vector3(61.0, 0.0, -47.0))
+	await _wait_ms(500)
+	await _settled(marks)
+	_check(await _tap(marks._marks.values()[0]) and hud.sack.visible, "a tap on the mark opens the sack's card")
+	var answers: Array = hud.sack.card.find_children("*", "Button", true, false)
+	_check(hud.sack.card.sub().text == hud.sack_way.facts(0) and answers.size() == 2, "it says how far and for how long: " + hud.sack.card.sub().text)
+	await _tap(answers[0])
+	await _wait_ms(500)
+	_check(not hud.sack.visible and marks._marks.is_empty() and hud.sack_way.is_off(0), "«Hide the mark» puts it away")
+	var map = hud.map_view
+	map.open()
+	await _frames(3)
+	map.tap(hud.minimap.sack_box(hud.sack_way.cell(0), Rect2(Vector2.ZERO, map.well.size), map.centre, map.zoom()).get_center())
+	await _frames(2)
+	_check(map.editing == -5 and map._popup.visible and map._sign_text.text.ends_with(hud.sack_way.facts(0)) and not map._name.is_visible_in_tree(),
+		"a tap on the sack on the map tells of it: %s" % map._sign_text.text)
+	_check(map._marked.is_visible_in_tree() and not map._marked.button_pressed and await _tap(map._marked) and not hud.sack_way.is_off(0),
+		"its switch brings the mark back")
+	map._walk_there()
+	await _frames(2)
+	_check(main.controls.tap_walk.walking_far() and not map.visible and marks._marks.size() == 1, "«Walk here» walks to the sack")
+	main.controls.tap_walk.stop()
+	await _tap(marks._marks.values()[0])
+	await _tap(hud.sack.card.find_children("*", "Button", true, false)[1])
+	_check(main.controls.tap_walk.walking_far() and not hud.sack.visible, "the card's «Walk to the sack» too")
+	main.controls.tap_walk.stop()
+	own.sacks.assign(had[0])
+	own.sack_ends.assign(had[1])
+	own.state_changed.emit()
+	root.size = had[2]
+	main.player.position = here
+	main.host.place(here)
+	await _frames(6)
+
+
+## The mark of a sack off the screen, on the screen in hand.
+func _sack_mark_here(at: String, main: Node) -> void:
+	var marks = main.hud.sack_marks
+	for words_for: int in [0, 10000]:
+		# With its longer words of the first seconds after a death too.
+		marks._words_till = Time.get_ticks_msec() + words_for
+		await _settled(marks)
+		var m = marks._marks.values()[0]
+		var box := _on_screen(m)
+		var under: Array = main.hud.standing_parts().filter(func(c: Control) -> bool: return _on_screen(c).intersects(box))
+		_check(not m.hangs and _whole(m), "a sack off the screen has its mark at the edge, whole, %s: %s" % [at, box])
+		_check(under.is_empty(), "the mark stands clear of the HUD, %s: %s over %s" % [at, box, under.map(func(c: Control) -> Variant: return c.get_script())])
+	marks._words_till = 0
+
+
+## Waits until the marks of the sacks stand where they are to.
+func _settled(marks) -> void:
+	marks._parts_at = -marks.PARTS_EVERY
+	for m in marks._marks.values():
+		m.looked_at = -marks.LOOK_EVERY
+	await _frames(2)
+	for m in marks._marks.values():
+		m.at = Vector2.INF
+	await _frames(2)
+
+
 ## A sign's window on a touch screen: its buttons act as the finger lifts, and the field keeps
 ## the keys while a button is held; a finger lifted off the field lets it go; the world under
 ## the window is not touched; closing it lets the keys go.
@@ -6688,6 +6774,7 @@ func _run_clear_data() -> void:
 	await _sign_window(main)
 	_nearest_label(main)
 	_sack_label(main)
+	await _sack_way(main)
 	_sleep_under_buttons(main)
 	await _chest_by_touch(main)
 	await _book_by_double_tap(main)

@@ -2993,6 +2993,10 @@ const SHOTS := {
 	# A stranger's death's sack tells who died there and of what, as the cross will (2о item 6).
 	"sack-words": {"time": 0.42, "season": 1, "touch": true, "death_sack": [5.0, -2.0, "Тихон", "animal:wolf"]},
 	"sack-night": {"time": 0.95, "season": 1, "death": true, "revive": true},
+	# The way back to it (2р item 5): the mark at the screen's edge; at night the light and the sparks towards it.
+	"sack-way": {"time": 0.42, "season": 1, "touch": true, "sacks": [[140.0, -90.0]]},
+	"sack-way-night": {"time": 0.97, "season": 1, "moon": 0.0, "touch": true, "at": [648, -866], "sacks": [[140.0, -90.0]],
+		"way_back": [140.0, -90.0], "settle": true},
 	# The interface: with a mouse, on a touch screen, with the statistics and the menu.
 	"ui": {"time": 0.45, "season": 1, "stats": true},
 	"ui-touch-stats": {"time": 0.45, "season": 1, "touch": true, "stats": true},

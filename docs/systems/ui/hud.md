@@ -333,7 +333,16 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   kept off the controls at the bottom (`Hud.asks_bottom`), under the finger where it would cover those at the top
   (`Hud.cards_top`: the minimap, the buttons), closed as the bag, the book or the pause opens over it (`Hud.close_cards`);
   their base is `tap_card.gd`, `TapCard`. Shots `asks-top`, `asks-left`, `asks-bottom`,
-  `duel-ask`, `team-person`. `vitals_panel.gd` (the state in the
+  `duel-ask`, `team-person`. The way back to one's own sack after a death (backlog 2р item 5) is the client's alone:
+  `sack_way.gd` (`SackWay`) knows each sack lying (`Character.sacks`, `sack_ends`) in words («103 м · 20 м ниже ·
+  пролежит ещё 4 дн 20 ч»). `sack_marks.gd` (`SackMarks`, under the rest of the HUD) draws the marks of the newest
+  `MOST` (3): an amber plate with the sack (`assets/ui/sack_mark.png`, 64 turns of its tip, drawn by
+  `tools/art/sack_mark.py`) with the metres under it. Off the screen it stands where the way to the sack leaves the
+  screen's free part, off its edge and off every part of the HUD that stands there (`free_way`, `Hud.standing_parts`: a
+  new part of the HUD goes into that list); on the screen it hangs over the sack; within `SackWay.FOUND` it is gone, the
+  sack's own words stand there (`SignLabels.near_sack`). For 10 s after a death it says «Ваш мешок». A tap on it opens
+  `sack_card.gd` (`SackCard`): «Идти к мешку» (`MarkerWalk`) or «Скрыть метку» (`Markers.put_sack_off`, saved with the
+  markers), brought back in the sack's window on the map. `vitals_panel.gd` (the state in the
   top left corner: a big heart and health as a row of rounded cells, `Vitals.CELL` = 10 health each, as many
   as `Vitals.most` holds (more with Hardiness), then golden ones for `Vitals.extra` (the row grows), with
   a thinner stamina bar under it, then standing bars: what is left of the protection after a death, a shield first of

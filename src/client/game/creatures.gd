@@ -82,11 +82,13 @@ const IDLE_FRAME := 0.35
 ## The states in which one with `run` frames gallops: at its full speed, as it flees,
 ## hunts or charges (it goes about at a third of it, Wildlife._move).
 const RUNS := ["flee", "hunt", "charge"]
+## The states in which it stands up to someone, its attack frames shown.
+const FIGHTS := ["warn", "bite"]
 ## The way a round of the run covers, in rounds of the walk's way (two steps): the
 ## boar's four frames of gallop a stride of 2.4 world units, 0.12 s each at its full speed.
 const RUN_ROUND := 2.2
-## Seconds the frames of a cry show altogether (cry: a rooster's crow, as long as its voice), and after how many one
-## that lies down is looked at again.
+## Seconds the frames of a cry show altogether when its voice is not heard (cry), and after how many one that lies
+## down is looked at again.
 const CRY_TIME := 1.4
 const SIT_AGAIN := 0.5
 ## How far (world units) one on its eggs is drawn toward the camera from the middle of the nest: its body over the
@@ -166,6 +168,8 @@ class Kind:
 	var run := 0
 	var hurt := 0
 	var death := 0
+	## Whether its cry is drawn from the side alone: it turns so to cry (cry).
+	var cry_aside := false
 	## Whether its idle frames are one animation.
 	var idle_anim := false
 	## What comes off it struck (the species' `coat`: "none", "fur", "feathers") and the
@@ -255,9 +259,11 @@ class Look:
 	## along the screen it jolted first (1 right, -1 left).
 	var flinch := 0.0
 	var flinch_side := 1.0
-	## When its hurt frames began (-1: it is not hurt now, see _flinch_step), and its cry (-1: silent, see cry).
+	## When its hurt frames began (-1: it is not hurt now, see _flinch_step), and its cry (-1: silent, see cry), which
+	## lasts this many seconds.
 	var hurt_at := -1.0
 	var cry_at := -1.0
+	var cry_time := CRY_TIME
 	## Whether it is drawn on its eggs (_put).
 	var on_eggs := false
 	## The body lying where it fell (show_bodies), waiting for it to go; null.
@@ -396,6 +402,7 @@ func _build_looks() -> void:
 		k.hop = mini(spec.get("hop", 0), after)
 		k.attack = mini(spec.get("attack", 0), after)
 		k.cry = mini(spec.get("call", 0), after)
+		k.cry_aside = spec.get("call_aside", false) == true
 		k.sit = mini(spec.get("sit", 0), after)
 		k.run = mini(spec.get("run", 0), after)
 		k.hurt = mini(spec.get("hurt", 0), after)
@@ -535,11 +542,11 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		look.change_at = now + SIT_AGAIN
 		return frames - run - hurt - k.death - (k.sit if broods else 1)
 	if look.cry_at >= 0.0:
-		# Crying out (cry): its frames one after another, while it stands.
+		# Crying out (cry): its frames one after another, while it stands in peace.
 		var gone := now - look.cry_at
-		if gone < CRY_TIME and not a.moving and not a.flying:
+		if gone < look.cry_time and not a.moving and not a.flying and not a.state in FIGHTS:
 			look.idle = 0
-			var one := CRY_TIME / k.cry
+			var one := look.cry_time / k.cry
 			look.change_at = look.cry_at + (floorf(gone / one) + 1.0) * one
 			return frames - tail + mini(int(gone / one), k.cry - 1)
 		look.cry_at = -1.0
@@ -778,14 +785,16 @@ func _coat_off(kind, tint: int, feet: Vector3, from: Vector3, delay: float) -> v
 	effects.tufts(feet + Vector3(0.0, up, 0.0), k.coat == "feathers", k.coat_colors[posmod(tint, k.coat_colors.size())], from, delay)
 
 
-## Animal `a` cries out now (Voices): one with frames of its cry shows them, seen from its side, if it stands.
-func cry(a) -> void:
+## Animal `a` cries out now for `lasts` seconds (Voices; 0: unheard, CRY_TIME): one with frames of its cry shows them
+## if it stands, seen from its side when they are drawn from there alone.
+func cry(a, lasts := 0.0) -> void:
 	var look: Look = _looks.get(a)
 	if look == null or looks[a.kind].cry <= 0:
 		return
 	look.cry_at = Time.get_ticks_msec() * 0.001
+	look.cry_time = lasts if lasts > 0.0 else CRY_TIME
 	look.change_at = 0.0
-	if not a.moving:
+	if looks[a.kind].cry_aside and not a.moving:
 		look.view = SIDE
 
 
