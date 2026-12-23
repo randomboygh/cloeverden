@@ -39,6 +39,7 @@ static var PUT_STORES := {}
 static var BY_PUT := {}
 ## The recipes of each station asked for (made_at).
 static var _made_at := {}
+static var _using_at := {}
 
 
 static func _static_init() -> void:
@@ -48,6 +49,7 @@ static func _static_init() -> void:
 static func refresh() -> void:
 	RECIPES = Content.records("recipes")
 	_made_at = {}
+	_using_at = {}
 	BY_ID = {}
 	for r in RECIPES:
 		BY_ID[r.id] = r
@@ -159,9 +161,29 @@ static func made_at(id: String) -> Array:
 	return _made_at[id]
 
 
-## What recipe `r` is made of above all: the first thing it uses up (an item id, or GROUP + the word of a group for one
-## made of a group alone). It is what is laid into a station to make it (StationLoads).
+## The recipes made at station item `id` (made_at) that use up item `item`, by name or as one of a group. Not to be
+## changed. Kept by the item: a campfire has seventy recipes, and the bag's window asks about each thing in the bag.
+static func using_at(id: String, item: String) -> Array:
+	if not _using_at.has(id):
+		var by := {}
+		for r: Dictionary in made_at(id):
+			var of: Array = r.needs.keys()
+			for g: String in r.get("any", {}):
+				of.append_array(Items.in_group(g))
+			for k: String in of:
+				if not by.has(k):
+					by[k] = []
+				if not by[k].has(r):
+					by[k].append(r)
+		_using_at[id] = by
+	return _using_at[id].get(item, [])
+
+
+## What recipe `r` is made of above all: the group its `main` names (GROUP + its word), else the first thing it uses up
+## (an item id, or a group for one made of a group alone). It is what is laid into a station to make it (StationLoads).
 static func main_need(r: Dictionary) -> String:
+	if r.get("main", "") != "":
+		return GROUP + r.main
 	for id: String in r.needs:
 		return id
 	for g: String in r.get("any", {}):
@@ -361,7 +383,8 @@ static func take(r: Dictionary, inv, took: Variant = null, first := "") -> bool:
 
 
 ## Takes `n` items of group `g` for recipe `r` out of bag `inv` (its `needs` already taken): `first`, then the kind the
-## bag holds most of, so what is left stays in few stacks; ties in the order loaded.
+## bag holds most of, so what is left stays in few stacks; ties in the order loaded; one `kept_back` only where the
+## others run out.
 static func _take_group(r: Dictionary, g: String, n: int, inv, took: Variant, first := "") -> void:
 	var have := {}
 	var order := {}
@@ -375,6 +398,9 @@ static func _take_group(r: Dictionary, g: String, n: int, inv, took: Variant, fi
 	ids.sort_custom(func(a: String, b: String) -> bool:
 		if (a == first) != (b == first):
 			return a == first
+		var back_a: bool = Items.get_item(a).get("kept_back", false)
+		if back_a != Items.get_item(b).get("kept_back", false):
+			return not back_a
 		return have[a] > have[b] or have[a] == have[b] and order[a] < order[b])
 	var left := n
 	for id: String in ids:
@@ -386,9 +412,9 @@ static func _take_group(r: Dictionary, g: String, n: int, inv, took: Variant, fi
 ## The water a vessel recipe `r` makes holds (Items.holds of what it makes), from the
 ## water in the stacks its job took (`took`, as CraftQueue keeps them: [id, count, worn,
 ## quality]) less its `boils_off`, at least one; a job of an older save with no stacks
-## kept makes it full.
-static func water_out(r: Dictionary, took: Array) -> int:
-	var most := Items.holds(r.makes) * int(r.count)
+## kept makes it full. `times`: how many times the stacks were for.
+static func water_out(r: Dictionary, took: Array, times := 1) -> int:
+	var most := Items.holds(r.makes) * int(r.count) * times
 	var water := 0
 	var any := false
 	for t in took:

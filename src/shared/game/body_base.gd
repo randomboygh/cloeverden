@@ -93,6 +93,8 @@ const SOLID_HIGH := 2
 const POST_REACH := 2
 const POSTS_FRESH := 30
 const MIRE := 0.5
+## How much higher than others one in a swimming vest floats, in cells (floats_up).
+const BUOYED := 0.45
 ## Water slows a fall to this many cells a second and lifts a sunk swimmer this fast.
 const SINK_SPEED := 5.0
 const FLOAT_SPEED := 4.0
@@ -179,14 +181,20 @@ var move_input := Vector2.ZERO
 var speed_scale := 1.0
 ## What the load and tiredness leave of the pace (see Character).
 var load_scale := 1.0
+## How much higher than others the body floats, in cells: BUOYED in a swimming vest (Items `buoys`), set by its owner
+## (Character.fit_worn).
+var floats_up := 0.0
 ## What the skill of swimming multiplies the pace in water by (see Character).
 var swim_scale := 1.0
 ## What the weather leaves of the pace (see weather_pace), set each step.
 var weather_scale := 1.0
 ## The share of the slowing of deep snow what is on the feet takes off (Items `snow_walk`:
-## snowshoes), set by its owner (Character.update).
+## snowshoes), set by its owner (Character.fit_worn).
 var snow_grip := 0.0
-## Skates on the feet (Items `skate`, set by Character.update): how many times faster the
+## The share of the slowing of shallow water and of a bog what is on the feet takes off (Items `wade_walk`: rubber
+## boots), set so too.
+var wade_grip := 0.0
+## Skates on the feet (Items `skate`, set by Character.fit_worn): how many times faster the
 ## body goes on ice, 0 without them; and what is left of the pace on the ground with them
 ## on (`skate_land`: walking on blades).
 var skate := 0.0
@@ -353,7 +361,7 @@ func _drift(p: Vector3) -> Vector2:
 
 
 func _pace(depth: float, mire := false) -> float:
-	var k := SWIM * swim_scale if swimming else (MIRE if mire and depth > 0.0 else (WADE if depth > 0.3 else 1.0))
+	var k := SWIM * swim_scale if swimming else lerpf(MIRE if mire and depth > 0.0 else (WADE if depth > 0.3 else 1.0), 1.0, wade_grip)
 	return SPEED * speed_scale * load_scale * weather_scale * k
 
 

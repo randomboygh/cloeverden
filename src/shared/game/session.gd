@@ -33,6 +33,8 @@ const Crews := preload("res://src/shared/game/crews.gd")
 const Trades := preload("res://src/shared/game/trades.gd")
 const Duels := preload("res://src/shared/game/duels.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
+const Taps := preload("res://src/shared/game/taps.gd")
+const Balls := preload("res://src/shared/game/balls.gd")
 const Yard := preload("res://src/shared/game/yard.gd")
 const Wasps := preload("res://src/shared/game/wasps.gd")
 const Sacks := preload("res://src/shared/game/sacks.gd")
@@ -144,6 +146,10 @@ var trades := Trades.new()
 var duels := Duels.new()
 ## The beehives: swarms settling, combs filling, the bees stinging (Hives).
 var hives := Hives.new()
+## The cups hung on the trunks of rubber trees, the sap running into them (Taps).
+var taps := Taps.new()
+## The balls: kicked by who walks into them, rolling, coming to rest (Balls).
+var balls := Balls.new()
 ## The tame animals kept in the yards: their food, their water, what they give (Yard).
 var yard := Yard.new()
 ## The wasps of the nests shaken off trees: flying at those near, stinging (Wasps).
@@ -275,6 +281,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	# The bodies the beasts leave and eat reach the players like any thing on the ground.
 	wildlife.bodies_changed.connect(_on_bodies_changed)
 	actions.currents = Currents.new(gen) if gen != null else null
+	wildlife.currents = actions.currents
 	actions.gen = gen
 	fishing.world = world
 	fishing.wildlife = wildlife
@@ -287,6 +294,10 @@ func _init(w, g, c: Clock, r, p) -> void:
 	hives.clock = clock
 	# The bees pollinate the beds and fruit trees round their hives (ActionsGather.pollen_at).
 	actions.hives = hives
+	taps.placed = placed
+	taps.clock = clock
+	balls.world = world
+	balls.placed = placed
 	yard.world = world
 	yard.placed = placed
 	yard.clock = clock
@@ -649,6 +660,7 @@ func step_players(delta: float) -> void:
 			workshops[i].update(d)
 	territory.step_walk(players)
 	fights.step(d, players)
+	balls.step(d, players)
 	music.step(players, Time.get_ticks_msec() / 1000.0, placed)
 	crews.step(players, workshops, placed, Time.get_ticks_msec() / 1000.0, d)
 	trades.step(players, Time.get_ticks_msec() / 1000.0)
@@ -661,7 +673,7 @@ func step_players(delta: float) -> void:
 ## back once a year, a row of a chunk at a time (WorldActions.step_nature), and spring's
 ## reset clears a few chunks a step (WorldActions.step_spring); the tame
 ## herds have their young (WorldActions.step_herds), so do the fish of the ponds (step_ponds), and the baited traps catch
-## (WorldActions.step_traps), the hives fill with honey (Hives.step), the kept animals eat, drink, give, brood and sleep (Yard.step), the wasps of a nest shaken off a tree chase and sting (Wasps.step); a rider whose vessel no longer
+## (WorldActions.step_traps), the hives fill with honey (Hives.step), the cups on rubber trees with sap (Taps.step), the kept animals eat, drink, give, brood and sleep (Yard.step), the wasps of a nest shaken off a tree chase and sting (Wasps.step); a rider whose vessel no longer
 ## floats is put ashore and the rivers carry the bodies and the things in them
 ## (WorldActions.step_boats, Currents);
 ## the fishing lines in the water (Fishing.step), the holes in the ice and the thin ice under the players (Ice.step, step_thin); the sacks of deaths are gone after
@@ -677,8 +689,8 @@ func step_things(delta: float) -> void:
 	actions.step_herds(d)
 	actions.step_ponds(d)
 	actions.step_traps(d)
-	actions.step_nets(d)
 	hives.step(d)
+	taps.step(d)
 	yard.step(d)
 	wasps.step(d, players)
 	actions.step_boats(d, players)
@@ -687,6 +699,7 @@ func step_things(delta: float) -> void:
 	ice.step_thin(d, players)
 	territory.step(clock.days(d), players, d, placed)
 	decay.step(clock.days(d), players, d)
+	placed.step_quick(clock.days(d), d, players)
 	_slow_wait += d
 	_slow_days += clock.days(d)
 	if _slow_wait >= SLOW_THINGS:
@@ -726,8 +739,10 @@ func look_at_sacks() -> void:
 
 
 ## The animals: those on a player's screen move every step, the rest now and then
-## (Wildlife.look_from, done every LOOK_EVERY seconds: it goes through every animal); the
-## players notice those and the plants near them (Notice.step, once a second).
+## (Wildlife.look_from, done every LOOK_EVERY seconds: it goes through every animal); one a
+## net or a leister on its way reaches is taken (here and not with the things, which are
+## stepped twice a second: it is taken as it is seen to be); the players notice those and
+## the plants near them (Notice.step, once a second).
 func step_wildlife(delta: float) -> void:
 	if _wild:
 		_look_wait -= delta
@@ -738,6 +753,8 @@ func step_wildlife(delta: float) -> void:
 				around.append([who.position, who.view_right, who.view_half])
 			wildlife.look_from(around)
 		wildlife.update(delta)
+		actions.step_nets(delta)
+		actions.step_thrusts(delta)
 		notice.step(delta, self)
 
 

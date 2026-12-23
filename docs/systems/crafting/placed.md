@@ -52,8 +52,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   keeps the wind off); a forge or a bloomery with bellows beside it (`blower_of`: an item whose `blows` names
   it, within `BLOW_REACH`) burns its fuel at the bellows' `blow_fuel` of the pace; the client leans its flames, sparks and smoke downwind and brightens it
   (`Effects.fan_fires`, `FAN_LEAN`, `FAN_BRIGHT`). The copies learn the remainder by the signal `fuel_changed` (the request `prop_fire` with `true`
-  lights or adds, the event `prop_fuel` once per `FUEL_TELL` seconds of burning). A tap on a campfire opens it
-  as a station; how much is left is seen by the fire itself: `Effects.fire_strength` by `fuel_share` (by the
+  lights or adds, the event `prop_fuel` once per `FUEL_TELL` seconds of burning). A tap on a campfire opens
+  its slots, where food cooks by itself ([station-loads.md](station-loads.md), «A campfire and a fireplace»); how much is left is seen by the fire itself: `Effects.fire_strength` by `fuel_share` (by the
   root of the share: one just lit is already lively) — a full one burns wide, high and very bright, with
   sparks and far light, one burning down — low dim tongues and short light (`Props` by `fuel_changed`); the
   «Craft» tab at a campfire — the button «Add fuel» beside «Put out»/«Light», with a strip of the reserve
@@ -110,6 +110,25 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
 - Wells (`draws_with`: `tools:well`, 2×2, drawn with `tools:bucket`): no record of water, they never run dry. A tap
   (the same `prop_drink`, the «chests» right) with the bucket, empty or full, in the bag drinks one's fill and tops up
   every vessel of fresh water in the bag, the empty ones filled (`draw_from_well`); without it «a bucket is needed».
+- What stops nobody (`is_soft`: a cup, a ball) takes its cell, so nothing else goes there, but no body (`world.blockers` holds
+  an empty list for it).
+- Cups for a tree's sap (`taps`, `is_cup`, `Placed.ON_TRUNK`; the rule in `taps.gd`, [interaction/hands.md](../interaction/hands.md)):
+  hung with a knife in the bag at the foot of the nearest grown trunk that gives sap within `TRUNK_FAR` cells of the aim
+  (`sap_trunks`, `sap_of`), on the side the view shows, else beside, a cup a trunk (`cup_on`; no room: `why_no_trunk` says
+  why); the ghost and a move go by the same `_trunk_spot`. The record's `sap` is the portions in it (saved, told by
+  `prop_water`), `sap_in` the whole ones; its model changes with them (`fill_models`: `<model>_1`, `_2`). A trunk is one
+  column of cells and thicker than it: `src/client/view/bark_hang.gd` draws what hangs there out of the bark.
+- Balls (`ball`, `tools/rubber`): `src/shared/game/balls.gd` — a step of the session: whoever walks into one kicks it their way,
+  the faster the harder, at most `ball` world units a second; off one who stands it bounces softly; a stranger kicks on
+  another's land where they may open doors, its owner everywhere. `ball_roll.gd` — how it goes, the same steps on the
+  server and in the picture: over slopes, not up a step, off walls and shut doors, round trunks, never into water or off a
+  brink deeper than `FALL_MOST`, only over land made whole. Its record stays where it lay till it comes to rest in the
+  middle of a free cell (`Balls.resting`, `Placed.roll_to`: one gone, one set down). A kick is told once (`Placed.kicked`,
+  the event `ball`), and `src/client/game/ball_view.gd` (owned by Props) rolls the model by the same steps, turning over, pressed as
+  the view draws lengths (`_pressed`: a true ball looks an egg), its culling box fitted anew as it turns (`Props.fit`).
+  A tap takes it back into the bag.
+- Clocks (`strikes`, the tall clock of `tools/mahogany`): a tap reads the time to five minutes, by night and under clouds too
+  (`Gathering.clock_reading`); its pendulum and its strokes: [time-weather.md](../time-weather.md).
 - Signs (decision 183, the bundle `tools/signs`: a sign, a pointer, a board for a wall) — things with
   `sign_lines`: the text in the record (`text`, lines through `\n`; `Placed.sign_text` cleans each like
   `Protocol.clean_text` and cuts to `sign_lines` lines by `sign_width` characters; a line that is a whole key, up to `SIGN_KEY_MOST`, stays whole, or the test world's long keys showed broken), `write` and `turn_sign` (a

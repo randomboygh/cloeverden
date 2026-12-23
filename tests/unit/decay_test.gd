@@ -461,6 +461,13 @@ func _test_thing_scale() -> void:
 			var along := (node.transform.basis.z.length() * 16.0 - 1.0) / Props.WEAR_SCALE
 			told = told and absf(up - (1 + step)) < 0.1 and absf(along - level) < 0.1
 	_check(told, "every step and level is told apart")
+	# A ball is drawn turned and pressed (BallView): no day passed may set its scale.
+	node.transform.basis = Basis(Vector3.RIGHT, 0.7).scaled(Vector3(1.0, 0.8, 0.9) / 16.0)
+	var form := node.transform.basis
+	props._show_age({"item": "tools:rubber_ball", "cell": cell, "set_day": 0}, node)
+	_check(node.transform.basis == form, "a ball grown old keeps the form it is drawn in")
+	props._show_age({"item": CHEST, "cell": cell, "set_day": 0}, node)
+	_check(node.scale.is_equal_approx(props._worn_scale({"cell": cell, "set_day": 0})), "a chest shows its age")
 	node.free()
 
 
@@ -468,8 +475,11 @@ func _test_thing_scale() -> void:
 func _test_thing_stuffs() -> void:
 	var stuff := VoxelBoards.colours(VoxelProps.prop("chest"), Items.get_item(CHEST).weathers)
 	_check(VoxelBoards.WOOD in stuff.values() and VoxelBoards.IRON in stuff.values(), "a chest is of boards and iron")
-	for id: String in ["tools:hide_tent", "tools:kiln", "tools:stone_table", "tools:bell"]:
+	for id: String in ["tools:hide_tent", "tools:kiln", "tools:stone_table", "tools:bell", "tools:feather_bed", "tools:rubber_ball"]:
 		_check(Items.get_item(id).weathers == [], "%s: its browns and greys are neither wood nor iron" % id)
+	for id: String in ["tools:canopy_bed", "tools:rocking_chair", "tools:tall_clock"]:
+		_check(VoxelBoards.WOOD in VoxelBoards.colours(VoxelProps.prop(Items.get_item(id).prop), Items.get_item(id).weathers).values(),
+			"%s: mahogany is wood" % id)
 	var props = Props.new(_Game.new())
 	_check(props._model("hide_tent").boards.is_empty() and not props._model("chest").boards.is_empty()
 		and VoxelProps.prop("chest").boards.is_empty(), "the model a thing is drawn with has them, the one it is taken from none")

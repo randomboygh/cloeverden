@@ -20,7 +20,7 @@ const TEXTS := {"dig": "[way_dig_s]", "mow": "[way_mow_s]", "fell": "[way_fell_s
 	"dig_out": "[way_dig_out_s]", "hunt": "[way_hunt_s]", "fish": "[way_fish_s]", "shear": "[way_shear_s]", "lay": "[way_lay_s]", "shed": "[way_shed_s]",
 	"leave": "[way_leave_s]",
 	"trap": "[way_trap_s]", "net": "[way_net_s]", "eat": "[way_eat_s]", "spoil": "[way_spoil_s]",
-	"ferment": "[way_ferment_s]", "hive": "[way_hive_s]", "empty": "[way_empty_s]", "fill": "[way_fill_s]",
+	"ferment": "[way_ferment_s]", "hive": "[way_hive_s]", "tap": "[way_tap_s]", "empty": "[way_empty_s]", "fill": "[way_fill_s]",
 	"write": "[way_write_s]", "open": "[way_open_s]", "cast": "[way_cast_s]", "treasure": "[way_treasure_s]",
 	"melt": "[way_melt_s]", "burn": "[way_burn_s]", "also": "[way_also_s]", "bed": "[way_bed_s]", "out_of": "[way_out_of_s]"}
 ## The ways told in a line of their own: where they come from tells nothing more (a storm's sand, a river's:
