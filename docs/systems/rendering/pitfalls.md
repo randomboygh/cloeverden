@@ -177,7 +177,7 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   `ShaderWarmup.summary` («Analytics» → «System», after «Loading») and the kept start line tell the warm-up's
   time and programs. Godot's Compatibility renderer builds, at a shader's first draw, its four variants with
   the default specialization (`USE_RADIANCE_MAP`, the sky's), which the game never draws with (no Sky): in the
-  browser `tools/web_patch.py` gives those programs a stub (112 of 184, half the warm-up's WebGL time,
+  browser the page (`tools/web_programs.js`) never has those programs built (112 of 184, half the warm-up's WebGL time,
   2026-12-05); a Sky in an environment would need it off (a stub drawn is a SHADER ERROR). On a PC the engine leaves
   them out of a shader it finds a file of in `user://shader_cache`, even one that holds no program, so
   `ShaderEntries.lay` puts such an entry of 28 bytes there for each of the game's shaders before the first drawing
@@ -194,8 +194,9 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   out: `ShaderWarmup.night_mix`) are left out ahead (`night_near`: from the sun's time `EVENING` till the morning, or
   before the server's clock came) and built in the game, every frame while a menu or the settings are open, a kind
   every `PACE` while the player stands still `STILL_S` seconds (`CameraRig.idle`) or once the evening comes
-  (`_night_now`): a phone browser's start shorter by their 6.5 s, for a few stops of 0.2-1 s at the first evening
-  where no menu was opened (the user's pick «А+Б», 2026-12-16). A PC and the APK keep what they built, so there the
+  (`_night_now`): a start shorter by their 6.5 s on a phone, for a few stops of 0.2-1 s at the first evening
+  where no menu was opened (the user's pick «А+Б», 2026-12-16; the browser builds all of them beside the world now, the
+  next point). A PC and the APK keep what they built, so there the
   first start since the shaders or the driver changed (`StartTimes.shaders_anew`, never in the browser) builds every
   combination ahead, the night's too, and the loading screen says so in place of its tips
   (`MenuLoading._say_anew`): left to the game they were a dozen stops of up to 5 s in its first minutes
@@ -321,6 +322,30 @@ One-line forms of the rules; the detail is above and in the other pages of this 
 - Silhouettes and the player's x-ray go by the stencil values.
 - Lights with shadows add in sRGB and cost a pass; Compatibility lights a mesh with at most 32 omni
   lights; `toon_light` returns 0 where ATTENUATION is 0.
+- In the browser the shaders are built while the world is made, not after it (`ShaderQueue`, 2026-12-23). A phone's
+  graphics process builds a program after another, 80 of them for 16.4 s (Adreno 840: the ground's lit ones 1 s each,
+  the trees' 0.6, most under 0.15), and nothing makes that shorter but shorter shaders, while the page waits for an
+  answer about each. So as the making of the world begins, `ShaderWarmup.ask` draws the kinds known before any chunk is
+  built, and those the chunks will bring (`ChunkStreamer.make_parts`), under every mix, the night's too, 12 kinds a
+  frame; the page (`tools/web_programs.js`, put into it by `web_patch.py`) tells the engine at once that each program is
+  built, leaves out the draws with it, gives the uniforms numbers of its own and keeps what is set of them, has the
+  browser build the programs one after another, asks WebGL nothing till a fence says all are done, and then does what
+  was kept. The world is ready once the land and the last program are; the warm-up then draws every kind under every mix
+  (the day's alone where the browser draws without a graphics card), as many a frame as it takes (`FEW` at first), its
+  programs found, and what the things of a saved world brought is put off in the same frames and drawn once more.
+  A question to WebGL, or a program built outright, on the way waits for the programs given before (up to `HEAVY`): keep
+  new ones out of the loading. While a program is built the screen stands, a second and more on a phone: the page
+  gives the engine a frame by a timer then, which is not drawn (`ahead.unseen`) and goes to the chunks
+  (`UNSEEN_BUDGET_US`). For the same reason nothing is put off in play. A kind of thing the loading does not know of is
+  built outright as before. `?noahead` in the page's address turns it off, to compare; the line «Shaders beside the
+  world» («Analytics» → «System») tells how it went, `tests/web_programs_test.mjs` plays the page's part with a stand-in
+  for WebGL.
+- A shader's build takes as long as its code, whatever part of it the pass needs: 0.6 s of a phone's for the ground's
+  shadow and depth passes, 0.5 of it for the pattern nobody sees there. `world.gdshader` ends such a pass at the last
+  `discard` by a constant (`no_picture`: `IN_SHADOW_PASS` in the shadows' passes; the page sets it in the pass before the
+  picture, which the engine does not tell apart): the driver drops what stands under a constant that is false. The
+  constant stands in `fragment()`: outside of a function the shader's language does not know `IN_SHADOW_PASS`. What
+  decides whether a point is there at all (the cut, the corners, the snow's shape) stays above it.
 - A new kind of light or a material shown only later goes into `shader_warmup.gd`, or its first draw
   compiles shaders mid-game (100 ms+ on a phone).
 - The material atlas holds 63 materials and barks together (`PixelTextures.MOST_MATERIALS`,

@@ -128,6 +128,9 @@ async function open(name, options, init, tapDpr, url = URL) {
     const settled = Date.now() + 120000;
     while (!closed() && Date.now() < settled) await page.waitForTimeout(1000);
     if (!closed()) errors.push(`${name}: the main menu did not go into the world`);
+    // The shaders were built while the world was made (tools/web_programs.js): each that was put off, and none waited for.
+    const ahead = await page.evaluate(() => window.cloeverden_ahead && { ...window.cloeverden_ahead, left: window.cloeverden_ahead.left(), begin: undefined, loop: undefined });
+    if (!ahead || ahead.asked < 20 || ahead.built !== ahead.asked || ahead.left || ahead.failed || ahead.forced) errors.push(`${name}: the shaders built beside the world: ${JSON.stringify(ahead)}`);
   }
   // The first entry of a player who never ran the game shows the controls card (ControlsCard), once the menu has
   // faded: a dozen frames after it closed, and two more until the card takes a tap. Closed as a player does it, on a

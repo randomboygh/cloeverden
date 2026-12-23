@@ -26,6 +26,13 @@ const EDIT_BUDGET_US := 9000
 ## failed again and again.
 const LOAD_BUDGET_US := 14000
 const LOAD_MAX_US := 1000000
+## In the browser one thread makes the world and the menu's frames: there the loading gets LOAD_SHARE times what the rest
+## of the frame takes, up to LOAD_LONG_US. With LOAD_BUDGET_US out of 25 ms a frame, a phone took 17 s over 10 s of work
+## (2026-12-23).
+const LOAD_SHARE := 4
+const LOAD_LONG_US := 250000
+## And this much in a frame nobody will see (`unseen`).
+const UNSEEN_BUDGET_US := 60000
 ## Under the pause of a game being played the frames belong to the menu: building farther round takes this much of each,
 ## however long the frame before was. Stretched like the loading's, the frame after a window was made took as long once
 ## more for the world: the pause menu and the knowledge book froze 0.3-0.9 s in a phone's browser (2026-12-23).
@@ -84,6 +91,8 @@ var hold := false
 ## When run_jobs ended last frame, and the budget for loading or for the pause this frame (LOAD_MAX_US, PAUSE_BUDGET_US).
 var _jobs_end := 0
 var load_budget := LOAD_BUDGET_US
+## The browser shows no frame now: its graphics process builds a shader (ShaderQueue).
+var unseen := false
 ## Chunks that changed since they were last meshed, to build again first (see run_jobs).
 var dirty_chunks := {}
 ## The chunks among them whose own cells changed (the column of a dug cell, of a felled
@@ -527,6 +536,15 @@ func _keep_around() -> void:
 					keep_queue.append(key)
 
 
+## How long this frame may build behind the loading screen, when the rest of it took `others` (usec).
+func _load_time(others: int) -> int:
+	if unseen:
+		return UNSEEN_BUDGET_US
+	if not threads:
+		others = maxi(others, mini(others * LOAD_SHARE, LOAD_LONG_US))
+	return clampi(others, LOAD_BUDGET_US, LOAD_MAX_US)
+
+
 ## Builds chunks a step at a time within the frame's budget: edited chunks first (the
 ## chunk of the edit before its neighbours), then the chunks nearest to the player,
 ## each once the session has made it; `spent` is what the session's generation took
@@ -557,7 +575,7 @@ func run_jobs(spent := 0) -> void:
 			load_budget = PAUSE_BUDGET_US
 		else:
 			# The benchmark's building (`steady`) is waited for as the loading is.
-			load_budget = clampi(t0 - _jobs_end, LOAD_BUDGET_US, LOAD_MAX_US) if _jobs_end > 0 else LOAD_BUDGET_US
+			load_budget = _load_time(t0 - _jobs_end if _jobs_end > 0 else 0)
 		# With no job yet too: the map's painting first (a chunk a frame) left no chunk
 		# started behind the menu while the maps were painted, with the budget of the last
 		# job (0 after a stash), some 10 s on a phone after a jump (the benchmark, 2026-12-02).

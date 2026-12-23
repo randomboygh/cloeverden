@@ -89,6 +89,9 @@ const MOST_CODE := 16000
 const PROGRAM_CODE := 4000
 ## Ahead: at most this many kinds a frame, the ones that build nothing too.
 const MOST := 8
+## Ahead, with every program built before (ShaderQueue): how many kinds the first frame draws; each next one twice as many
+## while the frames stay under QUICK_MS, half after a longer one.
+const FEW := 8
 ## Ahead: a frame at least this long is noted (summary, the log), with the kinds it showed.
 const SLOW_MS := 250.0
 ## How many of the slowest frames the summary names.
@@ -148,8 +151,9 @@ var passes := true
 var stages: Array = []
 var stages_total := 0
 var stage_cast := 0
-## Ahead: every kind of a mix in one frame (start's `software`).
+## Ahead: every kind of a mix in one frame (start's `software`), or `batch` of them (FEW), 0 for by their code.
 var all_at_once := false
+var batch := 0
 ## Ahead: when the warm-up began and the last step ran (usec); the frames it took, the
 ## slow ones ([ms, what it showed, programs built, ms in the calls]); the page's counters
 ## at the start and the last step ([programs, ms]; empty off the web).
@@ -226,8 +230,9 @@ func wanted() -> Array:
 ## mix at once, a frame a mix as before 2026-12-04: there each frame takes a second or more,
 ## and the steps made the warm-up 126 frames. With `anew` (the first start since the shaders changed, on a device that
 ## keeps them built, StartTimes.shaders_anew) every mix, the night's too: it is once an update there, and left to the
-## game they were a dozen stops of up to 5 s in its first minutes (2026-12-22, a model of the user's PC).
-func start(software := false, anew := false) -> void:
+## game they were a dozen stops of up to 5 s in its first minutes (2026-12-22, a model of the user's PC). With `built`
+## the programs are there already (ShaderQueue): as many kinds a frame as it takes.
+func start(software := false, anew := false, built := false) -> void:
 	ahead = wanted() if anew else ahead_mixes()
 	ahead_total = ahead.size()
 	start_frame = Engine.get_process_frames()
@@ -238,6 +243,7 @@ func start(software := false, anew := false) -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	game.perf.mark("warm-up")
 	all_at_once = software
+	batch = FEW if built else 0
 	_next_window()
 	_say()
 	_begin_mix(ahead[0])
@@ -248,9 +254,60 @@ func start(software := false, anew := false) -> void:
 	_show_more(ahead[0], all_at_once)
 
 
+## For the programs built while the world is made (ShaderQueue): the hidden view with the kinds known before any chunk is
+## built and those the chunks will bring, none shown yet, and the mixes they are to be drawn under (ask_for), the
+## night's too. The windows' shaders, the map's ground with them, are drawn in the first frame.
+func ask() -> Array:
+	drifts_held = not _snowy()
+	passes = RenderingServer.get_current_rendering_method() != "mobile"
+	_build(true)
+	all_at_once = true
+	_make_windows([[MapShader, false]])
+	_next_window()
+	return wanted()
+
+
+## Draws `count` kinds from the `from`th on under mix `m`, and nothing else.
+func ask_for(m: Array, from: int, count: int) -> void:
+	_free_windows()
+	_begin_mix(m)
+	shown_from = from
+	shown = mini(from + count, copies.size())
+	for i in range(from, shown):
+		copies[i].visible = true
+
+
+## The hidden view goes (`ask`).
+func leave() -> void:
+	_free()
+
+
+## Every kind once more under the mixes the warm-up ahead has drawn (step): some were left out, their programs still being
+## built (ShaderQueue).
+func again() -> void:
+	ahead = done.keys()
+	ahead_total = ahead.size()
+	start_frame = Engine.get_process_frames()
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_begin_mix(ahead[0])
+	_show_more(ahead[0], all_at_once)
+
+
+## The kinds the chunks will bring: a chunk's nodes, a face for its ground and its water.
+func _add_chunk_kinds(kinds: Dictionary) -> void:
+	var chunk := Node3D.new()
+	for part: GeometryInstance3D in game.chunks.make_parts():
+		if part is MeshInstance3D and part.material_override != null and not part.has_meta("volume"):
+			part.mesh = face_mesh()
+		chunk.add_child(part)
+	_collect(chunk, kinds)
+	chunk.free()
+
+
 ## Builds the hidden view in a world of its own, with a copy of one thing of each kind
-## found under the main view (the same mesh and material, so the same shaders).
-func _build() -> void:
+## found under the main view (the same mesh and material, so the same shaders); `early` (ask), of the kinds the chunks
+## will bring too.
+func _build(early := false) -> void:
 	viewport = SubViewport.new()
 	viewport.size = Vector2i(64, 64)
 	viewport.own_world_3d = true
@@ -260,6 +317,8 @@ func _build() -> void:
 	var kinds := {}
 	# First, so that a chunk's trees, crown and wood in one mesh, build nothing more.
 	_add_trees(kinds)
+	if early:
+		_add_chunk_kinds(kinds)
 	_collect(game.view.world_root, kinds)
 	# What may not be around yet: the ground's and water's material on a face like the chunks have,
 	# a window's glass lit from inside (WindowGlow), and the fog over the edge of the world built
@@ -415,12 +474,13 @@ func _build() -> void:
 	PixelView.real_shadow(fire2, true)
 
 
-## The windows' shaders on dots of the warm-up's canvas, behind the loading screen, none of them shown yet.
-func _make_windows() -> void:
+## The windows' shaders, and `more` like them, on dots of the warm-up's canvas, behind the loading screen, none of them
+## shown yet.
+func _make_windows(more := []) -> void:
 	windows_drawn = 0
 	if not canvas.is_valid():
 		return
-	for w: Array in WINDOWS:
+	for w: Array in WINDOWS + more:
 		var mat := ShaderMaterial.new()
 		mat.shader = w[0]
 		var item := RenderingServer.canvas_item_create()
@@ -684,6 +744,8 @@ func _show_more(m: Array, at_once := false) -> void:
 		_stage(m)
 	elif at_once:
 		_show(m, shown, copies.size())
+	elif batch > 0:
+		_show(m, shown, mini(shown + batch, copies.size()))
 	elif one_by_one:
 		Journal.info("view", "warm-up: kind %d: %s" % [shown, _describe(copies[shown])])
 		_show(m, shown, shown + 1)
@@ -783,6 +845,8 @@ func _time_frame() -> void:
 	# the warm-up 126 frames (2026-12-05).
 	var quick := ms < QUICK_MS or (gl.size() == 2 and built[0] == 0.0)
 	code_limit = MOST_CODE if quick else 0
+	if batch > 0:
+		batch = clampi(batch * 2 if ms < QUICK_MS else batch / 2, 1, copies.size())
 
 
 ## The warm-up ahead in one line (summary): its time and frames, what the browser's WebGL

@@ -115,10 +115,16 @@ Godot's Compatibility renderer builds, the first time a shader is drawn, its fou
 USE_RADIANCE_MAP, and then the specialization it really draws with. The radiance map is the
 sky's, and the game has no Sky (an environment of a plain colour, sky.gd), so those programs
 are never drawn: 112 of the 189 a world built in a browser (2026-12-04), at some 130 ms each
-in a phone's browser (Adreno 840). The page gives them a stub of a few lines instead of the
-engine's source; a draw call made with a stub program is told as a SHADER ERROR on the console
-(the smoke test fails on it) and counted in `window.cloeverden_stubs` (GlWatch). (The engine
-binds one of them twice before the menu without drawing with it.) `?nostub` in the address turns it off.
+in a phone's browser (Adreno 840). The page (web_programs.js, put into it here) never has them built:
+the engine hears that they are. A draw call made with one is left out, told as a SHADER ERROR on the
+console (the smoke test fails on it) and counted in `window.cloeverden_stubs` (GlWatch). (The engine
+binds one of them twice before the menu without drawing with it.)
+
+Those the game does draw with are 60 and more, 16 s of a phone's graphics process (Adreno 840, 2026-12-23), and it
+waited for each before the world showed or, the night's, in play. Behind the loading screen the same script has them
+built while the world is made: the engine goes on at once, and what it would ask and set of such a program is kept till
+the program is there (web_programs.js tells how; `ShaderQueue` asks for them). `?nostub` in the address turns both off,
+`?noahead` the second.
 """
 
 import sys
@@ -383,36 +389,23 @@ IDB_SYNC_DIRTY = (
     "else if(populate&&dirty){mount.cloeverden_dirty=new Set()}callback(err)})})})},")
 
 
-# The page's stub for the programs no draw uses (see above), before the engine's script.
+# The page's part in what shader programs the browser builds and when (see above, and the file), before the engine's script.
 HEAD = "\t</head>"
-STUBS = """<script>(function(){'use strict';
-// Written by tools/web_patch.py: Godot's default-specialization programs, which need the sky's
-// radiance map the game never has, get a stub instead of the engine's source.
-if(typeof WebGL2RenderingContext==='undefined'||location.search.indexOf('nostub')>=0){return;}
-var st=window.cloeverden_stubs={programs:0,drawn:0};
-var p=WebGL2RenderingContext.prototype;
-var VS='#version 300 es\\nvoid main(){gl_Position=vec4(0.0);}';
-var FS='#version 300 es\\nprecision mediump float;\\nout vec4 c;\\nvoid main(){c=vec4(0.0);}';
-var source=p.shaderSource,attach=p.attachShader,use=p.useProgram,cur=null;
-p.shaderSource=function(sh,src){
-if(typeof src==='string'&&src.indexOf('\\n#define USE_RADIANCE_MAP\\n')>=0&&src.indexOf('SceneData')>=0){
-sh.cloeverden_stub=true;
-return source.call(this,sh,this.getShaderParameter(sh,this.SHADER_TYPE)===this.VERTEX_SHADER?VS:FS);}
-return source.call(this,sh,src);};
-p.attachShader=function(prog,sh){
-if(sh&&sh.cloeverden_stub&&prog&&!prog.cloeverden_stub){prog.cloeverden_stub=true;st.programs++;}
-return attach.call(this,prog,sh);};
-p.useProgram=function(prog){cur=prog;return use.call(this,prog);};
-function drawn(){st.drawn++;
-if(st.drawn===1){console.error('SHADER ERROR: a stub program (tools/web_patch.py STUBS) is drawn: the game draws with a sky radiance map now');}}
-var de=p.drawElements,da=p.drawArrays,dei=p.drawElementsInstanced,dai=p.drawArraysInstanced,dre=p.drawRangeElements;
-p.drawElements=function(a,b,c,d){if(cur&&cur.cloeverden_stub){drawn();}return de.call(this,a,b,c,d);};
-p.drawArrays=function(a,b,c){if(cur&&cur.cloeverden_stub){drawn();}return da.call(this,a,b,c);};
-p.drawElementsInstanced=function(a,b,c,d,e){if(cur&&cur.cloeverden_stub){drawn();}return dei.call(this,a,b,c,d,e);};
-p.drawArraysInstanced=function(a,b,c,d){if(cur&&cur.cloeverden_stub){drawn();}return dai.call(this,a,b,c,d);};
-p.drawRangeElements=function(a,b,c,d,e,f){if(cur&&cur.cloeverden_stub){drawn();}return dre.call(this,a,b,c,d,e,f);};
-})();</script>
-"""
+PROGRAMS = "<script>%s</script>\n" % Path(__file__).with_name("web_programs.js").read_text()
+
+# The engine's own calls where the page puts a program off (web_programs.js, Late): where its uniforms are is not known
+# yet, so the engine is given numbers of the page's own, and what it sets of them is kept.
+UNIFORM = "var _glGetUniformLocation=(program,name)=>{name=UTF8ToString(name);if(program=GL.programs[program]){"
+UNIFORM_LATE = UNIFORM + "if(program.cloeverden_late){return program.cloeverden_late.uniform(name)}"
+SET = "var _glUniform1i=(location,v0)=>{"
+SET_LATE = SET + "var late=GLctx.currentProgram;if(late&&late.cloeverden_late){late.cloeverden_late.set(location,v0);return}"
+SETS = "var _glUniform1iv=(location,count,value)=>{"
+SETS_LATE = SETS + ("var late=GLctx.currentProgram;if(late&&late.cloeverden_late){"
+    "if(count){late.cloeverden_late.set(location,HEAP32.slice(value>>2,(value>>2)+count))}return}")
+# The engine's loop goes by a timer while the browser builds programs ahead (web_programs.js, loop).
+LOOP = "requestAnimationFrame(func){if(typeof requestAnimationFrame==\"function\"){"
+LOOP_AHEAD = ("requestAnimationFrame(func){if(window.cloeverden_ahead&&window.cloeverden_ahead.loop(func)){return}"
+    "if(typeof requestAnimationFrame==\"function\"){")
 
 # The page's ask to keep the device's screen on while it is looked at (see above).
 AWAKE = """<script>(function(){'use strict';
@@ -487,7 +480,11 @@ def main() -> None:
     patch(out / "index.js", FS, FS_SYNC, "the page can write the files to the browser's store at once")
     patch(out / "index.js", IDB_MOUNT, IDB_MOUNT_TRACKED, "the paths the game changes in the persistent folder noted")
     patch(out / "index.js", IDB_SYNC, IDB_SYNC_DIRTY, "a pass to the browser's store writes only the paths changed")
-    patch(out / "index.html", HEAD, STUBS + AWAKE + HEAD, "the programs the sky's radiance map needs get a stub, the page keeps the screen on")
+    patch(out / "index.html", HEAD, PROGRAMS + AWAKE + HEAD, "which shader programs the browser builds and when, the page keeps the screen on")
+    patch(out / "index.js", UNIFORM, UNIFORM_LATE, "the uniforms of a program put off numbered by the page")
+    patch(out / "index.js", SET, SET_LATE, "a value set of a program put off kept")
+    patch(out / "index.js", SETS, SETS_LATE, "values set of a program put off kept")
+    patch(out / "index.js", LOOP, LOOP_AHEAD, "the engine's loop by a timer while programs are built ahead")
     patch(out / "index.js", WASM, WASM_SHOWN, "the engine's memory shown to the page")
     patch(out / "index.js", FENCE, FENCE_REUSED, "a GL fence takes the number of one gone")
     patch(out / "index.js", FENCE_GONE, FENCE_KEPT, "a GL fence gone leaves its number")
