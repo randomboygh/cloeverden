@@ -6,6 +6,7 @@ extends RefCounted
 ## laid out as on a phone 1200 pixels wide (a whole ×3), the world at ×7. 24 frames a second (the week's `fps`).
 
 const Film := preload("res://tools/shot/film.gd")
+const Content := preload("res://src/shared/content/content.gd")
 
 ## What every scene has: the interface shown, the land settled first, close up (×7 on 9:16), high-quality shadows.
 const CLIP := {"frames_ms": 0, "settle": true, "hud": true, "xray": false, "shadows_all": true, "shadow_quality": 4,
@@ -144,6 +145,8 @@ static func _dyes(f: Film, _i: int) -> void:
 	var bag = f.main.hud.bag
 	if f.first:
 		_stage(f)
+		# Arranged by hand so far: the bag does not sort itself as it opens.
+		f.main.settings.set_bag_switch("manual", 1)
 		f.main.host.workshop.knowledge._known["tools:fiber_tunic"] = true
 		f.main.workshop.knowledge._known["tools:fiber_tunic"] = true
 		bag.show_tab("craft")
@@ -151,7 +154,7 @@ static func _dyes(f: Film, _i: int) -> void:
 		bag.craft._marks.read_all(PackedStringArray(bag.craft._cells.keys().map(func(id: String) -> String: return "r:" + id)))
 		bag.craft.choose_recipe("tools:fiber_tunic")
 		bag.show_tab("bag")
-	f.tap(16, f.middle(bag._sorts.get_child(2).get_child(0)))
+	f.tap(16, f.middle(bag.switches.buttons.manual))
 	f.tap(52, f.middle(bag._craft_tab))
 	var cells: Array = bag.craft._dye_cells.get_children()
 	for k in 4:
@@ -168,10 +171,18 @@ static func _clock(f: Film, i: int) -> void:
 	f.leave_alone(0 if i < 12 else (1 if i < 34 else 2))
 
 
-## What every clip begins with: the phone's layout, no message on the screen, a bag that slows no one.
+## What every clip begins with: the phone's layout, no message on the screen, a bag that slows no one and names only the
+## hotbar's row as locked (the game's «favourites» is spelled the British way), no recipe and no article of the book new,
+## the newcomer's hints off.
 static func _stage(f: Film, phone := true) -> void:
 	if phone:
 		f.phone()
 	f.no_toasts()
+	f.main.settings.set_bag_switch("lock", 1)
+	var craft = f.main.hud.bag.craft
+	craft._start_marks()
+	craft._marks.read_all(PackedStringArray(f.main.workshop.recipes().map(func(r: Dictionary) -> String: return "r:" + r.id)
+		+ Content.records("guide").map(func(r: Dictionary) -> String: return "g:" + r.id)))
+	f.main.settings.values.first_steps = false
 	f.main.character.inventory.heavy = false
 	f.main.host.player.inventory.heavy = false

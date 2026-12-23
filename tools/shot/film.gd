@@ -9,6 +9,7 @@ extends RefCounted
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const UiLight := preload("res://src/client/common/ui_light.gd")
 const IdleScreen := preload("res://src/client/ui/idle_screen.gd")
+const Cards := preload("res://src/shared/content/cards.gd")
 
 const CELL := WorldData.CELL
 ## Screen pixels of a pixel of the marks (an interface pixel on a phone 1200 pixels wide).
@@ -55,6 +56,8 @@ func _init(t: SceneTree, s: Dictionary) -> void:
 	main.sky.every_frame = true
 	main.sky.sun_steps = 0
 	UiLight.smooth = true
+	# What the figure does brings no part of a collectible card: no message about one on the screen.
+	Cards.WAYS = {}
 	RenderingServer.frame_pre_draw.connect(_before_draw)
 
 
@@ -111,6 +114,7 @@ func end() -> void:
 	main.sky.sun_steps = main.sky.SUN_STEPS
 	RenderingServer.global_shader_parameter_set(&"sun_view", main.sky._light_view)
 	UiLight.smooth = false
+	Cards.refresh()
 	marks.get_parent().queue_free()
 	main.hud.stick._finger = main.hud.stick.NONE
 	main.hud.stick.value = Vector2.ZERO
