@@ -121,6 +121,12 @@ Each in one line; the system's context doc has the detail.
   (`src/shared/game/body.gd`), and in a build without worker threads, the browser's, the engine never frees the group
   tasks it starts, four at every step of its physics: some 65 MB more an hour (2026-12-22). For the same reason the
   browser culls in one piece (`threaded_cull_minimum_instances.web`).
+- `rendering/gl_compatibility/item_buffer_size` is 2048 instead of the engine's 16 384. The renderer of the browser and
+  of the PC writes the things each canvas of a frame draws (a layer, a viewport), 128 bytes each, into a buffer of that
+  canvas's own, and keeps as many of those as the graphics card is behind by: in a browser 21 to 31 (2026-12-23), at
+  2 MB each up to 60 MB of video memory, for a canvas of the world with 500 to 1500 things and the menu's with 5700. A
+  canvas with more things than fit goes on in another buffer and looks the same to the pixel (checked with room for 128
+  only). After an engine upgrade look at the main menu: it is the one that does not fit.
 - A cache filled as new land, kinds or pictures are met has a limit (`LandBase.MESA_TIERS_KEPT`): a browser's tab gives
   no memory back while it lives. What grows with the time played is watched every night
   ([The nightly run](testing/CI_PIPELINE.md#the-nightly-run)).

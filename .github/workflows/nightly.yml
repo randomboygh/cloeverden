@@ -8,7 +8,7 @@ name: Nightly
 # curves, the artifact `long-session` every minute's row, the game's console and a picture of the end.
 # The first build of main to go to the site after 03:43 in Moscow starts it (the last step of `deploy`, build.yml).
 # By hand (Actions → Nightly → Run workflow): the newest build of any branch, for as many minutes as asked. A pull
-# request that changes the check itself plays it too.
+# request that changes the check itself plays main's build by it too.
 # docs/testing/CI_PIPELINE.md tells more.
 
 on:
@@ -48,10 +48,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: The newest web build
         id: build
-        # Of the branch asked for, a pull request's own as it has one, else main's. None in a week: nothing new to play.
+        # Of the branch asked for, else main's: a pull request's branch has no build of its commit yet, and may have old
+        # ones of a pull request before it. None in a week: nothing new to play.
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BRANCH: ${{ inputs.branch || github.head_ref || 'main' }}
+          BRANCH: ${{ inputs.branch || 'main' }}
         run: |
           newest() {
             for run in $(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs" -f branch="$1" -F per_page=30 --jq '.workflow_runs[].id'); do
