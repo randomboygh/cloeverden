@@ -312,8 +312,13 @@ static func _blend(corners: PackedColorArray, pts: Array) -> Array:
 ## round one has the curve's own normals at its points, so the light runs smoothly
 ## around it. It stands EPS inside the solid side, so where it meets the ground below
 ## on the line the ground is in front and the pixels on the line are the ground's.
+## `foot`: the corner shape of the wall it stands on, where one goes on below (-1: none);
+## of another shape, its own foot goes along that curve (_joined_wall).
 static func _diag_wall(buf: MeshBuffers, base: Vector3, k: int, outward: bool, color: Color, packed: Vector2,
-		shape := 0) -> void:
+		shape := 0, foot := -1) -> void:
+	if foot >= 0 and foot != shape:
+		_joined_wall(buf, base, k, outward, color, packed, shape, foot)
+		return
 	var o := Vector2(CORNER_DIRS[k])
 	var curve := corner_curve(k, shape)
 	var inside := o * (-EPS if outward else EPS)
@@ -341,6 +346,45 @@ static func _diag_wall(buf: MeshBuffers, base: Vector3, k: int, outward: bool, c
 			ns.reverse()
 		buf.tri_n([vs[0], vs[1], vs[2]], [ns[0], ns[1], ns[2]], [uvs[0], uvs[1], uvs[2]], color, packed)
 		buf.tri_n([vs[0], vs[2], vs[3]], [ns[0], ns[2], ns[3]], [uvs[0], uvs[2], uvs[3]], color, packed)
+
+
+## The wall of _diag_wall on one of another corner shape: its top goes along the curve of `shape`, its foot along that of
+## `foot`. Each along its own, they left a slit up to a pixel wide where the lower one reaches out farther (round sand
+## under soft clay), and what lies behind the ground showed through it. A straight line stays one piece, as it is in the
+## wall it meets there: both have the same points.
+static func _joined_wall(buf: MeshBuffers, base: Vector3, k: int, outward: bool, color: Color, packed: Vector2,
+		shape: int, foot: int) -> void:
+	var o := Vector2(CORNER_DIRS[k])
+	var inside := o * (-EPS if outward else EPS)
+	var facing := 1.0 if outward else -1.0
+	var tops := corner_curve(k, shape)
+	var feet := corner_curve(k, foot)
+	var half := CURVE_STEPS / 2
+	for j in CURVE_STEPS:
+		# Each end of a straight line goes with its half of the curve.
+		var t0 := tops[j if shape != 0 else int(j >= half)] + inside
+		var t1 := tops[j + 1 if shape != 0 else int(j + 1 >= half)] + inside
+		var f0 := feet[j if foot != 0 else int(j > half)] + inside
+		var f1 := feet[j + 1 if foot != 0 else int(j + 1 > half)] + inside
+		# A triangle on a piece of the foot, and one hanging from a piece of the top.
+		for hung in 2:
+			var line: Array = [t1, t0, f1] if hung else [f0, f1, t0]
+			if line[0] == line[1]:
+				continue
+			var vs := []
+			var ns := []
+			var uvs := []
+			for i in 3:
+				var q: Vector2 = line[i]
+				var h := 1.0 if (hung == 1) == (i < 2) else 0.0
+				vs.append(base + Vector3(q.x, h, q.y))
+				ns.append(_curve_normal(q, o, shape if h > 0.0 else foot) * facing)
+				uvs.append(Vector2(q.x, 1.0 - h))
+			if (vs[1] - vs[0]).cross(vs[2] - vs[0]).dot(Vector3(o.x, 0.0, o.y) * facing) > 0.0:
+				vs.reverse()
+				ns.reverse()
+				uvs.reverse()
+			buf.tri_n(vs, ns, uvs, color, packed)
 
 
 ## Normal of the curve of a corner toward `o` with corner shape `shape` at point `q`,
