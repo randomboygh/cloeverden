@@ -142,8 +142,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   panel of the chosen thing stands right of the page, as the craft tab's recipe, the two as wide as a window of two
   parts (`Kit.WIDTH_DOUBLE`, `_side_width`, `CRAFT_SIDE` at least), `_body`, and
   «Land» and «Team» fill the width), a head still too wide brings the tabs' text closer
-  to their frames (`_fit_head`, `TabRow.set_pad`); at a campfire «put out / light» and «add fuel» are one joined
-  double button (`CraftPanel._fire_pair`). All rows of tabs (window, settings, «Testing») are one
+  to their frames (`_fit_head`, `TabRow.set_pad`); at a campfire's recipes «put out / light» and «add fuel» are one joined
+  double button (`CraftPanel._fire_pair`; over its slots they stand on the strip, `StationSlots.fit_strip`). All rows of tabs (window, settings, «Testing») are one
   joined group one window button tall (`TabRow.tabs`, the chosen one amber, `light`); new tabs are made the
   same way. The scrolled rows of a window keep off the edges and the bar by `UiStyle.BAR_GAP` (`UiStyle.inset`:
   settings, «Testing», «Land», «Team»). The kit's rule: with no scroll the room on the right is the same as

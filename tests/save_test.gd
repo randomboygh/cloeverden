@@ -4097,6 +4097,9 @@ func _station_recipes(main: Node) -> void:
 	who.inventory.remove(brick, 3)
 	open_at.call(set_down[2])
 	await _frames(4)
+	_check(hud.bag._tab == "bag" and hud.bag._station().get("cell") == set_down[2].cell, "a fireplace opens its slots as well")
+	recipes_of.call(set_down[2])
+	await _frames(4)
 	_check(craft._tabs.chosen == "@tools:fireplace" and craft._chosen != ""
 		and Crafting.get_recipe(craft._chosen).at == Placed.CAMPFIRE and not craft._empty.visible,
 		"a fireplace shows what is made at a campfire: «%s»" % craft._chosen)
@@ -4109,7 +4112,7 @@ func _station_recipes(main: Node) -> void:
 	await _frames(3)
 
 
-## «Подкинуть топливо» in a fire's craft tab counts what the chests near hold (decision 236): with no fuel in the bag
+## «Подкинуть топливо» over a fire's slots counts what the chests near hold (decision 236): with no fuel in the bag
 ## it is off and its tip says so in words, a branch laid into the chest near turns it on, and it feeds the fire that branch.
 func _feed_from_chest(main: Node) -> void:
 	var hud = main.hud
@@ -4122,11 +4125,11 @@ func _feed_from_chest(main: Node) -> void:
 	await _frames(4)
 	hud.open_prop(main.placed.at(fire.cell))
 	await _frames(4)
-	var feed: Button = hud.bag.craft._feed
+	_check(hud.bag._tab == "bag" and hud.bag._station().get("cell") == fire.cell, "a campfire opens its slots over the bag's")
+	var feed: Button = hud.bag.chest_grids[hud.bag.chests.find_custom(func(e: Dictionary) -> bool: return e.cell == fire.cell)].fire.feed
 	_check(feed.is_visible_in_tree() and feed.disabled and feed.tooltip_text.ends_with(Lang.t("[no_fuel_in_the_bag]"))
 		and not feed.tooltip_text.contains("["), "with no fuel in the bag or the chest a fire is not fed, and the tip says why: %s" % feed.tooltip_text)
 	chest.items.add("resources:branch", 1)
-	# The tab looks at the chests near now and then (CraftPanel.STATIONS_EVERY).
 	await _until(func() -> bool: return not feed.disabled)
 	_check(not feed.disabled, "a branch in the chest near is fuel for it")
 	feed.pressed.emit()
@@ -4992,7 +4995,8 @@ func _batch_by_button(main: Node) -> void:
 	await _frames(2)
 	_check(craft._batch.is_visible_in_tree() and not craft._batch.disabled and craft._batch.text == "×%d" % stack
 		and not craft._make_five.visible and craft._make_most.visible, "a kiln's recipe has a batch of a full stack in the place of «×5»: %s" % craft._batch.text)
-	_check(craft._work.is_visible_in_tree() and craft._work._lines.size() == 1 and craft._work._lines[0].take.disabled, "and a line for the kiln, empty yet")
+	var lines: Array = craft._work._lines.filter(func(l: Dictionary) -> bool: return l.row.is_visible_in_tree())
+	_check(lines.size() == 1 and is_same(lines[0].e, main.placed.at(kiln.cell)) and lines[0].take.disabled, "and a line for the kiln, empty yet")
 	craft._batch.pressed.emit()
 	await _frames(4)
 	_check(kiln.items.works.size() == 1 and kiln.items.slots[0][1] == stack and main.host.workshop.queue.jobs.is_empty(),

@@ -1480,6 +1480,18 @@ func _take_up(e: Dictionary) -> void:
 	asked.then(func(_v: Variant) -> void: refresh())
 
 
+## The strip's button `b` takes the fire `e`, out by now, away at its second tap: a fireplace into the bag, what lies in it
+## too; of a campfire nothing is left, what lay in it is on the ground beside.
+func _fire_away(b: Button, e: Dictionary) -> void:
+	if not _asks.ask(b):
+		refresh()
+	elif Placed.is_hearth(e):
+		_take_up(e)
+	else:
+		let_go()
+		game.net.request(Protocol.PROP_DESTROY, [e.cell]).then(func(_v: Variant) -> void: refresh())
+
+
 func let_go() -> void:
 	_asks.disarm()
 	taken_from = null
@@ -1694,7 +1706,7 @@ func _show_bag(inv) -> void:
 		var empty: bool = e.items.is_empty()
 		g.out.disabled = not StationSlots.has_ready(e)
 		if g.sort == null:
-			StationSlots.show_strip(game, g.fire, e)
+			StationSlots.show_strip(game, g.fire, e, g.fire.get("douse") != null and _asks.armed == g.fire.douse)
 			continue
 		g.sort.disabled = empty
 		g.sort.icon = UiStyle.centred(UiStyle.icon("sort_" + switches.by()))
@@ -2208,7 +2220,7 @@ func _chest_line(e: Dictionary) -> Dictionary:
 			tag.add_child(n)
 		line.add_tag(tag)
 	var station := StationSlots.is_station(e)
-	var g := {"line": line, "lift": null, "sort": null, "put": null, "fire": StationSlots.fit_strip(game, line, e) if station else {}}
+	var g := {"line": line, "lift": null, "sort": null, "put": null, "fire": StationSlots.fit_strip(game, line, e, _fire_away.bind(e)) if station else {}}
 	# A station that works by itself, or a store a recipe lays things into, set down: a button opens its recipes (what
 	# to lay in it).
 	if station or e.has("cell") and not e.has("vessel") and Crafting.put_store(e.item):
@@ -2218,9 +2230,9 @@ func _chest_line(e: Dictionary) -> Dictionary:
 		g.put = line.add_button("to_chest", "", put_in.bind(e))
 	g.out = line.add_button("from_chest_all", "[take_what_is_ready]" if station else "[take_everything_from_the_chest]",
 		func() -> void: take_all([e]))
-	# A chest set down is taken up; one in the bag is there already, the boat sat in stays, and a server's start has one
-	# that is everyone's.
-	if not e.has("packed") and (not e.has("vessel") or e.vessel != game.character.vessel) \
+	# A chest set down is taken up; one in the bag is there already, the boat sat in stays, a campfire's own button does it
+	# (fit_strip), and a server's start has one that is everyone's.
+	if not e.has("packed") and g.fire.get("douse") == null and (not e.has("vessel") or e.vessel != game.character.vessel) \
 			and (game.land == null or not game.land.everyones(e)):
 		g.lift = line.add_button("take", "[take_the_vessel_into_the_bag]" if e.has("vessel") else "[take_the_chest_into_the]", _take_up.bind(e))
 	return g
