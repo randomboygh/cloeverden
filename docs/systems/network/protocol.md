@@ -44,7 +44,7 @@ shown to the team `marks_share` → `team_marks`: version 9; a piece of the expl
 player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)); the rare phenomena that run,
 `phenomena` [[[id, the share of the season it began at], …]], to one who comes in and at each change: version 18,
 [phenomena.md](../phenomena.md); the album of collectible cards, `album_make`, `album_wild`, `album_take`, `album_put` → `album`: version 25,
-[cards.md](../cards.md); a tool made keen with a whetstone, `sharpen` [the bag's cell]: version 31,
+[cards.md](../cards.md); a tool made keen with a whetstone, `sharpen` [the bag's cell]: came right after version 30,
 [crafting/workshop.md](../crafting/workshop.md); what lies in a station's slots told as the raw thing with what becomes of it (`works` of a
 store in `prop`), and `work_turn` [cell, slot, recipe id]: version 27, [crafting/station-loads.md](../crafting/station-loads.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number

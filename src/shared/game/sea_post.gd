@@ -158,8 +158,8 @@ static func signed_anew(text: String, from: Array, to: int) -> String:
 	return GS.join(parts)
 
 
-## What sealed bottle text `text` holds: {"note": [id, text] or [], "thing": [id, quality, text, wear] or []}; a part
-## that does not read (an item the game no longer has) is left out.
+## What sealed bottle text `text` holds: {"note": [id, text] or [], "thing": [id, quality, text] or []}; a part
+## that does not read (an item the game no longer has) is left out. After its text the thing has its wear.
 static func unseal(text: String) -> Dictionary:
 	var out := {"note": [], "thing": []}
 	var parts := text.split(GS)

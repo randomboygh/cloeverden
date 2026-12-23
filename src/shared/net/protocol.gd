@@ -49,8 +49,7 @@ extends RefCounted
 ## 26: the peaceful circle: the welcome's `start`, the protection after a death in FIGHT, flag SAFE in PEOPLE.
 ## 27: what is laid into a station lies raw in its slot till it is done (Inventory.works in PROP), and WORK_TURN.
 ## 30: how many claims the player holds and may hold, how long each is guarded and whose home it is (LAND).
-## 31: a tool sharpened with a whetstone (SHARPEN), and what it has ground off in the text of a bag's slot (Marks.GROUND).
-const VERSION := 31
+const VERSION := 30
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -350,7 +349,9 @@ const CRAFT_CANCEL_ALL := "craft_cancel_all"
 const CRAFT_PAUSE := "craft_pause"
 ## Mends the tool in a slot of the bag: [slot] (Workshop.repair).
 const REPAIR := "repair"
-## Sharpens the tool in a slot of the bag with a whetstone of the bag, anywhere: [slot] (Whetstone.sharpen).
+## Sharpens the tool in a slot of the bag with a whetstone of the bag, anywhere: [slot] (Whetstone.sharpen); what it grinds
+## off goes in the text of the slot (Marks.GROUND). It has no version of its own: it came right after 30, and builds are
+## told apart by code_version anyway.
 const SHARPEN := "sharpen"
 ## Dyes a thing in a slot of the bag anew at a dye vat near, or washes it back to its
 ## own colours ("" for the dye): [slot, dye] (Workshop.redye).
