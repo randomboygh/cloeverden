@@ -22,6 +22,12 @@ const TRAIL_WAY := [[-88.5, -37.5], [-75.0, -43.5], [-63.0, -30.0], [-52.5, -33.
 ## What the build palette tabs' shots put in the bag first: a thing or two of each tab.
 const BUILD_TAB_KIT := [["tools:table", 1], ["tools:wooden_bed", 1], ["tools:rug", 1], ["tools:hide_rug", 1], ["tools:table_vase", 1], ["tools:banner_small", 1],
 	["tools:torch", 3], ["tools:tallow_candle", 2], ["tools:lantern", 1], ["tools:fence", 6]]
+## A storeroom's worth of chests for the pins over them (shot key `pins`), in two rows.
+const CHESTS_FULL := [["tools:chest", [-6, -3], {"near": 2, "store": [["resources:log", 60]]}], ["tools:big_chest", [-3, -3], {"near": 2, "store": [["resources:stone", 90]]}],
+	["tools:cupboard", [-1, -3], {"near": 2, "store": [["materials:iron_bar", 40]]}], ["tools:barrel", [1, -3], {"near": 2, "store": [["plants:blueberry", 60]]}],
+	["tools:barrel", [2, -3], {"near": 2, "store": [["plants:carrot", 60]]}], ["tools:wide_cupboard", [4, -3], {"near": 2, "store": [["resources:fiber", 60]]}],
+	["tools:chest", [-5, 2], {"near": 2, "turn": 1, "store": [["plants:grain", 60]]}], ["tools:chest", [3, 2], {"near": 2}],
+	["tools:iron_safe", [6, 2], {"near": 2, "store": [["materials:gold_bar", 10]]}]]
 const SHOTS := {
 	"day": {"time": 0.45, "season": 1},
 	# The photo mode (PhotoMode): its buttons, the lists of frames, filters and proportions, the
@@ -2553,6 +2559,12 @@ const SHOTS := {
 	# A second chest set down beside the player: the bag button opens the bag with both
 	# chests listed under the bag.
 	"chests": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true},
+	# What the chests near hold, on a pin over each but the empty one (ChestMarks): as the player has stood by them, and
+	# with the bag open.
+	"chest-pins": {"time": 0.42, "season": 1, "weather": "clear", "clouds": 0.0, "touch": true, "find": "meadow", "hide": ["chunks: grass"],
+		"put": CHESTS_FULL, "pins": true},
+	"chest-pins-bag": {"time": 0.42, "season": 1, "weather": "clear", "clouds": 0.0, "touch": true, "find": "meadow", "hide": ["chunks: grass"],
+		"put": CHESTS_FULL, "bag": true, "pins": true, "settings": {"low_windows": 1}},
 	# A big chest (40 slots) set down by the spawn's chest: both under the bag.
 	"chests-take": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "take_all": true},
 	"chests-take-worn": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "take_all": true,

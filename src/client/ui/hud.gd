@@ -30,6 +30,7 @@ const Haptics := preload("res://src/client/ui/haptics.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const HereMarks := preload("res://src/client/ui/here_marks.gd")
+const ChestMarks := preload("res://src/client/ui/chest_marks.gd")
 const Places := preload("res://src/shared/game/places.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Vessels := preload("res://src/shared/game/vessels.gd")
@@ -45,6 +46,8 @@ const DPAD_MIDDLE := Vector2(38, 30)
 
 ## The team's calls «Сюда» drawn over the world (HereMarks).
 var here_marks: Control
+## What the chests round the player hold, on pins over them (ChestMarks).
+var chest_marks: Control
 ## The interface left alone: the buttons fade, then the always-on screen (the setting `fade_hud`, HudFade).
 var fader: HudFade
 ## The HUD's «Стекло» style (the setting `glass_hud`, HudGlass).
@@ -583,6 +586,11 @@ func _build_windows() -> void:
 	bag.visibility_changed.connect(_on_bag_shown)
 	# A window at the bottom moves the view up while it covers the character (lift_view).
 	bag.visibility_changed.connect(lift_view)
+	chest_marks = ChestMarks.new(game, bag)
+	chest_marks.waits = _pins_wait
+	add_child(chest_marks)
+	move_child(chest_marks, 1)
+	bag.visibility_changed.connect(chest_marks.look_again)
 	bag.panel.item_rect_changed.connect(lift_view)
 	# An article of «Книга знаний» opened by an event lights the dot on its button (mark_book).
 	if game.workshop != null:
@@ -1032,6 +1040,20 @@ func _hints_wait() -> bool:
 ## and while anything at all is over the game (EntryCards.free_now).
 func _hint_waits() -> bool:
 	return cards.busy() or game.settings.value("controls_due") or asks.any_shown() or not cards.free_now()
+
+
+## Whether the pins over the chests wait (ChestMarks): with the bag open under any other window (the pause, the book);
+## with it shut while anything at all is over the game (EntryCards.free_now), in the build and the farming mode (the
+## hotbar is away) and with the interface, left alone, faded (HudFade).
+func _pins_wait() -> bool:
+	if bag.visible:
+		return window_open(bag)
+	return not hotbar.visible or fader.shown < 1.0 or not cards.free_now()
+
+
+## The pins held over every thing set down near, for the benchmark to time them (ChestMarks.held).
+func hold_pins(on: bool) -> void:
+	chest_marks.held = on
 
 
 ## The cross of NextStep: the newcomer's hints are off on this device; a toast tells where to put them on again.

@@ -909,6 +909,12 @@ func _gesture_and_death(shot: Dictionary) -> void:
 		# The window settles its height a frame after it opens (see InventoryWindow.refresh).
 		for i in 3:
 			await process_frame
+	if shot.get("pins", false):
+		# The pins over the chests (ChestMarks): there once the player has stood by one a while, or with the bag open.
+		var pins = main.hud.chest_marks
+		var from := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - from < 5000 and (pins._order.is_empty() or not pins._still):
+			await process_frame
 	if main.hud.system_menu_open():
 		# The world behind a system window blurs in over a few frames (CameraRig.ease_menu_blur).
 		var since := Time.get_ticks_msec()

@@ -29,6 +29,7 @@ const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
+const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const BenchFlock := preload("res://src/client/ui/bench_flock.gd")
 const Updates := preload("res://src/client/net/updates.gd")
@@ -2697,6 +2698,7 @@ func _chest_by_touch(main: Node) -> void:
 	if e.is_empty():
 		_check(false, "the chest set down to be tapped is in the client's copy")
 		return
+	await _pin_over_chest(main, e)
 	var view = main.view
 	var at: Vector2 = view.container.global_position + view.image_of(main.placed.center(e)) * view.view_scale
 	_check(is_same(main.gathering.target_at(at).get("prop"), e), "a finger on the chest's place points at the chest")
@@ -2739,6 +2741,35 @@ func _chest_by_touch(main: Node) -> void:
 			_check(main.session.placed.take_up(main.host.player, t), "the chest tapped is taken back up")
 			break
 	await _frames(3)
+
+
+## What chest `e` holds is told by a pin over it (ChestMarks, decision 236), by what the server tells of its things: with
+## the bag shut once the player has stood by it a while, but not in the build mode; with the bag open at once.
+func _pin_over_chest(main: Node, e: Dictionary) -> void:
+	var held = main.session.placed.at(e.cell).items
+	var pin := func() -> Dictionary: return main.hud.chest_marks._pins.get(e.cell, {})
+	var shown := func() -> bool: return pin.call().get("alpha", 0.0) >= 1.0
+	var gone := func() -> bool: return pin.call().get("alpha", 0.0) <= 0.0
+	_check(gone.call(), "an empty chest has no pin")
+	held.add("resources:log", 3)
+	await _until(shown, 8000)
+	_check(shown.call() and pin.call().picture == ItemIcons.of_item("resources:log"),
+		"a pin over the chest stood by tells what it holds")
+	main.build.enter("materials:planks")
+	await _until(gone)
+	_check(main.build.on and gone.call(), "the pin goes in the build mode")
+	main.hud.toggle_bag()
+	main.build.leave()
+	await _until(shown)
+	_check(main.hud.bag_open() and shown.call(), "with the bag open the pin is there")
+	main.hud.toggle_menu()
+	await _until(gone)
+	_check(gone.call(), "the pin goes under the pause")
+	main.hud.toggle_menu()
+	main.hud.toggle_bag()
+	held.take_all()
+	await _until(gone)
+	_check(gone.call(), "emptied, the chest loses its pin")
 
 
 ## Every window keeps where its lists were scrolled while another stands over it or in its place,
