@@ -71,6 +71,7 @@ class FakeLand:
 ## The view and the game the sun is built by (Sky.build).
 class FakeSkyView:
 	var CAMERA_HEIGHT := 48.0
+	var camera: Camera3D = null
 
 
 class FakeSkyGame:
@@ -168,7 +169,7 @@ func run() -> void:
 	_test_others_safe()
 	_test_names_hidden()
 	_test_global_textures()
-	_test_shadow_decoy()
+	_test_split_sun()
 	_test_ever_light()
 	_test_night_mixes_later()
 	_test_warmup_frames()
@@ -1054,9 +1055,6 @@ func _test_global_textures() -> void:
 		"and goes %d scenes later" % (PixelTextures.HOLD_SCENES + 1))
 
 
-## The sun's decoy on the GPU renderers (Sky._decoy): a shadowed directional light that casts
-## and lights nothing, joined to the world before the sun so its empty shadow pass comes first;
-## none in Compatibility.
 ## «Качество теней»: the crowns' and bushes' own sun shadows from «высокое», the tall grass's and the ears' in the
 ## lights' maps only on «очень высокое» (user 2026-12-11), the lights casting from the grass then alone
 ## (PixelView.plant_casters); a chunk drawn later takes them as they are.
@@ -1091,27 +1089,51 @@ func _test_plant_shadow_twins() -> void:
 		n.free()
 
 
-func _test_shadow_decoy() -> void:
-	_check(SkyScript.needs_decoy("mobile") and SkyScript.needs_decoy("forward_plus")
-		and not SkyScript.needs_decoy("gl_compatibility") and not SkyScript.needs_decoy("dummy"),
-		"the decoy only on the renderers that draw through the RenderingDevice")
+## The sun's shadows in two parts on the GPU renderers (Sky.split_sun), the first an empty sliver under the camera whose
+## pass comes first, with one directional light in the world and shadows as soft and as near as in one part; one part
+## in Compatibility.
+func _test_split_sun() -> void:
+	_check(SkyScript.splits_sun("mobile") and SkyScript.splits_sun("forward_plus")
+		and not SkyScript.splits_sun("gl_compatibility") and not SkyScript.splits_sun("dummy"),
+		"the sun's shadows in two parts only on the renderers that draw through the RenderingDevice")
 	var holder := Node3D.new()
-	var sky = SkyScript.new(FakeSkyGame.new())
+	var game := FakeSkyGame.new()
+	var sky = SkyScript.new(game)
 	sky.build(holder, "mobile")
-	var decoy: DirectionalLight3D = sky._decoy
-	_check(decoy != null and decoy.get_parent() == holder and decoy.get_index() < sky.sun.get_index(),
-		"the decoy joins the world before the sun")
-	_check(decoy != null and decoy.shadow_enabled and decoy.shadow_caster_mask == 0 and decoy.light_cull_mask == 0
-		and decoy.light_energy == 0.0 and decoy.sky_mode == DirectionalLight3D.SKY_MODE_LIGHT_ONLY
-		and decoy.directional_shadow_mode == DirectionalLight3D.SHADOW_ORTHOGONAL,
-		"the decoy draws a shadow pass with nothing in it and lights nothing")
-	_check(sky.sun.shadow_enabled and sky.sun.shadow_caster_mask == SkyScript.SUN_CASTERS
-		and sky.sun.shadow_caster_mask & PixelView.LAYER_PLANT_CASTER == 0, "the sun casts all but the grass")
+	var sun: DirectionalLight3D = sky.sun
+	_check(holder.find_children("*", "DirectionalLight3D", true, false).size() == 1, "one sun, no light beside it")
+	_check(sun.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		and not sun.directional_shadow_blend_splits, "its shadows in two parts that do not run together")
+	_check(sun.shadow_enabled and sun.shadow_caster_mask == SkyScript.SUN_CASTERS
+		and sun.shadow_caster_mask & PixelView.LAYER_PLANT_CASTER == 0, "the sun casts all but the grass")
+	var camera := Camera3D.new()
+	game.view.camera = camera
+	for depth: Array in [[Camera3D.PROJECTION_ORTHOGONAL, 1.0, PixelView.CAMERA_HEIGHT + 10.0, PixelView.CAMERA_HEIGHT + 10.0],
+			[Camera3D.PROJECTION_PERSPECTIVE, 0.05, 60.0, 60.0], [Camera3D.PROJECTION_PERSPECTIVE, 0.5, 90.0, PixelView.CAMERA_HEIGHT + 20.0]]:
+		camera.projection = depth[0]
+		camera.near = depth[1]
+		camera.far = depth[2]
+		sky._fit_split()
+		# Where the engine ends the two parts (_light_instance_setup_directional_shadow): the rim of the second is
+		# softened by the first's end over its own, and the bias grows with the softness asked for.
+		var first := lerpf(camera.near, depth[3], sun.directional_shadow_split_1)
+		_check(first > camera.near and first < camera.near + 0.1, "the first part is a sliver under the camera: %s" % first)
+		_check(is_equal_approx(sun.shadow_blur * first / depth[3], 1.0)
+			and is_equal_approx(sun.shadow_bias * sun.shadow_blur, SkyScript.SUN_BIAS),
+			"the shadows' rim and bias as in one part: %s, %s" % [sun.shadow_blur, sun.shadow_bias])
+	var from := Vector3(-0.4, 0.7, 0.6).normalized()
+	var whole: Basis = SkyScript.sun_basis(from, false)
+	var parted: Basis = SkyScript.sun_basis(from, true)
+	_check(parted.z.is_equal_approx(from) and parted.z.is_equal_approx(whole.z) and parted.is_conformal()
+		and parted.determinant() > 0.0 and parted.x.is_equal_approx(whole.y),
+		"the sun shines the same way, the wide side of its map in two parts along the shadows: %s" % parted)
+	camera.free()
 	holder.free()
 	holder = Node3D.new()
 	sky = SkyScript.new(FakeSkyGame.new())
 	sky.build(holder, "gl_compatibility")
-	_check(sky._decoy == null and holder.get_child_count() == 3, "no decoy in Compatibility")
+	_check(sky.sun.directional_shadow_mode == DirectionalLight3D.SHADOW_ORTHOGONAL and holder.get_child_count() == 3,
+		"one part in Compatibility")
 	holder.free()
 
 
