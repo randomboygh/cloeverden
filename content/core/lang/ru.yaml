@@ -1699,6 +1699,8 @@
 "[field.items.flame.about]": "Где в модели печи горит пламя, в вокселях"
 "[field.items.light_lift]": "Высота света"
 "[field.items.light_lift.about]": "На сколько вокселей над пламенем висит свет"
+"[field.items.light_out]": "Вынос света"
+"[field.items.light_out.about]": "На сколько вокселей перед пламенем висит свет"
 "[field.items.smoke]": "Где дым"
 "[field.items.smoke.about]": "Откуда из модели выходит дым её огня, в вокселях (конёк коптильни)"
 "[field.items.hot]": "Жаркое топливо"

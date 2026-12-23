@@ -509,10 +509,11 @@ const SCHEMAS := {
 		"keeps_heat": {"type": "float", "min": 0.0, "max": 36000.0, "default": 0.0},
 		# A fire in a hearth of its own (a `model`: a kiln, a forge): where in its model its flames
 		# burn, in voxels from its north-west corner before it is turned ([0, 0, 0]: low in its
-		# middle, a fireplace), and how many voxels over them its light hangs (`light_lift`: low at
-		# a furnace's mouth, so its own body does not shut the light in).
+		# middle), how many voxels over them its light hangs (`light_lift`: low at a furnace's mouth, so its own body
+		# does not shut the light in) and how many before them (`light_out`: before a fireplace, whose front it lights).
 		"flame": {"type": "vec3", "default": Vector3.ZERO},
 		"light_lift": {"type": "float", "min": 0.0, "max": 32.0, "default": 9.6},
+		"light_out": {"type": "float", "min": 0.0, "max": 32.0, "default": 0.0},
 		# Where the smoke of such a hearth comes out of its model while it burns, in voxels like `flame` ([0, 0, 0]:
 		# none, it goes up a chimney unseen): the ridge of a smokehouse.
 		"smoke": {"type": "vec3", "default": Vector3.ZERO},
