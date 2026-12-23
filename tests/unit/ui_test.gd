@@ -859,6 +859,12 @@ func _test_bench_switches() -> void:
 	perf._marks.clear()
 	_check(split == {"engine redraws": "12.0 of 14.0 ms"} and scripts == {"engine scripts": "11.0 of 14.0 ms"}
 		and short.is_empty(), "a long engine's part says where it went, a usual one nothing: %s %s %s" % [split, scripts, short])
+	# A long wait between two callbacks of the page says whether its thread was at work, or the browser asked for no frame,
+	# and what the GPU did then: a phone's «browser 120 ms» told nothing of it (2026-12-23).
+	_check(PerfPanel._waited(120.4, 100.0, 30.0) == "the page busy 100 of 120 ms"
+		and PerfPanel._waited(120.4, 8.0, 95.0) == "the page waited 112 of 120 ms, the GPU done after 95 ms"
+		and PerfPanel._waited(120.4, 0.0, -1.0) == "the page waited 120 of 120 ms, the GPU done later"
+		and PerfPanel._waited(40.0, 0.0, 0.0) == "the page waited 40 of 40 ms", "a long wait of the page's says what it was")
 	# The memory once a minute: kept MEMORY_KEPT, through resets, in one line (off the web without the page's).
 	for i in PerfPanel.MEMORY_KEPT + 2:
 		perf._note_memory(60000 * (i + 1))
@@ -965,6 +971,9 @@ func _test_freezes_kept() -> void:
 	var room := PerfPanel.WIDTH - theme.get_stylebox("panel", "PanelContainer").get_minimum_size().x
 	_check(line == "Freeze 123 ms: drawing 86 · mesh, pause" and longest <= room,
 		"a freeze's marks end where the panel's line does: %s, %.0f px of %.0f" % [line, longest, room])
+	line = PerfPanel.freeze_text([123.0, [["drawing", 86.0]], ["mesh", "video +512 KB", "between frames the page waited 90 of 99 ms"]], 1, 0)
+	_check(line == "123 ms: drawing 86 · mesh, video +512 KB, between frames the page waited 90 of 99 ms",
+		"the log's line has them all: %s" % line)
 
 
 ## The saved-worlds list says when a world was played in words.
