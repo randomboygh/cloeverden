@@ -25,7 +25,7 @@ Part of [Mods, bundles and registries (code)](../content.md). The set of bundles
   every field filled, `check`); `tools.gd` — the tools' rules over `Items` and `Mat` (with no kind
   of data of its own; the hands `HAND` it collects from the fields `hand_*` of the start in `refresh`): what is
   got with what (`can_dig`, `can_chop`, `can_dig_out`, `can_knock`, `can_gather`, `mows`), work in the world
-  of the nine classes `WORLD_KINDS` (with the rod `rod`, the hoe `hoe`, the sickle `sickle`, the can `can`)
+  of the classes `WORLD_KINDS` (with the rod `rod`, the fish spear `leister`, the hoe `hoe`, the sickle `sickle`, the can `can`)
   (any other class there — the hands), `holds(inv, class)`, `held_of(inv, class)`.
 
 **Interface**

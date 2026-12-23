@@ -361,7 +361,8 @@ static func take(r: Dictionary, inv, took: Variant = null, first := "") -> bool:
 
 
 ## Takes `n` items of group `g` for recipe `r` out of bag `inv` (its `needs` already taken): `first`, then the kind the
-## bag holds most of, so what is left stays in few stacks; ties in the order loaded.
+## bag holds most of, so what is left stays in few stacks; ties in the order loaded; one `kept_back` only where the
+## others run out.
 static func _take_group(r: Dictionary, g: String, n: int, inv, took: Variant, first := "") -> void:
 	var have := {}
 	var order := {}
@@ -375,6 +376,9 @@ static func _take_group(r: Dictionary, g: String, n: int, inv, took: Variant, fi
 	ids.sort_custom(func(a: String, b: String) -> bool:
 		if (a == first) != (b == first):
 			return a == first
+		var back_a: bool = Items.get_item(a).get("kept_back", false)
+		if back_a != Items.get_item(b).get("kept_back", false):
+			return not back_a
 		return have[a] > have[b] or have[a] == have[b] and order[a] < order[b])
 	var left := n
 	for id: String in ids:

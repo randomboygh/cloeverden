@@ -305,40 +305,53 @@ func _held_blueprint(main: Node) -> void:
 	await _frames(3)
 
 
-## The build mode under a finger (the user's picks of 2026-12-22, backlog 2з items 10 and 11): a cell of the palette held
-## makes its block a favourite, first in the palette, and the lift chooses nothing; held again it is none; a figure led
-## over the ground has its size over it, clear of the finger, and the size goes as the figure is drawn.
+## The palettes of the build and the farming modes take the bag's favourites, marked in the bag alone (the user's pick of
+## 2026-12-23, backlog 2з items 10 and 12): a thing its switch marks while a mode is on goes first in the palette at once,
+## with a star, and back as the mark goes. To sow with no seeds chosen yet takes the first favourite, not the bag's first.
+func _favourites_in_palettes(main: Node) -> void:
+	var inv = main.host.player.inventory
+	var kept: Dictionary = inv.to_dict()
+	var liked: Array = main.settings.values.favourites
+	main.settings.values.favourites = []
+	var bag = main.hud.bag
+	for bar in [main.hud.build_bar, main.hud.farm_bar]:
+		var ids: Array = ["resources:dirt", "materials:planks", "materials:brick"] if bar == main.hud.build_bar \
+			else ["plants:acorn", "plants:carrot_seeds", "plants:grain"]
+		await _in_bag(main, {0: [ids[0], 2], 1: [ids[1], 2], 2: [ids[2], 2], 3: ["tools:stone_hoe", 1]})
+		bar.mode.enter(ids[0])
+		bag.open()
+		bag.show_tab("bag")
+		bag.tap_slot(2)
+		await _frames(2)
+		var seen := []
+		for tap in 3:
+			await _tap(bag.switches.buttons.mark)
+			seen.append([Array(bar.items), bar.slots.slice(0, 3).map(func(s: Control) -> bool: return s.liked)])
+		bag.close()
+		var none := [ids, [false, false, false]]
+		_check(seen == [[[ids[2], ids[0], ids[1]], [true, false, false]], none, none],
+			"marked in the bag a thing is first in the palette with a star, till the mark goes: %s" % [seen])
+	main.farm.set_work("till")
+	main.farm.seed = ""
+	main.settings.values.favourites = ["plants:grain"]
+	main.farm.set_work("sow")
+	_check(main.farm.chosen() == "plants:grain", "sowing with no seeds chosen takes the first favourite: %s" % main.farm.chosen())
+	main.farm.leave()
+	main.settings.values.favourites = liked
+	inv.from_dict(kept)
+	await _frames(3)
+
+
+## A figure of the build mode under a finger (the user's pick of 2026-12-22, backlog 2з item 11): led over the ground, it has
+## its size over it, clear of the finger, and the size goes as the figure is drawn.
 func _drawn_by_finger(main: Node) -> void:
 	var was_touch: bool = main.controls.touch
 	var was_size := root.size
-	root.size = Vector2i(480, 960)
 	main.controls.set_touch(true)
-	for id in ["resources:dirt", "materials:planks", "materials:brick"]:
-		main.host.player.inventory.add(id, 30)
+	main.host.player.inventory.add("materials:planks", 30)
 	await _frames(3)
 	main.build.enter("materials:planks")
 	main.build.set_kind("plane")
-	await _frames(3)
-	var bar = main.hud.build_bar
-	var liked: Array = main.settings.favourite_list().duplicate()
-	for id: String in liked:
-		main.settings.set_favourite(id, false)
-	bar.refresh()
-	bar.strip.scroll(-100)
-	var id: String = bar.items[2]
-	for time in 2:
-		var at: int = bar.items.find(id)
-		var cell: Control = bar.slots[at - bar.strip.first]
-		var pos := cell.get_global_transform() * (cell.size * 0.5)
-		_touch(pos, true)
-		await _wait_ms(700)
-		_touch(pos, false)
-		await _frames(3)
-		_check(main.settings.favourite(id) == (time == 0) and (bar.items[0] == id) == (time == 0) and bar.slots[0].liked == (time == 0),
-			"a cell of the palette held %s: %s, %s" % ["is a favourite, first" if time == 0 else "again is none", main.settings.favourite_list(), bar.items])
-		_check(main.build.chosen() == "materials:planks", "and the lift chooses nothing: %s" % main.build.chosen())
-	for was: String in liked:
-		main.settings.set_favourite(was, true)
 	root.size = Vector2i(1280, 720)
 	await _frames(3)
 	var tag = main.hud.stroke_size
@@ -6775,6 +6788,7 @@ func _run_clear_data() -> void:
 	await _photo_buttons(main)
 	await _held_props(main)
 	await _held_blueprint(main)
+	await _favourites_in_palettes(main)
 	await _drawn_by_finger(main)
 	await _hung_on_trunk(main)
 	await _body_by_button(main)
