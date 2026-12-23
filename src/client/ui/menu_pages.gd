@@ -24,6 +24,7 @@ const REPORT_WINDOW := "res://src/client/ui/report_window.gd"
 const RUN_REPORT := "res://src/client/ui/run_report.gd"
 const CONSENT_WINDOW := "res://src/client/ui/consent_window.gd"
 const CONTINUE_AS := "res://src/client/ui/continue_as.gd"
+const CODE_WINDOW := "res://src/client/ui/code_window.gd"
 ## The page «Редакторы»: [the button, its name, the editor's script, what it is made with after the game].
 ## Each is a window with a signal `closed`, opened over the menu.
 const EDITORS := [
@@ -172,6 +173,7 @@ func fill_page(page: String) -> void:
 				_add_button(_box, "host", "[create_a_server]", _host_elsewhere, "[on_pc]")
 				buttons.host.add_theme_color_override("font_color", Color(UiStyle.MUTED, 0.6))
 				buttons.host.add_theme_color_override("font_hover_color", Color(UiStyle.MUTED, 0.8))
+			_add_button(_box, "code", "[character_code]", open_code)
 			_add_button(_box, "back", "[back]", fill_page.bind("top"))
 			_paint_news()
 			lit = "server" if on_server else ("host" if hosting else "join")
@@ -543,6 +545,15 @@ func open_host() -> void:
 	setup_screen.play.connect(func() -> void:
 		close_setup()
 		play("multi"))
+
+
+## «Код персонажа» over the menu.
+func open_code() -> void:
+	page_now = "multi"
+	_show_screen(CODE_WINDOW, [])
+	setup_screen.closed.connect(func() -> void:
+		close_setup()
+		fill_page("multi"))
 
 
 ## Joining the server failed, or the connection to it was lost: the menu opens on

@@ -34,6 +34,8 @@ const LanFinder := preload("res://src/client/net/lan_finder.gd")
 const ServerAsker := preload("res://src/client/net/server_asker.gd")
 const ServerRow := preload("res://src/client/ui/server_row.gd")
 const ServerAbout := preload("res://src/client/ui/server_about.gd")
+const CodeWindow := preload("res://src/client/ui/code_window.gd")
+const PlayerCode := preload("res://src/client/net/player_code.gd")
 
 ## How wide the pages' rows are, as in «Создать сервер».
 const WIDTH := Kit.ROW
@@ -75,6 +77,8 @@ var _halves: BoxContainer
 var _foot: BoxContainer
 var _go: Button
 var _back: Button
+## «Код персонажа» under the name (CodeWindow), for one who has a character on servers already.
+var _code: Button
 ## The tabs, «Персонаж» and «Сервер», their pages, the tab shown.
 var _tabs: HBoxContainer
 var _pages: Array[VBoxContainer] = []
@@ -121,6 +125,11 @@ func _ready() -> void:
 	_pages[0].add_child(_character)
 	_name = _character.name_field
 	_name.text_submitted.connect(func(_t: String) -> void: _next_after(_name))
+	_code = Kit.button("", _open_code)
+	_code.icon = UiStyle.icon("key")
+	_character.rows.add_child(_code)
+	_character.rows.move_child(_code, _name.get_index() + 1)
+	_name_code()
 	_halves = BoxContainer.new()
 	_halves.vertical = true
 	_pages[1].add_child(_halves)
@@ -274,6 +283,21 @@ func _next_after(f: LineEdit) -> void:
 	else:
 		f.release_focus()
 		submit()
+
+
+func _name_code() -> void:
+	_code.text = "[character_code]" if PlayerCode.known() != "" else "[enter_a_code]"
+
+
+## «Код персонажа» in the place of this window, which waits hidden behind it.
+func _open_code() -> void:
+	var w: Control = CodeWindow.new()
+	get_parent().add_child(w)
+	visible = false
+	w.closed.connect(func() -> void:
+		w.queue_free()
+		visible = true
+		_name_code())
 
 
 ## Puts the address `url` of a row in the field: its server tells what it is under it.

@@ -19,6 +19,8 @@ const SEEN := 32
 ## Players hidden in one world (Hidden), and worlds that have any, kept at most: those hidden last.
 const HIDDEN := 100
 const HIDDEN_WORLDS := 32
+## Letters kept of the name of the key a server met the player by (not_met).
+const MET := 16
 ## Letters of a name at most (the server cuts it there too).
 const NAME_MAX := 24
 
@@ -103,6 +105,20 @@ static func set_facts(url: String, pvp: String, newcomer: int) -> void:
 	if not cfg.has_section_key("recent", url) or not pvp in ServerFacts.MODES or facts(url) == {"pvp": pvp, "newcomer": newcomer}:
 		return
 	cfg.set_value("facts", url, [pvp, newcomer])
+	cfg.save(path)
+
+
+## The recent servers that have not met the player by the key named `name` yet (CharacterCode.name_of), the newest first:
+## the code works there once the player has come in with it.
+static func not_met(name: String) -> Array[Dictionary]:
+	var cfg := _read()
+	return recent_of(cfg).filter(func(r: Dictionary) -> bool: return str(cfg.get_value("met", r.url, "")) != name.left(MET))
+
+
+## Keeps that the server of `url` has met the player by the key named `name`.
+static func set_met(url: String, name: String) -> void:
+	var cfg := _read()
+	cfg.set_value("met", url, name.left(MET))
 	cfg.save(path)
 
 
