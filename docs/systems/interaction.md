@@ -20,8 +20,9 @@ only the page the change reaches.
 `held_back`, `feet()`, `facing_step()`, `moving()`, `overlaps_cell(cell)`, `held()`, `tool()`, `brush()`,
 `act(action)` (pays with stamina, false — no strength), `give(id, n, worn)`, `use_tool()` (wear),
 `nag(reason, text)`, `say(text)`, `note(stat, n)` (life statistics), `is_dead()`, `sacks` (where the sacks lie
-after death). A swing that did something returns `{"swing", "work", "time", "at"}`, an empty one — `{}` or only
-`{"swing"}`.
+after death), `finds` (what is found now and then: `finds.found(id, chance)`,
+[interaction/hands.md](interaction/hands.md)). A swing that did something returns `{"swing", "work", "time", "at"}`,
+an empty one — `{}` or only `{"swing"}`.
 
 **Data.** Farming: materials of the roles `bed` / `bed_wet` (the bundle `resources/soil`), items with `crop`
 (grain), plants of the kind `crop` (`grows: field`, `grow_days`, `mown`, the frames of the stages; wheat — the
@@ -59,9 +60,14 @@ shore and into the bag, the boat's oars and old oars as planks, the leap off, sa
 `tests/unit/farming_test.gd` (a bed, sowing, watering, rain, growth, winter, harvest, saving),
 `tests/unit/actions_test.gd` (`felling`, `front_choice`, `snow_gathered`, `world_actions`, `start_camp`),
 `actions_placed_test.gd` (`stairs_placed`, `placed`, `lights`, `furniture`), `actions_water_test.gd` (`drinking`),
-`actions_doors_test.gd` (`openings`),
+`actions_doors_test.gd` (`openings`), `finds_test.gd` (the average and the longest wait of what is found now and then),
+`volcanic_test.gd` (deposits on the ground and in cave walls, the tools they need, sulfur's blue flames, a crater's fires),
+`northern_test.gd` (the tundra's and the ice waste's deposits and berries, what is made of them),
+`jungle_test.gd` (the cocoa, the hevea's sap in its cup, mahogany's hardness, the ball, what is made of them),
 `tests/unit/plans_test.gd` (the blueprint's shapes, building by cells from the bag, erasing, saving, ghost
-things: set, moved, turned, taken off, saved, built after the blocks, `_test_ghost_things`),
+things: set, moved, turned, taken off, saved, built after the blocks, `_test_ghost_things`; every kind of roof and every
+ready blueprint built to its end, its stairs walked up, `_test_roofs_built`, `_test_ready_built`; the demo world's houses
+copied and built the same, `_test_copy_of_demo`),
 `tests/unit/content_test.gd` (`tools`), `tests/progress_test.gd` (the whole way of the game from bare hands to
 all recipes through the same calls). After an edit of tools, materials, stations, recipes or hands —
 `progress_test` is a must.

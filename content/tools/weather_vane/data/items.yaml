@@ -10,4 +10,5 @@
   icon: vane
   model: vane
   prop: vane
+  weathers: [wood]
   vane: true

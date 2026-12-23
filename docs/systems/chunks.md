@@ -18,7 +18,7 @@ only the page the change reaches.
 `take_work()`, `set_focus(at)` (the chunks are built round `at`: where the player comes back behind the death
 screen, or where `Trip` goes; the chunks on its screen at the lag budget, `focus_built()` — their share built), `update_cut(delta)`, `update_caps()`, `refit_boxes(gradual)`, `on_cell_changed(cell)`,
 `remesh_chunk(key)`, `set_holes(cells)`; the streamer reaches into no other module: it tells them by signals
-(`counted`, `painted`, `touched`, `glows_found`, `lights_found`, `tree_felled`, `cell_changed`, `chunk_freed`,
+(`counted`, `painted`, `touched`, `glows_found`, `lights_found`, `tree_felled`, `trees_drawn`, `cell_changed`, `chunk_freed`,
 `boxes_refit`), connected in `Main._connect_chunks` (`main_scene.gd`); `ChunkMesher.start` / `start_rect` / `step` / `finish` / `patch` / `reach`,
 `Foliage.start` / `start_part` / `part_columns` / `step` / `finish` / `patch`.
 
@@ -49,7 +49,10 @@ timings are noisy on a busy machine, before blaming the code run it alone.
   mesh is one object, beyond the limit neighbouring chunks are lit by different fires.
 
 **Tests.** `tests/unit/mesher_test.gd` (`mesher`, `cap`, `patch`: trees in a forest, taiga and jungle felled
-one by one, a dug cell — the glue equals a full rebuild), `tests/unit/view_test.gd` (`edge_haze`: the fog is whole
+one by one, a dug cell, a trunk laid and taken away — the glue equals a full rebuild), `tests/unit/contact_shadow_test.gd`
+(what the faces carry of the contact shadow, by small worlds of heights), `tests/unit/wood_shade_test.gd`
+(the shadow round trunks, stumps, young trees and lying logs: the marks on the tops, read back as the shader reads them,
+against the bark), `tests/unit/view_test.gd` (`edge_haze`: the fog is whole
 over a missing chunk at once, dissolves over a built one, and its quad; a frame with nothing changed looks over neither
 the chunks nor the land round about), `tests/frame_test.gd` (the step's limit — with `LAG_BUDGET_US`, and `JUMP_BUDGET_US` for the frames just after a jump while the screen lags), `tools/bench_mesh.gd`,
 `tools/bench_edit.gd`, `tools/bench_turn.gd`, `tools/profile.gd`.

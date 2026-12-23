@@ -12,12 +12,15 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Peace := preload("res://src/shared/game/peace.gd")
 
 ## How long after asking to set a post down its claim still starts painting.
 const EXPECT_MS := 10000
 ## How many cells over its foot the column of a post's square reaches for a tap (the post
 ## stands in it): a tap anywhere in that column is a tap on the post.
 const POST_HEIGHT := 3
+## How far out of the peaceful circle one must be to have left it, in cells: walking along its border says nothing.
+const LEFT_BY := 2.0
 
 ## Something changed: the claims, the squares, the count, the mode.
 signal changed
@@ -26,11 +29,30 @@ signal changed
 signal entered(claim: Dictionary, own: bool)
 ## Painting was turned on (`on`) or off by the player's tap or their new post.
 signal painting_toggled(on: bool)
+## The player walked into the peaceful circle round the start (`inside`) or out of it.
+signal peace_crossed(inside: bool)
+## The claim the player stands in has become their home: they set their bed down in it.
+signal settled(claim: Dictionary)
 
 var game
 var copy := Territory.new()
+## The peaceful circle round the start, by the server's rules and its welcome (Peace; off in single player).
+var peace := Peace.new()
+## Whether the player is in it, as peace_crossed last told (null: not told yet).
+var _in_peace: Variant = null
+## The squares the player and their team hold and may hold.
 var used := 0
 var budget := 0
+## The claims the player set and may set (0: no limit).
+var posts := 0
+var most_posts := 0
+## The hours a home of the player's is guarded without its owners, whether they have one or not.
+var home_hours := 0.0
+## How each claim of theirs and their team's is guarded: claim -> [the hours it is so without its owners, the numbers
+## of those whose home it is].
+var guards := {}
+## The claim that is the player's home, 0 for none.
+var home := 0
 var painting := false
 ## The claim the player stood in last frame (its id, 0 for none).
 var _in := -1
@@ -38,6 +60,8 @@ var _in := -1
 ## asked to set down (expect_post): painting starts with it. A claim told otherwise (the
 ## world loaded on entering the game, a rejoin) leaves painting off.
 var _expect_until := 0
+## The same of a bed: the claim that becomes the player's home by then is told of (settled).
+var _bed_until := 0
 
 
 ## `g` is the Main node (null in a unit test that sets `game` itself).
@@ -61,20 +85,49 @@ func take_claims(list: Array) -> void:
 
 
 ## The player asks the server to set item `id` down: when it claims land (a boundary
-## post), the claim told within a few seconds starts painting.
+## post), the claim told within a few seconds starts painting; a bed that makes the land they stand on their home is
+## told of (settled).
 func expect_post(id: String) -> void:
-	if Items.get_item(id).get("claims", false):
+	var item := Items.get_item(id)
+	if item.get("claims", false):
 		_expect_until = Time.get_ticks_msec() + EXPECT_MS
+	elif item.get("bedding", 1.0) > 1.0:
+		_bed_until = Time.get_ticks_msec() + EXPECT_MS
 
 
 func take_squares(list: Array, all: bool) -> void:
 	copy.take_squares(list, all)
 
 
+## What the server tells of the land held (Territory.view_for).
 func take_land(args: Array) -> void:
 	used = int(args[0])
 	budget = int(args[1])
+	posts = int(args[2])
+	most_posts = int(args[3])
+	home_hours = float(args[4])
+	guards.clear()
+	var was := home
+	home = 0
+	for e: Variant in args[5]:
+		if e is Array and e.size() == 3 and e[0] is int and e[2] is Array:
+			guards[e[0]] = [float(e[1]), e[2]]
+			if e[2].has(me()):
+				home = e[0]
+	if home != was and home == _in and home > 0 and Time.get_ticks_msec() < _bed_until:
+		_bed_until = 0
+		settled.emit(here())
 	changed.emit()
+
+
+## The hours claim `claim` of the player or of their team is guarded without its owners.
+func hours_of(claim: Dictionary) -> float:
+	return guards.get(claim.get("id", 0), [game.rules.territory_abandon_hours])[0]
+
+
+## The numbers of those whose home claim `claim` is.
+func dwellers(claim: Dictionary) -> Array:
+	return guards.get(claim.get("id", 0), [0.0, []])[1]
 
 
 ## True when claim `claim` is the player's or their team's.
@@ -177,7 +230,7 @@ func toggle_painting(on: bool) -> void:
 	painting_toggled.emit(on)
 
 
-## The player's own number (0 in a game of one's own).
+## The player's own number (0 before the server told it).
 func me() -> int:
 	return game.link.my_id(0)
 
@@ -193,14 +246,44 @@ func set_rights(team: int, others: int) -> void:
 	game.net.request(Protocol.LAND_RIGHTS, [team, others])
 
 
+## Whether the player may do `action` (Territory.ACTIONS) in claim `claim`, as the server answers (Territory.allowed): the
+## copy knows no teams, the player's own is told apart from it (Team).
+func allowed(claim: Dictionary, action: String) -> bool:
+	if own(claim) and claim.by != me():
+		return int(copy.rights_of(claim.by)[0]) & (1 << Territory.ACTIONS.find(action)) != 0
+	return copy.allowed(claim, me(), action)
+
+
 ## The words of what the player may do in claim `claim` of another (Territory.TITLES,
 ## from a small letter), [] for nothing.
 func may_here(claim: Dictionary) -> Array:
 	var out := []
 	for a: String in Territory.ACTIONS:
-		if copy.allowed(claim, me(), a):
+		if allowed(claim, a):
 			out.append(Territory.TITLES[a].to_lower())
 	return out
+
+
+## Whether the land lets the player into chest `e` (Territory "chests"): asked as the server asks it (Placed.lets).
+func may_open(e: Dictionary) -> bool:
+	return copy.squares.is_empty() or allowed(copy.claim_at(copy.cell_of(game.placed.stands_on(e), e.get("by", 0))), "chests")
+
+
+## Whether the land lets the player build where the thing set down at `cell` (its north-west cell) stands, so write
+## on it, paint it, take its books: asked as the server asks it (Placed.lets).
+func may_build_on(cell: Vector3i) -> bool:
+	var e: Dictionary = game.placed.at(cell)
+	if everyones(e):
+		return false
+	var on: Vector3i = copy.cell_of(game.placed.stands_on(e), e.get("by", 0)) if not e.is_empty() else cell
+	return allowed(copy.claim_at(on), "build")
+
+
+## Whether placed thing `e` is another player's on land nobody claimed, which the eraser takes only within the hand's
+## reach: asked as the server asks it (Placed.strangers).
+func strangers(e: Dictionary) -> bool:
+	var by: int = int(e.get("by", 0))
+	return by != 0 and not mine(by) and copy.claim_at(copy.cell_of(game.placed.stands_on(e), by)).is_empty()
 
 
 ## The claim at square `sq` ({} for none).
@@ -220,11 +303,32 @@ func paint(sq: Vector2i, on: bool) -> void:
 	game.net.request(Protocol.LAND_PAINT, [sq, on])
 
 
+## The start of the server's world as its welcome tells it (`list`, Peace.spots), once the client's copy of the
+## world is made: the peaceful circle goes round it by the server's rules. Anything else than columns is left out.
+func take_start(list: Variant) -> void:
+	peace.rules = game.rules
+	peace.world = game.world
+	var spots: Array[Vector2] = []
+	if list is Array:
+		for at: Variant in list:
+			if at is Vector2 and at.is_finite():
+				spots.append(at)
+	peace.spots = spots
+	changed.emit()
+
+
+## Whether thing `e` set down is of the camp of the server's start: everyone's, so nobody takes it, moves it or puts
+## it out (Placed.lets).
+func everyones(e: Dictionary) -> bool:
+	return not e.is_empty() and peace.is_camp(e)
+
+
 ## Each frame: tells when the player's feet go into another claim.
 func update() -> void:
 	if painting and not has_own():
 		set_painting(false)
 	var p: Vector3 = game.player.position
+	_step_peace(p)
 	var cell := Vector3i(floori(p.x / WorldData.CELL), game.player.level(), floori(p.z / WorldData.CELL))
 	var claim := copy.claim_at(cell)
 	var id: int = claim.get("id", 0)
@@ -234,6 +338,21 @@ func update() -> void:
 		if not first or id != 0:
 			entered.emit(claim, own(claim))
 		changed.emit()
+
+
+## Tells when the player at `p` goes into the peaceful circle or out of it (LEFT_BY past its border).
+func _step_peace(p: Vector3) -> void:
+	if not peace.on():
+		_in_peace = null
+		return
+	var d := peace.depth(p)
+	var inside: bool = d > 0.0 or _in_peace == true and d > -LEFT_BY
+	if inside == _in_peace:
+		return
+	var first := _in_peace == null
+	_in_peace = inside
+	if inside or not first:
+		peace_crossed.emit(inside)
 
 
 func _changed() -> void:

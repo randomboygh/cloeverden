@@ -35,6 +35,7 @@ const ROW_W := 160
 signal changed(hidden: Array)
 
 var _switches := {}
+var _rows: GridContainer
 
 
 func _init() -> void:
@@ -44,6 +45,10 @@ func _init() -> void:
 	var box := Kit.column(2)
 	add_child(box)
 	box.add_child(Kit.section("map_layers", "", "[show_on_the_map]"))
+	_rows = GridContainer.new()
+	_rows.add_theme_constant_override("h_separation", 12)
+	_rows.add_theme_constant_override("v_separation", 2)
+	box.add_child(_rows)
 	for k: Array in KINDS:
 		var row := Kit.row(6)
 		var pic := TextureRect.new()
@@ -56,8 +61,16 @@ func _init() -> void:
 		var s := Kit.check(k[2], true, ROW_W)
 		s.toggled.connect(_on_toggled.bind(k[0]))
 		row.add_child(s)
-		box.add_child(row)
+		_rows.add_child(row)
 		_switches[k[0]] = s
+
+
+## The switches in one column, or in two where the screen has fewer than its height (`tall`) for it: a phone on its
+## side, a computer's window.
+func fit_in(tall: float) -> void:
+	_rows.columns = 1
+	if get_combined_minimum_size().y > tall:
+		_rows.columns = 2
 
 
 ## Shows the switches as kinds `hidden` (ids of KINDS) being off, telling no one.

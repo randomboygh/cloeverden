@@ -408,7 +408,7 @@ func _test_oars_and_save() -> void:
 	again.from_list(JSON.parse_string(JSON.stringify(actions.vessels.to_list())))
 	var v: Dictionary = again.of(ch.vessel)
 	_check(not v.is_empty() and v.item == BOAT and v.at.distance_to(ch.at) < 0.001, "the world's save keeps where the boats float")
-	_check(again.launch(RAFT, Vector3.ZERO, 0.0).id > ch.vessel, "a new one gets a new number")
+	_check(again.launch(RAFT, Vector3.ZERO, 0.0, 1).id > ch.vessel, "a new one gets a new number")
 
 
 ## The jump button afloat (answer 3 of plan/backlog.md): by the shore onto it, in open
@@ -633,7 +633,7 @@ func _test_currents() -> void:
 				still = d[1] / WorldData.CELL
 	_check(is_equal_approx(still.x, 9.5), "ice holds them")
 	# At the thaw what was left lying on the ice sinks to the bottom (the owner's pick,
-	# 2026-12-03 audit SIM-112), a sack too; on the bank nothing moves.
+	# 2026-12-03 audit SIM-112), but a death's sack, which goes ashore (Sacks); on the bank nothing moves.
 	w.add_drop("resources:stone", Vector3(9.5, 2.5, 8.5) * WorldData.CELL, 0.0, 4)
 	w.add_drop(Items.SACK, Vector3(10.5, 2.5, 8.5) * WorldData.CELL, 0.0, [["resources:stone", 1]], 5.0)
 	actions.currents = null
@@ -651,9 +651,9 @@ func _test_currents() -> void:
 	for key: Vector2i in w.drops:
 		for d: Array in w.drops[key]:
 			y[d[0] + str(d[3])] = d[1].y / WorldData.CELL
-	_check(y.get("resources:stone4", 9.0) < 2.0 and y.get(Items.SACK + str([["resources:stone", 1]]), 9.0) < 2.0
+	_check(y.get("resources:stone4", 9.0) < 2.0 and is_equal_approx(y.get(Items.SACK + str([["resources:stone", 1]]), 9.0), 2.5)
 		and is_equal_approx(y.get("resources:stone1", -1.0), 3.0) and not told.is_empty(),
-		"thawed, they sink to the bottom and the clients are told: %s" % [y])
+		"thawed, they sink to the bottom, the sack does not, and the clients are told: %s" % [y])
 
 
 ## Land where only `owner` may build (Territory.may for the rules).
@@ -730,7 +730,7 @@ func _test_cargo() -> void:
 	var again := Vessels.new()
 	again.from_list(JSON.parse_string(JSON.stringify(actions.vessels.to_list())))
 	_check(again.of(v.id).items.count("materials:planks") == 5, "the world's save keeps what a boat carries")
-	var raft := again.launch(RAFT, Vector3.ZERO, 0.0)
+	var raft := again.launch(RAFT, Vector3.ZERO, 0.0, 1)
 	_check(raft.items.slots.size() == 2 and not again.to_list().back().has("items"), "an empty raft is saved without cargo")
 	# A load slows it (user 2026-12-20): planks weigh, the pace is lower, never below the share.
 	ch.cargo_kg = hold.weight()
@@ -861,7 +861,7 @@ func _test_cull_boxes() -> void:
 	for item: String in [BOAT, RAFT]:
 		var at := Vector3(4.0, 10.44, 6.0)
 		var turn := 0.0
-		boats.take([1, item, at, turn])
+		boats.take([1, item, at, turn, 1])
 		boats.take_cargo([1, hold.to_dict()])
 		var one: Dictionary = boats.vessels[1]
 		_check(one.sack.visible and _out_of_box(one.node).is_empty(), "%s: the cargo has its box as soon as it is told" % item)
@@ -878,7 +878,7 @@ func _test_cull_boxes() -> void:
 					turn += PI / 6.0 if i >= 4 else 0.0
 				elif i == 80:
 					at.y += 2.0
-				boats.take([1, item, at, turn])
+				boats.take([1, item, at, turn, 1])
 				game.sky.to_sun = Vector3(0.4, 0.8 - 0.013 * clampi(i - 6, 0, 65), 0.4).normalized()
 				boats._process(0.05)
 				out.merge(_out_of_box(one.node))

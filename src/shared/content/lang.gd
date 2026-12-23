@@ -33,6 +33,8 @@ const LANGS := [
 ]
 ## The language every other one falls back to.
 const SOURCE := "en"
+## The languages whose nouns go with numbers in three forms, as Russian's do (counted).
+const SLAVIC := ["ru", "uk", "pl"]
 ## What begins a `line`: the rest is JSON of [template, values...] (JSON, not var_to_str:
 ## a server's text must not make objects on the client).
 const LINE := "\u001e"
@@ -204,6 +206,17 @@ static func f(template: String, values: Array) -> String:
 	for v in values:
 		out.append(t(v) if v is String else v)
 	return t(template) % out
+
+
+## The one of `forms` (the keys of a noun or of a line with a number: for one, two and five) that goes with the number
+## `n` in the language in use: three forms where the language counts as Russian does (SLAVIC), else one and many (the
+## first and the last).
+static func counted(n: int, forms: Array) -> String:
+	if not code in SLAVIC and code != "":
+		return forms[0] if n == 1 else forms[2]
+	if n % 10 == 1 and n % 100 != 11:
+		return forms[0]
+	return forms[1] if n % 10 >= 2 and n % 10 <= 4 and (n % 100 < 10 or n % 100 >= 20) else forms[2]
 
 
 ## `s` (a phrase or a line) in the language in use; for code with no `tr()` (a static

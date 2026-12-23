@@ -37,9 +37,11 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const CELL := WorldCells.CELL
 ## How many frond drawings and sets of leaf modules the shader takes (its uniform arrays; the broadleaf species of
 ## one leaf style share its set; a leafy bush's clump drawings a set of its own, the juniper's frond its own), and how
-## many bark maps (one a species, one a bush). COLOR.g keeps the drawing in its 4 low bits: at most 16.
+## many bark maps: one a species, and behind the most of those one a bush (both told by COLOR.b from 0, a bush's corner
+## by its COLOR.r). COLOR.g keeps the drawing in its 4 low bits: at most 16.
 const DRAWINGS := 16
 const BARKS := 32
+const BUSH_BARKS := 16
 ## A tree's turn (Growth.turn_of: TreeLooks.TURNS-ths) in its corners' COLOR: its low 3 bits in the alpha (with the
 ## step of its own height x 8 and FALLING), its high ones in the blue over the bark map (BARKS) x this (_Surface.add).
 const TURN_HIGH := BARKS
@@ -158,7 +160,8 @@ static var drawing := {}
 ## normal maps).
 static var bark := {}
 ## Bush type (Bushes.TYPES) -> its looks drawn in 3D (volume, export_bush.py), one a variant (Growth.variant_of), as
-## `looks` keeps them; and what it does over the year (YEAR_BARE, the juniper YEAR_EVERGREEN: a frond's look).
+## `looks` keeps them; and what it does over the year (YEAR_BARE, the juniper YEAR_EVERGREEN: a frond's look; YEAR_HOT the
+## jungle's cocoa: `evergreen`).
 static var bush_looks := {}
 static var bush_years := {}
 ## The drawings of all the species as codes (see export_p3d.py), one atlas, the ramps under them (RAMP_W).
@@ -184,9 +187,18 @@ static func _share() -> void:
 	for k: int in bush_looks:
 		Foliage.bushes_3d[k] = true
 	for k: int in young:
-		Trunks.young_3d[k] = true
+		Trunks.young_3d[k] = _stem(young[k][0])
 	for k: int in sapling:
 		Trunks.sapling_3d[k] = true
+
+
+## The radius (texels) of the stem of young tree look `lk` where it stands on the ground (its wood's corners there).
+static func _stem(lk: Dictionary) -> float:
+	var most := 0.0
+	for p: Vector3 in lk.parts[1].pos:
+		if p.y < 0.05:
+			most = maxf(most, Vector2(p.x, p.z).length())
+	return most * TEXELS
 
 
 ## The materials of tree_volume.gdshader to give the drawings (the crowns', the wood's, the shadows', see _mats), the
@@ -458,6 +470,7 @@ static func setup() -> bool:
 			for lk: Dictionary in mine + little:
 				if share > 0.0 and lk.has("fruit"):
 					lk.winter_berries = _winter_fruit(lk.fruit, share)
+	var species := barks.size()
 	var bush_ramps := _bushes(pics, modules, fronds, barks, maps)
 	if pics.is_empty():
 		return false
@@ -524,17 +537,24 @@ static func setup() -> bool:
 		v.resize(DRAWINGS)
 	bunch_at.resize(BUNCHES)
 	bunch_size.resize(BUNCHES)
-	bks.resize(BARKS)
-	lumps.resize(BARKS)
-	heights.resize(BARKS)
+	bks.resize(BARKS + BUSH_BARKS)
+	lumps.resize(BARKS + BUSH_BARKS)
+	heights.resize(BARKS + BUSH_BARKS)
 	heights.fill(Vector2.ONE)
 	for k in barks.size():
 		var b: Array = barks[k]
-		bks[k] = Vector4(float(b[0]) + at[k].x, float(b[1]) + at[k].y, float(b[2]), float(b[3]))
+		# A species' by its own number, a bush's behind them all (the shader's BUSH_BARKS).
+		var n := k if k < species else BARKS + k - species
+		bks[n] = Vector4(float(b[0]) + at[k].x, float(b[1]) + at[k].y, float(b[2]), float(b[3]))
 		var mp: Array = maps[k]
 		if int(mp[2]) > 0:
-			lumps[k] = Vector4(float(mp[0]) + at[k].x, float(mp[1]) + at[k].y, float(mp[2]), float(mp[3]))
-			heights[k] = Vector2(float(mp[4]), float(mp[5]))
+			lumps[n] = Vector4(float(mp[0]) + at[k].x, float(mp[1]) + at[k].y, float(mp[2]), float(mp[3]))
+			heights[n] = Vector2(float(mp[4]), float(mp[5]))
+	var grows := PackedVector4Array()
+	grows.resize(BARKS + BUSH_BARKS)
+	for i: int in bark:
+		var m: Array = Trees.SPECIES[i].bark_marks
+		grows[bark[i]] = Vector4(m[0], m[1], m[2], m[3])
 	for k in fronds.size():
 		var f: Array = fronds[k][1]
 		var o: Vector2i = at[fronds[k][0]]
@@ -552,7 +572,7 @@ static func setup() -> bool:
 		bunch_at[k] = Vector4(float(b[0]) + o.x, float(b[1]) + o.y, float(b[7]), float(b[6]))
 		bunch_size[k] = Vector4(float(b[2]), float(b[3]), float(b[4]), float(b[5]))
 	_uniforms = {"codes": codes, "frond_cells": cells, "frond_axes": axes, "frond_sizes": sizes, "module_cells": mods,
-		"bunch_cells": bunch_at, "bunch_sizes": bunch_size, "bark_cells": bks, "map_cells": lumps, "map_heights": heights,
+		"bunch_cells": bunch_at, "bunch_sizes": bunch_size, "bark_cells": bks, "bark_marks": grows, "map_cells": lumps, "map_heights": heights,
 		"tops_at": tops_y, "ramps_y": ramps_y, "bush_ramps_y": bush_y}
 	if _quads.is_empty():
 		_quads.resize(MAX_QUADS * 6)
@@ -589,8 +609,11 @@ static func _bushes(pics: Array, modules: Array, fronds: Array, barks: Array, ma
 		var f: Variant = data.get("frond")
 		var frond := Vector3(float(f[9]), float(f[10]), float(f[11])) if f is Array and f.size() >= 12 else Vector3.ZERO
 		var mine := _looks(data.looks, frond)
-		if mine.is_empty() or barks.size() >= BARKS:
+		if mine.is_empty():
 			push_warning("tree volumes: the looks of %s do not match their quads" % path)
+			continue
+		if rows.size() >= BUSH_BARKS:
+			push_warning("tree volumes: no room for the bark of %s" % path)
 			continue
 		var d := -1
 		if data.has("modules") and modules.size() < DRAWINGS:
@@ -610,8 +633,8 @@ static func _bushes(pics: Array, modules: Array, fronds: Array, barks: Array, ma
 			else [0, 0, 0, 0, 1, 1])
 		barks.append(data.bark)
 		bush_looks[i] = mine
-		bush_years[i] = YEAR_EVERGREEN if data.has("frond") else YEAR_BARE
-		var tone := Color((128 + rows.size()) / 255.0, d / 255.0, (barks.size() - 1) / 255.0, 0.0)
+		bush_years[i] = YEAR_HOT if data.get("evergreen") == true else (YEAR_EVERGREEN if data.has("frond") else YEAR_BARE)
+		var tone := Color((128 + rows.size()) / 255.0, d / 255.0, rows.size() / 255.0, 0.0)
 		rows.append(data.ramp)
 		var leaves := leaf_word(data)
 		for lk: Dictionary in mine:
@@ -1072,6 +1095,7 @@ static func variant(shader: Shader, names: Array) -> Shader:
 	for d: String in names:
 		defines += "\n#define " + d
 	s.code = shader.code.replace("shader_type spatial;", "shader_type spatial;" + defines)
+	s.resource_name = "%s %s" % [shader.resource_path.get_file(), " ".join(names)]
 	return s
 
 

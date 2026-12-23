@@ -1,9 +1,65 @@
 # Articles of the knowledge book on how the world works (decision 200, stage 3): each opens when the
 # character first lives through its event (opens, Knowledge.EVENTS; start: open from the first day).
 # order — its place in its section; section — the strip of the «Мир» tab it stands under: body (the body's
-# state, the bars by the heart), skills (before a row for each skill), world (default);
+# state, the bars by the heart), skills (before a row for each skill), world (default), start (the first
+# of all); tips — a topic of the «Советы» tab;
 # icon — an interface icon by name or a picture of the body's state (heart, food, water…), or item — a thing whose icon it shows;
 # the text is the description, 2–4 lines.
+# tips — the loading screen's tips on the topic, in the order the book lists them: each a description (a key
+# core.tips.<name>, a sentence or two, at most eight lines of the loading card) with its own icon or item. A tip whose
+# thing is not loaded is left out. Tips that the game has outgrown are put right here, in the texts.
+# steps — a newcomer's milestones (FirstDay: the card's rows and the line «next step» on the screen in the first game
+# day): title, description — where to get what it takes, item or icon — its picture, done — what tells it is done (had — the
+# thing was in the bag; bed; land; dawn), when — always, server (only there) or dusk (first of all from the dusk on),
+# line — the line's words when nothing is made for it; finds — where the raw things come from, for the line.
+# hint_at — the event at which the article is needed: the first time it comes in a character's life a quiet line on the
+# screen (BookHint) says what it is (hint, a word) and what to do at once (advice, short: a line of 26 letters goes beside the
+# weight's tab upright), and a tap opens the article; its picture is the icon (the book shows the item before the icon).
+- id: first_day
+  title: "[core.guide.first_day]"
+  description: "[core.guide.first_day.about]"
+  order: 0
+  opens: start
+  icon: flag
+  section: start
+  steps:
+    - title: "[core.first_day.branches]"
+      description: "[core.first_day.branches.about]"
+      item: resources:branch
+    - title: "[core.first_day.campfire]"
+      description: "[core.first_day.campfire.about]"
+      item: campfire
+    - title: "[core.first_day.workbench]"
+      description: "[core.first_day.workbench.about]"
+      item: tools:workbench
+    - title: "[core.first_day.axe]"
+      description: "[core.first_day.axe.about]"
+      item: tools:stone_axe
+    - title: "[core.first_day.post]"
+      description: "[core.first_day.post.about]"
+      item: tools:boundary_post
+      done: land
+      when: server
+    - title: "[core.first_day.bed]"
+      description: "[core.first_day.bed.about]"
+      item: tools:grass_mat
+      done: bed
+    - title: "[core.first_day.night]"
+      description: "[core.first_day.night.about]"
+      item: campfire
+      icon: moon
+      line: "[core.first_day.night.line]"
+      done: dawn
+      when: dusk
+  finds:
+    - item: resources:branch
+      title: "[core.first_day.find_branch]"
+    - item: resources:fiber
+      title: "[core.first_day.find_fiber]"
+    - item: resources:flint
+      title: "[core.first_day.find_flint]"
+    - item: resources:log
+      title: "[core.first_day.find_log]"
 - id: book
   title: "[core.guide.book]"
   description: "[core.guide.book.about]"
@@ -16,6 +72,9 @@
   order: 1
   opens: night
   icon: moon
+  hint_at: night
+  hint: "[core.guide.night.hint]"
+  advice: "[core.guide.night.advice]"
 - id: hunger
   title: "[core.guide.hunger]"
   description: "[core.guide.hunger.about]"
@@ -23,6 +82,9 @@
   opens: start
   icon: food
   section: body
+  hint_at: hungry
+  hint: "[core.guide.hunger.hint]"
+  advice: "[core.guide.hunger.advice]"
 - id: thirst
   title: "[core.guide.thirst]"
   description: "[core.guide.thirst.about]"
@@ -30,6 +92,9 @@
   opens: start
   icon: water
   section: body
+  hint_at: thirsty
+  hint: "[core.guide.thirst.hint]"
+  advice: "[core.guide.thirst.advice]"
 - id: cold
   title: "[core.guide.cold]"
   description: "[core.guide.cold.about]"
@@ -37,6 +102,9 @@
   opens: start
   icon: thermo
   section: body
+  hint_at: cold
+  hint: "[core.guide.cold.hint]"
+  advice: "[core.guide.cold.advice]"
 - id: illness
   title: "[core.guide.illness]"
   description: "[core.guide.illness.about]"
@@ -44,6 +112,9 @@
   opens: ill
   icon: sick
   section: body
+  hint_at: ill
+  hint: "[core.guide.illness.hint]"
+  advice: "[core.guide.illness.advice]"
 - id: wet
   title: "[core.guide.wet]"
   description: "[core.guide.wet.about]"
@@ -51,12 +122,18 @@
   opens: start
   icon: drop
   section: body
+  hint_at: wet
+  hint: "[core.guide.wet.hint]"
+  advice: "[core.guide.wet.advice]"
 - id: rain
   title: "[core.guide.rain]"
   description: "[core.guide.rain.about]"
   order: 6
   opens: rain
   icon: rain
+  hint_at: rain
+  hint: "[core.guide.rain.hint]"
+  advice: "[core.guide.rain.advice]"
 - id: snow
   title: "[core.guide.snow]"
   description: "[core.guide.snow.about]"
@@ -70,6 +147,9 @@
   opens: start
   icon: heart
   section: body
+  hint_at: hurt
+  hint: "[core.guide.wounds.hint]"
+  advice: "[core.guide.wounds.advice]"
 - id: sleep
   title: "[core.guide.sleep]"
   description: "[core.guide.sleep.about]"
@@ -77,6 +157,9 @@
   opens: start
   icon: sleep
   section: body
+  hint_at: tired
+  hint: "[core.guide.sleep.hint]"
+  advice: "[core.guide.sleep.advice]"
 - id: death
   title: "[core.guide.death]"
   description: "[core.guide.death.about]"
@@ -127,6 +210,10 @@
   order: 15
   opens: thin_ice
   item: tools:ice_pick
+  icon: warning
+  hint_at: thin_ice
+  hint: "[core.guide.thin_ice.hint]"
+  advice: "[core.guide.thin_ice.advice]"
 - id: path
   title: "[core.guide.path]"
   description: "[core.guide.path.about]"
@@ -139,6 +226,10 @@
   order: 17
   opens: wildfire
   item: materials:charcoal
+  icon: warning
+  hint_at: wildfire
+  hint: "[core.guide.wildfire.hint]"
+  advice: "[core.guide.wildfire.advice]"
 - id: weather_signs
   title: "[core.guide.weather_signs]"
   description: "[core.guide.weather_signs.about]"
@@ -176,3 +267,446 @@
   opens: start
   icon: star
   section: skills
+- id: mastery
+  title: "[core.guide.mastery]"
+  description: "[core.guide.mastery.about]"
+  order: 1
+  opens: start
+  icon: hammer
+  section: skills
+- id: tips_first_steps
+  title: "[core.guide.tips_first_steps]"
+  order: 0
+  opens: start
+  item: campfire
+  section: tips
+  tips:
+    - description: "[core.tips.cord]"
+      item: materials:cord
+    - description: "[core.tips.flint]"
+      item: resources:flint
+    - description: "[core.tips.campfire]"
+      item: campfire
+    - description: "[core.tips.workbench]"
+      item: tools:workbench
+    - description: "[core.tips.torch]"
+      item: tools:torch
+    - description: "[core.tips.chest]"
+      item: tools:chest
+    - description: "[core.tips.grass]"
+      item: tools:stone_scythe
+    - description: "[core.tips.shake]"
+      item: plants:wasp_nest
+    - description: "[core.tips.recipe]"
+      icon: hammer
+    - description: "[core.tips.sack]"
+      icon: sack
+    - description: "[core.tips.respawn]"
+      item: grave
+- id: tips_craft
+  title: "[core.guide.tips_craft]"
+  order: 1
+  opens: start
+  item: tools:workbench
+  section: tips
+  tips:
+    - description: "[core.tips.planks]"
+      item: materials:planks
+    - description: "[core.tips.kiln]"
+      item: tools:kiln
+    - description: "[core.tips.charcoal]"
+      item: materials:charcoal
+    - description: "[core.tips.leather]"
+      item: materials:leather
+    - description: "[core.tips.cloth]"
+      item: tools:loom
+    - description: "[core.tips.tar]"
+      item: materials:tar
+    - description: "[core.tips.station]"
+      item: tools:potters_wheel
+    - description: "[core.tips.batch]"
+      item: materials:brick
+    - description: "[core.tips.chests_near]"
+      item: tools:big_chest
+    - description: "[core.tips.pin]"
+      icon: pin
+    - description: "[core.tips.parts]"
+      icon: parts
+    - description: "[core.tips.right_tool]"
+      item: tools:stone_axe
+    - description: "[core.tips.whetstone]"
+      item: tools:whetstone
+    - description: "[core.tips.skills]"
+      icon: star
+- id: tips_metal
+  title: "[core.guide.tips_metal]"
+  order: 2
+  opens: start
+  item: tools:anvil
+  section: tips
+  tips:
+    - description: "[core.tips.copper]"
+      item: materials:copper_ore
+    - description: "[core.tips.bronze]"
+      item: materials:bronze_bar
+    - description: "[core.tips.iron]"
+      item: tools:bloomery
+    - description: "[core.tips.anvil]"
+      item: tools:anvil
+    - description: "[core.tips.steel]"
+      item: materials:steel_bar
+    - description: "[core.tips.silver]"
+      item: materials:silver_bar
+    - description: "[core.tips.fuel]"
+      item: tools:forge
+    - description: "[core.tips.bellows]"
+      item: tools:bellows
+    - description: "[core.tips.ore_sense]"
+      item: tools:bronze_pickaxe
+    - description: "[core.tips.ore_flowers]"
+      item: materials:copperwort
+    - description: "[core.tips.gold_pan]"
+      item: tools:gold_pan
+- id: tips_body
+  title: "[core.guide.tips_body]"
+  order: 3
+  opens: start
+  icon: heart
+  section: tips
+  tips:
+    - description: "[core.tips.stamina]"
+      icon: bolt
+    - description: "[core.tips.heavy]"
+      icon: weight
+    - description: "[core.tips.drown]"
+      icon: drop
+    - description: "[core.tips.fall]"
+      icon: down
+    - description: "[core.tips.burn]"
+      icon: warning
+    - description: "[core.tips.bed]"
+      item: tools:wooden_bed
+    - description: "[core.tips.bandage]"
+      item: plants:bandage
+    - description: "[core.tips.poultice]"
+      item: plants:poultice
+    - description: "[core.tips.quick]"
+      icon: act_eat
+    - description: "[core.tips.rested]"
+      icon: rested
+    - description: "[core.tips.fireside]"
+      icon: fireside
+    - description: "[core.tips.herbalism]"
+      item: plants:healing_balm
+- id: tips_food
+  title: "[core.guide.tips_food]"
+  order: 4
+  opens: start
+  icon: food
+  section: tips
+  tips:
+    - description: "[core.tips.hungry]"
+      icon: food
+    - description: "[core.tips.flour]"
+      item: plants:grain
+    - description: "[core.tips.table]"
+      icon: hearty
+    - description: "[core.tips.stale]"
+      icon: sick
+    - description: "[core.tips.quern]"
+      item: plants:quern
+    - description: "[core.tips.pot]"
+      item: tools:pot
+    - description: "[core.tips.preserve]"
+      item: animals:smoked_fish
+    - description: "[core.tips.cellar]"
+      item: tools:cellar_bin
+    - description: "[core.tips.waterskin]"
+      item: tools:waterskin_full
+    - description: "[core.tips.well]"
+      item: tools:well
+- id: tips_weather
+  title: "[core.guide.tips_weather]"
+  order: 5
+  opens: start
+  icon: sun
+  section: tips
+  tips:
+    - description: "[core.tips.wet]"
+      icon: drop
+    - description: "[core.tips.cold]"
+      icon: thermo
+    - description: "[core.tips.clothes]"
+      item: tools:fur_coat
+    - description: "[core.tips.wind]"
+      icon: wind
+    - description: "[core.tips.catch_cold]"
+      icon: sneezy
+    - description: "[core.tips.cloak]"
+      item: tools:tarred_cloak
+    - description: "[core.tips.signs]"
+      icon: sun_cloud
+    - description: "[core.tips.vane]"
+      item: tools:weather_vane
+    - description: "[core.tips.storm]"
+      item: resources:message_bottle
+    - description: "[core.tips.thin_ice]"
+      item: resources:ice
+    - description: "[core.tips.snow_gear]"
+      item: tools:snowshoes
+    - description: "[core.tips.frosted]"
+      item: plants:rowan_frosted
+- id: tips_garden
+  title: "[core.guide.tips_garden]"
+  order: 6
+  opens: start
+  item: tools:stone_hoe
+  section: tips
+  tips:
+    - description: "[core.tips.garden_mode]"
+      icon: farm_till
+    - description: "[core.tips.beds]"
+      item: tools:stone_hoe
+    - description: "[core.tips.seeds]"
+      item: plants:acorn
+    - description: "[core.tips.ditch]"
+      icon: farm_water
+    - description: "[core.tips.compost]"
+      item: plants:compost
+    - description: "[core.tips.weeds]"
+      item: plants:weeds
+    - description: "[core.tips.crows]"
+      item: tools:scarecrow
+    - description: "[core.tips.bees]"
+      item: plants:log_hive
+    - description: "[core.tips.winter]"
+      icon: snow
+    - description: "[core.tips.greenhouse]"
+      item: tools:greenhouse
+    - description: "[core.tips.flowers]"
+      item: plants:flowers_seeds_violet
+    - description: "[core.tips.giants]"
+      item: plants:pumpkin
+    - description: "[core.tips.stump]"
+      item: resources:log
+- id: tips_fishing
+  title: "[core.guide.tips_fishing]"
+  order: 7
+  opens: start
+  item: tools:fishing_rod
+  section: tips
+  tips:
+    - description: "[core.tips.rod]"
+      item: tools:fishing_rod
+    - description: "[core.tips.fish_depth]"
+      item: animals:perch
+    - description: "[core.tips.ice_hole]"
+      item: tools:ice_pick
+    - description: "[core.tips.bait]"
+      item: tools:bait
+    - description: "[core.tips.fish_hours]"
+      item: animals:catfish
+    - description: "[core.tips.fish_trap]"
+      item: tools:fish_trap
+    - description: "[core.tips.crayfish]"
+      item: tools:crayfish_trap
+    - description: "[core.tips.clams]"
+      item: animals:clam
+    - description: "[core.tips.trophy]"
+      item: animals:trophy_board
+    - description: "[core.tips.pond]"
+      item: tools:bucket_full
+- id: tips_hunting
+  title: "[core.guide.tips_hunting]"
+  order: 8
+  opens: start
+  item: tools:wooden_bow
+  section: tips
+  tips:
+    - description: "[core.tips.bows]"
+      item: tools:wooden_bow
+    - description: "[core.tips.carcass]"
+      item: animals:carcass
+    - description: "[core.tips.draw]"
+      item: tools:arrow
+    - description: "[core.tips.sneak]"
+      item: tools:moccasins
+    - description: "[core.tips.scared]"
+      icon: target
+    - description: "[core.tips.beasts]"
+      icon: moon
+    - description: "[core.tips.snare]"
+      item: tools:snare
+    - description: "[core.tips.tame]"
+      item: plants:carrot
+    - description: "[core.tips.hens]"
+      item: animals:egg
+    - description: "[core.tips.whistle]"
+      icon: g_whistle
+    - description: "[core.tips.target]"
+      item: tools:straw_target
+    - description: "[core.tips.insects]"
+      item: animals:cord_net
+- id: tips_building
+  title: "[core.guide.tips_building]"
+  order: 9
+  opens: start
+  item: materials:planks
+  section: tips
+  tips:
+    - description: "[core.tips.blueprints]"
+      icon: build_cube
+    - description: "[core.tips.build]"
+      icon: hammer
+    - description: "[core.tips.things]"
+      item: tools:table
+    - description: "[core.tips.stairs]"
+      item: tools:stairs
+    - description: "[core.tips.roof]"
+      icon: build_roof
+    - description: "[core.tips.copy]"
+      icon: build_copy
+    - description: "[core.tips.undo]"
+      icon: undo
+    - description: "[core.tips.roller]"
+      icon: build_replace
+    - description: "[core.tips.lacking]"
+      icon: parts
+    - description: "[core.tips.decay]"
+      item: materials:log_wall
+- id: tips_home
+  title: "[core.guide.tips_home]"
+  order: 10
+  opens: start
+  item: tools:wooden_chair
+  section: tips
+  tips:
+    - description: "[core.tips.lights]"
+      item: tools:lantern
+    - description: "[core.tips.doors]"
+      item: tools:door
+    - description: "[core.tips.dye]"
+      item: plants:dye_vat
+    - description: "[core.tips.painting]"
+      item: tools:canvas_small
+    - description: "[core.tips.mirror]"
+      item: tools:mirror_bronze
+    - description: "[core.tips.books]"
+      item: tools:book
+    - description: "[core.tips.music]"
+      item: tools:gusli
+    - description: "[core.tips.fireflies]"
+      item: tools:firefly_jar
+    - description: "[core.tips.kite]"
+      item: tools:kite
+    - description: "[core.tips.photo]"
+      icon: photo
+    - description: "[core.tips.cards]"
+      icon: cards
+    - description: "[core.tips.card_wall]"
+      item: card
+- id: tips_travel
+  title: "[core.guide.tips_travel]"
+  order: 11
+  opens: start
+  item: tools:compass
+  section: tips
+  tips:
+    - description: "[core.tips.map]"
+      icon: map_layers
+    - description: "[core.tips.levels]"
+      icon: up
+    - description: "[core.tips.go_there]"
+      icon: map_trail
+    - description: "[core.tips.places]"
+      icon: map_place
+    - description: "[core.tips.compass]"
+      item: tools:compass
+    - description: "[core.tips.bags]"
+      item: tools:leather_bag
+    - description: "[core.tips.roads]"
+      item: materials:paving
+    - description: "[core.tips.boat]"
+      item: tools:boat
+    - description: "[core.tips.grapple]"
+      item: tools:grapple
+    - description: "[core.tips.tent]"
+      item: tools:tent
+    - description: "[core.tips.caves]"
+      item: resources:crystal
+    - description: "[core.tips.fog]"
+      icon: fog
+- id: tips_together
+  title: "[core.guide.tips_together]"
+  order: 12
+  opens: start
+  icon: team
+  section: tips
+  tips:
+    - description: "[core.tips.friends]"
+      icon: server
+    - description: "[core.tips.away_queue]"
+      icon: clock
+    - description: "[core.tips.team]"
+      icon: team
+    - description: "[core.tips.boundary_post]"
+      item: tools:boundary_post
+    - description: "[core.tips.help]"
+      icon: g_wave
+    - description: "[core.tips.here]"
+      icon: map_cross
+    - description: "[core.tips.share_map]"
+      icon: share
+    - description: "[core.tips.kept_sack]"
+      icon: sack
+    - description: "[core.tips.trade]"
+      icon: swap
+    - description: "[core.tips.phrases]"
+      icon: phrases
+    - description: "[core.tips.travel_box]"
+      item: tools:travel_box
+    - description: "[core.tips.bottle]"
+      item: resources:post_bottle
+    - description: "[core.tips.duel]"
+      icon: duel
+- id: tips_controls
+  title: "[core.guide.tips_controls]"
+  order: 13
+  opens: start
+  icon: sliders
+  section: tips
+  tips:
+    - description: "[core.tips.walk]"
+      icon: walk_to
+    - description: "[core.tips.follow]"
+      icon: g_point
+    - description: "[core.tips.camera]"
+      icon: turn_right
+    - description: "[core.tips.hand_list]"
+      icon: hand
+    - description: "[core.tips.hint]"
+      icon: ask
+    - description: "[core.tips.all_tips]"
+      icon: tip
+    - description: "[core.tips.book_card]"
+      icon: bag
+    - description: "[core.tips.sort]"
+      icon: favourite
+    - description: "[core.tips.drag]"
+      icon: hand
+    - description: "[core.tips.spread]"
+      icon: spread
+    - description: "[core.tips.chest_pins]"
+      item: tools:chest
+    - description: "[core.tips.search]"
+      icon: next_down
+    - description: "[core.tips.no_pickup]"
+      icon: no_pickup
+    - description: "[core.tips.simple]"
+      icon: sliders
+    - description: "[core.tips.hand_side]"
+      icon: hand_left
+    - description: "[core.tips.real_time]"
+      icon: clock
+    - description: "[core.tips.saves]"
+      icon: device

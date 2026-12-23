@@ -30,6 +30,8 @@ signal glows_found(key: Vector2i, at: PackedVector3Array)
 signal lights_found(key: Vector2i, at: PackedVector3Array, mats: PackedByteArray)
 ## ...a tree shown standing gone to a stump: it falls (TreeHits.fall)...
 signal tree_felled(col: Vector2i, piece: int, foot: Vector3)
+## ...the trees of a chunk drawn anew (Props.seat_hung: what hangs on their trunks)...
+signal trees_drawn(key: Vector2i)
 ## ...a cell changed after the streamer queued its chunks (Props.on_cell_changed), a chunk's
 ## nodes freed (Props.hide_drops), the boxes of what is shown to fit again (Props, PlanThings).
 signal cell_changed(cell: Vector3i)

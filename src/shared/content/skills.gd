@@ -8,6 +8,9 @@ extends RefCounted
 
 const Content := preload("res://src/shared/content/content.gd")
 
+## The group of the masteries: how practised the hand is at a kind of thing (Mastery), beside the skills of the works.
+const HAND := "hand"
+
 ## The skills loaded, by `order` (then id); each by id and by role (the first of a role).
 static var ALL: Array = []
 static var BY_ID := {}
@@ -34,6 +37,11 @@ static func refresh() -> void:
 ## The skill of work `role`; {} when no skill of it is loaded.
 static func of_role(role: String) -> Dictionary:
 	return BY_ROLE.get(role, {})
+
+
+## Whether skill `s` is a mastery of a kind of thing (HAND), not the skill of a work.
+static func is_hand(s: Dictionary) -> bool:
+	return s.get("group", "") == HAND
 
 
 ## The points skill `s` takes to reach level `n` from nothing.

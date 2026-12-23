@@ -3,6 +3,12 @@ extends "res://src/client/input/build_need.gd"
 ## line, a plane, a square or a cube takes and shows, a stroke replacing the material, and
 ## the double tap that turns the ghost of a slope or stairs.
 
+const PixelView := preload("res://src/client/view/pixel_view.gd")
+
+## What a figure (show_stroke) or the copy held finds under it (_found_at) is looked for again this often at the most,
+## in ms, while it stays.
+const HELD_AGAIN_MS := 1000
+
 ## A stroke of replacing (`replacing`) pressed at `pos`: it begins at the block (or the
 ## ghost block, when nearer) under the finger and takes the box of the shape drawn from
 ## there (a plane for «выровнять»); none without a block in hand.
@@ -25,7 +31,7 @@ func replaced_cells(s: Dictionary) -> Array[Vector3i]:
 	var item := chosen()
 	var block := Mat.index(Items.get_item(item).get("place", ""))
 	var p: Vector3 = game.player.position
-	for c in Plans.erase_box(s.plan, s.first, s.last, height, Vector2(p.x, p.z), thick):
+	for c in game.plans.with_legs(Plans.erase_box(s.plan, s.first, s.last, height, Vector2(p.x, p.z), thick)):
 		var was: String = game.plans.planned_at(c)
 		if was == item or Plans.is_mark(was) or Plans.is_earth(was) or was != "" and not Items.get_item(was).has("place"):
 			continue
@@ -89,7 +95,9 @@ func stroke_cells(s: Dictionary) -> Array[Vector3i]:
 	return Plans.shape(s.plan, s.first, s.last, height, Vector2(p.x, p.z), thick, form_of(s.first, s.last))
 
 ## Shows what stroke `s` would do: the cells the ghost goes on light, those it cannot and
-## those over a dip red; the ghost to be taken off red.
+## those over a dip red, the ground a figure cuts away as it will be dug; the ghost to be taken off red; and the
+## figure's size over it (_tell_size). Asked every frame under a finger: the same figure is worked out again only every
+## HELD_AGAIN_MS (someone may dig or build there).
 func show_stroke(s: Dictionary) -> void:
 	if s.plan == "copy":
 		_show_copy(s)
@@ -98,14 +106,24 @@ func show_stroke(s: Dictionary) -> void:
 		# Pressed on the ghost of a slope or stairs: a tap there draws nothing.
 		game.cursor.show_boxes([], [])
 		return
+	var of := [s.first, s.last, s.plan, stroke_height(), thick, form_of(s.first, s.last), chosen(), erasing, replacing, filter,
+		levels(), Vector3i((game.player.position / Plans.CELL).floor())]
+	var now := Time.get_ticks_msec()
+	if s.get("shown_of") == of and now - int(s.shown_ms) < HELD_AGAIN_MS and game.cursor.shows_boxes():
+		return
+	s.shown_of = of
+	s.shown_ms = now
 	var cells := stroke_cells(s)
 	if cells.is_empty():
 		# Too big a shape: its corners red.
 		game.cursor.show_boxes([], [s.first, s.last])
+		_tell_size(s, [s.first, s.last + Vector3i(0, stroke_height() - 1, 0)], -1, true)
 		return
 	if replacing:
 		# The box lit, the blocks to be replaced in it as the figure.
-		game.cursor.show_boxes(replaced_cells(s), [], cells)
+		var old := replaced_cells(s)
+		game.cursor.show_boxes(old, [], cells)
+		_tell_size(s, cells, old.size())
 		return
 	if erasing:
 		# Only the blocks or only the things of the tab chosen are taken (only, in_tab).
@@ -124,7 +142,8 @@ func show_stroke(s: Dictionary) -> void:
 					or inside and only != Plans.ONLY_THINGS and game.plans.takes_down(game.actions, game.character, c):
 				gone.append(c)
 			if c.y == ys.x and only != Plans.ONLY_THINGS:
-				# The road in the ground under it (Plans.road_under).
+				# The legs of the figure whose lowest level it is, and the road in the ground under it (Plans.road_under).
+				gone.append_array(game.plans.legs_under(c))
 				for r: Vector3i in game.plans.road_under(game.actions, game.character, c):
 					if not gone.has(r):
 						gone.append(r)
@@ -137,6 +156,9 @@ func show_stroke(s: Dictionary) -> void:
 		for e: Dictionary in game.placed.near(lo, hi) + game.placed.lights if only != Plans.ONLY_BLOCKS else []:
 			if Placed.is_grave(e) or Placed.is_fire(e) and not Placed.is_hearth(e) or not in_tab(e.item):
 				continue
+			# Another's on land nobody claimed is taken only near (Placed.strangers).
+			if game.land != null and game.land.strangers(e) and not game.actions.within_hand(game.player, game.placed.center(e)):
+				continue
 			var mine: Array[Vector3i] = [e.cell]
 			if not Placed.is_light(e):
 				mine = game.placed.cells_of(e)
@@ -145,10 +167,13 @@ func show_stroke(s: Dictionary) -> void:
 		# The frame is the figure's box, as high as set (the user's report, 2026-11-30: it
 		# reached the earthwork's levels under it too and stood much taller).
 		game.cursor.show_boxes([], gone, figure)
+		if not figure.is_empty():
+			_tell_size(s, figure)
 		return
 	if s.plan == "flatten":
 		# The level the ground is brought to.
 		game.cursor.show_boxes(cells, [])
+		_tell_size(s, cells)
 		return
 	var sorted := _sorted(s, cells)
 	var bad: Array[Vector3i] = []
@@ -157,10 +182,33 @@ func show_stroke(s: Dictionary) -> void:
 	for c: Vector3i in sorted.fit:
 		if not sorted.hanging.has(c):
 			good.append(c)
-	# The soil a dip under the figure is filled with shows as the figure does.
-	for c: Vector3i in sorted.get("fill", []):
+	# Its legs and the soil a dip under it is filled with show as the figure does, the ground cut away as dug.
+	for c: Vector3i in sorted.get("legs", []) + sorted.get("fill", []):
 		good.append(c)
-	game.cursor.show_boxes(good, bad)
+	var cut: Array = sorted.get("cut", [])
+	game.cursor.show_boxes(good, bad, [], cut)
+	_tell_size(s, cells, sorted.fit.size() + sorted.get("legs", []).size(), false, cut)
+
+## Tells the size of the figure of stroke `s` (its cells or two corners `cells`) over it and the ground it cuts away,
+## `cut`, its sides as they lie on the screen (Hud.show_stroke_size; the user's ask, 2026-12-22): how many of the block
+## held it takes, `count` (below 0 not told), red past what the bag and the chests near hold over what the blueprint
+## near needs already; the sides red when it is `too_big`.
+func _tell_size(s: Dictionary, cells: Array, count := -1, too_big := false, cut: Array = []) -> void:
+	var low: Vector3i = cells[0]
+	var high: Vector3i = cells[0]
+	for c: Vector3i in cells:
+		low = low.min(c)
+		high = high.max(c)
+	var side := high - low + Vector3i.ONE
+	var across := absf(PixelView.right.x) >= absf(PixelView.right.y)
+	var sides := "%d×%d" % ([side.x, side.z] if across else [side.z, side.x])
+	if s.plan != "flatten" and not Plans.is_road(chosen()) and not Plans.is_fence(chosen()):
+		sides += "×%d" % side.y
+	for c: Vector3i in cut:
+		high = high.max(c)
+	var id := chosen()
+	var short: bool = not game.rules.free_build and int(_need.get(id, 0)) + count > have(id)
+	game.hud.show_stroke_size(low, high, sides, too_big, id, count, short)
 
 ## The stroke ended: the server draws its ghost or takes it off; uneven ground is told.
 func end_stroke(s: Dictionary) -> void:
@@ -205,9 +253,9 @@ func _laid(done: Variant) -> void:
 	if done is bool and done or done is int and done > 0:
 		Vibration.play(game, "lay")
 
-## Whether a figure drawn levels the uneven ground under it (Plans.earthwork): the setting
-## «Земля под фигурой» (Settings `build_level`, levelled unless set to as it is; the user's
-## picks, 2026-11-26).
+## Whether a figure drawn cuts into a slope and stands on legs out of it (Plans.earthwork): the setting
+## «Земля под фигурой» (Settings `build_level`, on unless set to as it is; the user's picks, 2026-11-26 and
+## 2026-12-22).
 func levels() -> bool:
 	return int(game.settings.value("build_level", 0)) == 0
 
@@ -218,8 +266,27 @@ func room_door() -> bool:
 	return bool(game.settings.value("build_room_door", false))
 
 ## The cells of stroke `s` sorted (Plans.sort) with its earthwork (Plans.earthwork):
-## {"fit", "blocked", "hanging", "fill" (the soil under it)}.
+## {"fit", "blocked", "hanging", "legs", "fill" (the soil under it), "cut" (the ground dug away)}.
 func _sorted(s: Dictionary, cells: Array[Vector3i]) -> Dictionary:
+	return _off_start(s, _sort_stroke(s, cells))
+
+
+## `out` (_sort_stroke) of stroke `s` with what of it lies on the start's own land (Peace.keeps), where nothing is built
+## nor dug, blocked: no legs, soil or cut there either.
+func _off_start(s: Dictionary, out: Dictionary) -> Dictionary:
+	var peace = game.land.peace if game.land != null else null
+	# A thick wall goes past its corners (Plans.shape).
+	var past := Vector3i(thick, 0, thick)
+	if peace == null or not peace.keeps_any(s.first.min(s.last) - past, s.first.max(s.last) + past):
+		return out
+	out.blocked = out.blocked + out.fit.filter(peace.keeps)
+	for part in ["fit", "legs", "fill", "cut"]:
+		if out.has(part):
+			out[part] = out[part].filter(func(c: Vector3i) -> bool: return not peace.keeps(c))
+	return out
+
+
+func _sort_stroke(s: Dictionary, cells: Array[Vector3i]) -> Dictionary:
 	if Plans.is_road(chosen()):
 		var p: Vector3 = game.player.position
 		return game.plans.road_cells(game.actions, game.character, s.plan, s.first, s.last, thick, Vector2(p.x, p.z))
@@ -230,10 +297,11 @@ func _sorted(s: Dictionary, cells: Array[Vector3i]) -> Dictionary:
 		# A roof rests on the walls under it (Plans.draw): no earthwork, nothing hangs.
 		return game.plans.sort(game.actions, game.character, s.plan, s.first, cells, block, true).merged({"fill": []})
 	if levels() and block >= 0:
-		work = game.plans.earthwork(game.actions, game.character, s.plan, s.first, s.last, cells, form)
+		work = game.plans.earthwork(game.actions, game.character, s.plan, s.first, s.last, cells, form, block)
 	var out: Dictionary = game.plans.sort(game.actions, game.character, s.plan, s.first, cells, block,
 		Plans.hangs_by_shape(form), work)
 	out.fill = work.get("fill", [])
+	out.cut = work.get("cut", [])
 	return out
 
 # --- The copy of a building (the shape «copy», backlog 2з item 7) ----------------------------
@@ -252,44 +320,24 @@ func _copy_stroke(button: int, pos: Vector2) -> Dictionary:
 
 ## The cell the lowest corner of the copy goes to laid at screen point `pos`: its middle over the cell the finger
 ## is on (on the surface; its lowest level in place of the top ground cell when it lay so, `sunk`); null for none.
+## One with «down» blocks lies on water as on the ground, and they run down to the bed: a bridge held over the middle
+## of its river went to the bottom (2026-12-22).
 func paste_at(pos: Vector2) -> Variant:
 	var copy := copy_turned()
-	var hit: Dictionary = game.controls.pick(pos)
+	var hit: Dictionary = game.controls.pick(pos, false, not copy.get("down", []).is_empty())
 	if hit.is_empty() or not copy.has("size"):
 		return null
 	var size: Vector3i = copy.size
 	var c: Vector3i = hit.cell + (hit.normal if hit.normal != Vector3i.ZERO else Vector3i.UP)
 	return c - Vector3i(size.x / 2, int(copy.sunk), size.z / 2)
 
-## The copy laid at `at`: {"fit": the cells its blocks go on, "blocked": those they cannot, "things": its things' cells},
-## as Plans.paste finds them (without the earthwork).
-func copy_cells(at: Vector3i) -> Dictionary:
-	var copy := laid_at(at)
-	var out := {"fit": [], "blocked": [], "things": []}
-	var sunk: bool = int(copy.get("sunk", 0)) == 1
-	var p: Vector3 = game.player.position / Plans.CELL
-	for e: Array in copy.get("blocks", []):
-		var c: Vector3i = at + e[0]
-		var block := Mat.index(Items.get_item(e[1]).get("place", ""))
-		var ok: bool = game.plans.fits(game.actions, c, block, sunk and c.y == at.y) \
-			and game.actions.territory_allows(game.character, c, "build") \
-			and Vector2(c.x + 0.5 - p.x, c.z + 0.5 - p.z).length() <= Plans.PLAN_REACH
-		if ok or game.world.get_cell(c.x, c.y, c.z) == block:
-			out.fit.append(c)
-		else:
-			out.blocked.append(c)
-	for t: Array in copy.get("things", []):
-		for c: Vector3i in ([at + t[1]] if Placed.is_light_item(t[0]) else game.placed.volume_of(t[0], at + t[1], t[2])):
-			out.things.append(c)
-	return out
-
 ## The copy chosen turned (copy_turned) laid at `at`: a ready blueprint's «down» blocks run down to the ground
 ## (Plans.founded), as the server lays it.
 func laid_at(at: Vector3i) -> Dictionary:
 	return Plans.founded(game.world, copy_turned(), at)
 
-## Shows what stroke `s` of the shape «copy» does: the box taken, its ground lit; the copy laid, its cells light
-## and those it cannot go on red.
+## Shows what stroke `s` of the shape «copy» does: the box taken, its ground lit; the copy laid as its ghost,
+## the cells it cannot go on red.
 func _show_copy(s: Dictionary) -> void:
 	if not s.has("paste"):
 		var cols: Array[Vector3i] = []
@@ -302,13 +350,30 @@ func _show_copy(s: Dictionary) -> void:
 			game.cursor.show_sheets([], [s.first, s.last])
 		return
 	var at: Variant = paste_at(s.pos)
-	game.plan_view.show_copy(laid_at(at) if at != null else copy_turned(), at)
 	if at == null:
+		game.plan_view.show_copy({}, null)
 		game.cursor.show_boxes([], [])
 		return
-	# The blocks drawn as their ghost (CopyGhost); the things and the cells it cannot go on as boxes.
-	var cells := copy_cells(at)
-	game.cursor.show_boxes(cells.things, cells.blocked)
+	# Drawn as its ghost (CopyGhost), the cells it cannot go on as boxes.
+	var found := _found_at(s, at)
+	game.plan_view.show_copy(found.copy, at, found.piles)
+	game.cursor.show_boxes([], found.blocked)
+
+## What stroke `s` holding the copy finds at `at`: {"copy": the copy turned (copy_turned), "piles": the blocks its
+## «down» blocks run down by there (Plans.piles), "blocked": the cells it cannot go on (Plans.unfit)}. Kept in the
+## stroke while the copy, its cell and the player's are the same, and looked for again every HELD_AGAIN_MS at the most
+## (someone may dig or build there): a big one takes too long to go through each frame.
+func _found_at(s: Dictionary, at: Vector3i) -> Dictionary:
+	var copy := copy_turned()
+	var me := Vector3i((game.player.position / Plans.CELL).floor())
+	var now := Time.get_ticks_msec()
+	var found: Dictionary = s.get("found", {})
+	if found.is_empty() or not is_same(found.copy, copy) or found.at != at or found.me != me or now - found.ms > HELD_AGAIN_MS:
+		var laid := laid_at(at)
+		found = {"copy": copy, "at": at, "me": me, "ms": now, "piles": laid.blocks.slice(copy.blocks.size()),
+			"blocked": game.plans.unfit(game.actions, game.character, at, laid)}
+		s.found = found
+	return found
 
 ## Stroke `s` of the shape «copy» ended: the copy taken (said by a toast), or the copy laid into the blueprint.
 func _end_copy(s: Dictionary) -> void:
@@ -330,7 +395,7 @@ func _end_copy(s: Dictionary) -> void:
 	if at == null:
 		return
 	var copy := copy_turned()
-	if not copy_cells(at).blocked.is_empty():
+	if not _found_at(s, at).blocked.is_empty():
 		game.hud.toast("[part_of_the_copy_does_not_fit]")
 	if ready_tab():
 		# A ready blueprint: the server builds it from its own record (Plans.lay_ready).

@@ -708,6 +708,13 @@ func _test_roads() -> void:
 	plans.draw(actions, who, "line", Vector3i(20, 2, 20), Vector3i(22, 2, 20), 1)
 	_check(plans.draw(actions, who, "line", Vector3i(20, 2, 20), Vector3i(22, 2, 20), 1, 1, true) == 3
 		and not plans.cells.has(Vector3i(21, 1, 20)), "and takes a road's ghost off")
+	# The ground under a ghost dug away since: the road goes on level over the hole, a block as any other there.
+	plans.draw(actions, who, "line", Vector3i(9, 2, 9), Vector3i(11, 2, 9), 1)
+	w.set_cell(10, 1, 9, Mat.AIR)
+	for k in 3:
+		plans.build(actions, who)
+	_check(w.get_cell(10, 1, 9) == deck and not w.is_natural(10, 1, 9) and w.get_cell(9, 1, 9) == deck and w.is_natural(9, 1, 9),
+		"a road's ghost left over a hole is built too")
 	_check(Mat.paces[paving] > Mat.paces[deck] and Mat.paces[deck] > Mat.paces[Mat.index("resources:path")]
 		and Mat.paces[Mat.index("resources:path")] > 1.0, "paving is quicker than a boardwalk, a boardwalk than a path")
 	who.brush_index = 0
@@ -1212,6 +1219,13 @@ func _test_sea_post() -> void:
 					|= WorldData.SEA_WATER
 	for key: Vector2i in w.chunks:
 		w.chunks[key].final = true
+	var far := 64 + SeaPost.OUT
+	_check(SeaPost.lands(w, 30, 16) == null, "away from the sea a bottle has nowhere to land")
+	_check(SeaPost.lands(w, 62, 16) == Vector2i(far, 16), "thrown from the shore it lands out at sea")
+	for way: Vector2 in [Vector2.LEFT, Vector2.UP, Vector2.DOWN, Vector2.RIGHT]:
+		var c = SeaPost.lands(w, 64, 16, way)
+		_check(c.x >= far - 1 and w.sea(c.x, 2, c.y), "from the surf too, whichever way they face: never back onto the shore nor along it (%s: %s)" % [way, c])
+	_check(SeaPost.lands(w, 80, 16, Vector2(0.0, 1.0)) == Vector2i(80, 16 + SeaPost.OUT), "in the open sea the way they face")
 	var clock := Clock.new()
 	clock.world = w
 	var actions := WorldActions.new(w, clock, Rules.new())

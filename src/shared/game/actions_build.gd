@@ -7,6 +7,12 @@ extends "res://src/shared/game/actions_dig.gd"
 
 const PLACE_SWING := 0.1
 const FRONT_PLACE_SWING := 0.25
+## The cells round one that touch it by a face, and those that touch it along an edge alone.
+const FACES: Array[Vector3i] = [Vector3i.DOWN, Vector3i.UP, Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK]
+const EDGES: Array[Vector3i] = [
+	Vector3i(-1, -1, 0), Vector3i(1, -1, 0), Vector3i(0, -1, -1), Vector3i(0, -1, 1),
+	Vector3i(-1, 0, -1), Vector3i(1, 0, -1), Vector3i(-1, 0, 1), Vector3i(1, 0, 1),
+	Vector3i(-1, 1, 0), Vector3i(1, 1, 0), Vector3i(0, 1, -1), Vector3i(0, 1, 1)]
 
 
 ## Places the block in the hand in use of `who` with its brush around `center`, across
@@ -39,7 +45,7 @@ func place_at(who, center: Vector3i, normal: Vector3i, top: int) -> Dictionary:
 			fresh += 1
 		placed += 1
 	if placed > 0:
-		var done := _work(skilled(who, "build", PLACE_SWING, float(fresh) / placed), "reach",
+		var done := _work(building(who, PLACE_SWING, fresh), "reach",
 			(Vector3(center) + Vector3(0.5, 0.5, 0.5)) * CELL, block)
 		done.placed = placed
 		return done
@@ -57,16 +63,23 @@ func can_place(who, cell: Vector3i, top: int) -> bool:
 	return can_put(who, cell, top)
 
 
-## Whether a block can be put in `cell` by `who` (see can_place).
-func can_put(who, cell: Vector3i, top: int) -> bool:
+## Whether a block can be put in `cell` by `who` (see can_place). With `by_edge` (the blueprint's
+## blocks, Plans.build) one touching something solid along an edge alone is held too: each ring of a
+## hipped roof meets the one under it so, and eaves the wall's top.
+func can_put(who, cell: Vector3i, top: int, by_edge := false) -> bool:
 	if not world.in_bounds(cell.x, cell.y, cell.z) or cell.y > top or too_far(who, cell, Tools.PLACE_REACH):
 		return false
 	var cur: int = world.get_cell(cell.x, cell.y, cell.z)
 	if cur != Mat.AIR and cur != Mat.WATER or who.overlaps_cell(cell) or world.blocker_top(cell.x, cell.y, cell.z) > 0.0 \
 			or world.ladders.has(cell):
 		return false
-	for d in [Vector3i.DOWN, Vector3i.UP, Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK]:
-		var n: Vector3i = cell + d
+	return _touches_solid(cell, FACES) or by_edge and _touches_solid(cell, EDGES)
+
+
+## Whether one of the cells at offsets `sides` from `cell` is solid.
+func _touches_solid(cell: Vector3i, sides: Array[Vector3i]) -> bool:
+	for d in sides:
+		var n := cell + d
 		if world.is_solid(n.x, n.y, n.z):
 			return true
 	return false
@@ -103,12 +116,14 @@ func can_lay(who, cell: Vector3i, top: int, reach := true) -> bool:
 
 
 ## Lays road `block` into ground cell `cell` (see lay_spot): the cell keeps its natural
-## slope (WorldData.set_material); the grass and what grew on it go.
-func lay_cell(cell: Vector3i, block: int) -> void:
+## slope (WorldData.set_material); the grass and what grew on it go. True when it is new work for the skill of building
+## (build_cell).
+func lay_cell(cell: Vector3i, block: int) -> bool:
 	world.set_turf(cell, null)
 	world.set_material(cell.x, cell.y, cell.z, block)
 	world.mend(cell)
 	_changed(cell)
+	return _is_new(cell)
 
 
 # --- The action button ------------------------------------------------------------------

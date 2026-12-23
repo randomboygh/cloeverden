@@ -6,8 +6,9 @@ extends Node
 ## once it was painted since (Minimap.stamps). A piece that comes is laid under the player's own map
 ## (take): only where the player has seen nothing yet does the teammate's land show, paler than their
 ## own until they see it themselves (Minimap.PALE; user's pick 2026-12-21), kept in the save with it; once a teammate's pieces stop coming for QUIET seconds
-## the player is told «Карта дополнена: …» when anything was added. What passed is not kept: a
-## teammate who left the world and came back is passed the map again. `minimap` and `game` are set
+## the player is told «Карта дополнена: …» when anything was added. Every player's game keeps its map (MapKeeper), so
+## what a teammate was passed is remembered with the player's own (to_dict) and not passed again at every visit; all of it goes
+## to them once more after REMEMBER, in case their game lost it. `minimap` and `game` are set
 ## by Hud. The map of the caves (CaveMap) goes the same way, its pieces (Vector3i) among the land's by where they lie,
 ## laid only where the player saw nothing of that band (CaveMap.take).
 
@@ -32,16 +33,25 @@ const REACH_CELLS := Teams.MAP_REACH / WorldData.CELL - 1.0
 const ORDER_TIME := 5.0
 ## Seconds with no piece from a teammate before the player is told what came.
 const QUIET := 4.0
+## Seconds what a teammate was passed is remembered, and of how many teammates at most.
+const REMEMBER := 7 * 86400
+const MATES_MOST := 32
+
+## The pieces that came from a teammate added something to the map, and no more come.
+signal added
 
 var minimap
 var game
-## What each teammate was passed: {id: {piece: stamp}}.
+## What each teammate was passed: {id: {piece: stamp}}, and when the first of it was (Unix time).
 var sent := {}
+var since := {}
 ## The pieces of the map nearest to the player first (made again every ORDER_TIME), and how far each
 ## teammate's walk along it got: {id: index}.
 var order: Array = []
 var _cursor := {}
 var _order_at := -1000.0
+## What `order` was made of: the player's piece and how many regions there were (_make_order).
+var _order_of: Array = []
 ## The teammates a piece came from with something new: {id: [pieces added, when the last came
 ## (Time seconds)]}.
 var got := {}
@@ -62,15 +72,9 @@ func step(now: float) -> void:
 		return
 	_tell_quiet(now)
 	var near: Array = []
-	var present := {}
 	for m: Array in game.team.mates:
-		present[m[0]] = true
 		if Vector2(m[2] - minimap.player_cell).length() <= REACH_CELLS:
 			near.append(m[0])
-	for id: int in sent.keys():
-		if not present.has(id):
-			sent.erase(id)
-			_cursor.erase(id)
 	if near.is_empty() or game.get("net") == null:
 		return
 	if now - _order_at >= ORDER_TIME:
@@ -83,11 +87,18 @@ func step(now: float) -> void:
 			break
 
 
-## Every piece of the regions explored, nearest to the player first; each teammate's walk starts again.
+## Every piece of the regions explored, nearest to the player first; each teammate's walk starts again. The order is
+## made anew only when the player stands in another piece or a region was added: a map kept from visit to visit has
+## thousands of pieces.
 func _make_order() -> void:
 	var side: float = WorldData.CHUNK * minimap.PIECE
 	var here := Vector2(floorf(minimap.player_cell.x / side), floorf(minimap.player_cell.y / side))
 	var per: int = minimap.REGION / minimap.PIECE
+	_cursor.clear()
+	var now := [here, minimap.regions.size(), minimap.caves.regions.size()]
+	if now == _order_of:
+		return
+	_order_of = now
 	order.clear()
 	var far := {}
 	for rk: Vector2i in minimap.regions:
@@ -104,13 +115,15 @@ func _make_order() -> void:
 		order.append(p)
 		far[p] = cave_here.distance_squared_to(Vector2(p.x, p.z)) / (scale * scale)
 	order.sort_custom(func(a: Variant, b: Variant) -> bool: return far[a] < far[b])
-	_cursor.clear()
 
 
 ## Passes teammate `id` the next pieces they lack, at most `budget` bytes; the bytes passed.
 func _send_to(id: int, budget: int) -> int:
-	var had: Dictionary = sent.get(id, {})
-	sent[id] = had
+	if not sent.has(id):
+		_make_room()
+		sent[id] = {}
+		since[id] = int(Time.get_unix_time_from_system())
+	var had: Dictionary = sent[id]
 	var i: int = _cursor.get(id, 0)
 	if i >= order.size():
 		i = 0
@@ -136,6 +149,46 @@ func _send_to(id: int, budget: int) -> int:
 		game.net.request(Protocol.MAP_PIECE, [id, p, data]).then(_refused.bind(id, p, stamp))
 	_cursor[id] = i
 	return spent
+
+
+## What the teammate met longest ago was passed is forgotten when MATES_MOST are remembered.
+func _make_room() -> void:
+	if sent.size() < MATES_MOST:
+		return
+	var oldest: int = sent.keys()[0]
+	for id: int in since:
+		if since[id] < since[oldest]:
+			oldest = id
+	sent.erase(oldest)
+	since.erase(oldest)
+
+
+## What each teammate was passed, for the next visits (MapKeeper), with how often each piece was painted by now; {}
+## while nobody was passed anything.
+func to_dict() -> Dictionary:
+	if sent.is_empty():
+		return {}
+	return {"sent": sent, "since": since, "land": minimap.stamps, "caves": minimap.caves.stamps}
+
+
+## Takes what the visits before passed (to_dict, read from a file) but what is older than REMEMBER; before anything of
+## the map is painted.
+func from_dict(d: Dictionary) -> void:
+	for key: String in ["sent", "since", "land", "caves"]:
+		if not d.get(key) is Dictionary:
+			return
+	var now := int(Time.get_unix_time_from_system())
+	for id: Variant in d.sent:
+		var at: Variant = d.since.get(id)
+		if id is int and at is int and now - at < REMEMBER and d.sent[id] is Dictionary:
+			sent[id] = d.sent[id]
+			since[id] = at
+	for p: Variant in d.land:
+		if p is Vector2i and d.land[p] is int:
+			minimap.stamps[p] = d.land[p]
+	for p: Variant in d.caves:
+		if p is Vector3i and d.caves[p] is int:
+			minimap.caves.stamps[p] = d.caves[p]
 
 
 ## A piece the server did not pass (too far, the budget) is passed again once the teammate is near.
@@ -219,6 +272,7 @@ func _tell_quiet(now: float) -> void:
 		if now - float(got[id][1]) < QUIET:
 			continue
 		got.erase(id)
+		added.emit()
 		var name := ""
 		for m: Array in game.team.mates:
 			if m[0] == id:

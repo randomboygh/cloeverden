@@ -26,8 +26,12 @@ const NEEDS := [
 	["water", "water", UiStyle.COLD, "[drink]"],
 	["energy", "sleep", UiStyle.MUTED, "[go_to_sleep]"],
 ]
-## A button's width, in UI px (its height is the state panel's).
+## A button's width, in UI px (its height is the state panel's), and the least it takes where
+## there is less room beside the panel (fit: a large interface, on which it is as large to the
+## finger as WIDTH at the usual size); how far one button's frame lies over the next.
 const WIDTH := 34
+const WIDTH_LEAST := 24
+const OVERLAP := 2
 ## The need's picture is drawn this many times its size, to be seen at a glance.
 const ICON_SCALE := 2
 ## The strip at a button's bottom: its height and its room from the frame.
@@ -68,7 +72,7 @@ func _init(g = null) -> void:
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", -2)
+	add_theme_constant_override("separation", -OVERLAP)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for n: Array in NEEDS:
 		var b := TabRow.small_button("", _none)
@@ -81,6 +85,16 @@ func _ready() -> void:
 		add_child(b)
 		_buttons[n[0]] = b
 	visible = false
+
+
+## Makes the buttons shown stand side by side in `room` UI px where they can, each WIDTH wide or
+## as much less as that takes, WIDTH_LEAST at least; whether they do.
+func fit(room: float) -> bool:
+	var n := maxi(shown.size(), 1)
+	var wide := clampf(floorf((room + (n - 1) * OVERLAP) / n), WIDTH_LEAST, WIDTH)
+	for b: Button in _buttons.values():
+		b.custom_minimum_size.x = wide
+	return n * wide - (n - 1) * OVERLAP <= room
 
 
 ## Takes the state of `vitals` (and the bag, for the body eating by itself) for this
@@ -259,13 +273,13 @@ static func _food(id: String) -> bool:
 
 
 ## Whether stack `s` is drunk for the water: a vessel holding some (Items.holds), or a drink
-## that quenches more than it feeds, not strong, not a medicine.
+## that quenches more than it feeds, not strong, not a medicine, nor one kept for tiredness (Items.wakes).
 static func _drink(s: Array) -> bool:
 	var id: String = s[0]
 	if Items.holds(id) > 0:
 		return Items.drink(id) > 0.0 and Inventory.water_left(s) > 0 and Items.calm(id) <= 0.0 and Items.fortify(id) <= 0.0
 	return Items.drink(id) > 0.0 and Items.drink(id) > Items.food(id) and Items.strong(id) <= 0.0 \
-		and Items.cures(id) <= 0.0 and Items.heal(id) <= 0.0
+		and Items.cures(id) <= 0.0 and Items.heal(id) <= 0.0 and Items.wakes(id) <= 0.0
 
 
 ## The bag's slot to eat from at a tap: the plain food that spoils soonest (Inventory.freshness;

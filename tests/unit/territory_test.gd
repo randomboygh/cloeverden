@@ -10,6 +10,7 @@ const Territory := preload("res://src/shared/game/territory.gd")
 const CharacterScript := preload("res://src/shared/game/character.gd")
 const Fights := preload("res://src/shared/game/fights.gd")
 const Land := preload("res://src/client/game/land.gd")
+const Plans := preload("res://src/shared/game/plans.gd")
 
 
 func run() -> void:
@@ -19,11 +20,18 @@ func run() -> void:
 	_test_land_requests()
 	_test_rights()
 	_test_claim_things()
+	_test_things_on_a_border()
 	_test_rights_on_server()
 	_test_colors()
 	_test_pvp()
 	_test_respawn()
+	_test_sack_kept()
 	_test_decay()
+	_test_home()
+	_test_home_moved()
+	_test_home_for_a_moment()
+	_test_claim_limit()
+	_test_claim_requests()
 	_test_client_land()
 
 
@@ -303,8 +311,8 @@ func _test_land_requests() -> void:
 	var claim: Dictionary = s.territory.claims.values()[0]
 	var out := _decoded(a.flush())
 	_check(out.any(func(e: Array) -> bool: return e[0] == Protocol.CLAIMS and e[1][0].size() == 1)
-		and out.any(func(e: Array) -> bool: return e[0] == Protocol.LAND and e[1] == [1, 64]),
-		"its owner is told the claim and the count: %s" % [out])
+		and out.any(func(e: Array) -> bool: return e[0] == Protocol.LAND and e[1] == [1, 64, 1, 3, 72.0, [[claim.id, 72.0, []]]]),
+		"its owner is told the claim, the counts and how long it is guarded: %s" % [out])
 	var next: Vector2i = claim.sq + Vector2i(1, 0)
 	_check(_ask(b, 1, Protocol.LAND_PAINT, [next, true]) == false, "another does not paint it")
 	_check(_ask(a, 1, Protocol.LAND_PAINT, [next, true]) == true and s.territory.squares.get(next) == claim.id,
@@ -323,7 +331,7 @@ func _test_land_requests() -> void:
 	out = _decoded(c.flush())
 	var told_claims := out.any(func(e: Array) -> bool: return e[0] == Protocol.CLAIMS and e[1][0].size() == 1 and e[1][0][0][2] == 1)
 	var told_squares := out.any(func(e: Array) -> bool: return e[0] == Protocol.SQUARES and e[1][0].has([next, claim.id]))
-	var told_land := out.any(func(e: Array) -> bool: return e[0] == Protocol.LAND and e[1] == [2, 64])
+	var told_land := out.any(func(e: Array) -> bool: return e[0] == Protocol.LAND and e[1] == [2, 64, 1, 3, 72.0, [[claim.id, 72.0, []]]])
 	_check(told_claims and told_squares and told_land,
 		"the land read from the save is told a player who joined before: %s" % [out])
 	c.leave()
@@ -393,6 +401,62 @@ func _test_claim_things() -> void:
 		"with the rights given they are")
 
 
+## Whose a thing is that stands on a border (Territory.cell_of, Placed.stands_on): the land's where it stands and
+## not where its north-west corner lies; one across two claims stays with whoever set it down, so painting the
+## squares under the edge of a neighbour's chest does not open it. A claim goes only with its post.
+func _test_things_on_a_border() -> void:
+	var w := _flat(40)
+	var placed := _placed(w)
+	# The one the test plays, 1, holds the cells from x 16 on.
+	var t = _held(1, Vector2i(16, 0), Vector2i(31, 31))
+	placed.territory = t
+	var owner := _Neighbour.new(1)
+	var other := _Neighbour.new(2)
+	var door: Dictionary = placed.put("tools:door_2x2", Vector3i(15, 1, 8), {"turn": 1, "by": 1})
+	_check(placed.stands_on(door) == ([Vector3i(16, 1, 8), Vector3i(16, 1, 9), Vector3i(15, 1, 8)] as Array[Vector3i]),
+		"a door in the west wall stands on the cells of the wall, its corner beside them: %s" % [placed.stands_on(door)])
+	_check(placed.lets(owner, door, "doors") and not placed.lets(other, door, "doors") and other.said.size() == 1
+		and not placed.lets(other, door, "doors", true) and other.said.size() == 1,
+		"it is its owner's to open, another is told so, once and not when only asked")
+	_check(placed.swing(owner, door) and door.open and placed.stands_on(door).size() == 3 and not placed.lets(other, door, "build"),
+		"open, it stands where it stood")
+	# The other paints the free land beside: a chest across the border stays whose it was.
+	var chest: Dictionary = placed.put("tools:chest", Vector3i(15, 1, 12), {"by": 1})
+	_check(placed.may_open(owner, chest) and not placed.may_open(other, chest), "a chest across the border is not a stranger's")
+	var theirs: int = t.add_claim(2, {"cell": Vector3i(14, 1, 12)}, "Боря")
+	t._assign([Vector2i(7, 4)], theirs)
+	_check(t.claim_at(chest.cell).by == 2 and placed.may_open(owner, chest) and not placed.may_open(other, chest)
+		and placed.chests_near(Placed.center(chest), 1.0, other).is_empty() and placed.chests_near(Placed.center(chest), 1.0, owner).size() == 1,
+		"nor when they paint the land under its corner")
+	_check(t.claim_at(door.cell).by == 2 and not placed.lets(other, door, "doors", true), "nor is the door")
+	var old: Dictionary = placed.put("tools:chest", Vector3i(15, 1, 13 + 4))
+	t._assign([Vector2i(7, 8), Vector2i(7, 9)], theirs)
+	_check(placed.lets(other, old, "chests", true) and not placed.lets(owner, old, "chests", true),
+		"one nobody is known to have set down goes by its first cell in a claim, never shut to both")
+	_check(t.cell_of([Vector3i(2, 1, 2), Vector3i(3, 1, 2)], 1) == Vector3i(2, 1, 2), "out of every claim it is anyone's")
+	# A ghost thing of the blueprint is its land's the same way.
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	actions.territory = t
+	var plans := Plans.new()
+	for who in [owner, other]:
+		who.position = Vector3(14.5, 1.0, 22.5) * WorldData.CELL
+		who.placed = placed
+	var ghost := plans.add_thing("tools:door_2x2", Vector3i(15, 1, 24), 1, placed.volume_of("tools:door_2x2", Vector3i(15, 1, 24), 1))
+	_check(not plans.erase_thing(actions, other, Vector3i(16, 1, 24)) and plans.clear(actions, other) == 0
+		and not plans.move_thing(actions, other, Vector3i(16, 1, 24), Vector3i(12, 1, 24), 1) and is_same(plans.things[0], ghost),
+		"a stranger does not take a ghost door off the wall on the border")
+	_check(plans.erase_thing(actions, owner, Vector3i(16, 1, 24)) and plans.things.is_empty(), "its owner does")
+	# A long rug may have its corner where the post has its own: taken up, it leaves the claim.
+	var post: Dictionary = placed.put("tools:boundary_post", Vector3i(16, 1, 0), {"by": 1})
+	var rug: Dictionary = placed.put("tools:rug_runner", Vector3i(16, 1, 0), {"turn": 1, "by": 1})
+	placed.removed.connect(t.thing_removed)
+	_check(post.cell == t.claims[1].center and rug.cell == post.cell, "a rug beside the post shares its corner")
+	placed.take_away(rug)
+	_check(t.claims.has(1) and t.claim_at(Vector3i(20, 1, 20)).by == 1, "the rug taken up, the land is still claimed")
+	placed.take_away(post)
+	_check(not t.claims.has(1) and t.claim_at(Vector3i(20, 1, 20)).is_empty(), "the post taken up, it is not")
+
+
 ## A claim nobody of its team stands in decays after the rules' hours: the others may
 ## do more, its farther squares go, and at last it is gone; one of the team coming back
 ## gives it its protection again.
@@ -448,6 +512,224 @@ func _test_decay() -> void:
 	_check(g.claims[id].weak == 0 and g.claims[id].count == 1, "by «radius» it only shrinks")
 
 
+## A player's home (decision 245), the claim with the last bed they set down: guarded as any land at first, a day of the
+## world's running longer for each game day they lived, up to the rules' most, while their other land is as before.
+func _test_home() -> void:
+	var t := Territory.new()
+	t.rules = Rules.new()
+	t.teams = Teams.new()
+	var placed := _placed(_flat(64))
+	var a := _Who.new(1)
+	a.position = Vector3(60.5, 1.0, 60.5) * WorldData.CELL
+	var house := t.add_claim(1, {"cell": Vector3i(10, 1, 10)}, "Аня")
+	var field := t.add_claim(1, {"cell": Vector3i(20, 1, 20)}, "Аня")
+	t.step(0.0, [a], 1.0, placed)
+	_check(t.claims[house].get("homes", []).is_empty() and t.guarded_for(t.claims[house]) == 72.0 * 3600.0,
+		"with no bed in it a claim is nobody's home")
+	placed.put("tools:tent", Vector3i(20, 1, 20), {"by": 1})
+	placed.put("tools:wooden_bed", Vector3i(10, 1, 10), {"by": 1})
+	placed.put("tools:hide_tent", Vector3i(21, 1, 20), {"by": 1})
+	placed.put("tools:grass_mat", Vector3i(40, 1, 40), {"by": 1})
+	placed.put("tools:grass_mat", Vector3i(20, 1, 21), {"by": 2})
+	t.step(0.0, [a], 1.0, placed)
+	_check(t.claims[house].homes == [1] and t.claims[field].get("homes", []).is_empty(),
+		"a bed makes it one: not a tent, nor a stranger's bed, and a later one in the woods takes no home away")
+	_check(t.home_hours(1) == 72.0 and t.guarded_for(t.claims[house]) == 72.0 * 3600.0, "a newcomer's stands as long as any land")
+	var hours := []
+	for days: float in [0.9, 1.0, 5.4, 10.9, 11.0, 100.0]:
+		t.played[1] = days
+		hours.append(t.home_hours(1))
+	_check(hours == [72.0, 96.0, 192.0, 312.0, 336.0, 336.0], "a day more for each whole day lived, up to 14: %s" % [hours])
+	t.played[1] = 5.4
+	_check(t.view_for(1) == [2, 64, 2, 3, 192.0, [[house, 192.0, [1]], [field, 72.0, []]]], "its owner is told so: %s" % [t.view_for(1)])
+	_check(t.view_for(2) == [0, 64, 0, 3, 72.0, []], "and nobody else is: %s" % [t.view_for(2)])
+	for h in 72 + 24 * 3:
+		t.step(0.0, [a], 3600.0, placed)
+	_check(t.claims.keys() == [house] and t.claims[house].stage == 0, "the land with no bed is nobody's in 6 days, the home as it was")
+	var back := Territory.new()
+	back.rules = t.rules
+	back.teams = t.teams
+	back.from_dict(JSON.parse_string(JSON.stringify(t.to_dict())))
+	back.step(0.0, [a], 1.0, placed)
+	_check(back.claims[house].stage == 0 and back.claims[house].homes == [1], "nor does it weaken as the world is read from its save")
+	for h in 48:
+		t.step(0.0, [a], 3600.0, placed)
+	_check(t.claims[house].stage == 1, "left for its 8 days, the home weakens as any land")
+	t.rules = Rules.of({"territory_home_days": 0})
+	_check(t.home_hours(1) == 72.0, "by the rules' 0 a home is as any land")
+	t.rules = Rules.of({"territory_abandon_hours": 480.0})
+	_check(t.home_hours(1) == 480.0, "and never less than it, whatever the rules")
+	_check(Rules.of(JSON.parse_string(JSON.stringify(Rules.of({"territory_home_days": 30, "territory_claims": -5}).to_dict()))).to_dict()
+		== Rules.of({"territory_home_days": 30, "territory_claims": 0}).to_dict(), "the rules go through JSON, less than none is none")
+
+
+## The home follows the player's last bed; the claim it left keeps what was left of its guard, and does not fall apart
+## at once. A team's land may be home to several of them, for as long as the best of them gives it.
+func _test_home_moved() -> void:
+	var t := Territory.new()
+	t.rules = Rules.new()
+	t.teams = Teams.new()
+	var placed := _placed(_flat(64))
+	var a := _Who.new(1)
+	a.position = Vector3(60.5, 1.0, 60.5) * WorldData.CELL
+	var old := t.add_claim(1, {"cell": Vector3i(10, 1, 10)}, "Аня")
+	placed.put("tools:wooden_bed", Vector3i(10, 1, 10), {"by": 1})
+	t.played[1] = 20.0
+	t.step(0.0, [a], 1.0, placed)
+	for h in 24 * 10:
+		t.step(0.0, [a], 3600.0, placed)
+	_check(t.claims[old].stage == 0 and t.claims[old].homes == [1], "ten days away the home stands")
+	placed.put("tools:grass_mat", Vector3i(30, 1, 30), {"by": 1})
+	var new := t.add_claim(1, {"cell": Vector3i(30, 1, 30)}, "Аня")
+	t.step(0.0, [a], 1.0, placed)
+	_check(t.claims[new].homes == [1] and t.claims[old].homes.is_empty() and t.claims[old].stage == 0,
+		"a newer bed on other land of theirs makes that their home, and the old one stands")
+	var left: float = t.guarded_for(t.claims[old]) - (t.time - t.claims[old].seen)
+	_check(left > 71.0 * 3600.0 and left <= 72.0 * 3600.0, "for three days more, as any land just left: %.1f h" % (left / 3600.0))
+	placed.put("tools:grass_mat", Vector3i(11, 1, 10), {"by": 1})
+	t.step(0.0, [a], 1.0, placed)
+	for h in 24 * 13:
+		t.step(0.0, [a], 3600.0, placed)
+	_check(t.claims.keys() == [old] and t.claims[old].homes == [1], "moved back, it is guarded long again, and the other is nobody's")
+	a.position = Vector3(10.5, 1.0, 10.5) * WorldData.CELL
+	t.step(0.0, [a], 1.0, placed)
+	a.position = Vector3(60.5, 1.0, 60.5) * WorldData.CELL
+	for h in 12 * 27:
+		t.step(0.0, [a], 3600.0, placed)
+	placed = _placed(_flat(64))
+	t.step(0.0, [a], 1.0, placed)
+	left = t.guarded_for(t.claims[old]) - (t.time - t.claims[old].seen)
+	_check(t.claims[old].homes.is_empty() and t.claims[old].stage == 0 and left > 11.0 * 3600.0 and left < 13.0 * 3600.0,
+		"with no bed left it keeps the half a day it had: %.1f h" % (left / 3600.0))
+	# The team.
+	t.teams.invite(1, "Аня", 2, 0.0)
+	t.teams.accept(2, "Боря", 1, 0.0)
+	t.played = {1: 1.0, 2: 6.0}
+	placed.put("tools:wooden_bed", Vector3i(10, 1, 10), {"by": 1})
+	placed.put("tools:grass_mat", Vector3i(11, 1, 10), {"by": 2})
+	t.step(0.0, [a], 1.0, placed)
+	_check(t.claims[old].homes == [1, 2] and t.guarded_for(t.claims[old]) == 9.0 * 86400.0,
+		"both live in the team's land, guarded as the one who lived longer gives it: %s" % [t.claims[old].homes])
+	_check(t.view_for(2)[5] == [[old, 216.0, [1, 2]]] and t.view_for(2)[2] == 0, "the teammate is told of it, and it is none of their own claims")
+	t.teams.leave(2)
+	t.step(0.0, [a], 1.0, placed)
+	_check(t.claims[old].homes == [1] and t.view_for(2)[5].is_empty(), "out of the team, one's bed in it is no home")
+
+
+## A bed taken up and set down where it stood makes the land with the one before it a home for a moment: that is no visit
+## to it, and it falls apart as any land left alone.
+func _test_home_for_a_moment() -> void:
+	var t := Territory.new()
+	t.rules = Rules.new()
+	t.teams = Teams.new()
+	var a := _Who.new(1)
+	a.position = Vector3(30.5, 1.0, 30.5) * WorldData.CELL
+	var far := t.add_claim(1, {"cell": Vector3i(10, 1, 10)}, "Аня")
+	var home := t.add_claim(1, {"cell": Vector3i(30, 1, 30)}, "Аня")
+	t.played[1] = 20.0
+	var both := _placed(_flat(64))
+	both.put("tools:wooden_bed", Vector3i(10, 1, 10), {"by": 1})
+	both.put("tools:grass_mat", Vector3i(30, 1, 30), {"by": 1})
+	var one := _placed(_flat(64))
+	one.put("tools:wooden_bed", Vector3i(10, 1, 10), {"by": 1})
+	t.step(0.0, [a], 1.0, both)
+	for h in 70:
+		t.step(0.0, [a], 3600.0, both)
+	t.step(0.0, [a], 1.0, one)
+	_check(t.claims[far].homes == [1] and t.claims[home].homes.is_empty(), "the bed taken up, the one before it is where they live")
+	t.step(0.0, [a], 1.0, both)
+	_check(t.claims[home].homes == [1] and t.claims[far].homes.is_empty(), "set down again, it is the home as before")
+	for h in 3:
+		t.step(0.0, [a], 3600.0, both)
+	_check(t.claims[home].stage == 0 and t.claims[far].stage == 1, "the land nobody came to for three days weakens all the same")
+
+
+## How many claims a player may hold (decision 245): three at first and one more for each ten levels of their skills,
+## each player their own; those over it in an old world stay, and the rules may lift it.
+func _test_claim_limit() -> void:
+	var t := Territory.new()
+	t.rules = Rules.of({"territory_start": 1000})
+	t.teams = Teams.new()
+	var a := _Who.new(1)
+	var b := _Who.new(2)
+	for i in 3:
+		_check(t.can_claim(a, Vector3i(10 * i, 1, 10)), "a newcomer sets post %d" % (i + 1))
+		t.add_claim(1, {"cell": Vector3i(10 * i, 1, 10)}, "Аня")
+	_check(not t.can_claim(a, Vector3i(40, 1, 10)) and Lang.t(a.nags[-1]) == "Boundary posts: 3 of 3 already. Every 10 skill levels give one more",
+		"not a fourth: %s" % [Lang.t(a.nags[-1]) if not a.nags.is_empty() else ""])
+	t.paint(a, Vector2i(1, 5), true)
+	_check(t.squares.has(Vector2i(1, 5)) and not t.can_claim(a, Vector3i(2, 1, 10)), "nor on land of theirs already painted")
+	_check(t.can_claim(b, Vector3i(40, 1, 10)), "another player has their own three")
+	t.teams.invite(1, "Аня", 2, 0.0)
+	t.teams.accept(2, "Боря", 1, 0.0)
+	_check(not t.can_claim(a, Vector3i(40, 1, 10)) and t.can_claim(b, Vector3i(40, 1, 10)) and t.claims_of(2) == 0, "a team shares none of them")
+	t.skilled[1] = 9
+	_check(t.most_claims(1) == 3 and not t.can_claim(a, Vector3i(40, 1, 10)), "nine levels give nothing yet")
+	t.skilled[1] = 20
+	_check(t.most_claims(1) == 5 and t.can_claim(a, Vector3i(40, 1, 10)), "twenty give two more")
+	t.skilled[1] = 0
+	t.thing_gone(Vector3i(0, 1, 10))
+	_check(t.can_claim(a, Vector3i(40, 1, 10)), "a post taken up makes room for another")
+	# An old world with more of them.
+	for i in 5:
+		t.add_claim(1, {"cell": Vector3i(10 * i, 1, 30)}, "Аня")
+	var back := Territory.new()
+	back.rules = t.rules
+	back.from_dict(JSON.parse_string(JSON.stringify(t.to_dict())))
+	a.position = Vector3(500.5, 1.0, 500.5) * WorldData.CELL
+	back.step(0.0, [a], 3600.0)
+	_check(back.claims_of(1) == 7 and back.claims.values().all(func(c: Dictionary) -> bool: return c.stage == 0)
+		and not back.can_claim(a, Vector3i(40, 1, 10)), "those over the limit in an old world stay, but no more are set")
+	back.rules = Rules.of({"territory_start": 1000, "territory_claims": 0})
+	_check(back.most_claims(1) == 0 and back.can_claim(a, Vector3i(40, 1, 10)), "0 is no limit at all")
+	back.rules = Rules.of({"territory_start": 1000, "territory_claims": 2, "territory_claim_levels": 0})
+	back.skilled[1] = 90
+	a.nags.clear()
+	_check(back.most_claims(1) == 2 and not back.can_claim(a, Vector3i(40, 1, 10)) and Lang.t(a.nags[0]) == "Boundary posts: 7 of 2 already",
+		"and with no levels for more the word promises none: %s" % [a.nags.map(Lang.t)])
+
+
+## On a server: a newcomer's fourth post stays in the bag, whichever way it is asked to be set down; a bed on their land
+## makes it their home in the next second, and they alone are told how long it is guarded.
+func _test_claim_requests() -> void:
+	var s := Session.new(_flat(48), null, Clock.new(), Rules.new(), Placed.new())
+	var a := PlayerLink.new(s)
+	a.who.id = 1
+	a.who.player_name = "Аня"
+	var b := PlayerLink.new(s)
+	b.who.id = 2
+	b.who.player_name = "Боря"
+	b.who.teleport(Vector3(40.5, 1.0, 40.5) * WorldData.CELL)
+	var post := Items.with_prop("post")
+	a.who.inventory.add(post, 4)
+	var set_down := func(seq: int, id: String, cell: Vector3i) -> bool:
+		a.who.teleport((Vector3(cell) + Vector3(-1.5, 0.0, 0.5)) * WorldData.CELL)
+		return _ask(a, seq, Protocol.PROP_PUT_AT, [id, cell, 0, true]) == true
+	for i in 3:
+		_check(set_down.call(i + 1, post, Vector3i(8 + 8 * i, 1, 8)), "a newcomer sets post %d down" % (i + 1))
+	_check(not set_down.call(4, post, Vector3i(32, 1, 8)) and _ask(a, 5, Protocol.PROP_PUT, [post, -1, 40]) != true
+		and s.placed.put_ghost(a.who, {"item": post, "cell": Vector3i(32, 1, 8), "turn": 0}) == 0
+		and s.territory.claims.size() == 3 and s.placed.things.size() == 3 and a.who.inventory.count(post) == 1,
+		"a fourth goes down by none of the ways, and is still in the bag: %d set, %d left" % [s.territory.claims.size(), a.who.inventory.count(post)])
+	a.who.inventory.add("tools:grass_mat", 1)
+	s.territory.played[1] = 5.0
+	var first: int = s.territory.claims.keys()[0]
+	_check(_ask(a, 6, Protocol.LAND_PAINT, [s.territory.claims[first].sq + Vector2i(1, 0), true]) == true
+		and set_down.call(7, "tools:grass_mat", Vector3i(9, 1, 8)), "a mat goes down on the land of the first post")
+	s.step_things(1.0)
+	var land_of := func(link: PlayerLink) -> Array:
+		link._land_sent = -1.0
+		link._land = []
+		return _decoded(link.flush()).filter(func(e: Array) -> bool: return e[0] == Protocol.LAND)[0][1]
+	var told: Array = land_of.call(a)
+	_check(told.slice(0, 5) == [4, 64, 3, 3, 192.0] and told[5][0] == [first, 192.0, [1]]
+		and told[5].slice(1).all(func(e: Array) -> bool: return e[1] == 72.0 and e[2].is_empty()),
+		"the land it lies on is their home, eight days of the server's running, the rest as any: %s" % [told])
+	_check(land_of.call(b) == [0, 64, 0, 3, 72.0, []], "a stranger is told nothing of it: %s" % [land_of.call(b)])
+	a.leave()
+	b.leave()
+
+
 ## On a server, in another's land: digging, cutting grass, taking up a thing, opening a
 ## chest and walking in are kept from one not allowed, and let when the owner allows.
 func _test_rights_on_server() -> void:
@@ -480,9 +762,16 @@ func _test_rights_on_server() -> void:
 	_check(s.actions.dig(a.who, [Vector3i(9, 1, 9)] as Array[Vector3i], 0.5).size() > 0 and w.get_cell(9, 1, 9) == Mat.AIR,
 		"its owner digs")
 	_check(_ask(b, 1, Protocol.BAG_ALL, [chest.cell, null, 0]) != true, "nor opens a chest")
+	chest.items.add("resources:stone", 1)
+	b.who.inventory.add("resources:stone", 2)
+	_check(_ask(b, 2, Protocol.BAG_SPREAD, [0, [], false]) == [{}, []] and chest.items.count("resources:stone") == 1,
+		"nor puts anything into it, their bag spread over the chests near")
+	_check(_ask(b, 3, Protocol.BAG_SPREAD, [0, [], false, chest.cell]) == null and chest.items.count("resources:stone") == 1, "nor by naming it")
 	_check(not s.placed.take_up(b.who, chest), "nor takes up a thing")
 	s.territory.set_rights(1, Territory.TEAM_DEFAULT, Territory.TEAM_DEFAULT)
 	_check(s.actions.dig(b.who, [Vector3i(13, 1, 12)] as Array[Vector3i], 0.5).size() > 0, "allowed, they dig")
+	_check(_ask(b, 4, Protocol.BAG_SPREAD, [0, [], false]) == [{"resources:stone": 2}, []] and chest.items.count("resources:stone") == 3,
+		"and their stones go to the chest's")
 	_check(_ask(a, 2, Protocol.LAND_COLOR, [2]) == true and s.territory.color_of(1) == 2 and _ask(a, 3, Protocol.LAND_COLOR, ["red"]) != true,
 		"one picks the colour of one's land by a request")
 	a.leave()
@@ -532,6 +821,21 @@ func _test_pvp() -> void:
 	_check(s.fights.protection_left(2) > 0.0, "a newcomer is protected at first")
 	var blow: Dictionary = s.actions.strike(a.who)
 	_check(not blow.get("hit", false) and b.who.vitals.health == b.who.vitals.MAX, "a newcomer under protection is not hurt")
+	# A boundary post of one's own does not end the protection (decision 243), also out of one's land; time does.
+	b.who.teleport(Vector3(36.5, 2.0, 36.5) * WorldData.CELL)
+	b.who.feet_cell = Territory._cell(b.who.position)
+	var post := Items.with_prop("post")
+	b.who.inventory.add(post, 1)
+	_check(s.placed.put_from_bag(b.who, post, -1, 40) and s.territory.used(2) == 1, "a newcomer sets down a boundary post")
+	face.call()
+	blow = s.actions.strike(a.who)
+	_check(s.fights.protection_left(2) > 0.0 and s.territory.claim_at(Territory._cell(b.who.position)).is_empty()
+		and not blow.get("hit", false) and b.who.vitals.health == b.who.vitals.MAX, "and is still protected, out of their land too")
+	s.fights.played[2] = rules.newcomer_minutes * 60.0 - 30.0
+	_check(s.fights.view(2)[1] == 1, "the last minute of the protection is told")
+	s.fights.played[2] = rules.newcomer_minutes * 60.0
+	_check(s.fights.protection_left(2) == 0.0, "it ends by the time played")
+	s.fights.played[2] = 0.0
 	rules.newcomer_minutes = 0
 	face.call()
 	blow = s.actions.strike(a.who)
@@ -654,6 +958,86 @@ func _test_respawn() -> void:
 		link.leave()
 
 
+## A death's sack (backlog 2р item 2): its owner and their team take it at once; the others
+## not in its first minutes, then not in the owner's land, in another's by its «chests» right,
+## anywhere out of every claim; the cross after it keeps no word of whose it was.
+func _test_sack_kept() -> void:
+	var w := WorldData.new(8, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var s := Session.new(w, null, Clock.new(), Rules.new(), Placed.new())
+	var links: Array = []
+	for i in 3:
+		var link := PlayerLink.new(s)
+		link.who.id = i + 1
+		link.who.player_name = ["Аня", "Боря", "Вера"][i]
+		s.teams.seen(i + 1, link.who.player_name)
+		link.who.teleport(Vector3(30.5, 1.0, 30.5) * WorldData.CELL)
+		links.append(link)
+	var a: PlayerLink = links[0]
+	var b: PlayerLink = links[1]
+	var c: PlayerLink = links[2]
+	s.teams.invite(1, "Аня", 2, 0.0)
+	s.teams.accept(2, "Боря", 1, 0.0)
+	var thing := Placed.CAMPFIRE
+	# Whole days past a sack's time kept, at the clock's speed.
+	var later := ceili(s.clock.days(CharacterScript.SACK_SAFE)) + 1
+	# Dies at `cell` with a thing in the bag: the sack's drop [chunk, index], [] for none.
+	var die_at := func(cell: Vector2i) -> Array:
+		var to := Vector3(cell.x + 0.5, 1.0, cell.y + 0.5) * WorldData.CELL
+		if a.who.is_dead():
+			a.who.revive(to)
+		a.who.teleport(to)
+		a.who.inventory.add(thing, 1)
+		a.who.die()
+		var key := WorldData.chunk_key(cell.x, cell.y)
+		var list: Array = w.drops.get(key, [])
+		for i in range(list.size() - 1, -1, -1):
+			if list[i][0] == Items.SACK:
+				return [key, i]
+		return []
+	# Whether `link`'s player, at the sack, takes it by the feet.
+	var takes := func(link: PlayerLink, d: Array) -> bool:
+		var at: Vector3 = w.drops[d[0]][d[1]][1]
+		link.who.teleport(at)
+		s.actions.pick_up_near(link.who, s.actions.PICKUP_ALL)
+		return link.who.inventory.count(thing) > 0
+	var d: Array = die_at.call(Vector2i(30, 30))
+	_check(d.size() == 2 and w.drops[d[0]][d[1]][5].get("by") == 1, "the sack knows whose it is: %s" % [d])
+	_check(not takes.call(c, d), "another does not take it in its first minutes")
+	_check(not s.actions.pick_up(c.who, d[0], d[1]) and w.drops[d[0]].size() == 1, "nor by a tap")
+	_check(takes.call(b, d) and w.drops.get(d[0], []).is_empty(), "a teammate takes it at once")
+	b.who.inventory.take_all()
+	d = die_at.call(Vector2i(30, 30))
+	s.clock.day += later
+	_check(takes.call(c, d), "after them another takes it out of every claim")
+	c.who.inventory.take_all()
+	var id := s.territory.add_claim(1, {"cell": Vector3i(10, 1, 10)}, "Аня")
+	s.territory._assign([Vector2i(5, 5), Vector2i(6, 5)], id)
+	d = die_at.call(Vector2i(11, 10))
+	s.clock.day += later
+	s.territory.set_rights(1, Territory.TEAM_DEFAULT, Territory.TEAM_DEFAULT)
+	_check(not takes.call(c, d), "never in the land of its owner, whatever it lets others do")
+	a.who.revive(a.who.position)
+	_check(takes.call(a, d), "its owner takes it there")
+	a.who.inventory.take_all()
+	var far := s.territory.add_claim(4, {"cell": Vector3i(20, 1, 20)}, "Гена")
+	s.territory._assign([Vector2i(10, 10), Vector2i(11, 10)], far)
+	d = die_at.call(Vector2i(21, 20))
+	s.clock.day += later
+	_check(not takes.call(c, d), "in another's land not without its right to take from chests")
+	s.territory.set_rights(4, Territory.TEAM_DEFAULT, 1 | 1 << Territory.ACTIONS.find("chests"))
+	_check(takes.call(c, d), "with it, taken")
+	d = die_at.call(Vector2i(40, 40))
+	s.clock.day += CharacterScript.SACK_DAYS + 1.0
+	var gone: Array = s.actions.expire_sacks(s.clock.now(), [a.who])
+	_check(gone.size() == 1 and not gone[0][1].has("by") and not gone[0][1].has("safe") and gone[0][1].get("name") == "Аня",
+		"the cross tells who died, not whose the sack was: %s" % [gone])
+	for link: PlayerLink in links:
+		link.leave()
+
+
 ## Steps the session with `link`'s player standing in the land, a step back: whether
 ## they were put back where they stood before.
 func _step_back(s, link) -> bool:
@@ -691,11 +1075,48 @@ func _test_client_land() -> void:
 		"nor a post hidden behind the world")
 	land.game.link.welcome = {"id": 8}
 	_check(not land.hits_post_square(Vector3(11.5, 20.0, 10.5), down, INF), "nor another's post")
+	# What the windows of a sign, a canvas, a bookcase ask before they let one write, as the server does (Placed.lets).
+	land.game.placed = _placed(_flat(24))
+	land.take_squares([[Vector2i(5, 5), 1]], true)
+	var canvas: Dictionary = land.game.placed.put("tools:canvas_small", Vector3i(9, 5, 10), {"turn": 1, "by": 7})
+	_check(not land.may_build_on(canvas.cell), "a canvas in the wall on the border, its corner outside, is not another's to paint")
+	# The same of a chest: whose things the bag's window spreads into it and its pin tells (Placed.lets "chests").
+	var chest: Dictionary = land.game.placed.put("tools:chest", Vector3i(9, 6, 10), {"turn": 0, "by": 7})
+	_check(not land.may_open(chest), "nor is a chest there another's to open")
+	land.game.team.view = {"members": [[7], [8]]}
+	_check(land.may_open(chest), "but a teammate's is")
+	land.game.team.view = {}
+	land.game.link.welcome = {"id": 7}
+	_check(land.may_open(chest), "and its owner's")
+	_check(land.may_build_on(canvas.cell) and land.may_build_on(Vector3i(20, 5, 20)), "but its owner's, and free land is anyone's")
+	# What the server tells of the land held (Territory.view_for): whose home it is and how long it is guarded; the
+	# land becoming one's home by a bed just set down there is told of, once.
+	var settled := []
+	land.settled.connect(func(claim: Dictionary) -> void: settled.append(claim.id))
+	land._in = 1
+	var here: Dictionary = land.here()
+	land.take_land([1, 64, 1, 3, 96.0, []])
+	_check([land.used, land.budget, land.posts, land.most_posts, land.home, land.home_hours] == [1, 64, 1, 3, 0, 96.0]
+		and land.hours_of(here) == 72.0 and land.dwellers(here).is_empty(), "land not told of yet is guarded as any")
+	land.take_land([1, 64, 1, 3, 96.0, [[1, 96.0, [7]]]])
+	_check(land.home == 1 and land.hours_of(here) == 96.0 and settled.is_empty(), "a home of long ago, told on joining, is known without a word")
+	land.take_land([1, 64, 1, 3, 96.0, [[1, 72.0, [8]]]])
+	_check(land.home == 0 and land.dwellers(here) == [8], "a teammate's home is not one's own")
+	land.expect_post("tools:axe")
+	land.take_land([1, 64, 1, 3, 96.0, [[1, 96.0, [7, 8]]]])
+	_check(land.home == 1 and settled.is_empty(), "nor is there a word after something else set down")
+	land.take_land([1, 64, 1, 3, 96.0, [[1, 72.0, [8]], "junk", [2, 72.0]]])
+	land.expect_post("tools:grass_mat")
+	for i in 2:
+		land.take_land([1, 64, 1, 3, 96.0, [[1, 96.0, [7, 8]]]])
+	_check(land.home == 1 and settled == [1] and land.guards.keys() == [1], "a bed the player has just set down makes it their home, told once")
 
 
 class _Game:
 	var link := _Link.new()
 	var team := _Team.new()
+	var rules := Rules.new()
+	var placed = null
 
 
 class _Team:
@@ -711,6 +1132,14 @@ class _Link:
 
 	func my_id(none := -1) -> int:
 		return int(welcome.get("id", none))
+
+
+## One with a number, a bag and the things set down (Builder).
+class _Neighbour extends Builder:
+	var id := 0
+
+	func _init(i: int) -> void:
+		id = i
 
 
 class _Who:

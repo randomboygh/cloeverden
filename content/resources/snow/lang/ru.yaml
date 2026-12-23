@@ -8,7 +8,24 @@
 "[resources.items.snow]": "Снег"
 "[resources.items.snow.about]": "Горсть немного утоляет жажду, но остужает тело. Растопи в глиняном горшке на костре, чтобы наполнить бурдюк."
 "[resources.items.ice]": "Лёд"
+"[resources.items.ice.about]": "Голубой лёд ледника. Ножом из него режут фонарь и скульптуры, в нём замораживают ягоды. Не тает ни в сумке, ни поставленный."
+"[resources.items.mammoth_tusk]": "Бивень мамонта"
+"[resources.items.mammoth_tusk.about]": "Пролежал в мерзлоте тысячи лет. Идёт на рукояти стальных инструментов, флейту, фигурки и арку. Из земли тундры и ледяной пустоши выбивается железной киркой, изо льда ледника только стальной."
+"[resources.items.soapstone]": "Мыльный камень"
+"[resources.items.soapstone.about]": "Мягкий зеленоватый камень, гладкий на ощупь: вбирает тепло и долго его отдаёт. Хорош на печь и лампу. Лежит в каменистой тундре, бьётся железной киркой или лучше."
+"[resources.items.golden_root]": "Золотой корень"
+"[resources.items.golden_root.about]": "Чай из него прогоняет сон. Растёт в каменистой тундре с весны до осени, выкапывается железной лопатой или лучше. Дома не приживается."
+"[resources.items.cloudberry]": "Морошка"
+"[resources.items.cloudberry.about]": "Лежит свежей тридцать дней, дольше любой другой ягоды: хороша в дальнюю дорогу."
+"[resources.items.cloudberry_seeds]": "Семена морошки"
+"[resources.items.cloudberry_seeds.about]": "Мелкие семена. Посейте их на грядку или прямо на траву весной."
 
 # content/resources/snow/data/materials.yaml
 "[resources.materials.snow]": "Снег"
 "[resources.materials.ice]": "Лёд"
+
+# content/resources/snow/data/plants.yaml
+"[resources.plants.mammoth_tusk]": "Бивни мамонта"
+"[resources.plants.soapstone]": "Глыбы мыльного камня"
+"[resources.plants.golden_root]": "Золотой корень"
+"[resources.plants.cloudberry]": "Морошка"

@@ -7,7 +7,7 @@ largest shape not of the magenta, its holes filled, is the tree. The shot is
 taken at a pixel scale of 1 (SCALE), so its pixels are the game's own; a tree taller than MOST is halved again, each
 2x2 block taking its most common colour, so it fits the card's square (KnowledgeBook.HEAD less its frame, HEAD_PAD). A smaller tree keeps the game's own
 pixels and stands smaller in the square (the card scales by whole steps only).
-Written to content/plants/<species>/tree/book.png (the `book` field of trees.yaml).
+Written to content/plants/<species>/tree/book.png (src/where.py; the `book` field of trees.yaml).
 
 From the repository's root, with a display (xvfb-run) and Godot as `godot`:
 
@@ -22,6 +22,8 @@ from collections import Counter, deque
 from PIL import Image
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "tools", "art", "trees", "src"))
+import where
 # The largest side of a picture, in the game's pixels (the card's square, 80, less its frame of 2).
 MOST = 76
 # The fewest screen pixels a tree's shape has.
@@ -204,20 +206,21 @@ def main() -> None:
         shots = "/tmp/book_pictures"
         os.makedirs(shots, exist_ok=True)
         shoot([NAME.format(s) for _, s in trees] + [BUSH.format("none")] + [BUSH.format(s) for _, s in bushes], shots)
-    for bundle, s in trees:
-        _save(cut(Image.open(os.path.join(shots, NAME.format(s) + ".png"))), bundle, "tree", s)
-    for bundle, s in bushes:
+    for _, s in trees:
+        _save(cut(Image.open(os.path.join(shots, NAME.format(s) + ".png"))), "tree", s)
+    for _, s in bushes:
         shot = Image.open(os.path.join(shots, BUSH.format(s) + ".png"))
         at = (int(shot.width * BUSH_AT[0]), int(shot.height * BUSH_AT[1] - BUSH_AT[2]))
-        _save(cut(shot, Image.open(os.path.join(shots, BUSH.format("none") + ".png")), at), bundle, "bush", s)
+        _save(cut(shot, Image.open(os.path.join(shots, BUSH.format("none") + ".png")), at), "bush", s)
 
 
-def _save(pic: Image.Image, bundle: str, folder: str, s: str) -> None:
+def _save(pic: Image.Image, kind: str, s: str) -> None:
     while max(pic.size) > MOST:
         pic = halve(pic)
     pic = pic.crop(pic.getbbox())
-    os.makedirs(os.path.join(ROOT, "content", "plants", bundle, folder), exist_ok=True)
-    out = os.path.join(ROOT, "content", "plants", bundle, folder, "book.png")
+    folder = where.folder(ROOT, s, kind)
+    os.makedirs(folder, exist_ok=True)
+    out = os.path.join(folder, "book.png")
     pic.save(out)
     print(s, pic.size, out)
 

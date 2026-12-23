@@ -408,6 +408,8 @@ func from_dict(d: Dictionary) -> void:
 	var named: Dictionary = d.get("names", {})
 	for k in named:
 		names[int(k)] = str(named[k])
+	# One told of their team before the save was read (single player joins first) hears it now, as of the land.
+	changed.emit(of.keys())
 
 
 ## Member `id` goes out of team `t`; the lead passes on, and a team left with one is gone.

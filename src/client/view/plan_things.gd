@@ -15,6 +15,7 @@ const PlanBlocks := preload("res://src/client/view/plan_blocks.gd")
 const Props := preload("res://src/client/game/props.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
+const BarkHang := preload("res://src/client/view/bark_hang.gd")
 
 const CELL := WorldData.CELL
 ## Ghost things are drawn denser and lit more than the ghost blocks (PlanBlocks.ALPHA, GLOW),
@@ -27,6 +28,11 @@ const HOLES_MS := 250
 var game
 ## The models of the ghost things drawn, by the north-west cell of each.
 var _nodes := {}
+## The ghost things come and not drawn yet: a blueprint that comes with its land (Protocol.CHUNK) all at once would stop
+## the frame, as the first of a kind takes some milliseconds. How long those drawn in frame `_frame` took, in usec (_room).
+var _waiting: Array[Dictionary] = []
+var _frame := -1
+var _spent := 0
 var _material: ShaderMaterial
 ## The look of the ghost things the bag has none of for the blueprint near (BuildMode.short_of),
 ## tinted PlanBlocks.SHORT_TINT, and which items were short at the last look.
@@ -50,6 +56,7 @@ func _init(g) -> void:
 func _ready() -> void:
 	game.plans.thing_changed.connect(_on_thing)
 	game.plans.changed.connect(_on_changed)
+	visibility_changed.connect(_seat_hung)
 	_reset()
 
 
@@ -74,6 +81,8 @@ func _look(item: String) -> ShaderMaterial:
 
 
 func _process(_delta: float) -> void:
+	while not _waiting.is_empty() and _room():
+		_draw_thing(_waiting.pop_front())
 	_show_holes()
 	var now := {}
 	if game.build.on:
@@ -96,13 +105,34 @@ func _on_changed(cells: Array, _item: String) -> void:
 
 
 func _on_thing(t: Dictionary, came: bool) -> void:
-	if came:
-		_add(t)
-	else:
+	if not came:
+		for i in _waiting.size():
+			if is_same(_waiting[i], t):
+				_waiting.remove_at(i)
+				break
 		_drop(t.cell)
+	elif _waiting.is_empty() and _room():
+		_draw_thing(t)
+	else:
+		_waiting.append(t)
+
+
+## Whether this frame has time to draw one more ghost thing: Props.REDRESS_US of them, behind the loading screen all.
+func _room() -> bool:
+	if _frame != Engine.get_process_frames():
+		_frame = Engine.get_process_frames()
+		_spent = 0
+	return _spent < Props.REDRESS_US or not game.ready_to_play
+
+
+func _draw_thing(t: Dictionary) -> void:
+	var began := Time.get_ticks_usec()
+	_add(t)
+	_spent += Time.get_ticks_usec() - began
 
 
 func _reset() -> void:
+	_waiting.clear()
 	for c: Vector3i in _nodes:
 		_nodes[c].queue_free()
 	_nodes.clear()
@@ -129,6 +159,18 @@ func _add(t: Dictionary) -> void:
 	_fit(node)
 
 
+## Shown again (the build mode begun): the ghost things to hang on trunks go where the bark is now (BarkHang: their trees
+## may have come, grown or fallen since).
+func _seat_hung() -> void:
+	if not visible:
+		return
+	for t: Dictionary in game.plans.things:
+		var node: MeshInstance3D = _nodes.get(t.cell)
+		if node != null and BarkHang.side_of(t.item, int(t.turn), int(t.get("hang", Placed.HANG_NONE))) >= 0:
+			node.position = _rest(t)
+			_fit(node)
+
+
 func _drop(cell: Vector3i) -> void:
 	var node: Node3D = _nodes.get(cell)
 	if node != null:
@@ -137,11 +179,12 @@ func _drop(cell: Vector3i) -> void:
 
 
 ## Where ghost thing `t` is drawn: its north-west cell (in the wall it is to be cut into too); a ghost light in the
-## middle of its cell, as a light set down stands (Props._lamp_rest).
+## middle of its cell, as a light set down stands (Props._lamp_rest); one to hang on a trunk out of its bark (BarkHang).
 func _rest(t: Dictionary) -> Vector3:
+	var off := BarkHang.off_of(game.placed, t)
 	if Placed.is_light_item(t.item):
-		return (Vector3(t.cell) + Vector3(0.5, 0.0, 0.5)) * CELL
-	return Vector3(t.cell) * CELL
+		return (Vector3(t.cell) + Vector3(0.5, 0.0, 0.5)) * CELL + off
+	return Vector3(t.cell) * CELL + off
 
 
 ## Holds the model of ghost thing `t` up over north-west cell `corner` turned `turn`, while
@@ -151,7 +194,8 @@ func hold(t: Dictionary, corner: Vector3i, turn: int) -> void:
 	if node == null or not is_instance_valid(node):
 		return
 	_turn(node, t, turn)
-	node.position = Vector3(corner) * CELL + Vector3(0.0, Props.LIFT * CELL, 0.0)
+	node.position = Vector3(corner) * CELL + Vector3(0.0, Props.LIFT * CELL, 0.0) \
+		+ BarkHang.off(game.placed, t.item, corner, turn, int(t.get("hang", Placed.HANG_NONE)))
 	_fit(node)
 
 

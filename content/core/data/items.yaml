@@ -22,7 +22,8 @@
 # how many a just-placed one has, 0 — burns forever; under the open sky rain puts it out),
 # repairs — tools are repaired at it (a workbench), serves — stations
 # it replaces (their recipes are made at it too), place_tool — the class of tool that must
-# be in the bag to place it.
+# be in the bag to place it. weathers — what of a placed thing shows its age: [wood, iron] (no field — both): the browns of its
+# model are boards that go grey with the days, its bluish greys rust; [] — stone, clay, hide, straw, bone, bronze.
 # In hand: sprite — the sheet of frames of the tool in hand, sprites/held/<sprite>.png of this mod
 # (layout in sprites/player.yaml); no field — in hand is its icon, shrunk, and the game
 # turns it along with the hand. anim — the character's work (works in sprites/player.yaml)
@@ -52,6 +53,8 @@
   stack: 5
   icon: campfire
   prop: campfire
+  storage: 3
+  alone: 2
   fire: true
   scares: 5.0
   fuel_max: 2400
@@ -77,6 +80,7 @@
   icon: grave
   model: grave
   prop: grave
+  weathers: []
   furniture: true
   grave: true
   source: special
@@ -99,6 +103,7 @@
   icon: grave_headstone
   model: grave_headstone
   prop: grave_headstone
+  weathers: []
   furniture: true
   grave: true
   source: special
@@ -112,4 +117,23 @@
   prop: grave_cairn
   furniture: true
   grave: true
+  source: special
+# A collectible card taken out of the album (CardThings, data/cards.yaml): its slot's text says which one it is and in
+# which grade, its picture in the bag and on the wall is that card's (the client's CardModel); this icon and these models are a
+# blank one's. A tap opens it up close; it goes back into the album from the bag.
+- id: card
+  title: "[core.items.card]"
+  description: "[core.items.card.about]"
+  weight: 0.02
+  stack: 1
+  icon: card
+  model: card
+  placed_model: card_hung
+  prop: card
+  weathers: []
+  furniture: true
+  wall: true
+  category: decor
+  card: true
+  glint: 3
   source: special

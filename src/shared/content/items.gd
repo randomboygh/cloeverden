@@ -121,7 +121,7 @@ static func canon_count(id: String, n: int) -> int:
 	return n * int(get_item(now).get("was_count", 1))
 
 
-## The id of the first item in bag `inv` that lights fire `fire` (an item id; "" any fire)
+## The id of the first item in bag `inv` (or a Stock) that lights fire `fire` (an item id; "" any fire)
 ## (see feeds), "" when it has none.
 static func fuel_in(inv, fire := "") -> String:
 	for id in IDS:
@@ -194,9 +194,20 @@ static func after_fire() -> Dictionary:
 	return out
 
 
-## The id of the first item used as a `tool` of `kind` (an axe, a pickaxe), "" for none.
-static func with_tool(kind: String) -> String:
-	return _first("tool", kind)
+## The id of the simplest item used as a `tool` of `kind` (an axe, a pickaxe) with a power of `power` at least: the
+## weakest, of equals the one worn out soonest (steel before steel with an ivory handle), then the first loaded; "" for none.
+static func with_tool(kind: String, power := 0) -> String:
+	var out := ""
+	var least := Vector2i.ZERO
+	for id: String in IDS:
+		var item: Dictionary = BY_ID[id]
+		if item.get("tool", "none") != kind or int(item.get("power", 0)) < power:
+			continue
+		var strong := Vector2i(int(item.get("power", 0)), int(item.get("durability", 0)))
+		if out == "" or strong < least:
+			out = id
+			least = strong
+	return out
 
 
 ## The name of tool class `kind` for a hint («Needs a tool: axe»): the phrase
@@ -218,22 +229,51 @@ static func group_title(g: String) -> String:
 
 
 ## Whether item `id` is a station: set down in the world (a `prop`), storing nothing (but
-## what a station that works by itself makes, `alone`), claiming no land, no bed
-## (`bedding`, slept in), no stairs (`steps`), door, window, fence or ladder.
+## what is laid into it to be made by itself, `alone`), claiming no land, no bed
+## (`bedding`, slept in), no stairs (`steps`), door, window, fence or ladder, no cup on a
+## trunk (`taps`) and no `ball`.
 static func is_station(id: String) -> bool:
 	var item := get_item(id)
 	return item.get("prop", "none") != "none" and (item.get("storage", 0) == 0 or alone(id) > 0.0) \
-		and not item.get("claims", false) \
+		and not item.get("claims", false) and int(item.get("taps", 0)) == 0 and item.get("ball", 0.0) <= 0.0 \
 		and item.get("bedding", 1.0) <= 1.0 and not item.get("steps", false) \
 		and not item.get("door", false) and not item.get("window", false) and not item.get("furniture", false) \
 		and not item.get("fence", false) and not item.get("ladder", false)
 
 
-## How many times its recipe's time the work left at station `id` takes in game time
-## (`alone`: a drying rack, a smokehouse, a compost bin work by themselves), 0 for a station
-## that works only while the one making stands by it.
+## How many times its recipe's time the work laid into station `id` takes in game time (`alone`: a kiln, a
+## forge, a bloomery, a drying rack, a smokehouse, a compost bin work only by themselves), 0 for a station
+## worked at by the one making, standing by it.
 static func alone(id: String) -> float:
 	return float(get_item(id).get("alone", 0.0)) if int(get_item(id).get("storage", 0)) > 0 else 0.0
+
+
+## The most `alone` of a quick station.
+const QUICK := 3.0
+
+
+## Whether station `id` works by itself quickly (`alone` QUICK at most): what is laid into a campfire or a fireplace is
+## done while one waits by it, so it goes on each second and its time is told in seconds of play, not in game hours.
+static func quick(id: String) -> bool:
+	return alone(id) > 0.0 and alone(id) <= QUICK
+
+
+## The fields of an item that make a thing that stores more than a chest: a station that works by itself
+## (`alone`), a barrel that ferments, a hive, a trap or a snare, a trap in the water, a box
+## anyone opens, a feeder, a nest or a coop of the yard.
+const MORE_THAN_CHEST := ["alone", "brews", "hive", "trap", "fish_trap", "night_catch", "open_to_all", "feeder", "nest",
+	"coop"]
+
+
+## Whether item `id` is an ordinary chest: set down in the world, it stores things and does nothing
+## else (a chest, a cupboard, a barrel, a safe, a cellar bin; none of MORE_THAN_CHEST). Only into
+## such ones things go without the player naming the store (Placed.stores_near, decision 236).
+static func is_chest(id: String) -> bool:
+	var item := get_item(id)
+	for field: String in MORE_THAN_CHEST:
+		if item.get(field):
+			return false
+	return item.get("prop", "none") != "none" and int(item.get("storage", 0)) > 0
 
 
 ## Whether item `id` is set down in the build mode (the palette's «Интерьер», decision of
@@ -428,6 +468,18 @@ static func cold_light(id: String) -> Variant:
 	return get_item(id).get("cold_light")
 
 
+## The colour the flame of light `id` burns in (its `flame_tint`: burning sulphur's blue), null for a common warm flame.
+static func flame_tint(id: String) -> Variant:
+	return get_item(id).get("flame_tint")
+
+
+## The colour light `id` shines in where it is not a common flame's: a cold light's (cold_light) or its flame's
+## (flame_tint); null for a common flame's.
+static func light_tint(id: String) -> Variant:
+	var cold: Variant = cold_light(id)
+	return cold if cold != null else flame_tint(id)
+
+
 ## True for candle `id` (its `candle_flame`): its flame a still flickering teardrop, not a torch's sparks.
 static func candle_flame(id: String) -> bool:
 	return id != "" and bool(get_item(id).get("candle_flame", false))
@@ -531,6 +583,11 @@ static func chills(id: String) -> float:
 	return get_item(id).get("chills", 0.0)
 
 
+## The energy one drunk gives back at once (a tea that drives sleep off), 0 none.
+static func wakes(id: String) -> float:
+	return get_item(id).get("wakes", 0.0)
+
+
 ## The share of stamina work costs less after one is drunk (a tea), and for how many seconds.
 static func vigor(id: String) -> float:
 	return get_item(id).get("vigor", 0.0)
@@ -630,8 +687,8 @@ static func check() -> PackedStringArray:
 				out.append("items: `%s`.serves: `%s` is no other station" % [id, s])
 		if item.bag_slots > 0 and item.wear_on != "back":
 			out.append("items: `%s`.bag_slots: only a bag worn on the back (`wear_on: back`) has slots" % id)
-		if item.warmth > 0.0 and not item.wear_on in ["head", "body", "legs", "feet"]:
-			out.append("items: `%s`.warmth: only clothes (`wear_on` head, body, legs, feet) warm" % id)
+		if item.warmth > 0.0 and not item.wear_on in ["head", "neck", "body", "legs", "feet"]:
+			out.append("items: `%s`.warmth: only clothes (`wear_on` head, neck, body, legs, feet) warm" % id)
 		if item.alone > 0.0 and item.storage <= 0:
 			out.append("items: `%s`.alone: a station that works by itself keeps what it makes in its `storage`" % id)
 		if item.hot_fuel and not item.fire:
@@ -642,6 +699,8 @@ static func check() -> PackedStringArray:
 			out.append("items: `%s`.fuel_start: a fire holds no more than `fuel_max`" % id)
 		if item.light > 0.0 and item.durability > 0:
 			out.append("items: `%s`: a light burns down (`burns`, seconds), it does not wear (`durability`)" % id)
+		if item.flame_tint != null and not flame(id):
+			out.append("items: `%s`.flame_tint: only a light that burns with a flame (`light`, no `cold_light`) has one" % id)
 		if item.burns > 0.0 and item.light <= 0.0:
 			out.append("items: `%s`.burns: only a light (`light`) burns down" % id)
 		if item.burns_to != "" and item.burns <= 0.0:

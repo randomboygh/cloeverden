@@ -12,6 +12,7 @@
   icon: fermenting_barrel
   model: fermenting_barrel
   prop: fermenting_barrel
+  weathers: [wood]
   furniture: true
   storage: 8
   brews: true

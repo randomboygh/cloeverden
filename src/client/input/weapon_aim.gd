@@ -244,7 +244,7 @@ func lock_ahead(reach: float) -> Dictionary:
 			best = {"animal": a.id}
 	if game.others != null:
 		for id: int in game.others.people:
-			if _mate(id):
+			if _spared(id):
 				continue
 			var score := _score(me, way, game.others.position_of(id), reach)
 			if score < best_score:
@@ -381,13 +381,20 @@ func _near_point(point: Vector3) -> Dictionary:
 	if game.others != null:
 		for id: int in game.others.people:
 			var p: Vector3 = game.others.position_of(id)
-			if not p.is_finite() or _mate(id):
+			if not p.is_finite() or _spared(id):
 				continue
 			var d := Vector2(p.x - point.x, p.z - point.z).length()
 			if d < best_d:
 				best_d = d
 				best = {"person": id}
 	return best
+
+
+## The player told of as number `was` till now, a shape in the dark, is player `id` (Others.known_as): the aim locked on
+## them stays so.
+func known_as(was: int, id: int) -> void:
+	if target.get("person", 0) == was:
+		target = {"person": id}
 
 
 ## Where the target locked on stands now (its body's middle), INF when it is gone or too far to keep.
@@ -424,9 +431,12 @@ static func _huntable(kind: String) -> bool:
 	return int(AiRules.SPECIES.get(kind, {}).get("health", 0)) > 0
 
 
-## Whether player `id` is on the player's own team (never locked on).
-func _mate(id: int) -> bool:
-	return game.others.teammate(id)
+## Whether player `id` is never locked on: one of the player's own team, and one nobody may hit now (Others.safe);
+## the other of a duel is a target whoever they are.
+func _spared(id: int) -> bool:
+	if game.duel != null and game.duel.against(id):
+		return false
+	return game.others.teammate(id) or game.others.safe(id)
 
 
 ## The point on the world under the pointer (the mouse, or the finger it follows), null for none.

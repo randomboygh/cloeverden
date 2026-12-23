@@ -56,6 +56,8 @@ func snapshot(key: Vector2i):
 	s.grows = grows
 	s.track_edits = false
 	s.build_day = build_day
+	s.low_grass = low_grass
+	s.phenomena = phenomena
 	s.water_frozen = water_frozen
 	s.ice_spread = ice_spread
 	for dz in range(-2, 3):
@@ -96,10 +98,13 @@ func snapshot(key: Vector2i):
 				s.form_chunks[k] = built.duplicate()
 				for cell: Vector3i in built:
 					s.forms[cell] = forms[cell]
-			for t: Vector2i in tree_chunks.get(k, {}):
-				s.trees[t] = trees[t]
-				if tree_pieces.has(t):
-					s.tree_pieces[t] = tree_pieces[t]
+			if tree_chunks.has(k):
+				var here: Dictionary = tree_chunks[k]
+				s.tree_chunks[k] = here.duplicate()
+				for t: Vector2i in here:
+					s.trees[t] = trees[t]
+					if tree_pieces.has(t):
+						s.tree_pieces[t] = tree_pieces[t]
 	return s
 
 
@@ -321,9 +326,11 @@ func _top(x: int, z: int) -> int:
 
 ## Height of the ground a walker stands on at (x, z), in cells: the top of the highest
 ## ground there, following slopes and cut or filled corners. -1 over open water.
+## Not above cell level `from`: from the level of the feet it is the floor under them, not
+## the roof or the hill over them (CharacterBase.lay, Sacks).
 ## Every animal step and body step asks it: the cells and shapes of the column are read
 ## from its chunk directly (the rules of corner_fills, corner_cuts and slope_mask).
-func ground_height(x: float, z: float) -> float:
+func ground_height(x: float, z: float, from := 63) -> float:
 	var cx := floori(x)
 	var cz := floori(z)
 	var fx := x - cx
@@ -342,6 +349,7 @@ func ground_height(x: float, z: float) -> float:
 	var d: Vector2i = CORNER_DIRS[k]
 	if inside:
 		top = maxi(maxi(top, _top(cx + d.x, cz)), maxi(_top(cx, cz + d.y), _top(cx + d.x, cz + d.y)))
+	top = mini(top, from)
 	var cells := c.cells
 	var shapes := c.shapes
 	var corner := 1 << (k + 4)
@@ -556,6 +564,35 @@ func trunk_look(col: Vector2i, foot: Array = []) -> Dictionary:
 	if not tree_pieces.is_empty() and Growth.piece_look(self, col, foot) == Growth.PIECE_BROKEN:
 		return pictures.pieces.get("broken", {})
 	return {}
+
+
+## The bark round the log in cell `c` of a standing trunk, as it is drawn: its rings in the world (Growth.rings_at's four
+## a ring, cells), a grown tree's, the stump's it left or a broken trunk's (trunk_look), or, for a trunk drawn by its
+## cells (TrunkMesher), its box in that cell (Growth.trunk_box) with the flare of its foot; [] for a young tree's stem
+## (thinner than its cell), for a log lying in the woods or laid by hand, and for any other cell.
+func bark_at(c: Vector3i) -> PackedFloat32Array:
+	var none := PackedFloat32Array()
+	var col := Vector2i(c.x, c.z)
+	var species: int = trees.get(col, -1)
+	if species < 0 or species >= Trees.SPECIES.size() or get_cell(c.x, c.y, c.z) != Mat.LOG:
+		return none
+	var foot := [0]
+	var look := trunk_look(col, foot)
+	if not look.is_empty():
+		# A log set on top of a trunk is not its own.
+		return Growth.rings_at(look, col, foot[0]) if c.y - int(foot[0]) < float(look.top) else none
+	if not tree_pieces.is_empty() and Growth.piece_look(self, col) >= 0:
+		return none
+	var k := 0
+	while k < 64 and get_cell(c.x, c.y - k - 1, c.z) == Mat.LOG:
+		k += 1
+	if Growth.young_at(self, c.x, c.y - k, c.z):
+		return none
+	var box := Growth.trunk_box(species, col, k)
+	var mid := Vector2(col) + (Vector2(box.position) + Vector2(box.size) * 0.5) / TreeLooks.TEXELS_CELL
+	var r := box.size.x * 0.5 / TreeLooks.TEXELS_CELL
+	var flare := Growth.FOOT_FLARE / TreeLooks.TEXELS_CELL if k == 0 else 0.0
+	return PackedFloat32Array([c.y, mid.x, mid.y, r + flare, c.y + 0.5, mid.x, mid.y, r])
 
 
 ## True when a body taking the part ax..bx, az..bz (0..1) of the cell at (x, y, z) is

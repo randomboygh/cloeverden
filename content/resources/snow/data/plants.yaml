@@ -1,0 +1,87 @@
+# What the cold lands give (tundra, stony tundra, ice waste; backlog 2х item 2), kind: custom
+# (content/plants/fern/data/plants.yaml explains the fields). The tusks, the soapstone and the golden root are deposits
+# (breaks_to, dig, hardness: content/resources/volcanic/data/plants.yaml): broken off with a tool, the ground under them
+# stays and they lie there again in spring. None grows on bare stone: no plant does (Grass.kinds). Drawn by
+# tools/art/plants/northern.py.
+# A mammoth's tusks sticking out of the frozen ground: by one or two, now and then a whole graveyard of them (groves), the
+# skulls in it frames of its picture. An iron pickaxe.
+- id: mammoth_tusk
+  kind: custom
+  title: "[resources.plants.mammoth_tusk]"
+  sprite: mammoth_tusk
+  frames: 3
+  across: 3
+  sway: 0.0
+  grows: bare
+  on: [snow, core:grass, core:dirt, clay]
+  biomes: [biomes:tundra, biomes:stony_tundra, biomes:ice_waste]
+  group_grid: 56
+  groves: 0.05
+  grove_size: [6, 10]
+  groups: 0.3
+  group_size: [1, 2]
+  group_gap: 4
+  breaks_to: {mammoth_tusk: 1}
+  hardness: 5
+# Lumps of soapstone. An iron pickaxe.
+- id: soapstone
+  kind: custom
+  title: "[resources.plants.soapstone]"
+  sprite: soapstone
+  frames: 3
+  across: 2
+  sway: 0.0
+  grows: bare
+  on: [core:grass, core:dirt]
+  biomes: [biomes:stony_tundra]
+  group_grid: 40
+  groups: 0.6
+  group_size: [3, 6]
+  group_gap: 2
+  breaks_to: {soapstone: 2}
+  hardness: 5
+# Golden root, dug out with an iron shovel; it has no seeds and does not grow at home.
+- id: golden_root
+  kind: custom
+  title: "[resources.plants.golden_root]"
+  sprite: golden_root
+  frames: 3
+  sway: 0.2
+  grows: bare
+  on: [core:grass, core:dirt]
+  biomes: [biomes:stony_tundra]
+  group_grid: 32
+  groups: 0.5
+  group_size: [3, 7]
+  group_gap: 1
+  winter: false
+  breaks_to: {golden_root: 1}
+  dig: shovel
+  hardness: 3
+# Cloudberries low in the grass of the tundra, picked by hand.
+- id: cloudberry
+  kind: custom
+  title: "[resources.plants.cloudberry]"
+  sprite: cloudberry
+  frames: 3
+  sway: 0.4
+  grows: meadow
+  cover: 0.4
+  clumps: 0.3
+  clump_size: 9.0
+  biomes: [biomes:tundra]
+  gives: {cloudberry: 2}
+  finds: {cloudberry_seeds: 0.15}
+  pick: true
+  winter: false
+# Cloudberry sown from its seeds (cloudberry_seeds, found now and then on the wild one): a crop on a bed or untilled
+# ground; its picture by tools/make_sown_art.gd.
+- id: sown_cloudberry
+  kind: crop
+  title: "[resources.plants.cloudberry]"
+  sprite: sown_cloudberry
+  frames: 4
+  grows: field
+  grow_days: 6
+  gives: {cloudberry: 2, cloudberry_seeds: 2}
+  pick: true

@@ -10,6 +10,7 @@
   taper: 0.25
   crook: 1
   roots: [4, 6]
+  bark_marks: [0.7, 0.3, 0, 0.15]
   crown: [3.0, 1.7, 2.6]
   tints: ["#3f7a34", "#467f2e", "#3a7140"]
   picture: tree/look.yaml
@@ -21,6 +22,65 @@
   stump_sprouts: 1.0
   twigs: 4
   seed: ceiba_pod
+  seeds: 2
+  seed_chance: 0.8
+  seed_fall: [1, 3]
+# Hevea, the rubber tree: tall, straight and grey, a light crown high up. It is not felled for what it gives: a cup hung
+# on its trunk ("Tools", the "Rubber" bundle) fills with its white `sap` day after day (src/shared/game/taps.gd). The
+# jungle's own trees live in the ceiba's bundle, which every world begun has: a bundle new to one never brings it trees.
+- id: hevea
+  title: "[plants.trees.hevea]"
+  shape: round
+  leaf: pointed
+  leaves: broad
+  trunk: [5, 6]
+  girth: [12, 15]
+  taper: 0.3
+  crook: 1
+  roots: [1, 2]
+  bark_marks: [0.35, 0.5, 0, 0]
+  crown: [1.6, 1.8, 1.6]
+  tints: ["#5b8f3c", "#659a3e", "#548638"]
+  picture: tree_hevea/look.yaml
+  book: tree_hevea/book.png
+  bare: 0.0
+  bark: grey_bark
+  log: resources:log
+  twig: resources:branch
+  sap: latex
+  hits: 20
+  stump_sprouts: 1.0
+  twigs: 3
+  seed: hevea_seed
+  seeds: 2
+  seed_chance: 0.8
+  seed_fall: [1, 3]
+# Mahogany: a few to a forest, thick, its bark red, its wood so hard that nothing under an iron axe takes it
+# (`hardness`, the least power of the axe), nor fast; its logs are its own (furniture and a canoe, "Tools").
+- id: mahogany
+  title: "[plants.trees.mahogany]"
+  shape: round
+  leaf: scales
+  leaves: broad
+  trunk: [6, 8]
+  girth: [18, 24]
+  taper: 0.25
+  crook: 1
+  roots: [3, 5]
+  bark_marks: [0.5, 0.25, 0.2, 0.05]
+  crown: [3.0, 1.9, 3.0]
+  tints: ["#38702c", "#407a30", "#336a30"]
+  picture: tree_mahogany/look.yaml
+  book: tree_mahogany/book.png
+  bare: 0.0
+  bark: cherry_bark
+  log: mahogany_log
+  twig: resources:branch
+  hardness: 5
+  hits: 40
+  stump_sprouts: 1.0
+  twigs: 4
+  seed: mahogany_seed
   seeds: 2
   seed_chance: 0.8
   seed_fall: [1, 3]

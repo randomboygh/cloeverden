@@ -6,6 +6,8 @@
 //   UV   = position on the cell's face, 0..1 (v = 0 at the north edge of a top face
 //          and at the top of a wall), for edges; merged plain tops run past 1. The
 //          texture itself is laid by world position, a 16x16 tile over two cells.
+//          On a top by a trunk or a log 0.5 + 2 * the code of where its bark is lies
+//          over it (y over 3: see wood_gap and wood_shade.gd).
 //   UV2.x = material + 64 * edges + 16384 * flag; material 63 means "colour from COLOR
 //          only" (voxels); the tile drawn is material * 3 + kind: kind 1 (the sides'
 //          tile) where flag bit 1 is set, else 2 (the underside's) on a face looking
@@ -18,18 +20,22 @@
 //          edge along the diagonal of corner k (bits 16..32: NW, NE, SE, SW), the face
 //          lying on the corner's side of it if bit 64, with the edge code in bits
 //          128..256, drawn straight whatever the material's corner shape if bit 512; on a voxel
-//          (material 63) bit 16 is a voxel that shines by itself (VoxelModel.glowing: a forge's coals, glowing mushrooms)
+//          (material 63) bit 16 is a voxel that shines by itself (VoxelModel.glowing: a forge's coals, glowing mushrooms),
+//          bit 64 one of a thing in a room, bit 256 one of a light set down or hung (ROOM_VOXEL, LIGHT_VOXEL)
 //   UV2.y = top materials of the 4 neighbours N, S, W, E, 6 bits each (63 = none), for
 //          material transitions on top faces; on a wall the materials of the cells
 //          beside it on its plane, above, below, W and E (see ChunkMesher._side_tiles)
-//   COLOR.r = shade (dark caps of the cut); COLOR.b 0 on a built cell's faces (one the
-//          generator did not leave in place: ChunkMesher.BUILT_BLUE), drawn as COLOR.g, their
-//          COLOR.a 1 - the block's wear step / 16 (ChunkMesher.wear_alpha, 0.5 fully worn), their
+//   COLOR.r = shade (dark caps of the cut); COLOR.b the code of the contact shadow (MeshFaces.SHADE_SHAPE) in bytes
+//          down from 255, on a built cell's faces (one the generator did not leave in place: ChunkMesher.BUILT_BLUE)
+//          up from 0: the colour is drawn as COLOR.rgg, but on a tree's bark, whose blue is its tone; a built cell's
+//          COLOR.a 1 - the block's wear step / 16 (ChunkMesher.wear_alpha, 0.5 fully worn), its
 //          COLOR.g 0.35, 0.5, 0.65 with COLOR.r 1 a crack of steps 1..3 (ChunkMesher.cracked_color); COLOR.a = half the relief shade of a
 //          snowdrift (tile 63; 8-bit vertex alpha cannot hold a shade above 1); below
 //          1 on a stone top whose moss was picked, 16ths naming which tops beside,
 //          bits N, S, W, E, were picked too; on a tree's trunk which cell of it this
 //          is, in eighths (1 the foot, 2 the next, up to 5)
+//          On a voxel (tile 63) COLOR.rgb is its colour and COLOR.a a half, but on the wood and the iron of a thing set
+//          down: there its byte says which board the face lies on (VoxelBoards, board_look)
 //   A snowdrift has tile 63 and UV = 4 + the vertex's place on the mound's round
 //          base, -0.5..0.5 (see drifts.gd)
 shader_type spatial;
@@ -44,9 +50,6 @@ stencil_mode write, compare_always, 1;
 #include "res://shaders/ground.gdshaderinc"
 
 global uniform sampler2D terrain_atlas : filter_nearest SRGB_HINT;
-// The roof map (common.gdshaderinc) filtered between the columns' centres, for what
-// changes smoothly over the land (the leaves fallen under the crowns).
-global uniform sampler2D roof_map_soft : filter_linear, repeat_enable;
 // Corner shape of each material (Mat.corner_shape): 0 a straight cut, 1 a little
 // rounded, 2 a quarter circle; the exponent p of the curve is 1, 1.5 or 2.
 uniform int corner_shapes[63];
@@ -88,6 +91,12 @@ const int NONE = -1;
 // A voxel's face its own model keeps from the sun or the moon (flag bit 128 on material 63, MeshFaces.SHADED_VOXEL,
 // HullShade: a boat's seats and sides over its floor): light() takes it as in the sun's shadow.
 const int SHADED_VOXEL = 128;
+// A voxel of a thing in a room, on its floor or its wall, no part of the building (flag bit 64 on material 63,
+// MeshFaces.ROOM_VOXEL): the view in layers leaves it whole behind the player (layer_keeps).
+const int ROOM_VOXEL = 64;
+// A voxel of a light set down or hung (flag bit 256 on material 63, MeshFaces.LIGHT_VOXEL): the view in layers draws
+// the whole light or none of it (layer_keeps, asked once for the light in vertex()).
+const int LIGHT_VOXEL = 256;
 // The build mode's shade of the blocks (x) and the things (y) the hand leaves alone
 // (BuildMode._show_dim), 1 for none.
 global uniform vec2 build_dim;
@@ -135,12 +144,71 @@ float relief_deep(int m) {
 	return n == 0 ? 0.0 : 0.2 + 0.02 * float(n);
 }
 const float WAVY_REACH = 14.0;
-// A laid pattern (Mat.WEAR_SHIFT, `wear`: boards, roof tiles, setts, bricks) keeps its tiles
-// unmirrored, so its courses run on unbroken, and marks of wear lie over them (wear_mark).
+// A laid pattern (Mat.WEAR_SHIFT, `wear`: boards, roof tiles, setts, bricks, whitewash, metal) keeps its tiles
+// unmirrored, so its courses run on unbroken, and marks of wear lie over them (wear_mark). Its kind is in bits 23, 24 and 30.
 const int WEAR_SHIFT = 23;
+const int WEAR_HIGH = 28;
 const int WEAR_WOOD = 1;
 const int WEAR_TILE = 2;
 const int WEAR_STONE = 3;
+const int WEAR_LIME = 4;
+const int WEAR_METAL = 5;
+// Bits 25..29: the kind of marks strewn over natural ground so that its tiles do not repeat (Mat.MARKS, ground_marks).
+// They lie in the terrain atlas under the tiles, in texels: from row MARKS_LAYERS a row of 256 heights a kind, the
+// layers of its walls; from row MARKS_PICTURES MARKS_TALL rows a kind, four pictures of 32 texels for tops and four for
+// walls, under them eight of 16 for tops and eight for walls (tools/art/ground_marks).
+const int MARKS_SHIFT = 25;
+const int MARKS_LAYERS = ATLAS_ROWS * int(TEXELS);
+const int MARKS_PICTURES = MARKS_LAYERS + 16;
+const int MARKS_TALL = 48;
+// The grid the large pictures are strewn by and that of the small ones: a square's side in texels, the share of the
+// squares with a picture where there are fewest and where most. How many there are is by chance for each stretch of
+// ground MARKS_STRETCH texels wide.
+const vec3 MARKS_LARGE = vec3(47.0, 0.3, 0.56);
+const vec3 MARKS_SMALL = vec3(23.0, 0.26, 0.52);
+const float MARKS_STRETCH = 141.0;
+const int MARKS_SOIL = 1;
+const int MARKS_TURF = 2;
+const int MARKS_MOSS = 3;
+const int MARKS_BASALT = 7;
+// The kinds, a bit each, whose tile of the sides has the colour of the top along a cell's upper edge, where it stays:
+// soil (a path and a burn), turf, moss, snow, salt and mycelium.
+const int MARKS_CAPPED = 17934;
+// From this kind on an ore: rock, its cracks and layers the same as the stone's round it, and over it the metal
+// (tools/art/ground_marks/ores.py): a piece ORE_WIDE by ORE_TALL texels that goes on into itself, under the pictures, one
+// for tops and beside it one for walls. A texel's alpha says how rich the ore must be there to show it (ore_over).
+const int MARKS_ORES = 16;
+const int ORES = 6;
+const int MARKS_METAL = MARKS_PICTURES + (MARKS_ORES - 1) * MARKS_TALL;
+const int ORE_WIDE = 128;
+const int ORE_TALL = 64;
+// How far, in texels, the ore of a deposit reaches into the rock beside, poorer and poorer.
+const int ORE_REACH = 6;
+// Under the ores the kinds of tops only, twice as many pictures each: the marks on winter's snow, whatever ground it lies on
+// (no material's), and those of beds, dug earth in furrows, whose sides are the soil's.
+const int MARKS_LATER = MARKS_METAL + ORES * ORE_TALL;
+const int MARKS_SNOWFALL = 31;
+const int MARKS_BED = 22;
+// How many texels wide a furrow is, and how long the stretches are that lie a texel off its line.
+const float FURROW = 4.0;
+const float FURROW_BEND = 19.0;
+// Under those the marks on the boards of a wooden thing set down, BOARD_WIDE texels along the grain by BOARD_TALL across it
+// (board_look). A voxel's alpha says which board of its thing its face lies on, by BOARD_ROWS (VoxelBoards).
+const int MARKS_BOARDS = MARKS_LATER + 2 * MARKS_TALL;
+const int BOARD_WIDE = 8;
+const int BOARD_TALL = 4;
+const int BOARD_ROWS = 62;
+// The share of a board's stretches of BOARD_WIDE texels with a mark on them, on the plainest thing and on the most marked.
+const vec2 BOARD_MARKS = vec2(0.06, 0.42);
+// Two numbers of the thing come in the scale of its node, over a sixteenth by so many parts in THING_NUMBER (Props.WEAR_SCALE):
+// up, how old it is, 1 for one as new and 1 more for every step of wear, WEAR_STEPS in all (0: no thing set down, drawn as its
+// model is); along z the level it stands at, which its place does not tell while it drops down or hops.
+const float THING_NUMBER = 8192.0;
+const float WEAR_STEPS = 8.0;
+// Last what a land strews over its turf and moss (a biome's `marks`, Biomes.MARKS: the alpha of biome_tints at grass), as
+// many pictures as a kind of tops only has; this share of the marks there are its own.
+const int MARKS_LANDS = MARKS_BOARDS + 16;
+const float LAND_SHARE = 0.75;
 const float WAVY_SCALE = 5.0;
 // Molten rock (Mat.MOLTEN: lava) is drawn flowing instead of by its texture: plates of dark
 // crust drift and turn on it with glowing cracks round them, bright waves roll over the
@@ -170,11 +238,11 @@ const vec2 LAVA_DRIFT = vec2(0.8, 0.55);
 
 // The plates' noise and the heat's of the melt at `p` (see molten_color).
 vec2 lava_fields(vec2 p, float salt) {
-	vec2 warp = vec2(texture(cloud_noise, p / 15.0 + salt).r,
-		texture(cloud_noise, p / 15.0 + vec2(0.37, 0.61) + salt).r) - 0.5;
+	vec2 warp = vec2(noise_at(p / 15.0 + salt),
+		noise_at(p / 15.0 + vec2(0.37, 0.61) + salt)) - 0.5;
 	vec2 w = p + warp * 2.2;
-	return vec2(texture(cloud_noise, w / 7.0 + salt * 1.7).r,
-		texture(cloud_noise, w / 5.5 + vec2(0.53, 0.19) - salt).r);
+	return vec2(noise_at(w / 7.0 + salt * 1.7),
+		noise_at(w / 5.5 + vec2(0.53, 0.19) - salt));
 }
 
 // The colour of molten rock at `q` (world units on its plane, whole texels; on a wall x
@@ -259,11 +327,32 @@ vec2 edge_out(int i) {
 	const vec2 EDGE_OUT[4] = vec2[](vec2(0.0, -1.0), vec2(0.0, 1.0), vec2(-1.0, 0.0), vec2(1.0, 0.0));
 	return EDGE_OUT[i];
 }
+// Texels from texel `t` of a cell's face to its N, S, W or E edge (`e` 0 to 3).
+int edge_distance(ivec2 t, int e) {
+	int d = e < 2 ? t.y : t.x;
+	return (e & 1) == 0 ? d : int(CELL_TEXELS) - 1 - d;
+}
 vec2 corner_out(int i) {
 	// Local, not global: Godot 4.5 leaks a global const array's initializer on each parse.
 	const vec2 CORNER_OUT[4] = vec2[](vec2(-0.7071, -0.7071), vec2(0.7071, -0.7071), vec2(0.7071, 0.7071), vec2(-0.7071, 0.7071));
 	return CORNER_OUT[i];
 }
+
+// The contour round the things of voxels (VoxelContour): a strip along a sharp edge has flag bit CONTOUR
+// (MeshFaces.CONTOUR) on material 63; its UV2.y holds the way the unseen face looks, the views it is shown in from
+// bit CONTOUR_LOOKS up and bit CONTOUR_STEPPED (VoxelContour.DOWN, LOOKS, STEPPED).
+const int CONTOUR = 512;
+const int CONTOUR_DOWN = 8;
+const int CONTOUR_LOOKS = 16;
+const int CONTOUR_STEPPED = 512;
+// How bright the line is against the voxels it runs along, and where its edge is turned to the sun or the moon (the
+// user's pick, 2026-12-22).
+const float CONTOUR_DARK = 0.57;
+const float CONTOUR_LIT = 0.78;
+// Toward a torch, a fire or a lamp the line gleams in its light: the thing's own colour and this much more (linear),
+// so a dark thing shows its shape at night and a pale one hardly gets brighter.
+const float CONTOUR_OWN = 1.6;
+const float CONTOUR_GLEAM = 0.22;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -276,6 +365,11 @@ bool is_drift(float packed_tile, vec2 uv) {
 	return int(round(packed_tile)) % 64 == NO_MATERIAL && uv.x > 2.5;
 }
 
+bool is_contour(float packed_tile) {
+	int word = int(round(packed_tile));
+	return word % 64 == NO_MATERIAL && ((word / 16384) & CONTOUR) != 0;
+}
+
 // Where the point is in the picture, for the dither of the light rings (light_texel).
 varying vec2 light_xz;
 // How much this texel of snow glitters now, 0..1: lit by the sun or the moon in light()
@@ -285,7 +379,8 @@ varying float glint;
 varying float snow_lit;
 // On a snowdrift: xz the way its facet leans (world, the length its steepness, see the
 // fragment's drifts), y 1; zero elsewhere. light() shades the side turned from a torch or
-// a fire by it (the mesh's normals point up).
+// a fire by it (the mesh's normals point up). On a strip of the contour: xz the way out of
+// the thing over its edge, y 2 along a side, 3 along a top; light() makes it gleam by it.
 varying vec3 drift_lean;
 
 // Whether the rock's section ends at the cell beside, `q` the same point of its face a
@@ -310,15 +405,15 @@ float section_rim(vec3 p, vec3 n, vec2 texel) {
 	vec3 cell = floor(inside);
 	vec2 t = floor(vec2(dot(inside - cell, u), dot(inside - cell, v)) * CELL_TEXELS);
 	vec3 q = p - n * 0.01;
-	vec4 d = vec4(t.x, CELL_TEXELS - 1.0 - t.x, t.y, CELL_TEXELS - 1.0 - t.y);
-	vec3 side[4] = vec3[](-u, u, -v, v);
-	// The nearer edge of each pair first: once one is found the farther needs no look.
-	int order[4] = int[](t.x < d.y ? 0 : 1, t.x < d.y ? 1 : 0, t.y < d.w ? 2 : 3, t.y < d.w ? 3 : 2);
 	float best = 99.0;
+	// The nearer edge of each pair first: once one is found the farther needs no look.
 	for (int k = 0; k < 4; k++) {
-		int e = order[k];
-		if (d[e] < min(best, SECTION_RIM) && section_ends(q + side[e] * CELL, texel)) {
-			best = d[e];
+		float low = k < 2 ? t.x : t.y;
+		float high = CELL_TEXELS - 1.0 - low;
+		bool at_low = (low < high) == ((k & 1) == 0);
+		float d = at_low ? low : high;
+		if (d < min(best, SECTION_RIM) && section_ends(q + (k < 2 ? u : v) * (at_low ? -CELL : CELL), texel)) {
+			best = d;
 		}
 	}
 	return best;
@@ -408,7 +503,13 @@ vec3 deeper(vec3 f, float g) {
 	return vec3(1.0) - (vec3(1.0) - f) * g;
 }
 
-vec3 wear_mark(int kind, vec2 f, float salt, bool joint, bool below_joint, float age) {
+// How far the lime has come off at texel `f` of a face, above 0 where the stone shows.
+float lime_off(vec2 f, float salt, float age) {
+	return noise_at(f / (TEXELS * 2.7) + salt * 0.53) + 0.9 * noise_at(f / (TEXELS * 7.3) + salt * 0.29 + 0.4)
+		+ 0.04 * hash12(floor(f / 2.0) + salt) - 1.34 + 0.12 * age;
+}
+
+vec3 wear_mark(int kind, vec2 f, float salt, bool wall, bool joint, bool below_joint, float age) {
 	vec3 k = vec3(1.0);
 	// Past the age of a road (0) the marks grow deeper as well as more.
 	float g = 1.0 + 0.9 * max(age, 0.0);
@@ -416,8 +517,8 @@ vec3 wear_mark(int kind, vec2 f, float salt, bool joint, bool below_joint, float
 	k *= s < 0.03 + 0.05 * age ? 0.93 : (s > 0.98 ? 1.05 : 1.0);
 	float dither = (bayer4(f) - 0.5) * 0.06;
 	vec2 at = f / (TEXELS * 4.0) + salt * 0.37;
-	float stain = texture(cloud_noise, at).r + dither;
-	float worn = texture(cloud_noise, at * 1.7 + vec2(0.43, 0.19)).r + dither;
+	float stain = noise_at(at) + dither;
+	float worn = noise_at(at * 1.7 + vec2(0.43, 0.19)) + dither;
 	if (kind == WEAR_WOOD) {
 		// Dark wet or weathered patches, greyed sun-bleached ones; streaks of grain along the
 		// boards, now and then a knot.
@@ -431,11 +532,54 @@ vec3 wear_mark(int kind, vec2 f, float salt, bool joint, bool below_joint, float
 		// Lichen in pale green-yellow patches, faded tiles, soot-dark ones.
 		k *= stain > 0.76 - 0.2 * age ? deeper(joint ? vec3(0.9, 1.04, 0.78) : vec3(0.97, 1.02, 0.88), g) : vec3(1.0);
 		k *= worn > 0.77 - 0.14 * age ? deeper(vec3(1.05, 1.04, 1.02), g) : (worn < 0.2 + 0.08 * max(age, 0.0) ? deeper(vec3(0.93), g) : vec3(1.0));
+	} else if (kind == WEAR_LIME) {
+		// Lime yellowed in broad patches and greyed in others.
+		k *= stain > 0.7 - 0.2 * age ? deeper(vec3(0.95, 0.93, 0.87), g) : vec3(1.0);
+		k *= worn > 0.72 - 0.14 * age ? deeper(vec3(0.94, 0.95, 0.97), g) : vec3(1.0);
+		// On a wall runs of rain, from a joint down, broken toward their ends.
+		vec2 grid = vec2(7.0, 40.0);
+		vec2 sq = floor(f / grid);
+		float h = hash12(sq + salt * 3.0 + 61.0);
+		float share = 0.12 + 0.14 * age;
+		if (wall && h < share) {
+			h /= share;
+			vec2 q = f - sq * grid - vec2(1.0 + floor(fract(h * 37.0) * 4.0), 8.0 * floor(fract(h * 91.0) * 2.0));
+			float long = 9.0 + floor(fract(h * 53.0) * 20.0);
+			if (q.y >= 0.0 && q.y < long && (q.x == 0.0 || (q.x == 1.0 && q.y < 0.6 * long)) && (q.y < 0.65 * long || mod(f.x + f.y, 2.0) < 0.5)) {
+				k *= deeper(vec3(0.89, 0.89, 0.83), g);
+			}
+		}
+		// Come off down to the grey stone, the coat's edge in shade above, lit below.
+		bool above = lime_off(f - vec2(0.0, 1.0), salt, age) > 0.0;
+		if (lime_off(f, salt, age) > 0.0) {
+			return vec3(0.8, 0.79, 0.77) * (above ? 1.0 : 0.84) * (s > 0.8 ? 0.95 : 1.0);
+		}
+		k *= above ? 1.06 : 1.0;
+		return k;
+	} else if (kind == WEAR_METAL) {
+		// Each plate of its own tone, a dent or a scratch on some; tarnish in patches.
+		vec2 plate = floor(f / 8.0);
+		vec2 q = f - plate * 8.0;
+		float h = hash12(plate + salt * 5.0 + 19.0);
+		k *= mix(0.92, 1.05, h);
+		k *= stain > 0.7 - 0.2 * age ? deeper(vec3(0.89, 0.87, 0.87), g) : vec3(1.0);
+		k *= worn > 0.76 - 0.14 * age ? deeper(vec3(0.94, 0.93, 0.95), g) : vec3(1.0);
+		float n = fract(h * 113.0);
+		vec2 c = vec2(3.0) + floor(2.0 * fract(h * vec2(37.0, 71.0)));
+		if (n < 0.1 + 0.08 * age) {
+			vec2 d = q - c;
+			float lit = d.x + d.y;
+			k *= dot(abs(d), vec2(1.0)) > 2.5 || max(abs(d.x), abs(d.y)) > 1.5 ? 1.0 : (lit < 0.0 ? 0.76 : (lit > 0.0 ? 1.13 : 0.92));
+		} else if (n < 0.2 + 0.1 * age) {
+			float d = q.x - c.x + (q.y - c.y) * (n < 0.15 ? 1.0 : 2.0);
+			k *= q.y < 1.0 || q.y > 6.0 || q.x < 1.0 || q.x > 6.0 ? 1.0 : (d == 0.0 ? 1.12 : (d == 1.0 ? 0.88 : 1.0));
+		}
+		return k;
 	} else {
 		// Damp dark patches, worn pale spots, moss in the joints.
 		k *= stain > 0.76 - 0.2 * age ? deeper(vec3(0.92, 0.93, 0.95), g) : vec3(1.0);
 		k *= worn > 0.77 - 0.14 * age ? deeper(vec3(1.05), g) : vec3(1.0);
-		if (joint && texture(cloud_noise, at * 2.3 + 0.7).r + dither > 0.7 - 0.14 * age) {
+		if (joint && noise_at(at * 2.3 + 0.7) + dither > 0.7 - 0.14 * age) {
 			k *= vec3(0.86, 1.0, 0.72);
 		}
 	}
@@ -444,6 +588,65 @@ vec3 wear_mark(int kind, vec2 f, float salt, bool joint, bool below_joint, float
 		k *= 0.7;
 	}
 	return k;
+}
+
+// The colour `col` of a wooden thing's voxel on board `board` of it (its colour's alpha in bytes, VoxelBoards), `m` its place
+// on the model in voxels, `n` its face's way out, `own` a number of the thing's own from 0 to 1, by the place it stands at,
+// `worn` how old it is (0 new, 1 fully worn), `open` whether it stands under the open sky.
+vec3 board_look(vec3 col, int board, vec3 m, vec3 n, float own, float worn, bool open) {
+	int way = board / 64;
+	int first = board % 64 - 1;
+	vec3 an = abs(n);
+	ivec3 v = ivec3(floor(m - n * 0.5 + 0.02));
+	ivec2 f = an.x > 0.5 ? v.yz : (an.y > 0.5 ? v.xz : v.xy);
+	int plane = an.x > 0.5 ? v.x : (an.y > 0.5 ? v.y : v.z);
+	if (way == 0) {
+		// Iron: a tone of the thing's own, rust in specks and patches as it ages.
+		float rust = hash13(vec3(v) + own * 31.0) * 0.6 + hash13(vec3(v / 2) + own * 47.0) * 0.4;
+		return rust < worn * (open ? 0.62 : 0.4) - 0.08 ? col * mix(vec3(1.25, 0.82, 0.6), vec3(1.02, 0.66, 0.48), hash12(vec2(f) + own)) + vec3(0.03, 0.0, 0.0)
+			: col * mix(0.9, 1.1, hash12(vec2(own * 137.0, 5.0)));
+	}
+	int along = way == 2 ? f.y : f.x;
+	int across = ((way == 2 ? f.x : f.y) - first + 4 * BOARD_ROWS) % BOARD_ROWS;
+	// The thing's own tone: lighter or darker, warmer or greyer; fresh wood is light and yellow, old wood grey, most of
+	// all where the rain falls on it.
+	vec3 k = mix(vec3(0.86), vec3(1.08), hash12(vec2(own * 173.0, 3.0)));
+	k *= mix(vec3(1.04, 1.0, 0.92), vec3(0.95, 1.0, 1.09), hash12(vec2(own * 311.0, 11.0)));
+	k *= mix(vec3(1.07, 1.05, 0.98), vec3(1.0), smoothstep(0.0, 0.3, worn));
+	float grey = worn * (open ? 0.34 : 0.12);
+	col = mix(col, vec3(dot(col, vec3(0.36, 0.4, 0.24))), grey) * (1.0 - 0.08 * worn);
+	if (open && m.y < 3.0 && an.y < 0.5) {
+		// Damp by the ground, the more the older.
+		float damp = hash12(vec2(float(an.x > 0.5 ? v.z : v.x), own * 57.0));
+		k *= m.y < 1.0 + 2.0 * damp && damp < worn * 1.2 ? vec3(0.8, 0.88, 0.74) : vec3(1.0);
+	}
+	// The board's.
+	float salt = hash13(vec3(float(first) + 0.5, float(plane) * 1.7 + dot(n, vec3(3.0, 5.0, 7.0)), own * 97.0));
+	k *= salt < 0.1 ? 0.86 : (salt < 0.38 ? 0.94 : (salt < 0.82 ? 1.0 : (salt < 0.95 ? 1.06 : 1.13)));
+	if (way == 3 || across >= BOARD_TALL) {
+		return col * k;
+	}
+	along += 256 + int(fract(salt * 53.0) * float(BOARD_WIDE));
+	float share = mix(BOARD_MARKS.x, BOARD_MARKS.y, hash12(vec2(own * 71.0, 29.0))) * mix(0.55, 1.6, worn);
+	float h = hash12(vec2(float(along / BOARD_WIDE), salt * 211.0));
+	if (h >= share) {
+		return col * k;
+	}
+	h /= share;
+	int x = along % BOARD_WIDE;
+	x = fract(h * 77.0) < 0.5 ? x : BOARD_WIDE - 1 - x;
+	vec4 mark = texelFetch(terrain_atlas, ivec2(int(h * 32.0) * BOARD_WIDE + x, MARKS_BOARDS + across), 0);
+	return mark.a > 0.9 ? mark.rgb : col * k * mark.rgb * (255.0 / 128.0);
+}
+
+// The way a line of the contour a pixel wide goes out of the thing on the picture (x right, y up), for an edge along
+// `along` with the face `unseen` beside it: a pixel aside, or up or down where the line is flatter than steep.
+vec2 contour_way(vec3 along, vec3 unseen, vec2 right) {
+	vec2 run = shear(along).xz;
+	vec2 away = shear(unseen).xz;
+	vec2 o = vec2(dot(run, view_up), -dot(run, right));
+	o *= o.x * dot(away, right) + o.y * dot(away, view_up) < 0.0 ? -1.0 : 1.0;
+	return abs(o.y) > abs(o.x) * 0.99 ? vec2(0.0, sign(o.y)) : vec2(sign(o.x), 0.0);
 }
 
 void vertex() {
@@ -467,8 +670,71 @@ void vertex() {
 		float s = heat_sway(VERTEX, foot, VERTEX.y - foot.y, game_time) / TEXELS;
 		VERTEX.xz += vec2(-view_up.y, view_up.x) * s;
 	}
+	// A light the view in layers does not keep (layer_keeps, by the cell it is in) loses its flag and is thinned out as
+	// the building is; one that keeps it is drawn whole.
+	if (layer_view.x > 0.5) {
+		int word = int(round(UV2.x));
+		if (word % 64 == NO_MATERIAL && ((word / 16384) & LIGHT_VOXEL) != 0
+				&& !layer_keeps(MODEL_MATRIX[3].xyz + vec3(0.0, 0.5 * CELL, 0.0), true)) {
+			packed.x -= float(16384 * LIGHT_VOXEL);
+		}
+	}
 	VERTEX = shear(VERTEX);
 	light_xz = VERTEX.xz;
+	if (is_contour(UV2.x)) {
+		// A strip of a thing's contour (VoxelContour): its outer corners go a pixel out of the thing on the screen
+		// where the view sees the one face at its edge and not the other; else it keeps no width. None on the
+		// always-on screen, which draws outlines of its own.
+		int word = int(UV2.y + 0.5);
+		bool foot = (word & CONTOUR_DOWN) != 0;
+		float way = float(word & 7) * PI * 0.25;
+		vec3 seen = normalize(NORMAL);
+		vec3 unseen = normalize(mat3(MODEL_MATRIX) * (foot ? vec3(0.0, -1.0, 0.0) : vec3(sin(way), 0.0, -cos(way))));
+		vec2 right = vec2(-view_up.y, view_up.x);
+		vec3 to_eye = vec3(0.0, 1.0, 0.0) - vec3(view_up.x, 0.0, view_up.y) * (view_slope / view_squash);
+		// How the view looks past the edge, in eighths of a turn off straight over it: the bit of VoxelContour.LOOKS.
+		bool top = seen.y > 0.5;
+		vec2 over = top ? unseen.xz : -seen.xz;
+		float look = clamp(round(atan(dot(over, right), dot(over, view_up)) / (PI * 0.25)), top ? -2.0 : -1.0, top ? 2.0 : 1.0);
+		bool shown = !IN_SHADOW_PASS && view_slope > 0.01 && aod_flat <= 0.0 && (word & (CONTOUR_LOOKS << int(look + 2.5))) != 0
+			&& dot(seen, to_eye) > 0.02 && dot(unseen, to_eye) < 0.02;
+		// Of two strips a step apart (VoxelContour.STEPPED) one only at another tilt than the usual.
+		shown = shown && ((word & CONTOUR_STEPPED) == 0 || (foot ? view_slope < 1.01 : view_slope > 0.99));
+		float px = shown ? 1.0 / TEXELS : 0.0;
+		vec3 along = cross(seen, unseen);
+		vec2 o = contour_way(along, unseen, right);
+		// Where the thing ends too, its outline turns a corner: on along the seen face if the face at the end is seen,
+		// else along the unseen one. If the line goes out another way from there, the strip goes a little past its
+		// end, or in a view aslant the corner is left open.
+		vec3 end = along * UV.y;
+		vec2 next = dot(end, to_eye) > 0.02 ? contour_way(seen, unseen, right) : contour_way(unseen, end, right);
+		VERTEX.xz += (right * o.x + view_up * o.y) * (UV.x * px);
+		if (next != o) {
+			VERTEX.xz += normalize(shear(along).xz) * (UV.y * 0.45 * px);
+		}
+		// Behind it, over the wall it stands against; under it, on the ground before its foot; beside it, a little
+		// under its own height, so what stands flush with it covers the line.
+		VERTEX.y += (o.y > 0.5 ? 0.5 / max(view_slope, 0.3) + 0.15 : (foot ? 0.25 : -0.25)) * px;
+		// Softer on the side of the sun or the moon (sun_view, on the ground).
+		vec2 light_way = right * sun_view.x + view_up * sun_view.y;
+		COLOR.rgb *= mix(CONTOUR_DARK, CONTOUR_LIT, smoothstep(0.0, 0.2, dot(unseen.xz, light_way) / max(length(light_way), 0.001)));
+		// For the lamps' light (drift_lean).
+		UV = unseen.xz;
+		packed.y = top ? 3.0 : 2.0;
+		// No top, so no snow, hoarfrost or fallen leaves lie on it; and it is cut away with the voxels it runs along,
+		// not with the cell past their edge.
+		world_normal = vec3(-view_up.x, 0.0, -view_up.y);
+		world_pos -= (seen + unseen) * 0.02;
+	}
+}
+
+// How much of the land round `xz` lies under crowns, 0..1: the roof map's g blended between the columns' middles, for the
+// leaves fallen there.
+float crown_cover(vec2 xz) {
+	vec2 q = xz / CELL - 0.5;
+	vec2 a = floor(q);
+	q -= a;
+	return mix(mix(column(a).g, column(a + vec2(1.0, 0.0)).g, q.x), mix(column(a + vec2(0.0, 1.0)).g, column(a + 1.0).g, q.x), q.y);
 }
 
 vec3 tile_texel(int tile, ivec2 t) {
@@ -500,6 +766,138 @@ vec3 ground_variety(int mat, vec2 xz, vec2 wt) {
 		}
 	}
 	return k;
+}
+
+// Moves the texel `tm` of the tile of a wall of natural ground of `kind`, so that the tile does not repeat, and gives the
+// factor of its colour for the layer of ground it lies in. Layers go by height and bend along the wall, the same on both
+// sides of a valley, and the tile with them; one tile in two is mirrored. `p` is the texel's place in the world, `face`
+// that on the face in texels.
+vec3 wall_layer(int kind, vec3 p, vec2 face, inout ivec2 tm) {
+	float bend = floor((noise_at(vec2(floor((p.x + p.z) * TEXELS) / (TEXELS * 30.0), 0.37)) - 0.5) * 20.0);
+	if (kind == MARKS_BASALT) {
+		// Each of the tile's three columns (joints at 4, 9 and 14) is moved by its own.
+		float x = face.x + 2.0;
+		float column = floor(x / TEXELS) * 3.0 + floor(mod(x, TEXELS) / 5.4);
+		tm.y = int(mod(face.y + floor(hash12(vec2(column, 7.0)) * TEXELS), TEXELS));
+	} else {
+		if (hash12(floor(face / TEXELS) + 3.0) < 0.5) {
+			tm.x = int(TEXELS) - 1 - tm.x;
+		}
+		if (((1 << kind) & MARKS_CAPPED) == 0) {
+			tm.y = int(mod(face.y + bend, TEXELS));
+		}
+	}
+	ivec2 at = ivec2(int(floor(p.y * TEXELS) + bend) & 255, MARKS_LAYERS + kind);
+	return texelFetch(terrain_atlas, at, 0).rgb * (255.0 / 128.0);
+}
+
+// The mark in the square of `grid` (MARKS_LARGE, MARKS_SMALL) round `w`, its picture `size` texels a side: its middle
+// and a number of its own from 0 to 1, or -1 where the square has none.
+vec3 mark_near(vec2 w, vec3 grid, float size, float salt) {
+	vec2 sq = floor(w / grid.x);
+	float share = mix(grid.y, grid.z, hash12(floor((sq + 0.5) * grid.x / MARKS_STRETCH) + 41.0));
+	float h = hash13(vec3(sq, salt));
+	if (h >= share) {
+		return vec3(0.0, 0.0, -1.0);
+	}
+	h /= share;
+	return vec3(sq * grid.x + floor((grid.x - size + 1.0) * vec2(fract(h * 37.0), fract(h * 91.0))) + size * 0.5, h);
+}
+
+// The mark of natural ground of `kind` over the texel at `w` (its place on its face in texels), a small one only where no
+// large one lies: where its alpha is 1 it has a colour of its own (a stone, a root), else it is a factor of the ground's (a
+// crack, a stain). `p` is the texel's place in the world, `n` its normal. (One loop, and no colour held meanwhile: here the
+// shader holds the most at once, and an Adreno has few registers: docs/systems/rendering/pitfalls.md.)
+vec4 ground_marks(int kind, bool wall, vec2 w, vec3 p, vec3 n) {
+	// Each plane of walls, each level of ground and the slopes of each way have marks of their own: none goes on over a
+	// corner, a step or a crease, where it would break.
+	float salt = float(kind) * 3.0;
+	// What the ground falls over a step to the east and to the south.
+	vec2 fall = vec2(0.0);
+	if (wall) {
+		vec3 an = abs(n);
+		salt += 1.37 * floor(0.5 + (max(an.x, an.z) > 0.9 ? dot(p, sign(n) * step(0.9, an)) / CELL
+				: dot(p.xz, normalize(n.xz)) / (CELL * 0.7071)));
+		salt += dot(sign(floor(n * 4.0 + 0.5)), vec3(3.1, 5.3, 7.7));
+	} else {
+		vec3 sn = normalize(n);
+		vec2 way = floor(sn.xz * 2.0 + 0.5);
+		salt += way == vec2(0.0) ? 1.37 * ceil(p.y / CELL - 0.02) : dot(way, vec2(31.7, 57.3));
+		fall = -sn.xz / max(sn.y, 0.2);
+	}
+	// A bed's pictures lie with their middle on a ridge, as they are drawn.
+	float row = kind == MARKS_BED ? FURROW : 1.0;
+	for (int size = 32; size > 8; size /= 2) {
+		vec3 m = mark_near(w, size == 32 ? MARKS_LARGE : MARKS_SMALL, float(size), size == 32 ? salt + 57.0 : salt);
+		m.y = floor(m.y / row) * row;
+		if (m.z < 0.0) {
+			continue;
+		}
+		if (size < 32) {
+			vec3 large = mark_near(m.xy, MARKS_LARGE, 32.0, salt + 57.0);
+			vec2 off = abs(large.xy - m.xy);
+			if (large.z >= 0.0 && max(off.x, off.y) <= 20.0) {
+				continue;
+			}
+		}
+		// The first texel of the row of its pictures, and how many large ones are in it.
+		ivec2 at = ivec2(wall ? 128 : 0, MARKS_PICTURES + (kind - 1) * MARKS_TALL);
+		int many = 4;
+		if (kind >= MARKS_BED) {
+			at.y = MARKS_LATER + (kind == MARKS_BED ? MARKS_TALL : 0);
+			many = 8;
+		} else if (!wall && (kind == MARKS_TURF || kind == MARKS_MOSS) && fract(m.z * 57.0) <= LAND_SHARE) {
+			// One of the land's own, by the biome at its middle, if that has any.
+			int b = int(land_of(floor(m.xy / CELL_TEXELS)).r * 255.0 + 0.5);
+			int land = int(texelFetch(biome_tints, ivec2(GRASS, b), 0).a * 255.0 + 0.5);
+			if (land > 0) {
+				at.y = MARKS_LANDS + (land - 1) * MARKS_TALL;
+				many = 8;
+			}
+		}
+		at.y += size < 32 ? 32 : 0;
+		at.x += int(fract(m.z * 7.0) * float(size < 32 ? many * 2 : many)) * size;
+		// The texel's place from the mark's middle. On a slope the pictures keep their size on the screen (in the view the
+		// camera rests at): what the ground falls over a step aside is as much farther down the picture.
+		vec2 s = w - m.xy;
+		s += rest_view.xy * (rest_view.z * dot(fall, s));
+		// What is lit from above (its first texel says so) stands upright on the screen whichever way the camera looks.
+		if (!wall && texelFetch(terrain_atlas, at, 0).a < 0.45) {
+			s = vec2(dot(s, vec2(-rest_view.y, rest_view.x)), -dot(s, rest_view.xy));
+		}
+		ivec2 q = ivec2(floor(s + 1.0 / 64.0)) + size / 2;
+		if (min(q.x, q.y) >= 0 && max(q.x, q.y) < size) {
+			// One in two is mirrored. (Never by a ?: inside the fetch: tools/lint.py shader_branches.)
+			q.x = fract(m.z * 513.0) < 0.5 ? size - 1 - q.x : q.x;
+			vec4 c = texelFetch(terrain_atlas, at + q, 0);
+			return c.a > 0.75 ? vec4(c.rgb, 1.0) : vec4(c.rgb * (255.0 / 128.0), 0.0);
+		}
+	}
+	return vec4(1.0, 1.0, 1.0, 0.0);
+}
+
+// The kind of ore material `m` is, from 1, or 0 for none.
+int ore_kind(int m) {
+	int k = ((material_bits[m] >> MARKS_SHIFT) & 31) - MARKS_ORES;
+	return k >= 0 && k < ORES ? k + 1 : 0;
+}
+
+// The metal of ore `kind` over the mark `c` of the rock (ground_marks). Its alpha is then ORE_METAL where the metal's own
+// colour shows, which no tint is for; where the ore only stains the rock 2 over a colour of its own, -1 over a factor. `w` is
+// the texel's place on its face in texels, `deep` how many texels in from the edge of its deposit it is (below 0 in the rock
+// beside), `place` where it is on the land: some deposits are richer than others.
+const float ORE_METAL = 3.0;
+vec4 ore_over(vec4 c, int kind, bool wall, vec2 w, float deep, vec2 place) {
+	ivec2 at = ivec2(floor(w)) & ivec2(ORE_WIDE - 1, ORE_TALL - 1);
+	at += ivec2(wall ? ORE_WIDE : 0, MARKS_METAL + (kind - 1) * ORE_TALL);
+	vec4 m = texelFetch(terrain_atlas, at, 0);
+	float a = floor(m.a * 255.0 + 0.5);
+	float rich = min(0.5 + (deep < 0.0 ? 0.08 : 0.1) * deep, 1.0);
+	rich *= mix(0.6, 1.1, smoothstep(0.35, 0.65, ground_patch(place * 0.7, 61.0)));
+	if (a >= 128.0) {
+		return (a - 128.0) / 127.0 < rich ? vec4(m.rgb, ORE_METAL) : c;
+	}
+	return a > 0.0 && (a - 1.0) / 119.0 < rich ? vec4(c.rgb * m.rgb * (255.0 / 128.0), c.a > 0.5 ? 2.0 : -1.0) : c;
 }
 
 // Snow is not flat white: drifts in three soft tones, none of them pure white so the
@@ -572,43 +970,205 @@ vec3 snow_color(vec2 xz, vec2 wt) {
 	return mix(c, c * SUN_SNOW_SPREAD + SUN_SNOW_WHITE, snow_sun);
 }
 
-// How dark a contact shadow makes the colour 0..3 texels out from its corner (then 0.92, 0.95, 0.98).
-const vec4 CONTACT_DARK = vec4(0.71, 0.77, 0.82, 0.87);
-
-// An edge's line (code 1 light rim, 2 dark outline, 3 contact shadow; d texels in from
-// it) taken into a colour's multiplier m and addend a, and into sm, sa for snow lying
-// on the face: snow keeps the edges of the face it covers all round, as the balls of snow
-// on the trees keep their soft outline: a blue grey line away from the light, a lighter
-// one toward it (white on white a light rim would not show), a cool lift inside.
-void edge_tone(int code, int d, bool top, inout vec3 m, inout vec3 a, inout vec3 sm, inout vec3 sa, inout float ao) {
-	if (code == 1 && d == 0) {
-		m *= vec3(1.22, 1.2, 1.1);
-		a = a * vec3(1.22, 1.2, 1.1) + vec3(0.025);
-		sm *= SNOW_LIT_LINE;
-		sa *= SNOW_LIT_LINE;
-	} else if (code == 2 && d == 0) {
-		vec3 k = vec3(top ? 0.45 : 0.6);
-		vec3 sk = top ? SNOW_OUTLINE : mix(SNOW_OUTLINE, vec3(1.0), 0.3);
-		m *= k;
-		a *= k;
-		sm *= sk;
-		sa *= sk;
-	} else if (code == 2 && top && d == 1) {
-		m *= vec3(1.16, 1.14, 1.06);
-		a = a * vec3(1.16, 1.14, 1.06) + vec3(0.02);
-		sm *= SNOW_RIM;
-		sa = sa * SNOW_RIM + vec3(0.02);
-	} else if (code == 3 && d <= 6) {
-		// Contact shadow: seven texels out from the corner, in steps (pixel art, no blur):
-		// less sky light there, and the colour itself darker, so the corner reads in full
-		// sun too (the user's picks 2026-12-22: much stronger than the sky light's alone, then 1.5 times
-		// lighter than the first try).
-		ao = min(ao, d <= 0 ? 0.42 : (d == 1 ? 0.55 : (d == 2 ? 0.68 : (d == 3 ? 0.8 : 0.9))));
-		float k = d <= 0 ? CONTACT_DARK.x : (d == 1 ? CONTACT_DARK.y : (d == 2 ? CONTACT_DARK.z : (d == 3 ? CONTACT_DARK.w
-			: (d == 4 ? 0.92 : (d == 5 ? 0.95 : 0.98)))));
-		m *= k;
-		a *= k;
+// The ridges the wind cut in the snow, a factor of its shade: in some stretches it lies in long low steps, each with a
+// line of shade in its lee, a soft one under the bolder of them; in others it is smooth. `wt` is the place in texels.
+float snow_ridges(vec2 wt) {
+	vec2 xz = (wt + 0.5) / TEXELS;
+	float blown = ground_patch(xz * 0.7, 27.0) + (hash12(floor(wt / 3.0) + 7.0) - 0.5) * 0.1;
+	if (blown < 0.55) {
+		return 1.0;
 	}
+	vec2 at = vec2(xz.x * 1.25, xz.y * 3.5) + 50.0;
+	vec2 step_up = vec2(0.0, 3.5 / TEXELS);
+	float here = ground_patch(at, 31.0);
+	float above = ground_patch(at - step_up, 31.0);
+	// The steps go down by the wind's way: from a level of the pattern to the one under it.
+	float level = floor(above * 4.6);
+	if (floor(here * 4.6) < level) {
+		return mod(level, 2.0) < 0.5 ? 0.82 : 0.88;
+	}
+	return blown > 0.6 && floor(ground_patch(at - step_up * 2.0, 31.0) * 4.6) > floor(here * 4.6) ? 0.93 : 1.0;
+}
+
+// Lines along the edges of a face, a later one over an earlier: LINE_BEVEL the lit texels inside a top's outline,
+// LINE_RIM a light rim, LINE_DARK an outline.
+const int LINE_BEVEL = 1;
+const int LINE_RIM = 2;
+const int LINE_DARK = 3;
+
+// The line an edge of code `code` (1 light rim, 2 outline) draws `d` texels in from it, 0 for none.
+int edge_line(int code, int d, bool top) {
+	return code == 1 && d == 0 ? LINE_RIM : (code != 2 || d > 1 || d < 0 ? 0 : (d == 0 ? LINE_DARK : (top ? LINE_BEVEL : 0)));
+}
+
+// The line `line` taken into a colour's multiplier m and addend a, and into sm, sa for snow lying on the face: snow keeps
+// the edges of the face it covers all round, as the balls of snow on the trees keep their soft outline: a blue grey
+// line away from the light, a lighter one toward it (white on white a light rim would not show), a cool lift inside.
+void edge_tone(int line, bool top, inout vec3 m, inout vec3 a, inout vec3 sm, inout vec3 sa) {
+	if (line == LINE_RIM) {
+		m = vec3(1.22, 1.2, 1.1);
+		a = vec3(0.025);
+		sm = SNOW_LIT_LINE;
+	} else if (line == LINE_DARK) {
+		m = vec3(top ? 0.45 : 0.6);
+		sm = top ? SNOW_OUTLINE : mix(SNOW_OUTLINE, vec3(1.0), 0.3);
+	} else if (line == LINE_BEVEL) {
+		m = vec3(1.16, 1.14, 1.06);
+		a = vec3(0.02);
+		sm = SNOW_RIM;
+		sa = vec3(0.02);
+	}
+}
+
+// The contact shadow (ambient occlusion): the ground, a wall or a roof is darker toward the creases where something
+// stands out before it, in whole texels (pixel art, no blur). How far out it reaches, and how much of the colour and
+// of the sky's light it takes at the crease itself: less sky light alone does not show in full sun (the user's picks
+// 2026-12-22: much stronger than that, then 1.5 times lighter than the first try).
+const float CONTACT_REACH = 7.0;
+const float CONTACT_DARK = 0.29;
+const float CONTACT_SKY = 0.58;
+// Farther than any crease.
+const float NO_CREASE = 100.0;
+// The code of a contact shadow holds the shape of its corners or of its foot from this bit on (MeshFaces.SHADE_SHAPE).
+const int SHADE_SHAPE = 4;
+
+// The share of the colour left `gap` texels out from a crease: 0.71, 0.77, 0.82, 0.87, 0.91, 0.95, 0.98.
+vec4 contact_tone(vec4 gap) {
+	return 1.0 - CONTACT_DARK * pow(clamp(1.0 - floor(gap) / CONTACT_REACH, 0.0, 1.0), vec4(1.4));
+}
+
+// Texels from the curve of a corner's cut or fill (MeshFaces.corner_curve) to the point `o` texels from the curve's
+// middle toward the corner: it runs from (half a cell, 0) to (0, half a cell), straight at `bulge` 0, a quarter circle
+// at 1; under 0 on its middle's side.
+float curve_gap(vec2 o, float bulge) {
+	float mid = 0.5 * CELL_TEXELS;
+	float m = max(o.x, o.y);
+	float n = min(o.x, o.y);
+	float line = m - n < mid ? (m + n - mid) * 0.7071 : length(vec2(m - mid, n));
+	return mix(line, length(o) - mid, bulge);
+}
+
+// How high a slope's side stands, in cells, `u` cells along from its low end: level at both ends (WorldData.make_patch).
+float slope_rise(float u) {
+	return u * u * (3.0 - 2.0 * u);
+}
+
+// The contact shadow at point `p` (texels) of a cell's face with contact shadow edges `walls` (bit 2 * e, N, S, W, E)
+// and code `shade` (MeshFaces.SHADE_SHAPE): the share of the colour left, and the texels to the nearest crease. The
+// shadows of several creases multiply; round a filled corner there is but one crease. `under` is the corner of the
+// cell above this top that is cut (the top shows under it), -1 for none.
+vec2 contact_shadow(vec2 p, int walls, int shade, bool top, int under) {
+	float mid = 0.5 * CELL_TEXELS;
+	vec4 gap = vec4((walls & 1) != 0 ? p.y : NO_CREASE, (walls & 4) != 0 ? CELL_TEXELS - p.y : NO_CREASE,
+		(walls & 16) != 0 ? p.x : NO_CREASE, (walls & 64) != 0 ? CELL_TEXELS - p.x : NO_CREASE);
+	int shape = shade >> SHADE_SHAPE;
+	// How far the curves of corner shapes 0, 1, 2 (soil's u^1.5 + v^1.5) bulge from a straight cut.
+	float bulge = top ? (shape == 3 ? 1.0 : (shape == 2 ? 0.62 : 0.0)) : 0.0;
+	if (!top && shape == 3 && (shade & 12) == 0) {
+		// Over a ledge of a few texels amid a cliff.
+		gap.y *= 2.0;
+	} else if (!top && shape != 0) {
+		// A slope or a built ramp before the wall, here or a cell lower: its foot goes up along the slope's side.
+		float u = p.x / CELL_TEXELS;
+		u = shape == 1 || (shape == 3 && (shade & 8) != 0) ? 1.0 - u : u;
+		float steep = shape == 3 ? 1.0 : 6.0 * u * (1.0 - u);
+		float foot = CELL_TEXELS * (shape == 3 ? u : slope_rise(u)) - ((walls & 4) != 0 ? 0.0 : CELL_TEXELS);
+		gap.y = max(CELL_TEXELS - p.y - foot, 0.0) / sqrt(1.0 + steep * steep);
+		// A slope a cell lower goes level over the foot of this cell at its high end.
+		gap.y = shape != 3 && foot < 0.0 ? max(gap.y, CELL_TEXELS - p.y) : gap.y;
+		shade = shape == 3 ? shade & 3 : shade;
+	}
+	float tone = 1.0;
+	float near = NO_CREASE;
+	if (under >= 0) {
+		vec2 q = vec2(under == 1 || under == 2 ? CELL_TEXELS - p.x : p.x, under >= 2 ? CELL_TEXELS - p.y : p.y);
+		near = max(curve_gap(vec2(mid) - q, bulge), 0.0);
+		tone = contact_tone(vec4(near)).x;
+	}
+	int fills = 0;
+	for (int k = 0; k < 4; k++) {
+		if (((shade >> k) & 1) != 0) {
+			bool e = k == 1 || k == 2;
+			bool s = k >= 2;
+			bool by_x = (walls & (e ? 64 : 16)) != 0;
+			bool by_y = (walls & (s ? 4 : 1)) != 0;
+			vec2 q = vec2(e ? CELL_TEXELS - p.x : p.x, s ? CELL_TEXELS - p.y : p.y);
+			if (by_x && by_y) {
+				fills |= shape != 0 ? 1 << k : 0;
+			} else if ((by_x || by_y) && top && shape == 0) {
+				// Beside a slope the wall gets lower here, down to nothing: its shadow runs out with it.
+				float high = 1.0 / max(slope_rise((by_x ? q.y : q.x) / CELL_TEXELS), 0.02);
+				gap *= vec4(by_y && !s ? high : 1.0, by_y && s ? high : 1.0, by_x && !e ? high : 1.0, by_x && e ? high : 1.0);
+			} else if (by_x) {
+				// The wall W or E is cut back here.
+				if (q.y < mid) {
+					float d = curve_gap(vec2(q.x + mid, mid - q.y), bulge);
+					gap = e ? vec4(gap.xyz, d) : vec4(gap.xy, d, gap.w);
+				}
+			} else if (by_y) {
+				if (q.x < mid) {
+					float d = curve_gap(vec2(mid - q.x, q.y + mid), bulge);
+					gap = s ? vec4(gap.x, d, gap.zw) : vec4(d, gap.yzw);
+				}
+			} else {
+				float d = shape == 0 || !top ? length(q) : curve_gap(q + mid, bulge);
+				near = min(near, d);
+				tone *= contact_tone(vec4(d)).x;
+			}
+		}
+	}
+	vec4 sides = contact_tone(gap);
+	tone *= sides.x * sides.y * sides.z * sides.w;
+	near = min(near, min(min(gap.x, gap.y), min(gap.z, gap.w)));
+	for (int k = 0; k < 4; k++) {
+		if (((fills >> k) & 1) != 0) {
+			bool e = k == 1 || k == 2;
+			bool s = k >= 2;
+			vec2 q = vec2(e ? gap.w : gap.z, s ? gap.y : gap.x);
+			float d = min(q.x, q.y);
+			if (q.x < mid && q.y < mid) {
+				d = clamp(-curve_gap(vec2(mid) - q, bulge), 0.0, d);
+			}
+			near = min(near, d);
+			tone *= contact_tone(vec4(d)).x / ((e ? sides.w : sides.z) * (s ? sides.y : sides.x));
+		}
+	}
+	return vec2(tone, near);
+}
+
+// The codes of the marks on the tops by a trunk or a log (src/client/world/wood_shade.gd has them all): the columns
+// each way a standing one's column is told in, and the first code of a lying one.
+const int WOOD_REACH = 3;
+const int WOOD_LONG = 4096;
+
+// Texels from point `p` of a cell's top (texels from its corner) to the bark of the standing wood of code `k`, 0 for
+// none, under 0 inside it.
+float round_gap(int k, vec2 p) {
+	if (k == 0) {
+		return 1000.0;
+	}
+	int side = 2 * WOOD_REACH + 1;
+	int c = (k - 1) % (side * side);
+	vec2 v = p - (vec2(float(c % side - WOOD_REACH), float(c / side - WOOD_REACH)) + 0.5) * CELL_TEXELS;
+	int r = (k - 1) / (side * side);
+	// A pillar of logs has no radius: a square of 6 texels.
+	return r == 0 ? length(max(abs(v) - 3.0, vec2(0.0))) : length(v) - float(r) * 0.25;
+}
+
+// The same to the nearer of the woods whose codes a top carries: two standing ones, or one lying.
+float wood_gap(ivec2 wood, vec2 p) {
+	int ky = wood.y - 2;
+	if (wood.x < WOOD_LONG) {
+		return min(round_gap(wood.x, p), round_gap(ky, p));
+	}
+	int kx = wood.x - WOOD_LONG;
+	float a = float(kx % 64) * TAU / 64.0;
+	vec2 way = vec2(cos(a), sin(a));
+	vec2 v = p - 0.5 * CELL_TEXELS;
+	int end = kx / 64;
+	float along = end == 63 ? -1000.0 : dot(v, way) - float(end - 40) * 0.5;
+	float side = abs(dot(v, vec2(way.y, -way.x)) - float(ky % 128 - 64) * 0.5) - float(ky / 128) * 0.5;
+	return length(max(vec2(along, side), vec2(0.0)));
 }
 
 // Where on the roof map a face at `p` (normal `n`, flags `flag`, a top or not) looks for
@@ -682,15 +1242,34 @@ float sparkle(vec3 pos, vec3 n, float time) {
 }
 
 
+// How far a cracked block's cracks are (1 to 3), by the green of its faces (ChunkMesher.CRACKED).
+int crack_level(float green) {
+	return green < 0.42 ? 1 : (green < 0.58 ? 2 : 3);
+}
+
 void fragment() {
+	// Whole already, up to 2^24 (flag 512 is over 2^23, where adding a half rounds an odd
+	// word up to the next even one, the next material: see packed.y below).
+	int a = int(round(packed.x));
+	int code = a % 64;
+	int flag = a / 16384;
+	int tile = code == NO_MATERIAL ? NONE
+		: code * 3 + ((flag & 1) != 0 ? 1 : (world_normal.y < -0.5 ? 2 : 0));
 	// Cut levels still cast their shadows, so caves and rooms stay in the dark.
 	// A face counts as the cell it closes (see layer_alpha): a hair inside it.
-	vec3 own = layer_view.x > 0.5 ? world_pos - world_normal * 0.01 : world_pos;
-	bool cut = cut_hides(own, floor(grid_plane(world_pos) * TEXELS));
-	// Where the layers leave out a face with rock behind it, the rock's section shows.
+	bool layers = layer_view.x > 0.5;
+	vec3 own = layers ? world_pos - world_normal * 0.01 : world_pos;
+	bool cut = !IN_SHADOW_PASS && cut_hides(own, floor(grid_plane(world_pos) * TEXELS));
+	// What stands or hangs in the player's room is no part of what the layers open (layer_keeps); a light was asked
+	// for as a whole in vertex().
+	if (cut && layers && tile == NONE && (flag & (ROOM_VOXEL | LIGHT_VOXEL)) != 0) {
+		cut = (flag & LIGHT_VOXEL) == 0 && !layer_keeps(own, false);
+	}
+	// Where the layers leave out a face with rock behind it, the rock's section shows: the rock's own faces alone, a
+	// thing stands in an open cell (its texels left out were painted black over the wall kept behind it).
 	bool fill = false;
-	if (!IN_SHADOW_PASS && cut) {
-		fill = layer_view.x > 0.5 && layer_fills(own, floor(grid_plane(world_pos) * TEXELS));
+	if (cut) {
+		fill = layers && tile != NONE && layer_fills(own, floor(grid_plane(world_pos) * TEXELS));
 		if (!fill) {
 			discard;
 		}
@@ -702,13 +1281,6 @@ void fragment() {
 			discard;
 		}
 	}
-	// Whole already, up to 2^24 (flag 512 is over 2^23, where adding a half rounds an odd
-	// word up to the next even one, the next material: see packed.y below).
-	int a = int(round(packed.x));
-	int code = a % 64;
-	int flag = a / 16384;
-	int tile = code == NO_MATERIAL ? NONE
-		: code * 3 + ((flag & 1) != 0 ? 1 : (world_normal.y < -0.5 ? 2 : 0));
 	// Glass (a voxel with flag 32, VoxelModel.glass: a greenhouse's panes) keeps only GLASS_SHOWN
 	// of its texels, in a fixed pattern of the picture's pixels, so every pane before and behind
 	// leaves out the same ones and what it covers shows through; the sun's light passes.
@@ -717,7 +1289,8 @@ void fragment() {
 	}
 	// A built cell's faces (ChunkMesher.BUILT_BLUE) and the things of voxels (placed, dropped)
 	// go above the build mode's cut of the floors; natural ground and snow drifts stay.
-	bool built = tile != NONE ? COLOR.b < 0.05 : !is_drift(packed.x, UV);
+	bool built = tile != NONE ? COLOR.b < 0.3 : !is_drift(packed.x, UV);
+	bool bark = tile != NONE && !built && (material_bits[tile / 3] & TRUNK) != 0;
 	if (!IN_SHADOW_PASS && built && above_build_cut(own)) {
 		discard;
 	}
@@ -735,21 +1308,15 @@ void fragment() {
 		}
 	}
 	int edges = (a / 64) % 256;
-	int last = int(CELL_TEXELS) - 1;
-	ivec2 t = clamp(ivec2(floor(UV * CELL_TEXELS)), ivec2(0), ivec2(last));
-	// Texel distance to the N, S, W, E edges of the face.
-	int dist[4] = int[](t.y, last - t.y, t.x, last - t.x);
+	// A top by a trunk or a log carries where its bark is over its place on the cell (WoodShade).
+	bool by_wood = tile != NONE && UV.y > 3.0;
+	ivec2 wood = by_wood ? ivec2(floor(UV * 0.5)) : ivec2(0);
+	vec2 uv = by_wood ? UV - 2.0 * vec2(wood) - 0.5 : UV;
+	ivec2 t = clamp(ivec2(floor(uv * CELL_TEXELS)), ivec2(0), ivec2(int(CELL_TEXELS) - 1));
 	// A cracked built block (building decay, ChunkMesher.CRACKED: green at half on a tile
 	// face) keeps its tile's colours; its cracks are drawn over them (crack_mark).
 	bool cracked = tile != NONE && COLOR.r > 0.9 && COLOR.g > 0.2 && COLOR.g < 0.8;
-	int crack_steps = cracked ? (COLOR.g < 0.42 ? 1 : (COLOR.g < 0.58 ? 2 : 3)) : 0;
-	// A built block's wear, 0 new .. 1 fully worn (ChunkMesher.wear_alpha), and the age its marks
-	// of wear are drawn at (wear_mark): a crack's steps wear it more; a road laid into the
-	// ground (not built) keeps no day and the age of a third worn.
-	bool aged = tile != NONE && built;
-	float worn = aged ? clamp((1.0 - COLOR.a) * 2.0, 0.0, 1.0) : 1.0 / 3.0;
-	float age = max(worn * 1.5 - 0.5, cracked ? 0.55 + 0.15 * float(crack_steps) : -1.0);
-	vec3 col = cracked ? vec3(1.0) : (tile != NONE && built ? COLOR.rgg : COLOR.rgb);
+	vec3 col = tile == NONE ? COLOR.rgb : vec3(1.0);
 	// The steep middle of a curved slope still counts as its top.
 	bool top = world_normal.y > 0.5 || (flag == 4 && tile != NONE && tile % 3 == 0);
 	// The dark caps of the cut (see ChunkMesher.build_cap) are cross-sections, not
@@ -778,14 +1345,18 @@ void fragment() {
 		tp.x += heat_wobble(floor(tp.xz * TEXELS), game_time) / TEXELS;
 	}
 	vec2 wt = floor(tp.xz * TEXELS);
-	float warm = warm_spot(world_pos, hash12(wt + 41.0));
 	// The tile drawn here: this face's, or a neighbour's spilling over the edge.
 	int pick = tile;
 	// The brightness of the material's texel drawn here and of the one above it in its
 	// texture, for relief_deep.
 	float tex_lum = 1.0;
 	float tex_up = 1.0;
+	// A cracked block's cracks (crack_mark), drawn over its edges' lines as well.
+	float cracks = 1.0;
 	if (tile != NONE) {
+		// The ore here (ore_kind), and how far in from the edge of its deposit, in texels (below 0: that of the cell beside).
+		int ore = ore_kind(tile / 3);
+		float ore_deep = 9.0;
 		if (top) {
 			// The neighbour with the higher priority spills 1..3 texels over the edge.
 			// The word runs up to 2^24, where a float holds whole numbers only: adding a
@@ -805,15 +1376,28 @@ void fragment() {
 				if (nc == NO_MATERIAL) {
 					continue;
 				}
+				int dist = edge_distance(t, e);
+				// An ore thins out toward the edge of its deposit and past it into the rock beside (ore_over).
+				int near_ore = ore_kind(nc);
+				if (ore != 0 && ore_deep >= 0.0 && near_ore != ore) {
+					ore_deep = min(ore_deep, float(dist));
+				}
+				if (near_ore != 0) {
+					if (own > 0 && own < (material_bits[nc] & PRIORITY_MASK) && dist < ORE_REACH && (ore == 0 || ore_deep < -1.0 - float(dist))) {
+						ore = near_ore;
+						ore_deep = -1.0 - float(dist);
+					}
+					continue;
+				}
 				// A boundary with a material that frays (salt) goes ragged both ways: the
 				// texels of the other side reach in up to `fray` texels, in lumps of two
 				// and single ones, thinner farther in, whoever lies over whom.
 				int fray = max((material_bits[tile / 3] >> FRAY_SHIFT) & 7, (material_bits[nc] >> FRAY_SHIFT) & 7);
 				// (Air is never a neighbour's top.)
-				if (fray > 0 && nc != tile / 3 && nc != 0 && !cap && dist[e] < fray) {
+				if (fray > 0 && nc != tile / 3 && nc != 0 && !cap && dist < fray) {
 					float lump = hash12(floor(wt * 0.5) + vec2(float(e) * 7.0, 211.0)) * 0.6
 						+ hash12(wt + vec2(97.0, float(e) * 5.0)) * 0.4;
-					if (lump < (1.0 - float(dist[e]) / float(fray)) * 0.6) {
+					if (lump < (1.0 - float(dist) / float(fray)) * 0.6) {
 						pick = nc * 3;
 						continue;
 					}
@@ -830,7 +1414,7 @@ void fragment() {
 						+ (hash12(wt + vec2(31.0, 7.0)) - 0.5) * 1.2;
 					int pn = material_bits[nc] & PRIORITY_MASK;
 					float into = own >= pn ? -off : off;
-					if (float(dist[e]) < into) {
+					if (float(dist) < into) {
 						best = max(best, pn);
 						pick = nc * 3;
 					}
@@ -843,11 +1427,11 @@ void fragment() {
 				}
 				float along = e < 2 ? wt.x : wt.y;
 				float reach = 1.0 + floor(hash12(vec2(along, float(e))) * 2.0) + floor(hash12(vec2(floor(along / 3.0), 9.0)) * 2.0);
-				float near = CELL_TEXELS - float(dist[e]);
+				float near = CELL_TEXELS - float(dist);
 				if (slope) {
 					for (int f = 0; f < 4; f++) {
 						if (f != e && ((n >> (6 * f)) & 63) == nc) {
-							near += CELL_TEXELS - float(dist[f]);
+							near += CELL_TEXELS - float(edge_distance(t, f));
 						}
 					}
 				}
@@ -884,24 +1468,50 @@ void fragment() {
 					if (nc == NO_MATERIAL || nc == 0 || nc == tile / 3) {
 						continue;
 					}
+					int dist = edge_distance(t, e);
+					int near_ore = ore_kind(nc);
+					if (ore != 0 && ore_deep >= 0.0) {
+						ore_deep = min(ore_deep, float(dist));
+					}
+					if (near_ore != 0) {
+						if (dist < ORE_REACH && (ore == 0 || ore_deep < -1.0 - float(dist))) {
+							ore = near_ore;
+							ore_deep = -1.0 - float(dist);
+						}
+						continue;
+					}
 					int reach = (material_bits[nc] >> SIDE_FRAY_SHIFT) & 7;
-					if (dist[e] >= reach) {
+					if (dist >= reach) {
 						continue;
 					}
 					float lump = hash12(floor(st * 0.5) + vec2(float(e) * 7.0, 307.0)) * 0.55
 						+ hash12(st + vec2(131.0, float(e) * 5.0)) * 0.45;
-					if (lump < (1.0 - float(dist[e]) / float(reach)) * 0.7) {
+					if (lump < (1.0 - float(dist) / float(reach)) * 0.7) {
 						pick = nc * 3 + 1;
 					}
 				}
 			}
 		}
+		// Another ground over an ore hides it; an ore's own texels are the stone's, its metal comes over them.
+		ore = pick == tile && !cap ? ore : 0;
+		if (ore_kind(pick / 3) != 0) {
+			pick = STONE * 3 + pick % 3;
+		}
 		// A laid pattern (wear) keeps its tiles as drawn; the face's texel unwrapped (`face`)
 		// lays its marks of wear.
-		int wear = (material_bits[pick / 3] >> WEAR_SHIFT) & 3;
+		int wear = ((material_bits[pick / 3] >> WEAR_SHIFT) & 3) | ((material_bits[pick / 3] >> WEAR_HIGH) & 4);
 		vec2 face = floor(across * TEXELS);
 		ivec2 tm = ivec2(mod(face, TEXELS));
-		if (top && wear == 0) {
+		int marks = cap ? 0 : (material_bits[pick / 3] >> MARKS_SHIFT) & 31;
+		if (top && marks == MARKS_BED) {
+			// A bed's furrows run on from tile to tile, a stretch of one now and then a texel off its line.
+			vec2 f = vec2(0.0, floor(face.y / FURROW));
+			f.x = floor((face.x + f.y * 7.0) / FURROW_BEND);
+			float bend = hash12(f + 211.0);
+			face.y += bend < 0.09 ? 1.0 : (bend > 0.91 ? -1.0 : 0.0);
+			tm.y = int(mod(face.y, TEXELS));
+			tm.x = hash12(floor(world_pos.xz) + 71.0) < 0.5 ? int(TEXELS) - 1 - tm.x : tm.x;
+		} else if (top && wear == 0) {
 			tm = tile_mirror(tm, floor(world_pos.xz));
 		}
 		// The cut of a tree's trunk (its end grain, TrunkMesher: vertex alpha under 1) is
@@ -932,6 +1542,28 @@ void fragment() {
 		// A cap of the cut shows the inside of the cells it cuts: soil, not turf.
 		if (top && pick == GRASS * 3 && (cap || bare_ground(gp.xz) > 0.5)) {
 			pick = DIRT * 3;
+			marks = cap ? 0 : (material_bits[DIRT] >> MARKS_SHIFT) & 31;
+		}
+		// Natural ground: layers on its walls, marks on walls and tops.
+		bool wall = pick % 3 == 1 && !top;
+		marks = wall && marks == MARKS_BED ? MARKS_SOIL : marks;
+		// What lies over the ground's own texel (ground_marks, ore_over), looked up before it: a colour or a factor.
+		vec4 over = vec4(1.0, 1.0, 1.0, 0.0);
+		bool strewn = marks != 0 && (wall || (top && pick % 3 == 0));
+		if (strewn || ore != 0) {
+			// The place they lie by, in texels: on the face of a wall, on a top on the level under it (a slope's patterns go by
+			// its bands), a bed's with its furrows.
+			vec2 w = !top || marks == MARKS_BED ? face + 0.5 : (slanted ? world_pos.xz + 1.0 / (32.0 * TEXELS) : tp.xz) * TEXELS;
+			if (strewn) {
+				over = ground_marks(marks, wall, w, world_pos, world_normal);
+			}
+			if (ore != 0 && pick % 3 != 2) {
+				over = ore_over(over, ore, !top, w, ore_deep, world_pos.xz);
+			}
+		}
+		if (strewn && wall) {
+			vec3 layer = wall_layer(marks, tp, face, tm);
+			over.rgb *= over.a > 0.5 ? vec3(1.0) : layer;
 		}
 		vec3 texel_col = tile_texel(pick, tm);
 		tex_lum = dot(texel_col, vec3(1.0 / 3.0));
@@ -939,43 +1571,75 @@ void fragment() {
 		if (relief_deep(pick / 3) > 0.0 || (hoarfrost > 0.0 && top && pick % 3 == 0)) {
 			tex_up = dot(tile_texel(pick, ivec2(tm.x, (tm.y + int(TEXELS) - 1) % int(TEXELS))), vec3(1.0 / 3.0));
 		}
-		vec3 base_col = col;
-		col *= texel_col;
-		if ((wear != 0 || cracked) && !cap) {
-			// The face's plane: its normal's axis and how far along it, so each face of a
-			// house has marks of its own and they run on across its cells.
-			vec3 an = abs(world_normal);
-			float plane = an.y > 0.5 ? floor(world_pos.y / CELL + 0.5) : floor(dot(world_pos, sign(world_normal) * step(0.5, an)) / CELL + 0.5);
-			float salt = plane * 1.37 + dot(sign(world_normal), vec3(3.1, 5.3, 7.7));
-			float deep = max(relief_deep(pick / 3), 0.3);
-			bool joint = tex_lum < deep;
-			bool under = !joint && dot(tile_texel(pick, ivec2(tm.x, (tm.y + int(TEXELS) - 1) % int(TEXELS))), vec3(1.0 / 3.0)) < deep;
-			col *= wear_mark(wear != 0 ? wear : WEAR_STONE, face, salt, joint, under, age);
-			// An old block is weathered: greyer and a shade darker.
-			float weathered = aged ? max(worn, cracked ? 1.0 : 0.0) : 0.0;
-			col = mix(col, vec3(dot(col, vec3(1.0 / 3.0))), 0.22 * weathered) * (1.0 - 0.07 * weathered);
-			// Now and then a cell's face of a laid pattern has a crack of building decay's
-			// (fewer in wood), more of them as it wears; a cracked block has its own (below).
-			float split = hash13(floor(world_pos / CELL - world_normal * 0.1) + world_normal * 5.3 + 19.0);
-			if (!cracked && split < (wear == WEAR_WOOD ? 0.03 : 0.06) * (aged ? worn : 1.0)) {
-				col *= mix(crack_mark(t, world_pos, world_normal, 1), 1.0, 0.3);
-			}
-		}
-		// The biome's colour of the ground (see biome_tint); the sides of turf are mostly
-		// the soil under it and keep their colour.
-		if (pick % 3 == 0 || pick / 3 != GRASS) {
-			col *= biome_tint(pick / 3, gp.xz);
-		}
-		if (pick == GRASS * 3) {
-			col = wither(col * grass_tint * grass_variation(gp.xz));
-		} else if (top && pick % 3 == 0 && !cap) {
-			col *= ground_variety(pick / 3, gp.xz, wt);
-		}
 		if ((material_bits[pick / 3] & MOLTEN) != 0 && !cap) {
-			col = base_col * molten_color(floor(across * TEXELS) / TEXELS, game_time, !top);
+			// (In place of its texture and all that lies on other ground.)
+			col = (cracked ? vec3(1.0) : COLOR.rgg) * molten_color(floor(across * TEXELS) / TEXELS, game_time, !top);
+		} else {
+			// (Nothing over the turf hanging down a wall.)
+			if (wall && (marks == MARKS_TURF || marks == MARKS_MOSS) && texel_col.g >= texel_col.r) {
+				over = vec4(1.0, 1.0, 1.0, 0.0);
+			}
+			bool own_color = over.a > 0.5;
+			bool metal = over.a > ORE_METAL - 0.5;
+			texel_col = own_color ? over.rgb : texel_col * over.rgb;
+			col = (cracked ? vec3(1.0) : (bark ? COLOR.rgb : COLOR.rgg)) * texel_col;
+			if (built && (material_bits[pick / 3] & TRUNK) != 0) {
+				// Each log its own tone: a round of rings, a stretch of bark two cells wide.
+				col *= mix(0.89, 1.06, hash12(floor(vec2(face.x, top ? face.y : 0.0) / TEXELS) + floor(top ? world_pos.y : dot(world_pos.xz, abs(world_normal.xz))) * 7.3 + 5.0));
+			}
+			if ((wear != 0 || cracked) && !cap) {
+				// A built block's wear, 0 new .. 1 fully worn (ChunkMesher.wear_alpha), and the age its marks
+				// of wear are drawn at (wear_mark): a crack's steps wear it more; a road laid into the
+				// ground (not built) keeps no day and the age of a third worn.
+				float worn = built ? clamp((1.0 - COLOR.a) * 2.0, 0.0, 1.0) : 1.0 / 3.0;
+				float age = max(worn * 1.5 - 0.5, cracked ? 0.55 + 0.15 * float(crack_level(COLOR.g)) : -1.0);
+				// The face's plane: its normal's axis and how far along it, so each face of a
+				// house has marks of its own and they run on across its cells.
+				vec3 an = abs(world_normal);
+				float plane = an.y > 0.5 ? floor(world_pos.y / CELL + 0.5) : floor(dot(world_pos, sign(world_normal) * step(0.5, an)) / CELL + 0.5);
+				float salt = plane * 1.37 + dot(sign(world_normal), vec3(3.1, 5.3, 7.7));
+				float deep = max(relief_deep(pick / 3), 0.3);
+				bool joint = tex_lum < deep;
+				bool under = !joint && dot(tile_texel(pick, ivec2(tm.x, (tm.y + int(TEXELS) - 1) % int(TEXELS))), vec3(1.0 / 3.0)) < deep;
+				col *= wear_mark(wear != 0 ? wear : WEAR_STONE, face, salt, !top, joint, under, age);
+				// An old block is weathered: greyer and a shade darker.
+				float weathered = built ? max(worn, cracked ? 1.0 : 0.0) : 0.0;
+				col = mix(col, vec3(dot(col, vec3(1.0 / 3.0))), 0.22 * weathered) * (1.0 - 0.07 * weathered);
+				// A cracked block's cracks; now and then a cell's face of a laid pattern has a crack of
+				// building decay's too (fewer in wood), more of them as it wears.
+				float split = hash13(floor(world_pos / CELL - world_normal * 0.1) + world_normal * 5.3 + 19.0);
+				if (cracked || wear != WEAR_METAL && split < (wear == WEAR_WOOD ? 0.03 : 0.06) * (built ? worn : 1.0)) {
+					cracks = crack_mark(t, world_pos, world_normal, cracked ? crack_level(COLOR.g) : 1);
+					col *= cracked ? 1.0 : mix(cracks, 1.0, 0.3);
+				}
+			}
+			// The biome's colour of the ground (see biome_tint); the sides of turf are mostly
+			// the soil under it and keep their colour, and so does a stone lying on turf.
+			bool turf = pick == GRASS * 3;
+			if ((pick % 3 == 0 || pick / 3 != GRASS) && !(turf && own_color) && !metal) {
+				col *= biome_tint(pick / 3, gp.xz);
+			}
+			if (turf) {
+				if (!own_color) {
+					col = wither(col * grass_tint * grass_variation(gp.xz));
+				}
+			} else if (top && pick % 3 == 0 && !cap && !metal) {
+				col *= ground_variety(pick / 3, gp.xz, wt);
+			}
+			// (No moss grows on an ore.)
+			pick = over.a < -0.5 || over.a > 1.5 ? tile : pick;
 		}
 	} else if ((flag & 1) != 0) {
 		col *= foliage_tint;
+	} else if (built) {
+		// A voxel of wood or iron of a thing set down (VoxelBoards): the half every other has is no board.
+		int board = int(COLOR.a * 255.0 + 0.5);
+		vec2 number = floor((vec2(length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz)) * TEXELS - 1.0) * THING_NUMBER + 0.5);
+		if ((board == 1 || board > 64 && board != 127 && board != 128) && number.x > 0.5) {
+			vec3 foot = MODEL_MATRIX[3].xyz;
+			col = board_look(col, board, (world_pos - foot) * TEXELS, normalize(world_normal), hash13(vec3(floor(foot.xz * 8.0 + 0.5), number.y) + 17.0),
+				min((number.x - 1.0) / WEAR_STEPS, 1.0), !roofed(world_pos.xz, ceil(world_pos.y / CELL - 0.01) * CELL));
+		}
 	}
 	// Edge shading: a light rim on convex edges, a dark outline where the face meets
 	// something farther away, a soft contact shadow in inner corners. On tops the
@@ -991,13 +1655,13 @@ void fragment() {
 	vec2 nh = world_normal.xz;
 	bool square = abs(nh.x) > 0.9 || abs(nh.y) > 0.9;
 	vec2 east = square ? (abs(nh.y) > 0.9 ? vec2(1.0, 0.0) : vec2(0.0, 1.0)) : vec2(nh.y, -nh.x);
-	float ao = 1.0;
 	// The edges' lines as a multiplier and an addend of the colour, and the same for snow
 	// over the face (applied with it below).
 	vec3 em = vec3(1.0);
 	vec3 ea = vec3(0.0);
 	vec3 sm = vec3(1.0);
 	vec3 sa = vec3(0.0);
+	int line = 0;
 	for (int e = 0; e < 4; e++) {
 		int code = (edges >> (2 * e)) & 3;
 		if (top && (code == 1 || code == 2)) {
@@ -1007,34 +1671,53 @@ void fragment() {
 			vec2 beyond = square ? side : normalize(nh + side);
 			code = dot(beyond, view_up) > -0.05 ? (dot(beyond, light_side) > 0.1 ? 1 : 2) : 0;
 		}
-		edge_tone(code, dist[e], top, em, ea, sm, sa, ao);
+		line = max(line, edge_line(code, edge_distance(t, e), top));
 	}
-	if (top && tile != NONE && (flag & 12) == 0 && (flag & 432) != 0) {
-		// A cell rising at a corner of this top, open on both sides of it (the outer corner of
-		// a wall, ChunkMesher._top_corners: bits 16 NW, 32 NE, 128 SW, 256 SE): the contact
-		// shadow round that corner, by the texel distance from it.
-		for (int k = 0; k < 4; k++) {
-			if ((flag & (k < 2 ? 16 << k : 128 << (k - 2))) != 0) {
-				vec2 off = vec2(float((k & 1) != 0 ? last - t.x : t.x), float((k & 2) != 0 ? last - t.y : t.y));
-				edge_tone(3, int(floor(length(off + 0.5))), true, em, ea, sm, sa, ao);
-			}
-		}
-	}
+	int under = -1;
 	if ((flag & 8) != 0) {
 		// Texel distance to the diagonal across corner k (see MeshFaces.corner_curve),
 		// counted on the face, positive away from the corner.
 		int k = (flag >> 4) & 3;
-		// Flag 512: straight whatever the material (a diagonal going on, see
-		// MeshFaces.DIAG_STRAIGHT).
-		int dd = corner_distance(t, k, (flag & 512) != 0 ? 0 : corner_shapes[tile / 3]);
-		dd = (flag & 64) != 0 ? -dd : dd;
 		int code = (flag >> 7) & 3;
-		if (top && (code == 1 || code == 2)) {
-			vec2 across = corner_out(k) * ((flag & 64) != 0 ? -1.0 : 1.0);
-			code = dot(across, light_side) > 0.1 ? 1 : 2;
+		if (code == 3) {
+			under = k;
+		} else {
+			// Flag 512: straight whatever the material (a diagonal going on, see
+			// MeshFaces.DIAG_STRAIGHT).
+			int dd = corner_distance(t, k, (flag & 512) != 0 ? 0 : corner_shapes[tile / 3]);
+			dd = (flag & 64) != 0 ? -dd : dd;
+			if (top && code != 0) {
+				vec2 across = corner_out(k) * ((flag & 64) != 0 ? -1.0 : 1.0);
+				code = dot(across, light_side) > 0.1 ? 1 : 2;
+			}
+			line = max(line, edge_line(code, dd, top));
 		}
-		// The diagonal's outline is a top's whatever the face (as before: 0.45).
-		edge_tone(code, dd, true, em, ea, sm, sa, ao);
+	}
+	edge_tone(line, top, em, ea, sm, sa);
+	// The contact shadow, by the code the face carries in its colour's blue (MeshFaces.shaded).
+	float ao = 1.0;
+	int walls = edges & (edges >> 1) & 0x55;
+	int shade = tile == NONE || bark || cap ? 0 : int((built ? COLOR.b : 1.0 - COLOR.b) * 255.0 + 0.5) & 63;
+	vec2 contact = vec2(1.0, NO_CREASE);
+	if (walls != 0 || shade != 0 || under >= 0) {
+		contact = contact_shadow(vec2(t) + 0.5, walls, shade, top, under);
+	}
+	// ...and round a trunk's bark, along a log's (WoodShade).
+	if (by_wood) {
+		float gap = max(wood_gap(wood, vec2(t) + 0.5), 0.0);
+		contact = vec2(contact.x * contact_tone(vec4(gap)).x, min(contact.y, gap));
+	}
+	if (contact.x < 1.0) {
+		ao = 1.0 - CONTACT_SKY * pow(clamp(1.0 - floor(contact.y) / CONTACT_REACH, 0.0, 1.0), 1.7);
+		if (line == LINE_DARK) {
+			// An outline goes on through it as dark as it is, not darker (near black), nor lighter than what is beside it.
+			vec3 own = min(em, vec3(contact.x));
+			ao = min(ao * contact.x / own.x, 1.0);
+			em = own;
+		} else {
+			em *= contact.x;
+			ea *= contact.x;
+		}
 	}
 	col = col * em + ea;
 	// Snow covers whole texels on upward faces and a fringe on top of walls, all year
@@ -1051,7 +1734,7 @@ void fragment() {
 	float peak = built ? 0.0 : clamp((world_pos.y - snow_line) / (2.0 * CELL), 0.0, 1.0);
 	if (peak > 0.0) {
 		// None in a hot land, thinning out towards it (Chunk.frost).
-		peak *= texture(biome_map, (floor(world_pos.xz / CELL) + 0.5) * CELL / wrap_size).g;
+		peak *= land_of(floor(world_pos.xz / CELL)).g;
 	}
 	// No snow on the top of a trunk inside its crown (a dark cap, see TrunkMesher).
 	bool crowned = cap && (material_bits[tile / 3] & TRUNK) != 0;
@@ -1061,7 +1744,7 @@ void fragment() {
 	// Looked up only where snow or hoarfrost could lie at all.
 	bool hot = tile != NONE && ((material_bits[tile / 3] >> GLOW_SHIFT) & 15) != 0;
 	if (!hot && (peak > 0.0 || snow_amount > 0.0 || hoarfrost > 0.0)) {
-		float hot_near = texture(biome_map, (floor(world_pos.xz / CELL) + 0.5) * CELL / wrap_size).b;
+		float hot_near = land_of(floor(world_pos.xz / CELL)).b;
 		hot = hot_near > 0.0 && hash12(floor(tp.xz * TEXELS) + 83.0) * 0.9 + 0.05 < hot_near;
 	}
 	// Snow stops at the edge of a roof in a dithered rim (roof_rim), not along the
@@ -1073,6 +1756,7 @@ void fragment() {
 	// The roof over a fire burning under it (roof_fire) shows small bare spots where its
 	// warmth comes through (roof_thaw), the snow and the hoarfrost gone, instead of the
 	// circle a fire melts round it.
+	float warm = warm_spot(world_pos, hash12(wt + 41.0));
 	float melt = warm;
 	bool thawed = false;
 	if (built && top && (snow_amount > 0.0 || hoarfrost > 0.0)) {
@@ -1094,17 +1778,16 @@ void fragment() {
 	// texels, along the tops beside that were not picked, so a picked patch is not cut
 	// out in squares.
 	if (cracked) {
-		col *= crack_mark(t, world_pos, world_normal, crack_steps);
+		col *= cracks;
 	}
 	bool moss = built || COLOR.a > 0.97;
 	if (!moss && top && tile == 3 * 3) {
 		int around = int(COLOR.a * 16.0 + 0.5);
 		ivec2 lt = ivec2(mod(wt, CELL_TEXELS));
-		int in_cell[4] = int[](lt.y, last - lt.y, lt.x, last - lt.x);
 		for (int e = 0; e < 4; e++) {
 			float along = e < 2 ? wt.x : wt.y;
 			float reach = floor(hash12(vec2(along, float(e) + 23.0)) * 1.6) + floor(hash12(vec2(floor(along / 2.0), float(e) + 29.0)) * 2.4);
-			moss = moss || ((around >> e) & 1) == 0 && float(in_cell[e]) < reach;
+			moss = moss || ((around >> e) & 1) == 0 && float(edge_distance(lt, e)) < reach;
 		}
 	}
 	if (top && pick == 3 * 3 && !cap && moss && warm < 0.5 && ground_patch(gp.xz + 7.0, 21.0) > 0.66 + (h - 0.5) * 0.1) {
@@ -1118,7 +1801,7 @@ void fragment() {
 	if (top && !cap && !roof && tile != NONE && leaf_litter > 0.0) {
 		float l = hash12(texel.xz + 41.0);
 		float heap = ground_patch(gp.xz, 11.0);
-		float cover = texture(roof_map_soft, (texel.xz + 0.5) / TEXELS / wrap_size).g;
+		float cover = crown_cover((texel.xz + 0.5) / TEXELS);
 		float edge = smoothstep(0.2, 0.7, cover + (hash12(texel.xz + 59.0) - 0.5) * 0.35 + (heap - 0.5) * 0.4);
 		if (l < leaf_litter * (0.15 + 0.5 * heap) * edge) {
 			float tone = fract(l * 37.1);
@@ -1141,7 +1824,7 @@ void fragment() {
 			int rim = 99;
 			for (int e = 0; e < 4; e++) {
 				int c = (edges >> (2 * e)) & 3;
-				rim = c == 1 || c == 2 ? min(rim, dist[e]) : rim;
+				rim = c == 1 || c == 2 ? min(rim, edge_distance(t, e)) : rim;
 			}
 			frost = rim == 0 ? 1.25 : (rim == 1 ? 0.45 : 0.0);
 			// On built tops with courses (roof tiles, paving) along the edge of each course.
@@ -1183,10 +1866,18 @@ void fragment() {
 			col = mix(col, snow_color(gp.xz, wt) * SNOW_OUTLINE, SNOW_FOOT);
 		}
 	}
+	// What lies on the snow of open ground or shows through it: the wind's ripples, hollows, tips of grass.
+	vec4 snow_mark = vec4(1.0, 1.0, 1.0, 0.0);
+	if (snow > 0.0 && top && tile != NONE && !built && !cap) {
+		snow_mark = ground_marks(MARKS_SNOWFALL, false, (slanted ? world_pos.xz + 1.0 / (32.0 * TEXELS) : tp.xz) * TEXELS, world_pos, world_normal);
+		snow_mark.rgb *= snow_mark.a > 0.5 ? 1.0 : snow_ridges(wt);
+	}
 	glint = 0.0;
-	snow_lit = snow * snow_sun;
-	if (snow > 0.0) {
-		col = mix(col, snow_color(gp.xz, wt) * sm + sa, snow);
+	snow_lit = snow_mark.a > 0.5 ? 0.0 : snow * snow_sun;
+	if (snow_mark.a > 0.5) {
+		col = snow_mark.rgb;
+	} else if (snow > 0.0) {
+		col = mix(col, snow_color(gp.xz, wt) * sm + sa, snow) * (snow_mark.g < 1.0 ? snow_shade(snow_mark.g, snow_sun) : snow_mark.rgb);
 		float deep_line = top && pick != NONE && pick % 3 == 0 ? relief_deep(pick / 3) : 0.0;
 		if (tex_lum < deep_line || tex_up < deep_line) {
 			// Deep snow (a patch) fills a line in long gaps, single texels drop out too;
@@ -1234,7 +1925,7 @@ void fragment() {
 	}
 	// Only a drift: the foot's shade below fell on every thing of voxels too (their UV is
 	// zero, far off a drift's middle), dithering a placed or held thing turquoise in sun.
-	drift_lean = vec3(0.0);
+	drift_lean = tile == NONE && (flag & CONTOUR) != 0 ? vec3(UV.x, packed.y, UV.y) : vec3(0.0);
 	if (is_drift(packed.x, UV)) {
 		// A snowdrift's relief is a soft shade baked into its vertex alpha, halved.
 		// In clear sun its shaded side goes turquoise blue like the snow's other shades.
@@ -1401,7 +2092,17 @@ void light() {
 				sun_att = 0.0;
 			}
 		}
-		vec3 lit = toon_light(NORMAL, to_light, LIGHT_COLOR, sun_att, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
+		// The contour takes a torch's or a fire's light as the better lit of the two faces at its edge; `gleam`: how far
+		// the unseen one is turned to it.
+		vec3 n = NORMAL;
+		float gleam = 0.0;
+		if (!LIGHT_IS_DIRECTIONAL && drift_lean.y > 1.5) {
+			vec3 back = (VIEW_MATRIX * vec4(drift_lean.x, 0.0, drift_lean.z, 0.0)).xyz;
+			n = drift_lean.y > 2.5 ? (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz : NORMAL;
+			gleam = dot(back, to_light);
+			n = gleam > dot(n, to_light) ? back : n;
+		}
+		vec3 lit = toon_light(n, to_light, LIGHT_COLOR, sun_att, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
 			light_stretch(INV_VIEW_MATRIX, LIGHT));
 		// Nor what a block stands between it and the light.
 		if (!LIGHT_IS_DIRECTIONAL && lit != vec3(0.0) && light_hidden(shear(world_pos),
@@ -1410,10 +2111,13 @@ void light() {
 		}
 		// A snowdrift's side turned from a torch or a fire in shade, the side toward it
 		// lit a little more (drift_lean; the user 2026-12-04).
-		if (!LIGHT_IS_DIRECTIONAL && drift_lean.y > 0.5 && lit != vec3(0.0)) {
+		if (!LIGHT_IS_DIRECTIONAL && drift_lean.y > 0.5 && drift_lean.y < 1.5 && lit != vec3(0.0)) {
 			vec2 way = (INV_VIEW_MATRIX * vec4(to_light, 0.0)).xz;
 			float toward = dot(drift_lean.xz, way / max(length(way), 0.001));
 			lit *= 1.0 + (toward > 0.0 ? DRIFT_LAMP_LIT * toward : DRIFT_LAMP_UNLIT * toward);
+		}
+		if (gleam > 0.0) {
+			lit *= mix(vec3(1.0), CONTOUR_OWN + CONTOUR_GLEAM / max(ALBEDO, vec3(0.002)), smoothstep(0.0, 0.5, gleam));
 		}
 		// Snow in clear sun: its shadows and the slopes turned from the sun get part of the
 		// way to the light of open flat ground (clouds' shadows still pass over it), the

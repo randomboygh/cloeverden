@@ -6,8 +6,9 @@ extends ScrollContainer
 ## asks waiting («Запросы»: invitations, askings to trade and challenges, as AskList's cards without their time), «Выйти из команды», every other
 ## player in the world (Team.roster, queue 2ж item 3) with «Пригласить» however far, «ждём
 ## ответа», «в команде» or «только от тех, кто рядом» (one who takes invitations only from
-## those near, the setting «Приглашения»), those invited who left still waiting, the server's rule of fighting players and the newcomer's protection
-## with «Снять защиту». No title: the tab names it. It follows game.team as it changes,
+## those near, the setting «Приглашения») and a small button at its row's end that hides them or shows them again
+## (Hidden; the hidden ones who are not in the world stand after the others), those invited who left still waiting, the server's rule of fighting players and the newcomer's protection
+## with «Снять защиту», and a button opening the server's card (Hud.open_server_card). No title: the tab names it. It follows game.team as it changes,
 ## scrolls when the screen is lower than it (InventoryWindow sets its height), its rows
 ## inset as the settings' (UiStyle.inset). `game` is the Main node.
 
@@ -16,6 +17,7 @@ const Kit := preload("res://src/client/ui/kit/kit.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 
 ## The least width of its buttons.
 const WIDTH := 200
@@ -40,7 +42,6 @@ func _init(g) -> void:
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 6)
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	Kit.one_streak(_box)
 	# The page ends at the window's frame: room under its last line too.
 	add_child(UiStyle.inset(_box, UiStyle.BAR_GAP))
 	DragScroll.attach(self)
@@ -48,6 +49,7 @@ func _init(g) -> void:
 
 func _ready() -> void:
 	game.team.changed.connect(refresh)
+	game.hidden.changed.connect(_on_hidden)
 	if game.get("trade") != null:
 		game.trade.changed.connect(refresh)
 
@@ -61,9 +63,7 @@ func full_height() -> float:
 func refresh() -> void:
 	if not is_visible_in_tree():
 		return
-	for c in _box.get_children():
-		_box.remove_child(c)
-		c.queue_free()
+	Kit.clear(_box)
 	var team = game.team
 	var me: int = game.link.my_id(-1)
 	# The asks waiting for an answer (invitations, askings to trade, challenges), as the cards over the game
@@ -92,7 +92,7 @@ func refresh() -> void:
 			if team.leads() and m[0] != me:
 				kick = team.kick.bind(m[0])
 				tags.append(Lang.t("[remove]"))
-			var b := _button(_box, str(m[1]), kick, " · ".join(tags))
+			var b := _button(_with_hide(m[0], str(m[1])) if game.hidden.has(m[0]) else _box, str(m[1]), kick, " · ".join(tags))
 			b.add_theme_color_override("font_color", UiStyle.TEAM)
 			b.add_theme_color_override("font_disabled_color", UiStyle.TEAM)
 			_stats(_box, m[0])
@@ -109,17 +109,24 @@ func refresh() -> void:
 		if mine.has(p[0]):
 			continue
 		listed[p[0]] = true
-		if waiting.has(p[0]):
-			_button(_box, str(p[1]), Callable(), Lang.t("[waiting_for_an_answer]"))
+		var row := _with_hide(p[0], str(p[1]))
+		if game.hidden.has(p[0]):
+			_button(row, str(p[1]), Callable(), Lang.t("[player_is_hidden]"))
+		elif waiting.has(p[0]):
+			_button(row, str(p[1]), Callable(), Lang.t("[waiting_for_an_answer]"))
 		elif p[2]:
-			_button(_box, str(p[1]), Callable(), Lang.t("[in_a_team]"))
+			_button(row, str(p[1]), Callable(), Lang.t("[in_a_team]"))
 		elif not p[3]:
-			_button(_box, str(p[1]), Callable(), Lang.t("[only_from_those_near]"))
+			_button(row, str(p[1]), Callable(), Lang.t("[only_from_those_near]"))
 		else:
-			_button(_box, str(p[1]), _invite.bind(p[0], str(p[1])), Lang.t("[invite]"))
+			_button(row, str(p[1]), _invite.bind(p[0], str(p[1])), Lang.t("[invite]"))
 		_stats(_box, p[0])
 	if listed.is_empty():
 		_box.add_child(UiStyle.label("[nobody_else_in_the_world]", UiStyle.MUTED))
+	# The hidden ones who are not in the world now can be shown again too.
+	for h: Array in game.hidden.list():
+		if not listed.has(h[0]) and not mine.has(h[0]):
+			_button(_with_hide(h[0], h[1]), h[1], Callable(), Lang.t("[hidden_not_in_the_game]"))
 	# One invited who has left the world since still waits for an answer.
 	for e: Array in team.sent_waiting():
 		if listed.has(e[0]):
@@ -132,6 +139,7 @@ func refresh() -> void:
 	if team.protected > 0 and team.pvp != "off":
 		_box.add_child(UiStyle.label(Lang.f("[newcomer_protection_min_more]", [team.protected]), UiStyle.MUTED))
 		_button(_box, "[drop_the_protection]", team.give_up_protection)
+	NewsMarks.watch(_button(_box, "[server_rules_and_message]", hud.open_server_card if hud != null else Callable()), "team/server_rules")
 	if on_layout.is_valid():
 		on_layout.call_deferred()
 
@@ -182,6 +190,33 @@ static func stats_text(st: Array) -> String:
 	return Lang.f("[player_stats]", [st[0], st[1], st[2]])
 
 
+func _on_hidden(_id: int) -> void:
+	refresh()
+
+
+## A row of the page for player `id` named `name`: room for its button and, at the end, the one that hides them or shows
+## them again (toggle_hidden).
+func _with_hide(id: int, name: String) -> HBoxContainer:
+	var row := Kit.row(4)
+	var off: bool = game.hidden.has(id)
+	var b := Kit.icon_button("hidden" if off else "chat", "[show_player_again]" if off else "[hide_player]",
+		toggle_hidden.bind(game, id, name), Kit.BUTTON_H)
+	row.add_child(b)
+	_box.add_child(row)
+	return row
+
+
+## Hides player `id` named `name` (Hidden) or shows them again, and says what that does.
+static func toggle_hidden(g, id: int, name: String) -> void:
+	var off: bool = g.hidden.has(id)
+	if off:
+		g.hidden.show(id)
+	else:
+		g.hidden.hide(id, name)
+	if g.hud != null:
+		g.hud.toast(Lang.line("[player_shown_again]" if off else "[player_hidden]", [name]))
+
+
 ## Invites player `id` named `name` (the list's row), saying so.
 func _invite(id: int, name: String) -> void:
 	game.team.invite(id)
@@ -207,4 +242,8 @@ func _button(parent: Node, text: String, action: Callable, tag := "", width := W
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(l)
 	parent.add_child(b)
+	if parent is HBoxContainer:
+		# Before the small button at the row's end (_with_hide).
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		parent.move_child(b, 0)
 	return b

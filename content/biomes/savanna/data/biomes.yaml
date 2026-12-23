@@ -5,10 +5,14 @@
 # which stone/clay shows through (instead of clay, the ground of field clay_as); dunes — by how many cells dunes raise the ground (dune noise).
 # trees — shares of species on the tree grid (the rest is empty), tree_chance — the chance of a tree at a grid node,
 # groves — the chance in groves (where forest noise is high); bushes — shares of bushes, bush_sparsity — one attempt
-# of a bush per that many cells (0 — none). spawn — the game can start here; sandstorms — instead of rain
+# of a bush per that many cells (0 — none). spawn — the game can start here;
+# start — a new world may start here by choice («Start» of «New world»), and how hard it is there: mild, cold (the nights ask for
+# a campfire), hot, frost; picture — the bundle's picture of its land for that page (tools/art/biomes); sandstorms — instead of rain
 # sandstorms. zone — the climate zone (polar, north, temperate, steppe, hot, tropic, mountain), a label
 # for the map and reports. color — the colour on the map. tints — the biome's ground and water colours instead of their own (by
-# the names of the top field and water: {sand: "#e6dcbe", water: "#4cc6bc"}). References to species and bushes are soft: without their bundle the share is empty.
+# the names of the top field and water: {sand: "#e6dcbe", water: "#4cc6bc"}). marks — what lies over its grass
+# and moss, so that they do not repeat: needles (with roots), leaves, dry (tussocks, bare crust), lichen (with stones); no field — none.
+# References to species and bushes are soft: without their bundle the share is empty.
 # Savanna: a hot window wetter than the desert (narrower than it, so it wins). Grass, sparse umbrella acacias,
 # here and there reddish clay shows through; dog rose and bushes. Acacia is a bundle of "Plants", the reference is soft.
 - id: savanna
@@ -22,4 +26,7 @@
   bushes: {plants:shrub: 0.8, plants:rosehip: 0.2}
   bush_sparsity: 260
   tints: {grass: "#a39a4a", water: "#6c9c86"}
+  marks: dry
+  start: hot
+  picture: picture.png
   color: "#c2b04a"

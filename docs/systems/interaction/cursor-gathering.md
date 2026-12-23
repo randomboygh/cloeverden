@@ -63,12 +63,12 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   has / food / nothing), «over the load», and the ids marked «Не подбирать» (`Settings.pickup_skip`, one list for every
   world; backlog 2л.2). The server's `pick_up_near` leaves those ids lying in every mode (a tap still takes them) and
   takes the list only as strings, at most `PICKUP_SKIP_MAX`, none longer than `PICKUP_SKIP_ID` (`requests_hands.gd`).
-  The bag's item menu toggles the mark (struck-through hand, lit while marked; a red cross on the cell,
+  The bag's switch of marks (`BagSwitches`) sets it (struck-through hand, lit while marked; a red cross on the cell,
   `HotbarSlot.skipped`); «Settings → Game → Pickup» lists the marked things with «Pick everything up again».
 - `src/client/game/character.gd` — the character's copy on the client; `who` for what the client reads from the
   rules itself (the cursor frame, hints). The rules over the world go on the server, where `who` is
   `src/server/player.gd`.
-- `src/client/game/props.gd` — what lies on the ground and its flight into the bag (connected to the signals). What lies in a chunk is one mesh (`show_drops`); a thing taken up is folded away in it (its vertices put at one point, `_fold_taken`), the mesh is made again only when something new lies there.
+- `src/client/game/props.gd` — what lies on the ground and its flight into the bag (connected to the signals). What lies in a chunk is one mesh (`show_drops`, of the faces the placed things have, `PropMeshes.lying`); a thing taken up is folded away in it (its vertices put at one point, `_fold_taken`), the mesh is made again only when something new lies there.
   New things in a chunk are drawn when the neighbouring chunks in which the cells themselves changed have been
   rebuilt (`ChunkStreamer.edited`, they go first in the queue; neighbours touched only by an edge are not
   waited for; `drops_rebuilt` from `ChunkStreamer`, no longer than `DROPS_HOLD_MS`): the logs of a felled

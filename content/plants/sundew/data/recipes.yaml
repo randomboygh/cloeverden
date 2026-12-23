@@ -1,10 +1,10 @@
 # Glue of sundew leaves, boiled in a clay pot ("Tools", the potter's wheel; the pot stays in the bag) on the core's
-# campfire: the glue of "Materials" (bone glue) without bones.
+# campfire: the glue of "Materials" (bone glue) without bones, open at the same level.
 - id: bone_glue_from_sundew
   title: "[plants.recipes.bone_glue_from_sundew]"
   makes: materials:bone_glue
   skill: craft
-  level: 3
+  level: 8
   needs: {sundew: 6, resources:branch: 1}
   tools: [pot]
   at: core:campfire

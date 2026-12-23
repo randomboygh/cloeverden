@@ -3,8 +3,9 @@ extends RefCounted
 ## `user://server.cfg` (the window «Создать сервер» will write the same file, С5, so a
 ## server set up there starts from the terminal the same), then the user arguments of
 ## the command line over it: `godot --headless -- --server [--config <file>] [--port N]
-## [--world <folder>] [--seed N] [--players N] [--password <word>] [--name <title>]
-## [--autosave <seconds>] [--no-save] [--no-lan] [--pvp off|land|all] [--tunnel [--cloudflared <file>]]
+## [--world <folder>] [--seed N] [--players N] [--password <word>] [--name <title>] [--motd <text>]
+## [--autosave <seconds>] [--no-save] [--no-lan] [--pvp off|land|all] [--death nothing|bag|all]
+## [--cheats off|host|listed|all] [--tunnel [--cloudflared <file>]]
 ## [--real-weather] [--real-time] [--real-season] [--day-minutes N] [--season-days N] [--playtest [--minutes N] [--bots N] [--bot-logs <folder>]]`. The
 ## world is a folder of the game's own saves (WorldStore.root: a name under it, or a
 ## path), or the world of `seed_value` and `settings` (a new one when it has no save).
@@ -13,16 +14,27 @@ const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
+const Rules := preload("res://src/shared/game/rules.gd")
+const Motd := preload("res://src/shared/net/motd.gd")
+const Biomes := preload("res://src/shared/content/biomes.gd")
 
 const FILE := "user://server.cfg"
 ## Where read and write go when given no path: FILE, but server_test keeps its own.
 static var file := FILE
+## The settings file read last, where `keep` writes.
+var _read_from := ""
+## Who may cheat (`cheats`): nobody, the hosts, the hosts and the players named, everyone.
+const CHEATS := ["off", "host", "listed", "all"]
 ## Players a server takes at most, by default; the port by default.
 const PLAYERS := 8
 const PORT := Protocol.PORT
 
 ## The server's name, for the players.
 var title := Protocol.game_name()
+## The message of the day (Motd): the host's words to everyone who comes in, "" none.
+var motd := "":
+	set(v):
+		motd = Motd.clean(v)
 var port := PORT
 var max_players := PLAYERS
 ## The word a player must give to come in; "" asks none.
@@ -61,6 +73,11 @@ var real_weather := false
 ## Clock.real_season).
 var real_time := false
 var real_season := false
+## Who may use the switches of «Тестирование» here (Server.may_cheat): one of CHEATS, "off" as
+## the server comes; the players named for "listed" are kept with the world (Server.access).
+var cheats := "off":
+	set(v):
+		cheats = v if v in CHEATS else "off"
 ## A playtest server (.github/workflows/playtest.yml, PlaytestHost): every player may
 ## use «/test» (bots, an hour more, stop), it ends after `minutes` (0 never), and starts
 ## `bots` bots, their logs in `bot_logs` ("" for user://). Only from the command line.
@@ -78,16 +95,24 @@ var pvp: String:
 		return _pvp(str(rules.get("pvp", "land")))
 	set(v):
 		rules["pvp"] = _pvp(v)
+## What a death takes (Rules.death_loss, kept in `rules`): "nothing", "bag" or "all".
+var death_loss: String:
+	get:
+		return Rules.of(rules).death_loss
+	set(v):
+		rules["death_loss"] = Rules.of({"death_loss": v}).death_loss
 
 
 ## Reads `path` (a ConfigFile); a file that is not there leaves the defaults.
 func read(path := "") -> void:
 	if path == "":
 		path = file
+	_read_from = path
 	var cfg := ConfigFile.new()
 	if cfg.load(path) != OK:
 		return
 	title = str(cfg.get_value("server", "title", title))
+	motd = str(cfg.get_value("server", "motd", motd))
 	port = clampi(int(cfg.get_value("server", "port", port)), 1, 65535)
 	max_players = maxi(1, int(cfg.get_value("server", "players", max_players)))
 	password = str(cfg.get_value("server", "password", password))
@@ -102,10 +127,13 @@ func read(path := "") -> void:
 	real_season = bool(cfg.get_value("server", "real_season", real_season))
 	day_minutes = _day(float(cfg.get_value("server", "day_minutes", day_minutes)))
 	season_days = _season(float(cfg.get_value("server", "season_days", season_days)))
+	cheats = str(cfg.get_value("server", "cheats", cheats))
 	world = str(cfg.get_value("world", "folder", world))
 	seed_value = int(cfg.get_value("world", "seed", seed_value))
 	for k: String in settings:
-		settings[k] = int(cfg.get_value("world", k, settings[k]))
+		var v: Variant = cfg.get_value("world", k, settings[k])
+		# The biome the world starts in by its id, as a host writes it by hand («biomes:taiga»), or its number.
+		settings[k] = Biomes.number_of(v) if k == "start" and v is String and v.contains(":") else int(v)
 	var m: Variant = cfg.get_value("world", "mods", mods)
 	mods = Array(m) if m is Array or m is PackedStringArray else mods
 	if cfg.has_section("rules"):
@@ -119,6 +147,7 @@ func write(path := "") -> bool:
 		path = file
 	var cfg := ConfigFile.new()
 	cfg.set_value("server", "title", title)
+	cfg.set_value("server", "motd", motd)
 	cfg.set_value("server", "port", port)
 	cfg.set_value("server", "players", max_players)
 	cfg.set_value("server", "password", password)
@@ -133,6 +162,7 @@ func write(path := "") -> bool:
 	cfg.set_value("server", "real_season", real_season)
 	cfg.set_value("server", "day_minutes", day_minutes)
 	cfg.set_value("server", "season_days", season_days)
+	cfg.set_value("server", "cheats", cheats)
 	cfg.set_value("world", "folder", world)
 	cfg.set_value("world", "seed", seed_value)
 	for k: String in settings:
@@ -143,8 +173,22 @@ func write(path := "") -> bool:
 	return cfg.save(path) == OK
 
 
+## Writes the one setting `key` as it is now into the file the settings were read from, the rest
+## of it left as it stands: what a command changed while the server runs (Server.keep_setting),
+## without the arguments it was started with.
+func keep(key: String) -> bool:
+	var path := _read_from if _read_from != "" else file
+	var cfg := ConfigFile.new()
+	# A file that cannot be read is left as it is.
+	if FileAccess.file_exists(path) and cfg.load(path) != OK:
+		return false
+	cfg.set_value("server", key, get(key))
+	return cfg.save(path) == OK
+
+
 ## Takes the command line's user `args` (after `--`) over what was read; the settings
-## file named by `--config` is read first.
+## file named by `--config` is read first. A playtest server lets everyone cheat unless
+## `--cheats` says otherwise.
 func take_args(args: PackedStringArray) -> void:
 	var i := args.find("--config")
 	if i >= 0 and i + 1 < args.size():
@@ -165,6 +209,9 @@ func take_args(args: PackedStringArray) -> void:
 			"--name":
 				title = next
 				j += 1
+			"--motd":
+				motd = Motd.typed(next)
+				j += 1
 			"--world":
 				world = next
 				j += 1
@@ -180,6 +227,12 @@ func take_args(args: PackedStringArray) -> void:
 				j += 1
 			"--pvp":
 				pvp = _pvp(next)
+				j += 1
+			"--death":
+				death_loss = next
+				j += 1
+			"--cheats":
+				cheats = next
 				j += 1
 			"--no-save":
 				save = false
@@ -209,6 +262,8 @@ func take_args(args: PackedStringArray) -> void:
 				j += 1
 			"--playtest":
 				playtest = true
+				if not args.has("--cheats"):
+					cheats = "all"
 			"--minutes":
 				minutes = maxi(0, int(next))
 				j += 1

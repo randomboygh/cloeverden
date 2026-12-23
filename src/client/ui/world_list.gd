@@ -1,6 +1,6 @@
 extends "res://src/client/ui/kit/window.gd"
-## «Загрузить игру»: the saved worlds (see WorldStore.list_worlds), a row each with its seed,
-## kind and day (and when it was saved, in the tooltip), the starred ones first, then the
+## «Загрузить игру»: the saved worlds (see WorldStore.list_worlds), a row each with its seed, kind (or the
+## biome its host chose to start in) and day (and when it was saved, in the tooltip), the starred ones first, then the
 ## one saved last first. Tapping a row picks that world (lit); beside the list its
 ## character (FigureStage: the looks and the clothes of its save, players/local.json) and
 ## the map of the land round where it stood (LandMap, drawn by the generator as on «Новая
@@ -23,15 +23,15 @@ const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
-const WorldSetup := preload("res://src/client/ui/world_setup.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const WorldKinds := preload("res://src/client/ui/world_kinds.gd")
 const LandLayout := preload("res://src/shared/world/land_layout.gd")
-const Looks := preload("res://src/shared/content/looks.gd")
-const Inventory := preload("res://src/shared/game/inventory.gd")
-const Figure := preload("res://src/client/view/figure.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
+const SavedCharacter := preload("res://src/client/ui/saved_character.gd")
 const FigureStage := preload("res://src/client/ui/figure_stage.gd")
 const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 const LandMap := preload("res://src/client/ui/land_map.gd")
+const StartPage := preload("res://src/client/ui/start_page.gd")
 ## The demo world's plan, compiled only when its row is picked (its seed, settings, start).
 const DEMO_WORLD := "res://src/shared/world/demo_world.gd"
 
@@ -45,8 +45,6 @@ const VISIBLE_ROWS := 5
 const FIGURE_PIXELS := 4
 ## Cells of the world a pixel of the map: closer than «Новая игра»'s, the land round one place.
 const MAP_STEP := 8
-## The single player's record in a world's folder (SaveGame.PLAYER).
-const PLAYER := "players/local.json"
 
 signal chosen(seed_value: int, options: Dictionary)
 signal cancelled
@@ -124,9 +122,7 @@ func layout(screen: Vector2) -> void:
 ## then the rest, each part the one saved last first, then the demo world.
 func _fill() -> void:
 	var was: Dictionary = worlds[picked] if picked >= 0 and picked < worlds.size() else {}
-	for c in _rows.get_children():
-		c.queue_free()
-		_rows.remove_child(c)
+	Kit.clear(_rows)
 	_bins.disarm()
 	_picks.clear()
 	var stars: Array = game.settings.favorite_worlds()
@@ -157,8 +153,8 @@ func _fill() -> void:
 			fav.icon = null
 		row.add_child(fav)
 		var when := ago(w.saved, Time.get_datetime_string_from_system())
-		var pick := Kit.button(Lang.f("[seed_day]", [w.seed, _kind(w.settings), w.day]) if when == ""
-			else Lang.f("[seed_day_ago]", [w.seed, when, _kind(w.settings), w.day]), _pick.bind(i), ROW_WIDTH, ROW_H)
+		var pick := Kit.button(Lang.f("[seed_day]", [w.seed, start_or_kind(w.settings), w.day]) if when == ""
+			else Lang.f("[seed_day_ago]", [w.seed, when, start_or_kind(w.settings), w.day]), _pick.bind(i), ROW_WIDTH, ROW_H)
 		if test:
 			pick.text = Lang.f("[test_world_day]", [w.day])
 		elif demo:
@@ -267,19 +263,9 @@ func _pick(i: int) -> void:
 		land.clear()
 		return
 	var w: Dictionary = worlds[i]
-	var record := WorldStore.read_json_at(w.dir + "/" + PLAYER) if w.dir != "" else {}
-	# Its looks and clothes as saved (the world's own items: one a mod switched off since
-	# has gone, Inventory.from_dict).
-	var character: Variant = record.get("character")
-	var looks: Dictionary = {}
-	if character is Dictionary and character.get("looks") is Dictionary:
-		looks = Looks.clean(character.looks)
-	var inv := Inventory.new()
-	if record.get("inventory") is Dictionary:
-		inv.from_dict(record.inventory)
+	var record := WorldStore.read_json_at(w.dir + "/" + OwnPlayer.FILE) if w.dir != "" else {}
 	stage.visible = true
-	stage.preview.dress(Figure.dressed(inv.gear, looks))
-	stage.preview.paint(looks, inv.gear, inv.gear_dye)
+	SavedCharacter.dress(stage.preview, record)
 	# The land round where it stood; a world never entered (the test world not made) round
 	# its start, looked for; the demo world's land is its plan's seed's, round its start.
 	var p: Variant = record.get("position")
@@ -379,11 +365,7 @@ static func demo_worlds() -> Array:
 		"played": 0.0}]
 
 
-## The name of the kind of world the settings match (see WorldSetup.KINDS), in the
-## language in use, small.
-static func _kind(settings: Dictionary) -> String:
-	var now: Array = WorldSetup.OPTIONS.map(func(o: String) -> int: return settings.get(o, 1))
-	for k: Array in WorldSetup.KINDS:
-		if k[1] == now:
-			return Lang.t(k[0]).to_lower()
-	return Lang.t("[custom_world]")
+## What tells the world of `settings` in a list, small: the biome chosen to start in, else its kind.
+static func start_or_kind(settings: Dictionary) -> String:
+	var start := StartPage.title_for(int(settings.get("start", 0)))
+	return WorldKinds.name_of(settings) if start == "" else Lang.t(start).to_lower()

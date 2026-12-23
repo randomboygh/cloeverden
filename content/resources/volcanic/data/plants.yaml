@@ -1,0 +1,47 @@
+# What lies open on volcanic land and is broken off with a tool (kind: custom, `on` its grounds;
+# content/plants/fern/data/plants.yaml explains the fields): deposits, not plants. breaks_to — what comes off one; dig,
+# hardness — the class of tool that takes it and the least power it needs; the ground under it stays, and it grows there
+# again in spring. Drawn by tools/art/plants/volcanic.py.
+# Obsidian on basalt: a steel pickaxe.
+- id: obsidian_shards
+  kind: custom
+  title: "[resources.plants.obsidian_shards]"
+  sprite: obsidian_shards
+  frames: 3
+  sway: 0.0
+  grows: bare
+  cover: 0.1
+  clumps: 0.0
+  clump_size: 7.0
+  on: [basalt]
+  breaks_to: {obsidian: 1}
+  hardness: 6
+# Sulphur round the hot springs: an iron pickaxe.
+- id: sulfur_crust
+  kind: custom
+  title: "[resources.plants.sulfur_crust]"
+  sprite: sulfur_crust
+  frames: 3
+  sway: 0.0
+  grows: bare
+  cover: 0.7
+  clumps: 0.0
+  near_water: 3
+  fresh_water: true
+  on: [basalt, black_sand, ash]
+  breaks_to: {sulfur: 1}
+  hardness: 5
+# Pumice in the ash by the crater: an iron shovel.
+- id: pumice_lumps
+  kind: custom
+  title: "[resources.plants.pumice_lumps]"
+  sprite: pumice_lumps
+  frames: 3
+  sway: 0.0
+  grows: bare
+  cover: 0.12
+  clumps: 0.0
+  on: [ash]
+  breaks_to: {pumice: 1}
+  dig: shovel
+  hardness: 3

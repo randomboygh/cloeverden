@@ -4,6 +4,9 @@ extends "res://src/server/server_mods.gd"
 
 const Cheats := preload("res://src/server/cheats.gd")
 
+## Deaths the command `kills` prints at most.
+const KILLS_SHOWN := 20
+
 
 ## Does the host's command `line` (who, say, kick, stop, help) for one of `role` (the
 ## terminal's by default; a player's by role_of, looked at anew each time); the words to
@@ -33,6 +36,8 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 			for key in accounts:
 				accounts[key].link.hear(0, "[server_name]", rest)
 			return "said: " + rest
+		"motd":
+			return _motd(rest)
 		"kick":
 			var a := _find(rest)
 			if a == null:
@@ -58,7 +63,7 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 			var a := _find(rest)
 			if a == null:
 				return "op <who> gives commands in the chat; no such player: " + rest
-			access.hosts[kept(a.key)] = a.name
+			access.hosts[a.key] = a.name
 			_save_access()
 			flag(a, "role", "made a host (op)", 1)
 			a.link.hear(0, "", "[you_are_a_server_host]")
@@ -66,17 +71,17 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 		"deop":
 			var low := rest.to_lower()
 			for key in access.hosts.keys():
-				if str(access.hosts[key]).to_lower() == low or str(key) == kept(rest):
+				if str(access.hosts[key]).to_lower() == low or str(key) == rest:
 					access.hosts.erase(key)
 					_save_access()
-					flag(_kept_account(key), "role", "no longer a host (deop): " + rest, 1)
+					flag(accounts.get(key), "role", "no longer a host (deop): " + rest, 1)
 					return "no longer a host: " + rest
 			return "not a host: " + rest
 		"author":
 			var who := _find(rest)
 			if who == null:
 				return "author <who> lets a player put their own mods on the server from the editor; no such player: " + rest
-			access.authors[kept(who.key)] = who.name
+			access.authors[who.key] = who.name
 			_save_access()
 			flag(who, "role", "made an author (author)", 1)
 			who.link.hear(0, "", "[you_may_put_your_mods]")
@@ -84,15 +89,17 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 		"unauthor":
 			var low_name := rest.to_lower()
 			for key in access.authors.keys():
-				if str(access.authors[key]).to_lower() == low_name or str(key) == kept(rest):
+				if str(access.authors[key]).to_lower() == low_name or str(key) == rest:
 					access.authors.erase(key)
 					_save_access()
-					var gone := _kept_account(key)
+					var gone: Account = accounts.get(key)
 					flag(gone, "role", "no longer an author (unauthor): " + rest, 1)
 					if gone != null:
 						gone.link.hear(0, "", "[you_may_no_longer_put]")
 					return "no longer an author: " + rest
 			return "not an author: " + rest
+		"cheats":
+			return _cheats(rest)
 		"authors":
 			var listed: Array = access.owners.values().map(func(n) -> String: return "%s (owner)" % n) + access.authors.values()
 			return "authors: " + (", ".join(listed) if not listed.is_empty() else "the owner only")
@@ -107,6 +114,10 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 			for e: Dictionary in shown:
 				out.append("  %s" % _security_line(e))
 			return "\n".join(out)
+		"kills":
+			return _kills(rest)
+		"stats":
+			return _stats(rest)
 		"reload":
 			return reload_mods()
 		"test":
@@ -115,11 +126,14 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 			return test_command.call(rest, role)
 		"help", "?":
 			return "\n".join(["who: who is in the world; say <words>: tell everyone; kick <who>: put out; stop: stop the server",
+				"motd: the message of the day everyone sees who comes in; motd <text>: write it (\\n a new line); motd -: none",
 				"give <who> <item> [count]: give; tp <who> <x> <y> <z> | <to whom>: move (cells)",
 				"ban <who or name>, unban <name>, bans: blocking; whitelist on|off|add <name>|remove <name>: let in only the listed",
 				"op <who>, deop <name>, hosts: who may give commands in the chat with «/» (op, deop, stop: the owner)",
 				"author <who>, unauthor <name>, authors: who may put their own mods on the server from the editor (author, unauthor: the owner)",
+				"cheats off|host|listed|all, cheats add <who>, cheats remove <name>: who may use the switches of «Testing» here (the owner)",
 				"security [kind or name]: what looked suspicious",
+				"kills [who]: who killed whom, with what, where and how many times in a row; stats [who]: each player's numbers in fights",
 				"reload: read the mods' data from disk again (hot reload: numbers, animals, recipes; the world's cells stay)",
 				"test bot+|bot-: bots; test worlds, test world <name>, test new [seed], test new test: another world for the server",
 				"<who>: a player's name or number (who)"])
@@ -160,6 +174,66 @@ func _on_team_chat(text: String, key: String) -> void:
 		var b: Account = accounts[k]
 		if session.teams.together(a.id, b.id):
 			b.link.hear(a.id, a.name, text, true)
+
+## "motd [text]": the message of the day (Config.motd): shown, written anew («\n» a new line) or, by «-», taken
+## away; the settings file keeps it, the players here are told (flush).
+func _motd(rest: String) -> String:
+	if rest != "":
+		config.motd = "" if rest == "-" else Motd.typed(rest)
+		if keep_setting.is_valid() and not keep_setting.call("motd"):
+			return "the message holds until the server stops: its settings file could not be written"
+	return "message of the day: " + config.motd if config.motd != "" else "no message of the day; motd <text> writes one"
+
+## "kills [who]": the last KILLS_SHOWN deaths of players by players (FightLog), the newest last, of one player with a
+## name or a number.
+func _kills(rest: String) -> String:
+	var id := _fighter(rest)
+	if id < 0:
+		return "no such player in the journal: " + rest
+	var shown: Array = session.fight_log.deaths_of(id, KILLS_SHOWN)
+	shown.reverse()
+	var out: Array[String] = ["killed by players: %d deaths kept" % session.fight_log.deaths.size()]
+	for d: Dictionary in shown:
+		var with := "bare hands" if d.item == "" else str(d.item)
+		if d.cause != "":
+			with += ", died of %s in the fight" % d.cause
+		out.append("  %s  %s (%d) killed %s (%d) with %s at %d, %d%s%s" % [_when(d.at), d.who, d.by, d.whom, d.to, with, d.x, d.z,
+			", land of " + d.land if d.land != "" else "",
+			": %d in a row in %d min" % [d.n, maxi(1, int((d.at - d.from) / 60.0))] if d.n > 1 else ""])
+	return "\n".join(out)
+
+## "stats [who]": a line of numbers in fights for each player known (FightLog.counts), who killed most first.
+func _stats(rest: String) -> String:
+	var id := _fighter(rest)
+	if id < 0:
+		return "no such player in the journal: " + rest
+	var kept = session.fight_log
+	var ids: Array = [id] if id > 0 else kept.counts.keys()
+	ids.sort_custom(func(a: int, b: int) -> bool: return kept.counts[a].killed > kept.counts[b].killed)
+	var out: Array[String] = ["players in fights: %d; the numbers hint where to look and prove nothing" % ids.size()]
+	for i: int in ids:
+		var c: Dictionary = kept.counts[i]
+		var aim: float = kept.hit_share(i)
+		out.append("  %s (%d): killed %d, died %d, hit %d of %d%s; refused %d steps, %d requests too fast; %.1f%% of the server's time in %.1f h" % [
+			c.name, i, c.killed, c.died, c.hit, c.hit + c.missed, " (%d%%)" % roundi(aim * 100.0) if aim >= 0.0 else "",
+			c.steps, c.pace, kept.work_share(i) * 100.0, c.time / 3600.0])
+	return "\n".join(out)
+
+## The number of the player named `rest` (a number or a name) in the journal of fights: 0 for "", -1 for none.
+func _fighter(rest: String) -> int:
+	if rest == "":
+		return 0
+	var known: Dictionary = session.fight_log.counts
+	if rest.is_valid_int() and known.has(int(rest)):
+		return int(rest)
+	for id: int in known:
+		if str(known[id].name).to_lower() == rest.to_lower():
+			return id
+	return -1
+
+## Unix second `at` on this computer's clock: "2026-12-22 14:32".
+static func _when(at: int) -> String:
+	return Time.get_datetime_string_from_unix_time(at + int(Time.get_time_zone_from_system().bias) * 60, true).left(16)
 
 ## "give <who> <item> [count]": into the player's bag (an item by its id, the
 ## end of its id or its name).
@@ -214,7 +288,7 @@ func _ban(rest: String) -> String:
 	if not access.banned_names.has(name.to_lower()):
 		access.banned_names.append(name.to_lower())
 	if a != null:
-		access.banned_keys[kept(a.key)] = a.name
+		access.banned_keys[a.key] = a.name
 		kick(a, "[the_host_banned_you]", CLOSE_KICKED, "[the_host_banned_s]")
 	_save_access()
 	_say("%s banned" % name)
@@ -254,7 +328,7 @@ func _whitelist(rest: String) -> String:
 			for a: Account in players():
 				if not access.listed.has(a.name.to_lower()):
 					access.listed.append(a.name.to_lower())
-				access.listed_keys[a.name.to_lower()] = kept(a.key)
+				access.listed_keys[a.name.to_lower()] = a.key
 		"off":
 			access.listed_only = false
 		"add":
@@ -272,6 +346,64 @@ func _whitelist(rest: String) -> String:
 	_save_access()
 	return "listed only: %s; on the list: %s" % ["yes" if access.listed_only else "no",
 		", ".join(access.listed) if not access.listed.is_empty() else "nobody"]
+
+## "cheats off|host|listed|all": who may use the switches of «Тестирование» here (may_cheat),
+## kept in the settings file too (keep_setting); "cheats add <who>" and "cheats remove <name>":
+## the players of «listed», kept with the world; nothing: who may now.
+func _cheats(rest: String) -> String:
+	var args := rest.split(" ", false, 1)
+	var what := args[0] if not args.is_empty() else ""
+	var name := args[1].strip_edges() if args.size() > 1 else ""
+	if what in Config.CHEATS:
+		config.cheats = what
+		if keep_setting.is_valid():
+			keep_setting.call("cheats")
+		flag(null, "role", "cheats: " + what, 1)
+	elif what == "add":
+		var a := _find(name)
+		if a == null or a.bot:
+			return "cheats add <who> lets a player here cheat while cheats are «listed»; no such player: " + name
+		access.cheaters[a.key] = a.name
+		_save_access()
+		flag(a, "role", "may cheat (cheats add)", 1)
+	elif what == "remove":
+		# One here (their name or number), else those who had the name.
+		var here := _find(name)
+		var gone: Array = [here.key] if here != null and access.cheaters.has(here.key) \
+			else access.cheaters.keys().filter(func(h) -> bool: return str(access.cheaters[h]).to_lower() == name.to_lower())
+		if gone.is_empty():
+			return "not among those who may cheat: " + name
+		for h: String in gone:
+			flag(accounts.get(h), "role", "may no longer cheat (cheats remove): %s" % access.cheaters[h], 1)
+			access.cheaters.erase(h)
+		_save_access()
+	elif what != "":
+		return "cheats off|host|listed|all|add <who>|remove <name>"
+	return "cheats: %s; chosen players: %s" % [config.cheats,
+		", ".join(access.cheaters.values()) if not access.cheaters.is_empty() else "nobody"]
+
+## Tells each player whether they may cheat here (Protocol.CHEATS_MAY) when they come in and
+## when it changed since: a word in the chat too. One who may no more has their own switches
+## put back; once nobody may, so has the world.
+func _tell_cheats() -> void:
+	if config.cheats != _cheats_was:
+		if config.cheats == "off" and _cheats_was != "" and session != null:
+			Cheats.put_world_back(session, config.rules, config.day_speed())
+		_cheats_was = config.cheats
+	var day := config.day_speed()
+	for key in accounts:
+		var a: Account = accounts[key]
+		var now := [may_cheat(key), config.cheats, day]
+		if a.bot or now == a.cheats_told:
+			continue
+		var could: bool = not a.cheats_told.is_empty() and a.cheats_told[0]
+		a.cheats_told = now
+		a.link.may_cheat(now)
+		if now[0] and not could:
+			a.link.hear(0, "", "[you_may_cheat_here]")
+		elif could and not now[0]:
+			Cheats.put_back(a.link.who)
+			a.link.hear(0, "", "[you_may_no_longer_cheat]")
 
 ## A player played by the server itself, named `name` (ServerBot, TestCommands: where no
 ## process of the game can be started, on a phone): an account with no connection that
@@ -294,7 +426,7 @@ func add_bot(name: String) -> Account:
 	a.link.who.looks = Looks.random(RandomNumberGenerator.new())
 	a.link.who.start_bag()
 	a.link.who.teleport(world_info.spawn)
-	a.link.who.find_home(session.placed)
+	a.link.who.find_home(session.placed, world_info.spawn)
 	session.teams.seen(a.id, a.name)
 	accounts[a.key] = a
 	if not wild:

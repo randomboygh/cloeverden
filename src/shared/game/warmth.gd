@@ -38,6 +38,11 @@ const WIND_CHILL := 2.0
 const FIRE_HEAT := 26.0
 const FIRE_REACH := 3.5
 const FIRE_LOW := 0.4
+## A stove whose stone took the heat of its fire in (an item's `keeps_heat`) goes on warming after it is out, this share of
+## a full fire's warmth as its stone is about to be cold and still hot (Placed.stone_warmth).
+const STONE_HEAT := Vector2(0.15, 0.6)
+## A lamp that warms (an item's `heats`) does so within this many world units (lamp_heat): enough for a tent beside it.
+const LAMP_REACH := 2.5
 ## A roof overhead keeps rain, snow and wind off and holds this much warmth.
 const ROOF := 3.0
 ## A warm room (warm_room): under a roof that goes on ROOM_RING cells round the body
@@ -135,24 +140,47 @@ static func daily(clock) -> float:
 	return swing * (1.0 - w)
 
 
-## The warmth of the burning campfires of `placed` near world point `p`: the most any one
-## gives (see FIRE_HEAT).
+## The warmth of the burning campfires of `placed`, and of the stoves still warm, near world point `p`: the most any one
+## gives (see FIRE_HEAT, strength).
 static func fire_heat(placed, p: Vector3) -> float:
 	if placed == null:
 		return 0.0
 	var best := 0.0
 	for e: Dictionary in placed.fires:
-		if not e.lit:
+		var strong := strength(placed, e)
+		if strong <= 0.0:
 			continue
 		var d: float = placed.center(e).distance_to(p)
 		if d < FIRE_REACH:
-			var strength := lerpf(FIRE_LOW, 1.0, placed.fuel_share(e))
-			best = maxf(best, FIRE_HEAT * strength * (1.0 - d / FIRE_REACH))
+			best = maxf(best, FIRE_HEAT * strong * (1.0 - d / FIRE_REACH))
+	return best
+
+
+## How strongly fire `e` of `placed` warms, 0..1: a burning one by the fuel it has left (FIRE_LOW), one gone out by what
+## its stone still holds (STONE_HEAT), nothing for any other.
+static func strength(placed, e: Dictionary) -> float:
+	if e.lit:
+		return lerpf(FIRE_LOW, 1.0, placed.fuel_share(e))
+	var stone: float = placed.stone_warmth(e)
+	return lerpf(STONE_HEAT.x, STONE_HEAT.y, stone) if stone > 0.0 else 0.0
+
+
+## The warmth near world point `p` of the lamps set down that warm a little (Placed.heaters: an item's `heats` degrees at
+## its flame, nothing LAMP_REACH off): the most any one gives. A lamp is no fireside: nobody rests by it as by a fire
+## (Character._warm).
+static func lamp_heat(placed, p: Vector3) -> float:
+	if placed == null:
+		return 0.0
+	var best := 0.0
+	for e: Dictionary in placed.heaters:
+		var d: float = placed.center(e).distance_to(p)
+		if d < LAMP_REACH:
+			best = maxf(best, Items.get_item(e.item).heats * (1.0 - d / LAMP_REACH))
 	return best
 
 
 ## Whether world point `p` (a body's feet) is in a warm room (ROOM_REACH): under a roof
-## over the head that goes on round it, with a burning fire of `placed` under a roof near.
+## over the head that goes on round it, with a burning fire (or a stove still warm) of `placed` under a roof near.
 static func warm_room(world, placed, p: Vector3) -> bool:
 	if world == null or placed == null:
 		return false
@@ -171,7 +199,7 @@ static func warm_room(world, placed, p: Vector3) -> bool:
 	if n < ROOM_ROOFED:
 		return false
 	for e: Dictionary in placed.fires:
-		if not e.lit:
+		if strength(placed, e) <= 0.0:
 			continue
 		var at: Vector3 = placed.center(e)
 		if at.distance_squared_to(p) > ROOM_REACH * ROOM_REACH:

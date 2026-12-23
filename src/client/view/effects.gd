@@ -18,8 +18,9 @@ var glows: Node3D
 var lit: Node3D
 ## The will-o'-the-wisps over the swamps at night (Wisps, moved by Sky).
 var wisps: Node3D
-## The sparks and black smoke over a crater's lava (LavaVents).
+## The sparks and black smoke over a crater's lava (LavaVents), and the blue fires round it by night (CraterFires).
 var vents: Node3D
+var crater_fires: Node3D
 ## The windows lit from inside by the fires and lights in their rooms (WindowGlow).
 var windows := WindowGlow.new()
 ## The heat shimmer, the drops on the screen, the breath and the sun's path on water
@@ -192,6 +193,9 @@ func _ready() -> void:
 	vents = LavaVents.new()
 	add_child(vents)
 	vents.setup(self)
+	crater_fires = CraterFires.new()
+	add_child(crater_fires)
+	crater_fires.setup(self)
 	windows.fire_full = FIRE_ENERGY
 
 
@@ -345,14 +349,16 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		_light_lamps(view, sky)
 	refresh_shadows(delta)
 	# The glows take what the fires, the lights set down and the torch leave of the lights
-	# a phone gives each mesh (PixelView.MOBILE_LIGHTS), the cells that cast light first.
+	# a phone gives each mesh (PixelView.MOBILE_LIGHTS), the cells that cast light first, then a crater's fires.
 	var room := maxi(PixelView.MOBILE_LIGHTS - warm_lights(view), 0)
 	lit.most = mini(GlowLights.LIGHTS, room)
-	glows.most = mini(GlowLights.LIGHTS, room - lit.most)
+	crater_fires.glow.most = mini(GlowLights.LIGHTS, room - lit.most)
+	glows.most = mini(GlowLights.LIGHTS, room - lit.most - mini(crater_fires.spots.size(), crater_fires.glow.most))
 	glows.update(delta, view, sky, clock)
 	lit.update(delta, view, sky, clock)
 	if world != null:
 		vents.update(delta, view, world)
+		crater_fires.update(delta, view, vents, world, sky, clock)
 	windows.update(delta, sky, fires, lamps, roofed)
 
 
@@ -471,6 +477,11 @@ func splash(at: Vector3, kind: int, top := -INF) -> void:
 	water.splash(at, kind, top)
 
 
+## A leister coming down on the water (WaterEffects.thrust).
+func thrust(at: Vector3, delay: float, caught := false) -> void:
+	water.thrust(at, delay, caught)
+
+
 ## The boats' wakes this frame (WaterEffects.boat_wakes).
 func boat_wakes(list: Array) -> void:
 	water.boat_wakes(list)
@@ -508,6 +519,12 @@ func hold_air(key: String, value: float) -> void:
 func hold_steam(value: float) -> void:
 	if water != null:
 		water.steam_pin = value
+
+
+## Holds the fires round a crater (CraterFires.held) burning round world point `at` on any ground, whatever lies there
+## (the benchmark's case `crater`), or lets them go when it is Vector3.INF.
+func hold_crater(at: Vector3) -> void:
+	crater_fires.held = at
 
 
 ## The next slow step fills the air with the weather falling now at once, as if it had fallen a while

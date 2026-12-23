@@ -7,7 +7,9 @@ extends PanelContainer
 ## move it MOVE of its size that way: the part still in sight is moved over, only the new
 ## strip is drawn. A dot marks a place on it: the start, looked for a little each frame
 ## once the map is drawn (`seek`), or a cell given (show_land `at`); out of sight it sits on
-## the edge, showing which way it is. The land of the bundles given: their biomes are used
+## the edge, showing which way it is. A start in a biome the player chose (the world setting
+## `start`) lies far from the middle as a rule: it is looked for first and the map drawn round
+## it. What lies near the start is read then (`near`). The land of the bundles given: their biomes are used
 ## for the rows drawn only, the game's own put back after each frame's rows.
 
 const TableLock := preload("res://src/shared/content/table_lock.gd")
@@ -16,6 +18,11 @@ const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
+const StartLook := preload("res://src/shared/world/start_look.gd")
+
+## The start is looked for, was found, or what lies near it was read (`marked`, `near`), or the biome chosen turned out
+## to have no place for one (`missed`).
+signal start_changed
 
 ## Screen pixels a pixel of the map where its frame is wide enough (WIDE_FROM), else one.
 const PIXELS := 2
@@ -28,6 +35,8 @@ const MOVE := 2.0 / 3.0
 const BLANK := Color(0.1, 0.1, 0.12)
 ## Time the map may take a frame, in microseconds.
 const MAP_BUDGET_US := 4000
+## Time the search for the start may take a frame while nothing is drawn: nothing else moves meanwhile.
+const SEEK_BUDGET_US := 9000
 
 ## Cells of the world a pixel of the map.
 var step := 32
@@ -43,6 +52,10 @@ var middle := Vector2i.ZERO
 ## The place marked, in cells (x, z), once known.
 var marked_at := Vector2i.ZERO
 var marked := false
+## What lies near the start, once read (with `seek`), and whether the biome chosen has no place
+## fit for one (the start is a meadow's then).
+var near: StartLook = null
+var missed := false
 
 var _map: TextureRect
 var _image: Image
@@ -58,6 +71,9 @@ var _has_land := false
 ## draw, the first drawn first.
 var _gen: WorldGen
 var _todo: Array[Rect2i] = []
+## Whether the map goes to the start once it is found out of sight, and whether nothing is drawn before that.
+var _to_start := false
+var _start_first := false
 ## The biomes of the bundles shown (Biomes.tables), and the bundles they are of.
 var _biomes: Array = []
 var _biomes_of: Variant = []
@@ -97,8 +113,9 @@ func _init() -> void:
 
 ## Shows the land of the world of seed `seed_value`, settings `options` and bundles
 ## `bundles` (null: the game's own) round cell `around`, drawn anew; `at` (a Vector2i
-## cell) is marked on it, or with null the start once found (when `seek`).
-func show_land(seed_value: int, options: Dictionary, bundles: Variant, around: Vector2i, at: Variant = null) -> void:
+## cell) is marked on it, or with null the start once found (when `seek`; `to_start`: the map
+## goes to it where it is out of sight).
+func show_land(seed_value: int, options: Dictionary, bundles: Variant, around: Vector2i, at: Variant = null, to_start := false) -> void:
 	_seed = seed_value
 	_options = options
 	_bundles = bundles
@@ -107,11 +124,16 @@ func show_land(seed_value: int, options: Dictionary, bundles: Variant, around: V
 	marked = at is Vector2i
 	if marked:
 		marked_at = at
+	_to_start = to_start
+	_start_first = seek and int(options.get("start", 0)) != 0
+	near = null
+	missed = false
 	_gen = null
 	_todo.clear()
 	_image.fill(BLANK)
 	_texture.update(_image)
 	_marker.queue_redraw()
+	start_changed.emit()
 
 
 ## Nothing shown: the frame blank.
@@ -135,7 +157,7 @@ func fit_to(outer: Vector2) -> void:
 	if size != map_size or px != pixels:
 		_size_map(size, px)
 		if _has_land:
-			show_land(_seed, _options, _bundles, middle, marked_at if marked and not seek else null)
+			show_land(_seed, _options, _bundles, middle, marked_at if marked and not seek else null, _to_start)
 
 
 ## A map `size` of its pixels, each `px` screen pixels, blank.
@@ -155,10 +177,21 @@ func drawn() -> bool:
 	return _gen != null and _todo.is_empty() and not _gen.seeking
 
 
-## The map moved MOVE of its size towards `dir` (x east, y south): what stays in sight
-## is moved over, the strip come into sight is drawn (and the parts not drawn yet go along).
+## Whether cell `at` is on the map, not at its very edge.
+func in_sight(at: Vector2i) -> bool:
+	return Rect2i(corner(), map_size * step).grow(-4 * step).has_point(at)
+
+
+## The map moved MOVE of its size towards `dir` (x east, y south).
 func move(dir: Vector2i) -> void:
-	var by := Vector2i(roundi(map_size.x * MOVE) * dir.x, roundi(map_size.y * MOVE) * dir.y)
+	# Moved by the player: it goes to the start by itself no more.
+	_to_start = false
+	_shift(Vector2i(roundi(map_size.x * MOVE) * dir.x, roundi(map_size.y * MOVE) * dir.y))
+
+
+## The map moved `by` of its pixels: what stays in sight is moved over, the strips come into
+## sight are drawn (and the parts not drawn yet go along).
+func _shift(by: Vector2i) -> void:
 	middle += by * step
 	var old := _image.duplicate() as Image
 	_image.fill(BLANK)
@@ -174,17 +207,15 @@ func move(dir: Vector2i) -> void:
 		var moved := Rect2i(r.position - by, r.size).intersection(whole)
 		if moved.has_area():
 			todo.append(moved)
-	# The strip come into sight, on the side moved towards.
-	var strip := whole
-	if dir.x > 0:
-		strip = Rect2i(map_size.x - by.x, 0, by.x, map_size.y)
-	elif dir.x < 0:
-		strip = Rect2i(0, 0, -by.x, map_size.y)
-	elif dir.y > 0:
-		strip = Rect2i(0, map_size.y - by.y, map_size.x, by.y)
-	elif dir.y < 0:
-		strip = Rect2i(0, 0, map_size.x, -by.y)
-	todo.push_front(strip)
+	# The strips come into sight, on the sides moved towards: across the whole height first, then
+	# what is left of the width.
+	var across := clampi(absi(by.x), 0, map_size.x)
+	var down := clampi(absi(by.y), 0, map_size.y)
+	var strips: Array[Rect2i] = [Rect2i(map_size.x - across if by.x > 0 else 0, 0, across, map_size.y),
+		Rect2i(0 if by.x > 0 else across, map_size.y - down if by.y > 0 else 0, map_size.x - across, down)]
+	for strip in strips:
+		if strip.has_area():
+			todo.push_front(strip)
 	_todo = todo
 	_marker.queue_redraw()
 
@@ -209,7 +240,7 @@ func _process(_delta: float) -> void:
 	if not _has_land or not is_visible_in_tree():
 		return
 	var t0 := Time.get_ticks_usec()
-	if _gen != null and _todo.is_empty() and not _gen.seeking:
+	if _gen != null and _todo.is_empty() and not _gen.seeking and (near != null or not seek):
 		return
 	# The land of the bundles shown: their biomes in place of those the game plays with,
 	# for this frame's rows only.
@@ -227,7 +258,17 @@ func _process(_delta: float) -> void:
 		_gen = WorldGen.new(_seed, 48, _options, false)
 		if not seek:
 			_gen.seeking = false
-		_todo = [Rect2i(Vector2i.ZERO, map_size)]
+		if not _start_first:
+			_todo = [Rect2i(Vector2i.ZERO, map_size)]
+	if _start_first:
+		if _gen.seek_spawn(SEEK_BUDGET_US):
+			_start_found()
+		elif _gen.start_missed:
+			# No place for a start in the biome chosen: the map as without a choice.
+			_start_first = false
+			missed = true
+			_todo = [Rect2i(Vector2i.ZERO, map_size)]
+			start_changed.emit()
 	var top_left := corner()
 	var drew := false
 	while not _todo.is_empty() and Time.get_ticks_usec() - t0 < MAP_BUDGET_US:
@@ -247,10 +288,30 @@ func _process(_delta: float) -> void:
 			_todo.pop_front()
 	if drew:
 		_texture.update(_image)
-	if seek and _todo.is_empty() and _gen.seeking and _gen.seek_spawn(maxi(MAP_BUDGET_US - (Time.get_ticks_usec() - t0), 0)):
-		var at: Vector3i = _gen.spawn_guess
-		marked_at = Vector2i(at.x, at.z)
-		marked = true
-		_marker.queue_redraw()
+	var left := maxi((MAP_BUDGET_US if drew else SEEK_BUDGET_US) - (Time.get_ticks_usec() - t0), 0)
+	if seek and _todo.is_empty() and not _start_first:
+		if _gen.seeking:
+			if _gen.seek_spawn(left):
+				_start_found()
+		elif near == null and _gen.look_round(left):
+			near = _gen.start_look
+			start_changed.emit()
 	Biomes.use(own)
 	TableLock.resume()
+
+
+## The start is found: marked, and the map goes to it where it should.
+func _start_found() -> void:
+	var at: Vector3i = _gen.spawn_guess
+	marked_at = Vector2i(at.x, at.z)
+	marked = true
+	missed = _gen.start_missed
+	if _start_first:
+		_start_first = false
+		if _to_start or not in_sight(marked_at):
+			middle = marked_at
+		_todo = [Rect2i(Vector2i.ZERO, map_size)]
+	elif _to_start and not in_sight(marked_at):
+		_shift((marked_at - middle) / step)
+	_marker.queue_redraw()
+	start_changed.emit()

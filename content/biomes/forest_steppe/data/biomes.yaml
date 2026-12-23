@@ -5,15 +5,20 @@
 # which stone/clay shows through (instead of clay, the ground of field clay_as); dunes — by how many cells dunes raise the ground (dune noise).
 # trees — shares of species on the tree grid (the rest is empty), tree_chance — the chance of a tree at a grid node,
 # groves — the chance in groves (where forest noise is high); bushes — shares of bushes, bush_sparsity — one attempt
-# of a bush per that many cells (0 — none). spawn — the game can start here; sandstorms — instead of rain
+# of a bush per that many cells (0 — none). spawn — the game can start here;
+# start — a new world may start here by choice («Start» of «New world»), and how hard it is there: mild, cold (the nights ask for
+# a campfire), hot, frost; picture — the bundle's picture of its land for that page (tools/art/biomes); sandstorms — instead of rain
 # sandstorms. zone — the climate zone (polar, north, temperate, steppe, hot, tropic, mountain), a label
 # for the map and reports. color — the colour on the map. tints — the biome's ground and water colours instead of their own (by
-# the names of the top field and water: {sand: "#e6dcbe", water: "#4cc6bc"}). References to species and bushes are soft: without their bundle the share is empty.
+# the names of the top field and water: {sand: "#e6dcbe", water: "#4cc6bc"}). marks — what lies over its grass
+# and moss, so that they do not repeat: needles (with roots), leaves, dry (tussocks, bare crust), lichen (with stones); no field — none.
+# References to species and bushes are soft: without their bundle the share is empty.
 # Forest steppe: a window between steppe and meadow (narrower than both, so it wins). Grass, and in it groves of birches
 # and oaks, a rare pine; dog rose. Species and bushes are bundles of "Plants", references are soft.
 - id: forest_steppe
   title: "[biomes.biomes.forest_steppe]"
   zone: steppe
+  marks: dry
   warmth: [0.54, 0.66]
   moisture: [0.42, 0.52]
   # New worlds (drylands 1): the wetter edge of the warm land, so the steppe has the drier side.
@@ -24,5 +29,7 @@
   groves: 0.14
   bushes: {plants:rosehip: 0.6, plants:shrub: 0.4}
   bush_sparsity: 220
+  start: mild
+  picture: picture.png
   color: "#a3ae5a"
   spring_chance: 0.08
