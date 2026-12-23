@@ -87,6 +87,14 @@ new number, and the page's tables of GL objects, which all kinds share the numbe
 ever: a million and a half an hour at 60 frames a second (2026-12-22). The patch gives a new
 fence the number of one that is gone.
 
+The engine asks for a drawing context whose frames it ends itself, and for that the page gave it a picture of its own to
+draw into, copied to the canvas as the frame ended; the canvas was to keep what it held, so the browser copied it once
+more for the screen. Before its copy the page asked WebGL whether the scissor is on, which Chrome does not answer from
+memory: at the end of every frame the page stood till the browser's graphics process had done all the frame's calls,
+instead of working beside it (2026-12-23: 1.3 ms of a 9.8 ms frame in headless Chrome, and a phone's report has 5 of 20 ms
+of waiting there). The patch leaves the picture out: the engine draws to the canvas itself, which it covers whole with the
+last thing it draws in a frame, so the canvas has nothing to keep and needs no depth.
+
 The engine keeps a phone's screen on in the Android app and a computer's on Windows and Linux (the project setting
 `display/window/energy_saving/keep_screen_on`, on by default), but in a browser that call of its does nothing: left alone
 for a minute, the phone went dark and locked in the middle of the game (the user, 2026-12-22). So the page asks the
@@ -299,6 +307,12 @@ FENCE_REUSED = "if(sync){var id=GL.freeSyncs&&GL.freeSyncs.pop()||GL.getNewId(GL
 FENCE_GONE = "GLctx.deleteSync(sync);sync.name=0;GL.syncs[id]=null"
 FENCE_KEPT = FENCE_GONE + ";(GL.freeSyncs=GL.freeSyncs||[]).push(id)"
 
+# Where the page decides that an engine ending its frames itself draws into a picture, copied to the canvas after
+# (Emscripten's GL.blitOffscreenFramebuffer): the engine draws to the canvas, without a depth buffer of its own.
+OWN_PICTURE = ("if(contextAttributes.explicitSwapControl&&!contextAttributes.renderViaOffscreenBackBuffer)"
+    "{contextAttributes.renderViaOffscreenBackBuffer=true}")
+NO_PICTURE = "contextAttributes.depth=false;"
+
 
 # The engine's pass that writes its files to the browser's store: it waits SYNC_WAIT ms
 # first (and for a sync of the page's own under way), so the files written meanwhile go too.
@@ -477,6 +491,7 @@ def main() -> None:
     patch(out / "index.js", WASM, WASM_SHOWN, "the engine's memory shown to the page")
     patch(out / "index.js", FENCE, FENCE_REUSED, "a GL fence takes the number of one gone")
     patch(out / "index.js", FENCE_GONE, FENCE_KEPT, "a GL fence gone leaves its number")
+    patch(out / "index.js", OWN_PICTURE, NO_PICTURE, "a frame drawn to the canvas itself, without a copy or a wait")
     patch(out / "index.js", SYNC, SYNC_LATER, "the files go to the browser's store %d ms after the first written" % SYNC_WAIT)
 
 

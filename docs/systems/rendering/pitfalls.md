@@ -413,6 +413,12 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   read in an include of its own after `common`: `ground.gdshaderinc` (`heat_map`, `biome_map`,
   `biome_tints`, `print_map`), `lamp_shadows.gdshaderinc` (`light_blocks`), `layers.gdshaderinc`
   (`solid_map`) (REND-7, 2026-12-11: `common` holds 4, `world` and `grass` are at 12).
+- A question to WebGL in a frame's way stops the page till the browser's graphics process has done every call sent
+  before it: `getParameter` of what Chrome does not keep on the page's side (the scissor, blending, the masks;
+  `isEnabled` it does keep), `checkFramebufferStatus`, `readPixels`, `getBufferSubData`. The engine's own page asked one
+  at the end of every frame, before it copied the engine's picture to the canvas; since 2026-12-23 the engine draws to
+  the canvas itself (`tools/web_patch.py` `OWN_PICTURE`) and a frame asks nothing, 13 % shorter in headless Chrome. To
+  look for another: Chrome's trace with the category `gpu`, `CommandBufferHelper::Finish` inside `FireAnimationFrame`.
 - A sprite's sun shadow cast by a card that stands off the drawn one shades the picture itself: grazed by the
   light, points of it a little nearer the light lay a dither over the far half (a wide picture lit from behind
   over its face). Move such a card only along the light (that keeps its shadow on the ground) and below the
