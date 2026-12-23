@@ -114,7 +114,9 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
 - `src/client/game/character.gd` — the copy of the player's character: it does not run the rules (`update`
   only sets the player after `go_to_column`), takes the bag, strength, death and home from `you`/`vitals`,
   death hides the player (`_fell`) and resets the save; it remains `who` for what the client reads from the
-  rules itself (the cursor preview, `useful`, `front_choice`). `src/client/net/remote_workshop.gd` — the
+  rules itself (the cursor preview, `useful`, `front_choice`). In a world of one's own those are the session's own rules,
+  so it has the player's number too (`id`, `ServerLink.my_id`): by it they tell whose the land and the animals are
+  (`save_test` `_own_number`). `src/client/net/remote_workshop.gd` — the
   workshop's copy: the queue and pause from `shop`, knowledge from `knowledge`, it learns and does nothing
   itself.
 - One's own server from the PC menu (С5.2): `LocalHost.host(values, root, own_keys)` makes the same node as a server from
