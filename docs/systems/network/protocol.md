@@ -7,7 +7,7 @@ Part of [Protocol and server](../network.md). The purpose, the protocol and the 
 client says where its body is and what is in its hands (`input`), the server says what became of the character
 (`you`, `vitals`, `knowledge`, `skills`, `shop`, `say`, `made`, `drops`, `teleport`, `knock`, `push`, `line`,
 `flow` — the river's current under the body), of the things on cells (`props`, `prop`, `prop_gone`, `prop_lit`,
-`prop_fuel`, `chest`), of the clock (`clock`) and of the animals (`animal`, `animal_gone`, `snap`, `step`). The
+`prop_fuel`, `prop_water`, `chest`, `ball`), of the clock (`clock`) and of the animals (`animal`, `animal_gone`, `snap`, `step`). The
 bytes are `var_to_bytes` with no objects. The player's character and workshop live on the server
 (`src/server/player.gd`), the things, the clock and the animals — in the server's session; on the client are
 their copies (`game.character`, `game.workshop`, `game.placed`, `game.clock`, `game.wildlife`), which `Mirror`

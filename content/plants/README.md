@@ -3,8 +3,8 @@
 A Russian copy: [README_RU.md](README_RU.md).
 
 Oak, spruce, birch, pine, willow, apple, rowan, maple, red maple, linden, poplar, larch, fir, cherry,
-bird cherry, pear, plum, the dead tree and the trees of the hot lands (acacia, palm, fan palm, ceiba, mangrove), bushes (shrub,
-raspberry, blueberry, currant, rosehip, banana, juniper), herbs (grass, tall grass, flowers, herbs, ears, reeds, nettle,
+bird cherry, pear, plum, the dead tree and the trees of the hot lands (acacia, palm, fan palm, ceiba, hevea, mahogany, mangrove), bushes (shrub,
+raspberry, blueberry, currant, rosehip, banana, cocoa, juniper), herbs (grass, tall grass, flowers, herbs, ears, reeds, nettle,
 fern, clover, cranberry, flax, sedge, cattail, water lily, madder, woad, sundew, evening primrose, wild thyme, mint, monstera, mimosa, cacti), moss and
 mushrooms, crops (wheat, turnip, carrot, peas), their seeds, berries and fruits, grain and what is made of all this:
 flour, flatbread, bandage, roasted mushrooms and acorns, linen thread and cloth, dyes; and the snowman. It used to be part of the base game (`content/core`), and the code knew every species by
@@ -31,8 +31,9 @@ content/plants/
                         gives the cone of "Spruce" (a soft reference)
   maple/, linden/,      "Maple", "Linden", "Poplar", "Larch" (needles, turns yellow and bare in winter), "Fir",
   poplar/, larch/,      "Cherry" (fruit: the cherry item, picked by hand in summer) and "Bird cherry" (bloom in spring, blossom), "Dead tree" (dead: bare
-  fir/, cherry/,        branches all year round); only the cherry and the dead tree have their own bark, the grey bark
-  bird_cherry/,         common/textures/grey_bark.png is shared by the linden, poplar, fir and bird cherry, the maple and
+  fir/, cherry/,        branches all year round); only the dead tree has its own bark, the grey bark
+  bird_cherry/,         common/textures/grey_bark.png is shared by the linden, poplar, fir and bird cherry, the cherry's
+                        (common/textures/cherry_bark.png) by the mahogany, the maple and
   deadwood/             larch have the log's bark
   pear/, plum/          "Pear" (an upright egg of a crown on a taller trunk, yellow-green pears; the grey bark) and "Plum" (a
                         small tree, a broad uneven crown, blue plums; its own bark): fruit trees of the meadows (the pear
@@ -41,12 +42,20 @@ content/plants/
   red_maple/            "Red maple": a maple with a crimson crown all year round (the "Maple wood" biome)
   acacia/               "Acacia": a flat umbrella crown on a thin crooked trunk (the "Savanna" biome)
   palm/, ceiba/,        "Palm" (shape: palm — a tuft of hanging leaves on a tall bare trunk, drops
-  mangrove/,            coconuts), "Ceiba" (a jungle giant with buttress roots), "Mangrove" (stilt roots,
+  mangrove/,            coconuts), "Jungle trees" (below), "Mangrove" (stilt roots,
   fan_palm/             the `stilts` field), "Fan palm" (a short stout palm with broad fan leaves, no fruit: the
                         oases and a few in the jungle): the tropical zone
+  ceiba/                "Jungle trees": the ceiba, a giant with buttress roots, whose pod opened by hand gives kapok
+                        ("Tools" kapok/); the hevea, whose sap (`sap`) runs into a cup hung on its trunk ("Tools"
+                        rubber/); the mahogany, thick and red, which only an iron or a steel axe takes (`hardness`), sawn
+                        into red planks ("Tools" mahogany/). The two younger ones live in the ceiba's bundle, their looks in
+                        tree_hevea/ and tree_mahogany/: a bundle of their own would never reach a world already begun
   shrub/, raspberry/,   "Shrub", "Raspberry", "Blueberry", "Currant", "Rosehip", "Banana": a bush (data/bushes.yaml), its
   blueberry/, currant/, berries and a bush for planting; the bush model is shared — common/models/bush.png
-  rosehip/, banana/
+  rosehip/, banana/     The banana's bundle also has the cocoa (bush_cocoa/), a low tree under the jungle's great ones: its
+                        pods grow on the trunk, ripe in summer and autumn
+  cocoa/                "Cocoa and chocolate": the pods' beans, hot cocoa (cooking 3; `warms` for 20 minutes) and chocolate
+                        (cooking 5; filling, never spoils, `wakes` a little)
   fern/, nettle/,       "Fern", "Nettle", "Cranberry", "Clover": plants with their own picture (kind: custom,
   cranberry/, clover/   sprites/plants/<name>.png — frames of 8×24, the fern's and the clover's 16×24, two cards wide): the
                         fern in the woods (under the crowns and round them), the nettle in patches on meadows (both give

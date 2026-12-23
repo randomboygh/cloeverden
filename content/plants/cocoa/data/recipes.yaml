@@ -1,0 +1,32 @@
+# Recipes of the "Cocoa and chocolate" bundle: the beans are shelled out of a pod by hand; cocoa is boiled two mugs at a
+# time as the herbal teas are, with a full waterskin ("Tools", given back empty) in a clay pot (it stays in the bag) on
+# the core's campfire; chocolate two bars at a time with honey. The recipe fields are in docs/DATA_MODEL.md.
+- id: cocoa_beans
+  title: "[plants.recipes.cocoa_beans]"
+  makes: cocoa_beans
+  count: 3
+  needs: {cocoa_pod: 1}
+  time: 2
+- id: hot_cocoa
+  title: "[plants.recipes.hot_cocoa]"
+  makes: hot_cocoa
+  skill: cook
+  level: 3
+  count: 2
+  needs: {cocoa_beans: 2, tools:waterskin_full: 1}
+  tools: [pot]
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 4
+- id: chocolate
+  title: "[plants.recipes.chocolate]"
+  makes: chocolate
+  skill: cook
+  level: 5
+  count: 2
+  needs: {cocoa_beans: 4, honey: 1}
+  tools: [pot]
+  at: core:campfire
+  process: cook
+  time: 6

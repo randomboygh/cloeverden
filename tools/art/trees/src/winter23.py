@@ -456,7 +456,7 @@ def _install_twigs():
     cls.module_pixels = mp
 
 # ---------------------------------------------------------------- builders
-HOT = ('palm', 'fan_palm', 'acacia', 'ceiba', 'mangrove')
+HOT = ('palm', 'fan_palm', 'acacia', 'ceiba', 'mangrove', 'hevea', 'mahogany')
 EVER = ('spruce', 'fir', 'pine')
 BOTH = ('oak', 'linden', 'willow')         # bare 0.6 / 0.8 / 0.8: some trees keep dry leaves under snow
 R.R6.SEASON['winter_dry'] = (1.55, 1.0, 0.6)  # the dry leaves a tree keeps under snow: brown, a little toward orange

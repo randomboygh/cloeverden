@@ -1,6 +1,6 @@
 extends RefCounted
 ## Where a thing hung on the trunk of a tree is drawn and tapped: against the trunk's bark as it is drawn. Such a thing
-## (one of a wall, Placed.ON_WALL: a note, a notice board, a wreath; a light hung there, Placed.hang_of) keeps the cell
+## (one of a wall, Placed.ON_WALL: a note, a notice board, a wreath; a cup for its sap, Placed.ON_TRUNK; a light hung there, Placed.hang_of) keeps the cell
 ## beside the trunk's, its back at that cell's face, 4 pixels from the trunk's middle, while the bark of a grown trunk
 ## goes 2 to 17 pixels from it (WorldData.bark_at) and hid what hung there. `off` is how far from its cell the thing is
 ## drawn: Props keeps it for each (off_of, seat_hung) and PlanThings, SignLabels and WallMirrors go by it too. It is no
@@ -22,7 +22,7 @@ const GAP := 0.15
 static func side_of(id: String, turn: int, hang := Placed.HANG_NONE) -> int:
 	if Placed.is_light_item(id):
 		return hang - 1 if hang >= 1 and hang <= 4 else -1
-	return posmod(turn, 4) if Placed.rest_of(id) == Placed.ON_WALL else -1
+	return posmod(turn, 4) if Placed.hangs_back(id) else -1
 
 
 ## The cells right behind the back of thing `id` hung in north-west cell `cell`, at each of its levels; none for one
