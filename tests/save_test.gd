@@ -5323,6 +5323,9 @@ func _start_behind() -> void:
 		"Main has the menu once it is there, and the menu's own scene is gone")
 	_check(menu.is_open and menu.page_now == "multi" and not menu.loading and not main.world_started and not main.hud.visible
 		and at == [menu.position, menu.scale, menu.size, menu._column.position], "it stands as it stood: %s" % [at])
+	paused = true
+	_check(menu.can_process(), "it goes on over a paused game, as the menu Main makes itself")
+	paused = false
 	for i in 600:
 		if Rest.done():
 			break

@@ -162,6 +162,8 @@ func _build() -> void:
 	_fit()
 	var layer := CanvasLayer.new()
 	layer.layer = 2
+	# As Main's own (Main._build_menu), which this one becomes.
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(layer)
 	menu = MainMenu.new(self)
 	menu.alone = true
