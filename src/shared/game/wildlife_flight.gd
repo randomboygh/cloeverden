@@ -56,6 +56,9 @@ const DOWN_NEAR := 14.0
 const DOWN_ROOM := 9
 const DOWN_LEVEL := 1.0
 const DOWN_OFF := 0.8
+## So many places are tried for it; one that a bird call brings is taken for on the screen this far inside its edge (world units).
+const DOWN_TRIES := 40
+const DOWN_INSIDE := 1.0
 const FLOCK_SPOTS := 12
 ## A flock a bird call called turns no faster than this (radians a second) and takes to a turn so fast (a second more); it comes
 ## down once it flies at its place, no more than CALL_STRAIGHT off it (radians) and no nearer to it than this share of DOWN_LEN:
@@ -366,13 +369,15 @@ func call_flock(who, reach: float) -> String:
 
 
 ## Open water, or open grass for a kind that does not swim, near `over` where a flock of species `spec` can come down: the
-## place with the most room, or with `near` the nearest with enough; INF where there is none.
+## place with the most room, or with `near` the nearest with enough, one that is on the screen first; INF where there is none.
 func _down_spot(spec: Dictionary, over: Vector2, near := false) -> Vector3:
 	var best := Vector3.INF
 	var best_room := DOWN_ROOM - 1.0
-	for i in 40:
+	for i in DOWN_TRIES * (4 if near else 1):
 		var p := over + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * DOWN_NEAR
-		if not _can_rest(spec, p) or _by_people(spec, p, DOWN_OFF):
+		var seen := near and _on_screen(Vector3(p.x, 0.0, p.y), -DOWN_INSIDE)
+		# On the screen of who called it, most of the tries: a phone held upright shows little to its sides.
+		if near and i < DOWN_TRIES * 3 and not seen or _by_people(spec, p, DOWN_OFF) or not _can_rest(spec, p):
 			continue
 		var y := _floor(spec, p.x, p.y)
 		var room := 0.0
@@ -380,7 +385,7 @@ func _down_spot(spec: Dictionary, over: Vector2, near := false) -> Vector3:
 			var q := p + Vector2.from_angle(TAU * k / FLOCK_SPOTS) * (1.4 if k % 2 == 0 else 2.8)
 			room += 1.0 if _can_rest(spec, q) and absf(_floor(spec, q.x, q.y) - y) <= DOWN_LEVEL else 0.0
 		if near and room >= DOWN_ROOM:
-			room = FLOCK_SPOTS + DOWN_NEAR - p.distance_to(over)
+			room = FLOCK_SPOTS + DOWN_NEAR * (2.0 if seen else 1.0) - p.distance_to(over)
 		if room > best_room:
 			best_room = room
 			best = Vector3(p.x, _floor(spec, p.x, p.y), p.y)

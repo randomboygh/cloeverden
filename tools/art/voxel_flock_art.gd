@@ -5,7 +5,8 @@ extends RefCounted
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 
 const DOWN := Color(0.86, 0.87, 0.92)
-const DOWN_DARK := Color(0.68, 0.7, 0.8)
+const DOWN_DARK := Color(0.66, 0.68, 0.79)
+const QUILL := Color(0.72, 0.62, 0.42)
 const WOOD := Color(0.63, 0.38, 0.2)
 const WOOD_LIGHT := Color(0.8, 0.54, 0.3)
 const WOOD_DARK := Color(0.36, 0.2, 0.12)
@@ -36,33 +37,42 @@ static func drop(model: String):
 	return null
 
 
-## A tuft of down, a few plumes curled up at its edges.
+## Down seen from above, a row a step south: a curled feather on its quill (q), its shaft and edge in the shade (d), and a tuft
+## by it two voxels high (W).
+const DOWN_ROWS := [
+	"......ww....",
+	"....wwwd....",
+	"...wwdww....",
+	"..wwdwd...WW",
+	"..wdwd...WWWd",
+	".qdd.....WWWd",
+	"q.....w...dd.",
+	".....ww......"]
+
+
 static func _down() -> VoxelModel:
 	var m := VoxelModel.new()
-	for y in 3:
-		for x in range(-4, 4):
-			for z in range(-3, 3):
-				var d := Vector3((x + 0.5) / 3.9, y / 2.9, (z + 0.5) / 2.8).length()
-				var n := posmod(hash(Vector3i(x, y, z)), 100)
-				if d > (1.05 if n < 60 else 0.84):
-					continue
-				m.set_voxel(Vector3i(x, y, z), DOWN_DARK if y == 0 or n % 10 < 3 else DOWN)
-	for p: Vector3i in [Vector3i(-5, 0, 1), Vector3i(4, 1, -2), Vector3i(-2, 3, -1), Vector3i(1, 2, 3)]:
-		m.set_voxel(p, DOWN)
+	for z in DOWN_ROWS.size():
+		for x in DOWN_ROWS[z].length():
+			var k: String = DOWN_ROWS[z][x]
+			if k == ".":
+				continue
+			var at := Vector3i(x - 6, 0, z - 4)
+			m.set_voxel(at, {"w": DOWN, "W": DOWN_DARK, "d": DOWN_DARK, "q": QUILL}[k])
+			if k == "W":
+				m.set_voxel(at + Vector3i(0, 1, 0), DOWN)
 	return m
 
 
-## The bird call lying on its side: two joints of wood, a dark ring between them, a loop of its cord.
+## The bird call lying on its side: a thin mouthpiece to the west, a dark ring, the pipe with its hollow end, its cord in a loop.
 static func _bird_call() -> VoxelModel:
 	var m := VoxelModel.new()
-	for x in range(-4, 4):
-		for y in 2:
-			for z in 2:
-				m.set_voxel(Vector3i(x, y, z), WOOD_DARK if x in [-1, 3] else (WOOD_LIGHT if y == 1 else WOOD))
-	for x in [2, 3]:
-		m.set_voxel(Vector3i(x, 2, 0), WOOD_LIGHT)
-		m.set_voxel(Vector3i(x, 1, 2), WOOD)
-	for p: Vector2i in [Vector2i(-3, 2), Vector2i(-3, 3), Vector2i(-2, 4), Vector2i(-1, 4), Vector2i(0, 3), Vector2i(1, 4)]:
+	for x in range(-4, -1):
+		m.set_voxel(Vector3i(x, 0, 0), WOOD_LIGHT if x > -4 else WOOD)
+	for x in range(-1, 4):
+		for z in 2:
+			m.set_voxel(Vector3i(x, 0, z), WOOD_DARK if x == -1 or x == 3 and z == 1 else WOOD_LIGHT if z == 0 else WOOD)
+	for p: Vector2i in [Vector2i(-3, 1), Vector2i(-4, 2), Vector2i(-4, 3), Vector2i(-3, 4), Vector2i(-2, 4), Vector2i(-1, 3), Vector2i(0, 3)]:
 		m.set_voxel(Vector3i(p.x, 0, p.y), CORD)
 	return m
 
@@ -104,6 +114,10 @@ static func _dish() -> VoxelModel:
 				var d := Vector3((x + 0.5) / 4.6, (y - 0.6) / 4.4, (z + 0.5) / 2.9).length()
 				if d <= 1.0:
 					m.set_voxel(Vector3i(x, y, z), ROAST_LIGHT if y > 3 and x < 2 else ROAST_DARK if y == 1 or z < -1 else ROAST)
+	# Its wing along the near side.
+	for x in range(-2, 2):
+		m.set_voxel(Vector3i(x, 3, 2), ROAST_LIGHT if x < 1 else ROAST)
+		m.set_voxel(Vector3i(x, 4, 1), ROAST_DARK)
 	for z in [-2, 1]:
 		m.set_voxel(Vector3i(4, 2, z), ROAST)
 		m.set_voxel(Vector3i(5, 2, z), ROAST_DARK)
