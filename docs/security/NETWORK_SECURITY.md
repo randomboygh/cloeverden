@@ -206,6 +206,19 @@ setting's hint names the services the server's address goes to (audit NET-20). A
 only after `NEWCOMER_KEPT` 120 s in the world, or once they are in a team or claimed land (`Server.keeps`, audit
 NET-17).
 
+## The door of a world (`src/shared/net/door.gd`, `src/server/host_door.gd`)
+
+On a computer whoever plays a world listens on a port of `127.0.0.1`, and the game does the host's work on its server apart
+through it ([apart.md](../systems/network/apart.md)). It cannot be reached from the network, a tunnel included (that leads
+to the game's port alone). A program of another account of the same computer can come to the port, so:
+
+- the first 32 bytes are the word of the world's mark, `running.json`, which only this account can read (0600); nothing
+  else is read before it, it is compared in constant time (`Door.Line.hear`), and whoever says another is put out;
+- at most 8 guests, 5 s to say the word, 1 MB a message; the bytes are read without objects, and every field's type is
+  looked at (`HostDoor.answer`);
+- the word goes on no command line and into no log; the server's password is told through the door, as it stands in
+  `server.cfg` beside the mark.
+
 ## What the client sees
 
 A changed client reads everything the server sends, so the server sends no more than an honest screen shows (decision

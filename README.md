@@ -220,6 +220,9 @@ that screen with the address filled in.
   [cloudflared](https://github.com/cloudflare/cloudflared/releases) next to the game (rename it to
   `cloudflared.exe` or `cloudflared`), turn on «Access from the internet» and send a friend the link from
   «Copy the link». The address is new at every start; the computer must not sleep.
+- **Without you:** «Apart from the game» in the server's settings (on a PC) runs it on its own, without a window: close
+  the game, and your friends play on; the menu finds it when you are back. With «World waits for players» time in the
+  world stands still while nobody is on the server.
 - **Only people you know:** set a password or turn on `whitelist on`.
 - **Cheats:** nobody has them on your server until you allow them in its settings, «Cheats»: to yourself, to the
   players you choose or to everyone. They get the «Testing» window (the flask button): time, weather, free building.

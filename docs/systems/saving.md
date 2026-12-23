@@ -127,9 +127,11 @@ saved world and to convert the saves of old versions.
   only a server keeps in it stays as it was read (`player_parts`). Its text is kept part by part as `world.json`'s
   (`WorldText.parts_of`): the melodies are most of it (12 of 15 KB with the bundles' ten) and seldom change.
   Choosing a world (`choose_world`, `switch_world`; `replace_world` — «New world»
-  over a saved one: its save deleted, even the one played, so it is made anew with the mods chosen; a server's
-  `access.json` stays, its players' records go, and the warning says so), restoring
-  (`restore_player`, `restore_clock`, `restore_world`). Off in tests and tools (`enabled`).
+  over a saved one: its save deleted, even the one played here, so it is made anew with the mods chosen; a server's
+  `access.json` stays, its players' records go, and the warning says so; not while another process plays it), restoring
+  (`restore_player`, `restore_clock`, `restore_world`). On a computer the world is held while it is played (`knock`, `take`,
+  `let_go`, `WorldHold`), so that neither a server nor another window of the game writes the same files
+  ([network/apart.md](network/apart.md)). Off in tests and tools (`enabled`).
 - `src/shared/game/session.gd` — the one save code of the session's state for single player and the server
   (`to_saved`, `read_clock`, `from_saved`, [session.md](session.md) «Saving»); `WorldStore.settings_of(meta)`
   reads the world's settings for both and for `list_worlds`.
