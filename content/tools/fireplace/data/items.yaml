@@ -4,11 +4,11 @@
 # and cooks the same things as a campfire (serves). Placed cold (fuel_start 0), the fire
 # inside does not burn, and once put out it is picked up into the bag whole (the fire has its own model). Under a roof
 # rain does not put it out. Fields are as for the core items (content/core/data/items.yaml).
-# `flame`: at the front of its hearth, for seen from above its mantel hides what burns farther in; its light hangs over the
-# mantel's front edge and a little before it (`light_lift`, `light_out`), so the coals, what roasts over them and what
-# stands on the shelf are seen at night. Any farther out, someone at the hearth stands behind it and throws their shadow
-# on the wall; any higher, it is in the ceiling of a room two cells high; right over the mantel it left the front black,
-# in a dark box of the fireplace's own shadow.
+# `flame`: at the front of its hearth, for seen from above its mantel hides what burns farther in; its light hangs under
+# the mantel, a little before the mouth of the hearth (`light_lift`, `light_out`): at night the coals, what roasts over
+# them and the room before it are lit, the shelf and all behind it stay dark (the user's pick, decision 279). Any farther
+# out, someone at the hearth stands behind it and throws their shadow on the wall; over the mantel, the shelf is lit in a
+# dark box of the fireplace's own shadow.
 - id: fireplace
   title: "[tools.items.fireplace]"
   description: "[tools.items.fireplace.about]"
@@ -26,6 +26,6 @@
   fuel_max: 2400
   fuel_start: 0
   flame: [8, 1.5, 6]
-  light_lift: 13
+  light_lift: 5
   light_out: 3.5
   serves: [core:campfire]

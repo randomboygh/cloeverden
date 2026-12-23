@@ -152,11 +152,12 @@ func _test_light() -> void:
 	e.free()
 
 
-## A fireplace's light hangs over its mantel and before its front, so the coals, what roasts there and the shelf are seen
-## at night, and nearer the hearth than anyone can stand: from behind them it threw their shadow on the wall.
+## A fireplace's light comes out of its hearth: over the flames and under the mantel, before the front, so the coals and what
+## roasts there are seen at night, and nearer the hearth than anyone can stand: from behind them it threw their shadow on
+## the wall.
 func _test_hearth_light() -> void:
 	var item := Items.get_item(HEARTH)
 	var out: float = item.flame.z + item.light_out - 8.0
 	var high: float = item.flame.y + item.light_lift
-	_check(high > 8.0 and high < 15.0, "it is over the mantel, a cell high, and under the ceiling of a room of two: %s" % high)
+	_check(high > item.flame.y and high < 8.0, "it is over the flames and under the top of the mantel, a cell high: %s" % high)
 	_check(out > 0.0 and out < Body.HALF_DEPTH * 8.0, "it is %s voxels before the front, one standing there at least %s" % [out, Body.HALF_DEPTH * 8.0])
