@@ -298,6 +298,11 @@ var phase := Phase.NONE
 ## The game reached phase `p` (Phase): a module waiting for the world can connect here
 ## instead of asking every frame whether it is there.
 signal phase_reached(p: int)
+## The main menu's own scene (start.gd) while this one is built behind it, a step a frame (rest.gd); null once Main has
+## taken its menu over (take_over), or for a scene that starts by itself.
+var behind: Node = null
+## What goes on loading the scripts the menu's windows need, until a world is asked for (rest.gd); null for none.
+var rest = null
 ## Tests and tools start the world from the saved settings without the main menu,
 ## and nothing is saved unless they give a `save_root` (see WorldStore.root).
 var skip_setup := false
