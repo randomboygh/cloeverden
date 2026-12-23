@@ -236,11 +236,11 @@ static func has_room(shop, e: Dictionary, r := {}, main := "") -> bool:
 
 ## The slot of station `inv` recipe `r` of item `main` goes into: `to` when it takes it, then one with the same work of the
 ## same player `by` and of the same dye and maker (`text`; with `alike` whatever they are) with room for more, then a
-## free one; -1 for none.
+## free one; -1 for none. In a client's copy, which is not told whose the works are (Inventory.nameless), any may be theirs.
 static func _slot_for(inv, r: Dictionary, main: String, by: int, text: String, most: int, to: int, alike := false) -> int:
 	var joins := func(k: int) -> bool:
 		var w: Dictionary = inv.works.get(k, {})
-		return w.get("recipe", "") == r.id and inv.slots[k][0] == main and int(w.times) < most and (by < 0 or w.by == by) \
+		return w.get("recipe", "") == r.id and inv.slots[k][0] == main and int(w.times) < most and (by < 0 or w.by < 0 or w.by == by) \
 			and (alike or w.text == text)
 	if to >= 0 and to < inv.slots.size() and (inv.slots[to] == null or joins.call(to)):
 		return to
@@ -385,7 +385,7 @@ static func turn(shop, e: Dictionary, i: int, r: Dictionary) -> bool:
 
 # --- Done --------------------------------------------------------------------------
 
-## The number of `who` as a work keeps it (Player.id); -1 for one that has none (a client's copy).
+## The number of `who` as a work keeps it (Player.id); -1 for one that has none.
 static func number_of(who) -> int:
 	var id = who.get("id")
 	return id if id is int else -1
