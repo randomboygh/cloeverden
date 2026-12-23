@@ -1149,6 +1149,8 @@ func _film_start(stock: Array = []) -> void:
 	_mate_swings.clear()
 	main.host.player.vitals.fatigue = false
 	main.settings.values.auto_tool = false
+	# The feet take what lies near by themselves, as in play (the shots leave it lying): no earth dug out of a ditch by it.
+	main.settings.values.pickup = main.session.actions.PICKUP_ALL
 
 
 ## A clip's frame `i` (below 0: its run-up) set before it is drawn: the camera on its own way (`camera`), the mates on
@@ -1380,7 +1382,7 @@ func _garden_act(act: Array, first: bool) -> void:
 					if roll > float(act[4]) or _film_done.has(c) or not Mat.is_bed(w.get_cell(c.x, c.y, c.z)):
 						continue
 					var had: float = sa.weeds_of(f)
-					sa._set_weeds(f, had + float(act[3]) * (0.7 + 0.6 * roll))
+					sa._put(f, sa.F_WEEDS, had + float(act[3]) * (0.7 + 0.6 * roll))
 					changed = changed or had <= 0.0 or Plants.stage(Plants.WEED, had) != Plants.stage(Plants.WEED, sa.weeds_of(f))
 				if changed:
 					sa.looks_changed.emit(key)
@@ -1414,5 +1416,6 @@ func _film_end() -> void:
 	main.clock.set_look({})
 	main.host.player.vitals.fatigue = true
 	main.settings.values.auto_tool = true
+	main.settings.values.pickup = main.session.actions.PICKUP_NONE
 	for id: int in _mate_swings:
 		main.others.take_gone(id)

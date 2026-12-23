@@ -99,10 +99,10 @@ static var SHOTS := {
 		"plant": [["plants:linden", 5, 17]], "put": [["tools:wooden_bench", [-3, 5]], ["tools:barrel", [2, -5]]],
 		"garden": {"fence": [-13, -4, 3, 2], "gaps": [[3, 0]] + _line(-12, 2, -4), "cut": [-14, -5, 6, 10]},
 		"pave": [["resources:path", -12, 0, 4, 0], ["resources:path", -5, -4, -5, -1]],
-		"beds": [[-12, -3, 3, 3, "plants:carrot_seeds", 0.6, true], [-9, -3, 3, 3, "plants:seed_potato", 0.6, true],
-			[-4, -3, 3, 3, "plants:beet_seeds", 0.6, true], [-1, -3, 3, 3, "plants:onion_seeds", 0.6, true]],
+		"beds": [[-12, -3, 3, 3, "plants:carrot_seeds", 0.22, true], [-9, -3, 3, 3, "plants:seed_potato", 0.22, true],
+			[-4, -3, 3, 3, "plants:beet_seeds", 0.22, true], [-1, -3, 3, 3, "plants:onion_seeds", 0.22, true]],
 		"route": [[0, 1, 0], [28, 1, 0], [108, -11, 0]], "camera": [[0, -5, -2]],
-		"run_up": 24, "acts": [[4, 34, "weeds", 0.1, 0.5], [38, 130, "sweep", 4.2, -1, 0, 10]], "frames_every": 130}),
+		"run_up": 24, "acts": [[4, 34, "weeds", 0.1, 0.6], [38, 130, "sweep", 4.2, -1, 0, 10]], "frames_every": 130}),
 	# Potato, cabbage, onion and beet (#1607): four plots grow in the clip, and in each four beds grow into a giant.
 	"garden-veg": CLIP.merged({"at": [-212, -72], "time": 0.56, "season": 2, "season_part": 0.12, "weather": "clear",
 		"looks": {"build": "normal", "skin": 8, "hair": "mohawk", "hair_colour": 4, "eyes": 1, "face": "stubble"},
