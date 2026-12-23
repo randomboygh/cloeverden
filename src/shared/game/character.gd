@@ -85,9 +85,11 @@ func update(delta: float) -> void:
 	if inventory.heavy and stride > STILL and stride < STRIDE_MAX and share >= CARRY_FROM:
 		skills.gain("carry", delta * (CARRY_OVER if share > 1.0 else 1.0))
 	body.load_scale = inventory.speed_factor() * vitals.speed_factor()
-	fit_feet(body)
+	fit_worn(body)
 	body.swim_scale = skills.boost("swim")
-	vitals.swim_effort = skills.effort("swim")
+	var held_up := buoyed()
+	vitals.swim_effort = skills.effort("swim") * (1.0 - held_up)
+	vitals.floats = held_up > 0.0
 	body.vessel = vessel_pace()
 	body.windage = windage()
 	body.hull = hull()
@@ -460,10 +462,19 @@ func from_dict(d: Dictionary) -> void:
 			death.erase("worn")
 
 
-## Sets on body `b` what is worn on the feet does to its walking (Items `snow_walk`: snowshoes; `skate`,
-## `skate_land`: skates): here in update, and on the client by Main for its own body.
-func fit_feet(b) -> void:
+## Sets on body `b` what is worn does to its going: on the feet (Items `snow_walk`: snowshoes; `skate`, `skate_land`:
+## skates; `wade_walk`: rubber boots), and a swimming vest (buoyed): here in update, and on the client by Main for its own body.
+func fit_worn(b) -> void:
 	var feet: Dictionary = Items.get_item(inventory.gear.feet) if Items.has(inventory.gear.get("feet", "")) else {}
 	b.snow_grip = float(feet.get("snow_walk", 0.0))
 	b.skate = float(feet.get("skate", 0.0))
 	b.skate_land = float(feet.get("skate_land", 1.0))
+	b.wade_grip = float(feet.get("wade_walk", 0.0))
+	b.floats_up = Body.BUOYED if buoyed() > 0.0 else 0.0
+
+
+## The share of the strength swimming costs what is worn on the body takes off (Items `buoys`: a swimming vest), 0
+## for nothing that holds one up.
+func buoyed() -> float:
+	var on: String = inventory.gear.get("body", "")
+	return float(Items.get_item(on).get("buoys", 0.0)) if Items.has(on) else 0.0

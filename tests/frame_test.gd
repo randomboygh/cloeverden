@@ -91,6 +91,7 @@ const DIGGING := "digging with tools"
 const RING := "digging"
 const RING_FILLED := "filling"
 const ACTION := "action button"
+const PIT := "stepping out of the pit"
 ## How many chunks the worst frame of a scenario may take past the budgets, where one chunk is too few: its own one-off
 ## work is dear, and a machine's stall of some 10-15 ms in that one frame failed the check. A swing of the scythe and
 ## what it takes up cost 0.5 to 0.8 of a chunk (13-20 ms of 21-27 in 31 runs of CI, 2026-12-22), a dig or a thing taken
@@ -752,9 +753,10 @@ func _run_crafting() -> void:
 	# Out of the pit the action button dug, the player turns until there is room.
 	main.player.position = start + Vector3(1.5, 0.0, 1.5)
 	main.host.place(main.player.position)
-	# Other stations and chests are near there: the open tab is made anew for them (~4 ms of a PC), and the player looks
-	# round at a new place (Notice). On a slow machine each may take a frame past the limit, so one more is allowed.
-	await _scenario("stepping out of the pit", 100000, func(_i: int) -> bool: return main.player.body.on_ground and clock >= 0.5, 1)
+	# Other stations and chests are near there: the open tab is made anew for them, twice (4 to 9 ms of a PC, a campfire the
+	# dearest), and the player looks round once a second (Notice, 4 to 8 ms). On a slow machine each of the four frames may
+	# take longer than the limit, so three more are allowed, but none a whole chunk (see the verdict).
+	await _scenario(PIT, 100000, func(_i: int) -> bool: return main.player.body.on_ground and clock >= 0.5, 3)
 	var put := false
 	for facing in ["s", "e", "n", "w", "se", "sw", "ne", "nw"]:
 		main.player.facing = facing
@@ -1415,7 +1417,7 @@ func _run_idle() -> void:
 		_check(over_step <= stalls, "%s keeps the budgeted loops under %.1f ms%s" % [r[0], step_limit,
 			" (%.1f just after a jump)" % jump_limit if after_jump > 0 else ""])
 		_check(over_free <= stalls, "%s keeps the rest of a frame under %.1f ms" % [r[0], free_limit])
-		if r[0] in [RING, RING_FILLED, LANDING, BACK, MOWING, DIGGING, ACTION]:
+		if r[0] in [RING, RING_FILLED, LANDING, BACK, MOWING, DIGGING, ACTION, PIT]:
 			# Their one-off frames (events) pass the limit, but never by a chunk.
 			var most: float = chunk_ms * float(ROOM.get(r[0], 1.0))
 			_check(worst_free < most, "%s: no frame takes a chunk past the budgets (%.1f ms of %.1f)" % [

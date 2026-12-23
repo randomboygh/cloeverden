@@ -187,15 +187,16 @@ func _ready() -> void:
 	req.timeout = TIMEOUT
 	# The browser already unpacks a gzip answer; the engine unpacking it again fails (stream_peer_gzip error in the log).
 	req.accept_gzip = false
-	add_child(req)
-	req.request_completed.connect(_on_answer.bind(req))
+	# Not under the menu: it moves to Main behind it (Main.take_over), and a request taken out of the tree is dropped.
+	get_tree().root.add_child(req)
+	req.request_completed.connect(_on_answer)
+	req.request_completed.connect(req.queue_free.unbind(4))
 	# The time in the address: past any cache between here and Pages.
 	if req.request("%s?t=%d" % [LATEST, int(Time.get_unix_time_from_system())]) != OK:
 		req.queue_free()
 
 
-func _on_answer(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray, req: HTTPRequest) -> void:
-	req.queue_free()
+func _on_answer(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
 		Journal.info("net", "updates: no answer from %s (result %d, code %d)" % [LATEST, result, code])
 		return

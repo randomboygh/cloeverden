@@ -28,6 +28,7 @@ const Tools := preload("res://src/shared/content/tools.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
+const Growth := preload("res://src/shared/world/growth.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -109,6 +110,8 @@ var by_luck := {}
 var vessels := {}
 ## The part of the recipes made, "" for all (see _part).
 var part := ""
+## Wood of a tree not every axe fells (mahogany): the log -> the least power of an axe that does (Trees `hardness`).
+var hard_wood := {}
 ## The offsets of _round, by its reach.
 var _rounds := {}
 
@@ -154,6 +157,9 @@ func _run() -> void:
 	_check(main.character.inventory.slots.size() == inv.slots.size(), "the client's copy of the bag has its %d slots, not %d" % [
 			inv.slots.size(), main.character.inventory.slots.size()])
 	camp = main.player.position
+	for species: Dictionary in Trees.SPECIES:
+		if int(species.hardness) > 0:
+			hard_wood[species.log] = int(species.hardness)
 	raw = _raw()
 	order = _order()
 	_check(order.size() == Crafting.RECIPES.size(), "every recipe can be made from what the world gives")
@@ -213,6 +219,8 @@ func _part(all: Array) -> Array:
 	for rec: Dictionary in Mat.RECORDS:
 		if rec.role == "ore" and rec.item != "":
 			ore[Items.get_item(rec.item).get("id", rec.item)] = true
+	# Wood only a metal axe fells goes with the metals.
+	ore.merge(hard_wood)
 	return all.filter(func(r: Dictionary) -> bool:
 		var needs := {r.makes: true}
 		_needs_of(r, needs)
@@ -351,6 +359,9 @@ func _order() -> Array:
 		grew = false
 		for r: Dictionary in Crafting.RECIPES:
 			if out.has(r) or (r.at != "" and not have.has(r.at)):
+				continue
+			if r.needs.keys().any(func(id: String) -> bool: return hard_wood.has(id) and not have.keys().any(func(axe: String) -> bool:
+					return _fells(axe, hard_wood[id]))):
 				continue
 			if not r.tools.all(func(kind: String) -> bool:
 					return have.keys().any(func(id: String) -> bool: return Items.get_item(id).get("tool", "none") == kind)):
@@ -608,8 +619,12 @@ func _craft_now(r: Dictionary, times: int) -> bool:
 	if got < r.count * times:
 		return _fail("%s: made %d of %d (%s)" % [r.title, got, r.count * times,
 			"waits for its station" if main.host.workshop.waiting() else "the bag is full?"])
-	made[r.id] = true
 	print("made %s ×%d" % [r.title, got])
+	# A thing to set down that goes into the one being made (a feather bed into the canopy bed) stays in the bag for it, and
+	# is made again to be set down when its own turn comes.
+	if Items.get_item(r.makes).get("prop", "none") != "none" and crafting.size() > 1 and _materials(crafting[-2]).has(r.makes):
+		return true
+	made[r.id] = true
 	# A hatch goes into a floor of blocks (tests/unit/fences_test.gd), not on the camp's ground.
 	if Items.get_item(r.makes).get("prop", "none") != "none" and not Items.get_item(r.makes).get("hatch", false) \
 			and not await _place(r.makes):
@@ -704,6 +719,27 @@ func _yield(r: Dictionary, id: String) -> float:
 	return n
 
 
+## Whether item `id` is an axe of power `power` at least.
+static func _fells(id: String, power: int) -> bool:
+	return Items.get_item(id).get("tool", "none") == "axe" and int(Items.get_item(id).get("power", 0)) >= power
+
+
+## The first axe in the bag that fells a tree of `hardness` (Trees), "" for none.
+func _axe_for(hardness: int) -> String:
+	for s in main.host.player.inventory.slots:
+		if s != null and _fells(s[0], hardness):
+			return s[0]
+	return ""
+
+
+## Makes an axe that fells a tree of `hardness`, the first recipe for one.
+func _get_axe(hardness: int) -> bool:
+	for r: Dictionary in order:
+		if _fells(r.makes, hardness):
+			return await _craft(r, 1)
+	return _fail("no recipe makes an axe that fells a tree of hardness %d" % hardness)
+
+
 ## Makes a tool of kind `kind` (axe, pickaxe...), the first recipe for one.
 func _get_tool(kind: String) -> bool:
 	for r: Dictionary in order:
@@ -734,6 +770,10 @@ func _place(id: String) -> bool:
 	if Placed.rest_of(id) == Placed.IN_WATER:
 		# A fish trap goes into water a cell deep: a pond dug round a spot off the camp.
 		shifts = [Vector3(0, 0, -14), Vector3(14, 0, 0)]
+	if Placed.rest_of(id) == Placed.ON_TRUNK:
+		# A cup for sap hangs on a tree that has some, one a tree: each on a tree of its own grown off the camp, on the
+		# other side of it.
+		shifts = [Vector3(0, 0, 14), Vector3(0, 0, 22), Vector3(14, 0, 14), Vector3(-14, 0, 0)]
 	if Items.get_item(id).get("banner", false):
 		_claim_camp()
 	for attempt in 2:
@@ -750,6 +790,8 @@ func _place(id: String) -> bool:
 				_wall_beside(camp + shift * CELL, Placed.size_of(id))
 			if Placed.rest_of(id) == Placed.IN_WATER:
 				_pond_round(camp + shift * CELL)
+			if Placed.rest_of(id) == Placed.ON_TRUNK:
+				_sap_tree_by(camp + shift * CELL)
 			for facing in SpriteSheet.COMPASS:
 				main.player.facing = facing
 				# Set down in front as the bag's old button did (the build mode sets things down
@@ -809,6 +851,20 @@ func _pond_round(at: Vector3) -> void:
 			var c := foot + Vector3i(dx, -1, dz)
 			if w.is_solid(c.x, c.y - 1, c.z) and w.get_cell(c.x, c.y + 1, c.z) == Mat.AIR:
 				main.session.actions.build_cell(c, Mat.WATER)
+
+
+## A grown tree that gives sap two cells east of the spot `at`, for a cup hung on its trunk (Placed.ON_TRUNK): the camp
+## may lie far from the land such trees grow in.
+func _sap_tree_by(at: Vector3) -> void:
+	var w = main.session.world
+	var foot := Vector3i(floori(at.x / CELL) + 2, floori(at.y / CELL + 0.01), floori(at.z / CELL))
+	foot.y = w.surface_y(foot.x, foot.z)
+	if w.get_cell(foot.x, foot.y, foot.z) != Mat.AIR:
+		# Water: the camp may lie on a shore.
+		return
+	for i in Trees.SPECIES.size():
+		if Trees.SPECIES[i].sap != "" and main.session.placed.sap_trunks(foot).is_empty():
+			Growth.place(w, foot.x, foot.y, foot.z, i)
 
 
 ## The camp as the placing sees it, for a failure's message: the view's cut, the feet,
@@ -893,7 +949,8 @@ func _gather(id: String) -> bool:
 		if id == s.twig:
 			return await _branch()
 		if id == s.log:
-			return await _fell()
+			# Hard wood off its own tree, the other logs off the nearest.
+			return await _fell(s.seed if hard_wood.has(id) else "")
 	# A wild plant that grows anywhere first (reeds), then one of some biomes only (cactus,
 	# flax), then a sown one.
 	for pass_ in 3:
@@ -1339,9 +1396,13 @@ func _seeds_on_trees(id: String) -> bool:
 ## Fells the nearest tree with an axe and takes up its logs (with `seed`, the nearest
 ## tree of the species with that seed, for the seeds it leaves).
 func _fell(seed := "") -> bool:
-	if _tool_of_kind("axe") == "" and not await _get_tool("axe"):
+	var hardness := 0
+	for s: Dictionary in Trees.SPECIES:
+		if seed != "" and s.seed == seed:
+			hardness = int(s.hardness)
+	if _axe_for(hardness) == "" and not await _get_axe(hardness):
 		return false
-	main.controls.put_in_hand(_tool_of_kind("axe"), -1, false)
+	main.controls.put_in_hand(_axe_for(hardness), -1, false)
 	var w = main.world
 	# A tree of one species is rarer than any tree: it is looked for in the chunks held
 	# (3x the reach) and with twice the trips, a felled one that left nothing (by the water)
@@ -1355,7 +1416,8 @@ func _fell(seed := "") -> bool:
 			_make_land(r)
 			var best_d := float(r)
 			for col: Vector2i in w.trees:
-				if seed != "" and Trees.SPECIES[w.trees[col]].seed != seed:
+				var species: Dictionary = Trees.SPECIES[w.trees[col]]
+				if seed != "" and species.seed != seed or not _fells(_axe_for(hardness), int(species.hardness)):
 					continue
 				var d := Vector2(col.x - feet.x, col.y - feet.z).length()
 				if d < best_d and w.log_col(col.x, col.y) != 0 and Vector2(col.x, col.y).distance_to(
@@ -1389,16 +1451,16 @@ func _fell(seed := "") -> bool:
 					for an in main.session.wildlife.animals:
 						if Vector2(an.pos.x / CELL - best.x - 0.5, an.pos.z / CELL - best.y - 0.5).length() < 2.0:
 							near.append(an)
-					var axe := _tool_of_kind("axe")
+					var axe := _axe_for(hardness)
 					print("chopping %s missed %d times: body at %s, trunk %s, hand %s (on the client %s), %s in the bag (%d on the client), animals at the trunk %s" % [
 							best, missed, main.host.player.position / CELL, trunk, main.host.player.held(), main.controls.held(),
 							axe, main.character.inventory.count(axe), near.map(func(an) -> String: return an.kind)])
 					# How animals come is not tested here: those at the trunk are let go.
 					for an in near:
 						main.session.wildlife._remove(an)
-					if _tool_of_kind("axe") == "":
+					if axe == "":
 						return _fail("the axe broke chopping the tree at %s" % best)
-					main.controls.put_in_hand(_tool_of_kind("axe"), -1, false)
+					main.controls.put_in_hand(axe, -1, false)
 					await _stand_by(_foot(best))
 				await process_frame
 			if w.trees.has(best) and w.log_col(best.x, best.y) != 0:

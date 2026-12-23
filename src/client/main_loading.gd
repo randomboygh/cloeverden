@@ -125,3 +125,7 @@ func _loading_stage(text: String) -> void:
 	await get_tree().process_frame
 	if is_inside_tree():
 		await get_tree().process_frame
+	if rest != null:
+		# A world begins: what the engine keeps read for the scripts still to come goes, the world needs its room.
+		rest.let_go()
+		rest = null
