@@ -13,7 +13,8 @@ extends RefCounted
 ##
 ## A sealed bottle keeps what it holds as its slot's text (so it goes onto the ground, into a chest and over the
 ## network as any text does): the note's item id, US, the note's text, then, for a thing, GS and the thing's id,
-## quality, own text and maker's name joined by US (control marks no typed text keeps, Protocol.clean_text).
+## quality, own text, maker's name, its wear (or its age) and the strokes a whetstone has ground off it joined by US
+## (control marks no typed text keeps, Protocol.clean_text).
 ## A rule of the server: it takes the one acting as `who`; what changes is told by the bag's own signal.
 
 const Items := preload("res://src/shared/content/items.gd")
@@ -143,7 +144,8 @@ static func seal(held: Dictionary) -> String:
 			note = Items.get_item(id).id + US + Inventory.text_of(t)
 		else:
 			var text := Inventory.text_of(t)
-			thing = US.join(PackedStringArray([Items.get_item(id).id, str(Inventory.quality(t)), Marks.own(text), Marks.maker(text)]))
+			thing = US.join(PackedStringArray([Items.get_item(id).id, str(Inventory.quality(t)), Marks.own(text), Marks.maker(text),
+				str(Inventory.worn_of(t)), str(Inventory.ground_of(t))]))
 	return note if thing == "" else note + GS + thing
 
 
@@ -157,7 +159,7 @@ static func signed_anew(text: String, from: Array, to: int) -> String:
 
 
 ## What sealed bottle text `text` holds: {"note": [id, text] or [], "thing": [id, quality, text] or []}; a part
-## that does not read (an item the game no longer has) is left out.
+## that does not read (an item the game no longer has) is left out. After its text the thing has its wear.
 static func unseal(text: String) -> Dictionary:
 	var out := {"note": [], "thing": []}
 	var parts := text.split(GS)
@@ -168,9 +170,11 @@ static func unseal(text: String) -> Dictionary:
 			out.note = [Items.get_item(n[0]).id, words]
 	if parts.size() == 2:
 		var t := parts[1].split(US)
-		if t.size() == 4 and Items.has(t[0]) and t[1].is_valid_int():
+		# A bottle sealed before the whetstone says nothing of the wear (four parts): what was in it is whole.
+		if t.size() in [4, 6] and Items.has(t[0]) and t[1].is_valid_int():
 			var id: String = Items.get_item(t[0]).id
-			out.thing = [id, clampi(t[1].to_int(), Inventory.MIN_QUALITY, Inventory.MAX_QUALITY), Marks.join(id, t[2], t[3])]
+			out.thing = [id, clampi(t[1].to_int(), Inventory.MIN_QUALITY, Inventory.MAX_QUALITY),
+				Marks.join(id, t[2], t[3], t[5].to_int() if t.size() == 6 else 0), t[4].to_int() if t.size() == 6 else 0]
 	return out
 
 
@@ -296,7 +300,7 @@ static func open(who, i: int) -> bool:
 	if not inside.note.is_empty():
 		Inventory.give_or_lay(who, inside.note[0], 1, 0, Inventory.NORMAL, inside.note[1])
 	if not inside.thing.is_empty():
-		Inventory.give_or_lay(who, inside.thing[0], 1, 0, inside.thing[1], inside.thing[2])
+		Inventory.give_or_lay(who, inside.thing[0], 1, inside.thing[3], inside.thing[1], inside.thing[2])
 	who.say(Lang.line("[opened_s]", [Items.title(id)]))
 	return true
 

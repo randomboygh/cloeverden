@@ -2567,6 +2567,20 @@ const ICONS := {
 		"......aa....",
 		".wwwwwwwwww.",
 	],
+	# Sharpen with a whetstone: a knife over a slab of stone.
+	"act_sharpen": [
+		"........rr",
+		".....w.rr.",
+		"....wwwr..",
+		"...wwww...",
+		"..wwww....",
+		".wwww.....",
+		".www......",
+		"..........",
+		"gggggggggg",
+		"gggggggggg",
+		"dddddddddd",
+	],
 	# The forms of the blocks (BuildBar): a whole block, a ramp, an upturned ramp,
 	# stairs, seen from the side, rising to the right.
 	# The roofs round the form button while the shape «roof» is chosen (BuildBar, backlog 2з item 6):

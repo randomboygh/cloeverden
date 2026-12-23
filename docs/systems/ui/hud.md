@@ -202,8 +202,12 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
     yellow button with an action icon (`InventoryWindow.USES`: take, eat, place, plant, put on, bandage, take off; «open»
     for a message bottle, `Protocol.OPEN`, «read» for a traveller's note or a piece of a map, which opens `NoteWindow`,
     `src/client/ui/note_window.gd`, in the sign window's place: the note's words, or how far and which way the map's cross
-    lies, `Treasure`; a sheet of notes opens `TuneWindow` instead, [audio.md](../audio.md)), joined to it a wrench
-    «Repair» for a worn tool (at a repair station, for materials) and for a light «place» (1/3 plain and 2/3 yellow). A
+    lies, `Treasure`; a sheet of notes opens `TuneWindow` instead, [audio.md](../audio.md); a whetstone sharpens the most
+    worn tool of the bag), joined to it one button that mends a worn tool (`_show_mend`) and for a light «place» (1/3
+    plain and 2/3 yellow). The mending one is a knife on a whetstone, «Sharpen with a whetstone» (`Protocol.SHARPEN`), while the bag
+    holds a stone that takes the tool and no station near can repair it now, else the wrench «Repair» (at a repair
+    station, for materials; a tool ground down by the stone and not worn too); it is looked at anew as the player walks
+    up to a workbench with the window open (`_mend_look`). A
     thing in a chest is taken into the bag by it (`_takes_out`), but one with a use where it lies (a note to read) by the
     button «into storage», whose picture turns round. On the character's tab only destroy and throw away stand by the
     yellow button, and the panel is whole.
@@ -221,7 +225,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   hotbar and hands (`HotbarSlot.inactive`), in the panel — in the group «Charges» a red «none». A cell of the bag,
   a chest or the hotbar has a thin strip at its foot (`HotbarSlot.strip_of`): the water in a vessel
   (`water_share`), what is left of a worn tool (`Inventory.durability_left`: only once it has been used; in a hand
-  the one that wears next, `durability_left_of`), how full a bag or chest is (`fullness`), how fresh food is
+  the one that wears next, `durability_left_of`; what a whetstone has ground off it for good is the strip's right end, grey:
+  `HotbarSlot.ground`, `Inventory.ground_share`, with the chip «−N» beside «Durability» in the panel), how full a bag or chest is (`fullness`), how fresh food is
   (`freshness`); a hand's light, how long it burns yet (`burn_left`). Its colour runs with the share by the kind's
   three colours, full, half and empty (`HotbarSlot.STRIPS`, `strip_color`; user's pick 2026-12-15): a tool green →
   amber → red, food golden → ochre → brown, a bag (by how full) teal → violet → lilac, water pale blue → blue →

@@ -22,6 +22,7 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
+const Marks := preload("res://src/shared/game/marks.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
@@ -4006,6 +4007,7 @@ func _bag_panel(main: Node) -> void:
 	await _bag_lock(main, chest)
 	await _bag_line(main, chest)
 	await _bag_mark(main)
+	await _bag_mend(main, feet)
 	await _bag_strips(main, chest, feet)
 	await _bag_order(main)
 	await _bag_height(main)
@@ -4279,6 +4281,79 @@ func _bag_mark(main: Node) -> void:
 		await _frames(2)
 		seen.append([main.settings.favourite(stone), main.settings.skips(stone), mark.state])
 	_check(seen == [[true, false, 1], [false, true, 2], [false, false, 0]], "its taps go round a favourite, not picked up and none: %s" % [seen])
+
+
+## The button that mends, joined to the main one (InventoryWindow._show_mend). Away from a workbench it sharpens the
+## chosen tool with the whetstone in the bag; walked up to a bench that can mend it, the same button makes it whole. The
+## stone itself sharpens the most worn tool, chosen in the bag or held in the hand.
+func _bag_mend(main: Node, feet: Vector3i) -> void:
+	var bag = main.hud.bag
+	var c = main.controls
+	var inv = main.host.player.inventory
+	var placed = main.session.placed
+	var axe := "tools:stone_axe"
+	var pick := "tools:stone_pickaxe"
+	var stone := "tools:whetstone"
+	var row: int = inv.HOTBAR
+	for e: Dictionary in placed.things.duplicate():
+		if Items.get_item(e.item).repairs and placed.center(e).distance_to(main.host.player.position) < 10.0:
+			placed.take_away(e)
+	var things := {0: [axe, 1, 100], 1: [pick, 1, 50], row: [stone, 1]}
+	for id: String in Items.get_item(axe).repair:
+		things[row + things.size()] = [id, Items.get_item(axe).repair[id]]
+	await _in_bag(main, things)
+	# What is worn off and ground off the axe, the pickaxe and the stone.
+	var state := func() -> Array:
+		return [0, 1, row].map(func(i: int) -> Array: return [inv.worn(i), Inventory.ground_of(inv.slots[i])])
+	var off := func(worn: int) -> int: return roundi(worn * float(Items.get_item(stone).sharpen_loss))
+	bag.let_go()
+	bag.tap_slot(row)
+	await _frames(2)
+	_check(not bag._repair.visible and bag._use.tooltip_text == "[sharpen_the_most_worn_tool]" and not bag._use.disabled,
+		"the whetstone chosen, the main button sharpens: %s" % bag._use.tooltip_text)
+	await _tap(bag._use)
+	await _until(func() -> bool: return main.character.inventory.worn(0) == 0)
+	_check(state.call() == [[0, off.call(100)], [50, 0], [1, 0]], "it sharpens the most worn tool alone, and the stone wears by one: %s" % [state.call()])
+	_news({"mend/whetstone": "new"})
+	bag.tap_slot(1)
+	await _frames(2)
+	_check(bag._repair.visible and bag._repair.tooltip_text == "[sharpen_with_a_whetstone]" and Dot.lit_in(bag._repair) == "new",
+		"a worn tool chosen, the button beside sharpens it, lit while that is new")
+	await _tap(bag._repair)
+	await _until(func() -> bool: return main.character.inventory.worn(1) == 0)
+	_check(state.call() == [[0, off.call(100)], [0, off.call(50)], [2, 0]] and NewsMarks.kind("mend/whetstone") == "",
+		"pressed, it does, and is news no more: %s" % [state.call()])
+	_news({})
+	bag.tap_slot(0)
+	await _frames(2)
+	_check(bag._repair.visible and bag._repair.tooltip_text == "[repair_at_a_repair_station]", "a tool ground down waits for a workbench, sharp as it is")
+	inv.slots[0] = [axe, 1, 100]
+	inv.changed.emit()
+	await _until(func() -> bool: return bag._repair.tooltip_text == "[sharpen_with_a_whetstone]")
+	var bench: Dictionary = placed.put("tools:workbench", feet + Vector3i(3, 0, 0))
+	await _until(func() -> bool: return bag._repair.tooltip_text == "[repair_at_a_repair_station]")
+	_check(bag._repair.tooltip_text == "[repair_at_a_repair_station]", "with a workbench in reach the button of a worn tool mends at it")
+	await _tap(bag._repair)
+	await _until(func() -> bool: return main.character.inventory.worn(0) == 0)
+	_check(state.call() == [[0, 0], [0, off.call(50)], [2, 0]] and not bag._repair.visible, "the bench gives the tool back whole: %s" % [state.call()])
+	placed.take_away(bench)
+	main.hud.toggle_bag()
+	inv.slots[1] = [pick, 1, 50]
+	inv.changed.emit()
+	await _until(func() -> bool: return main.character.inventory.worn(1) == 50 and c.cooldown <= 0.0)
+	var hands: Array = c.hands.duplicate()
+	var active: int = c.active
+	c.put_in_hand(stone, 0)
+	_check(c.use_word() == "[sharpen]", "held, the stone's action button says so: %s" % c.use_word())
+	c.act_in_front()
+	await _until(func() -> bool: return main.character.inventory.worn(1) == 0)
+	_check(state.call() == [[0, 0], [0, off.call(50)], [3, 0]], "and sharpens the most worn tool of the bag: %s" % [state.call()])
+	c.hands = hands
+	c.active = active
+	main.hud.refresh_hands()
+	main.hud.toggle_bag()
+	bag.show_tab("bag")
+	await _frames(3)
 
 
 ## The strip over each part of the list folds it, and its buttons are for that storage alone: put into it as the switch
@@ -5983,13 +6058,13 @@ func _run_duel_hud() -> void:
 
 
 func _run_craft() -> void:
-	# A cord being made, a worn axe, a workbench placed and a log in the spawn chest.
+	# A cord being made, an axe worn and ground down by a whetstone, a workbench placed and a log in the spawn chest.
 	var shop = main.host.workshop
 	_check(shop.start(shop.knowledge.recipes().filter(func(r: Dictionary) -> bool: return r.id == "materials:cord")[0], 2) == 2,
 		"cord is known from fibre and queued")
 	# The second is not done before the world is saved, however slow the machine (_run_server_store puts its time back).
 	shop.queue.jobs[-1].left = 600.0
-	main.host.player.inventory.add("tools:stone_axe", 1, 17)
+	main.host.player.inventory.add("tools:stone_axe", 1, 17, null, Inventory.NORMAL, Marks.join("tools:stone_axe", "", "", 30))
 	main.host.player.inventory.add("tools:workbench", 1)
 	_check(main.props.put_from_bag("tools:workbench"), "a workbench is placed in front of the player")
 	main.session.placed.chest_items.add("resources:log", 2)
@@ -6182,7 +6257,8 @@ func _run_server_store() -> void:
 		job.left = minf(job.left, 1.0)
 	var axe_slot: int = main.host.player.inventory.slots.find(main.host.player.inventory.slots.filter(
 		func(x) -> bool: return x != null and x[0] == "tools:stone_axe")[0])
-	_check(main.host.player.inventory.worn(axe_slot) == 17, "a tool's wear comes back")
+	_check(main.host.player.inventory.worn(axe_slot) == 17 and Inventory.ground_of(main.host.player.inventory.slots[axe_slot]) == 30,
+		"a tool's wear and what a whetstone ground off it come back: %s" % [main.host.player.inventory.slots[axe_slot]])
 	var bag2 := Bag.new()
 	main.save.track("bag", bag2)
 	_check(bag2.items == {"core:stick": 3.0}, "a module gets its part of the player back")

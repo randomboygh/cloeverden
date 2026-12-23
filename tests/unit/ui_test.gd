@@ -16,6 +16,8 @@ const KitWindow := preload("res://src/client/ui/kit/window.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const ScrollRow := preload("res://src/client/ui/scroll_row.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
+const FactChips := preload("res://src/client/ui/fact_chips.gd")
+const Marks := preload("res://src/shared/game/marks.gd")
 const NarrowDigits := preload("res://src/client/common/narrow_digits.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const ChatBox := preload("res://src/client/ui/chat_box.gd")
@@ -97,6 +99,7 @@ func run() -> void:
 	_test_strip()
 	_test_scroll_row()
 	_test_cell_strips()
+	_test_ground_chips()
 	_test_strip_blinks()
 	_test_narrow_digits()
 	_test_vitals()
@@ -1469,11 +1472,38 @@ func _test_cell_strips() -> void:
 	_check(cell.fill < 0.0, "a stone has no strip")
 	cell.strip_of(inv, 0)
 	_check(cell.fill < 0.0, "nor does a new tool")
+	# What a whetstone has ground off stays at the strip's end, the rest is what is left; on a tool worn no more too.
+	inv.slots[6] = Inventory.stack(axe, 1, roundi(lasts * 0.25), null, Inventory.NORMAL, Marks.join(axe, "", "", roundi(lasts * 0.5)))
+	cell.strip_of(inv, 6)
+	_check(is_equal_approx(cell.fill, 0.25) and is_equal_approx(cell.ground, 0.5), "half ground off, a quarter worn: %.2f, %.2f" % [cell.fill, cell.ground])
+	inv.mend(6)
+	cell.strip_of(inv, 6)
+	_check(cell.fill < 0.0 and cell.ground == 0.0, "mended at a workbench, it shows none")
+	inv.slots[6] = Inventory.stack(axe, 1, 0, null, Inventory.NORMAL, Marks.join(axe, "", "", roundi(lasts * 0.5)))
+	cell.strip_of(inv, 6)
+	_check(is_equal_approx(cell.fill, 0.5) and is_equal_approx(cell.ground, 0.5), "just sharpened, it shows a strip all the same")
+	cell.strip_of(inv, 3)
+	_check(cell.ground == 0.0, "the next thing in the cell has none of it")
 	for k in HotbarSlot.STRIPS.size():
 		var c: Array = HotbarSlot.STRIPS[k]
 		_check(HotbarSlot.strip_color(k, 1.0) == c[0] and HotbarSlot.strip_color(k, 0.5) == c[1]
 			and HotbarSlot.strip_color(k, 0.0) == c[2], "kind %d runs from its full colour by the half's to the empty one" % k)
 	cell.free()
+
+
+## The facts of a tool sharpened with a whetstone: the strokes left of those it has now, and beside them what is ground off;
+## the whetstone's own wear is told in sharpenings.
+func _test_ground_chips() -> void:
+	var axe := "tools:stone_axe"
+	var d: int = Items.get_item(axe).durability
+	var chips := func(id: String, worn: int, ground: int) -> Array:
+		return FactChips.item_groups(id, 1, worn, -1.0, 1.0, -1.0, -1, Inventory.NORMAL, "", ground).filter(
+			func(g: Array) -> bool: return g[0] == "[durability]")[0][1]
+	var shown: Array = chips.call(axe, 100, 60)
+	_check(shown.size() == 2 and shown[0][1] == "%d/%d" % [d - 160, d - 60] and shown[1][1] == "-60", "a ground axe: %s" % [shown.map(func(c: Array) -> String: return c[1])])
+	shown = chips.call(axe, 100, 0)
+	_check(shown.size() == 1 and shown[0][1] == "%d/%d" % [d - 100, d], "one never sharpened: %s" % [shown.map(func(c: Array) -> String: return c[1])])
+	_check(chips.call("tools:whetstone", 3, 0)[0][3] != shown[0][3], "a whetstone's uses are not called strokes")
 
 
 ## The craft queue's counts, in narrow digits, stay inside their small cells' frames, whatever a recipe makes at once and

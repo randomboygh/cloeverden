@@ -505,6 +505,7 @@ func _test_requests() -> void:
 	_test_requests_sparing()
 	_test_requests_debug()
 	_test_requests_refuel()
+	_test_requests_sharpen()
 	_test_requests_light_at()
 	_test_requests_open()
 	_test_requests_sea_cast()
@@ -1418,6 +1419,37 @@ func _test_requests_refuel() -> void:
 	_check(req._rule(Protocol.PROP_FIRE, [far.cell, true]) == false and p[0].placed.light_at(far.cell).item == "tools:lantern_empty"
 		and a.inventory.count("materials:tar") == 2, "no refill of a lantern set down out of reach")
 	a.inventory.remove("materials:tar", 2)
+
+
+## A tool sharpened (SHARPEN [slot], backlog 2т item 3): only a slot of the bag, only with a whetstone in the bag itself,
+## only a worn tool the stone takes; each time costs the stone a use, and asking over and over gives nothing.
+func _test_requests_sharpen() -> void:
+	var stone := "tools:whetstone"
+	var axe := "tools:stone_axe"
+	var inv = a.inventory
+	var kept: Array = inv.slots.duplicate()
+	inv.slots.fill(null)
+	inv.slots[0] = Inventory.stack(axe, 1, 200)
+	for odd: Array in [[], ["0"], [0.0], [true], [null], [[0]], [-1], [inv.slots.size()], [1 << 40], [0, 0], [0, stone]]:
+		_check(req._rule(Protocol.SHARPEN, odd) == null, "%s is no slot to sharpen" % [odd])
+	_check(req._rule(Protocol.SHARPEN, [0]) == false and inv.worn(0) == 200, "nothing is sharpened without a whetstone")
+	var chest: Dictionary = p[0].placed.put("tools:chest", Vector3i(9, 2, 9))
+	chest.items.add(stone, 1)
+	_check(req._rule(Protocol.SHARPEN, [0]) == false and inv.worn(0) == 200 and chest.items.worn(0) == 0, "nor with one in a chest beside")
+	inv.slots[1] = Inventory.stack(stone, 1)
+	inv.slots[2] = Inventory.stack("tools:wooden_bow", 1, 300)
+	inv.slots[3] = Inventory.stack("resources:stone", 5)
+	for i: int in [1, 2, 3, 4]:
+		_check(req._rule(Protocol.SHARPEN, [i]) == false and inv.worn(1) == 0, "slot %d is not sharpened, and the stone keeps its use" % i)
+	_check(inv.worn(2) == 300 and inv.slots[3] == ["resources:stone", 5], "what it does not take stays as it was")
+	_check(req._rule(Protocol.SHARPEN, [0]) == true and inv.worn(0) == 0 and Inventory.ground_of(inv.slots[0]) == 40 and inv.worn(1) == 1,
+		"a worn axe is, for a fifth of its strokes and a use of the stone")
+	for i in 50:
+		req._rule(Protocol.SHARPEN, [0])
+	_check(Inventory.ground_of(inv.slots[0]) == 40 and inv.worn(1) == 1, "asked for over and over it does nothing more")
+	p[0].placed.take_away(chest)
+	inv.slots = kept
+	inv.changed.emit()
 
 
 ## A light set down where the build mode's «Свет» tab carries it (LIGHT_PUT [id, cell, top, turn, hang], queue 2з
