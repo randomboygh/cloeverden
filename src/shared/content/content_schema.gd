@@ -1705,13 +1705,15 @@ const SCHEMAS := {
 		# words (a key), shown there.
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 		"grows": {"type": "string", "default": ""},
-		"role": {"type": "enum", "values": ["gather", "chop", "dig", "craft", "smith", "build", "cook", "heal", "hunt", "fish", "swim", "farm", "endure", "carry"]},
+		# The works; and the kinds of things a hand masters (Mastery.KINDS, group `hand`).
+		"role": {"type": "enum", "values": ["gather", "chop", "dig", "craft", "smith", "build", "cook", "heal", "hunt", "fish", "swim", "farm", "endure", "carry",
+			"tools", "arms", "clothes", "ornaments", "furniture"]},
 		# The other works it grows from and serves, beside `role` (the body: endure, and carry).
 		"also": {"type": "list", "of": "enum", "values": ["endure", "carry"], "default": []},
 		"order": {"type": "int", "min": 0, "default": 0},
 		# The group its bar stands in on the «Character» tab: what is got from the world, what
-		# is made, the body (PersonPanel.GROUPS).
-		"group": {"type": "enum", "values": ["gain", "make", "body"], "default": "gain"},
+		# is made, how practised the hand is at a kind of thing (Mastery), the body (PersonPanel.GROUPS).
+		"group": {"type": "enum", "values": ["gain", "make", "hand", "body"], "default": "gain"},
 		# A skill split off another: a character saved before it was there starts it with the
 		# points of the skill of this role (SkillSet.from_dict); "" for none.
 		"heir_of": {"type": "enum", "values": ["", "craft", "cook"], "default": ""},

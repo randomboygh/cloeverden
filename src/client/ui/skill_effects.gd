@@ -7,6 +7,7 @@ extends RefCounted
 const Lang := preload("res://src/shared/content/lang.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")
+const Skills := preload("res://src/shared/content/skills.gd")
 
 
 ## The lines of what skill `sk` (a Skills record) does at `level`, each starting with a new
@@ -36,6 +37,8 @@ static func lines(sk: Dictionary, level: int) -> String:
 	var better := roundi(most * share)
 	if sk.role in Quality.GETS and better > 0:
 		text += Lang.f("[quality_of_what_you_get]", [better])
+	elif Skills.is_hand(sk) and better > 0:
+		text += "\n" + Lang.f("[new_things_better_by]", [better])
 	elif sk.role in Quality.MAKES:
 		text += Lang.f("[quality_of_what_you_make]", [Quality.skill_cap(share, most)])
 	var spared := roundi(float(sk.get("care", 0.0)) * share * 100.0)

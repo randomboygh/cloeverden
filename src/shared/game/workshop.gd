@@ -26,6 +26,7 @@ const Skills := preload("res://src/shared/content/skills.gd")
 const Stock := preload("res://src/shared/game/stock.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
+const Mastery := preload("res://src/shared/game/mastery.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const StationLoads := preload("res://src/shared/game/station_loads.gd")
@@ -526,10 +527,16 @@ func dye_why_not(r: Dictionary, dye: String, from = null) -> String:
 
 ## Cancels job `i` of the queue; its materials go back into the bag (or a chest near, _receive).
 func cancel(i: int) -> void:
-	for s in queue.cancel(i):
-		_receive(s[0], s[1], Inventory.worn_of(s), Inventory.took_quality(s))
+	_give_back(queue.cancel(i))
 	if queue.jobs.is_empty():
 		paused = false
+
+
+## Puts materials `parts` a job took (CraftQueue.jobs) back as they were: as worn, as good, in their dye and by their
+## maker (see _receive).
+func _give_back(parts: Array) -> void:
+	for s: Array in parts:
+		_receive(s[0], s[1], Inventory.worn_of(s), Inventory.took_quality(s), Inventory.took_text(s))
 
 
 ## Cancels the row of the queue job `i` is in (CraftQueue.groups: the jobs of one recipe
@@ -552,8 +559,7 @@ func cancel_all() -> void:
 ## come back first (CraftQueue.lost), then one whose character was out of the world catches up with it (AwayWork).
 func update(delta: float) -> void:
 	if not queue.lost.is_empty():
-		for st: Array in queue.lost:
-			_receive(st[0], st[1], Inventory.worn_of(st), Inventory.took_quality(st))
+		_give_back(queue.lost)
 		queue.lost.clear()
 	if _away != null:
 		if not _away.step(self):
@@ -602,18 +608,32 @@ func finish(job: Dictionary, cap: int, away: AwayWork = null) -> void:
 		var worn := 0
 		if id == r.makes and Items.holds(id) > 0:
 			worn = Items.holds(id) - Crafting.water_out(r, job.get("took", []))
-		_receive(id, got[id], worn, q, job.get("dye", "") if id == r.makes else "", Picture.made(id), away)
+		var own: String = job.get("dye", "") if id == r.makes else ""
+		var text := Marks.join(id, own if own != "" else Picture.made(id), Mastery.signature(who, id))
+		_receive(id, got[id], worn, by_hand(r, id, q), text, away)
 		if id != r.makes:
 			beside.emit(id)
 	wear_tools(r)
 	who.note("crafted", r.count)
-	if sk != null:
-		sk.gain_recipe(role_of(r), r.id, points_of(r))
+	learn(r)
 	if away != null:
 		away.note_made(r.makes, got[r.makes])
 	else:
 		who.say(Lang.line("[done]", [r.title]))
 	made.emit(r)
+
+
+## The quality of thing `id` that a work of recipe `r` of quality `q` gives: what the recipe is for comes out better
+## the more things of its kind the hand has made (Mastery), its by-products do not.
+func by_hand(r: Dictionary, id: String, q: int) -> int:
+	return Quality.mastered(r, q, Mastery.bonus(who.get("skills"), id)) if id == r.makes else q
+
+
+## Recipe `r` was made: the skill of its work grows, and the hand at that kind of thing (Mastery).
+func learn(r: Dictionary) -> void:
+	var sk = who.get("skills")
+	if sk != null:
+		Mastery.learn(sk, r, sk.gain_recipe(role_of(r), r.id, points_of(r)))
 
 
 ## The most what recipe `r` makes can be at the skill of its work (Quality.skill_cap)
@@ -718,13 +738,11 @@ func waiting() -> bool:
 	return not queue.jobs.is_empty() and not _can_work(Crafting.get_recipe(queue.jobs[0].recipe))
 
 
-## Puts `n` of item `id` worn by `worn` of quality `q` (dyed with `dye`, "" none; a canvas
-## painted with `picture`, Picture.made) into the bag, signed with the maker's name where it
-## carries one (Marks); what does not fit goes into the chests near (_into_chests), and only
+## Puts `n` of item `id` worn by `worn` of quality `q`, saying `text` (its slot's: a dye or a picture, who made it),
+## into the bag; what does not fit goes into the chests near (_into_chests), and only
 ## with no room there on the ground at the feet, the bag full. Made while the character was out of the world
 ## (`away`, AwayWork), it is told, and laid at the feet, by that with the rest.
-func _receive(id: String, n: int, worn := 0, q := Quality.NORMAL, dye := "", picture := "", away: AwayWork = null) -> void:
-	var text := Marks.join(id, dye if dye != "" else picture, Marks.name_of(who))
+func _receive(id: String, n: int, worn := 0, q := Quality.NORMAL, text := "", away: AwayWork = null) -> void:
 	var left := n
 	if who.inventory.room_for(id) > 0:
 		left -= who.give(id, n, worn, q, text, away != null)
