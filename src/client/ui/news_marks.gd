@@ -44,6 +44,7 @@ const MARKS := {
 	"new/start": ["new", "2026-12-22"],
 	"host/settings/cheats_allow": ["new", "2026-12-22"],
 	"book/tips": ["new", "2026-12-22"],
+	"book/items/where_from": ["better", "2026-12-23"],
 	"craft/closed": ["new", "2026-12-22"],
 	"craft/batch": ["new", "2026-12-22"],
 	"team/server_rules": ["new", "2026-12-22"],
@@ -66,7 +67,6 @@ const MARKS := {
 	"host/settings/home_lasts": ["new", "2026-12-23"],
 	"host/settings/posts_at_first": ["new", "2026-12-23"],
 	"host/settings/post_per_levels": ["new", "2026-12-23"],
-	"book/items/where_from": ["better", "2026-12-23"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).

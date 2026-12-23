@@ -495,7 +495,7 @@ says how to come by it: «Pull up grass», «Dug from: Stone (Plateau, Rocks, Sh
 
 The row of a nearest step tells the same after its «?», as fully as it has room for (`_fit_way`: the lands go first, then the
 names past the first). A new way of the world needs its text in `WayWords.TEXTS` to be told here and on the cards. Tested in
-`way_words_test.gd` (no thing a recipe may lack is left without words) and `save_test.gd` (`_book_missing`); review shots
+`book_missing_test.gd` (no thing a recipe may lack is left without words) and `save_test.gd` (`_book_missing`); review shots
 `ui-book-missing`, `ui-book-missing-two`.
 
 **The first day** (decision 242, backlog 2ш item 1; the user's picks of 2026-12-22): the milestones of a newcomer's first day,
