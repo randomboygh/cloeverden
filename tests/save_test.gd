@@ -2096,6 +2096,49 @@ func _home_land(main: Node) -> void:
 	_check(land.claims.is_empty() and main.land.home == 0, "the post taken away, the land is nobody's")
 
 
+## In a world of one's own the game asks the world's rules themselves about its copy of the character: they take it for the
+## one the server plays, whose the land and the animals are. With no number of its own (v0.6.1737) it was a stranger there:
+## a blueprint led over one's own land was red, and before one's own hen the button said «Hit».
+func _own_number(main: Node) -> void:
+	var c = main.controls
+	var me: int = main.host.player.id
+	_check(me > 0 and main.character.get("id") == me, "the game's copy of the character has the number of the server's: %s, %d" % [main.character.get("id"), me])
+	var feet := _bare_ground(main)
+	var land = main.session.territory
+	var post: Dictionary = main.session.placed.put("tools:boundary_post", feet + Vector3i(-3, 0, 1), {"by": me})
+	var claim: int = land.add_claim(me, post)
+	var squares := {}
+	for x in range(feet.x - 5, feet.x + 6):
+		for z in range(feet.z - 2, feet.z + 3):
+			squares[land.square_of(Vector3i(x, feet.y, z))] = true
+	land._assign(squares.keys(), claim)
+	main.build.enter("materials:planks")
+	var cells: Array[Vector3i] = [feet + Vector3i(2, 0, -1), feet + Vector3i(3, 0, -1), feet + Vector3i(4, 0, -1)]
+	var line := {"plan": "line", "first": cells[0], "last": cells[2]}
+	main.character._nagged.erase("claim")
+	var drawn: Dictionary = main.build._sorted(line, cells)
+	_check(drawn.fit.size() == 3 and drawn.blocked.is_empty() and not main.character._nagged.has("claim"),
+		"a blueprint led over one's own land is not red, and nothing is said against it: %s" % [drawn])
+	land.claims[claim].by = me + 98
+	drawn = main.build._sorted(line, cells)
+	_check(drawn.fit.is_empty() and drawn.blocked.size() == 3 and main.character._nagged.has("claim"), "over another's it is: %s" % [drawn])
+	main.build.leave()
+	main.session.placed._remove(post)
+	var was: Array = c.hands.duplicate()
+	c.put_in_hand("", 0, false)
+	main.player.facing = "e"
+	var hen = main.session.wildlife._add("animals:hen", (Vector3(feet) + Vector3(1.6, 0.0, 0.5)) * main.CELL, 2)
+	hen.think = 1000.0
+	hen.food = 1.0
+	hen.owner = me + 98
+	_check(c.action_name() != "[stroke]", "another's hen is not stroked: %s" % c.action_name())
+	hen.owner = me
+	_check(c.action_name() == "[stroke]", "one's own hen is: %s" % c.action_name())
+	main.session.wildlife._remove(hen)
+	c.hands.assign(was)
+	await _frames(2)
+
+
 ## The build mode's bar on a phone, upright and lying down, at each size of the interface: whatever buttons it shows (the
 ## shapes, the copy tool's, a ready blueprint's own) it stands whole on the screen and on the clock, upright in the middle.
 ## It was laid out only on entering the mode, so with a ready blueprint of many parts it went off past the right edge and
@@ -6728,6 +6771,7 @@ func _run_clear_data() -> void:
 		await _every_window(main)
 	await _large_interface(main)
 	await _home_land(main)
+	await _own_number(main)
 	await _mode_bar(main)
 	await _notices_aside(main)
 	await _left_corner(main)
