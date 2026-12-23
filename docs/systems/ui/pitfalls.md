@@ -116,6 +116,18 @@ the `guide` records, `content/core/data/guide.yaml` (`MenuLoading.tips`; [hud.md
   under the browser's bars. The key log (a test setting) shows the sizes too: `in` the window, `sy` the scroll,
   `vv` the visible area and its top, `cv` the canvas; `page` — the window in focus (`F`), the user's touch now
   (`A`) and was (`a`).
+- **The device's screen stays on while the game's page is looked at** (the user, 2026-12-22: left alone for a minute,
+  the phone locked), in the menus and the pause too, as in the app and on a PC. There the engine does it
+  (`display/window/energy_saving/keep_screen_on`, on by default), in a browser its `screen_set_keep_on` is empty in
+  Godot 4.5.1, so the page asks (`AWAKE` of `tools/web_patch.py`, in the page's head, from its loading on): the Screen
+  Wake Lock, let go of by the browser with a hidden page and asked for again as the page is shown (an iPhone gives it
+  only to a touch: while there is none, touches and keys ask too, every 5 s at most). With no such lock (a page not over
+  https, an old browser) or none given, a silent film of one still picture plays behind the game, undrawn and as large
+  as the page: a browser keeps the screen on for a film in sight, and Chromium leaves small silent ones out. What does
+  it now is told by `window.cloeverden_awake` and in «Analytics» → «System» (`RunReport.screen_kept`): `lock`, `film`
+  with why there is no lock, `nothing`. The smoke test plays the desktop with the lock (let go of and taken again with
+  the tab) and the phone with the film. To see what the browser asks of the system, play it headed (headless asks
+  nothing) beside a stand-in for the D-Bus service `org.freedesktop.ScreenSaver`, which hears its `Inhibit`.
 - `assets/web/keyboard.html` is laid out beside the game (`/keyboard.html`): a page without the game opens the
   phone's keyboard in different ways (as the engine does: focus of the hidden field a frame later, the canvas
   takes focus on a touch; right in the touch handler; a frame later without the canvas's focus) and by the

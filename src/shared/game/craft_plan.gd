@@ -86,6 +86,17 @@ static func _rank(k: Dictionary, chain: Array, by_makes: Dictionary, rank: Dicti
 	return most
 
 
+## The rows of chain `chain` (plan's): [recipe, how many times] for each run of one recipe side by side, in order.
+static func rows(chain: Array) -> Array:
+	var out := []
+	for k: Dictionary in chain:
+		if not out.is_empty() and out[-1][0].id == k.id:
+			out[-1][1] += 1
+		else:
+			out.append([k, 1])
+	return out
+
+
 ## How many times recipe `r` is among chain `chain` (plan's).
 static func times_in(r: Dictionary, chain: Array) -> int:
 	return chain.filter(func(k: Dictionary) -> bool: return k.id == r.id).size()

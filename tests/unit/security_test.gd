@@ -478,6 +478,7 @@ func _test_requests() -> void:
 	_test_requests_paced()
 	_test_requests_far_plan()
 	_test_requests_spread()
+	_test_requests_station()
 	_test_requests_free_items()
 	_test_requests_far_raft()
 	_test_requests_signs()
@@ -627,6 +628,41 @@ func _test_requests_spread() -> void:
 		"and so are those of «all into the chest»")
 	a.inventory.from_dict(kept)
 	p[0].placed._remove(p[0].placed.at(Vector3i(10, 2, 10)))
+
+
+func _test_requests_station() -> void:
+	# Another thing made of what lies in a station (Protocol.WORK_TURN): a cell, a slot and a recipe anyone may send.
+	var clay := "resources:clay"
+	var cell := Vector3i(10, 2, 10)
+	var placed = p[0].placed
+	var kiln: Dictionary = placed.put("tools:kiln", cell, {"fuel": 500.0})
+	var far: Dictionary = placed.put("tools:kiln", Vector3i(60, 2, 60), {"fuel": 500.0})
+	var kept: Dictionary = a.inventory.to_dict()
+	var skills: Dictionary = a.skills.to_dict()
+	a.inventory.slots.fill(null)
+	a.inventory.slots[0] = [clay, 5]
+	_check(req._rule(Protocol.BAG_MOVE, [null, 0, cell]) == 0 and a.inventory.count(clay) == 5 and kiln.items.is_empty(),
+		"clay is not laid in to be fired by one whose skill does not open it")
+	a.skills.gain("craft", 5000.0)
+	_check(req._rule(Protocol.BAG_MOVE, [null, 0, cell]) == 5 and kiln.items.made_of(0) == ["materials:brick", 5], "with the skill it is")
+	far.items.lay_work(0, [clay, 5], kiln.items.works[0].duplicate(true))
+	var was := str(kiln.items.to_dict()) + str(far.items.to_dict())
+	var refused := true
+	for args: Array in [[], [cell], [cell, 0], [cell, 0, 1], [cell, 0, null], [cell, 0.0, "tools:brick"], [cell, "0", "tools:brick"],
+			[Vector3(cell), 0, "tools:brick"], [null, 0, "tools:brick"], [0, 0, "tools:brick"], ["0", 0, "tools:brick"], [cell, 0, "tools:brick", 1],
+			[cell, 0, "x"], [cell, 0, ""], [cell, -1, "tools:brick"], [cell, 1 << 62, "tools:brick"], [Vector3i(60, 2, 60), 0, "tools:pot"],
+			[Vector3i(1 << 30, 0, 0), 0, "tools:pot"]]:
+		refused = refused and req._rule(Protocol.WORK_TURN, args) == null
+	_check(refused, "a turn that names no slot of a station within reach or no recipe is refused")
+	for args: Array in [[cell, 1, "tools:brick"], [cell, 0, "tools:brick"], [cell, 0, "tools:charcoal"], [cell, 0, "tools:copper_bar"],
+			[cell, 0, "tools:stone_axe"], [cell, 0, "materials:roof_tiles"]]:
+		refused = refused and req._rule(Protocol.WORK_TURN, args) == false
+	_check(refused and str(kiln.items.to_dict()) + str(far.items.to_dict()) == was,
+		"and nothing is made of clay that is not made of it there, or that the player's skill does not open")
+	a.inventory.from_dict(kept)
+	a.skills.from_dict(skills)
+	for e: Dictionary in [kiln, far]:
+		placed._remove(e)
 
 
 func _test_requests_free_items() -> void:

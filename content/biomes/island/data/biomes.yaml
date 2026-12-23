@@ -50,4 +50,5 @@
   bushes: {plants:shrub: 1.0}
   bush_sparsity: 300
   tints: {grass: "#7a7f5e", water: "#5aa0a6"}
+  marks: needles
   color: "#8e938c"

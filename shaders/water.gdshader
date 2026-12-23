@@ -36,6 +36,7 @@ render_mode world_vertex_coords, blend_mix, cull_back, depth_draw_opaque;
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/ground.gdshaderinc"
 #include "res://shaders/ice.gdshaderinc"
+#include "res://shaders/trample.gdshaderinc"
 
 uniform float ice_amount : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 shallow SRGB = vec3(0.36, 0.62, 0.6);
@@ -46,6 +47,10 @@ uniform vec3 swamp_shallow SRGB = vec3(0.37, 0.43, 0.25);
 uniform vec3 swamp_deep SRGB = vec3(0.2, 0.26, 0.16);
 uniform vec3 bog_color SRGB = vec3(0.33, 0.31, 0.19);
 uniform vec3 swamp_foam SRGB = vec3(0.62, 0.65, 0.5);
+// The leaves of the duckweed, a tone each.
+uniform vec3 weed_dark SRGB = vec3(0.29, 0.38, 0.19);
+uniform vec3 weed_green SRGB = vec3(0.41, 0.5, 0.24);
+uniform vec3 weed_light SRGB = vec3(0.5, 0.58, 0.31);
 // How bright the foam is without clear sun (overcast, rain, dusk, night), of its colour in it.
 const float FOAM_DULL = 0.72;
 // 0 by day, up to 1 on the rare warm nights it glows (sky.gd glowing_night): how much the
@@ -297,6 +302,38 @@ vec3 murky_color(vec2 tex, float depth, float murk) {
 		c = mix(c, m, b);
 	}
 	return c;
+}
+
+// Duckweed: pale round leaves a texel each, lying together in rafts with ragged edges and single ones strewn round them,
+// on the pools of swamps and, thinner, of bogs alone (`murk`: 0.5 a swamp's, 1 a bog's). How much of it grows is by chance
+// for each stretch of water (none on many), it comes with the trees' leaves in spring and thins out in autumn. A raft lies a
+// texel to and fro, each at its own time, as the water lilies do, and parts before a swimmer or a boat (Trample.part). 0 no
+// leaf at world texel `tex` of water with its top at `y`, else its tone, 1 dark to 3 light.
+const float WEED_WINTER = 0.55;
+int duckweed(vec2 tex, float murk, float y) {
+	float season = clamp((leaf_amount - WEED_WINTER) / (1.0 - WEED_WINTER), 0.0, 1.0);
+	float much = smoothstep(0.42, 0.72, ground_patch(tex / TEXELS / 2.2, 61.0));
+	float grown = season * much * (murk < 0.5 ? murk * 2.0 : mix(1.0, 0.6, murk * 2.0 - 1.0));
+	if (grown <= 0.02) {
+		return 0;
+	}
+	vec2 at = tex;
+	float own = floor(texture(cloud_noise, tex / TEXELS / 13.0 + 0.43).r * 5.0) / 5.0;
+	at.x += round(sin(game_time * 0.35 + own * 31.4) * 0.7);
+	at.y += round(sin(game_time * 0.23 + own * 57.1) * 0.6);
+	float big = texture(cloud_noise, at / TEXELS / 5.3 + 0.21).r;
+	float fine = texture(cloud_noise, at / TEXELS / 1.4 + 0.67).r;
+	float own_leaf = hash12(at + 7.0);
+	float over = big * 0.7 + fine * 0.3 + (own_leaf - 0.5) * 0.05 - mix(0.74, 0.46, grown);
+	// Pushed apart, the raft opens over the path, its rim ragged, and closes as the stamps age.
+	over -= length(trodden(vec3(tex.x + 0.5, y * TEXELS, tex.y + 0.5) / TEXELS, true)) * 0.6;
+	if (over < 0.0) {
+		// Single leaves off the raft's edge.
+		return over > -0.08 && own_leaf > 0.94 ? 2 : 0;
+	}
+	// Darker along its rim, light leaves here and there.
+	float tone = hash12(at + 29.0);
+	return over < 0.022 || tone < 0.16 ? 1 : (tone > 0.8 ? 3 : 2);
 }
 
 // The wind on open water at world texel `tex`, `rough` 0..1 (wind_rough), `sea` true on
@@ -997,6 +1034,14 @@ void fragment() {
 			float r = length(floor(fract(world_pos.xz) * TEXELS) + 0.5 - c);
 			float ring = step(abs(r - phase * 3.0), 0.5) * step(phase, 0.7) * step(hash12(cell + floor(game_time * 0.8 + hash12(cell) * 7.0)), wetness * 0.45);
 			col = mix(col, col * 1.4 + 0.08, ring);
+		}
+		if (murk_here > 0.0 && ice <= 0.0) {
+			int leaf = duckweed(tex, murk_here, world_pos.y);
+			if (leaf > 0) {
+				col = leaf == 1 ? weed_dark : (leaf == 2 ? weed_green : weed_light);
+				alpha = 1.0;
+				shine = vec3(0.0);
+			}
 		}
 	}
 	float plankton = 0.0;

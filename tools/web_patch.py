@@ -81,6 +81,17 @@ new number, and the page's tables of GL objects, which all kinds share the numbe
 ever: a million and a half an hour at 60 frames a second (2026-12-22). The patch gives a new
 fence the number of one that is gone.
 
+The engine keeps a phone's screen on in the Android app and a computer's on Windows and Linux (the project setting
+`display/window/energy_saving/keep_screen_on`, on by default), but in a browser that call of its does nothing: left alone
+for a minute, the phone went dark and locked in the middle of the game (the user, 2026-12-22). So the page asks the
+browser itself (AWAKE), from its loading on: for the Screen Wake Lock, which the browser lets go of as the page is
+hidden, so it is asked for again as the page is shown. An iPhone gives it only to a touch, so while there is none a
+touch or a key asks too. Where a browser has no such lock (a page not over https) or gives none, a film does it: a
+browser keeps the screen on while a film plays in sight, and a silent one of one still picture plays behind the game,
+as large as the page (Chromium leaves small silent ones out) and drawn nowhere. With sound a small one would do, but it
+would stop the music the player listens to in another app. `window.cloeverden_awake` tells what keeps the screen on
+(«Аналитика → Система», `RunReport.screen_kept`).
+
 It fails when the files are not the ones it knows, so an engine upgrade is noticed.
 
     python3 tools/web_patch.py [build/web]
@@ -365,6 +376,48 @@ p.drawRangeElements=function(a,b,c,d,e,f){if(cur&&cur.cloeverden_stub){drawn();}
 })();</script>
 """
 
+# The page's ask to keep the device's screen on while it is looked at (see above).
+AWAKE = """<script>(function(){'use strict';
+// Written by tools/web_patch.py: the device's screen stays on while the page is looked at.
+var me=window.cloeverden_awake={by:by,line:line,asked:0,why:''};
+var lock=null,film=null,wait=0,touched=0;
+function seen(){return document.visibilityState==='visible';}
+// What keeps the screen on now: the browser's lock, a film, or nothing.
+function by(){return lock&&!lock.released?'lock':film&&!film.paused&&film.readyState>2?'film':'';}
+function line(){return 'Screen kept on by: '+(by()||'nothing')+(me.why?' ('+me.why+')':'')+', asked '+me.asked;}
+function ask(){
+if(!document.body||!seen()||wait||by()==='lock'){return;}
+me.asked++;
+if(!navigator.wakeLock){refused('no Wake Lock');return;}
+wait=setTimeout(refused,3000,'no answer');
+navigator.wakeLock.request('screen').then(function(got){
+clearTimeout(wait);wait=0;me.why='';lock=got;
+if(film){film.pause();film.srcObject=null;film.remove();film=null;}
+// Let go of while the page is looked at too, as Firefox does on a low battery.
+got.addEventListener('release',function(){setTimeout(ask,1000);});
+},function(e){refused(e.name+': '+e.message);});}
+function refused(why){
+clearTimeout(wait);wait=0;
+if(!seen()||by()==='lock'){return;}
+me.why=why;
+if(!film){
+var c=document.createElement('canvas'),g=c.getContext('2d');
+c.width=c.height=16;
+film=document.createElement('video');
+film.muted=film.playsInline=true;
+film.srcObject=c.captureStream(1);
+g.fillRect(0,0,16,16);
+film.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;opacity:0;pointer-events:none;z-index:-1';
+document.body.appendChild(film);}
+film.play().catch(function(e){me.why+='; film: '+e.name;});}
+document.addEventListener('DOMContentLoaded',ask);
+document.addEventListener('visibilitychange',function(){if(seen()){ask();}else if(film){film.pause();}});
+// A browser that never gives the lock is asked by touches every 5 s at most.
+['touchend','mouseup','keydown'].forEach(function(name){window.addEventListener(name,function(){
+if(by()!=='lock'&&Date.now()-touched>5000){touched=Date.now();ask();}},{capture:true,passive:true});});
+})();</script>
+"""
+
 def patch(path: Path, old: str, new: str, what: str, count: int = 1) -> None:
     text = path.read_text()
     if new in text:
@@ -394,7 +447,7 @@ def main() -> None:
     patch(out / "index.js", FS, FS_SYNC, "the page can write the files to the browser's store at once")
     patch(out / "index.js", IDB_MOUNT, IDB_MOUNT_TRACKED, "the paths the game changes in the persistent folder noted")
     patch(out / "index.js", IDB_SYNC, IDB_SYNC_DIRTY, "a pass to the browser's store writes only the paths changed")
-    patch(out / "index.html", HEAD, STUBS + HEAD, "the programs the sky's radiance map needs get a stub")
+    patch(out / "index.html", HEAD, STUBS + AWAKE + HEAD, "the programs the sky's radiance map needs get a stub, the page keeps the screen on")
     patch(out / "index.js", WASM, WASM_SHOWN, "the engine's memory shown to the page")
     patch(out / "index.js", FENCE, FENCE_REUSED, "a GL fence takes the number of one gone")
     patch(out / "index.js", FENCE_GONE, FENCE_KEPT, "a GL fence gone leaves its number")

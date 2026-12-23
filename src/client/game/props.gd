@@ -13,6 +13,7 @@ const Content := preload("res://src/shared/content/content.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
+const VoxelBoards := preload("res://src/client/view/voxel_boards.gd")
 const RoofMap := preload("res://src/client/world/roof_map.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -71,6 +72,14 @@ const FIT_MARGIN := 0.25
 const THIN_PROPS := ["post", "chime"]
 ## Microseconds a frame for drawing things anew when the heat comes or goes (_follow_heat).
 const REDRESS_US := 2000
+## A thing of wood or iron looks its own and grows old as it stands (VoxelBoards). What the world shader needs of it for that
+## goes in the scale of its node, over the sixteenth of every model by so many of this share of it: up, 1 for one as new and 1
+## more for each wear step of the day it was set down (WorldData.wear_step_of); along z the level it stands at, the last three
+## bits (world.gdshader THING_NUMBER). At the bare sixteenth (a thing in the hand, dropped, a ghost of the blueprint) a model
+## is drawn as it is.
+const WEAR_SCALE := 1.0 / 8192.0
+## How many things a frame are looked at when a game day has passed (_follow_days).
+const WEAR_LOOKS := 32
 ## The rows of a thing's picture (an item's `picture`, see _add_sprite).
 const SPRITE_FRONT := 0
 const SPRITE_BACK := 1
@@ -120,6 +129,9 @@ var _renewed: Array[Dictionary] = []
 var _undrawn := {}
 ## How much longer than REDRESS_US a frame the last of them took, in usec: made up for by the frames after it.
 var _overtime := 0
+## The game day the things were last aged to (_follow_days), and those not yet looked at since.
+var _wear_day := -1
+var _wear_queue: Array[Dictionary] = []
 ## The things drawn unmerged as in the heat whatever the weather (the benchmark's «things unmerged»: as before
 ## optimization row 16).
 var unmerged := false
@@ -442,6 +454,10 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 			# Shut in its wall: the wall goes on under it, so there is no line of its contour there.
 			m = m.marked(m.marks)
 			m.goes_on = 1 << 4
+		var boards := VoxelBoards.colours(VoxelProps.prop(kind), Items.get_item(item).get("weathers", []))
+		if not boards.is_empty():
+			m = m.marked(m.marks)
+			m.boards = boards
 		_models[key] = m
 	return _models[key]
 
@@ -479,7 +495,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 	node.set_meta("thing", e.item)
 	node.set_meta("text", e.get("text", ""))
 	node.set_meta("contour", VoxelContour.on)
-	node.scale = Vector3.ONE / 16.0
+	node.scale = _worn_scale(e)
 	node.position = _rest(e)
 	node.layers = PixelView.LAYER_THINGS
 	_dress(node, model)
@@ -501,6 +517,26 @@ func _on_added(e: Dictionary, still := false) -> void:
 	_cut_model(node, e, model)
 	if not still:
 		_arrive(e, node)
+
+
+## The scale of the node of thing `e`: a sixteenth, and in it how old it is and at what level it stands (WEAR_SCALE).
+func _worn_scale(e: Dictionary) -> Vector3:
+	var today: int = game.world.build_day if game.world != null else -1
+	var step := WorldData.wear_step_of(int(e.get("set_day", -1)), today)
+	return (Vector3.ONE + Vector3(0.0, 1 + step, int(e.cell.y) & 7) * WEAR_SCALE) / 16.0
+
+
+## The things standing grow a day older as the game day passes, WEAR_LOOKS of them a frame.
+func _follow_days() -> void:
+	var today: int = game.world.build_day if game.world != null else -1
+	if today != _wear_day:
+		_wear_day = today
+		_wear_queue.assign(game.placed.things)
+	for i in mini(WEAR_LOOKS, _wear_queue.size()):
+		var e: Dictionary = _wear_queue.pop_back()
+		var node: Node = _nodes.get(e.cell)
+		if node != null and node.has_meta("cut_model") and node.get_meta("thing", "") == e.item:
+			node.scale = _worn_scale(e)
 
 
 ## Whether thing `e` casts a shadow of the sun. A pole two voxels thin is under a texel of its map: its shadow came
@@ -665,6 +701,7 @@ func _renew(e: Dictionary, till: int) -> bool:
 		var model = _model_of(e, int(e.get("turn", 0)))
 		if not first and node.get_meta("cut_model") == model and node.get_meta("text", "") == e.get("text", "") \
 				and node.get_meta("contour", VoxelContour.on) == VoxelContour.on:
+			node.scale = _worn_scale(e)
 			if e.has("top"):
 				_add_top_lamps(e)
 			return true
@@ -973,6 +1010,7 @@ func update() -> void:
 		_recut(cut)
 	_follow_heat()
 	_follow_renewed()
+	_follow_days()
 	if not _vanes.is_empty():
 		_turn_vanes()
 	bees.update()

@@ -61,6 +61,7 @@ const MARKS := {
 	"settings/interface/newcomer_hints": ["new", "2026-12-22"],
 	"host/settings/what_is_lost": ["new", "2026-12-22"],
 	"settings/game/what_is_lost": ["new", "2026-12-22"],
+	"station/lay": ["changed", "2026-12-23"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).

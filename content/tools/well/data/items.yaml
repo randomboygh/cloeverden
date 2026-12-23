@@ -11,6 +11,7 @@
   icon: well
   model: well
   prop: well
+  weathers: [wood]
   draws_with: bucket
 - id: bucket
   title: "[tools.items.bucket]"

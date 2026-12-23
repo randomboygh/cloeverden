@@ -10,3 +10,4 @@
   icon: quern
   model: quern
   prop: quern
+  weathers: [wood]

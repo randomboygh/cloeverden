@@ -59,12 +59,14 @@ const SCHEMAS := {
 		# A laid pattern (boards, roof tiles, setts, bricks): its tiles are never mirrored, so the
 		# courses run on unbroken, and marks of wear lie over them instead, each kind its own
 		# (wood: knots, grain, stains, splits; tile: lichen, chips, cracks; stone: cracks,
-		# chips, damp, moss in the joints; world.gdshader wear_mark); none for natural ground.
-		"wear": {"type": "enum", "values": ["none", "wood", "tile", "stone"], "default": "none"},
+		# chips, damp, moss in the joints; lime: spots where it has come off, runs of rain; metal:
+		# plates of their own tone, dents, scratches, tarnish; world.gdshader wear_mark); none for natural ground.
+		"wear": {"type": "enum", "values": ["none", "wood", "tile", "stone", "lime", "metal"], "default": "none"},
 		# Natural ground: the kind of marks strewn over its tiles so that they do not repeat (stones,
 		# cracks, roots, lichens, layers of a wall; Mat.MARKS, tools/art/ground_marks, world.gdshader
 		# ground_marks); none for what is laid by hand.
-		"marks": {"type": "enum", "values": ["none", "soil", "turf", "moss", "sand", "clay", "rock", "basalt", "ice", "snow", "salt", "peat", "ash", "scree", "mycelium", "reef"], "default": "none"},
+		"marks": {"type": "enum", "values": ["none", "soil", "turf", "moss", "sand", "clay", "rock", "basalt", "ice", "snow", "salt", "peat", "ash", "scree", "mycelium", "reef",
+			"copper", "tin", "iron", "silver", "gold", "platinum", "bed"], "default": "none"},
 		# Under snow the lines of its top's texture darker than this show through as the snow's
 		# blue shade (roof tiles' courses, joints of paving, gaps of boards; world.gdshader
 		# SNOW_RELIEF); kept in steps of 0.02 from 0.22; 0 for none.
@@ -244,6 +246,10 @@ const SCHEMAS := {
 		# recipes are made at it, tools mended if they mend them), `place_tool` the class of
 		# tool it is set down with (one in the bag), `claims` it is a territory's centre.
 		"prop": {"type": "word", "default": "none"},
+		# What a thing set down (`prop`) is made of that shows its age: wood, the browns of its model (each board has a tone,
+		# knots and scratches of its own, and all go grey by the game day), iron, its bluish greys (they rust); [] for stone,
+		# clay, hide, straw, bone and bronze, whose colours are the like of these (VoxelBoards.colours).
+		"weathers": {"type": "list", "of": "enum", "values": ["wood", "iron"], "default": ["wood", "iron"]},
 		# A thing placed (`prop`) drawn as a picture instead of a model: sprites/things/<picture>.png
 		# of its bundle, a row a view (front, back, facing left, facing right), a column a stage
 		# of melting (`melts`); it stands on one cell (Props._add_sprite).
@@ -252,16 +258,12 @@ const SCHEMAS := {
 		# A thing that stores anyone may open, in any claim, whatever its owner lets the others do
 		# with the chests there (a box «для путников», backlog 2о item 1; Placed.may_open).
 		"open_to_all": {"type": "bool", "default": false},
-		# A station that works by itself (a drying rack, a smokehouse, a compost bin): a recipe
-		# started at it leaves its work there and goes on in game time without the one who
-		# started it, `alone` times its `time` (Workshop.leave); what is made waits in the
-		# station's `storage` slots, filling up as it gets ready (Inventory.add_work). A fire
-		# works only while it burns.
+		# A station that works by itself (a kiln, a forge, a bloomery, a drying rack, a smokehouse, a
+		# compost bin), as a barrel does: what a recipe at it is made of is laid into its `storage`
+		# slots (StationLoads) and turns there into what the recipe makes in game time, with nobody by
+		# it: a full slot in `alone` times the recipe's `time`, a little one sooner. A fire works only
+		# while it burns.
 		"alone": {"type": "float", "min": 0.0, "max": 100.0, "default": 0.0},
-		# A station worked at standing by it that also takes a batch (a kiln, a forge, a bloomery):
-		# the recipe is left there the same way, for `batch` times its `time`, when the player
-		# asks for it (Workshop.AS_BATCH); not beside `alone`, whose recipes are always left.
-		"batch": {"type": "float", "min": 0.0, "max": 100.0, "default": 0.0},
 		"fire": {"type": "bool", "default": false},
 		"repairs": {"type": "bool", "default": false},
 		# The best quality (1..100) a thing made at this station can be (Quality.made).
@@ -1071,6 +1073,9 @@ const SCHEMAS := {
 		# How many texels up the trunk the roots stand on stilts (mangrove), 0 low roots.
 		"stilts": {"type": "int", "min": 0, "max": 8, "default": 0},
 		"branches": {"type": "float", "min": 0.2, "max": 2.0, "default": 1.0},
+		# What lives on its bark, each 0..1 (tree_volume.gdshader's bark_life): how high moss climbs from its foot, how
+		# much lichen, resin and how many of its thick trunks have a hollow.
+		"bark_marks": {"type": "list", "of": "float", "len": 4, "min": 0.0, "max": 1.0, "default": [0.0, 0.0, 0.0, 0.0]},
 		"crown": {"type": "list", "of": "float", "len": 3, "min": 0.0},
 		"tints": {"type": "list", "of": "color", "least": 1},
 		"bark": {"type": "string", "default": ""},
@@ -1218,6 +1223,9 @@ const SCHEMAS := {
 		# of the `top` field and water (white sand and turquoise water by a tropical beach,
 		# yellow grass in a savanna): the client tints the texture toward it.
 		"tints": {"type": "colors", "keys": ["grass", "dirt", "sand", "clay", "snow", "peat", "salt", "water"], "default": {}},
+		# What the land strews over its turf and moss beside their own marks (Biomes.MARKS, tools/art/ground_marks/lands.py):
+		# needles and roots, old leaves, dry tussocks and bare crust, lichens and stones the frost has sorted.
+		"marks": {"type": "enum", "values": ["none", "needles", "leaves", "dry", "lichen"], "default": "none"},
 		# A kind of cave (where: cave; the halls of new worlds, WorldGen._halls): each region of
 		# CAVE_REGION cells of a tier of halls is one kind, picked by `cave_share` among the
 		# kinds of that tier (upper, or lower: TIER_GAP deeper). Its floor and the rock round it

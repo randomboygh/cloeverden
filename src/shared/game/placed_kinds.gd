@@ -84,6 +84,9 @@ signal cell_changed(cell: Vector3i)
 ## laid on the ground in chunk `key` (WorldData.drops): told on as
 ## WorldActions.drops_changed (Session; 2026-12-03 audit GAME-107).
 signal drops_changed(key: Vector2i)
+## Works are done in station `e` whose makers have not had their points (Inventory.finished): said again at each step of
+## the stores (Placed.step_spoil) until they have, as a maker may be away (Session._pay_makers).
+signal worked(e: Dictionary)
 ## Fence `e` joins its neighbours anew (its `join` changed): drawn again.
 signal joined(e: Dictionary)
 ## Thing `e` of a client's copy, known from afar (far_record) till now, was told in full, or whose it is (`whose`: its
@@ -415,10 +418,10 @@ static func beside(n: int) -> Array[Vector3i]:
 ## holds (Inventory.to_dict) if it stores, "out" true for a fire put out, "fuel" the
 ## seconds a fire has left, "warm" those its stone warms on (stone_warmth), "water" a rain catcher holds, "honey" and "bloom" a beehive's (Hives), "melt" how far a thing of snow has melted (0..1), "by" who put it from their bag, "turn" when it is turned,
 ## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "top_since" the game day each that wilts was set there (Placed.wilt), "stuck" what sticks in a target (Placed.stick), "books" the books on a bookcase (Placed.shelve), "guest" which of them are guest books (a bit each, Placed.guest_book), "text" for a sign written or a thing dyed, "mark" the name of whoever made it (Marks), "grave" for a cross,
-## "cut" for an opening: the blocks it took out, see cut_from_list}.
+## "cut" for an opening: the blocks it took out, see cut_from_list, "set_day" the game day it was set down on (Placed.put)}.
 ## The numbers of a thing's record a save keeps (record, more_of): field -> the step it is
 ## rounded to, 0 for a whole number. Each is kept when the thing has it, `turn` and `top_lit` when not 0.
-const SAVED_NUMBERS := {"fuel": 0.1, "water": 0.1, "melt": 0.001, "by": 0.0, "turn": 0.0, "top_lit": 0.0, "guest": 0.0, "honey": 0.01, "bloom": 0.01, "rope": 0.0, "warm": 1.0}
+const SAVED_NUMBERS := {"fuel": 0.1, "water": 0.1, "melt": 0.001, "by": 0.0, "turn": 0.0, "top_lit": 0.0, "guest": 0.0, "honey": 0.01, "bloom": 0.01, "rope": 0.0, "warm": 1.0, "set_day": 0.0}
 ## When a fire was last lit and when it went out, by the seconds its world has run (Placed.burned). Only the save keeps
 ## them (saved, more_of): they say nothing to a client nor in another world, so a thing's record is without them.
 const FIRE_TIMES := ["lit_at", "out_at"]
@@ -501,7 +504,8 @@ static func saved(e: Dictionary) -> Dictionary:
 
 
 ## Thing `e` as a player is told of it from afar, out of the chunks their client holds (PlayerLink): what stands
-## where and which way, the words of a sign and a thing's dye, as much as the map shows and as makes it drawn once.
+## where, which way and since what day, the words of a sign and a thing's dye, as much as the map shows and as makes it
+## drawn once.
 ## What it holds, whether it burns or stands open, what lies, hangs or is written on it and who made it are told with
 ## its chunk (record); who set it down (`by`) only when `own`, theirs or their team's (a compass marks those).
 ## A light is on no map and has no such record. A fire is always told put out: a cold one costs the client less.
@@ -511,6 +515,8 @@ static func far_record(e: Dictionary, own: bool) -> Dictionary:
 	for k: String in ["turn", "rope"]:
 		if e.get(k, 0) != 0:
 			d[k] = e[k]
+	if e.has("set_day"):
+		d.set_day = e.set_day
 	if is_fire(e):
 		d.out = true
 	if own and e.has("by"):

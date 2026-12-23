@@ -294,6 +294,7 @@ func _init(s) -> void:
 	who.skills.leveled.connect(_on_leveled)
 	workshop.changed.connect(_mark_shop)
 	workshop.made.connect(_on_made)
+	workshop.left.connect(_on_made)
 	who.said.connect(_on_said)
 	who.laid.connect(_on_laid)
 	who.moved.connect(_on_moved)
@@ -829,7 +830,7 @@ func _props_events(out: Array[PackedByteArray]) -> void:
 				e = e[0] if session.placed.stands(e[0]) else null
 			if e == null or send_world and _sent.has(_chunk_of(e)):
 				continue
-			list.append(_told_far(e) if send_world else Placed.record(e))
+			list.append(_told_far(e) if send_world else Placed.told(e))
 		if list.is_empty() and not _props_first:
 			break
 		var b := _event(Protocol.PROPS, [list, _props_first])
@@ -1137,7 +1138,7 @@ func _unknown(name: Array) -> void:
 func _told_full(e: Dictionary) -> Dictionary:
 	if send_world and not Placed.is_light(e):
 		_known.get_or_add(_chunk_of(e), {})[_name_of(e)] = true
-	return Placed.record(e)
+	return Placed.told(e)
 
 
 ## The record of thing `e` for a client that does not hold its chunk.
@@ -1562,8 +1563,8 @@ func _album_event() -> PackedByteArray:
 	return event
 
 
-## A thing of the queue is made: the player hears it. What it made while they were away is told in a line, all at once
-## (AwayWork).
+## A thing was made, or its materials laid into a station to be made there: the client's sound of it. What the queue made
+## while they were away is told in a line, all at once (AwayWork).
 func _on_made(r: Dictionary) -> void:
 	if not workshop.catching_up():
 		_push(Protocol.MADE, [r.id])
@@ -1968,7 +1969,7 @@ func _chest_call(e: Dictionary) -> Callable:
 func _on_chest(cell: Vector3i) -> void:
 	var e: Dictionary = session.placed.at(cell)
 	if not e.is_empty() and e.items != null and _near_thing(e):
-		_push(Protocol.CHEST, [cell, e.items.to_dict()])
+		_push(Protocol.CHEST, [cell, Placed.told_items(e)])
 
 
 func _on_born(a) -> void:
