@@ -303,34 +303,25 @@ var magenta := false
 const SOFT_MAPS := Vector2(0.25, 0.6)
 const SOFT_SIDE := 2048
 const SOFT_MARGIN := 0.05
-## The widest map that holds the sun's in two parts (split_sun, _draw_shadow_map): 4096 at 16 bits is 32 MB;
+## The widest map the decoy (_decoy) doubles it to (_draw_shadow_map): 4096 at 16 bits is 32 MB;
 ## at a 4096 setting the sun keeps 2048 texels across and 4096 along.
-const SPLIT_MAP_MAX := 4096
+const DECOY_MAP_MAX := 4096
 ## The side of the sun's shadow map the settings ask for (Settings.SHADOW_MAPS), and how many times coarser than
 ## SOFT_SIDE it is drawn now under clouds (2 or 4; 1: the settings' own).
 var shadow_map := 2048
 var shadow_soft := 1
-## Whether the sun draws its shadows in two parts by the distance from the camera (split_shadow), the first of them
-## empty: on the renderers that draw through the RenderingDevice (splits_sun: the Android app's Mobile renderer).
-## Godot 4.5.1 writes the first shadow pass of a frame into the scene uniform buffer its main pass then writes again
-## and reads (index 0): on the user's phone (Vulkan, Adreno 840, 2026-12-02) single frames came out wrong while the
-## camera turned, walls drawn through the roofs over them, and only when the sun's pass drew casters. The first part
-## is a sliver right under the camera (FIRST_SPLIT), 47 units over the player, where nothing is: its empty pass takes
-## that buffer and the pass of the second, with all the land in it, the next one, which nothing writes again that
-## frame. The two share the shadow map, so the map is drawn twice as wide (_draw_shadow_map). Godot 4.6 gives every
-## pass a buffer of its own: the parts go with the engine's upgrade.
-var split_sun := false
-const SPLIT_METHODS := ["mobile", "forward_plus"]
-## Where the first part of the sun's shadows ends (split_shadow), a share of the camera's depth: not 0, a box without
-## depth has no projection.
-const FIRST_SPLIT := 0.001
-## The sun turned a quarter round its own light: its map in two parts is as wide as drawn and half as high, and a low
-## sun's long shadows want the finer side along them.
-const QUARTER := Basis(Vector3.UP, Vector3.LEFT, Vector3.BACK)
-## How far a thing's own surface keeps from its shadow (DirectionalLight3D.shadow_bias).
-const SUN_BIAS := 0.03
-## The camera's near and far the sun's parts were last fitted to (_fit_split).
-var _split_to := Vector2.ZERO
+## The sun's decoy on the renderers that draw through the RenderingDevice (needs_decoy: the
+## Android app's Mobile renderer). Godot 4.5.1 writes the first shadow pass of a frame into the
+## scene uniform buffer its main pass then writes again and reads (index 0): on the user's phone
+## (Vulkan, Adreno 840, 2026-12-02) single frames came out wrong while the camera turned, walls
+## drawn through the roofs over them, and only when the sun's pass drew casters. This shadowed
+## directional light casts and lights nothing (make_decoy) and joins the world before the sun (the
+## world lists its directional lights in the order they joined it), so its empty pass takes that
+## buffer and the sun's pass the next one, which nothing writes again that frame (#1094). The two
+## share the shadow map side by side, so the map is drawn twice as wide (_draw_shadow_map). Godot
+## 4.6 gives every pass a buffer of its own: the decoy goes with the engine's upgrade.
+var _decoy: DirectionalLight3D
+const DECOY_METHODS := ["mobile", "forward_plus"]
 
 ## A light without a shadow and without energy that is always there on Compatibility (the browser, the desktop),
 ## reaching all the world (EVER_REACH) and lighting what a torch or a fire lights (PixelView.LIT_BY_FIRES): so
@@ -380,7 +371,7 @@ func _init(g) -> void:
 
 
 ## Puts the environment and the sun into the scene, on the renderer `method`
-## (RenderingServer.get_current_rendering_method): the sun's shadows in two parts where it needs them (split_sun).
+## (RenderingServer.get_current_rendering_method) with the sun's decoy before it (_decoy).
 func build(parent: Node3D, method := RenderingServer.get_current_rendering_method()) -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -391,6 +382,9 @@ func build(parent: Node3D, method := RenderingServer.get_current_rendering_metho
 
 	hide_dark = hides_dark_sun(method)
 	moon_yields = hide_dark
+	if needs_decoy(method):
+		_decoy = make_decoy()
+		parent.add_child(_decoy)
 	if keeps_ever_light(method):
 		ever_light = make_ever_light()
 		parent.add_child(ever_light)
@@ -400,12 +394,9 @@ func build(parent: Node3D, method := RenderingServer.get_current_rendering_metho
 	# Without effect under the orthographic camera: the engine fits the map to the sphere round the camera's box
 	# (its near to far depth), whatever this says (the optimization audit of 2026-12-12, DRAW-2).
 	sun.directional_shadow_max_distance = game.view.CAMERA_HEIGHT + 20.0
-	sun.shadow_bias = SUN_BIAS
+	sun.shadow_bias = 0.03
 	sun.shadow_caster_mask = SUN_CASTERS
 	sun.shadow_normal_bias = 1.0
-	split_sun = splits_sun(method)
-	if split_sun:
-		split_shadow(sun)
 	parent.add_child(sun)
 
 
@@ -424,23 +415,16 @@ func set_shadow_map(side: int) -> void:
 	_draw_shadow_map()
 
 
-## Whether on the renderer `method` (RenderingServer.get_current_rendering_method) the sun draws its shadows in two
-## parts (split_sun): the ones that draw through the RenderingDevice, not Compatibility (the browser, the desktop) or
-## a headless run.
-static func splits_sun(method: String) -> bool:
-	return method in SPLIT_METHODS
-
-
-## The shadows of `light` in two parts, the first a sliver under the camera (split_sun).
-static func split_shadow(light: DirectionalLight3D) -> void:
-	light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	light.directional_shadow_split_1 = FIRST_SPLIT
+## Whether the renderer `method` (RenderingServer.get_current_rendering_method) needs the sun's
+## decoy (_decoy): the ones that draw through the RenderingDevice, not Compatibility (the browser,
+## the desktop) or a headless run.
+static func needs_decoy(method: String) -> bool:
+	return method in DECOY_METHODS
 
 
 ## Whether on the renderer `method` the sun is put out while it gives no light (`hide_dark`): only Compatibility,
 ## which lights a thing in a pass of its own for each light with a shadow after the first. The Mobile renderer (the
-## APK) draws every light in one pass and picks its shaders by the number of directional lights: there the dark sun
-## stays, and with it the shaders the warm-up built.
+## APK) draws every light in one pass, and there the dark sun keeps the shaders its decoy keeps (needs_decoy).
 static func hides_dark_sun(method: String) -> bool:
 	return method == "gl_compatibility"
 
@@ -473,6 +457,19 @@ func show_ever_light(on: bool) -> void:
 	if ever_light != null:
 		ever_light.visible = on
 
+## The sun's decoy (_decoy): a directional light whose shadow pass draws nothing (no layer casts
+## into it) and that lights nothing (no layer takes its light, no energy, not in the sky).
+static func make_decoy() -> DirectionalLight3D:
+	var decoy := DirectionalLight3D.new()
+	decoy.rotation = Vector3(-PI / 2.0, 0.0, 0.0)
+	decoy.shadow_enabled = true
+	decoy.shadow_caster_mask = 0
+	decoy.light_cull_mask = 0
+	decoy.light_energy = 0.0
+	decoy.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	decoy.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	return decoy
+
 
 ## Coarsens the sun's shadow map as clouds close the sky, `overcast` 0..1 (see SOFT_MAPS).
 func _soften_shadows(overcast: float) -> void:
@@ -492,35 +489,11 @@ func _soften_shadows(overcast: float) -> void:
 
 func _draw_shadow_map() -> void:
 	var side := shadow_map if shadow_soft == 1 else mini(shadow_map, SOFT_SIDE / shadow_soft)
-	# The sun's two parts share the map, one over the other.
-	if split_sun:
-		side = mini(side * 2, SPLIT_MAP_MAX)
+	# The sun's decoy (_decoy) shares the map with it, side by side.
+	if _decoy != null:
+		side = mini(side * 2, DECOY_MAP_MAX)
 	# Sixteen-bit depth, as the engine's own default map.
 	RenderingServer.directional_shadow_atlas_set_size(side, true)
-
-
-## How the sun lies to shine from `from` (PixelView.light_dir), its map in one part or two (`split`: QUARTER).
-static func sun_basis(from: Vector3, split: bool) -> Basis:
-	var aim := Basis.looking_at(-from, Vector3.UP)
-	return aim * QUARTER if split else aim
-
-
-## Keeps the rim of the sun's shadows as soft as in a map of one part (split_sun). The engine sharpens a farther part's
-## rim by how much nearer to the camera the first one ends (`blur_factor` in its scene_forward_mobile.glsl), so that
-## all parts look alike, and the first one here ends right under it: the sun asks for a rim as many times softer. The
-## engine takes the bias as many times over as well (LightStorage::update_light_buffers), so it asks for less of that.
-## Done anew when the camera's depth changes (the first person's view, the perspective one).
-func _fit_split() -> void:
-	var camera: Camera3D = game.view.camera
-	if camera == null or _split_to == Vector2(camera.near, camera.far):
-		return
-	_split_to = Vector2(camera.near, camera.far)
-	var far := camera.far
-	if camera.projection != Camera3D.PROJECTION_ORTHOGONAL:
-		far = minf(far, sun.directional_shadow_max_distance)
-	var sharper := far / lerpf(camera.near, far, FIRST_SPLIT)
-	sun.shadow_blur = sharper
-	sun.shadow_bias = SUN_BIAS / sharper
 
 
 ## Grows or melts the ice on the puddles by the air round the player (Warmth.air under
@@ -678,8 +651,6 @@ func _update_light(delta: float, slow := true) -> void:
 	# Clouds hide the moon; snow on the ground gives its light back.
 	var overcast: float = clock.overcast()
 	_soften_shadows(overcast)
-	if split_sun:
-		_fit_split()
 	var moonlight: float = clock.moonlight(moon)
 	# Low warm light near sunrise and sunset, full light at midday.
 	var golden := clampf(1.0 - absf(h) * 3.0, 0.0, 1.0) if h > -0.25 else 0.0
@@ -745,6 +716,9 @@ func _update_light(delta: float, slow := true) -> void:
 	_global(&"ambient_light", Vector3(ambient.r, ambient.g, ambient.b))
 	# The sun put out for the dark (`dark`) keeps it: the shaders take its light as before, of which there is none.
 	_global(&"sun_shadowed", 1.0 if sun.shadow_enabled and (sun.visible or dark) else 0.0)
+	# The decoy draws its empty pass while the sun casts (see _decoy).
+	if _decoy != null and _decoy.shadow_enabled != sun.shadow_enabled:
+		_decoy.shadow_enabled = sun.shadow_enabled
 	var background := Color(0.2, 0.32, 0.38).lerp(Color(0.04, 0.06, 0.12).lerp(Color(0.015, 0.025, 0.08), 1.0 - minf(moonlight, 1.0)), night)
 	sun_light = daylight * (1.0 - 0.35 * overcast)
 	# Snow in clear sun is lighter and softer (see snow_sun in common.gdshaderinc).
@@ -909,8 +883,8 @@ static func moon_energy(rise: float, moonlight: float) -> float:
 ## What casts into the map of a sun or a moon of light `energy`: SUN_CASTERS, nothing while it
 ## is too dim for its shadow to show (SHADOW_LEAST), when the pass drew the whole wood's casters for
 ## no shadow to be seen. The shadow itself stays on: the shaders stay those the warm-up built for
-## a world with the sun, and its pass draws nothing. At no light at all the sun is put out where that saves a pass
-## (hide_dark).
+## a world with the sun, and its pass draws nothing, as the decoy's does. At no light at all the
+## sun is put out where that saves a pass (hide_dark).
 static func sun_casters(energy: float) -> int:
 	return SUN_CASTERS if energy >= SHADOW_LEAST else 0
 
@@ -963,7 +937,7 @@ func _aim_sun(azimuth: float, elevation: float) -> void:
 	to_sun = Vector3(-sin(az) * cos(el), sin(el), cos(az) * cos(el))
 	# The light shines in the drawn world: turned with the view, so the shadows stay
 	# where they fall in the default view, while faces are lit as in it (sun_view).
-	sun.global_transform.basis = sun_basis(PixelView.light_dir(to_sun), split_sun)
+	sun.global_transform.basis = Basis.looking_at(-PixelView.light_dir(to_sun), Vector3.UP)
 	var view := PixelView.camera_transform(Vector2.ZERO).basis
 	_light_view = view.transposed() * to_sun
 	_global(&"sun_view", _light_view)
