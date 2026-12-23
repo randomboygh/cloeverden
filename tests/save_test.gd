@@ -57,6 +57,8 @@ const Minimap := preload("res://src/client/ui/minimap.gd")
 const FirstDayRows := preload("res://src/client/ui/first_day_rows.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const NextStep := preload("res://src/client/ui/next_step.gd")
+const Rest := preload("res://src/client/rest.gd")
+const ScriptOrder := preload("res://tools/script_order.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -5257,9 +5259,9 @@ func _cancel_twice() -> void:
 	WorldStore.new(ROOT).erase()
 
 
-## The menu's own scene (start.gd), up before the rest of the game: the pages turn there; a window asked for opens in
-## Main's menu once the rest is loaded; a world asked for and left gives the page back, asked again it goes on in Main's
-## loading screen, the strip where it was.
+## The menu's own scene (start.gd), up before the rest of the game: the pages turn there; a window asked for opens once the
+## rest is loaded and Main has the menu; a world asked for and left gives the page back, asked again it goes on loading in
+## Main, on the same loading screen.
 func _start_alone() -> void:
 	WorldStore.new(ROOT).erase()
 	NewsMarks.enabled = false
@@ -5283,8 +5285,8 @@ func _start_alone() -> void:
 	await _frames(1)
 	_check(menu.loading and not menu._map_well.visible, "a window's loading has no map")
 	var main := await _main_after(start)
-	_check(main != null and main.menu.page_now == "single" and main.menu.setup_screen != null and not main.menu.loading
-		and not main.world_started, "the window asked for is open in Main's menu, no world asked for")
+	_check(main != null and main.menu == menu and menu.page_now == "single" and menu.setup_screen != null and not menu.loading
+		and not main.world_started, "the window asked for is open once Main has the menu, no world asked for")
 	await _leave(main)
 	start = await _start_scene()
 	start.menu.fill_page("single")
@@ -5293,10 +5295,50 @@ func _start_alone() -> void:
 	_check(main != null and main.world_started and main.menu.loading and main.menu._part_at.has("rest")
 		and main.menu._progress > 0.0, "the world asked for goes on loading in Main, the strip where it was")
 	await _leave(main)
+	await _start_behind()
 	await _editors_alone(await _start_scene())
 	await _leave(await _start_scene())
 	_check(Lang._table == null, "the scene left takes its translation along: the engine crashes at its end on one left behind")
 	WorldStore.new(ROOT).erase()
+
+
+## An exported game, which has the list of its scripts (tools/script_order.gd), loads the rest of itself behind the menu
+## unasked (rest.gd): Main has the menu then as it stood, the scripts of its windows come next, and a window opens at once.
+## What the engine kept of the scripts goes as a world begins.
+func _start_behind() -> void:
+	var dir := ROOT.get_base_dir().path_join("rest")
+	DirAccess.make_dir_recursive_absolute(dir)
+	_check(ScriptOrder.write(dir) > 500, "the list of the scripts is written")
+	Rest.dir = dir
+	Rest._list.clear()
+	Rest._next = 0
+	var start := await _start_scene()
+	var menu = start.menu
+	menu.fill_page("multi")
+	await _frames(3)
+	var at: Array = [menu.position, menu.scale, menu.size, menu._column.position]
+	_check(Rest.by_one() and Rest._next > 0 and not Rest.done() and Rest._keeper != null, "the rest begins behind the menu")
+	var main := await _main_after(start, 6000)
+	_check(main != null and main.menu == menu and menu.get_parent().get_parent() == main and not is_instance_valid(start),
+		"Main has the menu once it is there, and the menu's own scene is gone")
+	_check(menu.is_open and menu.page_now == "multi" and not menu.loading and not main.world_started and not main.hud.visible
+		and at == [menu.position, menu.scale, menu.size, menu._column.position], "it stands as it stood: %s" % [at])
+	for i in 600:
+		if Rest.done():
+			break
+		await process_frame
+	_check(Rest.done(), "the scripts of the menu's windows follow")
+	menu.buttons.back.pressed.emit()
+	menu.buttons.settings.pressed.emit()
+	_check(menu._settings != null and menu._settings.visible and not menu.loading, "the settings open at once")
+	menu._settings.close()
+	menu.play()
+	await _frames(6)
+	_check(main.world_started and main.rest == null and Rest._keeper == null, "a world begun, nothing of the scripts is kept read")
+	await _leave(main)
+	Rest.dir = "res://"
+	Rest._list.clear()
+	WorldStore.erase_dir(dir)
 
 
 ## After a crash the menu's own scene offers its report, without the rest of the game, until it is sent; a consent given to
@@ -5390,9 +5432,9 @@ func _start_scene() -> Node:
 	return start
 
 
-## Main once it took the place of `start`, null if it never came.
-func _main_after(start: Node) -> Node:
-	for i in 120:
+## Main once it took the place of `start`, null if it never came in `most` frames.
+func _main_after(start: Node, most := 120) -> Node:
+	for i in most:
 		await process_frame
 		if current_scene != null and current_scene != start:
 			await _frames(4)

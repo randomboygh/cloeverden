@@ -2,9 +2,9 @@ extends Node
 ## The scene the game starts with: the main menu alone, up in a third of the time the whole game takes to compile
 ## (docs/ARCHITECTURE.md «The menu's own scene»). It stands in for Main (main.gd): the menu and the settings read the
 ## same fields here, only those that have something to say before a world; the rest is null, as in Main before its
-## modules are made. What needs more (a world, a window of the menu) loads the rest of the game's scripts behind the
-## loading screen (Rest) and goes on in Main's own menu, on the page and the button asked for (MainMenu.asked), or
-## straight into the world. Main is never left for this scene again.
+## modules are made. The rest of the game is loaded behind the menu as soon as it shows (rest.gd), Main made beside this
+## scene, and the menu goes over to it as it stands (Main.take_over). What needs more than there is yet (a world, a window
+## of the menu) waits for it behind the loading screen. Main is never left for this scene again.
 ## A server from the terminal and a start that asks for the game at once (`--join`, a link with `?server=`) go past it.
 
 const Journal := preload("res://src/shared/log/journal.gd")
@@ -22,13 +22,12 @@ const ButtonTips := preload("res://src/client/ui/button_tips.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
 const MainMenu := preload("res://src/client/ui/main_menu.gd")
-const Rest := preload("res://src/client/rest.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const MAIN := "res://scenes/main.tscn"
 const SERVER := "res://scenes/server.tscn"
-## Frames the loading screen is shown before the first group of scripts holds the frame, and between two groups.
+const REST := "res://src/client/rest.gd"
+## Frames the loading screen is shown before the rest of the game takes them.
 const SHOW_FRAMES := 3
-const STEP_FRAMES := 2
 
 ## When this script was compiled with every one it loads (StartTimes, as main.gd's).
 static var _compiled_ms := Time.get_ticks_msec()
@@ -114,9 +113,10 @@ var touch_guard := TouchGuard.new()
 var _turning := UiFit.turns()
 var _rect := Rect2()
 var _rect_clock := 0.0
-## Frames until the next group of the rest is loaded, -1 while none is asked for.
+## The rest of the game on its way (rest.gd), null until the menu shows.
+var rest = null
+## Frames until the rest has them all, -1 while nothing waits for it, and since when it is waited for (msec).
 var _wait := -1
-## When it was asked for (msec).
 var _asked_at := 0
 
 
@@ -193,9 +193,12 @@ func _fit() -> void:
 	hud.fit(_rect, _turning, get_viewport().get_visible_rect().size)
 
 
-## As in Main: the engine crashes at its end on a translation still held.
+## As in Main: the engine crashes at its end on a translation still held. With the menu gone over to Main they are its.
 func _exit_tree() -> void:
-	Lang.drop()
+	if menu != null:
+		Lang.drop()
+		if rest != null:
+			rest.let_go()
 
 
 func _process(delta: float) -> void:
@@ -207,17 +210,19 @@ func _process(delta: float) -> void:
 		_rect_clock = 0.0
 		if not UiFit.safe_rect(get_viewport()).is_equal_approx(_rect):
 			_fit()
+	if rest == null:
+		if _wait >= 0 or StartTimes.marks.has("menu"):
+			rest = load(REST).new(self)
+		return
+	if _wait > 0 and not rest.built:
+		_wait -= 1
+		return
 	if _wait < 0:
-		return
-	_wait -= 1
-	if _wait > 0:
-		return
-	if Rest.done():
+		rest.behind()
+	else:
+		rest.hurry()
+	if rest.built and (_wait >= 0 or not rest.in_use() and menu.setup_screen == null):
 		_go_on()
-		return
-	LoadTrace.step("compile %s and what it needs" % Rest.next())
-	Rest.step()
-	_wait = STEP_FRAMES
 
 
 func _input(event: InputEvent) -> void:
@@ -247,7 +252,7 @@ func _notification(what: int) -> void:
 func begin_world() -> void:
 	if _wait >= 0:
 		return
-	if MainMenu.asked.is_empty():
+	if menu.asked == "":
 		StartTimes.mark("load")
 	_asked_at = Time.get_ticks_msec()
 	_wait = SHOW_FRAMES
@@ -268,15 +273,19 @@ func cancel_loading() -> void:
 	menu.back_from_loading()
 
 
-## The rest is here: Main's own menu goes on from this one.
+## The rest is here: Main has the menu from now on, as it stands.
 func _go_on() -> void:
-	StartTimes.rest_ms = Time.get_ticks_msec() - _asked_at
-	StartTimes.rest_apart = not MainMenu.asked.is_empty()
-	StartTimes.goes_on = true
-	menu.hand_over()
-	LoadTrace.step("the game's own scene")
-	load("res://src/client/main_world.gd").play_at_once = MainMenu.asked.is_empty()
-	_leave_for(MAIN)
+	StartTimes.rest_ms = rest.took_us / 1000
+	if _wait >= 0:
+		StartTimes.waited_ms = Time.get_ticks_msec() - _asked_at
+		StartTimes.waited_apart = menu.asked != ""
+	Journal.info("start", "the rest of the game is here: %.1f s of work%s" % [rest.took_us / 1000000.0,
+		", waited for %.1f s" % (StartTimes.waited_ms / 1000.0) if _wait >= 0 else ""])
+	var main: Node = rest.main
+	rest.took_over()
+	main.take_over(self)
+	menu = null
+	queue_free()
 
 
 # --- What the loading screen asks (main_loading.gd) --------------------------
@@ -286,7 +295,7 @@ func loading_part() -> String:
 
 
 func loading_fraction() -> float:
-	return Rest.fraction()
+	return rest.fraction() if rest != null else 0.0
 
 
 func loading_phase() -> String:

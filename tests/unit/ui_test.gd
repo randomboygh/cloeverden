@@ -60,6 +60,7 @@ const Updates := preload("res://src/client/net/updates.gd")
 const SettingsMenu := preload("res://src/client/ui/settings_menu.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
+const ScriptOrder := preload("res://tools/script_order.gd")
 const Leftovers := preload("res://src/client/ui/leftovers.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const SavesFile := preload("res://src/client/ui/saves_file.gd")
@@ -146,6 +147,7 @@ func run() -> void:
 	_test_last_log_errors()
 	_test_start_kept()
 	_test_start_alone()
+	_test_script_order()
 	_test_leftovers()
 	_test_touch_guard()
 	_test_field_on_lift()
@@ -202,6 +204,29 @@ func _test_start_alone() -> void:
 	_check(missing.is_empty(), "the menu's own scene has every field of Main its scripts name: %s" % [missing.keys()])
 	_start_objects(start, loaded)
 	start.free()
+
+
+## The list the rest of the scripts is loaded by behind the menu (tools/script_order.gd, rest.gd): each after all it
+## names, Main with all of its own before the scripts of the menu's windows, and those are all there.
+func _test_script_order() -> void:
+	var order := ScriptOrder.made()
+	var at := {}
+	for row: Array in order.list:
+		at[row[0]] = at.size()
+	var early := {}
+	for path: String in at:
+		for other: String in ScriptOrder._links(path).needs:
+			# One of the menu's own the rest does not name is left out: it is there.
+			if at.get(other, at.size() if at[path] >= order.own else -1) >= at[path]:
+				early["%s before %s" % [path, other]] = true
+	_check(at.size() == order.list.size() and early.is_empty(), "every script comes once, after all it names: %s" % [early.keys()])
+	_check(at.get(ScriptOrder.MAIN, -1) == order.main - 1 and order.own < order.main and order.own > 30,
+		"Main is there after %d scripts, %d of them the menu's own" % [order.main, order.own])
+	var menu: Dictionary = load(ScriptOrder.MENU).get_script_constant_map()
+	var windows: Array = [menu.WORLD_SETUP, menu.SETTINGS_MENU, menu.WORLD_LIST, menu.JOIN_SCREEN, menu.HOST_SCREEN,
+		menu.REPORT_WINDOW, menu.CONSENT_WINDOW] + menu.EDITORS.map(func(e: Array) -> String: return e[2])
+	_check(windows.all(func(path: String) -> bool: return at.has(path)), "the windows and the editors of the menu are in the list: %s" % [
+		windows.filter(func(path: String) -> bool: return not at.has(path))])
 
 
 ## What the menu asks of the save, the link and the rest of the stand-in's own objects is there too: «Quit» asked the
@@ -322,10 +347,12 @@ func _test_start_kept() -> void:
 		"a world of a second scene and its warm-up are added to the start's line, once each: %s" % line)
 	_check(StartTimes.before()[0] == line, "and a scene started again tells the line among the starts")
 	StartTimes.rest_ms = 4000
+	StartTimes.waited_ms = 2000
 	var inside := StartTimes.line()
-	StartTimes.rest_apart = true
-	_check("world 3.0 (rest of the scripts 4.0, spawn" in inside and "rest of the scripts 4.0, world 3.0 (spawn" in StartTimes.line(),
-		"the rest of the scripts is a part of the world that asked for it, and apart where a window did: %s" % inside)
+	StartTimes.waited_apart = true
+	_check("the rest behind the menu 4.0, world 3.0 (wait for the rest 2.0, spawn" in inside
+		and "wait for the rest 2.0, world 3.0 (spawn" in StartTimes.line(),
+		"the wait for the rest of the game is a part of the world that asked for it, and apart where a window did: %s" % inside)
 	StartTimes.begin(-1)
 	StartTimes.marks = was[0]
 	StartTimes.compiled_ms = was[1]

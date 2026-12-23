@@ -38,8 +38,8 @@ var _still_size := Vector2i.ZERO
 ## The frame before is over: the statistics take its time and what its parts took. By the tree's signal, first of all in
 ## every frame, not from Main's own one (_process), which the game's pause stops: the statistics go on under its menu.
 func _count_frame() -> void:
-	# The tree's signal, so it also comes in the frame a restart takes this scene out.
-	if not is_inside_tree():
+	# The tree's signal, so it also comes in the frame a restart takes this scene out, and while it is made behind the menu.
+	if not is_inside_tree() or behind != null:
 		return
 	if host != null:
 		# What the server's loop spent making the world in a paused frame, which Main's own one has not taken (_world_made).

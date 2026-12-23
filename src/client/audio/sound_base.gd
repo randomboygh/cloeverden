@@ -201,8 +201,10 @@ static func free_voice(pool: Array) -> Variant:
 
 
 func _on_node_added(node: Node) -> void:
-	# A button moved to another parent enters the tree again: connect it once.
-	if node is BaseButton and not node is TouchButton and not node.pressed.is_connected(_on_button):
+	# A button moved to another parent enters the tree again: connect it once. Only a button of this scene: Main is made
+	# beside the main menu's own (rest.gd), each has its sound.
+	if node is BaseButton and not node is TouchButton and get_parent().is_ancestor_of(node) \
+			and not node.pressed.is_connected(_on_button):
 		node.pressed.connect(_on_button.bind(node))
 
 

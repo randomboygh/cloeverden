@@ -1239,6 +1239,12 @@ func _test_records_of() -> void:
 		and Content.generation == gen and Content.records("biomes").is_empty(),
 		"a set's biomes are read without loading it: %d of none loaded" % all_of.size())
 	Mods.activate(before)
+	gen = Content.generation
+	var in_order: Array = Content.loaded.duplicate()
+	Mods.activate(in_order)
+	_check(in_order != before and Content.generation == gen and Content.BUNDLES == in_order,
+		"the set there is, asked for in the order it loaded (a new world's), is not loaded again")
+	Mods.activate(before)
 
 
 ## The test world's plan (content/core/test_world.yaml, audit DATA-10): every id it names is

@@ -101,6 +101,8 @@ async function open(name, options, init, tapDpr, url = URL) {
     const setup = await waitFor('world setup shown', 'the world setup screen');
     if (setup) await tap(setup);
   } else if (menu) {
+    // Nobody touches the menu: the rest of the game comes behind it by itself (rest.gd). The phone asks for it before.
+    await waitFor('the rest of the game is here', 'the rest of the game behind the menu');
     await page.keyboard.press('Enter');
     if (await waitFor('menu page single', 'the page «Одиночная игра»')) await page.keyboard.press('Enter');
   }
