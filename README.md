@@ -222,7 +222,8 @@ that screen with the address filled in.
   «Copy the link». The address is new at every start; the computer must not sleep.
 - **Without you:** «Apart from the game» in the server's settings (on a PC) runs it on its own, without a window: close
   the game, and your friends play on; the menu finds it when you are back. With «World waits for players» time in the
-  world stands still while nobody is on the server.
+  world stands still while nobody is on the server. Stop the server before you unpack a new version of the game over
+  the old one: Windows does not replace a program that runs.
 - **Only people you know:** set a password or turn on `whitelist on`.
 - **Cheats:** nobody has them on your server until you allow them in its settings, «Cheats»: to yourself, to the
   players you choose or to everyone. They get the «Testing» window (the flask button): time, weather, free building.

@@ -1509,12 +1509,6 @@ func _apart(own: String) -> void:
 	var second: Node = LocalHost.host({"world": own, "port": PORT + 1}, root, [me])
 	_check(second.failed == "[world_played_already]" and second.session == null, "no second server opens it: %s" % second.failed)
 	second.free()
-	# A game started anew finds the server by the note it left.
-	var found := ApartServer.new()
-	root.add_child(found)
-	_check(await _until(func() -> bool: return found.up()) and found.plays(own) and found.url() == apart.url(), "a game started later finds it")
-	root.remove_child(found)
-	found.free()
 	main.menu.buttons.leave.pressed.emit()
 	main = await _scene_after(main.get_instance_id(), false)
 	var menu = main.menu
@@ -1528,12 +1522,26 @@ func _apart(own: String) -> void:
 	_check(_tag_of(menu.buttons.play) == "[on_the_server]" and menu.setup_screen._play.text == "[play_on_the_server]",
 		"the world chosen is said to be there, on the page and in the list of worlds")
 	menu.close_setup()
+	# The game started anew, its menu there before the rest of it (start.gd): it finds the server by the note that one left.
+	var pid := apart.pid
+	var at := apart.url()
+	current_scene = null
+	main.free()
+	apart.free()
+	ApartServer.one = null
+	var start: Node = load("res://scenes/start.tscn").instantiate()
+	root.add_child(start)
+	current_scene = start
+	apart = ApartServer.one
+	menu = start.menu
+	menu.fill_page("single")
+	_check(await _until(func() -> bool: return apart.up()) and apart.plays(own) and apart.url() == at and _tag_of(menu.buttons.play) == "[on_the_server]",
+		"a game started later finds it, and its menu tells of it at once")
 	menu.buttons.play.pressed.emit()
-	main = await _scene_after(main.get_instance_id(), true)
+	main = await _scene_after(start.get_instance_id(), true)
 	_check(main.ready_to_play and main.link.mine() == apart and main.link.my_id() == 3 and main.save.hold == null,
 		"«Продолжить» leads into it through the server, as the same character: %s" % main.link.join_error)
 	main.controls.hands[0] = "tools:stone_axe"
-	var pid := apart.pid
 	main.link.stop_server()
 	main = await _scene_after(main.get_instance_id(), false)
 	_check(not apart.up() and main.link.join_url == "" and not main.link.server_stopping(), "stopped, the game is back in its menu, on no server")

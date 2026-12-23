@@ -300,7 +300,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   it from the «Settings» tab, and while a server has never been created — the host's «Length of a day»; the
   cheats' «Time speed» is a multiplier on it); `cheats` — `--cheats off|host|listed|all`: who may use «Testing» here
   ([testing.md](testing.md)), nobody by default, everyone with `--playtest`; `keep(key)` writes one setting a command
-  changed into the file read, without this run's arguments; `death_loss` — `--death nothing|bag|all`: what a death takes
+  changed into the file read, without this run's arguments, `keep_all(keys)` those the server's window changed; `death_loss` — `--death nothing|bag|all`: what a death takes
   (`Rules.death_loss`, kept in `rules`; [../character/rules.md](../character/rules.md)); `season_days` — `--season-days N`: the days of a season, 1..91, 14
   by default (`Clock.season_days`, the host's «Season length» likewise) of the command line (`take_args`; `--config` is read first);
   `wait_empty` — `--wait-empty`, `--no-wait-empty`: the session stands still while nobody is in the world
