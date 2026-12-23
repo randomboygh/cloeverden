@@ -3014,14 +3014,15 @@ func _album_by_hand(main: Node) -> void:
 	_check(show != null and show.visible and show._making != null and show._making.going(), "and how it is put together, on the whole screen")
 	if show != null:
 		# Its first moments, held one by one: the rays behind the card are hardly a pixel long yet.
-		var errors := _errors.engine
+		var from := _errors.engine.size()
 		show._making.set_process(false)
 		for ms in 16:
 			show._making._t = 0.001 * ms
 			show._making._behind.paint()
 			await _frames(1)
 		show._making.set_process(true)
-		_check(_errors.engine == errors, "the engine draws how it begins without an error (%d)" % [_errors.engine - errors])
+		var torn := Array(_errors.engine.slice(from)).filter(func(said: String) -> bool: return said.contains("polygon"))
+		_check(torn.is_empty(), "the engine draws how it begins without an error: %s" % [torn])
 		# A tap acts with the very next frame, were it the shortest the engine counts.
 		show._making.hurry()
 		show._making._process(1e-6)

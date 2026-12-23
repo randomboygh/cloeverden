@@ -4,18 +4,18 @@ extends Logger
 ## test runners count each as a failure (run_tests.gd, scene_case.gd; audit TEST-8).
 
 var count := 0
-## The engine's own errors, no failure by themselves: a test that must bring none compares this before and after.
-var engine := 0
+## What the engine's own errors said, no failure by themselves: a test that must bring none of a kind looks for it here.
+var engine := PackedStringArray()
 var _mutex := Mutex.new()
 
 
-func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String,
+func _log_error(_function: String, _file: String, _line: int, code: String, rationale: String,
 		_editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
 	_mutex.lock()
 	if error_type == ERROR_TYPE_SCRIPT:
 		count += 1
 	elif error_type == ERROR_TYPE_ERROR:
-		engine += 1
+		engine.append(rationale if rationale != "" else code)
 	_mutex.unlock()
 
 
