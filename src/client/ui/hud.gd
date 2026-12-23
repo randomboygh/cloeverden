@@ -31,6 +31,7 @@ const Inventory := preload("res://src/shared/game/inventory.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const HereMarks := preload("res://src/client/ui/here_marks.gd")
 const ChestMarks := preload("res://src/client/ui/chest_marks.gd")
+const SackMarks := preload("res://src/client/ui/sack_marks.gd")
 const Places := preload("res://src/shared/game/places.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Vessels := preload("res://src/shared/game/vessels.gd")
@@ -48,6 +49,8 @@ const DPAD_MIDDLE := Vector2(38, 30)
 var here_marks: Control
 ## What the chests round the player hold, on pins over them (ChestMarks).
 var chest_marks: Control
+## The marks of one's own sacks on the way to them (SackMarks).
+var sack_marks: Control
 ## The interface left alone: the buttons fade, then the always-on screen (the setting `fade_hud`, HudFade).
 var fader: HudFade
 ## The HUD's «Стекло» style (the setting `glass_hud`, HudGlass).
@@ -346,6 +349,11 @@ func _build_map() -> void:
 	here_marks = HereMarks.new(game)
 	add_child(here_marks)
 	move_child(here_marks, 1)
+	sack_way = SackWay.new(game)
+	map_view.sack_way = sack_way
+	sack_marks = SackMarks.new(game, sack_way)
+	add_child(sack_marks)
+	move_child(sack_marks, 1)
 	game.land.changed.connect(map_view.redraw)
 	minimap.painted.connect(map_view.redraw)
 	if game.markers != null:
@@ -573,6 +581,9 @@ func _build_windows() -> void:
 	add_child(person)
 	animal = AnimalCard.new(game)
 	add_child(animal)
+	sack = SackCard.new(game)
+	sack.way = sack_way
+	add_child(sack)
 	# Under the bag and the other windows: a window opened stands over the asks.
 	asks = AskList.new(game)
 	add_child(asks)
@@ -1081,6 +1092,12 @@ func show_person(id: int, name: String, screen_pos: Vector2) -> void:
 ## The card of tame animal `a` at a screen point (AnimalCard.show_animal).
 func show_animal(a, screen_pos: Vector2) -> void:
 	animal.show_animal(a, screen_pos)
+
+
+## The card of one's own sack `i` (an index of Character.sacks) at a screen point (SackCard.show_sack).
+func show_sack(i: int, screen_pos: Vector2) -> void:
+	close_cards()
+	sack.show_sack(i, screen_pos)
 
 
 ## Closes that card: something else was tapped.

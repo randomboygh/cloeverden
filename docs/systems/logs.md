@@ -276,7 +276,8 @@ together now). The runs:
   the most plants, 3.4 a cell instead of 2.1); then the novelties'
   night, against their day, each light
   left out in turn, the northern lights held on (`NOVELTIES_NIGHT`, `Effects.hold_air`) and a crater's blue fires round the player
-  (case key `crater`, `Effects.hold_crater`), against their night. A
+  (case key `crater`, `Effects.hold_crater`) and the light and the sparks after a death (case key `way_back`, `Sky.hold_way_back`),
+  against their night. A
   feature thread adds its thing to the rows and, where neither the day nor the night shows its cost, a case to those
   lists (CLAUDE.md «Performance of a feature»); a thing that cost nothing over a few device runs leaves.
 - **World**: the far chunks let go of and built again at the budget the frame allows here and (where that is more, on

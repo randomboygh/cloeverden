@@ -12,6 +12,7 @@ func run() -> void:
 	_test_bear_states()
 	_test_drawn_states("animals:fox", "the fox")
 	_test_drawn_states("animals:rabbit", "the hare")
+	_test_wolf_states()
 	_test_grouse_states()
 	for bird: Array in [["animals:sparrow", "the sparrow", false], ["animals:crow", "the crow", true],
 			["animals:duck", "the duck", true], ["animals:owl", "the owl", false]]:
@@ -306,6 +307,85 @@ func _test_drawn_states(kind: String, name: String) -> void:
 	_check(b.frame == 3 and c._dying.is_empty() and sprite.material_override == c.looks[kind].material(0, b.view * 20 + 19),
 		"and lies on its last")
 	c.hide_bodies(key)
+	c.free()
+
+
+## The wolf (tools/art/animals/write_wolf.py): a row of 39 frames for each view of each of its four coats: the walk, the
+## idle, the howl and the run six each, the attack and the death five, the hurt three, one asleep. It howls while its
+## voice lasts, the way it stands, and leaves off to go or to warn one off; a rooster turns sideways to crow.
+func _test_wolf_states() -> void:
+	var c := CreaturesView.new()
+	c._build_looks()
+	var kind := "animals:wolf"
+	var k = c.looks.get(kind)
+	_check(k != null and k.frames == 39 and k.walk == 6 and k.attack == 5 and k.cry == 6 and k.sit == 1 and k.run == 6 and k.hurt == 3
+		and k.death == 5 and k.idle_anim and k.views == 3 and k.breeds == 4 and k.mats.size() == 4 and k.coat_colors.size() == 4,
+		"the wolf's row: 39 frames, the walk, idle, howl and run six each, the attack and death five, the hurt three, one asleep, in four coats")
+	if k == null:
+		c.free()
+		return
+	var w := RemoteWildlife.new()
+	c.wildlife = w
+	var a := RemoteWildlife.Animal.new()
+	a.kind = kind
+	a.tint = 3
+	a.pos = Vector3(10.0, 3.0, 10.0)
+	w.animals.append(a)
+	c._on_born(a)
+	var look = c._looks[a]
+	var now := Time.get_ticks_msec() * 0.001
+	# The frames shown as it covers three rounds of the walk in state `state`.
+	var going := func(state: String) -> Array:
+		var seen := {}
+		a.moving = true
+		a.state = state
+		for i in 60:
+			look.walked = i * 0.05
+			seen[c._frame(a, look, 0.0, now)] = true
+		a.moving = false
+		var list := seen.keys()
+		list.sort()
+		return list
+	_check(going.call("wander") == [1, 2, 3, 4, 5, 6] and going.call("hunt") == [25, 26, 27, 28, 29, 30],
+		"it walks about in its walk frames and gallops after its prey")
+	a.state = "bite"
+	var bite: Array[int] = []
+	look.bite_at = now
+	for i in 5:
+		bite.append(c._frame(a, look, 0.0, now + (i + 0.5) * Wildlife.BITE_TIME / 5.0))
+	_check(bite == [13, 14, 15, 16, 17], "it bites through its five attack frames (%s)" % [bite])
+	a.state = "rest"
+	_check(c._frame(a, look, 0.0, now) == 24, "asleep, it lies curled up")
+	a.state = "wander"
+	look.view = CreaturesView.FRONT
+	c.cry(a, 3.0)
+	var howl: Array[int] = []
+	for i in 6:
+		howl.append(c._frame(a, look, 0.0, look.cry_at + 0.25 + i * 0.5))
+	_check(howl == [18, 19, 20, 21, 22, 23] and look.view == CreaturesView.FRONT, "it howls while its voice lasts, the way it stands (%s)" % [howl])
+	_check(c._frame(a, look, 0.0, look.cry_at + 3.01) == 0 and look.cry_at < 0.0, "then it stands")
+	c.cry(a, 3.0)
+	a.state = "warn"
+	_check(c._frame(a, look, 0.0, look.cry_at + 0.1) == 13 and look.cry_at < 0.0, "it leaves off howling to warn one off")
+	c.cry(a, 3.0)
+	_check(going.call("wander") == [1, 2, 3, 4, 5, 6] and look.cry_at < 0.0, "and as it goes")
+	look.hurt_at = now
+	_check(c._frame(a, look, 0.0, now) == 31, "a blow landed: it flinches")
+	var key := Vector2i(0, 0)
+	c._lay_bodies(key, [["animals:carcass", a.pos, 0.0, {"n": 1, "body": kind, "tint": 3}]], false, now)
+	c.flinch(a, 0.3, a.pos - Vector3(1.0, 0.0, 0.0))
+	var b = c._bodies[key].values()[0]
+	c._on_gone(a)
+	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 10.0)
+	_check(b.frame == 4 and b.sprite.material_override == k.material(3, b.view * 39 + 38), "killed, a white one lies white on its last frame of death")
+	c.hide_bodies(key)
+	var rooster := RemoteWildlife.Animal.new()
+	rooster.kind = "animals:rooster"
+	w.animals.append(rooster)
+	c._on_born(rooster)
+	c._looks[rooster].view = CreaturesView.FRONT
+	c.cry(rooster, 1.4)
+	_check(c._looks[rooster].view == CreaturesView.SIDE, "a rooster, whose crow is drawn from the side alone, turns so to crow")
 	c.free()
 
 
