@@ -21,8 +21,11 @@
   // How many programs are given to the browser at once: two, so that it has the next one while the page is busy, and
   // up to MOST while they are light, HEAVY together (`weigh`); twice as many where it builds several at once.
   var MOST = 8, HEAVY = 40;
-  // ms with nothing built after which a program is asked for outright: a browser whose fences do not come.
+  // ms with nothing built after which the fences are not believed any more (a browser that never tells of one): the
+  // programs are then asked for outright, as without this.
   var STUCK = 30000;
+  // ms between two looks after which the page is taken to have been away, not the browser to be stuck.
+  var AWAY = 2000;
   var COMPLETION_STATUS = 0x91B1;
   // The pass before the picture asks only how deep each point lies, as the shadows' do, but nothing in the engine's text
   // tells it to a shader: a shader with this constant leaves its colour out there too (shaders/world.gdshader).
@@ -39,7 +42,7 @@
   var current = null;
   // The programs put off: not given to the browser yet, given, and built but not the engine's yet.
   var queue = [], flying = [], built = [];
-  var waiting = false, moved = 0;
+  var waiting = false, moved = 0, looked = 0, blind = false;
   // Whether the browser builds several at once and tells which are done (KHR_parallel_shader_compile), null till it is
   // asked.
   var parallel = null;
@@ -140,7 +143,7 @@
   // Whether the browser is done with a program given to it.
   function landed(prog) {
     var late = prog.cloeverden_late, gl = late.gl;
-    return gl.getSyncParameter(late.fence, gl.SYNC_STATUS) === gl.SIGNALED
+    return blind || gl.getSyncParameter(late.fence, gl.SYNC_STATUS) === gl.SIGNALED
       && (!parallel || gl_program.call(gl, prog, COMPLETION_STATUS));
   }
 
@@ -214,7 +217,10 @@
       built = [];
       return;
     }
-    while (flying.length && (landed(flying[0]) || t - moved > STUCK)) {
+    if (t - looked > AWAY) moved = t;
+    looked = t;
+    if (flying.length && t - moved > STUCK) blind = true;
+    while (flying.length && landed(flying[0])) {
       moved = t;
       ahead.built++;
       ahead.done += flying[0].cloeverden_late.weight;
