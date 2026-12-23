@@ -3,8 +3,8 @@ extends RefCounted
 ## little heap of dark rubble, each gem in its own habit after the user's reference of 2026-12-20
 ## (cloeverden-builds/caves/crystal-druses/references): amethyst in pointed prisms, emerald in thick six-sided
 ## ones, topaz in stubby blocks, ruby in a stand of columns, turquoise in rounded lumps. ChunkMesher draws one of
-## them in place of each druse cell's cube (the material's `models`, ModelCells). Drawn for tools/make_models.gd;
-## not loaded by the game.
+## them in place of each druse cell's cube (the material's `models`, ModelCells); a piece of each lies on the ground
+## (PIECES), the rock crystal's too. Drawn for tools/make_models.gd; not loaded by the game.
 
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 
@@ -15,6 +15,7 @@ const SHADES := {
 	"topaz": ["ffffc2", "eccb6a", "d5a753", "aa6a54", "863c72", "4a2338"],
 	"ruby": ["ffe8f8", "ff91b4", "e04faf", "ac2787", "6e1c60", "431040"],
 	"turquoise": ["fffffc", "7de8de", "3eb8c0", "4588b8", "4960a8", "443672"],
+	"crystal": ["ffffff", "e6e4f2", "c4c0d8", "9c98b4", "605c7a", "403a56"],
 }
 ## How much of them the model takes, the shine's apart: the game adds its own light to a voxel that glows (VOXEL_GLOW in
 ## world.gdshader), and the light ones ran to white.
@@ -32,7 +33,7 @@ const BLOCK := 0.3
 ## How much darker each gem's facets are than the light alone makes them, the share of their spots a step lighter or
 ## darker (the grain of the stone), and how lit a facet must be for its edge to shine white.
 const DEPTH := {"amethyst": [0.2, 0.2, 0.42], "emerald": [0.02, 0.12, 0.72], "topaz": [0.16, 0.06, 0.62],
-	"ruby": [0.14, 0.1, 0.55], "turquoise": [0.12, 0.05, 0.76]}
+	"ruby": [0.14, 0.1, 0.55], "turquoise": [0.12, 0.05, 0.76], "crystal": [0.05, 0.06, 0.6]}
 
 ## The druses by their model's name: their crystals, each
 ## [foot (voxels from the middle, the floor at 0), the way it leans (x, z a voxel up), length, radius, sides, turn (degrees),
@@ -129,26 +130,59 @@ const DRUSES := {
 		[Vector3(-4.0, 0, -4.0), Vector2(-0.1, -0.1), 5.0, 2.7, 5, 0.0, Vector2(0.8, 1.2), 2.0]],
 }
 
+## The pieces broken off that lie on the ground, by the item's `model`: their crystals as in DRUSES, lying down.
+const PIECES := {
+	"amethyst": [
+		[Vector3(-2.2, 1.6, 0.2), Vector2(14.0, 1.5), 6.6, 1.7, 6, 0.0, Vector2(1.7, 0.0), 0.0],
+		[Vector3(-0.4, 1.0, 1.6), Vector2(-3.0, 1.6), 3.6, 1.2, 6, 0.0, Vector2(1.5, 0.0), 0.0]],
+	"emerald": [
+		[Vector3(-1.8, 1.8, 0.0), Vector2(14.0, 2.0), 5.4, 1.9, 6, 30.0, Vector2(0.8, 1.0), 0.0],
+		[Vector3(-1.2, 1.0, 1.4), Vector2(2.0, 2.5), 3.0, 1.2, 6, 0.0, Vector2(0.9, 0.6), 0.0]],
+	"topaz": [
+		[Vector3(-1.6, 1.6, 0.0), Vector2(9.0, 1.0), 4.6, 1.8, 4, 75.0, Vector2(1.0, 0.8), 0.0],
+		[Vector3(-1.4, 1.0, 1.6), Vector2(-3.0, 1.6), 2.0, 1.1, 4, 75.0, Vector2(0.9, 0.5), 0.0]],
+	"ruby": [
+		[Vector3(-2.4, 1.6, -0.4), Vector2(16.0, 1.0), 6.4, 1.6, 6, 30.0, Vector2(0.7, 0.9), 0.0],
+		[Vector3(-1.4, 1.1, 1.4), Vector2(9.0, 3.0), 4.0, 1.2, 6, 0.0, Vector2(0.7, 0.7), 0.0]],
+	"turquoise": [
+		[Vector3(-0.4, 0.4, 0.0), Vector2(0.2, 0.0), 3.4, 2.9, 6, 10.0, Vector2(0.9, 1.4), 2.3],
+		[Vector3(2.2, 0.0, 1.2), Vector2(0.3, 0.2), 2.2, 1.6, 5, 0.0, Vector2(0.9, 0.8), 1.2]],
+	"crystal": [
+		[Vector3(-2.6, 1.6, 0.0), Vector2(14.0, 1.0), 7.0, 1.6, 6, 0.0, Vector2(1.7, 0.0), 0.0],
+		[Vector3(-0.8, 1.0, 1.4), Vector2(2.4, 2.0), 3.6, 1.1, 6, 0.0, Vector2(1.5, 0.0), 0.0]],
+}
 
-## The druse `name` (DRUSES) turned `turn` quarters, centred on the middle of its cell, the floor at 0; null for none.
-## Each turn is lit from the same side of the world, so a stand of druses is.
+
+## The druse `name` (DRUSES), centred on the middle of its cell, the floor at 0; null for none. It glows (its rubble does
+## not).
 static func druse(name: String) -> VoxelModel:
 	if not DRUSES.has(name):
 		return null
+	var m := _grown(DRUSES[name], name.get_slice("_", 0), true)
+	_rubble(m)
+	return m
+
+
+## The piece `name` (PIECES) lying on the ground, centred on the origin; null for none.
+static func piece(name: String) -> VoxelModel:
+	return _grown(PIECES[name], name, false) if PIECES.has(name) else null
+
+
+## The crystals `crystals` (see DRUSES) of gem `gem` grown into one model: a druse's glowing, with dark crevices between
+## them (`rooted`), or a piece's.
+static func _grown(crystals: Array, gem: String, rooted: bool) -> VoxelModel:
 	var shades: Array[Color] = []
-	for h: String in SHADES[name.get_slice("_", 0)]:
+	for h: String in SHADES[gem]:
 		var c := Color.html(h)
 		shades.append(c if shades.is_empty() else Color(c.r * TONED, c.g * TONED, c.b * TONED))
 	var m := VoxelModel.new()
 	# Which crystal each voxel is of, and its shade.
 	var of := {}
 	var tone := {}
-	var crystals: Array = DRUSES[name]
 	for k in crystals.size():
-		_crystal(crystals[k], k, DEPTH[name.get_slice("_", 0)], of, tone)
+		_crystal(crystals[k], k, DEPTH[gem], of, tone)
 	for p: Vector3i in of:
-		m.set_voxel(p, shades[_creased(p, of, tone)], false, true)
-	_rubble(m)
+		m.set_voxel(p, shades[_creased(p, of, tone) if rooted else int(tone[p].x)], false, rooted)
 	return m
 
 

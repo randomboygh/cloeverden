@@ -3,6 +3,7 @@
   title: "[resources.items.crystal]"
   weight: 0.6
   stack: 20
+  model: crystal
   icon: crystal
   place: crystal
 # Gems in the bag: each is set down as a druse that glows in its own colour.
@@ -10,29 +11,34 @@
   title: "[resources.items.amethyst]"
   weight: 0.6
   stack: 20
+  model: amethyst
   icon: amethyst
   place: amethyst
 - id: emerald
   title: "[resources.items.emerald]"
   weight: 0.6
   stack: 20
+  model: emerald
   icon: emerald
   place: emerald
 - id: topaz
   title: "[resources.items.topaz]"
   weight: 0.6
   stack: 20
+  model: topaz
   icon: topaz
   place: topaz
 - id: ruby
   title: "[resources.items.ruby]"
   weight: 0.6
   stack: 20
+  model: ruby
   icon: ruby
   place: ruby
 - id: turquoise
   title: "[resources.items.turquoise]"
   weight: 0.6
   stack: 20
+  model: turquoise
   icon: turquoise
   place: turquoise

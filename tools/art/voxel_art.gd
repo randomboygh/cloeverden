@@ -236,6 +236,8 @@ static func drop(model: String) -> VoxelModel:
 	var yard = YardArt.drop(model)
 	if yard != null:
 		return yard
+	if GemArt.PIECES.has(model):
+		return GemArt.piece(model)
 	match model:
 		"net":
 			return InsectArt.net()

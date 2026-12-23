@@ -2260,27 +2260,9 @@ func _drop_model(look: String):
 		var heap := "_" + look.get_slice("#", 1) if look.contains("#") else ""
 		var item := Items.get_item(kind)
 		var m := Mat.index(item.get("place", "")) if item.get("model", "") == "" and kind != Items.SACK else -1
-		var model = VoxelProps.sack() if kind == Items.SACK else (VoxelProps.block(_tile_colour(m)) if m >= 0 else VoxelProps.of_item(item, true, heap))
+		var model = VoxelProps.sack() if kind == Items.SACK else (VoxelProps.block(PixelTextures.tint(m)) if m >= 0 else VoxelProps.of_item(item, true, heap))
 		_drop_models[look] = model if model != null else _drop_models.get_or_add("", VoxelProps.bundle())
 	return _drop_models[look]
-
-
-## The average colour of material `m`'s tile in the terrain atlas.
-func _tile_colour(m: int) -> Color:
-	var atlas: Texture2D = game.atlas
-	if atlas == null:
-		return Color(0.5, 0.4, 0.3)
-	# Read back from the texture only when the image is not kept (slow in the browser).
-	var img: Image = PixelTextures.atlas_image if PixelTextures.atlas_image != null else atlas.get_image()
-	var tile: int = PixelTextures.TILE
-	var t := m * 3
-	var x0: int = (t % PixelTextures.TILES) * tile
-	var y0: int = floori(t / float(PixelTextures.TILES)) * tile
-	var sum := Color(0, 0, 0, 0)
-	for y in tile:
-		for x in tile:
-			sum += img.get_pixel(x0 + x, y0 + y)
-	return sum / float(tile * tile)
 
 
 ## A thing taken from the ground at `from` flies to the player and is gone.

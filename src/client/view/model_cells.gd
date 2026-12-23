@@ -13,6 +13,7 @@ const MeshFaces := preload("res://src/client/world/mesh_faces.gd")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
 const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
+const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 
 ## Voxels a cell (16 a world unit, a cell half of one).
 const PER_CELL := 8.0
@@ -30,11 +31,10 @@ static func prepare() -> void:
 		MeshFaces.model_cells = _table
 		return
 	var table := {}
-	for m in Mat.RECORDS.size():
+	for m in range(Mat.TILED, Mat.COUNT):
 		var rec: Dictionary = Mat.RECORDS[m]
-		var names: Array = rec.get("models", [])
 		var meshes: Array = []
-		for name: String in names:
+		for name: String in rec.models:
 			var img := Content.picture(Content.asset(rec, "models/%s.png" % name))
 			if img == null:
 				continue
@@ -43,8 +43,8 @@ static func prepare() -> void:
 			model.marks = MeshFaces.ROOM_VOXEL | MeshFaces.LIGHT_VOXEL
 			if not model.voxels.is_empty():
 				meshes.append_array(ways(model.build_merged_mesh(false, VoxelContour.NONE)))
-		if not meshes.is_empty():
-			table[m] = meshes
+		# No picture of it can be read: a bundle, as of a thing without one, for the atlas has no tile of it.
+		table[m] = meshes if not meshes.is_empty() else ways(VoxelProps.bundle().build_merged_mesh(false, VoxelContour.NONE))
 	MeshFaces.model_cells = table
 	_table = table
 	_made_of = Content.generation
