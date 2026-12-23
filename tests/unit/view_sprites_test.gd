@@ -44,6 +44,7 @@ var p
 
 func _test_sprite_sheet() -> void:
 	_test_sprite_sheet_layers()
+	_test_sprite_sheet_pictures_kept()
 	_test_sprite_sheet_standing_only()
 	_test_sprite_sheet_deaths()
 	_test_sprite_sheet_soles()
@@ -80,6 +81,43 @@ func _test_sprite_sheet_layers() -> void:
 	_check(cols == 86 and fw == 32 and fh == 32, "player sheet: standing, six of walking, jumping, swimming, seven works of four, asleep, sitting, rowing, twelve of gestures, eight of paddling, six of playing, twelve of the deaths' falls; 32 by 32 frames")
 	_check(s.texture.get_width() == cols * fw and s.texture.get_height() == 8 * fh, "player sheet has eight directions")
 	img = s.texture.get_image()
+
+
+## Of the layers' pictures, 4 MB each, their cells are kept, squeezed (Figure._cell), and the sheet made of them is the
+## one made of the pictures. The first sheet of a look reads a picture a step, the next ones none; with the pictures
+## forgotten while a sheet is built (a server's mods, Figure.forget) it goes on.
+func _test_sprite_sheet_pictures_kept() -> void:
+	var whole := Image.create_empty(img.get_width(), fh, false, Image.FORMAT_RGBA8)
+	for name: String in look + [Figure.data().fists]:
+		whole.blend_rect(Figure.layer(name), Rect2i(0, 0, img.get_width(), fh), Vector2i.ZERO)
+	var naked := func(of: Image, frame: int) -> PackedByteArray:
+		# Inside the outline: the pixels the layers themselves draw.
+		var out := of.get_region(Rect2i(frame * fw, 0, fw, fh))
+		for y in fh:
+			for x in fw:
+				if whole.get_pixel(frame * fw + x, y).a == 0.0:
+					out.set_pixel(x, y, Color(0, 0, 0, 0))
+		return out.get_data()
+	_check([0, 9, 10, 23].all(func(frame: int) -> bool: return naked.call(img, frame) == naked.call(whole, frame)),
+		"the sheet shows its layers, one over another")
+	Figure.forget()
+	var steps := []
+	for i in 3:
+		var f = Figure.new(look, {})
+		f.keep_image = true
+		steps.append(1)
+		while not f.step():
+			steps[i] += 1
+			if i == 2 and steps[i] == 30:
+				Figure.forget()
+		_check(f.image.get_data() == img.get_data(), "the sheet is the same with its pictures %s" % ["read anew", "kept", "forgotten on the way"][i])
+	# The look's five pictures, the fists, the oar before and behind the body, and the marks of the hands.
+	_check(steps[0] == steps[1] + 9 and steps[2] == steps[1], "a picture is read in a step of its own, once: %s steps" % [steps])
+	var bytes := 0
+	for cells: Dictionary in Figure._layers.values():
+		for pixels: PackedByteArray in cells.values():
+			bytes += pixels.size()
+	_check(bytes < 200000, "eight pictures are kept in %d KB" % (bytes / 1024))
 
 
 ## The bag's figure (FigurePreview) builds the standing frames alone (Figure.only): the whole sheet's
