@@ -157,7 +157,9 @@ static func is_made_at(r: Dictionary, id: String) -> bool:
 ## The recipes made at station item `id` (is_made_at), in the order of the data files, without PUTS. Not to be changed.
 static func made_at(id: String) -> Array:
 	if not _made_at.has(id):
-		_made_at[id] = RECIPES.filter(func(r: Dictionary) -> bool: return is_made_at(r, id))
+		# The stations it serves looked up once, not for each of 500 recipes.
+		var of: Array = [id] + Items.get_item(id).get("serves", [])
+		_made_at[id] = RECIPES.filter(func(r: Dictionary) -> bool: return r.get("at", "") in of)
 	return _made_at[id]
 
 
@@ -171,10 +173,10 @@ static func using_at(id: String, item: String) -> Array:
 			for g: String in r.get("any", {}):
 				of.append_array(Items.in_group(g))
 			for k: String in of:
-				if not by.has(k):
-					by[k] = []
-				if not by[k].has(r):
-					by[k].append(r)
+				# Once each, though an item stands in `needs` and in a group of `any` too: they come recipe by recipe.
+				var those: Array = by.get_or_add(k, [])
+				if those.is_empty() or not is_same(those[-1], r):
+					those.append(r)
 		_using_at[id] = by
 	return _using_at[id].get(item, [])
 

@@ -4552,12 +4552,18 @@ func _bag_strips(main: Node, chest: Dictionary, feet: Vector3i) -> void:
 	var stone := "resources:stone"
 	var axe := "tools:stone_axe"
 	var row: int = inv.HOTBAR
+	# Set down while the craft tab is open: its strip is made as the bag's tab shows again, not in a frame of the craft's.
+	bag.show_tab("craft")
 	var second: Dictionary = main.session.placed.put("tools:chest", feet + Vector3i(4, 0, 0))
 	chest.items.slots.fill(null)
 	second.items.slots.fill(null)
 	second.items.add(stone, 2)
 	await _in_bag(main, {row: [branch, 3]})
 	await _until(func() -> bool: return bag.chests.size() == 2)
+	await _frames(2)
+	var waits: bool = bag.chest_grids.size() == 1
+	bag.show_tab("bag")
+	_check(waits and bag.chest_grids.size() == 2, "the strip of a chest come near under the craft tab waits for the bag's")
 	await _frames(2)
 	var g := func(e: Dictionary) -> Dictionary:
 		return bag.chest_grids[bag.chests.find_custom(func(c: Dictionary) -> bool: return c.get("cell") == e.cell)]
