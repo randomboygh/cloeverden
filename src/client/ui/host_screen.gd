@@ -422,6 +422,7 @@ func _build_making(page: VBoxContainer, rows: ChoiceRows) -> void:
 	page.add_child(_apart)
 	if _apart.visible:
 		page.add_child(Kit.note("[apart_from_the_game_about]"))
+		page.add_child(Kit.gap(4))
 	page.add_child(Kit.note("[port_player_count_day_length]"))
 	rows.refresh()
 
