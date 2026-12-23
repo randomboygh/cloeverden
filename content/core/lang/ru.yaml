@@ -485,6 +485,8 @@
 "[breed.white]": "белая"
 "[breed.black]": "чёрная"
 "[breed.speckled]": "рябая"
+"[breed.grey]": "серая"
+"[breed.brown]": "бурая"
 
 # src/client/game/gathering.gd
 "[lmb_take_drag_double_turn]": "%s\nЛКМ забрать, тянуть — переставить, двойной клик — повернуть"
@@ -2009,7 +2011,9 @@
 "[field.creatures.attack]": "Кадры атаки"
 "[field.creatures.attack.about]": "Кадры нападения"
 "[field.creatures.call]": "Кадры крика"
-"[field.creatures.call.about]": "Кадры крика (петух кукарекает), показываются, когда слышен его голос"
+"[field.creatures.call.about]": "Кадры крика (петух кукарекает, волк воет), показываются, когда слышен его голос"
+"[field.creatures.call_aside]": "Кричит боком"
+"[field.creatures.call_aside.about]": "Крик нарисован только сбоку: чтобы закричать, он поворачивается"
 "[field.creatures.sit]": "Кадры лёжа"
 "[field.creatures.sit.about]": "Кадры, где он лежит: в первом на яйцах, в последнем спит"
 "[field.creatures.run]": "Кадры бега"
@@ -2050,6 +2054,8 @@
 "[field.creatures.tints.about]": "Цвета вариантов"
 "[field.creatures.breeds]": "Масти"
 "[field.creatures.breeds.about]": "Масти по именам, первая дикая: у каждой свои ряды на картинке"
+"[field.creatures.wild_breeds]": "Другие дикие масти"
+"[field.creatures.wild_breeds.about]": "Какая доля диких не первой масти и в каком биоме"
 "[field.creatures.flock]": "Стая"
 "[field.creatures.flock.about]": "Наименьшая и наибольшая группа"
 "[field.creatures.roost]": "Ночлег"

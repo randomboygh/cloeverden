@@ -660,8 +660,28 @@ static func looks(spec: Dictionary) -> int:
 	return maxi(1, maxi(spec.tints.size(), spec.get("breeds", []).size()))
 
 
-## A new animal of `kind` at `pos` of look `tint` (looks; -1: one of its species' `tints` by chance, of its
-## `breeds` the wild one), told by `born`.
+## The look of a wild one of species `spec` that comes at `pos`: one of its `tints` by chance; of its `breeds` the
+## first, or another by the shares its `wild_breeds` say for the land there.
+func _wild_look(spec: Dictionary, pos: Vector3) -> int:
+	if spec.tints.size() > 1:
+		return rng.randi() % spec.tints.size()
+	if spec.wild_breeds.is_empty():
+		return 0
+	var here := ""
+	if gen != null:
+		var b: int = gen.biome_of(floori(pos.x / CELL), floori(pos.z / CELL))
+		here = Biomes.IDS[b] if b != Biomes.NONE else ""
+	var roll := rng.randf()
+	for w: Dictionary in spec.wild_breeds:
+		if w.biome != "" and w.biome != here:
+			continue
+		roll -= w.share
+		if roll < 0.0:
+			return maxi(0, spec.breeds.find(w.breed))
+	return 0
+
+
+## A new animal of `kind` at `pos` of look `tint` (looks; -1: a wild one's, _wild_look), told by `born`.
 func _add(kind: String, pos: Vector3, tint := -1) -> Animal:
 	var a := _new(kind, pos, tint)
 	animals.append(a)
@@ -685,11 +705,7 @@ func _new(kind: String, pos: Vector3, tint: int) -> Animal:
 	a.radius = radius(AiRules.SPECIES[kind])
 	a.health = AiRules.SPECIES[kind].health
 	a.wind = stamina(AiRules.SPECIES[kind])
-	var tints: Array = AiRules.SPECIES[kind].tints
-	if tint >= 0:
-		a.tint = mini(tint, looks(AiRules.SPECIES[kind]) - 1)
-	elif tints.size() > 1:
-		a.tint = rng.randi() % tints.size()
+	a.tint = mini(tint, looks(AiRules.SPECIES[kind]) - 1) if tint >= 0 else _wild_look(AiRules.SPECIES[kind], pos)
 	# Those far away take their steps in different frames.
 	a.away = rng.randf() * FAR_STEP
 	return a
