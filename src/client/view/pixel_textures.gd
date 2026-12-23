@@ -1038,9 +1038,30 @@ static func _mark_edges(img: Image, origin: Vector2i, cell: int) -> void:
 
 
 ## Tileable noise for cloud shadows, water ripples and the ground patches (see
-## Grass.cloud_noise, which scripts read the same patches from).
+## Grass.cloud_noise, which scripts read the same patches from), each texel with the values of its neighbours beside it:
+## r its own, g the next one's across, b the next one's down, a the one's across and down. The shaders blend between the
+## four with one look (noise_at in noise.gdshaderinc).
 static func build_cloud_noise() -> ImageTexture:
-	return ImageTexture.create_from_image(Grass.cloud_noise())
+	var pairs := _paired(Grass.cloud_noise(), Image.FORMAT_RG8)
+	# Down the picture the same way: on its side its columns are rows.
+	pairs.rotate_90(COUNTERCLOCKWISE)
+	var fours := _paired(pairs, Image.FORMAT_RGBA8)
+	fours.rotate_90(CLOCKWISE)
+	return ImageTexture.create_from_image(fours)
+
+
+## `img` with each pixel joined with the next one of its row (the last with the first) into one of `format`, which holds
+## twice as many channels.
+static func _paired(img: Image, format: Image.Format) -> Image:
+	var w := img.get_width()
+	var h := img.get_height()
+	# Each pixel twice, then all one to the left: a a b b c c -> a b b c c a.
+	var twice: Image = img.duplicate()
+	twice.resize(w * 2, h, Image.INTERPOLATE_NEAREST)
+	var row := Image.create_empty(w * 2, h, false, img.get_format())
+	row.blit_rect(twice, Rect2i(1, 0, w * 2 - 1, h), Vector2i.ZERO)
+	row.blit_rect(twice, Rect2i(0, 0, 1, h), Vector2i(w * 2 - 1, 0))
+	return Image.create_from_data(w, h, false, format, row.get_data())
 
 
 ## Sets the shaders' global texture `param` to `texture`, keeping the one it replaces
