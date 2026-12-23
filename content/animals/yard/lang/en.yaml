@@ -13,7 +13,10 @@
 "[animals.items.feeder.about]": "Put feed into it, and the tame animals told to stay nearby eat from it by themselves."
 "[animals.items.waterer]": "Waterer"
 "[animals.items.waterer.about]": "A hollowed log your animals drink from. It fills with rain, and you can pour water into it from a bucket or a waterskin."
+"[animals.items.haystack]": "Haystack"
+"[animals.items.haystack.about]": "Lay up mown grass (fiber) here for the winter: the sheep told to stay nearby eat from it by themselves. It holds twice as much as a feeder."
 
 # content/animals/yard/data/recipes.yaml
 "[animals.recipes.feeder]": "Feeder"
 "[animals.recipes.waterer]": "Waterer"
+"[animals.recipes.haystack]": "Haystack"

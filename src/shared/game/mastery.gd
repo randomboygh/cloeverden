@@ -32,7 +32,8 @@ static func kind_of(id: String) -> String:
 		"furniture", "music":
 			return "furniture"
 		"gear":
-			return "ornaments" if Items.wear_on(id) in ORNAMENTS else "clothes"
+			# What warms is clothes wherever it is worn: a scarf goes on the neck, where the beads do.
+			return "ornaments" if Items.wear_on(id) in ORNAMENTS and item.get("warmth", 0.0) <= 0.0 else "clothes"
 	# A vessel of clay is a tool to the recipes, and never wears.
 	if int(item.get("durability", 0)) <= 0:
 		return ""

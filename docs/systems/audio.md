@@ -20,11 +20,12 @@ voices, steps, quiet music from notes.
   the screen at once, at full loudness, from the peal's peak (`ThunderShape.peak`); either way it ducks the rain. A felt peal also shakes the camera (`Nature._quake`, `CameraRig.shake`, 1 to 2.5 low-res px over 0.9 s by how near it is; the setting «Screen shake» turns it off).
 - `src/client/audio/steps.gd` — steps by what the feet stand on, a splash, strokes, a jump; on skates on ice a blade's push (`skate`, bundle `tools/skates`) every `SKATE_STRIDE` while the stick pushes, quiet when coasting.
 - `src/client/audio/voices.gd` — the beasts' voices (`calls`) and fright (`alarm`). A species with frames of its cry
-  (`call`) is seen crying (`Creatures.cry`) for as long as the voice lasts (`Sound.lasts`). One up by day (a rooster)
+  (`call`: a rooster, a sheep, a wolf) is seen crying (`Creatures.cry`) for as long as the voice lasts (`Sound.lasts`), and
+  so calls on the screen only as it stands in peace (not in a state of `BUSY`). One that `crows` (a rooster)
   says its `calls` as an event: about every `CRY_EVERY` 150 s by day, every `DAWN_EVERY` 20 s at
   daybreak, standing, heard from `FAR_REACH` with no mark at the screen's edge; however many of them, no two within
-  `CRY_GAP` 40 s (`DAWN_GAP` 4 s at daybreak). Another (a wolf) calls as often as any beast, but on the screen only as
-  it stands in peace (not in a state of `BUSY`), so that its howl is always seen.
+  `CRY_GAP` 40 s (`DAWN_GAP` 4 s at daybreak). The others call as often as any beast; the bleats of a yard's sheep come no
+  nearer one another than `BLEAT_GAP` 30 s.
 - A gesture with a `sound` (the whistle that calls one's animals, `Gestures.LIST`) is heard as it begins: one's own at once,
   the others' from their `people` record (`Sound.gesture`).
 - `src/client/audio/music_moments.gd` — the moments the music watches for (the first part of `music.gd`): an

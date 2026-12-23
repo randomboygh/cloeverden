@@ -20,12 +20,13 @@ const WearArt := preload("res://tools/art/icon_wear_art.gd")
 const BuildArt := preload("res://tools/art/icon_build_art.gd")
 const YardArt := preload("res://tools/art/icon_yard_art.gd")
 const NorthArt := preload("res://tools/art/icon_north_art.gd")
+const WoolArt := preload("res://tools/art/icon_wool_art.gd")
 const JungleArt := preload("res://tools/art/icon_jungle_art.gd")
 
 ## The parts that hold the items' pictures: each has ART (name -> [the ramps it is drawn
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
 ## instead}]: the same thing of another metal or colour).
-const PARTS := [NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, JungleArt]
+const PARTS := [NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, JungleArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's
@@ -142,6 +143,8 @@ const RAMPS := {
 	"fur": ["#2a2018", "#584838", "#80705c", "#a89880", "#d4c6ac"],
 	"hide": ["#3a2014", "#7a4c2c", "#a8744a", "#cc9e6c", "#ecd0a0"],
 	"wool": ["#3e3628", "#857a64", "#b5aa92", "#d9cfba", "#f4eee0"],
+	# What is knitted of it: greyer and a shade deeper, as on the figure the sun would melt the wool's own tones into the skin.
+	"knit": ["#38322a", "#6f665c", "#a0968a", "#d0c8ba", "#f0eae0"],
 	# River sand washed in a gold pan (tools/gold_pan): wet, grey-ochre.
 	"riversand": ["#3a3224", "#6a5c44", "#93836a", "#b8a988", "#dcd0b0"],
 	"soil": ["#2e1c12", "#4a3020", "#6a4a30", "#8c6a46", "#b08e64"],

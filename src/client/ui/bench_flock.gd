@@ -1,5 +1,5 @@
 extends RefCounted
-## The benchmark's yard (Benchmark, `flock`; the case of the novelties): so many birds of the yard, of each breed in
+## The benchmark's yard (Benchmark, `flock`; the cases of the novelties): so many animals of the yard, of each breed in
 ## turn, in rows round the player, theirs and hungry, so a mark stands over each (YardMarks). They live by the yard's
 ## rules while the case is timed and are taken out of the world after it.
 
@@ -7,7 +7,7 @@ const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const WorldActions := preload("res://src/shared/game/world_actions.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
-## The birds in a row, and the cells from one to the next.
+## The animals in a row, and the cells from one to the next.
 const ROW := 6
 const STEP := 3
 
@@ -15,11 +15,12 @@ var _life
 var _put := []
 
 
-## `count` birds round the player of `game`; null where no bundle has a bird of the yard (one that lays).
-static func make(game, count: int) -> RefCounted:
+## `count` animals round the player of `game`, of the first kind of the yard with a field `gives` of its data: a bird
+## that `lays`, a beast that `bears_days`; null where no bundle has one.
+static func make(game, count: int, gives := "lays") -> RefCounted:
 	var kind := ""
 	for id: String in AiRules.SPECIES:
-		if AiRules.SPECIES[id].lays != "" and AiRules.SPECIES[id].eats > 0.0:
+		if AiRules.SPECIES[id].get(gives) and AiRules.SPECIES[id].eats > 0.0:
 			kind = id
 			break
 	if kind == "" or game.session == null or game.session.wildlife == null:

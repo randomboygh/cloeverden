@@ -63,7 +63,7 @@ const USED_BY := ["consumes", "requires", "requires_station", "repaired_with"]
 const TOLD := {"world": "the world", "start": "the start", "special": "a special source", "craft": "made",
 	"recipe": "made by", "also": "a by-product of", "spawns": "grown by", "lives": "living in", "is": "being", "place": "set down from",
 	"plant": "planted from", "sow": "sown from", "dig": "dug from", "mow": "mown from", "fell": "felled from",
-	"gather": "gathered from", "dig_out": "dug out of", "hunt": "hunted", "fish": "fished from", "shear": "shorn from", "eat": "left of eating", "trap": "trapped from", "lay": "laid by", "shed": "shed by", "tap": "tapped from", "leave": "left by", "hatch": "hatched by", "grow": "grown up from", "serves": "stood in for by", "spoil": "spoiled from", "ferment": "fermented from", "hive": "gathered in",
+	"gather": "gathered from", "dig_out": "dug out of", "hunt": "hunted", "fish": "fished from", "shear": "shorn from", "eat": "left of eating", "trap": "trapped from", "lay": "laid by", "shed": "shed by", "tap": "tapped from", "leave": "left by", "hatch": "the young of", "grow": "grown up from", "serves": "stood in for by", "spoil": "spoiled from", "ferment": "fermented from", "hive": "gathered in",
 	"empty": "emptied from", "write": "written in", "fill": "filled from", "burn": "left by the fire of", "melt": "left by the melting of",
 	"wash": "washed up by a storm on", "open": "opened from", "cast": "sent by sea in", "treasure": "dug up by", "tread": "trodden from", "net": "caught with a net from",
 	"pan": "washed out of a river with"}
@@ -90,8 +90,8 @@ var leads := {}
 ## The one kept for the game while the loaded set is the same (see shared).
 static var _shared: RefCounted = null
 static var _shared_of: Dictionary = {}
-## Item key -> [link, key of the record that uses it] for each link of USED_BY and an
-## animal's food (`feeds_on`).
+## Item key -> [link, key of the record that uses it] for each link of USED_BY, a group of a recipe's `any` it is one
+## of, and an animal's food (`feeds_on`).
 var uses := {}
 ## Records of the set by key ("items/resources:log"), "placed/" keys by their item's.
 var records := {}
@@ -262,7 +262,7 @@ func _world_ways() -> void:
 			_way("plants/" + Plants.of_kind(kind), "world")
 	for c: Dictionary in Plants.CUSTOM:
 		_way("plants/" + c.id, "world")
-	# A kind without biomes lives anywhere, but one that only hatches (no `count`, another's `young`).
+	# A kind without biomes lives anywhere, but one that only hatches or is born (no `count`, another's `young`).
 	var young := {}
 	for r: Dictionary in Content.records("creatures"):
 		if r.young != "":
@@ -278,6 +278,13 @@ func _item_ways() -> void:
 	for id: String in Items.IDS:
 		if int(Items.get_item(id).get("pins", 0)) > 0:
 			cases.append("placed/" + id)
+	# Each item of a group a recipe takes any of (`any`) is of use to it.
+	for r: Dictionary in Content.records("recipes"):
+		for g: String in r.any:
+			for id: String in Items.in_group(g):
+				if not uses.has("items/" + id):
+					uses["items/" + id] = []
+				uses["items/" + id].append(["consumes", "recipes/" + r.id])
 	for id: String in Items.IDS:
 		var item := Items.get_item(id)
 		# Its use: pinned in a case on a wall (an item with `pins`, Placed.tap_pin).

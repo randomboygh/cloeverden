@@ -9,8 +9,7 @@ Updated on December 23, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 
 ## Now
 
-- 🐑 **Farm animals.** After the hens, sheep with their wool, cows with milk and a horse to ride come to the yard one
-  by one.
+- 🐄 **Farm animals.** After the hens and the sheep, cows with milk and a horse to ride come to the yard one by one.
 - 🌋 **A reason to go far.** Finds of their own for the gem caves. And rare sights once a year in the
   game: flocks overhead, a meteorite.
 - 🎒 **Less housekeeping.** A search lights up the chest that holds what you look for.

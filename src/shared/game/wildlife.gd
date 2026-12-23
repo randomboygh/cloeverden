@@ -40,7 +40,7 @@ const FIRE_EVERY := 0.5
 const FAR_MOST := 16
 ## The longest step, in seconds, of one that waited (see FAR_MOST, OUT_STEP).
 const LONGEST_STEP := 0.5
-## How near (world units) its bird a beast of the night breaks into a run (_raids).
+## How near (world units) its prey a beast of the night breaks into a run (_raids).
 const RAID_RUSH := 4.0
 
 ## Where in the list the steps of those no one looks at begin in the next update: the
@@ -232,7 +232,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		a.cause = threat_what
 		a.idle = 0.0
 		a.fear = threat_pos
-		# Once frightened, one come for a bird by night gives it up.
+		# Once frightened, one come for a tame one by night gives it up.
 		a.raid = null
 		var away: Vector3 = a.pos - threat_pos
 		away.y = 0.0
@@ -383,19 +383,23 @@ static func _kept_one(o: Animal) -> bool:
 	return o.owner >= 0 and float(AiRules.SPECIES[o.kind].get("eats", 0.0)) > 0.0
 
 
-## A beast come by night for a bird asleep in the open (Yard, Animal.raid) goes up to it and takes the last of the
-## way at a run; false for one that came for none, or whose bird is gone.
+## A beast come by night for a tame one asleep in the open (Yard, Animal.raid) goes up to it and takes the last of the
+## way at a run; one that a fence stops goes by its way in, or round the fence (WayIn). False for one that came for none,
+## or whose prey is gone.
 func _raids(a: Animal) -> bool:
 	if a.raid == null:
 		return false
 	if a.raid.gone:
 		a.raid = null
 		return false
-	a.state = "hunt" if a.pos.distance_to(a.raid.pos) < RAID_RUSH else "wander"
+	if a.raid_way != null:
+		a.think = WAY_THINK
+	a.target = a.raid.pos if a.raid_way == null else a.raid_way.next(a.pos, a.raid.pos)
+	var free: bool = a.raid_way == null or a.raid_way.inside()
+	a.state = "hunt" if free and a.pos.distance_to(a.raid.pos) < RAID_RUSH else "wander"
 	a.cause = "raid"
 	a.idle = 0.0
 	a.prey = a.raid
-	a.target = a.raid.pos
 	return true
 
 

@@ -1,0 +1,14 @@
+# The knowledge book's articles on sheep: how they are kept and shorn, and how lambs come and what a wolf does. They open
+# with the first station set down, as the article on hens does (fields as for the core's guide.yaml).
+- id: sheep
+  title: "[animals.guide.sheep]"
+  description: "[animals.guide.sheep.about]"
+  order: 44
+  opens: station
+  item: sheep_wool
+- id: lambs
+  title: "[animals.guide.lambs]"
+  description: "[animals.guide.lambs.about]"
+  order: 44
+  opens: station
+  icon: paw

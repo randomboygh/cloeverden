@@ -246,6 +246,9 @@ const OVER := ["head", "ornament"]
 const LAST := ["wrists"]
 ## The mark of a layer of a look drawn over the fists (a bracelet on a hand in front).
 const AFTER_FISTS := "+"
+## What the second picture of a thing with sleeves is called after its look (`<look>_sleeves.png`): the sleeves of the arms
+## in front, over the fists.
+const SLEEVES := "_sleeves"
 
 
 ## The look of a figure wearing `gear` (Inventory.gear): the naked layers with the
@@ -270,6 +273,7 @@ static func dressed(gear: Dictionary, looks := {}) -> Array:
 		out += _look_layer("face/" + look.on_face)
 	for on in OVER:
 		out += _worn_layer(str(gear.get(on, "")), f)
+	out += _worn_layer(str(gear.get("body", "")), f, SLEEVES).map(func(p: String) -> String: return AFTER_FISTS + p)
 	for on in LAST:
 		out += _worn_layer(str(gear.get(on, "")), f).map(func(p: String) -> String: return AFTER_FISTS + p)
 	return out
@@ -397,13 +401,14 @@ static func paint(material: ShaderMaterial, looks: Dictionary, gear := {}, dyes 
 	material.set_shader_parameter("swap_to", to)
 
 
-static func _worn_layer(id: String, form := "") -> Array:
+## The picture of worn thing `id` in body `form`, [] when it shows nothing: `part` SLEEVES its sleeves' one.
+static func _worn_layer(id: String, form := "", part := "") -> Array:
 	var item := Items.get_item(id) if id != "" else {}
 	if item.get("look", "") == "":
 		return []
-	var path := Content.asset(item, "sprites/worn/%s.png" % item.look)
+	var path := Content.asset(item, "sprites/worn/%s%s.png" % [item.look, part])
 	if form != "":
-		path = _form_path(path.get_base_dir() + "/", item.look, form, ".png", true)
+		path = _form_path(path.get_base_dir() + "/", item.look + part, form, ".png", true)
 	return [path] if Content.exists(path) else []
 
 
