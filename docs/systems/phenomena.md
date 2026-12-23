@@ -7,13 +7,17 @@ player: a kind of the mods' data (`phenomena`), a calendar the server keeps of i
 A game year is 56 days (about 37 hours of play at the default 40 minutes a day), so one lasts days, for a player
 to be there while it does. The game sets no goal by it: a line tells of it, a mark stands on the map, and that is all.
 The first of them is the steppe in bloom: for five days a year its grass is solid with flowers, wild tulips, poppies
-with flax, or feather grass with sage and adonis, another of the three each year.
+with flax, or feather grass with sage and adonis, another of the three each year. The second is the salmon run (2х item 6):
+for five days at the start of every autumn salmon go up the northern rivers to spawn, leaping at the rapids and the falls:
+the red sockeye in the mountains, the spotted Atlantic salmon in the taiga and the pines, the pink salmon in the tundra, the peat bogs
+and the birch groves (the user's pick, all three of them, 2026-12-22).
 
 **Files**
 - `content/*/data/phenomena.yaml` — the records, in the bundle of what they concern (the blooms in
-  `content/biomes/steppe/`); the fields are told in `src/shared/content/content_schema.gd` (`phenomena`). An additive kind: a
+  `content/biomes/steppe/`, the salmon run in `content/animals/fish/`); the fields are told in `src/shared/content/content_schema.gd` (`phenomena`). An additive kind: a
   world saved before a phenomenon gets it.
-- `src/shared/content/phenomena.gd` — the registry (`ALL`, `BY_ID`, `GROUPS`, `LANDS`: the biomes some phenomenon comes to)
+- `src/shared/content/phenomena.gd` — the registry (`ALL`, `BY_ID`, `GROUPS`, `LANDS`: the biomes some phenomenon comes to,
+  `RUNS`: the animals some phenomenon brings up the rivers → its id)
   and the year's plan: `plan(seed, year, season)` works out from the world's seed and the year (`Clock.springs`) alone
   what comes in a season and when, so nothing of it is saved and every machine would find the same. `turn_of` — whose
   year it is in a group; `wave(r, start, part)` — how far one has come, 0..1; `check()` — what the validator says.
@@ -43,11 +47,20 @@ poppies.
 - Things: what its plants give and hide (`gives`, `finds`), as of any plant; its flowers feed bees (`nectar`). The steppe's
   keepsakes: feather grass, six of it a dry bouquet that never wilts; tulip bulbs, planted on a bed and doubled there; poppy
   seeds, baked into rolls (`content/plants/poppy_baking`).
+- Animals up the rivers (`runs`: their kinds, whose own `count` is 0, each going up the rivers of its own `biomes`; `run_most`: how
+  many near one player at its height; `shoal`: how many come at once): `wildlife_run.gd`, [wildlife/rules.md](wildlife/rules.md)
+  «Runs up a river». They are beside the numbers of the land: however many are caught, the river's own fish stay as many. The
+  salmon run gives of each kind a male in his spawning dress (for a trophy board, the Atlantic one up to 20 kg) and a female whose roe
+  is taken out with a knife and salted, spread on a flatbread or made into bait (`content/animals/roe`). They come to a rod and a fish trap
+  at any hour and oftener than others, and a leister takes them in the shallows ([wildlife/rules.md](wildlife/rules.md) «A leister»).
 - News and a mark (`news`, `mark`): only for a character who has been in a land it comes to. `Places.look` notes these lands
   untold (`Knowledge.lands`, `Phenomena.LANDS`); while the phenomenon runs the HUD tells its `news` once (`Hud._tell_phenomena`, not on
   its last days) and its mark stands on those lands on both maps (`PlaceMarks.running`).
 - An article of the knowledge book: a `guide` record with `opens: phenomenon` and `phenomena: [ids]` opens when the character
-  first stands in one of them under the open sky, once it has come far enough (`Notice.COME`).
+  first stands in one of them under the open sky, once it has come far enough (`Notice.COME`); of one that brings animals,
+  when the character first sees one of these.
+- Parts of a collectible card ([cards.md](cards.md), a way with `event: phenomenon`): for being there while it runs, of one that
+  brings animals for one of these near.
 
 **To add one**: a record in the bundle of what it concerns, its `title` and `news` in en and ru, a `mark` (a picture of
 `PlaceMarks`), an article. What it brings that no phenomenon brought yet asks `Clock.calendar` by the record's id or a field of its own
@@ -55,7 +68,9 @@ in the schema: on the server a step of the session (`calendar.runs`, `calendar.w
 (`game.clock.calendar`, its signal `changed`). A thing of a far land is something special, never what progress asks for.
 
 **To see one**: «Testing → World → Rare phenomenon» holds any of them at its height (the cheat `phenomenon`); the shot key
-`phenomenon`; shots `steppe-*`. The benchmark's run «New» times the steppe plain and in bloom ([logs.md](logs.md)).
+`phenomenon` (with `comes`: so many of its animals are waited for by the player); shots `steppe-*`, `salmon-run*`. The
+benchmark's run «New» times the steppe plain and in bloom, a river plain and in the run ([logs.md](logs.md)).
 
-**Tests**: `phenomena_test.gd` (the plan, the wave, the calendar, the plants, the lands, the notice), `shader_pairs_test.gd`,
+**Tests**: `phenomena_test.gd` (the plan, the wave, the calendar, the plants, the lands, the notice), `wildlife_run_test.gd`
+(the run), `shader_pairs_test.gd`,
 `chunk_job_test.gd`, `view_test.gd` (the texture), `net_requests_test.gd`; `progress_test` gathers feather grass in a held bloom.

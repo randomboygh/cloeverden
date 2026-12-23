@@ -19,6 +19,7 @@ func run() -> void:
 		_test_hand_bird_states(bird[0], bird[1], bird[2])
 	_test_squirrel_states()
 	_test_deer_states()
+	_test_salmon_leap()
 
 
 ## An animal struck flinches as the blow lands, not before: its picture jerks up and away
@@ -585,4 +586,49 @@ func _test_deer_states() -> void:
 	_check(b.frame == 3 and c._dying.is_empty() and sprite.material_override == c.looks[kind].material(0, b.view * 20 + 19),
 		"and lies on its last")
 	c.hide_bodies(key)
+	c.free()
+
+
+## A salmon of the run seen from above: its back as it swims up the picture, its belly down it, its side across it; its
+## ripples rise at its tail, behind it whichever way it is drawn. In a leap it shows the leap's own frames, and one that
+## falls back from a fall drops tail first, not turned round.
+func _test_salmon_leap() -> void:
+	var c := CreaturesView.new()
+	c._build_looks()
+	var w := RemoteWildlife.new()
+	c.wildlife = w
+	for kind: String in ["animals:spawning_sockeye", "animals:roe_sockeye", "animals:spawning_atlantic", "animals:roe_atlantic",
+			"animals:spawning_pink", "animals:roe_pink"]:
+		var a := RemoteWildlife.Animal.new()
+		a.kind = kind
+		a.pos = Vector3(10.0, 3.0, 10.0)
+		_check(c.tail(a) == a.pos, "one not drawn yet has its tail where it is")
+		w.animals.append(a)
+		c._on_born(a)
+		var look = c._looks[a]
+		var k = c.looks[kind]
+		_check(c.leaps(a) and k.leap == 3 and k.views == 3, "%s leaps and is drawn from three sides" % kind)
+		for way: Array in [[PixelView.up, CreaturesView.BACK], [-PixelView.up, CreaturesView.FRONT], [PixelView.right, CreaturesView.SIDE], [-PixelView.right, CreaturesView.SIDE]]:
+			var d: Vector2 = way[0]
+			a.pos += Vector3(d.x, 0.0, d.y) * 0.1
+			c._went(a, look, 1.0)
+			var behind: Vector3 = c.tail(a) - a.pos
+			var off := Vector2(behind.x, behind.z)
+			_check(look.view == way[1] and off.normalized().dot(d) < -0.99 and off.length() > 0.1 and off.length() < k.body.x,
+				"%s going %s shows view %d, its tail %.2f behind" % [kind, d, look.view, off.length()])
+		a.pos += Vector3(PixelView.up.x, 0.0, PixelView.up.y) * 0.1
+		c._went(a, look, 1.0)
+		var row: int = k.frames - k.leap
+		var shown: Array[int] = []
+		for hop: float in [0.1, 0.5, 0.9]:
+			a.hop = hop
+			shown.append(c._frame(a, look, 0.0, 1.0))
+		_check(shown == [row, row + 1, row + 2], "%s rises, turns over and falls in its leap's frames: %s" % [kind, shown])
+		look.leaping = true
+		a.pos -= Vector3(PixelView.up.x, 0.0, PixelView.up.y) * 0.1
+		c._went(a, look, 1.0)
+		_check(look.view == CreaturesView.BACK, "falling back it is not turned round")
+	var perch := RemoteWildlife.Animal.new()
+	perch.kind = "animals:perch"
+	_check(not c.leaps(perch), "a perch has no leap of its own")
 	c.free()

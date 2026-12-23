@@ -554,9 +554,10 @@ func _test_bench_kinds() -> void:
 	var one_out := new.filter(func(c: Dictionary) -> bool: return c.get("leave_out", []).size() == 1 and not c.has("hour"))
 	_check(nn.has("novelties, day") and nn.has("novelties, night") and nn.has("novelties, day: all left out")
 		and one_out.size() == kinds_of.size() and kinds_of.size() >= 10
-		and new.filter(func(c: Dictionary) -> bool: return c.of == "new").all(func(c: Dictionary) -> bool: return c.place in ["novelties", "reef", "water", "steppe"])
+		and new.filter(func(c: Dictionary) -> bool: return c.of == "new").all(func(c: Dictionary) -> bool: return c.place in ["novelties", "reef", "water", "steppe", "river"])
 		and nn.has("coral reef, day") and nn.has("coral reef, day: grass and corals hidden")
 		and nn.has("lake shore, day: frost steam held") and nn.has("steppe, day") and nn.has("steppe, day: in bloom")
+		and nn.has("river, day") and nn.has("river, day: salmon run")
 		and nn.has("novelties, night: plants:pumpkin_lantern left out") and not nn.has("novelties, night: tools:sundial left out"),
 		"the novelties' run times their day, all of them left out and each kind in turn, their night and its lights: %s" % [nn])
 	_check(nn.has("novelties, day: a yard of 24 hens"), "and a yard of hens among them")
