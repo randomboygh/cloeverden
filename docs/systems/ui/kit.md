@@ -97,7 +97,10 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   laid out (a wrapped text measured anew at its width, a note shown), the window fits itself again. A wrapped text
   no container has laid out yet asks for a letter a line, so before a window is drawn smaller for want of room its
   containers are laid out at once and it is measured again (`_sort_now`), its `layout` too: a list given what the screen
-  leaves under such a text got nothing (the report's window, 2026-12-22).
+  leaves under such a text got nothing (the report's window, 2026-12-22). The same is done for each layout but the first
+  of a fit: halves that go side by side have their texts measured at the width they had one over the other. A window
+  that went on fitting itself so within one frame filled the engine's queue of calls and took the game down (the code's
+  window on a PC, 2026-12-23): past `REFITS` in a frame it is left as it stands, with a line in the journal.
   A window that `fills` (set before `build`) is as large as the screen but the margins, upright too: the whole map, whose
   frame is `UiStyle.solid_panel`, as the whole interface is under it.
   A window stands in the middle of the screen, or at its top where it is taller (`place(screen, s)`); the death screen

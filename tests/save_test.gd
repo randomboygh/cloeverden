@@ -63,6 +63,7 @@ const NextStep := preload("res://src/client/ui/next_step.gd")
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
 const PlayerCode := preload("res://src/client/net/player_code.gd")
+const CharacterCode := preload("res://src/shared/net/character_code.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
 const ServerLink := preload("res://src/client/net/server_link.gd")
 const ContinueAs := preload("res://src/client/ui/continue_as.gd")
@@ -1731,6 +1732,8 @@ func _every_window(main: Node) -> void:
 	_check(not host.settings().has("mods"), "a saved world keeps its own mods")
 	main.settings.values.world_seed = seed_before
 	await _joining(main)
+	await _restless_window(main)
+	await _character_code(main)
 	mm.open_join("")
 	await _sweep("joining a server")
 	await _menu_dots(mm)
@@ -1948,6 +1951,111 @@ func _joining(main: Node) -> void:
 	main.settings.set_value("ui_size", size_was)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
 	list.path = path_was
+	await _frames(2)
+
+
+## A window whose parts ask for more room each time it is fitted.
+class Restless extends "res://src/client/ui/kit/window.gd":
+	var stood := 0
+
+	func _ready() -> void:
+		build()
+		box.custom_minimum_size = Vector2(100, 100)
+		show_fitted()
+
+	func stand() -> void:
+		super()
+		stood += 1
+		if stood < 5000:
+			box.custom_minimum_size.y += 1.0
+
+
+## Such a window, over the main menu, is left as it stands, and the game goes on.
+func _restless_window(main: Node) -> void:
+	var w := Restless.new()
+	main.menu._screen.add_child(w)
+	await _frames(3)
+	_check(w.stood > w.REFITS and w.stood < 5 * w.REFITS, "a window that never holds still is fitted %d times and let be" % w.stood)
+	w.queue_free()
+	await _frames(1)
+
+
+## «Код персонажа» (CodeWindow, decision 245) at the same three sizes: a device that was on no server has none; else it is
+## hidden as the window opens and once the game is left, shown when asked; the line over the field tells what is wrong with a
+## code typed, a right one makes the player that character and this one is brought back; on a server neither.
+func _character_code(main: Node) -> void:
+	var list = main.link.ServerList
+	var was := [PlayerKey.path, list.path, main.settings.values.ui_size]
+	PlayerKey.path = "user://test_code.key"
+	list.path = "user://test_code.cfg"
+	for size: Variant in [was[2], 3, 4]:
+		_forget_player()
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
+		main.settings.set_value("ui_size", size)
+		main.menu.fill_page("multi")
+		await _frames(2)
+		main.menu.buttons.code.pressed.emit()
+		await _sweep("the code of a device with no character, size %s" % size)
+		var w = main.menu.setup_screen
+		_check(w._groups.is_empty() and PlayerCode.known() == "" and w._go.disabled, "one that was on no server has no code yet")
+		main.menu.close_setup()
+		list.set_player_name("Аня")
+		list.remember("ws://127.0.0.1:9", "Старый сервер с именем в сорок букв, не короче")
+		main.menu.open_code()
+		w = main.menu.setup_screen
+		await _sweep("the character's code, size %s" % size)
+		var code := PlayerCode.known()
+		var seen := func() -> String: return "".join(PackedStringArray(w._groups.map(func(l: Label) -> String: return l.text)))
+		var dots := "•".repeat(CharacterCode.LENGTH)
+		_check(code != "" and seen.call() == dots, "the code is there, hidden as the window opens")
+		w._show.pressed.emit()
+		var shown: String = seen.call()
+		await _sweep("the character's code shown, size %s" % size)
+		w.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+		_check(shown == code and seen.call() == dots, "shown when asked, hidden again as the game is left for another")
+		var other := CharacterCode.make()
+		var wrong := CharacterCode.SYMBOLS[(CharacterCode.SYMBOLS.find(other[0]) + 1) % CharacterCode.SYMBOLS.length()] + other.substr(1)
+		for typed: Array in [["", "[code_of_another_device_about]"], [other.left(6) + "-", Lang.f("[symbols_left]", [10])],
+				["Ы" + other.substr(1), Lang.f("[no_such_symbol]", ["Ы"])], [wrong, "[code_is_wrong]"], [CharacterCode.shown(code).to_lower(), "[code_is_yours]"]]:
+			w._field.text = typed[0]
+			w._field.text_changed.emit(typed[0])
+			_check(w._go.disabled and w._state.text == typed[1], "typed «%s»: %s" % [typed[0] if typed[1] != "[code_is_yours]" else "their own", Lang.t(w._state.text)])
+		w._take()
+		_check(PlayerCode.known() == code and PlayerCode.aside().is_empty(), "Enter in the field does nothing with such a one")
+		w._field.text = CharacterCode.shown(other).to_lower()
+		w._field.text_changed.emit(w._field.text)
+		var url_was: String = main.link.join_url
+		main.link.join_url = "ws://127.0.0.1:9"
+		main.link.welcome = {"ok": true}
+		w._tell()
+		var busy: bool = w._go.disabled
+		main.link.join_url = url_was
+		main.link.welcome = {}
+		w._tell()
+		_check(busy and not w._go.disabled, "a right one may be played by, but not while on a server")
+		w._go.pressed.emit()
+		await _sweep("another character goes on, size %s" % size)
+		_check(PlayerCode.known() == other and seen.call() == dots and w._field.text == "" and PlayerCode.aside().size() == 1 and PlayerCode.aside()[0].name == "Аня",
+			"the player is that character, theirs waits aside: %s" % [PlayerCode.aside()])
+		w._other.find_children("*", "Button", true, false)[-1].pressed.emit()
+		await _frames(2)
+		_check(PlayerCode.known() == code and PlayerCode.aside().size() == 1, "and is brought back")
+		w._change.pressed.emit()
+		_check(PlayerCode.known() == code and w._warning.text == "[change_code_about]", "«Сменить код» asks for a second tap")
+		w._change.pressed.emit()
+		await _sweep("a new code, size %s" % size)
+		_check(PlayerCode.known() != code and PlayerCode.given_up(code) and seen.call() == PlayerCode.known(), "and gives a new one, shown at once")
+		w._field.text = code
+		w._field.text_changed.emit(code)
+		_check(w._go.disabled and w._state.text == "[you_changed_this_code]", "the old one is not taken for another character's")
+		w._back.pressed.emit()
+		_check(main.menu.setup_screen == null and main.menu.page_now == "multi", "«Назад» goes back to the menu's page")
+	_forget_player()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
+	PlayerKey.path = was[0]
+	PlayerCode.forget()
+	list.path = was[1]
+	main.settings.set_value("ui_size", was[2])
 	await _frames(2)
 
 
