@@ -12,6 +12,7 @@ extends SceneTree
 const ScriptErrors := preload("res://tests/script_errors.gd")
 const SettingsFile := preload("res://src/client/settings.gd")
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
+const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
 ## Seconds without a new check after a script error before the run is given up.
@@ -39,7 +40,7 @@ func _check(cond: bool, what: String) -> void:
 
 
 ## What every scene test starts with: no sleep between frames (without a screen the engine
-## sleeps 6.9 ms a frame), its own settings file and marks of the knowledge book apart from the
+## sleeps 6.9 ms a frame), its own settings file, marks of the knowledge book and known biomes apart from the
 ## game's and the tools' (shot.gd saves some) and from an earlier run's, in Russian, and every
 ## text shown checked for its English (Lang.seen).
 func _test_settings() -> void:
@@ -53,6 +54,8 @@ func _test_settings() -> void:
 	DirAccess.remove_absolute(SettingsFile.path + ".bak")
 	BookMarks.path = "user://test_book.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(BookMarks.path))
+	KnownBiomes.path = "user://test_biomes.json"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(KnownBiomes.path))
 
 
 ## The same rolls on every run and machine (audit TEST-104): the dice and the global

@@ -3358,6 +3358,10 @@ const SHOTS := {
 	"ui-setup": {"time": 0.45, "season": 1, "touch": true, "setup": true},
 	"ui-setup-start": {"time": 0.45, "season": 1, "touch": true, "setup": true, "start": "biomes:taiga"},
 	"ui-setup-starts": {"time": 0.45, "season": 1, "touch": true, "setup": "start", "start": "biomes:taiga"},
+	# A player who has been in some biomes, and one who has seen the usual start alone.
+	"ui-setup-starts-some": {"time": 0.45, "season": 1, "touch": true, "setup": "start", "start": "biomes:pine_wood",
+		"known": ["biomes:beach", "biomes:forest", "biomes:swamp", "biomes:steppe", "biomes:pine_wood", "biomes:taiga"]},
+	"ui-setup-starts-newcomer": {"time": 0.45, "season": 1, "touch": true, "setup": "start", "known": []},
 	"ui-setup-moved": {"time": 0.45, "season": 1, "touch": true, "setup": true, "map_moves": [[1, 0], [0, 1]]},
 	"ui-setup-mods": {"time": 0.45, "season": 1, "touch": true, "setup": "mods"},
 	# The page of one mod: a row per bundle (its animals), each switched on its own.

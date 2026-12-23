@@ -4493,6 +4493,8 @@
 "[start_hot]": "Heat: you get thirsty sooner"
 "[start_frost]": "Frost: no living without a fire"
 "[start_hunters]": "These hunt people here: %s"
+"[start_explored]": "Biomes explored: %d of %d. The others will show up here once you have been there."
+"[start_maps_are_read]": "Looking through the maps of your earlier worlds…"
 "[start_is_looked_for]": "Looking for a place to start…"
 "[start_missed]": "This world has no good place to start in «%s» nearby: you will start on a meadow. The dice gives another seed."
 "[start_near_water]": "Fresh water: %s on foot"
