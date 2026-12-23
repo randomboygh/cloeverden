@@ -163,7 +163,11 @@ func _open_screens(shot: Dictionary) -> void:
 		if b.has("shelf"):
 			book._album.open(b.shelf)
 		if b.has("viewer"):
-			main.hud.show_card(b.viewer[0], b.viewer[1])
+			# A third one: put together just now, shown so many seconds after it began (CardMaking).
+			var viewer: Control = main.hud.show_card(b.viewer[0], b.viewer[1], 1 if b.viewer.size() > 2 else 0)
+			for i in roundi(b.viewer[2] * 60.0) if b.viewer.size() > 2 else 0:
+				viewer._making._process(1.0 / 60.0)
+				viewer.stage._process(1.0 / 60.0)
 	if shot.get("menu", false):
 		main.hud.toggle_menu()
 		if shot.has("page"):
@@ -373,7 +377,7 @@ func _open_screens(shot: Dictionary) -> void:
 		if not near.is_empty() and shot.has("prop_turn"):
 			# Turned first (a bed's head another way, a stool facing elsewhere).
 			var turned: Dictionary = main.session.placed.at(near.cell)
-			main.session.placed._renew(turned, shot.prop_turn, "")
+			main.session.placed._renew(turned, {"turn": shot.prop_turn})
 			for i in 5:
 				await process_frame
 			near = main.placed.at(near.cell)
@@ -552,10 +556,19 @@ func _open_screens(shot: Dictionary) -> void:
 		_fake_land(main, shot.land)
 		for i in 6:
 			await process_frame
+		if shot.has("land_home"):
+			# The player's bed in it (`land_home`: the game days they have lived): the land is their home.
+			var t = main.session.territory
+			var by: int = t.claims.values()[0].by
+			t.played[by] = shot.land_home
+			main.session.placed.put("tools:wooden_bed", Vector3i((main.player.position / main.CELL).floor()) + Vector3i(2, 0, -2), {"by": by})
+			var until := Time.get_ticks_msec() + 5000
+			while main.land.home == 0 and Time.get_ticks_msec() < until:
+				await process_frame
 		if shot.get("rights", false):
 			# Others may also gather the harvest here; the land in blue.
-			main.session.territory.set_rights(0, 255 & ~8, 1 | 16)
-			main.session.territory.set_color(0, 1)
+			main.session.territory.set_rights(_number(0), 255 & ~8, 1 | 16)
+			main.session.territory.set_color(_number(0), 1)
 			for i in 6:
 				await process_frame
 			main.hud.toggle_bag()

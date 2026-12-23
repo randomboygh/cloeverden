@@ -148,6 +148,19 @@ start, the decay of abandoned land.
   the step `DECAY_STAGES` (3) the claim goes with all its plots — no-man's land; the post stays, anyone can
   take it (a press on it: «A boundary post without land…»). If someone of the team stood on the claim — the
   guard returns at once (the caption «The territory is under guard again»), the lost plots are painted anew.
+- A home is guarded longer (backlog 2ю item 8, decision 245: a server that runs all day opened a house to strangers in
+  three days without its owners and had it nobody's in five). A player's home is the claim, theirs or of their team, with
+  the last bed they set down (`Territory.find_homes`, once in `HOMES_EVERY` 1 s over `Placed.beds`: any `bedding` but a
+  tent, as for coming back to life; a campfire makes none; a bed off their land is passed over, so a night in the woods
+  takes no home away). It is guarded `home_hours`: as any claim at first and a day of the world's running more for each
+  whole game day they lived (`played`), up to `Rules.territory_home_days` (14; 0 — no longer than the rest). A team's
+  claim may be home to several, the longest guard holds (`guarded_for`, by which `step` counts the neglect). A claim
+  that is a home no more (its bed carried off or set down elsewhere, its owner out of the team) keeps what was left of
+  its guard, the usual time at most: `seen` moves by the difference, else it would fall apart at once while they are
+  away. Only if one of them stood in it since it became a home (`claim.moved_in`): a bed taken up and set down where it
+  stood makes the land with the one before it a home for a second, which is no visit there. `claim.homes` is not saved:
+  the first step of a world just read finds it before any claim decays. The days are those of the server's running, so
+  with three hours a day three of them last most of a month; the tab «Land» says so.
 - The numbers are in `Rules`; on a server they are set by the section `[rules]` in `server.cfg`
   (`Config.rules`). To the client `weak` comes as the seventh field of `claims`; `allowed` on the copy takes it
   into account, so the caption at entering («Territory «…» is abandoned: one may …») and the «Land» tab («The
@@ -190,7 +203,8 @@ start, the decay of abandoned land.
   greyer, darker weathering, and the hairline cracks of wear more often (roads, not built: age 0 as before). The
   client looks once a game day for chunks with a cell gone a step further (`age_built`, `WEAR_LOOKS` cells a frame)
   and draws them again. Shots `aging-brick`, `-planks`, `-stone`, `-roof` (`places.aging`: 0, 15, 30, 45, 60 days,
-  no day, crack steps 1–3). A cracked cell breaks in
+  no day, crack steps 1–3). Things set down grow old by the same steps ([marks.md](../rendering/marks.md), «Things set
+  down»); neither age changes anything but the look. A cracked cell breaks in
   `CRACKED_SWING` (half) the time (`WorldActions.cell_swing`: digging, the blueprint's removal). Shot `decay-cracks`
   (`places.crack_near`: every other built cell near the walls of every material).
 - Ruins (PR 3, decision 5А): a cracked cell owed a stage more falls (to air, its material lost; `actions.cell_changed`

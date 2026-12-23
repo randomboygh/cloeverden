@@ -12,6 +12,7 @@ const CARD_VIEWER := "res://src/client/ui/card_viewer.gd"
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const PhotoMode := preload("res://src/client/ui/photo_mode.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
+const StationLoads := preload("res://src/shared/game/station_loads.gd")
 const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
@@ -26,6 +27,7 @@ const ServerList := preload("res://src/client/net/server_list.gd")
 const Motd := preload("res://src/shared/net/motd.gd")
 const Album := preload("res://src/shared/game/album.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
+const LandPage := preload("res://src/client/ui/land_page.gd")
 ## The group of the system windows (the pause menu, the settings and «Тестирование», «Книга
 ## знаний», the interface gallery): while one is shown the world behind is blurred and
 ## darkened (system_menu_open). The game's own windows (the bag, a chest, the map) are not in it.
@@ -117,12 +119,12 @@ func open_prop(e: Dictionary) -> void:
 		return
 	if not bag.visible:
 		toggle_bag()
-	# A station that works by itself (Items.alone), or a store a recipe lays things into
-	# (Crafting.put_store: a fermenting barrel, a trap), opens its slots while anything is in
-	# them (what is being made and what is ready), else its recipes. One worked at standing by it
-	# that takes a batch too (a kiln) always its recipes, which show its slots (StationWork).
-	if e.items != null and (Items.batch(e.item) <= 0.0 and not Crafting.put_store(e.item)
-			or not e.items.is_empty() and not Items.takes_batch(e.item)):
+	# A station that works by itself (StationLoads.takes: a kiln, a drying rack) opens its slots beside the bag, to lay
+	# things into and take what is ready out of; one with nothing in it whose every recipe the player's skills keep closed
+	# its recipes, which say what level they open at. A store a recipe lays things into (Crafting.put_store: a fermenting
+	# barrel, a trap) opens its slots while anything is in them, else its recipes.
+	if e.items != null and (not e.items.is_empty() or StationLoads.any_open(game.workshop, e) if StationLoads.takes(e)
+			else not Crafting.put_store(e.item) or not e.items.is_empty()):
 		bag.show_chest(e)
 	else:
 		bag.show_station(e)
@@ -668,7 +670,9 @@ func _on_painting_toggled(on: bool) -> void:
 	if on:
 		toast("[marking_tap_the_ground_next]")
 	else:
-		toast("[marking_finished]")
+		var rules = game.rules
+		var longer: bool = rules.territory_home_days * LandPage.DAY > rules.territory_abandon_hours
+		toast("[marking_finished_no_home]" if game.land.home == 0 and longer else "[marking_finished]")
 
 
 ## While painting, how many squares are held and may be held, over the minimap.
@@ -681,6 +685,8 @@ func _show_land() -> void:
 
 ## The player walked into a claim (or out of all): whose land it is.
 func _on_land_entered(claim: Dictionary, own: bool) -> void:
+	# The tab «Земля» came or went with what is new on it.
+	paint_news()
 	if claim.is_empty():
 		return
 	elif own:
@@ -690,6 +696,11 @@ func _on_land_entered(claim: Dictionary, own: bool) -> void:
 		var rights: String = Lang.f("[allowed]", [", ".join(may.map(Lang.t))]) if not may.is_empty() else Lang.t("[nothing_allowed]")
 		toast(Lang.line("[territory_abandoned]" if int(claim.get("weak", 0)) > 0 else "[territory]",
 			[claim.get("name", ""), rights]))
+
+
+## The player set their bed down and the land they stand on has become their home: how long it is guarded now.
+func _on_settled(claim: Dictionary) -> void:
+	toast(Lang.f("[home_is_here_now]", [LandPage.time_words(game.land.hours_of(claim))]))
 
 
 ## The player walked into the peaceful circle round the start (`inside`) or out of it: what holds there, and how
@@ -792,14 +803,15 @@ func open_book() -> Control:
 
 
 ## Shows collectible card `id` in grade `grade` on the whole screen, alive (CardViewer): from its page in the album, from
-## a wall, from the bag. A system window, as the book: a world of this device alone stands still under it.
-func show_card(id: String, grade: int) -> Control:
+## a wall, from the bag. A system window, as the book: a world of this device alone stands still under it. `made`: how
+## many of it were put together just now, which is shown first (CardMaking).
+func show_card(id: String, grade: int, made := 0) -> Control:
 	if card_window != null and is_instance_valid(card_window):
 		card_window.close()
 	if game.link.alone() and not get_tree().paused:
 		_card_holds = true
 		get_tree().paused = true
-	card_window = load(CARD_VIEWER).new(id, grade)
+	card_window = load(CARD_VIEWER).new(id, grade, made, game)
 	card_window.add_to_group(SYSTEM_MENU)
 	card_window.closed.connect(_card_closed)
 	add_child(card_window)
@@ -1077,10 +1089,12 @@ func _update_menu() -> void:
 
 ## The novelty marks' dots on the way to the marked parts (NewsMarks): the menu button and the
 ## pause's «Настройки» and «Сервер» (the window of the server made here); the button of «Книга знаний», lit while it is
-## new itself; the bag's, for its switches and the tab «Команда», which is there on a server alone.
+## new itself; the bag's, for its switches, the tab «Команда», which is there on a server alone, and «Земля», on one's
+## own land.
 func paint_news() -> void:
 	if menu_button != null:
-		NewsMarks.paint(_bag_button, "bag" + ("|team" if game.link.welcomed() else ""), "dot")
+		NewsMarks.paint(_bag_button, "bag" + ("|team" if game.link.welcomed() else "") \
+			+ ("|land" if game.land.own(game.land.here()) else ""), "dot")
 		NewsMarks.paint(menu_button, "settings" + ("|host" if game.link.hosted != null else ""), "dot")
 		NewsMarks.paint(book_button, "hud/book")
 		NewsMarks.paint(book_button, "book", "dot")

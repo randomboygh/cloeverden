@@ -1,6 +1,6 @@
 extends "res://src/server/requests_plans.gd"
 ## A player's requests on the server, part 5 (see requests.gd): the workshop and the bags: crafting,
-## repair, dyeing, moving things between bags and chests.
+## repair, sharpening, dyeing, moving things between bags and chests.
 
 
 ## Does request `kind` with `args` when it is one of this part's; what the rule gave
@@ -14,10 +14,10 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 			# thing dyeable).
 			if _fit(args, [TYPE_STRING, TYPE_INT, TYPE_STRING]) and Crafting.BY_ID.has(args[0]) and Items.has(args[2]):
 				return workshop.start(Crafting.get_recipe(args[0]), args[1], Items.get_item(args[2]).id)
-			# With the parts it lacks made first (the player's switch) or only those parts, or left
-			# at its station as a batch (Workshop.PARTS_WITH, PARTS_ONLY, AS_BATCH): the dye "" for none.
+			# With the parts it lacks made first (the player's switch) or only those parts
+			# (Workshop.PARTS_WITH, PARTS_ONLY): the dye "" for none.
 			if _fit(args, [TYPE_STRING, TYPE_INT, TYPE_STRING, TYPE_INT]) and Crafting.BY_ID.has(args[0]) \
-					and (args[2] == "" or Items.has(args[2])) and args[3] >= 0 and args[3] <= 3:
+					and (args[2] == "" or Items.has(args[2])) and args[3] >= 0 and args[3] <= 2:
 				return workshop.start(Crafting.get_recipe(args[0]), args[1], Items.get_item(args[2]).id if args[2] != "" else "", args[3])
 		Protocol.CRAFT_FREE:
 			if _fit(args, [TYPE_STRING]) and Crafting.BY_ID.has(args[0]):
@@ -46,6 +46,9 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 		Protocol.REPAIR:
 			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
 				return workshop.repair(args[0])
+		Protocol.SHARPEN:
+			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
+				return Whetstone.sharpen(who, args[0])
 		Protocol.REDYE:
 			if _fit(args, [TYPE_INT, TYPE_STRING]) and _slot(who.inventory, args[0]) and (args[1] == "" or Items.has(args[1])):
 				return workshop.redye(args[0], Items.get_item(args[1]).id if args[1] != "" else "")
@@ -61,8 +64,25 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 					# A bag opened from the player's bag does not itself move.
 					if from == who.inventory and _opened.has(args[1]) or to == who.inventory and _opened.has(args[3]):
 						return false
+					if from == to and (from.works.has(args[1]) or from.works.has(args[3])):
+						from.swap_works(args[1], args[3])
+						return true
+					if from != to and _packed_station(args[2]):
+						return false
+					var into := _station(args[2])
+					if from != to and not into.is_empty():
+						return _out_of(args[0], StationLoads.lay(workshop, into, from, args[1], args[3])) > 0
+					if from.works.has(args[1]):
+						return _out_of(args[0], StationLoads.take_back(workshop, from, args[1], to, args[3])) > 0
 					var moved: bool = from.slots[args[1]] != null
 					var there: Variant = to.slots[args[3]]
+					# What is ready in a station goes where there is room, not in the place of another thing: a station
+					# takes that in only as a raw one (above).
+					if from != to and moved and there != null and there[0] != from.slots[args[1]][0] and _of_station(args[0]):
+						var n: int = from.move_slot(args[1], to)
+						if n == 0:
+							who.nag("lay full", "[no_room_in_the_bag]")
+						return _out_of(args[0], n) > 0
 					if not from.put_into(args[1], to, args[3]):
 						return false
 					if moved:
@@ -78,24 +98,32 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 				if from != null and to != null and _slot(from, args[1]):
 					if from == who.inventory and _opened.has(args[1]):
 						return 0
+					if from != to and _packed_station(args[2]):
+						return 0
+					var into := _station(args[2])
+					if from != to and not into.is_empty():
+						return _out_of(args[0], StationLoads.lay(workshop, into, from, args[1]))
+					if from.works.has(args[1]):
+						return _out_of(args[0], StationLoads.take_back(workshop, from, args[1], to))
 					var n := 0
 					for bags: Array in _turns(args[2], to, from):
 						n += from.move_slot_to(args[1], bags)
-					if n > 0:
-						_took_out(args[0])
-					return n
+					return _out_of(args[0], n)
 		Protocol.BAG_ALL:
 			if (args.size() == 3 or args.size() == 4 and args[3] is Array) and args[2] is int:
 				var from = _bag(args[0])
 				var to = _bag(args[1])
 				if from != null and to != null and from != to:
+					if _packed_station(args[1]):
+						return 0
 					var stay := _favourites(args[3]) if args.size() == 4 else []
+					var into := _station(args[1])
+					if not into.is_empty():
+						return _out_of(args[0], StationLoads.lay_all(workshop, into, from, maxi(0, args[2]), stay))
 					var n := 0
 					for bags: Array in _turns(args[1], to, from):
 						n += from.move_all_to(bags, args[2], args[1] if from == who.inventory and args[1] is int else -1, stay)
-					if n > 0:
-						_took_out(args[0])
-					return n
+					return _out_of(args[0], n)
 		Protocol.BAG_SPREAD:
 			if _fit(args, [TYPE_INT, TYPE_ARRAY, TYPE_BOOL]):
 				return who.inventory.spread_to(_plain_chests(), args[0], _favourites(args[1]), args[2])
@@ -103,13 +131,21 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 			if args.size() == 4 and _fit(args.slice(0, 3), [TYPE_INT, TYPE_ARRAY, TYPE_BOOL]) and args[3] != null:
 				var to = _bag(args[3])
 				if to != null:
-					return who.inventory.spread_to([to], args[0], _favourites(args[1]), args[2], true)
+					var is_chest := _station(args[3]).is_empty() and not _packed_station(args[3])
+					return who.inventory.spread_to([to] if is_chest else [], args[0], _favourites(args[1]), args[2], true)
 		Protocol.SORT:
 			if (args.size() == 3 or args.size() == 4 and args[3] is Array) and args[1] is String and args[2] is int:
 				var where = _bag(args[0])
 				if where != null:
 					where.sort(args[1], args[2], _favourites(args[3]) if args.size() == 4 else [])
 					return true
+		Protocol.WORK_TURN:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT, TYPE_STRING]) and Crafting.BY_ID.has(args[2]):
+				var bag = _bag(args[0])
+				var e := _station(args[0])
+				if bag != null and not e.is_empty() and _slot(bag, args[1]):
+					# What the old work took and the new does not goes to the one who turns it.
+					return _out_of(args[0], int(StationLoads.turn(workshop, e, args[1], Crafting.get_recipe(args[2])))) > 0
 		Protocol.BAG_DESTROY:
 			if args.size() == 2 and args[1] is int:
 				var where = _bag(args[0])
@@ -117,6 +153,13 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 					_took_out(args[0])
 					return where.take_slot(args[1], 1 << 20)
 	return null
+
+
+## `n` things went out of the bag named `where` (_took_out); returns `n`.
+func _out_of(where: Variant, n: int) -> int:
+	if n > 0:
+		_took_out(where)
+	return n
 
 
 ## Something went out of the bag named `where` (_bag): out of a stranger's chest it is a theft (_took).

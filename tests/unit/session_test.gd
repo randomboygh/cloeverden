@@ -417,7 +417,7 @@ func _test_way_order() -> void:
 
 ## The session writes and reads its own part of world.json, the same for single player and
 ## the server (audit GAME-3/UI-1/DATA-5): what one session saved comes back whole into a
-## fresh one; the teams and fights only on a server; a save from before things could be
+## fresh one; the fights only on a server, the teams written by it alone; a save from before things could be
 ## placed gets its chest and campfire back on either; a world with nothing saved gets the
 ## camp of the start.
 func _test_saved() -> void:
@@ -460,7 +460,8 @@ func _test_saved() -> void:
 	_check(s2.peace.spots[0] == Vector2(spot.x + 0.5, spot.z + 0.5), "it starts where it did, wherever the ground is free by now")
 	var s3 := Session.new(gen2.world, gen2, Clock.new(), Rules.new(), Placed.new())
 	s3.from_saved(json, Vector3.ZERO, false)
-	_check(s3.teams.names.is_empty() and s3.peace.spots.is_empty(), "single player does not take a server's teams nor its start")
+	_check(s3.teams.names.size() == 2 and s3.teams.together(2, 3), "single player knows a server's teams: whose land one may work on")
+	_check(s3.peace.spots.is_empty(), "but has no peaceful circle: its start is one's own")
 	var c := [spot.x, spot.y, spot.z]
 	for server in [true, false]:
 		var old := Session.new(gen2.world, gen2, Clock.new(), Rules.new(), Placed.new())
@@ -745,21 +746,14 @@ func _test_crews() -> void:
 	crews.step(s.players, s.workshops, s.placed, now + 11.0, 0.5)
 	crews.step(s.players, s.workshops, s.placed, now + 11.0 + Crews.LINGER + 0.1, 0.5)
 	_check(crews.helps.is_empty() and is_equal_approx(lead.crew_pace, 1.0), "the job done, the help ends and the pace is the lead's own")
-	# A kiln has slots for its batches (Items.batch) and is a station for a group all the same; a
-	# batch left in it is nobody's work to join.
+	# What lies in a kiln is fired by itself (Items.alone): nobody's work to join.
 	var kiln: Dictionary = s.placed.put("tools:kiln", Vector3i(22, 2, 22), {"fuel": 3000.0})
 	var brick := Crafting.get_recipe("tools:brick")
 	lead.skills.gain("craft", 100000.0)
 	lead.inventory.add("resources:clay", 3)
-	_check(shop.start(brick, 1, "", Workshop.AS_BATCH) == 1 and kiln.items.works.size() == 1, "a brick is left in the kiln as a batch")
+	_check(shop.start(brick) == 1 and kiln.items.works.size() == 1 and shop.queue.jobs.is_empty(), "a brick is laid into the kiln")
 	crews.step(s.players, s.workshops, s.placed, now + 20.0, 0.1)
-	_check(not crews.works.has(lead.id), "a batch is no work to join")
-	_check(shop.start(brick) == 1 and shop.queue.jobs.size() == 1, "another is fired standing by it")
-	crews.step(s.players, s.workshops, s.placed, now + 21.0, 0.1)
-	_check(crews.join(b, lead, now + 21.0), "one near joins the firing")
-	crews.step(s.players, s.workshops, s.placed, now + 21.5, 1.0)
-	_check(is_equal_approx(lead.crew_pace, 2.2), "and it goes ×2.2: %s" % lead.crew_pace)
-	shop.cancel_all()
+	_check(not crews.works.has(lead.id), "and is no work to join")
 	s.remove_player(lead)
 	_check(not crews.works.has(lead.id), "a player gone leaves no work behind")
 

@@ -10,6 +10,7 @@
   icon: bell
   model: bell
   prop: bell
+  weathers: []
   # Heard as far as 256 cells (128 m); the ringer's team sees the bell at the minimap's edge for a minute.
   bell_reach: 256.0
   bell_call: 60.0

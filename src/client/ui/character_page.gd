@@ -21,6 +21,7 @@ const ServerList := preload("res://src/client/net/server_list.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 const Figure := preload("res://src/client/view/figure.gd")
+const SavedCharacter := preload("res://src/client/ui/saved_character.gd")
 
 ## The width of the looks rows' names.
 const NAME_WIDTH := 96.0
@@ -40,6 +41,9 @@ var name_field: LineEdit
 ## The looks picked (Looks.clean) and their rows (`key` steps them).
 var looks := {}
 var choices: ChoiceRows
+## The looks' rows, and in their place what is said of a character met again (show_saved; null for a new one).
+var _looks_rows: VBoxContainer
+var _saved: VBoxContainer = null
 
 
 func _init(rows_width: float, inset := true, scrolls := false) -> void:
@@ -68,7 +72,9 @@ func _init(rows_width: float, inset := true, scrolls := false) -> void:
 	looks = Looks.clean(ServerList.player_looks())
 	choices = ChoiceRows.new(NAME_WIDTH, maxf(rows_width - NAME_WIDTH - 2 * Kit.SQUARE - 6, 60.0))
 	choices.scroll = scroll
-	rows.add_child(Kit.gap(4))
+	_looks_rows = Kit.column(4)
+	rows.add_child(_looks_rows)
+	_looks_rows.add_child(Kit.gap(4))
 	_style_row("[body_build]", "build")
 	_style_row("[body_figure]", "figure")
 	_style_row("[hairstyle]", "hair")
@@ -87,7 +93,7 @@ func _style_row(title: String, field: String) -> void:
 	var ids := Looks.ids(field)
 	var styles: Dictionary = Looks.data().get(field, {})
 	var names := ids.map(func(id: String) -> String: return str(styles.get(id, "[look_none]")) if id != "" else "[look_none]")
-	choices.add(rows, title, names, func() -> int: return ids.find(looks[field]), _pick.bind(field, ids))
+	choices.add(_looks_rows, title, names, func() -> int: return ids.find(looks[field]), _pick.bind(field, ids))
 
 
 ## A row of the colours of Looks field `field` (skin, hair_colour, eyes): their names,
@@ -97,7 +103,7 @@ func _colour_row(title: String, field: String) -> void:
 	var names := []
 	for i in all.size():
 		names.append(str(all[i].get("name", i + 1)) if all[i] is Dictionary else str(i + 1))
-	choices.add(rows, title, names, func() -> int: return looks[field], _pick.bind(field, []))
+	choices.add(_looks_rows, title, names, func() -> int: return looks[field], _pick.bind(field, []))
 
 
 ## Row `field` stepped to its option `i` (of `ids` for a style, a place for a colour).
@@ -115,6 +121,26 @@ func set_wide(wide: bool) -> void:
 	stage.set_wide(wide)
 
 
+## Shows the character of `record` its world keeps, `facts` of it (SavedCharacter.facts) and `about` under them, in
+## place of the looks picked for a new one; {}: the looks again. The name stays the player's own.
+func show_saved(record: Dictionary, facts := [], about := "") -> void:
+	if _saved != null:
+		rows.remove_child(_saved)
+		_saved.queue_free()
+		_saved = null
+	_looks_rows.visible = record.is_empty()
+	if record.is_empty():
+		_show_looks()
+		return
+	SavedCharacter.dress(preview, record)
+	_saved = Kit.column(8)
+	_saved.add_child(Kit.gap(0))
+	if not facts.is_empty():
+		_saved.add_child(SavedCharacter.rows(facts))
+	_saved.add_child(Kit.note(about, rows.custom_minimum_size.x))
+	rows.add_child(_saved)
+
+
 ## The figure in the looks picked.
 func _show_looks() -> void:
 	preview.dress(Figure.dressed({}, looks))
@@ -126,9 +152,11 @@ func _show_looks() -> void:
 func key(event: InputEvent) -> bool:
 	if not (event is InputEventKey and event.pressed) or name_field.has_focus():
 		return false
-	if choices.focus < 0 and event.physical_keycode in [KEY_LEFT, KEY_RIGHT]:
+	if (choices.focus < 0 or _saved != null) and event.physical_keycode in [KEY_LEFT, KEY_RIGHT]:
 		preview.turn(1 if event.physical_keycode == KEY_RIGHT else -1)
 		return true
+	if _saved != null:
+		return false
 	if choices.focus == 0 and event.physical_keycode in [KEY_UP, KEY_W]:
 		# Above the first row: left and right turn the figure again.
 		choices.focus = -1

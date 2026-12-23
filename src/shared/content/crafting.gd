@@ -37,6 +37,8 @@ static var ALL: Array = []
 static var PUT_STORES := {}
 ## Each recipe made by put_ins: its id -> its store.
 static var BY_PUT := {}
+## The recipes of each station asked for (made_at).
+static var _made_at := {}
 
 
 static func _static_init() -> void:
@@ -45,6 +47,7 @@ static func _static_init() -> void:
 
 static func refresh() -> void:
 	RECIPES = Content.records("recipes")
+	_made_at = {}
 	BY_ID = {}
 	for r in RECIPES:
 		BY_ID[r.id] = r
@@ -142,6 +145,44 @@ static func put_store(id: String) -> bool:
 
 static func get_recipe(id: String) -> Dictionary:
 	return BY_ID.get(id, {})
+
+
+## Whether recipe `r` is made at station item `id`: its own or that of a station it serves.
+static func is_made_at(r: Dictionary, id: String) -> bool:
+	return r.get("at", "") != "" and (r.at == id or r.at in Items.get_item(id).get("serves", []))
+
+
+## The recipes made at station item `id` (is_made_at), in the order of the data files, without PUTS. Not to be changed.
+static func made_at(id: String) -> Array:
+	if not _made_at.has(id):
+		_made_at[id] = RECIPES.filter(func(r: Dictionary) -> bool: return is_made_at(r, id))
+	return _made_at[id]
+
+
+## What recipe `r` is made of above all: the first thing it uses up (an item id, or GROUP + the word of a group for one
+## made of a group alone). It is what is laid into a station to make it (StationLoads).
+static func main_need(r: Dictionary) -> String:
+	for id: String in r.needs:
+		return id
+	for g: String in r.get("any", {}):
+		return GROUP + g
+	return ""
+
+
+## Whether item `id` is what recipe `r` is made of above all (main_need), by itself or as one of the group.
+static func is_main(r: Dictionary, id: String) -> bool:
+	var need := main_need(r)
+	return need == id or need.begins_with(GROUP) and id in Items.in_group(need.trim_prefix(GROUP))
+
+
+## How many of item `id` recipe `r` uses up each time, by name or as one of a group; 0 for none.
+static func uses(r: Dictionary, id: String) -> int:
+	if r.needs.has(id):
+		return int(r.needs[id])
+	for g: String in r.get("any", {}):
+		if id in Items.in_group(g):
+			return int(r.any[g])
+	return 0
 
 
 ## Recipe id `id` as it is called now (the recipes' `was`, see Content.canon).
@@ -306,21 +347,22 @@ static func amounts_text(amounts: Dictionary) -> String:
 
 ## Takes the materials of recipe `r` out of bag `inv` (its tools stay); false (and
 ## nothing taken) when something is missing. With `took` (an Array) the stacks taken are
-## noted in it as Inventory.remove notes them, with their wear and age.
-static func take(r: Dictionary, inv, took: Variant = null) -> bool:
+## noted in it as Inventory.remove notes them, with their wear and age. Of a group `first` (an item id)
+## goes before its other kinds.
+static func take(r: Dictionary, inv, took: Variant = null, first := "") -> bool:
 	if not missing(r, inv).is_empty():
 		return false
 	for id in r.needs:
 		inv.remove(id, r.needs[id], took)
 	var any: Dictionary = r.get("any", {})
 	for g: String in any:
-		_take_group(r, g, any[g], inv, took)
+		_take_group(r, g, any[g], inv, took, first)
 	return true
 
 
-## Takes `n` items of group `g` for recipe `r` out of bag `inv` (its `needs` already taken): the kind the
-## bag holds most of first, so what is left stays in few stacks; ties in the order loaded.
-static func _take_group(r: Dictionary, g: String, n: int, inv, took: Variant) -> void:
+## Takes `n` items of group `g` for recipe `r` out of bag `inv` (its `needs` already taken): `first`, then the kind the
+## bag holds most of, so what is left stays in few stacks; ties in the order loaded.
+static func _take_group(r: Dictionary, g: String, n: int, inv, took: Variant, first := "") -> void:
 	var have := {}
 	var order := {}
 	var ids: Array = []
@@ -331,6 +373,8 @@ static func _take_group(r: Dictionary, g: String, n: int, inv, took: Variant) ->
 			order[id] = ids.size()
 			ids.append(id)
 	ids.sort_custom(func(a: String, b: String) -> bool:
+		if (a == first) != (b == first):
+			return a == first
 		return have[a] > have[b] or have[a] == have[b] and order[a] < order[b])
 	var left := n
 	for id: String in ids:

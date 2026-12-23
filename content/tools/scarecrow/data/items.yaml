@@ -12,4 +12,5 @@
   icon: scarecrow
   model: scarecrow
   prop: scarecrow
+  weathers: []
   scares_birds: 8.0

@@ -153,8 +153,8 @@ func _fence(f: Array, out: Array) -> void:
 			along += 1
 
 
-## The tamed animals of the plan (Wildlife.add_tamed), each staying at its place:
-## `animals` [kind, x, z].
+## The tamed animals of the plan (Wildlife.add_tamed; whose they are, Session.from_saved says), each staying at its
+## place: `animals` [kind, x, z].
 func plan_animals() -> Array:
 	var out := []
 	for a: Array in listed("animals"):
@@ -163,5 +163,5 @@ func plan_animals() -> Array:
 			continue
 		var at := [(int(a[1]) + 0.5) * WorldData.CELL, (ground_at(int(a[1]), int(a[2])) + 1) * WorldData.CELL,
 			(int(a[2]) + 0.5) * WorldData.CELL]
-		out.append({"kind": kind, "at": at, "owner": 0, "stay": at})
+		out.append({"kind": kind, "at": at, "stay": at})
 	return out

@@ -120,6 +120,8 @@ static var widest := 2
 ## How far from a station's centre the centre of bellows blowing into it stands, in world units
 ## (blower_of): beside it, a side or a corner touching, or a cell between.
 const BLOW_REACH := 1.6
+## What a station at work goes before one gone cold by among those with a slot free (alone_station), in slots.
+const WARM_FIRST := 1000
 ## The boxes of a kind whose item has no model: the plain crate VoxelProps draws for
 ## it, its walls a voxel in from the edges of its cells.
 ## What a thing drawn as a picture (an item's `picture`) takes of its one cell.
@@ -413,10 +415,13 @@ func stand_by(e: Dictionary) -> Vector3:
 ## old save's), `top` and `top_lit` the things a table bears and which of them are lit
 ## (see Placed.tap_top), `stuck` the arrows or stones stuck in a target (Placed.stick), `books` the
 ## books' texts on a bookcase (Placed.shelve), `guest` which of them are guest books (Placed.guest_book), `water` a rain catcher holds, `melt` how far snow has melted,
-## `honey` and `bloom` a beehive's (Hives).
+## `honey` and `bloom` a beehive's (Hives), `set_day` the game day it was set down on, by which it grows old
+## (WorldData.wear_step_of, as a built cell): today when left out, -1 not known (a save from before it was kept).
 func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var rec := Items.get_item(item)
 	var e := _made(item, cell, more)
+	if not more.has("set_day") and world != null and world.build_day >= 0:
+		e.set_day = world.build_day
 	_block(e)
 	if e.items != null and chest_items == null:
 		chest_items = e.items
@@ -465,6 +470,8 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		e.cut = cut.duplicate()
 	if more.get("by") is int:
 		e.by = more.by
+	if more.get("set_day") is int and more.set_day >= 0:
+		e.set_day = more.set_day
 	if rec.get("rain_water", 0.0) > 0.0:
 		e.water = clampf(float(more.get("water", 0.0)), 0.0, rec.rain_water)
 	if rec.get("hive", 0.0) > 0.0:
@@ -633,6 +640,8 @@ static func more_of(d: Dictionary) -> Dictionary:
 		more.books = d.books
 	# An opening of a save from before it remembered its blocks has no `cut` (cut_of).
 	more.cut = cut_from_list(d.cut) if d.get("cut") is Array else null
+	if not more.has("set_day"):
+		more.set_day = -1
 	return more
 
 
@@ -644,6 +653,19 @@ func to_list() -> Array:
 	for e in lights:
 		out.append(saved(e))
 	return out
+
+
+## Thing `e` as the players whose client holds its chunk are told of it: its record, but what it holds as told_items says.
+static func told(e: Dictionary) -> Dictionary:
+	var d := record(e)
+	if d.has("items"):
+		Inventory.nameless(d.items)
+	return d
+
+
+## What thing `e` holds as those players are told it: not whose the works in a station are (Inventory.nameless).
+static func told_items(e: Dictionary) -> Dictionary:
+	return Inventory.nameless(e.items.to_dict())
 
 
 ## Puts the camp of the start (Starts.START: the campfire, the chest when its bundle is
@@ -741,14 +763,14 @@ func named(item: String, cell: Vector3i) -> Dictionary:
 
 
 ## Whether thing `e` set down is worked at as a station where it stands: it stores nothing, or only what is
-## left there to be made by itself (Items.batch), or what a recipe lays into it (Crafting.put_store); a
+## laid in to be made by itself (Items.alone), or what a recipe lays into it (Crafting.put_store); a
 ## fire only while it burns.
 static func works_at(e: Dictionary) -> bool:
 	return e.lit and _is_station(e)
 
 
 static func _is_station(e: Dictionary) -> bool:
-	return e.items == null or Items.batch(e.item) > 0.0 or Crafting.put_store(e.item)
+	return e.items == null or Items.alone(e.item) > 0.0 or Crafting.put_store(e.item)
 
 
 ## The stations (works_at) within `reach` world units of world point `p`, and those they
@@ -769,21 +791,23 @@ func stations_near(p: Vector3, reach: float, who = null) -> Dictionary:
 	return out
 
 
-## The stations work is left at to go on by itself (Items.batch) and the stores a recipe lays things into
+## The stations that work by themselves (Items.alone) and the stores a recipe lays things into
 ## (Crafting.put_store) within `reach` world units of world point `p` that `who` may use, working what
 ## station `id` works (`id` or one serving it), nearest first; a fire cold or burning.
 func left_at(p: Vector3, reach: float, id: String, who = null) -> Array:
 	return stores_near(p, reach, who).filter(func(e: Dictionary) -> bool:
-		return (Items.batch(e.item) > 0.0 or Crafting.put_store(e.item)) and (e.item == id or id in Items.get_item(e.item).serves))
+		return (Items.alone(e.item) > 0.0 or Crafting.put_store(e.item)) and (e.item == id or id in Items.get_item(e.item).serves))
 
 
-## The one of them (left_at) that work is left at now: at work (a fire burning), with the most free
-## slots, nearest first among those; {} for none.
+## The one of them (left_at) that work is left at now: with a slot free, at work (a fire burning) before
+## one gone cold, then with the most free slots, nearest first among those; {} for none.
 func alone_station(p: Vector3, reach: float, id: String, who = null) -> Dictionary:
 	var best := {}
 	var best_free := -1
 	for e: Dictionary in left_at(p, reach, id, who):
-		var free: int = e.items.slots.count(null) if e.lit else -1
+		var free: int = e.items.slots.count(null)
+		if free > 0 and e.lit:
+			free += WARM_FIRST
 		if free > best_free:
 			best = e
 			best_free = free

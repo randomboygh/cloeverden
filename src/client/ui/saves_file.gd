@@ -31,20 +31,23 @@ const SystemFileDialog := preload("res://src/client/ui/system_file_dialog.gd")
 const AndroidFiles := preload("res://src/client/ui/android_files.gd")
 const PicturePick := preload("res://src/client/ui/editor/picture_pick.gd")
 const Works := preload("res://src/client/ui/editor/works.gd")
+const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
 
 ## The folder of the worlds under user:// (WorldStore.root's name) and of the maps of the servers' worlds
 ## (MapKeeper.root's), a folder a world in each; and the file of a map that says when it was saved (MapKeeper.MARKS).
 const WORLDS := "saves"
 const MAPS := "maps"
 const MAP_SAVED := "map/marks.json"
-## The file of the device's key pair (PlayerKey.path's name) and that of the editors' works (Works.PATH's).
+## The file of the device's key pair (PlayerKey.path's name), that of the editors' works (Works.PATH's) and that of the
+## biomes the player was in (KnownBiomes.path's).
 const KEY := "player.key"
 const WORKS := "works.json"
+const BIOMES := "biomes.json"
 ## What of user:// the zip holds: the worlds, the maps and the settings' files (Settings, ServerList,
-## the player's key, the server's config, BookMarks, Updates, NewsMarks) and the works of the editors (Works; taken in
-## beside those made here, none of which goes). A file the game keeps for the
-## player from now on goes here too; caches, logs and the journal stay out.
-const KEPT := [WORLDS, MAPS, "settings.cfg", "servers.cfg", KEY, "server.cfg", "book.cfg", "versions.cfg", "news.cfg", WORKS]
+## the player's key, the server's config, BookMarks, Updates, NewsMarks), the works of the editors (Works) and the
+## biomes the player was in (KnownBiomes): these two are taken in beside those of here, none of which goes. A file the
+## game keeps for the player from now on goes here too; caches, logs and the journal stay out.
+const KEPT := [WORLDS, MAPS, "settings.cfg", "servers.cfg", KEY, "server.cfg", "book.cfg", "versions.cfg", "news.cfg", WORKS, BIOMES]
 ## The zip's own note, what it says it is, and the way its files are laid out.
 const MANIFEST := "saves.json"
 const KIND := "saves"
@@ -93,6 +96,9 @@ var _at := 0
 var _packer: ZIPPacker
 var _reader: ZIPReader
 var _zip := ""
+## Where the files of user:// are taken to, and the folders' names of the worlds taken in.
+var _root := ""
+var _came: Array = []
 
 
 ## Whether the saves can be put into a file and taken from one here: in the browser, on an
@@ -175,6 +181,7 @@ static func listed(root: String, mods: String) -> Array:
 ## decided here (`_comes_in`), and the folders of here they take the place of are cleared.
 func take(zip: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
 	_zip = zip
+	_root = root
 	_reader = ZIPReader.new()
 	if _reader.open(zip) != OK:
 		_reader = null
@@ -218,6 +225,7 @@ func take(zip: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
 					WorldStore.erase_dir(here)
 					if _saved(names, w):
 						out.worlds += 1
+						_came.append(parts[2])
 				elif parts[1] == WORLDS:
 					out.kept += 1
 			if not worlds[w]:
@@ -311,6 +319,8 @@ func step(budget_ms: int) -> bool:
 			var bytes := _reader.read_file(f[0])
 			if f[0] == "user/" + WORKS:
 				bytes = Works.joined(f[1], bytes)
+			elif f[0] == "user/" + BIOMES:
+				bytes = KnownBiomes.joined(f[1], _root.path_join(WORLDS), bytes, _came)
 			if _write(f[1], bytes):
 				out.files += 1
 				if f[0].begins_with("content/"):
@@ -338,6 +348,11 @@ func _finish() -> void:
 		out.bytes = f.get_length() if f != null else 0
 		Journal.info("save", "saves packed: %d files (%d worlds), %d left out, %d bytes" % [out.files, out.worlds, out.skipped, out.bytes])
 	elif _reader != null:
+		if not _came.is_empty() and not _reader.file_exists("user/" + BIOMES):
+			# A zip from before the game kept the biomes: the maps of its worlds tell them.
+			var path := _root.path_join(BIOMES)
+			_write(path, KnownBiomes.joined(path, _root.path_join(WORLDS), PackedByteArray(), _came))
+		KnownBiomes.forget()
 		_reader.close()
 		_reader = null
 		if out.mods > 0:

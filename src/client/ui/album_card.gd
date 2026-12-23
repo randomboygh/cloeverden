@@ -19,6 +19,8 @@ const CardWays := preload("res://src/client/ui/card_ways.gd")
 
 ## The card was tapped: it is to be shown on the whole screen, in this grade.
 signal looked(id: String, grade: int)
+## `many` of them have just been put together in this grade: it is to be shown how (CardMaking).
+signal made(id: String, grade: int, many: int)
 
 ## What the button says that puts a card of each grade together.
 const MAKE := ["[album_make_sketch]", "[album_make_copper]", "[album_make_silver]", "[album_make_gold]", "[album_make_gem]"]
@@ -54,8 +56,9 @@ var _scroll: ScrollContainer
 var _dark := Control.new()
 var _wide := 0.0
 var _laid := Vector2.ZERO
-## A card of this grade was asked for and is shown with sparks once it is there, -1 none.
+## A card of this grade was asked for, -1 none; how many there were of it before.
 var _making := -1
+var _had := 0
 
 
 func _init(a: Album, ask: Callable) -> void:
@@ -150,14 +153,14 @@ func _best() -> int:
 	return here if here >= 0 else album.best(id)
 
 
-func _put(flip: bool, made := false) -> void:
+func _put(flip: bool) -> void:
 	var r := Cards.get_record(id)
 	var got := album.have.has(id)
 	stage.face.visible = got
 	_dark.visible = not got
 	_dark.queue_redraw()
 	if got:
-		stage.show_card(r, maxi(grade, 0), 4 if grade >= 0 else clampi(album.parts(id), 1, 4), flip, made)
+		stage.show_card(r, maxi(grade, 0), 4 if grade >= 0 else clampi(album.parts(id), 1, 4), flip)
 
 
 ## The ladder, the buttons and the text as the album stands now.
@@ -320,6 +323,7 @@ func _on_make() -> void:
 	if g < 0 or _making >= 0:
 		return
 	_making = g
+	_had = album.count(id, g)
 	_ask.call(Protocol.ALBUM_MAKE, [id, g])
 
 
@@ -335,13 +339,15 @@ func _on_take() -> void:
 func _on_changed(what: String) -> void:
 	if id == "" or what != id and what != "":
 		return
-	var made := _making >= 0 and what == id
-	if made:
+	var many := album.count(id, _making) - _had if _making >= 0 and what == id else 0
+	if many > 0:
 		grade = _making
 		_making = -1
 	elif what == id and (grade < 0 or album.best(id) < grade):
 		grade = _best()
 	if what == id:
-		_put(made, made)
+		_put(false)
 		_draw_steps()
 	_fill()
+	if many > 0:
+		made.emit(id, grade, many)

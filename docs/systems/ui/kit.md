@@ -11,8 +11,8 @@ window is made from the kit too, and a new shared part is added to the kit and t
 for — always stands on the right, the last in the row; the helpers («Back», «Cancel», «Close», «Decline», «Undo»,
 copy, paste, share) stand left of it. A column of buttons (the host and join screens, the sign) keeps the main one
 on top. The panels' lines too: the bag's wide action button and the craft tab's «make» (and the dye vat's
-«dye anew») stand on the right, what belongs to the main one joined to its left (the bag's «repair», a light's
-«place»), the helpers and the stations left of them. Buttons that say how the others work are switches
+«dye anew») stand on the right, what belongs to the main one joined to its left (the bag's «repair» or «sharpen», a
+light's «place»), the helpers and the stations left of them. Buttons that say how the others work are switches
 (`StateButton`) and stand apart from those that do something, on top (the owner's layout of the bag, 2026-12-22). Shown
 in the gallery's «Buttons».
 
@@ -292,8 +292,9 @@ How it is made; nothing else draws a dot:
   line** (the date the PR is made, UTC). An id is a path: `settings/<tab>/<row's key>` for a settings row
   (`settings_menu.gd` gives each row its id and lights the tab shown, `_paint_news`), `changes/<tab>` for a tab of
   «What's new», `team/<what>` for a part of the tab «Team» of the bag (`TeamPage`; its way, the bag's button and the
-  tab, shows on a server alone), `host/settings/<row's key>` for a row of the server's window (`HostScreen._paint_news`; the row has it
-  as the meta `news_id`), `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
+  tab, shows on a server alone), `land/<what>` for a part of its tab «Land» (`LandPage`; the way shows on one's own land
+  alone), `host/settings/<row's key>` for a row of the server's window (`HostScreen._paint_news`; the row has it
+  as the meta `news_id`, each picked one from `_pick`), `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
   of the main menu, `MenuPages._paint_news`), `person/<what>` for a button of a tapped player's card (`PersonCard`),
   `hud/<what>` for a button of the game's screen (`HudMenus.paint_news`), `craft/<what>` for a part of the craft tab
   (`CraftPanel`), `bag/<what>` for a switch of the bag's panel (`BagSwitches`; its way is the bag's button and the tab
@@ -301,7 +302,8 @@ How it is made; nothing else draws a dot:
   (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
   `settings`, and `host` while a server made here runs). A part met only at
   times (a button of a tapped player's card, a furnace's «×N» in the craft tab, the skill a closed recipe there waits
-  for) is lit where it stands and has no dots on the way, which would lead to nothing; one that shows only in a world
+  for, the bag's button that mends while a whetstone does it, `mend/whetstone`) is lit where it stands and has no dots
+  on the way, which would lead to nothing; one that shows only in a world
   (the settings' «Controls card») has the third word `WORLD`, and no dot leads to it from the main menu. A mark shows
   while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that ran a build from before it
   (`Updates.before`; a fresh install starts with nothing marked).

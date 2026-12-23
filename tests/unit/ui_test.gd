@@ -16,6 +16,8 @@ const KitWindow := preload("res://src/client/ui/kit/window.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const ScrollRow := preload("res://src/client/ui/scroll_row.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
+const FactChips := preload("res://src/client/ui/fact_chips.gd")
+const Marks := preload("res://src/shared/game/marks.gd")
 const NarrowDigits := preload("res://src/client/common/narrow_digits.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const ChatBox := preload("res://src/client/ui/chat_box.gd")
@@ -97,6 +99,7 @@ func run() -> void:
 	_test_strip()
 	_test_scroll_row()
 	_test_cell_strips()
+	_test_ground_chips()
 	_test_strip_blinks()
 	_test_narrow_digits()
 	_test_vitals()
@@ -165,9 +168,9 @@ func run() -> void:
 	_test_bench_freezes()
 
 
-## The most lines the menu's own scene may compile (some 24 600 of the game's 170 000): each thousand is 0.05 s of a
+## The most lines the menu's own scene may compile (some 24 700 of the game's 210 000): each thousand is 0.05 s of a
 ## computer's start and several times that of a phone's.
-const START_LINES := 27000
+const START_LINES := 25500
 
 
 ## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
@@ -187,6 +190,16 @@ func _test_start_alone() -> void:
 			ways.append(m.get_string(1))
 	_check(loaded.size() > 60 and lines < START_LINES, "the menu's own scene compiles %d scripts, %d lines: under %d" % [
 		loaded.size(), lines, START_LINES])
+	# An icon of the other table would have the menu read all of them.
+	var drawn := RegEx.create_from_string("(?:UiStyle\\.icon|Kit\\.icon_button|Kit\\.section|Kit\\.picture)\\(\"([a-z0-9_]+)\"")
+	var other := {}
+	var icons := 0
+	for path: String in loaded:
+		for m in drawn.search_all(loaded[path]):
+			icons += 1
+			if not UiStyle.ICONS.has(m.get_string(1)):
+				other["%s: %s" % [path.get_file(), m.get_string(1)]] = true
+	_check(icons >= 2 and other.is_empty(), "the menu's own scene draws the icons of ui_icons.gd alone: %d, but %s" % [icons, other.keys()])
 	for heavy: String in ["client/main_base", "client/ui/hud", "client/ui/settings_menu", "shared/game/session",
 			"shared/world/world_gen", "server/server"]:
 		_check(FileAccess.file_exists("res://src/%s.gd" % heavy) and not loaded.has("res://src/%s.gd" % heavy),
@@ -975,7 +988,7 @@ func _test_tips() -> void:
 	var blind := []
 	for r: Dictionary in Content.records("guide"):
 		for t: Dictionary in [r] + r.tips:
-			if not (Items.has(str(t.item)) or UiStyle.ICONS.has(t.icon) or t.icon in ItemIcons.UI):
+			if not (Items.has(str(t.item)) or UiStyle.has_icon(t.icon) or t.icon in ItemIcons.UI):
 				blind.append(t.description if t.description != "" else r.id)
 	_check(blind.is_empty(), "every article and tip has a picture: %s" % [blind])
 	var long := []
@@ -1459,11 +1472,38 @@ func _test_cell_strips() -> void:
 	_check(cell.fill < 0.0, "a stone has no strip")
 	cell.strip_of(inv, 0)
 	_check(cell.fill < 0.0, "nor does a new tool")
+	# What a whetstone has ground off stays at the strip's end, the rest is what is left; on a tool worn no more too.
+	inv.slots[6] = Inventory.stack(axe, 1, roundi(lasts * 0.25), null, Inventory.NORMAL, Marks.join(axe, "", "", roundi(lasts * 0.5)))
+	cell.strip_of(inv, 6)
+	_check(is_equal_approx(cell.fill, 0.25) and is_equal_approx(cell.ground, 0.5), "half ground off, a quarter worn: %.2f, %.2f" % [cell.fill, cell.ground])
+	inv.mend(6)
+	cell.strip_of(inv, 6)
+	_check(cell.fill < 0.0 and cell.ground == 0.0, "mended at a workbench, it shows none")
+	inv.slots[6] = Inventory.stack(axe, 1, 0, null, Inventory.NORMAL, Marks.join(axe, "", "", roundi(lasts * 0.5)))
+	cell.strip_of(inv, 6)
+	_check(is_equal_approx(cell.fill, 0.5) and is_equal_approx(cell.ground, 0.5), "just sharpened, it shows a strip all the same")
+	cell.strip_of(inv, 3)
+	_check(cell.ground == 0.0, "the next thing in the cell has none of it")
 	for k in HotbarSlot.STRIPS.size():
 		var c: Array = HotbarSlot.STRIPS[k]
 		_check(HotbarSlot.strip_color(k, 1.0) == c[0] and HotbarSlot.strip_color(k, 0.5) == c[1]
 			and HotbarSlot.strip_color(k, 0.0) == c[2], "kind %d runs from its full colour by the half's to the empty one" % k)
 	cell.free()
+
+
+## The facts of a tool sharpened with a whetstone: the strokes left of those it has now, and beside them what is ground off;
+## the whetstone's own wear is told in sharpenings.
+func _test_ground_chips() -> void:
+	var axe := "tools:stone_axe"
+	var d: int = Items.get_item(axe).durability
+	var chips := func(id: String, worn: int, ground: int) -> Array:
+		return FactChips.item_groups(id, 1, worn, -1.0, 1.0, -1.0, -1, Inventory.NORMAL, "", ground).filter(
+			func(g: Array) -> bool: return g[0] == "[durability]")[0][1]
+	var shown: Array = chips.call(axe, 100, 60)
+	_check(shown.size() == 2 and shown[0][1] == "%d/%d" % [d - 160, d - 60] and shown[1][1] == "-60", "a ground axe: %s" % [shown.map(func(c: Array) -> String: return c[1])])
+	shown = chips.call(axe, 100, 0)
+	_check(shown.size() == 1 and shown[0][1] == "%d/%d" % [d - 100, d], "one never sharpened: %s" % [shown.map(func(c: Array) -> String: return c[1])])
+	_check(chips.call("tools:whetstone", 3, 0)[0][3] != shown[0][3], "a whetstone's uses are not called strokes")
 
 
 ## The craft queue's counts, in narrow digits, stay inside their small cells' frames, whatever a recipe makes at once and

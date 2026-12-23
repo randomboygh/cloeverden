@@ -15,6 +15,7 @@ const RemoteWildlife := preload("res://src/client/net/remote_wildlife.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
 const RemoteActions := preload("res://src/client/net/remote_actions.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
+const WorldText := preload("res://src/shared/world/world_text.gd")
 
 
 ## What the parts of _test_requests() share, set as they run.
@@ -64,6 +65,7 @@ func _test_requests() -> void:
 	_test_requests_chests_in_turn()
 	_test_requests_ordinary_chests()
 	_test_requests_spread()
+	_test_requests_station()
 	_test_requests_reach()
 	_test_requests_chat()
 	_test_requests_bed()
@@ -586,6 +588,72 @@ func _test_requests_spread() -> void:
 		placed._remove(placed.at(c))
 
 
+func _test_requests_station() -> void:
+	# What is laid into a kiln by any way into a chest turns there into what is made of it (StationLoads): what is made of
+	# it may be changed, it is taken back, and one lying in the bag takes nothing in.
+	var clay := "resources:clay"
+	var stone := "resources:stone"
+	var inv = a.inventory
+	var kept: Dictionary = inv.to_dict()
+	var skills: Dictionary = a.skills.to_dict()
+	a.skills.gain("craft", 5000.0)
+	a.skills.gain("build", 5000.0)
+	inv.gear = {}
+	inv.slots.fill(null)
+	var cell := Vector3i(7, 2, 10)
+	var kiln = placed.put("tools:kiln", cell, {"fuel": 500.0})
+	var there = kiln.items
+	inv.slots[0] = [clay, 6]
+	inv.slots[1] = [clay, 4]
+	inv.slots[2] = [stone, 3]
+	_check(net.request(Protocol.BAG_MOVE, [null, 0, cell]).value == 6 and there.made_of(0) == ["materials:brick", 6] and inv.slots[0] == null,
+		"clay moved into the kiln is work there: %s" % [there.works])
+	_check(net.request(Protocol.BAG_PUT, [null, 1, cell, 3]).value == true and there.made_of(3) == ["materials:brick", 4] and inv.slots[1] == null,
+		"put into a slot of its own it is one more")
+	_check(net.request(Protocol.BAG_MOVE, [null, 2, cell]).value == 0 and net.request(Protocol.BAG_ALL, [null, cell, 0, []]).value == 0
+		and net.request(Protocol.BAG_SPREAD, [0, [], false, cell]).value == [{}, []] and inv.slots[2] == [stone, 3] and there.count(stone) == 0,
+		"a stone does not go in, by itself, with all of the bag or to its like")
+	_check(net.request(Protocol.WORK_TURN, [cell, 3, "materials:roof_tiles"]).value == true and there.made_of(3) == ["materials:roof_tiles", 4]
+		and there.made_of(0) == ["materials:brick", 6], "the clay of one slot is made into tiles instead: %s" % [there.works])
+	_check(net.request(Protocol.BAG_PUT, [cell, 0, cell, 5]).value == true and there.made_of(5) == ["materials:brick", 6] and there.slots[0] == null,
+		"the work goes into another slot of the kiln")
+	_check(net.request(Protocol.BAG_DESTROY, [cell, 5]).value == null and there.works.has(5), "and is not thrown away there")
+	_check(net.request(Protocol.BAG_MOVE, [cell, 5, null]).value == 6 and inv.count(clay) == 6 and not there.works.has(5),
+		"it is taken back as it was laid in")
+	inv.slots[4] = Inventory.stack("tools:kiln", 1, 0, there.to_dict())
+	inv.slots[0] = [clay, 6]
+	_check(net.request(Protocol.BAG_MOVE, [null, 0, 4]).value == 0 and net.request(Protocol.BAG_PUT, [null, 0, 4, 1]).value == false
+		and net.request(Protocol.BAG_ALL, [null, 4, 0, []]).value == 0 and net.request(Protocol.BAG_SPREAD, [0, [], false, 4]).value == [{}, []]
+		and inv.slots[0] == [clay, 6], "a kiln lying in the bag takes nothing in")
+	_check(net.request(Protocol.WORK_TURN, [4, 3, "tools:brick"]).value == null and net.request(Protocol.BAG_MOVE, [4, 3, null]).value == 4
+		and inv.count(clay) == 10 and inv.open(4).works.is_empty(), "what is in it only comes out: %s" % [inv.slots])
+	# What is ready goes where there is room, not in the place of another thing, which would lie in the kiln raw.
+	var brick := "materials:brick"
+	there.slots[2] = [brick, 5]
+	inv.slots.fill(null)
+	inv.slots[2] = [stone, 3]
+	_check(net.request(Protocol.BAG_PUT, [cell, 2, null, 2]).value == true and inv.slots[2] == [stone, 3] and inv.count(brick) == 5 and there.slots[2] == null,
+		"bricks dragged from the kiln onto stones lie beside them: %s" % [inv.slots])
+	there.slots[2] = [brick, 5]
+	for i in inv.slots.size():
+		inv.slots[i] = [stone, 3]
+	_check(net.request(Protocol.BAG_PUT, [cell, 2, null, 2]).value == false and there.slots[2] == [brick, 5] and there.count(stone) == 0,
+		"and stay in it with the bag full")
+	# The points of one who was away are given once: the save is told they were.
+	var text := WorldText.new()
+	there.finished = [[a.id, "tools:brick", 2], [99, "tools:brick", 3]]
+	there.changed.emit()
+	var owed := '[%d,"tools:brick",2]' % a.id
+	var before: String = text.texts_of({}, placed).placed
+	s._pay_makers(kiln)
+	var after: String = text.texts_of({}, placed).placed
+	_check(before.contains(owed) and not after.contains(owed) and after.contains('[99,"tools:brick",3]') and there.finished.size() == 1,
+		"who has had the points is owed none in the save, one away still is: %s" % [there.finished])
+	placed._remove(kiln)
+	inv.from_dict(kept)
+	a.skills.from_dict(skills)
+
+
 func _test_requests_reach() -> void:
 	# Out of the hand's reach (С6): a chest, a thing on the ground, a bush are as none.
 	var far_cell := Vector3i(28, 2, 28)
@@ -700,7 +768,7 @@ func _test_requests_fire() -> void:
 	placed.put_out(fire)
 	host.flush(net)
 	var start: float = Items.get_item(Placed.CAMPFIRE).fuel_start
-	_check(events.has([Protocol.PROP, [{"item": Placed.CAMPFIRE, "cell": [12, 2, 12], "fuel": start}]])
+	_check(events.has([Protocol.PROP, [{"item": Placed.CAMPFIRE, "cell": [12, 2, 12], "fuel": start, "set_day": fire.set_day}]])
 		and events.has([Protocol.PROP_LIT, [fire_cell, false]]) and not copy.at(fire_cell).lit,
 		"a fire put out is told to the copy")
 	events.clear()

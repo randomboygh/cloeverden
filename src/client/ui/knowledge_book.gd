@@ -916,15 +916,16 @@ func _show_album() -> void:
 		_list_side.add_child(_album)
 		card_page = AlbumCard.new(album, func(kind: String, args: Array) -> void: game.net.request(kind, args))
 		card_page.looked.connect(_look_at_card)
+		card_page.made.connect(_look_at_card)
 		_card_side.add_child(card_page)
 	_laid_of["album"] = []
 	_album.dots(_fresh.album)
 
 
 ## The card of the page on the whole screen (Hud.show_card), the page's own put away meanwhile: one card alive costs a
-## phone enough.
-func _look_at_card(id: String, grade: int) -> void:
-	var viewer: Control = game.hud.show_card(id, grade)
+## phone enough. `made`: how many of it were put together just now, which is shown first.
+func _look_at_card(id: String, grade: int, made := 0) -> void:
+	var viewer: Control = game.hud.show_card(id, grade, made)
 	card_page.stage.visible = false
 	viewer.closed.connect(func() -> void: card_page.stage.visible = true)
 
@@ -1315,7 +1316,7 @@ static func record_picture(rec: Dictionary, none := "") -> Texture2D:
 
 ## Interface icon or picture of the body's state `name` at twice its size, kept.
 static func ui_picture(name: String) -> Texture2D:
-	if name in ItemIcons.UI and not UiStyle.ICONS.has(name):
+	if name in ItemIcons.UI and not UiStyle.has_icon(name):
 		var key_ui := "@ui:" + name
 		if not _pictures.has(key_ui):
 			var pic: Image = load(ItemIcons.ui_path(name)).get_image().duplicate()
@@ -1323,7 +1324,7 @@ static func ui_picture(name: String) -> Texture2D:
 			pic.resize(pic.get_width() * 2, pic.get_height() * 2, Image.INTERPOLATE_NEAREST)
 			_pictures[key_ui] = UiAtlas.add(pic, "book:" + key_ui)
 		return _pictures[key_ui]
-	if not UiStyle.ICONS.has(name):
+	if not UiStyle.has_icon(name):
 		name = "ask"
 	var key := "@" + name
 	if not _pictures.has(key):

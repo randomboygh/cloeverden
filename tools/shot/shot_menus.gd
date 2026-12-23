@@ -10,8 +10,10 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 	if shot.get("setup", false):
 		# The bundles switched off for new worlds, for this shot only (not saved).
 		main.settings.values.world_mods_off = shot.get("mods_off", mods_off)
-		# The biome the new world starts in (`start`, its id).
-		main.settings.values.world_start = preload("res://src/shared/content/biomes.gd").number_of(shot.start) if shot.has("start") else 0
+		# The biome the new world starts in (`start`, its id), and the biomes the player has been in (`known`, their ids;
+		# every one there is without it).
+		main.settings.values.world_start = Biomes.number_of(shot.start) if shot.has("start") else 0
+		_know_biomes(shot.get("known", Array(Biomes.IDS)))
 		setup = load("res://src/client/ui/world_setup.gd").new(main)
 		main.hud.add_child(setup)
 		# «Мир» unless the shot is of «Персонаж»; a page of it other than the first ("mods").
@@ -136,7 +138,19 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			if shot.get("press_host", false):
 				main.menu.buttons.host.pressed.emit()
 			await process_frame
+		if shot.main_menu == "continue":
+			# «Кем продолжать?» about the world played now, two characters of it made up.
+			_fake_own(true)
+			main.menu.fill_page("single")
+			var two: Dictionary = OwnPlayer.look(main.WorldStore.world_dir(main.world_seed, main.world_options), main.link.own_keys())
+			two.now = 24.4
+			load(main.menu.CONTINUE_AS).ask(main.menu, two, "single")
+			for i in 60:
+				await process_frame
 		if shot.main_menu in ["host", "host-running"]:
+			if shot.has("own"):
+				# The world played now with a character of the host's: "one", or "two" to choose from.
+				_fake_own(shot.own == "two")
 			if shot.main_menu == "host-running":
 				# A server for real, on a port of its own, stopped after the shot.
 				main.link.hosted = main.LocalHost.host({"title": "Дача", "port": 7799, "max_players": 8,
@@ -428,3 +442,10 @@ func _open_works() -> void:
 func _own_works() -> void:
 	Works.path = SHOT_WORKS
 	DirAccess.remove_absolute(SHOT_WORKS)
+
+
+## The player has been in biomes `ids` and no others, and no world of the tool is looked through for more (MapBiomes).
+func _know_biomes(ids: Array) -> void:
+	KnownBiomes.path = SHOT_BIOMES
+	WorldStore.write_json_at(SHOT_BIOMES, {"been": ids, "old": []})
+	KnownBiomes.forget()

@@ -77,7 +77,9 @@ spares it likewise. A thing's quality (decision 181, `Quality`) changes its dura
 5·strength (up to 30) + (the tool's quality − 50)/5 + quality·share ± 5`; what is made: the average of the
 materials, not above `50 + quality·share` (Crafting, Cooking — 50) and the `quality_cap` of the station and the
 recipe. Wear is on by default (`Rules.tool_wear`; «Testing» switches it off); the durabilities: a stone axe 360
-blows ≈ 30 oaks, a steel one 3600 ≈ 900; repaired by `repair`.
+blows ≈ 30 oaks, a steel one 3600 ≈ 900; repaired by `repair` at a workbench. Sharpened with a whetstone on the way
+(`Whetstone`, decision 235) a tool gets its blows back but for a fifth of them (`sharpen_loss`), ground off for good, so
+with no workbench it lives about five times its own durability, the last sharpenings ever shorter; a workbench gives it the whole back.
 
 **Experience** (`SkillSet.gain`): points are seconds of work *with no skill* (a swing that did something; a
 recipe — its time, at least the skill's `each` (a dish and a smelt 12), the same one in a row 0.85 times less each time, not
@@ -126,7 +128,8 @@ thing is made by the recipe named as it, a raw thing is got by the work that giv
 worn out is made again, chances are taken at their mean; the points, the pace, the care and the fade of a recipe
 repeated are a real `SkillSet`'s. The tables in TABLES:
 
-- «The price of a step»: gathering, crafting, the time at a fire, building, the raw things and the wear of the tools,
+- «The price of a step»: gathering, crafting, building, the raw things and the wear of the tools (and, apart from the
+  player's work, what the kilns, forges and racks do by themselves, decision 273),
   each three times: the recipes alone (as if all were open), with the levels when other recipes come between every
   ten, and with the levels in a row. What the last two add is the work done only to open a level; «What the levels
   ask for on the way» names it. Before a recipe gets a level, or a skill new points, look at what it does here: a
