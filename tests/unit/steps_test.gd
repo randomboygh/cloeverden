@@ -46,6 +46,9 @@ func _test_road() -> void:
 	_check(steps[0].missing == "" and steps[0].skill.is_empty(), "the cord is only to be made")
 	_check(steps[1].missing == "materials:cord" and steps[1].named, "the workbench waits for the cord, named as its recipe is known")
 	_check(steps[0].opens > steps[1].opens and steps[1].opens > 0, "the cord opens all the workbench does and more")
+	var start := NearestSteps.of(_who(["resources:branch"]))
+	_check(not start.is_empty() and start[0].item == "core:campfire" and start[0].missing == "resources:fiber" and not start[0].named,
+		"with branches alone the first step is the campfire, a thing off the grass missing: %s" % [start])
 	var day := NearestSteps.of(_who(DAY, {"craft": 3}), 100)
 	var kiln: Array = day.filter(func(s: Dictionary) -> bool: return s.item == "tools:kiln")
 	_check(kiln.size() == 1 and kiln[0].missing == "resources:clay" and not kiln[0].named,

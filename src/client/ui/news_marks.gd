@@ -44,7 +44,7 @@ const MARKS := {
 	"new/start": ["new", "2026-12-22"],
 	"host/settings/cheats_allow": ["new", "2026-12-22"],
 	"book/tips": ["new", "2026-12-22"],
-	"book/items/steps": ["new", "2026-12-22"],
+	"book/items/where_from": ["better", "2026-12-23"],
 	"craft/closed": ["new", "2026-12-22"],
 	"craft/batch": ["new", "2026-12-22"],
 	"team/server_rules": ["new", "2026-12-22"],

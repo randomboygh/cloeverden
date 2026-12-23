@@ -67,9 +67,10 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   рецепты …»); the signal `learned`. The known recipes are saved (`known`), so a faded skill keeps them; a save
   without `known` keeps all its things opened. `locked()` — those a level short, for the book; `locked(stations)` — of
   them those made at one of these, for the craft tab opened at a station where none is known yet. `Workshop.why_not`
-  refuses one a level short (`[needs_skill]`). `almost()` — the recipes one thing short for the knowledge book (decision
-  200): two things or more to use up, all had but one, and that one found in the world or made by a known
-  recipe, so the book looks at most a step ahead (no iron sickle before the bloomery). A recipe that needs a tool of a class that no item in the world has (a world
+  refuses one a level short (`[needs_skill]`). `almost()` — the recipes nearly known for the knowledge book (decisions
+  200, 274): recipe id → the things never had, of a recipe with two things or more to use up, at least half of them had; each
+  missing one is given by the world (`ContentWays.given`: fibre comes off the grass, though weeds are made into it too), made by
+  no recipe or made by a known one, so the book looks at most a step ahead (no iron sickle before the bloomery). A recipe that needs a tool of a class that no item in the world has (a world
   without part of the bundles) is not learned and not shown (`Crafting.possible`).
 - `src/shared/game/nearest_steps.gd` (`NearestSteps`, decision 237) — the nearest steps the knowledge book tells
   ([ui/hud.md](../ui/hud.md)): up to `MOST` things never had that are one link short. The link is the making alone (the

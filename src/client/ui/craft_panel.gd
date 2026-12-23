@@ -905,7 +905,9 @@ func _mark_new() -> void:
 func _start_marks() -> void:
 	if not _marks_started and game.workshop != null and game.workshop.get("knowledge_in"):
 		_marks_started = true
-		_marks.start(load(KNOWLEDGE_BOOK).all_keys(game))
+		# The keys are looked up over every recipe and every way things come about: only for a world never marked.
+		if not _marks.opened:
+			_marks.start(load(KNOWLEDGE_BOOK).all_keys(game))
 
 
 ## Whether a recipe known has not been seen yet (the dot on the tab «Крафт»).
