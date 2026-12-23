@@ -466,6 +466,13 @@ const SCHEMAS := {
 		# (Vitals units; Placed.RAIN_CATCH), drunk from or drawn into an empty vessel there
 		# (Placed.draw_water).
 		"rain_water": {"type": "float", "min": 0.0, "default": 0.0},
+		# A cup for a tree's sap (Taps): hung on the trunk of a grown tree with `sap`, a cup a tree, it holds this many
+		# portions and fills up in `tap_days` of the game; the tree stands on and gives it again and again.
+		"taps": {"type": "int", "min": 0, "max": 9, "default": 0},
+		"tap_days": {"type": "float", "min": 0.01, "default": 1.0},
+		# A ball (Balls): set down it blocks nothing, who walks into it kicks it, and it rolls and bounces off the walls;
+		# the fastest a kick sends it, world units a second.
+		"ball": {"type": "float", "min": 0.0, "max": 20.0, "default": 0.0},
 		# A rain catcher for the animals of the yard (Yard): a vessel of water tapped on it pours in.
 		"waterer": {"type": "bool", "default": false},
 		# A feeder of the yard (Yard, backlog 2х.10): a store set down out of which the kept animals
@@ -654,6 +661,9 @@ const SCHEMAS := {
 		# Worn on the feet: the share of the slowing of deep snow it takes off (snowshoes), and so
 		# of the toil of walking in it (Body.snow_grip, Character.update).
 		"snow_walk": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# Worn on the feet: the share of the slowing of shallow water and of a bog it takes off (rubber
+		# boots; Body.wade_grip).
+		"wade_walk": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		# Worn on the feet: skates. How many times faster the body goes on ice (0: not skates), and the share of
 		# the pace left walking on the ground in them (Body.skate, Body.skate_land, Character.update).
 		"skate": {"type": "float", "min": 0.0, "max": 4.0, "default": 0.0},
@@ -661,6 +671,9 @@ const SCHEMAS := {
 		# Worn: the share of the wetting of rain and snow it keeps off (a tarred cloak; the best
 		# of what is worn counts, Character._warm); none in water.
 		"rain_guard": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# Worn: it holds the body up in the water (a swimming vest), so it floats higher (Body.BUOYED),
+		# swimming takes this share less of the stamina, and with none left it does not drown.
+		"buoys": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		# Worn: how many degrees of the sun's heat its shade takes off by day under the open sky, never
 		# cooler than comfort (a straw hat; the best of what is worn counts, Warmth.sun_shade).
 		"sun_guard": {"type": "float", "min": 0.0, "max": 30.0, "default": 0.0},
@@ -848,6 +861,9 @@ const SCHEMAS := {
 		"kite_trim": {"type": "color", "default": null},
 		# A sundial set down: its shadow turns with the sun, a tap tells the hour (Placed.is_sundial); never turned.
 		"sundial": {"type": "bool", "default": false},
+		# A clock set down: a tap tells the hour by night and under clouds too, and it strikes every hour,
+		# heard within this many cells (0: no clock; the client's GardenDecor).
+		"strikes": {"type": "float", "min": 0.0, "default": 0.0},
 		# A training thing set down (a straw dummy, a straw target): a blow at it (a dummy) or a shot that hits it (a
 		# target) teaches the skill of this work role ("": none) `train_share` of what the same at a beast would, only
 		# while that skill is below level `train_until` (Training).
@@ -1067,8 +1083,12 @@ const SCHEMAS := {
 		"bare": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"seed": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "gather"},
 		"log": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "fell"},
+		# What a cup hung on its trunk fills with, day after day (an item's `taps`; Taps).
+		"sap": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "tap"},
 		"twig": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "gather"},
 		"hits": {"type": "int", "min": 1, "default": 4},
+		# The least power of the axe that takes its wood (mahogany: an iron one's), 0 any; a young one falls to any.
+		"hardness": {"type": "int", "min": 0, "default": 0},
 		"twigs": {"type": "int", "min": 0, "default": 0},
 		"seeds": {"type": "int", "min": 0, "default": 0},
 		# The chance a felled tree leaves its `seed` under its crown, and how many then ([least, most]).
@@ -1919,7 +1939,7 @@ const RELATIONS := {
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/world_actions.gd, tools.gd) decide what each one takes.
-const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "trap", "tread", "eat", "open", "cast", "lay", "shed", "leave", "hatch", "grow"]
+const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "trap", "tread", "eat", "open", "cast", "lay", "shed", "leave", "hatch", "grow", "tap"]
 ## Fields every record may have besides its kind's: a text for the player, tags for
 ## reports and search (they decide nothing in the engine), which of the record's numbers
 ## are provisional, still to be balanced, and the ids it had before (`was`), so a save

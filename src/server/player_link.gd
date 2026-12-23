@@ -4,7 +4,7 @@ extends RefCounted
 ## to the client's copies: of the player's own state (Protocol.YOU, VITALS, KNOWLEDGE,
 ## SKILLS, SHOP, SAY, MADE, DROPS, TELEPORT, KNOCK, PUSH, LINE, FLOW; HEARD, the chat; NOTED, the server's notices to a host; TEAM and INVITES, the
 ## team, MATES, where its members are; TRADE, a trade with another player; DUEL, a duel; ROSTER, every player in the world; CLAIMS, SQUARES and LAND, the territory), of the things placed (PROPS, PROP,
-## PROP_GONE, PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG, a bell heard), of the blueprint (PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE), of the rafts and boats
+## PROP_GONE, PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG, a bell heard, BALL, a ball kicked), of the blueprint (PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE), of the rafts and boats
 ## (VESSELS, VESSEL, VESSEL_GONE), of the clock (CLOCK, PHENOMENA) and of the animals (ANIMAL,
 ## ANIMAL_GONE, SNAP, STEP, TAME). What changed is noted from the rules' signals and sent
 ## once per flush: after a request, so the client sees the state before the reply, and
@@ -308,6 +308,7 @@ func _init(s) -> void:
 	placed.melt_changed.connect(_on_melt)
 	placed.opened.connect(_on_opened)
 	placed.rang.connect(_on_rang)
+	placed.kicked.connect(_on_kicked)
 	session.music.saved.connect(_on_melody_saved)
 	session.music.noted.connect(_on_music_note)
 	session.crews.helped.connect(_on_helped)
@@ -365,6 +366,7 @@ func leave() -> void:
 	placed.melt_changed.disconnect(_on_melt)
 	placed.opened.disconnect(_on_opened)
 	placed.rang.disconnect(_on_rang)
+	placed.kicked.disconnect(_on_kicked)
 	session.music.saved.disconnect(_on_melody_saved)
 	session.music.noted.disconnect(_on_music_note)
 	session.crews.helped.disconnect(_on_helped)
@@ -1900,6 +1902,12 @@ func _on_rang(e: Dictionary, by: int) -> void:
 	_push(Protocol.RANG, [at, reach, float(it.get("bell_call", 0.0)) if session.teams.together(by, who.id) else 0.0])
 
 
+## A ball rolls (Placed.kicked): seen where the client holds the chunk it lay in; only what is drawn, its record stays.
+func _on_kicked(e: Dictionary, at: Vector3, way: Vector2) -> void:
+	if not send_world or _sent.has(_chunk_of(e)):
+		_push(Protocol.BALL, [e.cell, at, way])
+
+
 ## Whether a change of thing `e` is told as it happens: over the loop, or in a chunk the client holds; else the thing
 ## is told in full again with that chunk (_known, _near_events).
 func _near_thing(e: Dictionary) -> bool:
@@ -1947,7 +1955,7 @@ func _on_fuel(e: Dictionary) -> void:
 
 func _on_water(e: Dictionary) -> void:
 	if _near_thing(e):
-		_push(Protocol.PROP_WATER, [e.cell, e.water])
+		_push(Protocol.PROP_WATER, [e.cell, e.sap if Placed.is_cup(e) else e.water])
 
 
 func _on_melt(e: Dictionary) -> void:

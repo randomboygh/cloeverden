@@ -108,8 +108,8 @@ static func best_of(inv, kind: String, skip := "") -> String:
 
 
 ## What item `id` in a hand is used for: "tool" (dig, chop, mow with it), "place" (a
-## block), "plant" (a bush), "sow" (seeds), "prop" (a thing set on the ground), "eat"
-## (food), "heal" (a bandage), "play" (a musical instrument, Music), else "hand" (the hand
+## block), "plant" (a bush), "sow" (seeds), "prop" (a thing set on the ground, in the build mode), "set"
+## (a thing set down with no build mode, straight from the hand: a cup on a trunk, a ball), "eat" (food), "heal" (a bandage), "play" (a musical instrument, Music), else "hand" (the hand
 ## works as bare hands).
 static func use_of(id: String) -> String:
 	if id == "":
@@ -131,6 +131,8 @@ static func use_of(id: String) -> String:
 		return "plant"
 	if item.sow != "" or item.crop != "" or item.get("fertilises", 0.0) > 0.0 or item.get("keeps_wet", 0.0) > 1.0:
 		return "sow"
+	if int(item.get("taps", 0)) > 0 or float(item.get("ball", 0.0)) > 0.0:
+		return "set"
 	if item.prop != "none":
 		return "prop"
 	if item.food > 0.0 or item.drink > 0.0:
@@ -186,6 +188,11 @@ static func can_break(t: Dictionary, p: Dictionary) -> bool:
 ## Whether tool `t` fells a tree, hit after hit, or a bush at one go: an axe.
 static func can_chop(t: Dictionary) -> bool:
 	return t.tool == "axe"
+
+
+## Whether tool `t` takes the wood of tree species `s` (a Trees record): an axe with the power of its `hardness`.
+static func can_fell(t: Dictionary, s: Dictionary) -> bool:
+	return can_chop(t) and int(t.get("power", 0)) >= int(s.get("hardness", 0))
 
 
 ## Whether tool `t` casts a line into water for the fish there to bite (Fishing): a rod.

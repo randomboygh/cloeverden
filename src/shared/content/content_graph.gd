@@ -32,12 +32,13 @@ const FUNCTIONS := ["tool", "prop", "place", "plant", "sow", "crop", "food", "dr
 	"dye", "on_table", "wreath", "compass", "fertilises", "keeps_wet", "note_sound", "ferments_to", "hive", "calms_bees", "opens_to", "notes", "treasure_map", "tune_titles", "casts_to"]
 ## The fields that give a station a use besides its recipes: a well (`draws_with`), a rain
 ## catcher (`rain_water`), a dye vat (`washes`), a stove that warms (`fire`), bellows that
-## blow into another station (`blows`), a beehive (`hive`): no warning when no recipe is made at it (see _stations).
-const STATION_USES := ["draws_with", "rain_water", "washes", "fire", "blows", "hive"]
+## blow into another station (`blows`), a beehive (`hive`), a cup for a tree's sap (`taps`): no warning when no recipe is made at it (see _stations).
+const STATION_USES := ["draws_with", "rain_water", "washes", "fire", "blows", "hive", "taps"]
 ## The fields that make two items alike in what they do (see _twins).
 const ALIKE := ["weight", "stack", "food", "heal", "place", "tool", "power", "area", "mows", "swing", "plant", "sow",
 	"crop", "tree", "reach", "durability", "repair", "prop", "fuel", "light", "flame_tint", "burns", "refill_with", "wear_on", "bag_slots", "spoils", "warmth", "drink", "bedding", "vessel", "oars", "trap", "alive",
-	"dye", "on_table", "wreath", "compass", "bell_reach", "fertilises", "feeds_for", "keeps_wet", "instrument", "note_sound", "ferments_to", "strong", "hive", "calms_bees", "wakes", "heats", "keeps_heat"]
+	"dye", "on_table", "wreath", "compass", "bell_reach", "fertilises", "feeds_for", "keeps_wet", "instrument", "note_sound", "ferments_to", "strong", "hive", "calms_bees", "wakes", "heats", "keeps_heat",
+	"wade_walk", "buoys", "strikes", "taps", "ball"]
 ## A depth past every real one.
 const FAR := 1 << 30
 ## The checks, each an error (true: the validator fails on it in the full set) or a warning.

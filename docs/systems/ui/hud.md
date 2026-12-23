@@ -164,7 +164,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   2026-12-05); the window closed, it is emptied. Chests in reach, and after them bags and chests lying in the bag (`_packed`,
   open ones `Inventory.open`, the icon — a sack or a chest) — in the same list under the bag, each with its own
   grid under a strip (`FoldStrip`, [kit.md](kit.md); `_chest_line`, insets `CHEST_GAP`) with a schematic picture of
-  the storage: the `UiStyle.ICONS` entry named by its `prop` (a cupboard, a hive,
+  the storage: the interface's icon (`UiStyle.has_icon`) named by its `prop` (a cupboard, a hive,
   a trap, the travellers' box), for a bag in the bag by its `icon` (a basket, a backpack), else a chest's (a sack's for a bag);
   a new storage prop draws its silhouette there. A tap on the strip folds that part or opens it (`_folded`, while the
   game runs; the bag's own slots have such a strip too once a storage is under them; a search looks into the folded
@@ -176,7 +176,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   height with a thing chosen and without (room for two lines of facts, three beside the page on a wide screen,
   `_keep_lines`; one on the «Персонаж» tab and where the window would lose rows of slots by it): a picture and the name
   (the amount only if more than one), groups with captions in a row (`FactChips.item_groups`: weight, food, bag, tool,
-  weapon charges, light, a hearth's burning time, resource) or, with nothing chosen, what the switches are at in words, then one line of buttons.
+  weapon charges, light, a hearth's burning time, how a bed and a seat rest one, a boat's pace and cargo, resource) or, with nothing chosen, what the switches are at in words, then one line of buttons.
   **The owner's layout (2026-12-22): on top the switches, which say how the bag works, under them buttons that do one
   thing each.**
   - The switches (`BagSwitches`, `bag_switches.gd`: joined `StateButton`s, a tap turns one on, a hold lists its states

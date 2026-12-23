@@ -6,7 +6,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   seeds lie along the line of the fall (`Felling.fell`, called by `chop`), and of a fruit tree some of the ripe
   fruit it still had (`FRUIT_FALLS`). A piece of wood lying in the woods
   (`Growth.piece_look`) is chopped up in half its species' blows: its log cell goes, the logs and twigs its kind
-  gives (TreeLooks `pieces`: `logs`, `twigs`) lie along it (`Felling.cut_piece`).
+  gives (TreeLooks `pieces`: `logs`, `twigs`) lie along it (`Felling.cut_piece`). A species with `hardness` (mahogany 5)
+  falls only to an axe of that power (`Tools.can_fell`, `ActionsGather.too_hard`): a weaker blow says the least axe that
+  does, `[needs_this_or_better]`, the pointer `[too_hard_n2]`; its young trees fall to any.
 - `src/shared/game/finds.gd` — what is found now and then, without the long unlucky runs (decision 240): for each such
   thing the character remembers how much is left until the next one, in averages (`Character.finds`, `Finds.left`). A
   try takes its chance off the number; at zero the thing is found and a new number from 0 to `MOST` (2) is drawn. So the
@@ -36,6 +38,14 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   obsidian a steel pickaxe, in the walls of a lava cave too; a mammoth's tusks and soapstone an iron pickaxe (the tusk in
   a glacier's ice a steel one: the ice's `finds`, `found_power`), golden root an iron shovel. Tests: `volcanic_test.gd`,
   `northern_test.gd`.
+- What the jungle gives (backlog 2х item 3; the trees in "Plants" `ceiba/`, the cocoa in `banana/`, bundles older worlds have, so
+  they grow there in the land not walked yet; what is made of it in `content/plants/cocoa/`, `content/tools/rubber/`, `content/tools/kapok/`,
+  `content/tools/mahogany/`): cocoa pods off a bush with a trunk (`Bushes`, ripe in summer and autumn, dug up with a shovel to plant at home),
+  kapok shelled out of the ceiba's pods, mahogany's own logs, and the sap of a hevea. `src/shared/game/taps.gd` — a cup (an
+  item's `taps`) hung on the trunk of a grown tree whose species has `sap`, one a tree, by who has a knife: `tap_days` of the
+  game fill it, near or far (the clock's days, looked at every `EVERY` 2 s), a tap takes the whole portions out
+  (`Placed.take_sap`, the request `prop_pluck`, the land's right «harvest»), the tree is not hurt; the cup of a tree felled or
+  walled in falls to the ground. How it hangs: [crafting/placed.md](../crafting/placed.md). Tests: `jungle_test.gd`.
 - `src/shared/game/world_actions.gd` — the rules of the hands: `dig` / `dig_at`, `place_at` / `can_place`,
   `chop`, `fell`, `mow` / `mow_swing`, `act_in_front`, `place_in_front`, `swing_air`, gathering from bushes
   and trees (bare hands shake a tree, backlog 2г.2: its species' `shake` [least, most] things fall off the

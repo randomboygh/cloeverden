@@ -133,7 +133,7 @@ const SEASON_WORDS := {"spring": "[book_season_spring]", "summer": "[book_season
 ## Where a thing is found: the kinds of records and the fields that give it (as the
 ## content graph's `gives` links of the world; animals come with their own tab).
 const SOURCES := {"materials": ["item", "bonus", "finds", "mow", "mow_gives"],
-	"trees": ["seed", "log", "twig", "fruit"], "bushes": ["fruit", "twig", "item"],
+	"trees": ["seed", "log", "twig", "fruit", "sap"], "bushes": ["fruit", "twig", "item"],
 	"plants": ["gives", "finds", "root", "breaks_to"]}
 
 ## How each way to an item (ContentWays, its `via`) is told on its card, with the names of where it comes
@@ -142,7 +142,7 @@ const WAY_TEXTS := {"dig": "[way_dig_s]", "mow": "[way_mow_s]", "fell": "[way_fe
 	"dig_out": "[way_dig_out_s]", "hunt": "[way_hunt_s]", "fish": "[way_fish_s]", "shear": "[way_shear_s]", "lay": "[way_lay_s]", "shed": "[way_shed_s]",
 	"leave": "[way_leave_s]",
 	"trap": "[way_trap_s]", "net": "[way_net_s]", "eat": "[way_eat_s]", "spoil": "[way_spoil_s]",
-	"ferment": "[way_ferment_s]", "hive": "[way_hive_s]", "empty": "[way_empty_s]", "fill": "[way_fill_s]",
+	"ferment": "[way_ferment_s]", "hive": "[way_hive_s]", "tap": "[way_tap_s]", "empty": "[way_empty_s]", "fill": "[way_fill_s]",
 	"write": "[way_write_s]", "open": "[way_open_s]", "cast": "[way_cast_s]", "treasure": "[way_treasure_s]",
 	"melt": "[way_melt_s]", "burn": "[way_burn_s]", "also": "[way_also_s]"}
 ## The ways told in a line of their own: where they come from tells nothing more (a storm's sand, a river's:
@@ -1310,7 +1310,7 @@ static func record_picture(rec: Dictionary, none := "") -> Texture2D:
 
 ## Interface icon or picture of the body's state `name` at twice its size, kept.
 static func ui_picture(name: String) -> Texture2D:
-	if name in ItemIcons.UI and not UiStyle.ICONS.has(name):
+	if name in ItemIcons.UI and not UiStyle.has_icon(name):
 		var key_ui := "@ui:" + name
 		if not _pictures.has(key_ui):
 			var pic: Image = load(ItemIcons.ui_path(name)).get_image().duplicate()
@@ -1318,7 +1318,7 @@ static func ui_picture(name: String) -> Texture2D:
 			pic.resize(pic.get_width() * 2, pic.get_height() * 2, Image.INTERPOLATE_NEAREST)
 			_pictures[key_ui] = UiAtlas.add(pic, "book:" + key_ui)
 		return _pictures[key_ui]
-	if not UiStyle.ICONS.has(name):
+	if not UiStyle.has_icon(name):
 		name = "ask"
 	var key := "@" + name
 	if not _pictures.has(key):

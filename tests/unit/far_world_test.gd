@@ -30,11 +30,12 @@ const MIRA := 7
 ## What stands, lies, burns and swims at the base: none of these words may reach a client far off.
 const SECRETS: Array[String] = ["materials:gold_bar", "materials:silver_bar", "animals:pearl", "tools:torch",
 	"tools:gold_goblet", "materials:planks", "tools:stone_bed", "animals:deer", "under the third stone", "Old Tom",
-	"the diary", "Mira the smith", "Mira's yard", "Gone fishing", "tools:big_chest", "tools:bookcase", "tools:raft"]
+	"the diary", "Mira the smith", "Mira's yard", "Gone fishing", "tools:big_chest", "tools:bookcase", "tools:raft",
+	"tools:latex_cup", "tools:rubber_ball"]
 const SIGN := "Mira's yard"
 ## The events of the world the copies are fed with; the others are of the player, their team and the menus.
 const WORLD: Array[String] = [Protocol.PROPS, Protocol.PROP, Protocol.PROP_GONE, Protocol.PROP_LIT, Protocol.PROP_OPENED,
-	Protocol.PROP_FUEL, Protocol.PROP_WATER, Protocol.PROP_MELT, Protocol.CHEST, Protocol.PLANS, Protocol.PLAN_CELLS,
+	Protocol.PROP_FUEL, Protocol.PROP_WATER, Protocol.PROP_MELT, Protocol.CHEST, Protocol.BALL, Protocol.PLANS, Protocol.PLAN_CELLS,
 	Protocol.GHOST_THING, Protocol.GHOST_THING_GONE, Protocol.VESSELS, Protocol.VESSEL, Protocol.VESSEL_GONE,
 	Protocol.VESSEL_CARGO, Protocol.ANIMAL, Protocol.ANIMAL_GONE, Protocol.SNAP, Protocol.FIRES, Protocol.ICE_HOLES,
 	Protocol.CHUNK, Protocol.FORGET, Protocol.CLAIMS, Protocol.SQUARES, Protocol.SEEN]
@@ -290,6 +291,8 @@ func _base() -> Dictionary:
 	e.table = s.placed.put("tools:table", CAMP + Vector3i(0, 0, 8), {"top": ["tools:gold_goblet"]})
 	e.books = s.placed.put("tools:bookcase", CAMP + Vector3i(8, 0, 0), {"books": ["the diary"]})
 	e.torch = s.placed.put_light("tools:torch", CAMP + Vector3i(8, 0, 4))
+	e.cup = s.placed.put("tools:latex_cup", CAMP + Vector3i(12, 0, 4), {"by": MIRA, "sap": 1.0})
+	e.ball = s.placed.put("tools:rubber_ball", CAMP + Vector3i(4, 0, 8), {"by": MIRA})
 	e.raft = s.actions.vessels.launch("tools:raft", Vector3(CAMP + Vector3i(0, 0, 12)) * WorldData.CELL, 0.0, MIRA)
 	e.raft.items.add("materials:silver_bar", 3)
 	e.post = s.placed.put("tools:boundary_post", CAMP + Vector3i(12, 0, 0), {"by": MIRA})
@@ -383,6 +386,10 @@ func _test_far() -> void:
 	s.placed._renew(b.e.books, {"books": []})
 	s.placed._renew(b.e.table, {"top": []})
 	s.placed._renew(b.e.sign, {"text": "Gone fishing"})
+	b.e.cup.sap = 2.0
+	s.placed.water_changed.emit(b.e.cup)
+	s.placed.kicked.emit(b.e.ball, s.placed.ball_rest(b.e.ball.cell), Vector2(8.0, 0.0))
+	s.placed.roll_to(b.e.ball, b.e.ball.cell + Vector3i(5, 0, 1))
 	s.plans.put_ghosts({CAMP + Vector3i(6, 0, 10): "materials:planks"})
 	s.plans.drop_thing(b.e.bed)
 	s.plans.changed.emit([], "")
@@ -501,12 +508,17 @@ func _test_near() -> void:
 	b.e.chest.items.add("animals:pearl", 1)
 	var torch: Dictionary = s.placed.put_light("tools:torch", CAMP + Vector3i(10, 0, 4))
 	s.plans.put_ghosts({CAMP + Vector3i(6, 0, 10): "materials:planks"})
+	b.e.cup.sap = 2.0
+	s.placed.water_changed.emit(b.e.cup)
+	var kick := [b.e.ball.cell, s.placed.ball_rest(b.e.ball.cell), Vector2(8.0, 0.0)]
+	s.placed.kicked.emit(b.e.ball, kick[1], kick[2])
 	b.e.raft.items.add("animals:pearl", 2)
 	var key := WorldData.chunk_key(CAMP.x, CAMP.z)
 	s.actions.drops_changed.emit(key)
 	c.flush()
 	_check(_differs(s, c).is_empty() and c.of(Protocol.CHEST).size() == 1 and c.of(Protocol.PROP) == [[Placed.record(torch)]]
 		and c.of(Protocol.PLAN_CELLS).size() == 1 and c.rest.cargo[b.e.raft.id] == b.e.raft.items.to_dict()
+		and c.of(Protocol.BALL) == [kick] and c.placed.at(b.e.cup.cell).sap == 2.0
 		and c.of(Protocol.DROPS) == [[key, s.world.drops[key]]],
 		"what changes near the player is told at once: %s" % [_differs(s, c)])
 
@@ -841,7 +853,7 @@ func _test_seen_ours() -> void:
 	_check(c.seen.boats_left({}).size() == 1 and c.seen.color_of(b.e.claim) >= 0, "a stranger's boat and land are on the map")
 	c.eyes.team.list = [[1, "Tom"], [MIRA, "Mira"]]
 	c.eyes.team.changed.emit()
-	_check(c.marks().size() == all - 3 and c.seen.shown()[1].is_empty() and c.seen.color_of(b.e.claim) == -1
+	_check(c.marks().size() == all - 5 and c.seen.shown()[1].is_empty() and c.seen.color_of(b.e.claim) == -1
 		and c.seen.boats_left({}).is_empty(), "a teammate's things, land and boat are the server's to tell: %d of %d" % [c.marks().size(), all])
 	_check(c.seen.pack() == kept, "but they are kept: the team may part")
 	c.eyes.team.list = []

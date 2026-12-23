@@ -15,7 +15,7 @@ var hang_up := false
 ## (Controls.pick_planned: a ghost thing goes onto, against or into them). A thing `id` that hangs on walls is aimed past
 ## the cells of the crowns, at the trunk seen under them (Controls.pick): it hung on them in the air before the trunk.
 func _aimed(pos: Vector2, planned := false, id := "") -> Dictionary:
-	var past_leaves := id != "" and (Placed.rest_of(id) == Placed.ON_WALL or Placed.hangs_on(id, 1))
+	var past_leaves := id != "" and (Placed.hangs_back(id) or Placed.hangs_on(id, 1))
 	return game.controls.pick_planned(pos, past_leaves) if planned else game.controls.pick(pos, past_leaves)
 
 ## Whether thing `id` new from the bag goes into the blueprint as a ghost thing, built after

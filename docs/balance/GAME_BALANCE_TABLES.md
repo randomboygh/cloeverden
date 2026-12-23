@@ -93,6 +93,7 @@ the axes differ the same at any level, and the levels the same with any axe.
 | Poplar | 16 | 8 / 4.8 / 2.4 / 40 / 24 | 6 / 3.0 / 1.5 / 30 / 18 | 4 / 1.8 / 0.9 / 20 / 12 | 4 / 1.6 / 0.8 / 20 / 12 | 3 / 1.1 / 0.5 / 15 / 9 |
 | Spruce | 16 | 8 / 4.8 / 2.4 / 40 / 24 | 6 / 3.0 / 1.5 / 30 / 18 | 4 / 1.8 / 0.9 / 20 / 12 | 4 / 1.6 / 0.8 / 20 / 12 | 3 / 1.1 / 0.5 / 15 / 9 |
 | Pear tree | 18 | 9 / 5.4 / 2.7 / 45 / 27 | 6 / 3.0 / 1.5 / 30 / 18 | 5 / 2.2 / 1.1 / 25 / 15 | 4 / 1.6 / 0.8 / 20 / 12 | 3 / 1.1 / 0.5 / 15 / 9 |
+| Rubber tree | 20 | 10 / 6.0 / 3.0 / 50 / 30 | 7 / 3.5 / 1.8 / 35 / 21 | 5 / 2.2 / 1.1 / 25 / 15 | 4 / 1.6 / 0.8 / 20 / 12 | 4 / 1.4 / 0.7 / 20 / 12 |
 | Linden | 20 | 10 / 6.0 / 3.0 / 50 / 30 | 7 / 3.5 / 1.8 / 35 / 21 | 5 / 2.2 / 1.1 / 25 / 15 | 4 / 1.6 / 0.8 / 20 / 12 | 4 / 1.4 / 0.7 / 20 / 12 |
 | Maple | 20 | 10 / 6.0 / 3.0 / 50 / 30 | 7 / 3.5 / 1.8 / 35 / 21 | 5 / 2.2 / 1.1 / 25 / 15 | 4 / 1.6 / 0.8 / 20 / 12 | 4 / 1.4 / 0.7 / 20 / 12 |
 | Pine | 20 | 10 / 6.0 / 3.0 / 50 / 30 | 7 / 3.5 / 1.8 / 35 / 21 | 5 / 2.2 / 1.1 / 25 / 15 | 4 / 1.6 / 0.8 / 20 / 12 | 4 / 1.4 / 0.7 / 20 / 12 |
@@ -100,11 +101,12 @@ the axes differ the same at any level, and the levels the same with any axe.
 | Willow | 20 | 10 / 6.0 / 3.0 / 50 / 30 | 7 / 3.5 / 1.8 / 35 / 21 | 5 / 2.2 / 1.1 / 25 / 15 | 4 / 1.6 / 0.8 / 20 / 12 | 4 / 1.4 / 0.7 / 20 / 12 |
 | Oak | 24 | 12 / 7.2 / 3.6 / 60 / 36 | 8 / 4.0 / 2.0 / 40 / 24 | 6 / 2.7 / 1.4 / 30 / 18 | 5 / 2.0 / 1.0 / 25 / 15 | 4 / 1.4 / 0.7 / 20 / 12 |
 | Ceiba | 32 | 16 / 9.6 / 4.8 / 80 / 48 | 11 / 5.5 / 2.8 / 55 / 33 | 8 / 3.6 / 1.8 / 40 / 24 | 7 / 2.8 / 1.4 / 35 / 21 | 6 / 2.2 / 1.1 / 30 / 18 |
+| Mahogany | 40 | 20 / 12.0 / 6.0 / 100 / 60 | 14 / 7.0 / 3.5 / 70 / 42 | 10 / 4.5 / 2.2 / 50 / 30 | 8 / 3.2 / 1.6 / 40 / 24 | 7 / 2.5 / 1.3 / 35 / 21 |
 
 ### Control table: Oak (toughness 24), every axe at every level of felling
 
 Seconds a tree (blows). The spec's sample check, a tree of toughness 8 with axes of 2/4/6, would give 4/2/2 blows:
-a toughness of 8 is too small against the best axe, so the trees' goes from 12 to 32.
+a toughness of 8 is too small against the best axe, so the trees' goes from 12 to 40.
 
 | Level | Pace | Stone (power 2) | Copper (power 3) | Bronze (power 4) | Iron (power 5) | Steel (power 6) |
 |---|---|---|---|---|---|---|
@@ -501,6 +503,7 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 | Roast meat | 30 | 5 | 5 | 0.25 | 4.0 | 2.0 | 120 |
 | Shellfish chowder | 26 | 4 | 10 | 0.40 | 2.0 | 2.3 | 65 |
 | Smoked meat | 26 | 4 | 0 | 0.15 | never | 2.3 | 173 |
+| Chocolate | 25 | 0 | 0 | 0.10 | never | 2.4 | 250 |
 | Flatbread | 25 | 3 | 2 | 0.20 | never | 2.4 | 125 |
 | Fish soup | 24 | 3 | 10 | 0.40 | 2.0 | 2.5 | 60 |
 | Poppy-seed roll | 22 | 2 | 0 | 0.15 | 12.0 | 2.7 | 147 |
@@ -550,6 +553,7 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 | Beet | 8 | 0 | 1 | 0.20 | 40.0 | 7.5 | 40 |
 | Dried pears | 8 | 0 | 0 | 0.04 | never | 7.5 | 200 |
 | Honeycomb | 8 | 1 | 0 | 0.30 | never | 7.5 | 27 |
+| Hot cocoa | 8 | 0 | 15 | 0.30 | 2.0 | 7.5 | 27 |
 | Mead | 8 | 0 | 12 | 0.40 | 60.0 | 7.5 | 20 |
 | Berry ice | 8 | 0 | 10 | 0.40 | never | 7.5 | 20 |
 | Salmon | 7 | 0 | 0 | 1.00 | 1.5 | 8.6 | 7 |

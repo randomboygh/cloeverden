@@ -286,6 +286,7 @@ func _fall_light(e: Dictionary) -> void:
 			return
 		if world.is_solid(c.x, y - 1, c.z):
 			world.add_drop(e.item, Vector3(c.x + 0.5, y, c.z + 0.5) * CELL, Dice.angle())
+			drops_changed.emit(WorldData.chunk_key(c.x, c.z))
 			return
 
 

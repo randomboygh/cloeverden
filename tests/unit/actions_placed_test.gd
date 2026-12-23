@@ -419,6 +419,8 @@ func _test_hung_lights() -> void:
 			w.chunk_at(x, z).final = true
 	w.set_cell(11, 3, 9, Mat.AIR)
 	w.set_cell(12, 5, 10, Mat.AIR)
+	var told := []
+	placed.drops_changed.connect(func(key: Vector2i) -> void: told.append(key))
 	placed.step(1.0)
 	var lying := []
 	for key: Vector2i in w.drops:
@@ -426,6 +428,7 @@ func _test_hung_lights() -> void:
 			lying.append(d[0])
 	_check(placed.lights.is_empty() and lying.count(torch) == 1 and lying.count(lantern) == 1,
 		"its wall and ceiling dug, both fall to the ground as things to pick up")
+	_check(told.size() == 2 and told[0] == WorldData.chunk_key(11, 10), "each is told of, so it is seen lying at once")
 
 
 ## What a thing set down does goes by its item's flags, its class an open word (a mod of

@@ -195,6 +195,8 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
 - The samples are made by `tools/make_sounds.gd` (`pipe_note` recorded at C5, `gusli_note` at C4, `drum_boom`,
   `drum_tap`; `ivory_note` at C5, the soft breathy voice of the ivory flute, `content/tools/ivory/`, an `instrument` that plays
   the pipe's part); the previews and the presets' source are in the library's `cloeverden-builds/sound/instruments/`.
+- The ball (`ball_kick`, three variants, louder the faster it goes: `BallView`) and the tall clock's stroke (`clock_strike`, `GardenDecor`) are
+  made there too.
 
 **Tests.** `tests/unit/sound_test.gd`, `music_test.gd` (instruments), `security_test.gd` (`_test_requests_music`), `save_test.gd` (`_run_away`), `tools/validate.gd` (every sound has files for all variants).
 

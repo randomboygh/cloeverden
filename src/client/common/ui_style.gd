@@ -2,15 +2,15 @@ extends "res://src/client/common/ui_icons.gd"
 ## Pixel-art look of the interface (see plan/design/ui.md): dark wooden panels with a
 ## two-pixel outline, square corners, a pixel font and icons drawn from text. Every
 ## size is in UI pixels; the UI root is scaled by a whole number so one UI pixel is
-## one pixel of the world. The icons' drawings are the part before this one (ui_icons.gd,
-## decision 168): `UiStyle.ICONS` as before.
+## one pixel of the world. The icons' drawings are apart (decision 168): the few of the menu's own scene in the part
+## before this one (ui_icons.gd), all others in LATER.
 
 const Lang := preload("res://src/shared/content/lang.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const PatchBox := preload("res://src/client/common/patch_box.gd")
 const GlassBox := preload("res://src/client/common/glass_box.gd")
 
-## The icons the main menu never draws, read when one is first asked for.
+## The icons but those the menu's own scene draws, read when one is first asked for.
 const LATER := "res://src/client/common/ui_icons_later.gd"
 const FONT_PATH := "res://assets/fonts/PressStart2P.ttf"
 ## Press Start 2P is drawn on an 8x8 grid, so at 8 px one pixel of a letter is one UI
@@ -105,7 +105,12 @@ static func font() -> FontFile:
 	return _font
 
 
-## Icon `name` of ICONS, or of the table of those only the game's own windows draw (LATER).
+## Whether there is an icon `name`.
+static func has_icon(name: String) -> bool:
+	return ICONS.has(name) or load(LATER).ICONS.has(name)
+
+
+## Icon `name` of ICONS or of LATER.
 static func icon(name: String) -> Texture2D:
 	if not _icons.has(name):
 		var table: GDScript = load(LATER) if not ICONS.has(name) else null
@@ -119,7 +124,7 @@ static func icon(name: String) -> Texture2D:
 					img.set_pixel(x, y, PALETTE[row[x]])
 		# Drawn shapes a doubled middle would break (KEPT, the gestures) get a clear column
 		# (row) instead.
-		var even := _even(img, not (name in (table.KEPT if table != null else KEPT) or name.begins_with("g_")))
+		var even := _even(img, not (table != null and name in table.KEPT or name.begins_with("g_")))
 		_icons[name] = UiAtlas.add(even)
 		remember(_icons[name], even)
 	return _icons[name]

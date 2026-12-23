@@ -221,6 +221,8 @@ func act_of(target: Dictionary) -> Array:
 					return [Lang.t(Items.title(Placed.top_thing(e, slot))), "[take_n2]", true]
 		if Placed.is_part(e):
 			return [title, "", true]
+		if Placed.is_ball(e):
+			return [title, "[take_n2]", true]
 		if Placed.is_door(e):
 			if e.get("wreath", "") == "" and Items.get_item(game.character.held()).get("wreath", false):
 				return [title, "[hang_the_wreath_n2]", true]
@@ -229,9 +231,13 @@ func act_of(target: Dictionary) -> Array:
 			return [title, "[ring_n2]", true]
 		if e.items != null:
 			return [title, "[open]", true]
+		if Placed.is_cup(e):
+			# How many portions have run in, of how many.
+			var n := Placed.sap_in(e)
+			return [Lang.f("[cup_holds]", [title, n, int(Items.get_item(e.item).taps)]), "[take_the_sap_n2]" if n > 0 else "[the_sap_runs_n2]", n > 0]
 		if Placed.is_vane(e):
 			return [title, "[read_the_weather_n2]", true]
-		if Placed.is_sundial(e):
+		if Placed.is_sundial(e) or Placed.is_clock(e):
 			return [title, "[read_the_time_n2]", true]
 		if Placed.is_target(e):
 			if Tools.shoots(Tools.weapon(game.character.held())):
@@ -283,8 +289,8 @@ func act_of(target: Dictionary) -> Array:
 ## opens (a door swings, a bell rings: Protocol.PROP_RING, a sign shows its text, a light is taken up, a bed is lain in to sleep: Protocol.LIE_IN; a stool is sat on: Protocol.SIT_ON; a rain catcher is drunk from or a vessel filled there, a well drawn from: Protocol.PROP_DRINK; parts of a house are taken up only in the build mode, BuildMode), the rest is WorldActions.gather through the server. True if anything was done
 ## (over the loop the reply is in at once; over a socket it is false until then).
 func gather(target: Dictionary) -> bool:
-	if target.has("prop") and Placed.is_rope(target.prop):
-		# A rope left hanging goes back into the bag (Ropes, Placed.take_up).
+	if target.has("prop") and (Placed.is_rope(target.prop) or Placed.is_ball(target.prop)):
+		# A rope left hanging goes back into the bag (Ropes, Placed.take_up), so does a ball.
 		var taken = game.net.request(Protocol.PROP_TAKE, [target.prop.cell])
 		return taken.done and taken.value is bool and taken.value
 	if target.has("prop") and Placed.is_door(target.prop):
@@ -351,8 +357,11 @@ func gather(target: Dictionary) -> bool:
 	if target.has("prop") and Placed.is_sundial(target.prop):
 		game.hud.toast(sundial_reading(game.clock, game.sky.sun_light if game.get("sky") != null else 1.0))
 		return true
-	if target.has("prop") and Placed.is_target(target.prop):
-		# What sticks in a straw target goes back into the bag.
+	if target.has("prop") and Placed.is_clock(target.prop):
+		game.hud.toast(clock_reading(game.clock))
+		return true
+	if target.has("prop") and (Placed.is_target(target.prop) or Placed.is_cup(target.prop)):
+		# What sticks in a straw target goes back into the bag, so does the sap in a cup on a trunk.
 		var plucked = game.net.request(Protocol.PROP_PLUCK, [target.prop.cell])
 		return plucked.done and plucked.value is bool and plucked.value
 	if target.has("prop") and Placed.trains(target.prop):
@@ -432,6 +441,13 @@ static func sundial_reading(clock, sun: float) -> String:
 	if clock.clouds >= GardenDecor.THICK_CLOUDS:
 		return Lang.t("[sundial_cloudy]")
 	return Lang.f("[sundial_time]", [posmod(roundi(clock.time_of_day * 24.0), 24)])
+
+
+## What a clock's hands tell (`clock`: the client's copy) by night and under clouds alike: the hour and the minutes, by
+## fives.
+static func clock_reading(clock) -> String:
+	var fives := floori(clock.time_of_day * 24.0 * 12.0 + 0.001)
+	return Lang.f("[clock_time]", [posmod(fives / 12, 24), fives % 12 * 5])
 
 
 ## Takes by themselves the things lying near the player's feet, unless the setting is

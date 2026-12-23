@@ -89,6 +89,14 @@ content/tools/
                                 table, and an arch of two tusks walked under (`arch`)
   ice_carving/                  a glacier's blue ice cut with a knife, it never melts: a lantern whose candle burns twice as long
                                 (`glow_inside`, `refill_with`), three sculptures for the yard, berries in ice that cool a hot body (`chills`)
+  rubber/                       a cup hung on a hevea's trunk ("Plants" ceiba/), into which its sap runs in a day (`taps`, `tap_days`); the sap
+                                smoked over a campfire into rubber; rubber boots for shallow water and bogs (`wade_walk`, `rain_guard`) and a
+                                ball kicked about by whoever runs into it (`ball`), at the workbench (Crafting 4)
+  kapok/                        the fluff of a ceiba's pods, sewn into a feather bed laid on the floor (`bedding` 3) and a swimming vest that
+                                keeps one afloat (`buoys`); it also stuffs the "Furniture" pillow
+  mahogany/                     red planks of a mahogany's log, a rocking chair (`seat` 3), a canopy bed (`bedding` 3.5, over a feather bed),
+                                a grandfather clock that tells the time by night too and strikes the hours (`strikes`), a canoe, a
+                                third faster than the boat and with half its cargo; at the workbench (Crafting 6-8)
   soapstone/                    soapstone of the stony tundra: a stove that burns three days full and warms half a day more with the fire
                                 out (`keeps_heat`), a lamp of fat that warms a little beside it (`heats`), enough for a tent
   woven_rugs/                   rugs woven of cloth on the loom (2×1, 3×2, 4×3, a runner 4×1; the 2×2 rug is the furniture one), made

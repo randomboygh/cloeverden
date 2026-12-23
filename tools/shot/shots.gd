@@ -4059,7 +4059,7 @@ static func young(name: String) -> Dictionary:
 
 
 ## The bushes' row (bushes): every bush (tools/art/trees/src/p3d_bush.py KEYS and the banana).
-const BUSH_ROW := ["raspberry", "currant", "rosehip", "viburnum", "blueberry", "shrub", "juniper", "banana"]
+const BUSH_ROW := ["raspberry", "currant", "rosehip", "viburnum", "blueberry", "shrub", "juniper", "banana", "cocoa"]
 
 
 ## A shot of every bush (BUSH_ROW) in a row west to east on bare ground, the grass and the fluff hidden, no

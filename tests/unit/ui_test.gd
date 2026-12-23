@@ -10,6 +10,7 @@ const Dot := preload("res://src/client/ui/kit/dot.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
+const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const KitWindow := preload("res://src/client/ui/kit/window.gd")
@@ -100,6 +101,7 @@ func run() -> void:
 	_test_strip_blinks()
 	_test_narrow_digits()
 	_test_vitals()
+	_test_fact_chips()
 	_test_quick_choice()
 	_test_hand_tools()
 	_test_hold_list()
@@ -165,9 +167,9 @@ func run() -> void:
 	_test_bench_freezes()
 
 
-## The most lines the menu's own scene may compile (some 24 600 of the game's 170 000): each thousand is 0.05 s of a
+## The most lines the menu's own scene may compile (some 24 700 of the game's 210 000): each thousand is 0.05 s of a
 ## computer's start and several times that of a phone's.
-const START_LINES := 27000
+const START_LINES := 25500
 
 
 ## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
@@ -187,6 +189,16 @@ func _test_start_alone() -> void:
 			ways.append(m.get_string(1))
 	_check(loaded.size() > 60 and lines < START_LINES, "the menu's own scene compiles %d scripts, %d lines: under %d" % [
 		loaded.size(), lines, START_LINES])
+	# An icon of the other table would have the menu read all of them.
+	var drawn := RegEx.create_from_string("(?:UiStyle\\.icon|Kit\\.icon_button|Kit\\.section|Kit\\.picture)\\(\"([a-z0-9_]+)\"")
+	var other := {}
+	var icons := 0
+	for path: String in loaded:
+		for m in drawn.search_all(loaded[path]):
+			icons += 1
+			if not UiStyle.ICONS.has(m.get_string(1)):
+				other["%s: %s" % [path.get_file(), m.get_string(1)]] = true
+	_check(icons >= 2 and other.is_empty(), "the menu's own scene draws the icons of ui_icons.gd alone: %d, but %s" % [icons, other.keys()])
 	for heavy: String in ["client/main_base", "client/ui/hud", "client/ui/settings_menu", "shared/game/session",
 			"shared/world/world_gen", "server/server"]:
 		_check(FileAccess.file_exists("res://src/%s.gd" % heavy) and not loaded.has("res://src/%s.gd" % heavy),
@@ -975,7 +987,7 @@ func _test_tips() -> void:
 	var blind := []
 	for r: Dictionary in Content.records("guide"):
 		for t: Dictionary in [r] + r.tips:
-			if not (Items.has(str(t.item)) or UiStyle.ICONS.has(t.icon) or t.icon in ItemIcons.UI):
+			if not (Items.has(str(t.item)) or UiStyle.has_icon(t.icon) or t.icon in ItemIcons.UI):
 				blind.append(t.description if t.description != "" else r.id)
 	_check(blind.is_empty(), "every article and tip has a picture: %s" % [blind])
 	var long := []
@@ -1729,6 +1741,28 @@ func _test_notch_panel() -> void:
 			for j in i:
 				apart = apart and not parts[i].intersects(parts[j])
 		_check(apart and is_equal_approx(filled, size.x * size.y - 66 * 36), "a frame of %s is filled but for its cut, no part over another" % size)
+
+
+## The chips of a thing's card (FactChips.item_groups) of every item loaded: each has a picture, and words or a number
+## beside it or in its tip. What a thing is made for is told: how a bed and a seat rest one, how fast a boat goes and what
+## it carries.
+func _test_fact_chips() -> void:
+	var bare := []
+	for id: String in Items.IDS:
+		for group: Array in FactChips.item_groups(id, 1):
+			for chip: Array in group[1]:
+				if not chip[0] is Texture2D or chip[3] == "":
+					bare.append([id, group[0], chip[1]])
+	_check(bare.is_empty(), "every chip has its picture and its tip: %s" % str(bare.slice(0, 5)))
+	var told := func(id: String, title: String) -> Array:
+		for group: Array in FactChips.item_groups(id, 1):
+			if group[0] == title:
+				return group[1].map(func(chip: Array) -> String: return chip[1])
+		return []
+	for of: Array in [["tools:canopy_bed", "[field.items.bedding]", ["×3.5"]], ["tools:rocking_chair", "[field.items.seat]", ["×3"]],
+			["tools:canoe", "[field.items.vessel]", [Lang.f("[m_s]", ["4.2"]), "3"]], ["tools:latex_cup", "[field.items.taps]", ["2", Lang.f("[d]", ["1.0"])]],
+			["tools:stone_axe", "[field.items.bedding]", []], ["tools:stone_axe", "[field.items.seat]", []]]:
+		_check(told.call(of[0], of[1]) == of[2], "%s, %s: %s" % [of[0], of[1], str(told.call(of[0], of[1]))])
 
 
 ## The state panel: what hinders the body, and the panel widening for its column.

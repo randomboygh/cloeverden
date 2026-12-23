@@ -12,6 +12,7 @@ const InsectArt := preload("res://tools/art/voxel_insect_art.gd")
 const TrainingArt := preload("res://tools/art/voxel_training_art.gd")
 const FigurineArt := preload("res://tools/art/voxel_figurine_art.gd")
 const NorthArt := preload("res://tools/art/voxel_north_art.gd")
+const JungleArt := preload("res://tools/art/voxel_jungle_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxel_scarecrow_art.gd")
 const BottleArt := preload("res://tools/art/voxel_bottle_art.gd")
 const NoteArt := preload("res://tools/art/voxel_note_art.gd")
@@ -138,6 +139,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return NorthArt.sculpture(kind)
 		"soapstone_stove":
 			return NorthArt.stove()
+		"rocking_chair", "canopy_bed", "tall_clock", "feather_bed", "latex_cup", "rubber_ball":
+			return JungleArt.prop(kind, model)
 		"scarecrow":
 			return ScarecrowArt.scarecrow()
 		"pumpkin_scarecrow":
@@ -264,6 +267,13 @@ static func drop(model: String) -> VoxelModel:
 		"figurine_hare", "figurine_duck", "figurine_horse", "figurine_person", "figurine_fox", "figurine_deer", \
 				"figurine_bear":
 			return FigurineArt.figurine(model)
+		"canoe", "tall_clock_swing", "rubber_ball", "latex_cup", "latex", "hevea_seed", "mahogany_seed", "mahogany_planks", "cocoa_pod", \
+				"cocoa_beans", "hot_cocoa", "chocolate", "rubber":
+			return JungleArt.drop(model)
+		"mahogany_log":
+			return _log(Color(0.3, 0.19, 0.15), Color(0.62, 0.28, 0.18))
+		"kapok":
+			return _fluff(Color(0.97, 0.95, 0.88))
 		"mammoth_tusk":
 			return NorthArt.tusk()
 		"ivory_axe", "ivory_pickaxe", "ivory_shovel", "ivory_knife", "ivory_sword":
@@ -2201,10 +2211,8 @@ static func greenhouse() -> VoxelModel:
 
 ## A log almost two cells long along x and thick (6 voxels across, rounded), its cut ends
 ## light with darker rings.
-static func _log() -> VoxelModel:
+static func _log(bark := Color(0.27, 0.19, 0.13), wood := Color(0.6, 0.46, 0.3)) -> VoxelModel:
 	var m := VoxelModel.new()
-	var bark := Color(0.27, 0.19, 0.13)
-	var wood := Color(0.6, 0.46, 0.3)
 	for x in range(-7, 7):
 		for y in range(0, 6):
 			for z in range(-3, 3):

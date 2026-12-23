@@ -69,6 +69,8 @@ const HUNGRY_CAP := 60.0
 const SWIM_COST := 5.0
 ## What SWIM_COST is multiplied by: the swimming skill's `effort` (Character.update).
 var swim_effort := 1.0
+## What is worn holds the body up (a swimming vest, Character.buoyed): with no strength left it does not drown.
+var floats := false
 ## Walking hard against the weather (`toil` 1: deep snow, a gale in the face and a blizzard
 ## together, Body.weather_pace at its floor) gives no rest and costs this much stamina a
 ## second; less toil, its share of that, and the rest back by what is left.
@@ -302,7 +304,7 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 			mending = 0.0
 	if swimming and fatigue:
 		stamina = maxf(0.0, stamina - SWIM_COST * swim_effort * build_effort * _effort() * delta)
-		if stamina <= 0.0:
+		if stamina <= 0.0 and not floats:
 			_hurt(DROWN * delta, "water")
 	else:
 		var rest := REST * delta

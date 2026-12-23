@@ -62,6 +62,7 @@ func run() -> void:
 	_test_trunk_claims()
 	_test_door_walked_into()
 	_test_requests()
+	_test_cup()
 	_test_bags()
 	_test_craft_cancel()
 	_test_plans()
@@ -93,8 +94,8 @@ func run() -> void:
 
 ## A flat world of 32 by 32 cells with a player over the socket (check_moves, paced) and
 ## their requests.
-func _socket_player() -> Array:
-	var w := WorldData.new(8, Vector2i(32, 32))
+func _socket_player(high := 8) -> Array:
+	var w := WorldData.new(high, Vector2i(32, 32))
 	for z in 32:
 		for x in 32:
 			w.set_cell(x, 0, z, Mat.STONE)
@@ -108,6 +109,28 @@ func _socket_player() -> Array:
 	# A socket's player: the playtest switches only where the server allows (Server).
 	host.link.requests.may_cheat = false
 	return [s, host, a]
+
+
+## The sap out of a cup hung on a trunk (Placed.take_sap), by the request that plucks arrows out of a target: only out of
+## a cup in reach, only the whole portions run into it, on another's land only by who may gather there.
+func _test_cup() -> void:
+	var made := _socket_player(40)
+	var placed: Placed = made[0].placed
+	var rules = made[1].link.requests
+	var who = made[2]
+	who.teleport(Vector3(8.5, 2.0, 8.5) * WorldData.CELL)
+	var cups := []
+	for x in [8, 24]:
+		Growth.place(made[0].world, x, 2, 11, Trees.index("plants:hevea"))
+		cups.append(placed.put("tools:latex_cup", Vector3i(x, 2, 10), {"turn": Placed.SIDES.find(Vector3i(0, 0, 1)), "sap": 1.5}))
+	var held := func() -> int: return who.inventory.count("plants:latex")
+	_check(rules._rule(Protocol.PROP_PLUCK, [cups[1].cell]) == false and cups[1].sap == 1.5 and held.call() == 0, "no sap out of a cup out of reach")
+	placed.territory = _held(77, Vector2i(4, 4), Vector2i(13, 13))
+	_check(rules._rule(Protocol.PROP_PLUCK, [cups[0].cell]) == false and held.call() == 0, "nor on the land of another")
+	placed.territory = null
+	_check(rules._rule(Protocol.PROP_PLUCK, [cups[0].cell]) == true and held.call() == 1 and is_equal_approx(cups[0].sap, 0.5),
+		"a whole portion is taken")
+	_check(rules._rule(Protocol.PROP_PLUCK, [cups[0].cell]) == false and held.call() == 1, "and only once")
 
 
 static func _input(at: Vector3, feet: Vector3i, hands := ["", ""], air := false, facing := Vector2i(0, 1), stick := 1.0) -> Array:
