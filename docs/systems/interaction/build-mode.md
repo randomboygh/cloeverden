@@ -39,7 +39,10 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `LEG` (32) cells on along the straight line, looked for in a wider box (`LEG_ROOM`), standing still while it is
   looked for (`frame_goal` false: no cursor, no walking straight); where none reaches the point, to the column found
   nearest it (`_search.nearest`) when that is `MIN_GAIN` cells nearer. Columns with water deeper than `WADE` are not
-  stood in; land not built ahead is waited for (`WAIT_MS`). It stops there («[walk_arrived]»), at water, a drop or a
+  stood in; land not built ahead is waited for (`WAIT_MS`). Each time the way is looked for (`_find`: a leg begins, the
+  body is stuck), and as long as that or the wait for the land lasts, a thought hangs over the head (`_think`: `Player.think`; the
+  others near are told every `THINK_EVERY` ms, `Gestures.THINK`, [body.md](../character/body.md) «Gestures»); a tap's walk
+  shows none. It stops there («[walk_arrived]»), at water, a drop or a
   wall it finds no way round (`_what_blocks`), when it is hurt, at nightfall on a walk begun by day (`DUSK`), when a beast heavier than `BEAST_MASS` not near at the
   start comes within `BEAST_NEAR`, and as TapWalk at the stick, the keys, a jump or a tap. The HUD's
   `src/client/ui/walk_panel.gd` (under the state) shows where to and the distance left in km (`km`), its cross stops the walk, and
