@@ -851,6 +851,10 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tests/unit/yard_test.gd`: The yard (Yard, backlog 2х.10): a kept tame animal finds its food on grass outside winter, eats out of a feeder near where it stays and drinks out of a waterer or open water by the days of the game,…
 - `tests/unit/yard_view_test.gd`: The yard as the player sees it: the card of a tame animal tapped (AnimalCard), the marks over one's own animals near (YardMarks), the eggs in a nest and the feed in a feeder, the droppings in a heap…
 
+## tools
+
+- `tools/android_patch.py`: Changes the engine's shaders inside Godot's Android template before the export takes it.
+
 ## tools/art
 
 - `tools/art/animals/`: The frames of the redrawn animals, kept as Python data modules (rows of letters per state, direction and frame), and the writers that turn them into the art tables the game's creature sheets are made…
