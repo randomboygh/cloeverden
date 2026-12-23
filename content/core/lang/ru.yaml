@@ -4668,7 +4668,6 @@
 # src/shared/content/items.gd
 "[tools]": "Инструменты"
 "[stations]": "Станки"
-"[show_the_stores]": "Показать: %s"
 "[stores_keep]": "Хранение"
 "[stores_catch]": "Ловля"
 "[stores_yard]": "Двор"

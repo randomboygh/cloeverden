@@ -13,7 +13,6 @@ const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
-const Lang := preload("res://src/shared/content/lang.gd")
 
 ## A type was folded or opened.
 signal turned
@@ -43,7 +42,7 @@ func _init(game, own: FoldStrip) -> void:
 	_game = game
 	_own = own
 	for type: String in StoreTypes.TYPES:
-		var way := own.add_button(StoreTypes.TYPES[type][0], Lang.line("[show_the_stores]", [StoreTypes.TYPES[type][1]]), _lead.bind(type))
+		var way := own.add_button(StoreTypes.TYPES[type][0], StoreTypes.TYPES[type][1], _lead.bind(type))
 		var tick := TextureRect.new()
 		tick.texture = UiStyle.icon("ready_tick")
 		tick.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

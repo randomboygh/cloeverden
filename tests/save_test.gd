@@ -4483,8 +4483,8 @@ func _bag_types(main: Node, chest: Dictionary, feet: Vector3i) -> void:
 	_check(strip.call(trap).visible and not strip.call(kiln).visible and main.settings.folds("catch"), "the trap opened in the world shows all the same")
 	bag.show_chest(main.placed.at(kiln.cell))
 	await _frames(4)
-	_check(strip.call(kiln).visible and strip.call(kiln).position.y < bag._own_line.position.y and bag.heads.heads.keys() == ["keep", "catch"],
-		"and the kiln opened stands over the bag, under no heading")
+	_check(strip.call(kiln).visible and strip.call(kiln).position.y < bag._own_line.position.y and bag.heads.heads.keys() == ["keep", "catch"]
+		and not bag.heads._peeked.has("make"), "and the kiln opened stands over the bag, under no heading, its type folded as it was")
 	for type: String in ["make", "catch"]:
 		main.settings.set_folded(type, false)
 	for e: Dictionary in [kiln, trap]:

@@ -875,8 +875,9 @@ func close() -> void:
 func show_chest(e: Dictionary) -> void:
 	_chests_seen = "-"
 	_folded.erase(_fold_key(e))
-	heads.show_type(StoreTypes.of(e))
 	_ahead = e if StationSlots.is_station(e) else {}
+	if _ahead.is_empty():
+		heads.show_type(StoreTypes.of(e))
 	_show_chest(e)
 	show_tab("bag")
 	_glide(e)

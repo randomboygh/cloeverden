@@ -498,6 +498,8 @@ func _clear_after(shot: Dictionary) -> void:
 			or (shot.get("craft", false) and not shot.get("closed", false)) or shot.get("rights", false) \
 			or shot.get("team_panel", false):
 		main.hud.toggle_bag()
+	for type: String in shot.get("store_types", {}).get("fold", []):
+		main.settings.set_folded(type, false)
 	if main.hud.sign_window != null:
 		main.hud.sign_window.close()
 	if main.hud.gesture_wheel != null:
