@@ -112,7 +112,7 @@ func coming() -> bool:
 ## It is all there at once.
 func arrive() -> void:
 	if _out < 1.0:
-		_out = 1.0 - 1e-4
+		_out = 1.0 - 1e-7
 
 
 func _put(card: Dictionary, grade: int, parts: int) -> void:

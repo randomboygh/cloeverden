@@ -69,14 +69,18 @@ static func mod_of(bundle: String) -> String:
 
 
 ## The load of Content (Content.generation) the registries were last refreshed from;
-## activate refreshes them again after a Content.refresh of its own.
-static var _built := -1
+## activate refreshes them again after a Content.refresh of its own. Each fills itself as it is
+## compiled, all of them before this script: at the start of the game that load is the one there is.
+static var _built := Content.generation if is_same(Mat.RECORDS, Content.records("materials")) else -1
 
 
 ## Loads `bundles` (and nothing else) and refreshes the registries; returns a copy of the problems
-## found. Does nothing when `bundles` is the set already loaded.
+## found. Does nothing when `bundles` is the set already loaded: the one asked for last, or what came
+## of it with nothing left out (every bundle there is, in the order they loaded: a new world's set).
 static func activate(bundles: Array) -> PackedStringArray:
-	if bundles == Content.BUNDLES and _built == Content.generation and Content.records("materials").size() > 0:
+	var here := bundles == Content.BUNDLES or (bundles == Content.loaded and Content.dropped.is_empty())
+	if here and _built == Content.generation and Content.records("materials").size() > 0:
+		Content.BUNDLES = bundles.duplicate()
 		return _problems()
 	Content.BUNDLES = bundles.duplicate()
 	Content.load_all()
