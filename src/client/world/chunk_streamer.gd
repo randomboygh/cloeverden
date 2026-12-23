@@ -46,23 +46,6 @@ func prepare(g: WorldGen) -> void:
 	near_total = near_left()
 
 
-## How many near chunks (_is_near) are still to be built, with their plants, before play: of those the screen shows
-## now, for a phone may be held the other way while its world loads. A count taken as the loading began and lowered with
-## each chunk built if it was on the screen then never came to nothing once the screen had turned meanwhile, and the
-## loading had no end (a slow phone's, where the view left alone a minute drifted round, 2026-12-22). The plants that
-## wait for the screen to come near (`parked`: a PC builds all near chunks, its small window sees fewer) are not
-## waited for.
-func near_left() -> int:
-	var home := _player_chunk()
-	var left := 0
-	for dz in range(-NEAR_CHUNKS, NEAR_CHUNKS + 1):
-		for dx in range(-NEAR_CHUNKS, NEAR_CHUNKS + 1):
-			var key := home + Vector2i(dx, dz)
-			if (not chunk_nodes.has(key) or (bare.has(key) and not parked.has(key))) and _is_near(key, home):
-				left += 1
-	return left
-
-
 ## Builds the near chunks for up to `ms` milliseconds (the loading screen), then paints
 ## what they queued; true once all is done.
 func build_near(ms: int) -> bool:
