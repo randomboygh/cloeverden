@@ -9,6 +9,7 @@ extends RefCounted
 const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
 const HeadStrip := preload("res://src/client/ui/kit/head_strip.gd")
 const StoreTypes := preload("res://src/client/ui/store_types.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
@@ -108,6 +109,7 @@ func refresh(searching: bool, picture: Callable, lit: Dictionary) -> void:
 			h.line.tell(str(h.stores.size()))
 			h.line.show_folded({} if on else pictures)
 			h.line.show_done(done)
+			NewsMarks.paint(h.line, "stores/types", "fill")
 			if h.take != null:
 				h.take.disabled = done == 0
 		_ways[type].get_child(0).visible = done > 0
@@ -128,9 +130,11 @@ func show_type(type: String) -> void:
 	_peeked[type] = true
 
 
-## The window shut: the types folded are folded again.
+## The window shut: the types folded are folded again, and that there are types is no news any more.
 func forget() -> void:
 	_peeked.clear()
+	if not heads.is_empty():
+		NewsMarks.see("stores/types")
 
 
 func _turn(on: bool, type: String) -> void:

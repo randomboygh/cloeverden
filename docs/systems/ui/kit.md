@@ -185,13 +185,18 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
 - `fold_strip.gd` — `FoldStrip`, the strip over a part of a list that folds it (the owner's ask 2026-12-22): an arrow, a
   picture, a name (cut where the rest leaves no room), words of how much is there (`tell`), a tag (`add_tag`), a pale
   line and buttons at its end (`add_button`), a finger tall. `turned(on)` asks to fold or open, the owner hides the part
-  and calls `show_open`; `light` marks one of several amber. The bag and the storages near. A strip nothing folds under is
-  `Kit.section`.
+  and calls `show_open`; `light` marks one of several amber; `show_button` hides one of its buttons and shows it again.
+  The bag and the storages near. A strip nothing folds under is `Kit.section`.
+- `head_strip.gd` — `HeadStrip`, a `FoldStrip` that heads several others (the owner's ask 2026-12-23): on a band of the
+  frames' lighter colour, its name bright, so that those under it read as its parts. `show_folded(icons)` puts small pale
+  pictures of what lies folded under it after its words (those there is no room for are left out, never the name),
+  `show_done(n)` a green tick and how much there is ready to take, by the button that takes it. The types of storages in
+  the bag (`StoreHeads`, [hud.md](hud.md)).
 - `notch_panel.gd` — `NotchPanel`, a sunken panel with its top right corner cut out for controls that belong to the
   window round it, not to what it shows (the owner's ask 2026-12-22): they stand on the window's ground and the panel's
   frame goes round them (`PatchBox.notch`, `UiStyle.notched_well`; `ui_glass.gdshaderinc`'s `notch` in the «Glass»
   style). The first line goes into `head`, which ends where the cut begins, the rest into `rows`; with the controls
-  hidden the panel is whole. The bag's panel under its switches. Shown in the gallery's «Look», the three before it in
+  hidden the panel is whole. The bag's panel under its switches. Shown in the gallery's «Look», the four before it in
   «Lists».
 - `ask_card.gd` — `AskCard`, a card over the game that asks the player something or offers what to do (the owner's
   ask 2026-12-22: one look for every such card): the panel's frame with a window's pads and gaps (`UiStyle.PAD`, 6
