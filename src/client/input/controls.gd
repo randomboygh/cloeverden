@@ -34,6 +34,7 @@ const FarmMode := preload("res://src/client/input/farm_mode.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Whetstone := preload("res://src/shared/game/whetstone.gd")
+const Gestures := preload("res://src/shared/game/gestures.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const LookSwipe := preload("res://src/client/input/look_swipe.gd")
 const CameraGestures := preload("res://src/client/input/camera_gestures.gd")
@@ -496,6 +497,8 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 			_play()
 		"kite":
 			_fly_kite()
+		"decoy":
+			_blow_decoy()
 		"rope":
 			_throw_rope(pos)
 		"set":
@@ -984,12 +987,20 @@ func _fly_kite() -> void:
 	game.net.request(Protocol.KITE, [])
 
 
+## The decoy in the hand blown (Gestures.DECOY): a flock on its way that hears it comes down near.
+func _blow_decoy() -> void:
+	if cooldown > 0.0:
+		return
+	cooldown = float(Gestures.DECOY.time)
+	game.hud.make_gesture(Gestures.DECOY.name)
+
+
 ## Whether item `id` is one a hand keeps holding: a tool (of any class), a light (a torch),
-## a musical instrument or a kite.
+## a musical instrument, a kite or a decoy.
 func _kept_in_hand(id: String) -> bool:
 	var item := Items.get_item(id)
 	return item.get("tool", "none") != "none" or item.get("light", 0.0) > 0.0 or item.get("note_sound", "") != "" \
-			or item.get("kite_line", 0.0) > 0.0
+			or item.get("kite_line", 0.0) > 0.0 or item.get("decoy", 0) > 0
 
 
 ## The brush the server places blocks with (one of Tools.BRUSHES).
@@ -1126,6 +1137,8 @@ func use_word() -> String:
 			return "[join_in]" if game.instruments != null and game.instruments.lead_near() != 0 else "[play_music]"
 		"kite":
 			return "[reel_in_kite]" if game.character.kite_up else "[fly_kite]"
+		"decoy":
+			return "[blow_the_decoy]"
 	return ""
 
 
@@ -1889,6 +1902,9 @@ func act_in_front() -> void:
 			return
 		"kite":
 			_fly_kite()
+			return
+		"decoy":
+			_blow_decoy()
 			return
 		"set":
 			game.net.request(Protocol.PROP_PUT, [held(), -1, game.chunks.top_level(), game.props.view_turn()])

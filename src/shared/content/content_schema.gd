@@ -869,6 +869,11 @@ const SCHEMAS := {
 		"kite_low": {"type": "float", "min": 0.0, "default": 25.0},
 		"kite_high": {"type": "float", "min": 0.0, "default": 65.0},
 		"kite_trim": {"type": "color", "default": null},
+		# A decoy, blown from the hand (Gestures.DECOY) in `decoy_sound`: the nearest flock on its way (a phenomenon's
+		# `flocks`) that hears it, so many cells off, turns and comes down near the one who blew it
+		# (WildlifeFlight.call_flock); 0: not a decoy.
+		"decoy": {"type": "int", "min": 0, "max": 128, "default": 0},
+		"decoy_sound": {"type": "sound", "default": ""},
 		# A sundial set down: its shadow turns with the sun, a tap tells the hour (Placed.is_sundial); never turned.
 		"sundial": {"type": "bool", "default": false},
 		# A clock set down: a tap tells the hour by night and under clouds too, and it strikes every hour,

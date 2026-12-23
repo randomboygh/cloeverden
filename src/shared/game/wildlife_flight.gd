@@ -3,8 +3,11 @@ extends "res://src/shared/game/wildlife_run.gd"
 ## cranes and swans going north in spring and south in autumn). While it runs, a wedge of them comes over the people nought
 ## to two times a day (its `flocks_a_day`, the same times for everyone) from beyond their screens, goes over by a line that
 ## is no one's but its own and is gone; of the kinds one of those whose land it is (a creature's `biomes`). Some come down: onto water near the way (a kind that swims) or onto open grass, rest there a while as any bird of their kind, and
-## rise together, when they have rested or when one of them takes fright, to go on their way. They are beside the numbers
-## of the land, as the fish of a run.
+## rise together, when they have rested or when one of them takes fright, to go on their way. One that hears a decoy blown
+## (call_flock) turns round and comes down near the one who blew it. Where a flock rested lies what its kind sheds (a
+## creature's `sheds`: down). They are beside the numbers of the land, as the fish of a run.
+
+const Gestures := preload("res://src/shared/game/gestures.gd")
 
 ## Seconds between two looks at whether a flock is due and which are to be let go.
 const FLOCK_LOOK := 1.0
@@ -54,6 +57,21 @@ const DOWN_ROOM := 9
 const DOWN_LEVEL := 1.0
 const DOWN_OFF := 0.8
 const FLOCK_SPOTS := 12
+## A flock a decoy called turns no faster than this (radians a second) and takes to a turn so fast (a second more); it comes
+## down once it flies at its place, no more than CALL_STRAIGHT off it (radians) and no nearer to it than this share of DOWN_LEN:
+## one too near flies on and comes round.
+const CALL_TURN := 0.5
+const CALL_EASE := 0.5
+const CALL_STRAIGHT := 0.3
+const CALL_NEAR := 0.7
+## Every bird of a flock that rested this long (seconds) leaves what it sheds by this chance, fewer the sooner it was
+## frightened off; the thing lies on dry ground no farther than so many world units from where the bird was.
+const SHED_REST := 60.0
+const SHED_CHANCE := 0.5
+const SHED_FAR := 12.0
+
+## What a flock left lies in chunk `key`.
+signal strewn(key: Vector2i)
 ## It rests this long (seconds), by night till the morning.
 const FLOCK_REST := Vector2(150.0, 320.0)
 ## Over the water a bird that brakes or runs to rise goes so high (its middle, world units): its feet are in it.
@@ -81,14 +99,20 @@ class Flock:
 	var way := Vector2.UP
 	var high := 0.0
 	var speed := 0.0
+	## The way it is going to in the end, and how fast it turns now (radians a second).
+	var course := Vector2.UP
+	var turn := 0.0
+	## Whether a decoy called it: to `to`, and only once.
+	var called := false
 	## Its birds in the order of the wedge, and each one's place in it behind the leader (x aside, y back).
 	var birds: Array = []
 	var places: Array[Vector2] = []
 	## Where it comes down (world units), INF for one that goes over.
 	var to := Vector3.INF
 	var age := 0.0
-	## Seconds it rests yet.
+	## Seconds it rests yet, and those it rested.
 	var rest := 0.0
+	var rested := 0.0
 	## World units its leader went since it rose.
 	var gone := 0.0
 
@@ -187,13 +211,14 @@ func send_flock(record: Dictionary, who, kind := "", n := 0, lands := -1) -> Flo
 	if n <= 0:
 		n = rng.randi_range(size[0], size[1])
 	f.way = (Vector2.UP if record.flies == "north" else Vector2.DOWN).rotated(rng.randf_range(-FLOCK_SWAY, FLOCK_SWAY))
+	f.course = f.way
 	f.speed = spec.speed
 	var over := Vector2(who.position.x, who.position.z)
 	var aside := Vector2(-f.way.y, f.way.x) * rng.randf_range(-FLOCK_ASIDE, FLOCK_ASIDE)
 	f.at = over + aside - f.way * FLOCK_FROM
 	f.high = _over_ground(f) + FLOCK_HIGH
 	if lands != 0 and (lands > 0 or rng.randf() < record.flock_lands):
-		f.to = _down_spot(spec, over + aside, f.way)
+		f.to = _down_spot(spec, over + aside)
 	f.places = wedge(n, spec.rank, rng.randi())
 	for i in n:
 		var p := _in_rank(f, i)
@@ -244,7 +269,15 @@ func _in_rank(f: Flock, i: int) -> Vector3:
 	var t := f.age
 	var drift := Vector2(sin(t * 0.7 + i * 2.1), sin(t * 0.53 + i * 1.3)) * RANK_DRIFT
 	place += drift
-	var p := f.at + Vector2(-f.way.y, f.way.x) * place.x - f.way * place.y
+	var across := Vector2(-f.way.y, f.way.x)
+	var back := -f.way * place.y
+	if absf(f.turn) > 0.01:
+		# In a turn those behind come by the arc their leader flew.
+		var round_ := f.speed / f.turn
+		var bent := place.y / round_
+		back = (across * (1.0 - cos(bent)) - f.way * sin(bent)) * round_
+		across = across.rotated(-bent)
+	var p := f.at + back + across * place.x
 	return Vector3(p.x, f.high + sin(t * 0.61 + i * 0.9) * RANK_DRIFT, p.y)
 
 
@@ -254,6 +287,7 @@ func _step_flock(f: Flock, delta: float) -> void:
 	f.age += delta
 	if f.state == "rest":
 		f.rest -= delta
+		f.rested += delta
 		var scared := f.birds.any(func(a) -> bool: return a.flying or a.state == "flee")
 		if scared or f.rest <= 0.0 and _daylight > 0.4:
 			_rise_flock(f, scared)
@@ -265,11 +299,14 @@ func _step_flock(f: Flock, delta: float) -> void:
 				a.flying = true
 				a.leap_from = a.pos
 				a.leap_far = f.gone
+	_steer(f, delta)
 	f.gone += f.speed * delta
 	f.at += f.way * f.speed * delta
 	f.high = move_toward(f.high, _over_ground(f) + FLOCK_HIGH, FLOCK_RISE * delta)
 	if f.state == "pass" and f.to.is_finite():
-		if (Vector2(f.to.x, f.to.z) - f.at).dot(f.way) < DOWN_LEN:
+		var to := Vector2(f.to.x, f.to.z) - f.at
+		if not f.called and to.dot(f.way) < DOWN_LEN or f.called and to.length() < DOWN_LEN \
+				and to.length() > DOWN_LEN * CALL_NEAR and absf(f.way.angle_to(to)) < CALL_STRAIGHT:
 			_bring_down(f)
 	elif f.state == "down" and not f.birds.any(func(a) -> bool: return a.flying):
 		f.state = "rest"
@@ -278,21 +315,73 @@ func _step_flock(f: Flock, delta: float) -> void:
 		f.state = "pass"
 
 
-## Open water, or open grass for a kind that does not swim, near the way `way` through `over` where a flock of species
-## `spec` can come down; INF where there is none.
-func _down_spot(spec: Dictionary, over: Vector2, way: Vector2) -> Vector3:
+## Flock `f`, called, turns to its place; one too near to come round to it in a turn flies straight on till it is not.
+func _steer(f: Flock, delta: float) -> void:
+	var want := 0.0
+	if f.called and f.state == "pass":
+		var to := Vector2(f.to.x, f.to.z) - f.at
+		var off := f.way.angle_to(to)
+		var round_ := f.speed / CALL_TURN
+		# How much of a straight way is left to the place past the turn that ends facing it: enough to come down by, or none.
+		var left := to.distance_squared_to(Vector2(-f.way.y, f.way.x) * signf(off) * round_) - round_ * round_
+		if left > DOWN_LEN * DOWN_LEN or absf(off) < CALL_STRAIGHT and to.length() > DOWN_LEN * CALL_NEAR:
+			want = clampf(off, -CALL_TURN, CALL_TURN)
+	f.turn = move_toward(f.turn, want, CALL_EASE * delta)
+	f.way = f.way.rotated(f.turn * delta)
+
+
+## `who` blows the decoy in their hand at `now` (seconds; Gestures.DECOY) and is told what comes of it. A decoy within the
+## one still sounding is no new one, and no one blows it asleep.
+func blow_decoy(who, now: float) -> void:
+	var reach := Gestures.decoy_of(who)
+	if reach <= 0 or who.is_dead() or who.vitals.asleep or now < who.whistling_until:
+		return
+	who.whistling_until = now + float(Gestures.DECOY.time)
+	who.say(call_flock(who, reach * CELL))
+
+
+## `who` blew a decoy heard `reach` world units off: the nearest flock on its way within that turns to come down near them,
+## each flock once. Returns what they are told (a text's key).
+func call_flock(who, reach: float) -> String:
+	var here := Vector2(who.position.x, who.position.z)
+	var heard := ""
+	var best: Flock = null
+	for f: Flock in flocks:
+		var d := f.at.distance_to(here)
+		if d > reach:
+			continue
+		if f.state != "pass" or f.called:
+			heard = "[the_flock_is_here]" if f.state in ["down", "rest"] else "[the_flock_is_coming]" if f.called and f.to.is_finite() \
+					else "[the_flock_goes_on]"
+		elif best == null or d < best.at.distance_to(here):
+			best = f
+	if best == null:
+		return heard if heard != "" else "[none_hears_the_decoy]"
+	var to := _down_spot(AiRules.SPECIES[best.kind], here, true)
+	if not to.is_finite():
+		return "[nowhere_to_come_down]"
+	best.to = to
+	best.called = true
+	return "[the_flock_is_coming]"
+
+
+## Open water, or open grass for a kind that does not swim, near `over` where a flock of species `spec` can come down: the
+## place with the most room, or with `near` the nearest with enough; INF where there is none.
+func _down_spot(spec: Dictionary, over: Vector2, near := false) -> Vector3:
 	var best := Vector3.INF
-	var best_room := DOWN_ROOM - 1
+	var best_room := DOWN_ROOM - 1.0
 	var off: float = spec.sight * WARY + DOWN_OFF
 	for i in 40:
 		var p := over + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * DOWN_NEAR
 		if not _can_rest(spec, p) or people.any(func(who) -> bool: return Vector2(who.position.x, who.position.z).distance_to(p) < off):
 			continue
 		var y := _floor(spec, p.x, p.y)
-		var room := 0
+		var room := 0.0
 		for k in FLOCK_SPOTS:
 			var q := p + Vector2.from_angle(TAU * k / FLOCK_SPOTS) * (1.4 if k % 2 == 0 else 2.8)
-			room += 1 if _can_rest(spec, q) and absf(_floor(spec, q.x, q.y) - y) <= DOWN_LEVEL else 0
+			room += 1.0 if _can_rest(spec, q) and absf(_floor(spec, q.x, q.y) - y) <= DOWN_LEVEL else 0.0
+		if near and room >= DOWN_ROOM:
+			room = FLOCK_SPOTS + DOWN_NEAR - p.distance_to(over)
 		if room > best_room:
 			best_room = room
 			best = Vector3(p.x, _floor(spec, p.x, p.y), p.y)
@@ -397,6 +486,12 @@ func _glide_down(a: Animal, f: Flock, spec: Dictionary, delta: float) -> bool:
 
 ## Flock `f` rises from where it rests, all of it: in a fright at once, else one bird after another.
 func _rise_flock(f: Flock, scared: bool) -> void:
+	_shed_flock(f)
+	f.way = f.course
+	f.turn = 0.0
+	# One that has rested hears no decoy.
+	f.called = true
+	f.rested = 0.0
 	f.state = "up"
 	f.age = 0.0
 	f.to = Vector3.INF
@@ -417,3 +512,29 @@ func _rise_flock(f: Flock, scared: bool) -> void:
 		# The one that took fright (it is `flying` already) goes first.
 		a.leap_time = 0.0 if a.flying else rng.randf_range(0.0, RISE_SPREAD * (0.4 if scared else 1.0))
 		a.flying = false
+
+
+## What flock `f` leaves where it rested: its kind's `sheds`, on the dry ground nearest to its birds, for as long as such a
+## thing of nature's lies.
+func _shed_flock(f: Flock) -> void:
+	var id: String = AiRules.SPECIES[f.kind].sheds
+	if id == "" or not Items.has(id):
+		return
+	var until: float = clock.now() + Items.get_item(id).lies_days if clock != null else -1.0
+	var chance := SHED_CHANCE * minf(1.0, f.rested / SHED_REST)
+	for a in f.birds:
+		var at := _dry_near(Vector2(a.pos.x, a.pos.z)) if rng.randf() < chance else Vector3.INF
+		if at.is_finite():
+			world.heap_drop(id, at, 1, Dice.angle(), Items.NORMAL_QUALITY, until)
+			strewn.emit(WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL)))
+
+
+## Open dry ground nearest to `p`, no farther than SHED_FAR; INF for none.
+func _dry_near(p: Vector2) -> Vector3:
+	for ring in ceili(SHED_FAR / CELL):
+		var from := rng.randf() * TAU
+		for k in 8:
+			var q := p + Vector2.from_angle(from + TAU * k / 8.0) * (ring + rng.randf()) * CELL
+			if _can_rest({"swims": false}, q):
+				return Vector3(q.x, ground(q.x, q.y), q.y)
+	return Vector3.INF

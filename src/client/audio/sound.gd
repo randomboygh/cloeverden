@@ -145,9 +145,9 @@ func far(id: String, pos: Vector3, reach: float, bus := "Sounds") -> Dictionary:
 	return play(id, ear + (pos - ear) / d * FAR_SPOT, FAR_SPOT / HEAR_RANGE * fade, 1.0, bus)
 
 
-## Gesture `name` (Gestures) begins at `pos`: its `sound`, for one that has any.
-func gesture(name: String, pos: Vector3) -> void:
-	var id: String = Gestures.of(name).get("sound", "")
+## Gesture `name` (Gestures) begins at `pos`, with thing `held` in the hand in use: its `sound`, for one that has any.
+func gesture(name: String, pos: Vector3, held := "") -> void:
+	var id := Gestures.sound_of(name, held)
 	if id != "":
 		play(id, pos)
 
