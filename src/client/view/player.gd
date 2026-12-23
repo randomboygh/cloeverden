@@ -348,7 +348,6 @@ func set_drawn(on: bool) -> void:
 
 
 func _ready() -> void:
-	Figure.prepare(look)
 	sheet = Figure.sheet(look, held)
 	whole = sheet
 	_sheets[str(look) + str(held)] = sheet
@@ -434,7 +433,6 @@ func dress(worn: Array) -> void:
 		return
 	look = worn
 	if sprite != null:
-		Figure.prepare(look)
 		_redraw()
 
 
