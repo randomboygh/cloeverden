@@ -9,6 +9,10 @@
 "[animals.creatures.crane]": "Crane"
 "[animals.creatures.swan]": "Swan"
 
+# content/animals/flocks/data/guide.yaml
+"[animals.guide.flight]": "The flight of the birds"
+"[animals.guide.flight.about]": "In spring wedges of birds go north to nest, in autumn south for the winter. It lasts five days, with up to two flocks a day over you, some of them by moonlight. Geese fly over every land, swans over the woods and the tundra, cranes over meadows, steppes and swamps. Some flocks come down to rest: geese and swans on water, cranes on open grass. Walk up close and the whole flock rises at once. Where geese rested their down is left on the shore, so look there once they are gone. A bird call brings a flock down: blow it while a wedge is overhead, and it turns round and lands near you, but each flock only once. A whole goose is roasted with apples over a campfire and feeds four, and the down is sewn into a jacket as warm as a fur coat at a third of its weight, though it soaks through fast."
+
 # content/animals/flocks/data/items.yaml
 "[animals.items.bird_call]": "Bird call"
 "[animals.items.bird_call.about]": "A small wooden pipe with the voice of a goose. Blow it when a wedge calls overhead: the flock turns and comes down on water or a meadow near you."
@@ -22,7 +26,8 @@
 "[animals.items.down_jacket.about]": "As warm as a fur coat at a third of its weight, but rain and snow soak it fast."
 
 # content/animals/flocks/data/phenomena.yaml
-"[animals.phenomena.flight]": "The flight of the birds"
+"[animals.phenomena.flight_north]": "Birds flying north"
+"[animals.phenomena.flight_south]": "Birds flying south"
 "[animals.phenomena.flight_north.news]": "Wedges of birds are going north overhead"
 "[animals.phenomena.flight_south.news]": "Wedges of birds are going south overhead"
 

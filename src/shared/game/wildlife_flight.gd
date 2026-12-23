@@ -23,8 +23,9 @@ const FLOCK_MISSED := 0.02
 ## People this near one another (world units) have one flock, not one each; one so far under the ground has none.
 const FLOCK_SHARED := 24.0
 const FLOCK_UNDER := 6.0
-## While the playtest page holds the phenomenon (Calendar.PINNED) one comes every so many seconds, the first of them so soon.
-const FLOCK_PINNED := 90.0
+## While the playtest page holds the phenomenon (Calendar.PINNED) one comes every so many seconds, the first of them so
+## soon, and comes down only while none rests.
+const FLOCK_PINNED := 20.0
 const FLOCK_PINNED_FIRST := 3.0
 const FLOCK_ASIDE := 4.0
 const FLOCK_KEEP := 52.0
@@ -150,8 +151,9 @@ func step_flocks(delta: float) -> void:
 		return
 	for p: Array in on:
 		if _flock_due(Phenomena.get_record(p[0]), p[1]):
+			var full: bool = p[1] == clock.calendar.PINNED and flocks.any(func(f: Flock) -> bool: return f.state == "rest")
 			for who in _watchers():
-				send_flock(Phenomena.get_record(p[0]), who)
+				send_flock(Phenomena.get_record(p[0]), who, "", 0, 0 if full else -1)
 
 
 ## Whether a flock of `record`, begun at share `began` of the season, comes now: its time of the day passed since the last look.

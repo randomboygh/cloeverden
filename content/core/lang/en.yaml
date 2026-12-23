@@ -5414,6 +5414,8 @@
 "[book_herbs]": "Herbs"
 "[book_lives_in_s]": "Lives in: %s"
 "[book_lives_everywhere]": "Lives everywhere."
+"[book_flies_over_s]": "Flies over: %s"
+"[book_flies_over_every_land]": "Flies over every land."
 "[book_hatches_in_a_yard]": "Hatches from an egg in a yard."
 "[book_born_in_a_yard]": "Born in a yard."
 "[book_strays_to_s]": "Now and then also in: %s"

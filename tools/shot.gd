@@ -654,15 +654,15 @@ func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 			main.death_screen.modulate.a = 1.0 if shot_hud else 0.0
 
 
-## Waits undrawn till `n` of those a rare phenomenon brings up the rivers (the shot's `phenomenon`, its `runs`) are by the
+## Waits undrawn till `n` of those a rare phenomenon brings (the shot's `phenomenon`, its `runs` and `flocks`) are by the
 ## player, COME_FRAMES at the longest.
 func _come(n: int) -> void:
-	var runs: Dictionary = load("res://src/shared/content/phenomena.gd").RUNS
+	var brought: Dictionary = load("res://src/shared/content/phenomena.gd").BROUGHT
 	RenderingServer.render_loop_enabled = false
 	for i in COME_FRAMES:
 		var here := 0
 		for a in main.wildlife.animals:
-			if runs.has(a.kind) and Vector2(a.pos.x, a.pos.z).distance_to(Vector2(main.player.position.x, main.player.position.z)) < COME_NEAR:
+			if brought.has(a.kind) and Vector2(a.pos.x, a.pos.z).distance_to(Vector2(main.player.position.x, main.player.position.z)) < COME_NEAR:
 				here += 1
 		if here >= n:
 			break

@@ -1,26 +1,24 @@
 # The flight of the flocks: in spring they go north to nest, in autumn south for the winter (docs/systems/phenomena.md).
 - id: flight_north
-  title: "[animals.phenomena.flight]"
+  title: "[animals.phenomena.flight_north]"
   news: "[animals.phenomena.flight_north.news]"
   order: 5
   season: spring
   from: 0.05
   to: 0.2
   days: 5
-  mark: birds
   flocks: [goose, crane, swan]
   flies: north
   flocks_a_day: [0, 2]
   flock_lands: 0.5
 - id: flight_south
-  title: "[animals.phenomena.flight]"
+  title: "[animals.phenomena.flight_south]"
   news: "[animals.phenomena.flight_south.news]"
   order: 6
   season: autumn
   from: 0.42
   to: 0.6
   days: 5
-  mark: birds
   flocks: [goose, crane, swan]
   flies: south
   flocks_a_day: [0, 2]

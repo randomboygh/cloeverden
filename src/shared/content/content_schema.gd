@@ -1465,6 +1465,8 @@ const SCHEMAS := {
 	# It may bring a run (WildlifeRun): the swimmers `runs` come up the rivers of its biomes, each kind up those of its own
 	# (a creature's `biomes`), from where no one looks, in shoals of `shoal`[0]..[1], `run_most` of them by a player at its
 	# height, over and above the numbers of the land (a kind that is about only so has `count` 0).
+	# Or a flight (WildlifeFlight): `flocks_a_day`[0]..[1] times a day a flock of one of `flocks`, a kind whose land it is
+	# (a creature's `biomes`), goes over the people, `flies` north or south; this share of them (`flock_lands`) comes down.
 	"phenomena": {
 		"order": {"type": "int", "min": 0, "default": 0},
 		"season": {"type": "enum", "values": ["spring", "summer", "autumn", "winter"]},

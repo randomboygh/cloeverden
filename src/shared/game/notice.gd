@@ -86,8 +86,8 @@ func step(seconds: float, session) -> void:
 
 
 ## The rare phenomena that run (Calendar) and have come far enough are met by `who` in their biomes (anywhere for one
-## that names none), under the open sky; one that brings animals up the rivers (`runs`) by seeing one of them (_animals),
-## not by standing in its woods. Noted once each by their id, which opens the article that names them.
+## that names none), under the open sky; one that brings animals (Phenomena.kinds_of) by seeing one of them (_animals),
+## not by being where they come. Noted once each by their id, which opens the article that names them.
 static func _phenomena(who, knows, world, clock) -> void:
 	if clock == null or clock.calendar.running.is_empty():
 		return
@@ -97,12 +97,7 @@ static func _phenomena(who, knows, world, clock) -> void:
 		if knows.events.has(r[0]) or clock.calendar.wave(r[0], clock) < COME:
 			continue
 		var rec := Phenomena.get_record(r[0])
-		var runs: Array = rec.get("runs", [])
-		if not runs.is_empty():
-			for kind: String in runs:
-				if knows.creatures.has(kind):
-					knows.note("events", r[0], "seen")
-					break
+		if not Phenomena.kinds_of(rec).is_empty():
 			continue
 		var lands := Phenomena.lands_of(rec)
 		if (lands.is_empty() or lands.has(world.biome_at(at.x, at.z))) and not Places.roofed(world, at):
@@ -127,6 +122,7 @@ static func _on_path(who, world) -> bool:
 	return m > 0 and Mat.tread_to.has(m)
 
 
+## The animals near `who` are seen, and with one that a rare phenomenon brought (Phenomena.BROUGHT) that is met.
 func _animals(who, knows, wildlife) -> void:
 	if wildlife == null:
 		return
@@ -140,6 +136,8 @@ func _animals(who, knows, wildlife) -> void:
 		if d2 > see2:
 			continue
 		knows.note("creatures", a.kind, "seen")
+		for id: String in Phenomena.bringing(a.kind, wildlife.clock):
+			knows.note("events", id, "seen")
 		if a.state == "flee" and a.cause == "person":
 			knows.note("creatures", a.kind, "fled")
 

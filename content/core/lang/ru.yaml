@@ -5414,6 +5414,8 @@
 "[book_herbs]": "Травы"
 "[book_lives_in_s]": "Где живёт: %s"
 "[book_lives_everywhere]": "Живёт везде."
+"[book_flies_over_s]": "Где пролетает: %s"
+"[book_flies_over_every_land]": "Пролетает над всеми землями."
 "[book_hatches_in_a_yard]": "Выводится из яйца во дворе."
 "[book_born_in_a_yard]": "Рождается во дворе."
 "[book_strays_to_s]": "Изредка и здесь: %s"
