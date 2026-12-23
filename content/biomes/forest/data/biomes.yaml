@@ -10,7 +10,9 @@
 # a campfire), hot, frost; picture — the bundle's picture of its land for that page (tools/art/biomes); sandstorms — instead of rain
 # sandstorms. zone — the climate zone (polar, north, temperate, steppe, hot, tropic, mountain), a label
 # for the map and reports. color — the colour on the map. tints — the biome's ground and water colours instead of their own (by
-# the names of the top field and water: {sand: "#e6dcbe", water: "#4cc6bc"}). References to species and bushes are soft: without their bundle the share is empty.
+# the names of the top field and water: {sand: "#e6dcbe", water: "#4cc6bc"}). marks — what lies over its grass
+# and moss, so that they do not repeat: needles (with roots), leaves, dry (tussocks, bare crust), lichen (with stones); no field — none.
+# References to species and bushes are soft: without their bundle the share is empty.
 - id: forest
   title: "[biomes.biomes.forest]"
   zone: temperate
@@ -21,6 +23,7 @@
   bushes: {plants:raspberry: 0.4, plants:blueberry: 0.1, plants:shrub: 0.4, plants:viburnum: 0.1}
   bush_sparsity: 120
   tints: {grass: "#52783a", water: "#5a9a90"}
+  marks: leaves
   start: mild
   picture: picture.png
   color: "#3d7033"

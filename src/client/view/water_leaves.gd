@@ -1,10 +1,12 @@
 extends MultiMeshInstance3D
-## Fallen leaves floating on the water in autumn (the user's pick, 2026-12-05): on a river
+## Fallen leaves floating on the water in autumn (the user's pick, 2026-12-05) and the petals of the blossoming trees in
+## spring (the user's pick, 2026-12-22): on a river
 ## they are carried along by its current (Currents, the same the server carries bodies
 ## and things by), in a lake, a pond or a pool they turn slowly round in circles, drifting
 ## a little with the wind; a leaf that comes to a bank stops there. Only round the view and
 ## only by the trees (or on a river, which brings them from upstream); none on the sea.
-## They come with the leaf fall (Sky.leaf_amount) and fade as the water freezes.
+## They come with the leaf fall (Sky.leaf_amount) and fade as the water freezes. The petals lie in twos and threes on
+## the water under the blossoming crowns alone, as many as lie on the ground there (Effects.petals_lying_at).
 ## One MultiMesh of at most MOST flat leaves drawn with particle.gdshader (no shader of its
 ## own), the broad leaves of TreeHits' pictures in the autumn colours; held by WaterEffects
 ## (part LEAVES_PART, setting «Вода» 1 and up), stepped by it.
@@ -16,11 +18,24 @@ const Currents := preload("res://src/shared/world/currents.gd")
 const TreeHits := preload("res://src/client/view/tree_hits.gd")
 const ParticleShader := preload("res://shaders/particle.gdshader")
 const SkyView := preload("res://src/client/view/sky.gd")
+const EffectsWeather := preload("res://src/client/view/effects_weather.gd")
+const Trees := preload("res://src/shared/content/trees.gd")
 
 const PX := 1.0 / 16.0
 const CELL := WorldData.CELL
-## Leaves at most, all over the view, at the height of the leaf fall.
+## Leaves at most, all over the view, at the height of the leaf fall; as many handfuls of petals as the blossom goes.
 const MOST := 26
+## How far round a blossoming tree's trunk its petals come down on the water (world units).
+const PETALS_ROUND := 4.5
+## Pixels across a picture (_shapes): a leaf in its middle, or a handful of petals lying near each other, in the marks of
+## TreeHits.LEAF_TONES.
+const SHAPE_PX := 9
+const PETAL_SHAPES := [
+	["..o......", ".oo...o..", "......#..", "...#.....", "..oo...oo", ".......#.", ".#...o...", ".o..oo...", "........."],
+	["....oo...", "....#....", ".oo.....o", ".......oo", "...#.....", "..oo..#..", "......oo.", ".o.......", ".#...o..."],
+	[".#....oo.", ".oo....#.", ".........", "...oo....", "...#...o.", "o......o.", "#...o....", "...oo..#.", ".......o."],
+	["...o....o", "..oo...#.", ".........", ".#...oo..", ".oo...#..", ".........", "...o...oo", "..o#...#.", "....o...."],
+]
 ## Where they come: on the view (its half width and height on the screen plane, world
 ## units, Camera3D.size) and EDGE beyond it, no farther than REACH; one GONE beyond that
 ## is let go.
@@ -58,8 +73,9 @@ const FLOATS := 20
 ## The autumn colours: orange, red, yellow, brown, and a few still green.
 const COLOURS: Array[Color] = [Color(0.88, 0.52, 0.18), Color(0.78, 0.3, 0.14), Color(0.92, 0.74, 0.28),
 	Color(0.6, 0.38, 0.18), Color(0.85, 0.62, 0.22), Color(0.55, 0.6, 0.22)]
-## The frames of TreeHits.LEAF_SHAPES' broad leaves seen lying flat.
-const FRAMES: Array[int] = [0, 0, 3]
+## The frames of TreeHits.LEAF_SHAPES' broad leaves seen lying flat, the first of the picture (_shapes); the petals'
+## come after them.
+const FLAT: Array[int] = [0, 3]
 
 var game
 ## The WaterEffects holding these (its water_top).
@@ -95,14 +111,13 @@ func _init(g, holder) -> void:
 	water = holder
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var quad := QuadMesh.new()
-	quad.size = Vector2(TreeHits.LEAF_PX * PX, TreeHits.LEAF_PX * PX)
+	quad.size = Vector2(SHAPE_PX * PX, SHAPE_PX * PX)
 	quad.orientation = PlaneMesh.FACE_Y
 	var mat := ShaderMaterial.new()
 	mat.shader = ParticleShader
 	mat.set_shader_parameter("sky_only", 0.0)
-	mat.set_shader_parameter("shape", TreeHits.leaf_shapes())
-	mat.set_shader_parameter("frames", TreeHits.LEAF_SHAPES[0].size())
-	mat.set_shader_parameter("rows", TreeHits.LEAF_SHAPES.size())
+	mat.set_shader_parameter("shape", _shapes())
+	mat.set_shader_parameter("frames", FLAT.size() + PETAL_SHAPES.size())
 	quad.material = mat
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -116,9 +131,34 @@ func _init(g, holder) -> void:
 	custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5))
 
 
-## How many leaves the water holds now, 0..1 of MOST: the leaf fall's share in autumn.
+## The picture of the leaves lying flat and of the petals, SHAPE_PX square each, side by side, grey by
+## TreeHits.LEAF_TONES.
+static func _shapes() -> ImageTexture:
+	var pictures := []
+	for f in FLAT:
+		pictures.append(TreeHits.LEAF_SHAPES[0][f])
+	pictures.append_array(PETAL_SHAPES)
+	var img := Image.create_empty(pictures.size() * SHAPE_PX, SHAPE_PX, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for f in pictures.size():
+		var px: int = pictures[f].size()
+		var edge := (SHAPE_PX - px) / 2
+		for y in px:
+			for x in px:
+				var tone: float = TreeHits.LEAF_TONES.get(str(pictures[f][y])[x], 0.0)
+				if tone > 0.0:
+					img.set_pixel(f * SHAPE_PX + edge + x, edge + y, Color(tone, tone, tone, 1.0))
+	return ImageTexture.create_from_image(img)
+
+
+## How many leaves (in spring handfuls of petals) the water holds now, 0..1 of MOST: the leaf fall's share in autumn, in
+## spring the share of the petals that lie on the ground.
 static func share(clock, sky) -> float:
-	if clock == null or sky == null or clock.season != Clock.AUTUMN:
+	if clock == null or sky == null:
+		return 0.0
+	if clock.season == Clock.SPRING:
+		return EffectsWeather.petals_lying_at(clock.season, clock.season_part(), SkyView.BLOSSOM_END) * (1.0 - clock.ice())
+	if clock.season != Clock.AUTUMN:
 		return 0.0
 	var winter: float = SkyView.LEAF_AMOUNT[Clock.WINTER]
 	return clampf((1.0 - sky.leaf_amount) / (1.0 - winter) + 0.25, 0.0, 1.0) * (1.0 - clock.ice())
@@ -128,6 +168,7 @@ static func share(clock, sky) -> float:
 ## open sky is (WaterEffects._light).
 func step(delta: float, on: bool, clock, sky, light: float) -> void:
 	var want := 0
+	var spring: bool = clock != null and clock.season == Clock.SPRING
 	if on:
 		want = ceili(MOST * share(clock, sky))
 	if want == 0 and _centre.is_empty():
@@ -140,7 +181,10 @@ func step(delta: float, on: bool, clock, sky, light: float) -> void:
 	_come -= delta
 	if _centre.size() < want and _come <= 0.0:
 		_come = COME_EVERY
-		_put(view, reach)
+		if spring:
+			_put_petals(view, reach)
+		else:
+			_put(view, reach)
 	var wind: Vector2 = sky.wind_now if sky != null else Vector2.ZERO
 	var i := _centre.size() - 1
 	while i >= 0:
@@ -194,23 +238,54 @@ func _put(view: Vector2, reach: Vector2) -> void:
 			flow = _flow_at(Vector2i(x, z))
 			if flow == Vector2.ZERO:
 				continue
-		_ask.append(0.0 if flow == Vector2.ZERO else ASK_AGAIN)
-		_centre.append(Vector2((x + randf()) * CELL, (z + randf()) * CELL))
-		_vel.append(flow * CELL * CARRIED)
-		_top.append(top)
-		_col.append(Vector2i(x, z))
-		_flow.append(flow)
-		_radius.append(randf_range(CIRCLE.x, CIRCLE.y))
-		_angle.append(randf() * TAU)
-		_turn.append(randf_range(CIRCLING.x, CIRCLING.y) * (1.0 if randf() < 0.5 else -1.0))
-		_spin.append(randf() * TAU)
-		_spinning.append(randf_range(SPIN.x, SPIN.y) * (1.0 if randf() < 0.5 else -1.0))
-		_age.append(0.0)
-		_life.append(randf_range(LIFE.x, LIFE.y))
 		var c: Color = COLOURS.pick_random()
-		_colour.append(c.lightened(randf_range(0.0, 0.12)).darkened(randf_range(0.0, 0.12)))
-		_frame.append((FRAMES.pick_random() + 0.5) / TreeHits.LEAF_SHAPES[0].size())
+		_add(Vector2((x + randf()) * CELL, (z + randf()) * CELL), top, Vector2i(x, z), flow,
+			c.lightened(randf_range(0.0, 0.12)).darkened(randf_range(0.0, 0.12)), 0 if randf() < 0.67 else 1)
 		return
+
+
+## Puts a handful of petals on open water (never the sea's) by one of the blossoming trees round the view
+## (Effects.blossoming), in its blossom's colour, if one of TRIES spots will take it.
+func _put_petals(view: Vector2, reach: Vector2) -> void:
+	var w = game.world
+	var trees: Array = game.effects.blossoming()
+	if trees.is_empty():
+		return
+	for t in TRIES:
+		var tree: Vector2i = trees.pick_random()
+		var at := (Vector2(tree) + Vector2(0.5, 0.5)) * CELL + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * PETALS_ROUND
+		var x := floori(at.x / CELL)
+		var z := floori(at.y / CELL)
+		var top := _open_top(x, z)
+		if top == -INF or w.sea(x, floori(top / CELL - 0.01), z) or w.frozen_at(x, z):
+			continue
+		var off := PixelView.screen_plane(Vector3(at.x, top, at.y)) - view
+		var kind: int = w.trees.get(tree, -1)
+		if absf(off.x) > reach.x or absf(off.y) > reach.y or kind < 0 or Trees.SPECIES[kind].blossom == null:
+			continue
+		var c: Color = Trees.SPECIES[kind].blossom
+		_add(at, top, Vector2i(x, z), Vector2.ZERO, c.lightened(randf_range(0.0, 0.25)),
+			FLAT.size() + randi() % PETAL_SHAPES.size())
+		return
+
+
+## One more on the water at `at` of column `col`, its surface at `top`, in a current of `flow` (zero: asked later).
+func _add(at: Vector2, top: float, col: Vector2i, flow: Vector2, colour: Color, frame: int) -> void:
+	_ask.append(0.0 if flow == Vector2.ZERO else ASK_AGAIN)
+	_centre.append(at)
+	_vel.append(flow * CELL * CARRIED)
+	_top.append(top)
+	_col.append(col)
+	_flow.append(flow)
+	_radius.append(randf_range(CIRCLE.x, CIRCLE.y))
+	_angle.append(randf() * TAU)
+	_turn.append(randf_range(CIRCLING.x, CIRCLING.y) * (1.0 if randf() < 0.5 else -1.0))
+	_spin.append(randf() * TAU)
+	_spinning.append(randf_range(SPIN.x, SPIN.y) * (1.0 if randf() < 0.5 else -1.0))
+	_age.append(0.0)
+	_life.append(randf_range(LIFE.x, LIFE.y))
+	_colour.append(colour)
+	_frame.append((frame + 0.5) / (FLAT.size() + PETAL_SHAPES.size()))
 
 
 ## The surface of column x, z's water (world units) where it lies open to the sky (crowns

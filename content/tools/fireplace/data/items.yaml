@@ -13,6 +13,7 @@
   icon: fireplace
   model: fireplace
   prop: fireplace
+  weathers: []
   fire: true
   quality_cap: 90
   scares: 3.0

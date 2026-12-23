@@ -354,7 +354,9 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   a chest never runs the line that broke the rule, and the trees, whose program had the same, stood still. It holds 43
   now. What keeps it there: work a value out where it is used, not at the top of `fragment()`; no
   local array read by a changing index (all of it is held: a function of the index instead, `edge_distance`); call a big
-  function in one place, not in both sides of a branch (`ground_marks`, `crack_mark`).
+  function in one place, not in both sides of a branch (`ground_marks`, `crack_mark`); what lies over a texel first, down to
+  one colour, and only then the texel itself with all that goes on it (`ground_marks` and `ore_over` before `tile_texel`: the
+  marks of #1732 took 61 registers after it, 43 before it), and one loop over the sizes rather than a call for each.
 - To see the game as Android draws it, without a phone, on Mesa's software Vulkan (`apt-get install
   mesa-vulkan-drivers`): `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path .
   --rendering-method mobile --rendering-driver vulkan --script res://tools/shot.gd -- …`. Not the phone's own driver:

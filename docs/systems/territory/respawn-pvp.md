@@ -190,7 +190,8 @@ start, the decay of abandoned land.
   greyer, darker weathering, and the hairline cracks of wear more often (roads, not built: age 0 as before). The
   client looks once a game day for chunks with a cell gone a step further (`age_built`, `WEAR_LOOKS` cells a frame)
   and draws them again. Shots `aging-brick`, `-planks`, `-stone`, `-roof` (`places.aging`: 0, 15, 30, 45, 60 days,
-  no day, crack steps 1–3). A cracked cell breaks in
+  no day, crack steps 1–3). Things set down grow old by the same steps ([marks.md](../rendering/marks.md), «Things set
+  down»); neither age changes anything but the look. A cracked cell breaks in
   `CRACKED_SWING` (half) the time (`WorldActions.cell_swing`: digging, the blueprint's removal). Shot `decay-cracks`
   (`places.crack_near`: every other built cell near the walls of every material).
 - Ruins (PR 3, decision 5А): a cracked cell owed a stage more falls (to air, its material lost; `actions.cell_changed`

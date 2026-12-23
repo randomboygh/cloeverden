@@ -178,6 +178,7 @@
   icon: stone_bench
   model: stone_bench
   prop: stone_bench
+  weathers: []
   furniture: true
   seat: 1.5
 - id: stone_table
@@ -188,6 +189,7 @@
   icon: stone_table
   model: stone_table
   prop: stone_table
+  weathers: []
   furniture: true
   tabletop: 6
 - id: stone_bed
@@ -200,6 +202,7 @@
   cloth: ["#c0d4ff", "#6a8ad8", "#141c40"]
   model_cloth: ["#4c6084", "#52688f", "#415270"]
   prop: stone_bed
+  weathers: []
   furniture: true
   bedding: 2.0
 - id: iron_bed
@@ -232,6 +235,7 @@
   icon: hide_rug
   model: hide_rug
   prop: hide_rug
+  weathers: []
   furniture: true
 - id: wall_hide
   title: "[tools.items.wall_hide]"
@@ -241,6 +245,7 @@
   icon: wall_hide
   model: wall_hide
   prop: wall_hide
+  weathers: []
   furniture: true
   wall: true
 - id: brine_tub
@@ -251,6 +256,7 @@
   icon: brine_tub
   model: brine_tub
   prop: brine_tub
+  weathers: [wood]
   furniture: true
   storage: 8
   keeps: 0.2
@@ -264,6 +270,7 @@
   icon: brick_stove
   model: brick_stove
   prop: brick_stove
+  weathers: [iron]
   fire: true
   scares: 3.0
   fuel_max: 3600

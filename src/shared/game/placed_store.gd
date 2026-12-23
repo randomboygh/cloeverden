@@ -413,10 +413,13 @@ func stand_by(e: Dictionary) -> Vector3:
 ## old save's), `top` and `top_lit` the things a table bears and which of them are lit
 ## (see Placed.tap_top), `stuck` the arrows or stones stuck in a target (Placed.stick), `books` the
 ## books' texts on a bookcase (Placed.shelve), `guest` which of them are guest books (Placed.guest_book), `water` a rain catcher holds, `melt` how far snow has melted,
-## `honey` and `bloom` a beehive's (Hives).
+## `honey` and `bloom` a beehive's (Hives), `set_day` the game day it was set down on, by which it grows old
+## (WorldData.wear_step_of, as a built cell): today when left out, -1 not known (a save from before it was kept).
 func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var rec := Items.get_item(item)
 	var e := _made(item, cell, more)
+	if not more.has("set_day") and world != null and world.build_day >= 0:
+		e.set_day = world.build_day
 	_block(e)
 	if e.items != null and chest_items == null:
 		chest_items = e.items
@@ -465,6 +468,8 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		e.cut = cut.duplicate()
 	if more.get("by") is int:
 		e.by = more.by
+	if more.get("set_day") is int and more.set_day >= 0:
+		e.set_day = more.set_day
 	if rec.get("rain_water", 0.0) > 0.0:
 		e.water = clampf(float(more.get("water", 0.0)), 0.0, rec.rain_water)
 	if rec.get("hive", 0.0) > 0.0:
@@ -633,6 +638,8 @@ static func more_of(d: Dictionary) -> Dictionary:
 		more.books = d.books
 	# An opening of a save from before it remembered its blocks has no `cut` (cut_of).
 	more.cut = cut_from_list(d.cut) if d.get("cut") is Array else null
+	if not more.has("set_day"):
+		more.set_day = -1
 	return more
 
 
