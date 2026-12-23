@@ -116,9 +116,11 @@ func refresh(searching: bool, picture: Callable, lit: Dictionary) -> void:
 ## The slots of storage `e` a heading's button empties: what is ready there (StoreTypes.ready), but nothing the land
 ## keeps from the player, and no honey while the hive's bees would sting them for it (Hives.disturb).
 func ready_in(e: Dictionary) -> Array:
-	if Hives.settled_in(e) and _game.clock.season != Clock.WINTER and not Hives.calmed(_game.character):
+	var slots := StoreTypes.ready(e)
+	if slots.is_empty() or not may_take.call(e):
 		return []
-	return StoreTypes.ready(e) if may_take.call(e) else []
+	var stings: bool = Hives.settled_in(e) and _game.clock.season != Clock.WINTER and not Hives.calmed(_game.character)
+	return [] if stings else slots
 
 
 ## Type `type` shows till the window shuts (`forget`), folded or not.

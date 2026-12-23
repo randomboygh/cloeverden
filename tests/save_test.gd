@@ -4009,6 +4009,7 @@ func _bag_panel(main: Node) -> void:
 	await _bag_mark(main)
 	await _bag_mend(main, feet)
 	await _bag_strips(main, chest, feet)
+	await _bag_types(main, chest, feet)
 	await _bag_order(main)
 	await _bag_height(main)
 	await _bag_news(main)
@@ -4429,11 +4430,69 @@ func _bag_strips(main: Node, chest: Dictionary, feet: Vector3i) -> void:
 	await _until(func() -> bool: return bag.chests.size() == 1 or main.character.inventory.count("tools:chest") == 1)
 	await _frames(3)
 	_check(inv.count("tools:chest") == 1 and main.session.placed.at(second.cell).is_empty(), "the last one takes the chest itself into the bag")
-	await _tap(bag._own_line)
 	await _tap(g.call(chest).line)
+	await _tap(bag._own_line)
 	await _frames(2)
 	_check(bag._grid.visible and g.call(chest).grid.visible and bag._folded.size() == 1, "another tap on a strip opens its part")
 	bag._folded.clear()
+
+
+## Storages near of several types stand under a heading each (StoreHeads, the owner's ask 2026-12-23): the ways at the end
+## of the bag's strip lead to them, a button takes what is ready and leaves the bait, a tap folds them, and folded they
+## stay, but for the one opened in the world while the window is open.
+func _bag_types(main: Node, chest: Dictionary, feet: Vector3i) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var inv = main.host.player.inventory
+	var placed = main.session.placed
+	var brick: String = Crafting.get_recipe("tools:brick").makes
+	var bait := "plants:carrot"
+	await _in_bag(main, {})
+	_check(bag.heads.heads.is_empty() and not bag._own_line._buttons.visible, "beside a chest alone there is no heading")
+	var kiln: Dictionary = placed.put("tools:kiln", feet + Vector3i(4, 0, 0), {})
+	var trap: Dictionary = placed.put("tools:trap", feet + Vector3i(0, 0, 3), {})
+	kiln.items.add(brick, 3)
+	trap.items.add(bait, 1)
+	await _until(func() -> bool: return bag.chests.size() == 3 and not bag.chests[1].items.is_empty() and not bag.chests[2].items.is_empty())
+	await _frames(4)
+	var strip := func(e: Dictionary) -> Control:
+		return bag.chest_grids[bag.chests.find_custom(func(c: Dictionary) -> bool: return c.cell == e.cell)].line
+	var heads: Dictionary = bag.heads.heads
+	var down := [bag._own_line, heads.keep.line, strip.call(chest), heads.make.line, strip.call(kiln), heads.catch.line, strip.call(trap)].map(
+		func(c: Control) -> float: return c.position.y)
+	_check(heads.size() == 3 and range(1, 7).all(func(i: int) -> bool: return down[i] > down[i - 1]), "each type stands under its heading: %s" % [down])
+	await _tap(bag.heads._ways.make)
+	var at_top := func() -> bool:
+		return absf(bag.scroll.scroll_vertical - heads.make.line.position.y) <= 1.0 and not bag.drag.moving()
+	await _until(at_top)
+	_check(at_top.call(), "the way to a type brings its heading to the top: %d" % bag.scroll.scroll_vertical)
+	await _tap(heads.make.take)
+	await _until(func() -> bool: return main.character.inventory.count(brick) == 3 and heads.make.take.disabled)
+	_check(inv.count(brick) == 3 and kiln.items.is_empty() and heads.make.take.disabled and heads.catch.take.disabled and trap.items.count(bait) == 1,
+		"its button takes what is ready there, and the bait is none of that")
+	await _tap(heads.make.line)
+	await _frames(2)
+	_check(not strip.call(kiln).visible and strip.call(chest).visible and main.settings.folds("make"), "a tap on the heading folds what stands under it")
+	main.settings.set_folded("catch", true)
+	hud.toggle_bag()
+	hud.toggle_bag()
+	await _frames(4)
+	_check(not strip.call(kiln).visible and not strip.call(trap).visible and strip.call(chest).visible, "opened anew, the window has them folded")
+	hud.open_prop(main.placed.at(trap.cell))
+	await _frames(4)
+	_check(strip.call(trap).visible and not strip.call(kiln).visible and main.settings.folds("catch"), "the trap opened in the world shows all the same")
+	bag.show_chest(main.placed.at(kiln.cell))
+	await _frames(4)
+	_check(strip.call(kiln).visible and strip.call(kiln).position.y < bag._own_line.position.y and bag.heads.heads.keys() == ["keep", "catch"],
+		"and the kiln opened stands over the bag, under no heading")
+	for type: String in ["make", "catch"]:
+		main.settings.set_folded(type, false)
+	for e: Dictionary in [kiln, trap]:
+		placed.take_away(e)
+	inv.remove(brick, 3)
+	hud.toggle_bag()
+	hud.toggle_bag()
+	await _until(func() -> bool: return bag.chests.size() == 1)
 
 
 ## The bag puts itself in order as its window opens (the owner's pick 2026-12-22), past the hotbar row while that is
