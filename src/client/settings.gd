@@ -11,7 +11,8 @@ extends "res://src/client/settings_playtest.gd"
 ## «Тестирование»: tools, the test server, the test world, wiping); each part calls only
 ## itself and the parts before it, and callers preload this one.
 
-const PlayerCode := preload("res://src/client/net/player_code.gd")
+## By path: the main menu's own scene has the settings, not what is of servers.
+const PLAYER_CODE := "res://src/client/net/player_code.gd"
 
 
 ## Reads the data of the world's mods again and puts it into the game (ModReload).
@@ -147,7 +148,7 @@ func wipe_all() -> void:
 	game.save.active = false
 	game.map_keeper.stop()
 	wipe_data()
-	PlayerCode.forget()
+	load(PLAYER_CODE).forget()
 	game.restart(false)
 
 

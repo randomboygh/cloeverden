@@ -128,6 +128,7 @@ func _fill_own() -> void:
 	if PlayerCode.known() == "":
 		_say(_own, "[your_code_will_come]")
 		return
+	ServerList.knows_code(true)
 	var about := _say(_own, _done if _done != "" else "[your_code_about]", UiStyle.GOOD if _done != "" else UiStyle.MUTED)
 	_keep_lines(about, ABOUT_LINES)
 	var well := PanelContainer.new()

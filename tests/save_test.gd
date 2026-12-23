@@ -67,6 +67,9 @@ const CharacterCode := preload("res://src/shared/net/character_code.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
 const ServerLink := preload("res://src/client/net/server_link.gd")
 const ContinueAs := preload("res://src/client/ui/continue_as.gd")
+const CodeWindow := preload("res://src/client/ui/code_window.gd")
+const CodeReminder := preload("res://src/client/ui/code_reminder.gd")
+const ServerList := preload("res://src/client/net/server_list.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -1978,6 +1981,84 @@ func _restless_window(main: Node) -> void:
 	_check(w.stood > w.REFITS and w.stood < 5 * w.REFITS, "a window that never holds still is fitted %d times and let be" % w.stood)
 	w.queue_free()
 	await _frames(1)
+
+
+## The card that reminds of the code (CodeReminder): once, after an hour in the worlds of others, not to one who knows of it.
+func _code_reminder() -> void:
+	var was := [PlayerKey.path, ServerList.path, main.link.join_url, main.link.welcome]
+	PlayerKey.path = "user://test_reminder.key"
+	ServerList.path = "user://test_reminder_servers.cfg"
+	PlayerCode.forget()
+	for file: String in [PlayerKey.path, PlayerCode.path(), ServerList.path]:
+		DirAccess.remove_absolute(file)
+	var hud = main.hud
+	var made := func() -> CodeReminder:
+		var r := CodeReminder.new(hud)
+		r.autostart = false
+		hud.add_child(r)
+		return r
+	# Looks once, on a server of another or in a world of this device.
+	var look := func(r: CodeReminder, on_server: bool) -> void:
+		main.link.join_url = "ws://10.0.0.1:7777" if on_server else ""
+		main.link.welcome = {"ok": true} if on_server else {}
+		r._look()
+		main.link.join_url = was[2]
+		main.link.welcome = was[3]
+	var r: CodeReminder = made.call()
+	look.call(r, false)
+	_check(r._since == 0.0, "a world of this device does not count")
+	for i in int(CodeReminder.KEEP / CodeReminder.EVERY) + 1:
+		look.call(r, true)
+	_check(r._since == CodeReminder.EVERY and ServerList.time_on_servers() == CodeReminder.KEEP, "one of another does, and is written now and then")
+	r.queue_free()
+	await _frames(1)
+	_check(ServerList.time_on_servers() == CodeReminder.KEEP + CodeReminder.EVERY and not hud.asks._asks.has("code"), "the rest as the game is left")
+	ServerList.time_on_servers(CodeReminder.HOUR - ServerList.time_on_servers() - CodeReminder.EVERY)
+	r = made.call()
+	hud.toggle_menu()
+	look.call(r, true)
+	_check(not hud.asks._asks.has("code"), "the card waits under the pause")
+	hud.toggle_menu()
+	await _frames(2)
+	look.call(r, true)
+	await _frames(2)
+	_check(hud.asks._asks.has("code") and not is_instance_valid(r), "an hour played, it comes")
+	if hud.asks._asks.has("code"):
+		var card = hud.asks._asks["code"].card
+		_check(card.head().text == Lang.t("[save_your_code]") or card.head().text == "[save_your_code]", "it tells to save the code: %s" % card.head().text)
+		card.answered.emit(true)
+	await _frames(3)
+	var windows: Array = hud.get_children().filter(func(c: Node) -> bool: return c is CodeWindow)
+	_check(windows.size() == 1 and windows[0].is_visible_in_tree() and main.get_tree().paused and not hud.menu_panel.visible,
+		"its button opens the code over the paused game")
+	if windows.size() == 1:
+		windows[0].back()
+	await _frames(3)
+	_check(not main.get_tree().paused and not hud.menu_panel.visible and not hud.get_children().any(func(c: Node) -> bool: return c is CodeWindow),
+		"closed, the game goes on")
+	r = made.call()
+	await _frames(1)
+	_check(not is_instance_valid(r), "it comes once")
+	DirAccess.remove_absolute(ServerList.path)
+	ServerList.time_on_servers(CodeReminder.HOUR)
+	PlayerCode.mine()
+	var window := CodeWindow.new(main)
+	hud.add_child(window)
+	window.queue_free()
+	r = made.call()
+	await _frames(1)
+	_check(not is_instance_valid(r), "nor to one who opened the window of the code")
+	DirAccess.remove_absolute(ServerList.path)
+	ServerList.time_on_servers(CodeReminder.HOUR)
+	PlayerCode.take(CharacterCode.make(), "")
+	r = made.call()
+	await _frames(1)
+	_check(not is_instance_valid(r), "nor to one who came by a code")
+	for file: String in [PlayerKey.path, PlayerCode.path(), ServerList.path]:
+		DirAccess.remove_absolute(file)
+	PlayerKey.path = was[0]
+	ServerList.path = was[1]
+	PlayerCode.forget()
 
 
 ## «Код персонажа» (CodeWindow, decision 245) at the same three sizes: a device that was on no server has none; else it is
@@ -5679,6 +5760,7 @@ func _run() -> void:
 	await _run_stats_paused()
 	await _run_away()
 	await _run_freeze()
+	await _code_reminder()
 	await _run_duel_hud()
 	_run_marker()
 	await _run_pit()

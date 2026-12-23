@@ -3,8 +3,8 @@ extends RefCounted
 ## экраны»), in `user://servers.cfg`: the servers joined lately with their names (the
 ## «Присоединиться» screen lists them), what each last told of itself (facts), by which code each met the player (met),
 ## what the cards of servers last showed the player (seen), the players hidden in their worlds (hidden), the name the
-## player goes by and the keys servers gave the player, by address, before a player was known by their device's key
-## (PlayerKey, OldKeys).
+## player goes by, how long they have been on servers, and the keys servers gave the player, by address, before a player
+## was known by their device's key (PlayerKey, OldKeys). It is the character's: a file of saves brings it with them.
 ## Also how an address typed by hand is read: `normalize` and `problem`.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -194,6 +194,27 @@ static func set_player_name(name: String) -> void:
 	var cfg := _read()
 	cfg.set_value("player", "name", name)
 	cfg.save(path)
+
+
+## Seconds the player has been in the worlds of others by now, `more` of them since the last time (CodeReminder).
+static func time_on_servers(more := 0.0) -> float:
+	var cfg := _read()
+	var all := float(cfg.get_value("player", "on_servers", 0.0)) + more
+	if more > 0.0:
+		cfg.set_value("player", "on_servers", all)
+		cfg.save(path)
+	return all
+
+
+## Whether the player knows of the code of their character, for they opened its window (CodeWindow) or were reminded of it
+## (CodeReminder): from `now` on.
+static func knows_code(now := false) -> bool:
+	var cfg := _read()
+	var knows: bool = cfg.get_value("player", "knows_code", false) == true
+	if now and not knows:
+		cfg.set_value("player", "knows_code", true)
+		cfg.save(path)
+	return knows or now
 
 
 ## The looks picked last time on the «Персонаж» tab (Looks), {} before the first: a new

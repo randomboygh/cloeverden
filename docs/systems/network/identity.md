@@ -47,6 +47,12 @@ the one of this device, `src/client/ui/code_window.gd` the window ([../ui/screen
 - **A code of another device** (`PlayerCode.take`): the player is that character from the next join on; the one of this
   device is set aside in the same file with the device's key pair of that day (`aside`, the last 16) and can be brought
   back (`go_back`). Single player's worlds stay as they are: a code carries no world.
+- **The file of saves** (`SavesFile`, [../saving.md](../saving.md)) carries the code with the pair. What its character is to
+  the device (`PlayerCode.meets`): the first one there, then it goes on; the same one, or one whose code was changed here since:
+  nothing changes; the same one by a newer code, which counts only when the code of here signed it: the code comes; another
+  one: the player is asked who goes on (`FileCharacter`), the other one is set aside with its pair (`bring`).
+- **Who is told of it.** A player who has been an hour in the worlds of others and has not opened the window is reminded once
+  (`CodeReminder`; the hour and that they know are kept in `servers.cfg`).
 - **The code is said nowhere**: not in the journal, not in a report, not to a server, not in the list of servers;
   `character_code_test` and `security_test` look for it there. The window hides it each time it opens and when the game is
   left for another app.
@@ -84,8 +90,7 @@ ENTER [the password's proof, the mods' files, the looks, the old keys hidden, th
   bytes decrypted.
 - In a browser the page makes the pair in the background (WebCrypto, 0.3 s; the engine would freeze a phone's page for
   seconds): `PlayerKey.mine` gives null meanwhile and `ServerLink.wait_welcome` asks again each frame.
-- A file that cannot be read is set aside as `player.key.bad`, never written over. The saves' import brings a key only to
-  a device that has none, so nobody turns into another player by taking a file in ([../saving.md](../saving.md)).
+- A file that cannot be read is set aside as `player.key.bad` (`player.code.bad`), never written over.
 - A bot of the game (`--bot`) makes a pair for each run; the server's own bots are `bot:<number>`, which no player can be.
 
 ## What a server knew the player by before
@@ -183,7 +188,8 @@ the server's look at it 0.9 ms, once a join.
 ## Tests
 
 `tests/unit/seal_test.gd` (the seal, the old keys, the device's file), `tests/unit/character_code_test.gd` (how a code is
-read, its key, what is shown and followed, the device's file, what the game tells a server), `tests/unit/own_player_test.gd`
+read, its key, what is shown and followed, the device's file, what the game tells a server, the file of saves),
+`tests/unit/own_player_test.gd`
 (every row of the table above, both choices, the numbers in every part of a save, worlds of before),
 `tests/unit/security_test.gd` `_test_identity` (one who stands between, one who says another's public half or an old HELLO,
 characters going over), `_test_code` (a code on two devices, one without the code, a code given up, bans and rights),

@@ -205,7 +205,7 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   it begins one) or a column of `action` buttons, all `Kit.BUTTON_H` tall; `timed(seconds, share)` draws a line of time left
   along its bottom that wanes and turns red over its last 40 % (`bar_color`), then sends `ran_out`; it runs while the
   game is paused. The asks of other players (`AskList`: an invitation, an asking to trade, a challenge to a duel) and the
-  game's own offer among them (`AskList.offer`: the report of a long freeze), the card
+  game's own offers among them (`AskList.offer`: the report of a long freeze, the character's code), the card
   of a player tapped (`PersonCard`), of a tame animal (`AnimalCard`), of one's own sack (`SackCard`, which writes its paler line
   anew, `sub()`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
 - `Kit.paper(parts, lines)` — a paper tag that says what a part of the screen does: a cream scrap in a dark edge (the

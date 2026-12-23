@@ -311,16 +311,17 @@ func _update_dot() -> void:
 ## server runs («running/…») then (NewsMarks); «Редакторы» lit itself.
 func _paint_news() -> void:
 	_update_dot()
-	var ways := {"changes": "changes", "settings": "settings", "single": "new", "new": "new"}
+	var ways := {"changes": "changes", "settings": "settings", "single": "new", "new": "new", "multi": "code"}
 	if host_here:
 		var host := "host|running" if game.link.hosted != null else "host"
-		ways.merge({"multi": host, "host": host})
+		ways.merge({"multi": host + "|code", "host": host}, true)
 	for k: String in ways:
 		var b: Button = buttons.get(k)
 		if b != null and is_instance_valid(b):
 			NewsMarks.paint(b, ways[k], "dot")
-	if buttons.has("editors") and is_instance_valid(buttons.editors):
-		NewsMarks.watch(buttons.editors, "editors")
+	for k: String in ["editors", "code"]:
+		if buttons.has(k) and is_instance_valid(buttons[k]):
+			NewsMarks.watch(buttons[k], k)
 
 
 func _exit_tree() -> void:
