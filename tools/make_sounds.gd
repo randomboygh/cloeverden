@@ -128,6 +128,9 @@ const SOUNDS := {
 	"crow": ["animals/crow", 3, false],
 	"owl": ["animals/owl", 2, false],
 	"duck": ["animals/duck", 3, false],
+	"goose": ["animals/flocks", 6, false],
+	"crane": ["animals/flocks", 5, false],
+	"swan": ["animals/flocks", 4, false],
 	"frog": ["animals/frog", 3, false],
 	"hen": ["animals/chicken", 4, false],
 	"hen_alarm": ["animals/chicken", 2, false],
@@ -1324,6 +1327,58 @@ func _duck(_v: int) -> PackedFloat32Array:
 		t += d + 0.06
 		d *= 0.85
 	return Synth.normalize(b, 0.5)
+
+
+## One honk of a goose: a nasal reed that breaks from `f` up to `up` times as high early on and sags at its end.
+func _honk(f: float, up: float, d: float) -> PackedFloat32Array:
+	var reed := _voice(d, func(x: float) -> float:
+		var at := x / d
+		return f * lerpf(1.0, up, smoothstep(0.16, 0.3, at)) * (1.0 - 0.09 * smoothstep(0.6, 1.0, at)), 0.88, 0.1,
+		func(x: float, l: float) -> float: return minf(x / 0.014, 1.0) * smoothstep(l, l * 0.62, x))
+	# The throat and the nose: two bands of it, the lower one stronger.
+	return Synth.mix(Synth.bandpass(reed, 1050.0, 1.1), Synth.bandpass(reed, 2300.0, 1.6), 0.45)
+
+
+## A goose of a flock calling to the others: one honk, or two of them, the second shorter and higher.
+func _goose(v: int) -> PackedFloat32Array:
+	var f := rng.randf_range(330.0, 430.0)
+	var d := rng.randf_range(0.17, 0.23)
+	var b := _add(Synth.silence(0.05), _honk(f, 1.5, d), 1.0, 0.0)
+	if v % 3 != 0:
+		b = _add(b, _honk(f * rng.randf_range(1.06, 1.16), 1.45, d * 0.75), 0.85, d + rng.randf_range(0.05, 0.09))
+	return Synth.normalize(b, 0.5)
+
+
+## A crane's trumpet, heard for miles: a rolling "krroo", the voice shaken by the long windpipe some 27 times a second,
+## rising at its start and falling at its end; every other time a short one first.
+func _crane(v: int) -> PackedFloat32Array:
+	var b := Synth.silence(0.05)
+	var at := 0.0
+	var f := rng.randf_range(720.0, 860.0)
+	var roll := rng.randf_range(24.0, 30.0)
+	for d: float in ([0.2, rng.randf_range(0.5, 0.65)] if v % 2 == 1 else [rng.randf_range(0.6, 0.8)]):
+		var part := _voice(d, func(x: float) -> float:
+			var k := x / d
+			return f * (0.86 + 0.14 * smoothstep(0.0, 0.18, k) - 0.12 * smoothstep(0.65, 1.0, k)) * (1.0 + 0.035 * sin(TAU * roll * x)), 0.62, 0.1,
+			func(x: float, l: float) -> float: return minf(x / 0.03, 1.0) * smoothstep(l, l * 0.6, x) * (0.42 + 0.58 * absf(sin(PI * roll * x))))
+		b = _add(b, Synth.mix(part, Synth.bandpass(part, 1650.0, 1.2), 0.5), 1.0, at)
+		at += d + 0.07
+	return Synth.normalize(b, 0.5)
+
+
+## A swan on the wing: two or three clear notes of a soft horn, the second the higher.
+func _swan(v: int) -> PackedFloat32Array:
+	var b := Synth.silence(0.05)
+	var at := 0.0
+	var f := rng.randf_range(520.0, 600.0)
+	for i in 2 + v % 2:
+		var d := rng.randf_range(0.2, 0.27)
+		var hz: float = f * [1.0, 1.19, 1.12][i]
+		var note := _voice(d, func(x: float) -> float: return hz * (0.95 + 0.05 * smoothstep(0.0, 0.12, x / d) - 0.03 * smoothstep(0.7, 1.0, x / d)),
+			0.52, 0.04, func(x: float, l: float) -> float: return smoothstep(0.0, 0.035, x) * smoothstep(l, l * 0.55, x))
+		b = _add(b, note, [0.85, 1.0, 0.8][i], at)
+		at += d + rng.randf_range(0.03, 0.06)
+	return Synth.normalize(Synth.lowpass(b, 3200.0), 0.5)
 
 
 ## A frog's croak: a low rattle of pulses.

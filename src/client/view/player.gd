@@ -124,6 +124,9 @@ var sprite: MeshInstance3D
 var xray: MeshInstance3D
 ## Whether that silhouette is drawn: of the player's own figure alone (Others), another's would show them through walls.
 var silhouette := true
+## Whether a bird of a flock is drawn over the figure right now, high in the air between it and the camera (Creatures): the
+## silhouette would show through it.
+var flown_over := false
 ## The part of the sprite under the water, tinted, drawn over the water.
 var underwater: MeshInstance3D
 ## Whether the figure is drawn (set_drawn): not in the first-person view.
@@ -872,7 +875,7 @@ func place_sprite() -> void:
 	if fade != _fade_set:
 		_fade_set = fade
 		sprite.material_override.set_shader_parameter("fade", fade)
-	xray.visible = silhouette and drawn and dissolve <= 0.0 and sprite.visible
+	xray.visible = silhouette and not flown_over and drawn and dissolve <= 0.0 and sprite.visible
 	for layer in [sprite, xray, underwater]:
 		layer.global_position = sprite.global_position
 		# Only what changed is set (PixelView.give): each set packs the material again for the GPU.

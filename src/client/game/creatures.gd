@@ -137,6 +137,15 @@ const FLINCH_SLACK := 0.75
 const FLASH_HOLD := 0.08
 const FLASH_TIME := 0.22
 const BLOW_HEIGHT := 0.3
+## A bird of the flocks in the air (Wings): how much later in their beat the wings of each next one are (frames), how many
+## beats it makes from a glide to the next, and how far off its way (of an eighth of a turn) it keeps the view it has.
+const WAVE := 0.9
+const GLIDE_ROUND := 5.0
+const OCTANT_KEEP := 0.62
+## Its feet touch the water every so many world units of its way while it brakes over it or runs on it to rise.
+const FEET_STEP := 0.4
+## Half the width of the player's figure and its height (world units): one flying over it hides its silhouette.
+const FIGURE := Vector2(0.4, 2.0)
 ## How far behind its middle a fish's tail beats (tail), the share of its length.
 const TAIL_AT := 0.45
 const STRIKE_REACH := 1.4
@@ -196,6 +205,8 @@ class Kind:
 	## all at once (IceView sets them all).
 	var mats: Array = []
 	var overs: Array = []
+	## Its flight (its species' `aloft`), null for one drawn in the air by its own picture's frames.
+	var wings: Wings = null
 
 	## The number of frame `frame` of view `view` with its wool in look `wool` (AiRules.wool_look), as `material` takes it.
 	func shown(wool: int, view: int, frame: int) -> int:
@@ -252,8 +263,45 @@ class Kind:
 		return Vector4(float(f) / frames, float(row) / rows, 1.0 / frames, 1.0 / rows)
 
 
+## How a bird of the flocks is drawn in the air (its species' `aloft`): its picture has a row for each of five ways it goes
+## on the screen (right, down right, down, up right, up; the other three are those mirrored), then as many of its shadow
+## seen from above; in a row its wing beats, a glide and the beats of coming down with its feet out.
+class Wings:
+	const WAYS := 5
+	var tex: Texture2D
+	var mesh: Mesh
+	var frames := 1
+	var beats := 1
+	var brakes := 0
+	var rate := 14.0
+	var glides := 0.0
+	## Half the height of a frame, in world units: the bird is in its middle.
+	var half := 0.0
+	var mats: Array = []
+
+	func material(shown: int) -> ShaderMaterial:
+		if mats[shown] == null:
+			var row := shown / frames
+			var m := PlayerScript.sprite_material(SpriteShader, tex)
+			var size := Vector2(1.0 / frames, 0.5 / WAYS)
+			var at := (shown % frames) * size.x
+			m.set_shader_parameter("frame_uv", Vector4(at, row * size.y, size.x, size.y))
+			m.set_shader_parameter("flat_shadow", 1.0)
+			# The lower half of its picture is the near wing, no lower than the bird: low over water it does not go under.
+			m.set_shader_parameter("depth_lift", half)
+			m.set_shader_parameter("shadow_uv", Vector4(at, (row + WAYS) * size.y, size.x, size.y))
+			mats[shown] = m
+		return mats[shown]
+
+
 class Look:
 	var animal
+	## In the air by its picture of the flight (Wings), and which of the eight ways it goes there (0 right, a turn to the
+	## screen's down each).
+	var aloft := false
+	var octant := 0
+	## Where its feet touched the water last (world xz).
+	var feet := Vector2.INF
 	var sprite: MeshInstance3D
 	var view := SIDE
 	## 1 facing right on the screen, -1 left (the side view mirrored).
@@ -317,6 +365,9 @@ class Body:
 
 ## A fish broke the surface at `at`: out of the water into a leap, or back `down` into it.
 signal splashed(at: Vector3, down: bool)
+## A bird of a flock touched the water at `at` with its feet, coming down onto it or running over it to rise; `down`: with
+## all of its body.
+signal touched(at: Vector3, down: bool)
 
 var wildlife
 ## The world (WorldData) the fish swim in: the water over them (see _sink).
@@ -327,6 +378,8 @@ var tracks
 var perf
 ## The particle effects (Effects): tufts of fur or feathers off an animal struck.
 var effects
+## The player's figure (Player): a bird flying over it hides its silhouette (Player.flown_over).
+var player
 ## kind -> its Kind: the picture, frames and materials of each species.
 var looks := {}
 var _sprites := {}
@@ -338,6 +391,8 @@ var _shown: Array[Look] = []
 ## sprite -> the height its culling box was fitted at, and the views it was fitted for.
 var _fitted := {}
 var _views: Array = []
+## Whether a bird in the air is drawn over the player's figure in this frame.
+var _flown_over := false
 var _rng := RandomNumberGenerator.new()
 ## [seconds left, Look, the striker's position] of blows not yet landed, and the Looks
 ## flinching now (walked every frame while there are any).
@@ -431,6 +486,8 @@ func _build_looks() -> void:
 		k.hurt = mini(spec.get("hurt", 0), after)
 		k.death = mini(spec.get("death", 0), after)
 		k.idle_anim = spec.get("idle_anim", false) == true
+		if String(spec.get("aloft", "")) != "":
+			k.wings = _wings_of(spec)
 		for t in maxi(k.tints.size(), k.breeds):
 			var list := []
 			list.resize(k.wools * k.views * k.frames)
@@ -441,6 +498,80 @@ func _build_looks() -> void:
 					over.append(k._make_over(t, shown))
 				k.overs.append(over)
 		looks[kind] = k
+
+
+static func _wings_of(spec: Dictionary) -> Wings:
+	var w := Wings.new()
+	w.tex = CreaturePictures.aloft(spec)
+	if w.tex == null:
+		return null
+	w.beats = spec.beats
+	w.brakes = spec.brakes
+	w.frames = w.beats + 1 + w.brakes
+	w.rate = spec.flap
+	w.glides = spec.glides
+	var high := w.tex.get_height() / (Wings.WAYS * 2)
+	w.mesh = PixelView.sprite_mesh(w.tex.get_width() / w.frames, high)
+	w.half = high * 0.5 / PixelView.PIXELS_PER_UNIT
+	w.mats.resize(w.frames * Wings.WAYS)
+	return w
+
+
+## Draws `a`, a bird of the flocks in the air, by its picture of the flight `w`: the way it goes on the screen, its wings
+## beating a little after those of the bird ahead of it, still as it glides down, its feet out as it comes to the water.
+func _show_aloft(a, look: Look, w: Wings, now: float) -> void:
+	if not look.aloft:
+		look.aloft = true
+		look.sprite.mesh = w.mesh
+		look.sprite.material_overlay = null
+		a.frame = -1
+		_put(a, look)
+		_fit(a, look.sprite)
+	var frame := 0
+	if a.state == "brake" or a.state == "patter":
+		var on := Vector2(a.pos.x, a.pos.z)
+		if on.distance_to(look.feet) >= FEET_STEP:
+			look.feet = on
+			touched.emit(a.pos, false)
+	if a.state == "brake" and w.brakes > 0:
+		frame = w.beats + 1 + posmod(int(now * w.rate * 0.8) + a.id, w.brakes)
+	elif a.state == "glide":
+		frame = w.beats
+	else:
+		var beat: float = now * w.rate + a.id * WAVE
+		frame = posmod(int(beat), w.beats)
+		if w.glides > 0.0:
+			# Some beats, then a glide, each bird in its own time.
+			var round_: float = beat / w.beats / GLIDE_ROUND + a.id * 0.37
+			if fposmod(round_, 1.0) < w.glides:
+				frame = w.beats
+	var turned := look.octant in [3, 4, 5]
+	var row: int = [0, 1, 2, 1, 0, 3, 4, 3][look.octant]
+	var shown := row * w.frames + frame
+	if shown != a.frame:
+		a.frame = shown
+		look.sprite.material_override = w.material(shown)
+	var sx := -1.0 if turned else 1.0
+	if sx != look.flip:
+		look.flip = sx
+		look.sprite.scale.x = sx
+	if player != null and not _flown_over:
+		var by: Vector2 = PixelView.screen_plane(a.pos) - PixelView.screen_plane(player.position)
+		_flown_over = absf(by.x) < w.half + FIGURE.x and by.y < w.half and by.y > -w.half - FIGURE.y
+
+
+## `a` came down: drawn by its own picture again.
+func _landed(a, look: Look) -> void:
+	look.aloft = false
+	look.sprite.mesh = looks[a.kind].mesh
+	a.frame = -1
+	look.flip = 0.0
+	look.idle = 0
+	look.change_at = 0.0
+	look.feet = Vector2.INF
+	_put(a, look)
+	_fit(a, look.sprite)
+	touched.emit(a.pos, true)
 
 
 func _process(delta: float) -> void:
@@ -462,6 +593,7 @@ func _process(delta: float) -> void:
 				_put(look.animal, look)
 			_fit(look.animal, look.sprite)
 		_turn_bodies(now)
+	_flown_over = false
 	for look in _shown:
 		var a = look.animal
 		if a.fresh:
@@ -480,6 +612,12 @@ func _process(delta: float) -> void:
 		elif not (a.flying or a.hop > 0.0) and now < look.change_at:
 			# Its walk goes by the way it covered, which changes only when it is fresh.
 			continue
+		var wings: Wings = looks[a.kind].wings
+		if wings != null and a.flying:
+			_show_aloft(a, look, wings, now)
+			continue
+		if look.aloft:
+			_landed(a, look)
 		var frame := _frame(a, look, beat, now)
 		var shown: int = looks[a.kind].shown(a.wool, look.view, frame)
 		if shown != a.frame:
@@ -489,6 +627,8 @@ func _process(delta: float) -> void:
 		if sx != look.flip:
 			look.flip = sx
 			look.sprite.scale.x = sx
+	if player != null:
+		player.flown_over = _flown_over
 	if not _blows.is_empty() or not _flinching.is_empty():
 		_flinch_step(delta)
 	if not _dying.is_empty() or not _fallen.is_empty():
@@ -502,6 +642,8 @@ func _put(a, look: Look) -> bool:
 	var at: Vector3 = a.pos + Vector3(0.0, a.lift, 0.0)
 	if look.on_eggs:
 		at -= Vector3(PixelView.up.x, 0.0, PixelView.up.y) * NEST_FORWARD
+	if look.aloft:
+		at.y -= looks[a.kind].wings.half
 	at = PixelView.snap(at)
 	if at == look.sprite.position:
 		return false
@@ -533,6 +675,11 @@ func _went(a, look: Look, flip: float) -> void:
 	if moved < JUMP:
 		look.walked += moved
 	var s := PixelView.screen_dir(d)
+	if a.flying and looks[a.kind].wings != null:
+		var turn := fposmod(s.angle() / (PI * 0.25), 8.0)
+		var off := absf(fposmod(turn - look.octant + 4.0, 8.0) - 4.0)
+		if off > OCTANT_KEEP:
+			look.octant = int(roundf(turn)) % 8
 	var views: int = looks[a.kind].views
 	if views >= 2 and absf(s.y) > absf(s.x) * TURN_BIAS:
 		look.view = FRONT if s.y > 0.0 or views < 3 else BACK
@@ -774,6 +921,11 @@ func fish_materials() -> Array[ShaderMaterial]:
 func depth_of(a) -> float:
 	var look: Look = _looks.get(a)
 	return look.depth if look != null else -1.0
+
+
+## Whether animal `a` is a bird of the flocks (its species' `aloft`) not in the air: on the water it leaves a wake (FishSplashes).
+func floats(a) -> bool:
+	return not a.flying and looks.has(a.kind) and looks[a.kind].wings != null
 
 
 ## Where animal `a` breathes out (AirEffects): [its muzzle (world units, unsheared), the
@@ -1031,7 +1183,7 @@ func _on_gone(a) -> void:
 ## its height), so a sprite off the screen is not drawn; even about x, as the sprite
 ## is mirrored to face the other way, and about z (PixelView.shade_sprite).
 func _fit(a, sprite: MeshInstance3D) -> void:
-	_fit_sprite(sprite, looks[a.kind].mesh)
+	_fit_sprite(sprite, sprite.mesh)
 	_fitted[sprite] = sprite.position.y
 
 

@@ -229,6 +229,19 @@ static func _cell(n: int) -> Color:
 	return Color(0.0, 0.0, 2.0) if n < 0 else Color(0.0, (n + 0.5) / CELLS, 0.0)
 
 
+## A bird of a flock swimming (Creatures.floats) leaves its wake all the way it goes.
+func _wake_behind(a, view: Vector2) -> void:
+	if not a.moving or PixelView.screen_plane(a.pos).distance_to(view) > WAKE_REACH:
+		_wakes.erase(a)
+		return
+	var from: Vector3 = _wakes.get(a, a.pos)
+	var way := Vector2(a.pos.x - from.x, a.pos.z - from.z)
+	if not _wakes.has(a) or way.length() >= WAKE_STEP:
+		_wakes[a] = a.pos
+		if way != Vector2.ZERO:
+			wake(a.pos - Vector3(way.x, 0.0, way.y).normalized() * 0.4, way)
+
+
 ## The fish seen swimming right under the surface: each leaves a wake behind its tail now and then, and splashes as it dives
 ## away from someone.
 func _fish_by_the_surface() -> void:
@@ -238,6 +251,9 @@ func _fish_by_the_surface() -> void:
 	var view: Vector2 = game.view.cam_target
 	for a in creatures.wildlife.animals:
 		var deep: float = creatures.depth_of(a)
+		if creatures.floats(a):
+			_wake_behind(a, view)
+			continue
 		if deep <= 0.0 or deep > WAKE_DEEP or a.hop > 0.0 or not a.moving or PixelView.screen_plane(a.pos).distance_to(view) > WAKE_REACH:
 			_wakes.erase(a)
 		elif a.state == "flee":

@@ -1,4 +1,4 @@
-extends "res://src/shared/game/wildlife_run.gd"
+extends "res://src/shared/game/wildlife_flight.gd"
 ## Wildlife, what an animal senses and how its body goes: the fires that keep it off,
 ## whom it sees and cares about, its kin and the lead of its flock; walking, leaping,
 ## flying, climbing a tree and settling there, catching its prey, and the bodies pushing
@@ -131,7 +131,7 @@ func _lead(a: Animal) -> Animal:
 func _follow(a: Animal, spec: Dictionary, lead: Animal) -> void:
 	var at := lead.target + a.spot
 	if spec.flies:
-		if lead.flying or a.pos.distance_to(lead.pos) > FLOCK_GAP * (4.0 if spec.swims else 1.0):
+		if a.flock == null and (lead.flying or a.pos.distance_to(lead.pos) > FLOCK_GAP * (4.0 if spec.swims else 1.0)):
 			a.target = _settle(spec, at, lead.target.y > _floor(spec, lead.target.x, lead.target.z) + 0.3)
 			_lift_off(a)
 			return
@@ -484,6 +484,9 @@ func _leap(a: Animal, spec: Dictionary, want: Vector2, delta: float) -> void:
 ## units; it picks up speed and slows down to land (a hunter does not), and sits there
 ## once it gets there, in a crown, on the ground or on the water.
 func _fly(a: Animal, spec: Dictionary, delta: float) -> void:
+	if a.flock != null:
+		_fly_flock(a, spec, delta)
+		return
 	var speed: float = spec.speed * (1.0 if a.state == "flee" or a.state == "hunt" else 0.7)
 	if a.state == "hunt" and a.prey != null:
 		a.target = a.prey.pos
@@ -523,15 +526,6 @@ func _fly(a: Animal, spec: Dictionary, delta: float) -> void:
 		a.vel = Vector2.ZERO
 		a.perched = a.target.y > _floor(spec, a.pos.x, a.pos.z) + 0.3
 	_catch(a, spec)
-
-
-## The top of what is under x, z: the ground or a tree crown, in world units.
-func _canopy(x: float, z: float) -> float:
-	var top := ground(x, z)
-	var leaves: int = world.leaf_col(floori(x / CELL), floori(z / CELL))
-	if leaves != 0:
-		top = maxf(top, (WorldData.top_level(leaves) + 1) * CELL)
-	return top
 
 
 ## How near hunter `a` catches prey `b`: 0.7 world units, or as near as their bodies

@@ -968,6 +968,17 @@ const SCHEMAS := {
 		"eager": {"type": "float", "min": 0.1, "max": 5.0, "default": 1.0},
 		"speared": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.4},
 		"flight": {"type": "float", "min": 1.0, "default": 28.0},
+		# A bird of the flocks (`flocks` of `phenomena`): the picture it is drawn by in the air, sprites/creatures/<aloft>.png:
+		# rows for the way it goes on the screen (right, down right, down, up right, up; the others mirrored), then as many of
+		# its shadow from above; in each its `beats` wing beats, a glide and `brakes` beats of coming down with its feet out.
+		# `flap`: frames a second; `glides`: the share of the time it glides between its beats; `rank`: how far apart they
+		# keep in a wedge (world units).
+		"aloft": {"type": "string", "default": ""},
+		"beats": {"type": "int", "min": 1, "max": 32, "default": 8},
+		"brakes": {"type": "int", "min": 0, "max": 16, "default": 4},
+		"flap": {"type": "float", "min": 1.0, "max": 60.0, "default": 14.0},
+		"glides": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"rank": {"type": "float", "min": 0.2, "max": 8.0, "default": 1.1},
 		"tints": {"type": "list", "of": "color", "default": []},
 		# Its breeds by name, the wild one first: its picture has the views' rows once for each, one under
 		# another, and its live item (`trapped`) a picture for each, `<icon>_<breed>`. A tame one's young
@@ -1463,6 +1474,10 @@ const SCHEMAS := {
 		"runs": {"type": "list", "of": "ref:creatures", "soft": true, "default": [], "rel": "brings"},
 		"run_most": {"type": "int", "min": 0, "max": 64, "default": 24},
 		"shoal": {"type": "list", "of": "int", "len": 2, "min": 1, "default": [5, 8]},
+		"flocks": {"type": "list", "of": "ref:creatures", "soft": true, "default": [], "rel": "brings"},
+		"flies": {"type": "enum", "values": ["north", "south"], "default": "south"},
+		"flock_every": {"type": "float", "min": 5.0, "max": 3600.0, "default": 180.0},
+		"flock_lands": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.4},
 		"cover": {"type": "list", "of": "float", "len": 2, "min": 0.0, "max": 1.0, "default": [0.1, 0.97]},
 		"twos": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.6},
 		"tall": {"type": "bool", "default": false},

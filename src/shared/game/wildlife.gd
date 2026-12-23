@@ -59,6 +59,7 @@ func update(delta: float) -> void:
 		_plan_refill()
 	_refill_some(REFILL_MOST)
 	step_runs(delta)
+	step_flocks(delta)
 	_settle_timer += delta
 	if _settle_timer > SETTLE_EVERY:
 		_settle_timer = 0.0
@@ -147,7 +148,9 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		a.cause = "yard"
 		a.target = a.pos
 		return
-	if a.run != "" and a.hurt <= 0.0 and _run_on(a):
+	if a.flock != null and a.flying:
+		return
+	if a.run != "" and a.flock == null and a.hurt <= 0.0 and _run_on(a):
 		return
 	var sight: float = spec.sight
 	var threat_pos: Variant = null
@@ -333,7 +336,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		a.dip_to = lead.dip_to
 		return
 	if spec.flies:
-		if rng.randf() < FLY_CHANCE * (SWIM_FLY if spec.swims else 1.0):
+		if a.flock == null and rng.randf() < FLY_CHANCE * (SWIM_FLY if spec.swims else 1.0):
 			_take_off(a, spec, a.pos, spec.flight * CELL)
 			return
 		if not spec.ashore:

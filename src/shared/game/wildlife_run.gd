@@ -298,7 +298,7 @@ func _on_screen(p: Vector3, margin: float) -> bool:
 func _let_go(on: Array) -> bool:
 	var stay := false
 	for a in animals.duplicate():
-		if a.run == "" or a.owner >= 0:
+		if a.run == "" or a.owner >= 0 or a.flock != null:
 			continue
 		var over := not on.any(func(p: Array) -> bool: return p[0] == a.run)
 		if not a.near and ((over or a.at_top or a.down) and not _on_screen(a.pos, RUN_MARGIN) or not _near_people(a.pos, RUN_KEEP)):

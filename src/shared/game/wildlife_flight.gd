@@ -1,0 +1,351 @@
+extends "res://src/shared/game/wildlife_run.gd"
+## Wildlife, the flight of the flocks: the birds a rare phenomenon brings overhead (its record's `flocks`, Phenomena; geese,
+## cranes and swans going north in spring and south in autumn). While it runs, a wedge of them comes over each of the
+## people now and then from beyond their screen, goes over by a line that is no one's but its own and is gone. Some come
+## down: onto water near the way (a kind that swims) or onto open grass, rest there a while as any bird of their kind, and
+## rise together, when they have rested or when one of them takes fright, to go on their way. They are beside the numbers
+## of the land, as the fish of a run.
+
+## Seconds between two looks at whether a flock is due and which are to be let go.
+const FLOCK_LOOK := 1.0
+## A wedge starts so far from the one it goes over (world units), its line passes them no farther than FLOCK_ASIDE, and it
+## is gone past FLOCK_KEEP from everyone.
+const FLOCK_FROM := 46.0
+const FLOCK_ASIDE := 4.0
+const FLOCK_KEEP := 52.0
+## The way it goes differs from straight north or south by so much at most (radians).
+const FLOCK_SWAY := 0.5
+## How each bird stands to the one ahead of it: so far behind and so far aside, in lengths of its species' `rank`; how far
+## and how fast it drifts about that place.
+const RANK_DRIFT := 0.14
+## How high over the highest ground and crowns under it a wedge goes (world units), how far ahead it looks for them, and
+## how fast it rises and sinks to that height.
+const FLOCK_HIGH := 6.0
+const FLOCK_AHEAD: Array[float] = [0.0, 4.0, 8.0, 12.0]
+const FLOCK_RISE := 1.6
+## A bird comes down over the last so many units of its way, slowing to this share of its speed; over the last BRAKE_LEN it
+## brakes, its feet out, and over the last SKID_LEN they are on the ground or in the water and it all but stops. How far its
+## place is from the one it had in the wedge, at most, so they come down in no order.
+const DOWN_LEN := 17.0
+const DOWN_SLOW := 0.5
+const DOWN_CURVE := 1.35
+const BRAKE_LEN := 2.1
+const SKID_LEN := 1.1
+const SKID_SLOW := 0.16
+const DOWN_ASTRAY := 0.9
+## Water a flock comes down on lies this near the way of its wedge and has room for this many of FLOCK_SPOTS round it.
+const DOWN_NEAR := 13.0
+const DOWN_ROOM := 9
+const FLOCK_SPOTS := 12
+## It rests this long (seconds), by night till the morning.
+const FLOCK_REST := Vector2(150.0, 320.0)
+## Over the water a bird that brakes or runs to rise goes so high (its middle, world units): its feet are in it.
+const FEET_HIGH := 0.34
+## Rising: the birds start one after another within so many seconds, run so long on the water (a step or two on the
+## ground), climb so many world units a second and take so many seconds to come into the wedge; the flock starts at this
+## speed (world units a second) and gains so much of it a second.
+const RISE_SPREAD := 1.6
+const RISE_RUN := 1.15
+const RISE_STEP := 0.3
+const RISE_CLIMB := 1.5
+const RISE_TIME := 5.5
+const RISE_FROM := 1.4
+const RISE_GAIN := 1.1
+
+
+## A flock of one kind a phenomenon brought: a wedge on its way, one coming down, resting or rising.
+class Flock:
+	var run := ""
+	var kind := ""
+	## "pass", "down", "rest" or "up".
+	var state := "pass"
+	## Its leader's place over the ground, its way and the height it goes at (world units).
+	var at := Vector2.ZERO
+	var way := Vector2.UP
+	var high := 0.0
+	var speed := 0.0
+	## Its birds in the order of the wedge, and each one's place in it behind the leader (x aside, y back).
+	var birds: Array = []
+	var places: Array[Vector2] = []
+	## Where it comes down (world units), INF for one that goes over.
+	var to := Vector3.INF
+	var age := 0.0
+	## Seconds it rests yet.
+	var rest := 0.0
+	## World units its leader went since it rose.
+	var gone := 0.0
+
+
+var flocks: Array = []
+## Seconds till the next flock over each of the people, by their instance.
+var _due := {}
+var _flock_wait := 0.0
+
+
+## The flocks' step: each on its way, and once a FLOCK_LOOK those sent and let go.
+func step_flocks(delta: float) -> void:
+	for f: Flock in flocks:
+		_step_flock(f, delta)
+	_flock_wait -= delta
+	if _flock_wait > 0.0 or clock == null or not "calendar" in clock:
+		return
+	_flock_wait = FLOCK_LOOK
+	var on: Array = clock.calendar.running.filter(func(p: Array) -> bool: return not Phenomena.get_record(p[0]).get("flocks", []).is_empty())
+	for f: Flock in flocks.duplicate():
+		f.birds = f.birds.filter(func(a) -> bool: return not a.gone)
+		if f.birds.is_empty():
+			flocks.erase(f)
+		elif f.state == "pass" and not _near_people(Vector3(f.at.x, 0.0, f.at.y), FLOCK_KEEP):
+			for a in f.birds.duplicate():
+				_remove(a)
+			flocks.erase(f)
+	if on.is_empty():
+		_due.clear()
+		return
+	for p: Array in on:
+		var record := Phenomena.get_record(p[0])
+		for who in people:
+			var id: int = who.get_instance_id()
+			_due[id] = float(_due.get(id, rng.randf_range(0.1, 0.5) * record.flock_every)) - FLOCK_LOOK
+			if _due[id] <= 0.0:
+				_due[id] = record.flock_every * rng.randf_range(0.7, 1.3)
+				send_flock(record, who)
+
+
+## Sends a flock of phenomenon `record` over `who`; `kind` and `n` are drawn when not given, and whether it comes down.
+func send_flock(record: Dictionary, who, kind := "", n := 0, lands := -1) -> Flock:
+	var kinds: Array = record.flocks.filter(func(k: String) -> bool: return AiRules.SPECIES.has(k))
+	if kinds.is_empty():
+		return null
+	var f := Flock.new()
+	f.run = record.id
+	f.kind = kind if kind != "" else kinds[rng.randi() % kinds.size()]
+	var spec: Dictionary = AiRules.SPECIES[f.kind]
+	var size: Array = spec.flock
+	if n <= 0:
+		n = rng.randi_range(size[0], size[1])
+	f.way = (Vector2.UP if record.flies == "north" else Vector2.DOWN).rotated(rng.randf_range(-FLOCK_SWAY, FLOCK_SWAY))
+	f.speed = spec.speed
+	var over := Vector2(who.position.x, who.position.z)
+	var aside := Vector2(-f.way.y, f.way.x) * rng.randf_range(-FLOCK_ASIDE, FLOCK_ASIDE)
+	f.at = over + aside - f.way * FLOCK_FROM
+	f.high = _over_ground(f) + FLOCK_HIGH
+	if lands != 0 and (lands > 0 or rng.randf() < record.flock_lands):
+		f.to = _down_spot(spec, over + aside, f.way)
+	f.places = wedge(n, spec.rank, rng.randi())
+	for i in n:
+		var p := _in_rank(f, i)
+		var a := _add(f.kind, p)
+		a.run = record.id
+		a.flock = f
+		a.flying = true
+		a.near = false
+		a.state = "wedge"
+		a.away = rng.randf() * FAR_STEP
+		f.birds.append(a)
+	flocks.append(f)
+	return f
+
+
+## The places of `n` birds in a wedge behind its leader, who is the first (x aside, y back): turn about on its two arms, one
+## of them longer now and then, `rank` world units apart.
+static func wedge(n: int, rank: float, seed_value: int) -> Array[Vector2]:
+	var out: Array[Vector2] = [Vector2.ZERO]
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_value
+	var arms := [0, 0]
+	# How many more birds the longer arm has.
+	var longer := r.randi_range(0, maxi(0, n / 4))
+	var first := r.randi() % 2
+	for i in range(1, n):
+		var side := (i + first) % 2 if i < n - longer else first
+		arms[side] += 1
+		var k: int = arms[side]
+		out.append(Vector2((-1.0 if side == 0 else 1.0) * k * rank * 1.05, k * rank) + Vector2(r.randf_range(-0.1, 0.1), r.randf_range(-0.12, 0.12)) * rank)
+	return out
+
+
+## The highest ground or crown under flock `f` and ahead of it, in world units.
+func _over_ground(f: Flock) -> float:
+	var top := 0.0
+	for d: float in FLOCK_AHEAD:
+		var p := f.at + f.way * d
+		if world.chunk_at(floori(p.x / CELL), floori(p.y / CELL)) != null:
+			top = maxf(top, _canopy(p.x, p.y))
+	return top if top > 0.0 else f.high - FLOCK_HIGH if f.high > 0.0 else people[0].position.y if not people.is_empty() else 0.0
+
+
+## Where bird `i` of flock `f` flies now: its place in the wedge and a slow drift about it.
+func _in_rank(f: Flock, i: int) -> Vector3:
+	var place: Vector2 = f.places[i]
+	var t := f.age
+	var drift := Vector2(sin(t * 0.7 + i * 2.1), sin(t * 0.53 + i * 1.3)) * RANK_DRIFT
+	place += drift
+	var p := f.at + Vector2(-f.way.y, f.way.x) * place.x - f.way * place.y
+	return Vector3(p.x, f.high + sin(t * 0.61 + i * 0.9) * RANK_DRIFT, p.y)
+
+
+## A step of flock `f`: its leader goes on over the ground; one that comes down begins to when its leader is near the
+## place; one that rested long enough, or of which one took fright, rises.
+func _step_flock(f: Flock, delta: float) -> void:
+	f.age += delta
+	if f.state == "rest":
+		f.rest -= delta
+		var scared := f.birds.any(func(a) -> bool: return a.flying or a.state == "flee")
+		if scared or f.rest <= 0.0 and _daylight > 0.4:
+			_rise_flock(f, scared)
+		return
+	if f.state == "up":
+		f.speed = move_toward(f.speed, AiRules.SPECIES[f.kind].speed, delta * RISE_GAIN)
+		for a in f.birds:
+			if not a.flying and f.age >= a.leap_time:
+				a.flying = true
+				a.leap_from = a.pos
+				a.leap_far = f.gone
+	f.gone += f.speed * delta
+	f.at += f.way * f.speed * delta
+	f.high = move_toward(f.high, _over_ground(f) + FLOCK_HIGH, FLOCK_RISE * delta)
+	if f.state == "pass" and f.to.is_finite():
+		if (Vector2(f.to.x, f.to.z) - f.at).dot(f.way) < DOWN_LEN:
+			_bring_down(f)
+	elif f.state == "down" and not f.birds.any(func(a) -> bool: return a.flying):
+		f.state = "rest"
+		f.rest = rng.randf_range(FLOCK_REST.x, FLOCK_REST.y)
+	elif f.state == "up" and f.age > RISE_TIME + RISE_SPREAD + 0.5:
+		f.state = "pass"
+
+
+## Open water, or open grass for a kind that does not swim, near the way `way` through `over` where a flock of species
+## `spec` can come down; INF where there is none.
+func _down_spot(spec: Dictionary, over: Vector2, way: Vector2) -> Vector3:
+	var best := Vector3.INF
+	var best_room := DOWN_ROOM - 1
+	for i in 40:
+		var p := over + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * DOWN_NEAR
+		var room := 0
+		for k in FLOCK_SPOTS:
+			var q := p + Vector2.from_angle(TAU * k / FLOCK_SPOTS) * (1.4 if k % 2 == 0 else 2.8)
+			room += 1 if _can_rest(spec, q) else 0
+		if room > best_room:
+			best_room = room
+			best = Vector3(p.x, _floor(spec, p.x, p.y), p.y)
+	return best
+
+
+## Whether a bird of species `spec` can come down at `p`: water with room under it for one that swims, else open ground.
+func _can_rest(spec: Dictionary, p: Vector2) -> bool:
+	var x := floori(p.x / CELL)
+	var z := floori(p.y / CELL)
+	if world.chunk_at(x, z) == null or world.frozen_at(x, z):
+		return false
+	if spec.swims:
+		return water_top(p.x, p.y) > -INF and water_room(p.x, p.y) >= CELL * 0.8
+	var y: int = world.surface_y(x, z)
+	return y > 0 and world.leaf_col(x, z) >> y == 0
+
+
+## Flock `f` breaks its wedge to come down: each bird is given a place of its own on the water round the flock's, nearer
+## it than in the wedge.
+func _bring_down(f: Flock) -> void:
+	f.state = "down"
+	var spec: Dictionary = AiRules.SPECIES[f.kind]
+	for i in f.birds.size():
+		var a = f.birds[i]
+		var place: Vector2 = f.places[i] * 0.66 + Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * DOWN_ASTRAY
+		var want := Vector2(f.to.x, f.to.z) + Vector2(-f.way.y, f.way.x) * place.x - f.way * place.y
+		var spot := want
+		for k in 24:
+			if _can_rest(spec, spot):
+				break
+			spot = want.lerp(Vector2(f.to.x, f.to.z), minf(1.0, k / 12.0)) + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.3, 2.2)
+		a.target = Vector3(spot.x, _floor(spec, spot.x, spot.y), spot.y)
+		a.from = Vector3.INF
+
+
+## Bird `a` of flock `f` a step on in the air: in its place in the wedge, on its way down, or up into the wedge again.
+func _fly_flock(a: Animal, spec: Dictionary, delta: float) -> void:
+	var f: Flock = a.flock
+	var i := f.birds.find(a)
+	if i < 0 or f.state == "rest":
+		return
+	if f.state == "down" and _glide_down(a, f, spec, delta):
+		return
+	var to := _in_rank(f, i)
+	a.state = "wedge"
+	if f.state == "up":
+		# Up from where it rested: a run with its wings beating, then a climb, and the wedge gathers round it.
+		var since := f.age - a.leap_time
+		var on_foot := RISE_RUN if spec.swims else RISE_STEP
+		var from: Vector3 = a.leap_from + Vector3(f.way.x, 0.0, f.way.y) * (f.gone - a.leap_far)
+		from.y = maxf(a.leap_from.y, _floor(spec, from.x, from.z)) + FEET_HIGH + maxf(0.0, since - on_foot) * RISE_CLIMB
+		if since < on_foot:
+			a.state = "patter"
+			to = from
+		else:
+			var k := smoothstep(0.0, 1.0, clampf((since - on_foot) / (RISE_TIME - on_foot), 0.0, 1.0))
+			to = from.lerp(to, k)
+	a.vel = f.way * f.speed
+	a.pos = to
+	a.moving = true
+	if absf(f.way.x) > 0.1:
+		a.facing = signf(f.way.x)
+
+
+## Bird `a` of flock `f`, which comes down: straight to its place, lower and slower as it nears, its feet out at the end.
+## False while it is still far from it and keeps its rank.
+func _glide_down(a: Animal, f: Flock, spec: Dictionary, delta: float) -> bool:
+	var to := Vector2(a.target.x - a.pos.x, a.target.z - a.pos.z)
+	var d := to.length()
+	if a.from == Vector3.INF:
+		if d > DOWN_LEN:
+			return false
+		a.from = a.pos
+		a.leap_far = d
+	var part := clampf(d / maxf(a.leap_far, 0.1), 0.0, 1.0)
+	var pace := f.speed * lerpf(DOWN_SLOW, 1.0, smoothstep(0.0, 0.5, part)) * lerpf(SKID_SLOW / DOWN_SLOW, 1.0, minf(d / SKID_LEN, 1.0))
+	var step := minf(d, pace * delta)
+	if d > 0.001:
+		a.vel = to / d * pace
+		a.pos.x += to.x / d * step
+		a.pos.z += to.y / d * step
+	var air := clampf((d - SKID_LEN) / maxf(a.leap_far - SKID_LEN, 0.1), 0.0, 1.0)
+	a.pos.y = a.target.y + FEET_HIGH + (a.from.y - a.target.y - FEET_HIGH) * pow(air, DOWN_CURVE)
+	a.state = "brake" if d < BRAKE_LEN else "glide"
+	a.moving = true
+	if absf(a.vel.x) > 0.3:
+		a.facing = signf(a.vel.x)
+	if d - step < 0.02:
+		a.pos = a.target
+		a.flying = false
+		a.state = "wander"
+		a.home = a.pos
+		# On a little the way it came, each its own, then it is about its own business.
+		a.idle = 0.0
+		a.target = a.pos + Vector3(a.vel.x, 0.0, a.vel.y).normalized().rotated(Vector3.UP, rng.randf_range(-1.0, 1.0)) * rng.randf_range(0.7, 2.4)
+		a.lead = f.birds[0] if f.birds[0] != a else null
+		a.spot = a.pos - Vector3(f.to.x, a.pos.y, f.to.z)
+	return true
+
+
+## Flock `f` rises from where it rests, all of it: in a fright at once, else one bird after another.
+func _rise_flock(f: Flock, scared: bool) -> void:
+	f.state = "up"
+	f.age = 0.0
+	f.to = Vector3.INF
+	var middle := Vector2.ZERO
+	var low := INF
+	for a in f.birds:
+		middle += Vector2(a.pos.x, a.pos.z) / f.birds.size()
+		low = minf(low, a.pos.y)
+	f.at = middle + f.way * 2.0
+	f.high = low + 1.0
+	f.speed = RISE_FROM
+	f.gone = 0.0
+	var spec: Dictionary = AiRules.SPECIES[f.kind]
+	f.places = wedge(f.birds.size(), spec.rank, rng.randi())
+	for a in f.birds:
+		a.lead = null
+		a.leap_from = a.pos
+		# The one that took fright (it is `flying` already) goes first.
+		a.leap_time = 0.0 if a.flying else rng.randf_range(0.0, RISE_SPREAD * (0.4 if scared else 1.0))
+		a.flying = false
