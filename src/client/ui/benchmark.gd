@@ -848,6 +848,9 @@ func _apply(c: Dictionary) -> bool:
 	if c.has("crater"):
 		# The blue fires of a crater's rim burning round the player (Effects.hold_crater).
 		game.effects.hold_crater(game.player.position)
+	if c.has("way_back"):
+		# The light and the sparks of the first minutes after a death held on (Sky.hold_way_back), the sack off to the north-east.
+		game.sky.hold_way_back(game.player.position + Vector3(40.0, 0.0, -30.0))
 	if c.has("dust"):
 		# The diamond dust of a hard frost held on (Sky.dust_pin): the specks drifting in the air (Effects.diamond).
 		game.sky.dust_pin = c.dust
@@ -869,6 +872,9 @@ func _apply(c: Dictionary) -> bool:
 		# in silence.
 		_card = CardViewer.new(Cards.ALL[0].id, Cards.GRADES.size() - 1, 1 if c.get("made", false) else 0)
 		game.hud.add_child(_card)
+	if c.get("pins", false):
+		# The pins over the chests (ChestMarks) over every thing of the place.
+		game.hud.hold_pins(true)
 	if c.has("leave_out"):
 		# The novelties of the case taken out of the drawing as if gone (Props.leave_out), the world keeping them.
 		game.props.leave_out(game.placed, c.leave_out, game.player.position, NOVELTIES_REACH, true)
@@ -1033,6 +1039,8 @@ func _undo(c: Dictionary) -> void:
 		game.effects.hold_steam(-1.0)
 	if c.has("crater"):
 		game.effects.hold_crater(Vector3.INF)
+	if c.has("way_back"):
+		game.sky.hold_way_back(Vector3.INF)
 	if c.has("dust"):
 		game.sky.dust_pin = -1.0
 		game.sky.slow_now = true
@@ -1043,6 +1051,8 @@ func _undo(c: Dictionary) -> void:
 	if _card != null:
 		_card.close()
 		_card = null
+	if c.get("pins", false):
+		game.hud.hold_pins(false)
 	if c.has("leave_out"):
 		game.props.leave_out(game.placed, c.leave_out, game.player.position, NOVELTIES_REACH, false)
 	if _vsync >= 0:

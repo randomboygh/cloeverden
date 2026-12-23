@@ -93,17 +93,29 @@ static func _fill(group: VBoxContainer, g: Array) -> void:
 	while row.get_child_count() < wells.size():
 		row.add_child(_well())
 	for j in row.get_child_count():
-		var well: PanelContainer = row.get_child(j)
-		well.visible = j < wells.size()
-		if well.visible:
-			var w: Array = wells[j]
-			var line := well.get_child(0)
-			line.get_child(0).texture = w[0]
-			var label: Label = line.get_child(1)
-			label.text = w[1]
-			label.visible = w[1] != ""
-			label.add_theme_color_override("font_color", UiStyle.DANGER if w[2] else UiStyle.INK)
-			well.tooltip_text = w[3]
+		row.get_child(j).visible = j < wells.size()
+		if j < wells.size():
+			_show(row.get_child(j), wells[j])
+
+
+## Well `well` (see _well) showing `w`: [picture, letters, short, tooltip].
+static func _show(well: PanelContainer, w: Array) -> void:
+	var line := well.get_child(0)
+	line.get_child(0).texture = w[0]
+	# A thing not known yet has no picture: its «?» stands alone.
+	line.get_child(0).visible = w[1] != "?"
+	var label: Label = line.get_child(1)
+	label.text = w[1]
+	label.visible = w[1] != ""
+	label.add_theme_color_override("font_color", UiStyle.DANGER if w[2] else UiStyle.INK)
+	well.tooltip_text = w[3]
+
+
+## One well by itself showing `w` (see show_groups): it stands beside words about it.
+static func well(w: Array) -> PanelContainer:
+	var out := _well()
+	_show(out, w)
+	return out
 
 
 ## A group: its caption over wells that wrap into lines.
@@ -157,8 +169,9 @@ const NEW := -(1 << 30)
 ## how long food keeps and how fresh a stack is (`fresh` 0..1, below 0 for one made new).
 ## What a weapon shoots, with `ammo` of it in the bag (-1: not counted, a recipe).
 ## The stack's quality `q` (below 0 for a recipe: not shown; a collectible card has its grade instead) and what it does
-## to food, warmth, a tool's swing and its swings (Quality); beside it who made it, `maker` ("" none, Marks).
-static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, burn_left := 1.0, fresh := -1.0, ammo := -1, q := -1, maker := "") -> Array:
+## to food, warmth, a tool's swing and its swings (Quality); beside it who made it, `maker` ("" none, Marks); `ground`
+## strokes of it a whetstone has ground off (Inventory.ground_of).
+static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, burn_left := 1.0, fresh := -1.0, ammo := -1, q := -1, maker := "", ground := 0) -> Array:
 	var it := Items.get_item(id)
 	var k := Quality.lasts(q) if q >= 0 else 1.0
 	var groups := [["[weight]", [[ItemIcons.picture("weight"), Lang.f("[kg]", [(weight if weight >= 0.0 else Items.weight(id) * count)]), false, "[weight]"]]]]
@@ -279,15 +292,18 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		groups.append(["[light]", [[UiStyle.icon("sun"), str(snappedf(it.worn_light, 0.1)), false, "[glows_worn_cells]"]]])
 	var d: int = Quality.durability(it.get("durability", 0), q) if q >= 0 else it.get("durability", 0)
 	if d > 0:
+		# A whetstone lasts so many sharpenings, not strokes.
+		var tip := Lang.t("[durability_strokes_until_it_breaks]" if it.get("sharpens", []).is_empty() else "[durability_sharpenings_until_it_breaks]")
 		if worn == NEW:
-			groups.append(["[durability]", [[UiStyle.icon("shield"), str(d), false, "[durability_strokes_until_it_breaks]"]]])
+			groups.append(["[durability]", [[UiStyle.icon("shield"), str(d), false, tip]]])
 		else:
-			var left := maxi(0, d - worn)
-			var tip := Lang.t("[durability_strokes_until_it_breaks]")
+			var left := maxi(0, d - ground - worn)
 			if worn < 0:
 				tip += Lang.f("[strokes_held_back_by_a]", [-worn])
-			groups.append(["[durability]", [[UiStyle.icon("shield"), "%d/%d" % [left, d], float(left) / d < 0.25,
-				tip]]])
+			var chips := [[UiStyle.icon("shield"), "%d/%d" % [left, d - ground], float(left) / d < 0.25, tip]]
+			if ground > 0:
+				chips.append([UiStyle.icon("act_sharpen"), "-%d" % ground, false, Lang.f("[strokes_ground_off]", [ground, d])])
+			groups.append(["[durability]", chips])
 	return groups
 
 

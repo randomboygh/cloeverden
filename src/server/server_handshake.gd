@@ -199,9 +199,11 @@ func _enter(peer: Peer, msg: Array) -> void:
 		var record: Dictionary = store.read_player(key) if store != null else {}
 		a = Account.new()
 		a.key = key
+		var own: bool = store != null and store.is_own(key)
 		if record.is_empty():
-			a.id = next_id
-			if not moved_keys.has(key):
+			# The one whose world it is has their number before they come (OwnPlayer).
+			a.id = int(store.own.id) if own else next_id
+			if not moved_keys.has(key) and not own:
 				_new_at.get_or_add(_where(peer.address), []).append(_now())
 		else:
 			a.id = int(record.id)
@@ -231,9 +233,8 @@ func _enter(peer: Peer, msg: Array) -> void:
 		if a.link.who.looks.is_empty():
 			a.link.who.looks = Looks.picked(args[2])
 		a.link.who.find_home(session.placed, world_info.spawn)
-		if role_of(a.key) == ROLE_OWNER:
-			session.own(a.id)
 		session.teams.seen(a.id, a.name)
+		session.territory.seen(a.id, a.name)
 		accounts[a.key] = a
 		if not wild:
 			wild = true
@@ -285,9 +286,11 @@ func _may_tell(address: String, now: float) -> bool:
 
 ## A player who was here before the devices' keys comes in with one for the first time: their
 ## character, and what `access` says of them, go over to it from the old keys they show (`hidden`,
-## OldKeys; looked through once a connection).
+## OldKeys; looked through once a connection). The one whose world it is has their character by now (OwnPlayer): the
+## lists alone go over.
 func _come_over(peer: Peer, hidden: PackedByteArray) -> void:
-	if store == null or hidden.is_empty() or peer.old_seen or accounts.has(peer.key) or store.has_player(peer.key):
+	if store == null or hidden.is_empty() or peer.old_seen or accounts.has(peer.key) \
+			or store.has_player(peer.key) and not store.is_own(peer.key):
 		return
 	peer.old_seen = true
 	var names := {}
@@ -311,7 +314,7 @@ func _come_over(peer: Peer, hidden: PackedByteArray) -> void:
 		if access.listed_keys[name] in old:
 			access.listed_keys[name] = peer.key
 	_save_access()
-	if store.come_over(old, peer.key):
+	if not store.has_player(peer.key) and store.come_over(old, peer.key):
 		_say("%s: the character goes over from an old key to the device's" % peer.name)
 
 ## Why the player of `key` who goes by `name` is not let in from `address`, the password they gave

@@ -52,7 +52,9 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   place's picture (`PlaceMarks.PICTURES`) and its name under it from `NAME_ZOOM`, on the minimap the picture alone;
   `Hud._on_places` tells each new one in a toast with the quiet sound `discovery`; a tap on one's pin opens the
   marker's window without the pictures: a name and a colour of `Markers.COLORS` given (`Markers.place_edits`) and the
-  bin, «Hide the place», which takes it off the maps for good (`Markers.hidden`), all saved with the markers. Names and lines that would cover one already
+  bin, «Hide the place», which takes it off the maps for good (`Markers.hidden`), all saved with the markers. One's own sack
+  has «Ваш мешок · 103 м» under it (`draw_sack_words`), and a tap on it opens its window (`_show_sack`): how far, for how
+  long it lies, whether its mark stands on the screen ([hud.md](hud.md), `SackMarks`). Names and lines that would cover one already
   drawn are left out (`taken`). While a rare phenomenon runs, its mark (`PlaceMarks.running`, a pink pin, on the minimap the flower
   alone) stands on the lands it comes to that the player has been in (`Knowledge.lands`), and `Hud._tell_phenomena` tells its news
   once ([phenomena.md](../phenomena.md)).
@@ -232,7 +234,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   for the lit edges, which bump `version`. `Hud.catch_light` redraws the shown parts of the game's layers when `version`
   changes (~50 controls, ~0.15 ms on a PC, a few times a game hour and at a camera turn) and a few frames after a HUD part
   is shown or hidden.
-- Shared: `src/client/common/ui_style.gd` (it extends `common/ui_icons.gd`, the drawings of the icons, `ICONS`; panels, frames, buttons, the font; `accent(b)` — the amber «press» button, `arm` /
+- Shared: `src/client/common/ui_style.gd` (it extends `common/ui_icons.gd`, the icons the menu's own scene draws, and reads all others from `common/ui_icons_later.gd` (`LATER`); panels, frames, buttons, the font; `accent(b)` — the amber «press» button, `arm` /
   `succeed` — red and green, `well()` — the shared sunken frame of text), `item_icons.gd` (item pictures
   `icons/<icon>.png` 12×12 and the icons of `assets/ui/`, among them the bare hands, `hand` (the right one) and
   `hand_left`, and the grey pictures of the character's empty slots, `slot_<place>`, shown faint; the path of an item's picture is looked up on disk

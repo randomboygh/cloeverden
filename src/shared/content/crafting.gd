@@ -265,6 +265,16 @@ static func group_count(r: Dictionary, g: String, inv) -> int:
 	return n
 
 
+## The things recipe `r` uses up: item ids, then GROUP + the word of each group of its `any`.
+static func takes(r: Dictionary) -> Array:
+	return r.needs.keys() + r.get("any", {}).keys().map(func(g: String) -> String: return GROUP + g)
+
+
+## The items that do for a thing a recipe asks for (see takes): the item itself, or all of the group.
+static func items_for(key: String) -> Array:
+	return Items.in_group(key.trim_prefix(GROUP)) if key.begins_with(GROUP) else [key]
+
+
 ## The name of a thing a recipe asks for (an item id, or GROUP + a group's word) for the player: the
 ## item's title or the group's (Items.group_title).
 static func need_title(key: String) -> String:

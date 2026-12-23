@@ -105,7 +105,7 @@ func _test_articles() -> void:
 	var was := Lang.code
 	for r: Dictionary in needed:
 		_check(r.hint_at in Knowledge.EVENTS and r.opens in ["start", r.hint_at], "%s can be read when it is needed" % r.id)
-		_check(ItemIcons.UI.has(r.icon) or UiStyle.ICONS.has(r.icon), "%s has a picture: «%s»" % [r.id, r.icon])
+		_check(ItemIcons.UI.has(r.icon) or UiStyle.has_icon(r.icon), "%s has a picture: «%s»" % [r.id, r.icon])
 		for code: String in ["en", "ru"]:
 			Lang.use(code)
 			_check(Lang.t(r.hint) != r.hint and Lang.t(r.advice) != r.advice, "%s: %s has its words" % [code, r.id])

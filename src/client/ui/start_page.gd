@@ -238,6 +238,6 @@ static func land(rec: Dictionary) -> Texture2D:
 	return ImageTexture.create_from_image(plain)
 
 
-## The picture `name` of the interface: of UiStyle.ICONS, else one of its files.
+## The picture `name` of the interface: an icon of UiStyle, else one of its files.
 static func picture(name: String) -> Texture2D:
-	return UiStyle.icon(name) if UiStyle.ICONS.has(name) else ItemIcons.picture(name)
+	return UiStyle.icon(name) if UiStyle.has_icon(name) else ItemIcons.picture(name)

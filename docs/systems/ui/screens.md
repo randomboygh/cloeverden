@@ -59,7 +59,8 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   in one scroll inset as the settings' rows (the bar only when they do not fit), the window as tall as its longest tab (`Kit.window_tall`
   at most), the buttons flush under the scroll, so a phone on its side keeps «Connect» and «Back» on the screen; with the keyboard up
   the panel goes to the top; the link `?server=` opens it with the address, a failed login — again with the
-  reason), `host_screen.gd` («Create a server» on PC, four tabs `TabRow.tabs`: «Character» — the host's `character_page.gd`; «World» — «New world…» (opens
+  reason), `host_screen.gd` («Create a server» on PC, four tabs `TabRow.tabs`: «Character» — the host's `character_page.gd`, in a world played before the
+  character the host goes in as («Who goes on?» below); «World» — «New world…» (opens
   `world_setup.gd` over it without «Character» (`with_character` false, titled «New world»), its button «Choose this world»; the world set up comes first in
   the list and the server makes it with its mods on start, over a save of its seed only after the setup's
   second tap) over the saved worlds, a button each; «Settings» —
@@ -69,17 +70,24 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   everything, with a line on what that means (`_build_death`, its words `ServerWords.LOSSES`; until a server was first set up the host's own
   setting), PvP, damage in
   combat, the newcomer's shield, the peaceful circle, the protection after a death, how long combat lasts, land (lands first, per level, reach, levels, when
-  abandoned, the step and kind of decay), «Defaults» (two touches); the values from `user://server.cfg`
+  abandoned, the step and kind of decay; how long a home stands, how many posts a newcomer may set and how many skill levels give one
+  more), «Defaults» (two touches); the values from `user://server.cfg`
   (`LocalHost.server_settings`), a file value not in the list is put into the list; «Server», the last tab — a name, a
   password, the message of the day (`motd_field.gd`, `MotdField`: a `Kit.text_box`, its letters counted, told when the box
   lets the keys go; while the server runs it stands first in «Settings»), «Access from the internet» (С7, the cloudflared tunnel) and «Start the server» (on this tab only) →
   `ServerLink.host_server`; the window stands as tall as its longest tab on every tab (a tab no longer changes its height); while it runs — the port and players, the home network's addresses, the tabs
-  «Server», «Settings» and «Access»; «Server»: «Copy the address», «From the internet:» (the tunnel's address, «still
+  «Server», «Settings», «Access» and «Fights»; «Server»: «Copy the address», «From the internet:» (the tunnel's address, «still
   starting…» or why not) and «Copy the link», players with «Kick» and «Ban» (two touches), the log (12 lines) and the
   command field; «Settings»: the same rows as before it starts, each change made at once
   (`ServerMain.apply_settings`, the port faded until a restart; «Cheats» by the command `cheats`, with a switch for each player while
   it is «chosen players»), the sections parted by `Kit.section`; «Access»: «Whitelist only», the list with «Remove» and the field «Add», the banned with
-  «Unban» and the field «Ban» (the same commands `whitelist`, `ban`, `unban`, `Server.access`); under all
+  «Unban» and the field «Ban» (the same commands `whitelist`, `ban`, `unban`, `Server.access`); «Fights» (`fights_page.gd`,
+  `FightsPage`; the user's pick 2026-12-23): a table of the players, those in the world first — killed, died, the share of
+  blows that met, a sign by the name where some number is out of the ordinary ([ANTI_CHEAT.md](../../security/ANTI_CHEAT.md)) — a
+  row tapped opens all their numbers in words and leaves only their deaths under the table; then who killed whom, by days,
+  the newest first: the weapon's picture between the two names, the time, which in a row in the accent colour, with what, on
+  whose land and where (X, Y); «Show more» adds rows; from the server's journal
+  ([respawn-pvp.md](../territory/respawn-pvp.md)), looked at again with the rest of the window; under all
   «Play», «Stop the server» (two touches), «Back»; the same window is the «Server» item in the pause menu;
   taller than the screen — it scrolls, the bar does not cover the rows, `UiStyle.bar_room`; the rows inset as the settings', `UiStyle.inset_room`), `world_setup.gd`
   («New game», two tabs: «Character» — `character_page.gd`, as large as «World», the figure where the map is: the map in the figure's frame
@@ -117,6 +125,21 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   skin, eyes, face, on the face; kept on the device, `ServerList.player_looks`; up and down pick a row,
   `CharacterPage.key`). A new character takes them, one met again keeps its own. Shots `ui-setup-character`,
   `ui-setup-looks`, and the looks in the world `people-looks`.
+- «Who goes on?» (`continue_as.gd`, `ContinueAs`; the user's pick 2026-12-22, decision 245): asked once of a world that holds
+  two characters of the player's, one played alone and one of its server ([../network/identity.md](../network/identity.md)
+  «The world's own character»), before the world is loaded (`MenuPages.play` → `ContinueAs.ask`; `SaveGame.two_characters`
+  says when) or its server is made (`HostScreen._start`, over the hidden window). A card for each, side by side: the figure in its
+  looks and clothes, turned as everywhere, its button and what tells the two apart: skills, days lived, the bag, when it was
+  played (words with no room beside their caption go on under it, `SavedCharacter.rows`). The one played last is lit; a tap
+  lights one, a second tap, Enter or «Continue» goes on as it: `OwnPlayer.choose`, then the scene starts again and the world
+  opens with its record. «Back» changes nothing. Upright a card's figure stands over its words, on a wide screen beside them.
+  A world asked for in the menu's own scene asks once the rest of the game is loaded. A folder that came from another device
+  may hold somebody else's character: the note says so.
+- What a window shows of a character without its world is `saved_character.gd` (`SavedCharacter`: the figure dressed by the
+  record, the rows): «Who goes on?», «Load a game» and «Character» of «Create a server», which shows the character the chosen
+  world keeps for the host and what it has in place of the looks (`CharacterPage.show_saved`), or that the game will ask. The
+  name stays a field: it is how the others see the player. Shots `ui-continue-as`, `ui-main-menu-host-own`,
+  `ui-main-menu-host-two`; save_test `_who_goes_on`.
 - «Editors» (`MenuPages.EDITORS`, the user's ask 2026-12-22; before that one button «Editor» here and in the pause menu): a
   button for each editor that needs no world, each a full window over the menu (`src/client/ui/editor/`, compiled when first
   opened, a signal `closed`, `MenuPages.open_editor`), the page back when it closes. The menu opens over a running world

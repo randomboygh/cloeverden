@@ -1,7 +1,7 @@
 # Respawn, PvP, abandoned land (Т4–Т6)
 
 Part of [Teams and territory](../territory.md). Respawn at the team's campfires, PvP, the peaceful circle round the
-start, the decay of abandoned land.
+start, duels, the host's journal of fights, the decay of abandoned land.
 
 **How it is built (Т4: respawn at the team's campfires, leaving the game)**
 - A campfire placed from the bag remembers who placed it: `by` of the `Placed` record (the player's number, 0
@@ -136,6 +136,29 @@ start, the decay of abandoned land.
   `duel-film-lost` (run with `--fixed-fps 20`: the countdown, blows each way and «Победа!» or «Поражение», a
   frame each 1/20 s of the duel's clock). Test: `save_test` `_run_duel_hud`.
 
+**How it is built (the host's journal of fights, queues 2щ item 5 and 2э item 4, decisions 243 and 244)**
+- `src/shared/game/fight_log.gd` (`Session.fight_log`, `FightLog`) listens to `Fights`: `hit` (a blow or a shot met a player,
+  with the weapon's id, "" a bare hand; never in a duel) and `missed`. A miss is one at a player whom the one striking may
+  hit (`ActionsFight._note_missed`): a shot that met nobody, going past them (`Fights.on_line` with `SHOT_GRACE`), or a
+  press with a weapon in hand (`miss`) while the one pressing is in a fight (the tag) and can swing, and the other stands
+  before them at most `MISS_BY` 1 unit out of a blow's reach. A swing at the air, a beast or a target is none.
+- A death (`fell`, from `Session.step_players`) is told as a kill by the last player whose blow met the dead one, if they
+  have played no longer than a fight's tag since (`Fights.tag_time`); what they died of when it was not the blow itself (a
+  fall, fire, water, a beast: `cause`) stands beside the weapon. Deaths of one player by another go on in a row (`n`, since
+  `from`) until the dead one kills the killer, somebody else kills them, or `ROW_TIME` 24 h pass.
+- `deaths`, the last `KEPT` 200: when, who, whom, the weapon, the cause, the cell, whose land, which in a row. `counts`, a
+  line for each of the `PLAYERS` 200 seen last: `killed`, `died`, `hit`, `missed`; `steps`, the steps refused
+  (`Player.refused_moves`), and `pace`, the requests that came too fast; `work` and `time`, the seconds of the server's work
+  their requests took and of their being in the world (`Server._note_fighters` adds these and the steps every `NOTED_EVERY`
+  5 s). The numbers hint where to look and prove nothing: nothing is done to anyone by them
+  ([ANTI_CHEAT.md](../../security/ANTI_CHEAT.md)).
+- Two parts of a server's `world.json`, `kills` and `fighters` (`Session.SERVER_PARTS`): the counts change at every save, the
+  deaths seldom, and each part is made into text only when it changed.
+- Only the host sees it: the tab «Fights» of the running server's window (`src/client/ui/fights_page.gd`, `FightsPage`,
+  [screens.md](../ui/screens.md)) and the commands `kills [who]` and `stats [who]`
+  ([COMMAND_PERMISSIONS.md](../../security/COMMAND_PERMISSIONS.md)). No event carries it to a player's game.
+  Shot `host-fights`.
+
 **How it is built (Т6: abandoned land)**
 - `Territory.time` — the seconds the world has worked (the server's ticks: `Session.step_things` passes `step`
   and seconds), stored with the land. A claim has `seen` — when someone of the owner's team last stood on it
@@ -148,6 +171,19 @@ start, the decay of abandoned land.
   the step `DECAY_STAGES` (3) the claim goes with all its plots — no-man's land; the post stays, anyone can
   take it (a press on it: «A boundary post without land…»). If someone of the team stood on the claim — the
   guard returns at once (the caption «The territory is under guard again»), the lost plots are painted anew.
+- A home is guarded longer (backlog 2ю item 8, decision 245: a server that runs all day opened a house to strangers in
+  three days without its owners and had it nobody's in five). A player's home is the claim, theirs or of their team, with
+  the last bed they set down (`Territory.find_homes`, once in `HOMES_EVERY` 1 s over `Placed.beds`: any `bedding` but a
+  tent, as for coming back to life; a campfire makes none; a bed off their land is passed over, so a night in the woods
+  takes no home away). It is guarded `home_hours`: as any claim at first and a day of the world's running more for each
+  whole game day they lived (`played`), up to `Rules.territory_home_days` (14; 0 — no longer than the rest). A team's
+  claim may be home to several, the longest guard holds (`guarded_for`, by which `step` counts the neglect). A claim
+  that is a home no more (its bed carried off or set down elsewhere, its owner out of the team) keeps what was left of
+  its guard, the usual time at most: `seen` moves by the difference, else it would fall apart at once while they are
+  away. Only if one of them stood in it since it became a home (`claim.moved_in`): a bed taken up and set down where it
+  stood makes the land with the one before it a home for a second, which is no visit there. `claim.homes` is not saved:
+  the first step of a world just read finds it before any claim decays. The days are those of the server's running, so
+  with three hours a day three of them last most of a month; the tab «Land» says so.
 - The numbers are in `Rules`; on a server they are set by the section `[rules]` in `server.cfg`
   (`Config.rules`). To the client `weak` comes as the seventh field of `claims`; `allowed` on the copy takes it
   into account, so the caption at entering («Territory «…» is abandoned: one may …») and the «Land» tab («The

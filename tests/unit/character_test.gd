@@ -1246,6 +1246,15 @@ func _test_death() -> void:
 	_check(not ch.is_dead() and is_equal_approx(ch.vitals.health, Vitals.MAX * Survivor.REVIVE_HEALTH) and ch.back_at.x > 0.0,
 		"and they come back with half their health at the respawn point")
 	_check(ch.life.is_empty() and ch.deaths == 1, "a new life counts from nothing")
+	# Between two steps a blow takes the last of the health: well fed, by a fire or with a poultice on, they die of it.
+	var struck := Survivor.new()
+	struck.clock = ch.clock
+	struck.body = Body.new()
+	struck.vitals.health = 10.0
+	struck.vitals.mend(30.0, 10.0)
+	struck.vitals.wound(20.0, "player:x")
+	struck.update(0.05)
+	_check(struck.is_dead() and struck.death.cause == "player:x", "a blow that takes the last of the health kills the well fed too")
 	_check(ch.fell_at.is_finite(), "and the place of the last death is not forgotten")
 	ch.at = sack[1]
 	WorldActions.new(w, ch.clock, Rules.new()).pick_up_near(ch)

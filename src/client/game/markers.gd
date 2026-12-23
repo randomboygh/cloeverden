@@ -6,7 +6,7 @@ extends RefCounted
 ## kept in the player's save (see SaveGame.track) and listed on the playtest page,
 ## which can take the player to any of them. It also keeps what the player did to the
 ## discovered places (Knowledge.places, PlaceMarks): the names and colours given, the ones
-## taken off the map.
+## taken off the map; and which sacks have no mark on the screen (put_sack_off).
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 
@@ -19,6 +19,8 @@ const COLORS := [
 const MAX := 64
 ## How many hidden places, and how many renamed or recoloured, are kept at most.
 const HIDDEN_MOST := 512
+## What the keys of the sacks put away begin with in `hidden` (put_sack_off).
+const SACK_KEY := "sack "
 ## The most letters of a marker's name.
 const NAME_MOST := 20
 ## The pictures a marker can have: id, name (a key) and the drawing, "#" a pixel of the picture
@@ -226,6 +228,30 @@ func hide_place(p: Array) -> void:
 		hidden[key] = true
 		place_edits.erase(key)
 		changed.emit()
+
+
+## Puts away the mark on the screen of the sack of a death gone on game day `ends`, or brings it back (SackWay);
+## `lying` are the last days of the sacks that lie: of the others nothing is kept.
+func put_sack_off(ends: float, off: bool, lying: Array) -> void:
+	if off == sack_off(ends):
+		return
+	var kept := lying.map(sack_key)
+	for key: String in hidden.keys():
+		if key.begins_with(SACK_KEY) and not key in kept:
+			hidden.erase(key)
+	if off:
+		hidden[sack_key(ends)] = true
+	else:
+		hidden.erase(sack_key(ends))
+	changed.emit()
+
+
+func sack_off(ends: float) -> bool:
+	return hidden.has(sack_key(ends))
+
+
+static func sack_key(ends: float) -> String:
+	return SACK_KEY + "%.4f" % ends
 
 
 ## The name the player gave place `p`, "" for its own.

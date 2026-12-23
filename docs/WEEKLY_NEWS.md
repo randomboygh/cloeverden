@@ -15,7 +15,7 @@ This page holds every language itself and has no `_RU` copy. A week, newest firs
   downloads a video kept in a repository;
 - `### en`, `### ru`, `### de`…: its text in a language (English and Russian always; the game shows the
   player's language, else English). The first line is the headline; a line `@<icon> <title>` starts a
-  part of the week under a strip with that icon (a name of `src/client/common/ui_icons.gd`, such as
+  part of the week under a strip with that icon (a name of `src/client/common/ui_icons_later.gd`, such as
   `farm_sow`, `music`, `snow`, `team`); a line starting `- ` is a point of a list; any other line is a
   paragraph. Plain text: no Markdown inside, no links.
 

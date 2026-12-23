@@ -196,19 +196,22 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			await process_frame
 	if shot.has("beasts"):
 		# Animals [kind, east, south, state] of the player, standing still in that state
-		# (a warning, a bite) and turned toward the player.
+		# (a warning, a bite) and turned toward the player; `coats`: the look of each in turn
+		# (Animal.tint: a tint, a breed), where the land is not to choose it.
 		var life = main.session.wildlife
 		for c in life.animals:
 			c.pos = main.player.position + Vector3(60.0, 0.0, 60.0)
 			c.target = c.pos
 			c.think = 100.0
-		for b: Array in shot.beasts:
+		var coats: Array = shot.get("coats", [])
+		for n: int in shot.beasts.size():
+			var b: Array = shot.beasts[n]
 			var at: Vector3 = main.player.position + Vector3(b[1], 0.0, b[2]) * CELL
 			at.y = life.ground(at.x, at.z)
 			if AiRules.SPECIES[b[0]].get("swims", false) and is_finite(life.water_top(at.x, at.z)):
 				# A swimmer on water floats on it (a duck), not at its bottom.
 				at.y = life.water_top(at.x, at.z)
-			var one = life._add(b[0], at)
+			var one = life._add(b[0], at, int(coats[n]) if n < coats.size() else -1)
 			# A fifth "free": it goes about its life from the start (a duck swimming about), or with `beasts_hold`
 			# from the first frame on (see _let_pack_go), standing where it was put till then however long the land
 			# took to settle (the deer that flee one by one as the walker comes).
