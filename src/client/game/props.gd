@@ -1445,7 +1445,7 @@ func hold_at(e: Dictionary, corner: Vector3i, turn := -1) -> bool:
 	# Its flames go with it, as far as it is carried from where it stands.
 	if _fires.has(e.cell):
 		game.effects.shift_fire(_fires[e.cell], node.position - _rest(e))
-		cooking.shift(e.cell, node.position - _rest(e))
+		cooking.shift(e.cell, node.position - _rest(e), turn)
 	if _lamps.has(e.cell):
 		game.effects.shift_lamp(_lamps[e.cell], node.position - _rest(e))
 	_shift_top_lamps(e, node.position - _rest(e))
@@ -1555,7 +1555,7 @@ func holding_new() -> bool:
 func settle(e: Dictionary) -> void:
 	if _fires.has(e.cell):
 		game.effects.shift_fire(_fires[e.cell], Vector3.ZERO)
-		cooking.shift(e.cell, Vector3.ZERO)
+		cooking.shift(e.cell, Vector3.ZERO, int(e.get("turn", 0)))
 	if _lamps.has(e.cell):
 		game.effects.shift_lamp(_lamps[e.cell], Vector3.ZERO)
 	_shift_top_lamps(e, Vector3.ZERO)
