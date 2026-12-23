@@ -129,6 +129,7 @@ const SOUNDS := {
 	"owl": ["animals/owl", 2, false],
 	"duck": ["animals/duck", 3, false],
 	"goose": ["animals/flocks", 6, false],
+	"bird_call": ["animals/flocks", 3, false],
 	"crane": ["animals/flocks", 5, false],
 	"swan": ["animals/flocks", 4, false],
 	"frog": ["animals/frog", 3, false],
@@ -1346,6 +1347,22 @@ func _goose(v: int) -> PackedFloat32Array:
 	var b := _add(Synth.silence(0.05), _honk(f, 1.5, d), 1.0, 0.0)
 	if v % 3 != 0:
 		b = _add(b, _honk(f * rng.randf_range(1.06, 1.16), 1.45, d * 0.75), 0.85, d + rng.randf_range(0.05, 0.09))
+	return Synth.normalize(b, 0.5)
+
+
+## A bird call blown: a goose's honk out of a wooden reed, hollower and hoarser than the bird's, two or three in a row.
+func _bird_call(v: int) -> PackedFloat32Array:
+	var b := Synth.silence(0.05)
+	var at := 0.0
+	var f := rng.randf_range(300.0, 340.0)
+	for i in 2 + v % 2:
+		var d := rng.randf_range(0.2, 0.27)
+		var reed := _voice(d, func(x: float) -> float:
+			var k := x / d
+			return f * lerpf(1.0, 1.36, smoothstep(0.2, 0.36, k)) * (1.0 - 0.07 * smoothstep(0.65, 1.0, k)), 0.78, 0.2,
+			func(x: float, l: float) -> float: return minf(x / 0.02, 1.0) * smoothstep(l, l * 0.66, x))
+		b = _add(b, Synth.mix(Synth.bandpass(reed, 820.0, 1.4), Synth.bandpass(reed, 1650.0, 1.8), 0.35), 1.0, at)
+		at += d + rng.randf_range(0.08, 0.13)
 	return Synth.normalize(b, 0.5)
 
 

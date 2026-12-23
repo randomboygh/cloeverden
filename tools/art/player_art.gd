@@ -114,7 +114,8 @@ const DARKER := {"S": "s", "s": "k", "k": "k"}
 ## on a bone blade along the sole (_skates); felt boots the legs and shoes in one thick piece.
 ## A sweater is the shirt and the waistband with a high neck and a row of pattern, the only thing with
 ## sleeves: down to the hands, those of the arms in front in a picture of their own over the fists (`sleeves`,
-## Figure.SLEEVES); a scarf goes round the neck, an end of it hanging in front and one behind (_knitted).
+## Figure.SLEEVES); a scarf goes round the neck, an end of it hanging in front and one behind (_knitted). A down jacket is
+## as long and sleeved as the sweater, quilted across, with a ruff of down (_jacket).
 ## On the neck a string of beads, of teeth or with an amulet across the top of the chest
 ## (_neckwear); on the wrists a bracelet a pixel up the arm from each hand, a ring on the
 ## hand itself, drawn over the fists (Figure.AFTER_FISTS, _wristwear); a feather stuck in
@@ -122,7 +123,7 @@ const DARKER := {"S": "s", "s": "k", "k": "k"}
 const SHAPES := ["shirt", "coat", "hat", "trousers", "wraps", "boots", "tall_boots",
 	"tunic", "vest", "poncho", "cloak", "apron", "brim_hat", "sun_hat", "dome_hat", "wreath", "wild_wreath", "circlet", "bandana", "hood",
 	"kilt", "sandals", "moccasins", "high_boots", "snowshoes", "skates", "beads", "fangs", "amulet", "bracelet", "ring", "feather",
-	"sweater", "sleeves", "scarf", "knit_hat", "felt_boots"]
+	"sweater", "sleeves", "scarf", "knit_hat", "felt_boots", "jacket", "jacket_sleeves"]
 ## The tone of each letter of the clothes in a shape.
 const TONE := {"L": "1", "C": "2", "c": "3", "V": "3", "U": "2", "u": "3", "T": "1", "t": "2", "m": "3",
 	"K": "1", "B": "2", "b": "3",
@@ -1163,7 +1164,7 @@ static func _shapes(out: Dictionary, up: Vector2i, dir: String) -> void:
 
 
 ## What is knitted (_knitted).
-const KNITTED := ["sweater", "sleeves", "scarf"]
+const KNITTED := ["sweater", "sleeves", "scarf", "jacket", "jacket_sleeves"]
 
 
 ## The sweater, its sleeves and the scarf of a frame (pose `p`, way `dir`).
@@ -1184,6 +1185,7 @@ static func _knitted(out: Dictionary, p: Dictionary, dir: String) -> void:
 		if out.trousers[at] in ["U", "u"]:
 			# The ribbed hem.
 			sweater[at] = "2" if at.x % 2 == 0 else "3"
+	_jacket(out, p, view, rows, top)
 	if rows.is_empty():
 		out["shapes/sweater"] = sweater
 		out["shapes/sleeves"] = sleeves
@@ -1224,6 +1226,37 @@ static func _knitted(out: Dictionary, p: Dictionary, dir: String) -> void:
 	out["shapes/sweater"] = sweater
 	out["shapes/sleeves"] = sleeves
 	out["shapes/scarf"] = scarf
+
+
+## The down jacket and its sleeves of a frame (pose `p`, the body's `view`; `rows`: the torso's rows, each its ends, `top` the
+## upper one): quilted across, a light row and a dark one in turn, a ruff of down at the neck, a zip down the front.
+static func _jacket(out: Dictionary, p: Dictionary, view: String, rows: Dictionary, top: int) -> void:
+	var jacket := {}
+	var sleeves := {}
+	for at: Vector2i in out.shirt:
+		var shaded: bool = at.x == rows[at.y].y
+		jacket[at] = ("2" if shaded else "1") if (at.y - top) % 2 == 1 else ("3" if shaded else "2")
+	for at: Vector2i in out.trousers:
+		if out.trousers[at] in ["U", "u"]:
+			jacket[at] = "3"
+	for hand: String in ["left", "right"]:
+		var front: bool = p[hand].front
+		for at: Vector2i in _sleeve(out.arms[hand], p[hand].get("at")):
+			var tone: String = {"S": "1", "s": "2"}.get(out.arms[hand][at], "3")
+			if front and out.fists.has(at):
+				sleeves[at] = tone
+			elif not front and not out.shirt.has(at) and not out.trousers.has(at) and not out.boots.has(at):
+				jacket[at] = tone
+	if not rows.is_empty():
+		var neck: Vector2i = rows[top]
+		for x in range(neck.x, neck.y + 1):
+			jacket[Vector2i(x, top)] = "4" if x < neck.y else "5"
+		if view == "front":
+			for y: int in rows:
+				if y > top:
+					jacket[Vector2i(int(floor((rows[y].x + rows[y].y) / 2.0)), y)] = "3"
+	out["shapes/jacket"] = jacket
+	out["shapes/jacket_sleeves"] = sleeves
 
 
 ## The pixels of an arm (`arm`: its pixels with the hand's) that a sleeve covers: all but the hand at `at`, the last row

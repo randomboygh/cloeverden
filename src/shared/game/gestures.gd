@@ -28,10 +28,10 @@ const LIST: Array[Dictionary] = [
 ## in LIST, so make refuses it); it goes on while the body walks (`moves`: the figure walks on,
 ## the icon shows), with its icon over the head.
 const SNEEZE := {"name": "sneeze", "title": "", "anim": "sneeze", "time": 1.5, "moves": true}
-## A decoy blown (an item of the hand in use with `decoy`): asked for by its name as the wheel's are, but no one makes it
+## A bird call blown (an item of the hand in use with `bird_call`): asked for by its name as the wheel's are, but no one makes it
 ## without such a thing in the hand; its sound is the item's (`sound_of`), and a flock that hears it comes down
 ## (`lures`, WildlifeFlight.call_flock).
-const DECOY := {"name": "decoy", "title": "", "anim": "whistle", "time": 2.0, "icon": false, "moves": true, "lures": true}
+const BIRD_CALL := {"name": "bird_call", "title": "", "anim": "blow", "time": 2.0, "icon": false, "moves": true, "lures": true}
 ## Seconds the icon of a gesture shows over the head.
 const ICON_TIME := 2.5
 
@@ -44,8 +44,8 @@ static func of(name: String) -> Dictionary:
 			return g
 	if name == SNEEZE.name:
 		return SNEEZE
-	if name == DECOY.name:
-		return DECOY
+	if name == BIRD_CALL.name:
+		return BIRD_CALL
 	if name.begins_with("play_"):
 		return {"name": name, "title": "", "anim": name, "time": 0.0, "icon": false}
 	return {}
@@ -58,21 +58,21 @@ static func make(who, name: String, now: float) -> bool:
 		who.gesture = ""
 		return true
 	var g := of(name)
-	if g.is_empty() or not g in LIST and not (g.get("lures", false) and decoy_of(who) > 0):
+	if g.is_empty() or not g in LIST and not (g.get("lures", false) and bird_call_of(who) > 0):
 		return false
 	who.gesture = name
 	who.gesture_until = now + g.time if g.time > 0.0 else INF
 	return true
 
 
-## How far off (cells) a flock hears the decoy in the hand in use of `who`; 0 with none in it.
-static func decoy_of(who) -> int:
-	return int(Items.get_item(who.held()).get("decoy", 0))
+## How far off (cells) a flock hears the bird call in the hand in use of `who`; 0 with none in it.
+static func bird_call_of(who) -> int:
+	return int(Items.get_item(who.held()).get("bird_call", 0))
 
 
-## The sound gesture `name` begins with, "" for none; a decoy's is that of the item `held`.
+## The sound gesture `name` begins with, "" for none; a bird call's is that of the item `held`.
 static func sound_of(name: String, held := "") -> String:
-	return Items.get_item(held).get("decoy_sound", "") if name == DECOY.name else of(name).get("sound", "")
+	return Items.get_item(held).get("bird_call_sound", "") if name == BIRD_CALL.name else of(name).get("sound", "")
 
 
 ## `who` (a Character) sneezes at `now` (SNEEZE), unless asleep, swimming or making another

@@ -3,6 +3,10 @@
   title: "[animals.sounds.goose]"
   variants: 6
   volume: 0.85
+- id: bird_call
+  title: "[animals.sounds.bird_call]"
+  variants: 3
+  volume: 0.8
 - id: crane
   title: "[animals.sounds.crane]"
   variants: 5

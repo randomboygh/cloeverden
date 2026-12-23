@@ -3,7 +3,7 @@ extends "res://src/shared/game/wildlife_run.gd"
 ## cranes and swans going north in spring and south in autumn). While it runs, a wedge of them comes over the people nought
 ## to two times a day (its `flocks_a_day`, the same times for everyone) from beyond their screens, goes over by a line that
 ## is no one's but its own and is gone; of the kinds one of those whose land it is (a creature's `biomes`). Some come down: onto water near the way (a kind that swims) or onto open grass, rest there a while as any bird of their kind, and
-## rise together, when they have rested or when one of them takes fright, to go on their way. One that hears a decoy blown
+## rise together, when they have rested or when one of them takes fright, to go on their way. One that hears a bird call blown
 ## (call_flock) turns round and comes down near the one who blew it. Where a flock rested lies what its kind sheds (a
 ## creature's `sheds`: down). They are beside the numbers of the land, as the fish of a run.
 
@@ -57,7 +57,7 @@ const DOWN_ROOM := 9
 const DOWN_LEVEL := 1.0
 const DOWN_OFF := 0.8
 const FLOCK_SPOTS := 12
-## A flock a decoy called turns no faster than this (radians a second) and takes to a turn so fast (a second more); it comes
+## A flock a bird call called turns no faster than this (radians a second) and takes to a turn so fast (a second more); it comes
 ## down once it flies at its place, no more than CALL_STRAIGHT off it (radians) and no nearer to it than this share of DOWN_LEN:
 ## one too near flies on and comes round.
 const CALL_TURN := 0.5
@@ -102,7 +102,7 @@ class Flock:
 	## The way it is going to in the end, and how fast it turns now (radians a second).
 	var course := Vector2.UP
 	var turn := 0.0
-	## Whether a decoy called it: to `to`, and only once.
+	## Whether a bird call called it: to `to`, and only once.
 	var called := false
 	## Its birds in the order of the wedge, and each one's place in it behind the leader (x aside, y back).
 	var birds: Array = []
@@ -318,7 +318,7 @@ func _step_flock(f: Flock, delta: float) -> void:
 ## Flock `f`, called, turns to its place; one too near to come round to it in a turn flies straight on till it is not.
 func _steer(f: Flock, delta: float) -> void:
 	var want := 0.0
-	if f.called and f.state == "pass":
+	if f.called and f.state == "pass" and f.to.is_finite():
 		var to := Vector2(f.to.x, f.to.z) - f.at
 		var off := f.way.angle_to(to)
 		var round_ := f.speed / CALL_TURN
@@ -330,17 +330,17 @@ func _steer(f: Flock, delta: float) -> void:
 	f.way = f.way.rotated(f.turn * delta)
 
 
-## `who` blows the decoy in their hand at `now` (seconds; Gestures.DECOY) and is told what comes of it. A decoy within the
+## `who` blows the bird call in their hand at `now` (seconds; Gestures.BIRD_CALL) and is told what comes of it. A bird call within the
 ## one still sounding is no new one, and no one blows it asleep.
-func blow_decoy(who, now: float) -> void:
-	var reach := Gestures.decoy_of(who)
+func blow_bird_call(who, now: float) -> void:
+	var reach := Gestures.bird_call_of(who)
 	if reach <= 0 or who.is_dead() or who.vitals.asleep or now < who.whistling_until:
 		return
-	who.whistling_until = now + float(Gestures.DECOY.time)
+	who.whistling_until = now + float(Gestures.BIRD_CALL.time)
 	who.say(call_flock(who, reach * CELL))
 
 
-## `who` blew a decoy heard `reach` world units off: the nearest flock on its way within that turns to come down near them,
+## `who` blew a bird call heard `reach` world units off: the nearest flock on its way within that turns to come down near them,
 ## each flock once. Returns what they are told (a text's key).
 func call_flock(who, reach: float) -> String:
 	var here := Vector2(who.position.x, who.position.z)
@@ -356,7 +356,7 @@ func call_flock(who, reach: float) -> String:
 		elif best == null or d < best.at.distance_to(here):
 			best = f
 	if best == null:
-		return heard if heard != "" else "[none_hears_the_decoy]"
+		return heard if heard != "" else "[none_hears_the_bird_call]"
 	var to := _down_spot(AiRules.SPECIES[best.kind], here, true)
 	if not to.is_finite():
 		return "[nowhere_to_come_down]"
@@ -489,7 +489,7 @@ func _rise_flock(f: Flock, scared: bool) -> void:
 	_shed_flock(f)
 	f.way = f.course
 	f.turn = 0.0
-	# One that has rested hears no decoy.
+	# One that has rested hears no bird call.
 	f.called = true
 	f.rested = 0.0
 	f.state = "up"

@@ -1,10 +1,39 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/flocks/bundle.yaml
 "[animals.flocks.bundle]": "Перелётные птицы"
+
+# content/animals/flocks/data/creatures.yaml
 "[animals.creatures.goose]": "Гусь"
+"[animals.creatures.crane]": "Журавль"
+"[animals.creatures.swan]": "Лебедь"
+
+# content/animals/flocks/data/items.yaml
+"[animals.items.bird_call]": "Манок"
+"[animals.items.bird_call.about]": "Деревянная дудочка с голосом гуся. Подуйте в неё, когда в небе слышен клин: стая повернёт и сядет на воду или луг рядом с вами."
+"[animals.items.goose_down]": "Гусиный пух"
+"[animals.items.goose_down.about]": "Мягкий и почти ничего не весит. Лежит на берегу, где отдыхала гусиная стая. Им набивают тёплую куртку."
+"[animals.items.goose_carcass]": "Тушка гуся"
+"[animals.items.goose_carcass.about]": "Её ощипывают и разделывают руками или запекают целиком с яблоками."
+"[animals.items.goose_with_apples]": "Гусь с яблоками"
+"[animals.items.goose_with_apples.about]": "Праздничное блюдо: целый гусь, запечённый с яблоками. Одного гуся хватает на четверых."
+"[animals.items.down_jacket]": "Пуховая куртка"
+"[animals.items.down_jacket.about]": "Греет, как шуба, а весит втрое меньше. Зато под дождём и снегом быстро промокает."
+
+# content/animals/flocks/data/phenomena.yaml
 "[animals.phenomena.flight]": "Перелёт птиц"
 "[animals.phenomena.flight_north.news]": "Над землёй на север потянулись птичьи клинья"
 "[animals.phenomena.flight_south.news]": "Над землёй на юг потянулись птичьи клинья"
-"[animals.creatures.crane]": "Журавль"
-"[animals.creatures.swan]": "Лебедь"
+
+# content/animals/flocks/data/recipes.yaml
+"[animals.recipes.bird_call]": "Манок"
+"[animals.recipes.raw_meat_from_goose]": "Сырое мясо (разделать гуся)"
+"[animals.recipes.goose_with_apples]": "Гусь с яблоками"
+"[animals.recipes.down_jacket]": "Пуховая куртка"
+
+# content/animals/flocks/data/sounds.yaml
 "[animals.sounds.goose]": "Гоготание гуся"
+"[animals.sounds.bird_call]": "Голос манка"
 "[animals.sounds.crane]": "Курлыканье журавля"
 "[animals.sounds.swan]": "Клич лебедя"

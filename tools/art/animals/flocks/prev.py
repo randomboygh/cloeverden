@@ -34,7 +34,7 @@ def clean(a, keep=b'eo'):
             if a[y, x] in keep: continue
             v = [c for c in q[:, y, x] if c != DOT and c not in keep]
             if not v: out[y, x] = DOT; continue
-            c = max(set(v), key=v.count); 
+            c = max(set(v), key=v.count);
             if v.count(c) >= 2: out[y, x] = c
         # a pixel joined to the bird by one side alone sticks out as a hair
         full = neighbours(out) != DOT

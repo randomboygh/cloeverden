@@ -1,10 +1,39 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/flocks/bundle.yaml
 "[animals.flocks.bundle]": "Migrating birds"
+
+# content/animals/flocks/data/creatures.yaml
 "[animals.creatures.goose]": "Goose"
+"[animals.creatures.crane]": "Crane"
+"[animals.creatures.swan]": "Swan"
+
+# content/animals/flocks/data/items.yaml
+"[animals.items.bird_call]": "Bird call"
+"[animals.items.bird_call.about]": "A small wooden pipe with the voice of a goose. Blow it when a wedge calls overhead: the flock turns and comes down on water or a meadow near you."
+"[animals.items.goose_down]": "Goose down"
+"[animals.items.goose_down.about]": "Soft and nearly weightless. It lies on the shore where geese have rested, and a warm jacket is stuffed with it."
+"[animals.items.goose_carcass]": "Goose carcass"
+"[animals.items.goose_carcass.about]": "Pluck and butcher it by hand, or roast it whole with apples."
+"[animals.items.goose_with_apples]": "Goose with apples"
+"[animals.items.goose_with_apples.about]": "A dish for a feast: a whole goose roasted with apples. One goose feeds four."
+"[animals.items.down_jacket]": "Down jacket"
+"[animals.items.down_jacket.about]": "As warm as a fur coat at a third of its weight, but rain and snow soak it fast."
+
+# content/animals/flocks/data/phenomena.yaml
 "[animals.phenomena.flight]": "The flight of the birds"
 "[animals.phenomena.flight_north.news]": "Wedges of birds are going north overhead"
 "[animals.phenomena.flight_south.news]": "Wedges of birds are going south overhead"
-"[animals.creatures.crane]": "Crane"
-"[animals.creatures.swan]": "Swan"
+
+# content/animals/flocks/data/recipes.yaml
+"[animals.recipes.bird_call]": "Bird call"
+"[animals.recipes.raw_meat_from_goose]": "Raw meat (butcher a goose)"
+"[animals.recipes.goose_with_apples]": "Goose with apples"
+"[animals.recipes.down_jacket]": "Down jacket"
+
+# content/animals/flocks/data/sounds.yaml
 "[animals.sounds.goose]": "Honking of a goose"
+"[animals.sounds.bird_call]": "Bird call"
 "[animals.sounds.crane]": "Trumpeting of a crane"
 "[animals.sounds.swan]": "Call of a swan"

@@ -679,8 +679,9 @@ const SCHEMAS := {
 		"skate": {"type": "float", "min": 0.0, "max": 4.0, "default": 0.0},
 		"skate_land": {"type": "float", "min": 0.1, "max": 1.0, "default": 1.0},
 		# Worn: the share of the wetting of rain and snow it keeps off (a tarred cloak; the best
-		# of what is worn counts, Character._warm); none in water.
-		"rain_guard": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# of what is worn counts, Character._warm); none in water. Below 0: it soaks them up, the
+		# body gets so much wetter (a down jacket).
+		"rain_guard": {"type": "float", "min": -1.0, "max": 1.0, "default": 0.0},
 		# Worn: it holds the body up in the water (a swimming vest), so it floats higher (Body.BUOYED),
 		# swimming takes this share less of the stamina, and with none left it does not drown.
 		"buoys": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
@@ -869,11 +870,11 @@ const SCHEMAS := {
 		"kite_low": {"type": "float", "min": 0.0, "default": 25.0},
 		"kite_high": {"type": "float", "min": 0.0, "default": 65.0},
 		"kite_trim": {"type": "color", "default": null},
-		# A decoy, blown from the hand (Gestures.DECOY) in `decoy_sound`: the nearest flock on its way (a phenomenon's
+		# A bird call, blown from the hand (Gestures.BIRD_CALL) in `bird_call_sound`: the nearest flock on its way (a phenomenon's
 		# `flocks`) that hears it, so many cells off, turns and comes down near the one who blew it
-		# (WildlifeFlight.call_flock); 0: not a decoy.
-		"decoy": {"type": "int", "min": 0, "max": 128, "default": 0},
-		"decoy_sound": {"type": "sound", "default": ""},
+		# (WildlifeFlight.call_flock); 0: not a bird call.
+		"bird_call": {"type": "int", "min": 0, "max": 128, "default": 0},
+		"bird_call_sound": {"type": "sound", "default": ""},
 		# A sundial set down: its shadow turns with the sun, a tap tells the hour (Placed.is_sundial); never turned.
 		"sundial": {"type": "bool", "default": false},
 		# A clock set down: a tap tells the hour by night and under clouds too, and it strikes every hour,
@@ -1069,7 +1070,8 @@ const SCHEMAS := {
 		"starves_days": {"type": "float", "min": 0.0, "default": 0.0},
 		# What a kept one gives by itself, by the days it was well kept (Yard): its egg (`lays`) every
 		# `lays_days` of them, into a nest or a coop near where it stays (an item's `nest`, `coop`), on the
-		# ground where none stands; what it sheds (`sheds`, a feather) every `sheds_days`, where it goes.
+		# ground where none stands; what it sheds (`sheds`, a feather) every `sheds_days`, where it goes. A flock of
+		# a phenomenon leaves its `sheds` where it rested (WildlifeFlight).
 		"lays": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "lay"},
 		"lays_days": {"type": "float", "min": 0.25, "default": 1.0},
 		"sheds": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "shed"},

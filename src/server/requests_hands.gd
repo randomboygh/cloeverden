@@ -83,7 +83,7 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 				if made.get("calls", false):
 					actions.whistle(who, _now())
 				elif made.get("lures", false):
-					session.wildlife.blow_decoy(who, _now())
+					session.wildlife.blow_bird_call(who, _now())
 				return true
 		Protocol.MEND:
 			if _fit(args, [TYPE_VECTOR3I]):
