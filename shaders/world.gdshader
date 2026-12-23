@@ -1248,6 +1248,11 @@ int crack_level(float green) {
 }
 
 void fragment() {
+	// A pass that asks only how deep each point lies, for a shadow or, in the browser, before the picture is drawn
+	// (tools/web_programs.js puts true here), is done once it knows which points are left out. The colour is four fifths
+	// of the time such a program takes to build (620 ms, 134 without it, Adreno 840 in Chrome, 2026-12-23): the driver
+	// drops none of it by itself.
+	const bool no_picture = IN_SHADOW_PASS;
 	// Whole already, up to 2^24 (flag 512 is over 2^23, where adding a half rounds an odd
 	// word up to the next even one, the next material: see packed.y below).
 	int a = int(round(packed.x));
@@ -1307,6 +1312,8 @@ void fragment() {
 			discard;
 		}
 	}
+	// What follows is the colour and is not set in, so that its lines keep their history.
+	if (!no_picture) {
 	int edges = (a / 64) % 256;
 	// A top by a trunk or a log carries where its bark is over its place on the cell (WoodShade).
 	bool by_wood = tile != NONE && UV.y > 3.0;
@@ -2055,6 +2062,7 @@ void fragment() {
 		clouds = 0.0;
 	}
 	COMPAT_COLORS
+	}
 }
 
 // How much brighter a glittering texel of snow is in the sun's or the moon's light than

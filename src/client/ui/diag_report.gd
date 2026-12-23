@@ -22,6 +22,7 @@ const StartTimes := preload("res://src/client/ui/start_times.gd")
 const Leftovers := preload("res://src/client/ui/leftovers.gd")
 const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const ShaderProbe := preload("res://src/client/view/shader_probe.gd")
+const ShaderQueue := preload("res://src/client/view/shader_queue.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
 const FreezeLog := preload("res://src/client/ui/freeze_log.gd")
 const RunReport := preload("res://src/client/ui/run_report.gd")
@@ -251,13 +252,13 @@ func _counted(entries: Array) -> Array:
 
 ## The entries «Журнал» shows (the last JOURNAL_MINUTES, after «Очистить»), without what
 ## other tabs hold (2026-12-11): the freezes («Фризы», the same time as m:ss), the minute's
-## fps line and the warm-up's summary («Система»).
+## fps line and the shaders' summaries («Система»).
 func _journal() -> Array:
 	var out := []
 	for e: Array in Journal.entries(true, _journal_from()):
 		if e[2] == "perf" and (e[3].begins_with("freeze ") or e[3].begins_with("fps ")):
 			continue
-		if e[2] == "view" and ShaderWarmup.summary != "" and e[3] == ShaderWarmup.summary:
+		if e[2] == "view" and e[3] != "" and e[3] in [ShaderQueue.summary, ShaderWarmup.summary]:
 			continue
 		out.append(e)
 	return out
@@ -360,6 +361,8 @@ func _system() -> Array:
 	if memory != "":
 		out.append(memory)
 	out.append(StartTimes.line())
+	if ShaderQueue.summary != "":
+		out.append(ShaderQueue.summary)
 	if ShaderWarmup.summary != "":
 		out.append(ShaderWarmup.summary)
 	if Leftovers.line != "":

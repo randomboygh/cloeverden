@@ -23,9 +23,11 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   a cell the hand works for more than digging (`_far_work`: a tree, chopped at its trunk, `trunk_cell`; a deposit, as
   obsidian on basalt; a plant picked; grass under a scythe) or, else, far ground, walked onto (`STAND_ON`); up to `MOST` (48) cells off. The way:
   first the straight line, then A* over columns in the box round it (a probe `Body`: `ground_between`, `blocked`; a
-  step up to `CLIMB` jumped, a drop to `DROP` walked off; `GREED` weights the distance left; `_straighten` leaves out the points a straight line skips, so the body walks on a
-  slant, its width checked by the probe along the line), `FRAME_USEC` a frame;
-  meanwhile the body walks straight at the goal. `move` is the way for `Controls.read_move` (the stick or keys stop it,
+  step up to `CLIMB` jumped, a drop to `DROP` walked off; `GREED` weights the distance left; `_line_on` leaves out the points a straight line skips, so the body walks on a
+  slant, its width checked by the probe along the line), `FRAME_USEC` a frame, a line over several frames where it must
+  (`_open_line`; the whole way in one stopped a phone for 0.1 s, 2026-12-23; `body_test` `_test_way_in_steps`): the body
+  sets out once the first line is known, the farther ones are looked for as it walks (`_straighten`);
+  until then the body walks straight at the goal. `move` is the way for `Controls.read_move` (the stick or keys stop it,
   as do a jump, a mode and another tap), `jump` jumps onto a higher column; near (`NEAR` of the reach) it calls the
   deed: `_tap_again` taps the thing where it is on the screen now, `_work_again` strokes the cell once. Stuck for
   `STUCK_TIME`, it looks again `TRIES` times, then «[cant_get_there]». The axe reaches only the cells beside the body

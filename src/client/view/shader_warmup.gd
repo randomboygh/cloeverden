@@ -37,6 +37,9 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const MirrorShader := preload("res://shaders/sprite_mirror.gdshader")
 const WallMirrorShader := preload("res://shaders/sprite_wall_mirror.gdshader")
 const OutlineShader := preload("res://shaders/sprite_outline.gdshader")
+const CardShader := preload("res://shaders/card.gdshader")
+const MapShader := preload("res://shaders/map_ground.gdshader")
+const FigureShader := preload("res://shaders/figure_preview.gdshader")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const PlayerView := preload("res://src/client/view/player.gd")
@@ -86,10 +89,17 @@ const MOST_CODE := 16000
 const PROGRAM_CODE := 4000
 ## Ahead: at most this many kinds a frame, the ones that build nothing too.
 const MOST := 8
+## Ahead, with every program built before (ShaderQueue): how many kinds the first frame draws; each next one twice as many
+## while the frames stay under QUICK_MS, half after a longer one.
+const FEW := 8
 ## Ahead: a frame at least this long is noted (summary, the log), with the kinds it showed.
 const SLOW_MS := 250.0
 ## How many of the slowest frames the summary names.
 const SLOWEST := 6
+## The shaders of the interface's windows, and whether what is first drawn with it there is a line, not a rectangle (a
+## program each): a card of the knowledge book, a line over the map's ground, the bag's figure. Left to the window's first
+## opening, the book's stopped a phone's browser for 0.45 s (2026-12-23).
+const WINDOWS := [[CardShader, false], [MapShader, true], [FigureShader, false]]
 ## The page's counters of the shader programs its WebGL built (GlWatch's script, which
 ## the freezes' log installs): "programs,ms in the calls,parallel compile 1/0,stubs,stubs
 ## drawn" (tools/web_patch.py STUBS), or "".
@@ -111,6 +121,11 @@ var fire2: OmniLight3D
 var copies: Array[GeometryInstance3D] = []
 ## The interface's line and polygon, drawn on the world's canvas with no colour.
 var canvas: RID
+## Ahead: the windows' shaders (WINDOWS), each on a dot of that canvas, drawn in a frame of the warm-up each ([the canvas
+## item, its material]); how many were, and the one the frame being drawn builds.
+var windows: Array = []
+var windows_drawn := 0
+var window_named := ""
 ## The mixes built (see wanted).
 var done := {}
 ## Ahead: the mixes left to draw, a frame each; how many there were.
@@ -136,8 +151,9 @@ var passes := true
 var stages: Array = []
 var stages_total := 0
 var stage_cast := 0
-## Ahead: every kind of a mix in one frame (start's `software`).
+## Ahead: every kind of a mix in one frame (start's `software`), or `batch` of them (FEW), 0 for by their code.
 var all_at_once := false
+var batch := 0
 ## Ahead: when the warm-up began and the last step ran (usec); the frames it took, the
 ## slow ones ([ms, what it showed, programs built, ms in the calls]); the page's counters
 ## at the start and the last step ([programs, ms]; empty off the web).
@@ -214,17 +230,21 @@ func wanted() -> Array:
 ## mix at once, a frame a mix as before 2026-12-04: there each frame takes a second or more,
 ## and the steps made the warm-up 126 frames. With `anew` (the first start since the shaders changed, on a device that
 ## keeps them built, StartTimes.shaders_anew) every mix, the night's too: it is once an update there, and left to the
-## game they were a dozen stops of up to 5 s in its first minutes (2026-12-22, a model of the user's PC).
-func start(software := false, anew := false) -> void:
+## game they were a dozen stops of up to 5 s in its first minutes (2026-12-22, a model of the user's PC). With `built`
+## the programs are there already (ShaderQueue): as many kinds a frame as it takes.
+func start(software := false, anew := false, built := false) -> void:
 	ahead = wanted() if anew else ahead_mixes()
 	ahead_total = ahead.size()
 	start_frame = Engine.get_process_frames()
 	drifts_held = not _snowy()
 	passes = RenderingServer.get_current_rendering_method() != "mobile"
 	_build()
+	_make_windows()
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	game.perf.mark("warm-up")
 	all_at_once = software
+	batch = FEW if built else 0
+	_next_window()
 	_say()
 	_begin_mix(ahead[0])
 	began_us = Time.get_ticks_usec()
@@ -234,9 +254,60 @@ func start(software := false, anew := false) -> void:
 	_show_more(ahead[0], all_at_once)
 
 
+## For the programs built while the world is made (ShaderQueue): the hidden view with the kinds known before any chunk is
+## built and those the chunks will bring, none shown yet, and the mixes they are to be drawn under (ask_for), the
+## night's too. The windows' shaders, the map's ground with them, are drawn in the first frame.
+func ask() -> Array:
+	drifts_held = not _snowy()
+	passes = RenderingServer.get_current_rendering_method() != "mobile"
+	_build(true)
+	all_at_once = true
+	_make_windows([[MapShader, false]])
+	_next_window()
+	return wanted()
+
+
+## Draws `count` kinds from the `from`th on under mix `m`, and nothing else.
+func ask_for(m: Array, from: int, count: int) -> void:
+	_free_windows()
+	_begin_mix(m)
+	shown_from = from
+	shown = mini(from + count, copies.size())
+	for i in range(from, shown):
+		copies[i].visible = true
+
+
+## The hidden view goes (`ask`).
+func leave() -> void:
+	_free()
+
+
+## Every kind once more under the mixes the warm-up ahead has drawn (step): some were left out, their programs still being
+## built (ShaderQueue).
+func again() -> void:
+	ahead = done.keys()
+	ahead_total = ahead.size()
+	start_frame = Engine.get_process_frames()
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_begin_mix(ahead[0])
+	_show_more(ahead[0], all_at_once)
+
+
+## The kinds the chunks will bring: a chunk's nodes, a face for its ground and its water.
+func _add_chunk_kinds(kinds: Dictionary) -> void:
+	var chunk := Node3D.new()
+	for part: GeometryInstance3D in game.chunks.make_parts():
+		if part is MeshInstance3D and part.material_override != null and not part.has_meta("volume"):
+			part.mesh = face_mesh()
+		chunk.add_child(part)
+	_collect(chunk, kinds)
+	chunk.free()
+
+
 ## Builds the hidden view in a world of its own, with a copy of one thing of each kind
-## found under the main view (the same mesh and material, so the same shaders).
-func _build() -> void:
+## found under the main view (the same mesh and material, so the same shaders); `early` (ask), of the kinds the chunks
+## will bring too.
+func _build(early := false) -> void:
 	viewport = SubViewport.new()
 	viewport.size = Vector2i(64, 64)
 	viewport.own_world_3d = true
@@ -246,6 +317,8 @@ func _build() -> void:
 	var kinds := {}
 	# First, so that a chunk's trees, crown and wood in one mesh, build nothing more.
 	_add_trees(kinds)
+	if early:
+		_add_chunk_kinds(kinds)
 	_collect(game.view.world_root, kinds)
 	# What may not be around yet: the ground's and water's material on a face like the chunks have,
 	# a window's glass lit from inside (WindowGlow), and the fog over the edge of the world built
@@ -399,6 +472,45 @@ func _build() -> void:
 	# of 1.5 s on a PC (GTX 1650, 2026-12-11), 3 s under software GL.
 	fire2 = _light(middle + Vector3(0.0, 3.0, 2.0))
 	PixelView.real_shadow(fire2, true)
+
+
+## The windows' shaders, and `more` like them, on dots of the warm-up's canvas, behind the loading screen, none of them
+## shown yet.
+func _make_windows(more := []) -> void:
+	windows_drawn = 0
+	if not canvas.is_valid():
+		return
+	for w: Array in WINDOWS + more:
+		var mat := ShaderMaterial.new()
+		mat.shader = w[0]
+		var item := RenderingServer.canvas_item_create()
+		RenderingServer.canvas_item_set_parent(item, canvas)
+		RenderingServer.canvas_item_set_material(item, mat.get_rid())
+		RenderingServer.canvas_item_set_visible(item, false)
+		if w[1]:
+			RenderingServer.canvas_item_add_line(item, Vector2.ZERO, Vector2(2.0, 0.0), Color.WHITE, 1.0)
+		else:
+			RenderingServer.canvas_item_add_rect(item, Rect2(0.0, 0.0, 2.0, 2.0), Color.WHITE)
+		windows.append([item, mat])
+
+
+## Draws with the next window's shader in the frame that comes (with all of them where the kinds come at once); true while
+## one is drawn.
+func _next_window() -> bool:
+	window_named = ""
+	for i in windows.size():
+		RenderingServer.canvas_item_set_visible(windows[i][0], i == windows_drawn or all_at_once and windows_drawn == 0)
+	if windows_drawn >= windows.size():
+		return false
+	window_named = _shader_name(windows[windows_drawn][1])
+	windows_drawn = windows.size() if all_at_once else windows_drawn + 1
+	return true
+
+
+func _free_windows() -> void:
+	for w: Array in windows:
+		RenderingServer.free_rid(w[0])
+	windows.clear()
 
 
 ## The trees drawn in 3D (TreeVolumes): their chunks' meshes are the paint queue's last step, so none is drawn yet
@@ -632,6 +744,8 @@ func _show_more(m: Array, at_once := false) -> void:
 		_stage(m)
 	elif at_once:
 		_show(m, shown, copies.size())
+	elif batch > 0:
+		_show(m, shown, mini(shown + batch, copies.size()))
 	elif one_by_one:
 		Journal.info("view", "warm-up: kind %d: %s" % [shown, _describe(copies[shown])])
 		_show(m, shown, shown + 1)
@@ -722,6 +836,8 @@ func _time_frame() -> void:
 			for i: int in (new if not new.is_empty() else range(shown_from, shown)):
 				names.append_array(materials_of(copies[i]).map(_shader_name))
 			what += (" [%s]" if not new.is_empty() else " built before [%s]") % ", ".join(names)
+		if window_named != "":
+			what += " and " + window_named
 		slow.append([ms, what, built[0], built[1]])
 		Journal.info("view", "warm-up: %d ms, %s, %d programs in %d ms" % [roundi(ms), what, roundi(built[0]), roundi(built[1])])
 	# A frame that built no program is quick however long it was: under software GL (CI's
@@ -729,6 +845,8 @@ func _time_frame() -> void:
 	# the warm-up 126 frames (2026-12-05).
 	var quick := ms < QUICK_MS or (gl.size() == 2 and built[0] == 0.0)
 	code_limit = MOST_CODE if quick else 0
+	if batch > 0:
+		batch = clampi(batch * 2 if ms < QUICK_MS else batch / 2, 1, copies.size())
 
 
 ## The warm-up ahead in one line (summary): its time and frames, what the browser's WebGL
@@ -767,8 +885,11 @@ func step() -> bool:
 	# behind the loading screen (a phone's log showed them as if missed, 2026-11-15).
 	game.perf.mark("warm-up")
 	_time_frame()
+	var window := _next_window()
 	if not _all_shown():
 		_show_more(ahead[0], all_at_once)
+		return false
+	if window:
 		return false
 	var built: Array = ahead.pop_front()
 	done[built] = true
@@ -780,6 +901,7 @@ func step() -> bool:
 		_show_more(ahead[0], all_at_once)
 		return false
 	_hide()
+	_free_windows()
 	_summarize()
 	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	return true
@@ -1001,6 +1123,7 @@ func _free() -> void:
 	shown_from = 0
 	drift_copy = null
 	drift_mix = []
+	_free_windows()
 	if canvas.is_valid():
 		RenderingServer.free_rid(canvas)
 		canvas = RID()
@@ -1010,4 +1133,6 @@ func _free() -> void:
 func _notification(what: int) -> void:
 	# Inline: no method of its own can be called on an object being deleted.
 	if what == NOTIFICATION_PREDELETE and canvas.is_valid():
+		for w: Array in windows:
+			RenderingServer.free_rid(w[0])
 		RenderingServer.free_rid(canvas)

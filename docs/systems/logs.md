@@ -110,7 +110,7 @@ freezes and errors (the user's ask 2026-12-02: six names do not stand across an 
 | Detailed data | Place | the world (seed, options), the player's cell, the camera, the time, the weather, the light, the air, the server's address over the net («System» tells a game's own loop) |
 | | Mods | the mods on, their versions and bundles, the files' hash |
 | | Settings | the settings changed from their defaults (`Settings.DEFAULTS`), a line each, the test settings changed |
-| | Journal | every entry of the last 10 minutes, the newest first (at most 300 shown; all copied), without what other tabs hold: the freezes and the minute's fps line (`perf`; «Freezes» has them, its `m:ss` the journal's seconds), the warm-up's summary («System») |
+| | Journal | every entry of the last 10 minutes, the newest first (at most 300 shown; all copied), without what other tabs hold: the freezes and the minute's fps line (`perf`; «Freezes» has them, its `m:ss` the journal's seconds), the shaders' summaries («System»: the warm-up's; in the browser how those built beside the world went, `ShaderQueue`) |
 | | Marks | «Report a problem»: a field for a few words and the button; the mark is an `info` entry of `report` with the words, the cell and the usual frame (`DiagReport.mark`) |
 
 Under the tabs: «Copy tab» (the tab under the header and its heading, `DiagReport.tab_text`), «Copy all» (`DiagReport.page_text`: a header `# Cloeverden <version> ·

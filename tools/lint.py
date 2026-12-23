@@ -37,7 +37,7 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TEXT = {".gd", ".py", ".sh", ".mjs", ".yml", ".yaml", ".md", ".json", ".cfg", ".tscn", ".tres",
+TEXT = {".gd", ".py", ".sh", ".mjs", ".js", ".yml", ".yaml", ".md", ".json", ".cfg", ".tscn", ".tres",
         ".gdshader", ".gdshaderinc", ".godot", ".txt", ".html", ".svg", ".import"}
 # Generated or third-party text (Godot's .import files, the fonts' licence) where trailing
 # spaces and the last newline are not ours to keep; Markdown keeps "  " line breaks.
@@ -357,7 +357,7 @@ def main() -> int:
             r = subprocess.run(["bash", "-n", str(path)], capture_output=True, text=True)
             if r.returncode != 0:
                 bad(path, 1, f"bash -n: {r.stderr.strip()}")
-        elif path.suffix == ".mjs" and shutil.which("node"):
+        elif path.suffix in (".mjs", ".js") and shutil.which("node"):
             r = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True)
             if r.returncode != 0:
                 bad(path, 1, f"node --check: {r.stderr.strip()}")
