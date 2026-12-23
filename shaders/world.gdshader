@@ -21,7 +21,8 @@
 //          lying on the corner's side of it if bit 64, with the edge code in bits
 //          128..256, drawn straight whatever the material's corner shape if bit 512; on a voxel
 //          (material 63) bit 16 is a voxel that shines by itself (VoxelModel.glowing: a forge's coals, glowing mushrooms),
-//          bit 64 one of a thing in a room, bit 256 one of a light set down or hung (ROOM_VOXEL, LIGHT_VOXEL)
+//          bit 64 one of a thing in a room, bit 256 one of a light set down or hung (ROOM_VOXEL, LIGHT_VOXEL),
+//          both one of a druse: its UV is the vertex's place in its cell (ModelCells.ways)
 //   UV2.y = top materials of the 4 neighbours N, S, W, E, 6 bits each (63 = none), for
 //          material transitions on top faces; on a wall the materials of the cells
 //          beside it on its plane, above, below, W and E (see ChunkMesher._side_tiles)
@@ -125,6 +126,10 @@ const int GLOW_SHIFT = 14;
 const float GLOW_GAIN = 1.3;
 // How much light a voxel of a model that shines by itself gives (flag bit 16 on material 63).
 const float VOXEL_GLOW = 0.8;
+// A druse shines by its own light whatever falls on it (the moon's, its own lamp's on top of it ran to white): how
+// much of that it takes and how much it shines.
+const float GEM_LIT = 0.3;
+const float GEM_GLOW = 0.95;
 // Rock crystal now and then glints (ModelCells' druses): a little four-pointed star, a voxel and its arms
 // of SPARKLE_ARM voxels along the face, flashing up and fading. Only the glowing voxels of a druse
 // (GLINT_VOXEL; a forge's coals, a jar's mushrooms are not); each voxel may be a star's middle
@@ -677,12 +682,18 @@ void vertex() {
 		VERTEX.xz += vec2(-view_up.y, view_up.x) * s;
 	}
 	// A light the view in layers does not keep (layer_keeps, by the cell it is in) loses its flag and is thinned out as
-	// the building is; one that keeps it is drawn whole.
+	// the building is; one that keeps it is drawn whole. A druse (both flags) is a part of its chunk's mesh, so where in
+	// its cell the vertex lies is in UV (ModelCells.ways).
 	if (layer_view.x > 0.5) {
 		int word = int(round(UV2.x));
-		if (word % 64 == NO_MATERIAL && ((word / 16384) & LIGHT_VOXEL) != 0
-				&& !layer_keeps(MODEL_MATRIX[3].xyz + vec3(0.0, 0.5 * CELL, 0.0), true)) {
-			packed.x -= float(16384 * LIGHT_VOXEL);
+		int marks = word % 64 == NO_MATERIAL ? (word / 16384) & (ROOM_VOXEL | LIGHT_VOXEL) : 0;
+		if ((marks & LIGHT_VOXEL) != 0) {
+			float high = round(UV.y / 8.0);
+			vec3 place = marks == LIGHT_VOXEL ? MODEL_MATRIX[3].xyz + vec3(0.0, 0.5 * CELL, 0.0)
+				: world_pos - vec3(UV.x, high / 8.0 - 0.5, UV.y - high * 8.0) * CELL;
+			if (!layer_keeps(place, true)) {
+				packed.x -= float(16384 * marks);
+			}
 		}
 	}
 	VERTEX = shear(VERTEX);
@@ -2013,8 +2024,10 @@ void fragment() {
 		EMISSION += lit_col * glow * GLOW_GAIN;
 	} else if ((flag & 16) != 0) {
 		// A voxel of a model that shines by itself (VoxelModel.glowing): a forge's coals, glowing mushrooms in a jar.
-		EMISSION += lit_col * VOXEL_GLOW;
-		if ((flag & GLINT_VOXEL) == GLINT_VOXEL) {
+		bool gem = (flag & GLINT_VOXEL) == GLINT_VOXEL;
+		EMISSION += lit_col * (gem ? GEM_GLOW : VOXEL_GLOW);
+		if (gem) {
+			ALBEDO *= GEM_LIT;
 			EMISSION += SPARKLE_COLOR * sparkle(world_pos, world_normal, game_time);
 		}
 	}

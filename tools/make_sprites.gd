@@ -75,7 +75,7 @@ const WORN := {
 	"crystal_pendant": ["amulet", "f4f4fa", "b0acc8", "a3a9bf"],
 	"amethyst_pendant": ["amulet", "ffb3d5", "b569d8", "7b4fad"],
 	"emerald_ring": ["ring", "fad86c", "e4ae4a", "b07035", "65d79f", "296b7e"],
-	"topaz_bracelet": ["bracelet", "ffffc2", "e4ae4a", "b07035"],
+	"topaz_bracelet": ["bracelet", "f2a832", "c97a24", "8e4c20"],
 	"ruby_diadem": ["diadem", "fad86c", "e4ae4a", "b07035", "ff91b4", "e04faf"],
 	"turquoise_beads": ["beads", "7de8de", "3eb8c0", "4588b8", "8a6a40", "5a4428"],
 	"hair_feather": ["feather", "f0f0f0", "a0a8b0", "606870", "c8b890", "8a7a50"],

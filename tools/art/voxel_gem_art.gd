@@ -28,11 +28,11 @@ const FROM_ABOVE := 0.68
 const FROM_ALL := 0.32
 const FROM_LEFT := 0.36
 ## How much lighter and darker the sides of a four-sided block are than that.
-const BLOCK := 0.24
+const BLOCK := 0.3
 ## How much darker each gem's facets are than the light alone makes them, the share of their spots a step lighter or
 ## darker (the grain of the stone), and how lit a facet must be for its edge to shine white.
-const DEPTH := {"amethyst": [0.2, 0.2, 0.42], "emerald": [0.02, 0.12, 0.72], "topaz": [0.2, 0.22, 0.5],
-	"ruby": [0.14, 0.1, 0.55], "turquoise": [0.1, 0.05, 0.7]}
+const DEPTH := {"amethyst": [0.2, 0.2, 0.42], "emerald": [0.02, 0.12, 0.72], "topaz": [0.16, 0.06, 0.62],
+	"ruby": [0.14, 0.1, 0.55], "turquoise": [0.12, 0.05, 0.76]}
 
 ## The druses by their model's name: their crystals, each
 ## [foot (voxels from the middle, the floor at 0), the way it leans (x, z a voxel up), length, radius, sides, turn (degrees),

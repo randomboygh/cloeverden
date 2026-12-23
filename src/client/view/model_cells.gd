@@ -31,6 +31,7 @@ static func prepare() -> void:
 				continue
 			var model = VoxelModel.from_image(img, true)
 			model.glints = true
+			model.marks = MeshFaces.ROOM_VOXEL | MeshFaces.LIGHT_VOXEL
 			if not model.voxels.is_empty():
 				meshes.append_array(ways(model.build_merged_mesh(false, VoxelContour.NONE)))
 		if not meshes.is_empty():
@@ -40,7 +41,9 @@ static func prepare() -> void:
 
 ## The mesh of a centred model (voxels, the floor at 0) in cell units, the eight ways: the
 ## quarter turns 0..3 standing on the floor of its cell, then 4..7 hanging from its roof
-## (turned half round the z axis: upside down, the faces' winding kept).
+## (turned half round the z axis: upside down, the faces' winding kept). UV is where in the
+## cell a vertex lies: x from its middle, and z from there with the height over its floor times 64,
+## for the view in layers, which draws a druse whole or leaves it to its cells (world.gdshader).
 static func ways(mesh: ArrayMesh) -> Array:
 	var arrays := mesh.surface_get_arrays(0)
 	var out := []
@@ -53,10 +56,10 @@ static func ways(mesh: ArrayMesh) -> Array:
 			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 			for k in verts.size():
-				var v := basis * (verts[k] / PER_CELL)
-				buf.verts.append(v + Vector3(0.5, 1.0 if hang == 1 else 0.0, 0.5))
+				var v := basis * (verts[k] / PER_CELL) + Vector3(0.0, 1.0 if hang == 1 else 0.0, 0.0)
+				buf.verts.append(v + Vector3(0.5, 0.0, 0.5))
+				buf.uvs.append(Vector2(v.x, v.z + v.y * 64.0))
 				buf.normals.append((basis * normals[k]).normalized())
-			buf.uvs = arrays[Mesh.ARRAY_TEX_UV]
 			buf.uv2s = arrays[Mesh.ARRAY_TEX_UV2]
 			buf.colors = arrays[Mesh.ARRAY_COLOR]
 			buf.indices = arrays[Mesh.ARRAY_INDEX]
