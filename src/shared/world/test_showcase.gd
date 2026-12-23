@@ -284,11 +284,9 @@ func extras(x: int, z: int) -> Array:
 		else:
 			out.append([g, g, floor if floor >= 0 else Mat.DIRT, WorldData.WILD])
 		out.append([g + 1, g + (4 if hall else 3), Mat.AIR, WorldData.WILD])
-		if crystal >= 0 and hall:
-			var roll := posmod(x * 73 + z * 151, 100)
-			var share := maxi(4, int(float(rec.get("crystal_chance", 0.05)) * 300.0))
-			if roll < share:
-				out.append([g + 1, g + 1, crystal, WorldData.WILD])
+		# Scattered as the generator scatters them, three times as many in so small a hall.
+		if crystal >= 0 and hall and _chance(x, z, 43) < rec.crystal_chance * 3.0:
+			out.append([g + 1, g + 1, crystal, WorldData.WILD])
 	# The board's wall beside the start camp.
 	if BOARD_WALL.has_point(Vector2i(x, z)):
 		out.append([g + 1, g + 3, planks, WorldData.WILD])

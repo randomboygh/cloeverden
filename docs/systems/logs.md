@@ -259,7 +259,7 @@ together now). The runs:
   that finds the one that costs however many came at once): the place `novelties` of the benchmark's world, rows of
   the latest things in a clearing of the pine wood (`content/core/bench_world.yaml` `novelties`: the hives with their
   bees, a wind chime, a sundial, a greenhouse, a pumpkin lantern, a jar of fireflies, rugs, a scarecrow, the training
-  straw, the figurines' shelf, the yard's coops, feeder, waterer, nest and haystack, a spinning wheel, a pillow, a soapstone stove burning, a campfire with food round it, the arch of tusks, an ice lantern, a canopy bed, a tall clock; their lights lit). Their day is set against the forest's base; against it, group
+  straw, the figurines' shelf, the yard's coops, feeder, waterer, nest and haystack, a spinning wheel, a pillow, a soapstone stove burning, a campfire with food round it, the arch of tusks, an ice lantern, a canopy bed, a tall clock, druses of the gems; their lights lit). Their day is set against the forest's base; against it, group
   «Novelties»: all of them left out, then each kind of thing left out in turn (`Props.leave_out`: drawn as if gone with
   all the client does for them, their lights, bees, chimes; the world keeps them: what a case gains is what that thing
   costs); the place `reef`, the beach of a warm far island with its coral reef north (the plan's `islands` 1):
