@@ -380,6 +380,16 @@ func cards_top(from: float, to: float) -> float:
 	return y
 
 
+## The parts of the interface that stand over the game now: a mark at the screen's edge keeps off them (SackMarks).
+func standing_parts() -> Array[Control]:
+	var out: Array[Control] = []
+	for c: Control in [vitals, quick, pinned, walk_panel, next_step, top_row, minimap, level_shown(), cross_shown(),
+			photo_side, _shown_bar(), _bag_meter, clock_panel, stick, action_button, _jump]:
+		if c != null and c.is_visible_in_tree():
+			out.append(c)
+	return out
+
+
 ## The least room left of the asks for the toasts where the asks stand beside the minimap's column.
 const ASKS_TOASTS := 120
 
@@ -956,6 +966,7 @@ func _update_hands(name_now := true) -> void:
 		# A light held: how much of it is left to burn; a worn tool: of the one that wears next.
 		var left: float = own.durability_left_of(id) if id != "" and n > 0 else -1.0
 		slot.strip = HotbarSlot.STRIP_TOOL
+		slot.ground = own.ground_share_of(id) if left >= 0.0 else 0.0
 		if id != "" and n > 0 and Items.burns(id) > 0.0:
 			left = game.character.burn_left(id, k)
 			slot.strip = HotbarSlot.STRIP_LIGHT

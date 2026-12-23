@@ -8,7 +8,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   dye, the thing has `cloth`; one portion goes with each job's materials, `CraftQueue` job `dye`, and what is
   made is dyed, `Inventory.dye_of`), `cancel`, `update(delta)` (the finished and the by-product by `_receive`,
   the wear of the recipe's tools by `wear`), `waits_for(r)` (what the work waits for: a station, a tool, a
-  thing in the bag), `use_tool`, `repair`, `give_free(r)` (the test «Free items», `Rules.free_items`: the
+  thing in the bag), `use_tool`, `repair` (at a station with `repairs`; away from one, `whetstone.gd` below),
+  `give_free(r)` (the test «Free items», `Rules.free_items`: the
   recipe's product into the bag without materials, the request `craft_free`; the crafting tab then shows all
   recipes and the button «Get» in the recipe's top right corner), `give_all()` (the switch turned on: one of
   every thing of the game into the bag, made wider for them by rows of 8 through `Inventory.grow`, the request
@@ -21,33 +22,19 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   nearest with room, told «Laid in: Cord ×1 → Chest» (`[put_into_s]`); only with no room there at the feet, «The bag
   is full». A thing made into a chest counts as had (`Knowledge.had`), so its recipes open though it never lay in the
   bag. At a death nothing goes into the chests (`_on_dying`). What is gathered, felled or hunted still falls at the feet.
-- Stations that work by themselves (item field `alone` with `storage`: the drying rack, the smokehouse, the compost
-  bin; decision of 2026-12-19, «пассивные станки», library `plan/design/crafting.md`): `Workshop.start` of a recipe
-  made at one (`works_alone`) calls `leave` instead of queueing. The materials are taken at once, the work is the
-  character's then (skill points, tool wear, the quality at its hand and the station's cap, a by-product by the
-  queue's serial), and what it makes goes into the station's slots as work not yet ready (`Inventory.add_work`,
-  `alone_station`: of the kind, the most free slots): `alone_days` = `time` at the skill's pace × `alone` game
-  seconds. `Inventory.works` (slot → days, saved and sent with the store's `to_dict`) keeps such slots out of
-  taking, moving, joining, sorting, counting and spoiling; their age counts the way (`work`, a strip like
-  fermenting, `brewing`). The stores' walk of spoiling (`PlacedFires._spoil_chest`) works them on in game time
-  with nobody near, a fire only while it burns, at the full pace whatever the season (winter slows only spoiling) and
-  faster with bellows blowing into it (`Placed.blown`). `why_not` says «Нет места» when the station has no slots for what it
-  makes; the craft tab shows the game hours. A tap on such a station opens its slots while anything is in them,
-  else its recipes (`HudMenus.open_prop`). Jobs of these recipes queued in an older save still finish in the queue.
-- Furnaces that take a batch too (item field `batch` with `storage`: the kiln, the forge, the bloomery; decision 237,
-  backlog 2ф item 1, the user's picks of 2026-12-22). They are worked at standing by them as ever: a job in the queue,
-  which a group speeds up (`Crews`), the parts of a thing and the blueprint's missing blocks count on it. Asked so
-  (`start` with `AS_BATCH`, the request `craft`'s last field 3; `takes_batch(r)`) the work is left there by `leave` as at
-  a station of its own work: `batch` times the recipe's `time` in game time however many there are, up to a stack a slot
-  (`times_a_slot`), in the one near with the most free slots (`Placed.left_at`, `alone_station`); a group does not speed
-  it, bellows do (`left_days`). A small number is quicker standing by. The craft tab has «×N» in the place of
-  «×5» for what such a furnace makes: N is a full stack (less when there is less to make it of; no word on the button,
-  the user's pick of 2026-12-22, its hours stand under the same «×N»), a tap fills a slot;
-  «Повторить последнее» leaves one more batch after a batch. Under the recipe stands a line for each station near its work
-  may be left at, racks and smokehouses too (`src/client/ui/station_work.gd`, `StationWork`): the slots with a strip
-  under each of how far it is, the game hours till the next is ready, those its fire burns on (`Placed.burns_on`; red when
-  it goes out before the work is done, «погас» when out) and a button that takes what is ready (`bag_all`). A tap on a
-  furnace always opens its recipes, a tap on a slot of the line opens the slots beside the bag.
+- Stations that work by themselves (item field `alone` with `storage`: the kiln, the forge, the bloomery, the drying
+  rack, the smokehouse, the compost bin; decisions of 2026-12-19, «пассивные станки», and 273): `Workshop.start` of a
+  recipe made at one (`works_alone`) calls `leave` instead of queueing: its materials are laid into the slots of the
+  station near with the most free ones, one at work first (`alone_station`), and turn there into what it makes. How it
+  is laid in, how long it takes, when the points come and what the window shows: [station-loads.md](station-loads.md).
+  `why_not` says «Нет места» when the station has no slot for it; a cold station takes work in and waits for its fire.
+  The craft tab has «×N» in the place of «×5» there: N is a full stack (less when there is less to make it of; no word
+  on the button, the user's pick of 2026-12-22, its hours stand under the same «×N»); «Повторить последнее» fills one
+  more slot after a full one. Under the recipe stands a line for each station near its work goes into
+  (`src/client/ui/station_work.gd`, `StationWork`): the slots with a strip under each of how far it is, the game hours
+  till the next is ready, those its fire burns on (`Placed.burns_on`; red when it goes out before the work is done,
+  «погас» when out) and a button that takes what is ready (`bag_all`). Jobs of these recipes queued in an older save
+  still finish in the queue, standing by the station.
 - Recipes that lay a thing into a store (decision 230, backlog 2с item 2, «положить в станок»): made from the data
   by `Crafting.put_ins` (no file holds them), one for each thing that ferments (`ferments_to`) at a store that
   `brews` (the fermenting barrel), for a fish trap's `fish_bait`, a crayfish trap's `night_bait`, a hive's
@@ -80,9 +67,10 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   рецепты …»); the signal `learned`. The known recipes are saved (`known`), so a faded skill keeps them; a save
   without `known` keeps all its things opened. `locked()` — those a level short, for the book; `locked(stations)` — of
   them those made at one of these, for the craft tab opened at a station where none is known yet. `Workshop.why_not`
-  refuses one a level short (`[needs_skill]`). `almost()` — the recipes one thing short for the knowledge book (decision
-  200): two things or more to use up, all had but one, and that one found in the world or made by a known
-  recipe, so the book looks at most a step ahead (no iron sickle before the bloomery). A recipe that needs a tool of a class that no item in the world has (a world
+  refuses one a level short (`[needs_skill]`). `almost()` — the recipes nearly known for the knowledge book (decisions
+  200, 274): recipe id → the things never had, of a recipe with two things or more to use up, at least half of them had; each
+  missing one is given by the world (`ContentWays.given`: fibre comes off the grass, though weeds are made into it too), made by
+  no recipe or made by a known one, so the book looks at most a step ahead (no iron sickle before the bloomery). A recipe that needs a tool of a class that no item in the world has (a world
   without part of the bundles) is not learned and not shown (`Crafting.possible`).
 - `src/shared/game/nearest_steps.gd` (`NearestSteps`, decision 237) — the nearest steps the knowledge book tells
   ([ui/hud.md](../ui/hud.md)): up to `MOST` things never had that are one link short. The link is the making alone (the
@@ -96,20 +84,22 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   once for the set loaded (~30 ms on a PC; made ahead a part a frame as the game begins: `prepare_part`, `HudMenus._process`), a look at a character then takes
   ~6 ms.
 - `src/shared/game/quality.gd` — the quality of things (decision 181): a number 1–100 at a stack
-  (`Inventory.quality`), 50 — as before quality. What is got by hands (`by_hand_of`: gathering, chopping,
+  (`Inventory.quality`), up to 120 (`BEST`) for what a practised hand made (`mastery.gd` below), 50 — as before quality. What is got by hands (`by_hand_of`: gathering, chopping,
   digging, hunting, wool, fishing) — from the strength and quality of the tool in the hand and the work's
   skill (`gathered`, a spread of ±5), the place does not matter; what is made — the mean quality of the
   materials `needs` (`of_materials` by the `took` of the queue's work), no better than the skill's ceiling
   (`skill_cap`: 50 without a skill, the skill's `quality` on top), of the best station near that does the
   recipe (`Workshop.quality_cap`, the item's field `quality_cap`: a campfire 70, a fireplace 90), and of the
   recipe (`quality_cap`: a wooden pickaxe and scythe — 30). What it gives: durability (`durability`,
-  `Inventory.wear_tool`) and the warmth of clothes, the satiety, healing and water of food — `lasts` (×1.5 at
-  100, ×0.6 at 10), the tempo of a stroke — `faster` (`tool_record`: `Player.tool`, `Controls.tool_record`). A
+  `Inventory.wear_tool`) and the warmth of clothes, the satiety, healing and water of food — `lasts` (×1.7 at 120, ×1.5 at
+  100, ×0.6 at 10), the tempo of a stroke — `faster` (`tool_record`: `Player.tool`, `Controls.tool_record`; it stops at 100, so a
+  masterpiece lasts longer but strikes no faster: fights between players stay as they were). A
   crop stores the seed's quality as the fifth field of the bed, the harvest — near it (±8, `crop`), the
   Farming skill a little on top (`ActionsFarm.crop_quality`): better seeds give a better harvest. In the bag —
   a barely noticeable inner glow of the cell's background under the icon by grade: from the edges to the
   centre, smoothly fading, and the more noticeable the better the thing (`grade`: bad — reddish, plain —
-  grey, ordinary — warm, good — greenish, excellent — golden; `HotbarSlot.grade`, `GRADE_TINTS`, `ItemIcons.glow_of`
+  grey, ordinary — warm, good — greenish, excellent — golden, a masterpiece, past 100, — golden with rounded golden corners,
+  `HotbarSlot._draw_corners`; `HotbarSlot.grade`, `GRADE_TINTS`, `ItemIcons.glow_of`
   for a stack: the hotbar, the bag, the chests, a trade) and the chip
   «Quality» in the description (`FactChips.item_groups`, where durability, satiety and warmth are too — with
   quality).
@@ -118,11 +108,40 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   something else: signs, canvases, books, notes, trophies) carries its maker's name (`Player.player_name`, made safe,
   24 letters). It is kept after the slot's own text (`Inventory.text_of`: a dye's id or nothing) past the control mark
   `MARK`, so it goes wherever a slot's text goes (a chest, the ground, a save, the craft panel's dye); what reads the
-  dye reads `Marks.own` of it (`Inventory.dye_of`), the name is `Inventory.maker_of`. Things of two makers do not
-  join. Worn, the name is `Inventory.gear_by` (saved as `gear_by`); set down, it is the thing's `mark` apart from its
-  `text` (`Placed.put`, `record`, `more_of`; given back by `take_up`). `Workshop._receive` and `add_work` sign what
-  is made. Shown: a chip with the maker beside «Quality» (`FactChips.item_groups`' `maker`), the strip of a chest
-  set down and the pointer's hint over a thing set down (`[thing_by_s]`).
+  dye reads `Marks.own` of it (`Inventory.dye_of`), the maker is `Inventory.maker_of`. Things of two makers do not
+  join. After the name, past `HALLMARK`, stands the hallmark of the maker's hand, a digit 1–5 (`mastery.gd`); name and
+  hallmark together are the signature, which moves as one (`Marks.signature`, `maker`) and is taken apart by who shows it (`name_in`,
+  `hallmark_in`). Worn, the signature is `Inventory.gear_by` (saved as `gear_by`); set down, it is the thing's `mark` apart from its
+  `text`, with its `quality` beside it when not a plain one (`Placed.put`, `record`, `more_of`; both given back by `take_up`).
+  `Workshop.finish` and `StationLoads.fill` sign what is made; the materials a cancel gives back keep the dye and the maker they had
+  (`CraftQueue` job `took`, `Inventory.took_text`). Shown: a chip with the maker beside «Quality» (`FactChips.item_groups`'
+  `maker`), the hallmark's coin (`src/client/common/hallmarks.gd`) in the place of the hammer, the strip of a chest
+  set down and the pointer's hint over a thing set down (`[thing_by_s]`), the name alone.
+- `src/shared/game/whetstone.gd` — the whetstone (backlog 2т item 3, decision 235, the user's picks of 2026-12-22;
+  the bundle `content/tools/whetstone`): sharpens a worn tool of the bag anywhere, with no workbench near. The stone is
+  a thing whose field `sharpens` names the classes of tools it takes (`takes`; none that is `brittle`: glass), looked
+  for in the bag (`stone_for`). A sharpening gives back every stroke worn off and grinds a share of them off the tool
+  for good (`cost`: the stone's `sharpen_loss`, 0.2), so a tool gives as many strokes in all sharpened early or late,
+  about five times its own; one worn by less than a tenth of what it has is refused as `keen` («still keen»), and
+  sharpening costs the stone one of its own `durability`. A workbench mends the wear and what is ground off alike
+  (`Workshop.repair` → `Inventory.mend`), for the tool's `repair`, a tool ground down and not worn too
+  (`why_not_repair`). `worst(inv, stone)` is the tool nearest to breaking of those that need it: what the stone itself
+  is used on, held (`Controls._sharpen`) or chosen in the bag. The request is `sharpen` [the cell].
+  What is ground off lies in the slot's text after the maker's name and hallmark, past the control mark `GROUND`
+  (`Marks.ground`, `Marks.join`'s last argument), so it goes wherever the name goes and needs no field of its own in
+  a save or on the net; `Marks.own` and `Marks.maker` leave it out. Whoever builds a slot anew passes `text_of(s)` on,
+  or the tool comes out whole and unsigned.
+- `src/shared/game/mastery.gd` — mastery of a kind of thing (backlog 2х item 9): the more things of a kind a character has made,
+  the better the next ones come out. Only what carries its maker's name counts, in five kinds (`kind_of`): tools that wear,
+  weapons, clothes with bags, ornaments (worn on the neck, the wrists or as an ornament), furniture with musical instruments. Each is a record
+  of `skills` (group `hand`, `content/core/data/skills.yaml`; [character/skills.md](../character/skills.md)) of five levels,
+  each a hallmark: copper, bronze, iron, steel, gold. A thing made gives a point and `PER_LEVEL` (0.25) more for each level of
+  its recipe, by the share the same recipe made again leaves (`SkillSet.gain_recipe`): `Workshop.learn`, where the work's skill
+  gets its points, while the character is out of the world too (`AwayWork`) and when what was laid into a station is done
+  (`StationLoads.reward`). A new thing comes out better by 4 a hallmark, 20 at the last (`bonus`), on top of what its materials, the
+  skill and the station gave (`Quality.mastered`): past 100, up to `Quality.BEST`; never past the recipe's own `quality_cap`,
+  and what no hand masters (materials, food) stays within 100. The craft tab's chip «+N» with the coin says how much
+  better the thing chosen will be.
 - `src/shared/game/craft_queue.gd` — the queue: goes while the station is near and the crafter lives (a death
   cancels it into the bag, so into the sack, what does not fit beside it, never into a chest:
   `Character.dying` → `Workshop._on_dying`), and while the crafter is out of the world (`AwayWork`, below); pause
@@ -148,10 +167,13 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   while you were away: …» (`line_of`), with no sound of each (`Workshop.catching_up`), and the line waits for the loading
   screen to go (`LateNotices`). A job queued since the return (`CraftQueue.serial`) gets none of
   that time. A single player's world does not run while the game is closed, so nothing is made up for there. Not to be
-  changed: in the world, a crafter who walks away from the station still makes the queue wait.
+  changed: in the world, a crafter who walks away from the station still makes the queue wait. What was laid into a
+  station that works by itself needs none of this: it goes on there with nobody near ([station-loads.md](station-loads.md)).
 - `Workshop.queued_count(id)` — how many of an item the queue makes; `Workshop.lacking_jobs(short)` — for the build
   mode's auto build with «Создавать недостающие блоки» on (backlog 2з item 5): for each item short, the first recipe known that makes it and
-  can start now, by itself or with its parts, [recipe id, times] each, the most short first.
+  can start now, by itself or with its parts, [recipe id, times] each, the most short first; left out while a part of
+  it is on its way in a station (`parts_coming`). `Workshop.getting_ready()` counts what the stations near have under
+  way: the auto build waits for it.
 - `src/shared/game/craft_plan.gd` — making a thing together with its parts (decision 217, the player's switch
   «Делать вместе с заготовками» in «Настройки → Игра → Изготовление», `craft_parts`, off by default): `plan(r,
   times, from, known, ok, room)` puts before recipe `r` the known recipes that make the materials it lacks (and
@@ -161,11 +183,12 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   counted on. `Workshop.parts_plan(r, times)` plans it for the character; `start(r, times, dye, parts)` queues
   it (the parts take their materials at once, `r` waits for them: `CraftQueue` `wait`); the request `craft`
   [id, n, dye or "", mode]. `start(…, PARTS_ONLY)` queues only the parts (the request's last field: `PARTS_NONE` 0,
-  `PARTS_WITH` 1, `PARTS_ONLY` 2, and `AS_BATCH` 3 above). The craft tab (`CraftPanel._show_details`) shows such a recipe's parts as the
+  `PARTS_WITH` 1, `PARTS_ONLY` 2). A part made in a station that works by itself is laid into it, and what is made of
+  it waits till it is ready, to be asked for again (`_start_chain`, [station-loads.md](station-loads.md)). The craft tab (`CraftPanel._show_details`) shows such a recipe's parts as the
   group «Заготовки» (`CraftPlan.parts_of`) beside its materials; with the switch on «Сделать» starts it with them,
   with it off the button is split (the user's pick, 2026-12-19): «>|» (a third, amber) queues only the parts at
-  once and «Сделать» stays faded till they are made; «>|» fades while the queue holds a job making one of them
-  (`Workshop.queued_any`).
+  once and «Сделать» stays faded till they are made; «>|» fades while the queue holds a job making one of them or a
+  station near has one under way (`Workshop.queued_any`).
 - `src/shared/content/crafting.gd` — the registry of recipes: `get_recipe`, `missing` (what it spends and what
   it holds in the bag), `lacks_tool`, `why_not` («A tool is needed: …» by `Items.tool_title`), `take` (only
   `needs`), `outputs(r, n)` and `comes` (a by-product by chance from the work's number, with no random

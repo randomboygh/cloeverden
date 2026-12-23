@@ -22,6 +22,7 @@ const Teams := preload("res://src/shared/game/teams.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
 const Decay := preload("res://src/shared/game/decay.gd")
 const Fights := preload("res://src/shared/game/fights.gd")
+const FightLog := preload("res://src/shared/game/fight_log.gd")
 const Peace := preload("res://src/shared/game/peace.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const Ice := preload("res://src/shared/game/ice.gd")
@@ -37,6 +38,7 @@ const Wasps := preload("res://src/shared/game/wasps.gd")
 const Sacks := preload("res://src/shared/game/sacks.gd")
 const CardDeeds := preload("res://src/shared/game/card_deeds.gd")
 const Sight := preload("res://src/shared/game/sight.gd")
+const StationLoads := preload("res://src/shared/game/station_loads.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Currents := preload("res://src/shared/world/currents.gd")
@@ -47,9 +49,10 @@ const Items := preload("res://src/shared/content/items.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
 
-## The parts of world.json only a server writes and reads (ServerStore): the teams, the
-## fights and the start (Peace). Single player leaves them in the file as a server saved them (WA-020).
-const SERVER_PARTS := ["teams", "fights", "start"]
+## The parts of world.json only a server writes and reads (ServerStore): the teams, the fights, the journal of who
+## killed whom and each player's numbers in fights (FightLog, two parts) and the start (Peace). Single player leaves them
+## in the file as a server saved them (WA-020).
+const SERVER_PARTS := ["teams", "fights", "kills", "fighters", "start"]
 
 ## Seconds of one long frame the characters, workshops and lights catch up on at most: a
 ## slow phone's frame (5 FPS) counts in full, while a pause (the tab hidden, a freeze of
@@ -125,6 +128,8 @@ var decay := Decay.new()
 var plans := Plans.new()
 ## Players fighting players: protection of newcomers and the fights' tags (Fights).
 var fights := Fights.new()
+## Who killed whom and each player's numbers in fights, for the server's host (FightLog).
+var fight_log := FightLog.new()
 ## The peaceful circle round the start of a server's world (Peace; none in single player).
 var peace := Peace.new()
 ## What the players notice of the animals and plants around them, for their knowledge.
@@ -147,10 +152,6 @@ var wasps := Wasps.new()
 var sacks := Sacks.new()
 ## What the players do that gives them parts of collectible cards (CardDeeds).
 var deeds := CardDeeds.new()
-## On a server: the numbers of the players who own it (own, Server.make_host). What single player left in the world, set
-## down, claimed or rowed by number 0, is told of as theirs (PlayerLink).
-signal owned
-var owners := {}
 ## Which of the others a player sees in the dark (Sight): PlayerLink tells of no more.
 var sight := Sight.new()
 ## The characters playing (Character) and the workshop of each (Workshop), in one
@@ -240,6 +241,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	fights.territory = territory
 	fights.duels = duels
 	fights.peace = peace
+	fight_log.watch(fights, territory)
 	duels.rules = rules
 	actions.fights = fights
 	actions.people = players
@@ -247,6 +249,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	placed.burnt_down.connect(actions.leave_ashes)
 	placed.melted.connect(actions.leave_melted)
 	placed.drops_changed.connect(actions.drops_changed.emit)
+	placed.worked.connect(_pay_makers)
 	decay.world = world
 	decay.rules = rules
 	decay.territory = territory
@@ -363,6 +366,8 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool, wi
 	if server:
 		out.teams = teams.to_dict()
 		out.fights = fights.to_dict()
+		out.kills = fight_log.deaths_to_list()
+		out.fighters = fight_log.counts_to_dict()
 		if not peace.spots.is_empty():
 			out.start = [peace.spots[0].x, peace.spots[0].y]
 	return out
@@ -376,19 +381,24 @@ static func read_clock(c: Clock, meta: Dictionary) -> void:
 
 
 ## Puts back what world.json `meta` holds (to_saved; {} for a new world) but the clock
-## (read_clock), in the order the parts need: the teams and fights (on a server, `server`)
+## (read_clock), in the order the parts need: the teams, the fights (on a server, `server`)
 ## and the land before the things, since a thing taken away tells the land
 ## (placed.removed, _init); the decay needs the world (set by _init). A world with no
 ## things saved gets the camp of the start next to `camp_at` (Placed.start_camp, unless its
 ## maker says it starts none, BenchLand.starts_camp, or `camp_at` is INF: a move brings the player's own, Moving), and what its maker's plan sets down
 ## (the test world's camp, TestGround.plan_things). `meta` is of the format of now
 ## (SaveMigrations.world made an older one so). A new world whose maker says it does not
-## decay (DemoLand.decays) has the decay off.
-func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
-	if server and meta.get("teams") is Dictionary:
+## decay (DemoLand.decays) has the decay off. `own`: the number of the one whose world it is (OwnPlayer), whose the
+## animals of a maker's plan are.
+func from_saved(meta: Dictionary, camp_at: Vector3, server: bool, own := 0) -> void:
+	if meta.get("teams") is Dictionary:
+		# One going on alone in a world of a server's works on their team's land as there; what is saved of the
+		# teams is the server's to change (to_saved).
 		teams.from_dict(meta.teams)
 	if server and meta.get("fights") is Dictionary:
 		fights.from_dict(meta.fights)
+	if server:
+		fight_log.from_saved(meta.get("kills"), meta.get("fighters"))
 	if meta.get("territory") is Dictionary:
 		territory.from_dict(meta.territory)
 	if meta.get("plans") is Array:
@@ -419,7 +429,10 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
 			for t: Array in gen.plan_things():
 				placed.put_plan(t)
 		if gen != null and gen.has_method("plan_animals"):
-			wildlife.add_tamed(gen.plan_animals())
+			var beasts: Array = gen.plan_animals()
+			for a: Dictionary in beasts:
+				a.owner = own
+			wildlife.add_tamed(beasts)
 	if server and camp_at.is_finite():
 		var kept: Variant = start_kept(meta)
 		_set_start(kept if kept is Vector2 else Vector2(camp_at.x, camp_at.z) / WorldData.CELL)
@@ -629,6 +642,7 @@ func step_players(delta: float) -> void:
 		players[i].update(d)
 		if lived and players[i].is_dead():
 			sacks.fell(players[i])
+			fight_log.fell(players[i])
 		actions.tread(players[i])
 		placed.walk_open(players[i])
 		if not players[i].is_dead():
@@ -671,7 +685,7 @@ func step_things(delta: float) -> void:
 	fishing.step(d)
 	ice.step(d)
 	ice.step_thin(d, players)
-	territory.step(clock.days(d), players, d)
+	territory.step(clock.days(d), players, d, placed)
 	decay.step(clock.days(d), players, d)
 	_slow_wait += d
 	_slow_days += clock.days(d)
@@ -689,11 +703,17 @@ func step_things(delta: float) -> void:
 		look_at_sacks()
 
 
-## Player `id` owns the server this world is on.
-func own(id: int) -> void:
-	if not owners.has(id):
-		owners[id] = true
-		owned.emit()
+## Those who laid the works done in station `e` in get their points for them and are told (StationLoads.reward), the ones
+## here and alive; the others when they are (Placed.worked is said again).
+func _pay_makers(e: Dictionary) -> void:
+	var owed := []
+	for f: Array in e.items.finished:
+		var k := players.find_custom(func(who) -> bool: return StationLoads.number_of(who) in [f[0], -1] and not who.is_dead())
+		if k >= 0:
+			StationLoads.reward(workshops[k], f[1], f[2])
+		else:
+			owed.append(f)
+	e.items.paid(owed)
 
 
 ## The sacks of deaths whose time is up are gone, a cross where each lay (Placed.put_grave); the others are

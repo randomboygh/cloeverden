@@ -4,8 +4,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). Stations by fl
 
 **Stations by flags.** `prop` is an open class of a thing (the model, the solid parts), and what it does is
 said by the item's flags: `storage` (keeps things, a chest: 16 places, a big chest: 40; such a thing is not a
-station, unless it also has `alone`: a station that works by itself, or `batch`: one worked at standing by it that a batch
-may be left at too, see [workshop.md](workshop.md)), `fire` (burns: is put out, lit with fuel, burns whoever touched the logs (`Placed.FLAMES_HALF` — the
+station, unless it also has `alone`: a station that works by itself, a kiln, a forge, a drying rack, see
+[station-loads.md](station-loads.md)), `fire` (burns: is put out, lit with fuel, burns whoever touched the logs (`Placed.FLAMES_HALF` — the
 same half-cell from the middle as `FIRE_BOXES`, plus the body's width) or bumped into them by a step
 (`Body.bumped`): `Vitals.BURN_LOW`..`BURN_HIGH` by its fuel (`Placed.fuel_share`), the knock `Character.BURN_KNOCK`; one can warm up on the stones around; only
 the logs in the middle are solid, cell by cell, `Placed.FIRE_BOXES`, the ring of stones is passable; a fire

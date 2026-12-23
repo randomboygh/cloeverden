@@ -16,6 +16,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
+const Marks := preload("res://src/shared/game/marks.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
@@ -24,6 +25,8 @@ const CELL := WorldData.CELL
 ## How far from the player a thing on the ground or a placed thing can be taken or used,
 ## in world units (the rules' own, which the server checks with a slack).
 const REACH := WorldActions.HAND_REACH
+## How far from the player the middle of a store is for the bag's window to show it, and its pin too (ChestMarks).
+const STORES_REACH := REACH + 1.0
 ## How near the point on the screen a thing must be, in pixels of the world image: a
 ## finger is wider than a mouse pointer.
 const FINGER := 14.0
@@ -171,7 +174,7 @@ func act_of(target: Dictionary) -> Array:
 		var title := Lang.t(Items.title(e.item))
 		# A thing made by hand names its maker (Marks).
 		if e.get("mark", "") != "":
-			title = Lang.f("[thing_by_s]", [title, e.mark])
+			title = Lang.f("[thing_by_s]", [title, Marks.name_in(e.mark)])
 		if Placed.is_rope(e):
 			return [title, "[take_n2]", true]
 		if Placed.is_light(e) and Items.refills_to(e.item) != "":
@@ -227,7 +230,7 @@ func act_of(target: Dictionary) -> Array:
 			return [title, "[close_n2]" if e.get("open", false) else "[open]", true]
 		if Placed.is_bell(e):
 			return [title, "[ring_n2]", true]
-		if e.items != null and not Items.takes_batch(e.item):
+		if e.items != null:
 			return [title, "[open]", true]
 		if Placed.is_vane(e):
 			return [title, "[read_the_weather_n2]", true]

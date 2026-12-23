@@ -22,6 +22,12 @@ const TRAIL_WAY := [[-88.5, -37.5], [-75.0, -43.5], [-63.0, -30.0], [-52.5, -33.
 ## What the build palette tabs' shots put in the bag first: a thing or two of each tab.
 const BUILD_TAB_KIT := [["tools:table", 1], ["tools:wooden_bed", 1], ["tools:rug", 1], ["tools:hide_rug", 1], ["tools:table_vase", 1], ["tools:banner_small", 1],
 	["tools:torch", 3], ["tools:tallow_candle", 2], ["tools:lantern", 1], ["tools:fence", 6]]
+## A storeroom's worth of chests for the pins over them (shot key `pins`), in two rows.
+const CHESTS_FULL := [["tools:chest", [-6, -3], {"near": 2, "store": [["resources:log", 60]]}], ["tools:big_chest", [-3, -3], {"near": 2, "store": [["resources:stone", 90]]}],
+	["tools:cupboard", [-1, -3], {"near": 2, "store": [["materials:iron_bar", 40]]}], ["tools:barrel", [1, -3], {"near": 2, "store": [["plants:blueberry", 60]]}],
+	["tools:barrel", [2, -3], {"near": 2, "store": [["plants:carrot", 60]]}], ["tools:wide_cupboard", [4, -3], {"near": 2, "store": [["resources:fiber", 60]]}],
+	["tools:chest", [-5, 2], {"near": 2, "turn": 1, "store": [["plants:grain", 60]]}], ["tools:chest", [3, 2], {"near": 2}],
+	["tools:iron_safe", [6, 2], {"near": 2, "store": [["materials:gold_bar", 10]]}]]
 const SHOTS := {
 	"day": {"time": 0.45, "season": 1},
 	# The photo mode (PhotoMode): its buttons, the lists of frames, filters and proportions, the
@@ -2553,6 +2559,12 @@ const SHOTS := {
 	# A second chest set down beside the player: the bag button opens the bag with both
 	# chests listed under the bag.
 	"chests": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true},
+	# What the chests near hold, on a pin over each but the empty one (ChestMarks): as the player has stood by them, and
+	# with the bag open.
+	"chest-pins": {"time": 0.42, "season": 1, "weather": "clear", "clouds": 0.0, "touch": true, "find": "meadow", "hide": ["chunks: grass"],
+		"put": CHESTS_FULL, "pins": true},
+	"chest-pins-bag": {"time": 0.42, "season": 1, "weather": "clear", "clouds": 0.0, "touch": true, "find": "meadow", "hide": ["chunks: grass"],
+		"put": CHESTS_FULL, "bag": true, "pins": true, "settings": {"low_windows": 1}},
 	# A big chest (40 slots) set down by the spawn's chest: both under the bag.
 	"chests-take": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "take_all": true},
 	"chests-take-worn": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "take_all": true,
@@ -2842,6 +2854,46 @@ const SHOTS := {
 	"batch-forge": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "smith": 3},
 		"put": [["tools:forge", [-2.0, -3.0], {"fuel": 1500.0}], ["tools:bellows", [0.0, -3.0]], ["tools:chest", [3.0, -1.0]], ["tools:workbench", [2.0, 2.0]]],
 		"batch": ["tools:forge", "tools:copper_bar"]},
+	# What is laid into a station turns there by itself into what is made of it (StationLoads): a kiln with bricks ready,
+	# tiles and charcoal at work and a raw pot just laid in, the tiles chosen, then clay of the bag; the same with its
+	# fire out; a forge with copper and bronze; a drying rack.
+	"laid-kiln": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "chop": 3, "build": 4},
+		"put": [["tools:kiln", [-2.0, -3.0], {"fuel": 1300.0}], ["tools:chest", [3.0, -1.0]]],
+		"laid": {"at": "tools:kiln", "lay": [["resources:clay", 20, "", 1.0], ["resources:clay", 20, "", 0.55], ["resources:log", 10, "", 0.3],
+				["tools:raw_pot", 1, "", 0.1]],
+			"bag": [["resources:clay", 14], ["resources:log", 4], ["tools:raw_pot", 2], ["plants:flour", 6], ["resources:stone", 4],
+				["resources:fiber", 12], ["plants:apple", 5]], "choose": 1}},
+	"laid-kiln-clay": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "chop": 3, "build": 4},
+		"put": [["tools:kiln", [-2.0, -3.0], {"fuel": 1300.0}], ["tools:chest", [3.0, -1.0]]],
+		"laid": {"at": "tools:kiln", "lay": [["resources:clay", 20, "", 0.55]],
+			"bag": [["resources:clay", 14], ["resources:log", 4], ["tools:raw_pot", 2], ["plants:flour", 6], ["resources:stone", 4],
+				["resources:fiber", 12], ["plants:apple", 5]], "choose": "resources:clay"}},
+	"laid-kiln-open": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "chop": 3, "build": 4},
+		"put": [["tools:kiln", [-2.0, -3.0], {"fuel": 1300.0}], ["tools:chest", [3.0, -1.0]]],
+		"laid": {"at": "tools:kiln", "lay": [],
+			"bag": [["resources:clay", 14], ["resources:log", 4], ["tools:raw_pot", 2], ["plants:flour", 6], ["resources:stone", 4],
+				["resources:fiber", 12], ["plants:apple", 5]]}},
+	"laid-kiln-cold": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "chop": 3, "build": 4},
+		"put": [["tools:kiln", [-2.0, -3.0]], ["tools:chest", [3.0, -1.0]]],
+		"laid": {"at": "tools:kiln", "lay": [["resources:clay", 20, "", 0.8], ["resources:clay", 12, "", 0.55]],
+			"bag": [["resources:clay", 14], ["resources:branch", 9], ["resources:stone", 4], ["plants:apple", 5]], "choose": 1}},
+	"laid-forge": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "smith": 6},
+		"put": [["tools:forge", [-2.0, -3.0], {"fuel": 1500.0}], ["tools:bellows", [0.0, -3.0]], ["tools:chest", [3.0, -1.0]]],
+		"laid": {"at": "tools:forge", "lay": [["materials:copper_ore", 20, "", 1.0, [["materials:charcoal", 10]]],
+				["materials:copper_ore", 20, "", 0.4, [["materials:charcoal", 10]]]],
+			"bag": [["materials:copper_ore", 10], ["materials:copper_bar", 3], ["materials:tin_bar", 1], ["materials:crucible", 1], ["materials:charcoal", 6],
+				["resources:stone", 4]], "chest": [["materials:charcoal", 20]], "choose": "materials:copper_ore"}},
+	"laid-forge-pc": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "smith": 6},
+		"put": [["tools:forge", [-2.0, -3.0], {"fuel": 1500.0}], ["tools:bellows", [0.0, -3.0]], ["tools:chest", [3.0, -1.0]]],
+		"laid": {"at": "tools:forge", "lay": [["materials:copper_ore", 20, "", 1.0, [["materials:charcoal", 10]]],
+				["materials:copper_ore", 20, "", 0.4, [["materials:charcoal", 10]]],
+				["materials:copper_bar", 6, "", 0.2, [["materials:tin_bar", 2], ["materials:charcoal", 2], ["materials:crucible", 1]]]],
+			"bag": [["materials:copper_ore", 10], ["materials:copper_bar", 3], ["materials:tin_bar", 1], ["materials:crucible", 1], ["materials:charcoal", 6],
+				["resources:stone", 4]], "chest": [["materials:charcoal", 20]], "choose": 2}},
+	"laid-rack": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 4},
+		"put": [["tools:drying_rack", [-2.0, -3.0]], ["tools:chest", [3.0, -1.0]]],
+		"laid": {"at": "tools:drying_rack", "lay": [["animals:hide", 4, "", 0.6, [["animals:fat", 4]]], ["animals:raw_meat", 6, "", 0.2]],
+			"bag": [["animals:hide", 3], ["animals:fat", 2], ["animals:raw_meat", 3], ["plants:apple", 6], ["resources:stone", 4]], "choose": 0}},
 	# Laying things into a store by its recipes (decision 230, backlog 2с item 2): the craft tab at the fermenting
 	# barrel with «apple juice → barrel» chosen, and the barrel opened after juice and kvass wort were laid in.
 	"craft-put-barrel": {"time": 0.42, "season": 1, "touch": true, "craft": true, "barrel": true, "recipe": "plants:put_apple_juice"},
@@ -2941,6 +2993,10 @@ const SHOTS := {
 	# A stranger's death's sack tells who died there and of what, as the cross will (2о item 6).
 	"sack-words": {"time": 0.42, "season": 1, "touch": true, "death_sack": [5.0, -2.0, "Тихон", "animal:wolf"]},
 	"sack-night": {"time": 0.95, "season": 1, "death": true, "revive": true},
+	# The way back to it (2р item 5): the mark at the screen's edge; at night the light and the sparks towards it.
+	"sack-way": {"time": 0.42, "season": 1, "touch": true, "sacks": [[140.0, -90.0]]},
+	"sack-way-night": {"time": 0.97, "season": 1, "moon": 0.0, "touch": true, "at": [648, -866], "sacks": [[140.0, -90.0]],
+		"way_back": [140.0, -90.0], "settle": true},
 	# The interface: with a mouse, on a touch screen, with the statistics and the menu.
 	"ui": {"time": 0.45, "season": 1, "stats": true},
 	"ui-touch-stats": {"time": 0.45, "season": 1, "touch": true, "stats": true},
@@ -2983,7 +3039,7 @@ const SHOTS := {
 	"turn-fire": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "fire_shadows": 1, "turn": 2},
 	"turn-forest": {"time": 0.45, "season": 1, "forest": true, "turn": 4},
 	"ui-touch": {"time": 0.45, "season": 1, "touch": true, "toast": true},
-	# «Книга знаний» (decision 200): an early character's list, a recipe one thing short, a tool's card.
+	# «Книга знаний» (decision 200): an early character's list, a recipe nearly known, a tool's card.
 	"ui-book": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"]}},
 	# The nearest steps over the things (decision 237): a forge and a copper bar had, the smith's level short; the first
 	# minutes; beside the first step's card.
@@ -2998,6 +3054,9 @@ const SHOTS := {
 	"ui-book-kind-food": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "tools:fish_trap", "tools:snare", "materials:charcoal", "materials:cloth", "materials:copper_ore", "materials:brick", "materials:planks", "plants:blueberry_bush", "plants:cattail_seeds", "plants:blueberry", "plants:cranberry", "materials:coral_beads", "tools:fiber_hat", "tools:straw_hat", "plants:bandage", "plants:poultice", "tools:fence", "tools:gate", "tools:fishing_rod", "tools:wooden_bow", "tools:torch", "tools:tallow_candle", "tools:chest", "tools:big_chest", "tools:drum", "tools:gusli"], "kind": "food"}},
 	"ui-book-search": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "search": "кам"}},
 	"ui-book-almost": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "card": ["recipe", "?"]}},
+	# With branches alone: the campfire's card, how to come by the thing it lacks; a stew, two things missing.
+	"ui-book-missing": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:branch"], "known": [], "card": ["item", "core:campfire"]}},
+	"ui-book-missing-two": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:branch", "core:campfire", "animals:raw_meat", "tools:waterskin_full"], "known": [], "card": ["item", "animals:meat_stew"]}},
 	"ui-book-axe": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "tab": "items", "card": ["item", "tools:stone_axe"]}},
 	"ui-book-ways-cider": {"time": 0.45, "season": 1, "touch": true, "lang": "ru", "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "plants:apple_juice", "plants:cider", "materials:amber", "tools:crayfish", "tools:crayfish_trap", "animals:ladybird", "core:rot", "plants:wasp_nest", "materials:copper_ore", "plants:ash", "core:campfire", "plants:apple_juice", "plants:vinegar", "resources:glass_bottle", "tools:lantern", "plants:snowman"], "tab": "items", "card": ["item", "plants:cider"]}},
 	"ui-book-ways-bottle": {"time": 0.45, "season": 1, "touch": true, "lang": "ru", "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "plants:apple_juice", "plants:cider", "materials:amber", "tools:crayfish", "tools:crayfish_trap", "animals:ladybird", "core:rot", "plants:wasp_nest", "materials:copper_ore", "plants:ash", "core:campfire", "plants:apple_juice", "plants:vinegar", "resources:glass_bottle", "tools:lantern", "plants:snowman"], "tab": "items", "card": ["item", "resources:glass_bottle"]}},
@@ -3056,6 +3115,7 @@ const SHOTS := {
 	"people-away": {"time": 0.45, "season": 1, "find": "meadow", "team": "away", "hide": ["chunks: grass"]},
 	"people-away-gif": {"time": 0.45, "season": 1, "find": "meadow", "team": "away", "hide": ["chunks: grass"], "frames_every": 40, "frames_ms": 100},
 	"team-person": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "person"},
+	"team-person-hidden": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "person", "hidden": [[3, "Вова"]]},
 	"people-looks": {"time": 0.45, "season": 1, "find": "meadow", "team": "looks", "hide": ["chunks: grass", "chunks: crowns", "chunks: crown shadows"]},
 	# The looks of a life lived (LooksLife) side by side, nearest row first: the builds bare and
 	# dressed; the tan's steps on a light and a dark skin; the hair growing; a beard growing.
@@ -3103,6 +3163,7 @@ const SHOTS := {
 	"post-snow": {"time": 0.36, "season": 3, "find": "meadow", "land": false},
 	"land-paint": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": true},
 	"land-rights": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": false, "rights": true},
+	"land-home": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": false, "land_home": 5.0, "rights": true},
 	"land-colors": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": false, "rights": true, "land_end": true},
 	"land-decay": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": false, "decay": true},
 	# «Не подбирать» (backlog 2л.2): earth marked in the bag (lit button, red crosses on the cells of earth and stone);
@@ -3554,6 +3615,10 @@ const SHOTS := {
 		"newcomer": 120, "rules": false, "fresh": true, "motd": "Склад переехал: теперь он за мельницей, у трёх дубов."}},
 	# «Создать сервер» on a computer, before and while it runs.
 	"ui-main-menu-host": {"time": 0.42, "season": 1, "main_menu": "host"},
+	# The chosen world has a character of the host's, or two of them; «Кем продолжать?» about the two.
+	"ui-main-menu-host-own": {"time": 0.42, "season": 1, "main_menu": "host", "own": "one"},
+	"ui-main-menu-host-two": {"time": 0.42, "season": 1, "main_menu": "host", "own": "two"},
+	"ui-continue-as": {"time": 0.42, "season": 1, "touch": true, "main_menu": "continue"},
 	"ui-main-menu-host-world": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 1},
 	"ui-main-menu-host-server": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 3},
 	"ui-main-menu-host-new-world": {"time": 0.42, "season": 1, "main_menu": "host", "host_new_world": true},
@@ -3566,6 +3631,7 @@ const SHOTS := {
 	"ui-main-menu-host-running-settings": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 1},
 	"ui-main-menu-host-access": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 2,
 		"host_commands": ["whitelist on", "whitelist add Лиса", "whitelist add Grisha", "ban Вредина"]},
+	"host-fights": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 3, "host_players": ["Вова", "Гена"], "host_fights": true},
 	# «Читы» of «Настройки» (Config.cheats): for nobody before the server starts, for chosen players as it runs.
 	"host-cheats-nobody": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 2},
 	"host-cheats-chosen": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 1,

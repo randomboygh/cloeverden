@@ -362,8 +362,8 @@ static func _convert(v: Variant, spec: Dictionary, mod: String, out: Array) -> S
 
 
 ## Checks entry `e` of an `entries` field against `fields` like a record's fields (see
-## _check_fields), converting its values and filling in defaults; returns what is wrong,
-## or "".
+## _check_fields), converting its values and filling in defaults (one written out, as the editor
+## writes a copy, is right as it is: an empty reference is none); returns what is wrong, or "".
 static func _entry(e: Dictionary, fields: Dictionary, mod: String) -> String:
 	for key: Variant in e:
 		if not fields.has(key):
@@ -374,6 +374,8 @@ static func _entry(e: Dictionary, fields: Dictionary, mod: String) -> String:
 			if not spec.has("default"):
 				return "`%s`: missing" % key
 			e[key] = spec.default
+			continue
+		if spec.has("default") and typeof(e[key]) == typeof(spec.default) and e[key] == spec.default:
 			continue
 		var one := [null]
 		var what := _convert(e[key], spec, mod, one)

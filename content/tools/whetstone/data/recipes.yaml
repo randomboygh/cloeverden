@@ -1,0 +1,7 @@
+# The recipe of the "Whetstone" bundle: a stone rubbed flat with sand, by hand. All the recipe fields are in
+# docs/DATA_MODEL.md.
+- id: whetstone
+  title: "[tools.recipes.whetstone]"
+  makes: whetstone
+  needs: {resources:stone: 1, resources:sand: 1}
+  time: 5

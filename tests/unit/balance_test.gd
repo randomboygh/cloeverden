@@ -7,7 +7,10 @@ extends "res://tests/unit/test_case.gd"
 const Skills := preload("res://src/shared/content/skills.gd")
 const SkillSet := preload("res://src/shared/game/skill_set.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
+const Marks := preload("res://src/shared/game/marks.gd")
+const Mastery := preload("res://src/shared/game/mastery.gd")
 const Steps := preload("res://tools/balance_steps.gd")
+const StationLoads := preload("res://src/shared/game/station_loads.gd")
 
 ## The tiers of a class are told apart by their power or, at the same power, by their swing:
 ## a later tier is never slower, weaker or frailer than an earlier one (section 6: each
@@ -42,6 +45,11 @@ const LEAST_END_HOURS := {"smith": 0.5, "build": 0.5}
 ## The most smelts done only for a level on the way to the first copper axe, the same one in a row (decision 255: about
 ## forty, half as many with other work between; three times as many were dull).
 const MOST_FIRST_SMELTS := 60
+## Mastery of a kind of thing: the first hallmark within this many of its simplest things made in turn (the first reward
+## is quick), the last after no fewer of its hardest than the first number here and no more of its simplest than the second
+## (a master is made over a playthrough, by what one makes in it anyway, not in an evening at one station).
+const FIRST_HALLMARK_WITHIN := 6
+const LAST_HALLMARK := Vector2i(20, 100)
 ## The most a skill multiplies the work's pace, and the most it adds to the tool's blow: a
 ## skill makes the hand better, it never doubles the tool (section 4: neither side obsoletes
 ## the other).
@@ -52,8 +60,8 @@ const MOST_MIGHT := 1.0
 ## of its stamina at no skill: stamina is felt by the strong and spared by the skilled
 ## (what counts is the work a full body does, not how long it swings: the skilled swing
 ## faster, so they tire sooner by the clock and fell more by the tree).
-## The best cases count a tool of the best quality (Quality.MAX swings Quality.faster times as
-## fast): quality is reachable at the top, so the limits hold for it too.
+## The best cases count a tool of the best quality (a masterpiece, Quality.BEST, swings Quality.faster times as
+## fast, as one of Quality.MAX does): quality is reachable at the top, so the limits hold for it too.
 const LEAST_WORK_SECONDS := 8.0
 const SKILLED_TREE_COST := 0.65
 ## The best weapon kills a player in no fewer blows than this and fists in no fewer than
@@ -68,6 +76,7 @@ func run() -> void:
 	_test_cells()
 	_test_beasts()
 	_test_skills()
+	_test_mastery()
 	_test_stamina()
 	_test_pvp()
 	_test_food()
@@ -214,6 +223,8 @@ func _test_beasts() -> void:
 
 func _test_skills() -> void:
 	for sk: Dictionary in Skills.ALL:
+		if Skills.is_hand(sk):
+			continue
 		var first := Steps.seconds_for(sk, Skills.need(sk, 1))
 		_check(first <= FIRST_LEVEL_WITHIN, "%s: the first level within %.0f s of work (%.0f)" % [sk.title, FIRST_LEVEL_WITHIN, first])
 		var hours := Steps.seconds_for(sk, Skills.need(sk, sk.levels)) / 3600.0
@@ -235,6 +246,24 @@ func _test_skills() -> void:
 	_check(s10.blow("hunt", 6) > 6, "hunting adds to the blow")
 
 
+## Each kind of thing has a mastery: its hallmarks come one after another, each dearer, within the bounds above; it only
+## makes things better, by no more than a masterpiece may be.
+func _test_mastery() -> void:
+	for kind: String in Mastery.KINDS:
+		var sk := Skills.of_role(kind)
+		var gives := Crafting.RECIPES.filter(func(r: Dictionary) -> bool: return Mastery.kind_of(r.makes) == kind).map(Mastery.points_of)
+		_check(gives.size() >= SkillSet.REPEAT_MEMORY, "%s: enough things to make in turn (%d)" % [sk.title, gives.size()])
+		var first := ceili(Skills.need(sk, 1) / gives.min())
+		_check(first <= FIRST_HALLMARK_WITHIN, "%s: the first hallmark within %d things (%d)" % [sk.title, FIRST_HALLMARK_WITHIN, first])
+		var last := Skills.need(sk, sk.levels)
+		_check(ceili(last / gives.max()) >= LAST_HALLMARK.x and ceili(last / gives.min()) <= LAST_HALLMARK.y,
+			"%s: the last hallmark after %d–%d things (%d–%d)" % [sk.title, LAST_HALLMARK.x, LAST_HALLMARK.y, ceili(last / gives.max()), ceili(last / gives.min())])
+		_check(sk.levels == Marks.HALLMARKS and roundi(sk.quality) == Quality.BEST - Quality.MAX, "%s: a hallmark a level, the last a masterpiece's %d" % [sk.title, Quality.BEST - Quality.MAX])
+		_check(sk.speed == 0.0 and sk.yield == 0.0 and sk.might == 0.0 and sk.effort == 0.0 and sk.care == 0.0 and sk.fade == 0.0, "%s: makes things better and nothing else" % sk.title)
+		for n in range(1, sk.levels):
+			_check(Skills.need(sk, n + 1) - Skills.need(sk, n) > Skills.need(sk, n) - Skills.need(sk, n - 1), "%s: hallmark %d costs more than hallmark %d" % [sk.title, n + 1, n])
+
+
 func _test_stamina() -> void:
 	var axes := _of_class("axe")
 	var chop := Skills.of_role("chop")
@@ -245,7 +274,7 @@ func _test_stamina() -> void:
 	var drain_best: float = Vitals.cost_of("chop", s0.effort("chop")) / (best.swing * s0.pace("chop")) - rest
 	_check(drain_best > 0.0, "sustained chopping with the best axe tires an unskilled body (%.1f a second)" % drain_best)
 	_check(drain_best <= 0.0 or Vitals.MAX / drain_best >= LEAST_WORK_SECONDS, "but not within %.0f s (%.0f s)" % [LEAST_WORK_SECONDS, Vitals.MAX / maxf(0.01, drain_best)])
-	var top := Quality.faster(Quality.MAX)
+	var top := Quality.faster(Quality.BEST)
 	for a: Dictionary in axes:
 		var drain: float = Vitals.cost_of("chop", s10.effort("chop")) / (a.swing * s10.pace("chop") / top) - rest
 		_check(drain <= 0.0 or Vitals.MAX / drain >= LEAST_WORK_SECONDS, "%s of the best quality at the last level does not empty the body within %.0f s (%.1f)" % [a.title, LEAST_WORK_SECONDS, Vitals.MAX / maxf(0.01, drain)])
@@ -393,14 +422,16 @@ func _test_steps() -> void:
 		who.inventory.add(id, bar.needs[id] * 12)
 		road._put(id, bar.needs[id] * 12)
 	var shop := Workshop.new(who, placed, Rules.new())
-	# The level the smelting itself brings makes the next bars quicker.
-	took = 0.0
-	for i in shop.start(bar, 12):
-		var each := shop.time_of(bar)
-		took += each
-		shop.update(each + 0.0001)
-	road.make(bar, 12)
-	_agree(who, road, "smith", took, road.spent.fire, "twelve copper bars smelted in a row")
+	# Laid into the forge a bar takes its share of a full slot, and teaches once it is done.
+	took = shop.left_days(bar) * Clock.DAY_LENGTH * Steps.CLOCK / Workshop.times_a_slot(bar)
+	_check(shop.start(bar, 12) == 12 and shop.queue.jobs.is_empty(), "twelve copper bars are laid into the forge")
+	forge.items.work(1.0)
+	for f: Array in forge.items.finished:
+		StationLoads.reward(shop, f[1], f[2])
+	road.make(bar, 1)
+	var one: float = road.spent.alone
+	road.make(bar, 11)
+	_agree(who, road, "smith", took, one, "a copper bar of twelve smelted at once")
 	var plans := Plans.new()
 	actions.plans = plans
 	who.at = Vector3(30.5, 2.0, 30.5) * WorldData.CELL

@@ -51,6 +51,11 @@ const WorldList := preload("res://src/client/ui/world_list.gd")
 const WorldSetup := preload("res://src/client/ui/world_setup.gd")
 const CharacterPage := preload("res://src/client/ui/character_page.gd")
 const MotdField := preload("res://src/client/ui/motd_field.gd")
+const SavedCharacter := preload("res://src/client/ui/saved_character.gd")
+const ContinueAs := preload("res://src/client/ui/continue_as.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
+const PlayerKey := preload("res://src/client/net/player_key.gd")
+const FightsPage := preload("res://src/client/ui/fights_page.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 
@@ -97,6 +102,11 @@ const TERRITORY_RADIUS := [8, 12, 16, 24, 32, 48]
 const TERRITORY_LEVELS := [2, 4, 8, 16]
 const ABANDON_HOURS := [24.0, 48.0, 72.0, 120.0, 168.0]
 const DECAY_HOURS := [6.0, 12.0, 24.0, 48.0]
+## The most days a home is guarded for (0: as any land), the claims a newcomer may set (0: no limit) and the skill
+## levels that give one more (0: none).
+const HOME_DAYS := [0, 7, 14, 30, 60]
+const CLAIMS := [0, 1, 2, 3, 5, 10]
+const CLAIM_LEVELS := [0, 5, 10, 20, 30]
 ## Game days a stage of building decay takes (Rules.building_decay_days).
 const BUILDING_DECAY_DAYS := [3.0, 5.0, 10.0, 20.0, 40.0]
 const DECAY_MODES := ["rights", "radius", "both"]
@@ -105,8 +115,8 @@ const DAY_LENGTH := Clock.DAY_LENGTH
 ## The rules (Rules.to_dict keys) the tab «Настройки» sets.
 const WINDOW_RULES := ["animal_attacks", "tool_wear", "pvp", "pvp_damage", "newcomer_minutes", "fight_tag",
 	"peace_radius", "revive_shield", "duels", "territory_start", "territory_per_level", "territory_radius", "territory_levels",
-	"territory_abandon_hours", "territory_decay_hours", "territory_decay", "building_decay", "building_decay_days",
-	"death_loss"]
+	"territory_abandon_hours", "territory_decay_hours", "territory_decay", "territory_home_days", "territory_claims",
+	"territory_claim_levels", "building_decay", "building_decay_days", "death_loss"]
 
 ## The tabs before it runs: «Персонаж», «Мир», then «Настройки» and «Сервер» with
 ## «Запустить сервер» (user 2026-12-01: the server's tab last).
@@ -131,8 +141,9 @@ var _box: VBoxContainer
 var worlds: Array = []
 var world := 0
 var _world_list: VBoxContainer
-## «Новый мир…» open over this window (hidden meanwhile), or null.
+## «Новый мир…» and «Кем продолжать?» open over this window (hidden meanwhile), or null.
 var new_world_entry: Control = null
+var who_entry: Control = null
 ## The rows of the tab shown (up and down, left and right go through them).
 var _choices := ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)
 ## The tabs, their pages and their rows; the tab shown.
@@ -181,6 +192,8 @@ var _listed_only: Switch
 var _listed: VBoxContainer
 var _banned: VBoxContainer
 var _shown_access = null
+## «Бои»: the journal of the players' fights.
+var _fights: FightsPage
 var _bans := TwoTap.new(3.0)
 ## «По умолчанию» of «Настройки» asks first (apart from «Остановить сервер»).
 var _resets := TwoTap.new(4.0)
@@ -260,6 +273,7 @@ func _build_setup() -> void:
 	_character.vertical = true
 	_pages[0].add_child(_character)
 	_build_worlds(_pages[1])
+	_show_character()
 	_build_settings(_pages[SETUP_SETTINGS], _rows[SETUP_SETTINGS])
 	_build_making(_pages[SETUP_SERVER], _rows[SETUP_SERVER])
 	_error = Kit.note(game.link.host_error, 0.0, UiStyle.DANGER)
@@ -301,6 +315,28 @@ func choose_world(i: int) -> void:
 		return
 	world = i
 	_fill_worlds()
+	_show_character()
+
+
+## The characters the chosen world keeps for the player (OwnPlayer.look), with the world's time (`now`).
+func _own_characters() -> Dictionary:
+	var w: Dictionary = worlds[world]
+	var two := OwnPlayer.look(str(w.dir), game.link.own_keys()) if str(w.dir) != "" and not w.get("new", false) else {}
+	# The day alone is told by the list of worlds: its end, so none lived is fewer than there were.
+	two.now = float(w.get("day", 1)) + 0.999
+	return two
+
+
+## «Персонаж»: the character the chosen world keeps for the player, or the looks of a new one.
+func _show_character() -> void:
+	var two := _own_characters()
+	var which := "server" if two.get("single", {}).is_empty() else "single"
+	if two.get("ask", false):
+		which = "server" if two.played.server > two.played.single else "single"
+		_character.show_saved(two[which], [], "[two_characters_asked_later]")
+		return
+	var record: Dictionary = two.get(which, {})
+	_character.show_saved(record, SavedCharacter.facts(record, two.now), "[you_go_on_as_this_one]")
 
 
 ## A world not saved yet, of the seed, settings and mods «Новый мир» has now; `fresh`:
@@ -319,15 +355,24 @@ func open_new_world() -> void:
 	new_world_entry.with_character = false
 	new_world_entry.done.connect(new_world_made)
 	new_world_entry.cancelled.connect(_close_new_world)
-	visible = false
-	set_process_unhandled_input(false)
-	get_parent().add_child(new_world_entry)
+	_cover(new_world_entry)
 
 
 func _close_new_world() -> void:
 	if new_world_entry != null:
-		new_world_entry.queue_free()
+		_uncover(new_world_entry)
 		new_world_entry = null
+
+
+## Opens `window` over this one, which hides until it is left (_uncover).
+func _cover(window: Control) -> void:
+	visible = false
+	set_process_unhandled_input(false)
+	get_parent().add_child(window)
+
+
+func _uncover(window: Control) -> void:
+	window.queue_free()
 	visible = true
 	set_process_unhandled_input(true)
 	fit.call_deferred()
@@ -343,6 +388,7 @@ func new_world_made(fresh: bool) -> void:
 	worlds.push_front(w)
 	world = 0
 	_fill_worlds()
+	_show_character()
 	_close_new_world()
 	show_tab(1)
 
@@ -403,6 +449,10 @@ func _build_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_pick(page, rows, "[decay_step]", "territory_decay_hours", DECAY_HOURS, _hours)
 	_pick(page, rows, "[decay]", "territory_decay", DECAY_MODES, func(m: String) -> String: return DECAY_TITLES[DECAY_MODES.find(m)])
 	page.add_child(Kit.note("[starting_land_is_a_new]"))
+	_pick(page, rows, "[home_lasts]", "territory_home_days", HOME_DAYS, _or_none.bind("[up_to_real_days]", "[as_any_land]"))
+	_pick(page, rows, "[posts_at_first]", "territory_claims", CLAIMS, _or_none.bind("[n_for_a_newcomer]", "[without_limit]"))
+	_pick(page, rows, "[post_per_levels]", "territory_claim_levels", CLAIM_LEVELS, _or_none.bind("[per_skill_levels]", "[no_n2]"))
+	page.add_child(Kit.note("[home_and_posts_about]"))
 	_check(page, "[building_decay]", "building_decay", "[buildings_nobody_tends_crack]")
 	_pick(page, rows, "[building_decay_stage]", "building_decay_days", BUILDING_DECAY_DAYS, _days)
 	var defaults := Kit.button("[defaults]", Callable(), WIDTH, ROW_H + 4)
@@ -544,8 +594,9 @@ func _pick(page: VBoxContainer, rows: ChoiceRows, caption: String, key: String, 
 		list.append(now)
 		if not now is String:
 			list.sort()
-	rows.add(page, caption, list.map(word), func() -> int: return _find(list, _value(key)),
+	var row := rows.add(page, caption, list.map(word), func() -> int: return _find(list, _value(key)),
 		func(i: int) -> void: _put(key, list[i]), {"stop": true})
+	row.set_meta("news_id", "host/settings/" + caption.trim_prefix("[").trim_suffix("]"))
 
 
 ## Where `v` is in `list`, numbers compared as numbers (the file gives 40.0 for 40).
@@ -606,7 +657,7 @@ func _make_tabs(names: Array) -> void:
 
 
 ## Shows tab `i` (before it runs: 0 «Персонаж», 1 «Мир», 2 «Настройки», 3 «Сервер»; while it runs: 0 «Сервер»,
-## 1 «Настройки», 2 «Доступ»), its tab lit, its rows from the top.
+## 1 «Настройки», 2 «Доступ», 3 «Бои»), its tab lit, its rows from the top.
 func show_tab(i: int) -> void:
 	NewsMarks.saw(_sight)
 	_tab = i
@@ -662,6 +713,11 @@ static func _days(n: Variant) -> String:
 static func _hours(n: Variant) -> String:
 	var h := roundi(float(n))
 	return Lang.f("[h]", [h])
+
+
+## `n` in the words of `line` (a line with a number), `none` for 0.
+static func _or_none(n: Variant, line: String, none: String) -> String:
+	return Lang.f(line, [int(n)]) if int(n) > 0 else none
 
 
 ## A row with `caption` on its left, on `page`.
@@ -758,6 +814,32 @@ func _start() -> void:
 		fit.call_deferred()
 		return
 	s.erase("why")
+	var two := _own_characters()
+	# The answer is kept by the device's key, made now if it has none yet.
+	if two.get("ask", false) and PlayerKey.mine() != null:
+		_ask_who(two, s)
+	else:
+		_make(s)
+
+
+## «Кем продолжать?» over this window: the world chosen holds two characters of the player's (`two`, _own_characters).
+## The one chosen goes into the server of settings `s`; «Назад» is back here, with nothing changed.
+func _ask_who(two: Dictionary, s: Dictionary) -> void:
+	who_entry = ContinueAs.new(two)
+	who_entry.cancelled.connect(func() -> void:
+		_uncover(who_entry)
+		who_entry = null)
+	who_entry.chosen.connect(func(which: String) -> void:
+		# This scene is left: what it plays is written now, and nothing of it after the choice.
+		game.save.flush()
+		game.save.active = false
+		OwnPlayer.choose(s.world, game.link.own_keys(), which)
+		_make(s))
+	_cover(who_entry)
+
+
+## Has the server of settings `s` made and joined, by the scene started again.
+func _make(s: Dictionary) -> void:
 	if not worlds.is_empty() and worlds[world].get("fresh", false):
 		# Set up anew over a save of its seed: that save goes (its hosts and bans stay).
 		game.save.replace_world(s.seed_value, s.settings)
@@ -772,8 +854,9 @@ func _start() -> void:
 
 func _build_running() -> void:
 	var node: Node = game.link.hosted
-	_make_tabs(["[server_name]", "[settings]", "[access]"])
-	_rows = [_choices, ChoiceRows.new(SET_NAME, SET_VALUE, ARROW), ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)]
+	_make_tabs(["[server_name]", "[settings]", "[access]", "[fights]"])
+	_rows = [_choices, ChoiceRows.new(SET_NAME, SET_VALUE, ARROW), ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW),
+		ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)]
 	_set = game.LocalHost.settings_of(node.config)
 	var p := _pages[0]
 	_into = p
@@ -827,6 +910,9 @@ func _build_running() -> void:
 	_port.editable = false
 	_port.tooltip_text = "[port_after_restart]"
 	_build_access(_pages[2])
+	_fights = FightsPage.new()
+	_pages[3].add_child(_fights)
+	NewsMarks.watch(_tabs.get_child(3), "running/fights")
 	box.add_child(_button("[play]", play.emit, true, false))
 	_stop = _button("[stop_the_server]", Callable(), false, false)
 	box.add_child(_stop)
@@ -983,6 +1069,7 @@ func _refresh() -> void:
 		_fill_names(_listed, acc.listed, "[take_off_list]", func(n: String) -> void: _run("whitelist remove " + n))
 		_fill_names(_banned, blocked, "[unban]", func(n: String) -> void: _run("unban " + n))
 		fit.call_deferred()
+	_fights.show_log(node.session.fight_log, people.map(func(p: Array) -> int: return p[1]))
 	# Changed by a command or in «Тестирование» too.
 	_show_cheats()
 	_rows[1].refresh()

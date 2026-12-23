@@ -238,6 +238,13 @@ const SCHEMAS := {
 		# winter rod's, Fishing).
 		"lure": {"type": "float", "min": 0.0, "max": 10.0, "default": 1.0},
 		"repair": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "repaired_with", "via": "repair"},
+		# A whetstone (Whetstone): kept in the bag, it makes a worn tool of one of these classes keen again anywhere,
+		# each time for one of its own `durability`; of the strokes given back this share is ground off the tool for good,
+		# till a workbench mends it.
+		"sharpens": {"type": "list", "of": "word", "default": []},
+		"sharpen_loss": {"type": "float", "min": 0.0, "max": 0.9, "default": 0.2},
+		# A tool no whetstone takes, though it `sharpens` the class: a blade of glass (obsidian).
+		"brittle": {"type": "bool", "default": false},
 		# Set down on cells (the square its model's slices cover: 16 voxels two by two, 8 one
 		# cell; turned to face who set it), a thing of this class (its model, its solid parts); a
 		# station unless it stores. What it does besides is in its flags: `storage` slots it
@@ -258,16 +265,12 @@ const SCHEMAS := {
 		# A thing that stores anyone may open, in any claim, whatever its owner lets the others do
 		# with the chests there (a box «для путников», backlog 2о item 1; Placed.may_open).
 		"open_to_all": {"type": "bool", "default": false},
-		# A station that works by itself (a drying rack, a smokehouse, a compost bin): a recipe
-		# started at it leaves its work there and goes on in game time without the one who
-		# started it, `alone` times its `time` (Workshop.leave); what is made waits in the
-		# station's `storage` slots, filling up as it gets ready (Inventory.add_work). A fire
-		# works only while it burns.
+		# A station that works by itself (a kiln, a forge, a bloomery, a drying rack, a smokehouse, a
+		# compost bin), as a barrel does: what a recipe at it is made of is laid into its `storage`
+		# slots (StationLoads) and turns there into what the recipe makes in game time, with nobody by
+		# it: a full slot in `alone` times the recipe's `time`, a little one sooner. A fire works only
+		# while it burns.
 		"alone": {"type": "float", "min": 0.0, "max": 100.0, "default": 0.0},
-		# A station worked at standing by it that also takes a batch (a kiln, a forge, a bloomery):
-		# the recipe is left there the same way, for `batch` times its `time`, when the player
-		# asks for it (Workshop.AS_BATCH); not beside `alone`, whose recipes are always left.
-		"batch": {"type": "float", "min": 0.0, "max": 100.0, "default": 0.0},
 		"fire": {"type": "bool", "default": false},
 		"repairs": {"type": "bool", "default": false},
 		# The best quality (1..100) a thing made at this station can be (Quality.made).
@@ -896,7 +899,8 @@ const SCHEMAS := {
 		# are idle ones played now and then as it stands (`idle_anim`: one animation played
 		# through, else a pose at random); the last `attack` ones (after the hop) its attack
 		# (shown as it leaps to bite, Wildlife._fight_step), kept out of the idles; after
-		# those `call` ones of its cry (a rooster's crow, `calls` heard with it), `sit` ones of
+		# those `call` ones of its cry (a rooster's crow, a wolf's howl, `calls` heard with it; with
+		# `call_aside` drawn from the side alone, it turns so to cry), `sit` ones of
 		# it lying down (on its eggs in the first, asleep in the last), `run` ones of its gallop
 		# (as it flees, hunts or charges), `hurt` ones of its
 		# flinch at a blow and `death` ones (the last kept on its carcass till it is taken,
@@ -907,6 +911,7 @@ const SCHEMAS := {
 		"hop": {"type": "int", "min": 0, "default": 0},
 		"attack": {"type": "int", "min": 0, "default": 0},
 		"call": {"type": "int", "min": 0, "default": 0},
+		"call_aside": {"type": "bool", "default": false},
 		"sit": {"type": "int", "min": 0, "default": 0},
 		"run": {"type": "int", "min": 0, "default": 0},
 		"hurt": {"type": "int", "min": 0, "default": 0},
@@ -939,6 +944,14 @@ const SCHEMAS := {
 		# another, and its live item (`trapped`) a picture for each, `<icon>_<breed>`. A tame one's young
 		# are of a parent's (Yard).
 		"breeds": {"type": "list", "of": "string", "default": []},
+		# The wild ones of another breed than the first (a wolf black now and then, white in the tundra): the
+		# `share` of them that is of `breed`, only on the land of `biome` where one is named. The shares add up;
+		# past the whole the first named count (Wildlife._wild_look).
+		"wild_breeds": {"type": "entries", "default": [], "fields": {
+			"breed": {"type": "word"},
+			"share": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
+			"biome": {"type": "ref:biomes", "soft": true, "default": "", "rel": "lives_in"},
+		}},
 		# What comes off it when struck (Effects.tufts, client only): tufts of fur, feathers, or
 		# nothing (a fish, a frog); coloured as its own picture.
 		"coat": {"type": "enum", "values": ["none", "fur", "feathers"], "default": "none"},
@@ -1692,13 +1705,15 @@ const SCHEMAS := {
 		# words (a key), shown there.
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 		"grows": {"type": "string", "default": ""},
-		"role": {"type": "enum", "values": ["gather", "chop", "dig", "craft", "smith", "build", "cook", "heal", "hunt", "fish", "swim", "farm", "endure", "carry"]},
+		# The works; and the kinds of things a hand masters (Mastery.KINDS, group `hand`).
+		"role": {"type": "enum", "values": ["gather", "chop", "dig", "craft", "smith", "build", "cook", "heal", "hunt", "fish", "swim", "farm", "endure", "carry",
+			"tools", "arms", "clothes", "ornaments", "furniture"]},
 		# The other works it grows from and serves, beside `role` (the body: endure, and carry).
 		"also": {"type": "list", "of": "enum", "values": ["endure", "carry"], "default": []},
 		"order": {"type": "int", "min": 0, "default": 0},
 		# The group its bar stands in on the «Character» tab: what is got from the world, what
-		# is made, the body (PersonPanel.GROUPS).
-		"group": {"type": "enum", "values": ["gain", "make", "body"], "default": "gain"},
+		# is made, how practised the hand is at a kind of thing (Mastery), the body (PersonPanel.GROUPS).
+		"group": {"type": "enum", "values": ["gain", "make", "hand", "body"], "default": "gain"},
 		# A skill split off another: a character saved before it was there starts it with the
 		# points of the skill of this role (SkillSet.from_dict); "" for none.
 		"heir_of": {"type": "enum", "values": ["", "craft", "cook"], "default": ""},

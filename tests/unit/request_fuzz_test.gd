@@ -30,6 +30,7 @@ const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const Sight := preload("res://src/shared/game/sight.gd")
+const StationLoads := preload("res://src/shared/game/station_loads.gd")
 const ScriptErrors := preload("res://tests/script_errors.gd")
 
 ## Requests a run, those in one yard, and those between two looks at what the others do (_life).
@@ -75,11 +76,11 @@ const CARRIED := "card card place place crop crop tree plant sow fertilises ligh
 	+ "writes_to note_to note dye dye fuel fuel lamp_oil insect pins trophy trophy_board bag_slots instrument kite_line rope " \
 	+ "bell_reach on_table on_table ladder fence wreath canvas_width door window hatch sign_lines fills_to empties_to casts_to " \
 	+ "sea_post opens_to treasure_map loot storage tabletop book_spots mirror durability durability tool tool tool ammo claims " \
-	+ "rain_water fire trap refills_to ferments hive range"
+	+ "rain_water fire trap refills_to ferments hive range laid laid"
 const STANDING := "storage storage open_to_all tabletop tabletop book_spots book_spots sign_lines mirror rain_water fire fire " \
 	+ "door door window hatch hive trap trophy_board pins canvas_width canvas_width target bell_reach draws_with note grave " \
 	+ "banner drips chime melts greenhouse shelter steps ladder fence repairs washes furniture furniture furniture bed bed " \
-	+ "seat brews scares_birds light light light"
+	+ "seat brews scares_birds light light light alone alone alone"
 const SET_DOWN := "furniture storage door window hatch fire sign_lines canvas_width fence ladder book_spots claims rain_water trap hive tabletop"
 
 ## Arguments that mean something: what the hands hold (an item with one of these fields, "" for any) and after a "+" what
@@ -141,7 +142,9 @@ const MEANT := {
 	Protocol.PLAN_COPY: ["place", "above", "blocks", "numbers", "furniture", "yes", "yes"],
 	Protocol.PLAN_BLUEPRINT: ["", "above", "blueprint", "turn", "yes", "0..2", "no parts", "yes", "yes"],
 	Protocol.CRAFT: ["", "recipe", "1..3"],
+	Protocol.WORK_TURN: ["", "thing:alone", "0..1", "made there"],
 	Protocol.REPAIR: ["durability", "slot"],
+	Protocol.SHARPEN: ["tool + sharpens", "slot"],
 	Protocol.REDYE: ["dyeable", "slot", "dye"],
 	Protocol.REDYE_THING: ["dye", "far thing:dyeable", "id"],
 	Protocol.FARM: ["", "work", "ground", "near it", "yes", "yes"],
@@ -521,6 +524,12 @@ func _mean(word: String, slot: int, before: Array) -> Variant:
 			return _picture(str(s.placed.at(before[0]).get("item", "")))
 		"recipe":
 			return recipe
+		"made there":
+			# Of what lies in the slot named, or of anything.
+			var bag = s.placed.at(before[0]).get("items")
+			var lies = bag.slots[before[1]] if bag != null and before[1] < bag.slots.size() else null
+			return _one(Crafting.RECIPES.filter(func(r: Dictionary) -> bool: return lies != null and Crafting.is_main(r, lies[0]))
+				+ [Crafting.get_recipe(recipe)]).id
 		"shape":
 			return _one(Plans.KINDS)
 		"tab":
@@ -695,7 +704,8 @@ func _ids_with(any: String) -> Dictionary:
 	return sets[any]
 
 
-## The items with a value in `field` of their record ("bed", "seat", "dyeable": those the rules take for one).
+## The items with a value in `field` of their record ("bed", "seat", "dyeable": those the rules take for one; "laid":
+## what stations that work by themselves make things of).
 func _items_with(field: String) -> Array:
 	if not fields.has(field):
 		fields[field] = Array(Items.IDS).filter(func(id: String) -> bool:
@@ -709,6 +719,8 @@ func _items_with(field: String) -> Array:
 					return Placed.is_seat({"item": id})
 				"dyeable":
 					return Items.dyeable(id)
+				"laid":
+					return Crafting.RECIPES.any(func(r: Dictionary) -> bool: return Items.alone(r.at) > 0.0 and Crafting.is_main(r, id))
 			var v: Variant = rec.get(field)
 			return (true if v else false) and not (v is String and v == "none"))
 		_check(not fields[field].is_empty(), "there are items with «%s»" % field)
@@ -881,11 +893,24 @@ func _stand(item: String, i: int, z: int, by: int) -> void:
 		"honey": 0.5, "text": _text_of(item, by) if rec.get("note", false) else "Mine", "stuck": [_items_with("ammo")[0]],
 		"books": [_text_of(_items_with("book")[0], by), _text_of(_items_with("book")[0], by)], "guest": rng.randi_range(0, 3)})
 	if e.get("items") != null:
+		if Items.alone(item) > 0.0:
+			_load(e, owner if by == OWNER else thief)
 		e.items.add(_one(Array(Items.IDS)), 3)
 		e.items.add("materials:copper_bar", 5)
 	if e.get("top") != null and rng.randf() < 0.7:
 		s.placed._set_top(e, [_one(_items_with("insect" if int(rec.get("pins", 0)) > 0 else "on_table"))], 0)
 	spots.append(at)
+
+
+## Lays into station `e` something that is made there by itself, of player `of`'s.
+func _load(e: Dictionary, of: PlayerLink) -> void:
+	var r: Dictionary = _one(Crafting.made_at(e.item))
+	var bag := Inventory.new(8)
+	for id: String in r.needs:
+		bag.add(id, 3 * int(r.needs[id]))
+	for g: String in r.any:
+		bag.add(Items.in_group(g)[0], 3 * int(r.any[g]))
+	StationLoads.fill(of.workshop, e, r, 3, bag, StationLoads.main_of(r, bag))
 
 
 ## Beds with ripe crops and one with a sapling, a tree, bushes, a cracked wall and a dropped thing, in column `x` and on
@@ -928,7 +953,7 @@ func _fill(who, most: int) -> void:
 ## a note).
 func _give(who, id: String) -> void:
 	var rec := Items.get_item(id)
-	who.give(id, mini(rng.randi_range(1, 6), int(rec.stack)), 3 if int(rec.get("durability", 0)) > 5 else 0, Inventory.NORMAL, _text_of(id, who.id))
+	who.give(id, mini(rng.randi_range(1, 6), int(rec.stack)), int(rec.get("durability", 0)) / 3, Inventory.NORMAL, _text_of(id, who.id))
 	for i in who.inventory.slots.size():
 		var slot = who.inventory.slots[i]
 		var bag = who.inventory.open(i) if slot != null and slot[0] == rec.id else null
@@ -1196,6 +1221,10 @@ func _count_bag(out: Dictionary, bag) -> void:
 	bag.slots.map(_count_slot.bind(out))
 	for on: String in bag.gear:
 		_count(out, bag.gear[on], 1)
+	# What went into a station's work besides what lies in its slot comes back with it (Inventory.take_work).
+	for work: Dictionary in bag.works.values():
+		for t: Array in work.get("with", []):
+			_count(out, t[0], t[1])
 
 
 ## Counts slot array `x` (null: an empty one) and what the bag in it holds.

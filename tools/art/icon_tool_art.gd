@@ -217,6 +217,21 @@ const ART := {
 		".ki.........",
 		"............",
 	]],
+	# A knife lying across a slab of sandstone.
+	"whetstone": [["riversand", "iron", "wood"], [
+		"............",
+		"............",
+		"..........kk",
+		"........gkji",
+		"......hhhji.",
+		"..cchhhhgcc.",
+		".cdhhhggdddc",
+		".cdggfddddcb",
+		".bcccccccccb",
+		".bbbbbbbbbba",
+		"..aaaaaaaaa.",
+		"............",
+	]],
 	"flint_spear": [["flint", "wood", "cord"], [
 		"............",
 		".........dc.",

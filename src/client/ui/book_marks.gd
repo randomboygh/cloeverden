@@ -2,8 +2,8 @@ extends RefCounted
 ## Which entries of the knowledge book (knowledge_book.gd) the player has seen, so the new
 ## ones carry a dot (decision 200; the craft tab's new recipes too, decision 202): kept on this device in user://book.cfg, a section
 ## per world and character (a server's address and the player's name, or a world played
-## here by its seed and settings). An entry is a mark: "r:<recipe>" known, "a:<recipe>" one
-## thing short, "i:<item>" a thing had. An entry is seen once its card was opened or its row (its
+## here by its seed and settings). An entry is a mark: "r:<recipe>" known, "a:<recipe>" nearly
+## known, "i:<item>" a thing had. An entry is seen once its card was opened or its row (its
 ## cell in the craft tab) was on the screen (ListSight), in one window for all of them. A
 ## world the book was never opened in has nothing new: its first look is all old, so a
 ## character of an old save is not met by a dot on every row. An article that is needed now is new again, read or

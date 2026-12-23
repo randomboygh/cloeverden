@@ -47,7 +47,9 @@ extends RefCounted
 ## 24: the bag spread over the chests near (BAG_SPREAD), and the ids BAG_ALL leaves in the bag.
 ## 25: the album of collectible cards (ALBUM, ALBUM_MAKE, ALBUM_WILD, ALBUM_TAKE, ALBUM_PUT, ALBUM_KIT).
 ## 26: the peaceful circle: the welcome's `start`, the protection after a death in FIGHT, flag SAFE in PEOPLE.
-const VERSION := 26
+## 27: what is laid into a station lies raw in its slot till it is done (Inventory.works in PROP), and WORK_TURN.
+## 30: how many claims the player holds and may hold, how long each is guarded and whose home it is (LAND).
+const VERSION := 30
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -329,8 +331,7 @@ const PROP_DESTROY := "prop_destroy"
 ## Starts a recipe some times at the workshop: [recipe id, n] or [recipe id, n, dye id]
 ## for what it makes dyed, or [recipe id, n, dye id or "", parts] to make the parts it
 ## lacks first (Workshop.PARTS_WITH: the player's switch «Делать вместе с заготовками») or
-## only them (PARTS_ONLY: the craft tab's «>|»; Workshop.start), or to leave it at its station
-## as a batch that goes on by itself (AS_BATCH: a kiln, a forge, a bloomery).
+## only them (PARTS_ONLY: the craft tab's «>|»; Workshop.start).
 const CRAFT := "craft"
 ## Gives what a recipe makes for nothing, while the rules allow it (playtest
 ## «Бесплатные предметы»): [recipe id] (Workshop.give_free).
@@ -348,6 +349,10 @@ const CRAFT_CANCEL_ALL := "craft_cancel_all"
 const CRAFT_PAUSE := "craft_pause"
 ## Mends the tool in a slot of the bag: [slot] (Workshop.repair).
 const REPAIR := "repair"
+## Sharpens the tool in a slot of the bag with a whetstone of the bag, anywhere: [slot] (Whetstone.sharpen); what it grinds
+## off goes in the text of the slot (Marks.GROUND). It has no version of its own: it came right after 30, and builds are
+## told apart by code_version anyway.
+const SHARPEN := "sharpen"
 ## Dyes a thing in a slot of the bag anew at a dye vat near, or washes it back to its
 ## own colours ("" for the dye): [slot, dye] (Workshop.redye).
 const REDYE := "redye"
@@ -359,6 +364,7 @@ const REDYE_THING := "redye_thing"
 ## the player's bag a bag or chest with things lies in (Inventory.open), or (a String: the
 ## id's digits) the cargo of a raft or boat (ActionsBoat.cargo); so for the requests below.
 const BAG_PUT := "bag_put"
+## Into a station that works by itself (StationLoads) this and the two below lay in, out of one they take back.
 ## Moves a stack from a bag or a chest into another: [from, i, to] (Inventory.move_slot).
 const BAG_MOVE := "bag_move"
 ## Moves every stack from a slot on into another bag or chest: [from, to, first, favourites?] (Inventory.move_all_to;
@@ -372,6 +378,8 @@ const BAG_SPREAD := "bag_spread"
 ## Sorts a bag or a chest from a slot on: [where, by, first, favourites?] (Inventory.sort; favourites: the item
 ## ids whose stacks go first, at most Inventory.FAVOURITES_MAX taken).
 const SORT := "sort"
+## Makes another thing of what lies unfinished in a station's slot: [cell, i, recipe id] (StationLoads.turn).
+const WORK_TURN := "work_turn"
 ## Destroys the stack in a slot of a bag or a chest, the bin: [where, i]
 ## (Inventory.take_slot); the stack taken.
 const BAG_DESTROY := "bag_destroy"
@@ -704,7 +712,9 @@ const CLAIMS := "claims"
 ## Squares of land changed: [[[square, claim (0 none)]…], all] (all: these are every
 ## square there is, on joining).
 const SQUARES := "squares"
-## The squares the player and their team hold and may hold: [used, budget]; when changed.
+## The land the player and their team hold (Territory.view_for): [squares held, squares they may hold, claims the
+## player set, claims they may set (0: no limit), the hours a home of theirs is guarded without its owners, [[claim,
+## the hours it is guarded so, the numbers of those whose home it is]…]]; when changed.
 const LAND := "land"
 ## Fighting (Fights.view): [the server's mode "off" | "land" | "all", whole minutes of the
 ## player's protection as a newcomer left, whole seconds of their fight left, whole seconds of

@@ -7,11 +7,13 @@ const AwayWork := preload("res://src/shared/game/away_work.gd")
 const SkillSet := preload("res://src/shared/game/skill_set.gd")
 const Album := preload("res://src/shared/game/album.gd")
 const CardDeeds := preload("res://src/shared/game/card_deeds.gd")
+const Marks := preload("res://src/shared/game/marks.gd")
 const Moving := preload("res://src/client/game/moving.gd")
 
 const CORD := "materials:cord"
 const FIBER := "resources:fiber"
 const AXE := "tools:stone_axe"
+const HAT := "tools:fiber_hat"
 const BENCH := "tools:workbench"
 const KILN := "tools:kiln"
 const BRICK := "tools:brick"
@@ -25,6 +27,7 @@ class Crafter extends Who:
 	var world
 	var skills
 	var album
+	var player_name := "Аня"
 	## The workshop, weak, and how many times «Done» rang: for each thing made (Workshop.made) but while the queue
 	## catches up (PlayerLink._on_made).
 	var shop: WeakRef
@@ -46,6 +49,7 @@ func run() -> void:
 	_test_parts()
 	_test_full_bag()
 	_test_skill_and_tools()
+	_test_hand()
 	_test_deeds()
 	_test_paused()
 	_test_queued_since()
@@ -137,12 +141,16 @@ func _away(shop: Workshop, secs: float) -> Workshop:
 	return back
 
 
-## `n` of recipe `id` queued with their materials for it, a tick worked on.
+## `n` of recipe `id` queued with their materials for it, a tick worked on. What is made at a kiln or a forge is laid into it
+## now and never queued (StationLoads): such jobs are those of an older save, finished beside it as they were begun.
 func _queue(shop: Workshop, id: String, n: int) -> void:
 	var r := Crafting.get_recipe(id)
 	for need: String in r.needs:
 		shop.who.inventory.add(need, r.needs[need] * n)
-	_check(shop.start(r, n) == n, "%d of %s are queued: %s" % [n, id, Lang.t(shop.why_not(r))])
+	if Workshop.works_alone(r):
+		_check(range(n).all(func(_i: int) -> bool: return shop.queue.add(r, shop.who.inventory)), "an older save has %d of %s queued" % [n, id])
+	else:
+		_check(shop.start(r, n) == n, "%d of %s are queued: %s" % [n, id, Lang.t(shop.why_not(r))])
 	shop.update(TICK)
 
 
@@ -423,6 +431,26 @@ func _test_skill_and_tools() -> void:
 	done.who.inventory.remove(knives[0], 1)
 	_catch_up(done)
 	_check(done.queue.jobs.size() == 2 and done.who.said.is_empty(), "with no such tool in the bag it stands")
+
+
+## What is made while its maker is away teaches their hand as ever (Mastery), and is signed and as good as it had
+## become by then: of six hats the last ones bear the first hallmark.
+func _test_hand() -> void:
+	var shop := _at_work(true)
+	shop.who.skills.gain("clothes", 2.0)
+	_queue(shop, HAT, 6)
+	var back := _away(shop, 600.0)
+	var by_mark := {}
+	for i in back.who.inventory.slots.size():
+		var s = back.who.inventory.slots[i]
+		if s != null and s[0] == HAT:
+			var mark := Marks.hallmark_in(Inventory.maker_of(s))
+			by_mark[mark] = by_mark.get(mark, 0) + int(s[1])
+			_check(Marks.name_in(Inventory.maker_of(s)) == "Аня" and Inventory.quality(s) == Inventory.NORMAL + 4 * mark,
+				"a hat of hallmark %d is so much better: %s" % [mark, s])
+	var skills = back.who.skills
+	_check(back.queue.jobs.is_empty() and by_mark.size() == 2 and by_mark.get(0, 0) + by_mark.get(1, 0) == 6, "the last hats bear a hallmark: %s, %s" % [by_mark, skills.points])
+	_check(skills.level_of("clothes") >= 1, "the hand has learnt: %s" % [skills.points])
 
 
 ## What is made while its maker is away is a deed for their collectible cards as any other: the thing, its station.

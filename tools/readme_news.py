@@ -2,7 +2,7 @@
 
 The texts and the videos are those of docs/WEEKLY_NEWS.md (its header tells the format), the same weeks the
 game shows under «What's new», so nothing is written twice. Of each README (PAGES) the part between the lines
-BEGIN and END is written anew; the weeks' icons are the interface's own (src/client/common/ui_icons.gd),
+BEGIN and END is written anew; the weeks' icons are the interface's own (src/client/common/ui_icons_later.gd),
 drawn into docs/media/icons/. A video and its poster lie in docs/media/weeks/ (tools/promo/week_media.py puts
 them there). GitHub only downloads a video kept in a repository, so its link leads to the same file on the
 game's site, which plays it: main's build copies the videos there (.github/workflows/build.yml, `export`).
@@ -21,7 +21,7 @@ import build_info
 PAGES = {"README.md": "en", "README_RU.md": "ru"}
 BEGIN = "<!-- news: written by tools/doc_index.py from docs/WEEKLY_NEWS.md, do not edit -->"
 END = "<!-- /news -->"
-ICONS = "src/client/common/ui_icons.gd"
+ICONS = "src/client/common/ui_icons_later.gd"
 STYLE = "src/client/common/ui_style.gd"
 ICON_DIR = "docs/media/icons/"
 WEEK_DIR = "docs/media/weeks/"

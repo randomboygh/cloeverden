@@ -138,7 +138,19 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			if shot.get("press_host", false):
 				main.menu.buttons.host.pressed.emit()
 			await process_frame
+		if shot.main_menu == "continue":
+			# «Кем продолжать?» about the world played now, two characters of it made up.
+			_fake_own(true)
+			main.menu.fill_page("single")
+			var two: Dictionary = OwnPlayer.look(main.WorldStore.world_dir(main.world_seed, main.world_options), main.link.own_keys())
+			two.now = 24.4
+			load(main.menu.CONTINUE_AS).ask(main.menu, two, "single")
+			for i in 60:
+				await process_frame
 		if shot.main_menu in ["host", "host-running"]:
+			if shot.has("own"):
+				# The world played now with a character of the host's: "one", or "two" to choose from.
+				_fake_own(shot.own == "two")
 			if shot.main_menu == "host-running":
 				# A server for real, on a port of its own, stopped after the shot.
 				main.link.hosted = main.LocalHost.host({"title": "Дача", "port": 7799, "max_players": 8,

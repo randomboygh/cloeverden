@@ -194,7 +194,7 @@ var _claims := true
 var _squares_all := true
 var _squares: Array = []
 ## The numbers of those whose things, boats and land the client is told of wherever they are (_look_whose): the player and
-## their team; number 0 too, single player's, when one of them owns the server (Session.owners).
+## their team.
 var _whose := {}
 ## Over a socket: what the client knows of the land, and the claims last told (null: none yet).
 var _known_land: KnownLand
@@ -294,6 +294,7 @@ func _init(s) -> void:
 	who.skills.leveled.connect(_on_leveled)
 	workshop.changed.connect(_mark_shop)
 	workshop.made.connect(_on_made)
+	workshop.left.connect(_on_made)
 	who.said.connect(_on_said)
 	who.laid.connect(_on_laid)
 	who.moved.connect(_on_moved)
@@ -337,7 +338,6 @@ func _init(s) -> void:
 	actions.vessels.gone.connect(_on_vessel_gone)
 	actions.vessels.loaded.connect(_on_vessel_cargo)
 	session.teams.changed.connect(_on_team)
-	session.owned.connect(_tell_ours)
 	session.teams.invited.connect(_on_invited)
 	session.trades.changed.connect(_on_trade)
 	session.duels.changed.connect(_on_duel)
@@ -386,7 +386,6 @@ func leave() -> void:
 	actions.vessels.gone.disconnect(_on_vessel_gone)
 	actions.vessels.loaded.disconnect(_on_vessel_cargo)
 	session.teams.changed.disconnect(_on_team)
-	session.owned.disconnect(_tell_ours)
 	session.teams.invited.disconnect(_on_invited)
 	session.trades.changed.disconnect(_on_trade)
 	session.duels.changed.disconnect(_on_duel)
@@ -616,7 +615,7 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if _land_due or _land_sent < 0.0 or now_land - _land_sent >= LAND_EVERY:
 		_land_due = false
 		_land_sent = now_land
-		var land := [session.territory.used(who.id), session.territory.budget(who.id)]
+		var land: Array = session.territory.view_for(who.id)
 		if land != _land:
 			_land = land
 			out.append(_event(Protocol.LAND, land))
@@ -829,7 +828,7 @@ func _props_events(out: Array[PackedByteArray]) -> void:
 				e = e[0] if session.placed.stands(e[0]) else null
 			if e == null or send_world and _sent.has(_chunk_of(e)):
 				continue
-			list.append(_told_far(e) if send_world else Placed.record(e))
+			list.append(_told_far(e) if send_world else Placed.told(e))
 		if list.is_empty() and not _props_first:
 			break
 		var b := _event(Protocol.PROPS, [list, _props_first])
@@ -1096,9 +1095,6 @@ func _look_whose() -> void:
 	_whose[who.id] = true
 	for id: int in session.teams.members(session.teams.team_of(who.id)):
 		_whose[id] = true
-	for id: int in session.owners:
-		if _whose.has(id):
-			_whose[0] = true
 
 
 ## Who is the player's own changed (_whose): what those new among them set down, claimed and rowed is told of wherever it is
@@ -1137,7 +1133,7 @@ func _unknown(name: Array) -> void:
 func _told_full(e: Dictionary) -> Dictionary:
 	if send_world and not Placed.is_light(e):
 		_known.get_or_add(_chunk_of(e), {})[_name_of(e)] = true
-	return Placed.record(e)
+	return Placed.told(e)
 
 
 ## The record of thing `e` for a client that does not hold its chunk.
@@ -1562,8 +1558,8 @@ func _album_event() -> PackedByteArray:
 	return event
 
 
-## A thing of the queue is made: the player hears it. What it made while they were away is told in a line, all at once
-## (AwayWork).
+## A thing was made, or its materials laid into a station to be made there: the client's sound of it. What the queue made
+## while they were away is told in a line, all at once (AwayWork).
 func _on_made(r: Dictionary) -> void:
 	if not workshop.catching_up():
 		_push(Protocol.MADE, [r.id])
@@ -1968,7 +1964,7 @@ func _chest_call(e: Dictionary) -> Callable:
 func _on_chest(cell: Vector3i) -> void:
 	var e: Dictionary = session.placed.at(cell)
 	if not e.is_empty() and e.items != null and _near_thing(e):
-		_push(Protocol.CHEST, [cell, e.items.to_dict()])
+		_push(Protocol.CHEST, [cell, Placed.told_items(e)])
 
 
 func _on_born(a) -> void:

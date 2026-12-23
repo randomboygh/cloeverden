@@ -19,7 +19,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `sacks`, in the save; for old sacks — for ever) remove the mark from maps even with no chunk
   (`_forget_old_sacks`, `forget_sack`). A sack taken not whole keeps its day. The death screen writes how long
   it will lie (`death.sack_days`); its things scroll there past two rows (`LOST_ROWS`). The player does not see
-  their own sack while dead (`Props.own_death_changed`, user's pick 2026-11-30), others see it at once. A cross at the sack's place: the sixth field of the sack's record is who
+  their own sack while dead (`Props.own_death_changed`, user's pick 2026-11-30), others see it at once. Come back, they are led to it:
+  its mark on the screen ([../ui/hud.md](../ui/hud.md), `SackMarks`) and, in the dark, `WayBack`'s light and sparks (below). A cross at the sack's place: the sixth field of the sack's record is who
   died (`grave_of`: the player's name, the cause, the day, how long they lived, the `life` counters above 0); the sack's copy adds whose it is (`by`, the player's number) and till when it is kept
   (`safe`, `Clock.now` + `SACK_SAFE` = 300 real seconds), both left off the cross. Who may take a sack
   (`WorldActions.may_take_sack`, asked by `pick_up_near` and `pick_up`; backlog 2р item 2): its owner and their team
@@ -53,6 +54,14 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   The owner's marks and the death screen follow (`Character.sack_lies`, known by `by` and the sack's day; also when
   it went while they were away), a teammate's list too; the screen says «waits on the nearest dry ground» once it lies farther than
   `DeathScreen.SACK_BESIDE` from where they fell. Nobody dies on land not made yet (`update`): the sack would be lost there.
+- `src/client/view/way_back.gd` (`WayBack`, held by `Sky.way_back`) — the first `TIME` (300 s of play, the last `FADE` 30 s
+  going out) after a death, on the player's own screen alone: a soft light round them where they hold none
+  (`Sky._update_torch`: `REACH` 5.5, `ENERGY` 0.75, as strong as the dark is), and, while a sack whose mark they have not
+  put away lies farther than `NEAR` and it is dark (`DARK`), amber sparks drawn towards it (`Effects.lead`; the user's word
+  2026-12-23: they stay in the world where they were lit, not on the player: a ring round one who stands, a tail behind the back
+  of a walker, which goes on being drawn towards the sack). `Sky.hold_way_back`
+  holds it all on for the benchmark and the shots `sack-way*`. Others do not see one by it and no beast fears it (`Sight` knows held lights only). It goes on after a
+  world is entered anew: counted from `Character.born` by the clock.
 - `src/client/view/death_fx.gd` — a death's look behind the death screen (user's picks 2026-11-23): the body
   falls (`Player.DEATHS`, one at random, user's pick 2026-11-30: sat down, lay down and died; fell on the back;
   fell face down; the feet keep their place and the body goes over to the side; in water it lies as asleep;

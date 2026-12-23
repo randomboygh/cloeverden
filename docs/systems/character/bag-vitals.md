@@ -7,13 +7,15 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   ids in `first` go before the rest — the player's «Избранное», a list kept on the device (`Settings.favourites`, at
   most `FAVOURITES_MAX`), marked by the star button of the bag's item menu, or by a hold on the build mode's palette, where they go first
   ([../interaction/build-mode.md](../interaction/build-mode.md)), and drawn as a gold star on the cell,
-  `HotbarSlot.liked`; the `SORT` request carries it), moving into a chest, wear (`wear_tool`, `mend`;
+  `HotbarSlot.liked`; the `SORT` request carries it), moving into a chest, wear (`wear_tool`, `mend`, `sharpen`;
   `durability_left(i)` — what is left of a used tool, the strip on its cell; `durability_left_of(id)` — of the one
-  that wears next, the hand's strip); spending (`remove`, `use_slot` for a slot eaten, drunk, thrown or put down,
+  that wears next (`next_of(id)`), the hand's strip; `ground_of(s)` — the strokes a whetstone has ground off it for good
+  ([../crafting/workshop.md](../crafting/workshop.md)), `whole_of(s)` — those it was made with, `ground_share` — the
+  grey right end of the strip); spending (`remove`, `use_slot` for a slot eaten, drunk, thrown or put down,
   `take_slot` for one moved or thrown away; with `endless`, the playtest «Endless resources», what is spent stays); the signal
   `changed`. A rule giving something it must not lose (a craft's result, a door's wreath, dug ground, bait, a catch,
   an emptied vessel) calls `Inventory.give_or_lay(who, …)`: what does not fit is laid at the feet; berries, fruit,
-  seeds and twigs gathered go by `WorldActions._give_gathered` (none fitting — not gathered, a part — the rest laid). Quality (decision 181): a stack has a number 1–100 (`quality(s)`, `quality_at(i)`; `NORMAL` 50 —
+  seeds and twigs gathered go by `WorldActions._give_gathered` (none fitting — not gathered, a part — the rest laid). Quality (decision 181): a stack has a number 1–100, a masterpiece up to 120 (`quality(s)`, `quality_at(i)`; `NORMAL` 50 —
   what was before quality and at old saves), the cell's fifth field `[id, n, wear, things or null, quality]`
   only when it is not 50 (`stack` builds the cell, `held(s)` — the chest's things); stacks of one thing merge
   with the mean by number (`blend`, in `add`, `put_into`, `sort`), `remove` writes the quality of what was
@@ -91,7 +93,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   the «Plants» bundle `plants/moss`: moss and a bandage by a campfire): `Vitals.mend` returns its health
   little by little over `heal_time` seconds (`mending`, `mend_rate`, in the save) — to the hungry and the
   frozen too; a second is not laid while the first is healing (nettle salve, the healing balm alike). A bandage
-  (`heal` without `heal_time`; puffball powder) heals at once. Herbalism makes every medicine heal more and a cure
+  (`heal` without `heal_time`; puffball powder) heals at once. A body whose health a blow or a bite took to nothing heals no
+  more, neither by itself nor from a poultice (`Vitals.step`): the next `Character.update` is its death, however well fed. Herbalism makes every medicine heal more and a cure
   take more off (`SkillSet.mend_boost`, `cure_bonus`, `skills.md`). Illnesses (decision 210, kind `illnesses`, `content/core/data/illnesses.yaml`, `Illnesses`): food eaten
   past `stale_below` of its freshness (`Inventory.freshness`) or with `sickens` (raw), and a gulp of raw water by
   hand (`ActionsWater.drink`: a lake or a river `water_chance`, a swamp `marsh_chance`, `marsh_water`; a vessel, a
