@@ -263,6 +263,7 @@ func run() -> void:
 	_test_shadow_refresh()
 	_test_light_ranges()
 	_test_flames_indoors()
+	_test_hearth_light()
 	_test_moving_layer()
 	_test_near_lamps()
 	_test_sheltered()
@@ -501,6 +502,19 @@ func _test_flames_indoors() -> void:
 			hidden.append(p)
 	_check(hidden.is_empty(), "flames and sparks burn under a roof too (%d hidden)" % hidden.size())
 	_check(param.call(campfire.smoke, "sky_only") > 0.5, "a campfire's smoke shows under the open sky only")
+	e.free()
+
+
+## A hearth's light hangs where its owner says, off its flames (Props._add_fire, an item's `light_lift` and `light_out`),
+## and stays there as the hearth is dragged about.
+func _test_hearth_light() -> void:
+	var e = Effects.new()
+	var off := Vector3(0.2, 0.7, -0.1)
+	var hearth: Dictionary = e.add_campfire(Vector3.ZERO, null, Vector3(0.5, 0.15, 0.5), off)
+	var light: OmniLight3D = hearth.fire.light
+	_check(light.position.is_equal_approx(PixelView.shear(Vector3(0.5, 0.15, 0.5) + off)), "off its flames: %s" % light.position)
+	e.shift_fire(hearth, Vector3(3.0, 0.0, 1.0))
+	_check(light.position.is_equal_approx(PixelView.shear(Vector3(3.5, 0.15, 1.5) + off)), "carried with it: %s" % light.position)
 	e.free()
 
 
@@ -758,7 +772,7 @@ func _test_walls_any_setting() -> void:
 	# The torch gives way to a fire near (Effects.torch_off), not to one behind a wall.
 	var e = Effects.new()
 	e.world = w
-	e.fires = [{"at": at, "lift": 0.6}]
+	e.fires = [{"at": at, "light_off": Vector3(0.0, 0.6, 0.0)}]
 	var by := at + Vector3(-3.0, 0.0, 0.0)
 	_check(e.torch_off(by) > 0.9, "the torch gives way to a fire in the open")
 	for up in range(5, 8):
