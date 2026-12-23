@@ -263,9 +263,8 @@ func _step(r: Dictionary, key: int, k, almost: Dictionary, near: Dictionary) -> 
 	# One material short, as the book tells such a recipe (Knowledge.almost): a station or a tool is not.
 	if not almost.has(r.id):
 		return {}
-	out.missing = almost[r.id]
-	var could: Array = Items.in_group(out.missing.trim_prefix(Crafting.GROUP)) if out.missing.begins_with(Crafting.GROUP) else [out.missing]
-	out.named = could.any(func(id: String) -> bool: return near.has(id))
+	out.missing = almost[r.id][0]
+	out.named = Crafting.items_for(out.missing).any(func(id: String) -> bool: return near.has(id))
 	if _depth[short[0]] > 0:
 		# Not found but made: only by a recipe that is a step itself, to be made now.
 		out.waits = _maker(short[0])

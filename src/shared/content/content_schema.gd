@@ -238,6 +238,13 @@ const SCHEMAS := {
 		# winter rod's, Fishing).
 		"lure": {"type": "float", "min": 0.0, "max": 10.0, "default": 1.0},
 		"repair": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "repaired_with", "via": "repair"},
+		# A whetstone (Whetstone): kept in the bag, it makes a worn tool of one of these classes keen again anywhere,
+		# each time for one of its own `durability`; of the strokes given back this share is ground off the tool for good,
+		# till a workbench mends it.
+		"sharpens": {"type": "list", "of": "word", "default": []},
+		"sharpen_loss": {"type": "float", "min": 0.0, "max": 0.9, "default": 0.2},
+		# A tool no whetstone takes, though it `sharpens` the class: a blade of glass (obsidian).
+		"brittle": {"type": "bool", "default": false},
 		# Set down on cells (the square its model's slices cover: 16 voxels two by two, 8 one
 		# cell; turned to face who set it), a thing of this class (its model, its solid parts); a
 		# station unless it stores. What it does besides is in its flags: `storage` slots it

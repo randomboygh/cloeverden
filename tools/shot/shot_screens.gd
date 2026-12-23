@@ -156,7 +156,7 @@ func _open_screens(shot: Dictionary) -> void:
 			book._search.text = b.search
 			book._search.changed.emit()
 		if b.has("card"):
-			# "?": the first recipe one thing short.
+			# "?": the first recipe nearly known.
 			var almost: Dictionary = main.workshop.knowledge.almost()
 			var id: String = b.card[1] if b.card[1] != "?" or almost.is_empty() else almost.keys()[0]
 			book.open_card(b.card[0], id)
@@ -506,6 +506,9 @@ func _open_screens(shot: Dictionary) -> void:
 		away_people = shot.get("away", [])
 		people_looks = shot.get("people_looks", [])
 		_fake_team(main, shot.team)
+		# The players hidden by this one (Hidden): [[number, name]…].
+		for h: Array in shot.get("hidden", []):
+			main.hidden.hide(h[0], h[1])
 		# The figures take a few frames to come in.
 		for i in 10:
 			await process_frame
@@ -556,10 +559,19 @@ func _open_screens(shot: Dictionary) -> void:
 		_fake_land(main, shot.land)
 		for i in 6:
 			await process_frame
+		if shot.has("land_home"):
+			# The player's bed in it (`land_home`: the game days they have lived): the land is their home.
+			var t = main.session.territory
+			var by: int = t.claims.values()[0].by
+			t.played[by] = shot.land_home
+			main.session.placed.put("tools:wooden_bed", Vector3i((main.player.position / main.CELL).floor()) + Vector3i(2, 0, -2), {"by": by})
+			var until := Time.get_ticks_msec() + 5000
+			while main.land.home == 0 and Time.get_ticks_msec() < until:
+				await process_frame
 		if shot.get("rights", false):
 			# Others may also gather the harvest here; the land in blue.
-			main.session.territory.set_rights(0, 255 & ~8, 1 | 16)
-			main.session.territory.set_color(0, 1)
+			main.session.territory.set_rights(_number(0), 255 & ~8, 1 | 16)
+			main.session.territory.set_color(_number(0), 1)
 			for i in 6:
 				await process_frame
 			main.hud.toggle_bag()

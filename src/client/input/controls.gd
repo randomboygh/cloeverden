@@ -33,6 +33,7 @@ const BuildMode := preload("res://src/client/input/build_mode.gd")
 const FarmMode := preload("res://src/client/input/farm_mode.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
+const Whetstone := preload("res://src/shared/game/whetstone.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const LookSwipe := preload("res://src/client/input/look_swipe.gd")
 const CameraGestures := preload("res://src/client/input/camera_gestures.gd")
@@ -481,6 +482,8 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 			game.build.enter(held())
 		"eat", "heal":
 			_eat_held()
+		"sharpen":
+			_sharpen()
 		"play":
 			_play()
 		"kite":
@@ -1037,6 +1040,8 @@ func use_word() -> String:
 			return "[drink]" if Items.food(held()) <= 0.0 else "[eat]"
 		"heal":
 			return "[bandage_up]"
+		"sharpen":
+			return "[sharpen]"
 		"play":
 			if game.instruments != null and game.instruments.mine_playing():
 				return "[finish_playing]"
@@ -1050,6 +1055,19 @@ func use_word() -> String:
 ## seconds: front_kind looks round the player, too much for every frame on a phone.
 const LABEL_TIME := 0.25
 var _label_clock := 0.0
+
+
+## Sharpens the tool of the bag nearest to breaking with the whetstone in the hand in use (Whetstone.worst); with
+## none that needs it, says so.
+func _sharpen() -> void:
+	if cooldown > 0.0:
+		return
+	cooldown = 0.5
+	var i := Whetstone.worst(game.character.inventory, held())
+	if i >= 0:
+		game.net.request(Protocol.SHARPEN, [i])
+	else:
+		game.character.nag("sharpen", "[nothing_to_sharpen]")
 
 
 ## Eats one of the food in the hand in use from the bag, or puts on a bandage.
@@ -1779,6 +1797,9 @@ func act_in_front() -> void:
 		"eat", "heal":
 			_eat_held()
 			return
+		"sharpen":
+			_sharpen()
+			return
 		"play":
 			_play()
 			cooldown = 0.5
@@ -1898,7 +1919,7 @@ func _front_preview() -> Array[Vector3i]:
 			if spot != null:
 				cells.append(spot)
 			return cells
-		"prop", "eat", "heal", "play":
+		"prop", "eat", "heal", "sharpen", "play":
 			return []
 	if front_body() != "":
 		# A beast's body before the feet is taken up (WorldActions.take_body), no cell worked.

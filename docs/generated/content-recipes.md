@@ -17,8 +17,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 314 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 54 | hands, Workbench, Drying rack, Compost bin, Loom, Spinning wheel, Hand quern |
+| Crafting (`craft`) | 306 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Refining (`refine`) | 52 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 72 | Campfire, Smokehouse, Kiln |
 
@@ -35,7 +35,6 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Campfire `resources:campfire` | Campfire ×1 | Branch ×5, Fiber ×5 | hands | — | 4 s | — | 1 | 0. Survival without tools | — |
 | Feeder `animals:feeder` | Feeder ×1 | Planks ×3, Branch ×2 | hands | axe | 8 s | — | 5 | 1. Primitive tools | — |
 | Waterer `animals:waterer` | Waterer ×1 | Log ×1 | hands | axe (wear 2) | 10 s | — | 4 | 1. Primitive tools | — |
-| Haystack `animals:haystack` | Haystack ×1 | Branch ×8, Cord ×1 | hands | axe | 8 s | — | 4 | 1. Primitive tools | — |
 | Wattle `materials:wattle` | Wattle ×1 | Branch ×4 | hands | — | 3 s | — | 1 | 0. Survival without tools | — |
 | Snowman `plants:snowman` | Snowman ×1 | Snow ×6, Branch ×2, Charcoal ×1, Carrot ×1 | hands | — | 6 s | Craftsmanship 2 | 5 | 3. Pottery and early metalworking | — |
 | Spruce wreath `plants:spruce_wreath` | Spruce wreath ×1 | Branch ×4, Cone ×2, Cord ×1, Rowan (any) ×3 | hands | — | 5 s | Forage 1 | 2 | 1. Primitive tools | — |
@@ -60,6 +59,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Torch `tools:torch` | Torch ×1 | Branch ×1, Fiber ×2 | hands | — | 2 s | — | 1 | 0. Survival without tools | — |
 | Live trap `tools:trap` | Live trap ×1 | Branch ×6, Cord ×2 | hands | — | 6 s | — | 2 | 1. Primitive tools | — |
 | Weather vane `tools:weather_vane` | Weather vane ×1 | Log ×1, Planks ×1, Cord ×1 | hands | — | 6 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
+| Whetstone `tools:whetstone` | Whetstone ×1 | Stone ×1, Sand ×1 | hands | — | 5 s | — | 1 | 0. Survival without tools | — |
 | Woven pouch `tools:wicker_bag` | Woven pouch ×1 | Fiber ×6, Cord ×4 | hands | — | 8 s | Forage 1 | 2 | 1. Primitive tools | — |
 | Workbench `tools:workbench` | Workbench ×1 | Branch ×8, Cord ×2 | hands | — | 6 s | — | 2 | 1. Primitive tools | — |
 | Trophy board `animals:trophy_board` | Trophy board ×1 | Planks ×2, Cord ×1 | Workbench | — | 5 s | Craftsmanship 2 | 5 | 1. Primitive tools | — |
@@ -175,6 +175,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Leather bag `tools:leather_bag` | Leather bag ×1 | Leather ×3, Cord ×2 | hands | bone needle (wear 2) | 10 s | Craftsmanship 1 | 5 | 2. Wood, bone and leather | — |
 | Leather sling `tools:leather_sling` | Leather sling ×1 | Leather ×1, Cord ×1 | hands | bone needle (wear 1) | 5 s | Craftsmanship 1 | 5 | 2. Wood, bone and leather | — |
 | Loom `tools:loom` | Loom ×1 | Planks ×6, Branch ×4, Cord ×4 | Workbench | — | 10 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
+| Poncho `animals:poncho` | Poncho ×1 | Fluffy yarn ×8 | Workbench | bone needle (wear 2) | 12 s | — | 4 | 1. Primitive tools | — |
 | Table `tools:table` | Table ×1 | Planks ×4 | Workbench | — | 6 s | — | 5 | 1. Primitive tools | — |
 | Stool `tools:stool` | Stool ×1 | Planks ×2 | Workbench | — | 3 s | — | 5 | 1. Primitive tools | — |
 | Bed `tools:wooden_bed` | Bed ×1 | Planks ×6, Cloth ×2 | Workbench | — | 8 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
@@ -258,9 +259,6 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Bronze scythe `tools:bronze_scythe` | Bronze scythe ×1 | Bronze ingot ×2, Planks ×2 | Workbench | — | 7 s | Smithing 5 | 10 | 4. Bronze | — |
 | Iron scythe `tools:iron_scythe` | Iron scythe ×1 | Iron ingot ×2, Planks ×2 | Anvil | — | 7 s | Smithing 7 | 14 | 5. Iron | — |
 | Steel scythe `tools:steel_scythe` | Steel scythe ×1 | Steel ingot ×2, Planks ×2 | Anvil | — | 7 s | Smithing 9 | 14 | 6. Steel | — |
-| Bronze shears `tools:bronze_shears` | Bronze shears ×1 | Bronze ingot ×2 | Workbench | — | 6 s | Smithing 5 | 10 | 4. Bronze | — |
-| Iron shears `tools:iron_shears` | Iron shears ×1 | Iron ingot ×2 | Anvil | — | 6 s | Smithing 7 | 14 | 5. Iron | — |
-| Steel shears `tools:steel_shears` | Steel shears ×1 | Steel ingot ×2 | Anvil | — | 6 s | Smithing 9 | 14 | 6. Steel | — |
 | Wooden shovel `tools:wooden_shovel` | Wooden shovel ×1 | Planks ×2, Branch ×1 | Workbench | — | 5 s | — | 5 | 1. Primitive tools | — |
 | Copper shovel `tools:copper_shovel` | Copper shovel ×1 | Copper ingot ×2, Planks ×1 | Workbench | — | 6 s | Smithing 3 | 7 | 3. Pottery and early metalworking | — |
 | Bronze shovel `tools:bronze_shovel` | Bronze shovel ×1 | Bronze ingot ×2, Planks ×1 | Workbench | — | 6 s | Smithing 5 | 10 | 4. Bronze | — |
@@ -280,12 +278,6 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Flint spear `tools:flint_spear` | Flint spear ×1 | Branch ×2, Flint ×1, Cord ×1 | hands | — | 5 s | — | 2 | 1. Primitive tools | — |
 | Bronze spear `tools:bronze_spear` | Bronze spear ×1 | Bronze ingot ×1, Planks ×1 | Workbench | — | 5 s | Smithing 5 | 10 | 4. Bronze | — |
 | Iron spear `tools:iron_spear` | Iron spear ×1 | Iron ingot ×1, Planks ×1 | Anvil | — | 5 s | Smithing 7 | 14 | 5. Iron | — |
-| Spinning wheel `tools:spinning_wheel` | Spinning wheel ×1 | Planks ×4, Branch ×4, Cord ×2 | Workbench | — | 10 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
-| Poncho `animals:poncho` | Poncho ×1 | Wool yarn ×8 | Workbench | bone needle (wear 2) | 12 s | — | 4 | 1. Primitive tools | — |
-| Wool sweater `animals:wool_sweater` | Wool sweater ×1 | Wool yarn ×10 | Workbench | bone needle (wear 2) | 14 s | Craftsmanship 1 | 4 | 1. Primitive tools | — |
-| Knitted hat `animals:wool_hat` | Knitted hat ×1 | Wool yarn ×4 | Workbench | bone needle (wear 1) | 6 s | — | 4 | 1. Primitive tools | — |
-| Wool scarf `animals:wool_scarf` | Wool scarf ×1 | Wool yarn ×4 | Workbench | bone needle (wear 1) | 6 s | — | 4 | 1. Primitive tools | — |
-| Felt boots `animals:felt_boots` | Felt boots ×1 | Sheep's wool ×10 | Workbench | — | 12 s | Craftsmanship 1 | 3 | 1. Primitive tools | — |
 | Sulphur torch `tools:sulfur_torch` | Sulphur torch ×1 | Branch ×1, Cloth ×1, Sulphur ×1 | hands | — | 3 s | Craftsmanship 2 | 15 | 5. Iron | — |
 | Sulphur lantern `tools:sulfur_lantern` | Sulphur lantern ×1 | Glass ×2, Copper ingot ×1, Sulphur ×1 | Workbench | — | 8 s | Craftsmanship 4 | 15 | 5. Iron | — |
 | Sundial `tools:sundial` | Sundial ×1 | Cut stone ×3, Copper ingot ×1 | Workbench | — | 10 s | Digging 4 | 7 | 3. Pottery and early metalworking | — |
@@ -372,14 +364,12 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Compost from weeds `plants:compost_from_weeds` | Compost ×1 | Weeds ×4 | Compost bin | — | 30 s | Farm 2 | 6 | 1. Primitive tools | Compost from rot `plants:compost_from_rot`, Compost from seaweed `plants:compost_from_seaweed`, Compost from grass `plants:compost_from_fiber`, Compost from manure `animals:compost_from_manure` |
 | Berry ice `tools:berry_ice` | Berry ice ×1 | Ice ×1, Berries (any) ×3 | hands | — | 3 s | Cook 1 | 3 | 1. Primitive tools | — |
 | Coarse cloth `tools:cloth_from_cord` | Cloth ×1 | Cord ×4 | Loom | — | 6 s | Craftsmanship 1 | 6 | 2. Wood, bone and leather | Cloth from yarn `animals:cloth_from_wool_yarn`, Linen cloth `plants:cloth` |
+| Fluffy yarn `animals:wool_yarn` | Fluffy yarn ×1 | Hare fluff ×3 | hands | — | 3 s | — | 1 | 0. Survival without tools | — |
+| Cloth from yarn `animals:cloth_from_wool_yarn` | Cloth ×2 | Fluffy yarn ×4 | Loom | — | 6 s | Craftsmanship 1 | 6 | 2. Wood, bone and leather | Coarse cloth `tools:cloth_from_cord`, Linen cloth `plants:cloth` |
+| Linen thread `plants:linen_thread` | Linen thread ×1 | Flax stems ×3 | hands | — | 3 s | — | 1 | 0. Survival without tools | — |
+| Linen cloth `plants:cloth` | Cloth ×2 | Linen thread ×4 | Loom | — | 6 s | Craftsmanship 1 | 6 | 2. Wood, bone and leather | Coarse cloth `tools:cloth_from_cord`, Cloth from yarn `animals:cloth_from_wool_yarn` |
 | Planks `tools:planks` | Planks ×2 | Log ×1 | Workbench | axe | 3 s | — | 4 | 1. Primitive tools | Plank of driftwood `resources:planks_from_driftwood` |
 | Deck boards `tools:boardwalk` | Deck boards ×2 | Planks ×1 | Workbench | axe | 2 s | Building 1 | 5 | 1. Primitive tools | — |
-| Wool yarn `animals:wool_yarn` | Wool yarn ×1 | Wool (any) ×3 | hands | — | 3 s | — | 1 | 0. Survival without tools | Wool yarn on the spinning wheel `animals:wool_yarn_from_wool` |
-| Wool yarn on the spinning wheel `animals:wool_yarn_from_wool` | Wool yarn ×1 | Wool (any) ×2 | Spinning wheel | — | 2 s | — | 6 | 2. Wood, bone and leather | Wool yarn `animals:wool_yarn` |
-| Cloth from yarn `animals:cloth_from_wool_yarn` | Cloth ×2 | Wool yarn ×4 | Loom | — | 6 s | Craftsmanship 1 | 6 | 2. Wood, bone and leather | Coarse cloth `tools:cloth_from_cord`, Linen cloth `plants:cloth` |
-| Linen thread `plants:linen_thread` | Linen thread ×1 | Flax stems ×3 | hands | — | 3 s | — | 1 | 0. Survival without tools | Linen thread on the spinning wheel `plants:linen_thread_from_flax_stalks` |
-| Linen thread on the spinning wheel `plants:linen_thread_from_flax_stalks` | Linen thread ×1 | Flax stems ×2 | Spinning wheel | — | 2 s | — | 6 | 2. Wood, bone and leather | Linen thread `plants:linen_thread` |
-| Linen cloth `plants:cloth` | Cloth ×2 | Linen thread ×4 | Loom | — | 6 s | Craftsmanship 1 | 6 | 2. Wood, bone and leather | Coarse cloth `tools:cloth_from_cord`, Cloth from yarn `animals:cloth_from_wool_yarn` |
 | Flour `plants:flour` | Flour ×1 | Seed ×4 | hands | — | 4 s | — | 1 | 0. Survival without tools | Flour on the quern `plants:flour_from_grain`, Acorn flour `plants:flour_from_roasted_acorns` |
 | Flour on the quern `plants:flour_from_grain` | Flour ×2 | Seed ×4 | Hand quern | — | 2 s | — | 6 | 1. Primitive tools | Flour `plants:flour`, Acorn flour `plants:flour_from_roasted_acorns` |
 | Acorn flour `plants:flour_from_roasted_acorns` | Flour ×1 | Roasted acorns ×3 | Hand quern | — | 2 s | — | 9 | 3. Pottery and early metalworking | Flour `plants:flour`, Flour on the quern `plants:flour_from_grain` |

@@ -188,7 +188,7 @@ func _test_mods_closure() -> void:
 	_check(Lang.t(Mods.title("animals/wolf")) == "Wolf" and Lang.t(Mods.title("plants/oak")) == "Oak" and Lang.t(Mods.title("music")) == "Music" and Lang.t(Mods.title("tools/kiln")) == "Kiln"
 		and Lang.t(Mods.mod_title("plants")) == "Plants" and Mods.bundles("animals").size() == 29 and Mods.bundles("plants").size() == 79
 		and Mods.bundles("resources") == ["resources/bottle", "resources/caves", "resources/fiber", "resources/flotsam", "resources/peat", "resources/salt", "resources/snow", "resources/soil", "resources/stone", "resources/volcanic", "resources/wood"]
-		and Mods.bundles("materials").size() == 25 and Mods.bundles("tools").size() == 99 and Mods.bundles("sounds") == ["sounds/nature", "sounds/player", "sounds/ui"], "bundles have titles")
+		and Mods.bundles("materials").size() == 25 and Mods.bundles("tools").size() == 100 and Mods.bundles("sounds") == ["sounds/nature", "sounds/player", "sounds/ui"], "bundles have titles")
 	var after_needs := Content.loaded.size() == all.size()
 	for i in Content.loaded.size():
 		for need in Content.deps(Content.loaded[i]):
@@ -365,7 +365,7 @@ func _test_old_worlds() -> void:
 		"tools/wicker_bag", "tools/leather_bag", "tools/canvas_backpack", "tools/fiber_clothes", "tools/hide_clothes", "tools/waterskin", "tools/bedding", "tools/big_chest", "tools/boundary_post", "tools/stairs", "tools/door", "tools/window", "tools/furniture", "tools/fireplace",
 		"tools/hoe", "tools/sickle", "tools/watering_can", "tools/boats", "tools/trap", "tools/fence", "tools/hatch", "tools/ladder", "tools/signs", "tools/ice_fishing", "tools/boiled_water", "tools/rain_catcher", "tools/rain_barrel", "tools/well", "tools/cloth_clothes", "tools/jewellery", "tools/tableware", "plants/dyes", "plants/snowman",
 		"resources/flotsam", "animals/salting", "animals/stew", "plants/stew", "tools/oil_lamp", "tools/glow_lamp", "tools/snowshoes", "tools/tarred_cloak", "plants/quern", "tools/bellows", "tools/precious", "tools/compass", "tools/bell", "animals/smoking", "tools/fish_trap", "plants/compost", "plants/dried_fruit", "tools/instruments", "tools/tent", "tools/weather_vane",
-		"plants/fermenting", "plants/marinade", "plants/poppy_baking", "tools/snare", "tools/paintings", "plants/beekeeping", "tools/wind_chime", "tools/sundial", "plants/wasp_nest", "tools/cellar_bin", "animals/insects", "tools/firefly_jar", "tools/floating_lantern", "plants/winter_decor", "animals/shellfish", "tools/crayfish_trap", "tools/training", "tools/figurines", "tools/scarecrow", "tools/greenhouse", "tools/skates", "tools/kite", "resources/bottle", "tools/woven_rugs", "tools/gold_pan", "plants/ore_dyes", "materials/paper", "tools/books", "tools/banner", "tools/drip_barrel", "tools/snow_water", "tools/mirrors", "tools/notes", "tools/grapple", "materials/cut_basalt", "tools/obsidian", "tools/sulfur_light", "tools/ivory", "tools/ice_carving", "tools/soapstone", "plants/northern", "tools/shears", "tools/spinning_wheel"]
+		"plants/fermenting", "plants/marinade", "plants/poppy_baking", "tools/snare", "tools/paintings", "plants/beekeeping", "tools/wind_chime", "tools/sundial", "plants/wasp_nest", "tools/cellar_bin", "animals/insects", "tools/firefly_jar", "tools/floating_lantern", "plants/winter_decor", "animals/shellfish", "tools/crayfish_trap", "tools/training", "tools/figurines", "tools/scarecrow", "tools/greenhouse", "tools/skates", "tools/kite", "resources/bottle", "tools/woven_rugs", "tools/gold_pan", "plants/ore_dyes", "materials/paper", "tools/books", "tools/banner", "tools/drip_barrel", "tools/snow_water", "tools/mirrors", "tools/notes", "tools/grapple", "materials/cut_basalt", "tools/obsidian", "tools/sulfur_light", "tools/ivory", "tools/ice_carving", "tools/soapstone", "plants/northern", "tools/whetstone", "tools/shears", "tools/spinning_wheel"]
 	var adds := all.filter(func(b: String) -> bool: return Mods.additive(b) and not b in since)
 	_check(adds == Mods.OLD_ADDITIVE and since.all(func(b: String) -> bool: return Mods.additive(b)),
 		"OLD_ADDITIVE lists the bundles that only add things to make, but those that came later: %s" % [adds])
@@ -847,18 +847,28 @@ func _test_crafting() -> void:
 	var copy := Knowledge.new()
 	copy.from_dict(JSON.parse_string(JSON.stringify(knows.to_dict())))
 	_check(copy.knows(cord) and copy.seen.has("resources:fiber"), "knowledge survives a save")
-	# «Почти известные» of the knowledge book (decision 200): one thing short, a step ahead at most.
+	# «Почти известные» of the knowledge book (decision 200; backlog 2ш item 3): half of the things had at least, a step
+	# ahead at most.
 	var early := Knowledge.new()
 	early.from_dict({"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint",
 		"resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay"]})
 	var almost := early.almost()
-	_check(almost.get("plants:bandage", "") == "plants:moss", "a recipe one thing short of known, the thing found in the world, is almost known")
-	_check(almost.get("tools:big_chest", "") == "materials:planks", "one short of a thing a known recipe makes is almost known")
+	_check(almost.get("plants:bandage") == ["plants:moss"], "a recipe one thing short of known, the thing found in the world, is almost known")
+	_check(almost.get("tools:big_chest") == ["materials:planks"], "one short of a thing a known recipe makes is almost known")
 	_check(not almost.has("tools:iron_sickle"), "one short of a thing no known recipe makes (an iron bar) is not")
 	_check(not almost.has("tools:stone_axe") and not almost.has("tools:brick"), "a known recipe is not almost known")
-	_check(almost.keys().all(func(id: String) -> bool:
-			return Crafting.get_recipe(id).needs.size() + Crafting.get_recipe(id).any.size() >= 2),
+	_check(almost.keys().all(func(id: String) -> bool: return Crafting.takes(Crafting.get_recipe(id)).size() >= 2),
 		"a recipe of one thing is never almost known")
+	early.from_dict({"seen": ["resources:branch"], "known": []})
+	_check(early.almost().get("resources:campfire") == ["resources:fiber"] and early.almost().get("tools:torch") == ["resources:fiber"],
+		"with only branches had a campfire and a torch are: the grass gives fibre, though weeds are made into it too")
+	early.from_dict({"seen": ["animals:raw_meat", "tools:waterskin_full"], "known": []})
+	_check(early.almost().get("animals:meat_stew") == ["plants:turnip", "plants:carrot"], "of four things two may be missing, told in the recipe's order: %s"
+		% [early.almost().get("animals:meat_stew")])
+	early.from_dict({"seen": ["animals:raw_meat"], "known": []})
+	_check(not early.almost().has("animals:meat_stew"), "three of four missing is too far")
+	early.from_dict({"seen": [], "known": []})
+	_check(early.almost().is_empty(), "with nothing had nothing is almost known")
 	# The animals and plants met (decision 200, stage 2): each way once, any way means seen.
 	var met := Knowledge.new()
 	var noted := []
@@ -988,8 +998,8 @@ func _test_recipe_groups() -> void:
 		and not Crafting.is_known(salted, {"resources:salt": true}), "known once salt and some fish have been had")
 	var early := Knowledge.new()
 	early.from_dict({"seen": ["resources:salt"]})
-	_check(early.almost().get("animals:salted_fish", "") == "group/fish", "a group never had is the thing missing: %s"
-		% [early.almost().get("animals:salted_fish", "")])
+	_check(early.almost().get("animals:salted_fish") == ["group/fish"], "a group never had is the thing missing: %s"
+		% [early.almost().get("animals:salted_fish")])
 	var q := CraftQueue.new()
 	q.from_dict({"serial": 3, "jobs": [{"recipe": "animals:smoked_fish_from_cod", "left": 4.0, "n": 2,
 		"took": [["animals:cod", 2, 0, 50]]}]})

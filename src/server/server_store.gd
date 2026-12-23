@@ -5,7 +5,8 @@ extends RefCounted
 ## snapshot, all in one frame (no tick between: an item moved from a chest into a bag
 ## is in one of them): the chunks the players changed (WorldData.unsaved), the record
 ## of each player in the world, players/<half of the hash in their key>.json (number, name, where
-## the body is, the bag, the body's state, the character, what they know, their queue)
+## the body is, the bag, the body's state, the character, what they know, their queue; of the one whose
+## world it is players/local.json, the record single player plays with too: OwnPlayer)
 ## and world.json (seed, settings, bundles, materials, the clock, the things placed
 ## with what chests hold, the teams, the land claimed, the next player's number) are
 ## all written beside their files first, and moved over them only when every write
@@ -30,7 +31,7 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldText := preload("res://src/shared/world/world_text.gd")
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const Music := preload("res://src/shared/game/music.gd")
-const OldKeys := preload("res://src/shared/net/old_keys.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 
 const PLAYERS := WorldStore.PLAYERS
 ## The parts of a player's record, as the game's save names them (save_game.gd).
@@ -42,6 +43,11 @@ var session
 var info := {}
 ## world.json as read, or as last written but the things placed.
 var meta := {}
+## Whose world it is (OwnPlayer.settle), {} on a server that knows no owner: the player of `own.key` has
+## the world's own character.
+var own := {}
+## Asks the game that made the server for what it alone keeps of its player (SaveGame.own_parts); not valid without one.
+var own_parts := Callable()
 ## Seconds between saves.
 var every := 10.0
 ## Seconds played in this world, over all runs.
@@ -72,24 +78,37 @@ const CLOCK_PARTS := WorldText.CLOCK_PARTS
 var _text := WorldText.new()
 
 
-func _init(s: WorldStore, sess, world_info: Dictionary, old_meta := {}) -> void:
+func _init(s: WorldStore, sess, world_info: Dictionary, old_meta := {}, whose := {}) -> void:
 	store = s
 	session = sess
 	info = world_info
 	meta = old_meta.duplicate()
 	meta[WorldStore.ID] = WorldStore.id_of(meta)
+	own = whose
 	played = float(meta.get("played", 0.0))
+	if str(own.get("key", "")) != "" and not OwnPlayer.is_new(own.record):
+		# As settled, with the world: the first save writes both.
+		_leaving[OwnPlayer.FILE] = own.record.duplicate()
 
 
-## What the player of `key` (Server's Account.key) is named by in the folder: the first half of the
-## hash in it.
+## Whether the player of `key` (Server's Account.key) is the one whose world it is.
+func is_own(key: String) -> bool:
+	return key != "" and key == str(own.get("key", ""))
+
+
+## What the player of `key` is named by in the folder: the first half of the hash in it.
 static func player_name(key: String) -> String:
-	return key.get_slice(":", 1).left(OldKeys.NAMED)
+	return OwnPlayer.name_of(key)
 
 
 ## The file of the player of `key`.
 static func player_file(key: String) -> String:
-	return "%s/%s.json" % [PLAYERS, player_name(key)]
+	return OwnPlayer.file_of(player_name(key))
+
+
+## Where the record of the player of `key` is here: the one whose world it is has the world's own character.
+func file_of(key: String) -> String:
+	return OwnPlayer.FILE if is_own(key) else player_file(key)
 
 
 ## What the players with a record are named by (player_name; single player's own is "local").
@@ -103,51 +122,33 @@ func player_names() -> Array[String]:
 	return out
 
 
-## The number the next new player gets: the saved one, but past every number the
-## world already knows (a player's file, a name in the teams, land set or days played),
-## since a single player's save of this world once dropped "next_player" and a newcomer
-## got an old player's number, land and team (WA-020).
+## The number the next new player gets (OwnPlayer.free_number), past that of the one whose world it is.
 func next_player() -> int:
-	var next := maxi(1, int(meta.get("next_player", 1)))
-	for id: int in known_players():
-		next = maxi(next, id + 1)
-	return next
-
-
-## The numbers of the players the world knows: its players' files, the teams' names, who
-## set the land claimed and whose days are counted.
-func known_players() -> Array:
-	var ids := {}
-	for name in player_names():
-		var d := store.read_json("%s/%s.json" % [PLAYERS, name])
-		if d.get("id") is float:
-			ids[int(d.id)] = true
-	for d: Dictionary in _leaving.values():
-		ids[int(d.id)] = true
-	for id in session.teams.names:
-		ids[int(id)] = true
-	for claim: Dictionary in session.territory.claims.values():
-		ids[int(claim.get("by", 0))] = true
-	for id in session.territory.played:
-		ids[int(id)] = true
-	return ids.keys()
+	return maxi(int(own.get("id", 0)) + 1, OwnPlayer.free_number(store.dir, meta))
 
 
 ## Whether the player of `key` has a record.
 func has_player(key: String) -> bool:
-	var file := player_file(key)
+	var file := file_of(key)
 	return _leaving.has(file) or FileAccess.file_exists(store.dir + "/" + file)
 
 
 ## The record of the player of `key`, {} for one who never came: as they left when
 ## that is not saved yet, else from the save.
 func read_player(key: String) -> Dictionary:
-	var file := player_file(key)
+	var file := file_of(key)
 	if _leaving.has(file):
 		# As it would come back from the file (JSON numbers are floats).
 		return JSON.parse_string(JSON.stringify(_leaving[file]))
 	var d := store.read_player(file)
 	return d if d.get("id") is float else {}
+
+
+## Puts what the game that made the server alone keeps of its player (own_parts), as it is now, into the record of the
+## one whose world it is: with every save, and as the game's scene goes.
+func take_own_parts() -> void:
+	if own_parts.is_valid():
+		own.record.merge(own_parts.call(), true)
 
 
 ## The character of one of the `old` keys (the one saved last, when several have one) is the player's
@@ -158,11 +159,11 @@ func come_over(old: Array, key: String) -> bool:
 	for k: String in old:
 		var d := read_player(k)
 		if not d.is_empty() and (from == "" or str(d.get("saved", "")) > saved):
-			from = player_file(k)
+			from = file_of(k)
 			saved = str(d.get("saved", ""))
 	if from == "":
 		return false
-	var err := DirAccess.rename_absolute(store.dir + "/" + from, store.dir + "/" + player_file(key))
+	var err := DirAccess.rename_absolute(store.dir + "/" + from, store.dir + "/" + file_of(key))
 	if err != OK:
 		Journal.error("save", "a player's record could not take the name of their new key: %s" % error_string(err))
 	return err == OK
@@ -196,7 +197,7 @@ func leave(a, kept := true) -> void:
 	if a.bot:
 		return
 	if kept:
-		_leaving[player_file(a.key)] = record_of(a)
+		_leaving[file_of(a.key)] = _record(a)
 	_soon = true
 
 
@@ -220,7 +221,7 @@ func save(server, whole := false, thread := false) -> bool:
 		# The server's own bots (Server.add_bot) come new each time, and a newcomer who
 		# made nothing their own is not kept yet (Server.keeps): not saved.
 		if server.keeps(a):
-			players[player_file(a.key)] = record_of(a)
+			players[file_of(a.key)] = _record(a)
 	var changed := {}
 	for name: String in players:
 		var rec: Dictionary = players[name].duplicate()
@@ -284,6 +285,16 @@ func write_access(access: Dictionary) -> bool:
 	return store.write_json(ACCESS, access)
 
 
+## The record of account `a` as the save keeps it (record_of): that of the one whose world it is says so too, and has
+## what the server knows nothing of (take_own_parts).
+func _record(a) -> Dictionary:
+	var out := record_of(a)
+	if is_own(a.key):
+		take_own_parts()
+		out.merge(own.record)
+	return out
+
+
 ## The record of account `a`: who they are and their character as it is.
 static func record_of(a) -> Dictionary:
 	var who = a.link.who
@@ -315,11 +326,13 @@ static func restore(link, record: Dictionary) -> void:
 
 ## world.json but the things placed (WorldText adds them): what the session saves
 ## (Session.to_saved, the code single player saves with too) with the teams and fights,
-## the world's own number and the next player's.
+## the world's own number, the next player's and that of the one whose world it is (OwnPlayer).
 func _world_meta(next_id: int) -> Dictionary:
 	var out: Dictionary = session.to_saved(info, str(meta.get("created", "")), played, true, false)
 	out[WorldStore.ID] = world_id()
 	out.next_player = next_id
+	if int(own.get("id", 0)) != 0:
+		out.own = own.id
 	return out
 
 

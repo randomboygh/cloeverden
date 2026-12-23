@@ -68,6 +68,8 @@ static func _has_time(peer: Peer, now: float) -> bool:
 ## Counts `seconds` of the server's work to `peer`.
 static func _count_work(peer: Peer, seconds: float) -> void:
 	peer.worked = minf(WORK_MOST, peer.worked + seconds)
+	if peer.account != null:
+		peer.account.work += seconds
 
 ## Keeps message `bytes` of `peer` for its turn (Server._take_waiting); one with too many of
 ## them waiting is put out, and says nothing more.
@@ -145,11 +147,11 @@ func _forget(a: Account, note := "") -> void:
 
 ## Whether the world saves the record of `a` (ServerStore.save): not a bot's, nor one of
 ## a player new to the world who has been in it less than NEWCOMER_KEPT seconds and is
-## in no team and has claimed no land (2026-11-27 audit NET-17).
+## in no team and has claimed no land (2026-11-27 audit NET-17); the one whose world it is, always.
 func keeps(a: Account) -> bool:
 	if a.bot:
 		return false
-	if a.came_at < 0.0 or _now() - a.came_at >= newcomer_kept:
+	if a.came_at < 0.0 or _now() - a.came_at >= newcomer_kept or store != null and store.is_own(a.key):
 		return true
 	return session.teams.team_of(a.id) != 0 or session.territory.used(a.id) > 0
 

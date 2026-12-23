@@ -22,6 +22,24 @@ cheating but a signal to the host; there are no automatic permanent bans. A Russ
 The refused steps of the body are only counted (`Player.refused_moves`) and are not written to the log: an
 honest network delay gives refusals too; the measure for them is the body's return (below).
 
+## A player's numbers in fights
+
+Beside the log the server counts for each player what a cheat in a fight would show in (`FightLog.counts`, queue 2э item 4,
+decision 244; [respawn-pvp.md](../systems/territory/respawn-pvp.md)): how many they killed and how often they died of a
+player, how many of their blows and shots at players met one, the steps refused, the requests that came too fast, the
+share of the server's time their requests took. The host reads them on the tab «Fights» of the server's window, where one
+out of the ordinary has a sign, or by the command `stats`; who killed whom stands beside them (`kills`).
+
+| Sign | From | What else it may be |
+|---|---|---|
+| blows that met | 90 % of at least 20 (`ODD_AIM`, `ODD_BLOWS`) | a good fighter at close quarters |
+| steps refused | 10 an hour (`ODD_AN_HOUR`) | a bad connection |
+| requests too fast | 10 an hour | a delay that let several go at once |
+| the server's time | 10 % (`ODD_WORK`) | a big building on a slow server |
+
+A sign says where to look, not what was done: nobody is slowed, put out or banned by these numbers, and the players
+themselves are not shown them.
+
 ## Levels of reaction
 
 1. **An entry** (`Server.flag`, level 0–2) — always.

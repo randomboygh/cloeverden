@@ -55,7 +55,8 @@ is a whole key (a bot's) is translated (`Lang.written`: the chat, the balloons, 
   needs the words (to measure, to compare, to make lower-case) uses `Lang.t(key)`, not the key itself; a
   text's width or wrapped lines are measured only by `UiStyle.text_width` / `text_lines`, which do that
   (`tools/lint.py` fails a `get_string_size` elsewhere in `src/`); an ellipsis and percents — by a template `Lang.line("%s…", [key])`.
-- A word with forms is several keys: numerals `[block_1]`, `[block_2]`, `[block_5]` (one, two, five), words
+- A word with forms is several keys: numerals `[block_1]`, `[block_2]`, `[block_5]` (one, two, five; `Lang.counted(n,
+  forms)` picks the one the number takes in the language in use), words
   of different gender — different keys (`[small_ui]`, `[small_map]`).
 - Internal texts are written in English as plain text, not keys, and are not translated (decision 186, 3А):
   the server's logs and console (`print`, `push_warning`, `say` in `server_main.gd`, `playtest_host.gd`,
@@ -69,7 +70,8 @@ is a whole key (a bot's) is translated (`Lang.written`: the chat, the balloons, 
 - A new key in code or a new record — the text in `en.yaml` and `ru.yaml` of the same place (`python3
   tools/lang_check.py --write en` and `--write ru`, then fill in), otherwise CI is red. The other eight
   languages are not required by CI (before translation a key goes in English), but `lang_check.py` without
-  keys shows how many they lack; `--write <code>` appends them empty.
+  keys shows how many they lack; `--write <code>` appends them empty. A key given twice in a file is an error of any
+  language: the game's reader would refuse the whole file.
 - A translation keeps the specifiers `%s`, `%d` in the same order as the English (`%` in Godot is only
   positional), otherwise `lang_check.py` gives an error for any language; `%%` may be moved (the Turkish
   `%%%d`).
