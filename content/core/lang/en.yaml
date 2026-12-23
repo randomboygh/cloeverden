@@ -1033,6 +1033,8 @@
 "[no_such_symbol]": "No code has the sign “%s”"
 "[code_is_wrong]": "There is a mistake in the code: check it once more"
 "[code_is_yours]": "This is your own code"
+"[you_changed_this_code]": "You have changed this code already: it does not work any more"
+"[leave_the_server_first]": "You are on a server now: another character can be chosen once you leave it."
 "[code_is_right]": "The code is right."
 "[code_is_right_yours_stays]": "The code is right. The character of this device stays: it can be brought back."
 "[play_this_character]": "Play this character"

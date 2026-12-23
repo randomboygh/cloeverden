@@ -550,7 +550,7 @@ func open_host() -> void:
 ## «Код персонажа» over the menu.
 func open_code() -> void:
 	page_now = "multi"
-	_show_screen(CODE_WINDOW, [])
+	_show_screen(CODE_WINDOW, [game])
 	setup_screen.closed.connect(func() -> void:
 		close_setup()
 		fill_page("multi"))

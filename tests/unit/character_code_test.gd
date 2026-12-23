@@ -8,6 +8,9 @@ const CharacterCode := preload("res://src/shared/net/character_code.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
 const PlayerCode := preload("res://src/client/net/player_code.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
+const ServerLink := preload("res://src/client/net/server_link.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
+const Connection := preload("res://src/client/net/connection.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 
 ## A code, and who its character is to every server: players hold such codes on paper, so this never changes.
@@ -18,6 +21,17 @@ const PAIR := "MIICWwIBAAKBgQCt3krCc8JFwdOR8XCmIS1ZucEYKSnhp6dWajH29eQdunUIfQCG5
 const PAIR_CODE := "Y4KXYFYMXHFR2CM8"
 
 const FILE := "user://test_code_player.key"
+
+
+## Stands for the socket: keeps what the game says of the character who comes in.
+class Told extends "res://src/client/net/socket.gd":
+	var who := {}
+	var old: Array[String] = []
+
+	func hello(_k: CryptoKey, _name: String, _password := "", _mods := "", _looks := {}, old_: Array[String] = [], who_ := {}) -> Connection.Reply:
+		who = who_
+		old = old_
+		return Connection.Reply.new()
 
 
 func run() -> void:
@@ -36,6 +50,7 @@ func run() -> void:
 	_test_take()
 	_test_aside()
 	_test_met()
+	_test_joining()
 	_test_spoiled_file()
 	_test_unsaid(from)
 	_new_device()
@@ -279,6 +294,46 @@ func _test_met() -> void:
 	_check(Array(PlayerCode.not_met()) == ["Дача"], "until its code is changed here")
 	var cfg := FileAccess.get_file_as_string(ServerList.path)
 	_check(not cfg.contains(CODE) and not cfg.contains(PlayerCode.known()) and not cfg.contains(NAME), "the list of servers has neither a code nor a whole name in it")
+
+
+## What the game tells a server of the character: the device's own goes with all it was known by, one whose code was
+## entered here by the code alone, and a server that has not met that one is asked to say so, once.
+func _test_joining() -> void:
+	_new_device()
+	DirAccess.remove_absolute(ServerList.path)
+	var cfg := ConfigFile.new()
+	var given := Seal.random(16).hex_encode()
+	cfg.set_value("keys", "ws://10.0.0.1:7777", given)
+	cfg.save(ServerList.path)
+	var link := ServerLink.new(null)
+	link.game = {"bot": null}
+	link.join_url = "ws://10.0.0.1:7777"
+	link.player_name = "Аня"
+	_check(link.own_keys() == ["", Seal.KEPT + given.sha256_text()], "with neither code nor key pair a game names the old keys alone: %s" % [link.own_keys()])
+	link.socket = Told.new()
+	link._say_hello()
+	var own := PlayerCode.known()
+	var pair := Seal.KEPT + Seal.name_of(Seal.public_of(PlayerKey.known()))
+	_check(own != "" and link.own_keys() == [PlayerCode.names()[0], pair, Seal.KEPT + given.sha256_text()], "the device's own goes by its code, the pair and the old keys")
+	_check(not link.socket.who.entered and not link.socket.who.asks and link.socket.old == [given], "a server is told so")
+	PlayerCode.take(CODE, "Аня")
+	_check(link.own_keys() == [Seal.KEPT + NAME], "one whose code was entered here by the code alone: %s" % [link.own_keys()])
+	link._say_hello()
+	_check(link.socket.who.entered and link.socket.who.asks and link.socket.old.is_empty(), "and the server is asked whether it knows them")
+	link._on_welcome({"ok": false, "why": Protocol.WHY_NEW})
+	_check(link.join_error == "[character_is_new_here]", "one that does not says so")
+	link._say_hello()
+	_check(not link.socket.who.asks and link.socket.who.entered, "joined again it is not asked: the player begins anew there")
+	link.join_url = "ws://10.0.0.2:7777"
+	link._say_hello()
+	var elsewhere: bool = link.socket.who.asks
+	link.join_url = "ws://10.0.0.1:7777"
+	PlayerCode.take(CharacterCode.make(), "Аня")
+	link._say_hello()
+	_check(elsewhere and link.socket.who.asks, "another server is, and that one about another character")
+	link._on_welcome({"ok": false, "why": Protocol.WHY_CHANGED})
+	_check(link.join_error == "[code_was_changed]", "a code given up is told of")
+	ServerLink.new_allowed = ""
 
 
 ## A file that cannot be read is set aside, and the device's own character comes back with its first code.

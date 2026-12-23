@@ -2059,7 +2059,8 @@ func _test_own_character() -> void:
 	land.from_dict({"claims": [{"id": 1, "center": [2, 0, 2], "by": 200, "name": ""}, {"id": 2, "center": [20, 0, 20], "by": 201, "name": "Соседка"}]})
 	var newcomers := func() -> int: return door._new_at.values().reduce(func(n: int, times: Array) -> int: return n + times.size(), 0)
 	var were: int = newcomers.call()
-	var first := _comes("Новая", host)
+	# On a device their code was entered on: their world knows them all the same.
+	var first := _comes("Новая", host, DOOR, "тайна", none, {"key": CharacterCode.key_of(CharacterCode.of_device(host)), "entered": true, "asks": true})
 	_check(_talk(func() -> bool: return first[1].done) and first[1].value.get("id") == 200 and door.keeps(door.accounts[_key_of(host)]) and newcomers.call() == were,
 		"the one whose world it is comes in by their own number and is kept, no newcomer: %s" % [first[1].value.get("id")])
 	_check(land.claims[1].name == "Новая" and land.claims[2].name == "Соседка", "their land goes by their name, no other's: %s" % [land.claims.values().map(func(c: Dictionary) -> String: return c.name)])

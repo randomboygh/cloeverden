@@ -376,9 +376,9 @@ func _give_way(a: Account, why: String) -> void:
 		a.peer.close_after(CLOSE_ELSEWHERE, why)
 	_forget(a)
 
-## Whether the player of `key` has a character in this world.
+## Whether the player of `key` has a character in this world, or it is theirs (OwnPlayer; a new one has no record of them yet).
 func _here(key: String) -> bool:
-	return accounts.has(key) or store != null and store.has_player(key)
+	return accounts.has(key) or store != null and (store.is_own(key) or store.has_player(key))
 
 ## Whether a list of `access` names the player of `key`.
 func _listed(key: String) -> bool:

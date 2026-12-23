@@ -7,7 +7,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## have not met the player by this code yet. A device that never came to a server has none.
 ## «Код с другого устройства»: a field and a button that pastes into it; as it is typed the line over it tells how many
 ## symbols are left or that one is wrong. «Играть этим персонажем» goes on as that character; this device's own is set
-## aside and waits below, «Вернуть».
+## aside and waits below, «Вернуть». Neither while the player is on a server: it has them as who they came in as.
 
 const Lang := preload("res://src/shared/content/lang.gd")
 const Clipboard := preload("res://src/client/common/clipboard.gd")
@@ -31,6 +31,8 @@ const STATE_LINES := 2
 
 signal closed
 
+## The game, or the menu's stand-in for it (start.gd).
+var game
 var _halves: BoxContainer
 var _own: VBoxContainer
 var _other: VBoxContainer
@@ -52,6 +54,10 @@ var _taps := TwoTap.new()
 var _done := ""
 
 
+func _init(g) -> void:
+	game = g
+
+
 func _ready() -> void:
 	build("[character_code]", 8)
 	_halves = BoxContainer.new()
@@ -69,12 +75,24 @@ func _ready() -> void:
 	_go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_foot.add_child(_go)
 	box.add_child(_foot)
-	# One that has been on servers has a character there: its code is made as it is first asked for.
-	if PlayerCode.known() == "" and not ServerList.recent().is_empty():
-		PlayerCode.mine()
+	# One that has been on servers has a character there: its code is worked out as it is first asked for.
+	set_process(PlayerCode.known() == "" and not ServerList.recent().is_empty() and PlayerCode.mine() == "")
 	_fill_own()
 	_tell()
 	show_fitted()
+
+
+## While a browser makes the device's key pair the code is worked out of (PlayerCode.mine).
+func _process(_delta: float) -> void:
+	if PlayerCode.mine() != "":
+		set_process(false)
+		_fill_own()
+		_tell()
+
+
+## Whether the player is on a server now, one made here too.
+func _on_server() -> bool:
+	return game.link.hosted != null or game.link.join_url != "" and game.link.welcomed() and game.link.join_error == ""
 
 
 ## The two halves one over the other, or side by side where the screen has the room.
@@ -220,7 +238,9 @@ func _fill_other() -> void:
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		Kit.text_room(words)
 		line.add_child(words)
-		line.add_child(Kit.button("[bring_back]", _go_back.bind(i), SMALL))
+		var b := Kit.button("[bring_back]", _go_back.bind(i), SMALL)
+		b.disabled = _on_server()
+		line.add_child(b)
 		_other.add_child(line)
 
 
@@ -240,7 +260,7 @@ func _tell() -> void:
 		if not c in CharacterCode.SYMBOLS:
 			strange = c
 			break
-	var text := "[code_of_another_device_about]"
+	var text := "[code_of_another_device_about]" if not _on_server() else "[leave_the_server_first]"
 	var color := UiStyle.MUTED
 	if typed == "":
 		pass
@@ -254,6 +274,12 @@ func _tell() -> void:
 		color = UiStyle.DANGER
 	elif code == PlayerCode.known():
 		text = "[code_is_yours]"
+		code = ""
+	elif PlayerCode.given_up(code):
+		text = "[you_changed_this_code]"
+		color = UiStyle.DANGER
+		code = ""
+	elif _on_server():
 		code = ""
 	else:
 		text = "[code_is_right_yours_stays]" if PlayerCode.known() != "" else "[code_is_right]"
@@ -281,8 +307,7 @@ func _look_pasted() -> void:
 
 
 func _take() -> void:
-	var code := CharacterCode.read(_field.text)
-	if code == "" or not PlayerCode.take(code, ServerList.player_name()):
+	if _go.disabled or not PlayerCode.take(CharacterCode.read(_field.text), ServerList.player_name()):
 		return
 	_field.release_focus()
 	_done = "[this_character_plays_now]"

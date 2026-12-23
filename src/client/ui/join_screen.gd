@@ -291,7 +291,7 @@ func _name_code() -> void:
 
 ## «Код персонажа» in the place of this window, which waits hidden behind it.
 func _open_code() -> void:
-	var w: Control = CodeWindow.new()
+	var w: Control = CodeWindow.new(game)
 	get_parent().add_child(w)
 	visible = false
 	w.closed.connect(func() -> void:

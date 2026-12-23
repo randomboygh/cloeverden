@@ -64,8 +64,8 @@ static var mods_tries := 0
 ## The set (its hash) the player was told is large to take (ModFetch.ASK_ABOVE): joining
 ## again takes it.
 static var mods_allowed := ""
-## The server that has not met the character whose code was entered here (Protocol.WHY_NEW), and the player was told:
-## joining again begins anew there.
+## The server that has not met the character whose code was entered here (Protocol.WHY_NEW) and that character (_here_anew),
+## as the player was told: joining again begins anew there.
 static var new_allowed := ""
 ## The server to join, kept over a restart of the scene ({url, name, password}): set
 ## by the «Присоединиться» screen (join_server) or `--join`, emptied when the player goes
@@ -297,7 +297,8 @@ func _say_hello() -> void:
 	var character := {}
 	if game.bot == null:
 		character = PlayerCode.who()
-		character.asks = character.asks and new_allowed != join_url
+		# Not the server made here: its world is this device's.
+		character.asks = character.asks and hosted == null and new_allowed != _here_anew()
 	# The hello names the mods' files the game plays with, set by now (use_mods); a
 	# server made here is told its own.
 	var mods := ""
@@ -328,6 +329,11 @@ func own_keys() -> Array[String]:
 	for old in _old_keys():
 		out.append(Seal.KEPT + old.sha256_text())
 	return out
+
+
+## What `new_allowed` is for this server and the player's character of now.
+func _here_anew() -> String:
+	return "%s %s" % [join_url, own_keys()[0]]
 
 
 ## The keys servers gave before protocol 16 (ServerList.old_keys): the device's own character's, none of one whose code was
@@ -376,7 +382,7 @@ func _on_welcome(v: Variant) -> void:
 			join_error = version_note(v)
 			return
 		if why == Protocol.WHY_NEW:
-			new_allowed = join_url
+			new_allowed = _here_anew()
 		join_error = {Protocol.WHY_PASSWORD: "[wrong_password]", Protocol.WHY_FULL: "[server_is_full]",
 			Protocol.WHY_NAME: "[a_name_is_required]", Protocol.WHY_BANNED: "[the_server_host_has_banned]",
 			Protocol.WHY_LIST: "[this_server_lets_in_only]",
