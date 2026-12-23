@@ -1,11 +1,18 @@
-# Recipes of the "Flax" bundle: thread is spun by hand, cloth is woven on the "Tools" loom
-# (the "Loom" bundle); cloth — "Materials". Recipe fields — docs/DATA_MODEL.md.
+# Recipes of the "Flax" bundle: thread is spun by hand or at the "Tools" spinning wheel, of fewer stalks,
+# cloth is woven on the "Tools" loom; cloth — "Materials". Recipe fields — docs/DATA_MODEL.md.
 - id: linen_thread
   title: "[plants.recipes.linen_thread]"
   makes: linen_thread
   needs: {flax_stalks: 3}
   process: refine
   time: 3
+- id: linen_thread_from_flax_stalks
+  title: "[plants.recipes.linen_thread_from_flax_stalks]"
+  makes: linen_thread
+  needs: {flax_stalks: 2}
+  at: tools:spinning_wheel
+  process: refine
+  time: 1.5
 - id: cloth
   title: "[plants.recipes.cloth]"
   makes: materials:cloth

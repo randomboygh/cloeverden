@@ -3,6 +3,8 @@ extends "res://src/shared/game/placed_store.gd"
 ## down (put_spot), in a wall for a door or a window, on a blueprint for a ghost thing, a light's
 ## cell; what fits a cell (_fits) and what holds it up (_rests).
 
+const Trees := preload("res://src/shared/content/trees.gd")
+const Growth := preload("res://src/shared/world/growth.gd")
 ## No level is cut from (`_open`): the thing goes on air only.
 const NO_CUT := 1 << 30
 ## How far (cells) from the cell aimed at a door or a window looks for the wall it sticks to
@@ -27,10 +29,16 @@ var _ghosts = null
 var _ghost_self := {}
 
 
+## Whether cell `c` is air on solid ground with nothing standing in it: no thing, ladder or light, nor
+## the way of a door standing open (a cross; a death's sack, Sacks).
+func bare(c: Vector3i) -> bool:
+	return world.get_cell(c.x, c.y, c.z) == Mat.AIR and world.is_solid(c.x, c.y - 1, c.z) \
+			and not world.blockers.has(c) and not world.ladders.has(c) and light_at(c).is_empty() and not _in_open_door(c)
+
+
 ## Whether a cross can stand in cell `c` (see put_grave).
 func _grave_fits(c: Vector3i, people: Array) -> bool:
-	if world.get_cell(c.x, c.y, c.z) != Mat.AIR or not world.is_solid(c.x, c.y - 1, c.z) \
-			or world.blockers.has(c) or world.ladders.has(c) or not light_at(c).is_empty() or _in_open_door(c):
+	if not bare(c):
 		return false
 	for who in people:
 		if who.overlaps_cell(c):
@@ -79,6 +87,8 @@ func _put_spot(who, id: String, aim: Vector3i, top: int, view := -1, kept := fal
 	var p: Vector3 = who.position / CELL
 	var turn := view if view >= 0 and (kept or faces_view(item.id)) else turn_facing(Tools.step_of(Vector2(aim.x + 0.5 - p.x, aim.z + 0.5 - p.z)))
 	var rest := rest_of(item.id)
+	if rest == ON_TRUNK:
+		return _trunk_spot(who, item.id, aim, top, turn)
 	var stacked := false
 	if rest == ON_LADDER:
 		# A ladder goes on with the one under it, turned as it is.
@@ -119,14 +129,92 @@ func _put_spot(who, id: String, aim: Vector3i, top: int, view := -1, kept := fal
 	return [spot, _hung_turn(item.id, spot, turn)]
 
 
+## How far from the cell aimed at (cells, each way) a trunk to hang a cup on is looked for: its bark covers the cells
+## round its own.
+const TRUNK_FAR := 2
+
+
+## Where cup `id` (ON_TRUNK) aimed at cell `aim` hangs: [its cell, its turn], on the nearest grown trunk that gives sap
+## and has no cup yet, at the level of its foot, its back to it: on the side that shows it to the view (`turn`, faces_view)
+## if there is room, else beside, last behind. [null, turn] when there is none (why_no_trunk).
+func _trunk_spot(who, id: String, aim: Vector3i, top: int, turn: int) -> Array:
+	for col in sap_trunks(aim):
+		if not cup_on(col).is_empty():
+			continue
+		var foot := _foot_of(col)
+		for k: int in [0, 1, 3, 2]:
+			var t := posmod(turn + k, 4)
+			var cell: Vector3i = foot - SIDES[t]
+			if _fits(who, cell, top, [Vector3i.ZERO], ON_TRUNK):
+				return [cell, t]
+	return [null, turn]
+
+
+## The columns of the grown trees giving sap within `far` cells of cell `aim`, the nearest first.
+func sap_trunks(aim: Vector3i, far := TRUNK_FAR) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var at := Vector2i(aim.x, aim.z)
+	for dz in range(-far, far + 1):
+		for dx in range(-far, far + 1):
+			if sap_of(at + Vector2i(dx, dz)) != "":
+				out.append(at + Vector2i(dx, dz))
+	out.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - at).length_squared() < (b - at).length_squared())
+	return out
+
+
+## The sap the grown tree standing in column `col` gives (its species' `sap`), "" for none: no tree there, a young one,
+## a stump, a species without.
+func sap_of(col: Vector2i) -> String:
+	var species: int = world.trees.get(col, -1)
+	if species < 0 or species >= Trees.SPECIES.size() or Trees.SPECIES[species].sap == "":
+		return ""
+	return Trees.SPECIES[species].sap if Growth.standing_look(world, col) >= 0 else ""
+
+
+## The sap that runs into a cup in cell `c` with its back to SIDES[side]: of the trunk there (sap_of), "" for none.
+func sap_beside(c: Vector3i, side: int) -> String:
+	var b: Vector3i = c + SIDES[posmod(side, 4)]
+	return sap_of(Vector2i(b.x, b.z)) if world.get_cell(b.x, b.y, b.z) == Mat.LOG else ""
+
+
+## The cup hung on the trunk in column `col`, {} for none (the one carried now, _moving, is none).
+func cup_on(col: Vector2i) -> Dictionary:
+	for e: Dictionary in near(col - Vector2i.ONE, col + Vector2i.ONE):
+		if is_cup(e) and not is_same(e, _moving):
+			var back: Vector3i = e.cell + SIDES[e.turn]
+			if Vector2i(back.x, back.z) == col:
+				return e
+	return {}
+
+
+## The lowest log of the trunk in column `col`.
+func _foot_of(col: Vector2i) -> Vector3i:
+	var bits: int = world.log_col(col.x, col.y)
+	return Vector3i(col.x, WorldData.level_of(bits & -bits), col.y)
+
+
+## Why cup `id` finds no place by cell `aim`, in words for the player: its tree has a cup already, there is no room by
+## its trunk, or no such tree is there.
+func why_no_trunk(id: String, aim: Vector3i) -> String:
+	var trunks := sap_trunks(aim)
+	if trunks.is_empty():
+		for s: Dictionary in Trees.SPECIES:
+			if s.sap != "":
+				return Lang.line("[hangs_on_a_tree_with_sap]", [Items.title(id), s.title])
+	elif trunks.all(func(col: Vector2i) -> bool: return not cup_on(col).is_empty()):
+		return "[this_tree_has_a_cup]"
+	return Lang.line("[no_room_here]", [Items.title(id)])
+
+
 ## The turn thing `id` looked for with turn `turn` gets at cell `spot`: one hung on a wall (ON_WALL) with its back to it
 ## as wall_turn has it, the blueprint's ghost walls too while a ghost thing's place is looked for (_ghosts).
 func _hung_turn(id: String, spot: Variant, turn: int) -> int:
 	if spot == null or rest_of(id) != ON_WALL:
 		return turn
 	for k in 4:
-		if _solid(spot + SIDES[posmod(turn + k, 4)]):
-			return posmod(turn + k, 4)
+		var t := posmod(turn + k, 4)
+		if _behind(id, spot, t).any(_solid):
+			return t
 	return turn
 
 
@@ -404,6 +492,14 @@ func move_spot(who, e: Dictionary, corner: Vector3i, turn: int) -> Variant:
 	_reset_search()
 	if not movable(e) or is_opening(e.item):
 		return null
+	if rest_of(e.item) == ON_TRUNK:
+		# Its turn there is wall_turn's: its back to the trunk.
+		_moving = e
+		_unblock(e)
+		var found := _trunk_spot(who, e.item, corner, NO_CUT, posmod(turn, 4))
+		_block(e)
+		_moving = {}
+		return found[0]
 	var shape := _shape_of(e.item, posmod(turn, 4))
 	var offsets: Array[Vector3i] = shape.offsets
 	var mid := Vector2.ZERO
@@ -585,7 +681,7 @@ func _fits(who, corner: Vector3i, top: int, offsets: Array[Vector3i] = [], rest 
 		var c := corner + o
 		# A ghost thing (_ghosts) may stand where a body is now.
 		if not (_wet(c) if rest == IN_WATER else _open(c, cut_from)) or not _rests(c, rest) \
-				or _ghosts == null and who.overlaps_cell(c) or c.y > top or world.blockers.has(c) and not _swappable(c) \
+				or _ghosts == null and rest != ON_TRUNK and who.overlaps_cell(c) or c.y > top or world.blockers.has(c) and not _swappable(c) \
 				or world.ladders.has(c) or not light_at(c).is_empty() or _in_open_door(c) or _ghost_taken(c):
 			return false
 		for k in range(1, high):
@@ -602,8 +698,8 @@ func _swappable(c: Vector3i) -> bool:
 
 
 ## Whether a thing resting as `rest` (ON_GROUND…) can stand in cell `c`: on solid ground
-## (for a ladder on a ladder too; under water for one IN_WATER, see _wet), anywhere, or in a
-## floor (a solid cell beside it).
+## (for a ladder on a ladder too; under water for one IN_WATER, see _wet), anywhere, in a
+## floor (a solid cell beside it), or on a trunk beside it that gives sap and has no cup.
 func _rests(c: Vector3i, rest: int) -> bool:
 	match rest:
 		ANYWHERE:
@@ -619,6 +715,12 @@ func _rests(c: Vector3i, rest: int) -> bool:
 		IN_FLOOR, ON_WALL:
 			for d: Vector3i in SIDES:
 				if _solid(c + d):
+					return true
+			return false
+		ON_TRUNK:
+			for side in 4:
+				var b: Vector3i = c + SIDES[side]
+				if sap_beside(c, side) != "" and cup_on(Vector2i(b.x, b.z)).is_empty():
 					return true
 			return false
 	return _solid(c + Vector3i.DOWN)

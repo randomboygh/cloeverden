@@ -15,7 +15,8 @@ the build of `main` into its GitHub release `v<stage>.<PR>` (`docs/testing/CI_PI
   the app is removed.
 - `project.godot`: `display/window/handheld/orientation=6` (the screen turns with the phone, as in the browser),
   `application/config/quit_on_go_back=false`, `rendering/textures/vram_compression/import_etc2_astc=true` (the
-  Android export requires it).
+  Android export requires it). The phone's screen stays on while the app is in front: the engine's
+  `display/window/energy_saving/keep_screen_on` is on by default (a browser is asked by the page: [ui/pitfalls.md](ui/pitfalls.md)).
 - `src/client/main.gd` `_notification`: the back button (`NOTIFICATION_WM_GO_BACK_REQUEST`) is the Escape key,
   marked `back`: it closes any open window at once, but in the world with nothing open the pause menu waits for a
   second back within 2 s (`Hud._back_waits`, a toast asks), since a thumb on the stick by the screen's edge starts
@@ -26,7 +27,7 @@ the build of `main` into its GitHub release `v<stage>.<PR>` (`docs/testing/CI_PI
   interface moves up as in the browser.
 - `assets/app/`: the icons drawn by `tools/make_icon.py` (Android's plain, adaptive and one-colour ones, the
   Windows program's `icon.ico`).
-- `.github/workflows/build.yml`, the jobs `android` (the export, the artifact `cloeverden-android`) and `release` (the APKs as files of the release); `.github/actions/godot` unpacks the template `android_release.apk`.
+- `.github/workflows/build.yml`, the jobs `android` (the export, the artifact `cloeverden-android`) and `release` (the APKs as files of the release); `.github/actions/godot` unpacks the template `android_release.apk`, and `tools/android_patch.py` changes it before the export (below).
 
 **Signing.** A phone installs an APK over the one it has only if both are signed by the same key and the new
 version code (`version/code`, CI sets it to the run's number) is greater. The key lives in the repository's
@@ -68,7 +69,7 @@ paths in the editor settings (`export/android/android_sdk_path`, `java_sdk_path`
 (`src/client/ui/last_log.gd`), after the errors logged before it (`LastLog.errors`, at most `ERRORS`: a driver
 refusing a shader logs it as the world loads, long before the end), under the game's own journal of that run
 ([logs.md](logs.md)); a run that ended with no close, pause or «Quit» (the file `user://running` left) is a crash,
-and the main menu then offers «Crash log» (with the player's consent to analytics) on that tab; «Testing» → «Debug» has
+and the main menu then offers «Send a report» ([logs.md](logs.md) «The report after a crash»); «Testing» → «Debug» has
 «Shader check» (`src/client/view/shader_probe.gd`: each 3D
 shader drawn alone, with and without lights; a step the app crashed on is marked so at the next run; its results
 are in «Analytics» → «System»); the shader warm-up tells each mix it draws.
@@ -93,5 +94,15 @@ maximum supported is 28)`. Godot's Mobile renderer keeps 14 varying slots for it
 varyings too; an Adreno has 28 (min(vertex outputs, fragment inputs) / 4, its fragment inputs 112), and the shader
 took 30. `tools/lint.py` `MAX_VARYINGS` holds every 3D shader to 14 ([pitfalls](rendering/pitfalls.md)).
 
-**Tests.** No device in CI: the `android` job fails if the export or the signature check fails; how it plays
-is checked on a phone.
+**The engine's shaders are changed.** The template is Godot's own, but for the text of one shader: `tools/android_patch.py`
+lays another of the same length over it in the template's library before the export, so no engine is built. The engine
+keeps its shaders as plain text there and the phone builds them from it; its cache of built ones goes by the text's hash,
+so an update of the game builds them anew by itself. Changed is how a shadow map is read, texel by texel through a plain
+sampler instead of the one that compares, which gives wrong shadows on the Adreno 8xx
+([pitfalls](rendering/pitfalls.md)); the picture is the same. The tool knows the engine's text by its hash and stops the
+build on another one: on an engine upgrade look first whether the phone still needs it. The PC and the browser draw by
+another renderer and keep the engine as it is.
+
+**Tests.** No device in CI: the `android` job fails if the export or the signature check fails, or if the APK holds the
+engine's shaders unchanged (`tools/android_patch.py --check`); `checks` draws every shader once on Android's renderer
+(`shaders_android`, Mesa's Vulkan on the processor) by an engine changed the same way; how it plays is checked on a phone.

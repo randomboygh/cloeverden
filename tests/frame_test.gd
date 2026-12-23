@@ -3,6 +3,9 @@ extends "res://tests/scene_case.gd"
 ## budgets allow, so a freeze on digging, on streaming chunks or on a cut change is
 ## caught in CI instead of on a phone. Run:
 ## godot --headless --path . --script res://tests/frame_test.gd
+## and once more as the browser plays it, without worker threads (`frame_browser` in tests/run_all.sh; the game's
+## chunks, terrain, saves and log are then all made in the frame, TableLock.threads):
+## godot --headless --path . --script res://tests/frame_test.gd -- --no-threads
 ##
 ## The budgets in chunk_streamer.gd are wall-clock, so their part of a frame costs about the
 ## same on any machine; the rest scales with the machine, and a phone runs GDScript
@@ -25,6 +28,9 @@ const Content := preload("res://src/shared/content/content.gd")
 const WorldActions := preload("res://src/shared/game/world_actions.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const TestGround := preload("res://src/shared/world/test_manor.gd")
+const TableLock := preload("res://src/shared/content/table_lock.gd")
+const SaveWriter := preload("res://src/shared/world/save_writer.gd")
+const Journal := preload("res://src/shared/log/journal.gd")
 const CELL := 0.5
 const CHUNK := 16
 ## The chunk whose neighbours _chunk_cost builds: in the test world, over its steps,
@@ -39,6 +45,12 @@ const REFERENCE_SCALE := 1.4
 ## several times in a few thousand frames; a GitHub runner: hardly ever), a real
 ## freeze comes back with every chunk or every cut change.
 const STALLS_PER_FRAMES := 250
+## The ring dug round the feet and filled back, 230 frames each, may have this many more: a machine slowed down for some
+## seconds put two frames of 10.3 ms against 9.9 into the digging, all the game's parts long in them at once (#1699,
+## 2026-12-22; none over in 78 other passes of that day). A freeze of the game comes back with each of the ring's 17
+## edits, and no frame of theirs may take a chunk past the budgets (see the verdict). The same for a jump from afar, over
+## in some hundred frames (_run_cave_jump).
+const SLOW_SPELL := 3
 ## Standing on the finished map, a frame takes less than this share of a chunk: what
 ## runs every frame (animals, fire shadows, the interface) runs all the time, and a
 ## phone pays ten times as much for it (an animal looking for the ground from the sky
@@ -56,11 +68,35 @@ const NIGHT_SHARE := 16.0
 ## and an idle frame is ~1.35 ms in CI, so a real growth of a third still fails.
 const IDLE_FLOOR := 1.8
 const NIGHT_FLOOR := 2.0
+## A light frame goes through a little of everything the game holds, so it waits for the memory more than it counts. On a
+## shared machine the memory comes nearer and farther by turns, for seconds or for minutes, and then the same frame costs
+## 1.5 to 1.8 times as much while a chunk, whose arrays stay in the core's own cache, costs the same: so in 2 of CI's 154
+## runs of 2026-12-22 (#1746 failed on 2.58 and 2.55 ms of 2.35 and 1.87) and in half the minutes of a cloud container
+## (1.30 and 2.05 ms a frame, a chunk 28.5 in both). So such a frame may also take this share of a walk over things strewn
+## about the memory (_light_cost), which grows with it: it took 0.25 to 0.29 of the walk there, near or far. But no more
+## than SLOW_MEMORY times its limit, whatever the machine. A frame grown by a half fails near and far; one grown by a
+## quarter fails the job `perf`, which sets it against main's on the same machine.
+const LIGHT_SHARE := {IDLE: 0.36, NIGHT: 0.4}
+const SLOW_MEMORY := 2.0
+## The things that walk goes over, made one after another; how many it meets, and how far on the next one is.
+const STREWN := 40000
+const STREWN_MET := 10000
+const STREWN_STEP := 7919
 const NIGHT := "idle at night by the campfire"
 const LANDING := "landing in a cave"
 const BACK := "back to the surface"
 const MOWING := "mowing"
 const DIGGING := "digging with tools"
+const RING := "digging"
+const RING_FILLED := "filling"
+const ACTION := "action button"
+const PIT := "stepping out of the pit"
+## How many chunks the worst frame of a scenario may take past the budgets, where one chunk is too few: its own one-off
+## work is dear, and a machine's stall of some 10-15 ms in that one frame failed the check. A swing of the scythe and
+## what it takes up cost 0.5 to 0.8 of a chunk (13-20 ms of 21-27 in 31 runs of CI, 2026-12-22), a dig or a thing taken
+## up with the action button 0.4 to 0.55 (14 runs of the same day). A chunk's work slipping into such a frame still
+## passes this many chunks; cheaper swings, digs and pickups would let the room go.
+const ROOM := {MOWING: 1.5, ACTION: 1.4}
 ## The frames of a jump from afar that carry its one-off work: LANDING into the cave and
 ## BACK out of it (see there).
 const JUMP_EVENTS := 2
@@ -75,8 +111,9 @@ var moved := 0.0
 ## The longest frame of building while the game is paused, microseconds.
 var paused_worst := 0
 var flips := 0
-## Things taken up from the ground while a scenario counts them (_on_taken).
+## Things taken up from the ground, and the frames in which it was dug, while a scenario counts them (_on_taken, _on_dug).
 var taken := 0
+var dug := {}
 var clock := 0.0
 ## Each scenario's name, frame times and the budgeted part of each, judged once the
 ## idle frame of the finished map is known; which frames came just after a jump while
@@ -84,10 +121,24 @@ var clock := 0.0
 var runs: Array = []
 ## The chunk cost measured just before each idle scenario, by its name (see _chunk_cost).
 var unit := {}
+## The dearer of the walks just before and just after each idle scenario, by its name (see _light_cost).
+var light := {}
+## The things _light_cost goes over (made once), and the one it comes to next.
+var strewn: Array[Strewn] = []
+var strewn_at := 0
+## The game's parts of the frame just over, microseconds: the statistics hand them over and let them go
+## before a test awaiting the next frame goes on (PerfPanel.on_frame).
+var work := {}
 ## The game's parts of the idle scenarios' frames, microseconds in all, by scenario and part.
 var parts_us := {}
 ## The patch of the test world _chunk_cost builds (made once, see REFERENCE).
 var reference: WorldData
+
+
+## A thing _light_cost goes over.
+class Strewn:
+	var a := 1
+	var b := 2.0
 
 
 func _initialize() -> void:
@@ -132,7 +183,7 @@ var across: bool
 
 func _run() -> void:
 	await _run_loading()
-	_run_chunk_cost()
+	await _run_chunk_cost()
 	await _run_streaming()
 	await _run_paused()
 	await _run_standing()
@@ -168,6 +219,7 @@ func _run() -> void:
 	await _run_levels()
 	_run_map_zoom()
 	await _run_hurt()
+	_run_threads()
 	_run_idle()
 	# The parts' state let go, as a local would be (lambdas on signals hold this file).
 	w = null
@@ -178,6 +230,7 @@ func _run() -> void:
 	menu = null
 	hud = null
 	log_page = null
+	strewn.clear()
 
 
 func _run_loading() -> void:
@@ -196,6 +249,7 @@ func _run_loading() -> void:
 		"the loading screen tells what is being built: %s" % [told.keys()])
 	w = main.world
 	home = Vector2i((Vector2(main.player.position.x, main.player.position.z) / (CHUNK * CELL)).floor())
+	print("worker threads: %s" % ("yes" if TableLock.threads() else "no"))
 
 
 func _run_chunk_cost() -> void:
@@ -222,6 +276,7 @@ func _run_chunk_cost() -> void:
 		worst_step = mini(worst_step, worst)
 	print("longest step of a job %.2f ms" % (worst_step / 1000.0))
 	_check(worst_step / 1000.0 < chunk_ms / 4.0, "a step of a job is under a quarter of a chunk")
+	await _settle()
 
 
 func _run_streaming() -> void:
@@ -284,9 +339,7 @@ func _run_standing() -> void:
 	while (not streamer.keep_queue.is_empty() or (streamer.job != null and streamer.job.keep)) and Time.get_ticks_msec() - kept_from < 20000:
 		await process_frame
 	_check(streamer.keep_queue.is_empty() and not (streamer.job != null and streamer.job.keep), "the chunks around the player keep their jobs once the map is built")
-	unit[IDLE] = _chunk_cost()
-	await _settle()
-	await _scenario(IDLE, 120, func(_i: int) -> bool: return false)
+	await _light_scenario(IDLE)
 
 
 func _run_digging() -> void:
@@ -309,18 +362,18 @@ func _run_digging() -> void:
 	var before: Array[int] = []
 	for c in cells:
 		before.append(w.get_cell(c.x, c.y, c.z))
-	await _scenario("digging", cells.size() * 10 + 60, func(i: int) -> bool:
+	await _scenario(RING, cells.size() * 10 + 60, func(i: int) -> bool:
 		if i % 10 == 0 and i / 10 < cells.size():
 			var c: Vector3i = cells[i / 10]
 			w.set_cell(c.x, c.y, c.z, Mat.AIR)
 			main.chunks.on_cell_changed(c)
-		return false)
-	await _scenario("filling", cells.size() * 10 + 60, func(i: int) -> bool:
+		return false, SLOW_SPELL)
+	await _scenario(RING_FILLED, cells.size() * 10 + 60, func(i: int) -> bool:
 		if i % 10 == 0 and i / 10 < cells.size():
 			var c: Vector3i = cells[i / 10]
 			w.set_cell(c.x, c.y, c.z, before[i / 10])
 			main.chunks.on_cell_changed(c)
-		return false)
+		return false, SLOW_SPELL)
 	_check(main.chunks.dirty_chunks.is_empty() and (main.chunks.job == null or main.chunks.job.keep), "edits are all built")
 	_check(w.bushes.size() == bushes_before - 1 and not w.bushes.has(bush), "the bush dug under is gone")
 
@@ -381,12 +434,16 @@ func _run_cave_jump() -> void:
 	# jump's one-off work (the animals round the new place, the view and the cut moved
 	# at once; 8-15 ms past the budgets on a 15-27 ms chunk, 2026-11-13), which took
 	# the scenario's one stall and failed main whenever the runner stalled once more.
-	# They are let past the frame limit as events, but must stay under a chunk.
+	# They are let past the frame limit as events, but must stay under a chunk. And a slow
+	# spell of the machine takes several frames in a row: the first four took 10-12 ms past
+	# the budgets on a chunk of 24, all the game's parts long in them, where the third and
+	# the fourth take 3-5 ms as a rule (main after #1760, 2026-12-23; at most two were over
+	# in the 157 passes before it).
 	main.player.position = ShotPlaces.cave(w, main.player.position)
 	main.host.place(main.player.position)
 	main.player.body.on_ground = false
 	await _scenario(LANDING, 100000, func(_i: int) -> bool:
-		return main.player.body.on_ground and clock >= 1.0, JUMP_EVENTS)
+		return main.player.body.on_ground and clock >= 1.0, JUMP_EVENTS + SLOW_SPELL)
 	# Cut, or in layers (the default «Вид в пещере»).
 	_check(main.chunks.indoor and (main.chunks.cut_level < w.size_y or main.chunks.layers_on), "the view is cut in the cave")
 	var cut: int = main.chunks.cut_level
@@ -562,7 +619,7 @@ func _run_surface() -> void:
 	main.player.position = start
 	main.host.place(main.player.position)
 	await _scenario(BACK, 100000, func(_i: int) -> bool:
-		return main.player.body.on_ground and clock >= 0.5, JUMP_EVENTS)
+		return main.player.body.on_ground and clock >= 0.5, JUMP_EVENTS + SLOW_SPELL)
 
 
 func _run_mowing() -> void:
@@ -591,7 +648,19 @@ func _run_mowing() -> void:
 	c.put_in_hand("tools:wooden_shovel", 0)
 	_check(c.active == 0 and c.held() == "tools:wooden_shovel" and c.hands[1] == "tools:stone_scythe", "each hand holds its own tool")
 	c.action_held = true
-	await _scenario("action button", 100000, func(_i: int) -> bool: return clock >= 2.0)
+	# Each dig and each thing taken up is one frame's one-off work, as in the mowing and the digging above (a dig 4-10 ms
+	# past the budgets, a pickup 7-9 on CI). By the frames alone a slow runner allowed too few of them: it plays the two
+	# seconds in 400 frames, not in 1000-1900 (three over 13.5 ms failed main on 2026-12-22, a chunk 39 ms). Events, under
+	# a chunk (see the verdict).
+	taken = 0
+	dug.clear()
+	main.actions.taken.connect(_on_taken)
+	main.actions.cell_changed.connect(_on_dug)
+	await _scenario(ACTION, 100000, func(_i: int) -> bool: return clock >= 2.0)
+	main.actions.taken.disconnect(_on_taken)
+	main.actions.cell_changed.disconnect(_on_dug)
+	runs[-1][3] = taken + dug.size()
+	print("action button: %d digs, %d things taken up" % [dug.size(), taken])
 	c.action_held = false
 	_check(inv.count("resources:stone") + inv.count("resources:dirt") > dug_before, "the action button digs in front of the player")
 	var hands_saved: Dictionary = c.to_dict()
@@ -611,8 +680,7 @@ func _run_bare_hand() -> void:
 
 
 func _run_chest() -> void:
-	# A stack into the chest by the spawn and back, sorting by hand: a tap on it, a tap
-	# on a free slot.
+	# A stack into the chest by the spawn and back, carried by the finger (InventoryWindow._drag_dropped).
 	bag = main.hud.bag
 	# The bag lists the chests within reach: stand by the spawn's chest.
 	var stood_at: Vector3 = main.player.position
@@ -622,27 +690,27 @@ func _run_chest() -> void:
 			main.host.place(main.player.position)
 	main.hud.open_chest()
 	bag.refresh_state()
-	bag.manual = true
 	var at: int = inv.slots.find(inv.slots.filter(func(x) -> bool: return x != null and x[0] == "resources:stone")[0])
 	var free: int = main.session.placed.chest_items.slots.find(null)
 	var stones: int = main.session.placed.chest_items.count("resources:stone") + inv.slots[at][1]
 	var chest_at: int = bag.chests.find(bag.chests.filter(func(e) -> bool: return e.items == main.placed.chest_items)[0])
-	bag.tap_slot(at)
-	bag.tap_slot(free, chest_at)
+	var mine: Control = bag.slots[at]
+	var theirs: Control = bag.chest_grids[chest_at].cells[free]
+	bag._drag_dropped(mine, theirs)
 	_check(inv.slots[at] == null and main.session.placed.chest_items.count("resources:stone") == stones, "a stack goes into the chest")
-	bag.tap_slot(free, chest_at)
-	bag.tap_slot(at)
+	bag._drag_dropped(theirs, mine)
 	_check(inv.slots[at] != null and main.session.placed.chest_items.slots[free] == null, "and back into the bag")
-	bag.manual = false
-	# Else a tap only picks.
+	# A tap only picks.
 	var bag_before: Array = inv.slots.duplicate(true)
 	bag.tap_slot(at)
 	bag.tap_slot(free, chest_at)
 	_check(inv.slots == bag_before and main.session.placed.chest_items.slots[free] == null, "a second tap picks, it moves nothing")
-	# «Скинуть всё в сундук» leaves the hotbar row.
+	# «В хранилище» with its switch on all of the bag leaves the hotbar row, as the lock comes.
 	var chest_before: Array = main.session.placed.chest_items.slots.duplicate(true)
 	inv.slots[inv.slots.size() - 1] = ["resources:flint", 1]
-	bag.put_all_in_chest()
+	main.settings.values.bag_put = bag.BagSwitches.PUT_ALL
+	bag.put_in(bag.chests[chest_at])
+	main.settings.values.bag_put = bag.BagSwitches.PUT_ONE
 	_check(inv.slots.slice(0, inv.HOTBAR) == bag_before.slice(0, inv.HOTBAR) and inv.slots[inv.slots.size() - 1] == null
 		and main.session.placed.chest_items.count("resources:flint") > 0, "all the bag past the hotbar row goes into the chest")
 	inv.slots = bag_before
@@ -678,7 +746,10 @@ func _run_crafting() -> void:
 	# Out of the pit the action button dug, the player turns until there is room.
 	main.player.position = start + Vector3(1.5, 0.0, 1.5)
 	main.host.place(main.player.position)
-	await _scenario("stepping out of the pit", 100000, func(_i: int) -> bool: return main.player.body.on_ground and clock >= 0.5)
+	# Other stations and chests are near there: the open tab is made anew for them, twice (4 to 9 ms of a PC, a campfire the
+	# dearest), and the player looks round once a second (Notice, 4 to 8 ms). On a slow machine each of the four frames may
+	# take longer than the limit, so three more are allowed, but none a whole chunk (see the verdict).
+	await _scenario(PIT, 100000, func(_i: int) -> bool: return main.player.body.on_ground and clock >= 0.5, 3)
 	var put := false
 	for facing in ["s", "e", "n", "w", "se", "sw", "ne", "nw"]:
 		main.player.facing = facing
@@ -763,9 +834,7 @@ func _run_medium_shadows() -> void:
 	var kept_at := Time.get_ticks_msec()
 	while (not streamer.keep_queue.is_empty() or (streamer.job != null and streamer.job.keep)) and Time.get_ticks_msec() - kept_at < 20000:
 		await process_frame
-	unit[NIGHT] = _chunk_cost()
-	await _settle()
-	await _scenario(NIGHT, 120, func(_i: int) -> bool: return false)
+	await _light_scenario(NIGHT)
 	main.settings.values.shadow_quality = shadows_setting
 	main.settings.apply()
 
@@ -785,22 +854,22 @@ func _run_quality() -> void:
 	menu = main.hud.settings_window
 	menu.show_section("graphics")
 	await process_frame
-	var tall: float = menu.get_combined_minimum_size().y
+	var tall: float = menu.panel.get_combined_minimum_size().y
 	var first: String = menu.shown_rows[0].name.text
 	menu.show_section("game")
 	await process_frame
 	_check(first == "[quality]" and menu.shown_rows[0].name.text == "[language]"
-		and is_equal_approx(menu.get_combined_minimum_size().y, tall),
+		and is_equal_approx(menu.panel.get_combined_minimum_size().y, tall),
 		"settings sections by tabs, the window as tall on each")
-	var wide: float = menu.size.x
+	var wide: float = menu.panel.size.x
 	menu.open("test")
 	menu.show_section("debug")
 	await process_frame
-	var test_wide: float = menu.size.x
+	var test_wide: float = menu.panel.size.x
 	menu.show_section("world")
 	menu.open("changes")
 	await process_frame
-	_check(is_equal_approx(test_wide, wide) and is_equal_approx(menu.size.x, wide),
+	_check(is_equal_approx(test_wide, wide) and is_equal_approx(menu.panel.size.x, wide),
 		"the settings, playtest and changes windows are as wide")
 
 
@@ -812,7 +881,7 @@ func _run_phone_ui() -> void:
 		main.hud.fit(Rect2(Vector2.ZERO, screen), true)
 		await process_frame
 		room.append(main.hud.size.x)
-		room.append(menu.size.x <= main.hud.size.x)
+		room.append(menu.panel.size.x <= main.hud.size.x)
 	# On a tall phone the bar shows only when the rows do not fit (the player's playtest tab is
 	# longer than such a phone since «All survival» and «Invulnerability»).
 	var bars := []
@@ -1032,6 +1101,9 @@ func _run_report() -> void:
 ## the report in English on its tab of «Аналитика», at the end of «Скопировать всё».
 func _run_benchmark() -> void:
 	var bench = main.benchmark
+	# A case's line; without worker threads the short waits below run out before the world is built, and the line says so.
+	var timed := func(text: String, what: String) -> bool:
+		return RegEx.create_from_string("\\n%s( \\(timed with \\d+ chunks and \\d+ paints left to build\\))?: " % what).search(text) != null
 	var s = main.settings
 	var values: Dictionary = s.values.duplicate(true)
 	var at: Vector3 = main.player.position
@@ -1065,10 +1137,10 @@ func _run_benchmark() -> void:
 	var report: String = bench.text()
 	var cyrillic := RegEx.create_from_string("[\\x{0400}-\\x{04FF}]")
 	_check(bench.steps == 7 and again != "" and report.begins_with("Run ") and report.contains(" (general), ")
-		and report.contains("\nBase (here, day): ") and report.contains("### Weather\nOne weather each, where the player stood, by day.") and report.contains("\nrain: ") and report.contains("\npreset low: ")
-		and report.contains("### Hidden parts\n") and report.contains("\ntrees: ")
-		and report.contains("### Drawing\n") and report.contains("\nstencil marks off: ")
-		and report.contains("### Menu open\n") and report.contains("\npause menu: ")
+		and report.contains("\nBase (here, day): ") and report.contains("### Weather\nOne weather each, where the player stood, by day.") and timed.call(report, "rain") and timed.call(report, "preset low")
+		and report.contains("### Hidden parts\n") and timed.call(report, "trees")
+		and report.contains("### Drawing\n") and timed.call(report, "stencil marks off")
+		and report.contains("### Menu open\n") and timed.call(report, "pause menu")
 		and report.contains("Base timed last (%s): " % again) and cyrillic.search(report) == null,
 		"the benchmark times each case and reports it in English: %s" % report.left(2000))
 	_check(s.values.recursive_equal(values, 2) and s.time_boost == boost and main.host.session.clock.weather_auto == auto
@@ -1272,6 +1344,17 @@ func _run_hurt() -> void:
 	_check(main.session.placed.destroy(fire_e) and not main.session.placed.things.has(fire_e), "a campfire put out is destroyed without a trace")
 
 
+## The run was the one asked for: with worker threads the chunks were built in them, without (`--no-threads`, the
+## browser's path) nothing was given to one.
+func _run_threads() -> void:
+	var tasks: int = main.chunks.workers.started
+	if TableLock.threads():
+		_check(main.chunks.threads and tasks > 0, "the chunks were built in worker threads (%d tasks)" % tasks)
+	else:
+		_check(not main.chunks.threads and tasks == 0 and not main.gen.threads and not SaveWriter.can_thread()
+			and not Journal.can_thread(), "without worker threads no chunk, terrain, save or log line is made in one (%d tasks)" % tasks)
+
+
 func _run_idle() -> void:
 	# An idle frame of the finished map is the engine's own share: it grows with the
 	# chunks on the map and the machine, not with the game's work.
@@ -1294,9 +1377,10 @@ func _run_idle() -> void:
 			var share: float = IDLE_SHARE if r[0] == IDLE else NIGHT_SHARE
 			var outside: float = _median_outside(r[1], r[2])
 			var limit: float = maxf(unit[r[0]] / share, IDLE_FLOOR if r[0] == IDLE else NIGHT_FLOOR)
-			print("%s: %.2f ms a frame past the budgets (limit %.2f, a chunk %.1f ms just before); the game's parts: %s" % [
-				r[0], outside, limit, unit[r[0]], _parts_text(parts_us.get(r[0], {}), r[1].size())])
-			_check(outside < limit, "%s: a frame takes under 1/%d of a chunk (or the floor) past the budgets (%.2f ms of %.2f)" % [
+			limit = clampf(light[r[0]] * LIGHT_SHARE[r[0]], limit, limit * SLOW_MEMORY)
+			print("%s: %.2f ms a frame past the budgets (limit %.2f, a chunk %.1f ms and a walk over the memory %.1f just then); the game's parts: %s" % [
+				r[0], outside, limit, unit[r[0]], light[r[0]], _parts_text(parts_us.get(r[0], {}), r[1].size())])
+			_check(outside < limit, "%s: a frame takes under 1/%d of a chunk (or the floor, or its share of a walk over the memory) past the budgets (%.2f ms of %.2f)" % [
 				r[0], share, outside, limit])
 	for r in runs:
 		var frames: PackedFloat32Array = r[1]
@@ -1326,17 +1410,28 @@ func _run_idle() -> void:
 		_check(over_step <= stalls, "%s keeps the budgeted loops under %.1f ms%s" % [r[0], step_limit,
 			" (%.1f just after a jump)" % jump_limit if after_jump > 0 else ""])
 		_check(over_free <= stalls, "%s keeps the rest of a frame under %.1f ms" % [r[0], free_limit])
-		if r[0] == LANDING or r[0] == BACK or r[0] == MOWING or r[0] == DIGGING:
+		if r[0] in [RING, RING_FILLED, LANDING, BACK, MOWING, DIGGING, ACTION, PIT]:
 			# Their one-off frames (events) pass the limit, but never by a chunk.
-			_check(worst_free < chunk_ms, "%s: no frame takes a chunk past the budgets (%.1f ms of %.1f)" % [
-				r[0], worst_free, chunk_ms])
+			var most: float = chunk_ms * float(ROOM.get(r[0], 1.0))
+			_check(worst_free < most, "%s: no frame takes a chunk past the budgets (%.1f ms of %.1f)" % [
+				r[0], worst_free, most])
 	_check(Lang.missed.is_empty(), "every text shown has its Russian: %s" % [Lang.missed])
 	_finish()
 
 
+## A scenario of frames with nothing to do, and beside it what it is judged by: the machine changes over the minutes of
+## the test, and in the middle of a scenario too, so the walk is taken on both sides of it.
+func _light_scenario(what: String) -> void:
+	unit[what] = _chunk_cost()
+	var before := _light_cost()
+	await _settle()
+	await _scenario(what, 120, func(_i: int) -> bool: return false)
+	light[what] = maxf(before, _light_cost())
+
+
 ## Runs up to `frames` frames calling `act(i)` before each, until it returns true,
 ## and keeps the time of each frame and its budgeted part for the verdict at the end.
-## `events` is how many frames of it may carry one-off work past the limits (a thing made).
+## `events` is how many frames of it may carry one-off work past the limits (a thing made), or SLOW_SPELL.
 func _scenario(what: String, frames: int, act: Callable, events := 0) -> void:
 	var times := PackedFloat32Array()
 	# The game's parts of the frames that took long past the budgets, by frame, for the
@@ -1345,6 +1440,7 @@ func _scenario(what: String, frames: int, act: Callable, events := 0) -> void:
 	var steps := PackedFloat32Array()
 	var jumped := PackedByteArray()
 	clock = 0.0
+	main.hud.perf.on_frame = _keep_work
 	for i in frames:
 		if act.call(i):
 			break
@@ -1361,15 +1457,20 @@ func _scenario(what: String, frames: int, act: Callable, events := 0) -> void:
 		steps.append((main.chunks.budget_us - b) / 1000.0)
 		jumped.append(1 if jump_before or _jump_budget() else 0)
 		if times[-1] - steps[-1] > 4.0:
-			long[times.size() - 1] = _parts_text(main.hud.perf.work, 1)
+			long[times.size() - 1] = _parts_text(work, 1)
 		if what == IDLE or what == NIGHT:
 			# What the game's parts took in the frame (the statistics' parts, see
 			# PerfPanel.note), for the idle checks' message.
 			var parts: Dictionary = parts_us.get_or_add(what, {})
-			var work: Dictionary = main.hud.perf.work
 			for part: String in work:
 				parts[part] = parts.get(part, 0) + work[part]
+	main.hud.perf.on_frame = Callable()
 	runs.append([what, times, steps, events, long, jumped])
+
+
+## Keeps what the game's parts took in the frame just over, for the scenario (see work).
+func _keep_work(_ms: float, _six: PackedFloat32Array, took: Dictionary) -> void:
+	work = took.duplicate()
 
 
 ## Whether the streamer may take JUMP_BUDGET_US of a frame now (ChunkStreamer.lag_budget):
@@ -1386,9 +1487,14 @@ func _on_taken(_id: String, _from: Vector3, _by: Object = null) -> void:
 	taken += 1
 
 
+func _on_dug(_cell: Vector3i) -> void:
+	dug[Engine.get_process_frames()] = true
+
+
 ## A few frames let pass unjudged after _chunk_cost: it holds the game for half a second
 ## or more, and the frames after it catch up (the server's tick, the animals, the player's
-## body: 10-14 ms past the budgets in the night scenario's first frames, 2026-11-13).
+## body: 10-14 ms past the budgets in the night scenario's first frames, 2026-11-13;
+## the walk's first frame was over its limit in 90 passes of 90 until 2026-12-22).
 func _settle() -> void:
 	var from := Time.get_ticks_msec()
 	var frames := 0
@@ -1428,6 +1534,25 @@ func _chunk_cost() -> float:
 		passes.append((Time.get_ticks_usec() - t) / 9000.0)
 	passes.sort()
 	return passes[1] * REFERENCE_SCALE
+
+
+## What a walk over things strewn about the memory costs on this machine now, milliseconds (see LIGHT_SHARE): the middle
+## one of five, each over things the one before did not meet.
+func _light_cost() -> float:
+	if strewn.is_empty():
+		for i in STREWN:
+			strewn.append(Strewn.new())
+	var passes: Array[float] = []
+	for pass_i in 5:
+		var sum := 0.0
+		var t := Time.get_ticks_usec()
+		for i in STREWN_MET:
+			var o := strewn[strewn_at]
+			sum += o.a + o.b
+			strewn_at = (strewn_at + STREWN_STEP) % STREWN
+		passes.append((Time.get_ticks_usec() - t) / 1000.0)
+	passes.sort()
+	return passes[2]
 
 
 ## The game's parts of a scenario's frames as "игрок 0.21, небо 0.10 …", ms a frame, the

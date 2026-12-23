@@ -6,12 +6,17 @@ extends SceneTree
 ## - content: the mods' data read and loaded (Content, Mods.rescan), ms;
 ## - gen terrain / gen planted / gen shaped: a chunk made, stage by stage, round the forest and the novelties, ms a chunk;
 ## - mesh / plants: a chunk's meshes (ChunkMesher) and plants (Foliage) built there, ms a chunk;
+## - scripts: every script of the game compiled, with the engine's own start and the probe's preloads (which of the
+##   game's scripts those bring is chance, so they are counted too), ms;
 ## - start: the game from its scene made to the world ready to play (the world made and built round the player), ms;
 ## - novelties day / night: a frame of the game standing among the novelties (BenchLand `novelties`, the run
 ##   «Новинки»: what the latest things cost every frame), the middle frame and the 95th percentile, ms, the world
 ##   built round the player and held as it is (ChunkStreamer.hold, as the benchmark times its cases: the far chunks
 ##   building on made the frames of one tree differ by half);
-## - forest day: the same in the forest, the control.
+## - forest day: the same in the forest, the control;
+## - walk: a frame of walking from the forest through new land as in the browser, whose build has no worker threads
+##   (TableLock.threads_off: the land and its meshes are made in the frame), at the pace of a screen (WALK_FPS), the
+##   average and the 95th percentile, ms. What stands costs nothing to build, so only this one tells what a step does.
 ## Prints a line `PERF <name> <ms>` each. Run:
 ## godot --headless --path . --script res://tools/perf_probe.gd
 
@@ -23,6 +28,7 @@ const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const SaveGame := preload("res://src/client/save_game.gd")
 const SettingsFile := preload("res://src/client/settings.gd")
+const TableLock := preload("res://src/shared/content/table_lock.gd")
 const CHUNK := 16
 ## The chunks made and built round each place: a square this many chunks wide.
 const SIDE := 3
@@ -31,11 +37,18 @@ const FRAMES := 1200
 const SETTLE := 120
 ## The longest wait for a place's chunks, ms.
 const BUILT_MOST_MS := 120000
+## The walk's frames, and how many of them a second: one done sooner waits, so as much is walked and built whatever
+## the machine, and the budgets (ChunkStreamer, by the clock) come as often as on a phone.
+const WALK_FRAMES := 1200
+const WALK_FPS := 60
 
 var main
+## The engine started and the probe compiled with what it preloads, msec of the engine's clock.
+var _began := 0.0
 
 
 func _initialize() -> void:
+	_began = Time.get_ticks_usec() / 1000.0
 	OS.low_processor_usage_mode_sleep_usec = 0
 	SettingsFile.path = "user://perf_settings.cfg"
 	DirAccess.remove_absolute(SettingsFile.path)
@@ -108,7 +121,10 @@ func _chunks() -> void:
 func _game() -> void:
 	SaveGame.bench_next = true
 	var t := Time.get_ticks_usec()
-	main = load("res://scenes/main.tscn").instantiate()
+	var scene: PackedScene = load("res://scenes/main.tscn")
+	_out("scripts", _began + (Time.get_ticks_usec() - t) / 1000.0)
+	t = Time.get_ticks_usec()
+	main = scene.instantiate()
 	main.skip_setup = true
 	root.add_child(main)
 	while not main.ready_to_play:
@@ -118,6 +134,7 @@ func _game() -> void:
 	await _frames_at("novelties", 12.0, "novelties day")
 	await _frames_at("novelties", 0.0, "novelties night")
 	await _frames_at("forest", 12.0, "forest day")
+	await _walk("walk")
 	quit()
 
 
@@ -144,4 +161,35 @@ func _frames_at(place: String, hour: float, name: String) -> void:
 		last = now
 	times.sort()
 	_out(name, times[times.size() / 2])
+	_out(name + " p95", times[int(times.size() * 0.95)])
+
+
+## Walks up the screen from where the player stands (_frames_at) for WALK_FRAMES frames, through everything
+## (Body.noclip, as the benchmark's walk), nothing made or built in worker threads: what the game's code took of a
+## frame, its wait for the pace not counted.
+func _walk(name: String) -> void:
+	TableLock.threads_off = true
+	main.chunks.threads = false
+	main.gen.threads = false
+	main.chunks.hold = false
+	main.settings.noclip = true
+	main.settings.apply()
+	var from: Vector3 = main.player.position
+	var tasks: int = main.chunks.workers.started
+	main.controls.bench_move = Vector2(0, -1)
+	var times := PackedFloat32Array()
+	var sum := 0.0
+	var last := Time.get_ticks_usec()
+	for i in WALK_FRAMES:
+		await process_frame
+		var took := Time.get_ticks_usec() - last
+		times.append(took / 1000.0)
+		sum += took / 1000.0
+		OS.delay_usec(maxi(0, 1000000 / WALK_FPS - took))
+		last = Time.get_ticks_usec()
+	main.controls.bench_move = Vector2.ZERO
+	times.sort()
+	print("%s: %.0f cells, %d chunks left to build, %d tasks in worker threads" % [name,
+		(main.player.position - from).length() / main.CELL, main.chunks.left_to_build(), main.chunks.workers.started - tasks])
+	_out(name, sum / times.size())
 	_out(name + " p95", times[int(times.size() * 0.95)])

@@ -13,8 +13,10 @@ Written into each look as shade_quads, shade_cards (its crown's: cards, then the
 shade_uv, shade_custom (the look's arrays' format); a look gaining nothing gets none (its own mesh casts).
 Run from the repo root:  python3 tools/art/trees/src/export_shade.py [key,...]  (all trees and bushes by default;
 export_p3d.py and export_bush.py rewrite volume.yaml without them: run this after them)."""
-import sys, os, re, glob, base64
+import sys, os, re, base64
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import where
 
 STAR_AROUND = 8
 STAR_UP = 5
@@ -359,10 +361,7 @@ def run(path):
 
 def main():
     keys = sys.argv[1].split(',') if len(sys.argv) > 1 else None
-    for path in sorted(glob.glob('content/plants/*/tree/volume.yaml') + glob.glob('content/plants/*/bush/volume.yaml')):
-        key = path.split('/')[2]
-        if keys and key not in keys:
-            continue
+    for _, path in where.volumes(keys):
         was, now = run(path)
         print('%s: %d -> %d quads cast (%d%%)' % (path, was, now, round(100 * now / max(was, 1))))
 

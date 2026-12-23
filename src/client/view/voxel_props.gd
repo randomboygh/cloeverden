@@ -33,6 +33,14 @@ static func prop(kind: String) -> VoxelModel:
 	return m
 
 
+## The model of a thing of prop `kind` with `n` things seen in it (its item's `fill_models`: a nest with its eggs,
+## `<model>_<n>`), its plain one when there is none.
+static func filled(kind: String, n: int) -> VoxelModel:
+	var item := Items.get_item(Items.with_prop(kind))
+	var m := of_item(item, false, "_%d" % n, item.get("placed_model", ""))
+	return m if m != null else prop(kind)
+
+
 ## Upright leaf model `m` (a door's, a window's) alike from both sides (user 2026-11-27: the
 ## back had no handle): its front half (south of the middle of its leaf, the layers along z
 ## holding a quarter of the voxels of the fullest one at least, and what stands before them:
@@ -149,13 +157,11 @@ static func hung(item: Dictionary, ceiling: bool, low: bool) -> Dictionary:
 	var lean := not ceiling and _stood_up(item)
 	var shift := Vector3i.ZERO
 	if ceiling:
-		# A chain from a little plate under the ceiling down to its top.
+		# A chain from the ceiling down to its top. No plate where it is fixed: with the ceiling left out by the view
+		# in layers or the build mode's cut its top is seen from above, and a plate was a black square over the light.
 		var top_y := half if not low else maxi(half, high)
 		shift = Vector3i(0, top_y - hi.y, 0)
-		for x in range(-1, 2):
-			for z in range(-1, 2):
-				out.set_voxel(Vector3i(x, CELL_VOXELS - 1, z), IRON)
-		for y in range(hi.y + shift.y + 1, CELL_VOXELS - 1):
+		for y in range(hi.y + shift.y + 1, CELL_VOXELS):
 			out.set_voxel(Vector3i(0, y, 0), IRON_LIT if y % 2 == 0 else IRON)
 	elif lean:
 		# A torch: its foot in a ring on a bracket, leaning out one voxel every LEAN rows.

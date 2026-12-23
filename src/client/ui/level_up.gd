@@ -4,12 +4,14 @@ extends Node
 ## (BodyFeedback.glow), gold stars rise round the player (Effects.level_sparks), a short
 ## chime sounds, and a notice with the skill and its level comes into the list of notices
 ## in the corner (Hud.notice). It listens to the skills of the client's copy of the
-## character (SkillSet.leveled, told by the server); a level of building names the ready blueprints it opens. `game` is the Main node.
+## character (SkillSet.leveled, told by the server); a level of building names the ready blueprints it opens. A level risen
+## while the player was away (AwayWork) waits behind the loading screen for the game to be seen. `game` is the Main node.
 
 const Skills := preload("res://src/shared/content/skills.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
+const Hallmarks := preload("res://src/client/common/hallmarks.gd")
 
 ## The gold of the glow and how long it fades, seconds.
 const GOLD := Color("#f2c75c")
@@ -31,9 +33,12 @@ func _ready() -> void:
 
 
 func _on_leveled(id: String, level: int) -> void:
-	var s: Dictionary = Skills.BY_ID.get(id, {})
-	if s.is_empty():
-		return
+	if Skills.BY_ID.has(id):
+		game.hud.when_seen(_tell.bind(id, level))
+
+
+func _tell(id: String, level: int) -> void:
+	var s: Dictionary = Skills.BY_ID[id]
 	var line := Lang.line("[level_of]", [level, s.levels])
 	var faster := roundi(s.speed * level * 100.0 / s.levels)
 	if faster > 0:
@@ -48,7 +53,12 @@ func _on_leveled(id: String, level: int) -> void:
 		if not names.is_empty():
 			# Put into words here: a line (Lang.line) cannot be joined to another.
 			line = Lang.t(line) + "\n" + Lang.f("[blueprints_opened]", [", ".join(names)])
-	game.hud.notice(Lang.line("[a_new_level]", [s.title]), line)
+	if Skills.is_hand(s):
+		# A mastery: the hallmark the hand puts on its things from now on, and what it adds to them.
+		game.hud.notice(Lang.line("[hallmark_of]", [s.title, Hallmarks.title(level)]),
+			Lang.line("[new_things_better_by]", [roundi(float(s.quality) * level / s.levels)]))
+	else:
+		game.hud.notice(Lang.line("[a_new_level]", [s.title]), line)
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _last < AGAIN:
 		return

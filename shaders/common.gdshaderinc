@@ -134,21 +134,21 @@ global uniform vec3 player_pos;
 global uniform float leaf_amount;
 // How many fallen leaves lie under the crowns, 0..1 (see sky.gd).
 global uniform float leaf_litter;
-global uniform sampler2D cloud_noise : filter_linear, repeat_enable;
+#include "res://shaders/noise.gdshaderinc"
 // One texel per column: r = the level of the highest cell that keeps the weather off,
 // plus one, over 255; g = 1 under a tree's crown (see roof_map.gd).
-global uniform sampler2D roof_map : filter_nearest, repeat_enable;
-// (roof_map_soft, the same map filtered, is declared in world.gdshader, the one shader
-// that reads it: every sampler here takes a texture unit in each shader including this,
-// see MAX_SAMPLERS in tools/lint.py. So the samplers only a few shaders read live in
+global uniform sampler2D roof_map : filter_nearest;
+// (Every sampler here takes a texture unit in each shader including this, see
+// MAX_SAMPLERS in tools/lint.py. So the samplers only a few shaders read live in
 // includes of their own, each included after this one: ground.gdshaderinc (heat_map,
 // biome_map, biome_tints, print_map), lamp_shadows.gdshaderinc (light_blocks) and
 // layers.gdshaderinc (solid_map).)
 // The mean height of the ground over LOW by LOW columns, a texel each (r = the tops'
-// mean plus one, over 255), filtered between texels: where the fog lies low (see
+// mean plus one, over 255), read by low_land: where the fog lies low (see
 // RoofMap.LOW, fog_at).
-global uniform sampler2D ground_low : filter_linear, repeat_enable;
-// The world has no edge: the heat and roof maps repeat every wrap_size world units.
+global uniform sampler2D ground_low : filter_nearest;
+// The world has no edge: the heat and roof maps repeat every wrap_size world units, a power
+// of two. They are read by their texels, never with texture(), as the noise is (noise.gdshaderinc).
 global uniform vec2 wrap_size;
 // What the ghost of the levels over the cut fades into, see depth_fade.
 global uniform vec3 depth_haze;
@@ -174,14 +174,16 @@ const float TEXELS = 16.0;
 const float CELL = 0.5;
 const float CELL_TEXELS = 8.0;
 // The terrain atlas (PixelTextures.build_atlas): ATLAS_COLUMNS by ATLAS_ROWS tiles of
-// TEXELS px, three per material (top, sides, underside), tile m * 3 + kind.
+// TEXELS px, three per material (top, sides, underside), tile m * 3 + kind; under them ATLAS_MARKS
+// rows of the marks of natural ground (ground_marks in world.gdshader).
 const int ATLAS_COLUMNS = 16;
 const int ATLAS_ROWS = 12;
+const int ATLAS_MARKS = 89;
 
 // Where texel `t` of atlas tile `tile` is in the terrain atlas, as a UV.
 vec2 atlas_uv(int tile, vec2 t) {
 	vec2 origin = vec2(float(tile % ATLAS_COLUMNS), float(tile / ATLAS_COLUMNS)) * TEXELS;
-	return (origin + t + 0.5) / (vec2(float(ATLAS_COLUMNS), float(ATLAS_ROWS)) * TEXELS);
+	return (origin + t + 0.5) / (vec2(float(ATLAS_COLUMNS), float(ATLAS_ROWS + ATLAS_MARKS)) * TEXELS);
 }
 // The light round a torch or a fire falls off from its middle to the edge of its range
 // as (1 - d) ^ LIGHT_FALLOFF (d the distance as a share of the range; a parabola's
@@ -384,7 +386,7 @@ float cloud_light(vec3 p) {
 		return 1.0;
 	}
 	vec2 t = floor((p.xz - cloud_slant * (p.y - sea_top)) * TEXELS);
-	float n = texture(cloud_noise, (t / TEXELS + cloud_offset) / 96.0).r;
+	float n = noise_at((t / TEXELS + cloud_offset) / 96.0);
 	float edge = 1.0 - cloud_cover;
 	float k = clamp((n - edge) / (2.0 * CLOUD_RIM) + 0.5, 0.0, 1.0);
 	return mix(1.0, 0.6, step(bayer4(t), k));
@@ -395,8 +397,8 @@ float cloud_light(vec3 p) {
 // an independent pattern. Sampled per world texel so patch edges are pixel steps.
 float ground_patch(vec2 xz, float salt) {
 	vec2 t = floor(xz * TEXELS) / TEXELS;
-	float a = texture(cloud_noise, t / 23.0 + vec2(salt * 0.37, salt * 0.61)).r;
-	float b = texture(cloud_noise, t / 7.0 + vec2(salt * 0.71, 0.5 + salt * 0.13)).r;
+	float a = noise_at(t / 23.0 + vec2(salt * 0.37, salt * 0.61));
+	float b = noise_at(t / 7.0 + vec2(salt * 0.71, 0.5 + salt * 0.13));
 	// Spread about 0.22 around 0.5: 0.2 and below is the lowest tenth.
 	return clamp((a - 0.5) + (b - 0.5) * 0.45 + 0.5, 0.0, 1.0);
 }
@@ -458,10 +460,17 @@ ivec2 tile_mirror(ivec2 t, vec2 cell) {
 	return t;
 }
 
+// The column `col` (whole cells x, z): r the roof (see roof_level), g the crown, b the
+// top of the ground or water plus one, a 1 over water, under 0.5 on land (a little there
+// on a shore's slope going on down, see RoofMap.deep_code).
+vec4 column(vec2 col) {
+	return texelFetch(roof_map, ivec2(mod(col, wrap_size / CELL)), 0);
+}
+
 // Level of the highest cell over the column at `xz` that keeps rain and snow off,
 // -1 when the sky is open all the way down.
 float roof_level(vec2 xz) {
-	return texture(roof_map, (floor(xz / CELL) + 0.5) * CELL / wrap_size).r * 255.0 - 1.0;
+	return column(floor(xz / CELL)).r * 255.0 - 1.0;
 }
 
 // The core's grass and water come first in a fixed order (content/core materials).
@@ -548,6 +557,13 @@ float layer_share(float i, float first, float stretch) {
 	return layer_density * clamp(1.0 - (i - first) / max(stretch, 1.0), 0.0, 1.0);
 }
 
+// How many slices in front of the player's own the cell `c` (whole cells) is, toward the
+// camera, 0 their own, below 0 behind them (see layer_alpha).
+float layer_front(vec3 c) {
+	vec2 toward = -view_up / max(max(abs(view_up.x), abs(view_up.y)), 0.001);
+	return floor(dot(c.xz - layer_view.yw, toward) + 0.5);
+}
+
 // How much of the cell `c` (whole cells) the view in layers draws, 0..1. Seen from
 // the side, only the quarter in front of the player and at and above the line
 // (layer_line levels over their feet) thins out: by vertical slices across the way the
@@ -558,10 +574,8 @@ float layer_share(float i, float first, float stretch) {
 // below the line all stays.
 // Mirrored by CaveLayers.share for picking cells.
 float layer_alpha(vec3 c) {
-	vec3 d = c - layer_view.yzw;
-	vec2 way = -view_up / max(max(abs(view_up.x), abs(view_up.y)), 0.001);
-	float above = d.y - layer_line + 1.0;
-	float front = floor(dot(d.xz, way) + 0.5) + layer_back;
+	float above = c.y - layer_view.z - layer_line + 1.0;
+	float front = layer_front(c) + layer_back;
 	if (front < 0.5 || above < 0.5) {
 		return 1.0;
 	}
@@ -702,16 +716,22 @@ vec3 sea_undo(vec3 col, float bright) {
 	return lin / max(dark * (dark * (dark * 0.305306011 + 0.682171111) + 0.012522878), vec3(1e-9));
 }
 
-// The column `col` (whole cells x, z): r the roof (see roof_level), g the crown, b the
-// top of the ground or water plus one, a 1 over water, under 0.5 on land (a little there
-// on a shore's slope going on down, see RoofMap.deep_code).
-vec4 column(vec2 col) {
-	return texelFetch(roof_map, ivec2(mod(col, wrap_size / CELL)), 0);
-}
-
 // The height of the ground (or water) top of the column at `xz` plus `off` columns.
 float ground_top(vec2 xz, vec2 off) {
 	return floor(column(floor(xz / CELL) + off).b * 255.0 + 0.5) * CELL;
+}
+
+// How wide a texel of ground_low is in the world (RoofMap.LOW columns).
+const float LOW_LAND = 2.0;
+
+// ground_low at `xz`, blended between its texels.
+vec4 low_land(vec2 xz) {
+	vec2 q = xz / LOW_LAND - 0.5;
+	ivec2 a = ivec2(floor(q));
+	ivec2 last = ivec2(wrap_size / LOW_LAND) - 1;
+	q = fract(q);
+	return mix(mix(texelFetch(ground_low, a & last, 0), texelFetch(ground_low, (a + ivec2(1, 0)) & last, 0), q.x),
+		mix(texelFetch(ground_low, (a + ivec2(0, 1)) & last, 0), texelFetch(ground_low, (a + 1) & last, 0), q.x), q.y);
 }
 
 // How thick the fog is at `p`, 0..1. It lies on the ground and follows it, deep in the
@@ -756,15 +776,12 @@ float fog_at(vec3 p) {
 	// is the coarse mean of the land (ground_low) a few units round, each look held to
 	// a little over the ground here: a hill or a wall beside would otherwise make the fog
 	// thicker at once where a look passes its edge, in straight lines over flat land.
-	vec2 uv = p.xz / wrap_size;
-	vec2 far = vec2(3.0) / wrap_size;
-	vec4 looks = vec4(texture(ground_low, uv + far).r, texture(ground_low, uv - far).r,
-		texture(ground_low, uv + vec2(far.x, -far.y)).r, texture(ground_low, uv + vec2(-far.x, far.y)).r)
-		* 255.0 * CELL;
+	vec4 looks = vec4(low_land(p.xz + 3.0).r, low_land(p.xz - 3.0).r, low_land(p.xz + vec2(3.0, -3.0)).r,
+		low_land(p.xz + vec2(-3.0, 3.0)).r) * 255.0 * CELL;
 	// Both sides are the coarse land, the place itself too: measured from the ground
 	// right here, the rim of a pit (whose blended ground dips into it) came out a low
 	// place, a bright ring of thick fog round the hole.
-	float here = texture(ground_low, uv).r * 255.0 * CELL;
+	float here = low_land(p.xz).r * 255.0 * CELL;
 	float around = dot(min(looks, vec4(here + 1.5)), vec4(0.25));
 	float low = clamp((around - here) / 1.5, 0.0, 1.0);
 	// The layer's floor: the ground here, or the land about where that is higher, so a
@@ -774,7 +791,7 @@ float fog_at(vec3 p) {
 	low = max(max(low, clamp(1.0 - (ground - fog_sea) / 4.0, 0.0, 1.0) * 0.8), water);
 	// Banks: two layers of drifting noise lift and lower the top and thin the fog.
 	vec2 q = p.xz + fog_drift;
-	float bank = texture(cloud_noise, q / 40.0).r * 0.65 + texture(cloud_noise, q / 13.0 + 0.37).r * 0.35;
+	float bank = noise_at(q / 40.0) * 0.65 + noise_at(q / 13.0 + 0.37) * 0.35;
 	bank = clamp((bank - 0.3) * 2.2, 0.0, 1.0);
 	// Over flat land the layer is still deep enough to hide a ledge or a stump a few
 	// levels high, and it thins out up to FOG_TOP times its depth with no edge, so what
@@ -951,17 +968,17 @@ vec3 fog_glow(vec3 p) {
 // and the grass at the tree's foot, grass.gdshader).
 const float FOG_AHEAD = 0.75;
 
-// What veils the colour at `p`: the levels below fading away (`fade`, from
+// What veils the colour at `p`: the levels below fading away (`haze`, from
 // depth_fade) and the fog on the ground, so trunks, walls and the player stand out of
 // it and the crowns stay clear; the fog glows round torches and fires (fog_glow).
 // rgb is the colour given off in place, a how much of the thing's own colour gives way.
-vec4 veil(vec3 p, float fade) {
+vec4 veil(vec3 p, float haze) {
 	if (fog <= 0.0) {
-		return vec4(depth_haze * fade, fade);
+		return vec4(depth_haze * haze, haze);
 	}
 	float m = min(fog_at(p), 0.85);
 	vec3 glow = m > 0.0 && fog_glows > 0.0 ? fog_glow(p) * m : vec3(0.0);
-	return vec4(depth_haze * fade * (1.0 - m) + fog_color * m + glow, 1.0 - (1.0 - fade) * (1.0 - m));
+	return vec4(depth_haze * haze * (1.0 - m) + fog_color * m + glow, 1.0 - (1.0 - haze) * (1.0 - m));
 }
 
 // How many texels the hot air moves the ground's pattern sideways at world texel
@@ -1021,13 +1038,13 @@ float surf_period() {
 // wave's crest comes in as one long line, a little aslant (far less than across the way
 // the waves come, 1 / (SURF_SPEED * surf_period()) a cell), and breaks along the beach.
 float surf_offset(vec2 xz) {
-	return texture(cloud_noise, xz / 90.0).r;
+	return noise_at(xz / 90.0);
 }
 
 // The band of the sand the sea always covers at `xz` (SWASH_BASE): ragged along the
 // shore, slowly breathing.
 float surf_base(vec2 xz, float time) {
-	return SWASH_BASE * (0.45 + 0.55 * texture(cloud_noise, xz / 4.0 + vec2(time * 0.004, 0.0)).r);
+	return SWASH_BASE * (0.45 + 0.55 * noise_at(xz / 4.0 + vec2(time * 0.004, 0.0)));
 }
 
 // How big wave number `wave` is, 0..1: they come in sets of SURF_SET, the middle ones of
@@ -1046,9 +1063,9 @@ float surf_size(float wave) {
 // its line ragged; never past the sheet (SWASH_REACH).
 float surf_peak(vec2 tex, float wave, float base, float time) {
 	vec2 xz = tex / TEXELS;
-	float far = texture(cloud_noise, xz / 11.0 + wave * 0.29).r;
+	float far = noise_at(xz / 11.0 + wave * 0.29);
 	float reach = (SWASH_REACH - SWASH_BASE - 0.5) * surf_size(wave) * (0.7 + 0.3 * far);
-	float rag = (texture(cloud_noise, xz / 2.5 + vec2(wave * 0.41, time * 0.02)).r - 0.5) * 0.9
+	float rag = (noise_at(xz / 2.5 + vec2(wave * 0.41, time * 0.02)) - 0.5) * 0.9
 		+ (hash12(vec2(floor(tex.x / 2.0) + floor(tex.y / 2.0), wave)) - 0.5) * 0.25;
 	return base + max(reach + rag, 0.0);
 }
@@ -1073,7 +1090,7 @@ void surf_wave(vec2 tex, float time, out float front, out float peak, out float 
 	// How much of the foam the wave leaves behind is still there: all of it as the
 	// wave turns, none by the time the next one comes.
 	left = p > 0.25 ? 1.0 - smoothstep(0.25, 0.95, p) : 0.0;
-	lace = texture(cloud_noise, xz / 1.6 + vec2(wave * 0.37, 0.0)).r;
+	lace = noise_at(xz / 1.6 + vec2(wave * 0.37, 0.0));
 	fizz = hash12(tex + wave * 13.0);
 }
 
@@ -1170,7 +1187,7 @@ void surf_crest(vec2 tex, float s, float time, float bayer, float clear, out flo
 		// gets older.
 		float since = crest - br;
 		float band = (2.0 + 3.0 * size) * (1.0 + rough) + 4.0 * size * (1.0 - smoothstep(0.0, 1.5, since));
-		float rag = texture(cloud_noise, xz / 1.3 + vec2(wave * 0.53, 0.0)).r;
+		float rag = noise_at(xz / 1.3 + vec2(wave * 0.53, 0.0));
 		float edge = band + (rag - 0.5) * 5.0;
 		// Where the band runs thinner than a few texels it drew a thin dashed white line
 		// rolling across a wide reef (the user 2026-12-20): there it has gone to lace.
@@ -1178,7 +1195,7 @@ void surf_crest(vec2 tex, float s, float time, float bayer, float clear, out flo
 			white = max(white, u < edge - 1.5 || fizz > 0.3 ? 1.0 : 0.6);
 		} else {
 			float age = u / (run * CELL_TEXELS);
-			float lace = texture(cloud_noise, xz / 1.7 + vec2(wave * 0.37, 0.0)).r;
+			float lace = noise_at(xz / 1.7 + vec2(wave * 0.37, 0.0));
 			float thin = (0.1 + 0.06 * rough) * size * (1.0 - smoothstep(0.1, 0.7, age));
 			if (abs(lace - 0.5) < thin && fizz < 0.5 + 0.5 * thin / 0.16) {
 				white = max(white, 0.8);

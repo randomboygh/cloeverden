@@ -4,7 +4,8 @@
 art and the GitHub page's looping GIFs, each 16:9 (1920×1080) and 9:16 (1080×1920) where it applies. What goes in is `promo.json`; the shots it
 names are entries of `tools/shot/shots.gd` (`promo-*`). The finished media live in the project library
 (`cloeverden-builds/general/presentation/`), not in the repository; only the repository's README shows copies of
-the key art, the four loops and three screenshots from `docs/media/`.
+the key art, the four loops and three screenshots from `docs/media/`, and light copies of the weeks' videos
+([below](#the-weekly-video)).
 
 ```
 python3 tools/promo/make_promo.py shoot <frames dir>            # render every shot (Godot under xvfb), ~1.5 h
@@ -50,7 +51,7 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 | `walk_clock` T, `walk_rate` R | the legs on the teaser's clock: T its seconds at the clip's first frame, R the legs' share of their full pace (as they go at `walk` on level ground): one scene's steps go on in the next across the crossfade |
 | `clear_path` [behind, ahead, margin] | no tree, bush or cactus along the walk that stands in the player's way or nearer the camera and would cover them on the picture (with `margin` cells round them; trunks and leaves gone too); what stands behind the way stays, so the woods keep their trees |
 | `woods` | the player in the thickest of the woods round the place found (`place` a wooded biome such as "maple_wood") |
-| `beasts` [[kind, x, z, state, "free"]], `beasts_hold` | animals off the player, holding still in that state, or going about their life with "free" (deer graze, then flee as the walker comes near), with `beasts_hold` only from the first frame on, standing where they were put till then however long the land took to settle; a swimmer floats on water |
+| `beasts` [[kind, x, z, state, "free"]], `beasts_hold`, `coats` [n, …] | animals off the player, holding still in that state, or going about their life with "free" (deer graze, then flee as the walker comes near), with `beasts_hold` only from the first frame on, standing where they were put till then however long the land took to settle; a swimmer floats on water; `coats`: the look of each in turn (its breed's number, 0 first), else as the land gives it |
 | `water` depth, `nudge` [x, z] | the player in water that deep; `nudge` moves the spot found that many cells |
 | `place` "sea_palms" | a palm beach on a long east-west shore of the open sea, the sea south, the palms behind (places.south_coast) |
 | `clear_trees` [west, north, east, south] | no trees nor bushes in that box of cells off the player (their trunks and leaves too): a glade to walk along with the trees beyond it in view |
@@ -78,11 +79,18 @@ python3 tools/promo/make_weekly.py shoot <date> <frames dir> [shot ...]  # a God
 python3 tools/promo/make_weekly.py board <date> <frames dir> <out.png>   # the storyboard: 3 frames a scene, the end card
 python3 tools/promo/make_weekly.py build <date> <frames dir> <out.mp4>   # the video, ~2 min
 python3 tools/promo/make_weekly.py music <date> <video.mp4> <out.mp4>    # the week's music laid anew over a built video, picture kept
+python3 tools/promo/week_media.py <video.mp4> <name> "<title>" <second> [<second> ...]   # the finished video for the README
 ```
 
 The order of a week: `news` → pick 5-7 novelties that show well (new first, then improved and fixed) → write the
 pair of files → `shoot` → `board` and a draft `build` to the user (scenes reshot after their notes) → after their «ok», the
 final `build` (`weekly-<date>.mp4`). Every scene shows a character of its own (looks, clothes, colours, things worn), and every shot has high-quality shadows (`"shadow_quality": 4` in the week's `CLIP`; the owner's rule since 2026-12-16).
+
+The README shows the finished videos of each week: `week_media.py` puts a light copy (1080×1920, some 5 MB) and a
+poster (one frame, or four side by side for the video of a whole week, each at the `<second>` given, over a band
+with a title of at most 11 letters a frame) into `docs/media/weeks/` and prints the line for the week in
+[docs/WEEKLY_NEWS.md](../../docs/WEEKLY_NEWS.md); then `python3 tools/doc_index.py`. The poster opens the video on
+the game's site, which gets it with main's next build. The name is the video's date and theme (`2026-12-18-farm`).
 
 | Key of `<date>.json` | What it is |
 |---|---|

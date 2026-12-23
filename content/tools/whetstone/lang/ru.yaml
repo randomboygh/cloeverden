@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/whetstone/bundle.yaml
+"[tools.whetstone.bundle]": "Точильный камень"
+
+# content/tools/whetstone/data/items.yaml
+"[tools.items.whetstone]": "Точильный камень"
+"[tools.items.whetstone.about]": "Точит лезвия и острия где угодно, без верстака. Инструмент при этом понемногу стачивается: целым его снова сделает только верстак."
+
+# content/tools/whetstone/data/recipes.yaml
+"[tools.recipes.whetstone]": "Точильный камень"

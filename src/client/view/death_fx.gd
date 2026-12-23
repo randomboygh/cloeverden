@@ -6,13 +6,13 @@ extends Control
 ## it on the picture's grid (a light, dust, flowers, a ghost, moths, leaves, snow,
 ## stars), each a pixel of the low-res image. At the moment of death the world slows
 ## for a moment (alone in one's own world: Engine.time_scale) and its sounds and the
-## music are muffled (Sound.hush) while the death lasts; the death's sound and the
+## music are muffled (Volumes.hush) while the death lasts; the death's sound and the
 ## look's own are the interface's. When the character lives again it all fades out.
 ## The clock is the real one, so the slowing does not slow the look. `game` is the Main node.
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
-const SoundScript := preload("res://src/client/audio/sound.gd")
+const Volumes := preload("res://src/client/common/volumes.gd")
 
 ## The looks, in the order of grade.gdshader's `death_look` (1-based).
 const LOOKS := ["light", "dust", "sepia", "flowers", "ghost", "rings", "night", "moths", "leaves", "snow",
@@ -151,7 +151,7 @@ func stop() -> void:
 ## Whether the world is this device's alone (no other players): only then may its
 ## pace change.
 func _alone() -> bool:
-	return game.host != null and game.link.join_url == "" and game.host.player_count() <= 1
+	return game.link.alone()
 
 
 func _slow() -> void:
@@ -168,7 +168,7 @@ func _ease_hush(step: float) -> void:
 	if _hush == want:
 		return
 	_hush = move_toward(_hush, want, step * (1.0 - HUSHED) / (HUSH_IN if want < _hush else HUSH_OUT))
-	SoundScript.hush(_hush)
+	Volumes.hush(_hush)
 
 
 ## The body's pixels as it lies (Player: its sheet's frame of `sleep`), in world pixels
@@ -473,4 +473,4 @@ func _exit_tree() -> void:
 	if _slowing:
 		Engine.time_scale = 1.0
 		_slowing = false
-	SoundScript.hush(1.0)
+	Volumes.hush(1.0)

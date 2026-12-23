@@ -22,7 +22,7 @@ const LIST_ROWS := 8
 const HOLD_MS := 350
 ## The room between the list and the cell, UI px.
 const GAP := 4
-## The classes of tools that work a cell faced, by what digs it (Mat.RECORDS[m].dig).
+## The classes of tools that work a cell faced, by what digs it or the deposit on it (WorldActions.dug_record).
 const FOR_DIG := {"pickaxe": "pickaxe", "shovel": "shovel", "axe": "axe"}
 
 var game
@@ -145,9 +145,8 @@ func suited() -> Array:
 		if game.actions.tree_of(cell) != null:
 			kind = "axe"
 		else:
-			var m: int = game.world.get_cell(cell.x, cell.y, cell.z)
-			if m != Mat.AIR:
-				kind = FOR_DIG.get(Mat.RECORDS[m].dig, "")
+			if game.world.get_cell(cell.x, cell.y, cell.z) != Mat.AIR:
+				kind = FOR_DIG.get(game.actions.dug_record(cell).dig, "")
 		if kind != "" and not kind in out:
 			out.append(kind)
 	return out

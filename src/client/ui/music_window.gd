@@ -27,6 +27,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## bottom of the screen (`dock` gives its place), the world seen and played in round it; ▲
 ## opens it whole on the tab it was on. While the player plays along with another's melody
 ## the keys are dim and play nothing.
+## The main menu's music editor is this window `whole` (MusicDesk): «Мелодии» and «Редактор»
+## only, nothing to fold into and no keys played live.
 
 const Melody := preload("res://src/shared/game/melody.gd")
 const MelodyAbc := preload("res://src/shared/game/melody_abc.gd")
@@ -38,7 +40,9 @@ const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const Clipboard := preload("res://src/client/common/clipboard.gd")
 const Share := preload("res://src/client/common/share.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const WORKS_WINDOW := "res://src/client/ui/editor/works_window.gd"
 
 const TABS := ["[play_live]", "[play_melodies]", "[play_editor]"]
 ## The tracks of the editor: the tune, then a part for each instrument; their pictures.
@@ -49,9 +53,12 @@ const TEMPOS := [60, 70, 80, 90, 100, 110, 120, 130, 140, 160, 180, 200]
 const LENGTHS := [16, 32, 48, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, 448, 512, 640, 768, 896, 1024]
 const ROW_H := 30
 const GAP := 6
-## The steppers' arrows (pages, pace, length) are narrower than a row is tall, and the
-## steppers stand STEP_GAP apart on one line: the three fit an upright phone's 400 UI px.
+## The steppers' arrows (pages, pace, length) are narrower than a row is tall. Upright the three stand on one line,
+## STEP_GAP apart, their arrows narrower still: they fit the window's column (Kit.WIDTH) in every language, else the
+## window would widen on this tab and be drawn smaller, its letters smeared.
 const STEP_ARROW := 26
+const STEP_ARROW_LINE := 22
+const STEP_ARROW_PAD := 4
 const STEP_GAP := 4
 ## Changes of the editor's melody that can be undone.
 const MOST_UNDO := 100
@@ -126,6 +133,7 @@ var _tempo_value: Label
 var _length_value: Label
 var _value_w := {}
 var _step_gaps: Array[Control] = []
+var _step_arrows: Array[Button] = []
 var _undo_button: Button
 var _redo_button: Button
 var _steps: BoxContainer
@@ -187,6 +195,8 @@ var _paste_left := 0.0
 var _keys_held := {}
 ## Folded into the strip of keys at the bottom (`set_compact`): how the window opens.
 var compact := false
+## With no world under it (the main menu's editor, MusicDesk): never folded, no «Вживую».
+var whole := false
 ## The room of the bar at the bottom of the screen (the hotbar's height, as wide as a bar
 ## may stand there: a Rect2 in the screen's pixels): the strip lies over it, twice as tall,
 ## no wider than it. None: a hotbar's room across the bottom.
@@ -197,6 +207,7 @@ var _strip_side: Array[Button] = []
 ## The keys' arrows: [button, its piano, the row, the way it scrolls].
 var _arrows: Array = []
 var _shrink: Button
+var _cross: Button
 ## The window's parts in a frame of their own, and under it the frame of the line telling
 ## what plays (`_bottom_row`), as two windows (`_split`).
 var _main: PanelContainer
@@ -231,13 +242,13 @@ func _ready() -> void:
 		p.set_range(lowest, highest)
 	_show_arrows()
 	edit(0 if not melodies.is_empty() else melodies.size())
-	show_tab(0)
+	show_tab(1 if whole else 0)
 	show_fitted()
 	# Once more after the HUD has placed its bar: the HUD takes its new size (and tells it) before
 	# it moves the hotbar, so the strip fitted at once lay over where the bar stood before (back
 	# from the background, the strip stayed a bar's height up, user 2026-12-15).
 	get_parent().resized.connect(_fit_docked, CONNECT_DEFERRED)
-	set_compact(true)
+	set_compact(not whole)
 
 
 ## One window drawn as two (user 2026-12-15): the window's own frame comes off; its parts
@@ -271,7 +282,7 @@ func _head() -> VBoxContainer:
 	var head := Kit.column(GAP)
 	var top := Kit.row(4)
 	var room := Control.new()
-	room.custom_minimum_size = Vector2(2 * ROW_H + 4, ROW_H)
+	room.custom_minimum_size = Vector2(ROW_H if whole else 2 * ROW_H + 4, ROW_H)
 	top.add_child(room)
 	var title := Kit.title(heading if heading != "" else str(TRACK_NAMES.get(instrument, "")))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -280,10 +291,11 @@ func _head() -> VBoxContainer:
 	top.add_child(title)
 	_shrink = TabRow.icon_button(UiStyle.icon("down"), "[play_compact]", set_compact.bind(true))
 	_shrink.custom_minimum_size = Vector2(ROW_H, ROW_H)
+	_shrink.visible = not whole
 	top.add_child(_shrink)
-	var cross := TabRow.icon_button(UiStyle.icon("close"), "[close]", back)
-	cross.custom_minimum_size = Vector2(ROW_H, ROW_H)
-	top.add_child(cross)
+	_cross = TabRow.icon_button(UiStyle.icon("close"), "[close]", back)
+	_cross.custom_minimum_size = Vector2(ROW_H, ROW_H)
+	top.add_child(_cross)
 	head.add_child(top)
 	var parts := []
 	for i in TABS.size():
@@ -291,6 +303,7 @@ func _head() -> VBoxContainer:
 	_tabs = TabRow.tabs(parts, ROW_H)
 	for b: Button in _tabs.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	(_tabs.get_child(0) as Button).visible = not whole
 	head.add_child(_tabs)
 	return head
 
@@ -537,9 +550,7 @@ func _melodies_page() -> Control:
 
 
 func _fill_list() -> void:
-	for c in _list.get_children():
-		_list.remove_child(c)
-		c.queue_free()
+	Kit.clear(_list)
 	_row_start.clear()
 	_row_pair.clear()
 	for i in melodies.size():
@@ -580,6 +591,8 @@ func _fill_list() -> void:
 			b.disabled = full_list
 	add_row.add_child(_add)
 	add_row.add_child(_list_paste)
+	if not whole:
+		add_row.add_child(NewsMarks.watch(Kit.icon_button("device", "[works_device]", open_works, ROW_H), "works"))
 	_list.add_child(add_row)
 	_show_buttons()
 
@@ -729,8 +742,7 @@ func _editor_page() -> Control:
 	_page_label.add_theme_stylebox_override("normal", ChoiceRows.value_shade())
 	_nav.add_child(_page_label)
 	_nav.add_child(Kit.icon_button("next", "[page_on]", _turn.bind(1), ROW_H))
-	_nav.get_child(0).custom_minimum_size.x = STEP_ARROW
-	_nav.get_child(2).custom_minimum_size.x = STEP_ARROW
+	_step_arrows = [_nav.get_child(0), _nav.get_child(2)]
 	# The pages, the length and the pace as steppers of a value with its unit (user 2026-12-15):
 	# on one line under the grid when upright, one under another in the narrow side when wide.
 	_steps = BoxContainer.new()
@@ -758,8 +770,7 @@ func _editor_page() -> Control:
 		# The stepper alone: no name (its unit says what it is), as wide as its parts.
 		row.get_child(0).visible = false
 		row.size_flags_horizontal = Control.SIZE_FILL
-		for arrow: int in [1, 3]:
-			(row.get_child(arrow) as Control).custom_minimum_size.x = STEP_ARROW
+		_step_arrows.append_array([row.get_child(1), row.get_child(3)])
 	# Under them, before «Сохранить» (user 2026-12-15): copy | paste joined, share (a phone's).
 	_copy_line = Kit.row(GAP)
 	var text_pair := _pair_of([["copy", "[copy]", _copy], ["paste", "[melody_paste]", Callable()]])
@@ -768,6 +779,8 @@ func _editor_page() -> Control:
 	_paste_button.pressed.connect(_paste.bind(_paste_button))
 	_paste_button.disabled = melodies.size() >= Melody.MOST_MELODIES
 	_new_button.disabled = _paste_button.disabled
+	if not whole:
+		text_pair.add_child(NewsMarks.watch(Kit.icon_button("device", "[works_device]", open_works, ROW_H), "works"))
 	_copy_line.add_child(text_pair)
 	_share_button = Kit.icon_button("share", "[share]", _share, ROW_H)
 	_share_button.visible = Share.available()
@@ -790,7 +803,7 @@ static func _widest(texts: Array) -> float:
 	var w := 0.0
 	for t: String in texts:
 		w = maxf(w, UiStyle.text_width(t))
-	return ceilf(w) + 4.0
+	return ceilf(w) + 3.0
 
 
 ## The steppers for the screen's shape (`_wide`: the grid on the left, the rest beside it): on
@@ -800,6 +813,9 @@ func _arrange() -> void:
 	_steps.add_theme_constant_override("separation", GAP if _wide else STEP_GAP)
 	for gap in _step_gaps:
 		gap.visible = not _wide
+	for arrow: Button in _step_arrows:
+		arrow.custom_minimum_size.x = STEP_ARROW if _wide else STEP_ARROW_LINE
+		TabRow.set_pad(arrow, TabRow.PAD if _wide else STEP_ARROW_PAD)
 	var most: float = _value_w.values().max()
 	_page_label.custom_minimum_size.x = most if _wide else _value_w.page
 	_tempo_value.custom_minimum_size.x = most if _wide else _value_w.tempo
@@ -1054,6 +1070,25 @@ func _take_text(text: String) -> bool:
 	else:
 		_say(Lang.f("[melody_pasted_with]", [", ".join(changes)]), SAID * 2.0)
 	return true
+
+
+## «Мои работы на устройстве» over this window: the melodies kept there (WorksWindow), one to open in the editor as
+## a new one of the player's (saved as any), or the one in the editor to keep.
+func open_works() -> void:
+	var works: Control = load(WORKS_WINDOW).new(null, "melodies", true)
+	works.current = func() -> Dictionary: return draft
+	works.taken.connect(func(m: Dictionary) -> void:
+		if melodies.size() >= Melody.MOST_MELODIES:
+			_say("[sea_tune_full]")
+			return
+		slot = melodies.size()
+		_open(m)
+		show_tab(2))
+	works.closed.connect(func() -> void:
+		panel.visible = true
+		fit())
+	panel.visible = false
+	add_child(works)
 
 
 func _paste_typed(text: String) -> void:

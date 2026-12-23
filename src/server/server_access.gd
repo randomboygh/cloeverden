@@ -1,6 +1,6 @@
 extends "res://src/server/server_base.gd"
 ## The server over the network, part 2 (see server.gd): who may come in and who may command
-## (access, the keys kept as hashes, the roles), and the security log (flag).
+## (access, the roles), and the security log (flag).
 
 
 ## Loads who may come in from the world's save (the server's scene, at start).
@@ -14,7 +14,7 @@ func load_access() -> void:
 ## are (a save from before they were hashed), now hashed.
 func take_access(d: Dictionary) -> bool:
 	var old := false
-	for k in ["banned_keys", "hosts", "owners", "authors"]:
+	for k: String in BY_KEY:
 		if d.get(k) is Dictionary:
 			access[k] = {}
 			for key in d[k]:
@@ -32,8 +32,8 @@ func take_access(d: Dictionary) -> bool:
 	access.listed_only = d.get("listed_only") == true
 	return old
 
-## How a player's key is kept in `access`: its hash, so the world's folder gives nobody
-## the owner's key (the weekly audit's WA-013).
+## How a key a server gave a player before protocol 16 (OldKeys) is kept in a save: its hash, so
+## the world's folder gives nobody the key (the weekly audit's WA-013).
 static func kept(key: String) -> String:
 	return KEPT + key.sha256_text()
 
@@ -41,33 +41,30 @@ static func kept(key: String) -> String:
 static func _kept_once(key: String) -> String:
 	return key if key.begins_with(KEPT) else kept(key)
 
-## kept(`key`), remembered for the players here: the roles are looked up on every
-## message, a hash each time would be wasted (2026-11-27 audit NET-8).
-func _kept_of(key: String) -> String:
-	var h: Variant = _hashes.get(key)
-	if h == null:
-		h = kept(key)
-		if accounts.has(key):
-			_hashes[key] = h
-	return h
-
-## The player here whose key is kept as `h`, null when none is.
-func _kept_account(h: String) -> Account:
-	for key in accounts:
-		if _kept_of(key) == h:
-			return accounts[key]
-	return null
-
-## The player of `key` owns the server: they made it in the game (ServerLink._on_welcome).
-func make_host(key: String) -> void:
-	var a: Account = accounts.get(key)
-	access.owners[kept(key)] = a.name if a != null else str(access.owners.get(kept(key), ""))
-	_save_access()
+## Player `id`, here now, owns the server: they made it in the game (ServerLink._on_welcome).
+func make_host(id: int) -> void:
+	for a in players():
+		if a.id == id:
+			access.owners[a.key] = a.name
+			_save_access()
 
 ## Whether the player of `key` may put their own mod on the server (Protocol.MOD_PUT): the
 ## owner, and the authors the owner named (`author`); a host by `op` alone may not.
 func may_author(key: String) -> bool:
-	return role_of(key) == ROLE_OWNER or access.authors.has(_kept_of(key))
+	return role_of(key) == ROLE_OWNER or access.authors.has(key)
+
+## Whether the player of `key` may use the switches and the actions of «Тестирование» here
+## (Protocol.CHEATS, KIT, CLEAR_LAND, AI_DEBUG): the server's one setting (Config.cheats) lets
+## nobody, its hosts, the hosts and the players named (`cheats add`), or everyone.
+func may_cheat(key: String) -> bool:
+	match config.cheats:
+		"all":
+			return true
+		"listed":
+			return is_host(key) or access.cheaters.has(key)
+		"host":
+			return is_host(key)
+	return false
 
 func is_host(key: String) -> bool:
 	return role_of(key) >= ROLE_HOST
@@ -75,10 +72,9 @@ func is_host(key: String) -> bool:
 ## What the player of `key` may command (COMMANDS), by the server's lists, never by
 ## anything the client says.
 func role_of(key: String) -> int:
-	var h := _kept_of(key)
-	if access.owners.has(h):
+	if access.owners.has(key):
 		return ROLE_OWNER
-	if access.hosts.has(h):
+	if access.hosts.has(key):
 		return ROLE_HOST
 	return ROLE_PLAYER
 
@@ -125,7 +121,7 @@ func flag(a: Account, what: String, detail: String, level := 1) -> void:
 	_say("security: " + _security_line(e) + (" (and %d more)" % last[1] if last[1] > 0 else ""))
 
 ## Drops, at most once a PRUNE_EVERY, the addresses whose wrong passwords are all past
-## PASSWORD_WINDOW (whose new players past NEW_WINDOW) and the kinds of flag last written more than SECURITY_EVERY ago with
+## PASSWORD_WINDOW (whose new players past NEW_WINDOW, whose questions past ABOUT_WINDOW) and the kinds of flag last written more than SECURITY_EVERY ago with
 ## none counted since, which would otherwise pile up over a long run or a spray of
 ## addresses (what is dropped would be forgotten by the next look anyway).
 func _prune(now: float) -> void:
@@ -140,6 +136,10 @@ func _prune(now: float) -> void:
 		var came: Array = _new_at[address]
 		if came.is_empty() or now - float(came[-1]) >= NEW_WINDOW:
 			_new_at.erase(address)
+	for address: String in _asked.keys():
+		var asks: Array = _asked[address]
+		if asks.is_empty() or now - float(asks[-1]) >= ABOUT_WINDOW:
+			_asked.erase(address)
 	for k: String in _flag_at.keys():
 		var last: Array = _flag_at[k]
 		if last[1] == 0 and now - float(last[0]) >= SECURITY_EVERY:
@@ -151,7 +151,10 @@ static func _security_line(e: Dictionary) -> String:
 
 ## A request of the player of `key` looked wrong (Requests.flagged).
 func _on_flagged(what: String, detail: String, key: String) -> void:
-	flag(accounts.get(key), what, detail, 1)
+	var a: Account = accounts.get(key)
+	flag(a, what, detail, 1)
+	if a != null and what == "pace":
+		session.fight_log.note(a.id, a.name, "pace", 1)
 
 ## Tells the hosts online (Protocol.NOTED; the owner who made the server in the game is
 ## one) what happened to player `id` (0: one not let in), but not that player:

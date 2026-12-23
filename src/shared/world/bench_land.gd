@@ -24,6 +24,8 @@ var _clearings: Array[Rect2i] = []
 ## The veins laid under the novelties' grass (their `veins`, _fill_row): [ore's material, columns], for the plants
 ## over ore (Grass._over_ore) to come up over them.
 var _veins: Array = []
+## The patches of another land laid over this one (`lands`, _cover_row): [biome, its middle, how far it reaches].
+var _lands: Array = []
 
 
 func _init(_seed_value := SEED, sy := 48, _options := {}) -> void:
@@ -35,6 +37,7 @@ func _init(_seed_value := SEED, sy := 48, _options := {}) -> void:
 		if box.has_area():
 			_clearings.append(box)
 	_veins = veins()
+	_lands = lands()
 	var at := place("spawn")
 	spawn_guess = Vector3i(at.x, ground_at(at.x, at.y) + 1, at.y)
 
@@ -79,7 +82,7 @@ func ground_at(x: int, z: int) -> int:
 
 ## What the plan sets down (Placed.put_plan, a new world only): its campfires and lights (`fires`: [place,
 ## item, cells east, cells south]), each fire full of fuel, so they burn while the run lasts, and the things in rows
-## (`town`, `novelties`), a light among them lit.
+## (`town`, `novelties`), a light among them lit, a hearth with the seconds of `fuel` its line gives it.
 func plan_things() -> Array:
 	var out := []
 	var fires: Variant = plan().get("fires")
@@ -94,7 +97,7 @@ func plan_things() -> Array:
 		for t: Array in things_of(block):
 			var row: Array = [t[0], Vector3i(t[1].x, ground_at(t[1].x, t[1].y) + 1, t[1].y), 0]
 			if not t[2].is_empty():
-				row.append_array([-1.0, t[2]])
+				row.append_array([float(t[2].get("fuel", -1.0)), t[2]])
 			out.append(row)
 	return out
 
@@ -112,6 +115,33 @@ static func veins() -> Array:
 		var from := at + Vector2i(int(v[1]), int(v[2]))
 		out.append([Mat.index(str(v[0])), Rect2i(from, at + Vector2i(int(v[3]), int(v[4])) - from + Vector2i.ONE)])
 	return out
+
+
+## The patches of another land (`lands`: [biome, its place, cells round it]): [the biome, its middle, those cells], a
+## biome no mod has left out.
+static func lands() -> Array:
+	var out := []
+	var list: Variant = plan().get("lands")
+	for v: Variant in list if list is Array else []:
+		if v is Array and v.size() == 3 and Biomes.index(str(v[0])) >= 0:
+			out.append([Biomes.index(str(v[0])), place(str(v[1])), int(v[2])])
+	return out
+
+
+## The ground and the biomes of row `lz` as the generator lays them out (LandCover), then the biome of the patches
+## (`lands`) on it: their trees, bushes and plants are that land's, the ground stays as it lay.
+func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to := -1) -> void:
+	super(lay, lz, temp, from, to)
+	var step: int = lay.step
+	var z: int = lay.z0 + lz * step
+	for l: Array in _lands:
+		var dz := z - int(l[1].y)
+		if absi(dz) > l[2]:
+			continue
+		for lx in range(from, to if to >= 0 else int(lay.w)):
+			var dx: int = lay.x0 + lx * step - int(l[1].x)
+			if dx * dx + dz * dz <= l[2] * l[2]:
+				lay.biome[lz * int(lay.w) + lx] = l[0]
 
 
 ## A row of the chunk as WorldGen fills it, then the novelties' veins laid VEIN_DEPTH cells under the top of their

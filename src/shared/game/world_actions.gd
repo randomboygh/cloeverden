@@ -66,6 +66,8 @@ func act_in_front(who, top: int) -> Dictionary:
 		return fish(who)
 	if nets(who):
 		return net_swing(who)
+	if leisters(who):
+		return thrust(who)
 	if pans(who):
 		return pan_wash(who)
 	if is_insect(who.held()):
@@ -90,6 +92,7 @@ func act_in_front(who, top: int) -> Dictionary:
 	var blow := strike(who, Tools.hunts(arm))
 	if not blow.is_empty():
 		return blow
+	miss(who)
 	var strong := strong_blow(who)
 	if not strong.is_empty():
 		return strong
@@ -255,6 +258,8 @@ func dig_at(who, cell: Vector3i, normal: Vector3i) -> Dictionary:
 		# A net swings toward the cell tapped: at a butterfly there, or a sweep of the grass, flowers or water.
 		var toward := Vector2(cell.x + 0.5 - who.position.x / CELL, cell.z + 0.5 - who.position.z / CELL)
 		return net_swing(who, toward if toward.length() > 0.05 else Vector2.ZERO)
+	if leisters(who):
+		return thrust(who, (Vector3(cell) + Vector3(0.5, 0.5, 0.5)) * CELL)
 	if Tools.shoots(Tools.weapon(who.held())) or Tools.can_fish(t) or Tools.cuts_ice(t) or water_tapped(who, cell).is_finite():
 		return super(who, cell, normal)
 	var done := _tap_animal(who, cell)
@@ -363,7 +368,7 @@ func _tree_in_reach(who, col: Vector2i) -> bool:
 
 ## What the action button would do in front of `who` now (see act_in_front), changing
 ## nothing, for its label: "build" (the blueprint), "place", "plant", "fish", "pan" (a gold pan washes), "ice" (a hole cut), "drink", "fill" (a vessel at the
-## water), "shoot", "hit" (a player or an animal there), "take" (a beast's body, body_ahead), "till", "water", "weed", "reap" (farming,
+## water), "shoot", "hit" (a player or an animal there, a fish with a leister), "take" (a beast's body, body_ahead), "till", "water", "weed", "reap" (farming,
 ## front_farm), "chop", "gather" (a tree or a bush), "mow", "dig", or "" for a swing at
 ## the air.
 func front_kind(who) -> String:
@@ -383,6 +388,8 @@ func front_kind(who) -> String:
 	var t: Dictionary = who.tool()
 	if Tools.can_fish(t):
 		return "fish"
+	if leisters(who):
+		return "hit"
 	if pans(who):
 		return "pan"
 	if Tools.cuts_ice(t):

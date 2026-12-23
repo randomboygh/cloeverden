@@ -1,0 +1,37 @@
+# Items of the "Cocoa and chocolate" bundle of the "Plants" mod (backlog 2х item 3): what a cocoa pod of the jungle (the
+# "Banana and cocoa" bundle) is made into. Fields are as for the core items (content/core/data/items.yaml). Hot cocoa
+# warms longer than any tea or soup (`warms_time`); chocolate fills as roast meat does, weighs next to nothing, never
+# spoils and drives a little sleep off (`wakes`). Both may stand on a table.
+- id: cocoa_beans
+  title: "[plants.items.cocoa_beans]"
+  description: "[plants.items.cocoa_beans.about]"
+  weight: 0.05
+  stack: 50
+  model: cocoa_beans
+  icon: cocoa_beans
+- id: hot_cocoa
+  title: "[plants.items.hot_cocoa]"
+  description: "[plants.items.hot_cocoa.about]"
+  weight: 0.3
+  stack: 5
+  drink: 15
+  food: 8
+  warms: 10
+  warms_time: 1200
+  spoils: 2
+  rots_to: core:rot
+  model: hot_cocoa
+  icon: hot_cocoa
+  on_table: true
+  anim: eat
+- id: chocolate
+  title: "[plants.items.chocolate]"
+  description: "[plants.items.chocolate.about]"
+  weight: 0.1
+  stack: 20
+  food: 25
+  wakes: 10
+  model: chocolate
+  icon: chocolate
+  on_table: true
+  anim: eat

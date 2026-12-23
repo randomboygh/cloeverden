@@ -45,6 +45,110 @@
   anim: eat
   catch_weight: [1.5, 15.0]
   trophy: 11.3
+# The salmon of the run (phenomena.yaml), of three kinds: the male in his spawning dress, the heaviest, for a trophy board;
+# the female full of roe, cut up with a knife (recipes.yaml). A recipe of any fish takes them last (kept_back).
+- id: spawning_sockeye
+  title: "[animals.items.spawning_sockeye]"
+  description: "[animals.items.spawning_sockeye.about]"
+  groups: [fish]
+  kept_back: true
+  weight: 1.2
+  stack: 10
+  food: 7
+  spoils: 1.5
+  rots_to: core:rot
+  model: spawning_sockeye
+  icon: spawning_sockeye
+  anim: eat
+  catch_weight: [1.5, 7.0]
+  trophy: 5.5
+- id: roe_sockeye
+  title: "[animals.items.roe_sockeye]"
+  description: "[animals.items.roe_sockeye.about]"
+  groups: [fish, roe_fish]
+  kept_back: true
+  weight: 1.0
+  stack: 10
+  food: 7
+  spoils: 1.5
+  rots_to: core:rot
+  model: roe_sockeye
+  icon: roe_sockeye
+  anim: eat
+  catch_weight: [1.2, 5.5]
+  trophy: 4.3
+- id: spawning_atlantic
+  title: "[animals.items.spawning_atlantic]"
+  description: "[animals.items.spawning_atlantic.about]"
+  groups: [fish]
+  kept_back: true
+  weight: 1.6
+  stack: 10
+  food: 7
+  spoils: 1.5
+  rots_to: core:rot
+  model: spawning_atlantic
+  icon: spawning_atlantic
+  anim: eat
+  catch_weight: [3.0, 25.0]
+  trophy: 19.0
+- id: roe_atlantic
+  title: "[animals.items.roe_atlantic]"
+  description: "[animals.items.roe_atlantic.about]"
+  groups: [fish, roe_fish]
+  kept_back: true
+  weight: 1.3
+  stack: 10
+  food: 7
+  spoils: 1.5
+  rots_to: core:rot
+  model: roe_atlantic
+  icon: roe_atlantic
+  anim: eat
+  catch_weight: [2.0, 16.0]
+  trophy: 12.2
+- id: spawning_pink
+  title: "[animals.items.spawning_pink]"
+  description: "[animals.items.spawning_pink.about]"
+  groups: [fish]
+  kept_back: true
+  weight: 1.0
+  stack: 10
+  food: 7
+  spoils: 1.5
+  rots_to: core:rot
+  model: spawning_pink
+  icon: spawning_pink
+  anim: eat
+  catch_weight: [1.0, 5.5]
+  trophy: 4.3
+- id: roe_pink
+  title: "[animals.items.roe_pink]"
+  description: "[animals.items.roe_pink.about]"
+  groups: [fish, roe_fish]
+  kept_back: true
+  weight: 0.9
+  stack: 10
+  food: 7
+  spoils: 1.5
+  rots_to: core:rot
+  model: roe_pink
+  icon: roe_pink
+  anim: eat
+  catch_weight: [0.8, 4.0]
+  trophy: 3.1
+# Red roe: raw it keeps no longer than the fish; salted it lies till spring (the "Red roe" bundle, animals/roe).
+- id: salmon_roe
+  title: "[animals.items.salmon_roe]"
+  description: "[animals.items.salmon_roe.about]"
+  weight: 0.1
+  stack: 20
+  food: 5
+  spoils: 1.5
+  rots_to: core:rot
+  model: salmon_roe
+  icon: salmon_roe
+  anim: eat
 - id: cod
   title: "[animals.items.cod]"
   description: "[animals.items.cod.about]"

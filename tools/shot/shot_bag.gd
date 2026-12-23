@@ -2,6 +2,8 @@ extends "res://tools/shot/shot_screens.gd"
 ## The bag, chests, fires, vats and the craft window in a shot.
 ## A part of tools/shot.gd (its chain of parts is told there).
 
+const StationLoads := preload("res://src/shared/game/station_loads.gd")
+
 ## The bag's slot of a bottle to throw into the sea as the frames begin (`sea_cast`, shot.gd); -1 for none.
 var cast_slot := -1
 
@@ -151,8 +153,8 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			await process_frame
 			await process_frame
 			if shot.has("bag_sort"):
-				# The bag sorted (past the hotbar row) as the window's button does, the favourites first.
-				main.hud.bag.sort(shot.bag_sort)
+				# The bag sorted in this order (past the hotbar row) as the panel's switch does, the favourites first.
+				main.hud.bag.switches.buttons.sort.turned.emit(Inventory.SORTS.keys().find(shot.bag_sort))
 				for i in 4:
 					await process_frame
 		if shot.has("give"):
@@ -273,6 +275,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 		if shot.has("kind"):
 			main.hud.bag._kinds.pick(shot.kind)
 		if shot.get("destroy", false):
+			# «Уничтожить» waiting for its second tap.
 			main.hud.bag._destroy.pressed.emit()
 		if shot.has("effects"):
 			# What acts on the body (the person tab's state): {"eat": [ids eaten or drunk by the
@@ -427,20 +430,40 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 				await process_frame
 			print("bag before: ", main.host.player.inventory.slots)
 			if shot.has("wear"):
-				main.hud.bag._lock = false
-				main.hud.bag.put_all_in_chest()
+				# Its lock off and «в хранилище» at everything, so all of it goes.
+				var lock: int = main.settings.bag_switch("lock")
+				main.settings.set_bag_switch("lock", 0)
+				main.settings.set_bag_switch("put", main.hud.bag.BagSwitches.PUT_ALL)
+				main.hud.bag.put_in(main.hud.bag.chest_entry)
 				for i in 4:
 					await process_frame
 				print("bag put: ", main.host.player.inventory.slots)
-				main.hud.bag.sort("kind")
-				for i in 4:
-					await process_frame
-				print("bag sorted: ", main.host.player.inventory.slots)
-			main.hud.bag._take_all_from_chest()
+				main.settings.set_bag_switch("lock", lock)
+				main.settings.set_bag_switch("put", main.hud.bag.BagSwitches.PUT_ONE)
+			main.hud.bag.take_all([main.hud.bag.chest_entry])
 			for i in 4:
 				await process_frame
 			print("bag after: ", main.host.player.inventory.slots)
 			print("client bag after: ", main.character.inventory.slots)
+		if shot.has("spread"):
+			# Past the hotbar row things whose like lies in the chest, and planks with none, «в хранилище» at each to its
+			# like (decision 236): the button lit; `spread` "done" presses it.
+			var held = main.host.player.inventory
+			var things := [["resources:stone", 14], ["plants:raspberry", 9], ["resources:fiber", 8], ["materials:planks", 6]]
+			for i in things.size():
+				held.slots[Inventory.HOTBAR + i] = things[i].duplicate()
+			held.changed.emit()
+			main.session.placed.chest_items.add("resources:stone", 5)
+			main.session.placed.chest_items.add("resources:fiber", 3)
+			for i in 4:
+				await process_frame
+			main.settings.set_bag_switch("put", main.hud.bag.BagSwitches.PUT_SPREAD)
+			main.hud.bag.let_go()
+			main.hud.bag.refresh()
+			if shot.spread == "done":
+				main.hud.bag.put_in({})
+				for i in 4:
+					await process_frame
 	if shot.get("packed", false):
 		# A bag and a chest with things lying in the bag: their grids under it, scrolled to.
 		var inv = main.host.player.inventory
@@ -494,6 +517,21 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			if main.placed.is_fire(e):
 				main.hud.open_prop(e)
 				break
+	if shot.has("tap_station"):
+		# Station `item` set down by the player and tapped, the things of `bag` [[item, count], ...] had before.
+		for st: Array in shot.tap_station.get("bag", []):
+			main.host.player.inventory.add(st[0], st[1])
+		var pl = main.session.placed
+		var put: Dictionary = pl.put(shot.tap_station.item, pl.spot_near(main.player.position + Vector3(1.5, 0.0, -1.0)), {"fuel": 600.0})
+		for i in 10:
+			await process_frame
+		main.hud.open_prop(main.placed.at(put.cell))
+		for i in 30:
+			await process_frame
+	if shot.has("batch"):
+		await _batch(shot.batch[0], shot.batch[1])
+	if shot.has("laid"):
+		await _laid(shot.laid)
 	if shot.get("vat", false):
 		# A dye vat by the player, opened: things of the bag to dye anew (the tunic dyed
 		# pink), dyes and ash.
@@ -672,7 +710,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			var list: Array = main.workshop.recipes()
 			craft._marks.read_all(PackedStringArray(list.map(func(r: Dictionary) -> String: return "r:" + r.id)))
 			for i in mini(int(shot.new_recipes), list.size() - 1):
-				craft._marks._read.erase("r:" + list[list.size() - 1 - i].id)
+				craft._marks._data.read.erase("r:" + list[list.size() - 1 - i].id)
 			craft.refresh_now()
 			main.hud.bag.refresh()
 			for i in 10:
@@ -683,8 +721,8 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			for i in 30:
 				await process_frame
 		if shot.has("again"):
-			# «Повторить последнее» as after asking for recipe again[0] again[1] times.
-			main.hud.bag.craft._last = [shot.again[0], shot.again[1], ""]
+			# «Повторить последнее» as after asking for recipe `again`.
+			main.hud.bag.craft._last = [shot.again, "", false]
 			main.hud.bag.craft.refresh_now()
 		if shot.has("pin"):
 			# Recipe `pin` pinned in the corner under the state (PinnedRecipe), chosen in the tab.
@@ -705,6 +743,109 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 					main.player.position = (Vector3(e.cell) + shot.on[1]) * main.CELL
 			for i in 30:
 				await process_frame
+
+
+## The craft tab open at furnace `item` (the shot's `put`) with recipe `id` chosen and three slots' worth
+## of it laid in there (Workshop.leave): one ready, one half-way, one just begun. What more is made of
+## lies in the chest the shot `put` by it; the clock goes as in a game, for the hours the fire burns on.
+func _batch(item: String, id: String) -> void:
+	var shop = main.host.workshop
+	var r := Crafting.get_recipe(id)
+	var stack: int = Workshop.times_a_slot(r)
+	main.session.clock.time_speed = 0.1
+	for one: Dictionary in Crafting.RECIPES:
+		if one.at == item:
+			shop.knowledge._known[one.id] = true
+			main.workshop.knowledge._known[one.id] = true
+	main.host.player.inventory.take_all()
+	var here := func(e: Dictionary, what: String) -> bool:
+		return e.item == what and Placed.center(e).distance_to(main.host.player.position) < 6.0
+	for e: Dictionary in main.session.placed.things:
+		if here.call(e, "tools:chest"):
+			for need: String in r.needs:
+				e.items.add(need, int(r.needs[need]) * stack * 4)
+	for e: Dictionary in main.session.placed.things:
+		if here.call(e, item):
+			for part in [0.4, 0.5, 0.1]:
+				shop.start(r, stack)
+				e.items.work(shop.alone_days(r) * part)
+	for e: Dictionary in main.placed.things:
+		if here.call(e, item):
+			main.hud.open_prop(e)
+			main.hud.bag.show_station(e)
+	# The cells of the recipes come a few a frame: the one chosen must be among them.
+	for i in 200:
+		await process_frame
+	main.hud.bag.craft.choose_recipe(id)
+	for i in 10:
+		await process_frame
+
+
+## Station `l.at` of the shot's `put` with things laid into it (StationLoads), opened beside the bag as a tap on it opens
+## it: `l.lay` is [item, how many, recipe ("" for the station's own pick), share of its work done] for a slot each; then
+## `l.bag` and `l.chest`, [item, how many] each, lie in the bag and in the chest near; slot `l.choose` of the station is
+## chosen, or that of an item of the bag; with `l.closed` the window stays shut, with `l.out` the station's fire is put out.
+## The clock goes as in a game, for the hours the fire burns on.
+func _laid(l: Dictionary) -> void:
+	var shop = main.host.workshop
+	var inv = main.host.player.inventory
+	main.session.clock.time_speed = 0.1
+	for one: Dictionary in Crafting.RECIPES:
+		shop.knowledge._known[one.id] = true
+		main.workshop.knowledge._known[one.id] = true
+	inv.take_all()
+	var here := func(e: Dictionary, what: String) -> bool:
+		return e.item == what and Placed.center(e).distance_to(main.host.player.position) < 6.0
+	var near: Array = main.session.placed.things
+	var station: Dictionary = near[near.find_custom(here.bind(l.at))]
+	# How far each work is as the picture is taken: a roast is done while the window opens on a slow computer.
+	var gone := {}
+	for one: Array in l.lay:
+		for need: Array in one[4] if one.size() > 4 else []:
+			inv.add(need[0], need[1])
+		inv.add(one[0], one[1])
+		var i: int = inv.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == one[0])
+		var to: int = station.items.slots.find(null)
+		StationLoads.lay(shop, station, inv, i, to)
+		if one[2] != "":
+			StationLoads.turn(shop, station, to, Crafting.get_recipe(one[2]))
+		station.items.lay_work(to, station.items.slots[to], station.items.works[to], float(one[3]))
+		if float(one[3]) < 1.0:
+			gone[to] = float(one[3])
+		inv.take_all()
+	# What has had all its time is ready.
+	station.items.work(0.0001)
+	for one: Array in l.get("bag", []):
+		inv.add(one[0], one[1])
+	for e: Dictionary in near:
+		if here.call(e, "tools:chest"):
+			for one: Array in l.get("chest", []):
+				e.items.add(one[0], one[1])
+	for i in 10:
+		await process_frame
+	if l.get("out", false):
+		main.session.placed.put_out(station)
+	if l.get("closed", false):
+		# What lies there as it is seen at the station itself (Cooking).
+		return
+	var bag = main.hud.bag
+	for e: Dictionary in main.placed.things:
+		if here.call(e, l.at):
+			main.hud.open_prop(e)
+	for i in 60:
+		await process_frame
+	if l.has("choose"):
+		if l.choose is int:
+			bag.tap_slot(l.choose, bag.chests.find_custom(here.bind(l.at)))
+		else:
+			bag.tap_slot(main.character.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == l.choose))
+	for i in 20:
+		await process_frame
+	for k: int in gone:
+		if station.items.works.has(k):
+			station.items.lay_work(k, station.items.slots[k], station.items.works[k], gone[k])
+	for i in 10:
+		await process_frame
 
 
 ## Shows search field `field` (PullSearch) as a pull of its list does and types `words`.

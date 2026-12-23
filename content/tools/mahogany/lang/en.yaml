@@ -1,0 +1,27 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/mahogany/bundle.yaml
+"[tools.mahogany.bundle]": "Things of mahogany"
+
+# content/tools/mahogany/data/items.yaml
+"[tools.items.mahogany_planks]": "Red planks"
+"[tools.items.mahogany_planks.about]": "Smooth mahogany planks for the finest furniture and a canoe. Walls are not built of them."
+"[tools.items.rocking_chair]": "Rocking chair"
+"[tools.items.rocking_chair.about]": "A mahogany chair on rockers. Sit down, and your strength comes back three times as fast."
+"[tools.items.canopy_bed]": "Canopy bed"
+"[tools.items.canopy_bed.about]": "Tall posts, curtains and a feather bed. No other bed gives a better sleep. The dye vat can recolour it."
+"[tools.items.tall_clock]": "Grandfather clock"
+"[tools.items.tall_clock.about]": "A tall clock with a pendulum. Touch it to learn the time, by night and under clouds too. It strikes every hour, three times at noon and at midnight."
+"[tools.items.canoe]": "Canoe"
+"[tools.items.canoe.about]": "A light narrow boat of mahogany. A third faster than a rowing boat, but it carries half as much."
+
+# content/tools/mahogany/data/recipes.yaml
+"[tools.recipes.mahogany_planks]": "Red planks"
+"[tools.recipes.rocking_chair]": "Rocking chair"
+"[tools.recipes.canopy_bed]": "Canopy bed"
+"[tools.recipes.tall_clock]": "Grandfather clock"
+"[tools.recipes.canoe]": "Canoe"
+
+# content/tools/mahogany/data/sounds.yaml
+"[tools.sounds.clock_strike]": "Clock striking"

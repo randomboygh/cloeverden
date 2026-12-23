@@ -2649,9 +2649,9 @@ func uneven(w, at: Vector3, level: bool, built: bool) -> Vector3:
 ## A room to show paintings in (backlog 2в item 10): on flat grass at a forest's edge near
 ## `at`, 27×8 cells of plank floor walled three high with logs, no roof; on its north wall
 ## (inside) the seven canvases painted with the pictures they are made with (Picture.made), on
-## the west one a bare small canvas. Returns where the player stands: in the room's middle, two
-## cells from the south wall.
-func gallery(w, at: Vector3) -> Vector3:
+## the west one a bare small canvas; with `things` ([item, text] each) those hang on the north wall instead, in its
+## middle. Returns where the player stands: in the room's middle, two cells from the south wall.
+func gallery(w, at: Vector3, things: Array = []) -> Vector3:
 	var best := forest_edge(w, at, 4)
 	var h := best.y
 	var logs: int = maxi(Mat.index("materials:log_wall"), Mat.STONE)
@@ -2687,6 +2687,12 @@ func gallery(w, at: Vector3) -> Vector3:
 	var p = main.session.placed
 	var row := r.position.y + 1
 	var x := r.position.x + 2
+	if not things.is_empty():
+		x = best.x - things.reduce(func(wide: int, t: Array) -> int: return wide + Placed.size_of(t[0]) + 1, 0) / 2 + 1
+		for t: Array in things:
+			p.put(t[0], Vector3i(x, h, row), {"turn": 0, "text": t[1]})
+			x += Placed.size_of(t[0]) + 1
+		return (Vector3(best.x, h, r.end.y - 3) + Vector3(0.5, 0.0, 0.5)) * CELL
 	for id: String in ["tools:canvas_small", "tools:canvas_mini", "tools:canvas_wide", "tools:canvas_mini_tall",
 			"tools:canvas_tall", "tools:canvas_mini_wide", "tools:canvas_large"]:
 		p.put(id, Vector3i(x, h, row), {"turn": 0, "text": Picture.made(id)})
@@ -3082,14 +3088,45 @@ func blueprint(w, at: Vector3, bp: Dictionary, opts := {}) -> Vector3:
 		for t: Dictionary in bp.get(key, []):
 			var c := Vector3i(corner.x + int(t.at[0]), top + int(t.at[1]) - ground, corner.z + int(t.at[2]))
 			if p.is_light_item(t.item):
-				p.put_light(t.item, c)
+				p.put_light(t.item, c, 0.0, int(t.turn), int(t.get("hang", 0)))
 			else:
 				p.put(t.item, c, {"turn": int(t.turn), "text": Picture.made(t.item)})
-	for dz in range(-16, int(size[2]) + 17, 8):
-		for dx in range(-16, int(size[0]) + 17, 8):
+	# A changed cell has three columns each way built again: farther apart than seven, one on a chunk's edge is left out.
+	for dz in range(-16, int(size[2]) + 17, 7):
+		for dx in range(-16, int(size[0]) + 17, 7):
 			main.chunks.on_cell_changed(Vector3i(corner.x + dx, top, corner.z + dz))
 	if opts.has("stand"):
 		var at2 := Vector2i(corner.x + int(opts.stand[0]), corner.z + int(opts.stand[1]))
 		return (Vector3(at2.x, w.surface_y(at2.x, at2.y), at2.y) + Vector3(0.5, 0.0, 0.5)) * CELL
 	# The player east of it, by its middle (the view centred near it, tall ones a little south).
 	return (Vector3(corner.x + int(size[0]) + 1, top + 1, corner.z + int(size[2]) / 2 + int(opts.get("front", 0))) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
+## A yard round the player: the ground in the box [west, north, east, south] cells off them laid level (its top kept, a
+## margin of four cells round it too), a fence along the box's edge, and in its south side at column `gate` a wicket, shut.
+func yard(w, at: Vector3, box: Array, gate: int) -> void:
+	var feet := Vector3i((at / CELL).floor())
+	var x0 := feet.x + int(box[0])
+	var z0 := feet.z + int(box[1])
+	var x1 := feet.x + int(box[2])
+	var z1 := feet.z + int(box[3])
+	for z in range(z0 - 4, z1 + 5):
+		for x in range(x0 - 4, x1 + 5):
+			var top: int = w.surface_y(x, z)
+			if top == feet.y:
+				continue
+			var m: int = w.get_cell(x, top - 1, z)
+			for y in range(mini(top, feet.y), maxi(top, feet.y)):
+				w.set_cell(x, y, z, Mat.AIR if top > feet.y else Mat.DIRT)
+			w.set_cell(x, feet.y - 1, z, m)
+			main.chunks.on_cell_changed(Vector3i(x, feet.y - 1, z))
+	var p = main.session.placed
+	for x in range(x0, x1 + 1):
+		for z in range(z0, z1 + 1):
+			if x != x0 and x != x1 and z != z0 and z != z1:
+				continue
+			var c := Vector3i(x, feet.y, z)
+			if z == z1 and x == feet.x + gate:
+				p.put("tools:wicket", c)
+			else:
+				p.put("tools:fence", c, {"turn": 0 if z == z0 or z == z1 else 1})

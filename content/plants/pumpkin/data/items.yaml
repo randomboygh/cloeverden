@@ -75,4 +75,5 @@
   icon: pumpkin_scarecrow
   model: pumpkin_scarecrow
   prop: pumpkin_scarecrow
+  weathers: []
   scares_birds: 8.0

@@ -26,6 +26,9 @@ var extra := {}
 var map_side := 0
 ## The frames of the run-up the walker walks before the first frame (see _take_pictures).
 const WALK_LEAD := 20
+## How long a shot waits for the fish of a run (`comes`), in frames, and how near the player they count, in world units.
+const COME_FRAMES := 5400
+const COME_NEAR := 9.0
 
 
 func _initialize() -> void:
@@ -157,6 +160,7 @@ func _run() -> void:
 		await _gesture_and_death(shot)
 		await _open_setup_and_menus(shot)
 		await _hold_tip(shot)
+		await _entry_card(shot)
 		await _take_pictures(shot_name, shot)
 		_clear_after(shot)
 	quit()
@@ -301,6 +305,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			while not fig.step():
 				pass
 			pl._sheets[str(pl.look) + str(pl.held) + "|falls"] = fig.target
+	if shot.has("comes") and not keys_only:
+		await _come(int(shot.comes))
 	var next := Time.get_ticks_msec()
 	# The frames with the interface as the shot has it.
 	# (The photo mode keeps the HUD hidden: PhotoMode.enter.)
@@ -460,10 +466,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		setup.queue_free()
 		main.settings.values.world_mods_off = mods_off
 	if shot.has("main_menu"):
-		if main.link.hosted != null:
-			main.link.hosted.command("stop")
-			main.link.hosted.queue_free()
-			main.link.hosted = null
+		_stop_host()
 		main.menu.get_parent().queue_free()
 		main.menu = null
 		main.hud.visible = true
@@ -490,6 +493,8 @@ func _clear_after(shot: Dictionary) -> void:
 	if shot.get("no_leaves", false):
 		for p: CPUParticles3D in [main.effects.leaves, main.effects.torn]:
 			p.visible = true
+	if shot.get("controls_card", false) or shot.has("server_card"):
+		main.hud.cards.close()
 	# The texts in another language than English (`lang`, a code of Lang.LANGS), back to English after.
 	Lang.use(shot.get("lang", "en"))
 	main.settings.set_value("ui_size", shot.get("ui_size", 2))
@@ -497,13 +502,19 @@ func _clear_after(shot: Dictionary) -> void:
 	# «Витрина интерфейса» goes with its shot (it would cover the next one), before
 	# the window under it closes (it shows that one again).
 	for c in main.hud.get_children():
-		if c.get_script() != null and ((c.get_script() as Script).resource_path.ends_with("ui_gallery.gd")
-				or (c.get_script() as Script).resource_path.ends_with("content_editor.gd")):
+		if c.get_script() != null and (c.get_script() as Script).resource_path.ends_with("ui_gallery.gd"):
 			c.close()
 	if shot.get("menu", false):
 		main.hud.toggle_menu()
 	if shot.get("test", false):
 		main.hud.toggle_test()
+	if shot.has("on_server"):
+		# Alone in the world again.
+		_stop_host()
+		main.link.join_url = ""
+		main.link.may_cheat = false
+		main.settings.testing_unlocked = false
+		main.hud.show_testing()
 	if shot.get("bag", false) or shot.get("chest", false) or shot.get("chests", false) or shot.get("campfire", false) \
 			or (shot.get("craft", false) and not shot.get("closed", false)) or shot.get("rights", false) \
 			or shot.get("team_panel", false):
@@ -657,6 +668,23 @@ func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 				main.host.player.vitals.health = 0.0
 			# The death window kept off a clip without the interface (the world's own dimming stays).
 			main.death_screen.modulate.a = 1.0 if shot_hud else 0.0
+
+
+## Waits undrawn till `n` of those a rare phenomenon brings up the rivers (the shot's `phenomenon`, its `runs`) are by the
+## player, COME_FRAMES at the longest.
+func _come(n: int) -> void:
+	var runs: Dictionary = load("res://src/shared/content/phenomena.gd").RUNS
+	RenderingServer.render_loop_enabled = false
+	for i in COME_FRAMES:
+		var here := 0
+		for a in main.wildlife.animals:
+			if runs.has(a.kind) and Vector2(a.pos.x, a.pos.z).distance_to(Vector2(main.player.position.x, main.player.position.z)) < COME_NEAR:
+				here += 1
+		if here >= n:
+			break
+		main.view.wake()
+		await process_frame
+	RenderingServer.render_loop_enabled = true
 
 
 func _aim_pan(shot: Dictionary, i: int) -> void:

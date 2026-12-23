@@ -60,11 +60,17 @@ const PERSON_WITS := 2.0
 ## the angle whose cosine is `cone`, one that can be hit (its species has `health`); null
 ## for none. A shot (`shot`) reaches up too: one sitting up a tree or in a crown (perched,
 ## a squirrel fled up its trunk) as high as the reach, though not one in flight.
-func in_front(at: Vector3, dir: Vector2, reach := STRIKE_REACH, cone := STRIKE_CONE, shot := false) -> Animal:
-	var best: Animal = null
+func in_front(at: Vector3, dir: Vector2, reach := STRIKE_REACH, cone := STRIKE_CONE, shot := false, only := Callable()) -> Animal:
+	return ahead(animals, at, dir, reach, cone, shot, only)
+
+
+## The one of `list` in front of `at` (see in_front): the client's copy of the animals (RemoteWildlife) asks
+## it of its own, so the action button names what the server would do. Of those `only` (a call of an animal) says yes to.
+static func ahead(list: Array, at: Vector3, dir: Vector2, reach: float, cone: float, shot: bool, only := Callable()) -> Variant:
+	var best: Variant = null
 	var best_d := INF
 	var way := dir.normalized() if dir.length() > 0.01 else Vector2.ZERO
-	for a in animals:
+	for a in list:
 		if a.gone or a.health <= 0 or a.flying:
 			continue
 		if (a.perched and not shot) or absf(a.pos.y - at.y) > (reach if shot else 1.5):
@@ -74,6 +80,8 @@ func in_front(at: Vector3, dir: Vector2, reach := STRIKE_REACH, cone := STRIKE_C
 		if d > reach or d >= best_d:
 			continue
 		if d > STRIKE_CLOSE and off.normalized().dot(way) < cone:
+			continue
+		if only.is_valid() and not only.call(a):
 			continue
 		best = a
 		best_d = d

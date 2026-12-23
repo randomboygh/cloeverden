@@ -1,0 +1,38 @@
+# Recipes of the "Rubber" bundle: two cups for the sap out of a log hollowed with a knife, or of the halves of a coconut
+# ("Plants"); the hevea's sap smoked over the core's campfire into rubber; boots and a ball of it at the workbench. The
+# recipe fields are in docs/DATA_MODEL.md.
+- id: latex_cup
+  title: "[tools.recipes.latex_cup]"
+  makes: latex_cup
+  count: 2
+  needs: {resources:log: 1}
+  tools: [knife]
+  time: 4
+- id: latex_cup_from_coconut
+  title: "[tools.recipes.latex_cup_from_coconut]"
+  makes: latex_cup
+  count: 2
+  needs: {plants:coconut: 1}
+  tools: [knife]
+  time: 2
+- id: rubber
+  title: "[tools.recipes.rubber]"
+  makes: rubber
+  needs: {plants:latex: 2}
+  at: core:campfire
+  process: refine
+  time: 4
+- id: rubber_boots
+  title: "[tools.recipes.rubber_boots]"
+  makes: rubber_boots
+  level: 4
+  needs: {rubber: 4, materials:cloth: 2}
+  at: workbench
+  time: 8
+- id: rubber_ball
+  title: "[tools.recipes.rubber_ball]"
+  makes: rubber_ball
+  level: 4
+  needs: {rubber: 3}
+  at: workbench
+  time: 5

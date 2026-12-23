@@ -1,7 +1,7 @@
 extends "res://src/shared/world/demo_build.gd"
 ## The demo world's things, part 3 and the last (see demo_land.gd; callers preload this
 ## one): what the plan sets down in its town (Placed.put_plan, a new world only): the doors
-## and gates, the windows, the stairs, each building's furniture by its use (`furnish`, the
+## and gates, the windows, each building's furniture by its use (`furnish`, the
 ## hearth before its chimney), the things standing in the streets and yards (`things`), the
 ## graves (`graves`), the fences (`fences`), and the tamed animals staying in their places
 ## (`animals`).
@@ -56,7 +56,7 @@ static func _put(out: Array, id: String, cell: Vector3i, turn: int, more := {}, 
 	out.append([id, cell, turn, fuel, more])
 
 
-## Building `h`'s doors, windows, stairs, hearth and furniture.
+## Building `h`'s doors, windows, hearth and furniture.
 func _house_things(h: Dictionary, out: Array) -> void:
 	var r: Rect2i = h.rect
 	var level := _floor(h)
@@ -69,10 +69,6 @@ func _house_things(h: Dictionary, out: Array) -> void:
 		if o.side == 1 or o.side == 3:
 			at.x -= size - 1
 		_put(out, o.item, Vector3i(at.x, level + o.storey * hh + o.low, at.y), 0 if o.side % 2 == 0 else 1)
-	var stairs := str(plan().get("stairs", ""))
-	for st: Array in h.stairs:
-		var cell: Vector2i = st[0]
-		_put(out, stairs, Vector3i(cell.x, level + st[1] * hh + 1 + st[2], cell.y), world_turn(h, st[3]))
 	var use: Dictionary = h.use_rec
 	var hearth := str(use.get("hearth", ""))
 	if hearth != "" and h.chimney != NO_CELL:
@@ -82,19 +78,21 @@ func _house_things(h: Dictionary, out: Array) -> void:
 			Vector2i(c.x + 1, c.y - 1)][side]
 		_put(out, hearth, Vector3i(at.x, level + 1, at.y), side, {}, bool(use.get("lit", false)))
 	# The furniture: the first list the plan has of the use's for a building as deep and of
-	# as many storeys (see furnish_key).
+	# as many storeys (see furnish_key), the other way round, left for right, in one whose stairs go up on
+	# the right: a list keeps the walls of the stairs on the left bare, or no one gets past what hangs there.
+	var right: bool = h.stairs_right
 	var lists: Variant = plan().get("furnish", {})
 	if not lists is Dictionary:
 		return
 	for f: Array in lists.get(furnish_key(h, lists), []):
 		var id := str(f[0])
 		var size := size_of(id)
-		var cell := local_cell(h, int(f[1]), int(f[2]), size)
+		var cell := local_cell(h, -1 - int(f[1]) if right else int(f[1]), int(f[2]), size)
 		var storey := int(f[4]) if f.size() > 4 else 0
 		if storey >= h.storeys:
 			continue
 		var more: Dictionary = (f[5] as Dictionary).duplicate() if f.size() > 5 and f[5] is Dictionary else {}
-		var turn := world_turn(h, int(f[3]))
+		var turn := world_turn(h, -int(f[3]) if right else int(f[3]))
 		var y := level + storey * hh + 1
 		# A light hung (`hang`): on the wall behind it as it is turned (`wall`), a level up, or under
 		# the ceiling (the next storey's floor).
@@ -102,6 +100,16 @@ func _house_things(h: Dictionary, out: Array) -> void:
 			y += 1 if more.hang == "wall" else hh - 2
 			more.hang = turn + 1 if more.hang == "wall" else 5  # Placed.HANG_CEILING
 		_put(out, id, Vector3i(cell.x, y, cell.y), turn, more)
+
+
+## The stairs the plan had as things before its buildings' steps were blocks (2026-12-22): [the thing, the columns they
+## stood on (Vector2i -> anything)], for a world saved then (Session.still_set).
+func old_stairs() -> Array:
+	var columns := {}
+	for p: Dictionary in parts:
+		if p.kind == PART_HOUSE:
+			columns.merge(p.stairs)
+	return [str(plan().get("old_stairs", "")), columns]
 
 
 ## The key of `lists` (the plan's `furnish`) building `h` takes: its use's list for one
@@ -145,8 +153,8 @@ func _fence(f: Array, out: Array) -> void:
 			along += 1
 
 
-## The tamed animals of the plan (Wildlife.add_tamed), each staying at its place:
-## `animals` [kind, x, z].
+## The tamed animals of the plan (Wildlife.add_tamed; whose they are, Session.from_saved says), each staying at its
+## place: `animals` [kind, x, z].
 func plan_animals() -> Array:
 	var out := []
 	for a: Array in listed("animals"):
@@ -155,5 +163,5 @@ func plan_animals() -> Array:
 			continue
 		var at := [(int(a[1]) + 0.5) * WorldData.CELL, (ground_at(int(a[1]), int(a[2])) + 1) * WorldData.CELL,
 			(int(a[2]) + 0.5) * WorldData.CELL]
-		out.append({"kind": kind, "at": at, "owner": 0, "stay": at})
+		out.append({"kind": kind, "at": at, "stay": at})
 	return out

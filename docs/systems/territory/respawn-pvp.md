@@ -1,6 +1,7 @@
 # Respawn, PvP, abandoned land (Т4–Т6)
 
-Part of [Teams and territory](../territory.md). Respawn at the team's campfires, PvP, the decay of abandoned land.
+Part of [Teams and territory](../territory.md). Respawn at the team's campfires, PvP, the peaceful circle round the
+start, duels, the host's journal of fights, the decay of abandoned land.
 
 **How it is built (Т4: respawn at the team's campfires, leaving the game)**
 - A campfire placed from the bag remembers who placed it: `by` of the `Placed` record (the player's number, 0
@@ -8,8 +9,9 @@ Part of [Teams and territory](../territory.md). Respawn at the team's campfires,
   `record`.
 - `Character.find_respawns(placed, teams)` collects `respawns`: the last own campfire first («At your
   campfire»), then the last campfire of each team member («At «Anya»'s campfire»»), no more than
-  `RESPAWNS_MAX` (4); an extinguished one counts too. `respawn_points()` is these and at the end the start's
-  campfire (`home`). A respawned one stands beside the campfire: `Placed.stand_by` — the first cell around
+  `RESPAWNS_MAX` (4); an extinguished one counts too. `respawn_points()` is these and at the end the start
+  (`home`, `find_home`: beside the campfire of its camp; on a server whose start has lost it, the start itself, never
+  the campfire some player set down). A respawned one stands beside the campfire: `Placed.stand_by` — the first cell around
   the thing (`Placed.beside(size)`, east first) with air for two levels above solid ground.
 - The server looks for them only for a dead player: `PlayerLink.flush` before the event `you` (the field
   `respawns`), and to a dead one it sends it again when a campfire with `by` appeared or vanished and when the
@@ -37,15 +39,58 @@ Part of [Teams and territory](../territory.md). Respawn at the team's campfires,
   outside claims everywhere, in a claim — if the owner gave the right «Hit players», `Territory.allowed`),
   `all` (everywhere); one's own by team — never (the blow just goes past, to a beast or work); a newcomer —
   no, while they have protection (`protection_left`: the first `Rules.newcomer_minutes` 120 minutes of play in
-  the world, until they themselves hit, placed a boundary post or took it off themselves — the request
-  `fight_brave`, the button «Take off protection» on the «Team» tab). One who hit loses their protection.
+  the world, until they themselves hit or took it off themselves — the request `fight_brave`, the button
+  «Drop the protection» on the «Team» tab). One who hit loses their protection. A boundary post does not end it
+  (decision 243, 2026-12-22; before, land of one's own did): without a post anyone opens the newcomer's chests
+  and may claim the ground under their house, so the post is to be set early.
 - The fight tag: both who fought are marked for `Rules.fight_tag` 45 s (`tags`); a marked one cannot enter
   land where the owner has not given the others the right to hit players (`closed`): `step` (from
   `Session.step_players`) returns them to where they stood outside such land.
 - Saved in the server's `world.json` (`fights`: how much each played and who took off protection), the tags —
   not. The mode is `[rules] pvp` in `server.cfg` (`Config.rules`, `Config.pvp`), `--pvp off|land|all` from a
   terminal, the row «PvP» in the «Create a server» window. The event `fight` [mode, minutes of protection,
-  seconds of the tag] → `game.team` (`take_fight`); the «Team» tab writes the server's mode and protection.
+  seconds of the tag, seconds of the protection after a death] → `game.team` (`take_fight`); the «Team» tab writes the
+  server's mode and protection. A player sees both before joining, on a card at the first entry and when the host
+  changes them ([server-facts.md](../network/server-facts.md)).
+
+**How it is built (the peaceful circle and the protection after a death, queue 2щ item 3, decision 243)**
+- `src/shared/game/peace.gd` (`Session.peace`): the columns within `Rules.peace_radius` 32 cells (16 m, 0 none) of the
+  point newcomers come in at, at every level. Only a server's world has it: `Peace.spots` (the start, then the things of
+  its camp) is filled by `Session.from_saved` and empty in single player. The start is kept in `world.json` (`start`,
+  one of `Session.SERVER_PARTS`): the free spot by it is looked for anew at each start of the server
+  (`Session.start_kept`, `server_main.gd`) and used to move off ground built over.
+- In the circle nobody hits a player, whether the one hitting or the one hit stands in it (`Fights.why_not`; a bow
+  reaches over its border), in both modes with fights; a duel by consent is fought there. One with the fight's tag is
+  put back out of it (`Fights.step`, `_shut`). Nobody claims a square whose middle is in it (`Territory.can_claim`,
+  `paint`), whatever the mode; a claim from before stays its owner's and does not grow.
+- The start's own land, within `Peace.KEPT` 6 cells (3 m) of each of the spots, stays as the world made it, so nobody is
+  walled in or falls into a pit where they come in: nothing is set down, laid, drawn as a ghost, planted nor dug there
+  (`Territory.may` → `Peace.lets_build`); what players had built there may be taken down. A radius of 0 opens it.
+- The camp of the start (`Placed.camp_things`: of `Starts.START.camp`, put down by nobody, so with no `by`) is everyone's
+  on a server, also with no circle: the fire is lit and fed, the chest used by all, nobody takes them away, moves
+  them or puts the fire out (`Placed.lets`, `Peace.is_camp`; the client hides the buttons by `Land.everyones`).
+- One come back to life (`revive`) is hit by nobody for `Rules.revive_shield` 60 s (`Fights.shield`), wherever they came
+  back; their own blow at a player, any shot, and taking what is a stranger's end it (`drop_shield`, `took_from`: out
+  of a chest or a sack, or a thing itself, `Requests._took`, by who set it down, else by the claim's owner; not one's
+  team's, nobody's or `open_to_all`, nor putting something in), and so does another death. None in single player and
+  with PvP off.
+- The client: the welcome's `start` (`Land.take_start`) and the server's rules make the same circle of `game.land.peace`.
+  Its border on the ground is pale stones (`src/client/view/peace_view.gd`, the user's pick of three; a blue line round
+  each was tried and taken off), one some 3.4 cells from the next, on the ground or half in the water, a step aside from a
+  tree or a thing. The stones of a chunk are one mesh, with no contour, laid once the chunk is drawn, a chunk a
+  frame at least, and again where a cell or a thing by them changes; the tall grass is drawn low round them and not at
+  all under them (`WorldData.low_grass`, [foliage-trees.md](../chunks/foliage-trees.md)). On the map and the minimap the
+  border is a ring (`Minimap.draw_peace`).
+- In the build mode the start's own land shows as red sheets (`PlanGhost.lay_sheet`, some cells a frame), and a figure
+  drawn over its edge shows red there, with no legs, soil nor cut ground of it (`BuildBlueprint._off_start`): the server
+  draws none. Walking in and out of the circle is said (`Land.peace_crossed`, `LEFT_BY` 2 cells of slack).
+- What is left of the protection is a bar in the state panel (`VitalsPanel.shield`), its beginning and end are said
+  (`Team.shield_changed`). Whom nobody may hit now, newcomers too (`Fights.safe`, the flag `SAFE` of `people`, never with
+  one told as a shape in the dark), has a shield by the name (`Others.safe`) and a blue line round the figure
+  (`Others._draw_contour`, `SpriteOutline`, the user's pick; not one's own figure nor a teammate's), and is passed by when
+  a weapon locks on (`WeaponAim._spared`).
+- The rules are rows of the server's window, section «Fights» (`HostScreen`): «Peaceful circle», «After death». The
+  server's card tells of the circle before the first fight ([server-facts.md](../network/server-facts.md)).
 
 **How it is built (duels by consent, queue 2ж item 8, decision 218)**
 - `src/shared/game/duels.gd` (`Session.duels`): «Вызвать на дуэль» on the card of another player
@@ -91,6 +136,29 @@ Part of [Teams and territory](../territory.md). Respawn at the team's campfires,
   `duel-film-lost` (run with `--fixed-fps 20`: the countdown, blows each way and «Победа!» or «Поражение», a
   frame each 1/20 s of the duel's clock). Test: `save_test` `_run_duel_hud`.
 
+**How it is built (the host's journal of fights, queues 2щ item 5 and 2э item 4, decisions 243 and 244)**
+- `src/shared/game/fight_log.gd` (`Session.fight_log`, `FightLog`) listens to `Fights`: `hit` (a blow or a shot met a player,
+  with the weapon's id, "" a bare hand; never in a duel) and `missed`. A miss is one at a player whom the one striking may
+  hit (`ActionsFight._note_missed`): a shot that met nobody, going past them (`Fights.on_line` with `SHOT_GRACE`), or a
+  press with a weapon in hand (`miss`) while the one pressing is in a fight (the tag) and can swing, and the other stands
+  before them at most `MISS_BY` 1 unit out of a blow's reach. A swing at the air, a beast or a target is none.
+- A death (`fell`, from `Session.step_players`) is told as a kill by the last player whose blow met the dead one, if they
+  have played no longer than a fight's tag since (`Fights.tag_time`); what they died of when it was not the blow itself (a
+  fall, fire, water, a beast: `cause`) stands beside the weapon. Deaths of one player by another go on in a row (`n`, since
+  `from`) until the dead one kills the killer, somebody else kills them, or `ROW_TIME` 24 h pass.
+- `deaths`, the last `KEPT` 200: when, who, whom, the weapon, the cause, the cell, whose land, which in a row. `counts`, a
+  line for each of the `PLAYERS` 200 seen last: `killed`, `died`, `hit`, `missed`; `steps`, the steps refused
+  (`Player.refused_moves`), and `pace`, the requests that came too fast; `work` and `time`, the seconds of the server's work
+  their requests took and of their being in the world (`Server._note_fighters` adds these and the steps every `NOTED_EVERY`
+  5 s). The numbers hint where to look and prove nothing: nothing is done to anyone by them
+  ([ANTI_CHEAT.md](../../security/ANTI_CHEAT.md)).
+- Two parts of a server's `world.json`, `kills` and `fighters` (`Session.SERVER_PARTS`): the counts change at every save, the
+  deaths seldom, and each part is made into text only when it changed.
+- Only the host sees it: the tab «Fights» of the running server's window (`src/client/ui/fights_page.gd`, `FightsPage`,
+  [screens.md](../ui/screens.md)) and the commands `kills [who]` and `stats [who]`
+  ([COMMAND_PERMISSIONS.md](../../security/COMMAND_PERMISSIONS.md)). No event carries it to a player's game.
+  Shot `host-fights`.
+
 **How it is built (Т6: abandoned land)**
 - `Territory.time` — the seconds the world has worked (the server's ticks: `Session.step_things` passes `step`
   and seconds), stored with the land. A claim has `seen` — when someone of the owner's team last stood on it
@@ -103,6 +171,19 @@ Part of [Teams and territory](../territory.md). Respawn at the team's campfires,
   the step `DECAY_STAGES` (3) the claim goes with all its plots — no-man's land; the post stays, anyone can
   take it (a press on it: «A boundary post without land…»). If someone of the team stood on the claim — the
   guard returns at once (the caption «The territory is under guard again»), the lost plots are painted anew.
+- A home is guarded longer (backlog 2ю item 8, decision 245: a server that runs all day opened a house to strangers in
+  three days without its owners and had it nobody's in five). A player's home is the claim, theirs or of their team, with
+  the last bed they set down (`Territory.find_homes`, once in `HOMES_EVERY` 1 s over `Placed.beds`: any `bedding` but a
+  tent, as for coming back to life; a campfire makes none; a bed off their land is passed over, so a night in the woods
+  takes no home away). It is guarded `home_hours`: as any claim at first and a day of the world's running more for each
+  whole game day they lived (`played`), up to `Rules.territory_home_days` (14; 0 — no longer than the rest). A team's
+  claim may be home to several, the longest guard holds (`guarded_for`, by which `step` counts the neglect). A claim
+  that is a home no more (its bed carried off or set down elsewhere, its owner out of the team) keeps what was left of
+  its guard, the usual time at most: `seen` moves by the difference, else it would fall apart at once while they are
+  away. Only if one of them stood in it since it became a home (`claim.moved_in`): a bed taken up and set down where it
+  stood makes the land with the one before it a home for a second, which is no visit there. `claim.homes` is not saved:
+  the first step of a world just read finds it before any claim decays. The days are those of the server's running, so
+  with three hours a day three of them last most of a month; the tab «Land» says so.
 - The numbers are in `Rules`; on a server they are set by the section `[rules]` in `server.cfg`
   (`Config.rules`). To the client `weak` comes as the seventh field of `claims`; `allowed` on the copy takes it
   into account, so the caption at entering («Territory «…» is abandoned: one may …») and the «Land» tab («The
@@ -145,7 +226,8 @@ Part of [Teams and territory](../territory.md). Respawn at the team's campfires,
   greyer, darker weathering, and the hairline cracks of wear more often (roads, not built: age 0 as before). The
   client looks once a game day for chunks with a cell gone a step further (`age_built`, `WEAR_LOOKS` cells a frame)
   and draws them again. Shots `aging-brick`, `-planks`, `-stone`, `-roof` (`places.aging`: 0, 15, 30, 45, 60 days,
-  no day, crack steps 1–3). A cracked cell breaks in
+  no day, crack steps 1–3). Things set down grow old by the same steps ([marks.md](../rendering/marks.md), «Things set
+  down»); neither age changes anything but the look. A cracked cell breaks in
   `CRACKED_SWING` (half) the time (`WorldActions.cell_swing`: digging, the blueprint's removal). Shot `decay-cracks`
   (`places.crack_near`: every other built cell near the walls of every material).
 - Ruins (PR 3, decision 5А): a cracked cell owed a stage more falls (to air, its material lost; `actions.cell_changed`

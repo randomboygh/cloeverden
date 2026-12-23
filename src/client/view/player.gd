@@ -19,7 +19,7 @@ const KiteView := preload("res://src/client/view/kite_view.gd")
 ## What the torch in hand throws a real shadow of: all but the player holding it and the sun's own casters (and the
 ## grass's but on «очень высокое»: PixelView.plant_casters, Sky._update_torch).
 const TORCH_CASTERS := 0xFFFFF & ~(PixelView.LAYER_PLAYER | PixelView.LAYER_SUN_CASTER | PixelView.LAYER_PLANT_CASTER)
-## The warm light of a flame in hand; a cold light (Items.cold_light) shines in its own colour (light_of).
+## The warm light of a flame in hand; a light of another colour (Items.light_tint) shines in its own (light_of).
 const TORCH_COLOR := Color(1.0, 0.55, 0.25)
 const Boats := preload("res://src/client/view/boats.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
@@ -122,6 +122,8 @@ var whole: SpriteSheet
 var sprite: MeshInstance3D
 ## The same sprite drawn as a silhouette where walls or crowns hide the player.
 var xray: MeshInstance3D
+## Whether that silhouette is drawn: of the player's own figure alone (Others), another's would show them through walls.
+var silhouette := true
 ## The part of the sprite under the water, tinted, drawn over the water.
 var underwater: MeshInstance3D
 ## Whether the figure is drawn (set_drawn): not in the first-person view.
@@ -259,7 +261,12 @@ var gesture_icon_high := 0.425
 var away := ""
 var away_since := 0.0
 var _away_parts: Array[Sprite3D] = []
-## How much of the figure is left out now (sprite.gdshader `fade`, away_fade), as last set.
+## How much of the figure is left out as it comes into sight or goes out of it, 0 (none) to 1 (all of it) (Others).
+var unseen := 0.0
+## Whether what hangs over the head is left out: the notes, the letters of sleep, the icon of a gesture, the clouds and
+## the dots of `away`. They show through walls, and another player behind one is not to be found by them (Others).
+var marks_off := false
+## How much of the figure is left out now (sprite.gdshader `fade`, away_fade, unseen), as last set.
 var _fade_set := 0.0
 ## The least share of the figure left to one long gone from the game, and the seconds in
 ## which what is above it falls to about a third (a fifth gone by the second minute).
@@ -336,12 +343,11 @@ func set_drawn(on: bool) -> void:
 	drawn = on
 	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on \
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	xray.visible = on
+	xray.visible = on and silhouette
 	underwater.visible = underwater.visible and on
 
 
 func _ready() -> void:
-	Figure.prepare(look)
 	sheet = Figure.sheet(look, held)
 	whole = sheet
 	_sheets[str(look) + str(held)] = sheet
@@ -427,7 +433,6 @@ func dress(worn: Array) -> void:
 		return
 	look = worn
 	if sprite != null:
-		Figure.prepare(look)
 		_redraw()
 
 
@@ -859,16 +864,15 @@ func place_sprite() -> void:
 	var hidden := sheltered and anim == "sleep"
 	if sprite.visible == hidden:
 		sprite.visible = not hidden
-		xray.visible = drawn and dissolve <= 0.0 and not hidden
 	if dissolve != _dissolve_set:
 		_dissolve_set = dissolve
 		sprite.material_override.set_shader_parameter("dissolve", dissolve)
 	# In whole steps of the dither: each set packs the material again for the GPU.
-	var fade := floorf(away_fade() * 16.0) / 16.0
+	var fade := floorf(maxf(away_fade(), unseen) * 16.0) / 16.0
 	if fade != _fade_set:
 		_fade_set = fade
 		sprite.material_override.set_shader_parameter("fade", fade)
-		xray.visible = drawn and dissolve <= 0.0 and sprite.visible
+	xray.visible = silhouette and drawn and dissolve <= 0.0 and sprite.visible
 	for layer in [sprite, xray, underwater]:
 		layer.global_position = sprite.global_position
 		# Only what changed is set (PixelView.give): each set packs the material again for the GPU.
@@ -881,7 +885,7 @@ func place_sprite() -> void:
 	PixelView.give(underwater.material_override, &"shallow", tint[0])
 	PixelView.give(underwater.material_override, &"deep", tint[1])
 	PixelView.give(underwater.material_override, &"murky", SWAMP_SHARE if body.murk > 0 else CLEAR_SHARE)
-	underwater.visible = drawn and line > -1000.0 and not body.in_bog
+	underwater.visible = drawn and line > -1000.0 and not body.in_bog and unseen < 0.5
 	_find_flame()
 	# The torch is held a little towards the viewer, as far to the side as the hand that
 	# holds it (two lights, between them), not in the middle of the body, where its light
@@ -898,6 +902,10 @@ func place_sprite() -> void:
 	_show_tunes(drawn_at)
 	_show_gesture(drawn_at)
 	_show_away(drawn_at)
+	if marks_off or unseen >= 0.5:
+		gesture_icon.visible = false
+		for z: Sprite3D in snore + tunes:
+			z.visible = false
 	_show_line()
 	_show_kite()
 
@@ -928,6 +936,11 @@ func set_away(why: String, since: float = 0.0) -> void:
 ## dots waving over the name (a gesture's icon gives way to them).
 func _show_away(at: Vector3) -> void:
 	if not away in ["menu", "typing"]:
+		return
+	var off := marks_off or unseen >= 0.5
+	for z in _away_parts:
+		z.visible = not off
+	if off:
 		return
 	gesture_icon.visible = false
 	var t := Time.get_ticks_msec() / 1000.0
@@ -1139,10 +1152,11 @@ func level() -> int:
 	return Body.level_at(position)
 
 
-## The colour light `id` in hand shines in: its `cold_light` (glowing mushrooms), else a flame's.
+## The colour light `id` in hand shines in: its own (Items.light_tint: glowing mushrooms, burning sulphur), else a
+## common flame's.
 static func light_of(id: String) -> Color:
-	var cold: Variant = Items.cold_light(id)
-	return cold if cold is Color else TORCH_COLOR
+	var tint: Variant = Items.light_tint(id)
+	return tint if tint is Color else TORCH_COLOR
 
 
 ## True if the body would overlap the cell.

@@ -53,7 +53,7 @@ void fragment() {
 	vec2 q = UV - vec2(0.5, upright > 0.5 ? 1.0 - reach : 0.5);
 	vec2 texel = floor(world_pos.xz * TEXELS);
 	// A ragged outline: a slow wobble of lumps and single leaves along it.
-	float wobble = texture(cloud_noise, world_pos.xz * 0.21).r - 0.5;
+	float wobble = noise_at(world_pos.xz * 0.21) - 0.5;
 	float r = length(q) + (hash12(texel) * 0.12 + wobble * 0.3) / scale;
 	// As leaves fall the shadow shrinks (holes in it would show as squares when the sun
 	// is low and stretches it), and a bare crown casts none.

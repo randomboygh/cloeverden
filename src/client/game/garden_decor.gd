@@ -4,13 +4,15 @@ extends RefCounted
 ## sound, no loop), and the sundials (an item's `sundial`), whose shadow turns with the sun and lengthens as it goes
 ## down, none at night or under thick clouds; and the lights floating on water (an item's `floats`: a floating
 ## lantern), which bob on its waves and glide apart before a boat or a swimmer as the water lilies do; and the banners' cloths (an item's `banner`, BannerModel), blown out downwind
-## from their poles and waving the faster the harder it blows. Their models are drawn apart from the thing's (VoxelProps.of_item:
+## from their poles and waving the faster the harder it blows; and the clocks of a room (an item's `strikes`: a tall
+## clock), whose pendulum swings and which strike every hour. Their models are drawn apart from the thing's (VoxelProps.of_item:
 ## `<model>_swing`, `<model>_shadow`, tools/art/voxel_garden_art.gd) and put on its node. Owned by Props, which
 ## tells it of the things as they come and go.
 
 const Items := preload("res://src/shared/content/items.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const BannerModel := preload("res://src/client/view/banner_model.gd")
@@ -67,6 +69,18 @@ const VEER_SPEED := 0.6
 const WALL_SWING := 1.45
 ## How fast a banner swings round to the wind (shares of the way a second).
 const BANNER_TURN := 1.5
+## Where a tall clock's pendulum hangs from in its voxels (VoxelJungleArt.tall_clock), how high its part's top stands
+## over its own origin, how far it swings (radians) and how fast (a tick a second).
+const PENDULUM_HOOK := Vector3(4.0, 13.5, 4.5)
+const PENDULUM_DROP := 6.0
+const PENDULUM_SWING := 0.13
+const PENDULUM_SPEED := PI
+## A clock's strokes: at noon and at midnight and at the other hours, the seconds from one to the next, and the least
+## seconds from one hour's to the next hour's (while the time runs fast, asleep, they would never stop).
+const STROKES_TWELVE := 3
+const STROKES := 1
+const STROKE_GAP := 1.8
+const STROKES_REST := 20.0
 
 ## The box a moving part is culled by, in its own voxels round its pivot: wide, for the view's shear (as the
 ## vanes' arrows, Props.VANE_BOX).
@@ -79,9 +93,15 @@ var props
 var _chimes := {}
 ## The sundials set down, by cell: {pivot, mesh}.
 var _dials := {}
-## The banners set down, by cell: {pivot, frames (BannerModel's meshes [strength][phase]), shown (the mesh shown),
-## way (the angle it blows to now), phase, out (the angle straight out of the wall a flag on a wall is on, else NAN)}.
+## The banners set down, by cell: {pivot, item, text (its cloth's picture), frames (Vector2i(strength, phase) → its mesh,
+## those shown by now, _cloth), shown (the mesh shown), way (the angle it blows to now), phase, out (the angle straight
+## out of the wall a flag on a wall is on, else NAN)}.
 var _banners := {}
+## The clocks set down, by cell: {e, pivot (its pendulum, null without one), turn (the thing's, radians)}.
+var _clocks := {}
+## The hour the clocks showed last (-1: none yet), and the seconds since they struck.
+var _hour := -1
+var _struck := STROKES_REST
 ## The lights floating on water, by cell: {node, rest (where it stands still), off (its last bob and drift aside).}
 var _floats := {}
 var _last := -1.0
@@ -106,6 +126,12 @@ func add(e: Dictionary, node: MeshInstance3D) -> void:
 		if pivot != null:
 			_dials[e.cell] = pivot
 			_turn_dial(pivot)
+	elif Placed.is_clock(e):
+		# Its pendulum turns with its model about the middle of its square (Placed.turn_voxels).
+		var turn := posmod(int(e.get("turn", 0)), 4)
+		var side := float(Placed.sizes.get(item.get("prop", ""), 1) * 8)
+		_clocks[e.cell] = {"e": e, "turn": -turn * PI / 2.0,
+			"pivot": _part(node, item, "_swing", _turned(PENDULUM_HOOK, side, turn), Vector3(-0.5, -PENDULUM_DROP, -0.5))}
 
 
 ## Light `e` that floats (Placed.floats_light), drawn as `node` standing still, was set down: it bobs on the water.
@@ -123,7 +149,15 @@ func remove(cell: Vector3i) -> void:
 	_chimes.erase(cell)
 	_dials.erase(cell)
 	_banners.erase(cell)
+	_clocks.erase(cell)
 	_floats.erase(cell)
+
+
+## Point `at` in the voxels of a thing `side` of them wide, turned `turn` quarters with its model (Placed.turn_voxels).
+static func _turned(at: Vector3, side: float, turn: int) -> Vector3:
+	for i in posmod(turn, 4):
+		at = Vector3(side - at.z, at.y, at.x)
+	return at
 
 
 ## A pivot at `at` (the thing's voxels) on `node` holding the model `<model><suffix>` of `item` moved by `shift`
@@ -134,6 +168,8 @@ func _part(node: MeshInstance3D, item: Dictionary, suffix: String, at: Vector3, 
 		return null
 	var pivot := Node3D.new()
 	pivot.position = at
+	# (This model is drawn nowhere else: marked in place, one mesh for all the things alike.)
+	m.marks = ChunkMesher.ROOM_VOXEL
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = props.meshes.of(m)
 	mesh.material_override = game.world_mat
@@ -146,9 +182,10 @@ func _part(node: MeshInstance3D, item: Dictionary, suffix: String, at: Vector3, 
 	return pivot
 
 
-## Each frame: the chimes swing and ring, the sundials' shadows follow the sun.
+## Each frame: the chimes swing and ring, the sundials' shadows follow the sun, the clocks tick and strike.
 func update() -> void:
-	if _chimes.is_empty() and _dials.is_empty() and _floats.is_empty() and _banners.is_empty():
+	if _chimes.is_empty() and _dials.is_empty() and _floats.is_empty() and _banners.is_empty() and _clocks.is_empty():
+		_hour = -1
 		return
 	var now := Time.get_ticks_msec() / 1000.0
 	var delta := 0.0 if _last < 0.0 else minf(now - _last, 0.5)
@@ -175,6 +212,15 @@ func update() -> void:
 			_banners.erase(cell)
 			continue
 		_wave(b, cell, now, delta, clock)
+	for cell: Vector3i in _clocks.keys():
+		var c: Dictionary = _clocks[cell]
+		if c.pivot == null:
+			continue
+		if not is_instance_valid(c.pivot):
+			_clocks.erase(cell)
+			continue
+		(c.pivot as Node3D).basis = Basis(Vector3.UP, c.turn) * Basis(Vector3.BACK, sin(now * PENDULUM_SPEED) * PENDULUM_SWING)
+	_strike(delta, clock)
 	for cell: Vector3i in _floats.keys():
 		var f: Dictionary = _floats[cell]
 		if not is_instance_valid(f.node):
@@ -183,40 +229,39 @@ func update() -> void:
 		_bob(f, cell, now, clock)
 
 
-## Hangs banner `e`'s cloth (BannerModel: every strength and phase, one shown at a time) from the top of its pole
-## `node`.
+## Hangs banner `e`'s cloth from the top of its pole `node`: its frames are made as they are first shown (_cloth).
 func _add_banner(e: Dictionary, node: MeshInstance3D) -> void:
 	var item := Items.get_item(e.item)
 	var h: Array = item.get("banner_hoist", [4.0, 30.0, 4.0])
-	var at := Vector3(h[0], h[1], h[2])
 	# Turned with its model about the middle of its square (Placed.turn_voxels), the way out of its wall too.
-	var side := float(Placed.sizes.get(item.get("prop", ""), 2) * 8)
+	var turn := posmod(int(e.get("turn", 0)), 4)
 	var out := Vector2(0.0, 1.0)
-	for i in posmod(int(e.get("turn", 0)), 4):
-		at = Vector3(side - at.z, at.y, at.x)
+	for i in turn:
 		out = Vector2(-out.y, out.x)
 	var pivot := Node3D.new()
-	pivot.position = at
-	var frames := []
-	for row: Array in BannerModel.frames(e.item, e.get("text", "")):
-		var meshes := []
-		for m in row:
-			var mesh := MeshInstance3D.new()
-			mesh.mesh = props.meshes.of(m)
-			mesh.material_override = game.world_mat
-			mesh.layers = PixelView.LAYER_THINGS
-			mesh.position = CLOTH_SHIFT
-			mesh.custom_aabb = PART_BOX
-			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mesh.visible = false
-			pivot.add_child(mesh)
-			meshes.append(mesh)
-		frames.append(meshes)
+	pivot.position = _turned(Vector3(h[0], h[1], h[2]), float(Placed.sizes.get(item.get("prop", ""), 2) * 8), turn)
 	node.add_child(pivot)
 	var clock = game.clock
 	var way: float = clock.wind_angle if clock != null else 0.0
-	_banners[e.cell] = {"pivot": pivot, "frames": frames, "shown": null, "way": way,
+	_banners[e.cell] = {"pivot": pivot, "item": e.item, "text": e.get("text", ""), "frames": {}, "shown": null, "way": way,
 		"phase": randf() * BannerModel.FRAMES, "out": out.angle() if item.get("wall", false) else NAN}
+
+
+## Banner `b`'s cloth (BannerModel) at wave strength `s` and phase `f`, made the first time.
+func _cloth(b: Dictionary, s: int, f: int) -> MeshInstance3D:
+	var key := Vector2i(s, f)
+	if not b.frames.has(key):
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = props.meshes.of(BannerModel.frame(b.item, b.text, s, f))
+		mesh.material_override = game.world_mat
+		mesh.layers = PixelView.LAYER_THINGS
+		mesh.position = CLOTH_SHIFT
+		mesh.custom_aabb = PART_BOX
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mesh.visible = false
+		b.pivot.add_child(mesh)
+		b.frames[key] = mesh
+	return b.frames[key]
 
 
 ## Blows banner `b` at `cell` out with the wind felt there (KiteView.air_at: none under a roof): swung round to where
@@ -233,7 +278,7 @@ func _wave(b: Dictionary, cell: Vector3i, t: float, delta: float, clock) -> void
 	pivot.basis = Basis(Vector3.UP, -b.way)
 	b.phase = fposmod(b.phase + delta * (WAVE_STILL + WAVE_WIND * minf(air, 2.0)), BannerModel.FRAMES)
 	var s := 2 if air >= GALE else 1 if air >= BREEZE else 0
-	var shown: MeshInstance3D = b.frames[s][int(b.phase) % BannerModel.FRAMES]
+	var shown := _cloth(b, s, int(b.phase) % BannerModel.FRAMES)
 	if shown != b.shown:
 		if b.shown != null and is_instance_valid(b.shown):
 			b.shown.visible = false
@@ -289,6 +334,31 @@ func _ring(c: Dictionary, delta: float, clock) -> void:
 	var reach: float = item.get("chime", 0.0) * CELL
 	if at.distance_to(game.player.position) <= reach:
 		game.sound.play("wind_chime", at, clampf(0.5 + 0.3 * blow, 0.5, 1.0))
+
+
+## As the hour changes, the nearest clock the player is within the reach of (its item's `strikes`, cells) strikes it:
+## one stroke, at noon and at midnight three (STROKES_TWELVE); not again within STROKES_REST.
+func _strike(delta: float, clock) -> void:
+	_struck += delta
+	var hour := floori(clock.time_of_day * 24.0)
+	var was := _hour
+	_hour = hour
+	if was < 0 or hour == was or _clocks.is_empty() or _struck < STROKES_REST or game.player == null or game.sound == null:
+		return
+	var ear: Vector3 = game.player.position
+	var nearest := INF
+	var at := Vector3.ZERO
+	for cell: Vector3i in _clocks:
+		var p := (Vector3(cell) + Vector3(0.5, 1.5, 0.5)) * CELL
+		var d := p.distance_to(ear)
+		if d < nearest and d <= Items.get_item(_clocks[cell].e.item).get("strikes", 0.0) * CELL:
+			nearest = d
+			at = p
+	if nearest == INF:
+		return
+	_struck = 0.0
+	for i in STROKES_TWELVE if hour % 12 == 0 else STROKES:
+		game.sound.play_later(i * STROKE_GAP, "clock_strike", at)
 
 
 ## Turns sundial shadow `pivot` to where the shadow falls from the sun as the sky lays it (Sky.to_sun), longer as

@@ -1,19 +1,21 @@
 extends RefCounted
-## The playtest page's switches on a playtest server (Config.playtest): a player who
-## turned on «Читы на тестовом сервере» sends them (Protocol.CHEATS, Requests.may_cheat,
+## The switches of «Тестирование» on a server: the game of a player who may cheat there
+## (Config.cheats, Server.may_cheat) sends those changed (Protocol.CHEATS, Requests.may_cheat,
 ## src/client/settings_apply.gd `send_cheats`); the game in one's own world sends them the
 ## same way to its server in the game (LocalHost), so this is the one place they take
-## effect. Their own: the pace of walking and work, jumps in the
+## effect. Their own (OWN; `put_back` once they may cheat no more): the pace of walking and work, jumps in the
 ## air, the walk through everything («noclip», Body.noclip), the rate of skills, overload, endless resources (Inventory.endless: what is spent stays in the bag), hunger, thirst, illness, fatigue, cold, fall damage, harm
 ## (invulnerability). The world's, for
 ## everyone on it: free building (turned on, the one asking gets a block of each kind
 ## their bag lacks, to take in the hand), tool wear, instant crafting, free items, animal
-## attacks, the pace of building decay, and on the clock the season, the weather, the moon, the air's warmth, the hour and the
+## attacks, the pace of building decay, and on the clock the season, a rare phenomenon, the weather, the moon, the air's warmth, the hour and the
 ## pace of time; once, a teleport of the body to a point («at»: a marker or a respawn point
 ## of the page, the place one died at), a gentle death («slow_death»), the weather's
 ## strengths and what it left on the ground put back («weather_state», Clock.set_state),
 ## the weather settled at once («weather_now», the benchmark) and the benchmark's forest fire
-## round the one asking, held as it burns, or every fire put out («wildfire»). Every value is
+## round the one asking, held as it burns, or every fire put out («wildfire»); all of the
+## world's back as the server has them («world_back», `put_world_back`: «По умолчанию» on a
+## server, and once nobody may cheat there). Every value is
 ## checked for its type and clamped; a key not known is left.
 
 ## Bounds of the numbers (the page offers at most 8, 200 and 100).
@@ -38,17 +40,56 @@ const FIRE_TREES := 10
 const FIRE_REACH := 16
 const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Cards := preload("res://src/shared/content/cards.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
+const Rules := preload("res://src/shared/game/rules.gd")
 
 ## Switches of the character (vitals and the bag) and of the world's rules.
 const VITALS := ["hunger", "thirst", "illnesses", "fatigue", "cold", "falls", "harm"]
 const RULES := ["free_build", "tool_wear", "instant_craft", "free_items", "animal_attacks"]
+## The player's own switches as the game comes.
+const OWN := {"speed": 1.0, "air": false, "noclip": false, "skill": 1.0, "heavy": true, "endless": false,
+	"hunger": true, "thirst": true, "illnesses": true, "fatigue": true, "cold": true, "falls": true, "harm": true}
 
 
 ## Takes the switches in `d` for player `who` in `session` (the pace of time `boost`
-## times the server's own, `day_speed`); false when `d` is no Dictionary.
-static func apply(session, who, d: Variant, day_speed := 1.0) -> bool:
+## times the server's own, `day_speed`; `own_rules` the server's own rules, Config.rules);
+## false when `d` is no Dictionary.
+static func apply(session, who, d: Variant, day_speed := 1.0, own_rules := {}) -> bool:
 	if not d is Dictionary:
 		return false
+	_take_own(who, d)
+	if d.get("world_back") is bool and d.world_back:
+		put_world_back(session, own_rules, day_speed)
+	_take_worlds(session, who, d, day_speed, own_rules)
+	return true
+
+
+## The player's own switches back as the game comes: one who may cheat no more, or came back to
+## a character that kept them (Server).
+static func put_back(who) -> void:
+	_take_own(who, OWN)
+
+
+## The world's switches back as the server has them: its rules (`own_rules`, Config.rules), the pace
+## of its clock and its own air, wind, moon and weather (the real one stays, Clock.real_wind), no rare phenomenon held.
+static func put_world_back(session, own_rules: Dictionary, day_speed: float) -> void:
+	var own = Rules.of(own_rules)
+	for k: String in RULES + ["building_decay_days"]:
+		session.rules.set(k, own.get(k))
+	var clock = session.clock
+	clock.time_speed = day_speed
+	clock.moon_pin = -1.0
+	clock.air_pin = clock.FREE_AIR
+	clock.wind_pin = -1.0
+	clock.wind_dir_pin = clock.FREE_WIND_DIR
+	clock.calendar.pin = ""
+	if clock.real_wind < 0.0:
+		clock.weather_auto = true
+
+
+## The player's own switches of `d` (the keys of OWN).
+static func _take_own(who, d: Dictionary) -> void:
 	var speed := _number(d, "speed", 1.0, MOST_SPEED)
 	if is_finite(speed):
 		who.haste = speed
@@ -67,6 +108,10 @@ static func apply(session, who, d: Variant, day_speed := 1.0) -> bool:
 	for k: String in VITALS:
 		if d.get(k) is bool:
 			who.vitals.set(k, d[k])
+
+
+## The world's switches of `d` (see apply).
+static func _take_worlds(session, who, d: Dictionary, day_speed: float, own_rules: Dictionary) -> void:
 	var built_free: bool = session.rules.free_build
 	for k: String in RULES:
 		if d.get(k) is bool:
@@ -75,10 +120,8 @@ static func apply(session, who, d: Variant, day_speed := 1.0) -> bool:
 		_give_blocks(who)
 	var decay_days := _number(d, "decay_days", 0.0, MOST_DECAY_DAYS)
 	if is_finite(decay_days):
-		var rules = session.rules
-		if not rules.has_meta("own_decay_days"):
-			rules.set_meta("own_decay_days", rules.building_decay_days)
-		rules.building_decay_days = maxf(decay_days, LEAST_DECAY_DAYS) if decay_days > 0.0 else float(rules.get_meta("own_decay_days"))
+		session.rules.building_decay_days = maxf(decay_days, LEAST_DECAY_DAYS) if decay_days > 0.0 \
+			else float(Rules.of(own_rules).building_decay_days)
 	var clock = session.clock
 	var boost := _number(d, "boost", 0.0, MOST_BOOST)
 	if is_finite(boost):
@@ -86,6 +129,9 @@ static func apply(session, who, d: Variant, day_speed := 1.0) -> bool:
 	var season := _number(d, "season", 0.0, 3.0)
 	if is_finite(season):
 		clock.set_season(int(season))
+	# A rare phenomenon held at its height whatever the season ("" lets the calendar go on by itself).
+	if d.get("phenomenon") is String and (d.phenomenon == "" or Phenomena.BY_ID.has(d.phenomenon)):
+		clock.calendar.pin = d.phenomenon
 	var weather := _number(d, "weather", -1.0, clock.WEATHERS.size() - 1.0)
 	if is_finite(weather):
 		if weather < 0.0:
@@ -128,7 +174,6 @@ static func apply(session, who, d: Variant, day_speed := 1.0) -> bool:
 	var at: Variant = d.get("at")
 	if at is Vector3 and at.is_finite() and not who.is_dead():
 		who.teleport(at.clamp(-Vector3.ONE * MOST_FAR, Vector3.ONE * MOST_FAR))
-	return true
 
 
 ## One of each block whose kind `who`'s bag lacks (free building takes a block in the hand
@@ -149,6 +194,15 @@ static func give_kit(who) -> void:
 				if inv.slots[i] != null and inv.slots[i][0] == id:
 					who.wear(i)
 					break
+
+
+## Puts every collectible card (Cards) into the album of `who` in each grade it lacks, sketches enough for the next one,
+## to look at them all and try putting one together (Protocol.ALBUM_KIT, «Выдать все карточки»).
+static func give_cards(who) -> void:
+	for r: Dictionary in Cards.ALL:
+		for g in Cards.GRADES.size():
+			for i in (Cards.SAME if g == 0 else 1) - who.album.count(r.id, g):
+				who.album.put_in(r.id, g, int(who.clock.now()))
 
 
 static func _give_blocks(who) -> void:

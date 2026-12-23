@@ -40,11 +40,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `on_trunk`), a plant that is `solid` (a cactus: a post `SOLID_HALF` cells
   round its root where Foliage draws it and `SOLID_HIGH` levels high, not jumped over; `Grass.solid_plant` finds
   it; `_find_posts` gathers those within `POST_REACH` columns once the body has gone a cell or `POSTS_FRESH`
-  steps, so `_collides` asks only of them; one the body stands in already (`_in_plant`) lets it walk out), a leaning ladder or a rope hanging from a hook (`Ropes`, its cells are ladders too) (`_climb`: the body in the cell of a link of `WorldData.ladders`, or above the top
-  link by less than `CLIMB_OVER`, does not fall; the joystick towards the ladder — up, away from it — down at
-  the speed `CLIMB_SPEED`, sideways — along, above the top link towards the ladder — to step off at the edge;
-  below on the ground «away from it» leads away by a step, a jump lets go at `LET_GO`; the server sets
-  `climb` by the height the client sent, `Player._take_claim`), ice (it glides: speed comes and goes by `ICE_GRIP`; skates worn on the feet, the item's `skate`, make it `skate` times faster, a push gathering speed `SKATE_PUSH` times as fast and a coast losing it `SKATE_COAST` times as fast; faster than `SKATE_CARVE_FROM` a push swings the glide round along an arc that keeps its speed, no more than `SKATE_CARVE` sideways (`Body._carve`: the faster, the wider), a push back brakes it, and the figure faces the glide (`Player.animate`); a jump on skates flies on at the glide it left the ground with, while on the ground they leave `skate_land` of the pace: `Body.skate_pace`, also in `speed_at`, so the server's check of a claim follows; set by `Character.update`), deep snow (snowshoes worn on the feet take `snow_grip` of its slowing off, the item's `snow_walk`, set by `Character.update`) and wind (`weather_pace`,
+  steps, so `_collides` asks only of them; one the body stands in already (`_in_plant`) lets it walk out), a leaning ladder or a rope hanging from a hook (`_climb`, «Ladders» below), ice (it glides: speed comes and goes by `ICE_GRIP`; skates worn on the feet, the item's `skate`, make it `skate` times faster, a push gathering speed `SKATE_PUSH` times as fast and a coast losing it `SKATE_COAST` times as fast; faster than `SKATE_CARVE_FROM` a push swings the glide round along an arc that keeps its speed, no more than `SKATE_CARVE` sideways (`Body._carve`: the faster, the wider), a push back brakes it, and the figure faces the glide (`Player.animate`); a jump on skates flies on at the glide it left the ground with, while on the ground they leave `skate_land` of the pace: `Body.skate_pace`, also in `speed_at`, so the server's check of a claim follows; set by `Character.update`), deep snow (snowshoes worn on the feet take `snow_grip` of its slowing off, the item's `snow_walk`, set by `Character.update`), shallow water and a bog (rubber boots take `wade_grip` of `WADE`'s and `MIRE`'s slowing off, the item's `wade_walk`; `Character.fit_worn` sets it, on the client too, so the server's check of a claim follows), a swimming vest (`buoys`: `floats_up`, the body lies `BUOYED` higher in the water) and wind (`weather_pace`,
   `air_drift`), the ground's pace on dry ground (`ground_pace`: the material's `pace`, a trodden path is quicker), pushes (`knock`), trails; on a raft or in a boat (`vessel` — the share of a walking step,
   `Character.vessel_pace`: the oars come with the vessel) the body keeps on the water's surface
   (`DECK` under it), goes only on water where its whole hull fits (`hull`: half the width, half the length along
@@ -65,6 +61,20 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   water's surface under its head in its middle column (`_ghost_floor`), never falls (`Character._fall`)
   and stops at a chunk not made yet (`_ghost_made`); `blocked` says no, so the server takes its claims. Where the body
   stands is held by the owner: on the client the player's node passes its place into `body.step` every frame.
+- Ladders (`_climb`; the cells of a rope hanging from a hook, `Ropes`, are ladders too): the body whose middle is in the
+  cell of a link of `WorldData.ladders`, or above the top link by less than `CLIMB_OVER`, does not fall. The joystick
+  towards the ladder is up and away from it down, at `CLIMB_SPEED`, also aslant, up to `CLIMB_SLANT` times as much
+  across the ladder as along (about 50 degrees); climbing, the body is drawn to the middle of the ladder's cell, or its
+  head, half of it still before the cell, stops against the edge of a hatch's one-cell hole or the lintel of a door the
+  ladder stands behind (2026-12-22). More across is sideways, off the ladder. Above the top link the joystick towards
+  the ladder or sideways takes it out onto the floor there (`_floor_beside`: up only till a step reaches it, with no
+  hop; a ladder's top level with the floor is walked over); away from the ladder too, if it came up by this ladder
+  (`_risen`, till it climbs down or leaves the column) and there is a floor on that side: upstairs a wall may stand
+  behind the ladder. Else away is down, also from the floor a hatch lies in (`FLOOR_OVER` over the top link,
+  `_goes_down`): a body as wide as the hole would walk over it. At the foot on the
+  ground «away» walks off, a jump lets go for `LET_GO`. The server's body climbs by the height the client sent (`climb`,
+  `Player._take_claim`). Tests: `fences_test` (`_test_ladder*`), every ready blueprint's ladders in `plans_test`
+  (`_ladders_barred` of `test_case.gd`), `security_test` `_test_ladder_claims`.
 - Snowdrifts are ground (2026-12-04, the user's pick Б): while the snow shows them (`drift_size` =
   `Drifts.size_for(clock.snow)`, as the terrain shader's `drift_size`) the body stands and walks on them, `_drift` in
   `_collides` and `_ground_top`: a drift holds the feet from its foot up to its top, so a body walks up over a mound
@@ -97,13 +107,23 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   the HUD layer, set every frame at the screen's point above the head, `View.screen_of`, without smoothing)
   and above it a balloon with its chat line (6 s): light, with dark letters and a tail towards the name, so as
   not to confuse it with notices and signs (one's own line hangs so over one's own head, its tail to the head,
-  `_own`); `person_gone` removes it. Players do not walk through each other: each game moves its own body out
+  `_own`); `person_gone` removes it. A figure comes into sight and goes out of it in `SHOW_TIME` 0.5 s, left out dot by
+  dot (`Player.unseen`, the sprite's `fade`); one going out walks on meanwhile (`_leaving`). In the dark the server tells
+  of others only as near as the eye makes them out, and of a mere shape with no name (`Sight`,
+  [network/server.md](../network/server.md) «Strangers in the dark»): no name hangs over it, and a tap finds nobody there;
+  when its name comes (`known_as`: the figure told under a made-up number goes on under the player's own) it fades in over
+  `NAME_TIME` 0.25 s. The name, the balloon and the marks over the head (`Player.marks_off`: notes, the letters of sleep, a
+  gesture's icon, `away`) are hidden too while something drawn stands between the eye and the player, a roof, a wall or
+  the ground (`_hidden`: `ChunkStreamer.covered` for the head and both sides of the chest, so a post or a trunk does not
+  count; looked at every `LOOK_EVERY` 0.2 s, only for those on the screen, and two looks in a row must agree), for they were
+  a way to find people through walls; the leaves of a crown hide them only from `LEAVES_NEAR` 10 cells on. A member of the
+  player's own team keeps the name through everything. Players do not walk through each other: each game moves its own body out
   of the others on foot where it draws them (`parting` → `Body.parting` into the body's `nudge`, from `main.gd`
   before the step): by `PART_RATE` 20 of the overlap a second, at most `PART_MOST` 10 cells a second, round
   `PERSON_RADIUS` 0.4 cells each; one walking into another standing is held off, the other's game sees the
   overlap and steps aside, so walking on shoves them at about half the pace (`body_test` `_test_people`). The
   server only checks the places as for walking. It does not step with a body, the
-  silhouette behind walls — only one's own. The light in another's hand (an item with `light` in their hands
+  silhouette behind walls — only one's own (`Player.silhouette`, off for every other figure). The light in another's hand (an item with `light` in their hands
   from the snapshot) burns as a flame in the place of the sprite's flame (`Effects.torch_flame`), and the
   `OTHER_LIGHTS` (3) nearest to the player also shine like one's own torch (`Sky.lamp_gain`,
   `Effects.torch_off`, two torches farther, for a swimming one shorter), with shadows as one's own torch's
@@ -118,8 +138,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   lighter than the ice, on the clock of prints on ice): pushing, one blade a stride running out to its side; coasting,
   two side by side.
 - Gestures (decision 183): `src/shared/game/gestures.gd` — the list `LIST` (wave, yes, no, point, here, bow,
-  clap, sit: the wheel's words, the animation of `player.yaml`, seconds; «sit» — until movement and with no icon
-  over the head, `icon: false`), `make` (the
+  clap, sit, whistle: the wheel's words, the animation of `player.yaml`, seconds; «sit» — until movement and with no icon
+  over the head, `icon: false`; the whistle — while walking too (`moves`), heard (`sound`), and it calls the player's own
+  animals (`calls`, [yard.md](../wildlife/yard.md) «The whistle»)), `make` (the
   request `gesture`, the name is checked against the list, "" — stop), `now_of` (a gesture ends by time, on
   movement, in water, in a boat, in sleep). A sneeze (`SNEEZE`, a cold's; not in the list, so never asked for) is made by
   the server (`Gestures.sneeze`, not over another gesture, asleep or swimming), goes on while walking (`moves`: the
@@ -153,4 +174,4 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   the hands, two pixels square, out beside the chest, then three pixels in each, met in its middle and
   edged with the skin's deepest shade; turned away only the forearms show. The wheel of gestures —
   `src/client/ui/gesture_wheel.gd` (a button beside the chat in the top row, the key C, digits 1–8 in the
-  wheel).
+  wheel; the ninth, the whistle, has its own key J, which needs no wheel).

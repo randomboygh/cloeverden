@@ -8,6 +8,7 @@
   taper: 0.25
   crook: 1
   roots: [2, 3]
+  bark_marks: [0.5, 0.7, 0.4, 0]
   # branches — how densely the branches of a tier grow on a conifer (1 — as for the spruce, less — sparser).
   branches: 0.6
   crown: [2.6, 4, 5]

@@ -3,6 +3,50 @@ extends "res://tools/shot/shot_acts.gd"
 ## A part of tools/shot.gd (its chain of parts is told there).
 
 
+## `first_day`: the newcomer's line (NextStep) over the game: `seen` the things had, `bag` what the bag holds now, `bed`
+## true: their own bed set down; `done`: this milestone (its title's key) just done, with its tick; `over` true: the last
+## word after them all.
+func _first_day(d: Dictionary) -> void:
+	var line: Control = main.hud.next_step
+	main.settings.values.controls_due = false
+	for knows in [main.host.workshop.knowledge, main.workshop.knowledge]:
+		knows.from_dict({"seen": d.get("seen", []), "events": []})
+	var bag = main.host.player.inventory
+	bag.slots.fill(null)
+	for id: String in d.get("bag", {}):
+		bag.add(id, d.bag[id])
+	bag.changed.emit()
+	for i in 12:
+		await process_frame
+	main.character.respawns = [["[at_your_bed]", main.player.position]] if d.get("bed", false) else []
+	line._left = 1.0
+	line._hold_until = 0
+	line.step = {}
+	line.look_again()
+	for s: Dictionary in load("res://src/client/game/first_day.gd").steps(main):
+		if s.title == d.get("done", ""):
+			line._say_done(s)
+	if d.get("over", false):
+		line._say_over()
+	if d.has("done") or d.has("over"):
+		line._hold_until = Time.get_ticks_msec() + 3600000
+
+
+## `book_hint`: the line of the article needed now (BookHint) over the game, that of event `event` ("hungry"), staying as
+## it is, with its dot on the book's button. (`effects` puts the trouble itself into the state.)
+func _book_hint(event: String) -> void:
+	var line: Control = main.hud.book_hint
+	var article: String = line.article_at(event)
+	main.settings.values.controls_due = false
+	for knows in [main.host.workshop.knowledge, main.workshop.knowledge]:
+		knows.events[event] = true
+	load("res://src/client/ui/book_marks.gd").new(main).renew("g:" + article)
+	main.hud.mark_book()
+	line.tell(load("res://src/shared/content/content.gd").find("guide", article))
+	line._set_in(1.0)
+	line.set_process(false)
+
+
 ## The menus, the body's needs and moods, teams and land.
 func _open_screens(shot: Dictionary) -> void:
 	# `pickup_skip`: the ids marked «Не подбирать» (Settings.pickup_skip), not saved.
@@ -20,7 +64,7 @@ func _open_screens(shot: Dictionary) -> void:
 				c.free()
 		# Its tracks' pictures and its title as the HUD gives them (HudMenus.open_music).
 		var instrument: String = music.get("instrument", "pipe")
-		var win = script.new(instrument, load("res://src/shared/game/music.gd").presets(), main.hud.instrument_pictures())
+		var win = script.new(instrument, load("res://src/shared/game/music.gd").presets(), load("res://src/client/ui/item_icons.gd").of_instruments())
 		var items: Script = load("res://src/shared/content/items.gd")
 		for id: String in items.IDS:
 			if items.get_item(id).get("instrument", "") == instrument:
@@ -70,105 +114,62 @@ func _open_screens(shot: Dictionary) -> void:
 			main.host.player.skills.gain(role, lerpf(reg.need(sk, shot.skills[role]), reg.need(sk, shot.skills[role] + 1), 0.4))
 		for i in 8:
 			await process_frame
+	if shot.has("first_day"):
+		await _first_day(shot.first_day)
+	main.hud.book_hint._gone()
+	if shot.has("book_hint"):
+		_book_hint(shot.book_hint)
+	# `book`: «Книга знаний» open; its `seen` the things had (the knowledge taken anew),
+	# `creatures`/`plants` the animals and plants met, `events` the events lived through,
+	# `tab` the tab shown, `kind` its kind of things, `card` [what, id] the card open, `search` words in its search field.
+	# `album`: the collectible cards had ({id: what is kept of it, Album.PARTS and on}), `wild` the parts that fit any,
+	# `shelf` the shelf shown, `viewer` [id, grade] a card on the whole screen.
+	if shot.has("book"):
+		var b: Dictionary = shot.book
+		# The server's knowledge too, so its next word does not bring the old back.
+		# `creatures`, `plants`: {id: [facts]} met.
+		var known := {"seen": b.get("seen", []), "creatures": b.get("creatures", {}), "plants": b.get("plants", {}),
+			"events": b.get("events", [])}
+		# `known`: the recipes known as saved (none: those a skill's level has not opened
+		# stay shut, decision 202; left out, a save from before the levels).
+		if b.has("known"):
+			known["known"] = b.known
+		main.host.workshop.knowledge.from_dict(known)
+		main.workshop.knowledge.from_dict(known)
+		if b.has("album"):
+			for who in [main.host.player, main.character]:
+				who.album.from_dict({"cards": b.album, "wild": b.get("wild", 0)})
+		# A book left open by the shot before.
+		for c: Node in main.hud.get_children():
+			if c.has_method("open_card"):
+				c.free()
+		var book: Control = main.hud.open_book()
+		await process_frame
+		book.show_tab(b.get("tab", "items"))
+		# `kind`: a kind of things chosen in the «Вещи» tab's column (Items.CATEGORIES).
+		if b.has("kind"):
+			book._kinds.select(b.kind)
+			book.go_kind(b.kind)
+		# `search`: its field shown as a pull of the list does, the words typed.
+		if b.has("search"):
+			book._search.reveal()
+			book._search.text = b.search
+			book._search.changed.emit()
+		if b.has("card"):
+			# "?": the first recipe nearly known.
+			var almost: Dictionary = main.workshop.knowledge.almost()
+			var id: String = b.card[1] if b.card[1] != "?" or almost.is_empty() else almost.keys()[0]
+			book.open_card(b.card[0], id)
+		if b.has("shelf"):
+			book._album.open(b.shelf)
+		if b.has("viewer"):
+			# A third one: put together just now, shown so many seconds after it began (CardMaking).
+			var viewer: Control = main.hud.show_card(b.viewer[0], b.viewer[1], 1 if b.viewer.size() > 2 else 0)
+			for i in roundi(b.viewer[2] * 60.0) if b.viewer.size() > 2 else 0:
+				viewer._making._process(1.0 / 60.0)
+				viewer.stage._process(1.0 / 60.0)
 	if shot.get("menu", false):
 		main.hud.toggle_menu()
-		# `book`: «Книга знаний» open; its `seen` the things had (the knowledge taken anew),
-		# `creatures`/`plants` the animals and plants met, `events` the events lived through,
-		# `tab` the tab shown, `kind` its kind of things, `card` [what, id] the card open, `search` words in its search field.
-		if shot.has("book"):
-			var b: Dictionary = shot.book
-			# The server's knowledge too, so its next word does not bring the old back.
-			# `creatures`, `plants`: {id: [facts]} met.
-			var known := {"seen": b.get("seen", []), "creatures": b.get("creatures", {}), "plants": b.get("plants", {}),
-				"events": b.get("events", [])}
-			# `known`: the recipes known as saved (none: those a skill's level has not opened
-			# stay shut, decision 202; left out, a save from before the levels).
-			if b.has("known"):
-				known["known"] = b.known
-			main.host.workshop.knowledge.from_dict(known)
-			main.workshop.knowledge.from_dict(known)
-			# A book left open by the shot before.
-			for c: Node in main.hud.get_children():
-				if c.has_method("open_card"):
-					c.free()
-			var book: Control = main.hud.open_book()
-			await process_frame
-			book.show_tab(b.get("tab", "items"))
-			# `kind`: a kind of things chosen in the «Вещи» tab's column (Items.CATEGORIES).
-			if b.has("kind"):
-				book._kinds.select(b.kind)
-				book.go_kind(b.kind)
-			# `search`: its field shown as a pull of the list does, the words typed.
-			if b.has("search"):
-				book._search.reveal()
-				book._search.text = b.search
-				book._search.changed.emit()
-			if b.has("card"):
-				# "?": the first recipe one thing short.
-				var almost: Dictionary = main.workshop.knowledge.almost()
-				var id: String = b.card[1] if b.card[1] != "?" or almost.is_empty() else almost.keys()[0]
-				book.open_card(b.card[0], id)
-		# The content editor on kind `editor`, record `record` open when given.
-		# `editor_mod`: an own mod made in a folder of the shots (nothing of the player's).
-		if shot.has("editor"):
-			if shot.has("editor_mod"):
-				ModFiles.extra_dir = "user://shot_content"
-				_remove_dir(ModFiles.extra_dir.path_join(shot.editor_mod))
-				OwnMods.make(shot.editor_mod)
-			var editor: Control = main.hud.open_editor()
-			await process_frame
-			editor._set_kind(editor.KINDS.map(func(k: Array) -> String: return k[0]).find(shot.editor))
-			# `zips`: «Export zip» and «Import zip» shown, as where the system has a file dialog.
-			if shot.get("zips", false):
-				for b: Control in editor._export.get_parent().get_children():
-					b.visible = true
-			if shot.has("record"):
-				editor.open(shot.record)
-			# `copy`: the id typed into «Copy»'s row; `copy_make`: the copy made (and opened).
-			if shot.has("copy"):
-				editor._toggle_copy()
-				editor._copy_field.text = shot.copy
-				if shot.get("copy_make", false):
-					editor.copy_record()
-			# `texts`: the title or description typed in the game's language.
-			for field: String in shot.get("texts", {}):
-				(editor.form.texts[field][1] as LineEdit).text = shot.texts[field]
-				(editor.form.texts[field][1] as LineEdit).text_changed.emit(shot.texts[field])
-			# `edit`: field -> text typed into the form.
-			for field: String in shot.get("edit", {}):
-				var f: Array = editor.form.fields[field]
-				(f[2] as LineEdit).text = shot.edit[field]
-				editor.form._mark(field)
-			if shot.get("edit_check", false):
-				editor.save()
-			# `picture`: [field, a PNG of the game] taken in as if picked on the device.
-			if shot.has("picture"):
-				editor.set_picture(FileAccess.get_file_as_bytes(shot.picture[1]), shot.picture[1].get_file(), shot.picture[0])
-			# `voxel`: the voxel editor opened on that model field, on level `voxel_level`,
-			# with `voxel_paint` ([x, z] each) painted there in amber, turned `voxel_turn`.
-			if shot.has("voxel"):
-				await process_frame
-				var v: Control = editor.edit_model(shot.voxel)
-				await process_frame
-				v._set_level(shot.get("voxel_level", 0))
-				v.set_colour(Color("#e9b44c"))
-				for at: Array in shot.get("voxel_paint", []):
-					v.grid.use(Vector2i(at[0], at[1]), at == shot.voxel_paint[0])
-				v._changed()
-				v.preview.turn_to(shot.get("voxel_turn", 0.6))
-				v.preview._rest = 1000.0
-				# `voxel_save`: «Save» tapped (the model written into the shots' own mod).
-				if shot.get("voxel_save", false):
-					v.save()
-			# `close_ask`: the cross tapped once (with a change not saved it asks a second tap).
-			if shot.get("close_ask", false):
-				editor._close_asked()
-			# `scroll_to`: the form scrolled to that field.
-			if shot.has("scroll_to"):
-				await process_frame
-				await process_frame
-				editor._scroll.ensure_control_visible(editor.form.fields[shot.scroll_to][2])
-			await process_frame
 		if shot.has("page"):
 			# A consent asked by an earlier shot is not answered: it goes.
 			for c in main.hud.get_children():
@@ -186,6 +187,9 @@ func _open_screens(shot: Dictionary) -> void:
 			# «Упрощённый режим» set (`lang` in tools/shot.gd gives the window another language).
 			if shot.has("simple_mode"):
 				main.settings.set_simple_mode(shot.simple_mode)
+			# «Тестирование» as the developer mode has it, with all its tabs (`on_server` sets the mode itself).
+			if shot.page == "test" and not shot.has("on_server"):
+				main.settings.testing_unlocked = true
 			main.hud.open_settings(shot.page)
 			# The window keeps the section shown last: an earlier shot may have left another.
 			if shot.page in ["settings", "test", "analytics", "details"]:
@@ -246,6 +250,15 @@ func _open_screens(shot: Dictionary) -> void:
 				if shot.has("sample"):
 					gallery.open_sample(shot.sample)
 					await process_frame
+				# The test window of the streaks of light (GlintLines).
+				if shot.get("light_window", false):
+					gallery.open_light()
+					await process_frame
+				# The words at the gallery's own controls (Callouts), come in whole.
+				if shot.get("callouts", false):
+					var words: Control = gallery.open_callouts()
+					while words.modulate.a < 1.0:
+						await process_frame
 			# Buttons of the window tapped once, by their vars (a two-tap one turns red).
 			for b: String in shot.get("press", []):
 				(main.hud.settings_menu().get(b) as Button).pressed.emit()
@@ -367,7 +380,7 @@ func _open_screens(shot: Dictionary) -> void:
 		if not near.is_empty() and shot.has("prop_turn"):
 			# Turned first (a bed's head another way, a stool facing elsewhere).
 			var turned: Dictionary = main.session.placed.at(near.cell)
-			main.session.placed._renew(turned, shot.prop_turn, "")
+			main.session.placed._renew(turned, {"turn": shot.prop_turn})
 			for i in 5:
 				await process_frame
 			near = main.placed.at(near.cell)
@@ -496,6 +509,9 @@ func _open_screens(shot: Dictionary) -> void:
 		away_people = shot.get("away", [])
 		people_looks = shot.get("people_looks", [])
 		_fake_team(main, shot.team)
+		# The players hidden by this one (Hidden): [[number, name]…].
+		for h: Array in shot.get("hidden", []):
+			main.hidden.hide(h[0], h[1])
 		# The figures take a few frames to come in.
 		for i in 10:
 			await process_frame
@@ -546,10 +562,19 @@ func _open_screens(shot: Dictionary) -> void:
 		_fake_land(main, shot.land)
 		for i in 6:
 			await process_frame
+		if shot.has("land_home"):
+			# The player's bed in it (`land_home`: the game days they have lived): the land is their home.
+			var t = main.session.territory
+			var by: int = t.claims.values()[0].by
+			t.played[by] = shot.land_home
+			main.session.placed.put("tools:wooden_bed", Vector3i((main.player.position / main.CELL).floor()) + Vector3i(2, 0, -2), {"by": by})
+			var until := Time.get_ticks_msec() + 5000
+			while main.land.home == 0 and Time.get_ticks_msec() < until:
+				await process_frame
 		if shot.get("rights", false):
 			# Others may also gather the harvest here; the land in blue.
-			main.session.territory.set_rights(0, 255 & ~8, 1 | 16)
-			main.session.territory.set_color(0, 1)
+			main.session.territory.set_rights(_number(0), 255 & ~8, 1 | 16)
+			main.session.territory.set_color(_number(0), 1)
 			for i in 6:
 				await process_frame
 			main.hud.toggle_bag()

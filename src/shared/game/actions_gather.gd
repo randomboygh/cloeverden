@@ -12,6 +12,7 @@ const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
+const Choices := preload("res://src/shared/game/choices.gd")
 ## Things lying this close to the one taken (world units) come along with it.
 const PILE := 0.8
 ## Things lying this close to the feet (world units) are taken by themselves.
@@ -38,12 +39,15 @@ const SHAKEN_WAIT_MS := 1500
 var _settling := {}
 ## The beehives, whose bees pollinate the beds and fruit trees round them (Hives.pollen_at); null for none.
 var hives
-## What is taken by themselves (the setting «Автоподбор»): everything, only things the
-## bag already has, only food, nothing. The sack of a death is taken in all but the last.
-enum { PICKUP_ALL, PICKUP_KNOWN, PICKUP_FOOD, PICKUP_NONE }
-## At most so many ids a player marks «Не подбирать», each at most PICKUP_SKIP_ID long (what a request may carry).
-const PICKUP_SKIP_MAX := 64
-const PICKUP_SKIP_ID := 96
+## The yard, which keeps the tame animals (Yard: fed and stroked by ActionsTame); null for none.
+var yard
+## What is taken by themselves and how many ids are marked «Не подбирать» (Choices).
+const PICKUP_ALL := Choices.PICKUP_ALL
+const PICKUP_KNOWN := Choices.PICKUP_KNOWN
+const PICKUP_FOOD := Choices.PICKUP_FOOD
+const PICKUP_NONE := Choices.PICKUP_NONE
+const PICKUP_SKIP_MAX := Choices.PICKUP_SKIP_MAX
+const PICKUP_SKIP_ID := Choices.PICKUP_SKIP_ID
 ## Berries and branches knocked off a bush land this far from it at most (world units).
 const SCATTER := 0.45
 ## What the action button gathers first (see front_choice): food, then seeds, then the
@@ -119,14 +123,20 @@ func chop(who, cell: Vector3i, power := 0) -> Dictionary:
 	if power <= 0 and not Tools.can_chop(t):
 		who.nag("tool", "[trees_are_chopped_with_an]")
 		return {}
-	if not _is_trunk(cell) or not _may(who, cell, "harvest") or not who.act("chop", "chop"):
+	if not _is_trunk(cell):
 		return {}
-	who.use_tool()
+	var struck: int = power if power > 0 else t.power
 	var col := Vector2i(cell.x, cell.z)
 	var s: Dictionary = Trees.SPECIES[world.trees[col]]
+	if too_hard(cell, struck):
+		who.nag("tool", Lang.line("[needs_this_or_better]", [s.title, Items.title(Tools.least_of("axe", int(s.hardness)))]))
+		return {}
+	if not _may(who, cell, "harvest") or not who.act("chop", "chop"):
+		return {}
+	who.use_tool()
 	# The axe decides the blow (its power against the tree's `hits`); the skill of chopping
 	# paces the swing, spares the stamina and now and then leaves one log more (fell).
-	var blow := _blow(who, "chop", power if power > 0 else t.power)
+	var blow := _blow(who, "chop", struck)
 	if not chops.has(col) and chops.size() >= CHOPS_KEPT:
 		_forget_chops()
 	chops[col] = chops.get(col, 0) + blow
@@ -142,6 +152,13 @@ func chop(who, cell: Vector3i, power := 0) -> Dictionary:
 	# The client feels it hit the ground (Vibration "tree").
 	done.felled = fell(who, cell)
 	return done
+
+
+## Whether the tree whose trunk holds `cell` is too hard for a blow of `power` (its species' `hardness`: nothing under
+## an iron axe takes mahogany, its stump and its wood lying in the forest either); a young tree is soft to any axe.
+func too_hard(cell: Vector3i, power: int) -> bool:
+	var i: int = world.trees.get(Vector2i(cell.x, cell.z), -1)
+	return i >= 0 and power < int(Trees.SPECIES[i].hardness) and not young_tree(cell)
 
 
 ## Whether the trunk holding `cell` is a young tree (a planted sapling grown small, see
@@ -167,7 +184,7 @@ func fell(who, cell: Vector3i) -> bool:
 	var young := young_tree(cell)
 	var q := _got(who, "chop")
 	var fruit := tree_fruits_left(Vector2i(cell.x, cell.z), Trees.SPECIES[tree]) if tree >= 0 and not young else 0
-	var gone: Array[Vector3i] = Felling.fell(world, cell, away, young, q, fruit, _seed_luck(who))
+	var gone: Array[Vector3i] = Felling.fell(world, cell, away, young, q, fruit, _seed_luck(who), who.finds.found)
 	if gone.is_empty():
 		return false
 	who.note("trees")
@@ -327,7 +344,7 @@ func pick_up_near(who, mode := PICKUP_ALL, past_limit := false, skip: Array = []
 				if d[0] == Items.SACK:
 					# A sack nothing of which fits is left lying, or each pickup would take it
 					# and put it back (and the client redraw the chunk's drops).
-					if not _sack_fits(who.inventory, d[3]):
+					if not _sack_fits(who, d) or not may_take_sack(who, d):
 						continue
 				else:
 					var id: String = Items.get_item(d[0]).get("id", d[0])
@@ -350,12 +367,46 @@ func pick_up_near(who, mode := PICKUP_ALL, past_limit := false, skip: Array = []
 				drops_changed.emit(key)
 
 
-## Whether anything of sack `things` (its stacks) has room in bag `inv`.
-static func _sack_fits(inv, things: Array) -> bool:
-	for t: Array in things:
-		if inv.room_for(str(t[0])) > 0:
+## Whether `who` may take death's sack `d` (backlog 2р item 2): its owner and their team
+## always; the others not in its first Character.SACK_SAFE seconds (its grave's `safe`, in
+## game days), then not in land of the owner's or their team's, by the land's rights
+## («chests», Territory) in another's, and anywhere out of every claim. A sack of an old save
+## (no `by`) is anyone's. When kept from them and `tell`, `who` hears why.
+func may_take_sack(who, d: Array, tell := false) -> bool:
+	var g := _grave(d)
+	var by: int = int(g.get("by", 0))
+	var id: Variant = who.get("id")
+	var me: int = id if id is int else 0
+	if by == 0 or me == by or territory != null and territory.teams != null and territory.teams.together(by, me):
+		return true
+	var safe: bool = clock != null and float(g.get("safe", 0.0)) > clock.now()
+	if not safe and territory != null:
+		var cell := Vector3i(floori(d[1].x / CELL), floori(d[1].y / CELL + 0.01), floori(d[1].z / CELL))
+		var claim: Dictionary = territory.claim_at(cell)
+		safe = not claim.is_empty() and (territory.with(claim, by) or not territory.allowed(claim, me, "chests"))
+	if safe and tell:
+		who.nag("sack_kept", "[this_sack_is_kept_for_its]")
+	return not safe
+
+
+## Whether anything of sack `d` has room in the bag of `who`, or on them (_worn_in).
+static func _sack_fits(who, d: Array) -> bool:
+	var worn := _worn_in(who, d)
+	for t: Array in d[3]:
+		var id := str(t[0])
+		if who.inventory.room_for(id) > 0 or worn.has(id) and not who.inventory.gear.has(Items.wear_on(id)):
 			return true
 	return false
+
+
+## The items `who` wore when they fell where sack `d` lies (Character.die, the rule «all»; its grave's `worn`):
+## taken back, they go straight onto their body. [] for another player's sack.
+static func _worn_in(who, d: Array) -> Array:
+	var g := _grave(d)
+	var id: Variant = who.get("id")
+	if not g.get("worn") is Array or int(g.get("by", 0)) not in [0, id if id is int else 0]:
+		return []
+	return g.worn.map(func(w: Variant) -> String: return Items.canon(str(w)))
 
 
 ## Whether things of `id` are taken by themselves in pickup `mode`.
@@ -389,11 +440,12 @@ static func _grave(d: Array) -> Dictionary:
 ## The sacks of deaths whose day (the fifth of a drop, Character.SACK_DAYS) is past by
 ## `now` (Clock.now) are gone from the ground with what they hold, in the chunks the
 ## world holds (one forgotten keeps its sack until it is made again); the maps of
-## `players` no longer mark them. Returns where each lay and who died there, [[position
-## (world units), Character.grave_of or {}]…]: a cross stands there (Session, Placed.put_grave).
+## `players` no longer mark them. Returns where each lay, who died there and whose it was, [[position
+## (world units), Character.grave_of or {}, the player's number or 0]…]: a cross stands there (Session, Placed.put_grave).
 ## The bodies of beasts left by hunters with such a day (Wildlife._leave_body) rot away then too,
-## and the sea takes back what a storm washed up (wash_up).
-func expire_sacks(now: float, players: Array) -> Array:
+## and the sea takes back what a storm washed up (wash_up). The sacks still lying are put into `lying`,
+## [where, its day] each (Sacks.look_round).
+func expire_sacks(now: float, players: Array, lying := []) -> Array:
 	var out := []
 	# Only the chunks that hold such things (WorldData.timed), not every thing lying (audit SIM-102).
 	for key: Vector2i in world.timed.keys():
@@ -404,12 +456,19 @@ func expire_sacks(now: float, players: Array) -> Array:
 			var d: Array = list[i]
 			if d.size() > 4 and (d[4] is float or d[4] is int) and d[4] > now:
 				left = true
+				if d[0] == Items.SACK:
+					lying.append([d[1], float(d[4])])
 				continue
 			if d[0] == Items.SACK and d.size() > 4 and (d[4] is float or d[4] is int) and d[4] <= now:
 				world.take_drop(key, i)
 				for who in players:
 					_forget_sack(who, d[1])
-				out.append([d[1], _grave(d)])
+				# Whose the sack was, its time kept and what they wore are not in what the cross says (Character.die).
+				var grave := _grave(d).duplicate()
+				var by := int(grave.get("by", 0))
+				for k: String in ["by", "safe", "worn"]:
+					grave.erase(k)
+				out.append([d[1], grave, by])
 				gone = true
 			elif (is_body(d) or washed(d)) and d.size() > 4 and (d[4] is float or d[4] is int) and d[4] <= now:
 				# A hunter's kill rotted away (Wildlife.ROT_DAYS), or the sea took back what a
@@ -449,9 +508,14 @@ func pick_up(who, key: Vector2i, i: int) -> bool:
 		return false
 	var near: Array[int] = []
 	for j in list.size():
-		# A note lying by the thing tapped stays: it is taken only by a tap of its own.
+		# A note lying by the thing tapped stays: it is taken only by a tap of its own; a sack
+		# kept from `who` too (may_take_sack), with a word when it was the one tapped.
+		if list[j][0] == Items.SACK and not may_take_sack(who, list[j], j == i):
+			continue
 		if j == i or list[j][1].distance_to(at) <= PILE and not Notes.is_note(str(list[j][0])):
 			near.append(j)
+	if near.is_empty():
+		return false
 	# The last index first, so the others stay right while things go.
 	near.reverse()
 	var took := false
@@ -477,11 +541,17 @@ func _take(who, d: Array, most := -1, tap := true) -> Array:
 	if d[0] == Items.SACK:
 		var rest := []
 		var moved := false
+		var worn := _worn_in(who, d)
 		for s: Array in d[3]:
+			if worn.has(s[0]) and who.inventory.put_on(s):
+				moved = true
+				continue
 			var got: int = who.inventory.add(s[0], s[1], s[2] if s.size() > 2 else 0, Inventory.held(s), Inventory.quality(s), Inventory.text_of(s))
 			moved = moved or got > 0
 			if got < s[1]:
 				rest.append([s[0], s[1] - got] + s.slice(2))
+		if moved and fights != null:
+			fights.took_from(who, int(_grave(d).get("by", 0)))
 		if rest.is_empty():
 			who.say("[things_taken_from_the_sack]")
 		elif moved:
@@ -501,6 +571,9 @@ func _take(who, d: Array, most := -1, tap := true) -> Array:
 	var text: String = str(d[3].get("text", "")).left(Inventory.TEXT_MOST) if d.size() > 3 and d[3] is Dictionary else ""
 	var id: String = Items.get_item(d[0]).get("id", d[0])
 	var got: int = who.give(id, n if most < 0 else mini(n, most), worn, q, text)
+	if got > 0 and washed(d) and float(Items.get_item(id).get("washes_up", 0.0)) > 0.0:
+		# A gift of the sea picked up on the shore.
+		did.emit(who, "found", id)
 	if got >= n:
 		return []
 	if got <= 0:

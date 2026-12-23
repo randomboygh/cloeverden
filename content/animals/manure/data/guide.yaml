@@ -1,0 +1,8 @@
+# The knowledge book's article on droppings: where they lie and what they are good for (fields as for the core's
+# guide.yaml). It opens with the first station set down, as the article on hens does.
+- id: manure
+  title: "[animals.guide.manure]"
+  description: "[animals.guide.manure.about]"
+  order: 44
+  opens: station
+  item: manure

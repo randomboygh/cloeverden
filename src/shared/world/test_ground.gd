@@ -23,7 +23,7 @@ extends "res://src/shared/world/world_gen.gd"
 ##   materials  x 16..48,   z -10..10   strips of every top, 4 cells deep
 ##   hut        x 50..58,   z -4..4     plank walls with a door, a stone roof
 ##   pond       x -44..-14, z 14..38    water 1, 2, 3 and 5 cells deep over sand
-##   plants     x 147..275, z -88..-6   every loaded plant alone in a pen of its own walled with
+##   plants     x 147..307, z -88..-6   every loaded plant alone in a pen of its own walled with
 ##                                      a cell of brick, west to east in load order: the trees
 ##                                      (pens of 15 cells, GARDEN_TREE, so no crown reaches the next;
 ##                                      a row wraps at GARDEN_EAST), the bushes (7 cells) south
@@ -104,8 +104,9 @@ const GARDEN_Z := -88
 const GARDEN_TREE := 15
 const GARDEN_BUSH := 7
 const GARDEN_PLANT := 4
-## The garden's rows end here: eight pens of trees in a row.
-const GARDEN_EAST := 276
+## The garden's rows end here: ten pens of trees in a row, so three rows of them are enough for
+## thirty species: a row more would push the ground plants into the zoo (TestShowcase, z 0 on).
+const GARDEN_EAST := 307
 ## The biome plots: BIOME_PLOT cells square, BIOME_GAP cells of meadow between them,
 ## BIOME_PER_ROW in a row east from BIOME_X, the rows south from BIOME_Z. The pool of a
 ## plot is BIOME_POOL cells square in its south-east corner, BIOME_GAP from the edges.
@@ -789,7 +790,7 @@ func _descents(x: int, z: int, out: Array) -> void:
 		out.append([f + 1, f + DESCENT_HIGH, Mat.AIR, WorldData.WILD])
 
 
-## The house in column x, z (see HOUSE): floors, walls with their openings, the roof.
+## The house in column x, z (see HOUSE): floors, walls with their openings, the stairs, the roof.
 func _house(x: int, z: int, out: Array) -> void:
 	var r := HOUSE
 	if x < r.position.x - 1 or x > r.end.x or z < r.position.y - 1 or z > r.end.y:
@@ -820,6 +821,9 @@ func _house(x: int, z: int, out: Array) -> void:
 						open = open or (x == w[0] and z == w[1] and y == f + 2)
 				if not open:
 					out.append([y, y, brick, 0])
+		var step := HOUSE_STAIRS.y - z
+		if x == HOUSE_STAIRS.x and step >= 0 and step < HOUSE_STOREY:
+			out.append([g + 1 + step, g + 1 + step, _block("log_wall"), 0, WorldData.FORM_STAIRS])
 	# The roof: from over the upper walls, a cell out round them, in a cell a level from
 	# the north and the south.
 	var base := g + floors * HOUSE_STOREY
@@ -935,7 +939,7 @@ func plan_drops() -> Array:
 ## The things placed in the test world (Placed.put_plan): [item, north-west cell, turn, the
 ## seconds a fire has to burn when it has fuel]; in
 ## the camp chests, workbenches and kilns on a row, then a row of campfires, lit; in the
-## house the door, the windows, the stairs, furniture and lanterns (the plan's
+## house the door, the windows, furniture and lanterns (the plan's
 ## house_things and house_openings: [item, x, z, turn, level over the floor, cells along
 ## the wall, cells high]; the turn 0 in the walls along x, 1 along z, the thing's
 ## north-west cell then as many cells west as it is wide, less one: it stands in the east
@@ -950,15 +954,13 @@ func plan_things() -> Array:
 		i += 1
 	for x in range(CAMP.position.x, CAMP.end.x - 1, 4):
 		out.append(["core:campfire", Vector3i(x, ground + 1, CAMP.position.y + 15)])
-	# The house: its door, windows, stairs, furniture and lanterns.
+	# The house: its door, windows, furniture and lanterns.
 	var things: Array = listed("house_things").duplicate()
 	for w: Array in HOUSE_WINDOWS:
 		things.append([thing("window"), w[0], w[1], w[2], 1, 2])
 	for o: Array in listed("house_openings"):
 		var west: int = o[1] - (o[5] - 1 if o[3] == 1 else 0)
 		things.append([o[0], west, o[2], o[3], 0, o[4]])
-	for s in HOUSE_STOREY:
-		things.append([thing("stairs"), HOUSE_STAIRS.x, HOUSE_STAIRS.y - s, 0, 0, 1 + s])
 	for t: Array in things:
 		if Items.has(t[0]):
 			var y: int = ground + t[4] * HOUSE_STOREY + (t[5] if t.size() > 5 else 1)
@@ -966,6 +968,15 @@ func plan_things() -> Array:
 			var fuel: float = Items.get_item(t[0]).get("fuel_max", 0.0)
 			out.append([t[0], Vector3i(t[1], y, t[2]), t[3]] + ([fuel] if fuel > 0.0 else []))
 	return out
+
+
+## The stairs the plan had as things before the houses' steps were blocks (2026-12-22): [the thing, the columns they
+## stood on (Vector2i -> anything)], for a world saved then (Session.still_set).
+func old_stairs() -> Array:
+	var columns := {}
+	for s in HOUSE_STOREY:
+		columns[HOUSE_STAIRS - Vector2i(0, s)] = true
+	return [thing("old_stairs"), columns]
 
 
 ## The bushes of the plan: [x, z, type].

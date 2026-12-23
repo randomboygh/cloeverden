@@ -28,5 +28,7 @@
   calls: fox
   alarm: fox
   health: 5
+  # Comes by night for a hen asleep in the open (Yard).
+  raids: true
   coat: fur
   carcass: small_carcass

@@ -24,6 +24,10 @@ const SCAVENGE := 0.4
 const GNAWED := 0.5
 ## How near a body an eater eats, past its own body's half width (world units).
 const EAT_REACH := 0.6
+## Seconds a beast come by night runs on with the prey it took (Animal.raid, Yard), and the most such prey weighs, a share
+## of the beast's own mass: a heavier one it kills and eats where it lay.
+const CARRIES_OFF := 8.0
+const CARRIES := 0.5
 ## The days a hunter's kill lies before it rots away (the drop's day, see add_drop).
 const ROT_DAYS := 3.0
 ## Seconds between the looks for bodies taken or gone (see _step_bodies).
@@ -89,28 +93,59 @@ func _catch(a: Animal, spec: Dictionary) -> void:
 		super._catch(a, spec)
 		return
 	var prey := a.prey
+	if prey == a.raid and carries_off(spec, prey):
+		# Off with it, eaten elsewhere (Yard): no body.
+		_remove(prey)
+		a.prey = null
+		a.raid = null
+		a.hunger = 0.0
+		a.hurt = CARRIES_OFF
+		a.hurt_from = prey.pos
+		a.think = 0.0
+		carried_off.emit(a, prey)
+		return
 	var body := _leave_body(prey, spec)
 	if body.is_empty():
 		super._catch(a, spec)
 		return
+	var raided := prey == a.raid
 	_remove(prey)
 	a.prey = null
+	a.raid = null
 	_start_meal(a, body)
+	if raided:
+		# Too big to carry: it eats where it killed it.
+		carried_off.emit(a, prey)
+
+
+## Whether a beast of species `by` come by night for `prey` carries it off (CARRIES).
+static func carries_off(by: Dictionary, prey: Animal) -> bool:
+	return AiRules.SPECIES[prey.kind].mass <= by.mass * CARRIES
 
 
 ## Leaves the body of `prey` killed by a hunter of species `by`, [] when it is eaten
 ## whole instead (see _catch).
 func _leave_body(prey: Animal, by: Dictionary) -> Array:
 	var ps: Dictionary = AiRules.SPECIES[prey.kind]
-	if prey.aloft() or int(ps.get("death", 0)) <= 0 or ps.carcass == "" or not Items.has(ps.carcass) \
-			or ps.mass <= by.mass * WHOLE:
+	return [] if prey.aloft() or ps.mass <= by.mass * WHOLE else _lay_down(prey)
+
+
+## Animal `a` dies where it stands by no one's hand (a kept one starved, Yard): its body lies there, when its species
+## leaves one and its land is in memory.
+func die(a: Animal) -> void:
+	_lay_down(a)
+	_remove(a)
+
+
+## The body of animal `prey` left where it stands ([chunk key, the drop], see bodies), [] for a species that leaves none
+## (no `death` frames to lie on, no `carcass`).
+func _lay_down(prey: Animal) -> Array:
+	var ps: Dictionary = AiRules.SPECIES[prey.kind]
+	if int(ps.get("death", 0)) <= 0 or ps.carcass == "" or not Items.has(ps.carcass):
 		return []
-	var data := {"n": 1, "body": prey.kind}
-	if prey.tint != 0:
-		data.tint = prey.tint
 	var way: Vector2 = prey.vel if prey.vel.length() > 0.1 else Vector2(prey.facing, 0.0)
 	var until: float = clock.now() + ROT_DAYS if clock != null else -1.0
-	var d: Array = world.add_drop(ps.carcass, prey.pos, way.angle(), data, until)
+	var d: Array = world.add_drop(ps.carcass, prey.pos, way.angle(), body_data(prey), until)
 	if d.is_empty():
 		return []
 	var key := WorldData.chunk_key(floori(prey.pos.x / CELL), floori(prey.pos.z / CELL))

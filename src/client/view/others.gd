@@ -4,8 +4,13 @@ extends Node3D
 ## the works it does), drawn between the server's snapshots of it (Protocol.PEOPLE, 20
 ## a second over a socket) DELAY seconds behind them, so it walks smoothly, and its
 ## name over its head. One the server stops telling of (PERSON_GONE: out of the zone or
-## the world) goes; a member of the player's team has the name in the team's colour
-## (the entry's last field). A line one says in the chat (HEARD) hangs over the name SAY_TIME
+## the world, into the dark) goes; a member of the player's team has the name in the team's colour
+## (the entry's last field). A figure comes into sight and goes out of it in SHOW_TIME seconds (dissolved by a dither,
+## Player.unseen), one going out still walking on. In the dark the server tells of others only as near as they can be made
+## out (Sight, decision 244), and of one who is but a shape without a name: no name hangs over it, nor is there one to
+## tap. A name, the balloon and the marks over the head do not show either while something drawn hides the player from
+## the eye, a roof, a wall, the ground (_hidden; the leaves of a crown only past LEAVES_NEAR), but for the player's own
+## team: they were a way to find people through walls. A line one says in the chat (HEARD) hangs over the name SAY_TIME
 ## seconds in a balloon; a line the player says hangs so over their own head (no name
 ## there: the balloon's tail points at the head). The name and the balloon are the interface's own letters (like
 ## the signs' text, SignLabels), on a layer under the rest of it, put at the head's place
@@ -22,6 +27,7 @@ const PlayerScript := preload("res://src/client/view/player.gd")
 const Figure := preload("res://src/client/view/figure.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
+const SpriteOutline := preload("res://src/client/view/sprite_outline.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
@@ -43,8 +49,29 @@ const NAME_SIZE := 8
 const NAME_OVER := 0.275
 ## How near a tap's ray passes a figure to pick it, in world units.
 const PICK_REACH := 0.4
+## Seconds a figure takes to come into sight and to go out of it (the user's pick 2026-12-22), and a name to come and go
+## where its player steps from behind something, or is known now and was a shape before.
+const SHOW_TIME := 0.5
+const NAME_TIME := 0.25
+## Seconds between two looks at whether something hides a player on the screen (or within SCREEN_EDGE interface pixels
+## of it); two in a row must find so before the name goes: a post walked past does not make it blink.
+const LOOK_EVERY := 0.2
+const SCREEN_EDGE := 100.0
+## Within how many cells of the player the leaves of a crown hide no name.
+const LEAVES_NEAR := 10.0
+## Where the eye looks for one: at the head and at either side of the chest (world units over the feet and off the
+## body's middle), so a trunk or a post no wider than the body does not hide them.
+const HEAD := Body.HEIGHT * CELL * 0.9
+const CHEST := Body.HEIGHT * CELL * 0.55
+const CHEST_SIDE := 0.55 * CELL
+## One gone out of sight walks on as fast as they went, when the server told of a step within this many seconds before,
+## at most this fast (world units a second).
+const STEP_LATELY := 0.25
+const FASTEST := 6.0
 ## UI pixels between the clock and the time under a name (Presence).
 const CLOCK_GAP := 2.0
+## Between the marks before a name (the shield, Protocol.SAFE; the sign of a hidden player, Hidden) and the name.
+const MARK_GAP := 2.0
 ## Seconds a line said shows over the head, and how wide its balloon wraps (UI px).
 const SAY_TIME := 6.0
 const SAY_WIDTH := 150
@@ -52,6 +79,8 @@ const SAY_WIDTH := 150
 ## dark panels of the notices and the signs, drawn in whole pixels as they are
 ## (UiStyle.balloon).
 const BALLOON := Color("#f3e7cc")
+## The name of one the player hid.
+const HUSHED := Color("#b4b0a8")
 const BALLOON_INK := Color("#2a1d12")
 ## How many of the others' lights in hand light the world at once, the nearest the
 ## player's: each is one more omni light on the meshes round it (at most 32 in all).
@@ -78,8 +107,21 @@ var perf
 ## "two": a light in each hand, "flames": the flames of the lights in their hands,
 ## made the first time they hold one, "flicker": their light's flicker now,
 ## "print_at": where their last boot print is, "left": the foot that made it,
-## "col": the column their feet were last in (for the snow's trail)}
+## "col": the column their feet were last in (for the snow's trail),
+## "born": the second they came into sight, "gone": the second they went out of it (INF: they are in it), by which the
+## figure shows (_shown),
+## "told": why they do not look at the game and since when, as last told,
+## "mate": of the player's own team, "safe": nobody may hit them now (Protocol.SAFE), told by "shield" before the name and
+## by "contour", the blue line round the figure (null while there is none),
+## "hushed": the player hid them (Hidden), told by a paler name and "hush", the sign before it,
+## "known": the player knows their name now (not a shape in the dark),
+## "behind": how many looks in a row found something hiding them, "look_at": the second of the next one,
+## "name": how much of the name shows, 0..1}
 var people := {}
+## Those gone out of sight whose figures are not gone yet, as in `people`.
+var _leaving: Array[Dictionary] = []
+## The second the names were last placed at.
+var _placed_at := 0.0
 var _flicker_clock := 0.0
 ## Some light in the others' hands was handed to Effects.other_torches (taken back once nobody is shown).
 var _torches_told := false
@@ -101,35 +143,51 @@ func _init(g = null) -> void:
 func take_people(list: Array) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	for e in list:
-		if not e is Array or not e.size() in [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26] or not e[0] is int or not e[2] is Vector3 or not e[3] is Vector2i \
+		if not e is Array or not e.size() in [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27] or not e[0] is int or not e[2] is Vector3 or not e[3] is Vector2i \
 				or not e[4] is Array or e[4].size() != 2:
 			continue
 		var id: int = e[0]
 		var one: Dictionary = people.get(id, {})
 		if one.is_empty():
 			one = _make(e[2])
+			one.born = now
 			people[id] = one
 		one.snaps.append([now, e])
 		while one.snaps.size() > KEPT:
 			one.snaps.pop_front()
-		if one.label.text != str(e[1]):
+		# One who is but a shape now keeps the name they had while it goes (_place_label).
+		one.known = str(e[1]) != ""
+		if one.known and one.label.text != str(e[1]):
 			one.label.text = str(e[1])
-		one.label.modulate = UiStyle.TEAM if e.size() > 14 and e[14] == true else Color.WHITE
+		one.mate = e.size() > 14 and e[14] == true
+		# One of the team is never hit by the player anyway.
+		one.safe = not one.mate and e.size() > 26 and e[26] == true
 		_take_presence(one, e)
 
 
+## The shape shown as number `was` is player `id` (Protocol.PERSON's last field): the same figure goes on as theirs.
+func known_as(was: int, id: int) -> void:
+	if people.has(id):
+		take_gone(was)
+	elif people.has(was):
+		people[id] = people[was]
+		people.erase(was)
+
+
 ## Whether the player of entry `e` looks at the game (its last fields, Presence): their
-## figure shows it, from the moment the server says on this device's clock.
+## figure shows it, from the moment the server says on this device's clock (0: it does not say, of a shape in the dark).
 func _take_presence(one: Dictionary, e: Array) -> void:
 	var why: String = e[22] if e.size() > 23 and e[22] is String and e[22] in Presence.STATES else ""
 	var f = one.figure
-	if why == f.away:
+	var told := [why, float(e[23]) if why != "" and (e[23] is float or e[23] is int) else 0.0]
+	if told == one.told:
 		return
+	one.told = told
 	var now := Time.get_ticks_usec() / 1000000.0
 	var since := now
 	var clock = game.get("instruments").clock if game != null and game.get("instruments") != null else null
-	if why != "" and clock != null and e[23] is float:
-		var local: float = clock.local_of(e[23])
+	if told[1] != 0.0 and clock != null:
+		var local: float = clock.local_of(told[1])
 		if not is_nan(local):
 			since = minf(local, now)
 	f.set_away(why, since)
@@ -150,25 +208,45 @@ func parting(at: Vector3, delta: float) -> Vector2:
 	return Body.parting(at, near, delta)
 
 
+## The server tells of player `id` no more: their light goes out at once, the figure as it came (_shown).
 func take_gone(id: int) -> void:
 	var one: Dictionary = people.get(id, {})
 	if one.is_empty():
 		return
 	people.erase(id)
+	var now := Time.get_ticks_msec() / 1000.0
+	one.gone = now - (1.0 - _shown(one, now)) * SHOW_TIME
+	one.figure.torch.visible = false
+	for flame: CPUParticles3D in one.flames:
+		flame.emitting = false
+	_leaving.append(one)
+
+
+## How much of `one` is in sight at `now` (seconds), 0..1: all of it SHOW_TIME seconds after it came, nothing as long
+## after it went.
+static func _shown(one: Dictionary, now: float) -> float:
+	var came := clampf((now - float(one.born)) / SHOW_TIME, 0.0, 1.0)
+	return came if one.gone == INF else clampf(1.0 - (now - float(one.gone)) / SHOW_TIME, 0.0, came)
+
+
+static func _free(one: Dictionary) -> void:
 	one.figure.queue_free()
 	one.label.queue_free()
 	one.time.queue_free()
 	one.clock.queue_free()
+	one.shield.queue_free()
+	one.hush.queue_free()
 	one.line.queue_free()
 	for flame: CPUParticles3D in one.flames:
 		flame.queue_free()
 
 
 func _exit_tree() -> void:
-	for one: Dictionary in people.values():
+	for one: Dictionary in people.values() + _leaving:
 		for flame: CPUParticles3D in one.flames:
 			flame.queue_free()
 		one.flames = []
+	_leaving.clear()
 	_own = {}
 	if _layer != null:
 		_layer.queue_free()
@@ -183,7 +261,9 @@ func speak(id: int, text: String) -> void:
 		if _own.is_empty():
 			_own = _make_line()
 		one = _own
-	if one.is_empty():
+	# A shape in the dark is told of under another number, and one no more than that now keeps silent too: the line is in
+	# the chat.
+	if one.is_empty() or one.has("known") and not one.known:
 		return
 	var said: Label = one.said
 	text = Lang.written(text)
@@ -196,12 +276,15 @@ func speak(id: int, text: String) -> void:
 
 
 ## The player whose figure the view ray from `origin` along `dir` (world units) passes
-## nearest, within PICK_REACH of their body's middle line: [id, name], [] for none.
+## nearest, within PICK_REACH of their body's middle line: [id, name], [] for none; not one whose name does not show
+## (_named): a shape in the dark, one behind a wall.
 func person_at(origin: Vector3, dir: Vector3) -> Array:
 	var best := PICK_REACH
 	var out := []
 	var d := dir.normalized()
 	for id in people:
+		if not _named(people[id]):
+			continue
 		var f = people[id].figure
 		var feet: Vector3 = f.position
 		# The ray's point nearest the line of the body, the body's point nearest it.
@@ -224,7 +307,8 @@ func _make(at: Vector3) -> Dictionary:
 	# Their body on the world, for the stumps they stand on (Player.place_sprite).
 	f.body.world = game.world
 	add_child(f)
-	# The silhouette behind walls, the stencil and the torch are the player's own.
+	# The silhouette behind walls is the player's own.
+	f.silhouette = false
 	f.xray.visible = false
 	# The icon of a gesture over the name.
 	f.gesture_icon_high = NAME_OVER + float(NAME_SIZE + 4) / PixelView.PIXELS_PER_UNIT
@@ -257,11 +341,24 @@ func _make(at: Vector3) -> Dictionary:
 	clock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clock.visible = false
 	_layer_made().add_child(clock)
+	# Before the name, a shield: nobody may hit them now (a newcomer, one just back to life).
+	var shield := TextureRect.new()
+	shield.texture = UiStyle.outlined(UiStyle.icon("shield"))
+	shield.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shield.visible = false
+	_layer_made().add_child(shield)
+	# So is a crossed-out line of chat: the player hid them.
+	var hush := TextureRect.new()
+	hush.texture = UiStyle.outlined(UiStyle.icon("hidden"))
+	hush.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hush.visible = false
+	_layer_made().add_child(hush)
 	var out := _make_line()
-	out.merge({"figure": f, "label": label, "time": time, "clock": clock, "minutes": -1, "head": at,
+	out.merge({"figure": f, "label": label, "time": time, "clock": clock, "shield": shield, "hush": hush, "minutes": -1, "head": at,
 		"snaps": [], "work_n": -1, "hands": "", "gear": "", "light": "", "worn": "", "two": false,
 		"flames": [], "flicker": 1.0, "print_at": at, "left": false,
-		"col": Vector2i(floori(at.x / CELL), floori(at.z / CELL))})
+		"col": Vector2i(floori(at.x / CELL), floori(at.z / CELL)), "born": -INF, "gone": INF, "told": ["", 0.0],
+		"mate": false, "safe": false, "hushed": false, "contour": null, "known": false, "behind": 0, "look_at": -INF, "name": 0.0})
 	return out
 
 
@@ -312,29 +409,93 @@ func _place_labels() -> void:
 		return
 	var t := _layer.get_global_transform()
 	var now := Time.get_ticks_msec() / 1000.0
-	for id in people:
-		var one: Dictionary = people[id]
-		var label: Label = one.label
-		label.reset_size()
-		var at: Vector2 = (game.view.screen_of(one.head) - t.origin) / t.get_scale()
-		label.position = (at - Vector2(label.size.x * 0.5, label.size.y)).floor()
-		if _time_shown(one):
-			# The name goes up over the time away.
-			# The clock and the time in a row under it, the row's middle under the name's.
-			var time: Label = one.time
-			var clock: TextureRect = one.clock
-			time.reset_size()
-			clock.reset_size()
-			var wide := clock.size.x + CLOCK_GAP + time.size.x
-			time.position = (at - Vector2(wide * 0.5 - clock.size.x - CLOCK_GAP, time.size.y)).floor()
-			clock.position = Vector2(floorf(at.x - wide * 0.5), floorf(at.y - time.size.y * 0.5 - clock.size.y * 0.5))
-			label.position.y -= time.size.y
-		_place_line(one, at.x, label.position.y, now)
+	var passed := now - _placed_at
+	_placed_at = now
+	for one: Dictionary in people.values() + _leaving:
+		_place_label(one, (game.view.screen_of(one.head) - t.origin) / t.get_scale(), now, passed)
 	# The player's own, over their head where a name would stand.
 	if not _own.is_empty() and _own.line.visible and game.player != null:
 		var head: Vector3 = game.player.position + Vector3(0.0, Body.HEIGHT * CELL + NAME_OVER, 0.0)
 		var at: Vector2 = (game.view.screen_of(head) - t.origin) / t.get_scale()
 		_place_line(_own, at.x, floorf(at.y), now)
+
+
+## Puts the name of `one`, the time under it and the balloon over it at their head's place on the layer, `at`, as much
+## of them as shows (_named) `passed` seconds after the last time.
+func _place_label(one: Dictionary, at: Vector2, now: float, passed: float) -> void:
+	var anew := false
+	if now >= one.look_at and Rect2(Vector2.ZERO, _layer.size).grow(SCREEN_EDGE).has_point(at):
+		# One just come into sight or onto the screen shows as the first look finds them: nobody comes with their name
+		# through a wall.
+		anew = now - float(one.look_at) > LOOK_EVERY
+		one.look_at = now + LOOK_EVERY
+		if one.mate or not _hidden(one.figure.position):
+			one.behind = 0
+		else:
+			one.behind = 2 if anew else one.behind + 1
+	var to := 1.0 if _named(one) else 0.0
+	one.name = to if anew else move_toward(one.name, to, passed / NAME_TIME)
+	one.figure.marks_off = one.behind >= 2
+	var share := float(one.name) * _shown(one, now)
+	var label: Label = one.label
+	label.visible = share > 0.0
+	var ink := Color(UiStyle.TEAM if one.mate else (HUSHED if one.hushed else Color.WHITE), share)
+	for part: CanvasItem in [label, one.time, one.clock, one.shield, one.hush, one.line]:
+		var tint := ink if part == label else Color(1.0, 1.0, 1.0, share)
+		if part.modulate != tint:
+			part.modulate = tint
+	one.shield.visible = one.safe and share > 0.0
+	one.hush.visible = one.hushed and share > 0.0
+	if share <= 0.0:
+		one.time.visible = false
+		one.clock.visible = false
+		return
+	label.reset_size()
+	label.position = (at - Vector2(label.size.x * 0.5, label.size.y)).floor()
+	if _time_shown(one):
+		# The name goes up over the time away.
+		# The clock and the time in a row under it, the row's middle under the name's.
+		var time: Label = one.time
+		var clock: TextureRect = one.clock
+		time.reset_size()
+		clock.reset_size()
+		var wide := clock.size.x + CLOCK_GAP + time.size.x
+		time.position = (at - Vector2(wide * 0.5 - clock.size.x - CLOCK_GAP, time.size.y)).floor()
+		clock.position = Vector2(floorf(at.x - wide * 0.5), floorf(at.y - time.size.y * 0.5 - clock.size.y * 0.5))
+		label.position.y -= time.size.y
+	# The marks and the name in a row, its middle over the head.
+	var left := 0.0
+	for mark: TextureRect in [one.shield, one.hush]:
+		if mark.visible:
+			mark.reset_size()
+			label.position.x += floorf((mark.size.x + MARK_GAP) * 0.5)
+			left += mark.size.x + MARK_GAP
+	left = label.position.x - left
+	for mark: TextureRect in [one.shield, one.hush]:
+		if mark.visible:
+			mark.position = Vector2(left, floorf(label.position.y + (label.size.y - mark.size.y) * 0.5))
+			left += mark.size.x + MARK_GAP
+	_place_line(one, at.x, label.position.y, now)
+
+
+## Whether the name of `one` is to show: the player knows it, and nothing hides them (_hidden) or they are on the
+## player's own team.
+static func _named(one: Dictionary) -> bool:
+	return one.known and (one.mate or one.behind < 2)
+
+
+## Whether something drawn hides one standing at `feet` from the eye: a roof over them, a wall, the ground, a crown far
+## off. Of what the view cuts away nothing hides (ChunkStreamer.covered).
+func _hidden(feet: Vector3) -> bool:
+	if game.chunks == null:
+		return false
+	var leaves: bool = game.player == null or feet.distance_to(game.player.position) > LEAVES_NEAR * CELL
+	var side := Vector3(PixelView.right.x, 0.0, PixelView.right.y) * CHEST_SIDE
+	var chest := feet + Vector3(0.0, CHEST, 0.0)
+	for p: Vector3 in [feet + Vector3(0.0, HEAD, 0.0), chest + side, chest - side]:
+		if not game.chunks.covered(p, leaves):
+			return false
+	return true
 
 
 ## Whether the time `one` has not looked at the game shows under their name, after a clock
@@ -370,7 +531,7 @@ func _place_line(one: Dictionary, x: float, top: float, now: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if people.is_empty():
+	if people.is_empty() and _leaving.is_empty():
 		if _torches_told and game.effects != null:
 			game.effects.other_torches = []
 			_torches_told = false
@@ -378,96 +539,151 @@ func _process(delta: float) -> void:
 			_place_labels()
 		return
 	var t := Time.get_ticks_usec()
-	var now := Time.get_ticks_msec() / 1000.0 - DELAY
-	for id in people:
-		var one: Dictionary = people[id]
-		var snaps: Array = one.snaps
-		if snaps.is_empty():
-			continue
-		# The two snapshots round the time drawn; before the first or past the last the
-		# figure stands at it.
-		var a: Array = snaps[0]
-		var b: Array = snaps[-1]
-		for i in range(snaps.size() - 1):
-			if snaps[i][0] <= now and now <= snaps[i + 1][0]:
-				a = snaps[i]
-				b = snaps[i + 1]
-				break
-		if now >= b[0]:
-			a = b
-		var k := 0.0 if b[0] <= a[0] else clampf((now - a[0]) / (b[0] - a[0]), 0.0, 1.0)
-		var at: Vector3 = a[1][2].lerp(b[1][2], k)
-		var e: Array = b[1]
-		var f = one.figure
-		var went := Vector2(at.x - f.position.x, at.z - f.position.z)
-		var rose: float = at.y - f.position.y
-		f.position = at
-		var hands_key := "%s|%s|%s" % [e[4][0], e[4][1], e[5]]
-		if hands_key != one.hands:
-			one.hands = hands_key
-			f.hold(game.hands.look(str(e[4][0])), game.hands.look(str(e[4][1])), "left" if e[5] == 0 else "right")
-			_take_lights(one, e[4])
-		# What they wear shows on them, over their looks (Looks, made sound by Figure).
-		var looks: Dictionary = e[18] if e.size() > 18 and e[18] is Dictionary else {}
-		var dyes: Dictionary = e[19] if e.size() > 19 and e[19] is Dictionary else {}
-		if e.size() > 13 and e[13] is Dictionary and str(e[13]) + str(looks) + str(dyes) != one.gear:
-			one.gear = str(e[13]) + str(looks) + str(dyes)
-			one.worn = Items.worn_glow(e[13])
-			f.dress(Figure.dressed(e[13], looks))
-			f.paint(looks, e[13], dyes)
-		# Their fishing line in the water, its float where the server says.
-		f.line_at = e[15] if e.size() > 15 and e[15] is Vector3 else Vector3.INF
-		# Their kite, up or reeled in, in the wind where they stand, of its dye.
-		f.kite_up = e.size() > 20 and e[20] is bool and e[20]
-		f.kite_dye = str(e[21]) if e.size() > 21 else ""
-		f.feel_wind(game.clock, game.world, game.sky.sky_light, game.sky.sun_light)
-		# Their weapon drawn (Protocol.DRAWING): the pose held, the way they face.
-		f.draw_pose = 1.0 if e.size() > 25 and e[25] is bool and e[25] else -1.0
-		# The vessel they sit in, afloat.
-		f.riding = str(e[16]) if e.size() > 16 and e[16] is String else ""
-		f.rowing = f.riding != "" and game.boats.rower_at(at)
-		f.row_phase = game.boats.phase_at(at) if f.rowing else 0.0
-		# The gesture they make, its icon over them.
-		f.set_gesture(str(e[17]) if e.size() > 17 and e[17] is String else "")
-		# Afloat they sit on the bench of their vessel (Player.sit_high).
-		f.sit_high = game.boats.bench_high(f.riding, 0 if f.rowing else 1) if f.riding != "" else 0.0
-		if e[11] != one.work_n:
-			one.work_n = e[11]
-			if str(e[9]) == PlayerScript.THROW and e[12] is Vector3:
-				# Their bottle thrown into the sea: in their hand, then flying to the water as one's own does.
-				game.props.cast(f, e[12])
-			elif str(e[9]) != "":
-				f.work(str(e[9]), float(e[10]), e[12] if e[12] is Vector3 else Vector3.INF)
-				# Their axe on a tree: it shudders and drops leaves as the blade meets it. A helper's
-				# blow does not turn the way it falls: the server fells it away from the lead.
-				if str(e[9]) == "chop" and e[12] is Vector3 and game.effects != null and game.effects.trees != null:
-					var helping: bool = e.size() > 24 and e[24] is bool and e[24]
-					game.effects.tree_hit(e[12], float(e[10]) * TreeHits.STRIKE, at, not helping)
-				# Their hands at a tree's trunk: it sways and drops what it had (backlog 2г.2).
-				if str(e[9]) == "reach" and e[12] is Vector3 and game.effects != null and game.effects.trees != null:
-					game.effects.tree_shaken(e[12], float(e[10]) * TreeHits.STRIKE, at)
-				# Their blow at an animal: it flinches as the weapon meets it.
-				if e[12] is Vector3 and game.creatures != null:
-					game.creatures.struck_at(e[12], float(e[10]) * TreeHits.STRIKE, at)
-		# The figure walks the way it went, else faces the step told; swims, jumps or
-		# stands as the server says.
-		f.body.swimming = bool(e[7])
-		f.body.on_ground = bool(e[8])
-		f.body.velocity_y = 1.0 if rose > 0.0 else -1.0
-		var dir := went / CELL / maxf(delta, 0.001)
-		if dir.length() < 0.1 and bool(e[6]):
-			# Told moving but not yet seen going: faces the step told, walking in place.
-			dir = Vector2(e[3]) * 0.2
-		elif dir.length() < 0.1:
-			f.facing = SpriteSheet.direction_of(Vector2(e[3]))
-		f.animate(dir.limit_length(1.0), dir.length(), delta)
-		f.place_sprite()
-		_leave_prints(one, at, f.body.on_ground and not f.body.swimming and f.riding == "")
-		one.head = at + Vector3(0.0, Body.HEIGHT * CELL + NAME_OVER, 0.0)
+	var now := Time.get_ticks_msec() / 1000.0
+	for one: Dictionary in people.values():
+		_draw(one, now, delta)
+	for i in range(_leaving.size() - 1, -1, -1):
+		var one := _leaving[i]
+		if now - float(one.gone) < SHOW_TIME:
+			_draw(one, now, delta)
+		else:
+			_leaving.remove_at(i)
+			_free(one)
 	_light_hands(delta)
 	_place_labels()
 	if perf != null:
 		perf.add("others", Time.get_ticks_usec() - t)
+
+
+## Draws the figure of `one` as it was DELAY seconds before `now`, the frame `delta` long.
+func _draw(one: Dictionary, now: float, delta: float) -> void:
+	var snaps: Array = one.snaps
+	if snaps.is_empty():
+		return
+	var then := now - DELAY
+	# The two snapshots round the time drawn; before the first or past the last the
+	# figure stands at it.
+	var a: Array = snaps[0]
+	var b: Array = snaps[-1]
+	for i in range(snaps.size() - 1):
+		if snaps[i][0] <= then and then <= snaps[i + 1][0]:
+			a = snaps[i]
+			b = snaps[i + 1]
+			break
+	if then >= b[0]:
+		a = b
+	var k := 0.0 if b[0] <= a[0] else clampf((then - a[0]) / (b[0] - a[0]), 0.0, 1.0)
+	var at: Vector3 = a[1][2].lerp(b[1][2], k)
+	var e: Array = b[1]
+	var f = one.figure
+	if one.gone != INF and then > b[0]:
+		at = _walked_on(one, at, then - b[0])
+	var went := Vector2(at.x - f.position.x, at.z - f.position.z)
+	var rose: float = at.y - f.position.y
+	f.position = at
+	f.unseen = 1.0 - _shown(one, now)
+	var hands_key := "%s|%s|%s" % [e[4][0], e[4][1], e[5]]
+	if hands_key != one.hands:
+		one.hands = hands_key
+		f.hold(game.hands.look(str(e[4][0])), game.hands.look(str(e[4][1])), "left" if e[5] == 0 else "right")
+		_take_lights(one, e[4])
+	# What they wear shows on them, over their looks (Looks, made sound by Figure).
+	var looks: Dictionary = e[18] if e.size() > 18 and e[18] is Dictionary else {}
+	var dyes: Dictionary = e[19] if e.size() > 19 and e[19] is Dictionary else {}
+	if e.size() > 13 and e[13] is Dictionary and str(e[13]) + str(looks) + str(dyes) != one.gear:
+		one.gear = str(e[13]) + str(looks) + str(dyes)
+		one.worn = Items.worn_glow(e[13])
+		f.dress(Figure.dressed(e[13], looks))
+		f.paint(looks, e[13], dyes)
+	# Their fishing line in the water, its float where the server says.
+	f.line_at = e[15] if e.size() > 15 and e[15] is Vector3 else Vector3.INF
+	# Their kite, up or reeled in, in the wind where they stand, of its dye.
+	f.kite_up = e.size() > 20 and e[20] is bool and e[20]
+	f.kite_dye = str(e[21]) if e.size() > 21 else ""
+	f.feel_wind(game.clock, game.world, game.sky.sky_light, game.sky.sun_light)
+	# Their weapon drawn (Protocol.DRAWING): the pose held, the way they face.
+	f.draw_pose = 1.0 if e.size() > 25 and e[25] is bool and e[25] else -1.0
+	# The vessel they sit in, afloat.
+	f.riding = str(e[16]) if e.size() > 16 and e[16] is String else ""
+	f.rowing = f.riding != "" and game.boats.rower_at(at)
+	f.row_phase = game.boats.phase_at(at) if f.rowing else 0.0
+	# The gesture they make, its icon over them, heard as it begins (a whistle); one the player hid makes none at them, and
+	# what they said goes.
+	var made: String = e[17] if e.size() > 17 and e[17] is String else ""
+	var hidden = game.get("hidden")
+	one.hushed = hidden != null and hidden.has(e[0])
+	if one.hushed:
+		made = hidden.gesture(e[0], made)
+		one.until = 0.0
+	if made != f.gesture and game.sound != null:
+		game.sound.gesture(made, at)
+	f.set_gesture(made)
+	# Afloat they sit on the bench of their vessel (Player.sit_high).
+	f.sit_high = game.boats.bench_high(f.riding, 0 if f.rowing else 1) if f.riding != "" else 0.0
+	if e[11] != one.work_n:
+		one.work_n = e[11]
+		if str(e[9]) == PlayerScript.THROW and e[12] is Vector3:
+			# Their bottle thrown into the sea: in their hand, then flying to the water as one's own does.
+			game.props.cast(f, e[12])
+		elif str(e[9]) != "":
+			f.work(str(e[9]), float(e[10]), e[12] if e[12] is Vector3 else Vector3.INF)
+			# Their axe on a tree: it shudders and drops leaves as the blade meets it. A helper's
+			# blow does not turn the way it falls: the server fells it away from the lead.
+			if str(e[9]) == "chop" and e[12] is Vector3 and game.effects != null and game.effects.trees != null:
+				var helping: bool = e.size() > 24 and e[24] is bool and e[24]
+				game.effects.tree_hit(e[12], float(e[10]) * TreeHits.STRIKE, at, not helping)
+			# Their hands at a tree's trunk: it sways and drops what it had (backlog 2г.2).
+			if str(e[9]) == "reach" and e[12] is Vector3 and game.effects != null and game.effects.trees != null:
+				game.effects.tree_shaken(e[12], float(e[10]) * TreeHits.STRIKE, at)
+			# Their leister coming down on the water.
+			if str(e[9]) == "thrust" and e[12] is Vector3 and game.effects != null:
+				game.effects.thrust(e[12], float(e[10]) * TreeHits.STRIKE)
+			# Their blow at an animal: it flinches as the weapon meets it.
+			if e[12] is Vector3 and game.creatures != null:
+				game.creatures.struck_at(e[12], float(e[10]) * TreeHits.STRIKE, at)
+	# The figure walks the way it went, else faces the step told; swims, jumps or
+	# stands as the server says.
+	f.body.swimming = bool(e[7])
+	f.body.on_ground = bool(e[8])
+	f.body.velocity_y = 1.0 if rose > 0.0 else -1.0
+	var dir := went / CELL / maxf(delta, 0.001)
+	if dir.length() < 0.1 and bool(e[6]):
+		# Told moving but not yet seen going: faces the step told, walking in place.
+		dir = Vector2(e[3]) * 0.2
+	elif dir.length() < 0.1:
+		f.facing = SpriteSheet.direction_of(Vector2(e[3]))
+	f.animate(dir.limit_length(1.0), dir.length(), delta)
+	f.place_sprite()
+	_draw_contour(one, now)
+	if one.gone == INF:
+		_leave_prints(one, at, f.body.on_ground and not f.body.swimming and f.riding == "")
+	one.head = at + Vector3(0.0, Body.HEIGHT * CELL + NAME_OVER, 0.0)
+
+
+## Keeps the blue line round the figure of `one` while nobody may hit them.
+func _draw_contour(one: Dictionary, now: float) -> void:
+	if one.safe:
+		if one.contour == null:
+			one.contour = SpriteOutline.new()
+			one.figure.add_child(one.contour)
+		one.contour.follow(one.figure.sprite, Color(UiStyle.COLD, _shown(one, now)))
+	elif one.contour != null:
+		one.contour.queue_free()
+		one.contour = null
+
+
+## Where `one`, gone out of sight at `at`, has walked on to `past` seconds after their last snapshot: straight on as fast as
+## they went, up to what stops a body; at `at` when they stood or sit in a vessel.
+func _walked_on(one: Dictionary, at: Vector3, past: float) -> Vector3:
+	var snaps: Array = one.snaps
+	var last: Array = snaps[-1]
+	var over: float = last[0] - snaps[0][0]
+	if over <= 0.0 or not bool(last[1][6]) or str(last[1][16] if last[1].size() > 16 else "") != "" or one.gone - last[0] > STEP_LATELY:
+		return at
+	var speed: Vector3 = (last[1][2] - snaps[0][1][2]) / over
+	var on := at + Vector3(speed.x, 0.0, speed.z).limit_length(FASTEST) * past
+	var c := Vector3i((on / CELL + Vector3(0.0, 0.01, 0.0)).floor())
+	return one.figure.position if game.world.blocks_body(c.x, c.y, c.z) else on
 
 
 ## Boot prints of `one` now at `at` every STRIDE on the ground (`walking`), left and
@@ -538,7 +754,7 @@ func _light_hands(delta: float) -> void:
 			var burns: bool = on and i < f.flames_at.size() and f.flames_at[i].is_finite()
 			game.effects.flame_behind(flame, i < f.flames_behind.size() and f.flames_behind[i])
 			if on:
-				game.effects.flame_style(flame, Items.cold_light(one.light), Items.blinks(one.light), Items.candle_flame(one.light), true)
+				game.effects.flame_style(flame, one.light, true)
 			if burns:
 				flame.position = f.flames_at[i]
 			if flame.emitting != burns:
@@ -591,7 +807,7 @@ func _light_hands(delta: float) -> void:
 
 # --- What the other modules ask of the people shown (UI-4) -------------------------------
 
-## Whether any other player is shown.
+## Whether any other player is in sight.
 func anyone() -> bool:
 	return not people.is_empty()
 
@@ -613,6 +829,12 @@ func teammate(id: int) -> bool:
 		return false
 	var e: Array = snaps[-1][1]
 	return e.size() > 14 and e[14] == true
+
+
+## Whether nobody may hit player `id` now: a newcomer, one just back to life (their entry's field 26, Protocol.SAFE).
+func safe(id: int) -> bool:
+	var snaps: Array = people[id].snaps if people.has(id) else []
+	return not snaps.is_empty() and snaps[-1][1].size() > 26 and snaps[-1][1][26] == true
 
 
 ## Where player `id`'s figure stands (world units), INF when they are not shown.

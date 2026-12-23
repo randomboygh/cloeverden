@@ -103,6 +103,25 @@ static func make_parts(item: String, cover: String, by: int, author: String, tit
 		clean_title(title), join_parts(parts), Picture.clean(item, picture.left(Picture.MOST_TEXT))]))
 
 
+## Book text `text` with player `to` for its author and the writer of its parts wherever one of the numbers `from` is
+## (one player's under another number, OwnPlayer).
+static func signed_anew(text: String, from: Array, to: int) -> String:
+	var f := text.split(SEP)
+	var author := FIELDS.find("by")
+	var body := FIELDS.find("body")
+	if f.size() <= body:
+		return text
+	if f[author].is_valid_int() and int(f[author]) in from:
+		f[author] = str(to)
+	var parts := f[body].split(PART)
+	for i in parts.size():
+		var by := parts[i].get_slice(PART_MARK, 0)
+		if PART_MARK in parts[i] and by.is_valid_int() and int(by) in from:
+			parts[i] = str(to) + parts[i].substr(by.length())
+	f[body] = PART.join(parts)
+	return SEP.join(f)
+
+
 ## The parts of book `b`'s text (read), in order: [{"by", "author", "text"}], each a writer's own (user
 ## 2026-12-17: whoever holds the book writes on in a part of their own, changes only that one, and the book's
 ## author may take any part away). A text of no marks is one part, the author's. Empty parts are dropped.

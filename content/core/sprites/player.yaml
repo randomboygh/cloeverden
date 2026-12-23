@@ -66,6 +66,10 @@ animations:
   throw:
     frames: [22, 23, 24, 25]
     fps: 1.0
+  # A fish spear raised as a blade is and thrust out with both hands, as a bow is held (`works` thrust).
+  thrust:
+    frames: [22, 23, 35, 34]
+    fps: 1.0
   reach:
     frames: [26, 27, 28, 29]
     fps: 1.0
@@ -122,6 +126,11 @@ animations:
   # shut (the nod's frame), the head jerked down (the bow's deeper frame), and up again.
   sneeze:
     frames: [50, 50, 57, 0, 0, 0]
+    fps: 4.0
+  # A whistle to one's own animals (Gestures «whistle», 2 s): a breath in with the eyes shut (the nod's
+  # frame), then beckoned (the beckon's two) while it sounds.
+  whistle:
+    frames: [50, 54, 55, 54, 55, 54, 55, 0]
     fps: 4.0
   # Playing an instrument (decision 210, Music; an item's `play_anim`), standing, its two frames in turn
   # while its music goes on; the instrument is drawn in the frames (the `oar` layers), not held.
@@ -190,6 +199,10 @@ works:
     hands: 1
   throw:
     columns: [22, 23, 24, 25]
+    hands: 1
+  # The bodies of a slash and of an aim, the thing pointing where it is thrust (ToolArt.THRUST): a fish spear.
+  thrust:
+    columns: [22, 23, 35, 34]
     hands: 1
 held:
   cell: [25, 25]
