@@ -60,6 +60,8 @@ const Minimap := preload("res://src/client/ui/minimap.gd")
 const FirstDayRows := preload("res://src/client/ui/first_day_rows.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const NextStep := preload("res://src/client/ui/next_step.gd")
+const Rest := preload("res://src/client/rest.gd")
+const ScriptOrder := preload("res://tools/script_order.gd")
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
@@ -3011,11 +3013,23 @@ func _album_by_hand(main: Node) -> void:
 	var show: Control = hud.card_window
 	_check(show != null and show.visible and show._making != null and show._making.going(), "and how it is put together, on the whole screen")
 	if show != null:
+		# Its first moments, held one by one: the rays behind the card are hardly a pixel long yet.
+		var from := _errors.engine.size()
+		show._making.set_process(false)
+		for ms in 16:
+			show._making._t = 0.001 * ms
+			show._making._behind.paint()
+			await _frames(1)
+		show._making.set_process(true)
+		var torn := Array(_errors.engine.slice(from)).filter(func(said: String) -> bool: return said.contains("polygon"))
+		_check(torn.is_empty(), "the engine draws how it begins without an error: %s" % [torn])
+		# A tap acts with the very next frame, were it the shortest the engine counts.
 		show._making.hurry()
-		await _frames(2)
+		show._making._process(1e-6)
 		show._making.hurry()
-		await _wait_ms(200)
+		show.stage._process(1e-6)
 		_check(not show._making.going() and show.stage.face.grade == 0, "two taps bring that to its end")
+		await _frames(2)
 		show.close()
 	await _frames(2)
 	page.looked.emit(id, 0)
@@ -4538,12 +4552,18 @@ func _bag_strips(main: Node, chest: Dictionary, feet: Vector3i) -> void:
 	var stone := "resources:stone"
 	var axe := "tools:stone_axe"
 	var row: int = inv.HOTBAR
+	# Set down while the craft tab is open: its strip is made as the bag's tab shows again, not in a frame of the craft's.
+	bag.show_tab("craft")
 	var second: Dictionary = main.session.placed.put("tools:chest", feet + Vector3i(4, 0, 0))
 	chest.items.slots.fill(null)
 	second.items.slots.fill(null)
 	second.items.add(stone, 2)
 	await _in_bag(main, {row: [branch, 3]})
 	await _until(func() -> bool: return bag.chests.size() == 2)
+	await _frames(2)
+	var waits: bool = bag.chest_grids.size() == 1
+	bag.show_tab("bag")
+	_check(waits and bag.chest_grids.size() == 2, "the strip of a chest come near under the craft tab waits for the bag's")
 	await _frames(2)
 	var g := func(e: Dictionary) -> Dictionary:
 		return bag.chest_grids[bag.chests.find_custom(func(c: Dictionary) -> bool: return c.get("cell") == e.cell)]
@@ -4729,6 +4749,13 @@ func _until(done: Callable, ms := 3000) -> void:
 		await process_frame
 
 
+## Whether the game was told how tame animal `a` of the session is kept (the news of the tame ones, Protocol.TAME, come
+## at most every PlayerLink.TAMES_EVERY).
+func _knows_tame(main: Node, a) -> bool:
+	var seen = main.wildlife.by_id(a.id)
+	return seen != null and seen.owner == a.owner and seen.food >= 0
+
+
 ## The yard by a finger: a tap on one's own hen opens its card (AnimalCard), whose buttons stroke it, call it and take
 ## it into the bag; a nest and a feeder are drawn with what is put into them.
 func _yard_by_tap(main: Node) -> void:
@@ -4755,7 +4782,7 @@ func _yard_by_tap(main: Node) -> void:
 	hen.food = 1.0
 	hen.drink = 0.5
 	main.session.yard.tell(hen)
-	await _frames(4)
+	await _until(func() -> bool: return _knows_tame(main, hen))
 	var seen = main.wildlife.by_id(hen.id)
 	_check(seen != null and seen.owner == hen.owner and seen.food >= 0, "one's own hen is told to the game")
 	var card = main.hud.animal
@@ -4776,7 +4803,8 @@ func _yard_by_tap(main: Node) -> void:
 	_check(card.visible and _button_in(card, "[stroke]").disabled, "stroked today, its card waits for tomorrow")
 	hen.food = 0.2
 	main.session.yard.tell(hen)
-	await _frames(3)
+	await _until(func() -> bool: return seen.food < 5)
+	await _frames(2)
 	_check(card.visible and seen.food < 5, "the open card follows how it is kept (%d)" % seen.food)
 	_button_in(card, "[call]").pressed.emit()
 	until = Time.get_ticks_msec() + 6000
@@ -4831,7 +4859,87 @@ func _yard_by_tap(main: Node) -> void:
 	_check(flock != null and life.animals.size() == before + 24 and breeds.size() == 5, "24 birds of five breeds for the benchmark")
 	if flock != null:
 		flock.drop()
+	flock = BenchFlock.make(main, 24, "bears_days")
+	_check(flock != null and life.animals.size() == before + 24 and life.animals[-1].kind == "animals:sheep", "24 sheep for it too")
+	if flock != null:
+		flock.drop()
 	_check(life.animals.size() == before, "and none of them left after it")
+	bag.from_dict(kept)
+	bag.changed.emit()
+	await _frames(2)
+
+
+## A sheep in front shorn with the action button: with shears in the hand it says so, all four pieces of its wool go into
+## the bag, and the sheep is seen shorn at once. A tap anywhere on so big a beast is a tap on it: it opens its card, with
+## the shears in the hand it shears the wool grown again, walked up to first from afar, with hay in the hand it feeds.
+func _shear_by_button(main: Node) -> void:
+	var c = main.controls
+	var life = main.session.wildlife
+	var bag = main.host.player.inventory
+	var kept: Dictionary = bag.to_dict()
+	bag.slots.fill(null)
+	bag.add("tools:iron_shears", 1)
+	c.active = 0
+	c.put_in_hand("tools:iron_shears", 0, false)
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	for z in range(feet.z - 3, feet.z + 4):
+		for x in range(feet.x - 3, feet.x + 11):
+			main.world.remove_tree(x, z)
+			for y in range(feet.y - 1, feet.y + 4):
+				main.world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	main.player.facing = "e"
+	var ewe = life._add("animals:sheep", (Vector3(feet) + Vector3(2.3, 0.0, 0.5)) * main.CELL, 1)
+	ewe.think = 1000.0
+	ewe.owner = main.session.actions.owner_id(main.host.player)
+	ewe.stay = ewe.pos
+	ewe.food = 1.0
+	ewe.drink = 1.0
+	ewe.shorn_at = main.session.clock.now() - 10.0
+	main.session.yard.tell(ewe)
+	await _until(func() -> bool: return _knows_tame(main, ewe))
+	var seen = main.wildlife.by_id(ewe.id)
+	_check(seen != null and seen.wool == 0 and seen.gives == 10, "a sheep in its whole fleece")
+	_check(c.action_name() == "[shear]", "with shears in the hand the button shears it: %s" % c.action_name())
+	c.act_in_front()
+	await _until(func() -> bool: return bag.count("animals:sheep_wool") >= 4 and seen.gives == 0, 6000)
+	_check(bag.count("animals:sheep_wool") == 4 and seen.wool == 2 and seen.gives == 0,
+		"four pieces of wool in the bag, and it stands there shorn (%d, look %d, %d grown)" % [bag.count("animals:sheep_wool"), seen.wool, seen.gives])
+	_check(c.action_name() != "[shear]", "shorn, there is nothing to shear: %s" % c.action_name())
+	c.put_in_hand("", 0, false)
+	_check(c.action_name() == "[stroke]", "with nothing in the hand the button strokes it, one's own: %s" % c.action_name())
+	c.put_in_hand("tools:iron_shears", 0, false)
+	var card = main.hud.animal
+	# Its back, well over the point a small one is tapped at.
+	var back: Vector2 = main.view.screen_of(seen.pos + Vector3(0.0, main.creatures.looks[ewe.kind].body.y, 0.0))
+	_check(c.tame_at(back) == seen, "a tap on its back is a tap on it")
+	c.tap(0, back)
+	await _frames(2)
+	_check(card.visible and card.animal == seen and _button_in(card, "[stroke]") != null and _button_in(card, "[take_into_the_bag]") == null,
+		"a tap opens its card, which takes no sheep into the bag")
+	card.close()
+	# Hay in the hand: the same tap feeds it, once however long the finger is held.
+	bag.add("resources:fiber", 3)
+	c.put_in_hand("resources:fiber", 0, false)
+	ewe.food = 0.2
+	c.cooldown = 0.0
+	c.tap(0, back)
+	await _until(func() -> bool: return bag.count("resources:fiber") <= 2, 6000)
+	_check(bag.count("resources:fiber") == 2 and ewe.food > 0.2 and not card.visible and not main.farm.on,
+		"a tap with hay in the hand feeds it (%d left, %.2f)" % [bag.count("resources:fiber"), ewe.food])
+	# Its wool grown again and farther than the hand reaches: a tap with the shears walks up to it and shears it.
+	c.put_in_hand("tools:iron_shears", 0, false)
+	ewe.shorn_at = main.session.clock.now() - 10.0
+	ewe.pos += Vector3(6.0, 0.0, 0.0) * main.CELL
+	ewe.stay = ewe.pos
+	main.session.yard.tell(ewe)
+	await _until(func() -> bool: return seen.gives == 10 and seen.pos.distance_to(ewe.pos) < 0.1, 6000)
+	c.cooldown = 0.0
+	c.tap(0, main.view.screen_of(seen.pos + Vector3(0.0, main.creatures.looks[ewe.kind].body.y, 0.0)))
+	_check(c.tap_walk.walking(), "a tap with the shears on its back from afar walks up to it")
+	await _until(func() -> bool: return bag.count("animals:sheep_wool") >= 8 and seen.gives == 0, 12000)
+	_check(bag.count("animals:sheep_wool") == 8 and seen.wool == 2 and not card.visible,
+		"and shears the wool it has grown again (%d)" % bag.count("animals:sheep_wool"))
+	life._remove(ewe)
 	bag.from_dict(kept)
 	bag.changed.emit()
 	await _frames(2)
@@ -5678,9 +5786,9 @@ func _cancel_twice() -> void:
 	WorldStore.new(ROOT).erase()
 
 
-## The menu's own scene (start.gd), up before the rest of the game: the pages turn there; a window asked for opens in
-## Main's menu once the rest is loaded; a world asked for and left gives the page back, asked again it goes on in Main's
-## loading screen, the strip where it was.
+## The menu's own scene (start.gd), up before the rest of the game: the pages turn there; a window asked for opens once the
+## rest is loaded and Main has the menu; a world asked for and left gives the page back, asked again it goes on loading in
+## Main, on the same loading screen.
 func _start_alone() -> void:
 	WorldStore.new(ROOT).erase()
 	NewsMarks.enabled = false
@@ -5704,8 +5812,8 @@ func _start_alone() -> void:
 	await _frames(1)
 	_check(menu.loading and not menu._map_well.visible, "a window's loading has no map")
 	var main := await _main_after(start)
-	_check(main != null and main.menu.page_now == "single" and main.menu.setup_screen != null and not main.menu.loading
-		and not main.world_started, "the window asked for is open in Main's menu, no world asked for")
+	_check(main != null and main.menu == menu and menu.page_now == "single" and menu.setup_screen != null and not menu.loading
+		and not main.world_started, "the window asked for is open once Main has the menu, no world asked for")
 	await _leave(main)
 	start = await _start_scene()
 	start.menu.fill_page("single")
@@ -5714,10 +5822,53 @@ func _start_alone() -> void:
 	_check(main != null and main.world_started and main.menu.loading and main.menu._part_at.has("rest")
 		and main.menu._progress > 0.0, "the world asked for goes on loading in Main, the strip where it was")
 	await _leave(main)
+	await _start_behind()
 	await _editors_alone(await _start_scene())
 	await _leave(await _start_scene())
 	_check(Lang._table == null, "the scene left takes its translation along: the engine crashes at its end on one left behind")
 	WorldStore.new(ROOT).erase()
+
+
+## An exported game, which has the list of its scripts (tools/script_order.gd), loads the rest of itself behind the menu
+## unasked (rest.gd): Main has the menu then as it stood, the scripts of its windows come next, and a window opens at once.
+## What the engine kept of the scripts goes as a world begins.
+func _start_behind() -> void:
+	var dir := ROOT.get_base_dir().path_join("rest")
+	DirAccess.make_dir_recursive_absolute(dir)
+	_check(ScriptOrder.write(dir) > 500, "the list of the scripts is written")
+	Rest.dir = dir
+	Rest._list.clear()
+	Rest._next = 0
+	var start := await _start_scene()
+	var menu = start.menu
+	menu.fill_page("multi")
+	await _frames(3)
+	var at: Array = [menu.position, menu.scale, menu.size, menu._column.position]
+	_check(Rest.by_one() and Rest._next > 0 and not Rest.done() and Rest._keeper != null, "the rest begins behind the menu")
+	var main := await _main_after(start, 6000)
+	_check(main != null and main.menu == menu and menu.get_parent().get_parent() == main and not is_instance_valid(start),
+		"Main has the menu once it is there, and the menu's own scene is gone")
+	_check(menu.is_open and menu.page_now == "multi" and not menu.loading and not main.world_started and not main.hud.visible
+		and at == [menu.position, menu.scale, menu.size, menu._column.position], "it stands as it stood: %s" % [at])
+	paused = true
+	_check(menu.can_process(), "it goes on over a paused game, as the menu Main makes itself")
+	paused = false
+	for i in 600:
+		if Rest.done():
+			break
+		await process_frame
+	_check(Rest.done(), "the scripts of the menu's windows follow")
+	menu.buttons.back.pressed.emit()
+	menu.buttons.settings.pressed.emit()
+	_check(menu._settings != null and menu._settings.visible and not menu.loading, "the settings open at once")
+	menu._settings.close()
+	menu.play()
+	await _frames(6)
+	_check(main.world_started and main.rest == null and Rest._keeper == null, "a world begun, nothing of the scripts is kept read")
+	await _leave(main)
+	Rest.dir = "res://"
+	Rest._list.clear()
+	WorldStore.erase_dir(dir)
 
 
 ## After a crash the menu's own scene offers its report, without the rest of the game, until it is sent; a consent given to
@@ -5789,7 +5940,7 @@ func _who_goes_on() -> void:
 	var main := await _main_after(start)
 	var menu = main.menu
 	var who = menu.setup_screen
-	_check(who is ContinueAs and not menu._column.visible and not menu.loading and menu.handed.is_empty()
+	_check(who is ContinueAs and not menu._column.visible and not menu.loading and not menu._loading.visible
 		and not main.world_started, "a world with two characters of the player's asks who goes on before it is loaded")
 	_check(who.picked == "single", "the one played last is lit")
 	await _on_screens(main, func(at: String) -> void:
@@ -5912,9 +6063,9 @@ func _start_scene() -> Node:
 	return start
 
 
-## Main once it took the place of `start`, null if it never came.
-func _main_after(start: Node) -> Node:
-	for i in 120:
+## Main once it took the place of `start`, null if it never came in `most` frames.
+func _main_after(start: Node, most := 120) -> Node:
+	for i in most:
 		await process_frame
 		if current_scene != null and current_scene != start:
 			await _frames(4)
@@ -6334,10 +6485,11 @@ func _run_save() -> void:
 	main.session.plans.changed.emit(ghost, "materials:planks")
 	# How much is left until the next finds (Finds, decision 240).
 	main.host.player.finds.left = {"resources:flint": 1.25, "materials:chalk": 0.5}
-	# Their album of cards (Album): parts, a card put together, a part that fits any card.
+	# Their album of cards (Album): parts, a card put together, parts that fit any card: many, as the deeds of the test
+	# itself (a morning's mist) bring one more now and then, by chance.
 	main.host.player.album.add_parts("core:bear", 6, 2)
 	main.host.player.album.make("core:bear", 0)
-	main.host.player.album.add_wild()
+	main.host.player.album.wild = 40
 	# Their melodies: the first of the bundles' deleted, one of their own written past the last.
 	var presets := Music.mine(main.host.player).size()
 	_check(main.session.music.delete(main.host.player, 0) and main.session.music.save(main.host.player, presets - 1,
@@ -6498,9 +6650,10 @@ func _run_server_store() -> void:
 	_check(main.host.player.inventory.count("resources:branch") == 7, "the character's bag comes back")
 	_check(main.host.player.finds.left == {"resources:flint": 1.25, "materials:chalk": 0.5},
 		"how much is left until the next finds comes back (%s)" % [main.host.player.finds.left])
-	_check(main.host.player.album.of("core:bear") == [2, 1, 0, 0, 0, 0, 1, 2] and main.host.player.album.wild == 1
-		and main.character.album.of("core:bear") == main.host.player.album.of("core:bear") and main.character.album.wild == 1,
-		"the album of cards comes back, in the player's own game too: %s, %s" % [main.host.player.album.of("core:bear"), main.character.album.have])
+	_check(main.host.player.album.of("core:bear") == [2, 1, 0, 0, 0, 0, 1, 2] and main.host.player.album.wild >= 40
+		and main.character.album.of("core:bear") == main.host.player.album.of("core:bear") and main.character.album.wild >= 40,
+		"the album of cards comes back, in the player's own game too: %s, %s, %d and %d that fit any card" % [
+		main.host.player.album.of("core:bear"), main.character.album.have, main.host.player.album.wild, main.character.album.wild])
 	_check(melodies.size() > 1 and melodies[-1].title == "Своя" and Music.mine(main.host.player) == melodies
 		and main.instruments.mine == melodies, "the melodies come back, in the music window's list too: %d, %d in the list, of %d" % [
 		Music.mine(main.host.player).size(), main.instruments.mine.size(), melodies.size()])
@@ -6802,6 +6955,7 @@ func _run_clear_data() -> void:
 	await _feed_from_chest(main)
 	await _bag_panel(main)
 	await _yard_by_tap(main)
+	await _shear_by_button(main)
 	await _batch_by_button(main)
 	await _kiln_by_hand(main)
 	await _own_number(main)

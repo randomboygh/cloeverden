@@ -1,0 +1,12 @@
+# The spinning wheel (prop: spinning_wheel; its recipes are those with it in `at`): yarn of the "Wool" bundle of
+# "Animals" and thread of the "Flax" bundle of "Plants" are spun at it, faster than by hand and half as much again of the
+# same wool or flax. Fields are as for the core items (content/core/data/items.yaml).
+- id: spinning_wheel
+  title: "[tools.items.spinning_wheel]"
+  description: "[tools.items.spinning_wheel.about]"
+  era: core:bone_leather
+  weight: 8.0
+  stack: 1
+  icon: spinning_wheel
+  model: spinning_wheel
+  prop: spinning_wheel

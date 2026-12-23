@@ -27,8 +27,8 @@ float ice_hole(vec2 xz) {
 	float out_k = 0.0;
 	// The torn edge, the same for every torn hole so the ones beside each other join.
 	vec2 t = floor(xz * TEXELS);
-	float rag = ICE_TORN_OUT + (texture(cloud_noise, t / TEXELS / 0.8 + 0.23).r - 0.5) * ICE_TORN_RAG
-		+ (texture(cloud_noise, t / TEXELS * 2.2 + 0.71).r - 0.5) * 0.12 + (hash12(t + 3.0) - 0.5) * 0.04;
+	float rag = ICE_TORN_OUT + (noise_at(t / TEXELS / 0.8 + 0.23) - 0.5) * ICE_TORN_RAG
+		+ (noise_at(t / TEXELS * 2.2 + 0.71) - 0.5) * 0.12 + (hash12(t + 3.0) - 0.5) * 0.04;
 	float torn = 0.0;
 	for (int i = 0; i < 12; i++) {
 		vec4 h = ice_holes[i];
@@ -55,7 +55,7 @@ float ice_hole(vec2 xz) {
 	}
 	if (torn > 0.0) {
 		// Broken floes adrift in the open water of a torn hole, none in its crust.
-		float floe = texture(cloud_noise, t / TEXELS * 2.7 + 0.61).r;
+		float floe = noise_at(t / TEXELS * 2.7 + 0.61);
 		return torn > 0.75 && floe > 0.62 ? 0.25 : torn;
 	}
 	return out_k;

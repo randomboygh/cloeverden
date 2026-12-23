@@ -10,7 +10,7 @@
   category: tools
   model: whetstone
   icon: whetstone
-  sharpens: [axe, pickaxe, shovel, hoe, scythe, sickle, knife, sword, spear, ice, needle]
+  sharpens: [axe, pickaxe, shovel, hoe, scythe, sickle, knife, shears, sword, spear, ice, needle]
   sharpen_loss: 0.2
   durability: 20
   repair: {resources:sand: 1}

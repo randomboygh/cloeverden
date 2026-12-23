@@ -281,6 +281,8 @@ var chest_entry := {}
 ## The player chose chest_entry (a tap in it or on it in the world); else it is the nearest chest.
 var _chest_chosen := false
 var _chests_seen := ""
+## The storages near are others than those chest_grids shows: their strips are made as the bag's tab shows (refresh_state).
+var _strips_due := false
 ## The head (tabs, the chest's or station's buttons, the cross) and its row of tabs,
 ## whose text takes less room when the head would be wider than the window (_fit_head).
 var _head: HBoxContainer
@@ -2153,8 +2155,13 @@ func refresh_state() -> void:
 			# The nearest ordinary chest, else the nearest storage of another kind (a fire, a barrel).
 			var plain := _plain_chests()
 			_show_chest(plain[0] if not plain.is_empty() else (chests[0] if not chests.is_empty() else {}), false)
-		_make_chest_grids()
+		_strips_due = true
 		refresh.call_deferred()
+	# Not under another tab, where nobody sees them: a strip with its buttons and slots is 1-2 ms of a PC, and walking up to
+	# a station the craft tab is made anew in the same frame.
+	if _strips_due and _bag_page.visible:
+		_strips_due = false
+		_make_chest_grids()
 	craft.refresh_progress()
 
 

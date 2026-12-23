@@ -2,7 +2,8 @@
 # `eats`; src/shared/game/yard.gd). The feeder (`feeder`) is a store: the animals told to stay near it eat their
 # food (the species' `tame_food`) out of it by themselves. The waterer is a hollowed log that fills with rain like a
 # rain catcher (`rain_water`), and a vessel of water tapped on it pours in (`waterer`); they drink as well out of any
-# rain catcher and the open water of a pond or a river. Fields are as for the core items
+# rain catcher and the open water of a pond or a river. The haystack is a feeder for the winter, twice as big, for the grass
+# mown in summer: its models (`fill_models`) show how much is left in it. Fields are as for the core items
 # (content/core/data/items.yaml).
 - id: feeder
   title: "[animals.items.feeder]"
@@ -26,3 +27,15 @@
   category: stations
   rain_water: 60
   waterer: true
+- id: haystack
+  title: "[animals.items.haystack]"
+  description: "[animals.items.haystack.about]"
+  weight: 8.0
+  stack: 1
+  icon: haystack
+  model: haystack
+  prop: haystack
+  storage: 8
+  category: stations
+  feeder: true
+  fill_models: 3

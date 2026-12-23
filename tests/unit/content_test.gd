@@ -186,9 +186,9 @@ func _test_mods_closure() -> void:
 		and Content.mod_of("animals/wolf") == "animals" and Content.mod_of("music") == "music" and not "sounds" in all,
 		"a mod's bundles are its folders with a bundle.yaml, a mod without them is one bundle: %s" % [all])
 	_check(Lang.t(Mods.title("animals/wolf")) == "Wolf" and Lang.t(Mods.title("plants/oak")) == "Oak" and Lang.t(Mods.title("music")) == "Music" and Lang.t(Mods.title("tools/kiln")) == "Kiln"
-		and Lang.t(Mods.mod_title("plants")) == "Plants" and Mods.bundles("animals").size() == 29 and Mods.bundles("plants").size() == 80
+		and Lang.t(Mods.mod_title("plants")) == "Plants" and Mods.bundles("animals").size() == 30 and Mods.bundles("plants").size() == 80
 		and Mods.bundles("resources") == ["resources/bottle", "resources/caves", "resources/fiber", "resources/flotsam", "resources/peat", "resources/salt", "resources/snow", "resources/soil", "resources/stone", "resources/volcanic", "resources/wood"]
-		and Mods.bundles("materials").size() == 25 and Mods.bundles("tools").size() == 102 and Mods.bundles("sounds") == ["sounds/nature", "sounds/player", "sounds/ui"], "bundles have titles")
+		and Mods.bundles("materials").size() == 25 and Mods.bundles("tools").size() == 104 and Mods.bundles("sounds") == ["sounds/nature", "sounds/player", "sounds/ui"], "bundles have titles")
 	var after_needs := Content.loaded.size() == all.size()
 	for i in Content.loaded.size():
 		for need in Content.deps(Content.loaded[i]):
@@ -205,7 +205,7 @@ func _test_mods_closure() -> void:
 		"a bundle's closure is it with what it cannot do without, in load order (a soft reference binds nothing, `requires` does): %s" % [ears])
 	_check(Mods.expand(["core", "birds", "plants", "animals/wolf", "nobody"]) == ["core", "animals/sparrow", "animals/wolf"] + Mods.bundles("plants"),
 		"a list of mods and bundles expands to bundles, a renamed mod to what it became: %s" % [Mods.expand(["core", "birds", "plants", "animals/wolf", "nobody"])])
-	_check(Lang.t(Mods.summary(["core", "animals/wolf"] + Mods.bundles("plants"))) == "Animals (1 of 29), Plants" and Lang.t(Mods.summary(["core"])) == "core only"
+	_check(Lang.t(Mods.summary(["core", "animals/wolf"] + Mods.bundles("plants"))) == "Animals (1 of 30), Plants" and Lang.t(Mods.summary(["core"])) == "core only"
 		and Lang.t(Mods.summary(["core", "plants/oak"])) == "Plants (1 of 80)", "a set is summed up by mods")
 
 
@@ -360,12 +360,12 @@ func _test_old_worlds() -> void:
 		"a bundle of items, recipes, eras, starts and sounds only adds things to make; one with cells, trees or creatures does not")
 	# Bundles of things to make that came after world.json kept the bundles a world knew
 	# (the fish bundle has its fish swimming since, so it is no longer only things to make).
-	var since := ["animals/chicken", "animals/game", "animals/manure", "animals/wool", "animals/yard", "materials/bone_glue", "materials/bronze", "materials/cloth", "materials/glass", "materials/leather", "materials/steel", "materials/tar",
+	var since := ["animals/chicken", "animals/game", "animals/manure", "animals/sheep", "animals/wool", "animals/yard", "materials/bone_glue", "materials/bronze", "materials/cloth", "materials/glass", "materials/leather", "materials/steel", "materials/tar",
 		"plants/roasted_acorns", "tools/anvil", "tools/bloomery", "tools/bow", "tools/candle", "tools/composite_bow", "tools/drying_rack", "tools/fishing_rod", "tools/knife", "tools/leather_sling", "tools/needle", "tools/lantern", "tools/sling", "tools/spear", "tools/loom", "tools/potters_wheel", "tools/tar_torch",
 		"tools/wicker_bag", "tools/leather_bag", "tools/canvas_backpack", "tools/fiber_clothes", "tools/hide_clothes", "tools/waterskin", "tools/bedding", "tools/big_chest", "tools/boundary_post", "tools/stairs", "tools/door", "tools/window", "tools/furniture", "tools/fireplace",
 		"tools/hoe", "tools/sickle", "tools/watering_can", "tools/boats", "tools/trap", "tools/fence", "tools/hatch", "tools/ladder", "tools/signs", "tools/ice_fishing", "tools/boiled_water", "tools/rain_catcher", "tools/rain_barrel", "tools/well", "tools/cloth_clothes", "tools/jewellery", "tools/tableware", "plants/dyes", "plants/snowman",
 		"resources/flotsam", "animals/salting", "animals/stew", "plants/stew", "tools/oil_lamp", "tools/glow_lamp", "tools/snowshoes", "tools/tarred_cloak", "plants/quern", "tools/bellows", "tools/precious", "tools/compass", "tools/bell", "animals/smoking", "tools/fish_trap", "plants/compost", "plants/dried_fruit", "tools/instruments", "tools/tent", "tools/weather_vane",
-		"plants/fermenting", "plants/marinade", "tools/leister", "plants/poppy_baking", "animals/roe", "tools/snare", "tools/paintings", "plants/beekeeping", "tools/wind_chime", "tools/sundial", "plants/wasp_nest", "tools/cellar_bin", "animals/insects", "tools/firefly_jar", "tools/floating_lantern", "plants/winter_decor", "animals/shellfish", "tools/crayfish_trap", "tools/training", "tools/figurines", "tools/scarecrow", "tools/greenhouse", "tools/skates", "tools/kite", "resources/bottle", "tools/woven_rugs", "tools/gold_pan", "plants/ore_dyes", "materials/paper", "tools/books", "tools/banner", "tools/drip_barrel", "tools/snow_water", "tools/mirrors", "tools/notes", "tools/grapple", "materials/cut_basalt", "tools/obsidian", "tools/sulfur_light", "tools/ivory", "tools/ice_carving", "tools/soapstone", "plants/northern", "tools/whetstone", "plants/cocoa", "tools/rubber", "tools/kapok", "tools/mahogany"]
+		"plants/fermenting", "plants/marinade", "tools/leister", "plants/poppy_baking", "animals/roe", "tools/snare", "tools/paintings", "plants/beekeeping", "tools/wind_chime", "tools/sundial", "plants/wasp_nest", "tools/cellar_bin", "animals/insects", "tools/firefly_jar", "tools/floating_lantern", "plants/winter_decor", "animals/shellfish", "tools/crayfish_trap", "tools/training", "tools/figurines", "tools/scarecrow", "tools/greenhouse", "tools/skates", "tools/kite", "resources/bottle", "tools/woven_rugs", "tools/gold_pan", "plants/ore_dyes", "materials/paper", "tools/books", "tools/banner", "tools/drip_barrel", "tools/snow_water", "tools/mirrors", "tools/notes", "tools/grapple", "materials/cut_basalt", "tools/obsidian", "tools/sulfur_light", "tools/ivory", "tools/ice_carving", "tools/soapstone", "plants/northern", "tools/whetstone", "tools/shears", "tools/spinning_wheel", "plants/cocoa", "tools/rubber", "tools/kapok", "tools/mahogany"]
 	var adds := all.filter(func(b: String) -> bool: return Mods.additive(b) and not b in since)
 	_check(adds == Mods.OLD_ADDITIVE and since.all(func(b: String) -> bool: return Mods.additive(b)),
 		"OLD_ADDITIVE lists the bundles that only add things to make, but those that came later: %s" % [adds])
@@ -396,7 +396,8 @@ func _test_old_worlds() -> void:
 		_check(not Mods.additive(b) and opened == old and lost.is_empty(),
 			"an old world without %s keeps every other bundle: left out %s" % [b, lost])
 	var bare := Mods.of_world({"content": 9, "mods": ["core", "animals/wolf"], "known": ["core"]})
-	_check(bare == ["core", "animals/wolf"], "a bundle joins only a world that has its mod: %s" % [bare])
+	# (the sheep say they `joins` and need nothing of any other mod).
+	_check(bare == ["core", "animals/sheep", "animals/wolf"], "a bundle joins only a world that has its mod: %s" % [bare])
 	# A world of each mark had every mod there was then (bundles from 6 on, the torch from 9).
 	var fine := true
 	for content in range(1, 10):
@@ -1256,6 +1257,12 @@ func _test_records_of() -> void:
 	_check(loaded_n == 0 and all_of.size() > 10 and desert.size() == 1 and desert[0].warmth is Array
 		and Content.generation == gen and Content.records("biomes").is_empty(),
 		"a set's biomes are read without loading it: %d of none loaded" % all_of.size())
+	Mods.activate(before)
+	gen = Content.generation
+	var in_order: Array = Content.loaded.duplicate()
+	Mods.activate(in_order)
+	_check(in_order != before and Content.generation == gen and Content.BUNDLES == in_order,
+		"the set there is, asked for in the order it loaded (a new world's), is not loaded again")
 	Mods.activate(before)
 
 

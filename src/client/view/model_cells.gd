@@ -18,8 +18,17 @@ const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const PER_CELL := 8.0
 
 
-## Fills MeshFaces.model_cells: material -> its models' meshes, eight each (see `ways`).
+## The meshes prepare made last, and the load of the mods' data (Content.generation) they were made of.
+static var _table := {}
+static var _made_of := -1
+
+
+## Fills MeshFaces.model_cells: material -> its models' meshes, eight each (see `ways`). Made once a load of the mods'
+## data: every start of the scene asks for them (Caches.forget_materials).
 static func prepare() -> void:
+	if _made_of == Content.generation:
+		MeshFaces.model_cells = _table
+		return
 	var table := {}
 	for m in Mat.RECORDS.size():
 		var rec: Dictionary = Mat.RECORDS[m]
@@ -37,6 +46,8 @@ static func prepare() -> void:
 		if not meshes.is_empty():
 			table[m] = meshes
 	MeshFaces.model_cells = table
+	_table = table
+	_made_of = Content.generation
 
 
 ## The mesh of a centred model (voxels, the floor at 0) in cell units, the eight ways: the

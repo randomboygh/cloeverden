@@ -345,13 +345,25 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   or an `||`; a choice between two names or numbers (`half ? a : b`) needs no branch. Work the place out in a line of
   its own before the call. `tools/lint.py` (`shader_branches`) finds it, and `shaders_android` looks over the programs of
   every shader by Vulkan's own rules (`spirv-val`).
-- `world.gdshader` is the longest shader, and on an Adreno 840 (Android, Vulkan) what it draws, the land and the chests,
-  flickers in a view standing still: each frame other groups of exactly 64 pixels, so whole waves (the chip draws 64 pixels
-  at a time), take the sun's shadow for 0, while the trees, the plants and the player beside them stand still. Seen in
-  v0.6.1716 and still in v0.6.1748; no picture made here shows it. The cause is not found yet. It is not the rule above,
-  nor the registers of the chip, of which it held 56 of four numbers where an Adreno keeps 48 (counted by Mesa's
-  compiler for the Adreno, its driver `freedreno`: a measure to compare versions by, not the phone's own count): #1738
-  put both right, 43 are held since, and it flickers as before.
+- On the Adreno 8xx a picture is read by another's settings. With Qualcomm's driver (Vulkan, seen on an Adreno 840) some
+  groups of 64 or 128 points, which the chip draws at a time, read a picture through the wrong sampler, others each frame:
+  the picture is the right one, its filter, its repeat and its comparing are another's. It strikes long shaders most, so in a
+  view standing still the land and the chests (`world.gdshader`) flickered in blocks, in two ways one after the other:
+  - A shadow map is asked by a sampler that compares (`sampler2DShadow`, the engine's own way). Through one that does not the
+    answer is 0, "in shadow" (v0.6.1716 to v0.6.1748). `tools/android_patch.py` changes the engine's text in the APK
+    ([../android.md](../android.md)) to four plain reads the shader compares itself; a shader of ours that reads a depth map
+    there does it so too. In % of the picture's points that changed on the phone: 64 as the engine asks, 3 so.
+  - A picture that repeats is asked by a sampler that does. Through one that does not every place beyond the picture is its
+    corner: of `cloud_noise` that is 0.55, so blocks of sunny ground lost their patches and lay in a cloud's shade, and as many
+    points flickered under a half clouded sky as before (v0.6.1761). Those 3 % were this under a clear one. So such a picture
+    is read by its texels, wrapped by hand: `texelFetch` asks no sampler. `tools/lint.py` lets no `repeat_enable` in.
+
+  No picture made here shows it by itself. To see what such a block looks like, and that a shader does not mind, let the
+  engine read everything by one sampler: lay `#define SAMPLER_LINEAR_REPEAT SAMPLER_NEAREST_CLAMP` and the like, spaces after
+  them to the same length, over the `SAMPLER_…` declarations in the scene shader's text of a copy of Godot (as `android_patch.py`
+  does with its own), and take the same shot by both. No cure: fewer registers held (#1738), whole precision, one sun instead
+  of two, the land and the things in programs of their own, no arrays, no `discard`, no stencil. Others met it on the
+  Adreno 8xx too, and with Mesa's driver for the chip it is gone.
 - What is held beyond the registers goes through the phone's memory, which is slow, so the longest shaders are to hold
   little. What keeps them there: work a value out where it is used, not at the top of `fragment()`; no
   local array read by a changing index (all of it is held: a function of the index instead, `edge_distance`); call a big
@@ -408,10 +420,10 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   `grass.gdshader` with a 14th sampler (`trample_map`, #754) shared unit 13 with the shadow atlas and
   the browser drew no grass at all, while the desktop (32 units) and Android (Vulkan) were fine.
   `tools/lint.py` holds every shader to `MAX_SAMPLERS` (13); declare a sampler only one shader reads
-  in that shader, not in `common.gdshaderinc` (`roof_map_soft` is in `world.gdshader`), and one a few
+  in that shader, not in `common.gdshaderinc`, and one a few
   read in an include of its own after `common`: `ground.gdshaderinc` (`heat_map`, `biome_map`,
   `biome_tints`, `print_map`), `lamp_shadows.gdshaderinc` (`light_blocks`), `layers.gdshaderinc`
-  (`solid_map`) (REND-7, 2026-12-11: `common` holds 4, `world` and `grass` are at 12).
+  (`solid_map`) (REND-7, 2026-12-11: `common` holds 4, `world` is at 11, `grass` at 12).
 - A sprite's sun shadow cast by a card that stands off the drawn one shades the picture itself: grazed by the
   light, points of it a little nearer the light lay a dither over the far half (a wide picture lit from behind
   over its face). Move such a card only along the light (that keeps its shadow on the ground) and below the

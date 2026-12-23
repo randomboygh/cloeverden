@@ -101,6 +101,8 @@ async function open(name, options, init, tapDpr, url = URL) {
     const setup = await waitFor('world setup shown', 'the world setup screen');
     if (setup) await tap(setup);
   } else if (menu) {
+    // Nobody touches the menu: the rest of the game comes behind it by itself (rest.gd). The phone asks for it before.
+    await waitFor('the rest of the game is here', 'the rest of the game behind the menu');
     await page.keyboard.press('Enter');
     if (await waitFor('menu page single', 'the page «Одиночная игра»')) await page.keyboard.press('Enter');
   }
@@ -317,6 +319,18 @@ if (runs('phone')) {
   await context.close();
 }
 
+// What a page that stays silent tells of itself, for the log: how far it has loaded, what stands on it (the engine's page says
+// there what the browser lacks), whether it is given WebGL, what it has fetched and when.
+const stateOf = (page) => Promise.race([
+  page.evaluate(() => JSON.stringify({
+    ready: document.readyState,
+    says: document.body.innerText.slice(0, 300),
+    webgl: !!document.createElement('canvas').getContext('webgl2'),
+    fetched: performance.getEntriesByType('resource').map((r) => `${r.name.split('/').pop()} ${Math.round(r.startTime)}+${Math.round(r.duration)} ms`),
+  })).catch((e) => e.message),
+  new Promise((done) => { setTimeout(done, 10000, 'it does not answer'); }),
+]);
+
 // The page killed, as a phone kills one that takes too much memory, and the game opened again in its browser: the menu
 // offers the report of it (docs/systems/logs.md). What the keyboard writes stands in the report shown; «Отправить» copies
 // the whole of it and opens GitHub's page from the tap itself, which is answered here. The name and the server's address
@@ -328,10 +342,12 @@ async function reportAfterCrash(context, page, dpr) {
     sent.push(route.request().url());
     return route.fulfill({ contentType: 'text/html', body: 'GitHub' });
   });
+  const from = Date.now();
   const died = page.waitForEvent('crash', { timeout: 20000 }).catch(() => null);
   (await context.newCDPSession(page)).send('Page.crash').catch(() => {});
   if (!(await died)) errors.push('report: the page was not killed');
   await page.close().catch(() => {});
+  const closed = Date.now();
   const again = await context.newPage();
   const log = [];
   again.on('console', (m) => {
@@ -341,11 +357,12 @@ async function reportAfterCrash(context, page, dpr) {
   });
   again.on('pageerror', (e) => errors.push(`report: ${e.message}`));
   await again.goto(LIGHT);
+  console.log(`[report] the page was killed and closed in ${closed - from} ms, opened again in ${Date.now() - closed} ms`);
   const waitFor = async (prefix, what) => {
     const deadline = Date.now() + 120000;
     const line = () => log.find((t) => t.startsWith(prefix));
     while (!line() && Date.now() < deadline) await again.waitForTimeout(500);
-    if (!line()) errors.push(`report: ${what} did not show within 120 s`);
+    if (!line()) errors.push(`report: ${what} did not show within 120 s; the page: ${await stateOf(again)}`);
     return line() || '';
   };
   const box = (line, key) => {

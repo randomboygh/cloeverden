@@ -241,9 +241,15 @@ static func strong(t: Dictionary) -> bool:
 
 
 ## Whether item record `t` (the item held, not Tools.of: a knife is no tool of the world)
-## shears a tame animal's wool (ActionsTame): a knife.
+## shears a tame animal's wool (ActionsTame): shears or a knife.
 static func shears(t: Dictionary) -> bool:
-	return t.get("tool", "") == "knife"
+	return t.get("tool", "") in ["shears", "knife"]
+
+
+## How many pieces of its wool an animal of species `spec` gives sheared with item record `t`: all of its `wool_most`
+## with shears, half of them with a knife.
+static func wool_off(t: Dictionary, spec: Dictionary) -> int:
+	return spec.wool_most if t.get("tool", "") == "shears" else maxi(1, spec.wool_most / 2)
 
 
 ## Whether item record `t` shoots or is thrown (it has a `range`): a spear, a sling, a bow.

@@ -145,7 +145,8 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   fire is indifferent. `Wildlife.placed` is given by the session.
 - Tame ones (`ActionsTame`, decision 178): an `Animal` has an owner `owner` (`Player.id`, −1 — wild), a place
   `stay` (INF — follows the owner), `fed`, `fed_at`, `shorn_at`. A kind with `tame_food` does not flee from a
-  person with this food in the hand. A tame one does not fear people, flees only from threat beasts and fire,
+  person with this food in the hand. A tame one does not fear people, flees only from threat beasts (lamps, torches and
+  campfires do not frighten it: it only strolls round the flames, `_in_flames`),
   otherwise `_keep_by_owner`: keeps within `TAME_FOLLOW` of the owner (`owner_of`) or roams within `TAME_ROAM`
   of a place; without an owner it stays in the game. It is not led away by `_leave`, `_thin`, not counted by
   `_count_near`; on forgotten ground it waits. `tamed_list` / `add_tamed` — saving (the world's field «tame»,

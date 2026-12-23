@@ -131,8 +131,9 @@ the levels. What was found, with an explanation and how to fix it — `docs/gene
   of a Dictionary is 64. Some 140 more of 4120 stand there every night and are no leak: the lines of F3 the script
   itself asks for, which the journal keeps. Nor are some of the land's arrays, 8216 to 131096: they come and go by a few
   megabytes a lap. The video memory: the textures have a column of their own among the minutes; the meshes are told by
-  the sizes of the buffers that grew. A thing's mesh has two of them, 20 bytes a corner in each, six corners a face, and
-  many things in one mesh make a multiple: 95 280 and 142 920 were two and three branches of a storm, 397 faces each.
+  the sizes of the buffers that grew. A thing's mesh has three of them: the places of its corners, four a face and 16
+  bytes a corner, their pictures and colours, 20 bytes a corner, and the order they go in; many things in one mesh make
+  a multiple of one's (the branches of a storm).
   The page's memory: a heap snapshot at the beginning and at the end, compared by constructor. Objects or nodes:
   something made anew each lap and never freed. The rows and the console are in the artifact `long-session`. Again at
   home, on a build of the PR: `long_session.mjs` (below, «Tools»).
@@ -204,7 +205,8 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   compiles every script (also those that no test loads) without creating objects. `hooks/pre-commit` —
   `lint.py` and `doc_index.py --check` before a commit, turned on by `git config core.hooksPath tools/hooks`.
 - `shader_check.gd` — draws every shader once and fails on any the renderer does not build, `shaders_android` on
-  Android's (Vulkan), `shaders_gl` on the browser's and the PC's (in CI too). On Android's it also looks over the
+  Android's (Vulkan, by a copy of the engine with the shaders the APK gets, `android_patch.py`), `shaders_gl` on the
+  browser's and the PC's (in CI too). On Android's it also looks over the
   programs the shaders are built into by Vulkan's own rules: one that breaks them is drawn right here and may be drawn
   anyhow by a phone. Then it looks at one picture: the plants' cards with their edges in the middles of pixels, none of
   which may show a texel outside its own plant. Needs a screen and Mesa's drivers: `apt-get install xvfb
@@ -257,7 +259,9 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   `make_cat.py`, `make_hedgehog.py`, `make_plant_art.py` (bark, plants, fruit of the new
   plants). What is drawn can be corrected by hand.
 - `build_info.py` — the version and «What's new» for the build (CI); `web_patch.py` — the patch of the web
-  build for sound, the phone's keyboard and its screen kept on (CI, after export); `web_cache.py` — after it: the
+  build for sound, the phone's keyboard and its screen kept on (CI, after export); `android_patch.py` — the engine's
+  shaders in the APK's template (CI, before the export, [android.md](../systems/android.md)); `web_cache.py` — after
+  the web's patch: the
   engine's files get a name by content (`engine-<hash>.*`), and the page itself (its own `fetch`) keeps the wasm in the
   browser's Cache Storage, so after a deploy a phone does not download 9 MB of engine again (a new engine — a
   new name, the old cache is deleted; the service worker of #304 is removed: because of it the page waited

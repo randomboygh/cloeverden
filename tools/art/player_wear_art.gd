@@ -39,6 +39,15 @@ const DOME := [
 	"...44444455...",
 	".311111111223.",
 ]
+## A knitted hat: pointed, a row of pattern over its turned-up brim, which is ribbed and as wide as the hair.
+const KNIT := [
+	"......11......",
+	".....1112.....",
+	"....111112....",
+	"...11111122...",
+	"..2414141423..",
+	"..1212121213..",
+]
 ## A wreath: leaves round the head with flowers in them.
 const WREATH := [
 	"..............",
@@ -138,6 +147,7 @@ const SHAPES := {
 	"brim_hat": {"s": BRIM, "se": BRIM, "e": BRIM, "ne": BRIM, "n": BRIM},
 	"sun_hat": {"s": SUN_BRIM, "se": SUN_BRIM, "e": SUN_BRIM, "ne": SUN_BRIM, "n": SUN_BRIM},
 	"dome_hat": {"s": DOME, "se": DOME, "e": DOME, "ne": DOME, "n": DOME},
+	"knit_hat": {"s": KNIT, "se": KNIT, "e": KNIT, "ne": KNIT, "n": KNIT},
 	"wreath": {"s": WREATH, "se": WREATH, "e": WREATH, "ne": WREATH, "n": WREATH},
 	"wild_wreath": {"s": WILD_WREATH, "se": WILD_WREATH, "e": WILD_WREATH, "ne": WILD_WREATH, "n": WILD_WREATH},
 	"diadem": {"s": DIADEM, "se": DIADEM_SIDE, "e": DIADEM_SIDE, "ne": CIRCLET_BACK, "n": CIRCLET_BACK},

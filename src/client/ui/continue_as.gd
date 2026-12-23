@@ -40,10 +40,9 @@ var _row: HBoxContainer
 ## back on that page. Here and not in the menu, whose own scene does without what only an old world asks for.
 static func ask(menu, characters: Dictionary, from: String) -> void:
 	menu.back_to = from
-	# A loading screen the menu's own scene handed over has nothing to go on with till then.
-	menu.asked = []
-	menu.handed = {}
+	# The loading screen it was asked behind (the menu's own scene, start.gd) has nothing to go on with till then.
 	LoadTrace.finish()
+	menu._show_loading(false)
 	menu._show_screen(menu.CONTINUE_AS, [characters])
 	menu.setup_screen.cancelled.connect(func() -> void:
 		menu.close_setup()

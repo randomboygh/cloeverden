@@ -48,7 +48,8 @@ const STALLS_PER_FRAMES := 250
 ## The ring dug round the feet and filled back, 230 frames each, may have this many more: a machine slowed down for some
 ## seconds put two frames of 10.3 ms against 9.9 into the digging, all the game's parts long in them at once (#1699,
 ## 2026-12-22; none over in 78 other passes of that day). A freeze of the game comes back with each of the ring's 17
-## edits, and no frame of theirs may take a chunk past the budgets (see the verdict).
+## edits, and no frame of theirs may take a chunk past the budgets (see the verdict). The same for a jump from afar, over
+## in some hundred frames (_run_cave_jump).
 const SLOW_SPELL := 3
 ## Standing on the finished map, a frame takes less than this share of a chunk: what
 ## runs every frame (animals, fire shadows, the interface) runs all the time, and a
@@ -89,6 +90,7 @@ const DIGGING := "digging with tools"
 const RING := "digging"
 const RING_FILLED := "filling"
 const ACTION := "action button"
+const PIT := "stepping out of the pit"
 ## How many chunks the worst frame of a scenario may take past the budgets, where one chunk is too few: its own one-off
 ## work is dear, and a machine's stall of some 10-15 ms in that one frame failed the check. A swing of the scythe and
 ## what it takes up cost 0.5 to 0.8 of a chunk (13-20 ms of 21-27 in 31 runs of CI, 2026-12-22), a dig or a thing taken
@@ -432,12 +434,16 @@ func _run_cave_jump() -> void:
 	# jump's one-off work (the animals round the new place, the view and the cut moved
 	# at once; 8-15 ms past the budgets on a 15-27 ms chunk, 2026-11-13), which took
 	# the scenario's one stall and failed main whenever the runner stalled once more.
-	# They are let past the frame limit as events, but must stay under a chunk.
+	# They are let past the frame limit as events, but must stay under a chunk. And a slow
+	# spell of the machine takes several frames in a row: the first four took 10-12 ms past
+	# the budgets on a chunk of 24, all the game's parts long in them, where the third and
+	# the fourth take 3-5 ms as a rule (main after #1760, 2026-12-23; at most two were over
+	# in the 157 passes before it).
 	main.player.position = ShotPlaces.cave(w, main.player.position)
 	main.host.place(main.player.position)
 	main.player.body.on_ground = false
 	await _scenario(LANDING, 100000, func(_i: int) -> bool:
-		return main.player.body.on_ground and clock >= 1.0, JUMP_EVENTS)
+		return main.player.body.on_ground and clock >= 1.0, JUMP_EVENTS + SLOW_SPELL)
 	# Cut, or in layers (the default «Вид в пещере»).
 	_check(main.chunks.indoor and (main.chunks.cut_level < w.size_y or main.chunks.layers_on), "the view is cut in the cave")
 	var cut: int = main.chunks.cut_level
@@ -613,7 +619,7 @@ func _run_surface() -> void:
 	main.player.position = start
 	main.host.place(main.player.position)
 	await _scenario(BACK, 100000, func(_i: int) -> bool:
-		return main.player.body.on_ground and clock >= 0.5, JUMP_EVENTS)
+		return main.player.body.on_ground and clock >= 0.5, JUMP_EVENTS + SLOW_SPELL)
 
 
 func _run_mowing() -> void:
@@ -740,9 +746,10 @@ func _run_crafting() -> void:
 	# Out of the pit the action button dug, the player turns until there is room.
 	main.player.position = start + Vector3(1.5, 0.0, 1.5)
 	main.host.place(main.player.position)
-	# Other stations and chests are near there: the open tab is made anew for them (~4 ms of a PC), and the player looks
-	# round at a new place (Notice). On a slow machine each may take a frame past the limit, so one more is allowed.
-	await _scenario("stepping out of the pit", 100000, func(_i: int) -> bool: return main.player.body.on_ground and clock >= 0.5, 1)
+	# Other stations and chests are near there: the open tab is made anew for them, twice (4 to 9 ms of a PC, a campfire the
+	# dearest), and the player looks round once a second (Notice, 4 to 8 ms). On a slow machine each of the four frames may
+	# take longer than the limit, so three more are allowed, but none a whole chunk (see the verdict).
+	await _scenario(PIT, 100000, func(_i: int) -> bool: return main.player.body.on_ground and clock >= 0.5, 3)
 	var put := false
 	for facing in ["s", "e", "n", "w", "se", "sw", "ne", "nw"]:
 		main.player.facing = facing
@@ -1403,7 +1410,7 @@ func _run_idle() -> void:
 		_check(over_step <= stalls, "%s keeps the budgeted loops under %.1f ms%s" % [r[0], step_limit,
 			" (%.1f just after a jump)" % jump_limit if after_jump > 0 else ""])
 		_check(over_free <= stalls, "%s keeps the rest of a frame under %.1f ms" % [r[0], free_limit])
-		if r[0] in [RING, RING_FILLED, LANDING, BACK, MOWING, DIGGING, ACTION]:
+		if r[0] in [RING, RING_FILLED, LANDING, BACK, MOWING, DIGGING, ACTION, PIT]:
 			# Their one-off frames (events) pass the limit, but never by a chunk.
 			var most: float = chunk_ms * float(ROOM.get(r[0], 1.0))
 			_check(worst_free < most, "%s: no frame takes a chunk past the budgets (%.1f ms of %.1f)" % [
