@@ -115,7 +115,7 @@ Each in one line; the system's context doc has the detail.
 - Material numbers follow the load order: a world's bundle set must not change; old saves go through
   `Mat.remap`.
 - Audio buses live in `default_bus_layout.tres` (a bus added later is silent on the web);
-  `tools/web_patch.py` patches the web audio loop and the garbage the engine makes each frame (time, names): re-check it on an engine upgrade.
+  `tools/web_patch.py` patches the web audio loop and the garbage the engine makes each frame (time, names), `tools/android_patch.py` the engine's shaders in the APK: re-check both on an engine upgrade.
 - The engine's own physics is off (`physics/2d/physics_engine`, `physics/3d/physics_engine` = `Dummy` in
   `project.godot`): its bodies, areas, shapes and rays do nothing. The game walks its own bodies
   (`src/shared/game/body.gd`), and in a build without worker threads, the browser's, the engine never frees the group

@@ -205,7 +205,8 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   compiles every script (also those that no test loads) without creating objects. `hooks/pre-commit` —
   `lint.py` and `doc_index.py --check` before a commit, turned on by `git config core.hooksPath tools/hooks`.
 - `shader_check.gd` — draws every shader once and fails on any the renderer does not build, `shaders_android` on
-  Android's (Vulkan), `shaders_gl` on the browser's and the PC's (in CI too). On Android's it also looks over the
+  Android's (Vulkan, by a copy of the engine with the shaders the APK gets, `android_patch.py`), `shaders_gl` on the
+  browser's and the PC's (in CI too). On Android's it also looks over the
   programs the shaders are built into by Vulkan's own rules: one that breaks them is drawn right here and may be drawn
   anyhow by a phone. Then it looks at one picture: the plants' cards with their edges in the middles of pixels, none of
   which may show a texel outside its own plant. Needs a screen and Mesa's drivers: `apt-get install xvfb
@@ -258,7 +259,9 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   `make_cat.py`, `make_hedgehog.py`, `make_plant_art.py` (bark, plants, fruit of the new
   plants). What is drawn can be corrected by hand.
 - `build_info.py` — the version and «What's new» for the build (CI); `web_patch.py` — the patch of the web
-  build for sound, the phone's keyboard and its screen kept on (CI, after export); `web_cache.py` — after it: the
+  build for sound, the phone's keyboard and its screen kept on (CI, after export); `android_patch.py` — the engine's
+  shaders in the APK's template (CI, before the export, [android.md](../systems/android.md)); `web_cache.py` — after
+  the web's patch: the
   engine's files get a name by content (`engine-<hash>.*`), and the page itself (its own `fetch`) keeps the wasm in the
   browser's Cache Storage, so after a deploy a phone does not download 9 MB of engine again (a new engine — a
   new name, the old cache is deleted; the service worker of #304 is removed: because of it the page waited
